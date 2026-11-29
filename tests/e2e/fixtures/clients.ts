@@ -202,6 +202,30 @@ const anInvitedAccount = async (app: TestApp, label: string): Promise<Account> =
 export const aPlainAccount = (app: TestApp): Promise<Account> => anInvitedAccount(app, 'plain')
 
 /**
+ * Makes an existing account the owner of a new client, and returns the client's id: what the
+ * announcements' audience is made of (an active account that owns a client), for a spec whose
+ * box has only its operator.
+ */
+export const ownAClient = (app: TestApp, email: string): string =>
+  withDatabase(app, (db) => {
+    const user = db.prepare('SELECT id FROM users WHERE email = ?').get(email) as
+      { readonly id: string } | undefined
+    if (user === undefined) throw new Error(`no account to enrol for ${email}`)
+
+    const id = randomUUID()
+    const at = new Date().toISOString()
+    db.prepare('INSERT INTO clients (id, name, created_at) VALUES (?, ?, ?)').run(
+      id,
+      `Atelier ${email}`,
+      at,
+    )
+    db.prepare(
+      "INSERT INTO client_members (client_id, user_id, role, granted_at) VALUES (?, ?, 'owner', ?)",
+    ).run(id, user.id, at)
+    return id
+  })
+
+/**
  * A client of the operator: an account that belongs to a new client with these ceilings.
  *
  * Under `EVENT_CREATION=anyAccount`, which is what the shared server runs, a member of **one**
@@ -215,23 +239,7 @@ export const aClientAccount = async (
 ): Promise<ClientAccount> => {
   const account = await anInvitedAccount(app, 'client')
 
-  const clientId = withDatabase(app, (db) => {
-    const user = db.prepare('SELECT id FROM users WHERE email = ?').get(account.email) as
-      { readonly id: string } | undefined
-    if (user === undefined) throw new Error(`no account to enrol for ${account.email}`)
-
-    const id = randomUUID()
-    const at = new Date().toISOString()
-    db.prepare('INSERT INTO clients (id, name, created_at) VALUES (?, ?, ?)').run(
-      id,
-      `Atelier ${account.email}`,
-      at,
-    )
-    db.prepare(
-      "INSERT INTO client_members (client_id, user_id, role, granted_at) VALUES (?, ?, 'owner', ?)",
-    ).run(id, user.id, at)
-    return id
-  })
+  const clientId = ownAClient(app, account.email)
   setCeilings(app, clientId, ceilings)
 
   return { ...account, clientId }
