@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { csrfHeaders, expect, signInAsHost, test, wallUrl } from '../fixtures/app'
+import { ownAClient } from '../fixtures/clients'
 import { joinAndUpload } from '../fixtures/guest'
 import { currentStep, enrolOperator, totp } from '../fixtures/operatorFactor'
 import { linkIn, startSignupBox } from '../fixtures/signupBox'
@@ -478,6 +479,31 @@ test.describe('self-service signup (spec 31)', () => {
         name: fr.siteSignups.refuseTitle('Association Les Pieds Agiles'),
       })
       await expect(refusal.getByLabel(fr.siteSignups.notify)).toBeVisible()
+      await audit()
+      await page.keyboard.press('Escape')
+      await expect(refusal).toHaveCount(0)
+
+      // The announcements page (spec 32, A8): the form, the preview, the confirmation and the past ones.
+      // The audience is the active accounts that own a client: the operator becomes one, so the send button is live.
+      ownAClient(app, app.owner.email)
+      await page.goto(app.url('/admin/site/announcements'))
+      await expect(
+        page.getByRole('heading', { level: 1, name: fr.siteAnnouncements.title }),
+      ).toBeVisible()
+      await audit()
+      await page.getByLabel(fr.siteAnnouncements.subject).fill('Nouvelles conditions')
+      await page.getByLabel(fr.siteAnnouncements.text).fill('Elles changent le 1er janvier.')
+      await expect(page.getByRole('region', { name: fr.siteAnnouncements.preview })).toContainText(
+        'Nouvelles conditions',
+      )
+      await audit()
+      await expect(
+        page.getByRole('status').filter({ hasText: fr.siteAnnouncements.audience(1) }),
+      ).toBeVisible()
+      await page.getByRole('button', { name: fr.siteAnnouncements.send }).click()
+      await expect(
+        page.getByRole('dialog', { name: fr.siteAnnouncements.confirmTitle }),
+      ).toBeVisible()
       await audit()
     } finally {
       await context.close()
