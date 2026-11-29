@@ -27,6 +27,8 @@ import type { ApprovePasswordReset } from '../../application/usecases/clients/ap
 import type { InviteToClientAsOperator } from '../../application/usecases/clients/inviteToClientAsOperator'
 import type { ProvisionClientOwner } from '../../application/usecases/clients/provisionClientOwner'
 import type { ApproveSignup } from '../../application/usecases/signups/approveSignup'
+import type { ListHostAnnouncements } from '../../application/usecases/site/listHostAnnouncements'
+import type { SendHostAnnouncement } from '../../application/usecases/site/sendHostAnnouncement'
 import type { ListSignupsForOperator } from '../../application/usecases/signups/listSignupsForOperator'
 import type { RefuseSignup } from '../../application/usecases/signups/refuseSignup'
 import type { RenameClient } from '../../application/usecases/clients/renameClient'
@@ -157,6 +159,11 @@ import type {
   UnsubscribePushEverywhere,
 } from '../../application/usecases/push/pushSubscriptions'
 import type { PostAbsentNote } from '../../application/usecases/guestRsvps/postAbsentNote'
+import type {
+  GetMailPreferences,
+  SetMailPreferences,
+} from '../../application/usecases/notices/mailPreferences'
+import type { SetRsvpDigest } from '../../application/usecases/guestRsvps/setRsvpDigest'
 import type { MarkRsvpsSeen } from '../../application/usecases/guestRsvps/markRsvpsSeen'
 import type { ListHouseholds } from '../../application/usecases/guestRsvps/listHouseholds'
 import type { SaveHousehold } from '../../application/usecases/guestRsvps/saveHousehold'
@@ -259,6 +266,9 @@ export interface HttpUseCases {
   readonly listSignupsForOperator: ListSignupsForOperator
   readonly approveSignup: ApproveSignup
   readonly refuseSignup: RefuseSignup
+  // ... and the operator's announcements to the hosts (spec 32, lot 2, A8)
+  readonly sendHostAnnouncement: SendHostAnnouncement
+  readonly listHostAnnouncements: ListHostAnnouncements
   readonly renameClient: RenameClient
   readonly setClientCeilings: SetClientCeilings
   readonly suspendClient: SuspendClient
@@ -404,6 +414,9 @@ export interface HttpUseCases {
   readonly subscribePush: SubscribePush
   readonly unsubscribePush: UnsubscribePush
   readonly unsubscribePushEverywhere: UnsubscribePushEverywhere
+  readonly getMailPreferences: GetMailPreferences
+  readonly setRsvpDigest: SetRsvpDigest
+  readonly setMailPreferences: SetMailPreferences
   readonly markRsvpsSeen: MarkRsvpsSeen
   readonly countUnseenRsvps: CountUnseenRsvps
   readonly listHouseholds: ListHouseholds

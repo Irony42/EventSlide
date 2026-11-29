@@ -391,6 +391,19 @@ export const de: UiText = {
     'clientCeilings.liveAllowedInvalid': 'Diese Öffnungseinstellung wird nicht akzeptiert.',
     'siteLookup.queryInvalid':
       'Geben Sie eine ID, einen Code, eine Adresse oder einen Veranstaltungsnamen ein (höchstens 300 Zeichen).',
+    'takedown.hostReasonInvalid':
+      'Der Grund für den Gastgeber darf höchstens 500 Zeichen lang sein.',
+    'hostAnnouncement.subjectInvalid':
+      'Der Betreff muss in eine Zeile mit höchstens 150 Zeichen passen.',
+    'hostAnnouncement.textInvalid': 'Die Nachricht muss 1 bis 5000 Zeichen lang sein.',
+    'hostAnnouncement.linkInvalid':
+      'Der Link muss eine https://-Adresse mit höchstens 500 Zeichen ohne Leerzeichen sein.',
+    'hostAnnouncement.mailerRequired':
+      'Diese Instanz versendet keine E-Mails: Keine Ankündigung kann gesendet werden.',
+    'hostAnnouncement.noRecipients':
+      'Es gibt keinen aktiven Eigentümer, an den geschrieben werden kann.',
+    'hostAnnouncement.duplicate':
+      'Diese Ankündigung wurde gerade gespeichert: dieselben Worte gehen noch hinaus oder sind vor weniger als zehn Minuten hinausgegangen.',
     'audit.reasonInvalid':
       'Der Grund muss in eine Zeile mit höchstens 200 Zeichen passen, ohne E-Mail-Adresse.',
     'reset.mailerRequired':
@@ -2370,6 +2383,26 @@ export const de: UiText = {
     recoveryCode: 'Wiederherstellungscode',
     secondFactorRestart: 'Mit dem Passwort neu beginnen',
     securityTitle: 'Kontosicherheit',
+    /** The account menu's entry and the page's title: the page also holds the e-mail switches (spec 32). */
+    securityMenu: 'Sicherheit und E-Mails',
+    mailPreferences: {
+      title: 'E-Mails',
+      legend: 'Per E-Mail benachrichtigen über',
+      intro:
+        'Die E-Mails, die dieser Server Ihnen zu Ihren Veranstaltungen schreibt. Sie enthalten nur Zahlen und Ihre eigenen Worte, nie Namen, Ernährungshinweise oder Nachrichten von Gästen.',
+      rsvpLabel: 'Antworten der Gäste',
+      rsvpHint:
+        'Die Erinnerung vor der Frist, die Zusammenfassung nach Ende der Antworten und die Meldung „ausgebucht“, wenn alle Plätze vergeben sind. Die tägliche Zusammenfassung wählen Sie pro Veranstaltung auf der Seite der Antworten.',
+      eventLabel: 'Leben Ihrer Veranstaltungen',
+      eventHint:
+        'Ein fertiges Archiv, Fotobuch oder ein fertiger Film, das Ende einer Veranstaltung mit ihren Zahlen, die Wand, die sich innerhalb eines Tages schließt, eine angenommene Einladung.',
+      always:
+        'Unabhängig von Ihrer Auswahl erhalten Sie immer die Sicherheits-E-Mails Ihres Kontos (Passwort, Zwei-Schritt-Bestätigung, Konto deaktiviert oder gelöscht) und die Warnung vor dem Löschen der Antworten.',
+      saving: 'Wird gespeichert …',
+      failed: 'Die Auswahl konnte nicht gespeichert werden. Versuchen Sie es gleich noch einmal.',
+      loadFailed: 'Ihre E-Mail-Auswahl konnte nicht gelesen werden.',
+      retry: 'Erneut versuchen',
+    },
     securityUnavailable:
       'Auf diesem Server ist kein Schlüssel für die Bestätigung in zwei Schritten eingerichtet. Bitten Sie die Administration, ihn zu hinterlegen.',
     setupIntro:
@@ -2600,6 +2633,56 @@ export const de: UiText = {
       'Eine Person hat die Nutzungsbedingungen akzeptiert, indem sie eine Einladung angenommen hat.',
     actionOther: 'Eine Aktion wurde aufgezeichnet.',
     liveWindowEnd: (date: string) => `Die Veranstaltung endet am ${date}.`,
+  },
+
+  /* ---- Spec 32, A8: the operator’s page of announcements to the hosts (`/admin/site/announcements`). ---- */
+  siteAnnouncements: {
+    nav: 'Ankündigungen',
+    title: 'Ankündigungen an Gastgeber',
+    hint: 'Eine Änderung der Bedingungen, eines Unterauftragsverarbeiters, das Ende des Dienstes: Schreiben Sie es hier, und es geht an jeden Eigentümer eines Bereichs, einmal pro Adresse. Sie schreiben in der Sprache Ihrer Wahl: Nichts wird übersetzt.',
+    subject: 'Betreff',
+    subjectHint: 'Eine Zeile, höchstens 150 Zeichen.',
+    text: 'Nachricht',
+    textHint: 'Höchstens 5000 Zeichen. Zeilenumbrüche bleiben erhalten.',
+    link: 'Link (optional)',
+    linkHint: 'Eine https://-Adresse, der einzige Link der Nachricht.',
+    preview: 'Vorschau',
+    previewEmpty: 'Schreiben Sie Betreff und Nachricht, um die E-Mail zu sehen.',
+    audience: (n: number) =>
+      t.count(n, {
+        one: `Diese Ankündigung geht an ${t.number(n)} Konto (aktive Eigentümer mindestens eines Bereichs).`,
+        other: `Diese Ankündigung geht an ${t.number(n)} Konten (aktive Eigentümer mindestens eines Bereichs).`,
+      }),
+    send: 'Ankündigung senden',
+    confirmTitle: 'Diese Ankündigung senden?',
+    confirmBody: (n: number) =>
+      t.count(n, {
+        one: `Sie geht an ${t.number(n)} Konto, in Paketen und im Rahmen des Tageslimits für E-Mails, und kann nicht zurückgerufen werden.`,
+        other: `Sie geht an ${t.number(n)} Konten, in Paketen und im Rahmen des Tageslimits für E-Mails, und kann nicht zurückgerufen werden.`,
+      }),
+    sent: (n: number) =>
+      t.count(n, {
+        one: `Ankündigung gespeichert: Sie geht an ${t.number(n)} Konto.`,
+        other: `Ankündigung gespeichert: Sie geht an ${t.number(n)} Konten.`,
+      }),
+    past: 'Gesendete Ankündigungen',
+    pastCaption: 'Ankündigungen an Gastgeber und ihr Fortschritt',
+    refresh: 'Aktualisieren',
+    loading: 'Ankündigungen werden geladen',
+    none: 'Noch keine Ankündigung.',
+    colSubject: 'Betreff',
+    colWritten: 'Geschrieben am',
+    colProgress: 'Fortschritt',
+    going: (sent: number, owed: number) =>
+      t.count(owed, {
+        one: `Läuft: ${t.number(sent)} von ${t.number(owed)} gesendet`,
+        other: `Läuft: ${t.number(sent)} von ${t.number(owed)} gesendet`,
+      }),
+    done: (n: number, date: string) =>
+      t.count(n, {
+        one: `Abgeschlossen am ${date}: ${t.number(n)} gesendet`,
+        other: `Abgeschlossen am ${date}: ${t.number(n)} gesendet`,
+      }),
   },
 
   siteSignups: {
@@ -2864,6 +2947,7 @@ export const de: UiText = {
       'client.periodReset': 'Zeitraum erneuert.',
       'client.suspended': 'Kunde gesperrt.',
       'client.resumed': 'Sperre aufgehoben.',
+      'account.hostAnnouncementSent': 'Ankündigung an die Gastgeber gesendet.',
       'invitation.issued': 'Einladung ausgestellt.',
       'invitation.approved': 'Einladung von einem Inhaber genehmigt.',
       'account.resetRequested': 'Zurücksetzen des Passworts angefordert.',
@@ -2879,6 +2963,7 @@ export const de: UiText = {
       'account.secondFactorDisabled': 'Bestätigung in zwei Schritten ausgeschaltet.',
       'account.recoveryCodesRegenerated': 'Wiederherstellungscodes erneuert.',
       'account.recoveryCodeUsed': 'Ein Wiederherstellungscode wurde verwendet.',
+      'account.mailPreferencesChanged': 'E-Mail-Auswahl geändert.',
     },
     actionInvitationIssuedPending:
       'Einladung ausgestellt; sie wartet auf die Zustimmung eines Inhabers.',
@@ -2954,6 +3039,16 @@ export const de: UiText = {
     takedownGuestbookOf: (id: string) => `In der Veranstaltung ${id}`,
     takedownGuestbookDown: 'Nachricht entfernen',
     takedownGuestbookUp: 'Nachricht wiederherstellen',
+    hostNotice: {
+      notify: 'Gastgeber benachrichtigen',
+      notifyHint:
+        'Eine E-Mail geht an die Eigentümer, mit dem Grund unten. Nur abwählen, wenn der Gastgeber nicht informiert werden darf (siehe Verfahren der Instanz).',
+      dialogHint:
+        'Angehakt erhalten die Eigentümer sofort eine E-Mail, bevor sie reagieren können; jede Entfernung sendet eine eigene E-Mail. Abwählen, wenn der Gastgeber die betroffene Person sein kann.',
+      reason: 'Grund für den Gastgeber',
+      reasonHint:
+        'Was der Gastgeber liest, höchstens 500 Zeichen. Getrennt vom Grund im Protokoll, den der Gastgeber nie liest.',
+    },
     takedownReason: 'Grund',
     takedownReasonHint:
       'Ein Satz in einer Zeile, höchstens 200 Zeichen, ohne E-Mail-Adresse. Er wird im Protokoll der Instanz festgehalten.',
@@ -3898,6 +3993,13 @@ export const de: UiText = {
       unavailable: 'Das Gästebuch nimmt im Moment keine Nachrichten an.',
       already: 'Sie haben bereits eine Nachricht hinterlassen.',
     },
+    digest: {
+      label: 'Zusammenfassung per E-Mail erhalten (höchstens eine pro Tag)',
+      hint: 'Nur Zahlen, nie der Name eines Gastes.',
+      offByAccount:
+        'Sie haben die E-Mails zu den Antworten unter „Sicherheit und E-Mails“ ausgeschaltet.',
+      failed: 'Die Auswahl konnte nicht gespeichert werden. Versuchen Sie es gleich noch einmal.',
+    },
     push: {
       // What the service worker shows (it has no locale table of its own: `lib/push/pushNotice.ts` holds the
       // same words, and a test holds the two together).
@@ -4308,7 +4410,7 @@ export const de: UiText = {
     signupConfirm: 'Adresse bestätigen',
     invitation: 'Einladung',
     changePassword: 'Passwort ändern',
-    security: 'Kontosicherheit',
+    security: 'Sicherheit und E-Mails',
     deleteAccount: 'Mein Konto löschen',
     dashboard: 'Ihre Veranstaltungen',
     newEvent: 'Neue Veranstaltung',
@@ -4339,5 +4441,6 @@ export const de: UiText = {
     siteAudit: 'Protokoll der Instanz',
     siteTakedown: 'Inhalt entfernen',
     siteSignups: 'Anmeldungen',
+    siteAnnouncements: 'Ankündigungen an Gastgeber',
   },
 }

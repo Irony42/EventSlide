@@ -33,6 +33,10 @@ import { SqliteAccountTokenRepository } from '../infrastructure/db/sqliteAccount
 import { SqliteSecondFactorRepository } from '../infrastructure/db/sqliteSecondFactorRepository'
 import { sha256StreamHasher } from '../infrastructure/crypto/sha256StreamHasher'
 import { SqlitePurgeNoticeLedger } from '../infrastructure/db/sqlitePurgeNoticeLedger'
+import { SqliteEventMailNoticeLedger } from '../infrastructure/db/sqliteEventMailNoticeLedger'
+import { SqliteHostAnnouncementRepository } from '../infrastructure/db/sqliteHostAnnouncementRepository'
+import { SqliteMailBudget } from '../infrastructure/db/sqliteMailBudget'
+import { SqliteMailPreferenceRepository } from '../infrastructure/db/sqliteMailPreferenceRepository'
 import { SqliteTourLedger } from '../infrastructure/db/sqliteTourLedger'
 import { createAesGcmMfaVault } from '../infrastructure/crypto/aesGcmMfaVault'
 import { nodeTotpEngine } from '../infrastructure/crypto/nodeTotpEngine'
@@ -86,6 +90,7 @@ import { createInMemorySignInAttempts } from '../infrastructure/security/inMemor
 import { createPinoLogger } from '../infrastructure/logging/pinoLogger'
 import { nullMailer } from '../infrastructure/mail/nullMailer'
 import { createSmtpMailer } from '../infrastructure/mail/smtpMailer'
+import type { Clock } from '../application/ports/clock'
 import { systemClock } from '../infrastructure/time/systemClock'
 import { fsStagedUploadStore } from '../infrastructure/system/fsStagedUploadStore'
 import { statfsDiskSpaceChecker } from '../infrastructure/system/statfsDiskSpaceChecker'
@@ -301,7 +306,20 @@ const recreateDirectory = async (path: string): Promise<void> => {
   await mkdir(path, { recursive: true })
 }
 
-export const createContainer = async (config: AppConfig): Promise<Container> => {
+/** What a test may choose about the composition. Nothing in the product passes one. */
+export interface ContainerOptions {
+  /**
+   * The clock the **use cases** read (sweeps, notices, expiries of their own making), so a test can stand where a sweep's rule
+   * applies (08:00 to 21:00 in a zone, weeks before a deletion). The session store and the sign-in counter keep the system clock:
+   * a session that expires in the test's imagined year would never be one.
+   */
+  readonly clock?: Clock
+}
+
+export const createContainer = async (
+  config: AppConfig,
+  options: ContainerOptions = {},
+): Promise<Container> => {
   // Minted once per process, never read from the environment: it exists so a log
   // shipper aggregating several boxes can tell one instance's lines from another's, not
   // to be chosen or repeated by an operator.
@@ -518,7 +536,7 @@ export const createContainer = async (config: AppConfig): Promise<Container> => 
         })
 
   const adapters: Adapters = {
-    clock: systemClock,
+    clock: options.clock ?? systemClock,
     /**
      * Random in production, counted under `E2E_HOOKS` — the same gate the wall's
      * timing hooks use, and one the config module refuses to accept in production.
@@ -580,6 +598,10 @@ export const createContainer = async (config: AppConfig): Promise<Container> => 
     secondFactors: new SqliteSecondFactorRepository(db),
     tours: new SqliteTourLedger(db),
     purgeNotices: new SqlitePurgeNoticeLedger(db),
+    eventMailNotices: new SqliteEventMailNoticeLedger(db),
+    mailBudget: new SqliteMailBudget(db, config.hostMail.followUpMaxPerDay),
+    hostAnnouncements: new SqliteHostAnnouncementRepository(db),
+    mailPreferences: new SqliteMailPreferenceRepository(db),
     streamHasher: sha256StreamHasher,
     totpEngine: nodeTotpEngine,
     // Chosen once, from configuration: no key, no vault, and the enrolment routes answer
@@ -612,6 +634,7 @@ export const createContainer = async (config: AppConfig): Promise<Container> => 
         ? null
         : { publicKey: config.push.publicKey, allowedHosts: config.push.allowedHosts },
     operatorResetLinks: config.operatorResetLinks,
+    hostMailNotices: config.hostMail.notices === 'on',
     defaultEventQuotaBytes: config.uploads.defaultEventQuotaBytes,
     maxEventQuotaBytes: config.uploads.maxEventQuotaBytes,
     maxImagePixels: config.uploads.maxPixels,
@@ -696,6 +719,12 @@ export const createContainer = async (config: AppConfig): Promise<Container> => 
           sweepPurgeNotices: usecases.sweepPurgeNotices,
           purgeExpiredRsvps: usecases.purgeExpiredRsvps,
           sweepSignups: usecases.sweepSignups,
+          pruneMailBudget: usecases.pruneMailBudget,
+          sweepRsvpNotices: usecases.sweepRsvpNotices,
+          sweepRsvpDigests: usecases.sweepRsvpDigests,
+          sweepEventNotices: usecases.sweepEventNotices,
+          sweepHostAnnouncements: usecases.sweepHostAnnouncements,
+          pruneHostAnnouncements: usecases.pruneHostAnnouncements,
           logger,
           clock: adapters.clock,
           intervalMs: config.retention.sweepIntervalMs,
@@ -913,6 +942,7 @@ export const createContainer = async (config: AppConfig): Promise<Container> => 
           capNoticeDays: config.retention.capNoticeDays,
         },
         diskHasRoom: async () => (await diskSpaceReport()).sufficient,
+        onFinished: usecases.jobNotice.notify,
       })
     : null
   const albumBookWorker: AlbumBookWorker | null =
@@ -944,6 +974,7 @@ export const createContainer = async (config: AppConfig): Promise<Container> => 
           minFreeDiskBytes: config.storage.minFreeDiskBytes,
         },
         freeDiskBytes,
+        onFinished: usecases.jobNotice.notify,
       })
     : null
   const albumExportWorker: AlbumExportWorker | null =
@@ -986,6 +1017,7 @@ export const createContainer = async (config: AppConfig): Promise<Container> => 
     e2eHooks: config.e2eHooks,
     siteAdmin: config.siteAdmin,
     signup: { mode: config.signup.mode, rateLimitPerHour: config.signup.rateLimitPerHour },
+    hostMailNotices: config.hostMail.notices === 'on',
     newClientCeilings: config.newClientCeilings,
     secondFactor: {
       available: config.mfa.encryptionKey !== null,

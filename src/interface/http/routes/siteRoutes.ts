@@ -30,6 +30,10 @@ import {
   toSiteEventPageDto,
 } from '../presenters/siteOverviewPresenter'
 import { toSiteSignupPageDto } from '../presenters/signupOperatorPresenter'
+import {
+  toSiteAnnouncementListDto,
+  toSiteAnnouncementSentDto,
+} from '../presenters/hostAnnouncementPresenter'
 import { sendJson, sendResult, sendResultNoContent } from '../presenters/send'
 import {
   toSiteEventLookupDto,
@@ -43,7 +47,10 @@ import {
   type CeilingsBody,
   clientIdParams,
   eventIdParams,
+  hostAnnouncementBody,
+  hostNoticeBody,
   offboardClientBody,
+  operatorTakedownBody,
   operatorActBody,
   operatorInvitationBody,
   operatorPasswordResetBody,
@@ -141,6 +148,8 @@ export interface SiteRouteDeps extends Pick<RouteDeps, 'deps'> {
     | 'inviteToClientAsOperator'
     | 'issuePasswordResetForAccount'
     | 'listSignupsForOperator'
+    | 'sendHostAnnouncement'
+    | 'listHostAnnouncements'
     | 'approveSignup'
     | 'refuseSignup'
   >
@@ -283,6 +292,21 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
     }),
   )
 
+  /**
+   * The announcements the operator wrote to the hosts, newest first, each with how many accounts it reached, and how many
+   * accounts one written now would be owed to (spec 32, A8). No text of a host and no address: the operator's own words and
+   * numbers.
+   */
+  router.get(
+    '/announcements',
+    asyncHandler(async (_req, res) => {
+      const list = await usecases.listHostAnnouncements()
+
+      res.setHeader('Cache-Control', 'no-store')
+      sendJson(res, toSiteAnnouncementListDto(list))
+    }),
+  )
+
   // ----------------------------------------------------------------------- writes --
   //
   // `requireStepUp` first on every one, so a session that has not confirmed is told so before
@@ -374,10 +398,13 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
     asyncHandler(async (req, res) => {
       const operator = userOf(req).userId
       const params = clientIdParams.parse(req.params)
+      const body = hostNoticeBody.parse(req.body ?? {})
 
       const result = await usecases.suspendClient({
         clientId: asClientId(params.clientId),
         actor: { kind: 'operator', userId: operator },
+        notifyHost: body.notifyHost,
+        hostReason: body.hostReason,
       })
 
       sendResultNoContent(res, result)
@@ -391,10 +418,13 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
     asyncHandler(async (req, res) => {
       const operator = userOf(req).userId
       const params = clientIdParams.parse(req.params)
+      const body = hostNoticeBody.parse(req.body ?? {})
 
       const result = await usecases.resumeClient({
         clientId: asClientId(params.clientId),
         actor: { kind: 'operator', userId: operator },
+        notifyHost: body.notifyHost,
+        hostReason: body.hostReason,
       })
 
       sendResultNoContent(res, result)
@@ -478,12 +508,14 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
     requireStepUp(deps),
     asyncHandler(async (req, res) => {
       const params = photoIdParams.parse(req.params)
-      const body = operatorActBody.parse(req.body)
+      const body = operatorTakedownBody.parse(req.body)
 
       const result = await usecases.setPhotoTakedown({
         photoId: asPhotoId(params.photoId),
         down: true,
         reason: body.reason,
+        notifyHost: body.notifyHost,
+        hostReason: body.hostReason,
         actor: { kind: 'operator', userId: userOf(req).userId },
       })
 
@@ -537,12 +569,14 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
     requireStepUp(deps),
     asyncHandler(async (req, res) => {
       const params = guestbookEntryIdParams.parse(req.params)
-      const body = operatorActBody.parse(req.body)
+      const body = operatorTakedownBody.parse(req.body)
 
       const result = await usecases.setGuestbookTakedown({
         entryId: asGuestbookEntryId(params.entryId),
         down: true,
         reason: body.reason,
+        notifyHost: body.notifyHost,
+        hostReason: body.hostReason,
         actor: { kind: 'operator', userId: userOf(req).userId },
       })
 
@@ -579,12 +613,14 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
     requireStepUp(deps),
     asyncHandler(async (req, res) => {
       const params = eventIdParams.parse(req.params)
-      const body = operatorActBody.parse(req.body)
+      const body = operatorTakedownBody.parse(req.body)
 
       const result = await usecases.setEventTakedown({
         eventId: asEventId(params.eventId),
         down: true,
         reason: body.reason,
+        notifyHost: body.notifyHost,
+        hostReason: body.hostReason,
         actor: { kind: 'operator', userId: userOf(req).userId },
       })
 
@@ -670,6 +706,8 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
         clientId: asClientId(params.clientId),
         actor: { kind: 'operator', userId: operator },
         graceDays: body.graceDays,
+        notifyHost: body.notifyHost,
+        hostReason: body.hostReason,
       })
 
       sendResultNoContent(res, result)
@@ -838,6 +876,31 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
       })
 
       sendResultNoContent(res, result)
+    }),
+  )
+
+  /**
+   * Writes an announcement to the hosts (spec 32, A8): subject, text and an optional https link, **the operator's own words,
+   * untranslated**. It answers `201` with the announcement's id and how many accounts it is owed to; the mails go out by
+   * batches within the day's budget, from the retention sweep, and a restart resumes them. `409 hostAnnouncement.mailerRequired`
+   * on a box that cannot mail, `409 hostAnnouncement.noRecipients` when nobody would receive it.
+   */
+  router.post(
+    '/announcements',
+    requireStepUp(deps),
+    asyncHandler(async (req, res) => {
+      const body = hostAnnouncementBody.parse(req.body)
+
+      const result = await usecases.sendHostAnnouncement({
+        subject: body.subject,
+        text: body.text,
+        ...(body.link === undefined ? {} : { link: body.link }),
+        operatorId: userOf(req).userId,
+      })
+
+      sendResult(res, result, (response, sent) =>
+        sendJson(response, toSiteAnnouncementSentDto(sent), 202),
+      )
     }),
   )
 

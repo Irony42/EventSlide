@@ -19,6 +19,8 @@ import { makeGetSiteGuestbookState } from '../application/usecases/site/getSiteG
 import { makeGetSitePhotoState } from '../application/usecases/site/getSitePhotoState'
 import { makeLookupSiteEvents } from '../application/usecases/site/lookupSiteEvents'
 import { makeSetEventPurgeHold } from '../application/usecases/site/setEventPurgeHold'
+import { makeListHostAnnouncements } from '../application/usecases/site/listHostAnnouncements'
+import { makeSendHostAnnouncement } from '../application/usecases/site/sendHostAnnouncement'
 import { makeSetEventTakedown } from '../application/usecases/site/setEventTakedown'
 import { makeSetGuestbookTakedown } from '../application/usecases/site/setGuestbookTakedown'
 import { makeSetPhotoTakedown } from '../application/usecases/site/setPhotoTakedown'
@@ -30,15 +32,21 @@ import { makeApproveSignup } from '../application/usecases/signups/approveSignup
 import { makeListSignupsForOperator } from '../application/usecases/signups/listSignupsForOperator'
 import { makeRefuseSignup } from '../application/usecases/signups/refuseSignup'
 import { UPSTREAM_REPOSITORY } from '../infrastructure/config/linkFields'
-import { EmailAddress } from '../domain/users/emailAddress'
 import type { Adapters, UseCasePolicy } from './usecases'
-import { clientCreator, type SharedHooks } from './usecases.shared'
+import { clientCreator, contactAddress, type SharedHooks } from './usecases.shared'
 
 /** The clients slice of the use-case bag: composition only, built by `buildUseCases`. */
 export const clientsUseCases = (
   adapters: Adapters,
   policy: UseCasePolicy,
-  { invalidateReel, invalidateBook, invalidateExport, issueInvitation }: SharedHooks,
+  {
+    invalidateReel,
+    invalidateBook,
+    invalidateExport,
+    issueInvitation,
+    takedownNotice,
+    sweepHostAnnouncements,
+  }: SharedHooks,
 ) => {
   const provisionClientOwner = makeProvisionClientOwner({
     createClient: clientCreator(adapters),
@@ -162,10 +170,26 @@ export const clientsUseCases = (
      * Freezing a client and lifting it (G2-14): `POST /api/site/clients/:clientId/suspend` and
      * `/resume`, behind the operator's gate and a step-up.
      */
+    /**
+     * The operator's announcements to the hosts (spec 32, lot 2, A8): `POST` and `GET /api/site/announcements`. Writing one
+     * starts its first batch at once (the same sweep the retention timer runs, one pass at a time).
+     */
+    sendHostAnnouncement: makeSendHostAnnouncement({
+      announcements: adapters.hostAnnouncements,
+      audit: adapters.audit,
+      ids: adapters.ids,
+      clock: adapters.clock,
+      mailer: adapters.mailer,
+      kick: () => {
+        void sweepHostAnnouncements().catch(() => {})
+      },
+    }),
+    listHostAnnouncements: makeListHostAnnouncements({ announcements: adapters.hostAnnouncements }),
     suspendClient: makeSuspendClient({
       clients: adapters.clients,
       audit: adapters.audit,
       clock: adapters.clock,
+      notice: takedownNotice.notify,
     }),
     /**
      * The operator's "remove without viewing" levers (launch review S5, G8-03): by id, with a
@@ -184,6 +208,7 @@ export const clientsUseCases = (
       audit: adapters.audit,
       bus: adapters.bus,
       clock: adapters.clock,
+      notice: takedownNotice.notify,
     }),
     setPhotoTakedown: makeSetPhotoTakedown({
       invalidateReel,
@@ -193,6 +218,7 @@ export const clientsUseCases = (
       audit: adapters.audit,
       bus: adapters.bus,
       clock: adapters.clock,
+      notice: takedownNotice.notify,
     }),
     setEventTakedown: makeSetEventTakedown({
       invalidateExport,
@@ -200,6 +226,7 @@ export const clientsUseCases = (
       audit: adapters.audit,
       bus: adapters.bus,
       clock: adapters.clock,
+      notice: takedownNotice.notify,
     }),
     setEventPurgeHold: makeSetEventPurgeHold({
       events: adapters.events,
@@ -210,12 +237,14 @@ export const clientsUseCases = (
       clients: adapters.clients,
       audit: adapters.audit,
       clock: adapters.clock,
+      notice: takedownNotice.notify,
     }),
     offboardClient: makeOffboardClient({
       clients: adapters.clients,
       events: adapters.events,
       audit: adapters.audit,
       clock: adapters.clock,
+      notice: takedownNotice.notify,
     }),
     /**
      * The end of an offboarding (G2-14 part 3). Like `pruneAuditLog`, **not reachable from any
@@ -231,11 +260,4 @@ export const clientsUseCases = (
     listClients: makeListClients({ clients: adapters.clients }),
     deleteEmptyClient: makeDeleteEmptyClient({ clients: adapters.clients }),
   }
-}
-
-/** The configured contact as an address, or `null` (configuration already refused a malformed one). */
-const contactAddress = (value: string | null): EmailAddress | null => {
-  if (value === null) return null
-  const parsed = EmailAddress.create(value)
-  return parsed.ok ? parsed.value : null
 }

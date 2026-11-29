@@ -218,6 +218,11 @@ const NOT_EVENT_SCOPED: Readonly<Record<string, string>> = {
   'delete /api/push-subscriptions':
     'the caller’s own browser, forgotten for every event at a sign-out (spec 30, lot 4): it reads the session’s ' +
     'account and names no event, so the site role changes nothing about it',
+  'get /api/me/mail-preferences':
+    'the caller’s own e-mail switches (spec 32): it reads the session’s account and takes no id, so there is nothing to ' +
+    'name another account with, and the site role changes nothing about it',
+  'put /api/me/mail-preferences':
+    'the caller’s own e-mail switches (spec 32), written for the session’s account only; it names no event',
   'get /api/events':
     'the caller’s **own** dashboard: the membership table answers it, so an ' +
     'operator with no membership is shown nothing, which `tenant-isolation.spec.ts` asserts',
@@ -357,6 +362,12 @@ const OPERATOR_ROUTES: Readonly<Record<string, string>> = {
   'post /api/site/clients/:clientId/offboard':
     "ends an engagement (`offboardClient`): it moves the client's events by status and dates the purge of its\n" +
     'albums; it reads no content, and what it destroys is destroyed later by the retention sweep, not here',
+  'get /api/site/announcements':
+    'the announcements the operator wrote to the hosts (`listHostAnnouncements`, spec 32, A8): the operator’s own words, ' +
+    'a number of accounts reached and the size of the audience; no address, no event, no host’s text',
+  'post /api/site/announcements':
+    'writes an announcement to the hosts (`sendHostAnnouncement`, spec 32, A8): one row of host_announcements and one audit ' +
+    'line with a number; the mails go out later from the sweep, to accounts read from the client_members table, and no event is read',
   'post /api/site/accounts/:userId/disable':
     'switches an account off (`disableAccount`): one column of the users table and its audit lines; it reads no\n' +
     'event, and refuses an operator',
@@ -487,6 +498,8 @@ const send = (
 const BODIES: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   'post /api/events': { name: 'Soirée' },
   'delete /api/push-subscriptions': { endpoint: 'https://fcm.googleapis.com/fcm/send/x' },
+  'put /api/me/mail-preferences': { rsvp: false },
+  'put /api/events/:eventSlug/rsvp-digest': { on: true },
   'post /api/join': { joinCode: 'H7K2QM' },
   'post /api/gallery/:token/unlock': { password: 'x' },
   'post /api/i/:token/rsvp': { name: 'Léa', answer: 'yes' },

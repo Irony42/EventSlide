@@ -1433,6 +1433,18 @@ export interface GalleryPageDto {
 }
 
 /**
+ * `GET /api/me/mail-preferences` (spec 32): the account's two switches and whether they mean anything on
+ * this box (`available`: the mailer delivers and `HOST_MAIL_NOTICES` is not `off`).
+ */
+export interface MailPreferencesDto {
+  /** The guests' replies (the calendar notices and the daily summary the owner ticks per event). */
+  readonly rsvp: boolean
+  /** The life of the account's events (an archive, a book or a film ready, the party over, the wall closing). */
+  readonly event: boolean
+  readonly available: boolean
+}
+
+/**
  * What a box can and cannot do, as the SPA reads it without probing for it.
  *
  * Additive on purpose: the instance-information endpoint grows one flag per capability
@@ -1460,6 +1472,12 @@ export interface AboutFeaturesDto {
    * sign-in page offers "Create an account" unless it is `off`. Always present.
    */
   readonly signup: SignupMode
+  /**
+   * The box writes the follow-up mails to its hosts (spec 32, ADR 0019): it can deliver mail
+   * (`SMTP_URL` and `MAIL_FROM`) **and** `HOST_MAIL_NOTICES` is not `off`. The account page offers its two
+   * "E-mails" switches, and an event's page the daily summary, only when this is `true`. Always present.
+   */
+  readonly hostMail: boolean
 }
 
 /**
@@ -2212,6 +2230,8 @@ export interface RsvpListResponseDto {
   readonly stats: RsvpStatsDto
   /** How many replies were written or changed since the caller last looked. */
   readonly unseen: number
+  /** The caller ticked the daily summary of the replies for this event (spec 32, R2). */
+  readonly rsvpDigest: boolean
 }
 
 /** What the invitation page says about answering (spec 30), as the guest reads it. */
@@ -2385,6 +2405,33 @@ export interface SiteSignupDto {
   readonly clientId: string | null
   /** An account already answers to this address: the person will have to sign in to accept. */
   readonly existingAccount: boolean
+}
+
+/** An announcement the operator wrote to the hosts, and how far it has gone (spec 32, A8). */
+export interface SiteAnnouncementDto {
+  readonly id: string
+  readonly subject: string
+  readonly text: string
+  readonly link: string | null
+  readonly createdAt: string
+  /** When the last recipient was reached, `null` while it is going out. */
+  readonly finishedAt: string | null
+  /** How many accounts it reached so far. */
+  readonly delivered: number
+  /** How many accounts it is owed to in all: `delivered` plus those still owed while it goes out, `delivered` once finished. */
+  readonly owed: number
+}
+
+/** What the announcements page reads: the size of the audience now, and the past announcements. */
+export interface SiteAnnouncementListDto {
+  readonly recipients: number
+  readonly items: readonly SiteAnnouncementDto[]
+}
+
+/** What writing an announcement answers: its id and how many accounts it is owed to. */
+export interface SiteAnnouncementSentDto {
+  readonly id: string
+  readonly recipients: number
 }
 
 export interface SiteSignupPageDto {

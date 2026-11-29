@@ -145,7 +145,7 @@ export const anAbout = (overrides: Partial<About> = {}): About => ({
   license: 'AGPL-3.0-only',
   sourceUrl: 'https://git.example.org/me/eventslide/tree/v9.9.9-server',
   links: {},
-  features: { siteAdmin: false, forgotPassword: false, signup: 'off' },
+  features: { siteAdmin: false, forgotPassword: false, hostMail: false, signup: 'off' },
   ...overrides,
 })
 
@@ -1076,6 +1076,8 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
     expiresAt: '2026-06-20T22:00:00.000Z',
   })),
   siteSignups: vi.fn(async () => ({ items: [], pendingCount: 0, next: null })),
+  siteAnnouncements: vi.fn(async () => ({ recipients: 3, items: [] })),
+  siteSendAnnouncement: vi.fn(async () => ({ id: 'a-1', recipients: 3 })),
   siteApproveSignup: vi.fn(async () => ({
     clientId: CLIENT_ID,
     invitation: aSiteInvitation(),
@@ -1199,11 +1201,15 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
     rsvps: [],
     stats: anRsvpStats(),
     unseen: 0,
+    rsvpDigest: false,
   })),
   addRsvp: vi.fn(async (): Promise<RsvpResponseDto> => ({ rsvp: anRsvp() })),
   updateRsvp: vi.fn(async (): Promise<RsvpResponseDto> => ({ rsvp: anRsvp() })),
   deleteRsvp: vi.fn(async (): Promise<void> => undefined),
   markRsvpsSeen: vi.fn(async (): Promise<void> => undefined),
+  setRsvpDigest: vi.fn(async (): Promise<void> => undefined),
+  mailPreferences: vi.fn(async () => ({ rsvp: true, event: true, available: true })),
+  setMailPreferences: vi.fn(async (): Promise<void> => undefined),
   // Browser notifications off, as on a box with no VAPID keys: the checkbox is not offered.
   guestAbsentNote: vi.fn(async () => ({ absentNoteSent: true as const })),
   pushKey: vi.fn(async () => {

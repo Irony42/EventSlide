@@ -291,6 +291,8 @@ once before a session of writes. The reads ask for none. A state-changing reques
 | `GET /api/site/signups`                               | the confirmed signup requests of one state (spec 31)       |    —    | —                                                        |
 | `POST /api/site/signups/:signupId/approve`            | approve a request: open the client, invite its owner       |   yes   | `signup.approved`, `client.created`, `invitation.issued` |
 | `POST /api/site/signups/:signupId/refuse`             | refuse a request, with no reason                           |   yes   | `signup.refused`                                         |
+| `GET /api/site/announcements`                         | the announcements to the hosts and how far they went       |    —    | —                                                        |
+| `POST /api/site/announcements`                        | write an announcement to every host (spec 32, A8)          |   yes   | `account.hostAnnouncementSent` (a number)                |
 
 **The reads show shapes and sizes, never what a client or a guest made.** A client row is an id, a name,
 its ceilings, the instants it was created, suspended and set to be purged, and four counts and a byte sum;
@@ -549,6 +551,48 @@ What a suspended client is told, per surface (docs/SECURITY.md §22):
 | a member creating an event, or attaching one to the client                                                            | `403 client.suspended`, under either `EVENT_CREATION` policy                                                                                   |
 | an owner approving an operator's invitation or reset request                                                          | `403 client.suspended`; a stranger is still told `404`                                                                                         |
 | `GET /api/me/limits`                                                                                                  | `suspended: true`, so the screen can say so                                                                                                    |
+
+#### The notice to the host on an operator act (spec 32, A4)
+
+The three **take-down** routes (photograph, guestbook message, event) and the client routes `suspend`, `resume` and `offboard` take two
+more **optional** body fields: `notifyHost` (boolean; **absent means yes**) and `hostReason` (text, the reason **the host** is given,
+at most 500 characters once folded to lines: `400 takedown.hostReasonInvalid`, judged before anything is read or written, whether or not
+the host is to be told; a request may carry up to 4000 characters of it). `suspend` and `resume` otherwise take an empty body (an
+absent one is read as `{}`); `offboard` takes `{ graceDays, notifyHost?, hostReason? }`. `restore` and `purge-*` take no notice: lifting
+a take-down and holding a purge tell nobody. When the box can deliver mail, an act that really changed something (an act that changes
+nothing is a no-op: no line, no mail) and was not silenced writes **one mail per address** to the event's active owners (a removal) or to
+the client's active owners **and** its contact address (a client act): the event's name (the space's for a client act), the day, `hostReason`
+and how to contest it (answer the mail when `OPERATOR_CONTACT_EMAIL` is set, which is also its `Reply-To`). **It never carries a guest's
+name or the removed content, and no link.** It has no family and no switch, `HOST_MAIL_NOTICES` does not stop it, and the day's mail
+ceiling counts it and never refuses it. The audit `reason` is a separate field the host never reads, and the act's answer is unchanged
+(**204**).
+
+#### The operator's announcements to the hosts (spec 32, lot 2, A8)
+
+`GET /api/site/announcements` (operator, `no-store`) answers `{ "recipients": number, "items": [...] }`: how many accounts an
+announcement written now would be owed to (the **active** accounts that own **at least one client**, **once per address**: two
+accounts whose addresses differ only by case are one), and the past announcements, newest first, at most 50, each
+`{ id, subject, text, link, createdAt, finishedAt, delivered, owed }` (`finishedAt` is `null` while it goes out; `delivered` and
+`owed` are counts of accounts, never who and never an address: `owed` is what the announcement is owed to in all while it goes
+out, so the page says "12 sur 40 envoyés", and equals `delivered` once it finished).
+
+`POST /api/site/announcements` (operator, second factor and step-up) takes `{ "subject": string, "text": string, "link"?: string }`,
+**the operator's own words, untranslated**, and answers **`202`** `{ "id": string, "recipients": number }` (accepted: nothing is sent yet). The rules are the domain's: a
+subject of 1 to 150 characters on one line (`400 hostAnnouncement.subjectInvalid`), a text of 1 to 5000 characters, line breaks kept
+(`400 hostAnnouncement.textInvalid`), an optional `https://` link of at most 500 characters with no space or credentials
+(`400 hostAnnouncement.linkInvalid`); a body with another key or beyond what a request may carry is `400 request.invalid`.
+`409 hostAnnouncement.mailerRequired` on a box that cannot mail (an announcement nobody could receive would wait for ever),
+`409 hostAnnouncement.noRecipients` when nobody would receive it, and **`409 hostAnnouncement.duplicate`** when an announcement with exactly
+the same subject, text and link was written in the last ten minutes or is still going out (a double click, a retry after a timeout, a
+second tab: every host would be mailed twice). It writes the announcement and **sends nothing itself**: one mail per
+address goes out **by batches** (the retention sweep reads 100 at a time and **keeps going within one pass** until the day's ceiling refuses, nobody is
+left, or two minutes are over; the first pass is started at once, and an announcement written during a pass starts right after it),
+**within the day's mail ceiling**
+(`MAIL_FOLLOWUP_MAX_PER_DAY`: a day that is full holds the rest back to the next), to each active owner **once** (a restart resumes from
+the record of who was reached; a mail the relay refuses, or that fails, is logged by its code or the error's name and not retried: one address never fails the announcement), `Reply-To` the operator's contact
+address when it is set. One audit line, `account.hostAnnouncementSent`, written once the announcement exists, with the **number** of accounts: never the text, never an address.
+The record of who was reached is erased **30 days after the announcement finished**, the announcement itself (the operator's text,
+proof that hosts were told) **365 days after it was written**.
 
 #### The operator's "remove without viewing" routes (launch review S5, G8-03)
 
@@ -901,7 +945,7 @@ a health check that fails when the database is busy causes the restart it was me
 prevent.
 
 ```json
-{ "status": "ok", "version": "3.18.0", "uptimeSeconds": 4821 }
+{ "status": "ok", "version": "3.19.0", "uptimeSeconds": 4821 }
 ```
 
 ### `GET /api/ready`
@@ -982,11 +1026,16 @@ when the session store is unusable.
 ```json
 {
   "name": "EventSlide",
-  "version": "3.18.0",
+  "version": "3.19.0",
   "license": "AGPL-3.0-only",
-  "sourceUrl": "https://github.com/Irony42/EventSlide/tree/v3.18.0",
+  "sourceUrl": "https://github.com/Irony42/EventSlide/tree/v3.19.0",
   "links": {},
-  "features": { "siteAdmin": false, "forgotPassword": false, "signup": "off" }
+  "features": {
+    "siteAdmin": false,
+    "forgotPassword": false,
+    "signup": "off",
+    "hostMail": false
+  }
 }
 ```
 
@@ -1031,6 +1080,7 @@ for example (the other fields are as above):
 | `features.siteAdmin` | `true` when `SITE_ADMIN=on`, that is, when the operator's namespace `/api/site` is mounted (see above). Derived from the same setting as the mount, so it cannot disagree with it.                                                                                                                                                                                                                                                                                                                             |
 
 | `features.signup` | `SIGNUP` (spec 31): `off` (the default), `review` or `open`. The sign-in page offers "Create an account" unless it is `off`; while it is `off` the three signup routes answer `404 feature.unavailable`. Always present; a client that cannot read it treats it as `off`. |
+| `features.hostMail` | `true` when the box writes the follow-up mails to its hosts (spec 32): its mailer can deliver (`SMTP_URL` and `MAIL_FROM`) **and** `HOST_MAIL_NOTICES` is not `off`. The account's "E-mails" switches are offered only then. Always present; a client that cannot read it treats it as `false`. |
 | `features.forgotPassword` | `true` when the box can mail (`SMTP_URL` is set), that is, when `POST /api/auth/password-reset/request` is not `404 feature.unavailable`. Derived from the mailer's own `canDeliver`, so it cannot disagree with the route. A client that cannot read it treats it as `false`. |
 
 `features` is **additive**: a client ignores a flag it does not know, and later items add
@@ -4913,7 +4963,7 @@ Writes are refused on an archived event (`409 guestInvite.eventArchived`) and fo
 
 `PUT …/rsvp-form` takes `{ enabled?, deadline?, form?: { maybe?, partySize?: { enabled?, max? }, kidsSeparate?, diet?, companionNames?, meals?: { enabled?, options? }, questions?, visibility?, moments?, capacity?, absentNote? } }`. The top level is strict (`400 request.invalid` for a stray key); **`form` is judged whole by the domain**: it accepts **only those eleven keys** (`absentNote`, lot 4, is the switch of the word of those who cannot come); `visibility` is `"off"` (the default), `"count"` or `"names"`, anything else `400 rsvp.visibilityInvalid`, and anything else (a key it does not know, a value that is not an object, `null`) is `400 rsvp.formInvalid`. **An absent field is left as it was; `null` clears the deadline.** The manual closing has its own door and a save never touches it. A save that changes nothing writes, audits and announces nothing. `400`: `rsvp.enabledInvalid`, `rsvp.deadlineInvalid` (not a calendar day), `rsvp.deadlineNeedsDate` (the invitation has no start), `rsvp.deadlineAfterStart`, `rsvp.formInvalid`, `rsvp.partyMaxInvalid` (1 to 10, with `min` and `max` in `details`), `rsvp.mealsInvalid` (a menu that is on holds 2 to 6 labels of 1 to 40 characters, all different without regard to case; off, it may keep a draft of 0 to 6; `min`, `max` in `details`), `rsvp.questionsInvalid` (see below), `rsvp.momentsInvalid` (see below). **`questions`** is the whole list, 0 to 3 `{ id?, label, kind: "text" | "choice", options? }`: `label` 1 to 80 characters; a `choice` holds 2 to 6 distinct options of 1 to 40 characters, a `text` none; **a question with an `id` is one of the current ones** (an unknown or repeated `id` is refused) and keeps its answers whatever its label becomes; one without gets a new stable `id` (8 lower-case hex characters) from the box. Leaving a question out removes it, but **removing a question or a menu never erases an answer already given**: it stays on the reply, with the label it was given under, and in the spreadsheet. `POST …/rsvp-form/close` ("Fermer les réponses") keeps the **first** closing instant; `POST …/rsvp-form/reopen` clears it; both take an empty strict body and answer the settings, and doing what is already done writes nothing. **A write needs the invitation**: `409 rsvp.inviteRequired` while the event has none.
 
-**The replies.** `GET …/rsvps` (`no-store`) answers `200 { "rsvpForm", "rsvps": [ … ], "stats", "unseen" }`: every reply, the figures (one function for the table, the badge and the export: `yes`, `maybe`, `no`, `waitlist` with their responses and people, the diets of those who come or may come, the menus), and `unseen`, how many were written or changed since **this account** last looked. A read marks nothing as seen. A reply is:
+**The replies.** `GET …/rsvps` (`no-store`) answers `200 { "rsvpForm", "rsvps": [ … ], "stats", "unseen", "rsvpDigest" }`: every reply, the figures (one function for the table, the badge and the export: `yes`, `maybe`, `no`, `waitlist` with their responses and people, the diets of those who come or may come, the menus), and `unseen`, how many were written or changed since **this account** last looked. A read marks nothing as seen. A reply is:
 
 ```json
 {
@@ -4947,7 +4997,7 @@ Writes are refused on an archived event (`409 guestInvite.eventArchived`) and fo
 
 `POST …/rsvps` ("Ajouter une réponse", `201 { "rsvp" }`) and `PUT …/rsvps/:rsvpId` (the whole reply is sent again, `200 { "rsvp" }`, the id, source and creation instant stay) take `{ name, answer, adults?, kids?, diet?, message?, companions?, meals?, answers? }` and are judged by the **same form a guest's reply is**. **A reply typed by the host is not held to the places** (the host decides); only a ceiling of 1 000 replies per event applies (`409 rsvp.tooMany`). `400`: `rsvp.nameInvalid`, `rsvp.nameEmpty`, `rsvp.nameTooLong`, `rsvp.countInvalid` and the other `rsvp.*` codes of the form (the reply's own answers, bounds and lengths). `PUT` **keeps what the form no longer asks**: a host who switched off "allergies", "how many" or the separate children question after guests answered does not wipe what they gave by correcting a name (the stored diet, adults and children stay). A reply **on the waiting list** stays there when `answer: "waitlist"` is sent back unchanged (only a reply already there may be sent so); `yes` is the promotion, and a host cannot move any other reply onto the list. `DELETE …/rsvps/:rsvpId` answers `204`, needs **no invitation** (replies outlive one that was switched off) and **is allowed on an archived event**, so names stay removable: it is the one write that is. `404 rsvp.notFound` for a reply that is not this event's or is already gone. `:rsvpId` is a UUID (`400 request.invalid` otherwise).
 
-`POST …/rsvps/seen` (empty strict body, `204`) says the host looked: the badge counts from now on. It is kept per member on the server, so it follows them from one device to another.
+`rsvpDigest` says whether **this account** ticked the daily summary by e-mail for this event (spec 32, R2). `PUT /api/events/:slug/rsvp-digest` (`{ "on": boolean }`, strict, `204`, `no-store`) ticks or unticks it: **the owner's own** row only (a moderator is `403 auth.forbidden`, a stranger `404 event.notFound`), nothing audited or announced; it needs the account's "replies" e-mail switch on (`GET /api/me/mail-preferences`) to have any effect. `POST …/rsvps/seen` (empty strict body, `204`) says the host looked: the badge counts from now on. It is kept per member on the server, so it follows them from one device to another.
 
 `GET …/rsvps/export?view=all|caterer` (default `all`) sends the replies as a spreadsheet: `Content-Type: text/csv; charset=utf-8` with a byte-order mark, `Content-Disposition: attachment; filename="<slug>-reponses.csv"` (`<slug>-traiteur.csv` for `caterer`, the people who come and no word), `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`. The headers are in the invitation's language. `all` is one line per reply: name, answer, adults, children, **companions, menus**, diet, **one column per question of the form** (then one for each removed question that still holds answers, headed by the label of the most recently updated reply that answered it; a question removed and added again is a new question, with its own column), message, origin, change instant; `caterer` is **only the replies of those who come** (`yes`: never a `maybe`, a `no`, a waiting-list entry, a companion or a word): name, adults, children, menus, diet, where a reply's menus are written each once with how many when more than one (`Poisson ×2, Végé`, blank entries counted for nobody), then **a last line `Total`** adding up the adults, the children and the menus of those lines. The diet is health data: the file is the owner's, audited like the other (`event.rsvpsExported`, never its content). It goes through the concurrency bound the ZIP exports share (two at a time per account, `429 rate.limited` beyond, and four on the box, `503 service.notReady` beyond), and a `HEAD` is answered without a slot or an export. Any other query key is `400 request.invalid`.
 
@@ -5307,6 +5357,33 @@ exactly this and compute nothing.
 ```
 GET /api/me/limits?clientId=… → 400 request.invalid   (no parameter exists to name another client with)
 ```
+
+### `GET /api/me/mail-preferences`
+
+What the signed-in account chose to receive by mail about its events (spec 32, ADR 0019). **On every box**, with or
+without `SITE_ADMIN` (a self-hoster's account has the same two switches).
+
+- **Auth:** a signed-in, enabled account (`401 auth.required` otherwise). **The account is the session's**: the route
+  takes no parameter that could name another one.
+- **Response:** `200`, `Cache-Control: no-store`.
+
+```json
+{ "rsvp": true, "event": true, "available": true }
+```
+
+`rsvp` is the family of the guests' replies (the calendar notices, and the daily summary an owner ticks event by
+event), `event` the family of the life of the account's events. **Both are `true` for an account that never touched
+them.** `available` is `true` when the box can deliver mail **and** `HOST_MAIL_NOTICES` is not `off` (the same fact
+as `features.hostMail` of `GET /api/about`): the page offers the switches only then, and they can still be set
+when it is `false`. The security mails of the account and the warning before the guests' replies are erased have no
+switch and are not here.
+
+### `PUT /api/me/mail-preferences`
+
+`{ "rsvp"?: boolean, "event"?: boolean }` → `204`, `Cache-Control: no-store`. A switch left out stays as it was; a key
+other than these two, or a value that is not a boolean, is `400 request.invalid`. A change that changes nothing writes
+nothing; one that does is audited as `account.mailPreferencesChanged` (the account only: not which switch). CSRF-gated like
+every write; `401 auth.required` without a session.
 
 ### `GET /api/client/audit`
 

@@ -73,6 +73,29 @@ const controllableSweep = (): {
 const nothingFinalized = { finalized: [], accountsDeleted: 0, failed: [], reasons: [] }
 const nobodyWarned: SweepPurgeNoticesReport = { noticed: [], sent: 0, unsent: 0, failed: [] }
 
+const nobodyToldAboutReplies = {
+  noticed: [],
+  sent: 0,
+  unsent: 0,
+  skippedBudget: 0,
+  stale: 0,
+  failed: [],
+}
+
+const noEventNotices = nobodyToldAboutReplies
+
+const noAnnouncements = {
+  sent: 0,
+  unsent: 0,
+  heldByBudget: false,
+  timedOut: false,
+  finished: 0,
+  failed: [] as string[],
+}
+const nothingPruned2 = { deliveries: 0, announcements: 0 }
+
+const noDigests = { claimed: 0, sent: 0, unsent: 0, skippedBudget: 0, failed: [] }
+
 const nothingSignups = { expired: 0, released: 0, erased: 0 }
 
 const build = (overrides: Partial<RetentionSweeperDeps> = {}) => {
@@ -86,6 +109,12 @@ const build = (overrides: Partial<RetentionSweeperDeps> = {}) => {
     sweepPurgeNotices: async () => nobodyWarned,
     purgeExpiredRsvps: async () => ({ deleted: 0 }),
     sweepSignups: async () => nothingSignups,
+    pruneMailBudget: async () => ({ erased: 0 }),
+    sweepRsvpNotices: async () => nobodyToldAboutReplies,
+    sweepRsvpDigests: async () => noDigests,
+    sweepEventNotices: async () => noEventNotices,
+    sweepHostAnnouncements: async () => noAnnouncements,
+    pruneHostAnnouncements: async () => nothingPruned2,
     logger,
     clock,
     intervalMs: INTERVAL_MS,
@@ -736,6 +765,30 @@ describe('makeRetentionFollowUp: the steps after a purge, shared with `npm run p
         order.push('signups')
         return nothingSignups
       },
+      pruneMailBudget: async () => {
+        order.push('mailCounts')
+        return { erased: 0 }
+      },
+      sweepRsvpNotices: async () => {
+        order.push('rsvpNotices')
+        return nobodyToldAboutReplies
+      },
+      sweepRsvpDigests: async () => {
+        order.push('digests')
+        return noDigests
+      },
+      sweepEventNotices: async () => {
+        order.push('eventNotices')
+        return noEventNotices
+      },
+      sweepHostAnnouncements: async () => {
+        order.push('announcements')
+        return noAnnouncements
+      },
+      pruneHostAnnouncements: async () => {
+        order.push('announcementsPruned')
+        return nothingPruned2
+      },
       finalizeOffboardedClients: async () => {
         order.push('finalize')
         return nothingFinalized
@@ -753,7 +806,19 @@ describe('makeRetentionFollowUp: the steps after a purge, shared with `npm run p
 
     await followUp()
 
-    expect(order).toEqual(['rsvps', 'signups', 'warn', 'finalize', 'prune'])
+    expect(order).toEqual([
+      'rsvpNotices',
+      'rsvps',
+      'signups',
+      'mailCounts',
+      'warn',
+      'digests',
+      'eventNotices',
+      'announcements',
+      'announcementsPruned',
+      'finalize',
+      'prune',
+    ])
   })
 
   it('still prunes when finalising throws, and never rejects', async () => {
@@ -762,6 +827,12 @@ describe('makeRetentionFollowUp: the steps after a purge, shared with `npm run p
     const followUp = makeRetentionFollowUp({
       purgeExpiredRsvps: async () => ({ deleted: 0 }),
       sweepSignups: async () => nothingSignups,
+      pruneMailBudget: async () => ({ erased: 0 }),
+      sweepRsvpNotices: async () => nobodyToldAboutReplies,
+      sweepRsvpDigests: async () => noDigests,
+      sweepEventNotices: async () => noEventNotices,
+      sweepHostAnnouncements: async () => noAnnouncements,
+      pruneHostAnnouncements: async () => nothingPruned2,
       finalizeOffboardedClients: async () => {
         throw new Error('database is locked')
       },
@@ -779,6 +850,387 @@ describe('makeRetentionFollowUp: the steps after a purge, shared with `npm run p
     expect(at(logger.lines, 'error').map((line) => line.message)).toEqual([
       'offboarded clients could not be finalised',
     ])
+  })
+})
+
+describe('the warning before the replies are erased rides the follow-up (spec 32, R1)', () => {
+  it('runs before the replies are erased, so the count is still there', async () => {
+    const order: string[] = []
+    const { sweeper } = build({
+      sweepRsvpNotices: async () => {
+        order.push('notice')
+        return nobodyToldAboutReplies
+      },
+      purgeExpiredRsvps: async () => {
+        order.push('erase')
+        return { deleted: 0 }
+      },
+    })
+
+    await sweeper.runOnce()
+
+    expect(order).toEqual(['notice', 'erase'])
+  })
+
+  it('says which events were warned and how many mails went', async () => {
+    const { sweeper, lines } = build({
+      sweepRsvpNotices: async () => ({
+        noticed: [{ eventId: asEventId('evt-1'), kind: 'rsvpErasure' as const, level: 7 as const }],
+        sent: 2,
+        unsent: 1,
+        skippedBudget: 0,
+        stale: 0,
+        failed: [],
+      }),
+    })
+
+    await sweeper.runOnce()
+
+    const line = lines.find((entry) => entry.message === 'retention sweep sent replies notices')
+    expect(line?.context).toMatchObject({ events: 1, levels: 'evt-1:7', sent: 2, unsent: 1 })
+  })
+
+  it('stays silent when nobody was due', async () => {
+    const { sweeper, lines } = build()
+    await sweeper.runOnce()
+    expect(lines.map((entry) => entry.message)).not.toContain(
+      'retention sweep sent replies notices',
+    )
+  })
+
+  it('logs the events it could not examine as an error, ids included', async () => {
+    const { sweeper, lines } = build({
+      sweepRsvpNotices: async () => ({
+        noticed: [],
+        sent: 0,
+        unsent: 0,
+        skippedBudget: 0,
+        stale: 0,
+        failed: [asEventId('evt-1'), asEventId('evt-2')],
+      }),
+    })
+
+    await sweeper.runOnce()
+
+    expect(
+      lines.find((entry) => entry.message === 'replies notices could not examine every event')
+        ?.context,
+    ).toMatchObject({ failed: 2, failedIds: 'evt-1 evt-2' })
+  })
+
+  it('never stops the erasure when it throws, and logs an Error or plain text', async () => {
+    for (const thrown of [new Error('database is locked'), 'plain']) {
+      let erased = false
+      const { sweeper, lines } = build({
+        sweepRsvpNotices: async () => {
+          throw thrown
+        },
+        purgeExpiredRsvps: async () => {
+          erased = true
+          return { deleted: 0 }
+        },
+      })
+
+      await sweeper.runOnce()
+
+      expect(erased).toBe(true)
+      expect(lines.find((entry) => entry.message === 'replies notices failed')?.context).toEqual({
+        error: thrown instanceof Error ? thrown.message : thrown,
+      })
+    }
+  })
+})
+
+describe('the daily summaries ride the follow-up (spec 32, R2)', () => {
+  it('says how many were claimed and sent', async () => {
+    const { sweeper, lines } = build({
+      sweepRsvpDigests: async () => ({
+        claimed: 2,
+        sent: 1,
+        unsent: 1,
+        skippedBudget: 0,
+        failed: [],
+      }),
+    })
+
+    await sweeper.runOnce()
+
+    const line = lines.find(
+      (entry) => entry.message === 'retention sweep wrote the daily summaries of the replies',
+    )
+    expect(line?.context).toMatchObject({ claimed: 2, sent: 1, unsent: 1 })
+  })
+
+  it('says something when only the budget held them back, and stays silent when nothing was due', async () => {
+    const held = build({
+      sweepRsvpDigests: async () => ({
+        claimed: 0,
+        sent: 0,
+        unsent: 0,
+        skippedBudget: 3,
+        failed: [],
+      }),
+    })
+    await held.sweeper.runOnce()
+    expect(held.lines.map((entry) => entry.message)).toContain(
+      'retention sweep wrote the daily summaries of the replies',
+    )
+
+    const quiet = build()
+    await quiet.sweeper.runOnce()
+    expect(quiet.lines.map((entry) => entry.message)).not.toContain(
+      'retention sweep wrote the daily summaries of the replies',
+    )
+  })
+
+  it('lists the candidates it could not examine, and never stops the rest when it throws', async () => {
+    const failing = build({
+      sweepRsvpDigests: async () => ({
+        claimed: 0,
+        sent: 0,
+        unsent: 0,
+        skippedBudget: 0,
+        failed: ['evt-1:user-1'],
+      }),
+    })
+    await failing.sweeper.runOnce()
+    expect(
+      failing.lines.find((e) => e.message === 'replies digests could not examine every candidate')
+        ?.context,
+    ).toMatchObject({ failed: 1, failedIds: 'evt-1:user-1' })
+
+    for (const thrown of [new Error('x'), 'plain']) {
+      let pruned = false
+      const { sweeper, lines } = build({
+        sweepRsvpDigests: async () => {
+          throw thrown
+        },
+        pruneAuditLog: async () => {
+          pruned = true
+          return nothingPruned
+        },
+      })
+      await sweeper.runOnce()
+      expect(pruned).toBe(true)
+      expect(lines.find((e) => e.message === 'replies digests failed')?.context).toEqual({
+        error: thrown instanceof Error ? 'Error' : 'unknown',
+      })
+    }
+  })
+})
+
+describe('the notices of the life of an event ride the follow-up (spec 32, A3, A5)', () => {
+  it('says which notices were written and how many mails left', async () => {
+    const { sweeper, lines } = build({
+      sweepEventNotices: async () => ({
+        noticed: [{ eventId: asEventId('evt-1'), kind: 'eventClosed' }],
+        sent: 2,
+        unsent: 1,
+        skippedBudget: 0,
+        stale: 0,
+        failed: [],
+      }),
+    })
+
+    await sweeper.runOnce()
+
+    const line = lines.find((entry) => entry.message === 'retention sweep wrote event notices')
+    expect(line?.context).toMatchObject({
+      events: 1,
+      kinds: 'evt-1:eventClosed',
+      sent: 2,
+      unsent: 1,
+    })
+  })
+
+  it('says something when only the budget held them back, and stays silent when nothing was due', async () => {
+    const held = build({
+      sweepEventNotices: async () => ({ ...noEventNotices, skippedBudget: 2 }),
+    })
+    await held.sweeper.runOnce()
+    expect(held.lines.map((entry) => entry.message)).toContain(
+      'retention sweep wrote event notices',
+    )
+
+    const quiet = build()
+    await quiet.sweeper.runOnce()
+    expect(quiet.lines.map((entry) => entry.message)).not.toContain(
+      'retention sweep wrote event notices',
+    )
+  })
+
+  it('lists the events it could not examine, and never stops the rest when it throws', async () => {
+    const failing = build({
+      sweepEventNotices: async () => ({ ...noEventNotices, failed: [asEventId('evt-9')] }),
+    })
+    await failing.sweeper.runOnce()
+    expect(
+      failing.lines.find((e) => e.message === 'event notices could not examine every event')
+        ?.context,
+    ).toMatchObject({ failed: 1, failedIds: 'evt-9' })
+
+    for (const thrown of [new Error('x'), 'plain']) {
+      let pruned = false
+      const { sweeper, lines } = build({
+        sweepEventNotices: async () => {
+          throw thrown
+        },
+        pruneAuditLog: async () => {
+          pruned = true
+          return nothingPruned
+        },
+      })
+      await sweeper.runOnce()
+      expect(pruned).toBe(true)
+      expect(lines.find((e) => e.message === 'event notices failed')?.context).toEqual({
+        error: thrown instanceof Error ? 'Error' : 'unknown',
+      })
+    }
+  })
+})
+
+describe('the announcements to the hosts ride the follow-up (spec 32, A8)', () => {
+  it('says how many mails left and how many announcements finished, with the budget that held it back', async () => {
+    const { sweeper, lines } = build({
+      sweepHostAnnouncements: async () => ({
+        sent: 40,
+        unsent: 1,
+        heldByBudget: true,
+        timedOut: false,
+        finished: 0,
+        failed: [],
+      }),
+    })
+
+    await sweeper.runOnce()
+
+    const line = lines.find((entry) => entry.message === 'retention sweep sent host announcements')
+    expect(line?.context).toEqual({ sent: 40, unsent: 1, finished: 0, heldByBudget: true })
+  })
+
+  it('stays silent when nothing was due, and lists what it could not examine', async () => {
+    const quiet = build()
+    await quiet.sweeper.runOnce()
+    expect(quiet.lines.map((entry) => entry.message)).not.toContain(
+      'retention sweep sent host announcements',
+    )
+
+    const failing = build({
+      sweepHostAnnouncements: async () => ({ ...noAnnouncements, failed: ['a-1', 'a-2'] }),
+    })
+    await failing.sweeper.runOnce()
+    expect(
+      failing.lines.find(
+        (entry) => entry.message === 'host announcements could not all be examined',
+      )?.context,
+    ).toEqual({ failed: 2, failedIds: 'a-1 a-2' })
+  })
+
+  it('says what the retention erased, and nothing when nothing was old enough', async () => {
+    const { sweeper, lines } = build({
+      pruneHostAnnouncements: async () => ({ deliveries: 12, announcements: 1 }),
+    })
+
+    await sweeper.runOnce()
+
+    expect(
+      lines.find((entry) => entry.message === 'retention sweep erased old host announcements')
+        ?.context,
+    ).toEqual({ deliveries: 12, announcements: 1 })
+    const quiet = build()
+    await quiet.sweeper.runOnce()
+    expect(quiet.lines.map((entry) => entry.message)).not.toContain(
+      'retention sweep erased old host announcements',
+    )
+  })
+
+  it('never stops the rest when either throws, and names the error, not its message', async () => {
+    for (const thrown of [new Error('secret'), 'plain']) {
+      let pruned = false
+      const { sweeper, lines } = build({
+        sweepHostAnnouncements: async () => {
+          throw thrown
+        },
+        pruneHostAnnouncements: async () => {
+          throw thrown
+        },
+        pruneAuditLog: async () => {
+          pruned = true
+          return nothingPruned
+        },
+      })
+
+      await sweeper.runOnce()
+
+      expect(pruned).toBe(true)
+      const expected = { error: thrown instanceof Error ? 'Error' : 'unknown' }
+      expect(lines.find((e) => e.message === 'host announcements failed')?.context).toEqual(
+        expected,
+      )
+      expect(
+        lines.find((e) => e.message === 'host announcements could not be pruned')?.context,
+      ).toEqual(expected)
+    }
+  })
+})
+
+describe('the mail counts ride the follow-up (spec 32)', () => {
+  it('says how many days of counts were erased', async () => {
+    const { sweeper, lines } = build({ pruneMailBudget: async () => ({ erased: 3 }) })
+
+    await sweeper.runOnce()
+
+    const line = lines.find((entry) => entry.message === 'retention sweep erased old mail counts')
+    expect(line?.level).toBe('info')
+    expect(line?.context).toMatchObject({ days: 3 })
+  })
+
+  it('stays silent when nothing was old enough', async () => {
+    const { sweeper, lines } = build()
+
+    await sweeper.runOnce()
+
+    expect(lines.map((entry) => entry.message)).not.toContain(
+      'retention sweep erased old mail counts',
+    )
+  })
+
+  it('logs an error, and still warns, finalises and prunes, when the step throws', async () => {
+    const order: string[] = []
+    const { sweeper, lines } = build({
+      pruneMailBudget: async () => {
+        throw new Error('database is locked')
+      },
+      sweepPurgeNotices: async () => {
+        order.push('warn')
+        return nobodyWarned
+      },
+      pruneAuditLog: async () => {
+        order.push('prune')
+        return nothingPruned
+      },
+    })
+
+    await sweeper.runOnce()
+
+    expect(order).toEqual(['warn', 'prune'])
+    expect(at(lines, 'error').map((entry) => entry.message)).toContain(
+      'mail counts could not be pruned',
+    )
+  })
+
+  it('logs a failure that is not an Error as text', async () => {
+    const { sweeper, lines } = build({
+      pruneMailBudget: async () => {
+        throw 'plain'
+      },
+    })
+
+    await sweeper.runOnce()
+
+    expect(
+      lines.find((entry) => entry.message === 'mail counts could not be pruned')?.context,
+    ).toEqual({ error: 'plain' })
   })
 })
 

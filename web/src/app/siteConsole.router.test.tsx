@@ -31,7 +31,9 @@ const ordinaryHost = () =>
 const operatorOnBoxWithoutConsole = () =>
   consoleApi({
     about: vi.fn(async () =>
-      anAbout({ features: { siteAdmin: false, forgotPassword: false, signup: 'off' } }),
+      anAbout({
+        features: { siteAdmin: false, forgotPassword: false, hostMail: false, signup: 'off' },
+      }),
     ),
   })
 
@@ -125,7 +127,11 @@ describe('the console’s address', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(fr.app.loading)
     expect(screen.queryByRole('heading', { name: fr.shell.notFoundTitle })).toBeNull()
 
-    answer(anAbout({ features: { siteAdmin: true, forgotPassword: false, signup: 'off' } }))
+    answer(
+      anAbout({
+        features: { siteAdmin: true, forgotPassword: false, hostMail: false, signup: 'off' },
+      }),
+    )
 
     expect(await screen.findByRole('heading', { name: fr.site.clientsTitle })).toBeVisible()
     expect(screen.queryByRole('heading', { name: fr.shell.notFoundTitle })).toBeNull()
@@ -171,12 +177,16 @@ describe('the console’s address', () => {
 })
 
 describe('the console’s sections', () => {
-  it('links the four sections, and marks the one that is open', async () => {
+  it('links the five sections, and marks the one that is open', async () => {
     openConsole('/admin/site/accounts', consoleApi())
 
     const nav = await screen.findByRole('navigation', { name: fr.site.navLabel })
 
-    expect(nav.querySelectorAll('a')).toHaveLength(4)
+    expect(nav.querySelectorAll('a')).toHaveLength(5)
+    expect(screen.getByRole('link', { name: fr.siteAnnouncements.nav })).toHaveAttribute(
+      'href',
+      '/admin/site/announcements',
+    )
     expect(screen.getByRole('link', { name: fr.site.navAccounts })).toHaveAttribute(
       'aria-current',
       'page',
@@ -388,12 +398,12 @@ describe('the console leads out to the other homes (H9)', () => {
     expect(within(nav).queryByRole('link', { name: fr.clientSpace.spaceLink })).toBeNull()
   })
 
-  it('keeps the exits out of the list of sections, which stays four', async () => {
+  it('keeps the exits out of the list of sections, which stays five', async () => {
     openConsole('/admin/site', consoleApi())
 
     const sections = await screen.findByRole('navigation', { name: fr.site.navLabel })
 
-    expect(sections.querySelectorAll('a')).toHaveLength(4)
+    expect(sections.querySelectorAll('a')).toHaveLength(5)
   })
 })
 

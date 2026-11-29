@@ -1,4 +1,25 @@
 import { makeDeleteAccount } from '../application/usecases/site/deleteAccount'
+import {
+  makeAccountNotice,
+  type AccountNotice,
+} from '../application/usecases/notices/accountNotice'
+import {
+  makeNotifyJobDone,
+  type NotifyJobDone,
+} from '../application/usecases/notices/notifyJobDone'
+import {
+  makeNotifyInvitationAccepted,
+  type NotifyInvitationAccepted,
+} from '../application/usecases/notices/notifyInvitationAccepted'
+import {
+  makeSweepHostAnnouncements,
+  type SweepHostAnnouncements,
+} from '../application/usecases/notices/sweepHostAnnouncements'
+import {
+  makeNotifyTakedown,
+  type NotifyTakedown,
+} from '../application/usecases/notices/notifyTakedown'
+import { EmailAddress } from '../domain/users/emailAddress'
 import { makeIssueInvitation } from '../application/usecases/auth/issueInvitation'
 import { makeVerifySecondFactor } from '../application/usecases/auth/verifySecondFactor'
 import { makeRecordEngagement } from '../application/usecases/stats/recordEngagement'
@@ -60,8 +81,9 @@ export const invitationIssuer = (adapters: Adapters, policy: UseCasePolicy) =>
   })
 
 /** The one erasure of an account, shared by the operator's route and the person's own. */
-export const accountDeleter = (adapters: Adapters) =>
+export const accountDeleter = (adapters: Adapters, notice: AccountNotice) =>
   makeDeleteAccount({
+    notice,
     users: adapters.users,
     clients: adapters.clients,
     holdings: adapters.accountHoldings,
@@ -82,6 +104,16 @@ export interface SharedHooks {
   readonly invalidateBook: ReturnType<typeof makeInvalidateAlbumBook>
   readonly invalidateExport: ReturnType<typeof makeInvalidateAlbumExport>
   readonly engagement: ReturnType<typeof makeRecordEngagement>
+  /** The mails that tell a holder what was done to the account (spec 32, A1), one for the whole box. */
+  readonly accountNotice: AccountNotice
+  /** The mail that tells a host a long job is over (spec 32, A2): the three builders are given its `notify`. */
+  readonly jobNotice: NotifyJobDone
+  /** The mail that tells a host an invitation was accepted (spec 32, A6). */
+  readonly invitationNotice: NotifyInvitationAccepted
+  /** The announcements to the hosts, by batches (spec 32, A8): one sweep for the box, so the operator's first batch and the timer's pass never overlap. */
+  readonly sweepHostAnnouncements: SweepHostAnnouncements
+  /** The mail that tells a host what the operator did (spec 32, A4): the operator's use cases are given its `notify`. */
+  readonly takedownNotice: NotifyTakedown
 }
 
 /**
@@ -108,6 +140,58 @@ export interface SharedHooks {
  */
 export const buildSharedHooks = (adapters: Adapters, policy: UseCasePolicy): SharedHooks => ({
   issueInvitation: invitationIssuer(adapters, policy),
+  accountNotice: makeAccountNotice({
+    users: adapters.users,
+    clients: adapters.clients,
+    mailer: adapters.mailer,
+    budget: adapters.mailBudget,
+    clock: adapters.clock,
+    logger: adapters.logger,
+    publicUrl: policy.publicUrl,
+    operatorContact: contactAddress(policy.operatorContactEmail),
+  }),
+  jobNotice: makeNotifyJobDone({
+    events: adapters.events,
+    clients: adapters.clients,
+    memberships: adapters.memberships,
+    notices: adapters.eventMailNotices,
+    budget: adapters.mailBudget,
+    mailer: adapters.mailer,
+    clock: adapters.clock,
+    logger: adapters.logger,
+    publicUrl: policy.publicUrl,
+    hostMailNotices: policy.hostMailNotices,
+  }),
+  invitationNotice: makeNotifyInvitationAccepted({
+    events: adapters.events,
+    clients: adapters.clients,
+    memberships: adapters.memberships,
+    budget: adapters.mailBudget,
+    mailer: adapters.mailer,
+    clock: adapters.clock,
+    logger: adapters.logger,
+    publicUrl: policy.publicUrl,
+    hostMailNotices: policy.hostMailNotices,
+  }),
+  sweepHostAnnouncements: makeSweepHostAnnouncements({
+    announcements: adapters.hostAnnouncements,
+    budget: adapters.mailBudget,
+    mailer: adapters.mailer,
+    clock: adapters.clock,
+    logger: adapters.logger,
+    operatorContact: contactAddress(policy.operatorContactEmail),
+  }),
+  takedownNotice: makeNotifyTakedown({
+    events: adapters.events,
+    clients: adapters.clients,
+    users: adapters.users,
+    memberships: adapters.memberships,
+    budget: adapters.mailBudget,
+    mailer: adapters.mailer,
+    clock: adapters.clock,
+    logger: adapters.logger,
+    operatorContact: contactAddress(policy.operatorContactEmail),
+  }),
   invalidateReel: makeInvalidateReel({
     reels: adapters.reels,
     media: adapters.media,
@@ -134,3 +218,10 @@ export const buildSharedHooks = (adapters: Adapters, policy: UseCasePolicy): Sha
     logger: adapters.logger,
   }),
 })
+
+/** The configured contact as an address, or `null` (configuration already refused a malformed one). */
+export const contactAddress = (value: string | null): EmailAddress | null => {
+  if (value === null) return null
+  const parsed = EmailAddress.create(value)
+  return parsed.ok ? parsed.value : null
+}

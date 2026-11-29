@@ -389,6 +389,18 @@ export const es: UiText = {
     'clientCeilings.liveAllowedInvalid': 'Este ajuste de apertura no se acepta.',
     'siteLookup.queryInvalid':
       'Introduzca un identificador, un código, una dirección o el nombre de un evento (300 caracteres como máximo).',
+    'takedown.hostReasonInvalid':
+      'El motivo para el organizador debe tener 500 caracteres como máximo.',
+    'hostAnnouncement.subjectInvalid':
+      'El asunto debe caber en una línea de 150 caracteres como máximo.',
+    'hostAnnouncement.textInvalid': 'El mensaje debe tener de 1 a 5000 caracteres.',
+    'hostAnnouncement.linkInvalid':
+      'El enlace debe ser una dirección https:// de 500 caracteres como máximo, sin espacios.',
+    'hostAnnouncement.mailerRequired':
+      'Esta instancia no envía correo: ningún anuncio puede salir.',
+    'hostAnnouncement.noRecipients': 'No hay ningún propietario activo al que escribir.',
+    'hostAnnouncement.duplicate':
+      'Este anuncio acaba de guardarse: las mismas palabras siguen saliendo o salieron hace menos de diez minutos.',
     'audit.reasonInvalid':
       'El motivo debe caber en una línea de 200 caracteres como máximo, sin dirección de correo.',
     'reset.mailerRequired':
@@ -2342,6 +2354,26 @@ export const es: UiText = {
     recoveryCode: 'Código de recuperación',
     secondFactorRestart: 'Empezar de nuevo con la contraseña',
     securityTitle: 'Seguridad de la cuenta',
+    /** The account menu's entry and the page's title: the page also holds the e-mail switches (spec 32). */
+    securityMenu: 'Seguridad y correos',
+    mailPreferences: {
+      title: 'Correos',
+      legend: 'Avisarme por correo de',
+      intro:
+        'Los correos que este servidor le escribe sobre sus eventos. Solo llevan cifras y sus propias palabras, nunca el nombre, la dieta ni el mensaje de un invitado.',
+      rsvpLabel: 'Respuestas de los invitados',
+      rsvpHint:
+        'El recordatorio antes de la fecha límite, el resumen cuando se cierran las respuestas y el aviso «al completo» cuando se ocupan todas las plazas. El resumen diario se marca evento por evento, en la página de respuestas.',
+      eventLabel: 'Vida de sus eventos',
+      eventHint:
+        'Un archivo, un libro de fotos o una película listos, el final de un evento con sus cifras, el muro que se cierra en menos de un día, una invitación aceptada.',
+      always:
+        'Marque lo que marque aquí, siempre recibirá los correos de seguridad de su cuenta (contraseña, verificación en dos pasos, cuenta desactivada o eliminada) y el aviso antes de borrar las respuestas.',
+      saving: 'Guardando…',
+      failed: 'No se pudo guardar la elección. Inténtelo de nuevo en un momento.',
+      loadFailed: 'No se pudieron leer sus opciones de correo.',
+      retry: 'Reintentar',
+    },
     securityUnavailable:
       'Este servidor no tiene una clave de cifrado para la verificación en dos pasos. Pida a su administrador que la configure.',
     setupIntro:
@@ -2571,6 +2603,56 @@ export const es: UiText = {
     actionTermsAccepted: 'Una persona aceptó las condiciones de uso al aceptar una invitación.',
     actionOther: 'Se ha registrado una acción.',
     liveWindowEnd: (date: string) => `El evento termina el ${date}.`,
+  },
+
+  /* ---- Spec 32, A8: the operator’s page of announcements to the hosts (`/admin/site/announcements`). ---- */
+  siteAnnouncements: {
+    nav: 'Anuncios',
+    title: 'Anuncios a los anfitriones',
+    hint: 'Un cambio de condiciones, de subencargado, el fin del servicio: escríbalo aquí y llegará a cada propietario de un espacio, una vez por dirección. Escribe en el idioma que elija: nada se traduce.',
+    subject: 'Asunto',
+    subjectHint: 'Una línea, 150 caracteres como máximo.',
+    text: 'Mensaje',
+    textHint: '5000 caracteres como máximo. Se conservan los saltos de línea.',
+    link: 'Enlace (opcional)',
+    linkHint: 'Una dirección https://, el único enlace del mensaje.',
+    preview: 'Vista previa',
+    previewEmpty: 'Escriba un asunto y un mensaje para ver el correo.',
+    audience: (n: number) =>
+      t.count(n, {
+        one: `Este anuncio llegará a ${t.number(n)} cuenta (propietarios activos de al menos un espacio).`,
+        other: `Este anuncio llegará a ${t.number(n)} cuentas (propietarios activos de al menos un espacio).`,
+      }),
+    send: 'Enviar el anuncio',
+    confirmTitle: '¿Enviar este anuncio?',
+    confirmBody: (n: number) =>
+      t.count(n, {
+        one: `Llega a ${t.number(n)} cuenta, por tandas y dentro del límite de correos del día, y no se puede retirar.`,
+        other: `Llega a ${t.number(n)} cuentas, por tandas y dentro del límite de correos del día, y no se puede retirar.`,
+      }),
+    sent: (n: number) =>
+      t.count(n, {
+        one: `Anuncio guardado: llegará a ${t.number(n)} cuenta.`,
+        other: `Anuncio guardado: llegará a ${t.number(n)} cuentas.`,
+      }),
+    past: 'Anuncios enviados',
+    pastCaption: 'Anuncios a los anfitriones y su avance',
+    refresh: 'Actualizar',
+    loading: 'Cargando los anuncios',
+    none: 'Aún no hay ningún anuncio.',
+    colSubject: 'Asunto',
+    colWritten: 'Escrito el',
+    colProgress: 'Avance',
+    going: (sent: number, owed: number) =>
+      t.count(owed, {
+        one: `En curso: ${t.number(sent)} de ${t.number(owed)} enviado`,
+        other: `En curso: ${t.number(sent)} de ${t.number(owed)} enviados`,
+      }),
+    done: (n: number, date: string) =>
+      t.count(n, {
+        one: `Terminado el ${date}: ${t.number(n)} enviado`,
+        other: `Terminado el ${date}: ${t.number(n)} enviados`,
+      }),
   },
 
   siteSignups: {
@@ -2834,6 +2916,7 @@ export const es: UiText = {
       'client.periodReset': 'Periodo renovado.',
       'client.suspended': 'Cliente suspendido.',
       'client.resumed': 'Suspensión levantada.',
+      'account.hostAnnouncementSent': 'Anuncio enviado a los anfitriones.',
       'invitation.issued': 'Invitación emitida.',
       'invitation.approved': 'Invitación aprobada por un propietario.',
       'account.resetRequested': 'Restablecimiento de contraseña solicitado.',
@@ -2849,6 +2932,7 @@ export const es: UiText = {
       'account.secondFactorDisabled': 'Verificación en dos pasos desactivada.',
       'account.recoveryCodesRegenerated': 'Códigos de recuperación renovados.',
       'account.recoveryCodeUsed': 'Se ha usado un código de recuperación.',
+      'account.mailPreferencesChanged': 'Elección de correos modificada.',
     },
     actionInvitationIssuedPending: 'Invitación emitida; espera la aprobación de un propietario.',
     actionOther: 'Se ha registrado una acción.',
@@ -2923,6 +3007,16 @@ export const es: UiText = {
     takedownGuestbookOf: (id: string) => `En el evento ${id}`,
     takedownGuestbookDown: 'Retirar el mensaje',
     takedownGuestbookUp: 'Restablecer el mensaje',
+    hostNotice: {
+      notify: 'Avisar al organizador',
+      notifyHint:
+        'Se envía un correo a los propietarios, con el motivo de abajo. Desmarque solo si no se debe avisar al organizador (vea el procedimiento de la instancia).',
+      dialogHint:
+        'Marcada, los propietarios reciben un correo en cuanto se hace, antes de poder reaccionar; cada retirada envía su propio correo. Desmarque si el organizador puede ser la persona afectada.',
+      reason: 'Motivo para el organizador',
+      reasonHint:
+        'Lo que leerá el organizador, 500 caracteres como máximo. Distinto del motivo del registro, que el organizador nunca lee.',
+    },
     takedownReason: 'Motivo',
     takedownReasonHint:
       'Una frase en una sola línea, de 200 caracteres como máximo, sin dirección de correo. Se escribe en el registro de la instancia.',
@@ -2932,17 +3026,17 @@ export const es: UiText = {
     takedownOps: {
       eventDown: {
         title: '¿Retirar este evento?',
-        body: 'El muro, el flujo de los invitados, el enlace del álbum y el espacio del anfitrión responden como si el evento no existiera, y las pantallas abiertas se cierran. No se borra nada. La conservación sigue: para guardar el contenido como prueba, congele también su purga.',
+        body: 'El muro, el flujo de los invitados, el enlace del álbum y el espacio del organizador responden como si el evento no existiera, y las pantallas abiertas se cierran. No se borra nada. La conservación sigue: para guardar el contenido como prueba, congele también su purga.',
         confirm: 'Retirar el evento',
       },
       eventUp: {
         title: '¿Volver a poner este evento en línea?',
-        body: 'El muro, los invitados, el álbum y el anfitrión lo recuperan tal como estaba.',
+        body: 'El muro, los invitados, el álbum y el organizador lo recuperan tal como estaba.',
         confirm: 'Volver a ponerlo en línea',
       },
       purgeHold: {
         title: '¿Congelar la purga de este evento?',
-        body: 'El barrido de retención lo ignora, y ni el anfitrión ni un invitado pueden ya borrar el evento ni una foto. No se oculta nada: el bloqueo no se ve en la sala. Las copias de seguridad no se congelan.',
+        body: 'El barrido de retención lo ignora, y ni el organizador ni un invitado pueden ya borrar el evento ni una foto. No se oculta nada: el bloqueo no se ve en la sala. Las copias de seguridad no se congelan.',
         confirm: 'Congelar la purga',
       },
       purgeRelease: {
@@ -2952,22 +3046,22 @@ export const es: UiText = {
       },
       photoDown: {
         title: '¿Retirar esta foto?',
-        body: 'Desaparece al instante del muro, del flujo de los invitados, del enlace del álbum y de las pantallas del anfitrión, y las pantallas abiertas la olvidan. El archivo se conserva. El anfitrión no puede devolverla.',
+        body: 'Desaparece al instante del muro, del flujo de los invitados, del enlace del álbum y de las pantallas del organizador, y las pantallas abiertas la olvidan. El archivo se conserva. El organizador no puede devolverla.',
         confirm: 'Retirar la foto',
       },
       photoUp: {
         title: '¿Restituir esta foto?',
-        body: 'Reaparece con el estado que le había dado el anfitrión.',
+        body: 'Reaparece con el estado que le había dado el organizador.',
         confirm: 'Restituir la foto',
       },
       guestbookDown: {
         title: '¿Retirar este mensaje?',
-        body: 'Desaparece al instante de la pantalla, de la cola del anfitrión y de la lista de su autor, y las pantallas abiertas lo olvidan. El texto se conserva. El anfitrión no puede restablecerlo, y su autor no recupera el sitio que ocupaba.',
+        body: 'Desaparece al instante de la pantalla, de la cola del organizador y de la lista de su autor, y las pantallas abiertas lo olvidan. El texto se conserva. El organizador no puede restablecerlo, y su autor no recupera el sitio que ocupaba.',
         confirm: 'Retirar el mensaje',
       },
       guestbookUp: {
         title: '¿Restablecer este mensaje?',
-        body: 'Reaparece con el estado que el anfitrión le había dado.',
+        body: 'Reaparece con el estado que el organizador le había dado.',
         confirm: 'Restablecer el mensaje',
       },
     },
@@ -3853,6 +3947,12 @@ export const es: UiText = {
       unavailable: 'El libro de visitas no acepta mensajes por el momento.',
       already: 'Ya ha dejado un mensaje.',
     },
+    digest: {
+      label: 'Recibir un resumen por correo (como máximo uno al día)',
+      hint: 'Solo cifras, nunca el nombre de un invitado.',
+      offByAccount: 'Ha desactivado los correos de las respuestas en Seguridad y correos.',
+      failed: 'No se pudo guardar la elección. Inténtelo de nuevo en un momento.',
+    },
     push: {
       // What the service worker shows (it has no locale table of its own: `lib/push/pushNotice.ts` holds the
       // same words, and a test holds the two together).
@@ -4255,7 +4355,7 @@ export const es: UiText = {
     signupConfirm: 'Confirmar su dirección',
     invitation: 'Invitación',
     changePassword: 'Cambiar la contraseña',
-    security: 'Seguridad de la cuenta',
+    security: 'Seguridad y correos',
     deleteAccount: 'Eliminar mi cuenta',
     dashboard: 'Sus eventos',
     newEvent: 'Nuevo evento',
@@ -4286,5 +4386,6 @@ export const es: UiText = {
     siteAudit: 'Registro de la instancia',
     siteTakedown: 'Retirada de contenido',
     siteSignups: 'Inscripciones',
+    siteAnnouncements: 'Anuncios a los anfitriones',
   },
 }

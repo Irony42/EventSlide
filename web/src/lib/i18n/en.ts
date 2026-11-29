@@ -374,6 +374,17 @@ export const en: UiText = {
     'clientCeilings.liveAllowedInvalid': 'This opening setting is not accepted.',
     'siteLookup.queryInvalid':
       'Enter an id, a code, an address or an event name (300 characters at most).',
+    'takedown.hostReasonInvalid': 'The reason for the host must fit in 500 characters at most.',
+    'hostAnnouncement.subjectInvalid':
+      'The subject must fit on one line of 150 characters at most.',
+    'hostAnnouncement.textInvalid': 'The message must be 1 to 5000 characters long.',
+    'hostAnnouncement.linkInvalid':
+      'The link must be an https:// address of at most 500 characters, with no space.',
+    'hostAnnouncement.mailerRequired':
+      'This instance does not send mail: no announcement can go out.',
+    'hostAnnouncement.noRecipients': 'There is no active owner to write to.',
+    'hostAnnouncement.duplicate':
+      'This announcement was just saved: the same words are still going out or went out less than ten minutes ago.',
     'audit.reasonInvalid':
       'The reason must fit on one line of 200 characters at most, with no e-mail address.',
     'reset.mailerRequired': 'This instance does not send mail: no reset link can be issued.',
@@ -2271,6 +2282,26 @@ export const en: UiText = {
     recoveryCode: 'Recovery code',
     secondFactorRestart: 'Start again with your password',
     securityTitle: 'Account security',
+    /** The account menu's entry and the page's title: the page also holds the e-mail switches (spec 32). */
+    securityMenu: 'Security and e-mails',
+    mailPreferences: {
+      title: 'E-mails',
+      legend: 'E-mail me about',
+      intro:
+        'The e-mails this server writes to you about your events. They carry figures and your own words only, never a guest’s name, diet or message.',
+      rsvpLabel: 'Guests’ replies',
+      rsvpHint:
+        'The reminder before the deadline, the summary once replies are closed and the “full” notice when every place is taken. The daily summary is ticked event by event, on the replies page.',
+      eventLabel: 'Life of your events',
+      eventHint:
+        'An archive, a photo book or a film that is ready, the end of an event with its figures, the wall about to close within a day, an invitation accepted.',
+      always:
+        'Whatever you tick here, you always receive the security e-mails of your account (password, two-step verification, account switched off or deleted) and the warning before the replies are erased.',
+      saving: 'Saving…',
+      failed: 'The choice could not be saved. Try again in a moment.',
+      loadFailed: 'Your e-mail choices could not be read.',
+      retry: 'Try again',
+    },
     securityUnavailable:
       'This server has no encryption key for two-step verification. Ask its administrator to set one.',
     setupIntro:
@@ -2495,6 +2526,56 @@ export const en: UiText = {
     actionTermsAccepted: 'A person accepted the terms of use by accepting an invitation.',
     actionOther: 'An action was recorded.',
     liveWindowEnd: (date: string) => `The event ends on ${date}.`,
+  },
+
+  /* ---- Spec 32, A8: the operator’s page of announcements to the hosts (`/admin/site/announcements`). ---- */
+  siteAnnouncements: {
+    nav: 'Announcements',
+    title: 'Announcements to hosts',
+    hint: 'A change of terms, of a sub-processor, the end of the service: write it here and it goes to every owner of a space, once per address. You write in the language of your choice: nothing is translated.',
+    subject: 'Subject',
+    subjectHint: 'One line, 150 characters at most.',
+    text: 'Message',
+    textHint: '5000 characters at most. Line breaks are kept.',
+    link: 'Link (optional)',
+    linkHint: 'An https:// address, the only link in the message.',
+    preview: 'Preview',
+    previewEmpty: 'Write a subject and a message to see the mail.',
+    audience: (n: number) =>
+      t.count(n, {
+        one: `This announcement will go to ${t.number(n)} account (the active owners of at least one space).`,
+        other: `This announcement will go to ${t.number(n)} accounts (the active owners of at least one space).`,
+      }),
+    send: 'Send the announcement',
+    confirmTitle: 'Send this announcement?',
+    confirmBody: (n: number) =>
+      t.count(n, {
+        one: `It goes to ${t.number(n)} account, in batches and within the day’s mail limit, and cannot be recalled.`,
+        other: `It goes to ${t.number(n)} accounts, in batches and within the day’s mail limit, and cannot be recalled.`,
+      }),
+    sent: (n: number) =>
+      t.count(n, {
+        one: `Announcement saved: it goes to ${t.number(n)} account.`,
+        other: `Announcement saved: it goes to ${t.number(n)} accounts.`,
+      }),
+    past: 'Announcements sent',
+    pastCaption: 'Announcements to hosts and how far they have gone',
+    refresh: 'Refresh',
+    loading: 'Loading announcements',
+    none: 'No announcement yet.',
+    colSubject: 'Subject',
+    colWritten: 'Written on',
+    colProgress: 'Progress',
+    going: (sent: number, owed: number) =>
+      t.count(owed, {
+        one: `In progress: ${t.number(sent)} of ${t.number(owed)} sent`,
+        other: `In progress: ${t.number(sent)} of ${t.number(owed)} sent`,
+      }),
+    done: (n: number, date: string) =>
+      t.count(n, {
+        one: `Finished on ${date}: ${t.number(n)} sent`,
+        other: `Finished on ${date}: ${t.number(n)} sent`,
+      }),
   },
 
   siteSignups: {
@@ -2757,6 +2838,7 @@ export const en: UiText = {
       'client.periodReset': 'Period renewed.',
       'client.suspended': 'Client suspended.',
       'client.resumed': 'Suspension lifted.',
+      'account.hostAnnouncementSent': 'Announcement sent to the hosts.',
       'invitation.issued': 'Invitation issued.',
       'invitation.approved': 'Invitation approved by an owner.',
       'account.resetRequested': 'Password reset requested.',
@@ -2772,6 +2854,7 @@ export const en: UiText = {
       'account.secondFactorDisabled': 'Two-step verification turned off.',
       'account.recoveryCodesRegenerated': 'Recovery codes renewed.',
       'account.recoveryCodeUsed': 'A recovery code was used.',
+      'account.mailPreferencesChanged': 'E-mail choices changed.',
     },
     actionInvitationIssuedPending: 'Invitation issued; it is waiting for an owner’s approval.',
     actionOther: 'An action was recorded.',
@@ -2845,6 +2928,16 @@ export const en: UiText = {
     takedownGuestbookOf: (id: string) => `In event ${id}`,
     takedownGuestbookDown: 'Take the message down',
     takedownGuestbookUp: 'Put the message back',
+    hostNotice: {
+      notify: 'Tell the host',
+      notifyHint:
+        'An e-mail goes to the owners, with the reason below. Untick only when the host must not be told (see the instance’s procedure).',
+      dialogHint:
+        'Ticked, the owners get an e-mail as soon as it is done, before they could react; each removal sends its own e-mail. Untick when the host may be the person concerned.',
+      reason: 'Reason for the host',
+      reasonHint:
+        'What the host will read, 500 characters at most. Separate from the log reason, which the host never reads.',
+    },
     takedownReason: 'Reason',
     takedownReasonHint:
       'One sentence on a single line, 200 characters at most, with no e-mail address. It is written to the instance log.',
@@ -3769,6 +3862,12 @@ export const en: UiText = {
       unavailable: 'The guestbook is not taking notes at the moment.',
       already: 'You have already left a note.',
     },
+    digest: {
+      label: 'Get a summary by e-mail (at most one a day)',
+      hint: 'Figures only, never the name of a guest.',
+      offByAccount: 'You turned off the replies e-mails in Security and e-mails.',
+      failed: 'The choice could not be saved. Try again in a moment.',
+    },
     push: {
       // What the service worker shows (it has no locale table of its own: `lib/push/pushNotice.ts` holds the
       // same words, and a test holds the two together).
@@ -4170,7 +4269,7 @@ export const en: UiText = {
     signupConfirm: 'Confirm your address',
     invitation: 'Invitation',
     changePassword: 'Change your password',
-    security: 'Account security',
+    security: 'Security and e-mails',
     deleteAccount: 'Delete my account',
     dashboard: 'Your events',
     newEvent: 'New event',
@@ -4201,5 +4300,6 @@ export const en: UiText = {
     siteAudit: 'Instance log',
     siteTakedown: 'Content takedown',
     siteSignups: 'Signups',
+    siteAnnouncements: 'Announcements to hosts',
   },
 }

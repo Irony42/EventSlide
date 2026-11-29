@@ -7,6 +7,12 @@ import type {
 import type { PruneAuditLog } from '../application/usecases/audit/pruneAuditLog'
 import type { FinalizeOffboardedClients } from '../application/usecases/clients/finalizeOffboardedClients'
 import type { PurgeExpiredRsvps } from '../application/usecases/guestRsvps/purgeExpiredRsvps'
+import type { SweepRsvpDigests } from '../application/usecases/notices/sweepRsvpDigests'
+import type { PruneHostAnnouncements } from '../application/usecases/notices/pruneHostAnnouncements'
+import type { SweepHostAnnouncements } from '../application/usecases/notices/sweepHostAnnouncements'
+import type { SweepEventNotices } from '../application/usecases/notices/sweepEventNotices'
+import type { SweepRsvpNotices } from '../application/usecases/notices/sweepRsvpNotices'
+import type { PruneMailBudget } from '../application/usecases/notices/pruneMailBudget'
 import type { SweepSignups } from '../application/usecases/signups/sweepSignups'
 import type { SweepPurgeNotices } from '../application/usecases/events/sweepPurgeNotices'
 import { leftWithArchive } from '../domain/clients/archiveState'
@@ -58,6 +64,18 @@ export interface RetentionSweeperDeps {
   readonly purgeExpiredRsvps: PurgeExpiredRsvps
   /** The signup requests whose time has come (spec 31). Required, like the others. */
   readonly sweepSignups: SweepSignups
+  /** The daily mail counts older than a week (spec 32). Required, like the others. */
+  readonly pruneMailBudget: PruneMailBudget
+  /** The warning before the guests' replies are erased (spec 32, R1). Required, like the others. */
+  readonly sweepRsvpNotices: SweepRsvpNotices
+  /** The daily summary of the replies (spec 32, R2). Required, like the others. */
+  readonly sweepRsvpDigests: SweepRsvpDigests
+  /** The notices of the life of an event (spec 32, A3, A5). Required, like the others. */
+  readonly sweepEventNotices: SweepEventNotices
+  /** The announcements to the hosts, by batches (spec 32, A8). Required, like the others. */
+  readonly sweepHostAnnouncements: SweepHostAnnouncements
+  /** The retention of the announcements: deliveries 30 days after the end, texts 365 days (spec 32, A8). */
+  readonly pruneHostAnnouncements: PruneHostAnnouncements
   readonly logger: Logger
   /** For the duration in the log line. Injected so that duration is assertable. */
   readonly clock: Clock
@@ -78,6 +96,12 @@ export interface RetentionSweeper {
 export interface RetentionFollowUpDeps {
   readonly purgeExpiredRsvps: PurgeExpiredRsvps
   readonly sweepSignups: SweepSignups
+  readonly pruneMailBudget: PruneMailBudget
+  readonly sweepRsvpNotices: SweepRsvpNotices
+  readonly sweepRsvpDigests: SweepRsvpDigests
+  readonly sweepEventNotices: SweepEventNotices
+  readonly sweepHostAnnouncements: SweepHostAnnouncements
+  readonly pruneHostAnnouncements: PruneHostAnnouncements
   readonly finalizeOffboardedClients: FinalizeOffboardedClients
   readonly sweepPurgeNotices: SweepPurgeNotices
   readonly pruneAuditLog: PruneAuditLog
@@ -96,11 +120,50 @@ export interface RetentionFollowUpDeps {
 export const makeRetentionFollowUp = ({
   purgeExpiredRsvps,
   sweepSignups,
+  pruneMailBudget,
+  sweepRsvpNotices,
+  sweepRsvpDigests,
+  sweepEventNotices,
+  sweepHostAnnouncements,
+  pruneHostAnnouncements,
   finalizeOffboardedClients,
   sweepPurgeNotices,
   pruneAuditLog,
   logger,
 }: RetentionFollowUpDeps): (() => Promise<void>) => {
+  /**
+   * The warning before the guests' replies are erased (spec 32, R1): 7 days and 1 day before, to the owners.
+   * Run **first, before `purgeRsvps`**: after the erasure the replies are gone and there is nothing to warn
+   * about. Never throws, for the reason `pruneAudit` gives; a refused message is not an error (the page shows the date).
+   */
+  const warnAboutReplies = async (): Promise<void> => {
+    try {
+      const report = await sweepRsvpNotices()
+      if (report.noticed.length > 0) {
+        logger.info('retention sweep sent replies notices', {
+          events: report.noticed.length,
+          levels: report.noticed
+            .map(({ eventId, kind, level }) => `${eventId}:${level ?? kind}`)
+            .join(' '),
+          sent: report.sent,
+          unsent: report.unsent,
+          skippedBudget: report.skippedBudget,
+          stale: report.stale,
+        })
+      }
+      if (report.failed.length > 0) {
+        logger.error('replies notices could not examine every event', {
+          failed: report.failed.length,
+          failedIds: report.failed.join(' '),
+        })
+      }
+    } catch (error) {
+      logger.error('replies notices failed', {
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }
+
   /**
    * The guests' replies whose time has come (spec 30): names and diets, erased 30 days after the
    * event closed or 60 after the invitation's start. Run **first**, before anything else of the
@@ -137,6 +200,23 @@ export const makeRetentionFollowUp = ({
   }
 
   /**
+   * The mail budget's housekeeping (spec 32): the daily counts older than a week are erased. The rows hold a
+   * day and a number and nothing else, so this is tidiness and not erasure of personal data; it still runs on
+   * every sweep and, for a box whose timer is off, from `npm run purge`. Never throws, for the reason
+   * `pruneAudit` gives.
+   */
+  const pruneMailCounts = async (): Promise<void> => {
+    try {
+      const { erased } = await pruneMailBudget()
+      if (erased > 0) logger.info('retention sweep erased old mail counts', { days: erased })
+    } catch (error) {
+      logger.error('mail counts could not be pruned', {
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }
+
+  /**
    * The warning before a purge: the owners of albums whose deletion is 14, 3 or 1 day away are
    * written to, once per threshold. Never throws, for the reason `pruneAudit` gives, and it never
    * changes what the purge it follows did: it runs after it, and an album the purge has just
@@ -163,6 +243,102 @@ export const makeRetentionFollowUp = ({
     } catch (error) {
       logger.error('purge notices failed', {
         error: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }
+
+  /**
+   * The notices of the life of an event (spec 32, A3 after the party, A5 the wall closes): after the purge and its warnings.
+   * Never throws, for the reason `pruneAudit` gives; a message the relay refused is not an error.
+   */
+  const sendEventNotices = async (): Promise<void> => {
+    try {
+      const report = await sweepEventNotices()
+      if (report.noticed.length > 0 || report.skippedBudget > 0) {
+        logger.info('retention sweep wrote event notices', {
+          events: report.noticed.length,
+          kinds: report.noticed.map(({ eventId, kind }) => `${eventId}:${kind}`).join(' '),
+          sent: report.sent,
+          unsent: report.unsent,
+          skippedBudget: report.skippedBudget,
+        })
+      }
+      if (report.failed.length > 0) {
+        logger.error('event notices could not examine every event', {
+          failed: report.failed.length,
+          failedIds: report.failed.join(' '),
+        })
+      }
+    } catch (error) {
+      logger.error('event notices failed', {
+        error: error instanceof Error ? error.name : 'unknown',
+      })
+    }
+  }
+
+  /**
+   * The announcements to the hosts (spec 32, A8): the next batch, within the day's budget, then the retention of the old ones (the
+   * record of who was reached 30 days after the end, the text after 365). Never throws, for the reason `pruneAudit` gives;
+   * the logs say counts, never an address.
+   */
+  const sendAnnouncements = async (): Promise<void> => {
+    try {
+      const report = await sweepHostAnnouncements()
+      if (report.sent > 0 || report.unsent > 0 || report.finished > 0) {
+        logger.info('retention sweep sent host announcements', {
+          sent: report.sent,
+          unsent: report.unsent,
+          finished: report.finished,
+          heldByBudget: report.heldByBudget,
+        })
+      }
+      if (report.failed.length > 0) {
+        logger.error('host announcements could not all be examined', {
+          failed: report.failed.length,
+          failedIds: report.failed.join(' '),
+        })
+      }
+    } catch (error) {
+      logger.error('host announcements failed', {
+        error: error instanceof Error ? error.name : 'unknown',
+      })
+    }
+    try {
+      const erased = await pruneHostAnnouncements()
+      if (erased.deliveries > 0 || erased.announcements > 0) {
+        logger.info('retention sweep erased old host announcements', { ...erased })
+      }
+    } catch (error) {
+      logger.error('host announcements could not be pruned', {
+        error: error instanceof Error ? error.name : 'unknown',
+      })
+    }
+  }
+
+  /**
+   * The daily summary of the replies (spec 32, R2): after the purge and its warnings, to the owners who ticked it. Never throws,
+   * for the reason `pruneAudit` gives; a message the relay refused is not an error.
+   */
+  const sendDigests = async (): Promise<void> => {
+    try {
+      const report = await sweepRsvpDigests()
+      if (report.claimed > 0 || report.skippedBudget > 0) {
+        logger.info('retention sweep wrote the daily summaries of the replies', {
+          claimed: report.claimed,
+          sent: report.sent,
+          unsent: report.unsent,
+          skippedBudget: report.skippedBudget,
+        })
+      }
+      if (report.failed.length > 0) {
+        logger.error('replies digests could not examine every candidate', {
+          failed: report.failed.length,
+          failedIds: report.failed.join(' '),
+        })
+      }
+    } catch (error) {
+      logger.error('replies digests failed', {
+        error: error instanceof Error ? error.name : 'unknown',
       })
     }
   }
@@ -221,9 +397,14 @@ export const makeRetentionFollowUp = ({
   }
 
   return async () => {
+    await warnAboutReplies()
     await purgeRsvps()
     await sweepSignupRequests()
+    await pruneMailCounts()
     await warnOwners()
+    await sendDigests()
+    await sendEventNotices()
+    await sendAnnouncements()
     // The offboarded clients first, whose audit lines the prune should then see.
     await finalizeClients()
     await pruneAudit()
@@ -237,6 +418,12 @@ export const createRetentionSweeper = ({
   sweepPurgeNotices,
   purgeExpiredRsvps,
   sweepSignups,
+  pruneMailBudget,
+  sweepRsvpNotices,
+  sweepRsvpDigests,
+  sweepEventNotices,
+  sweepHostAnnouncements,
+  pruneHostAnnouncements,
   logger,
   clock,
   intervalMs,
@@ -247,6 +434,12 @@ export const createRetentionSweeper = ({
     pruneAuditLog,
     purgeExpiredRsvps,
     sweepSignups,
+    pruneMailBudget,
+    sweepRsvpNotices,
+    sweepRsvpDigests,
+    sweepEventNotices,
+    sweepHostAnnouncements,
+    pruneHostAnnouncements,
     logger,
   })
 

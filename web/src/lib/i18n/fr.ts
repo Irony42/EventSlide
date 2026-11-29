@@ -2415,6 +2415,26 @@ export const fr = {
     recoveryCode: 'Code de secours',
     secondFactorRestart: 'Recommencer avec le mot de passe',
     securityTitle: 'Sécurité du compte',
+    /** The account menu's entry and the page's title: the page also holds the e-mail switches (spec 32). */
+    securityMenu: 'Sécurité et e-mails',
+    mailPreferences: {
+      title: 'E-mails',
+      legend: 'Me prévenir par e-mail de',
+      intro:
+        'Les e-mails que ce serveur vous écrit au sujet de vos évènements. Ils ne portent que des chiffres et vos propres mots, jamais le nom, le régime ou le mot d’un invité.',
+      rsvpLabel: 'Réponses des invités',
+      rsvpHint:
+        'Le rappel avant la date limite, le résumé une fois les réponses closes et l’avis « complet » quand toutes les places sont prises. Le résumé quotidien se coche évènement par évènement, sur la page des réponses.',
+      eventLabel: 'Vie de vos évènements',
+      eventHint:
+        'Une archive, un livre photo ou un film prêt, la fin d’un évènement avec ses chiffres, le mur qui va se fermer dans la journée, une invitation acceptée.',
+      always:
+        'Quoi que vous cochiez ici, vous recevez toujours les e-mails de sécurité de votre compte (mot de passe, vérification en deux étapes, compte désactivé ou supprimé) et l’avertissement avant l’effacement des réponses.',
+      saving: 'Enregistrement…',
+      failed: 'Le choix n’a pas pu être enregistré. Réessayez dans un instant.',
+      loadFailed: 'Les choix d’e-mails n’ont pas pu être lus.',
+      retry: 'Réessayer',
+    },
     securityUnavailable:
       'Ce serveur n’a pas de clé de chiffrement pour la vérification en deux étapes. Demandez à son administrateur de la configurer.',
     setupIntro:
@@ -2542,6 +2562,17 @@ export const fr = {
     'clientCeilings.liveAllowedInvalid': 'Ce réglage d’ouverture n’est pas accepté.',
     'siteLookup.queryInvalid':
       'Saisissez un identifiant, un code, une adresse ou un nom d’évènement (300 caractères au plus).',
+    'takedown.hostReasonInvalid': 'Le motif pour l’hôte doit tenir en 500 caractères au plus.',
+    'hostAnnouncement.subjectInvalid':
+      'L’objet doit tenir sur une ligne de 150 caractères au plus.',
+    'hostAnnouncement.textInvalid': 'Le message doit faire de 1 à 5000 caractères.',
+    'hostAnnouncement.linkInvalid':
+      'Le lien doit être une adresse en https:// de 500 caractères au plus, sans espace.',
+    'hostAnnouncement.mailerRequired':
+      'Cette instance n’envoie pas de courrier : aucune annonce ne peut partir.',
+    'hostAnnouncement.noRecipients': 'Aucun propriétaire actif à qui écrire.',
+    'hostAnnouncement.duplicate':
+      'Cette annonce vient d’être enregistrée\u00a0: les mêmes mots sont en cours d’envoi ou sont partis il y a moins de dix minutes.',
     'audit.reasonInvalid':
       'Le motif doit tenir sur une ligne de 200 caractères au plus, sans adresse e-mail.',
     'reset.mailerRequired':
@@ -3240,6 +3271,56 @@ export const fr = {
   },
 
   /* ---- Spec 31: the operator’s page of signup requests (`/admin/site/signups`). ---- */
+  /* ---- Spec 32, A8: the operator’s page of announcements to the hosts (`/admin/site/announcements`). ---- */
+  siteAnnouncements: {
+    nav: 'Annonces',
+    title: 'Annonces aux hôtes',
+    hint: 'Un changement de conditions, de sous-traitant, l’arrêt du service\u00a0: écrivez-le ici et il part à chaque propriétaire d’un espace, une fois par adresse. Vous écrivez dans la langue de votre choix\u00a0: rien n’est traduit.',
+    subject: 'Objet',
+    subjectHint: 'Une ligne, 150 caractères au plus.',
+    text: 'Message',
+    textHint: '5000 caractères au plus. Les retours à la ligne sont gardés.',
+    link: 'Lien (facultatif)',
+    linkHint: 'Une adresse en https://, le seul lien du message.',
+    preview: 'Aperçu',
+    previewEmpty: 'Écrivez un objet et un message pour voir le mail.',
+    audience: (n: number) =>
+      t.count(n, {
+        one: `Cette annonce partira à ${t.number(n)} compte (propriétaires actifs d’au moins un espace).`,
+        other: `Cette annonce partira à ${t.number(n)} comptes (propriétaires actifs d’au moins un espace).`,
+      }),
+    send: 'Envoyer l’annonce',
+    confirmTitle: 'Envoyer cette annonce\u00a0?',
+    confirmBody: (n: number) =>
+      t.count(n, {
+        one: `Elle part à ${t.number(n)} compte, par paquets et dans la limite d’e-mails du jour, et ne peut pas être rappelée.`,
+        other: `Elle part à ${t.number(n)} comptes, par paquets et dans la limite d’e-mails du jour, et ne peut pas être rappelée.`,
+      }),
+    sent: (n: number) =>
+      t.count(n, {
+        one: `Annonce enregistrée\u00a0: elle part à ${t.number(n)} compte.`,
+        other: `Annonce enregistrée\u00a0: elle part à ${t.number(n)} comptes.`,
+      }),
+    past: 'Annonces envoyées',
+    pastCaption: 'Annonces aux hôtes et leur avancement',
+    refresh: 'Actualiser',
+    loading: 'Chargement des annonces',
+    none: 'Aucune annonce pour le moment.',
+    colSubject: 'Objet',
+    colWritten: 'Écrite le',
+    colProgress: 'Avancement',
+    going: (sent: number, owed: number) =>
+      t.count(owed, {
+        one: `En cours\u00a0: ${t.number(sent)} sur ${t.number(owed)} envoyé`,
+        other: `En cours\u00a0: ${t.number(sent)} sur ${t.number(owed)} envoyés`,
+      }),
+    done: (n: number, date: string) =>
+      t.count(n, {
+        one: `Terminée le ${date}\u00a0: ${t.number(n)} envoyé`,
+        other: `Terminée le ${date}\u00a0: ${t.number(n)} envoyés`,
+      }),
+  },
+
   siteSignups: {
     nav: 'Inscriptions',
     navPending: (count: number) => `Inscriptions (${count})`,
@@ -3502,6 +3583,7 @@ export const fr = {
       'client.periodReset': 'Période renouvelée.',
       'client.suspended': 'Client suspendu.',
       'client.resumed': 'Suspension levée.',
+      'account.hostAnnouncementSent': 'Annonce envoyée aux hôtes.',
       'invitation.issued': 'Invitation émise.',
       'invitation.approved': 'Invitation approuvée par un propriétaire.',
       'account.resetRequested': 'Réinitialisation de mot de passe demandée.',
@@ -3517,6 +3599,7 @@ export const fr = {
       'account.secondFactorDisabled': 'Vérification en deux étapes désactivée.',
       'account.recoveryCodesRegenerated': 'Codes de secours renouvelés.',
       'account.recoveryCodeUsed': 'Un code de secours a servi.',
+      'account.mailPreferencesChanged': 'Choix d’e-mails modifié.',
     },
     actionInvitationIssuedPending: 'Invitation émise ; elle attend l’accord d’un propriétaire.',
     actionOther: 'Une action a été enregistrée.',
@@ -3591,6 +3674,16 @@ export const fr = {
     takedownGuestbookOf: (id: string) => `Dans l’évènement ${id}`,
     takedownGuestbookDown: 'Retirer le message',
     takedownGuestbookUp: 'Remettre le message',
+    hostNotice: {
+      notify: 'Prévenir l’hôte',
+      notifyHint:
+        'Un e-mail part aux propriétaires, avec le motif ci-dessous. Décochez seulement si l’hôte ne doit pas être prévenu (voir la procédure de l’instance).',
+      dialogHint:
+        'Coché, les propriétaires reçoivent un e-mail dès l’acte, avant d’avoir pu réagir ; chaque retrait envoie son propre e-mail. Décochez si l’hôte peut être la personne concernée.',
+      reason: 'Motif pour l’hôte',
+      reasonHint:
+        'Ce que l’hôte lira, 500 caractères au plus. Distinct du motif du journal, que l’hôte ne lit jamais.',
+    },
     takedownReason: 'Motif',
     takedownReasonHint:
       'Une phrase sur une seule ligne, de 200 caractères au plus, sans adresse e-mail. Elle est écrite au journal de l’instance.',
@@ -4545,6 +4638,12 @@ export const fr = {
       unavailable: 'Le livre d’or n’accepte plus de mot pour le moment.',
       already: 'Vous avez déjà laissé un mot.',
     },
+    digest: {
+      label: 'Recevoir un résumé par e-mail (au plus un par jour)',
+      hint: 'Les chiffres seulement, jamais le nom d’un invité.',
+      offByAccount: 'Vous avez coupé les e-mails des réponses dans Sécurité et e-mails.',
+      failed: 'Le choix n’a pas pu être enregistré. Réessayez dans un instant.',
+    },
     push: {
       // What the service worker shows (it has no locale table of its own: `lib/push/pushNotice.ts` holds the
       // same words, and a test holds the two together).
@@ -4954,7 +5053,7 @@ export const fr = {
     signupConfirm: 'Confirmer votre adresse',
     invitation: 'Invitation',
     changePassword: 'Changer de mot de passe',
-    security: 'Sécurité du compte',
+    security: 'Sécurité et e-mails',
     deleteAccount: 'Supprimer mon compte',
     dashboard: 'Vos évènements',
     newEvent: 'Nouvel évènement',
@@ -4985,6 +5084,7 @@ export const fr = {
     siteAudit: 'Journal de l’instance',
     siteTakedown: 'Retrait de contenu',
     siteSignups: 'Inscriptions',
+    siteAnnouncements: 'Annonces aux hôtes',
   },
 } as const
 
