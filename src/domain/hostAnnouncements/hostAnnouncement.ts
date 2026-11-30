@@ -1,4 +1,5 @@
 import { DomainError } from '../shared/errors'
+import { httpsLinkOf } from '../shared/httpsLink'
 import { toMultiLine, toSingleLine } from '../shared/plainText'
 import { err, ok, type Result } from '../shared/result'
 
@@ -37,20 +38,11 @@ export interface HostAnnouncement extends HostAnnouncementDraft {
 
 const length = (value: string): number => [...value].length
 
-/**
- * `https://host.tld/...`: a host name made of labels, an optional port, an optional path, query or fragment with no space,
- * and **no credentials** (`user:pass@` does not match a host name). Judged by a pattern: the domain has no URL parser.
- */
-const HTTPS_LINK =
-  /^https:\/\/(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}(?::\d{1,5})?(?:[/?#]\S*)?$/u
-
 const parseLink = (raw: string): Result<string | null, DomainError> => {
   const trimmed = raw.trim()
   if (trimmed === '') return ok(null)
-  if (length(trimmed) > ANNOUNCEMENT_LINK_MAX || !HTTPS_LINK.test(trimmed)) {
-    return err(DomainError.invalid('hostAnnouncement.linkInvalid'))
-  }
-  return ok(trimmed)
+  const link = httpsLinkOf(trimmed, ANNOUNCEMENT_LINK_MAX)
+  return link === null ? err(DomainError.invalid('hostAnnouncement.linkInvalid')) : ok(link)
 }
 
 export const parseHostAnnouncement = (input: {
