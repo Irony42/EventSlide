@@ -86,6 +86,57 @@ describe('applyMomentsPatch', () => {
   })
 })
 
+describe('the programme of a moment (spec 33)', () => {
+  it('keeps a day, an hour and a place, cleaned, and stores the first day as nothing', () => {
+    const result = moments([
+      { label: 'Cérémonie', day: 0, time: ' 16:30 ', place: '  Mairie de\tNantes ' },
+      { label: 'Brunch', day: 1, time: '11:00' },
+      { label: 'Bal', place: null, time: '', day: null },
+    ])
+    expect(result.ok && result.value.map(({ id: _id, ...rest }) => rest)).toEqual([
+      { label: 'Cérémonie', time: '16:30', place: 'Mairie de Nantes' },
+      { label: 'Brunch', day: 1, time: '11:00' },
+      { label: 'Bal' },
+    ])
+  })
+
+  it('accepts the bounds: day 6, 00:00 and 23:59, a place of 80 characters', () => {
+    const result = moments([
+      { label: 'A', day: 6, time: '00:00', place: 'é'.repeat(80) },
+      { label: 'B', time: '23:59' },
+    ])
+    expect(result.ok).toBe(true)
+  })
+
+  it.each([
+    ['a day past the week', { day: 7 }],
+    ['a negative day', { day: -1 }],
+    ['a day that is not whole', { day: 1.5 }],
+    ['a day written as text', { day: '1' }],
+    ['hour 24', { time: '24:00' }],
+    ['minute 60', { time: '10:60' }],
+    ['an hour on one digit', { time: '9:05' }],
+    ['an hour that is not text', { time: 930 }],
+    ['a place past 80 characters', { place: 'é'.repeat(81) }],
+    ['a place that is not text', { place: 3 }],
+  ])('refuses %s', (_, part) => {
+    expect(code(moments([{ label: 'Dîner', ...part }]))).toBe('rsvp.momentScheduleInvalid')
+  })
+
+  it('still refuses a key it does not know', () => {
+    expect(code(moments([{ label: 'Dîner', colour: 'red' }]))).toBe('rsvp.momentsInvalid')
+  })
+
+  it('drops alone, on the read path, a part a rule now refuses', () => {
+    expect(
+      restoreMoments([
+        { ...DINNER, day: 9, time: '25:00', place: 'é'.repeat(90) },
+        { ...BRUNCH, day: 2, time: '10:00', place: 'Jardin' },
+      ]),
+    ).toEqual([DINNER, { ...BRUNCH, day: 2, time: '10:00', place: 'Jardin' }])
+  })
+})
+
 describe('restoreMoments', () => {
   it('keeps the moments that hold, at most four, and drops bad ids, bad labels and doubles', () => {
     const raw = [

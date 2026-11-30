@@ -17,8 +17,47 @@ import type { RsvpMoment } from './rsvpForm'
 
 export const MOMENTS_MAX = 4
 export const MOMENT_LABEL_MAX_CHARS = 40
+/** The last day a moment may fall on, counted from the invitation's first (an invitation spans a week at most). */
+export const MOMENT_DAY_MAX = 6
+export const MOMENT_PLACE_MAX_CHARS = 80
 /** A moment's id: four random bytes as eight hex characters, like a question's. */
 const MOMENT_ID_PATTERN = /^[0-9a-f]{8}$/
+/** `HH:MM` on a 24-hour clock, two digits each. */
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/
+
+const MOMENT_KEYS: readonly string[] = ['id', 'label', 'day', 'time', 'place']
+
+type Schedule = Pick<RsvpMoment, 'day' | 'time' | 'place'>
+
+/** "Nothing given" for a part of the programme: absent, `null`, or a blank text. */
+const unset = (raw: unknown): boolean =>
+  raw === undefined || raw === null || (typeof raw === 'string' && raw.trim() === '')
+
+/**
+ * The programme parts of one moment as sent, each judged (spec 33): `day` an integer from 0 to
+ * {@link MOMENT_DAY_MAX} (0 is stored as nothing), `time` `HH:MM`, `place` one line of 1 to
+ * {@link MOMENT_PLACE_MAX_CHARS} characters. `strict` refuses a part that does not hold; otherwise
+ * (the lenient read) that part alone is dropped.
+ */
+const scheduleOf = (item: Record<string, unknown>, strict: boolean): Schedule | null => {
+  const schedule: { day?: number; time?: string; place?: string } = {}
+  const { day, time, place } = item
+  if (!unset(day)) {
+    if (typeof day === 'number' && Number.isInteger(day) && day >= 0 && day <= MOMENT_DAY_MAX) {
+      if (day > 0) schedule.day = day
+    } else if (strict) return null
+  }
+  if (!unset(time)) {
+    if (typeof time === 'string' && TIME_PATTERN.test(time.trim())) schedule.time = time.trim()
+    else if (strict) return null
+  }
+  if (!unset(place)) {
+    const name = label(place, MOMENT_PLACE_MAX_CHARS)
+    if (name !== null) schedule.place = name
+    else if (strict) return null
+  }
+  return schedule
+}
 
 /**
  * `moments` after a patch: the whole list is sent, in the order the host wants. A moment with an `id`
@@ -38,11 +77,20 @@ export const applyMomentsPatch = (
   const usedLabels = new Set<string>()
   const result: RsvpMoment[] = []
   for (const item of raw) {
-    if (!isPlainObject(item) || Object.keys(item).some((key) => key !== 'id' && key !== 'label')) {
+    if (!isPlainObject(item) || Object.keys(item).some((key) => !MOMENT_KEYS.includes(key))) {
       return err(invalid())
     }
     const text = label(item['label'], MOMENT_LABEL_MAX_CHARS)
     if (text === null || usedLabels.has(lower(text))) return err(invalid())
+    const schedule = scheduleOf(item, true)
+    if (schedule === null) {
+      return err(
+        DomainError.invalid('rsvp.momentScheduleInvalid', {
+          maxDay: MOMENT_DAY_MAX,
+          maxPlace: MOMENT_PLACE_MAX_CHARS,
+        }),
+      )
+    }
     let id: string
     if (item['id'] === undefined) {
       id = mintId()
@@ -54,7 +102,7 @@ export const applyMomentsPatch = (
     if (usedIds.has(id)) return err(invalid())
     usedIds.add(id)
     usedLabels.add(lower(text))
-    result.push({ id, label: text })
+    result.push({ id, label: text, ...schedule })
   }
   return ok(result)
 }
@@ -81,7 +129,8 @@ export const restoreMoments = (raw: unknown): readonly RsvpMoment[] => {
     }
     usedIds.add(id)
     usedLabels.add(lower(text))
-    result.push({ id, label: text })
+    // A part of the programme a rule now refuses is dropped alone: the moment and its replies stay.
+    result.push({ id, label: text, ...scheduleOf(item, false) })
   }
   return result
 }

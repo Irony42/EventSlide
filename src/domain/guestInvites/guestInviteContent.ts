@@ -3,6 +3,12 @@ import { DomainError } from '../shared/errors'
 import { characterCount, toParagraphs, toSingleLine } from '../shared/plainText'
 import { err, ok, type Result } from '../shared/result'
 import { MS_PER_DAY } from '../shared/time'
+import {
+  applyPracticalInfo,
+  practicalInfoEquals,
+  restorePracticalInfo,
+  type PracticalInfoItem,
+} from './practicalInfo'
 
 /**
  * What a host writes on a guest invitation (spec 29): the title, the moment, the place, the word.
@@ -33,6 +39,13 @@ export interface GuestInviteContent {
   readonly address: string | null
   readonly message: string | null
   readonly language: EventLanguage
+  /** The practical information blocks (spec 33), in the host's order; empty for none. */
+  readonly practicalInfo: readonly PracticalInfoItem[]
+  /**
+   * Keep the address for those who answer "yes" or "maybe" (spec 33): the public page leaves it out
+   * while replies are on (`addressHeldBack`). The venue's name stays.
+   */
+  readonly addressAfterReply: boolean
 }
 
 /**
@@ -48,6 +61,8 @@ export interface GuestInviteContentPatch {
   readonly address?: unknown
   readonly message?: unknown
   readonly language?: unknown
+  readonly practicalInfo?: unknown
+  readonly addressAfterReply?: unknown
 }
 
 /** What a stored row holds, before the lenient read back. */
@@ -60,6 +75,9 @@ export interface RawGuestInviteContent {
   readonly address: unknown
   readonly message: unknown
   readonly language: unknown
+  /** The JSON column, already parsed (`null` when empty). */
+  readonly practicalInfo: unknown
+  readonly addressAfterReply: unknown
 }
 
 // ------------------------------------------------------------------------ one field each --
@@ -231,6 +249,18 @@ export const applyContentPatch = (
   const language =
     patch.language === undefined ? ok(current.language) : parseLanguage(patch.language)
   if (!language.ok) return language
+  const practicalInfo =
+    patch.practicalInfo === undefined
+      ? ok(current.practicalInfo)
+      : applyPracticalInfo(patch.practicalInfo)
+  if (!practicalInfo.ok) return practicalInfo
+  const addressAfterReply =
+    patch.addressAfterReply === undefined
+      ? ok(current.addressAfterReply)
+      : typeof patch.addressAfterReply === 'boolean'
+        ? ok(patch.addressAfterReply)
+        : err(DomainError.invalid('guestInvite.addressAfterReplyInvalid'))
+  if (!addressAfterReply.ok) return addressAfterReply
 
   if (endsAt.value !== null) {
     if (startsAt.value === null) return err(DomainError.invalid('guestInvite.endNeedsStart'))
@@ -253,6 +283,8 @@ export const applyContentPatch = (
     address: address.value,
     message: message.value,
     language: language.value,
+    practicalInfo: practicalInfo.value,
+    addressAfterReply: addressAfterReply.value,
   })
 }
 
@@ -268,7 +300,9 @@ export const contentEquals = (a: GuestInviteContent, b: GuestInviteContent): boo
   a.venueName === b.venueName &&
   a.address === b.address &&
   a.message === b.message &&
-  a.language === b.language
+  a.language === b.language &&
+  practicalInfoEquals(a.practicalInfo, b.practicalInfo) &&
+  a.addressAfterReply === b.addressAfterReply
 
 const valueOr = <T>(result: Result<T, DomainError>, fallback: T): T =>
   result.ok ? result.value : fallback
@@ -313,5 +347,8 @@ export const restoreContent = (
       null,
     ),
     language: valueOr(parseLanguage(raw.language), fallbackLanguage),
+    practicalInfo: restorePracticalInfo(raw.practicalInfo),
+    // The column's CHECK keeps it 0 or 1; anything else reads as the default, "show the address".
+    addressAfterReply: raw.addressAfterReply === true || raw.addressAfterReply === 1,
   }
 }
