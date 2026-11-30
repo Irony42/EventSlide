@@ -1,15 +1,20 @@
 /**
- * The guest invitation (spec 29), shared by the guest page and the host preview: one column, readable at 320 px, light on
- * purpose (no decorative font, no photograph, nothing a venue's Wi-Fi has to carry) and in the
- * app's own tokens. The validated mock-up is `maquettes/invitations-2026-11-21/` (section 2).
+ * The guest invitation (spec 29), shared by the guest page and the host preview: one column,
+ * readable at 320 px, in the app's own tokens. It reads as a card one keeps (a « carton »): a
+ * framed sheet with the party's name, the date and the host's word in the invitation's serif face
+ * (`--font-invitation`), then the answer, then what to do with the date. No photograph, nothing a
+ * venue's Wi-Fi has to carry beyond the one face, which is fetched only here.
  */
 
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-5);
   min-block-size: 100%;
   min-width: 0;
+  padding-block-start: var(--space-2);
+  /* The invitation's type sizes read this width (`cqi`), not the window's. */
+  container-type: inline-size;
 }
 
 .centered {
@@ -18,25 +23,63 @@
   padding-block: var(--space-8);
 }
 
+/* The card: a sheet in a thin inner frame, lit from the top by the event's colour. */
+.carton {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-6) var(--space-5);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(
+      120% 60% at 50% 0%,
+      color-mix(in oklch, var(--accent) 22%, transparent),
+      transparent 70%
+    ),
+    var(--surface-raised);
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+}
+
+/* The frame drawn inside the edge, as on a printed card. */
+.carton::before {
+  content: '';
+  position: absolute;
+  inset: var(--space-2);
+  border: 1px solid color-mix(in oklch, var(--accent) 35%, transparent);
+  border-radius: var(--radius-md);
+  pointer-events: none;
+}
+
 .head {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-2);
-  padding-block-start: var(--space-4);
-  text-align: center;
+  gap: var(--space-3);
+  min-width: 0;
+  max-inline-size: 100%;
 }
 
+/* The initials, in a double ring of the event's colour. */
 .mark {
   display: grid;
   place-items: center;
-  inline-size: 3.5rem;
-  block-size: 3.5rem;
+  inline-size: 3.75rem;
+  block-size: 3.75rem;
+  border: 1px solid var(--accent);
   border-radius: var(--radius-full);
-  background: var(--accent);
-  color: var(--accent-contrast);
-  font-weight: 800;
-  font-size: var(--text-lg);
+  box-shadow:
+    0 0 0 var(--space-1) var(--surface-raised),
+    0 0 0 calc(var(--space-1) + 1px) color-mix(in oklch, var(--accent) 45%, transparent);
+  background: color-mix(in oklch, var(--accent) 14%, var(--surface-raised));
+  color: var(--accent);
+  font-family: var(--font-invitation);
+  font-size: var(--text-xl);
+  letter-spacing: 0.04em;
 }
 
 .logo {
@@ -45,18 +88,33 @@
   object-fit: contain;
 }
 
+/* "Invitation", between two short rules. */
 .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-start: var(--space-1);
   font-size: var(--text-xs);
-  letter-spacing: 0.14em;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--accent);
   font-weight: 700;
 }
 
+.eyebrow::before,
+.eyebrow::after {
+  content: '';
+  inline-size: var(--space-6);
+  border-block-start: 1px solid currentColor;
+  opacity: 0.6;
+}
+
 .title {
-  font-size: var(--text-xl);
+  font-family: var(--font-invitation);
+  font-size: var(--text-invitation-title);
+  font-weight: 400;
   line-height: var(--leading-tight);
-  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
@@ -68,37 +126,64 @@
   justify-content: center;
 }
 
-.card {
+/* A line, a diamond, a line. */
+.ornament {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  inline-size: 60%;
+  color: color-mix(in oklch, var(--accent) 70%, transparent);
+}
+
+.ornament::before,
+.ornament::after {
+  content: '';
+  flex: 1;
+  border-block-start: 1px solid currentColor;
+}
+
+.diamond {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.details {
   display: grid;
   gap: var(--space-4);
-  padding: var(--space-4);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  background: var(--surface-raised);
+  min-width: 0;
+  inline-size: 100%;
 }
 
 .item {
-  display: grid;
-  grid-template-columns: 1.75rem 1fr;
-  gap: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
   min-width: 0;
 }
 
-.item svg {
-  color: var(--accent);
-}
-
 .label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   font-size: var(--text-xs);
-  letter-spacing: 0.1em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--text-muted);
   font-weight: 650;
 }
 
+.label svg {
+  color: var(--accent);
+}
+
 /* The weekday starts the sentence: the formatter writes it in lower case. */
 .day {
-  font-weight: 650;
+  font-family: var(--font-invitation);
+  font-size: var(--text-invitation-date);
+  line-height: var(--leading-snug);
 }
 
 .day::first-letter {
@@ -106,7 +191,9 @@
 }
 
 .main {
-  font-weight: 650;
+  font-family: var(--font-invitation);
+  font-size: var(--text-invitation-date);
+  line-height: var(--leading-snug);
   overflow-wrap: anywhere;
 }
 
@@ -123,16 +210,42 @@
 }
 
 .directions {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch-min);
+  padding-inline: var(--space-4);
+  margin-block-start: var(--space-1);
+  border: 1px solid color-mix(in oklch, var(--accent) 50%, transparent);
+  border-radius: var(--radius-full);
+  color: var(--accent);
   font-size: var(--text-sm);
   font-weight: 600;
+  text-decoration: none;
 }
 
+/* The host's word, as written by hand: the serif's italic, under an opening quote. */
 .message {
+  position: relative;
+  max-inline-size: 30ch;
+  margin-block-start: var(--space-3);
+  padding-block-start: var(--space-4);
   white-space: pre-line;
   overflow-wrap: anywhere;
+  font-family: var(--font-invitation);
+  font-style: italic;
+  font-size: var(--text-lg);
+  line-height: var(--leading-snug);
   color: var(--text-secondary);
-  line-height: var(--leading-normal);
-  padding-inline: var(--space-1);
+}
+
+.message::before {
+  content: '\201C' / '';
+  position: absolute;
+  inset-block-start: calc(-1 * var(--space-3));
+  inset-inline: 0;
+  font-size: var(--text-invitation-title);
+  line-height: 1;
+  color: color-mix(in oklch, var(--accent) 70%, transparent);
 }
 
 .hint {

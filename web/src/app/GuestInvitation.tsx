@@ -56,14 +56,21 @@ function Item({
 }) {
   return (
     <div className={styles['item']}>
-      <Icon name={icon} />
-      <div>
-        <p className={styles['label']}>{label}</p>
-        {children}
-      </div>
+      <p className={styles['label']}>
+        <Icon name={icon} size="sm" />
+        {label}
+      </p>
+      {children}
     </div>
   )
 }
+
+/** The rule between the card's head and its details: a line, a small diamond, a line. */
+const Ornament = () => (
+  <span className={styles['ornament']} aria-hidden="true">
+    <span className={styles['diamond']} />
+  </span>
+)
 
 /** The line under the invitation: where to report it, and who made it. */
 function GuestInvitationFooter() {
@@ -136,76 +143,82 @@ export function GuestInvitation({
       // The event's colour, as every guest surface wears it: nothing when it is the product's own.
       {...themeSurfaceProps({ ...DEFAULT_EVENT_THEME, accentHue: page.accentHue }, 'guest')}
     >
-      <header className={styles['head']}>
-        {page.logoUrl === undefined || logoBroken ? (
-          <span className={styles['mark']} aria-hidden="true">
-            {initialsOf(page.title)}
-          </span>
-        ) : (
-          <img
-            className={styles['logo']}
-            src={page.logoUrl}
-            alt={t.logoAlt(page.title)}
-            onError={() => setLogoBroken(true)}
-          />
-        )}
-        <p className={styles['eyebrow']}>{t.eyebrow}</p>
-        <h1 className={styles['title']}>{page.title}</h1>
-      </header>
-
-      {opened ? (
-        <>
-          <Badge tone="success">{t.live}</Badge>
-          {page.joinUrl === undefined ? null : (
-            <Link
-              to={page.joinUrl}
-              className={styles['join']}
-              onClick={(event) => {
-                // The first name this device gave, offered on the join screen (nothing in the address),
-                // only for a plain press: a new tab or window is not the move it is meant for.
-                const plain =
-                  event.button === 0 &&
-                  !event.metaKey &&
-                  !event.ctrlKey &&
-                  !event.shiftKey &&
-                  !event.altKey
-                if (interactive && plain && knownName !== null && page.joinUrl !== undefined) {
-                  writeJoinNamePrefill(knownName, page.joinUrl)
-                }
-              }}
-            >
-              {t.join}
-            </Link>
+      <div className={styles['carton']}>
+        <header className={styles['head']}>
+          {page.logoUrl === undefined || logoBroken ? (
+            <span className={styles['mark']} aria-hidden="true">
+              {initialsOf(page.title)}
+            </span>
+          ) : (
+            <img
+              className={styles['logo']}
+              src={page.logoUrl}
+              alt={t.logoAlt(page.title)}
+              onError={() => setLogoBroken(true)}
+            />
           )}
-        </>
-      ) : null}
+          <p className={styles['eyebrow']}>{t.eyebrow}</p>
+          <h1 className={styles['title']}>{page.title}</h1>
+        </header>
 
-      <section className={styles['card']}>
-        <Item icon="calendar" label={t.when}>
-          <p className={styles['day']}>{parts.day}</p>
-          <p className={styles['sub']}>{parts.hours}</p>
-          {parts.viewer === null ? null : (
-            <p className={styles['otherZone']}>
-              {t.otherTz(parts.viewer.when, parts.viewer.place)}
-            </p>
-          )}
-        </Item>
-        {hasPlace ? (
-          <Item icon="pin" label={t.where}>
-            {page.venueName === null ? null : <p className={styles['main']}>{page.venueName}</p>}
-            {(page.address ?? null) === null ? null : (
-              <p className={styles['sub']}>{page.address}</p>
+        {opened ? (
+          <>
+            <Badge tone="success">{t.live}</Badge>
+            {page.joinUrl === undefined ? null : (
+              <Link
+                to={page.joinUrl}
+                className={styles['join']}
+                onClick={(event) => {
+                  // The first name this device gave, offered on the join screen (nothing in the address),
+                  // only for a plain press: a new tab or window is not the move it is meant for.
+                  const plain =
+                    event.button === 0 &&
+                    !event.metaKey &&
+                    !event.ctrlKey &&
+                    !event.shiftKey &&
+                    !event.altKey
+                  if (interactive && plain && knownName !== null && page.joinUrl !== undefined) {
+                    writeJoinNamePrefill(knownName, page.joinUrl)
+                  }
+                }}
+              >
+                {t.join}
+              </Link>
             )}
-            {directions === null || page.state === 'over' ? null : (
-              <NewTabLink href={directions} className={styles['directions']}>
-                {t.itinerary}
-              </NewTabLink>
+          </>
+        ) : null}
+
+        <Ornament />
+
+        <section className={styles['details']}>
+          <Item icon="calendar" label={t.when}>
+            <p className={styles['day']}>{parts.day}</p>
+            <p className={styles['sub']}>{parts.hours}</p>
+            {parts.viewer === null ? null : (
+              <p className={styles['otherZone']}>
+                {t.otherTz(parts.viewer.when, parts.viewer.place)}
+              </p>
             )}
           </Item>
-        ) : null}
-      </section>
+          {hasPlace ? (
+            <Item icon="pin" label={t.where}>
+              {page.venueName === null ? null : <p className={styles['main']}>{page.venueName}</p>}
+              {(page.address ?? null) === null ? null : (
+                <p className={styles['sub']}>{page.address}</p>
+              )}
+              {directions === null || page.state === 'over' ? null : (
+                <NewTabLink href={directions} className={styles['directions']}>
+                  {t.itinerary}
+                </NewTabLink>
+              )}
+            </Item>
+          ) : null}
+        </section>
 
-      {(page.message ?? null) === null ? null : <p className={styles['message']}>{page.message}</p>}
+        {(page.message ?? null) === null ? null : (
+          <p className={styles['message']}>{page.message}</p>
+        )}
+      </div>
 
       {/* Serez-vous là ? Asked while the host asks it, and kept reachable (the reply, its deletion) after. */}
       <GuestRsvpBlock

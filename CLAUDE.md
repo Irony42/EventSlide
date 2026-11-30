@@ -332,8 +332,9 @@ that renders guest-supplied content. The short version:
 - `helmet` sets a strict CSP. There is **no CDN** — Bootstrap is gone and the CSS is
   bundled. Do not reintroduce a remote `<script>` or `<link>`.
 - **Five OFL families ship since ADR 0010**, argued there rather than assumed. The root look wears
-  Instrument Serif (about 67 kB for both styles and both subsets: the event's name and the wall's
-  captions) and Bricolage Grotesque (about 56 kB: headings and the label of a control); the other
+  Instrument Serif (about 67 kB for both styles and both subsets: the event's name, the wall's
+  captions and the guest's invitation at `/i/:token`, through `--font-invitation`) and Bricolage
+  Grotesque (about 56 kB: headings and the label of a control); the other
   ambiances add Playfair Display (about 73 kB, Riviera, the Cabaret's and the Noces' headings), Fraunces (about
   146 kB, Champs d'or) and Poiret One (about 13 kB, the Cabaret's display face). They live in
   `web/src/design-system/fonts/`, with their licences in `web/public/licenses/`. A browser fetches a

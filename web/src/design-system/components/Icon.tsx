@@ -28,6 +28,8 @@ export type IconName =
   | 'mail'
   | 'text'
   | 'printer'
+  | 'question'
+  | 'heart'
 
 export type IconSize = 'sm' | 'md'
 
@@ -81,6 +83,11 @@ const PATHS: Readonly<Record<IconName, string>> = {
   text: 'M5 6.5V5h14v1.5M12 5v14M9.5 19h5',
   // A printer: the paper in, the body, the sheet out.
   printer: 'M7 9V4h10v5M7 17H4.5v-7h15v7H17M7 14h10v6H7z',
+  // A question mark: the hook, the stem, the dot. "Peut-être" on the invitation.
+  question: 'M9 9.2a3 3 0 1 1 4.6 2.5c-1 .6-1.6 1.3-1.6 2.3v.6M12 18.4v.1',
+  // A heart, as one stroke: the guest who is coming.
+  heart:
+    'M12 19.5s-7.5-4.4-7.5-10a4.2 4.2 0 0 1 7.5-2.6 4.2 4.2 0 0 1 7.5 2.6c0 5.6-7.5 10-7.5 10z',
 }
 
 export interface IconProps {
