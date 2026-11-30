@@ -24,7 +24,10 @@ import type { SignupMode } from '../../domain/signups/signupMode'
 export const PUBLIC_URL = 'https://photos.example.test'
 export const ADDRESS = 'lea@example.test'
 export const OPERATOR_ADDRESS = 'pierre@example.test'
-export const DISK_PATH = '/data'
+/** The media root: where the disk guard reserves 5 GB per client. */
+export const MEDIA_DISK_PATH = '/data/media'
+/** The database's directory: it only keeps the minimum free. */
+export const DATABASE_DISK_PATH = '/data'
 
 /** A form as a person fills it. */
 export const aForm = (overrides: Partial<RequestSignupInput> = {}): RequestSignupInput => ({
@@ -117,7 +120,8 @@ export const buildSignupScene = (
     provisionClientOwner,
     clients,
     disk,
-    diskPaths: [DISK_PATH],
+    mediaDiskPath: MEDIA_DISK_PATH,
+    otherDiskPaths: [DATABASE_DISK_PATH],
     minFreeDiskBytes: 1_000_000_000,
     notify,
     clock,

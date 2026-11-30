@@ -3,7 +3,13 @@ import { asClientId, asEventId } from '../../../domain/shared/ids'
 import type { AuditRecorder } from '../../ports/auditLog'
 import type { SignupRepository } from '../../ports/signupRepository'
 import { aClient } from '../../testing/builders'
-import { aForm, buildSignupScene, DISK_PATH, PUBLIC_URL } from '../../testing/signupScene'
+import {
+  aForm,
+  buildSignupScene,
+  DATABASE_DISK_PATH,
+  MEDIA_DISK_PATH,
+  PUBLIC_URL,
+} from '../../testing/signupScene'
 import { makeConfirmSignup } from './confirmSignup'
 import { makeRequestSignup } from './requestSignup'
 
@@ -168,7 +174,8 @@ describe('confirmSignup: what can go wrong after the account exists', () => {
       provisionClientOwner: scene.provisionClientOwner,
       clients: scene.clients,
       disk: scene.disk,
-      diskPaths: [DISK_PATH],
+      mediaDiskPath: MEDIA_DISK_PATH,
+      otherDiskPaths: [DATABASE_DISK_PATH],
       minFreeDiskBytes: 1_000_000_000,
       notify: scene.notify,
       clock: scene.clock,
@@ -267,7 +274,8 @@ describe('confirmSignup: what can go wrong after the account exists', () => {
       provisionClientOwner: scene.provisionClientOwner,
       clients: scene.clients,
       disk: scene.disk,
-      diskPaths: [DISK_PATH],
+      mediaDiskPath: MEDIA_DISK_PATH,
+      otherDiskPaths: [DATABASE_DISK_PATH],
       minFreeDiskBytes: 0,
       notify: slow,
       clock: scene.clock,
@@ -287,7 +295,7 @@ describe('confirmSignup: the disk guard counts the fresh accounts', () => {
     const scene = buildSignupScene({ mode: 'open' })
     scene.clients.seed(aClient({ id: 'fresh', createdAt: scene.clock.now() }))
     // 1 GB + 5 GB x (1 fresh client + the newcomer) = 11 GB
-    scene.disk.set(DISK_PATH, 10_999_999_999)
+    scene.disk.set(MEDIA_DISK_PATH, 10_999_999_999)
     await scene.submit()
 
     expect(await scene.confirm({ token: scene.lastToken() })).toMatchObject({
@@ -298,7 +306,7 @@ describe('confirmSignup: the disk guard counts the fresh accounts', () => {
   it('does not count an old client with no event', async () => {
     const scene = buildSignupScene({ mode: 'open' })
     scene.clients.seed(aClient({ id: 'old', createdAt: new Date('2020-01-01T00:00:00.000Z') }))
-    scene.disk.set(DISK_PATH, 6_000_000_000)
+    scene.disk.set(MEDIA_DISK_PATH, 6_000_000_000)
     await scene.submit()
 
     expect(await scene.confirm({ token: scene.lastToken() })).toMatchObject({
@@ -310,7 +318,7 @@ describe('confirmSignup: the disk guard counts the fresh accounts', () => {
     const scene = buildSignupScene({ mode: 'open' })
     scene.clients.seed(aClient({ id: 'both', createdAt: scene.clock.now() }))
     scene.clients.linkEvent(asEventId('e-1'), asClientId('both'))
-    scene.disk.set(DISK_PATH, 11_000_000_000)
+    scene.disk.set(MEDIA_DISK_PATH, 11_000_000_000)
     await scene.submit()
 
     expect(await scene.confirm({ token: scene.lastToken() })).toMatchObject({

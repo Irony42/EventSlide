@@ -4179,8 +4179,9 @@ a client**. The rules below are what holds it; each has a named test.
   ceiling is reached in a UTC day, **one `signup.dailyCeilingReached` line** goes to the audit log (subject `access_request`, the day as its id), which
   `monitoring/` can alert on. The operator can also lower `SIGNUP` to `review` or `off` at once.
 - **Mode `open` opens an account for anybody with a mailbox.** What bounds it: the day's ceiling, the `NEW_CLIENT_*` ceilings of the new client, the operator's
-  existing tools (suspend, offboard), and a **disk guard** (`signupDiskThreshold`): the account opens only if the free space is at least `MIN_FREE_DISK_BYTES`
-  plus 5 GB for each client reserving room, plus 5 GB for the newcomer. A client reserves room if it has an event not yet purged **or was created in the last 30 days**
+  existing tools (suspend, offboard), and a **disk guard** (`signupDiskAllowsOpening`): the account opens only if the media disk has at least `MIN_FREE_DISK_BYTES`
+  plus 5 GB for each client reserving room, plus 5 GB for the newcomer, and every other disk the box writes to (the database's) at least
+  `MIN_FREE_DISK_BYTES`. A client reserves room if it has an event not yet purged **or was created in the last 30 days**
   (a fresh account is promised its 5 GB before its first photograph). Below that, or when the space cannot be read, the request waits for the operator (`held`, as `review`).
   **The guard is not atomic** (two confirmations can read the same free space and both pass); the day's ceiling bounds the race.
   If opening the account fails, the claim (`approving`) is given back and the request waits too. If the account is opened and then `finalize` fails or says no, or the

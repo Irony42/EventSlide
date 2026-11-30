@@ -3,7 +3,7 @@ import { DomainError } from '../../../domain/shared/errors'
 import { err } from '../../../domain/shared/result'
 import { asClientId, asEventId } from '../../../domain/shared/ids'
 import { aClient } from '../../testing/builders'
-import { buildSignupScene, DISK_PATH } from '../../testing/signupScene'
+import { buildSignupScene, DATABASE_DISK_PATH, MEDIA_DISK_PATH } from '../../testing/signupScene'
 
 const confirmed = async (scene: ReturnType<typeof buildSignupScene>) => {
   await scene.submit()
@@ -28,7 +28,7 @@ describe('confirmSignup, mode review', () => {
 
   it('does not look at the disk', async () => {
     const scene = buildSignupScene({ mode: 'review' })
-    scene.disk.set(DISK_PATH, 0)
+    scene.disk.set(MEDIA_DISK_PATH, 0)
     expect(await confirmed(scene)).toMatchObject({ ok: true, value: { next: 'review' } })
   })
 })
@@ -65,7 +65,7 @@ describe('confirmSignup, mode open', () => {
   it('holds the request when the free space is under the threshold, and tells the operator', async () => {
     const scene = buildSignupScene({ mode: 'open' })
     // minimum 1 GB + 5 GB for the newcomer
-    scene.disk.set(DISK_PATH, 5_999_999_999)
+    scene.disk.set(MEDIA_DISK_PATH, 5_999_999_999)
 
     const result = await confirmed(scene)
 
@@ -77,7 +77,7 @@ describe('confirmSignup, mode open', () => {
 
   it('opens the account at exactly the threshold', async () => {
     const scene = buildSignupScene({ mode: 'open' })
-    scene.disk.set(DISK_PATH, 6_000_000_000)
+    scene.disk.set(MEDIA_DISK_PATH, 6_000_000_000)
     expect(await confirmed(scene)).toMatchObject({ ok: true, value: { next: 'mail' } })
   })
 
@@ -87,14 +87,14 @@ describe('confirmSignup, mode open', () => {
     scene.clients.linkEvent(asEventId('e-1'), asClientId('c-1'))
     scene.clients.linkEvent(asEventId('e-2'), asClientId('c-2'))
     // 1 GB + 5 GB x (2 clients + the newcomer) = 16 GB
-    scene.disk.set(DISK_PATH, 15_999_999_999)
+    scene.disk.set(MEDIA_DISK_PATH, 15_999_999_999)
 
     expect(await confirmed(scene)).toMatchObject({ ok: true, value: { next: 'held' } })
   })
 
   it('holds the request when the free space cannot be read', async () => {
     const scene = buildSignupScene({ mode: 'open' })
-    scene.disk.set(DISK_PATH, null)
+    scene.disk.set(MEDIA_DISK_PATH, null)
 
     expect(await confirmed(scene)).toMatchObject({ ok: true, value: { next: 'held' } })
     expect(scene.signups.all[0]?.status).toBe('pending')
@@ -147,6 +147,51 @@ describe('confirmSignup, mode open', () => {
     expect(
       scene.logger.find('a signup was opened but its invitation mail did not leave'),
     ).toBeDefined()
+  })
+})
+
+describe('confirmSignup, mode open: the per-client room is reserved on the media disk only', () => {
+  it('opens the account on a box whose database sits on a small disk of its own (the hosted box, 30/11)', async () => {
+    const scene = buildSignupScene({ mode: 'open' })
+    scene.clients.seed(
+      aClient({ id: 'c-1' }),
+      aClient({ id: 'c-2' }),
+      aClient({ id: 'c-3', createdAt: scene.clock.now() }),
+      aClient({ id: 'c-4', createdAt: scene.clock.now() }),
+    )
+    scene.clients.linkEvent(asEventId('e-1'), asClientId('c-1'))
+    scene.clients.linkEvent(asEventId('e-2'), asClientId('c-2'))
+    // media: 1 GB + 5 GB x (4 clients + the newcomer) = 26 GB, and 52 GB are free;
+    // database: 10.4 GB free, far above the 1 GB minimum, far below 26 GB.
+    scene.disk.set(MEDIA_DISK_PATH, 52_102_942_720)
+    scene.disk.set(DATABASE_DISK_PATH, 10_441_048_064)
+
+    expect(await confirmed(scene)).toMatchObject({ ok: true, value: { next: 'mail' } })
+    expect(scene.signups.all[0]?.status).toBe('approved')
+  })
+
+  it('holds the request when the database disk falls under the minimum free', async () => {
+    const scene = buildSignupScene({ mode: 'open' })
+    scene.disk.set(MEDIA_DISK_PATH, 52_000_000_000)
+    scene.disk.set(DATABASE_DISK_PATH, 999_999_999)
+
+    expect(await confirmed(scene)).toMatchObject({ ok: true, value: { next: 'held' } })
+  })
+
+  it('opens the account at exactly the minimum free on the database disk', async () => {
+    const scene = buildSignupScene({ mode: 'open' })
+    scene.disk.set(MEDIA_DISK_PATH, 52_000_000_000)
+    scene.disk.set(DATABASE_DISK_PATH, 1_000_000_000)
+
+    expect(await confirmed(scene)).toMatchObject({ ok: true, value: { next: 'mail' } })
+  })
+
+  it('holds the request when the database disk cannot be read', async () => {
+    const scene = buildSignupScene({ mode: 'open' })
+    scene.disk.set(MEDIA_DISK_PATH, 52_000_000_000)
+    scene.disk.set(DATABASE_DISK_PATH, null)
+
+    expect(await confirmed(scene)).toMatchObject({ ok: true, value: { next: 'held' } })
   })
 })
 

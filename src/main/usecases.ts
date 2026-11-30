@@ -229,8 +229,10 @@ export interface UseCasePolicy {
     /** `SIGNUP_NOTIFY_EMAIL`, or `null`. */
     readonly notifyEmail: string | null
     readonly minFreeDiskBytes: number
-    /** The directories whose free space bounds the box: the database's and the media root. */
-    readonly diskPaths: readonly string[]
+    /** The media root, where the disk guard reserves 5 GB per client. */
+    readonly mediaDiskPath: string
+    /** The other directories the box writes to (the database's): the minimum free only. */
+    readonly otherDiskPaths: readonly string[]
     /** What the welcome mail names (`null` when the operator's contact or support page is not set: no mail). */
     readonly welcome: { readonly contact: EmailAddress; readonly guidesLink: string } | null
   }
