@@ -175,6 +175,13 @@
   /* The weight the display face is set in. Heavy for the system face; an ambiance whose
      display face ships a single weight sets that one, so nothing is synthesised. */
   --font-display-weight: 650;
+  /* The guest's invitation (`/i/:token`, spec 29) is a card one keeps, and it reads like one: the
+     party's name, the date and the host's word in Instrument Serif, whatever the event's ambiance.
+     The face costs nothing until that page draws it. The sizes follow the page's own width (`cqi`,
+     the page is the container), so the host's shrunk phone preview sets them as a phone would. */
+  --font-invitation: 'Instrument Serif', ui-serif, Georgia, serif;
+  --text-invitation-title: clamp(2.25rem, 8cqi + 0.5rem, 3.25rem);
+  --text-invitation-date: clamp(1.5rem, 3cqi + 1rem, 1.875rem);
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
