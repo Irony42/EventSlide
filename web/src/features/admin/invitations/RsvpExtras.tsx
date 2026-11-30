@@ -419,7 +419,7 @@ export function RsvpExtras({
                 {/* The programme of the moment (spec 33): its day, its hour and its place. */}
                 <div className={styles['schedule']}>
                   <SelectField
-                    label={text.momentDayLabel}
+                    label={`${text.momentDayLabel} · ${moment.label}`}
                     value={String(moment.day ?? 0)}
                     disabled={locked || momentNaming}
                     options={DAY_OFFSETS.map((day) => ({
@@ -434,7 +434,7 @@ export function RsvpExtras({
                       )
                     }
                   />
-                  <Field label={text.momentTimeLabel} optional>
+                  <Field label={`${text.momentTimeLabel} · ${moment.label}`} optional>
                     {(control) => (
                       <TextInput
                         {...control}
@@ -453,7 +453,7 @@ export function RsvpExtras({
                   </Field>
                 </div>
                 <CommitField
-                  label={text.momentPlaceLabel}
+                  label={`${text.momentPlaceLabel} · ${moment.label}`}
                   hint={text.momentPlaceHint}
                   value={moment.place ?? ''}
                   saveState={saveState}

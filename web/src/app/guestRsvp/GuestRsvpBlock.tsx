@@ -69,10 +69,11 @@ export interface GuestRsvpBlockProps {
   /** Tells the page the address the box gave for this device's reply, or `null` (spec 33). */
   readonly onAddress?: (address: string | null) => void
   /**
-   * Tells the page the moments of the household whose link opened it, or `null` for the common
-   * link (spec 33): the programme then shows only the household's own.
+   * Tells the page the moments of the household whose link opened it, `null` for the common
+   * link, or `undefined` while the link is still being read (spec 33): the programme then shows
+   * only the household's own, and nothing before it knows them.
    */
-  readonly onHouseholdMoments?: (ids: readonly string[] | null) => void
+  readonly onHouseholdMoments?: (ids: readonly string[] | null | undefined) => void
 }
 
 const CHOICES: readonly RsvpAnswer[] = ['yes', 'maybe', 'no']
@@ -174,10 +175,19 @@ export function GuestRsvpBlock({
     onAddress?.(state.address)
   }, [state.address, onAddress])
   // One string for the effect: a new array of the same ids is no change.
-  const householdMoments = household === null ? null : household.moments.map((m) => m.id).join(',')
+  const householdMoments =
+    household !== null
+      ? household.moments.map((m) => m.id).join(',')
+      : state.phase === 'reading' || state.householdUnread
+        ? undefined
+        : null
   useEffect(() => {
     onHouseholdMoments?.(
-      householdMoments === null ? null : householdMoments === '' ? [] : householdMoments.split(','),
+      householdMoments === undefined || householdMoments === null
+        ? householdMoments
+        : householdMoments === ''
+          ? []
+          : householdMoments.split(','),
     )
   }, [householdMoments, onHouseholdMoments])
   const failureCode = state.failure

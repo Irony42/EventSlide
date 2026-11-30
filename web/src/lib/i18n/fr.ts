@@ -2973,7 +2973,7 @@ export const fr = {
     'guestInvite.addressAfterReplyInvalid': 'Ce réglage n’est pas valide.',
     'guestInvite.addressForReplies': 'L’adresse est montrée à ceux qui viennent.',
     'rsvp.momentScheduleInvalid':
-      'Ce programme n’est pas valide\u00a0: une heure comme 16 h 30, un lieu de 80 caractères au plus.',
+      'Ce programme n’est pas valide\u00a0: une heure comme 16\u00a0h\u00a030, un lieu de 80 caractères au plus.',
     'rsvp.questionsInvalid':
       'Ces questions ne sont pas valides\u00a0: trois au plus, et de 2 à 6 choix pour une question à choix.',
     'rsvp.momentsInvalid':

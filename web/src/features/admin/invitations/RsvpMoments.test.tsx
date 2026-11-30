@@ -206,7 +206,7 @@ describe('the programme of a moment (spec 33)', () => {
       },
     })
 
-    const days = screen.getAllByLabelText(t.momentDayLabel)
+    const days = screen.getAllByLabelText(new RegExp(`^${t.momentDayLabel}`))
     await user.selectOptions(days[0] as HTMLElement, t.momentDayAfter(1))
     await waitFor(() => expect(saveRsvpForm).toHaveBeenCalledTimes(2))
     expect(saveRsvpForm).toHaveBeenLastCalledWith('mariage', {

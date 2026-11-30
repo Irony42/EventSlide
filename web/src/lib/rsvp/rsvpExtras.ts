@@ -52,8 +52,8 @@ export const withSchedule = (
   value: number | string,
 ): MomentDraft => {
   const { [part]: _dropped, ...rest } = moment
-  const empty = value === '' || value === 0
-  return empty ? rest : { ...rest, [part]: typeof value === 'string' ? value.trim() : value }
+  const cleaned = typeof value === 'string' ? value.trim() : value
+  return cleaned === '' || cleaned === 0 ? rest : { ...rest, [part]: cleaned }
 }
 
 /** The non-empty lines of a text, each trimmed: "one per line". */

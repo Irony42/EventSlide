@@ -11,13 +11,14 @@ import { hourLabel, itineraryHref, type InviteWhen } from './inviteTexts'
  *   is already the reply form's.
  * - A household's link shows **only its own moments** (`invited`, the ids of those it is invited
  *   to); `null` is the common link, which shows them all.
- * - The day is said only when the programme spans more than one: "samedi 12 décembre".
+ * - The day is said only when the programme spans more than one, and once, above the first moment
+ *   of that day: "samedi 12 décembre".
  */
 
 export interface ProgrammeLine {
   readonly id: string
   readonly label: string
-  /** "samedi 12 décembre", or `null` when every moment is on the first day. */
+  /** "samedi 12 décembre" above the first moment of a day, or `null` (the same day, or a one-day programme). */
   readonly day: string | null
   /** "16 h 30" in French, the platform's way elsewhere; `null` when the host gave none. */
   readonly time: string | null
@@ -64,10 +65,13 @@ export const programmeOf = (
   if (!shown.some((moment) => moment.time !== undefined || moment.place !== undefined)) return []
   const severalDays = shown.some((moment) => (moment.day ?? 0) > 0)
   const firstDay = firstDayOf(when)
-  return shown.map((moment) => ({
+  return shown.map((moment, at) => ({
     id: moment.id,
     label: moment.label,
-    day: severalDays ? dayOf(firstDay, moment.day ?? 0, lang) : null,
+    day:
+      severalDays && (at === 0 || (shown[at - 1]?.day ?? 0) !== (moment.day ?? 0))
+        ? dayOf(firstDay, moment.day ?? 0, lang)
+        : null,
     time: moment.time === undefined ? null : timeOf(moment.time, lang),
     place: moment.place ?? null,
     directions: moment.place === undefined ? null : itineraryHref(moment.place, null),

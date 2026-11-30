@@ -73,7 +73,7 @@ test('a guest reads the programme and the practical blocks, and sees the address
     await expect(phone.getByRole('heading', { name: guest.title })).toBeVisible()
 
     // The programme, over two days, and the practical blocks with the link's site in clear.
-    await expect(phone.getByText(page.programme)).toBeVisible()
+    await expect(phone.getByText(page.programme, { exact: true })).toBeVisible()
     await expect(phone.getByText('15 h · Cérémonie')).toBeVisible()
     await expect(phone.getByText('Mairie de Nantes')).toBeVisible()
     await expect(phone.getByText('dimanche 12 décembre')).toBeVisible()

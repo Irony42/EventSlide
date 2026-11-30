@@ -44,10 +44,14 @@ export function PracticalInfoEditor({
   disabled,
 }: PracticalInfoEditorProps) {
   const text = useTranslations().guestInvite.host
-  const nameOf = (block: PracticalDraft): string =>
-    block.kind === 'other' && block.title.trim() !== ''
-      ? block.title
-      : text.practicalKinds[block.kind]
+  /** "Autre 2" for the second untitled "Autre": every block's buttons and legend say which one. */
+  const nameOf = (block: PracticalDraft, index: number): string => {
+    if (block.kind !== 'other') return text.practicalKinds[block.kind]
+    if (block.title.trim() !== '') return block.title
+    const rank = blocks.slice(0, index + 1).filter((other) => other.kind === 'other').length
+    const others = blocks.filter((other) => other.kind === 'other').length
+    return others > 1 ? `${text.practicalKinds.other} ${rank}` : text.practicalKinds.other
+  }
   const update = (index: number, patch: Partial<PracticalDraft>) =>
     onChange(blocks.map((block, at) => (at === index ? { ...block, ...patch } : block)))
   const left = kindsLeft(blocks)
@@ -60,7 +64,7 @@ export function PracticalInfoEditor({
       </Notice>
       {blocks.map((block, index) => (
         <fieldset key={block.key} className={styles['practicalBlock']}>
-          <legend className={styles['practicalLegend']}>{text.practicalKinds[block.kind]}</legend>
+          <legend className={styles['practicalLegend']}>{nameOf(block, index)}</legend>
           {block.kind === 'other' ? (
             <Field label={text.practicalTitleLabel}>
               {(control) => (
@@ -107,7 +111,7 @@ export function PracticalInfoEditor({
               disabled={disabled || index === 0}
               onClick={() => onChange(movePractical(blocks, index, -1))}
             >
-              {text.practicalUp(nameOf(block))}
+              {text.practicalUp(nameOf(block, index))}
             </Button>
             <Button
               size="sm"
@@ -115,7 +119,7 @@ export function PracticalInfoEditor({
               disabled={disabled || index === blocks.length - 1}
               onClick={() => onChange(movePractical(blocks, index, 1))}
             >
-              {text.practicalDown(nameOf(block))}
+              {text.practicalDown(nameOf(block, index))}
             </Button>
             <Button
               size="sm"
@@ -123,7 +127,7 @@ export function PracticalInfoEditor({
               disabled={disabled}
               onClick={() => onChange(blocks.filter((_, at) => at !== index))}
             >
-              {text.practicalRemove(nameOf(block))}
+              {text.practicalRemove(nameOf(block, index))}
             </Button>
           </div>
         </fieldset>

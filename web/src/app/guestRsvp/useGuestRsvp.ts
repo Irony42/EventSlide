@@ -98,6 +98,9 @@ export interface GuestRsvpState {
   readonly clearFailure: () => void
 }
 
+/** When a lost read of the kept address is tried again (spec 33): three tries, then the page waits for a reload. */
+const ADDRESS_RETRIES_MS = [2_000, 5_000, 15_000] as const
+
 const failureOf = (cause: unknown): string => {
   if (cause instanceof ApiError) return cause.status === 429 ? 'busy' : cause.code
   return 'network'
@@ -269,20 +272,33 @@ export const useGuestRsvp = (
     !wantsAddress || addressKey === null || own === null
       ? null
       : `${'editToken' in addressKey ? `r:${addressKey.editToken}` : `f:${addressKey.household}`}|${own.reply.answer}`
+  // A read lost to the venue's Wi-Fi is tried again, a little later each time; a refusal is final.
+  const [addressTry, setAddressTry] = useState(0)
   useEffect(() => {
     if (askedFor === null || addressKey === null) return
     const stop = new AbortController()
+    let retry: number | undefined
     api.guestInviteAddress(token, addressKey, stop.signal).then(
       ({ address: read }) => {
         if (!stop.signal.aborted) setGiven({ for: askedFor, address: read })
       },
-      // A refusal (a "no", a reply gone) or a failed network leaves the page without it.
-      () => undefined,
+      (cause: unknown) => {
+        // A refusal (a "no", a reply gone) leaves the page without it: nothing to try again.
+        if (stop.signal.aborted || cause instanceof ApiError) return
+        if (addressTry >= ADDRESS_RETRIES_MS.length) return
+        retry = window.setTimeout(
+          () => setAddressTry((count) => count + 1),
+          ADDRESS_RETRIES_MS[addressTry],
+        )
+      },
     )
-    return () => stop.abort()
+    return () => {
+      stop.abort()
+      window.clearTimeout(retry)
+    }
     // `addressKey` is rebuilt every render; `askedFor` says everything it holds.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, token, askedFor])
+  }, [api, token, askedFor, addressTry])
   const address = askedFor !== null && given.for === askedFor ? given.address : null
 
   const retryHousehold = useCallback(() => {

@@ -115,7 +115,8 @@ function PracticalInfo({ blocks }: { readonly blocks: readonly PracticalInfoDto[
             {block.kind === 'other' ? block.title : t.practicalKinds[block.kind]}
           </h3>
           <p className={styles['sub']}>{block.text}</p>
-          {block.url === null ? null : (
+          {/* The server takes only https links (ADR 0020); the page draws no other, whatever it is sent. */}
+          {block.url === null || !/^https:\/\//i.test(block.url) ? null : (
             <p className={styles['practicalLink']}>
               <a
                 href={block.url}
@@ -184,8 +185,12 @@ export function GuestInvitation({
   const [given, setGiven] = useState<string | null>(null)
   const onAddress = useCallback((address: string | null) => setGiven(address), [])
   // The household whose link opened the page sees only its own moments in the programme.
-  const [invited, setInvited] = useState<readonly string[] | null>(null)
-  const onHouseholdMoments = useCallback((ids: readonly string[] | null) => setInvited(ids), [])
+  // `undefined`: a household's link is being read, and nothing is shown before its own are known.
+  const [invited, setInvited] = useState<readonly string[] | null | undefined>(null)
+  const onHouseholdMoments = useCallback(
+    (ids: readonly string[] | null | undefined) => setInvited(ids),
+    [],
+  )
   const hidden = page.addressHidden === true
   const address = hidden ? given : (page.address ?? null)
   const lang = parseLocale(page.language) ?? DEFAULT_LOCALE
@@ -195,7 +200,9 @@ export function GuestInvitation({
   const hasPlace = page.venueName !== null || address !== null || hidden
   const programme = useMemo(
     () =>
-      page.state === 'over' ? [] : programmeOf(page.rsvp.form.moments, page.when, lang, invited),
+      page.state === 'over' || invited === undefined
+        ? []
+        : programmeOf(page.rsvp.form.moments, page.when, lang, invited),
     [page.state, page.rsvp.form.moments, page.when, lang, invited],
   )
   // A logo that does not load (the file is gone) leaves the initials, not a broken image.

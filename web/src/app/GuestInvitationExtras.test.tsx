@@ -87,8 +87,8 @@ describe('the programme (spec 33)', () => {
       })),
     })
 
-    await waitFor(() => expect(screen.queryByText('15 h · Cérémonie')).toBeNull())
-    expect(screen.getByText('20 h 30 · Dîner')).toBeVisible()
+    expect(await screen.findByText('20 h 30 · Dîner')).toBeVisible()
+    expect(screen.queryByText('15 h · Cérémonie')).toBeNull()
   })
 
   it('is gone once the party is over', () => {
@@ -202,5 +202,64 @@ describe('the address kept for those who come (spec 33)', () => {
 
     expect(await screen.findByText(/12 quai de la Loire/)).toBeVisible()
     expect(guestInviteAddress).toHaveBeenCalledWith(TOKEN, { household: LINK }, expect.anything())
+  })
+})
+
+describe('what the review of spec 33 asked', () => {
+  it('draws no link for a block whose link is not https, whatever the page is sent', () => {
+    render(
+      aGuestInvitePage({
+        practicalInfo: [
+          { kind: 'gifts', title: null, text: 'Cagnotte', url: 'javascript:alert(1)' },
+        ],
+      }),
+    )
+
+    expect(screen.getByText('Cagnotte')).toBeVisible()
+    expect(screen.queryByRole('link', { name: t.openLink })).toBeNull()
+  })
+
+  it('shows no programme while a household’s link is being read', () => {
+    storeHouseholdToken(TOKEN, LINK)
+    render(
+      aGuestInvitePage({
+        rsvp: aGuestRsvpPage({
+          state: 'off',
+          form: { ...aGuestRsvpPage().form, moments: [CEREMONY, DINNER] },
+        }),
+      }),
+      { guestHousehold: vi.fn(() => new Promise<never>(() => undefined)) },
+    )
+
+    expect(screen.queryByText(t.programme)).toBeNull()
+  })
+
+  it('tries the address again when the network lost it, and shows it then', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      storeEditToken(TOKEN, 'held-token')
+      const guestInviteAddress = vi
+        .fn<Api['guestInviteAddress']>()
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+        .mockResolvedValue({ address: ADDRESS })
+      const { address: _address, ...page } = aGuestInvitePage({
+        rsvp: aGuestRsvpPage({ state: 'open' }),
+      })
+      render(
+        { ...page, addressHidden: true },
+        {
+          guestRsvp: vi.fn(async () => ({ rsvp: aGuestOwnRsvp({ answer: 'yes' }) })),
+          guestInviteAddress,
+        },
+      )
+
+      await waitFor(() => expect(guestInviteAddress).toHaveBeenCalledTimes(1))
+      await vi.advanceTimersByTimeAsync(2_000)
+
+      expect(await screen.findByText(/12 quai de la Loire/)).toBeVisible()
+      expect(guestInviteAddress).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

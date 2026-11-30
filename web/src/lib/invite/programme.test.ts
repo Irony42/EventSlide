@@ -49,3 +49,14 @@ describe('programmeOf', () => {
     expect(programmeOf([{ ...DINNER, time: '19:00' }], WHEN, 'de', null)[0]?.time).toBe('19 Uhr')
   })
 })
+
+describe('programmeOf, the day said once', () => {
+  it('names a day only above its first moment', () => {
+    const lines = programmeOf([CEREMONY, DINNER, BRUNCH], WHEN, 'fr', null)
+    expect(lines.map((line) => line.day)).toEqual([
+      'samedi 12 décembre',
+      null,
+      'dimanche 13 décembre',
+    ])
+  })
+})

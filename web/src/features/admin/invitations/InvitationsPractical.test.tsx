@@ -199,3 +199,27 @@ describe('the address kept for those who come (spec 33)', () => {
     )
   })
 })
+
+describe('two untitled "Autre" blocks', () => {
+  it('are told apart by a number in their legend and their buttons', async () => {
+    render(
+      answering(
+        aGuestInviteHost({
+          practicalInfo: [
+            { kind: 'other', title: 'Photos', text: 'a', url: null },
+            { kind: 'dress', title: null, text: 'b', url: null },
+          ],
+        }),
+      ),
+    )
+    await userEvent.click(await screen.findByText(text.practicalTitle))
+    await userEvent.click(screen.getByRole('button', { name: text.practicalKinds.other }))
+    await userEvent.click(screen.getByRole('button', { name: text.practicalKinds.other }))
+
+    expect(screen.getByRole('group', { name: 'Photos' })).toBeVisible()
+    expect(screen.getByRole('group', { name: `${text.practicalKinds.other} 2` })).toBeVisible()
+    expect(
+      screen.getByRole('button', { name: text.practicalRemove(`${text.practicalKinds.other} 3`) }),
+    ).toBeVisible()
+  })
+})
