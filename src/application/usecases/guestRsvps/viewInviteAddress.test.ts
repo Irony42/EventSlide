@@ -67,6 +67,14 @@ describe('viewInviteAddress (spec 33)', () => {
     expect(viewed).toEqual({ ok: true, value: { address: '1 rue de la Gare' } })
   })
 
+  it('refuses a household whose reply is "no"', async () => {
+    await scene.submit({ token, householdToken: LINK, name: 'Famille Martin', answer: 'no' })
+
+    const viewed = await scene.viewAddress({ token, editToken: undefined, householdToken: LINK })
+
+    expect(code(viewed)).toBe('guestInvite.addressForReplies')
+  })
+
   it('answers rsvp.notFound for a key that opens nothing', async () => {
     const none = await scene.viewAddress({ token, editToken: undefined })
     const wrong = await scene.viewAddress({ token, editToken: 'not-a-token' })

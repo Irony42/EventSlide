@@ -34,8 +34,8 @@ import { stateOfOpened } from '../guestRsvps/publicRsvpAccess'
  *   information**: a closed event may be kept for years, and its address has no business staying
  *   readable behind a link.
  *
- * **The address kept for those who come** (spec 33): while replies are on and the host asked for
- * it (`addressHeldBack`), the answer carries no `address` and says `addressHidden: true`; a
+ * **The address kept for those who come** (spec 33): while a guest may still answer and the host
+ * asked for it (`addressHeldBack`), the answer carries no `address` and says `addressHidden: true`; a
  * guest whose reply opens it asks `viewInviteAddress`.
  */
 
@@ -180,7 +180,7 @@ export const makeViewGuestInvite =
 
     const held = addressHeldBack({
       addressAfterReply: content.addressAfterReply,
-      rsvpEnabled: settings.enabled,
+      rsvpState: state,
     })
     const details = {
       ...base,

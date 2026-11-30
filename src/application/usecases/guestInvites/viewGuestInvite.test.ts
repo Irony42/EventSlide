@@ -251,6 +251,17 @@ describe('viewGuestInvite (spec 29)', () => {
       expect(seen.ok && seen.value.venueName).toBe('Salle des fêtes')
     })
 
+    it('shows it once the host closed replies: a guest who had not answered could no longer read it', async () => {
+      publish(DRAFT, { addressAfterReply: true })
+      await repliesOn(DRAFT)
+      await scene.invites.setRsvpClosedAt(DRAFT, scene.clock.now())
+
+      const seen = await view()
+
+      expect(seen.ok && seen.value.address).toBe('1 rue de la Gare')
+      expect(seen.ok && 'addressHidden' in seen.value).toBe(false)
+    })
+
     it('shows the address while replies are off: nobody could answer to read it', async () => {
       publish(DRAFT, { addressAfterReply: true })
       await repliesOn(DRAFT, false)

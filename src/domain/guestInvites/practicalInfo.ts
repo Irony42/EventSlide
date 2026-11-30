@@ -66,7 +66,15 @@ type ItemVerdict =
   | { readonly ok: true; readonly item: PracticalInfoItem }
   | { readonly ok: false; readonly error: DomainError }
 
-const judgeItem = (raw: unknown): ItemVerdict => {
+/** "Nothing given": absent, `null`, or a blank text (an editor's hidden field sends `''`). */
+const unset = (raw: unknown): boolean =>
+  raw === undefined || raw === null || (typeof raw === 'string' && raw.trim() === '')
+
+/**
+ * One block judged. `lenient` is the read path: a link a rule tightened later refuses is dropped
+ * **alone**, the block and its text stay (the host's next save would otherwise lose them silently).
+ */
+const judgeItem = (raw: unknown, lenient = false): ItemVerdict => {
   if (!isPlainObject(raw) || Object.keys(raw).some((key) => !KEYS.includes(key))) {
     return { ok: false, error: invalid() }
   }
@@ -85,7 +93,7 @@ const judgeItem = (raw: unknown): ItemVerdict => {
         }),
       }
     }
-  } else if (raw['title'] !== undefined && raw['title'] !== null) {
+  } else if (!unset(raw['title'])) {
     return { ok: false, error: invalid() }
   }
 
@@ -104,7 +112,7 @@ const judgeItem = (raw: unknown): ItemVerdict => {
   let url: string | null = null
   if (typeof rawUrl === 'string' && rawUrl.trim() !== '') {
     url = httpsLinkOf(rawUrl, PRACTICAL_URL_MAX_CHARS)
-    if (url === null) {
+    if (url === null && !lenient) {
       return {
         ok: false,
         error: DomainError.invalid('guestInvite.practicalUrlInvalid', {
@@ -142,8 +150,8 @@ export const applyPracticalInfo = (
 }
 
 /**
- * A stored list read back, **never failing**: a block a rule tightened later refuses is dropped, a
- * kind seen twice keeps its first block, and at most {@link PRACTICAL_MAX} survive. The page then
+ * A stored list read back, **never failing**: a block a rule tightened later refuses is dropped (a
+ * link alone is dropped from its block), a kind seen twice keeps its first block, and at most {@link PRACTICAL_MAX} survive. The page then
  * simply shows less.
  */
 export const restorePracticalInfo = (raw: unknown): readonly PracticalInfoItem[] => {
@@ -152,7 +160,7 @@ export const restorePracticalInfo = (raw: unknown): readonly PracticalInfoItem[]
   const items: PracticalInfoItem[] = []
   for (const entry of raw) {
     if (items.length === PRACTICAL_MAX) break
-    const verdict = judgeItem(entry)
+    const verdict = judgeItem(entry, true)
     if (!verdict.ok) continue
     const { kind } = verdict.item
     if (kind !== 'other' && seen.has(kind)) continue

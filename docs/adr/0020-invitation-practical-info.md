@@ -34,12 +34,15 @@ answered read an address the page no longer sends, with no account and no stored
 4. **Abuse is the operator's to stop.** The page is unlisted and `noindex`; a host who uses it to send guests elsewhere is
    handled like any other content, by the operator's take-down (spec 25), which ends the page at once.
 5. **The address kept for those who come is withheld by the server, not hidden by the page.** While the host's switch is
-   on **and replies are switched on**, `GET /api/i/:token` does not send `address` at all and says `addressHidden: true`.
+   on **and a guest may still answer** (the window `open`, or `full` where a yes waits), `GET /api/i/:token` does not send `address` at all and says `addressHidden: true`.
    A guest whose reply is "yes" or "maybe" reads it at `GET /api/i/:token/address` with **the key they already hold to
    that reply** (their reply token, or their household's link, in a header): no new secret, no account, no contact. A
    "no" or a place on the waiting list is refused; a page that is `over` answers the same neutral 404 as for an address
-   that was never there. With replies off the address is shown: nobody could answer, so keeping it back would keep it
-   from everyone.
+   that was never there. Once nobody can answer (replies off, closed by the host or the deadline, the party begun) the
+   address is shown: keeping it back would keep it from every guest who had not answered in time, on the evening itself.
+   **What it protects, said plainly**: the address of a link that circulates (a forwarded message, a link preview, a
+   casual reader). Anyone holding the link can still answer "yes" with any name; the host sees that reply and may delete
+   it. A punycode host (`xn--…`) is accepted by the link rule and printed as such, so a look-alike shows as what it is.
 6. **Only the page is concerned.** The e-mail and the printed card go to the guests the host chose and keep the address;
    the share text already hides it by default (spec 29).
 
@@ -58,6 +61,8 @@ answered read an address the page no longer sends, with no account and no stored
 - A guest who answered "yes" on one phone and opens the page on another, with neither the reply token nor a household
   link, does not see the address: the host can resend the household link, or the guest can copy their private link, as
   for changing a reply (ADR 0017).
+- A moment's place and the practical text are shown as written: a host who types the street into them shows it, whatever
+  the switch. The editor says so beside the switch.
 - The common link still sends every moment's programme (labels, hours and place names), as it already sent the labels:
   a host who invites some households to some moments only must send them their own links, which show only their moments.
 

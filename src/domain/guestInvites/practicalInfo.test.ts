@@ -32,6 +32,11 @@ describe('applyPracticalInfo', () => {
     })
   })
 
+  it('takes a blank title on a kind the page names as no title', () => {
+    const result = applyPracticalInfo([{ ...dress, title: '  ' }])
+    expect(result.ok && result.value[0]?.title).toBeNull()
+  })
+
   it('takes an empty or null link as no link', () => {
     const result = applyPracticalInfo([
       { ...dress, url: '  ' },
@@ -121,13 +126,22 @@ describe('restorePracticalInfo', () => {
     const restored = restorePracticalInfo([
       { kind: 'dress', text: 'first' },
       { kind: 'dress', text: 'second' },
-      { kind: 'gifts', text: 'x', url: 'http://plain.example.com' },
       { kind: 'music', text: 'x' },
       ...['a', 'b', 'c', 'd', 'e', 'f'].map((title) => ({ kind: 'other', title, text: title })),
     ])
     expect(restored).toHaveLength(PRACTICAL_MAX)
     expect(restored[0]).toEqual({ kind: 'dress', title: null, text: 'first', url: null })
     expect(restored.slice(1).map((item) => item.title)).toEqual(['a', 'b', 'c', 'd', 'e'])
+  })
+})
+
+describe('restorePracticalInfo and a link that no longer holds', () => {
+  it('drops the link alone and keeps the block and its text', () => {
+    expect(
+      restorePracticalInfo([
+        { kind: 'gifts', text: 'Une cagnotte', url: 'http://plain.example.com' },
+      ]),
+    ).toEqual([{ kind: 'gifts', title: null, text: 'Une cagnotte', url: null }])
   })
 })
 

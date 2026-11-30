@@ -1762,10 +1762,13 @@ one venue's Wi-Fi open the invitation together when the party starts); the page 
   any other time, and a re-read after a rotation answers the new one.
 - **`address`, `message` and `practicalInfo` are absent (the keys are not there) once the state is `over`**: a closed
   event may be kept for years, and its address and the host's words have no business staying readable behind a link.
-- **The address kept for those who come** (spec 33): while the host's `addressAfterReply` is on **and replies are switched
-  on**, `address` is absent and `addressHidden: true` is present (the key is absent otherwise); `venueName` stays. A guest
-  whose reply is "yes" or "maybe" reads it with `GET /api/i/:token/address` (below). With replies off the address is
-  shown: nobody could answer to read it.
+- **The address kept for those who come** (spec 33): while the host's `addressAfterReply` is on **and a guest may still
+  answer** (`rsvp.state` is `open` or `full`), `address` is absent and `addressHidden: true` is present (the key is absent
+  otherwise); `venueName` stays. A guest whose reply is "yes" or "maybe" reads it with `GET /api/i/:token/address`
+  (below). Once nobody can answer (replies off, closed by the host or the deadline, the party begun) the address is shown:
+  keeping it back would keep it from every guest who had not answered yet. It keeps the address off a link that
+  circulates, not from a holder of the link who answers "yes"; a moment's `place` and the practical text are shown as
+  written, so a host who types the street there shows it.
 - **`practicalInfo`** (spec 33) is the host's list of 0 to 6 blocks `{ kind, title, text, url }`: `kind` is `dress`,
   `stay`, `travel`, `kids`, `gifts` or `other`; `title` is the host's own for `other` and `null` for the others (the
   page names them in the invitation's language); `text` is plain text; `url` is an `https://` link or `null`, the only
@@ -4946,7 +4949,7 @@ Before anything is written, `GET` answers `configured: false`, `enabled: false`,
 - `timeZone`: `UTC` or an `Area/Location` IANA identifier the platform knows, stored in its canonical spelling (`europe/paris` is kept as `Europe/Paris`); an offset (`+02:00`) or an abbreviation (`EST`, `GMT`) is `guestInvite.badTimeZone`; **required with a start** (`guestInvite.timeZoneRequired`). It is the zone the hour is read in, whoever opens the page.
 - `language`: one of `fr`, `de`, `en`, `es`, `it` (`guestInvite.languageInvalid`); the first save without one takes the event's wall language. It sets the fixed labels of the page, card, image and e-mail, never the host's text.
 - `practicalInfo` (spec 33): the whole list, 0 to 6 blocks `{ kind, title?, text, url? }` in the host's order (`[]` clears it; the body takes at most 20 entries before the domain judges them). A kind appears once, except `other`; `other` needs a `title` (one line, 1 to 40 characters, `guestInvite.practicalTitleInvalid`) and the other kinds take none; `text` is 1 to 300 characters on at most 4 lines (`guestInvite.practicalTextInvalid`); `url` is empty, `null`, or an `https://` address of at most 300 characters with a host name ending in a letters-only top-level domain, no IP address and no credentials (`guestInvite.practicalUrlInvalid`). Anything else (more than six, a kind twice, an unknown kind or key) is `guestInvite.practicalInfoInvalid` (`details.max` 6).
-- `addressAfterReply` (spec 33): a boolean (`guestInvite.addressAfterReplyInvalid`), off by default. It keeps the address off the public page while replies are switched on; the e-mail, the printed card and the share text are the host's to send and are not changed by it.
+- `addressAfterReply` (spec 33): a boolean (`guestInvite.addressAfterReplyInvalid`), off by default. It keeps the address off the public page while a guest may still answer; the e-mail, the printed card and the share text are the host's to send and are not changed by it.
 
 **An invitation that is switched on cannot lose its start** (`400 guestInvite.needsDate`: switch it off first). `POST …/enable` ("Activer l'invitation") needs a start (`400 guestInvite.needsDate`, also when nothing was ever saved, and nothing is created); on one already on it is `200` with nothing written. `POST …/disable` keeps the text and the token (switching on again gives the **same link**); `404 guestInvite.notFound` before anything was saved. `POST …/rotate` ("Changer le lien") mints a new token: **the old link stops at once**, the switch and the text are untouched, and **the join code is not changed** (nor does changing the join code change this link); `404 guestInvite.notFound` before anything was saved. The three take an empty strict body.
 

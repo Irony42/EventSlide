@@ -25,6 +25,18 @@ describe('httpsLinkOf', () => {
     expect(httpsLinkOf(raw, 300)).toBeNull()
   })
 
+  it('refuses a control or format character in the path: a right-to-left override, a NUL', () => {
+    const rlo = String.fromCharCode(0x202e)
+    const nul = String.fromCharCode(0)
+    expect(httpsLinkOf(`https://www.leetchi.com/c/${rlo}gpj.exe`, 300)).toBeNull()
+    expect(httpsLinkOf(`https://www.leetchi.com/c/a${nul}b`, 300)).toBeNull()
+  })
+
+  it('accepts a punycode host, which the page then shows as it is', () => {
+    expect(httpsLinkOf('https://xn--pple-43d.com/', 300)).toBe('https://xn--pple-43d.com/')
+    expect(hostOfHttpsLink('https://xn--pple-43d.com/')).toBe('xn--pple-43d.com')
+  })
+
   it('refuses an address one character past the limit, counted in characters', () => {
     const exactly = `https://a.fr/${'é'.repeat(20 - 'https://a.fr/'.length)}`
     expect(httpsLinkOf(exactly, 20)).toBe(exactly)
@@ -35,6 +47,10 @@ describe('httpsLinkOf', () => {
 describe('hostOfHttpsLink', () => {
   it('is the host name in lower case, without port or path', () => {
     expect(hostOfHttpsLink('https://WWW.Leetchi.com:443/c/x?y#z')).toBe('www.leetchi.com')
+  })
+
+  it('reads nothing past 2000 characters', () => {
+    expect(hostOfHttpsLink(`https://a.fr/${'a'.repeat(2_000)}`)).toBeNull()
   })
 
   it('is null for what the rule refuses', () => {
