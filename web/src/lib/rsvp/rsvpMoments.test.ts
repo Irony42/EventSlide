@@ -17,7 +17,7 @@ import {
   toggleMoment,
 } from './rsvpDraft'
 import { momentsLabel } from './rsvpCaterer'
-import { momentsInput } from './rsvpExtras'
+import { momentsInput, withSchedule } from './rsvpExtras'
 import { applyInput, mergeInputs, previewPage } from './rsvpSettings'
 import { momentLabels, recapLines } from './rsvpTexts'
 
@@ -97,7 +97,10 @@ describe('the host’s moments', () => {
         { id: BRUNCH.id, label: 'Brunch' },
         { id: '', label: 'Bal' },
       ]),
-    ).toEqual([{ id: BRUNCH.id, label: 'Brunch' }, { label: 'Bal' }])
+    ).toEqual([
+      { id: BRUNCH.id, label: 'Brunch', day: null, time: null, place: null },
+      { label: 'Bal', day: null, time: null, place: null },
+    ])
   })
 
   it('lays the moments over the settings while a save is on its way, a new one with no id yet', () => {
@@ -177,5 +180,33 @@ describe('a household none of whose moments survives', () => {
     expect(invitedAmong(null, FORM.moments)).toEqual(FORM.moments)
     expect(invitedMomentsLabel(gone, FORM.moments, 'Tous')).toBe('Tous')
     expect(formForReply(FORM, anRsvp({ householdId: 'h-1' }), [gone])).toBe(FORM)
+  })
+})
+
+describe('withSchedule (spec 33)', () => {
+  it('sets a part, and clears it when it is empty or only spaces', () => {
+    const moment = { id: 'aaaaaaaa', label: 'Brunch' }
+    expect(withSchedule(moment, 'place', '  Jardin ')).toEqual({ ...moment, place: 'Jardin' })
+    expect(withSchedule({ ...moment, place: 'Jardin' }, 'place', '   ')).toEqual(moment)
+    expect(withSchedule({ ...moment, day: 2 }, 'day', 0)).toEqual(moment)
+    expect(withSchedule(moment, 'day', 1)).toEqual({ ...moment, day: 1 })
+  })
+})
+
+describe('the optimistic settings keep the programme (spec 33)', () => {
+  it('lays a sent moment over the settings with its day, hour and place, and none of the nulls', () => {
+    const next = applyInput(aRsvpSettings(), {
+      form: {
+        moments: [
+          { id: 'aaaaaaaa', label: 'Brunch', day: 1, time: '11:00', place: 'Jardin' },
+          { label: 'Bal', day: null, time: null, place: null },
+        ],
+      },
+    })
+
+    expect(next.form.moments).toEqual([
+      { id: 'aaaaaaaa', label: 'Brunch', day: 1, time: '11:00', place: 'Jardin' },
+      { id: '', label: 'Bal' },
+    ])
   })
 })

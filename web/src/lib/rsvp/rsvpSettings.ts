@@ -27,10 +27,20 @@ export const applyInput = (settings: RsvpSettingsDto, input: RsvpFormInput): Rsv
             companionNames: form.companionNames ?? settings.form.companionNames,
             visibility: form.visibility ?? settings.form.visibility,
             capacity: form.capacity === undefined ? settings.form.capacity : form.capacity,
-            // A moment the host just added has no id until the server answers.
+            // A moment the host just added has no id until the server answers. Its programme
+            // (spec 33) is kept, so the next change sent from this form does not drop it.
             moments:
-              form.moments?.map((moment) => ({ id: moment.id ?? '', label: moment.label })) ??
-              settings.form.moments,
+              form.moments?.map((moment) => ({
+                id: moment.id ?? '',
+                label: moment.label,
+                ...(moment.day === undefined || moment.day === null || moment.day === 0
+                  ? {}
+                  : { day: moment.day }),
+                ...(moment.time === undefined || moment.time === null ? {} : { time: moment.time }),
+                ...(moment.place === undefined || moment.place === null
+                  ? {}
+                  : { place: moment.place }),
+              })) ?? settings.form.moments,
             meals: {
               enabled: form.meals?.enabled ?? settings.form.meals.enabled,
               options: form.meals?.options ?? settings.form.meals.options,

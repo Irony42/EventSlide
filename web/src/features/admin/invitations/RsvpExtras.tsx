@@ -17,6 +17,7 @@ import {
   MOMENTS_MAX,
   questionsInput,
   QUESTIONS_MAX,
+  withSchedule,
   type MomentDraft,
   type QuestionDraft,
 } from '../../../lib/rsvp/rsvpExtras'
@@ -33,6 +34,9 @@ import styles from './RsvpPanel.module.css'
 
 /** Which part of the extras to draw: the panel folds them in four groups; no part draws them all. */
 export type RsvpExtrasPart = 'capacity' | 'meals' | 'questions' | 'moments'
+
+/** The days a moment may fall on, counted from the invitation's first (spec 33). */
+const DAY_OFFSETS = [0, 1, 2, 3, 4, 5, 6] as const
 
 export interface RsvpExtrasProps {
   readonly part?: RsvpExtrasPart
@@ -408,6 +412,57 @@ export function RsvpExtras({
                     saveMoments(
                       form.moments.map((other, at) =>
                         at === index ? { ...other, label: label.trim() } : other,
+                      ),
+                    )
+                  }
+                />
+                {/* The programme of the moment (spec 33): its day, its hour and its place. */}
+                <div className={styles['schedule']}>
+                  <SelectField
+                    label={`${text.momentDayLabel} · ${moment.label}`}
+                    value={String(moment.day ?? 0)}
+                    disabled={locked || momentNaming}
+                    options={DAY_OFFSETS.map((day) => ({
+                      value: String(day),
+                      label: day === 0 ? text.momentDaySame : text.momentDayAfter(day),
+                    }))}
+                    onChange={(value) =>
+                      saveMoments(
+                        form.moments.map((other, at) =>
+                          at === index ? withSchedule(other, 'day', Number(value)) : other,
+                        ),
+                      )
+                    }
+                  />
+                  <Field label={`${text.momentTimeLabel} · ${moment.label}`} optional>
+                    {(control) => (
+                      <TextInput
+                        {...control}
+                        type="time"
+                        value={moment.time ?? ''}
+                        disabled={locked || momentNaming}
+                        onChange={(e) =>
+                          saveMoments(
+                            form.moments.map((other, at) =>
+                              at === index ? withSchedule(other, 'time', e.target.value) : other,
+                            ),
+                          )
+                        }
+                      />
+                    )}
+                  </Field>
+                </div>
+                <CommitField
+                  label={`${text.momentPlaceLabel} · ${moment.label}`}
+                  hint={text.momentPlaceHint}
+                  value={moment.place ?? ''}
+                  saveState={saveState}
+                  problem={problem}
+                  disabled={locked || momentNaming}
+                  onCommit={(place) =>
+                    saveMoments(
+                      form.moments.map((other, at) =>
+                        at === index ? withSchedule(other, 'place', place) : other,
                       ),
                     )
                   }

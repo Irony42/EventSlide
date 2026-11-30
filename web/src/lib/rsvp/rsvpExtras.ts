@@ -17,20 +17,44 @@ export interface QuestionDraft {
   readonly options?: readonly string[]
 }
 
-/** A moment as the panel holds it: `id` is `''` until the server has given it one. */
+/**
+ * A moment as the panel holds it: `id` is `''` until the server has given it one. Its programme
+ * (spec 33) rides along, so renaming a moment never drops its day, its hour or its place.
+ */
 export interface MomentDraft {
   readonly id: string
   readonly label: string
+  readonly day?: number
+  readonly time?: string
+  readonly place?: string
 }
 
-/** The list the server takes: an existing moment keeps its id, a new one has none. */
+/**
+ * The list the server takes: an existing moment keeps its id, a new one has none, and every part
+ * of its programme is sent as it is (an absent part is sent as `null`, which the server stores as
+ * nothing).
+ */
 export const momentsInput = (
   moments: readonly MomentDraft[],
 ): NonNullable<NonNullable<RsvpFormInput['form']>['moments']> =>
   moments.map((moment) => ({
     ...(moment.id === '' ? {} : { id: moment.id }),
     label: moment.label,
+    day: moment.day ?? null,
+    time: moment.time ?? null,
+    place: moment.place ?? null,
   }))
+
+/** A moment with one part of its programme set, or cleared when the value is empty. */
+export const withSchedule = (
+  moment: MomentDraft,
+  part: 'day' | 'time' | 'place',
+  value: number | string,
+): MomentDraft => {
+  const { [part]: _dropped, ...rest } = moment
+  const cleaned = typeof value === 'string' ? value.trim() : value
+  return cleaned === '' || cleaned === 0 ? rest : { ...rest, [part]: cleaned }
+}
 
 /** The non-empty lines of a text, each trimmed: "one per line". */
 export const linesOf = (raw: string): readonly string[] =>

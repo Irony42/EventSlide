@@ -1,6 +1,7 @@
 import type { Transport } from '../../http'
 import type {
   GuestAbsentNoteResponseDto,
+  GuestInviteAddressDto,
   GuestInvitePageDto,
   GuestInviteResponse,
   GuestOwnRsvpResponseDto,
@@ -31,6 +32,15 @@ export interface GuestInviteInput {
   readonly address?: string | null
   readonly message?: string | null
   readonly language?: string
+  /** The practical blocks sent whole, in order (spec 33); `[]` clears them. */
+  readonly practicalInfo?: readonly {
+    readonly kind: 'dress' | 'stay' | 'travel' | 'kids' | 'gifts' | 'other'
+    readonly title?: string | null
+    readonly text: string
+    readonly url?: string | null
+  }[]
+  /** Keep the address for those who answer "yes" or "maybe" (spec 33). */
+  readonly addressAfterReply?: boolean
 }
 
 /**
@@ -91,7 +101,14 @@ export interface RsvpFormInput {
     /** People at most; `null` lifts the limit (lot 4). */
     readonly capacity?: number | null
     /** The moments sent whole, in order: one with an `id` is an existing one (lot 4). */
-    readonly moments?: readonly { readonly id?: string; readonly label: string }[]
+    readonly moments?: readonly {
+      readonly id?: string
+      readonly label: string
+      /** The programme (spec 33): days after the first, `HH:MM`, a venue's name; `null` clears. */
+      readonly day?: number | null
+      readonly time?: string | null
+      readonly place?: string | null
+    }[]
     readonly questions?: readonly {
       readonly id?: string
       readonly label: string
@@ -194,6 +211,22 @@ export const guestInviteApi = (transport: Transport) => ({
     signal?: AbortSignal,
   ): Promise<void> =>
     transport.del(`/api/i/${encode(token)}/rsvp`, signal, householdToken(household)),
+
+  /**
+   * The address a host keeps for those who come (spec 33), with the key to a "yes" or "maybe" reply:
+   * the reply's own token, or the household's link. `403 guestInvite.addressForReplies` otherwise.
+   */
+  guestInviteAddress: (
+    token: string,
+    key: { readonly editToken: string } | { readonly household: string },
+    signal?: AbortSignal,
+  ): Promise<GuestInviteAddressDto> =>
+    transport.get(
+      `/api/i/${encode(token)}/address`,
+      undefined,
+      signal,
+      'editToken' in key ? rsvpToken(key.editToken) : householdToken(key.household),
+    ),
 
   /** The reply the token stands for; `404 rsvp.notFound` for a token the box does not know. */
   guestRsvp: (

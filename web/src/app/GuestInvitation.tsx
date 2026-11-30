@@ -1,14 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Badge } from '../design-system/components/Badge'
 import { Button } from '../design-system/components/Button'
 import { Icon, type IconName } from '../design-system/components/Icon'
 import { NewTabLink } from '../design-system/components/NewTabLink'
 import { DEFAULT_EVENT_THEME, themeSurfaceProps } from '../design-system/eventTheme'
-import type { GuestInvitePageDto } from '../lib/api/dto'
+import type { GuestInvitePageDto, PracticalInfoDto } from '../lib/api/dto'
 import { DEFAULT_LOCALE, parseLocale } from '../lib/i18n/locale'
 import { useTranslations } from '../lib/i18n/useTranslations'
 import { icsOf, itineraryHref, whenParts } from '../lib/invite/inviteTexts'
+import { programmeOf, type ProgrammeLine } from '../lib/invite/programme'
 import { writeJoinNamePrefill } from '../lib/rsvp/rsvpDevice'
 import { GuestRsvpBlock } from './guestRsvp/GuestRsvpBlock'
 import styles from './GuestInvitation.module.css'
@@ -65,6 +66,75 @@ function Item({
   )
 }
 
+/** "16 h 30 · Cérémonie", then the place and its directions: one line of the programme (spec 33). */
+function Programme({ lines }: { readonly lines: readonly ProgrammeLine[] }) {
+  const t = useTranslations().guestInvite.page
+  return (
+    <Item icon="calendar" label={t.programme}>
+      <ol className={styles['programme']}>
+        {lines.map((line) => (
+          <li key={line.id} className={styles['programmeLine']}>
+            {line.day === null ? null : <p className={styles['programmeDay']}>{line.day}</p>}
+            <p className={styles['main']}>
+              {line.time === null ? line.label : `${line.time} · ${line.label}`}
+            </p>
+            {line.place === null ? null : <p className={styles['sub']}>{line.place}</p>}
+            {line.directions === null ? null : (
+              <NewTabLink href={line.directions} className={styles['directions']}>
+                {t.itinerary}
+              </NewTabLink>
+            )}
+          </li>
+        ))}
+      </ol>
+    </Item>
+  )
+}
+
+/** The host's link, its site in clear beside the button: the reader sees where it goes (ADR 0020). */
+const hostOf = (url: string): string => {
+  try {
+    return new URL(url).hostname
+  } catch {
+    return url
+  }
+}
+
+/** "Tenue", "Hébergement"… each block with its title, its words, and its link when the host gave one. */
+function PracticalInfo({ blocks }: { readonly blocks: readonly PracticalInfoDto[] }) {
+  const t = useTranslations().guestInvite.page
+  return (
+    <section className={styles['practical']} aria-labelledby="invite-practical">
+      <h2 id="invite-practical" className={styles['label']}>
+        <Icon name="text" size="sm" />
+        {t.practical}
+      </h2>
+      {blocks.map((block, index) => (
+        <div key={`${block.kind}-${index}`} className={styles['practicalBlock']}>
+          <h3 className={styles['practicalTitle']}>
+            {block.kind === 'other' ? block.title : t.practicalKinds[block.kind]}
+          </h3>
+          <p className={styles['sub']}>{block.text}</p>
+          {/* The server takes only https links (ADR 0020); the page draws no other, whatever it is sent. */}
+          {block.url === null || !/^https:\/\//i.test(block.url) ? null : (
+            <p className={styles['practicalLink']}>
+              <a
+                href={block.url}
+                target="_blank"
+                rel="noopener noreferrer nofollow ugc"
+                className={styles['directions']}
+              >
+                {t.openLink}
+              </a>
+              <span className={styles['practicalHost']}>{hostOf(block.url)}</span>
+            </p>
+          )}
+        </div>
+      ))}
+    </section>
+  )
+}
+
 /** The rule between the card's head and its details: a line, a small diamond, a line. */
 const Ornament = () => (
   <span className={styles['ornament']} aria-hidden="true">
@@ -111,10 +181,30 @@ export function GuestInvitation({
 }: GuestInvitationProps) {
   const t = useTranslations().guestInvite.page
   const [knownName, setKnownName] = useState<string | null>(null)
+  // The address the host keeps for those who come (spec 33): the box gives it for this device's reply.
+  const [given, setGiven] = useState<string | null>(null)
+  const onAddress = useCallback((address: string | null) => setGiven(address), [])
+  // The household whose link opened the page sees only its own moments in the programme.
+  // `undefined`: a household's link is being read, and nothing is shown before its own are known.
+  const [invited, setInvited] = useState<readonly string[] | null | undefined>(null)
+  const onHouseholdMoments = useCallback(
+    (ids: readonly string[] | null | undefined) => setInvited(ids),
+    [],
+  )
+  const hidden = page.addressHidden === true
+  const address = hidden ? given : (page.address ?? null)
   const lang = parseLocale(page.language) ?? DEFAULT_LOCALE
   const parts = useMemo(() => whenParts(page.when, lang, viewerTimeZone()), [page.when, lang])
-  const directions = itineraryHref(page.venueName, page.address ?? null)
-  const hasPlace = page.venueName !== null || (page.address ?? null) !== null
+  // No way there while the address is kept back: a search on the venue's name could lead to it.
+  const directions = hidden && address === null ? null : itineraryHref(page.venueName, address)
+  const hasPlace = page.venueName !== null || address !== null || hidden
+  const programme = useMemo(
+    () =>
+      page.state === 'over' || invited === undefined
+        ? []
+        : programmeOf(page.rsvp.form.moments, page.when, lang, invited),
+    [page.state, page.rsvp.form.moments, page.when, lang, invited],
+  )
   // A logo that does not load (the file is gone) leaves the initials, not a broken image.
   const [logoBroken, setLogoBroken] = useState(false)
   const opened = page.state === 'joinable'
@@ -129,7 +219,7 @@ export function GuestInvitation({
           title: page.title,
           when: page.when,
           venueName: page.venueName,
-          address: page.address ?? null,
+          address,
           message: page.message ?? null,
         },
         window.location.href.split('#')[0] ?? window.location.href,
@@ -203,9 +293,12 @@ export function GuestInvitation({
           {hasPlace ? (
             <Item icon="pin" label={t.where}>
               {page.venueName === null ? null : <p className={styles['main']}>{page.venueName}</p>}
-              {(page.address ?? null) === null ? null : (
-                <p className={styles['sub']}>{page.address}</p>
-              )}
+              {address === null ? null : <p className={styles['sub']}>{address}</p>}
+              {hidden && address === null ? (
+                <p className={styles['addressHidden']}>
+                  {t.addressAfterReply(page.rsvp.form.maybe)}
+                </p>
+              ) : null}
               {directions === null || page.state === 'over' ? null : (
                 <NewTabLink href={directions} className={styles['directions']}>
                   {t.itinerary}
@@ -213,10 +306,14 @@ export function GuestInvitation({
               )}
             </Item>
           ) : null}
+          {programme.length === 0 ? null : <Programme lines={programme} />}
         </section>
 
         {(page.message ?? null) === null ? null : (
           <p className={styles['message']}>{page.message}</p>
+        )}
+        {page.practicalInfo === undefined || page.practicalInfo.length === 0 ? null : (
+          <PracticalInfo blocks={page.practicalInfo} />
         )}
       </div>
 
@@ -229,6 +326,9 @@ export function GuestInvitation({
         {...(previewName === undefined ? {} : { previewName })}
         {...(onRefresh === undefined ? {} : { onStale: onRefresh })}
         onKnownName={setKnownName}
+        wantsAddress={hidden}
+        onAddress={onAddress}
+        onHouseholdMoments={onHouseholdMoments}
       />
 
       {page.state === 'upcoming' ? (

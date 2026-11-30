@@ -185,6 +185,8 @@ describe('InvitationsPage', () => {
         address: null,
         message: null,
         language: 'fr',
+        practicalInfo: [],
+        addressAfterReply: false,
       })
       expect(await screen.findByText(text.savedAuto)).toBeVisible()
     })

@@ -378,6 +378,7 @@ function Workspace({
           onChange={autosave.change}
           problem={autosave.problem}
           disabled={archived}
+          repliesOn={rsvp.settings === null ? null : rsvp.settings.enabled}
         />
         <section className={styles['look']} aria-labelledby={`${ids}-look`}>
           <h2 id={`${ids}-look`} className={styles['panelTitle']}>

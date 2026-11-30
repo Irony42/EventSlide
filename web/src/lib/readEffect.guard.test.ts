@@ -133,13 +133,14 @@ const BESPOKE: ReadonlyMap<string, { readonly count: number; readonly reason: st
   [
     'app/guestRsvp/useGuestRsvp.ts',
     {
-      count: 2,
+      count: 3,
       reason:
         'Two reads keyed on a secret the device holds, whose refusal means something: a `404 rsvp.notFound` ' +
         'makes the device forget the token (the reply is gone, or the link changed) while a network ' +
         'failure leaves the memory alone. The reply token read and the household link read (lot 3, ' +
         'which also answers its name and places) are the same shape. The same hook then owns the writes of ' +
-        'that reply, so the token and the reply are one state.',
+        'that reply, so the token and the reply are one state. The third (spec 33) reads the address a host keeps for those who come, ' +
+        'keyed on the same secret and on the answer: a refusal (a “no”, a reply gone) only means there is nothing to show.',
     },
   ],
   [

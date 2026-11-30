@@ -1,6 +1,7 @@
 import type { GuestInviteDto } from '../../../lib/api/dto'
 import { localInputToInstant } from '../../../lib/invite/inviteTexts'
 import type { InvitationForm } from './invitationFormModel'
+import { practicalPreview } from './practicalDrafts'
 
 const orNull = (text: string): string | null => (text.trim() === '' ? null : text)
 
@@ -39,5 +40,7 @@ export const draftInvite = (saved: GuestInviteDto, form: InvitationForm): GuestI
     address: orNull(form.address),
     message: orNull(form.message),
     language: form.language,
+    practicalInfo: practicalPreview(form.practicalInfo),
+    addressAfterReply: form.addressAfterReply,
   }
 }

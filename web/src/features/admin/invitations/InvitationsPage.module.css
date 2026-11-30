@@ -554,3 +554,32 @@
     background: var(--print-paper);
   }
 }
+
+/* "Infos pratiques" (spec 33): one framed group per block, the order buttons under it. */
+.practical {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.practicalBlock {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.practicalLegend {
+  padding-inline: var(--space-2);
+  font-weight: 650;
+}
+
+.practicalActions,
+.practicalAdd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}

@@ -277,3 +277,80 @@
 .footLink {
   color: var(--text-muted);
 }
+
+/* The programme (spec 33): one moment a line, the day above it when the party spans more than one. */
+.programme {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.programmeLine {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.programmeDay {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.programmeDay::first-letter {
+  text-transform: uppercase;
+}
+
+/* "L'adresse s'affiche quand vous répondez « Je viens »": where the address would be. */
+.addressHidden {
+  max-inline-size: 30ch;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-style: italic;
+}
+
+/* Practical information (spec 33): titled blocks under the host's word, inside the card. */
+.practical {
+  display: grid;
+  gap: var(--space-4);
+  inline-size: 100%;
+  margin-block-start: var(--space-2);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid color-mix(in oklch, var(--accent) 35%, transparent);
+}
+
+.practical > .label {
+  justify-content: center;
+}
+
+.practicalBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.practicalTitle {
+  font-family: var(--font-invitation);
+  font-size: var(--text-lg);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.practicalLink {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* The site the link leads to, in clear: the reader sees where it goes before pressing. */
+.practicalHost {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}

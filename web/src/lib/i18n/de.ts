@@ -774,6 +774,17 @@ export const de: UiText = {
     'rsvp.answerTooLong': 'Eine Antwort ist zu lang: höchstens 120 Zeichen.',
     'rsvp.answerNotAnOption':
       'Die Auswahl hat sich geändert: Die Seite wurde gerade aktualisiert. Bitte wählen Sie erneut.',
+    'guestInvite.practicalInfoInvalid':
+      'Diese praktischen Hinweise sind ungültig: höchstens sechs Blöcke, jede Art nur einmal.',
+    'guestInvite.practicalTextInvalid':
+      'Der Text eines Blocks hat 1 bis 300 Zeichen auf höchstens vier Zeilen.',
+    'guestInvite.practicalTitleInvalid': 'Geben Sie dem Block einen Titel, höchstens 40 Zeichen.',
+    'guestInvite.practicalUrlInvalid':
+      'Dieser Link ist ungültig: Er muss mit https:// beginnen und eine Website nennen.',
+    'guestInvite.addressAfterReplyInvalid': 'Diese Einstellung ist ungültig.',
+    'guestInvite.addressForReplies': 'Die Adresse sehen die, die kommen.',
+    'rsvp.momentScheduleInvalid':
+      'Dieses Programm ist ungültig: eine Uhrzeit wie 16:30, ein Ort mit höchstens 80 Zeichen.',
     'rsvp.questionsInvalid':
       'Diese Fragen sind ungültig: höchstens drei, und 2 bis 6 Auswahlmöglichkeiten bei einer Auswahlfrage.',
     'rsvp.momentsInvalid': 'Diese Programmpunkte sind ungültig: höchstens vier, alle verschieden.',
@@ -3510,6 +3521,20 @@ export const de: UiText = {
       busy: 'Gerade öffnen viele Menschen diese Einladung. Versuchen Sie es gleich noch einmal.',
       retry: 'Erneut versuchen',
       logoAlt: (title: string) => `Logo von ${title}`,
+      programme: 'Programm',
+      practical: 'Praktische Hinweise',
+      practicalKinds: {
+        dress: 'Kleiderordnung',
+        stay: 'Übernachtung',
+        travel: 'Anreise, Parken',
+        kids: 'Kinder',
+        gifts: 'Wunschliste, Geldgeschenk',
+      },
+      openLink: 'Link öffnen',
+      addressAfterReply: (maybe: boolean) =>
+        maybe
+          ? 'Die Adresse erscheint, sobald Sie mit „Ich komme“ oder „Vielleicht“ antworten.'
+          : 'Die Adresse erscheint, sobald Sie mit „Ich komme“ antworten.',
     },
     host: {
       crumb: 'Einladungen',
@@ -3607,6 +3632,33 @@ export const de: UiText = {
       repliesSummary: (until: string | null, options: number) =>
         `${until === null ? 'Abgefragt' : `Abgefragt bis ${until}`}\u00a0·\u00a0${options} ${options === 1 ? 'Option' : 'Optionen'}`,
       fieldProblem: (field: string, message: string) => `${field}: ${message}`,
+      practicalTitle: 'Praktische Hinweise',
+      practicalNone: 'keine',
+      practicalHint:
+        'Was Gäste oft fragen: was man anzieht, wo man schläft, wie man hinkommt. Höchstens sechs Blöcke, in der Reihenfolge Ihrer Wahl.',
+      practicalAdd: 'Block hinzufügen',
+      practicalKinds: {
+        dress: 'Kleiderordnung',
+        stay: 'Übernachtung',
+        travel: 'Anreise, Parken',
+        kids: 'Kinder',
+        gifts: 'Wunschliste, Geldgeschenk',
+        other: 'Sonstiges',
+      },
+      practicalTitleLabel: 'Titel des Blocks',
+      practicalTextLabel: 'Text',
+      practicalUrlLabel: 'Link',
+      practicalUrlHint: 'Optional. Eine Adresse, die mit https:// beginnt',
+      practicalUp: (name: string) => `„${name}“ nach oben`,
+      practicalDown: (name: string) => `„${name}“ nach unten`,
+      practicalRemove: (name: string) => `„${name}“ entfernen`,
+      practicalFull: 'Höchstens sechs Blöcke.',
+      practicalWarning:
+        'Diese Blöcke sieht jede Person mit dem Link, auch wenn die Adresse denen vorbehalten ist, die kommen.',
+      addressAfterReplyLabel: 'Adresse nur Gästen zeigen, die mit „Ich komme“ antworten',
+      addressAfterReplyHint:
+        'Der Name des Ortes bleibt sichtbar. Sobald die Antworten geschlossen sind, sehen alle die Adresse. E-Mail und gedruckte Karte behalten sie.',
+      addressAfterReplyNeedsReplies: 'Schalten Sie zuerst die Antworten der Gäste ein.',
       repliesUnavailable: 'Einstellungen nicht geladen',
       statusOn: 'Einladung aktiv',
       statusOff: 'Einladung deaktiviert',
@@ -3965,6 +4017,12 @@ export const de: UiText = {
       momentRemoveUnknown:
         'Bereits gegebene Antworten verlieren die Auswahl dieses Programmpunkts. Um einen Namen zu korrigieren, benenne den Programmpunkt um, statt ihn zu entfernen.',
       momentRemoveYes: 'Programmpunkt entfernen',
+      momentDayLabel: 'Tag',
+      momentDaySame: 'Am Tag des Fests',
+      momentDayAfter: (n: number) => (n === 1 ? 'Am nächsten Tag' : `${n} Tage danach`),
+      momentTimeLabel: 'Uhrzeit',
+      momentPlaceLabel: 'Ort',
+      momentPlaceHint: 'Der Name des Ortes, für alle Gäste sichtbar.',
       capacityLabel: 'Begrenzte Plätze',
       capacityHint:
         'Über der festgelegten Personenzahl landet ein „Ja“ auf der Warteliste, und Sie befördern es von Hand. Was Sie selbst eintragen, ist nicht begrenzt.',

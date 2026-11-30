@@ -711,6 +711,17 @@ export const en: UiText = {
     'rsvp.answerTooLong': 'An answer is too long: 120 characters at most.',
     'rsvp.answerNotAnOption':
       'The choices have changed: the page has just been updated. Please choose again.',
+    'guestInvite.practicalInfoInvalid':
+      'This practical information is not valid: six blocks at most, one of each kind.',
+    'guestInvite.practicalTextInvalid':
+      'A block’s text is 1 to 300 characters, on four lines at most.',
+    'guestInvite.practicalTitleInvalid': 'Give the block a title, 40 characters at most.',
+    'guestInvite.practicalUrlInvalid':
+      'This link is not valid: it must start with https:// and name a website.',
+    'guestInvite.addressAfterReplyInvalid': 'This setting is not valid.',
+    'guestInvite.addressForReplies': 'The address is shown to those who come.',
+    'rsvp.momentScheduleInvalid':
+      'This programme is not valid: a time such as 16:30, a place of 80 characters at most.',
     'rsvp.questionsInvalid':
       'These questions are not valid: three at most, and 2 to 6 choices for a multiple-choice question.',
     'rsvp.momentsInvalid': 'These moments are not valid: four at most, all different.',
@@ -3390,6 +3401,20 @@ export const en: UiText = {
       busy: 'A lot of people are opening this invitation right now. Try again in a moment.',
       retry: 'Try again',
       logoAlt: (title: string) => `Logo of ${title}`,
+      programme: 'Programme',
+      practical: 'Practical information',
+      practicalKinds: {
+        dress: 'Dress code',
+        stay: 'Where to stay',
+        travel: 'Getting there, parking',
+        kids: 'Children',
+        gifts: 'Gift list, kitty',
+      },
+      openLink: 'Open the link',
+      addressAfterReply: (maybe: boolean) =>
+        maybe
+          ? 'The address shows once you answer “I’m coming” or “Maybe”.'
+          : 'The address shows once you answer “I’m coming”.',
     },
     host: {
       crumb: 'Invitations',
@@ -3484,6 +3509,33 @@ export const en: UiText = {
       repliesSummary: (until: string | null, options: number) =>
         `${until === null ? 'Asked' : `Asked until ${until}`}\u00a0·\u00a0${options} ${options === 1 ? 'option' : 'options'}`,
       fieldProblem: (field: string, message: string) => `${field}: ${message}`,
+      practicalTitle: 'Practical information',
+      practicalNone: 'none',
+      practicalHint:
+        'What guests often ask: what to wear, where to stay, how to get there. Six blocks at most, in the order you choose.',
+      practicalAdd: 'Add a block',
+      practicalKinds: {
+        dress: 'Dress code',
+        stay: 'Where to stay',
+        travel: 'Getting there, parking',
+        kids: 'Children',
+        gifts: 'Gift list, kitty',
+        other: 'Other',
+      },
+      practicalTitleLabel: 'Block title',
+      practicalTextLabel: 'Text',
+      practicalUrlLabel: 'Link',
+      practicalUrlHint: 'Optional. An address starting with https://',
+      practicalUp: (name: string) => `Move “${name}” up`,
+      practicalDown: (name: string) => `Move “${name}” down`,
+      practicalRemove: (name: string) => `Remove “${name}”`,
+      practicalFull: 'Six blocks at most.',
+      practicalWarning:
+        'These blocks are shown to anyone who has the link, even when the address is kept for those who come.',
+      addressAfterReplyLabel: 'Show the address only to guests who answer “I’m coming”',
+      addressAfterReplyHint:
+        'The venue’s name stays visible. Once replies are closed, the address is shown to everyone. The e-mail and the printed card keep it.',
+      addressAfterReplyNeedsReplies: 'Switch on the guests’ replies first.',
       repliesUnavailable: 'Settings not loaded',
       statusOn: 'Invitation on',
       statusOff: 'Invitation off',
@@ -3834,6 +3886,12 @@ export const en: UiText = {
       momentRemoveUnknown:
         'Replies already given for this moment will lose that choice. To fix a name, rename the moment instead of removing it.',
       momentRemoveYes: 'Remove the moment',
+      momentDayLabel: 'Day',
+      momentDaySame: 'The day of the party',
+      momentDayAfter: (n: number) => (n === 1 ? 'The next day' : `${n} days later`),
+      momentTimeLabel: 'Time',
+      momentPlaceLabel: 'Place',
+      momentPlaceHint: 'The venue’s name, shown to every guest.',
       capacityLabel: 'Limited places',
       capacityHint:
         'Beyond the number of people you set, a “yes” goes on the waiting list and you promote it by hand. What you add yourself is not limited.',

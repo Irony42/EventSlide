@@ -64,6 +64,16 @@ export interface GuestRsvpBlockProps {
   readonly onStale?: () => void
   /** Tells the page the name this device's reply was given under (or `null`), for the join screen. */
   readonly onKnownName?: (name: string | null) => void
+  /** The page left the address out (spec 33): ask for it with this device's reply. */
+  readonly wantsAddress?: boolean
+  /** Tells the page the address the box gave for this device's reply, or `null` (spec 33). */
+  readonly onAddress?: (address: string | null) => void
+  /**
+   * Tells the page the moments of the household whose link opened it, `null` for the common
+   * link, or `undefined` while the link is still being read (spec 33): the programme then shows
+   * only the household's own, and nothing before it knows them.
+   */
+  readonly onHouseholdMoments?: (ids: readonly string[] | null | undefined) => void
 }
 
 const CHOICES: readonly RsvpAnswer[] = ['yes', 'maybe', 'no']
@@ -128,10 +138,13 @@ export function GuestRsvpBlock({
   previewName,
   onStale,
   onKnownName,
+  wantsAddress = false,
+  onAddress,
+  onHouseholdMoments,
 }: GuestRsvpBlockProps) {
   const all = useTranslations()
   const t = all.rsvp.guest
-  const state = useGuestRsvp(token, interactive)
+  const state = useGuestRsvp(token, interactive, wantsAddress)
   const [draft, setDraft] = useState<RsvpDraft>(
     interactive ? EMPTY_DRAFT : { ...EMPTY_DRAFT, answer: 'yes', name: previewName ?? '' },
   )
@@ -158,6 +171,25 @@ export function GuestRsvpBlock({
   useEffect(() => {
     onKnownName?.(knownName)
   }, [knownName, onKnownName])
+  useEffect(() => {
+    onAddress?.(state.address)
+  }, [state.address, onAddress])
+  // One string for the effect: a new array of the same ids is no change.
+  const householdMoments =
+    household !== null
+      ? household.moments.map((m) => m.id).join(',')
+      : state.phase === 'reading' || state.householdUnread
+        ? undefined
+        : null
+  useEffect(() => {
+    onHouseholdMoments?.(
+      householdMoments === undefined || householdMoments === null
+        ? householdMoments
+        : householdMoments === ''
+          ? []
+          : householdMoments.split(','),
+    )
+  }, [householdMoments, onHouseholdMoments])
   const failureCode = state.failure
   // The server ignores a moment the form (or the household) no longer has, so "none chosen" after
   // something was ticked means the page is stale; the plain "forgot to tick" case is not.
