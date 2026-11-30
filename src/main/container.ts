@@ -352,7 +352,8 @@ export const createContainer = async (
    * `.scratch` above), so checking it already covers that scratch directory too —
    * there is no third path to add once P4-04 lands.
    */
-  const diskSpacePaths = [dirname(resolve(config.storage.databasePath)), mediaRoot]
+  const databaseDir = dirname(resolve(config.storage.databasePath))
+  const diskSpacePaths = [databaseDir, mediaRoot]
   /** The one free-space reading: the readiness detail and the book worker's pre-flight share it. */
   const diskSpaceReport = async (): Promise<DiskSpaceStatus> =>
     evaluateDiskSpace(
@@ -671,7 +672,8 @@ export const createContainer = async (
       maxPerDay: config.signup.maxPerDay,
       notifyEmail: config.signup.notifyEmail,
       minFreeDiskBytes: config.storage.minFreeDiskBytes,
-      diskPaths: diskSpacePaths,
+      mediaDiskPath: mediaRoot,
+      otherDiskPaths: [databaseDir],
       welcome: welcomeLinks(config),
     },
     voice: {

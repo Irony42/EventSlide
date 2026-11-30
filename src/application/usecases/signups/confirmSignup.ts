@@ -1,8 +1,7 @@
 import { DomainError } from '../../../domain/shared/errors'
 import { err, ok, type Result } from '../../../domain/shared/result'
-import { evaluateDiskSpace } from '../../../domain/shared/diskSpaceGuard'
 import {
-  signupDiskThreshold,
+  signupDiskAllowsOpening,
   signupFreshClientsSince,
 } from '../../../domain/signups/signupDiskGuard'
 import { signupEnabled, type SignupMode } from '../../../domain/signups/signupMode'
@@ -30,8 +29,10 @@ export interface ConfirmSignupDeps {
   /** Only the count the disk guard multiplies. */
   readonly clients: Pick<ClientRepository, 'countClientsReservingRoom'>
   readonly disk: DiskSpaceChecker
-  /** The directories whose free space bounds the box: the database's and the media root. */
-  readonly diskPaths: readonly string[]
+  /** The media root: the disk where a client's 5 GB are reserved. */
+  readonly mediaDiskPath: string
+  /** The other directories the box writes to (the database's): they only keep `minFreeDiskBytes`. */
+  readonly otherDiskPaths: readonly string[]
   /** `MIN_FREE_DISK_BYTES`. */
   readonly minFreeDiskBytes: number
   readonly notify: NotifySignupOperator
@@ -58,9 +59,10 @@ export type ConfirmSignup = (input: {
  * request is never confirmed twice.
  *
  * - Mode `review`: the request waits (`pending`) and the operator is told. Answer `review`.
- * - Mode `open`: first the **disk guard** (`signupDiskThreshold`: the minimum free, plus 5 GB for each client
- *   reserving room, plus 5 GB for this one; "reserving room" is a client with an event not yet purged or one
- *   created in the last 30 days; a free space that cannot be read is a no). The guard is not atomic: the
+ * - Mode `open`: first the **disk guard** (`signupDiskAllowsOpening`: on the media disk, the minimum free, plus
+ *   5 GB for each client reserving room, plus 5 GB for this one; on the database's disk, the minimum free only;
+ *   "reserving room" is a client with an event not yet purged or one created in the last 30 days; a free space
+ *   that cannot be read is a no). The guard is not atomic: the
  *   day's ceiling bounds the race. If it passes, the confirmation is the claim (`approving`), then
  *   `provisionClientOwner({ createdBy: null })` and `finalize`.
  *   If provisioning fails, the claim is released and the request waits like a held one. If `finalize` fails or
@@ -79,19 +81,27 @@ export const makeConfirmSignup = ({
   provisionClientOwner,
   clients,
   disk,
-  diskPaths,
+  mediaDiskPath,
+  otherDiskPaths,
   minFreeDiskBytes,
   notify,
   clock,
   logger,
 }: ConfirmSignupDeps): ConfirmSignup => {
   const diskGuardPasses = async (now: Date): Promise<boolean> => {
-    const threshold = signupDiskThreshold({
+    const clientsReservingRoom = await clients.countClientsReservingRoom(
+      signupFreshClientsSince(now),
+    )
+    const [mediaFreeBytes, otherFreeBytes] = await Promise.all([
+      disk.freeBytes(mediaDiskPath),
+      Promise.all(otherDiskPaths.map((path) => disk.freeBytes(path))),
+    ])
+    return signupDiskAllowsOpening({
+      mediaFreeBytes,
+      otherFreeBytes,
       minFreeDiskBytes,
-      clientsReservingRoom: await clients.countClientsReservingRoom(signupFreshClientsSince(now)),
+      clientsReservingRoom,
     })
-    const readings = await Promise.all(diskPaths.map((path) => disk.freeBytes(path)))
-    return evaluateDiskSpace(readings, threshold).sufficient
   }
 
   const describe = (error: unknown): string =>

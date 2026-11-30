@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   SIGNUP_DISK_PER_CLIENT_BYTES,
   SIGNUP_FRESH_CLIENT_DAYS,
+  signupDiskAllowsOpening,
   signupDiskThreshold,
   signupFreshClientsSince,
 } from './signupDiskGuard'
@@ -30,5 +31,53 @@ describe('signupFreshClientsSince', () => {
       '2026-12-01T12:00:00.000Z',
     )
     expect(SIGNUP_FRESH_CLIENT_DAYS).toBe(30)
+  })
+})
+
+describe('signupDiskAllowsOpening', () => {
+  const GB = 1_000_000_000
+  const base = { minFreeDiskBytes: 3 * GB, clientsReservingRoom: 4 }
+
+  it('reserves the per-client room on the media disk only: a small database disk still opens', () => {
+    // 3 GB + 5 GB x 5 = 28 GB on the media disk; 3 GB on the database's
+    expect(
+      signupDiskAllowsOpening({ ...base, mediaFreeBytes: 52 * GB, otherFreeBytes: [10.4 * GB] }),
+    ).toBe(true)
+  })
+
+  it('holds when the media disk is under the threshold, even one byte', () => {
+    expect(
+      signupDiskAllowsOpening({ ...base, mediaFreeBytes: 28 * GB - 1, otherFreeBytes: [50 * GB] }),
+    ).toBe(false)
+    expect(
+      signupDiskAllowsOpening({ ...base, mediaFreeBytes: 28 * GB, otherFreeBytes: [50 * GB] }),
+    ).toBe(true)
+  })
+
+  it('holds when another disk is under the minimum free, even one byte', () => {
+    expect(
+      signupDiskAllowsOpening({ ...base, mediaFreeBytes: 52 * GB, otherFreeBytes: [3 * GB - 1] }),
+    ).toBe(false)
+    expect(
+      signupDiskAllowsOpening({ ...base, mediaFreeBytes: 52 * GB, otherFreeBytes: [3 * GB] }),
+    ).toBe(true)
+  })
+
+  it('holds when a disk cannot be read', () => {
+    expect(
+      signupDiskAllowsOpening({ ...base, mediaFreeBytes: null, otherFreeBytes: [50 * GB] }),
+    ).toBe(false)
+    expect(
+      signupDiskAllowsOpening({ ...base, mediaFreeBytes: 52 * GB, otherFreeBytes: [null] }),
+    ).toBe(false)
+  })
+
+  it('lets the media disk decide alone when there is no other disk', () => {
+    expect(signupDiskAllowsOpening({ ...base, mediaFreeBytes: 28 * GB, otherFreeBytes: [] })).toBe(
+      true,
+    )
+    expect(
+      signupDiskAllowsOpening({ ...base, mediaFreeBytes: 28 * GB - 1, otherFreeBytes: [] }),
+    ).toBe(false)
   })
 })
