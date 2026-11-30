@@ -433,6 +433,7 @@ const buildWorld = ({
         markHouseholdReminded: absent('markHouseholdReminded'),
         attachRsvpToHousehold: absent('attachRsvpToHousehold'),
         viewHousehold: absent('viewHousehold'),
+        viewInviteAddress: absent('viewInviteAddress'),
         countUnseenRsvps: makeCountUnseenRsvps({ rsvps }),
         listAnnouncements: absent('listAnnouncements'),
         createAnnouncement: absent('createAnnouncement'),

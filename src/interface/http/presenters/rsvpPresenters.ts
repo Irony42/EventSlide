@@ -1,7 +1,7 @@
 import type { GuestRsvp } from '../../../domain/guestRsvps/rsvp'
 import type { RsvpSettings } from '../../../domain/guestRsvps/rsvpSettings'
 import type { RsvpStats } from '../../../domain/guestRsvps/rsvpStats'
-import type { RsvpForm } from '../../../domain/guestRsvps/rsvpForm'
+import type { RsvpForm, RsvpMoment } from '../../../domain/guestRsvps/rsvpForm'
 import type { RsvpFormView } from '../../../application/usecases/guestRsvps/getRsvpForm'
 import type { GuestRsvpPageView } from '../../../application/usecases/guestInvites/viewGuestInvite'
 import type { ImportedHouseholds } from '../../../application/usecases/guestRsvps/importHouseholds'
@@ -21,6 +21,7 @@ import type {
   RsvpDto,
   RsvpFormDto,
   RsvpFormResponseDto,
+  RsvpMomentDto,
   RsvpListResponseDto,
   RsvpResponseDto,
   RsvpSettingsDto,
@@ -34,6 +35,15 @@ import type {
  */
 
 const isoOrNull = (date: Date | null): string | null => (date === null ? null : date.toISOString())
+
+/** A moment and the parts of its programme the host gave (spec 33): an absent part stays absent. */
+const toMomentDto = ({ id, label, day, time, place }: RsvpMoment): RsvpMomentDto => ({
+  id,
+  label,
+  ...(day === undefined ? {} : { day }),
+  ...(time === undefined ? {} : { time }),
+  ...(place === undefined ? {} : { place }),
+})
 
 const toFormDto = (form: RsvpForm): RsvpFormDto => ({
   maybe: form.maybe,
@@ -50,7 +60,7 @@ const toFormDto = (form: RsvpForm): RsvpFormDto => ({
   })),
   visibility: form.visibility,
   capacity: form.capacity,
-  moments: form.moments.map((moment) => ({ id: moment.id, label: moment.label })),
+  moments: form.moments.map(toMomentDto),
   absentNote: form.absentNote,
 })
 
@@ -197,7 +207,7 @@ export const toGuestHouseholdResponseDto = (
   household: {
     name: viewed.household.name,
     places: viewed.household.places,
-    moments: viewed.moments.map(({ id, label }) => ({ id, label })),
+    moments: viewed.moments.map(toMomentDto),
     ...(viewed.rsvp === null ? {} : { rsvp: toGuestOwnRsvpDto(viewed.rsvp) }),
   },
 })
@@ -210,6 +220,7 @@ export const toGuestRsvpPageDto = (view: GuestRsvpPageView): GuestRsvpPageDto =>
   form: {
     ...view.form,
     meals: { enabled: view.form.meals.enabled, options: [...view.form.meals.options] },
+    moments: view.form.moments.map(toMomentDto),
     questions: view.form.questions.map((question) => ({
       id: question.id,
       label: question.label,

@@ -1263,6 +1263,31 @@ export interface AnnouncementResponseDto {
  * `defaultTitle` and `defaultStartsAt` (the event's own name and date) are what the form starts
  * from. `url` is the absolute link, present as soon as a row exists, switched on or not.
  */
+/** One practical block of an invitation (spec 33): `title` for `other` only, `url` an `https://` link or `null`. */
+export interface PracticalInfoDto {
+  readonly kind: 'dress' | 'stay' | 'travel' | 'kids' | 'gifts' | 'other'
+  readonly title: string | null
+  readonly text: string
+  readonly url: string | null
+}
+
+/**
+ * A moment of the replies' form (spec 30, lot 4) and its programme (spec 33): `day` counts from the
+ * invitation's first day (absent on that day), `time` is `HH:MM` in its zone, `place` a venue's name.
+ */
+export interface RsvpMomentDto {
+  readonly id: string
+  readonly label: string
+  readonly day?: number
+  readonly time?: string
+  readonly place?: string
+}
+
+/** `GET /api/i/:token/address`: the address a host keeps for guests who answer "yes" or "maybe" (spec 33). */
+export interface GuestInviteAddressDto {
+  readonly address: string | null
+}
+
 export interface GuestInviteDto {
   readonly configured: boolean
   readonly enabled: boolean
@@ -1275,6 +1300,8 @@ export interface GuestInviteDto {
   readonly address: string | null
   readonly message: string | null
   readonly language: string
+  readonly practicalInfo: readonly PracticalInfoDto[]
+  readonly addressAfterReply: boolean
   readonly defaultTitle: string
   readonly defaultStartsAt: string | null
 }
@@ -1297,7 +1324,11 @@ export interface GuestInvitePageDto {
   }
   readonly venueName: string | null
   readonly address?: string | null
+  /** Present, `true`, when the address is kept for guests who answer "yes" or "maybe" (spec 33). */
+  readonly addressHidden?: true
   readonly message?: string | null
+  /** The host's practical blocks (spec 33); absent once `over`. */
+  readonly practicalInfo?: readonly PracticalInfoDto[]
   readonly language: string
   /** The event's accent hue, 0 to 359: the one field of its look the page wears. */
   readonly accentHue: number
@@ -2142,7 +2173,7 @@ export interface RsvpFormDto {
   }[]
   readonly visibility: 'off' | 'count' | 'names'
   readonly capacity: number | null
-  readonly moments: readonly { readonly id: string; readonly label: string }[]
+  readonly moments: readonly RsvpMomentDto[]
   readonly absentNote: boolean
 }
 
@@ -2252,7 +2283,7 @@ export interface GuestRsvpPageDto {
       readonly options?: readonly string[]
     }[]
     readonly visibility: 'off' | 'count' | 'names'
-    readonly moments: readonly { readonly id: string; readonly label: string }[]
+    readonly moments: readonly RsvpMomentDto[]
     readonly limited: boolean
   }
   /** A guest who answered "no" may leave a word in the guestbook (lot 4): allowed, and the guestbook takes entries now. */
@@ -2345,7 +2376,7 @@ export interface GuestHouseholdResponseDto {
     readonly name: string
     readonly places: number
     /** The moments it is invited to (lot 4): only the form's today, empty when the form has none. */
-    readonly moments: readonly { readonly id: string; readonly label: string }[]
+    readonly moments: readonly RsvpMomentDto[]
     /** Its reply, when it gave one. */
     readonly rsvp?: GuestOwnRsvpDto
   }

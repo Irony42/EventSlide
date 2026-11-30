@@ -19,6 +19,7 @@ import {
   makeUpdateOwnRsvp,
 } from '../../../application/usecases/guestRsvps/ownRsvp'
 import { makeViewHousehold } from '../../../application/usecases/guestRsvps/viewHousehold'
+import { makeViewInviteAddress } from '../../../application/usecases/guestRsvps/viewInviteAddress'
 import { makeSubmitRsvp } from '../../../application/usecases/guestRsvps/submitRsvp'
 import { DEFAULT_RSVP_FORM } from '../../../domain/guestRsvps/rsvpForm'
 import { aHousehold } from '../../../domain/guestRsvps/testing/householdFixtures'
@@ -139,6 +140,7 @@ const buildWorld = async (
       updateOwnRsvp: makeUpdateOwnRsvp(own),
       deleteOwnRsvp: makeDeleteOwnRsvp(own),
       viewHousehold: makeViewHousehold(own),
+      viewInviteAddress: makeViewInviteAddress(own),
       postAbsentNote: makePostAbsentNote({
         ...access,
         rsvps,
@@ -999,5 +1001,101 @@ describe('POST /api/i/:token/absent-note: the word of a guest who cannot come (l
     const statuses = [(await note({ text: 'Un' })).status, (await note({ text: 'Deux' })).status]
 
     expect(statuses).toContain(429)
+  })
+})
+
+describe('GET /api/i/:token/address: the address kept for those who come (spec 33)', () => {
+  const ADDRESS_URL = `/api/i/${LIVE_TOKEN}/address`
+  const LINK = '7QX0M4TZ2KD9WB3H'
+  let world: World
+
+  beforeEach(async () => {
+    world = await buildWorld()
+    world.invites.seed(
+      aGuestInvite({
+        eventId: LIVE,
+        tokenByte: 1,
+        enabled: true,
+        ...PARTY,
+        venueName: 'Salle des fêtes',
+        address: '1 rue de la Gare',
+        addressAfterReply: true,
+      }),
+    )
+    world.households.seed(
+      aHousehold({ id: 'h-1', eventId: LIVE, token: LINK, name: 'Famille Martin', places: 4 }),
+    )
+  })
+
+  it('leaves the address out of the page, keeps the venue, and says it is kept back', async () => {
+    const { page } = await guest(world)
+
+    expect(page.status).toBe(200)
+    expect(page.body.venueName).toBe('Salle des fêtes')
+    expect(page.body.addressHidden).toBe(true)
+    expect('address' in page.body).toBe(false)
+    expect(JSON.stringify(page.body)).not.toContain('rue de la Gare')
+  })
+
+  it('gives a "yes" its address with its token in the header, with the page’s headers', async () => {
+    const session = await guest(world)
+    const sent = await session.post(ANSWER).expect(201)
+
+    const read = await session.agent
+      .get(ADDRESS_URL)
+      .set('X-Rsvp-Token', sent.body.editToken as string)
+
+    expect(read.status).toBe(200)
+    expect(read.body).toEqual({ address: '1 rue de la Gare' })
+    expect(read.headers['cache-control']).toBe('no-store')
+    expect(read.headers['referrer-policy']).toBe('no-referrer')
+  })
+
+  it('refuses a "no" with 403 guestInvite.addressForReplies', async () => {
+    const session = await guest(world)
+    const sent = await session.post({ name: 'Paul', answer: 'no' }).expect(201)
+
+    const read = await session.agent
+      .get(ADDRESS_URL)
+      .set('X-Rsvp-Token', sent.body.editToken as string)
+
+    expect(read.status).toBe(403)
+    expect(read.body.error.code).toBe('guestInvite.addressForReplies')
+    expect(JSON.stringify(read.body)).not.toContain('rue de la Gare')
+  })
+
+  it('opens nothing without the header: a token in the query is not a key', async () => {
+    const session = await guest(world)
+    const sent = await session.post(ANSWER).expect(201)
+    const token = sent.body.editToken as string
+
+    const bare = await session.agent.get(ADDRESS_URL)
+    const inQuery = await session.agent.get(`${ADDRESS_URL}?token=${token}`)
+
+    for (const refused of [bare, inQuery]) {
+      expect(refused.status).toBe(404)
+      expect(refused.body.error.code).toBe('rsvp.notFound')
+    }
+  })
+
+  it('gives a household that said "yes" its address by its link', async () => {
+    const session = await guest(world)
+    await session.agent
+      .post(URL)
+      .set(CSRF_HEADER, session.csrf)
+      .set('X-Household-Token', LINK)
+      .send({ ...ANSWER, name: 'Famille Martin' })
+      .expect(201)
+
+    const read = await session.agent.get(ADDRESS_URL).set('X-Household-Token', LINK)
+
+    expect(read.body).toEqual({ address: '1 rue de la Gare' })
+  })
+
+  it('answers the neutral 404 of the page for a link that cannot be served', async () => {
+    const read = await request(world.app).get('/api/i/ZZZZZZZZZZZZZZZZ/address')
+
+    expect(read.status).toBe(404)
+    expect(read.body.error.code).toBe('guestInvite.notAvailable')
   })
 })

@@ -175,6 +175,7 @@ import type {
 } from '../../application/usecases/guestRsvps/householdActs'
 import type { AttachRsvpToHousehold } from '../../application/usecases/guestRsvps/attachRsvpToHousehold'
 import type { ViewHousehold } from '../../application/usecases/guestRsvps/viewHousehold'
+import type { ViewInviteAddress } from '../../application/usecases/guestRsvps/viewInviteAddress'
 import type { CountUnseenRsvps } from '../../application/usecases/guestRsvps/countUnseenRsvps'
 import type { CreateAnnouncement } from '../../application/usecases/announcements/createAnnouncement'
 import type { DeleteAnnouncement } from '../../application/usecases/announcements/deleteAnnouncement'
@@ -427,6 +428,7 @@ export interface HttpUseCases {
   readonly markHouseholdReminded: MarkHouseholdReminded
   readonly attachRsvpToHousehold: AttachRsvpToHousehold
   readonly viewHousehold: ViewHousehold
+  readonly viewInviteAddress: ViewInviteAddress
   // scheduled wall announcements (spec 21)
   readonly listAnnouncements: ListAnnouncements
   readonly createAnnouncement: CreateAnnouncement

@@ -21,6 +21,7 @@ import { makeImportHouseholds } from '../usecases/guestRsvps/importHouseholds'
 import { makeListHouseholds } from '../usecases/guestRsvps/listHouseholds'
 import { makeSaveHousehold } from '../usecases/guestRsvps/saveHousehold'
 import { makeViewHousehold } from '../usecases/guestRsvps/viewHousehold'
+import { makeViewInviteAddress } from '../usecases/guestRsvps/viewInviteAddress'
 import { makeViewGuestInvite } from '../usecases/guestInvites/viewGuestInvite'
 import {
   makeDeleteOwnRsvp,
@@ -105,6 +106,7 @@ export interface RsvpScene extends GuestInviteScene {
   readonly markHouseholdReminded: ReturnType<typeof makeMarkHouseholdReminded>
   readonly attachRsvp: ReturnType<typeof makeAttachRsvpToHousehold>
   readonly viewHousehold: ReturnType<typeof makeViewHousehold>
+  readonly viewAddress: ReturnType<typeof makeViewInviteAddress>
   readonly secrets: FakeSecretTokens
   readonly preferences: FakeMailPreferenceRepository
   readonly setDigest: ReturnType<typeof makeSetRsvpDigest>
@@ -195,6 +197,7 @@ export const rsvpScene = async (options: { invited?: boolean } = {}): Promise<Rs
     }),
     attachRsvp: makeAttachRsvpToHousehold({ ...access, rsvps, households, bus }),
     viewHousehold: makeViewHousehold({ ...publicAccess, rsvps, households }),
+    viewAddress: makeViewInviteAddress({ ...publicAccess, rsvps, households, secrets }),
     secrets,
     submit: makeSubmitRsvp({ ...publicAccess, rsvps, households, secrets, ids, bus, clock }),
     getOwn: makeGetOwnRsvp({ ...publicAccess, rsvps, households, secrets, bus, clock }),

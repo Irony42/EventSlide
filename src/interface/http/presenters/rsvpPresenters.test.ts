@@ -24,7 +24,10 @@ const FORM = {
   ],
   visibility: 'names' as const,
   capacity: 80,
-  moments: [{ id: 'm1', label: 'Brunch' }],
+  moments: [
+    { id: 'm1', label: 'Brunch' },
+    { id: 'm2', label: 'Cérémonie', day: 1, time: '16:30', place: 'Mairie' },
+  ],
 }
 
 const view = (invited: boolean): RsvpFormView => ({
@@ -63,7 +66,10 @@ describe('toRsvpFormResponseDto', () => {
           ],
           visibility: 'names',
           capacity: 80,
-          moments: [{ id: 'm1', label: 'Brunch' }],
+          moments: [
+            { id: 'm1', label: 'Brunch' },
+            { id: 'm2', label: 'Cérémonie', day: 1, time: '16:30', place: 'Mairie' },
+          ],
           absentNote: true,
         },
         state: 'closed',

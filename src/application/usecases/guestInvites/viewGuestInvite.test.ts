@@ -3,6 +3,7 @@ import { Event } from '../../../domain/events/event'
 import { ContentHash } from '../../../domain/photos/contentHash'
 import { DEFAULT_EVENT_THEME } from '../../../domain/events/eventTheme'
 import { JoinCode } from '../../../domain/shared/joinCode'
+import { DEFAULT_RSVP_SETTINGS } from '../../../domain/guestRsvps/rsvpSettings'
 import { aGuestInvite, anEvent } from '../../testing/builders'
 import {
   CLOSED,
@@ -211,6 +212,62 @@ describe('viewGuestInvite (spec 29)', () => {
       publish(WEDDING)
 
       expect(await refusal('7777-7777 7777 7777')).toBe('served')
+    })
+  })
+
+  describe('practical information and the address kept for those who come (spec 33)', () => {
+    const BLOCKS = [{ kind: 'gifts', text: 'Une cagnotte', url: 'https://www.leetchi.com/c/lea' }]
+    const repliesOn = (eventId: typeof WEDDING, enabled = true) =>
+      scene.invites.saveRsvpSettings(eventId, { ...DEFAULT_RSVP_SETTINGS, enabled })
+
+    it('serves the practical blocks while the party is ahead', async () => {
+      publish(DRAFT, { practicalInfo: BLOCKS })
+
+      const seen = await view()
+
+      expect(seen.ok && seen.value.practicalInfo).toEqual([
+        { kind: 'gifts', title: null, text: 'Une cagnotte', url: 'https://www.leetchi.com/c/lea' },
+      ])
+    })
+
+    it('drops them, with the address and the word, once the party is over', async () => {
+      publish(CLOSED, { practicalInfo: BLOCKS, addressAfterReply: true })
+      await repliesOn(CLOSED)
+
+      const seen = await view()
+
+      expect(seen.ok && 'practicalInfo' in seen.value).toBe(false)
+      expect(seen.ok && 'addressHidden' in seen.value).toBe(false)
+    })
+
+    it('keeps the address back, and says so, while replies are on', async () => {
+      publish(DRAFT, { addressAfterReply: true })
+      await repliesOn(DRAFT)
+
+      const seen = await view()
+
+      expect(seen.ok && 'address' in seen.value).toBe(false)
+      expect(seen.ok && seen.value.addressHidden).toBe(true)
+      expect(seen.ok && seen.value.venueName).toBe('Salle des fêtes')
+    })
+
+    it('shows the address while replies are off: nobody could answer to read it', async () => {
+      publish(DRAFT, { addressAfterReply: true })
+      await repliesOn(DRAFT, false)
+
+      const seen = await view()
+
+      expect(seen.ok && seen.value.address).toBe('1 rue de la Gare')
+      expect(seen.ok && 'addressHidden' in seen.value).toBe(false)
+    })
+
+    it('shows it when the host did not ask to keep it back', async () => {
+      publish(DRAFT)
+      await repliesOn(DRAFT)
+
+      const seen = await view()
+
+      expect(seen.ok && seen.value.address).toBe('1 rue de la Gare')
     })
   })
 })
