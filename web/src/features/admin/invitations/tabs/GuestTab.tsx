@@ -51,7 +51,10 @@ export function GuestTab({ event, invite, rsvp, children }: OutputProps) {
     },
     venueName: invite.venueName,
     // What the server says of an evening that is over: no address, no word.
-    ...(moment === 'over' ? {} : { address: invite.address, message: invite.message }),
+    // The host sees the address even when it is kept for those who come: their preview is of a "yes".
+    ...(moment === 'over'
+      ? {}
+      : { address: invite.address, message: invite.message, practicalInfo: invite.practicalInfo }),
     language: invite.language,
     accentHue: event.settings.theme.accentHue,
     // The host's own preview shows no answering block until the panel of the replies exists.

@@ -9,6 +9,8 @@ import { LOCALE_NAMES, SUPPORTED_LOCALES } from '../../../lib/i18n/locale'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { timeZoneOptions, zoneName } from '../../../lib/invite/timeZones'
 import { Button } from '../../../design-system/components/Button'
+import { CheckboxField } from '../../../design-system/components/CheckboxField'
+import { PracticalInfoEditor } from './PracticalInfoEditor'
 import { Disclosure } from './Disclosure'
 import { lineCount, type FormField, type InvitationForm } from './invitationFormModel'
 import type { InvitationProblem, InvitationSaveState } from './useInvitationAutosave'
@@ -34,6 +36,11 @@ export interface InvitationTextProps {
   readonly problem: InvitationProblem | null
   /** An archived event is a record: the form is read-only. */
   readonly disabled: boolean
+  /**
+   * The guests' replies are switched on (`null` while unknown): keeping the address for those who
+   * answer means nothing without them (spec 33).
+   */
+  readonly repliesOn?: boolean | null
 }
 
 /**
@@ -53,6 +60,7 @@ export function InvitationText({
   onChange: change,
   problem,
   disabled,
+  repliesOn = null,
 }: InvitationTextProps) {
   const t = useTranslations()
   const text = t.guestInvite.host
@@ -191,6 +199,15 @@ export function InvitationText({
         <Notice tone="warning" variant="inline">
           {text.addressWarning}
         </Notice>
+        <CheckboxField
+          label={text.addressAfterReplyLabel}
+          hint={
+            repliesOn === false ? text.addressAfterReplyNeedsReplies : text.addressAfterReplyHint
+          }
+          checked={form.addressAfterReply}
+          disabled={disabled || (repliesOn === false && !form.addressAfterReply)}
+          onChange={(addressAfterReply) => change({ addressAfterReply })}
+        />
 
         <div data-field="message">
           <Field
@@ -220,6 +237,31 @@ export function InvitationText({
           options={LANGUAGE_OPTIONS}
           disabled={disabled}
           onChange={(language) => change({ language })}
+        />
+      </Disclosure>
+      <Disclosure
+        id="practical"
+        title={text.practicalTitle}
+        summary={
+          form.practicalInfo.length === 0
+            ? text.practicalNone
+            : form.practicalInfo
+                .map((block) =>
+                  block.kind === 'other' && block.title.trim() !== ''
+                    ? block.title
+                    : text.practicalKinds[block.kind],
+                )
+                .join(', ')
+        }
+        forceOpen={problem?.field === 'practicalInfo'}
+      >
+        <PracticalInfoEditor
+          blocks={form.practicalInfo}
+          onChange={(practicalInfo) => change({ practicalInfo })}
+          disabled={disabled}
+          {...(errorOf('practicalInfo') === undefined
+            ? {}
+            : { error: errorOf('practicalInfo') as string })}
         />
       </Disclosure>
     </form>
@@ -256,6 +298,7 @@ export function InvitationSaveStatus({
     venueName: text.venueLabel,
     address: text.addressLabel,
     message: text.messageLabel,
+    practicalInfo: text.practicalTitle,
   }
   return (
     <div className={styles['saveBlock']}>

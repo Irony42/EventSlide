@@ -130,3 +130,10 @@
   border-color: var(--accent);
   background: color-mix(in oklch, var(--accent) 16%, var(--surface-raised));
 }
+
+/* A moment's day and hour, side by side when there is room (spec 33). */
+.schedule {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-3);
+}

@@ -32,6 +32,8 @@ const FORM: InvitationForm = {
   address: '12 quai de la Loire\n44000 Nantes',
   message: 'Apéro à 19 h.',
   language: 'fr',
+  practicalInfo: [],
+  addressAfterReply: false,
 }
 
 describe('formFromInvite', () => {
@@ -48,6 +50,8 @@ describe('formFromInvite', () => {
       address: '',
       message: '',
       language: 'fr',
+      practicalInfo: [],
+      addressAfterReply: false,
     })
   })
 
@@ -106,6 +110,8 @@ describe('inputFromForm', () => {
         address: '12 quai de la Loire\n44000 Nantes',
         message: 'Apéro à 19 h.',
         language: 'fr',
+        practicalInfo: [],
+        addressAfterReply: false,
       },
     })
   })

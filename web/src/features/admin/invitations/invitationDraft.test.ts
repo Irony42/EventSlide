@@ -14,6 +14,8 @@ const FORM: InvitationForm = {
   address: '',
   message: 'Un autre mot',
   language: 'en',
+  practicalInfo: [],
+  addressAfterReply: false,
 }
 
 describe('draftInvite', () => {

@@ -2,6 +2,7 @@ import type { GuestInviteInput } from '../../../lib/api/client'
 import type { GuestInviteDto } from '../../../lib/api/dto'
 import { instantToLocalInput, localInputToInstant } from '../../../lib/invite/inviteTexts'
 import { supportsTimeZone } from '../../../lib/invite/timeZones'
+import { draftsOf, practicalInput, type PracticalDraft } from './practicalDrafts'
 
 /**
  * The invitation's form as the host edits it, and what it becomes on the wire.
@@ -22,6 +23,10 @@ export interface InvitationForm {
   readonly address: string
   readonly message: string
   readonly language: string
+  /** The practical blocks (spec 33), in the host's order. */
+  readonly practicalInfo: readonly PracticalDraft[]
+  /** Keep the address for those who answer "yes" or "maybe" (spec 33). */
+  readonly addressAfterReply: boolean
 }
 
 /**
@@ -49,11 +54,14 @@ export const formFromInvite = (
     address: invite.address ?? '',
     message: invite.message ?? '',
     language: invite.configured ? invite.language : readerLanguage,
+    practicalInfo: draftsOf(invite.practicalInfo),
+    addressAfterReply: invite.addressAfterReply,
   }
 }
 
 /** The parts of the form an error can be tied to: it is shown under its field, and the field is focused. */
-export type FormField = 'title' | 'start' | 'end' | 'venueName' | 'address' | 'message'
+export type FormField =
+  'title' | 'start' | 'end' | 'venueName' | 'address' | 'message' | 'practicalInfo'
 
 /**
  * Which field a server code is about, `null` for one that is not about a field (the zone, the
@@ -77,6 +85,10 @@ const FIELD_OF_CODE: Readonly<Record<string, FormField>> = {
   'guestInvite.endBeforeStart': 'end',
   'guestInvite.endNeedsStart': 'end',
   'guestInvite.tooLong': 'end',
+  'guestInvite.practicalInfoInvalid': 'practicalInfo',
+  'guestInvite.practicalTextInvalid': 'practicalInfo',
+  'guestInvite.practicalTitleInvalid': 'practicalInfo',
+  'guestInvite.practicalUrlInvalid': 'practicalInfo',
 }
 
 export const fieldOfCode = (code: string): FormField | null => FIELD_OF_CODE[code] ?? null
@@ -150,6 +162,8 @@ export const inputFromForm = (form: InvitationForm): SaveInput => {
       address: orNull(form.address),
       message: orNull(form.message),
       language: form.language,
+      practicalInfo: practicalInput(form.practicalInfo),
+      addressAfterReply: form.addressAfterReply,
     },
   }
 }

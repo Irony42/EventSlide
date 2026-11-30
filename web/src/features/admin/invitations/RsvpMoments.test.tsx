@@ -52,7 +52,7 @@ describe('the moments', () => {
 
     await waitFor(() => expect(saveRsvpForm).toHaveBeenCalledTimes(1))
     expect(saveRsvpForm).toHaveBeenCalledWith('mariage', {
-      form: { moments: [{ label: 'Brunch' }] },
+      form: { moments: [{ label: 'Brunch', day: null, time: null, place: null }] },
     })
   })
 
@@ -78,8 +78,8 @@ describe('the moments', () => {
     expect(saveRsvpForm).toHaveBeenLastCalledWith('mariage', {
       form: {
         moments: [
-          { id: BRUNCH.id, label: 'Grand brunch' },
-          { id: DINNER.id, label: 'Dîner' },
+          { id: BRUNCH.id, label: 'Grand brunch', day: null, time: null, place: null },
+          { id: DINNER.id, label: 'Dîner', day: null, time: null, place: null },
         ],
       },
     })
@@ -88,7 +88,7 @@ describe('the moments', () => {
     await user.click(await screen.findByRole('button', { name: t.momentRemoveYes }))
     await waitFor(() => expect(saveRsvpForm).toHaveBeenCalledTimes(2))
     expect(saveRsvpForm).toHaveBeenLastCalledWith('mariage', {
-      form: { moments: [{ id: DINNER.id, label: 'Dîner' }] },
+      form: { moments: [{ id: DINNER.id, label: 'Dîner', day: null, time: null, place: null }] },
     })
   })
 
@@ -150,7 +150,7 @@ describe('removing a moment', () => {
 
     await waitFor(() =>
       expect(saveRsvpForm).toHaveBeenCalledWith('mariage', {
-        form: { moments: [{ id: DINNER.id, label: 'Dîner' }] },
+        form: { moments: [{ id: DINNER.id, label: 'Dîner', day: null, time: null, place: null }] },
       }),
     )
   })
@@ -165,5 +165,63 @@ describe('removing a moment', () => {
     await user.click(await screen.findByRole('button', { name: t.momentRemove('Brunch') }))
 
     expect(await screen.findByText(t.momentRemoveUnknown)).toBeInTheDocument()
+  })
+})
+
+describe('the programme of a moment (spec 33)', () => {
+  it('sends a place when it is left, a day when it is chosen, and keeps both on a rename', async () => {
+    const user = userEvent.setup()
+    // The server answers what it stored: the moments sent, each part it was given.
+    const saveRsvpForm = vi.fn(
+      async (
+        _slug: string,
+        input: { form?: { moments?: readonly Record<string, unknown>[] } },
+      ) => ({
+        rsvpForm: withMoments(
+          (input.form?.moments ?? []).map((moment) =>
+            Object.fromEntries(Object.entries(moment).filter(([, value]) => value !== null)),
+          ) as unknown as readonly { id: string; label: string }[],
+        ),
+      }),
+    )
+    render(withMoments([BRUNCH, { ...DINNER, time: '20:30' } as typeof DINNER]), { saveRsvpForm })
+
+    const places = await screen.findAllByLabelText(new RegExp(`^${t.momentPlaceLabel}`))
+    await user.type(places[1] as HTMLElement, 'Domaine des Tilleuls')
+    await user.tab()
+
+    await waitFor(() => expect(saveRsvpForm).toHaveBeenCalledTimes(1))
+    expect(saveRsvpForm).toHaveBeenLastCalledWith('mariage', {
+      form: {
+        moments: [
+          { id: BRUNCH.id, label: 'Brunch', day: null, time: null, place: null },
+          {
+            id: DINNER.id,
+            label: 'Dîner',
+            day: null,
+            time: '20:30',
+            place: 'Domaine des Tilleuls',
+          },
+        ],
+      },
+    })
+
+    const days = screen.getAllByLabelText(t.momentDayLabel)
+    await user.selectOptions(days[0] as HTMLElement, t.momentDayAfter(1))
+    await waitFor(() => expect(saveRsvpForm).toHaveBeenCalledTimes(2))
+    expect(saveRsvpForm).toHaveBeenLastCalledWith('mariage', {
+      form: {
+        moments: [
+          { id: BRUNCH.id, label: 'Brunch', day: 1, time: null, place: null },
+          {
+            id: DINNER.id,
+            label: 'Dîner',
+            day: null,
+            time: '20:30',
+            place: 'Domaine des Tilleuls',
+          },
+        ],
+      },
+    })
   })
 })
