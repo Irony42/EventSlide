@@ -97,7 +97,10 @@ describe('the host’s moments', () => {
         { id: BRUNCH.id, label: 'Brunch' },
         { id: '', label: 'Bal' },
       ]),
-    ).toEqual([{ id: BRUNCH.id, label: 'Brunch' }, { label: 'Bal' }])
+    ).toEqual([
+      { id: BRUNCH.id, label: 'Brunch', day: null, time: null, place: null },
+      { label: 'Bal', day: null, time: null, place: null },
+    ])
   })
 
   it('lays the moments over the settings while a save is on its way, a new one with no id yet', () => {

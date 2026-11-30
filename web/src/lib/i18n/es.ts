@@ -739,6 +739,17 @@ export const es: UiText = {
     'rsvp.answerTooLong': 'Una respuesta es demasiado larga: 120 caracteres como máximo.',
     'rsvp.answerNotAnOption':
       'Las opciones han cambiado: la página se acaba de actualizar. Elige de nuevo.',
+    'guestInvite.practicalInfoInvalid':
+      'Esta información práctica no es válida: seis bloques como máximo, uno de cada tipo.',
+    'guestInvite.practicalTextInvalid':
+      'El texto de un bloque tiene de 1 a 300 caracteres, en cuatro líneas como máximo.',
+    'guestInvite.practicalTitleInvalid': 'Pon un título al bloque, 40 caracteres como máximo.',
+    'guestInvite.practicalUrlInvalid':
+      'Este enlace no es válido: debe empezar por https:// y nombrar un sitio web.',
+    'guestInvite.addressAfterReplyInvalid': 'Este ajuste no es válido.',
+    'guestInvite.addressForReplies': 'La dirección se muestra a quienes vienen.',
+    'rsvp.momentScheduleInvalid':
+      'Este programa no es válido: una hora como 16:30, un lugar de 80 caracteres como máximo.',
     'rsvp.questionsInvalid':
       'Estas preguntas no son válidas: tres como máximo, y de 2 a 6 opciones en una pregunta de opciones.',
     'rsvp.momentsInvalid': 'Estos momentos no son válidos: cuatro como máximo, todos distintos.',
@@ -3470,6 +3481,20 @@ export const es: UiText = {
       busy: 'Mucha gente está abriendo esta invitación ahora mismo. Inténtelo de nuevo en un momento.',
       retry: 'Reintentar',
       logoAlt: (title: string) => `Logo de ${title}`,
+      programme: 'Programa',
+      practical: 'Información práctica',
+      practicalKinds: {
+        dress: 'Vestimenta',
+        stay: 'Alojamiento',
+        travel: 'Cómo llegar, aparcar',
+        kids: 'Niños',
+        gifts: 'Lista de regalos, bote',
+      },
+      openLink: 'Abrir el enlace',
+      addressAfterReply: (maybe: boolean) =>
+        maybe
+          ? 'La dirección aparece cuando respondes «Voy» o «Quizás».'
+          : 'La dirección aparece cuando respondes «Voy».',
     },
     host: {
       crumb: 'Invitaciones',
@@ -3564,6 +3589,33 @@ export const es: UiText = {
       repliesSummary: (until: string | null, options: number) =>
         `${until === null ? 'Pedidas' : `Pedidas hasta el ${until}`}\u00a0·\u00a0${options} ${options === 1 ? 'opción' : 'opciones'}`,
       fieldProblem: (field: string, message: string) => `${field}: ${message}`,
+      practicalTitle: 'Información práctica',
+      practicalNone: 'ninguna',
+      practicalHint:
+        'Lo que los invitados suelen preguntar: qué ponerse, dónde dormir, cómo llegar. Seis bloques como máximo, en el orden que elijas.',
+      practicalAdd: 'Añadir un bloque',
+      practicalKinds: {
+        dress: 'Vestimenta',
+        stay: 'Alojamiento',
+        travel: 'Cómo llegar, aparcar',
+        kids: 'Niños',
+        gifts: 'Lista de regalos, bote',
+        other: 'Otro',
+      },
+      practicalTitleLabel: 'Título del bloque',
+      practicalTextLabel: 'Texto',
+      practicalUrlLabel: 'Enlace',
+      practicalUrlHint: 'Opcional. Una dirección que empiece por https://',
+      practicalUp: (name: string) => `Subir «${name}»`,
+      practicalDown: (name: string) => `Bajar «${name}»`,
+      practicalRemove: (name: string) => `Quitar «${name}»`,
+      practicalFull: 'Seis bloques como máximo.',
+      practicalWarning:
+        'Estos bloques los ve cualquiera que tenga el enlace, aunque la dirección quede reservada a quienes vienen.',
+      addressAfterReplyLabel: 'Mostrar la dirección solo a quienes respondan «Voy»',
+      addressAfterReplyHint:
+        'El nombre del lugar sigue visible. Cuando se cierran las respuestas, la dirección se muestra a todos. El correo y la tarjeta impresa la conservan.',
+      addressAfterReplyNeedsReplies: 'Activa primero las respuestas de los invitados.',
       repliesUnavailable: 'Ajustes no cargados',
       statusOn: 'Invitación activa',
       statusOff: 'Invitación desactivada',
@@ -3919,6 +3971,12 @@ export const es: UiText = {
       momentRemoveUnknown:
         'Las respuestas ya dadas perderán la elección de este momento. Para corregir un nombre, renombra el momento en lugar de quitarlo.',
       momentRemoveYes: 'Quitar el momento',
+      momentDayLabel: 'Día',
+      momentDaySame: 'El día de la fiesta',
+      momentDayAfter: (n: number) => (n === 1 ? 'Al día siguiente' : `${n} días después`),
+      momentTimeLabel: 'Hora',
+      momentPlaceLabel: 'Lugar',
+      momentPlaceHint: 'El nombre del lugar, visible para todos los invitados.',
       capacityLabel: 'Plazas limitadas',
       capacityHint:
         'Por encima del número de personas fijado, un «sí» pasa a la lista de espera y usted lo promueve a mano. Lo que anota usted mismo no tiene límite.',

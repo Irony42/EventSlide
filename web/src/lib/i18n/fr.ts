@@ -2963,6 +2963,17 @@ export const fr = {
     'rsvp.answerTooLong': 'Une réponse est trop longue\u00a0: 120 caractères au plus.',
     'rsvp.answerNotAnOption':
       'Les choix ont changé\u00a0: la page vient d’être mise à jour. Choisissez à nouveau.',
+    'guestInvite.practicalInfoInvalid':
+      'Ces infos pratiques ne sont pas valides\u00a0: six blocs au plus, un seul de chaque genre.',
+    'guestInvite.practicalTextInvalid':
+      'Le texte d’un bloc fait de 1 à 300 caractères, sur quatre lignes au plus.',
+    'guestInvite.practicalTitleInvalid': 'Donnez un titre au bloc, 40 caractères au plus.',
+    'guestInvite.practicalUrlInvalid':
+      'Ce lien n’est pas valide\u00a0: il doit commencer par https:// et désigner un site.',
+    'guestInvite.addressAfterReplyInvalid': 'Ce réglage n’est pas valide.',
+    'guestInvite.addressForReplies': 'L’adresse est montrée à ceux qui viennent.',
+    'rsvp.momentScheduleInvalid':
+      'Ce programme n’est pas valide\u00a0: une heure comme 16 h 30, un lieu de 80 caractères au plus.',
     'rsvp.questionsInvalid':
       'Ces questions ne sont pas valides\u00a0: trois au plus, et de 2 à 6 choix pour une question à choix.',
     'rsvp.momentsInvalid':
@@ -4151,6 +4162,20 @@ export const fr = {
       busy: 'Beaucoup de monde ouvre cette invitation en ce moment. Réessayez dans un instant.',
       retry: 'Réessayer',
       logoAlt: (title: string) => `Logo de ${title}`,
+      programme: 'Programme',
+      practical: 'Infos pratiques',
+      practicalKinds: {
+        dress: 'Tenue',
+        stay: 'Hébergement',
+        travel: 'Venir, se garer',
+        kids: 'Enfants',
+        gifts: 'Liste, cagnotte',
+      },
+      openLink: 'Ouvrir le lien',
+      addressAfterReply: (maybe: boolean) =>
+        maybe
+          ? 'L’adresse s’affiche quand vous répondez «\u00a0Je viens\u00a0» ou «\u00a0Peut-être\u00a0».'
+          : 'L’adresse s’affiche quand vous répondez «\u00a0Je viens\u00a0».',
     },
     host: {
       crumb: 'Invitations',
@@ -4247,6 +4272,34 @@ export const fr = {
       repliesSummary: (until: string | null, options: number) =>
         `${until === null ? 'Demandées' : `Demandées jusqu’au ${until}`}\u00a0·\u00a0${options} ${options === 1 ? 'option' : 'options'}`,
       fieldProblem: (field: string, message: string) => `${field}\u00a0: ${message}`,
+      practicalTitle: 'Infos pratiques',
+      practicalNone: 'aucune',
+      practicalHint:
+        'Ce que les invités demandent souvent\u00a0: la tenue, où dormir, comment venir. Six blocs au plus, dans l’ordre de votre choix.',
+      practicalAdd: 'Ajouter un bloc',
+      practicalKinds: {
+        dress: 'Tenue',
+        stay: 'Hébergement',
+        travel: 'Venir, se garer',
+        kids: 'Enfants',
+        gifts: 'Liste, cagnotte',
+        other: 'Autre',
+      },
+      practicalTitleLabel: 'Titre du bloc',
+      practicalTextLabel: 'Texte',
+      practicalUrlLabel: 'Lien',
+      practicalUrlHint: 'Facultatif. Une adresse qui commence par https://',
+      practicalUp: (name: string) => `Monter «\u00a0${name}\u00a0»`,
+      practicalDown: (name: string) => `Descendre «\u00a0${name}\u00a0»`,
+      practicalRemove: (name: string) => `Retirer «\u00a0${name}\u00a0»`,
+      practicalFull: 'Six blocs au plus.',
+      practicalWarning:
+        'Ces blocs sont montrés à toute personne qui a le lien, même quand l’adresse est réservée à ceux qui viennent.',
+      addressAfterReplyLabel:
+        'Montrer l’adresse seulement à ceux qui répondent «\u00a0Je viens\u00a0»',
+      addressAfterReplyHint:
+        'Le nom du lieu reste visible. Une fois les réponses closes, l’adresse est montrée à tous. L’e-mail et la carte imprimée la gardent.',
+      addressAfterReplyNeedsReplies: 'Activez d’abord les réponses des invités.',
       repliesUnavailable: 'Réglages non chargés',
       statusOn: 'Invitation active',
       statusOff: 'Invitation désactivée',
@@ -4610,6 +4663,12 @@ export const fr = {
       momentRemoveUnknown:
         'Les réponses déjà données pour ce moment perdront ce choix. Pour corriger un nom, renommez le moment plutôt que de le retirer.',
       momentRemoveYes: 'Retirer le moment',
+      momentDayLabel: 'Jour',
+      momentDaySame: 'Le jour de la fête',
+      momentDayAfter: (n: number) => (n === 1 ? 'Le lendemain' : `${n} jours après`),
+      momentTimeLabel: 'Heure',
+      momentPlaceLabel: 'Lieu',
+      momentPlaceHint: 'Le nom du lieu, montré à tous les invités.',
       capacityLabel: 'Places limitées',
       capacityHint:
         'Au-delà du nombre de personnes fixé, un «\u00a0oui\u00a0» va sur la liste d’attente et vous la promouvez à la main. Vos propres ajouts ne sont pas limités.',

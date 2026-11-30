@@ -1,0 +1,206 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { screen, waitFor, within } from '@testing-library/react'
+import { ApiError } from '../lib/http'
+import { fr } from '../lib/i18n/fr'
+import type { Api } from '../lib/api/client'
+import type { GuestInvitePageDto } from '../lib/api/dto'
+import {
+  forgetEditToken,
+  forgetHouseholdToken,
+  storeEditToken,
+  storeHouseholdToken,
+} from '../lib/rsvp/rsvpDevice'
+import {
+  aGuestInvitePage,
+  aGuestOwnRsvp,
+  aGuestRsvpPage,
+  fakeApi,
+  renderWithProviders,
+} from '../testing/renderWithProviders'
+import { GuestInvitation } from './GuestInvitation'
+
+/**
+ * What spec 33 adds to the guest's invitation: the programme of the moments, the host's practical
+ * blocks with their link, and the address kept for those who answer "Je viens".
+ */
+
+const TOKEN = '7QX0M4TZ2KD9WB3H'
+const LINK = 'AAAAAAAAAAAAAAAA'
+const t = fr.guestInvite.page
+const BEFORE = Date.parse('2026-11-21T10:00:00Z')
+const ADDRESS = '12 quai de la Loire\n44000 Nantes'
+/** What a reader sees: Testing Library folds the page's no-break spaces, not the expected text's. */
+const plain = (sentence: string): string => sentence.replaceAll(String.fromCodePoint(0x00a0), ' ')
+
+const CEREMONY = { id: 'aaaaaaaa', label: 'Cérémonie', time: '15:00', place: 'Mairie de Nantes' }
+const DINNER = { id: 'bbbbbbbb', label: 'Dîner', time: '20:30' }
+
+const render = (page: GuestInvitePageDto, api: Partial<Api> = {}) =>
+  renderWithProviders(<GuestInvitation page={page} token={TOKEN} readAt={BEFORE} />, {
+    api: fakeApi(api),
+  })
+
+beforeEach(() => {
+  window.localStorage.clear()
+  forgetEditToken(TOKEN)
+  forgetHouseholdToken(TOKEN)
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('the programme (spec 33)', () => {
+  const withMoments = (moments: GuestInvitePageDto['rsvp']['form']['moments']) =>
+    aGuestInvitePage({
+      rsvp: aGuestRsvpPage({ state: 'off', form: { ...aGuestRsvpPage().form, moments } }),
+    })
+
+  it('lists each moment with its hour, its place and the way there', () => {
+    render(withMoments([CEREMONY, DINNER]))
+
+    expect(screen.getByText(t.programme)).toBeVisible()
+    expect(screen.getByText('15 h · Cérémonie')).toBeVisible()
+    expect(screen.getByText('Mairie de Nantes')).toBeVisible()
+    expect(screen.getByText('20 h 30 · Dîner')).toBeVisible()
+    const ways = screen.getAllByRole('link', { name: new RegExp(t.itinerary) })
+    expect(ways.map((link) => link.getAttribute('href'))).toContain(
+      'https://www.openstreetmap.org/search?query=Mairie%20de%20Nantes',
+    )
+  })
+
+  it('is not drawn for moments with neither an hour nor a place', () => {
+    render(withMoments([{ id: 'aaaaaaaa', label: 'Dîner' }]))
+
+    expect(screen.queryByText(t.programme)).toBeNull()
+  })
+
+  it('shows a household only the moments it is invited to', async () => {
+    storeHouseholdToken(TOKEN, LINK)
+    render(withMoments([CEREMONY, DINNER]), {
+      guestHousehold: vi.fn(async () => ({
+        household: {
+          name: 'Famille Martin',
+          places: 4,
+          moments: [{ id: DINNER.id, label: 'Dîner' }],
+        },
+      })),
+    })
+
+    await waitFor(() => expect(screen.queryByText('15 h · Cérémonie')).toBeNull())
+    expect(screen.getByText('20 h 30 · Dîner')).toBeVisible()
+  })
+
+  it('is gone once the party is over', () => {
+    render({ ...withMoments([CEREMONY]), state: 'over' })
+
+    expect(screen.queryByText(t.programme)).toBeNull()
+  })
+})
+
+describe('the practical blocks (spec 33)', () => {
+  it('shows each block under its title, and a link with its site in clear, opened apart', () => {
+    render(
+      aGuestInvitePage({
+        practicalInfo: [
+          { kind: 'dress', title: null, text: 'Chic, pas de blanc', url: null },
+          {
+            kind: 'gifts',
+            title: null,
+            text: 'Une cagnotte en ligne',
+            url: 'https://www.leetchi.com/c/lea',
+          },
+          { kind: 'other', title: 'Photos', text: 'Le mur ouvre à 20 h', url: null },
+        ],
+      }),
+    )
+
+    const section = screen.getByRole('region', { name: t.practical })
+    expect(within(section).getByRole('heading', { name: t.practicalKinds.dress })).toBeVisible()
+    expect(within(section).getByRole('heading', { name: 'Photos' })).toBeVisible()
+    expect(within(section).getByText('Chic, pas de blanc')).toBeVisible()
+    const link = within(section).getByRole('link', { name: t.openLink })
+    expect(link).toHaveAttribute('href', 'https://www.leetchi.com/c/lea')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer nofollow ugc')
+    expect(within(section).getByText('www.leetchi.com')).toBeVisible()
+  })
+
+  it('draws no section without blocks', () => {
+    render(aGuestInvitePage({ practicalInfo: [] }))
+
+    expect(screen.queryByRole('region', { name: t.practical })).toBeNull()
+  })
+})
+
+describe('the address kept for those who come (spec 33)', () => {
+  const hiddenPage = (maybe = true) => {
+    const { address: _address, ...page } = aGuestInvitePage({
+      rsvp: aGuestRsvpPage({ state: 'open', form: { ...aGuestRsvpPage().form, maybe } }),
+    })
+    return { ...page, addressHidden: true as const }
+  }
+
+  it('says where the address will come from, with no way there, and asks the box for nothing', () => {
+    const guestInviteAddress = vi.fn(async () => ({ address: ADDRESS }))
+    render(hiddenPage(false), { guestInviteAddress })
+
+    expect(screen.getByText('La Guinguette du Port')).toBeVisible()
+    expect(screen.getByText(plain(t.addressAfterReply(false)))).toBeVisible()
+    expect(screen.queryByText(/12 quai de la Loire/)).toBeNull()
+    expect(screen.queryByRole('link', { name: new RegExp(t.itinerary) })).toBeNull()
+    expect(guestInviteAddress).not.toHaveBeenCalled()
+  })
+
+  it('shows it, with the way there, once this device holds a reply the box opens it to', async () => {
+    storeEditToken(TOKEN, 'held-token')
+    const guestInviteAddress = vi.fn(async () => ({ address: ADDRESS }))
+    render(hiddenPage(), {
+      guestRsvp: vi.fn(async () => ({ rsvp: aGuestOwnRsvp({ answer: 'yes' }) })),
+      guestInviteAddress,
+    })
+
+    expect(await screen.findByText(/12 quai de la Loire/)).toBeVisible()
+    expect(guestInviteAddress).toHaveBeenCalledWith(
+      TOKEN,
+      { editToken: 'held-token' },
+      expect.anything(),
+    )
+    expect(screen.queryByText(plain(t.addressAfterReply(true)))).toBeNull()
+    expect(screen.getByRole('link', { name: new RegExp(t.itinerary) })).toBeVisible()
+  })
+
+  it('keeps saying it when the box refuses (a "no")', async () => {
+    storeEditToken(TOKEN, 'held-token')
+    const guestInviteAddress = vi.fn(async () => {
+      throw new ApiError(403, 'guestInvite.addressForReplies')
+    })
+    render(hiddenPage(), {
+      guestRsvp: vi.fn(async () => ({ rsvp: aGuestOwnRsvp({ answer: 'no' }) })),
+      guestInviteAddress,
+    })
+
+    await waitFor(() => expect(guestInviteAddress).toHaveBeenCalled())
+    expect(screen.getByText(plain(t.addressAfterReply(true)))).toBeVisible()
+    expect(screen.queryByText(/12 quai de la Loire/)).toBeNull()
+  })
+
+  it('asks with the household’s link when that is the key', async () => {
+    storeHouseholdToken(TOKEN, LINK)
+    const guestInviteAddress = vi.fn(async () => ({ address: ADDRESS }))
+    render(hiddenPage(), {
+      guestHousehold: vi.fn(async () => ({
+        household: {
+          name: 'Famille Martin',
+          places: 4,
+          moments: [],
+          rsvp: aGuestOwnRsvp({ answer: 'yes' }),
+        },
+      })),
+      guestInviteAddress,
+    })
+
+    expect(await screen.findByText(/12 quai de la Loire/)).toBeVisible()
+    expect(guestInviteAddress).toHaveBeenCalledWith(TOKEN, { household: LINK }, expect.anything())
+  })
+})

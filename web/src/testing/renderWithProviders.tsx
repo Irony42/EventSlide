@@ -45,6 +45,7 @@ import type {
   RsvpFormResponseDto,
   RsvpListResponseDto,
   GuestHouseholdResponseDto,
+  GuestInviteAddressDto,
   HouseholdDto,
   HouseholdImportResponseDto,
   HouseholdListResponseDto,
@@ -1188,6 +1189,9 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   guestRsvp: vi.fn(async (): Promise<GuestOwnRsvpResponseDto> => ({ rsvp: aGuestOwnRsvp() })),
   guestRsvpUpdate: vi.fn(async (): Promise<GuestOwnRsvpResponseDto> => ({ rsvp: aGuestOwnRsvp() })),
   guestRsvpDelete: vi.fn(async (): Promise<void> => undefined),
+  guestInviteAddress: vi.fn(async (): Promise<GuestInviteAddressDto> => ({
+    address: '12 quai de la Loire\n44000 Nantes',
+  })),
   guestHousehold: vi.fn(async (): Promise<GuestHouseholdResponseDto> => ({
     household: { name: 'Famille Martin', places: 4, moments: [] },
   })),

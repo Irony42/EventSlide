@@ -1034,6 +1034,12 @@ const ENDPOINTS: readonly EndpointCase[] = [
       client.guestRsvpCreate('7QX0M4TZ2KD9WB3H', { name: 'Léa Martin', answer: 'yes', adults: 2 }),
   },
   {
+    name: 'guestInviteAddress',
+    verb: 'get',
+    path: '/api/i/7QX0M4TZ2KD9WB3H/address',
+    invoke: (client) => client.guestInviteAddress('7QX0M4TZ2KD9WB3H', { editToken: 'secret' }),
+  },
+  {
     name: 'guestHousehold',
     verb: 'get',
     path: '/api/i/7QX0M4TZ2KD9WB3H/household',

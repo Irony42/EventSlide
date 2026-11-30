@@ -85,6 +85,11 @@ export interface GuestRsvpState {
   readonly submit: (input: GuestRsvpInput, website: string) => Promise<boolean>
   readonly update: (own: OwnReply, input: GuestRsvpInput) => Promise<boolean>
   readonly remove: (own: OwnReply) => Promise<boolean>
+  /**
+   * The address the host keeps for those who come (spec 33), once the box gave it for the reply this
+   * device holds; `null` while it is not asked for, not given, or not known.
+   */
+  readonly address: string | null
   /** The word of a guest who said no, left in the guestbook (lot 4). */
   readonly leaveNote: (
     own: OwnReply,
@@ -110,7 +115,12 @@ interface Held {
 
 const NOTHING: Held = { household: null, edit: null, incomplete: false }
 
-export const useGuestRsvp = (token: string, interactive: boolean): GuestRsvpState => {
+export const useGuestRsvp = (
+  token: string,
+  interactive: boolean,
+  /** The page left the address out (spec 33): ask for it with the key of the reply, when there is one. */
+  wantsAddress = false,
+): GuestRsvpState => {
   const api = useApi()
   // Both fragments are taken (and removed from the bar) before any is chosen: a fragment on the link
   // is the way in and beats the memory.
@@ -239,6 +249,41 @@ export const useGuestRsvp = (token: string, interactive: boolean): GuestRsvpStat
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [interactive, decide])
+
+  // The address kept for those who come (spec 33). Asked whenever the device holds a reply and the
+  // page left it out: whether that reply opens it is the box's to say (a "no" is refused). The answer
+  // is kept with the key and the answer it was given for, so a change of either never shows a stale one.
+  const [given, setGiven] = useState<{ readonly for: string; readonly address: string | null }>({
+    for: '',
+    address: null,
+  })
+  const addressKey =
+    own === null
+      ? null
+      : own.editToken !== null
+        ? { editToken: own.editToken }
+        : householdToken !== null
+          ? { household: householdToken }
+          : null
+  const askedFor =
+    !wantsAddress || addressKey === null || own === null
+      ? null
+      : `${'editToken' in addressKey ? `r:${addressKey.editToken}` : `f:${addressKey.household}`}|${own.reply.answer}`
+  useEffect(() => {
+    if (askedFor === null || addressKey === null) return
+    const stop = new AbortController()
+    api.guestInviteAddress(token, addressKey, stop.signal).then(
+      ({ address: read }) => {
+        if (!stop.signal.aborted) setGiven({ for: askedFor, address: read })
+      },
+      // A refusal (a "no", a reply gone) or a failed network leaves the page without it.
+      () => undefined,
+    )
+    return () => stop.abort()
+    // `addressKey` is rebuilt every render; `askedFor` says everything it holds.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, token, askedFor])
+  const address = askedFor !== null && given.for === askedFor ? given.address : null
 
   const retryHousehold = useCallback(() => {
     setHouseholdUnread(false)
@@ -406,6 +451,7 @@ export const useGuestRsvp = (token: string, interactive: boolean): GuestRsvpStat
     submit,
     update,
     remove,
+    address,
     leaveNote,
     clearFailure,
   }
