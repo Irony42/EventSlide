@@ -3431,8 +3431,9 @@ No body. Spends the link and confirms the address in one transaction.
 
 - `review`: `SIGNUP=review`; the request waits for an operator, who is told (at most one mail an hour, to `SIGNUP_NOTIFY_EMAIL`);
 - `mail`: `SIGNUP=open`; the account is open and the invitation is on its way;
-- `held`: `SIGNUP=open`, but the request waits for an operator: the free disk space is under
-  `MIN_FREE_DISK_BYTES` + 5 GB × (clients with an event not yet purged or created in the last 30 days) + 5 GB, or cannot be read, or opening the
+- `held`: `SIGNUP=open`, but the request waits for an operator: the free space of the media disk is under
+  `MIN_FREE_DISK_BYTES` + 5 GB × (clients with an event not yet purged or created in the last 30 days) + 5 GB, or the database's disk is under
+  `MIN_FREE_DISK_BYTES`, or a disk cannot be read, or opening the
   account failed, or the invitation mail could not leave.
 
 **404 `signup.confirmationNotFound`** for a link that is unknown, spent, revoked or expired (a second press of

@@ -1248,6 +1248,10 @@ applies **no migration** (the last is still 035) and adds no setting. Take the s
 
 ## Upgrading to 3.20 (not released yet)
 
+### Fixed: `SIGNUP=open` held every signup when the database has a small disk of its own
+
+- In 3.19 the signup disk guard asked **every** disk for `MIN_FREE_DISK_BYTES` plus 5 GB per client reserving room plus 5 GB, the database's disk included. On a box whose database sits on a small volume (the hosted one: 10 GB), no signup could pass, so `open` behaved like `review` and every request waited for the operator. The 5 GB a client is promised are photographs: they are now reserved on the **media disk only**, and the database's disk only keeps `MIN_FREE_DISK_BYTES`, as for any upload. Nothing to change in your configuration.
+
 ### Mail to the host (spec 32, ADR 0019)
 
 3.19.0 only laid the groundwork (the settings, the tables and the account's two switches). The mails themselves arrive with 3.20; each line below is what a box with **a working mail relay** (`SMTP_URL` and `MAIL_FROM`) starts doing when it is updated, and a box with no relay changes nothing (no mail is sent and nothing is noted).

@@ -52,6 +52,9 @@ addresses that never asked for it, and to learn which addresses already use the 
    the **disk guard**: a confirmed request opens a client only if the free space still covers the operator's own rule
    (`MIN_FREE_DISK_BYTES` plus 5 GB per client with an unpurged event, plus 5 GB for the new one, `docs/costs.md`
    §4.4 on the instance); otherwise, or if the free space cannot be read, it waits for the operator as in `review`.
+   _Amended 30/11/2026 (3.20)_: the 5 GB a client is promised are photographs, so they are reserved on the **media
+   disk only**; the database's disk, when it is another one, keeps `MIN_FREE_DISK_BYTES` like any upload. Applied to
+   every disk, the rule held every signup on the hosted box, whose database sits on a 10 GB volume.
 4. **The form is never an oracle.** Every request gets the same answer, and all the work (lookup, write, mail) happens
    off the response path, as the password reset does, whether the address is new, pending, already an account, refused
    earlier, or over its cap. **An address that already has an account follows the same path and gets the same mail**;
