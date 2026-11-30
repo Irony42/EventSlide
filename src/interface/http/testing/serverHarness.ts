@@ -203,6 +203,7 @@ export const notWiredUseCases = (): HttpUseCases => ({
   markHouseholdReminded: notWired('markHouseholdReminded'),
   attachRsvpToHousehold: notWired('attachRsvpToHousehold'),
   viewHousehold: notWired('viewHousehold'),
+  viewInviteAddress: notWired('viewInviteAddress'),
   // Read by every owner's event answer, so it answers instead of throwing: the badge is zero.
   countUnseenRsvps: async () => 0,
   listAnnouncements: notWired('listAnnouncements'),

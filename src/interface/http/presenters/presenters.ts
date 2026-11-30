@@ -65,6 +65,7 @@ import type {
   AnnouncementResponseDto,
   GuestInviteDto,
   GuestInvitePageDto,
+  PracticalInfoDto,
   GuestInviteResponseDto,
   ChallengeDto,
   GuestChallengeDto,
@@ -144,6 +145,7 @@ import type { Announcement } from '../../../domain/announcements/announcement'
 import type { HostAnnouncement } from '../../../application/usecases/announcements/announcementAccess'
 import { toGuestRsvpPageDto } from './rsvpPresenters'
 import type { GuestInviteView } from '../../../application/usecases/guestInvites/viewGuestInvite'
+import type { PracticalInfoItem } from '../../../domain/guestInvites/practicalInfo'
 import type { HostGuestInvite } from '../../../application/usecases/guestInvites/getGuestInvite'
 import type { HostAnnouncementList } from '../../../application/usecases/announcements/listAnnouncements'
 import type { ChannelsView } from '../../../application/usecases/channels/listBindings'
@@ -1277,6 +1279,8 @@ export const toGuestInviteDto = (
       address: null,
       message: null,
       language: event.settings.wallLanguage,
+      practicalInfo: [],
+      addressAfterReply: false,
       ...defaults,
     }
   }
@@ -1293,9 +1297,18 @@ export const toGuestInviteDto = (
     address: content.address,
     message: content.message,
     language: content.language,
+    practicalInfo: content.practicalInfo.map(toPracticalInfoDto),
+    addressAfterReply: content.addressAfterReply,
     ...defaults,
   }
 }
+
+const toPracticalInfoDto = ({ kind, title, text, url }: PracticalInfoItem): PracticalInfoDto => ({
+  kind,
+  title,
+  text,
+  url,
+})
 
 /**
  * The public page of an invitation. Every optional key is **left out**, not nulled, when the
@@ -1314,7 +1327,11 @@ export const toGuestInvitePageDto = (view: GuestInviteView, token: string): Gues
   },
   venueName: view.venueName,
   ...(view.address === undefined ? {} : { address: view.address }),
+  ...(view.addressHidden === true ? { addressHidden: true as const } : {}),
   ...(view.message === undefined ? {} : { message: view.message }),
+  ...(view.practicalInfo === undefined
+    ? {}
+    : { practicalInfo: view.practicalInfo.map(toPracticalInfoDto) }),
   language: view.language,
   accentHue: view.accentHue,
   ...(view.hasLogo ? { logoUrl: `/api/i/${encodeURIComponent(token)}/logo` } : {}),

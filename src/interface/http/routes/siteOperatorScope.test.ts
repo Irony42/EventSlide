@@ -143,6 +143,9 @@ const PUBLIC_ROUTES: Readonly<Record<string, string>> = {
   'get /api/i/:token/household':
     'a household opens its personal link (spec 30, lot 3): the invitation’s token **and** the household’s own, in a header, bound to the event. ' +
     'One neutral 404 for a page that cannot be served, `rsvp.notFound` for a link that opens nothing; an operator holding neither learns nothing',
+  'get /api/i/:token/address':
+    'the address a host keeps for those who come (spec 33): the invitation’s token **and** the key to a "yes" or "maybe" reply, in a header, bound to the event. ' +
+    'One neutral 404 for a page that cannot be served, `rsvp.notFound` for a key that opens nothing; an operator holding neither learns nothing',
   'post /api/i/:token/rsvp':
     'a guest answers the invitation (spec 30): the link’s token **is** the credential, and the use ' +
     'case decides everything with it. One neutral 404 for a link that cannot be served, the same ' +

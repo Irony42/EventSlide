@@ -21,7 +21,7 @@ import { fromIsoText, fromNullableIsoText, toIsoText, toSqliteBoolean } from './
  */
 
 const COLUMNS = `event_id, token, enabled, title, starts_at, ends_at, time_zone, venue_name,
-                 address, message, language, updated_at`
+                 address, message, language, practical_info, address_after_reply, updated_at`
 
 interface GuestInviteRow {
   readonly event_id: string
@@ -35,6 +35,8 @@ interface GuestInviteRow {
   readonly address: string | null
   readonly message: string | null
   readonly language: string
+  readonly practical_info: string | null
+  readonly address_after_reply: number
   readonly updated_at: string
 }
 
@@ -56,6 +58,10 @@ const toGuestInvite = (row: GuestInviteRow): GuestInvite => {
         address: row.address,
         message: row.message,
         language: row.language,
+        // The column carries `CHECK (json_valid(practical_info))`; the restore is lenient on its shape.
+        practicalInfo:
+          row.practical_info === null ? null : (JSON.parse(row.practical_info) as unknown),
+        addressAfterReply: row.address_after_reply,
       },
       'fr',
     ),
@@ -72,6 +78,8 @@ const contentParams = (content: GuestInviteContent) => ({
   address: content.address,
   message: content.message,
   language: content.language,
+  practical_info: content.practicalInfo.length === 0 ? null : JSON.stringify(content.practicalInfo),
+  address_after_reply: toSqliteBoolean(content.addressAfterReply),
 })
 
 export class SqliteGuestInviteRepository implements GuestInviteRepository {
@@ -97,7 +105,8 @@ export class SqliteGuestInviteRepository implements GuestInviteRepository {
       .prepare(
         `INSERT INTO guest_invites (${COLUMNS})
               VALUES (@event_id, @token, @enabled, @title, @starts_at, @ends_at, @time_zone,
-                      @venue_name, @address, @message, @language, @updated_at)`,
+                      @venue_name, @address, @message, @language, @practical_info,
+                      @address_after_reply, @updated_at)`,
       )
       .run({
         event_id: eventId,
@@ -116,7 +125,8 @@ export class SqliteGuestInviteRepository implements GuestInviteRepository {
         `UPDATE guest_invites
             SET title = @title, starts_at = @starts_at, ends_at = @ends_at, time_zone = @time_zone,
                 venue_name = @venue_name, address = @address, message = @message,
-                language = @language, updated_at = @updated_at
+                language = @language, practical_info = @practical_info,
+                address_after_reply = @address_after_reply, updated_at = @updated_at
           WHERE event_id = @event_id`,
       )
       .run({ event_id: eventId, ...contentParams(content), updated_at: toIsoText(updatedAt) })

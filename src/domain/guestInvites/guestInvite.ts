@@ -51,6 +51,8 @@ export class GuestInvite {
         address: null,
         message: null,
         language,
+        practicalInfo: [],
+        addressAfterReply: false,
       },
       updatedAt: now,
     })

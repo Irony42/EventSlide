@@ -3,6 +3,7 @@ import type { Result } from '../shared/result'
 import type { DomainError } from '../shared/errors'
 import {
   applyContentPatch,
+  contentEquals,
   restoreContent,
   type GuestInviteContent,
   type GuestInviteContentPatch,
@@ -17,6 +18,8 @@ const BLANK: GuestInviteContent = {
   address: null,
   message: null,
   language: 'fr',
+  practicalInfo: [],
+  addressAfterReply: false,
 }
 
 const START = '2026-12-13T18:00:00Z'
@@ -230,6 +233,50 @@ describe('guest invitation content', () => {
     expect(made.ok && made.value.startsAt?.toISOString()).toBe('2026-12-13T18:00:00.000Z')
   })
 
+  describe('practical information and the address kept for those who come (spec 33)', () => {
+    const dress = { kind: 'dress', text: 'Chic' }
+
+    it('applies a list of blocks, and leaves it as it was when the patch does not name it', () => {
+      const saved = applyContentPatch(BLANK, { practicalInfo: [dress] })
+      expect(saved.ok && saved.value.practicalInfo).toEqual([
+        { kind: 'dress', title: null, text: 'Chic', url: null },
+      ])
+      if (!saved.ok) return
+      const untouched = applyContentPatch(saved.value, { title: 'Fête' })
+      expect(untouched.ok && untouched.value.practicalInfo).toEqual(saved.value.practicalInfo)
+    })
+
+    it('passes a refused block on with its own code', () => {
+      expect(
+        code(applyContentPatch(BLANK, { practicalInfo: [{ ...dress, url: 'http://a.fr' }] })),
+      ).toBe('guestInvite.practicalUrlInvalid')
+    })
+
+    it('switches the address on and off, and refuses what is not a boolean', () => {
+      const on = applyContentPatch(BLANK, { addressAfterReply: true })
+      expect(on.ok && on.value.addressAfterReply).toBe(true)
+      if (!on.ok) return
+      expect(applyContentPatch(on.value, {}).ok && on.value.addressAfterReply).toBe(true)
+      const off = applyContentPatch(on.value, { addressAfterReply: false })
+      expect(off.ok && off.value.addressAfterReply).toBe(false)
+      expect(code(applyContentPatch(BLANK, { addressAfterReply: 'yes' }))).toBe(
+        'guestInvite.addressAfterReplyInvalid',
+      )
+    })
+
+    it('counts a change of either as a change, and the same values as none', () => {
+      const item = { kind: 'dress' as const, title: null, text: 'Chic', url: null }
+      expect(contentEquals(BLANK, { ...BLANK, practicalInfo: [item] })).toBe(false)
+      expect(contentEquals(BLANK, { ...BLANK, addressAfterReply: true })).toBe(false)
+      expect(
+        contentEquals(
+          { ...BLANK, practicalInfo: [item] },
+          { ...BLANK, practicalInfo: [{ ...item }] },
+        ),
+      ).toBe(true)
+    })
+  })
+
   describe('restoreContent (the read path never fails)', () => {
     const RAW = {
       title: 'Fête',
@@ -240,6 +287,8 @@ describe('guest invitation content', () => {
       address: 'Rue 1',
       message: 'Venez',
       language: 'it',
+      practicalInfo: null,
+      addressAfterReply: 0,
     }
 
     it('reads a healthy row as it is', () => {
@@ -273,6 +322,27 @@ describe('guest invitation content', () => {
         venueName: null,
         address: null,
         language: 'de',
+      })
+    })
+
+    it('reads the stored blocks and the switch back, leniently', () => {
+      const content = restoreContent(
+        {
+          ...RAW,
+          practicalInfo: [{ kind: 'stay', text: 'Hôtel' }, { kind: 'x' }],
+          addressAfterReply: 1,
+        },
+        'fr',
+      )
+      expect(content.practicalInfo).toEqual([
+        { kind: 'stay', title: null, text: 'Hôtel', url: null },
+      ])
+      expect(content.addressAfterReply).toBe(true)
+      expect(restoreContent({ ...RAW, addressAfterReply: true }, 'fr').addressAfterReply).toBe(true)
+      expect(restoreContent({ ...RAW, addressAfterReply: 7 }, 'fr').addressAfterReply).toBe(false)
+      expect(restoreContent(RAW, 'fr')).toMatchObject({
+        practicalInfo: [],
+        addressAfterReply: false,
       })
     })
 

@@ -248,6 +248,7 @@ const usecasesFor = (
     markHouseholdReminded: notWired,
     attachRsvpToHousehold: notWired,
     viewHousehold: notWired,
+    viewInviteAddress: notWired,
     countUnseenRsvps: async () => 0,
     listAnnouncements: notWired,
     createAnnouncement: notWired,

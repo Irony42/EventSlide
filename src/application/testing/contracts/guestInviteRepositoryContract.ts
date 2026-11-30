@@ -66,6 +66,12 @@ export const guestInviteRepositoryContract = (
         address: '1 rue de la Gare\n22100 Plouër',
         message: 'Venez comme vous êtes.\nOn mange à 20 h.',
         language: 'de',
+        practicalInfo: [
+          { kind: 'dress', text: 'Chic' },
+          { kind: 'gifts', text: 'Une cagnotte', url: 'https://www.leetchi.com/c/lea' },
+          { kind: 'other', title: 'Photos', text: 'Le mur ouvre à 20 h' },
+        ],
+        addressAfterReply: true,
       })
 
       await repo.create(invite)
@@ -92,6 +98,34 @@ export const guestInviteRepositoryContract = (
         address: null,
         message: null,
         language: 'fr',
+        practicalInfo: [],
+        addressAfterReply: false,
+      })
+    })
+
+    it('saves the practical blocks and the address switch with the rest of the text', async () => {
+      const blank = aGuestInvite({ eventId: 'evt-wedding' })
+      await repo.create(blank)
+      const edited = blank.withContent(
+        { practicalInfo: [{ kind: 'stay', text: 'Hôtel du port' }], addressAfterReply: true },
+        LATER,
+      )
+      if (!edited.ok) throw new Error('the fixture is refused')
+      await repo.saveContent(edited.value)
+      expect((await repo.findByEvent(WEDDING))?.content).toMatchObject({
+        practicalInfo: [{ kind: 'stay', title: null, text: 'Hôtel du port', url: null }],
+        addressAfterReply: true,
+      })
+
+      const cleared = edited.value.withContent(
+        { practicalInfo: [], addressAfterReply: false },
+        LATER,
+      )
+      if (!cleared.ok) throw new Error('the fixture is refused')
+      await repo.saveContent(cleared.value)
+      expect((await repo.findByEvent(WEDDING))?.content).toMatchObject({
+        practicalInfo: [],
+        addressAfterReply: false,
       })
     })
 

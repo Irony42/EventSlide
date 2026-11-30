@@ -741,6 +741,9 @@ export const guestInviteBody = z.strictObject({
   address: z.string().max(2_000).nullable().optional(),
   message: z.string().max(8_000).nullable().optional(),
   language: z.string().max(16).optional(),
+  // Spec 33: the blocks are judged one by one by the domain; only the size of the list is bounded here.
+  practicalInfo: z.array(z.unknown()).max(20).optional(),
+  addressAfterReply: z.boolean().optional(),
 })
 
 /**

@@ -198,6 +198,8 @@ describe('GET /api/events/:eventSlug/guest-invite', () => {
         address: null,
         message: null,
         language: 'de',
+        practicalInfo: [],
+        addressAfterReply: false,
         defaultTitle: 'Léa fête ses 40 ans',
         defaultStartsAt: '2026-12-13T18:00:00.000Z',
       },
@@ -276,7 +278,42 @@ describe('PUT /api/events/:eventSlug/guest-invite', () => {
     })
   })
 
+  it('saves the practical blocks and the address switch, and answers them (spec 33)', async () => {
+    const response = await (await signedIn(world, 'owner')).put(BASE).send({
+      ...PARTY,
+      practicalInfo: [
+        { kind: 'dress', text: 'Chic' },
+        { kind: 'gifts', text: 'Une cagnotte', url: 'https://www.leetchi.com/c/lea' },
+      ],
+      addressAfterReply: true,
+    })
+
+    expect(response.status).toBe(200)
+    expect(response.body.guestInvite).toMatchObject({
+      practicalInfo: [
+        { kind: 'dress', title: null, text: 'Chic', url: null },
+        { kind: 'gifts', title: null, text: 'Une cagnotte', url: 'https://www.leetchi.com/c/lea' },
+      ],
+      addressAfterReply: true,
+    })
+  })
+
   it.each([
+    [
+      'a practical link that is not https',
+      { practicalInfo: [{ kind: 'gifts', text: 'x', url: 'http://www.leetchi.com/c/lea' }] },
+      'guestInvite.practicalUrlInvalid',
+    ],
+    [
+      'a practical kind twice',
+      {
+        practicalInfo: [
+          { kind: 'dress', text: 'a' },
+          { kind: 'dress', text: 'b' },
+        ],
+      },
+      'guestInvite.practicalInfoInvalid',
+    ],
     ['a title of 81 characters', { title: 'x'.repeat(81) }, 'guestInvite.titleTooLong'],
     [
       'an end before the start',

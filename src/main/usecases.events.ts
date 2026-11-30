@@ -47,6 +47,7 @@ import { makeImportHouseholds } from '../application/usecases/guestRsvps/importH
 import { makeListHouseholds } from '../application/usecases/guestRsvps/listHouseholds'
 import { makeSaveHousehold } from '../application/usecases/guestRsvps/saveHousehold'
 import { makeViewHousehold } from '../application/usecases/guestRsvps/viewHousehold'
+import { makeViewInviteAddress } from '../application/usecases/guestRsvps/viewInviteAddress'
 import { makePurgeExpiredRsvps } from '../application/usecases/guestRsvps/purgeExpiredRsvps'
 import { makeGetRsvpForm } from '../application/usecases/guestRsvps/getRsvpForm'
 import { makeSaveRsvpForm } from '../application/usecases/guestRsvps/saveRsvpForm'
@@ -432,6 +433,13 @@ export const eventsUseCases = (
     invites: adapters.guestInvites,
     rsvps: adapters.guestRsvps,
     households: adapters.guestHouseholds,
+  }),
+  viewInviteAddress: makeViewInviteAddress({
+    events: adapters.events,
+    invites: adapters.guestInvites,
+    rsvps: adapters.guestRsvps,
+    households: adapters.guestHouseholds,
+    secrets: adapters.secretTokens,
   }),
   rotateJoinCode: makeRotateJoinCode({
     events: adapters.events,

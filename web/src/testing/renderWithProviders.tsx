@@ -301,6 +301,8 @@ export const aGuestInviteHost = (overrides: Partial<GuestInviteDto> = {}): Guest
   address: '12 quai de la Loire\n44000 Nantes',
   message: 'Apéro à 19 h.',
   language: 'fr',
+  practicalInfo: [],
+  addressAfterReply: false,
   defaultTitle: 'Camille & Sacha',
   defaultStartsAt: null,
   ...overrides,

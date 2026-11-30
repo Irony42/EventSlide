@@ -172,6 +172,7 @@ describe('GET /api/i/:token', () => {
       venueName: 'Salle des fêtes',
       address: '1 rue de la Gare',
       message: 'Venez comme vous êtes.',
+      practicalInfo: [],
       language: 'de',
       accentHue: 305,
       joinUrl: '/join/H7K2QM',

@@ -13,7 +13,7 @@ import {
   guestRsvpCreateBody,
   absentNoteBody,
 } from '../schemas/requestSchemas'
-import type { GuestAbsentNoteResponseDto } from '../presenters/dto'
+import type { GuestAbsentNoteResponseDto, GuestInviteAddressDto } from '../presenters/dto'
 import type { HttpUseCases, RouteDeps } from '../useCases'
 
 /**
@@ -53,6 +53,7 @@ export interface GuestRsvpPublicRouteDeps extends Omit<RouteDeps, 'usecases'> {
     | 'deleteOwnRsvp'
     | 'viewHousehold'
     | 'postAbsentNote'
+    | 'viewInviteAddress'
   >
   /** One instance for the three writes: built once by `server.ts`. */
   readonly rsvpWriteLimiters: readonly RequestHandler[]
@@ -123,6 +124,29 @@ export const guestRsvpPublicRoutes = ({
 
       sendResult(res, result, (response, viewed) =>
         sendJson(response, toGuestHouseholdResponseDto(viewed)),
+      )
+    }),
+  )
+
+  /**
+   * The address a host keeps for those who come (spec 33): asked with the key to a "yes" or "maybe"
+   * reply (`X-Rsvp-Token` or `X-Household-Token`), under the page's read limiter. `200 { address }`.
+   */
+  router.get(
+    '/i/:token/address',
+    read,
+    asyncHandler(async (req, res) => {
+      const token = tokenOf(req)
+      if (token === null) return sendError(res, notAvailable())
+
+      const result = await usecases.viewInviteAddress({
+        token,
+        editToken: editTokenOf(req),
+        householdToken: householdTokenOf(req),
+      })
+
+      sendResult(res, result, (response, { address }) =>
+        sendJson(response, { address } satisfies GuestInviteAddressDto),
       )
     }),
   )

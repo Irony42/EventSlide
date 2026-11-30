@@ -36,6 +36,15 @@ export interface RsvpQuestion {
 export interface RsvpMoment {
   readonly id: string
   readonly label: string
+  /**
+   * The programme (spec 33), each part absent when the host gave none. `day` counts from the
+   * invitation's first day (1 is the next day, never 0: the first day is the absence of it), so a
+   * new date for the invitation moves the programme with it; `time` is `HH:MM` in the
+   * invitation's zone; `place` is a venue's **name**, shown even when the address is kept back.
+   */
+  readonly day?: number
+  readonly time?: string
+  readonly place?: string
 }
 
 export interface RsvpForm {

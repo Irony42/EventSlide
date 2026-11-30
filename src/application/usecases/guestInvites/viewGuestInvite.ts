@@ -1,4 +1,6 @@
 import type { EventLanguage } from '../../../domain/events/eventLanguage'
+import { addressHeldBack } from '../../../domain/guestInvites/addressReveal'
+import type { PracticalInfoItem } from '../../../domain/guestInvites/practicalInfo'
 import { GuestInviteToken } from '../../../domain/guestInvites/guestInviteToken'
 import { servedInviteOf, type ServedInvite } from '../../../domain/guestInvites/inviteStateOf'
 import { DomainError } from '../../../domain/shared/errors'
@@ -28,8 +30,13 @@ import { stateOfOpened } from '../guestRsvps/publicRsvpAccess'
  * What the answer holds depends on the state, and nothing more is ever put in it:
  * - `upcoming`: the details;
  * - `joinable`: the details and **the join code**, which is not exposed at any other time;
- * - `over`: the title, the date and the place's name, **no address and no word**: a closed event
- *   may be kept for years, and its address has no business staying readable behind a link.
+ * - `over`: the title, the date and the place's name, **no address, no word and no practical
+ *   information**: a closed event may be kept for years, and its address has no business staying
+ *   readable behind a link.
+ *
+ * **The address kept for those who come** (spec 33): while a guest may still answer and the host
+ * asked for it (`addressHeldBack`), the answer carries no `address` and says `addressHidden: true`; a
+ * guest whose reply opens it asks `viewInviteAddress`.
  */
 
 /**
@@ -77,6 +84,10 @@ export interface GuestInviteView {
   readonly address?: string | null
   /** Absent once the event is over. */
   readonly message?: string | null
+  /** Present, and `true`, only when the address is kept for those who answer (spec 33). */
+  readonly addressHidden?: true
+  /** The host's practical blocks (spec 33). Absent once the event is over. */
+  readonly practicalInfo?: readonly PracticalInfoItem[]
   readonly language: EventLanguage
   /**
    * The event's accent, in degrees on the hue circle: the **one** field of its look the page wears
@@ -167,7 +178,16 @@ export const makeViewGuestInvite =
     }
     if (served.state === 'over') return ok(base)
 
-    const details = { ...base, address: content.address, message: content.message }
+    const held = addressHeldBack({
+      addressAfterReply: content.addressAfterReply,
+      rsvpState: state,
+    })
+    const details = {
+      ...base,
+      ...(held ? { addressHidden: true as const } : { address: content.address }),
+      message: content.message,
+      practicalInfo: content.practicalInfo,
+    }
     return ok(
       served.state === 'joinable' ? { ...details, joinCode: event.joinCode.value } : details,
     )
