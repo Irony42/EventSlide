@@ -20,6 +20,71 @@ In an entry:
   you set it, a new warning at boot, a default that is opt-in for now.
 - `### Deprecated` lists what a later major will remove.
 
+## [3.20.0] - 2026-11-30
+
+Everything merged to `main` after the tag `v3.19.0`: pull requests #584 to #586, #588, #589 and #591 to #595 (10 pull
+requests: the mails to the host as #584, #586, #588, #589 and #591 to #594, a fix of self-service signup as #595, and
+the README as #585). This is a minor release with one theme: the box now writes to the people who run events on it,
+never to their guests. Every mail needs a working mail relay (`SMTP_URL`); a box without one sends nothing and
+behaves as before. One migration, 043 (`host_announcements`), applied at start-up. No new setting.
+
+### Hosts and moderators
+
+- **A warning before the guests' replies are erased** (#584). Seven days and one day before the replies of an event
+  are erased, its owners get a mail with the date and the number of replies, so the caterer's list can be downloaded
+  in time. It cannot be switched off, like the warning before an album is deleted.
+- **Security mails** (#586). Changing or resetting the password, turning two-step verification on or off, renewing the
+  recovery codes, an account switched off or back on by the operator, and an account deleted (by the operator or by its
+  owner) each send one mail to the account. The first five carry a link to the password-reset page, for when it was not
+  you. They cannot be switched off.
+- **Mails about the replies** (#588). A reminder three days before the deadline while households of the guest list have
+  not answered, a summary once the deadline closed the replies (adults, children, menus, diets counted), and a notice
+  when every place is taken. On the "Replies" page, "Get a summary by e-mail (at most one a day)" adds a daily summary,
+  event by event. Figures only: no guest's name, diet or message is ever in a mail.
+- **Mails about the life of an event** (#589). An archive, a photo book or a highlight film that is ready, or could not
+  be made, when it took more than two minutes; twelve hours after the event closes, its figures and the day its album will
+  be deleted; the wall about to close within 24 hours; an invitation to moderate accepted.
+- **When they leave** (#584, #588, #589). The mails of the periodic checks (the warning before the replies are erased,
+  the reply mails, the event's figures, the wall closing) leave between 08:00 and 21:00 in the invitation's time zone,
+  the daily summary from 09:00; a notice that came too late to be useful (after an update, for instance) is dropped
+  rather than sent. The security mails, the long-job and accepted-invitation mails and the operator's mails leave at
+  once.
+- **"Security and e-mails"** (#591). The account menu entry is renamed, and the page has an "E-mails" section with two
+  switches, "Guests’ replies" and "Life of your events", on by default. The entry also shows on a box with a mail relay
+  but no two-step verification key.
+
+### Operators
+
+- **"Tell the host"** (#593). The dialogs that take down a photo, a guestbook message or an event, and those that
+  suspend, resume or end a client's engagement, carry "Tell the host" (ticked) and "Reason for the host", separate from
+  the reason written to the log. The mail names the event, the day and your reason, never the content; with
+  `OPERATOR_CONTACT_EMAIL` set, the host can answer it.
+- **Announcements to hosts** (#594). A new "Announcements" page of the site console writes one mail to every owner of a
+  space, once per address: a change of terms, of a sub-processor, the end of the service. It asks for the second factor,
+  refuses the same words twice within ten minutes, and sends by batches within `MAIL_FOLLOWUP_MAX_PER_DAY`.
+- **Signup in `open` mode no longer waits for you** (#595). In 3.19.0 the disk guard asked every disk for 5 GB per
+  client, the database's included, so on a box whose database has a small volume of its own every signup was held for
+  approval. The room a client is promised is now counted on the media disk only; the database's disk keeps
+  `MIN_FREE_DISK_BYTES`.
+
+### Under the hood
+
+- An end-to-end journey and an integration test on the real container cover these mails, whose rules ADR 0019 (added
+  in 3.19.0) records (#592), and an end-to-end check of the operator console that failed one run in five is fixed
+  (#593). The README describes the hosted instance's signup (#585).
+
+### Behaviour changes to check before upgrading
+
+- **One migration**, 043 (`host_announcements`): two new tables, nothing existing is rewritten. Back up before
+  upgrading, as for any release.
+- **With a mail relay, the box starts writing to its hosts** after the update. `HOST_MAIL_NOTICES=off` stops the
+  follow-up mails for the whole box; the security mails, the warning before the replies are erased and the operator's
+  mails are not stopped by it. `MAIL_FOLLOWUP_MAX_PER_DAY` caps the day's mails that can wait: set it under your
+  relay's daily quota. An account whose address does not exist will make the relay bounce. Details in
+  [docs/UPGRADING.md](docs/UPGRADING.md#upgrading-to-320).
+- **An existing script that calls the operator routes** (take-downs, suspend, resume, offboard) now writes to the host
+  unless it sends `notifyHost: false`.
+
 ## [3.19.0] - 2026-11-27
 
 Everything merged to `main` after the tag `v3.18.0`: pull requests #563, #565 to #567 and #569 to #583 (19 pull
