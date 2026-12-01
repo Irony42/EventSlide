@@ -34,7 +34,8 @@ export const migration045: Migration = {
       ALTER TABLE photos ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0 CHECK (is_test IN (0, 1));
       ALTER TABLE guests ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0 CHECK (is_test IN (0, 1));
       CREATE INDEX IF NOT EXISTS idx_photos_test ON photos (event_id) WHERE is_test = 1;
-      CREATE INDEX IF NOT EXISTS idx_guests_test ON guests (event_id) WHERE is_test = 1;
+      -- At most one rehearsal guest per event: two phones racing on one key cannot both join.
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_guests_test ON guests (event_id) WHERE is_test = 1;
 
       DROP INDEX IF EXISTS idx_photos_event_hash;
       CREATE UNIQUE INDEX IF NOT EXISTS idx_photos_event_hash
