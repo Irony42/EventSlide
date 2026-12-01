@@ -527,11 +527,10 @@ export const makeGetWallPlaylist =
     const souvenirCount = needsSouvenirs ? published : null
     const readyCount = waiting ? published : null
 
-    // The wall served the rehearsal's photograph: the checklist's line, and "you see it on the wall".
-    if (audience === 'room') {
-      const shown = page.items.find((photo) => photo.isTest && inPlaylist.has(photo.id))
-      if (shown !== undefined) await preparation?.markTestWallServed(event.id, now, shown.createdAt)
-    }
+    // The wall served the rehearsal's photograph: the checklist's line, and "you see it on the wall". A guest's
+    // feed is never handed one (its page excludes the rehearsal), so only a room can ever be here.
+    const shown = page.items.find((photo) => photo.isTest && inPlaylist.has(photo.id))
+    if (shown !== undefined) await preparation?.markTestWallServed(event.id, now, shown.createdAt)
 
     return ok({
       event,

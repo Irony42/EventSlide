@@ -903,6 +903,62 @@ describe('openStream', () => {
     })
   })
 
+  describe('the preparation wall of a draft (spec 38)', () => {
+    const draft = (over: object = {}): void => {
+      world.events.seed(
+        Event.restore({ ...anEvent({ id: WEDDING, status: 'draft' }).toProps(), ...over }),
+      )
+    }
+
+    it('holds a draft’s stream open, however many beats pass', async () => {
+      draft()
+      const sink = open()
+
+      await vi.advanceTimersByTimeAsync(15_000 * 4)
+
+      expect(sink.writableEnded).toBe(false)
+    })
+
+    it('ends it at the first beat after the draft is archived', async () => {
+      draft()
+      const sink = open()
+      await vi.advanceTimersByTimeAsync(15_000)
+      const event = await world.events.findById(asEventId(WEDDING))
+      const archived = event?.archive(AT)
+      if (archived === undefined || !archived.ok) throw new Error('fixture rejected')
+      await world.events.save(archived.value)
+
+      await vi.advanceTimersByTimeAsync(15_000)
+
+      expect(sink.writableEnded).toBe(true)
+    })
+
+    it('ends it at the first beat after the operator takes the draft down, or its client is suspended', async () => {
+      draft()
+      const sink = open()
+      await vi.advanceTimersByTimeAsync(15_000)
+      await world.events.setTakenDown(asEventId(WEDDING), AT)
+
+      await vi.advanceTimersByTimeAsync(15_000)
+
+      expect(sink.writableEnded).toBe(true)
+    })
+
+    it('keeps the stream open when the doors open: a live wall is served too', async () => {
+      draft()
+      const sink = open()
+      await vi.advanceTimersByTimeAsync(15_000)
+      const event = await world.events.findById(asEventId(WEDDING))
+      const live = event?.transitionTo('live', AT, null)
+      if (live === undefined || !live.ok) throw new Error('fixture rejected')
+      await world.events.save(live.value)
+
+      await vi.advanceTimersByTimeAsync(15_000 * 2)
+
+      expect(sink.writableEnded).toBe(false)
+    })
+  })
+
   describe('is authorised again at every beat (G2-14, plan item A-22)', () => {
     const CLIENT = 'client-frozen'
 

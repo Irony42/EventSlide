@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { Event } from '../../../domain/events/event'
 import { asGuestId, asPhotoId } from '../../../domain/shared/ids'
 import { Slug } from '../../../domain/shared/slug'
-import { AT, aGuest, anEvent, aPhoto, atPlus } from '../../testing/builders'
+import {
+  AT,
+  aGuest,
+  aGuestbookEntry,
+  aMission,
+  anEvent,
+  aPhoto,
+  atPlus,
+} from '../../testing/builders'
 import { CapturingLogger } from '../../testing/capturingLogger'
 import { FakeAnnouncementRepository } from '../../testing/fakeAnnouncementRepository'
 import { FakeChallengeRepository } from '../../testing/fakeChallengeRepository'
@@ -256,8 +264,18 @@ describe('getWallPlaylist: the rehearsal', () => {
     status: 'draft' | 'live' = 'draft',
     photoStatus: 'pending' | 'published' = 'published',
   ) => {
-    const s = await rehearsalScene({ status, slug: 'camille-et-sacha' })
+    const s = await rehearsalScene({
+      status,
+      slug: 'camille-et-sacha',
+      settings: { allowGuestbook: true, guestbookOnWall: true },
+    })
     const made = await s.seedRehearsal(REHEARSAL_EVENT, { status: photoStatus })
+    const missions = new FakeMissionRepository(s.photos).seed(
+      aMission({ id: 'mission-1', eventId: 'evt-wedding', prompt: 'Le gâteau' }),
+    )
+    const guestbook = new FakeGuestbookRepository().seed(
+      aGuestbookEntry({ id: 'entry-1', eventId: 'evt-wedding', moderation: 'auto' }),
+    )
     s.guests.seed(aGuest({ id: 'guest-real', eventId: 'evt-wedding' }))
     s.photos.seed(
       aPhoto({
@@ -273,8 +291,8 @@ describe('getWallPlaylist: the rehearsal', () => {
       events: s.events,
       photos: s.photos,
       guests: s.guests,
-      missions: new FakeMissionRepository(s.photos),
-      guestbook: new FakeGuestbookRepository(),
+      missions,
+      guestbook,
       challenges: new FakeChallengeRepository(s.photos),
       announcements: new FakeAnnouncementRepository(),
       clock: s.clock,
@@ -298,6 +316,7 @@ describe('getWallPlaylist: the rehearsal', () => {
 
     expect(view.ok && view.value.preparation).toBe(true)
     expect(view.ok && view.value.playlist.items).toEqual([made.photoId])
+    // The host's prompt and the guests' messages are the evening's, not the rehearsal's.
     expect(view.ok && [view.value.missions, view.value.guestbook, view.value.challenge]).toEqual([
       [],
       null,
@@ -314,6 +333,9 @@ describe('getWallPlaylist: the rehearsal', () => {
     const view = await ask('room')
 
     expect(view.ok && view.value.preparation).toBe(false)
+    // The control of the draft's blanking: the same wall, live, carries the prompt and the message.
+    expect(view.ok && view.value.missions).toHaveLength(1)
+    expect(view.ok && view.value.guestbook).not.toBeNull()
     expect(view.ok && [...view.value.playlist.items].sort()).toEqual([
       'photo-test-evt-wedding',
       'real',

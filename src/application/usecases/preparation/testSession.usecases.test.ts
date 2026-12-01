@@ -353,6 +353,22 @@ describe('checkTestToken', () => {
     ])
   })
 
+  it('never hashes a key longer than any this box mints', async () => {
+    const { deps } = await setup()
+    let hashed = 0
+    const counting = {
+      verify: (token: string, digest: string): boolean => {
+        hashed += 1
+        return deps.secretTokens.verify(token, digest)
+      },
+    }
+
+    await checkTestToken({ ...deps, secretTokens: counting }, REHEARSAL_EVENT, 'x'.repeat(129))
+    await checkTestToken({ ...deps, secretTokens: counting }, REHEARSAL_EVENT, 'good')
+
+    expect(hashed).toBe(1)
+  })
+
   it('refuses another event’s key, and the key of an event with no session', async () => {
     const { deps } = await setup()
 
