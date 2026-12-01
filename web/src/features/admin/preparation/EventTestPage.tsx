@@ -71,7 +71,19 @@ export function EventTestPage() {
           </p>
         ) : null
       ) : rehearsal.ended === null ? (
-        <Steps slug={event.slug} auto={event.settings.moderation === 'auto'} rehearsal={rehearsal} />
+        <>
+          {event.status === 'live' && event.settings.moderation === 'auto' ? (
+            // The doors are open and nothing holds the photograph back: say it before the host starts.
+            <Notice tone="warning" variant="boxed" role="status">
+              {t.preparation.test.liveAutoWarning}
+            </Notice>
+          ) : null}
+          <Steps
+            slug={event.slug}
+            auto={event.settings.moderation === 'auto'}
+            rehearsal={rehearsal}
+          />
+        </>
       ) : (
         <div className={styles['ended']}>
           <Notice tone="success" variant="boxed" role="status">
@@ -155,19 +167,35 @@ function Steps({
     <ol className={styles['steps']}>
       <Step index={1} title={t.preparation.test.wallTitle} done={wallSeen}>
         {wallSeen ? <p>{t.preparation.test.wallSeen}</p> : null}
-        <div className={styles['actions']}>
-          {phone ? (
-            <Button variant="secondary" block onClick={() => void copy('wall', wallUrl)}>
-              {t.preparation.test.wallCopy}
+        {running ? (
+          <>
+            <div className={styles['actions']}>
+              {phone ? (
+                <Button variant="secondary" block onClick={() => void copy('wall', wallUrl)}>
+                  {t.preparation.test.wallCopy}
+                </Button>
+              ) : (
+                <a className={styles['linkButton']} href={wallUrl} target="_blank" rel="noopener">
+                  {t.preparation.test.wallOpen}
+                  <VisuallyHidden> ({t.about.opensInNewTab})</VisuallyHidden>
+                </a>
+              )}
+            </div>
+            {phone ? <p className={styles['hint']}>{t.preparation.test.wallPhoneHint}</p> : null}
+          </>
+        ) : (
+          <>
+            <p>{t.preparation.test.wallNeedsTest}</p>
+            <Button
+              variant="primary"
+              block={phone}
+              loading={rehearsal.isPending('start')}
+              onClick={() => void rehearsal.start()}
+            >
+              {t.preparation.test.start}
             </Button>
-          ) : (
-            <a className={styles['linkButton']} href={wallUrl} target="_blank" rel="noopener">
-              {t.preparation.test.wallOpen}
-              <VisuallyHidden> ({t.about.opensInNewTab})</VisuallyHidden>
-            </a>
-          )}
-        </div>
-        {phone ? <p className={styles['hint']}>{t.preparation.test.wallPhoneHint}</p> : null}
+          </>
+        )}
         {copied === 'wall' ? (
           <p className={styles['hint']} role="status">
             {t.preparation.test.wallCopied}
@@ -178,7 +206,7 @@ function Steps({
       <Step index={2} title={t.preparation.test.sendTitle} done={sent}>
         {session === null ? (
           running ? (
-            <Notice tone="info" variant="boxed">
+            <Notice tone="warning" variant="boxed">
               {t.preparation.test.linkLost}
             </Notice>
           ) : null
@@ -225,14 +253,14 @@ function Steps({
           </div>
         )}
         <p className={styles['erased']}>{t.preparation.test.erasedNotice}</p>
-        {testState === 'none' || testState === 'rejected' ? (
+        {testState === 'rejected' ? (
           <Button
             variant="primary"
             block={phone}
             loading={rehearsal.isPending('start')}
             onClick={() => void rehearsal.start()}
           >
-            {testState === 'rejected' ? t.preparation.test.restart : t.preparation.test.start}
+            {t.preparation.test.restart}
           </Button>
         ) : null}
       </Step>

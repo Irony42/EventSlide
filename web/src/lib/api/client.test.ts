@@ -105,12 +105,17 @@ const recorder: Transport = {
   upload: async <T>(
     path: string,
     form: FormData,
-    handlers?: { onProgress?: (progress: UploadProgress) => void; signal?: AbortSignal },
+    handlers?: {
+      onProgress?: (progress: UploadProgress) => void
+      signal?: AbortSignal
+      headers?: Readonly<Record<string, string>>
+    },
   ): Promise<T> => {
     calls.push({
       verb: 'upload',
       path,
       form,
+      ...(handlers?.headers ? { headers: handlers.headers } : {}),
       ...(handlers?.onProgress ? { onProgress: handlers.onProgress } : {}),
       ...(handlers?.signal ? { signal: handlers.signal } : {}),
     })
@@ -574,6 +579,18 @@ const ENDPOINTS: readonly EndpointCase[] = [
     verb: 'del',
     path: `/api/events/${SLUG}/preparation/dismiss`,
     invoke: (client) => client.reopenPreparation(SLUG),
+  },
+  {
+    name: 'startTestSession',
+    verb: 'post',
+    path: `/api/events/${SLUG}/preparation/test`,
+    invoke: (client) => client.startTestSession(SLUG),
+  },
+  {
+    name: 'endTestSession',
+    verb: 'del',
+    path: `/api/events/${SLUG}/preparation/test`,
+    invoke: (client) => client.endTestSession(SLUG),
   },
   {
     name: 'requestReel',
@@ -1407,6 +1424,32 @@ describe('every endpoint addresses the documented method and path', () => {
   })
 })
 
+describe('the rehearsal’s guest (spec 38)', () => {
+  it('sends the key in the body of the arrival, and nothing for a real guest', async () => {
+    await subject().join('H7K2QM', null, 'the-key')
+    expect(only().body).toEqual({ joinCode: 'H7K2QM', displayName: null, testToken: 'the-key' })
+  })
+
+  it('does not name a key for a real guest', async () => {
+    await subject().join('H7K2QM', 'Léa')
+    expect(only().body).toEqual({ joinCode: 'H7K2QM', displayName: 'Léa' })
+  })
+})
+
+describe('the wall’s reader (spec 38)', () => {
+  it('says nothing about who reads by default: the server answers a guest’s feed', async () => {
+    await subject().wall(SLUG)
+
+    expect(only().query).toBeUndefined()
+  })
+
+  it('asks for the room by name when the projector reads', async () => {
+    await subject().wall(SLUG, undefined, 'room')
+
+    expect(only().query).toEqual({ audience: 'room' })
+  })
+})
+
 describe('event scoping', () => {
   it('escapes a slug that contains a path separator', async () => {
     await subject().wall('gala/autre')
@@ -1831,6 +1874,16 @@ describe('the multipart upload', () => {
       .form?.getAll('photos')
       .map((part) => (part instanceof File ? part.name : ''))
     expect(names).toEqual(['un.jpg', 'deux.jpg'])
+  })
+
+  it('sends the rehearsal’s key as X-Test-Token, and no header for a real upload', async () => {
+    await subject().uploadPhotos(SLUG, { files: [aFile('un.jpg')], testToken: 'the-key' })
+    expect(only().headers).toEqual({ 'x-test-token': 'the-key' })
+  })
+
+  it('sends no extra header for a real guest’s upload', async () => {
+    await subject().uploadPhotos(SLUG, { files: [aFile('un.jpg')] })
+    expect(only().headers).toBeUndefined()
   })
 
   it('sends the caption the guest wrote', async () => {

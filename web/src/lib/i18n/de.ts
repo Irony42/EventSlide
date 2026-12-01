@@ -4408,6 +4408,10 @@ export const de: UiText = {
       wallCopied: 'Link zur Wand kopiert',
       wallPhoneHint:
         'Ein Telefon ist nicht der Bildschirm: Senden Sie diesen Link an den Computer, der als Bildschirm dient.',
+      wallNeedsTest:
+        'Die Wand einer Feier in Vorbereitung öffnet sich nur während eines Tests: Starten Sie ihn zuerst.',
+      liveAutoWarning:
+        'Ihre Feier ist geöffnet und die Moderation ist automatisch: Das Testfoto erscheint an der öffentlichen Wand, vor allen Augen, bis Sie fertig sind.',
       sendTitle: 'Senden Sie ein Foto mit Ihrem Telefon',
       start: 'Test starten',
       restart: 'Neu beginnen',
@@ -4569,6 +4573,8 @@ export const de: UiText = {
     appearance: 'Erscheinungsbild der Veranstaltung',
     print: 'Tischkarten und Plakat',
     eventBook: 'Fotobuch',
+    eventTest: 'Meine Feier testen',
+    guestTest: 'Testfoto',
     join: 'Der Feier beitreten',
     upload: 'Fotos senden',
     feed: 'Fotos des Abends',

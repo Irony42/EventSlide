@@ -4324,6 +4324,10 @@ export const it: UiText = {
       wallCopied: 'Link dello schermo copiato',
       wallPhoneHint:
         'Un telefono non è lo schermo: invia questo link al computer che farà da schermo.',
+      wallNeedsTest:
+        'Lo schermo di un evento in preparazione si apre solo durante una prova: avviala prima.',
+      liveAutoWarning:
+        'Il tuo evento è aperto e la moderazione è automatica: la foto di prova comparirà sullo schermo pubblico, davanti a tutti, finché non hai finito.',
       sendTitle: 'Invia una foto con il tuo telefono',
       start: 'Avvia la prova',
       restart: 'Ricomincia',
@@ -4485,6 +4489,8 @@ export const it: UiText = {
     appearance: 'Aspetto dell’evento',
     print: 'Segnaposto e locandina',
     eventBook: 'Fotolibro',
+    eventTest: 'Prova il mio evento',
+    guestTest: 'Foto di prova',
     join: 'Entri nella serata',
     upload: 'Invio di foto',
     feed: 'Foto della serata',

@@ -84,6 +84,15 @@ const retry = async (): Promise<void> => {
 }
 
 describe('useWallPlaylist', () => {
+  it('says it is the room that reads: only a projector sees the rehearsal’s photograph (spec 38)', async () => {
+    const api = fakeApi({ wall: reads(aWall('Camille', 'r1')) })
+
+    renderWithProviders(<Probe slug="camille-et-sacha" />, { api })
+    await waitFor(() => expect(api.wall).toHaveBeenCalled())
+
+    expect(api.wall).toHaveBeenCalledWith('camille-et-sacha', expect.any(AbortSignal), 'room')
+  })
+
   it('asks for nothing at all when the route carries no event', async () => {
     const api = fakeApi()
 

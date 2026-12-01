@@ -517,6 +517,17 @@ export function WallPage() {
     >
       {stackEnd ? null : noticesRegion}
 
+      {/* A draft's wall, served for the rehearsal (spec 38): the room is told, in words, that it is not the evening. */}
+      {wall?.preparation === true ? (
+        <p
+          className={styles['preparationBanner']}
+          role="status"
+          data-testid="wall-preparation-banner"
+        >
+          {text.preparation.wallBanner}
+        </p>
+      ) : null}
+
       {wall === null ? (
         <div className={styles['centre']}>
           {loading ? (

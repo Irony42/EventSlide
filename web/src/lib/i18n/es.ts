@@ -4353,6 +4353,10 @@ export const es: UiText = {
       wallCopied: 'Enlace de la pantalla copiado',
       wallPhoneHint:
         'Un teléfono no es la pantalla: envíe este enlace al ordenador que hará de pantalla.',
+      wallNeedsTest:
+        'La pantalla de un evento en preparación solo se abre durante una prueba: empiécela primero.',
+      liveAutoWarning:
+        'Su evento está abierto y la moderación es automática: la foto de prueba aparecerá en la pantalla pública, delante de todos, hasta que termine.',
       sendTitle: 'Envíe una foto con su teléfono',
       start: 'Empezar la prueba',
       restart: 'Empezar de nuevo',
@@ -4514,6 +4518,8 @@ export const es: UiText = {
     appearance: 'Apariencia del evento',
     print: 'Tarjetas de mesa y cartel',
     eventBook: 'Libro de fotos',
+    eventTest: 'Probar mi evento',
+    guestTest: 'Foto de prueba',
     join: 'Únase a la fiesta',
     upload: 'Envío de fotos',
     feed: 'Fotos de la velada',

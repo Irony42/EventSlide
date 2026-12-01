@@ -89,6 +89,18 @@ describe('ModerationPage', () => {
     expect(within(cardOf('Sacha')).queryByText(fr.channels.viaTelegram)).toBeNull()
   })
 
+  it('marks the rehearsal’s photograph with a "Test" pill, and no other (spec 38)', async () => {
+    const api = fakeApi({
+      moderationQueue: vi.fn(async () => queueOf([lea({ isTest: true }), sacha()])),
+    })
+
+    renderConsole(api)
+    await screen.findByRole('article', { name: fr.moderation.photoOf('Léa') })
+
+    expect(within(cardOf('Léa')).getByText(fr.preparation.testPill)).toBeInTheDocument()
+    expect(within(cardOf('Sacha')).queryByText(fr.preparation.testPill)).toBeNull()
+  })
+
   it('shows a wait while the first queue is loading', () => {
     const api = fakeApi({
       moderationQueue: vi.fn(() => new Promise<ModerationQueueResponse>(() => {})),

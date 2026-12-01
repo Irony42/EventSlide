@@ -264,3 +264,18 @@
 .scene[data-fading='true'] {
   opacity: 0;
 }
+
+/* The preparation mode's banner (spec 38): fixed over the top, above every layer but a dialog. */
+.preparationBanner {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: var(--z-wall-announcement);
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  background: var(--warning);
+  color: var(--surface-base);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  text-align: center;
+}

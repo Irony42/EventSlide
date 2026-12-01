@@ -4266,6 +4266,10 @@ export const en: UiText = {
       wallCopied: 'Wall link copied',
       wallPhoneHint:
         'A phone is not the screen: send this link to the computer that will be the screen.',
+      wallNeedsTest:
+        'The wall of an event being prepared only opens during a test: start it first.',
+      liveAutoWarning:
+        'Your event is open and moderation is automatic: the test photo will appear on the public wall, in front of everybody, until you are done.',
       sendTitle: 'Send a photo with your phone',
       start: 'Start the test',
       restart: 'Start again',
@@ -4426,6 +4430,8 @@ export const en: UiText = {
     appearance: 'Event appearance',
     print: 'Table cards and poster',
     eventBook: 'Photo book',
+    eventTest: 'Test my event',
+    guestTest: 'Test photo',
     join: 'Join the event',
     upload: 'Send photos',
     feed: 'Photos from the evening',

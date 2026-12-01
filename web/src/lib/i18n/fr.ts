@@ -5051,6 +5051,10 @@ export const fr = {
       wallCopied: 'Lien du mur copié',
       wallPhoneHint:
         'Un téléphone n’est pas l’écran\u00a0: envoyez ce lien à l’ordinateur qui servira d’écran.',
+      wallNeedsTest:
+        'Le mur d’un évènement en préparation ne s’ouvre que pendant un test\u00a0: démarrez-le d’abord.',
+      liveAutoWarning:
+        'Votre évènement est ouvert et la modération est automatique\u00a0: la photo de test apparaîtra sur le mur public, devant tout le monde, jusqu’à ce que vous ayez fini.',
       sendTitle: 'Envoyez une photo avec votre téléphone',
       start: 'Démarrer le test',
       restart: 'Recommencer',
@@ -5212,6 +5216,8 @@ export const fr = {
     appearance: 'Apparence de l’évènement',
     print: 'Cartes de table et affiche',
     eventBook: 'Livre photo',
+    eventTest: 'Tester mon événement',
+    guestTest: 'Photo de test',
     join: 'Rejoindre la soirée',
     upload: 'Envoi de photos',
     feed: 'Les photos de la soirée',

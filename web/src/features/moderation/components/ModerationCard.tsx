@@ -110,6 +110,8 @@ export function ModerationCard({
         <Badge tone={TONE[photo.status]}>{STATE_LABEL[photo.status]}</Badge>
         {/* Spec 27: where the photograph came from, when it was not a phone. A badge, never the sender. */}
         {photo.via === 'telegram' ? <Badge tone="neutral">{t.channels.viaTelegram}</Badge> : null}
+        {/* Spec 38: the rehearsal's photograph, which the guide asks the host to decide like any other. */}
+        {photo.isTest === true ? <Badge tone="accent">{t.preparation.testPill}</Badge> : null}
       </div>
 
       <button
