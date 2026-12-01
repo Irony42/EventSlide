@@ -822,10 +822,21 @@ describe('openStream', () => {
   })
 
   describe('what the handler records of a held stream (spec 38)', () => {
+    const MODERATOR = asUserId('moderator-id')
+
     const throughHandler = async (channel: 'wall' | 'moderation', record: () => Promise<void>) => {
+      // A member who still holds a place, so the console's stream is not closed at its first beat
+      // for want of one: what is asserted is that it is not a screen, not that it ended.
+      world.users.seed(aUser({ id: 'moderator-id', email: 'moderateur@example.test' }))
+      world.memberships.seed({
+        eventId: asEventId(WEDDING),
+        userId: MODERATOR,
+        role: 'moderator',
+        grantedAt: AT,
+      })
       const event = await world.events.findById(asEventId(WEDDING))
       const request = {
-        context: { event, user: { userId: 'nobody' }, logger: world.deps.logger },
+        context: { event, user: { userId: MODERATOR }, logger: world.deps.logger },
         get: () => undefined,
       } as unknown as Request
       streamHandler(
