@@ -52,6 +52,7 @@ import { useTimingOverrides } from './hooks/useTimingOverrides'
 import { useWallOwner } from './hooks/useWallOwner'
 import { useWakeLock } from './hooks/useWakeLock'
 import { useWallKeyboard } from './hooks/useWallKeyboard'
+import { useWallRemoval } from './hooks/useWallRemoval'
 import { useWallPlaylist } from './hooks/useWallPlaylist'
 import { useRevealSwitch } from './hooks/useRevealSwitch'
 import { awaitsReveal } from './revealGate'
@@ -273,6 +274,8 @@ export function WallPage() {
     hold: cardUp,
     freshLane: wall?.freshLane !== false,
   })
+  // Spec 39: `X` and `Z`, the owner's only (the handlers are absent for everybody else).
+  const removal = useWallRemoval(eventSlug, owner !== null, slideshow.current)
   // The mixed wall (spec 09): which half the room is on, from the server's clock. One slideshow
   // cursor serves both halves; the phase never touches it (rule 7).
   const reducedMotion = usePrefersReducedMotion()
@@ -332,7 +335,7 @@ export function WallPage() {
   const closeHelp = useCallback(() => setHelpOpen(false), [])
   // `R` is listed only for the owner, who is the only one it does anything for (spec 13, rule 13).
   const shortcutsHelp = `${text.wall.shortcutsHint} ${layoutOrderHint(text)} ${text.wall.soundShortcutHint} ${text.wall.leaveHint}${
-    owner === null ? '' : ` ${text.wall.panel.openHint}`
+    owner === null ? '' : ` ${text.wall.panel.openHint} ${text.removeFromScreen.wallKeys}`
   }${wall?.mixed == null ? '' : ` ${text.wall.mixedHint}`}`
 
   /**
@@ -409,6 +412,9 @@ export function WallPage() {
       ) : null}
       {outage === 'text' ? <WallNotice tone="warning" text={text.wall.offline} /> : null}
       {slideshow.paused ? <WallNotice tone="accent" text={text.wall.paused} /> : null}
+      {removal.noticeUp ? (
+        <WallNotice tone="accent" text={text.removeFromScreen.wallRemoved} />
+      ) : null}
     </div>
   )
 
@@ -440,6 +446,8 @@ export function WallPage() {
     // leaving fullscreen is the browser's own.
     onDismiss: () => (panelOpen ? closePanel() : closeHelp()),
     onOpenPanel: owner === null ? undefined : () => setPanelOpen(true),
+    onRemoveCurrent: removal.remove,
+    onUndoRemoval: removal.undo,
     onToggleQr: () => {
       // Nothing to put away on a closed event, with no invitation from the server, or on the
       // empty wall (whose full-screen invitation this key does not touch): flipping the flag

@@ -20,6 +20,12 @@ export interface WallShortcuts {
    * and then the key does nothing at all: it is not a hidden feature a guest could stumble on.
    */
   readonly onOpenPanel?: (() => void) | undefined
+  /**
+   * `X` and `Z` (spec 39): take the photo on screen off the wall, and put the last one back. **Absent
+   * unless this browser holds the owner's session**, and then the keys do nothing at all.
+   */
+  readonly onRemoveCurrent?: (() => void) | undefined
+  readonly onUndoRemoval?: (() => void) | undefined
   /** `S` (spec 12): this screen carries the speakers. A key press is the gesture a browser wants. */
   readonly onActivateSound?: () => void
 }
@@ -102,6 +108,16 @@ export const useWallKeyboard = (shortcuts: WallShortcuts): void => {
           if (handlers.onOpenPanel === undefined) return
           event.preventDefault()
           handlers.onOpenPanel()
+          return
+        case 'x':
+          if (handlers.onRemoveCurrent === undefined) return
+          event.preventDefault()
+          handlers.onRemoveCurrent()
+          return
+        case 'z':
+          if (handlers.onUndoRemoval === undefined) return
+          event.preventDefault()
+          handlers.onUndoRemoval()
           return
         case 's':
           event.preventDefault()
