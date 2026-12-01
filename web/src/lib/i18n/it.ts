@@ -2472,9 +2472,8 @@ export const it: UiText = {
 
     /* ---- Moderation traps pass (MOD-2). Keep additions inside this block. ---- */
     onScreenTitle: 'Ultime foto sullo schermo',
-    onScreenHint: 'Toccate una foto per rimuoverla dallo schermo.',
+    onScreenHint: 'Toccate «Rimuovi» sotto una foto per rimuoverla dallo schermo.',
     onScreenEmpty: 'Niente sullo schermo per ora.',
-    openOnScreen: (author: string) => `Vedi la foto di ${author}, sullo schermo`,
   },
   gallery: {
     title: 'Album condiviso',
