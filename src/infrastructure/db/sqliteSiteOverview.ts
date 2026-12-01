@@ -80,7 +80,7 @@ const CLIENT_SELECT = `SELECT c.id, c.name, c.created_at, c.suspended_at, c.purg
 
 const EVENT_SELECT = `SELECT e.id, e.status, e.created_at, e.starts_at, e.opened_at, e.closed_at,
        e.quota_bytes,
-       (SELECT COUNT(*) FROM photos p WHERE p.event_id = e.id)                   AS photo_count,
+       (SELECT COUNT(*) FROM photos p WHERE p.event_id = e.id AND p.is_test = 0)  AS photo_count,
        ${eventHoldingBytesSum('e.id')}                                           AS used_bytes
   FROM events e`
 

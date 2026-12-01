@@ -18,9 +18,9 @@ export class SqliteAccountHoldings implements AccountHoldings {
     this.select = db.prepare<[string, string, string, string, string], HoldingsRow>(
       `SELECT
          (SELECT COUNT(*) FROM events WHERE owner_id = ?) AS events,
-         (SELECT COUNT(*) FROM photos WHERE author_user_id = ?)
+         (SELECT COUNT(*) FROM photos WHERE author_user_id = ? AND is_test = 0)
            + (SELECT COUNT(*) FROM clip_jobs WHERE author_user_id = ?) AS media,
-         (SELECT COUNT(*) FROM photos WHERE reviewed_by_user_id = ?) AS reviews,
+         (SELECT COUNT(*) FROM photos WHERE reviewed_by_user_id = ? AND is_test = 0) AS reviews,
          (SELECT COUNT(*) FROM event_memberships WHERE user_id = ?) AS event_memberships`,
     )
   }

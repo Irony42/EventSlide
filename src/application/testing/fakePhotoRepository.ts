@@ -102,8 +102,12 @@ const ZERO_COUNTS: PhotoStatusCounts = { pending: 0, published: 0, rejected: 0, 
 const key = (eventId: EventId, photoId: PhotoId): string => `${eventId}:${photoId}`
 
 const findHashClash = (rows: ReadonlyMap<string, Photo>, photo: Photo): PhotoId | null => {
+  // The unique index is partial (`is_test = 0`, migration 045): the rehearsal's photograph can share
+  // its bytes with a real one, and two real ones still cannot.
+  if (photo.isTest) return null
   for (const row of rows.values()) {
     if (row.eventId !== photo.eventId) continue
+    if (row.isTest) continue
     if (row.id === photo.id) continue
     if (row.contentHash.equals(photo.contentHash)) return row.id
   }
@@ -149,6 +153,11 @@ export class FakePhotoRepository implements PhotoRepository, GuestPhotoSource {
     return this.forEvent(eventId).filter((photo) => !this.takenDown.has(key(eventId, photo.id)))
   }
 
+  /** What every reader sees by default: the rehearsal's photograph is not in it (spec 38). */
+  private realOf(eventId: EventId): Photo[] {
+    return this.visibleOf(eventId).filter((photo) => !photo.isTest)
+  }
+
   /**
    * Every photograph of one event, unordered. **Test infrastructure, not a port method.**
    *
@@ -179,9 +188,24 @@ export class FakePhotoRepository implements PhotoRepository, GuestPhotoSource {
     }
   }
 
-  async findById(eventId: EventId, photoId: PhotoId): Promise<Photo | null> {
+  async findById(
+    eventId: EventId,
+    photoId: PhotoId,
+    options: { readonly includeTest?: boolean } = {},
+  ): Promise<Photo | null> {
     if (this.takenDown.has(key(eventId, photoId))) return null
-    return this.rows.get(key(eventId, photoId)) ?? null
+    const found = this.rows.get(key(eventId, photoId)) ?? null
+    return found !== null && found.isTest && options.includeTest !== true ? null : found
+  }
+
+  async listTestPhotos(eventId: EventId): Promise<readonly Photo[]> {
+    return this.forEvent(eventId).filter((photo) => photo.isTest)
+  }
+
+  async listEventsHoldingTest(): Promise<readonly EventId[]> {
+    return [
+      ...new Set([...this.rows.values()].filter((photo) => photo.isTest).map((p) => p.eventId)),
+    ]
   }
 
   async locate(photoId: PhotoId): Promise<PhotoLocation | null> {
@@ -195,7 +219,10 @@ export class FakePhotoRepository implements PhotoRepository, GuestPhotoSource {
 
   async countTakenDownBy(eventId: EventId, guestId: GuestId): Promise<number> {
     return this.forEvent(eventId).filter(
-      (photo) => this.takenDown.has(key(eventId, photo.id)) && this.matchesAuthor(photo, guestId),
+      (photo) =>
+        !photo.isTest &&
+        this.takenDown.has(key(eventId, photo.id)) &&
+        this.matchesAuthor(photo, guestId),
     ).length
   }
 
@@ -207,7 +234,10 @@ export class FakePhotoRepository implements PhotoRepository, GuestPhotoSource {
   }
 
   async findByContentHash(eventId: EventId, hash: ContentHash): Promise<Photo | null> {
-    return this.forEvent(eventId).find((photo) => photo.contentHash.equals(hash)) ?? null
+    return (
+      this.forEvent(eventId).find((photo) => !photo.isTest && photo.contentHash.equals(hash)) ??
+      null
+    )
   }
 
   async findIdsReferencing(eventId: EventId, hash: ContentHash): Promise<readonly PhotoId[]> {
@@ -239,7 +269,9 @@ export class FakePhotoRepository implements PhotoRepository, GuestPhotoSource {
     if (query.limit !== undefined) requirePositive(query.limit, 'list')
 
     const ascending = query.order === 'asc' || query.oldestFirst === true
+    const tests = query.tests ?? 'exclude'
     const matching = this.visibleOf(eventId)
+      .filter((photo) => (photo.isTest ? tests !== 'exclude' : tests !== 'only'))
       .filter((photo) => query.statuses === undefined || query.statuses.includes(photo.status))
       .filter((photo) => this.matchesAuthor(photo, query.authoredBy))
       .filter((photo) => query.until === undefined || photo.createdAt <= query.until)
@@ -271,14 +303,14 @@ export class FakePhotoRepository implements PhotoRepository, GuestPhotoSource {
   }
 
   async countPublishedPhotos(eventId: EventId): Promise<number> {
-    return this.visibleOf(eventId).filter(
+    return this.realOf(eventId).filter(
       (photo) => photo.status === 'published' && photo.kind === 'photo',
     ).length
   }
 
   async countsByStatus(eventId: EventId): Promise<PhotoStatusCounts> {
     const counts = { ...ZERO_COUNTS }
-    for (const photo of this.visibleOf(eventId)) counts[photo.status] += 1
+    for (const photo of this.realOf(eventId)) counts[photo.status] += 1
     return counts
   }
 
@@ -362,7 +394,9 @@ export class FakePhotoRepository implements PhotoRepository, GuestPhotoSource {
    * that no clip upload can change apart from the half that every clip upload changes.
    */
   async photoBytes(eventId: EventId): Promise<number> {
-    return this.forEvent(eventId).reduce((total, photo) => total + photo.byteSize, 0)
+    return this.forEvent(eventId)
+      .filter((photo) => !photo.isTest)
+      .reduce((total, photo) => total + photo.byteSize, 0)
   }
 
   async totalBytes(eventId: EventId): Promise<number> {
@@ -372,14 +406,16 @@ export class FakePhotoRepository implements PhotoRepository, GuestPhotoSource {
   async clientTotalBytes(clientId: ClientId): Promise<number> {
     const events = new Set<EventId>(this.eventsOfClient(clientId))
     const photoBytes = [...this.rows.values()]
-      .filter((photo) => events.has(photo.eventId))
+      .filter((photo) => events.has(photo.eventId) && !photo.isTest)
       .reduce((total, photo) => total + photo.byteSize, 0)
     return photoBytes + (await this.stagedBytesOfClient(clientId))
   }
 
   async countByAuthor(eventId: EventId, guestId: GuestId): Promise<number> {
     // The author's cap counts every row, taken-down ones included, as the adapter's does.
-    return this.forEvent(eventId).filter((photo) => this.matchesAuthor(photo, guestId)).length
+    return this.forEvent(eventId).filter(
+      (photo) => !photo.isTest && this.matchesAuthor(photo, guestId),
+    ).length
   }
 
   /**
@@ -388,7 +424,7 @@ export class FakePhotoRepository implements PhotoRepository, GuestPhotoSource {
    * derives `photoCount` from. **Test infrastructure, not a port method.**
    */
   authoredBy(eventId: EventId, guestId: GuestId): number {
-    return this.visibleOf(eventId).filter((photo) => this.matchesAuthor(photo, guestId)).length
+    return this.realOf(eventId).filter((photo) => this.matchesAuthor(photo, guestId)).length
   }
 
   /**
@@ -425,7 +461,7 @@ export class FakePhotoRepository implements PhotoRepository, GuestPhotoSource {
   }
 
   async countHighlighted(eventId: EventId): Promise<number> {
-    return this.visibleOf(eventId).filter(
+    return this.realOf(eventId).filter(
       (photo) => photo.isHighlighted && photo.status === 'published',
     ).length
   }
@@ -478,10 +514,12 @@ export class FakePhotoRepository implements PhotoRepository, GuestPhotoSource {
       [...rows.values()].filter((photo) => photo.eventId === eventId)
 
     let usedBytes =
-      forEventIn(staged).reduce((total, photo) => total + photo.byteSize, 0) + stagedClipBytes
+      forEventIn(staged)
+        .filter((photo) => !photo.isTest)
+        .reduce((total, photo) => total + photo.byteSize, 0) + stagedClipBytes
     let clientUsedBytes =
       [...staged.values()]
-        .filter((photo) => clientEvents.has(photo.eventId))
+        .filter((photo) => clientEvents.has(photo.eventId) && !photo.isTest)
         .reduce((total, photo) => total + photo.byteSize, 0) + clientStagedBytes
     const authored = new Map<string, number>()
     const alreadyBy = (guestId: GuestId): number => {
@@ -489,7 +527,8 @@ export class FakePhotoRepository implements PhotoRepository, GuestPhotoSource {
       if (known !== undefined) return known
 
       const counted = forEventIn(staged).filter(
-        (photo) => photo.author.kind === 'guest' && photo.author.guestId === guestId,
+        (photo) =>
+          !photo.isTest && photo.author.kind === 'guest' && photo.author.guestId === guestId,
       ).length
       authored.set(guestId, counted)
       return counted

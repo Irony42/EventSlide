@@ -141,6 +141,15 @@ export type DomainEvent =
   | { readonly type: 'rsvp.changed'; readonly eventId: EventId }
 
   /**
+   * Something about the rehearsal changed (spec 38, ADR 0022): its photograph arrived, was decided,
+   * or was erased. **A fact of its own, and not `photo.uploaded` or `photo.moderated`**, so that no
+   * subscriber that exists (push, the host's mail, Telegram, statistics, the book, the archive) can
+   * handle a test photograph by omission: none of them knows this type. Only the event's stream
+   * relays it, as a "change" signal, so that the wall and the moderation queue read again.
+   */
+  | { readonly type: 'preparation.testChanged'; readonly eventId: EventId }
+
+  /**
    * The host asked for a highlight reel (spec 08): wakes the worker, as `clip.queued` does. Never
    * relayed to a browser: the event's stream goes to every guest, and the host's panel polls.
    */

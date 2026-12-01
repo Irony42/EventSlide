@@ -8,7 +8,21 @@ import type { EventId, GuestId } from '../../domain/shared/ids'
  * therefore takes `eventId`, and `findById` without it does not exist.
  */
 export interface GuestRepository {
-  findById(eventId: EventId, guestId: GuestId): Promise<Guest | null>
+  /**
+   * One guest of the event. **The rehearsal's guest is not found** unless the reader says
+   * `includeTest`: the identity its own token names, its arrival and its erasure.
+   */
+  findById(
+    eventId: EventId,
+    guestId: GuestId,
+    options?: { readonly includeTest?: boolean },
+  ): Promise<Guest | null>
+
+  /** The event's rehearsal guest, if one stands: the one a rehearsal's token may bring, once. */
+  findTest(eventId: EventId): Promise<Guest | null>
+
+  /** The events that still hold a rehearsal's guest, for the sweep. */
+  listEventsHoldingTest(): Promise<readonly EventId[]>
 
   /**
    * The display names of several guests at once, keyed by guest id.

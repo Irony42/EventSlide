@@ -268,6 +268,8 @@ export interface PhotoInput {
   readonly missionId?: string | null
   /** The challenge it answers (spec 18). */
   readonly challengeId?: string | null
+  /** The rehearsal's photograph (spec 38). Absent is a real one. */
+  readonly isTest?: boolean
 }
 
 /**
@@ -339,6 +341,7 @@ export const aPhoto = (input: PhotoInput = {}): Photo => {
         caption: caption === null ? null : must(Caption.create(caption), 'aPhoto.caption'),
         missionId: input.missionId === undefined ? null : toMissionId(input.missionId),
         challengeId: input.challengeId == null ? null : asChallengeId(input.challengeId),
+        ...(input.isTest === true ? { isTest: true } : {}),
       },
       asPhotoId(id),
       createdAt,
@@ -715,6 +718,8 @@ export interface GuestInput {
   readonly channelIdentity?: ChannelIdentity | null
   /** Made for the note of a guest who cannot come (spec 30, lot 4): in no count of guests. */
   readonly viaRsvp?: boolean
+  /** The rehearsal's guest (spec 38). Absent is a real guest. */
+  readonly isTest?: boolean
 }
 
 export const aGuest = (input: GuestInput = {}): Guest => {
@@ -742,6 +747,7 @@ export const aGuest = (input: GuestInput = {}): Guest => {
     noticeAcknowledgement: pick(input.noticeAcknowledgement, null),
     channelIdentity: pick(input.channelIdentity, null),
     viaRsvp: pick(input.viaRsvp, false),
+    isTest: input.isTest === true,
   })
 }
 

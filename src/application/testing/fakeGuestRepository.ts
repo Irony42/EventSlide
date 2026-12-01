@@ -62,9 +62,26 @@ export class FakeGuestRepository implements GuestRepository {
     return this
   }
 
-  async findById(eventId: EventId, guestId: GuestId): Promise<Guest | null> {
+  async findById(
+    eventId: EventId,
+    guestId: GuestId,
+    options: { readonly includeTest?: boolean } = {},
+  ): Promise<Guest | null> {
     const stored = this.rows.get(key(eventId, guestId))
-    return stored === undefined ? null : this.read(stored)
+    // The rehearsal's guest is found only by the readers that ask for it (spec 38).
+    if (stored === undefined || (stored.isTest && options.includeTest !== true)) return null
+    return this.read(stored)
+  }
+
+  async findTest(eventId: EventId): Promise<Guest | null> {
+    const found = [...this.rows.values()].find((guest) => guest.eventId === eventId && guest.isTest)
+    return found === undefined ? null : this.read(found)
+  }
+
+  async listEventsHoldingTest(): Promise<readonly EventId[]> {
+    return [
+      ...new Set([...this.rows.values()].filter((guest) => guest.isTest).map((g) => g.eventId)),
+    ]
   }
 
   /**
@@ -82,7 +99,9 @@ export class FakeGuestRepository implements GuestRepository {
     const names = new Map<GuestId, string>()
 
     for (const guestId of guestIds) {
-      const label = this.rows.get(key(eventId, guestId))?.label() ?? null
+      const guest = this.rows.get(key(eventId, guestId))
+      // The rehearsal's guest is credited nowhere.
+      const label = guest === undefined || guest.isTest ? null : guest.label()
       if (label !== null) names.set(guestId, label)
     }
 
@@ -95,7 +114,8 @@ export class FakeGuestRepository implements GuestRepository {
   ): Promise<ReadonlyMap<GuestId, ChannelKind>> {
     const channels = new Map<GuestId, ChannelKind>()
     for (const guestId of guestIds) {
-      const identity = this.rows.get(key(eventId, guestId))?.channelIdentity ?? null
+      const guest = this.rows.get(key(eventId, guestId))
+      const identity = guest === undefined || guest.isTest ? null : guest.channelIdentity
       if (identity !== null) channels.set(guestId, identity.channel)
     }
     return channels
@@ -109,6 +129,7 @@ export class FakeGuestRepository implements GuestRepository {
     const found = [...this.rows.values()].find(
       (guest) =>
         guest.eventId === eventId &&
+        !guest.isTest &&
         guest.channelIdentity?.channel === channel &&
         guest.channelIdentity.senderKey === senderKey,
     )
@@ -119,7 +140,7 @@ export class FakeGuestRepository implements GuestRepository {
     return (
       [...this.rows.values()]
         // A note's author (spec 30, lot 4) is not a guest of the party: in no list and no count.
-        .filter((guest) => guest.eventId === eventId && !guest.viaRsvp)
+        .filter((guest) => guest.eventId === eventId && !guest.viaRsvp && !guest.isTest)
         .sort(mostRecentlySeenFirst)
         .map((guest) => this.read(guest))
     )
@@ -137,6 +158,7 @@ export class FakeGuestRepository implements GuestRepository {
       (guest) =>
         guest.eventId === eventId &&
         !guest.viaRsvp &&
+        !guest.isTest &&
         guest.isActive() &&
         guest.lastSeenAt.getTime() >= since.getTime(),
     ).length

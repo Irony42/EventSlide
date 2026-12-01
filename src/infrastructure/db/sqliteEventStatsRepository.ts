@@ -28,7 +28,7 @@ import { asGuestId, type EventId } from '../../domain/shared/ids'
 
 export const STATS_SQL = {
   byStatus: `SELECT status, COUNT(*) AS total FROM photos
-              WHERE event_id = ? AND taken_down_at IS NULL GROUP BY status`,
+              WHERE event_id = ? AND taken_down_at IS NULL AND is_test = 0 GROUP BY status`,
   // `created_at` is `toISOString()` text (`2026-06-20T19:14:59.000Z`): the first 14 characters
   // are the date and the hour with its colon, characters 15-16 the minute. Flooring the minute
   // to 0/15/30/45 gives the slot's start as the same kind of text.
@@ -37,22 +37,24 @@ export const STATS_SQL = {
                      ':00.000Z' AS start,
                      COUNT(*) AS total
                 FROM photos
-               WHERE event_id = ? AND taken_down_at IS NULL
+               WHERE event_id = ? AND taken_down_at IS NULL AND is_test = 0
                GROUP BY start
                ORDER BY start`,
-  guests: `SELECT COUNT(*) AS joined, COUNT(revoked_at) AS revoked FROM guests WHERE event_id = ? AND via_rsvp = 0`,
+  guests: `SELECT COUNT(*) AS joined, COUNT(revoked_at) AS revoked FROM guests WHERE event_id = ? AND via_rsvp = 0 AND is_test = 0`,
   senders: `SELECT COUNT(DISTINCT author_guest_id) AS total FROM photos
-             WHERE event_id = ? AND taken_down_at IS NULL AND author_guest_id IS NOT NULL`,
+             WHERE event_id = ? AND taken_down_at IS NULL AND is_test = 0
+               AND author_guest_id IS NOT NULL`,
   reactions: `SELECT r.kind AS kind, COUNT(*) AS total
                 FROM reactions r
                 JOIN photos p ON p.id = r.photo_id AND p.event_id = r.event_id
                WHERE r.event_id = ? AND p.event_id = ? AND p.taken_down_at IS NULL
+                 AND p.is_test = 0
                GROUP BY r.kind`,
   contributors: `SELECT g.id AS id, g.display_name AS display_name, g.revoked_at AS revoked_at,
                         sent.total AS photos, COALESCE(got.total, 0) AS reactions
                    FROM guests g
                    JOIN (SELECT author_guest_id, COUNT(*) AS total FROM photos
-                          WHERE event_id = ? AND status = 'published'
+                          WHERE event_id = ? AND status = 'published' AND is_test = 0
                             AND taken_down_at IS NULL AND author_guest_id IS NOT NULL
                           GROUP BY author_guest_id) sent ON sent.author_guest_id = g.id
                    LEFT JOIN (SELECT p.author_guest_id AS author_guest_id, COUNT(*) AS total
@@ -60,8 +62,9 @@ export const STATS_SQL = {
                                 JOIN photos p ON p.id = r.photo_id AND p.event_id = r.event_id
                                WHERE r.event_id = ? AND p.event_id = ? AND p.status = 'published'
                                  AND p.taken_down_at IS NULL AND p.author_guest_id IS NOT NULL
+                                 AND p.is_test = 0
                                GROUP BY p.author_guest_id) got ON got.author_guest_id = g.id
-                  WHERE g.event_id = ?`,
+                  WHERE g.event_id = ? AND g.is_test = 0`,
   bump: `INSERT INTO event_stats_counters (event_id, metric, day, value) VALUES (?, ?, ?, ?)
           ON CONFLICT (event_id, metric, day) DO UPDATE SET value = value + excluded.value`,
   counters: `SELECT metric, day, value FROM event_stats_counters

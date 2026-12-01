@@ -60,7 +60,7 @@ export const BLOCKING_REUPLOAD_SQL = quoted(CLIP_JOB_STATUSES.filter(blocksReupl
  */
 export const eventHoldingBytesSum = (eventIdExpr: string, creditedClipJobExpr?: string): string => {
   const credited = creditedClipJobExpr === undefined ? '' : ` AND id IS NOT ${creditedClipJobExpr}`
-  return `((SELECT COALESCE(SUM(byte_size), 0) FROM photos WHERE event_id = ${eventIdExpr})
+  return `((SELECT COALESCE(SUM(byte_size), 0) FROM photos WHERE event_id = ${eventIdExpr} AND is_test = 0)
        + (SELECT COALESCE(SUM(source_byte_size), 0)
             FROM clip_jobs
            WHERE event_id = ${eventIdExpr} AND status IN (${HOLDING_BYTES_SQL})${credited})

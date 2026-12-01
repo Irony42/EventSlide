@@ -1633,5 +1633,141 @@ export const photoRepositoryContract = (
 
       expect([...changed].sort()).toEqual(['p1', 'p2'])
     })
+
+    describe('the rehearsal’s photograph (spec 38, ADR 0022)', () => {
+      const real = (id: string, over: Partial<Parameters<typeof aPhoto>[0]> = {}): Photo =>
+        aPhoto({
+          id,
+          eventId: WEDDING,
+          author: { kind: 'guest', id: LEA },
+          status: 'published',
+          ...over,
+        })
+      const rehearsal = (id: string, over: Partial<Parameters<typeof aPhoto>[0]> = {}): Photo =>
+        real(id, { isTest: true, ...over })
+
+      const idsOf = (page: { items: readonly Photo[] }): string[] =>
+        page.items.map((photo) => photo.id).sort()
+
+      it('is found by id only by a reader that asks for it', async () => {
+        await saveAll([rehearsal('t1')])
+
+        expect(await repo.findById(WEDDING, asPhotoId('t1'))).toBeNull()
+        expect((await repo.findById(WEDDING, asPhotoId('t1'), { includeTest: true }))?.isTest).toBe(
+          true,
+        )
+      })
+
+      it('finds a real photograph with or without the option', async () => {
+        await saveAll([real('p1')])
+
+        expect(await repo.findById(WEDDING, asPhotoId('p1'))).not.toBeNull()
+        expect(await repo.findById(WEDDING, asPhotoId('p1'), { includeTest: true })).not.toBeNull()
+      })
+
+      it('is excluded from a list by default, included on request, and alone on request', async () => {
+        await saveAll([real('p1'), rehearsal('t1')])
+
+        expect(idsOf(await repo.list(WEDDING))).toEqual(['p1'])
+        expect(idsOf(await repo.list(WEDDING, { tests: 'exclude' }))).toEqual(['p1'])
+        expect(idsOf(await repo.list(WEDDING, { tests: 'include' }))).toEqual(['p1', 't1'])
+        expect(idsOf(await repo.list(WEDDING, { tests: 'only' }))).toEqual(['t1'])
+      })
+
+      it('is excluded from a guest’s own list and from the starred ones, by default', async () => {
+        await saveAll([real('p1'), rehearsal('t1')])
+
+        expect(idsOf(await repo.list(WEDDING, { authoredBy: LEA }))).toEqual(['p1'])
+        expect(idsOf(await repo.list(WEDDING, { authoredBy: LEA, tests: 'only' }))).toEqual(['t1'])
+      })
+
+      it('is in no count: by status, published, by author, starred, or taken down', async () => {
+        await saveAll([real('p1'), rehearsal('t1'), rehearsal('t2', { status: 'pending' })])
+        await repo.setHighlighted(WEDDING, asPhotoId('t1'), AT)
+        await repo.setTakenDown(WEDDING, asPhotoId('t2'), AT)
+
+        expect(await repo.countsByStatus(WEDDING)).toEqual({
+          pending: 0,
+          published: 1,
+          rejected: 0,
+          hidden: 0,
+        })
+        expect(await repo.countPublishedPhotos(WEDDING)).toBe(1)
+        expect(await repo.countByAuthor(WEDDING, LEA)).toBe(1)
+        expect(await repo.countHighlighted(WEDDING)).toBe(0)
+        expect(await repo.countTakenDownBy(WEDDING, LEA)).toBe(0)
+      })
+
+      it('is not charged to the event’s bytes, nor to its client’s', async () => {
+        await saveAll([real('p1', { byteSize: 1_000 }), rehearsal('t1', { byteSize: 5_000 })])
+        await placeEventsInClient(asClientId('client-1'), [WEDDING])
+
+        expect(await repo.totalBytes(WEDDING)).toBe(1_000)
+        expect(await repo.clientTotalBytes(asClientId('client-1'))).toBe(1_000)
+      })
+
+      it('does not count against the author’s cap, nor the quota, when a batch is admitted', async () => {
+        await saveAll([rehearsal('t1', { byteSize: 5_000 })])
+
+        const admissions = await admit([real('p2', { byteSize: 1_000 })], {
+          quotaBytes: 1_500,
+          maxPhotosPerGuest: 1,
+        })
+
+        expect(admissions).toEqual([{ photoId: 'p2', refusal: null }])
+      })
+
+      it('is not the duplicate of a real photograph, and no real one is the duplicate of it', async () => {
+        const shared = hexOf('c')
+        await saveAll([real('p1', { contentHash: shared })])
+        await saveAll([rehearsal('t1', { contentHash: shared })])
+
+        const asked = await repo.findByContentHash(WEDDING, hashOf('c'))
+        expect(asked?.id).toBe('p1')
+      })
+
+      it('still refuses two real photographs of the same bytes', async () => {
+        const shared = hexOf('d')
+        await saveAll([real('p1', { contentHash: shared })])
+
+        await expect(repo.save(real('p2', { contentHash: shared }))).rejects.toThrow(/UNIQUE/)
+      })
+
+      it('is named by the readers that decide whether a file may go', async () => {
+        const hash = hexOf('e')
+        await saveAll([rehearsal('t1', { contentHash: hash })])
+        const digest = ContentHash.create(hash)
+        if (!digest.ok) throw new Error('fixture rejected')
+
+        expect(await repo.findIdsReferencing(WEDDING, digest.value)).toEqual(['t1'])
+        expect((await repo.listReferencedDigests(WEDDING)).has(hash)).toBe(true)
+      })
+
+      it('is located, so the operator’s take-down reaches it', async () => {
+        await saveAll([rehearsal('t1')])
+
+        expect((await repo.locate(asPhotoId('t1')))?.eventId).toBe(WEDDING)
+      })
+
+      it('says which events still hold one, and none once it is deleted', async () => {
+        await saveAll([real('p1'), rehearsal('t1')])
+        expect(await repo.listEventsHoldingTest()).toEqual([WEDDING])
+
+        await repo.delete(WEDDING, asPhotoId('t1'))
+
+        expect(await repo.listEventsHoldingTest()).toEqual([])
+      })
+
+      it('is moderated like any photograph, by a reader that asks for it', async () => {
+        await saveAll([rehearsal('t1', { status: 'pending' })])
+
+        const moved = await repo.updateStatuses(WEDDING, [asPhotoId('t1')], 'published', {
+          kind: 'automatic',
+          at: AT,
+        })
+
+        expect(moved).toEqual(['t1'])
+      })
+    })
   })
 }

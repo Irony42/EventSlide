@@ -37,6 +37,13 @@ export interface PhotoQuery {
   readonly limit?: number
   /** Opaque cursor from a previous page. Encoding is the adapter's business. */
   readonly cursor?: string
+  /**
+   * What to do with the rehearsal's photograph (spec 38, ADR 0022): `exclude` (the default, and the
+   * answer of every album, count, book, archive and statistic), `include` (the wall and the moderation
+   * queue, which show it) or `only` (the preparation wall and the erasure). `src/main/testPhotos.guard.test.ts`
+   * lists who may write anything but the default.
+   */
+  readonly tests?: 'exclude' | 'include' | 'only'
 }
 
 export interface PhotoPage {
@@ -128,7 +135,28 @@ export interface PhotoLocation {
 }
 
 export interface PhotoRepository {
-  findById(eventId: EventId, photoId: PhotoId): Promise<Photo | null>
+  /**
+   * One photograph of the event. **The rehearsal's photograph is not found** unless the reader says
+   * `includeTest` (the wall's media, the moderation actions): every other reader behaves as if it
+   * did not exist, which is what keeps it out of reactions, reels, the gallery and the book.
+   */
+  findById(
+    eventId: EventId,
+    photoId: PhotoId,
+    options?: { readonly includeTest?: boolean },
+  ): Promise<Photo | null>
+
+  /**
+   * **Every** photograph of the rehearsal of an event, a taken-down one included: what its erasure
+   * removes. (`list` leaves a taken-down photograph out of every page, and the erasure must not.)
+   */
+  listTestPhotos(eventId: EventId): Promise<readonly Photo[]>
+
+  /**
+   * The events that still hold a rehearsal's photograph: what the sweep erases, so a crash between
+   * the end of a session and the erasure, or a restored backup, leaves nothing behind.
+   */
+  listEventsHoldingTest(): Promise<readonly EventId[]>
 
   /**
    * The idempotency check. A unique index on `(event_id, content_hash)` makes a
