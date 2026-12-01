@@ -412,9 +412,16 @@ export function WallPage() {
       ) : null}
       {outage === 'text' ? <WallNotice tone="warning" text={text.wall.offline} /> : null}
       {slideshow.paused ? <WallNotice tone="accent" text={text.wall.paused} /> : null}
-      {removal.noticeUp ? (
-        <WallNotice tone="accent" text={text.removeFromScreen.wallRemoved} />
-      ) : null}
+      {removal.notice === null ? null : (
+        <WallNotice
+          tone="accent"
+          text={
+            removal.notice === 'removed'
+              ? text.removeFromScreen.wallRemoved
+              : messageForCode('moderation.statusChanged', text)
+          }
+        />
+      )}
     </div>
   )
 
@@ -446,8 +453,9 @@ export function WallPage() {
     // leaving fullscreen is the browser's own.
     onDismiss: () => (panelOpen ? closePanel() : closeHelp()),
     onOpenPanel: owner === null ? undefined : () => setPanelOpen(true),
-    onRemoveCurrent: removal.remove,
-    onUndoRemoval: removal.undo,
+    // Not while the owner's panel is open: its keys are the panel's, and the owner is not looking at the wall.
+    onRemoveCurrent: panelOpen ? undefined : removal.remove,
+    onUndoRemoval: panelOpen ? undefined : removal.undo,
     onToggleQr: () => {
       // Nothing to put away on a closed event, with no invitation from the server, or on the
       // empty wall (whose full-screen invitation this key does not touch): flipping the flag

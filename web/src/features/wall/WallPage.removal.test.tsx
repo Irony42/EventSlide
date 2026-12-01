@@ -95,9 +95,50 @@ describe('X and Z on the wall', () => {
     press('z')
 
     await waitFor(() =>
-      expect(api.moderate).toHaveBeenLastCalledWith('camille-et-sacha', 'photo-1', 'publish'),
+      expect(api.moderate).toHaveBeenLastCalledWith(
+        'camille-et-sacha',
+        'photo-1',
+        'publish',
+        'hidden',
+      ),
     )
     expect(screen.queryByText(fr.removeFromScreen.wallRemoved)).toBeNull()
+  })
+
+  it('tell the room, without a word about the photo, that an undo found it changed by somebody else', async () => {
+    const api = await ownerWall()
+    press('x')
+    await screen.findByText(fr.removeFromScreen.wallRemoved)
+    vi.mocked(api.moderate).mockRejectedValueOnce(new ApiError(409, 'moderation.statusChanged'))
+
+    press('z')
+
+    expect(await screen.findByText(fr.errors['moderation.statusChanged'])).toBeVisible()
+  })
+
+  it('ignore a held key: a repeat of X or Z does nothing', async () => {
+    const api = await ownerWall()
+
+    press('x', { repeat: true })
+    expect(api.moderate).not.toHaveBeenCalled()
+
+    press('x')
+    await screen.findByText(fr.removeFromScreen.wallRemoved)
+    press('z', { repeat: true })
+    expect(api.moderate).toHaveBeenCalledTimes(1)
+  })
+
+  it('do nothing while the owner’s panel is open: neither X nor Z', async () => {
+    const api = await ownerWall()
+    press('x')
+    await screen.findByText(fr.removeFromScreen.wallRemoved)
+    press('r')
+    await screen.findByRole('dialog', { name: fr.wall.panel.panelLabel })
+
+    press('x')
+    press('z')
+
+    expect(api.moderate).toHaveBeenCalledTimes(1)
   })
 
   it('do nothing with Z when nothing was removed here', async () => {

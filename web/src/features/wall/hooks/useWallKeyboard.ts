@@ -110,12 +110,13 @@ export const useWallKeyboard = (shortcuts: WallShortcuts): void => {
           handlers.onOpenPanel()
           return
         case 'x':
-          if (handlers.onRemoveCurrent === undefined) return
+          // A held key repeats: it must not take the next photos off one after another.
+          if (event.repeat || handlers.onRemoveCurrent === undefined) return
           event.preventDefault()
           handlers.onRemoveCurrent()
           return
         case 'z':
-          if (handlers.onUndoRemoval === undefined) return
+          if (event.repeat || handlers.onUndoRemoval === undefined) return
           event.preventDefault()
           handlers.onUndoRemoval()
           return

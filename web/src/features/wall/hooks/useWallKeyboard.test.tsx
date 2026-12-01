@@ -58,6 +58,13 @@ describe('useWallKeyboard', () => {
     expect(asked()).toHaveTextContent('demandé retrait, annulation')
   })
 
+  it('ignores a repeat of X and Z: a held key removes one photo, not the next ones', async () => {
+    render(<Probe withRemoval />)
+    await userEvent.keyboard('{x>2/}')
+    expect(asked()).toHaveTextContent('demandé retrait')
+    expect(asked().textContent).not.toMatch(/retrait, retrait/)
+  })
+
   it('leaves X and Z alone when the wall gave no removal (not the owner)', async () => {
     render(<Probe />)
     await userEvent.keyboard('xz')

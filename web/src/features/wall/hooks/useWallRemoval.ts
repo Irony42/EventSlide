@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApi } from '../../../lib/useApi'
+import { ApiError } from '../../../lib/http'
 import type { WallItemDto } from '../../../lib/api/dto'
 
 /** How long `Z` still puts the photo back: the same ten seconds as the phone's notice (spec 39). */
@@ -13,8 +14,11 @@ export interface WallRemoval {
   readonly remove: (() => void) | undefined
   /** `Z`: put back the last one removed here, inside the window. */
   readonly undo: (() => void) | undefined
-  /** The confirmation is up. Carries no text about the photo or its author. */
-  readonly noticeUp: boolean
+  /**
+   * The discreet notice, if one is up: `removed`, or `changed` when the undo found the photo moved by
+   * somebody else and left it so. Neither carries a word about the photo or its author.
+   */
+  readonly notice: 'removed' | 'changed' | null
 }
 
 /**
@@ -40,7 +44,7 @@ export const useWallRemoval = (
   const last = useRef<string | null>(null)
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const [noticeUp, setNoticeUp] = useState(false)
+  const [notice, setNotice] = useState<WallRemoval['notice']>(null)
 
   useEffect(
     () => () => {
@@ -49,6 +53,12 @@ export const useWallRemoval = (
     },
     [],
   )
+
+  const showNotice = useCallback((kind: 'removed' | 'changed') => {
+    setNotice(kind)
+    if (noticeTimer.current !== null) clearTimeout(noticeTimer.current)
+    noticeTimer.current = setTimeout(() => setNotice(null), WALL_REMOVED_NOTICE_MS)
+  }, [])
 
   const remove = useCallback(() => {
     const photo = currentRef.current
@@ -62,9 +72,7 @@ export const useWallRemoval = (
         undoTimer.current = setTimeout(() => {
           last.current = null
         }, WALL_UNDO_MS)
-        setNoticeUp(true)
-        if (noticeTimer.current !== null) clearTimeout(noticeTimer.current)
-        noticeTimer.current = setTimeout(() => setNoticeUp(false), WALL_REMOVED_NOTICE_MS)
+        showNotice('removed')
       },
       () => {
         // Said nowhere on a projector: the room is not told that something failed. The photo is
@@ -72,23 +80,28 @@ export const useWallRemoval = (
         inFlight.current = false
       },
     )
-  }, [api, slug])
+  }, [api, slug, showNotice])
 
   const undo = useCallback(() => {
     const id = last.current
     if (id === null || inFlight.current) return
     inFlight.current = true
     last.current = null
-    setNoticeUp(false)
-    api.moderate(slug, id, 'publish').then(
+    setNotice(null)
+    // The precondition makes it an undo: a photo rejected or hidden again by somebody else meanwhile
+    // stays as they left it (409), and the owner is told it was not restored.
+    api.moderate(slug, id, 'publish', 'hidden').then(
       () => {
         inFlight.current = false
       },
-      () => {
+      (cause: unknown) => {
         inFlight.current = false
+        if (cause instanceof ApiError && cause.code === 'moderation.statusChanged') {
+          showNotice('changed')
+        }
       },
     )
-  }, [api, slug])
+  }, [api, slug, showNotice])
 
-  return owner ? { remove, undo, noticeUp } : { remove: undefined, undo: undefined, noticeUp }
+  return owner ? { remove, undo, notice } : { remove: undefined, undo: undefined, notice }
 }
