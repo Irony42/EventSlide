@@ -38,6 +38,7 @@ import type {
   ModeratorInviteResponse,
   PhotoStatus,
   PreparationDto,
+  TestSessionDto,
   ShareLinkCreated,
   ShareLinkResponse,
   TopPhotoDto,
@@ -394,6 +395,14 @@ export const hostApi = (transport: Transport) => ({
     transport.put(`/api/events/${encode(slug)}/preparation/dismiss`),
   reopenPreparation: (slug: string): Promise<void> =>
     transport.del(`/api/events/${encode(slug)}/preparation/dismiss`),
+
+  /** "Tester mon événement": a new rehearsal (the old one is erased). The link is **shown once**. */
+  startTestSession: (slug: string): Promise<TestSessionDto> =>
+    transport.post(`/api/events/${encode(slug)}/preparation/test`),
+
+  /** "Oui, tout marche" and "Effacer et abandonner": erases the rehearsal now. */
+  endTestSession: (slug: string): Promise<void> =>
+    transport.del(`/api/events/${encode(slug)}/preparation/test`),
 
   /** Asks for the montage of the favourites (spec 08): `202`, then the panel reads its state. */
   requestReel: (slug: string): Promise<ReelDto> =>

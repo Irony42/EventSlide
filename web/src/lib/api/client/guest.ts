@@ -34,6 +34,8 @@ export interface UploadInput {
    * défi" checked. A uuid, so omitted rather than sent empty, like the mission.
    */
   readonly challengeId?: string | null
+  /** The rehearsal's key (spec 38): sent as `X-Test-Token`, for the one photograph of a rehearsal. */
+  readonly testToken?: string
   readonly onProgress?: (progress: UploadProgress) => void
   readonly signal?: AbortSignal
 } /**
@@ -76,8 +78,20 @@ export const guestApi = (transport: Transport) => ({
    */
   about: (signal?: AbortSignal): Promise<About> => transport.get('/api/about', undefined, signal),
 
-  join: (joinCode: string, displayName: string | null): Promise<JoinResponse> =>
-    transport.post('/api/join', { joinCode, displayName }),
+  /**
+   * `testToken` is the rehearsal's key (spec 38): with it the arrival is the rehearsal's guest, the one a
+   * draft lets in. Omitted for every real guest.
+   */
+  join: (
+    joinCode: string,
+    displayName: string | null,
+    testToken?: string,
+  ): Promise<JoinResponse> =>
+    transport.post('/api/join', {
+      joinCode,
+      displayName,
+      ...(testToken === undefined ? {} : { testToken }),
+    }),
 
   /**
    * No query string, on purpose. The display URL's `?layout=` and its `e2e_*` timing
@@ -107,6 +121,7 @@ export const guestApi = (transport: Transport) => ({
       form.append('challengeId', input.challengeId)
     }
     return transport.upload(`/api/events/${encode(slug)}/photos`, form, {
+      ...(input.testToken === undefined ? {} : { headers: { 'x-test-token': input.testToken } }),
       ...(input.onProgress ? { onProgress: input.onProgress } : {}),
       ...(input.signal ? { signal: input.signal } : {}),
     })

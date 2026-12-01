@@ -460,6 +460,16 @@ export const it: UiText = {
     'auth.secondFactorNotEnrolled': 'La verifica in due passaggi non è attiva su questo account.',
     'feature.unavailable': 'Questa funzione non è disponibile su questo server.',
 
+    // The rehearsal (spec 38).
+    'preparation.keyInvalid': 'Questo passo della preparazione non esiste.',
+    'preparation.testNotAllowed':
+      'La prova è possibile solo per un evento in preparazione o aperto.',
+    'preparation.testTokenInvalid':
+      'Questo link di prova è scaduto. Ricomincia dalla pagina del tuo evento.',
+    'preparation.testAlreadySent':
+      'È già stata inviata una foto di prova. Ricomincia dalla pagina del tuo evento per inviarne un’altra.',
+    'preparation.testSingleFile': 'La prova accetta una sola foto alla volta.',
+
     'event.notFound': 'Questo codice non corrisponde a nessuna serata aperta.',
     'event.notAcceptingUploads': 'Questa serata non accetta più foto.',
     'event.quotaExceeded': 'La serata ha raggiunto la capacità massima. Avvisi l’organizzatore.',
@@ -4280,6 +4290,72 @@ export const it: UiText = {
     review: 'Rivedere l’elenco',
     remaining: (count: number) =>
       count === 1 ? 'Resta 1 cosa da verificare' : `Restano ${count} cose da verificare`,
+    testLink: 'Prova il mio evento',
+    wallBanner: 'Modalità preparazione: gli ospiti non possono ancora inviare foto',
+    testPill: 'Prova',
+    test: {
+      title: 'Prova il mio evento',
+      intro:
+        'Una prova generale: una vera foto di prova percorre il vero percorso (codice QR, moderazione, schermo) e poi viene cancellata senza lasciare traccia.',
+      unavailable: 'La prova è possibile solo per un evento in preparazione o aperto.',
+      back: 'Torna all’evento',
+      moderatorOnly: 'La prova è riservata a chi organizza l’evento.',
+      starting: 'Preparazione della prova…',
+      stepName: (n: number) => `Passo ${n}`,
+      wallTitle: 'Apri lo schermo su un monitor',
+      wallSeen: 'Lo schermo è aperto su un monitor.',
+      wallOpen: 'Apri lo schermo',
+      wallCopy: 'Copia il link dello schermo',
+      wallCopied: 'Link dello schermo copiato',
+      wallPhoneHint:
+        'Un telefono non è lo schermo: invia questo link al computer che farà da schermo.',
+      sendTitle: 'Invia una foto con il tuo telefono',
+      start: 'Avvia la prova',
+      restart: 'Ricomincia',
+      scan: 'Inquadra questo codice con il tuo telefono.',
+      openOnPhone: 'Apri il link per gli ospiti su questo telefono',
+      copyInvite: 'Copia il link per gli ospiti',
+      inviteCopied: 'Link per gli ospiti copiato',
+      privateWindow:
+        'Nessun telefono a portata di mano? Apri questo link in una finestra privata o in un altro browser.',
+      erasedNotice:
+        'Questa foto è una prova. Verrà cancellata appena hai finito e non comparirà mai nell’album, nel libro né nelle statistiche.',
+      validUntil: (when: string) => `Questo link è valido fino alle ${when}.`,
+      qrLabel: 'Codice QR del link di prova',
+      linkLost:
+        'Una prova è in corso, ma il suo link viene mostrato una sola volta. Ricomincia per ottenerne uno nuovo.',
+      moderationTitle: 'Guardala passare dalla moderazione',
+      waitingPhoto: 'In attesa della tua foto…',
+      pendingPhoto: 'La foto attende la tua decisione. È ciò che vedranno i tuoi moderatori.',
+      validate: 'Approva la foto di prova',
+      publishedPhoto: 'È pubblicata.',
+      autoPublished: 'La moderazione è automatica: la foto viene pubblicata subito.',
+      rejectedPhoto: 'L’hai rifiutata. La prova si ferma qui: non arriverà sullo schermo.',
+      lookTitle: 'Guarda lo schermo',
+      needWall: 'Apri prima lo schermo.',
+      notYetOnWall: 'La foto non è ancora sullo schermo.',
+      onWall: 'La tua foto è sullo schermo. La vedi?',
+      yes: 'Sì, tutto funziona',
+      no: 'No, non la vedo',
+      causesTitle: 'Le cause più comuni',
+      causeOtherEvent: 'Lo schermo è aperto su un altro evento.',
+      causeSleeping: 'La scheda dello schermo è in pausa: portala in primo piano un attimo.',
+      causeBlocker: 'Un blocco dei contenuti impedisce allo schermo di aggiornarsi.',
+      abandon: 'Cancella e rinuncia',
+      finished:
+        'Prova terminata. La foto di prova è cancellata: non ne resta traccia nell’album, nel libro né nelle statistiche.',
+      abandoned: 'Prova abbandonata. La foto di prova è cancellata.',
+    },
+    guest: {
+      banner: 'Foto di prova: sarà cancellata',
+      title: 'Invia la tua foto di prova',
+      intro: 'Scegli una foto. Arriverà sullo schermo dell’evento e poi verrà cancellata.',
+      pick: 'Scegli una foto',
+      sending: 'Invio in corso…',
+      sent: 'Foto inviata. Guarda lo schermo di chi organizza la prova: puoi chiudere questa pagina.',
+      joining: 'Apertura della prova…',
+      retry: 'Riprova',
+    },
   },
 
   eventMenu: {
