@@ -477,6 +477,8 @@ export const es: UiText = {
 
     'photo.notFound': 'Esta foto ya no existe.',
     'photo.illegalTransition': 'Esta acción no es posible en esta foto.',
+    'moderation.statusChanged':
+      'Esta foto se modificó mientras tanto: no se vuelve a poner en pantalla.',
     'highlight.notPublished': 'Solo una foto publicada puede ser favorita.',
     'highlight.empty': 'Todavía no hay favoritas.',
     'book.alreadyRunning': 'Ya se está preparando un libro.',
@@ -4457,5 +4459,34 @@ export const es: UiText = {
     siteTakedown: 'Retirada de contenido',
     siteSignups: 'Inscripciones',
     siteAnnouncements: 'Anuncios a los anfitriones',
+  },
+  /* ==== Spec 39: remove what has just appeared, in one gesture. Keep additions inside this block. ==== */
+  removeFromScreen: {
+    title: 'Quitar de la pantalla',
+    titleBeforeReveal: 'Quitar antes de la revelación',
+    hint: 'Las últimas fotos mostradas en el muro. Al tocar «Quitar», la foto desaparece de todas las pantallas al instante.',
+    hintBeforeReveal: 'Estas fotos se guardan para la revelación. Quite las que no quiera mostrar.',
+    empty: 'Todavía no hay nada en pantalla.',
+    emptyBeforeReveal: 'Todavía no hay ninguna foto guardada.',
+    remove: 'Quitar',
+    removed: (author: string) => `Foto de ${author} quitada de la pantalla.`,
+    removedBeforeReveal: (author: string) => `Foto de ${author} quitada de la revelación.`,
+    undo: 'Deshacer',
+    removeFailed: 'No se pudo quitar la foto. Inténtelo de nuevo.',
+    restoreFailed: 'No se pudo volver a poner la foto en pantalla. Inténtelo de nuevo.',
+    moreOptions: 'Más opciones',
+    removeAt: (author: string, time: string) =>
+      `Quitar la foto de ${author}, enviada a las ${time}`,
+    moreOptionsOf: (author: string, time: string) =>
+      `Más opciones para la foto de ${author}, enviada a las ${time}`,
+    newPhotos: (count: number) =>
+      t.count(count, {
+        one: 'Una foto nueva',
+        other: `${t.number(count)} fotos nuevas`,
+      }),
+    rejectTitle: '¿Rechazar esta foto?',
+    rejectBody:
+      'La foto sale del álbum, del libro y del archivo, y su autor la ve como «No seleccionada». No se puede deshacer.',
+    rejectConfirm: 'Rechazar la foto',
   },
 }

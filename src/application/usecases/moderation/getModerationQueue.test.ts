@@ -77,6 +77,37 @@ describe('getModerationQueue', () => {
     ])
   })
 
+  it('reads the published photos by the instant they went up when asked for recentlyDecided', async () => {
+    photos.seed(
+      aPhoto({
+        id: 'uploaded-early',
+        eventId: 'event-1',
+        status: 'published',
+        createdAt: AT,
+        review: { kind: 'host', userId: 'user-1', at: new Date(AT.getTime() + 600_000) },
+      }),
+    )
+    photos.seed(
+      aPhoto({
+        id: 'uploaded-late',
+        eventId: 'event-1',
+        status: 'published',
+        createdAt: new Date(AT.getTime() + 60_000),
+        review: { kind: 'automatic', at: new Date(AT.getTime() + 61_000) },
+      }),
+    )
+
+    const result = await getModerationQueue({
+      eventId: EVENT,
+      filter: 'published',
+      order: 'recentlyDecided',
+      limit: 1,
+      actor: moderator,
+    })
+
+    expect(result.ok && result.value.items.map((item) => item.id)).toEqual(['uploaded-early'])
+  })
+
   it('honours an explicit newest-first order over the tab default', async () => {
     seedThreePending()
 

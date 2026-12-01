@@ -3,7 +3,7 @@ import { Button } from '../../../design-system/components/Button'
 import { Dialog } from '../../../design-system/components/Dialog'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import type { ModerationPhotoDto } from '../../../lib/api/dto'
-import { HighlightToggle } from './HighlightToggle'
+import { HighlightToggle } from '../../../app/HighlightToggle'
 import styles from './OnScreenStrip.module.css'
 
 /**

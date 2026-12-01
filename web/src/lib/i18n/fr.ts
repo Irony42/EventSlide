@@ -2659,6 +2659,8 @@ export const fr = {
 
     'photo.notFound': 'Cette photo n’existe plus.',
     'photo.illegalTransition': 'Cette action n’est pas possible sur cette photo.',
+    'moderation.statusChanged':
+      'Cette photo a été modifiée entre-temps : elle n’est pas remise à l’écran.',
     'highlight.notPublished': 'Seule une photo publiée peut être mise en favori.',
     'highlight.empty': 'Aucun favori pour l’instant.',
     'book.alreadyRunning': 'Un livre est déjà en préparation.',
@@ -5155,6 +5157,35 @@ export const fr = {
     siteTakedown: 'Retrait de contenu',
     siteSignups: 'Inscriptions',
     siteAnnouncements: 'Annonces aux hôtes',
+  },
+  /* ==== Spec 39: remove what has just appeared, in one gesture. Keep additions inside this block. ==== */
+  removeFromScreen: {
+    title: 'Retirer de l’écran',
+    titleBeforeReveal: 'Retirer avant le dévoilement',
+    hint: 'Les dernières photos montrées sur le mur. Toucher « Retirer » la fait disparaître de tous les écrans à l’instant.',
+    hintBeforeReveal:
+      'Ces photos sont gardées pour le dévoilement. Retirez celles que vous ne voulez pas montrer.',
+    empty: 'Rien à l’écran pour l’instant.',
+    emptyBeforeReveal: 'Aucune photo gardée pour l’instant.',
+    remove: 'Retirer',
+    removed: (author: string) => `Photo de ${author} retirée de l’écran.`,
+    removedBeforeReveal: (author: string) => `Photo de ${author} retirée du dévoilement.`,
+    undo: 'Annuler',
+    removeFailed: 'La photo n’a pas pu être retirée. Réessayez.',
+    restoreFailed: 'La photo n’a pas pu être remise à l’écran. Réessayez.',
+    moreOptions: 'Plus d’options',
+    removeAt: (author: string, time: string) => `Retirer la photo de ${author}, envoyée à ${time}`,
+    moreOptionsOf: (author: string, time: string) =>
+      `Plus d’options pour la photo de ${author}, envoyée à ${time}`,
+    newPhotos: (count: number) =>
+      t.count(count, {
+        one: 'Une nouvelle photo',
+        other: `${t.number(count)} nouvelles photos`,
+      }),
+    rejectTitle: 'Refuser cette photo ?',
+    rejectBody:
+      'La photo sort de l’album, du livre et de l’archive, et son auteur la voit « Non retenue ». Cela ne s’annule pas.',
+    rejectConfirm: 'Refuser la photo',
   },
 } as const
 

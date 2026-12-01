@@ -1,0 +1,21 @@
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  inline-size: 100%;
+  max-inline-size: var(--container-guest);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-overlay);
+  box-shadow: var(--shadow-md);
+  color: var(--text-primary);
+  /* The stack that holds it lets taps through its gaps; the notice itself takes them. */
+  pointer-events: auto;
+}
+
+.message {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}

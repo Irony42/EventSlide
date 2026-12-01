@@ -72,7 +72,7 @@ export const moderationRoutes = ({ deps, usecases }: RouteDeps): Router => {
       const result = await usecases.getModerationQueue({
         eventId,
         filter: query.status,
-        order: null,
+        order: query.by === 'published' ? 'recentlyDecided' : null,
         limit: query.limit,
         actor,
       })
@@ -149,6 +149,7 @@ export const moderationRoutes = ({ deps, usecases }: RouteDeps): Router => {
         eventId,
         photoId: asPhotoId(params.photoId),
         decision: body.decision,
+        ...(body.ifStatus === undefined ? {} : { ifStatus: body.ifStatus }),
         actor,
       })
 

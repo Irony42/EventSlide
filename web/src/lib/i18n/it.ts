@@ -488,6 +488,8 @@ export const it: UiText = {
 
     'photo.notFound': 'Questa foto non esiste più.',
     'photo.illegalTransition': 'Questa azione non è possibile su questa foto.',
+    'moderation.statusChanged':
+      'Questa foto è stata modificata nel frattempo: non viene rimessa sullo schermo.',
     'highlight.notPublished': 'Solo una foto pubblicata può essere tra i preferiti.',
     'highlight.empty': 'Nessun preferito per ora.',
     'book.alreadyRunning': 'Un libro è già in preparazione.',
@@ -4428,5 +4430,35 @@ export const it: UiText = {
     siteTakedown: 'Rimozione di contenuti',
     siteSignups: 'Iscrizioni',
     siteAnnouncements: 'Annunci agli ospitanti',
+  },
+  /* ==== Spec 39: remove what has just appeared, in one gesture. Keep additions inside this block. ==== */
+  removeFromScreen: {
+    title: 'Rimuovi dallo schermo',
+    titleBeforeReveal: 'Rimuovi prima della rivelazione',
+    hint: 'Le ultime foto mostrate sul muro. Toccando «Rimuovi», la foto scompare da tutti gli schermi all’istante.',
+    hintBeforeReveal:
+      'Queste foto sono conservate per la rivelazione. Rimuova quelle che non vuole mostrare.',
+    empty: 'Ancora niente sullo schermo.',
+    emptyBeforeReveal: 'Ancora nessuna foto conservata.',
+    remove: 'Rimuovi',
+    removed: (author: string) => `Foto di ${author} rimossa dallo schermo.`,
+    removedBeforeReveal: (author: string) => `Foto di ${author} rimossa dalla rivelazione.`,
+    undo: 'Annulla',
+    removeFailed: 'Non è stato possibile rimuovere la foto. Riprovi.',
+    restoreFailed: 'Non è stato possibile rimettere la foto sullo schermo. Riprovi.',
+    moreOptions: 'Altre opzioni',
+    removeAt: (author: string, time: string) =>
+      `Rimuovi la foto di ${author}, inviata alle ${time}`,
+    moreOptionsOf: (author: string, time: string) =>
+      `Altre opzioni per la foto di ${author}, inviata alle ${time}`,
+    newPhotos: (count: number) =>
+      t.count(count, {
+        one: 'Una nuova foto',
+        other: `${t.number(count)} nuove foto`,
+      }),
+    rejectTitle: 'Rifiutare questa foto?',
+    rejectBody:
+      'La foto esce dall’album, dal libro e dall’archivio, e l’autore la vede come «Non selezionata». Non si può annullare.',
+    rejectConfirm: 'Rifiuta la foto',
   },
 }

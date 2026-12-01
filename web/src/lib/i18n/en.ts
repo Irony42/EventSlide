@@ -455,6 +455,8 @@ export const en: UiText = {
 
     'photo.notFound': 'This photo no longer exists.',
     'photo.illegalTransition': 'This action is not possible on this photo.',
+    'moderation.statusChanged':
+      'This photo was changed in the meantime: it is not put back on the screen.',
     'highlight.notPublished': 'Only a published photo can be a favourite.',
     'highlight.empty': 'No favourites yet.',
     'book.alreadyRunning': 'A book is already being prepared.',
@@ -4370,5 +4372,34 @@ export const en: UiText = {
     siteTakedown: 'Content takedown',
     siteSignups: 'Signups',
     siteAnnouncements: 'Announcements to hosts',
+  },
+  /* ==== Spec 39: remove what has just appeared, in one gesture. Keep additions inside this block. ==== */
+  removeFromScreen: {
+    title: 'Remove from screen',
+    titleBeforeReveal: 'Remove before the reveal',
+    hint: 'The latest photos shown on the wall. Tapping “Remove” takes one off every screen at once.',
+    hintBeforeReveal:
+      'These photos are kept for the reveal. Remove the ones you do not want to show.',
+    empty: 'Nothing on screen yet.',
+    emptyBeforeReveal: 'No photo kept yet.',
+    remove: 'Remove',
+    removed: (author: string) => `${author}’s photo removed from the screen.`,
+    removedBeforeReveal: (author: string) => `${author}’s photo removed from the reveal.`,
+    undo: 'Undo',
+    removeFailed: 'The photo could not be removed. Try again.',
+    restoreFailed: 'The photo could not be put back on the screen. Try again.',
+    moreOptions: 'More options',
+    removeAt: (author: string, time: string) => `Remove the photo by ${author}, sent at ${time}`,
+    moreOptionsOf: (author: string, time: string) =>
+      `More options for the photo by ${author}, sent at ${time}`,
+    newPhotos: (count: number) =>
+      t.count(count, {
+        one: 'One new photo',
+        other: `${t.number(count)} new photos`,
+      }),
+    rejectTitle: 'Reject this photo?',
+    rejectBody:
+      'The photo leaves the album, the book and the archive, and its author sees it as “Not selected”. This cannot be undone.',
+    rejectConfirm: 'Reject photo',
   },
 }
