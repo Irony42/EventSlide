@@ -162,7 +162,14 @@ export const makeUpdateEventSettings =
 
     await events.save(updated.value)
     // The host chose who sees the photographs first (spec 38, line 2): the date of the agreement, kept once.
-    if (patch.moderation !== undefined || patch.reveal !== undefined) {
+    // Only a value that actually changed is the host's word: a form that sends the whole settings back
+    // (the custom ambiance page) carries the unchanged moderation and chose nothing.
+    const before = current.settings
+    const after = updated.value.settings
+    if (
+      after.moderation !== before.moderation ||
+      JSON.stringify(after.reveal) !== JSON.stringify(before.reveal)
+    ) {
       await preparation?.acknowledge(eventId, 'moderation', clock.now())
     }
     bus.publish({ type: 'event.settingsChanged', eventId: updated.value.id })

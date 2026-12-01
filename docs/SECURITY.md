@@ -4236,7 +4236,7 @@ a row of `photos` and a row of `guests` are not the evening's, so the rules belo
   the guide's reader, the guest's own identity, the erasures); and its own test shows it bites on a reader that forgot. A new reader that forgets breaks the build.
 - **The list, with its reasons**: (a) the room's wall and the bytes it asks for; (b) the moderation queue and the host's decision, marked `isTest`, counted in no counter;
   (c) the guide that follows the rehearsal; (d) the erasures (`listTestPhotos` also finds a photograph the operator took down).
-  A **guest's feed never sees it** (`audience=guests`), and a draft is no feed's.
+  A **guest's feed never sees it**: `GET …/wall` excludes it **by default**, and only a projector asking `audience=room` reads it. A draft is no feed's.
 - **The bus does not announce it**: a test photograph publishes `preparation.testChanged` and never `photo.uploaded` or `photo.moderated`. No subscriber that exists
   (push, the host's mail, Telegram, statistics, the book, the archive) knows the type, so none can handle it by omission (`pushNotifier.test.ts`).
 - **The unique index on `(event_id, content_hash)` is partial** (`is_test = 0`): a rehearsal photograph taken from a file a real guest also sent cannot collide
@@ -4255,5 +4255,6 @@ a row of `photos` and a row of `guests` are not the evening's, so the rules belo
 ### The wall of a draft
 
 A draft's wall is served in **preparation mode** (its stream and its media too): the rehearsal's photograph alone, none of the evening's other content (missions,
-guestbook, challenge, announcements, souvenir counts), with the same suspension and take-down answers as any wall. It exposes the event's name, look and join QR, which
-a guest would see at the opening, and no photograph and no guest's name.
+guestbook, challenge, announcements, souvenir counts), with the same suspension and take-down answers as any wall, **and only while a rehearsal is open** (else the same 404 as an
+unknown event, so drafts cannot be enumerated). It exposes the event's name and look, never its join code or link, and no
+photograph but the rehearsal's and no guest's name.

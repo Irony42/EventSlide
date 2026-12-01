@@ -112,6 +112,9 @@ const mayRead = async (
   if (event === null) return false
   // A draft serves its wall in preparation mode (spec 38): the rehearsal's photograph and nothing else.
   if (!event.servesWall() && !(photo.isTest && event.servesWallPreparation())) return false
+  // The rehearsal's photograph bypasses the reveal gate, and it alone (a host rehearses a disposable-camera
+  // evening before its reveal): the wall serves it once published.
+  if (photo.isTest) return photo.status === 'published'
   return visibleStatuses(event.settings.reveal, clock.now()).includes(photo.status)
 }
 

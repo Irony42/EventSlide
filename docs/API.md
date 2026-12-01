@@ -1309,8 +1309,9 @@ The guest's phone reads it too, for "Les photos de la soirée" (§3, reactions):
 photographs the room sees, and `reactionsEnabled` as the host's switch stands now. `guestSaveEnabled` (spec 24) is the value of the
 host's `allowGuestSave` at the time of the read: additive, public, and read again at the feed's next refresh.
 
-**The only query parameter is `audience`** (spec 38): `room` (the default: a projector) or `guests` (a phone's feed, which
-never sees the rehearsal's photograph, and for which a draft is a `404`). Any other value, and any other parameter,
+**The only query parameter is `audience`** (spec 38): `guests` (the default: a phone's feed, which never sees the
+rehearsal's photograph, and for which a draft is a `404`) or `room` (a projector, which asks for it by name and sees the
+rehearsal's photograph). The safe answer is the default, so a reader that forgets to say who it is cannot leak it. Any other value, and any other parameter,
 is a `400`. In particular there is no `layout`: the
 layout a room sees is a presentation choice belonging to the screen showing it, not a
 property of the event, so it is chosen in the browser and this endpoint neither accepts
@@ -4992,8 +4993,12 @@ It is in no album, ZIP, book, statistic, counter, top, guest list, gallery, expo
 `src/main/testPhotos.guard.test.ts` fails on any statement of the database layer that reads `photos` or `guests` without
 saying what it does with `is_test`.
 
-The wall of a **draft** is served in **preparation mode** (`preparation: true` in `GET …/wall`, its stream, its media): the
-rehearsal's photograph alone, none of the evening's other content, and nothing a guest could not see at the opening.
+The wall of a **draft** is served in **preparation mode** (`preparation: true` in `GET …/wall?audience=room`, its stream, its media)
+**only while a rehearsal is open** (a session that has not expired); otherwise it is the same `404 event.notFound` as an event
+that does not exist, so the slug of a draft cannot be told from an unknown one. It carries the rehearsal's photograph alone,
+none of the evening's other content, and **neither `joinCode` nor `joinUrl`** (the rehearsal's link is on the host's page).
+The rehearsal's published photograph is also the one photograph that bypasses the reveal gate of a disposable-camera evening,
+on the wall and in its media.
 
 `PUT …/dismiss` hides the list ("Masquer la liste") and `DELETE …/dismiss` shows it again; both answer `204` and are
 idempotent. The state is the event's, so it follows the host from one device to the next. Hiding keeps every fact.

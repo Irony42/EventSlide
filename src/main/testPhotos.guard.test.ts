@@ -89,6 +89,19 @@ describe('what the rehearsal’s rows are excluded from', () => {
     )
   })
 
+  it('lets only the named files of the database layer say `is_test: voulu`', () => {
+    const MAY_SEE = [
+      'infrastructure/db/sqlitePhotoRepository.ts',
+      'infrastructure/db/sqliteGuestRepository.ts',
+      'infrastructure/db/backup/createBackup.ts',
+    ]
+    const saying = sourcesUnder(DB_LAYER)
+      .filter((file) => /is_test:\s*voulu/.test(readFileSync(file, 'utf8')))
+      .map((file) => relative(SRC, file).split('\\').join('/'))
+
+    expect(saying.filter((name) => !MAY_SEE.includes(name))).toEqual([])
+  })
+
   describe('unfilteredReaders', () => {
     it('catches a reader of photos that forgot the rehearsal', () => {
       const source = 'const q = `SELECT id FROM photos WHERE event_id = ?`'
@@ -149,6 +162,17 @@ describe('what the rehearsal’s rows are excluded from', () => {
         '(d) a guest’s erasure covers the rehearsal’s rows too',
     }
 
+    /**
+     * The methods that read the rehearsal's rows **by name** (they need no option): only the erasure, the
+     * sweep, the join's "same phone coming back", and the test scenes may call them.
+     */
+    const TEST_ROW_READERS = /\.(?:listTestPhotos|findTest|listEventsHoldingTest)\(/
+    const MAY_READ_TEST_ROWS: Readonly<Record<string, string>> = {
+      'application/usecases/preparation/eraseTestSession.ts': '(d) the erasure',
+      'application/usecases/preparation/sweepTestSessions.ts': '(d) the sweep of expired sessions',
+      'application/usecases/guests/joinEvent.ts': 'the same phone coming back is the same guest',
+    }
+
     /** Any mention of the option, whatever value it is given: the word is the opt-in. */
     const OPT_IN = /\bincludeTest\b|\btests\s*:\s*(?:'(?:include|only)'|[^,\n]*'(?:include|only)')/
 
@@ -160,6 +184,19 @@ describe('what the rehearsal’s rows are excluded from', () => {
         .filter((name) => !name.includes('/testing/') && !name.startsWith('application/ports/'))
 
       expect(writers.filter((name) => !(name in MAY_SEE_THE_REHEARSAL))).toEqual([])
+    })
+
+    it('reads the rehearsal’s rows by name only in the files of its own closed list', () => {
+      const callers = sourcesUnder(join(SRC, 'application'))
+        .concat(sourcesUnder(join(SRC, 'interface')), sourcesUnder(join(SRC, 'main')))
+        .filter((file) => TEST_ROW_READERS.test(readFileSync(file, 'utf8')))
+        .map((file) => relative(SRC, file).split('\\').join('/'))
+        .filter((name) => !name.includes('/testing/'))
+
+      expect(callers.filter((name) => !(name in MAY_READ_TEST_ROWS))).toEqual([])
+      for (const name of Object.keys(MAY_READ_TEST_ROWS)) {
+        expect(TEST_ROW_READERS.test(readFileSync(join(SRC, name), 'utf8')), name).toBe(true)
+      }
     })
 
     it('names no file that does not exist, and none that no longer opts in, so the list cannot rot', () => {

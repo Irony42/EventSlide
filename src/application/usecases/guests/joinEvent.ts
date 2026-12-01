@@ -242,7 +242,16 @@ export const makeJoinEvent = ({
     const acknowledged = guest.acknowledgeNotice(notice, notice.revision, now)
     if (!acknowledged.ok) return acknowledged
     const saved = acknowledged.value
-    await guests.save(saved)
+    try {
+      await guests.save(saved)
+    } catch (cause) {
+      // Two phones racing on one key: the database allows one rehearsal guest per event, and the loser is a
+      // used link, exactly as if it had arrived a moment later.
+      if (existing === null && (await guests.findTest(event.id)) !== null) {
+        return err(DomainError.gone(TEST_TOKEN_INVALID))
+      }
+      throw cause
+    }
     bus.publish({ type: 'preparation.testChanged', eventId: event.id })
 
     return ok({

@@ -693,6 +693,16 @@ export const guestRepositoryContract = (
         expect(await repo.findTest(GALA)).toBeNull()
       })
 
+      it('is one per event: a second rehearsal guest is refused, another event’s is not', async () => {
+        await seed()
+
+        await expect(
+          repo.save(aGuest({ id: 'guest-test-2', eventId: WEDDING, isTest: true })),
+        ).rejects.toThrow()
+        await repo.save(aGuest({ id: 'guest-test-3', eventId: GALA, isTest: true }))
+        expect((await repo.findTest(GALA))?.id).toBe('guest-test-3')
+      })
+
       it('counts none of its photographs towards a guest of the same name', async () => {
         await seed()
         await authorPhoto(WEDDING, LEA)

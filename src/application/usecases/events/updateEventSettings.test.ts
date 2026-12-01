@@ -710,10 +710,16 @@ describe('updateEventSettings: the preparation checklist (spec 38, line 2)', () 
     return { update, preparation }
   }
 
-  it('ticks the moderation line when the host saves the moderation mode', async () => {
+  it('ticks the moderation line when the host changes the moderation mode', async () => {
+    const { update, preparation } = await setup()
+    await update({ eventId: WEDDING, actorId: OWNER, patch: { moderation: 'auto' } })
+    expect((await preparation.find(WEDDING)).moderationAckAt).toEqual(AT)
+  })
+
+  it('does not tick it when the moderation sent back is the one already there', async () => {
     const { update, preparation } = await setup()
     await update({ eventId: WEDDING, actorId: OWNER, patch: { moderation: 'manual' } })
-    expect((await preparation.find(WEDDING)).moderationAckAt).toEqual(AT)
+    expect((await preparation.find(WEDDING)).moderationAckAt).toBeNull()
   })
 
   it('ticks it when the host saves the reveal', async () => {

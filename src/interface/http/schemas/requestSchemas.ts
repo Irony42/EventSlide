@@ -864,7 +864,7 @@ export const eventStatsQuery = z.strictObject({})
  * the same answer every other unknown parameter gets.
  */
 export const wallQuery = z.strictObject({
-  // A guest's phone reads the same response for its feed; it says so, and never sees the rehearsal (spec 38).
+  // The room (the projector) says so, and only then sees the rehearsal; no parameter is a guest's feed (spec 38).
   audience: z.enum(['room', 'guests']).optional(),
   e2e_interval: z.coerce.number().int().min(50).max(600_000).optional(),
   e2e_transition: z.coerce.number().int().min(0).max(10_000).optional(),

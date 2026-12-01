@@ -549,12 +549,28 @@ describe('streamRoutes', () => {
     expect(stream.statusCode).toBe(404)
   })
 
-  it('serves the public channel of a draft, for its preparation mode (spec 38)', async () => {
-    subject.events.seed(anEvent({ slug: 'brouillon', status: 'draft', joinCode: 'Z9Z9Z8' }))
+  it('serves the public channel of a draft while a rehearsal is open (spec 38)', async () => {
+    subject.events.seed(
+      anEvent({ id: 'draft-id', slug: 'brouillon', status: 'draft', joinCode: 'Z9Z9Z8' }),
+    )
+    subject.preparation.withEvents(asEventId('draft-id'))
+    await subject.preparation.startTestSession(
+      asEventId('draft-id'),
+      'digest',
+      new Date(AT.getTime() + 20 * 60_000),
+    )
 
     const stream = await open('/api/events/brouillon/stream')
 
     expect(stream.statusCode).toBe(200)
+  })
+
+  it('answers a draft with no rehearsal open as an unknown event: its slug cannot be told apart', async () => {
+    subject.events.seed(anEvent({ slug: 'brouillon', status: 'draft', joinCode: 'Z9Z9Z8' }))
+
+    const stream = await open('/api/events/brouillon/stream')
+
+    expect(stream.statusCode).toBe(404)
   })
 
   it('refuses the public channel for a draft whose client is suspended', async () => {
@@ -908,6 +924,13 @@ describe('openStream', () => {
       world.events.seed(
         Event.restore({ ...anEvent({ id: WEDDING, status: 'draft' }).toProps(), ...over }),
       )
+      // A draft's wall is served only while a rehearsal is open.
+      world.preparation.withEvents(asEventId(WEDDING))
+      void world.preparation.startTestSession(
+        asEventId(WEDDING),
+        'digest',
+        new Date(AT.getTime() + 20 * 60_000),
+      )
     }
 
     it('holds a draft’s stream open, however many beats pass', async () => {
@@ -938,6 +961,17 @@ describe('openStream', () => {
       const sink = open()
       await vi.advanceTimersByTimeAsync(15_000)
       await world.events.setTakenDown(asEventId(WEDDING), AT)
+
+      await vi.advanceTimersByTimeAsync(15_000)
+
+      expect(sink.writableEnded).toBe(true)
+    })
+
+    it('ends it at the first beat after the rehearsal ends: the wall is no longer served', async () => {
+      draft()
+      const sink = open()
+      await vi.advanceTimersByTimeAsync(15_000)
+      await world.preparation.clearTestSession(asEventId(WEDDING))
 
       await vi.advanceTimersByTimeAsync(15_000)
 
