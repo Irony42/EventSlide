@@ -84,6 +84,21 @@ describe('signup mails', () => {
       },
     )
 
+    it('tells the reader the page behind the link is where the password is chosen, after the link, in every language (spec 37)', () => {
+      for (const locale of CLIENT_LOCALES) {
+        const { text } = confirmation({ to: TO, locale, link: LINK, lifetimeHours: 24 })
+        const afterLink = text.slice(text.indexOf(LINK) + LINK.length)
+        expect(afterLink, locale).toMatch(/\S/)
+        expect(text.indexOf(LINK), locale).toBeGreaterThan(-1)
+      }
+      const fr = confirmation({ to: TO, locale: 'fr', link: LINK, lifetimeHours: 24 })
+      expect(fr.text).toContain(
+        'Appuyez sur le bouton de la page qui s’ouvre, puis choisissez votre mot de passe\u00a0: votre compte est ouvert tout de suite.',
+      )
+      const en = confirmation({ to: TO, locale: 'en', link: LINK, lifetimeHours: 24 })
+      expect(en.text.indexOf('choose your password')).toBeGreaterThan(en.text.indexOf(LINK))
+    })
+
     it('says nothing is created if the reader asked for nothing', () => {
       const mail = confirmation({ to: TO, locale: 'fr', link: LINK, lifetimeHours: 24 })
       expect(mail.text).toContain('rien ne sera créé')
