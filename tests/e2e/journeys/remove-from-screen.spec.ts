@@ -60,7 +60,9 @@ test('a photo removed from the event page leaves both walls at once and comes ba
     for (const wall of [projector, otherWall]) {
       await expect(wall.getByTestId('wall-slide').first()).toBeVisible()
     }
-    const remove = host.getByRole('button', { name: fr.moderation.hidePhoto('Léa') })
+    const remove = host.getByRole('button', {
+      name: fr.removeFromScreen.removeAt('Léa', '').trim(),
+    })
     await expect(remove).toBeVisible()
     expect((await remove.boundingBox())!.height).toBeGreaterThanOrEqual(48)
 
@@ -109,8 +111,10 @@ test('before a disposable camera is revealed, the same gesture sets a photo asid
   await expect(
     host.getByRole('region', { name: fr.removeFromScreen.titleBeforeReveal }),
   ).toBeVisible()
-  await host.getByRole('button', { name: fr.moderation.hidePhoto('Léa') }).click()
-  await expect(host.getByRole('status')).toContainText(fr.removeFromScreen.removed('Léa'))
+  await host.getByRole('button', { name: fr.removeFromScreen.removeAt('Léa', '').trim() }).click()
+  await expect(host.getByRole('status')).toContainText(
+    fr.removeFromScreen.removedBeforeReveal('Léa'),
+  )
 
   const reply = await host.request.get(app.url(`/api/events/${event.slug}`))
   const body = (await reply.json()) as { reveal?: { readyCount: number | null } }

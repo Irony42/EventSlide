@@ -559,6 +559,10 @@ export class SqlitePhotoRepository implements PhotoRepository {
     }
     // `oldestFirst` (the best-of) and `order: 'asc'` (the photo book) ask for the same order.
     const direction = query.order === 'asc' || query.oldestFirst === true ? 'ASC' : 'DESC'
+    const recentlyDecided = query.recentlyDecided === true
+    if (recentlyDecided && cursor !== null) {
+      throw new Error('PhotoRepository.list: a recentlyDecided listing cannot be paged by cursor')
+    }
     if (cursor !== null) {
       // The keyset predicate, matching `ORDER BY created_at DESC, id DESC` (or ASC, ASC).
       // An OFFSET here would skip or repeat a photo every time a guest uploads mid-scroll.
@@ -579,7 +583,7 @@ export class SqlitePhotoRepository implements PhotoRepository {
         `SELECT ${PHOTO_COLUMNS}
            FROM photos
           WHERE ${filters.join(' AND ')}
-          ORDER BY created_at ${direction}, id ${direction}${limit === undefined ? '' : ' LIMIT ?'}`,
+          ORDER BY ${recentlyDecided ? 'COALESCE(reviewed_at, created_at)' : 'created_at'} ${direction}, id ${direction}${limit === undefined ? '' : ' LIMIT ?'}`,
       )
       .all(...params)
 

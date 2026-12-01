@@ -3676,6 +3676,7 @@ cross-cutting codes in §1:
 | `event.scheduleOutOfOrder`     | 400    | A scheduled closing at or before the scheduled opening                                                                              |
 | `event.notModeratable`         | 409    | A single or bulk decision on an `archived` event                                                                                    |
 | `photo.illegalTransition`      | 409    | A decision the photo's status machine does not allow                                                                                |
+| `moderation.statusChanged`     | 409    | A decision with `ifStatus` (an undo) on a photo that is no longer in that status; nothing changed                                   |
 | `guest.notFound`               | 404    | Revoking a guest id that is not in this event                                                                                       |
 | `membership.alreadyExists`     | 409    | Inviting someone who already moderates this event                                                                                   |
 | `invitation.tooManyForAddress` | 429    | An address already written to five times in the last hour, by anybody                                                               |
@@ -5184,15 +5185,17 @@ down), `403 client.suspended` (the page shows first names), `400 request.invalid
 The two vocabularies are kept apart so a client can never post a status it invented, and
 so the status machine stays free to grow a state no keystroke maps to. **204**.
 
+An optional `"ifStatus"` (a photo status) makes the decision conditional: it applies only if the photo is in that status at that moment, otherwise `409 moderation.statusChanged` and nothing changes, nothing is announced. An undo (spec 39) sends the status it undoes from, so it never brings back what another moderator moved since. A photo the operator took down or a guest erased is `404 photo.notFound` for this route, so an undo cannot bring those back either.
+
 **Errors** — `409 event.notModeratable` on an archived event,
-`409 photo.illegalTransition`, `404 photo.notFound`.
+`409 photo.illegalTransition`, `409 moderation.statusChanged`, `404 photo.notFound`.
 
 ### `GET /api/events/:slug/moderation`
 
 The console's one read: one tab of the queue, plus the badge. The event page's "Remove from screen" block reads this same queue (`status=published&limit=4`, newest upload first, the order of the wall's playlist) and decides through `PATCH …/photos/:photoId/status` with `hide` (spec 39): no route of its own.
 
 Query: `status` ∈ `pending | published | rejected | hidden | all` (default `pending`),
-`limit` 1..200 (default 60). **No `cursor`** — sending one is a `400 request.invalid`,
+`limit` 1..200 (default 60), `by=published` (only with `status=published`: the newest **publication** first instead of the newest upload, spec 39; `400` on any other tab). **No `cursor`** — sending one is a `400 request.invalid`,
 for the reason `nextCursor` is always `null` below. The cursor-paged surface is
 `GET /api/events/:slug/photos`.
 

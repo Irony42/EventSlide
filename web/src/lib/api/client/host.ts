@@ -262,7 +262,7 @@ export const hostApi = (transport: Transport) => ({
    */
   moderationQueue: (
     slug: string,
-    query: { status?: PhotoStatus | 'all'; limit?: number } = {},
+    query: { status?: PhotoStatus | 'all'; limit?: number; by?: 'published' } = {},
     signal?: AbortSignal,
   ): Promise<ModerationQueueResponse> =>
     transport.get(
@@ -270,12 +270,25 @@ export const hostApi = (transport: Transport) => ({
       {
         ...(query.status ? { status: query.status } : {}),
         ...(query.limit ? { limit: query.limit } : {}),
+        ...(query.by ? { by: query.by } : {}),
       },
       signal,
     ),
 
-  moderate: (slug: string, photoId: string, decision: ModerationDecision): Promise<void> =>
-    transport.patch(`/api/events/${encode(slug)}/photos/${encode(photoId)}/status`, { decision }),
+  /**
+   * `ifStatus` is the precondition an undo sends (spec 39): the decision applies only if the photo is
+   * in that status now, otherwise `409 moderation.statusChanged` and nothing changes.
+   */
+  moderate: (
+    slug: string,
+    photoId: string,
+    decision: ModerationDecision,
+    ifStatus?: PhotoStatus,
+  ): Promise<void> =>
+    transport.patch(`/api/events/${encode(slug)}/photos/${encode(photoId)}/status`, {
+      decision,
+      ...(ifStatus === undefined ? {} : { ifStatus }),
+    }),
 
   /** The host's reading of the guestbook: pending first. No cursor (a book is bounded at 500). */
   guestbookQueue: (

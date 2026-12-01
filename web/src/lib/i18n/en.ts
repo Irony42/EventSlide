@@ -455,6 +455,8 @@ export const en: UiText = {
 
     'photo.notFound': 'This photo no longer exists.',
     'photo.illegalTransition': 'This action is not possible on this photo.',
+    'moderation.statusChanged':
+      'This photo was changed in the meantime: it is not put back on the screen.',
     'highlight.notPublished': 'Only a published photo can be a favourite.',
     'highlight.empty': 'No favourites yet.',
     'book.alreadyRunning': 'A book is already being prepared.',
@@ -4370,11 +4372,14 @@ export const en: UiText = {
     emptyBeforeReveal: 'No photo kept yet.',
     remove: 'Remove',
     removed: (author: string) => `${author}’s photo removed from the screen.`,
+    removedBeforeReveal: (author: string) => `${author}’s photo removed from the reveal.`,
     undo: 'Undo',
     removeFailed: 'The photo could not be removed. Try again.',
     restoreFailed: 'The photo could not be put back on the screen. Try again.',
     moreOptions: 'More options',
-    moreOptionsOf: (author: string) => `More options for ${author}’s photo`,
+    removeAt: (author: string, time: string) => `Remove the photo by ${author}, sent at ${time}`,
+    moreOptionsOf: (author: string, time: string) =>
+      `More options for the photo by ${author}, sent at ${time}`,
     newPhotos: (count: number) =>
       t.count(count, {
         one: 'One new photo',

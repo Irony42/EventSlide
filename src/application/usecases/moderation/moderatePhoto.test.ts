@@ -98,6 +98,54 @@ describe('moderatePhoto', () => {
     expect(!result.ok && result.error.code).toBe('photo.illegalTransition')
   })
 
+  describe('with a precondition on the status (an undo)', () => {
+    it('applies the decision when the photograph is still in the status it undoes from', async () => {
+      photos.seed(aPhoto({ id: 'photo-1', eventId: 'event-1', status: 'hidden' }))
+
+      const result = await moderatePhoto({
+        eventId: EVENT,
+        photoId: PHOTO,
+        decision: 'publish',
+        ifStatus: 'hidden',
+        actor: moderator,
+      })
+
+      expect(result.ok && result.value.status).toBe('published')
+    })
+
+    it('leaves a photograph another moderator rejected meanwhile as they left it', async () => {
+      photos.seed(aPhoto({ id: 'photo-1', eventId: 'event-1', status: 'rejected' }))
+
+      const result = await moderatePhoto({
+        eventId: EVENT,
+        photoId: PHOTO,
+        decision: 'publish',
+        ifStatus: 'hidden',
+        actor: moderator,
+      })
+
+      expect(!result.ok && result.error.kind).toBe('conflict')
+      expect(!result.ok && result.error.code).toBe('moderation.statusChanged')
+      expect((await photos.findById(EVENT, PHOTO))?.status).toBe('rejected')
+      expect(bus.published).toEqual([])
+    })
+  })
+
+  it('does not bring back a photograph the operator took down: an undo finds nothing', async () => {
+    photos.seed(aPhoto({ id: 'photo-1', eventId: 'event-1', status: 'hidden' }))
+    await photos.setTakenDown(EVENT, PHOTO, AT)
+
+    const result = await moderatePhoto({
+      eventId: EVENT,
+      photoId: PHOTO,
+      decision: 'publish',
+      ifStatus: 'hidden',
+      actor: moderator,
+    })
+
+    expect(!result.ok && result.error.code).toBe('photo.notFound')
+  })
+
   it('announces nothing when the transition is refused', async () => {
     photos.seed(aPhoto({ id: 'photo-1', eventId: 'event-1', status: 'pending' }))
 

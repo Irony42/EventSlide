@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { removeName, moreName } from '../testing/removeNames'
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { OnScreenRemover, HOLD_AFTER_LIFT_MS } from './OnScreenRemover'
@@ -14,7 +16,10 @@ const lea = aModerationPhoto({ id: 'p-lea', status: 'published', authorName: 'L�
 const sacha = aModerationPhoto({ id: 'p-sacha', status: 'published', authorName: 'Sacha' })
 const noa = aModerationPhoto({ id: 'p-noa', status: 'published', authorName: 'Noa' })
 
-const props = (photos: readonly ModerationPhotoDto[], onRemove = vi.fn()) => ({
+const props = (
+  photos: readonly ModerationPhotoDto[],
+  onRemove: (photo: ModerationPhotoDto) => void = vi.fn(),
+) => ({
   title: 'Retirer de l’écran',
   hint: 'indice',
   emptyText: 'vide',
@@ -22,8 +27,7 @@ const props = (photos: readonly ModerationPhotoDto[], onRemove = vi.fn()) => ({
   onRemove,
 })
 
-const removeButton = (author: string) =>
-  screen.getByRole('button', { name: fr.moderation.hidePhoto(author) })
+const removeButton = (author: string) => screen.getByRole('button', { name: removeName(author) })
 
 describe('OnScreenRemover', () => {
   it('removes with one touch on the photo’s own button, no dialog', async () => {
@@ -39,9 +43,47 @@ describe('OnScreenRemover', () => {
     renderWithProviders(<OnScreenRemover {...props([lea], onRemove)} />)
     await userEvent.click(screen.getByRole('img', { name: fr.moderation.photoAlt('Léa') }))
     expect(onRemove).not.toHaveBeenCalled()
-    expect(
-      screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent),
-    ).toEqual([fr.moderation.hidePhoto('Léa'), fr.removeFromScreen.moreOptionsOf('Léa')])
+    expect(screen.getAllByRole('button')).toHaveLength(2)
+    expect(screen.getByRole('button', { name: removeName('Léa') })).toBeVisible()
+    expect(screen.getByRole('button', { name: moreName('Léa') })).toBeVisible()
+  })
+
+  it('gives a burst of photos from one guest four different button names', () => {
+    const burst = [0, 1, 2, 3].map((n) =>
+      aModerationPhoto({
+        id: `burst-${n}`,
+        status: 'published',
+        authorName: 'Léa',
+        createdAt: new Date(Date.UTC(2026, 11, 1, 20, 42, 7 + n)).toISOString(),
+      }),
+    )
+    renderWithProviders(<OnScreenRemover {...props(burst)} />)
+
+    const names = screen
+      .getAllByRole('button', { name: removeName('Léa') })
+      .map((button) => button.getAttribute('aria-label'))
+
+    expect(new Set(names).size).toBe(4)
+  })
+
+  it('moves focus to the next card’s button after a removal, then to the heading', async () => {
+    const Harness = () => {
+      const [photos, setPhotos] = useState([lea, sacha])
+      return (
+        <OnScreenRemover
+          {...props(photos, (photo: ModerationPhotoDto) =>
+            setPhotos((current) => current.filter((p) => p.id !== photo.id)),
+          )}
+        />
+      )
+    }
+    renderWithProviders(<Harness />)
+
+    await userEvent.click(screen.getByRole('button', { name: removeName('Léa') }))
+    expect(screen.getByRole('button', { name: removeName('Sacha') })).toHaveFocus()
+
+    await userEvent.click(screen.getByRole('button', { name: removeName('Sacha') }))
+    expect(screen.getByRole('heading', { name: 'Retirer de l’écran' })).toHaveFocus()
   })
 
   it('names every button in full, with the author', () => {
@@ -98,6 +140,16 @@ describe('OnScreenRemover', () => {
       expect(onRemove).toHaveBeenCalledExactlyOnceWith(lea)
     })
 
+    it('drops from a held grid a photo that left the screen meanwhile, so its button cannot act', () => {
+      const onRemove = vi.fn()
+      const view = renderWithProviders(<OnScreenRemover {...props([lea, sacha], onRemove)} />)
+      fireEvent.pointerDown(screen.getByRole('list'))
+      view.rerender(<OnScreenRemover {...props([sacha], onRemove)} />)
+
+      expect(screen.queryByRole('button', { name: removeName('Léa') })).toBeNull()
+      expect(screen.getByRole('button', { name: removeName('Sacha') })).toBeVisible()
+    })
+
     it('keeps the grid still, says so, and follows once the finger has lifted', () => {
       const view = renderWithProviders(<OnScreenRemover {...props([lea, sacha])} />)
       const list = screen.getByRole('list')
@@ -130,9 +182,7 @@ describe('OnScreenRemover', () => {
           onToggleHighlight={onToggleHighlight}
         />,
       )
-      await userEvent.click(
-        screen.getByRole('button', { name: fr.removeFromScreen.moreOptionsOf('Léa') }),
-      )
+      await userEvent.click(screen.getByRole('button', { name: moreName('Léa') }))
       const dialog = screen.getByRole('dialog')
       expect(
         within(dialog).getByRole('button', { name: fr.moderation.rejectPhoto('Léa') }),
@@ -144,12 +194,10 @@ describe('OnScreenRemover', () => {
     it('removes from the dialog too', async () => {
       const onRemove = vi.fn()
       renderWithProviders(<OnScreenRemover {...props([lea], onRemove)} />)
-      await userEvent.click(
-        screen.getByRole('button', { name: fr.removeFromScreen.moreOptionsOf('Léa') }),
-      )
+      await userEvent.click(screen.getByRole('button', { name: moreName('Léa') }))
       await userEvent.click(
         within(screen.getByRole('dialog')).getByRole('button', {
-          name: fr.moderation.hidePhoto('Léa'),
+          name: removeName('Léa'),
         }),
       )
       expect(onRemove).toHaveBeenCalledExactlyOnceWith(lea)
@@ -158,9 +206,7 @@ describe('OnScreenRemover', () => {
     it('refuses only after its own confirmation', async () => {
       const onReject = vi.fn()
       renderWithProviders(<OnScreenRemover {...props([lea])} onReject={onReject} />)
-      await userEvent.click(
-        screen.getByRole('button', { name: fr.removeFromScreen.moreOptionsOf('Léa') }),
-      )
+      await userEvent.click(screen.getByRole('button', { name: moreName('Léa') }))
       await userEvent.click(screen.getByRole('button', { name: fr.moderation.rejectPhoto('Léa') }))
       expect(onReject).not.toHaveBeenCalled()
       await userEvent.click(screen.getByRole('button', { name: fr.removeFromScreen.rejectConfirm }))
@@ -169,9 +215,7 @@ describe('OnScreenRemover', () => {
 
     it('offers no refusal when the owner gives none', async () => {
       renderWithProviders(<OnScreenRemover {...props([lea])} />)
-      await userEvent.click(
-        screen.getByRole('button', { name: fr.removeFromScreen.moreOptionsOf('Léa') }),
-      )
+      await userEvent.click(screen.getByRole('button', { name: moreName('Léa') }))
       expect(screen.queryByRole('button', { name: fr.moderation.rejectPhoto('Léa') })).toBeNull()
     })
   })

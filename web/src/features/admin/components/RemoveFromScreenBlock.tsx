@@ -25,9 +25,12 @@ export interface RemoveFromScreenBlockProps {
  */
 export function RemoveFromScreenBlock({ slug, facts }: RemoveFromScreenBlockProps) {
   const t = useTranslations()
-  const [expanded, setExpanded] = useState(facts.open)
-  const removal = useRemoveFromScreen(slug, expanded)
+  // Derived, not copied once: a host who switches to automatic publication with the page open
+  // gets the block open, with no toggle to look for.
+  const [opened, setOpened] = useState(false)
+  const expanded = facts.open || opened
   const before = facts.kind === 'beforeReveal'
+  const removal = useRemoveFromScreen(slug, expanded, before)
   const title = before ? t.removeFromScreen.titleBeforeReveal : t.removeFromScreen.title
 
   return (
@@ -37,7 +40,7 @@ export function RemoveFromScreenBlock({ slug, facts }: RemoveFromScreenBlockProp
           variant="ghost"
           className={styles['toggle']}
           aria-expanded={expanded}
-          onClick={() => setExpanded((current) => !current)}
+          onClick={() => setOpened((current) => !current)}
         >
           <span aria-hidden="true">{expanded ? '▾' : '▸'}</span> {title}
         </Button>
@@ -62,7 +65,11 @@ export function RemoveFromScreenBlock({ slug, facts }: RemoveFromScreenBlockProp
         {removal.notices.map((entry) => (
           <RemovalNotice
             key={entry.key}
-            message={t.removeFromScreen.removed(entry.author)}
+            message={
+              entry.beforeReveal
+                ? t.removeFromScreen.removedBeforeReveal(entry.author)
+                : t.removeFromScreen.removed(entry.author)
+            }
             actionLabel={t.removeFromScreen.undo}
             onAction={() => removal.undo(entry.key)}
             onExpire={() => removal.dismiss(entry.key)}
