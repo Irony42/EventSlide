@@ -2288,18 +2288,27 @@ export const it: UiText = {
     confirmIntro: (email: string) =>
       `Si registra con ${email}. Prema il pulsante per confermare questo indirizzo.`,
     confirmSubmit: 'Confermare il mio indirizzo',
+    confirmPasswordIntro: (email: string) =>
+      `Si registra con ${email}. Scelga il suo nome e una password: all’invio, il suo indirizzo è confermato e il suo account si apre subito.`,
+    confirmPasswordSubmit: 'Confermare e aprire il mio account',
+    confirmByMail: 'Preferisco ricevere un link via e-mail',
+    heldBeforeConfirm:
+      'Per ora convalido gli account a mano: dopo la sua conferma, le scrivo non appena il suo spazio sarà aperto.',
+    welcomeToast: 'Il suo account è aperto. Buon lavoro!',
+    signInTitle: 'Il suo account è aperto',
+    signInDone: 'Il suo account è aperto: acceda con la password appena scelta.',
     reviewTitle: 'Indirizzo confermato',
     reviewDone:
       'Grazie, il suo indirizzo è confermato. Convalido ogni account a mano, di solito entro la giornata. Riceverà un’e-mail con il link per scegliere la password.',
-    mailTitle: 'Il suo account è aperto',
+    mailTitle: 'Il suo spazio è aperto',
     mailDone:
-      'Il suo account è aperto: il link per scegliere la password sta arrivando nella sua posta.',
+      'Il suo spazio è aperto: un’e-mail con il link per accedere sta arrivando nella sua casella. Niente? Controlli lo spam.',
     pendingTitle: 'Indirizzo confermato',
     pendingDone:
-      'Il suo indirizzo è confermato. Apro il suo account appena possibile e riceverà un’e-mail.',
+      'Il suo indirizzo è confermato. Apro il suo account appena possibile; riceverà allora un’e-mail con il link per scegliere la password. Se ne aveva inserita una, non è stata conservata.',
     spentTitle: 'Questo link è già stato usato',
     spent:
-      'Il suo indirizzo è quindi già confermato: riceverà un’e-mail appena il suo account sarà pronto.',
+      'Questo link è già stato usato. Se il suo account è aperto, acceda; altrimenti riceverà un’e-mail non appena sarà pronto.',
     expiredTitle: 'Questo link è scaduto',
     expired: 'Un link di conferma vale 24 ore. Ricominci la registrazione per riceverne uno nuovo.',
     restart: 'Ricominciare la registrazione',
@@ -2691,6 +2700,7 @@ export const it: UiText = {
     refusedDone: 'Richiesta rifiutata.',
     actions: {
       'signup.approved': 'Iscrizione approvata, account aperto.',
+      'signup.opened': 'Iscrizione aperta automaticamente.',
       'signup.refused': 'Iscrizione rifiutata.',
       'signup.expired': 'Richiesta di iscrizione scaduta senza decisione.',
       'signup.dailyCeilingReached': 'Limite giornaliero di iscrizioni raggiunto.',

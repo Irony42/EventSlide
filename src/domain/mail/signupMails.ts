@@ -42,12 +42,20 @@ export interface SignupConfirmationMailInput {
   readonly link: string
   /** How long the link works, in whole hours. */
   readonly lifetimeHours: number
+  /**
+   * Whether the box is in mode `open`, where the page behind the link asks for a password (spec 37). In `review`
+   * the page is the button alone and the mail says nothing about choosing one. Even in `open` it does not promise
+   * an immediate opening: the disk guard may hold the request back.
+   */
+  readonly open: boolean
 }
 
 interface ConfirmationTemplate {
   readonly subject: string
   readonly intro: string
   readonly open: (hours: number) => string
+  /** What the page behind the link does (spec 37): the password is chosen there, and the account opens with it. */
+  readonly page: string
   readonly ignore: string
 }
 
@@ -59,6 +67,7 @@ const CONFIRMATION: Readonly<Record<ClientLocale, ConfirmationTemplate>> = {
       hours === 1
         ? `Pour confirmer que c’est bien vous, ouvrez ce lien dans l’heure qui vient${NBSP}:`
         : `Pour confirmer que c’est bien vous, ouvrez ce lien dans les ${hours} heures qui viennent${NBSP}:`,
+    page: 'Sur la page, choisissez votre mot de passe pour ouvrir votre compte.',
     ignore: `Vous n’avez rien demandé${NBSP}? Ignorez ce message, rien ne sera créé.`,
   },
   en: {
@@ -66,6 +75,7 @@ const CONFIRMATION: Readonly<Record<ClientLocale, ConfirmationTemplate>> = {
     intro: 'Someone asked for an EventSlide account to be created with this address.',
     open: (hours) =>
       `To confirm it was you, open this link within the next ${hours === 1 ? 'hour' : `${hours} hours`}:`,
+    page: 'On the page, choose your password to open your account.',
     ignore: 'You did not ask for this? Ignore this message, nothing will be created.',
   },
   de: {
@@ -73,6 +83,7 @@ const CONFIRMATION: Readonly<Record<ClientLocale, ConfirmationTemplate>> = {
     intro: 'Jemand hat die Erstellung eines EventSlide-Kontos mit dieser Adresse beantragt.',
     open: (hours) =>
       `Um zu bestätigen, dass Sie es waren, öffnen Sie diesen Link innerhalb der nächsten ${hours === 1 ? 'Stunde' : `${hours} Stunden`}:`,
+    page: 'Wählen Sie auf der Seite Ihr Passwort, um Ihr Konto zu eröffnen.',
     ignore: 'Sie haben nichts beantragt? Ignorieren Sie diese Nachricht, es wird nichts erstellt.',
   },
   es: {
@@ -80,6 +91,7 @@ const CONFIRMATION: Readonly<Record<ClientLocale, ConfirmationTemplate>> = {
     intro: 'Alguien ha solicitado crear una cuenta de EventSlide con esta dirección.',
     open: (hours) =>
       `Para confirmar que fue usted, abra este enlace ${hours === 1 ? 'en la próxima hora' : `en las próximas ${hours} horas`}:`,
+    page: 'En la página, elija su contraseña para abrir su cuenta.',
     ignore: '¿No ha pedido nada? Ignore este mensaje, no se creará nada.',
   },
   it: {
@@ -87,6 +99,7 @@ const CONFIRMATION: Readonly<Record<ClientLocale, ConfirmationTemplate>> = {
     intro: 'Qualcuno ha richiesto la creazione di un account EventSlide con questo indirizzo.',
     open: (hours) =>
       `Per confermare che è stato lei, apra questo link ${hours === 1 ? 'entro la prossima ora' : `entro le prossime ${hours} ore`}:`,
+    page: 'Nella pagina, scelga la password per aprire il suo account.',
     ignore: 'Non ha chiesto nulla? Ignori questo messaggio, non verrà creato nulla.',
   },
 }
@@ -96,6 +109,7 @@ export const signupConfirmationMail = ({
   locale,
   link,
   lifetimeHours,
+  open,
 }: SignupConfirmationMailInput): Result<OutgoingMail, DomainError> => {
   // "within the next 1.5 hours" or "NaN hours" is a bug in the caller, not a mail to send.
   if (!Number.isInteger(lifetimeHours) || lifetimeHours < 1) {
@@ -103,7 +117,7 @@ export const signupConfirmationMail = ({
   }
   const template = CONFIRMATION[locale]
   const before = [HELLO[locale], '', template.intro, '', template.open(lifetimeHours)].join('\n')
-  const after = [template.ignore, '', 'EventSlide'].join('\n')
+  const after = [...(open ? [template.page, ''] : []), template.ignore, '', 'EventSlide'].join('\n')
   return ok({
     to,
     subject: template.subject,

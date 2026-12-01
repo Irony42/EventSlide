@@ -10,7 +10,12 @@ import {
   toSignupPreviewDto,
 } from '../presenters/presenters'
 import { sendError, sendJson, sendResult } from '../presenters/send'
-import { invitationTokenParams, signupRequestBody } from '../schemas/requestSchemas'
+import { startSession } from '../middleware/session'
+import {
+  invitationTokenParams,
+  signupConfirmBody,
+  signupRequestBody,
+} from '../schemas/requestSchemas'
 import type { HttpDeps } from '../types'
 import type { HttpUseCases } from '../useCases'
 
@@ -29,7 +34,10 @@ import type { HttpUseCases } from '../useCases'
  *   its confirmations for the day. Its limiter is per hour (`SIGNUP_RATE_LIMIT_PER_HOUR`), and the body is read
  *   up to 4 KB by `server.ts`, ahead of the global parser. The mail is sent behind `completion`, which the
  *   response does not wait for.
- * - `GET /signup/confirm/:token` spends nothing (a mail scanner opens links); `POST` confirms. A link that is
+ * - `GET /signup/confirm/:token` spends nothing (a mail scanner opens links); `POST` confirms. Spec 37: the `GET`
+ *   also says which `form` the page shows (a password and a name, or the button alone), and the `POST` takes an
+ *   **optional** body with the name and the password. With them, in mode `open`, the account opens in that request and
+ *   the answer is `signedIn` with a fresh session (the same one an accepted invitation gets); without, nothing changed. A link that is
  *   unknown, malformed, spent, revoked or expired is the same `404 signup.confirmationNotFound`.
  *
  * The token is in the path and the logged path replaces it with `:token` (`loggablePath`). CSRF is the
@@ -118,7 +126,7 @@ export const signupRoutes = ({ deps, usecases }: SignupRouteDeps): Router => {
   router.post(
     '/signup/confirm/:token',
     // Genuinely public, for the same reason, and the one route that can open an account: the link spent
-    // here is the proof of the mailbox. No body.
+    // here is the proof of the mailbox. The body is optional (name and password, spec 37).
     unavailable,
     confirmLimiter,
     asyncHandler(async (req, res) => {
@@ -128,11 +136,39 @@ export const signupRoutes = ({ deps, usecases }: SignupRouteDeps): Router => {
         sendError(res, notFound())
         return
       }
-      const result = await usecases.confirmSignup({ token: params.data.token })
-      // `next` and nothing else: never a link, never the address.
-      sendResult(res, result, (response, confirmed) =>
-        sendJson(response, toSignupConfirmedDto(confirmed)),
-      )
+      const body = signupConfirmBody.parse(req.body ?? {})
+      const result = await usecases.confirmSignup({
+        token: params.data.token,
+        ...('password' in body
+          ? { credentials: { displayName: body.displayName, password: body.password } }
+          : {}),
+        ...(body.acceptTerms === undefined ? {} : { termsAccepted: body.acceptTerms }),
+      })
+      if (!result.ok) {
+        sendError(res, result.error)
+        return
+      }
+      // The person has just chosen a password, which is a sign-in: the same fresh session and CSRF token a login
+      // gets (`startSession` regenerates the session id, so none can be fixed beforehand). Nothing is started for
+      // any other answer. A failure to start leaves the account made: the person signs in with their password.
+      if (result.value.signedInAs !== undefined) {
+        try {
+          await startSession(req, res, deps, result.value.signedInAs)
+        } catch (error) {
+          // The account exists and the link is spent: a 500 here would leave the person with a dead link and no way
+          // to know their account is open. Say so, and send them to sign in with the password they just chose.
+          req.context.logger.error(
+            'a signup account was opened but its session could not be started',
+            {
+              errorName: error instanceof Error ? error.name : 'unknown',
+            },
+          )
+          sendJson(res, { next: 'signIn' })
+          return
+        }
+      }
+      // `next` and nothing else: never a link, never the address, never the invitation's token.
+      sendJson(res, toSignupConfirmedDto(result.value))
     }),
   )
 
