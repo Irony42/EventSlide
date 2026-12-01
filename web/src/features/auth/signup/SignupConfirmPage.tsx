@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { SignupConfirmedDto } from '../../../lib/api/dto'
 import { siteLinkOnly } from '../../../lib/aboutAnswer'
 import { PASSWORD_MIN_LENGTH } from '../../../lib/passwordPolicy'
+import { ADMIN_HOME } from '../../../lib/landing'
 import { useForgetSession } from '../../../lib/useSession'
 import { Button } from '../../../design-system/components/Button'
 import { Field } from '../../../design-system/components/Field'
@@ -70,7 +71,7 @@ export function SignupConfirmPage() {
       // Somebody just signed in: what the shell knows of the session is out of date.
       forgetSession()
       toast.show(t.signup.welcomeToast, { tone: 'success' })
-      navigate('/admin', { replace: true })
+      navigate(ADMIN_HOME, { replace: true })
       return
     }
     setNext(result)
@@ -81,6 +82,8 @@ export function SignupConfirmPage() {
       mail: { title: t.signup.mailTitle, body: t.signup.mailDone },
       review: { title: t.signup.reviewTitle, body: t.signup.reviewDone },
       held: { title: t.signup.pendingTitle, body: t.signup.pendingDone },
+      // The account is open but the session could not be started: the password just chosen signs in.
+      signIn: { title: t.signup.signInTitle, body: t.signup.signInDone },
     }[next]
     return (
       <AuthPage title={done.title} intro={done.body} focusTitle>

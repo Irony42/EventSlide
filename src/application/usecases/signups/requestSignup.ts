@@ -189,6 +189,7 @@ export const makeRequestSignup = ({
         locale: request.value.locale,
         link: signupConfirmLink(publicUrl, minted.token, request.value.locale),
         lifetimeHours,
+        open: mode === 'open',
       })
       if (!mail.ok) {
         logger.error('a signup confirmation mail could not be written', { code: mail.error.code })

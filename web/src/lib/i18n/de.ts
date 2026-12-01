@@ -2339,6 +2339,8 @@ export const de: UiText = {
     heldBeforeConfirm:
       'Ich prüfe die Konten im Moment von Hand: Nach Ihrer Bestätigung schreibe ich Ihnen, sobald Ihr Bereich eröffnet ist.',
     welcomeToast: 'Ihr Konto ist eröffnet. Willkommen!',
+    signInTitle: 'Ihr Konto ist eröffnet',
+    signInDone: 'Ihr Konto ist eröffnet: Melden Sie sich mit dem soeben gewählten Passwort an.',
     reviewTitle: 'Adresse bestätigt',
     reviewDone:
       'Danke, Ihre Adresse ist bestätigt. Ich prüfe jedes Konto von Hand, in der Regel am selben Tag. Sie erhalten eine E-Mail mit dem Link, um Ihr Passwort zu wählen.',

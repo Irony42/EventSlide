@@ -2354,6 +2354,9 @@ export const fr = {
     heldBeforeConfirm:
       'Je valide les comptes à la main pour l’instant\u00a0: après votre confirmation, je vous écris dès que votre espace est ouvert.',
     welcomeToast: 'Votre compte est ouvert. Bienvenue\u00a0!',
+    signInTitle: 'Votre compte est ouvert',
+    signInDone:
+      'Votre compte est ouvert\u00a0: connectez-vous avec le mot de passe que vous venez de choisir.',
     reviewTitle: 'Adresse confirmée',
     reviewDone:
       'Merci, votre adresse est confirmée. Je valide chaque compte à la main, en général dans la journée. Vous recevrez un mail avec le lien pour choisir votre mot de passe.',

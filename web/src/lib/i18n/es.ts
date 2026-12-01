@@ -2312,6 +2312,8 @@ export const es: UiText = {
     heldBeforeConfirm:
       'Por ahora valido las cuentas a mano: tras su confirmación, le escribiré en cuanto su espacio esté abierto.',
     welcomeToast: 'Su cuenta está abierta. ¡Le damos la bienvenida!',
+    signInTitle: 'Su cuenta está abierta',
+    signInDone: 'Su cuenta está abierta: inicie sesión con la contraseña que acaba de elegir.',
     reviewTitle: 'Dirección confirmada',
     reviewDone:
       'Gracias, su dirección está confirmada. Reviso cada cuenta a mano, normalmente en el día. Recibirá un correo con el enlace para elegir su contraseña.',

@@ -2293,6 +2293,8 @@ export const it: UiText = {
     heldBeforeConfirm:
       'Per ora convalido gli account a mano: dopo la sua conferma, le scrivo non appena il suo spazio sarà aperto.',
     welcomeToast: 'Il suo account è aperto. Buon lavoro!',
+    signInTitle: 'Il suo account è aperto',
+    signInDone: 'Il suo account è aperto: acceda con la password appena scelta.',
     reviewTitle: 'Indirizzo confermato',
     reviewDone:
       'Grazie, il suo indirizzo è confermato. Convalido ogni account a mano, di solito entro la giornata. Riceverà un’e-mail con il link per scegliere la password.',

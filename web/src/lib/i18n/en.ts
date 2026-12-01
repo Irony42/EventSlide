@@ -2241,6 +2241,8 @@ export const en: UiText = {
     heldBeforeConfirm:
       'I check accounts by hand for now: after you confirm, I will write to you as soon as your space is open.',
     welcomeToast: 'Your account is open. Welcome!',
+    signInTitle: 'Your account is open',
+    signInDone: 'Your account is open: sign in with the password you just chose.',
     reviewTitle: 'Address confirmed',
     reviewDone:
       'Thank you, your address is confirmed. I check every account by hand, usually within the day. You will get an e-mail with the link to choose your password.',

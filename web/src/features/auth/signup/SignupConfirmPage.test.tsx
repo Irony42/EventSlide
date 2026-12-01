@@ -316,6 +316,17 @@ describe('SignupConfirmPage with the password form', () => {
     expect(await screen.findByText(plain(fr.signup.spent))).toBeVisible()
   })
 
+  it('says the account is open and to sign in when the server could not start the session', async () => {
+    const api = passwordApi({ confirmSignup: vi.fn(async () => ({ next: 'signIn' as const })) })
+    render(api)
+    await fillIn()
+    await submit()
+
+    expect(await screen.findByText(plain(fr.signup.signInDone))).toBeVisible()
+    expect(screen.getByRole('link', { name: fr.auth.backToLogin })).toBeVisible()
+    expect(screen.queryByText('Console')).toBeNull()
+  })
+
   it('sends no body when the person prefers a link by e-mail, and says the space is open', async () => {
     const api = passwordApi({ confirmSignup: vi.fn(async () => ({ next: 'mail' as const })) })
     render(api)

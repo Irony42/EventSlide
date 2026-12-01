@@ -43,7 +43,7 @@ const urlPattern = /https?:\/\/\S+/g
 const urlsIn = (text: string): string[] => text.match(urlPattern) ?? []
 
 const everyMail = (locale: (typeof CLIENT_LOCALES)[number]): readonly OutgoingMail[] => [
-  confirmation({ to: TO, locale, link: LINK, lifetimeHours: 24 }),
+  confirmation({ to: TO, locale, link: LINK, lifetimeHours: 24, open: true }),
   signupRefusedMail({ to: TO, locale, selfHostLink: LINK, replyTo: CONTACT }),
   notice({ to: TO, locale, kind: 'opened', count: 2, link: LINK }),
   notice({ to: TO, locale, kind: 'waiting', count: 1, link: LINK }),
@@ -72,48 +72,67 @@ describe('signup mails', () => {
 
   describe('signupConfirmationMail', () => {
     it('states how long the link works', () => {
-      const mail = confirmation({ to: TO, locale: 'en', link: LINK, lifetimeHours: 24 })
+      const mail = confirmation({ to: TO, locale: 'en', link: LINK, lifetimeHours: 24, open: true })
       expect(mail.text).toContain('24 hours')
     })
 
     it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
       'refuses %s hours: no mail says "within the next 1.5 hours"',
       (lifetimeHours) => {
-        const made = signupConfirmationMail({ to: TO, locale: 'fr', link: LINK, lifetimeHours })
+        const made = signupConfirmationMail({
+          to: TO,
+          locale: 'fr',
+          link: LINK,
+          lifetimeHours,
+          open: true,
+        })
         expect(!made.ok && made.error.code).toBe('signup.confirmation.lifetimeInvalid')
       },
     )
 
-    it('tells the reader the page behind the link is where the password is chosen, after the link, in every language (spec 37)', () => {
+    it('in mode open tells the reader the page behind the link is where the password is chosen, after the link, without promising an immediate opening (spec 37)', () => {
       for (const locale of CLIENT_LOCALES) {
-        const { text } = confirmation({ to: TO, locale, link: LINK, lifetimeHours: 24 })
-        const afterLink = text.slice(text.indexOf(LINK) + LINK.length)
-        expect(afterLink, locale).toMatch(/\S/)
+        const { text } = confirmation({ to: TO, locale, link: LINK, lifetimeHours: 24, open: true })
+        expect(text.slice(text.indexOf(LINK) + LINK.length), locale).toMatch(/\S/)
         expect(text.indexOf(LINK), locale).toBeGreaterThan(-1)
       }
-      const fr = confirmation({ to: TO, locale: 'fr', link: LINK, lifetimeHours: 24 })
+      const fr = confirmation({ to: TO, locale: 'fr', link: LINK, lifetimeHours: 24, open: true })
       expect(fr.text).toContain(
-        'Appuyez sur le bouton de la page qui s’ouvre, puis choisissez votre mot de passe\u00a0: votre compte est ouvert tout de suite.',
+        'Sur la page, choisissez votre mot de passe pour ouvrir votre compte.',
       )
-      const en = confirmation({ to: TO, locale: 'en', link: LINK, lifetimeHours: 24 })
+      expect(fr.text).not.toContain('tout de suite')
+      const en = confirmation({ to: TO, locale: 'en', link: LINK, lifetimeHours: 24, open: true })
       expect(en.text.indexOf('choose your password')).toBeGreaterThan(en.text.indexOf(LINK))
     })
 
+    it('in mode review says nothing about choosing a password, in every language', () => {
+      for (const locale of CLIENT_LOCALES) {
+        const open = confirmation({ to: TO, locale, link: LINK, lifetimeHours: 24, open: true })
+        const review = confirmation({ to: TO, locale, link: LINK, lifetimeHours: 24, open: false })
+        expect(review.text, locale).not.toBe(open.text)
+        expect(review.text.length, locale).toBeLessThan(open.text.length)
+      }
+      const fr = confirmation({ to: TO, locale: 'fr', link: LINK, lifetimeHours: 24, open: false })
+      expect(fr.text).not.toContain('mot de passe')
+      const en = confirmation({ to: TO, locale: 'en', link: LINK, lifetimeHours: 24, open: false })
+      expect(en.text).not.toContain('password')
+    })
+
     it('says nothing is created if the reader asked for nothing', () => {
-      const mail = confirmation({ to: TO, locale: 'fr', link: LINK, lifetimeHours: 24 })
+      const mail = confirmation({ to: TO, locale: 'fr', link: LINK, lifetimeHours: 24, open: true })
       expect(mail.text).toContain('rien ne sera créé')
     })
 
     it('does not say whether the address has an account, nor names anyone', () => {
       for (const locale of CLIENT_LOCALES) {
-        const { text } = confirmation({ to: TO, locale, link: LINK, lifetimeHours: 24 })
+        const { text } = confirmation({ to: TO, locale, link: LINK, lifetimeHours: 24, open: true })
         expect(text).not.toContain(TO.value)
       }
     })
 
     it('has no reply address', () => {
       expect(
-        confirmation({ to: TO, locale: 'fr', link: LINK, lifetimeHours: 24 }).replyTo,
+        confirmation({ to: TO, locale: 'fr', link: LINK, lifetimeHours: 24, open: true }).replyTo,
       ).toBeUndefined()
     })
   })
@@ -256,7 +275,7 @@ describe('signup mails', () => {
     // The one-hour confirmation is a different sentence from the 24-hour one.
     const french = [
       ...everyMail('fr'),
-      confirmation({ to: TO, locale: 'fr', link: LINK, lifetimeHours: 1 }),
+      confirmation({ to: TO, locale: 'fr', link: LINK, lifetimeHours: 1, open: true }),
     ].flatMap((mail) => [mail.subject, mail.text])
 
     it('puts a no-break space before : ; ! ? and » and inside « », in every French string', () => {
@@ -289,7 +308,7 @@ describe('signup mails', () => {
 
   describe('the hours in a confirmation', () => {
     const open = (locale: (typeof CLIENT_LOCALES)[number], lifetimeHours: number): string =>
-      confirmation({ to: TO, locale, link: LINK, lifetimeHours }).text
+      confirmation({ to: TO, locale, link: LINK, lifetimeHours, open: true }).text
 
     it.each([
       ['fr', 'l’heure qui vient', 'les 2 heures'],
