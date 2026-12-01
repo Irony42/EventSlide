@@ -312,6 +312,16 @@ describe('signupConfirmationNext', () => {
     expect(signupConfirmationNext('open', 'approved')).toBe('mail')
   })
 
+  it('says signedIn only for an opened account whose visitor chose a password on the page', () => {
+    expect(signupConfirmationNext('open', 'approved', { signedIn: true })).toBe('signedIn')
+    expect(signupConfirmationNext('open', 'approved', { signedIn: false })).toBe('mail')
+  })
+
+  it('never says signedIn for a request that waits, nor in review mode', () => {
+    expect(signupConfirmationNext('open', 'pending', { signedIn: true })).toBe('held')
+    expect(signupConfirmationNext('review', 'approved', { signedIn: true })).toBe('review')
+  })
+
   it('says held in open mode when the request is back in the queue', () => {
     expect(signupConfirmationNext('open', 'pending')).toBe('held')
   })

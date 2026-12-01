@@ -511,6 +511,52 @@ test.describe('self-service signup (spec 31)', () => {
     }
   })
 
+  test('the confirmation page that chooses the password has no serious violation, with its errors showing (spec 37)', async ({
+    browser,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'chromium-desktop',
+      'One project is enough: the case boots a server and a mail relay of its own',
+    )
+    test.setTimeout(150_000)
+    const box = await startSignupBox(testInfo, { mode: 'open', terms: true })
+    const { app, sink } = box
+    const context = await browser.newContext({ baseURL: app.baseUrl, locale: SUITE_LOCALE })
+
+    try {
+      const page = await context.newPage()
+      await page.goto(app.url('/signup'))
+      await page.getByLabel(fr.auth.email).fill('mdp@visiteur.example')
+      await page.getByLabel(fr.signup.clientName).fill('Fête au village')
+      await page.getByRole('button', { name: fr.signup.submit }).click()
+      await expect(page.getByRole('heading', { name: fr.signup.sentTitle })).toBeVisible()
+      await expect
+        .poll(() =>
+          linkIn(sink, 'mdp@visiteur.example', '', /https?:\/\/\S+\/signup\/confirm\/\S+/),
+        )
+        .not.toBeNull()
+      await page.goto(
+        linkIn(sink, 'mdp@visiteur.example', '', /https?:\/\/\S+\/signup\/confirm\/\S+/) ?? '',
+      )
+      await expect(
+        page.getByRole('button', { name: fr.signup.confirmPasswordSubmit }),
+      ).toBeVisible()
+      const audit = async (): Promise<void> => {
+        const { violations } = await scan(page)
+        expect(seriousOnly(violations)).toEqual([])
+      }
+      await audit()
+
+      // Sent empty: the messages are the part most likely to be unlabelled.
+      await page.getByRole('button', { name: fr.signup.confirmPasswordSubmit }).click()
+      await expect(page.getByText(fr.errors['accountName.empty'])).toBeVisible()
+      await audit()
+    } finally {
+      await context.close()
+      await box.close()
+    }
+  })
+
   test('the page of a request the disk guard held has no serious violation', async ({
     browser,
   }, testInfo) => {

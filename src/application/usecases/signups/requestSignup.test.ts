@@ -24,6 +24,16 @@ const rebuild = (scene: Scene, mailer: Mailer, audit: AuditRecorder, maxPerDay: 
   })
 
 describe('requestSignup', () => {
+  it('mentions choosing a password on the page only in mode open (spec 37)', async () => {
+    const open = buildSignupScene({ mode: 'open' })
+    await open.submit(aForm({ locale: 'en' }))
+    const review = buildSignupScene({ mode: 'review' })
+    await review.submit(aForm({ locale: 'en' }))
+
+    expect(open.mailer.sent[0]?.text).toContain('choose your password')
+    expect(review.mailer.sent[0]?.text).not.toContain('password')
+  })
+
   it('stores an unconfirmed request and mails one confirmation link, in the language of the page', async () => {
     const scene = buildSignupScene({ mode: 'review' })
 

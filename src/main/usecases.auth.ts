@@ -1,5 +1,4 @@
 import { makeAuthenticateUser } from '../application/usecases/auth/authenticateUser'
-import { makeAcceptInvitation } from '../application/usecases/auth/acceptInvitation'
 import { makeBootstrapOwner } from '../application/usecases/auth/bootstrapOwner'
 import { makeChangePassword } from '../application/usecases/auth/changePassword'
 import { makeDeleteOwnAccount } from '../application/usecases/auth/deleteOwnAccount'
@@ -20,6 +19,7 @@ import type { Adapters, UseCasePolicy } from './usecases'
 import {
   verifySecondFactorFrom,
   invitationReaders,
+  invitationAcceptor,
   accountDeleter,
   type SharedHooks,
 } from './usecases.shared'
@@ -155,20 +155,7 @@ export const authUseCases = (
     clock: adapters.clock,
     terms: policy.termsOfUse,
   }),
-  acceptInvitation: makeAcceptInvitation({
-    ...invitationReaders(adapters),
-    users: adapters.users,
-    hasher: adapters.passwordHasher,
-    acceptance: adapters.invitationAcceptance,
-    ids: adapters.ids,
-    clock: adapters.clock,
-    terms: policy.termsOfUse,
-    mailer: adapters.mailer,
-    signupMode: policy.signup.mode,
-    welcome: policy.signup.welcome,
-    logger: adapters.logger,
-    onAccepted: invitationNotice.notify,
-  }),
+  acceptInvitation: invitationAcceptor(adapters, policy, invitationNotice),
   registerModerator: makeRegisterModerator({
     events: adapters.events,
     users: adapters.users,
