@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { moreName, removeName } from '../../testing/removeNames'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MobileModerationPage } from './MobileModerationPage'
@@ -845,12 +846,8 @@ describe('a clip on the phone', () => {
         { status: 'published', limit: 6 },
         expect.anything(),
       )
-      expect(
-        await screen.findByRole('button', { name: fr.moderation.hidePhoto('Camille') }),
-      ).toBeInTheDocument()
-      expect(
-        screen.getByRole('button', { name: fr.moderation.hidePhoto('Sacha') }),
-      ).toBeInTheDocument()
+      expect(await screen.findByRole('button', { name: removeName('Camille') })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: removeName('Sacha') })).toBeInTheDocument()
     })
 
     it('says nothing about the wall when its read failed, rather than claiming it is empty', async () => {
@@ -878,9 +875,7 @@ describe('a clip on the phone', () => {
       const api = withWall([onWall('wall-1', 'Sacha')], [lea()])
       renderPhone(api)
 
-      await userEvent.click(
-        await screen.findByRole('button', { name: fr.moderation.hidePhoto('Sacha') }),
-      )
+      await userEvent.click(await screen.findByRole('button', { name: removeName('Sacha') }))
 
       expect(screen.queryByRole('dialog')).toBeNull()
       expect(api.moderate).toHaveBeenCalledWith(SLUG, 'wall-1', 'hide')
@@ -888,7 +883,7 @@ describe('a clip on the phone', () => {
       expect(await screen.findByText(fr.moderation.removed(1))).toBeInTheDocument()
       // And it leaves the strip at once.
       await waitFor(() =>
-        expect(screen.queryByRole('button', { name: fr.moderation.hidePhoto('Sacha') })).toBeNull(),
+        expect(screen.queryByRole('button', { name: removeName('Sacha') })).toBeNull(),
       )
     })
 
@@ -897,9 +892,7 @@ describe('a clip on the phone', () => {
       renderPhone(api)
 
       expect(screen.queryByRole('button', { name: fr.moderation.rejectPhoto('Sacha') })).toBeNull()
-      await userEvent.click(
-        await screen.findByRole('button', { name: fr.removeFromScreen.moreOptionsOf('Sacha') }),
-      )
+      await userEvent.click(await screen.findByRole('button', { name: moreName('Sacha') }))
       const viewer = await screen.findByRole('dialog')
       expect(
         within(viewer).getByRole('button', { name: fr.moderation.rejectPhoto('Sacha') }),
@@ -915,9 +908,7 @@ describe('a clip on the phone', () => {
     it('takes the removal back with the page’s own undo', async () => {
       const api = withWall([onWall('wall-1', 'Sacha')], [lea()])
       renderPhone(api)
-      await userEvent.click(
-        await screen.findByRole('button', { name: fr.moderation.hidePhoto('Sacha') }),
-      )
+      await userEvent.click(await screen.findByRole('button', { name: removeName('Sacha') }))
       await screen.findByText(fr.moderation.removed(1))
 
       await userEvent.click(screen.getByRole('button', { name: fr.mobileModeration.undoLast }))
