@@ -2305,16 +2305,25 @@ export const es: UiText = {
     confirmIntro: (email: string) =>
       `Se registra con ${email}. Pulse el botón para confirmar esta dirección.`,
     confirmSubmit: 'Confirmar mi dirección',
+    confirmPasswordIntro: (email: string) =>
+      `Se registra con ${email}. Elija su nombre y una contraseña: al enviar, su dirección queda confirmada y su cuenta se abre de inmediato.`,
+    confirmPasswordSubmit: 'Confirmar y abrir mi cuenta',
+    confirmByMail: 'Prefiero recibir un enlace por correo',
+    heldBeforeConfirm:
+      'Por ahora valido las cuentas a mano: tras su confirmación, le escribiré en cuanto su espacio esté abierto.',
+    welcomeToast: 'Su cuenta está abierta. ¡Le damos la bienvenida!',
     reviewTitle: 'Dirección confirmada',
     reviewDone:
       'Gracias, su dirección está confirmada. Reviso cada cuenta a mano, normalmente en el día. Recibirá un correo con el enlace para elegir su contraseña.',
-    mailTitle: 'Su cuenta está abierta',
-    mailDone: 'Su cuenta está abierta: el enlace para elegir su contraseña llega a su correo.',
+    mailTitle: 'Su espacio está abierto',
+    mailDone:
+      'Su espacio está abierto: un correo con el enlace para acceder llega a su bandeja. ¿Nada? Revise el correo no deseado.',
     pendingTitle: 'Dirección confirmada',
     pendingDone:
-      'Su dirección está confirmada. Abriré su cuenta lo antes posible y recibirá un correo.',
+      'Su dirección está confirmada. Abriré su cuenta lo antes posible; recibirá entonces un correo con el enlace para elegir su contraseña. Si había escrito una, no se ha conservado.',
     spentTitle: 'Este enlace ya se ha usado',
-    spent: 'Su dirección ya está confirmada: recibirá un correo en cuanto su cuenta esté lista.',
+    spent:
+      'Este enlace ya se ha usado. Si su cuenta está abierta, inicie sesión; si no, recibirá un correo en cuanto esté lista.',
     expiredTitle: 'Este enlace ha caducado',
     expired: 'Un enlace de confirmación vale 24 h. Empiece de nuevo el registro para recibir otro.',
     restart: 'Empezar de nuevo el registro',
