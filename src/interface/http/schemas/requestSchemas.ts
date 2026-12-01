@@ -760,6 +760,12 @@ export const guestInviteActBody = z.strictObject({})
 
 export const moderationDecisionBody = z.strictObject({
   decision: moderationDecision,
+  /**
+   * A precondition (spec 39): the decision applies only if the photograph is in this status right now,
+   * otherwise `409 moderation.statusChanged` and nothing changes. An undo sends the status it is
+   * undoing from, so it never brings back what another actor has moved since.
+   */
+  ifStatus: z.enum(PHOTO_STATUSES).optional(),
 })
 
 export const bulkModerationBody = z.strictObject({
@@ -794,10 +800,21 @@ export const photoListQuery = z.strictObject({
  * accepted one that changes no answer lies to them. Sending `?cursor=` is now a
  * `400 request.invalid`.
  */
-export const moderationQueueQuery = z.strictObject({
-  status: photoStatusFilter.default('pending'),
-  limit: pageLimit,
-})
+export const moderationQueueQuery = z
+  .strictObject({
+    status: photoStatusFilter.default('pending'),
+    limit: pageLimit,
+    /**
+     * `published` (spec 39): the newest **publication** first instead of the newest upload, for the
+     * published tab only. It is the one order a client may ask for: the pending tab's oldest-first rule
+     * stays the domain's.
+     */
+    by: z.enum(['published']).optional(),
+  })
+  .refine((query) => query.by === undefined || query.status === 'published', {
+    path: ['by'],
+    message: 'by=published only applies to status=published',
+  })
 
 /**
  * The host's guest list takes **no parameter at all**, and the empty schema is still

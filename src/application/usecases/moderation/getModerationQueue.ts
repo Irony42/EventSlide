@@ -130,6 +130,7 @@ const toRow = (
   kind: photo.kind,
   durationMs: photo.facet.kind === 'clip' ? photo.facet.duration.ms : null,
   highlighted: photo.isHighlighted,
+  reviewedAt: photo.review?.at ?? null,
 })
 
 export const makeGetModerationQueue =
@@ -160,6 +161,7 @@ export const makeGetModerationQueue =
     const query: PhotoQuery = {
       ...(filter === 'all' ? {} : { statuses: [filter] }),
       order: queueOrder === 'oldestFirst' ? 'asc' : 'desc',
+      ...(queueOrder === 'recentlyDecided' ? { recentlyDecided: true } : {}),
       // A limit the domain refuses is not forwarded: the repository would throw on it first.
       ...(limit !== null && Number.isInteger(limit) && limit > 0 ? { limit } : {}),
     }

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { removeName, moreName } from '../../../testing/removeNames'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RemoveFromScreenBlock } from './RemoveFromScreenBlock'
@@ -52,8 +53,7 @@ const renderBlock = (
   facts: { open: boolean; kind: 'onScreen' | 'beforeReveal' } = open,
 ) => renderWithProviders(<RemoveFromScreenBlock slug={SLUG} facts={facts} />, { api })
 
-const removeButton = (author: string) =>
-  screen.findByRole('button', { name: fr.moderation.hidePhoto(author) })
+const removeButton = (author: string) => screen.findByRole('button', { name: removeName(author) })
 
 beforeEach(() => {
   FakeEventSource.reset()
@@ -65,7 +65,11 @@ describe('RemoveFromScreenBlock', () => {
     const { api } = server([photo('a', 'Léa')])
     renderBlock(api)
     await removeButton('Léa')
-    expect(api.moderationQueue).toHaveBeenCalledWith(SLUG, { status: 'published', limit: 4 })
+    expect(api.moderationQueue).toHaveBeenCalledWith(SLUG, {
+      status: 'published',
+      limit: 4,
+      by: 'published',
+    })
   })
 
   it('hides, not rejects, on one touch, and says whose photo it was', async () => {
@@ -74,8 +78,8 @@ describe('RemoveFromScreenBlock', () => {
     await userEvent.click(await removeButton('Léa'))
     expect(api.moderate).toHaveBeenCalledExactlyOnceWith(SLUG, 'a', 'hide')
     expect(await screen.findByRole('status')).toHaveTextContent(fr.removeFromScreen.removed('Léa'))
-    expect(screen.queryByRole('button', { name: fr.moderation.hidePhoto('Léa') })).toBeNull()
-    expect(screen.getByRole('button', { name: fr.moderation.hidePhoto('Sacha') })).toBeVisible()
+    expect(screen.queryByRole('button', { name: removeName('Léa') })).toBeNull()
+    expect(screen.getByRole('button', { name: removeName('Sacha') })).toBeVisible()
   })
 
   it('puts the photo back with Annuler by publishing it again', async () => {
@@ -83,9 +87,59 @@ describe('RemoveFromScreenBlock', () => {
     renderBlock(api)
     await userEvent.click(await removeButton('Léa'))
     await userEvent.click(await screen.findByRole('button', { name: fr.removeFromScreen.undo }))
-    expect(api.moderate).toHaveBeenLastCalledWith(SLUG, 'a', 'publish')
+    expect(api.moderate).toHaveBeenLastCalledWith(SLUG, 'a', 'publish', 'hidden')
     expect(await removeButton('Léa')).toBeVisible()
     expect(screen.queryByRole('button', { name: fr.removeFromScreen.undo })).toBeNull()
+  })
+
+  it('leaves a photo another moderator moved meanwhile alone, and says it was not restored', async () => {
+    const { api } = server([photo('a', 'Léa')])
+    renderBlock(api)
+    await userEvent.click(await removeButton('Léa'))
+    vi.mocked(api.moderate).mockRejectedValueOnce(new ApiError(409, 'moderation.statusChanged'))
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.removeFromScreen.undo }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      fr.errors['moderation.statusChanged'],
+    )
+    expect(screen.queryByRole('button', { name: removeName('Léa') })).toBeNull()
+  })
+
+  it('keeps all four undo notices when four photos go in quick succession', async () => {
+    const { api } = server([
+      photo('a', 'Léa'),
+      photo('b', 'Sacha'),
+      photo('c', 'Noa'),
+      photo('d', 'Tom'),
+    ])
+    renderBlock(api)
+    for (const author of ['Léa', 'Sacha', 'Noa', 'Tom']) {
+      await userEvent.click(await removeButton(author))
+    }
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: fr.removeFromScreen.undo })).toHaveLength(4),
+    )
+  })
+
+  it('says "removed from the reveal", not "from the screen", before a reveal', async () => {
+    const { api } = server([photo('a', 'Léa')])
+    renderBlock(api, { open: true, kind: 'beforeReveal' })
+    await userEvent.click(await removeButton('Léa'))
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      fr.removeFromScreen.removedBeforeReveal('Léa'),
+    )
+  })
+
+  it('opens by itself when the event goes from manual to automatic publication', async () => {
+    const { api } = server([photo('a', 'Léa')])
+    const view = renderBlock(api, { open: false, kind: 'onScreen' })
+    expect(screen.queryByRole('button', { name: removeName('Léa') })).toBeNull()
+
+    view.rerender(<RemoveFromScreenBlock slug={SLUG} facts={open} />)
+
+    expect(await removeButton('Léa')).toBeVisible()
+    expect(screen.queryByRole('button', { name: new RegExp(fr.removeFromScreen.title) })).toBeNull()
   })
 
   it('removes the photo the button was drawn for, by id, after another arrived in front', async () => {
@@ -116,11 +170,11 @@ describe('RemoveFromScreenBlock', () => {
     })
     act(() => FakeEventSource.latest('the console').emitSignal('photo.moderated'))
     await waitFor(() => expect(release).toBeDefined(), { timeout: 3000 })
-    await userEvent.click(screen.getByRole('button', { name: fr.moderation.hidePhoto('Léa') }))
+    await userEvent.click(screen.getByRole('button', { name: removeName('Léa') }))
     await act(async () => {
       release?.()
     })
-    expect(screen.queryByRole('button', { name: fr.moderation.hidePhoto('Léa') })).toBeNull()
+    expect(screen.queryByRole('button', { name: removeName('Léa') })).toBeNull()
   })
 
   it('puts the photo back and says so when the server refuses', async () => {
@@ -176,9 +230,7 @@ describe('RemoveFromScreenBlock', () => {
       const { api } = server([photo('a', 'Léa')])
       renderBlock(api)
       await removeButton('Léa')
-      await userEvent.click(
-        screen.getByRole('button', { name: fr.removeFromScreen.moreOptionsOf('Léa') }),
-      )
+      await userEvent.click(screen.getByRole('button', { name: moreName('Léa') }))
       await userEvent.click(
         within(screen.getByRole('dialog')).getByRole('button', {
           name: fr.moderation.rejectPhoto('Léa'),

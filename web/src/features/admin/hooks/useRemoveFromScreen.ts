@@ -15,12 +15,14 @@ export const REMOVER_COUNT = 4
 export const REMOVER_READ_DEBOUNCE_MS = 250
 
 /** How many removals stay undoable at once: a host who tapped twice can take both back. */
-const MAX_NOTICES = 3
+const MAX_NOTICES = REMOVER_COUNT
 
 export interface RemovalEntry {
   readonly key: number
   readonly photoId: string
   readonly author: string
+  /** Said before the reveal, when the photo was set aside rather than taken off a screen. */
+  readonly beforeReveal: boolean
 }
 
 export interface RemoveFromScreen {
@@ -43,15 +45,20 @@ const failureMessage = (cause: unknown, fallback: string, text: UiText): string 
 /**
  * The page's reading of the photos on the wall, and the one decision it takes (spec 39).
  *
- * The photos are `status=published`, newest first by upload time, the order the wall's playlist
- * uses too (`byNewestThenId`): in automatic publication that is what has just passed on the
- * screen. The decision is **`hide`**, by identifier, and it is visible at once: the photo leaves
+ * The photos are `status=published`, **newest publication first** (`by=published`, the instant of the
+ * review, which is the upload in automatic publication): what has just reached the screen, also in
+ * manual publication, where a photo approved now may have been uploaded long ago. The wall cycles
+ * through older photos too, so this is what has just *appeared*, not what is showing now. The decision is **`hide`**, by identifier, and it is visible at once: the photo leaves
  * the list before the server answers and stays out of every read that started before the answer
  * (a read in flight would otherwise put it back under the thumb). A refusal puts it back and says so.
  *
  * `enabled` false reads nothing and opens no stream (a folded block costs nothing).
  */
-export const useRemoveFromScreen = (slug: string, enabled: boolean): RemoveFromScreen => {
+export const useRemoveFromScreen = (
+  slug: string,
+  enabled: boolean,
+  beforeReveal = false,
+): RemoveFromScreen => {
   const api = useApi()
   const text = useTranslations()
   const toast = useToast()
@@ -72,6 +79,7 @@ export const useRemoveFromScreen = (slug: string, enabled: boolean): RemoveFromS
       const response = await api.moderationQueue(slug, {
         status: 'published',
         limit: REMOVER_COUNT,
+        by: 'published',
       })
       loaded.current = true
       setRows(response.items.filter((item) => item.status === 'published'))
@@ -134,6 +142,7 @@ export const useRemoveFromScreen = (slug: string, enabled: boolean): RemoveFromS
               key: noticeKey.current,
               photoId: photo.id,
               author: photo.authorName ?? text.moderation.anonymousInName,
+              beforeReveal,
             }
             setNotices((current) =>
               [...current.filter((n) => n.photoId !== photo.id), entry].slice(-MAX_NOTICES),
@@ -150,7 +159,7 @@ export const useRemoveFromScreen = (slug: string, enabled: boolean): RemoveFromS
         },
       )
     },
-    [api, slug, text, toast, reads, forget],
+    [api, slug, text, toast, reads, forget, beforeReveal],
   )
 
   const remove = useCallback((photo: ModerationPhotoDto) => decide(photo, 'hide'), [decide])
@@ -178,7 +187,9 @@ export const useRemoveFromScreen = (slug: string, enabled: boolean): RemoveFromS
       const entry = notices.find((n) => n.key === key)
       dismiss(key)
       if (entry === undefined) return
-      api.moderate(slug, entry.photoId, 'publish').then(
+      // The precondition is what makes this an undo and not a republication: a photo another
+      // moderator rejected or hid again meanwhile is left as they left it (409).
+      api.moderate(slug, entry.photoId, 'publish', 'hidden').then(
         () => {
           forget(entry.photoId)
           reads.request({ immediate: true })

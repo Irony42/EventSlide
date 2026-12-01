@@ -450,6 +450,16 @@ describe('GET /api/events/:eventSlug/moderation', () => {
     expect(response.body.pendingCount).toBe(2)
   })
 
+  it('refuses by=published on any other tab, and accepts it on the published one', async () => {
+    const agent = await signedIn(subject, 'moderator')
+
+    const refused = await agent.get('/api/events/mariage/moderation?by=published')
+    const accepted = await agent.get('/api/events/mariage/moderation?status=published&by=published')
+
+    expect(refused.status).toBe(400)
+    expect(accepted.status).toBe(200)
+  })
+
   it('reports no cursor even when the limit left photos behind', async () => {
     // The queue is ordered in full before the limit applies, so there is no page to
     // continue from. `null` rather than an absent key, so the client reads one shape.
@@ -741,6 +751,40 @@ describe('PATCH /api/events/:eventSlug/photos/:photoId/status', () => {
     expect(subject.bus.published).toContainEqual(
       expect.objectContaining({ type: 'photo.moderated', status: to }),
     )
+  })
+
+  it('answers 409 moderation.statusChanged, and changes nothing, when the status is not the one an undo expects', async () => {
+    const agent = await signedIn(subject, 'moderator')
+
+    const response = await agent
+      .patch(`/api/events/mariage/photos/${P.pending}/status`)
+      .send({ decision: 'publish', ifStatus: 'hidden' })
+
+    expect(response.status).toBe(409)
+    expect(response.body.error.code).toBe('moderation.statusChanged')
+    expect(await statusOf(subject, P.pending)).toBe('pending')
+    expect(subject.bus.published).toHaveLength(0)
+  })
+
+  it('applies the decision when the expected status holds', async () => {
+    const agent = await signedIn(subject, 'moderator')
+
+    const response = await agent
+      .patch(`/api/events/mariage/photos/${P.pending}/status`)
+      .send({ decision: 'publish', ifStatus: 'pending' })
+
+    expect(response.status).toBe(204)
+    expect(await statusOf(subject, P.pending)).toBe('published')
+  })
+
+  it('refuses a precondition that is not a status', async () => {
+    const agent = await signedIn(subject, 'moderator')
+
+    const response = await agent
+      .patch(`/api/events/mariage/photos/${P.pending}/status`)
+      .send({ decision: 'publish', ifStatus: 'gone' })
+
+    expect(response.status).toBe(400)
   })
 
   it('answers 409 for a transition the status machine refuses', async () => {
