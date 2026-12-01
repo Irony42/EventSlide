@@ -4289,7 +4289,7 @@ export const es: UiText = {
     lines: {
       appearance: 'Elegir el aspecto',
       moderation: 'Elegir quién ve las fotos primero',
-      print: 'Imprimir o guardar el código QR',
+      print: 'Imprimir el código QR',
       wall: 'Abrir el muro en una pantalla',
       test: 'Enviar una foto de prueba',
       moderator: 'Invitar a un moderador',
@@ -4298,6 +4298,9 @@ export const es: UiText = {
     todo: 'Por hacer',
     done: 'Hecho',
     doneOn: (when: string) => `Hecho el ${when}`,
+    wallShownOn: (when: string) => `Muro mostrado el ${when}`,
+    testShownOn: (when: string) => `Foto mostrada en el muro el ${when}`,
+    loading: 'Cargando la preparación…',
     keepAppearance: 'Conservar este',
     keepModeration: 'Conservar este ajuste',
     hide: 'Ocultar la lista',

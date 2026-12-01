@@ -4344,7 +4344,7 @@ export const de: UiText = {
     lines: {
       appearance: 'Aussehen wählen',
       moderation: 'Festlegen, wer die Fotos zuerst sieht',
-      print: 'QR-Code drucken oder speichern',
+      print: 'QR-Code drucken',
       wall: 'Die Wand auf einem Bildschirm öffnen',
       test: 'Ein Testfoto senden',
       moderator: 'Eine Moderatorin oder einen Moderator einladen',
@@ -4353,6 +4353,9 @@ export const de: UiText = {
     todo: 'Offen',
     done: 'Erledigt',
     doneOn: (when: string) => `Erledigt am ${when}`,
+    wallShownOn: (when: string) => `Wand angezeigt am ${when}`,
+    testShownOn: (when: string) => `Foto an der Wand angezeigt am ${when}`,
+    loading: 'Checkliste wird geladen…',
     keepAppearance: 'Dieses Aussehen behalten',
     keepModeration: 'Diese Einstellung behalten',
     hide: 'Liste ausblenden',

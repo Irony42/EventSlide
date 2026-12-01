@@ -4203,7 +4203,7 @@ export const en: UiText = {
     lines: {
       appearance: 'Choose the look',
       moderation: 'Choose who sees the photos first',
-      print: 'Print or save the QR code',
+      print: 'Print the QR code',
       wall: 'Open the wall on a screen',
       test: 'Send a test photo',
       moderator: 'Invite a moderator',
@@ -4212,6 +4212,9 @@ export const en: UiText = {
     todo: 'To do',
     done: 'Done',
     doneOn: (when: string) => `Done on ${when}`,
+    wallShownOn: (when: string) => `Wall shown on ${when}`,
+    testShownOn: (when: string) => `Photo shown on the wall on ${when}`,
+    loading: 'Loading the checklist…',
     keepAppearance: 'Keep this one',
     keepModeration: 'Keep this setting',
     hide: 'Hide the list',

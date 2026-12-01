@@ -4988,7 +4988,7 @@ export const fr = {
     lines: {
       appearance: 'Choisir l’apparence',
       moderation: 'Choisir qui voit les photos en premier',
-      print: 'Imprimer ou enregistrer le QR code',
+      print: 'Imprimer le QR code',
       wall: 'Ouvrir le mur sur un écran',
       test: 'Envoyer une photo de test',
       moderator: 'Inviter un modérateur',
@@ -4997,6 +4997,9 @@ export const fr = {
     todo: 'À faire',
     done: 'Fait',
     doneOn: (when: string) => `Fait le ${when}`,
+    wallShownOn: (when: string) => `Mur affiché le ${when}`,
+    testShownOn: (when: string) => `Photo affichée sur le mur le ${when}`,
+    loading: 'Chargement de la préparation…',
     keepAppearance: 'Garder celle-ci',
     keepModeration: 'Garder ce réglage',
     hide: 'Masquer la liste',

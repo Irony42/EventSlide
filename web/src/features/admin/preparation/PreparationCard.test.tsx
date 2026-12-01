@@ -100,14 +100,13 @@ describe('PreparationCard', () => {
     )
   })
 
-  it('opens the wall in a new tab, and says so', () => {
+  it('leads the wall line to the rehearsal’s page: a draft’s wall exists only while a rehearsal is open', () => {
     renderCard(controllerOf(aPreparation()))
 
-    const wall = screen.getByRole('link', { name: fr.preparation.lines.wall })
-
-    expect(wall).toHaveAttribute('href', '/e/camille-et-sacha/display')
-    expect(wall).toHaveAttribute('target', '_blank')
-    expect(wall).toHaveAccessibleDescription(fr.about.opensInNewTab)
+    expect(screen.getByRole('link', { name: fr.preparation.lines.wall })).toHaveAttribute(
+      'href',
+      '/admin/events/camille-et-sacha/test',
+    )
   })
 
   it('keeps a done line a link: the host may go back to it', () => {
@@ -203,13 +202,29 @@ describe('PreparationCard', () => {
     expect(screen.queryByText(fr.preparation.allReady)).toBeNull()
   })
 
-  it('draws nothing while nothing has answered, and says so when the read failed', () => {
+  it('draws nothing itself while nothing has answered: the card around it holds the placeholder and the fallback', () => {
     const { unmount } = renderCard(controllerOf(null))
     expect(screen.queryByRole('list')).toBeNull()
     unmount()
 
     renderCard(controllerOf(null, { error: 'Réseau indisponible' }))
-    expect(screen.getByText('Réseau indisponible')).toBeVisible()
+    expect(screen.queryByText('Réseau indisponible')).toBeNull()
+  })
+
+  it('says what the server observed of the wall as shown, never as seen', () => {
+    renderCard(
+      controllerOf(
+        aPreparation({
+          items: [
+            { key: 'wall', state: 'done', doneAt: '2026-12-02T17:40:00.000Z', optional: false },
+            { key: 'test', state: 'done', doneAt: '2026-12-02T17:50:00.000Z', optional: false },
+          ],
+        }),
+      ),
+    )
+
+    expect(within(lineOf('wall')).getByText(/^Mur affiché le /)).toBeVisible()
+    expect(within(lineOf('test')).getByText(/^Photo affichée sur le mur le /)).toBeVisible()
   })
 
   it('shows a failed write above the buttons, and keeps the list', () => {

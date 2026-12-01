@@ -1579,6 +1579,24 @@ describe('EventPage, the preparation checklist of a draft (spec 38)', () => {
     expect(screen.queryByText(fr.preparation.title)).toBeNull()
   })
 
+  it('shows a light placeholder before the checklist has answered', async () => {
+    const api = draftApi({ preparation: vi.fn(() => new Promise<never>(() => undefined)) })
+    renderPage(api)
+
+    expect(await screen.findByText(fr.preparation.loading)).toBeVisible()
+  })
+
+  it('keeps the old links, and says why, when the checklist could not be read', async () => {
+    const api = draftApi({
+      preparation: vi.fn(() => Promise.reject(new ApiError(500, 'internal'))),
+    })
+    renderPage(api)
+
+    expect(await screen.findByRole('link', { name: fr.admin.nowDraftPrint })).toBeVisible()
+    expect(await screen.findByText(fr.errors.unknown)).toBeVisible()
+    expect(screen.queryByText(fr.preparation.loading)).toBeNull()
+  })
+
   it('ticks nothing itself: a line is done only when the server says so', async () => {
     const api = draftApi({
       preparation: vi.fn(async () =>
