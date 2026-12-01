@@ -95,6 +95,8 @@ export interface ModerationQueueRow extends QueueItem {
   readonly durationMs: number | null
   /** The host's star (spec 08). Only the moderation console reads it. */
   readonly highlighted: boolean
+  /** The rehearsal's photograph (spec 38): the queue shows it, marked, and counts it nowhere. */
+  readonly isTest: boolean
 }
 
 export interface ModerationQueueView {
@@ -130,6 +132,7 @@ const toRow = (
   kind: photo.kind,
   durationMs: photo.facet.kind === 'clip' ? photo.facet.duration.ms : null,
   highlighted: photo.isHighlighted,
+  isTest: photo.isTest,
 })
 
 export const makeGetModerationQueue =
@@ -159,6 +162,9 @@ export const makeGetModerationQueue =
     const queueOrder = order ?? defaultOrderFor(filter)
     const query: PhotoQuery = {
       ...(filter === 'all' ? {} : { statuses: [filter] }),
+      // The rehearsal's photograph is in the queue (spec 38, the closed list's reader (b)): the host
+      // decides it as she will decide the evening's, and it is in no counter below.
+      tests: 'include',
       order: queueOrder === 'oldestFirst' ? 'asc' : 'desc',
       // A limit the domain refuses is not forwarded: the repository would throw on it first.
       ...(limit !== null && Number.isInteger(limit) && limit > 0 ? { limit } : {}),

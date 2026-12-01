@@ -172,6 +172,19 @@ export const guestParams = z.object({ eventSlug: slug, guestId: uuid })
 /** `GET /join/:code`. Shape only: the use case normalises the code and decides what it means. */
 export const joinCodeParams = z.object({ code: joinCode })
 
+/**
+ * The `X-Test-Token` header of an upload (spec 38): the rehearsal's key, or absent. Bounded for the reason the
+ * query's is: it is hashed and compared, never stored or echoed.
+ */
+export const testTokenHeader = z.string().min(1).max(128).optional()
+
+/**
+ * `GET /join/:code?testToken=` (spec 38): the rehearsal's key, which lets a draft name itself to the
+ * host's own helper. Absent for every real guest. Bounded: the key is checked in constant time against
+ * a digest, never echoed, and a longer value is refused before it is hashed.
+ */
+export const joinCodeQuery = z.strictObject({ testToken: z.string().min(1).max(128).optional() })
+
 /** `POST /api/auth/tours/:tour`: one of the closed vocabulary, nothing else is a tour. */
 export const tourParams = z.object({ tour: z.enum(GUIDED_TOURS) })
 
@@ -198,6 +211,8 @@ export const joinBody = z.strictObject({
   // `null` and `''` both mean "stay anonymous", which is what an untouched field
   // sends. Anonymity is a supported choice, not a validation failure.
   displayName: z.string().max(120).nullish(),
+  // The rehearsal's key (spec 38). Absent for every real guest.
+  testToken: z.string().min(1).max(128).optional(),
 })
 
 // -------------------------------------------------------------------- guest --
@@ -849,6 +864,8 @@ export const eventStatsQuery = z.strictObject({})
  * the same answer every other unknown parameter gets.
  */
 export const wallQuery = z.strictObject({
+  // A guest's phone reads the same response for its feed; it says so, and never sees the rehearsal (spec 38).
+  audience: z.enum(['room', 'guests']).optional(),
   e2e_interval: z.coerce.number().int().min(50).max(600_000).optional(),
   e2e_transition: z.coerce.number().int().min(0).max(10_000).optional(),
 })

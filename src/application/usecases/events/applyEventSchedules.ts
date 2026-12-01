@@ -7,6 +7,7 @@ import type { EventBus } from '../../ports/eventBus'
 import type { EventRepository } from '../../ports/eventRepository'
 import type { InvalidateExport } from '../exports/invalidateAlbumExport'
 import { ceilingsOf, clientContextOf } from '../clients/clientContextOf'
+import type { EraseTestSession } from '../preparation/eraseTestSession'
 
 /**
  * The scheduling job: open the events that were due to open, close the ones that were
@@ -90,6 +91,8 @@ export interface ApplyEventSchedulesDeps {
    * saved.
    */
   readonly invalidateExport?: InvalidateExport
+  /** Erases the rehearsal before an event opens or closes (spec 38, section 4.4). */
+  readonly eraseTestSession?: EraseTestSession
 }
 
 /**
@@ -113,6 +116,7 @@ export const makeApplyEventSchedules =
     bus,
     clock,
     invalidateExport,
+    eraseTestSession,
   }: ApplyEventSchedulesDeps): ApplyEventSchedules =>
   async () => {
     // Read once, so every event in one pass is judged against the same instant. Two
@@ -140,6 +144,8 @@ export const makeApplyEventSchedules =
         if (event.status === 'closed' && outcome.event.status === 'live') {
           await invalidateExport?.(event.id, 'reopened')
         }
+        // The rehearsal ends before the evening starts, or when it ends (spec 38, section 4.4).
+        if (outcome.event.status !== event.status) await eraseTestSession?.(event.id)
         // Persist first. A projector told an event is live before the row says so would
         // refetch and see it shut, and then never hear again.
         await events.save(outcome.event)
@@ -180,6 +186,7 @@ export const makeApplyEventSchedules =
       if (next === null) continue
 
       try {
+        if (next.status !== event.status) await eraseTestSession?.(event.id)
         await events.save(next)
       } catch {
         failed.push(event.id)

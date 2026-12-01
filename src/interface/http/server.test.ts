@@ -474,11 +474,11 @@ describe('buildServer: the CSRF gate in front of the routers', () => {
 
   it('does not gate a safe method, so the wall and the join page stay public', async () => {
     const subject = buildServerHarness()
-    subject.events.seed(anEvent({ slug: 'mariage', status: 'draft' }))
+    subject.events.seed(anEvent({ slug: 'mariage', status: 'archived' }))
 
     const response = await request(subject.app).get('/api/events/mariage/wall')
 
-    // A draft event is a 404 from `resolvePublicEvent`; the point is that it is not a
+    // An archived event is a 404 from `resolvePublicEvent`; the point is that it is not a
     // 403 from the CSRF gate.
     expect(response.status).toBe(404)
     expect(response.body.error.code).toBe('event.notFound')

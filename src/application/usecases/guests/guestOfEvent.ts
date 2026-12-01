@@ -36,7 +36,7 @@ export const guestOfEvent = async (
   claims: GuestTokenClaims,
   event: Event,
   logger?: Logger,
-  options: { readonly allowRevoked?: boolean } = {},
+  options: { readonly allowRevoked?: boolean; readonly includeTest?: boolean } = {},
 ): Promise<Result<Guest, DomainError>> => {
   if (claims.eventId !== event.id) {
     // `guest.wrongEvent` lives here and nowhere on the wire. Ids only: no token, no slug the caller typed.
@@ -48,7 +48,11 @@ export const guestOfEvent = async (
     return err(DomainError.notFound('event.notFound'))
   }
 
-  const guest = await guests.findById(event.id, claims.guestId)
+  // The rehearsal's guest (spec 38) is nobody's identity but its own: only a caller that says so
+  // finds it, and every other surface answers it as a token naming nobody.
+  const guest = await guests.findById(event.id, claims.guestId, {
+    includeTest: options.includeTest === true,
+  })
   if (guest === null) return err(DomainError.unauthenticated('guestToken.malformed'))
   // Only the caller that says so: erasing one's own contribution is a right a host's decision about
   // the guest does not take away (roadmap §5.2). Everything above still applies to that caller.

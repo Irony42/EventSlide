@@ -290,7 +290,11 @@ const openStreamIn = (
     // client has been suspended, ends the stream: a stream opened while the event was live used to
     // stay open after it was archived and keep its slot of the per-client cap. A moderation feed
     // (`'serves'`) reads through a suspension and an archive alike: its members still moderate.
-    if (suspension === 'ends' && !current.servesPublicWall()) return false
+    // The rehearsal's wall (a draft, in preparation mode) is served too, and ends when the event leaves
+    // it: it goes `live` (then `servesPublicWall` holds) or is archived (neither does).
+    if (suspension === 'ends' && !(current.servesPublicWall() || current.servesWallPreparation())) {
+      return false
+    }
     // `roleFor` is null for a disabled account and for one that is gone: the same read every request makes.
     return member === undefined || (await deps.memberships.roleFor(eventId, member)) !== null
   }
@@ -498,7 +502,7 @@ export const streamRoutes = (
   router.get(
     '/events/:eventSlug/stream',
     connections,
-    resolvePublicEvent(deps),
+    resolvePublicEvent(deps, { suspended: 'hidden', preparation: true }),
     streamHandler(deps, hub, 'wall', onWallHeld),
   )
 

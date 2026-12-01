@@ -162,7 +162,12 @@ describe('getModerationQueue', () => {
 
     // The direction is the rule: asked newest first for two rows, the repository would hand
     // the oldest-first queue the two newest photos and the longest wait would fall off the page.
-    expect(list).toHaveBeenCalledWith(EVENT, { statuses: ['pending'], order: 'asc', limit: 2 })
+    expect(list).toHaveBeenCalledWith(EVENT, {
+      statuses: ['pending'],
+      order: 'asc',
+      limit: 2,
+      tests: 'include',
+    })
     expect(result.ok && result.value.items.map((item) => item.id)).toEqual(['photo-1', 'photo-2'])
   })
 
@@ -178,7 +183,7 @@ describe('getModerationQueue', () => {
       actor: moderator,
     })
 
-    expect(list).toHaveBeenCalledWith(EVENT, { order: 'desc' })
+    expect(list).toHaveBeenCalledWith(EVENT, { order: 'desc', tests: 'include' })
   })
 
   it('refuses a limit the domain refuses before the repository can throw on it', async () => {

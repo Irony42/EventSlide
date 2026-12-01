@@ -575,7 +575,7 @@ export const requireStepUp =
  */
 export const requireGuest = (
   { authenticateGuest }: Pick<HttpDeps, 'authenticateGuest'>,
-  options: { readonly allowRevoked?: boolean } = {},
+  options: { readonly allowRevoked?: boolean; readonly allowTest?: boolean } = {},
 ): RequestHandler =>
   asyncHandler(async (req, res, next) => {
     const token = guestTokenOf(req)
@@ -588,6 +588,7 @@ export const requireGuest = (
       token,
       eventSlug: req.params['eventSlug'],
       ...(options.allowRevoked === true ? { allowRevoked: true } : {}),
+      ...(options.allowTest === true ? { allowTest: true } : {}),
     })
     if (!authenticated.ok) {
       sendError(res, authenticated.error)
@@ -667,7 +668,14 @@ export const deferToHostSurface = (
  */
 export const resolvePublicEvent = (
   deps: HttpDeps,
-  options: { readonly suspended: 'hidden' | 'visible' } = { suspended: 'hidden' },
+  options: {
+    readonly suspended: 'hidden' | 'visible'
+    /**
+     * Also serve a draft, **in preparation mode** (spec 38): the wall, its stream and its media, for the
+     * rehearsal. The use case behind decides what a draft shows (the rehearsal's photograph alone).
+     */
+    readonly preparation?: boolean
+  } = { suspended: 'hidden' },
 ): RequestHandler =>
   asyncHandler(async (req, res, next) => {
     const slug = Slug.create(req.params['eventSlug'])
@@ -683,7 +691,8 @@ export const resolvePublicEvent = (
     // member may read through a suspension, so that route asks for the lifecycle alone.
     const served =
       event !== null &&
-      (options.suspended === 'visible' ? event.servesWall() : event.servesPublicWall())
+      ((options.suspended === 'visible' ? event.servesWall() : event.servesPublicWall()) ||
+        (options.preparation === true && event.servesWallPreparation()))
     if (!event || !served) {
       sendError(res, DomainError.notFound('event.notFound'))
       return

@@ -126,6 +126,7 @@ import { createHttpPushSender } from '../infrastructure/push/httpPushSender'
 import { createPushNotifier, type PushNotifier } from './pushNotifier'
 import { createRetentionSweeper, type RetentionSweeper } from './retentionSweeper'
 import { createScheduleSweeper, type ScheduleSweeper } from './scheduleSweeper'
+import { createTestSessionSweeper, type TestSessionSweeper } from './testSessionSweeper'
 import { appVersion } from './version'
 
 /**
@@ -169,6 +170,11 @@ export interface Container {
    * nothing ever acts on them.
    */
   readonly schedule: ScheduleSweeper | null
+  /**
+   * The rehearsal's erasure (spec 38): once at start-up, then every minute. Always on: a rehearsal's
+   * photograph is never kept, and there is no setting to leave it.
+   */
+  readonly testSessions: TestSessionSweeper
   /**
    * The transcode queue's drain loop, built here and started by `index.ts` like the two
    * sweeps — except that this one's first pass is immediate, because it is also crash
@@ -840,6 +846,16 @@ export const createContainer = async (
     })
   }
 
+  /**
+   * The rehearsal's erasure (spec 38, ADR 0022): no environment variable, because a rehearsal's
+   * photograph is never kept and nobody may choose to keep it.
+   */
+  const testSessions = createTestSessionSweeper({
+    sweep: usecases.sweepTestSessions,
+    logger,
+    clock: adapters.clock,
+  })
+
   // ------------------------------------------------------- browser notifications --
 
   // Only with the three VAPID variables (spec 30, lot 4): without them there is no sender, no listener and
@@ -1173,6 +1189,7 @@ export const createContainer = async (
     mediaReconciliation,
     reservationReaper,
     schedule,
+    testSessions,
     clipWorker,
     telegram,
     voiceAvailable: audioTranscoder.available(),
@@ -1189,6 +1206,7 @@ export const createContainer = async (
       mediaReconciliation?.stop()
       reservationReaper.stop()
       schedule?.stop()
+      testSessions.stop()
       clipWorker.stop()
       // The open long poll is aborted here, so the process is not held open by a request to Telegram.
       telegram?.stop()

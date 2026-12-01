@@ -1301,7 +1301,6 @@ describe('GET /api/events/:eventSlug/wall', () => {
   })
 
   it.each([
-    { what: 'a draft event, which no room may see yet', slug: 'brouillon' },
     { what: 'an archived event, which is out of the dashboard', slug: 'archive' },
     { what: 'a slug that exists nowhere', slug: 'pas-de-fete' },
     { what: 'a slug that is not even slug-shaped', slug: 'Mariage' },
@@ -1548,6 +1547,7 @@ describe('toWallResponseDto', () => {
     const vanished = aPhoto({ id: 'photo-2', status: 'published', createdAt: atPlus(2_000) })
     const view: WallPlaylistView = {
       event: anEvent({ slug: 'mariage' }),
+      preparation: false,
       playlist: playlistOf([shown, vanished]),
       photos: [shown],
       authorNames: new Map(),
@@ -1584,6 +1584,7 @@ describe('toWallResponseDto', () => {
     const shown = aPhoto({ id: 'photo-1', status: 'published', createdAt: atPlus(1_000) })
     const view: WallPlaylistView = {
       event: anEvent({ slug: 'mariage', joinCode: 'H7K2QM' }),
+      preparation: false,
       playlist: playlistOf([shown]),
       photos: [shown],
       authorNames: new Map(),

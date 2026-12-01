@@ -10,6 +10,7 @@ import type { EventRepository } from '../../ports/eventRepository'
 import type { InvalidateExport } from '../exports/invalidateAlbumExport'
 import type { MembershipRepository } from '../../ports/userRepository'
 import { ceilingsOf } from '../clients/clientContextOf'
+import type { EraseTestSession } from '../preparation/eraseTestSession'
 import { requireEventRole, requireWritable } from '../shared/eventRole'
 
 /**
@@ -46,6 +47,12 @@ export interface ChangeEventStatusDeps {
    * was bounded by. Awaited, and before the new status is saved.
    */
   readonly invalidateExport?: InvalidateExport
+  /**
+   * Erases the rehearsal (spec 38, section 4.4): **opening the doors, closing or archiving erases it
+   * first**, before the row says the event moved, so no real guest ever finds a test photograph on
+   * a live wall. Absent in a composition with no rehearsal.
+   */
+  readonly eraseTestSession?: EraseTestSession
 }
 
 export type ChangeEventStatus = (
@@ -60,6 +67,7 @@ export const makeChangeEventStatus =
     bus,
     clock,
     invalidateExport,
+    eraseTestSession,
   }: ChangeEventStatusDeps): ChangeEventStatus =>
   async ({ eventId, actorId, status }) => {
     const event = await events.findById(eventId)
@@ -82,6 +90,8 @@ export const makeChangeEventStatus =
     if (event.status === 'closed' && updated.value.status === 'live') {
       await invalidateExport?.(eventId, 'reopened')
     }
+    // Before the row moves: a status that really changes ends the rehearsal.
+    if (updated.value.status !== event.status) await eraseTestSession?.(eventId)
     await events.save(updated.value)
     // The wall listens for this: a projector left running unattended has to notice on
     // its own that the event it is playing was closed or archived.

@@ -13,6 +13,7 @@ import {
 } from '../testing/middlewareHarness'
 import { SseSink, asResponse } from '../testing/sseSink'
 import { buildServerHarness } from '../testing/serverHarness'
+import { Event } from '../../../domain/events/event'
 import { AT, aClient, aUser, anEvent } from '../../../application/testing/builders'
 import { asClientId, asEventId, asPhotoId, asUserId } from '../../../domain/shared/ids'
 import { DomainError } from '../../../domain/shared/errors'
@@ -540,16 +541,34 @@ describe('streamRoutes', () => {
       .toBe(0)
   })
 
-  it.each(['draft', 'archived'] as const)(
-    'refuses the public channel for a %s event',
-    async (status) => {
-      subject.events.seed(anEvent({ slug: 'secret', status, joinCode: 'Z9Z9Z9' }))
+  it('refuses the public channel for an archived event', async () => {
+    subject.events.seed(anEvent({ slug: 'secret', status: 'archived', joinCode: 'Z9Z9Z9' }))
 
-      const stream = await open('/api/events/secret/stream')
+    const stream = await open('/api/events/secret/stream')
 
-      expect(stream.statusCode).toBe(404)
-    },
-  )
+    expect(stream.statusCode).toBe(404)
+  })
+
+  it('serves the public channel of a draft, for its preparation mode (spec 38)', async () => {
+    subject.events.seed(anEvent({ slug: 'brouillon', status: 'draft', joinCode: 'Z9Z9Z8' }))
+
+    const stream = await open('/api/events/brouillon/stream')
+
+    expect(stream.statusCode).toBe(200)
+  })
+
+  it('refuses the public channel for a draft whose client is suspended', async () => {
+    subject.events.seed(
+      Event.restore({
+        ...anEvent({ slug: 'brouillon', status: 'draft', joinCode: 'Z9Z9Z8' }).toProps(),
+        clientSuspendedAt: new Date(0),
+      }),
+    )
+
+    const stream = await open('/api/events/brouillon/stream')
+
+    expect(stream.statusCode).toBe(404)
+  })
 
   it('refuses the moderation channel without a session', async () => {
     const stream = await open('/api/events/mariage/moderation/stream')

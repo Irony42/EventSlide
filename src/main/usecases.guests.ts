@@ -26,6 +26,8 @@ export const guestsUseCases = (
     clock: adapters.clock,
     bus: adapters.bus,
     operatorName: policy.operatorName,
+    // The rehearsal's arrival (spec 38): its key.
+    rehearsal: { preparation: adapters.preparation, secretTokens: adapters.secretTokens },
   }),
   authenticateGuest: makeAuthenticateGuest({
     events: adapters.events,

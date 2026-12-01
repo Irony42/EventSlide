@@ -10,7 +10,7 @@ import {
   toWallResponseDto,
 } from '../presenters/presenters'
 import { sendJson, sendResult } from '../presenters/send'
-import { joinBody, joinCodeParams, wallQuery } from '../schemas/requestSchemas'
+import { joinBody, joinCodeParams, joinCodeQuery, wallQuery } from '../schemas/requestSchemas'
 import type { JoinResponseDto } from '../presenters/dto'
 import type { HttpUseCases, RouteDeps } from '../useCases'
 
@@ -101,6 +101,8 @@ export const publicRoutes = ({ deps, usecases, presenter }: PublicRouteDeps): Ro
         ...(typeof presented === 'string' && presented.length > 0
           ? { deviceToken: presented }
           : {}),
+        // The rehearsal's key (spec 38): the arrival is then the rehearsal's guest.
+        ...(body.testToken === undefined ? {} : { testToken: body.testToken }),
       })
 
       sendResult(res, result, (response, joined) => {
@@ -156,8 +158,12 @@ export const publicRoutes = ({ deps, usecases, presenter }: PublicRouteDeps): Ro
       // host rotates the code or opens the event.
       res.setHeader('Cache-Control', 'no-store')
       const params = joinCodeParams.parse(req.params)
+      const query = joinCodeQuery.parse(req.query)
 
-      const result = await usecases.resolveJoinCode({ code: params.code })
+      const result = await usecases.resolveJoinCode({
+        code: params.code,
+        ...(query.testToken === undefined ? {} : { testToken: query.testToken }),
+      })
 
       sendResult(res, result, (response, target) => {
         sendJson(response, toJoinTargetDto(target))
@@ -194,9 +200,10 @@ export const publicRoutes = ({ deps, usecases, presenter }: PublicRouteDeps): Ro
    */
   router.get(
     '/events/:eventSlug/wall',
-    resolvePublicEvent(deps),
+    // A draft is served in preparation mode (spec 38): the room reads the rehearsal's photograph.
+    resolvePublicEvent(deps, { suspended: 'hidden', preparation: true }),
     withPublicEvent(async (event, req, res) => {
-      wallQuery.parse(req.query)
+      const query = wallQuery.parse(req.query)
 
       const result = await usecases.getWallPlaylist({
         // The canonical `Slug` off the resolved event rather than one re-derived from the
@@ -209,6 +216,8 @@ export const publicRoutes = ({ deps, usecases, presenter }: PublicRouteDeps): Ro
         layout: null,
         slideIntervalMs: null,
         windowSize: null,
+        // A guest's feed says so, and never sees the rehearsal (spec 38).
+        ...(query.audience === undefined ? {} : { audience: query.audience }),
       })
 
       // A live view. A cached playlist is a wall that stopped updating — and the caller

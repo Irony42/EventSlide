@@ -76,7 +76,7 @@ describe('getWallPlaylist: the announcements', () => {
     expect(await wall()).toBeNull()
   })
 
-  it('never reaches a draft event, whose wall is not served at all', async () => {
+  it('never shows a draft’s announcement: its wall is the preparation mode (spec 38), which shows none', async () => {
     open('draft')
     announcements.seed(card({ id: 'now', at: at(-5 * SECOND) }))
 
@@ -87,7 +87,10 @@ describe('getWallPlaylist: the announcements', () => {
       windowSize: null,
     })
 
-    expect(!result.ok && result.error.code).toBe('event.notFound')
+    expect(result.ok && [result.value.preparation, result.value.announcements]).toEqual([
+      true,
+      null,
+    ])
   })
 
   it('carries a card that is on screen, with its kind, and the next read', async () => {

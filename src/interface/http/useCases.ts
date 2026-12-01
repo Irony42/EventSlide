@@ -75,7 +75,9 @@ import type { RotateJoinCode } from '../../application/usecases/events/rotateJoi
 import type { ScheduleEvent } from '../../application/usecases/events/scheduleEvent'
 import type { UpdateEventSettings } from '../../application/usecases/events/updateEventSettings'
 import type { AcknowledgePreparation } from '../../application/usecases/preparation/acknowledgePreparation'
+import type { EndTestSession } from '../../application/usecases/preparation/endTestSession'
 import type { GetPreparation } from '../../application/usecases/preparation/getPreparation'
+import type { StartTestSession } from '../../application/usecases/preparation/startTestSession'
 import type { MarkWallSeen } from '../../application/usecases/preparation/markWallSeen'
 import type { SetPreparationDismissed } from '../../application/usecases/preparation/setPreparationDismissed'
 
@@ -437,6 +439,8 @@ export interface HttpUseCases {
   readonly getPreparation: GetPreparation
   readonly acknowledgePreparation: AcknowledgePreparation
   readonly setPreparationDismissed: SetPreparationDismissed
+  readonly startTestSession: StartTestSession
+  readonly endTestSession: EndTestSession
   readonly markWallSeen: MarkWallSeen
   // scheduled wall announcements (spec 21)
   readonly listAnnouncements: ListAnnouncements

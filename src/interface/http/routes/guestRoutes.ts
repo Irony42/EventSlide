@@ -42,6 +42,7 @@ import {
   reactionBody,
   reactionParams,
   renameGuestBody,
+  testTokenHeader,
   uploadFields,
 } from '../schemas/requestSchemas'
 import type { HttpDeps } from '../types'
@@ -360,7 +361,8 @@ export const guestRoutes = ({
   router.post(
     '/events/:eventSlug/photos',
     uploadRateLimiter,
-    requireGuest(deps),
+    // The one route the rehearsal's guest may stand for itself on (spec 38).
+    requireGuest(deps, { allowTest: true }),
     uploadGuestRateLimiter,
     concurrencyLimiter,
     bodyDeadline,
@@ -379,6 +381,7 @@ export const guestRoutes = ({
       }
 
       const fields = uploadFields.parse(req.body)
+      const testToken = testTokenHeader.parse(req.get('x-test-token'))
 
       const result = await usecases.uploadPhotos({
         eventId: event.id,
@@ -387,6 +390,10 @@ export const guestRoutes = ({
         // addresses bytes by `(eventId, contentHash, variant)` and never sees a
         // client-chosen name. 1.0 built its storage path out of one.
         files: files.map((file) => ({ bytes: file.buffer, declaredName: file.originalname })),
+        // The rehearsal's key and whether this guest is the rehearsal's (spec 38): both or neither, the
+        // use case decides. An absent header is no key; a header longer than any key is refused here.
+        ...(testToken === undefined ? {} : { testToken }),
+        ...(guest.isTest ? { authorIsTest: true } : {}),
         // Conditional rather than `caption: fields.caption`: under
         // `exactOptionalPropertyTypes` an absent field and an explicit `null` are
         // different intents, and only the second means "clear it".

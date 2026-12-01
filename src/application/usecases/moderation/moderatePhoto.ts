@@ -105,7 +105,9 @@ export const makeModeratePhoto =
     }
 
     // Scoped read: passing eventId is what makes another event's photo unreachable.
-    const photo = await photos.findById(eventId, photoId)
+    // The rehearsal's photograph is decided like any other (spec 38, the gesture of the evening):
+    // this reader asks for it.
+    const photo = await photos.findById(eventId, photoId, { includeTest: true })
     if (photo === null) return err(DomainError.notFound('photo.notFound'))
 
     const reviewer: Reviewer = { kind: 'host', userId: actor.userId }
@@ -123,7 +125,13 @@ export const makeModeratePhoto =
       await invalidateExport?.(eventId, 'photoRemoved')
     }
     await photos.save(moved.value)
-    bus.publish({ type: 'photo.moderated', eventId, photoId, status: moved.value.status })
+    // The rehearsal's photograph is its own fact (spec 38): no subscriber that exists handles it by
+    // omission.
+    bus.publish(
+      photo.isTest
+        ? { type: 'preparation.testChanged', eventId }
+        : { type: 'photo.moderated', eventId, photoId, status: moved.value.status },
+    )
 
     return ok({ photoId, status: moved.value.status })
   }

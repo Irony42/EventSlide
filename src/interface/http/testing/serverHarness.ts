@@ -218,6 +218,8 @@ export const notWiredUseCases = (): HttpUseCases => ({
   acknowledgePreparation: notWired('acknowledgePreparation'),
   setPreparationDismissed: notWired('setPreparationDismissed'),
   markWallSeen: notWired('markWallSeen'),
+  startTestSession: notWired('startTestSession'),
+  endTestSession: notWired('endTestSession'),
   createGuestbookEntry: notWired('createGuestbookEntry'),
   listMyGuestbookEntries: notWired('listMyGuestbookEntries'),
   deleteGuestbookEntry: notWired('deleteGuestbookEntry'),

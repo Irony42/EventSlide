@@ -47,6 +47,8 @@ export const photosUseCases = (
     ids: adapters.ids,
     logger: adapters.logger,
     limits: { maxPixels: policy.maxImagePixels },
+    // The rehearsal's photograph (spec 38): its key and its one slot.
+    rehearsal: { preparation: adapters.preparation, secretTokens: adapters.secretTokens },
   }),
   listEventPhotos: makeListEventPhotos({ events: adapters.events, photos: adapters.photos }),
   listGuestPhotos: makeListGuestPhotos({

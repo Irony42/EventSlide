@@ -4,6 +4,7 @@ import { AT, anEvent, atPlus, aUser } from '../../testing/builders'
 import { FakeClock } from '../../testing/fakeClock'
 import { FakeEventRepository } from '../../testing/fakeEventRepository'
 import { FakeMembershipRepository } from '../../testing/fakeMembershipRepository'
+import { FakePhotoRepository } from '../../testing/fakePhotoRepository'
 import { FakePreparationRepository } from '../../testing/fakePreparationRepository'
 import { FakeUserRepository } from '../../testing/fakeUserRepository'
 import { makeAcknowledgePreparation } from './acknowledgePreparation'
@@ -31,7 +32,7 @@ const scene = async (eventOptions: Parameters<typeof anEvent>[0] = {}) => {
   events.seed(
     anEvent({ id: 'evt-wedding', ownerId: 'user-host', status: 'draft', ...eventOptions }),
   )
-  const deps = { events, memberships, preparation, clock }
+  const deps = { events, memberships, preparation, photos: new FakePhotoRepository(), clock }
   return {
     clock,
     events,
@@ -49,7 +50,7 @@ describe('getPreparation', () => {
     const { get } = await scene()
     const result = await get({ eventId: WEDDING, actorId: OWNER })
     expect(result.ok && result.value.doneCount).toBe(0)
-    expect(result.ok && result.value.requiredCount).toBe(4)
+    expect(result.ok && result.value.requiredCount).toBe(5)
   })
 
   it('ticks a line from the date the repository kept', async () => {

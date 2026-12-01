@@ -13,6 +13,9 @@ import type { EventRepository } from '../../ports/eventRepository'
 import type { GuestRepository } from '../../ports/guestRepository'
 import type { GuestTokenService } from '../../ports/guestTokenService'
 import type { IdGenerator } from '../../ports/idGenerator'
+import type { PreparationRepository } from '../../ports/preparationRepository'
+import type { SecretTokens } from '../../ports/secretTokens'
+import { checkTestToken, TEST_TOKEN_INVALID } from '../preparation/testAccess'
 import { ceilingsOf } from '../clients/clientContextOf'
 import { privacyNoticeUnder } from './privacyNoticeOf'
 
@@ -80,6 +83,11 @@ export interface JoinEventInput {
    * revoked is neither honoured nor ignored — it refuses the join.
    */
   readonly deviceToken?: string
+  /**
+   * The rehearsal's key (spec 38, `/join/<code>?test=<token>`). With it the arrival is **the
+   * rehearsal's guest**: marked, never counted, the one guest a draft lets in, once.
+   */
+  readonly testToken?: string
 }
 
 export interface JoinEventOutput {
@@ -125,6 +133,11 @@ export interface JoinEventDeps {
    * guest never saw.
    */
   readonly operatorName: string | null
+  /** What the rehearsal's arrival needs (spec 38). Absent: a key is refused as an expired link. */
+  readonly rehearsal?: {
+    readonly preparation: Pick<PreparationRepository, 'findTestSession'>
+    readonly secretTokens: Pick<SecretTokens, 'verify'>
+  }
 }
 
 export type JoinEvent = (input: JoinEventInput) => Promise<Result<JoinEventOutput, DomainError>>
@@ -155,6 +168,7 @@ export const makeJoinEvent = ({
   ids,
   clock,
   bus,
+  rehearsal,
 }: JoinEventDeps): JoinEvent => {
   /**
    * What the device token a request presented stands for at this event.
@@ -188,6 +202,62 @@ export const makeJoinEvent = ({
     return guest.isRevoked() ? { kind: 'revoked' } : { kind: 'known', guest }
   }
 
+  /**
+   * The rehearsal's arrival (spec 38). A draft or a live event, reachable (no way round a suspension or a
+   * take-down); a key that is the event's own and still open; and **one** guest, once: the device that
+   * already holds the rehearsal's guest is that guest again, any other device with the same key is a used
+   * link (`410`). Announced as `preparation.testChanged`, not `guest.joined`: no subscriber that exists
+   * knows it.
+   */
+  const joinRehearsal = async (
+    event: Event | null,
+    input: JoinEventInput,
+  ): Promise<Result<JoinEventOutput, DomainError>> => {
+    if (event === null || !event.acceptsTestGuest()) {
+      return err(DomainError.notFound('event.notFound'))
+    }
+    if (rehearsal === undefined) return err(DomainError.gone(TEST_TOKEN_INVALID))
+    const checked = await checkTestToken({ ...rehearsal, clock }, event.id, input.testToken)
+    if (!checked.ok) return checked
+
+    const now = clock.now()
+    const existing = await guests.findTest(event.id)
+    let guest: Guest
+    if (existing === null) {
+      const created = Guest.create(
+        { eventId: event.id, displayName: null, isTest: true },
+        ids.guestId(),
+        now,
+      )
+      if (!created.ok) return created
+      guest = created.value
+    } else {
+      // Already arrived: the same phone coming back is the same guest, anybody else is a used link.
+      const claims = input.deviceToken === undefined ? null : tokens.verify(input.deviceToken, now)
+      if (claims === null || !claims.ok || claims.value.guestId !== existing.id) {
+        return err(DomainError.gone(TEST_TOKEN_INVALID))
+      }
+      guest = existing.touch(now)
+    }
+
+    const ceilings = await ceilingsOf(clients, event)
+    const notice = privacyNoticeUnder(event, ceilings, operatorName)
+    // The host's own helper is not asked to read the guests' notice before a test photograph.
+    const acknowledged = guest.acknowledgeNotice(notice, notice.revision, now)
+    await guests.save(acknowledged.ok ? acknowledged.value : guest)
+    const saved = acknowledged.ok ? acknowledged.value : guest
+    bus.publish({ type: 'preparation.testChanged', eventId: event.id })
+
+    return ok({
+      token: tokens.issue({ eventId: event.id, guestId: saved.id, issuedAt: now }),
+      guestId: saved.id,
+      displayName: saved.label(),
+      event,
+      clipsAccepted: false,
+      privacyNotice: { notice, acknowledgement: saved.noticeAcknowledgementFor(notice) },
+    })
+  }
+
   return async (input) => {
     const code = JoinCode.create(input.joinCode)
     // The *shape* of a code is safe to report: `joinCode.wrongLength` tells a guest to
@@ -196,6 +266,7 @@ export const makeJoinEvent = ({
     if (!code.ok) return code
 
     const event = await events.findByJoinCode(code.value)
+    if (input.testToken !== undefined) return joinRehearsal(event, input)
     // One answer for "no such code" and for "not open to guests", in one expression so
     // the two cannot drift apart. A distinguishable "not started yet" would confirm
     // that a guessed code belongs to a real event.
