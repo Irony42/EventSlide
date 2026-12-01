@@ -43,6 +43,7 @@ import { migration041 } from './041_signup_requests'
 import { migration042 } from './042_host_mail_notices'
 import { migration043 } from './043_host_announcements'
 import { migration044 } from './044_invite_practical_info'
+import { migration045 } from './045_event_preparation'
 
 /**
  * The ordering contract, written out rather than globbed.
@@ -96,4 +97,5 @@ export const migrations: readonly Migration[] = [
   migration042,
   migration043,
   migration044,
+  migration045,
 ]

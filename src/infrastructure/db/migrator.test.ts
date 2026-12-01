@@ -293,6 +293,7 @@ describe('the real schema', () => {
       'event_mail_notices',
       'event_memberships',
       'event_missions',
+      'event_preparation',
       'event_purge_notices',
       'event_stats_counters',
       'events',
@@ -4976,6 +4977,110 @@ describe('migration 043: announcements to the hosts (spec 32, lot 2)', () => {
     user(db, 'u-one')
 
     expect(() => deliver(db, 'nobody', 'u-one')).toThrow(/FOREIGN KEY/)
+    closeDatabase(db)
+  })
+})
+
+describe('migration 045: the preparation checklist and the rehearsal (spec 38)', () => {
+  const AT = '2026-12-01T10:00:00.000Z'
+  const DIGEST = 'a'.repeat(64)
+
+  const seed = (db: Db): void => {
+    db.prepare(
+      `INSERT INTO users (id, email, password_hash, created_at) VALUES ('u', 'u@example.test', 'x', ?)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO events (id, owner_id, name, slug, join_code, status, settings, quota_bytes, created_at)
+       VALUES ('e-one', 'u', 'e', 'e', 'JOINCODE', 'live', '{}', 1, ?)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO guests (id, event_id, display_name, joined_at, last_seen_at) VALUES ('g-one', 'e-one', NULL, ?, ?)`,
+    ).run(AT, AT)
+  }
+
+  const photo = (db: Db, id: string, hash: string, isTest: number): void => {
+    db.prepare(
+      `INSERT INTO photos (id, event_id, author_guest_id, status, content_hash, width, height,
+                           byte_size, created_at, is_test)
+       VALUES (?, 'e-one', 'g-one', 'published', ?, 10, 10, 1, ?, ?)`,
+    ).run(id, hash, AT, isTest)
+  }
+
+  it('adds the table and the two flags, defaulted to a real photograph and guest', () => {
+    const db = freshDb()
+    migrate(db, migrations)
+    const columns = (table: string): string[] =>
+      (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name)
+    expect(columns('event_preparation')).toEqual([
+      'event_id',
+      'appearance_ack_at',
+      'moderation_ack_at',
+      'print_opened_at',
+      'wall_seen_at',
+      'dismissed_at',
+      'test_token_hash',
+      'test_expires_at',
+      'test_photo_id',
+      'test_wall_served_at',
+    ])
+    expect(columns('photos')).toContain('is_test')
+    expect(columns('guests')).toContain('is_test')
+    closeDatabase(db)
+  })
+
+  it('keeps every existing photograph and guest as a real one', () => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 45),
+    )
+    seed(db)
+    db.prepare(
+      `INSERT INTO photos (id, event_id, author_guest_id, status, content_hash, width, height, byte_size, created_at)
+       VALUES ('p-old', 'e-one', 'g-one', 'published', ?, 10, 10, 1, ?)`,
+    ).run(DIGEST, AT)
+
+    migrate(db, migrations)
+
+    expect(db.prepare(`SELECT id, is_test FROM photos`).all()).toEqual([
+      { id: 'p-old', is_test: 0 },
+    ])
+    expect(db.prepare(`SELECT is_test FROM guests`).all()).toEqual([{ is_test: 0 }])
+    closeDatabase(db)
+  })
+
+  it('lets a rehearsal photograph share its bytes with a real one, and never two real ones', () => {
+    const db = freshDb()
+    migrate(db, migrations)
+    seed(db)
+    photo(db, 'p-real', DIGEST, 0)
+    photo(db, 'p-test', DIGEST, 1)
+
+    expect(() => photo(db, 'p-twin', DIGEST, 0)).toThrow(/UNIQUE/)
+    closeDatabase(db)
+  })
+
+  it('refuses a flag that is neither 0 nor 1', () => {
+    const db = freshDb()
+    migrate(db, migrations)
+    seed(db)
+    expect(() => photo(db, 'p-bad', DIGEST, 2)).toThrow(/CHECK/)
+    closeDatabase(db)
+  })
+
+  it('keeps the lookup of every row naming a digest on an index', () => {
+    const db = freshDb()
+    migrate(db, migrations)
+    const plan = (
+      db
+        .prepare(
+          `EXPLAIN QUERY PLAN SELECT id FROM photos WHERE event_id = 'e' AND content_hash = 'x'`,
+        )
+        .all() as { detail: string }[]
+    )
+      .map((row) => row.detail)
+      .join(' ')
+    expect(plan).toContain('idx_photos_event_hash_any')
     closeDatabase(db)
   })
 })
