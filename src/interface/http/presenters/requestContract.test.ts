@@ -686,7 +686,7 @@ const NO_CLIENT_CALLER: Readonly<Record<string, string>> = {
   // the day `web/src` calls it.
   preparationAckBody: 'the checklist card that sends it is a later pull request of spec 38',
   // `GET /api/join/:code?testToken=` (spec 38): the rehearsal's link, opened by the join page of a later
-  // pull request of the same spec. Held at ring 4 in `rehearsalHttp.test.ts`.
+  // pull request of the same spec. Held at ring 4 in `publicRoutes.test.ts` and, end to end, in `rehearsal.container.test.ts`.
   joinCodeQuery: 'the join page that sends the rehearsal’s key is a later pull request of spec 38',
   // `POST /api/events/:slug/book` (spec 26) takes the 3.14 body or the 3.15 one: a union of two strict
   // bodies, which the object-schema pairing cannot read. Both are pinned in bookRoutes.test.ts, and

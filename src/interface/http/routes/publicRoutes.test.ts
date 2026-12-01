@@ -1693,3 +1693,114 @@ describe('GET /api/events/:eventSlug/wall — the mission panel', () => {
     expect(response.body.missions).toEqual([])
   })
 })
+
+describe('the rehearsal’s public surface (spec 38)', () => {
+  it('serves a draft’s wall in preparation mode: a flag, the rehearsal’s photograph alone, no mission', async () => {
+    const { subject, photos } = world()
+    photos.seed(
+      aPhoto({ id: 'real', eventId: DRAFT, status: 'published', createdAt: atPlus(1_000) }),
+      aPhoto({
+        id: 'test',
+        eventId: DRAFT,
+        status: 'published',
+        isTest: true,
+        createdAt: atPlus(2_000),
+      }),
+    )
+
+    const response = await request(subject.app).get('/api/events/brouillon/wall')
+
+    expect(response.status).toBe(200)
+    expect(response.body.preparation).toBe(true)
+    expect(response.body.items.map((item: { id: string }) => item.id)).toEqual(['test'])
+    expect(response.body.missions).toEqual([])
+    expect(response.body.acceptsGuests).toBe(false)
+  })
+
+  it('does not flag a live wall, and shows its room the rehearsal’s photograph among the rest', async () => {
+    const { subject, photos } = world()
+    photos.seed(
+      aPhoto({ id: 'real', eventId: WEDDING, status: 'published', createdAt: atPlus(1_000) }),
+      aPhoto({
+        id: 'test',
+        eventId: WEDDING,
+        status: 'published',
+        isTest: true,
+        createdAt: atPlus(2_000),
+      }),
+    )
+
+    const response = await request(subject.app).get('/api/events/mariage/wall')
+
+    expect(response.body.preparation).toBeUndefined()
+    expect(response.body.items.map((item: { id: string }) => item.id).sort()).toEqual([
+      'real',
+      'test',
+    ])
+  })
+
+  it('keeps the rehearsal out of a guest’s feed, which says so with audience=guests', async () => {
+    const { subject, photos } = world()
+    photos.seed(
+      aPhoto({ id: 'real', eventId: WEDDING, status: 'published', createdAt: atPlus(1_000) }),
+      aPhoto({
+        id: 'test',
+        eventId: WEDDING,
+        status: 'published',
+        isTest: true,
+        createdAt: atPlus(2_000),
+      }),
+    )
+
+    const response = await request(subject.app)
+      .get('/api/events/mariage/wall')
+      .query({ audience: 'guests' })
+
+    expect(response.body.items.map((item: { id: string }) => item.id)).toEqual(['real'])
+  })
+
+  it('refuses a draft to a guest’s feed, as it always did', async () => {
+    const { subject } = world()
+
+    const response = await request(subject.app)
+      .get('/api/events/brouillon/wall')
+      .query({ audience: 'guests' })
+
+    expect([response.status, response.body.error.code]).toEqual([404, 'event.notFound'])
+  })
+
+  it('refuses an audience that is neither, with the strict query’s own 400', async () => {
+    const { subject } = world()
+
+    const response = await request(subject.app)
+      .get('/api/events/mariage/wall')
+      .query({ audience: 'everyone' })
+
+    expect(response.status).toBe(400)
+  })
+
+  it('refuses a rehearsal’s key longer than any this box mints, on the lookup and on the join', async () => {
+    const { subject } = world()
+    const long = 'x'.repeat(129)
+
+    const lookup = await request(subject.app).get('/api/join/H7K2QM').query({ testToken: long })
+    const join = await request(subject.app)
+      .post('/api/join')
+      .send({ joinCode: 'H7K2QM', testToken: long })
+
+    expect([lookup.status, join.status]).toEqual([400, 400])
+  })
+
+  it('answers a key on a box with no rehearsal wired as a link that is gone, 410', async () => {
+    const { subject } = world()
+
+    const response = await request(subject.app)
+      .get('/api/join/D3M41N')
+      .query({ testToken: 'a-key' })
+
+    expect([response.status, response.body.error.code]).toEqual([
+      410,
+      'preparation.testTokenInvalid',
+    ])
+  })
+})
