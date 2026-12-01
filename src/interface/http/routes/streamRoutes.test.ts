@@ -775,6 +775,104 @@ describe('openStream', () => {
     expect(sink.text).not.toContain('id:')
   })
 
+  describe('tells its owner once that a screen held it open (spec 38, line 4 of the checklist)', () => {
+    const openHeld = (onHeld: () => void): SseSink => {
+      const sink = new SseSink()
+      hub.openStream({
+        deps: world.deps,
+        logger: world.deps.logger,
+        eventId: asEventId(WEDDING),
+        lastEventId: undefined,
+        res: asResponse(sink),
+        onHeld,
+      })
+      return sink
+    }
+
+    it('says nothing before the first beat: a click that closes at once is no screen', async () => {
+      const held = vi.fn()
+      openHeld(held)
+
+      await vi.advanceTimersByTimeAsync(14_999)
+
+      expect(held).not.toHaveBeenCalled()
+    })
+
+    it('says it at the first beat, and only once however many beats pass', async () => {
+      const held = vi.fn()
+      openHeld(held)
+
+      await vi.advanceTimersByTimeAsync(15_000 * 4)
+
+      expect(held).toHaveBeenCalledTimes(1)
+    })
+
+    it('says nothing for a stream that is closed at its first beat because the event is no longer served', async () => {
+      const held = vi.fn()
+      openHeld(held)
+      const event = await world.events.findById(asEventId(WEDDING))
+      const archived = event?.archive(AT)
+      if (archived === undefined || !archived.ok) throw new Error('fixture rejected')
+      await world.events.save(archived.value)
+
+      await vi.advanceTimersByTimeAsync(15_000)
+
+      expect(held).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('what the handler records of a held stream (spec 38)', () => {
+    const throughHandler = async (channel: 'wall' | 'moderation', record: () => Promise<void>) => {
+      const event = await world.events.findById(asEventId(WEDDING))
+      const request = {
+        context: { event, user: { userId: 'nobody' }, logger: world.deps.logger },
+        get: () => undefined,
+      } as unknown as Request
+      streamHandler(
+        world.deps,
+        hub,
+        channel,
+        record,
+      )(request, asResponse(new SseSink()), () => undefined)
+    }
+
+    it('records the wall seen for the event of the public wall once it has held a beat', async () => {
+      const recorded: string[] = []
+      await throughHandler('wall', async () => {
+        recorded.push(WEDDING)
+      })
+
+      await vi.advanceTimersByTimeAsync(15_000)
+
+      expect(recorded).toEqual([WEDDING])
+    })
+
+    it('records nothing for the moderation console, which is not a screen', async () => {
+      const record = vi.fn(async () => undefined)
+      await throughHandler('moderation', record)
+
+      await vi.advanceTimersByTimeAsync(15_000 * 2)
+
+      expect(record).not.toHaveBeenCalled()
+    })
+
+    it('keeps the stream open when recording fails', async () => {
+      const sink = new SseSink()
+      const event = await world.events.findById(asEventId(WEDDING))
+      const request = {
+        context: { event, logger: world.deps.logger },
+        get: () => undefined,
+      } as unknown as Request
+      streamHandler(world.deps, hub, 'wall', async () => {
+        throw new Error('the database is busy')
+      })(request, asResponse(sink), () => undefined)
+
+      await vi.advanceTimersByTimeAsync(15_000 * 2)
+
+      expect(sink.writableEnded).toBe(false)
+    })
+  })
+
   describe('is authorised again at every beat (G2-14, plan item A-22)', () => {
     const CLIENT = 'client-frozen'
 
