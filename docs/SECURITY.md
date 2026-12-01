@@ -407,7 +407,7 @@ was already on the box. What holds now, each rule with the test that holds it:
   `403 invitation.wrongAccount`. It is never given a second account. A role it already holds is not
   lowered (a member invited as owner is raised, which the invitation says).
 - **The mailbox is proved only by a mail.** `delivery` is part of the record: `mail` if the relay
-  accepted the message, `link` otherwise (no relay, a refusal, a timeout — a relay that times out may
+  accepted the message (or, since spec 37, if the holder has just proven the mailbox by pressing the button of a signup confirmation mail, ADR 0021), `link` otherwise (no relay, a refusal, a timeout — a relay that times out may
   in fact have delivered, and is read conservatively). `users.email_verified_at` is set at acceptance
   **only** when the link was mailed: a link the inviter was handed proves nothing, because the
   inviter could have accepted it.
@@ -3184,12 +3184,13 @@ records the acceptance of the terms rides the `InvitationAcceptance` transaction
 **the request's opaque id, never its address, the space's name or the note**: those are what a stranger
 typed, and they leave the database with the request (60 days at most).
 
-| Action                       | Written by                   | Actor    | Details      | Visible to |
-| ---------------------------- | ---------------------------- | -------- | ------------ | ---------- |
-| `signup.approved`            | `approveSignup`              | operator | none         | operator   |
-| `signup.refused`             | `refuseSignup`               | operator | `{notified}` | operator   |
-| `signup.expired`             | `sweepSignups`               | system   | none         | operator   |
-| `signup.dailyCeilingReached` | `requestSignup` (once a day) | system   | `{limit}`    | operator   |
+| Action                       | Written by                   | Actor                          | Details          | Visible to |
+| ---------------------------- | ---------------------------- | ------------------------------ | ---------------- | ---------- |
+| `signup.approved`            | `approveSignup`              | operator                       | none             | operator   |
+| `signup.refused`             | `refuseSignup`               | operator                       | `{notified}`     | operator   |
+| `signup.expired`             | `sweepSignups`               | system                         | none             | operator   |
+| `signup.dailyCeilingReached` | `requestSignup` (once a day) | system                         | `{limit}`        | operator   |
+| `signup.opened`              | `confirmSignup` (mode open)  | system (`signup-confirmation`) | `{withPassword}` | operator   |
 
 None carries a client id, so none is in a client's own trail (`GET /api/client/audit`): the person had no client
 when the request was made, and the one an approval opens has `client.created` and `invitation.issued`.
@@ -4151,7 +4152,8 @@ a client**. The rules below are what holds it; each has a named test.
 - **The address is proven before anybody looks at the request**, and the link is spent only by a **POST**: the page `/signup/confirm/<token>` and its
   `GET` act on nothing, because mail scanners open links. `POST` spends the token and moves the request **in one transaction**
   (`SignupRepository.confirm`), so a second press finds nothing (`404 signup.confirmationNotFound`).
-- **No link is ever returned** by an answer: the confirmation says `review`, `mail` or `held`. The invitation exists only in the mail.
+- **No link is ever returned** by an answer: the confirmation says `review`, `mail`, `held` or `signedIn`. The invitation exists only in the mail, or, with
+  `signedIn`, only for the length of the request that makes and accepts it (see "A password chosen at the confirmation", below).
 
 ### The form is not an oracle
 
@@ -4203,7 +4205,28 @@ The row holds the address, the name of the space, an optional sentence and date,
 line with the request's id), a refused one 30 days after the decision, an approved one once its invitation is spent or dead: **60 days at most**. Erasing an account
 or a client sets the row's foreign keys to `NULL`; a request still present expires on its own.
 
+### A password chosen at the confirmation (spec 37, ADR 0021)
+
+In `open` the confirmation page may take the visitor's name and password and open the account in the request that spends the link. What holds it, each with a
+named test (`confirmSignupPassword.test.ts`, `signupRoutes.test.ts`, `issueInvitation.test.ts`):
+
+- **No password is read before the mailbox is proven.** It travels in the POST that spends the confirmation link; `signup_requests` has no password column and an
+  unconfirmed request never has one (ADR 0018 decision 1 and its rejected alternative stand).
+- **It is judged before the link is spent, and the answer is the same for every address.** The name, the password and the terms are judged with the invitation's
+  own rules (400, same link, nothing created, nothing hashed). A held request (disk guard, review mode, a failed provisioning) is **never hashed**; the disk
+  guard is read before anything is.
+- **An account is still born by `acceptInvitation`.** `issueInvitation({ proof: 'signup' })` writes the invitation with no mail and `delivery: 'mail'` (mailbox proven),
+  and `confirmSignup` accepts it in the same request, so the terms, the verified stamp (`emailVerifiedAt`), the `none` site role, the welcome mail and the host notices
+  are the invitation's own. **The token never leaves the use case**: not in the answer, the logs, any mail (a test searches all three).
+- **The session is the invitation's.** `startSession` regenerates the session id and rotates the CSRF token; a session planted before is replaced
+  (`signupRoutes.test.ts`). No answer but `signedIn` starts a session, and none carries the address. If the session cannot be started after the account was opened, the answer is `signIn` (never a 500 over a spent link) and the person signs in with the password they chose.
+- **A known address learns nothing from the form, and the holder of the link learns one thing.** `POST /api/signup` stays blind. An address that already has an
+  account takes the invitation by mail (the password is dropped, unhashed): the answer is `mail` rather than `signedIn`, visible only to the holder of the
+  confirmation link, that is, to the mailbox. The preview says nothing of it.
+- **Failures fall back to the mail.** If the acceptance fails after the client exists, a new invitation goes by mail (it revokes the unmailed one), the operator is
+  told, and the answer is `mail`; if that cannot be sent either, `held`. The limiters, the 4 KB body and the CSRF gate are the route's, unchanged.
+
 ### The audit vocabulary
 
-`signup.expired` and `signup.dailyCeilingReached`, subject `access_request`, no detail (the vocabulary of `AUDIT_ACTIONS` has no free text, and the address is
+`signup.expired` and `signup.dailyCeilingReached`, subject `access_request`, no detail (and `signup.opened`, spec 37, whose one detail is the switch `withPassword`) (the vocabulary of `AUDIT_ACTIONS` has no free text, and the address is
 never a subject id). The operator's decisions (`signup.approved`, `signup.refused`) arrive with the operator's console.

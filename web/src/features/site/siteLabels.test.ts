@@ -39,6 +39,7 @@ describe('a line of the log, in words', () => {
     }
     expect(Object.keys(fr.siteSignups.actions)).toEqual([
       'signup.approved',
+      'signup.opened',
       'signup.refused',
       'signup.expired',
       'signup.dailyCeilingReached',

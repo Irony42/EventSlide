@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import type { SignupInput } from '../../../../lib/api/client'
+import type { SignupConfirmInput, SignupInput } from '../../../../lib/api/client'
 import type { SignupConfirmedDto, SignupPreviewDto } from '../../../../lib/api/dto'
 import { ApiError } from '../../../../lib/http'
 import { messageForError } from '../../../../lib/i18n/translations'
@@ -63,8 +63,12 @@ export interface SignupConfirmationState {
   /** The box answered `404 feature.unavailable`: signup is off, whatever the link. */
   readonly unavailable: boolean
   readonly reload: () => void
-  /** Spends the link. Resolves what comes next, or `null` when it failed and `error` says why. */
-  readonly confirm: () => Promise<SignupConfirmedDto['next'] | null>
+  /**
+   * Spends the link, with the name and password chosen on the page or with nothing (the button alone, or
+   * "I would rather get a link by e-mail"). Resolves what comes next, or `null` when it failed and `error`
+   * says why.
+   */
+  readonly confirm: (input?: SignupConfirmInput) => Promise<SignupConfirmedDto['next'] | null>
   readonly confirming: boolean
   readonly error: string | null
 }
@@ -74,6 +78,10 @@ const UNAVAILABLE = { state: 'unavailable' } as const
 
 const isUnavailable = (cause: unknown): boolean =>
   cause instanceof ApiError && cause.code === 'feature.unavailable'
+
+/** A 400: the name, the password or the tick was refused, and the link was not spent (spec 37). */
+const isRefusalOfTheForm = (cause: unknown): boolean =>
+  cause instanceof ApiError && cause.status === 400
 
 /**
  * The confirmation link in front of the reader. **Reading it spends nothing**: a mail client's
@@ -98,20 +106,24 @@ export const useSignupConfirmation = (token: string): SignupConfirmationState =>
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const confirm = useCallback(async (): Promise<SignupConfirmedDto['next'] | null> => {
-    setConfirming(true)
-    setError(null)
-    try {
-      return (await api.confirmSignup(token)).next
-    } catch (cause) {
-      setError(isUnavailable(cause) ? t.signup.unavailable : messageForError(cause, t))
-      // The link may have died since it was read: ask again, and let its state speak.
-      if (!isUnavailable(cause)) reload()
-      return null
-    } finally {
-      setConfirming(false)
-    }
-  }, [api, reload, t, token])
+  const confirm = useCallback(
+    async (input?: SignupConfirmInput): Promise<SignupConfirmedDto['next'] | null> => {
+      setConfirming(true)
+      setError(null)
+      try {
+        return (await api.confirmSignup(token, input)).next
+      } catch (cause) {
+        setError(isUnavailable(cause) ? t.signup.unavailable : messageForError(cause, t))
+        // The link may have died since it was read: ask again, and let its state speak. Not for a refusal of
+        // what was typed (400): the link is alive, and reading it again would empty the form.
+        if (!isUnavailable(cause) && !isRefusalOfTheForm(cause)) reload()
+        return null
+      } finally {
+        setConfirming(false)
+      }
+    },
+    [api, reload, t, token],
+  )
 
   const unavailable = data !== null && 'state' in data && data.state === 'unavailable'
   const preview = data === null || unavailable ? null : (data as SignupPreviewDto)

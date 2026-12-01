@@ -104,6 +104,7 @@ describe('the scope', () => {
         'moderation',
         'printKit',
         'reveal',
+        'removeFromScreen',
         'rsvp',
         'shell',
         'signup',

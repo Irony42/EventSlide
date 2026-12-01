@@ -763,6 +763,12 @@ export const guestInviteActBody = z.strictObject({})
 
 export const moderationDecisionBody = z.strictObject({
   decision: moderationDecision,
+  /**
+   * A precondition (spec 39): the decision applies only if the photograph is in this status right now,
+   * otherwise `409 moderation.statusChanged` and nothing changes. An undo sends the status it is
+   * undoing from, so it never brings back what another actor has moved since.
+   */
+  ifStatus: z.enum(PHOTO_STATUSES).optional(),
 })
 
 export const bulkModerationBody = z.strictObject({
@@ -797,10 +803,21 @@ export const photoListQuery = z.strictObject({
  * accepted one that changes no answer lies to them. Sending `?cursor=` is now a
  * `400 request.invalid`.
  */
-export const moderationQueueQuery = z.strictObject({
-  status: photoStatusFilter.default('pending'),
-  limit: pageLimit,
-})
+export const moderationQueueQuery = z
+  .strictObject({
+    status: photoStatusFilter.default('pending'),
+    limit: pageLimit,
+    /**
+     * `published` (spec 39): the newest **publication** first instead of the newest upload, for the
+     * published tab only. It is the one order a client may ask for: the pending tab's oldest-first rule
+     * stays the domain's.
+     */
+    by: z.enum(['published']).optional(),
+  })
+  .refine((query) => query.by === undefined || query.status === 'published', {
+    path: ['by'],
+    message: 'by=published only applies to status=published',
+  })
 
 /**
  * The host's guest list takes **no parameter at all**, and the empty schema is still
@@ -945,6 +962,24 @@ export const signupRequestBody = z.strictObject({
   locale: z.enum(CLIENT_LOCALES).default(DEFAULT_CLIENT_LOCALE),
   website: z.string().max(400),
 })
+
+/**
+ * Pressing the button of a signup confirmation page (spec 37, ADR 0021). The body is **optional**:
+ *
+ * - `{}` (or none): the button alone, which is the whole of what the route took before. In mode `open` the
+ *   invitation then goes by mail ("I would rather get a link by e-mail"); in mode `review` it is the only form.
+ * - `{ displayName, password, acceptTerms? }`: the person chooses their name and password on the page that proves
+ *   their mailbox. Bounded in length only; the rules are the domain's (the invitation's own). `strictObject`:
+ *   an unknown field is a malformed body, not a thing to ignore.
+ */
+export const signupConfirmBody = z.union([
+  z.strictObject({ acceptTerms: z.boolean().optional() }),
+  z.strictObject({
+    password: z.string().min(1).max(1_000),
+    displayName: z.string().min(1).max(200),
+    acceptTerms: z.boolean().optional(),
+  }),
+])
 
 /**
  * The token of an invitation link, from the path. Bounded far above the 43 characters a real
