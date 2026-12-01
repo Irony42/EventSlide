@@ -58,7 +58,7 @@ mailbox is proven; no `users` row exists before that; and the account is still b
    everything at once, so there is no state "address proven, password not chosen" to catch up. No timer, no second mail
    after N minutes.
 7. **One more audit line**, `signup.opened` (system actor, subject `access_request`, the request's id, detail
-   `{ withPassword }`), says which route an automatically opened account took. Never the address.
+   `{ withPassword }`, actor label `signup-confirmation`), says which route an automatically opened account took. Never the address.
 
 ## Consequences
 

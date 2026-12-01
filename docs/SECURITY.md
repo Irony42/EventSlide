@@ -3184,13 +3184,13 @@ records the acceptance of the terms rides the `InvitationAcceptance` transaction
 **the request's opaque id, never its address, the space's name or the note**: those are what a stranger
 typed, and they leave the database with the request (60 days at most).
 
-| Action                       | Written by                   | Actor    | Details          | Visible to |
-| ---------------------------- | ---------------------------- | -------- | ---------------- | ---------- |
-| `signup.approved`            | `approveSignup`              | operator | none             | operator   |
-| `signup.refused`             | `refuseSignup`               | operator | `{notified}`     | operator   |
-| `signup.expired`             | `sweepSignups`               | system   | none             | operator   |
-| `signup.dailyCeilingReached` | `requestSignup` (once a day) | system   | `{limit}`        | operator   |
-| `signup.opened`              | `confirmSignup` (mode open)  | system   | `{withPassword}` | operator   |
+| Action                       | Written by                   | Actor                          | Details          | Visible to |
+| ---------------------------- | ---------------------------- | ------------------------------ | ---------------- | ---------- |
+| `signup.approved`            | `approveSignup`              | operator                       | none             | operator   |
+| `signup.refused`             | `refuseSignup`               | operator                       | `{notified}`     | operator   |
+| `signup.expired`             | `sweepSignups`               | system                         | none             | operator   |
+| `signup.dailyCeilingReached` | `requestSignup` (once a day) | system                         | `{limit}`        | operator   |
+| `signup.opened`              | `confirmSignup` (mode open)  | system (`signup-confirmation`) | `{withPassword}` | operator   |
 
 None carries a client id, so none is in a client's own trail (`GET /api/client/audit`): the person had no client
 when the request was made, and the one an approval opens has `client.created` and `invitation.issued`.
@@ -4219,7 +4219,7 @@ named test (`confirmSignupPassword.test.ts`, `signupRoutes.test.ts`, `issueInvit
   and `confirmSignup` accepts it in the same request, so the terms, the verified stamp (`emailVerifiedAt`), the `none` site role, the welcome mail and the host notices
   are the invitation's own. **The token never leaves the use case**: not in the answer, the logs, any mail (a test searches all three).
 - **The session is the invitation's.** `startSession` regenerates the session id and rotates the CSRF token; a session planted before is replaced
-  (`signupRoutes.test.ts`). No answer but `signedIn` starts a session, and none carries the address.
+  (`signupRoutes.test.ts`). No answer but `signedIn` starts a session, and none carries the address. If the session cannot be started after the account was opened, the answer is `signIn` (never a 500 over a spent link) and the person signs in with the password they chose.
 - **A known address learns nothing from the form, and the holder of the link learns one thing.** `POST /api/signup` stays blind. An address that already has an
   account takes the invitation by mail (the password is dropped, unhashed): the answer is `mail` rather than `signedIn`, visible only to the holder of the
   confirmation link, that is, to the mailbox. The preview says nothing of it.

@@ -151,8 +151,22 @@ export const signupRoutes = ({ deps, usecases }: SignupRouteDeps): Router => {
       // The person has just chosen a password, which is a sign-in: the same fresh session and CSRF token a login
       // gets (`startSession` regenerates the session id, so none can be fixed beforehand). Nothing is started for
       // any other answer. A failure to start leaves the account made: the person signs in with their password.
-      if (result.value.signedInAs !== undefined)
-        await startSession(req, res, deps, result.value.signedInAs)
+      if (result.value.signedInAs !== undefined) {
+        try {
+          await startSession(req, res, deps, result.value.signedInAs)
+        } catch (error) {
+          // The account exists and the link is spent: a 500 here would leave the person with a dead link and no way
+          // to know their account is open. Say so, and send them to sign in with the password they just chose.
+          req.context.logger.error(
+            'a signup account was opened but its session could not be started',
+            {
+              errorName: error instanceof Error ? error.name : 'unknown',
+            },
+          )
+          sendJson(res, { next: 'signIn' })
+          return
+        }
+      }
       // `next` and nothing else: never a link, never the address, never the invitation's token.
       sendJson(res, toSignupConfirmedDto(result.value))
     }),

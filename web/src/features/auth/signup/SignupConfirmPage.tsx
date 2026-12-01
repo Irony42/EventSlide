@@ -36,6 +36,7 @@ export function SignupConfirmPage() {
       mail: { title: t.signup.mailTitle, body: t.signup.mailDone },
       // Sent only with a body, which this page sends from the next step on.
       signedIn: { title: t.signup.mailTitle, body: t.signup.mailDone },
+      signIn: { title: t.signup.mailTitle, body: t.signup.mailDone },
       review: { title: t.signup.reviewTitle, body: t.signup.reviewDone },
       held: { title: t.signup.pendingTitle, body: t.signup.pendingDone },
     }[next]

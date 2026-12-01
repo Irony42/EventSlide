@@ -31,6 +31,8 @@ export interface SignupPreviewDto {
  *
  * - `signedIn` (spec 37): mode `open` with a name and a password in the body; the account is open and the
  *   response carries the session, so the page goes straight to the console.
+ * - `signIn`: the account is open and the link is spent, but the session could not be started; the person
+ *   signs in with the password they just chose.
  * - `mail`: the account is open and the invitation is on its way (mode `open`, no body or the address
  *   already has an account).
  * - `review`: the request waits for the operator's decision (mode `review`).
@@ -39,5 +41,5 @@ export interface SignupPreviewDto {
  *   open by itself.
  */
 export interface SignupConfirmedDto {
-  readonly next: 'review' | 'mail' | 'held' | 'signedIn'
+  readonly next: 'review' | 'mail' | 'held' | 'signedIn' | 'signIn'
 }
