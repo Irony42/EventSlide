@@ -103,6 +103,26 @@ describe('EventQrCard', () => {
     expect(print).toHaveBeenCalledTimes(1)
   })
 
+  it('tells its owner the print was asked, before the dialog, and prints even if that throws', async () => {
+    const order: string[] = []
+    Object.defineProperty(window, 'print', {
+      configurable: true,
+      value: () => order.push('print'),
+    })
+    renderWithProviders(
+      <EventQrCard
+        eventName="Camille & Sacha"
+        joinCode="H7K2QM"
+        joinUrl={JOIN_URL}
+        onPrint={() => order.push('noted')}
+      />,
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.printQr }))
+
+    expect(order).toEqual(['noted', 'print'])
+  })
+
   describe('the link, one press from the clipboard', () => {
     const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
     afterEach(() => {

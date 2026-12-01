@@ -6,6 +6,8 @@ import { canManageEvent } from '../../../lib/eventLifecycle'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import type { UiText } from '../../../lib/i18n/translations'
 import { asksForLogo, nowTiles } from '../eventOverview'
+import type { PreparationController } from '../hooks/usePreparation'
+import { PreparationCard } from '../preparation/PreparationCard'
 import { EventDestinationTile, type PanelDestination } from './EventDestinationTile'
 import { TileGroup } from './EventTiles'
 import styles from './EventNowCard.module.css'
@@ -17,6 +19,11 @@ export interface EventNowCardProps {
   >
   readonly albumUrl: string
   readonly onOpenPanel: (panel: PanelDestination) => void
+  /**
+   * The owner's checklist of a draft (spec 38): what the server has seen, line by line. Absent for a
+   * moderator, who prepares nothing and keeps the short list of links that are theirs.
+   */
+  readonly preparation?: PreparationController
   /** What is armed to happen by itself (the opening, the closing) and the way to change it. */
   readonly schedule?: ReactNode
   /** The lifecycle's buttons: the owner's, so absent for a moderator. */
@@ -49,6 +56,7 @@ export function EventNowCard({
   event,
   albumUrl,
   onOpenPanel,
+  preparation,
   schedule,
   lifecycle,
 }: EventNowCardProps) {
@@ -72,7 +80,15 @@ export function EventNowCard({
       </header>
 
       {event.status === 'draft' ? (
-        <DraftSteps event={event} onOpenPanel={onOpenPanel} />
+        preparation === undefined ? (
+          <DraftSteps event={event} onOpenPanel={onOpenPanel} />
+        ) : (
+          <PreparationCard
+            slug={event.slug}
+            controller={preparation}
+            onOpenModerators={() => onOpenPanel('moderators')}
+          />
+        )
       ) : (
         <TileGroup size="large">
           {tiles.map((destination) => (
@@ -103,9 +119,9 @@ export function EventNowCard({
 }
 
 /**
- * What to get ready before the doors open, as links to where each thing is done. No ticks: the
- * page cannot know whether the cards were printed, and a list that guessed would be a list
- * nobody trusts. A moderator gets the steps that are theirs to take.
+ * What a **moderator** gets before the doors open: the links that are theirs, with no ticks (the page
+ * cannot know whether the cards were printed). The owner has the checklist instead (`PreparationCard`,
+ * spec 38), whose every line is ticked from a fact the server saw.
  */
 function DraftSteps({
   event,

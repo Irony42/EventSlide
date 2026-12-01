@@ -11,6 +11,8 @@ import { SelectField, type SelectOption } from '../../design-system/components/S
 import { cx } from '../../design-system/classNames'
 import { LOCALE_NAMES, SUPPORTED_LOCALES, parseLocale } from '../../lib/i18n/locale'
 import { useTranslations } from '../../lib/i18n/useTranslations'
+import { canManageEvent } from '../../lib/eventLifecycle'
+import { useApi } from '../../lib/useApi'
 import { useEvent } from './hooks/useEventData'
 import { useRevalidateWhenVisible } from './hooks/useRevalidateWhenVisible'
 import { isEventLogoUrl } from '../../lib/brand'
@@ -88,6 +90,7 @@ export function PrintKitPage() {
 
 function EventPrintKit({ slug }: { readonly slug: string }) {
   const t = useTranslations()
+  const api = useApi()
   const { data: event, loading, error, reload } = useEvent(slug)
 
   const [preferences, setPreferences] = useState(() => readPrintPreferences(slug))
@@ -124,10 +127,15 @@ function EventPrintKit({ slug }: { readonly slug: string }) {
     if (!printWanted.current || loading || logoState === 'loading') return
     printWanted.current = false
     if (error !== null) return
+    // The checklist's line 3 (spec 38): the host launched the printing of the kit. Best effort, and the
+    // owner's alone: a moderator has no checklist, and the call must never delay the print dialog.
+    if (event !== null && event.status === 'draft' && canManageEvent(event.role)) {
+      api.acknowledgePreparation(slug, 'print').catch(() => undefined)
+    }
     // The effect runs after the commit that drew the reloaded sheet, so the dialog sees it.
     // Some in-app browsers ship no `print()`.
     if (typeof window.print === 'function') window.print()
-  }, [loading, error, logoState])
+  }, [loading, error, logoState, event, api, slug])
 
   // The full-screen preview is a phone's: it leaves on Escape, and when the window grows past a phone.
   const showingBig = big && phone

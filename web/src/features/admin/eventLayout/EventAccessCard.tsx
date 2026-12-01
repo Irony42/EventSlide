@@ -6,6 +6,7 @@ import { useToast } from '../../../design-system/components/useToast'
 import type { EventDto } from '../../../lib/api/dto'
 import { canManageEvent, isMutable } from '../../../lib/eventLifecycle'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
+import { useApi } from '../../../lib/useApi'
 import { bringIntoView } from '../bringIntoView'
 import { EventQrCard } from '../components/EventQrCard'
 import { useRotateJoinCode } from '../hooks/useEventActions'
@@ -33,6 +34,14 @@ export function EventAccessCard({
   const [rotating, setRotating] = useState(false)
   const qrHeading = useRef<HTMLHeadingElement>(null)
   const isOwner = canManageEvent(event.role)
+  const api = useApi()
+  // The checklist's line 3 (spec 38): the host launched the printing of the QR code. Best effort, the
+  // owner's alone (a moderator has no checklist), and it never gets in the way of the print dialog.
+  const notePrinted = () => {
+    if (isOwner && event.status === 'draft') {
+      api.acknowledgePreparation(event.slug, 'print').catch(() => undefined)
+    }
+  }
 
   const confirmRotate = () => {
     void rotate.run('rotate', event.slug).then((result) => {
@@ -59,6 +68,7 @@ export function EventAccessCard({
         joinCode={event.joinCode}
         joinUrl={event.joinUrl}
         titleRef={qrHeading}
+        onPrint={notePrinted}
         // Both are for an event still in use: an archived one gets no empty row under the card.
         extraActions={
           event.status === 'archived' ? undefined : (
