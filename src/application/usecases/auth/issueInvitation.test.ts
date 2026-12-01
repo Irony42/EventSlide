@@ -123,6 +123,64 @@ describe('issueInvitation', () => {
     })
   })
 
+  // --------------------------------------------- proven by the signup (spec 37) --
+
+  describe('with the proof of a signup confirmation', () => {
+    const proven = (overrides: Partial<IssueInvitationInput> = {}, withMailer: Mailer = mailer) =>
+      invite({ place: CLIENT_PLACE, createdBy: null, proof: 'signup', ...overrides }, withMailer)
+
+    it('sends no mail at all and hands the token back to the caller, to spend at once', async () => {
+      const result = await proven()
+
+      expect(mailer.sent).toHaveLength(0)
+      expect(result.ok && result.value).toMatchObject({ delivery: 'proven', token: 'secret-1' })
+      expect(result.ok && 'link' in result.value).toBe(false)
+    })
+
+    it('records the link as mail, which is what lets accepting it prove the mailbox', async () => {
+      await proven()
+
+      expect(tokens.all[0]?.delivery).toBe('mail')
+    })
+
+    it('does so even on a box whose relay is down: nothing is sent, so nothing can fail', async () => {
+      const result = await proven({}, nullMailer)
+
+      expect(result.ok && result.value.delivery).toBe('proven')
+      expect(tokens.all[0]?.delivery).toBe('mail')
+    })
+
+    it('stores only the digest of the token', async () => {
+      await proven()
+
+      expect(JSON.stringify(tokens.all)).not.toContain('secret-1"')
+    })
+
+    it('counts against the hourly cap of the address, and is refused past it', async () => {
+      for (let i = 0; i < INVITATION_MAX_PER_ADDRESS_PER_HOUR; i += 1) await proven()
+
+      const result = await proven()
+
+      expect(result.ok).toBe(false)
+      expect(!result.ok && result.error.code).toBe('invitation.tooManyForAddress')
+    })
+
+    it('revokes the invitation it replaces, like any other', async () => {
+      await invite({ place: CLIENT_PLACE, createdBy: null })
+      await proven()
+
+      expect(tokens.all[0]?.revokedAt).not.toBeNull()
+      expect(tokens.all[1]?.revokedAt).toBeNull()
+    })
+
+    it('logs neither the address, nor the token', async () => {
+      await proven()
+
+      expect(logger.everything).not.toContain(NEWCOMER)
+      expect(logger.everything).not.toContain('secret-1')
+    })
+  })
+
   // ---------------------------------------------------------- by copied link --
 
   describe('on a box with no mail relay', () => {

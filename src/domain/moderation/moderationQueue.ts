@@ -20,12 +20,18 @@ export interface QueueItem {
   readonly id: PhotoId
   readonly status: PhotoStatus
   readonly createdAt: Date
+  /** The instant of the last decision on the photograph, when it has one (spec 39). */
+  readonly reviewedAt?: Date | null
 }
 
 /** The console's tabs. `all` is the album view rather than a moderation view. */
 export type QueueFilter = PhotoStatus | 'all'
 
-export type QueueOrder = 'oldestFirst' | 'newestFirst'
+/**
+ * `recentlyDecided` (spec 39): newest decision first, which for the published tab is the order the photographs
+ * went up in, falling back to the upload time for a row with no review.
+ */
+export type QueueOrder = 'oldestFirst' | 'newestFirst' | 'recentlyDecided'
 
 export interface QueueRequest {
   readonly filter: QueueFilter
@@ -84,8 +90,10 @@ export const orderQueue = <T extends QueueItem>(
   order: QueueOrder,
 ): readonly T[] => {
   const direction = order === 'oldestFirst' ? 1 : -1
+  const instantOf = (item: T): number =>
+    (order === 'recentlyDecided' ? (item.reviewedAt ?? item.createdAt) : item.createdAt).getTime()
   return [...items].sort((left, right) => {
-    const byArrival = left.createdAt.getTime() - right.createdAt.getTime()
+    const byArrival = instantOf(left) - instantOf(right)
     if (byArrival !== 0) return byArrival * direction
     return compareIds(left.id, right.id)
   })

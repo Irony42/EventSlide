@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted (2026-11-27).
+Accepted (2026-11-27). Amended by [ADR 0021](0021-signup-in-one-mail.md) (2026-12-01): in `open`, the invitation is made and
+accepted in the request that confirms the address when the person chooses a password on the confirmation page; decisions 1
+and 3 and the meaning of `delivery: mail` change as ADR 0021 says.
 
 ## Date
 
@@ -135,4 +137,4 @@ addresses that never asked for it, and to learn which addresses already use the 
 
 ROADMAP §10 (bullet rewritten), ADR 0007 (hosted instance), ADR 0009 (approval goes through `provisionClientOwner`
 exactly as `POST /api/site/clients` does; rule 1 already lets an operator invite itself into a fresh empty client, so
-this adds no power: approving a request made with the operator's own address behaves as `POST /api/site/clients` does, and `siteRoutes.signups.test.ts` pins it), SECURITY §§ auth, mail, rate limits and the new "Signup" section, spec 31.
+this adds no power: approving a request made with the operator's own address behaves as `POST /api/site/clients` does, and `siteRoutes.signups.test.ts` pins it), SECURITY §§ auth, mail, rate limits and the new "Signup" section, spec 31. ADR 0021 (signup in one mail) amends it.

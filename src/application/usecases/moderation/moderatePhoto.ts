@@ -37,6 +37,13 @@ export interface ModeratePhotoInput {
   readonly eventId: EventId
   readonly photoId: PhotoId
   readonly decision: ModerationDecision
+  /**
+   * Apply the decision only if the photograph is in this status now (spec 39). An undo names the
+   * status it undoes from: a photograph another moderator rejected or hid in the meantime is left as
+   * they left it, and the caller is told (`409 moderation.statusChanged`). A photograph the operator took
+   * down, or a guest erased, is not found at all, so an undo cannot bring those back either.
+   */
+  readonly ifStatus?: PhotoStatus
   /** A guest is a legitimate principal on other routes, so it must be refused here. */
   readonly actor: PhotoActor
 }
@@ -81,7 +88,7 @@ export const makeModeratePhoto =
     invalidateBook,
     invalidateExport,
   }: ModeratePhotoDeps): ModeratePhoto =>
-  async ({ eventId, photoId, decision, actor }) => {
+  async ({ eventId, photoId, decision, ifStatus, actor }) => {
     const event = await events.findById(eventId)
     if (event === null) return err(DomainError.notFound('event.notFound'))
 
@@ -109,6 +116,15 @@ export const makeModeratePhoto =
     // this reader asks for it.
     const photo = await photos.findById(eventId, photoId, { includeTest: true })
     if (photo === null) return err(DomainError.notFound('photo.notFound'))
+
+    if (ifStatus !== undefined && photo.status !== ifStatus) {
+      return err(
+        DomainError.conflict('moderation.statusChanged', {
+          expected: ifStatus,
+          actual: photo.status,
+        }),
+      )
+    }
 
     const reviewer: Reviewer = { kind: 'host', userId: actor.userId }
     const moved = photo.transitionTo(targetStatusFor(decision), reviewer, clock.now())

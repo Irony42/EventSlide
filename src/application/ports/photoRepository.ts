@@ -34,6 +34,13 @@ export interface PhotoQuery {
   readonly highlightedOnly?: boolean
   /** Oldest first, for a best-of in the order the photographs were taken. Default: newest first. */
   readonly oldestFirst?: boolean
+  /**
+   * Newest decision first (spec 39): ordered by the instant of the last review, which for a published
+   * photograph is when it went up, falling back to the upload time for a row with no review. Ties by
+   * descending id. **Not pageable**: the moderation queue, its only reader, takes no cursor, and a
+   * cursor here is refused.
+   */
+  readonly recentlyDecided?: boolean
   readonly limit?: number
   /** Opaque cursor from a previous page. Encoding is the adapter's business. */
   readonly cursor?: string

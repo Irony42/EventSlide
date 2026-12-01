@@ -23,7 +23,7 @@ import { siteSignupsApi } from './client/siteSignups'
 export type { UploadInput, ClipUploadInput } from './client/guest'
 export type { InvitationAcceptance } from './client/account'
 export type { GuestInviteInput } from './client/invite'
-export type { SignupInput } from './client/signup'
+export type { SignupConfirmInput, SignupInput } from './client/signup'
 export type { SiteProvisionInput, SiteInvitationInput, SiteResetInput } from './client/site'
 export type {
   AlbumBookInput,

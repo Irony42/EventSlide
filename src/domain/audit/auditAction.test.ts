@@ -45,7 +45,7 @@ describe('AUDIT_ACTIONS', () => {
     }
   })
 
-  it('gives the four signup actions the reserved access_request subject and no free text', () => {
+  it('gives the five signup actions the reserved access_request subject and no free text', () => {
     for (const action of ACTIONS.filter((name) => name.startsWith('signup.'))) {
       expect(AUDIT_ACTIONS[action].subject, action).toBe('access_request')
     }
@@ -53,6 +53,7 @@ describe('AUDIT_ACTIONS', () => {
       'signup.approved',
       'signup.dailyCeilingReached',
       'signup.expired',
+      'signup.opened',
       'signup.refused',
     ])
   })

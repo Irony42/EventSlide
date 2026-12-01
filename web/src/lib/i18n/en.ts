@@ -455,6 +455,8 @@ export const en: UiText = {
 
     'photo.notFound': 'This photo no longer exists.',
     'photo.illegalTransition': 'This action is not possible on this photo.',
+    'moderation.statusChanged':
+      'This photo was changed in the meantime: it is not put back on the screen.',
     'highlight.notPublished': 'Only a published photo can be a favourite.',
     'highlight.empty': 'No favourites yet.',
     'book.alreadyRunning': 'A book is already being prepared.',
@@ -2234,17 +2236,27 @@ export const en: UiText = {
     confirmIntro: (email: string) =>
       `You are signing up with ${email}. Press the button to confirm this address.`,
     confirmSubmit: 'Confirm my address',
+    confirmPasswordIntro: (email: string) =>
+      `You are signing up with ${email}. Choose your name and a password: when you submit, your address is confirmed and your account opens right away.`,
+    confirmPasswordSubmit: 'Confirm and open my account',
+    confirmByMail: 'I would rather get a link by e-mail',
+    heldBeforeConfirm:
+      'I check accounts by hand for now: after you confirm, I will write to you as soon as your space is open.',
+    welcomeToast: 'Your account is open. Welcome!',
+    signInTitle: 'Your account is open',
+    signInDone: 'Your account is open: sign in with the password you just chose.',
     reviewTitle: 'Address confirmed',
     reviewDone:
       'Thank you, your address is confirmed. I check every account by hand, usually within the day. You will get an e-mail with the link to choose your password.',
-    mailTitle: 'Your account is open',
-    mailDone: 'Your account is open: the link to choose your password is on its way to your inbox.',
+    mailTitle: 'Your space is open',
+    mailDone:
+      'Your space is open: an e-mail with the link to get in is on its way to your inbox. Nothing there? Check your spam.',
     pendingTitle: 'Address confirmed',
     pendingDone:
-      'Your address is confirmed. I will open your account as soon as I can, and you will get an e-mail.',
+      'Your address is confirmed. I will open your account as soon as I can; you will then get an e-mail with the link to choose your password. If you typed one, it was not kept.',
     spentTitle: 'This link has already been used',
     spent:
-      'So your address is already confirmed: you will get an e-mail as soon as your account is ready.',
+      'This link has already been used. If your account is open, sign in; otherwise you will get an e-mail as soon as it is ready.',
     expiredTitle: 'This link has expired',
     expired: 'A confirmation link is valid for 24 h. Start the sign-up again to get a new one.',
     restart: 'Start the sign-up again',
@@ -2638,6 +2650,7 @@ export const en: UiText = {
     refusedDone: 'Request refused.',
     actions: {
       'signup.approved': 'Signup approved, account opened.',
+      'signup.opened': 'Signup opened automatically.',
       'signup.refused': 'Signup refused.',
       'signup.expired': 'Signup request expired with no decision.',
       'signup.dailyCeilingReached': 'Daily signup ceiling reached.',
@@ -4359,5 +4372,34 @@ export const en: UiText = {
     siteTakedown: 'Content takedown',
     siteSignups: 'Signups',
     siteAnnouncements: 'Announcements to hosts',
+  },
+  /* ==== Spec 39: remove what has just appeared, in one gesture. Keep additions inside this block. ==== */
+  removeFromScreen: {
+    title: 'Remove from screen',
+    titleBeforeReveal: 'Remove before the reveal',
+    hint: 'The latest photos shown on the wall. Tapping “Remove” takes one off every screen at once.',
+    hintBeforeReveal:
+      'These photos are kept for the reveal. Remove the ones you do not want to show.',
+    empty: 'Nothing on screen yet.',
+    emptyBeforeReveal: 'No photo kept yet.',
+    remove: 'Remove',
+    removed: (author: string) => `${author}’s photo removed from the screen.`,
+    removedBeforeReveal: (author: string) => `${author}’s photo removed from the reveal.`,
+    undo: 'Undo',
+    removeFailed: 'The photo could not be removed. Try again.',
+    restoreFailed: 'The photo could not be put back on the screen. Try again.',
+    moreOptions: 'More options',
+    removeAt: (author: string, time: string) => `Remove the photo by ${author}, sent at ${time}`,
+    moreOptionsOf: (author: string, time: string) =>
+      `More options for the photo by ${author}, sent at ${time}`,
+    newPhotos: (count: number) =>
+      t.count(count, {
+        one: 'One new photo',
+        other: `${t.number(count)} new photos`,
+      }),
+    rejectTitle: 'Reject this photo?',
+    rejectBody:
+      'The photo leaves the album, the book and the archive, and its author sees it as “Not selected”. This cannot be undone.',
+    rejectConfirm: 'Reject photo',
   },
 }
