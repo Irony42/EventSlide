@@ -2649,6 +2649,8 @@ export const fr = {
 
     'photo.notFound': 'Cette photo n’existe plus.',
     'photo.illegalTransition': 'Cette action n’est pas possible sur cette photo.',
+    'moderation.statusChanged':
+      'Cette photo a été modifiée entre-temps : elle n’est pas remise à l’écran.',
     'highlight.notPublished': 'Seule une photo publiée peut être mise en favori.',
     'highlight.empty': 'Aucun favori pour l’instant.',
     'book.alreadyRunning': 'Un livre est déjà en préparation.',
@@ -5156,11 +5158,14 @@ export const fr = {
     emptyBeforeReveal: 'Aucune photo gardée pour l’instant.',
     remove: 'Retirer',
     removed: (author: string) => `Photo de ${author} retirée de l’écran.`,
+    removedBeforeReveal: (author: string) => `Photo de ${author} retirée du dévoilement.`,
     undo: 'Annuler',
     removeFailed: 'La photo n’a pas pu être retirée. Réessayez.',
     restoreFailed: 'La photo n’a pas pu être remise à l’écran. Réessayez.',
     moreOptions: 'Plus d’options',
-    moreOptionsOf: (author: string) => `Plus d’options pour la photo de ${author}`,
+    removeAt: (author: string, time: string) => `Retirer la photo de ${author}, envoyée à ${time}`,
+    moreOptionsOf: (author: string, time: string) =>
+      `Plus d’options pour la photo de ${author}, envoyée à ${time}`,
     newPhotos: (count: number) =>
       t.count(count, {
         one: 'Une nouvelle photo',

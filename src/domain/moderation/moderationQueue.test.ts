@@ -57,6 +57,27 @@ describe('filterQueue', () => {
 })
 
 describe('orderQueue', () => {
+  it('puts the latest decision first under recentlyDecided, not the latest upload', () => {
+    const uploadedFirstDecidedLast = {
+      ...anItem('uploaded-first', '2025-06-14T20:00:00Z', 'published'),
+      reviewedAt: new Date('2025-06-14T22:00:00Z'),
+    }
+    const uploadedLastDecidedFirst = {
+      ...anItem('uploaded-last', '2025-06-14T21:00:00Z', 'published'),
+      reviewedAt: new Date('2025-06-14T21:30:00Z'),
+    }
+    const neverReviewed = anItem('no-review', '2025-06-14T21:45:00Z', 'published')
+
+    expect(
+      ids(
+        orderQueue(
+          [uploadedLastDecidedFirst, neverReviewed, uploadedFirstDecidedLast],
+          'recentlyDecided',
+        ),
+      ),
+    ).toEqual(['uploaded-first', 'no-review', 'uploaded-last'])
+  })
+
   it('puts the earliest arrival first under oldestFirst', () => {
     const items = [anItem('late', '2025-06-14T21:00:00Z'), anItem('early', '2025-06-14T20:00:00Z')]
 

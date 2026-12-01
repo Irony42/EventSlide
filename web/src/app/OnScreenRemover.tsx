@@ -3,7 +3,7 @@ import { Button } from '../design-system/components/Button'
 import { ConfirmDialog } from '../design-system/components/ConfirmDialog'
 import { Dialog } from '../design-system/components/Dialog'
 import { cx } from '../design-system/classNames'
-import { useTranslations } from '../lib/i18n/useTranslations'
+import { useLocale, useTranslations } from '../lib/i18n/useTranslations'
 import type { ModerationPhotoDto } from '../lib/api/dto'
 import { HighlightToggle } from './HighlightToggle'
 import styles from './OnScreenRemover.module.css'
@@ -63,7 +63,21 @@ export function OnScreenRemover({
   onToggleHighlight,
 }: OnScreenRemoverProps) {
   const t = useTranslations()
+  const { locale } = useLocale()
   const titleId = useId()
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
+  /**
+   * The upload time, to the second, in the name of each button: a burst of four photos from one
+   * guest would otherwise give a screen reader four identical "Retirer la photo de Léa". The
+   * identity of the press stays the photo's id, never this label.
+   */
+  const sentAt = (photo: ModerationPhotoDto): string => {
+    const date = new Date(photo.createdAt)
+    return Number.isNaN(date.getTime())
+      ? ''
+      : date.toLocaleTimeString(locale, { timeStyle: 'medium' })
+  }
   const authorOf = (photo: ModerationPhotoDto) => photo.authorName ?? t.moderation.anonymousInName
 
   /** The grid as it was when a finger came down, or `null` while it follows the photos. */
@@ -88,7 +102,9 @@ export function OnScreenRemover({
     setHeld(null)
   }
 
-  const shown = held ?? photos
+  // A held grid keeps its order but never a photo that has left the screen meanwhile (taken off by
+  // somebody else): its button would act on something that is no longer there.
+  const shown = held === null ? photos : held.filter((h) => photos.some((p) => p.id === h.id))
   const arrivals = held === null ? 0 : photos.filter((p) => !held.some((h) => h.id === p.id)).length
 
   /** By id, so a photo that leaves while its dialog is open closes it instead of acting on nothing. */
@@ -96,8 +112,42 @@ export function OnScreenRemover({
   const open = photos.find((photo) => photo.id === openId) ?? null
   const [rejecting, setRejecting] = useState<ModerationPhotoDto | null>(null)
 
+  /**
+   * Where focus goes once the removed photo's button is gone: the next card's "Retirer", the
+   * previous one's, or the section heading. Without it focus falls to the page, and a keyboard or
+   * screen-reader user starts again from the top.
+   */
+  const focusAfter = useRef<{ removedId: string; nextId: string | null } | null>(null)
+  const focusTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(
+    () => () => {
+      if (focusTimer.current !== null) clearTimeout(focusTimer.current)
+    },
+    [],
+  )
+  useEffect(() => {
+    const pending = focusAfter.current
+    if (pending === null || shown.some((photo) => photo.id === pending.removedId)) return
+    focusAfter.current = null
+    const next =
+      pending.nextId === null
+        ? null
+        : listRef.current?.querySelector<HTMLElement>(
+            `[data-remove="${CSS.escape(pending.nextId)}"]`,
+          )
+    ;(next ?? headingRef.current)?.focus()
+  }, [shown])
+
   const remove = (photo: ModerationPhotoDto) => {
     letGoNow()
+    const at = shown.findIndex((candidate) => candidate.id === photo.id)
+    const neighbour = shown[at + 1] ?? shown[at - 1]
+    focusAfter.current = { removedId: photo.id, nextId: neighbour?.id ?? null }
+    if (focusTimer.current !== null) clearTimeout(focusTimer.current)
+    // A removal that fails puts the photo back: the pending move must not fire on a later change.
+    focusTimer.current = setTimeout(() => {
+      focusAfter.current = null
+    }, 1_500)
     onRemove(photo)
   }
 
@@ -106,7 +156,7 @@ export function OnScreenRemover({
       className={cx(styles['remover'], variant === 'strip' && styles['strip'])}
       aria-labelledby={titleId}
     >
-      <h2 id={titleId} className={styles['title']}>
+      <h2 id={titleId} ref={headingRef} tabIndex={-1} className={styles['title']}>
         {title}
       </h2>
       {shown.length === 0 ? (
@@ -121,6 +171,7 @@ export function OnScreenRemover({
           )}
           <div className={styles['body']}>
             <ul
+              ref={listRef}
               className={styles['list']}
               onPointerDown={hold}
               onPointerUp={letGoSoon}
@@ -150,7 +201,8 @@ export function OnScreenRemover({
                     size="lg"
                     block
                     disabled={busy}
-                    aria-label={t.moderation.hidePhoto(authorOf(photo))}
+                    data-remove={photo.id}
+                    aria-label={t.removeFromScreen.removeAt(authorOf(photo), sentAt(photo))}
                     onClick={() => remove(photo)}
                   >
                     {t.removeFromScreen.remove}
@@ -159,7 +211,7 @@ export function OnScreenRemover({
                     variant="ghost"
                     size="sm"
                     block
-                    aria-label={t.removeFromScreen.moreOptionsOf(authorOf(photo))}
+                    aria-label={t.removeFromScreen.moreOptionsOf(authorOf(photo), sentAt(photo))}
                     onClick={() => setOpenId(photo.id)}
                   >
                     {t.removeFromScreen.moreOptions}
@@ -190,7 +242,7 @@ export function OnScreenRemover({
                 size="lg"
                 block
                 disabled={busy}
-                aria-label={t.moderation.hidePhoto(authorOf(open))}
+                aria-label={t.removeFromScreen.removeAt(authorOf(open), sentAt(open))}
                 onClick={() => {
                   setOpenId(null)
                   remove(open)

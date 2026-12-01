@@ -1,4 +1,5 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
+import { removeName } from '../../../testing/removeNames'
 import { screen, within } from '@testing-library/react'
 import { EventRoutes } from '../testing/eventRoutes'
 import { fr } from '../../../lib/i18n/fr'
@@ -27,7 +28,7 @@ const renderHome = (event: Partial<EventDto>) => {
   return api
 }
 
-const photoButton = () => screen.findByRole('button', { name: fr.moderation.hidePhoto('Léa') })
+const photoButton = () => screen.findByRole('button', { name: removeName('Léa') })
 
 beforeEach(() => {
   FakeEventSource.reset()
@@ -48,7 +49,7 @@ describe('EventHomePage: Retirer de l’écran', () => {
       name: new RegExp(fr.removeFromScreen.title),
     })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('button', { name: fr.moderation.hidePhoto('Léa') })).toBeNull()
+    expect(screen.queryByRole('button', { name: removeName('Léa') })).toBeNull()
     expect(api.moderationQueue).not.toHaveBeenCalled()
   })
 
@@ -56,7 +57,7 @@ describe('EventHomePage: Retirer de l’écran', () => {
     renderHome({ status, settings: eventSettings({ moderation: 'auto' }) })
     await screen.findByRole('heading', { level: 1 })
     expect(screen.queryByText(fr.removeFromScreen.title)).toBeNull()
-    expect(screen.queryByRole('button', { name: fr.moderation.hidePhoto('Léa') })).toBeNull()
+    expect(screen.queryByRole('button', { name: removeName('Léa') })).toBeNull()
   })
 
   it('speaks of the reveal for a disposable camera that has not been revealed', async () => {
