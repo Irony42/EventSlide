@@ -23,6 +23,7 @@ const facts = (overrides: Partial<PreparationFacts> = {}): PreparationFacts => (
   moderationAckAt: null,
   printOpenedAt: null,
   wallSeenAt: null,
+  testWallServedAt: null,
   hasOtherModerator: false,
   dismissedAt: null,
   ...overrides,
@@ -38,6 +39,7 @@ describe('preparationView', () => {
       'moderation',
       'print',
       'wall',
+      'test',
       'moderator',
     ])
   })
@@ -45,7 +47,7 @@ describe('preparationView', () => {
   it('has nothing ticked for an event nobody has touched', () => {
     const view = preparationView(facts())
     expect(view.doneCount).toBe(0)
-    expect(view.requiredCount).toBe(4)
+    expect(view.requiredCount).toBe(5)
     expect(view.allDone).toBe(false)
     expect(view.items.every((item) => item.state !== 'done')).toBe(true)
   })
@@ -75,6 +77,13 @@ describe('preparationView', () => {
     expect(stateOf(view, 'wall')).toMatchObject({ state: 'done', doneAt: NOW })
   })
 
+  it('ticks the rehearsal from the date the wall served its photograph, which outlives the erasure', () => {
+    const todo = stateOf(preparationView(facts()), 'test')
+    expect(todo).toMatchObject({ state: 'todo', optional: false })
+    const done = stateOf(preparationView(facts({ testWallServedAt: NOW })), 'test')
+    expect(done).toMatchObject({ state: 'done', doneAt: NOW })
+  })
+
   it('offers the moderator line as optional, and ticks it from another member', () => {
     const todo = stateOf(preparationView(facts()), 'moderator')
     expect(todo).toMatchObject({ state: 'todo', optional: true })
@@ -95,10 +104,11 @@ describe('preparationView', () => {
         moderationAckAt: EARLIER,
         printOpenedAt: EARLIER,
         wallSeenAt: EARLIER,
+        testWallServedAt: EARLIER,
       }),
     )
-    expect(view.doneCount).toBe(4)
-    expect(view.requiredCount).toBe(4)
+    expect(view.doneCount).toBe(5)
+    expect(view.requiredCount).toBe(5)
     expect(view.allDone).toBe(true)
   })
 
@@ -114,6 +124,7 @@ describe('preparationView', () => {
         moderationAckAt: EARLIER,
         printOpenedAt: EARLIER,
         wallSeenAt: EARLIER,
+        testWallServedAt: EARLIER,
       }),
     )
     expect(view.collapsed).toBe(true)

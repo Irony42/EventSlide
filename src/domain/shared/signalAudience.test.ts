@@ -26,6 +26,10 @@ describe('signal audience', () => {
     expect(canReceiveSignal('rsvp.changed', 'public')).toBe(false)
     expect(canReceiveSignal('rsvp.changed', 'moderation')).toBe(true)
   })
+  it('lets the rehearsal signal reach the wall and the console alike (spec 38): both read again on it', () => {
+    expect(canReceiveSignal('preparation.testChanged', 'public')).toBe(true)
+    expect(canReceiveSignal('preparation.testChanged', 'moderation')).toBe(true)
+  })
   it('lists exactly the private signals', () => {
     expect([...MODERATION_ONLY_SIGNALS]).toEqual([
       'book.changed',

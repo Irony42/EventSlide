@@ -17,6 +17,9 @@ import {
   isMutable,
   retentionApplies,
   servesWall,
+  servesWallPreparation,
+  acceptsTestGuest,
+  acceptsTestUpload,
   type EventStatus,
 } from './eventStatus'
 import { addDays } from '../shared/time'
@@ -663,6 +666,28 @@ export class Event {
    */
   acceptsGuests(): boolean {
     return this.isReachable() && acceptsGuests(this.props.status)
+  }
+
+  /**
+   * Whether the rehearsal's guest may arrive (spec 38): a draft or a live event, **and** reachable
+   * (neither taken down nor suspended). A token is not a way around either.
+   */
+  acceptsTestGuest(): boolean {
+    return this.isReachable() && acceptsTestGuest(this.props.status)
+  }
+
+  /** Whether the rehearsal's photograph may be sent: the same door as {@link Event.acceptsTestGuest}. */
+  acceptsTestUpload(): boolean {
+    return this.isReachable() && acceptsTestUpload(this.props.status)
+  }
+
+  /**
+   * Whether the wall is served in preparation mode: a draft, reachable. One definition, asked when
+   * a public request opens and again at every heartbeat of a stream already open, so an event that
+   * goes `live` switches to the normal wall and an archived one cuts.
+   */
+  servesWallPreparation(): boolean {
+    return this.isReachable() && servesWallPreparation(this.props.status)
   }
 
   /** The lifecycle serves the wall **and the operator has not taken the event down**. */

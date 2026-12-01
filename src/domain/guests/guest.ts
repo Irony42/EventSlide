@@ -43,6 +43,11 @@ export interface GuestProps {
    * holds no device token and is **never counted as a guest** of the party. Absent means `false`.
    */
   readonly viaRsvp?: boolean
+  /**
+   * The rehearsal's guest (spec 38): made by "Tester mon événement", erased with its photograph, and
+   * **never counted, listed or credited**. Absent means `false`.
+   */
+  readonly isTest?: boolean
 }
 
 export interface NewGuest {
@@ -52,6 +57,8 @@ export interface NewGuest {
   readonly channelIdentity?: ChannelIdentity
   /** Set by the absent guests' note only (spec 30, lot 4). */
   readonly viaRsvp?: boolean
+  /** Set by the rehearsal's arrival only (spec 38). */
+  readonly isTest?: boolean
 }
 
 /**
@@ -90,6 +97,7 @@ export class Guest {
         noticeAcknowledgement: null,
         channelIdentity: input.channelIdentity ?? null,
         viaRsvp: input.viaRsvp === true,
+        isTest: input.isTest === true,
       }),
     )
   }
@@ -134,6 +142,11 @@ export class Guest {
   /** A row made for the note of a guest who cannot come: not a guest of the party, in any count. */
   get viaRsvp(): boolean {
     return this.props.viaRsvp === true
+  }
+
+  /** The rehearsal's guest: in no count, no list and no credit. */
+  get isTest(): boolean {
+    return this.props.isTest === true
   }
 
   get noticeAcknowledgement(): NoticeAcknowledgement | null {

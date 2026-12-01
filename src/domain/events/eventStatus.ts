@@ -54,6 +54,24 @@ export const acceptsUploads = (status: EventStatus): boolean => status === 'live
 export const acceptsGuests = (status: EventStatus): boolean => status === 'live'
 
 /**
+ * The narrow door of the rehearsal (spec 38, ADR 0022): whether the rehearsal's guest may arrive
+ * and its photograph may be sent. `acceptsGuests` and `acceptsUploads` stay `live` only; this
+ * exception is **named**, true for a draft (the host rehearses before the doors open) and for a
+ * live event (a check an hour before), and false once the evening is over.
+ */
+export const acceptsTestGuest = (status: EventStatus): boolean =>
+  status === 'draft' || status === 'live'
+
+export const acceptsTestUpload = (status: EventStatus): boolean =>
+  status === 'draft' || status === 'live'
+
+/**
+ * Whether the wall is served in **preparation mode** (spec 38, section 3.4): a draft only, with a
+ * banner and the rehearsal's photograph alone. `servesWall` is unchanged for `live` and `closed`.
+ */
+export const servesWallPreparation = (status: EventStatus): boolean => status === 'draft'
+
+/**
  * Whether the wall serves photos. A closed event keeps playing — the projector is
  * usually still on while people say goodbye — but an archived one does not.
  */

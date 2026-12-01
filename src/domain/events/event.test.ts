@@ -331,6 +331,36 @@ describe('Event capabilities', () => {
     expect(suspended('live').servesWall()).toBe(true)
   })
 
+  describe('the rehearsal (spec 38)', () => {
+    const reached = (status: 'draft' | 'live' | 'closed' | 'archived', over: object = {}): Event =>
+      Event.restore({ ...anEvent({ status }).toProps(), ...over })
+
+    it.each([
+      ['draft', true],
+      ['live', true],
+      ['closed', false],
+      ['archived', false],
+    ] as const)('lets the rehearsal in while %s: %s', (status, expected) => {
+      expect(reached(status).acceptsTestGuest()).toBe(expected)
+      expect(reached(status).acceptsTestUpload()).toBe(expected)
+    })
+
+    it('is no way around a suspended client or an event the operator took down', () => {
+      for (const over of [{ clientSuspendedAt: new Date(0) }, { takenDownAt: new Date(0) }]) {
+        expect(reached('draft', over).acceptsTestGuest()).toBe(false)
+        expect(reached('live', over).acceptsTestUpload()).toBe(false)
+        expect(reached('draft', over).servesWallPreparation()).toBe(false)
+      }
+    })
+
+    it('serves the wall in preparation mode for a draft only, and never for a closed one', () => {
+      expect(reached('draft').servesWallPreparation()).toBe(true)
+      expect(reached('live').servesWallPreparation()).toBe(false)
+      expect(reached('closed').servesWallPreparation()).toBe(false)
+      expect(reached('archived').servesWallPreparation()).toBe(false)
+    })
+  })
+
   it('allows moderation until the event is archived', () => {
     expect(anEvent({ status: 'closed' }).allowsModeration()).toBe(true)
     expect(anEvent({ status: 'archived' }).allowsModeration()).toBe(false)

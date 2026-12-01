@@ -80,6 +80,25 @@ const aHiddenPhoto = (overrides: PhotoOverrides = {}): Photo =>
   unwrap(aPublishedPhoto(overrides).hide(byTheHost, DECIDED_AT))
 
 describe('Photo.create', () => {
+  it('marks the rehearsal’s photograph, and no other, and keeps the mark through moderation', () => {
+    const base: NewPhoto = {
+      eventId: MARIAGE,
+      author: guestAuthor,
+      contentHash: hashOf('b'),
+      dimensions: A_SIZE,
+      byteSize: 1_000,
+      caption: null,
+    }
+    const test = unwrap(Photo.create({ ...base, isTest: true }, FIRST_PHOTO, UPLOADED_AT))
+    const real = unwrap(Photo.create(base, FIRST_PHOTO, UPLOADED_AT))
+
+    expect(test.isTest).toBe(true)
+    expect(real.isTest).toBe(false)
+    expect(
+      unwrap(test.publish(byTheHost, DECIDED_AT)).isTest,
+    ).toBe(true)
+  })
+
   it('carries the identity, author and bytes it was ingested with', () => {
     const ingested: NewPhoto = {
       eventId: MARIAGE,

@@ -47,6 +47,21 @@ describe('Guest.create', () => {
     expect(web.ok && web.value.channelIdentity).toBeNull()
   })
 
+  it('marks the rehearsal’s guest, and no other', () => {
+    const test = Guest.create({ eventId, displayName: null, isTest: true }, guestId, JOINED_AT)
+    const real = Guest.create({ eventId, displayName: null }, guestId, JOINED_AT)
+
+    expect(test.ok && test.value.isTest).toBe(true)
+    expect(real.ok && real.value.isTest).toBe(false)
+  })
+
+  it('keeps the mark through every change of the guest', () => {
+    const test = Guest.create({ eventId, displayName: null, isTest: true }, guestId, JOINED_AT)
+    if (!test.ok) throw new Error('fixture rejected')
+
+    expect(test.value.touch(new Date(JOINED_AT.getTime() + 1)).isTest).toBe(true)
+  })
+
   it('counts joining as having been seen', () => {
     const result = Guest.create({ eventId, displayName: null }, guestId, JOINED_AT)
 
