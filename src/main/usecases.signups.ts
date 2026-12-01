@@ -6,7 +6,8 @@ import { makePreviewSignupConfirmation } from '../application/usecases/signups/p
 import { makeRequestSignup } from '../application/usecases/signups/requestSignup'
 import { makeSweepSignups } from '../application/usecases/signups/sweepSignups'
 import type { Adapters, UseCasePolicy } from './usecases'
-import { clientCreator, type SharedHooks } from './usecases.shared'
+import { makeSignupDiskGuardCheck } from '../application/usecases/signups/signupDiskGuardCheck'
+import { clientCreator, invitationAcceptor, type SharedHooks } from './usecases.shared'
 
 /**
  * The signup slice of the use-case bag (spec 31, ADR 0018): composition only, built by `buildUseCases`.
@@ -21,8 +22,16 @@ import { clientCreator, type SharedHooks } from './usecases.shared'
 export const signupUseCases = (
   adapters: Adapters,
   policy: UseCasePolicy,
-  { issueInvitation }: SharedHooks,
+  { issueInvitation, invitationNotice }: SharedHooks,
 ) => {
+  // One reading of the disk for the page of a confirmation link and for pressing its button (spec 37).
+  const diskGuard = makeSignupDiskGuardCheck({
+    clients: adapters.clients,
+    disk: adapters.diskSpace,
+    mediaDiskPath: policy.signup.mediaDiskPath,
+    otherDiskPaths: policy.signup.otherDiskPaths,
+    minFreeDiskBytes: policy.signup.minFreeDiskBytes,
+  })
   const notifyTo =
     policy.signup.notifyEmail === null ? null : EmailAddress.create(policy.signup.notifyEmail)
   const notifySignupOperator = makeNotifySignupOperator({
@@ -52,6 +61,8 @@ export const signupUseCases = (
       mode: policy.signup.mode,
       signups: adapters.signups,
       secrets: adapters.secretTokens,
+      diskGuard,
+      terms: policy.termsOfUse,
       clock: adapters.clock,
     }),
     confirmSignup: makeConfirmSignup({
@@ -69,11 +80,13 @@ export const signupUseCases = (
         audit: adapters.audit,
         clock: adapters.clock,
       }),
-      clients: adapters.clients,
-      disk: adapters.diskSpace,
-      mediaDiskPath: policy.signup.mediaDiskPath,
-      otherDiskPaths: policy.signup.otherDiskPaths,
-      minFreeDiskBytes: policy.signup.minFreeDiskBytes,
+      // Spec 37: the account is born by accepting, in this request, the invitation just written (no mail).
+      acceptInvitation: invitationAcceptor(adapters, policy, invitationNotice),
+      issueInvitation,
+      users: adapters.users,
+      diskGuard,
+      terms: policy.termsOfUse,
+      audit: adapters.audit,
       notify: notifySignupOperator,
       clock: adapters.clock,
       logger: adapters.logger,

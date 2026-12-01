@@ -2745,6 +2745,7 @@ export const de: UiText = {
     refusedDone: 'Anfrage abgelehnt.',
     actions: {
       'signup.approved': 'Anmeldung freigegeben, Konto eröffnet.',
+      'signup.opened': 'Anmeldung automatisch eröffnet.',
       'signup.refused': 'Anmeldung abgelehnt.',
       'signup.expired': 'Anmeldeanfrage ohne Entscheidung abgelaufen.',
       'signup.dailyCeilingReached': 'Tageslimit für Anmeldungen erreicht.',

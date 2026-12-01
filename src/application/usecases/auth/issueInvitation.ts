@@ -47,6 +47,15 @@ export interface IssueInvitationInput {
    * can open it and is told it is not valid, exactly as for any link that cannot be used yet.
    */
   readonly requiresApproval?: boolean
+  /**
+   * `'signup'`: the mailbox was proven **a moment ago, by the person who is about to accept** (spec 37, ADR 0021):
+   * they pressed the button of the signup confirmation mail. The invitation is then written with no mail
+   * at all, recorded `delivery: 'mail'` (the mailbox is proven for this link) and **returned with its token,
+   * to the caller's memory and nowhere else**, for `acceptInvitation` to spend in the same request.
+   * Set by `confirmSignup` through `provisionClientOwner` and by nobody else: every other invitation is
+   * mailed or shown. The hourly cap of the address still applies.
+   */
+  readonly proof?: 'signup'
 }
 
 export type IssuedInvitation = {
@@ -60,6 +69,11 @@ export type IssuedInvitation = {
    * about the address.
    */
   | { readonly delivery: 'link'; readonly link: string }
+  /**
+   * Only for `proof: 'signup'`: no mail went out and no link is shown. The token is for the caller to
+   * spend at once; it is never to be sent, logged or answered.
+   */
+  | { readonly delivery: 'proven'; readonly token: string }
 )
 
 export interface IssueInvitationDeps {
@@ -149,7 +163,7 @@ export const makeIssueInvitation = ({
   const queue = createKeyedQueue()
   const serially = queue.run
 
-  return async ({ email, locale, place, createdBy, requiresApproval }) => {
+  return async ({ email, locale, place, createdBy, requiresApproval, proof }) => {
     const address = EmailAddress.create(email)
     if (!address.ok) return address
 
@@ -209,7 +223,10 @@ export const makeIssueInvitation = ({
         if (!draft.ok) return draft
 
         let delivery: AccountTokenDelivery = 'link'
-        if (mailer.canDeliver) {
+        if (proof === 'signup') {
+          // The mailbox is proven and the invitation is spent before this request ends: nothing to send.
+          delivery = 'mail'
+        } else if (mailer.canDeliver) {
           const sent = await mailer.send(
             invitationMail({
               to: address.value,
@@ -237,6 +254,7 @@ export const makeIssueInvitation = ({
         await tokens.save(record)
 
         const base = { invitationId: record.id, expiresAt: record.expiresAt }
+        if (proof === 'signup') return ok({ ...base, delivery: 'proven', token: minted.token })
         return ok(delivery === 'mail' ? { ...base, delivery } : { ...base, delivery, link })
       },
     )

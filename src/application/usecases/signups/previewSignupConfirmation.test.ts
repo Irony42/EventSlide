@@ -12,7 +12,7 @@ describe('previewSignupConfirmation', () => {
 
     expect(first).toEqual({
       ok: true,
-      value: { state: 'usable', maskedEmail: 'l•••@example.test' },
+      value: { state: 'usable', maskedEmail: 'l•••@example.test', form: 'password', terms: null },
     })
     expect(second).toEqual(first)
     expect(scene.signups.all[0]?.status).toBe('unconfirmed')

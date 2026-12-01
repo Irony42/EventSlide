@@ -3381,6 +3381,7 @@ export const fr = {
     refusedDone: 'Demande refusée.',
     actions: {
       'signup.approved': 'Inscription validée, compte ouvert.',
+      'signup.opened': 'Inscription ouverte automatiquement.',
       'signup.refused': 'Inscription refusée.',
       'signup.expired': 'Demande d’inscription expirée sans décision.',
       'signup.dailyCeilingReached': 'Plafond d’inscriptions du jour atteint.',
