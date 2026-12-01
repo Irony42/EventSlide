@@ -2347,18 +2347,28 @@ export const fr = {
     confirmIntro: (email: string) =>
       `Vous vous inscrivez avec ${email}. Appuyez sur le bouton pour confirmer cette adresse.`,
     confirmSubmit: 'Confirmer mon adresse',
+    confirmPasswordIntro: (email: string) =>
+      `Vous vous inscrivez avec ${email}. Choisissez votre nom et un mot de passe\u00a0: en validant, votre adresse est confirmée et votre compte s’ouvre tout de suite.`,
+    confirmPasswordSubmit: 'Confirmer et ouvrir mon compte',
+    confirmByMail: 'Je préfère recevoir un lien par e-mail',
+    heldBeforeConfirm:
+      'Je valide les comptes à la main pour l’instant\u00a0: après votre confirmation, je vous écris dès que votre espace est ouvert.',
+    welcomeToast: 'Votre compte est ouvert. Bienvenue\u00a0!',
+    signInTitle: 'Votre compte est ouvert',
+    signInDone:
+      'Votre compte est ouvert\u00a0: connectez-vous avec le mot de passe que vous venez de choisir.',
     reviewTitle: 'Adresse confirmée',
     reviewDone:
       'Merci, votre adresse est confirmée. Je valide chaque compte à la main, en général dans la journée. Vous recevrez un mail avec le lien pour choisir votre mot de passe.',
-    mailTitle: 'Votre compte est ouvert',
+    mailTitle: 'Votre espace est ouvert',
     mailDone:
-      'Votre compte est ouvert\u00a0: le lien pour choisir votre mot de passe arrive dans votre boîte.',
+      'Votre espace est ouvert\u00a0: un e-mail avec le lien pour y accéder arrive dans votre boîte. Rien reçu\u00a0? Vérifiez les indésirables.',
     pendingTitle: 'Adresse confirmée',
     pendingDone:
-      'Votre adresse est confirmée. J’ouvre votre compte dès que possible, vous recevrez un mail.',
+      'Votre adresse est confirmée. J’ouvre votre compte dès que possible\u00a0; vous recevrez alors un e-mail avec le lien pour choisir votre mot de passe. Si vous en aviez saisi un, il n’a pas été conservé.',
     spentTitle: 'Ce lien a déjà servi',
     spent:
-      'Votre adresse est donc déjà confirmée\u00a0: vous recevrez un mail dès que votre compte est prêt.',
+      'Ce lien a déjà servi. Si votre compte est ouvert, connectez-vous\u00a0; sinon, vous recevrez un e-mail dès qu’il est prêt.',
     expiredTitle: 'Ce lien a expiré',
     expired:
       'Un lien de confirmation vaut 24 h. Recommencez l’inscription pour en recevoir un nouveau.',
@@ -2659,6 +2669,8 @@ export const fr = {
 
     'photo.notFound': 'Cette photo n’existe plus.',
     'photo.illegalTransition': 'Cette action n’est pas possible sur cette photo.',
+    'moderation.statusChanged':
+      'Cette photo a été modifiée entre-temps : elle n’est pas remise à l’écran.',
     'highlight.notPublished': 'Seule une photo publiée peut être mise en favori.',
     'highlight.empty': 'Aucun favori pour l’instant.',
     'book.alreadyRunning': 'Un livre est déjà en préparation.',
@@ -3391,6 +3403,7 @@ export const fr = {
     refusedDone: 'Demande refusée.',
     actions: {
       'signup.approved': 'Inscription validée, compte ouvert.',
+      'signup.opened': 'Inscription ouverte automatiquement.',
       'signup.refused': 'Inscription refusée.',
       'signup.expired': 'Demande d’inscription expirée sans décision.',
       'signup.dailyCeilingReached': 'Plafond d’inscriptions du jour atteint.',
@@ -4998,7 +5011,7 @@ export const fr = {
     lines: {
       appearance: 'Choisir l’apparence',
       moderation: 'Choisir qui voit les photos en premier',
-      print: 'Imprimer ou enregistrer le QR code',
+      print: 'Imprimer le QR code',
       wall: 'Ouvrir le mur sur un écran',
       test: 'Envoyer une photo de test',
       moderator: 'Inviter un modérateur',
@@ -5007,6 +5020,9 @@ export const fr = {
     todo: 'À faire',
     done: 'Fait',
     doneOn: (when: string) => `Fait le ${when}`,
+    wallShownOn: (when: string) => `Mur affiché le ${when}`,
+    testShownOn: (when: string) => `Photo affichée sur le mur le ${when}`,
+    loading: 'Chargement de la préparation…',
     keepAppearance: 'Garder celle-ci',
     keepModeration: 'Garder ce réglage',
     hide: 'Masquer la liste',
@@ -5247,6 +5263,35 @@ export const fr = {
     siteTakedown: 'Retrait de contenu',
     siteSignups: 'Inscriptions',
     siteAnnouncements: 'Annonces aux hôtes',
+  },
+  /* ==== Spec 39: remove what has just appeared, in one gesture. Keep additions inside this block. ==== */
+  removeFromScreen: {
+    title: 'Retirer de l’écran',
+    titleBeforeReveal: 'Retirer avant le dévoilement',
+    hint: 'Les dernières photos montrées sur le mur. Toucher « Retirer » la fait disparaître de tous les écrans à l’instant.',
+    hintBeforeReveal:
+      'Ces photos sont gardées pour le dévoilement. Retirez celles que vous ne voulez pas montrer.',
+    empty: 'Rien à l’écran pour l’instant.',
+    emptyBeforeReveal: 'Aucune photo gardée pour l’instant.',
+    remove: 'Retirer',
+    removed: (author: string) => `Photo de ${author} retirée de l’écran.`,
+    removedBeforeReveal: (author: string) => `Photo de ${author} retirée du dévoilement.`,
+    undo: 'Annuler',
+    removeFailed: 'La photo n’a pas pu être retirée. Réessayez.',
+    restoreFailed: 'La photo n’a pas pu être remise à l’écran. Réessayez.',
+    moreOptions: 'Plus d’options',
+    removeAt: (author: string, time: string) => `Retirer la photo de ${author}, envoyée à ${time}`,
+    moreOptionsOf: (author: string, time: string) =>
+      `Plus d’options pour la photo de ${author}, envoyée à ${time}`,
+    newPhotos: (count: number) =>
+      t.count(count, {
+        one: 'Une nouvelle photo',
+        other: `${t.number(count)} nouvelles photos`,
+      }),
+    rejectTitle: 'Refuser cette photo ?',
+    rejectBody:
+      'La photo sort de l’album, du livre et de l’archive, et son auteur la voit « Non retenue ». Cela ne s’annule pas.',
+    rejectConfirm: 'Refuser la photo',
   },
 } as const
 

@@ -196,6 +196,7 @@ const DOCUMENTED_CODES: readonly string[] = [
 
   'photo.notFound',
   'photo.illegalTransition',
+  'moderation.statusChanged',
   'highlight.notPublished',
   'highlight.empty',
   // The photo book (spec 04).

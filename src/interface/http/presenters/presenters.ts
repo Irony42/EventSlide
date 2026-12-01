@@ -1023,10 +1023,16 @@ export const toWallResponseDto = (
     // to join, and someone arriving at 23:00 has only the screen to read. The cost —
     // a leaked display URL now grants upload as well as read — is recorded in
     // docs/SECURITY.md §12, and the host's mitigation is to rotate the code.
-    joinCode: view.event.joinCode.value,
-    // The same builder the host's event page uses, so the two cannot disagree about the
-    // link the room is being shown.
-    joinUrl: joinUrl(context.publicUrl, view.event.joinCode.value),
+    // Not in preparation mode: a draft's wall is for the rehearsal, whose link the host's page shows, and
+    // the join code of an evening that has not opened is nobody's to read off a screen (spec 38).
+    ...(view.preparation
+      ? {}
+      : {
+          joinCode: view.event.joinCode.value,
+          // The same builder the host's event page uses, so the two cannot disagree about the
+          // link the room is being shown.
+          joinUrl: joinUrl(context.publicUrl, view.event.joinCode.value),
+        }),
     // Read from the domain's own rule, so the wall and the join endpoint cannot disagree
     // about when an invitation stops being honest.
     acceptsGuests: acceptsGuests(view.event.status),
@@ -1123,6 +1129,8 @@ export const toSignupAnswerDto = (requested: SignupRequested): SignupAnswerDto =
 export const toSignupPreviewDto = (preview: SignupConfirmationPreview): SignupPreviewDto => ({
   state: preview.state,
   maskedEmail: preview.maskedEmail,
+  form: preview.form,
+  terms: preview.terms === null ? null : { url: preview.terms.url, version: preview.terms.version },
 })
 
 export const toSignupConfirmedDto = (confirmed: SignupConfirmed): SignupConfirmedDto => ({

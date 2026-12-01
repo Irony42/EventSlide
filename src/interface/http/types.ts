@@ -18,6 +18,7 @@ import type { AuthenticateGuest } from '../../application/usecases/guests/authen
 import type { Mailer } from '../../application/ports/mailer'
 import type { SecondFactorRepository } from '../../application/ports/secondFactorRepository'
 import type { TourLedger } from '../../application/ports/tourLedger'
+import type { PreparationRepository } from '../../application/ports/preparationRepository'
 import type { AccessLogOptions } from './middleware/accessLog'
 import type { DiskSpaceChecker } from '../../application/ports/diskSpace'
 import type { StagedUploadStore } from '../../application/ports/stagedUploadStore'
@@ -91,6 +92,11 @@ export interface HttpDeps {
    * reader, it reads `confirmedAt` and nothing else, and a second reader is a review blocker.
    */
   readonly secondFactors: Pick<SecondFactorRepository, 'find'>
+  /**
+   * Whether a rehearsal is open (spec 38): the one read that lets a draft's wall, stream and media be served
+   * in preparation mode. Absent, a draft is never served: it is the same answer as an unknown event.
+   */
+  readonly preparation?: Pick<PreparationRepository, 'findTestSession'>
   /** The guided tours an account was shown, which `GET /api/auth/me` reports. Read only. */
   readonly tours: Pick<TourLedger, 'seenBy'>
   /**

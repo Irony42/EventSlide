@@ -105,6 +105,7 @@ describe('the scope', () => {
         'preparation',
         'printKit',
         'reveal',
+        'removeFromScreen',
         'rsvp',
         'shell',
         'signup',

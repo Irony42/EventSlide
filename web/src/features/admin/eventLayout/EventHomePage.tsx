@@ -5,6 +5,8 @@ import { Button } from '../../../design-system/components/Button'
 import { GuidedTour } from '../../../design-system/components/GuidedTour'
 import { Notice } from '../../../design-system/components/Notice'
 import { cx } from '../../../design-system/classNames'
+import { removerFacts } from '../../../lib/removerFacts'
+import { revealBandOf } from '../revealBand'
 import { useAbout } from '../../../lib/useAbout'
 import { useServerNow } from '../../../lib/useServerNow'
 import { formatDateTime } from '../../../lib/format'
@@ -14,6 +16,7 @@ import type { PanelDestination } from '../components/EventDestinationTile'
 import { EventNowCard } from '../components/EventNowCard'
 import { EventStatusBadge } from '../components/EventStatusBadge'
 import { LifecycleConfirmDialog } from '../components/LifecycleConfirmDialog'
+import { RemoveFromScreenBlock } from '../components/RemoveFromScreenBlock'
 import { StorageMeter } from '../components/StorageMeter'
 import { SupportCard } from '../components/SupportCard'
 import { RevealBanner } from '../RevealBanner'
@@ -69,6 +72,11 @@ export function EventHomePage() {
   const tour = useEventTour({ status: event.status, pendingCount: event.pendingCount })
   const tourButton = useRef<HTMLButtonElement>(null)
 
+  const remover = removerFacts({
+    status: event.status,
+    moderation: event.settings.moderation,
+    revealHeld: revealBandOf(event, nowMs)?.kind === 'waiting',
+  })
   const isOwner = canManageEvent(event.role)
   // The owner's checklist of a draft (spec 38); nothing is asked for a moderator or once the doors are open.
   const preparation = usePreparation(event.slug, isOwner && event.status === 'draft')
@@ -210,6 +218,12 @@ export function EventHomePage() {
           </div>
         </div>
       </div>
+
+      {remover.shown ? (
+        <div className={styles['screenOnly']}>
+          <RemoveFromScreenBlock slug={event.slug} facts={remover} />
+        </div>
+      ) : null}
 
       {/* The room the album takes against the event's quota, where the host looks during the evening
           (a full quota stops the uploads), and when a client's live window ends. The album's page

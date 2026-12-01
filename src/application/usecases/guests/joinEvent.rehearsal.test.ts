@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { Guest } from '../../../domain/guests/guest'
 import { TEST_SESSION_MS } from '../../../domain/preparation/testSession'
 import { asEventId, asGuestId, type EventId, type GuestId } from '../../../domain/shared/ids'
 import { AT, anEvent, atPlus, type EventInput } from '../../testing/builders'
@@ -102,6 +103,42 @@ describe('joinEvent: the rehearsal', () => {
     const result = await join({ joinCode: CODE, testToken: KEY })
 
     expect(result.ok && result.value.clipsAccepted).toBe(false)
+  })
+
+  it('answers a used link to the phone that lost a race for the one rehearsal guest', async () => {
+    seed()
+    let raced = false
+    const racing = Object.assign(Object.create(guests) as FakeGuestRepository, {
+      save: async (guest: Guest): Promise<void> => {
+        if (guest.isTest && !raced) {
+          raced = true
+          // The other phone's guest lands first, and the database refuses this one.
+          const rival = Guest.create(
+            { eventId: EVENT, displayName: null, isTest: true },
+            asGuestId('rival'),
+            AT,
+          )
+          if (!rival.ok) throw new Error('fixture')
+          await guests.save(rival.value)
+          throw new Error('UNIQUE constraint failed: guests.event_id')
+        }
+        await guests.save(guest)
+      },
+    })
+    const outcome = await makeJoinEvent({
+      events,
+      clients: new FakeClientRepository(),
+      guests: racing,
+      tokens: new FakeGuestTokenService(),
+      ids: new SequentialIdGenerator(),
+      clock,
+      bus,
+      operatorName: null,
+      rehearsal: { preparation, secretTokens },
+    })({ joinCode: CODE, testToken: KEY })
+
+    expect(code(outcome)).toBe('preparation.testTokenInvalid')
+    expect((await guests.findTest(EVENT))?.id).toBe('rival')
   })
 
   it('is the same guest when the same phone comes back, and a used link for any other', async () => {

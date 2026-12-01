@@ -202,9 +202,11 @@ describe('EventPage', () => {
       'href',
       '/admin/events/camille-et-sacha/print',
     )
-    const wall = within(now).getByRole('link', { name: fr.preparation.lines.wall })
-    expect(wall).toHaveAttribute('target', '_blank')
-    expect(wall).toHaveAccessibleDescription(fr.about.opensInNewTab)
+    // A draft's wall exists only while a rehearsal is open: the line leads to the guide that opens it.
+    expect(within(now).getByRole('link', { name: fr.preparation.lines.wall })).toHaveAttribute(
+      'href',
+      '/admin/events/camille-et-sacha/test',
+    )
     expect(within(now).getByRole('button', { name: fr.admin.goLive })).toBeVisible()
   })
 
@@ -707,7 +709,7 @@ describe('EventPage', () => {
     expect(await statusInHeader(fr.admin.statusDraft)).toBeVisible()
   })
 
-  it('offers the screen from a draft, in a new tab, from the menu and from the steps', async () => {
+  it('offers the screen from a draft, in a new tab, from the menu, and the guide that opens it from the steps', async () => {
     const api = fakeApi({ getEvent: vi.fn(async () => anEventDto({ status: 'draft' })) })
 
     renderPage(api)
@@ -719,7 +721,7 @@ describe('EventPage', () => {
     expect(wall).toHaveTextContent(fr.eventMenu.newTab)
     expect(await screen.findByRole('link', { name: fr.preparation.lines.wall })).toHaveAttribute(
       'href',
-      '/e/camille-et-sacha/display',
+      '/admin/events/camille-et-sacha/test',
     )
   })
 
@@ -1577,6 +1579,24 @@ describe('EventPage, the preparation checklist of a draft (spec 38)', () => {
 
     expect(api.preparation).not.toHaveBeenCalled()
     expect(screen.queryByText(fr.preparation.title)).toBeNull()
+  })
+
+  it('shows a light placeholder before the checklist has answered', async () => {
+    const api = draftApi({ preparation: vi.fn(() => new Promise<never>(() => undefined)) })
+    renderPage(api)
+
+    expect(await screen.findByText(fr.preparation.loading)).toBeVisible()
+  })
+
+  it('keeps the old links, and says why, when the checklist could not be read', async () => {
+    const api = draftApi({
+      preparation: vi.fn(() => Promise.reject(new ApiError(500, 'internal'))),
+    })
+    renderPage(api)
+
+    expect(await screen.findByRole('link', { name: fr.admin.nowDraftPrint })).toBeVisible()
+    expect(await screen.findByText(fr.errors.unknown)).toBeVisible()
+    expect(screen.queryByText(fr.preparation.loading)).toBeNull()
   })
 
   it('ticks nothing itself: a line is done only when the server says so', async () => {

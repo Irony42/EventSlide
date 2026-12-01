@@ -552,6 +552,59 @@ export const photoRepositoryContract = (
       })
     })
 
+    describe('newest decision first (the moderation queue of published photos)', () => {
+      it('orders by the instant of the review, not of the upload', async () => {
+        await saveAll([
+          aPhoto({
+            id: 'p-old',
+            eventId: WEDDING,
+            createdAt: atPlus(0),
+            review: { kind: 'automatic', at: atPlus(9_000) },
+          }),
+          aPhoto({
+            id: 'p-new',
+            eventId: WEDDING,
+            createdAt: atPlus(5_000),
+            review: { kind: 'automatic', at: atPlus(6_000) },
+          }),
+          aPhoto({
+            id: 'p-mid',
+            eventId: WEDDING,
+            createdAt: atPlus(2_000),
+            review: { kind: 'automatic', at: atPlus(7_000) },
+          }),
+        ])
+
+        const page = await repo.list(WEDDING, { recentlyDecided: true })
+
+        expect(page.items.map((photo) => photo.id)).toEqual(['p-old', 'p-mid', 'p-new'])
+      })
+
+      it('applies the limit after that order, and refuses a cursor', async () => {
+        await saveAll([
+          aPhoto({
+            id: 'p-1',
+            eventId: WEDDING,
+            createdAt: atPlus(0),
+            review: { kind: 'automatic', at: atPlus(9_000) },
+          }),
+          aPhoto({
+            id: 'p-2',
+            eventId: WEDDING,
+            createdAt: atPlus(5_000),
+            review: { kind: 'automatic', at: atPlus(6_000) },
+          }),
+        ])
+
+        const page = await repo.list(WEDDING, { recentlyDecided: true, limit: 1 })
+
+        expect(page.items.map((photo) => photo.id)).toEqual(['p-1'])
+        await expect(
+          repo.list(WEDDING, { recentlyDecided: true, cursor: page.nextCursor ?? 'x:y' }),
+        ).rejects.toThrow()
+      })
+    })
+
     describe('chronological order and a frozen instant (photo book)', () => {
       const MIXED_ASC = [
         aPhoto({ id: 'p-1', eventId: WEDDING, createdAt: atPlus(0) }),

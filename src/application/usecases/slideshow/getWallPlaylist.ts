@@ -91,9 +91,10 @@ const FRESH_FIRST = true
 export interface GetWallPlaylistInput {
   readonly slug: Slug
   /**
-   * Who reads: `room` (the default: a projector, which shows the rehearsal's photograph, and in a draft
-   * its preparation mode) or `guests` (a phone's feed, **which never sees the rehearsal**, and for which a
-   * draft is not served at all). Spec 38.
+   * Who reads: `guests` (the default: a phone's feed, **which never sees the rehearsal**, and for which a draft
+   * is not served at all) or `room` (a projector, which asks for it by name: it shows the rehearsal's
+   * photograph, and in a draft with a rehearsal open its preparation mode). The safe answer is the default,
+   * so a reader that forgets to say who it is can never leak the rehearsal's photograph. Spec 38.
    */
   readonly audience?: 'room' | 'guests'
   /**
@@ -121,7 +122,7 @@ export interface GetWallPlaylistDeps {
    * The wall serving the rehearsal's photograph is a dated fact (spec 38): it ticks the checklist's
    * line. Absent in a composition with no checklist.
    */
-  readonly preparation?: Pick<PreparationRepository, 'markTestWallServed'>
+  readonly preparation?: Pick<PreparationRepository, 'markTestWallServed' | 'findTestSession'>
 }
 
 /**
@@ -394,12 +395,26 @@ const readPlaylist = async (
 ): Promise<
   Result<{ page: PhotoPage; playlist: Playlist; interval: SlideInterval }, DomainError>
 > => {
-  // Nothing visible (an evening not yet revealed): not even a query, so no photograph is read
-  // that could be handed on by mistake.
-  const page: PhotoPage =
-    statuses.length === 0
-      ? { items: [], nextCursor: null }
-      : await photos.list(event.id, { statuses, limit: MAX_CANDIDATES, tests })
+  // **The rehearsal's photograph bypasses the reveal gate, and it alone** (spec 38 and 23): a disposable-camera
+  // evening before its reveal shows no real photograph, yet its host must still see the rehearsal's. A
+  // published rehearsal photograph is read with its own status list; every other photograph keeps the gate.
+  const none: PhotoPage = { items: [], nextCursor: null }
+  const realPage: PhotoPage =
+    statuses.length === 0 || tests === 'only'
+      ? none
+      : await photos.list(event.id, { statuses, limit: MAX_CANDIDATES, tests: 'exclude' })
+  const rehearsalPage: PhotoPage =
+    tests === 'exclude'
+      ? none
+      : await photos.list(event.id, {
+          statuses: ['published'],
+          limit: MAX_CANDIDATES,
+          tests: 'only',
+        })
+  const page: PhotoPage = {
+    items: [...realPage.items, ...rehearsalPage.items],
+    nextCursor: realPage.nextCursor,
+  }
   const candidates = page.items.map((photo) => ({ id: photo.id, createdAt: photo.createdAt }))
 
   const playlist = buildPlaylist(candidates, {
@@ -457,7 +472,7 @@ export const makeGetWallPlaylist =
     clock,
     preparation,
   }: GetWallPlaylistDeps): GetWallPlaylist =>
-  async ({ slug, layout, slideIntervalMs, windowSize, audience = 'room' }) => {
+  async ({ slug, layout, slideIntervalMs, windowSize, audience = 'guests' }) => {
     const event = await events.findBySlug(slug)
     // An event that does not serve its wall is answered exactly as one that does not
     // exist: a distinguishable "not open yet" would let anyone enumerate which slugs
@@ -466,13 +481,18 @@ export const makeGetWallPlaylist =
     // A suspended client's wall is the same answer as an event that does not exist (G2-14).
     // `servesPublicWall` is the one definition the middleware and the stream's beat ask as well.
     // A draft is served to the room in preparation mode (spec 38), never to a guest's feed.
-    const rehearsalWall = audience === 'room' && event !== null && event.servesWallPreparation()
+    // Taken once and first: the reveal, the challenge's state and `serverNowMs` cannot disagree.
+    const now = clock.now()
+    // Only while a rehearsal is open: a draft's wall is otherwise the same 404 as an event that does not exist,
+    // so the slug of a draft cannot be told from an unknown one.
+    const session =
+      audience === 'room' && event !== null && event.servesWallPreparation()
+        ? await preparation?.findTestSession(event.id)
+        : null
+    const rehearsalWall = session != null && session.expiresAt.getTime() > now.getTime()
     if (event === null || !(event.servesPublicWall() || rehearsalWall)) {
       return err(DomainError.notFound('event.notFound'))
     }
-
-    // Taken once and first: the reveal, the challenge's state and `serverNowMs` cannot disagree.
-    const now = clock.now()
     const revealed = isRevealed(event.settings.reveal, now)
 
     const read = await readPlaylist(

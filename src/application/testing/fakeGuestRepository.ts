@@ -182,6 +182,14 @@ export class FakeGuestRepository implements GuestRepository {
           other.channelIdentity.senderKey === identity.senderKey,
       )
     if (clash) throw new Error(`guests: the sender of ${guest.id} is already a guest of this event`)
+    // As the adapter's unique index: one rehearsal guest per event (spec 38).
+    const secondRehearsal =
+      guest.isTest &&
+      [...this.rows.values()].some(
+        (other) => other.eventId === guest.eventId && other.isTest && other.id !== guest.id,
+      )
+    if (secondRehearsal)
+      throw new Error(`guests: ${guest.id} is a second rehearsal guest of this event`)
 
     this.rows.set(
       key(guest.eventId, guest.id),

@@ -22,7 +22,7 @@ export interface EventQrCardProps {
   readonly titleRef?: RefObject<HTMLHeadingElement | null>
   /** Links and buttons under the main actions (the table cards, a new code); hidden on paper. */
   readonly extraActions?: ReactNode
-  /** Called when the host presses "Imprimer": the checklist's "imprimer ou enregistrer le QR code" (spec 38). */
+  /** Called when the host presses "Imprimer": the checklist's "imprimer le QR code" (spec 38). */
   readonly onPrint?: () => void
 }
 

@@ -2,7 +2,6 @@ import { useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../../../design-system/components/Button'
 import { Notice } from '../../../design-system/components/Notice'
-import { VisuallyHidden } from '../../../design-system/components/VisuallyHidden'
 import type { PreparationItemDto, PreparationKey } from '../../../lib/api/dto'
 import { formatDateTime } from '../../../lib/format'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
@@ -32,12 +31,9 @@ export function PreparationCard({ slug, controller, onOpenModerators }: Preparat
   // The reader may unfold a folded card without writing anything: "Revoir la liste".
   const [unfolded, setUnfolded] = useState(false)
 
-  if (data === null)
-    return controller.error === null ? null : (
-      <Notice tone="danger" variant="boxed">
-        {controller.error}
-      </Notice>
-    )
+  // The card that holds this decides what to draw before the first answer (a placeholder) and after a failed
+  // read (the old links): nothing here.
+  if (data === null) return null
   // Hidden by the host: the page's header carries the way back.
   if (data.dismissed) return null
 
@@ -126,17 +122,20 @@ function PreparationLine({
 }) {
   const t = useTranslations()
   const { locale } = useLocale()
-  const newTabId = useId()
   const done = item.state === 'done'
   const base = `/admin/events/${slug}`
   const label = t.preparation.lines[item.key]
 
   const when = item.doneAt === null ? null : (formatDateTime(item.doneAt, locale) ?? item.doneAt)
-  const status = done
-    ? when === null
-      ? t.preparation.done
-      : t.preparation.doneOn(when)
-    : t.preparation.todo
+  // The wall's facts are the server's observation of a request, not of a pair of eyes: said as what was
+  // shown, never as "seen".
+  const doneOn =
+    item.key === 'wall'
+      ? t.preparation.wallShownOn
+      : item.key === 'test'
+        ? t.preparation.testShownOn
+        : t.preparation.doneOn
+  const status = done ? (when === null ? t.preparation.done : doneOn(when)) : t.preparation.todo
 
   return (
     <li className={styles['item']} data-state={item.state} data-key={item.key}>
@@ -145,7 +144,7 @@ function PreparationLine({
       </span>
       <div className={styles['body']}>
         <span className={styles['label']}>
-          {where(item.key, base, slug, label, newTabId, onOpenModerators, t.about.opensInNewTab)}
+          {where(item.key, base, label, onOpenModerators)}
           {item.optional ? (
             <span className={styles['optional']}>{t.preparation.optional}</span>
           ) : null}
@@ -160,15 +159,12 @@ function PreparationLine({
   )
 }
 
-/** Where a line leads: a page, the wall in a new tab, or the moderators' panel. */
+/** Where a line leads: a page, or the moderators' panel. */
 function where(
   key: PreparationKey,
   base: string,
-  slug: string,
   label: string,
-  newTabId: string,
   onOpenModerators: () => void,
-  opensInNewTab: string,
 ): ReactNode {
   switch (key) {
     case 'appearance':
@@ -177,20 +173,9 @@ function where(
       return <Link to={`${base}/settings`}>{label}</Link>
     case 'print':
       return <Link to={`${base}/print`}>{label}</Link>
+    // A draft's wall is served only while a rehearsal is open: the line leads to the guide, whose first step
+    // opens the wall.
     case 'wall':
-      return (
-        <>
-          <Link
-            to={`/e/${slug}/display`}
-            target="_blank"
-            rel="noopener"
-            aria-describedby={newTabId}
-          >
-            {label}
-          </Link>
-          <VisuallyHidden id={newTabId}>{opensInNewTab}</VisuallyHidden>
-        </>
-      )
     case 'test':
       return <Link to={`${base}/test`}>{label}</Link>
     case 'moderator':

@@ -501,6 +501,8 @@ export const de: UiText = {
 
     'photo.notFound': 'Dieses Foto gibt es nicht mehr.',
     'photo.illegalTransition': 'Diese Aktion ist bei diesem Foto nicht möglich.',
+    'moderation.statusChanged':
+      'Dieses Foto wurde inzwischen geändert: Es wird nicht wieder angezeigt.',
     'highlight.notPublished': 'Nur ein veröffentlichtes Foto kann ein Favorit sein.',
     'highlight.empty': 'Noch keine Favoriten.',
     'book.alreadyRunning': 'Ein Fotobuch wird bereits vorbereitet.',
@@ -2342,17 +2344,27 @@ export const de: UiText = {
     confirmIntro: (email: string) =>
       `Sie registrieren sich mit ${email}. Drücken Sie den Knopf, um diese Adresse zu bestätigen.`,
     confirmSubmit: 'Meine Adresse bestätigen',
+    confirmPasswordIntro: (email: string) =>
+      `Sie registrieren sich mit ${email}. Wählen Sie Ihren Namen und ein Passwort: Mit dem Absenden wird Ihre Adresse bestätigt und Ihr Konto sofort eröffnet.`,
+    confirmPasswordSubmit: 'Bestätigen und mein Konto eröffnen',
+    confirmByMail: 'Ich bekomme lieber einen Link per E-Mail',
+    heldBeforeConfirm:
+      'Ich prüfe die Konten im Moment von Hand: Nach Ihrer Bestätigung schreibe ich Ihnen, sobald Ihr Bereich eröffnet ist.',
+    welcomeToast: 'Ihr Konto ist eröffnet. Willkommen!',
+    signInTitle: 'Ihr Konto ist eröffnet',
+    signInDone: 'Ihr Konto ist eröffnet: Melden Sie sich mit dem soeben gewählten Passwort an.',
     reviewTitle: 'Adresse bestätigt',
     reviewDone:
       'Danke, Ihre Adresse ist bestätigt. Ich prüfe jedes Konto von Hand, in der Regel am selben Tag. Sie erhalten eine E-Mail mit dem Link, um Ihr Passwort zu wählen.',
-    mailTitle: 'Ihr Konto ist eröffnet',
-    mailDone: 'Ihr Konto ist eröffnet: Der Link, um Ihr Passwort zu wählen, kommt in Ihr Postfach.',
+    mailTitle: 'Ihr Bereich ist eröffnet',
+    mailDone:
+      'Ihr Bereich ist eröffnet: Eine E-Mail mit dem Link für den Zugang kommt in Ihr Postfach. Nichts erhalten? Prüfen Sie den Spam-Ordner.',
     pendingTitle: 'Adresse bestätigt',
     pendingDone:
-      'Ihre Adresse ist bestätigt. Ich eröffne Ihr Konto so bald wie möglich, Sie erhalten eine E-Mail.',
+      'Ihre Adresse ist bestätigt. Ich eröffne Ihr Konto so bald wie möglich; Sie erhalten dann eine E-Mail mit dem Link, um Ihr Passwort zu wählen. Falls Sie schon eines eingegeben hatten, wurde es nicht gespeichert.',
     spentTitle: 'Dieser Link wurde schon benutzt',
     spent:
-      'Ihre Adresse ist also bereits bestätigt: Sie erhalten eine E-Mail, sobald Ihr Konto bereit ist.',
+      'Dieser Link wurde bereits verwendet. Wenn Ihr Konto eröffnet ist, melden Sie sich an; andernfalls erhalten Sie eine E-Mail, sobald es bereit ist.',
     expiredTitle: 'Dieser Link ist abgelaufen',
     expired:
       'Ein Bestätigungslink gilt 24 Stunden. Beginnen Sie die Registrierung neu, um einen neuen zu erhalten.',
@@ -2755,6 +2767,7 @@ export const de: UiText = {
     refusedDone: 'Anfrage abgelehnt.',
     actions: {
       'signup.approved': 'Anmeldung freigegeben, Konto eröffnet.',
+      'signup.opened': 'Anmeldung automatisch eröffnet.',
       'signup.refused': 'Anmeldung abgelehnt.',
       'signup.expired': 'Anmeldeanfrage ohne Entscheidung abgelaufen.',
       'signup.dailyCeilingReached': 'Tageslimit für Anmeldungen erreicht.',
@@ -4354,7 +4367,7 @@ export const de: UiText = {
     lines: {
       appearance: 'Aussehen wählen',
       moderation: 'Festlegen, wer die Fotos zuerst sieht',
-      print: 'QR-Code drucken oder speichern',
+      print: 'QR-Code drucken',
       wall: 'Die Wand auf einem Bildschirm öffnen',
       test: 'Ein Testfoto senden',
       moderator: 'Eine Moderatorin oder einen Moderator einladen',
@@ -4363,6 +4376,9 @@ export const de: UiText = {
     todo: 'Offen',
     done: 'Erledigt',
     doneOn: (when: string) => `Erledigt am ${when}`,
+    wallShownOn: (when: string) => `Wand angezeigt am ${when}`,
+    testShownOn: (when: string) => `Foto an der Wand angezeigt am ${when}`,
+    loading: 'Checkliste wird geladen…',
     keepAppearance: 'Dieses Aussehen behalten',
     keepModeration: 'Diese Einstellung behalten',
     hide: 'Liste ausblenden',
@@ -4604,5 +4620,35 @@ export const de: UiText = {
     siteTakedown: 'Inhalt entfernen',
     siteSignups: 'Anmeldungen',
     siteAnnouncements: 'Ankündigungen an Gastgeber',
+  },
+  /* ==== Spec 39: remove what has just appeared, in one gesture. Keep additions inside this block. ==== */
+  removeFromScreen: {
+    title: 'Vom Bildschirm entfernen',
+    titleBeforeReveal: 'Vor der Enthüllung entfernen',
+    hint: 'Die zuletzt auf der Wand gezeigten Fotos. Ein Tipp auf „Entfernen“ nimmt ein Foto sofort von allen Bildschirmen.',
+    hintBeforeReveal:
+      'Diese Fotos werden für die Enthüllung aufbewahrt. Entfernen Sie die, die Sie nicht zeigen möchten.',
+    empty: 'Noch nichts auf dem Bildschirm.',
+    emptyBeforeReveal: 'Noch kein Foto aufbewahrt.',
+    remove: 'Entfernen',
+    removed: (author: string) => `Foto von ${author} vom Bildschirm entfernt.`,
+    removedBeforeReveal: (author: string) => `Foto von ${author} aus der Enthüllung entfernt.`,
+    undo: 'Rückgängig',
+    removeFailed: 'Das Foto konnte nicht entfernt werden. Versuchen Sie es erneut.',
+    restoreFailed: 'Das Foto konnte nicht wieder angezeigt werden. Versuchen Sie es erneut.',
+    moreOptions: 'Weitere Optionen',
+    removeAt: (author: string, time: string) =>
+      `Foto von ${author}, gesendet um ${time}, entfernen`,
+    moreOptionsOf: (author: string, time: string) =>
+      `Weitere Optionen für das Foto von ${author}, gesendet um ${time}`,
+    newPhotos: (count: number) =>
+      t.count(count, {
+        one: 'Ein neues Foto',
+        other: `${t.number(count)} neue Fotos`,
+      }),
+    rejectTitle: 'Dieses Foto ablehnen?',
+    rejectBody:
+      'Das Foto verschwindet aus Album, Buch und Archiv, und der Absender sieht es als „Nicht ausgewählt“. Das lässt sich nicht rückgängig machen.',
+    rejectConfirm: 'Foto ablehnen',
   },
 }

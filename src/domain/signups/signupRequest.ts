@@ -179,9 +179,10 @@ export const confirmationOutcome = (
  * What the confirmation answer tells the visitor, never a link (spec 31 section 3, step 4):
  * `review` (an operator will look), `mail` (the account opens and the invitation arrives by mail) or
  * `held` (`open`, but the request is back in the operator's queue: the disk guard said no, the free
- * space could not be read, or provisioning failed).
+ * space could not be read, or provisioning failed) or `signedIn` (spec 37: the visitor chose a password on
+ * the confirmation page, the account opened in the same request and the session is open).
  */
-export type SignupConfirmationNext = 'review' | 'mail' | 'held'
+export type SignupConfirmationNext = 'review' | 'mail' | 'held' | 'signedIn'
 
 /**
  * The answer for a confirmation, from the mode and where the request ended up: `pending` after a
@@ -190,9 +191,11 @@ export type SignupConfirmationNext = 'review' | 'mail' | 'held'
 export const signupConfirmationNext = (
   mode: 'review' | 'open',
   endedAs: 'pending' | 'approving' | 'approved',
+  opened: { readonly signedIn?: boolean } = {},
 ): SignupConfirmationNext => {
   if (mode === 'review') return 'review'
-  return endedAs === 'pending' ? 'held' : 'mail'
+  if (endedAs === 'pending') return 'held'
+  return opened.signedIn === true ? 'signedIn' : 'mail'
 }
 
 /** The address is proven: `unconfirmed` to `pending` or, for the automatic path, straight to `approving`. */

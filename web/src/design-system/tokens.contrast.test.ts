@@ -820,6 +820,8 @@ describe('the wall reads from the back of the room, over any photograph', () => 
       .sort()
 
     expect(painters).toEqual([
+      // The clip badge of the photos offered for removal (spec 39), over a poster frame.
+      'app/OnScreenRemover.module.css',
       // The moderation tile's "Vidéo · 8 s" over a poster frame, which is a guest's
       // photograph and can be any brightness at all.
       'features/moderation/components/ModerationCard.module.css',

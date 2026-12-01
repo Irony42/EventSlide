@@ -296,6 +296,13 @@ export const AUDIT_ACTIONS = {
    */
   'signup.approved': { subject: 'access_request', details: {} },
   /**
+   * A signup opened an account by itself (`confirmSignup`, mode `open`, spec 37, ADR 0021): the actor is the system
+   * and the subject the request's opaque id. `withPassword` says whether the person chose their password on the
+   * confirmation page (the account opened in that request) or the invitation went by mail. **Never the address or
+   * the space's name.**
+   */
+  'signup.opened': { subject: 'access_request', details: { withPassword: detail.boolean } },
+  /**
    * An operator refused a signup request (`refuseSignup`). `notified` says whether the person was told
    * by mail, because "did they hear from us?" is what a complaint asks. No reason is kept, and nothing
    * of what the person typed.

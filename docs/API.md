@@ -1309,8 +1309,9 @@ The guest's phone reads it too, for "Les photos de la soirée" (§3, reactions):
 photographs the room sees, and `reactionsEnabled` as the host's switch stands now. `guestSaveEnabled` (spec 24) is the value of the
 host's `allowGuestSave` at the time of the read: additive, public, and read again at the feed's next refresh.
 
-**The only query parameter is `audience`** (spec 38): `room` (the default: a projector) or `guests` (a phone's feed, which
-never sees the rehearsal's photograph, and for which a draft is a `404`). Any other value, and any other parameter,
+**The only query parameter is `audience`** (spec 38): `guests` (the default: a phone's feed, which never sees the
+rehearsal's photograph, and for which a draft is a `404`) or `room` (a projector, which asks for it by name and sees the
+rehearsal's photograph). The safe answer is the default, so a reader that forgets to say who it is cannot leak it. Any other value, and any other parameter,
 is a `400`. In particular there is no `layout`: the
 layout a room sees is a presentation choice belonging to the screen showing it, not a
 property of the event, so it is chosen in the browser and this endpoint neither accepts
@@ -3429,8 +3430,9 @@ first choose a password (§1); and the CSRF codes. A path whose token cannot be 
 ### Self-service signup (spec 31, ADR 0018): `POST /api/signup`, `GET` and `POST /api/signup/confirm/:token`
 
 A stranger asks for an account, proves their address by mail, and the account is opened by the existing
-invitation (an invitation link in a second mail lets them choose a password). **A request, not an account**:
-nothing here writes a user, a client or a password. No authentication; the confirmation link is the
+invitation. In `SIGNUP=open` the person chooses their name and password on the confirmation page itself and the
+account opens in that request (spec 37, ADR 0021); otherwise an invitation link in a second mail lets them choose a
+password. **A request, not an account**: until the link is pressed nothing here writes a user, a client or a password. No authentication; the confirmation link is the
 credential. **While `SIGNUP=off` every one of the three answers `404 feature.unavailable`**, whatever the body.
 Every answer is `Cache-Control: no-store` and carries `Referrer-Policy: no-referrer` and
 `X-Robots-Tag: noindex, nofollow` (the body parser and CSRF refusals included); the token in the path of the two confirmation routes is replaced by `:token` in the access log, and the token in their path is replaced by `:token` in the access log.
@@ -3470,24 +3472,35 @@ CSRF codes like every write.
 
 What the mailed link is, **spending nothing** (a mail scanner opens links before the person does).
 
-**200** `{ "state": "usable" | "spent" | "expired", "maskedEmail": "l•••@gmail.com" }`. **404
+**200** `{ "state": "usable" | "spent" | "expired", "maskedEmail": "l•••@gmail.com", "form": "password" | "button", "terms": { "url", "version" } | null }`.
+`form` is what the page shows: `password` (a name and a password; `SIGNUP=open` and the disk guard satisfied at this instant) or `button` (the button
+alone: `SIGNUP=review`, or `open` held back; it never says which). `terms` is the box's terms of use, or `null`. **404
 `signup.confirmationNotFound`** for a token no confirmation ever had, and for a path that is not a token at all.
 
 #### `POST /api/signup/confirm/:token`
 
-No body. Spends the link and confirms the address in one transaction.
+The body is **optional**. `{}` (or none) is the button alone. `{ "displayName", "password", "acceptTerms"? }` (strict: a stray field or a half form is
+`400 request.invalid`; the body is read up to 4 KB) chooses the password on the page. Spends the link and confirms the address in one transaction.
+In `SIGNUP=review` a body is ignored: nothing is judged, hashed or kept.
 
-**200** `{ "next": "review" | "mail" | "held" }`, and **never a link** (the invitation exists only in the mail):
+**200** `{ "next": "review" | "mail" | "held" | "signedIn" | "signIn" }`, and **never a link, an address or a token**:
 
 - `review`: `SIGNUP=review`; the request waits for an operator, who is told (at most one mail an hour, to `SIGNUP_NOTIFY_EMAIL`);
-- `mail`: `SIGNUP=open`; the account is open and the invitation is on its way;
+- `signedIn` (spec 37): `SIGNUP=open` with a body; the account is open **and the response carries the session cookie and a fresh CSRF token**, as
+  `POST /api/invitations/:token/accept` does for a new account. No other answer starts a session;
+- `signIn` (spec 37): the account is open and the link is spent, but the session could not be started (a rare server fault): no session cookie, and the page
+  tells the person to sign in with the password they just chose;
+- `mail`: `SIGNUP=open`; the account is open and the invitation is on its way (no body, the address already has an account, or the acceptance failed and a
+  new invitation was mailed);
 - `held`: `SIGNUP=open`, but the request waits for an operator: the free space of the media disk is under
   `MIN_FREE_DISK_BYTES` + 5 GB × (clients with an event not yet purged or created in the last 30 days) + 5 GB, or the database's disk is under
   `MIN_FREE_DISK_BYTES`, or a disk cannot be read, or opening the
   account failed, or the invitation mail could not leave.
 
-**404 `signup.confirmationNotFound`** for a link that is unknown, spent, revoked or expired (a second press of
-the button included), `404 feature.unavailable`, `429 rate.limited` (own bucket), and the CSRF codes.
+**400** with the codes of the invitation form for a body the rules refuse, **before the link is spent** (the same link still works): `accountName.*`
+(the name), `password.tooShort`, `password.tooLong`, `password.tooCommon`, `password.sameAsEmail`, `password.sameAsName`, `password.tooRepetitive`, and
+`terms.notAccepted` on a box that asks for terms. Judged in `open` only and the same for every address. **404 `signup.confirmationNotFound`** for a link that
+is unknown, spent, revoked or expired (a second press of the button included), `404 feature.unavailable`, `429 rate.limited` (own bucket), and the CSRF codes.
 
 ### The second factor (roadmap §10.1, G2-13 / P3-15)
 
@@ -3702,6 +3715,7 @@ cross-cutting codes in §1:
 | `event.scheduleOutOfOrder`     | 400    | A scheduled closing at or before the scheduled opening                                                                              |
 | `event.notModeratable`         | 409    | A single or bulk decision on an `archived` event                                                                                    |
 | `photo.illegalTransition`      | 409    | A decision the photo's status machine does not allow                                                                                |
+| `moderation.statusChanged`     | 409    | A decision with `ifStatus` (an undo) on a photo that is no longer in that status; nothing changed                                   |
 | `guest.notFound`               | 404    | Revoking a guest id that is not in this event                                                                                       |
 | `membership.alreadyExists`     | 409    | Inviting someone who already moderates this event                                                                                   |
 | `invitation.tooManyForAddress` | 429    | An address already written to five times in the last hour, by anybody                                                               |
@@ -4992,8 +5006,12 @@ It is in no album, ZIP, book, statistic, counter, top, guest list, gallery, expo
 `src/main/testPhotos.guard.test.ts` fails on any statement of the database layer that reads `photos` or `guests` without
 saying what it does with `is_test`.
 
-The wall of a **draft** is served in **preparation mode** (`preparation: true` in `GET …/wall`, its stream, its media): the
-rehearsal's photograph alone, none of the evening's other content, and nothing a guest could not see at the opening.
+The wall of a **draft** is served in **preparation mode** (`preparation: true` in `GET …/wall?audience=room`, its stream, its media)
+**only while a rehearsal is open** (a session that has not expired); otherwise it is the same `404 event.notFound` as an event
+that does not exist, so the slug of a draft cannot be told from an unknown one. It carries the rehearsal's photograph alone,
+none of the evening's other content, and **neither `joinCode` nor `joinUrl`** (the rehearsal's link is on the host's page).
+The rehearsal's published photograph is also the one photograph that bypasses the reveal gate of a disposable-camera evening,
+on the wall and in its media.
 
 `PUT …/dismiss` hides the list ("Masquer la liste") and `DELETE …/dismiss` shows it again; both answer `204` and are
 idempotent. The state is the event's, so it follows the host from one device to the next. Hiding keeps every fact.
@@ -5260,15 +5278,17 @@ down), `403 client.suspended` (the page shows first names), `400 request.invalid
 The two vocabularies are kept apart so a client can never post a status it invented, and
 so the status machine stays free to grow a state no keystroke maps to. **204**.
 
+An optional `"ifStatus"` (a photo status) makes the decision conditional: it applies only if the photo is in that status at that moment, otherwise `409 moderation.statusChanged` and nothing changes, nothing is announced. An undo (spec 39) sends the status it undoes from, so it never brings back what another moderator moved since. A photo the operator took down or a guest erased is `404 photo.notFound` for this route, so an undo cannot bring those back either.
+
 **Errors** — `409 event.notModeratable` on an archived event,
-`409 photo.illegalTransition`, `404 photo.notFound`.
+`409 photo.illegalTransition`, `409 moderation.statusChanged`, `404 photo.notFound`.
 
 ### `GET /api/events/:slug/moderation`
 
 The console's one read: one tab of the queue, plus the badge.
 
 Query: `status` ∈ `pending | published | rejected | hidden | all` (default `pending`),
-`limit` 1..200 (default 60). **No `cursor`** — sending one is a `400 request.invalid`,
+`limit` 1..200 (default 60), `by=published` (only with `status=published`: the newest **publication** first instead of the newest upload, spec 39; `400` on any other tab). **No `cursor`** — sending one is a `400 request.invalid`,
 for the reason `nextCursor` is always `null` below. The cursor-paged surface is
 `GET /api/events/:slug/photos`.
 

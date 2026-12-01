@@ -104,6 +104,11 @@ export const ACCOUNT_TOKEN_RETENTION_AFTER_EXPIRY_MS = 24 * HOUR_MS
  * copied, because the box has no relay. The distinction is part of the record because
  * receiving a link by mail proves control of the mailbox, and being handed one by the person
  * who created it proves nothing of the kind.
+ *
+ * `mail` therefore means **the mailbox is proven for this link**, not that the link travelled by mail
+ * (spec 37, ADR 0021): the invitation a signup opens in the request that spent the confirmation link
+ * is written `mail` and never leaves the process, because the person who is about to accept it has
+ * just proven their mailbox by pressing the button in the mail.
  */
 export type AccountTokenDelivery = 'mail' | 'link'
 

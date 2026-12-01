@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { Notice } from '../../../design-system/components/Notice'
 import { VisuallyHidden } from '../../../design-system/components/VisuallyHidden'
 import type { EventDto, EventStatus } from '../../../lib/api/dto'
 import { canManageEvent } from '../../../lib/eventLifecycle'
@@ -82,6 +83,18 @@ export function EventNowCard({
       {event.status === 'draft' ? (
         preparation === undefined ? (
           <DraftSteps event={event} onOpenPanel={onOpenPanel} />
+        ) : preparation.data === null && preparation.error !== null ? (
+          // The checklist could not be read: the host keeps the links it always had, and is told why.
+          <>
+            <DraftSteps event={event} onOpenPanel={onOpenPanel} />
+            <Notice tone="danger" variant="boxed">
+              {preparation.error}
+            </Notice>
+          </>
+        ) : preparation.data === null ? (
+          <p className={styles['placeholder']} role="status">
+            {t.preparation.loading}
+          </p>
         ) : (
           <PreparationCard
             slug={event.slug}

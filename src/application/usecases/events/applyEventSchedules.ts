@@ -149,6 +149,8 @@ export const makeApplyEventSchedules =
         // Persist first. A projector told an event is live before the row says so would
         // refetch and see it shut, and then never hear again.
         await events.save(outcome.event)
+        // Again after the save: a rehearsal started in the gap must not survive into the new status.
+        if (outcome.event.status !== event.status) await eraseTestSession?.(event.id)
       } catch {
         failed.push(event.id)
         continue
@@ -188,6 +190,7 @@ export const makeApplyEventSchedules =
       try {
         if (next.status !== event.status) await eraseTestSession?.(event.id)
         await events.save(next)
+        if (next.status !== event.status) await eraseTestSession?.(event.id)
       } catch {
         failed.push(event.id)
         continue

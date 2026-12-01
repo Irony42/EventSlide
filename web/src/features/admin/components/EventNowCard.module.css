@@ -112,3 +112,13 @@
   gap: var(--space-2);
   margin-inline-start: auto;
 }
+
+/* The checklist before its first answer: a line, so the card does not jump when it arrives. */
+.placeholder {
+  margin: 0;
+  min-height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}

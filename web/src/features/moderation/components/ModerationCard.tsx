@@ -4,7 +4,7 @@ import { useTranslations } from '../../../lib/i18n/useTranslations'
 import type { ModerationDecision, ModerationPhotoDto, PhotoStatus } from '../../../lib/api/dto'
 import { photoLabels } from '../photoLabels'
 import { decisionWording, inDisplayOrder } from './decisionWording'
-import { HighlightToggle } from './HighlightToggle'
+import { HighlightToggle } from '../../../app/HighlightToggle'
 import styles from './ModerationCard.module.css'
 
 /**

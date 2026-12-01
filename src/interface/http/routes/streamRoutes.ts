@@ -5,7 +5,7 @@ import { canReceiveSignal, type SignalAudience } from '../../../domain/shared/si
 import type { DomainError } from '../../../domain/shared/errors'
 import { err, ok, type Result } from '../../../domain/shared/result'
 import type { EventId, UserId } from '../../../domain/shared/ids'
-import { requireRole, resolvePublicEvent } from '../middleware/authz'
+import { requireRole, resolvePublicEvent, rehearsalIsOpen } from '../middleware/authz'
 import { publicEventOf } from '../middleware/scope'
 import { STREAM_RETRY_AFTER_SECONDS, streamConnectionLimiter } from '../middleware/rateLimit'
 import { errorBody } from '../presenters/send'
@@ -291,8 +291,15 @@ const openStreamIn = (
     // stay open after it was archived and keep its slot of the per-client cap. A moderation feed
     // (`'serves'`) reads through a suspension and an archive alike: its members still moderate.
     // The rehearsal's wall (a draft, in preparation mode) is served too, and ends when the event leaves
-    // it: it goes `live` (then `servesPublicWall` holds) or is archived (neither does).
-    if (suspension === 'ends' && !(current.servesPublicWall() || current.servesWallPreparation())) {
+    // it: it goes `live` (then `servesPublicWall` holds) or is archived (neither does), and when the rehearsal
+    // ends (a draft's wall is served only while one is open).
+    if (
+      suspension === 'ends' &&
+      !(
+        current.servesPublicWall() ||
+        (current.servesWallPreparation() && (await rehearsalIsOpen(deps, current.id)))
+      )
+    ) {
       return false
     }
     // `roleFor` is null for a disabled account and for one that is gone: the same read every request makes.
