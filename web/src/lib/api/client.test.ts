@@ -1563,6 +1563,20 @@ describe('the signup requests', () => {
 
     expect(only().body).toBeUndefined()
   })
+
+  it('sends the name, the password and the tick of the terms chosen on the confirmation page (spec 37)', async () => {
+    await subject().confirmSignup(GALLERY_TOKEN, {
+      displayName: 'Léa',
+      password: 'un-mot-de-passe-long',
+      acceptTerms: true,
+    })
+
+    expect(only().body).toEqual({
+      displayName: 'Léa',
+      password: 'un-mot-de-passe-long',
+      acceptTerms: true,
+    })
+  })
 })
 
 describe('the account-token requests', () => {

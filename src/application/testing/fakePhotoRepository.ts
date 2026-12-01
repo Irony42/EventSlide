@@ -268,6 +268,10 @@ export class FakePhotoRepository implements PhotoRepository, GuestPhotoSource {
     }
     if (query.limit !== undefined) requirePositive(query.limit, 'list')
 
+    if (query.recentlyDecided === true && cursor !== null) {
+      throw new Error('PhotoRepository.list: a recentlyDecided listing cannot be paged by cursor')
+    }
+    const decidedAt = (photo: Photo): number => (photo.review?.at ?? photo.createdAt).getTime()
     const ascending = query.order === 'asc' || query.oldestFirst === true
     const tests = query.tests ?? 'exclude'
     const matching = this.visibleOf(eventId)
@@ -284,7 +288,13 @@ export class FakePhotoRepository implements PhotoRepository, GuestPhotoSource {
           cursor === null ||
           (ascending ? isAfterCursorAscending(photo, cursor) : isAfterCursor(photo, cursor)),
       )
-      .sort(ascending ? oldestFirst : newestFirst)
+      .sort(
+        query.recentlyDecided === true
+          ? (left, right) => decidedAt(right) - decidedAt(left) || compareIds(right.id, left.id)
+          : ascending
+            ? oldestFirst
+            : newestFirst,
+      )
 
     if (query.limit === undefined) return { items: matching, nextCursor: null }
 

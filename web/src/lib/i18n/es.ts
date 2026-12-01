@@ -477,6 +477,8 @@ export const es: UiText = {
 
     'photo.notFound': 'Esta foto ya no existe.',
     'photo.illegalTransition': 'Esta acción no es posible en esta foto.',
+    'moderation.statusChanged':
+      'Esta foto se modificó mientras tanto: no se vuelve a poner en pantalla.',
     'highlight.notPublished': 'Solo una foto publicada puede ser favorita.',
     'highlight.empty': 'Todavía no hay favoritas.',
     'book.alreadyRunning': 'Ya se está preparando un libro.',
@@ -2305,16 +2307,27 @@ export const es: UiText = {
     confirmIntro: (email: string) =>
       `Se registra con ${email}. Pulse el botón para confirmar esta dirección.`,
     confirmSubmit: 'Confirmar mi dirección',
+    confirmPasswordIntro: (email: string) =>
+      `Se registra con ${email}. Elija su nombre y una contraseña: al enviar, su dirección queda confirmada y su cuenta se abre de inmediato.`,
+    confirmPasswordSubmit: 'Confirmar y abrir mi cuenta',
+    confirmByMail: 'Prefiero recibir un enlace por correo',
+    heldBeforeConfirm:
+      'Por ahora valido las cuentas a mano: tras su confirmación, le escribiré en cuanto su espacio esté abierto.',
+    welcomeToast: 'Su cuenta está abierta. ¡Le damos la bienvenida!',
+    signInTitle: 'Su cuenta está abierta',
+    signInDone: 'Su cuenta está abierta: inicie sesión con la contraseña que acaba de elegir.',
     reviewTitle: 'Dirección confirmada',
     reviewDone:
       'Gracias, su dirección está confirmada. Reviso cada cuenta a mano, normalmente en el día. Recibirá un correo con el enlace para elegir su contraseña.',
-    mailTitle: 'Su cuenta está abierta',
-    mailDone: 'Su cuenta está abierta: el enlace para elegir su contraseña llega a su correo.',
+    mailTitle: 'Su espacio está abierto',
+    mailDone:
+      'Su espacio está abierto: un correo con el enlace para acceder llega a su bandeja. ¿Nada? Revise el correo no deseado.',
     pendingTitle: 'Dirección confirmada',
     pendingDone:
-      'Su dirección está confirmada. Abriré su cuenta lo antes posible y recibirá un correo.',
+      'Su dirección está confirmada. Abriré su cuenta lo antes posible; recibirá entonces un correo con el enlace para elegir su contraseña. Si había escrito una, no se ha conservado.',
     spentTitle: 'Este enlace ya se ha usado',
-    spent: 'Su dirección ya está confirmada: recibirá un correo en cuanto su cuenta esté lista.',
+    spent:
+      'Este enlace ya se ha usado. Si su cuenta está abierta, inicie sesión; si no, recibirá un correo en cuanto esté lista.',
     expiredTitle: 'Este enlace ha caducado',
     expired: 'Un enlace de confirmación vale 24 h. Empiece de nuevo el registro para recibir otro.',
     restart: 'Empezar de nuevo el registro',
@@ -2715,6 +2728,7 @@ export const es: UiText = {
     refusedDone: 'Solicitud rechazada.',
     actions: {
       'signup.approved': 'Inscripción validada, cuenta abierta.',
+      'signup.opened': 'Inscripción abierta automáticamente.',
       'signup.refused': 'Inscripción rechazada.',
       'signup.expired': 'Solicitud de inscripción caducada sin decisión.',
       'signup.dailyCeilingReached': 'Límite diario de inscripciones alcanzado.',
@@ -4475,5 +4489,34 @@ export const es: UiText = {
     siteTakedown: 'Retirada de contenido',
     siteSignups: 'Inscripciones',
     siteAnnouncements: 'Anuncios a los anfitriones',
+  },
+  /* ==== Spec 39: remove what has just appeared, in one gesture. Keep additions inside this block. ==== */
+  removeFromScreen: {
+    title: 'Quitar de la pantalla',
+    titleBeforeReveal: 'Quitar antes de la revelación',
+    hint: 'Las últimas fotos mostradas en el muro. Al tocar «Quitar», la foto desaparece de todas las pantallas al instante.',
+    hintBeforeReveal: 'Estas fotos se guardan para la revelación. Quite las que no quiera mostrar.',
+    empty: 'Todavía no hay nada en pantalla.',
+    emptyBeforeReveal: 'Todavía no hay ninguna foto guardada.',
+    remove: 'Quitar',
+    removed: (author: string) => `Foto de ${author} quitada de la pantalla.`,
+    removedBeforeReveal: (author: string) => `Foto de ${author} quitada de la revelación.`,
+    undo: 'Deshacer',
+    removeFailed: 'No se pudo quitar la foto. Inténtelo de nuevo.',
+    restoreFailed: 'No se pudo volver a poner la foto en pantalla. Inténtelo de nuevo.',
+    moreOptions: 'Más opciones',
+    removeAt: (author: string, time: string) =>
+      `Quitar la foto de ${author}, enviada a las ${time}`,
+    moreOptionsOf: (author: string, time: string) =>
+      `Más opciones para la foto de ${author}, enviada a las ${time}`,
+    newPhotos: (count: number) =>
+      t.count(count, {
+        one: 'Una foto nueva',
+        other: `${t.number(count)} fotos nuevas`,
+      }),
+    rejectTitle: '¿Rechazar esta foto?',
+    rejectBody:
+      'La foto sale del álbum, del libro y del archivo, y su autor la ve como «No seleccionada». No se puede deshacer.',
+    rejectConfirm: 'Rechazar la foto',
   },
 }

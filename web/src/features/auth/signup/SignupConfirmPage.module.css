@@ -1,0 +1,6 @@
+/* Under the intro of the button-only page: quieter than the intro, since it is a heads-up
+   and not the thing the person came to do. */
+.notice {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}

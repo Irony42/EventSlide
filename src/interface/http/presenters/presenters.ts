@@ -1129,6 +1129,8 @@ export const toSignupAnswerDto = (requested: SignupRequested): SignupAnswerDto =
 export const toSignupPreviewDto = (preview: SignupConfirmationPreview): SignupPreviewDto => ({
   state: preview.state,
   maskedEmail: preview.maskedEmail,
+  form: preview.form,
+  terms: preview.terms === null ? null : { url: preview.terms.url, version: preview.terms.version },
 })
 
 export const toSignupConfirmedDto = (confirmed: SignupConfirmed): SignupConfirmedDto => ({

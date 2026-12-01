@@ -33,6 +33,12 @@ export interface ProvisionClientOwnerInput {
   readonly ceilings?: ClientCeilingsInput
   /** The operator who is provisioning, or `null` for the system. Kept on the invitation. */
   readonly createdBy: UserId | null
+  /**
+   * `'signup'`: the owner just proved their mailbox and is about to accept in this same request (spec 37,
+   * ADR 0021). Forwarded to `issueInvitation`, which then sends no mail and hands back the token. Set by
+   * `confirmSignup` only; every other caller leaves it out and sees nothing new.
+   */
+  readonly proof?: 'signup'
 }
 
 export interface ProvisionedClientOwner {
@@ -135,7 +141,7 @@ export const makeProvisionClientOwner =
     audit,
     clock,
   }: ProvisionClientOwnerDeps): ProvisionClientOwner =>
-  async ({ clientName, ownerEmail, locale, ceilings, createdBy }) => {
+  async ({ clientName, ownerEmail, locale, ceilings, createdBy, proof }) => {
     const address = EmailAddress.create(ownerEmail)
     if (!address.ok) return address
 
@@ -189,6 +195,7 @@ export const makeProvisionClientOwner =
         locale: client.locale,
         place: { kind: 'client', clientId: client.id, role: 'owner', name: client.name.value },
         createdBy,
+        ...(proof === undefined ? {} : { proof }),
       })
     } catch (error) {
       await discard()

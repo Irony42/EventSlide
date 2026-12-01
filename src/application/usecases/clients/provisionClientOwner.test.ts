@@ -429,6 +429,24 @@ describe('provisionClientOwner', () => {
       ).toContain('/invite/secret-1')
     })
 
+    it('passes the proof of a signup on, so the invitation is not mailed and the token comes back', async () => {
+      const result = await provision({ proof: 'signup', createdBy: null })
+
+      expect(mailer.sent).toHaveLength(0)
+      expect(result.ok && result.value.invitation).toMatchObject({
+        delivery: 'proven',
+        token: 'secret-1',
+      })
+      expect(tokens.all[0]?.delivery).toBe('mail')
+    })
+
+    it('asks for no proof unless it is given one: the invitation of an operator is mailed', async () => {
+      const result = await provision()
+
+      expect(mailer.sent).toHaveLength(1)
+      expect(result.ok && result.value.invitation.delivery).toBe('mail')
+    })
+
     it('is the same for an address that already has an account', async () => {
       await users.save(aUser({ id: 'user-known', email: OWNER }))
 

@@ -2410,14 +2410,23 @@ export interface SignupAnswerDto {
 export interface SignupPreviewDto {
   readonly state: 'usable' | 'spent' | 'expired'
   readonly maskedEmail: string
+  /**
+   * What the page shows (spec 37): `password` asks for a name and a password and opens the account on the press;
+   * `button` is the button alone (mode `review`, or `open` held by the disk guard: the page does not say which).
+   */
+  readonly form: 'password' | 'button'
+  /** The terms agreed to by opening the account here, or `null` on a box that asks for none. */
+  readonly terms: { readonly url: string; readonly version: string } | null
 }
 
 /**
- * What pressing "Confirm" came to (`POST /api/signup/confirm/:token`). Never a link: the invitation that lets the
- * person choose a password exists only in the mail.
+ * What pressing "Confirm" came to (`POST /api/signup/confirm/:token`). Never a link: when the
+ * invitation goes by mail it is the mail that carries it, and with `signedIn` it never leaves the server.
+ * `signIn` (spec 37): the account is open but the session could not be started; the person signs in with the
+ * password they just chose.
  */
 export interface SignupConfirmedDto {
-  readonly next: 'review' | 'mail' | 'held'
+  readonly next: 'review' | 'mail' | 'held' | 'signedIn' | 'signIn'
 }
 
 /** The three states the console lists (`approving` shows with `pending`: it is still waiting). */
