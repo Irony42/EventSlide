@@ -381,6 +381,9 @@ describe('a suspended client, through the real composition root', () => {
     { method: 'post', path: '/api/events/:eventSlug/preparation/ack', body: { key: 'print' } },
     { method: 'put', path: '/api/events/:eventSlug/preparation/dismiss', body: {} },
     { method: 'delete', path: '/api/events/:eventSlug/preparation/dismiss', body: {} },
+    // The rehearsal (spec 38): starting one. Ending one is the one write that gives data back, so it is
+    // not refused to a frozen client and is named with the own removals below.
+    { method: 'post', path: '/api/events/:eventSlug/preparation/test', body: {} },
     {
       method: 'patch',
       path: '/api/events/:eventSlug/schedule',
@@ -538,7 +541,11 @@ describe('a suspended client, through the real composition root', () => {
    * notifications off (spec 30, lot 4). It only removes a row of theirs, says nothing of whether there
    * was one, and leaving it refused would keep a frozen client's host receiving pushes they asked to stop.
    */
-  const OWN_REMOVALS: readonly string[] = ['DELETE /api/events/:eventSlug/push-subscription']
+  const OWN_REMOVALS: readonly string[] = [
+    'DELETE /api/events/:eventSlug/push-subscription',
+    // Erasing the rehearsal gives data back (spec 38): a frozen client's host may still do it.
+    'DELETE /api/events/:eventSlug/preparation/test',
+  ]
 
   it('refuses every write of a host on a frozen event with 403 client.suspended', async () => {
     const s = await scene()
