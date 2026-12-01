@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { PhotoAuthor } from '../../../domain/photos/photo'
+import { DomainError } from '../../../domain/shared/errors'
 import { asEventId, asGuestId } from '../../../domain/shared/ids'
 import { TEST_SESSION_MS } from '../../../domain/preparation/testSession'
 import { anEvent, atPlus, type EventInput } from '../../testing/builders'
@@ -244,6 +245,40 @@ describe('uploadPhotos: the rehearsal', () => {
     const result = await upload({ eventId: EVENT, author: REAL_GUEST, files: [aFile('real')] })
 
     expect(code(result)).toBe('event.notAcceptingUploads')
+  })
+
+  it('announces nothing when the file was refused, and leaves the session free for another', async () => {
+    seed()
+    const images = new FakeImageProcessor()
+    images.script('invoice', { probeError: DomainError.invalid('image.unsupportedFormat') })
+    const refusing = makeUploadPhotos({
+      events,
+      clients: new FakeClientRepository(),
+      photos,
+      missions: new FakeMissionRepository(photos),
+      challenges: new FakeChallengeRepository(photos),
+      media,
+      imageProcessor: images,
+      hasher: new FakeContentHasher(),
+      bus,
+      clock,
+      ids: new SequentialIdGenerator(),
+      logger: new CapturingLogger(),
+      limits: { maxPixels: 50_000_000 },
+      rehearsal: { preparation, secretTokens },
+    })
+
+    const result = await refusing({
+      eventId: EVENT,
+      author: TEST_GUEST,
+      files: [aFile('invoice')],
+      testToken: TOKEN,
+      authorIsTest: true,
+    })
+
+    expect(result.ok && result.value.outcomes[0]?.kind).toBe('refused')
+    expect(bus.published).toEqual([])
+    expect((await preparation.findTestSession(EVENT))?.photoId).toBeNull()
   })
 
   it('is refused as an expired link when the box has no rehearsal wired', async () => {

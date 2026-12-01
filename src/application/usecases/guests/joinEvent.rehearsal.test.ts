@@ -144,6 +144,23 @@ describe('joinEvent: the rehearsal', () => {
     expect(await guests.findTest(EVENT)).toBeNull()
   })
 
+  it('refuses a rehearsal guest the host revoked: the same refusal as any revoked guest', async () => {
+    seed()
+    const first = await join({ joinCode: CODE, testToken: KEY })
+    if (!first.ok) throw new Error(first.error.code)
+    const stored = await guests.findTest(EVENT)
+    if (stored === null) throw new Error('fixture')
+    await guests.save(stored.revoke(AT))
+
+    const again = await join({
+      joinCode: CODE,
+      testToken: KEY,
+      deviceToken: deviceTokenFor(EVENT, first.value.guestId),
+    })
+
+    expect(code(again)).toBe('guest.revoked')
+  })
+
   it('refuses an expired key, at the very instant of its expiry', async () => {
     seed()
     clock.advance(TEST_SESSION_MS - 1)

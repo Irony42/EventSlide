@@ -222,30 +222,27 @@ export const makeJoinEvent = ({
 
     const now = clock.now()
     const existing = await guests.findTest(event.id)
-    let guest: Guest
-    if (existing === null) {
-      const created = Guest.create(
-        { eventId: event.id, displayName: null, isTest: true },
-        ids.guestId(),
-        now,
-      )
-      if (!created.ok) return created
-      guest = created.value
-    } else {
-      // Already arrived: the same phone coming back is the same guest, anybody else is a used link.
+    // Already arrived: the same phone coming back is the same guest, anybody else is a used link.
+    const returning = (guest: Guest): Result<Guest, DomainError> => {
       const claims = input.deviceToken === undefined ? null : tokens.verify(input.deviceToken, now)
-      if (claims === null || !claims.ok || claims.value.guestId !== existing.id) {
-        return err(DomainError.gone(TEST_TOKEN_INVALID))
-      }
-      guest = existing.touch(now)
+      return claims !== null && claims.ok && claims.value.guestId === guest.id
+        ? ok(guest.touch(now))
+        : err(DomainError.gone(TEST_TOKEN_INVALID))
     }
+    const arrived: Result<Guest, DomainError> =
+      existing === null
+        ? Guest.create({ eventId: event.id, displayName: null, isTest: true }, ids.guestId(), now)
+        : returning(existing)
+    if (!arrived.ok) return arrived
+    const guest = arrived.value
 
     const ceilings = await ceilingsOf(clients, event)
     const notice = privacyNoticeUnder(event, ceilings, operatorName)
     // The host's own helper is not asked to read the guests' notice before a test photograph.
     const acknowledged = guest.acknowledgeNotice(notice, notice.revision, now)
-    await guests.save(acknowledged.ok ? acknowledged.value : guest)
-    const saved = acknowledged.ok ? acknowledged.value : guest
+    if (!acknowledged.ok) return acknowledged
+    const saved = acknowledged.value
+    await guests.save(saved)
     bus.publish({ type: 'preparation.testChanged', eventId: event.id })
 
     return ok({

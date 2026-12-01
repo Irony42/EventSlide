@@ -15,6 +15,7 @@ import { CapturingLogger } from '../../testing/capturingLogger'
 import { FakeAnnouncementRepository } from '../../testing/fakeAnnouncementRepository'
 import { FakeChallengeRepository } from '../../testing/fakeChallengeRepository'
 import { FakeClientRepository } from '../../testing/fakeClientRepository'
+import { FakeEventRepository } from '../../testing/fakeEventRepository'
 import { FakeGuestbookRepository } from '../../testing/fakeGuestbookRepository'
 import { FakeClipJobRepository } from '../../testing/fakeClipJobRepository'
 import { FakeGuestbookVoiceRepository } from '../../testing/fakeGuestbookVoiceRepository'
@@ -452,6 +453,26 @@ describe('getPhotoMedia: the wall’s bytes', () => {
     const { asViewer } = await setup('draft')
 
     expect((await asViewer('real', { kind: 'moderator', userId: OWNER })).ok).toBe(true)
+  })
+
+  it('serves nobody the photograph of an event that is gone', async () => {
+    const s = await rehearsalScene()
+    const made = await s.seedRehearsal()
+    const gone = makeGetPhotoMedia({
+      photos: s.photos,
+      media: new InMemoryMediaStore(),
+      events: new FakeEventRepository(),
+      clock: s.clock,
+    })
+
+    const result = await gone({
+      eventId: REHEARSAL_EVENT,
+      photoId: asPhotoId(made.photoId),
+      variant: 'display',
+      viewer: { kind: 'public' },
+    })
+
+    expect(!result.ok && result.error.code).toBe('photo.notFound')
   })
 
   it('serves a live wall both, as it always served a published photograph', async () => {
