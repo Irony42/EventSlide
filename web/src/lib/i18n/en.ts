@@ -4196,6 +4196,33 @@ export const en: UiText = {
     },
   },
 
+  /* The preparation checklist of a draft (spec 38). */
+  preparation: {
+    title: 'Preparation',
+    count: (done: number, total: number) => `${done} of ${total}`,
+    lines: {
+      appearance: 'Choose the look',
+      moderation: 'Choose who sees the photos first',
+      print: 'Print or save the QR code',
+      wall: 'Open the wall on a screen',
+      test: 'Send a test photo',
+      moderator: 'Invite a moderator',
+    },
+    optional: 'Optional',
+    todo: 'To do',
+    done: 'Done',
+    doneOn: (when: string) => `Done on ${when}`,
+    keepAppearance: 'Keep this one',
+    keepModeration: 'Keep this setting',
+    hide: 'Hide the list',
+    reopen: 'Reopen preparation',
+    fold: 'Fold up',
+    allReady: 'Everything is ready for your evening',
+    review: 'Review the list',
+    remaining: (count: number) =>
+      count === 1 ? '1 thing left to check' : `${count} things left to check`,
+  },
+
   eventMenu: {
     label: 'Event menu',
     tabBar: 'Event navigation',

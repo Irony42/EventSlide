@@ -1,0 +1,158 @@
+/**
+ * The preparation checklist (spec 38): a list of lines with a box each, inside the "Maintenant" card of a
+ * draft. One column, lines at least a touch target high, buttons that wrap: it holds at 360 px with no
+ * table. The box is drawn with a tick, and the state is also said in words beside it, so a state is never
+ * carried by colour alone.
+ */
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: var(--leading-tight);
+}
+
+.count {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  min-width: 0;
+}
+
+.box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--accent-contrast);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.item[data-state='done'] .box {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.body {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.optional {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.status {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+/* The one line that moves within the page, and the agreement buttons: drawn as the links beside them. */
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+/* The folded card: one line, with the way to unfold it. */
+.folded {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-height: var(--touch-min);
+  margin: 0;
+}
+
+.foldedBox {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1;
+}
+
+@media (max-width: 47.99rem) {
+  .actions,
+  .actions > * {
+    inline-size: 100%;
+  }
+}

@@ -4981,6 +4981,33 @@ export const fr = {
     },
   },
 
+  /* The preparation checklist of a draft (spec 38). */
+  preparation: {
+    title: 'Préparation',
+    count: (done: number, total: number) => `${done} sur ${total}`,
+    lines: {
+      appearance: 'Choisir l’apparence',
+      moderation: 'Choisir qui voit les photos en premier',
+      print: 'Imprimer ou enregistrer le QR code',
+      wall: 'Ouvrir le mur sur un écran',
+      test: 'Envoyer une photo de test',
+      moderator: 'Inviter un modérateur',
+    },
+    optional: 'Facultatif',
+    todo: 'À faire',
+    done: 'Fait',
+    doneOn: (when: string) => `Fait le ${when}`,
+    keepAppearance: 'Garder celle-ci',
+    keepModeration: 'Garder ce réglage',
+    hide: 'Masquer la liste',
+    reopen: 'Rouvrir la préparation',
+    fold: 'Replier',
+    allReady: 'Tout est prêt pour votre soirée',
+    review: 'Revoir la liste',
+    remaining: (count: number) =>
+      count === 1 ? 'Il reste 1 chose à vérifier' : `Il reste ${count} choses à vérifier`,
+  },
+
   eventMenu: {
     label: 'Menu de la soirée',
     tabBar: 'Navigation de la soirée',

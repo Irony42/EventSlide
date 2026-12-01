@@ -60,6 +60,7 @@ import type {
   ModerationDecision,
   ModerationPhotoDto,
   PhotoStatus,
+  PreparationDto,
   PrivacyNoticeDto,
   PrivacyNoticeState,
   PublicEventDto,
@@ -931,6 +932,28 @@ export const aSessionUser = (overrides: Partial<CurrentUserDto> = {}): CurrentUs
 })
 
 /**
+ * The preparation checklist of a draft with nothing done (spec 38): five required lines and the optional
+ * moderator line, in the server's order. A test states what it changes.
+ */
+export const aPreparation = (overrides: Partial<PreparationDto> = {}): PreparationDto => ({
+  items: [
+    { key: 'appearance', state: 'todo', doneAt: null, optional: false },
+    { key: 'moderation', state: 'todo', doneAt: null, optional: false },
+    { key: 'print', state: 'todo', doneAt: null, optional: false },
+    { key: 'wall', state: 'todo', doneAt: null, optional: false },
+    { key: 'test', state: 'todo', doneAt: null, optional: false },
+    { key: 'moderator', state: 'todo', doneAt: null, optional: true },
+  ],
+  doneCount: 0,
+  requiredCount: 5,
+  allDone: false,
+  dismissed: false,
+  collapsed: false,
+  test: { state: 'none', expiresAt: null },
+  ...overrides,
+})
+
+/**
  * A complete fake `Api`.
  *
  * Every method resolves to an empty-but-valid DTO, so a test states only the responses
@@ -1115,6 +1138,11 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   unhighlightPhoto: vi.fn(async () => undefined),
   preselectHighlights: vi.fn(async () => ({ added: 0 })),
   highlights: vi.fn(async () => ({ count: 0 })),
+  // The checklist of a draft with nothing done yet (spec 38).
+  preparation: vi.fn(async () => aPreparation()),
+  acknowledgePreparation: vi.fn(async (_slug: string, key) => ({ key })),
+  dismissPreparation: vi.fn(async () => undefined),
+  reopenPreparation: vi.fn(async () => undefined),
   // No archive yet: the server's own answer, so a test of the band states only what it cares about.
   albumExport: vi.fn(async (): Promise<AlbumExportDto> => {
     throw new ApiError(404, 'export.notFound')
