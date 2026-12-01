@@ -3,13 +3,7 @@ import { asClientId, asEventId } from '../../../domain/shared/ids'
 import type { AuditRecorder } from '../../ports/auditLog'
 import type { SignupRepository } from '../../ports/signupRepository'
 import { aClient } from '../../testing/builders'
-import {
-  aForm,
-  buildSignupScene,
-  DATABASE_DISK_PATH,
-  MEDIA_DISK_PATH,
-  PUBLIC_URL,
-} from '../../testing/signupScene'
+import { aForm, buildSignupScene, MEDIA_DISK_PATH, PUBLIC_URL } from '../../testing/signupScene'
 import { makeConfirmSignup } from './confirmSignup'
 import { makeRequestSignup } from './requestSignup'
 
@@ -162,6 +156,7 @@ describe('confirmSignup: what can go wrong after the account exists', () => {
 
   const confirmWith = (scene: Scene, signups: Partial<SignupRepository>) =>
     makeConfirmSignup({
+      ...scene.confirmDeps,
       mode: 'open',
       signups: {
         peekConfirmation: scene.signups.peekConfirmation.bind(scene.signups),
@@ -170,16 +165,6 @@ describe('confirmSignup: what can go wrong after the account exists', () => {
         finalize: scene.signups.finalize.bind(scene.signups),
         ...signups,
       },
-      secrets: scene.secrets,
-      provisionClientOwner: scene.provisionClientOwner,
-      clients: scene.clients,
-      disk: scene.disk,
-      mediaDiskPath: MEDIA_DISK_PATH,
-      otherDiskPaths: [DATABASE_DISK_PATH],
-      minFreeDiskBytes: 1_000_000_000,
-      notify: scene.notify,
-      clock: scene.clock,
-      logger: scene.logger,
     })
 
   it('answers held, logs the client id and tells the operator when finalize says no', async () => {
@@ -267,20 +252,7 @@ describe('confirmSignup: what can go wrong after the account exists', () => {
       },
       { flush: async () => undefined },
     )
-    const confirm = makeConfirmSignup({
-      mode: 'review',
-      signups: scene.signups,
-      secrets: scene.secrets,
-      provisionClientOwner: scene.provisionClientOwner,
-      clients: scene.clients,
-      disk: scene.disk,
-      mediaDiskPath: MEDIA_DISK_PATH,
-      otherDiskPaths: [DATABASE_DISK_PATH],
-      minFreeDiskBytes: 0,
-      notify: slow,
-      clock: scene.clock,
-      logger: scene.logger,
-    })
+    const confirm = makeConfirmSignup({ ...scene.confirmDeps, mode: 'review', notify: slow })
 
     const result = await confirm({ token })
 

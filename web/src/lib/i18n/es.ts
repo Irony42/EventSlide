@@ -2715,6 +2715,7 @@ export const es: UiText = {
     refusedDone: 'Solicitud rechazada.',
     actions: {
       'signup.approved': 'Inscripción validada, cuenta abierta.',
+      'signup.opened': 'Inscripción abierta automáticamente.',
       'signup.refused': 'Inscripción rechazada.',
       'signup.expired': 'Solicitud de inscripción caducada sin decisión.',
       'signup.dailyCeilingReached': 'Límite diario de inscripciones alcanzado.',

@@ -2638,6 +2638,7 @@ export const en: UiText = {
     refusedDone: 'Request refused.',
     actions: {
       'signup.approved': 'Signup approved, account opened.',
+      'signup.opened': 'Signup opened automatically.',
       'signup.refused': 'Signup refused.',
       'signup.expired': 'Signup request expired with no decision.',
       'signup.dailyCeilingReached': 'Daily signup ceiling reached.',

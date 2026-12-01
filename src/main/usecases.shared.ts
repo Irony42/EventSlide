@@ -20,6 +20,7 @@ import {
   type NotifyTakedown,
 } from '../application/usecases/notices/notifyTakedown'
 import { EmailAddress } from '../domain/users/emailAddress'
+import { makeAcceptInvitation } from '../application/usecases/auth/acceptInvitation'
 import { makeIssueInvitation } from '../application/usecases/auth/issueInvitation'
 import { makeVerifySecondFactor } from '../application/usecases/auth/verifySecondFactor'
 import { makeRecordEngagement } from '../application/usecases/stats/recordEngagement'
@@ -78,6 +79,31 @@ export const invitationIssuer = (adapters: Adapters, policy: UseCasePolicy) =>
     clock: adapters.clock,
     logger: adapters.logger,
     publicUrl: policy.publicUrl,
+  })
+
+/**
+ * The acceptance of an invitation, built once for its two callers: the invitee's own route and, since spec 37,
+ * the signup confirmation, which accepts in the request that proved the mailbox. One composition, so what is
+ * written (the terms, the welcome mail, the host's notice) is the same whichever way the account was born.
+ */
+export const invitationAcceptor = (
+  adapters: Adapters,
+  policy: UseCasePolicy,
+  invitationNotice: Pick<NotifyInvitationAccepted, 'notify'>,
+) =>
+  makeAcceptInvitation({
+    ...invitationReaders(adapters),
+    users: adapters.users,
+    hasher: adapters.passwordHasher,
+    acceptance: adapters.invitationAcceptance,
+    ids: adapters.ids,
+    clock: adapters.clock,
+    terms: policy.termsOfUse,
+    mailer: adapters.mailer,
+    signupMode: policy.signup.mode,
+    welcome: policy.signup.welcome,
+    logger: adapters.logger,
+    onAccepted: invitationNotice.notify,
   })
 
 /** The one erasure of an account, shared by the operator's route and the person's own. */

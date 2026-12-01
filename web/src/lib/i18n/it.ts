@@ -2690,6 +2690,7 @@ export const it: UiText = {
     refusedDone: 'Richiesta rifiutata.',
     actions: {
       'signup.approved': 'Iscrizione approvata, account aperto.',
+      'signup.opened': 'Iscrizione aperta automaticamente.',
       'signup.refused': 'Iscrizione rifiutata.',
       'signup.expired': 'Richiesta di iscrizione scaduta senza decisione.',
       'signup.dailyCeilingReached': 'Limite giornaliero di iscrizioni raggiunto.',

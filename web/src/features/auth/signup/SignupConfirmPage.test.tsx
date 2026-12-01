@@ -70,7 +70,12 @@ describe('SignupConfirmPage', () => {
   it('says so when the link was already spent, with no button', async () => {
     render(
       fakeApi({
-        signupPreview: vi.fn(async () => ({ state: 'spent' as const, maskedEmail: 'x' })),
+        signupPreview: vi.fn(async () => ({
+          state: 'spent' as const,
+          maskedEmail: 'x',
+          form: 'button' as const,
+          terms: null,
+        })),
       }),
     )
 
@@ -81,7 +86,12 @@ describe('SignupConfirmPage', () => {
   it('offers to start again when the link expired', async () => {
     render(
       fakeApi({
-        signupPreview: vi.fn(async () => ({ state: 'expired' as const, maskedEmail: 'x' })),
+        signupPreview: vi.fn(async () => ({
+          state: 'expired' as const,
+          maskedEmail: 'x',
+          form: 'button' as const,
+          terms: null,
+        })),
       }),
     )
     await userEvent.click(await screen.findByRole('link', { name: fr.signup.restart }))
