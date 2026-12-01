@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { aForm, buildSignupScene } from '../../../application/testing/signupScene'
+import { aForm, buildSignupScene, CHOSEN } from '../../../application/testing/signupScene'
+import { EmailAddress } from '../../../domain/users/emailAddress'
 import type { SignupMode } from '../../../domain/signups/signupMode'
 import { CSRF_HEADER } from '../middleware/csrf'
-import { anonymousCaller } from '../testing/signIn'
+import { anonymousCaller, csrfTokenFrom, setCookies, signInByAddress } from '../testing/signIn'
 import { testHttpConfig } from '../testing/middlewareHarness'
 import { buildServerHarness } from '../testing/serverHarness'
 import type { HttpConfig } from '../types'
@@ -12,6 +13,12 @@ import type { HttpConfig } from '../types'
  * one, the CSRF gate, the per-hour limiter, the headers of the confirmation namespace and the switch.
  * The use cases are the real ones over the fakes, so what these defend is what the visitor can observe.
  */
+
+const emailOf = (raw: string): EmailAddress => {
+  const parsed = EmailAddress.create(raw)
+  if (!parsed.ok) throw new Error('invalid fixture')
+  return parsed.value
+}
 
 const FORM = {
   email: 'lea@example.test',
@@ -47,6 +54,7 @@ const build = (
       requestSignup: scene.requestSignup,
       previewSignupConfirmation: scene.preview,
       confirmSignup: scene.confirm,
+      authenticateUser: signInByAddress({ 'planted@example.test': 'user-planted' }),
     },
   })
   return { scene, app: harness.app }
@@ -258,9 +266,26 @@ describe('GET /api/signup/confirm/:token', () => {
     const second = await get(`/api/signup/confirm/${token}`)
 
     expect(first.status).toBe(200)
-    expect(first.body).toEqual({ state: 'usable', maskedEmail: 'l•••@example.test' })
+    expect(first.body).toEqual({
+      state: 'usable',
+      maskedEmail: 'l•••@example.test',
+      form: 'button',
+      terms: null,
+    })
     expect(second.body).toEqual(first.body)
     expect(scene.signups.all[0]?.status).toBe('unconfirmed')
+  })
+
+  it('says which form the page shows: the password form in mode open, the button when the disk holds it back', async () => {
+    const { app, scene, token } = await link('open')
+    const { get } = await visitor(app)
+
+    expect((await get(`/api/signup/confirm/${token}`)).body).toMatchObject({ form: 'password' })
+
+    scene.disk.set('/data/media', 0)
+    const held = await get(`/api/signup/confirm/${token}`)
+    expect(held.body).toMatchObject({ form: 'button' })
+    expect(JSON.stringify(held.body)).not.toMatch(/disk|space/i)
   })
 
   it('keeps the token out of every cache and out of every referrer, and out of the index', async () => {
@@ -328,6 +353,132 @@ describe('POST /api/signup/confirm/:token', () => {
     expect(response.body).toEqual({ next: 'mail' })
     expect(scene.signups.all[0]?.status).toBe('approved')
     expect(JSON.stringify(response.body)).not.toContain('http')
+  })
+
+  describe('with a name and a password (spec 37)', () => {
+    const SESSION_COOKIE = 'es_session'
+    const cookieNamed = (headers: Record<string, unknown>, name: string) =>
+      setCookies(headers).find((cookie) => cookie.startsWith(`${name}=`))
+
+    it('opens the account in this request: next signedIn, a fresh session and a fresh CSRF token', async () => {
+      const { app, scene, token } = await link('open')
+      const { post, csrf } = await visitor(app)
+
+      const response = await post(`/api/signup/confirm/${token}`, CHOSEN)
+
+      expect(response.status).toBe(200)
+      expect(response.body).toEqual({ next: 'signedIn' })
+      expect(cookieNamed(response.headers, SESSION_COOKIE)).toBeTruthy()
+      expect(csrfTokenFrom(response.headers)).not.toBe(csrf)
+      expect(await scene.users.findByEmail(emailOf('lea@example.test'))).not.toBeNull()
+      expect(response.headers['cache-control']).toBe('no-store')
+    })
+
+    it('never puts the address, the name, the password or a link in the answer', async () => {
+      const { app, token } = await link('open')
+      const { post } = await visitor(app)
+
+      const response = await post(`/api/signup/confirm/${token}`, CHOSEN)
+
+      const text = JSON.stringify(response.body)
+      for (const secret of ['lea@', CHOSEN.password, CHOSEN.displayName, 'http', '/invite']) {
+        expect(text).not.toContain(secret)
+      }
+    })
+
+    it('replaces a session planted before it, so a fixated id does not survive', async () => {
+      const { app, token } = await link('open')
+      const { agent, csrf } = await visitor(app)
+      const planted = await agent
+        .post('/api/auth/login')
+        .set(CSRF_HEADER, csrf)
+        .send({ email: 'planted@example.test', password: 'peu-importe-ici' })
+      expect(cookieNamed(planted.headers, SESSION_COOKIE)).toBeTruthy()
+
+      const response = await agent
+        .post(`/api/signup/confirm/${token}`)
+        .set(CSRF_HEADER, csrfTokenFrom(planted.headers))
+        .send(CHOSEN)
+
+      expect(response.body).toEqual({ next: 'signedIn' })
+      expect(cookieNamed(response.headers, SESSION_COOKIE)).toBeTruthy()
+      expect(cookieNamed(response.headers, SESSION_COOKIE)).not.toBe(
+        cookieNamed(planted.headers, SESSION_COOKIE),
+      )
+    })
+
+    it('answers 400 with the domain code for a password the policy refuses, starts no session and spends nothing', async () => {
+      const { app, scene, token } = await link('open')
+      const { post } = await visitor(app)
+
+      const refused = await post(`/api/signup/confirm/${token}`, { ...CHOSEN, password: 'court' })
+
+      expect(refused.status).toBe(400)
+      expect(refused.body.error.code).toBe('password.tooShort')
+      expect(cookieNamed(refused.headers, SESSION_COOKIE)).toBeUndefined()
+      expect(scene.signups.all[0]?.status).toBe('unconfirmed')
+      expect((await post(`/api/signup/confirm/${token}`, CHOSEN)).body).toEqual({
+        next: 'signedIn',
+      })
+    })
+
+    it('starts no session for any answer but signedIn', async () => {
+      const held = await link('open')
+      held.scene.disk.set('/data/media', 0)
+      const heldResponse = await (
+        await visitor(held.app)
+      ).post(`/api/signup/confirm/${held.token}`, CHOSEN)
+      expect(heldResponse.body).toEqual({ next: 'held' })
+      expect(cookieNamed(heldResponse.headers, SESSION_COOKIE)).toBeUndefined()
+
+      const review = await link('review')
+      const reviewResponse = await (
+        await visitor(review.app)
+      ).post(`/api/signup/confirm/${review.token}`, CHOSEN)
+      expect(reviewResponse.body).toEqual({ next: 'review' })
+      expect(cookieNamed(reviewResponse.headers, SESSION_COOKIE)).toBeUndefined()
+      expect(review.scene.hashed).toHaveLength(0)
+    })
+
+    it('answers an empty body and an acceptTerms-only body like the button alone', async () => {
+      const { app, token } = await link('open')
+      const { post } = await visitor(app)
+
+      const response = await post(`/api/signup/confirm/${token}`, { acceptTerms: true })
+
+      expect(response.body).toEqual({ next: 'mail' })
+      expect(cookieNamed(response.headers, SESSION_COOKIE)).toBeUndefined()
+    })
+
+    it('refuses a stray field, a half form and an oversized body', async () => {
+      const { app, token } = await link('open')
+      const { post } = await visitor(app)
+
+      expect((await post(`/api/signup/confirm/${token}`, { ...CHOSEN, admin: true })).status).toBe(
+        400,
+      )
+      expect(
+        (await post(`/api/signup/confirm/${token}`, { password: CHOSEN.password })).status,
+      ).toBe(400)
+      expect(
+        (await post(`/api/signup/confirm/${token}`, { ...CHOSEN, displayName: 'x'.repeat(5_000) }))
+          .status,
+      ).toBe(413)
+    })
+
+    it('answers a second press 404 and opens no second account', async () => {
+      const { app, scene, token } = await link('open')
+      const { post, agent } = await visitor(app)
+
+      const first = await post(`/api/signup/confirm/${token}`, CHOSEN)
+      const again = await agent
+        .post(`/api/signup/confirm/${token}`)
+        .set(CSRF_HEADER, csrfTokenFrom(first.headers))
+        .send(CHOSEN)
+
+      expect(again.status).toBe(404)
+      expect(scene.provisioned).toHaveLength(1)
+    })
   })
 
   it('answers held when the disk guard keeps the request back', async () => {

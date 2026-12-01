@@ -944,6 +944,24 @@ export const signupRequestBody = z.strictObject({
 })
 
 /**
+ * Pressing the button of a signup confirmation page (spec 37, ADR 0021). The body is **optional**:
+ *
+ * - `{}` (or none): the button alone, which is the whole of what the route took before. In mode `open` the
+ *   invitation then goes by mail ("I would rather get a link by e-mail"); in mode `review` it is the only form.
+ * - `{ displayName, password, acceptTerms? }`: the person chooses their name and password on the page that proves
+ *   their mailbox. Bounded in length only; the rules are the domain's (the invitation's own). `strictObject`:
+ *   an unknown field is a malformed body, not a thing to ignore.
+ */
+export const signupConfirmBody = z.union([
+  z.strictObject({ acceptTerms: z.boolean().optional() }),
+  z.strictObject({
+    password: z.string().min(1).max(1_000),
+    displayName: z.string().min(1).max(200),
+    acceptTerms: z.boolean().optional(),
+  }),
+])
+
+/**
  * The token of an invitation link, from the path. Bounded far above the 43 characters a real
  * one has and far below anything that costs to hash. **Parsed with `safeParse` by the routes,
  * which answer anything else with the same `invitation.notFound` an unknown link gets**: a
