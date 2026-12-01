@@ -4419,4 +4419,30 @@ export const it: UiText = {
     siteSignups: 'Iscrizioni',
     siteAnnouncements: 'Annunci agli ospitanti',
   },
+  /* ==== Spec 39: remove what has just appeared, in one gesture. Keep additions inside this block. ==== */
+  removeFromScreen: {
+    title: 'Rimuovi dallo schermo',
+    titleBeforeReveal: 'Rimuovi prima della rivelazione',
+    hint: 'Le ultime foto mostrate sul muro. Toccando «Rimuovi», la foto scompare da tutti gli schermi all’istante.',
+    hintBeforeReveal:
+      'Queste foto sono conservate per la rivelazione. Rimuova quelle che non vuole mostrare.',
+    empty: 'Ancora niente sullo schermo.',
+    emptyBeforeReveal: 'Ancora nessuna foto conservata.',
+    remove: 'Rimuovi',
+    removed: (author: string) => `Foto di ${author} rimossa dallo schermo.`,
+    undo: 'Annulla',
+    removeFailed: 'Non è stato possibile rimuovere la foto. Riprovi.',
+    restoreFailed: 'Non è stato possibile rimettere la foto sullo schermo. Riprovi.',
+    moreOptions: 'Altre opzioni',
+    moreOptionsOf: (author: string) => `Altre opzioni per la foto di ${author}`,
+    newPhotos: (count: number) =>
+      t.count(count, {
+        one: 'Una nuova foto',
+        other: `${t.number(count)} nuove foto`,
+      }),
+    rejectTitle: 'Rifiutare questa foto?',
+    rejectBody:
+      'La foto esce dall’album, dal libro e dall’archivio, e l’autore la vede come «Non selezionata». Non si può annullare.',
+    rejectConfirm: 'Rifiuta la foto',
+  },
 }

@@ -4501,4 +4501,30 @@ export const de: UiText = {
     siteSignups: 'Anmeldungen',
     siteAnnouncements: 'Ankündigungen an Gastgeber',
   },
+  /* ==== Spec 39: remove what has just appeared, in one gesture. Keep additions inside this block. ==== */
+  removeFromScreen: {
+    title: 'Vom Bildschirm entfernen',
+    titleBeforeReveal: 'Vor der Enthüllung entfernen',
+    hint: 'Die zuletzt auf der Wand gezeigten Fotos. Ein Tipp auf „Entfernen“ nimmt ein Foto sofort von allen Bildschirmen.',
+    hintBeforeReveal:
+      'Diese Fotos werden für die Enthüllung aufbewahrt. Entfernen Sie die, die Sie nicht zeigen möchten.',
+    empty: 'Noch nichts auf dem Bildschirm.',
+    emptyBeforeReveal: 'Noch kein Foto aufbewahrt.',
+    remove: 'Entfernen',
+    removed: (author: string) => `Foto von ${author} vom Bildschirm entfernt.`,
+    undo: 'Rückgängig',
+    removeFailed: 'Das Foto konnte nicht entfernt werden. Versuchen Sie es erneut.',
+    restoreFailed: 'Das Foto konnte nicht wieder angezeigt werden. Versuchen Sie es erneut.',
+    moreOptions: 'Weitere Optionen',
+    moreOptionsOf: (author: string) => `Weitere Optionen für das Foto von ${author}`,
+    newPhotos: (count: number) =>
+      t.count(count, {
+        one: 'Ein neues Foto',
+        other: `${t.number(count)} neue Fotos`,
+      }),
+    rejectTitle: 'Dieses Foto ablehnen?',
+    rejectBody:
+      'Das Foto verschwindet aus Album, Buch und Archiv, und der Absender sieht es als „Nicht ausgewählt“. Das lässt sich nicht rückgängig machen.',
+    rejectConfirm: 'Foto ablehnen',
+  },
 }

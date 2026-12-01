@@ -5,7 +5,7 @@ import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { photoLabels } from '../photoLabels'
 import type { ModerationDecision, ModerationPhotoDto } from '../../../lib/api/dto'
 import { decisionWording, inDisplayOrder } from './decisionWording'
-import { HighlightToggle } from './HighlightToggle'
+import { HighlightToggle } from '../../../app/HighlightToggle'
 import styles from './PhotoLightbox.module.css'
 
 /**

@@ -5145,6 +5145,32 @@ export const fr = {
     siteSignups: 'Inscriptions',
     siteAnnouncements: 'Annonces aux hôtes',
   },
+  /* ==== Spec 39: remove what has just appeared, in one gesture. Keep additions inside this block. ==== */
+  removeFromScreen: {
+    title: 'Retirer de l’écran',
+    titleBeforeReveal: 'Retirer avant le dévoilement',
+    hint: 'Les dernières photos montrées sur le mur. Toucher « Retirer » la fait disparaître de tous les écrans à l’instant.',
+    hintBeforeReveal:
+      'Ces photos sont gardées pour le dévoilement. Retirez celles que vous ne voulez pas montrer.',
+    empty: 'Rien à l’écran pour l’instant.',
+    emptyBeforeReveal: 'Aucune photo gardée pour l’instant.',
+    remove: 'Retirer',
+    removed: (author: string) => `Photo de ${author} retirée de l’écran.`,
+    undo: 'Annuler',
+    removeFailed: 'La photo n’a pas pu être retirée. Réessayez.',
+    restoreFailed: 'La photo n’a pas pu être remise à l’écran. Réessayez.',
+    moreOptions: 'Plus d’options',
+    moreOptionsOf: (author: string) => `Plus d’options pour la photo de ${author}`,
+    newPhotos: (count: number) =>
+      t.count(count, {
+        one: 'Une nouvelle photo',
+        other: `${t.number(count)} nouvelles photos`,
+      }),
+    rejectTitle: 'Refuser cette photo ?',
+    rejectBody:
+      'La photo sort de l’album, du livre et de l’archive, et son auteur la voit « Non retenue ». Cela ne s’annule pas.',
+    rejectConfirm: 'Refuser la photo',
+  },
 } as const
 
 /**

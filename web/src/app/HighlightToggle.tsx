@@ -1,5 +1,5 @@
-import { Button } from '../../../design-system/components/Button'
-import { useTranslations } from '../../../lib/i18n/useTranslations'
+import { Button } from '../design-system/components/Button'
+import { useTranslations } from '../lib/i18n/useTranslations'
 
 export interface HighlightToggleProps {
   readonly highlighted: boolean

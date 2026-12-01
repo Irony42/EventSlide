@@ -1,0 +1,245 @@
+import { useEffect, useId, useRef, useState } from 'react'
+import { Button } from '../design-system/components/Button'
+import { ConfirmDialog } from '../design-system/components/ConfirmDialog'
+import { Dialog } from '../design-system/components/Dialog'
+import { cx } from '../design-system/classNames'
+import { useTranslations } from '../lib/i18n/useTranslations'
+import type { ModerationPhotoDto } from '../lib/api/dto'
+import { HighlightToggle } from './HighlightToggle'
+import styles from './OnScreenRemover.module.css'
+
+/**
+ * How long the grid stays as it is after a finger leaves it (spec 39).
+ *
+ * A photograph arriving while a thumb is on its way to "Retirer" would slide another one under
+ * it. The grid is held from the touch to this long after the lift, and a click, which ends the
+ * gesture, releases it at once.
+ */
+export const HOLD_AFTER_LIFT_MS = 400
+
+/**
+ * The photos that just went up, each with its own "Retirer" (spec 39; surface: the host and
+ * the moderator, with a thumb).
+ *
+ * Shared by the event page and the phone console, so the gesture is the same where the host
+ * looks first and where they moderate. What it does **not** do: read anything, decide anything,
+ * judge which photos qualify. It is handed the photos and tells its owner which one was meant,
+ * by identifier, never by position: the grid may have moved by the time the press lands.
+ *
+ * - The picture is not a button. A control wide enough to hit while scrolling past a screenful
+ *   of photographs takes photographs down; the button below it is the only way in, 48 px high.
+ * - No confirmation: the owner's "Annuler" is the net, and a dialog costs the second a host
+ *   does not have.
+ * - Refusing is one step further, behind "Plus d'options", because a refusal cannot be undone
+ *   and the thumb that took a photo off the screen at 23 h must not be able to do it by accident.
+ */
+
+export interface OnScreenRemoverProps {
+  readonly title: string
+  readonly hint: string
+  readonly emptyText: string
+  /** The photos to offer, newest first. Judged by nobody here. */
+  readonly photos: readonly ModerationPhotoDto[]
+  /** `strip` is the console's sideways row; `grid` is the event page's two (or four) columns. */
+  readonly variant?: 'grid' | 'strip'
+  /** A decision is in flight and the owner takes one at a time: the buttons wait. */
+  readonly busy?: boolean
+  readonly onRemove: (photo: ModerationPhotoDto) => void
+  /** Present: "Plus d'options" offers the refusal, behind its own confirmation. */
+  readonly onReject?: (photo: ModerationPhotoDto) => void
+  /** Present: "Plus d'options" shows the host's star. */
+  readonly onToggleHighlight?: (photo: ModerationPhotoDto) => void
+}
+
+export function OnScreenRemover({
+  title,
+  hint,
+  emptyText,
+  photos,
+  variant = 'grid',
+  busy = false,
+  onRemove,
+  onReject,
+  onToggleHighlight,
+}: OnScreenRemoverProps) {
+  const t = useTranslations()
+  const titleId = useId()
+  const authorOf = (photo: ModerationPhotoDto) => photo.authorName ?? t.moderation.anonymousInName
+
+  /** The grid as it was when a finger came down, or `null` while it follows the photos. */
+  const [held, setHeld] = useState<readonly ModerationPhotoDto[] | null>(null)
+  const release = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const clearRelease = () => {
+    if (release.current !== null) clearTimeout(release.current)
+    release.current = null
+  }
+  useEffect(() => clearRelease, [])
+
+  const hold = () => {
+    clearRelease()
+    setHeld((current) => current ?? photos)
+  }
+  const letGoSoon = () => {
+    clearRelease()
+    release.current = setTimeout(() => setHeld(null), HOLD_AFTER_LIFT_MS)
+  }
+  const letGoNow = () => {
+    clearRelease()
+    setHeld(null)
+  }
+
+  const shown = held ?? photos
+  const arrivals = held === null ? 0 : photos.filter((p) => !held.some((h) => h.id === p.id)).length
+
+  /** By id, so a photo that leaves while its dialog is open closes it instead of acting on nothing. */
+  const [openId, setOpenId] = useState<string | null>(null)
+  const open = photos.find((photo) => photo.id === openId) ?? null
+  const [rejecting, setRejecting] = useState<ModerationPhotoDto | null>(null)
+
+  const remove = (photo: ModerationPhotoDto) => {
+    letGoNow()
+    onRemove(photo)
+  }
+
+  return (
+    <section
+      className={cx(styles['remover'], variant === 'strip' && styles['strip'])}
+      aria-labelledby={titleId}
+    >
+      <h2 id={titleId} className={styles['title']}>
+        {title}
+      </h2>
+      {shown.length === 0 ? (
+        <p className={styles['hint']}>{emptyText}</p>
+      ) : (
+        <>
+          <p className={styles['hint']}>{hint}</p>
+          {arrivals === 0 ? null : (
+            <p className={styles['pill']} role="status">
+              {t.removeFromScreen.newPhotos(arrivals)}
+            </p>
+          )}
+          <div className={styles['body']}>
+            <ul
+              className={styles['list']}
+              onPointerDown={hold}
+              onPointerUp={letGoSoon}
+              onPointerCancel={letGoSoon}
+            >
+              {shown.map((photo) => (
+                <li key={photo.id} className={styles['card']}>
+                  <div className={styles['frame']}>
+                    <img
+                      className={styles['image']}
+                      src={photo.thumbUrl}
+                      alt={t.moderation.photoAlt(authorOf(photo))}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    {photo.kind === 'clip' ? (
+                      <span className={styles['badge']}>
+                        {photo.durationMs === null
+                          ? t.moderation.videoBadge
+                          : t.moderation.videoLength(Math.round(photo.durationMs / 1_000))}
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className={styles['author']}>{authorOf(photo)}</p>
+                  <Button
+                    variant="danger"
+                    size="lg"
+                    block
+                    disabled={busy}
+                    aria-label={t.moderation.hidePhoto(authorOf(photo))}
+                    onClick={() => remove(photo)}
+                  >
+                    {t.removeFromScreen.remove}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    block
+                    aria-label={t.removeFromScreen.moreOptionsOf(authorOf(photo))}
+                    onClick={() => setOpenId(photo.id)}
+                  >
+                    {t.removeFromScreen.moreOptions}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
+      )}
+
+      <Dialog
+        open={open !== null}
+        title={open === null ? '' : t.moderation.photoOf(authorOf(open))}
+        onClose={() => setOpenId(null)}
+        footer={
+          open === null ? null : (
+            <>
+              {onToggleHighlight === undefined ? null : (
+                <HighlightToggle
+                  size="lg"
+                  highlighted={open.highlighted === true}
+                  onToggle={() => onToggleHighlight(open)}
+                />
+              )}
+              <Button
+                variant="danger"
+                size="lg"
+                block
+                disabled={busy}
+                aria-label={t.moderation.hidePhoto(authorOf(open))}
+                onClick={() => {
+                  setOpenId(null)
+                  remove(open)
+                }}
+              >
+                {t.removeFromScreen.remove}
+              </Button>
+              {onReject === undefined ? null : (
+                <Button
+                  variant="ghost"
+                  size="lg"
+                  block
+                  onClick={() => {
+                    setOpenId(null)
+                    setRejecting(open)
+                  }}
+                >
+                  {t.moderation.rejectPhoto(authorOf(open))}
+                </Button>
+              )}
+            </>
+          )
+        }
+      >
+        {open === null ? null : (
+          <img
+            className={styles['large']}
+            src={open.displayUrl}
+            alt={
+              open.caption === null
+                ? t.moderation.photoAlt(authorOf(open))
+                : t.moderation.photoAltWithCaption(open.caption, authorOf(open))
+            }
+            decoding="async"
+          />
+        )}
+      </Dialog>
+
+      <ConfirmDialog
+        open={rejecting !== null}
+        title={t.removeFromScreen.rejectTitle}
+        description={t.removeFromScreen.rejectBody}
+        confirmLabel={t.removeFromScreen.rejectConfirm}
+        onConfirm={() => {
+          if (rejecting !== null) onReject?.(rejecting)
+          setRejecting(null)
+        }}
+        onCancel={() => setRejecting(null)}
+      />
+    </section>
+  )
+}
