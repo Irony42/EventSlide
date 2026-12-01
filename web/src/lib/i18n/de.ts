@@ -2332,17 +2332,27 @@ export const de: UiText = {
     confirmIntro: (email: string) =>
       `Sie registrieren sich mit ${email}. Drücken Sie den Knopf, um diese Adresse zu bestätigen.`,
     confirmSubmit: 'Meine Adresse bestätigen',
+    confirmPasswordIntro: (email: string) =>
+      `Sie registrieren sich mit ${email}. Wählen Sie Ihren Namen und ein Passwort: Mit dem Absenden wird Ihre Adresse bestätigt und Ihr Konto sofort eröffnet.`,
+    confirmPasswordSubmit: 'Bestätigen und mein Konto eröffnen',
+    confirmByMail: 'Ich bekomme lieber einen Link per E-Mail',
+    heldBeforeConfirm:
+      'Ich prüfe die Konten im Moment von Hand: Nach Ihrer Bestätigung schreibe ich Ihnen, sobald Ihr Bereich eröffnet ist.',
+    welcomeToast: 'Ihr Konto ist eröffnet. Willkommen!',
+    signInTitle: 'Ihr Konto ist eröffnet',
+    signInDone: 'Ihr Konto ist eröffnet: Melden Sie sich mit dem soeben gewählten Passwort an.',
     reviewTitle: 'Adresse bestätigt',
     reviewDone:
       'Danke, Ihre Adresse ist bestätigt. Ich prüfe jedes Konto von Hand, in der Regel am selben Tag. Sie erhalten eine E-Mail mit dem Link, um Ihr Passwort zu wählen.',
-    mailTitle: 'Ihr Konto ist eröffnet',
-    mailDone: 'Ihr Konto ist eröffnet: Der Link, um Ihr Passwort zu wählen, kommt in Ihr Postfach.',
+    mailTitle: 'Ihr Bereich ist eröffnet',
+    mailDone:
+      'Ihr Bereich ist eröffnet: Eine E-Mail mit dem Link für den Zugang kommt in Ihr Postfach. Nichts erhalten? Prüfen Sie den Spam-Ordner.',
     pendingTitle: 'Adresse bestätigt',
     pendingDone:
-      'Ihre Adresse ist bestätigt. Ich eröffne Ihr Konto so bald wie möglich, Sie erhalten eine E-Mail.',
+      'Ihre Adresse ist bestätigt. Ich eröffne Ihr Konto so bald wie möglich; Sie erhalten dann eine E-Mail mit dem Link, um Ihr Passwort zu wählen. Falls Sie schon eines eingegeben hatten, wurde es nicht gespeichert.',
     spentTitle: 'Dieser Link wurde schon benutzt',
     spent:
-      'Ihre Adresse ist also bereits bestätigt: Sie erhalten eine E-Mail, sobald Ihr Konto bereit ist.',
+      'Dieser Link wurde bereits verwendet. Wenn Ihr Konto eröffnet ist, melden Sie sich an; andernfalls erhalten Sie eine E-Mail, sobald es bereit ist.',
     expiredTitle: 'Dieser Link ist abgelaufen',
     expired:
       'Ein Bestätigungslink gilt 24 Stunden. Beginnen Sie die Registrierung neu, um einen neuen zu erhalten.',

@@ -2347,18 +2347,28 @@ export const fr = {
     confirmIntro: (email: string) =>
       `Vous vous inscrivez avec ${email}. Appuyez sur le bouton pour confirmer cette adresse.`,
     confirmSubmit: 'Confirmer mon adresse',
+    confirmPasswordIntro: (email: string) =>
+      `Vous vous inscrivez avec ${email}. Choisissez votre nom et un mot de passe\u00a0: en validant, votre adresse est confirmée et votre compte s’ouvre tout de suite.`,
+    confirmPasswordSubmit: 'Confirmer et ouvrir mon compte',
+    confirmByMail: 'Je préfère recevoir un lien par e-mail',
+    heldBeforeConfirm:
+      'Je valide les comptes à la main pour l’instant\u00a0: après votre confirmation, je vous écris dès que votre espace est ouvert.',
+    welcomeToast: 'Votre compte est ouvert. Bienvenue\u00a0!',
+    signInTitle: 'Votre compte est ouvert',
+    signInDone:
+      'Votre compte est ouvert\u00a0: connectez-vous avec le mot de passe que vous venez de choisir.',
     reviewTitle: 'Adresse confirmée',
     reviewDone:
       'Merci, votre adresse est confirmée. Je valide chaque compte à la main, en général dans la journée. Vous recevrez un mail avec le lien pour choisir votre mot de passe.',
-    mailTitle: 'Votre compte est ouvert',
+    mailTitle: 'Votre espace est ouvert',
     mailDone:
-      'Votre compte est ouvert\u00a0: le lien pour choisir votre mot de passe arrive dans votre boîte.',
+      'Votre espace est ouvert\u00a0: un e-mail avec le lien pour y accéder arrive dans votre boîte. Rien reçu\u00a0? Vérifiez les indésirables.',
     pendingTitle: 'Adresse confirmée',
     pendingDone:
-      'Votre adresse est confirmée. J’ouvre votre compte dès que possible, vous recevrez un mail.',
+      'Votre adresse est confirmée. J’ouvre votre compte dès que possible\u00a0; vous recevrez alors un e-mail avec le lien pour choisir votre mot de passe. Si vous en aviez saisi un, il n’a pas été conservé.',
     spentTitle: 'Ce lien a déjà servi',
     spent:
-      'Votre adresse est donc déjà confirmée\u00a0: vous recevrez un mail dès que votre compte est prêt.',
+      'Ce lien a déjà servi. Si votre compte est ouvert, connectez-vous\u00a0; sinon, vous recevrez un e-mail dès qu’il est prêt.',
     expiredTitle: 'Ce lien a expiré',
     expired:
       'Un lien de confirmation vaut 24 h. Recommencez l’inscription pour en recevoir un nouveau.',

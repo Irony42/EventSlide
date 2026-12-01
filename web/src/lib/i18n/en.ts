@@ -2234,17 +2234,27 @@ export const en: UiText = {
     confirmIntro: (email: string) =>
       `You are signing up with ${email}. Press the button to confirm this address.`,
     confirmSubmit: 'Confirm my address',
+    confirmPasswordIntro: (email: string) =>
+      `You are signing up with ${email}. Choose your name and a password: when you submit, your address is confirmed and your account opens right away.`,
+    confirmPasswordSubmit: 'Confirm and open my account',
+    confirmByMail: 'I would rather get a link by e-mail',
+    heldBeforeConfirm:
+      'I check accounts by hand for now: after you confirm, I will write to you as soon as your space is open.',
+    welcomeToast: 'Your account is open. Welcome!',
+    signInTitle: 'Your account is open',
+    signInDone: 'Your account is open: sign in with the password you just chose.',
     reviewTitle: 'Address confirmed',
     reviewDone:
       'Thank you, your address is confirmed. I check every account by hand, usually within the day. You will get an e-mail with the link to choose your password.',
-    mailTitle: 'Your account is open',
-    mailDone: 'Your account is open: the link to choose your password is on its way to your inbox.',
+    mailTitle: 'Your space is open',
+    mailDone:
+      'Your space is open: an e-mail with the link to get in is on its way to your inbox. Nothing there? Check your spam.',
     pendingTitle: 'Address confirmed',
     pendingDone:
-      'Your address is confirmed. I will open your account as soon as I can, and you will get an e-mail.',
+      'Your address is confirmed. I will open your account as soon as I can; you will then get an e-mail with the link to choose your password. If you typed one, it was not kept.',
     spentTitle: 'This link has already been used',
     spent:
-      'So your address is already confirmed: you will get an e-mail as soon as your account is ready.',
+      'This link has already been used. If your account is open, sign in; otherwise you will get an e-mail as soon as it is ready.',
     expiredTitle: 'This link has expired',
     expired: 'A confirmation link is valid for 24 h. Start the sign-up again to get a new one.',
     restart: 'Start the sign-up again',
