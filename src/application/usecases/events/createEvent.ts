@@ -13,6 +13,7 @@ import type { ClientRepository } from '../../ports/clientRepository'
 import type { Clock } from '../../ports/clock'
 import type { EventRepository } from '../../ports/eventRepository'
 import type { IdGenerator } from '../../ports/idGenerator'
+import type { PreparationRepository } from '../../ports/preparationRepository'
 import type { UserRepository } from '../../ports/userRepository'
 import { allocateJoinCode } from './allocateJoinCode'
 
@@ -126,6 +127,11 @@ export interface CreateEventDeps {
    * because `JoinCode.create` accepts the whole range on the way back in.
    */
   readonly joinCodeLength: number
+  /**
+   * The preparation checklist (spec 38): a model chosen at the creation is the host's word on
+   * "who sees the photographs first", and ticks that line. Absent in a composition with no checklist.
+   */
+  readonly preparation?: Pick<PreparationRepository, 'acknowledge'>
 }
 
 export type CreateEvent = (input: CreateEventInput) => Promise<Result<Event, DomainError>>
@@ -268,6 +274,7 @@ export const makeCreateEvent =
     slugSuffix,
     allowCustomSlugs,
     joinCodeLength,
+    preparation,
   }: CreateEventDeps): CreateEvent =>
   async (input) => {
     // First, for the reason written on `resolveClient`: who may ask comes before what they
@@ -364,6 +371,10 @@ export const makeCreateEvent =
       resolved.value.ceilings,
     )
     if (!stored.ok) return stored
+
+    if (input.template !== undefined) {
+      await preparation?.acknowledge(created.value.id, 'moderation', now)
+    }
 
     // Nothing is announced. The bus is subscribed per event by phones and projectors
     // that cannot yet be watching an event which did not exist a moment ago.

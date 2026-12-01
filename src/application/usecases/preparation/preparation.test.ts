@@ -1,0 +1,204 @@
+import { describe, expect, it } from 'vitest'
+import { asEventId, asUserId } from '../../../domain/shared/ids'
+import { AT, anEvent, atPlus, aUser } from '../../testing/builders'
+import { FakeClock } from '../../testing/fakeClock'
+import { FakeEventRepository } from '../../testing/fakeEventRepository'
+import { FakeMembershipRepository } from '../../testing/fakeMembershipRepository'
+import { FakePreparationRepository } from '../../testing/fakePreparationRepository'
+import { FakeUserRepository } from '../../testing/fakeUserRepository'
+import { makeAcknowledgePreparation } from './acknowledgePreparation'
+import { makeGetPreparation } from './getPreparation'
+import { makeMarkWallSeen } from './markWallSeen'
+import { makeSetPreparationDismissed } from './setPreparationDismissed'
+
+const WEDDING = asEventId('evt-wedding')
+const OWNER = asUserId('user-host')
+const MODERATOR = asUserId('user-mod')
+const STRANGER = asUserId('user-stranger')
+
+const scene = async (eventOptions: Parameters<typeof anEvent>[0] = {}) => {
+  const clock = new FakeClock(AT)
+  const events = new FakeEventRepository()
+  const users = new FakeUserRepository()
+  const memberships = new FakeMembershipRepository({ users })
+  const preparation = new FakePreparationRepository().withEvents(WEDDING)
+  users.seed(
+    aUser({ id: OWNER, email: 'hote@example.test' }),
+    aUser({ id: MODERATOR, email: 'mod@example.test' }),
+    aUser({ id: STRANGER, email: 'x@example.test' }),
+  )
+  memberships.seed({ eventId: WEDDING, userId: OWNER, role: 'owner', grantedAt: AT })
+  events.seed(
+    anEvent({ id: 'evt-wedding', ownerId: 'user-host', status: 'draft', ...eventOptions }),
+  )
+  const deps = { events, memberships, preparation, clock }
+  return {
+    clock,
+    events,
+    memberships,
+    preparation,
+    get: makeGetPreparation(deps),
+    acknowledge: makeAcknowledgePreparation(deps),
+    dismiss: makeSetPreparationDismissed(deps),
+    markWallSeen: makeMarkWallSeen({ preparation, clock }),
+  }
+}
+
+describe('getPreparation', () => {
+  it('reads an untouched draft as nothing done', async () => {
+    const { get } = await scene()
+    const result = await get({ eventId: WEDDING, actorId: OWNER })
+    expect(result.ok && result.value.doneCount).toBe(0)
+    expect(result.ok && result.value.requiredCount).toBe(4)
+  })
+
+  it('ticks a line from the date the repository kept', async () => {
+    const { get, preparation } = await scene()
+    await preparation.acknowledge(WEDDING, 'print', atPlus(5_000))
+    const result = await get({ eventId: WEDDING, actorId: OWNER })
+    expect(result.ok && result.value.items.find((i) => i.key === 'print')).toMatchObject({
+      state: 'done',
+      doneAt: atPlus(5_000),
+    })
+  })
+
+  it('ticks the moderator line once a moderator is a member, pending or not', async () => {
+    const { get, memberships } = await scene()
+    memberships.seed({ eventId: WEDDING, userId: MODERATOR, role: 'moderator', grantedAt: AT })
+    const result = await get({ eventId: WEDDING, actorId: OWNER })
+    expect(result.ok && result.value.items.find((i) => i.key === 'moderator')?.state).toBe('done')
+  })
+
+  it('reads the look and the moderation mode from the event', async () => {
+    const { get } = await scene({ settings: { moderation: 'auto' } })
+    const result = await get({ eventId: WEDDING, actorId: OWNER })
+    expect(result.ok && result.value.items.find((i) => i.key === 'moderator')?.state).toBe('hidden')
+  })
+
+  it('folds once the start time has passed, at the server clock', async () => {
+    const { get, clock } = await scene({ startsAt: atPlus(60_000) })
+    const before = await get({ eventId: WEDDING, actorId: OWNER })
+    clock.advance(120_000)
+    const after = await get({ eventId: WEDDING, actorId: OWNER })
+    expect([before.ok && before.value.collapsed, after.ok && after.value.collapsed]).toEqual([
+      false,
+      true,
+    ])
+  })
+
+  it('answers a moderator and a stranger as an event that is not there', async () => {
+    const { get, memberships } = await scene()
+    memberships.seed({ eventId: WEDDING, userId: MODERATOR, role: 'moderator', grantedAt: AT })
+    for (const actorId of [MODERATOR, STRANGER]) {
+      const result = await get({ eventId: WEDDING, actorId })
+      expect(!result.ok && result.error.code).toBe('event.notFound')
+    }
+  })
+
+  it('answers an unknown event as not found', async () => {
+    const { get } = await scene()
+    const result = await get({ eventId: asEventId('nobody'), actorId: OWNER })
+    expect(!result.ok && result.error.code).toBe('event.notFound')
+  })
+
+  it('answers an event the operator took down as not found', async () => {
+    const { get, events } = await scene()
+    await events.setTakenDown(WEDDING, AT)
+    const result = await get({ eventId: WEDDING, actorId: OWNER })
+    expect(!result.ok && result.error.code).toBe('event.notFound')
+  })
+
+  it('still reads for a suspended client', async () => {
+    const { get } = await scene({ clientSuspendedAt: AT })
+    expect((await get({ eventId: WEDDING, actorId: OWNER })).ok).toBe(true)
+  })
+})
+
+describe('acknowledgePreparation', () => {
+  it.each(['appearance', 'moderation', 'print'] as const)(
+    'records the %s fact at the server clock',
+    async (key) => {
+      const { acknowledge, preparation } = await scene()
+      const result = await acknowledge({ eventId: WEDDING, actorId: OWNER, key })
+      expect(result.ok).toBe(true)
+      const record = await preparation.find(WEDDING)
+      expect(
+        [record.appearanceAckAt, record.moderationAckAt, record.printOpenedAt].filter(
+          (date) => date !== null,
+        ),
+      ).toEqual([AT])
+    },
+  )
+
+  it('keeps the first date when asked again', async () => {
+    const { acknowledge, preparation, clock } = await scene()
+    await acknowledge({ eventId: WEDDING, actorId: OWNER, key: 'print' })
+    clock.advance(60_000)
+    await acknowledge({ eventId: WEDDING, actorId: OWNER, key: 'print' })
+    expect((await preparation.find(WEDDING)).printOpenedAt).toEqual(AT)
+  })
+
+  it.each(['wall', 'moderator', 'test', '', 3, null, undefined])(
+    'refuses the key %s: only the three a host may state',
+    async (key) => {
+      const { acknowledge, preparation } = await scene()
+      const result = await acknowledge({ eventId: WEDDING, actorId: OWNER, key })
+      expect(!result.ok && result.error.code).toBe('preparation.keyInvalid')
+      expect((await preparation.find(WEDDING)).wallSeenAt).toBeNull()
+    },
+  )
+
+  it('answers a moderator as not found and records nothing', async () => {
+    const { acknowledge, preparation, memberships } = await scene()
+    memberships.seed({ eventId: WEDDING, userId: MODERATOR, role: 'moderator', grantedAt: AT })
+    const result = await acknowledge({ eventId: WEDDING, actorId: MODERATOR, key: 'print' })
+    expect(!result.ok && result.error.code).toBe('event.notFound')
+    expect((await preparation.find(WEDDING)).printOpenedAt).toBeNull()
+  })
+
+  it('refuses a write of a suspended client', async () => {
+    const { acknowledge } = await scene({ clientSuspendedAt: AT })
+    const result = await acknowledge({ eventId: WEDDING, actorId: OWNER, key: 'print' })
+    expect(!result.ok && result.error.code).toBe('client.suspended')
+  })
+})
+
+describe('setPreparationDismissed', () => {
+  it('hides the list, then shows it again, keeping the facts', async () => {
+    const { dismiss, acknowledge, get } = await scene()
+    await acknowledge({ eventId: WEDDING, actorId: OWNER, key: 'print' })
+
+    await dismiss({ eventId: WEDDING, actorId: OWNER, dismissed: true })
+    const hidden = await get({ eventId: WEDDING, actorId: OWNER })
+    expect(hidden.ok && hidden.value.dismissed).toBe(true)
+    expect(hidden.ok && hidden.value.items.find((i) => i.key === 'print')?.state).toBe('done')
+
+    await dismiss({ eventId: WEDDING, actorId: OWNER, dismissed: false })
+    const shown = await get({ eventId: WEDDING, actorId: OWNER })
+    expect(shown.ok && shown.value.dismissed).toBe(false)
+  })
+
+  it('is the owner’s only', async () => {
+    const { dismiss, preparation, memberships } = await scene()
+    memberships.seed({ eventId: WEDDING, userId: MODERATOR, role: 'moderator', grantedAt: AT })
+    const result = await dismiss({ eventId: WEDDING, actorId: MODERATOR, dismissed: true })
+    expect(!result.ok && result.error.code).toBe('event.notFound')
+    expect((await preparation.find(WEDDING)).dismissedAt).toBeNull()
+  })
+
+  it('refuses a write of a suspended client', async () => {
+    const { dismiss } = await scene({ clientSuspendedAt: AT })
+    const result = await dismiss({ eventId: WEDDING, actorId: OWNER, dismissed: true })
+    expect(!result.ok && result.error.code).toBe('client.suspended')
+  })
+})
+
+describe('markWallSeen', () => {
+  it('records the wall seen once, with the first date', async () => {
+    const { markWallSeen, preparation, clock } = await scene()
+    await markWallSeen(WEDDING)
+    clock.advance(60_000)
+    await markWallSeen(WEDDING)
+    expect((await preparation.find(WEDDING)).wallSeenAt).toEqual(AT)
+  })
+})
