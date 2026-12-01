@@ -202,9 +202,11 @@ describe('EventPage', () => {
       'href',
       '/admin/events/camille-et-sacha/print',
     )
-    const wall = within(now).getByRole('link', { name: fr.preparation.lines.wall })
-    expect(wall).toHaveAttribute('target', '_blank')
-    expect(wall).toHaveAccessibleDescription(fr.about.opensInNewTab)
+    // A draft's wall exists only while a rehearsal is open: the line leads to the guide that opens it.
+    expect(within(now).getByRole('link', { name: fr.preparation.lines.wall })).toHaveAttribute(
+      'href',
+      '/admin/events/camille-et-sacha/test',
+    )
     expect(within(now).getByRole('button', { name: fr.admin.goLive })).toBeVisible()
   })
 
@@ -707,7 +709,7 @@ describe('EventPage', () => {
     expect(await statusInHeader(fr.admin.statusDraft)).toBeVisible()
   })
 
-  it('offers the screen from a draft, in a new tab, from the menu and from the steps', async () => {
+  it('offers the screen from a draft, in a new tab, from the menu, and the guide that opens it from the steps', async () => {
     const api = fakeApi({ getEvent: vi.fn(async () => anEventDto({ status: 'draft' })) })
 
     renderPage(api)
@@ -719,7 +721,7 @@ describe('EventPage', () => {
     expect(wall).toHaveTextContent(fr.eventMenu.newTab)
     expect(await screen.findByRole('link', { name: fr.preparation.lines.wall })).toHaveAttribute(
       'href',
-      '/e/camille-et-sacha/display',
+      '/admin/events/camille-et-sacha/test',
     )
   })
 
