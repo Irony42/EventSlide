@@ -1015,7 +1015,12 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   confirmPasswordReset: vi.fn(async () => undefined),
   // The one answer a signup gets whatever the address; a test about the busy day overrides it.
   requestSignup: vi.fn(async () => ({ status: 'sent' as const })),
-  signupPreview: vi.fn(async () => ({ state: 'usable' as const, maskedEmail: 'l•••@example.org' })),
+  signupPreview: vi.fn(async () => ({
+    state: 'usable' as const,
+    maskedEmail: 'l•••@example.org',
+    form: 'button' as const,
+    terms: null,
+  })),
   confirmSignup: vi.fn(async () => ({ next: 'mail' as const })),
   revokeOtherSessions: vi.fn(async () => undefined),
   markTourSeen: vi.fn(async () => undefined),
