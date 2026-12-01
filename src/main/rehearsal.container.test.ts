@@ -167,7 +167,9 @@ describe('the rehearsal, through the real composition root', () => {
       decision: 'publish',
       actor: { kind: 'host', userId: s.ownerId },
     })
-    const wall = await request(s.booted.app).get(`/api/events/${s.slug}/wall`)
+    const wall = await request(s.booted.app)
+      .get(`/api/events/${s.slug}/wall`)
+      .query({ audience: 'room' })
     expect(wall.status, JSON.stringify(wall.body)).toBe(200)
     expect(wall.body.preparation).toBe(true)
     expect(wall.body.items.map((item: { id: string }) => item.id)).toEqual([photoId])
@@ -252,7 +254,9 @@ describe('the rehearsal, through the real composition root', () => {
       actor: { kind: 'host', userId: s.ownerId },
     })
 
-    const room = await request(s.booted.app).get(`/api/events/${s.slug}/wall`)
+    const room = await request(s.booted.app)
+      .get(`/api/events/${s.slug}/wall`)
+      .query({ audience: 'room' })
     const feed = await request(s.booted.app)
       .get(`/api/events/${s.slug}/wall`)
       .query({ audience: 'guests' })
@@ -284,7 +288,7 @@ describe('the rehearsal, through the real composition root', () => {
   it('leaves no row and no file when the host confirms, and keeps the dated fact', async () => {
     const s = await scene()
     await s.phone()
-    await request(s.booted.app).get(`/api/events/${s.slug}/wall`)
+    await request(s.booted.app).get(`/api/events/${s.slug}/wall`).query({ audience: 'room' })
 
     const ended = await s.booted.usecases.endTestSession({ eventId: s.eventId, actorId: s.ownerId })
 

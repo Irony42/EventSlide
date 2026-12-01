@@ -10,6 +10,8 @@ import { FakeGuestbookRepository } from '../../testing/fakeGuestbookRepository'
 import { FakeGuestRepository } from '../../testing/fakeGuestRepository'
 import { FakeMissionRepository } from '../../testing/fakeMissionRepository'
 import { FakePhotoRepository } from '../../testing/fakePhotoRepository'
+import { FakePreparationRepository } from '../../testing/fakePreparationRepository'
+import { asEventId } from '../../../domain/shared/ids'
 
 const SECOND = 1000
 const MINUTE = 60 * SECOND
@@ -20,12 +22,14 @@ describe('getWallPlaylist: the announcements', () => {
   let events: FakeEventRepository
   let announcements: FakeAnnouncementRepository
   let clock: FakeClock
+  let preparation: FakePreparationRepository
   let getWallPlaylist: GetWallPlaylist
 
   beforeEach(() => {
     events = new FakeEventRepository()
     announcements = new FakeAnnouncementRepository()
     clock = new FakeClock(AT)
+    preparation = new FakePreparationRepository().withEvents(asEventId('event-1'))
     const photos = new FakePhotoRepository()
     getWallPlaylist = makeGetWallPlaylist({
       events,
@@ -36,6 +40,7 @@ describe('getWallPlaylist: the announcements', () => {
       challenges: new FakeChallengeRepository(photos),
       announcements,
       clock,
+      preparation,
     })
   })
 
@@ -78,6 +83,7 @@ describe('getWallPlaylist: the announcements', () => {
 
   it('never shows a draft’s announcement: its wall is the preparation mode (spec 38), which shows none', async () => {
     open('draft')
+    await preparation.startTestSession(asEventId('event-1'), 'digest', at(20 * MINUTE))
     announcements.seed(card({ id: 'now', at: at(-5 * SECOND) }))
 
     const result = await getWallPlaylist({
@@ -85,6 +91,7 @@ describe('getWallPlaylist: the announcements', () => {
       layout: null,
       slideIntervalMs: null,
       windowSize: null,
+      audience: 'room',
     })
 
     expect(result.ok && [result.value.preparation, result.value.announcements]).toEqual([

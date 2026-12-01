@@ -31,8 +31,9 @@ day a reader forgets it.
 3. **"The wall seen" is the server's observation.** The public stream stayed open past its first heartbeat (15 s): a real
    screen, not a missed click. No route lets a client claim it.
 4. **The wall of a draft is served in a preparation mode** (`servesWallPreparation`, a draft only): a fixed banner, no real
-   photograph (a draft accepts none), and the rehearsal's photograph alone. It exposes what a guest would see at the opening
-   (the name, the look, the QR) and nothing more. The heartbeat asks the rule again, so an event that goes `live` switches
+   photograph (a draft accepts none), and the rehearsal's photograph alone. It is served **only while a rehearsal is open**
+   (else the 404 of an unknown event: no enumeration of drafts) and carries **no join code or link**. It exposes the name and
+   the look, nothing more. The heartbeat asks the rule again, so an event that goes `live` switches
    without reconnecting and an archived one cuts.
 5. **The rehearsal's key is narrow.** A token of 128 random bits, valid 20 minutes, one per session; the server keeps only its
    SHA-256. It is valid for the event that issued it, one arrival and one photograph. It grants **no read access**. The
@@ -68,6 +69,7 @@ day a reader forgets it.
 
 - The wall of a draft answers where it used to answer 404. It is gated by the status and exposes no photograph but the
   rehearsal's, and only while a session is open, but its address is now reachable before the opening.
+- An operator's `offboardClient` does not erase a rehearsal itself: it relies on the sweep (within one minute).
 - A rehearsal photograph exists in the database for up to 21 minutes, and in a backup taken in that window until the first
   start-up after a restore.
 - Every new reader of `photos` or `guests` has to take a side on `is_test`, or the guard fails.

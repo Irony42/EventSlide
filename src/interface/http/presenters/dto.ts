@@ -425,7 +425,7 @@ export interface WallResponseDto {
    * read. That is recorded in docs/SECURITY.md, and the mitigation is the one a host
    * already has — rotate the code.
    */
-  readonly joinCode: string
+  readonly joinCode?: string
   /**
    * The absolute link the QR on the projector encodes, built from `PUBLIC_URL`.
    *
@@ -442,7 +442,7 @@ export interface WallResponseDto {
    * was the one surface printing the QR a guest actually scans, and the one inventing its
    * own answer.
    */
-  readonly joinUrl: string
+  readonly joinUrl?: string
   /**
    * Whether the room may still be told to send photos: `acceptsGuests(status)`, which is a
    * live event and nothing else.

@@ -1092,6 +1092,8 @@ export const createContainer = async (
     secondFactors: adapters.secondFactors,
     // Narrowed by `HttpDeps` to `seenBy`: the one read `GET /api/auth/me` makes.
     tours: adapters.tours,
+    // Narrowed by `HttpDeps` to `findTestSession`: whether a rehearsal is open (spec 38).
+    preparation: adapters.preparation,
     authenticateGuest: usecases.authenticateGuest,
     // Narrowed by `HttpDeps` to the one fact the HTTP layer publishes.
     mailer,

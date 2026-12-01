@@ -4,7 +4,7 @@ import { STEP_UP_LIFETIME_MS, isStampFresh } from '../../../domain/users/secondF
 import { canOperateSite } from '../../../domain/users/siteRole'
 import { DomainError } from '../../../domain/shared/errors'
 import { Slug } from '../../../domain/shared/slug'
-import { asUserId } from '../../../domain/shared/ids'
+import { asUserId, type EventId } from '../../../domain/shared/ids'
 import { INACTIVE_AUTH_STATE, type AuthState } from '../../../application/ports/userRepository'
 import { asyncHandler } from './asyncHandler'
 import { sendError } from '../presenters/send'
@@ -662,6 +662,16 @@ export const deferToHostSurface = (
   })
 
 /**
+ * Whether a rehearsal is open for the event now (spec 38): a session that has not expired. A draft's wall,
+ * its stream and its media are served in preparation mode only then; otherwise they are the same 404 as an
+ * event that does not exist, so nobody can enumerate which slugs are drafts.
+ */
+export const rehearsalIsOpen = async (deps: HttpDeps, eventId: EventId): Promise<boolean> => {
+  const session = (await deps.preparation?.findTestSession(eventId)) ?? null
+  return session !== null && session.expiresAt.getTime() > deps.clock.now().getTime()
+}
+
+/**
  * Resolves the event for a public route (the wall, the join lookup) without requiring
  * any principal. Still refuses an event that does not serve its wall, so the public
  * read path cannot reach a draft or archived event at all.
@@ -692,7 +702,9 @@ export const resolvePublicEvent = (
     const served =
       event !== null &&
       ((options.suspended === 'visible' ? event.servesWall() : event.servesPublicWall()) ||
-        (options.preparation === true && event.servesWallPreparation()))
+        (options.preparation === true &&
+          event.servesWallPreparation() &&
+          (await rehearsalIsOpen(deps, event.id))))
     if (!event || !served) {
       sendError(res, DomainError.notFound('event.notFound'))
       return

@@ -313,7 +313,7 @@ describe('getWallPlaylist: the rehearsal', () => {
   it('serves a draft in preparation mode: the rehearsal’s photograph alone, and nothing of the evening', async () => {
     const { ask, made } = await setup('draft')
 
-    const view = await ask()
+    const view = await ask('room')
 
     expect(view.ok && view.value.preparation).toBe(true)
     expect(view.ok && view.value.playlist.items).toEqual([made.photoId])
@@ -356,7 +356,7 @@ describe('getWallPlaylist: the rehearsal', () => {
   it('shows nothing of a rehearsal photograph that nobody has published', async () => {
     const { ask } = await setup('draft', 'pending')
 
-    const view = await ask()
+    const view = await ask('room')
 
     expect(view.ok && view.value.playlist.items).toEqual([])
   })
@@ -364,10 +364,10 @@ describe('getWallPlaylist: the rehearsal', () => {
   it('records the wall serving the photograph, once per photograph', async () => {
     const { s, ask } = await setup('draft')
 
-    await ask()
+    await ask('room')
     const first = (await s.preparation.find(REHEARSAL_EVENT)).testWallServedAt
     s.clock.advance(60_000)
-    await ask()
+    await ask('room')
 
     expect(first).toEqual(AT)
     expect((await s.preparation.find(REHEARSAL_EVENT)).testWallServedAt).toEqual(AT)
@@ -375,7 +375,7 @@ describe('getWallPlaylist: the rehearsal', () => {
 
   it('records nothing when it serves no rehearsal photograph, nor for a guest’s feed', async () => {
     const pending = await setup('draft', 'pending')
-    await pending.ask()
+    await pending.ask('room')
     expect((await pending.s.preparation.find(REHEARSAL_EVENT)).testWallServedAt).toBeNull()
 
     const live = await setup('live')
@@ -391,12 +391,12 @@ describe('getWallPlaylist: the rehearsal', () => {
         clientSuspendedAt: AT,
       }),
     )
-    const refused = await suspended.ask()
+    const refused = await suspended.ask('room')
     expect(!refused.ok && refused.error.code).toBe('event.notFound')
 
     const gone = await setup('draft')
     await gone.s.events.setTakenDown(REHEARSAL_EVENT, AT)
-    const hidden = await gone.ask()
+    const hidden = await gone.ask('room')
     expect(!hidden.ok && hidden.error.code).toBe('event.notFound')
   })
 
@@ -404,15 +404,15 @@ describe('getWallPlaylist: the rehearsal', () => {
     const { s, ask } = await setup('live')
     s.events.seed(anEvent({ id: 'evt-wedding', slug: 'camille-et-sacha', status: 'archived' }))
 
-    const view = await ask()
+    const view = await ask('room')
 
     expect(!view.ok && view.error.code).toBe('event.notFound')
   })
 })
 
 describe('getPhotoMedia: the wall’s bytes', () => {
-  const setup = async (status: 'draft' | 'live') => {
-    const s = await rehearsalScene({ status })
+  const setup = async (status: 'draft' | 'live', settings = {}) => {
+    const s = await rehearsalScene({ status, settings })
     const made = await s.seedRehearsal()
     const realHash = digestOf('c')
     s.photos.seed(
@@ -443,6 +443,16 @@ describe('getPhotoMedia: the wall’s bytes', () => {
 
   it('serves a draft’s room the rehearsal’s photograph, and no other', async () => {
     const { made, asViewer } = await setup('draft')
+
+    expect((await asViewer(made.photoId, { kind: 'public' })).ok).toBe(true)
+    const real = await asViewer('real', { kind: 'public' })
+    expect(!real.ok && real.error.code).toBe('photo.notFound')
+  })
+
+  it('serves the rehearsal’s photograph before a disposable-camera reveal, and no real one', async () => {
+    const { made, asViewer } = await setup('live', {
+      reveal: { enabled: true, at: new Date(AT.getTime() + 3_600_000) },
+    })
 
     expect((await asViewer(made.photoId, { kind: 'public' })).ok).toBe(true)
     const real = await asViewer('real', { kind: 'public' })
@@ -560,6 +570,22 @@ describe('the moves of an event’s status', () => {
     await change({ eventId: REHEARSAL_EVENT, actorId: OWNER, status: 'live' })
 
     expect(seenWhenSaved).toBe(0)
+  })
+
+  it('erases a rehearsal that started in the gap before the save, so it never survives into live', async () => {
+    const { s, made, change } = await changer('draft')
+    const save = s.events.save.bind(s.events)
+    s.events.save = async (event) => {
+      await save(event)
+      // A phone sends its photograph in the instant the row moves: the draft still accepted it a moment ago.
+      await s.photos.save(
+        aPhoto({ id: 'late', eventId: 'evt-wedding', status: 'published', isTest: true }),
+      )
+    }
+
+    await change({ eventId: REHEARSAL_EVENT, actorId: OWNER, status: 'live' })
+
+    expect((await s.holdings(REHEARSAL_EVENT, made.hash)).testPhotos).toBe(0)
   })
 
   it('leaves a rehearsal alone when the status does not change: pressing the same button twice', async () => {

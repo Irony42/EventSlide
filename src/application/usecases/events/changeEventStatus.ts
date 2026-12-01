@@ -93,6 +93,9 @@ export const makeChangeEventStatus =
     // Before the row moves: a status that really changes ends the rehearsal.
     if (updated.value.status !== event.status) await eraseTestSession?.(eventId)
     await events.save(updated.value)
+    // And again once it has: a rehearsal started in the gap between the first erasure and the save (the draft
+    // still accepted one) must not survive into a live wall. Idempotent, and the sweep is the last net.
+    if (updated.value.status !== event.status) await eraseTestSession?.(eventId)
     // The wall listens for this: a projector left running unattended has to notice on
     // its own that the event it is playing was closed or archived.
     bus.publish({
