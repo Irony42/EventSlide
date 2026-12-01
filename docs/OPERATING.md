@@ -331,11 +331,11 @@ below also set `OPERATOR_NAME`, `OPERATOR_CONTACT_EMAIL` and `SUPPORT_URL`. Your
 
 **The three modes** (`SIGNUP`):
 
-| Mode     | What happens once the visitor has confirmed their address                                                                                                                   |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `off`    | The default. Nothing is offered; the routes answer 404 and the sign-in page has no link.                                                                                    |
-| `open`   | The space opens at once and the invitation (the usual one: the person chooses a name and a password) follows by mail. Only the ceilings and the disk guard protect the box. |
-| `review` | The request waits in **Signups** in the operator console. Nothing opens before an operator approves it.                                                                     |
+| Mode     | What happens once the visitor has confirmed their address                                                                                                                                                                                                                                                 |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `off`    | The default. Nothing is offered; the routes answer 404 and the sign-in page has no link.                                                                                                                                                                                                                  |
+| `open`   | The space opens at once. The person chooses a name and a password on the confirmation page and arrives signed in (one mail in all, plus the welcome mail); if they prefer, or if the room is short, the invitation (the usual one) follows by mail. Only the ceilings and the disk guard protect the box. |
+| `review` | The request waits in **Signups** in the operator console. Nothing opens before an operator approves it.                                                                                                                                                                                                   |
 
 **What the visitor does.** They give an address, the name of their space, and optionally the occasion and a date. They always get
 the same "check your inbox" answer, whether or not the address already has an account (the form is not a way to find out who is
