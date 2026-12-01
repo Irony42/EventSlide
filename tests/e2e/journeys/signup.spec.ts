@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test'
 import { SUITE_LOCALE } from '../fixtures/suiteLocale'
 import { currentStep, enrolOperator, totp, type OperatorFactor } from '../fixtures/operatorFactor'
 import { CONTACT, linkIn, mailsTo, startSignupBox, TERMS_VERSION } from '../fixtures/signupBox'
@@ -18,6 +18,11 @@ import { fr } from '../../../web/src/lib/i18n/fr'
  * visitor's `?lang=`, the page that acts only on its button (a mail scanner that opens the link
  * confirms nothing), the three flows (`open`, `review`, a request the disk guard holds), the
  * operator's step-up on a write, and the same answer for an address that already has an account.
+ *
+ * Spec 37, ADR 0021: in `open` the person chooses their password **on the confirmation page**, so the
+ * only mail before the door is the confirmation, and the account opens signed in. The page of a held
+ * request and the whole `review` path stay as they were, and "I would rather get a link by e-mail" keeps
+ * the historic invitation alive.
  */
 
 const CONFIRM_LINK = /https?:\/\/\S+\/signup\/confirm\/[A-Za-z0-9_-]+\?lang=[a-z]{2}/
@@ -26,19 +31,34 @@ const CONFIRM_SUBJECT = 'Confirmez votre adresse'
 const INVITATION_SUBJECT = ''
 const PASSWORD = 'e2e-fixture-signup-chosen-passphrase'
 
+const ONE_MAIL_CASE =
+  'mode open: one mail, the password is chosen on the page and the account opens signed in'
+
 // eslint-disable-next-line no-empty-pattern -- Playwright reads the first parameter's pattern.
 test.beforeEach(({}, testInfo) => {
+  const phoneToo = testInfo.title === ONE_MAIL_CASE && testInfo.project.name === 'webkit-mobile'
   test.skip(
-    testInfo.project.name !== 'chromium-desktop',
-    'One project is enough: each case boots a server and a relay of its own',
+    testInfo.project.name !== 'chromium-desktop' && !phoneToo,
+    'One project is enough: each case boots a server and a relay of its own (the one-mail form also runs on a phone)',
   )
 })
 
+/** A visitor's browser: the project's own screen, so the form is also seen at the width of a phone. */
 const visitor = async (
   browser: Browser,
   app: TestApp,
+  testInfo?: TestInfo,
 ): Promise<{ page: Page; close: () => Promise<void> }> => {
-  const context = await browser.newContext({ baseURL: app.baseUrl, locale: SUITE_LOCALE })
+  const use = testInfo?.project.use
+  const context = await browser.newContext({
+    baseURL: app.baseUrl,
+    locale: SUITE_LOCALE,
+    ...(use?.viewport === undefined || use.viewport === null ? {} : { viewport: use.viewport }),
+    ...(use?.userAgent === undefined ? {} : { userAgent: use.userAgent }),
+    ...(use?.isMobile === undefined ? {} : { isMobile: use.isMobile }),
+    ...(use?.hasTouch === undefined ? {} : { hasTouch: use.hasTouch }),
+    ...(use?.deviceScaleFactor === undefined ? {} : { deviceScaleFactor: use.deviceScaleFactor }),
+  })
   return { page: await context.newPage(), close: () => context.close() }
 }
 
@@ -113,13 +133,11 @@ const confirmStepUp = async (page: Page, app: TestApp, code: string): Promise<vo
   await prompt.getByRole('button', { name: fr.auth.stepUpSubmit }).click()
 }
 
-test('mode open: the form, the confirmation, the invitation and the first console, then a welcome mail', async ({
-  browser,
-}, testInfo) => {
+test(ONE_MAIL_CASE, async ({ browser }, testInfo) => {
   test.setTimeout(150_000)
   const box = await startSignupBox(testInfo, { mode: 'open', terms: true })
   const { app, sink } = box
-  const { page, close } = await visitor(browser, app)
+  const { page, close } = await visitor(browser, app, testInfo)
   const email = 'lea@visiteur.example'
   const space = 'Mariage de Léa et Hugo'
 
@@ -137,41 +155,91 @@ test('mode open: the form, the confirmation, the invitation and the first consol
     expect(link.startsWith(app.baseUrl)).toBe(true)
     expect(link).toContain('?lang=fr')
 
-    // Opening the link (a mail scanner does it) confirms nothing: only the button does.
+    // Opening the link (a mail scanner does it) confirms nothing: only the button does. The page is the
+    // password form, which the server chose (`form`) and which carries the box's terms.
     const opened = await page.goto(link)
     expect(opened?.headers()['cache-control']).toBe('no-store')
     expect(opened?.headers()['referrer-policy']).toBe('no-referrer')
     await expect(page.getByRole('heading', { name: fr.signup.confirmTitle })).toBeVisible()
     await page.reload()
-    await expect(page.getByRole('button', { name: fr.signup.confirmSubmit })).toBeVisible()
+    await expect(page.getByRole('button', { name: fr.signup.confirmPasswordSubmit })).toBeVisible()
     // The state the server holds, read without spending the link: still usable after two GETs.
     const token = /\/signup\/confirm\/([A-Za-z0-9_-]+)/.exec(link)?.[1] ?? ''
     const preview = await page.request.get(app.url(`/api/signup/confirm/${token}`))
-    expect(((await preview.json()) as { state: string }).state).toBe('usable')
+    expect(await preview.json()).toMatchObject({
+      state: 'usable',
+      form: 'password',
+      terms: { version: TERMS_VERSION },
+    })
+
+    // The one mail before the door: nothing but the confirmation is in the box.
     expect(mailsTo(sink, email)).toHaveLength(1)
 
-    await page.getByRole('button', { name: fr.signup.confirmSubmit }).click()
-    await expect(page.getByRole('heading', { name: fr.signup.mailTitle })).toBeVisible()
+    // A password is judged before the link is spent: a refusal leaves the same link working.
+    await page.getByLabel(fr.auth.invitationName).fill('Léa')
+    await page.getByLabel(fr.auth.password, { exact: true }).fill('motdepasse123')
+    await page.getByLabel(fr.auth.invitationConfirmPassword, { exact: true }).fill('motdepasse123')
+    await page.getByLabel(fr.auth.invitationAcceptTerms(TERMS_VERSION)).check()
+    await page.getByRole('button', { name: fr.signup.confirmPasswordSubmit }).click()
+    await expect(page.getByRole('alert')).toContainText(fr.errors['password.tooCommon'])
+    expect(
+      (await (await page.request.get(app.url(`/api/signup/confirm/${token}`))).json()) as {
+        state: string
+      },
+    ).toMatchObject({ state: 'usable' })
 
-    // Spent: the same link says so, and opens nothing a second time.
-    await page.goto(link)
-    await expect(page.getByRole('heading', { name: fr.signup.spentTitle })).toBeVisible()
+    // The right password: the account opens in this press and the person is in the console, signed in.
+    await page.getByLabel(fr.auth.password, { exact: true }).fill(PASSWORD)
+    await page.getByLabel(fr.auth.invitationConfirmPassword, { exact: true }).fill(PASSWORD)
+    await page.getByRole('button', { name: fr.signup.confirmPasswordSubmit }).click()
+    await expect(page).toHaveURL(/\/admin/)
+    await expect(page.getByRole('button', { name: fr.auth.accountMenu, exact: true })).toBeVisible()
 
-    // The invitation, then the account: the first owner of a fresh space.
-    await acceptInvitation(page, sink, email, space)
-
-    // And one welcome mail, from the contact address named in it.
+    // The welcome mail arrives after the door, from the contact address named in it: the only addition.
     const welcome = await waitFor(
       'the welcome mail',
       () => mailsTo(sink, email).find((mail) => mail.subject.includes('Bienvenue'))?.text ?? null,
     )
     expect(welcome).toContain(CONTACT)
     expect(welcome).toContain(app.url('/legal/avant-evenement'))
-    // Exactly one welcome, and nothing else: confirmation, invitation, welcome.
-    await expect
-      .poll(() => mailsTo(sink, email).filter((mail) => mail.subject.includes('Bienvenue')).length)
-      .toBe(1)
-    expect(mailsTo(sink, email)).toHaveLength(3)
+    await expect.poll(() => mailsTo(sink, email).length).toBe(2)
+    expect(mailsTo(sink, email).some((mail) => INVITE_LINK.test(mail.text))).toBe(false)
+    expect(mailsTo(sink, email).map((mail) => mail.subject)).toEqual([
+      expect.stringContaining(CONFIRM_SUBJECT),
+      expect.stringContaining('Bienvenue'),
+    ])
+
+    // Spent: the same link says so, and opens nothing a second time.
+    await page.goto(link)
+    await expect(page.getByRole('heading', { name: fr.signup.spentTitle })).toBeVisible()
+    await expect(page.getByLabel(fr.auth.password, { exact: true })).toHaveCount(0)
+  } finally {
+    await close()
+    await box.close()
+  }
+})
+
+test('mode open: "I would rather get a link by e-mail" keeps the historic invitation alive', async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(150_000)
+  const box = await startSignupBox(testInfo, { mode: 'open', terms: true })
+  const { app, sink } = box
+  const { page, close } = await visitor(browser, app)
+  const email = 'camille@visiteur.example'
+  const space = 'Association Les Pieds Agiles'
+
+  try {
+    await askForAnAccount(page, app, { email, space })
+    const link = await waitFor('the confirmation mail', () =>
+      linkIn(sink, email, CONFIRM_SUBJECT, CONFIRM_LINK),
+    )
+    await page.goto(link)
+    await page.getByRole('button', { name: fr.signup.confirmByMail }).click()
+    await expect(page.getByRole('heading', { name: fr.signup.mailTitle })).toBeVisible()
+
+    // The usual invitation arrives, and choosing the password there works as it always did.
+    await acceptInvitation(page, sink, email, space)
   } finally {
     await close()
     await box.close()
