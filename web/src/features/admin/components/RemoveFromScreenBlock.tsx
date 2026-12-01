@@ -31,7 +31,7 @@ export function RemoveFromScreenBlock({ slug, facts }: RemoveFromScreenBlockProp
   const title = before ? t.removeFromScreen.titleBeforeReveal : t.removeFromScreen.title
 
   return (
-    <div className={styles['block']} data-tour="removeFromScreen">
+    <div className={styles['block']}>
       {facts.open ? null : (
         <Button
           variant="ghost"

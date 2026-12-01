@@ -89,6 +89,15 @@ describe('OnScreenRemover', () => {
       vi.useRealTimers()
     })
 
+    it('acts on the photo whose button is pressed, not on whatever now sits in its place', () => {
+      const onRemove = vi.fn()
+      const view = renderWithProviders(<OnScreenRemover {...props([lea, sacha], onRemove)} />)
+      fireEvent.pointerDown(screen.getByRole('list'))
+      view.rerender(<OnScreenRemover {...props([noa, lea, sacha], onRemove)} />)
+      fireEvent.click(removeButton('Léa'))
+      expect(onRemove).toHaveBeenCalledExactlyOnceWith(lea)
+    })
+
     it('keeps the grid still, says so, and follows once the finger has lifted', () => {
       const view = renderWithProviders(<OnScreenRemover {...props([lea, sacha])} />)
       const list = screen.getByRole('list')
