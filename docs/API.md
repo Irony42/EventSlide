@@ -3456,11 +3456,13 @@ The body is **optional**. `{}` (or none) is the button alone. `{ "displayName", 
 `400 request.invalid`; the body is read up to 4 KB) chooses the password on the page. Spends the link and confirms the address in one transaction.
 In `SIGNUP=review` a body is ignored: nothing is judged, hashed or kept.
 
-**200** `{ "next": "review" | "mail" | "held" | "signedIn" }`, and **never a link, an address or a token**:
+**200** `{ "next": "review" | "mail" | "held" | "signedIn" | "signIn" }`, and **never a link, an address or a token**:
 
 - `review`: `SIGNUP=review`; the request waits for an operator, who is told (at most one mail an hour, to `SIGNUP_NOTIFY_EMAIL`);
 - `signedIn` (spec 37): `SIGNUP=open` with a body; the account is open **and the response carries the session cookie and a fresh CSRF token**, as
   `POST /api/invitations/:token/accept` does for a new account. No other answer starts a session;
+- `signIn` (spec 37): the account is open and the link is spent, but the session could not be started (a rare server fault): no session cookie, and the page
+  tells the person to sign in with the password they just chose;
 - `mail`: `SIGNUP=open`; the account is open and the invitation is on its way (no body, the address already has an account, or the acceptance failed and a
   new invitation was mailed);
 - `held`: `SIGNUP=open`, but the request waits for an operator: the free space of the media disk is under

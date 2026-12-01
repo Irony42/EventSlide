@@ -2415,9 +2415,11 @@ export interface SignupPreviewDto {
 /**
  * What pressing "Confirm" came to (`POST /api/signup/confirm/:token`). Never a link: when the
  * invitation goes by mail it is the mail that carries it, and with `signedIn` it never leaves the server.
+ * `signIn` (spec 37): the account is open but the session could not be started; the person signs in with the
+ * password they just chose.
  */
 export interface SignupConfirmedDto {
-  readonly next: 'review' | 'mail' | 'held' | 'signedIn'
+  readonly next: 'review' | 'mail' | 'held' | 'signedIn' | 'signIn'
 }
 
 /** The three states the console lists (`approving` shows with `pending`: it is still waiting). */

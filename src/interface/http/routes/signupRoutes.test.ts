@@ -422,6 +422,39 @@ describe('POST /api/signup/confirm/:token', () => {
       })
     })
 
+    it('answers signIn, not a 500, when the account is open but its session cannot be started', async () => {
+      const scene = buildSignupScene({ mode: 'open' })
+      await scene.submit(aForm())
+      const token = scene.lastToken()
+      let armed = false
+      // startSession regenerates the session, then reads the clock for its stamps: the clock is what fails.
+      const realNow = scene.clock.now.bind(scene.clock)
+      scene.clock.now = () => {
+        if (armed) throw new Error('clock unavailable')
+        return realNow()
+      }
+      const harness = buildServerHarness({
+        config: { signup: { mode: 'open', rateLimitPerHour: 100 } },
+        clock: scene.clock,
+        usecases: {
+          requestSignup: scene.requestSignup,
+          previewSignupConfirmation: scene.preview,
+          confirmSignup: async (input) => {
+            const result = await scene.confirm(input)
+            armed = true
+            return result
+          },
+        },
+      })
+      const { post } = await visitor(harness.app)
+
+      const response = await post(`/api/signup/confirm/${token}`, CHOSEN)
+
+      expect(response.status).toBe(200)
+      expect(response.body).toEqual({ next: 'signIn' })
+      expect(await scene.users.findByEmail(emailOf('lea@example.test'))).not.toBeNull()
+    })
+
     it('starts no session for any answer but signedIn', async () => {
       const held = await link('open')
       held.scene.disk.set('/data/media', 0)
