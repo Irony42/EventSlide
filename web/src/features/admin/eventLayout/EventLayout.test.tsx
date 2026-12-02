@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Link, Route } from 'react-router-dom'
@@ -1219,6 +1219,17 @@ describe('EventPage, the support card', () => {
 })
 
 describe('EventPage: the first visit’s guided tour', () => {
+  // jsdom lays nothing out, so every box is empty; the tour keeps a step only when its region has one.
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      top: 100,
+      left: 20,
+      width: 100,
+      height: 40,
+    } as DOMRect)
+  })
+  afterEach(() => vi.restoreAllMocks())
+
   const signedIn = (toursSeen: readonly string[]) =>
     vi.fn(async () => ({ authenticated: true as const, user: aSessionUser({ toursSeen }) }))
 

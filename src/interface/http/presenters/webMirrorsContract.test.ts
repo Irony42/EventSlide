@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { VARIANT_SPECS } from '../../../application/usecases/photos/uploadPhotos'
 import { classifyClipFailure } from '../../../domain/clips/clipFailure'
 import { GALLERY_GRANT_TTL_MS } from '../../../domain/gallery/galleryMedia'
-import { slugify as domainSlugify } from '../../../domain/shared/slug'
+import { Slug, slugify as domainSlugify } from '../../../domain/shared/slug'
 
 /**
  * Two rules the browser carries a copy of, run on the same cases as the server's own.
@@ -34,17 +34,28 @@ const loadWeb = async (relative: string): Promise<Record<string, unknown>> =>
   >
 
 interface WebSlug {
-  readonly slugify: (raw: string) => string
+  readonly slugify: (raw: string, maxLength?: number) => string
   readonly SLUG_MAX_LENGTH: number
+  readonly SLUG_SUFFIX_WIDTH: number
 }
 
 const webSlug = async (): Promise<WebSlug> => {
   const module = await loadWeb('web/src/lib/slugify.ts')
-  const { slugify, SLUG_MAX_LENGTH } = module
-  if (typeof slugify !== 'function' || typeof SLUG_MAX_LENGTH !== 'number') {
-    throw new Error('web/src/lib/slugify.ts no longer exports slugify and SLUG_MAX_LENGTH')
+  const { slugify, SLUG_MAX_LENGTH, SLUG_SUFFIX_WIDTH } = module
+  if (
+    typeof slugify !== 'function' ||
+    typeof SLUG_MAX_LENGTH !== 'number' ||
+    typeof SLUG_SUFFIX_WIDTH !== 'number'
+  ) {
+    throw new Error(
+      'web/src/lib/slugify.ts no longer exports slugify, SLUG_MAX_LENGTH and SLUG_SUFFIX_WIDTH',
+    )
   }
-  return { slugify: (raw) => String(slugify(raw)), SLUG_MAX_LENGTH }
+  return {
+    slugify: (raw, maxLength) => String(slugify(raw, maxLength)),
+    SLUG_MAX_LENGTH,
+    SLUG_SUFFIX_WIDTH,
+  }
 }
 
 /** Accents, runs of separators, case, the length cut, a cut inside a separator, nothing left. */
@@ -93,6 +104,26 @@ describe('the slug the host previews and the slug the server creates', () => {
   it('cut at the same length', async () => {
     const web = await webSlug()
     expect(domainSlugify('a'.repeat(200))).toHaveLength(web.SLUG_MAX_LENGTH)
+  })
+
+  it('leave the same room for a random ending (EVENT_SLUG_SUFFIX=random)', async () => {
+    // The preview shows the base the server keeps before its `-xxxxxx`, so the base must be cut
+    // where `Slug.fromNameWithRandomSuffix` cuts it. Its suffix is the last `SLUG_SUFFIX_WIDTH`
+    // characters whatever the bytes, which is what makes the base readable off the created slug.
+    const web = await webSlug()
+    const zeros = new Uint8Array(Slug.suffixEntropyBytes)
+    const differing = SLUG_CASES.flatMap((raw) => {
+      const created = Slug.fromNameWithRandomSuffix(raw, zeros)
+      if (!created.ok) return []
+      const domain = created.value.value.slice(0, -web.SLUG_SUFFIX_WIDTH)
+      const previewed = web.slugify(raw, web.SLUG_MAX_LENGTH - web.SLUG_SUFFIX_WIDTH)
+      return domain === previewed ? [] : [{ raw, domain, previewed }]
+    })
+
+    expect(differing).toEqual([])
+    // A table where nothing reaches the cut would prove nothing about where it falls.
+    const room = web.SLUG_MAX_LENGTH - web.SLUG_SUFFIX_WIDTH
+    expect(SLUG_CASES.some((raw) => web.slugify(raw, room).length === room)).toBe(true)
   })
 })
 

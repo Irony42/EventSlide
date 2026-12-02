@@ -58,6 +58,7 @@ interface World {
   readonly app: ReturnType<typeof buildServerHarness>['app']
   readonly media: InMemoryMediaStore
   readonly events: FakeEventRepository
+  readonly invites: FakeGuestInviteRepository
 }
 
 const buildWorld = async (perMinute = 200): Promise<World> => {
@@ -124,7 +125,7 @@ const buildWorld = async (perMinute = 200): Promise<World> => {
     },
   })
   void AT
-  return { app: harness.app, media, events }
+  return { app: harness.app, media, events, invites }
 }
 
 const expectGuardHeaders = (response: request.Response): void => {
@@ -175,9 +176,72 @@ describe('GET /api/i/:token', () => {
       practicalInfo: [],
       language: 'de',
       accentHue: 305,
+      theme: { accentHue: 305, fonts: 'sans', frame: 'soft', ambiance: 'eventslide' },
       joinUrl: '/join/H7K2QM',
     })
     expectGuardHeaders(response)
+  })
+
+  describe('the ambiance of the event (spec 42)', () => {
+    const THEMED = asEventId('evt-themed')
+    const THEMED_TOKEN = token(6)
+    const VENUE = (() => {
+      const made = ContentHash.create('c3'.padEnd(64, '0'))
+      if (!made.ok) throw new Error('digest')
+      return made.value
+    })()
+
+    /** A live event with its own ambiance, a custom block and a venue photograph, on its own token. */
+    const seedThemed = async (): Promise<void> => {
+      const base = anEvent({
+        id: THEMED,
+        slug: 'sous-les-guirlandes',
+        joinCode: 'T6H8MX',
+        status: 'live',
+        settings: {
+          theme: {
+            accentHue: 345,
+            fonts: 'serif',
+            frame: 'round',
+            ambiance: 'custom',
+            custom: { ground: 'dark', groundHue: 40, faces: 'riviera' },
+          },
+        },
+      })
+      world.events.seed(
+        Event.restore({ ...base.toProps(), settings: base.settings.withVenuePhoto(VENUE) }),
+      )
+      world.invites.seed(aGuestInvite({ eventId: THEMED, tokenByte: 6, enabled: true, ...PARTY }))
+    }
+
+    it('carries the ambiance and its settings, so the page can wear them', async () => {
+      await seedThemed()
+
+      const response = await request(world.app).get(`/api/i/${THEMED_TOKEN}`)
+
+      expect(response.status).toBe(200)
+      expect(response.body.accentHue).toBe(345)
+      expect(response.body.theme).toEqual({
+        accentHue: 345,
+        fonts: 'serif',
+        frame: 'round',
+        ambiance: 'custom',
+        custom: { ground: 'dark', groundHue: 40, faces: 'riviera' },
+      })
+    })
+
+    it('carries neither the venue photograph nor the slug that its address holds', async () => {
+      await seedThemed()
+
+      const response = await request(world.app).get(`/api/i/${THEMED_TOKEN}`)
+
+      // On the serialized body, so a field added later under any name is caught too.
+      expect(response.text).not.toContain('sous-les-guirlandes')
+      expect(response.text).not.toContain('venue-photo')
+      expect(response.text).not.toContain(VENUE.value)
+      expect(response.text).not.toContain('venuePhoto')
+      expect(response.text).not.toContain('groundUrl')
+    })
   })
 
   it('has no join url before the party is open: the code does not leave early', async () => {

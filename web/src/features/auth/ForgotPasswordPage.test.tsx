@@ -15,7 +15,14 @@ const withMail = (api: Api): Api => ({
   ...api,
   about: vi.fn(async () =>
     anAbout({
-      features: { siteAdmin: false, forgotPassword: true, hostMail: false, signup: 'off' },
+      features: {
+        siteAdmin: false,
+        forgotPassword: true,
+        hostMail: false,
+        signup: 'off',
+        customSlugs: true,
+        slugSuffix: 'none',
+      },
     }),
   ),
 })
@@ -39,7 +46,14 @@ describe('ForgotPasswordPage on a box with no mail relay', () => {
     const api = fakeApi({
       about: vi.fn(async () =>
         anAbout({
-          features: { siteAdmin: false, forgotPassword: false, hostMail: false, signup: 'off' },
+          features: {
+            siteAdmin: false,
+            forgotPassword: false,
+            hostMail: false,
+            signup: 'off',
+            customSlugs: true,
+            slugSuffix: 'none',
+          },
         }),
       ),
     })

@@ -16,7 +16,14 @@ const withMode = (api: Api, signup: SignupMode, links: AboutLinks): Api => ({
   ...api,
   about: vi.fn(async () =>
     anAbout({
-      features: { siteAdmin: false, forgotPassword: false, hostMail: false, signup },
+      features: {
+        siteAdmin: false,
+        forgotPassword: false,
+        hostMail: false,
+        signup,
+        customSlugs: true,
+        slugSuffix: 'none',
+      },
       links,
     }),
   ),

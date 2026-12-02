@@ -1,5 +1,6 @@
 import type { ClientCeilings } from '../../domain/clients/clientCeilings'
 import type { Event } from '../../domain/events/event'
+import type { EventThemeProps } from '../../domain/events/eventTheme'
 import type { EventStatus } from '../../domain/events/eventStatus'
 import type { DomainError } from '../../domain/shared/errors'
 import type { ClientId, EventId, UserId } from '../../domain/shared/ids'
@@ -30,6 +31,13 @@ export interface EventSummary extends EventCounts {
   readonly name: string
   readonly status: EventStatus
   readonly createdAt: Date
+  /** The printed start of the party (`events.starts_at`), or `null` when the host gave none. */
+  readonly startsAt: Date | null
+  /**
+   * The event's look (spec 42), so the dashboard can show each card in its own ambiance. Only the
+   * theme: a row is not the whole settings, and nothing else of them travels with it.
+   */
+  readonly theme: EventThemeProps
 }
 
 /**

@@ -26,6 +26,13 @@
   background: var(--surface-raised);
 }
 
+/** The label and the address: the part a screen reader hears again as the host types. */
+.previewLive {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
 .previewLabel {
   font-size: var(--text-xs);
   text-transform: uppercase;
@@ -40,6 +47,16 @@
 }
 
 .previewEmpty {
+  color: var(--text-muted);
+}
+
+/** The six characters `EVENT_SLUG_SUFFIX=random` draws on creation, shown as a shape. */
+.previewSuffix {
+  color: var(--text-muted);
+}
+
+.previewNote {
+  font-size: var(--text-xs);
   color: var(--text-muted);
 }
 

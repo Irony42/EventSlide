@@ -33,6 +33,7 @@ import type { ReactionKind } from '../../../domain/reactions/reactionKind'
 import type { ReactionCounts } from '../../../domain/reactions/reactionTally'
 import type { WallLayout } from '../../../domain/slideshow/wallLayout'
 import type { SignupMode } from '../../../domain/signups/signupMode'
+import type { SlugSuffixMode } from '../../../domain/shared/slug'
 
 /**
  * What a guest may know about an event, before and after joining.
@@ -106,6 +107,12 @@ export interface ThemeCustomDto {
 export interface PublicEventDto {
   readonly slug: string
   readonly name: string
+  /**
+   * The event's printed start (`events.starts_at`, an ISO-8601 instant), so the guest screens can
+   * date the evening (spec 42). **Absent** when the host gave none: never `null`, never an empty
+   * string. No venue, no address: those belong to the invitation alone.
+   */
+  readonly startsAt?: string
   readonly allowCaptions: boolean
   readonly allowReactions: boolean
   readonly maxUploadBytes: number
@@ -408,7 +415,12 @@ export interface ClipJobDto {
 }
 
 export interface WallResponseDto {
-  readonly event: { readonly slug: string; readonly name: string }
+  readonly event: {
+    readonly slug: string
+    readonly name: string
+    /** The printed start, an ISO-8601 instant; absent when the host gave none (spec 42). */
+    readonly startsAt?: string
+  }
   /**
    * Present (`true`) only while the wall is served in **preparation mode** (spec 38): the event is a
    * draft, the room shows a banner and the rehearsal's photograph alone.
@@ -777,6 +789,14 @@ export interface EventSummaryDto {
   readonly guestCount: number
   readonly usedBytes: number
   readonly createdAt: string
+  /** The printed start, an ISO-8601 instant; absent when the host gave none (spec 42). */
+  readonly startsAt?: string
+  /**
+   * The event's look (spec 42), so each card of the dashboard wears its own ambiance as a preview.
+   * The same value the guest screens already receive; `groundUrl` is always `null` here, because a
+   * card paints no photograph.
+   */
+  readonly theme: EventThemeDto
   /**
    * What the caller is **in this event**: the one fact the dashboard needs to leave out the
    * lifecycle buttons a moderator's request would be refused (`403`). Whether a role may do a
@@ -813,7 +833,7 @@ export interface PurgeVoicesDto {
   readonly pending: number
 }
 
-export interface EventDto extends EventSummaryDto {
+export interface EventDto extends Omit<EventSummaryDto, 'startsAt' | 'theme'> {
   readonly joinCode: string
   /** Built from PUBLIC_URL here, so the QR code and the printed card cannot disagree. */
   readonly joinUrl: string
@@ -1345,6 +1365,9 @@ export interface GuestInviteDto {
   readonly defaultStartsAt: string | null
 }
 
+/** The event's look without its venue photograph: see {@link GuestInvitePageDto.theme}. */
+export type GuestInviteThemeDto = Omit<EventThemeDto, 'groundUrl'>
+
 /**
  * `GET /api/i/:token`: what the invitation's public page shows (spec 29). The state is the
  * server's and the page never recomputes it. `address` and `message` are **absent** once the event
@@ -1369,8 +1392,15 @@ export interface GuestInvitePageDto {
   /** The host's practical blocks (spec 33); absent once `over`. */
   readonly practicalInfo?: readonly PracticalInfoDto[]
   readonly language: string
-  /** The event's accent hue, 0 to 359: the one field of its look the page wears. */
+  /** The event's accent hue, 0 to 359 (the same as `theme.accentHue`). */
   readonly accentHue: number
+  /**
+   * The event's look (spec 42): ambiance, accent, fonts, frame and, for a `custom` ambiance, its
+   * block: what the page needs to wear the ambiance. **No `groundUrl`, on purpose**: the host's venue
+   * photograph is served under a path that contains the event's slug, which a page reached by a
+   * token must never reveal. The page shows the ambiance's bundled ground, or none.
+   */
+  readonly theme: GuestInviteThemeDto
   readonly logoUrl?: string
   readonly joinUrl?: string
 }
@@ -1467,11 +1497,14 @@ export interface ShareLinkCreatedDto {
  * `GET /gallery/:token`: what a guest opening the link is shown above the grid.
  *
  * Nothing here is sent before the password: a locked link answers `401` with no body but
- * the error, so a forwarded link does not even disclose whose wedding it is.
+ * the error, so a forwarded link does not even disclose whose wedding it is. That holds for
+ * `startsAt` as for the name (spec 42): it exists on the open album's answer only.
  */
 export interface GalleryDto {
   /** Content: the host's own words, shown exactly as typed. */
   readonly eventName: string
+  /** The printed start, an ISO-8601 instant; absent when the host gave none (spec 42). */
+  readonly startsAt?: string
   /** The event's look, so the guest's own phone wears the accent it chose. */
   readonly theme: EventThemeDto
   readonly photoCount: number
@@ -1548,6 +1581,18 @@ export interface AboutFeaturesDto {
    * "E-mails" switches, and an event's page the daily summary, only when this is `true`. Always present.
    */
   readonly hostMail: boolean
+  /**
+   * `ALLOW_CUSTOM_SLUGS` (P4-09 / D-14): a host may type the event's address. When `false`, a create
+   * that sends a `slug` is refused with `400 event.customSlugNotAllowed`, so the creation form does not
+   * offer the field at all. Always present.
+   */
+  readonly customSlugs: boolean
+  /**
+   * `EVENT_SLUG_SUFFIX` (P4-09 / D-14): `none` (an address derived from the name is the bare folded
+   * name) or `random` (six random characters are always appended to it). The creation form's preview
+   * says so rather than promise an address the box will not give. Always present.
+   */
+  readonly slugSuffix: SlugSuffixMode
 }
 
 /**
