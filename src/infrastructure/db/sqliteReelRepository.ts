@@ -273,7 +273,10 @@ export class SqliteReelRepository implements ReelRepository {
         readonly media_kind: string
         readonly taken_down_at: string | null
       }
-    >(`SELECT status, media_kind, taken_down_at FROM photos WHERE event_id = ? AND id = ?`)
+    >(
+      `SELECT status, media_kind, taken_down_at FROM photos
+        WHERE event_id = ? AND id = ? AND is_test = 0`,
+    )
 
     return this.db
       .transaction((): ReelFinish => {

@@ -410,6 +410,11 @@ export interface ClipJobDto {
 export interface WallResponseDto {
   readonly event: { readonly slug: string; readonly name: string }
   /**
+   * Present (`true`) only while the wall is served in **preparation mode** (spec 38): the event is a
+   * draft, the room shows a banner and the rehearsal's photograph alone.
+   */
+  readonly preparation?: true
+  /**
    * The join code, because the wall doubles as the invitation.
    *
    * Someone arriving at 23:00 has only the screen to read, and the empty state exists
@@ -420,7 +425,7 @@ export interface WallResponseDto {
    * read. That is recorded in docs/SECURITY.md, and the mitigation is the one a host
    * already has — rotate the code.
    */
-  readonly joinCode: string
+  readonly joinCode?: string
   /**
    * The absolute link the QR on the projector encodes, built from `PUBLIC_URL`.
    *
@@ -437,7 +442,7 @@ export interface WallResponseDto {
    * was the one surface printing the QR a guest actually scans, and the one inventing its
    * own answer.
    */
-  readonly joinUrl: string
+  readonly joinUrl?: string
   /**
    * Whether the room may still be told to send photos: `acceptsGuests(status)`, which is a
    * live event and nothing else.
@@ -1066,6 +1071,8 @@ export interface ModerationQueueItemDto {
   readonly allowedDecisions: readonly ModerationDecision[]
   /** The host's star (spec 08). */
   readonly highlighted: boolean
+  /** The rehearsal's photograph (spec 38): drawn with a "Test" mark. Absent for every other. */
+  readonly isTest?: true
 }
 
 export interface ModerationQueuePageDto {
@@ -2484,10 +2491,20 @@ export interface SiteSignupPageDto {
 
 /** One line of the preparation checklist (spec 38). `doneAt` is `null` for a line derived from the event itself. */
 export interface PreparationItemDto {
-  readonly key: 'appearance' | 'moderation' | 'print' | 'wall' | 'moderator'
+  readonly key: 'appearance' | 'moderation' | 'print' | 'wall' | 'test' | 'moderator'
   readonly state: 'done' | 'todo' | 'hidden'
   readonly doneAt: string | null
   readonly optional: boolean
+}
+
+/**
+ * `POST /events/:slug/preparation/test`: the rehearsal's link, **shown once**. Only the digest of the
+ * token is kept, so nothing can read it again; the page draws the QR code and the link from this.
+ */
+export interface TestSessionDto {
+  readonly link: string
+  readonly token: string
+  readonly expiresAt: string
 }
 
 /** `GET /events/:slug/preparation`: the checklist, `collapsed` decided by the server. */
@@ -2498,4 +2515,9 @@ export interface PreparationDto {
   readonly allDone: boolean
   readonly dismissed: boolean
   readonly collapsed: boolean
+  /** Where the rehearsal stands: `none` when no session is open. */
+  readonly test: {
+    readonly state: 'none' | 'waiting' | 'pending' | 'published' | 'rejected' | 'onWall'
+    readonly expiresAt: string | null
+  }
 }

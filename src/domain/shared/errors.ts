@@ -23,6 +23,12 @@ export type DomainErrorKind =
   | 'notFound'
   /** The action collides with existing state (duplicate slug, illegal transition). → 409 */
   | 'conflict'
+  /**
+   * It was there, and is gone for good: an expired or used rehearsal link (spec 38). Unlike a `notFound`
+   * it is allowed to say so, because the holder is the host's own helper and nothing is enumerated:
+   * the link carries a secret only the host could have given. → 410
+   */
+  | 'gone'
   /** The client took too long to finish sending its request (an upload body past its deadline). → 408 */
   | 'timedOut'
   /** A limit deliberately stopped the action (event byte quota, file too large). → 413 */
@@ -68,6 +74,10 @@ export class DomainError extends Error {
 
   static conflict(code: string, details: DomainErrorDetails = {}): DomainError {
     return new DomainError('conflict', code, details)
+  }
+
+  static gone(code: string, details: DomainErrorDetails = {}): DomainError {
+    return new DomainError('gone', code, details)
   }
 
   static timedOut(code: string, details: DomainErrorDetails = {}): DomainError {

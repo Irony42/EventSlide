@@ -5,9 +5,16 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { makeAcknowledgePreparation } from '../../../application/usecases/preparation/acknowledgePreparation'
 import { makeGetPreparation } from '../../../application/usecases/preparation/getPreparation'
 import { makeSetPreparationDismissed } from '../../../application/usecases/preparation/setPreparationDismissed'
+import { makeEndTestSession } from '../../../application/usecases/preparation/endTestSession'
+import { makeEraseTestSession } from '../../../application/usecases/preparation/eraseTestSession'
+import { makeStartTestSession } from '../../../application/usecases/preparation/startTestSession'
+import { FakeGuestRepository } from '../../../application/testing/fakeGuestRepository'
+import { FakeSecretTokens } from '../../../application/testing/fakeSecretTokens'
+import { InMemoryMediaStore } from '../../../application/testing/inMemoryMediaStore'
 import { AT, anEvent, aUser } from '../../../application/testing/builders'
 import { FakeEventRepository } from '../../../application/testing/fakeEventRepository'
 import { FakeMembershipRepository } from '../../../application/testing/fakeMembershipRepository'
+import { FakePhotoRepository } from '../../../application/testing/fakePhotoRepository'
 import { FakePreparationRepository } from '../../../application/testing/fakePreparationRepository'
 import { FakeUserRepository } from '../../../application/testing/fakeUserRepository'
 import { asEventId, asUserId } from '../../../domain/shared/ids'
@@ -35,6 +42,8 @@ const BASE = `/api/events/${SLUG}/preparation`
 interface World {
   readonly app: Express
   readonly preparation: FakePreparationRepository
+  readonly photos: FakePhotoRepository
+  readonly events: FakeEventRepository
 }
 
 const buildWorld = (): World => {
@@ -42,6 +51,8 @@ const buildWorld = (): World => {
   const memberships = new FakeMembershipRepository({ users })
   const events = new FakeEventRepository({ memberships })
   const preparation = new FakePreparationRepository().withEvents(WEDDING, GALA)
+  const photos = new FakePhotoRepository()
+  const guests = new FakeGuestRepository(photos)
 
   const harness = buildHarness({
     routes: (app, harnessDeps) => {
@@ -53,7 +64,15 @@ const buildWorld = (): World => {
       )
       app.post('/sign-in/gala-owner', signInAs({ userId: GALA_OWNER, email: 'gala@example.test' }))
 
-      const common = { events, memberships, preparation, clock: deps.clock }
+      const common = { events, memberships, preparation, photos, clock: deps.clock }
+      const erase = makeEraseTestSession({
+        photos,
+        guests,
+        media: new InMemoryMediaStore(),
+        preparation,
+        bus: deps.bus,
+        clock: deps.clock,
+      })
       app.use(
         '/api',
         preparationRoutes({
@@ -71,6 +90,16 @@ const buildWorld = (): World => {
             getPreparation: makeGetPreparation(common),
             acknowledgePreparation: makeAcknowledgePreparation(common),
             setPreparationDismissed: makeSetPreparationDismissed(common),
+            startTestSession: makeStartTestSession({
+              events,
+              memberships,
+              preparation,
+              secretTokens: new FakeSecretTokens(),
+              erase,
+              bus: deps.bus,
+              clock: deps.clock,
+            }),
+            endTestSession: makeEndTestSession({ events, memberships, erase }),
           },
         }),
       )
@@ -91,7 +120,7 @@ const buildWorld = (): World => {
     { eventId: WEDDING, userId: asUserId(MODERATOR), role: 'moderator', grantedAt: AT },
     { eventId: GALA, userId: asUserId(GALA_OWNER), role: 'owner', grantedAt: AT },
   )
-  return { app: harness.app, preparation }
+  return { app: harness.app, preparation, photos, events }
 }
 
 type Who = 'owner' | 'moderator' | 'gala-owner'
@@ -119,13 +148,15 @@ describe('GET /api/events/:eventSlug/preparation', () => {
         { key: 'moderation', state: 'todo', doneAt: null, optional: false },
         { key: 'print', state: 'todo', doneAt: null, optional: false },
         { key: 'wall', state: 'todo', doneAt: null, optional: false },
+        { key: 'test', state: 'todo', doneAt: null, optional: false },
         { key: 'moderator', state: 'done', doneAt: null, optional: true },
       ],
       doneCount: 0,
-      requiredCount: 4,
+      requiredCount: 5,
       allDone: false,
       dismissed: false,
       collapsed: false,
+      test: { state: 'none', expiresAt: null },
     })
   })
 
@@ -227,5 +258,87 @@ describe('the dismissal of the list', () => {
     expect((await agent.put(`${BASE}/dismiss`)).status).toBe(404)
     expect((await agent.delete(`${BASE}/dismiss`)).status).toBe(404)
     expect((await world.preparation.find(WEDDING)).dismissedAt).toBeNull()
+  })
+})
+
+describe('the rehearsal: POST and DELETE /api/events/:eventSlug/preparation/test', () => {
+  let world: World
+  beforeEach(() => {
+    world = buildWorld()
+  })
+
+  it('starts one and answers its link once: the join link of the event with the key', async () => {
+    const agent = await signedIn(world, 'owner')
+
+    const response = await agent.post(`${BASE}/test`)
+
+    expect(response.status).toBe(201)
+    expect(response.body.token).toBe('secret-1')
+    expect(response.body.link).toMatch(/\/join\/H7K2QM\?test=secret-1$/)
+    expect(Date.parse(response.body.expiresAt)).toBe(AT.getTime() + 20 * 60_000)
+  })
+
+  it('keeps only the digest of the key, never the key', async () => {
+    const agent = await signedIn(world, 'owner')
+
+    const response = await agent.post(`${BASE}/test`)
+
+    const session = await world.preparation.findTestSession(WEDDING)
+    expect(session?.tokenHash).not.toBe(response.body.token)
+    expect(JSON.stringify(session)).not.toContain(response.body.token)
+  })
+
+  it('shows the rehearsal waiting in the checklist, and nothing once it is ended', async () => {
+    const agent = await signedIn(world, 'owner')
+    await agent.post(`${BASE}/test`)
+
+    expect((await agent.get(BASE)).body.test.state).toBe('waiting')
+
+    expect((await agent.delete(`${BASE}/test`)).status).toBe(204)
+    expect((await agent.get(BASE)).body.test).toEqual({ state: 'none', expiresAt: null })
+  })
+
+  it('ends what is not there as a success, twice', async () => {
+    const agent = await signedIn(world, 'owner')
+
+    expect((await agent.delete(`${BASE}/test`)).status).toBe(204)
+    expect((await agent.delete(`${BASE}/test`)).status).toBe(204)
+  })
+
+  it.each(['moderator', 'gala-owner'] as const)(
+    'refuses %s with 404 and starts nothing',
+    async (who) => {
+      const agent = await signedIn(world, who)
+
+      expect((await agent.post(`${BASE}/test`)).status).toBe(404)
+      expect((await agent.delete(`${BASE}/test`)).status).toBe(404)
+      expect(await world.preparation.findTestSession(WEDDING)).toBeNull()
+    },
+  )
+
+  it('answers a caller with no session 401', async () => {
+    expect((await request(world.app).post(`${BASE}/test`)).status).toBe(401)
+  })
+
+  it('answers 409 preparation.testNotAllowed for a closed event', async () => {
+    world.events.seed(
+      anEvent({ id: WEDDING, ownerId: OWNER, slug: SLUG, joinCode: 'H7K2QM', status: 'closed' }),
+    )
+    const agent = await signedIn(world, 'owner')
+
+    const response = await agent.post(`${BASE}/test`)
+
+    expect([response.status, response.body.error.code]).toEqual([409, 'preparation.testNotAllowed'])
+  })
+
+  it('limits the starts to five an hour for an event: the sixth is 429', async () => {
+    const agent = await signedIn(world, 'owner')
+
+    const statuses: number[] = []
+    for (let start = 0; start < 6; start += 1) {
+      statuses.push((await agent.post(`${BASE}/test`)).status)
+    }
+
+    expect(statuses).toEqual([201, 201, 201, 201, 201, 429])
   })
 })

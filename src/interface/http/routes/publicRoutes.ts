@@ -1,7 +1,8 @@
 import { Router } from 'express'
 import { asyncHandler } from '../middleware/asyncHandler'
 import { withPublicEvent } from '../middleware/scope'
-import { GUEST_COOKIE, resolvePublicEvent } from '../middleware/authz'
+import { GUEST_COOKIE, TEST_GUEST_COOKIE, resolvePublicEvent } from '../middleware/authz'
+import { TEST_SESSION_MS } from '../../../domain/preparation/testSession'
 import { joinLimiter } from '../middleware/rateLimit'
 import {
   toJoinTargetDto,
@@ -10,7 +11,7 @@ import {
   toWallResponseDto,
 } from '../presenters/presenters'
 import { sendJson, sendResult } from '../presenters/send'
-import { joinBody, joinCodeParams, wallQuery } from '../schemas/requestSchemas'
+import { joinBody, joinCodeParams, joinCodeQuery, wallQuery } from '../schemas/requestSchemas'
 import type { JoinResponseDto } from '../presenters/dto'
 import type { HttpUseCases, RouteDeps } from '../useCases'
 
@@ -90,7 +91,10 @@ export const publicRoutes = ({ deps, usecases, presenter }: PublicRouteDeps): Ro
     joinCodeLimiter,
     asyncHandler(async (req, res) => {
       const body = joinBody.parse(req.body)
-      const presented: unknown = req.cookies?.[GUEST_COOKIE]
+      // The rehearsal's arrival reads and sets its own cookie and never `es_guest` (spec 38): a phone that is
+      // already a real guest keeps that identity.
+      const rehearsing = body.testToken !== undefined
+      const presented: unknown = req.cookies?.[rehearsing ? TEST_GUEST_COOKIE : GUEST_COOKIE]
 
       const result = await usecases.joinEvent({
         joinCode: body.joinCode,
@@ -101,10 +105,12 @@ export const publicRoutes = ({ deps, usecases, presenter }: PublicRouteDeps): Ro
         ...(typeof presented === 'string' && presented.length > 0
           ? { deviceToken: presented }
           : {}),
+        // The rehearsal's key (spec 38): the arrival is then the rehearsal's guest.
+        ...(body.testToken === undefined ? {} : { testToken: body.testToken }),
       })
 
       sendResult(res, result, (response, joined) => {
-        response.cookie(GUEST_COOKIE, joined.token, {
+        response.cookie(rehearsing ? TEST_GUEST_COOKIE : GUEST_COOKIE, joined.token, {
           // A bearer credential for one event. No script needs to read it, and
           // `SameSite=Lax` still lets the guest arrive from a QR scan — the normal entry
           // path here, not the exception.
@@ -112,7 +118,8 @@ export const publicRoutes = ({ deps, usecases, presenter }: PublicRouteDeps): Ro
           sameSite: 'lax',
           secure: deps.config.secureCookie,
           path: '/',
-          maxAge: GUEST_COOKIE_MAX_AGE_MS,
+          // The rehearsal's lives as long as its session at most, not a night.
+          maxAge: rehearsing ? TEST_SESSION_MS : GUEST_COOKIE_MAX_AGE_MS,
         })
 
         const dto: JoinResponseDto = {
@@ -156,8 +163,12 @@ export const publicRoutes = ({ deps, usecases, presenter }: PublicRouteDeps): Ro
       // host rotates the code or opens the event.
       res.setHeader('Cache-Control', 'no-store')
       const params = joinCodeParams.parse(req.params)
+      const query = joinCodeQuery.parse(req.query)
 
-      const result = await usecases.resolveJoinCode({ code: params.code })
+      const result = await usecases.resolveJoinCode({
+        code: params.code,
+        ...(query.testToken === undefined ? {} : { testToken: query.testToken }),
+      })
 
       sendResult(res, result, (response, target) => {
         sendJson(response, toJoinTargetDto(target))
@@ -194,9 +205,10 @@ export const publicRoutes = ({ deps, usecases, presenter }: PublicRouteDeps): Ro
    */
   router.get(
     '/events/:eventSlug/wall',
-    resolvePublicEvent(deps),
+    // A draft is served in preparation mode (spec 38): the room reads the rehearsal's photograph.
+    resolvePublicEvent(deps, { suspended: 'hidden', preparation: true }),
     withPublicEvent(async (event, req, res) => {
-      wallQuery.parse(req.query)
+      const query = wallQuery.parse(req.query)
 
       const result = await usecases.getWallPlaylist({
         // The canonical `Slug` off the resolved event rather than one re-derived from the
@@ -209,6 +221,8 @@ export const publicRoutes = ({ deps, usecases, presenter }: PublicRouteDeps): Ro
         layout: null,
         slideIntervalMs: null,
         windowSize: null,
+        // A guest's feed says so, and never sees the rehearsal (spec 38).
+        ...(query.audience === undefined ? {} : { audience: query.audience }),
       })
 
       // A live view. A cached playlist is a wall that stopped updating — and the caller

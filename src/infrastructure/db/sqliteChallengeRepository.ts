@@ -123,6 +123,7 @@ export class SqliteChallengeRepository implements ChallengeRepository {
            FROM photos
           WHERE event_id = ?
             AND challenge_id = ?
+            AND is_test = 0
             AND status = 'published'
             AND taken_down_at IS NULL`,
       )

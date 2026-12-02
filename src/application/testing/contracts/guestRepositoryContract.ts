@@ -637,5 +637,87 @@ export const guestRepositoryContract = (
 
       expect(await repo.findByChannelSender(WEDDING, 'telegram', 'k-lea')).toBeNull()
     })
+
+    describe('the rehearsal’s guest (spec 38, ADR 0022)', () => {
+      const TEST_GUEST = asGuestId('guest-test')
+      const seed = async (): Promise<void> => {
+        await repo.save(aGuest({ id: 'guest-lea', eventId: WEDDING, lastSeenAt: atPlus(1_000) }))
+        await repo.save(
+          aGuest({
+            id: 'guest-test',
+            eventId: WEDDING,
+            displayName: 'Testeur',
+            isTest: true,
+            lastSeenAt: atPlus(2_000),
+          }),
+        )
+      }
+
+      it('is found by id only by a reader that asks for it', async () => {
+        await seed()
+
+        expect(await repo.findById(WEDDING, TEST_GUEST)).toBeNull()
+        expect((await repo.findById(WEDDING, TEST_GUEST, { includeTest: true }))?.isTest).toBe(true)
+      })
+
+      it('keeps its mark when it is saved again', async () => {
+        await seed()
+        const found = await repo.findById(WEDDING, TEST_GUEST, { includeTest: true })
+        if (found === null) throw new Error('fixture rejected')
+
+        await repo.save(found.touch(atPlus(9_000)))
+
+        expect((await repo.findById(WEDDING, TEST_GUEST, { includeTest: true }))?.isTest).toBe(true)
+      })
+
+      it('is in no list and no count of the guests present', async () => {
+        await seed()
+
+        expect((await repo.list(WEDDING)).map((guest) => guest.id)).toEqual([LEA])
+        expect(await repo.countActive(WEDDING, AT)).toBe(1)
+      })
+
+      it('is credited nowhere, and is nobody’s messaging sender', async () => {
+        await seed()
+
+        expect(await repo.findNamesByIds(WEDDING, [LEA, TEST_GUEST])).toEqual(
+          new Map([[LEA, 'Léa']]),
+        )
+        expect((await repo.findChannelsByIds(WEDDING, [TEST_GUEST])).size).toBe(0)
+      })
+
+      it('is the event’s one test guest for the arrival that checks it, and only this event’s', async () => {
+        await seed()
+
+        expect((await repo.findTest(WEDDING))?.id).toBe(TEST_GUEST)
+        expect(await repo.findTest(GALA)).toBeNull()
+      })
+
+      it('is one per event: a second rehearsal guest is refused, another event’s is not', async () => {
+        await seed()
+
+        await expect(
+          repo.save(aGuest({ id: 'guest-test-2', eventId: WEDDING, isTest: true })),
+        ).rejects.toThrow()
+        await repo.save(aGuest({ id: 'guest-test-3', eventId: GALA, isTest: true }))
+        expect((await repo.findTest(GALA))?.id).toBe('guest-test-3')
+      })
+
+      it('counts none of its photographs towards a guest of the same name', async () => {
+        await seed()
+        await authorPhoto(WEDDING, LEA)
+
+        expect((await repo.findById(WEDDING, LEA))?.photoCount).toBe(1)
+      })
+
+      it('says which events still hold one, and none once it is deleted', async () => {
+        await seed()
+        expect(await repo.listEventsHoldingTest()).toEqual([WEDDING])
+
+        await repo.delete(WEDDING, TEST_GUEST)
+
+        expect(await repo.listEventsHoldingTest()).toEqual([])
+      })
+    })
   })
 }

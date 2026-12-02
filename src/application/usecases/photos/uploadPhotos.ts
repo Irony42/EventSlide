@@ -15,6 +15,10 @@ import type { ContentHasher } from '../../ports/contentHasher'
 import type { EventBus } from '../../ports/eventBus'
 import type { EventRepository } from '../../ports/eventRepository'
 import type { IdGenerator } from '../../ports/idGenerator'
+import type { PreparationRepository } from '../../ports/preparationRepository'
+import type { SecretTokens } from '../../ports/secretTokens'
+import { checkTestToken, TEST_TOKEN_INVALID } from '../preparation/testAccess'
+import { makeRemovePhotoRecord } from './removePhotoRecord'
 import type { ImageProcessor, RenderSpec, RenderedImage } from '../../ports/imageProcessor'
 import type { Logger } from '../../ports/logger'
 import type { ChallengeRepository } from '../../ports/challengeRepository'
@@ -79,6 +83,14 @@ export interface UploadPhotosInput {
    * it is this event's latest challenge and the upload was received inside its window.
    */
   readonly challengeId?: ChallengeId | null
+  /**
+   * The rehearsal's key (spec 38, `X-Test-Token`), and whether the author is the rehearsal's guest.
+   * **Both or neither**: a rehearsal's guest without a key, or a key held by a real guest, is the same
+   * `410 preparation.testTokenInvalid`. A rehearsal is one photograph, in a draft or a live event, that
+   * is marked, announced as `preparation.testChanged` and never counted.
+   */
+  readonly testToken?: string
+  readonly authorIsTest?: boolean
 }
 
 /** Header-level ceilings the deployment sets; the render specs below are product policy. */
@@ -107,6 +119,11 @@ export interface UploadPhotosDeps {
   readonly ids: IdGenerator
   readonly logger: Logger
   readonly limits: UploadLimits
+  /** What the rehearsal needs (spec 38). Absent: a rehearsal is refused as an expired link. */
+  readonly rehearsal?: {
+    readonly preparation: Pick<PreparationRepository, 'findTestSession' | 'attachTestPhoto'>
+    readonly secretTokens: Pick<SecretTokens, 'verify'>
+  }
 }
 
 export interface UploadOutcomeBase {
@@ -479,6 +496,8 @@ interface IngestRequest {
   readonly tags: UploadTags
   readonly now: Date
   readonly quota: QuotaView
+  /** The rehearsal's photograph (spec 38): marked, and never the duplicate of a real one. */
+  readonly isTest: boolean
 }
 
 /**
@@ -493,7 +512,7 @@ const ingestFiles = async (
   files: readonly UploadFile[],
 ): Promise<Result<IngestedBatch, DomainError>> => {
   const { photos, media, imageProcessor, hasher, ids, logger, limits } = deps
-  const { eventId, author, caption, tags, now, quota } = request
+  const { eventId, author, caption, tags, now, quota, isTest } = request
 
   const outcomes: UploadOutcome[] = []
   const created: Photo[] = []
@@ -528,7 +547,8 @@ const ingestFiles = async (
       continue
     }
 
-    const existing = await photos.findByContentHash(eventId, digest.value)
+    // The rehearsal's photograph is no real one's duplicate: the unique index is partial for it too.
+    const existing = isTest ? null : await photos.findByContentHash(eventId, digest.value)
     if (existing !== null) {
       // A double-tapped "Envoyer", or a retry after the connection dropped mid-upload.
       // 1.0 answered it with a second identical slide on the wall.
@@ -560,6 +580,7 @@ const ingestFiles = async (
         caption,
         missionId: tags.mission,
         challengeId: tags.challenge,
+        ...(isTest ? { isTest: true } : {}),
       },
       ids.photoId(),
       now,
@@ -718,14 +739,46 @@ const settleAdmissions = async (
 
 export const makeUploadPhotos = (deps: UploadPhotosDeps): UploadPhotos => {
   const { events, clients, photos, bus, clock } = deps
-  return async ({ eventId, author, files, caption, missionId, challengeId }) => {
+  return async ({
+    eventId,
+    author,
+    files,
+    caption,
+    missionId,
+    challengeId,
+    testToken,
+    authorIsTest,
+  }) => {
     const event = await events.findById(eventId)
     if (event === null) return err(DomainError.notFound('event.notFound'))
 
-    // The single gate that makes a public upload endpoint safe. 1.0 accepted any
-    // `partyname` and created a directory for it, so anyone who found the URL could
-    // write to the disk forever.
-    if (!event.acceptsUploads()) {
+    // A rehearsal (spec 38) is both a key and the rehearsal's guest. Either alone is a refused link.
+    const rehearsal = authorIsTest === true || testToken !== undefined
+    let session: { readonly tokenHash: string } | null = null
+    if (rehearsal) {
+      if (authorIsTest !== true || testToken === undefined || deps.rehearsal === undefined) {
+        return err(DomainError.gone(TEST_TOKEN_INVALID))
+      }
+      // The narrow, named door: a draft or a live event, reachable, and no way round either.
+      if (!event.acceptsTestUpload()) {
+        return err(DomainError.conflict('event.notAcceptingUploads', { status: event.status }))
+      }
+      const checked = await checkTestToken(
+        { ...deps.rehearsal, clock },
+        eventId,
+        testToken,
+      )
+      if (!checked.ok) return checked
+      if (checked.value.photoId !== null) {
+        return err(DomainError.conflict('preparation.testAlreadySent'))
+      }
+      // One photograph per rehearsal.
+      if (files.length !== 1) return err(DomainError.invalid('preparation.testSingleFile'))
+      session = checked.value
+    } else if (!event.acceptsUploads()) {
+      // The single gate that makes a public upload endpoint safe. 1.0 accepted any
+      // `partyname` and created a directory for it, so anyone who found the URL could
+      // write to the disk forever.
       return err(DomainError.conflict('event.notAcceptingUploads', { status: event.status }))
     }
 
@@ -742,16 +795,21 @@ export const makeUploadPhotos = (deps: UploadPhotosDeps): UploadPhotos => {
 
     // Parsed before the policy check so that "blank means no caption" is decided in one
     // place — an untouched form field must not trip a captions-off event.
-    const parsedCaption = Caption.createOptional(caption)
+    const parsedCaption = Caption.createOptional(rehearsal ? null : caption)
     if (!parsedCaption.ok) return parsedCaption
     if (parsedCaption.value !== null && !settings.allowCaptions) {
       return err(DomainError.forbidden('event.captionsNotAllowed'))
     }
 
-    const tags = await resolveTags(deps, eventId, missionId, challengeId)
+    // A rehearsal answers no prompt and no challenge.
+    const tags = rehearsal
+      ? { mission: null, challenge: null }
+      : await resolveTags(deps, eventId, missionId, challengeId)
 
     const maxPerGuest = settings.maxPhotosPerGuest
-    const capRefusal = await guestCapRefusal(photos, eventId, author, maxPerGuest)
+    const capRefusal = rehearsal
+      ? null
+      : await guestCapRefusal(photos, eventId, author, maxPerGuest)
     if (capRefusal !== null) return err(capRefusal)
 
     const now = clock.now()
@@ -772,6 +830,7 @@ export const makeUploadPhotos = (deps: UploadPhotosDeps): UploadPhotos => {
         tags,
         now,
         quota: { event, ceilings, clientBytes, usedBytes, clientUsedBytes },
+        isTest: rehearsal,
       },
       files,
     )
@@ -785,6 +844,23 @@ export const makeUploadPhotos = (deps: UploadPhotosDeps): UploadPhotos => {
     if (!committed.ok) return committed
 
     const { admitted, turnedAway } = await settleAdmissions(deps, ledger, eventId, committed.value)
+
+    // The session keeps **one** photograph. The row is in; if another photograph of this session got
+    // there first (two sent at once), or the session was replaced meanwhile, this one is erased.
+    const kept = admitted[0]
+    if (rehearsal && session !== null && kept !== undefined && deps.rehearsal !== undefined) {
+      const attached = await deps.rehearsal.preparation.attachTestPhoto(
+        eventId,
+        session.tokenHash,
+        kept.id,
+      )
+      if (!attached) {
+        await makeRemovePhotoRecord({ photos, media: deps.media, clock })(eventId, kept, {
+          guardPosterOnly: true,
+        })
+        return err(DomainError.conflict('preparation.testAlreadySent'))
+      }
+    }
 
     // An auto-publish event records an `automatic` reviewer immediately, so the wall
     // never shows a photo whose decision nobody can account for afterwards. Going
@@ -800,11 +876,17 @@ export const makeUploadPhotos = (deps: UploadPhotosDeps): UploadPhotos => {
           )
         : []
 
-    for (const photo of admitted) {
-      bus.publish({ type: 'photo.uploaded', eventId, photoId: photo.id })
-    }
-    for (const photoId of published) {
-      bus.publish({ type: 'photo.moderated', eventId, photoId, status: 'published' })
+    // The rehearsal's photograph is a fact of its own: no subscriber that exists (push, mail, Telegram,
+    // statistics, the book) knows `preparation.testChanged`, so none can handle it by omission.
+    if (rehearsal) {
+      if (admitted.length > 0) bus.publish({ type: 'preparation.testChanged', eventId })
+    } else {
+      for (const photo of admitted) {
+        bus.publish({ type: 'photo.uploaded', eventId, photoId: photo.id })
+      }
+      for (const photoId of published) {
+        bus.publish({ type: 'photo.moderated', eventId, photoId, status: 'published' })
+      }
     }
 
     return ok({

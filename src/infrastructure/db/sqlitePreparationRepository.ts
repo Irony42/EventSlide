@@ -2,10 +2,11 @@ import type {
   PreparationFact,
   PreparationRecord,
   PreparationRepository,
+  TestSessionRecord,
 } from '../../application/ports/preparationRepository'
-import type { EventId } from '../../domain/shared/ids'
+import { asEventId, asPhotoId, type EventId, type PhotoId } from '../../domain/shared/ids'
 import type { Db } from './connection'
-import { fromNullableIsoText, toIsoText } from './rowMapping'
+import { fromIsoText, fromNullableIsoText, toIsoText } from './rowMapping'
 
 interface PreparationRow {
   readonly appearance_ack_at: string | null
@@ -13,6 +14,7 @@ interface PreparationRow {
   readonly print_opened_at: string | null
   readonly wall_seen_at: string | null
   readonly dismissed_at: string | null
+  readonly test_wall_served_at: string | null
 }
 
 /** The column a fact is kept in. A closed map: a column name never comes from a caller. */
@@ -30,7 +32,8 @@ export class SqlitePreparationRepository implements PreparationRepository {
   async find(eventId: EventId): Promise<PreparationRecord> {
     const row = this.db
       .prepare<[string], PreparationRow>(
-        `SELECT appearance_ack_at, moderation_ack_at, print_opened_at, wall_seen_at, dismissed_at
+        `SELECT appearance_ack_at, moderation_ack_at, print_opened_at, wall_seen_at, dismissed_at,
+                test_wall_served_at
            FROM event_preparation WHERE event_id = ?`,
       )
       .get(eventId)
@@ -39,6 +42,7 @@ export class SqlitePreparationRepository implements PreparationRepository {
       moderationAckAt: fromNullableIsoText(row?.moderation_ack_at ?? null),
       printOpenedAt: fromNullableIsoText(row?.print_opened_at ?? null),
       wallSeenAt: fromNullableIsoText(row?.wall_seen_at ?? null),
+      testWallServedAt: fromNullableIsoText(row?.test_wall_served_at ?? null),
       dismissedAt: fromNullableIsoText(row?.dismissed_at ?? null),
     }
   }
@@ -64,5 +68,86 @@ export class SqlitePreparationRepository implements PreparationRepository {
          ON CONFLICT (event_id) DO UPDATE SET dismissed_at = excluded.dismissed_at`,
       )
       .run(at === null ? null : toIsoText(at), eventId)
+  }
+
+  async findTestSession(eventId: EventId): Promise<TestSessionRecord | null> {
+    const row = this.db
+      .prepare<
+        [string],
+        {
+          readonly test_token_hash: string | null
+          readonly test_expires_at: string | null
+          readonly test_photo_id: string | null
+        }
+      >(
+        `SELECT test_token_hash, test_expires_at, test_photo_id
+           FROM event_preparation WHERE event_id = ?`,
+      )
+      .get(eventId)
+    if (row === undefined || row.test_token_hash === null || row.test_expires_at === null) {
+      return null
+    }
+    return {
+      tokenHash: row.test_token_hash,
+      expiresAt: fromIsoText(row.test_expires_at),
+      photoId: row.test_photo_id === null ? null : asPhotoId(row.test_photo_id),
+    }
+  }
+
+  async startTestSession(eventId: EventId, tokenHash: string, expiresAt: Date): Promise<void> {
+    this.db
+      .prepare(
+        `INSERT INTO event_preparation (event_id, test_token_hash, test_expires_at, test_photo_id)
+              SELECT id, ?, ?, NULL FROM events WHERE id = ?
+         ON CONFLICT (event_id) DO UPDATE SET test_token_hash = excluded.test_token_hash,
+                                              test_expires_at = excluded.test_expires_at,
+                                              test_photo_id   = NULL`,
+      )
+      .run(tokenHash, toIsoText(expiresAt), eventId)
+  }
+
+  async attachTestPhoto(eventId: EventId, tokenHash: string, photoId: PhotoId): Promise<boolean> {
+    return (
+      this.db
+        .prepare(
+          `UPDATE event_preparation SET test_photo_id = ?
+            WHERE event_id = ? AND test_token_hash = ? AND test_photo_id IS NULL`,
+        )
+        .run(photoId, eventId, tokenHash).changes > 0
+    )
+  }
+
+  async clearTestSession(eventId: EventId): Promise<void> {
+    this.db
+      .prepare(
+        `UPDATE event_preparation
+            SET test_token_hash = NULL, test_expires_at = NULL, test_photo_id = NULL
+          WHERE event_id = ?`,
+      )
+      .run(eventId)
+  }
+
+  async markTestWallServed(eventId: EventId, at: Date, photoSentAt: Date): Promise<void> {
+    this.db
+      .prepare(
+        `UPDATE event_preparation SET test_wall_served_at = ?
+          WHERE event_id = ?
+            AND (test_wall_served_at IS NULL OR test_wall_served_at < ?)`,
+      )
+      .run(toIsoText(at), eventId, toIsoText(photoSentAt))
+  }
+
+  async listTestSessions(): Promise<
+    readonly { readonly eventId: EventId; readonly expiresAt: Date }[]
+  > {
+    return this.db
+      .prepare<[], { readonly event_id: string; readonly test_expires_at: string }>(
+        `SELECT event_id, test_expires_at FROM event_preparation WHERE test_token_hash IS NOT NULL`,
+      )
+      .all()
+      .map((row) => ({
+        eventId: asEventId(row.event_id),
+        expiresAt: fromIsoText(row.test_expires_at),
+      }))
   }
 }

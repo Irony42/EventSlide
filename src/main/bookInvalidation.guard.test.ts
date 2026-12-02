@@ -25,6 +25,8 @@ const CANNOT_SPOIL_A_BOOK: Readonly<Record<string, string>> = {
   'clips/transcodeNextClip.ts':
     'it only inserts a clip and publishes it (auto moderation): nothing leaves',
   'photos/uploadPhotos.ts': 'it only inserts photographs and publishes them (auto moderation)',
+  'preparation/eraseTestSession.ts':
+    'the rehearsal’s photograph is in no book (every reader excludes it, spec 38): erasing it spoils none',
   'photos/removePhotoRecord.ts':
     'the helper the removing paths call; each of them retires the book first (the guard below counts them)',
   'site/setEventTakedown.ts':

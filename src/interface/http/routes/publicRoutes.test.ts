@@ -120,6 +120,7 @@ const world = (
               challenges,
               announcements,
               clock: deps.clock,
+              preparation: base.preparation,
             }),
           },
         }),
@@ -1301,7 +1302,6 @@ describe('GET /api/events/:eventSlug/wall', () => {
   })
 
   it.each([
-    { what: 'a draft event, which no room may see yet', slug: 'brouillon' },
     { what: 'an archived event, which is out of the dashboard', slug: 'archive' },
     { what: 'a slug that exists nowhere', slug: 'pas-de-fete' },
     { what: 'a slug that is not even slug-shaped', slug: 'Mariage' },
@@ -1548,6 +1548,7 @@ describe('toWallResponseDto', () => {
     const vanished = aPhoto({ id: 'photo-2', status: 'published', createdAt: atPlus(2_000) })
     const view: WallPlaylistView = {
       event: anEvent({ slug: 'mariage' }),
+      preparation: false,
       playlist: playlistOf([shown, vanished]),
       photos: [shown],
       authorNames: new Map(),
@@ -1584,6 +1585,7 @@ describe('toWallResponseDto', () => {
     const shown = aPhoto({ id: 'photo-1', status: 'published', createdAt: atPlus(1_000) })
     const view: WallPlaylistView = {
       event: anEvent({ slug: 'mariage', joinCode: 'H7K2QM' }),
+      preparation: false,
       playlist: playlistOf([shown]),
       photos: [shown],
       authorNames: new Map(),
@@ -1611,7 +1613,7 @@ describe('toWallResponseDto', () => {
     expect(dto.joinUrl).toBe('https://photos.example.com/join/H7K2QM')
     // And the two halves of the invitation agree: the characters the room reads out and
     // the link the QR encodes come from one value.
-    expect(dto.joinUrl.endsWith(`/join/${dto.joinCode}`)).toBe(true)
+    expect(dto.joinUrl?.endsWith(`/join/${dto.joinCode}`)).toBe(true)
   })
 })
 
@@ -1690,5 +1692,156 @@ describe('GET /api/events/:eventSlug/wall — the mission panel', () => {
     const response = await request(subject.app).get('/api/events/mariage/wall')
 
     expect(response.body.missions).toEqual([])
+  })
+})
+
+describe('the rehearsal’s public surface (spec 38)', () => {
+  const openRehearsal = async (subject: Harness): Promise<void> => {
+    subject.preparation.withEvents(asEventId(DRAFT))
+    await subject.preparation.startTestSession(
+      asEventId(DRAFT),
+      'digest',
+      new Date(AT.getTime() + 20 * 60_000),
+    )
+  }
+
+  it('serves a draft’s wall in preparation mode: a flag, the rehearsal’s photograph alone, no mission, no join code', async () => {
+    const { subject, photos } = world()
+    await openRehearsal(subject)
+    photos.seed(
+      aPhoto({ id: 'real', eventId: DRAFT, status: 'published', createdAt: atPlus(1_000) }),
+      aPhoto({
+        id: 'test',
+        eventId: DRAFT,
+        status: 'published',
+        isTest: true,
+        createdAt: atPlus(2_000),
+      }),
+    )
+
+    const response = await request(subject.app)
+      .get('/api/events/brouillon/wall')
+      .query({ audience: 'room' })
+
+    expect(response.status).toBe(200)
+    expect(response.body.preparation).toBe(true)
+    expect(response.body.joinCode).toBeUndefined()
+    expect(response.body.joinUrl).toBeUndefined()
+    expect(response.body.items.map((item: { id: string }) => item.id)).toEqual(['test'])
+    expect(response.body.missions).toEqual([])
+    expect(response.body.acceptsGuests).toBe(false)
+  })
+
+  it('does not flag a live wall, and shows its room the rehearsal’s photograph among the rest', async () => {
+    const { subject, photos } = world()
+    photos.seed(
+      aPhoto({ id: 'real', eventId: WEDDING, status: 'published', createdAt: atPlus(1_000) }),
+      aPhoto({
+        id: 'test',
+        eventId: WEDDING,
+        status: 'published',
+        isTest: true,
+        createdAt: atPlus(2_000),
+      }),
+    )
+
+    const response = await request(subject.app)
+      .get('/api/events/mariage/wall')
+      .query({ audience: 'room' })
+
+    expect(response.body.preparation).toBeUndefined()
+    expect(response.body.joinCode).toBe('H7K2QM')
+    expect(response.body.items.map((item: { id: string }) => item.id).sort()).toEqual([
+      'real',
+      'test',
+    ])
+  })
+
+  it('keeps the rehearsal out of a feed that says nothing about who reads: the guest’s is the default', async () => {
+    const { subject, photos } = world()
+    photos.seed(
+      aPhoto({ id: 'real', eventId: WEDDING, status: 'published', createdAt: atPlus(1_000) }),
+      aPhoto({
+        id: 'test',
+        eventId: WEDDING,
+        status: 'published',
+        isTest: true,
+        createdAt: atPlus(2_000),
+      }),
+    )
+
+    const response = await request(subject.app).get('/api/events/mariage/wall')
+
+    expect(response.body.items.map((item: { id: string }) => item.id)).toEqual(['real'])
+  })
+
+  it('answers a draft with no rehearsal open as an unknown event, even to the room', async () => {
+    const { subject } = world()
+
+    const response = await request(subject.app)
+      .get('/api/events/brouillon/wall')
+      .query({ audience: 'room' })
+
+    expect([response.status, response.body.error.code]).toEqual([404, 'event.notFound'])
+  })
+
+  it('refuses a draft to a guest’s feed, as it always did', async () => {
+    const { subject } = world()
+
+    const response = await request(subject.app)
+      .get('/api/events/brouillon/wall')
+      .query({ audience: 'guests' })
+
+    expect([response.status, response.body.error.code]).toEqual([404, 'event.notFound'])
+  })
+
+  it('refuses an audience that is neither, with the strict query’s own 400', async () => {
+    const { subject } = world()
+
+    const response = await request(subject.app)
+      .get('/api/events/mariage/wall')
+      .query({ audience: 'everyone' })
+
+    expect(response.status).toBe(400)
+  })
+
+  it('refuses a rehearsal’s key longer than any this box mints, on the lookup and on the join', async () => {
+    const { subject } = world()
+    const long = 'x'.repeat(129)
+
+    const lookup = await request(subject.app).get('/api/join/H7K2QM').query({ testToken: long })
+    const join = await request(subject.app)
+      .post('/api/join')
+      .send({ joinCode: 'H7K2QM', testToken: long })
+
+    expect([lookup.status, join.status]).toEqual([400, 400])
+  })
+
+  it('answers a bad key on a draft exactly as an unknown code, on the lookup and on the join', async () => {
+    const { subject } = world()
+
+    const lookup = await request(subject.app).get('/api/join/D3M41N').query({ testToken: 'a-key' })
+    const join = await request(subject.app)
+      .post('/api/join')
+      .send({ joinCode: 'D3M41N', testToken: 'a-key' })
+    const unknown = await request(subject.app)
+      .post('/api/join')
+      .send({ joinCode: 'ZZZZZZ', testToken: 'a-key' })
+
+    expect([lookup.status, join.status, unknown.status]).toEqual([404, 404, 404])
+    expect(join.body).toEqual(unknown.body)
+  })
+
+  it('answers a bad key on a live event as a link that is gone, 410', async () => {
+    const { subject } = world()
+
+    const response = await request(subject.app)
+      .get('/api/join/H7K2QM')
+      .query({ testToken: 'a-key' })
+
+    expect([response.status, response.body.error.code]).toEqual([
+      410,
+      'preparation.testTokenInvalid',
+    ])
   })
 })

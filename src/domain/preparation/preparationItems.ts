@@ -17,7 +17,14 @@ import type { EventStatus } from '../events/eventStatus'
  * carries no rule.
  */
 
-export const PREPARATION_KEYS = ['appearance', 'moderation', 'print', 'wall', 'moderator'] as const
+export const PREPARATION_KEYS = [
+  'appearance',
+  'moderation',
+  'print',
+  'wall',
+  'test',
+  'moderator',
+] as const
 
 export type PreparationKey = (typeof PREPARATION_KEYS)[number]
 
@@ -44,6 +51,8 @@ export interface PreparationFacts {
   readonly moderationAckAt: Date | null
   readonly printOpenedAt: Date | null
   readonly wallSeenAt: Date | null
+  /** The last time the wall served the rehearsal's photograph: a dated fact that outlives its erasure. */
+  readonly testWallServedAt: Date | null
   /** A member other than the owner, accepted or invited, with the moderator role. */
   readonly hasOtherModerator: boolean
   readonly dismissedAt: Date | null
@@ -106,6 +115,9 @@ export const preparationView = (facts: PreparationFacts): PreparationView => {
     doneWhen('moderation', facts.moderationAckAt !== null, facts.moderationAckAt),
     doneWhen('print', facts.printOpenedAt !== null, facts.printOpenedAt),
     doneWhen('wall', facts.wallSeenAt !== null, facts.wallSeenAt),
+    // The closest the server can come to "seen on the wall": it served the photograph there. The host
+    // confirms on the screen. The line stays ticked after the photograph is erased.
+    doneWhen('test', facts.testWallServedAt !== null, facts.testWallServedAt),
     // Nobody has anything to validate under automatic moderation, so asking for a moderator would
     // be asking for nothing.
     facts.moderation === 'auto'

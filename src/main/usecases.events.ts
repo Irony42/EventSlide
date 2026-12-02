@@ -1,6 +1,10 @@
 import { makeAcknowledgePreparation } from '../application/usecases/preparation/acknowledgePreparation'
 import { makeGetPreparation } from '../application/usecases/preparation/getPreparation'
+import { makeEndTestSession } from '../application/usecases/preparation/endTestSession'
+import { makeEraseTestSession } from '../application/usecases/preparation/eraseTestSession'
 import { makeMarkWallSeen } from '../application/usecases/preparation/markWallSeen'
+import { makeStartTestSession } from '../application/usecases/preparation/startTestSession'
+import { makeSweepTestSessions } from '../application/usecases/preparation/sweepTestSessions'
 import { makeSetPreparationDismissed } from '../application/usecases/preparation/setPreparationDismissed'
 import { makeApplyEventSchedules } from '../application/usecases/events/applyEventSchedules'
 import { makeChangeEventStatus } from '../application/usecases/events/changeEventStatus'
@@ -93,6 +97,17 @@ const ownRsvpDeps = (adapters: Adapters, hooks: NoteHooks): OwnRsvpDeps => ({
   clock: adapters.clock,
 })
 
+/** The rehearsal's erasure (spec 38): stateless, so every use case that ends one builds its own. */
+const eraseTestSessionOf = (adapters: Adapters) =>
+  makeEraseTestSession({
+    photos: adapters.photos,
+    guests: adapters.guests,
+    media: adapters.media,
+    preparation: adapters.preparation,
+    bus: adapters.bus,
+    clock: adapters.clock,
+  })
+
 /** The events slice of the use-case bag: composition only, built by `buildUseCases`. */
 export const eventsUseCases = (
   adapters: Adapters,
@@ -144,7 +159,15 @@ export const eventsUseCases = (
     events: adapters.events,
     memberships: adapters.memberships,
   }),
-  resolveJoinCode: makeResolveJoinCode({ events: adapters.events }),
+  resolveJoinCode: makeResolveJoinCode({
+    events: adapters.events,
+    // The rehearsal's link names its event to its own helper (spec 38): its key.
+    rehearsal: {
+      preparation: adapters.preparation,
+      secretTokens: adapters.secretTokens,
+      clock: adapters.clock,
+    },
+  }),
   updateEventSettings: makeUpdateEventSettings({
     clock: adapters.clock,
     events: adapters.events,
@@ -158,6 +181,29 @@ export const eventsUseCases = (
     events: adapters.events,
     memberships: adapters.memberships,
     preparation: adapters.preparation,
+    photos: adapters.photos,
+    clock: adapters.clock,
+  }),
+  startTestSession: makeStartTestSession({
+    events: adapters.events,
+    memberships: adapters.memberships,
+    preparation: adapters.preparation,
+    secretTokens: adapters.secretTokens,
+    erase: eraseTestSessionOf(adapters),
+    bus: adapters.bus,
+    clock: adapters.clock,
+  }),
+  endTestSession: makeEndTestSession({
+    events: adapters.events,
+    memberships: adapters.memberships,
+    erase: eraseTestSessionOf(adapters),
+  }),
+  sweepTestSessions: makeSweepTestSessions({
+    events: adapters.events,
+    preparation: adapters.preparation,
+    photos: adapters.photos,
+    guests: adapters.guests,
+    erase: eraseTestSessionOf(adapters),
     clock: adapters.clock,
   }),
   acknowledgePreparation: makeAcknowledgePreparation({
@@ -476,6 +522,7 @@ export const eventsUseCases = (
   }),
   changeEventStatus: makeChangeEventStatus({
     invalidateExport,
+    eraseTestSession: eraseTestSessionOf(adapters),
     events: adapters.events,
     clients: adapters.clients,
     memberships: adapters.memberships,
@@ -579,6 +626,7 @@ export const eventsUseCases = (
   /** The sweep behind the two scheduled instants. No actor: `src/main` drives it. */
   applyEventSchedules: makeApplyEventSchedules({
     invalidateExport,
+    eraseTestSession: eraseTestSessionOf(adapters),
     events: adapters.events,
     clients: adapters.clients,
     bus: adapters.bus,

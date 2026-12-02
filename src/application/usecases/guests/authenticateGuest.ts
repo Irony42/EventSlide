@@ -70,6 +70,12 @@ export interface AuthenticateGuestInput {
    * for everyone, so a forged or other-event token gains nothing.
    */
   readonly allowRevoked?: boolean
+  /**
+   * Whether the rehearsal's guest (spec 38) may stand for itself here: **only the upload says so**.
+   * Anywhere else the rehearsal's token names nobody, so it cannot write a guestbook message, react,
+   * or read a feed, and cannot be counted by any surface it was not made for.
+   */
+  readonly allowTest?: boolean
 }
 
 export interface AuthenticateGuestOutput {
@@ -114,9 +120,15 @@ export const makeAuthenticateGuest =
     // the media route's identity.
     const found = await guestOfEvent(guests, claims.value, event, logger, {
       allowRevoked: input.allowRevoked === true,
+      includeTest: input.allowTest === true,
     })
     if (!found.ok) return found
     const guest = found.value
+    // A rehearsal's guest holds no standing once the event no longer accepts a rehearsal (the erasure
+    // is on its way), and none at all on a suspended or removed event (which was refused above).
+    if (guest.isTest && !event.acceptsTestGuest()) {
+      return err(DomainError.notFound('event.notFound'))
+    }
 
     const seen = guest.touch(now)
     if (seen.lastSeenAt.getTime() - guest.lastSeenAt.getTime() >= PRESENCE_WRITE_INTERVAL_MS) {

@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   EVENT_STATUSES,
   acceptsGuests,
+  acceptsTestGuest,
+  acceptsTestUpload,
+  servesWallPreparation,
   acceptsUploads,
   allowedTransitionsFrom,
   allowsAnnouncementWrites,
@@ -88,6 +91,42 @@ describe('capabilities by status', () => {
     ['archived', false],
   ])('only a live event issues a guest a device token (%s: %s)', (status, expected) => {
     expect(acceptsGuests(status)).toBe(expected)
+  })
+
+  it.each<[EventStatus, boolean]>([
+    ['draft', true],
+    ['live', true],
+    ['closed', false],
+    ['archived', false],
+  ])('lets the rehearsal’s guest in a draft and a live event only (%s: %s)', (status, expected) => {
+    expect(acceptsTestGuest(status)).toBe(expected)
+  })
+
+  it.each<[EventStatus, boolean]>([
+    ['draft', true],
+    ['live', true],
+    ['closed', false],
+    ['archived', false],
+  ])(
+    'takes the rehearsal’s photograph in a draft and a live event only (%s: %s)',
+    (status, expected) => {
+      expect(acceptsTestUpload(status)).toBe(expected)
+    },
+  )
+
+  it.each<[EventStatus, boolean]>([
+    ['draft', true],
+    ['live', false],
+    ['closed', false],
+    ['archived', false],
+  ])('serves the wall in preparation mode for a draft only (%s: %s)', (status, expected) => {
+    expect(servesWallPreparation(status)).toBe(expected)
+  })
+
+  it('leaves the real doors as they were: a draft still takes no guest and no upload', () => {
+    expect(acceptsGuests('draft')).toBe(false)
+    expect(acceptsUploads('draft')).toBe(false)
+    expect(servesWall('draft')).toBe(false)
   })
 
   it.each<[EventStatus, boolean]>([

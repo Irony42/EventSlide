@@ -123,6 +123,12 @@ export interface PhotoProps {
    * otherwise erase a star set in between), a dedicated setter does.
    */
   readonly highlightedAt?: Date | null
+  /**
+   * The rehearsal's photograph (spec 38, ADR 0022): sent by "Tester mon événement" and erased with
+   * it. It is **in no album, book, count or statistic**: every reader of the table excludes it by
+   * default. Set once, at the upload; never changed. Absent means `false`.
+   */
+  readonly isTest?: boolean
 }
 
 export interface NewPhoto {
@@ -144,6 +150,8 @@ export interface NewPhoto {
   readonly missionId?: MissionId | null
   /** The challenge it answers, already resolved against this event and its window (spec 18). */
   readonly challengeId?: ChallengeId | null
+  /** The rehearsal's photograph (spec 38). Omitted for every other. */
+  readonly isTest?: boolean
 }
 
 /**
@@ -180,6 +188,7 @@ export class Photo {
         facet: input.facet ?? STILL,
         missionId: input.missionId ?? null,
         challengeId: input.challengeId ?? null,
+        isTest: input.isTest === true,
       }),
     )
   }
@@ -246,6 +255,11 @@ export class Photo {
   /** The challenge this answers, or `null`. See {@link PhotoProps.challengeId}. */
   get challengeId(): ChallengeId | null {
     return this.props.challengeId ?? null
+  }
+
+  /** The rehearsal's photograph: excluded from every reader but the closed list (ADR 0022). */
+  get isTest(): boolean {
+    return this.props.isTest === true
   }
 
   get highlightedAt(): Date | null {

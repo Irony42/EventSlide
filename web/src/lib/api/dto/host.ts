@@ -69,6 +69,8 @@ export interface GuestbookQueueDto {
  */
 export interface ModerationPhotoDto {
   readonly id: string
+  /** The rehearsal's photograph (spec 38): drawn with a "Test" mark and counted nowhere. */
+  readonly isTest?: true
   readonly status: PhotoStatus
   readonly thumbUrl: string
   readonly displayUrl: string

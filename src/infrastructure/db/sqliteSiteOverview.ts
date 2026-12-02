@@ -80,7 +80,7 @@ const CLIENT_SELECT = `SELECT c.id, c.name, c.created_at, c.suspended_at, c.purg
 
 const EVENT_SELECT = `SELECT e.id, e.status, e.created_at, e.starts_at, e.opened_at, e.closed_at,
        e.quota_bytes,
-       (SELECT COUNT(*) FROM photos p WHERE p.event_id = e.id)                   AS photo_count,
+       (SELECT COUNT(*) FROM photos p WHERE p.event_id = e.id AND p.is_test = 0)  AS photo_count,
        ${eventHoldingBytesSum('e.id')}                                           AS used_bytes
   FROM events e`
 
@@ -93,6 +93,8 @@ const ACCOUNT_SELECT = `SELECT u.id, u.email, u.site_role, u.created_at, u.last_
 const EVENT_BYTES_READS = [
   'photos.event_id',
   'photos.byte_size',
+  // The rehearsal's photograph (spec 38) is in no count and no byte: a flag, never a content column.
+  'photos.is_test',
   'clip_jobs.event_id',
   'clip_jobs.status',
   'clip_jobs.source_byte_size',

@@ -103,17 +103,18 @@ personal data.
 Status codes come from the domain error kind, mapped in one place
 (`src/interface/http/presenters/send.ts`):
 
-| Kind              | Status | Meaning here                                           |
-| ----------------- | ------ | ------------------------------------------------------ |
-| `invalid`         | 400    | The request could not be parsed into valid values      |
-| `unauthenticated` | 401    | No principal, or an invalid/expired credential         |
-| `forbidden`       | 403    | A principal, but not one allowed to do this            |
-| `notFound`        | 404    | Absent, **or** present but outside the caller's scope  |
-| `conflict`        | 409    | Collides with existing state, or an illegal transition |
-| `timedOut`        | 408    | The client did not finish sending its request in time  |
-| `quotaExceeded`   | 413    | A deliberate limit stopped the action                  |
-| `rateLimited`     | 429    | Too many attempts. `Retry-After` is set                |
-| `unexpected`      | 500    | A bug or an unavailable dependency                     |
+| Kind              | Status | Meaning here                                                                   |
+| ----------------- | ------ | ------------------------------------------------------------------------------ |
+| `invalid`         | 400    | The request could not be parsed into valid values                              |
+| `unauthenticated` | 401    | No principal, or an invalid/expired credential                                 |
+| `forbidden`       | 403    | A principal, but not one allowed to do this                                    |
+| `notFound`        | 404    | Absent, **or** present but outside the caller's scope                          |
+| `conflict`        | 409    | Collides with existing state, or an illegal transition                         |
+| `gone`            | 410    | It was there and is gone for good: an expired or used rehearsal link (spec 38) |
+| `timedOut`        | 408    | The client did not finish sending its request in time                          |
+| `quotaExceeded`   | 413    | A deliberate limit stopped the action                                          |
+| `rateLimited`     | 429    | Too many attempts. `Retry-After` is set                                        |
+| `unexpected`      | 500    | A bug or an unavailable dependency                                             |
 
 **Caching.** Everything under `/api` is `Cache-Control: no-store` unless its own entry says otherwise:
 the media of a photograph (§4, `immutable`, because its name is its content hash) and the event
@@ -1244,6 +1245,25 @@ revocation from being undone by re-scanning the QR code on the table (`docs/SECU
 §11). `400 joinCode.wrongLength`, `400 joinCode.malformed`, `400 displayName.tooLong`,
 `429 rate.limited`.
 
+### The rehearsal's arrival (spec 38): `testToken` on `POST /api/join` and `GET /api/join/:code`
+
+Both take an optional **`testToken`** (the body field of the join, the query parameter of the lookup): the key of
+"Tester mon événement", at most 128 characters (a longer one is `400`). With it, a **draft or a live event** names
+itself to the host's own helper (`GET`: `acceptsGuests` is `true`, the captions and reactions switches are `false`) and
+`POST` creates **the rehearsal's guest**: marked, anonymous, with the privacy notice already read, never counted,
+listed or credited, and the one guest a draft lets in. It is answered like any join (the event, `clipsAccepted: false`) **but the cookie is its own: `es_guest_test`**, `HttpOnly`
+`SameSite=Lax`, at most twenty minutes (the session's length), never `es_guest`: a phone that is already a real guest of a live
+event keeps that identity. Only the rehearsal's upload (with its `X-Test-Token` header) reads `es_guest_test`; every other
+route reads `es_guest` alone. The same phone coming back is the same guest; any other device with the same key is a used
+link.
+
+A refusal of the key (wrong, empty, too long, expired (the session ends **at** its expiry), another event's, or a box that
+has no rehearsal) is, for a **draft**, **the same `404 event.notFound` as an unknown code** (no key can tell a draft from
+nothing), and for a **live** event `410 preparation.testTokenInvalid`. A used link (the right key from another device) is
+`410` on both. An event that is
+`closed`, `archived`, suspended, taken down or unknown is the usual `404 event.notFound`. The rehearsal's guest holds a
+token that is good for **the upload and nothing else**: every other guest route answers it as a token that names nobody.
+
 ### `GET /api/join/:code`
 
 Which event a join code names, **before** the phone commits to it. `POST /api/join` creates a
@@ -1293,7 +1313,10 @@ The guest's phone reads it too, for "Les photos de la soirée" (§3, reactions):
 photographs the room sees, and `reactionsEnabled` as the host's switch stands now. `guestSaveEnabled` (spec 24) is the value of the
 host's `allowGuestSave` at the time of the read: additive, public, and read again at the feed's next refresh.
 
-**No query parameter this endpoint acts on.** In particular there is no `layout`: the
+**The only query parameter is `audience`** (spec 38): `guests` (the default: a phone's feed, which never sees the
+rehearsal's photograph, and for which a draft is a `404`) or `room` (a projector, which asks for it by name and sees the
+rehearsal's photograph). The safe answer is the default, so a reader that forgets to say who it is cannot leak it. Any other value, and any other parameter,
+is a `400`. In particular there is no `layout`: the
 layout a room sees is a presentation choice belonging to the screen showing it, not a
 property of the event, so it is chosen in the browser and this endpoint neither accepts
 nor stores one. The `layout` in the response is the domain's default, which is what the
@@ -1871,6 +1894,14 @@ guest of any event which slugs exist, drafts and archived events included, where
 `404` for all three. The reason (`guest.wrongEvent`) is written to the log and is on no response.
 
 ### `POST /api/events/:slug/photos`
+
+**The rehearsal's photograph (spec 38)** takes this same route: the rehearsal's guest sends **one** photograph with the
+header **`X-Test-Token`** (the key, at most 128 characters). Both the header and the rehearsal's guest are required: either
+alone is `410 preparation.testTokenInvalid`. The door is a **draft or a live** event (`409 event.notAcceptingUploads`
+otherwise, and no way round a suspension), one photograph per session (`409 preparation.testAlreadySent` for a second,
+`400 preparation.testSingleFile` for several files at once). It answers no prompt and carries no caption, is subject to
+the event's moderation like any photograph, is counted nowhere (not the album, the quota, the cap, the statistics), and is
+announced as `preparation.testChanged`, never as `photo.uploaded`.
 
 `multipart/form-data`:
 
@@ -4935,15 +4966,15 @@ not declare or a text far past the limit; `404 announcement.notFound`; `409 anno
 (`details.max`: 50) and `announcement.eventNotOpen`; `401` without a session, `404 event.notFound` for a non-member
 or an event the operator removed, `403 client.suspended`, `429 rate.limited`.
 
-### Preparation (spec 38, ADR 0022): `GET /api/events/:slug/preparation`, `POST …/preparation/ack`, `PUT` and `DELETE …/preparation/dismiss`
+### Preparation (spec 38, ADR 0022): `GET /api/events/:slug/preparation`, `POST …/preparation/ack`, `PUT` and `DELETE …/preparation/dismiss`, `POST` and `DELETE …/preparation/test`
 
 **`owner`.** The checklist of an evening being got ready, ticked **only from facts the server saw**. A moderator, a
 guest and another event's owner all get `404 event.notFound`: a moderator does not prepare the evening. The writes
 spend the account budget of §1 (60 a minute); a suspended client reads and may not write (`403 client.suspended`).
 
 `GET` answers `200 { "items": [{ "key", "state", "doneAt", "optional" }], "doneCount", "requiredCount", "allDone",
-"dismissed", "collapsed" }`, never cached. The lines come in the order the host does them: `appearance`, `moderation`,
-`print`, `wall`, `moderator`. `state` is `done`, `todo` or `hidden` (the `moderator` line is hidden under automatic
+"dismissed", "collapsed", "test": { "state", "expiresAt" } }`, never cached. The lines come in the order the host does
+them: `appearance`, `moderation`, `print`, `wall`, `test`, `moderator`. `state` is `done`, `todo` or `hidden` (the `moderator` line is hidden under automatic
 moderation); `doneAt` is the ISO date of the fact, or `null` for a line derived from the event itself (an appearance
 that differs from the default). `doneCount` and `requiredCount` count the lines that are neither optional nor hidden.
 `collapsed` is decided by the server so the web carries no rule: it is `true` once every required line is done, once
@@ -4953,11 +4984,38 @@ What ticks a line: `appearance` from the host's agreement **or** a theme or logo
 `moderation` from the agreement, from saving `moderation` or `reveal` in the settings, or from choosing a model at the
 creation (the default mode alone ticks nothing); `print` from the kit opened for printing or the QR downloaded;
 `wall` from the public stream of the event staying open past its first heartbeat (15 s), the host's own tab included;
+`test` from the wall having served the rehearsal's photograph (a dated fact that survives the photograph's erasure);
 `moderator` from another member holding the moderator role, accepted or invited.
+
+`test.state` is where the rehearsal stands: `none` (no open session), `waiting` (open, no photograph yet), `pending` (the
+photograph awaits the host's decision), `published`, `rejected` (refused or hidden: it will not reach the wall) and
+`onWall` (the wall served **this** photograph). `expiresAt` is the session's end, or `null`.
 
 `POST …/ack` takes `{ "key": "appearance" | "moderation" | "print" }`, records the date once (the first date stays)
 and answers `200 { "key" }`. Any other key, `wall` and `moderator` included, is `400 preparation.keyInvalid`: the wall
 is the server's own observation and no client may claim it.
+
+`POST …/test` ("Tester mon événement") erases any previous rehearsal, mints a key (**only its SHA-256 is kept**) and
+answers `201 { "link", "token", "expiresAt" }` **once**: the link is the join link of the event with `?test=<token>`,
+valid **twenty minutes**. A draft or a live event (`409 preparation.testNotAllowed` otherwise); five an hour per event
+(`429 rate.limited`). `DELETE …/test` erases the rehearsal now (`204`, idempotent): its photograph, its guest and every
+file. The rehearsal also ends when the event opens, closes or is archived, when the session expires (a job every minute
+and once at start-up: at most twenty minutes plus one tick), and when the host erases that guest or the operator takes the
+photograph down.
+
+**What the rehearsal's photograph is and is not.** It is a real photograph by the real path (the QR, the moderation, the
+wall), seen by exactly four readers: the wall (the room only, never a guest's feed), the moderation queue (marked
+`isTest: true`, counted in no counter, decided with the usual `PATCH …/photos/:id/status`), this page, and the erasure.
+It is in no album, ZIP, book, statistic, counter, top, guest list, gallery, export, mail, push or Telegram message.
+`src/main/testPhotos.guard.test.ts` fails on any statement of the database layer that reads `photos` or `guests` without
+saying what it does with `is_test`.
+
+The wall of a **draft** is served in **preparation mode** (`preparation: true` in `GET …/wall?audience=room`, its stream, its media)
+**only while a rehearsal is open** (a session that has not expired); otherwise it is the same `404 event.notFound` as an event
+that does not exist, so the slug of a draft cannot be told from an unknown one. It carries the rehearsal's photograph alone,
+none of the evening's other content, and **neither `joinCode` nor `joinUrl`** (the rehearsal's link is on the host's page).
+The rehearsal's published photograph is also the one photograph that bypasses the reveal gate of a disposable-camera evening,
+on the wall and in its media.
 
 `PUT …/dismiss` hides the list ("Masquer la liste") and `DELETE …/dismiss` shows it again; both answer `204` and are
 idempotent. The state is the event's, so it follows the host from one device to the next. Hiding keeps every fact.

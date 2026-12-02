@@ -10,6 +10,7 @@ import { FakeEventRepository } from '../../../application/testing/fakeEventRepos
 import { FakeGuestRepository } from '../../../application/testing/fakeGuestRepository'
 import { FakeMembershipRepository } from '../../../application/testing/fakeMembershipRepository'
 import { FakeSecondFactorRepository } from '../../../application/testing/fakeSecondFactorRepository'
+import { FakePreparationRepository } from '../../../application/testing/fakePreparationRepository'
 import { FakeTourLedger } from '../../../application/testing/fakeTourLedger'
 import { FakeUserRepository } from '../../../application/testing/fakeUserRepository'
 import { RecordingEventBus } from '../../../application/testing/recordingEventBus'
@@ -163,6 +164,8 @@ export interface TestWorld {
   /** Guided tours, for what `GET /api/auth/me` reports an account was shown. */
   readonly tours: FakeTourLedger
   readonly bus: RecordingEventBus
+  /** The rehearsal's sessions (spec 38): a draft's wall is served only while one is open. */
+  readonly preparation: FakePreparationRepository
   readonly clock: FakeClock
   /** The free-disk-space guard's probe (G3-06 / P4-10), generous until a test says otherwise. */
   readonly diskSpaceChecker: FakeDiskSpaceChecker
@@ -214,6 +217,7 @@ export const buildTestWorld = (
   const logger = options.logger ?? silentLogger()
   const guestTokens = createHmacGuestTokenService({ secret: TEST_GUEST_SECRET })
   const diskSpaceChecker = new FakeDiskSpaceChecker()
+  const preparation = new FakePreparationRepository()
 
   const deps: HttpDeps = {
     clock,
@@ -224,6 +228,7 @@ export const buildTestWorld = (
     users,
     secondFactors,
     tours,
+    preparation,
     authenticateGuest: makeAuthenticateGuest({
       events,
       guests,
@@ -251,6 +256,7 @@ export const buildTestWorld = (
     users,
     secondFactors,
     tours,
+    preparation,
     bus,
     clock,
     issueGuestToken: (eventId, guestId) =>

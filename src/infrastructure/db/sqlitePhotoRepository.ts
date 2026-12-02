@@ -64,7 +64,7 @@ const PHOTO_COLUMNS = `
   id, event_id, author_guest_id, author_user_id, status, content_hash,
   width, height, byte_size, caption, created_at,
   review_kind, reviewed_at, reviewed_by_user_id,
-  media_kind, duration_ms, poster_hash, mission_id, challenge_id, highlighted_at
+  media_kind, duration_ms, poster_hash, mission_id, challenge_id, highlighted_at, is_test
 `
 
 const INSERT_PHOTO = `
@@ -72,12 +72,12 @@ const INSERT_PHOTO = `
     id, event_id, author_guest_id, author_user_id, status, content_hash,
     width, height, byte_size, caption, created_at,
     review_kind, reviewed_at, reviewed_by_user_id,
-    media_kind, duration_ms, poster_hash, mission_id, challenge_id
+    media_kind, duration_ms, poster_hash, mission_id, challenge_id, is_test
   ) VALUES (
     @id, @event_id, @author_guest_id, @author_user_id, @status, @content_hash,
     @width, @height, @byte_size, @caption, @created_at,
     @review_kind, @reviewed_at, @reviewed_by_user_id,
-    @media_kind, @duration_ms, @poster_hash, @mission_id, @challenge_id
+    @media_kind, @duration_ms, @poster_hash, @mission_id, @challenge_id, @is_test
   )
 `
 
@@ -133,7 +133,7 @@ const SUM_CLIENT_BYTES_CREDITING_CLIP = `SELECT ${clientHoldingBytesSum(
 )} AS value`
 
 const COUNT_BY_AUTHOR = `
-  SELECT COUNT(*) AS value FROM photos WHERE event_id = ? AND author_guest_id = ?
+  SELECT COUNT(*) AS value FROM photos WHERE event_id = ? AND author_guest_id = ? AND is_test = 0
 `
 
 /**
@@ -187,6 +187,8 @@ interface PhotoRow {
   readonly challenge_id: string | null
   /** The host's star (spec 08). Read here, never written by `save`. */
   readonly highlighted_at: string | null
+  /** Migration 045: the rehearsal's photograph (spec 38). */
+  readonly is_test: number
 }
 
 /** Named parameters, so one object binds both the insert and the update. */
@@ -210,6 +212,7 @@ interface PhotoBindings {
   readonly poster_hash: string | null
   readonly mission_id: string | null
   readonly challenge_id: string | null
+  readonly is_test: number
 }
 
 const EMPTY_PAGE: PhotoPage = { items: [], nextCursor: null }
@@ -349,6 +352,7 @@ const toBindings = (photo: Photo): PhotoBindings => {
     poster_hash: facet.posterHash,
     mission_id: props.missionId,
     challenge_id: props.challengeId ?? null,
+    is_test: props.isTest === true ? 1 : 0,
   }
 }
 
@@ -372,6 +376,7 @@ const toPhoto = (row: PhotoRow): Photo =>
     missionId: row.mission_id === null ? null : asMissionId(row.mission_id),
     challengeId: row.challenge_id === null ? null : asChallengeId(row.challenge_id),
     highlightedAt: fromNullableIsoText(row.highlighted_at),
+    isTest: row.is_test === 1,
   })
 
 /**
@@ -432,13 +437,18 @@ const aggregate = (row: AggregateRow | undefined): number => row?.value ?? 0
 export class SqlitePhotoRepository implements PhotoRepository {
   constructor(private readonly db: Db) {}
 
-  async findById(eventId: EventId, photoId: PhotoId): Promise<Photo | null> {
+  async findById(
+    eventId: EventId,
+    photoId: PhotoId,
+    options: { readonly includeTest?: boolean } = {},
+  ): Promise<Photo | null> {
+    // The rehearsal's photograph is found only by the readers that ask for it (spec 38).
     const row = this.db
-      .prepare<[string, string], PhotoRow>(
+      .prepare<[string, string, number], PhotoRow>(
         `SELECT ${PHOTO_COLUMNS} FROM photos
-          WHERE event_id = ? AND id = ? AND taken_down_at IS NULL`,
+          WHERE event_id = ? AND id = ? AND taken_down_at IS NULL AND (is_test = 0 OR ? = 1)`,
       )
-      .get(eventId, photoId)
+      .get(eventId, photoId, options.includeTest === true ? 1 : 0)
 
     return row === undefined ? null : toPhoto(row)
   }
@@ -446,7 +456,8 @@ export class SqlitePhotoRepository implements PhotoRepository {
   async locate(photoId: PhotoId): Promise<PhotoLocation | null> {
     const row = this.db
       .prepare<[string], { readonly event_id: string; readonly taken_down_at: string | null }>(
-        `SELECT event_id, taken_down_at FROM photos WHERE id = ?`,
+        // The operator's take-down reaches the rehearsal's photograph like any other.
+        `SELECT event_id, taken_down_at FROM photos WHERE id = ? -- is_test: voulu`,
       )
       .get(photoId)
     return row === undefined
@@ -458,7 +469,8 @@ export class SqlitePhotoRepository implements PhotoRepository {
     const row = this.db
       .prepare<[string, string], { readonly total: number }>(
         `SELECT COUNT(*) AS total FROM photos
-          WHERE event_id = ? AND author_guest_id = ? AND taken_down_at IS NOT NULL`,
+          WHERE event_id = ? AND author_guest_id = ? AND taken_down_at IS NOT NULL
+            AND is_test = 0`,
       )
       .get(eventId, guestId)
     return row?.total ?? 0
@@ -475,7 +487,7 @@ export class SqlitePhotoRepository implements PhotoRepository {
   async findByContentHash(eventId: EventId, hash: ContentHash): Promise<Photo | null> {
     const row = this.db
       .prepare<[string, string], PhotoRow>(
-        `SELECT ${PHOTO_COLUMNS} FROM photos WHERE event_id = ? AND content_hash = ?`,
+        `SELECT ${PHOTO_COLUMNS} FROM photos WHERE event_id = ? AND content_hash = ? AND is_test = 0`,
       )
       .get(eventId, hash.value)
 
@@ -494,9 +506,11 @@ export class SqlitePhotoRepository implements PhotoRepository {
     // `idx_photos_event_poster` — and dedupes the row a clip matches on both.
     return this.db
       .prepare<[string, string, string, string], { readonly id: string }>(
-        `SELECT id FROM photos WHERE event_id = ? AND content_hash = ?
+        // Who else names these bytes: every row does, the rehearsal's included (a file is deleted
+        // only when nothing names it).
+        `SELECT id FROM photos WHERE event_id = ? AND content_hash = ? -- is_test: voulu
           UNION
-         SELECT id FROM photos WHERE event_id = ? AND poster_hash = ?`,
+         SELECT id FROM photos WHERE event_id = ? AND poster_hash = ? -- is_test: voulu`,
       )
       .all(eventId, hash.value, eventId, hash.value)
       .map((row) => asPhotoId(row.id))
@@ -508,7 +522,8 @@ export class SqlitePhotoRepository implements PhotoRepository {
     // one entry larger than the album.
     const rows = this.db
       .prepare<[string], { readonly content_hash: string; readonly poster_hash: string | null }>(
-        `SELECT content_hash, poster_hash FROM photos WHERE event_id = ?`,
+        // Every file a row names, the rehearsal's included: the sweep must not collect it early.
+        `SELECT content_hash, poster_hash FROM photos WHERE event_id = ? -- is_test: voulu`,
       )
       .all(eventId)
 
@@ -538,7 +553,9 @@ export class SqlitePhotoRepository implements PhotoRepository {
 
     // A photograph the operator took down is not part of any page (migration 015).
     const filters = ['event_id = ?', 'taken_down_at IS NULL']
-    const params: (string | number)[] = [eventId]
+    // The rehearsal's photograph (spec 38): excluded unless the reader asks for it, or only for it.
+    const tests = query.tests ?? 'exclude'
+    const params: (string | number)[] = [tests, tests, eventId]
 
     if (query.statuses !== undefined) {
       filters.push(`status IN (${placeholders(query.statuses.length)})`)
@@ -582,7 +599,8 @@ export class SqlitePhotoRepository implements PhotoRepository {
       .prepare<(string | number)[], PhotoRow>(
         `SELECT ${PHOTO_COLUMNS}
            FROM photos
-          WHERE ${filters.join(' AND ')}
+          WHERE (is_test = 0 AND ? <> 'only' OR is_test = 1 AND ? <> 'exclude')
+            AND ${filters.join(' AND ')}
           ORDER BY ${recentlyDecided ? 'COALESCE(reviewed_at, created_at)' : 'created_at'} ${direction}, id ${direction}${limit === undefined ? '' : ' LIMIT ?'}`,
       )
       .all(...params)
@@ -600,7 +618,8 @@ export class SqlitePhotoRepository implements PhotoRepository {
     const row = this.db
       .prepare<[string], { readonly count: number }>(
         `SELECT COUNT(*) AS count FROM photos
-          WHERE event_id = ? AND taken_down_at IS NULL AND status = 'published' AND media_kind = 'photo'`,
+          WHERE event_id = ? AND taken_down_at IS NULL AND status = 'published' AND media_kind = 'photo'
+            AND is_test = 0`,
       )
       .get(eventId)
     return row?.count ?? 0
@@ -612,7 +631,7 @@ export class SqlitePhotoRepository implements PhotoRepository {
     for (const row of this.db
       .prepare<[string], { readonly status: PhotoStatus; readonly count: number }>(
         `SELECT status, COUNT(*) AS count FROM photos
-          WHERE event_id = ? AND taken_down_at IS NULL GROUP BY status`,
+          WHERE event_id = ? AND taken_down_at IS NULL AND is_test = 0 GROUP BY status`,
       )
       .all(eventId)) {
       counts[row.status] = row.count
@@ -802,10 +821,30 @@ export class SqlitePhotoRepository implements PhotoRepository {
       .prepare<[string], AggregateRow>(
         `SELECT COUNT(*) AS value FROM photos
           WHERE event_id = ? AND highlighted_at IS NOT NULL
-            AND status = 'published' AND taken_down_at IS NULL`,
+            AND status = 'published' AND taken_down_at IS NULL AND is_test = 0`,
       )
       .get(eventId)
     return aggregate(row)
+  }
+
+  async listTestPhotos(eventId: EventId): Promise<readonly Photo[]> {
+    return this.db
+      .prepare<[string], PhotoRow>(
+        // The erasure of the rehearsal: every row of it, a taken-down one too.
+        `SELECT ${PHOTO_COLUMNS} FROM photos WHERE event_id = ? AND is_test = 1 -- is_test: voulu`,
+      )
+      .all(eventId)
+      .map(toPhoto)
+  }
+
+  async listEventsHoldingTest(): Promise<readonly EventId[]> {
+    return this.db
+      .prepare<[], { readonly event_id: string }>(
+        // The sweep asks which events still hold a rehearsal's photograph.
+        `SELECT DISTINCT event_id FROM photos WHERE is_test = 1 -- is_test: voulu`,
+      )
+      .all()
+      .map((row) => asEventId(row.event_id))
   }
 
   async delete(eventId: EventId, photoId: PhotoId): Promise<void> {
@@ -835,7 +874,9 @@ export class SqlitePhotoRepository implements PhotoRepository {
   ): Promise<readonly PhotoId[]> {
     const decision = reviewColumns(review)
     const current = this.db.prepare<[string, string], { readonly status: PhotoStatus }>(
-      `SELECT status FROM photos WHERE event_id = ? AND id = ? AND taken_down_at IS NULL`,
+      // The host's decision reaches the rehearsal's photograph too: it is the gesture of the evening.
+      `SELECT status FROM photos WHERE event_id = ? AND id = ? AND taken_down_at IS NULL
+          -- is_test: voulu`,
     )
     const move = this.db.prepare<
       [string, string | null, string | null, string | null, string, string]

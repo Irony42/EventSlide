@@ -74,6 +74,8 @@ export const wallUseCases = (
     challenges: adapters.challenges,
     announcements: adapters.announcements,
     clock: adapters.clock,
+    // The wall serving the rehearsal's photograph ticks the checklist (spec 38).
+    preparation: adapters.preparation,
   }),
 
   // guestbook

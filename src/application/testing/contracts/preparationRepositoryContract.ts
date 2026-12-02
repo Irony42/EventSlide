@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { asEventId } from '../../../domain/shared/ids'
+import { asEventId, asPhotoId } from '../../../domain/shared/ids'
 import type { PreparationRepository } from '../../ports/preparationRepository'
 import { AT, atPlus } from '../builders'
 
@@ -32,6 +32,7 @@ export const preparationRepositoryContract = (
         moderationAckAt: null,
         printOpenedAt: null,
         wallSeenAt: null,
+        testWallServedAt: null,
         dismissedAt: null,
       })
     })
@@ -84,6 +85,96 @@ export const preparationRepositoryContract = (
       await repository.acknowledge(ghost, 'wall', AT)
       await repository.setDismissed(ghost, AT)
       expect(await repository.find(ghost)).toMatchObject({ wallSeenAt: null, dismissedAt: null })
+    })
+
+    describe('the rehearsal session (spec 38)', () => {
+      const PHOTO = asPhotoId('photo-1')
+      const EXPIRY = atPlus(20 * 60_000)
+
+      it('knows no session for an event that never started one', async () => {
+        expect(await repository.findTestSession(EVENT)).toBeNull()
+      })
+
+      it('keeps the digest, the expiry and no photograph yet', async () => {
+        await repository.startTestSession(EVENT, 'digest-1', EXPIRY)
+        expect(await repository.findTestSession(EVENT)).toEqual({
+          tokenHash: 'digest-1',
+          expiresAt: EXPIRY,
+          photoId: null,
+        })
+      })
+
+      it('replaces a session, forgetting its photograph, and keeps the wall fact', async () => {
+        await repository.startTestSession(EVENT, 'digest-1', EXPIRY)
+        await repository.attachTestPhoto(EVENT, 'digest-1', PHOTO)
+        await repository.markTestWallServed(EVENT, atPlus(1_000), AT)
+
+        await repository.startTestSession(EVENT, 'digest-2', atPlus(40 * 60_000))
+
+        expect(await repository.findTestSession(EVENT)).toMatchObject({
+          tokenHash: 'digest-2',
+          photoId: null,
+        })
+        expect((await repository.find(EVENT)).testWallServedAt).toEqual(atPlus(1_000))
+      })
+
+      it('attaches one photograph to the current session, and refuses a second', async () => {
+        await repository.startTestSession(EVENT, 'digest-1', EXPIRY)
+
+        expect(await repository.attachTestPhoto(EVENT, 'digest-1', PHOTO)).toBe(true)
+        expect(await repository.attachTestPhoto(EVENT, 'digest-1', asPhotoId('photo-2'))).toBe(
+          false,
+        )
+        expect((await repository.findTestSession(EVENT))?.photoId).toBe(PHOTO)
+      })
+
+      it('refuses a photograph for a session that has been replaced, or never was', async () => {
+        await repository.startTestSession(EVENT, 'digest-2', EXPIRY)
+
+        expect(await repository.attachTestPhoto(EVENT, 'digest-1', PHOTO)).toBe(false)
+        expect(await repository.attachTestPhoto(OTHER, 'digest-2', PHOTO)).toBe(false)
+      })
+
+      it('ends a session and keeps the wall fact', async () => {
+        await repository.startTestSession(EVENT, 'digest-1', EXPIRY)
+        await repository.markTestWallServed(EVENT, atPlus(1_000), AT)
+
+        await repository.clearTestSession(EVENT)
+
+        expect(await repository.findTestSession(EVENT)).toBeNull()
+        expect((await repository.find(EVENT)).testWallServedAt).toEqual(atPlus(1_000))
+      })
+
+      it('records the wall serving a photograph once, and again for a later one', async () => {
+        await repository.startTestSession(EVENT, 'digest-1', EXPIRY)
+        await repository.markTestWallServed(EVENT, atPlus(5_000), atPlus(1_000))
+        // The wall polls: a second read of the same photograph moves nothing.
+        await repository.markTestWallServed(EVENT, atPlus(9_000), atPlus(1_000))
+        expect((await repository.find(EVENT)).testWallServedAt).toEqual(atPlus(5_000))
+
+        // A photograph sent after that date is another one: its own serving is recorded.
+        await repository.markTestWallServed(EVENT, atPlus(30_000), atPlus(20_000))
+        expect((await repository.find(EVENT)).testWallServedAt).toEqual(atPlus(30_000))
+      })
+
+      it('lists the sessions of every event, with their expiry', async () => {
+        await repository.startTestSession(EVENT, 'digest-1', EXPIRY)
+        await repository.startTestSession(OTHER, 'digest-2', atPlus(1_000))
+        await repository.clearTestSession(OTHER)
+
+        expect(await repository.listTestSessions()).toEqual([{ eventId: EVENT, expiresAt: EXPIRY }])
+      })
+
+      it('records nothing for an event that does not exist', async () => {
+        const ghost = asEventId('nobody')
+        await repository.startTestSession(ghost, 'digest-1', EXPIRY)
+        expect(await repository.findTestSession(ghost)).toBeNull()
+      })
+
+      it('keeps the session of one event from another', async () => {
+        await repository.startTestSession(EVENT, 'digest-1', EXPIRY)
+        expect(await repository.findTestSession(OTHER)).toBeNull()
+      })
     })
   })
 }

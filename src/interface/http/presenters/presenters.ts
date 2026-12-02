@@ -15,7 +15,8 @@ import type { SignupConfirmed } from '../../../application/usecases/signups/conf
 import type { SignupConfirmationPreview } from '../../../application/usecases/signups/previewSignupConfirmation'
 import type { SignupRequested } from '../../../application/usecases/signups/requestSignup'
 import type { Photo } from '../../../domain/photos/photo'
-import type { PreparationView } from '../../../domain/preparation/preparationItems'
+import type { PreparationOverview } from '../../../application/usecases/preparation/getPreparation'
+import type { StartedTestSession } from '../../../application/usecases/preparation/startTestSession'
 import type { EventCounts } from '../../../application/ports/eventRepository'
 import type { HostEventSummary } from '../../../application/usecases/events/listEventsForHost'
 import type { MediaVariant, ServedVariant } from '../../../domain/photos/mediaVariant'
@@ -30,6 +31,7 @@ import type {
   AlbumBookDto,
   PreparationDto,
   PreparationItemDto,
+  TestSessionDto,
   BookPreviewDto,
   BookPreviewPageDto,
   BookPreviewPhotoDto,
@@ -767,6 +769,7 @@ export const toModerationQueueItemDto = ({
   // The status machine's answer, not a copy of it: see `allowedDecisionsFrom`.
   allowedDecisions: allowedDecisionsFrom(row.status),
   highlighted: row.highlighted,
+  ...(row.isTest ? { isTest: true as const } : {}),
 })
 
 /**
@@ -1015,14 +1018,21 @@ export const toWallResponseDto = (
 
   return {
     event: { slug, name: view.event.name.value },
+    ...(view.preparation ? { preparation: true as const } : {}),
     // The wall doubles as the invitation: its empty state exists to tell the room how
     // to join, and someone arriving at 23:00 has only the screen to read. The cost —
     // a leaked display URL now grants upload as well as read — is recorded in
     // docs/SECURITY.md §12, and the host's mitigation is to rotate the code.
-    joinCode: view.event.joinCode.value,
-    // The same builder the host's event page uses, so the two cannot disagree about the
-    // link the room is being shown.
-    joinUrl: joinUrl(context.publicUrl, view.event.joinCode.value),
+    // Not in preparation mode: a draft's wall is for the rehearsal, whose link the host's page shows, and
+    // the join code of an evening that has not opened is nobody's to read off a screen (spec 38).
+    ...(view.preparation
+      ? {}
+      : {
+          joinCode: view.event.joinCode.value,
+          // The same builder the host's event page uses, so the two cannot disagree about the
+          // link the room is being shown.
+          joinUrl: joinUrl(context.publicUrl, view.event.joinCode.value),
+        }),
     // Read from the domain's own rule, so the wall and the join endpoint cannot disagree
     // about when an invitation stops being honest.
     acceptsGuests: acceptsGuests(view.event.status),
@@ -1666,8 +1676,22 @@ export const toEventStatsDto = (stats: EventStats): EventStatsResponseDto => ({
   engagement: stats.engagement === null ? null : ({ ...stats.engagement } satisfies EngagementDto),
 })
 
+/**
+ * The rehearsal's link (spec 38): the join link of the event, and the key as a query parameter. A path and
+ * a query, never a fragment: the page reads it, the box never logs it as a path (`accessLog` redacts the
+ * query string of a join link like any credential).
+ */
+export const toTestSessionDto = (
+  started: StartedTestSession,
+  context: PresenterContext,
+): TestSessionDto => ({
+  link: `${joinUrl(context.publicUrl, started.joinCode.value)}?test=${encodeURIComponent(started.token)}`,
+  token: started.token,
+  expiresAt: started.expiresAt.toISOString(),
+})
+
 /** The preparation checklist (spec 38): dates as ISO text, nothing else added. */
-export const toPreparationDto = (view: PreparationView): PreparationDto => ({
+export const toPreparationDto = (view: PreparationOverview): PreparationDto => ({
   items: view.items.map((item): PreparationItemDto => ({
     key: item.key,
     state: item.state,
@@ -1679,4 +1703,5 @@ export const toPreparationDto = (view: PreparationView): PreparationDto => ({
   allDone: view.allDone,
   dismissed: view.dismissed,
   collapsed: view.collapsed,
+  test: { state: view.test.state, expiresAt: isoOrNull(view.test.expiresAt) },
 })

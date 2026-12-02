@@ -110,7 +110,10 @@ export const makeModeratePhotosBulk =
       return err(DomainError.conflict('event.notModeratable', { status: event.status }))
     }
 
-    const found = await Promise.all(photoIds.map((photoId) => photos.findById(eventId, photoId)))
+    // The rehearsal's photograph is decided like any other (spec 38): this reader asks for it.
+    const found = await Promise.all(
+      photoIds.map((photoId) => photos.findById(eventId, photoId, { includeTest: true })),
+    )
     // An id from another event misses the scoped read and is reported in neither list.
     // Calling it "skipped" would confirm to the caller that a photo they may not see
     // exists, which is the enumeration oracle the scoping exists to close.
@@ -142,8 +145,16 @@ export const makeModeratePhotosBulk =
 
     // Exactly what moved. A frame for a photo that was already in the target status
     // would make every projector in the room re-read its playlist for nothing.
+    const rehearsalIds = new Set(
+      found.flatMap((photo) => (photo !== null && photo.isTest ? [photo.id] : [])),
+    )
     for (const photoId of changed) {
-      bus.publish({ type: 'photo.moderated', eventId, photoId, status })
+      // The rehearsal's photograph is its own fact (spec 38), not a `photo.moderated`.
+      bus.publish(
+        rehearsalIds.has(photoId)
+          ? { type: 'preparation.testChanged', eventId }
+          : { type: 'photo.moderated', eventId, photoId, status },
+      )
     }
 
     return ok({ applied: partition.applicable, skipped: partition.skipped })

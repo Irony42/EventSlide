@@ -109,7 +109,13 @@ const mayRead = async (
   }
   // An event that is gone has nothing to show.
   const event = await events.findById(photo.eventId)
-  return event !== null && visibleStatuses(event.settings.reveal, clock.now()).includes(photo.status)
+  if (event === null) return false
+  // A draft serves its wall in preparation mode (spec 38): the rehearsal's photograph and nothing else.
+  if (!event.servesWall() && !(photo.isTest && event.servesWallPreparation())) return false
+  // The rehearsal's photograph bypasses the reveal gate, and it alone (a host rehearses a disposable-camera
+  // evening before its reveal): the wall serves it once published.
+  if (photo.isTest) return photo.status === 'published'
+  return visibleStatuses(event.settings.reveal, clock.now()).includes(photo.status)
 }
 
 export const makeGetPhotoMedia = ({
@@ -123,7 +129,9 @@ export const makeGetPhotoMedia = ({
     // on the wall, and the row is already reached through `(eventId, photoId)` — the
     // event is in the query, which is what scoping means here. `mayRead` reads it, and only
     // for a viewer who is not the photograph's author or a moderator (the reveal gate).
-    const photo = await photos.findById(eventId, photoId)
+    // The rehearsal's photograph is served like any other, to whoever may read it: this reader, the
+    // wall's, asks for it (spec 38).
+    const photo = await photos.findById(eventId, photoId, { includeTest: true })
     if (photo === null) return err(DomainError.notFound('photo.notFound'))
 
     // A rendition this row does not have misses on the **row**, not on the disk.

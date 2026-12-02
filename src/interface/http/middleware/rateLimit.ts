@@ -500,6 +500,14 @@ export const announcementWriteLimiter = (perMinute: number): RateLimitRequestHan
  */
 export const PREPARATION_WRITES_PER_ACCOUNT_PER_MINUTE = 60
 
+/**
+ * Starting a rehearsal (spec 38): five an hour **per event**, so a host who keeps pressing "Recommencer"
+ * cannot make the box mint and erase photographs without end. Keyed by the event in the path, after
+ * `requireRole` has resolved it, and counted even when refused: a start is the costly act.
+ */
+export const testSessionLimiter = (perHour: number): RateLimitRequestHandler =>
+  windowLimiter({ windowMs: 60 * 60_000, limit: perHour, code: 'rate.limited', key: eventKey })
+
 export const preparationWriteLimiter = (perMinute: number): RateLimitRequestHandler =>
   windowLimiter({ windowMs: 60_000, limit: perMinute, code: 'rate.limited', key: accountKey })
 

@@ -4,7 +4,7 @@ import { STEP_UP_LIFETIME_MS, isStampFresh } from '../../../domain/users/secondF
 import { canOperateSite } from '../../../domain/users/siteRole'
 import { DomainError } from '../../../domain/shared/errors'
 import { Slug } from '../../../domain/shared/slug'
-import { asUserId } from '../../../domain/shared/ids'
+import { asUserId, type EventId } from '../../../domain/shared/ids'
 import { INACTIVE_AUTH_STATE, type AuthState } from '../../../application/ports/userRepository'
 import { asyncHandler } from './asyncHandler'
 import { sendError } from '../presenters/send'
@@ -575,10 +575,13 @@ export const requireStepUp =
  */
 export const requireGuest = (
   { authenticateGuest }: Pick<HttpDeps, 'authenticateGuest'>,
-  options: { readonly allowRevoked?: boolean } = {},
+  options: { readonly allowRevoked?: boolean; readonly allowTest?: boolean } = {},
 ): RequestHandler =>
   asyncHandler(async (req, res, next) => {
-    const token = guestTokenOf(req)
+    // The rehearsal's upload names itself with its header: its guest holds its own cookie. Anything else is
+    // a real guest's and reads `es_guest` alone.
+    const rehearsing = options.allowTest === true && req.get('x-test-token') !== undefined
+    const token = (rehearsing ? testGuestTokenOf(req) : undefined) ?? guestTokenOf(req)
     if (token === undefined) {
       sendError(res, DomainError.unauthenticated('auth.required'))
       return
@@ -588,6 +591,7 @@ export const requireGuest = (
       token,
       eventSlug: req.params['eventSlug'],
       ...(options.allowRevoked === true ? { allowRevoked: true } : {}),
+      ...(options.allowTest === true ? { allowTest: true } : {}),
     })
     if (!authenticated.ok) {
       sendError(res, authenticated.error)
@@ -602,6 +606,19 @@ export const requireGuest = (
   })
 
 export const GUEST_COOKIE = 'es_guest'
+
+/**
+ * The rehearsal's guest's own cookie (spec 38). It never touches `es_guest`: a host's phone that is already a
+ * real guest of a live event keeps that identity, and the rehearsal's token lives minutes, not a night. It is
+ * read only where a test guest is allowed (the upload, with the rehearsal's header) and by the rehearsal's own
+ * arrival; every other route reads `es_guest` alone, so this cookie is never a real guest.
+ */
+export const TEST_GUEST_COOKIE = 'es_guest_test'
+
+export const testGuestTokenOf = (req: Request): string | undefined => {
+  const raw: unknown = req.cookies?.[TEST_GUEST_COOKIE]
+  return typeof raw === 'string' && raw.length > 0 ? raw : undefined
+}
 
 /**
  * The raw `es_guest` cookie, or `undefined` when the request carries none or an empty one.
@@ -661,13 +678,30 @@ export const deferToHostSurface = (
   })
 
 /**
+ * Whether a rehearsal is open for the event now (spec 38): a session that has not expired. A draft's wall,
+ * its stream and its media are served in preparation mode only then; otherwise they are the same 404 as an
+ * event that does not exist, so nobody can enumerate which slugs are drafts.
+ */
+export const rehearsalIsOpen = async (deps: HttpDeps, eventId: EventId): Promise<boolean> => {
+  const session = (await deps.preparation?.findTestSession(eventId)) ?? null
+  return session !== null && session.expiresAt.getTime() > deps.clock.now().getTime()
+}
+
+/**
  * Resolves the event for a public route (the wall, the join lookup) without requiring
  * any principal. Still refuses an event that does not serve its wall, so the public
  * read path cannot reach a draft or archived event at all.
  */
 export const resolvePublicEvent = (
   deps: HttpDeps,
-  options: { readonly suspended: 'hidden' | 'visible' } = { suspended: 'hidden' },
+  options: {
+    readonly suspended: 'hidden' | 'visible'
+    /**
+     * Also serve a draft, **in preparation mode** (spec 38): the wall, its stream and its media, for the
+     * rehearsal. The use case behind decides what a draft shows (the rehearsal's photograph alone).
+     */
+    readonly preparation?: boolean
+  } = { suspended: 'hidden' },
 ): RequestHandler =>
   asyncHandler(async (req, res, next) => {
     const slug = Slug.create(req.params['eventSlug'])
@@ -683,7 +717,10 @@ export const resolvePublicEvent = (
     // member may read through a suspension, so that route asks for the lifecycle alone.
     const served =
       event !== null &&
-      (options.suspended === 'visible' ? event.servesWall() : event.servesPublicWall())
+      ((options.suspended === 'visible' ? event.servesWall() : event.servesPublicWall()) ||
+        (options.preparation === true &&
+          event.servesWallPreparation() &&
+          (await rehearsalIsOpen(deps, event.id))))
     if (!event || !served) {
       sendError(res, DomainError.notFound('event.notFound'))
       return

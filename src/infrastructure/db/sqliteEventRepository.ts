@@ -583,12 +583,13 @@ const toSummary = (row: SummaryRow): EventSummary => ({
  * enforce: it used to count photographs alone.
  */
 const COUNT_COLUMNS = `(SELECT COUNT(*) FROM photos p
-                WHERE p.event_id = e.id AND p.taken_down_at IS NULL) AS photo_count,
+                WHERE p.event_id = e.id AND p.taken_down_at IS NULL
+                  AND p.is_test = 0) AS photo_count,
               (SELECT COUNT(*) FROM photos p
                 WHERE p.event_id = e.id AND p.status = 'pending'
-                  AND p.taken_down_at IS NULL)                         AS pending_count,
+                  AND p.taken_down_at IS NULL AND p.is_test = 0)                         AS pending_count,
               (SELECT COUNT(*) FROM guests g
-                WHERE g.event_id = e.id AND g.via_rsvp = 0)            AS guest_count,
+                WHERE g.event_id = e.id AND g.via_rsvp = 0 AND g.is_test = 0)            AS guest_count,
               ${eventHoldingBytesSum('e.id')}                           AS used_bytes`
 
 /**

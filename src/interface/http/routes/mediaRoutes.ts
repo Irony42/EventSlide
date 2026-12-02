@@ -106,7 +106,7 @@ export const mediaRoutes = ({
     '/events/:eventSlug/photos/:photoId/:variant',
     // A suspended client's members still read their own photographs, so the middleware lets the
     // event through and the viewer decides below (G2-14).
-    resolvePublicEvent(deps, { suspended: 'visible' }),
+    resolvePublicEvent(deps, { suspended: 'visible', preparation: true }),
     asyncHandler(async (req, res) => {
       const event = publicEventOf(req)
 

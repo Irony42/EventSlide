@@ -4230,3 +4230,55 @@ named test (`confirmSignupPassword.test.ts`, `signupRoutes.test.ts`, `issueInvit
 
 `signup.expired` and `signup.dailyCeilingReached`, subject `access_request`, no detail (and `signup.opened`, spec 37, whose one detail is the switch `withPassword`) (the vocabulary of `AUDIT_ACTIONS` has no free text, and the address is
 never a subject id). The operator's decisions (`signup.approved`, `signup.refused`) arrive with the operator's console.
+
+## 31. The rehearsal: "Tester mon événement" (spec 38, ADR 0022)
+
+The host's rehearsal puts a **real photograph, sent by the real path, into the evening's own tables for at most twenty minutes**. It is the one place where
+a row of `photos` and a row of `guests` are not the evening's, so the rules below are what keep it from ever leaving. Each has a named test.
+
+### Its key is narrow
+
+- **One key per session**: 256 bits from the box's secret-token source (the same `SecretTokens` as an account link), **only its SHA-256 is stored**
+  (`event_preparation.test_token_hash`) and the key is answered once, in `POST …/preparation/test`. It is compared in constant time, valid for **the event that
+  issued it**, for **twenty minutes** (the session ends **at** its expiry), for **one arrival and one photograph**. It grants **no read access**.
+- **The rehearsal's guest has its own cookie, `es_guest_test`** (twenty minutes at most, same flags), read only by the rehearsal's upload; `es_guest` is never overwritten, so a real guest who rehearses keeps their identity, and the test cookie names nobody anywhere else.
+- **A refusal is the same `404 event.notFound` as an unknown code for a draft** (no oracle on which codes are drafts), and `410 preparation.testTokenInvalid` for a live event (public anyway): wrong, empty, longer than any key the box mints (refused before it is hashed), expired,
+  another event's, already used, or a box with no rehearsal wired. The link is the host's own and carries a secret only they could give, so nothing is enumerated.
+  An event that is `closed`, `archived`, suspended or taken down is the usual `404`.
+- **The door is named in the domain** (`acceptsTestGuest`, `acceptsTestUpload`: a draft and a live event, never a closed or archived one). `acceptsGuests` and
+  `acceptsUploads` are unchanged, and a key is **no way round a suspended client or an event the operator took down** (`isReachable`).
+- **The rehearsal's guest stands for itself on the upload and nowhere else.** `requireGuest` takes `allowTest` only on `POST …/photos`; every other guest route
+  answers its token as one that names nobody (`401 guestToken.malformed`), so it cannot write a guestbook message, react or read a feed.
+
+### The exclusion is the rule, and the readers that see it are a closed list
+
+- `photos.is_test` and `guests.is_test` (migration 045). **Every reader excludes the rehearsal by default**: the repositories' `findById`, `list`, the counts, the byte sums,
+  the statistics, the dashboard, the quota and the cap. The only ways to see it are an explicit option (`includeTest`, `tests: 'include' | 'only'`) or a statement
+  carrying the comment `is_test: voulu`.
+- **`src/main/testPhotos.guard.test.ts` is the proof.** It reads every statement of `src/infrastructure/db/` and fails on any that reads `photos` or `guests` without saying
+  what it does with `is_test`; it fails on any file outside its closed list that writes the opt-in (the wall, the queue and its actions, the media of the wall,
+  the guide's reader, the guest's own identity, the erasures); and its own test shows it bites on a reader that forgot. A new reader that forgets breaks the build.
+- **The list, with its reasons**: (a) the room's wall and the bytes it asks for; (b) the moderation queue and the host's decision, marked `isTest`, counted in no counter;
+  (c) the guide that follows the rehearsal; (d) the erasures (`listTestPhotos` also finds a photograph the operator took down).
+  A **guest's feed never sees it**: `GET …/wall` excludes it **by default**, and only a projector asking `audience=room` reads it. A draft is no feed's.
+- **The bus does not announce it**: a test photograph publishes `preparation.testChanged` and never `photo.uploaded` or `photo.moderated`. No subscriber that exists
+  (push, the host's mail, Telegram, statistics, the book, the archive) knows the type, so none can handle it by omission (`pushNotifier.test.ts`).
+- **The unique index on `(event_id, content_hash)` is partial** (`is_test = 0`): a rehearsal photograph taken from a file a real guest also sent cannot collide
+  with it, and no real guest is ever told their photograph is a duplicate of a test.
+
+### It is erased on every path, and what a backup holds
+
+- The host confirms or abandons; the session expires; the event opens, closes or is archived (**before** the row moves, so a real guest never finds it on a live wall);
+  a new session starts; the host erases that guest (`eraseGuestContribution` covers the rehearsal's rows); the event is purged (cascade); and a sweep every minute
+  and **once at start-up, immediately** erases what no open session names (a crash between the end of a session and its erasure, a restored backup).
+- Zero row of `photos`, `guests` and `reactions` and zero file is left, **including a file written the same second** (`guardPosterOnly`) and a photograph
+  the operator took down. The dated fact that the wall served it (`test_wall_served_at`) is kept: it is a date, not a photograph.
+- **The worst time a test photograph is in the database is twenty minutes plus one tick of the sweep.** A backup taken in that window holds it, and the first
+  start-up after a restore erases it. `rehearsal.container.test.ts` proves every path above against a real SQLite file, a real `sharp` and the real HTTP surface.
+
+### The wall of a draft
+
+A draft's wall is served in **preparation mode** (its stream and its media too): the rehearsal's photograph alone, none of the evening's other content (missions,
+guestbook, challenge, announcements, souvenir counts), with the same suspension and take-down answers as any wall, **and only while a rehearsal is open** (else the same 404 as an
+unknown event, so drafts cannot be enumerated). It exposes the event's name and look, never its join code or link, and no
+photograph but the rehearsal's and no guest's name.

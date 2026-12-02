@@ -144,6 +144,8 @@ const readSnapshot = (
       .prepare(
         `SELECT id, event_id AS eventId, content_hash AS contentHash,
                 media_kind AS mediaKind, poster_hash AS posterHash
+           -- is_test: voulu. A backup keeps every row and every file, the rehearsal's included: the
+           -- sweep of a restore erases it at the first start (ADR 0022).
            FROM photos`,
       )
       .all() as PhotoRow[]

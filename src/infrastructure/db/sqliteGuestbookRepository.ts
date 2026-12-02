@@ -250,7 +250,7 @@ export class SqliteGuestbookRepository implements GuestbookRepository {
           `SELECT COUNT(*) AS n FROM guestbook_entries e
              JOIN guests g ON g.id = e.guest_id
             WHERE e.event_id = ? AND e.status = 'pending' AND e.taken_down_at IS NULL
-              AND g.via_rsvp = 1`,
+              AND g.via_rsvp = 1 AND g.is_test = 0`,
         )
         .get(eventId)?.n ?? 0
     )

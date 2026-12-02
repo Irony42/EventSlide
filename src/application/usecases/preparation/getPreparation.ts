@@ -4,8 +4,10 @@ import type { EventId, UserId } from '../../../domain/shared/ids'
 import { ok, type Result } from '../../../domain/shared/result'
 import type { Clock } from '../../ports/clock'
 import type { EventRepository } from '../../ports/eventRepository'
+import type { PhotoRepository } from '../../ports/photoRepository'
 import type { PreparationRepository } from '../../ports/preparationRepository'
 import type { MembershipRepository } from '../../ports/userRepository'
+import { readTestState, type TestBlock } from './getTestState'
 import { openPreparation } from './preparationAccess'
 
 /**
@@ -24,15 +26,20 @@ export interface GetPreparationDeps {
   readonly events: EventRepository
   readonly memberships: MembershipRepository
   readonly preparation: PreparationRepository
+  /** For the rehearsal's own photograph: its status, and nothing else of it. */
+  readonly photos: Pick<PhotoRepository, 'findById'>
   readonly clock: Clock
 }
 
+/** The checklist and where the rehearsal stands (spec 38). */
+export type PreparationOverview = PreparationView & { readonly test: TestBlock }
+
 export type GetPreparation = (
   input: GetPreparationInput,
-) => Promise<Result<PreparationView, DomainError>>
+) => Promise<Result<PreparationOverview, DomainError>>
 
 export const makeGetPreparation =
-  ({ events, memberships, preparation, clock }: GetPreparationDeps): GetPreparation =>
+  ({ events, memberships, preparation, photos, clock }: GetPreparationDeps): GetPreparation =>
   async ({ eventId, actorId }) => {
     const opened = await openPreparation({ events, memberships }, eventId, actorId, 'read')
     if (!opened.ok) return opened
@@ -43,8 +50,10 @@ export const makeGetPreparation =
       memberships.listForEvent(eventId),
     ])
 
-    return ok(
-      preparationView({
+    const test = await readTestState({ preparation, photos, clock }, eventId)
+
+    return ok({
+      ...preparationView({
         status: event.status,
         startsAt: event.startsAt,
         now: clock.now(),
@@ -55,8 +64,10 @@ export const makeGetPreparation =
         moderationAckAt: record.moderationAckAt,
         printOpenedAt: record.printOpenedAt,
         wallSeenAt: record.wallSeenAt,
+        testWallServedAt: record.testWallServedAt,
         hasOtherModerator: members.some((member) => member.role === 'moderator'),
         dismissedAt: record.dismissedAt,
       }),
-    )
+      test,
+    })
   }

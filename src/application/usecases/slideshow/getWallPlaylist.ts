@@ -40,6 +40,7 @@ import type { EventRepository } from '../../ports/eventRepository'
 import type { GuestbookRepository } from '../../ports/guestbookRepository'
 import type { GuestRepository } from '../../ports/guestRepository'
 import type { MissionRepository } from '../../ports/missionRepository'
+import type { PreparationRepository } from '../../ports/preparationRepository'
 import type { PhotoPage, PhotoRepository } from '../../ports/photoRepository'
 import { authorNamesOf } from '../guests/authorNamesOf'
 import { readChallenge, type ChallengeReading } from '../challenges/readChallenge'
@@ -90,6 +91,13 @@ const FRESH_FIRST = true
 export interface GetWallPlaylistInput {
   readonly slug: Slug
   /**
+   * Who reads: `guests` (the default: a phone's feed, **which never sees the rehearsal**, and for which a draft
+   * is not served at all) or `room` (a projector, which asks for it by name: it shows the rehearsal's
+   * photograph, and in a draft with a rehearsal open its preparation mode). The safe answer is the default,
+   * so a reader that forgets to say who it is can never leak the rehearsal's photograph. Spec 38.
+   */
+  readonly audience?: 'room' | 'guests'
+  /**
    * The projector's own settings. `null` on each takes the event's choice (spec 13), and the
    * default where the event made none.
    */
@@ -110,6 +118,11 @@ export interface GetWallPlaylistDeps {
   readonly announcements: AnnouncementRepository
   /** The one clock the countdown is anchored on: `serverNowMs` and the challenge state come from it. */
   readonly clock: Clock
+  /**
+   * The wall serving the rehearsal's photograph is a dated fact (spec 38): it ticks the checklist's
+   * line. Absent in a composition with no checklist.
+   */
+  readonly preparation?: Pick<PreparationRepository, 'markTestWallServed' | 'findTestSession'>
 }
 
 /**
@@ -159,6 +172,11 @@ export interface WallAnnouncements {
 
 export interface WallPlaylistView {
   readonly event: Event
+  /**
+   * The wall of a draft, in preparation mode (spec 38): a banner, no real photograph (a draft takes
+   * none), the rehearsal's alone, and none of the evening's other content.
+   */
+  readonly preparation: boolean
   readonly playlist: Playlist
   /** The published photos behind `playlist.items`, so the caller needs no second read. */
   readonly photos: readonly Photo[]
@@ -373,15 +391,30 @@ const readPlaylist = async (
   statuses: readonly PhotoStatus[],
   windowSize: number | null,
   slideIntervalMs: number | null,
+  tests: 'exclude' | 'include' | 'only',
 ): Promise<
   Result<{ page: PhotoPage; playlist: Playlist; interval: SlideInterval }, DomainError>
 > => {
-  // Nothing visible (an evening not yet revealed): not even a query, so no photograph is read
-  // that could be handed on by mistake.
-  const page: PhotoPage =
-    statuses.length === 0
-      ? { items: [], nextCursor: null }
-      : await photos.list(event.id, { statuses, limit: MAX_CANDIDATES })
+  // **The rehearsal's photograph bypasses the reveal gate, and it alone** (spec 38 and 23): a disposable-camera
+  // evening before its reveal shows no real photograph, yet its host must still see the rehearsal's. A
+  // published rehearsal photograph is read with its own status list; every other photograph keeps the gate.
+  const none: PhotoPage = { items: [], nextCursor: null }
+  const realPage: PhotoPage =
+    statuses.length === 0 || tests === 'only'
+      ? none
+      : await photos.list(event.id, { statuses, limit: MAX_CANDIDATES, tests: 'exclude' })
+  const rehearsalPage: PhotoPage =
+    tests === 'exclude'
+      ? none
+      : await photos.list(event.id, {
+          statuses: ['published'],
+          limit: MAX_CANDIDATES,
+          tests: 'only',
+        })
+  const page: PhotoPage = {
+    items: [...realPage.items, ...rehearsalPage.items],
+    nextCursor: realPage.nextCursor,
+  }
   const candidates = page.items.map((photo) => ({ id: photo.id, createdAt: photo.createdAt }))
 
   const playlist = buildPlaylist(candidates, {
@@ -437,8 +470,9 @@ export const makeGetWallPlaylist =
     challenges,
     announcements,
     clock,
+    preparation,
   }: GetWallPlaylistDeps): GetWallPlaylist =>
-  async ({ slug, layout, slideIntervalMs, windowSize }) => {
+  async ({ slug, layout, slideIntervalMs, windowSize, audience = 'guests' }) => {
     const event = await events.findBySlug(slug)
     // An event that does not serve its wall is answered exactly as one that does not
     // exist: a distinguishable "not open yet" would let anyone enumerate which slugs
@@ -446,12 +480,19 @@ export const makeGetWallPlaylist =
     // people say goodbye.
     // A suspended client's wall is the same answer as an event that does not exist (G2-14).
     // `servesPublicWall` is the one definition the middleware and the stream's beat ask as well.
-    if (event === null || !event.servesPublicWall()) {
-      return err(DomainError.notFound('event.notFound'))
-    }
-
+    // A draft is served to the room in preparation mode (spec 38), never to a guest's feed.
     // Taken once and first: the reveal, the challenge's state and `serverNowMs` cannot disagree.
     const now = clock.now()
+    // Only while a rehearsal is open: a draft's wall is otherwise the same 404 as an event that does not exist,
+    // so the slug of a draft cannot be told from an unknown one.
+    const session =
+      audience === 'room' && event !== null && event.servesWallPreparation()
+        ? await preparation?.findTestSession(event.id)
+        : null
+    const rehearsalWall = session != null && session.expiresAt.getTime() > now.getTime()
+    if (event === null || !(event.servesPublicWall() || rehearsalWall)) {
+      return err(DomainError.notFound('event.notFound'))
+    }
     const revealed = isRevealed(event.settings.reveal, now)
 
     const read = await readPlaylist(
@@ -460,6 +501,9 @@ export const makeGetWallPlaylist =
       visibleStatuses(event.settings.reveal, now),
       windowSize,
       slideIntervalMs,
+      // The room shows the rehearsal's photograph (the closed list's reader (a)); a draft shows it alone,
+      // and a guest's feed never does.
+      audience === 'guests' ? 'exclude' : rehearsalWall ? 'only' : 'include',
     )
     if (!read.ok) return read
     const { page, playlist, interval } = read.value
@@ -482,28 +526,35 @@ export const makeGetWallPlaylist =
     // answerable. The whole list, with its counts, in one read — the wall re-reads this
     // response on every signal for eight hours, so a query per prompt would be a query
     // per prompt per guest who joins.
-    const standings = await missions.listWithProgress(event.id)
+    // A draft shows nothing of the evening but the banner and the rehearsal's photograph.
+    const standings = rehearsalWall ? [] : await missions.listWithProgress(event.id)
 
-    const book = await readGuestbook(guestbook, guests, event)
+    const book = rehearsalWall ? null : await readGuestbook(guestbook, guests, event)
 
     // One indexed read of the last challenge; the count of answers only inside the short window
     // after it ends.
-    const challenge = await readChallenge(challenges, event.id, now)
-    const announcement = await readAnnouncements(announcements, event, now)
+    const challenge = rehearsalWall ? null : await readChallenge(challenges, event.id, now)
+    const announcement = rehearsalWall ? null : await readAnnouncements(announcements, event, now)
     // The same definition as the moderation counters and the album: published, not taken down.
     const wallSettings = event.settings.wall
     // Before the reveal there is no souvenir to count: the total would tell the room how much was
     // taken, and the counter and the new-photo signal (spec 11, 12) must stay silent. `null` is
     // "no switch needs it", which is exactly how they already read it.
-    const needsSouvenirs = revealed && wallNeedsSouvenirCount(wallSettings)
-    const waiting = !revealed
+    const needsSouvenirs = !rehearsalWall && revealed && wallNeedsSouvenirCount(wallSettings)
+    const waiting = !rehearsalWall && !revealed
     const published =
       needsSouvenirs || waiting ? (await photos.countsByStatus(event.id)).published : null
     const souvenirCount = needsSouvenirs ? published : null
     const readyCount = waiting ? published : null
 
+    // The wall served the rehearsal's photograph: the checklist's line, and "you see it on the wall". A guest's
+    // feed is never handed one (its page excludes the rehearsal), so only a room can ever be here.
+    const shown = page.items.find((photo) => photo.isTest && inPlaylist.has(photo.id))
+    if (shown !== undefined) await preparation?.markTestWallServed(event.id, now, shown.createdAt)
+
     return ok({
       event,
+      preparation: rehearsalWall,
       playlist,
       photos: page.items,
       authorNames,

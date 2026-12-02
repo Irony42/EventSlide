@@ -141,6 +141,8 @@ export const makeEraseGuestContribution = ({
     do {
       const page = await photos.list(eventId, {
         authoredBy: guestId,
+        // An erasure covers the rehearsal's photograph too (spec 38): a guest's every row goes.
+        tests: 'include',
         limit: PAGE_SIZE,
         ...(cursor === undefined ? {} : { cursor }),
       })
@@ -154,7 +156,7 @@ export const makeEraseGuestContribution = ({
     const event = await events.findById(eventId)
     if (event === null) return err(DomainError.notFound('event.notFound'))
 
-    const guest = await guests.findById(eventId, guestId)
+    const guest = await guests.findById(eventId, guestId, { includeTest: true })
     if (guest === null) return err(DomainError.notFound('guest.notFound'))
 
     // A held event keeps everything it has, a guest's own photographs included (launch review S5).

@@ -424,6 +424,19 @@ describe('the push notifier', () => {
     expect(sender.sent).toHaveLength(0)
   })
 
+  it('does not know the rehearsal’s signal (spec 38): a test photograph never tells the host', async () => {
+    await subscribe('s-1')
+    begin()
+
+    listeners.forEach((listener) =>
+      listener({ type: 'preparation.testChanged', eventId: WEDDING }, { sequence: 1 }),
+    )
+    await advance(T() + PUSH_MIN_INTERVAL_MS)
+
+    expect(timers.pending).toHaveLength(0)
+    expect(sender.sent).toHaveLength(0)
+  })
+
   it('holds one timer for a burst, so that stop leaves none behind', async () => {
     await subscribe('s-1')
     const made = begin()

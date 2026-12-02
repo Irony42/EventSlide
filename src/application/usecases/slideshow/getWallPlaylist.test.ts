@@ -44,7 +44,9 @@ const recording = (inner: FakeGuestRepository): RecordedGuests => {
   return {
     batches,
     repo: {
-      findById: (eventId, guestId) => inner.findById(eventId, guestId),
+      findById: (eventId, guestId, options) => inner.findById(eventId, guestId, options),
+      findTest: (eventId) => inner.findTest(eventId),
+      listEventsHoldingTest: () => inner.listEventsHoldingTest(),
       findByChannelSender: (eventId, channel, senderKey) =>
         inner.findByChannelSender(eventId, channel, senderKey),
       findChannelsByIds: (eventId, guestIds) => inner.findChannelsByIds(eventId, guestIds),
@@ -205,16 +207,27 @@ describe('getWallPlaylist', () => {
     expect(result.ok && result.value.playlist.items).toEqual(['photo-1'])
   })
 
-  it.each(['draft', 'archived'] as const)(
-    'refuses to serve a %s event, indistinguishably from one that does not exist',
-    async (status: EventStatus) => {
-      events.seed(anEventWith(status))
+  it('refuses to serve an archived event, indistinguishably from one that does not exist', async () => {
+    events.seed(anEventWith('archived'))
 
-      const result = await ask()
+    const result = await ask()
 
-      expect(!result.ok && result.error.code).toBe('event.notFound')
-    },
-  )
+    expect(!result.ok && result.error.code).toBe('event.notFound')
+  })
+
+  it('refuses a draft to a guest’s feed, which has no preparation mode (spec 38)', async () => {
+    events.seed(anEventWith('draft'))
+
+    const result = await getWallPlaylist({
+      slug: wedding.slug,
+      layout: null,
+      slideIntervalMs: null,
+      windowSize: null,
+      audience: 'guests',
+    })
+
+    expect(!result.ok && result.error.code).toBe('event.notFound')
+  })
 
   it.each(['live', 'closed'] as const)(
     'refuses to serve a %s event whose client is suspended, indistinguishably from one that does not exist (G2-14)',

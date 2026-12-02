@@ -1,8 +1,9 @@
-import type { EventId } from '../../domain/shared/ids'
+import type { EventId, PhotoId } from '../../domain/shared/ids'
 import type {
   PreparationFact,
   PreparationRecord,
   PreparationRepository,
+  TestSessionRecord,
 } from '../ports/preparationRepository'
 
 const EMPTY: PreparationRecord = {
@@ -10,6 +11,7 @@ const EMPTY: PreparationRecord = {
   moderationAckAt: null,
   printOpenedAt: null,
   wallSeenAt: null,
+  testWallServedAt: null,
   dismissedAt: null,
 }
 
@@ -24,6 +26,7 @@ const FIELD: Readonly<Record<PreparationFact, keyof PreparationRecord>> = {
 export class FakePreparationRepository implements PreparationRepository {
   private readonly records = new Map<EventId, PreparationRecord>()
   private readonly events = new Set<EventId>()
+  private readonly sessions = new Map<EventId, TestSessionRecord>()
 
   withEvents(...ids: readonly EventId[]): this {
     for (const id of ids) this.events.add(id)
@@ -45,5 +48,44 @@ export class FakePreparationRepository implements PreparationRepository {
   async setDismissed(eventId: EventId, at: Date | null): Promise<void> {
     if (!this.events.has(eventId)) return
     this.records.set(eventId, { ...(this.records.get(eventId) ?? EMPTY), dismissedAt: at })
+  }
+
+  async findTestSession(eventId: EventId): Promise<TestSessionRecord | null> {
+    return this.sessions.get(eventId) ?? null
+  }
+
+  async startTestSession(eventId: EventId, tokenHash: string, expiresAt: Date): Promise<void> {
+    if (!this.events.has(eventId)) return
+    this.sessions.set(eventId, { tokenHash, expiresAt, photoId: null })
+  }
+
+  async attachTestPhoto(eventId: EventId, tokenHash: string, photoId: PhotoId): Promise<boolean> {
+    const session = this.sessions.get(eventId)
+    if (session === undefined || session.tokenHash !== tokenHash || session.photoId !== null) {
+      return false
+    }
+    this.sessions.set(eventId, { ...session, photoId })
+    return true
+  }
+
+  async clearTestSession(eventId: EventId): Promise<void> {
+    this.sessions.delete(eventId)
+  }
+
+  async markTestWallServed(eventId: EventId, at: Date, photoSentAt: Date): Promise<void> {
+    if (!this.events.has(eventId)) return
+    const current = this.records.get(eventId) ?? EMPTY
+    const held = current.testWallServedAt
+    if (held !== null && held.getTime() >= photoSentAt.getTime()) return
+    this.records.set(eventId, { ...current, testWallServedAt: at })
+  }
+
+  async listTestSessions(): Promise<
+    readonly { readonly eventId: EventId; readonly expiresAt: Date }[]
+  > {
+    return [...this.sessions.entries()].map(([eventId, session]) => ({
+      eventId,
+      expiresAt: session.expiresAt,
+    }))
   }
 }

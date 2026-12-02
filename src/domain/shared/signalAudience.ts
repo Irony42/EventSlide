@@ -25,5 +25,10 @@ export const MODERATION_ONLY_SIGNALS: readonly string[] = [
   'rsvp.changed',
 ]
 
+/**
+ * `preparation.testChanged` (spec 38) is deliberately **not** in the list above: the wall and the
+ * moderation console both read again on it, and it is the only way they learn that the rehearsal's
+ * photograph came, was decided or went. It carries no data.
+ */
 export const canReceiveSignal = (type: string, audience: SignalAudience): boolean =>
   audience === 'moderation' || !MODERATION_ONLY_SIGNALS.includes(type)

@@ -13,6 +13,7 @@ import {
 } from '../testing/middlewareHarness'
 import { SseSink, asResponse } from '../testing/sseSink'
 import { buildServerHarness } from '../testing/serverHarness'
+import { Event } from '../../../domain/events/event'
 import { AT, aClient, aUser, anEvent } from '../../../application/testing/builders'
 import { asClientId, asEventId, asPhotoId, asUserId } from '../../../domain/shared/ids'
 import { DomainError } from '../../../domain/shared/errors'
@@ -540,16 +541,50 @@ describe('streamRoutes', () => {
       .toBe(0)
   })
 
-  it.each(['draft', 'archived'] as const)(
-    'refuses the public channel for a %s event',
-    async (status) => {
-      subject.events.seed(anEvent({ slug: 'secret', status, joinCode: 'Z9Z9Z9' }))
+  it('refuses the public channel for an archived event', async () => {
+    subject.events.seed(anEvent({ slug: 'secret', status: 'archived', joinCode: 'Z9Z9Z9' }))
 
-      const stream = await open('/api/events/secret/stream')
+    const stream = await open('/api/events/secret/stream')
 
-      expect(stream.statusCode).toBe(404)
-    },
-  )
+    expect(stream.statusCode).toBe(404)
+  })
+
+  it('serves the public channel of a draft while a rehearsal is open (spec 38)', async () => {
+    subject.events.seed(
+      anEvent({ id: 'draft-id', slug: 'brouillon', status: 'draft', joinCode: 'Z9Z9Z8' }),
+    )
+    subject.preparation.withEvents(asEventId('draft-id'))
+    await subject.preparation.startTestSession(
+      asEventId('draft-id'),
+      'digest',
+      new Date(AT.getTime() + 20 * 60_000),
+    )
+
+    const stream = await open('/api/events/brouillon/stream')
+
+    expect(stream.statusCode).toBe(200)
+  })
+
+  it('answers a draft with no rehearsal open as an unknown event: its slug cannot be told apart', async () => {
+    subject.events.seed(anEvent({ slug: 'brouillon', status: 'draft', joinCode: 'Z9Z9Z8' }))
+
+    const stream = await open('/api/events/brouillon/stream')
+
+    expect(stream.statusCode).toBe(404)
+  })
+
+  it('refuses the public channel for a draft whose client is suspended', async () => {
+    subject.events.seed(
+      Event.restore({
+        ...anEvent({ slug: 'brouillon', status: 'draft', joinCode: 'Z9Z9Z8' }).toProps(),
+        clientSuspendedAt: new Date(0),
+      }),
+    )
+
+    const stream = await open('/api/events/brouillon/stream')
+
+    expect(stream.statusCode).toBe(404)
+  })
 
   it('refuses the moderation channel without a session', async () => {
     const stream = await open('/api/events/mariage/moderation/stream')
@@ -877,6 +912,80 @@ describe('openStream', () => {
       streamHandler(world.deps, hub, 'wall', async () => {
         throw new Error('the database is busy')
       })(request, asResponse(sink), () => undefined)
+
+      await vi.advanceTimersByTimeAsync(15_000 * 2)
+
+      expect(sink.writableEnded).toBe(false)
+    })
+  })
+
+  describe('the preparation wall of a draft (spec 38)', () => {
+    const draft = (over: object = {}): void => {
+      world.events.seed(
+        Event.restore({ ...anEvent({ id: WEDDING, status: 'draft' }).toProps(), ...over }),
+      )
+      // A draft's wall is served only while a rehearsal is open.
+      world.preparation.withEvents(asEventId(WEDDING))
+      void world.preparation.startTestSession(
+        asEventId(WEDDING),
+        'digest',
+        new Date(AT.getTime() + 20 * 60_000),
+      )
+    }
+
+    it('holds a draft’s stream open, however many beats pass', async () => {
+      draft()
+      const sink = open()
+
+      await vi.advanceTimersByTimeAsync(15_000 * 4)
+
+      expect(sink.writableEnded).toBe(false)
+    })
+
+    it('ends it at the first beat after the draft is archived', async () => {
+      draft()
+      const sink = open()
+      await vi.advanceTimersByTimeAsync(15_000)
+      const event = await world.events.findById(asEventId(WEDDING))
+      const archived = event?.archive(AT)
+      if (archived === undefined || !archived.ok) throw new Error('fixture rejected')
+      await world.events.save(archived.value)
+
+      await vi.advanceTimersByTimeAsync(15_000)
+
+      expect(sink.writableEnded).toBe(true)
+    })
+
+    it('ends it at the first beat after the operator takes the draft down, or its client is suspended', async () => {
+      draft()
+      const sink = open()
+      await vi.advanceTimersByTimeAsync(15_000)
+      await world.events.setTakenDown(asEventId(WEDDING), AT)
+
+      await vi.advanceTimersByTimeAsync(15_000)
+
+      expect(sink.writableEnded).toBe(true)
+    })
+
+    it('ends it at the first beat after the rehearsal ends: the wall is no longer served', async () => {
+      draft()
+      const sink = open()
+      await vi.advanceTimersByTimeAsync(15_000)
+      await world.preparation.clearTestSession(asEventId(WEDDING))
+
+      await vi.advanceTimersByTimeAsync(15_000)
+
+      expect(sink.writableEnded).toBe(true)
+    })
+
+    it('keeps the stream open when the doors open: a live wall is served too', async () => {
+      draft()
+      const sink = open()
+      await vi.advanceTimersByTimeAsync(15_000)
+      const event = await world.events.findById(asEventId(WEDDING))
+      const live = event?.transitionTo('live', AT, null)
+      if (live === undefined || !live.ok) throw new Error('fixture rejected')
+      await world.events.save(live.value)
 
       await vi.advanceTimersByTimeAsync(15_000 * 2)
 

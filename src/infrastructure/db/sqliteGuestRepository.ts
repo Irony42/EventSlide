@@ -29,6 +29,8 @@ interface GuestRow {
   readonly channel_sender_key: string | null
   /** Migration 039: made for the note of a guest who cannot come, never counted as a guest. */
   readonly via_rsvp: number
+  /** Migration 045: the rehearsal's guest (spec 38). */
+  readonly is_test: number
   /** Not a column — see {@link SELECT_GUEST}. */
   readonly photo_count: number
 }
@@ -68,6 +70,7 @@ const SELECT_GUEST_NAMES = (count: number): string => `
   SELECT id, display_name
     FROM guests
    WHERE event_id = ?
+     AND is_test = 0
      AND id IN (${placeholders(count)})
 `
 
@@ -76,6 +79,7 @@ const SELECT_GUEST_CHANNELS = (count: number): string => `
   SELECT id, channel
     FROM guests
    WHERE event_id = ?
+     AND is_test = 0
      AND channel IS NOT NULL
      AND id IN (${placeholders(count)})
 `
@@ -96,8 +100,7 @@ const SELECT_GUEST_CHANNELS = (count: number): string => `
  * projection too, so a stray photo row filed under another event cannot inflate a
  * guest's count here.
  */
-const SELECT_GUEST = `
-  SELECT g.id,
+const GUEST_COLUMNS = `g.id,
          g.event_id,
          g.display_name,
          g.joined_at,
@@ -108,12 +111,34 @@ const SELECT_GUEST = `
          g.channel,
          g.channel_sender_key,
          g.via_rsvp,
+         g.is_test,
          (SELECT COUNT(*)
             FROM photos p
            WHERE p.event_id        = g.event_id
              AND p.author_guest_id = g.id
-             AND p.taken_down_at IS NULL) AS photo_count
+             AND p.is_test = 0
+             AND p.taken_down_at IS NULL) AS photo_count`
+
+/**
+ * Every read of a whole guest, **without the rehearsal's guest** (spec 38, ADR 0022): it is in no
+ * list, no count and no credit. The caller's own condition goes in `where`.
+ */
+const SELECT_GUEST = (where: string): string => `
+  SELECT ${GUEST_COLUMNS}
     FROM guests g
+   WHERE g.is_test = 0
+     AND ${where}
+`
+
+/**
+ * The same, **with** the rehearsal's guest, for the two readers that must see it: the identity a
+ * token names (the rehearsal's guest holds one) and the rehearsal's own arrival and erasure.
+ */
+const SELECT_ANY_GUEST = (where: string): string => `
+  SELECT ${GUEST_COLUMNS}
+    FROM guests g
+   -- is_test: voulu. The rehearsal's guest is its own identity and its own erasure's subject.
+   WHERE ${where}
 `
 
 /**
@@ -140,8 +165,9 @@ const SELECT_GUEST = `
  */
 const UPSERT_GUEST = `
   INSERT INTO guests (id, event_id, display_name, joined_at, last_seen_at, revoked_at,
-                      notice_revision, notice_acknowledged_at, channel, channel_sender_key, via_rsvp)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                      notice_revision, notice_acknowledged_at, channel, channel_sender_key, via_rsvp,
+                      is_test)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   ON CONFLICT (id) DO UPDATE SET display_name           = excluded.display_name,
                                  joined_at              = excluded.joined_at,
                                  last_seen_at           = excluded.last_seen_at,
@@ -177,6 +203,7 @@ const COUNT_ACTIVE = `
      AND last_seen_at >= ?
      AND revoked_at IS NULL
      AND via_rsvp       = 0
+     AND is_test        = 0
 `
 
 /**
@@ -232,6 +259,7 @@ const toGuest = (row: GuestRow): Guest =>
     noticeAcknowledgement: toNoticeAcknowledgement(row),
     channelIdentity: toChannelIdentity(row),
     viaRsvp: row.via_rsvp === 1,
+    isTest: row.is_test === 1,
   })
 
 /**
@@ -245,12 +273,39 @@ const sumOf = (rows: readonly CountRow[]): number =>
 export class SqliteGuestRepository implements GuestRepository {
   constructor(private readonly db: Db) {}
 
-  async findById(eventId: EventId, guestId: GuestId): Promise<Guest | null> {
+  async findById(
+    eventId: EventId,
+    guestId: GuestId,
+    options: { readonly includeTest?: boolean } = {},
+  ): Promise<Guest | null> {
+    const where = 'g.event_id = ? AND g.id = ?'
     const row = this.db
-      .prepare<[string, string], GuestRow>(`${SELECT_GUEST} WHERE g.event_id = ? AND g.id = ?`)
+      .prepare<[string, string], GuestRow>(
+        options.includeTest === true ? SELECT_ANY_GUEST(where) : SELECT_GUEST(where),
+      )
       .get(eventId, guestId)
 
     return row === undefined ? null : toGuest(row)
+  }
+
+  async findTest(eventId: EventId): Promise<Guest | null> {
+    const row = this.db
+      .prepare<[string], GuestRow>(
+        SELECT_ANY_GUEST('g.event_id = ? AND g.is_test = 1 ORDER BY g.joined_at LIMIT 1'),
+      )
+      .get(eventId)
+
+    return row === undefined ? null : toGuest(row)
+  }
+
+  async listEventsHoldingTest(): Promise<readonly EventId[]> {
+    return this.db
+      .prepare<[], { readonly event_id: string }>(
+        // The sweep asks which events still hold a rehearsal's guest.
+        `SELECT DISTINCT event_id FROM guests WHERE is_test = 1 -- is_test: voulu`,
+      )
+      .all()
+      .map((row) => asEventId(row.event_id))
   }
 
   async findNamesByIds(
@@ -318,7 +373,7 @@ export class SqliteGuestRepository implements GuestRepository {
   ): Promise<Guest | null> {
     const row = this.db
       .prepare<[string, string, string], GuestRow>(
-        `${SELECT_GUEST} WHERE g.event_id = ? AND g.channel = ? AND g.channel_sender_key = ?`,
+        SELECT_GUEST('g.event_id = ? AND g.channel = ? AND g.channel_sender_key = ?'),
       )
       .get(eventId, channel, senderKey)
 
@@ -331,7 +386,7 @@ export class SqliteGuestRepository implements GuestRepository {
     // is the defect class behind 1.0's per-browser slideshow index.
     const rows = this.db
       .prepare<[string], GuestRow>(
-        `${SELECT_GUEST} WHERE g.event_id = ? AND g.via_rsvp = 0 ORDER BY g.last_seen_at DESC, g.id`,
+        SELECT_GUEST('g.event_id = ? AND g.via_rsvp = 0 ORDER BY g.last_seen_at DESC, g.id'),
       )
       .all(eventId)
 
@@ -361,6 +416,7 @@ export class SqliteGuestRepository implements GuestRepository {
           string | null,
           string | null,
           number,
+          number,
         ]
       >(UPSERT_GUEST)
       .run(
@@ -375,6 +431,7 @@ export class SqliteGuestRepository implements GuestRepository {
         props.channelIdentity?.channel ?? null,
         props.channelIdentity?.senderKey ?? null,
         props.viaRsvp === true ? 1 : 0,
+        props.isTest === true ? 1 : 0,
       )
 
     // The `WHERE` above skipped the update, so this id is held by a guest at another
