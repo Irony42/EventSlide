@@ -55,3 +55,31 @@ describe('lineSentence', () => {
     )
   })
 })
+
+describe('lineSentence, what each done line says', () => {
+  const stamp = '2026-12-01T10:00:00.000Z'
+
+  it('says the evening’s date for a done schedule, or only that it is done when none is known', () => {
+    expect(say(line('schedule', 'done'), { startsAt: '2027-06-07T16:00:00.000Z' })).toMatch(
+      /2027|juin/,
+    )
+    expect(say(line('schedule', 'done'))).toBe(fr.preparation.done)
+  })
+
+  it('names an ambiance the table does not know as it is written, with the day it was chosen', () => {
+    const sentence = say(line('appearance', 'done', { doneAt: stamp }), { ambiance: 'sur-mesure' })
+    expect(sentence).toContain('sur-mesure')
+    expect(sentence).toContain('·')
+    expect(say(line('appearance', 'done'), { ambiance: 'sur-mesure' })).not.toContain('·')
+  })
+
+  it('says the replies line in one sentence, and stamps the other done lines', () => {
+    expect(say(line('rsvps', 'done'))).toBe(fr.preparation.chosen.rsvps)
+    for (const key of ['rehearsal', 'moderator'] as const) {
+      expect(say(line(key, 'done'))).toBe(fr.preparation.done)
+      const stamped = say(line(key, 'done', { doneAt: stamp }))
+      expect(stamped).not.toBe(fr.preparation.done)
+      expect(stamped).toBe(say(line('print', 'done', { doneAt: stamp })))
+    }
+  })
+})

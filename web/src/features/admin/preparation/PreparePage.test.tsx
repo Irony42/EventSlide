@@ -10,6 +10,7 @@ import {
   fakeApi,
   renderWithProviders,
 } from '../../../testing/renderWithProviders'
+import { ApiError } from '../../../lib/http'
 import { EventRoutes } from '../testing/eventRoutes'
 
 /**
@@ -197,6 +198,132 @@ describe('« Préparer », the list', () => {
   })
 })
 
+describe('« Préparer », what the list says of itself', () => {
+  it('says so when the list cannot be read, instead of staying empty', async () => {
+    const api = draftApi({
+      preparation: vi.fn(() => Promise.reject(new ApiError(500, 'internal'))),
+    })
+    render('/before', api)
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: fr.preparation.title }),
+    ).toBeVisible()
+    expect(await screen.findByText(fr.errors.unknown)).toBeVisible()
+  })
+
+  it('says so when a word could not be recorded, and keeps the list', async () => {
+    const api = draftApi({
+      preparation: vi.fn(async () =>
+        aPreparation({ items: [line('moderation', 'todo')], nextKey: 'moderation' }),
+      ),
+      acknowledgePreparation: vi.fn(() => Promise.reject(new ApiError(500, 'internal'))),
+    })
+    render('/before', api)
+
+    await userEvent.click(
+      within(await lineOf('moderation')).getByRole('button', {
+        name: fr.preparation.keepModeration,
+      }),
+    )
+
+    expect(await screen.findByRole('alert')).toBeVisible()
+    expect(document.querySelector('[data-key="moderation"]')).not.toBeNull()
+  })
+
+  it('gives the evening’s date and how far it is, only the date once it has passed, nothing when none', async () => {
+    const dated = async (startsAt: string | null) => {
+      const api = draftApi({}, { startsAt })
+      const view = render('/before', api)
+      await lineOf('schedule')
+      const text = document.querySelector('main, body')?.textContent ?? ''
+      view.unmount()
+      return text
+    }
+
+    expect(await dated('2099-06-07T16:00:00.000Z')).toMatch(/dans \d+ jours/)
+    const past = await dated('2020-06-07T16:00:00.000Z')
+    expect(past).toContain('7 juin')
+    expect(past).not.toMatch(/dans \d+ jours/)
+    expect(await dated(null)).not.toContain('juin')
+  })
+
+  it('says when a group is advised, from when, and when it is done', async () => {
+    const api = draftApi({
+      preparation: vi.fn(async () =>
+        aPreparation({
+          items: [line('schedule', 'done'), line('print', 'todo'), line('moderator', 'todo')],
+          groups: [
+            { key: 'essentials', advisedFrom: null, advisedNow: false },
+            { key: 'invite', advisedFrom: null, advisedNow: true },
+            { key: 'dayOf', advisedFrom: '2099-06-07T12:00:00.000Z', advisedNow: false },
+          ],
+          nextKey: 'print',
+        }),
+      ),
+    })
+    render('/before', api)
+    await lineOf('print')
+
+    const group = (key: string) => document.querySelector<HTMLElement>('[data-group="' + key + '"]')
+    expect(group('essentials')).toHaveTextContent(fr.preparation.groupDone)
+    expect(group('dayOf')).toHaveTextContent(fr.preparation.from('7 juin'))
+    expect(group('dayOf')).not.toHaveTextContent(fr.preparation.groupNow)
+  })
+
+  it('says now on a group advised now with a line to do', async () => {
+    const api = draftApi({
+      preparation: vi.fn(async () =>
+        aPreparation({
+          items: [line('print', 'todo')],
+          groups: [
+            { key: 'essentials', advisedFrom: null, advisedNow: false },
+            { key: 'invite', advisedFrom: null, advisedNow: false },
+            { key: 'dayOf', advisedFrom: null, advisedNow: true },
+          ],
+          nextKey: 'print',
+        }),
+      ),
+    })
+    render('/before', api)
+    await lineOf('print')
+
+    expect(document.querySelector('[data-group="dayOf"]')).toHaveTextContent(
+      fr.preparation.groupNow,
+    )
+  })
+
+  it('shows the rehearsal in its three states, in words, and an optional line as such', async () => {
+    const rehearsal = async (more: Partial<PreparationItemDto>) => {
+      const api = draftApi({
+        preparation: vi.fn(async () =>
+          aPreparation({
+            items: [line('rehearsal', 'todo', more), line('moderator', 'todo')],
+            nextKey: 'rehearsal',
+          }),
+        ),
+      })
+      const view = render('/before', api)
+      const row = await lineOf('rehearsal')
+      const text = row.textContent ?? ''
+      const optional = within(await lineOf('moderator')).queryByText(fr.preparation.optional)
+      view.unmount()
+      return { text, optional }
+    }
+
+    const none = await rehearsal({})
+    expect(none.text).toContain(fr.preparation.chips.wallNotYet)
+    expect(none.text).toContain(fr.preparation.chips.photoNotYet)
+    expect(none.optional).not.toBeNull()
+    const half = await rehearsal({ wallSeenAt: '2026-12-02T10:00:00.000Z' })
+    expect(half.text).toContain(fr.preparation.chips.wallOpen)
+    expect(half.text).toContain(fr.preparation.chips.photoNotYet)
+    expect(half.text).toContain(fr.preparation.resume)
+    const done = await rehearsal({ state: 'done', doneAt: '2026-12-02T10:30:00.000Z' })
+    expect(done.text).toContain(fr.preparation.chips.photoSeen)
+    expect(done.text).toContain(fr.preparation.edit)
+  })
+})
+
 describe('the bar at the head of a line page', () => {
   it('says where the line stands, with the way back and the word, and the next line', async () => {
     const api = draftApi({
@@ -221,6 +348,27 @@ describe('the bar at the head of a line page', () => {
     expect(
       within(bar).getByRole('link', { name: new RegExp(fr.preparation.lines.print) }),
     ).toHaveAttribute('href', '/admin/events/camille-et-sacha/print')
+  })
+
+  it('says a line is done, and offers no word on it', async () => {
+    const api = draftApi({
+      preparation: vi.fn(async () =>
+        aPreparation({
+          items: [line('appearance', 'done'), line('print', 'todo')],
+          nextKey: 'print',
+          doneCount: 1,
+          requiredCount: 2,
+        }),
+      ),
+    })
+    render('/appearance', api)
+
+    const bar = await screen.findByTestId('prepare-bar')
+    expect(bar).toHaveTextContent(fr.preparation.lines.appearance)
+    expect(bar.textContent).toContain(
+      fr.preparation.barDone(fr.preparation.count(1, 2), fr.preparation.lines.appearance),
+    )
+    expect(within(bar).queryByRole('button')).toBeNull()
   })
 
   it('is not on a page that is no line, nor for a moderator, nor once the doors are open', async () => {
