@@ -230,6 +230,18 @@ describe('the facts of spec 41', () => {
     expect((await itemOf(s, 'rsvps'))?.state).toBe('done')
   })
 
+  it('shows the replies and reports the agreement when the invitation is on and "no invitation" was agreed', async () => {
+    const s = await scene()
+    s.guestInvites.seed(aGuestInvite({ eventId: WEDDING, enabled: true }))
+    await s.acknowledge({ eventId: WEDDING, actorId: OWNER, key: 'invitations' })
+    expect(await itemOf(s, 'invitations')).toMatchObject({
+      state: 'done',
+      doneAt: null,
+      declinedAt: AT,
+    })
+    expect(await itemOf(s, 'rsvps')).toMatchObject({ state: 'todo', optional: true })
+  })
+
   it('ticks the replies from a reply that came in, with no household', async () => {
     const s = await scene()
     s.guestInvites.seed(aGuestInvite({ eventId: WEDDING, enabled: true }))

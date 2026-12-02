@@ -5190,3 +5190,32 @@ describe('migration 046: the wall remote control (spec 40, ADR 0023)', () => {
     closeDatabase(db)
   })
 })
+
+describe('migration 047: the preparation facts (spec 41)', () => {
+  const AT = '2026-12-02T20:00:00.000Z'
+
+  it('leaves a row of event_preparation as it was, "no invitation" null', () => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 47),
+    )
+    db.prepare(
+      `INSERT INTO users (id, email, password_hash, created_at) VALUES ('u', 'u@example.test', 'x', ?)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO events (id, owner_id, name, slug, join_code, status, settings, quota_bytes, created_at)
+       VALUES ('e-one', 'u', 'e', 'e', 'JOINCODE', 'draft', '{}', 1, ?)`,
+    ).run(AT)
+    db.prepare("INSERT INTO event_preparation (event_id, print_opened_at) VALUES ('e-one', ?)").run(
+      AT,
+    )
+
+    migrate(db, migrations)
+
+    expect(
+      db.prepare('SELECT print_opened_at, invitations_declined_at FROM event_preparation').all(),
+    ).toEqual([{ print_opened_at: AT, invitations_declined_at: null }])
+    closeDatabase(db)
+  })
+})

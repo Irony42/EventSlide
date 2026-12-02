@@ -139,11 +139,14 @@ describe('preparationView', () => {
     })
   })
 
-  it('hides the replies once the host said there is no invitation, even if it is on', () => {
-    const view = preparationView(
-      facts({ invitationEnabled: true, invitationsDeclinedAt: EARLIER, hasGuestList: true }),
-    )
+  it('hides the replies while the invitation is off, even if "no invitation" was agreed or a guest list exists', () => {
+    const view = preparationView(facts({ invitationsDeclinedAt: EARLIER, hasGuestList: true }))
     expect(stateOf(view, 'rsvps')?.state).toBe('hidden')
+  })
+
+  it('shows the replies when the invitation is on: a switched-on invitation wins over "no invitation"', () => {
+    const view = preparationView(facts({ invitationEnabled: true, invitationsDeclinedAt: EARLIER }))
+    expect(stateOf(view, 'rsvps')).toMatchObject({ state: 'todo', optional: true })
   })
 
   it('offers the replies as optional once the invitation is on, and ticks them from a guest list', () => {
