@@ -230,6 +230,9 @@ export function EventTabBar({
   const now = momentOf(event.status)
   const pending = event.pendingCount
 
+  // `data-tour`: the guided tour's phone stops light the three moments' tabs, and the evening's alone.
+  const tourOf = (key: EventMoment | 'home') =>
+    key === 'home' ? undefined : key === 'during' ? 'tabMoments tabDuring' : 'tabMoments'
   const tab = (key: EventMoment | 'home', to: string, glyph: EventActionGlyph, label: string) => {
     const current = here === key
     // The moment's own list is the page; a page inside the moment only belongs to it.
@@ -240,6 +243,7 @@ export function EventTabBar({
           to={to}
           className={cx(styles['tab'], current && styles['tabActive'])}
           aria-current={current ? (exact ? 'page' : 'true') : undefined}
+          data-tour={tourOf(key)}
         >
           <span className={styles['tabGlyph']}>
             <EventActionIcon glyph={glyph} />
@@ -268,7 +272,6 @@ export function EventTabBar({
     <nav
       className={cx(styles['tabBar'], besideTools && styles['besideTools'])}
       aria-label={t.eventMenu.tabBar}
-      data-tour="overview"
     >
       <ul className={styles['tabs']}>
         {tab('home', base, 'home', t.eventMenu.home)}
