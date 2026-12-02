@@ -1,8 +1,8 @@
 /**
- * The invitation, centred, on the same black the photos will letterbox against.
- *
- * No gradient and no decoration: the wall's only real colour is a guest's photo, and
- * anything added here would still be on screen once the photos arrive behind it.
+ * The invitation, centred, on the event's own ground: two cartons side by side (spec 42, 2.5), the
+ * welcome and the QR card. They are the one place the wall keeps a frame, on the `--wall-card-*`
+ * tokens, so the ink is the one the sweep in `tokens.contrast.test.ts` holds at 7:1 on that paper
+ * in every ambiance. Nothing on them is smaller than `--text-xl`, and no edge ornament is drawn.
  */
 .empty {
   position: absolute;
@@ -17,24 +17,65 @@
   background: var(--wall-ground);
 }
 
-.copy {
+/* The frame both cartons share. */
+.carton,
+.join {
   display: grid;
+  justify-items: center;
+  align-content: start;
   gap: var(--space-4);
-  max-inline-size: var(--container-guest);
+  padding: var(--space-8);
+  border-radius: var(--radius-lg);
+  background-color: var(--wall-card-bg);
+  background-image: var(--wall-card-texture);
+  box-shadow: var(--shadow-lg);
+  color: var(--wall-card-ink);
+  text-align: center;
+  outline: 1px solid color-mix(in oklch, var(--wall-card-ink) 40%, transparent);
+  outline-offset: calc(-1 * var(--space-3));
+}
+
+/* `container-type` because the quote mark of the welcome note is sized from its container
+   (`--text-carton-title`, in `cqi`), so the width is stated rather than the content's. */
+.carton {
+  container-type: inline-size;
+  inline-size: min(100%, var(--container-guest));
+}
+
+/* The paper's own ink: the accent would vanish on a card that is painted in it. */
+.carton .eyebrow,
+.join .eyebrow {
+  color: var(--wall-card-ink);
+}
+
+.carton .ornament {
+  color: color-mix(in oklch, var(--wall-card-ink) 70%, transparent);
+}
+
+.carton .note {
+  color: var(--wall-card-ink-2);
 }
 
 .prompt {
+  margin: 0;
   font-size: var(--text-xl);
   line-height: var(--leading-tight);
-  color: var(--accent);
+  color: var(--wall-card-ink);
 }
 
-/* The event's own name, in the event's own face. `--font-display` is the sans at the root (since
-   8644c368), the ambiance's own face in a named ambiance, Georgia for the serif pairing
-   (roadmap 2.2) — and the pairing is applied here, at `--text-display` on a projector, because that is the
-   one place in the product where a second face is large enough to be worth having. */
+.date {
+  font-family: var(--font-carton);
+  font-size: var(--text-xl);
+  line-height: var(--leading-snug);
+  color: var(--wall-card-ink-2);
+}
+
+/* The event's own name, in the carton's face (the ambiance's display face; Instrument Serif at the
+   root, ADR 0024). The captions keep `--font-display`: at the root the two differ, on purpose. */
 .name {
-  font-family: var(--font-display);
+  margin: 0;
+  font-family: var(--font-carton);
+  font-weight: var(--font-carton-weight);
   font-size: var(--text-display);
   line-height: var(--leading-tight);
   letter-spacing: var(--tracking-tight);
@@ -44,25 +85,24 @@
 .title {
   font-size: var(--text-xl);
   line-height: var(--leading-snug);
-  color: var(--text-primary);
+  color: var(--wall-card-ink);
 }
 
 .hint {
   font-size: var(--text-xl);
   line-height: var(--leading-snug);
-  color: var(--text-secondary);
+  color: var(--wall-card-ink-2);
 }
 
 .join {
-  display: grid;
-  justify-items: center;
+  align-content: center;
   gap: var(--space-2);
 }
 
 .codeLabel {
   margin-block-start: var(--space-2);
   font-size: var(--text-xl);
-  color: var(--text-secondary);
+  color: var(--wall-card-ink-2);
 }
 
 /* The code is read out loud across a table and typed on a phone in the dark, so it
@@ -88,18 +128,18 @@
   max-inline-size: 100%;
   font-size: var(--text-xl);
   line-height: var(--leading-snug);
-  color: var(--text-secondary);
+  color: var(--wall-card-ink-2);
   text-align: center;
   overflow-wrap: anywhere;
 }
 
-/* The host's own words (spec 03): large enough for the back of the room, kept to the lines the
-   domain allows, and written as typed (line breaks kept). */
-.welcome {
-  margin: 0;
-  font-size: var(--text-xl);
-  line-height: var(--leading-tight);
-  color: var(--text-primary);
-  white-space: pre-line;
-  overflow-wrap: anywhere;
+/* The note's opening quote is drawn in the accent by default: on a card painted in it, it would be
+   invisible, so it takes the paper's ink. */
+/* Room under the quote mark, which is drawn for the phone's size: the wall's lines are bigger. */
+.carton .note {
+  padding-block-start: var(--space-6);
+}
+
+.carton .note::before {
+  color: var(--wall-card-ink-2);
 }

@@ -17,6 +17,7 @@ import {
   saved,
 } from '../fixtures/settingsPage'
 import { aBrightPhoto, aPhoto } from '../fixtures/media'
+import { changeUntil, openWallFrozen } from '../fixtures/wallClock'
 
 /**
  * Visual regression, and only where "looks right" *is* the requirement.
@@ -801,6 +802,35 @@ test.describe('the projected wall @visual', () => {
     await expect(projector).toHaveScreenshot('wall-empty-guinguette.png', {
       animations: 'disabled',
     })
+  })
+
+  /**
+   * The guestbook's note on the wall (spec 42, 2.5): a small framed carton, the guestbook's title
+   * as an eyebrow, the note by hand, an ornament and the signature. It had no baseline before this
+   * spec. One published message, and the wall's slide clock moved by the spec (never waited for)
+   * until its card is up; the card is the whole frame, so the element is photographed.
+   */
+  test('the guestbook note, a framed carton', async ({ app, surfaces }) => {
+    const event = await seedAlbum(app, surfaces, 'livre-dor-carton')
+    const { host, guest, projector } = surfaces
+
+    const written = await guest.request.post(app.url(`/api/events/${event.slug}/guestbook`), {
+      headers: await csrfHeaders(guest.request, app),
+      data: { text: 'Merci pour cette soirée, c’est magique et inoubliable' },
+    })
+    expect(written.status()).toBe(201)
+    const { id } = (await written.json()) as { id: string }
+    const published = await host.request.patch(
+      app.url(`/api/events/${event.slug}/guestbook/${id}/status`),
+      { headers: await csrfHeaders(host.request, app), data: { decision: 'publish' } },
+    )
+    expect(published.ok()).toBe(true)
+
+    await openWallFrozen(projector, wallUrl(app, event.slug))
+    const card = projector.locator('[data-wall-message]')
+    await changeUntil(projector, 'the guestbook card', () => card.isVisible(), 8)
+
+    await expect(card).toHaveScreenshot('wall-guestbook-note.png', { animations: 'disabled' })
   })
 
   test('the Guinguette’s spotlight', async ({ app, surfaces }) => {

@@ -42,6 +42,27 @@ describe('WallPage', () => {
     expect(within(invitation).getByTitle(fr.wall.qrTitle)).toBeInTheDocument()
   })
 
+  it('prints the evening’s day on the welcome carton when the server sent a start, never else', async () => {
+    const withStart = anEmptyWall()
+    const api = fakeApi({
+      wall: wallSequence({
+        ...withStart,
+        event: { ...withStart.event, startsAt: '2026-12-12T19:00:00.000Z' },
+      }),
+    })
+    renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
+
+    expect(await screen.findByTestId('wall-empty-date')).toHaveTextContent('12 décembre 2026')
+  })
+
+  it('draws no day on the welcome carton when the server sent no start', async () => {
+    const api = fakeApi({ wall: wallSequence(anEmptyWall()) })
+    renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
+
+    await screen.findByTestId('wall-empty')
+    expect(screen.queryByTestId('wall-empty-date')).toBeNull()
+  })
+
   it('still invites the room when the server presents no join code', async () => {
     const api = fakeApi({ wall: wallSequence(withoutJoinCode(anEmptyWall())) })
     renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
