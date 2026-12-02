@@ -689,6 +689,11 @@ export const it: UiText = {
     'announcement.locked': 'Questo annuncio è sullo schermo: toglietelo per correggerlo.',
     'announcement.limit': 'Avete raggiunto 50 annunci. Eliminatene qualcuno.',
     'announcement.eventNotOpen': 'La serata non è aperta: l’annuncio non sarà mostrato.',
+    'wallRemote.eventNotOpen': 'Il telecomando funziona durante la serata.',
+    'wallRemote.notOnWall':
+      'Questa foto non è visibile sul muro e non può essere messa in evidenza.',
+    'wallRemote.durationInvalid': 'Questa durata non è valida.',
+    'announcement.notShowing': 'Questo annuncio non è più sullo schermo.',
 
     'eventTheme.accentHueInvalid': 'Questo colore non è riconosciuto. Scegline uno dall’elenco.',
     'eventTheme.accentUnreadable':
@@ -1269,6 +1274,9 @@ export const it: UiText = {
       signIn: 'Accedi',
       signInToSet: 'Accedi per impostare questo muro',
       openHint: 'R apre le impostazioni del muro.',
+      remotePaused: 'In pausa dal telecomando',
+      resumeAll: 'Riprendi su tutti gli schermi',
+      remotePausedHint: 'Il muro è in pausa dal telecomando: la barra spaziatrice non lo riavvia.',
       /* Spec 12: the state of this screen's speakers, in the "Son" section. */
       soundScreenOn: 'Questo schermo: suono attivo.',
       soundScreenOff: 'Questo schermo: suono disattivato.',

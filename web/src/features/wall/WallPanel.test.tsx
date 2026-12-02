@@ -799,3 +799,84 @@ describe('the mouse arrow while the owner uses the drawer', () => {
     expect(theWall()).toHaveAttribute('data-idle', 'true')
   })
 })
+
+describe('the wall remote’s pause, from the projector (spec 40)', () => {
+  const paused = () =>
+    aWallResponse({
+      items: [aWallItem()],
+      remote: { paused: true, featured: null, qrHiddenUntil: null },
+    })
+
+  it('tells the owner the pause comes from the remote, and lifts it for every screen', async () => {
+    const api = renderWall({
+      wall: vi.fn(async () => paused()),
+      getEvent: vi.fn(async () => asOwner()),
+    })
+    await userEvent.click(await barButton(fr.wall.panel.open))
+    const dialog = await screen.findByRole('dialog', { name: panelLabel })
+
+    expect(within(dialog).getByText(fr.wall.panel.remotePaused)).toBeVisible()
+    await userEvent.click(within(dialog).getByRole('button', { name: fr.wall.panel.resumeAll }))
+
+    expect(api.resumeWallRemote).toHaveBeenCalledWith('camille-et-sacha')
+  })
+
+  it('does not offer the button to a screen that is not remotely paused', async () => {
+    renderWall({ getEvent: vi.fn(async () => asOwner()) })
+    await userEvent.click(await barButton(fr.wall.panel.open))
+    const dialog = await screen.findByRole('dialog', { name: panelLabel })
+
+    expect(within(dialog).queryByText(fr.wall.panel.remotePaused)).not.toBeInTheDocument()
+    expect(
+      within(dialog).queryByRole('button', { name: fr.wall.panel.resumeAll }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('says the reason when the server refuses', async () => {
+    renderWall({
+      wall: vi.fn(async () => paused()),
+      getEvent: vi.fn(async () => asOwner()),
+      resumeWallRemote: vi.fn(async () => {
+        throw new ApiError(409, 'wallRemote.eventNotOpen')
+      }),
+    })
+    await userEvent.click(await barButton(fr.wall.panel.open))
+    const dialog = await screen.findByRole('dialog', { name: panelLabel })
+
+    await userEvent.click(within(dialog).getByRole('button', { name: fr.wall.panel.resumeAll }))
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'La télécommande sert pendant l’évènement.',
+    )
+  })
+
+  it('names the remote pause in the help and gives the owner the button there too', async () => {
+    const api = renderWall({
+      wall: vi.fn(async () => paused()),
+      getEvent: vi.fn(async () => asOwner()),
+    })
+    await barButton(fr.wall.panel.open)
+    await userEvent.keyboard('?')
+    const help = await screen.findByRole('dialog', { name: fr.wall.shortcuts })
+
+    expect(help.textContent).toContain(fr.wall.panel.remotePausedHint)
+    await userEvent.click(within(help).getByRole('button', { name: fr.wall.panel.resumeAll }))
+
+    expect(api.resumeWallRemote).toHaveBeenCalledWith('camille-et-sacha')
+  })
+
+  it('gives a guest’s help the line and no button', async () => {
+    renderWall({
+      wall: vi.fn(async () => paused()),
+      getEvent: vi.fn(async () => unauthenticated()),
+    })
+    await screen.findByTestId('wall-slide')
+    await userEvent.keyboard('?')
+    const help = await screen.findByRole('dialog', { name: fr.wall.shortcuts })
+
+    expect(help.textContent).toContain(fr.wall.panel.remotePausedHint)
+    expect(
+      within(help).queryByRole('button', { name: fr.wall.panel.resumeAll }),
+    ).not.toBeInTheDocument()
+  })
+})

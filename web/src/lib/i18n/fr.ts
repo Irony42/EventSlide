@@ -1128,6 +1128,9 @@ export const fr = {
       signIn: 'Se connecter',
       signInToSet: 'Se connecter pour régler ce mur',
       openHint: 'R ouvre les réglages du mur.',
+      remotePaused: 'En pause depuis la télécommande',
+      resumeAll: 'Reprendre pour tous les écrans',
+      remotePausedHint: 'Le mur est en pause depuis la télécommande : Espace ne le relance pas.',
       /* Spec 12: the state of this screen's speakers, in the "Son" section. */
       soundScreenOn: 'Cet écran : son activé.',
       soundScreenOff: 'Cet écran : son désactivé.',
@@ -2909,6 +2912,11 @@ export const fr = {
     'announcement.locked': 'Cette annonce est à l’écran : retirez-la pour la corriger.',
     'announcement.limit': 'Vous avez atteint 50 annonces. Supprimez-en.',
     'announcement.eventNotOpen': 'L’évènement n’est pas ouvert : l’annonce ne sera pas montrée.',
+    'wallRemote.eventNotOpen': 'La télécommande sert pendant l’évènement.',
+    'wallRemote.notOnWall':
+      'Cette photo n’est pas visible sur le mur, on ne peut pas la mettre en avant.',
+    'wallRemote.durationInvalid': 'Cette durée n’est pas valide.',
+    'announcement.notShowing': 'Cette annonce n’est plus à l’écran.',
     /* ---- Added by the shared gallery (ROADMAP 4.1). ---- */
     'gallery.notAvailable': 'Ce lien n’est plus disponible.',
     'gallery.passwordRequired': 'Cet album est protégé par un mot de passe.',

@@ -648,6 +648,10 @@ export const en: UiText = {
     'announcement.locked': 'This announcement is on screen: take it off to correct it.',
     'announcement.limit': 'You have reached 50 announcements. Delete some.',
     'announcement.eventNotOpen': 'The event is not open: the announcement will not be shown.',
+    'wallRemote.eventNotOpen': 'The remote works during the event.',
+    'wallRemote.notOnWall': 'This photo is not visible on the wall, so it cannot be featured.',
+    'wallRemote.durationInvalid': 'This duration is not valid.',
+    'announcement.notShowing': 'This announcement is no longer on screen.',
 
     'eventTheme.accentHueInvalid': 'That colour is not recognised. Choose one from the list.',
     'eventTheme.accentUnreadable':
@@ -1226,6 +1230,9 @@ export const en: UiText = {
       signIn: 'Sign in',
       signInToSet: 'Sign in to set this wall',
       openHint: 'R opens the wall settings.',
+      remotePaused: 'Paused from the remote',
+      resumeAll: 'Resume on all screens',
+      remotePausedHint: 'The wall is paused from the remote: Space does not restart it.',
       /* Spec 12: the state of this screen's speakers, in the "Son" section. */
       soundScreenOn: 'This screen: sound on.',
       soundScreenOff: 'This screen: sound off.',

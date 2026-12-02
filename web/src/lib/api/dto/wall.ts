@@ -250,6 +250,17 @@ export interface WallRemoteDto {
   /** The instant the hidden QR card comes back (ISO), or `null` when it is shown. */
   readonly qrHiddenUntil: string | null
 }
+/**
+ * What every `wall-remote` route answers (spec 40): the state as the server holds it, for the host’s
+ * remote. The wall itself reads `WallRemoteDto` in its own response.
+ */
+export interface WallRemoteStateDto {
+  readonly paused: boolean
+  readonly pausedAt: string | null
+  readonly featured: { readonly photoId: string; readonly until: string } | null
+  readonly qrHiddenUntil: string | null
+  readonly serverNowMs: number
+}
 /** The announcements whose text the wall may be given, and the server instant to read again at. */
 export interface WallAnnouncementsDto {
   readonly items: readonly WallAnnouncementDto[]

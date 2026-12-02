@@ -29,6 +29,7 @@ import { WallMessage } from './components/WallMessage'
 import { WallChallenge } from './components/WallChallenge'
 import { WallAnnouncementBand } from './components/WallAnnouncementBand'
 import { WallAnnouncementCard } from './components/WallAnnouncementCard'
+import { WallFeaturedPhoto } from './components/WallFeaturedPhoto'
 import { WallAnnouncementPill } from './components/WallAnnouncementPill'
 import { WallTopCentre } from './components/WallTopCentre'
 import { NewPhotoSignal } from './components/NewPhotoSignal'
@@ -48,6 +49,8 @@ import { useWallGuestbook } from './hooks/useWallGuestbook'
 import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion'
 import { useWallAnnouncements } from './hooks/useWallAnnouncements'
 import { useWallPhase } from './hooks/useWallPhase'
+import { useWallRemote } from './hooks/useWallRemote'
+import { useWallRemoteResume } from './hooks/useWallRemoteResume'
 import { useTimingOverrides } from './hooks/useTimingOverrides'
 import { useWallOwner } from './hooks/useWallOwner'
 import { useWakeLock } from './hooks/useWakeLock'
@@ -265,22 +268,31 @@ export function WallPage() {
   const budget = useFrameBudget()
 
   const items = wall?.items ?? NO_ITEMS
+  // `Date.now` is read only when the phase is asked for, never while rendering a value of its own.
+  const serverNow = useCallback(() => serverNowFrom(Date.now(), serverOffsetMs), [serverOffsetMs])
+  // The wall remote control (spec 40): what every screen obeys, judged on the server's clock.
+  const remote = useWallRemote(wall?.remote, serverNow)
+  const featuredItem =
+    remote.featured === null
+      ? null
+      : (items.find((item) => item.id === remote.featured?.photoId) ?? null)
+  const remoteResume = useWallRemoteResume(eventSlug)
   // The guestbook card is up while this is true, and the slideshow waits underneath it.
   const [cardUp, setCardUp] = useState(false)
   const slideshow = useSlideshow({
     items,
     intervalMs: wall?.slideIntervalMs ?? 0,
     loaded: wall !== null,
-    hold: cardUp,
+    // The guestbook card, and a featured photograph: the wall returns where it was when it ends.
+    hold: cardUp || featuredItem !== null,
     freshLane: wall?.freshLane !== false,
+    remotePaused: remote.paused,
   })
   // Spec 39: `X` and `Z`, the owner's only (the handlers are absent for everybody else).
   const removal = useWallRemoval(eventSlug, owner !== null, slideshow.current)
   // The mixed wall (spec 09): which half the room is on, from the server's clock. One slideshow
   // cursor serves both halves; the phase never touches it (rule 7).
   const reducedMotion = usePrefersReducedMotion()
-  // `Date.now` is read only when the phase is asked for, never while rendering a value of its own.
-  const serverNow = useCallback(() => serverNowFrom(Date.now(), serverOffsetMs), [serverOffsetMs])
   const phaseView = useWallPhase({
     mixed: wall?.mixed,
     now: serverNow,
@@ -297,7 +309,7 @@ export function WallPage() {
     slideshow.automaticChanges,
     // Spec 10: the room's attention belongs to a running challenge (the server's state), and
     // spec 21 to a fullscreen announcement that counts down or is on screen.
-    wall?.challenge?.state === 'running' || announcementLayers.active,
+    wall?.challenge?.state === 'running' || announcementLayers.active || featuredItem !== null,
   )
   // Adjusted while rendering, not in an effect: the slideshow above needs the answer of the hook
   // below it, and an effect would let one photograph go by under a card that just appeared.
@@ -336,7 +348,7 @@ export function WallPage() {
   // `R` is listed only for the owner, who is the only one it does anything for (spec 13, rule 13).
   const shortcutsHelp = `${text.wall.shortcutsHint} ${layoutOrderHint(text)} ${text.wall.soundShortcutHint} ${text.wall.leaveHint}${
     owner === null ? '' : ` ${text.wall.panel.openHint} ${text.removeFromScreen.wallKeys}`
-  }${wall?.mixed == null ? '' : ` ${text.wall.mixedHint}`}`
+  }${wall?.mixed == null ? '' : ` ${text.wall.mixedHint}`}${remote.paused ? ` ${text.wall.panel.remotePausedHint}` : ''}`
 
   /**
    * What the room is looking at, named on the wall element itself.
@@ -389,7 +401,13 @@ export function WallPage() {
     toggleQr,
     qrHidden,
     leaveChallenge,
-  } = useWallChrome(wall, items.length, cornerCard, announcementLayers.band !== null)
+  } = useWallChrome(
+    wall,
+    items.length,
+    cornerCard,
+    announcementLayers.band !== null,
+    remote.qrHidden,
+  )
   // Decision 11-4: while the banner is up the counter is hidden and the new-photo signal is held
   // (its arrivals wait in the reserve and are announced together afterwards).
   const { hold: holdSignal } = newPhotoSignal
@@ -426,7 +444,7 @@ export function WallPage() {
   )
 
   useWallKeyboard({
-    onTogglePause: () => (slideshow.paused ? slideshow.resume() : slideshow.pause()),
+    onTogglePause: () => (slideshow.locallyPaused ? slideshow.resume() : slideshow.pause()),
     onStep: (step) => {
       // An arrow leaves a card for the photograph under it, then steps: photographs only.
       dismissGuestbook()
@@ -704,6 +722,21 @@ export function WallPage() {
 
       <ReactionBurst pulse={reactionPulse} />
 
+      {/*
+        Spec 40: the photograph a host put in front of the whole room, over the layouts and the corner
+        chrome and under the announcement card below, which a promise made at a time beats. Mounted only
+        while the server's clock says the featuring runs, so its end is the layer leaving.
+      */}
+      {featuredItem === null ? null : (
+        <FilmLookContext.Provider value={wall?.reveal?.film === true}>
+          <WallFeaturedPhoto
+            key={featuredItem.id}
+            item={featuredItem}
+            showTime={wall?.showTime === true}
+          />
+        </FilmLookContext.Provider>
+      )}
+
       {/* Spec 21: in front of everything, the invitation card included: a promise made at a time. */}
       {announcementLayers.card !== null ? (
         <WallAnnouncementCard
@@ -722,8 +755,21 @@ export function WallPage() {
           onClosePanel={closePanel}
           openerRef={panelOpener}
           screen={{
-            paused: slideshow.paused,
-            onTogglePause: () => (slideshow.paused ? slideshow.resume() : slideshow.pause()),
+            // This screen’s own pause: the button and Space write it, the remote’s has its own line.
+            paused: slideshow.locallyPaused,
+            onTogglePause: () => (slideshow.locallyPaused ? slideshow.resume() : slideshow.pause()),
+            remotePause: remote.paused
+              ? {
+                  onResume: remoteResume.resume,
+                  pending: remoteResume.pending,
+                  failure:
+                    remoteResume.failure === null
+                      ? null
+                      : remoteResume.failure instanceof ApiError
+                        ? messageForCode(remoteResume.failure.code, text)
+                        : text.wall.panel.saveFailed,
+                }
+              : null,
             onToggleFullscreen: toggleFullscreen,
             layoutName: text.wall.layoutNames[layout ?? wall.layout],
             onCycleLayout: () =>
@@ -758,6 +804,11 @@ export function WallPage() {
         description={awake ? shortcutsHelp : `${shortcutsHelp} ${text.wall.keepAwakeHint}`}
         onClose={closeHelp}
       >
+        {remote.paused && owner !== null ? (
+          <Button size="sm" onClick={remoteResume.resume} disabled={remoteResume.pending}>
+            {text.wall.panel.resumeAll}
+          </Button>
+        ) : null}
         {/* The way in for a projector nobody is signed in on: in the help only, never a floating button. */}
         {owner === null ? (
           <Link to="/login" state={{ from: `/e/${encodeURIComponent(eventSlug)}/display` }}>

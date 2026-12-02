@@ -829,6 +829,12 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.launchAnnouncement(SLUG, 'announcement-1'),
   },
   {
+    name: 'resumeWallRemote',
+    verb: 'del',
+    path: `/api/events/${SLUG}/wall-remote/pause`,
+    invoke: (client) => client.resumeWallRemote(SLUG),
+  },
+  {
     name: 'deleteAnnouncement',
     verb: 'del',
     path: `/api/events/${SLUG}/announcements/announcement-1`,
