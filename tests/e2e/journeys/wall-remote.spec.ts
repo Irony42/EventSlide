@@ -130,7 +130,7 @@ test('the phone pauses, features, takes off and cuts for two walls at once', asy
     await phone.setViewportSize(PHONE)
     await signInAsHost(phone, app)
     await phone.goto(app.url(`/admin/events/${SLUG}`))
-    await phone.getByRole('link', { name: fr.admin.remoteTile }).click()
+    await phone.getByRole('link', { name: fr.admin.remoteTile, exact: true }).click()
     await expect(phone).toHaveURL(app.url(`/admin/events/${SLUG}/remote`))
     await expect(phone.getByRole('heading', { level: 1, name: copy.title })).toBeVisible()
     await expect(phone.getByTestId('remote-banner')).toContainText(copy.status.running)

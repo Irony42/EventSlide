@@ -10,6 +10,7 @@ import {
   aModerationClip,
   aModerationPhoto,
   anEventDto,
+  eventSettings,
   fakeApi,
   renderWithProviders,
 } from '../../testing/renderWithProviders'
@@ -187,6 +188,24 @@ describe('MobileModerationPage', () => {
       `/admin/events/${SLUG}/remote`,
     )
     expect(screen.queryByRole('tab', { name: new RegExp(fr.wallRemote.title) })).toBeNull()
+  })
+
+  it('keeps the tabs and the remote link side by side when the event has a guestbook, and the tabs alone once it is closed', async () => {
+    const guestbook = { settings: eventSettings({ allowGuestbook: true }) }
+    const live = fakeApi({
+      getEvent: vi.fn(async () => anEventDto({ ...guestbook, status: 'live' })),
+    })
+    const view = renderPhone(live)
+    expect(await screen.findByRole('link', { name: fr.wallRemote.title })).toBeVisible()
+    expect(screen.getAllByRole('tab')).toHaveLength(2)
+    view.unmount()
+
+    const closed = fakeApi({
+      getEvent: vi.fn(async () => anEventDto({ ...guestbook, status: 'closed' })),
+    })
+    renderPhone(closed)
+    expect(await screen.findAllByRole('tab')).toHaveLength(2)
+    expect(screen.queryByRole('link', { name: fr.wallRemote.title })).toBeNull()
   })
 
   it('offers no remote once the event is not live', async () => {

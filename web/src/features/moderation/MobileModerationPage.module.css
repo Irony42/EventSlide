@@ -114,6 +114,12 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-1) var(--space-3);
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+/* The rule under the tabs moves to the bar, so it spans the line whatever the tabs' width. */
+.bar > [role='tablist'] {
+  border-block-end: 0;
 }
 
 /* 56 px, never under the 48 px floor: --touch-min is 44 px, plus a step of space. */

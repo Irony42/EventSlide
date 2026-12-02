@@ -1310,7 +1310,7 @@ export const es: UiText = {
     rotateJoinCodeHint:
       'Los códigos QR ya impresos y el enlace ya enviado dejarán de funcionar: habrá que reimprimirlos y volver a enviar el enlace. Los invitados ya conectados siguen conectados.',
     openWall: 'Abrir la pantalla',
-    remoteTile: 'Mando',
+    remoteTile: 'Mando a distancia',
     openModeration: 'Moderar',
     download: 'Descargar el álbum',
     statusDraft: 'Borrador',
