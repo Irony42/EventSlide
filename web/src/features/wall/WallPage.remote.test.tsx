@@ -1,10 +1,11 @@
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fr } from '../../lib/i18n/fr'
 import type { WallLayout, WallRemoteDto, WallResponse } from '../../lib/api/dto'
 import {
   aWallAnnouncement,
   aWallClip,
+  anEventDto,
   fakeApi,
   renderWithProviders,
 } from '../../testing/renderWithProviders'
@@ -475,6 +476,22 @@ describe('WallPage', () => {
         expect(code()).not.toBeInTheDocument()
       })
 
+      it('leaves this screen’s own Q with nothing to flip while the remote hides the card', async () => {
+        await open(
+          0,
+          ROUTE,
+          wallWith(remoteOf({ qrHiddenUntil: hiddenUntil(SERVER_START + 60_000) })),
+        )
+
+        await act(async () => {
+          fireEvent.keyDown(window, { key: 'q' })
+        })
+        // The remote's deadline passes: a single Q must not have armed a second hiding behind it.
+        await advance(60_000)
+
+        expect(code()).toBeVisible()
+      })
+
       it('is shown by a challenge that starts, whatever the remote says', async () => {
         const running: Partial<WallResponse> = {
           challenge: {
@@ -499,6 +516,49 @@ describe('WallPage', () => {
 
         expect(code()).toBeVisible()
       })
+    })
+
+    describe('the key that takes the photograph off the wall', () => {
+      it('is aimed at the featured photograph, the one the room sees, not the one held under it', async () => {
+        vi.useRealTimers()
+        const api = fakeApi({
+          wall: vi.fn(async () =>
+            wallWith(remoteOf({ featured: featuring('photo-3', Date.now() + 60_000) }), {
+              serverNowMs: Date.now(),
+            }),
+          ),
+          getEvent: vi.fn(async () => anEventDto({ role: 'owner' })),
+        })
+        renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
+        await waitFor(() => expect(featured()).not.toBeNull())
+        await waitFor(() => expect(api.getEvent).toHaveBeenCalled())
+        await screen.findByRole('button', { name: fr.wall.panel.open })
+
+        fireEvent.keyDown(document.body, { key: 'x' })
+
+        await waitFor(() =>
+          expect(api.moderate).toHaveBeenCalledExactlyOnceWith(
+            'camille-et-sacha',
+            'photo-3',
+            'hide',
+          ),
+        )
+      })
+    })
+
+    it('mounts a fresh layer for each featured photograph, so a clip starts from its first frame', async () => {
+      await open(
+        0,
+        ROUTE,
+        wallWith(remoteOf({ featured: featuring('photo-3', SERVER_START + 60_000) })),
+        wallWith(remoteOf({ featured: featuring('photo-5', SERVER_START + 60_000) })),
+      )
+      const first = featured()
+
+      await streamSignals('wall.remoteChanged')
+      await advance(300)
+
+      expect(featured()).not.toBe(first)
     })
 
     describe('a cut announcement', () => {

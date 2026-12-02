@@ -276,7 +276,7 @@ export function WallPage() {
     remote.featured === null
       ? null
       : (items.find((item) => item.id === remote.featured?.photoId) ?? null)
-  const remoteResume = useWallRemoteResume(eventSlug)
+  const remoteResume = useWallRemoteResume(eventSlug, refresh)
   // The guestbook card is up while this is true, and the slideshow waits underneath it.
   const [cardUp, setCardUp] = useState(false)
   const slideshow = useSlideshow({
@@ -288,8 +288,9 @@ export function WallPage() {
     freshLane: wall?.freshLane !== false,
     remotePaused: remote.paused,
   })
-  // Spec 39: `X` and `Z`, the owner's only (the handlers are absent for everybody else).
-  const removal = useWallRemoval(eventSlug, owner !== null, slideshow.current)
+  // Spec 39: `X` and `Z`, the owner's only (the handlers are absent for everybody else). While a photograph is
+  // featured it is the one the room sees, so it is the one `X` takes down (the slideshow is held under it).
+  const removal = useWallRemoval(eventSlug, owner !== null, featuredItem ?? slideshow.current)
   // The mixed wall (spec 09): which half the room is on, from the server's clock. One slideshow
   // cursor serves both halves; the phase never touches it (rule 7).
   const reducedMotion = usePrefersReducedMotion()
@@ -309,7 +310,7 @@ export function WallPage() {
     slideshow.automaticChanges,
     // Spec 10: the room's attention belongs to a running challenge (the server's state), and
     // spec 21 to a fullscreen announcement that counts down or is on screen.
-    wall?.challenge?.state === 'running' || announcementLayers.active || featuredItem !== null,
+    wall?.challenge?.state === 'running' || announcementLayers.active,
   )
   // Adjusted while rendering, not in an effect: the slideshow above needs the answer of the hook
   // below it, and an effect would let one photograph go by under a card that just appeared.
@@ -808,6 +809,13 @@ export function WallPage() {
           <Button size="sm" onClick={remoteResume.resume} disabled={remoteResume.pending}>
             {text.wall.panel.resumeAll}
           </Button>
+        ) : null}
+        {remote.paused && owner !== null && remoteResume.failure !== null ? (
+          <p role="alert">
+            {remoteResume.failure instanceof ApiError
+              ? messageForCode(remoteResume.failure.code, text)
+              : text.wall.panel.saveFailed}
+          </p>
         ) : null}
         {/* The way in for a projector nobody is signed in on: in the help only, never a floating button. */}
         {owner === null ? (

@@ -46,7 +46,12 @@ export const useWallChrome = (
   const challengeId = chrome.challenge?.id ?? null
   const leaveChallenge = useCallback(() => setChallengeGone(challengeId), [challengeId])
   const hideQr = useCallback(() => setQrHidden(true), [])
-  const toggleQr = useCallback(() => setQrHidden((hidden) => !hidden), [])
+  // While the remote has put the card away for every screen, this screen’s own toggle has nothing
+  // to flip: it would arm a second hiding that outlives the remote’s.
+  const toggleQr = useCallback(
+    () => (remoteQrHidden ? undefined : setQrHidden((hidden) => !hidden)),
+    [remoteQrHidden],
+  )
 
   // The join card comes back when a challenge starts, even if `Q` put it away: a challenge with
   // no way to join it means nothing. Adjusted while rendering, once per challenge, so the host

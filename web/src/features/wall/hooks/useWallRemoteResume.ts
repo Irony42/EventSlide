@@ -16,7 +16,7 @@ export interface WallRemoteResume {
  * does nothing else: the wall learns the answer from the `wall.remoteChanged` signal, like every
  * other screen, so there is no local copy of the pause to fall out of step.
  */
-export const useWallRemoteResume = (slug: string): WallRemoteResume => {
+export const useWallRemoteResume = (slug: string, onResumed: () => void): WallRemoteResume => {
   const api = useApi()
   const inFlight = useRef(false)
   const [pending, setPending] = useState(false)
@@ -31,6 +31,8 @@ export const useWallRemoteResume = (slug: string): WallRemoteResume => {
       () => {
         inFlight.current = false
         setPending(false)
+        // The signal says it too; this is for a screen whose stream is down.
+        onResumed()
       },
       (cause: unknown) => {
         inFlight.current = false
@@ -38,7 +40,7 @@ export const useWallRemoteResume = (slug: string): WallRemoteResume => {
         setFailure(asError(cause))
       },
     )
-  }, [api, slug])
+  }, [api, slug, onResumed])
 
   return { resume, pending, failure }
 }
