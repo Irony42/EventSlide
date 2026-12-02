@@ -141,6 +141,28 @@ describe('joinEvent: the rehearsal', () => {
     expect((await guests.findTest(EVENT))?.id).toBe('rival')
   })
 
+  it('does not hide a failure of the database that is not a lost race', async () => {
+    seed()
+    const broken = Object.assign(Object.create(guests) as FakeGuestRepository, {
+      save: async (): Promise<void> => {
+        throw new Error('disk full')
+      },
+    })
+    const attempt = makeJoinEvent({
+      events,
+      clients: new FakeClientRepository(),
+      guests: broken,
+      tokens: new FakeGuestTokenService(),
+      ids: new SequentialIdGenerator(),
+      clock,
+      bus,
+      operatorName: null,
+      rehearsal: { preparation, secretTokens },
+    })({ joinCode: CODE, testToken: KEY })
+
+    await expect(attempt).rejects.toThrow('disk full')
+  })
+
   it('is the same guest when the same phone comes back, and a used link for any other', async () => {
     seed()
     const first = await join({ joinCode: CODE, testToken: KEY })
