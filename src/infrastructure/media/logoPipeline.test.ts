@@ -11,7 +11,11 @@ import { FakeMembershipRepository } from '../../application/testing/fakeMembersh
 import { RecordingEventBus } from '../../application/testing/recordingEventBus'
 import { EVENT_LOGO } from '../../domain/photos/mediaVariant'
 import { makeGetEventLogoMedia } from '../../application/usecases/brand/getEventLogoMedia'
-import { makeSetEventLogo, type SetEventLogo } from '../../application/usecases/brand/setEventLogo'
+import {
+  MAX_LOGO_BYTES,
+  makeSetEventLogo,
+  type SetEventLogo,
+} from '../../application/usecases/brand/setEventLogo'
 import { sha256ContentHasher } from '../crypto/sha256ContentHasher'
 import { createFsMediaStore } from './fsMediaStore'
 import { createSharpImageProcessor } from './sharpImageProcessor'
@@ -63,6 +67,31 @@ const phoneJpeg = async (width: number, height: number, orientation: number): Pr
       .jpeg()
       .toBuffer(),
   )
+
+/**
+ * A detailed 12-megapixel photograph, as a phone takes one of a logo printed on a card: grain
+ * everywhere, so the JPEG weighs megabytes. Seeded, so every run sends the same bytes.
+ */
+const heavyPhonePhoto = async (): Promise<Uint8Array> => {
+  const width = 4032
+  const height = 3024
+  const pixels = Buffer.alloc(width * height * 3)
+  let seed = 42
+  for (let index = 0; index < pixels.length; index += 1) {
+    // xorshift32: integer-exact, unlike a multiplication that leaves the safe range.
+    seed ^= seed << 13
+    seed ^= seed >>> 17
+    seed ^= seed << 5
+    seed >>>= 0
+    pixels[index] = seed & 0xff
+  }
+  return new Uint8Array(
+    await sharp(pixels, { raw: { width, height, channels: 3 } })
+      .withMetadata({ orientation: 1 })
+      .jpeg({ quality: 90 })
+      .toBuffer(),
+  )
+}
 
 const SVG = new TextEncoder().encode(
   '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><script>alert(1)</script></svg>',
@@ -121,6 +150,19 @@ describe('the host logo, through the real image pipeline', () => {
     expect(stored.format).toBe('webp')
     expect([stored.width, stored.height]).toEqual([640, 320])
   })
+
+  it('shrinks a photograph of several megabytes taken with a phone into a small logo', async () => {
+    const photo = await heavyPhonePhoto()
+    expect(photo.byteLength).toBeGreaterThan(4 * 1024 * 1024)
+
+    const result = await setEventLogo({ eventId: EVENT, actorId: OWNER, bytes: photo })
+
+    expect(result.ok).toBe(true)
+    const stored = await storedBytes()
+    const metadata = await sharp(stored).metadata()
+    expect([metadata.width, metadata.height]).toEqual([427, 320])
+    expect(stored.byteLength).toBeLessThanOrEqual(MAX_LOGO_BYTES)
+  }, 30_000)
 
   it('does not enlarge a small logo', async () => {
     await setEventLogo({ eventId: EVENT, actorId: OWNER, bytes: await transparentPng(200, 100) })
