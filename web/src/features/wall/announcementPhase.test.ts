@@ -41,4 +41,26 @@ describe('the phase of a wall announcement', () => {
     expect(wallAnnouncementPhaseAt(launched, AT - 1)).toEqual({ phase: 'upcoming' })
     expect(wallAnnouncementPhaseAt(launched, AT).phase).toBe('showing')
   })
+
+  it('is over from the very millisecond of a host’s cut (spec 40), and untouched before it', () => {
+    const cutAt = AT + 10_000
+    const cut = { ...announcement, endedAt: new Date(cutAt).toISOString() }
+
+    expect(wallAnnouncementPhaseAt(cut, cutAt - 1)).toEqual({
+      phase: 'showing',
+      remainingMs: 20_001,
+    })
+    expect(wallAnnouncementPhaseAt(cut, cutAt)).toEqual({ phase: 'over' })
+    expect(wallAnnouncementPhaseAt(cut, AT - 100_000)).toEqual({
+      phase: 'counting',
+      remainingMs: 100_000,
+    })
+  })
+
+  it('reads an absent or null cut as none', () => {
+    expect(wallAnnouncementPhaseAt({ ...announcement, endedAt: null }, AT).phase).toBe('showing')
+    expect(wallAnnouncementPhaseAt({ ...announcement, endedAt: undefined }, AT).phase).toBe(
+      'showing',
+    )
+  })
 })
