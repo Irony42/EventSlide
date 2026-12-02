@@ -31,6 +31,24 @@ describe('GuestTestPage', () => {
     expect(screen.getByTestId('guest-test-banner').textContent).toBe(fr.preparation.guest.banner)
   })
 
+  it('takes the key out of the address once it has read it, and still sends it', async () => {
+    window.history.replaceState(null, '', '/e/camille/test?test=the-key')
+    const api = fakeApi({
+      uploadPhotos: vi.fn(async () => ({
+        results: [{ index: 0, status: 'accepted' as const, photoId: 'p1' }],
+      })),
+    })
+    render('/e/camille/test?test=the-key', api)
+
+    await waitFor(() => expect(window.location.search).toBe(''))
+    await pick(photo())
+
+    expect(api.uploadPhotos).toHaveBeenCalledWith(
+      'camille',
+      expect.objectContaining({ testToken: 'the-key' }),
+    )
+  })
+
   it('sends the one photograph with the rehearsal’s key and says where to look next', async () => {
     const api = fakeApi({
       uploadPhotos: vi.fn(async () => ({

@@ -1888,6 +1888,7 @@ export const es: UiText = {
     openHint:
       'Todos los que tengan el código QR podrán enviar fotos. Ya no se podrá volver al borrador.',
     wallDraftHint: 'Se encenderá sola en cuanto el evento se abra a los invitados',
+    wallDraftHintOwner: 'Para ver la pantalla antes de la apertura, inicie «Probar mi evento»',
     codeRotatedAction: 'Imprimir el nuevo QR',
     afterShare: 'Compartir el álbum',
     nowDraftEyebrow: 'Antes de la fiesta',
@@ -4389,6 +4390,8 @@ export const es: UiText = {
       causeSleeping: 'La pestaña de la pantalla está dormida: tráigala al frente un momento.',
       causeBlocker: 'Un bloqueador de contenido impide que la pantalla se actualice.',
       abandon: 'Borrar y abandonar',
+      eraseTest: 'Borrar la prueba',
+      newLink: 'Nuevo enlace',
       finished:
         'Prueba terminada. La foto de prueba está borrada: no queda rastro en el álbum, el libro ni las estadísticas.',
       abandoned: 'Prueba abandonada. La foto de prueba está borrada.',

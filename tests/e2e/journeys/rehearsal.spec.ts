@@ -53,6 +53,56 @@ const countsOf = (app: TestApp, slug: string): Counts => {
   }
 }
 
+/** The ids of the rehearsal's own rows while they stand: its photograph and its guest. */
+const rehearsalIds = (app: TestApp, slug: string): readonly string[] => {
+  const db = new Database(app.databasePath, { readonly: true })
+  try {
+    const event = db.prepare('SELECT id FROM events WHERE slug = ?').get(slug) as { id: string }
+    const photos = db
+      .prepare('SELECT id FROM photos WHERE event_id = ? AND is_test = 1')
+      .all(event.id) as { id: string }[]
+    const guests = db
+      .prepare('SELECT id FROM guests WHERE event_id = ? AND is_test = 1')
+      .all(event.id) as { id: string }[]
+    return [...photos, ...guests].map((row) => row.id)
+  } finally {
+    db.close()
+  }
+}
+
+/**
+ * Every place in the database that still names one of these ids: any column of any table, read as text.
+ * Reactions, notice acknowledgements, push subscriptions, audit rows, a pointer in the preparation row: a
+ * rehearsal that left a trace anywhere shows here, whatever the table is called.
+ */
+const tracesOf = (app: TestApp, ids: readonly string[]): readonly string[] => {
+  const db = new Database(app.databasePath, { readonly: true })
+  try {
+    const tables = db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+      .all() as { name: string }[]
+    const found: string[] = []
+    for (const { name } of tables) {
+      const columns = db.prepare(`PRAGMA table_info("${name}")`).all() as { name: string }[]
+      for (const column of columns) {
+        for (const id of ids) {
+          const n = (
+            db
+              .prepare(
+                `SELECT COUNT(*) AS n FROM "${name}" WHERE CAST("${column.name}" AS TEXT) LIKE ?`,
+              )
+              .get(`%${id}%`) as { n: number }
+          ).n
+          if (n > 0) found.push(`${name}.${column.name} names ${id} (${n})`)
+        }
+      }
+    }
+    return found
+  } finally {
+    db.close()
+  }
+}
+
 const filesUnder = (directory: string): number =>
   !existsSync(directory)
     ? 0
@@ -106,7 +156,8 @@ test.describe('the rehearsal @smoke', () => {
 
     // --- The phone: the rehearsal's link, the lean page, one photograph.
     await guest.goto(link.replace(/^https?:\/\/[^/]+/u, app.baseUrl))
-    await expect(guest).toHaveURL(new RegExp(`/e/${slug}/test\\?test=`, 'u'))
+    // The key is taken out of the address once the page has read it.
+    await expect(guest).toHaveURL(new RegExp(`/e/${slug}/test$`, 'u'))
     await expect(guest.getByTestId('guest-test-banner')).toBeVisible()
     await guest
       .getByLabel(fr.preparation.guest.pick)
@@ -122,6 +173,16 @@ test.describe('the rehearsal @smoke', () => {
     await expect(host.getByRole('button', { name: fr.preparation.test.yes })).toBeVisible({
       timeout: 30_000,
     })
+    // Before the host confirms, the rehearsal is really there: a zero afterwards would mean nothing otherwise.
+    const during = countsOf(app, slug)
+    expect(during.photos).toBe(1)
+    expect(during.guests).toBe(1)
+    expect(during.files).toBeGreaterThan(0)
+    expect(during.session).toMatchObject({ test_token_hash: expect.any(String) })
+    const ids = rehearsalIds(app, slug)
+    expect(ids).toHaveLength(2)
+    expect(tracesOf(app, ids).length).toBeGreaterThan(0)
+
     await host.getByRole('button', { name: fr.preparation.test.yes }).click()
     await expect(host.getByRole('status').filter({ hasText: /effacée/u })).toBeVisible()
 
@@ -135,6 +196,8 @@ test.describe('the rehearsal @smoke', () => {
       test_expires_at: null,
       test_photo_id: null,
     })
+    // No table, whatever it is called, still names the photograph or the guest of the rehearsal.
+    expect(tracesOf(app, ids)).toEqual([])
     const event = await host.request.get(app.url(`/api/events/${slug}`))
     expect(await event.json()).toMatchObject({ photoCount: 0, guestCount: 0, pendingCount: 0 })
 
@@ -147,12 +210,12 @@ test.describe('the rehearsal @smoke', () => {
     expect(body.items.find((item) => item.key === 'test')?.state).toBe('done')
     expect(body.test.state).toBe('none')
 
-    // The rehearsal's key is spent: the link no longer opens a door.
+    // The rehearsal's key is spent: on a draft the link answers as an unknown code (no oracle).
     const reopened = await guest.request.post(app.url('/api/join'), {
       headers: await csrfHeaders(guest.request, app),
       data: { joinCode: link.match(/\/join\/([^?]+)/u)?.[1], testToken: link.split('?test=')[1] },
     })
-    expect(reopened.status()).toBe(410)
+    expect(reopened.status()).toBe(404)
   })
 
   test('the guide holds at a phone’s width and has no serious accessibility violation, started or not', async ({

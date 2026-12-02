@@ -164,142 +164,168 @@ function Steps({
   }
 
   return (
-    <ol className={styles['steps']}>
-      <Step index={1} title={t.preparation.test.wallTitle} done={wallSeen}>
-        {wallSeen ? <p>{t.preparation.test.wallSeen}</p> : null}
-        {running ? (
-          <>
-            <div className={styles['actions']}>
-              {phone ? (
-                <Button variant="secondary" block onClick={() => void copy('wall', wallUrl)}>
-                  {t.preparation.test.wallCopy}
-                </Button>
-              ) : (
-                <a className={styles['linkButton']} href={wallUrl} target="_blank" rel="noopener">
-                  {t.preparation.test.wallOpen}
-                  <VisuallyHidden> ({t.about.opensInNewTab})</VisuallyHidden>
-                </a>
+    <>
+      {/* Whatever step a running test is stuck on (a link lost with the page, no photograph, a wall never opened),
+          the way out is always here: erase it, or begin again with a new link. */}
+      {running ? (
+        <div className={styles['actions']}>
+          <Button
+            variant="secondary"
+            block={phone}
+            loading={rehearsal.isPending('end')}
+            onClick={() => void rehearsal.end('abandoned')}
+          >
+            {t.preparation.test.eraseTest}
+          </Button>
+          <Button
+            variant="secondary"
+            block={phone}
+            loading={rehearsal.isPending('start')}
+            onClick={() => void rehearsal.start()}
+          >
+            {t.preparation.test.newLink}
+          </Button>
+        </div>
+      ) : null}
+      <ol className={styles['steps']}>
+        <Step index={1} title={t.preparation.test.wallTitle} done={wallSeen}>
+          {wallSeen ? <p>{t.preparation.test.wallSeen}</p> : null}
+          {running ? (
+            <>
+              <div className={styles['actions']}>
+                {phone ? (
+                  <Button variant="secondary" block onClick={() => void copy('wall', wallUrl)}>
+                    {t.preparation.test.wallCopy}
+                  </Button>
+                ) : (
+                  <a className={styles['linkButton']} href={wallUrl} target="_blank" rel="noopener">
+                    {t.preparation.test.wallOpen}
+                    <VisuallyHidden> ({t.about.opensInNewTab})</VisuallyHidden>
+                  </a>
+                )}
+              </div>
+              {phone ? <p className={styles['hint']}>{t.preparation.test.wallPhoneHint}</p> : null}
+            </>
+          ) : (
+            <>
+              <p>{t.preparation.test.wallNeedsTest}</p>
+              <Button
+                variant="primary"
+                block={phone}
+                loading={rehearsal.isPending('start')}
+                onClick={() => void rehearsal.start()}
+              >
+                {t.preparation.test.start}
+              </Button>
+            </>
+          )}
+          {copied === 'wall' ? (
+            <p className={styles['hint']} role="status">
+              {t.preparation.test.wallCopied}
+            </p>
+          ) : null}
+        </Step>
+
+        <Step index={2} title={t.preparation.test.sendTitle} done={sent}>
+          {session === null ? (
+            running ? (
+              <Notice tone="warning" variant="boxed">
+                {t.preparation.test.linkLost}
+              </Notice>
+            ) : null
+          ) : (
+            <div className={styles['invite']}>
+              {phone ? null : (
+                <div className={styles['plate']} role="img" aria-label={t.preparation.test.qrLabel}>
+                  <QRCodeSVG
+                    value={session.link}
+                    bgColor="transparent"
+                    fgColor="currentColor"
+                    level="M"
+                    marginSize={0}
+                    className={styles['qr']}
+                  />
+                </div>
               )}
+              <div className={styles['inviteText']}>
+                {phone ? null : <p>{t.preparation.test.scan}</p>}
+                {/* The link in words, to read or to select: the QR code is not the only way to carry it. */}
+                <p className={styles['link']} data-testid="test-link">
+                  {session.link}
+                </p>
+                <div className={styles['actions']}>
+                  {phone ? (
+                    <a className={styles['linkButton']} href={session.link}>
+                      {t.preparation.test.openOnPhone}
+                    </a>
+                  ) : null}
+                  <Button
+                    variant="secondary"
+                    block={phone}
+                    onClick={() => void copy('invite', session.link)}
+                  >
+                    {t.preparation.test.copyInvite}
+                  </Button>
+                </div>
+                {copied === 'invite' ? (
+                  <p className={styles['hint']} role="status">
+                    {t.preparation.test.inviteCopied}
+                  </p>
+                ) : null}
+                {phone ? null : (
+                  <p className={styles['hint']}>{t.preparation.test.privateWindow}</p>
+                )}
+                {expiry === null ? null : (
+                  <p className={styles['hint']}>{t.preparation.test.validUntil(expiry)}</p>
+                )}
+              </div>
             </div>
-            {phone ? <p className={styles['hint']}>{t.preparation.test.wallPhoneHint}</p> : null}
-          </>
-        ) : (
-          <>
-            <p>{t.preparation.test.wallNeedsTest}</p>
+          )}
+          <p className={styles['erased']}>{t.preparation.test.erasedNotice}</p>
+          {testState === 'rejected' ? (
             <Button
               variant="primary"
               block={phone}
               loading={rehearsal.isPending('start')}
               onClick={() => void rehearsal.start()}
             >
-              {t.preparation.test.start}
+              {t.preparation.test.restart}
             </Button>
-          </>
-        )}
-        {copied === 'wall' ? (
-          <p className={styles['hint']} role="status">
-            {t.preparation.test.wallCopied}
-          </p>
-        ) : null}
-      </Step>
+          ) : null}
+        </Step>
 
-      <Step index={2} title={t.preparation.test.sendTitle} done={sent}>
-        {session === null ? (
-          running ? (
-            <Notice tone="warning" variant="boxed">
-              {t.preparation.test.linkLost}
-            </Notice>
-          ) : null
-        ) : (
-          <div className={styles['invite']}>
-            {phone ? null : (
-              <div className={styles['plate']} role="img" aria-label={t.preparation.test.qrLabel}>
-                <QRCodeSVG
-                  value={session.link}
-                  bgColor="transparent"
-                  fgColor="currentColor"
-                  level="M"
-                  marginSize={0}
-                  className={styles['qr']}
-                />
-              </div>
+        <Step index={3} title={t.preparation.test.moderationTitle} done={decided}>
+          <div role="status">
+            {testState === 'none' || testState === 'waiting' ? (
+              <p>{t.preparation.test.waitingPhoto}</p>
+            ) : testState === 'pending' ? (
+              <p>{t.preparation.test.pendingPhoto}</p>
+            ) : testState === 'rejected' ? (
+              <p>{t.preparation.test.rejectedPhoto}</p>
+            ) : auto ? (
+              <p>{t.preparation.test.autoPublished}</p>
+            ) : (
+              <p>{t.preparation.test.publishedPhoto}</p>
             )}
-            <div className={styles['inviteText']}>
-              {phone ? null : <p>{t.preparation.test.scan}</p>}
-              {/* The link in words, to read or to select: the QR code is not the only way to carry it. */}
-              <p className={styles['link']} data-testid="test-link">
-                {session.link}
-              </p>
-              <div className={styles['actions']}>
-                {phone ? (
-                  <a className={styles['linkButton']} href={session.link}>
-                    {t.preparation.test.openOnPhone}
-                  </a>
-                ) : null}
-                <Button
-                  variant="secondary"
-                  block={phone}
-                  onClick={() => void copy('invite', session.link)}
-                >
-                  {t.preparation.test.copyInvite}
-                </Button>
-              </div>
-              {copied === 'invite' ? (
-                <p className={styles['hint']} role="status">
-                  {t.preparation.test.inviteCopied}
-                </p>
-              ) : null}
-              {phone ? null : <p className={styles['hint']}>{t.preparation.test.privateWindow}</p>}
-              {expiry === null ? null : (
-                <p className={styles['hint']}>{t.preparation.test.validUntil(expiry)}</p>
-              )}
-            </div>
           </div>
-        )}
-        <p className={styles['erased']}>{t.preparation.test.erasedNotice}</p>
-        {testState === 'rejected' ? (
-          <Button
-            variant="primary"
-            block={phone}
-            loading={rehearsal.isPending('start')}
-            onClick={() => void rehearsal.start()}
-          >
-            {t.preparation.test.restart}
-          </Button>
-        ) : null}
-      </Step>
+          {testState === 'pending' ? (
+            <Button
+              variant="primary"
+              block={phone}
+              disabled={rehearsal.pendingPhotoId === null}
+              loading={rehearsal.isPending('validate')}
+              onClick={() => void rehearsal.validate()}
+            >
+              {t.preparation.test.validate}
+            </Button>
+          ) : null}
+        </Step>
 
-      <Step index={3} title={t.preparation.test.moderationTitle} done={decided}>
-        <div role="status">
-          {testState === 'none' || testState === 'waiting' ? (
-            <p>{t.preparation.test.waitingPhoto}</p>
-          ) : testState === 'pending' ? (
-            <p>{t.preparation.test.pendingPhoto}</p>
-          ) : testState === 'rejected' ? (
-            <p>{t.preparation.test.rejectedPhoto}</p>
-          ) : auto ? (
-            <p>{t.preparation.test.autoPublished}</p>
-          ) : (
-            <p>{t.preparation.test.publishedPhoto}</p>
-          )}
-        </div>
-        {testState === 'pending' ? (
-          <Button
-            variant="primary"
-            block={phone}
-            disabled={rehearsal.pendingPhotoId === null}
-            loading={rehearsal.isPending('validate')}
-            onClick={() => void rehearsal.validate()}
-          >
-            {t.preparation.test.validate}
-          </Button>
-        ) : null}
-      </Step>
-
-      <Step index={4} title={t.preparation.test.lookTitle} done={false}>
-        <LookStep rehearsal={rehearsal} wallSeen={wallSeen} phone={phone} />
-      </Step>
-    </ol>
+        <Step index={4} title={t.preparation.test.lookTitle} done={false}>
+          <LookStep rehearsal={rehearsal} wallSeen={wallSeen} phone={phone} />
+        </Step>
+      </ol>
+    </>
   )
 }
 

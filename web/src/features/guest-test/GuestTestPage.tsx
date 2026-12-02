@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '../../design-system/components/Button'
 import { Card } from '../../design-system/components/Card'
@@ -23,7 +23,15 @@ export function GuestTestPage() {
   const t = useTranslations()
   const api = useApi()
   const { slug = '' } = useParams()
-  const testKey = useSearchParams()[0].get('test')
+  const [searchParams] = useSearchParams()
+  // Read once, then taken out of the address: the key is a secret, and the page's URL is copied, shared and
+  // remembered by the browser.
+  const [testKey] = useState(() => searchParams.get('test'))
+  useEffect(() => {
+    if (window.location.search !== '') {
+      window.history.replaceState(window.history.state, '', window.location.pathname)
+    }
+  }, [])
   const picker = useRef<HTMLInputElement>(null)
   const [phase, setPhase] = useState<Phase>('idle')
   const [error, setError] = useState<string | null>(null)

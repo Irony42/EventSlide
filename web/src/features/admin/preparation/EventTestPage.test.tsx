@@ -150,6 +150,37 @@ describe('EventTestPage', () => {
     expect(screen.getByRole('button', { name: fr.preparation.test.copyInvite })).toBeVisible()
   })
 
+  it.each(['waiting', 'pending', 'published', 'rejected', 'onWall'] as const)(
+    'always offers a way out of a running test, whichever step it is on (%s)',
+    async (state) => {
+      scene({ status: 'draft' }, {}, state)
+
+      expect(
+        await screen.findByRole('button', { name: fr.preparation.test.eraseTest }),
+      ).toBeVisible()
+      expect(screen.getByRole('button', { name: fr.preparation.test.newLink })).toBeVisible()
+    },
+  )
+
+  it('offers no way out when no test is running', async () => {
+    scene()
+    await screen.findByText(plain(fr.preparation.test.wallNeedsTest))
+
+    expect(screen.queryByRole('button', { name: fr.preparation.test.eraseTest })).toBeNull()
+    expect(screen.queryByRole('button', { name: fr.preparation.test.newLink })).toBeNull()
+  })
+
+  it('erases a stuck test from the toolbar, and mints a new link from it', async () => {
+    const { api } = scene({ status: 'draft' }, {}, 'waiting')
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.preparation.test.newLink }))
+    expect(api.startTestSession).toHaveBeenCalledTimes(1)
+    await userEvent.click(screen.getByRole('button', { name: fr.preparation.test.eraseTest }))
+
+    expect(api.endTestSession).toHaveBeenCalledWith('camille-et-sacha')
+    expect((await screen.findByRole('status')).textContent).toBe(fr.preparation.test.abandoned)
+  })
+
   it('says the link is shown once when a test is running that this page did not start', async () => {
     scene({ status: 'draft' }, {}, 'waiting')
 

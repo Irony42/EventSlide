@@ -1820,6 +1820,7 @@ export const en: UiText = {
     openHint:
       'Everyone who has the QR code will be able to send photos. You will not be able to go back to draft.',
     wallDraftHint: 'Will light up by itself as soon as the event opens to guests',
+    wallDraftHintOwner: 'To see the wall before opening, run “Test my event”',
     codeRotatedAction: 'Print the new QR',
     afterShare: 'Share the album',
     nowDraftEyebrow: 'Before the evening',
@@ -4301,6 +4302,8 @@ export const en: UiText = {
       causeSleeping: 'The wall’s tab is asleep: bring it to the front for a moment.',
       causeBlocker: 'A content blocker stops the wall from updating.',
       abandon: 'Erase and give up',
+      eraseTest: 'Erase the test',
+      newLink: 'New link',
       finished:
         'Test finished. The test photo is erased: nothing is left in the album, the book or the statistics.',
       abandoned: 'Test abandoned. The test photo is erased.',

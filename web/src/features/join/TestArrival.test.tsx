@@ -66,6 +66,16 @@ describe('JoinPage with ?test=', () => {
     await waitFor(() => expect(screen.queryByText(/^test page /)).toBeNull())
   })
 
+  it('says the same of a draft that answers a bad key as an unknown code (404)', async () => {
+    const api = fakeApi({ join: vi.fn(() => Promise.reject(new ApiError(404, 'event.notFound'))) })
+
+    renderArrival('/join/H7K2QM?test=old', api)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      fr.errors['preparation.testTokenInvalid'],
+    )
+  })
+
   it('stays the usual welcome without the key, and with an empty one', async () => {
     const api = fakeApi({
       join: vi.fn(async () => aJoinResponse({ event: aPublicEvent({ name: 'Kermesse' }) })),

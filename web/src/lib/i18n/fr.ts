@@ -1894,6 +1894,8 @@ export const fr = {
       'Tous ceux qui ont le QR code pourront envoyer des photos. Il ne sera plus possible de revenir au brouillon.',
     /** The wall tile in a draft: the screen can be plugged in early (HOT-1). */
     wallDraftHint: 'S’allumera tout seul dès l’ouverture aux invités',
+    wallDraftHintOwner:
+      'Pour voir le mur avant l’ouverture, lancez «\u00a0Tester mon évènement\u00a0»',
     /** After the toast of a new code: the printed QR is now out of date (HOT-2). */
     codeRotatedAction: 'Imprimer le nouveau QR',
     /** The album's tile in the "Maintenant" card once the evening is over (HOT-5, APR-6). */
@@ -5087,6 +5089,8 @@ export const fr = {
       causeSleeping: 'L’onglet du mur est endormi\u00a0: affichez-le un instant.',
       causeBlocker: 'Un bloqueur de contenu empêche le mur de se mettre à jour.',
       abandon: 'Effacer et abandonner',
+      eraseTest: 'Effacer le test',
+      newLink: 'Nouveau lien',
       finished:
         'Test terminé. La photo de test est effacée\u00a0: il n’en reste aucune trace, ni dans l’album, ni dans le livre, ni dans les statistiques.',
       abandoned: 'Test abandonné. La photo de test est effacée.',

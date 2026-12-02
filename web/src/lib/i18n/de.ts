@@ -1910,6 +1910,7 @@ export const de: UiText = {
     openHint:
       'Alle mit dem QR-Code können dann Fotos senden. Eine Rückkehr zum Entwurf ist nicht mehr möglich.',
     wallDraftHint: 'Schaltet sich von selbst ein, sobald die Veranstaltung für Gäste öffnet',
+    wallDraftHintOwner: 'Um die Wand vor der Öffnung zu sehen, starten Sie „Meine Feier testen“',
     codeRotatedAction: 'Neuen QR-Code drucken',
     afterShare: 'Album teilen',
     nowDraftEyebrow: 'Vor dem Abend',
@@ -4444,6 +4445,8 @@ export const de: UiText = {
       causeSleeping: 'Der Tab der Wand schläft: Holen Sie ihn kurz in den Vordergrund.',
       causeBlocker: 'Ein Inhaltsblocker verhindert die Aktualisierung der Wand.',
       abandon: 'Löschen und aufgeben',
+      eraseTest: 'Test löschen',
+      newLink: 'Neuer Link',
       finished:
         'Test beendet. Das Testfoto ist gelöscht: Es bleibt keine Spur im Album, im Buch oder in den Statistiken.',
       abandoned: 'Test abgebrochen. Das Testfoto ist gelöscht.',

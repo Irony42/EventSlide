@@ -1868,6 +1868,7 @@ export const it: UiText = {
     openHint:
       'Chiunque abbia il codice QR potrà inviare foto. Non sarà più possibile tornare alla bozza.',
     wallDraftHint: 'Si accenderà da solo non appena l’evento si apre agli invitati',
+    wallDraftHintOwner: 'Per vedere lo schermo prima dell’apertura, avvia «Prova il mio evento»',
     codeRotatedAction: 'Stampa il nuovo QR',
     afterShare: 'Condividi l’album',
     nowDraftEyebrow: 'Prima della serata',
@@ -4360,6 +4361,8 @@ export const it: UiText = {
       causeSleeping: 'La scheda dello schermo è in pausa: portala in primo piano un attimo.',
       causeBlocker: 'Un blocco dei contenuti impedisce allo schermo di aggiornarsi.',
       abandon: 'Cancella e rinuncia',
+      eraseTest: 'Cancella la prova',
+      newLink: 'Nuovo link',
       finished:
         'Prova terminata. La foto di prova è cancellata: non ne resta traccia nell’album, nel libro né nelle statistiche.',
       abandoned: 'Prova abbandonata. La foto di prova è cancellata.',
