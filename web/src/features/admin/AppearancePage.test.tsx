@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AppearancePage } from './AppearancePage'
 import { DEFAULT_EVENT_THEME } from '../../design-system/eventTheme'
@@ -636,6 +636,9 @@ describe('AppearancePage', () => {
   describe('on a phone', () => {
     const originalMatchMedia = window.matchMedia
     afterEach(() => {
+      // Unmount first: a passive effect still pending (the wall preview's reduced-motion
+      // subscription) would otherwise run after the stub is gone and call an undefined matchMedia.
+      cleanup()
       window.matchMedia = originalMatchMedia
     })
     const onAPhone = () => {
