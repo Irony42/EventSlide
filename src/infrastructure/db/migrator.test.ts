@@ -5024,6 +5024,8 @@ describe('migration 045: the preparation checklist and the rehearsal (spec 38)',
       'test_expires_at',
       'test_photo_id',
       'test_wall_served_at',
+      // Migration 047 (spec 41): the host's agreement "no invitation".
+      'invitations_declined_at',
     ])
     expect(columns('photos')).toContain('is_test')
     expect(columns('guests')).toContain('is_test')

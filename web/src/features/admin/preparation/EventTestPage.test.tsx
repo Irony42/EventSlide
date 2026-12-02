@@ -21,12 +21,21 @@ import {
  */
 
 const WALL_DONE = {
-  key: 'wall',
-  state: 'done',
-  doneAt: '2026-12-02T17:40:00.000Z',
+  key: 'rehearsal',
+  group: 'dayOf',
+  state: 'todo',
+  doneAt: null,
   optional: false,
+  wallSeenAt: '2026-12-02T17:40:00.000Z',
 } as const
-const WALL_TODO = { key: 'wall', state: 'todo', doneAt: null, optional: false } as const
+const WALL_TODO = {
+  key: 'rehearsal',
+  group: 'dayOf',
+  state: 'todo',
+  doneAt: null,
+  optional: false,
+  wallSeenAt: null,
+} as const
 
 interface Scene {
   readonly api: Api

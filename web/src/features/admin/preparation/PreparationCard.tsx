@@ -139,12 +139,7 @@ function PreparationLine({
   const when = item.doneAt === null ? null : (formatDateTime(item.doneAt, locale) ?? item.doneAt)
   // The wall's facts are the server's observation of a request, not of a pair of eyes: said as what was
   // shown, never as "seen".
-  const doneOn =
-    item.key === 'wall'
-      ? t.preparation.wallShownOn
-      : item.key === 'test'
-        ? t.preparation.testShownOn
-        : t.preparation.doneOn
+  const doneOn = item.key === 'rehearsal' ? t.preparation.testShownOn : t.preparation.doneOn
   const status = done ? (when === null ? t.preparation.done : doneOn(when)) : t.preparation.todo
 
   return (
@@ -169,6 +164,7 @@ function PreparationLine({
       {agreementOf(item, controller, {
         appearance: t.preparation.keepAppearance,
         moderation: t.preparation.keepModeration,
+        invitations: t.preparation.noInvitation,
       })}
     </li>
   )
@@ -182,16 +178,20 @@ function where(
   onOpenModerators: () => void,
 ): ReactNode {
   switch (key) {
-    case 'appearance':
-      return <Link to={`${base}/appearance`}>{label}</Link>
+    case 'schedule':
     case 'moderation':
       return <Link to={`${base}/settings`}>{label}</Link>
+    case 'appearance':
+      return <Link to={`${base}/appearance`}>{label}</Link>
+    case 'invitations':
+      return <Link to={`${base}/invitations`}>{label}</Link>
+    case 'rsvps':
+      return <Link to={`${base}/rsvps`}>{label}</Link>
     case 'print':
       return <Link to={`${base}/print`}>{label}</Link>
     // A draft's wall is served only while a rehearsal is open: the line leads to the guide, whose first step
     // opens the wall.
-    case 'wall':
-    case 'test':
+    case 'rehearsal':
       return <Link to={`${base}/test`}>{label}</Link>
     case 'moderator':
       return (
@@ -206,10 +206,13 @@ function where(
 function agreementOf(
   item: PreparationItemDto,
   controller: PreparationController,
-  words: { readonly appearance: string; readonly moderation: string },
+  words: Readonly<Record<'appearance' | 'moderation' | 'invitations', string>>,
 ): ReactNode {
   if (item.state !== 'todo') return null
-  const key = item.key === 'appearance' || item.key === 'moderation' ? item.key : null
+  const key =
+    item.key === 'appearance' || item.key === 'moderation' || item.key === 'invitations'
+      ? item.key
+      : null
   if (key === null) return null
   return (
     <div className={styles['actions']}>

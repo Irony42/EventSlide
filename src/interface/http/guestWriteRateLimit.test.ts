@@ -348,7 +348,11 @@ describe('the guest-token writes are rate-limited per client address and event (
  */
 describe('every guest-token write under an event is rate-limited (HTTP-H-01)', () => {
   /** Every id in these paths is a GUID, so any `...Id` parameter gets one. */
-  const PARAMETERS: Readonly<Record<string, string>> = { eventSlug: SLUG, kind: 'love' }
+  const PARAMETERS: Readonly<Record<string, string>> = {
+    eventSlug: SLUG,
+    kind: 'love',
+    key: 'invitations',
+  }
 
   const withParameters = (path: string): string =>
     path.replace(/:([A-Za-z]+)/g, (_match, name: string) => {

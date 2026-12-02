@@ -2522,16 +2522,18 @@ export interface SiteSignupPageDto {
 }
 
 /** One line of the preparation checklist (spec 38). `doneAt` is `null` for a line derived from the event itself. */
+export type PreparationKey =
+  | 'schedule'
+  | 'appearance'
+  | 'moderation'
+  | 'invitations'
+  | 'rsvps'
+  | 'print'
+  | 'rehearsal'
+  | 'moderator'
+
 export interface PreparationItemDto {
-  readonly key:
-    | 'schedule'
-    | 'appearance'
-    | 'moderation'
-    | 'invitations'
-    | 'rsvps'
-    | 'print'
-    | 'rehearsal'
-    | 'moderator'
+  readonly key: PreparationKey
   /** The block of the list the line belongs to (spec 41). */
   readonly group: PreparationGroupKey
   readonly state: 'done' | 'todo' | 'hidden'
@@ -2567,7 +2569,7 @@ export interface PreparationDto {
   readonly items: readonly PreparationItemDto[]
   readonly groups: readonly PreparationGroupDto[]
   /** The line to do next: the first required one to do, else the first optional one, else `null`. */
-  readonly nextKey: PreparationItemDto['key'] | null
+  readonly nextKey: PreparationKey | null
   readonly doneCount: number
   readonly requiredCount: number
   readonly allDone: boolean

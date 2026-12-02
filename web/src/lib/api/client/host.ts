@@ -410,6 +410,9 @@ export const hostApi = (transport: Transport) => ({
     transport.post(`/api/events/${encode(slug)}/preparation/ack`, { key }),
 
   /** "Masquer la liste" and "Rouvrir la préparation": the event's, so it follows the host. */
+  /** Takes "Pas d'invitation" back (the only agreement that can be). */
+  retractPreparation: (slug: string, key: 'invitations'): Promise<void> =>
+    transport.del(`/api/events/${encode(slug)}/preparation/ack/${encode(key)}`),
   dismissPreparation: (slug: string): Promise<void> =>
     transport.put(`/api/events/${encode(slug)}/preparation/dismiss`),
   reopenPreparation: (slug: string): Promise<void> =>
