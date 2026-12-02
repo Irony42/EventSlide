@@ -5204,7 +5204,7 @@ An optional `"ifStatus"` (a photo status) makes the decision conditional: it app
 
 ### `GET /api/events/:slug/moderation`
 
-The console's one read: one tab of the queue, plus the badge.
+The console's one read: one tab of the queue, plus the badge. The event page's "Remove from screen" block reads this same queue (`status=published&limit=4`, newest upload first, the order of the wall's playlist) and decides through `PATCH …/photos/:photoId/status` with `hide` (spec 39): no route of its own.
 
 Query: `status` ∈ `pending | published | rejected | hidden | all` (default `pending`),
 `limit` 1..200 (default 60), `by=published` (only with `status=published`: the newest **publication** first instead of the newest upload, spec 39; `400` on any other tab). **No `cursor`** — sending one is a `400 request.invalid`,

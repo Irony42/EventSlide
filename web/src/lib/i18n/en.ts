@@ -2432,9 +2432,8 @@ export const en: UiText = {
 
     /* ---- Moderation traps pass (MOD-2). Keep additions inside this block. ---- */
     onScreenTitle: 'Latest photos on the screen',
-    onScreenHint: 'Tap a photo to take it off the screen.',
+    onScreenHint: 'Tap “Remove” under a photo to take it off the screen.',
     onScreenEmpty: 'Nothing on the screen right now.',
-    openOnScreen: (author: string) => `View the photo by ${author}, on the screen`,
   },
   gallery: {
     title: 'Shared album',
