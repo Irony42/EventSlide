@@ -38,7 +38,14 @@ const asHost = (route: string, locale: 'fr' | 'de' = 'fr', operator = false) => 
     })),
     about: vi.fn(async () =>
       anAbout({
-        features: { siteAdmin: true, forgotPassword: true, hostMail: false, signup: 'review' },
+        features: {
+          siteAdmin: true,
+          forgotPassword: true,
+          hostMail: false,
+          signup: 'review',
+          customSlugs: true,
+          slugSuffix: 'none',
+        },
       }),
     ),
   })

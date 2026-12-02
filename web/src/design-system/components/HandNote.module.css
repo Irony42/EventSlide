@@ -1,0 +1,30 @@
+/* The host's word, as written by hand: the carton's italic, under an opening quote. */
+.note {
+  position: relative;
+  quotes: auto;
+  max-inline-size: 30ch;
+  padding-block-start: var(--space-4);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-family: var(--font-carton-italic);
+  font-style: italic;
+  /* One graceful 400, whatever the ambiance's display weight: nothing is made heavier by hand. */
+  font-weight: 400;
+  font-size: var(--text-lg);
+  line-height: var(--leading-snug);
+  color: var(--text-secondary);
+}
+
+.note::before {
+  content: open-quote / '';
+  position: absolute;
+  inset-block-start: calc(-1 * var(--space-3));
+  inset-inline: 0;
+  font-size: var(--text-carton-title);
+  line-height: 1;
+  color: color-mix(in oklch, var(--accent) 70%, transparent);
+}
+
+.xl {
+  font-size: var(--text-xl);
+}

@@ -5,8 +5,9 @@ import { Field } from '../../design-system/components/Field'
 import { Notice } from '../../design-system/components/Notice'
 import { TextInput } from '../../design-system/components/TextInput'
 import { useLocale, useTranslations } from '../../lib/i18n/useTranslations'
-import { slugify } from '../../lib/slugify'
+import { SLUG_MAX_LENGTH, SLUG_SUFFIX_WIDTH, slugify } from '../../lib/slugify'
 import { eventCreationBlocked } from '../../lib/ceilingLevels'
+import { useAbout } from '../../lib/useAbout'
 import { CeilingBanner } from './components/CeilingBanner'
 import { EventTemplatePicker } from './components/EventTemplatePicker'
 import { SuspensionScreen } from './components/SuspensionScreen'
@@ -21,6 +22,9 @@ export function NewEventPage() {
   const { locale } = useLocale()
   const create = useCreateEvent()
   const { clients, contact } = useClientLimits()
+  // `ALLOW_CUSTOM_SLUGS` and `EVENT_SLUG_SUFFIX`, as the box states them: a box that refuses an address
+  // the host typed (`400 event.customSlugNotAllowed`) is not offered the field to type it in.
+  const { customSlugs, slugSuffix } = useAbout().features
   const suspended = clients.some((client) => client.suspended)
   // The refusal is a `409` after the fact and its sentence used to appear under the template list,
   // below the fold. Said here, before the press, and the button stays out of reach until it could work.
@@ -42,13 +46,21 @@ export function NewEventPage() {
   const ownSlug = slug.trim().length > 0
 
   /**
-   * What the address will be.
-   *
-   * Derived with the same function the server uses when `slug` is left out, so the
-   * preview cannot promise an address the server will not give. A host who types their
-   * own slug sees theirs folded the same way, because that is what gets stored.
+   * Whether the server will append its random ending: only to an address it derives itself, never
+   * to one the host typed.
    */
-  const preview = slugify(ownSlug ? slug : name)
+  const randomEnding = !ownSlug && slugSuffix === 'random'
+
+  /**
+   * What the address will be, or its base when the server adds a random ending.
+   *
+   * Derived with the same function the server uses when `slug` is left out, and cut where it cuts
+   * before its ending, so the preview cannot promise an address the server will not give. A host
+   * who types their own slug sees theirs folded the same way, because that is what gets stored.
+   */
+  const preview = ownSlug
+    ? slugify(slug)
+    : slugify(name, randomEnding ? SLUG_MAX_LENGTH - SLUG_SUFFIX_WIDTH : SLUG_MAX_LENGTH)
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -111,32 +123,50 @@ export function NewEventPage() {
 
             {/* The hint already opens with "Facultatif", so `Field`'s own optional marker
             would say it twice in the same breath. */}
-            <Field label={t.admin.slug} hint={t.admin.slugHint}>
-              {(control) => (
-                <TextInput
-                  {...control}
-                  name="slug"
-                  autoComplete="off"
-                  autoCapitalize="off"
-                  spellCheck={false}
-                  value={slug}
-                  onChange={(event) => setSlug(event.target.value)}
-                />
-              )}
-            </Field>
+            {customSlugs ? (
+              <Field label={t.admin.slug} hint={t.admin.slugHint}>
+                {(control) => (
+                  <TextInput
+                    {...control}
+                    name="slug"
+                    autoComplete="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    value={slug}
+                    onChange={(event) => setSlug(event.target.value)}
+                  />
+                )}
+              </Field>
+            ) : null}
 
             {/*
           The region is mounted from the start, empty or not: a live region announces
           changes to content it already had, and one created at the same moment as its
           text is silent.
         */}
-            <div className={styles['preview']} aria-live="polite">
-              <span className={styles['previewLabel']}>{t.admin.slugPreviewLabel}</span>
-              {preview.length === 0 ? (
-                <span className={styles['previewEmpty']}>{t.admin.slugPreviewEmpty}</span>
-              ) : (
-                <span className={styles['previewValue']}>{`/e/${preview}`}</span>
-              )}
+            <div className={styles['preview']}>
+              <div className={styles['previewLive']} aria-live="polite">
+                <span className={styles['previewLabel']}>{t.admin.slugPreviewLabel}</span>
+                {preview.length === 0 ? (
+                  <span className={styles['previewEmpty']}>{t.admin.slugPreviewEmpty}</span>
+                ) : (
+                  <span className={styles['previewValue']}>
+                    {randomEnding ? `/e/${preview}-` : `/e/${preview}`}
+                    {/* Six dots for the six characters the server draws: a shape, not text to read
+                        out, since the note below says it in words. */}
+                    {randomEnding ? (
+                      <span className={styles['previewSuffix']} aria-hidden="true">
+                        ······
+                      </span>
+                    ) : null}
+                  </span>
+                )}
+              </div>
+              {/* Outside the live region, so a keystroke re-announces the address and not this
+                  sentence with it; and only once there is an address for it to be about. */}
+              {randomEnding && preview.length > 0 ? (
+                <span className={styles['previewNote']}>{t.admin.slugRandomSuffixNote}</span>
+              ) : null}
             </div>
 
             {/*

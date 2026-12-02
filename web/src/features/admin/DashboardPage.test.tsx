@@ -1,3 +1,4 @@
+import { DEFAULT_EVENT_THEME } from '../../design-system/eventTheme'
 import { describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -25,6 +26,7 @@ const aSummary = (overrides: Partial<EventSummaryDto> = {}): EventSummaryDto => 
   guestCount: 18,
   usedBytes: 2_400_000,
   createdAt: '2026-06-20T21:04:11.031Z',
+  theme: DEFAULT_EVENT_THEME,
   role: 'owner',
   ...overrides,
 })
@@ -345,7 +347,14 @@ describe('DashboardPage: a client’s limits', () => {
     fakeApi({
       about: vi.fn(async () =>
         anAbout({
-          features: { siteAdmin: true, forgotPassword: false, hostMail: false, signup: 'off' },
+          features: {
+            siteAdmin: true,
+            forgotPassword: false,
+            hostMail: false,
+            signup: 'off',
+            customSlugs: true,
+            slugSuffix: 'none',
+          },
           operator: { name: 'Pierre', contactEmail: 'ops@example.org' },
         }),
       ),

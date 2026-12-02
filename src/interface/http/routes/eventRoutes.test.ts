@@ -93,6 +93,7 @@ const GENEROUS_CREATION_LIMIT = 1_000
  */
 
 const WEDDING = asEventId('evt-wedding')
+
 const GALA = asEventId('evt-gala')
 
 /** UUIDs, because `moderatorParams` and `guestParams` parse them as such. */
@@ -939,8 +940,64 @@ describe('the host event routes', () => {
           guestCount: 3,
           usedBytes: 3_000_000,
           createdAt: AT.toISOString(),
+          theme: {
+            accentHue: 305,
+            fonts: 'sans',
+            frame: 'soft',
+            ambiance: 'eventslide',
+            groundUrl: null,
+          },
           role: 'owner',
         },
+      ])
+    })
+
+    it('leaves startsAt out of a card when the host gave no start (spec 42)', async () => {
+      const agent = await signedIn(world, 'owner')
+
+      const response = await agent.get('/api/events')
+
+      expect(response.body.items[0]).not.toHaveProperty('startsAt')
+    })
+
+    it('gives each event its start and its look, so a card can wear its own ambiance (spec 42)', async () => {
+      world.events.seed(
+        anEvent({
+          id: WEDDING,
+          ownerId: OWNER,
+          slug: SLUG,
+          name: 'Camille & Sacha',
+          joinCode: 'H7K2QM',
+          status: 'draft',
+          startsAt: new Date('2026-12-12T18:30:00.000Z'),
+          settings: {
+            theme: {
+              accentHue: 345,
+              fonts: 'serif',
+              frame: 'square',
+              ambiance: 'custom',
+              custom: { ground: 'dark', groundHue: 40, faces: 'riviera' },
+            },
+          },
+        }),
+      )
+      const agent = await signedIn(world, 'owner')
+
+      const response = await agent.get('/api/events')
+
+      expect(response.body.items).toEqual([
+        expect.objectContaining({
+          slug: SLUG,
+          startsAt: '2026-12-12T18:30:00.000Z',
+          theme: {
+            accentHue: 345,
+            fonts: 'serif',
+            frame: 'square',
+            ambiance: 'custom',
+            custom: { ground: 'dark', groundHue: 40, faces: 'riviera' },
+            groundUrl: null,
+          },
+        }),
       ])
     })
 

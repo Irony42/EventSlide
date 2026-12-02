@@ -175,13 +175,23 @@
   /* The weight the display face is set in. Heavy for the system face; an ambiance whose
      display face ships a single weight sets that one, so nothing is synthesised. */
   --font-display-weight: 650;
-  /* The guest's invitation (`/i/:token`, spec 29) is a card one keeps, and it reads like one: the
-     party's name, the date and the host's word in Instrument Serif, whatever the event's ambiance.
-     The face costs nothing until that page draws it. The sizes follow the page's own width (`cqi`,
-     the page is the container), so the host's shrunk phone preview sets them as a phone would. */
-  --font-invitation: 'Instrument Serif', ui-serif, Georgia, serif;
-  --text-invitation-title: clamp(2.25rem, 8cqi + 0.5rem, 3.25rem);
-  --text-invitation-date: clamp(1.5rem, 3cqi + 1rem, 1.875rem);
+  /* The carton (ADR 0024, spec 42): the party's name, the date, the host's word and the questions
+     a guest is asked, set as on a printed card. Its face follows the ambiance's display face, so a
+     Riviera evening is not the only page of its own in another serif: each named ambiance below
+     restates these three, literally, so that neither the host's "Polices" setting
+     (`[data-event-fonts]`, which moves --font-display) nor the root's sans reaches the card.
+     The root look and Sur mesure keep Instrument Serif: the root's display face is the sans, and a
+     Sur mesure block would break the four properties its faces blocks hold exactly.
+     The italic face is the one the ambiance ships (Poiret One has no italic); its weight is always
+     400, so there is no token for it and nothing is synthesised. The face costs nothing until a
+     carton is on screen. The sizes follow the width of the surface that declares
+     `container-type: inline-size` (`cqi`), so the host's shrunk phone preview sets them as a phone
+     would. */
+  --font-carton: 'Instrument Serif', ui-serif, Georgia, serif;
+  --font-carton-weight: 400;
+  --font-carton-italic: 'Instrument Serif', ui-serif, Georgia, serif;
+  --text-carton-title: clamp(2.25rem, 8cqi + 0.5rem, 3.25rem);
+  --text-carton-date: clamp(1.5rem, 3cqi + 1rem, 1.875rem);
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
@@ -585,6 +595,9 @@
   --font-heading: 'Bricolage Grotesque', var(--font-sans);
   --font-display: 'Instrument Serif', ui-serif, Georgia, serif;
   --font-display-weight: 400;
+  --font-carton: 'Instrument Serif', ui-serif, Georgia, serif;
+  --font-carton-weight: 400;
+  --font-carton-italic: 'Instrument Serif', ui-serif, Georgia, serif;
   --button-radius: var(--radius-md);
   --ambiance-ground: url('./ambiances/guinguette-ground-1600.webp');
   /* Derived, not chosen: the lowest top alpha at which --text-muted keeps 4.5:1 over the 99th
@@ -637,6 +650,9 @@
   --font-heading: 'Playfair Display', ui-serif, Georgia, serif;
   --font-display: 'Playfair Display', ui-serif, Georgia, serif;
   --font-display-weight: 500;
+  --font-carton: 'Playfair Display', ui-serif, Georgia, serif;
+  --font-carton-weight: 500;
+  --font-carton-italic: 'Playfair Display', ui-serif, Georgia, serif;
   --button-radius: var(--radius-full);
   --ambiance-ground: url('./ambiances/riviera-ground-1600.webp');
   /* Derived, not chosen: the lowest top alpha that holds --text-muted at 4.5:1 over the photograph. */
@@ -681,6 +697,9 @@
   --font-heading: 'Fraunces', ui-serif, Georgia, serif;
   --font-display: 'Fraunces', ui-serif, Georgia, serif;
   --font-display-weight: 500;
+  --font-carton: 'Fraunces', ui-serif, Georgia, serif;
+  --font-carton-weight: 500;
+  --font-carton-italic: 'Fraunces', ui-serif, Georgia, serif;
   --button-radius: var(--radius-full);
   --ambiance-ground: url('./ambiances/champs-ground-1600.webp');
   /* Derived, not chosen: the lowest top alpha that holds --text-muted at 4.5:1 over the photograph. */
@@ -725,6 +744,9 @@
   --font-heading: 'Bricolage Grotesque', var(--font-sans);
   --font-display: 'Bricolage Grotesque', var(--font-sans);
   --font-display-weight: 800;
+  --font-carton: 'Bricolage Grotesque', var(--font-sans);
+  --font-carton-weight: 800;
+  --font-carton-italic: 'Instrument Serif', ui-serif, Georgia, serif;
   --button-radius: var(--radius-sm);
   --ambiance-ground: url('./ambiances/bivouac-ground-1600.webp');
   /* The night sky is dark already: --text-muted holds at 4.5:1 with a top alpha of 0.05, and
@@ -773,6 +795,9 @@
   --font-heading: 'Playfair Display', ui-serif, Georgia, serif;
   --font-display: 'Poiret One', 'Playfair Display', ui-serif, Georgia, serif;
   --font-display-weight: 400;
+  --font-carton: 'Poiret One', 'Playfair Display', ui-serif, Georgia, serif;
+  --font-carton-weight: 400;
+  --font-carton-italic: 'Playfair Display', ui-serif, Georgia, serif;
   --button-radius: var(--radius-none);
   --ambiance-ground: url('./ambiances/cabaret-ground-1600.webp');
   /* Derived, not chosen: the lowest top alpha that holds --text-muted at 4.5:1 over the photograph. */
@@ -826,6 +851,9 @@
   --font-heading: 'Playfair Display', ui-serif, Georgia, serif;
   --font-display: 'Instrument Serif', ui-serif, Georgia, serif;
   --font-display-weight: 400;
+  --font-carton: 'Instrument Serif', ui-serif, Georgia, serif;
+  --font-carton-weight: 400;
+  --font-carton-italic: 'Instrument Serif', ui-serif, Georgia, serif;
   --button-radius: var(--radius-full);
   --ambiance-ground: url('./ambiances/noces-ground-1600.webp');
   /* Derived, not chosen: the lowest top alpha at which every ink keeps 4.5:1 over the DARKEST

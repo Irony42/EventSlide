@@ -1,0 +1,22 @@
+/* A line, a diamond, a line. */
+.ornament {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  inline-size: 60%;
+  color: color-mix(in oklch, var(--accent) 70%, transparent);
+}
+
+.ornament::before,
+.ornament::after {
+  content: '';
+  flex: 1;
+  border-block-start: 1px solid currentColor;
+}
+
+.diamond {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+}

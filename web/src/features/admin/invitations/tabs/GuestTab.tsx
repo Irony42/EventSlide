@@ -57,6 +57,14 @@ export function GuestTab({ event, invite, rsvp, children }: OutputProps) {
       : { address: invite.address, message: invite.message, practicalInfo: invite.practicalInfo }),
     language: invite.language,
     accentHue: event.settings.theme.accentHue,
+    // The look of the event, never its venue photograph (the page's own rule, spec 42).
+    theme: {
+      accentHue: event.settings.theme.accentHue,
+      fonts: event.settings.theme.fonts,
+      frame: event.settings.theme.frame,
+      ambiance: event.settings.theme.ambiance,
+      ...(event.settings.theme.custom === undefined ? {} : { custom: event.settings.theme.custom }),
+    },
     // The host's own preview shows no answering block until the panel of the replies exists.
     rsvp: rsvp ?? NO_RSVP_PAGE,
     ...(moment === 'joinable' ? { joinUrl: `/join/${event.joinCode}` } : {}),

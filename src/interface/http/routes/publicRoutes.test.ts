@@ -1947,3 +1947,61 @@ describe('the rehearsal’s public surface (spec 38)', () => {
     ])
   })
 })
+
+describe('the printed start on the public surfaces (spec 42)', () => {
+  // `startsAt` is what a guest screen dates the evening with, so it is told **only when the host
+  // gave one**: a key left out, never `null` and never an empty string, which a screen would
+  // render as an empty date. The venue is not here at all: it is the invitation's own.
+  const STARTS_AT = new Date('2026-12-12T18:30:00.000Z')
+
+  const dated = (): World => {
+    const w = world()
+    w.subject.events.seed(
+      anEvent({
+        id: WEDDING,
+        slug: 'mariage',
+        name: 'Camille & Sacha',
+        joinCode: 'H7K2QM',
+        status: 'live',
+        startsAt: STARTS_AT,
+      }),
+    )
+    return w
+  }
+
+  it('tells the join response the event start as an ISO instant when the host gave one', async () => {
+    const { subject } = dated()
+
+    const response = await request(subject.app)
+      .post('/api/join')
+      .send({ joinCode: 'H7K2QM', displayName: 'Léa' })
+
+    expect(response.body.event.startsAt).toBe('2026-12-12T18:30:00.000Z')
+  })
+
+  it('leaves startsAt out of the join response when the host gave none', async () => {
+    const { subject } = world()
+
+    const response = await request(subject.app)
+      .post('/api/join')
+      .send({ joinCode: 'H7K2QM', displayName: 'Léa' })
+
+    expect(response.body.event).not.toHaveProperty('startsAt')
+    expect(JSON.stringify(response.body)).not.toContain('startsAt')
+  })
+
+  it('tells the wall the event start when the host gave one, and leaves it out otherwise', async () => {
+    const withDate = dated()
+    const without = world()
+
+    const set = await request(withDate.subject.app).get('/api/events/mariage/wall')
+    const unset = await request(without.subject.app).get('/api/events/mariage/wall')
+
+    expect(set.body.event).toEqual({
+      slug: 'mariage',
+      name: 'Camille & Sacha',
+      startsAt: '2026-12-12T18:30:00.000Z',
+    })
+    expect(unset.body.event).toEqual({ slug: 'mariage', name: 'Camille & Sacha' })
+  })
+})

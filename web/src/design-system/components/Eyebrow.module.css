@@ -1,0 +1,30 @@
+/* The carton's eyebrow: spaced capitals in the event's colour, between two short rules. */
+.eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  font-size: var(--text-xs);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.eyebrow::before,
+.eyebrow::after {
+  content: '';
+  inline-size: var(--space-6);
+  border-block-start: 1px solid currentColor;
+  opacity: 0.6;
+}
+
+/* The projector reads it from across the room: the wall's smallest size, and longer rules. */
+.xl {
+  font-size: var(--text-xl);
+}
+
+.xl::before,
+.xl::after {
+  inline-size: var(--space-8);
+}

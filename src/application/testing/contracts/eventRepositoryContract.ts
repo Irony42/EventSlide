@@ -9,6 +9,7 @@ import { Slug } from '../../../domain/shared/slug'
 import type { ClientRepository } from '../../ports/clientRepository'
 import type { EventRepository, PurgePolicy } from '../../ports/eventRepository'
 import type { MembershipRepository } from '../../ports/userRepository'
+import { DEFAULT_EVENT_THEME } from '../../../domain/events/eventTheme'
 import { EVENT_STATUSES } from '../../../domain/events/eventStatus'
 import { AT, aClient, aClientCeilings, anEvent, atPlus } from '../builders'
 
@@ -501,8 +502,27 @@ export const eventRepositoryContract = (
           guestCount: 0,
           usedBytes: 0,
           createdAt: atPlus(1_000),
+          startsAt: null,
+          theme: DEFAULT_EVENT_THEME,
         },
       ])
+    })
+
+    it('carries the event’s start and its look on the dashboard row (spec 42)', async () => {
+      const theme = { ...DEFAULT_EVENT_THEME, accentHue: 345, ambiance: 'guinguette' as const }
+      await repo.save(
+        anEvent({
+          id: 'evt-1',
+          ownerId: HOST,
+          startsAt: atPlus(5_000),
+          settings: { theme },
+        }),
+      )
+
+      const [summary] = await repo.listForUser(HOST)
+
+      expect(summary?.startsAt).toEqual(atPlus(5_000))
+      expect(summary?.theme).toEqual(theme)
     })
 
     // ------------------------------------------------------------ one event's counts --

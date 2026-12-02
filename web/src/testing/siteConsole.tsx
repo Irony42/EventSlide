@@ -40,7 +40,14 @@ export const consoleApi = (overrides: Partial<Api> = {}): Api =>
     session: vi.fn(async () => operatorSession()),
     about: vi.fn(async () =>
       anAbout({
-        features: { siteAdmin: true, forgotPassword: false, hostMail: false, signup: 'off' },
+        features: {
+          siteAdmin: true,
+          forgotPassword: false,
+          hostMail: false,
+          signup: 'off',
+          customSlugs: true,
+          slugSuffix: 'none',
+        },
       }),
     ),
     ...overrides,

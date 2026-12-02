@@ -331,12 +331,20 @@ that renders guest-supplied content. The short version:
   other way, or answers a dead link differently, is the defect.
 - `helmet` sets a strict CSP. There is **no CDN** — Bootstrap is gone and the CSS is
   bundled. Do not reintroduce a remote `<script>` or `<link>`.
-- **Five OFL families ship since ADR 0010**, argued there rather than assumed. The root look wears
-  Instrument Serif (about 67 kB for both styles and both subsets: the event's name, the wall's
-  captions and the guest's invitation at `/i/:token`, through `--font-invitation`) and Bricolage
-  Grotesque (about 56 kB: headings and the label of a control); the other
-  ambiances add Playfair Display (about 73 kB, Riviera, the Cabaret's and the Noces' headings), Fraunces (about
-  146 kB, Champs d'or) and Poiret One (about 13 kB, the Cabaret's display face). They live in
+- **Five OFL families ship since ADR 0010**, argued there rather than assumed. The root look's `--font-display`
+  is the system sans since 8644c368, so Instrument Serif (about 67 kB for both styles and both subsets) is no longer the
+  root's display face: at the root it is the face of the **carton** (`--font-carton`, ADR 0024: the guest's invitation at
+  `/i/:token`, and, from spec 42, the arrival, the upload page, the feed, the shared album, the wall's welcome card and
+  the organiser's event header) and of the ambiances that name it (Guinguette, Noces). Bricolage Grotesque
+  (about 56 kB: headings and the label of a control, Bivouac's display face); the other ambiances add Playfair Display
+  (about 73 kB, Riviera, the Cabaret's and the Noces' headings), Fraunces (about 146 kB, Champs d'or) and Poiret One
+  (about 13 kB, the Cabaret's display face). **The carton follows the ambiance's display face**, not the host's "Polices"
+  setting; its italic (`--font-carton-italic`, always weight 400) is the one the ambiance ships: Playfair's for Riviera
+  and Cabaret, Fraunces' for Champs, Instrument Serif's for the rest. The root and Sur mesure keep Instrument Serif.
+  No new family, but a surface that did not draw a face now does: at the root look the arrival, the upload page, the feed
+  and the album load Instrument Serif (about 21 kB, plus 22 kB for the italic when a `HandNote` is on screen); Riviera
+  loads Playfair's italic (about 23 kB), Champs Fraunces' (about 42 kB), Bivouac Instrument Serif's italic. Once per
+  device, cached, `font-display: swap`. They live in
   `web/src/design-system/fonts/`, with their licences in `web/public/licenses/`. A browser fetches a
   face only when an element on screen uses it, so an event pays for its own ambiance and no other.
   Body text stays on the system stack, on purpose: it is what every guest reads on venue Wi-Fi.

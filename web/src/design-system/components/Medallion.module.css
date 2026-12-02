@@ -1,0 +1,34 @@
+/* The initials or a glyph, in a double ring of the event's colour. */
+.ring {
+  display: grid;
+  place-items: center;
+  inline-size: 3.75rem;
+  block-size: 3.75rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-full);
+  box-shadow:
+    0 0 0 var(--space-1) var(--surface-raised),
+    0 0 0 calc(var(--space-1) + 1px) color-mix(in oklch, var(--accent) 45%, transparent);
+  background: color-mix(in oklch, var(--accent) 14%, var(--surface-raised));
+  color: var(--accent);
+  font-family: var(--font-carton);
+  font-weight: var(--font-carton-weight);
+  font-size: var(--text-xl);
+  letter-spacing: 0.04em;
+}
+
+.sm {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  font-size: var(--text-lg);
+}
+
+.logo {
+  max-inline-size: 60%;
+  max-block-size: 4.5rem;
+  object-fit: contain;
+}
+
+.logoSm {
+  max-block-size: 3rem;
+}

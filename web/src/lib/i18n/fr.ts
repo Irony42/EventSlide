@@ -1629,6 +1629,8 @@ export const fr = {
     slugHint: 'Facultatif. Laissez vide pour la déduire du nom.',
     slugPreviewLabel: 'Adresse pour vos invités',
     slugPreviewEmpty: 'Saisissez un nom pour voir l’adresse.',
+    slugRandomSuffixNote:
+      'Six caractères tirés au hasard terminent l’adresse, pour qu’elle ne se devine pas.',
     joinLink: 'Lien pour vos invités',
     printQr: 'Imprimer le QR code',
     qrScanPrompt: 'Scannez pour envoyer vos photos.',
@@ -1955,6 +1957,14 @@ export const fr = {
     tourOverviewTitle: 'Tout le reste est ici',
     tourOverviewBody:
       'Livre d’or, défi photo, invités, album… Le menu range tout l’évènement en trois moments : préparer, la soirée, après. Chaque sujet a sa page.',
+    /* The phone's variants: the tab bar takes the side menu's place (features/admin/eventTour.ts). */
+    tourEveningPhoneTitle: 'Le jour J, tout est dans « Soirée »',
+    tourEveningPhoneBodyManual:
+      'La modération (chaque photo attend votre accord) et l’écran à mettre en plein écran sur le vidéoprojecteur.',
+    tourEveningPhoneBodyAuto:
+      'La modération (les photos s’affichent dès leur arrivée, vous retirez celles qui n’ont rien à faire à l’écran) et l’écran à mettre en plein écran sur le vidéoprojecteur.',
+    tourOverviewPhoneBody:
+      'Ces trois onglets rangent tout l’évènement : préparer, la soirée, après. Livre d’or, défi photo, invités, album… chaque sujet a sa page.',
     tourEndTitle: 'À vous de jouer',
     tourEndBody: 'Ce bouton relance la visite quand vous voulez. Bonne soirée !',
     overviewHints: {
@@ -5454,6 +5464,18 @@ export const fr = {
     rejectConfirm: 'Refuser la photo',
     wallRemoved: 'Photo retirée · Z pour annuler',
     wallKeys: 'X retire la photo à l’écran, Z annule le retrait pendant 10 secondes.',
+  },
+  /*
+   * The carton everywhere (spec 42, ADR 0024): the words of its eyebrows and the question of the
+   * guestbook, declared together so that the screens that wear it only read them. The Appareil
+   * jetable eyebrow is `reveal.title`, which the guest's surface reads as well.
+   */
+  carton: {
+    eyebrowWelcome: 'Bienvenue',
+    eyebrowTonight: 'Ce soir',
+    eyebrowShare: 'Partagez vos photos',
+    guestbookPrompt: (eventName: string) => `Un petit mot pour ${eventName}\u00a0?`,
+    sealReplied: 'Réponse enregistrée',
   },
 } as const
 

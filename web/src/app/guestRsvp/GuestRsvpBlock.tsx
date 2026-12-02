@@ -1,9 +1,12 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { AbsentNote } from './AbsentNote'
 import { Button } from '../../design-system/components/Button'
-import { Icon, type IconName } from '../../design-system/components/Icon'
+import type { IconName } from '../../design-system/components/Icon'
 import { Notice } from '../../design-system/components/Notice'
+import { RingTile } from '../../design-system/components/RingTile'
+import { Seal } from '../../design-system/components/Seal'
 import { Spinner } from '../../design-system/components/Spinner'
+import { Stub } from '../../design-system/components/Stub'
 import type { GuestOwnRsvpDto, GuestRsvpPageDto } from '../../lib/api/dto'
 import { copyToClipboard } from '../../lib/clipboard'
 import { messageForCode } from '../../lib/i18n/translations'
@@ -78,20 +81,11 @@ export interface GuestRsvpBlockProps {
 
 const CHOICES: readonly RsvpAnswer[] = ['yes', 'maybe', 'no']
 
-/** The glyph over each answer's word: the word is the button's name, the glyph is decoration. */
+/** The glyph over each answer's word: the word is the tile's name, the glyph is decoration. */
 const CHOICE_ICON: Readonly<Record<RsvpAnswer, IconName>> = {
   yes: 'heart',
   maybe: 'question',
   no: 'close',
-}
-
-/** The seal over a reply the device knows: a heart for a yes, a check for every other answer. */
-function Seal({ icon }: { readonly icon: IconName }) {
-  return (
-    <span className={styles['seal']} aria-hidden="true">
-      <Icon name={icon} />
-    </span>
-  )
 }
 
 function Stepper({
@@ -350,26 +344,20 @@ export function GuestRsvpBlock({
   const choices = (
     <div className={styles['choices']} role="group" aria-label={t.title}>
       {CHOICES.filter((answer) => answer !== 'maybe' || form.maybe).map((answer) => (
-        <button
+        <RingTile
           key={answer}
-          type="button"
-          className={styles['choice']}
-          aria-pressed={draft.answer === answer}
+          icon={CHOICE_ICON[answer]}
+          pressed={draft.answer === answer}
           onClick={() => choose(answer)}
         >
-          <span className={styles['choiceIcon']} aria-hidden="true">
-            <Icon name={CHOICE_ICON[answer]} />
-          </span>
-          <span>
-            {answer === 'yes'
-              ? waiting
-                ? t.stayWaitlistChoice
-                : full
-                  ? t.waitlistJoin
-                  : t.yes
-              : t[answer]}
-          </span>
-        </button>
+          {answer === 'yes'
+            ? waiting
+              ? t.stayWaitlistChoice
+              : full
+                ? t.waitlistJoin
+                : t.yes
+            : t[answer]}
+        </RingTile>
       ))}
     </div>
   )
@@ -692,16 +680,12 @@ export function GuestRsvpBlock({
           </div>
         ) : (
           <div className={styles['done']}>
-            <Seal icon={reply.answer === 'yes' ? 'heart' : 'check'} />
+            <Seal name={all.carton.sealReplied} icon={reply.answer === 'yes' ? 'heart' : 'check'} />
             <h2>{heading}</h2>
             {sub === null ? null : <p>{sub}</p>}
           </div>
         )}
-        <ul className={styles['recap']}>
-          {recapLines(reply, form, t).map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
+        <Stub lines={recapLines(reply, form, t)} />
         {open ? (
           <Button variant="secondary" size="lg" block onClick={() => startEditing(reply)}>
             {t.edit}

@@ -1671,6 +1671,8 @@ export const de: UiText = {
     slugHint: 'Optional. Leer lassen, dann wird sie aus dem Namen abgeleitet.',
     slugPreviewLabel: 'Adresse für Ihre Gäste',
     slugPreviewEmpty: 'Geben Sie einen Namen ein, um die Adresse zu sehen.',
+    slugRandomSuffixNote:
+      'Sechs zufällige Zeichen beenden die Adresse, damit niemand sie erraten kann.',
     joinLink: 'Link für Ihre Gäste',
     printQr: 'QR-Code drucken',
     qrScanPrompt: 'Scannen Sie, um Ihre Fotos zu senden.',
@@ -1971,6 +1973,14 @@ export const de: UiText = {
     tourOverviewTitle: 'Alles andere ist hier',
     tourOverviewBody:
       'Gästebuch, Foto-Challenge, Gäste, Album … Das Menü ordnet die ganze Veranstaltung in drei Momente: Vorbereiten, die Feier, danach. Jedes Thema hat seine eigene Seite.',
+    /* The phone's variants: the tab bar takes the side menu's place (features/admin/eventTour.ts). */
+    tourEveningPhoneTitle: 'Am großen Tag ist alles unter „Feier“',
+    tourEveningPhoneBodyManual:
+      'Die Moderation (jedes Foto wartet auf Ihre Freigabe) und der Bildschirm, der im Vollbild über den Beamer läuft.',
+    tourEveningPhoneBodyAuto:
+      'Die Moderation (Fotos erscheinen, sobald sie ankommen, und Sie nehmen herunter, was nicht auf den Bildschirm gehört) und der Bildschirm, der im Vollbild über den Beamer läuft.',
+    tourOverviewPhoneBody:
+      'Diese drei Tabs ordnen die ganze Veranstaltung: Vorbereiten, die Feier, danach. Gästebuch, Foto-Challenge, Gäste, Album … Jedes Thema hat seine eigene Seite.',
     tourEndTitle: 'Jetzt sind Sie dran',
     tourEndBody:
       'Mit dieser Schaltfläche starten Sie den Rundgang jederzeit neu. Einen schönen Abend!',
@@ -4808,5 +4818,17 @@ export const de: UiText = {
     wallRemoved: 'Foto entfernt · Z zum Rückgängigmachen',
     wallKeys:
       'X entfernt das Foto auf dem Bildschirm, Z macht das Entfernen 10 Sekunden lang rückgängig.',
+  },
+  /*
+   * The carton everywhere (spec 42, ADR 0024): the words of its eyebrows and the question of the
+   * guestbook, declared together so that the screens that wear it only read them. The Appareil
+   * jetable eyebrow is `reveal.title`, which the guest's surface reads as well.
+   */
+  carton: {
+    eyebrowWelcome: 'Willkommen',
+    eyebrowTonight: 'Heute Abend',
+    eyebrowShare: 'Teilen Sie Ihre Fotos',
+    guestbookPrompt: (eventName: string) => `Ein paar Worte für ${eventName}?`,
+    sealReplied: 'Antwort gespeichert',
   },
 }

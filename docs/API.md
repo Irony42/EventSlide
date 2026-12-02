@@ -1036,7 +1036,9 @@ when the session store is unusable.
     "siteAdmin": false,
     "forgotPassword": false,
     "signup": "off",
-    "hostMail": false
+    "hostMail": false,
+    "customSlugs": true,
+    "slugSuffix": "none"
   }
 }
 ```
@@ -1084,6 +1086,8 @@ for example (the other fields are as above):
 | `features.signup` | `SIGNUP` (spec 31): `off` (the default), `review` or `open`. The sign-in page offers "Create an account" unless it is `off`; while it is `off` the three signup routes answer `404 feature.unavailable`. Always present; a client that cannot read it treats it as `off`. |
 | `features.hostMail` | `true` when the box writes the follow-up mails to its hosts (spec 32): its mailer can deliver (`SMTP_URL` and `MAIL_FROM`) **and** `HOST_MAIL_NOTICES` is not `off`. The account's "E-mails" switches are offered only then. Always present; a client that cannot read it treats it as `false`. |
 | `features.forgotPassword` | `true` when the box can mail (`SMTP_URL` is set), that is, when `POST /api/auth/password-reset/request` is not `404 feature.unavailable`. Derived from the mailer's own `canDeliver`, so it cannot disagree with the route. A client that cannot read it treats it as `false`. |
+| `features.customSlugs` | `ALLOW_CUSTOM_SLUGS` (P4-09 / D-14): `true` when a host may type the event's address. While it is `false`, a create that sends a `slug` is refused with `400 event.customSlugNotAllowed`, and the creation form does not offer the field. Always present; a client that cannot read it treats it as `false` and sends no slug. |
+| `features.slugSuffix` | `EVENT_SLUG_SUFFIX` (P4-09 / D-14): `none` (an address derived from the name is the bare folded name) or `random` (six random characters are always appended to it). The creation form's preview shows that ending. Always present; a client that cannot read it treats it as `none`. |
 
 `features` is **additive**: a client ignores a flag it does not know, and later items add
 one per capability a client would otherwise discover by trying.
@@ -1161,6 +1165,7 @@ which is allowed.
   "event": {
     "slug": "camille-et-sacha",
     "name": "Camille & Sacha",
+    "startsAt": "2026-12-12T18:30:00.000Z",
     "allowCaptions": true,
     "allowReactions": true,
     "maxUploadBytes": 25000000,
@@ -1196,6 +1201,10 @@ settings that are none of their business are absent.
 
 `theme.custom` (`{ground, groundHue, faces}`, ADR 0011) is present only when `theme.ambiance` is
 `custom`, and absent otherwise.
+
+`event.startsAt` (spec 42) is the event's printed start (`events.starts_at`), an ISO-8601 instant, so the
+guest screens can date the evening. **It is absent, not `null` and not an empty string, when the host gave
+none**, and it is never accompanied by a venue or an address: those belong to the invitation alone.
 
 `theme.groundUrl` is the host's own photograph of the venue (§7, `PUT /venue-photo`): a path on this
 origin naming the photograph's digest, or `null` for the ambiance's bundled ground, and always `null`
@@ -1337,7 +1346,11 @@ _display_ URL. They are accepted here and inert, which is a defect and not a fea
 
 ```json
 {
-  "event": { "slug": "camille-et-sacha", "name": "Camille & Sacha" },
+  "event": {
+    "slug": "camille-et-sacha",
+    "name": "Camille & Sacha",
+    "startsAt": "2026-12-12T18:30:00.000Z"
+  },
   "joinCode": "H7K2QM",
   "joinUrl": "https://photos.example.com/join/H7K2QM",
   "acceptsGuests": true,
@@ -1467,6 +1480,8 @@ shared gallery carry (without `readyCount`), built by one presenter from the eve
 `enabled` is the host's switch, `revealed` whether the evening is shown at `serverNowMs` (always `true` with the mode
 off; a stored hour is inclusive, so at the exact instant it is revealed), `atMs` the hour as an instant or `null` while
 the host reveals with the button, `film` the film look on screen (`true` only with the mode on; it never touches a byte).
+`event.startsAt` (spec 42) is the event's printed start, an ISO-8601 instant: **absent** (never `null`, never an empty string) when the host gave none.
+
 **Before the reveal the wall serves no photograph: `items` is empty, no photograph identifier, address or credit
 appears anywhere in the response, and `souvenirCount` is `null`** (so the souvenir counter and the new-photo signal
 of specs 11 and 12 have nothing to show or compare, and stay silent). `readyCount` is the one thing it says of the
@@ -1661,6 +1676,7 @@ say. The gallery follows the same hour as the wall.
 ```json
 {
   "eventName": "Camille & Sacha",
+  "startsAt": "2026-12-12T18:30:00.000Z",
   "theme": { "accentHue": 305, "fonts": "…", "frame": "…" },
   "photoCount": 124,
   "expiresAt": "2026-07-20T21:00:00.000Z",
@@ -1669,7 +1685,9 @@ say. The gallery follows the same hour as the wall.
 ```
 
 **401 `gallery.passwordRequired`** for a protected link this browser has not unlocked —
-with no body but the error, so a forwarded link does not even say whose wedding it is.
+with no body but the error, so a forwarded link does not even say whose wedding it is: not the name, not the
+look, not the date (spec 42). `startsAt` (an ISO-8601 instant) is on the open album's answer only, and **absent**
+when the host gave none (never `null`, never an empty string).
 
 #### `POST /api/gallery/:token/unlock`
 
@@ -1787,6 +1805,12 @@ one venue's Wi-Fi open the invitation together when the party starts); the page 
   "message": "Apéro à 19 h.",
   "language": "fr",
   "accentHue": 345,
+  "theme": {
+    "accentHue": 345,
+    "fonts": "serif",
+    "frame": "round",
+    "ambiance": "guinguette"
+  },
   "logoUrl": "/api/i/7QX0M4TZ2KD9WB3H/logo",
   "joinUrl": "/join/H7K2QM"
 }
@@ -1815,7 +1839,12 @@ one venue's Wi-Fi open the invitation together when the party starts); the page 
 - **`rsvp.form.moments`** carries each moment's programme when the host gave it (spec 33): `day` (1 to 6, days after the
   invitation's first; absent on the first), `time` (`HH:MM` in `timeZone`) and `place` (a venue's name, shown even when
   the address is kept back), each key absent when unset.
-- `accentHue` (0 to 359) is the event's accent: the one field of its look the page wears, as `data-event-accent`, and nothing else of its theme is sent.
+- `accentHue` (0 to 359) is the event's accent, as `data-event-accent`; it equals `theme.accentHue`.
+- `theme` (spec 42) is the event's look, so the page wears its ambiance: `{ accentHue, fonts, frame, ambiance }` and, only
+  for the `custom` ambiance, `custom: { ground, groundHue, faces }`, the shape of the join's `theme` (§3). **It has no
+  `groundUrl`, and the response carries no venue photograph at all**: that photograph is served under a path that
+  contains the event's slug, which a page reached by a token must never reveal. The page shows the ambiance's bundled
+  ground, or none.
 - `logoUrl` (a path) is present only when the event has a logo.
 - `language` is the invitation's, one of `fr`, `de`, `en`, `es`, `it`: the page reads in it, whatever the browser says.
 - **`rsvp`** (spec 30) is on every served page, the `over` one included: `state` is `off` (replies are not asked, or the party is over), `open`, `closed` (the deadline day has ended in the invitation's zone, the party has started, or the host closed it) or `full`; `deadline` is a local day or `null`; `form` is **only what the guest must see** (never the closing instant, never the lots to come); `proof` (`{ count, names }`) is present only when the host chose to show who comes, counts the people of the `yes` replies and names (first word, at most three) **only guests who ticked "show my first name"**: never a `no`, a `maybe`, a diet or a word. With `state: "off"` the page shows no block.
@@ -3764,6 +3793,14 @@ like a broken page on a host's first login.
       "guestCount": 74,
       "usedBytes": 1840293012,
       "createdAt": "2026-06-20T17:00:00.000Z",
+      "startsAt": "2026-12-12T18:30:00.000Z",
+      "theme": {
+        "accentHue": 345,
+        "fonts": "serif",
+        "frame": "round",
+        "ambiance": "guinguette",
+        "groundUrl": null
+      },
       "role": "owner"
     }
   ]
@@ -3772,6 +3809,11 @@ like a broken page on a host's first login.
 
 A summary carries no join code and no settings. `GET /api/events/:slug` is where those
 live, and it needs a role in the event to answer.
+
+`startsAt` (spec 42) is the event's printed start, an ISO-8601 instant, **absent** (never `null`) when the host gave
+none. `theme` is the event's look, in the shape of `POST /api/join` (§3): what the guest screens already receive, so
+it is not private, and it lets each card of the dashboard wear its own ambiance as a preview. Its `groundUrl` is
+**always `null` here**: a card paints no photograph.
 
 `role` is **what the caller is in that event** (`owner` or `moderator`), the same word
 `EventDto.role` carries. It is the caller's own membership of that event: another account's
@@ -3880,13 +3922,14 @@ it, all backward-compatible by default:
 - `EVENT_SLUG_SUFFIX` (`none` default, `random` on the hosted instance): when `random`, a
   derived slug (`slug` absent from the body) **always** carries a random six-character
   suffix, `camille-sacha-h7k2qm` — never only on a collision, which would prove the bare
-  slug exists.
+  slug exists. `GET /api/about` publishes it as `features.slugSuffix`.
 - `ALLOW_CUSTOM_SLUGS` (`true` default, `false` on the hosted instance): when `false`, a
   body that sends a well-formed `slug` is refused with `400 event.customSlugNotAllowed`,
   rather than the field being silently dropped. A malformed `slug` — wrong shape or
   length — never reaches that check: the shared `slug` schema in
   `requestSchemas.ts` validates it first, regardless of this flag, and answers
-  `400 request.invalid` instead.
+  `400 request.invalid` instead. `GET /api/about` publishes it as `features.customSlugs`,
+  and the creation form offers no address field while it is `false`.
 - A slug collision — custom or derived — is always `409 event.slugUnavailable`, with
   **no slug in the response**. This replaces `event.slugTaken`, which echoed the
   computed slug back and so let a caller who only ever sent a free-text `name` learn
@@ -4147,7 +4190,7 @@ an AVIF, a HEIF or a GIF is `400 image.unsupportedFormat`. It answers the full e
 | ------ | --------------------------- | ------------------------------------------------------------------------------------------ |
 | 400    | `upload.noFiles`            | no `file` part                                                                             |
 | 400    | `image.unsupportedFormat`   | `image.corrupt`                                                                            | `image.animated`                                                  | not one still PNG, JPEG or WebP |
-| 413    | `upload.tooLarge`           | above **2 MiB** on the wire (not `MAX_UPLOAD_BYTES`)                                       |
+| 413    | `upload.tooLarge`           | above `MAX_UPLOAD_BYTES` on the wire (25 MB by default), the venue photograph's ceiling    |
 | 413    | `photo.pixelBudgetExceeded` | `logo.tooLarge`                                                                            | header pixels over `MAX_IMAGE_PIXELS`; rendered file over 256 KiB |
 | 413    | `storage.boxFull`           | the disk guard                                                                             |
 | 429    | `rate.limited`              | more than ten logos an hour from one account (its own counter; `LOGO_RATE_LIMIT_PER_HOUR`) |

@@ -4,6 +4,7 @@ import type { Event } from '../../domain/events/event'
 import type { EventRole } from '../../domain/events/eventRole'
 import type { Guest } from '../../domain/guests/guest'
 import type { EventId, UserId } from '../../domain/shared/ids'
+import type { SlugSuffixMode } from '../../domain/shared/slug'
 import type { Clock } from '../../application/ports/clock'
 import type { Logger } from '../../application/ports/logger'
 import type { StatementSigner } from '../../application/ports/statementSigner'
@@ -162,6 +163,13 @@ export interface HttpConfig {
    * account's "E-mails" switches mean anything on this box.
    */
   readonly hostMailNotices: boolean
+  /**
+   * How a new event gets its address (P4-09 / D-14): `custom` is `ALLOW_CUSTOM_SLUGS`, `suffix` is
+   * `EVENT_SLUG_SUFFIX`. Read by one place, `/api/about`, which publishes them as `features.customSlugs`
+   * and `features.slugSuffix` so the creation form neither offers a field the server refuses nor previews
+   * an address it will not give. The create use case holds its own copy from the same configuration.
+   */
+  readonly eventSlugs: { readonly custom: boolean; readonly suffix: SlugSuffixMode }
   /**
    * What `provisionClientOwner` gives a client whose operator named no ceiling (`NEW_CLIENT_*`,
    * G2-18). Read by one route, `GET /api/site/client-defaults`, which shows it to the operator's

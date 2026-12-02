@@ -638,7 +638,19 @@ describe('createContainer: the source offer reaches /api/about', () => {
       forgotPassword: false,
       hostMail: false,
       signup: 'off',
+      customSlugs: true,
+      slugSuffix: 'none',
     })
+  })
+
+  it('states ALLOW_CUSTOM_SLUGS and EVENT_SLUG_SUFFIX as the flags the creation form reads', async () => {
+    // The hosted profile: the form must not offer a field the create use case refuses, so the flag
+    // has to come from the same parsed value the use case is built from.
+    const { app } = await boot({ ALLOW_CUSTOM_SLUGS: 'false', EVENT_SLUG_SUFFIX: 'random' })
+
+    const response = await request(app).get('/api/about')
+
+    expect(response.body.features).toMatchObject({ customSlugs: false, slugSuffix: 'random' })
   })
 })
 
