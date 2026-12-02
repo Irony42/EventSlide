@@ -14,8 +14,10 @@ import type { UiText } from '../../lib/i18n/translations'
  *
  * The laptop's side menu and the phone's tab bar are both in the page, and one of them is
  * `display: none` at any width. So the evening and the overview each have two stops, one aimed
- * at each: the tour keeps the one with a visible box and leaves the other out. The phone's stops
- * light the tab bar's tabs, with words of their own.
+ * at each. The phone's are fallbacks (`fallbackFor`): the tour keeps one only when the laptop's
+ * has no visible box, so a live event's card, whose tiles show on a phone too, gets one stop
+ * about the evening and not two. The phone's stops light the tab bar's tabs, with words of
+ * their own.
  */
 
 export interface EventTourFacts {
@@ -71,6 +73,7 @@ export const eventTourSteps = (facts: EventTourFacts, text: UiText): readonly To
     evening
       ? {
           id: 'eveningPhone',
+          fallbackFor: 'evening',
           targets: ['tabDuring'],
           side: 'top',
           title: text.admin.tourEveningPhoneTitle,
@@ -101,6 +104,7 @@ export const eventTourSteps = (facts: EventTourFacts, text: UiText): readonly To
     },
     {
       id: 'overviewPhone',
+      fallbackFor: 'overview',
       targets: ['tabMoments'],
       side: 'top',
       title: text.admin.tourOverviewTitle,

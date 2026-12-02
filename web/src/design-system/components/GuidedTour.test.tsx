@@ -283,3 +283,115 @@ describe('GuidedTour', () => {
     },
   )
 })
+
+describe('GuidedTour on two layouts', () => {
+  it('is a sheet up to 768 px, where the event page’s tab bar takes over, not only below 640', async () => {
+    layOut({ width: 768, height: 800 })
+    renderWithProviders(
+      <>
+        <nav data-tour="tabs" data-y={740}>
+          Onglets
+        </nav>
+        <GuidedTour
+          open
+          steps={[{ id: 'tabs', targets: ['tabs'], title: 'Onglets', body: 'Ici.' }]}
+          onFinish={() => undefined}
+          onDismiss={() => undefined}
+        />
+      </>,
+    )
+
+    expect(await shown('Onglets')).toHaveAttribute('data-sheet', 'top')
+  })
+
+  const steps: readonly TourStep[] = [
+    { id: 'welcome', targets: [], title: 'Bienvenue', body: 'Un tour ?' },
+    { id: 'side', targets: ['side'], title: 'Menu latéral', body: 'Laptop.' },
+    { id: 'tabs', targets: ['tabs'], title: 'Onglets', body: 'Téléphone.', fallbackFor: 'side' },
+    { id: 'end', targets: ['end'], title: 'Fin', body: 'Bye.' },
+  ]
+  const Layouts = ({ sideHidden }: { readonly sideHidden: boolean }) => (
+    <>
+      <aside data-hidden={sideHidden ? '' : undefined}>
+        <a data-tour="side" href="#side">
+          Menu
+        </a>
+      </aside>
+      <nav data-tour="tabs">Onglets</nav>
+      <a data-tour="end" href="#end">
+        Fin
+      </a>
+      <GuidedTour open steps={steps} onFinish={() => undefined} onDismiss={() => undefined} />
+    </>
+  )
+
+  it('shows a fallback step only when the step it stands in for has no visible box', async () => {
+    const both = renderWithProviders(<Layouts sideHidden={false} />)
+    await shown('Bienvenue')
+    await press(fr.ui.tourStart)
+
+    // Both layouts are on screen: one stop about it, not two.
+    await shown('Menu latéral')
+    await press(fr.ui.tourNext)
+    await shown('Fin')
+    expect(screen.getByText(fr.ui.tourStep(2, 2))).toBeVisible()
+    both.unmount()
+
+    renderWithProviders(<Layouts sideHidden />)
+    await shown('Bienvenue')
+    await press(fr.ui.tourStart)
+    await shown('Onglets')
+  })
+
+  it('scrolls to the first element of a step that has a box, not to a hidden one', async () => {
+    const scrolled: string[] = []
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value(this: HTMLElement) {
+        scrolled.push(this.textContent ?? '')
+      },
+    })
+    try {
+      renderWithProviders(
+        <>
+          <aside data-hidden>
+            <a data-tour="two" href="#a">
+              Caché
+            </a>
+          </aside>
+          <a data-tour="two" href="#b">
+            Visible
+          </a>
+          <GuidedTour
+            open
+            steps={[{ id: 'two', targets: ['two'], title: 'Deux', body: 'Ici.' }]}
+            onFinish={() => undefined}
+            onDismiss={() => undefined}
+          />
+        </>,
+      )
+      await shown('Deux')
+      expect(scrolled).toEqual(['Visible'])
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+    }
+  })
+
+  it('keeps the steps of the layout on screen after a resize, staying on the same step when it survives', async () => {
+    const { rerender } = renderWithProviders(<Layouts sideHidden={false} />)
+    await shown('Bienvenue')
+    await press(fr.ui.tourStart)
+    await shown('Menu latéral')
+
+    // The menu folds away (a phone turned the other way): the tab bar's stop takes its place.
+    rerender(<Layouts sideHidden />)
+    window.dispatchEvent(new Event('resize'))
+    await shown('Onglets')
+    expect(screen.getByText(fr.ui.tourStep(1, 2))).toBeVisible()
+
+    // And back: the laptop's stop returns, still the first one.
+    rerender(<Layouts sideHidden={false} />)
+    window.dispatchEvent(new Event('resize'))
+    await shown('Menu latéral')
+  })
+})

@@ -21,6 +21,13 @@ export interface TourStep {
   readonly body: string
   /** The side of the lit element the bubble prefers; it moves when there is no room there. */
   readonly side?: TourSide
+  /**
+   * The id of the step this one stands in for: kept only when that step was left out for lack of
+   * a visible box. A page with two layouts offers one step for each and the tour shows one, never
+   * both (the phone's evening stop is the fallback of the laptop's, whose tiles a live event's
+   * card shows on a phone too).
+   */
+  readonly fallbackFor?: string
 }
 
 export interface GuidedTourProps {
@@ -34,8 +41,14 @@ export interface GuidedTourProps {
   readonly returnFocusRef?: ReadableRef
 }
 
-/** Below this viewport width the bubble is a sheet along the bottom of the screen. */
-const SHEET_BELOW = 640
+/**
+ * At this viewport width and below the bubble is a sheet along an edge of the screen. It is the
+ * width at which the event page's phone tab bar takes over from the side menu (`48rem`, in
+ * `features/admin/eventLayout/EventNav.module.css`): a target in the tab bar always gets the
+ * sheet logic. Keep the two in step.
+ */
+const SHEET_MAX = 768
+const isNarrow = (): boolean => window.innerWidth <= SHEET_MAX
 /** Room between the lit element and the edge of the light. */
 const PAD = 8
 
@@ -58,13 +71,38 @@ const elementsOf = (step: TourStep): HTMLElement[] =>
     Array.from(document.querySelectorAll<HTMLElement>(`[data-tour~="${name}"]`)),
   )
 
+/** The elements of a step that have a box: not the ones in a menu that is `display: none` here. */
+const shownOf = (step: TourStep): HTMLElement[] =>
+  elementsOf(step).filter((element) => {
+    const rect = element.getBoundingClientRect()
+    return rect.width > 0 || rect.height > 0
+  })
+
 const boxOf = (step: TourStep): Box | null =>
   unionOf(
-    elementsOf(step)
+    shownOf(step)
       .map((element) => element.getBoundingClientRect())
-      .filter((rect) => rect.width > 0 || rect.height > 0)
       .map((rect) => ({ top: rect.top, left: rect.left, width: rect.width, height: rect.height })),
   )
+
+/** The steps worth showing at this width: those with a box, and a fallback only for one without. */
+const keptIds = (offered: readonly TourStep[]): readonly string[] => {
+  const own = new Set(
+    offered
+      .filter(
+        (step) =>
+          step.fallbackFor === undefined && (step.targets.length === 0 || boxOf(step) !== null),
+      )
+      .map((step) => step.id),
+  )
+  return offered
+    .filter((step) =>
+      step.fallbackFor === undefined
+        ? own.has(step.id)
+        : !own.has(step.fallbackFor) && boxOf(step) !== null,
+    )
+    .map((step) => step.id)
+}
 
 const padded = (box: Box): Box => ({
   top: box.top - PAD,
@@ -91,7 +129,7 @@ const prefersReducedMotion = (): boolean =>
  * what it explains. Each step brings its region into view first.
  *
  * **The bubble always fits.** Beside the region on a laptop (`placeBubble` keeps it inside the
- * viewport whatever the region does), a sheet below 640 px along the edge away from the region
+ * viewport whatever the region does), a sheet at phone widths along the edge away from the region
  * (on top when the region is in the lower half, so it never covers the tab bar), and its buttons wrap
  * rather than leave it.
  */
@@ -109,7 +147,8 @@ function TourLayer({ steps: offered, onFinish, onDismiss, returnFocusRef }: Guid
 
   const layerRef = useRef<HTMLDivElement>(null)
 
-  // Decided once, when the tour opens: a step about something this page does not show (a
+  // Decided when the tour opens, and again when the window is resized (a phone turned on its
+  // side swaps the tab bar for the side menu, and the steps with it): a step about something this page does not show (a
   // moderator has no lifecycle buttons) is not a step. On the next frame and not during render: a
   // tour that opens with the page is rendered in the same commit as the regions it lights, and
   // they are not in the document until that commit lands. Only the ids are kept, so the words of
@@ -117,11 +156,7 @@ function TourLayer({ steps: offered, onFinish, onDismiss, returnFocusRef }: Guid
   const [kept, setKept] = useState<readonly string[] | null>(null)
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      setKept(
-        offered
-          .filter((step) => step.targets.length === 0 || boxOf(step) !== null)
-          .map((step) => step.id),
-      )
+      setKept(keptIds(offered))
     })
     return () => cancelAnimationFrame(frame)
     // Once per opening, on purpose: a page that re-renders does not reshuffle the tour under the reader.
@@ -134,6 +169,47 @@ function TourLayer({ steps: offered, onFinish, onDismiss, returnFocusRef }: Guid
 
   const step = steps?.[index]
   const stepId = step?.id
+
+  // A resize that crosses the breakpoint changes which layout is on screen: the kept steps are
+  // decided again, and the reader stays on the step they were on when it survives, else moves to
+  // the next one that does.
+  const offeredRef = useRef(offered)
+  const keptRef = useRef(kept)
+  const currentIdRef = useRef(stepId)
+  useEffect(() => {
+    offeredRef.current = offered
+    keptRef.current = kept
+    currentIdRef.current = stepId
+  })
+  useEffect(() => {
+    let frame = 0
+    const onResize = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const before = keptRef.current
+        const all = offeredRef.current
+        if (before === null) return
+        const after = keptIds(all)
+        if (after.length === before.length && after.every((id, at) => id === before[at])) return
+        const here = currentIdRef.current
+        const position = all.findIndex((one) => one.id === here)
+        const shown = all.filter((one) => after.includes(one.id))
+        // The stop for the other layout of the same subject is the same step, seen from here.
+        const twin =
+          all.find((one) => one.id === here)?.fallbackFor ??
+          all.find((one) => one.fallbackFor === here)?.id
+        const same = shown.findIndex((one) => one.id === here || one.id === twin)
+        const following = shown.findIndex((one) => all.indexOf(one) > position)
+        setKept(after)
+        setIndex(same >= 0 ? same : following >= 0 ? following : Math.max(0, shown.length - 1))
+      })
+    }
+    window.addEventListener('resize', onResize)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('resize', onResize)
+    }
+  }, [])
   const last = steps !== null && index === steps.length - 1
   const intro = step !== undefined && step.targets.length === 0 && index === 0
   const numbered = (steps ?? []).filter((candidate) => candidate.targets.length > 0)
@@ -153,14 +229,15 @@ function TourLayer({ steps: offered, onFinish, onDismiss, returnFocusRef }: Guid
     const current = stepRef.current
     if (current === undefined) return
     const viewport = { width: window.innerWidth, height: window.innerHeight }
-    const narrow = viewport.width < SHEET_BELOW
+    const narrow = viewport.width <= SHEET_MAX
     const target = boxOf(current)
     const bubble = bubbleRef.current
     const lit = target === null ? null : padded(target)
-    // The sheet goes to the edge away from the lit region: on top when the region is in the
-    // lower half of the screen (the phone's tab bar), at the bottom otherwise.
-    const sheetAt =
-      lit !== null && lit.top + lit.height / 2 > viewport.height / 2 ? 'top' : 'bottom'
+    // The sheet goes to the side of the lit region with the more room left: on top for the
+    // phone's tab bar, at the bottom when the room is the same.
+    const above = lit === null ? 0 : lit.top
+    const below = lit === null ? viewport.height : viewport.height - (lit.top + lit.height)
+    const sheetAt = above > below ? 'top' : 'bottom'
     const sheetLeft = bubble === null ? 0 : bubble.getBoundingClientRect().left
     const sheetWidth = bubble === null ? 0 : bubble.offsetWidth
     setLayout({
@@ -192,10 +269,10 @@ function TourLayer({ steps: offered, onFinish, onDismiss, returnFocusRef }: Guid
   useEffect(() => {
     const current = stepRef.current
     if (current === undefined) return
-    const first = elementsOf(current)[0]
+    const first = shownOf(current)[0]
     if (first !== undefined && typeof first.scrollIntoView === 'function') {
       first.scrollIntoView({
-        block: window.innerWidth < SHEET_BELOW ? 'start' : 'center',
+        block: isNarrow() ? 'start' : 'center',
         behavior: prefersReducedMotion() ? 'auto' : 'smooth',
       })
     }
@@ -287,7 +364,7 @@ function TourLayer({ steps: offered, onFinish, onDismiss, returnFocusRef }: Guid
 
   if (step === undefined) return <div ref={layerRef} className={styles['layer']} />
 
-  const sheet = layout?.sheet ?? window.innerWidth < SHEET_BELOW
+  const sheet = layout?.sheet ?? isNarrow()
   // While a step is measured the light stays where the last one was; the first step has none yet.
   const box = layout?.box ?? null
   const placement = pending ? null : (layout?.placement ?? null)
@@ -308,11 +385,12 @@ function TourLayer({ steps: offered, onFinish, onDismiss, returnFocusRef }: Guid
   return (
     <div ref={layerRef} className={styles['layer']} data-testid="guided-tour">
       {box === null ? (
-        <div className={styles['dim']} aria-hidden="true" />
+        <div className={styles['dim']} aria-hidden="true" data-testid="guided-tour-dim" />
       ) : (
         <div
           className={styles['light']}
           aria-hidden="true"
+          data-testid="guided-tour-light"
           style={{
             top: `${box.top}px`,
             left: `${box.left}px`,

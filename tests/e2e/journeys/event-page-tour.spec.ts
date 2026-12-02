@@ -61,16 +61,27 @@ const contained = async (page: Page, bubble: Locator): Promise<void> => {
  * step that lights nothing has no region to cover, and a region too tall to fit beside the sheet
  * is left out.
  */
-const expectLitRegionClear = async (page: Page, bubble: Locator): Promise<void> => {
+const expectLitRegionClear = async (page: Page, bubble: Locator, step: string): Promise<void> => {
   await expect(async () => {
-    const light = page.locator('[data-testid="guided-tour"] > [aria-hidden="true"]').first()
+    // The light itself, never the full-screen dim layer a step without a lit region shows.
+    await expect(page.getByTestId('guided-tour-dim')).toHaveCount(0)
+    const light = page.getByTestId('guided-tour-light')
+    await expect(light).toHaveCount(1)
     const region = await light.boundingBox()
     const sheet = await bubble.boundingBox()
     if (region === null || sheet === null) throw new Error('the tour was never laid out')
-    // A region taller than what the sheet leaves of the screen (the "Maintenant" card fills a
-    // phone) cannot be kept clear by any placement: only the ones that fit are held to it.
+    // A region taller than the room above and below it (the "Maintenant" and access cards fill a phone)
+    // cannot be kept clear by any placement: only that one step is excused.
     const viewport = page.viewportSize()
-    if (viewport !== null && region.height > viewport.height - sheet.height - 16) return
+    if (viewport === null) throw new Error('no viewport')
+    const room = Math.max(region.y, viewport.height - (region.y + region.height))
+    if (viewport.width <= 768 && sheet.height + 16 > room) {
+      expect(
+        [fr.admin.tourNowTitle, fr.admin.tourAccessTitle],
+        'only the two cards that fill a phone may be too big to clear',
+      ).toContain(step)
+      return
+    }
     const apart =
       region.y + region.height <= sheet.y + 0.5 ||
       sheet.y + sheet.height <= region.y + 0.5 ||
@@ -125,7 +136,7 @@ test('a host is shown the event page once, on their first visit, and not again o
   for (const [index, title] of stops.entries()) {
     await expect(tour).toHaveAccessibleName(title)
     await expectContained(page, tour)
-    await expectLitRegionClear(page, tour)
+    await expectLitRegionClear(page, tour, title)
     if (index < stops.length - 1) {
       await tour.getByRole('button', { name: fr.ui.tourNext }).click()
     } else {
@@ -164,4 +175,31 @@ test('a host is shown the event page once, on their first visit, and not again o
   } finally {
     await other.close()
   }
+})
+
+test('a live event on a phone has one stop about the evening, not two', async ({ app, page }) => {
+  const account = await aPlainAccount(app)
+  const { slug } = await createEvent(account)
+  const opened = await account.api.post(`/api/events/${slug}/status`, { status: 'live' })
+  expect(opened.status).toBe(200)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await signIn(page, app, account.email)
+  await page.goto(app.url(`/admin/events/${slug}`))
+
+  const tour = page.getByRole('dialog')
+  await expect(tour).toHaveAccessibleName(fr.admin.tourWelcomeTitle)
+  await tour.getByRole('button', { name: fr.ui.tourStart }).click()
+  const seen: string[] = []
+  for (;;) {
+    await expect(tour).toBeVisible()
+    seen.push((await tour.getByRole('heading').textContent()) ?? '')
+    const next = tour.getByRole('button', { name: fr.ui.tourNext })
+    if ((await next.count()) === 0) break
+    await next.click()
+    await expect(tour.getByRole('heading')).not.toHaveText(seen.at(-1) ?? '')
+  }
+
+  expect(seen.filter((title) => title === fr.admin.tourEveningTitle)).toHaveLength(1)
+  expect(seen).not.toContain(fr.admin.tourEveningPhoneTitle)
+  expect(seen.filter((title) => title === fr.admin.tourOverviewTitle)).toHaveLength(1)
 })
