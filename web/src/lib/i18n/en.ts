@@ -4515,6 +4515,14 @@ export const en: UiText = {
       featuredUnknown: (left: string) => `A photo is on screen · ${left} left`,
       qrHidden: (time: string) => `QR card hidden · back at ${time}`,
       qrHiddenUnknown: 'QR card hidden',
+      /** How many walls are open now: zero is its own sentence (French counts it as singular). */
+      screens: (count: number) =>
+        count === 0
+          ? 'No screen open: the remote controls nothing for now.'
+          : t.count(count, {
+              one: '1 screen open',
+              other: `${t.number(count)} screens open`,
+            }),
     },
     left: (seconds: number) => {
       if (seconds < 60) return `${seconds} s`

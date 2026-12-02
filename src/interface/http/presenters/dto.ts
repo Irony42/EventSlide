@@ -1252,6 +1252,8 @@ export interface WallRemoteDto {
 export interface WallRemoteResponseDto extends WallRemoteDto {
   readonly pausedAt: string | null
   readonly serverNowMs: number
+  /** Open walls of the event now (spec 40, 2.8): a count of live wall streams, not a record. */
+  readonly screens: number
 }
 
 /**

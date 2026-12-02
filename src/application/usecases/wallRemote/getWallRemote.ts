@@ -5,6 +5,7 @@ import type { Clock } from '../../ports/clock'
 import type { EventRepository } from '../../ports/eventRepository'
 import type { PhotoRepository } from '../../ports/photoRepository'
 import type { MembershipRepository } from '../../ports/userRepository'
+import type { WallScreens } from '../../ports/wallScreens'
 import type { WallRemoteRepository } from '../../ports/wallRemoteRepository'
 import { openWallRemote, readingOf, type WallRemoteReading } from './wallRemoteAccess'
 
@@ -23,6 +24,7 @@ export interface GetWallRemoteDeps {
   readonly photos: PhotoRepository
   readonly memberships: MembershipRepository
   readonly wallRemote: WallRemoteRepository
+  readonly screens: WallScreens
   readonly clock: Clock
 }
 
@@ -31,11 +33,11 @@ export type GetWallRemote = (
 ) => Promise<Result<WallRemoteReading, DomainError>>
 
 export const makeGetWallRemote =
-  ({ events, photos, memberships, wallRemote, clock }: GetWallRemoteDeps): GetWallRemote =>
+  ({ events, photos, memberships, wallRemote, screens, clock }: GetWallRemoteDeps): GetWallRemote =>
   async ({ eventId, actorId }) => {
     const opened = await openWallRemote({ events, memberships }, eventId, actorId)
     if (!opened.ok) return opened
 
     const state = await wallRemote.find(eventId)
-    return ok(await readingOf(photos, opened.value, state, clock.now()))
+    return ok(await readingOf(photos, opened.value, state, clock.now(), screens))
   }

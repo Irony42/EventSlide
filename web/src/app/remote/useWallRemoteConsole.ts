@@ -17,6 +17,9 @@ import { FEATURED_GRID_COUNT, type FeatureSeconds } from './remoteView'
 /** This machine's clock, named so that a handler reads it and the render does not (`react-hooks/purity`). */
 const localNow = (): number => Date.now()
 
+/** How often the page reads the remote again for the count of open walls, which no signal announces. */
+export const SCREENS_REFRESH_MS = 30_000
+
 export interface WallRemoteConsole {
   /** `null` until the first answer. */
   readonly remote: WallRemoteResponseDto | null
@@ -121,6 +124,20 @@ export const useWallRemoteConsole = (slug: string): WallRemoteConsole => {
     const timer = setInterval(() => setTick((count) => count + 1), 1_000)
     return () => clearInterval(timer)
   }, [])
+
+  // A wall opened later has no signal (the count is not announced): read the remote again every
+  // thirty seconds while the page is on screen, and as soon as it comes back to it.
+  useEffect(() => {
+    const refresh = (): void => {
+      if (document.visibilityState === 'visible') reloadRemote()
+    }
+    const timer = setInterval(refresh, SCREENS_REFRESH_MS)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [reloadRemote])
 
   const { replace } = remote
   const command = useCallback(

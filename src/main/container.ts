@@ -544,6 +544,8 @@ export const createContainer = async (
           baseUrl: config.channels.telegram.apiBaseUrl,
         })
 
+  // Built with the adapters: the remote control page reads how many walls it holds open (spec 40, 2.8).
+  const streamHub = createStreamHub()
   const adapters: Adapters = {
     clock: options.clock ?? systemClock,
     /**
@@ -581,6 +583,7 @@ export const createContainer = async (
     challenges: new SqliteChallengeRepository(db),
     announcements: new SqliteAnnouncementRepository(db),
     wallRemote: new SqliteWallRemoteRepository(db),
+    wallScreens: streamHub,
     guestInvites: new SqliteGuestInviteRepository(db),
     guestRsvps: new SqliteGuestRsvpRepository(db),
     guestHouseholds: new SqliteGuestHouseholdRepository(db),
@@ -1023,7 +1026,6 @@ export const createContainer = async (
   // once in a process (every HTTP test that builds a harness does), and a module-level
   // flag would leak a shutdown from one container into another's readiness.
   const shutdownState = { shuttingDown: false }
-  const streamHub = createStreamHub()
   const readiness = {
     markShuttingDown: (): void => {
       shutdownState.shuttingDown = true

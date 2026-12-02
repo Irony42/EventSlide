@@ -245,6 +245,7 @@ export const wallUseCases = (
     photos: adapters.photos,
     memberships: adapters.memberships,
     wallRemote: adapters.wallRemote,
+    screens: adapters.wallScreens,
     clock: adapters.clock,
   }),
   ...makeWallRemoteCommands({
@@ -252,6 +253,7 @@ export const wallUseCases = (
     photos: adapters.photos,
     memberships: adapters.memberships,
     wallRemote: adapters.wallRemote,
+    screens: adapters.wallScreens,
     bus: adapters.bus,
     clock: adapters.clock,
   }),

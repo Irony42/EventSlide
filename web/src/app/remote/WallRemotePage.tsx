@@ -139,6 +139,9 @@ function WallRemoteConsole({ slug }: { readonly slug: string }) {
               {wording(line)}
             </p>
           ))}
+          <p className={styles['screens']} data-testid="remote-screens">
+            {copy.status.screens(state.screens)}
+          </p>
         </div>
         {featured === undefined ? null : (
           <Button

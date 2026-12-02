@@ -406,6 +406,7 @@ export const aWallRemote = (
   featured: null,
   qrHiddenUntil: null,
   serverNowMs: Date.now(),
+  screens: 0,
   ...overrides,
 })
 

@@ -5,6 +5,7 @@ import { FakeClock } from '../../testing/fakeClock'
 import { FakeEventRepository } from '../../testing/fakeEventRepository'
 import { FakeMembershipRepository } from '../../testing/fakeMembershipRepository'
 import { FakePhotoRepository } from '../../testing/fakePhotoRepository'
+import { FakeWallScreens } from '../../testing/fakeWallScreens'
 import { FakeWallRemoteRepository } from '../../testing/fakeWallRemoteRepository'
 import { RecordingEventBus } from '../../testing/recordingEventBus'
 import { makeWallRemoteCommands } from './changeWallRemote'
@@ -29,6 +30,7 @@ describe('the wall remote control use cases', () => {
   let photos: FakePhotoRepository
   let memberships: FakeMembershipRepository
   let wallRemote: FakeWallRemoteRepository
+  let screens: FakeWallScreens
   let bus: RecordingEventBus
   let clock: FakeClock
   let remote: ReturnType<typeof makeWallRemoteCommands>
@@ -39,6 +41,7 @@ describe('the wall remote control use cases', () => {
     photos = new FakePhotoRepository()
     memberships = new FakeMembershipRepository()
     wallRemote = new FakeWallRemoteRepository()
+    screens = new FakeWallScreens()
     bus = new RecordingEventBus()
     clock = new FakeClock(AT)
     events.seed(
@@ -56,7 +59,7 @@ describe('the wall remote control use cases', () => {
       aPhoto({ id: 'p-test', eventId: 'evt-live', status: 'published', isTest: true }),
       aPhoto({ id: 'p-other', eventId: 'evt-draft', status: 'published' }),
     )
-    const deps = { events, photos, memberships, wallRemote, bus, clock }
+    const deps = { events, photos, memberships, wallRemote, screens, bus, clock }
     remote = makeWallRemoteCommands(deps)
     read = makeGetWallRemote(deps)
   })
@@ -107,6 +110,32 @@ describe('the wall remote control use cases', () => {
         expect(!got.ok && got.error.code).toBe('wallRemote.eventNotOpen')
         expect(wallRemote.has(eventId)).toBe(false)
       }
+    })
+  })
+
+  describe('the screens (spec 40, 2.8)', () => {
+    const OTHER = asEventId('evt-other')
+
+    it('says how many walls of this event are open, in the read and in every order', async () => {
+      screens.set(LIVE, 2)
+      screens.set(OTHER, 7)
+
+      const answers = [
+        await read(as()),
+        await remote.pauseWall(as()),
+        await remote.resumeWall(as()),
+        await remote.hideQr(as()),
+        await remote.showQr(as()),
+        await remote.unfeaturePhoto(as()),
+        await remote.featurePhoto({ ...as(), photoId: P1, seconds: 30 }),
+      ]
+
+      expect(answers.map((a) => a.ok && a.value.screens)).toEqual(Array(7).fill(2))
+    })
+
+    it('says zero when no wall is open', async () => {
+      const result = await read(as())
+      expect(result.ok && result.value.screens).toBe(0)
     })
   })
 

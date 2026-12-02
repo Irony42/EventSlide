@@ -115,6 +115,62 @@ describe('the remote page: status banner', () => {
   })
 })
 
+describe('the remote page: open screens (spec 40, 2.8)', () => {
+  it('says the remote controls nothing when no screen is open', async () => {
+    renderRemote({ remote: remoteAt({ screens: 0 }) })
+    expect(await bannerText()).toContain(
+      'Aucun écran ouvert : la télécommande ne commande rien pour l’instant.',
+    )
+  })
+
+  it('says one screen is open, in the singular', async () => {
+    renderRemote({ remote: remoteAt({ screens: 1 }) })
+    const text = await bannerText()
+    expect(text).toContain('1 écran ouvert')
+    expect(text).not.toContain('Aucun écran')
+  })
+
+  it('says how many screens are open when there are several', async () => {
+    renderRemote({ remote: remoteAt({ screens: 2 }) })
+    expect(await bannerText()).toContain('2 écrans ouverts')
+  })
+
+  it('reads the remote again every thirty seconds, so a screen opened later shows up', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: NOW })
+    const reads = vi
+      .fn<() => Promise<WallRemoteResponseDto>>()
+      .mockResolvedValueOnce(remoteAt({ screens: 0 }))
+      .mockResolvedValue(remoteAt({ screens: 2 }))
+    renderRemote({ api: { wallRemote: reads } })
+    expect(await bannerText()).toContain('Aucun écran ouvert')
+    expect(reads).toHaveBeenCalledTimes(1)
+
+    await vi.advanceTimersByTimeAsync(29_000)
+    expect(reads).toHaveBeenCalledTimes(1)
+
+    await vi.advanceTimersByTimeAsync(1_500)
+    await vi.waitFor(() => expect(reads).toHaveBeenCalledTimes(2))
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('remote-banner').textContent).toContain('2 écrans ouverts'),
+    )
+  })
+
+  it('does not read again on the timer while the page is hidden', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: NOW })
+    const reads = vi.fn(async () => remoteAt())
+    renderRemote({ api: { wallRemote: reads } })
+    await bannerText()
+    const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+
+    await vi.advanceTimersByTimeAsync(65_000)
+    // React flushes a state change on a real timer: give it the time a read would have needed.
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    expect(reads).toHaveBeenCalledTimes(1)
+    hidden.mockRestore()
+  })
+})
+
 describe('the remote page: pause', () => {
   it('toggles with the state the server answered, under its full names', async () => {
     const user = userEvent.setup()

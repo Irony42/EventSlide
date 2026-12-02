@@ -5304,6 +5304,14 @@ export const fr = {
       featuredUnknown: (left: string) => `Une photo est à l’écran · encore ${left}`,
       qrHidden: (time: string) => `Carte QR masquée · revient à ${time}`,
       qrHiddenUnknown: 'Carte QR masquée',
+      /** How many walls are open now: zero is its own sentence (French counts it as singular). */
+      screens: (count: number) =>
+        count === 0
+          ? 'Aucun écran ouvert : la télécommande ne commande rien pour l’instant.'
+          : t.count(count, {
+              one: '1 écran ouvert',
+              other: `${t.number(count)} écrans ouverts`,
+            }),
     },
     /** A time left, as the banner says it: under a minute in seconds, then minutes and seconds. */
     left: (seconds: number) => {

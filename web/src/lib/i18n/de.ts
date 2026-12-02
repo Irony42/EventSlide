@@ -4661,6 +4661,14 @@ export const de: UiText = {
       featuredUnknown: (left: string) => `Ein Foto ist auf der Leinwand · noch ${left}`,
       qrHidden: (time: string) => `QR-Karte ausgeblendet · kommt um ${time} zurück`,
       qrHiddenUnknown: 'QR-Karte ausgeblendet',
+      /** How many walls are open now: zero is its own sentence (French counts it as singular). */
+      screens: (count: number) =>
+        count === 0
+          ? 'Keine Leinwand geöffnet: Die Fernbedienung steuert gerade nichts.'
+          : t.count(count, {
+              one: '1 Leinwand geöffnet',
+              other: `${t.number(count)} Leinwände geöffnet`,
+            }),
     },
     left: (seconds: number) => {
       if (seconds < 60) return `${seconds} s`
