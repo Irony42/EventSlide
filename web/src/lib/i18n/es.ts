@@ -4487,5 +4487,7 @@ export const es: UiText = {
     rejectBody:
       'La foto sale del álbum, del libro y del archivo, y su autor la ve como «No seleccionada». No se puede deshacer.',
     rejectConfirm: 'Rechazar la foto',
+    wallRemoved: 'Foto quitada · Z para deshacer',
+    wallKeys: 'X quita la foto de la pantalla, Z deshace la retirada durante 10 segundos.',
   },
 }

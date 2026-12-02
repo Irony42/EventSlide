@@ -4542,5 +4542,8 @@ export const de: UiText = {
     rejectBody:
       'Das Foto verschwindet aus Album, Buch und Archiv, und der Absender sieht es als „Nicht ausgewählt“. Das lässt sich nicht rückgängig machen.',
     rejectConfirm: 'Foto ablehnen',
+    wallRemoved: 'Foto entfernt · Z zum Rückgängigmachen',
+    wallKeys:
+      'X entfernt das Foto auf dem Bildschirm, Z macht das Entfernen 10 Sekunden lang rückgängig.',
   },
 }

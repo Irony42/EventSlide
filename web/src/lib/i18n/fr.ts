@@ -5185,6 +5185,8 @@ export const fr = {
     rejectBody:
       'La photo sort de l’album, du livre et de l’archive, et son auteur la voit « Non retenue ». Cela ne s’annule pas.',
     rejectConfirm: 'Refuser la photo',
+    wallRemoved: 'Photo retirée · Z pour annuler',
+    wallKeys: 'X retire la photo à l’écran, Z annule le retrait pendant 10 secondes.',
   },
 } as const
 
