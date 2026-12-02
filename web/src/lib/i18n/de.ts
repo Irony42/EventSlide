@@ -2537,9 +2537,8 @@ export const de: UiText = {
 
     /* ---- Moderation traps pass (MOD-2). Keep additions inside this block. ---- */
     onScreenTitle: 'Neueste Fotos auf dem Bildschirm',
-    onScreenHint: 'Tippen Sie auf ein Foto, um es vom Bildschirm zu nehmen.',
+    onScreenHint: 'Tippen Sie unter einem Foto auf „Entfernen“, um es vom Bildschirm zu nehmen.',
     onScreenEmpty: 'Gerade ist nichts auf dem Bildschirm.',
-    openOnScreen: (author: string) => `Foto von ${author} ansehen, auf dem Bildschirm`,
   },
   gallery: {
     title: 'Geteiltes Album',
