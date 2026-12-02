@@ -5,6 +5,8 @@ import { fr } from '../../lib/i18n/fr'
 import { formatDay } from '../../lib/format'
 import { initialsOf } from '../../lib/initials'
 import { aGallery, fakeApi, renderWithProviders } from '../../testing/renderWithProviders'
+import { classesOf, cls } from '../../testing/classesOf'
+import styles from './GalleryPage.module.css'
 import { GalleryPage } from './GalleryPage'
 import type { Api } from '../../lib/api/client'
 
@@ -39,7 +41,7 @@ describe('the open album’s carton head', () => {
     expect(screen.getByText(fr.gallery.title)).toBeVisible()
     expect(heading.tagName).toBe('H1')
     // The medallion is decoration: the name of the evening is read beside it.
-    expect(container.querySelector('[aria-hidden="true"]')).not.toBeNull()
+    expect(screen.getByText(initialsOf(NAME)).closest('[aria-hidden]')).not.toBeNull()
     expect(screen.getByText(initialsOf(NAME))).toBeInTheDocument()
     expect(container.querySelector('[data-ornament]')).not.toBeNull()
   })
@@ -77,6 +79,7 @@ describe('the protected album and the dead link', () => {
       await screen.findByRole('heading', { level: 1, name: fr.gallery.lockedTitle }),
     ).toBeVisible()
     expect(container.querySelector('[data-ornament]')).not.toBeNull()
+    expect(classesOf(container.querySelector('section'))).not.toContain(cls(styles, 'muted'))
     expectNothingOfTheEvening(container)
   })
 
@@ -87,6 +90,7 @@ describe('the protected album and the dead link', () => {
       await screen.findByRole('heading', { level: 1, name: fr.gallery.unavailableTitle }),
     ).toBeVisible()
     expect(container.querySelector('[data-ornament]')).not.toBeNull()
+    expect(classesOf(container.querySelector('section'))).toContain(cls(styles, 'muted'))
     expectNothingOfTheEvening(container)
   })
 })

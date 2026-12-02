@@ -45,11 +45,7 @@
 /* A dead end reads as one: the muted ink, not the event's colour. */
 .muted {
   color: var(--text-muted);
-}
-
-.muted > :first-child {
-  color: var(--text-muted);
-  border-color: var(--text-muted);
+  --accent: var(--text-muted);
 }
 
 .form {
