@@ -116,6 +116,7 @@ describe('the scope', () => {
         'ui',
         'upload',
         'wall',
+        'wallRemote',
       ].sort(),
     )
   })

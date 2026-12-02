@@ -142,6 +142,11 @@ export interface AnnouncementPatchInput {
 export interface AnnouncementInput extends AnnouncementPatchInput {
   readonly text: string
 }
+/** What the host puts in front of the room (spec 40): one photograph, for 15, 30, 60 or 600 seconds. */
+export interface WallFeatureInput {
+  readonly photoId: string
+  readonly seconds: 15 | 30 | 60 | 600
+}
 /** A timed photo challenge as the host launches it (spec 10). */
 export interface ChallengeInput {
   /** The challenge's own text (spec 18): one line, 60 characters at most. */
@@ -529,10 +534,7 @@ export const hostApi = (transport: Transport) => ({
     transport.put(`/api/events/${encode(slug)}/wall-remote/pause`),
 
   /** Puts one photograph in front of the room for `seconds` (15, 30, 60 or 600), replacing the previous one. */
-  featureWallPhoto: (
-    slug: string,
-    input: { readonly photoId: string; readonly seconds: 15 | 30 | 60 | 600 },
-  ): Promise<WallRemoteResponseDto> =>
+  featureWallPhoto: (slug: string, input: WallFeatureInput): Promise<WallRemoteResponseDto> =>
     transport.put(`/api/events/${encode(slug)}/wall-remote/featured`, input),
 
   /** "Retirer de l’avant": the featuring stops at once. */
