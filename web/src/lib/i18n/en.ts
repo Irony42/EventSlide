@@ -4595,4 +4595,16 @@ export const en: UiText = {
     wallRemoved: 'Photo removed · Z to undo',
     wallKeys: 'X removes the photo on screen, Z undoes the removal for 10 seconds.',
   },
+  /*
+   * The carton everywhere (spec 42, ADR 0024): the words of its eyebrows and the question of the
+   * guestbook, declared together so that the screens that wear it only read them. The Appareil
+   * jetable eyebrow is `reveal.title`, which the guest's surface reads as well.
+   */
+  carton: {
+    eyebrowWelcome: 'Welcome',
+    eyebrowTonight: 'Tonight',
+    eyebrowShare: 'Share your photos',
+    guestbookPrompt: (eventName: string) => `A few words for ${eventName}?`,
+    sealReplied: 'Reply recorded',
+  },
 }

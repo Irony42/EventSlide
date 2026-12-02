@@ -5389,6 +5389,18 @@ export const fr = {
     wallRemoved: 'Photo retirée · Z pour annuler',
     wallKeys: 'X retire la photo à l’écran, Z annule le retrait pendant 10 secondes.',
   },
+  /*
+   * The carton everywhere (spec 42, ADR 0024): the words of its eyebrows and the question of the
+   * guestbook, declared together so that the screens that wear it only read them. The Appareil
+   * jetable eyebrow is `reveal.title`, which the guest's surface reads as well.
+   */
+  carton: {
+    eyebrowWelcome: 'Bienvenue',
+    eyebrowTonight: 'Ce soir',
+    eyebrowShare: 'Partagez vos photos',
+    guestbookPrompt: (eventName: string) => `Un petit mot pour ${eventName}\u00a0?`,
+    sealReplied: 'Réponse enregistrée',
+  },
 } as const
 
 /**
