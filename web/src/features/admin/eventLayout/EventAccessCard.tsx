@@ -10,7 +10,7 @@ import { useApi } from '../../../lib/useApi'
 import { bringIntoView } from '../bringIntoView'
 import { EventQrCard } from '../components/EventQrCard'
 import { useRotateJoinCode } from '../hooks/useEventActions'
-import { sectionHref } from './eventSections'
+import { eventBase, sectionHref } from './eventSections'
 
 /**
  * The way in for the guests: the code, the link, the QR and what is printed or sent from it
@@ -74,6 +74,10 @@ export function EventAccessCard({
           event.status === 'archived' ? undefined : (
             <>
               <Link to={sectionHref(event.slug, 'print')}>{t.admin.printKitTitle}</Link>
+              {isOwner && (event.status === 'draft' || event.status === 'live') ? (
+                // The rehearsal (spec 38): a draft, and a live event whose host checks an hour before.
+                <Link to={`${eventBase(event.slug)}/test`}>{t.preparation.testLink}</Link>
+              ) : null}
               {isOwner ? (
                 <Link to={sectionHref(event.slug, 'invitations')}>{t.guestInvite.host.title}</Link>
               ) : null}

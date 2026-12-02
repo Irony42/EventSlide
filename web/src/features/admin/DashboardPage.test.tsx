@@ -117,7 +117,12 @@ describe('DashboardPage', () => {
     // A draft has nothing to close. Its screen can be plugged in already, and says it waits.
     expect(screen.queryByRole('button', { name: fr.admin.closeEvent })).toBeNull()
     expect(screen.getByRole('link', { name: fr.admin.openWall })).toHaveAccessibleDescription(
-      new RegExp(fr.admin.wallDraftHint.slice(0, 12)),
+      new RegExp(fr.admin.wallDraftHintOwner.slice(0, 12)),
+    )
+    // And the way to start one, beside it.
+    expect(screen.getByRole('link', { name: fr.preparation.testLink })).toHaveAttribute(
+      'href',
+      '/admin/events/camille-et-sacha/test',
     )
   })
 

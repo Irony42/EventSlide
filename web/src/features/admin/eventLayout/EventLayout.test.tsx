@@ -1561,6 +1561,28 @@ describe('EventPage, the preparation checklist of a draft (spec 38)', () => {
   const draftApi = (overrides: Partial<Api> = {}): Api =>
     fakeApi({ getEvent: vi.fn(async () => anEventDto({ status: 'draft' })), ...overrides })
 
+  it.each(['draft', 'live'] as const)(
+    'offers the owner of a %s event the rehearsal, under the access card',
+    async (status) => {
+      renderPage(fakeApi({ getEvent: vi.fn(async () => anEventDto({ status })) }), '/access')
+
+      expect(await screen.findByRole('link', { name: fr.preparation.testLink })).toHaveAttribute(
+        'href',
+        '/admin/events/camille-et-sacha/test',
+      )
+    },
+  )
+
+  it.each([
+    ['a closed event', { status: 'closed' as const }],
+    ['a moderator of a live event', { status: 'live' as const, role: 'moderator' as const }],
+  ])('offers no rehearsal on %s', async (_name, overrides) => {
+    renderPage(fakeApi({ getEvent: vi.fn(async () => anEventDto(overrides)) }), '/access')
+
+    await screen.findByRole('heading', { name: fr.admin.accessTitle })
+    expect(screen.queryByRole('link', { name: fr.preparation.testLink })).toBeNull()
+  })
+
   it('asks the server for the checklist of the owner of a draft, and for nobody else', async () => {
     const owner = draftApi()
     renderPage(owner)

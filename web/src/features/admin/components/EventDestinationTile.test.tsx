@@ -91,12 +91,31 @@ describe('a destination of the event page, as a tile', () => {
     expect(wall).toHaveAccessibleDescription(`${fr.about.opensInNewTab} ${fr.admin.wallTileHint}`)
   })
 
-  // The projector is plugged in before the doors open (HOT-1).
-  it('offers the wall from the draft on, saying it will light up by itself', () => {
-    render('wall', { event: { status: 'draft' } })
+  // The projector is plugged in before the doors open (HOT-1): a moderator keeps the plain wall.
+  it('offers a moderator the wall from the draft on, saying it will light up by itself', () => {
+    render('wall', { event: { status: 'draft', role: 'moderator' } })
 
     const wall = screen.getByRole('link', { name: fr.admin.openWall })
     expect(within(wall).getByText(fr.admin.wallDraftHint)).toBeInTheDocument()
+    expect(wall).toHaveAttribute('href', '/e/camille-et-sacha/display')
+  })
+
+  // A draft's wall exists only while a rehearsal runs (spec 38): the owner is led to the guide that opens it.
+  it('leads the owner of a draft to the rehearsal, and says so', () => {
+    render('wall', { event: { status: 'draft', role: 'owner' } })
+
+    const wall = screen.getByRole('link', { name: fr.admin.openWall })
+    expect(wall).toHaveAttribute('href', '/admin/events/camille-et-sacha/test')
+    expect(wall.textContent).toContain(fr.admin.wallDraftHintOwner)
+  })
+
+  it('keeps the plain wall for the owner of a live event', () => {
+    render('wall', { event: { status: 'live', role: 'owner' } })
+
+    expect(screen.getByRole('link', { name: fr.admin.openWall })).toHaveAttribute(
+      'href',
+      '/e/camille-et-sacha/display',
+    )
   })
 
   it('hands the album to the browser as a download rather than navigating to it', () => {

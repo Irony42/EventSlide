@@ -1,0 +1,40 @@
+/* The rehearsal's phone (spec 38): one picker, one banner. Thumb reach, 360 px. */
+.banner {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: var(--z-nav);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--warning);
+  color: var(--surface-base);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Under the fixed banner. */
+.card {
+  margin-block-start: var(--space-8);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.intro {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+/* The native control stays in the tree (a screen reader and a keyboard reach it) and the button opens it. */
+.file {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+}

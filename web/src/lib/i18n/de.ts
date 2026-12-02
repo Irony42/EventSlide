@@ -459,6 +459,16 @@ export const de: UiText = {
       'Die Bestätigung in zwei Schritten ist für dieses Konto nicht aktiv.',
     'feature.unavailable': 'Diese Funktion ist auf diesem Server nicht verfügbar.',
 
+    // The rehearsal (spec 38).
+    'preparation.keyInvalid': 'Diesen Schritt der Vorbereitung gibt es nicht.',
+    'preparation.testNotAllowed':
+      'Der Test ist nur für eine Feier möglich, die vorbereitet wird oder geöffnet ist.',
+    'preparation.testTokenInvalid':
+      'Dieser Testlink ist abgelaufen. Beginnen Sie neu auf der Seite Ihrer Feier.',
+    'preparation.testAlreadySent':
+      'Ein Testfoto wurde bereits gesendet. Beginnen Sie auf der Seite Ihrer Feier neu, um ein weiteres zu senden.',
+    'preparation.testSingleFile': 'Der Test nimmt jeweils nur ein Foto an.',
+
     'event.notFound': 'Zu diesem Code gehört keine offene Feier.',
     'event.notAcceptingUploads': 'Diese Feier nimmt keine Fotos mehr an.',
     'event.quotaExceeded':
@@ -1900,6 +1910,7 @@ export const de: UiText = {
     openHint:
       'Alle mit dem QR-Code können dann Fotos senden. Eine Rückkehr zum Entwurf ist nicht mehr möglich.',
     wallDraftHint: 'Schaltet sich von selbst ein, sobald die Veranstaltung für Gäste öffnet',
+    wallDraftHintOwner: 'Um die Wand vor der Öffnung zu sehen, starten Sie „Meine Feier testen“',
     codeRotatedAction: 'Neuen QR-Code drucken',
     afterShare: 'Album teilen',
     nowDraftEyebrow: 'Vor dem Abend',
@@ -4377,6 +4388,79 @@ export const de: UiText = {
     review: 'Liste ansehen',
     remaining: (count: number) =>
       count === 1 ? 'Noch 1 Punkt zu prüfen' : `Noch ${count} Punkte zu prüfen`,
+    testLink: 'Meine Feier testen',
+    wallBanner: 'Vorbereitungsmodus: Gäste können noch keine Fotos senden',
+    testPill: 'Test',
+    test: {
+      title: 'Meine Feier testen',
+      intro:
+        'Eine Generalprobe: Ein echtes Testfoto geht den echten Weg (QR-Code, Moderation, Wand) und wird dann spurlos gelöscht.',
+      unavailable:
+        'Der Test ist nur für eine Feier möglich, die vorbereitet wird oder geöffnet ist.',
+      back: 'Zurück zur Feier',
+      moderatorOnly: 'Der Test ist der Organisatorin oder dem Organisator der Feier vorbehalten.',
+      starting: 'Test wird vorbereitet…',
+      stepName: (n: number) => `Schritt ${n}`,
+      wallTitle: 'Öffnen Sie die Wand auf einem Bildschirm',
+      wallSeen: 'Die Wand ist auf einem Bildschirm geöffnet.',
+      wallOpen: 'Wand öffnen',
+      wallCopy: 'Link zur Wand kopieren',
+      wallCopied: 'Link zur Wand kopiert',
+      wallPhoneHint:
+        'Ein Telefon ist nicht der Bildschirm: Senden Sie diesen Link an den Computer, der als Bildschirm dient.',
+      wallNeedsTest:
+        'Die Wand einer Feier in Vorbereitung öffnet sich nur während eines Tests: Starten Sie ihn zuerst.',
+      liveAutoWarning:
+        'Ihre Feier ist geöffnet und die Moderation ist automatisch: Das Testfoto erscheint an der öffentlichen Wand, vor allen Augen, bis Sie fertig sind.',
+      sendTitle: 'Senden Sie ein Foto mit Ihrem Telefon',
+      start: 'Test starten',
+      restart: 'Neu beginnen',
+      scan: 'Scannen Sie diesen Code mit Ihrem Telefon.',
+      openOnPhone: 'Gästelink auf diesem Telefon öffnen',
+      copyInvite: 'Gästelink kopieren',
+      inviteCopied: 'Gästelink kopiert',
+      privateWindow:
+        'Kein Telefon zur Hand? Öffnen Sie diesen Link in einem privaten Fenster oder in einem anderen Browser.',
+      erasedNotice:
+        'Dieses Foto ist ein Test. Es wird gelöscht, sobald Sie fertig sind, und erscheint nie im Album, im Buch oder in den Statistiken.',
+      validUntil: (when: string) => `Dieser Link ist bis ${when} gültig.`,
+      qrLabel: 'QR-Code des Testlinks',
+      linkLost:
+        'Ein Test läuft, aber sein Link wird nur einmal angezeigt. Beginnen Sie neu, um einen neuen zu erhalten.',
+      moderationTitle: 'Sehen Sie es durch die Moderation gehen',
+      waitingPhoto: 'Warten auf Ihr Foto…',
+      pendingPhoto: 'Das Foto wartet auf Ihre Entscheidung. Das sehen Ihre Moderatoren.',
+      validate: 'Testfoto freigeben',
+      publishedPhoto: 'Es ist veröffentlicht.',
+      autoPublished: 'Die Moderation ist automatisch: Das Foto wird direkt veröffentlicht.',
+      rejectedPhoto: 'Sie haben es abgelehnt. Der Test endet hier: Es kommt nicht an die Wand.',
+      lookTitle: 'Schauen Sie auf die Wand',
+      needWall: 'Öffnen Sie zuerst die Wand.',
+      notYetOnWall: 'Das Foto ist noch nicht an der Wand.',
+      onWall: 'Ihr Foto ist an der Wand. Sehen Sie es?',
+      yes: 'Ja, alles funktioniert',
+      no: 'Nein, ich sehe es nicht',
+      causesTitle: 'Die häufigsten Ursachen',
+      causeOtherEvent: 'Die Wand ist auf einer anderen Feier geöffnet.',
+      causeSleeping: 'Der Tab der Wand schläft: Holen Sie ihn kurz in den Vordergrund.',
+      causeBlocker: 'Ein Inhaltsblocker verhindert die Aktualisierung der Wand.',
+      abandon: 'Löschen und aufgeben',
+      eraseTest: 'Test löschen',
+      newLink: 'Neuer Link',
+      finished:
+        'Test beendet. Das Testfoto ist gelöscht: Es bleibt keine Spur im Album, im Buch oder in den Statistiken.',
+      abandoned: 'Test abgebrochen. Das Testfoto ist gelöscht.',
+    },
+    guest: {
+      banner: 'Testfoto: Es wird gelöscht',
+      title: 'Senden Sie Ihr Testfoto',
+      intro: 'Wählen Sie ein Foto. Es geht auf den Bildschirm der Feier und wird dann gelöscht.',
+      pick: 'Foto auswählen',
+      sending: 'Wird gesendet…',
+      sent: 'Foto gesendet. Schauen Sie auf den Bildschirm der Person, die den Test durchführt: Sie können diese Seite schließen.',
+      joining: 'Test wird geöffnet…',
+      retry: 'Erneut versuchen',
+    },
   },
 
   eventMenu: {
@@ -4491,6 +4575,8 @@ export const de: UiText = {
     appearance: 'Erscheinungsbild der Veranstaltung',
     print: 'Tischkarten und Plakat',
     eventBook: 'Fotobuch',
+    eventTest: 'Meine Feier testen',
+    guestTest: 'Testfoto',
     join: 'Der Feier beitreten',
     upload: 'Fotos senden',
     feed: 'Fotos des Abends',

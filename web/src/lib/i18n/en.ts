@@ -428,6 +428,16 @@ export const en: UiText = {
     'auth.secondFactorNotEnrolled': 'Two-step verification is not on for this account.',
     'feature.unavailable': 'This feature is not available on this server.',
 
+    // The rehearsal (spec 38).
+    'preparation.keyInvalid': 'That step of the preparation does not exist.',
+    'preparation.testNotAllowed':
+      'The test is only possible for an event that is being prepared or open.',
+    'preparation.testTokenInvalid':
+      'This test link has expired. Start again from your event’s page.',
+    'preparation.testAlreadySent':
+      'A test photo has already been sent. Start again from your event’s page to send another.',
+    'preparation.testSingleFile': 'The test takes one photo at a time.',
+
     'event.notFound': 'This code does not match any open event.',
     'event.notAcceptingUploads': 'This event is no longer accepting photos.',
     'event.quotaExceeded': 'The event is full. Let the organiser know.',
@@ -1810,6 +1820,7 @@ export const en: UiText = {
     openHint:
       'Everyone who has the QR code will be able to send photos. You will not be able to go back to draft.',
     wallDraftHint: 'Will light up by itself as soon as the event opens to guests',
+    wallDraftHintOwner: 'To see the wall before opening, run “Test my event”',
     codeRotatedAction: 'Print the new QR',
     afterShare: 'Share the album',
     nowDraftEyebrow: 'Before the evening',
@@ -4236,6 +4247,77 @@ export const en: UiText = {
     review: 'Review the list',
     remaining: (count: number) =>
       count === 1 ? '1 thing left to check' : `${count} things left to check`,
+    testLink: 'Test my event',
+    wallBanner: 'Preparation mode: guests cannot send photos yet',
+    testPill: 'Test',
+    test: {
+      title: 'Test my event',
+      intro:
+        'A dress rehearsal: a real test photo goes through the real path (QR code, moderation, wall), then it is erased without a trace.',
+      unavailable: 'The test is only possible for an event that is being prepared or open.',
+      back: 'Back to the event',
+      moderatorOnly: 'The test is for the event’s organiser only.',
+      starting: 'Getting the test ready…',
+      stepName: (n: number) => `Step ${n}`,
+      wallTitle: 'Open the wall on a screen',
+      wallSeen: 'The wall is open on a screen.',
+      wallOpen: 'Open the wall',
+      wallCopy: 'Copy the wall link',
+      wallCopied: 'Wall link copied',
+      wallPhoneHint:
+        'A phone is not the screen: send this link to the computer that will be the screen.',
+      wallNeedsTest:
+        'The wall of an event being prepared only opens during a test: start it first.',
+      liveAutoWarning:
+        'Your event is open and moderation is automatic: the test photo will appear on the public wall, in front of everybody, until you are done.',
+      sendTitle: 'Send a photo with your phone',
+      start: 'Start the test',
+      restart: 'Start again',
+      scan: 'Scan this code with your phone.',
+      openOnPhone: 'Open the guest link on this phone',
+      copyInvite: 'Copy the guest link',
+      inviteCopied: 'Guest link copied',
+      privateWindow: 'No phone at hand? Open this link in a private window or in another browser.',
+      erasedNotice:
+        'This photo is a test. It will be erased as soon as you are done, and it will never appear in the album, the book or the statistics.',
+      validUntil: (when: string) => `This link is valid until ${when}.`,
+      qrLabel: 'QR code of the test link',
+      linkLost: 'A test is running, but its link is only shown once. Start again to get a new one.',
+      moderationTitle: 'Watch it go through moderation',
+      waitingPhoto: 'Waiting for your photo…',
+      pendingPhoto:
+        'The photo is waiting for your decision. This is what your moderators will see.',
+      validate: 'Approve the test photo',
+      publishedPhoto: 'It is published.',
+      autoPublished: 'Moderation is automatic: the photo is published straight away.',
+      rejectedPhoto: 'You rejected it. The test stops here: it will not reach the wall.',
+      lookTitle: 'Look at the wall',
+      needWall: 'Open the wall first.',
+      notYetOnWall: 'The photo is not on the wall yet.',
+      onWall: 'Your photo is on the wall. Can you see it?',
+      yes: 'Yes, everything works',
+      no: 'No, I cannot see it',
+      causesTitle: 'The most common causes',
+      causeOtherEvent: 'The wall is open on another event.',
+      causeSleeping: 'The wall’s tab is asleep: bring it to the front for a moment.',
+      causeBlocker: 'A content blocker stops the wall from updating.',
+      abandon: 'Erase and give up',
+      eraseTest: 'Erase the test',
+      newLink: 'New link',
+      finished:
+        'Test finished. The test photo is erased: nothing is left in the album, the book or the statistics.',
+      abandoned: 'Test abandoned. The test photo is erased.',
+    },
+    guest: {
+      banner: 'Test photo: it will be erased',
+      title: 'Send your test photo',
+      intro: 'Pick a photo. It will go to the event’s screen, then be erased.',
+      pick: 'Pick a photo',
+      sending: 'Sending…',
+      sent: 'Photo sent. Look at the screen of whoever is running the test: you can close this page.',
+      joining: 'Opening the test…',
+      retry: 'Try again',
+    },
   },
 
   eventMenu: {
@@ -4350,6 +4432,8 @@ export const en: UiText = {
     appearance: 'Event appearance',
     print: 'Table cards and poster',
     eventBook: 'Photo book',
+    eventTest: 'Test my event',
+    guestTest: 'Test photo',
     join: 'Join the event',
     upload: 'Send photos',
     feed: 'Photos from the evening',

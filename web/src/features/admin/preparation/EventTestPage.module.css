@@ -1,0 +1,189 @@
+/*
+ * "Tester mon événement" (spec 38): four steps in one column. At 360 px the buttons are full width and the
+ * QR code is not drawn (the host is already on the right device); on a laptop the code sits beside its text.
+ */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  max-inline-size: 48rem;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+}
+
+.intro,
+.hint,
+.erased {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  min-width: 0;
+}
+
+.stepHeading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: var(--leading-tight);
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--space-6);
+  block-size: var(--space-6);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.badgeDone {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.stepBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.stepBody p {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--touch-min);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (max-width: 47.99rem) {
+  .linkButton {
+    inline-size: 100%;
+  }
+}
+
+.invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.inviteText {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Dark modules on a light plate, or no phone camera reads it. */
+.plate {
+  inline-size: calc(var(--touch-min) * 3.5);
+  max-inline-size: 100%;
+  aspect-ratio: 1;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--text-primary);
+  color: var(--surface-base);
+}
+
+.qr {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.causes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.causes ul {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
+.causesTitle {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.ended {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.back {
+  align-self: flex-start;
+  min-block-size: var(--touch-min);
+  display: inline-flex;
+  align-items: center;
+}
+
+.link {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}

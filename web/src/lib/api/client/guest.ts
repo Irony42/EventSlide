@@ -34,6 +34,8 @@ export interface UploadInput {
    * défi" checked. A uuid, so omitted rather than sent empty, like the mission.
    */
   readonly challengeId?: string | null
+  /** The rehearsal's key (spec 38): sent as `X-Test-Token`, for the one photograph of a rehearsal. */
+  readonly testToken?: string
   readonly onProgress?: (progress: UploadProgress) => void
   readonly signal?: AbortSignal
 } /**
@@ -76,18 +78,34 @@ export const guestApi = (transport: Transport) => ({
    */
   about: (signal?: AbortSignal): Promise<About> => transport.get('/api/about', undefined, signal),
 
-  join: (joinCode: string, displayName: string | null): Promise<JoinResponse> =>
-    transport.post('/api/join', { joinCode, displayName }),
+  /**
+   * `testToken` is the rehearsal's key (spec 38): with it the arrival is the rehearsal's guest, the one a
+   * draft lets in. Omitted for every real guest.
+   */
+  join: (joinCode: string, displayName: string | null, testToken?: string): Promise<JoinResponse> =>
+    transport.post('/api/join', {
+      joinCode,
+      displayName,
+      ...(testToken === undefined ? {} : { testToken }),
+    }),
 
   /**
-   * No query string, on purpose. The display URL's `?layout=` and its `e2e_*` timing
+   * No query string but one, on purpose. The display URL's `?layout=` and its `e2e_*` timing
    * hooks are read in the browser (`web/src/features/wall/hooks/`) because they are
    * one screen's presentation choices; forwarding them would ask the server to hold
    * this client's view state for the length of a request, and `wallQuery` is `.strict()`
    * so it answers `400 request.invalid` rather than pretend to.
+   *
+   * The one is `audience=room` (spec 38), which **only the projector's page says**: without it the server
+   * answers a guest's feed, which never carries the rehearsal's photograph. A reader that forgets to say who
+   * it is gets the safe answer.
    */
-  wall: (slug: string, signal?: AbortSignal): Promise<WallResponse> =>
-    transport.get(`/api/events/${encode(slug)}/wall`, undefined, signal),
+  wall: (slug: string, signal?: AbortSignal, audience?: 'room'): Promise<WallResponse> =>
+    transport.get(
+      `/api/events/${encode(slug)}/wall`,
+      audience === undefined ? undefined : { audience },
+      signal,
+    ),
 
   uploadPhotos: (slug: string, input: UploadInput): Promise<UploadResponse> => {
     const form = new FormData()
@@ -107,6 +125,7 @@ export const guestApi = (transport: Transport) => ({
       form.append('challengeId', input.challengeId)
     }
     return transport.upload(`/api/events/${encode(slug)}/photos`, form, {
+      ...(input.testToken === undefined ? {} : { headers: { 'x-test-token': input.testToken } }),
       ...(input.onProgress ? { onProgress: input.onProgress } : {}),
       ...(input.signal ? { signal: input.signal } : {}),
     })

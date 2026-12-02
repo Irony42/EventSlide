@@ -404,6 +404,8 @@ const sendUpload = <T>(
   handlers: {
     onProgress?: (progress: UploadProgress) => void
     signal?: AbortSignal
+    /** Extra request headers: the rehearsal's `X-Test-Token` (spec 38). */
+    headers?: Readonly<Record<string, string>>
   } = {},
   csrfToken?: string,
 ): Promise<T> =>
@@ -412,6 +414,8 @@ const sendUpload = <T>(
     xhr.open('POST', path)
     xhr.withCredentials = true
     xhr.setRequestHeader('accept', 'application/json')
+    for (const [name, value] of Object.entries(handlers.headers ?? {}))
+      xhr.setRequestHeader(name, value)
     const csrf = csrfToken ?? readCookie(CSRF_COOKIE)
     if (csrf !== null) xhr.setRequestHeader(CSRF_HEADER, csrf)
 
@@ -482,6 +486,8 @@ const upload = async <T>(
   handlers: {
     onProgress?: (progress: UploadProgress) => void
     signal?: AbortSignal
+    /** Extra request headers: the rehearsal's `X-Test-Token` (spec 38). */
+    headers?: Readonly<Record<string, string>>
   } = {},
 ): Promise<T> => {
   try {
@@ -628,7 +634,11 @@ export interface Transport {
   upload<T>(
     path: string,
     form: FormData,
-    handlers?: { onProgress?: (progress: UploadProgress) => void; signal?: AbortSignal },
+    handlers?: {
+      onProgress?: (progress: UploadProgress) => void
+      signal?: AbortSignal
+      headers?: Readonly<Record<string, string>>
+    },
   ): Promise<T>
   /** A GET whose answer is a file held in memory: the photograph a guest saves (spec 24). */
   download(path: string, signal?: AbortSignal): Promise<DownloadedFile>

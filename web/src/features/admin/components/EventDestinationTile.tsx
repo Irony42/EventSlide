@@ -1,6 +1,7 @@
 import type { EventDto } from '../../../lib/api/dto'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import type { EventDestination } from '../eventOverview'
+import { canManageEvent } from '../../../lib/eventLifecycle'
 import { DownloadTile, PanelTile, RouteTile, type TileSize } from './EventTiles'
 
 /** The destinations that are a panel further down the event page rather than another page. */
@@ -12,7 +13,9 @@ export type PanelDestination = Extract<
 export interface EventDestinationTileProps {
   readonly destination: EventDestination
   readonly size: TileSize
-  readonly event: Pick<EventDto, 'slug' | 'status' | 'pendingCount' | 'guestCount'>
+  readonly event: Pick<EventDto, 'slug' | 'status' | 'pendingCount' | 'guestCount'> & {
+    readonly role?: EventDto['role']
+  }
   /** Built by the API client, so the link and the endpoint cannot drift apart. */
   readonly albumUrl: string
   /** Takes the host to a panel on this page: focus on its heading, then the scroll. */
@@ -60,6 +63,21 @@ export function EventDestinationTile({
         </RouteTile>
       )
     case 'wall':
+      // The owner of a draft: its wall exists only during a rehearsal (spec 38), so the tile leads to the guide
+      // that opens it. A moderator keeps the plain wall and its hint.
+      if (event.status === 'draft' && event.role !== undefined && canManageEvent(event.role)) {
+        return (
+          <RouteTile
+            size={size}
+            glyph="wall"
+            tour="wall"
+            to={`${base}/test`}
+            hint={t.admin.wallDraftHintOwner}
+          >
+            {t.admin.openWall}
+          </RouteTile>
+        )
+      }
       return (
         <RouteTile
           size={size}

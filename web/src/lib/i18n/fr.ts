@@ -1894,6 +1894,8 @@ export const fr = {
       'Tous ceux qui ont le QR code pourront envoyer des photos. Il ne sera plus possible de revenir au brouillon.',
     /** The wall tile in a draft: the screen can be plugged in early (HOT-1). */
     wallDraftHint: 'S’allumera tout seul dès l’ouverture aux invités',
+    wallDraftHintOwner:
+      'Pour voir le mur avant l’ouverture, lancez «\u00a0Tester mon évènement\u00a0»',
     /** After the toast of a new code: the printed QR is now out of date (HOT-2). */
     codeRotatedAction: 'Imprimer le nouveau QR',
     /** The album's tile in the "Maintenant" card once the evening is over (HOT-5, APR-6). */
@@ -2630,6 +2632,16 @@ export const fr = {
     'auth.secondFactorNotEnrolled':
       'La vérification en deux étapes n’est pas active sur ce compte.',
     'feature.unavailable': 'Cette fonction n’est pas disponible sur ce serveur.',
+
+    // The rehearsal (spec 38).
+    'preparation.keyInvalid': 'Cette étape de la préparation n’existe pas.',
+    'preparation.testNotAllowed':
+      'Le test n’est possible que pour un évènement en préparation ou ouvert.',
+    'preparation.testTokenInvalid':
+      'Ce lien de test a expiré. Recommencez depuis la page de votre évènement.',
+    'preparation.testAlreadySent':
+      'Une photo de test a déjà été envoyée. Recommencez depuis la page de votre évènement pour en envoyer une autre.',
+    'preparation.testSingleFile': 'Le test prend une seule photo à la fois.',
 
     'event.notFound': 'Ce code ne correspond à aucune soirée ouverte.',
     'event.notAcceptingUploads': 'Cette soirée n’accepte plus de photos.',
@@ -5021,6 +5033,78 @@ export const fr = {
     review: 'Revoir la liste',
     remaining: (count: number) =>
       count === 1 ? 'Il reste 1 chose à vérifier' : `Il reste ${count} choses à vérifier`,
+    testLink: 'Tester mon évènement',
+    wallBanner: 'Mode préparation\u00a0: les invités ne peuvent pas encore envoyer de photo',
+    testPill: 'Test',
+    test: {
+      title: 'Tester mon évènement',
+      intro:
+        'Une répétition générale\u00a0: une vraie photo de test passe par le vrai chemin (QR code, modération, mur), puis elle est effacée sans laisser de trace.',
+      unavailable: 'Le test n’est possible que pour un évènement en préparation ou ouvert.',
+      back: 'Retour à l’évènement',
+      moderatorOnly: 'Le test est réservé à l’organisateur de l’évènement.',
+      starting: 'Préparation du test…',
+      stepName: (n: number) => `Étape ${n}`,
+      wallTitle: 'Ouvrez le mur sur un écran',
+      wallSeen: 'Le mur est ouvert sur un écran.',
+      wallOpen: 'Ouvrir le mur',
+      wallCopy: 'Copier le lien du mur',
+      wallCopied: 'Lien du mur copié',
+      wallPhoneHint:
+        'Un téléphone n’est pas l’écran\u00a0: envoyez ce lien à l’ordinateur qui servira d’écran.',
+      wallNeedsTest:
+        'Le mur d’un évènement en préparation ne s’ouvre que pendant un test\u00a0: démarrez-le d’abord.',
+      liveAutoWarning:
+        'Votre évènement est ouvert et la modération est automatique\u00a0: la photo de test apparaîtra sur le mur public, devant tout le monde, jusqu’à ce que vous ayez fini.',
+      sendTitle: 'Envoyez une photo avec votre téléphone',
+      start: 'Démarrer le test',
+      restart: 'Recommencer',
+      scan: 'Scannez ce code avec votre téléphone.',
+      openOnPhone: 'Ouvrir le lien invité sur ce téléphone',
+      copyInvite: 'Copier le lien invité',
+      inviteCopied: 'Lien invité copié',
+      privateWindow:
+        'Sans téléphone sous la main, ouvrez ce lien dans une fenêtre privée ou dans un autre navigateur.',
+      erasedNotice:
+        'Cette photo est un test. Elle sera effacée dès que vous aurez fini, et n’apparaîtra jamais dans l’album, le livre ni les statistiques.',
+      validUntil: (when: string) => `Ce lien est valable jusqu’à ${when}.`,
+      qrLabel: 'QR code du lien de test',
+      linkLost:
+        'Un test est en cours, mais son lien n’est affiché qu’une fois. Recommencez pour en obtenir un nouveau.',
+      moderationTitle: 'Voyez-la passer la modération',
+      waitingPhoto: 'En attente de votre photo…',
+      pendingPhoto: 'La photo attend votre décision. C’est ce que verront vos modérateurs.',
+      validate: 'Valider la photo de test',
+      publishedPhoto: 'Elle est publiée.',
+      autoPublished: 'La modération est automatique\u00a0: la photo est publiée directement.',
+      rejectedPhoto: 'Vous l’avez refusée. Le test s’arrête ici\u00a0: elle n’ira pas au mur.',
+      lookTitle: 'Regardez le mur',
+      needWall: 'Ouvrez le mur d’abord.',
+      notYetOnWall: 'La photo n’est pas encore sur le mur.',
+      onWall: 'Votre photo est sur le mur. La voyez-vous\u00a0?',
+      yes: 'Oui, tout marche',
+      no: 'Non, je ne la vois pas',
+      causesTitle: 'Les causes les plus courantes',
+      causeOtherEvent: 'Le mur est ouvert sur un autre évènement.',
+      causeSleeping: 'L’onglet du mur est endormi\u00a0: affichez-le un instant.',
+      causeBlocker: 'Un bloqueur de contenu empêche le mur de se mettre à jour.',
+      abandon: 'Effacer et abandonner',
+      eraseTest: 'Effacer le test',
+      newLink: 'Nouveau lien',
+      finished:
+        'Test terminé. La photo de test est effacée\u00a0: il n’en reste aucune trace, ni dans l’album, ni dans le livre, ni dans les statistiques.',
+      abandoned: 'Test abandonné. La photo de test est effacée.',
+    },
+    guest: {
+      banner: 'Photo de test\u00a0: elle sera effacée',
+      title: 'Envoyez votre photo de test',
+      intro: 'Choisissez une photo. Elle ira jusqu’à l’écran de l’évènement, puis sera effacée.',
+      pick: 'Choisir une photo',
+      sending: 'Envoi en cours…',
+      sent: 'Photo envoyée. Regardez l’écran de la personne qui organise le test\u00a0: vous pouvez fermer cette page.',
+      joining: 'Ouverture du test…',
+      retry: 'Réessayer',
+    },
   },
 
   eventMenu: {
@@ -5135,6 +5219,8 @@ export const fr = {
     appearance: 'Apparence de l’évènement',
     print: 'Cartes de table et affiche',
     eventBook: 'Livre photo',
+    eventTest: 'Tester mon évènement',
+    guestTest: 'Photo de test',
     join: 'Rejoindre la soirée',
     upload: 'Envoi de photos',
     feed: 'Les photos de la soirée',

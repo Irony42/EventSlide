@@ -452,7 +452,8 @@ export const useWallPlaylist = (
     scheduler.began()
 
     const sentAt = Date.now()
-    api.wall(slug, controller.signal).then(
+    // The projector says who reads: only the room sees the rehearsal's photograph (spec 38).
+    api.wall(slug, controller.signal, 'room').then(
       (response) => {
         if (!live) return
         scheduler.settled()

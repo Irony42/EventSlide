@@ -134,9 +134,23 @@ export function DashboardPage() {
                             >
                               {t.admin.openWall}
                             </Link>
+                            {/* The owner of a draft: its wall exists only while a rehearsal runs, and the hint says
+                              where to start one. */}
+                            {event.status === 'draft' && canManageEvent(event.role) ? (
+                              <Link
+                                className={styles['actionLink']}
+                                to={`/admin/events/${event.slug}/test`}
+                              >
+                                {t.preparation.testLink}
+                              </Link>
+                            ) : null}
                             <VisuallyHidden id={`wall-hint-${event.id}`}>
                               {event.status === 'draft'
-                                ? `${t.about.opensInNewTab}. ${t.admin.wallDraftHint}`
+                                ? `${t.about.opensInNewTab}. ${
+                                    canManageEvent(event.role)
+                                      ? t.admin.wallDraftHintOwner
+                                      : t.admin.wallDraftHint
+                                  }`
                                 : t.about.opensInNewTab}
                             </VisuallyHidden>
                           </>

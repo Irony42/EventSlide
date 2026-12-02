@@ -146,6 +146,13 @@ const DOCUMENTED_CODES: readonly string[] = [
   'request.csrfMismatch',
   'rate.limited',
 
+  // The rehearsal (spec 38).
+  'preparation.keyInvalid',
+  'preparation.testNotAllowed',
+  'preparation.testTokenInvalid',
+  'preparation.testAlreadySent',
+  'preparation.testSingleFile',
+
   'auth.invalidCredentials',
   'auth.required',
   'auth.forbidden',

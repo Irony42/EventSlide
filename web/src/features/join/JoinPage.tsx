@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '../../design-system/components/Button'
 import { Card } from '../../design-system/components/Card'
 import { Field } from '../../design-system/components/Field'
@@ -13,6 +13,7 @@ import { useTranslations } from '../../lib/i18n/useTranslations'
 import { fromOf, useJoin } from './hooks/useJoin'
 import { clearJoinNamePrefill, readJoinNamePrefill } from '../../lib/rsvp/rsvpDevice'
 import styles from './JoinPage.module.css'
+import { TestArrival } from './TestArrival'
 import { HostGreeting } from '../../design-system/components/HostGreeting'
 import { HostLogo } from '../../design-system/components/HostLogo'
 import { AmbianceMarker } from '../../design-system/components/AmbianceMarker'
@@ -42,7 +43,20 @@ import { AmbianceMarker } from '../../design-system/components/AmbianceMarker'
  * to prevent: the QR page emitted `?partyname=` and the upload page read `?party`, so
  * every guest silently uploaded to the default event.
  */
+/**
+ * The front door. With `?test=` (spec 38) it is the rehearsal's arrival, not a welcome: see {@link TestArrival}.
+ */
 export function JoinPage() {
+  const { code } = useParams()
+  const testKey = useSearchParams()[0].get('test')
+  return code !== undefined && testKey !== null && testKey !== '' ? (
+    <TestArrival code={code} testKey={testKey} />
+  ) : (
+    <JoinScreen />
+  )
+}
+
+function JoinScreen() {
   const t = useTranslations()
   const { code: codeFromPath } = useParams()
   const { phase, event, error, errorCode, join, continueToUpload, leave } = useJoin()

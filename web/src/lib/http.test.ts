@@ -743,6 +743,16 @@ describe('uploading with progress', () => {
     expect(pendingUpload().body).toBe(form)
   })
 
+  it('sends the extra headers it was given with the upload (the rehearsal’s key, spec 38)', async () => {
+    const pending = http.upload('/api/events/gala/photos', aForm(), {
+      headers: { 'x-test-token': 'the-key' },
+    })
+    pendingUpload().respond(201, '{}')
+    await pending
+
+    expect(pendingUpload().headers['x-test-token']).toBe('the-key')
+  })
+
   it('sends the device-token cookie with the upload', async () => {
     const pending = http.upload('/api/events/gala/photos', aForm())
     pendingUpload().respond(201, '{}')

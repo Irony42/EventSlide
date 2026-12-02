@@ -46,7 +46,7 @@ describe('WallPage', () => {
 
     expect(await screen.findAllByTestId('wall-slide')).toHaveLength(5)
     // The wall asked for the playlist and nothing else: the layout never left the browser.
-    expect(api.wall).toHaveBeenCalledWith('camille-et-sacha', expect.anything())
+    expect(api.wall).toHaveBeenCalledWith('camille-et-sacha', expect.anything(), 'room')
   })
 
   it.each([

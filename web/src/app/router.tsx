@@ -10,6 +10,7 @@ import { useLocale, useTranslations } from '../lib/i18n/useTranslations'
 import { GuestFeedPage } from '../features/guest-feed/GuestFeedPage'
 import { GuestUploadPage } from '../features/guest-upload/GuestUploadPage'
 import { JoinPage } from '../features/join/JoinPage'
+import { GuestTestPage } from '../features/guest-test/GuestTestPage'
 import { AppShell } from './AppShell'
 import { AccountMenu } from './AccountMenu'
 import { ErrorBoundary } from './ErrorBoundary'
@@ -121,6 +122,10 @@ const RsvpsPage = lazy(async () => ({
 
 const PrintKitPage = lazy(async () => ({
   default: (await import('../features/admin/PrintKitPage')).PrintKitPage,
+}))
+
+const EventTestPage = lazy(async () => ({
+  default: (await import('../features/admin/preparation/EventTestPage')).EventTestPage,
 }))
 
 const EventBookPage = lazy(async () => ({
@@ -499,6 +504,8 @@ export function AppRoutes() {
               so every guest silently uploaded to the default event. */}
           <Route path="/join/:code" element={titled('join', <JoinPage />)} />
           <Route path="/e/:slug/upload" element={titled('upload', <GuestUploadPage />)} />
+          {/* The rehearsal's phone (spec 38): the host's helper sends the one test photograph. */}
+          <Route path="/e/:slug/test" element={titled('guestTest', <GuestTestPage />)} />
           <Route path="/e/:slug/photos" element={titled('feed', <GuestFeedPage />)} />
           <Route path="/e/:slug" element={<EventFrontDoor />} />
           {/* The guest's own dead ends, answered on the guest's own surface.
@@ -656,6 +663,11 @@ export function AppRoutes() {
                 <Route
                   path="/admin/events/:slug/settings/ambiance"
                   element={titled('customAmbiance', <CustomAmbiancePage />)}
+                />
+                {/* "Tester mon événement": the rehearsal's guide (spec 38). */}
+                <Route
+                  path="/admin/events/:slug/test"
+                  element={titled('eventTest', <EventTestPage />)}
                 />
                 <Route
                   path="/admin/events/:slug/print"

@@ -78,6 +78,16 @@ const manyPhotos = (count: number): readonly WallItemDto[] =>
   Array.from({ length: count }, (_unused, index) => photo(`photo-${index + 1}`))
 
 describe('GuestFeedPage', () => {
+  it('never says it is the room, so the rehearsal’s photograph is never in a guest’s feed (spec 38)', async () => {
+    havingJoined()
+    const api = withWall([photo('a')])
+    renderFeed(api)
+
+    await screen.findAllByRole('img')
+
+    expect(api.wall).toHaveBeenCalledWith(SLUG, expect.any(AbortSignal))
+  })
+
   it('shows the photographs the wall shows, in the wall’s order, whole and described', async () => {
     havingJoined()
     renderFeed(withWall([photo('b', { caption: 'Les confettis' }), photo('a', { caption: null })]))

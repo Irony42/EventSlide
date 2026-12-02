@@ -1148,6 +1148,12 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   acknowledgePreparation: vi.fn(async (_slug: string, key) => ({ key })),
   dismissPreparation: vi.fn(async () => undefined),
   reopenPreparation: vi.fn(async () => undefined),
+  startTestSession: vi.fn(async () => ({
+    link: 'http://localhost:4300/join/H7K2QM?test=the-key',
+    token: 'the-key',
+    expiresAt: '2026-12-02T18:20:00.000Z',
+  })),
+  endTestSession: vi.fn(async () => undefined),
   // No archive yet: the server's own answer, so a test of the band states only what it cares about.
   albumExport: vi.fn(async (): Promise<AlbumExportDto> => {
     throw new ApiError(404, 'export.notFound')

@@ -449,6 +449,16 @@ export const es: UiText = {
     'auth.secondFactorNotEnrolled': 'La verificación en dos pasos no está activa en esta cuenta.',
     'feature.unavailable': 'Esta función no está disponible en este servidor.',
 
+    // The rehearsal (spec 38).
+    'preparation.keyInvalid': 'Ese paso de la preparación no existe.',
+    'preparation.testNotAllowed':
+      'La prueba solo es posible en un evento en preparación o abierto.',
+    'preparation.testTokenInvalid':
+      'Este enlace de prueba ha caducado. Empiece de nuevo desde la página de su evento.',
+    'preparation.testAlreadySent':
+      'Ya se envió una foto de prueba. Empiece de nuevo desde la página de su evento para enviar otra.',
+    'preparation.testSingleFile': 'La prueba admite una sola foto a la vez.',
+
     'event.notFound': 'Este código no corresponde a ninguna fiesta abierta.',
     'event.notAcceptingUploads': 'Esta fiesta ya no acepta fotos.',
     'event.quotaExceeded': 'La fiesta ha alcanzado su capacidad. Avise al organizador.',
@@ -1878,6 +1888,7 @@ export const es: UiText = {
     openHint:
       'Todos los que tengan el código QR podrán enviar fotos. Ya no se podrá volver al borrador.',
     wallDraftHint: 'Se encenderá sola en cuanto el evento se abra a los invitados',
+    wallDraftHintOwner: 'Para ver la pantalla antes de la apertura, inicie «Probar mi evento»',
     codeRotatedAction: 'Imprimir el nuevo QR',
     afterShare: 'Compartir el álbum',
     nowDraftEyebrow: 'Antes de la fiesta',
@@ -4323,6 +4334,78 @@ export const es: UiText = {
     review: 'Revisar la lista',
     remaining: (count: number) =>
       count === 1 ? 'Queda 1 cosa por revisar' : `Quedan ${count} cosas por revisar`,
+    testLink: 'Probar mi evento',
+    wallBanner: 'Modo preparación: los invitados aún no pueden enviar fotos',
+    testPill: 'Prueba',
+    test: {
+      title: 'Probar mi evento',
+      intro:
+        'Un ensayo general: una foto de prueba real recorre el camino real (código QR, moderación, pantalla) y luego se borra sin dejar rastro.',
+      unavailable: 'La prueba solo es posible en un evento en preparación o abierto.',
+      back: 'Volver al evento',
+      moderatorOnly: 'La prueba está reservada a quien organiza el evento.',
+      starting: 'Preparando la prueba…',
+      stepName: (n: number) => `Paso ${n}`,
+      wallTitle: 'Abra la pantalla en un monitor',
+      wallSeen: 'La pantalla está abierta en un monitor.',
+      wallOpen: 'Abrir la pantalla',
+      wallCopy: 'Copiar el enlace de la pantalla',
+      wallCopied: 'Enlace de la pantalla copiado',
+      wallPhoneHint:
+        'Un teléfono no es la pantalla: envíe este enlace al ordenador que hará de pantalla.',
+      wallNeedsTest:
+        'La pantalla de un evento en preparación solo se abre durante una prueba: empiécela primero.',
+      liveAutoWarning:
+        'Su evento está abierto y la moderación es automática: la foto de prueba aparecerá en la pantalla pública, delante de todos, hasta que termine.',
+      sendTitle: 'Envíe una foto con su teléfono',
+      start: 'Empezar la prueba',
+      restart: 'Empezar de nuevo',
+      scan: 'Escanee este código con su teléfono.',
+      openOnPhone: 'Abrir el enlace de invitado en este teléfono',
+      copyInvite: 'Copiar el enlace de invitado',
+      inviteCopied: 'Enlace de invitado copiado',
+      privateWindow:
+        '¿Sin teléfono a mano? Abra este enlace en una ventana privada o en otro navegador.',
+      erasedNotice:
+        'Esta foto es una prueba. Se borrará en cuanto termine y nunca aparecerá en el álbum, el libro ni las estadísticas.',
+      validUntil: (when: string) => `Este enlace es válido hasta las ${when}.`,
+      qrLabel: 'Código QR del enlace de prueba',
+      linkLost:
+        'Hay una prueba en curso, pero su enlace solo se muestra una vez. Empiece de nuevo para obtener otro.',
+      moderationTitle: 'Véala pasar por la moderación',
+      waitingPhoto: 'Esperando su foto…',
+      pendingPhoto: 'La foto espera su decisión. Es lo que verán sus moderadores.',
+      validate: 'Aprobar la foto de prueba',
+      publishedPhoto: 'Está publicada.',
+      autoPublished: 'La moderación es automática: la foto se publica directamente.',
+      rejectedPhoto: 'La rechazó. La prueba termina aquí: no llegará a la pantalla.',
+      lookTitle: 'Mire la pantalla',
+      needWall: 'Abra primero la pantalla.',
+      notYetOnWall: 'La foto aún no está en la pantalla.',
+      onWall: 'Su foto está en la pantalla. ¿La ve?',
+      yes: 'Sí, todo funciona',
+      no: 'No, no la veo',
+      causesTitle: 'Las causas más habituales',
+      causeOtherEvent: 'La pantalla está abierta en otro evento.',
+      causeSleeping: 'La pestaña de la pantalla está dormida: tráigala al frente un momento.',
+      causeBlocker: 'Un bloqueador de contenido impide que la pantalla se actualice.',
+      abandon: 'Borrar y abandonar',
+      eraseTest: 'Borrar la prueba',
+      newLink: 'Nuevo enlace',
+      finished:
+        'Prueba terminada. La foto de prueba está borrada: no queda rastro en el álbum, el libro ni las estadísticas.',
+      abandoned: 'Prueba abandonada. La foto de prueba está borrada.',
+    },
+    guest: {
+      banner: 'Foto de prueba: se borrará',
+      title: 'Envíe su foto de prueba',
+      intro: 'Elija una foto. Llegará a la pantalla del evento y luego se borrará.',
+      pick: 'Elegir una foto',
+      sending: 'Enviando…',
+      sent: 'Foto enviada. Mire la pantalla de quien organiza la prueba: puede cerrar esta página.',
+      joining: 'Abriendo la prueba…',
+      retry: 'Reintentar',
+    },
   },
 
   eventMenu: {
@@ -4437,6 +4520,8 @@ export const es: UiText = {
     appearance: 'Apariencia del evento',
     print: 'Tarjetas de mesa y cartel',
     eventBook: 'Libro de fotos',
+    eventTest: 'Probar mi evento',
+    guestTest: 'Foto de prueba',
     join: 'Únase a la fiesta',
     upload: 'Envío de fotos',
     feed: 'Fotos de la velada',
