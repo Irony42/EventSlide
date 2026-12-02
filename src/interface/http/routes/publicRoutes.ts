@@ -1,7 +1,8 @@
 import { Router } from 'express'
 import { asyncHandler } from '../middleware/asyncHandler'
 import { withPublicEvent } from '../middleware/scope'
-import { GUEST_COOKIE, resolvePublicEvent } from '../middleware/authz'
+import { GUEST_COOKIE, TEST_GUEST_COOKIE, resolvePublicEvent } from '../middleware/authz'
+import { TEST_SESSION_MS } from '../../../domain/preparation/testSession'
 import { joinLimiter } from '../middleware/rateLimit'
 import {
   toJoinTargetDto,
@@ -90,7 +91,10 @@ export const publicRoutes = ({ deps, usecases, presenter }: PublicRouteDeps): Ro
     joinCodeLimiter,
     asyncHandler(async (req, res) => {
       const body = joinBody.parse(req.body)
-      const presented: unknown = req.cookies?.[GUEST_COOKIE]
+      // The rehearsal's arrival reads and sets its own cookie and never `es_guest` (spec 38): a phone that is
+      // already a real guest keeps that identity.
+      const rehearsing = body.testToken !== undefined
+      const presented: unknown = req.cookies?.[rehearsing ? TEST_GUEST_COOKIE : GUEST_COOKIE]
 
       const result = await usecases.joinEvent({
         joinCode: body.joinCode,
@@ -106,7 +110,7 @@ export const publicRoutes = ({ deps, usecases, presenter }: PublicRouteDeps): Ro
       })
 
       sendResult(res, result, (response, joined) => {
-        response.cookie(GUEST_COOKIE, joined.token, {
+        response.cookie(rehearsing ? TEST_GUEST_COOKIE : GUEST_COOKIE, joined.token, {
           // A bearer credential for one event. No script needs to read it, and
           // `SameSite=Lax` still lets the guest arrive from a QR scan — the normal entry
           // path here, not the exception.
@@ -114,7 +118,8 @@ export const publicRoutes = ({ deps, usecases, presenter }: PublicRouteDeps): Ro
           sameSite: 'lax',
           secure: deps.config.secureCookie,
           path: '/',
-          maxAge: GUEST_COOKIE_MAX_AGE_MS,
+          // The rehearsal's lives as long as its session at most, not a night.
+          maxAge: rehearsing ? TEST_SESSION_MS : GUEST_COOKIE_MAX_AGE_MS,
         })
 
         const dto: JoinResponseDto = {

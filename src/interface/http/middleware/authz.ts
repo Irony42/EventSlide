@@ -578,7 +578,10 @@ export const requireGuest = (
   options: { readonly allowRevoked?: boolean; readonly allowTest?: boolean } = {},
 ): RequestHandler =>
   asyncHandler(async (req, res, next) => {
-    const token = guestTokenOf(req)
+    // The rehearsal's upload names itself with its header: its guest holds its own cookie. Anything else is
+    // a real guest's and reads `es_guest` alone.
+    const rehearsing = options.allowTest === true && req.get('x-test-token') !== undefined
+    const token = (rehearsing ? testGuestTokenOf(req) : undefined) ?? guestTokenOf(req)
     if (token === undefined) {
       sendError(res, DomainError.unauthenticated('auth.required'))
       return
@@ -603,6 +606,19 @@ export const requireGuest = (
   })
 
 export const GUEST_COOKIE = 'es_guest'
+
+/**
+ * The rehearsal's guest's own cookie (spec 38). It never touches `es_guest`: a host's phone that is already a
+ * real guest of a live event keeps that identity, and the rehearsal's token lives minutes, not a night. It is
+ * read only where a test guest is allowed (the upload, with the rehearsal's header) and by the rehearsal's own
+ * arrival; every other route reads `es_guest` alone, so this cookie is never a real guest.
+ */
+export const TEST_GUEST_COOKIE = 'es_guest_test'
+
+export const testGuestTokenOf = (req: Request): string | undefined => {
+  const raw: unknown = req.cookies?.[TEST_GUEST_COOKIE]
+  return typeof raw === 'string' && raw.length > 0 ? raw : undefined
+}
 
 /**
  * The raw `es_guest` cookie, or `undefined` when the request carries none or an empty one.

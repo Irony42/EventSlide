@@ -1817,11 +1817,26 @@ describe('the rehearsal’s public surface (spec 38)', () => {
     expect([lookup.status, join.status]).toEqual([400, 400])
   })
 
-  it('answers a key on a box with no rehearsal wired as a link that is gone, 410', async () => {
+  it('answers a bad key on a draft exactly as an unknown code, on the lookup and on the join', async () => {
+    const { subject } = world()
+
+    const lookup = await request(subject.app).get('/api/join/D3M41N').query({ testToken: 'a-key' })
+    const join = await request(subject.app)
+      .post('/api/join')
+      .send({ joinCode: 'D3M41N', testToken: 'a-key' })
+    const unknown = await request(subject.app)
+      .post('/api/join')
+      .send({ joinCode: 'ZZZZZZ', testToken: 'a-key' })
+
+    expect([lookup.status, join.status, unknown.status]).toEqual([404, 404, 404])
+    expect(join.body).toEqual(unknown.body)
+  })
+
+  it('answers a bad key on a live event as a link that is gone, 410', async () => {
     const { subject } = world()
 
     const response = await request(subject.app)
-      .get('/api/join/D3M41N')
+      .get('/api/join/H7K2QM')
       .query({ testToken: 'a-key' })
 
     expect([response.status, response.body.error.code]).toEqual([

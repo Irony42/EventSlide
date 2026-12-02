@@ -191,17 +191,40 @@ describe('joinEvent: the rehearsal', () => {
     ['a wrong key', 'wrong'],
     ['an empty key', ''],
     ['a key longer than any this box mints', 'x'.repeat(129)],
-  ])('refuses %s as a link that is gone, and creates no guest', async (_name, testToken) => {
-    seed()
+  ])(
+    'refuses %s of a live event as a link that is gone, and creates no guest',
+    async (_name, testToken) => {
+      seed({ status: 'live' })
 
-    const result = await join({ joinCode: CODE, testToken })
+      const result = await join({ joinCode: CODE, testToken })
 
-    expect(!result.ok && [result.error.kind, result.error.code]).toEqual([
-      'gone',
-      'preparation.testTokenInvalid',
-    ])
-    expect(await guests.findTest(EVENT)).toBeNull()
-  })
+      expect(!result.ok && [result.error.kind, result.error.code]).toEqual([
+        'gone',
+        'preparation.testTokenInvalid',
+      ])
+      expect(await guests.findTest(EVENT)).toBeNull()
+    },
+  )
+
+  it.each([
+    ['a wrong key', 'wrong'],
+    ['an empty key', ''],
+    ['a key longer than any this box mints', 'x'.repeat(129)],
+  ])(
+    'refuses %s of a draft as an unknown code does: the same 404, no oracle',
+    async (_name, testToken) => {
+      seed()
+
+      const result = await join({ joinCode: CODE, testToken })
+      const unknown = await join({ joinCode: 'ZZZZZZ', testToken })
+
+      expect(!result.ok && [result.error.kind, result.error.code]).toEqual(
+        !unknown.ok ? [unknown.error.kind, unknown.error.code] : null,
+      )
+      expect(code(result)).toBe('event.notFound')
+      expect(await guests.findTest(EVENT)).toBeNull()
+    },
+  )
 
   it('refuses a rehearsal guest the host revoked: the same refusal as any revoked guest', async () => {
     seed()
@@ -228,16 +251,18 @@ describe('joinEvent: the rehearsal', () => {
 
     clock.advance(1)
 
-    expect(code(await join({ joinCode: CODE, testToken: KEY }))).toBe(
-      'preparation.testTokenInvalid',
-    )
+    expect(code(await join({ joinCode: CODE, testToken: KEY }))).toBe('event.notFound')
   })
 
-  it('refuses the key of another event, and an event with no session', async () => {
+  it('refuses the key of another event, and an event with no session: a 404 for a draft, a 410 for a live one', async () => {
     seed()
     events.seed(anEvent({ id: OTHER, slug: 'gala', joinCode: 'R40T9W', status: 'draft' }))
+    events.seed(
+      anEvent({ id: asEventId('event-3'), slug: 'live', joinCode: 'L1V3AB', status: 'live' }),
+    )
 
-    expect(code(await join({ joinCode: 'R40T9W', testToken: KEY }))).toBe(
+    expect(code(await join({ joinCode: 'R40T9W', testToken: KEY }))).toBe('event.notFound')
+    expect(code(await join({ joinCode: 'L1V3AB', testToken: KEY }))).toBe(
       'preparation.testTokenInvalid',
     )
   })
@@ -258,8 +283,11 @@ describe('joinEvent: the rehearsal', () => {
     expect(code(await join({ joinCode: 'ZZZZZZ', testToken: KEY }))).toBe('event.notFound')
   })
 
-  it('is refused as a gone link by a box with no rehearsal wired', async () => {
-    seed()
+  it.each([
+    ['draft', 'event.notFound'],
+    ['live', 'preparation.testTokenInvalid'],
+  ] as const)('is refused on a %s by a box with no rehearsal wired', async (status, expected) => {
+    seed({ status })
     const bare = makeJoinEvent({
       events,
       clients: new FakeClientRepository(),
@@ -271,9 +299,7 @@ describe('joinEvent: the rehearsal', () => {
       operatorName: null,
     })
 
-    expect(code(await bare({ joinCode: CODE, testToken: KEY }))).toBe(
-      'preparation.testTokenInvalid',
-    )
+    expect(code(await bare({ joinCode: CODE, testToken: KEY }))).toBe(expected)
   })
 
   it('leaves a real guest’s join to a draft refused, with or without a stale key in the request', async () => {
@@ -328,8 +354,8 @@ describe('resolveJoinCode: the rehearsal’s link', () => {
   it.each([
     ['a wrong key', 'wrong'],
     ['an expired key', KEY],
-  ])('refuses %s, 410', async (name, testToken) => {
-    seed()
+  ])('refuses %s of a live event, 410', async (name, testToken) => {
+    seed({ status: 'live' })
     if (name === 'an expired key') clock.advance(TEST_SESSION_MS)
 
     const result = await resolve()({ code: CODE, testToken })
@@ -337,6 +363,21 @@ describe('resolveJoinCode: the rehearsal’s link', () => {
     expect(!result.ok && [result.error.kind, result.error.code]).toEqual([
       'gone',
       'preparation.testTokenInvalid',
+    ])
+  })
+
+  it.each([
+    ['a wrong key', 'wrong'],
+    ['an expired key', KEY],
+  ])('refuses %s of a draft as an unknown code, 404', async (name, testToken) => {
+    seed()
+    if (name === 'an expired key') clock.advance(TEST_SESSION_MS)
+
+    const result = await resolve()({ code: CODE, testToken })
+
+    expect(!result.ok && [result.error.kind, result.error.code]).toEqual([
+      'notFound',
+      'event.notFound',
     ])
   })
 
@@ -351,11 +392,14 @@ describe('resolveJoinCode: the rehearsal’s link', () => {
     },
   )
 
-  it('is refused as gone by a box with no rehearsal wired', async () => {
-    seed()
+  it.each([
+    ['draft', 'event.notFound'],
+    ['live', 'preparation.testTokenInvalid'],
+  ] as const)('is refused on a %s by a box with no rehearsal wired', async (status, expected) => {
+    seed({ status })
 
     const result = await makeResolveJoinCode({ events })({ code: CODE, testToken: KEY })
 
-    expect(!result.ok && result.error.code).toBe('preparation.testTokenInvalid')
+    expect(!result.ok && result.error.code).toBe(expected)
   })
 })
