@@ -1,0 +1,377 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Route, Routes } from 'react-router-dom'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { EventLayout } from '../../features/admin/eventLayout/EventLayout'
+import { ApiError } from '../../lib/http'
+import { fr } from '../../lib/i18n/fr'
+import { FakeEventSource } from '../../testing/fakeEventSource'
+import {
+  aModerationPhoto,
+  aWallRemote,
+  anAnnouncement,
+  anEventDto,
+  eventSettings,
+  fakeApi,
+  renderWithProviders,
+} from '../../testing/renderWithProviders'
+import type {
+  AnnouncementDto,
+  EventDto,
+  HostChallengeResponse,
+  WallRemoteResponseDto,
+} from '../../lib/api/dto'
+import { WallRemotePage } from './WallRemotePage'
+
+const copy = fr.wallRemote
+const NOW = Date.parse('2026-06-20T21:00:00.000Z')
+const iso = (seconds: number): string => new Date(NOW + seconds * 1000).toISOString()
+const remoteAt = (overrides: Partial<WallRemoteResponseDto> = {}) =>
+  aWallRemote({ serverNowMs: NOW, ...overrides })
+
+const lea = aModerationPhoto({ id: 'a', status: 'published', authorName: 'Léa' })
+
+interface Setup {
+  readonly event?: Partial<EventDto>
+  readonly remote?: WallRemoteResponseDto
+  readonly announcements?: readonly AnnouncementDto[]
+  readonly challenge?: HostChallengeResponse
+  readonly api?: Parameters<typeof fakeApi>[0]
+}
+
+const renderRemote = (setup: Setup = {}) => {
+  const api = fakeApi({
+    getEvent: vi.fn(async () => anEventDto({ status: 'live', ...setup.event })),
+    wallRemote: vi.fn(async () => setup.remote ?? remoteAt()),
+    moderationQueue: vi.fn(async () => ({ items: [lea], pendingCount: 0, nextCursor: null })),
+    listAnnouncements: vi.fn(async () => ({
+      announcements: [...(setup.announcements ?? [])],
+      serverNowMs: NOW,
+    })),
+    getChallenge: vi.fn(
+      async () => setup.challenge ?? { serverNowMs: NOW, challenge: null, recent: [] },
+    ),
+    ...setup.api,
+  })
+  renderWithProviders(
+    <Routes>
+      <Route element={<EventLayout />}>
+        <Route path="/admin/events/:slug/remote" element={<WallRemotePage />} />
+      </Route>
+    </Routes>,
+    { api, route: '/admin/events/camille-et-sacha/remote' },
+  )
+  return api
+}
+
+const banner = () => screen.findByRole('status', { name: '' }).catch(() => null)
+
+beforeEach(() => {
+  FakeEventSource.reset()
+  vi.stubGlobal('EventSource', FakeEventSource)
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW })
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+/** The banner's text: the first live region that holds the state lines. */
+const bannerText = async (): Promise<string> => {
+  await screen.findByRole('heading', { level: 1, name: copy.title })
+  await screen.findByRole('button', { name: new RegExp(`${copy.pause}|${copy.resume}`) })
+  const regions = screen.getAllByRole('status')
+  return regions.map((region) => region.textContent ?? '').join(' | ')
+}
+
+describe('the remote page: status banner', () => {
+  it('says the wall is playing', async () => {
+    renderRemote()
+    expect(await bannerText()).toContain(copy.status.running)
+    void banner
+  })
+
+  it('says since when the wall is paused', async () => {
+    renderRemote({ remote: remoteAt({ paused: true, pausedAt: iso(-300) }) })
+    expect(await bannerText()).toMatch(/Le mur est en pause depuis \d/)
+  })
+
+  it('says which photograph is on screen and the seconds left, on the server’s clock', async () => {
+    renderRemote({ remote: remoteAt({ featured: { photoId: 'a', until: iso(24) } }) })
+    expect(await bannerText()).toContain('Photo de Léa à l’écran · encore 24 s')
+  })
+
+  it('says when the QR card comes back', async () => {
+    renderRemote({ remote: remoteAt({ qrHiddenUntil: iso(600) }) })
+    expect(await bannerText()).toMatch(/Carte QR masquée · revient à \d/)
+  })
+
+  it('judges a deadline on the server’s clock, whatever this machine’s says', async () => {
+    // The server says it is 21:00:00 and the featuring ends at 21:00:24: 24 s left, though this
+    // machine (frozen at 21:00:00) is told the answer arrived at the same instant.
+    renderRemote({ remote: remoteAt({ featured: { photoId: 'a', until: iso(24) } }) })
+    expect(await bannerText()).toContain('encore 24 s')
+  })
+})
+
+describe('the remote page: pause', () => {
+  it('toggles with the state the server answered, under its full names', async () => {
+    const user = userEvent.setup()
+    const api = renderRemote()
+    const pause = await screen.findByRole('button', { name: copy.pause })
+    expect(pause).toHaveAttribute('aria-pressed', 'false')
+
+    await user.click(pause)
+    expect(api.pauseWallRemote).toHaveBeenCalledWith('camille-et-sacha')
+    const resume = await screen.findByRole('button', { name: copy.resume })
+    expect(resume).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(resume)
+    expect(api.resumeWallRemote).toHaveBeenCalledWith('camille-et-sacha')
+    expect(await screen.findByRole('button', { name: copy.pause })).toBeVisible()
+  })
+
+  it('shows a pause another phone set, as soon as the stream says so', async () => {
+    const api = renderRemote()
+    await screen.findByRole('button', { name: copy.pause })
+    vi.mocked(api.wallRemote).mockResolvedValue(remoteAt({ paused: true, pausedAt: iso(-1) }))
+    for (const stream of FakeEventSource.instances) stream.emitSignal('wall.remoteChanged')
+    expect(await screen.findByRole('button', { name: copy.resume })).toBeVisible()
+    expect(api.wallRemote).toHaveBeenCalledTimes(2)
+  })
+
+  it('has no way to extend or to resume by itself', async () => {
+    renderRemote({ remote: remoteAt({ paused: true, pausedAt: iso(-86_400) }) })
+    await screen.findByRole('button', { name: copy.resume })
+    expect(screen.queryByText(/prolonger/i)).toBeNull()
+  })
+})
+
+describe('the remote page: put a photo in front', () => {
+  it('opens a sheet with the photograph, 30 s by default, and sends the chosen length', async () => {
+    const user = userEvent.setup()
+    const api = renderRemote()
+    await user.click(await screen.findByRole('button', { name: copy.featurePhoto('Léa') }))
+
+    const sheet = await screen.findByRole('dialog', { name: copy.sheetTitle })
+    expect(within(sheet).getByText(copy.sheetBy('Léa'))).toBeVisible()
+    expect(within(sheet).getByRole('radio', { name: copy.duration30 })).toBeChecked()
+
+    await user.click(within(sheet).getByRole('radio', { name: copy.duration60 }))
+    await user.click(within(sheet).getByRole('button', { name: copy.putOnScreen }))
+
+    expect(api.featureWallPhoto).toHaveBeenCalledWith('camille-et-sacha', {
+      photoId: 'a',
+      seconds: 60,
+    })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('sends 30 seconds when the length is left alone', async () => {
+    const user = userEvent.setup()
+    const api = renderRemote()
+    await user.click(await screen.findByRole('button', { name: copy.featurePhoto('Léa') }))
+    await user.click(await screen.findByRole('button', { name: copy.putOnScreen }))
+    expect(api.featureWallPhoto).toHaveBeenCalledWith('camille-et-sacha', {
+      photoId: 'a',
+      seconds: 30,
+    })
+  })
+
+  it('offers “jusqu’à ce que je la retire” as the longest length the server accepts', async () => {
+    const user = userEvent.setup()
+    const api = renderRemote()
+    await user.click(await screen.findByRole('button', { name: copy.featurePhoto('Léa') }))
+    await user.click(await screen.findByRole('radio', { name: copy.durationUntilRemoved }))
+    await user.click(screen.getByRole('button', { name: copy.putOnScreen }))
+    expect(api.featureWallPhoto).toHaveBeenCalledWith('camille-et-sacha', {
+      photoId: 'a',
+      seconds: 600,
+    })
+  })
+
+  it('says why a photograph that is not on the wall was refused, and keeps the sheet open', async () => {
+    const user = userEvent.setup()
+    renderRemote({
+      api: {
+        featureWallPhoto: vi.fn(() => Promise.reject(new ApiError(409, 'wallRemote.notOnWall'))),
+      },
+    })
+    await user.click(await screen.findByRole('button', { name: copy.featurePhoto('Léa') }))
+    await user.click(await screen.findByRole('button', { name: copy.putOnScreen }))
+
+    const sheet = await screen.findByRole('dialog', { name: copy.sheetTitle })
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent(
+      fr.errors['wallRemote.notOnWall'],
+    )
+  })
+
+  it('removes the photograph from the front from the banner', async () => {
+    const user = userEvent.setup()
+    const api = renderRemote({ remote: remoteAt({ featured: { photoId: 'a', until: iso(24) } }) })
+    await user.click(await screen.findByRole('button', { name: copy.clearFeatured }))
+    expect(api.clearWallFeatured).toHaveBeenCalledWith('camille-et-sacha')
+  })
+
+  it('offers to remove it from the sheet of the photograph that is in front', async () => {
+    const user = userEvent.setup()
+    const api = renderRemote({ remote: remoteAt({ featured: { photoId: 'a', until: iso(24) } }) })
+    await user.click(await screen.findByRole('button', { name: copy.featurePhoto('Léa') }))
+    const sheet = await screen.findByRole('dialog', { name: copy.sheetTitle })
+    await user.click(within(sheet).getByRole('button', { name: copy.clearFeatured }))
+    expect(api.clearWallFeatured).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers no remove button when nothing is in front', async () => {
+    renderRemote()
+    await screen.findByRole('button', { name: copy.pause })
+    expect(screen.queryByRole('button', { name: copy.clearFeatured })).toBeNull()
+  })
+})
+
+describe('the remote page: the QR card', () => {
+  it('hides the card, then shows it again from the state the server answered', async () => {
+    const user = userEvent.setup()
+    const api = renderRemote({
+      api: { hideWallQr: vi.fn(async () => remoteAt({ qrHiddenUntil: iso(600) })) },
+    })
+    await user.click(await screen.findByRole('button', { name: copy.hideQr }))
+    expect(api.hideWallQr).toHaveBeenCalledWith('camille-et-sacha')
+    await user.click(await screen.findByRole('button', { name: copy.showQr }))
+    expect(api.showWallQr).toHaveBeenCalledWith('camille-et-sacha')
+  })
+
+  it('says a running challenge keeps the card visible, with no button', async () => {
+    renderRemote({
+      remote: remoteAt({ qrHiddenUntil: iso(600) }),
+      challenge: {
+        serverNowMs: NOW,
+        recent: [],
+        challenge: {
+          id: 'c',
+          missionId: null,
+          prompt: 'Un selfie',
+          startedAt: iso(-10),
+          endsAt: iso(60),
+          state: 'running',
+          answers: 0,
+        },
+      },
+    })
+    expect(await screen.findByText(copy.qrChallenge, { normalizer: (text) => text })).toBeVisible()
+    expect(screen.queryByRole('button', { name: copy.hideQr })).toBeNull()
+    expect(screen.queryByRole('button', { name: copy.showQr })).toBeNull()
+  })
+
+  it('says the settings hid the card, and links to them for the owner only', async () => {
+    const hidden = { settings: eventSettings({ wall: { qrVisible: false } }) }
+    renderRemote({ event: { ...hidden, role: 'owner' } })
+    expect(await screen.findByText(copy.qrSettingOff)).toBeVisible()
+    expect(screen.getByRole('link', { name: copy.qrSettingLink })).toBeVisible()
+    expect(screen.queryByRole('button', { name: copy.hideQr })).toBeNull()
+  })
+
+  it('does not link a moderator to the owner’s settings', async () => {
+    renderRemote({
+      event: { role: 'moderator', settings: eventSettings({ wall: { qrVisible: false } }) },
+    })
+    expect(await screen.findByText(copy.qrSettingOff)).toBeVisible()
+    expect(screen.queryByRole('link', { name: copy.qrSettingLink })).toBeNull()
+  })
+})
+
+describe('the remote page: announcements', () => {
+  const card = anAnnouncement({
+    id: 'card',
+    text: 'Le gâteau',
+    at: iso(-5),
+    durationSeconds: 30,
+    countdownSeconds: 0,
+  })
+
+  it('cuts one that is on screen', async () => {
+    const user = userEvent.setup()
+    const api = renderRemote({ announcements: [card] })
+    await user.click(await screen.findByRole('button', { name: copy.cutAnnouncement }))
+    expect(api.endAnnouncement).toHaveBeenCalledWith('camille-et-sacha', 'card')
+  })
+
+  it('cuts one during its countdown, before it appears', async () => {
+    const user = userEvent.setup()
+    const counting = anAnnouncement({
+      id: 'cake',
+      text: 'Le gâteau',
+      at: iso(20),
+      countdownSeconds: 60,
+      durationSeconds: 30,
+    })
+    const api = renderRemote({ announcements: [counting] })
+    await user.click(await screen.findByRole('button', { name: copy.cutAnnouncement }))
+    expect(api.endAnnouncement).toHaveBeenCalledWith('camille-et-sacha', 'cake')
+  })
+
+  it('offers “Lancer maintenant” on the next ones, and launches', async () => {
+    const user = userEvent.setup()
+    const next = anAnnouncement({ id: 'n1', text: 'Discours', at: iso(900) })
+    const api = renderRemote({ announcements: [next] })
+    await user.click(await screen.findByRole('button', { name: copy.launchNow }))
+    expect(api.launchAnnouncement).toHaveBeenCalledWith('camille-et-sacha', 'n1')
+  })
+
+  it('disables “Lancer maintenant” with its reason only for the kind that is on screen', async () => {
+    renderRemote({
+      announcements: [
+        card,
+        anAnnouncement({ id: 'n1', text: 'Discours', kind: 'fullscreen', at: iso(900) }),
+        anAnnouncement({ id: 'n2', text: 'Buffet', kind: 'discreet', at: iso(1_200) }),
+      ],
+    })
+    const buttons = await screen.findAllByRole('button', { name: copy.launchNow })
+    expect(buttons).toHaveLength(2)
+    expect(buttons[0]).toBeDisabled()
+    expect(buttons[0]).toHaveAccessibleDescription(copy.launchBlocked)
+    expect(buttons[1]).toBeEnabled()
+  })
+
+  it('links to the Annonces page and offers no form', async () => {
+    renderRemote()
+    const link = await screen.findByRole('link', { name: copy.writeAnnouncement })
+    expect(link).toHaveAttribute('href', '/admin/events/camille-et-sacha/announcements')
+    expect(screen.queryByRole('textbox')).toBeNull()
+  })
+})
+
+describe('the remote page: the rest', () => {
+  it('draws the removal block of spec 39 as it is', async () => {
+    renderRemote()
+    expect(await screen.findByRole('region', { name: fr.removeFromScreen.title })).toBeVisible()
+  })
+
+  it.each(['draft', 'closed', 'archived'] as const)(
+    'says it serves the evening and draws no button in a %s event',
+    async (status) => {
+      const api = renderRemote({ event: { status } })
+      expect(await screen.findByText(copy.notLive)).toBeVisible()
+      expect(screen.queryByRole('button', { name: copy.pause })).toBeNull()
+      expect(screen.queryByRole('button', { name: copy.featurePhoto('Léa') })).toBeNull()
+      expect(api.wallRemote).not.toHaveBeenCalled()
+    },
+  )
+
+  it('says a refusal in words and asks the server again', async () => {
+    const user = userEvent.setup()
+    const api = renderRemote({
+      api: {
+        pauseWallRemote: vi.fn(() => Promise.reject(new ApiError(409, 'wallRemote.eventNotOpen'))),
+      },
+    })
+    await user.click(await screen.findByRole('button', { name: copy.pause }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(fr.errors['wallRemote.eventNotOpen'])
+    await waitFor(() => expect(api.wallRemote).toHaveBeenCalledTimes(2))
+  })
+
+  it('offers a retry when the first read fails', async () => {
+    renderRemote({ api: { wallRemote: vi.fn(() => Promise.reject(new ApiError(500, 'unknown'))) } })
+    expect(await screen.findByRole('button', { name: fr.app.retry })).toBeVisible()
+  })
+})
