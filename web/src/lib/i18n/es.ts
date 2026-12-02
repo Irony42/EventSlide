@@ -4316,12 +4316,13 @@ export const es: UiText = {
     next: 'Siguiente paso',
     continue: 'Continuar',
     seeAll: 'Ver toda la preparación',
+    otherSteps: 'Otros pasos',
     why: {
       schedule: 'La fecha marca el resto: invitaciones, apertura y cierre automáticos.',
       appearance: 'Colores, ambiente y logotipo: lo que verán sus invitados y la sala.',
       moderation: 'Decida si las fotos pasan por usted antes de llegar a la pantalla.',
       invitations:
-        'Lugar, mensaje de bienvenida y respuestas en línea. Sus invitados la reciben semanas antes.',
+        'Lugar, mensaje de bienvenida y respuestas en línea. Sus invitados reciben la invitación semanas antes.',
       rsvps: 'Saber quién viene, las dietas, los menús. Se abre con la invitación.',
       print: 'El código QR para las mesas, listo para imprimir.',
       rehearsal: 'Una foto real por el camino real, y luego se borra.',

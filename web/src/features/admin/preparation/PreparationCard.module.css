@@ -115,6 +115,9 @@
 }
 
 .rowLabel {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch-min);
   font-weight: 600;
 }
 
@@ -130,12 +133,22 @@
   color: var(--text-secondary);
 }
 
-.all {
-  display: flex;
+a.hint {
+  display: inline-flex;
   align-items: center;
-  min-height: var(--touch-min);
+  min-block-size: var(--touch-min);
+}
+
+.all {
   margin: 0;
   font-size: var(--text-sm);
+}
+
+.all a,
+.ready a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch-min);
 }
 
 /* Everything is done: one line with the tick and the way back to the list. */

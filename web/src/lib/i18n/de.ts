@@ -4370,6 +4370,7 @@ export const de: UiText = {
     next: 'Nächster Schritt',
     continue: 'Weiter',
     seeAll: 'Ganze Vorbereitung ansehen',
+    otherSteps: 'Weitere Schritte',
     why: {
       schedule:
         'Das Datum bestimmt alles Weitere: Einladungen, automatisches Öffnen und Schließen.',
@@ -4377,7 +4378,7 @@ export const de: UiText = {
       moderation:
         'Entscheiden Sie, ob Fotos erst über Sie laufen, bevor sie auf den Bildschirm kommen.',
       invitations:
-        'Ort, Willkommenstext und Antworten online. Ihre Gäste erhalten sie Wochen vorher.',
+        'Ort, Willkommenstext und Antworten online. Ihre Gäste erhalten die Einladung Wochen vorher.',
       rsvps: 'Wissen, wer kommt, welche Ernährung, welche Menüs. Öffnet sich mit der Einladung.',
       print: 'Der QR-Code für die Tische, druckfertig.',
       rehearsal: 'Ein echtes Foto auf dem echten Weg, danach gelöscht.',

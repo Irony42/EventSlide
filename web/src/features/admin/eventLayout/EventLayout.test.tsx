@@ -58,7 +58,7 @@ const todoLines = (...keys: readonly PreparationKey[]) =>
     doneCount: 0,
     requiredCount: keys.length,
   })
-/** The title of the "Maintenant" card of an owner's draft (spec 41): the moderator's keeps "Tout est prêt ?". */
+/** The title of the "Maintenant" card of an owner's draft (spec 41): the card is headed "Préparer la soirée"; a moderator's keeps the status title. */
 const DRAFT_OWNER_TITLE = fr.preparation.title
 
 /** Testing Library folds every kind of space in rendered text down to a plain one. */

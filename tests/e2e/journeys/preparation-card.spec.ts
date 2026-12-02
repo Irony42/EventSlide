@@ -20,6 +20,10 @@ test('a new draft shows its next step and the other lines, leads to the step’s
   await expect(card.getByRole('heading', { name: 'Préparer la soirée' })).toBeVisible()
   await expect(card.getByText('Prochaine étape')).toBeVisible()
   await expect(card.getByText('0 sur 6')).toBeVisible()
+  // The next step's own title, beside its eyebrow (the line also appears among the rows).
+  await expect(
+    card.getByText('Prochaine étape').locator('..').getByText('Date et heure', { exact: true }),
+  ).toBeVisible()
   await expect(card.getByRole('link', { name: 'Invitations' })).toBeVisible()
   await expect(card.getByRole('link', { name: 'Voir toute la préparation' })).toHaveAttribute(
     'href',

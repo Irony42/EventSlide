@@ -147,8 +147,8 @@ describe('formatEventStart', () => {
 
 describe('formatDayMonth', () => {
   it('writes the day and the month without the year, in the reader order', () => {
-    expect(formatDayMonth('2027-06-07T12:00:00.000Z', 'fr')).toBe('07/06')
-    expect(formatDayMonth('2027-06-07T12:00:00.000Z', 'en')).toBe('06/07')
+    expect(formatDayMonth('2027-06-07T12:00:00.000Z', 'fr')).toBe('7 juin')
+    expect(formatDayMonth('2027-06-07T12:00:00.000Z', 'en')).toBe('Jun 7')
   })
 
   it('says nothing for an instant it cannot read', () => {

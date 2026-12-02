@@ -8,6 +8,8 @@ import {
   cellsOf,
   daysUntil,
   isAgreement,
+  LINE_GLYPH,
+  LINE_PATH,
   lateLines,
   nextItem,
   otherLines,
@@ -192,5 +194,22 @@ describe('preparationHeading', () => {
     )
     expect(heading.title).toBe(fr.preparation.remaining(2))
     expect(heading.eyebrow).toBe(fr.preparation.eyebrowLate)
+  })
+})
+
+describe('the maps of the eight lines', () => {
+  it('gives every line a page and a glyph', () => {
+    const keys = [
+      'schedule',
+      'appearance',
+      'moderation',
+      'invitations',
+      'rsvps',
+      'print',
+      'rehearsal',
+      'moderator',
+    ]
+    expect(Object.keys(LINE_PATH).sort()).toEqual([...keys].sort())
+    expect(Object.keys(LINE_GLYPH).sort()).toEqual([...keys].sort())
   })
 })

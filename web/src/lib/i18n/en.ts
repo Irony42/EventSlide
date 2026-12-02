@@ -4229,11 +4229,13 @@ export const en: UiText = {
     next: 'Next step',
     continue: 'Continue',
     seeAll: 'See the whole checklist',
+    otherSteps: 'Other steps',
     why: {
       schedule: 'The date sets the rest: invitations, automatic opening and closing.',
       appearance: 'Colours, mood and logo: what your guests and the room will see.',
       moderation: 'Decide whether photos go through you before they reach the screen.',
-      invitations: 'Venue, welcome message and online replies. Your guests get it weeks ahead.',
+      invitations:
+        'Venue, welcome message and online replies. Your guests get the invitation weeks ahead.',
       rsvps: 'Know who is coming, the diets, the menus. Opens with the invitation.',
       print: 'The QR code for the tables, ready to print.',
       rehearsal: 'A real photo along the real path, then erased.',

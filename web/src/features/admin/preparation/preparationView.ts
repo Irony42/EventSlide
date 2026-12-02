@@ -70,6 +70,8 @@ export const cellsOf = (data: PreparationDto): readonly Cell[] =>
 /** `going`: the next step and the rest; `late`: the start time passed with lines left; `ready`: all required lines done. */
 export type CardMode = 'going' | 'late' | 'ready'
 
+// `late` ignores `nextKey` on purpose: once the start time has passed there is no "next" step to lead with, the
+// card lists what is still missing and nothing is pushed.
 export const cardMode = (data: PreparationDto): CardMode =>
   data.allDone ? 'ready' : data.collapsed ? 'late' : 'going'
 
