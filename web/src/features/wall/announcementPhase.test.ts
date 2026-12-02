@@ -57,10 +57,8 @@ describe('the phase of a wall announcement', () => {
     })
   })
 
-  it('reads an absent or null cut as none', () => {
+  it('reads a null cut as none', () => {
     expect(wallAnnouncementPhaseAt({ ...announcement, endedAt: null }, AT).phase).toBe('showing')
-    expect(wallAnnouncementPhaseAt({ ...announcement, endedAt: undefined }, AT).phase).toBe(
-      'showing',
-    )
+    expect(wallAnnouncementPhaseAt(announcement, AT).phase).toBe('showing')
   })
 })

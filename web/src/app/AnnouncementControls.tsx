@@ -87,6 +87,7 @@ const phaseOf = (row: AnnouncementDto, serverNowMs: number): AnnouncementState =
       atMs: Date.parse(row.at),
       durationSeconds: row.durationSeconds,
       countdownSeconds: row.countdownSeconds,
+      endedAtMs: row.endedAt == null ? null : Date.parse(row.endedAt),
     },
     serverNowMs,
   ).phase
