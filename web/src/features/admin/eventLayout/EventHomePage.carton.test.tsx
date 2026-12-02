@@ -23,7 +23,8 @@ describe('EventHomePage: the carton header (spec 42)', () => {
 
     const title = await screen.findByRole('heading', { level: 1 })
     expect(title).toHaveTextContent('Camille & Sacha')
-    expect(title.previousElementSibling).toHaveTextContent(/2026/)
+    expect(document.getElementById('event-day')).toHaveTextContent(/2026/)
+    expect(title.previousElementSibling).toBe(document.getElementById('event-day'))
   })
 
   it('draws no day when the host gave no start', async () => {
@@ -31,6 +32,6 @@ describe('EventHomePage: the carton header (spec 42)', () => {
 
     const title = await screen.findByRole('heading', { level: 1 })
     expect(title).toHaveTextContent('Camille & Sacha')
-    expect(title.previousElementSibling?.textContent ?? '').not.toMatch(/\d{4}/)
+    expect(document.getElementById('event-day')).toBeNull()
   })
 })

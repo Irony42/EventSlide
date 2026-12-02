@@ -190,7 +190,9 @@ export function DashboardPage() {
                     <div className={styles['identity']}>
                       <Medallion size="sm" initials={initialsOf(event.name)} />
                       {startOf(event.startsAt, locale) === null ? null : (
-                        <Eyebrow>{startOf(event.startsAt, locale)}</Eyebrow>
+                        <Eyebrow id={`event-day-${event.id}`}>
+                          {startOf(event.startsAt, locale)}
+                        </Eyebrow>
                       )}
                       {/* The card itself is never clickable — 1.0's tile was a `div role="button"` with a
                         nested button inside it. The name is the link, so it has an address and answers

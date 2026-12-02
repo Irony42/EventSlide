@@ -492,8 +492,8 @@ describe('DashboardPage: a client’s limits', () => {
 
       const dated = await screen.findByRole('region', { name: 'Camille & Sacha' })
       const undated = screen.getByRole('region', { name: 'Gala annuel' })
-      expect(dated.querySelector('p')).toHaveTextContent(/2026/)
-      expect(undated.querySelector('p')).toBeNull()
+      expect(dated.querySelector('#event-day-event-1')).toHaveTextContent(/2026/)
+      expect(undated.querySelector('#event-day-event-2')).toBeNull()
       // The medallion is decoration: the name is read once, from the link.
       expect(within(dated).getByRole('heading', { level: 2 })).toHaveTextContent('Camille & Sacha')
     })

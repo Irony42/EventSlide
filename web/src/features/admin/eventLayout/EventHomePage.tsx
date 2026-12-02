@@ -149,7 +149,7 @@ export function EventHomePage() {
       <header className={cx(styles['header'], styles['screenOnly'])}>
         <div className={styles['identity']}>
           <Medallion size="sm" initials={initialsOf(event.name)} />
-          {startDay === null ? null : <Eyebrow>{startDay}</Eyebrow>}
+          {startDay === null ? null : <Eyebrow id="event-day">{startDay}</Eyebrow>}
           <h1 className={styles['title']}>{event.name}</h1>
         </div>
         <div className={styles['facts']}>
