@@ -4288,12 +4288,13 @@ export const it: UiText = {
     next: 'Prossimo passo',
     continue: 'Continua',
     seeAll: 'Vedi tutta la preparazione',
+    otherSteps: 'Altri passi',
     why: {
       schedule: 'La data regola il resto: inviti, apertura e chiusura automatiche.',
       appearance: 'Colori, atmosfera e logo: ciò che vedranno gli ospiti e la sala.',
       moderation: 'Decida se le foto passano da lei prima di arrivare sullo schermo.',
       invitations:
-        'Luogo, messaggio di benvenuto e risposte online. I suoi ospiti la ricevono settimane prima.',
+        'Luogo, messaggio di benvenuto e risposte online. I suoi ospiti ricevono l’invito settimane prima.',
       rsvps: 'Sapere chi viene, le diete, i menù. Si apre con l’invito.',
       print: 'Il codice QR da mettere sui tavoli, pronto da stampare.',
       rehearsal: 'Una vera foto sul vero percorso, poi cancellata.',

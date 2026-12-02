@@ -5016,6 +5016,7 @@ export const fr = {
     next: 'Prochaine étape',
     continue: 'Continuer',
     seeAll: 'Voir toute la préparation',
+    otherSteps: 'Autres étapes',
     why: {
       schedule:
         'La date règle le reste\u00a0: le moment des invitations, de l’ouverture et de la fin de soirée.',
@@ -5023,7 +5024,7 @@ export const fr = {
         'Les couleurs, l’ambiance et le logo\u00a0: ce que verront vos invités et la salle.',
       moderation: 'Décidez si les photos passent par vous avant d’arriver sur l’écran.',
       invitations:
-        'Lieu, mot d’accueil et réponses en ligne. Vos invités la reçoivent des semaines avant.',
+        'Lieu, mot d’accueil et réponses en ligne. Vos invités reçoivent l’invitation des semaines avant.',
       rsvps: 'Savoir qui vient, les régimes, les menus. S’ouvre avec l’invitation.',
       print: 'Le QR code à poser sur les tables, prêt à imprimer.',
       rehearsal: 'Une vraie photo par le vrai chemin, puis effacée.',

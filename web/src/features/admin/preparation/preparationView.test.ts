@@ -9,6 +9,8 @@ import {
   cellsOf,
   daysUntil,
   isAgreement,
+  LINE_GLYPH,
+  LINE_PATH,
   lateLines,
   nextItem,
   otherLines,
@@ -280,5 +282,22 @@ describe('pageBar', () => {
     expect(pageBar(data, 'appearance')?.next?.key).toBe('moderation')
     expect(pageBar(data, 'print')?.next?.key).toBe('schedule')
     expect(pageBar(prep({ items: [item('appearance', 'todo')] }), 'appearance')?.next).toBeNull()
+  })
+})
+
+describe('the maps of the eight lines', () => {
+  it('gives every line a page and a glyph', () => {
+    const keys = [
+      'schedule',
+      'appearance',
+      'moderation',
+      'invitations',
+      'rsvps',
+      'print',
+      'rehearsal',
+      'moderator',
+    ]
+    expect(Object.keys(LINE_PATH).sort()).toEqual([...keys].sort())
+    expect(Object.keys(LINE_GLYPH).sort()).toEqual([...keys].sort())
   })
 })

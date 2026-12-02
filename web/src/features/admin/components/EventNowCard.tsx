@@ -22,7 +22,7 @@ export interface EventNowCardProps {
   readonly albumUrl: string
   readonly onOpenPanel: (panel: PanelDestination) => void
   /**
-   * The owner's checklist of a draft (spec 38): what the server has seen, line by line. Absent for a
+   * The owner's list of a draft (spec 38, shown as the short card of spec 41): what the server has seen, line by line. Absent for a
    * moderator, who prepares nothing and keeps the short list of links that are theirs.
    */
   readonly preparation?: PreparationController
@@ -66,7 +66,7 @@ export function EventNowCard({
   const titleId = useId()
   // An owner's draft whose checklist has answered is titled by where the host stands (spec 41); the rest by the status.
   const { eyebrow, title } =
-    event.status === 'draft' && preparation?.data != null
+    event.status === 'draft' && preparation !== undefined && preparation.data !== null
       ? preparationHeading(preparation.data, t)
       : HEADINGS[event.status](t)
   const tiles = nowTiles({

@@ -136,10 +136,10 @@ export const formatEventStart = (iso: string, locale: Locale): string | null => 
   })
 }
 
-/** A day without its year, for a block advised "from" a date: "07/06". `null` when the instant cannot be read. */
+/** A day without its year, for a block advised "from" a date: "7 juin", "Jun 7" (a month named, never numerals that read backwards in English). `null` when the instant cannot be read. */
 export const formatDayMonth = (iso: string, locale: Locale): string | null => {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return null
 
-  return date.toLocaleDateString(locale, { day: '2-digit', month: '2-digit' })
+  return date.toLocaleDateString(locale, { day: 'numeric', month: 'short' })
 }

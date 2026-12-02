@@ -45,6 +45,7 @@ export function PreparationCard({ slug, controller, asksForLogo = false }: Prepa
   const base = `/admin/events/${slug}`
   const mode = cardMode(data)
   const next = nextItem(data)
+  const rows = mode === 'going' ? otherLines(data) : lateLines(data)
 
   return (
     <div className={styles['wrap']} data-tour="preparation" data-mode={mode}>
@@ -69,11 +70,13 @@ export function PreparationCard({ slug, controller, asksForLogo = false }: Prepa
             <NextStep item={next} base={base} asksForLogo={asksForLogo} />
           ) : null}
 
-          <ul className={styles['rows']} aria-label={t.preparation.title}>
-            {(mode === 'going' ? otherLines(data) : lateLines(data)).map((item) => (
-              <Row key={item.key} data={data} item={item} base={base} asksForLogo={asksForLogo} />
-            ))}
-          </ul>
+          {rows.length === 0 ? null : (
+            <ul className={styles['rows']} aria-label={t.preparation.otherSteps}>
+              {rows.map((item) => (
+                <Row key={item.key} data={data} item={item} base={base} asksForLogo={asksForLogo} />
+              ))}
+            </ul>
+          )}
 
           <p className={styles['all']}>
             <Link to={`${base}/before`}>{t.preparation.seeAll}</Link>
@@ -112,7 +115,7 @@ function NextStep({
         <p className={styles['eyebrow']}>{t.preparation.next}</p>
         <p className={styles['nextTitle']}>{t.preparation.lines[key]}</p>
         <p className={styles['why']}>
-          {t.preparation.why[key]}
+          {isPartial(item) ? t.preparation.partial : t.preparation.why[key]}
           {key === 'appearance' && asksForLogo ? (
             <>
               {' '}

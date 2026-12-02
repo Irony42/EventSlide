@@ -81,8 +81,7 @@ export function DashboardPage() {
             }
           >
             {/* What a first event takes, in the order it is done: generic, so it is the same for a
-              self-hoster and for a client of a box. The test on the venue's own network is the
-              step that is skipped and regretted. */}
+              self-hoster and for a client of a box. The rehearsal is the last of the three. */}
             <ol className={styles['steps']}>
               <li>{t.preparation.firstEvent.essentials}</li>
               <li>{t.preparation.firstEvent.invite}</li>

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import { PreparationCard } from './PreparationCard'
+import { LINE_PATH } from './preparationView'
 import type { PreparationController } from '../hooks/usePreparation'
 import type { PreparationDto, PreparationItemDto } from '../../../lib/api/dto'
 import { fr } from '../../../lib/i18n/fr'
@@ -61,17 +62,34 @@ describe('PreparationCard', () => {
   })
 
   it('leads each next step to the page of its line', () => {
-    const hrefs = (['schedule', 'moderation', 'rehearsal', 'moderator'] as const).map((key) => {
-      const view = renderCard(controllerOf(aPreparation({ nextKey: key })))
+    const keys = [
+      'schedule',
+      'appearance',
+      'moderation',
+      'invitations',
+      'rsvps',
+      'print',
+      'rehearsal',
+      'moderator',
+    ] as const
+    const hrefs = keys.map((key) => {
+      const view = renderCard(
+        controllerOf(aPreparation({ nextKey: key, items: keys.map((each) => line(each, 'todo')) })),
+      )
       const href = screen
         .getByRole('link', { name: new RegExp(`^${fr.preparation.continue}`) })
         .getAttribute('href')
       view.unmount()
       return href
     })
+    expect(hrefs).toEqual(keys.map((key) => `/admin/events/camille-et-sacha/${LINE_PATH[key]}`))
     expect(hrefs).toEqual([
       '/admin/events/camille-et-sacha/settings',
+      '/admin/events/camille-et-sacha/appearance',
       '/admin/events/camille-et-sacha/settings',
+      '/admin/events/camille-et-sacha/invitations',
+      '/admin/events/camille-et-sacha/rsvps',
+      '/admin/events/camille-et-sacha/print',
       '/admin/events/camille-et-sacha/test',
       '/admin/events/camille-et-sacha/moderators',
     ])
@@ -118,7 +136,7 @@ describe('PreparationCard', () => {
       ),
     )
 
-    expect(within(rowOf('print')).getByText(fr.preparation.from('07/06'))).toBeVisible()
+    expect(within(rowOf('print')).getByText(fr.preparation.from('7 juin'))).toBeVisible()
   })
 
   it('says a half done rehearsal in words, and marks an optional line', () => {
@@ -137,6 +155,27 @@ describe('PreparationCard', () => {
 
     expect(within(rowOf('rehearsal')).getByText(fr.preparation.partial)).toBeVisible()
     expect(within(rowOf('moderator')).getByText(fr.preparation.optional)).toBeVisible()
+  })
+
+  it('says a half done rehearsal in words in the next step too, never by the tint alone', () => {
+    renderCard(
+      controllerOf(
+        aPreparation({
+          nextKey: 'rehearsal',
+          items: [
+            line('rehearsal', 'todo', { group: 'dayOf', wallSeenAt: '2026-12-02T10:00:00.000Z' }),
+          ],
+        }),
+      ),
+    )
+    expect(screen.getByText(fr.preparation.partial)).toBeVisible()
+  })
+
+  it('draws no empty list when there is no other line to name', () => {
+    renderCard(
+      controllerOf(aPreparation({ nextKey: 'schedule', items: [line('schedule', 'todo')] })),
+    )
+    expect(screen.queryByRole('list')).toBeNull()
   })
 
   it('draws the bar and the rows, without a next step, when the server names none', () => {
