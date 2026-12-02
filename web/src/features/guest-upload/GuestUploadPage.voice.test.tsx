@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { GuestUploadPage } from './GuestUploadPage'
 import { rememberGuestSession } from '../../lib/guestSession'
@@ -45,6 +45,9 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  // Unmount first: a pending passive effect (the composer's preview URL) would otherwise run
+  // after the stubs are gone and hand a jsdom Blob to Node's own URL.createObjectURL.
+  cleanup()
   microphone.uninstall()
   Reflect.deleteProperty(navigator, 'onLine')
   Reflect.deleteProperty(URL, 'createObjectURL')
