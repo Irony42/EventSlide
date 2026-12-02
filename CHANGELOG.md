@@ -20,6 +20,25 @@ In an entry:
   you set it, a new warning at boot, a default that is opt-in for now.
 - `### Deprecated` lists what a later major will remove.
 
+## [3.21.1] - 2026-12-02
+
+Everything merged to `main` after the tag `v3.21.0`: pull requests #611 and #612. This is a patch release that closes
+four dependency advisories; nothing else changes. No migration, nothing to set.
+
+### Dependencies and security
+
+- **`minimatch` 11.0.5 → 11.0.10 in the image** (#612). The copy the album ZIP export loads (through `archiver` and
+  `readdir-glob`) was in range of GHSA-cf2h-pxjq-68xw (high), GHSA-hqmv-qgp3-jx75 and GHSA-c859-jr93-m5j4. None of the
+  three is reachable in EventSlide, which never builds a glob pattern (see
+  [docs/SECURITY.md](docs/SECURITY.md#144-minimatch-and-brace-expansion-in-the-production-tree-and-still-not-reachable));
+  the update closes the alerts rather than a live hole. The `minimatch` override now asks for `^11.0.9`.
+- **`cross-spawn` 7.0.6 → 7.1.2** (#611), for GHSA-ghv9-86vm-4v8m (command injection on Windows). It is a development
+  dependency only: it is not in the published image.
+
+### Behaviour changes to check before upgrading
+
+- None: no migration (the last is still 045), no new environment variable, nothing to change before upgrading.
+
 ## [3.21.0] - 2026-12-02
 
 Everything merged to `main` after the tag `v3.20.0`: pull requests #597 to #609 (13 pull requests: the invitation page
