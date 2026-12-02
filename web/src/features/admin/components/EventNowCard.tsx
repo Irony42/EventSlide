@@ -8,7 +8,7 @@ import { useTranslations } from '../../../lib/i18n/useTranslations'
 import type { UiText } from '../../../lib/i18n/translations'
 import { asksForLogo, nowTiles } from '../eventOverview'
 import type { PreparationController } from '../hooks/usePreparation'
-import { PreparationCard } from '../preparation/PreparationCard'
+import { PreparationCard, preparationHeading } from '../preparation/PreparationCard'
 import { EventDestinationTile, type PanelDestination } from './EventDestinationTile'
 import { TileGroup } from './EventTiles'
 import styles from './EventNowCard.module.css'
@@ -63,7 +63,11 @@ export function EventNowCard({
 }: EventNowCardProps) {
   const t = useTranslations()
   const titleId = useId()
-  const { eyebrow, title } = HEADINGS[event.status](t)
+  // An owner's draft whose checklist has answered is titled by where the host stands (spec 41); the rest by the status.
+  const { eyebrow, title } =
+    event.status === 'draft' && preparation?.data != null
+      ? preparationHeading(preparation.data, t)
+      : HEADINGS[event.status](t)
   const tiles = nowTiles({
     status: event.status,
     role: event.role,
@@ -99,7 +103,6 @@ export function EventNowCard({
           <PreparationCard
             slug={event.slug}
             controller={preparation}
-            onOpenModerators={() => onOpenPanel('moderators')}
             asksForLogo={asksForLogo({
               role: event.role,
               logoUrl: event.settings.brand?.logoUrl,

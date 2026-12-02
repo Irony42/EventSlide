@@ -6,8 +6,8 @@ import { useAction } from './useAction'
 import { useRevalidateWhenVisible } from './useRevalidateWhenVisible'
 
 /**
- * The preparation checklist of a draft (spec 38): what the server has seen, and the host's three words
- * ("Garder celle-ci", "Garder ce réglage", "Masquer la liste").
+ * The preparation checklist of a draft (spec 38, 41): what the server has seen, and the host's three words
+ * ("Garder celle-ci", "Garder ce réglage", "Pas d'invitation", which can be taken back).
  *
  * View-state only. Every line, the count and whether the card is folded are the server's: nothing here
  * decides a rule. Read again when the tab regains focus, because the lines are ticked by what happens
@@ -25,8 +25,6 @@ export interface PreparationController {
   readonly acknowledge: (key: AcknowledgeableKey) => Promise<void>
   /** Takes "Pas d'invitation" back. */
   readonly retract: (key: 'invitations') => Promise<void>
-  readonly dismiss: () => Promise<void>
-  readonly reopen: () => Promise<void>
   readonly isPending: (key: string) => boolean
 }
 
@@ -47,12 +45,6 @@ export const usePreparation = (slug: string, enabled: boolean): PreparationContr
   const retracting = useAction(
     useCallback((key: 'invitations') => api.retractPreparation(slug, key), [api, slug]),
   )
-  const dismissing = useAction(
-    useCallback(
-      (hidden: boolean) => (hidden ? api.dismissPreparation(slug) : api.reopenPreparation(slug)),
-      [api, slug],
-    ),
-  )
   const [writeError, setWriteError] = useState<string | null>(null)
 
   const finish = useCallback(
@@ -68,9 +60,6 @@ export const usePreparation = (slug: string, enabled: boolean): PreparationContr
     error: writeError ?? state.error,
     acknowledge: async (key) => finish(await acknowledging.run(key, key)),
     retract: async (key) => finish(await retracting.run(key, key)),
-    dismiss: async () => finish(await dismissing.run('dismiss', true)),
-    reopen: async () => finish(await dismissing.run('dismiss', false)),
-    isPending: (key) =>
-      acknowledging.isPending(key) || retracting.isPending(key) || dismissing.isPending(key),
+    isPending: (key) => acknowledging.isPending(key) || retracting.isPending(key),
   }
 }

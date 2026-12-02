@@ -9,7 +9,8 @@ import { removerFacts } from '../../../lib/removerFacts'
 import { revealBandOf } from '../revealBand'
 import { useAbout } from '../../../lib/useAbout'
 import { useServerNow } from '../../../lib/useServerNow'
-import { formatDateTime } from '../../../lib/format'
+import { formatDateTime, formatEventStart } from '../../../lib/format'
+import { daysUntil } from '../preparation/preparationView'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { canManageEvent, lifecycleActions, offersSupport } from '../../../lib/eventLifecycle'
 import type { PanelDestination } from '../components/EventDestinationTile'
@@ -84,6 +85,16 @@ export function EventHomePage() {
   const openPanel = (panel: PanelDestination) =>
     void navigate(sectionHref(event.slug, PANEL_SECTION[panel]))
 
+  // The evening's date, and how far it is: it orders the whole preparation (spec 41).
+  const startText = event.startsAt === null ? null : formatEventStart(event.startsAt, locale)
+  const startDays = event.startsAt === null ? null : daysUntil(event.startsAt, nowMs)
+  const startFacts =
+    startText === null
+      ? null
+      : startDays === null || startDays < 0
+        ? startText
+        : `${startText} · ${t.preparation.daysUntil(startDays)}`
+
   const discardedAt =
     event.scheduleDiscardedAt === null
       ? null
@@ -145,6 +156,7 @@ export function EventHomePage() {
         <h1 className={styles['title']}>{event.name}</h1>
         <div className={styles['facts']}>
           <EventStatusBadge status={event.status} />
+          {startFacts === null ? null : <span data-testid="event-start">{startFacts}</span>}
           <span>{t.admin.photos(event.photoCount)}</span>
           <span>{t.admin.guests(event.guestCount)}</span>
           {event.pendingCount > 0 ? (
@@ -161,16 +173,6 @@ export function EventHomePage() {
           >
             {t.admin.tourButton}
           </Button>
-          {preparation.data?.dismissed === true ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              loading={preparation.isPending('dismiss')}
-              onClick={() => void preparation.reopen()}
-            >
-              {t.preparation.reopen}
-            </Button>
-          ) : null}
         </div>
         {discardedAt === null ? null : (
           <Notice tone="warning" role="status" variant="boxed">

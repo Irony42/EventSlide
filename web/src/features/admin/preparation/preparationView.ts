@@ -1,0 +1,109 @@
+import type { PreparationDto, PreparationItemDto, PreparationKey } from '../../../lib/api/dto'
+import type { EventActionGlyph } from '../components/EventActionIcon'
+
+/**
+ * What the preparation card and page draw from the server's answer (spec 41, surface: the owner of a draft).
+ *
+ * The server decides what is done, what is next and what is folded; this file only picks which lines to
+ * show where and how, so a component never carries a rule. Nothing here reads a clock but through its
+ * arguments.
+ */
+
+/** The page each line leads to, under `/admin/events/:slug/`: the date and the moderation mode are both settings. */
+export const LINE_PATH: Readonly<Record<PreparationKey, string>> = {
+  schedule: 'settings',
+  appearance: 'appearance',
+  moderation: 'settings',
+  invitations: 'invitations',
+  rsvps: 'rsvps',
+  print: 'print',
+  rehearsal: 'test',
+  moderator: 'moderators',
+}
+
+/** Each line's icon is its menu entry's. */
+export const LINE_GLYPH: Readonly<Record<PreparationKey, EventActionGlyph>> = {
+  schedule: 'settings',
+  appearance: 'appearance',
+  moderation: 'moderate',
+  invitations: 'invitations',
+  rsvps: 'rsvps',
+  print: 'print',
+  rehearsal: 'rehearsal',
+  moderator: 'moderators',
+}
+
+/** The three lines the host may agree to in a word, besides doing them. */
+export type AgreementKey = 'appearance' | 'moderation' | 'invitations'
+
+export const isAgreement = (key: PreparationKey): key is AgreementKey =>
+  key === 'appearance' || key === 'moderation' || key === 'invitations'
+
+/** The lines the page draws: the server hides the ones that make no sense yet (the replies before the invitation). */
+export const shownItems = (data: PreparationDto): readonly PreparationItemDto[] =>
+  data.items.filter((item) => item.state !== 'hidden')
+
+/** The rehearsal that opened the wall and has not yet had its photo shown: half done. */
+export const isPartial = (item: PreparationItemDto): boolean =>
+  item.key === 'rehearsal' &&
+  item.state === 'todo' &&
+  item.wallSeenAt !== undefined &&
+  item.wallSeenAt !== null
+
+export type CellState = 'done' | 'partial' | 'todo'
+
+export interface Cell {
+  readonly key: PreparationKey
+  readonly state: CellState
+}
+
+/** One cell of the progress bar per required line, in the list's order. */
+export const cellsOf = (data: PreparationDto): readonly Cell[] =>
+  shownItems(data)
+    .filter((item) => !item.optional)
+    .map((item) => ({
+      key: item.key,
+      state: item.state === 'done' ? 'done' : isPartial(item) ? 'partial' : 'todo',
+    }))
+
+/** `going`: the next step and the rest; `late`: the start time passed with lines left; `ready`: all required lines done. */
+export type CardMode = 'going' | 'late' | 'ready'
+
+export const cardMode = (data: PreparationDto): CardMode =>
+  data.allDone ? 'ready' : data.collapsed ? 'late' : 'going'
+
+/** The line the server proposes next, if it is still to do. */
+export const nextItem = (data: PreparationDto): PreparationItemDto | null =>
+  data.items.find((item) => item.key === data.nextKey && item.state === 'todo') ?? null
+
+/** How many other lines the short card names under the next step. */
+export const OTHER_LINES_SHOWN = 3
+
+/** The lines to do after the next one, in the list's order, at most {@link OTHER_LINES_SHOWN}. */
+export const otherLines = (data: PreparationDto): readonly PreparationItemDto[] =>
+  data.items
+    .filter((item) => item.state === 'todo' && item.key !== data.nextKey)
+    .slice(0, OTHER_LINES_SHOWN)
+
+/** What is left once the start time has passed: the required lines still to do. */
+export const lateLines = (data: PreparationDto): readonly PreparationItemDto[] =>
+  data.items.filter((item) => item.state === 'todo' && !item.optional)
+
+/** When the block of a line is advised from, if that is still ahead: "à partir du 07/06". */
+export const adviceDateOf = (data: PreparationDto, item: PreparationItemDto): string | null => {
+  const group = data.groups.find((candidate) => candidate.key === item.group)
+  return group === undefined || group.advisedNow ? null : group.advisedFrom
+}
+
+const DAY_MS = 86_400_000
+
+const startOfDay = (ms: number): number => {
+  const date = new Date(ms)
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+}
+
+/** Calendar days from `nowMs` to the day of `iso` (negative once it has passed), or `null` when it cannot be read. */
+export const daysUntil = (iso: string, nowMs: number): number | null => {
+  const at = Date.parse(iso)
+  return Number.isNaN(at) ? null : Math.round((startOfDay(at) - startOfDay(nowMs)) / DAY_MS)
+}

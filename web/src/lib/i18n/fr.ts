@@ -1625,12 +1625,6 @@ export const fr = {
     loading: 'Chargement de vos évènements…',
     eventLoading: 'Chargement de l’évènement…',
     eventsEmpty: 'Aucun évènement pour le moment.',
-    eventsEmptyHint: 'Cinq étapes pour être prêt le jour J.',
-    emptyStepCreate: 'Créez l’évènement.',
-    emptyStepPrint: 'Imprimez le QR code et posez-le sur les tables.',
-    emptyStepScreen: 'Branchez l’écran du lieu et ouvrez-le : il attendra l’ouverture.',
-    emptyStepOpen: 'Ouvrez la soirée aux invités.',
-    emptyStepTest: 'Testez depuis un téléphone qui n’est pas le vôtre, sur le réseau du lieu.',
     create: 'Créer l’évènement',
     slugHint: 'Facultatif. Laissez vide pour la déduire du nom.',
     slugPreviewLabel: 'Adresse pour vos invités',
@@ -5017,7 +5011,35 @@ export const fr = {
 
   /* The preparation checklist of a draft (spec 38). */
   preparation: {
-    title: 'Préparation',
+    title: 'Préparer la soirée',
+    eyebrowLate: 'C’est l’heure',
+    next: 'Prochaine étape',
+    continue: 'Continuer',
+    seeAll: 'Voir toute la préparation',
+    why: {
+      schedule:
+        'La date règle le reste\u00a0: les invitations, l’ouverture et la fermeture automatiques.',
+      appearance:
+        'Les couleurs, l’ambiance et le logo\u00a0: ce que verront vos invités et la salle.',
+      moderation: 'Décidez si les photos passent par vous avant d’arriver sur l’écran.',
+      invitations:
+        'Lieu, mot d’accueil et réponses en ligne. Vos invités la reçoivent des semaines avant.',
+      rsvps: 'Savoir qui vient, les régimes, les menus. S’ouvre avec l’invitation.',
+      print: 'Le QR code à poser sur les tables, prêt à imprimer.',
+      rehearsal: 'Une vraie photo par le vrai chemin, puis effacée.',
+      moderator: 'Quelqu’un pour valider les photos pendant que vous dansez.',
+    },
+    from: (date: string) => `à partir du ${date}`,
+    partial: 'mur ouvert · photo à envoyer',
+    daysUntil: (days: number) =>
+      days === 0 ? 'aujourd’hui' : days === 1 ? 'demain' : `dans ${days} jours`,
+    firstEvent: {
+      hint: 'Trois temps pour être prêt le jour J.',
+      essentials: 'L’essentiel\u00a0: la date, l’apparence et qui voit les photos en premier.',
+      invite: 'Inviter\u00a0: l’invitation, puis les réponses, quelques semaines avant.',
+      dayOf:
+        'Le jour J\u00a0: les cartes à imprimer, la répétition générale et les modérateurs, la semaine d’avant.',
+    },
     count: (done: number, total: number) => `${done} sur ${total}`,
     lines: {
       schedule: 'Date et heure',
@@ -5030,19 +5052,13 @@ export const fr = {
       moderator: 'Modérateurs',
     },
     optional: 'Facultatif',
-    todo: 'À faire',
     done: 'Fait',
-    doneOn: (when: string) => `Fait le ${when}`,
-    testShownOn: (when: string) => `Photo affichée sur le mur le ${when}`,
     loading: 'Chargement de la préparation…',
     keepAppearance: 'Garder celle-ci',
     keepModeration: 'Garder ce réglage',
     noInvitation: 'Pas d’invitation',
-    hide: 'Masquer la liste',
-    reopen: 'Rouvrir la préparation',
-    fold: 'Replier',
     allReady: 'Tout est prêt pour votre soirée',
-    review: 'Revoir la liste',
+    review: 'Revoir la préparation',
     remaining: (count: number) =>
       count === 1 ? 'Il reste 1 chose à vérifier' : `Il reste ${count} choses à vérifier`,
     testLink: 'Tester mon évènement',

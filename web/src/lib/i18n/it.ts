@@ -1631,12 +1631,6 @@ export const it: UiText = {
     loading: 'Caricamento dei suoi eventi…',
     eventLoading: 'Caricamento dell’evento…',
     eventsEmpty: 'Nessun evento al momento.',
-    eventsEmptyHint: 'Cinque passaggi per essere pronti il giorno dell’evento.',
-    emptyStepCreate: 'Crei l’evento.',
-    emptyStepPrint: 'Stampi il codice QR e lo metta sui tavoli.',
-    emptyStepScreen: 'Colleghi lo schermo del locale e lo apra: attenderà l’apertura.',
-    emptyStepOpen: 'Apra l’evento agli invitati.',
-    emptyStepTest: 'Provi da un telefono che non sia il suo, sulla rete del locale.',
     create: 'Crea l’evento',
     slugHint: 'Facoltativo. Lo lasci vuoto per ricavarlo dal nome.',
     slugPreviewLabel: 'Indirizzo per i suoi invitati',
@@ -4289,7 +4283,33 @@ export const it: UiText = {
 
   /* The preparation checklist of a draft (spec 38). */
   preparation: {
-    title: 'Preparazione',
+    title: 'Preparare la serata',
+    eyebrowLate: 'È l’ora',
+    next: 'Prossimo passo',
+    continue: 'Continua',
+    seeAll: 'Vedi tutta la preparazione',
+    why: {
+      schedule: 'La data regola il resto: inviti, apertura e chiusura automatiche.',
+      appearance: 'Colori, atmosfera e logo: ciò che vedranno gli ospiti e la sala.',
+      moderation: 'Decida se le foto passano da lei prima di arrivare sullo schermo.',
+      invitations:
+        'Luogo, messaggio di benvenuto e risposte online. I suoi ospiti la ricevono settimane prima.',
+      rsvps: 'Sapere chi viene, le diete, i menù. Si apre con l’invito.',
+      print: 'Il codice QR da mettere sui tavoli, pronto da stampare.',
+      rehearsal: 'Una vera foto sul vero percorso, poi cancellata.',
+      moderator: 'Qualcuno che approvi le foto mentre lei balla.',
+    },
+    from: (date: string) => `dal ${date}`,
+    partial: 'muro aperto · foto da inviare',
+    daysUntil: (days: number) =>
+      days === 0 ? 'oggi' : days === 1 ? 'domani' : `tra ${days} giorni`,
+    firstEvent: {
+      hint: 'Tre tempi per essere pronti il giorno dell’evento.',
+      essentials: 'L’essenziale: la data, l’aspetto e chi vede le foto per primo.',
+      invite: 'Invitare: l’invito, poi le risposte, qualche settimana prima.',
+      dayOf:
+        'Il giorno dell’evento: i biglietti da stampare, la prova generale e i moderatori, la settimana prima.',
+    },
     count: (done: number, total: number) => `${done} su ${total}`,
     lines: {
       schedule: 'Data e ora',
@@ -4302,19 +4322,13 @@ export const it: UiText = {
       moderator: 'Moderatori',
     },
     optional: 'Facoltativo',
-    todo: 'Da fare',
     done: 'Fatto',
-    doneOn: (when: string) => `Fatto il ${when}`,
-    testShownOn: (when: string) => `Foto mostrata sul muro il ${when}`,
     loading: 'Caricamento della preparazione…',
     keepAppearance: 'Tenere questo',
     keepModeration: 'Tenere questa impostazione',
     noInvitation: 'Nessun invito',
-    hide: 'Nascondere l’elenco',
-    reopen: 'Riaprire la preparazione',
-    fold: 'Richiudere',
     allReady: 'Tutto è pronto per la sua serata',
-    review: 'Rivedere l’elenco',
+    review: 'Rivedere la preparazione',
     remaining: (count: number) =>
       count === 1 ? 'Resta 1 cosa da verificare' : `Restano ${count} cose da verificare`,
     testLink: 'Prova il mio evento',

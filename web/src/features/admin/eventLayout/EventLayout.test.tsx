@@ -19,9 +19,37 @@ import {
   renderWithProviders,
 } from '../../../testing/renderWithProviders'
 import type { Api } from '../../../lib/api/client'
-import type { EventDto } from '../../../lib/api/dto'
+import type { EventDto, PreparationKey } from '../../../lib/api/dto'
 
 const DASHBOARD = 'Tableau de bord'
+
+const GROUP_OF = {
+  schedule: 'essentials',
+  appearance: 'essentials',
+  moderation: 'essentials',
+  invitations: 'invite',
+  rsvps: 'invite',
+  print: 'dayOf',
+  rehearsal: 'dayOf',
+  moderator: 'dayOf',
+} as const
+
+/** A checklist whose only lines are these, all to do, the first being the next step. */
+const todoLines = (...keys: readonly PreparationKey[]) =>
+  aPreparation({
+    items: keys.map((key) => ({
+      key,
+      group: GROUP_OF[key],
+      state: 'todo' as const,
+      doneAt: null,
+      optional: key === 'moderator',
+    })),
+    nextKey: keys[0] ?? null,
+    doneCount: 0,
+    requiredCount: keys.length,
+  })
+/** The title of the "Maintenant" card of an owner's draft (spec 41): the moderator's keeps "Tout est prêt ?". */
+const DRAFT_OWNER_TITLE = fr.preparation.title
 
 /** Testing Library folds every kind of space in rendered text down to a plain one. */
 const spaced = (value: string) => value.replace(/\s/g, ' ')
@@ -210,22 +238,19 @@ describe('EventPage', () => {
   it('leads a draft with what to get ready and the button that opens the doors', async () => {
     renderPage(fakeApi({ getEvent: vi.fn(async () => anEventDto({ status: 'draft' })) }))
 
-    const now = (await screen.findByRole('heading', { name: fr.admin.nowDraftTitle })).closest(
-      'section',
-    )
+    const now = (await screen.findByRole('heading', { name: DRAFT_OWNER_TITLE })).closest('section')
     if (now === null) throw new Error('the "Maintenant" card is not a section')
-    // The owner's checklist (spec 38): every line a link to where the thing is done.
-    expect(
-      await within(now).findByRole('link', { name: fr.preparation.lines.moderation }),
-    ).toHaveAttribute('href', '/admin/events/camille-et-sacha/settings')
-    expect(within(now).getByRole('link', { name: fr.preparation.lines.print })).toHaveAttribute(
+    // The owner's short card (spec 41): the next step leads to its page, the other lines each to theirs.
+    expect(await within(now).findByRole('link', { name: fr.preparation.continue })).toHaveAttribute(
       'href',
-      '/admin/events/camille-et-sacha/print',
+      '/admin/events/camille-et-sacha/settings',
     )
-    // A draft's wall exists only while a rehearsal is open: the line leads to the guide that opens it.
-    expect(within(now).getByRole('link', { name: fr.preparation.lines.rehearsal })).toHaveAttribute(
+    expect(
+      within(now).getByRole('link', { name: fr.preparation.lines.invitations }),
+    ).toHaveAttribute('href', '/admin/events/camille-et-sacha/invitations')
+    expect(within(now).getByRole('link', { name: fr.preparation.seeAll })).toHaveAttribute(
       'href',
-      '/admin/events/camille-et-sacha/test',
+      '/admin/events/camille-et-sacha/before',
     )
     expect(within(now).getByRole('button', { name: fr.admin.goLive })).toBeVisible()
   })
@@ -249,9 +274,7 @@ describe('EventPage', () => {
   it('leads the owner of a draft to the Apparence page from the checklist’s first line', async () => {
     renderPage(fakeApi({ getEvent: vi.fn(async () => anEventDto({ status: 'draft' })) }))
 
-    const now = (await screen.findByRole('heading', { name: fr.admin.nowDraftTitle })).closest(
-      'section',
-    )
+    const now = (await screen.findByRole('heading', { name: DRAFT_OWNER_TITLE })).closest('section')
     if (now === null) throw new Error('the "Maintenant" card is not a section')
     expect(
       await within(now).findByRole('link', { name: fr.preparation.lines.appearance }),
@@ -264,7 +287,7 @@ describe('EventPage', () => {
 
     await screen.findByRole('heading', { name: fr.admin.nowLiveTitle })
     // (The menu has its own "Apparence" entry: the checklist is what must be absent.)
-    expect(screen.queryByRole('list', { name: fr.preparation.title })).toBeNull()
+    expect(screen.queryByText(fr.preparation.seeAll)).toBeNull()
     expect(api.preparation).not.toHaveBeenCalled()
   })
 
@@ -280,11 +303,9 @@ describe('EventPage', () => {
   it('leads the owner of a draft to the invitations, from the access card and from the menu', async () => {
     renderPage(fakeApi({ getEvent: vi.fn(async () => anEventDto({ status: 'draft' })) }))
 
-    const now = (await screen.findByRole('heading', { name: fr.admin.nowDraftTitle })).closest(
-      'section',
-    )
+    const now = (await screen.findByRole('heading', { name: DRAFT_OWNER_TITLE })).closest('section')
     if (now === null) throw new Error('the "Maintenant" card is not a section')
-    await within(now).findByRole('link', { name: fr.preparation.lines.print })
+    await within(now).findByRole('link', { name: fr.preparation.lines.invitations })
     // The access card, the menu's own entry and the checklist's line (spec 41): three ways to one page,
     // each where the host is looking (printing the code, finding their way, getting ready).
     expect(screen.getAllByRole('link', { name: fr.guestInvite.host.title })).toHaveLength(3)
@@ -333,12 +354,15 @@ describe('EventPage', () => {
     )
   })
 
-  it('takes the owner of a draft from "invite someone to moderate" to the moderators panel', async () => {
-    renderPage(fakeApi({ getEvent: vi.fn(async () => anEventDto({ status: 'draft' })) }))
-
-    await userEvent.click(
-      await screen.findByRole('button', { name: fr.preparation.lines.moderator }),
+  it('takes the owner of a draft from the moderators line of the card to the moderators page', async () => {
+    renderPage(
+      fakeApi({
+        getEvent: vi.fn(async () => anEventDto({ status: 'draft' })),
+        preparation: vi.fn(async () => todoLines('print', 'moderator')),
+      }),
     )
+
+    await userEvent.click(await screen.findByRole('link', { name: fr.preparation.lines.moderator }))
 
     expect(await screen.findByRole('heading', { name: fr.admin.moderators })).toBeVisible()
   })
@@ -731,7 +755,10 @@ describe('EventPage', () => {
   })
 
   it('offers the screen from a draft, in a new tab, from the menu, and the guide that opens it from the steps', async () => {
-    const api = fakeApi({ getEvent: vi.fn(async () => anEventDto({ status: 'draft' })) })
+    const api = fakeApi({
+      getEvent: vi.fn(async () => anEventDto({ status: 'draft' })),
+      preparation: vi.fn(async () => todoLines('print', 'rehearsal')),
+    })
 
     renderPage(api)
 
@@ -977,7 +1004,7 @@ describe('EventPage, what is armed to happen by itself', () => {
     })
 
     await screen.findByText(/Ouverture automatique/)
-    await screen.findByRole('link', { name: fr.preparation.lines.moderation })
+    await screen.findByRole('link', { name: fr.preparation.lines.invitations })
     const toSettings = screen
       .getAllByRole('link')
       .filter((link) => link.getAttribute('href') === '/admin/events/camille-et-sacha/settings')
@@ -1606,7 +1633,7 @@ describe('EventPage, the preparation checklist of a draft (spec 38)', () => {
   it('asks the server for the checklist of the owner of a draft, and for nobody else', async () => {
     const owner = draftApi()
     renderPage(owner)
-    await screen.findByRole('link', { name: fr.preparation.lines.print })
+    await screen.findByRole('link', { name: fr.preparation.seeAll })
     expect(owner.preparation).toHaveBeenCalledWith('camille-et-sacha', expect.anything())
     expect(owner.preparation).toHaveBeenCalledTimes(1)
   })
@@ -1655,6 +1682,7 @@ describe('EventPage, the preparation checklist of a draft (spec 38)', () => {
             },
             { key: 'rehearsal', group: 'dayOf', state: 'todo', doneAt: null, optional: false },
           ],
+          nextKey: 'rehearsal',
           doneCount: 1,
           requiredCount: 2,
         }),
@@ -1663,12 +1691,13 @@ describe('EventPage, the preparation checklist of a draft (spec 38)', () => {
     renderPage(api)
 
     expect(await screen.findByText(fr.preparation.count(1, 2))).toBeVisible()
-    expect(screen.getByText(/^Fait le /)).toBeVisible()
-    expect(screen.getAllByText(fr.preparation.todo)).toHaveLength(1)
+    // The line the server named is the next step; the one it ticked is not offered again.
+    expect(screen.getByText(fr.preparation.why.rehearsal)).toBeVisible()
+    expect(screen.queryByText(fr.preparation.why.print)).toBeNull()
   })
 
   it('records the host’s agreement and reads the checklist again', async () => {
-    const api = draftApi()
+    const api = draftApi({ preparation: vi.fn(async () => todoLines('moderation')) })
     renderPage(api)
 
     await userEvent.click(
@@ -1681,6 +1710,7 @@ describe('EventPage, the preparation checklist of a draft (spec 38)', () => {
 
   it('says it when the agreement could not be recorded, and keeps the list', async () => {
     const api = draftApi({
+      preparation: vi.fn(async () => todoLines('appearance', 'print')),
       acknowledgePreparation: vi.fn(() => Promise.reject(new ApiError(500, 'internal'))),
     })
     renderPage(api)
@@ -1690,40 +1720,7 @@ describe('EventPage, the preparation checklist of a draft (spec 38)', () => {
     )
 
     expect(await screen.findByRole('alert')).toBeVisible()
-    expect(screen.getByRole('link', { name: fr.preparation.lines.rehearsal })).toBeVisible()
-  })
-
-  it('hides the list, brings it back from the header, and the state is the server’s', async () => {
-    let dismissed = false
-    const api = draftApi({
-      preparation: vi.fn(async () => aPreparation({ dismissed })),
-      dismissPreparation: vi.fn(async () => {
-        dismissed = true
-      }),
-      reopenPreparation: vi.fn(async () => {
-        dismissed = false
-      }),
-    })
-    renderPage(api)
-
-    await userEvent.click(await screen.findByRole('button', { name: fr.preparation.hide }))
-    expect(api.dismissPreparation).toHaveBeenCalledWith('camille-et-sacha')
-    const reopen = await screen.findByRole('button', { name: fr.preparation.reopen })
-    expect(screen.queryByRole('link', { name: fr.preparation.lines.rehearsal })).toBeNull()
-
-    await userEvent.click(reopen)
-
-    expect(api.reopenPreparation).toHaveBeenCalledWith('camille-et-sacha')
-    expect(await screen.findByRole('link', { name: fr.preparation.lines.rehearsal })).toBeVisible()
-    expect(screen.queryByRole('button', { name: fr.preparation.reopen })).toBeNull()
-  })
-
-  it('offers no way back while the list is shown', async () => {
-    renderPage(draftApi())
-
-    await screen.findByRole('link', { name: fr.preparation.lines.rehearsal })
-
-    expect(screen.queryByRole('button', { name: fr.preparation.reopen })).toBeNull()
+    expect(screen.getByRole('link', { name: fr.preparation.lines.print })).toBeVisible()
   })
 
   it('notes that the host launched the printing of the QR code, once the print is asked', async () => {

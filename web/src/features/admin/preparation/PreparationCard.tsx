@@ -1,229 +1,207 @@
-import { useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../../../design-system/components/Button'
 import { Notice } from '../../../design-system/components/Notice'
-import type { PreparationItemDto, PreparationKey } from '../../../lib/api/dto'
-import { formatDateTime } from '../../../lib/format'
+import type { PreparationDto, PreparationItemDto } from '../../../lib/api/dto'
+import { formatDayMonth } from '../../../lib/format'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
+import type { UiText } from '../../../lib/i18n/translations'
+import { EventActionIcon } from '../components/EventActionIcon'
 import type { PreparationController } from '../hooks/usePreparation'
+import { PreparationBar } from './PreparationBar'
+import {
+  LINE_GLYPH,
+  LINE_PATH,
+  adviceDateOf,
+  cardMode,
+  cellsOf,
+  isAgreement,
+  isPartial,
+  lateLines,
+  nextItem,
+  otherLines,
+} from './preparationView'
 import styles from './PreparationCard.module.css'
 
 export interface PreparationCardProps {
   readonly slug: string
   readonly controller: PreparationController
-  /** The one line that is not a page: "Inviter un modérateur" opens the moderators' panel. */
-  readonly onOpenModerators: () => void
   /** The event has no logo yet and the reader can send one: the appearance line says so, with the way there. */
   readonly asksForLogo?: boolean
 }
 
-/**
- * The checklist of a draft (spec 38, surface: the owner, on a laptop and on a phone).
- *
- * **It replaces the list of links that had no boxes**, in the same place: a box per line, ticked only
- * from what the server saw, with the date in words ("Fait le 02/12 à 18 h 40"), the link to where the
- * thing is done, and for two lines a named agreement ("Garder celle-ci", "Garder ce réglage"). Folded
- * by the server once the essentials are done or the start time has passed; hidden on request, and
- * brought back from the page's header. It never disturbs: nothing here opens, sends or flashes.
- */
-export function PreparationCard({
-  slug,
-  controller,
-  onOpenModerators,
-  asksForLogo = false,
-}: PreparationCardProps) {
-  const t = useTranslations()
-  const headingId = useId()
-  const { data } = controller
-  // The reader may unfold a folded card without writing anything: "Revoir la liste".
-  const [unfolded, setUnfolded] = useState(false)
+/** What the "Maintenant" card says above the preparation: its small title and its title, by where the host stands. */
+export const preparationHeading = (
+  data: PreparationDto,
+  text: UiText,
+): { readonly eyebrow: string; readonly title: string } => {
+  const mode = cardMode(data)
+  if (mode === 'ready') {
+    return { eyebrow: text.admin.nowDraftEyebrow, title: text.preparation.allReady }
+  }
+  if (mode === 'late') {
+    return {
+      eyebrow: text.preparation.eyebrowLate,
+      title: text.preparation.remaining(data.requiredCount - data.doneCount),
+    }
+  }
+  return { eyebrow: text.admin.nowDraftEyebrow, title: text.preparation.title }
+}
 
+/**
+ * The short card of a draft (spec 41, surface: the owner, on a laptop and on a phone): a bar, the next step with
+ * the button that goes there, and what else is left in a line each. The whole list is one click away.
+ *
+ * It replaces the six-line checklist of spec 38, which moved to its own page. Every fact is the server's: a
+ * line is done because it saw the fact, the next step is the one it names, and the card is folded to a sentence
+ * once everything is done or the start time has passed. It never disappears and never opens anything by itself.
+ */
+export function PreparationCard({ slug, controller, asksForLogo = false }: PreparationCardProps) {
+  const t = useTranslations()
+  const { data } = controller
   // The card that holds this decides what to draw before the first answer (a placeholder) and after a failed
   // read (the old links): nothing here.
   if (data === null) return null
-  // Hidden by the host: the page's header carries the way back.
-  if (data.dismissed) return null
 
-  const shown = data.items.filter((item) => item.state !== 'hidden')
-  const remaining = data.requiredCount - data.doneCount
-
-  if (data.collapsed && !unfolded) {
-    return (
-      <p className={styles['folded']} data-testid="preparation-folded">
-        {data.allDone ? (
-          <>
-            <span className={styles['foldedBox']} aria-hidden="true">
-              ✓
-            </span>
-            <span>{t.preparation.allReady}</span>
-          </>
-        ) : (
-          <span>{t.preparation.remaining(remaining)}</span>
-        )}
-        <Button size="sm" variant="ghost" onClick={() => setUnfolded(true)}>
-          {t.preparation.review}
-        </Button>
-      </p>
-    )
-  }
+  const base = `/admin/events/${slug}`
+  const mode = cardMode(data)
+  const next = nextItem(data)
 
   return (
-    <div className={styles['wrap']} data-tour="preparation">
-      <div className={styles['head']}>
-        <h3 id={headingId} className={styles['heading']}>
-          {t.preparation.title}
-        </h3>
-        <span className={styles['count']}>
-          {t.preparation.count(data.doneCount, data.requiredCount)}
-        </span>
-      </div>
+    <div className={styles['wrap']} data-tour="preparation" data-mode={mode}>
+      {mode === 'ready' ? (
+        <p className={styles['ready']}>
+          <span className={styles['readyBox']} aria-hidden="true">
+            ✓
+          </span>
+          <span>{t.preparation.count(data.doneCount, data.requiredCount)}</span>
+          <Link to={`${base}/before`}>{t.preparation.review}</Link>
+        </p>
+      ) : (
+        <>
+          <div className={styles['progress']}>
+            <PreparationBar cells={cellsOf(data)} />
+            <span className={styles['count']}>
+              {t.preparation.count(data.doneCount, data.requiredCount)}
+            </span>
+          </div>
 
-      <ol className={styles['list']} aria-labelledby={headingId}>
-        {shown.map((item) => (
-          <PreparationLine
-            key={item.key}
-            item={item}
-            slug={slug}
-            controller={controller}
-            onOpenModerators={onOpenModerators}
-            asksForLogo={asksForLogo}
-          />
-        ))}
-      </ol>
+          {mode === 'going' && next !== null ? (
+            <NextStep item={next} base={base} controller={controller} asksForLogo={asksForLogo} />
+          ) : null}
+
+          <ul className={styles['rows']}>
+            {(mode === 'going' ? otherLines(data) : lateLines(data)).map((item) => (
+              <Row key={item.key} data={data} item={item} base={base} asksForLogo={asksForLogo} />
+            ))}
+          </ul>
+
+          <p className={styles['all']}>
+            <Link to={`${base}/before`}>{t.preparation.seeAll}</Link>
+          </p>
+        </>
+      )}
 
       {controller.error === null ? null : (
         <Notice tone="danger" role="alert" variant="boxed">
           {controller.error}
         </Notice>
       )}
+    </div>
+  )
+}
 
-      <div className={styles['foot']}>
-        <Button
-          size="sm"
-          variant="ghost"
-          loading={controller.isPending('dismiss')}
-          onClick={() => void controller.dismiss()}
-        >
-          {t.preparation.hide}
-        </Button>
-        {data.collapsed ? (
-          <Button size="sm" variant="ghost" onClick={() => setUnfolded(false)}>
-            {t.preparation.fold}
+/** The next step: its icon, what it is and why, the word the host may give instead, and the way there. */
+function NextStep({
+  item,
+  base,
+  controller,
+  asksForLogo,
+}: {
+  readonly item: PreparationItemDto
+  readonly base: string
+  readonly controller: PreparationController
+  readonly asksForLogo: boolean
+}) {
+  const t = useTranslations()
+  const key = item.key
+  const words = {
+    appearance: t.preparation.keepAppearance,
+    moderation: t.preparation.keepModeration,
+    invitations: t.preparation.noInvitation,
+  } as const
+
+  return (
+    <div className={styles['next']}>
+      <span className={styles['nextIcon']}>
+        <EventActionIcon glyph={LINE_GLYPH[key]} />
+      </span>
+      <div className={styles['nextBody']}>
+        <p className={styles['eyebrow']}>{t.preparation.next}</p>
+        <p className={styles['nextTitle']}>{t.preparation.lines[key]}</p>
+        <p className={styles['why']}>
+          {t.preparation.why[key]}
+          {key === 'appearance' && asksForLogo ? (
+            <>
+              {' '}
+              <Link to={`${base}/appearance`}>{t.admin.nowDraftLogo}</Link>
+            </>
+          ) : null}
+        </p>
+      </div>
+      <div className={styles['nextActions']}>
+        {isAgreement(key) ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            loading={controller.isPending(key)}
+            onClick={() => void controller.acknowledge(key)}
+          >
+            {words[key]}
           </Button>
         ) : null}
+        <Link className={styles['continue']} to={`${base}/${LINE_PATH[key]}`}>
+          {t.preparation.continue}
+        </Link>
       </div>
     </div>
   )
 }
 
-/** One line: its box, its label as the link to where it is done, its state in words, its agreement. */
-function PreparationLine({
+/** A line left to do, in one line: its label as the link, what is half done or when it is advised from. */
+function Row({
+  data,
   item,
-  slug,
-  controller,
-  onOpenModerators,
+  base,
   asksForLogo,
 }: {
-  readonly asksForLogo: boolean
+  readonly data: PreparationDto
   readonly item: PreparationItemDto
-  readonly slug: string
-  readonly controller: PreparationController
-  readonly onOpenModerators: () => void
+  readonly base: string
+  readonly asksForLogo: boolean
 }) {
   const t = useTranslations()
   const { locale } = useLocale()
-  const done = item.state === 'done'
-  const base = `/admin/events/${slug}`
-  const label = t.preparation.lines[item.key]
-
-  const when = item.doneAt === null ? null : (formatDateTime(item.doneAt, locale) ?? item.doneAt)
-  // The wall's facts are the server's observation of a request, not of a pair of eyes: said as what was
-  // shown, never as "seen".
-  const doneOn = item.key === 'rehearsal' ? t.preparation.testShownOn : t.preparation.doneOn
-  const status = done ? (when === null ? t.preparation.done : doneOn(when)) : t.preparation.todo
+  const from = adviceDateOf(data, item)
+  const advised = from === null ? null : formatDayMonth(from, locale)
+  const hint = isPartial(item)
+    ? t.preparation.partial
+    : advised === null
+      ? null
+      : t.preparation.from(advised)
 
   return (
-    <li className={styles['item']} data-state={item.state} data-key={item.key}>
-      <span className={styles['box']} aria-hidden="true">
-        {done ? '✓' : ''}
-      </span>
-      <div className={styles['body']}>
-        <span className={styles['label']}>
-          {where(item.key, base, label, onOpenModerators)}
-          {item.optional ? (
-            <span className={styles['optional']}>{t.preparation.optional}</span>
-          ) : null}
-        </span>
-        <span className={styles['status']}>{status}</span>
-        {item.key === 'appearance' && asksForLogo ? (
-          <span className={styles['status']}>
-            <Link to={`${base}/appearance`}>{t.admin.nowDraftLogo}</Link>
-          </span>
-        ) : null}
-      </div>
-      {agreementOf(item, controller, {
-        appearance: t.preparation.keepAppearance,
-        moderation: t.preparation.keepModeration,
-        invitations: t.preparation.noInvitation,
-      })}
+    <li className={styles['row']} data-key={item.key} data-state={item.state}>
+      <span className={styles['box']} aria-hidden="true" />
+      <Link className={styles['rowLabel']} to={`${base}/${LINE_PATH[item.key]}`}>
+        {t.preparation.lines[item.key]}
+      </Link>
+      {item.optional ? <span className={styles['optional']}>{t.preparation.optional}</span> : null}
+      {hint === null ? null : <span className={styles['hint']}>{hint}</span>}
+      {item.key === 'appearance' && asksForLogo ? (
+        <Link className={styles['hint']} to={`${base}/appearance`}>
+          {t.admin.nowDraftLogo}
+        </Link>
+      ) : null}
     </li>
-  )
-}
-
-/** Where a line leads: a page, or the moderators' panel. */
-function where(
-  key: PreparationKey,
-  base: string,
-  label: string,
-  onOpenModerators: () => void,
-): ReactNode {
-  switch (key) {
-    case 'schedule':
-    case 'moderation':
-      return <Link to={`${base}/settings`}>{label}</Link>
-    case 'appearance':
-      return <Link to={`${base}/appearance`}>{label}</Link>
-    case 'invitations':
-      return <Link to={`${base}/invitations`}>{label}</Link>
-    case 'rsvps':
-      return <Link to={`${base}/rsvps`}>{label}</Link>
-    case 'print':
-      return <Link to={`${base}/print`}>{label}</Link>
-    // A draft's wall is served only while a rehearsal is open: the line leads to the guide, whose first step
-    // opens the wall.
-    case 'rehearsal':
-      return <Link to={`${base}/test`}>{label}</Link>
-    case 'moderator':
-      return (
-        <button type="button" className={styles['linkButton']} onClick={onOpenModerators}>
-          {label}
-        </button>
-      )
-  }
-}
-
-/** The host's own word, for the two lines whose default can be the right choice. */
-function agreementOf(
-  item: PreparationItemDto,
-  controller: PreparationController,
-  words: Readonly<Record<'appearance' | 'moderation' | 'invitations', string>>,
-): ReactNode {
-  if (item.state !== 'todo') return null
-  const key =
-    item.key === 'appearance' || item.key === 'moderation' || item.key === 'invitations'
-      ? item.key
-      : null
-  if (key === null) return null
-  return (
-    <div className={styles['actions']}>
-      <Button
-        size="sm"
-        variant="secondary"
-        loading={controller.isPending(key)}
-        onClick={() => void controller.acknowledge(key)}
-      >
-        {words[key]}
-      </Button>
-    </div>
   )
 }

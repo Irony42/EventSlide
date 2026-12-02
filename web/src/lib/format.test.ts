@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { formatBytes, formatDateTime, formatDay, formatTime } from './format'
+import {
+  formatBytes,
+  formatDateTime,
+  formatDay,
+  formatDayMonth,
+  formatEventStart,
+  formatTime,
+} from './format'
 
 /** What `formatBytes` substitutes for every ordinary space, so a figure never wraps. */
 const NBSP = String.fromCodePoint(0x00a0)
@@ -124,5 +131,27 @@ describe('formatDay', () => {
 
   it('says nothing for an instant it cannot read, so the caller words the gap', () => {
     expect(formatDay('not a date', 'fr')).toBeNull()
+  })
+})
+
+describe('formatEventStart', () => {
+  it('writes the weekday, the day and the month out', () => {
+    expect(formatEventStart('2027-06-14T12:00:00.000Z', 'fr')).toMatch(/lun.? 14 juin/)
+    expect(formatEventStart('2027-06-14T12:00:00.000Z', 'en')).toMatch(/Mon,? June 14/)
+  })
+
+  it('says nothing for an instant it cannot read', () => {
+    expect(formatEventStart('not a date', 'fr')).toBeNull()
+  })
+})
+
+describe('formatDayMonth', () => {
+  it('writes the day and the month without the year, in the reader order', () => {
+    expect(formatDayMonth('2027-06-07T12:00:00.000Z', 'fr')).toBe('07/06')
+    expect(formatDayMonth('2027-06-07T12:00:00.000Z', 'en')).toBe('06/07')
+  })
+
+  it('says nothing for an instant it cannot read', () => {
+    expect(formatDayMonth('not a date', 'fr')).toBeNull()
   })
 })

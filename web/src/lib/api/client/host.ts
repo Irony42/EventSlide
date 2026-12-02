@@ -409,14 +409,9 @@ export const hostApi = (transport: Transport) => ({
   acknowledgePreparation: (slug: string, key: AcknowledgeableKey): Promise<{ key: string }> =>
     transport.post(`/api/events/${encode(slug)}/preparation/ack`, { key }),
 
-  /** "Masquer la liste" and "Rouvrir la préparation": the event's, so it follows the host. */
   /** Takes "Pas d'invitation" back (the only agreement that can be). */
   retractPreparation: (slug: string, key: 'invitations'): Promise<void> =>
     transport.del(`/api/events/${encode(slug)}/preparation/ack/${encode(key)}`),
-  dismissPreparation: (slug: string): Promise<void> =>
-    transport.put(`/api/events/${encode(slug)}/preparation/dismiss`),
-  reopenPreparation: (slug: string): Promise<void> =>
-    transport.del(`/api/events/${encode(slug)}/preparation/dismiss`),
 
   /** "Tester mon événement": a new rehearsal (the old one is erased). The link is **shown once**. */
   startTestSession: (slug: string): Promise<TestSessionDto> =>

@@ -1667,14 +1667,6 @@ export const de: UiText = {
     loading: 'Ihre Veranstaltungen werden geladen…',
     eventLoading: 'Die Veranstaltung wird geladen…',
     eventsEmpty: 'Noch keine Veranstaltungen.',
-    eventsEmptyHint: 'Fünf Schritte, damit am Tag selbst alles bereit ist.',
-    emptyStepCreate: 'Legen Sie die Veranstaltung an.',
-    emptyStepPrint: 'Drucken Sie den QR-Code aus und legen Sie ihn auf die Tische.',
-    emptyStepScreen:
-      'Schließen Sie den Bildschirm des Veranstaltungsorts an und öffnen Sie ihn: Er wartet auf die Öffnung.',
-    emptyStepOpen: 'Öffnen Sie die Veranstaltung für Gäste.',
-    emptyStepTest:
-      'Testen Sie mit einem Telefon, das nicht Ihres ist, im Netzwerk des Veranstaltungsorts.',
     create: 'Veranstaltung anlegen',
     slugHint: 'Optional. Leer lassen, dann wird sie aus dem Namen abgeleitet.',
     slugPreviewLabel: 'Adresse für Ihre Gäste',
@@ -4373,7 +4365,34 @@ export const de: UiText = {
 
   /* The preparation checklist of a draft (spec 38). */
   preparation: {
-    title: 'Vorbereitung',
+    title: 'Den Abend vorbereiten',
+    eyebrowLate: 'Es ist so weit',
+    next: 'Nächster Schritt',
+    continue: 'Weiter',
+    seeAll: 'Ganze Vorbereitung ansehen',
+    why: {
+      schedule:
+        'Das Datum bestimmt alles Weitere: Einladungen, automatisches Öffnen und Schließen.',
+      appearance: 'Farben, Stimmung und Logo: was Ihre Gäste und der Saal sehen werden.',
+      moderation:
+        'Entscheiden Sie, ob Fotos erst über Sie laufen, bevor sie auf den Bildschirm kommen.',
+      invitations:
+        'Ort, Willkommenstext und Antworten online. Ihre Gäste erhalten sie Wochen vorher.',
+      rsvps: 'Wissen, wer kommt, welche Ernährung, welche Menüs. Öffnet sich mit der Einladung.',
+      print: 'Der QR-Code für die Tische, druckfertig.',
+      rehearsal: 'Ein echtes Foto auf dem echten Weg, danach gelöscht.',
+      moderator: 'Jemand, der die Fotos freigibt, während Sie tanzen.',
+    },
+    from: (date: string) => `ab ${date}`,
+    partial: 'Wand offen · Foto fehlt noch',
+    daysUntil: (days: number) =>
+      days === 0 ? 'heute' : days === 1 ? 'morgen' : `in ${days} Tagen`,
+    firstEvent: {
+      hint: 'Drei Schritte, damit am Tag selbst alles bereit ist.',
+      essentials: 'Das Wichtigste: Datum, Aussehen und wer die Fotos zuerst sieht.',
+      invite: 'Einladen: die Einladung, dann die Antworten, einige Wochen vorher.',
+      dayOf: 'Der große Tag: Karten drucken, Generalprobe und Moderation, in der Woche davor.',
+    },
     count: (done: number, total: number) => `${done} von ${total}`,
     lines: {
       schedule: 'Datum und Uhrzeit',
@@ -4386,19 +4405,13 @@ export const de: UiText = {
       moderator: 'Moderation',
     },
     optional: 'Optional',
-    todo: 'Offen',
     done: 'Erledigt',
-    doneOn: (when: string) => `Erledigt am ${when}`,
-    testShownOn: (when: string) => `Foto an der Wand angezeigt am ${when}`,
     loading: 'Checkliste wird geladen…',
     keepAppearance: 'Dieses Aussehen behalten',
     keepModeration: 'Diese Einstellung behalten',
     noInvitation: 'Keine Einladung',
-    hide: 'Liste ausblenden',
-    reopen: 'Vorbereitung wieder öffnen',
-    fold: 'Einklappen',
     allReady: 'Für Ihren Abend ist alles bereit',
-    review: 'Liste ansehen',
+    review: 'Vorbereitung ansehen',
     remaining: (count: number) =>
       count === 1 ? 'Noch 1 Punkt zu prüfen' : `Noch ${count} Punkte zu prüfen`,
     testLink: 'Meine Feier testen',

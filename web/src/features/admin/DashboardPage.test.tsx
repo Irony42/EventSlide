@@ -59,7 +59,7 @@ describe('DashboardPage', () => {
     renderDashboard(fakeApi())
 
     expect(await screen.findByText(fr.admin.eventsEmpty)).toBeVisible()
-    expect(screen.getByText(fr.admin.eventsEmptyHint)).toBeVisible()
+    expect(screen.getByText(fr.preparation.firstEvent.hint)).toBeVisible()
     const call = screen.getAllByRole('link', { name: fr.admin.newEvent })
     expect(call[call.length - 1]).toHaveAttribute('href', '/admin/events/new')
   })
@@ -316,17 +316,15 @@ describe('DashboardPage', () => {
  * `SITE_ADMIN`.
  */
 describe('DashboardPage: the first event', () => {
-  it('lists the five steps of a first event: print, plug the screen in, open, then test from another phone', async () => {
+  it('lists the three times of a first event, in words: the essentials, inviting, the day itself', async () => {
     renderDashboard(fakeApi())
 
     expect(await screen.findByText(fr.admin.eventsEmpty)).toBeVisible()
     const steps = screen.getAllByRole('listitem').map((item) => item.textContent)
     expect(steps).toEqual([
-      fr.admin.emptyStepCreate,
-      fr.admin.emptyStepPrint,
-      fr.admin.emptyStepScreen,
-      fr.admin.emptyStepOpen,
-      fr.admin.emptyStepTest,
+      fr.preparation.firstEvent.essentials,
+      fr.preparation.firstEvent.invite,
+      fr.preparation.firstEvent.dayOf,
     ])
   })
 
@@ -334,7 +332,7 @@ describe('DashboardPage: the first event', () => {
     renderDashboard(fakeApi({ listEvents: vi.fn(async () => ({ items: [aSummary()] })) }))
 
     expect(await screen.findByRole('link', { name: 'Camille & Sacha' })).toBeVisible()
-    expect(screen.queryByText(fr.admin.emptyStepTest)).toBeNull()
+    expect(screen.queryByText(fr.preparation.firstEvent.essentials)).toBeNull()
   })
 })
 
