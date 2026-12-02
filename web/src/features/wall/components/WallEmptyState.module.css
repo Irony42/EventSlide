@@ -53,6 +53,8 @@
 }
 
 .carton .note {
+  /* Room under the quote mark, drawn for the phone's size: the wall's lines are bigger. */
+  padding-block-start: var(--space-6);
   color: var(--wall-card-ink-2);
 }
 
@@ -135,11 +137,6 @@
 
 /* The note's opening quote is drawn in the accent by default: on a card painted in it, it would be
    invisible, so it takes the paper's ink. */
-/* Room under the quote mark, which is drawn for the phone's size: the wall's lines are bigger. */
-.carton .note {
-  padding-block-start: var(--space-6);
-}
-
 .carton .note::before {
   color: var(--wall-card-ink-2);
 }

@@ -40,3 +40,26 @@ describe.each(SHEETS)('%s, on the wall', (name) => {
     expect(css).not.toMatch(/\dcqi/)
   })
 })
+
+describe('the cartons’ frames', () => {
+  const rule = (sheet: string, selector: string): string => {
+    const css = read(SHEETS.find((path) => path.endsWith(sheet)) ?? '')
+    return css.slice(css.indexOf(selector)).split('}')[0] ?? ''
+  }
+
+  it.each(['WallEmptyState.module.css', 'WallMessage.module.css'])(
+    'makes %s a container, because the note’s quote mark is sized in container units',
+    (sheet) => {
+      expect(rule(sheet, '.carton {')).toMatch(/container-type:\s*inline-size/)
+    },
+  )
+
+  it.each(['WallEmptyState.module.css', 'WallMessage.module.css'])(
+    'overrides the primitives’ accent in %s with the paper’s ink',
+    (sheet) => {
+      expect(rule(sheet, '.carton .eyebrow')).toMatch(/--wall-card-ink/)
+      expect(rule(sheet, '.carton .note {')).toMatch(/--wall-card-ink(-2)?/)
+      expect(rule(sheet, '.carton .note::before')).toMatch(/--wall-card-ink-2/)
+    },
+  )
+})

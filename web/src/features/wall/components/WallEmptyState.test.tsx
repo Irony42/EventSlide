@@ -87,6 +87,14 @@ describe('WallEmptyState', () => {
       expect(screen.getByRole('heading', { name: 'Léa fête ses 40 ans' })).toBeVisible()
     })
 
+    it('draws the host logo instead of the initials when there is one', () => {
+      const url = `/api/events/camille/logo/${'c'.repeat(64)}`
+      render(<WallEmptyState eventName="Léa fête ses 40 ans" join={JOIN} logoUrl={url} />)
+
+      expect(screen.getByTestId('host-logo')).toBeInTheDocument()
+      expect(screen.queryByText('LF')).toBeNull()
+    })
+
     it('titles the QR card with the sharing eyebrow, and only while guests may send', () => {
       const { rerender } = render(<WallEmptyState eventName="Camille & Sacha" join={JOIN} />)
 
@@ -104,7 +112,7 @@ describe('WallEmptyState', () => {
         <WallEmptyState
           eventName="Camille & Sacha"
           join={JOIN}
-          startsAt="2026-12-12T19:00:00.000Z"
+          startsAt="2026-12-12T12:00:00.000Z"
         />,
       )
 

@@ -47,7 +47,7 @@ describe('WallPage', () => {
     const api = fakeApi({
       wall: wallSequence({
         ...withStart,
-        event: { ...withStart.event, startsAt: '2026-12-12T19:00:00.000Z' },
+        event: { ...withStart.event, startsAt: '2026-12-12T12:00:00.000Z' },
       }),
     })
     renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
