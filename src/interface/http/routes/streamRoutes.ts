@@ -275,8 +275,6 @@ const openStreamIn = (
   // From here the connection is live and holds a resource for hours by design — exactly
   // what `StreamHub.drain` has to find and end at shutdown.
   state.openConnections.add(res)
-  if (audience === 'public')
-    state.wallScreens.set(eventId, (state.wallScreens.get(eventId) ?? 0) + 1)
 
   for (const missed of channel.log.since(parseLastEventId(lastEventId))) {
     if (canReceiveSignal(missed.type, audience)) writeSignal(res, missed)
@@ -365,6 +363,9 @@ const openStreamIn = (
     }
   }
 
+  // Counted last, next to the `close` listener that undoes it: nothing between can throw and leak it.
+  if (audience === 'public')
+    state.wallScreens.set(eventId, (state.wallScreens.get(eventId) ?? 0) + 1)
   res.on('close', cleanup)
   res.on('error', (error: unknown) => {
     logger.debug('stream closed with an error', {

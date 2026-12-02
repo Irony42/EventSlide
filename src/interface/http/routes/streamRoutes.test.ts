@@ -844,6 +844,28 @@ describe('openStream', () => {
       expect(hub.count(asEventId(WEDDING))).toBe(0)
     })
 
+    it('keeps counting a wall when a moderation console closes', () => {
+      openOn(WEDDING)
+      const console = openOn(WEDDING, 'moderation')
+
+      console.end()
+
+      expect(hub.count(asEventId(WEDDING))).toBe(1)
+    })
+
+    it('leaves the count when a drain ends the wall', () => {
+      openOn(WEDDING)
+      hub.drain()
+      expect(hub.count(asEventId(WEDDING))).toBe(0)
+    })
+
+    it('leaves the count when the heartbeat ends a wall that is no longer served', async () => {
+      openOn(WEDDING)
+      await world.events.setTakenDown(asEventId(WEDDING), AT)
+      await vi.advanceTimersByTimeAsync(15_000)
+      expect(hub.count(asEventId(WEDDING))).toBe(0)
+    })
+
     it('counts two events apart', () => {
       openOn(WEDDING)
       openOn(GALA)
@@ -853,12 +875,11 @@ describe('openStream', () => {
       expect(hub.count(asEventId(GALA))).toBe(2)
     })
 
-    it('counts a connection once however many times it is torn down, and none that was refused', () => {
+    it('counts a connection once however many times it is torn down', () => {
       const sink = openOn(WEDDING)
       sink.end()
       sink.emit('close')
       expect(hub.count(asEventId(WEDDING))).toBe(0)
-      expect(hub.count(asEventId('nobody'))).toBe(0)
     })
   })
 
