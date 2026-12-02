@@ -12,7 +12,9 @@ export interface TourStep {
   /**
    * The `data-tour` values of what this step lights up, as one box around all of them. Empty for
    * a step about the page as a whole (the welcome), which dims everything and lights nothing.
-   * A step whose elements are not on the page when the tour opens is left out.
+   * A step none of whose elements has a visible box when the tour opens (not on the page, or
+   * in a menu that is `display: none` at this width) is left out. An element can carry several
+   * names, space-separated.
    */
   readonly targets: readonly string[]
   readonly title: string
@@ -43,13 +45,17 @@ const FOCUSABLE = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1
 interface Layout {
   readonly stepId: string
   readonly sheet: boolean
+  /** On a phone: the edge of the screen the sheet sits on, away from the lit region. */
+  readonly sheetAt: 'top' | 'bottom'
+  /** On a phone: where the sheet's pointer sits along its edge, from the sheet's own start. */
+  readonly sheetArrow: number | null
   readonly box: Box | null
   readonly placement: TourPlacement | null
 }
 
 const elementsOf = (step: TourStep): HTMLElement[] =>
   step.targets.flatMap((name) =>
-    Array.from(document.querySelectorAll<HTMLElement>(`[data-tour="${name}"]`)),
+    Array.from(document.querySelectorAll<HTMLElement>(`[data-tour~="${name}"]`)),
   )
 
 const boxOf = (step: TourStep): Box | null =>
@@ -85,7 +91,8 @@ const prefersReducedMotion = (): boolean =>
  * what it explains. Each step brings its region into view first.
  *
  * **The bubble always fits.** Beside the region on a laptop (`placeBubble` keeps it inside the
- * viewport whatever the region does), a sheet along the bottom below 640 px, and its buttons wrap
+ * viewport whatever the region does), a sheet below 640 px along the edge away from the region
+ * (on top when the region is in the lower half, so it never covers the tab bar), and its buttons wrap
  * rather than leave it.
  */
 export function GuidedTour(props: GuidedTourProps) {
@@ -112,7 +119,7 @@ function TourLayer({ steps: offered, onFinish, onDismiss, returnFocusRef }: Guid
     const frame = requestAnimationFrame(() => {
       setKept(
         offered
-          .filter((step) => step.targets.length === 0 || elementsOf(step).length > 0)
+          .filter((step) => step.targets.length === 0 || boxOf(step) !== null)
           .map((step) => step.id),
       )
     })
@@ -149,10 +156,25 @@ function TourLayer({ steps: offered, onFinish, onDismiss, returnFocusRef }: Guid
     const narrow = viewport.width < SHEET_BELOW
     const target = boxOf(current)
     const bubble = bubbleRef.current
+    const lit = target === null ? null : padded(target)
+    // The sheet goes to the edge away from the lit region: on top when the region is in the
+    // lower half of the screen (the phone's tab bar), at the bottom otherwise.
+    const sheetAt =
+      lit !== null && lit.top + lit.height / 2 > viewport.height / 2 ? 'top' : 'bottom'
+    const sheetLeft = bubble === null ? 0 : bubble.getBoundingClientRect().left
+    const sheetWidth = bubble === null ? 0 : bubble.offsetWidth
     setLayout({
       stepId: current.id,
       sheet: narrow,
-      box: target === null ? null : padded(target),
+      sheetAt,
+      sheetArrow:
+        !narrow || lit === null || bubble === null
+          ? null
+          : Math.max(
+              18,
+              Math.min(lit.left + lit.width / 2 - sheetLeft - 6, Math.max(18, sheetWidth - 36)),
+            ),
+      box: lit,
       placement:
         target === null || bubble === null || narrow
           ? null
@@ -269,15 +291,19 @@ function TourLayer({ steps: offered, onFinish, onDismiss, returnFocusRef }: Guid
   // While a step is measured the light stays where the last one was; the first step has none yet.
   const box = layout?.box ?? null
   const placement = pending ? null : (layout?.placement ?? null)
+  const sheetAt = layout?.sheetAt ?? 'bottom'
+  const sheetArrow = pending ? null : (layout?.sheetArrow ?? null)
 
   const bubbleStyle =
-    placement === null
-      ? undefined
-      : ({
+    placement !== null
+      ? ({
           top: `${placement.top}px`,
           left: `${placement.left}px`,
           '--tour-arrow': `${placement.arrow}px`,
         } as CSSProperties)
+      : sheet && sheetArrow !== null
+        ? ({ '--tour-arrow': `${sheetArrow}px` } as CSSProperties)
+        : undefined
 
   return (
     <div ref={layerRef} className={styles['layer']} data-testid="guided-tour">
@@ -306,7 +332,16 @@ function TourLayer({ steps: offered, onFinish, onDismiss, returnFocusRef }: Guid
           sheet ? styles['sheet'] : undefined,
           !sheet && placement === null ? styles['centred'] : undefined,
         )}
-        data-side={placement?.side ?? 'none'}
+        data-side={
+          sheet
+            ? sheetArrow === null
+              ? 'none'
+              : sheetAt === 'top'
+                ? 'top'
+                : 'bottom'
+            : (placement?.side ?? 'none')
+        }
+        data-sheet={sheet ? sheetAt : undefined}
         data-pending={pending ? '' : undefined}
         style={bubbleStyle}
       >

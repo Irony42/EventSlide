@@ -1961,6 +1961,14 @@ export const fr = {
     tourOverviewTitle: 'Tout le reste est ici',
     tourOverviewBody:
       'Livre d’or, défi photo, invités, album… Le menu range tout l’évènement en trois moments : préparer, la soirée, après. Chaque sujet a sa page.',
+    /* The phone's variants: the tab bar takes the side menu's place (features/admin/eventTour.ts). */
+    tourEveningPhoneTitle: 'Le jour J, tout est dans « Soirée »',
+    tourEveningPhoneBodyManual:
+      'La modération (chaque photo attend votre accord) et l’écran à mettre en plein écran sur le vidéoprojecteur.',
+    tourEveningPhoneBodyAuto:
+      'La modération (les photos s’affichent dès leur arrivée, vous retirez celles qui n’ont rien à faire à l’écran) et l’écran à mettre en plein écran sur le vidéoprojecteur.',
+    tourOverviewPhoneBody:
+      'Ces trois onglets rangent tout l’évènement : préparer, la soirée, après. Livre d’or, défi photo, invités, album… chaque sujet a sa page.',
     tourEndTitle: 'À vous de jouer',
     tourEndBody: 'Ce bouton relance la visite quand vous voulez. Bonne soirée !',
     overviewHints: {

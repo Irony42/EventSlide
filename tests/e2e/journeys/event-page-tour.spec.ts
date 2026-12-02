@@ -55,6 +55,33 @@ const contained = async (page: Page, bubble: Locator): Promise<void> => {
   }
 }
 
+/**
+ * The lit region and the bubble do not overlap: the bubble is there to say what the region is, so
+ * it must leave the region visible (on a phone the sheet used to sit exactly on the tab bar). A
+ * step that lights nothing has no region to cover, and a region too tall to fit beside the sheet
+ * is left out.
+ */
+const expectLitRegionClear = async (page: Page, bubble: Locator): Promise<void> => {
+  await expect(async () => {
+    const light = page.locator('[data-testid="guided-tour"] > [aria-hidden="true"]').first()
+    const region = await light.boundingBox()
+    const sheet = await bubble.boundingBox()
+    if (region === null || sheet === null) throw new Error('the tour was never laid out')
+    // A region taller than what the sheet leaves of the screen (the "Maintenant" card fills a
+    // phone) cannot be kept clear by any placement: only the ones that fit are held to it.
+    const viewport = page.viewportSize()
+    if (viewport !== null && region.height > viewport.height - sheet.height - 16) return
+    const apart =
+      region.y + region.height <= sheet.y + 0.5 ||
+      sheet.y + sheet.height <= region.y + 0.5 ||
+      region.x + region.width <= sheet.x + 0.5 ||
+      sheet.x + sheet.width <= region.x + 0.5
+    expect(apart, `the bubble covers the lit region: ${JSON.stringify({ region, sheet })}`).toBe(
+      true,
+    )
+  }).toPass({ timeout: 5_000 })
+}
+
 test('a host is shown the event page once, on their first visit, and not again on another device', async ({
   app,
   page,
@@ -83,11 +110,14 @@ test('a host is shown the event page once, on their first visit, and not again o
   expect(event.body['status']).toBe('draft')
 
   // Through every stop of a draft owner's tour, each laid out where it fits.
+  // On a phone the side menu is not there: the evening is the « Soirée » tab, and the tab bar is
+  // the overview, each with words of its own.
+  const phone = (page.viewportSize()?.width ?? 1280) < 640
   const stops = [
     fr.admin.tourNowTitle,
     fr.admin.tourAccessTitle,
     fr.admin.tourOpenTitle,
-    fr.admin.tourEveningTitle,
+    phone ? fr.admin.tourEveningPhoneTitle : fr.admin.tourEveningTitle,
     fr.admin.tourOverviewTitle,
     fr.admin.tourEndTitle,
   ]
@@ -95,6 +125,7 @@ test('a host is shown the event page once, on their first visit, and not again o
   for (const [index, title] of stops.entries()) {
     await expect(tour).toHaveAccessibleName(title)
     await expectContained(page, tour)
+    await expectLitRegionClear(page, tour)
     if (index < stops.length - 1) {
       await tour.getByRole('button', { name: fr.ui.tourNext }).click()
     } else {
