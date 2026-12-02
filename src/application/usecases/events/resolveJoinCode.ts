@@ -64,9 +64,15 @@ export const makeResolveJoinCode =
       if (event === null || !event.acceptsTestGuest()) {
         return err(DomainError.notFound('event.notFound'))
       }
-      if (rehearsal === undefined) return err(DomainError.gone(TEST_TOKEN_INVALID))
+      // A draft that refuses the key answers as an unknown code does (so no key can tell a draft from nothing);
+      // a live event is public anyway and may say the link is gone.
+      const refused = (): Result<never, DomainError> =>
+        event.status === 'draft'
+          ? err(DomainError.notFound('event.notFound'))
+          : err(DomainError.gone(TEST_TOKEN_INVALID))
+      if (rehearsal === undefined) return refused()
       const checked = await checkTestToken(rehearsal, event.id, testToken)
-      if (!checked.ok) return checked
+      if (!checked.ok) return refused()
       return ok({
         slug: event.slug.value,
         name: event.name.value,

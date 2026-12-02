@@ -1251,12 +1251,16 @@ Both take an optional **`testToken`** (the body field of the join, the query par
 "Tester mon événement", at most 128 characters (a longer one is `400`). With it, a **draft or a live event** names
 itself to the host's own helper (`GET`: `acceptsGuests` is `true`, the captions and reactions switches are `false`) and
 `POST` creates **the rehearsal's guest**: marked, anonymous, with the privacy notice already read, never counted,
-listed or credited, and the one guest a draft lets in. It is answered like any join (the `es_guest` cookie, the event),
-with `clipsAccepted: false`. The same phone coming back is the same guest; any other device with the same key is a used
+listed or credited, and the one guest a draft lets in. It is answered like any join (the event, `clipsAccepted: false`) **but the cookie is its own: `es_guest_test`**, `HttpOnly`
+`SameSite=Lax`, at most twenty minutes (the session's length), never `es_guest`: a phone that is already a real guest of a live
+event keeps that identity. Only the rehearsal's upload (with its `X-Test-Token` header) reads `es_guest_test`; every other
+route reads `es_guest` alone. The same phone coming back is the same guest; any other device with the same key is a used
 link.
 
-Every refusal of the key is the same **`410 preparation.testTokenInvalid`**: wrong, empty, too long, expired (the
-session ends **at** its expiry), another event's, already used, or a box that has no rehearsal. An event that is
+A refusal of the key (wrong, empty, too long, expired (the session ends **at** its expiry), another event's, or a box that
+has no rehearsal) is, for a **draft**, **the same `404 event.notFound` as an unknown code** (no key can tell a draft from
+nothing), and for a **live** event `410 preparation.testTokenInvalid`. A used link (the right key from another device) is
+`410` on both. An event that is
 `closed`, `archived`, suspended, taken down or unknown is the usual `404 event.notFound`. The rehearsal's guest holds a
 token that is good for **the upload and nothing else**: every other guest route answers it as a token that names nobody.
 
