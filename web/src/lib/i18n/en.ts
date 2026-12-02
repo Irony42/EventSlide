@@ -4514,5 +4514,7 @@ export const en: UiText = {
     rejectBody:
       'The photo leaves the album, the book and the archive, and its author sees it as “Not selected”. This cannot be undone.',
     rejectConfirm: 'Reject photo',
+    wallRemoved: 'Photo removed · Z to undo',
+    wallKeys: 'X removes the photo on screen, Z undoes the removal for 10 seconds.',
   },
 }

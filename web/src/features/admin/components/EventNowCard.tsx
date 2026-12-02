@@ -100,6 +100,10 @@ export function EventNowCard({
             slug={event.slug}
             controller={preparation}
             onOpenModerators={() => onOpenPanel('moderators')}
+            asksForLogo={asksForLogo({
+              role: event.role,
+              logoUrl: event.settings.brand?.logoUrl,
+            })}
           />
         )
       ) : (
