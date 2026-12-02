@@ -1,3 +1,4 @@
+import { DEFAULT_EVENT_THEME } from '../../design-system/eventTheme'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -335,6 +336,7 @@ const summary = (slug: string): EventSummaryDto => ({
   guestCount: 0,
   usedBytes: 0,
   createdAt: '2026-06-20T21:04:11.031Z',
+  theme: DEFAULT_EVENT_THEME,
   // The landing reads the role from the event itself (`GET /api/events/:slug`), not from the list.
   role: 'owner',
 })

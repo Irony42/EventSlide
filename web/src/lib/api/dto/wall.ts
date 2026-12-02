@@ -57,7 +57,12 @@ export interface ClipJobDto {
   readonly failureCode: string | null
 }
 export interface WallResponse {
-  readonly event: { readonly slug: string; readonly name: string }
+  readonly event: {
+    readonly slug: string
+    readonly name: string
+    /** The printed start, an ISO-8601 instant; absent when the host gave none (spec 42). */
+    readonly startsAt?: string
+  }
   /**
    * Present (`true`) only while the wall is served in **preparation mode** (spec 38): the event is a draft,
    * and the room shows a banner and the rehearsal's photograph alone.

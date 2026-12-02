@@ -3,7 +3,7 @@ import type { Challenge } from '../../../domain/challenges/challenge'
 import type { Event } from '../../../domain/events/event'
 import type { EventRole } from '../../../domain/events/eventRole'
 import type { EventSettings } from '../../../domain/events/eventSettings'
-import type { ThemeCustom } from '../../../domain/events/eventTheme'
+import type { EventThemeProps, ThemeCustom } from '../../../domain/events/eventTheme'
 import { awaitsReveal, isRevealed } from '../../../domain/events/eventRevealSettings'
 import { acceptsGuests } from '../../../domain/events/eventStatus'
 import type { Guest } from '../../../domain/guests/guest'
@@ -362,6 +362,13 @@ export const toMediaFacetDto = (
 export const joinUrl = (publicUrl: string, joinCode: string): string =>
   `${publicUrl}/join/${encodeURIComponent(joinCode)}`
 
+/**
+ * The printed start as the guest surfaces read it (spec 42): the key is **left out** when the host
+ * gave none, so a client cannot render an empty date.
+ */
+const startsAtField = (startsAt: Date | null): { readonly startsAt?: string } =>
+  startsAt === null ? {} : { startsAt: startsAt.toISOString() }
+
 const toThemeCustomDto = (custom: ThemeCustom): ThemeCustomDto => ({
   ground: custom.ground,
   groundHue: custom.groundHue,
@@ -384,15 +391,22 @@ export const toEventThemeDto = (
    */
   slug: string | null,
 ): EventThemeDto => ({
-  accentHue: settings.theme.accentHue,
-  fonts: settings.theme.fonts,
-  frame: settings.theme.frame,
-  ambiance: settings.theme.ambiance,
-  // Copied field for field, like the rest, and only when present.
-  ...(settings.theme.custom === undefined
-    ? {}
-    : { custom: toThemeCustomDto(settings.theme.custom) }),
+  ...toThemeFieldsDto(settings.theme),
   groundUrl: venueGroundUrl(settings, slug),
+})
+
+/**
+ * The look without any photograph: what a surface reached by a token may be told (the invitation,
+ * the dashboard's cards). Copied field for field, like {@link toEventThemeDto}, which adds the
+ * ground to the same fields.
+ */
+export const toThemeFieldsDto = (theme: EventThemeProps): Omit<EventThemeDto, 'groundUrl'> => ({
+  accentHue: theme.accentHue,
+  fonts: theme.fonts,
+  frame: theme.frame,
+  ambiance: theme.ambiance,
+  // Only when present.
+  ...(theme.custom === undefined ? {} : { custom: toThemeCustomDto(theme.custom) }),
 })
 
 /**
@@ -493,6 +507,7 @@ export const toPublicEventDto = (
 ): PublicEventDto => ({
   slug: event.slug.value,
   name: event.name.value,
+  ...startsAtField(event.startsAt),
   allowCaptions: event.settings.allowCaptions,
   allowReactions: event.settings.allowReactions,
   maxUploadBytes: context.uploadLimits.maxBytes,
@@ -563,6 +578,9 @@ export const toEventSummaryDto = (summary: HostEventSummary): EventSummaryDto =>
   guestCount: summary.guestCount,
   usedBytes: summary.usedBytes,
   createdAt: iso(summary.createdAt),
+  ...startsAtField(summary.startsAt),
+  // A card paints no photograph: the ground is always the ambiance's own.
+  theme: { ...toThemeFieldsDto(summary.theme), groundUrl: null },
   role: summary.role,
 })
 
@@ -1021,7 +1039,7 @@ export const toWallResponseDto = (
   const byId = new Map(view.photos.map((photo): readonly [PhotoId, Photo] => [photo.id, photo]))
 
   return {
-    event: { slug, name: view.event.name.value },
+    event: { slug, name: view.event.name.value, ...startsAtField(view.event.startsAt) },
     ...(view.preparation ? { preparation: true as const } : {}),
     // The wall doubles as the invitation: its empty state exists to tell the room how
     // to join, and someone arriving at 23:00 has only the screen to read. The cost —
@@ -1379,6 +1397,8 @@ export const toGuestInvitePageDto = (view: GuestInviteView, token: string): Gues
     : { practicalInfo: view.practicalInfo.map(toPracticalInfoDto) }),
   language: view.language,
   accentHue: view.accentHue,
+  // No `groundUrl`: the venue photograph's path holds the slug (spec 42, 2.8).
+  theme: toThemeFieldsDto(view.theme),
   ...(view.hasLogo ? { logoUrl: `/api/i/${encodeURIComponent(token)}/logo` } : {}),
   ...(view.joinCode === undefined ? {} : { joinUrl: `/join/${encodeURIComponent(view.joinCode)}` }),
 })
@@ -1479,6 +1499,7 @@ export const toShareLinkCreatedDto = (
 
 export const toGalleryDto = (view: GalleryView): GalleryDto => ({
   eventName: view.event.name.value,
+  ...startsAtField(view.event.startsAt),
   theme: toEventThemeDto(view.event.settings, null),
   photoCount: view.photoCount,
   expiresAt: view.link.expiresAt.toISOString(),

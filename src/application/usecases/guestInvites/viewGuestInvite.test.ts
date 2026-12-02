@@ -113,7 +113,7 @@ describe('viewGuestInvite (spec 29)', () => {
     expect(seen.ok && seen.value.title).toBe('Camille & Sacha')
   })
 
-  it('hands over the event’s accent hue and nothing else of its look', async () => {
+  it('hands over the event’s accent hue and its look, but never its venue photograph', async () => {
     scene.events.seed(
       anEvent({
         id: 'evt-rose',
@@ -127,7 +127,12 @@ describe('viewGuestInvite (spec 29)', () => {
     const seen = await view()
 
     expect(seen.ok && seen.value.accentHue).toBe(345)
-    expect(JSON.stringify(seen)).not.toContain('guinguette')
+    expect(seen.ok && seen.value.theme).toEqual({
+      ...DEFAULT_EVENT_THEME,
+      accentHue: 345,
+      ambiance: 'guinguette',
+    })
+    expect(JSON.stringify(seen)).not.toContain('venuePhoto')
   })
 
   it('says the product’s own hue for an event nobody themed', async () => {

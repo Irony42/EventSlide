@@ -601,6 +601,25 @@ describe('SqliteEventRepository', () => {
       await expect(repo.findById(asEventId('evt-1'))).rejects.toThrow()
     })
 
+    it('lists an event whose stored theme cannot be read on the product’s look, rather than failing the dashboard (spec 42)', async () => {
+      await repo.save(anEvent({ id: 'evt-1', ownerId: HOST }))
+      const stored = JSON.parse(
+        (
+          db.prepare('SELECT settings FROM events WHERE id = ?').get('evt-1') as {
+            settings: string
+          }
+        ).settings,
+      ) as Record<string, unknown>
+      db.prepare('UPDATE events SET settings = ? WHERE id = ?').run(
+        JSON.stringify({ ...stored, theme: 'rose' }),
+        'evt-1',
+      )
+
+      const [summary] = await repo.listForUser(HOST)
+
+      expect(summary?.theme).toEqual(DEFAULT_EVENT_THEME)
+    })
+
     const valid = anEventSettings().toProps()
 
     /** A settings blob a host really chose, with one field as a corrupt row holds it. */

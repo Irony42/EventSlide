@@ -14,6 +14,12 @@ import type {
 export interface PublicEventDto {
   readonly slug: string
   readonly name: string
+  /**
+   * The event's printed start, an ISO-8601 instant (spec 42). **Absent** when the host gave none:
+   * a screen shows no date then, never an empty one. There is no venue here: that is the
+   * invitation's alone.
+   */
+  readonly startsAt?: string
   readonly allowCaptions: boolean
   readonly allowReactions: boolean
   readonly maxUploadBytes: number

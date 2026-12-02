@@ -118,6 +118,9 @@ interface SummaryRow {
   readonly name: string
   readonly status: string
   readonly created_at: string
+  readonly starts_at: string | null
+  /** json_extract(settings, '$.theme'): the theme alone, so a list never parses a whole blob. */
+  readonly theme: string | null
   readonly photo_count: number
   readonly pending_count: number
   readonly guest_count: number
@@ -564,6 +567,19 @@ const toCounts = (row: CountsRow): EventCounts => ({
 
 const NO_COUNTS: EventCounts = { photoCount: 0, pendingCount: 0, guestCount: 0, usedBytes: 0 }
 
+/**
+ * The look a dashboard card wears. Cosmetic, so a theme that cannot be read is the product's own
+ * look and not a reason for the whole list to fail (findById is where a corrupt blob refuses).
+ */
+const summaryThemeOf = (raw: string | null): EventThemeProps => {
+  if (raw === null) return DEFAULT_EVENT_THEME
+  try {
+    return settingsThemeAddedLater(decodeJson(raw))
+  } catch {
+    return DEFAULT_EVENT_THEME
+  }
+}
+
 const toSummary = (row: SummaryRow): EventSummary => ({
   id: asEventId(row.id),
   slug: row.slug,
@@ -571,6 +587,8 @@ const toSummary = (row: SummaryRow): EventSummary => ({
   status: statusOf(row.status),
   ...toCounts(row),
   createdAt: fromIsoText(row.created_at),
+  startsAt: fromNullableIsoText(row.starts_at),
+  theme: summaryThemeOf(row.theme),
 })
 
 /**
@@ -680,7 +698,8 @@ export class SqliteEventRepository implements EventRepository {
     //
     // The columns are `COUNT_COLUMNS`, shared with the one-event read below.
     this.selectSummaries = db.prepare<[string, string], SummaryRow>(
-      `SELECT e.id, e.slug, e.name, e.status, e.created_at,
+      `SELECT e.id, e.slug, e.name, e.status, e.created_at, e.starts_at,
+              json_extract(e.settings, '$.theme') AS theme,
               ${COUNT_COLUMNS}
          FROM events e
         WHERE (e.owner_id = ?

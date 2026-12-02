@@ -25,6 +25,8 @@ export interface ShareLinkCreated {
 export interface GalleryDto {
   /** Content: the host's own words, never translated. */
   readonly eventName: string
+  /** The printed start, an ISO-8601 instant; absent when the host gave none (spec 42). */
+  readonly startsAt?: string
   readonly theme: EventThemeDto
   readonly photoCount: number
   readonly expiresAt: string
