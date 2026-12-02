@@ -29,9 +29,9 @@
   color: var(--accent);
 }
 
-/* The event's own name, in the event's own face. `--font-display` is Instrument Serif since
-   ADR 0010 (the default pairing), Georgia for the other one (roadmap 2.2) — and
-   the pairing is applied here, at `--text-display` on a projector, because that is the
+/* The event's own name, in the event's own face. `--font-display` is the sans at the root (since
+   8644c368), the ambiance's own face in a named ambiance, Georgia for the serif pairing
+   (roadmap 2.2) — and the pairing is applied here, at `--text-display` on a projector, because that is the
    one place in the product where a second face is large enough to be worth having. */
 .name {
   font-family: var(--font-display);

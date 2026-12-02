@@ -158,6 +158,24 @@ const COMPOSED_CODES: Readonly<Record<string, string>> = {
     '`DomainError.forbidden(`client.${refusal}`)` in src/domain/events/event.ts, `refusal` being an `OpeningRefusal`',
 }
 
+/**
+ * Sentences declared ahead of the screen that reads them (spec 42: the words of the carton arrive
+ * in one pull request so that the screens' pull requests do not fight over the five tables). Each
+ * entry names the pull request that reads it and removes the line; exact in both directions, like
+ * {@link COMPOSED_CODES}: a key that is read now has to leave the list, and a key that does not
+ * exist cannot be on it. Nothing else may wait here.
+ */
+const DECLARED_AHEAD: Readonly<Record<string, string>> = {
+  // Spec 42, the guest's arrival (PR 3), the wall's welcome card (PR 6), the shared album (PR 5).
+  'carton.eyebrowWelcome': 'spec 42, PR 3 (arrival), PR 5 (album), PR 6 (wall)',
+  // Spec 42, the upload page (PR 3).
+  'carton.eyebrowTonight': 'spec 42, PR 3 (upload page)',
+  // Spec 42, the wall's QR card (PR 6).
+  'carton.eyebrowShare': 'spec 42, PR 6 (wall QR card)',
+  // Spec 42, the guestbook card (PR 3).
+  'carton.guestbookPrompt': 'spec 42, PR 3 (guestbook card)',
+}
+
 const codeOf = ({ keys }: Leaf): string => keys.slice(1).join('.')
 
 describe('every sentence of fr.ts is read by something that ships', () => {
@@ -220,12 +238,27 @@ describe('every sentence of fr.ts is read by something that ships', () => {
   })
 
   it('has no section sentence that nothing in production reads', () => {
-    const unread = SECTIONS.filter((leaf) => !isRead(leaf)).map(({ keys }) => keys.join('.'))
+    const unread = SECTIONS.filter((leaf) => !isRead(leaf))
+      .map(({ keys }) => keys.join('.'))
+      .filter((path) => !(path in DECLARED_AHEAD))
 
     expect(
       unread,
       'sentences of fr.ts no production module reads: delete each from fr.ts (the compiler then ' +
         'asks the same of de, en, es and it) and from fr.test.ts',
+    ).toEqual([])
+  })
+
+  it('does not excuse a sentence that is read, or one that does not exist', () => {
+    const paths = new Map(SECTIONS.map((leaf) => [leaf.keys.join('.'), leaf]))
+    const stale = Object.keys(DECLARED_AHEAD).filter((path) => {
+      const leaf = paths.get(path)
+      return leaf === undefined || isRead(leaf)
+    })
+
+    expect(
+      stale,
+      'DECLARED_AHEAD entries to remove: read by a module now (delete the line), or not a sentence',
     ).toEqual([])
   })
 
