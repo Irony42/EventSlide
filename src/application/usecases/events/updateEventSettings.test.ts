@@ -7,6 +7,7 @@ import { FakeClock } from '../../testing/fakeClock'
 import { FakeClientRepository } from '../../testing/fakeClientRepository'
 import { FakeEventRepository } from '../../testing/fakeEventRepository'
 import { FakeMembershipRepository } from '../../testing/fakeMembershipRepository'
+import { FakePreparationRepository } from '../../testing/fakePreparationRepository'
 import { RecordingEventBus } from '../../testing/recordingEventBus'
 import { makeUpdateEventSettings, type UpdateEventSettings } from './updateEventSettings'
 
@@ -687,5 +688,64 @@ describe('updateEventSettings', () => {
       const result = await pending
       expect(!result.ok && result.error.code).toBe('event.immutable')
     })
+  })
+})
+
+describe('updateEventSettings: the preparation checklist (spec 38, line 2)', () => {
+  const setup = async () => {
+    const clients = new FakeClientRepository()
+    const events = new FakeEventRepository({ clients })
+    const memberships = new FakeMembershipRepository()
+    const preparation = new FakePreparationRepository().withEvents(WEDDING)
+    events.seed(anEvent({ id: WEDDING, ownerId: OWNER, status: 'draft' }))
+    await memberships.grant({ eventId: WEDDING, userId: OWNER, role: 'owner', grantedAt: AT })
+    const update = makeUpdateEventSettings({
+      clock: new FakeClock(),
+      events,
+      clients,
+      memberships,
+      bus: new RecordingEventBus(),
+      preparation,
+    })
+    return { update, preparation }
+  }
+
+  it('ticks the moderation line when the host changes the moderation mode', async () => {
+    const { update, preparation } = await setup()
+    await update({ eventId: WEDDING, actorId: OWNER, patch: { moderation: 'auto' } })
+    expect((await preparation.find(WEDDING)).moderationAckAt).toEqual(AT)
+  })
+
+  it('does not tick it when the moderation sent back is the one already there', async () => {
+    const { update, preparation } = await setup()
+    await update({ eventId: WEDDING, actorId: OWNER, patch: { moderation: 'manual' } })
+    expect((await preparation.find(WEDDING)).moderationAckAt).toBeNull()
+  })
+
+  it('ticks it when the host saves the reveal', async () => {
+    const { update, preparation } = await setup()
+    await update({
+      eventId: WEDDING,
+      actorId: OWNER,
+      patch: { reveal: { enabled: true } },
+    })
+    expect((await preparation.find(WEDDING)).moderationAckAt).toEqual(AT)
+  })
+
+  it('does not tick it for a setting that has nothing to do with who sees first', async () => {
+    const { update, preparation } = await setup()
+    await update({ eventId: WEDDING, actorId: OWNER, patch: { allowCaptions: false } })
+    expect((await preparation.find(WEDDING)).moderationAckAt).toBeNull()
+  })
+
+  it('does not tick it for a save that was refused', async () => {
+    const { update, preparation } = await setup()
+    const result = await update({
+      eventId: WEDDING,
+      actorId: STRANGER,
+      patch: { moderation: 'auto' },
+    })
+    expect(result.ok).toBe(false)
+    expect((await preparation.find(WEDDING)).moderationAckAt).toBeNull()
   })
 })

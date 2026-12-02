@@ -74,6 +74,10 @@ import type { ResolveJoinCode } from '../../application/usecases/events/resolveJ
 import type { RotateJoinCode } from '../../application/usecases/events/rotateJoinCode'
 import type { ScheduleEvent } from '../../application/usecases/events/scheduleEvent'
 import type { UpdateEventSettings } from '../../application/usecases/events/updateEventSettings'
+import type { AcknowledgePreparation } from '../../application/usecases/preparation/acknowledgePreparation'
+import type { GetPreparation } from '../../application/usecases/preparation/getPreparation'
+import type { MarkWallSeen } from '../../application/usecases/preparation/markWallSeen'
+import type { SetPreparationDismissed } from '../../application/usecases/preparation/setPreparationDismissed'
 
 import type { AcknowledgePrivacyNotice } from '../../application/usecases/guests/acknowledgePrivacyNotice'
 import type { GetPrivacyNotice } from '../../application/usecases/guests/getPrivacyNotice'
@@ -429,6 +433,11 @@ export interface HttpUseCases {
   readonly attachRsvpToHousehold: AttachRsvpToHousehold
   readonly viewHousehold: ViewHousehold
   readonly viewInviteAddress: ViewInviteAddress
+  // the preparation checklist (spec 38)
+  readonly getPreparation: GetPreparation
+  readonly acknowledgePreparation: AcknowledgePreparation
+  readonly setPreparationDismissed: SetPreparationDismissed
+  readonly markWallSeen: MarkWallSeen
   // scheduled wall announcements (spec 21)
   readonly listAnnouncements: ListAnnouncements
   readonly createAnnouncement: CreateAnnouncement

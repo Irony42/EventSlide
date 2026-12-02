@@ -15,6 +15,7 @@ import type { SignupConfirmed } from '../../../application/usecases/signups/conf
 import type { SignupConfirmationPreview } from '../../../application/usecases/signups/previewSignupConfirmation'
 import type { SignupRequested } from '../../../application/usecases/signups/requestSignup'
 import type { Photo } from '../../../domain/photos/photo'
+import type { PreparationView } from '../../../domain/preparation/preparationItems'
 import type { EventCounts } from '../../../application/ports/eventRepository'
 import type { HostEventSummary } from '../../../application/usecases/events/listEventsForHost'
 import type { MediaVariant, ServedVariant } from '../../../domain/photos/mediaVariant'
@@ -27,6 +28,8 @@ import type { EventPurgeView } from '../../../application/usecases/events/getEve
 import type { NoticeForGuest, PrivacyNotice } from '../../../domain/privacy/privacyNotice'
 import type {
   AlbumBookDto,
+  PreparationDto,
+  PreparationItemDto,
   BookPreviewDto,
   BookPreviewPageDto,
   BookPreviewPhotoDto,
@@ -1661,4 +1664,19 @@ export const toEventStatsDto = (stats: EventStats): EventStatsResponseDto => ({
   topContributors: stats.contributors.top.map((line): StatsContributorDto => ({ ...line })),
   anonymousContributors: { ...stats.contributors.anonymous },
   engagement: stats.engagement === null ? null : ({ ...stats.engagement } satisfies EngagementDto),
+})
+
+/** The preparation checklist (spec 38): dates as ISO text, nothing else added. */
+export const toPreparationDto = (view: PreparationView): PreparationDto => ({
+  items: view.items.map((item): PreparationItemDto => ({
+    key: item.key,
+    state: item.state,
+    doneAt: isoOrNull(item.doneAt),
+    optional: item.optional,
+  })),
+  doneCount: view.doneCount,
+  requiredCount: view.requiredCount,
+  allDone: view.allDone,
+  dismissed: view.dismissed,
+  collapsed: view.collapsed,
 })

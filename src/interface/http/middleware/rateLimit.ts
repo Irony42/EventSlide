@@ -494,6 +494,15 @@ export const ANNOUNCEMENT_WRITES_PER_ACCOUNT_PER_MINUTE = 60
 export const announcementWriteLimiter = (perMinute: number): RateLimitRequestHandler =>
   windowLimiter({ windowMs: 60_000, limit: perMinute, code: 'rate.limited', key: accountKey })
 
+/**
+ * The writes of the preparation checklist (spec 38): an agreement, the hiding of the list. A host
+ * taps them a few times in an evening, so the ceiling is a runaway client's and nothing else.
+ */
+export const PREPARATION_WRITES_PER_ACCOUNT_PER_MINUTE = 60
+
+export const preparationWriteLimiter = (perMinute: number): RateLimitRequestHandler =>
+  windowLimiter({ windowMs: 60_000, limit: perMinute, code: 'rate.limited', key: accountKey })
+
 // ------------------------------------------------------------ second factor --
 
 /**

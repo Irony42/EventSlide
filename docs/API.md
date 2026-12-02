@@ -4935,6 +4935,33 @@ not declare or a text far past the limit; `404 announcement.notFound`; `409 anno
 (`details.max`: 50) and `announcement.eventNotOpen`; `401` without a session, `404 event.notFound` for a non-member
 or an event the operator removed, `403 client.suspended`, `429 rate.limited`.
 
+### Preparation (spec 38, ADR 0022): `GET /api/events/:slug/preparation`, `POST …/preparation/ack`, `PUT` and `DELETE …/preparation/dismiss`
+
+**`owner`.** The checklist of an evening being got ready, ticked **only from facts the server saw**. A moderator, a
+guest and another event's owner all get `404 event.notFound`: a moderator does not prepare the evening. The writes
+spend the account budget of §1 (60 a minute); a suspended client reads and may not write (`403 client.suspended`).
+
+`GET` answers `200 { "items": [{ "key", "state", "doneAt", "optional" }], "doneCount", "requiredCount", "allDone",
+"dismissed", "collapsed" }`, never cached. The lines come in the order the host does them: `appearance`, `moderation`,
+`print`, `wall`, `moderator`. `state` is `done`, `todo` or `hidden` (the `moderator` line is hidden under automatic
+moderation); `doneAt` is the ISO date of the fact, or `null` for a line derived from the event itself (an appearance
+that differs from the default). `doneCount` and `requiredCount` count the lines that are neither optional nor hidden.
+`collapsed` is decided by the server so the web carries no rule: it is `true` once every required line is done, once
+`startsAt` has passed, and whenever the event is not a draft.
+
+What ticks a line: `appearance` from the host's agreement **or** a theme or logo that differs from the default;
+`moderation` from the agreement, from saving `moderation` or `reveal` in the settings, or from choosing a model at the
+creation (the default mode alone ticks nothing); `print` from the kit opened for printing or the QR downloaded;
+`wall` from the public stream of the event staying open past its first heartbeat (15 s), the host's own tab included;
+`moderator` from another member holding the moderator role, accepted or invited.
+
+`POST …/ack` takes `{ "key": "appearance" | "moderation" | "print" }`, records the date once (the first date stays)
+and answers `200 { "key" }`. Any other key, `wall` and `moderator` included, is `400 preparation.keyInvalid`: the wall
+is the server's own observation and no client may claim it.
+
+`PUT …/dismiss` hides the list ("Masquer la liste") and `DELETE …/dismiss` shows it again; both answer `204` and are
+idempotent. The state is the event's, so it follows the host from one device to the next. Hiding keeps every fact.
+
 ### Guest invitation, host side (spec 29): `GET`, `PUT /api/events/:slug/guest-invite`, `POST …/guest-invite/enable`, `…/disable`, `…/rotate`
 
 **`owner`** (the settings' right: a moderator of the event is `403 auth.forbidden`, a stranger `404 event.notFound`). The invitation a host sends before the party: a title, a moment, a place and a word, behind a link. **One per event**, created by the first `PUT` that carries something (nothing is created by a `GET`, by an empty `PUT` or by `enable`). The page guests open and its public route come with the next pull request of the spec.

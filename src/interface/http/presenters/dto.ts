@@ -2481,3 +2481,21 @@ export interface SiteSignupPageDto {
   /** An opaque cursor for `before`, or `null` at the end. */
   readonly next: string | null
 }
+
+/** One line of the preparation checklist (spec 38). `doneAt` is `null` for a line derived from the event itself. */
+export interface PreparationItemDto {
+  readonly key: 'appearance' | 'moderation' | 'print' | 'wall' | 'moderator'
+  readonly state: 'done' | 'todo' | 'hidden'
+  readonly doneAt: string | null
+  readonly optional: boolean
+}
+
+/** `GET /events/:slug/preparation`: the checklist, `collapsed` decided by the server. */
+export interface PreparationDto {
+  readonly items: readonly PreparationItemDto[]
+  readonly doneCount: number
+  readonly requiredCount: number
+  readonly allDone: boolean
+  readonly dismissed: boolean
+  readonly collapsed: boolean
+}

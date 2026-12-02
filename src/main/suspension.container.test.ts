@@ -377,6 +377,10 @@ describe('a suspended client, through the real composition root', () => {
     { method: 'patch', path: '/api/events/:eventSlug', body: { name: 'Autre nom' } },
     { method: 'patch', path: '/api/events/:eventSlug/settings', body: { moderation: 'auto' } },
     { method: 'post', path: '/api/events/:eventSlug/status', body: { status: 'closed' } },
+    // The preparation checklist (spec 38): an agreement, and the hiding of the list.
+    { method: 'post', path: '/api/events/:eventSlug/preparation/ack', body: { key: 'print' } },
+    { method: 'put', path: '/api/events/:eventSlug/preparation/dismiss', body: {} },
+    { method: 'delete', path: '/api/events/:eventSlug/preparation/dismiss', body: {} },
     {
       method: 'patch',
       path: '/api/events/:eventSlug/schedule',

@@ -37,6 +37,7 @@ import { meRoutes } from './routes/meRoutes'
 import { guestbookRoutes } from './routes/guestbookRoutes'
 import { guestbookVoiceRoutes } from './routes/guestbookVoiceRoutes'
 import { announcementRoutes } from './routes/announcementRoutes'
+import { preparationRoutes } from './routes/preparationRoutes'
 import { guestInviteRoutes } from './routes/guestInviteRoutes'
 import { guestRsvpPublicRoutes } from './routes/guestRsvpPublicRoutes'
 import { mailPreferenceRoutes } from './routes/mailPreferenceRoutes'
@@ -434,6 +435,8 @@ export const buildServer = ({
   app.use('/api', challengeRoutes(routeDeps))
   // The scheduled announcements (spec 21): a moderator schedules, edits, launches or deletes them.
   app.use('/api', announcementRoutes(routeDeps))
+  // The preparation checklist (spec 38): the owner reads what the server has seen, states a fact, hides the list.
+  app.use('/api', preparationRoutes(routeDeps))
   // The guest invitation (spec 29), host side: the owner writes it, switches it and changes its link.
   app.use('/api', guestInviteRoutes(routeDeps))
   // The guests' replies to it (spec 30), host side: the owner reads, corrects and exports them.
@@ -453,7 +456,8 @@ export const buildServer = ({
       creationLimiter: eventCreationLimiter(config.rateLimits.eventCreationPerHour),
     }),
   )
-  app.use('/api', streamRoutes(deps, streamHub))
+  // The public wall's stream records, once, that a screen held it open (spec 38, line 4 of the checklist).
+  app.use('/api', streamRoutes(deps, streamHub, routeDeps.usecases.markWallSeen))
 
   // An unmatched /api path is a 404 in the API's own error shape, not the HTML the
   // SPA fallback below would otherwise return — a client parsing that as JSON gets a

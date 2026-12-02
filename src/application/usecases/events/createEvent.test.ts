@@ -1379,3 +1379,48 @@ describe('createEvent', () => {
     expect(await events.findBySlug(slug('camille-sacha'))).toBeNull()
   })
 })
+
+describe('createEvent: the preparation checklist (spec 38, line 2)', () => {
+  const setup = () => {
+    const users = new FakeUserRepository()
+    const memberships = new FakeMembershipRepository({ users })
+    const clients = new FakeClientRepository()
+    const events = new FakeEventRepository({ memberships, clients })
+    const acknowledged: string[] = []
+    const create = makeCreateEvent({
+      events,
+      clients,
+      users,
+      eventCreation: 'anyAccount',
+      ids: new SequentialIdGenerator(),
+      clock: new FakeClock(),
+      defaultQuotaBytes: DEFAULT_QUOTA,
+      maxQuotaBytes: null,
+      ...CORE_DEFAULTS,
+      preparation: {
+        acknowledge: async (eventId, fact) => {
+          acknowledged.push(`${eventId}:${fact}`)
+        },
+      },
+    })
+    return { create, acknowledged }
+  }
+
+  it('ticks the moderation line when the host chose a model', async () => {
+    const { create, acknowledged } = setup()
+    const created = unwrap(await create({ ownerId: OWNER, name: 'Camille', template: 'wedding' }))
+    expect(acknowledged).toEqual([`${created.id}:moderation`])
+  })
+
+  it('ticks nothing when the host chose none', async () => {
+    const { create, acknowledged } = setup()
+    await create({ ownerId: OWNER, name: 'Camille' })
+    expect(acknowledged).toEqual([])
+  })
+
+  it('ticks nothing when the creation was refused', async () => {
+    const { create, acknowledged } = setup()
+    await create({ ownerId: OWNER, name: '', template: 'wedding' })
+    expect(acknowledged).toEqual([])
+  })
+})

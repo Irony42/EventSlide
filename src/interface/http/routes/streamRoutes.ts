@@ -201,6 +201,13 @@ export interface StreamOptions {
    * written live nor replayed on `Last-Event-ID` to a public listener.
    */
   readonly audience?: SignalAudience
+  /**
+   * Called **once**, at the first beat that finds the stream still served: it has been open for a
+   * whole heartbeat (fifteen seconds), so it is a screen and not a missed click (spec 38, the
+   * checklist's "Ouvrir le mur sur un écran"). Given for the public wall only. A failure is the
+   * caller's to absorb: it must never end a stream.
+   */
+  readonly onHeld?: () => void
 }
 
 /**
@@ -225,6 +232,7 @@ const openStreamIn = (
     suspension = 'ends',
     member,
     audience = 'public',
+    onHeld,
   }: StreamOptions,
 ): Result<Unsubscribe, DomainError> => {
   let closed = false
@@ -287,6 +295,7 @@ const openStreamIn = (
     return member === undefined || (await deps.memberships.roleFor(eventId, member)) !== null
   }
 
+  let held = false
   const beat = async (): Promise<void> => {
     if (closed || res.writableEnded) return
     // A read that fails leaves the stream as it was, `: keep-alive` included: a database blip must
@@ -309,6 +318,10 @@ const openStreamIn = (
     // `id:`, so it moves no cursor, and is the only thing that lets a client tell a
     // quiet evening from a pipe that has stopped delivering.
     res.write(`: keep-alive\nevent: ${HEARTBEAT_EVENT}\ndata: {}\n\n`)
+    if (!held) {
+      held = true
+      onHeld?.()
+    }
   }
 
   const heartbeat = setInterval(() => {
@@ -422,7 +435,12 @@ const RETRY_AFTER_SECONDS = String(STREAM_RETRY_AFTER_SECONDS)
  * correct answer about a temporary state, and the client's own backoff is built for it.
  */
 export const streamHandler =
-  (deps: HttpDeps, hub: StreamHub, channel: 'wall' | 'moderation' = 'wall'): RequestHandler =>
+  (
+    deps: HttpDeps,
+    hub: StreamHub,
+    channel: 'wall' | 'moderation' = 'wall',
+    onWallHeld?: (eventId: EventId) => Promise<void>,
+  ): RequestHandler =>
   (req, res) => {
     const event = publicEventOf(req)
 
@@ -434,6 +452,18 @@ export const streamHandler =
       res,
       suspension: channel === 'moderation' ? 'serves' : 'ends',
       audience: channel === 'moderation' ? 'moderation' : 'public',
+      ...(channel === 'wall' && onWallHeld !== undefined
+        ? {
+            onHeld: () => {
+              onWallHeld(event.id).catch((error: unknown) => {
+                req.context.logger.warn('the wall seen could not be recorded', {
+                  eventId: event.id,
+                  error: error instanceof Error ? error.message : String(error),
+                })
+              })
+            },
+          }
+        : {}),
       ...(channel === 'moderation' && req.context.user !== undefined
         ? { member: req.context.user.userId }
         : {}),
@@ -445,7 +475,11 @@ export const streamHandler =
     res.status(503).json(errorBody(opened.error))
   }
 
-export const streamRoutes = (deps: HttpDeps, hub: StreamHub): Router => {
+export const streamRoutes = (
+  deps: HttpDeps,
+  hub: StreamHub,
+  onWallHeld?: (eventId: EventId) => Promise<void>,
+): Router => {
   const router = Router()
 
   /**
@@ -465,7 +499,7 @@ export const streamRoutes = (deps: HttpDeps, hub: StreamHub): Router => {
     '/events/:eventSlug/stream',
     connections,
     resolvePublicEvent(deps),
-    streamHandler(deps, hub),
+    streamHandler(deps, hub, 'wall', onWallHeld),
   )
 
   /** The moderation console's channel. Same frames, moderator authorization. */

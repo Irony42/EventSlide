@@ -10,6 +10,7 @@ import type { Clock } from '../../ports/clock'
 import type { ClientRepository } from '../../ports/clientRepository'
 import type { EventBus } from '../../ports/eventBus'
 import type { EventRepository } from '../../ports/eventRepository'
+import type { PreparationRepository } from '../../ports/preparationRepository'
 import type { MembershipRepository } from '../../ports/userRepository'
 import { ceilingsOf } from '../clients/clientContextOf'
 import { requireEventRole, requireWritable } from '../shared/eventRole'
@@ -41,6 +42,11 @@ export interface UpdateEventSettingsDeps {
   readonly clients: ClientRepository
   readonly memberships: MembershipRepository
   readonly bus: EventBus
+  /**
+   * The preparation checklist (spec 38): saving `moderation` or `reveal` is the host's word on
+   * "who sees the photographs first", and ticks that line. Absent in a composition with no checklist.
+   */
+  readonly preparation?: Pick<PreparationRepository, 'acknowledge'>
 }
 
 export type UpdateEventSettings = (
@@ -115,7 +121,14 @@ const withMixedAnchor = (
 }
 
 export const makeUpdateEventSettings =
-  ({ clock, events, clients, memberships, bus }: UpdateEventSettingsDeps): UpdateEventSettings =>
+  ({
+    clock,
+    events,
+    clients,
+    memberships,
+    bus,
+    preparation,
+  }: UpdateEventSettingsDeps): UpdateEventSettings =>
   async ({ eventId, actorId, patch }) => {
     const event = await events.findById(eventId)
     if (event === null) return err(DomainError.notFound('event.notFound'))
@@ -148,6 +161,17 @@ export const makeUpdateEventSettings =
     if (!updated.ok) return updated
 
     await events.save(updated.value)
+    // The host chose who sees the photographs first (spec 38, line 2): the date of the agreement, kept once.
+    // Only a value that actually changed is the host's word: a form that sends the whole settings back
+    // (the custom ambiance page) carries the unchanged moderation and chose nothing.
+    const before = current.settings
+    const after = updated.value.settings
+    if (
+      after.moderation !== before.moderation ||
+      JSON.stringify(after.reveal) !== JSON.stringify(before.reveal)
+    ) {
+      await preparation?.acknowledge(eventId, 'moderation', clock.now())
+    }
     bus.publish({ type: 'event.settingsChanged', eventId: updated.value.id })
 
     return ok(updated.value)

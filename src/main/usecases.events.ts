@@ -1,3 +1,7 @@
+import { makeAcknowledgePreparation } from '../application/usecases/preparation/acknowledgePreparation'
+import { makeGetPreparation } from '../application/usecases/preparation/getPreparation'
+import { makeMarkWallSeen } from '../application/usecases/preparation/markWallSeen'
+import { makeSetPreparationDismissed } from '../application/usecases/preparation/setPreparationDismissed'
 import { makeApplyEventSchedules } from '../application/usecases/events/applyEventSchedules'
 import { makeChangeEventStatus } from '../application/usecases/events/changeEventStatus'
 import { makeCreateEvent } from '../application/usecases/events/createEvent'
@@ -108,6 +112,7 @@ export const eventsUseCases = (
     slugSuffix: policy.events.slugSuffix,
     allowCustomSlugs: policy.events.allowCustomSlugs,
     joinCodeLength: policy.events.joinCodeLength,
+    preparation: adapters.preparation,
   }),
   getEventBySlug: makeGetEventBySlug({ events: adapters.events }),
   getEventView: makeGetEventView({
@@ -146,7 +151,28 @@ export const eventsUseCases = (
     clients: adapters.clients,
     memberships: adapters.memberships,
     bus: adapters.bus,
+    preparation: adapters.preparation,
   }),
+  // The preparation checklist (spec 38)
+  getPreparation: makeGetPreparation({
+    events: adapters.events,
+    memberships: adapters.memberships,
+    preparation: adapters.preparation,
+    clock: adapters.clock,
+  }),
+  acknowledgePreparation: makeAcknowledgePreparation({
+    events: adapters.events,
+    memberships: adapters.memberships,
+    preparation: adapters.preparation,
+    clock: adapters.clock,
+  }),
+  setPreparationDismissed: makeSetPreparationDismissed({
+    events: adapters.events,
+    memberships: adapters.memberships,
+    preparation: adapters.preparation,
+    clock: adapters.clock,
+  }),
+  markWallSeen: makeMarkWallSeen({ preparation: adapters.preparation, clock: adapters.clock }),
   // "Révéler maintenant" (spec 23): an audited act of any moderator.
   revealEvent: makeRevealEvent({
     events: adapters.events,

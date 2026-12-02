@@ -681,6 +681,10 @@ const probe = (keys: Iterable<string>): Record<string, unknown> =>
  * file would otherwise report it as covered by saying nothing about it.
  */
 const NO_CLIENT_CALLER: Readonly<Record<string, string>> = {
+  // `POST /api/events/:slug/preparation/ack` (spec 38) is held at ring 4 (`preparationRoutes.test.ts`);
+  // the card that sends it is the web pull request of the same spec, and this entry leaves the list
+  // the day `web/src` calls it.
+  preparationAckBody: 'the checklist card that sends it is a later pull request of spec 38',
   // `POST /api/events/:slug/book` (spec 26) takes the 3.14 body or the 3.15 one: a union of two strict
   // bodies, which the object-schema pairing cannot read. Both are pinned in bookRoutes.test.ts, and
   // the panel's own body in client.test.ts.

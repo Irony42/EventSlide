@@ -1,0 +1,117 @@
+import { Router } from 'express'
+import { asyncHandler } from '../middleware/asyncHandler'
+import { requireRole } from '../middleware/authz'
+import {
+  PREPARATION_WRITES_PER_ACCOUNT_PER_MINUTE,
+  preparationWriteLimiter,
+} from '../middleware/rateLimit'
+import { hostScopeOf } from '../middleware/scope'
+import { toPreparationDto } from '../presenters/presenters'
+import { sendJson, sendNoContent, sendResult } from '../presenters/send'
+import { eventSlugParams, preparationAckBody } from '../schemas/requestSchemas'
+import type { HttpUseCases, RouteDeps } from '../useCases'
+
+/**
+ * The host's preparation checklist (spec 38, ADR 0022): what the server has seen of an evening
+ * being got ready, line by line.
+ *
+ * **The owner's.** `requireRole('moderator')` resolves the event and the caller's place in it (a
+ * stranger is the usual `404`); the use case then answers `404 event.notFound` to a moderator too,
+ * because a moderator does not prepare the evening. A guest's token never reaches these routes (a
+ * session is read), so nobody who opens the wall's URL can tick a line.
+ *
+ * Three writes, so the CSRF gate and the no-store default apply as to every host route, plus an
+ * account-keyed write limiter (a constant: the feature adds no environment variable). The checklist
+ * never disturbs and sends nothing: these routes only read and record.
+ */
+
+export interface PreparationRouteDeps extends Omit<RouteDeps, 'usecases'> {
+  readonly usecases: Pick<
+    HttpUseCases,
+    'getPreparation' | 'acknowledgePreparation' | 'setPreparationDismissed'
+  >
+}
+
+export const preparationRoutes = ({ deps, usecases }: PreparationRouteDeps): Router => {
+  const router = Router()
+  const writeLimiter = preparationWriteLimiter(PREPARATION_WRITES_PER_ACCOUNT_PER_MINUTE)
+
+  /** `GET /events/:eventSlug/preparation`: the lines, the count, and whether the card is folded. */
+  router.get(
+    '/events/:eventSlug/preparation',
+    requireRole('moderator', deps),
+    asyncHandler(async (req, res) => {
+      const scope = hostScopeOf(req)
+      eventSlugParams.parse(req.params)
+
+      const result = await usecases.getPreparation({
+        eventId: scope.event.id,
+        actorId: scope.user.userId,
+      })
+
+      sendResult(res, result, (response, view) => sendJson(response, toPreparationDto(view)))
+    }),
+  )
+
+  /** `POST /events/:eventSlug/preparation/ack`: "Garder celle-ci", "Garder ce réglage", the kit printed. */
+  router.post(
+    '/events/:eventSlug/preparation/ack',
+    requireRole('moderator', deps),
+    writeLimiter,
+    asyncHandler(async (req, res) => {
+      const scope = hostScopeOf(req)
+      eventSlugParams.parse(req.params)
+      const body = preparationAckBody.parse(req.body)
+
+      const result = await usecases.acknowledgePreparation({
+        eventId: scope.event.id,
+        actorId: scope.user.userId,
+        key: body.key,
+      })
+
+      sendResult(res, result, (response, acknowledged) =>
+        sendJson(response, { key: acknowledged.key }),
+      )
+    }),
+  )
+
+  /** `PUT /events/:eventSlug/preparation/dismiss`: "Masquer la liste". Idempotent. */
+  router.put(
+    '/events/:eventSlug/preparation/dismiss',
+    requireRole('moderator', deps),
+    writeLimiter,
+    asyncHandler(async (req, res) => {
+      const scope = hostScopeOf(req)
+      eventSlugParams.parse(req.params)
+
+      const result = await usecases.setPreparationDismissed({
+        eventId: scope.event.id,
+        actorId: scope.user.userId,
+        dismissed: true,
+      })
+
+      sendResult(res, result, (response) => sendNoContent(response))
+    }),
+  )
+
+  /** `DELETE /events/:eventSlug/preparation/dismiss`: "Rouvrir la préparation". Idempotent. */
+  router.delete(
+    '/events/:eventSlug/preparation/dismiss',
+    requireRole('moderator', deps),
+    writeLimiter,
+    asyncHandler(async (req, res) => {
+      const scope = hostScopeOf(req)
+      eventSlugParams.parse(req.params)
+
+      const result = await usecases.setPreparationDismissed({
+        eventId: scope.event.id,
+        actorId: scope.user.userId,
+        dismissed: false,
+      })
+
+      sendResult(res, result, (response) => sendNoContent(response))
+    }),
+  )
+
+  return router
+}

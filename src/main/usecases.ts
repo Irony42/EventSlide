@@ -49,6 +49,7 @@ import type { HostAnnouncementRepository } from '../application/ports/hostAnnoun
 import type { MailBudget } from '../application/ports/mailBudget'
 import type { MailPreferenceRepository } from '../application/ports/mailPreferenceRepository'
 import type { TourLedger } from '../application/ports/tourLedger'
+import type { PreparationRepository } from '../application/ports/preparationRepository'
 import type { TotpEngine } from '../application/ports/totpEngine'
 import type { InvitationAcceptance } from '../application/ports/invitationAcceptance'
 import type { SignupRepository } from '../application/ports/signupRepository'
@@ -166,6 +167,8 @@ export interface Adapters {
   readonly secondFactors: SecondFactorRepository
   /** The console's guided tours each account was shown (`user_tours`). */
   readonly tours: TourLedger
+  /** What the server has seen of each event's preparation checklist (spec 38). */
+  readonly preparation: PreparationRepository
   /** SHA-256 of a file as it streams (the host's album manifest). */
   readonly streamHasher: StreamHasher
   /** Which deletion warning an event's owners were last sent (spec 22). */

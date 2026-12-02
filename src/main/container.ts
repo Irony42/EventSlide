@@ -38,6 +38,7 @@ import { SqliteHostAnnouncementRepository } from '../infrastructure/db/sqliteHos
 import { SqliteMailBudget } from '../infrastructure/db/sqliteMailBudget'
 import { SqliteMailPreferenceRepository } from '../infrastructure/db/sqliteMailPreferenceRepository'
 import { SqliteTourLedger } from '../infrastructure/db/sqliteTourLedger'
+import { SqlitePreparationRepository } from '../infrastructure/db/sqlitePreparationRepository'
 import { createAesGcmMfaVault } from '../infrastructure/crypto/aesGcmMfaVault'
 import { nodeTotpEngine } from '../infrastructure/crypto/nodeTotpEngine'
 import { SqliteInvitationAcceptance } from '../infrastructure/db/sqliteInvitationAcceptance'
@@ -598,6 +599,7 @@ export const createContainer = async (
     mailer,
     secondFactors: new SqliteSecondFactorRepository(db),
     tours: new SqliteTourLedger(db),
+    preparation: new SqlitePreparationRepository(db),
     purgeNotices: new SqlitePurgeNoticeLedger(db),
     eventMailNotices: new SqliteEventMailNoticeLedger(db),
     mailBudget: new SqliteMailBudget(db, config.hostMail.followUpMaxPerDay),
