@@ -224,6 +224,7 @@ export const notWiredUseCases = (): HttpUseCases => ({
   getGuestChecklist: notWired('getGuestChecklist'),
   getPreparation: notWired('getPreparation'),
   acknowledgePreparation: notWired('acknowledgePreparation'),
+  retractPreparation: notWired('retractPreparation'),
   setPreparationDismissed: notWired('setPreparationDismissed'),
   markWallSeen: notWired('markWallSeen'),
   startTestSession: notWired('startTestSession'),

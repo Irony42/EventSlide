@@ -7,6 +7,13 @@ import { FakeMembershipRepository } from '../../testing/fakeMembershipRepository
 import { FakePhotoRepository } from '../../testing/fakePhotoRepository'
 import { FakePreparationRepository } from '../../testing/fakePreparationRepository'
 import { FakeUserRepository } from '../../testing/fakeUserRepository'
+import { aHousehold } from '../../../domain/guestRsvps/testing/householdFixtures'
+import { aRsvp } from '../../../domain/guestRsvps/testing/rsvpFixtures'
+import { aGuestInvite } from '../../testing/builders'
+import { FakeGuestHouseholdRepository } from '../../testing/fakeGuestHouseholdRepository'
+import { FakeGuestInviteRepository } from '../../testing/fakeGuestInviteRepository'
+import { FakeGuestRsvpRepository } from '../../testing/fakeGuestRsvpRepository'
+import { makeRetractPreparation } from './retractPreparation'
 import { makeAcknowledgePreparation } from './acknowledgePreparation'
 import { makeGetPreparation } from './getPreparation'
 import { makeMarkWallSeen } from './markWallSeen'
@@ -32,13 +39,29 @@ const scene = async (eventOptions: Parameters<typeof anEvent>[0] = {}) => {
   events.seed(
     anEvent({ id: 'evt-wedding', ownerId: 'user-host', status: 'draft', ...eventOptions }),
   )
-  const deps = { events, memberships, preparation, photos: new FakePhotoRepository(), clock }
+  const guestInvites = new FakeGuestInviteRepository()
+  const rsvps = new FakeGuestRsvpRepository()
+  const households = new FakeGuestHouseholdRepository(rsvps)
+  const deps = {
+    events,
+    memberships,
+    preparation,
+    photos: new FakePhotoRepository(),
+    guestInvites,
+    households,
+    rsvps,
+    clock,
+  }
   return {
     clock,
     events,
     memberships,
     preparation,
+    guestInvites,
+    households,
+    rsvps,
     get: makeGetPreparation(deps),
+    retract: makeRetractPreparation(deps),
     acknowledge: makeAcknowledgePreparation(deps),
     dismiss: makeSetPreparationDismissed(deps),
     markWallSeen: makeMarkWallSeen({ preparation, clock }),
@@ -50,7 +73,7 @@ describe('getPreparation', () => {
     const { get } = await scene()
     const result = await get({ eventId: WEDDING, actorId: OWNER })
     expect(result.ok && result.value.doneCount).toBe(0)
-    expect(result.ok && result.value.requiredCount).toBe(5)
+    expect(result.ok && result.value.requiredCount).toBe(6)
   })
 
   it('ticks a line from the date the repository kept', async () => {
@@ -116,7 +139,7 @@ describe('getPreparation', () => {
 })
 
 describe('acknowledgePreparation', () => {
-  it.each(['appearance', 'moderation', 'print'] as const)(
+  it.each(['appearance', 'moderation', 'print', 'invitations'] as const)(
     'records the %s fact at the server clock',
     async (key) => {
       const { acknowledge, preparation } = await scene()
@@ -124,9 +147,12 @@ describe('acknowledgePreparation', () => {
       expect(result.ok).toBe(true)
       const record = await preparation.find(WEDDING)
       expect(
-        [record.appearanceAckAt, record.moderationAckAt, record.printOpenedAt].filter(
-          (date) => date !== null,
-        ),
+        [
+          record.appearanceAckAt,
+          record.moderationAckAt,
+          record.printOpenedAt,
+          record.invitationsDeclinedAt,
+        ].filter((date) => date !== null),
       ).toEqual([AT])
     },
   )
@@ -139,8 +165,8 @@ describe('acknowledgePreparation', () => {
     expect((await preparation.find(WEDDING)).printOpenedAt).toEqual(AT)
   })
 
-  it.each(['wall', 'moderator', 'test', '', 3, null, undefined])(
-    'refuses the key %s: only the three a host may state',
+  it.each(['wall', 'moderator', 'test', 'rehearsal', 'schedule', 'rsvps', '', 3, null, undefined])(
+    'refuses the key %s: only the four a host may state',
     async (key) => {
       const { acknowledge, preparation } = await scene()
       const result = await acknowledge({ eventId: WEDDING, actorId: OWNER, key })
@@ -160,6 +186,121 @@ describe('acknowledgePreparation', () => {
   it('refuses a write of a suspended client', async () => {
     const { acknowledge } = await scene({ clientSuspendedAt: AT })
     const result = await acknowledge({ eventId: WEDDING, actorId: OWNER, key: 'print' })
+    expect(!result.ok && result.error.code).toBe('client.suspended')
+  })
+})
+
+describe('the facts of spec 41', () => {
+  const itemOf = async (s: Awaited<ReturnType<typeof scene>>, key: string) => {
+    const result = await s.get({ eventId: WEDDING, actorId: OWNER })
+    return result.ok ? result.value.items.find((item) => item.key === key) : undefined
+  }
+
+  it('ticks the schedule from the start date of the event', async () => {
+    expect((await itemOf(await scene({ startsAt: null }), 'schedule'))?.state).toBe('todo')
+    expect((await itemOf(await scene({ startsAt: atPlus(86_400_000) }), 'schedule'))?.state).toBe(
+      'done',
+    )
+  })
+
+  it('ticks the invitations from an invitation that is on, not from one that is off', async () => {
+    const off = await scene()
+    off.guestInvites.seed(aGuestInvite({ eventId: WEDDING, enabled: false }))
+    expect((await itemOf(off, 'invitations'))?.state).toBe('todo')
+    const on = await scene()
+    on.guestInvites.seed(aGuestInvite({ eventId: WEDDING, enabled: true }))
+    expect(await itemOf(on, 'invitations')).toMatchObject({ state: 'done', doneAt: null })
+  })
+
+  it('ticks the invitations from the agreement, and the retraction puts the line back to do', async () => {
+    const s = await scene()
+    await s.acknowledge({ eventId: WEDDING, actorId: OWNER, key: 'invitations' })
+    expect(await itemOf(s, 'invitations')).toMatchObject({ state: 'done', doneAt: AT })
+    const retracted = await s.retract({ eventId: WEDDING, actorId: OWNER, key: 'invitations' })
+    expect(retracted).toEqual({ ok: true, value: { key: 'invitations' } })
+    expect((await itemOf(s, 'invitations'))?.state).toBe('todo')
+  })
+
+  it('hides the replies until the invitation is on, then ticks them from a household', async () => {
+    const s = await scene()
+    expect((await itemOf(s, 'rsvps'))?.state).toBe('hidden')
+    s.guestInvites.seed(aGuestInvite({ eventId: WEDDING, enabled: true }))
+    expect((await itemOf(s, 'rsvps'))?.state).toBe('todo')
+    s.households.seed(aHousehold({ eventId: WEDDING }))
+    expect((await itemOf(s, 'rsvps'))?.state).toBe('done')
+  })
+
+  it('ticks the replies from a reply that came in, with no household', async () => {
+    const s = await scene()
+    s.guestInvites.seed(aGuestInvite({ eventId: WEDDING, enabled: true }))
+    s.rsvps.seed(aRsvp({ eventId: WEDDING }))
+    expect((await itemOf(s, 'rsvps'))?.state).toBe('done')
+  })
+
+  it('counts the households and the replies of this event only', async () => {
+    const s = await scene()
+    s.guestInvites.seed(aGuestInvite({ eventId: WEDDING, enabled: true }))
+    s.households.seed(aHousehold({ eventId: 'evt-gala' }))
+    s.rsvps.seed(aRsvp({ eventId: 'evt-gala' }))
+    expect((await itemOf(s, 'rsvps'))?.state).toBe('todo')
+  })
+
+  it('ticks nothing for the rehearsal from the wall seen, which it carries as a sub-fact', async () => {
+    const s = await scene()
+    await s.markWallSeen(WEDDING)
+    expect(await itemOf(s, 'rehearsal')).toMatchObject({ state: 'todo', wallSeenAt: AT })
+  })
+
+  it.each(['live', 'closed', 'archived'] as const)(
+    'still reads for the owner of a %s event, folded',
+    async (status) => {
+      const s = await scene({ status })
+      const result = await s.get({ eventId: WEDDING, actorId: OWNER })
+      expect(result.ok && result.value.collapsed).toBe(true)
+    },
+  )
+
+  it('answers the moderator of a live event as not found, like a draft', async () => {
+    const s = await scene({ status: 'live' })
+    s.memberships.seed({ eventId: WEDDING, userId: MODERATOR, role: 'moderator', grantedAt: AT })
+    const result = await s.get({ eventId: WEDDING, actorId: MODERATOR })
+    expect(!result.ok && result.error.code).toBe('event.notFound')
+  })
+})
+
+describe('retractPreparation', () => {
+  it.each(['appearance', 'moderation', 'print', 'wall', 'rehearsal', '', 3, null, undefined])(
+    'refuses to take back %s: only the no-invitation agreement can be',
+    async (key) => {
+      const s = await scene()
+      await s.acknowledge({ eventId: WEDDING, actorId: OWNER, key: 'print' })
+      const result = await s.retract({ eventId: WEDDING, actorId: OWNER, key })
+      expect(!result.ok && result.error.code).toBe('preparation.keyInvalid')
+      expect((await s.preparation.find(WEDDING)).printOpenedAt).toEqual(AT)
+    },
+  )
+
+  it('is idempotent, and leaves the other facts alone', async () => {
+    const s = await scene()
+    await s.acknowledge({ eventId: WEDDING, actorId: OWNER, key: 'print' })
+    const first = await s.retract({ eventId: WEDDING, actorId: OWNER, key: 'invitations' })
+    const second = await s.retract({ eventId: WEDDING, actorId: OWNER, key: 'invitations' })
+    expect(first.ok && second.ok).toBe(true)
+    expect((await s.preparation.find(WEDDING)).printOpenedAt).toEqual(AT)
+  })
+
+  it('answers a moderator as not found and keeps the agreement', async () => {
+    const s = await scene()
+    s.memberships.seed({ eventId: WEDDING, userId: MODERATOR, role: 'moderator', grantedAt: AT })
+    await s.acknowledge({ eventId: WEDDING, actorId: OWNER, key: 'invitations' })
+    const result = await s.retract({ eventId: WEDDING, actorId: MODERATOR, key: 'invitations' })
+    expect(!result.ok && result.error.code).toBe('event.notFound')
+    expect((await s.preparation.find(WEDDING)).invitationsDeclinedAt).toEqual(AT)
+  })
+
+  it('refuses a write of a suspended client', async () => {
+    const s = await scene({ clientSuspendedAt: AT })
+    const result = await s.retract({ eventId: WEDDING, actorId: OWNER, key: 'invitations' })
     expect(!result.ok && result.error.code).toBe('client.suspended')
   })
 })

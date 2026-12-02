@@ -1,3 +1,4 @@
+import type { RetractableKey } from '../../domain/preparation/preparationItems'
 import type { EventId, PhotoId } from '../../domain/shared/ids'
 
 /**
@@ -12,6 +13,8 @@ export interface PreparationRecord {
   /** When the wall last served the rehearsal's photograph: a dated fact that survives its erasure. */
   readonly testWallServedAt: Date | null
   readonly dismissedAt: Date | null
+  /** "Pas d'invitation": the host's agreement that the evening has none (spec 41). */
+  readonly invitationsDeclinedAt: Date | null
 }
 
 /** The rehearsal in progress: its token is never stored, only its digest (spec 38, section 4.1). */
@@ -23,7 +26,7 @@ export interface TestSessionRecord {
 }
 
 /** The facts a date is recorded for. The first date wins: a fact happens once. */
-export type PreparationFact = 'appearance' | 'moderation' | 'print' | 'wall'
+export type PreparationFact = 'appearance' | 'moderation' | 'print' | 'wall' | 'invitations'
 
 export interface PreparationRepository {
   /** The record of an event, all `null` for one that has no row. Never a row of another event. */
@@ -34,6 +37,12 @@ export interface PreparationRepository {
    * the first write. An event that does not exist records nothing.
    */
   acknowledge(eventId: EventId, fact: PreparationFact, at: Date): Promise<void>
+
+  /**
+   * Takes an agreement back (the date goes to `null`): only "Pas d'invitation" can be. Idempotent; the
+   * other facts are untouched.
+   */
+  retract(eventId: EventId, fact: RetractableKey): Promise<void>
 
   /** Hides the checklist (`at`) or shows it again (`null`). */
   setDismissed(eventId: EventId, at: Date | null): Promise<void>

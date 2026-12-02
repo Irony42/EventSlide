@@ -453,6 +453,7 @@ const buildWorld = ({
         getGuestChecklist: absent('getGuestChecklist'),
         getPreparation: absent('getPreparation'),
         acknowledgePreparation: absent('acknowledgePreparation'),
+        retractPreparation: absent('retractPreparation'),
         setPreparationDismissed: absent('setPreparationDismissed'),
         markWallSeen: absent('markWallSeen'),
         startTestSession: absent('startTestSession'),

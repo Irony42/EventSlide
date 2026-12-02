@@ -113,8 +113,16 @@ describe('the preparation checklist, composed', () => {
     await booted.usecases.markWallSeen(created.value.id)
     await booted.usecases.markWallSeen(created.value.id)
 
-    const state = await lineOf(booted, ownerId, created.value.id)
-    expect(state('wall')).toBe('done')
+    const view = await booted.usecases.getPreparation({
+      eventId: created.value.id,
+      actorId: ownerId,
+    })
+    const rehearsal = view.ok
+      ? view.value.items.find((item) => item.key === 'rehearsal')
+      : undefined
+    // The wall seen is the rehearsal's first half: it ticks nothing alone.
+    expect(rehearsal).toMatchObject({ state: 'todo' })
+    expect(rehearsal?.wallSeenAt).toBeInstanceOf(Date)
 
     booted.db.prepare('DELETE FROM events WHERE id = ?').run(created.value.id)
     expect(booted.db.prepare('SELECT COUNT(*) AS n FROM event_preparation').get()).toEqual({ n: 0 })
