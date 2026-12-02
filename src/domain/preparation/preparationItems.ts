@@ -173,7 +173,11 @@ const hiddenItem = (key: PreparationKey): PreparationItem => ({
   optional: true,
 })
 
-/** When a group starts being advised, for an evening that starts at `startsAt`. */
+/**
+ * When a group starts being advised, for an evening that starts at `startsAt`. The 42 and 7 days are
+ * fixed-length durations (24 h each), deliberately not calendar days in the event's zone: the figure is
+ * a rough "about six weeks / a week before", and a daylight-saving hour moves it by an hour at most.
+ */
 const advisedFromOf = (group: PreparationGroupKey, startsAt: Date | null): Date | null => {
   if (startsAt === null || group === 'essentials') return null
   const days = group === 'invite' ? INVITE_ADVISED_DAYS_BEFORE : DAY_OF_ADVISED_DAYS_BEFORE
@@ -182,10 +186,6 @@ const advisedFromOf = (group: PreparationGroupKey, startsAt: Date | null): Date 
 
 /** The checklist at one instant, in the order the host does things. */
 export const preparationView = (facts: PreparationFacts): PreparationView => {
-  // "Pas d'invitation" is only a way out of the line while the invitation is off: a switched-on
-  // invitation is the fact, and it hides nothing the host agreed to.
-  const invitationsOpen = facts.invitationEnabled && facts.invitationsDeclinedAt === null
-
   const items: PreparationItem[] = [
     doneWhen('schedule', facts.startsAt !== null, null),
     doneWhen(
@@ -202,9 +202,12 @@ export const preparationView = (facts: PreparationFacts): PreparationView => {
       ),
       declinedAt: facts.invitationsDeclinedAt,
     },
-    // Replies come from the invitation: nothing to say about them before it is on, or once the
-    // host said there is none.
-    invitationsOpen ? doneWhen('rsvps', facts.hasGuestList, null, true) : hiddenItem('rsvps'),
+    // Replies come from the invitation: nothing to say about them until it is on. A switched-on
+    // invitation wins: if "Pas d'invitation" was agreed earlier, the agreement is tolerated (harmless,
+    // still reported as `declinedAt`) and the replies are shown all the same.
+    facts.invitationEnabled
+      ? doneWhen('rsvps', facts.hasGuestList, null, true)
+      : hiddenItem('rsvps'),
     doneWhen('print', facts.printOpenedAt !== null, facts.printOpenedAt),
     {
       // The closest the server can come to "seen on the wall": it served the photograph there. The

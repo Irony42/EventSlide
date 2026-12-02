@@ -2521,7 +2521,6 @@ export interface SiteSignupPageDto {
   readonly next: string | null
 }
 
-/** One line of the preparation checklist (spec 38). `doneAt` is `null` for a line derived from the event itself. */
 export type PreparationKey =
   | 'schedule'
   | 'appearance'
@@ -2532,6 +2531,7 @@ export type PreparationKey =
   | 'rehearsal'
   | 'moderator'
 
+/** One line of the preparation checklist (spec 38). `doneAt` is `null` for a line derived from the event itself. */
 export interface PreparationItemDto {
   readonly key: PreparationKey
   /** The block of the list the line belongs to (spec 41). */

@@ -103,8 +103,8 @@ named agreement.** What changes:
 - **New facts, all read from what the event already holds.** `schedule` is `startsAt !== null`. `invitations` is the
   invitation being switched on, **or** a third named agreement, "Pas d'invitation" (`invitations_declined_at`, migration 047).
   Unlike the other agreements it can be taken back (`DELETE …/preparation/ack/invitations`): a host may change their mind.
-  `rsvps` is optional, ticked by one household or one reply, and hidden until the invitation is on (and while "Pas
-  d'invitation" stands).
+  `rsvps` is optional, ticked by one household or one reply, and hidden until the invitation is on. A switched-on
+  invitation wins: if "Pas d'invitation" was agreed earlier it is tolerated (harmless) and the line is shown.
 - **Groups and dates.** Each line has a `group` (`essentials`, `invite`, `dayOf`). A group is advised from a number of
   days before the evening (`invite` 42, `dayOf` 7, named constants in the domain), `essentials` at once; `advisedNow` says
   it is advised and has a required line left. The server also names the `nextKey`. The web carries none of these rules.

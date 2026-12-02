@@ -5051,21 +5051,21 @@ spend the account budget of §1 (60 a minute); a suspended client reads and may 
 `live`, `closed`; folded once it is not a draft) and nobody else. The lines come in the order the host does them, each in
 a `group` (`essentials`, `invite`, `dayOf`):
 
-| `key`         | `group`      | ticked when                                                                                                             | optional |
-| ------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------- | -------- |
-| `schedule`    | `essentials` | the event has a start (`startsAt`); `doneAt` is `null`                                                                  | no       |
-| `appearance`  | `essentials` | the host's agreement, or a theme or logo that differs from the default                                                  | no       |
-| `moderation`  | `essentials` | the host's agreement, saving `moderation` or `reveal`, or choosing a model at the creation                              | no       |
-| `invitations` | `invite`     | the invitation is switched on (`doneAt` `null`), or the agreement "Pas d'invitation" (`doneAt` is its date)             | no       |
-| `rsvps`       | `invite`     | one household in the guest list, or one reply; `hidden` until the invitation is on, and while "Pas d'invitation" stands | yes      |
-| `print`       | `dayOf`      | the kit opened for printing or the QR downloaded                                                                        | no       |
-| `rehearsal`   | `dayOf`      | the wall served the rehearsal's photograph (a dated fact that survives its erasure)                                     | no       |
-| `moderator`   | `dayOf`      | another member holds the moderator role, accepted or invited; `hidden` under automatic moderation                       | yes      |
+| `key`         | `group`      | ticked when                                                                                                                                                                      | optional |
+| ------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `schedule`    | `essentials` | the event has a start (`startsAt`); `doneAt` is `null`                                                                                                                           | no       |
+| `appearance`  | `essentials` | the host's agreement, or a theme or logo that differs from the default                                                                                                           | no       |
+| `moderation`  | `essentials` | the host's agreement, saving `moderation` or `reveal`, or choosing a model at the creation                                                                                       | no       |
+| `invitations` | `invite`     | the invitation is switched on (`doneAt` `null`), or the agreement "Pas d'invitation" (`doneAt` is its date)                                                                      | no       |
+| `rsvps`       | `invite`     | one household in the guest list, or one reply; `hidden` until the invitation is on; **a switched-on invitation wins**: it is shown even if "Pas d'invitation" was agreed earlier | yes      |
+| `print`       | `dayOf`      | the kit opened for printing or the QR downloaded                                                                                                                                 | no       |
+| `rehearsal`   | `dayOf`      | the wall served the rehearsal's photograph (a dated fact that survives its erasure)                                                                                              | no       |
+| `moderator`   | `dayOf`      | another member holds the moderator role, accepted or invited; `hidden` under automatic moderation                                                                                | yes      |
 
 `state` is `done`, `todo` or `hidden`. `doneAt` is the ISO date of the fact, or `null` for a line derived from the event
 itself. Two lines carry a sub-fact: `rehearsal.wallSeenAt` (ISO or `null`) is when the public stream first stayed open past
 its first heartbeat, and ticks nothing alone; `invitations.declinedAt` (ISO or `null`) is the date of "Pas d'invitation",
-reported even while the invitation is on. `doneCount` and `requiredCount` count the lines that are neither optional nor
+reported even while the invitation is on (the agreement is then tolerated, harmless, and the replies line is shown). `doneCount` and `requiredCount` count the lines that are neither optional nor
 hidden (six at most). `collapsed` is decided by the server so the web carries no rule: it is `true` once every required line
 is done, once `startsAt` has passed, and whenever the event is not a draft. `dismissed` stays in the answer.
 
@@ -5081,7 +5081,7 @@ photograph awaits the host's decision), `published`, `rejected` (refused or hidd
 `POST …/ack` takes `{ "key": "appearance" | "moderation" | "print" | "invitations" }`, records the date once (the first
 date stays) and answers `200 { "key" }`. `invitations` is the named agreement "Pas d'invitation". Any other key, `rehearsal`
 and `moderator` included, is `400 preparation.keyInvalid`: the wall is the server's own observation and no client may claim
-it. `DELETE …/ack/:key` takes an agreement back and answers `204`, idempotent: `key` is `invitations` only, anything else is
+it. `DELETE …/ack/:key` takes an agreement back and answers `204`, idempotent: `key` is `invitations` only, any other key up to 64 characters is
 `400 preparation.keyInvalid` (the other facts cannot be unsaid). Owner only, CSRF, account budget, and a suspended client is
 refused (`403 client.suspended`).
 
