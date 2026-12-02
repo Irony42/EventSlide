@@ -22,4 +22,11 @@ describe('GuestRoll, the carton (spec 42)', () => {
     expect(container.querySelector('[aria-live]')).toBeNull()
     expect(screen.getByText(fr.reveal.title)).toBeVisible()
   })
+
+  it('draws no boxes for a roll too long to fit the pane, and keeps the words', () => {
+    render(<GuestRoll left={90} max={100} fresh={false} reveal={null} offsetMs={0} />)
+
+    expect(screen.queryByTestId('guest-boxes')).toBeNull()
+    expect(screen.getByTestId('guest-poses')).toHaveTextContent(fr.reveal.poses(90))
+  })
 })

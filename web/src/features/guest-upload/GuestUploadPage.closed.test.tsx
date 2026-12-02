@@ -30,6 +30,10 @@ describe('an event that no longer takes photos', () => {
     renderUpload(closed(photos))
 
     const card = await screen.findByTestId('evening-ended')
+    // The heart seal over the title (spec 42), drawn only.
+    expect(
+      within(card).getByRole('img', { name: fr.upload.endedTitle, hidden: true }),
+    ).toBeInTheDocument()
     expect(within(card).getByRole('heading', { name: fr.upload.endedTitle })).toBeVisible()
     expect(within(card).getByText(fr.upload.endedThanks(2))).toBeVisible()
     expect(within(card).getByText(fr.upload.endedAlbum)).toBeVisible()

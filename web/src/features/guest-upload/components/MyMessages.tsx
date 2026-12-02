@@ -105,12 +105,15 @@ export function MyMessages({
   }
 
   /** The two accepted states are drawn as a seal (spec 42); every other keeps its badge. */
-  const sealedFor = (label: string): 'done' | 'pending' | null =>
-    label === copy.statusPending
-      ? 'pending'
-      : label === copy.statusPublished || label === voiceCopy.statusPublished
-        ? 'done'
-        : null
+  const sealedFor = (entry: GuestbookEntryDto): 'done' | 'pending' | null => {
+    const state = entry.voice?.state
+    // A voice still being processed has the processing's own words, and a badge.
+    if (state === 'reserved' || state === 'queued' || state === 'running') return null
+    if (entry.status === 'pending') return 'pending'
+    // A published written word that is not on the wall says so in its own words: a badge.
+    if (entry.status === 'published') return entry.voice !== null || onWall ? 'done' : null
+    return null
+  }
 
   const confirm = async () => {
     if (pending === null) return
@@ -200,7 +203,7 @@ export function MyMessages({
                 <State
                   tone={TONES[entry.status]}
                   label={labelFor(entry)}
-                  sealed={sealedFor(labelFor(entry))}
+                  sealed={sealedFor(entry)}
                 />
               )}
               {entry.voice?.state === 'failed' ? (

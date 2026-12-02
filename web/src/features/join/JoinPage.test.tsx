@@ -463,7 +463,7 @@ describe('JoinPage, the carton (spec 42)', () => {
     return screen.findByRole('heading', { name: fr.join.welcome('Kermesse') })
   }
 
-  it('draws no date when the host gave no start, and never a place', async () => {
+  it('draws no date when the host gave no start', async () => {
     await welcomed({ name: 'Kermesse' })
 
     expect(document.querySelector('[class*="date"]')).toBeNull()

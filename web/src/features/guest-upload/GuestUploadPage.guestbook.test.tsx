@@ -106,6 +106,8 @@ describe('GuestUploadPage, the guestbook', () => {
       expect(api.writeGuestbookEntry).toHaveBeenCalledWith(SLUG, 'Bravo les mariés'),
     )
     expect(await screen.findByText(fr.guestbook.thanksManual)).toBeVisible()
+    // The heart seal on the thanks (spec 42), drawn only.
+    expect(screen.getByRole('img', { name: fr.guestbook.title, hidden: true })).toBeInTheDocument()
     // The form folds away and the list is read again.
     expect(screen.queryByLabelText(fr.guestbook.label)).toBeNull()
     await waitFor(() => expect(api.myGuestbook).toHaveBeenCalledTimes(2))

@@ -64,6 +64,10 @@ describe('UploadQueue: once the whole batch has arrived', () => {
 
     expect(screen.getByText(fr.upload.queueDone(7, 0))).toBeVisible()
     expect(screen.getByText(fr.upload.queueDone(7, 0))).toHaveTextContent('7 photos envoyées')
+    // The carton’s seal, drawn only (spec 42): the sentence beside it is what is read.
+    expect(
+      screen.getByRole('img', { name: fr.upload.queueDone(7, 0), hidden: true }),
+    ).toHaveAttribute('data-state', 'done')
   })
 
   it('says how many of them the event already held', () => {

@@ -411,6 +411,8 @@ describe('a gallery the server no longer serves (A3)', () => {
 
     expect(await screen.findByRole('heading', { name: fr.feed.unavailable })).toBeVisible()
     expect(screen.getByText(fr.feed.unavailableHint)).toBeVisible()
+    // A moon, not a party (spec 42): the medallion is drawn, decoration only.
+    expect(document.querySelector('[class*="gone"] [aria-hidden="true"] svg')).not.toBeNull()
     expect(screen.queryByRole('button', { name: fr.app.retry })).toBeNull()
     expect(screen.queryByRole('button', { name: fr.feed.refresh })).toBeNull()
     expect(screen.queryByText(fr.feed.failed)).toBeNull()
