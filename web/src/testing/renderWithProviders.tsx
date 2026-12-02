@@ -22,6 +22,7 @@ import type {
   InvitationAcceptedDto,
   InvitationPreviewDto,
   ModeratorInviteResponse,
+  WallRemoteResponseDto,
 } from '../lib/api/dto'
 import type { Locale } from '../lib/i18n/locale'
 import type {
@@ -393,6 +394,18 @@ export const anAnnouncement = (overrides: Partial<AnnouncementDto> = {}): Announ
   durationSeconds: 30,
   countdownSeconds: 300,
   state: 'upcoming',
+  ...overrides,
+})
+
+/** The wall remote as the server answers it: nothing set, at a fixed server instant. */
+export const aWallRemote = (
+  overrides: Partial<WallRemoteResponseDto> = {},
+): WallRemoteResponseDto => ({
+  paused: false,
+  pausedAt: null,
+  featured: null,
+  qrHiddenUntil: null,
+  serverNowMs: Date.now(),
   ...overrides,
 })
 
@@ -1201,13 +1214,14 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   updateAnnouncement: vi.fn(async () => ({ announcement: anAnnouncement() })),
   launchAnnouncement: vi.fn(async () => ({ announcement: anAnnouncement() })),
   deleteAnnouncement: vi.fn(async () => undefined),
-  resumeWallRemote: vi.fn(async () => ({
-    paused: false,
-    pausedAt: null,
-    featured: null,
-    qrHiddenUntil: null,
-    serverNowMs: Date.now(),
-  })),
+  resumeWallRemote: vi.fn(async () => aWallRemote()),
+  wallRemote: vi.fn(async () => aWallRemote()),
+  pauseWallRemote: vi.fn(async () => aWallRemote({ paused: true })),
+  featureWallPhoto: vi.fn(async () => aWallRemote()),
+  clearWallFeatured: vi.fn(async () => aWallRemote()),
+  hideWallQr: vi.fn(async () => aWallRemote()),
+  showWallQr: vi.fn(async () => aWallRemote()),
+  endAnnouncement: vi.fn(async () => ({ announcement: anAnnouncement() })),
 
   // No bot by default (spec 27): the messaging section and panel stay out of every other page's way.
   channels: vi.fn(async () => ({

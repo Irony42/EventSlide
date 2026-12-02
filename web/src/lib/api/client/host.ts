@@ -520,6 +520,37 @@ export const hostApi = (transport: Transport) => ({
   resumeWallRemote: (slug: string): Promise<WallRemoteResponseDto> =>
     transport.del(`/api/events/${encode(slug)}/wall-remote/pause`),
 
+  /** The wall remote as the server holds it (spec 40): a moderator's read, `409 wallRemote.eventNotOpen` outside `live`. */
+  wallRemote: (slug: string, signal?: AbortSignal): Promise<WallRemoteResponseDto> =>
+    transport.get(`/api/events/${encode(slug)}/wall-remote`, undefined, signal),
+
+  /** "Mettre tous les écrans en pause": idempotent; the pause ends only with `resumeWallRemote`. */
+  pauseWallRemote: (slug: string): Promise<WallRemoteResponseDto> =>
+    transport.put(`/api/events/${encode(slug)}/wall-remote/pause`),
+
+  /** Puts one photograph in front of the room for `seconds` (15, 30, 60 or 600), replacing the previous one. */
+  featureWallPhoto: (
+    slug: string,
+    input: { readonly photoId: string; readonly seconds: 15 | 30 | 60 | 600 },
+  ): Promise<WallRemoteResponseDto> =>
+    transport.put(`/api/events/${encode(slug)}/wall-remote/featured`, input),
+
+  /** "Retirer de l’avant": the featuring stops at once. */
+  clearWallFeatured: (slug: string): Promise<WallRemoteResponseDto> =>
+    transport.del(`/api/events/${encode(slug)}/wall-remote/featured`),
+
+  /** Hides the join card on every screen for ten minutes. */
+  hideWallQr: (slug: string): Promise<WallRemoteResponseDto> =>
+    transport.put(`/api/events/${encode(slug)}/wall-remote/qr`),
+
+  /** Brings the join card back before the ten minutes are up. */
+  showWallQr: (slug: string): Promise<WallRemoteResponseDto> =>
+    transport.del(`/api/events/${encode(slug)}/wall-remote/qr`),
+
+  /** "Couper l’annonce": ends one that is counting down or showing, on every screen at once. A moderator's. */
+  endAnnouncement: (slug: string, id: string): Promise<AnnouncementResponse> =>
+    transport.post(`/api/events/${encode(slug)}/announcements/${encode(id)}/end`),
+
   /** The groups that send their photographs to the event, and whether this box has a bot (spec 27). A moderator's read. */
   channels: (slug: string, signal?: AbortSignal): Promise<ChannelsResponse> =>
     transport.get(`/api/events/${encode(slug)}/channels`, undefined, signal),
