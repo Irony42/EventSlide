@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PreparationDto, PreparationItemDto } from '../../../lib/api/dto'
+import { fr } from '../../../lib/i18n/fr'
 import { aPreparation } from '../../../testing/renderWithProviders'
 import {
   adviceDateOf,
@@ -10,6 +11,7 @@ import {
   lateLines,
   nextItem,
   otherLines,
+  preparationHeading,
   shownItems,
 } from './preparationView'
 
@@ -171,5 +173,24 @@ describe('daysUntil', () => {
   it('is negative once the day has passed, and null when unreadable', () => {
     expect(daysUntil(new Date(2027, 4, 20, 12, 0).toISOString(), now)).toBe(-1)
     expect(daysUntil('nope', now)).toBeNull()
+  })
+})
+
+describe('preparationHeading', () => {
+  it('asks to prepare while there is a next step', () => {
+    expect(preparationHeading(aPreparation(), fr).title).toBe(fr.preparation.title)
+  })
+  it('answers that all is ready once everything is done', () => {
+    expect(preparationHeading(aPreparation({ allDone: true }), fr).title).toBe(
+      fr.preparation.allReady,
+    )
+  })
+  it('counts what is left once the start time has passed, under its own small title', () => {
+    const heading = preparationHeading(
+      aPreparation({ collapsed: true, doneCount: 4, requiredCount: 6 }),
+      fr,
+    )
+    expect(heading.title).toBe(fr.preparation.remaining(2))
+    expect(heading.eyebrow).toBe(fr.preparation.eyebrowLate)
   })
 })

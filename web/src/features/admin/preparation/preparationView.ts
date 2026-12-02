@@ -1,4 +1,5 @@
 import type { PreparationDto, PreparationItemDto, PreparationKey } from '../../../lib/api/dto'
+import type { UiText } from '../../../lib/i18n/translations'
 import type { EventActionGlyph } from '../components/EventActionIcon'
 
 /**
@@ -106,4 +107,22 @@ const startOfDay = (ms: number): number => {
 export const daysUntil = (iso: string, nowMs: number): number | null => {
   const at = Date.parse(iso)
   return Number.isNaN(at) ? null : Math.round((startOfDay(at) - startOfDay(nowMs)) / DAY_MS)
+}
+
+/** What the "Maintenant" card says above the preparation: its small title and its title, by where the host stands. */
+export const preparationHeading = (
+  data: PreparationDto,
+  text: UiText,
+): { readonly eyebrow: string; readonly title: string } => {
+  const mode = cardMode(data)
+  if (mode === 'ready') {
+    return { eyebrow: text.admin.nowDraftEyebrow, title: text.preparation.allReady }
+  }
+  if (mode === 'late') {
+    return {
+      eyebrow: text.preparation.eyebrowLate,
+      title: text.preparation.remaining(data.requiredCount - data.doneCount),
+    }
+  }
+  return { eyebrow: text.admin.nowDraftEyebrow, title: text.preparation.title }
 }

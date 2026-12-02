@@ -5018,7 +5018,7 @@ export const fr = {
     seeAll: 'Voir toute la préparation',
     why: {
       schedule:
-        'La date règle le reste\u00a0: les invitations, l’ouverture et la fermeture automatiques.',
+        'La date règle le reste\u00a0: les invitations, l’ouverture et la clôture de la soirée.',
       appearance:
         'Les couleurs, l’ambiance et le logo\u00a0: ce que verront vos invités et la salle.',
       moderation: 'Décidez si les photos passent par vous avant d’arriver sur l’écran.',

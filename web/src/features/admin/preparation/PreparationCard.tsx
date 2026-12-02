@@ -4,7 +4,6 @@ import { Notice } from '../../../design-system/components/Notice'
 import type { PreparationDto, PreparationItemDto } from '../../../lib/api/dto'
 import { formatDayMonth } from '../../../lib/format'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
-import type { UiText } from '../../../lib/i18n/translations'
 import { EventActionIcon } from '../components/EventActionIcon'
 import type { PreparationController } from '../hooks/usePreparation'
 import { PreparationBar } from './PreparationBar'
@@ -27,24 +26,6 @@ export interface PreparationCardProps {
   readonly controller: PreparationController
   /** The event has no logo yet and the reader can send one: the appearance line says so, with the way there. */
   readonly asksForLogo?: boolean
-}
-
-/** What the "Maintenant" card says above the preparation: its small title and its title, by where the host stands. */
-export const preparationHeading = (
-  data: PreparationDto,
-  text: UiText,
-): { readonly eyebrow: string; readonly title: string } => {
-  const mode = cardMode(data)
-  if (mode === 'ready') {
-    return { eyebrow: text.admin.nowDraftEyebrow, title: text.preparation.allReady }
-  }
-  if (mode === 'late') {
-    return {
-      eyebrow: text.preparation.eyebrowLate,
-      title: text.preparation.remaining(data.requiredCount - data.doneCount),
-    }
-  }
-  return { eyebrow: text.admin.nowDraftEyebrow, title: text.preparation.title }
 }
 
 /**

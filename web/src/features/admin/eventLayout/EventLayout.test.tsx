@@ -34,6 +34,16 @@ const GROUP_OF = {
   moderator: 'dayOf',
 } as const
 
+/** The preparation card: its lines share their names with the menu's entries, so a query is scoped to it. */
+const preparationCard = async (): Promise<HTMLElement> => {
+  const card = await waitFor(() => {
+    const found = document.querySelector<HTMLElement>('[data-tour="preparation"]')
+    if (found === null) throw new Error('the preparation card is not there yet')
+    return found
+  })
+  return card
+}
+
 /** A checklist whose only lines are these, all to do, the first being the next step. */
 const todoLines = (...keys: readonly PreparationKey[]) =>
   aPreparation({
@@ -365,6 +375,20 @@ describe('EventPage', () => {
     await userEvent.click(await screen.findByRole('link', { name: fr.preparation.lines.moderator }))
 
     expect(await screen.findByRole('heading', { name: fr.admin.moderators })).toBeVisible()
+  })
+
+  it('puts the evening date and how far it is in the header of the home page', async () => {
+    const startsAt = new Date(Date.now() + 5 * 86_400_000).toISOString()
+    renderPage(fakeApi({ getEvent: vi.fn(async () => anEventDto({ startsAt })) }))
+
+    expect(await screen.findByTestId('event-start')).toHaveTextContent(fr.preparation.daysUntil(5))
+  })
+
+  it('says nothing of a date the event does not have', async () => {
+    renderPage(fakeApi({ getEvent: vi.fn(async () => anEventDto({ startsAt: null })) }))
+
+    await screen.findByRole('heading', { level: 1, name: 'Camille & Sacha' })
+    expect(screen.queryByTestId('event-start')).toBeNull()
   })
 
   it('shows the storage used against the quota the event actually has', async () => {
@@ -1004,7 +1028,9 @@ describe('EventPage, what is armed to happen by itself', () => {
     })
 
     await screen.findByText(/Ouverture automatique/)
-    await screen.findByRole('link', { name: fr.preparation.lines.invitations })
+    await within(await preparationCard()).findByRole('link', {
+      name: fr.preparation.lines.invitations,
+    })
     const toSettings = screen
       .getAllByRole('link')
       .filter((link) => link.getAttribute('href') === '/admin/events/camille-et-sacha/settings')
@@ -1720,7 +1746,9 @@ describe('EventPage, the preparation checklist of a draft (spec 38)', () => {
     )
 
     expect(await screen.findByRole('alert')).toBeVisible()
-    expect(screen.getByRole('link', { name: fr.preparation.lines.print })).toBeVisible()
+    expect(
+      within(await preparationCard()).getByRole('link', { name: fr.preparation.lines.print }),
+    ).toBeVisible()
   })
 
   it('notes that the host launched the printing of the QR code, once the print is asked', async () => {
