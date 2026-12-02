@@ -7,6 +7,8 @@ export interface HandNoteProps {
   readonly children: ReactNode
   /** `md` on a phone's card, `xl` on the projected wall. */
   readonly size?: 'md' | 'xl'
+  /** The language the quote mark follows (`quotes: auto`): the invitation's own, not the viewer's. */
+  readonly lang?: string | undefined
   readonly className?: string | undefined
 }
 
@@ -16,6 +18,10 @@ export interface HandNoteProps {
  * wall's guestbook card does) and given an empty alternative, so a screen reader reads the words
  * and no mark.
  */
-export function HandNote({ children, size = 'md', className }: HandNoteProps) {
-  return <p className={cx(styles['note'], size === 'xl' && styles['xl'], className)}>{children}</p>
+export function HandNote({ children, size = 'md', lang, className }: HandNoteProps) {
+  return (
+    <p lang={lang} className={cx(styles['note'], size === 'xl' && styles['xl'], className)}>
+      {children}
+    </p>
+  )
 }

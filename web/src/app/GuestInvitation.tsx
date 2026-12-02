@@ -290,7 +290,9 @@ export function GuestInvitation({
         </section>
 
         {(page.message ?? null) === null ? null : (
-          <HandNote className={styles['message']}>{page.message}</HandNote>
+          <HandNote lang={lang} className={styles['message']}>
+            {page.message}
+          </HandNote>
         )}
         {page.practicalInfo === undefined || page.practicalInfo.length === 0 ? null : (
           <PracticalInfo blocks={page.practicalInfo} />

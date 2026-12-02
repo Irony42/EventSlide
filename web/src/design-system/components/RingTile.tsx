@@ -50,7 +50,7 @@ export function RingTile(props: RingTileProps) {
   }
   const { icon, children, className, pressed, type = 'button', as: _as, ...rest } = props
   return (
-    <button {...rest} type={type} className={cx(styles['tile'], className)} aria-pressed={pressed}>
+    <button type={type} className={cx(styles['tile'], className)} {...rest} aria-pressed={pressed}>
       <span className={styles['ring']} aria-hidden="true">
         <Icon name={icon} />
       </span>
