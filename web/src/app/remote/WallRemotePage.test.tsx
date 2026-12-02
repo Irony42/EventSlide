@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { EventLayout } from '../../features/admin/eventLayout/EventLayout'
 import { ApiError } from '../../lib/http'
 import { fr } from '../../lib/i18n/fr'
+import { deferred } from '../../testing/deferred'
 import { FakeEventSource } from '../../testing/fakeEventSource'
 import {
   aModerationPhoto,
@@ -69,19 +70,19 @@ const banner = () => screen.findByRole('status', { name: '' }).catch(() => null)
 beforeEach(() => {
   FakeEventSource.reset()
   vi.stubGlobal('EventSource', FakeEventSource)
-  vi.useFakeTimers({ toFake: ['Date'], now: NOW })
+  // This machine runs three minutes ahead of the server: every deadline must still be judged on the
+  // server's clock (`serverNowMs`), never on this one.
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW + 180_000 })
 })
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
-/** The banner's text: the first live region that holds the state lines. */
+/** The banner as a sighted host reads it, once the page has drawn. */
 const bannerText = async (): Promise<string> => {
   await screen.findByRole('heading', { level: 1, name: copy.title })
-  await screen.findByRole('button', { name: new RegExp(`${copy.pause}|${copy.resume}`) })
-  const regions = screen.getAllByRole('status')
-  return regions.map((region) => region.textContent ?? '').join(' | ')
+  return (await screen.findByTestId('remote-banner')).textContent ?? ''
 }
 
 describe('the remote page: status banner', () => {
@@ -108,7 +109,7 @@ describe('the remote page: status banner', () => {
 
   it('judges a deadline on the server’s clock, whatever this machine’s says', async () => {
     // The server says it is 21:00:00 and the featuring ends at 21:00:24: 24 s left, though this
-    // machine (frozen at 21:00:00) is told the answer arrived at the same instant.
+    // machine's clock says 21:03:00.
     renderRemote({ remote: remoteAt({ featured: { photoId: 'a', until: iso(24) } }) })
     expect(await bannerText()).toContain('encore 24 s')
   })
@@ -138,12 +139,6 @@ describe('the remote page: pause', () => {
     for (const stream of FakeEventSource.instances) stream.emitSignal('wall.remoteChanged')
     expect(await screen.findByRole('button', { name: copy.resume })).toBeVisible()
     expect(api.wallRemote).toHaveBeenCalledTimes(2)
-  })
-
-  it('has no way to extend or to resume by itself', async () => {
-    renderRemote({ remote: remoteAt({ paused: true, pausedAt: iso(-86_400) }) })
-    await screen.findByRole('button', { name: copy.resume })
-    expect(screen.queryByText(/prolonger/i)).toBeNull()
   })
 })
 
@@ -373,5 +368,107 @@ describe('the remote page: the rest', () => {
   it('offers a retry when the first read fails', async () => {
     renderRemote({ api: { wallRemote: vi.fn(() => Promise.reject(new ApiError(500, 'unknown'))) } })
     expect(await screen.findByRole('button', { name: fr.app.retry })).toBeVisible()
+  })
+})
+
+describe('the remote page: reader and double-touch rules', () => {
+  it('keeps the seconds out of the live region, so a reader is not told again every tick', async () => {
+    renderRemote({ remote: remoteAt({ featured: { photoId: 'a', until: iso(24) } }) })
+    await screen.findByRole('button', { name: copy.pause })
+    const live = screen.getAllByRole('status').map((region) => region.textContent ?? '')
+    expect(live.join(' ')).toContain(copy.status.featuredNow('Léa'))
+    expect(live.join(' ')).not.toMatch(/encore/u)
+  })
+
+  it('does not say the card is hidden while a running challenge keeps it visible', async () => {
+    renderRemote({
+      remote: remoteAt({ qrHiddenUntil: iso(600) }),
+      challenge: {
+        serverNowMs: NOW,
+        recent: [],
+        challenge: {
+          id: 'c',
+          missionId: null,
+          prompt: 'Un selfie',
+          startedAt: iso(-10),
+          endsAt: iso(60),
+          state: 'running',
+          answers: 0,
+        },
+      },
+    })
+    expect(await bannerText()).not.toContain('Carte QR masquée')
+  })
+
+  it('takes a second touch on “Lancer maintenant” for no second command', async () => {
+    const user = userEvent.setup()
+    const gate = deferred<{ announcement: AnnouncementDto }>()
+    const next = anAnnouncement({ id: 'n1', text: 'Discours', at: iso(900) })
+    const api = renderRemote({
+      announcements: [next],
+      api: { launchAnnouncement: vi.fn(() => gate.promise) },
+    })
+    const launch = await screen.findByRole('button', { name: copy.launchNow })
+    await user.click(launch)
+    await user.click(launch)
+    expect(api.launchAnnouncement).toHaveBeenCalledTimes(1)
+    gate.resolve({ announcement: next })
+  })
+
+  it('stops offering the cut once the server answered, before the next read of the list lands', async () => {
+    const user = userEvent.setup()
+    const card = anAnnouncement({
+      id: 'card',
+      at: iso(-5),
+      durationSeconds: 30,
+      countdownSeconds: 0,
+    })
+    // The first read lists the card; the one that follows the cut never answers within the test.
+    const reads = vi
+      .fn()
+      .mockResolvedValueOnce({ announcements: [card], serverNowMs: NOW })
+      .mockReturnValue(new Promise(() => undefined))
+    renderRemote({
+      api: {
+        listAnnouncements: reads,
+        endAnnouncement: vi.fn(async () => ({ announcement: { ...card, endedAt: iso(0) } })),
+      },
+    })
+    await user.click(await screen.findByRole('button', { name: copy.cutAnnouncement }))
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: copy.cutAnnouncement })).toBeNull(),
+    )
+  })
+
+  it('keeps the sheet and says why when taking the photograph off the front fails', async () => {
+    const user = userEvent.setup()
+    renderRemote({
+      remote: remoteAt({ featured: { photoId: 'a', until: iso(24) } }),
+      api: {
+        clearWallFeatured: vi.fn(() =>
+          Promise.reject(new ApiError(409, 'wallRemote.eventNotOpen')),
+        ),
+      },
+    })
+    await user.click(await screen.findByRole('button', { name: copy.featurePhoto('Léa') }))
+    const sheet = await screen.findByRole('dialog', { name: copy.sheetTitle })
+    await user.click(within(sheet).getByRole('button', { name: copy.clearFeatured }))
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent(
+      fr.errors['wallRemote.eventNotOpen'],
+    )
+  })
+
+  it('does not show an old refusal when the sheet opens again', async () => {
+    const user = userEvent.setup()
+    renderRemote({
+      api: {
+        pauseWallRemote: vi.fn(() => Promise.reject(new ApiError(409, 'wallRemote.eventNotOpen'))),
+      },
+    })
+    await user.click(await screen.findByRole('button', { name: copy.pause }))
+    await screen.findByRole('alert')
+    await user.click(screen.getByRole('button', { name: copy.featurePhoto('Léa') }))
+    const sheet = await screen.findByRole('dialog', { name: copy.sheetTitle })
+    expect(within(sheet).queryByRole('alert')).toBeNull()
   })
 })

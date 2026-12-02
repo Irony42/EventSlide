@@ -4651,6 +4651,9 @@ export const de: UiText = {
       paused: 'Die Wand ist angehalten',
       featured: (author: string, left: string) =>
         `Foto von ${author} auf der Leinwand · noch ${left}`,
+      /** The part of the line that does not tick: what a screen reader is told, once. */
+      featuredNow: (author: string) => `Foto von ${author} auf der Leinwand`,
+      featuredNowUnknown: 'Ein Foto ist auf der Leinwand',
       featuredUnknown: (left: string) => `Ein Foto ist auf der Leinwand · noch ${left}`,
       qrHidden: (time: string) => `QR-Karte ausgeblendet · kommt um ${time} zurück`,
       qrHiddenUnknown: 'QR-Karte ausgeblendet',

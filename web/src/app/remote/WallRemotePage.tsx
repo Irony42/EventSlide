@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { ModerationPhotoDto } from '../../lib/api/dto'
 import { Link } from 'react-router-dom'
 import { Button } from '../../design-system/components/Button'
 import { LoadFailure, Pending } from '../../design-system/components/Async'
@@ -55,7 +56,8 @@ function WallRemoteConsole({ slug }: { readonly slug: string }) {
   const { text: t, locale } = useLocale()
   const copy = t.wallRemote
   const remote = useWallRemoteConsole(slug)
-  const [sheetPhotoId, setSheetPhotoId] = useState<string | null>(null)
+  // The photograph itself, not its id: the sheet stays open if the grid moves under it.
+  const [sheetPhoto, setSheetPhoto] = useState<ModerationPhotoDto | null>(null)
 
   if (remote.loadError !== null) {
     return <LoadFailure message={remote.loadError} onRetry={remote.retry} title={copy.loadFailed} />
@@ -69,12 +71,17 @@ function WallRemoteConsole({ slug }: { readonly slug: string }) {
     const photo = remote.photos?.find((candidate) => candidate.id === photoId)
     return photo === undefined ? null : (photo.authorName ?? t.moderation.anonymousInName)
   }
-  const lines = bannerLinesOf(state, nowMs)
-  const featured = lines.find((line) => line.kind === 'featured')
   const paused = state.paused
   const clock = (ms: number): string => formatTime(ms, locale) ?? ''
   const left = (untilMs: number): string =>
     copy.left(Math.max(0, Math.ceil((untilMs - nowMs) / 1000)))
+
+  /** What the live region says: the same line without the seconds, so it is not read again every tick. */
+  const stableWording = (line: BannerLine): string => {
+    if (line.kind !== 'featured') return wording(line)
+    const author = authorOf(line.photoId)
+    return author === null ? copy.status.featuredNowUnknown : copy.status.featuredNow(author)
+  }
 
   const wording = (line: BannerLine): string => {
     switch (line.kind) {
@@ -103,6 +110,8 @@ function WallRemoteConsole({ slug }: { readonly slug: string }) {
     challenge: remote.challenge,
     nowMs,
   })
+  const lines = bannerLinesOf(state, nowMs, qr.kind === 'challenge')
+  const featured = lines.find((line) => line.kind === 'featured')
   const announcements = announcementsViewOf(remote.announcements.data?.announcements ?? [], nowMs)
   const facts = {
     ...removerFacts({
@@ -112,7 +121,6 @@ function WallRemoteConsole({ slug }: { readonly slug: string }) {
     }),
     open: true,
   }
-  const sheetPhoto = photos.find((photo) => photo.id === sheetPhotoId) ?? null
   const isOwner = canManageEvent(event.role)
   const sheetAuthor =
     sheetPhoto === null ? '' : (sheetPhoto.authorName ?? t.moderation.anonymousInName)
@@ -120,9 +128,14 @@ function WallRemoteConsole({ slug }: { readonly slug: string }) {
   return (
     <>
       <div className={styles['banner']}>
-        <div role="status" aria-live="polite" className={styles['lines']}>
+        <div className={styles['lines']} data-testid="remote-banner">
+          <div role="status" aria-live="polite" className="visually-hidden">
+            {lines.map((line) => (
+              <p key={line.kind}>{stableWording(line)}</p>
+            ))}
+          </div>
           {lines.map((line) => (
-            <p key={line.kind} className={styles['line']}>
+            <p key={line.kind} className={styles['line']} aria-hidden="true">
               {wording(line)}
             </p>
           ))}
@@ -176,7 +189,10 @@ function WallRemoteConsole({ slug }: { readonly slug: string }) {
                       type="button"
                       className={styles['thumb']}
                       aria-label={copy.featurePhoto(author)}
-                      onClick={() => setSheetPhotoId(photo.id)}
+                      onClick={() => {
+                        remote.clearError()
+                        setSheetPhoto(photo)
+                      }}
                     >
                       <img src={photo.thumbUrl} alt="" loading="lazy" decoding="async" />
                     </button>
@@ -196,7 +212,9 @@ function WallRemoteConsole({ slug }: { readonly slug: string }) {
           <>
             <p className={styles['hint']}>{copy.qrSettingOff}</p>
             {isOwner ? (
-              <Link to={sectionHref(event.slug, 'settings')}>{copy.qrSettingLink}</Link>
+              <Link className={styles['link']} to={sectionHref(event.slug, 'settings')}>
+                {copy.qrSettingLink}
+              </Link>
             ) : null}
           </>
         ) : qr.kind === 'challenge' ? (
@@ -270,7 +288,9 @@ function WallRemoteConsole({ slug }: { readonly slug: string }) {
             </ul>
           </>
         )}
-        <Link to={sectionHref(event.slug, 'announcements')}>{copy.writeAnnouncement}</Link>
+        <Link className={styles['link']} to={sectionHref(event.slug, 'announcements')}>
+          {copy.writeAnnouncement}
+        </Link>
       </section>
 
       <RemoveFromScreenBlock slug={slug} facts={facts} />
@@ -283,16 +303,20 @@ function WallRemoteConsole({ slug }: { readonly slug: string }) {
         }
         busy={remote.busy}
         error={remote.commandError}
-        onClose={() => setSheetPhotoId(null)}
+        onClose={() => {
+          remote.clearError()
+          setSheetPhoto(null)
+        }}
         onFeature={(seconds) => {
           if (sheetPhoto === null) return
           void remote.feature(sheetPhoto.id, seconds).then((done) => {
-            if (done) setSheetPhotoId(null)
+            if (done) setSheetPhoto(null)
           })
         }}
         onClear={() => {
-          remote.clearFeatured()
-          setSheetPhotoId(null)
+          void remote.clearFeatured().then((done) => {
+            if (done) setSheetPhoto(null)
+          })
         }}
       />
     </>

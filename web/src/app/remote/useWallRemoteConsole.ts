@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAnnouncements } from '../../features/admin/hooks/useEventData'
 import type {
   AnnouncementResponse,
@@ -35,7 +35,9 @@ export interface WallRemoteConsole {
   readonly pause: () => void
   readonly resume: () => void
   readonly feature: (photoId: string, seconds: FeatureSeconds) => Promise<boolean>
-  readonly clearFeatured: () => void
+  readonly clearFeatured: () => Promise<boolean>
+  /** Forgets the last refusal (a sheet opening must not show an old one). */
+  readonly clearError: () => void
   readonly hideQr: () => void
   readonly showQr: () => void
   readonly endAnnouncement: (id: string) => void
@@ -57,6 +59,8 @@ export const useWallRemoteConsole = (slug: string): WallRemoteConsole => {
   const [offsetMs, setOffsetMs] = useState(0)
   const [commandError, setCommandError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // Read at the touch, before any render: two taps in one task are one command.
+  const inFlight = useRef(false)
   const [, setTick] = useState(0)
 
   const loadRemote = useCallback(
@@ -121,6 +125,8 @@ export const useWallRemoteConsole = (slug: string): WallRemoteConsole => {
   const { replace } = remote
   const command = useCallback(
     async <T>(run: () => Promise<T>, adopt: (answer: T) => void): Promise<boolean> => {
+      if (inFlight.current) return false
+      inFlight.current = true
       setBusy(true)
       setCommandError(null)
       try {
@@ -132,6 +138,7 @@ export const useWallRemoteConsole = (slug: string): WallRemoteConsole => {
         reloadRemote()
         return false
       } finally {
+        inFlight.current = false
         setBusy(false)
       }
     },
@@ -152,10 +159,21 @@ export const useWallRemoteConsole = (slug: string): WallRemoteConsole => {
   )
   const announcementCommand = useCallback(
     (run: () => Promise<AnnouncementResponse>) =>
-      command(run, () => {
+      command(run, (answer) => {
+        // The row the server answered replaces the one on screen at once: a cut announcement must
+        // not stay cuttable until the next read lands.
+        const list = announcements.data
+        if (list !== null) {
+          announcements.replace({
+            ...list,
+            announcements: list.announcements.map((row) =>
+              row.id === answer.announcement.id ? answer.announcement : row,
+            ),
+          })
+        }
         reloadAnnouncements()
       }),
-    [command, reloadAnnouncements],
+    [command, announcements, reloadAnnouncements],
   )
 
   return {
@@ -172,7 +190,8 @@ export const useWallRemoteConsole = (slug: string): WallRemoteConsole => {
     resume: () => void wallCommand(() => api.resumeWallRemote(slug)),
     feature: (photoId, seconds) =>
       wallCommand(() => api.featureWallPhoto(slug, { photoId, seconds })),
-    clearFeatured: () => void wallCommand(() => api.clearWallFeatured(slug)),
+    clearFeatured: () => wallCommand(() => api.clearWallFeatured(slug)),
+    clearError: () => setCommandError(null),
     hideQr: () => void wallCommand(() => api.hideWallQr(slug)),
     showQr: () => void wallCommand(() => api.showWallQr(slug)),
     endAnnouncement: (id) => void announcementCommand(() => api.endAnnouncement(slug, id)),

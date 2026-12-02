@@ -54,15 +54,25 @@ export function FeatureSheet({
       onClose={onClose}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" className={styles['sheetButton']} onClick={onClose}>
             {copy.cancel}
           </Button>
           {isFeatured ? (
-            <Button variant="secondary" disabled={busy} onClick={onClear}>
+            <Button
+              variant="secondary"
+              className={styles['sheetButton']}
+              disabled={busy}
+              onClick={onClear}
+            >
               {copy.clearFeatured}
             </Button>
           ) : null}
-          <Button variant="primary" disabled={busy} onClick={() => onFeature(seconds)}>
+          <Button
+            variant="primary"
+            className={styles['sheetButton']}
+            disabled={busy}
+            onClick={() => onFeature(seconds)}
+          >
             {copy.putOnScreen}
           </Button>
         </>

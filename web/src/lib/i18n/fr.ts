@@ -5294,6 +5294,9 @@ export const fr = {
       paused: 'Le mur est en pause',
       /** `author` is a guest's name, said as written; `left` is the time left, already worded. */
       featured: (author: string, left: string) => `Photo de ${author} à l’écran · encore ${left}`,
+      /** The part of the line that does not tick: what a screen reader is told, once. */
+      featuredNow: (author: string) => `Photo de ${author} à l’écran`,
+      featuredNowUnknown: 'Une photo est à l’écran',
       featuredUnknown: (left: string) => `Une photo est à l’écran · encore ${left}`,
       qrHidden: (time: string) => `Carte QR masquée · revient à ${time}`,
       qrHiddenUnknown: 'Carte QR masquée',
@@ -5303,7 +5306,7 @@ export const fr = {
       if (seconds < 60) return `${seconds} s`
       const rest = seconds % 60
       const minutes = Math.floor(seconds / 60)
-      return rest === 0 ? `${minutes} min` : `${minutes} min ${String(rest).padStart(2, '0')}`
+      return rest === 0 ? `${minutes} min` : `${minutes} min ${String(rest).padStart(2, '0')} s`
     },
     pause: 'Mettre tous les écrans en pause',
     resume: 'Reprendre tous les écrans',

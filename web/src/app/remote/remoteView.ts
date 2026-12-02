@@ -33,6 +33,8 @@ export type BannerLine =
 export const bannerLinesOf = (
   remote: (WallRemoteDto & { readonly pausedAt?: string | null }) | null,
   nowMs: number,
+  /** A running challenge brings the join card back, remote hiding included: the banner must not say it is hidden. */
+  cardForcedVisible = false,
 ): readonly BannerLine[] => {
   if (remote === null) return []
   const view = wallRemoteAt(remote, nowMs)
@@ -44,7 +46,7 @@ export const bannerLinesOf = (
     const since = remote.pausedAt == null ? Number.NaN : Date.parse(remote.pausedAt)
     lines.push({ kind: 'paused', sinceMs: Number.isNaN(since) ? null : since })
   }
-  if (view.qrHidden && remote.qrHiddenUntil !== null) {
+  if (view.qrHidden && !cardForcedVisible && remote.qrHiddenUntil !== null) {
     lines.push({ kind: 'qrHidden', untilMs: Date.parse(remote.qrHiddenUntil) })
   }
   return lines.length === 0 ? [{ kind: 'running' }] : lines

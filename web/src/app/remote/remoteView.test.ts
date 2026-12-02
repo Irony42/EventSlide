@@ -64,6 +64,11 @@ describe('the remote’s status banner', () => {
     expect(lines.map((line) => line.kind)).toEqual(['featured', 'paused', 'qrHidden'])
   })
 
+  it('does not say the card is hidden while a challenge forces it back', () => {
+    const remote = { ...NOTHING, qrHiddenUntil: iso(600) }
+    expect(bannerLinesOf(remote, NOW, true)).toEqual([{ kind: 'running' }])
+  })
+
   it('wakes at the nearest deadline, and at none for a pause alone', () => {
     expect(
       nextDeadlineMs(

@@ -132,3 +132,14 @@
   border-radius: var(--radius-sm);
   background: var(--surface-base);
 }
+
+/* The links and the sheet's buttons keep the 48 px floor too. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: calc(var(--touch-min) + var(--space-3));
+}
+
+.sheetButton {
+  min-block-size: calc(var(--touch-min) + var(--space-3));
+}

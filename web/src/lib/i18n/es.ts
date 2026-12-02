@@ -4593,6 +4593,9 @@ export const es: UiText = {
       pausedSince: (time: string) => `El muro está en pausa desde las ${time}`,
       paused: 'El muro está en pausa',
       featured: (author: string, left: string) => `Foto de ${author} en pantalla · quedan ${left}`,
+      /** The part of the line that does not tick: what a screen reader is told, once. */
+      featuredNow: (author: string) => `Foto de ${author} en pantalla`,
+      featuredNowUnknown: 'Hay una foto en pantalla',
       featuredUnknown: (left: string) => `Hay una foto en pantalla · quedan ${left}`,
       qrHidden: (time: string) => `Tarjeta QR oculta · vuelve a las ${time}`,
       qrHiddenUnknown: 'Tarjeta QR oculta',

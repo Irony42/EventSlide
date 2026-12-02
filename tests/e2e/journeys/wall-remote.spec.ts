@@ -131,7 +131,7 @@ test('the phone pauses, features, takes off and cuts for two walls at once', asy
     await signInAsHost(phone, app)
     await phone.goto(app.url(`/admin/events/${SLUG}/remote`))
     await expect(phone.getByRole('heading', { level: 1, name: copy.title })).toBeVisible()
-    await expect(phone.getByRole('status').first()).toContainText(copy.status.running)
+    await expect(phone.getByTestId('remote-banner')).toContainText(copy.status.running)
     const pause = phone.getByRole('button', { name: copy.pause })
     expect((await pause.boundingBox())!.height).toBeGreaterThanOrEqual(48)
 
@@ -142,7 +142,7 @@ test('the phone pauses, features, takes off and cuts for two walls at once', asy
       'aria-pressed',
       'true',
     )
-    await expect(phone.getByRole('status').first()).toContainText(/Le mur est en pause depuis/u)
+    await expect(phone.getByTestId('remote-banner')).toContainText(/Le mur est en pause depuis/u)
     await Promise.all(frozen)
     for (const wall of walls) {
       await letTimePass(wall, 700)
@@ -181,7 +181,7 @@ test('the phone pauses, features, takes off and cuts for two walls at once', asy
     const featuredId = await projector.locator(FEATURED).getAttribute('data-wall-featured')
     expect(featuredId).not.toBeNull()
     await expect(otherWall.locator(FEATURED)).toHaveAttribute('data-wall-featured', featuredId!)
-    await expect(phone.getByRole('status').first()).toContainText(/à l’écran · encore \d+ s/u)
+    await expect(phone.getByTestId('remote-banner')).toContainText(/à l’écran · encore \d+ s/u)
 
     // --- Somebody takes that photograph off the wall from the console: the featuring ends on both.
     const hidden = await phone.request.patch(
@@ -191,7 +191,7 @@ test('the phone pauses, features, takes off and cuts for two walls at once', asy
     expect(hidden.status()).toBeLessThan(300)
     for (const wall of walls)
       await expect(wall.locator(FEATURED)).toHaveCount(0, { timeout: 10_000 })
-    await expect(phone.getByRole('status').first()).toContainText(copy.status.running)
+    await expect(phone.getByTestId('remote-banner')).toContainText(copy.status.running)
 
     // --- An announcement is launched, appears on both walls, and is cut from the phone.
     const armed = await api.post(`/api/events/${SLUG}/announcements`, {
