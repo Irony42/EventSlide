@@ -181,3 +181,9 @@
   display: inline-flex;
   align-items: center;
 }
+
+.link {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}

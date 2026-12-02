@@ -226,6 +226,10 @@ function Steps({
             )}
             <div className={styles['inviteText']}>
               {phone ? null : <p>{t.preparation.test.scan}</p>}
+              {/* The link in words, to read or to select: the QR code is not the only way to carry it. */}
+              <p className={styles['link']} data-testid="test-link">
+                {session.link}
+              </p>
               <div className={styles['actions']}>
                 {phone ? (
                   <a className={styles['linkButton']} href={session.link}>
