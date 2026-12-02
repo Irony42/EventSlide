@@ -18,7 +18,15 @@ export const BUILD_ABOUT: About = {
   links: {},
   // Off until the server says otherwise: the strict reading, and the one that offers no
   // operator surface to a box that never asked for one.
-  features: { siteAdmin: false, forgotPassword: false, signup: 'off', hostMail: false },
+  features: {
+    siteAdmin: false,
+    forgotPassword: false,
+    signup: 'off',
+    hostMail: false,
+    // No address field until the server says it takes one: a form that sends no slug always works.
+    customSlugs: false,
+    slugSuffix: 'none',
+  },
 }
 
 /**
@@ -197,6 +205,9 @@ export const laidOver = (answer: unknown): About => {
       signup: signupMode(flag('signup')),
       // Absent from a server that predates spec 32: no mail to offer a switch for.
       hostMail: flag('hostMail') === true,
+      // Absent from a server that predates them: no field to offer, and a bare preview.
+      customSlugs: flag('customSlugs') === true,
+      slugSuffix: flag('slugSuffix') === 'random' ? 'random' : 'none',
     },
   }
 }

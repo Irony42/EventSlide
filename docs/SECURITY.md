@@ -3848,10 +3848,12 @@ decoration refuse a guest's photograph. The disk guard still applies to the uplo
 ### 24.2 The host's logo (spec 03, a second upload surface)
 
 The venue photograph's pipeline for a smaller file, on `PUT /events/:slug/logo`: owner only, then a
-per-account budget of its own (10 an hour by default, `LOGO_RATE_LIMIT_PER_HOUR`), then the disk guard, then the multipart parser with a
-**2 MiB** limit (not `MAX_UPLOAD_BYTES`). **PNG, JPEG or WebP only**, identified from the bytes; an SVG is
+per-account budget of its own (10 an hour by default, `LOGO_RATE_LIMIT_PER_HOUR`), then the disk guard, then the multipart parser with the
+operator's `MAX_UPLOAD_BYTES` limit, the venue photograph's: a host who photographs a logo with their phone sends
+several megabytes, which the 2 MiB limit of 3.21 and earlier refused. **PNG, JPEG or WebP only**, identified from the bytes; an SVG is
 code and is never identified, so it is `image.unsupportedFormat`. The header's pixel count is judged
-before any decode (the pixel budget, not the 2 MiB, bounds the CPU on the 4 GB box). The stored file is
+before any decode (the pixel budget, not the byte limit, bounds the CPU on the 4 GB box; the per-account budget bounds how many such
+requests one account can make in an hour). The stored file is
 re-encoded WebP (transparency kept), every metadata block stripped, at most 640 by 320 and **256 KiB**,
 named by its digest under its own variant (`logo`). It is **not** counted against the byte quota (one file
 per event, replaced in place).

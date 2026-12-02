@@ -48,15 +48,21 @@
   transform: translate(-50%, -50%);
 }
 
-/* Below 640 px: a sheet along the bottom, the lit region above it. */
+/* At phone widths (768px, the tab bar's): a sheet along an edge of the screen, the lit region on the other side. */
 .sheet {
   top: auto;
   left: var(--space-2);
   right: var(--space-2);
-  bottom: var(--space-2);
+  bottom: calc(var(--space-2) + env(safe-area-inset-bottom));
   inline-size: auto;
   max-block-size: 60vh;
   max-block-size: 60dvh;
+}
+
+/* There is more room above the lit region (the tab bar): the sheet goes on top. */
+.sheet[data-sheet='top'] {
+  top: calc(var(--space-2) + env(safe-area-inset-top));
+  bottom: auto;
 }
 
 /* The pointer: a square turned on its corner, on the edge that faces the lit region. */
@@ -70,8 +76,7 @@
   border-width: 1px 0 0 1px;
 }
 
-.bubble[data-side='none']::before,
-.sheet::before {
+.bubble[data-side='none']::before {
   display: none;
 }
 

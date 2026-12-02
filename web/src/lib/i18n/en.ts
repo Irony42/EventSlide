@@ -1593,6 +1593,7 @@ export const en: UiText = {
     slugHint: 'Optional. Leave it empty to derive it from the name.',
     slugPreviewLabel: 'Address for your guests',
     slugPreviewEmpty: 'Type a name to see the address.',
+    slugRandomSuffixNote: 'Six random characters end the address, so that nobody can guess it.',
     joinLink: 'Link for your guests',
     printQr: 'Print the QR code',
     qrScanPrompt: 'Scan to send your photos.',
@@ -1889,6 +1890,14 @@ export const en: UiText = {
     tourOverviewTitle: 'Everything else is here',
     tourOverviewBody:
       'Guestbook, photo challenge, guests, album… The menu sorts the whole event into three moments: getting ready, the party, afterwards. Each subject has its own page.',
+    /* The phone's variants: the tab bar takes the side menu's place (features/admin/eventTour.ts). */
+    tourEveningPhoneTitle: 'On the big day, everything is in “Party”',
+    tourEveningPhoneBodyManual:
+      'Moderation (every photo waits for your approval) and the screen to show full screen on the projector.',
+    tourEveningPhoneBodyAuto:
+      'Moderation (photos appear as they arrive, and you take down the ones that do not belong on the screen) and the screen to show full screen on the projector.',
+    tourOverviewPhoneBody:
+      'These three tabs sort the whole event: getting ready, the party, afterwards. Guestbook, photo challenge, guests, album… each subject has its own page.',
     tourEndTitle: 'Over to you',
     tourEndBody: 'This button starts the tour again whenever you like. Enjoy the evening!',
     overviewHints: {

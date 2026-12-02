@@ -1679,6 +1679,8 @@ export const de: UiText = {
     slugHint: 'Optional. Leer lassen, dann wird sie aus dem Namen abgeleitet.',
     slugPreviewLabel: 'Adresse für Ihre Gäste',
     slugPreviewEmpty: 'Geben Sie einen Namen ein, um die Adresse zu sehen.',
+    slugRandomSuffixNote:
+      'Sechs zufällige Zeichen beenden die Adresse, damit niemand sie erraten kann.',
     joinLink: 'Link für Ihre Gäste',
     printQr: 'QR-Code drucken',
     qrScanPrompt: 'Scannen Sie, um Ihre Fotos zu senden.',
@@ -1979,6 +1981,14 @@ export const de: UiText = {
     tourOverviewTitle: 'Alles andere ist hier',
     tourOverviewBody:
       'Gästebuch, Foto-Challenge, Gäste, Album … Das Menü ordnet die ganze Veranstaltung in drei Momente: Vorbereiten, die Feier, danach. Jedes Thema hat seine eigene Seite.',
+    /* The phone's variants: the tab bar takes the side menu's place (features/admin/eventTour.ts). */
+    tourEveningPhoneTitle: 'Am großen Tag ist alles unter „Feier“',
+    tourEveningPhoneBodyManual:
+      'Die Moderation (jedes Foto wartet auf Ihre Freigabe) und der Bildschirm, der im Vollbild über den Beamer läuft.',
+    tourEveningPhoneBodyAuto:
+      'Die Moderation (Fotos erscheinen, sobald sie ankommen, und Sie nehmen herunter, was nicht auf den Bildschirm gehört) und der Bildschirm, der im Vollbild über den Beamer läuft.',
+    tourOverviewPhoneBody:
+      'Diese drei Tabs ordnen die ganze Veranstaltung: Vorbereiten, die Feier, danach. Gästebuch, Foto-Challenge, Gäste, Album … Jedes Thema hat seine eigene Seite.',
     tourEndTitle: 'Jetzt sind Sie dran',
     tourEndBody:
       'Mit dieser Schaltfläche starten Sie den Rundgang jederzeit neu. Einen schönen Abend!',

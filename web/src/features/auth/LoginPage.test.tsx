@@ -252,7 +252,14 @@ describe("LoginPage: 'Mot de passe oublié ?'", () => {
     fakeApi({
       about: vi.fn(async () =>
         anAbout({
-          features: { siteAdmin: false, forgotPassword: canMail, hostMail: false, signup: 'off' },
+          features: {
+            siteAdmin: false,
+            forgotPassword: canMail,
+            hostMail: false,
+            signup: 'off',
+            customSlugs: true,
+            slugSuffix: 'none',
+          },
         }),
       ),
     })
@@ -361,7 +368,14 @@ describe('LoginPage: where the host lands', () => {
   const aboutWithConsole = () =>
     vi.fn(async () =>
       anAbout({
-        features: { siteAdmin: true, forgotPassword: false, hostMail: false, signup: 'off' },
+        features: {
+          siteAdmin: true,
+          forgotPassword: false,
+          hostMail: false,
+          signup: 'off',
+          customSlugs: true,
+          slugSuffix: 'none',
+        },
       }),
     )
 
@@ -543,7 +557,16 @@ describe('LoginPage: the small ways out (H16)', () => {
   const mailAbout = (forgotPassword: boolean) =>
     fakeApi({
       about: vi.fn(async () =>
-        anAbout({ features: { siteAdmin: false, forgotPassword, hostMail: false, signup: 'off' } }),
+        anAbout({
+          features: {
+            siteAdmin: false,
+            forgotPassword,
+            hostMail: false,
+            signup: 'off',
+            customSlugs: true,
+            slugSuffix: 'none',
+          },
+        }),
       ),
     })
 
@@ -663,7 +686,14 @@ describe('LoginPage: the landing of a session that is still good (H13), on the d
         session: operator(),
         about: vi.fn(async () =>
           anAbout({
-            features: { siteAdmin: true, forgotPassword: false, hostMail: false, signup: 'off' },
+            features: {
+              siteAdmin: true,
+              forgotPassword: false,
+              hostMail: false,
+              signup: 'off',
+              customSlugs: true,
+              slugSuffix: 'none',
+            },
           }),
         ),
       }),
@@ -727,7 +757,16 @@ describe('LoginPage: « Pas encore de compte ? Créer un compte »', () => {
   const withSignup = (signup: 'off' | 'review' | 'open') =>
     fakeApi({
       about: vi.fn(async () =>
-        anAbout({ features: { siteAdmin: false, forgotPassword: false, hostMail: false, signup } }),
+        anAbout({
+          features: {
+            siteAdmin: false,
+            forgotPassword: false,
+            hostMail: false,
+            signup,
+            customSlugs: true,
+            slugSuffix: 'none',
+          },
+        }),
       ),
     })
 

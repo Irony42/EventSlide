@@ -1042,6 +1042,7 @@ export const createContainer = async (
     siteAdmin: config.siteAdmin,
     signup: { mode: config.signup.mode, rateLimitPerHour: config.signup.rateLimitPerHour },
     hostMailNotices: config.hostMail.notices === 'on',
+    eventSlugs: { custom: config.events.allowCustomSlugs, suffix: config.events.slugSuffix },
     newClientCeilings: config.newClientCeilings,
     secondFactor: {
       available: config.mfa.encryptionKey !== null,

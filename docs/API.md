@@ -1036,7 +1036,9 @@ when the session store is unusable.
     "siteAdmin": false,
     "forgotPassword": false,
     "signup": "off",
-    "hostMail": false
+    "hostMail": false,
+    "customSlugs": true,
+    "slugSuffix": "none"
   }
 }
 ```
@@ -1084,6 +1086,8 @@ for example (the other fields are as above):
 | `features.signup` | `SIGNUP` (spec 31): `off` (the default), `review` or `open`. The sign-in page offers "Create an account" unless it is `off`; while it is `off` the three signup routes answer `404 feature.unavailable`. Always present; a client that cannot read it treats it as `off`. |
 | `features.hostMail` | `true` when the box writes the follow-up mails to its hosts (spec 32): its mailer can deliver (`SMTP_URL` and `MAIL_FROM`) **and** `HOST_MAIL_NOTICES` is not `off`. The account's "E-mails" switches are offered only then. Always present; a client that cannot read it treats it as `false`. |
 | `features.forgotPassword` | `true` when the box can mail (`SMTP_URL` is set), that is, when `POST /api/auth/password-reset/request` is not `404 feature.unavailable`. Derived from the mailer's own `canDeliver`, so it cannot disagree with the route. A client that cannot read it treats it as `false`. |
+| `features.customSlugs` | `ALLOW_CUSTOM_SLUGS` (P4-09 / D-14): `true` when a host may type the event's address. While it is `false`, a create that sends a `slug` is refused with `400 event.customSlugNotAllowed`, and the creation form does not offer the field. Always present; a client that cannot read it treats it as `false` and sends no slug. |
+| `features.slugSuffix` | `EVENT_SLUG_SUFFIX` (P4-09 / D-14): `none` (an address derived from the name is the bare folded name) or `random` (six random characters are always appended to it). The creation form's preview shows that ending. Always present; a client that cannot read it treats it as `none`. |
 
 `features` is **additive**: a client ignores a flag it does not know, and later items add
 one per capability a client would otherwise discover by trying.
@@ -3880,13 +3884,14 @@ it, all backward-compatible by default:
 - `EVENT_SLUG_SUFFIX` (`none` default, `random` on the hosted instance): when `random`, a
   derived slug (`slug` absent from the body) **always** carries a random six-character
   suffix, `camille-sacha-h7k2qm` — never only on a collision, which would prove the bare
-  slug exists.
+  slug exists. `GET /api/about` publishes it as `features.slugSuffix`.
 - `ALLOW_CUSTOM_SLUGS` (`true` default, `false` on the hosted instance): when `false`, a
   body that sends a well-formed `slug` is refused with `400 event.customSlugNotAllowed`,
   rather than the field being silently dropped. A malformed `slug` — wrong shape or
   length — never reaches that check: the shared `slug` schema in
   `requestSchemas.ts` validates it first, regardless of this flag, and answers
-  `400 request.invalid` instead.
+  `400 request.invalid` instead. `GET /api/about` publishes it as `features.customSlugs`,
+  and the creation form offers no address field while it is `false`.
 - A slug collision — custom or derived — is always `409 event.slugUnavailable`, with
   **no slug in the response**. This replaces `event.slugTaken`, which echoed the
   computed slug back and so let a caller who only ever sent a free-text `name` learn
@@ -4147,7 +4152,7 @@ an AVIF, a HEIF or a GIF is `400 image.unsupportedFormat`. It answers the full e
 | ------ | --------------------------- | ------------------------------------------------------------------------------------------ |
 | 400    | `upload.noFiles`            | no `file` part                                                                             |
 | 400    | `image.unsupportedFormat`   | `image.corrupt`                                                                            | `image.animated`                                                  | not one still PNG, JPEG or WebP |
-| 413    | `upload.tooLarge`           | above **2 MiB** on the wire (not `MAX_UPLOAD_BYTES`)                                       |
+| 413    | `upload.tooLarge`           | above `MAX_UPLOAD_BYTES` on the wire (25 MB by default), the venue photograph's ceiling    |
 | 413    | `photo.pixelBudgetExceeded` | `logo.tooLarge`                                                                            | header pixels over `MAX_IMAGE_PIXELS`; rendered file over 256 KiB |
 | 413    | `storage.boxFull`           | the disk guard                                                                             |
 | 429    | `rate.limited`              | more than ten logos an hour from one account (its own counter; `LOGO_RATE_LIMIT_PER_HOUR`) |

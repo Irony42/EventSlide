@@ -1660,6 +1660,8 @@ export const es: UiText = {
     slugHint: 'Opcional. Déjelo en blanco para deducirla del nombre.',
     slugPreviewLabel: 'Dirección para sus invitados',
     slugPreviewEmpty: 'Escriba un nombre para ver la dirección.',
+    slugRandomSuffixNote:
+      'Seis caracteres al azar cierran la dirección, para que nadie pueda adivinarla.',
     joinLink: 'Enlace para sus invitados',
     printQr: 'Imprimir el código QR',
     qrScanPrompt: 'Escanee para enviar sus fotos.',
@@ -1955,6 +1957,14 @@ export const es: UiText = {
     tourOverviewTitle: 'Todo lo demás está aquí',
     tourOverviewBody:
       'Libro de visitas, reto fotográfico, invitados, álbum… El menú ordena todo el evento en tres momentos: preparar, la fiesta, después. Cada tema tiene su propia página.',
+    /* The phone's variants: the tab bar takes the side menu's place (features/admin/eventTour.ts). */
+    tourEveningPhoneTitle: 'El gran día, todo está en «Fiesta»',
+    tourEveningPhoneBodyManual:
+      'La moderación (cada foto espera su aprobación) y la pantalla que se muestra a pantalla completa en el proyector.',
+    tourEveningPhoneBodyAuto:
+      'La moderación (las fotos aparecen en cuanto llegan, y usted retira las que no deben estar en pantalla) y la pantalla que se muestra a pantalla completa en el proyector.',
+    tourOverviewPhoneBody:
+      'Estas tres pestañas ordenan todo el evento: preparar, la fiesta, después. Libro de visitas, reto fotográfico, invitados, álbum… cada tema tiene su propia página.',
     tourEndTitle: 'Ahora le toca a usted',
     tourEndBody: 'Este botón vuelve a iniciar la visita cuando quiera. ¡Buena fiesta!',
     overviewHints: {
