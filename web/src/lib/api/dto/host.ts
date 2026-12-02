@@ -413,6 +413,8 @@ export interface AnnouncementDto {
   readonly at: string
   readonly durationSeconds: number
   readonly countdownSeconds: number
+  /** When a host cut it short (spec 40), or `null`; absent from an older server. */
+  readonly endedAt?: string | null
   readonly state: AnnouncementState
 }
 /** `GET /events/:slug/announcements`: the host's list, with the clock it was derived at. */

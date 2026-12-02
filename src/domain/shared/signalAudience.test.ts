@@ -48,6 +48,8 @@ describe('signal audience', () => {
       'mission.changed',
       'challenge.changed',
       'announcement.changed',
+      // The remote control (spec 40): every projector obeys it and every open remote follows it.
+      'wall.remoteChanged',
     ]) {
       expect(canReceiveSignal(type, 'public')).toBe(true)
       expect(canReceiveSignal(type, 'moderation')).toBe(true)

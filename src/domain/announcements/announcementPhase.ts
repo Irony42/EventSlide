@@ -13,11 +13,15 @@
 
 // ---------------------------------------------------------------- shared body ----
 
-/** What the phase needs of an announcement: the instant it appears (ms since the epoch) and two spans. */
+/**
+ * What the phase needs of an announcement: the instant it appears (ms since the epoch), two spans,
+ * and the instant a host cut it short (spec 40), `null` when nobody did.
+ */
 export interface AnnouncementWindow {
   readonly atMs: number
   readonly durationSeconds: number
   readonly countdownSeconds: number
+  readonly endedAtMs: number | null
 }
 
 export type AnnouncementPhase =
@@ -29,7 +33,8 @@ export type AnnouncementPhase =
 /**
  * `upcoming` before the countdown starts, `counting` from `at - countdown` to `at` (never, for a
  * zero countdown), `showing` from `at` for `duration`, `over` from `at + duration` on. Every
- * boundary belongs to the later phase.
+ * boundary belongs to the later phase. **A host's cut ends it at once**: `over` from `endedAtMs` on,
+ * whatever it was doing (the countdown of a card included), and it touches neither `at` nor the duration.
  */
 export const announcementWindowPhaseAt = (
   window: AnnouncementWindow,
@@ -38,6 +43,7 @@ export const announcementWindowPhaseAt = (
   const countingFromMs = window.atMs - window.countdownSeconds * 1000
   const endsMs = window.atMs + window.durationSeconds * 1000
 
+  if (window.endedAtMs !== null && nowMs >= window.endedAtMs) return { phase: 'over' }
   if (nowMs < countingFromMs) return { phase: 'upcoming' }
   if (nowMs < window.atMs) return { phase: 'counting', remainingMs: window.atMs - nowMs }
   if (nowMs < endsMs) return { phase: 'showing', remainingMs: endsMs - nowMs }

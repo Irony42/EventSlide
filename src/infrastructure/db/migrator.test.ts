@@ -296,6 +296,7 @@ describe('the real schema', () => {
       'event_preparation',
       'event_purge_notices',
       'event_stats_counters',
+      'event_wall_remote',
       'events',
       'guest_households',
       'guest_invites',
@@ -337,6 +338,7 @@ describe('the real schema', () => {
         'idx_event_announcements_event_at',
         'idx_event_missions_event',
         'idx_event_missions_event_prompt',
+        'idx_event_wall_remote_photo',
         'idx_events_client',
         'idx_events_join_code',
         'idx_events_slug',
@@ -5081,6 +5083,108 @@ describe('migration 045: the preparation checklist and the rehearsal (spec 38)',
       .map((row) => row.detail)
       .join(' ')
     expect(plan).toContain('idx_photos_event_hash_any')
+    closeDatabase(db)
+  })
+})
+
+describe('migration 046: the wall remote control (spec 40, ADR 0023)', () => {
+  const AT = '2026-12-02T10:00:00.000Z'
+
+  const seed = (db: Db): void => {
+    db.prepare(
+      `INSERT INTO users (id, email, password_hash, created_at) VALUES ('u', 'u@example.test', 'x', ?)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO events (id, owner_id, name, slug, join_code, status, settings, quota_bytes, created_at)
+       VALUES ('e-one', 'u', 'e', 'e', 'JOINCODE', 'live', '{}', 1, ?)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO photos (id, event_id, author_user_id, status, content_hash, width, height, byte_size, created_at)
+       VALUES ('p-one', 'e-one', 'u', 'published', ?, 10, 10, 1, ?)`,
+    ).run('a'.repeat(64), AT)
+  }
+
+  const remote = (db: Db, photo: string | null = null): void => {
+    db.prepare(
+      `INSERT INTO event_wall_remote (event_id, paused_at, featured_photo_id, featured_until, updated_at)
+       VALUES ('e-one', ?, ?, ?, ?)`,
+    ).run(AT, photo, photo === null ? null : AT, AT)
+  }
+
+  it('adds the table: a pause, a featured photograph and a hidden QR card, none of them by default', () => {
+    const db = freshDb()
+    migrate(db, migrations)
+    const columns = (
+      db.prepare('PRAGMA table_info(event_wall_remote)').all() as { name: string }[]
+    ).map((c) => c.name)
+    expect(columns).toEqual([
+      'event_id',
+      'paused_at',
+      'featured_photo_id',
+      'featured_until',
+      'qr_hidden_until',
+      'updated_at',
+    ])
+    closeDatabase(db)
+  })
+
+  it('adds ended_at to announcements, null for every announcement that existed', () => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 46),
+    )
+    seed(db)
+    db.prepare(
+      `INSERT INTO event_announcements (id, event_id, text, at, kind, duration_seconds, countdown_seconds, created_at)
+       VALUES ('a-old', 'e-one', 'Gateau', ?, 'fullscreen', 30, 0, ?)`,
+    ).run(AT, AT)
+
+    migrate(db, migrations)
+
+    expect(db.prepare('SELECT id, ended_at FROM event_announcements').all()).toEqual([
+      { id: 'a-old', ended_at: null },
+    ])
+    closeDatabase(db)
+  })
+
+  it('goes with its event (ON DELETE CASCADE)', () => {
+    const db = freshDb()
+    migrate(db, migrations)
+    seed(db)
+    remote(db)
+
+    db.prepare(`DELETE FROM events WHERE id = 'e-one'`).run()
+
+    expect(db.prepare('SELECT COUNT(*) AS n FROM event_wall_remote').get()).toEqual({ n: 0 })
+    closeDatabase(db)
+  })
+
+  it('stops featuring a photograph that is erased (ON DELETE SET NULL) and keeps the row', () => {
+    const db = freshDb()
+    migrate(db, migrations)
+    seed(db)
+    remote(db, 'p-one')
+
+    db.prepare(`DELETE FROM photos WHERE id = 'p-one'`).run()
+
+    expect(
+      db.prepare('SELECT event_id, paused_at, featured_photo_id FROM event_wall_remote').all(),
+    ).toEqual([{ event_id: 'e-one', paused_at: AT, featured_photo_id: null }])
+    closeDatabase(db)
+  })
+
+  it('refuses a row for an event that does not exist, and a photograph that does not exist', () => {
+    const db = freshDb()
+    migrate(db, migrations)
+    seed(db)
+
+    expect(() =>
+      db
+        .prepare(`INSERT INTO event_wall_remote (event_id, updated_at) VALUES ('nobody', ?)`)
+        .run(AT),
+    ).toThrow(/FOREIGN KEY/)
+    expect(() => remote(db, 'p-ghost')).toThrow(/FOREIGN KEY/)
     closeDatabase(db)
   })
 })

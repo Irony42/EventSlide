@@ -19,6 +19,7 @@ import type { InvalidateExport } from '../exports/invalidateAlbumExport'
 import { isInBook } from '../../../domain/book/isInBook'
 import { isInAlbum } from '../../../domain/photos/photoStatus'
 import { requireEventRole, requireWritable } from '../shared/eventRole'
+import type { ClearFeatured } from '../wallRemote/releaseWallRemote'
 
 /**
  * One decision over a shift-clicked screenful.
@@ -55,6 +56,11 @@ export interface ModeratePhotosBulkDeps {
    * goes: an archive must never still hold what was removed.
    */
   readonly invalidateExport?: InvalidateExport
+  /**
+   * Ends the featuring of the wall remote control when photographs leave `published` (spec 40), awaited
+   * before the photograph moves. Absent in a composition with no remote control.
+   */
+  readonly clearFeatured?: ClearFeatured
 }
 
 export interface BulkModerationOutcome {
@@ -91,6 +97,7 @@ export const makeModeratePhotosBulk =
     invalidateReel,
     invalidateBook,
     invalidateExport,
+    clearFeatured,
   }: ModeratePhotosBulkDeps): ModeratePhotosBulk =>
   async ({ eventId, photoIds, decision, actor }) => {
     const event = await events.findById(eventId)
@@ -140,6 +147,9 @@ export const makeModeratePhotosBulk =
         photo !== null && partition.applicable.includes(photo.id) && isInAlbum(photo.status),
     )
     if (leavingAlbum && !isInAlbum(status)) await invalidateExport?.(eventId, 'photoRemoved')
+
+    // Once for the batch: if the featured photograph is one of them and leaves `published`, it stops (spec 40).
+    if (status !== 'published') await clearFeatured?.(eventId, partition.applicable)
 
     const changed = await photos.updateStatuses(eventId, partition.applicable, status, review)
 

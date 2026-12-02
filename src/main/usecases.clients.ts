@@ -43,6 +43,8 @@ export const clientsUseCases = (
     invalidateReel,
     invalidateBook,
     invalidateExport,
+    clearFeatured,
+    eraseWallRemote,
     issueInvitation,
     takedownNotice,
     sweepHostAnnouncements,
@@ -211,6 +213,7 @@ export const clientsUseCases = (
       notice: takedownNotice.notify,
     }),
     setPhotoTakedown: makeSetPhotoTakedown({
+      clearFeatured,
       invalidateReel,
       invalidateBook,
       invalidateExport,
@@ -245,6 +248,7 @@ export const clientsUseCases = (
       audit: adapters.audit,
       clock: adapters.clock,
       notice: takedownNotice.notify,
+      eraseWallRemote,
     }),
     /**
      * The end of an offboarding (G2-14 part 3). Like `pruneAuditLog`, **not reachable from any

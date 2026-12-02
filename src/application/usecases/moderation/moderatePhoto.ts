@@ -19,6 +19,7 @@ import type { InvalidateExport } from '../exports/invalidateAlbumExport'
 import { isInBook } from '../../../domain/book/isInBook'
 import { isInAlbum } from '../../../domain/photos/photoStatus'
 import { requireEventRole, requireWritable } from '../shared/eventRole'
+import type { ClearFeatured } from '../wallRemote/releaseWallRemote'
 
 /**
  * One decision on one photo — the operation the whole product is built around.
@@ -66,6 +67,11 @@ export interface ModeratePhotoDeps {
    * goes: an archive must never still hold what was removed.
    */
   readonly invalidateExport?: InvalidateExport
+  /**
+   * Ends the featuring of the wall remote control when the photograph leaves `published` (spec 40), awaited
+   * before the photograph moves. Absent in a composition with no remote control.
+   */
+  readonly clearFeatured?: ClearFeatured
 }
 
 export interface ModeratedPhoto {
@@ -87,6 +93,7 @@ export const makeModeratePhoto =
     invalidateReel,
     invalidateBook,
     invalidateExport,
+    clearFeatured,
   }: ModeratePhotoDeps): ModeratePhoto =>
   async ({ eventId, photoId, decision, ifStatus, actor }) => {
     const event = await events.findById(eventId)
@@ -140,6 +147,8 @@ export const makeModeratePhoto =
     if (isInAlbum(photo.status) && !isInAlbum(moved.value.status)) {
       await invalidateExport?.(eventId, 'photoRemoved')
     }
+    // A photograph that is no longer `published` stops being featured (spec 40); republished, it does not come back.
+    if (moved.value.status !== 'published') await clearFeatured?.(eventId, [photoId])
     await photos.save(moved.value)
     // The rehearsal's photograph is its own fact (spec 38): no subscriber that exists handles it by
     // omission.

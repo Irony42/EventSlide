@@ -7,6 +7,7 @@ import type { Clock } from '../../ports/clock'
 import type { EventBus } from '../../ports/eventBus'
 import type { PhotoRepository } from '../../ports/photoRepository'
 import type { InvalidateReel } from '../highlights/invalidateReel'
+import type { ClearFeatured } from '../wallRemote/releaseWallRemote'
 import type { InvalidateBook } from '../book/invalidateAlbumBook'
 import type { InvalidateExport } from '../exports/invalidateAlbumExport'
 import type { TakedownHook } from '../notices/notifyTakedown'
@@ -59,6 +60,11 @@ export interface SetPhotoTakedownDeps {
    * goes: an archive must never still hold what was removed.
    */
   readonly invalidateExport?: InvalidateExport
+  /**
+   * Ends the featuring of the wall remote control when the operator takes it down (spec 40), awaited
+   * before the photograph moves. Absent in a composition with no remote control.
+   */
+  readonly clearFeatured?: ClearFeatured
   /** Tells the event's owners, when the operator asked to and the photograph was really taken down (spec 32, A4). */
   readonly notice?: TakedownHook
 }
@@ -74,6 +80,7 @@ export const makeSetPhotoTakedown =
     invalidateReel,
     invalidateBook,
     invalidateExport,
+    clearFeatured,
     notice,
   }: SetPhotoTakedownDeps): SetPhotoTakedown =>
   async ({ photoId, down, reason, actor, notifyHost, hostReason }) => {
@@ -97,6 +104,7 @@ export const makeSetPhotoTakedown =
     if (!recorded.ok) return recorded
 
     if (down) await invalidateReel?.(located.eventId, [photoId])
+    if (down) await clearFeatured?.(located.eventId, [photoId])
     if (down) await invalidateBook?.(located.eventId, 'photoRemoved')
     // A taken-down photograph is left out of every read, the archive's included.
     if (down) await invalidateExport?.(located.eventId, 'takenDown')

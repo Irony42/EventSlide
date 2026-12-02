@@ -28,6 +28,10 @@ import { makeInvalidateReel } from '../application/usecases/highlights/invalidat
 import { makeInvalidateAlbumBook } from '../application/usecases/book/invalidateAlbumBook'
 import { makeInvalidateAlbumExport } from '../application/usecases/exports/invalidateAlbumExport'
 import { makeCreateClient } from '../application/usecases/clients/createClient'
+import {
+  makeClearFeatured,
+  makeEraseWallRemote,
+} from '../application/usecases/wallRemote/releaseWallRemote'
 import type { Adapters, UseCasePolicy } from './usecases'
 
 /** The ports every gallery use case's access rule reads. */
@@ -130,6 +134,10 @@ export interface SharedHooks {
   readonly invalidateBook: ReturnType<typeof makeInvalidateAlbumBook>
   readonly invalidateExport: ReturnType<typeof makeInvalidateAlbumExport>
   readonly engagement: ReturnType<typeof makeRecordEngagement>
+  /** Ends the wall remote's featuring of a photograph that leaves `published` or goes (spec 40). */
+  readonly clearFeatured: ReturnType<typeof makeClearFeatured>
+  /** Erases the wall remote's state when an event leaves `live` (spec 40). */
+  readonly eraseWallRemote: ReturnType<typeof makeEraseWallRemote>
   /** The mails that tell a holder what was done to the account (spec 32, A1), one for the whole box. */
   readonly accountNotice: AccountNotice
   /** The mail that tells a host a long job is over (spec 32, A2): the three builders are given its `notify`. */
@@ -218,6 +226,12 @@ export const buildSharedHooks = (adapters: Adapters, policy: UseCasePolicy): Sha
     logger: adapters.logger,
     operatorContact: contactAddress(policy.operatorContactEmail),
   }),
+  clearFeatured: makeClearFeatured({
+    wallRemote: adapters.wallRemote,
+    bus: adapters.bus,
+    clock: adapters.clock,
+  }),
+  eraseWallRemote: makeEraseWallRemote({ wallRemote: adapters.wallRemote, bus: adapters.bus }),
   invalidateReel: makeInvalidateReel({
     reels: adapters.reels,
     media: adapters.media,

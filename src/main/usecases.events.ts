@@ -112,7 +112,7 @@ const eraseTestSessionOf = (adapters: Adapters) =>
 export const eventsUseCases = (
   adapters: Adapters,
   policy: UseCasePolicy,
-  { invalidateBook, invalidateExport }: SharedHooks,
+  { invalidateBook, invalidateExport, eraseWallRemote }: SharedHooks,
 ) => ({
   // events
   createEvent: makeCreateEvent({
@@ -522,6 +522,7 @@ export const eventsUseCases = (
   }),
   changeEventStatus: makeChangeEventStatus({
     invalidateExport,
+    eraseWallRemote,
     eraseTestSession: eraseTestSessionOf(adapters),
     events: adapters.events,
     clients: adapters.clients,
@@ -626,6 +627,7 @@ export const eventsUseCases = (
   /** The sweep behind the two scheduled instants. No actor: `src/main` drives it. */
   applyEventSchedules: makeApplyEventSchedules({
     invalidateExport,
+    eraseWallRemote,
     eraseTestSession: eraseTestSessionOf(adapters),
     events: adapters.events,
     clients: adapters.clients,

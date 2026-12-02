@@ -15,6 +15,7 @@ import type { InvalidateExport } from '../exports/invalidateAlbumExport'
 import { isInBook } from '../../../domain/book/isInBook'
 import { isInAlbum } from '../../../domain/photos/photoStatus'
 import { makeRemovePhotoRecord } from './removePhotoRecord'
+import type { ClearFeatured } from '../wallRemote/releaseWallRemote'
 
 /**
  * Remove a photo, for a host at any time or for the guest who regrets it.
@@ -60,6 +61,11 @@ export interface DeletePhotoDeps {
    * archive must never still hold what was removed.
    */
   readonly invalidateExport?: InvalidateExport
+  /**
+   * Ends the featuring of the wall remote control when it is deleted (spec 40), awaited
+   * before the photograph moves. Absent in a composition with no remote control.
+   */
+  readonly clearFeatured?: ClearFeatured
 }
 
 export type DeletePhoto = (input: DeletePhotoInput) => Promise<Result<void, DomainError>>
@@ -74,6 +80,7 @@ export const makeDeletePhoto = ({
   invalidateReel,
   invalidateBook,
   invalidateExport,
+  clearFeatured,
 }: DeletePhotoDeps): DeletePhoto => {
   const removePhotoRecord = makeRemovePhotoRecord({ photos, media, clock })
 
@@ -109,6 +116,8 @@ export const makeDeletePhoto = ({
     if (isInBook(photo.status)) await invalidateBook?.(eventId, 'photoRemoved')
     // The archive holds published and hidden photographs alike (`isInAlbum`).
     if (isInAlbum(photo.status)) await invalidateExport?.(eventId, 'photoRemoved')
+    // The wall stops featuring it before it is gone (spec 40).
+    await clearFeatured?.(eventId, [photoId])
     await removePhotoRecord(eventId, photo)
 
     // **And the clip job that produced it, if there was one.** A `done` job blocks the

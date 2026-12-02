@@ -9,6 +9,7 @@ import { aGuest, aGuestbookEntry, aVoiceEntry, anEvent, atPlus } from '../../tes
 import { FakeClock } from '../../testing/fakeClock'
 import { FakeEventRepository } from '../../testing/fakeEventRepository'
 import { FakeAnnouncementRepository } from '../../testing/fakeAnnouncementRepository'
+import { FakeWallRemoteRepository } from '../../testing/fakeWallRemoteRepository'
 import { FakeChallengeRepository } from '../../testing/fakeChallengeRepository'
 import { FakeGuestbookRepository } from '../../testing/fakeGuestbookRepository'
 import { FakeGuestRepository } from '../../testing/fakeGuestRepository'
@@ -36,6 +37,7 @@ describe('getWallPlaylist — the guestbook', () => {
       guestbook,
       challenges: new FakeChallengeRepository(photos),
       announcements: new FakeAnnouncementRepository(),
+      wallRemote: new FakeWallRemoteRepository(),
       clock: new FakeClock(),
     })
     guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Léa' }))

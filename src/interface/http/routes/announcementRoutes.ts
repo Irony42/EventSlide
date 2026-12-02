@@ -25,7 +25,7 @@ import type { HttpUseCases, RouteDeps } from '../useCases'
  * is usually the moderator. A guest's token never reaches these routes (`requireRole` reads a
  * session), so nobody who opens the wall's URL can write one.
  *
- * Four writes, so the CSRF gate and the no-store default apply as to every host route, plus an
+ * Five writes, so the CSRF gate and the no-store default apply as to every host route, plus an
  * **account-keyed write limiter** (a constant: the feature adds no environment variable). Bodies
  * are strict, every bound is the domain's and answers its own `400 announcement.*Invalid` with
  * the limits in the body, and an announcement is resolved **inside the event** the path names
@@ -42,6 +42,7 @@ export interface AnnouncementRouteDeps extends Omit<RouteDeps, 'usecases'> {
     | 'createAnnouncement'
     | 'updateAnnouncement'
     | 'launchAnnouncement'
+    | 'endAnnouncement'
     | 'deleteAnnouncement'
   >
 }
@@ -137,6 +138,30 @@ export const announcementRoutes = ({ deps, usecases }: AnnouncementRouteDeps): R
 
       sendResult(res, result, (response, launched) =>
         sendJson(response, toAnnouncementResponseDto(launched)),
+      )
+    }),
+  )
+
+  /**
+   * "Couper l'annonce" (spec 40): no body, the announcement ends at the server clock, from its countdown
+   * or its display. `409 announcement.notShowing` when it is neither. It stays in the list as `over`.
+   */
+  router.post(
+    '/events/:eventSlug/announcements/:announcementId/end',
+    requireRole('moderator', deps),
+    writeLimiter,
+    asyncHandler(async (req, res) => {
+      const scope = hostScopeOf(req)
+      const params = announcementParams.parse(req.params)
+
+      const result = await usecases.endAnnouncement({
+        eventId: scope.event.id,
+        actorId: scope.user.userId,
+        announcementId: asAnnouncementId(params.announcementId),
+      })
+
+      sendResult(res, result, (response, ended) =>
+        sendJson(response, toAnnouncementResponseDto(ended)),
       )
     }),
   )

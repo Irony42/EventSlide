@@ -10,6 +10,7 @@ import { fitsInQuota, remainingQuota } from './quota'
 import {
   acceptsGuests,
   allowsAnnouncementWrites,
+  allowsWallRemote,
   showsAnnouncements,
   acceptsUploads,
   allowsModeration,
@@ -711,6 +712,11 @@ export class Event {
   /** Whether announcements may be written: `draft` to prepare, `live` to run (spec 21). */
   allowsAnnouncementWrites(): boolean {
     return allowsAnnouncementWrites(this.props.status)
+  }
+
+  /** Whether the wall remote control applies: `live` only (spec 40). */
+  allowsWallRemote(): boolean {
+    return allowsWallRemote(this.props.status)
   }
 
   /** Whether the wall shows announcements: `live` only (spec 21, rule 10). */

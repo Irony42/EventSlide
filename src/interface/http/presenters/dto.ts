@@ -566,6 +566,13 @@ export interface WallResponseDto {
    * the wall it was.
    */
   readonly announcements?: WallAnnouncementsDto
+  /**
+   * What the wall remote control says of this wall (spec 40, ADR 0023). **Always present**, empty
+   * (`paused: false`, nothing featured, QR card shown) for an event that is not `live`. Judged at
+   * `serverNowMs`: a featuring or a hiding that is over is already `null`, and `featured` is kept only when
+   * its photograph is in `items`. No host and no moderator is named, and neither is the pause's start.
+   */
+  readonly remote: WallRemoteDto
 }
 
 export type UploadOutcomeDto =
@@ -1205,6 +1212,8 @@ export interface WallAnnouncementDto {
   readonly at: string
   readonly durationSeconds: number
   readonly countdownSeconds: number
+  /** When a host cut it short (spec 40), or `null`: the wall derives `over` from it. */
+  readonly endedAt: string | null
 }
 
 /** The announcements whose text the wall may be given, and the server instant to read again at. */
@@ -1221,7 +1230,28 @@ export interface AnnouncementDto {
   readonly at: string
   readonly durationSeconds: number
   readonly countdownSeconds: number
+  /** When a host cut it short (spec 40), or `null`. */
+  readonly endedAt: string | null
   readonly state: AnnouncementState
+}
+
+/** `remote` of `GET /events/:slug/wall` (spec 40): what every projector obeys. */
+export interface WallRemoteDto {
+  readonly paused: boolean
+  /** The featured photograph: which one, and the instant it ends (ISO, the server's clock). */
+  readonly featured: { readonly photoId: string; readonly until: string } | null
+  /** The instant the hidden QR card comes back (ISO), or `null` when it is shown. */
+  readonly qrHiddenUntil: string | null
+}
+
+/**
+ * `GET`, `PUT` and `DELETE` of `/events/:slug/wall-remote[/pause|/featured|/qr]` (spec 40): the state as the host's
+ * remote is shown it, at `serverNowMs`. `pausedAt` says since when (the pause has no expiry);
+ * `featured` is `null` once its photograph is no longer on the wall.
+ */
+export interface WallRemoteResponseDto extends WallRemoteDto {
+  readonly pausedAt: string | null
+  readonly serverNowMs: number
 }
 
 /**

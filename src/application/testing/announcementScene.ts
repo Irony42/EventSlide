@@ -1,6 +1,7 @@
 import { asEventId, asUserId } from '../../domain/shared/ids'
 import { makeCreateAnnouncement } from '../usecases/announcements/createAnnouncement'
 import { makeDeleteAnnouncement } from '../usecases/announcements/deleteAnnouncement'
+import { makeEndAnnouncement } from '../usecases/announcements/endAnnouncement'
 import { makeLaunchAnnouncement } from '../usecases/announcements/launchAnnouncement'
 import { makeListAnnouncements } from '../usecases/announcements/listAnnouncements'
 import { makeUpdateAnnouncement } from '../usecases/announcements/updateAnnouncement'
@@ -13,7 +14,7 @@ import { RecordingEventBus } from './recordingEventBus'
 import { SequentialIdGenerator } from './sequentialIdGenerator'
 
 /**
- * Two events and the five announcement use cases wired over fakes, for the tests that read like
+ * Two events and the six announcement use cases wired over fakes, for the tests that read like
  * a host's evening (spec 21): a live wedding with an owner and a moderator, a draft event, a
  * closed one and a stranger's gala.
  */
@@ -35,6 +36,7 @@ export interface AnnouncementScene {
   readonly create: ReturnType<typeof makeCreateAnnouncement>
   readonly update: ReturnType<typeof makeUpdateAnnouncement>
   readonly launch: ReturnType<typeof makeLaunchAnnouncement>
+  readonly end: ReturnType<typeof makeEndAnnouncement>
   readonly remove: ReturnType<typeof makeDeleteAnnouncement>
   readonly list: ReturnType<typeof makeListAnnouncements>
 }
@@ -68,6 +70,7 @@ export const announcementScene = async (): Promise<AnnouncementScene> => {
     create: makeCreateAnnouncement({ events, announcements, memberships, ids, bus, clock }),
     update: makeUpdateAnnouncement({ events, announcements, memberships, bus, clock }),
     launch: makeLaunchAnnouncement({ events, announcements, memberships, bus, clock }),
+    end: makeEndAnnouncement({ events, announcements, memberships, bus, clock }),
     remove: makeDeleteAnnouncement({ events, announcements, memberships, bus }),
     list: makeListAnnouncements({ events, announcements, memberships, clock }),
   }

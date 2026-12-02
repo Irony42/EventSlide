@@ -14,6 +14,7 @@ import type { MediaStore } from '../../ports/mediaStore'
 import type { PhotoRepository } from '../../ports/photoRepository'
 import type { ReactionRepository } from '../../ports/reactionRepository'
 import type { InvalidateReel } from '../highlights/invalidateReel'
+import type { ClearFeatured } from '../wallRemote/releaseWallRemote'
 import type { InvalidateBook } from '../book/invalidateAlbumBook'
 import type { InvalidateExport } from '../exports/invalidateAlbumExport'
 import { isInAlbum } from '../../../domain/photos/photoStatus'
@@ -107,6 +108,11 @@ export interface EraseGuestContributionDeps {
    * does not survive in a copy the box keeps**. A copy the host already downloaded is out of reach.
    */
   readonly invalidateExport?: InvalidateExport
+  /**
+   * Ends the featuring of the wall remote control when the guest's photographs go (spec 40), awaited
+   * before the photograph moves. Absent in a composition with no remote control.
+   */
+  readonly clearFeatured?: ClearFeatured
 }
 
 export type EraseGuestContribution = (
@@ -130,6 +136,7 @@ export const makeEraseGuestContribution = ({
   invalidateReel,
   invalidateBook,
   invalidateExport,
+  clearFeatured,
 }: EraseGuestContributionDeps): EraseGuestContribution => {
   const removePhotoRecord = makeRemovePhotoRecord({ photos, media, clock })
   const removeVoiceBytes = makeRemoveVoiceBytes({ media, voices })
@@ -177,6 +184,11 @@ export const makeEraseGuestContribution = ({
     // One call, for every photograph of this guest, before anything is removed (spec 08): a montage
     // holding any of them stops being served first, and the guest's row is still there.
     await invalidateReel?.(
+      eventId,
+      (await authoredBy(eventId, guestId)).map((photo) => photo.id),
+    )
+    // And the wall remote control: if one of them is the featured photograph, it stops (spec 40).
+    await clearFeatured?.(
       eventId,
       (await authoredBy(eventId, guestId)).map((photo) => photo.id),
     )

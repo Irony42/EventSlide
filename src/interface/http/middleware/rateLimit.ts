@@ -495,6 +495,19 @@ export const announcementWriteLimiter = (perMinute: number): RateLimitRequestHan
   windowLimiter({ windowMs: 60_000, limit: perMinute, code: 'rate.limited', key: accountKey })
 
 /**
+ * How many wall remote commands (pause, resume, feature, QR) one **account** may send per minute (spec 40).
+ * A host at an evening taps a handful; a script does not need sixty. Every command that changes the state
+ * publishes a signal that makes every projector read again, which is what this bounds. No existing limiter
+ * covers these routes (the announcements' one counts announcements); a counter of its own, so a host who
+ * pauses the wall cannot lock themselves out of their announcements. A constant, keyed by account, placed after
+ * `requireRole`.
+ */
+export const WALL_REMOTE_WRITES_PER_ACCOUNT_PER_MINUTE = 60
+
+export const wallRemoteWriteLimiter = (perMinute: number): RateLimitRequestHandler =>
+  windowLimiter({ windowMs: 60_000, limit: perMinute, code: 'rate.limited', key: accountKey })
+
+/**
  * The writes of the preparation checklist (spec 38): an agreement, the hiding of the list. A host
  * taps them a few times in an evening, so the ceiling is a runaway client's and nothing else.
  */

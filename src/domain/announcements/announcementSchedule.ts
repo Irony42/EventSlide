@@ -17,6 +17,8 @@ export interface AnnouncementTiming {
   readonly at: Date
   readonly durationSeconds: number
   readonly countdownSeconds: number
+  /** When a host cut it short (spec 40); absent or `null` when nobody did. */
+  readonly endedAt?: Date | null
 }
 
 export type { AnnouncementPhase }
@@ -29,7 +31,7 @@ export type AnnouncementState = AnnouncementPhase['phase']
  * which the browser runs as a guarded copy.
  */
 export const announcementPhaseAt = (
-  announcement: Pick<AnnouncementTiming, 'at' | 'durationSeconds' | 'countdownSeconds'>,
+  announcement: Pick<AnnouncementTiming, 'at' | 'durationSeconds' | 'countdownSeconds' | 'endedAt'>,
   nowMs: number,
 ): AnnouncementPhase =>
   announcementWindowPhaseAt(
@@ -37,6 +39,7 @@ export const announcementPhaseAt = (
       atMs: announcement.at.getTime(),
       durationSeconds: announcement.durationSeconds,
       countdownSeconds: announcement.countdownSeconds,
+      endedAtMs: announcement.endedAt?.getTime() ?? null,
     },
     nowMs,
   )
@@ -56,7 +59,8 @@ export const MAX_READ_INTERVAL_MS = 15 * 60_000
 
 /**
  * The announcements whose text the wall may be given at `nowMs`: from {@link TEXT_LEAD_MS} before
- * the countdown starts (before it, **nothing**, not even an identifier) until the end. Ordered by
+ * the countdown starts (before it, **nothing**, not even an identifier) until the end, **a host's
+ * cut included** (spec 40): a text taken off the screen is not served on. Ordered by
  * time, then by id, so every reader sees the same list.
  */
 export const visibleAnnouncements = <T extends AnnouncementTiming & { readonly id: string }>(
@@ -67,7 +71,8 @@ export const visibleAnnouncements = <T extends AnnouncementTiming & { readonly i
     .filter((row) => {
       const atMs = row.at.getTime()
       const opensMs = atMs - row.countdownSeconds * 1000 - TEXT_LEAD_MS
-      return nowMs >= opensMs && nowMs < atMs + row.durationSeconds * 1000
+      const cut = row.endedAt != null && nowMs >= row.endedAt.getTime()
+      return !cut && nowMs >= opensMs && nowMs < atMs + row.durationSeconds * 1000
     })
     .sort((a, b) => a.at.getTime() - b.at.getTime() || (a.id < b.id ? -1 : 1))
 
@@ -86,6 +91,7 @@ export const nextReadAtMs = (rows: readonly AnnouncementTiming[], nowMs: number)
   for (const row of rows) {
     const atMs = row.at.getTime()
     if (nowMs >= atMs + row.durationSeconds * 1000) continue
+    if (row.endedAt != null && nowMs >= row.endedAt.getTime()) continue
     pending = true
 
     const apparitionMs = atMs - row.countdownSeconds * 1000
@@ -98,14 +104,22 @@ export const nextReadAtMs = (rows: readonly AnnouncementTiming[], nowMs: number)
 /**
  * The span an announcement keeps to itself among those **of its kind** (rule 7): a fullscreen
  * card `[at, at + duration)`, a discreet one `[at, at + duration + 60 s)` so two are never
- * chained into a bar that never goes away (rule 20).
+ * chained into a bar that never goes away (rule 20). **An announcement a host cut short stops
+ * occupying its span where it was cut** (spec 40): the next one may start right away, which is the
+ * point of cutting.
  */
 export const occupiedSpan = (
   announcement: AnnouncementTiming,
 ): { readonly fromMs: number; readonly toMs: number } => {
   const fromMs = announcement.at.getTime()
   const gap = announcement.kind === 'discreet' ? DISCREET_GAP_MS : 0
-  return { fromMs, toMs: fromMs + announcement.durationSeconds * 1000 + gap }
+  const plannedEndMs = fromMs + announcement.durationSeconds * 1000
+  // Cut during the countdown (before `at`): it never occupied anything.
+  const endMs =
+    announcement.endedAt == null
+      ? plannedEndMs
+      : Math.max(fromMs, Math.min(plannedEndMs, announcement.endedAt.getTime()))
+  return { fromMs, toMs: endMs + gap }
 }
 
 /**

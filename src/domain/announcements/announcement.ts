@@ -33,6 +33,11 @@ export interface AnnouncementProps {
   /** A host account, never a guest. */
   readonly createdBy: UserId | null
   readonly createdAt: Date
+  /**
+   * When a host cut it short (spec 40), or `null`. It touches neither `at` nor the duration: the phase
+   * is `over` from this instant on, and a relaunch clears it and keeps the original duration.
+   */
+  readonly endedAt: Date | null
 }
 
 /** The raw fields of a creation, as they arrive: the domain parses every one. */
@@ -105,6 +110,7 @@ export class Announcement {
         countdownSeconds: launch ? 0 : countdown.value,
         createdBy: input.createdBy,
         createdAt: now,
+        endedAt: null,
       }),
     )
   }
@@ -134,6 +140,9 @@ export class Announcement {
   }
   get countdownSeconds(): number {
     return this.props.countdownSeconds
+  }
+  get endedAt(): Date | null {
+    return this.props.endedAt
   }
 
   phaseAt(now: Date): AnnouncementPhase {
@@ -215,14 +224,28 @@ export class Announcement {
 
   /**
    * "Lancer maintenant" (rule 12): `at` is now and the countdown none, from `upcoming`,
-   * `counting` or `over` ("Relancer"). Text, kind and duration are kept. One already on screen is
-   * `409 announcement.showing`.
+   * `counting` or `over` ("Relancer"). Text, kind and duration are kept: **after a cut as well**, the
+   * relaunch runs the original duration, never the shortened one (spec 40), because the cut is
+   * `endedAt`, which a launch clears. One already on screen is `409 announcement.showing`.
    */
   launch(now: Date): Result<Announcement, DomainError> {
     if (this.phaseAt(now).phase === 'showing') {
       return err(DomainError.conflict('announcement.showing'))
     }
-    return ok(new Announcement({ ...this.props, at: now, countdownSeconds: 0 }))
+    return ok(new Announcement({ ...this.props, at: now, countdownSeconds: 0, endedAt: null }))
+  }
+
+  /**
+   * "Couper l'annonce" (spec 40): ends it **now**, from `counting` (a card launched by mistake is cut
+   * before it appears) or `showing`. Neither the moment nor the duration change: the cut is `endedAt`.
+   * An announcement that is not on its way or on screen has nothing to cut: `409 announcement.notShowing`.
+   */
+  end(now: Date): Result<Announcement, DomainError> {
+    const phase = this.phaseAt(now).phase
+    if (phase !== 'counting' && phase !== 'showing') {
+      return err(DomainError.conflict('announcement.notShowing'))
+    }
+    return ok(new Announcement({ ...this.props, endedAt: now }))
   }
 
   /**
