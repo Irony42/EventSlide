@@ -303,3 +303,55 @@ describe('the invitation wears its event’s ambiance (spec 42, 2.8)', () => {
     expect(container.querySelector('article')).toHaveAttribute('data-template-preview')
   })
 })
+
+describe('the invitation’s ambiance, the cases the first ones do not reach (spec 42)', () => {
+  const customPage = () =>
+    aGuestInvitePage({
+      theme: {
+        accentHue: 305,
+        fonts: 'sans',
+        frame: 'soft',
+        ambiance: 'custom',
+        custom: { ground: 'dark', groundHue: 140, faces: 'riviera' },
+      } as GuestInvitePageDto['theme'],
+    })
+
+  it('names the product’s own ambiance in a preview, and nothing on the real page', () => {
+    const own = aGuestInvitePage()
+    const real = renderWithProviders(<GuestInvitation page={own} token={TOKEN} readAt={BEFORE} />, {
+      api: fakeApi({}),
+    })
+    expect(real.container.querySelector('article')).not.toHaveAttribute('data-event-ambiance')
+    real.unmount()
+
+    const preview = renderWithProviders(
+      <GuestInvitation page={own} token="preview" readAt={BEFORE} preview />,
+      { api: fakeApi({}) },
+    )
+    expect(preview.container.querySelector('article')).toHaveAttribute(
+      'data-event-ambiance',
+      'eventslide',
+    )
+  })
+
+  it('hands a custom ambiance’s ground hue to the page around it, and takes it back', () => {
+    const { unmount, container } = renderWithProviders(
+      <GuestInvitation page={customPage()} token={TOKEN} readAt={BEFORE} />,
+      { api: fakeApi({}) },
+    )
+
+    expect(document.documentElement.style.getPropertyValue('--ground-hue')).toBe('140deg')
+    expect(container.querySelector('[data-venue-ground]')).toBeNull()
+    unmount()
+    expect(document.documentElement.style.getPropertyValue('--ground-hue')).toBe('')
+  })
+
+  it('never hands it to the host’s page from a preview', () => {
+    renderWithProviders(
+      <GuestInvitation page={customPage()} token="preview" readAt={BEFORE} preview />,
+      { api: fakeApi({}) },
+    )
+
+    expect(document.documentElement.style.getPropertyValue('--ground-hue')).toBe('')
+  })
+})
