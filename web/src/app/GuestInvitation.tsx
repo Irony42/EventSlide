@@ -2,10 +2,15 @@ import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Badge } from '../design-system/components/Badge'
 import { Button } from '../design-system/components/Button'
+import { Eyebrow } from '../design-system/components/Eyebrow'
+import { HandNote } from '../design-system/components/HandNote'
 import { Icon, type IconName } from '../design-system/components/Icon'
+import { Medallion } from '../design-system/components/Medallion'
 import { NewTabLink } from '../design-system/components/NewTabLink'
+import { Ornament } from '../design-system/components/Ornament'
 import { DEFAULT_EVENT_THEME, themeSurfaceProps } from '../design-system/eventTheme'
 import type { GuestInvitePageDto, PracticalInfoDto } from '../lib/api/dto'
+import { initialsOf } from '../lib/initials'
 import { DEFAULT_LOCALE, parseLocale } from '../lib/i18n/locale'
 import { useTranslations } from '../lib/i18n/useTranslations'
 import { icsOf, itineraryHref, whenParts } from '../lib/invite/inviteTexts'
@@ -25,16 +30,6 @@ import styles from './GuestInvitation.module.css'
 
 /** Where the person who sees something wrong is sent: the operator's contact on the About page. */
 const REPORT_TO = '/about#about-operator-title'
-
-/** "Léa fête ses 40 ans" is `LF`: the first letters of the first two words, upper case. */
-const initialsOf = (title: string): string =>
-  title
-    .split(/\s+/)
-    .filter((word) => word !== '')
-    .slice(0, 2)
-    .map((word) => [...word][0] ?? '')
-    .join('')
-    .toLocaleUpperCase()
 
 const viewerTimeZone = (): string => new Intl.DateTimeFormat().resolvedOptions().timeZone
 
@@ -135,13 +130,6 @@ function PracticalInfo({ blocks }: { readonly blocks: readonly PracticalInfoDto[
   )
 }
 
-/** The rule between the card's head and its details: a line, a small diamond, a line. */
-const Ornament = () => (
-  <span className={styles['ornament']} aria-hidden="true">
-    <span className={styles['diamond']} />
-  </span>
-)
-
 /** The line under the invitation: where to report it, and who made it. */
 function GuestInvitationFooter() {
   const t = useTranslations().guestInvite.page
@@ -205,8 +193,6 @@ export function GuestInvitation({
         : programmeOf(page.rsvp.form.moments, page.when, lang, invited),
     [page.state, page.rsvp.form.moments, page.when, lang, invited],
   )
-  // A logo that does not load (the file is gone) leaves the initials, not a broken image.
-  const [logoBroken, setLogoBroken] = useState(false)
   const opened = page.state === 'joinable'
   // A party whose hour has come and that its host has not opened: say so rather than "tonight".
   const hourPassed = Date.parse(page.when.startsAt) <= readAt
@@ -235,19 +221,13 @@ export function GuestInvitation({
     >
       <div className={styles['carton']}>
         <header className={styles['head']}>
-          {page.logoUrl === undefined || logoBroken ? (
-            <span className={styles['mark']} aria-hidden="true">
-              {initialsOf(page.title)}
-            </span>
-          ) : (
-            <img
-              className={styles['logo']}
-              src={page.logoUrl}
-              alt={t.logoAlt(page.title)}
-              onError={() => setLogoBroken(true)}
-            />
-          )}
-          <p className={styles['eyebrow']}>{t.eyebrow}</p>
+          {/* A logo that does not load (the file is gone) leaves the initials: the medallion's own. */}
+          <Medallion
+            initials={initialsOf(page.title)}
+            logoUrl={page.logoUrl}
+            label={page.logoUrl === undefined ? undefined : t.logoAlt(page.title)}
+          />
+          <Eyebrow className={styles['eyebrow']}>{t.eyebrow}</Eyebrow>
           <h1 className={styles['title']}>{page.title}</h1>
         </header>
 
@@ -310,7 +290,7 @@ export function GuestInvitation({
         </section>
 
         {(page.message ?? null) === null ? null : (
-          <p className={styles['message']}>{page.message}</p>
+          <HandNote className={styles['message']}>{page.message}</HandNote>
         )}
         {page.practicalInfo === undefined || page.practicalInfo.length === 0 ? null : (
           <PracticalInfo blocks={page.practicalInfo} />
