@@ -53,6 +53,8 @@ export const announcementLayersAt = (
       atMs,
       atMs + item.durationSeconds * 1000,
     ]
+    // A host’s cut is a boundary too (spec 40): the layer leaves at its instant, and the page renders then.
+    if (item.endedAt != null) boundaries.push(Date.parse(item.endedAt))
     for (const boundary of boundaries) {
       if (boundary > nowMs && boundary < nextChangeMs) nextChangeMs = boundary
     }

@@ -219,9 +219,30 @@ const sameAnnouncements = (kept: WallResponse, fresh: WallResponse): boolean => 
       item.kind === now.kind &&
       item.at === now.at &&
       item.durationSeconds === now.durationSeconds &&
-      item.countdownSeconds === now.countdownSeconds
+      item.countdownSeconds === now.countdownSeconds &&
+      // A cut moves the phase to `over` at its instant, and nothing else on the item (spec 40).
+      (item.endedAt ?? null) === (now.endedAt ?? null)
     )
   })
+}
+
+/**
+ * What the wall remote control says (spec 40): the pause, the featured photograph and the hidden card.
+ *
+ * A host pressing a button moves no photograph, so `revision` never sees it. Each field is a pixel:
+ * `paused` holds the slideshow, `featured` is the layer over the layouts and `qrHiddenUntil` is the
+ * card. `serverNowMs` is not compared, for the reason the other readers above are not.
+ */
+const sameRemote = (kept: WallResponse, fresh: WallResponse): boolean => {
+  const before = kept.remote ?? null
+  const after = fresh.remote ?? null
+  if (before === null || after === null) return before === after
+  return (
+    before.paused === after.paused &&
+    before.featured?.photoId === after.featured?.photoId &&
+    before.featured?.until === after.featured?.until &&
+    before.qrHiddenUntil === after.qrHiddenUntil
+  )
 }
 
 /**
@@ -351,6 +372,7 @@ export const sameSettings = (kept: WallResponse, fresh: WallResponse): boolean =
   sameMissions(kept, fresh) &&
   sameChallenge(kept, fresh) &&
   sameAnnouncements(kept, fresh) &&
+  sameRemote(kept, fresh) &&
   sameReveal(kept, fresh) &&
   sameGuestbook(kept, fresh)
 

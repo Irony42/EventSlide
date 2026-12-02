@@ -20,6 +20,8 @@ export const useWallChrome = (
   itemCount: number,
   cornerCard = true,
   announcementBand = false,
+  /** The wall remote control has put the card away for every screen (spec 40): `wallRemote.ts` says until when. */
+  remoteQrHidden = false,
 ): WallChromeView => {
   const [qrHidden, setQrHidden] = useState(false)
   const [challengeGone, setChallengeGone] = useState<string | null>(null)
@@ -34,7 +36,8 @@ export const useWallChrome = (
   const chrome = chromeOf({
     wall,
     itemCount,
-    qrHidden,
+    // Either hiding puts the card away; a running challenge brings it back whichever it was.
+    qrHidden: qrHidden || remoteQrHidden,
     challengeGone,
     cornerCard,
     announcementBand,
@@ -53,5 +56,5 @@ export const useWallChrome = (
     setQrHidden(false)
   }
 
-  return { ...chrome, qrHidden, hideQr, toggleQr, leaveChallenge }
+  return { ...chrome, qrHidden: qrHidden || remoteQrHidden, hideQr, toggleQr, leaveChallenge }
 }

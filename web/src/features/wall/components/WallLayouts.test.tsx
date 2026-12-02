@@ -83,6 +83,7 @@ const aSlideshow = (
     ...sequentialHistory(items, overrides.index ?? 0),
     fresh: false,
     paused,
+    locallyPaused: paused,
     pause: () => undefined,
     resume: () => undefined,
     advance: () => undefined,

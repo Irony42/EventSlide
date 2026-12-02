@@ -32,6 +32,7 @@ const slideshowAt = (items: readonly WallItemDto[], index: number, next: number)
     ),
     fresh: false,
     paused: false,
+    locallyPaused: false,
     pause: () => undefined,
     resume: () => undefined,
     advance: () => undefined,

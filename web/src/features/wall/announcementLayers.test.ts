@@ -54,6 +54,15 @@ describe('the announcement layers at one instant of the server clock', () => {
     expect(announcementLayersAt([one], AT + 30_000).nextChangeMs).toBeNull()
   })
 
+  it('names a host’s cut as a boundary and drops the card from that instant', () => {
+    const cut = aWallAnnouncement(AT, { endedAt: new Date(AT + 5_000).toISOString() })
+
+    expect(announcementLayersAt([cut], AT).nextChangeMs).toBe(AT + 5_000)
+    expect(announcementLayersAt([cut], AT + 4_999).card).toBe(cut)
+    expect(announcementLayersAt([cut], AT + 5_000).card).toBeNull()
+    expect(announcementLayersAt([cut], AT + 5_000).active).toBe(false)
+  })
+
   it('gives a discreet announcement the pill while it shows, and never the banner or the card', () => {
     const discreet = aWallAnnouncement(AT, {
       kind: 'discreet',

@@ -38,6 +38,7 @@ const aSlideshow = (items: readonly WallItemDto[], generation = 0): Slideshow =>
   automaticChanges: 0,
   fresh: false,
   paused: false,
+  locallyPaused: false,
   pause: () => undefined,
   resume: () => undefined,
   advance: () => undefined,
