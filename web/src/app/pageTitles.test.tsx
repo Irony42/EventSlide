@@ -97,6 +97,7 @@ const HOST_SIGNED_IN: readonly (readonly [string, Key])[] = [
   ['/admin/events/mariage/missions', 'eventMissions'],
   ['/admin/events/mariage/moderators', 'eventModerators'],
   ['/admin/events/mariage/announcements', 'eventAnnouncements'],
+  ['/admin/events/mariage/remote', 'eventRemote'],
   ['/admin/events/mariage/challenge', 'eventChallenge'],
   ['/admin/events/mariage/guestbook', 'eventGuestbook'],
   ['/admin/events/mariage/reveal', 'eventReveal'],
