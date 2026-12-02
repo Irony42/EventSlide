@@ -131,7 +131,7 @@ describe('GuestUploadPage: after a batch has arrived', () => {
 
     // Three of the four photos in the list: the ones the server gave ids to during this batch.
     expect(flashed()).toHaveLength(3)
-    expect(mineHeading().closest('section')?.querySelectorAll('li')).toHaveLength(4)
+    expect(mineHeading().closest('[class*="mine"]')?.querySelectorAll('li')).toHaveLength(4)
   })
 
   it('counts a duplicate among the photos to flash, for it is in the list too', async () => {

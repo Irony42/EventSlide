@@ -58,7 +58,7 @@ describe('the feed of a disposable-camera evening', () => {
     renderFeed(api)
 
     const wait = await screen.findByTestId('feed-reveal')
-    expect(wait).toHaveTextContent(/^Les photos seront révélées (à|le) /)
+    expect(wait).toHaveTextContent(/Les photos seront révélées (à|le) /)
     expect(wait).toHaveTextContent(fr.reveal.feedHint)
     expect(await screen.findByTestId('feed-reveal-left')).toHaveTextContent(
       fr.reveal.guestLeft(2, 5),

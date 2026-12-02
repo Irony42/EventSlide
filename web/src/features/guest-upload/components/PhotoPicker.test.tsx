@@ -2,8 +2,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { PhotoPicker } from './PhotoPicker'
 import { fr } from '../../../lib/i18n/fr'
-import styles from './PhotoPicker.module.css'
-import { classesOf, cls } from '../../../testing/classesOf'
 
 /**
  * The two ways a photo gets into the queue, from the guest's side of the phone.
@@ -30,14 +28,25 @@ describe('PhotoPicker', () => {
     expect(libraryInput()).not.toHaveAttribute('tabindex', '-1')
   })
 
-  it('gives the library button both its classes: the shared action look and its own', () => {
-    // The library is the one control with a class of its own; the camera shares the look.
+  it('draws both gestures as the carton’s ring tiles: a glyph over the word, on the real input', () => {
+    // Spec 42: the tile is a label stretched over the input, so the role, the name and the events are
+    // the input's; what changes is the look, a ring with its glyph above the word.
     render(<PhotoPicker onPick={vi.fn()} />)
 
-    expect(classesOf(libraryInput().labels?.[0])).toEqual([
-      cls(styles, 'action'),
-      cls(styles, 'library'),
-    ])
+    for (const name of [fr.upload.addPhotos, fr.upload.takePhoto]) {
+      const input = screen.getByLabelText(name)
+      const tile = input.closest('label')
+      expect(tile, name).not.toBeNull()
+      expect(tile?.querySelector('[aria-hidden="true"] svg'), name).not.toBeNull()
+      expect(tile).toHaveTextContent(name)
+    }
+  })
+
+  it('keeps the library tile for many photos, and the camera’s for one shot, without the camera', () => {
+    render(<PhotoPicker onPick={vi.fn()} />)
+
+    expect(screen.getByLabelText(fr.upload.addPhotos)).toHaveAttribute('multiple')
+    expect(screen.getByLabelText(fr.upload.addPhotos)).not.toHaveAttribute('capture')
   })
 
   it('queues nothing when the guest opens the picker and closes it again', () => {

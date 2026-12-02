@@ -3,6 +3,64 @@
   margin-block-start: var(--space-6);
 }
 
+/**
+ * The arrival, without a frame (spec 42, the light touch): the carton's typography and its
+ * ornaments on the page itself. It is the container the carton's type sizes (`cqi`) read.
+ */
+.arrival {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  margin-block-start: var(--space-6);
+  container-type: inline-size;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  text-align: center;
+}
+
+.headDrawn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  max-inline-size: 100%;
+}
+
+.name {
+  margin: 0;
+  font-family: var(--font-carton);
+  font-size: var(--text-carton-title);
+  font-weight: var(--font-carton-weight);
+  font-synthesis: none;
+  line-height: var(--leading-tight);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.date {
+  margin: 0;
+  font-family: var(--font-carton);
+  font-size: var(--text-carton-date);
+  font-weight: var(--font-carton-weight);
+  font-synthesis: none;
+  line-height: var(--leading-tight);
+}
+
+/* The code, set as on the printed card: the carton's face, large and spaced. `.form` outranks the primitive's own rule. */
+.form .codeInput {
+  font-family: var(--font-carton);
+  font-weight: var(--font-carton-weight);
+  font-synthesis: none;
+  font-size: var(--text-carton-date);
+}
 .form {
   display: flex;
   flex-direction: column;
@@ -31,4 +89,9 @@
   margin-block-start: var(--space-3);
   color: var(--text-muted);
   font-size: var(--text-sm);
+}
+
+/* The formatter writes the weekday in lower case; it starts the line. */
+.date::first-letter {
+  text-transform: uppercase;
 }

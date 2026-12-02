@@ -164,6 +164,14 @@ describe('GuestFeedPage', () => {
     expect(screen.getByRole('group', { name: fr.upload.reactionsGroup(2) })).toBeVisible()
   })
 
+  it('heads the feed with the evening’s name as an eyebrow over the title (spec 42)', async () => {
+    havingJoined()
+    renderFeed(withWall([photo('theirs')]))
+
+    const title = await screen.findByRole('heading', { name: fr.feed.title })
+    expect(title.parentElement?.querySelector('p')).toHaveTextContent(aPublicEvent().name)
+  })
+
   it('offers none under the guest’s own photograph, and says it is theirs', async () => {
     // The server refuses it (`reaction.ownPhoto`); this is what keeps a button off the screen
     // that could only be refused.
@@ -173,6 +181,8 @@ describe('GuestFeedPage', () => {
     const cards = await screen.findAllByRole('listitem')
 
     expect(within(cards[0]!).getByText(fr.feed.own)).toBeVisible()
+    // Drawn as the carton’s seal, named by the same word (spec 42), where the badge was.
+    expect(within(cards[0]!).getByRole('img', { name: fr.feed.own })).toBeVisible()
     expect(within(cards[0]!).queryByRole('group')).toBeNull()
     expect(within(cards[1]!).getByRole('group')).toBeVisible()
     expect(within(cards[1]!).queryByText(fr.feed.own)).toBeNull()

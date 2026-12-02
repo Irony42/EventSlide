@@ -2,20 +2,25 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '../../design-system/components/Button'
 import { Card } from '../../design-system/components/Card'
+import { Eyebrow } from '../../design-system/components/Eyebrow'
+import { Medallion } from '../../design-system/components/Medallion'
+import { Ornament } from '../../design-system/components/Ornament'
 import { Field } from '../../design-system/components/Field'
 import { Notice } from '../../design-system/components/Notice'
 import { Spinner } from '../../design-system/components/Spinner'
 import { Stack } from '../../design-system/components/Stack'
 import { TextInput } from '../../design-system/components/TextInput'
+import { isEventLogoUrl } from '../../lib/brand'
+import { initialsOf } from '../../lib/initials'
+import { dayLabel } from '../../lib/invite/inviteTexts'
 import { readRememberedGuestSession } from '../../lib/guestSession'
 import { isInstalled } from '../../lib/pwa/install'
-import { useTranslations } from '../../lib/i18n/useTranslations'
+import { useLocale, useTranslations } from '../../lib/i18n/useTranslations'
 import { fromOf, useJoin } from './hooks/useJoin'
 import { clearJoinNamePrefill, readJoinNamePrefill } from '../../lib/rsvp/rsvpDevice'
 import styles from './JoinPage.module.css'
 import { TestArrival } from './TestArrival'
 import { HostGreeting } from '../../design-system/components/HostGreeting'
-import { HostLogo } from '../../design-system/components/HostLogo'
 import { AmbianceMarker } from '../../design-system/components/AmbianceMarker'
 
 /**
@@ -56,8 +61,12 @@ export function JoinPage() {
   )
 }
 
+/** The reader's own zone: the event's is not in what a guest may know, and a day is all that is shown. */
+const readerTimeZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone
+
 function JoinScreen() {
   const t = useTranslations()
+  const { locale } = useLocale()
   const { code: codeFromPath } = useParams()
   const { phase, event, error, errorCode, join, continueToUpload, leave } = useJoin()
 
@@ -179,8 +188,29 @@ function JoinScreen() {
           custom={event.theme.custom}
           groundUrl={event.theme.groundUrl}
         />
-        <Card as="h1" title={t.join.welcome(event.name)} className={styles['card']}>
-          <HostLogo url={event.brand?.logoUrl} eventName={event.name} />
+        {/* No frame (spec 42, the light touch): the carton's vocabulary only. The title read stays
+            "Bienvenue à …"; what is drawn is the eyebrow and the name, hidden from assistive technology. */}
+        <div className={styles['arrival']}>
+          <header className={styles['head']}>
+            <Medallion
+              initials={initialsOf(event.name)}
+              {...(isEventLogoUrl(event.brand?.logoUrl)
+                ? { logoUrl: event.brand.logoUrl, label: t.join.logoAlt(event.name) }
+                : {})}
+            />
+            <h1 className="visually-hidden">{t.join.welcome(event.name)}</h1>
+            <div className={styles['headDrawn']} aria-hidden="true">
+              <Eyebrow>{t.carton.eyebrowWelcome}</Eyebrow>
+              <p className={styles['name']}>{event.name}</p>
+            </div>
+            <Ornament />
+            {/* The date only when the host gave a start; never a venue, which is the invitation's alone. */}
+            {event.startsAt === undefined ? null : (
+              <p className={styles['date']}>
+                {dayLabel(new Date(event.startsAt), locale, readerTimeZone())}
+              </p>
+            )}
+          </header>
           <HostGreeting message={event.brand?.welcomeMessage} />
           <form className={styles['form']} onSubmit={handleSubmit} noValidate>
             {/*
@@ -213,13 +243,19 @@ function JoinScreen() {
               {t.join.notYourEvening}
             </Button>
           </form>
-        </Card>
+        </div>
       </>
     )
   }
 
   return (
-    <Card as="h1" title={t.join.title} className={styles['card']}>
+    <div className={styles['arrival']}>
+      <header className={styles['head']}>
+        <h1 className="visually-hidden">{t.join.title}</h1>
+        <div aria-hidden="true">
+          <Eyebrow>{t.join.title}</Eyebrow>
+        </div>
+      </header>
       <form className={styles['form']} onSubmit={handleSubmit} noValidate>
         <Field
           label={t.join.codeLabel}
@@ -230,6 +266,7 @@ function JoinScreen() {
             <TextInput
               {...control}
               variant="code"
+              className={styles['codeInput']}
               value={code}
               onChange={(changed) => setCode(changed.target.value)}
               // `text`, not `numeric`: a join code mixes letters and digits, and a
@@ -280,6 +317,6 @@ function JoinScreen() {
       <Link className={styles['organiser']} to="/login">
         {t.join.organiserLink}
       </Link>
-    </Card>
+    </div>
   )
 }

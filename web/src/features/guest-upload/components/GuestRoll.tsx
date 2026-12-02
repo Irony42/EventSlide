@@ -1,3 +1,4 @@
+import { Eyebrow } from '../../../design-system/components/Eyebrow'
 import type { RevealDto } from '../../../lib/api/dto'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { awaitsReveal } from '../../../lib/revealGate'
@@ -64,10 +65,24 @@ export function GuestRoll({ left, max, fresh, reveal, offsetMs }: GuestRollProps
   if (!showPoses && !held) return null
   return (
     <section className={styles['roll']} data-testid="guest-roll">
+      {/* The carton's eyebrow (spec 42): the name of the evening's mode. */}
+      <Eyebrow>{text.reveal.title}</Eyebrow>
       {showPoses ? (
-        <p className={styles['poses']} data-testid="guest-poses">
-          {fresh ? text.reveal.freshRoll(max) : text.reveal.poses(left)}
-        </p>
+        <>
+          <p className={styles['poses']} data-testid="guest-poses">
+            {fresh ? text.reveal.freshRoll(max) : text.reveal.poses(left)}
+          </p>
+          {/* One small box a pose, full for the ones taken: the words above are what is read. */}
+          <span className={styles['boxes']} aria-hidden="true" data-testid="guest-boxes">
+            {Array.from({ length: max }, (_, index) => (
+              <span
+                key={index}
+                className={styles['box']}
+                data-taken={index < max - left ? '' : undefined}
+              />
+            ))}
+          </span>
+        </>
       ) : null}
       {held && reveal !== null ? <RevealLine reveal={reveal} offsetMs={offsetMs} /> : null}
     </section>

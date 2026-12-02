@@ -84,6 +84,15 @@ describe('GuestUploadPage, the guestbook', () => {
     expect(api.myGuestbook).not.toHaveBeenCalled()
   })
 
+  it('asks its question about the evening, under an eyebrow, and keeps the title’s name (spec 42)', async () => {
+    havingJoined()
+    renderUpload(fakeApi(mineWith()))
+
+    expect(await screen.findByRole('heading', { name: fr.guestbook.title })).toBeInTheDocument()
+    expect(screen.getAllByText(fr.guestbook.title)).toHaveLength(2)
+    expect(screen.getByText(/^Un petit mot pour Camille & Sacha/)).toBeVisible()
+  })
+
   it('writes a message and thanks the guest in the words of a moderated event', async () => {
     havingJoined()
     const api = fakeApi(mineWith())

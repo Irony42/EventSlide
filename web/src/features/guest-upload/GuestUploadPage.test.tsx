@@ -132,7 +132,7 @@ describe('GuestUploadPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: fr.app.retry }))
 
-    expect(await screen.findByText(fr.upload.statusPending)).toBeVisible()
+    expect(await screen.findByRole('img', { name: fr.upload.statusPending })).toBeVisible()
   })
 
   it('states what became of every photo the guest sent, in words', async () => {
@@ -147,8 +147,8 @@ describe('GuestUploadPage', () => {
       ),
     )
 
-    expect(await screen.findByText(fr.upload.statusPending)).toBeVisible()
-    expect(screen.getByText(fr.upload.statusPublished)).toBeVisible()
+    expect(await screen.findByRole('img', { name: fr.upload.statusPending })).toBeVisible()
+    expect(screen.getByRole('img', { name: fr.upload.statusPublished })).toBeVisible()
     expect(screen.getByText(fr.upload.statusRejected)).toBeVisible()
     expect(screen.getByRole('img', { name: 'Les confettis' })).toBeVisible()
   })
@@ -208,7 +208,7 @@ describe('GuestUploadPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(fr.errors['photo.illegalTransition'])
     // A refused deletion is no reason to blank the one screen that tells the guest
     // their photos arrived.
-    expect(screen.getByText(fr.upload.statusPending)).toBeVisible()
+    expect(screen.getByRole('img', { name: fr.upload.statusPending })).toBeVisible()
   })
 
   it('sends every selected photo and reports each one as sent', async () => {
@@ -462,7 +462,7 @@ describe('GuestUploadPage', () => {
 
     expect(api.deleteMyPhoto).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog', { name: fr.upload.deleteOwnConfirm })).toBeNull()
-    expect(screen.getByText(fr.upload.statusPending)).toBeVisible()
+    expect(screen.getByRole('img', { name: fr.upload.statusPending })).toBeVisible()
   })
 
   it('shows how far a photo has got while it is going up', async () => {

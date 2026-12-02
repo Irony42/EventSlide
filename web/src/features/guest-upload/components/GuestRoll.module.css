@@ -17,8 +17,31 @@
   color: var(--text-primary);
 }
 
+/* The hour, in the carton's face. */
 .line {
   margin: 0;
-  font-size: var(--text-base);
+  font-family: var(--font-carton);
+  font-size: var(--text-xl);
+  font-weight: var(--font-carton-weight);
+  font-synthesis: none;
+  line-height: var(--leading-snug);
   color: var(--text-secondary);
+}
+
+.boxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* An empty frame for a pose left, filled in the event's colour for one taken. */
+.box {
+  inline-size: var(--space-3);
+  block-size: var(--space-3);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+}
+
+.box[data-taken] {
+  background: var(--accent);
 }
