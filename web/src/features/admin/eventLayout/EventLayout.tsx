@@ -135,6 +135,8 @@ export function EventLayout() {
   const listSection = SECTION_KEYS.find(
     (section) => SECTION_PATH[section] === pageSegment && SECTION_LINES[section] !== undefined,
   )
+  // The list is a draft's, and only its owner's: the doors opening drops it from the menu at once, whatever the hook still holds.
+  const listData = event.status === 'draft' && canManageEvent(event.role) ? preparation.data : null
   const home = pathname === base || pathname === `${base}/`
   // The pages where the host composes something to print or send, each with its own preview.
   const workshop = WORKSHOPS.some((page) => pathname.startsWith(`${base}/${page}`))
@@ -149,7 +151,7 @@ export function EventLayout() {
         groundUrl={event.settings.theme.groundUrl}
       />
       <div className={cx(styles['layout'], workshop && styles['workshop'], wide && styles['wide'])}>
-        <EventNav event={event} folded={workshop} preparation={preparation.data} />
+        <EventNav event={event} folded={workshop} preparation={listData} />
         <div className={styles['content']}>
           {/* The phone has no menu on the side: the way back and the event's name sit above the
               page. On the home page the name is the page's own heading, so it is not said twice. */}
@@ -168,7 +170,7 @@ export function EventLayout() {
             )}
           </div>
           {/* Its own boundary: a page's chunk on its way leaves the menu where it is. */}
-          {listSection === undefined || preparation.data === null ? null : (
+          {listSection === undefined || listData === null ? null : (
             <PrepareBackBar slug={event.slug} section={listSection} controller={preparation} />
           )}
           <Suspense fallback={<Pending label={t.admin.eventLoading} />}>
@@ -176,7 +178,7 @@ export function EventLayout() {
           </Suspense>
         </div>
       </div>
-      <EventTabBar event={event} besideTools={workshop} preparation={preparation.data} />
+      <EventTabBar event={event} besideTools={workshop} preparation={listData} />
       {revealControl.dialog}
     </EventChromeContext.Provider>
   )

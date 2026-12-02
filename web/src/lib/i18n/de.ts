@@ -4449,6 +4449,7 @@ export const de: UiText = {
       'Die Veranstaltung ist geöffnet: Die Liste ist nur zum Lesen und wird hier nicht mehr geändert.',
     barTodo: (count: string, line: string) => `${count} · ${line}: offen`,
     barDone: (count: string, line: string) => `${count} · ${line}: erledigt`,
+    barLabel: 'Dieser Schritt der Liste',
     barNext: 'Danach:',
     optional: 'Optional',
     done: 'Erledigt',

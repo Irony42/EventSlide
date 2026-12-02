@@ -1,4 +1,3 @@
-import { useId } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { cx } from '../../../design-system/classNames'
 import { VisuallyHidden } from '../../../design-system/components/VisuallyHidden'
@@ -141,7 +140,6 @@ export function EventNav({
   readonly folded?: boolean
 }) {
   const t = useTranslations()
-  const idPrefix = useId()
   const menu = eventMenu(sectionFactsOf(event))
   const base = eventBase(event.slug)
   const { pathname } = useLocation()
@@ -185,10 +183,9 @@ export function EventNav({
       </ul>
 
       {menu.map((group) => {
-        const labelId = `${idPrefix}-${group.moment}`
         return (
           <div key={group.moment} className={styles['group']}>
-            <p id={labelId} className={styles['groupLabel']}>
+            <p className={styles['groupLabel']}>
               {group.moment === 'before' && prepCount !== null ? (
                 // « Préparer » is the list itself (spec 41): a link, the count in plain grey beside it.
                 <>
@@ -206,7 +203,7 @@ export function EventNav({
               )}
               {group.current ? <span className={styles['now']}>{t.eventMenu.current}</span> : null}
             </p>
-            <ul className={styles['list']} aria-labelledby={labelId}>
+            <ul className={styles['list']} aria-label={t.eventMenu.moments[group.moment]}>
               {group.moment === 'before' && prepCount !== null ? (
                 // The folded rail has no room for the label: the list's own icon leads the group.
                 <li className={styles['railOnly']}>

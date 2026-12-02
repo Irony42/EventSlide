@@ -268,6 +268,7 @@ function Line({
       <div className={styles['body']}>
         <p className={styles['label']}>
           {t.preparation.lines[key]}
+          {done ? <VisuallyHidden>{`, ${t.eventMenu.prepared}`}</VisuallyHidden> : null}
           {item.optional ? (
             <span className={styles['optional']}>{t.preparation.optional}</span>
           ) : null}

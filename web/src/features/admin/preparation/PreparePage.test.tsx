@@ -113,8 +113,12 @@ describe('« Préparer », the list', () => {
     render('/before', api)
 
     await lineOf('print')
-    expect(screen.queryByRole('button', { name: fr.preparation.keepAppearance })).toBeNull()
-    expect(screen.queryByRole('button', { name: fr.preparation.keepModeration })).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: new RegExp('^' + fr.preparation.keepAppearance) }),
+    ).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: new RegExp('^' + fr.preparation.keepModeration) }),
+    ).toBeNull()
   })
 
   it('offers to take the word back only while the invitation is off', async () => {
@@ -173,7 +177,9 @@ describe('« Préparer », the list', () => {
 
     await vi.waitFor(() => expect(document.body.textContent).toContain(fr.preparation.liveNote))
     await lineOf('moderation')
-    expect(screen.queryByRole('button', { name: fr.preparation.keepModeration })).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: new RegExp('^' + fr.preparation.keepModeration) }),
+    ).toBeNull()
     expect(screen.getByRole('link', { name: fr.preparation.testLink })).toHaveAttribute(
       'href',
       '/admin/events/camille-et-sacha/test',
@@ -209,7 +215,9 @@ describe('the bar at the head of a line page', () => {
     expect(
       within(bar).getByRole('link', { name: new RegExp(fr.eventMenu.moments.before) }),
     ).toHaveAttribute('href', '/admin/events/camille-et-sacha/before')
-    expect(within(bar).getByRole('button', { name: fr.preparation.keepModeration })).toBeVisible()
+    expect(
+      within(bar).getByRole('button', { name: new RegExp('^' + fr.preparation.keepModeration) }),
+    ).toBeVisible()
     expect(
       within(bar).getByRole('link', { name: new RegExp(fr.preparation.lines.print) }),
     ).toHaveAttribute('href', '/admin/events/camille-et-sacha/print')
@@ -270,6 +278,44 @@ describe('what the menu says of the list', () => {
     const tabs = document.querySelector<HTMLElement>(`nav[aria-label="${fr.eventMenu.tabBar}"]`)
     expect(tabs).not.toBeNull()
     expect(tabs).toHaveTextContent('1/2')
+  })
+
+  it('drops the count and the ticks from the menu as soon as the doors open', async () => {
+    const api = draftApi({
+      setEventStatus: vi.fn(async () => anEventDto({ status: 'live' })),
+      preparation: vi.fn(async () =>
+        aPreparation({
+          items: [line('print', 'done')],
+          nextKey: null,
+          doneCount: 1,
+          requiredCount: 2,
+        }),
+      ),
+    })
+    render('/', api)
+    const menu = await screen.findByRole('navigation', { name: fr.eventMenu.label })
+    expect(await within(menu).findByText(fr.preparation.count(1, 2))).toBeVisible()
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.admin.goLive }))
+    const buttons = screen.getAllByRole('button', { name: fr.admin.goLive })
+    await userEvent.click(buttons[buttons.length - 1] as HTMLElement)
+
+    await vi.waitFor(() => expect(within(menu).queryByText(fr.preparation.count(1, 2))).toBeNull())
+    expect(menu).not.toHaveTextContent(fr.eventMenu.prepared)
+  })
+
+  it('reads the list again when the host moves to another page, so the ticks follow', async () => {
+    const reads = vi
+      .fn()
+      .mockResolvedValueOnce(aPreparation({ doneCount: 0, requiredCount: 2 }))
+      .mockResolvedValue(aPreparation({ doneCount: 1, requiredCount: 2 }))
+    render('/', draftApi({ preparation: reads }))
+    const menu = await screen.findByRole('navigation', { name: fr.eventMenu.label })
+    expect(await within(menu).findByText(fr.preparation.count(0, 2))).toBeVisible()
+
+    await userEvent.click(within(menu).getByRole('link', { name: /Missions/ }))
+
+    expect(await within(menu).findByText(fr.preparation.count(1, 2))).toBeVisible()
   })
 
   it('shows no count and no tick to a moderator', async () => {

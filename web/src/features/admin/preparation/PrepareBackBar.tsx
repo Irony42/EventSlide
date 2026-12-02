@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Button } from '../../../design-system/components/Button'
 import { Notice } from '../../../design-system/components/Notice'
+import { VisuallyHidden } from '../../../design-system/components/VisuallyHidden'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { EventActionIcon } from '../components/EventActionIcon'
 import type { PreparationController } from '../hooks/usePreparation'
@@ -40,7 +41,7 @@ export function PrepareBackBar({
 
   return (
     <>
-      <nav className={styles['bar']} aria-label={t.preparation.title} data-testid="prepare-bar">
+      <nav className={styles['bar']} aria-label={t.preparation.barLabel} data-testid="prepare-bar">
         <Link className={styles['back']} to={`${base}/before`}>
           <span aria-hidden="true">←</span>
           {t.eventMenu.moments.before}
@@ -58,6 +59,7 @@ export function PrepareBackBar({
             onClick={() => void controller.acknowledge(key)}
           >
             {words[key]}
+            <VisuallyHidden> {t.preparation.lines[key]}</VisuallyHidden>
           </Button>
         ))}
         {bar.next === null ? null : (

@@ -1728,7 +1728,7 @@ describe('EventPage, the preparation checklist of a draft (spec 38)', () => {
     renderPage(api, '/settings')
 
     await userEvent.click(
-      await screen.findByRole('button', { name: fr.preparation.keepModeration }),
+      await screen.findByRole('button', { name: new RegExp('^' + fr.preparation.keepModeration) }),
     )
 
     expect(api.acknowledgePreparation).toHaveBeenCalledWith('camille-et-sacha', 'moderation')
@@ -1743,13 +1743,15 @@ describe('EventPage, the preparation checklist of a draft (spec 38)', () => {
     renderPage(api, '/appearance')
 
     await userEvent.click(
-      await screen.findByRole('button', { name: fr.preparation.keepAppearance }),
+      await screen.findByRole('button', { name: new RegExp('^' + fr.preparation.keepAppearance) }),
     )
 
     expect(await screen.findByRole('alert')).toBeVisible()
     // The bar stays, still offering the word: nothing was ticked.
     expect(screen.getByTestId('prepare-bar')).toBeVisible()
-    expect(screen.getByRole('button', { name: fr.preparation.keepAppearance })).toBeVisible()
+    expect(
+      screen.getByRole('button', { name: new RegExp('^' + fr.preparation.keepAppearance) }),
+    ).toBeVisible()
   })
 
   it('notes that the host launched the printing of the QR code, once the print is asked', async () => {

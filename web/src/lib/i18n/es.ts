@@ -4392,6 +4392,7 @@ export const es: UiText = {
     liveNote: 'El evento está abierto: la lista es de lectura y ya no se modifica aquí.',
     barTodo: (count: string, line: string) => `${count} · ${line}: por hacer`,
     barDone: (count: string, line: string) => `${count} · ${line}: hecho`,
+    barLabel: 'Este paso de la lista',
     barNext: 'Después:',
     optional: 'Opcional',
     done: 'Hecho',

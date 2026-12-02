@@ -5095,6 +5095,7 @@ export const fr = {
     liveNote: 'La soirée est ouverte : la liste reste à lire, elle ne se modifie plus ici.',
     barTodo: (count: string, line: string) => `${count} · ${line}\u00a0: à faire`,
     barDone: (count: string, line: string) => `${count} · ${line}\u00a0: fait`,
+    barLabel: 'Cette étape de la liste',
     barNext: 'Ensuite :',
     optional: 'Facultatif',
     done: 'Fait',
