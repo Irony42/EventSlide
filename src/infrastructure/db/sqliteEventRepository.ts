@@ -118,6 +118,8 @@ interface SummaryRow {
   readonly name: string
   readonly status: string
   readonly created_at: string
+  readonly starts_at: string | null
+  readonly settings: string
   readonly photo_count: number
   readonly pending_count: number
   readonly guest_count: number
@@ -571,6 +573,8 @@ const toSummary = (row: SummaryRow): EventSummary => ({
   status: statusOf(row.status),
   ...toCounts(row),
   createdAt: fromIsoText(row.created_at),
+  startsAt: fromNullableIsoText(row.starts_at),
+  theme: settingsOf(row.settings).theme,
 })
 
 /**
@@ -680,7 +684,7 @@ export class SqliteEventRepository implements EventRepository {
     //
     // The columns are `COUNT_COLUMNS`, shared with the one-event read below.
     this.selectSummaries = db.prepare<[string, string], SummaryRow>(
-      `SELECT e.id, e.slug, e.name, e.status, e.created_at,
+      `SELECT e.id, e.slug, e.name, e.status, e.created_at, e.starts_at, e.settings,
               ${COUNT_COLUMNS}
          FROM events e
         WHERE (e.owner_id = ?

@@ -174,6 +174,63 @@ describe('the shared gallery over HTTP', () => {
       expect(response.body.theme).not.toHaveProperty('material')
     })
 
+    describe('the printed start (spec 42)', () => {
+      const seedDated = (): void => {
+        subject.events.seed(
+          anEvent({
+            id: WEDDING,
+            ownerId: OWNER,
+            slug: WEDDING_SLUG,
+            status: 'closed',
+            startsAt: new Date('2026-12-12T18:30:00.000Z'),
+          }),
+        )
+      }
+
+      it('tells the open album the event start as an ISO instant when the host gave one', async () => {
+        seedDated()
+        const { token } = subject.seedLink()
+
+        const response = await request(subject.app).get(`/api/gallery/${token}`)
+
+        expect(response.body.startsAt).toBe('2026-12-12T18:30:00.000Z')
+      })
+
+      it('leaves startsAt out of the open album when the host gave none', async () => {
+        const { token } = subject.seedLink()
+
+        const response = await request(subject.app).get(`/api/gallery/${token}`)
+
+        expect(response.status).toBe(200)
+        expect(response.body).not.toHaveProperty('startsAt')
+      })
+
+      it('tells a locked album nothing of the event, date included, before the password', async () => {
+        seedDated()
+        const { token } = subject.seedLink({ passwordHash: `hash:${PASSWORD}` })
+
+        const response = await request(subject.app).get(`/api/gallery/${token}`)
+
+        expect(response.status).toBe(401)
+        expect(Object.keys(response.body)).toEqual(['error'])
+        for (const secret of ['Camille', '2026-12-12', 'startsAt', 'eventName', 'theme']) {
+          expect(response.text).not.toContain(secret)
+        }
+      })
+
+      it('tells a dead link nothing of the event either, whatever the reason', async () => {
+        seedDated()
+        const revoked = subject.seedLink({ revokedAt: AT })
+
+        const response = await request(subject.app).get(`/api/gallery/${revoked.token}`)
+
+        expect(response.status).toBe(404)
+        for (const secret of ['Camille', '2026-12-12', 'startsAt', 'eventName', 'theme']) {
+          expect(response.text).not.toContain(secret)
+        }
+      })
+    })
+
     it('counts one open per valid open, and none for a dead or revoked link', async () => {
       const revoked = subject.seedLink({ revokedAt: AT })
       await request(subject.app).get(`/api/gallery/${revoked.token}`).expect(404)

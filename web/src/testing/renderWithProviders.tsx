@@ -34,6 +34,7 @@ import type {
   EventStatsResponse,
   EventDto,
   EventSettingsDto,
+  EventSummaryDto,
   GalleryDto,
   GalleryPhotoDto,
   GuestInviteDto,
@@ -170,6 +171,26 @@ export const aGallery = (overrides: Partial<GalleryDto> = {}): GalleryDto => ({
   ...overrides,
 })
 
+/**
+ * One row of the host's list of evenings (`GET /api/events`), in the product's own look and with no
+ * printed start (`startsAt` is absent, like the server leaves it out): a test says what it moves
+ * (`startsAt`, `theme`) (spec 42).
+ */
+export const anEventSummary = (overrides: Partial<EventSummaryDto> = {}): EventSummaryDto => ({
+  id: 'event-1',
+  slug: 'camille-et-sacha',
+  name: 'Camille & Sacha',
+  status: 'live',
+  photoCount: 42,
+  pendingCount: 0,
+  guestCount: 18,
+  usedBytes: 2_400_000,
+  createdAt: CREATED_AT,
+  theme: DEFAULT_EVENT_THEME,
+  role: 'owner',
+  ...overrides,
+})
+
 /** The page of a guest invitation, as a guest opening the link before the party is shown it (spec 29). */
 export const aGuestInvitePage = (
   overrides: Partial<GuestInvitePageDto> = {},
@@ -186,6 +207,8 @@ export const aGuestInvitePage = (
   message: 'Apéro à 19 h, dîner à 20 h 30.',
   language: 'fr',
   accentHue: 305,
+  // The same look as `accentHue` says, without a venue photograph (spec 42).
+  theme: DEFAULT_EVENT_THEME,
   // Replies are not asked until a test says so: the page of spec 29 as it was.
   rsvp: aGuestRsvpPage({ state: 'off' }),
   ...overrides,

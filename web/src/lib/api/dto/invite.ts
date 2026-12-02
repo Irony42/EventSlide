@@ -1,4 +1,5 @@
 // The guest invitation a guest opens by its link (spec 29).
+import type { EventThemeDto } from './common'
 
 /** One practical block of an invitation (spec 33): `title` for `other` only, `url` an `https://` link or `null`. */
 export interface PracticalInfoDto {
@@ -25,6 +26,9 @@ export interface GuestInviteAddressDto {
   readonly address: string | null
 }
 
+/** The event's look without its venue photograph: see {@link GuestInvitePageDto.theme}. */
+export type GuestInviteThemeDto = Omit<EventThemeDto, 'groundUrl'>
+
 /**
  * What the invitation's public page shows. The state is the server's and the page never
  * recomputes it. `address` and `message` are **absent** once the event is `over`; `joinUrl` (a
@@ -49,8 +53,15 @@ export interface GuestInvitePageDto {
   /** The host's practical blocks (spec 33); absent once `over`. */
   readonly practicalInfo?: readonly PracticalInfoDto[]
   readonly language: string
-  /** The event's accent hue, 0 to 359: the one field of its look the page wears. */
+  /** The event's accent hue, 0 to 359 (the same as `theme.accentHue`). */
   readonly accentHue: number
+  /**
+   * The event's look (spec 42): ambiance, accent, fonts, frame and, for a `custom` ambiance, its block,
+   * so the page can wear the ambiance. **No `groundUrl`, on purpose**: the host's venue photograph is
+   * served under a path that holds the event's slug, which a page reached by a token never reveals.
+   * The page shows the ambiance's bundled ground, or none.
+   */
+  readonly theme: GuestInviteThemeDto
   readonly logoUrl?: string
   readonly joinUrl?: string
 }

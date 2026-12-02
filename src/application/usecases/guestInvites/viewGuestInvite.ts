@@ -1,4 +1,5 @@
 import type { EventLanguage } from '../../../domain/events/eventLanguage'
+import type { EventThemeProps } from '../../../domain/events/eventTheme'
 import { addressHeldBack } from '../../../domain/guestInvites/addressReveal'
 import type { PracticalInfoItem } from '../../../domain/guestInvites/practicalInfo'
 import { GuestInviteToken } from '../../../domain/guestInvites/guestInviteToken'
@@ -94,6 +95,12 @@ export interface GuestInviteView {
    * (the mock-up's colour), and nothing else of the theme, so no setting leaves with it.
    */
   readonly accentHue: number
+  /**
+   * The event's look (spec 42): ambiance, accent, fonts, frame and a custom ambiance's block, so the
+   * page wears the ambiance. **Never the venue photograph**: its address contains the slug, which a
+   * page reached by a token must not reveal (the presenter has no slug to build it from).
+   */
+  readonly theme: EventThemeProps
   /** Whether the event has a logo; the page then asks for it by token. */
   readonly hasLogo: boolean
   /** Only while `joinable`. */
@@ -174,6 +181,7 @@ export const makeViewGuestInvite =
       venueName: content.venueName,
       language: content.language,
       accentHue: event.settings.theme.accentHue,
+      theme: event.settings.theme,
       hasLogo: event.settings.logo !== null,
     }
     if (served.state === 'over') return ok(base)

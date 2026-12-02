@@ -1,3 +1,4 @@
+import { DEFAULT_EVENT_THEME } from '../design-system/eventTheme'
 import { describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -35,6 +36,7 @@ const summary: EventSummaryDto = {
   guestCount: 0,
   usedBytes: 0,
   createdAt: '2026-06-20T21:04:11.031Z',
+  theme: DEFAULT_EVENT_THEME,
   role: 'owner',
 }
 

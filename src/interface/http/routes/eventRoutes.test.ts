@@ -57,6 +57,7 @@ import { SequentialIdGenerator } from '../../../application/testing/sequentialId
 import { asClientId, asEventId, asGuestId, asUserId } from '../../../domain/shared/ids'
 import type { ClientCeilingsProps } from '../../../domain/clients/clientCeilings'
 import { Event } from '../../../domain/events/event'
+import { ContentHash } from '../../../domain/photos/contentHash'
 import { Slug } from '../../../domain/shared/slug'
 import { eventCreationLimiter } from '../middleware/rateLimit'
 import { buildHarness, signInAs, testHttpConfig } from '../testing/middlewareHarness'
@@ -93,6 +94,13 @@ const GENEROUS_CREATION_LIMIT = 1_000
  */
 
 const WEDDING = asEventId('evt-wedding')
+
+/** A venue photograph's digest, for the cases that need the host to have uploaded one. */
+const venueDigest = (): ContentHash => {
+  const made = ContentHash.create('b2'.padEnd(64, '0'))
+  if (!made.ok) throw new Error('digest')
+  return made.value
+}
 const GALA = asEventId('evt-gala')
 
 /** UUIDs, because `moderatorParams` and `guestParams` parse them as such. */
@@ -938,9 +946,75 @@ describe('the host event routes', () => {
           guestCount: 3,
           usedBytes: 3_000_000,
           createdAt: AT.toISOString(),
+          // No printed start was given: the key is absent, never `null` or an empty string.
+          theme: {
+            accentHue: 305,
+            fonts: 'sans',
+            frame: 'soft',
+            ambiance: 'eventslide',
+            groundUrl: null,
+          },
           role: 'owner',
         },
       ])
+    })
+
+    it('gives each event its start and its look, so a card can wear its own ambiance (spec 42)', async () => {
+      world.events.seed(
+        anEvent({
+          id: WEDDING,
+          ownerId: OWNER,
+          slug: SLUG,
+          name: 'Camille & Sacha',
+          joinCode: 'H7K2QM',
+          status: 'draft',
+          startsAt: new Date('2026-12-12T18:30:00.000Z'),
+          settings: {
+            theme: {
+              accentHue: 345,
+              fonts: 'serif',
+              frame: 'square',
+              ambiance: 'custom',
+              custom: { ground: 'dark', groundHue: 40, faces: 'riviera' },
+            },
+          },
+        }),
+      )
+      const agent = await signedIn(world, 'owner')
+
+      const response = await agent.get('/api/events')
+
+      expect(response.body.items).toEqual([
+        expect.objectContaining({
+          slug: SLUG,
+          startsAt: '2026-12-12T18:30:00.000Z',
+          theme: {
+            accentHue: 345,
+            fonts: 'serif',
+            frame: 'square',
+            ambiance: 'custom',
+            custom: { ground: 'dark', groundHue: 40, faces: 'riviera' },
+            groundUrl: null,
+          },
+        }),
+      ])
+    })
+
+    it('never puts the venue photograph of an event on its card, whatever the host uploaded', async () => {
+      const seeded = await world.events.findById(WEDDING)
+      if (seeded === null) throw new Error('event not seeded')
+      world.events.seed(
+        Event.restore({
+          ...seeded.toProps(),
+          settings: seeded.settings.withVenuePhoto(venueDigest()),
+        }),
+      )
+      const agent = await signedIn(world, 'owner')
+
+      const response = await agent.get('/api/events')
+
+      expect(response.body.items[0].theme.groundUrl).toBeNull()
+      expect(response.text).not.toContain('venue-photo')
     })
 
     it('tells a moderator they moderate the event, so the dashboard can leave out the owner’s buttons', async () => {

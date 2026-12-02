@@ -1,3 +1,4 @@
+import { DEFAULT_EVENT_THEME } from '../design-system/eventTheme'
 import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -176,6 +177,7 @@ describe('the toast region', () => {
     guestCount: 0,
     usedBytes: 0,
     createdAt: '2026-06-20T21:04:11.031Z',
+    theme: DEFAULT_EVENT_THEME,
     role: 'owner',
   })
 

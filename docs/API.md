@@ -1165,6 +1165,7 @@ which is allowed.
   "event": {
     "slug": "camille-et-sacha",
     "name": "Camille & Sacha",
+    "startsAt": "2026-12-12T18:30:00.000Z",
     "allowCaptions": true,
     "allowReactions": true,
     "maxUploadBytes": 25000000,
@@ -1200,6 +1201,10 @@ settings that are none of their business are absent.
 
 `theme.custom` (`{ground, groundHue, faces}`, ADR 0011) is present only when `theme.ambiance` is
 `custom`, and absent otherwise.
+
+`event.startsAt` (spec 42) is the event's printed start (`events.starts_at`), an ISO-8601 instant, so the
+guest screens can date the evening. **It is absent, not `null` and not an empty string, when the host gave
+none**, and it is never accompanied by a venue or an address: those belong to the invitation alone.
 
 `theme.groundUrl` is the host's own photograph of the venue (§7, `PUT /venue-photo`): a path on this
 origin naming the photograph's digest, or `null` for the ambiance's bundled ground, and always `null`
@@ -1341,7 +1346,11 @@ _display_ URL. They are accepted here and inert, which is a defect and not a fea
 
 ```json
 {
-  "event": { "slug": "camille-et-sacha", "name": "Camille & Sacha" },
+  "event": {
+    "slug": "camille-et-sacha",
+    "name": "Camille & Sacha",
+    "startsAt": "2026-12-12T18:30:00.000Z"
+  },
   "joinCode": "H7K2QM",
   "joinUrl": "https://photos.example.com/join/H7K2QM",
   "acceptsGuests": true,
@@ -1665,6 +1674,7 @@ say. The gallery follows the same hour as the wall.
 ```json
 {
   "eventName": "Camille & Sacha",
+  "startsAt": "2026-12-12T18:30:00.000Z",
   "theme": { "accentHue": 305, "fonts": "…", "frame": "…" },
   "photoCount": 124,
   "expiresAt": "2026-07-20T21:00:00.000Z",
@@ -1673,7 +1683,9 @@ say. The gallery follows the same hour as the wall.
 ```
 
 **401 `gallery.passwordRequired`** for a protected link this browser has not unlocked —
-with no body but the error, so a forwarded link does not even say whose wedding it is.
+with no body but the error, so a forwarded link does not even say whose wedding it is: not the name, not the
+look, not the date (spec 42). `startsAt` (an ISO-8601 instant) is on the open album's answer only, and **absent**
+when the host gave none (never `null`, never an empty string).
 
 #### `POST /api/gallery/:token/unlock`
 
@@ -1791,6 +1803,12 @@ one venue's Wi-Fi open the invitation together when the party starts); the page 
   "message": "Apéro à 19 h.",
   "language": "fr",
   "accentHue": 345,
+  "theme": {
+    "accentHue": 345,
+    "fonts": "serif",
+    "frame": "round",
+    "ambiance": "guinguette"
+  },
   "logoUrl": "/api/i/7QX0M4TZ2KD9WB3H/logo",
   "joinUrl": "/join/H7K2QM"
 }
@@ -1819,7 +1837,12 @@ one venue's Wi-Fi open the invitation together when the party starts); the page 
 - **`rsvp.form.moments`** carries each moment's programme when the host gave it (spec 33): `day` (1 to 6, days after the
   invitation's first; absent on the first), `time` (`HH:MM` in `timeZone`) and `place` (a venue's name, shown even when
   the address is kept back), each key absent when unset.
-- `accentHue` (0 to 359) is the event's accent: the one field of its look the page wears, as `data-event-accent`, and nothing else of its theme is sent.
+- `accentHue` (0 to 359) is the event's accent, as `data-event-accent`; it equals `theme.accentHue`.
+- `theme` (spec 42) is the event's look, so the page wears its ambiance: `{ accentHue, fonts, frame, ambiance }` and, only
+  for the `custom` ambiance, `custom: { ground, groundHue, faces }`, the shape of the join's `theme` (§3). **It has no
+  `groundUrl`, and the response carries no venue photograph at all**: that photograph is served under a path that
+  contains the event's slug, which a page reached by a token must never reveal. The page shows the ambiance's bundled
+  ground, or none.
 - `logoUrl` (a path) is present only when the event has a logo.
 - `language` is the invitation's, one of `fr`, `de`, `en`, `es`, `it`: the page reads in it, whatever the browser says.
 - **`rsvp`** (spec 30) is on every served page, the `over` one included: `state` is `off` (replies are not asked, or the party is over), `open`, `closed` (the deadline day has ended in the invitation's zone, the party has started, or the host closed it) or `full`; `deadline` is a local day or `null`; `form` is **only what the guest must see** (never the closing instant, never the lots to come); `proof` (`{ count, names }`) is present only when the host chose to show who comes, counts the people of the `yes` replies and names (first word, at most three) **only guests who ticked "show my first name"**: never a `no`, a `maybe`, a diet or a word. With `state: "off"` the page shows no block.
@@ -3768,6 +3791,14 @@ like a broken page on a host's first login.
       "guestCount": 74,
       "usedBytes": 1840293012,
       "createdAt": "2026-06-20T17:00:00.000Z",
+      "startsAt": "2026-12-12T18:30:00.000Z",
+      "theme": {
+        "accentHue": 345,
+        "fonts": "serif",
+        "frame": "round",
+        "ambiance": "guinguette",
+        "groundUrl": null
+      },
       "role": "owner"
     }
   ]
@@ -3776,6 +3807,11 @@ like a broken page on a host's first login.
 
 A summary carries no join code and no settings. `GET /api/events/:slug` is where those
 live, and it needs a role in the event to answer.
+
+`startsAt` (spec 42) is the event's printed start, an ISO-8601 instant, **absent** (never `null`) when the host gave
+none. `theme` is the event's look, in the shape of `POST /api/join` (§3): what the guest screens already receive, so
+it is not private, and it lets each card of the dashboard wear its own ambiance as a preview. Its `groundUrl` is
+**always `null` here**: a card paints no photograph.
 
 `role` is **what the caller is in that event** (`owner` or `moderator`), the same word
 `EventDto.role` carries. It is the caller's own membership of that event: another account's
