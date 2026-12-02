@@ -303,6 +303,9 @@
   /* A fullscreen announcement card (spec 21): above the challenge banner, because a promise made at a
      time beats a game in progress, and under the owner's controls (caption + 10). */
   --z-wall-announcement: 18;
+  /* The photograph a host put in front of the whole room (spec 40): over the challenge banner and the
+     corner chrome, under the announcement card, which beats it. */
+  --z-wall-featured: 16;
   --z-nav: 40; /* the event menu's phone tab bar: over the page, under a dialog */
   --z-dialog: 50;
   --z-toast: 60;
