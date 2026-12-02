@@ -674,6 +674,10 @@ export const es: UiText = {
     'announcement.locked': 'Este anuncio está en pantalla: quítelo para corregirlo.',
     'announcement.limit': 'Ha alcanzado los 50 anuncios. Elimine algunos.',
     'announcement.eventNotOpen': 'La fiesta no está abierta: el anuncio no se mostrará.',
+    'wallRemote.eventNotOpen': 'El mando funciona durante la fiesta.',
+    'wallRemote.notOnWall': 'Esta foto no se ve en el muro y no se puede destacar.',
+    'wallRemote.durationInvalid': 'Esta duración no es válida.',
+    'announcement.notShowing': 'Este anuncio ya no está en pantalla.',
 
     'eventTheme.accentHueInvalid': 'Ese color no se reconoce. Elija uno de la lista.',
     'eventTheme.accentUnreadable':
@@ -1271,6 +1275,9 @@ export const es: UiText = {
       signIn: 'Iniciar sesión',
       signInToSet: 'Iniciar sesión para ajustar este muro',
       openHint: 'R abre los ajustes del muro.',
+      remotePaused: 'En pausa desde el mando',
+      resumeAll: 'Reanudar en todas las pantallas',
+      remotePausedHint: 'El muro está en pausa desde el mando: la barra espaciadora no lo reanuda.',
       /* Spec 12: the state of this screen's speakers, in the "Son" section. */
       soundScreenOn: 'Esta pantalla: sonido activado.',
       soundScreenOff: 'Esta pantalla: sonido desactivado.',

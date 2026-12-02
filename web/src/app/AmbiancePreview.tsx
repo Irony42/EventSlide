@@ -75,6 +75,7 @@ const stillOn = (current: WallItemDto): Slideshow => ({
   upcoming: [],
   fresh: false,
   paused: true,
+  locallyPaused: true,
   pause: noop,
   resume: noop,
   advance: noop,

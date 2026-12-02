@@ -20,6 +20,28 @@ export function ThisScreenBlock({ screen }: { readonly screen: ScreenControls })
         {text.thisScreen}
       </h3>
       <p className={styles['hint']}>{text.thisScreenHint}</p>
+      {screen.remotePause === null ? null : (
+        <>
+          <p className={styles['hint']} role="status">
+            {text.remotePaused}
+          </p>
+          <div className={styles['actions']}>
+            <Button
+              size="sm"
+              onClick={screen.remotePause.onResume}
+              disabled={screen.remotePause.pending}
+            >
+              <Icon name="play" size="sm" />
+              {text.resumeAll}
+            </Button>
+          </div>
+          {screen.remotePause.failure === null ? null : (
+            <p className={styles['hint']} role="alert">
+              {screen.remotePause.failure}
+            </p>
+          )}
+        </>
+      )}
       <div className={styles['actions']}>
         <Button size="sm" onClick={screen.onTogglePause}>
           <Icon name={screen.paused ? 'play' : 'pause'} size="sm" />

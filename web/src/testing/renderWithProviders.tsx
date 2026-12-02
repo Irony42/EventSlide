@@ -1201,6 +1201,13 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   updateAnnouncement: vi.fn(async () => ({ announcement: anAnnouncement() })),
   launchAnnouncement: vi.fn(async () => ({ announcement: anAnnouncement() })),
   deleteAnnouncement: vi.fn(async () => undefined),
+  resumeWallRemote: vi.fn(async () => ({
+    paused: false,
+    pausedAt: null,
+    featured: null,
+    qrHiddenUntil: null,
+    serverNowMs: Date.now(),
+  })),
 
   // No bot by default (spec 27): the messaging section and panel stay out of every other page's way.
   channels: vi.fn(async () => ({

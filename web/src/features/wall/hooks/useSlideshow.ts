@@ -37,6 +37,12 @@ export interface SlideshowOptions {
   readonly hold?: boolean
   /** The host's switch for the fresh lane (spec 13). Default on, as before. */
   readonly freshLane?: boolean
+  /**
+   * Every screen is held still by the wall remote control (spec 40). Folded into `paused` with
+   * the screen’s own pause and the hidden tab, and lifted only by the server saying so: Space
+   * (`pause` and `resume`) never touches it.
+   */
+  readonly remotePaused?: boolean
 }
 
 /** A photo the wall has put on screen lately, and which lane it came from. */
@@ -100,6 +106,8 @@ export interface Slideshow {
   /** The photo on screen jumped the queue: it was published after the wall started. */
   readonly fresh: boolean
   readonly paused: boolean
+  /** This screen’s own pause only (Space): what `pause` and `resume` write. */
+  readonly locallyPaused: boolean
   readonly pause: () => void
   readonly resume: () => void
   /** One slide forward by default; the host's left arrow passes `-1`. */
@@ -153,6 +161,7 @@ export const useSlideshow = ({
   loaded,
   hold = false,
   freshLane = true,
+  remotePaused = false,
 }: SlideshowOptions): Slideshow => {
   const [state, setState] = useState<State>(INITIAL)
   const [manuallyPaused, setManuallyPaused] = useState(false)
@@ -274,7 +283,7 @@ export const useSlideshow = ({
     advanceRef.current = advanceAutomatically
   }, [advanceAutomatically])
 
-  const paused = manuallyPaused || documentHidden
+  const paused = manuallyPaused || documentHidden || remotePaused
   const canAdvance = items.length > 1 && effectiveIntervalMs > 0
   const currentId = current?.id ?? null
 
@@ -306,6 +315,7 @@ export const useSlideshow = ({
     upcoming,
     fresh: head?.fresh ?? false,
     paused,
+    locallyPaused: manuallyPaused,
     pause,
     resume,
     advance,

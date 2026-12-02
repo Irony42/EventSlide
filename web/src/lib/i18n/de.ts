@@ -709,6 +709,11 @@ export const de: UiText = {
       'Diese Ansage ist auf dem Bildschirm: Nehmen Sie sie herunter, um sie zu korrigieren.',
     'announcement.limit': 'Sie haben 50 Ansagen erreicht. Löschen Sie einige.',
     'announcement.eventNotOpen': 'Die Feier ist nicht geöffnet: Die Ansage wird nicht gezeigt.',
+    'wallRemote.eventNotOpen': 'Die Fernbedienung funktioniert während der Feier.',
+    'wallRemote.notOnWall':
+      'Dieses Foto ist auf der Wand nicht sichtbar und kann nicht hervorgehoben werden.',
+    'wallRemote.durationInvalid': 'Diese Dauer ist nicht gültig.',
+    'announcement.notShowing': 'Diese Ansage ist nicht mehr auf dem Bildschirm.',
 
     'eventTheme.accentHueInvalid': 'Diese Farbe ist unbekannt. Wählen Sie eine aus der Liste.',
     'eventTheme.accentUnreadable':
@@ -1303,6 +1308,10 @@ export const de: UiText = {
       signIn: 'Anmelden',
       signInToSet: 'Anmelden, um diese Wand einzustellen',
       openHint: 'R öffnet die Einstellungen der Wand.',
+      remotePaused: 'Über die Fernbedienung pausiert',
+      resumeAll: 'Auf allen Bildschirmen fortsetzen',
+      remotePausedHint:
+        'Die Wand ist über die Fernbedienung pausiert: Die Leertaste startet sie nicht wieder.',
       /* Spec 12: the state of this screen's speakers, in the "Son" section. */
       soundScreenOn: 'Dieser Bildschirm: Ton aktiv.',
       soundScreenOff: 'Dieser Bildschirm: Ton aus.',

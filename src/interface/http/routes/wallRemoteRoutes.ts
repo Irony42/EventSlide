@@ -49,10 +49,9 @@ export interface WallRemoteRouteDeps extends Omit<RouteDeps, 'usecases'> {
 export const wallRemoteRoutes = ({ deps, usecases }: WallRemoteRouteDeps): Router => {
   const router = Router()
   const writeLimiter = wallRemoteWriteLimiter(WALL_REMOTE_WRITES_PER_ACCOUNT_PER_MINUTE)
-  const base = '/events/:eventSlug/wall-remote'
-
+  // Every route below carries its address as a literal: `requestContract.test.ts` reads them from the source.
   router.get(
-    base,
+    '/events/:eventSlug/wall-remote',
     requireRole('moderator', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
@@ -70,13 +69,8 @@ export const wallRemoteRoutes = ({ deps, usecases }: WallRemoteRouteDeps): Route
   )
 
   /** One route per verb and order, all the same shape: authorize, run the command, answer the state. */
-  const order = (
-    verb: 'put' | 'delete',
-    path: string,
-    command: 'pauseWall' | 'resumeWall' | 'unfeaturePhoto' | 'hideQr' | 'showQr',
-  ): void => {
-    router[verb](
-      `${base}/${path}`,
+  const order = (command: 'pauseWall' | 'resumeWall' | 'unfeaturePhoto' | 'hideQr' | 'showQr') =>
+    [
       requireRole('moderator', deps),
       writeLimiter,
       asyncHandler(async (req, res) => {
@@ -92,17 +86,16 @@ export const wallRemoteRoutes = ({ deps, usecases }: WallRemoteRouteDeps): Route
           sendJson(response, toWallRemoteResponseDto(reading)),
         )
       }),
-    )
-  }
+    ] as const
 
-  order('put', 'pause', 'pauseWall')
-  order('delete', 'pause', 'resumeWall')
-  order('delete', 'featured', 'unfeaturePhoto')
-  order('put', 'qr', 'hideQr')
-  order('delete', 'qr', 'showQr')
+  router.put('/events/:eventSlug/wall-remote/pause', ...order('pauseWall'))
+  router.delete('/events/:eventSlug/wall-remote/pause', ...order('resumeWall'))
+  router.delete('/events/:eventSlug/wall-remote/featured', ...order('unfeaturePhoto'))
+  router.put('/events/:eventSlug/wall-remote/qr', ...order('hideQr'))
+  router.delete('/events/:eventSlug/wall-remote/qr', ...order('showQr'))
 
   router.put(
-    `${base}/featured`,
+    '/events/:eventSlug/wall-remote/featured',
     requireRole('moderator', deps),
     writeLimiter,
     asyncHandler(async (req, res) => {
