@@ -1480,6 +1480,8 @@ shared gallery carry (without `readyCount`), built by one presenter from the eve
 `enabled` is the host's switch, `revealed` whether the evening is shown at `serverNowMs` (always `true` with the mode
 off; a stored hour is inclusive, so at the exact instant it is revealed), `atMs` the hour as an instant or `null` while
 the host reveals with the button, `film` the film look on screen (`true` only with the mode on; it never touches a byte).
+`event.startsAt` (spec 42) is the event's printed start, an ISO-8601 instant: **absent** (never `null`, never an empty string) when the host gave none.
+
 **Before the reveal the wall serves no photograph: `items` is empty, no photograph identifier, address or credit
 appears anywhere in the response, and `souvenirCount` is `null`** (so the souvenir counter and the new-photo signal
 of specs 11 and 12 have nothing to show or compare, and stay silent). `readyCount` is the one thing it says of the

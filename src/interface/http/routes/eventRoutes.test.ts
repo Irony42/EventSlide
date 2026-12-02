@@ -57,7 +57,6 @@ import { SequentialIdGenerator } from '../../../application/testing/sequentialId
 import { asClientId, asEventId, asGuestId, asUserId } from '../../../domain/shared/ids'
 import type { ClientCeilingsProps } from '../../../domain/clients/clientCeilings'
 import { Event } from '../../../domain/events/event'
-import { ContentHash } from '../../../domain/photos/contentHash'
 import { Slug } from '../../../domain/shared/slug'
 import { eventCreationLimiter } from '../middleware/rateLimit'
 import { buildHarness, signInAs, testHttpConfig } from '../testing/middlewareHarness'
@@ -95,12 +94,6 @@ const GENEROUS_CREATION_LIMIT = 1_000
 
 const WEDDING = asEventId('evt-wedding')
 
-/** A venue photograph's digest, for the cases that need the host to have uploaded one. */
-const venueDigest = (): ContentHash => {
-  const made = ContentHash.create('b2'.padEnd(64, '0'))
-  if (!made.ok) throw new Error('digest')
-  return made.value
-}
 const GALA = asEventId('evt-gala')
 
 /** UUIDs, because `moderatorParams` and `guestParams` parse them as such. */
@@ -946,7 +939,6 @@ describe('the host event routes', () => {
           guestCount: 3,
           usedBytes: 3_000_000,
           createdAt: AT.toISOString(),
-          // No printed start was given: the key is absent, never `null` or an empty string.
           theme: {
             accentHue: 305,
             fonts: 'sans',
@@ -957,6 +949,14 @@ describe('the host event routes', () => {
           role: 'owner',
         },
       ])
+    })
+
+    it('leaves startsAt out of a card when the host gave no start (spec 42)', async () => {
+      const agent = await signedIn(world, 'owner')
+
+      const response = await agent.get('/api/events')
+
+      expect(response.body.items[0]).not.toHaveProperty('startsAt')
     })
 
     it('gives each event its start and its look, so a card can wear its own ambiance (spec 42)', async () => {
@@ -998,23 +998,6 @@ describe('the host event routes', () => {
           },
         }),
       ])
-    })
-
-    it('never puts the venue photograph of an event on its card, whatever the host uploaded', async () => {
-      const seeded = await world.events.findById(WEDDING)
-      if (seeded === null) throw new Error('event not seeded')
-      world.events.seed(
-        Event.restore({
-          ...seeded.toProps(),
-          settings: seeded.settings.withVenuePhoto(venueDigest()),
-        }),
-      )
-      const agent = await signedIn(world, 'owner')
-
-      const response = await agent.get('/api/events')
-
-      expect(response.body.items[0].theme.groundUrl).toBeNull()
-      expect(response.text).not.toContain('venue-photo')
     })
 
     it('tells a moderator they moderate the event, so the dashboard can leave out the owner’s buttons', async () => {

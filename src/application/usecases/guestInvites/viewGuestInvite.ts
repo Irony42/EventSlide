@@ -91,8 +91,7 @@ export interface GuestInviteView {
   readonly practicalInfo?: readonly PracticalInfoItem[]
   readonly language: EventLanguage
   /**
-   * The event's accent, in degrees on the hue circle: the **one** field of its look the page wears
-   * (the mock-up's colour), and nothing else of the theme, so no setting leaves with it.
+   * The event's accent, in degrees on the hue circle (the same as `theme.accentHue`).
    */
   readonly accentHue: number
   /**
