@@ -1,0 +1,282 @@
+import { describe, expect, it, vi } from 'vitest'
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { Api } from '../../../lib/api/client'
+import type { EventDto, PreparationItemDto } from '../../../lib/api/dto'
+import { fr } from '../../../lib/i18n/fr'
+import {
+  aPreparation,
+  anEventDto,
+  fakeApi,
+  renderWithProviders,
+} from '../../../testing/renderWithProviders'
+import { EventRoutes } from '../testing/eventRoutes'
+
+/**
+ * « Préparer » as the list (spec 41), the bar at the head of each line's page, and what the menu says of both:
+ * everything is drawn from the server's answer, the host's words go to the server and the list reads again.
+ */
+
+const line = (
+  key: PreparationItemDto['key'],
+  state: PreparationItemDto['state'],
+  more: Partial<PreparationItemDto> = {},
+): PreparationItemDto => ({
+  key,
+  group: key === 'print' || key === 'rehearsal' || key === 'moderator' ? 'dayOf' : 'essentials',
+  state,
+  doneAt: null,
+  optional: key === 'moderator' || key === 'rsvps',
+  ...more,
+})
+
+const render = (page: string, api: Api) =>
+  renderWithProviders(<EventRoutes />, {
+    api,
+    route: '/admin/events/camille-et-sacha' + page,
+  })
+
+const draftApi = (overrides: Partial<Api> = {}, event: Partial<EventDto> = {}) =>
+  fakeApi({
+    getEvent: vi.fn(async () => anEventDto({ status: 'draft', ...event })),
+    ...overrides,
+  })
+
+const lineOf = async (key: string): Promise<HTMLElement> => {
+  await screen.findByRole('heading', { level: 1, name: fr.preparation.title })
+  const item = await vi.waitFor(() => {
+    const found = document.querySelector<HTMLElement>(`[data-key="${key}"]`)
+    if (found === null) throw new Error(`no line ${key}`)
+    return found
+  })
+  return item
+}
+
+describe('« Préparer », the list', () => {
+  it('draws three cards, the lines in each, and marks the next step', async () => {
+    const api = draftApi({ preparation: vi.fn(async () => aPreparation()) })
+    render('/before', api)
+
+    await lineOf('schedule')
+    for (const group of ['essentials', 'invite', 'dayOf'] as const) {
+      expect(
+        screen.getByRole('heading', { level: 2, name: fr.preparation.groups[group] }),
+      ).toBeVisible()
+    }
+    expect(document.querySelectorAll('[data-key]').length).toBe(7)
+    expect(document.querySelector('[data-next="true"]')).toHaveAttribute('data-key', 'schedule')
+  })
+
+  it('says what was chosen on a done line, and why on a line to do', async () => {
+    const api = draftApi({
+      preparation: vi.fn(async () =>
+        aPreparation({
+          items: [line('moderation', 'done'), line('print', 'todo')],
+          nextKey: 'print',
+        }),
+      ),
+    })
+    render('/before', api)
+
+    expect(
+      within(await lineOf('moderation')).getByText(fr.preparation.chosen.moderationManual),
+    ).toBeVisible()
+    expect(within(await lineOf('print')).getByText(fr.preparation.why.print)).toBeVisible()
+  })
+
+  it('records the host word from the line', async () => {
+    const api = draftApi({
+      preparation: vi.fn(async () =>
+        aPreparation({ items: [line('moderation', 'todo')], nextKey: 'moderation' }),
+      ),
+    })
+    render('/before', api)
+
+    await userEvent.click(
+      within(await lineOf('moderation')).getByRole('button', {
+        name: fr.preparation.keepModeration,
+      }),
+    )
+
+    expect(api.acknowledgePreparation).toHaveBeenCalledWith('camille-et-sacha', 'moderation')
+  })
+
+  it('offers no word on a line that is not to be agreed to, nor on a line already done', async () => {
+    const api = draftApi({
+      preparation: vi.fn(async () =>
+        aPreparation({
+          items: [line('print', 'todo'), line('appearance', 'done')],
+          nextKey: 'print',
+        }),
+      ),
+    })
+    render('/before', api)
+
+    await lineOf('print')
+    expect(screen.queryByRole('button', { name: fr.preparation.keepAppearance })).toBeNull()
+    expect(screen.queryByRole('button', { name: fr.preparation.keepModeration })).toBeNull()
+  })
+
+  it('offers to take the word back only while the invitation is off', async () => {
+    const declined = line('invitations', 'done', { declinedAt: '2026-12-01T10:00:00.000Z' })
+    const off = draftApi({
+      preparation: vi.fn(async () =>
+        aPreparation({ items: [declined, line('rsvps', 'hidden')], nextKey: null }),
+      ),
+    })
+    const view = render('/before', off)
+    await userEvent.click(await screen.findByRole('button', { name: fr.preparation.undo }))
+    expect(off.retractPreparation).toHaveBeenCalledWith('camille-et-sacha', 'invitations')
+    view.unmount()
+
+    const on = draftApi({
+      preparation: vi.fn(async () =>
+        aPreparation({ items: [declined, line('rsvps', 'todo')], nextKey: 'rsvps' }),
+      ),
+    })
+    render('/before', on)
+    await lineOf('invitations')
+    expect(screen.queryByRole('button', { name: fr.preparation.undo })).toBeNull()
+  })
+
+  it('folds what is done, and unfolds it again', async () => {
+    const api = draftApi({
+      preparation: vi.fn(async () =>
+        aPreparation({
+          items: [line('appearance', 'done'), line('print', 'todo')],
+          nextKey: 'print',
+        }),
+      ),
+    })
+    render('/before', api)
+    await lineOf('appearance')
+
+    await userEvent.click(screen.getByRole('button', { name: fr.preparation.fold }))
+    expect(document.querySelector('[data-key="appearance"]')).toBeNull()
+    expect(document.querySelector('[data-key="print"]')).not.toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: fr.preparation.unfold }))
+    expect(document.querySelector('[data-key="appearance"]')).not.toBeNull()
+  })
+
+  it('stays readable once the doors are open, without the host words, with the rehearsal link', async () => {
+    const api = fakeApi({
+      getEvent: vi.fn(async () => anEventDto({ status: 'live' })),
+      preparation: vi.fn(async () =>
+        aPreparation({
+          items: [line('moderation', 'todo'), line('rehearsal', 'todo')],
+          nextKey: 'moderation',
+        }),
+      ),
+    })
+    render('/before', api)
+
+    await vi.waitFor(() => expect(document.body.textContent).toContain(fr.preparation.liveNote))
+    await lineOf('moderation')
+    expect(screen.queryByRole('button', { name: fr.preparation.keepModeration })).toBeNull()
+    expect(screen.getByRole('link', { name: fr.preparation.testLink })).toHaveAttribute(
+      'href',
+      '/admin/events/camille-et-sacha/test',
+    )
+    expect(screen.queryByText(fr.preparation.count(0, 6))).toBeNull()
+  })
+
+  it('is the moment list, not the checklist, for a moderator', async () => {
+    const api = draftApi({}, { role: 'moderator' })
+    render('/before', api)
+
+    await screen.findByRole('navigation', { name: fr.eventMenu.label })
+    expect(screen.queryByRole('heading', { level: 1, name: fr.preparation.title })).toBeNull()
+    expect(api.preparation).not.toHaveBeenCalled()
+  })
+})
+
+describe('the bar at the head of a line page', () => {
+  it('says where the line stands, with the way back and the word, and the next line', async () => {
+    const api = draftApi({
+      preparation: vi.fn(async () =>
+        aPreparation({
+          items: [line('moderation', 'todo'), line('print', 'todo')],
+          nextKey: 'moderation',
+          doneCount: 0,
+          requiredCount: 2,
+        }),
+      ),
+    })
+    render('/settings', api)
+
+    const bar = await screen.findByTestId('prepare-bar')
+    expect(
+      within(bar).getByRole('link', { name: new RegExp(fr.eventMenu.moments.before) }),
+    ).toHaveAttribute('href', '/admin/events/camille-et-sacha/before')
+    expect(within(bar).getByRole('button', { name: fr.preparation.keepModeration })).toBeVisible()
+    expect(
+      within(bar).getByRole('link', { name: new RegExp(fr.preparation.lines.print) }),
+    ).toHaveAttribute('href', '/admin/events/camille-et-sacha/print')
+  })
+
+  it('is not on a page that is no line, nor for a moderator, nor once the doors are open', async () => {
+    const lines = () => vi.fn(async () => aPreparation())
+    const first = render('/stats', draftApi({ preparation: lines() }))
+    await screen.findByText('stats page')
+    expect(screen.queryByTestId('prepare-bar')).toBeNull()
+    first.unmount()
+
+    const live = fakeApi({
+      getEvent: vi.fn(async () => anEventDto({ status: 'live' })),
+      preparation: lines(),
+    })
+    const second = render('/settings', live)
+    await screen.findByText('settings page')
+    expect(screen.queryByTestId('prepare-bar')).toBeNull()
+    second.unmount()
+
+    render('/appearance', draftApi({ preparation: lines() }, { role: 'moderator' }))
+    await screen.findByRole('navigation', { name: fr.eventMenu.label })
+    expect(screen.queryByTestId('prepare-bar')).toBeNull()
+  })
+})
+
+describe('what the menu says of the list', () => {
+  it('shows the count on « Préparer », a tick on a done entry, and the count on the phone tab', async () => {
+    const api = draftApi({
+      preparation: vi.fn(async () =>
+        aPreparation({
+          items: [
+            line('print', 'done', { doneAt: '2026-12-01T10:00:00.000Z' }),
+            line('appearance', 'todo'),
+          ],
+          nextKey: 'appearance',
+          doneCount: 1,
+          requiredCount: 2,
+        }),
+      ),
+    })
+    render('/settings', api)
+
+    const menu = await screen.findByRole('navigation', { name: fr.eventMenu.label })
+    expect(
+      await within(menu).findByRole('link', { name: fr.eventMenu.moments.before }),
+    ).toHaveAttribute('href', '/admin/events/camille-et-sacha/before')
+    expect(within(menu).getByText(fr.preparation.count(1, 2))).toBeVisible()
+    const print = within(menu).getByRole('link', { name: new RegExp(fr.eventMenu.sections.print) })
+    expect(print).toHaveTextContent(fr.eventMenu.prepared)
+    const appearance = within(menu).getByRole('link', {
+      name: new RegExp(fr.eventMenu.sections.appearance),
+    })
+    expect(appearance).not.toHaveTextContent(fr.eventMenu.prepared)
+
+    // The phone's bar is hidden at the width of the tests: it is read by its label.
+    const tabs = document.querySelector<HTMLElement>(`nav[aria-label="${fr.eventMenu.tabBar}"]`)
+    expect(tabs).not.toBeNull()
+    expect(tabs).toHaveTextContent('1/2')
+  })
+
+  it('shows no count and no tick to a moderator', async () => {
+    render('/during', draftApi({}, { role: 'moderator' }))
+
+    const menu = await screen.findByRole('navigation', { name: fr.eventMenu.label })
+    expect(within(menu).queryByText(fr.preparation.count(0, 6))).toBeNull()
+    expect(menu).not.toHaveTextContent(fr.eventMenu.prepared)
+  })
+})

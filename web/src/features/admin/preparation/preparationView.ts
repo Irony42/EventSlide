@@ -1,4 +1,5 @@
 import type { PreparationDto, PreparationItemDto, PreparationKey } from '../../../lib/api/dto'
+import type { EventSection } from '../eventLayout/eventSections'
 import type { UiText } from '../../../lib/i18n/translations'
 import type { EventActionGlyph } from '../components/EventActionIcon'
 
@@ -125,4 +126,80 @@ export const preparationHeading = (
     }
   }
   return { eyebrow: text.admin.nowDraftEyebrow, title: text.preparation.title }
+}
+
+/** The line(s) each menu page stands for: the settings carry two (the date and the moderation mode). */
+export const SECTION_LINES: Readonly<Partial<Record<EventSection, readonly PreparationKey[]>>> = {
+  settings: ['schedule', 'moderation'],
+  appearance: ['appearance'],
+  invitations: ['invitations'],
+  rsvps: ['rsvps'],
+  print: ['print'],
+  rehearsal: ['rehearsal'],
+  moderators: ['moderator'],
+}
+
+/** The lines of a page that the server shows (a hidden line is not on the page's list). */
+export const pageLines = (
+  data: PreparationDto,
+  section: EventSection,
+): readonly PreparationItemDto[] => {
+  const keys = SECTION_LINES[section] ?? []
+  return data.items.filter((item) => item.state !== 'hidden' && keys.includes(item.key))
+}
+
+/** Whether the line(s) of a menu entry are all done: the entry then carries a tick. */
+export const sectionPrepared = (data: PreparationDto, section: EventSection): boolean => {
+  const lines = pageLines(data, section)
+  return lines.length > 0 && lines.every((line) => line.state === 'done')
+}
+
+/**
+ * The invitation is off (no answers are asked for) while "Pas d'invitation" stands: the server shows the
+ * replies line as soon as the invitation is on, so that line hidden is how the page knows it can still be undone.
+ */
+export const canUndoDecline = (data: PreparationDto): boolean => {
+  const invitations = data.items.find((item) => item.key === 'invitations')
+  const replies = data.items.find((item) => item.key === 'rsvps')
+  return (
+    invitations !== undefined &&
+    invitations.declinedAt !== undefined &&
+    invitations.declinedAt !== null &&
+    (replies === undefined || replies.state === 'hidden')
+  )
+}
+
+/** What the bar at the head of a page of the list says: where this line stands, what comes next. */
+export interface PageBar {
+  readonly lines: readonly PreparationItemDto[]
+  /** The line the bar names: the first still to do, else the first. */
+  readonly current: PreparationItemDto
+  readonly done: boolean
+  /** The line to do after this page's, in the list's order, wrapping round; `null` when nothing is left. */
+  readonly next: PreparationItemDto | null
+  /** The lines of this page the host may agree to in a word. */
+  readonly agreements: readonly AgreementKey[]
+}
+
+export const pageBar = (data: PreparationDto, section: EventSection): PageBar | null => {
+  const lines = pageLines(data, section)
+  const first = lines[0]
+  if (first === undefined) return null
+  const current = lines.find((line) => line.state === 'todo') ?? first
+  const last = lines[lines.length - 1] ?? first
+  const at = data.items.indexOf(last)
+  const outside = (item: PreparationItemDto): boolean =>
+    item.state === 'todo' && !lines.includes(item)
+  const next =
+    data.items.slice(at + 1).find(outside) ?? data.items.slice(0, at + 1).find(outside) ?? null
+  return {
+    lines,
+    current,
+    done: lines.every((line) => line.state === 'done'),
+    next,
+    agreements: lines
+      .filter((line) => line.state === 'todo')
+      .map((line) => line.key)
+      .filter(isAgreement),
+  }
 }

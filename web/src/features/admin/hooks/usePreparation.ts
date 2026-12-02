@@ -26,6 +26,8 @@ export interface PreparationController {
   /** Takes "Pas d'invitation" back. */
   readonly retract: (key: 'invitations') => Promise<void>
   readonly isPending: (key: string) => boolean
+  /** Reads the checklist again: the host has just done something on another page. */
+  readonly reload: () => void
 }
 
 export const usePreparation = (slug: string, enabled: boolean): PreparationController => {
@@ -61,5 +63,6 @@ export const usePreparation = (slug: string, enabled: boolean): PreparationContr
     acknowledge: async (key) => finish(await acknowledging.run(key, key)),
     retract: async (key) => finish(await retracting.run(key, key)),
     isPending: (key) => acknowledging.isPending(key) || retracting.isPending(key),
+    reload,
   }
 }

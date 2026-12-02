@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { PreparationCard } from './PreparationCard'
 import type { PreparationController } from '../hooks/usePreparation'
 import type { PreparationDto, PreparationItemDto } from '../../../lib/api/dto'
@@ -21,6 +20,7 @@ const controllerOf = (
   acknowledge: vi.fn(async () => undefined),
   retract: vi.fn(async () => undefined),
   isPending: () => false,
+  reload: vi.fn(),
   ...overrides,
 })
 
@@ -155,25 +155,12 @@ describe('PreparationCard', () => {
     )
   })
 
-  it('offers the host own word on the next step, and only there', async () => {
-    const acknowledge = vi.fn(async () => undefined)
-    const view = renderCard(controllerOf(aPreparation({ nextKey: 'moderation' }), { acknowledge }))
-
-    await userEvent.click(screen.getByRole('button', { name: fr.preparation.keepModeration }))
-    expect(acknowledge).toHaveBeenCalledWith('moderation')
-    view.unmount()
-
-    renderCard(controllerOf(aPreparation({ nextKey: 'print' })))
-    expect(screen.queryByRole('button')).toBeNull()
-  })
-
-  it('offers "no invitation" on the invitations step and shows it busy while it is written', () => {
-    renderCard(
-      controllerOf(aPreparation({ nextKey: 'invitations' }), {
-        isPending: (key) => key === 'invitations',
-      }),
-    )
-    expect(screen.getByRole('button', { name: fr.preparation.noInvitation })).toBeDisabled()
+  it("offers no agreement on the card: the host gives it on the line's own page", () => {
+    for (const nextKey of ['moderation', 'appearance', 'invitations', 'print'] as const) {
+      const view = renderCard(controllerOf(aPreparation({ nextKey })))
+      expect(screen.queryByRole('button')).toBeNull()
+      view.unmount()
+    }
   })
 
   it('reminds the owner of the logo on the appearance line, with the way to the page', () => {

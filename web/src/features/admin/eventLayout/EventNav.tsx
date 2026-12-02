@@ -2,7 +2,8 @@ import { useId } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { cx } from '../../../design-system/classNames'
 import { VisuallyHidden } from '../../../design-system/components/VisuallyHidden'
-import type { EventDto } from '../../../lib/api/dto'
+import type { EventDto, PreparationDto } from '../../../lib/api/dto'
+import { sectionPrepared } from '../preparation/preparationView'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { EventActionIcon, type EventActionGlyph } from '../components/EventActionIcon'
 import { MOMENT_GLYPH, SECTION_GLYPH } from './sectionGlyphs'
@@ -41,12 +42,15 @@ export function SectionLink({
   section,
   className,
   hint,
+  prepared = false,
 }: {
   readonly event: NavEvent
   readonly section: EventSection
   readonly className?: string | undefined
   /** The line under the name, on the moments' pages. */
   readonly hint?: string | undefined
+  /** The line of the list this entry leads to is done: a quiet tick (spec 41). */
+  readonly prepared?: boolean
 }) {
   const t = useTranslations()
   const name = t.eventMenu.sections[section]
@@ -66,6 +70,14 @@ export function SectionLink({
         <span className={styles['name']}>{name}</span>
         {hint === undefined ? null : <span className={styles['hint']}>{hint}</span>}
       </span>
+      {prepared ? (
+        <>
+          <span className={styles['tick']} aria-hidden="true">
+            ✓
+          </span>
+          <VisuallyHidden>{`, ${t.eventMenu.prepared}`}</VisuallyHidden>
+        </>
+      ) : null}
       {count > 0 ? (
         <>
           <span className={styles['count']} aria-hidden="true">
@@ -120,8 +132,11 @@ export function SectionLink({
 export function EventNav({
   event,
   folded = false,
+  preparation = null,
 }: {
   readonly event: NavEvent
+  /** The owner's checklist of a draft: the count on « Préparer » and the ticks. `null` shows neither. */
+  readonly preparation?: PreparationDto | null
   /** A page that works on something to print or send: the menu stays folded to its glyphs at every width. */
   readonly folded?: boolean
 }) {
@@ -129,6 +144,13 @@ export function EventNav({
   const idPrefix = useId()
   const menu = eventMenu(sectionFactsOf(event))
   const base = eventBase(event.slug)
+  const { pathname } = useLocation()
+  const ticked = (section: EventSection): boolean =>
+    preparation !== null && sectionPrepared(preparation, section)
+  const prepCount =
+    preparation === null
+      ? null
+      : t.preparation.count(preparation.doneCount, preparation.requiredCount)
 
   return (
     // `data-tour`: the guided tour's last region before the replay ("Tout le reste est ici").
@@ -167,13 +189,41 @@ export function EventNav({
         return (
           <div key={group.moment} className={styles['group']}>
             <p id={labelId} className={styles['groupLabel']}>
-              <span>{t.eventMenu.moments[group.moment]}</span>
+              {group.moment === 'before' && prepCount !== null ? (
+                // « Préparer » is the list itself (spec 41): a link, the count in plain grey beside it.
+                <>
+                  <Link
+                    className={styles['groupLink']}
+                    to={`${base}/before`}
+                    aria-current={pathname === `${base}/before` ? 'page' : undefined}
+                  >
+                    {t.eventMenu.moments.before}
+                  </Link>
+                  <span className={styles['prepCount']}>{prepCount}</span>
+                </>
+              ) : (
+                <span>{t.eventMenu.moments[group.moment]}</span>
+              )}
               {group.current ? <span className={styles['now']}>{t.eventMenu.current}</span> : null}
             </p>
             <ul className={styles['list']} aria-labelledby={labelId}>
+              {group.moment === 'before' && prepCount !== null ? (
+                // The folded rail has no room for the label: the list's own icon leads the group.
+                <li className={styles['railOnly']}>
+                  <NavLink
+                    end
+                    to={`${base}/before`}
+                    className={({ isActive }) => cx(styles['entry'], isActive && styles['active'])}
+                    title={`${t.eventMenu.moments.before}, ${prepCount}`}
+                    aria-label={`${t.eventMenu.moments.before}, ${prepCount}`}
+                  >
+                    <EventActionIcon glyph={MOMENT_GLYPH.before} className={styles['glyph']} />
+                  </NavLink>
+                </li>
+              ) : null}
               {group.sections.map((section) => (
                 <li key={section}>
-                  <SectionLink event={event} section={section} />
+                  <SectionLink event={event} section={section} prepared={ticked(section)} />
                 </li>
               ))}
             </ul>
@@ -184,7 +234,7 @@ export function EventNav({
       {hasSettings(event.role) ? (
         <ul className={cx(styles['list'], styles['foot'])}>
           <li>
-            <SectionLink event={event} section="settings" />
+            <SectionLink event={event} section="settings" prepared={ticked('settings')} />
           </li>
         </ul>
       ) : null}
@@ -218,8 +268,11 @@ const momentOfPath = (slug: string, pathname: string): EventMoment | 'home' | nu
 export function EventTabBar({
   event,
   besideTools = false,
+  preparation = null,
 }: {
   readonly event: NavEvent
+  /** The owner's checklist of a draft: « 3/6 » on the « Préparer » tab. */
+  readonly preparation?: PreparationDto | null
   /** The page has its own bar of tools at the bottom of a phone: the tab bar steps aside there. */
   readonly besideTools?: boolean
 }) {
@@ -253,6 +306,16 @@ export function EventTabBar({
             ) : null}
           </span>
           <span className={styles['tabLabel']}>{label}</span>
+          {key === 'before' && preparation !== null ? (
+            <>
+              <span className={styles['tabProgress']} aria-hidden="true">
+                {`${preparation.doneCount}/${preparation.requiredCount}`}
+              </span>
+              <VisuallyHidden>
+                {`, ${t.preparation.count(preparation.doneCount, preparation.requiredCount)}`}
+              </VisuallyHidden>
+            </>
+          ) : null}
           {key === 'during' && pending > 0 ? (
             <VisuallyHidden>{`, ${t.moderation.pending(pending)}`}</VisuallyHidden>
           ) : null}

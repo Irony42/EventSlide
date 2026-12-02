@@ -12,11 +12,17 @@ import { EventStatusBadge } from '../components/EventStatusBadge'
 import { useAlbumUrl, useEvent } from '../hooks/useEventData'
 import { useRevalidateWhenVisible } from '../hooks/useRevalidateWhenVisible'
 import { useRevealControl } from '../useRevealControl'
+import { usePreparation } from '../hooks/usePreparation'
+import { PrepareBackBar } from '../preparation/PrepareBackBar'
+import { SECTION_LINES } from '../preparation/preparationView'
+import { canManageEvent } from '../../../lib/eventLifecycle'
 import { cx } from '../../../design-system/classNames'
-import { eventBase, SECTION_PATH } from './eventSections'
+import { eventBase, SECTION_PATH, type EventSection } from './eventSections'
 import { EventNav, EventTabBar } from './EventNav'
 import type { EventPageContext } from './useEventPage'
 import styles from './EventLayout.module.css'
+
+const SECTION_KEYS = Object.keys(SECTION_PATH) as readonly Exclude<EventSection, 'wall'>[]
 
 /** The pages with a preview of their own and a bar of tools: the menu folds beside them. */
 const WORKSHOPS = [SECTION_PATH.print, SECTION_PATH.invitations, SECTION_PATH.book] as const
@@ -79,6 +85,13 @@ export function EventLayout() {
   const chrome = useMemo<EventChrome>(() => ({ inside: true, adopt: replace }), [replace])
   const revealControl = useRevealControl({ event, onChanged: replace, onReload: refresh })
   useRevalidateWhenVisible(refresh)
+  // The owner's checklist of a draft, shared by the menu, the bar of each page of the list, the home card and
+  // the « Préparer » page (spec 41).
+  const preparation = usePreparation(
+    slug,
+    event !== null && canManageEvent(event.role) && event.status === 'draft',
+  )
+  const reloadPreparation = preparation.reload
 
   // A fresh read on each move inside the event, but not on arrival: the loader has just read it.
   const firstPath = useRef(pathname)
@@ -86,7 +99,9 @@ export function EventLayout() {
     if (pathname === firstPath.current) return
     firstPath.current = pathname
     refresh()
-  }, [pathname, refresh])
+    // Something may have been done on the page that was just left: the ticks follow.
+    reloadPreparation()
+  }, [pathname, refresh, reloadPreparation])
 
   if (event === null && loading) return <Pending label={t.admin.eventLoading} />
   // A page that failed to load is still a dead end without the way out: a mistyped or revoked
@@ -105,8 +120,21 @@ export function EventLayout() {
     )
   }
 
-  const context: EventPageContext = { event, replace, refresh, offsetMs, albumUrl, revealControl }
+  const context: EventPageContext = {
+    event,
+    replace,
+    refresh,
+    offsetMs,
+    albumUrl,
+    revealControl,
+    preparation,
+  }
   const base = eventBase(event.slug)
+  // The page of the list this address is, for the bar at its head (a draft's owner only).
+  const pageSegment = pathname.slice(base.length + 1).split('/')[0] ?? ''
+  const listSection = SECTION_KEYS.find(
+    (section) => SECTION_PATH[section] === pageSegment && SECTION_LINES[section] !== undefined,
+  )
   const home = pathname === base || pathname === `${base}/`
   // The pages where the host composes something to print or send, each with its own preview.
   const workshop = WORKSHOPS.some((page) => pathname.startsWith(`${base}/${page}`))
@@ -121,7 +149,7 @@ export function EventLayout() {
         groundUrl={event.settings.theme.groundUrl}
       />
       <div className={cx(styles['layout'], workshop && styles['workshop'], wide && styles['wide'])}>
-        <EventNav event={event} folded={workshop} />
+        <EventNav event={event} folded={workshop} preparation={preparation.data} />
         <div className={styles['content']}>
           {/* The phone has no menu on the side: the way back and the event's name sit above the
               page. On the home page the name is the page's own heading, so it is not said twice. */}
@@ -140,12 +168,15 @@ export function EventLayout() {
             )}
           </div>
           {/* Its own boundary: a page's chunk on its way leaves the menu where it is. */}
+          {listSection === undefined || preparation.data === null ? null : (
+            <PrepareBackBar slug={event.slug} section={listSection} controller={preparation} />
+          )}
           <Suspense fallback={<Pending label={t.admin.eventLoading} />}>
             <Outlet context={context} />
           </Suspense>
         </div>
       </div>
-      <EventTabBar event={event} besideTools={workshop} />
+      <EventTabBar event={event} besideTools={workshop} preparation={preparation.data} />
       {revealControl.dialog}
     </EventChromeContext.Provider>
   )

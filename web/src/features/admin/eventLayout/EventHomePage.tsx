@@ -26,7 +26,6 @@ import { deletionMoment } from '../albumDeletion'
 import { scheduleMoment, upcomingMoves } from '../eventSchedule'
 import { useAlbumExport } from '../hooks/useAlbumExport'
 import { useEventTour } from '../hooks/useEventTour'
-import { usePreparation } from '../hooks/usePreparation'
 import { eventTourSteps } from '../eventTour'
 import { useLifecycleTransition } from '../hooks/useLifecycleTransition'
 import { EventAccessCard } from './EventAccessCard'
@@ -59,7 +58,7 @@ const PANEL_SECTION = {
 export function EventHomePage() {
   const t = useTranslations()
   const { locale } = useLocale()
-  const { event, replace, offsetMs, albumUrl, revealControl } = useEventPage()
+  const { event, replace, offsetMs, albumUrl, revealControl, preparation } = useEventPage()
   const transition = useLifecycleTransition(replace)
   const navigate = useNavigate()
   const { links } = useAbout()
@@ -80,7 +79,6 @@ export function EventHomePage() {
   })
   const isOwner = canManageEvent(event.role)
   // The owner's checklist of a draft (spec 38); nothing is asked for a moderator or once the doors are open.
-  const preparation = usePreparation(event.slug, isOwner && event.status === 'draft')
   const settingsPath = sectionHref(event.slug, 'settings')
   const openPanel = (panel: PanelDestination) =>
     void navigate(sectionHref(event.slug, PANEL_SECTION[panel]))

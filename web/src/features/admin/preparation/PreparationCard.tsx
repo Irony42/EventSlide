@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import { Button } from '../../../design-system/components/Button'
 import { VisuallyHidden } from '../../../design-system/components/VisuallyHidden'
 import { Notice } from '../../../design-system/components/Notice'
 import type { PreparationDto, PreparationItemDto } from '../../../lib/api/dto'
@@ -14,7 +13,6 @@ import {
   adviceDateOf,
   cardMode,
   cellsOf,
-  isAgreement,
   isPartial,
   lateLines,
   nextItem,
@@ -68,7 +66,7 @@ export function PreparationCard({ slug, controller, asksForLogo = false }: Prepa
           </div>
 
           {mode === 'going' && next !== null ? (
-            <NextStep item={next} base={base} controller={controller} asksForLogo={asksForLogo} />
+            <NextStep item={next} base={base} asksForLogo={asksForLogo} />
           ) : null}
 
           <ul className={styles['rows']} aria-label={t.preparation.title}>
@@ -92,25 +90,18 @@ export function PreparationCard({ slug, controller, asksForLogo = false }: Prepa
   )
 }
 
-/** The next step: its icon, what it is and why, the word the host may give instead, and the way there. */
+/** The next step: its icon, what it is and why, and the way there (the host's agreements live on the line's own page). */
 function NextStep({
   item,
   base,
-  controller,
   asksForLogo,
 }: {
   readonly item: PreparationItemDto
   readonly base: string
-  readonly controller: PreparationController
   readonly asksForLogo: boolean
 }) {
   const t = useTranslations()
   const key = item.key
-  const words = {
-    appearance: t.preparation.keepAppearance,
-    moderation: t.preparation.keepModeration,
-    invitations: t.preparation.noInvitation,
-  } as const
 
   return (
     <div className={styles['next']}>
@@ -131,16 +122,6 @@ function NextStep({
         </p>
       </div>
       <div className={styles['nextActions']}>
-        {isAgreement(key) ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            loading={controller.isPending(key)}
-            onClick={() => void controller.acknowledge(key)}
-          >
-            {words[key]}
-          </Button>
-        ) : null}
         <Link className={styles['continue']} to={`${base}/${LINE_PATH[key]}`}>
           {t.preparation.continue}
           <VisuallyHidden> {t.preparation.lines[key]}</VisuallyHidden>

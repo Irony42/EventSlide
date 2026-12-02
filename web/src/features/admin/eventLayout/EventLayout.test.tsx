@@ -791,7 +791,9 @@ describe('EventPage', () => {
     expect(wall).toHaveAttribute('target', '_blank')
     expect(wall).toHaveTextContent(fr.eventMenu.newTab)
     expect(
-      await screen.findByRole('link', { name: fr.preparation.lines.rehearsal }),
+      within(await preparationCard()).getByRole('link', {
+        name: new RegExp('^' + fr.preparation.lines.rehearsal),
+      }),
     ).toHaveAttribute('href', '/admin/events/camille-et-sacha/test')
   })
 
@@ -1715,7 +1717,7 @@ describe('EventPage, the preparation checklist of a draft (spec 38)', () => {
     })
     renderPage(api)
 
-    expect(await screen.findByText(fr.preparation.count(1, 2))).toBeVisible()
+    expect(within(await preparationCard()).getByText(fr.preparation.count(1, 2))).toBeVisible()
     // The line the server named is the next step; the one it ticked is not offered again.
     expect(screen.getByText(fr.preparation.why.rehearsal)).toBeVisible()
     expect(screen.queryByText(fr.preparation.why.print)).toBeNull()
@@ -1723,7 +1725,7 @@ describe('EventPage, the preparation checklist of a draft (spec 38)', () => {
 
   it('records the host’s agreement and reads the checklist again', async () => {
     const api = draftApi({ preparation: vi.fn(async () => todoLines('moderation')) })
-    renderPage(api)
+    renderPage(api, '/settings')
 
     await userEvent.click(
       await screen.findByRole('button', { name: fr.preparation.keepModeration }),
@@ -1738,16 +1740,16 @@ describe('EventPage, the preparation checklist of a draft (spec 38)', () => {
       preparation: vi.fn(async () => todoLines('appearance', 'print')),
       acknowledgePreparation: vi.fn(() => Promise.reject(new ApiError(500, 'internal'))),
     })
-    renderPage(api)
+    renderPage(api, '/appearance')
 
     await userEvent.click(
       await screen.findByRole('button', { name: fr.preparation.keepAppearance }),
     )
 
     expect(await screen.findByRole('alert')).toBeVisible()
-    expect(
-      within(await preparationCard()).getByRole('link', { name: fr.preparation.lines.print }),
-    ).toBeVisible()
+    // The bar stays, still offering the word: nothing was ticked.
+    expect(screen.getByTestId('prepare-bar')).toBeVisible()
+    expect(screen.getByRole('button', { name: fr.preparation.keepAppearance })).toBeVisible()
   })
 
   it('notes that the host launched the printing of the QR code, once the print is asked', async () => {

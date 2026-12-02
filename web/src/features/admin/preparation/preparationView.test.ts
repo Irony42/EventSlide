@@ -4,6 +4,7 @@ import { fr } from '../../../lib/i18n/fr'
 import { aPreparation } from '../../../testing/renderWithProviders'
 import {
   adviceDateOf,
+  canUndoDecline,
   cardMode,
   cellsOf,
   daysUntil,
@@ -11,7 +12,10 @@ import {
   lateLines,
   nextItem,
   otherLines,
+  pageBar,
+  pageLines,
   preparationHeading,
+  sectionPrepared,
   shownItems,
 } from './preparationView'
 
@@ -192,5 +196,89 @@ describe('preparationHeading', () => {
     )
     expect(heading.title).toBe(fr.preparation.remaining(2))
     expect(heading.eyebrow).toBe(fr.preparation.eyebrowLate)
+  })
+})
+
+describe('pageLines and sectionPrepared', () => {
+  it('gives the settings two lines, and hides none that the server shows', () => {
+    const data = prep({})
+    expect(pageLines(data, 'settings').map((line) => line.key)).toEqual(['schedule', 'moderation'])
+    expect(pageLines(data, 'rsvps')).toEqual([])
+    expect(pageLines(data, 'wall')).toEqual([])
+  })
+
+  it('ticks an entry only when every line it stands for is done', () => {
+    const half = prep({
+      items: [item('schedule', 'done'), item('moderation', 'todo')],
+    })
+    expect(sectionPrepared(half, 'settings')).toBe(false)
+    const both = prep({ items: [item('schedule', 'done'), item('moderation', 'done')] })
+    expect(sectionPrepared(both, 'settings')).toBe(true)
+  })
+
+  it('ticks nothing for a page that has no line, nor for a line the server hides', () => {
+    const data = prep({ items: [item('rsvps', 'hidden')] })
+    expect(sectionPrepared(data, 'rsvps')).toBe(false)
+    expect(sectionPrepared(data, 'wall')).toBe(false)
+  })
+})
+
+describe('canUndoDecline', () => {
+  const declined = (replies: PreparationItemDto['state']) =>
+    prep({
+      items: [
+        item('invitations', 'done', { declinedAt: '2026-12-01T10:00:00.000Z' }),
+        item('rsvps', replies),
+      ],
+    })
+
+  it('is true while "no invitation" stands and the replies line is hidden', () => {
+    expect(canUndoDecline(declined('hidden'))).toBe(true)
+  })
+
+  it('is false once the invitation is on, even if the word was given before', () => {
+    expect(canUndoDecline(declined('todo'))).toBe(false)
+  })
+
+  it('is false when no word was given', () => {
+    expect(
+      canUndoDecline(prep({ items: [item('invitations', 'done'), item('rsvps', 'hidden')] })),
+    ).toBe(false)
+  })
+})
+
+describe('pageBar', () => {
+  it('is nothing for a page that is no line of the list', () => {
+    expect(pageBar(prep({}), 'wall')).toBeNull()
+  })
+
+  it('names the first line still to do, and offers the word only on a line to do', () => {
+    const bar = pageBar(
+      prep({ items: [item('schedule', 'done'), item('moderation', 'todo')] }),
+      'settings',
+    )
+    expect(bar?.current.key).toBe('moderation')
+    expect(bar?.done).toBe(false)
+    expect(bar?.agreements).toEqual(['moderation'])
+  })
+
+  it('offers no word once the page is done, and says so', () => {
+    const bar = pageBar(prep({ items: [item('appearance', 'done')] }), 'appearance')
+    expect(bar?.done).toBe(true)
+    expect(bar?.agreements).toEqual([])
+  })
+
+  it('points at the next line to do after this page, wrapping round, never at itself', () => {
+    const data = prep({
+      items: [
+        item('schedule', 'todo'),
+        item('appearance', 'todo'),
+        item('moderation', 'todo'),
+        item('print', 'todo'),
+      ],
+    })
+    expect(pageBar(data, 'appearance')?.next?.key).toBe('moderation')
+    expect(pageBar(data, 'print')?.next?.key).toBe('schedule')
+    expect(pageBar(prep({ items: [item('appearance', 'todo')] }), 'appearance')?.next).toBeNull()
   })
 })
