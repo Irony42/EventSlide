@@ -22,6 +22,8 @@ export interface EventQrCardProps {
   readonly titleRef?: RefObject<HTMLHeadingElement | null>
   /** Links and buttons under the main actions (the table cards, a new code); hidden on paper. */
   readonly extraActions?: ReactNode
+  /** Called when the host presses "Imprimer": the checklist's "imprimer le QR code" (spec 38). */
+  readonly onPrint?: () => void
 }
 
 /** The QR itself, on its light plate: dark modules on a light field, or no phone reads it. */
@@ -79,12 +81,14 @@ export function EventQrCard({
   joinUrl,
   titleRef,
   extraActions,
+  onPrint,
 }: EventQrCardProps) {
   const t = useTranslations()
   const toast = useToast()
   const [enlarged, setEnlarged] = useState(false)
 
   const handlePrint = () => {
+    onPrint?.()
     // Some in-app browsers ship no `print()` at all; a guard is cheaper than a click that throws.
     if (typeof window.print === 'function') window.print()
   }

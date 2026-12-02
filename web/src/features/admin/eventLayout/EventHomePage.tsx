@@ -25,6 +25,7 @@ import { deletionMoment } from '../albumDeletion'
 import { scheduleMoment, upcomingMoves } from '../eventSchedule'
 import { useAlbumExport } from '../hooks/useAlbumExport'
 import { useEventTour } from '../hooks/useEventTour'
+import { usePreparation } from '../hooks/usePreparation'
 import { eventTourSteps } from '../eventTour'
 import { useLifecycleTransition } from '../hooks/useLifecycleTransition'
 import { EventAccessCard } from './EventAccessCard'
@@ -77,6 +78,8 @@ export function EventHomePage() {
     revealHeld: revealBandOf(event, nowMs)?.kind === 'waiting',
   })
   const isOwner = canManageEvent(event.role)
+  // The owner's checklist of a draft (spec 38); nothing is asked for a moderator or once the doors are open.
+  const preparation = usePreparation(event.slug, isOwner && event.status === 'draft')
   const settingsPath = sectionHref(event.slug, 'settings')
   const openPanel = (panel: PanelDestination) =>
     void navigate(sectionHref(event.slug, PANEL_SECTION[panel]))
@@ -158,6 +161,16 @@ export function EventHomePage() {
           >
             {t.admin.tourButton}
           </Button>
+          {preparation.data?.dismissed === true ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              loading={preparation.isPending('dismiss')}
+              onClick={() => void preparation.reopen()}
+            >
+              {t.preparation.reopen}
+            </Button>
+          ) : null}
         </div>
         {discardedAt === null ? null : (
           <Notice tone="warning" role="status" variant="boxed">
@@ -194,6 +207,7 @@ export function EventHomePage() {
               event={event}
               albumUrl={albumUrl}
               onOpenPanel={openPanel}
+              {...(isOwner && event.status === 'draft' ? { preparation } : {})}
               schedule={schedule}
               lifecycle={lifecycle}
             />

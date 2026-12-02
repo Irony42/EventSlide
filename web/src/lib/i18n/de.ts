@@ -4349,6 +4349,36 @@ export const de: UiText = {
     },
   },
 
+  /* The preparation checklist of a draft (spec 38). */
+  preparation: {
+    title: 'Vorbereitung',
+    count: (done: number, total: number) => `${done} von ${total}`,
+    lines: {
+      appearance: 'Aussehen wählen',
+      moderation: 'Festlegen, wer die Fotos zuerst sieht',
+      print: 'QR-Code drucken',
+      wall: 'Die Wand auf einem Bildschirm öffnen',
+      test: 'Ein Testfoto senden',
+      moderator: 'Eine Moderatorin oder einen Moderator einladen',
+    },
+    optional: 'Optional',
+    todo: 'Offen',
+    done: 'Erledigt',
+    doneOn: (when: string) => `Erledigt am ${when}`,
+    wallShownOn: (when: string) => `Wand angezeigt am ${when}`,
+    testShownOn: (when: string) => `Foto an der Wand angezeigt am ${when}`,
+    loading: 'Checkliste wird geladen…',
+    keepAppearance: 'Dieses Aussehen behalten',
+    keepModeration: 'Diese Einstellung behalten',
+    hide: 'Liste ausblenden',
+    reopen: 'Vorbereitung wieder öffnen',
+    fold: 'Einklappen',
+    allReady: 'Für Ihren Abend ist alles bereit',
+    review: 'Liste ansehen',
+    remaining: (count: number) =>
+      count === 1 ? 'Noch 1 Punkt zu prüfen' : `Noch ${count} Punkte zu prüfen`,
+  },
+
   eventMenu: {
     label: 'Menü der Feier',
     tabBar: 'Navigation der Feier',

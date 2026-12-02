@@ -247,6 +247,59 @@ describe('PrintKitPage', () => {
     expect(screen.getByRole('button', { name: fr.app.retry })).toBeInTheDocument()
   })
 
+  describe('the checklist’s "imprimer ou enregistrer" line (spec 38)', () => {
+    const printWith = async (api: Api): Promise<void> => {
+      const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+      renderPage(api)
+      await screen.findByRole('heading', { name: fr.admin.printKitTitle })
+      await userEvent.setup().click(screen.getByRole('button', { name: fr.admin.printKitPrint }))
+      await waitFor(() => expect(print).toHaveBeenCalledTimes(1))
+    }
+
+    it('notes that the owner launched the printing of a draft’s kit', async () => {
+      const api = apiFor({ status: 'draft', role: 'owner' })
+
+      await printWith(api)
+
+      expect(api.acknowledgePreparation).toHaveBeenCalledWith('camille-et-sacha', 'print')
+    })
+
+    it('notes it for no moderator, who has no checklist', async () => {
+      const moderator = apiFor({ status: 'draft', role: 'moderator' })
+      await printWith(moderator)
+      expect(moderator.acknowledgePreparation).not.toHaveBeenCalled()
+    })
+
+    it('notes it for no event whose doors are open: the checklist is a draft’s', async () => {
+      const live = apiFor({ status: 'live' })
+      await printWith(live)
+      expect(live.acknowledgePreparation).not.toHaveBeenCalled()
+    })
+
+    it('does not note it when the reload of the code failed and nothing was printed', async () => {
+      const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+      const getEvent = vi.fn(async () => anEventDto({ status: 'draft', joinUrl: JOIN_URL }))
+      const api = fakeApi({ getEvent })
+      renderPage(api)
+      await screen.findByRole('heading', { name: fr.admin.printKitTitle })
+      getEvent.mockRejectedValueOnce(ApiError.network())
+
+      await userEvent.setup().click(screen.getByRole('button', { name: fr.admin.printKitPrint }))
+
+      await screen.findByRole('alert')
+      await flushPromises()
+      expect(print).not.toHaveBeenCalled()
+      expect(api.acknowledgePreparation).not.toHaveBeenCalled()
+    })
+
+    it('still prints when noting it failed', async () => {
+      const api = apiFor({ status: 'draft' })
+      api.acknowledgePreparation = vi.fn(() => Promise.reject(ApiError.network()))
+
+      await printWith(api)
+    })
+  })
+
   it('does not throw when the browser has no print()', async () => {
     const user = userEvent.setup()
     vi.stubGlobal('print', undefined)

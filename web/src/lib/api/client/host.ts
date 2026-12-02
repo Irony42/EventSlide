@@ -23,6 +23,7 @@ import type {
   MissionDto,
   MissionListResponse,
   MissionScope,
+  AcknowledgeableKey,
   AlbumBookDto,
   BookPreviewDto,
   AlbumBookSelection,
@@ -36,6 +37,7 @@ import type {
   PreselectHighlightsResponse,
   ModeratorInviteResponse,
   PhotoStatus,
+  PreparationDto,
   ShareLinkCreated,
   ShareLinkResponse,
   TopPhotoDto,
@@ -391,6 +393,20 @@ export const hostApi = (transport: Transport) => ({
 
   highlights: (slug: string, signal?: AbortSignal): Promise<HighlightsDto> =>
     transport.get(`/api/events/${encode(slug)}/highlights`, undefined, signal),
+
+  /** The preparation checklist of a draft (spec 38): every line ticked from a fact the server saw. */
+  preparation: (slug: string, signal?: AbortSignal): Promise<PreparationDto> =>
+    transport.get(`/api/events/${encode(slug)}/preparation`, undefined, signal),
+
+  /** The host's word on a line: "Garder celle-ci", "Garder ce réglage", or the kit opened for printing. */
+  acknowledgePreparation: (slug: string, key: AcknowledgeableKey): Promise<{ key: string }> =>
+    transport.post(`/api/events/${encode(slug)}/preparation/ack`, { key }),
+
+  /** "Masquer la liste" and "Rouvrir la préparation": the event's, so it follows the host. */
+  dismissPreparation: (slug: string): Promise<void> =>
+    transport.put(`/api/events/${encode(slug)}/preparation/dismiss`),
+  reopenPreparation: (slug: string): Promise<void> =>
+    transport.del(`/api/events/${encode(slug)}/preparation/dismiss`),
 
   /** Asks for the montage of the favourites (spec 08): `202`, then the panel reads its state. */
   requestReel: (slug: string): Promise<ReelDto> =>

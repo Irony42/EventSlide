@@ -552,6 +552,30 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.deleteAlbumBook(SLUG),
   },
   {
+    name: 'preparation',
+    verb: 'get',
+    path: `/api/events/${SLUG}/preparation`,
+    invoke: (client) => client.preparation(SLUG),
+  },
+  {
+    name: 'acknowledgePreparation',
+    verb: 'post',
+    path: `/api/events/${SLUG}/preparation/ack`,
+    invoke: (client) => client.acknowledgePreparation(SLUG, 'print'),
+  },
+  {
+    name: 'dismissPreparation',
+    verb: 'put',
+    path: `/api/events/${SLUG}/preparation/dismiss`,
+    invoke: (client) => client.dismissPreparation(SLUG),
+  },
+  {
+    name: 'reopenPreparation',
+    verb: 'del',
+    path: `/api/events/${SLUG}/preparation/dismiss`,
+    invoke: (client) => client.reopenPreparation(SLUG),
+  },
+  {
     name: 'requestReel',
     verb: 'post',
     path: `/api/events/${SLUG}/highlights/reel`,
@@ -1334,6 +1358,18 @@ describe('the token of a guest’s own reply (spec 30)', () => {
     await subject().guestRsvpCreate(INVITE, { name: 'Léa', answer: 'yes' })
 
     expect(calls[0]?.headers).toBeUndefined()
+  })
+})
+
+describe('the preparation checklist’s requests (spec 38)', () => {
+  it('sends the key of a fact in the body of the agreement, and nothing else', async () => {
+    await subject().acknowledgePreparation(SLUG, 'moderation')
+
+    expect(only()).toMatchObject({
+      verb: 'post',
+      path: `/api/events/${SLUG}/preparation/ack`,
+      body: { key: 'moderation' },
+    })
   })
 })
 

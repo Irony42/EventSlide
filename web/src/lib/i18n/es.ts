@@ -4295,6 +4295,36 @@ export const es: UiText = {
     },
   },
 
+  /* The preparation checklist of a draft (spec 38). */
+  preparation: {
+    title: 'Preparación',
+    count: (done: number, total: number) => `${done} de ${total}`,
+    lines: {
+      appearance: 'Elegir el aspecto',
+      moderation: 'Elegir quién ve las fotos primero',
+      print: 'Imprimir el código QR',
+      wall: 'Abrir el muro en una pantalla',
+      test: 'Enviar una foto de prueba',
+      moderator: 'Invitar a un moderador',
+    },
+    optional: 'Opcional',
+    todo: 'Por hacer',
+    done: 'Hecho',
+    doneOn: (when: string) => `Hecho el ${when}`,
+    wallShownOn: (when: string) => `Muro mostrado el ${when}`,
+    testShownOn: (when: string) => `Foto mostrada en el muro el ${when}`,
+    loading: 'Cargando la preparación…',
+    keepAppearance: 'Conservar este',
+    keepModeration: 'Conservar este ajuste',
+    hide: 'Ocultar la lista',
+    reopen: 'Reabrir la preparación',
+    fold: 'Replegar',
+    allReady: 'Todo está listo para su velada',
+    review: 'Revisar la lista',
+    remaining: (count: number) =>
+      count === 1 ? 'Queda 1 cosa por revisar' : `Quedan ${count} cosas por revisar`,
+  },
+
   eventMenu: {
     label: 'Menú de la fiesta',
     tabBar: 'Navegación de la fiesta',

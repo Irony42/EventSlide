@@ -102,6 +102,7 @@ describe('the scope', () => {
         'join',
         'mobileModeration',
         'moderation',
+        'preparation',
         'printKit',
         'reveal',
         'removeFromScreen',
