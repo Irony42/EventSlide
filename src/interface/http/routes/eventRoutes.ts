@@ -449,9 +449,6 @@ export const eventRoutes = ({
   /** The multipart part's name. Anything else is `LIMIT_UNEXPECTED_FILE` from multer. */
   const VENUE_PHOTO_FIELD = 'photo'
 
-  /** 2 MiB: see `logoUpload`. Exported by value in docs/API.md and tested at 2 MiB + 1 byte. */
-  const LOGO_UPLOAD_MAX_BYTES = 2 * 1024 * 1024
-
   /**
    * Memory, for `guestRoutes`' reason: the pipeline re-encodes every byte it accepts, so a
    * temporary file would be written to be read straight back and then cleaned up on every exit.
@@ -529,14 +526,18 @@ export const eventRoutes = ({
   const LOGO_FIELD = 'file'
 
   /**
-   * What a logo upload may weigh on the wire: **2 MiB**, not the operator's `MAX_UPLOAD_BYTES`
-   * that a photograph is judged against. A logo is small, so the most memory one request can hold is
-   * small too; the pixel budget (checked on the header, before any decode) is what bounds the CPU.
-   * No `fileFilter`, for the venue photograph's reason: the format is identified from the bytes.
+   * What a logo upload may weigh on the wire: the operator's per-file ceiling (`MAX_UPLOAD_BYTES`),
+   * the venue photograph's. A host often has no logo file and takes a photograph of one with their
+   * phone, which weighs several megabytes; 2 MiB refused it (Pierre, 02/12/2026). The size of the
+   * upload does not reach the disk: the pipeline shrinks it to `LOGO_SPEC`'s box and the stored
+   * file stays under `MAX_LOGO_BYTES`. The pixel budget (checked on the header, before any decode)
+   * is what bounds the CPU, and the account's budget how often one request can hold this much
+   * memory. No `fileFilter`, for the venue photograph's reason: the format is identified from the
+   * bytes.
    */
   const logoUpload = multer({
     storage: multer.memoryStorage(),
-    limits: { fileSize: LOGO_UPLOAD_MAX_BYTES, files: 1, fields: 0 },
+    limits: { fileSize: deps.config.uploads.maxBytes, files: 1, fields: 0 },
   })
   const logoRateLimiter = logoLimiter(deps.config.rateLimits.logosPerHour)
 

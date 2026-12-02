@@ -57,14 +57,20 @@ interface World extends Harness {
   readonly media: InMemoryMediaStore
 }
 
-const buildWorld = (rateLimits: Partial<HttpConfig['rateLimits']> = {}): World => {
+const buildWorld = (
+  rateLimits: Partial<HttpConfig['rateLimits']> = {},
+  uploads: Partial<HttpConfig['uploads']> = {},
+): World => {
   const media = new InMemoryMediaStore().forbidEnumeration('the logo routes')
   const images = new FakeImageProcessor().script('not-an-image', {
     probeError: DomainError.invalid('image.unsupportedFormat'),
   })
 
   const harness = buildHarness({
-    config: { rateLimits: { ...testHttpConfig().rateLimits, ...rateLimits } },
+    config: {
+      rateLimits: { ...testHttpConfig().rateLimits, ...rateLimits },
+      uploads: { ...testHttpConfig().uploads, ...uploads },
+    },
     routes: (app, deps, base) => {
       app.post('/sign-in/owner', signInAs({ userId: OWNER, email: 'hote@example.test' }))
       app.post('/sign-in/moderator', signInAs({ userId: MODERATOR, email: 'mod@example.test' }))
@@ -258,17 +264,23 @@ describe('the host logo routes', () => {
       expect(world.media.objectCount).toBe(0)
     })
 
+    it('accepts a photograph taken with a phone, which weighs several megabytes', async () => {
+      // A host with no logo file photographs one. 8 MB is a 12-megapixel JPEG; the old 2 MiB
+      // ceiling refused it before the pipeline could shrink it.
+      const response = await upload(await signedIn(world, 'owner'), Buffer.alloc(8_000_000, 0x61))
+
+      expect(response.status).toBe(200)
+      expect(world.media.objectCount).toBe(1)
+    })
+
     it('answers 413 for a file above the operator’s per-file ceiling, buffering no more of it', async () => {
-      const tiny = buildWorld()
-      // The logo route's own ceiling is 2 MiB, not the operator's per-file ceiling.
-      const response = await upload(
-        await signedIn(tiny, 'owner'),
-        Buffer.alloc(2 * 1024 * 1024 + 1, 0xff),
-      )
+      // An operator who set MAX_UPLOAD_BYTES to 5 MB: the logo is held to it, as a photograph is.
+      const strict = buildWorld({}, { maxBytes: 5_000_000 })
+      const response = await upload(await signedIn(strict, 'owner'), Buffer.alloc(5_000_001, 0xff))
 
       expect(response.status).toBe(413)
       expect(response.body.error.code).toBe('upload.tooLarge')
-      expect(tiny.media.objectCount).toBe(0)
+      expect(strict.media.objectCount).toBe(0)
     })
 
     it('refuses a moderator with 403 before buffering anything', async () => {
@@ -281,11 +293,11 @@ describe('the host logo routes', () => {
     it('refuses a moderator before the body is read: never a 413 from the parser, even for a file above the size limit', async () => {
       // The use case would refuse a moderator too, so the route's own guard is only visible in what
       // comes first: a body that is too large is a 413 from the parser if the parser ran at all.
-      // A server that answers before it has read a 2 MiB body may also reset the connection under the
-      // client's write, which is the same refusal seen from the socket.
+      // A server that answers before it has read a 25 MB body may also reset the connection under
+      // the client's write, which is the same refusal seen from the socket.
       const outcome = await upload(
         await signedIn(world, 'moderator'),
-        Buffer.alloc(2 * 1024 * 1024 + 1, 0xff),
+        Buffer.alloc(25_000_001, 0xff),
       ).then(
         (response) => response.status,
         (cause: { code?: string }) => cause.code,
