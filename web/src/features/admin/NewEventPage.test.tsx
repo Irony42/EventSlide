@@ -12,6 +12,7 @@ import {
   fakeApi,
   renderWithProviders,
 } from '../../testing/renderWithProviders'
+import { flushPromises } from '../../testing/flushPromises'
 import type { Api } from '../../lib/api/client'
 
 const WELCOME_PAGE = 'Écran de bienvenue'
@@ -55,7 +56,7 @@ describe('NewEventPage', () => {
     renderPage(fakeApi())
 
     await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Camille & Sacha')
-    await userEvent.type(screen.getByLabelText(fr.admin.slug), 'Fête des Voisins')
+    await userEvent.type(await screen.findByLabelText(fr.admin.slug), 'Fête des Voisins')
 
     expect(screen.getByText('/e/fete-des-voisins')).toBeVisible()
   })
@@ -68,7 +69,7 @@ describe('NewEventPage', () => {
 
     renderPage(api)
     await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Camille & Sacha')
-    await userEvent.type(screen.getByLabelText(fr.admin.slug), ' ')
+    await userEvent.type(await screen.findByLabelText(fr.admin.slug), ' ')
 
     expect(screen.getByText('/e/camille-sacha')).toBeVisible()
     expect(screen.queryByText(fr.admin.slugPreviewEmpty)).toBeNull()
@@ -96,7 +97,7 @@ describe('NewEventPage', () => {
 
     renderPage(api)
     await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Noces')
-    await userEvent.type(screen.getByLabelText(fr.admin.slug), 'Noces d’Or')
+    await userEvent.type(await screen.findByLabelText(fr.admin.slug), 'Noces d’Or')
     await userEvent.click(screen.getByRole('button', { name: fr.admin.create }))
 
     expect(api.createEvent).toHaveBeenCalledWith({
@@ -176,7 +177,7 @@ describe('NewEventPage', () => {
 
     renderPage(api)
     await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Séminaire')
-    await userEvent.type(screen.getByLabelText(fr.admin.slug), 'Séminaire 2026')
+    await userEvent.type(await screen.findByLabelText(fr.admin.slug), 'Séminaire 2026')
     await userEvent.click(
       screen.getByRole('radio', { name: new RegExp(fr.admin.templateNames.conference) }),
     )
@@ -223,13 +224,92 @@ describe('NewEventPage', () => {
   })
 })
 
+/**
+ * How the box addresses a new event (P4-09 / D-14), as `GET /api/about` states it. The hosted
+ * instance refuses an address the host typed (`400 event.customSlugNotAllowed`) and appends six
+ * random characters to the one it derives, so the form neither offers the field nor previews the
+ * bare name.
+ */
+describe('NewEventPage: the box’s address policy', () => {
+  const onBox = (customSlugs: boolean, slugSuffix: 'none' | 'random') => {
+    const about = anAbout()
+    return fakeApi({
+      about: vi.fn(async () =>
+        anAbout({ features: { ...about.features, customSlugs, slugSuffix } }),
+      ),
+    })
+  }
+
+  it('offers no address field on a box that refuses one, and sends no slug', async () => {
+    const api = onBox(false, 'none')
+
+    renderPage(api)
+    await waitFor(() => expect(api.about).toHaveBeenCalled())
+    await flushPromises()
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Camille & Sacha')
+
+    expect(screen.queryByLabelText(fr.admin.slug)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.create }))
+    expect(api.createEvent).toHaveBeenCalledWith({ name: 'Camille & Sacha', wallLanguage: 'fr' })
+  })
+
+  it('offers the field once the box says it takes one', async () => {
+    renderPage(onBox(true, 'none'))
+
+    expect(await screen.findByLabelText(fr.admin.slug)).toBeVisible()
+  })
+
+  it('previews the random ending the box will add, and says why', async () => {
+    const api = onBox(false, 'random')
+
+    renderPage(api)
+    await waitFor(() => expect(api.about).toHaveBeenCalled())
+    await flushPromises()
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Camille & Sacha')
+
+    const note = await screen.findByText(fr.admin.slugRandomSuffixNote)
+    expect(note).toBeVisible()
+    // Outside the live region: each keystroke re-announces the address, not this sentence too.
+    expect(note.closest('[aria-live]')).toBeNull()
+    expect(screen.getByText(/^\/e\/camille-sacha-/)).toHaveTextContent('/e/camille-sacha-······')
+  })
+
+  it('says nothing about a random ending while there is no address yet', async () => {
+    const api = onBox(false, 'random')
+
+    renderPage(api)
+    await waitFor(() => expect(api.about).toHaveBeenCalled())
+    await flushPromises()
+
+    expect(screen.getByText(fr.admin.slugPreviewEmpty)).toBeVisible()
+    expect(screen.queryByText(fr.admin.slugRandomSuffixNote)).toBeNull()
+  })
+
+  it('adds no random ending to an address the host typed, since the box keeps it as written', async () => {
+    renderPage(onBox(true, 'random'))
+
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Camille & Sacha')
+    await userEvent.type(await screen.findByLabelText(fr.admin.slug), 'Noces d’Or')
+
+    expect(screen.getByText('/e/noces-d-or')).toBeVisible()
+    expect(screen.queryByText(fr.admin.slugRandomSuffixNote)).toBeNull()
+  })
+})
+
 /** A client's limits on the new-event form (G2-16 / P3-17). */
 describe('NewEventPage: a client’s limits', () => {
   const onBox = (clients: ReturnType<typeof aClientLimits>[]) =>
     fakeApi({
       about: vi.fn(async () =>
         anAbout({
-          features: { siteAdmin: true, forgotPassword: false, hostMail: false, signup: 'off' },
+          features: {
+            siteAdmin: true,
+            forgotPassword: false,
+            hostMail: false,
+            signup: 'off',
+            customSlugs: true,
+            slugSuffix: 'none',
+          },
         }),
       ),
       myLimits: vi.fn(async () => ({ clients })),

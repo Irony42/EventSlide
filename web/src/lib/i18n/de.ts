@@ -1679,6 +1679,8 @@ export const de: UiText = {
     slugHint: 'Optional. Leer lassen, dann wird sie aus dem Namen abgeleitet.',
     slugPreviewLabel: 'Adresse für Ihre Gäste',
     slugPreviewEmpty: 'Geben Sie einen Namen ein, um die Adresse zu sehen.',
+    slugRandomSuffixNote:
+      'Sechs zufällige Zeichen beenden die Adresse, damit niemand sie erraten kann.',
     joinLink: 'Link für Ihre Gäste',
     printQr: 'QR-Code drucken',
     qrScanPrompt: 'Scannen Sie, um Ihre Fotos zu senden.',

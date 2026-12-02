@@ -148,7 +148,15 @@ export const anAbout = (overrides: Partial<About> = {}): About => ({
   license: 'AGPL-3.0-only',
   sourceUrl: 'https://git.example.org/me/eventslide/tree/v9.9.9-server',
   links: {},
-  features: { siteAdmin: false, forgotPassword: false, hostMail: false, signup: 'off' },
+  // A box that set nothing: the host may type an address, and none gets a random ending.
+  features: {
+    siteAdmin: false,
+    forgotPassword: false,
+    hostMail: false,
+    signup: 'off',
+    customSlugs: true,
+    slugSuffix: 'none',
+  },
   ...overrides,
 })
 

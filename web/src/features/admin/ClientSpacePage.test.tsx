@@ -43,7 +43,14 @@ const onBox = (limits: readonly ClientLimitsDto[], extra: Partial<Api> = {}) =>
   fakeApi({
     about: vi.fn(async () =>
       anAbout({
-        features: { siteAdmin: true, forgotPassword: false, hostMail: false, signup: 'off' },
+        features: {
+          siteAdmin: true,
+          forgotPassword: false,
+          hostMail: false,
+          signup: 'off',
+          customSlugs: true,
+          slugSuffix: 'none',
+        },
       }),
     ),
     myLimits: vi.fn(async () => ({ clients: limits })),

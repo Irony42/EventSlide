@@ -33,7 +33,14 @@ describe('useAbout: features.forgotPassword', () => {
   it('is on when the server says it can send mail', async () => {
     const { result } = aboutAnswering(
       anAbout({
-        features: { siteAdmin: false, forgotPassword: true, hostMail: false, signup: 'off' },
+        features: {
+          siteAdmin: false,
+          forgotPassword: true,
+          hostMail: false,
+          signup: 'off',
+          customSlugs: true,
+          slugSuffix: 'none',
+        },
       }),
     )
 
@@ -58,7 +65,14 @@ describe('useAbout: features.forgotPassword', () => {
   it('does not let one flag carry the other', async () => {
     const { result } = aboutAnswering(
       anAbout({
-        features: { siteAdmin: true, forgotPassword: false, hostMail: false, signup: 'off' },
+        features: {
+          siteAdmin: true,
+          forgotPassword: false,
+          hostMail: false,
+          signup: 'off',
+          customSlugs: true,
+          slugSuffix: 'none',
+        },
       }),
     )
 
@@ -127,6 +141,8 @@ describe('AboutProvider', () => {
       forgotPassword: false,
       signup: 'off',
       hostMail: false,
+      customSlugs: false,
+      slugSuffix: 'none',
     })
     expect(result.current.links).toEqual({})
   })
@@ -138,7 +154,14 @@ describe('the signup flag', () => {
     async (mode) => {
       const { result } = aboutAnswering(
         anAbout({
-          features: { siteAdmin: false, forgotPassword: false, hostMail: false, signup: mode },
+          features: {
+            siteAdmin: false,
+            forgotPassword: false,
+            hostMail: false,
+            signup: mode,
+            customSlugs: true,
+            slugSuffix: 'none',
+          },
         }),
       )
 
@@ -165,7 +188,14 @@ describe('the hostMail flag (spec 32)', () => {
   it('is on when the server says exactly true', async () => {
     const { result } = aboutAnswering(
       anAbout({
-        features: { siteAdmin: false, forgotPassword: true, hostMail: true, signup: 'off' },
+        features: {
+          siteAdmin: false,
+          forgotPassword: true,
+          hostMail: true,
+          signup: 'off',
+          customSlugs: true,
+          slugSuffix: 'none',
+        },
       }),
     )
 
@@ -181,5 +211,46 @@ describe('the hostMail flag (spec 32)', () => {
 
     await waitFor(() => expect(result.current.features.forgotPassword).toBe(true))
     expect(result.current.features.hostMail).toBe(false)
+  })
+})
+
+describe('the address flags (P4-09 / D-14)', () => {
+  it('reads what the server says: no field to type an address in, and a random ending', async () => {
+    const { result } = aboutAnswering(
+      anAbout({
+        features: {
+          siteAdmin: false,
+          forgotPassword: true,
+          hostMail: false,
+          signup: 'off',
+          customSlugs: false,
+          slugSuffix: 'random',
+        },
+      }),
+    )
+
+    await waitFor(() => expect(result.current.features.slugSuffix).toBe('random'))
+    expect(result.current.features.customSlugs).toBe(false)
+  })
+
+  it('offers the field when the server says exactly true', async () => {
+    const { result } = aboutAnswering(anAbout())
+
+    await waitFor(() => expect(result.current.features.customSlugs).toBe(true))
+    expect(result.current.features.slugSuffix).toBe('none')
+  })
+
+  it.each([
+    ['absent (a server that predates them)', { siteAdmin: false, forgotPassword: true }],
+    [
+      'of the wrong kind',
+      { siteAdmin: false, forgotPassword: true, customSlugs: 'true', slugSuffix: 'RANDOM' },
+    ],
+  ])('offers no field and previews no ending when they are %s', async (_name, features) => {
+    const { result } = aboutAnswering({ ...anAbout(), features } as unknown as About)
+
+    await waitFor(() => expect(result.current.features.forgotPassword).toBe(true))
+    expect(result.current.features.customSlugs).toBe(false)
+    expect(result.current.features.slugSuffix).toBe('none')
   })
 })

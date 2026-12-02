@@ -32,7 +32,14 @@ const operatorOnBoxWithoutConsole = () =>
   consoleApi({
     about: vi.fn(async () =>
       anAbout({
-        features: { siteAdmin: false, forgotPassword: false, hostMail: false, signup: 'off' },
+        features: {
+          siteAdmin: false,
+          forgotPassword: false,
+          hostMail: false,
+          signup: 'off',
+          customSlugs: true,
+          slugSuffix: 'none',
+        },
       }),
     ),
   })
@@ -129,7 +136,14 @@ describe('the console’s address', () => {
 
     answer(
       anAbout({
-        features: { siteAdmin: true, forgotPassword: false, hostMail: false, signup: 'off' },
+        features: {
+          siteAdmin: true,
+          forgotPassword: false,
+          hostMail: false,
+          signup: 'off',
+          customSlugs: true,
+          slugSuffix: 'none',
+        },
       }),
     )
 

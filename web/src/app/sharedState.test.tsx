@@ -83,7 +83,14 @@ describe('what is asked once', () => {
       session: vi.fn(async () => host()),
       about: vi.fn(async () =>
         anAbout({
-          features: { siteAdmin: true, forgotPassword: false, hostMail: false, signup: 'off' },
+          features: {
+            siteAdmin: true,
+            forgotPassword: false,
+            hostMail: false,
+            signup: 'off',
+            customSlugs: true,
+            slugSuffix: 'none',
+          },
         }),
       ),
     })
