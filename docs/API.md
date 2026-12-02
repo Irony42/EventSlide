@@ -4147,7 +4147,7 @@ an AVIF, a HEIF or a GIF is `400 image.unsupportedFormat`. It answers the full e
 | ------ | --------------------------- | ------------------------------------------------------------------------------------------ |
 | 400    | `upload.noFiles`            | no `file` part                                                                             |
 | 400    | `image.unsupportedFormat`   | `image.corrupt`                                                                            | `image.animated`                                                  | not one still PNG, JPEG or WebP |
-| 413    | `upload.tooLarge`           | above **2 MiB** on the wire (not `MAX_UPLOAD_BYTES`)                                       |
+| 413    | `upload.tooLarge`           | above `MAX_UPLOAD_BYTES` on the wire (25 MB by default), the venue photograph's ceiling    |
 | 413    | `photo.pixelBudgetExceeded` | `logo.tooLarge`                                                                            | header pixels over `MAX_IMAGE_PIXELS`; rendered file over 256 KiB |
 | 413    | `storage.boxFull`           | the disk guard                                                                             |
 | 429    | `rate.limited`              | more than ten logos an hour from one account (its own counter; `LOGO_RATE_LIMIT_PER_HOUR`) |
