@@ -20,6 +20,61 @@ In an entry:
   you set it, a new warning at boot, a default that is opt-in for now.
 - `### Deprecated` lists what a later major will remove.
 
+## [3.21.0] - 2026-12-02
+
+Everything merged to `main` after the tag `v3.20.0`: pull requests #597 to #609 (13 pull requests: the invitation page
+as #597, its practical information as #598 and #599, signup in one mail as #601 and #603, the preparation checklist and
+the dress rehearsal as #600 and #606 to #608, removing a photo from the screen as #602, #604 and #605, and a test fix
+as #609). This is a minor release about the days before the party: the invitation says more, an account opens with one
+mail, and a host can check everything, photo included, before the first guest arrives. Two migrations, 044 and 045,
+applied at start-up. No new setting.
+
+### Guests
+
+- **A warmer invitation page** (#597). The page a guest opens from an invitation reads like a card: the names, the date
+  and the place set out as on paper, and the "Will you be there?" block drawn as part of it.
+- **The programme and the practical information on the invitation** (#598, #599). When the host gives the moments of the
+  day a time and a place, the invitation shows a "Programme"; below the host's words, "Practical information" blocks
+  (dress code, where to stay, getting there and parking, children, gift list) with an optional link, shown as the
+  site's name. If the host asks for it, the address appears only after "I’m coming" (or "Maybe"), while replies are
+  open; once they close, everyone sees it.
+
+### Hosts and moderators
+
+- **Practical information and a programme** (#598, #599). On the "Invitations" page, the "Practical information" drawer
+  takes up to six blocks; in "Guests’ replies", each of "Several moments" gets a day, a time and a place; and "Show the
+  address only to guests who answer “I’m coming”" keeps the address of a link that circulates for the guests who reply.
+  The e-mail and the printed card keep the address.
+- **Signup in one mail** (#601, #603). On a box with `SIGNUP=open`, the page reached from the confirmation mail now asks
+  for a name and a password and opens the space at once ("Confirm and open my account"): no second mail to wait for.
+  "I would rather get a link by e-mail" keeps the old way; `review` mode is unchanged.
+- **A preparation checklist** (#600, #606, #607). A draft event's page shows "Preparation": choose the look, choose who
+  sees the photos first, print the QR code, open the wall on a screen, send a test photo, invite a moderator. Each line
+  is ticked by what the box saw happen, not by a click, and the card folds once everything is done or the event starts.
+- **"Test my event"** (#606, #608). A dress rehearsal: the host scans a one-time QR code with a phone, sends a photo,
+  sees it in moderation and on the wall, then confirms or abandons. The test photo and the test guest are never in the
+  gallery, the archive, the photo book, the statistics, Telegram or a notification, and are erased at the end, after 20
+  minutes, or when the event opens. A draft's wall exists only while a rehearsal is open. In a live event with automatic
+  publication, the host is warned that the test photo will be on the public wall.
+- **"Remove from screen"** (#602, #604, #605). The event page and the phone moderation console show the last four photos
+  on the wall, each with a "Remove" button: one tap takes it off every screen, with ten seconds to "Undo". On the wall,
+  for the owner, X hides the photo on screen and Z puts it back. Remove hides (the photo stays in the album); "Undo" does
+  nothing if someone else refused or hid the photo meanwhile.
+
+### Under the hood
+
+- A component test that failed on `main` once while green on its pull request no longer depends on the order of its
+  clean-up (#609).
+
+### Behaviour changes to check before upgrading
+
+- **Two migrations**: 044 (`guest_invites.practical_info` and `address_after_reply`) and 045 (the `event_preparation`
+  table, an `is_test` column on `photos` and `guests`, and the photo-digest index rebuilt to leave test photos out).
+  Nothing existing is rewritten. Back up before upgrading, as for any release.
+- **The confirmation mail of an `open` signup** now says to choose the password on the page; a link still in an inbox
+  from before the update opens the new form. Details in [docs/UPGRADING.md](docs/UPGRADING.md#upgrading-to-321).
+- **The wall of a draft event** answers only while a rehearsal is open; otherwise it is the same "not found" as before.
+
 ## [3.20.0] - 2026-11-30
 
 Everything merged to `main` after the tag `v3.19.0`: pull requests #584 to #586, #588, #589 and #591 to #595 (10 pull

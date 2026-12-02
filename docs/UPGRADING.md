@@ -1266,3 +1266,29 @@ applies **no migration** (the last is still 035) and adds no setting. Take the s
 - **The account menu entry is now "Security and e-mails"** and the page carries an "E-mails" section with the two switches (the guests' replies, the life of your events) and a sentence saying what is always sent. A box that writes to nobody (no relay, or `HOST_MAIL_NOTICES=off`) shows no section and, with no second-factor key either, no entry.
 - **The operator's acts can tell the host** (take-downs, the suspension, resumption and end of a client's engagement): the console's dialogs carry "Tell the host" (ticked) and "Reason for the host"; the operator routes (`POST /api/site/clients/:clientId/suspend` and the others) take the optional `notifyHost` and `hostReason` (absent `notifyHost` means yes, so **an existing script now writes to the host unless it sends `notifyHost: false`**). Needs a relay; no switch, `HOST_MAIL_NOTICES` does not stop it, and no link or guest content is in it. Set `OPERATOR_CONTACT_EMAIL` to give the host an address to answer.
 - **The operator can write to every host** (a change of terms, of a sub-processor, the end of the service): **migration 043** adds `host_announcements` and `host_announcement_deliveries`, the console gets an "Announcements" page (`/admin/site/announcements`: subject, text, optional https link, preview, number of accounts, confirmation with the second factor), and a route read and written at `/api/site/announcements` exists (the write answers `202`: nothing is sent yet, and the same words twice within ten minutes are refused). The mails go out by batches, a pass sending until `MAIL_FOLLOWUP_MAX_PER_DAY` refuses (a day that is full holds the rest back to the next) or two minutes are over, once per address, from the retention sweep. Needs a relay. The record of who was reached is erased 30 days after the end, the text after 365 days.
+
+## Upgrading to 3.21
+
+3.21.0 is a minor release: it breaks nothing the policy above promises to keep, so there is no `BREAKING` section. It applies **two migrations**, 044 `invite_practical_info` (two columns on `guest_invites`) and 045 `event_preparation` (a new table, an `is_test` column on `photos` and `guests`, and the photo-digest index rebuilt as a partial one); nothing existing is rewritten. It adds no setting. Back up before upgrading, as for any release. Take the steps of [Upgrading with Docker](#upgrading-with-docker), or [without](#without-docker), with `vX.Y.Z` as `v3.21.0`; the image is `ghcr.io/irony42/eventslide:3.21.0`.
+
+### Signup in one mail (spec 37, ADR 0021)
+
+- **Nothing to set.** On a box with `SIGNUP=open`, the page the confirmation mail leads to now takes a name and a password and opens the space in the same request; the invitation mail that used to follow is no longer sent on that path. The mail's text says so. `SIGNUP=review` and `SIGNUP=off` behave as before.
+- A confirmation link mailed before the update still works for its 24 hours and opens the new form. "I would rather get a link by e-mail" on that page keeps the old path (an invitation by mail).
+- `POST /api/signup/confirm/:token` takes an optional body; without one it behaves as in 3.20. See [docs/API.md](API.md).
+
+### The preparation checklist and the dress rehearsal (spec 38, ADR 0022)
+
+- **Nothing to set.** A draft event's page shows the "Preparation" checklist to its owner; its ticks come from what the box records (the wall seen on a screen for 15 seconds, the print dialog opened, the test photo served to the wall).
+- **A draft's wall is served only while a rehearsal is open**, without the join code, and answers the same `404` as before otherwise. The guests' photo feed never receives the test photo; only the wall display asks for it.
+- The test photo and the test guest are erased when the host confirms or abandons, after 20 minutes, when the event opens, and at start-up. A backup taken during a rehearsal carries them; the start-up sweep erases them after a restore.
+- The rehearsal guest gets its own short-lived cookie, `es_guest_test` (20 minutes); the usual `es_guest` is never touched.
+
+### Remove from the screen (spec 39)
+
+- **Nothing to set.** `PATCH /api/events/:slug/photos/:photoId/status` (and `POST /api/events/:slug/moderation/bulk`) accept an optional `ifStatus`: when the photo is no longer in that status the answer is `409 moderation.statusChanged` and nothing changes. The new "Undo" sends it, so it never republishes a photo someone else refused or hid. A script that does not send it behaves as before.
+- `GET /api/events/:slug/moderation?status=published&by=published` lists the published photos newest publication first.
+
+### Practical information on the invitation (spec 33, ADR 0020)
+
+- **Nothing to set.** Migration 044 adds the blocks and the "address only for those who come" switch; an invitation without them shows what it showed in 3.20.
