@@ -34,7 +34,7 @@ applied at start-up. No new setting.
 - **A warmer invitation page** (#597). The page a guest opens from an invitation reads like a card: the names, the date
   and the place set out as on paper, and the "Will you be there?" block drawn as part of it.
 - **The programme and the practical information on the invitation** (#598, #599). When the host gives the moments of the
-  day a time and a place, the invitation shows a "Programme"; below the host's words, "Practical information" blocks
+  day a time or a place, the invitation shows a "Programme"; below the host's words, "Practical information" blocks
   (dress code, where to stay, getting there and parking, children, gift list) with an optional link, shown as the
   site's name. If the host asks for it, the address appears only after "I’m coming" (or "Maybe"), while replies are
   open; once they close, everyone sees it.
@@ -50,7 +50,9 @@ applied at start-up. No new setting.
   "I would rather get a link by e-mail" keeps the old way; `review` mode is unchanged.
 - **A preparation checklist** (#600, #606, #607). A draft event's page shows "Preparation": choose the look, choose who
   sees the photos first, print the QR code, open the wall on a screen, send a test photo, invite a moderator. Each line
-  is ticked by what the box saw happen, not by a click, and the card folds once everything is done or the event starts.
+  is ticked from what the box knows (a changed look, a moderator who joined, the wall open on a screen, the test photo
+  shown on it) or by a click on "Keep this one" / "Keep this setting"; the card folds once everything is done or the
+  event starts.
 - **"Test my event"** (#606, #608). A dress rehearsal: the host scans a one-time QR code with a phone, sends a photo,
   sees it in moderation and on the wall, then confirms or abandons. The test photo and the test guest are never in the
   gallery, the archive, the photo book, the statistics, Telegram or a notification, and are erased at the end, after 20
@@ -58,7 +60,7 @@ applied at start-up. No new setting.
   publication, the host is warned that the test photo will be on the public wall.
 - **"Remove from screen"** (#602, #604, #605). The event page and the phone moderation console show the last four photos
   on the wall, each with a "Remove" button: one tap takes it off every screen, with ten seconds to "Undo". On the wall,
-  for the owner, X hides the photo on screen and Z puts it back. Remove hides (the photo stays in the album); "Undo" does
+  for the owner, X hides the photo on screen and Z puts it back within ten seconds. Remove hides (the photo stays in the album); "Undo" does
   nothing if someone else refused or hid the photo meanwhile.
 
 ### Under the hood

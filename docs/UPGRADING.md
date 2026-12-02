@@ -1279,14 +1279,14 @@ applies **no migration** (the last is still 035) and adds no setting. Take the s
 
 ### The preparation checklist and the dress rehearsal (spec 38, ADR 0022)
 
-- **Nothing to set.** A draft event's page shows the "Preparation" checklist to its owner; its ticks come from what the box records (the wall seen on a screen for 15 seconds, the print dialog opened, the test photo served to the wall).
+- **Nothing to set.** A draft event's page shows the "Preparation" checklist to its owner; its ticks come from what the box records (a changed look, a moderator who joined, the wall seen on a screen for 15 seconds, the test photo served to the wall) or from what the page reports (the print dialog opened, "Keep this one", "Keep this setting").
 - **A draft's wall is served only while a rehearsal is open**, without the join code, and answers the same `404` as before otherwise. The guests' photo feed never receives the test photo; only the wall display asks for it.
 - The test photo and the test guest are erased when the host confirms or abandons, after 20 minutes, when the event opens, and at start-up. A backup taken during a rehearsal carries them; the start-up sweep erases them after a restore.
 - The rehearsal guest gets its own short-lived cookie, `es_guest_test` (20 minutes); the usual `es_guest` is never touched.
 
 ### Remove from the screen (spec 39)
 
-- **Nothing to set.** `PATCH /api/events/:slug/photos/:photoId/status` (and `POST /api/events/:slug/moderation/bulk`) accept an optional `ifStatus`: when the photo is no longer in that status the answer is `409 moderation.statusChanged` and nothing changes. The new "Undo" sends it, so it never republishes a photo someone else refused or hid. A script that does not send it behaves as before.
+- **Nothing to set.** `PATCH /api/events/:slug/photos/:photoId/status` accepts an optional `ifStatus`: when the photo is no longer in that status the answer is `409 moderation.statusChanged` and nothing changes. The new "Undo" sends it, so it never republishes a photo someone else refused or hid. A script that does not send it behaves as before.
 - `GET /api/events/:slug/moderation?status=published&by=published` lists the published photos newest publication first.
 
 ### Practical information on the invitation (spec 33, ADR 0020)
