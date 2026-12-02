@@ -15,7 +15,13 @@ import { useWallKeyboard } from './useWallKeyboard'
  * The probe renders what the wall was asked to do, so every assertion is about the
  * hook's output rather than about a spy.
  */
-function Probe({ withPanel = false }: { readonly withPanel?: boolean }) {
+function Probe({
+  withPanel = false,
+  withRemoval = false,
+}: {
+  readonly withPanel?: boolean
+  readonly withRemoval?: boolean
+}) {
   const [done, setDone] = useState<readonly string[]>([])
   const record = (action: string) => setDone((previous) => [...previous, action])
 
@@ -29,6 +35,9 @@ function Probe({ withPanel = false }: { readonly withPanel?: boolean }) {
     onToggleQr: () => record('qr'),
     ...(withPanel ? { onOpenPanel: () => record('réglages') } : {}),
     onActivateSound: () => record('son'),
+    ...(withRemoval
+      ? { onRemoveCurrent: () => record('retrait'), onUndoRemoval: () => record('annulation') }
+      : {}),
   })
 
   return (
@@ -43,6 +52,25 @@ function Probe({ withPanel = false }: { readonly withPanel?: boolean }) {
 const asked = (): HTMLElement => screen.getByText(/^demandé /)
 
 describe('useWallKeyboard', () => {
+  it('maps X and Z to the removal and its undo when the wall gave them', async () => {
+    render(<Probe withRemoval />)
+    await userEvent.keyboard('xZ')
+    expect(asked()).toHaveTextContent('demandé retrait, annulation')
+  })
+
+  it('ignores a repeat of X and Z: a held key removes one photo, not the next ones', async () => {
+    render(<Probe withRemoval />)
+    await userEvent.keyboard('{x>2/}')
+    expect(asked()).toHaveTextContent('demandé retrait')
+    expect(asked().textContent).not.toMatch(/retrait, retrait/)
+  })
+
+  it('leaves X and Z alone when the wall gave no removal (not the owner)', async () => {
+    render(<Probe />)
+    await userEvent.keyboard('xz')
+    expect(asked()).toHaveTextContent('demandé rien')
+  })
+
   it.each([
     { key: ' ', name: 'the space bar', action: 'pause' },
     { key: '{ArrowRight}', name: 'the right arrow', action: 'pas 1' },

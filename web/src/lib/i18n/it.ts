@@ -4489,5 +4489,7 @@ export const it: UiText = {
     rejectBody:
       'La foto esce dall’album, dal libro e dall’archivio, e l’autore la vede come «Non selezionata». Non si può annullare.',
     rejectConfirm: 'Rifiuta la foto',
+    wallRemoved: 'Foto rimossa · Z per annullare',
+    wallKeys: 'X rimuove la foto sullo schermo, Z annulla la rimozione per 10 secondi.',
   },
 }
