@@ -844,7 +844,6 @@ const ENDPOINTS: readonly EndpointCase[] = [
     name: 'featureWallPhoto',
     verb: 'put',
     path: `/api/events/${SLUG}/wall-remote/featured`,
-    body: { photoId: 'photo-1', seconds: 30 },
     invoke: (client) => client.featureWallPhoto(SLUG, { photoId: 'photo-1', seconds: 30 }),
   },
   {
