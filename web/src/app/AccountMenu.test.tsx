@@ -395,7 +395,16 @@ describe('AccountMenu: erasing one’s own account', () => {
         user: aSessionUser({ canOperateSite }),
       })),
       about: vi.fn(async () =>
-        anAbout({ features: { siteAdmin, forgotPassword: false, hostMail: false, signup: 'off' } }),
+        anAbout({
+          features: {
+            siteAdmin,
+            forgotPassword: false,
+            hostMail: false,
+            signup: 'off',
+            customSlugs: true,
+            slugSuffix: 'none',
+          },
+        }),
       ),
     })
 
@@ -433,7 +442,16 @@ describe('AccountMenu: the client space', () => {
   const onBox = (clients: ReturnType<typeof aClientLimits>[], siteAdmin = true) =>
     signedIn({
       about: vi.fn(async () =>
-        anAbout({ features: { siteAdmin, forgotPassword: false, hostMail: false, signup: 'off' } }),
+        anAbout({
+          features: {
+            siteAdmin,
+            forgotPassword: false,
+            hostMail: false,
+            signup: 'off',
+            customSlugs: true,
+            slugSuffix: 'none',
+          },
+        }),
       ),
       myLimits: vi.fn(async () => ({ clients })),
     })
@@ -470,7 +488,14 @@ describe('AccountMenu: the client space', () => {
     const api = fakeApi({
       about: vi.fn(async () =>
         anAbout({
-          features: { siteAdmin: true, forgotPassword: false, hostMail: false, signup: 'off' },
+          features: {
+            siteAdmin: true,
+            forgotPassword: false,
+            hostMail: false,
+            signup: 'off',
+            customSlugs: true,
+            slugSuffix: 'none',
+          },
         }),
       ),
       myLimits: vi.fn(async () => ({ clients: [aClientLimits()] })),
@@ -546,7 +571,14 @@ describe('AccountMenu: security, the current page and a forced password change',
       {
         about: vi.fn(async () =>
           anAbout({
-            features: { siteAdmin: false, forgotPassword: false, hostMail: true, signup: 'off' },
+            features: {
+              siteAdmin: false,
+              forgotPassword: false,
+              hostMail: true,
+              signup: 'off',
+              customSlugs: true,
+              slugSuffix: 'none',
+            },
           }),
         ),
       },
@@ -581,7 +613,14 @@ describe('AccountMenu: security, the current page and a forced password change',
         {
           about: vi.fn(async () =>
             anAbout({
-              features: { siteAdmin: true, forgotPassword: false, hostMail: false, signup: 'off' },
+              features: {
+                siteAdmin: true,
+                forgotPassword: false,
+                hostMail: false,
+                signup: 'off',
+                customSlugs: true,
+                slugSuffix: 'none',
+              },
             }),
           ),
         },
@@ -633,7 +672,14 @@ describe('AccountMenu: security, the current page and a forced password change',
         {
           about: vi.fn(async () =>
             anAbout({
-              features: { siteAdmin: true, forgotPassword: false, hostMail: false, signup: 'off' },
+              features: {
+                siteAdmin: true,
+                forgotPassword: false,
+                hostMail: false,
+                signup: 'off',
+                customSlugs: true,
+                slugSuffix: 'none',
+              },
             }),
           ),
         },

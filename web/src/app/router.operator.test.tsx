@@ -224,7 +224,14 @@ describe('the pages a link opens', () => {
     const api = fakeApi({
       about: vi.fn(async () =>
         anAbout({
-          features: { siteAdmin: false, forgotPassword: true, hostMail: false, signup: 'off' },
+          features: {
+            siteAdmin: false,
+            forgotPassword: true,
+            hostMail: false,
+            signup: 'off',
+            customSlugs: true,
+            slugSuffix: 'none',
+          },
         }),
       ),
     })
@@ -238,7 +245,14 @@ describe('the pages a link opens', () => {
     const api = fakeApi({
       about: vi.fn(async () =>
         anAbout({
-          features: { siteAdmin: false, forgotPassword: false, hostMail: false, signup: 'off' },
+          features: {
+            siteAdmin: false,
+            forgotPassword: false,
+            hostMail: false,
+            signup: 'off',
+            customSlugs: true,
+            slugSuffix: 'none',
+          },
         }),
       ),
     })

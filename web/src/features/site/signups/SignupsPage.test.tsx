@@ -47,7 +47,14 @@ const withSignups = (
   return consoleApi({
     about: vi.fn(async () =>
       anAbout({
-        features: { siteAdmin: true, forgotPassword: false, hostMail: false, signup: mode },
+        features: {
+          siteAdmin: true,
+          forgotPassword: false,
+          hostMail: false,
+          signup: mode,
+          customSlugs: true,
+          slugSuffix: 'none',
+        },
       }),
     ),
     siteSignups: vi.fn(async (status: SiteSignupStatus): Promise<SiteSignupPageDto> => ({

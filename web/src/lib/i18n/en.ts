@@ -1593,6 +1593,7 @@ export const en: UiText = {
     slugHint: 'Optional. Leave it empty to derive it from the name.',
     slugPreviewLabel: 'Address for your guests',
     slugPreviewEmpty: 'Type a name to see the address.',
+    slugRandomSuffixNote: 'Six random characters end the address, so that nobody can guess it.',
     joinLink: 'Link for your guests',
     printQr: 'Print the QR code',
     qrScanPrompt: 'Scan to send your photos.',

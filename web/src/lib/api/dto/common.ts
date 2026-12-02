@@ -168,9 +168,22 @@ export interface AboutFeatures {
    * when this is `true`. Read as `false` for a server that does not say.
    */
   readonly hostMail: boolean
+  /**
+   * `ALLOW_CUSTOM_SLUGS`: a host may type the event's address. When `false` the server refuses a create
+   * that sends one (`400 event.customSlugNotAllowed`), so the creation form does not offer the field.
+   * Read as `false` for a server that does not say: the form then sends no slug, which always works.
+   */
+  readonly customSlugs: boolean
+  /**
+   * `EVENT_SLUG_SUFFIX`: whether the server appends six random characters to an address derived from
+   * the name. The creation form's preview shows that ending. Read as `none` for a server that does not say.
+   */
+  readonly slugSuffix: SlugSuffixMode
 }
 /** The three values of `SIGNUP`, as `GET /api/about` words them. */
 export type SignupMode = 'off' | 'review' | 'open'
+/** The two values of `EVENT_SLUG_SUFFIX`, as `GET /api/about` words them. */
+export type SlugSuffixMode = 'none' | 'random'
 /**
  * The operator's optional links, each present only when the operator set it (roadmap
  * G4-02). Mirrors `AboutLinksDto` on the server. A donation buys no counterpart, so

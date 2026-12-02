@@ -13,7 +13,14 @@
 /** Published by `Slug` on the server. Here only to bound the preview, never to validate. */
 export const SLUG_MAX_LENGTH = 64
 
-export const slugify = (raw: string): string =>
+/**
+ * `-` plus the six random characters `EVENT_SLUG_SUFFIX=random` appends (`SUFFIX_WIDTH` in the
+ * domain): the server folds the name into `SLUG_MAX_LENGTH - SLUG_SUFFIX_WIDTH` characters first,
+ * so the preview does the same.
+ */
+export const SLUG_SUFFIX_WIDTH = 7
+
+export const slugify = (raw: string, maxLength: number = SLUG_MAX_LENGTH): string =>
   raw
     .normalize('NFD')
     // Strip the combining marks NFD just separated: "Camille & Sacha à Lyon" keeps its
@@ -22,5 +29,5 @@ export const slugify = (raw: string): string =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, SLUG_MAX_LENGTH)
+    .slice(0, maxLength)
     .replace(/-+$/g, '')

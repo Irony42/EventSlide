@@ -1635,6 +1635,8 @@ export const fr = {
     slugHint: 'Facultatif. Laissez vide pour la déduire du nom.',
     slugPreviewLabel: 'Adresse pour vos invités',
     slugPreviewEmpty: 'Saisissez un nom pour voir l’adresse.',
+    slugRandomSuffixNote:
+      'Six caractères tirés au hasard terminent l’adresse, pour qu’elle ne se devine pas.',
     joinLink: 'Lien pour vos invités',
     printQr: 'Imprimer le QR code',
     qrScanPrompt: 'Scannez pour envoyer vos photos.',
