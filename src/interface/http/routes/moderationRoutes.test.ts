@@ -268,6 +268,7 @@ const usecasesFor = (
     getGuestChecklist: notWired,
     getPreparation: notWired,
     acknowledgePreparation: notWired,
+    retractPreparation: notWired,
     setPreparationDismissed: notWired,
     markWallSeen: async () => undefined,
     startTestSession: notWired,

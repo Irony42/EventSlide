@@ -34,6 +34,7 @@ export const preparationRepositoryContract = (
         wallSeenAt: null,
         testWallServedAt: null,
         dismissedAt: null,
+        invitationsDeclinedAt: null,
       })
     })
 
@@ -42,9 +43,28 @@ export const preparationRepositoryContract = (
       ['moderation', 'moderationAckAt'],
       ['print', 'printOpenedAt'],
       ['wall', 'wallSeenAt'],
+      ['invitations', 'invitationsDeclinedAt'],
     ] as const)('records the date of the %s fact', async (fact, field) => {
       await repository.acknowledge(EVENT, fact, AT)
       expect((await repository.find(EVENT))[field]).toEqual(AT)
+    })
+
+    it('takes the no-invitation agreement back, and only that one', async () => {
+      await repository.acknowledge(EVENT, 'invitations', AT)
+      await repository.acknowledge(EVENT, 'print', AT)
+      await repository.retract(EVENT, 'invitations')
+      const record = await repository.find(EVENT)
+      expect(record.invitationsDeclinedAt).toBeNull()
+      expect(record.printOpenedAt).toEqual(AT)
+      await repository.acknowledge(EVENT, 'invitations', atPlus(9))
+      expect((await repository.find(EVENT)).invitationsDeclinedAt).toEqual(atPlus(9))
+    })
+
+    it('retracts nothing for an event with no row, nor for another event', async () => {
+      await repository.acknowledge(EVENT, 'invitations', AT)
+      await repository.retract(OTHER, 'invitations')
+      expect((await repository.find(EVENT)).invitationsDeclinedAt).toEqual(AT)
+      expect((await repository.find(OTHER)).invitationsDeclinedAt).toBeNull()
     })
 
     it('keeps the first date of a fact', async () => {

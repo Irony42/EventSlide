@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_EVENT_THEME } from '../events/eventTheme'
 import {
   appearanceDiffersFromDefault,
+  DAY_OF_ADVISED_DAYS_BEFORE,
+  INVITE_ADVISED_DAYS_BEFORE,
   isAcknowledgeableKey,
+  isRetractableKey,
   preparationView,
   type PreparationFacts,
   type PreparationKey,
@@ -10,6 +13,7 @@ import {
 
 const NOW = new Date('2026-12-02T18:00:00.000Z')
 const EARLIER = new Date('2026-12-02T17:00:00.000Z')
+const DAY = 24 * 60 * 60 * 1000
 const LATER = new Date('2026-12-03T18:00:00.000Z')
 
 const facts = (overrides: Partial<PreparationFacts> = {}): PreparationFacts => ({
@@ -26,30 +30,57 @@ const facts = (overrides: Partial<PreparationFacts> = {}): PreparationFacts => (
   testWallServedAt: null,
   hasOtherModerator: false,
   dismissedAt: null,
+  invitationEnabled: false,
+  invitationsDeclinedAt: null,
+  hasGuestList: false,
   ...overrides,
 })
 
 const stateOf = (view: ReturnType<typeof preparationView>, key: PreparationKey) =>
   view.items.find((item) => item.key === key)
 
+const ALL_REQUIRED: Partial<PreparationFacts> = {
+  appearanceAckAt: EARLIER,
+  moderationAckAt: EARLIER,
+  printOpenedAt: EARLIER,
+  testWallServedAt: EARLIER,
+  invitationEnabled: true,
+}
+
+const groupOf = (view: ReturnType<typeof preparationView>, key: string) =>
+  view.groups.find((group) => group.key === key)
+
 describe('preparationView', () => {
-  it('lists the lines in the order the host does things', () => {
-    expect(preparationView(facts()).items.map((item) => item.key)).toEqual([
-      'appearance',
-      'moderation',
-      'print',
-      'wall',
-      'test',
-      'moderator',
+  it('lists the lines in the order the host does things, each in its group', () => {
+    const items = preparationView(facts()).items
+    expect(items.map((item) => [item.key, item.group])).toEqual([
+      ['schedule', 'essentials'],
+      ['appearance', 'essentials'],
+      ['moderation', 'essentials'],
+      ['invitations', 'invite'],
+      ['rsvps', 'invite'],
+      ['print', 'dayOf'],
+      ['rehearsal', 'dayOf'],
+      ['moderator', 'dayOf'],
     ])
   })
 
-  it('has nothing ticked for an event nobody has touched', () => {
+  it('has only the schedule ticked for an event that has a start and nothing else', () => {
     const view = preparationView(facts())
-    expect(view.doneCount).toBe(0)
-    expect(view.requiredCount).toBe(5)
+    expect(view.doneCount).toBe(1)
+    expect(view.requiredCount).toBe(6)
     expect(view.allDone).toBe(false)
-    expect(view.items.every((item) => item.state !== 'done')).toBe(true)
+  })
+
+  it('ticks the schedule from the start date alone, with no date of its own', () => {
+    expect(stateOf(preparationView(facts({ startsAt: null })), 'schedule')).toMatchObject({
+      state: 'todo',
+      doneAt: null,
+    })
+    expect(stateOf(preparationView(facts()), 'schedule')).toMatchObject({
+      state: 'done',
+      doneAt: null,
+    })
   })
 
   it('ticks the appearance from the host agreeing, with the date', () => {
@@ -68,20 +99,77 @@ describe('preparationView', () => {
     )
   })
 
-  it('ticks the moderation from the agreement, the printing and the wall from their dates', () => {
-    const view = preparationView(
-      facts({ moderationAckAt: EARLIER, printOpenedAt: EARLIER, wallSeenAt: NOW }),
-    )
+  it('ticks the moderation and the printing from their dates', () => {
+    const view = preparationView(facts({ moderationAckAt: EARLIER, printOpenedAt: EARLIER }))
     expect(stateOf(view, 'moderation')).toMatchObject({ state: 'done', doneAt: EARLIER })
     expect(stateOf(view, 'print')).toMatchObject({ state: 'done', doneAt: EARLIER })
-    expect(stateOf(view, 'wall')).toMatchObject({ state: 'done', doneAt: NOW })
+  })
+
+  it('ticks the invitations from the invitation being on, with no date', () => {
+    expect(stateOf(preparationView(facts()), 'invitations')).toMatchObject({
+      state: 'todo',
+      optional: false,
+    })
+    expect(
+      stateOf(preparationView(facts({ invitationEnabled: true })), 'invitations'),
+    ).toMatchObject({ state: 'done', doneAt: null })
+  })
+
+  it('ticks the invitations from the agreement "no invitation", with its date', () => {
+    const item = stateOf(preparationView(facts({ invitationsDeclinedAt: EARLIER })), 'invitations')
+    expect(item).toMatchObject({ state: 'done', doneAt: EARLIER, declinedAt: EARLIER })
+  })
+
+  it('reports the agreement on the line even when the invitation is on', () => {
+    const item = stateOf(
+      preparationView(facts({ invitationEnabled: true, invitationsDeclinedAt: EARLIER })),
+      'invitations',
+    )
+    expect(item).toMatchObject({ state: 'done', doneAt: null, declinedAt: EARLIER })
+  })
+
+  it('reports no agreement when none was given', () => {
+    expect(stateOf(preparationView(facts()), 'invitations')?.declinedAt).toBeNull()
+  })
+
+  it('hides the replies until the invitation is on', () => {
+    expect(stateOf(preparationView(facts()), 'rsvps')).toMatchObject({
+      state: 'hidden',
+      optional: true,
+    })
+  })
+
+  it('hides the replies while the invitation is off, even if "no invitation" was agreed or a guest list exists', () => {
+    const view = preparationView(facts({ invitationsDeclinedAt: EARLIER, hasGuestList: true }))
+    expect(stateOf(view, 'rsvps')?.state).toBe('hidden')
+  })
+
+  it('shows the replies when the invitation is on: a switched-on invitation wins over "no invitation"', () => {
+    const view = preparationView(facts({ invitationEnabled: true, invitationsDeclinedAt: EARLIER }))
+    expect(stateOf(view, 'rsvps')).toMatchObject({ state: 'todo', optional: true })
+  })
+
+  it('offers the replies as optional once the invitation is on, and ticks them from a guest list', () => {
+    const todo = stateOf(preparationView(facts({ invitationEnabled: true })), 'rsvps')
+    expect(todo).toMatchObject({ state: 'todo', optional: true })
+    const done = stateOf(
+      preparationView(facts({ invitationEnabled: true, hasGuestList: true })),
+      'rsvps',
+    )
+    expect(done).toMatchObject({ state: 'done', doneAt: null })
   })
 
   it('ticks the rehearsal from the date the wall served its photograph, which outlives the erasure', () => {
-    const todo = stateOf(preparationView(facts()), 'test')
+    const todo = stateOf(preparationView(facts()), 'rehearsal')
     expect(todo).toMatchObject({ state: 'todo', optional: false })
-    const done = stateOf(preparationView(facts({ testWallServedAt: NOW })), 'test')
+    const done = stateOf(preparationView(facts({ testWallServedAt: NOW })), 'rehearsal')
     expect(done).toMatchObject({ state: 'done', doneAt: NOW })
+  })
+
+  it('carries the wall seen as a sub-fact of the rehearsal, ticking nothing alone', () => {
+    const view = preparationView(facts({ wallSeenAt: EARLIER }))
+    expect(stateOf(view, 'rehearsal')).toMatchObject({ state: 'todo', wallSeenAt: EARLIER })
+    expect(stateOf(preparationView(facts()), 'rehearsal')?.wallSeenAt).toBeNull()
   })
 
   it('offers the moderator line as optional, and ticks it from another member', () => {
@@ -97,18 +185,10 @@ describe('preparationView', () => {
     )
   })
 
-  it('counts only the required lines, so the optional one never blocks the end', () => {
-    const view = preparationView(
-      facts({
-        appearanceAckAt: EARLIER,
-        moderationAckAt: EARLIER,
-        printOpenedAt: EARLIER,
-        wallSeenAt: EARLIER,
-        testWallServedAt: EARLIER,
-      }),
-    )
-    expect(view.doneCount).toBe(5)
-    expect(view.requiredCount).toBe(5)
+  it('counts only the required lines, so the optional ones never block the end', () => {
+    const view = preparationView(facts(ALL_REQUIRED))
+    expect(view.doneCount).toBe(6)
+    expect(view.requiredCount).toBe(6)
     expect(view.allDone).toBe(true)
   })
 
@@ -118,16 +198,7 @@ describe('preparationView', () => {
   })
 
   it('folds once everything required is done', () => {
-    const view = preparationView(
-      facts({
-        appearanceAckAt: EARLIER,
-        moderationAckAt: EARLIER,
-        printOpenedAt: EARLIER,
-        wallSeenAt: EARLIER,
-        testWallServedAt: EARLIER,
-      }),
-    )
-    expect(view.collapsed).toBe(true)
+    expect(preparationView(facts(ALL_REQUIRED)).collapsed).toBe(true)
   })
 
   it('folds when the start time has passed, even with lines left', () => {
@@ -142,6 +213,98 @@ describe('preparationView', () => {
   it('says whether the host hid it', () => {
     expect(preparationView(facts()).dismissed).toBe(false)
     expect(preparationView(facts({ dismissedAt: EARLIER })).dismissed).toBe(true)
+  })
+
+  describe('nextKey', () => {
+    it('is the first required line to do, in the order of the list', () => {
+      expect(preparationView(facts({ startsAt: null })).nextKey).toBe('schedule')
+      expect(preparationView(facts()).nextKey).toBe('appearance')
+      expect(preparationView(facts({ appearanceAckAt: EARLIER })).nextKey).toBe('moderation')
+    })
+
+    it('prefers a required line to do over an optional one that comes before it', () => {
+      // The replies (optional) come before the printing (required): the printing is next.
+      const view = preparationView(
+        facts({ appearanceAckAt: EARLIER, moderationAckAt: EARLIER, invitationEnabled: true }),
+      )
+      expect(view.nextKey).toBe('print')
+    })
+
+    it('falls back on the first optional line to do once the required ones are done', () => {
+      expect(preparationView(facts(ALL_REQUIRED)).nextKey).toBe('rsvps')
+      expect(preparationView(facts({ ...ALL_REQUIRED, hasGuestList: true })).nextKey).toBe(
+        'moderator',
+      )
+    })
+
+    it('is null when nothing is left to do, hidden lines not counting', () => {
+      const view = preparationView(
+        facts({ ...ALL_REQUIRED, hasGuestList: true, hasOtherModerator: true }),
+      )
+      expect(view.nextKey).toBeNull()
+      const declined = preparationView(
+        facts({
+          ...ALL_REQUIRED,
+          invitationEnabled: false,
+          invitationsDeclinedAt: EARLIER,
+          moderation: 'auto',
+        }),
+      )
+      expect(declined.nextKey).toBeNull()
+    })
+  })
+
+  describe('groups', () => {
+    it('lists the three groups in order', () => {
+      expect(preparationView(facts()).groups.map((group) => group.key)).toEqual([
+        'essentials',
+        'invite',
+        'dayOf',
+      ])
+    })
+
+    it('dates the groups from the start, with named constants', () => {
+      expect(INVITE_ADVISED_DAYS_BEFORE).toBe(42)
+      expect(DAY_OF_ADVISED_DAYS_BEFORE).toBe(7)
+      const view = preparationView(facts())
+      expect(groupOf(view, 'essentials')?.advisedFrom).toBeNull()
+      expect(groupOf(view, 'invite')?.advisedFrom).toEqual(new Date(LATER.getTime() - 42 * DAY))
+      expect(groupOf(view, 'dayOf')?.advisedFrom).toEqual(new Date(LATER.getTime() - 7 * DAY))
+    })
+
+    it('has no date for a group without a start', () => {
+      const view = preparationView(facts({ startsAt: null }))
+      expect(view.groups.map((group) => group.advisedFrom)).toEqual([null, null, null])
+      expect(view.groups.map((group) => group.advisedNow)).toEqual([true, false, false])
+    })
+
+    it('advises the essentials at once while one is to do, and no more once done', () => {
+      expect(groupOf(preparationView(facts()), 'essentials')?.advisedNow).toBe(true)
+      const done = preparationView(facts({ appearanceAckAt: EARLIER, moderationAckAt: EARLIER }))
+      expect(groupOf(done, 'essentials')?.advisedNow).toBe(false)
+    })
+
+    it('advises the invitations from 42 days before, to the millisecond', () => {
+      const edge = LATER.getTime() - 42 * DAY
+      const at = (now: number) =>
+        groupOf(preparationView(facts({ now: new Date(now) })), 'invite')?.advisedNow
+      expect(at(edge - 1)).toBe(false)
+      expect(at(edge)).toBe(true)
+    })
+
+    it('advises the day-of group from 7 days before, to the millisecond', () => {
+      const edge = LATER.getTime() - 7 * DAY
+      const at = (now: number) =>
+        groupOf(preparationView(facts({ now: new Date(now) })), 'dayOf')?.advisedNow
+      expect(at(edge - 1)).toBe(false)
+      expect(at(edge)).toBe(true)
+    })
+
+    it('does not advise a group whose required lines are all done, optional ones aside', () => {
+      const view = preparationView(facts({ ...ALL_REQUIRED, now: new Date(LATER.getTime() - DAY) }))
+      expect(groupOf(view, 'invite')?.advisedNow).toBe(false)
+      expect(groupOf(view, 'dayOf')?.advisedNow).toBe(false)
+    })
   })
 })
 
@@ -176,10 +339,22 @@ describe('appearanceDiffersFromDefault', () => {
 })
 
 describe('isAcknowledgeableKey', () => {
-  it('accepts the three a host may state and refuses the wall and the rest', () => {
-    expect(['appearance', 'moderation', 'print'].every(isAcknowledgeableKey)).toBe(true)
+  it('accepts the four a host may state and refuses the wall and the rest', () => {
+    expect(['appearance', 'moderation', 'print', 'invitations'].every(isAcknowledgeableKey)).toBe(
+      true,
+    )
     expect(isAcknowledgeableKey('wall')).toBe(false)
+    expect(isAcknowledgeableKey('rehearsal')).toBe(false)
     expect(isAcknowledgeableKey('moderator')).toBe(false)
     expect(isAcknowledgeableKey(3)).toBe(false)
+  })
+})
+
+describe('isRetractableKey', () => {
+  it('accepts the no-invitation agreement alone', () => {
+    expect(isRetractableKey('invitations')).toBe(true)
+    expect(isRetractableKey('print')).toBe(false)
+    expect(isRetractableKey('appearance')).toBe(false)
+    expect(isRetractableKey(undefined)).toBe(false)
   })
 })

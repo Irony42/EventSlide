@@ -1,4 +1,5 @@
 import { makeAcknowledgePreparation } from '../application/usecases/preparation/acknowledgePreparation'
+import { makeRetractPreparation } from '../application/usecases/preparation/retractPreparation'
 import { makeGetPreparation } from '../application/usecases/preparation/getPreparation'
 import { makeEndTestSession } from '../application/usecases/preparation/endTestSession'
 import { makeEraseTestSession } from '../application/usecases/preparation/eraseTestSession'
@@ -182,6 +183,9 @@ export const eventsUseCases = (
     memberships: adapters.memberships,
     preparation: adapters.preparation,
     photos: adapters.photos,
+    guestInvites: adapters.guestInvites,
+    households: adapters.guestHouseholds,
+    rsvps: adapters.guestRsvps,
     clock: adapters.clock,
   }),
   startTestSession: makeStartTestSession({
@@ -211,6 +215,11 @@ export const eventsUseCases = (
     memberships: adapters.memberships,
     preparation: adapters.preparation,
     clock: adapters.clock,
+  }),
+  retractPreparation: makeRetractPreparation({
+    events: adapters.events,
+    memberships: adapters.memberships,
+    preparation: adapters.preparation,
   }),
   setPreparationDismissed: makeSetPreparationDismissed({
     events: adapters.events,

@@ -3,41 +3,76 @@ import type { ModerationMode } from '../events/eventSettings'
 import type { EventStatus } from '../events/eventStatus'
 
 /**
- * The host's preparation checklist (spec 38, ADR 0022).
+ * The host's preparation checklist (spec 38, ADR 0022, reshaped by spec 41).
  *
- * **Every line is ticked from a fact the server saw, never from a box somebody clicked.** The old
- * list of links (`DraftSteps`) had no boxes because the page could not know whether the cards had
- * been printed, and a list that guesses is a list nobody believes. Each line below says which fact
- * ticks it. The two exceptions are the host's own words (`appearance` and `moderation`, "Garder
- * celle-ci" / "Garder ce réglage"): a default can be the right choice, and the only way to know is to
- * ask.
+ * **Every line is ticked from a fact the server saw, or from a named agreement of the host, never
+ * from a box somebody clicked.** The old list of links (`DraftSteps`) had no boxes because the page
+ * could not know whether the cards had been printed, and a list that guesses is a list nobody
+ * believes. Each line below says which fact ticks it. The exceptions are the host's own words
+ * (`appearance`, `moderation` and `invitations`: "Garder celle-ci", "Garder ce réglage", "Pas
+ * d'invitation"): a default can be the right choice, and the only way to know is to ask.
  *
  * The checklist never disturbs: it sends nothing, it folds itself away once the essentials are done
- * or the evening has started, and the host can hide it. `collapsed` is computed here, so the web
- * carries no rule.
+ * or the evening has started, and the host can hide it. `collapsed`, the groups' dates and the next
+ * line are computed here, so the web carries no rule.
  */
 
 export const PREPARATION_KEYS = [
+  'schedule',
   'appearance',
   'moderation',
+  'invitations',
+  'rsvps',
   'print',
-  'wall',
-  'test',
+  'rehearsal',
   'moderator',
 ] as const
 
 export type PreparationKey = (typeof PREPARATION_KEYS)[number]
 
+/** The three blocks of the list: what an evening needs, who is invited, and the day itself. */
+export const PREPARATION_GROUPS = ['essentials', 'invite', 'dayOf'] as const
+
+export type PreparationGroupKey = (typeof PREPARATION_GROUPS)[number]
+
+const GROUP_OF: Readonly<Record<PreparationKey, PreparationGroupKey>> = {
+  schedule: 'essentials',
+  appearance: 'essentials',
+  moderation: 'essentials',
+  invitations: 'invite',
+  rsvps: 'invite',
+  print: 'dayOf',
+  rehearsal: 'dayOf',
+  moderator: 'dayOf',
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** The invitations are advised from this many days before the evening starts. */
+export const INVITE_ADVISED_DAYS_BEFORE = 42
+
+/** The day-of group (cards, rehearsal, moderators) is advised from this many days before. */
+export const DAY_OF_ADVISED_DAYS_BEFORE = 7
+
 /**
- * The facts a click of the host may state: the two agreements and the printing of the kit. (The wall
- * seen is the server's own observation, and no route lets a client claim it.)
+ * The facts a click of the host may state: the three agreements ("Garder celle-ci", "Garder ce
+ * réglage", "Pas d'invitation") and the printing of the kit. (The wall seen is the server's own
+ * observation, and no route lets a client claim it.)
  */
-export const ACKNOWLEDGEABLE_KEYS = ['appearance', 'moderation', 'print'] as const
+export const ACKNOWLEDGEABLE_KEYS = ['appearance', 'moderation', 'print', 'invitations'] as const
 
 export type AcknowledgeableKey = (typeof ACKNOWLEDGEABLE_KEYS)[number]
 
 export const isAcknowledgeableKey = (value: unknown): value is AcknowledgeableKey =>
   typeof value === 'string' && (ACKNOWLEDGEABLE_KEYS as readonly string[]).includes(value)
+
+/** The agreements a host may take back: "Pas d'invitation" only (the other three are facts). */
+export const RETRACTABLE_KEYS = ['invitations'] as const
+
+export type RetractableKey = (typeof RETRACTABLE_KEYS)[number]
+
+export const isRetractableKey = (value: unknown): value is RetractableKey =>
+  typeof value === 'string' && (RETRACTABLE_KEYS as readonly string[]).includes(value)
 
 /** What the server knows, and nothing more: dates it recorded and facts read from the event. */
 export interface PreparationFacts {
@@ -56,21 +91,46 @@ export interface PreparationFacts {
   /** A member other than the owner, accepted or invited, with the moderator role. */
   readonly hasOtherModerator: boolean
   readonly dismissedAt: Date | null
+  /** The invitation of the event exists and is switched on. */
+  readonly invitationEnabled: boolean
+  /** "Pas d'invitation": the host said this evening has none. */
+  readonly invitationsDeclinedAt: Date | null
+  /** The guest list holds a household, or a reply has come in. */
+  readonly hasGuestList: boolean
 }
 
 export type PreparationItemState = 'done' | 'todo' | 'hidden'
 
 export interface PreparationItem {
   readonly key: PreparationKey
+  readonly group: PreparationGroupKey
   readonly state: PreparationItemState
   /** When the fact happened, or `null` when it is derived from the event itself. */
   readonly doneAt: Date | null
   readonly optional: boolean
+  /** `rehearsal` only: when the public wall was first seen open, the half of the rehearsal alone. */
+  readonly wallSeenAt?: Date | null
+  /** `invitations` only: when the host agreed "Pas d'invitation", kept even if the invitation is on. */
+  readonly declinedAt?: Date | null
+}
+
+export interface PreparationGroup {
+  readonly key: PreparationGroupKey
+  /**
+   * From when the group is advised, or `null`: `essentials` is advised at once, and the other two
+   * have no date while the evening has no start.
+   */
+  readonly advisedFrom: Date | null
+  /** Advised by now, with a required line still to do. */
+  readonly advisedNow: boolean
 }
 
 export interface PreparationView {
   readonly items: readonly PreparationItem[]
-  /** Required lines done, and required lines shown: "3 sur 5". */
+  readonly groups: readonly PreparationGroup[]
+  /** The line to do next: the first required `todo`, else the first optional `todo`, else `null`. */
+  readonly nextKey: PreparationKey | null
+  /** Required lines done, and required lines shown: "3 sur 6". */
   readonly doneCount: number
   readonly requiredCount: number
   readonly allDone: boolean
@@ -99,29 +159,67 @@ const doneWhen = (
   optional = false,
 ): PreparationItem => ({
   key,
+  group: GROUP_OF[key],
   state: done ? 'done' : 'todo',
   doneAt: done ? doneAt : null,
   optional,
 })
 
+const hiddenItem = (key: PreparationKey): PreparationItem => ({
+  key,
+  group: GROUP_OF[key],
+  state: 'hidden',
+  doneAt: null,
+  optional: true,
+})
+
+/**
+ * When a group starts being advised, for an evening that starts at `startsAt`. The 42 and 7 days are
+ * fixed-length durations (24 h each), deliberately not calendar days in the event's zone: the figure is
+ * a rough "about six weeks / a week before", and a daylight-saving hour moves it by an hour at most.
+ */
+const advisedFromOf = (group: PreparationGroupKey, startsAt: Date | null): Date | null => {
+  if (startsAt === null || group === 'essentials') return null
+  const days = group === 'invite' ? INVITE_ADVISED_DAYS_BEFORE : DAY_OF_ADVISED_DAYS_BEFORE
+  return new Date(startsAt.getTime() - days * DAY_MS)
+}
+
 /** The checklist at one instant, in the order the host does things. */
 export const preparationView = (facts: PreparationFacts): PreparationView => {
   const items: PreparationItem[] = [
+    doneWhen('schedule', facts.startsAt !== null, null),
     doneWhen(
       'appearance',
       facts.appearanceAckAt !== null || appearanceDiffersFromDefault(facts.theme, facts.hasLogo),
       facts.appearanceAckAt,
     ),
     doneWhen('moderation', facts.moderationAckAt !== null, facts.moderationAckAt),
+    {
+      ...doneWhen(
+        'invitations',
+        facts.invitationEnabled || facts.invitationsDeclinedAt !== null,
+        facts.invitationEnabled ? null : facts.invitationsDeclinedAt,
+      ),
+      declinedAt: facts.invitationsDeclinedAt,
+    },
+    // Replies come from the invitation: nothing to say about them until it is on. A switched-on
+    // invitation wins: if "Pas d'invitation" was agreed earlier, the agreement is tolerated (harmless,
+    // still reported as `declinedAt`) and the replies are shown all the same.
+    facts.invitationEnabled
+      ? doneWhen('rsvps', facts.hasGuestList, null, true)
+      : hiddenItem('rsvps'),
     doneWhen('print', facts.printOpenedAt !== null, facts.printOpenedAt),
-    doneWhen('wall', facts.wallSeenAt !== null, facts.wallSeenAt),
-    // The closest the server can come to "seen on the wall": it served the photograph there. The host
-    // confirms on the screen. The line stays ticked after the photograph is erased.
-    doneWhen('test', facts.testWallServedAt !== null, facts.testWallServedAt),
+    {
+      // The closest the server can come to "seen on the wall": it served the photograph there. The
+      // host confirms on the screen. The line stays ticked after the photograph is erased. The
+      // wall seen open is its first half, kept as a sub-fact.
+      ...doneWhen('rehearsal', facts.testWallServedAt !== null, facts.testWallServedAt),
+      wallSeenAt: facts.wallSeenAt,
+    },
     // Nobody has anything to validate under automatic moderation, so asking for a moderator would
     // be asking for nothing.
     facts.moderation === 'auto'
-      ? { key: 'moderator', state: 'hidden', doneAt: null, optional: true }
+      ? hiddenItem('moderator')
       : doneWhen('moderator', facts.hasOtherModerator, null, true),
   ]
 
@@ -130,8 +228,20 @@ export const preparationView = (facts: PreparationFacts): PreparationView => {
   const allDone = doneCount === required.length
   const started = facts.startsAt !== null && facts.startsAt.getTime() <= facts.now.getTime()
 
+  const groups = PREPARATION_GROUPS.map((key): PreparationGroup => {
+    const advisedFrom = advisedFromOf(key, facts.startsAt)
+    const reached = key === 'essentials' || (advisedFrom !== null && facts.now >= advisedFrom)
+    const openRequired = required.some((item) => item.group === key && item.state === 'todo')
+    return { key, advisedFrom, advisedNow: reached && openRequired }
+  })
+
+  const todo = items.filter((item) => item.state === 'todo')
+  const next = todo.find((item) => !item.optional) ?? todo[0]
+
   return {
     items,
+    groups,
+    nextKey: next?.key ?? null,
     doneCount,
     requiredCount: required.length,
     allDone,

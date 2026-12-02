@@ -4,6 +4,7 @@ import type {
   PreparationRepository,
   TestSessionRecord,
 } from '../../application/ports/preparationRepository'
+import type { RetractableKey } from '../../domain/preparation/preparationItems'
 import { asEventId, asPhotoId, type EventId, type PhotoId } from '../../domain/shared/ids'
 import type { Db } from './connection'
 import { fromIsoText, fromNullableIsoText, toIsoText } from './rowMapping'
@@ -15,6 +16,7 @@ interface PreparationRow {
   readonly wall_seen_at: string | null
   readonly dismissed_at: string | null
   readonly test_wall_served_at: string | null
+  readonly invitations_declined_at: string | null
 }
 
 /** The column a fact is kept in. A closed map: a column name never comes from a caller. */
@@ -23,6 +25,7 @@ const COLUMN: Readonly<Record<PreparationFact, string>> = {
   moderation: 'moderation_ack_at',
   print: 'print_opened_at',
   wall: 'wall_seen_at',
+  invitations: 'invitations_declined_at',
 }
 
 /** `PreparationRepository` over `event_preparation` (migration 045). */
@@ -33,7 +36,7 @@ export class SqlitePreparationRepository implements PreparationRepository {
     const row = this.db
       .prepare<[string], PreparationRow>(
         `SELECT appearance_ack_at, moderation_ack_at, print_opened_at, wall_seen_at, dismissed_at,
-                test_wall_served_at
+                test_wall_served_at, invitations_declined_at
            FROM event_preparation WHERE event_id = ?`,
       )
       .get(eventId)
@@ -44,6 +47,7 @@ export class SqlitePreparationRepository implements PreparationRepository {
       wallSeenAt: fromNullableIsoText(row?.wall_seen_at ?? null),
       testWallServedAt: fromNullableIsoText(row?.test_wall_served_at ?? null),
       dismissedAt: fromNullableIsoText(row?.dismissed_at ?? null),
+      invitationsDeclinedAt: fromNullableIsoText(row?.invitations_declined_at ?? null),
     }
   }
 
@@ -58,6 +62,11 @@ export class SqlitePreparationRepository implements PreparationRepository {
          ON CONFLICT (event_id) DO UPDATE SET ${column} = COALESCE(${column}, excluded.${column})`,
       )
       .run(toIsoText(at), eventId)
+  }
+
+  async retract(eventId: EventId, fact: RetractableKey): Promise<void> {
+    const column = COLUMN[fact]
+    this.db.prepare(`UPDATE event_preparation SET ${column} = NULL WHERE event_id = ?`).run(eventId)
   }
 
   async setDismissed(eventId: EventId, at: Date | null): Promise<void> {

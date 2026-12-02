@@ -2566,12 +2566,37 @@ export interface SiteSignupPageDto {
   readonly next: string | null
 }
 
+export type PreparationKey =
+  | 'schedule'
+  | 'appearance'
+  | 'moderation'
+  | 'invitations'
+  | 'rsvps'
+  | 'print'
+  | 'rehearsal'
+  | 'moderator'
+
 /** One line of the preparation checklist (spec 38). `doneAt` is `null` for a line derived from the event itself. */
 export interface PreparationItemDto {
-  readonly key: 'appearance' | 'moderation' | 'print' | 'wall' | 'test' | 'moderator'
+  readonly key: PreparationKey
+  /** The block of the list the line belongs to (spec 41). */
+  readonly group: PreparationGroupKey
   readonly state: 'done' | 'todo' | 'hidden'
   readonly doneAt: string | null
   readonly optional: boolean
+  /** `rehearsal` only: when the public wall was first seen open (the rehearsal's first half). */
+  readonly wallSeenAt?: string | null
+  /** `invitations` only: when the host agreed "Pas d'invitation", whether or not the invitation is on. */
+  readonly declinedAt?: string | null
+}
+
+export type PreparationGroupKey = 'essentials' | 'invite' | 'dayOf'
+
+/** A block of the list: from when it is advised (`null`: at once, or no start date), and whether it is now. */
+export interface PreparationGroupDto {
+  readonly key: PreparationGroupKey
+  readonly advisedFrom: string | null
+  readonly advisedNow: boolean
 }
 
 /**
@@ -2587,6 +2612,9 @@ export interface TestSessionDto {
 /** `GET /events/:slug/preparation`: the checklist, `collapsed` decided by the server. */
 export interface PreparationDto {
   readonly items: readonly PreparationItemDto[]
+  readonly groups: readonly PreparationGroupDto[]
+  /** The line to do next: the first required one to do, else the first optional one, else `null`. */
+  readonly nextKey: PreparationKey | null
   readonly doneCount: number
   readonly requiredCount: number
   readonly allDone: boolean
