@@ -6,6 +6,7 @@ import { de } from '../../lib/i18n/de'
 import { fr } from '../../lib/i18n/fr'
 import { DeferredLocale } from '../../lib/i18n/LocaleProvider'
 import { useLocale } from '../../lib/i18n/useTranslations'
+import { DEFAULT_EVENT_THEME } from '../../design-system/eventTheme'
 import { aGuestInvitePage, fakeApi, renderWithProviders } from '../../testing/renderWithProviders'
 import type { Api } from '../../lib/api/client'
 import type { GuestInvitePageDto } from '../../lib/api/dto'
@@ -278,7 +279,9 @@ describe('GuestInvitePage', () => {
     }
 
     it('wears the event’s accent, as the other guest pages do', async () => {
-      render(fakeApi(answering({ accentHue: 345 })))
+      render(
+        fakeApi(answering({ accentHue: 345, theme: { ...DEFAULT_EVENT_THEME, accentHue: 345 } })),
+      )
       await screen.findByRole('heading', { level: 1 })
 
       expect(article()).toHaveAttribute('data-event-accent', '345')

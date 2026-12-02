@@ -140,6 +140,7 @@ export function GuestTab({ event, invite, rsvp, children }: OutputProps) {
                   token="preview"
                   readAt={readAt}
                   interactive={false}
+                  preview
                   previewName={t.rsvp.host.previewName}
                 />
               </LocaleOverride>

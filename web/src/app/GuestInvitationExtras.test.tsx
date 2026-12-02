@@ -263,3 +263,43 @@ describe('what the review of spec 33 asked', () => {
     }
   })
 })
+
+describe('the invitation wears its event’s ambiance (spec 42, 2.8)', () => {
+  const rivieraPage = (extra: Partial<GuestInvitePageDto['theme']> = {}) =>
+    aGuestInvitePage({
+      theme: { accentHue: 305, fonts: 'sans', frame: 'soft', ambiance: 'riviera', ...extra },
+    })
+
+  it('carries the ambiance marker on the page, so the ground, the font and the edges follow', () => {
+    const { container } = renderWithProviders(
+      <GuestInvitation page={rivieraPage()} token={TOKEN} readAt={BEFORE} />,
+      { api: fakeApi({}) },
+    )
+
+    const article = container.querySelector('article')
+    expect(article).toHaveAttribute('data-event-ambiance', 'riviera')
+    expect(article).not.toHaveAttribute('data-template-preview')
+  })
+
+  it('never wears the host’s venue photograph, whatever the page is sent', () => {
+    const leaky = rivieraPage({
+      groundUrl: `/api/events/fete/venue-photo/${'a'.repeat(64)}`,
+    } as never)
+    const { container } = renderWithProviders(
+      <GuestInvitation page={leaky} token={TOKEN} readAt={BEFORE} />,
+      { api: fakeApi({}) },
+    )
+
+    expect(container.querySelector('[data-venue-ground]')).toBeNull()
+    expect(container.innerHTML).not.toContain('venue-photo')
+  })
+
+  it('wears it as a preview in the host’s frame, so the host’s own page is not re-skinned', () => {
+    const { container } = renderWithProviders(
+      <GuestInvitation page={rivieraPage()} token="preview" readAt={BEFORE} preview />,
+      { api: fakeApi({}) },
+    )
+
+    expect(container.querySelector('article')).toHaveAttribute('data-template-preview')
+  })
+})
