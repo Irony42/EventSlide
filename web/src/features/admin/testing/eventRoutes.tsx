@@ -36,6 +36,7 @@ const ELSEWHERE: Readonly<Record<string, string>> = {
   invitations: 'invitations page',
   rsvps: 'replies page',
   book: 'book page',
+  remote: 'remote page',
 }
 
 function AnyEventPage() {

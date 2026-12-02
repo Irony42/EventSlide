@@ -29,6 +29,7 @@ export type EventSection =
   | 'moderators'
   | 'moderation'
   | 'wall'
+  | 'remote'
   | 'announcements'
   | 'challenge'
   | 'guestbook'
@@ -68,6 +69,7 @@ export const SECTION_KIND: Readonly<Record<EventSection, SectionKind>> = {
   moderators: 'page',
   moderation: 'console',
   wall: 'wall',
+  remote: 'page',
   announcements: 'page',
   challenge: 'page',
   guestbook: 'page',
@@ -92,6 +94,7 @@ export const SECTION_PATH: Readonly<Record<Exclude<EventSection, 'wall'>, string
   missions: 'missions',
   moderators: 'moderators',
   moderation: 'moderation',
+  remote: 'remote',
   announcements: 'announcements',
   challenge: 'challenge',
   guestbook: 'guestbook',
@@ -135,6 +138,7 @@ export const SECTION_MOMENT: Readonly<Record<Exclude<EventSection, 'settings'>, 
   moderators: 'before',
   moderation: 'during',
   wall: 'during',
+  remote: 'during',
   announcements: 'during',
   challenge: 'during',
   guestbook: 'during',
@@ -168,6 +172,8 @@ const catalogue = (
     // The evening: the two doors first, then what is done to the room, then the people.
     ['moderation', allowsModeration(facts.status)],
     ['wall', linksToWall(facts.status)],
+    // The wall's remote (spec 40): the same people who moderate, and only while there is a live wall to command.
+    ['remote', facts.status === 'live'],
     ['announcements', true],
     ['challenge', true],
     ['guestbook', facts.allowGuestbook],

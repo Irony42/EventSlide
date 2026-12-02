@@ -4,6 +4,7 @@ import styles from './EventActionIcon.module.css'
 export type EventActionGlyph =
   | 'wall'
   | 'moderate'
+  | 'remote'
   | 'settings'
   | 'album'
   | 'stats'
@@ -98,6 +99,9 @@ const SHAPES: Record<EventActionGlyph, string> = {
   invitations: 'M2.5 4h11v8.5h-11zM2.5 4.2 8 8.6l5.5-4.4',
   // A list with a tick on its first line: who answered
   rsvps: 'M2.5 2.5h11v11h-11zM5 6l1.2 1.2L8.3 5M10 6h1.5M5 10l1.2 1.2L8.3 9M10 10h1.5',
+  // A handheld remote: a body, a screen dot and two buttons
+  remote:
+    'M5 1.8h6a1 1 0 0 1 1 1v10.4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1zM8 5.2a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4zM6.5 8.5h3M6.5 11h3',
   // A loud-hailer
   announcements:
     'M2.5 6.5h2.5l5.5-3v9l-5.5-3H2.5zM5 9.5l.9 3.5h1.6l-.7-3M12.5 6.3a2.2 2.2 0 0 1 0 3.4',

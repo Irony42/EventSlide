@@ -54,6 +54,21 @@ describe('the event menu', () => {
     expect(within(evening).queryByRole('link', { name: fr.eventMenu.sections.album })).toBeNull()
   })
 
+  it('puts the screen’s remote in the evening group, only while the event is live', async () => {
+    const view = renderAt('')
+    const evening = within(await menu()).getByRole('list', {
+      name: new RegExp(fr.eventMenu.moments.during),
+    })
+    expect(
+      within(evening).getByRole('link', { name: fr.eventMenu.sections.remote }),
+    ).toHaveAttribute('href', '/admin/events/camille-et-sacha/remote')
+    view.unmount()
+
+    renderAt('', { status: 'closed' })
+    await menu()
+    expect(screen.queryByRole('link', { name: fr.eventMenu.sections.remote })).toBeNull()
+  })
+
   it('reads out the photos waiting with the queue’s entry, not as a lone number', async () => {
     renderAt('', { pendingCount: 3 })
 

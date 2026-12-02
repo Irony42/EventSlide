@@ -12,6 +12,7 @@ export const SECTION_GLYPH: Readonly<Record<EventSection, EventActionGlyph>> = {
   moderators: 'moderators',
   moderation: 'moderate',
   wall: 'wall',
+  remote: 'remote',
   announcements: 'announcements',
   challenge: 'challenge',
   guestbook: 'guestbook',
