@@ -33,6 +33,7 @@ import type { ReactionKind } from '../../../domain/reactions/reactionKind'
 import type { ReactionCounts } from '../../../domain/reactions/reactionTally'
 import type { WallLayout } from '../../../domain/slideshow/wallLayout'
 import type { SignupMode } from '../../../domain/signups/signupMode'
+import type { SlugSuffixMode } from '../../../domain/shared/slug'
 
 /**
  * What a guest may know about an event, before and after joining.
@@ -1548,6 +1549,18 @@ export interface AboutFeaturesDto {
    * "E-mails" switches, and an event's page the daily summary, only when this is `true`. Always present.
    */
   readonly hostMail: boolean
+  /**
+   * `ALLOW_CUSTOM_SLUGS` (P4-09 / D-14): a host may type the event's address. When `false`, a create
+   * that sends a `slug` is refused with `400 event.customSlugNotAllowed`, so the creation form does not
+   * offer the field at all. Always present.
+   */
+  readonly customSlugs: boolean
+  /**
+   * `EVENT_SLUG_SUFFIX` (P4-09 / D-14): `none` (an address derived from the name is the bare folded
+   * name) or `random` (six random characters are always appended to it). The creation form's preview
+   * says so rather than promise an address the box will not give. Always present.
+   */
+  readonly slugSuffix: SlugSuffixMode
 }
 
 /**

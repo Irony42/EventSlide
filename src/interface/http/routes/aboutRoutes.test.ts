@@ -131,7 +131,14 @@ describe('GET /api/about', () => {
       license: 'AGPL-3.0-only',
       sourceUrl: SOURCE_URL,
       links: {},
-      features: { siteAdmin: false, forgotPassword: false, hostMail: false, signup: 'off' },
+      features: {
+        siteAdmin: false,
+        forgotPassword: false,
+        hostMail: false,
+        signup: 'off',
+        customSlugs: true,
+        slugSuffix: 'none',
+      },
     })
   })
 
@@ -447,6 +454,27 @@ describe('GET /api/about', () => {
     })
   })
 
+  /**
+   * How a new event gets its address (P4-09 / D-14). The creation form offers its address field only
+   * when `customSlugs` is true, because the create use case refuses a supplied slug otherwise, and
+   * previews the random ending when `slugSuffix` is `random`.
+   */
+  describe('features.customSlugs and features.slugSuffix', () => {
+    it.each([
+      [true, 'none'],
+      [false, 'random'],
+      [true, 'random'],
+      [false, 'none'],
+    ] as const)('say ALLOW_CUSTOM_SLUGS=%s and EVENT_SLUG_SUFFIX=%s', async (custom, suffix) => {
+      const response = await request(
+        buildServerHarness({ about, config: { eventSlugs: { custom, suffix } } }).app,
+      ).get('/api/about')
+
+      expect(response.body.features.customSlugs).toBe(custom)
+      expect(response.body.features.slugSuffix).toBe(suffix)
+    })
+  })
+
   describe('features.siteAdmin', () => {
     it('is false on a box that never set SITE_ADMIN', async () => {
       const response = await request(buildServerHarness({ about }).app).get('/api/about')
@@ -456,6 +484,8 @@ describe('GET /api/about', () => {
         forgotPassword: false,
         hostMail: false,
         signup: 'off',
+        customSlugs: true,
+        slugSuffix: 'none',
       })
     })
 
@@ -469,6 +499,8 @@ describe('GET /api/about', () => {
         forgotPassword: false,
         hostMail: false,
         signup: 'off',
+        customSlugs: true,
+        slugSuffix: 'none',
       })
     })
 
