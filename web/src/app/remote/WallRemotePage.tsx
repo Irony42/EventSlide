@@ -1,0 +1,324 @@
+import { useState } from 'react'
+import type { ModerationPhotoDto } from '../../lib/api/dto'
+import { Link } from 'react-router-dom'
+import { Button } from '../../design-system/components/Button'
+import { LoadFailure, Pending } from '../../design-system/components/Async'
+import { Notice } from '../../design-system/components/Notice'
+import { RemoveFromScreenBlock } from '../../features/admin/components/RemoveFromScreenBlock'
+import { sectionHref } from '../../features/admin/eventLayout/eventSections'
+import { useEventPage } from '../../features/admin/eventLayout/useEventPage'
+import { revealBandOf } from '../../features/admin/revealBand'
+import { canManageEvent } from '../../lib/eventLifecycle'
+import { formatTime } from '../../lib/format'
+import { useLocale } from '../../lib/i18n/useTranslations'
+import { removerFacts } from '../../lib/removerFacts'
+import { FeatureSheet } from './FeatureSheet'
+import {
+  announcementsViewOf,
+  bannerLinesOf,
+  gridPhotosOf,
+  qrBlockOf,
+  type BannerLine,
+} from './remoteView'
+import { useWallRemoteConsole } from './useWallRemoteConsole'
+import styles from './WallRemotePage.module.css'
+
+/**
+ * "Télécommande de l’écran" (spec 40; surface: the host and the moderator, standing in the room with
+ * a phone in one hand). One column, big buttons, one state banner that follows the server: every
+ * command goes to **all** the screens, and two people on this page see the same thing.
+ *
+ * It decides nothing: the server judges every command and every deadline, `remoteView.ts` derives
+ * what each block says at the server's instant, and this file draws it. Outside a live event it
+ * says so and draws no button, because every command would be refused.
+ */
+export function WallRemotePage() {
+  const { event } = useEventPage()
+  const { text: t } = useLocale()
+  const copy = t.wallRemote
+
+  return (
+    <div className={styles['page']}>
+      <h1 className={styles['title']}>{copy.title}</h1>
+      {event.status === 'live' ? (
+        <WallRemoteConsole slug={event.slug} />
+      ) : (
+        <Notice tone="neutral" role="status" variant="boxed">
+          {copy.notLive}
+        </Notice>
+      )}
+    </div>
+  )
+}
+
+function WallRemoteConsole({ slug }: { readonly slug: string }) {
+  const { event } = useEventPage()
+  const { text: t, locale } = useLocale()
+  const copy = t.wallRemote
+  const remote = useWallRemoteConsole(slug)
+  // The photograph itself, not its id: the sheet stays open if the grid moves under it.
+  const [sheetPhoto, setSheetPhoto] = useState<ModerationPhotoDto | null>(null)
+
+  if (remote.loadError !== null) {
+    return <LoadFailure message={remote.loadError} onRetry={remote.retry} title={copy.loadFailed} />
+  }
+  if (remote.remote === null) return <Pending label={t.app.loading} />
+
+  const { nowMs } = remote
+  const state = remote.remote
+  const photos = gridPhotosOf(remote.photos ?? [])
+  const authorOf = (photoId: string): string | null => {
+    const photo = remote.photos?.find((candidate) => candidate.id === photoId)
+    return photo === undefined ? null : (photo.authorName ?? t.moderation.anonymousInName)
+  }
+  const paused = state.paused
+  const clock = (ms: number): string => formatTime(ms, locale) ?? ''
+  const left = (untilMs: number): string =>
+    copy.left(Math.max(0, Math.ceil((untilMs - nowMs) / 1000)))
+
+  /** What the live region says: the same line without the seconds, so it is not read again every tick. */
+  const stableWording = (line: BannerLine): string => {
+    if (line.kind !== 'featured') return wording(line)
+    const author = authorOf(line.photoId)
+    return author === null ? copy.status.featuredNowUnknown : copy.status.featuredNow(author)
+  }
+
+  const wording = (line: BannerLine): string => {
+    switch (line.kind) {
+      case 'running':
+        return copy.status.running
+      case 'paused':
+        return line.sinceMs === null
+          ? copy.status.paused
+          : copy.status.pausedSince(clock(line.sinceMs))
+      case 'qrHidden':
+        return Number.isNaN(line.untilMs)
+          ? copy.status.qrHiddenUnknown
+          : copy.status.qrHidden(clock(line.untilMs))
+      case 'featured': {
+        const author = authorOf(line.photoId)
+        return author === null
+          ? copy.status.featuredUnknown(left(line.untilMs))
+          : copy.status.featured(author, left(line.untilMs))
+      }
+    }
+  }
+
+  const qr = qrBlockOf({
+    qrSettingVisible: event.settings.wall.qrVisible,
+    remote: state,
+    challenge: remote.challenge,
+    nowMs,
+  })
+  const lines = bannerLinesOf(state, nowMs, qr.kind === 'challenge')
+  const featured = lines.find((line) => line.kind === 'featured')
+  const announcements = announcementsViewOf(remote.announcements.data?.announcements ?? [], nowMs)
+  const facts = {
+    ...removerFacts({
+      status: event.status,
+      moderation: event.settings.moderation,
+      revealHeld: revealBandOf(event, nowMs)?.kind === 'waiting',
+    }),
+    open: true,
+  }
+  const isOwner = canManageEvent(event.role)
+  const sheetAuthor =
+    sheetPhoto === null ? '' : (sheetPhoto.authorName ?? t.moderation.anonymousInName)
+
+  return (
+    <>
+      <div className={styles['banner']}>
+        <div className={styles['lines']} data-testid="remote-banner">
+          <div role="status" aria-live="polite" className="visually-hidden">
+            {lines.map((line) => (
+              <p key={line.kind}>{stableWording(line)}</p>
+            ))}
+          </div>
+          {lines.map((line) => (
+            <p key={line.kind} className={styles['line']} aria-hidden="true">
+              {wording(line)}
+            </p>
+          ))}
+        </div>
+        {featured === undefined ? null : (
+          <Button
+            variant="secondary"
+            className={styles['big']}
+            disabled={remote.busy}
+            onClick={remote.clearFeatured}
+          >
+            {copy.clearFeatured}
+          </Button>
+        )}
+      </div>
+
+      {remote.commandError === null ? null : (
+        <Notice tone="danger" role="alert" variant="boxed">
+          {remote.commandError}
+        </Notice>
+      )}
+
+      <section className={styles['block']}>
+        <Button
+          variant={paused ? 'primary' : 'secondary'}
+          className={styles['big']}
+          aria-pressed={paused}
+          disabled={remote.busy}
+          onClick={paused ? remote.resume : remote.pause}
+        >
+          {paused ? copy.resume : copy.pause}
+        </Button>
+        <p className={styles['hint']}>{copy.pauseHint}</p>
+      </section>
+
+      <section className={styles['block']} aria-labelledby="remote-featured">
+        <h2 id="remote-featured" className={styles['heading']}>
+          {copy.featuredTitle}
+        </h2>
+        {photos.length === 0 ? (
+          <p className={styles['hint']}>{copy.featuredEmpty}</p>
+        ) : (
+          <>
+            <p className={styles['hint']}>{copy.featuredHint}</p>
+            <ul className={styles['grid']}>
+              {photos.map((photo) => {
+                const author = photo.authorName ?? t.moderation.anonymousInName
+                return (
+                  <li key={photo.id}>
+                    <button
+                      type="button"
+                      className={styles['thumb']}
+                      aria-label={copy.featurePhoto(author)}
+                      onClick={() => {
+                        remote.clearError()
+                        setSheetPhoto(photo)
+                      }}
+                    >
+                      <img src={photo.thumbUrl} alt="" loading="lazy" decoding="async" />
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </>
+        )}
+      </section>
+
+      <section className={styles['block']} aria-labelledby="remote-qr">
+        <h2 id="remote-qr" className={styles['heading']}>
+          {copy.qrTitle}
+        </h2>
+        {qr.kind === 'settingOff' ? (
+          <>
+            <p className={styles['hint']}>{copy.qrSettingOff}</p>
+            {isOwner ? (
+              <Link className={styles['link']} to={sectionHref(event.slug, 'settings')}>
+                {copy.qrSettingLink}
+              </Link>
+            ) : null}
+          </>
+        ) : qr.kind === 'challenge' ? (
+          <p className={styles['hint']}>{copy.qrChallenge}</p>
+        ) : (
+          <>
+            <Button
+              variant="secondary"
+              className={styles['big']}
+              disabled={remote.busy}
+              onClick={qr.kind === 'hidden' ? remote.showQr : remote.hideQr}
+            >
+              {qr.kind === 'hidden' ? copy.showQr : copy.hideQr}
+            </Button>
+            <p className={styles['hint']}>{copy.qrHint}</p>
+          </>
+        )}
+      </section>
+
+      <section className={styles['block']} aria-labelledby="remote-announcements">
+        <h2 id="remote-announcements" className={styles['heading']}>
+          {copy.announcementsTitle}
+        </h2>
+        {announcements.running.length === 0 ? (
+          <p className={styles['hint']}>{copy.announcementsNone}</p>
+        ) : (
+          <ul className={styles['rows']}>
+            {announcements.running.map(({ item, phase, remainingMs }) => (
+              <li key={item.id} className={styles['row']}>
+                <p className={styles['rowText']}>{item.text}</p>
+                <p className={styles['hint']}>
+                  {phase === 'counting'
+                    ? copy.announcementCounting(copy.left(Math.ceil(remainingMs / 1000)))
+                    : copy.announcementShowing(copy.left(Math.ceil(remainingMs / 1000)))}
+                </p>
+                <Button
+                  variant="danger"
+                  className={styles['big']}
+                  disabled={remote.busy}
+                  onClick={() => remote.endAnnouncement(item.id)}
+                >
+                  {copy.cutAnnouncement}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {announcements.next.length === 0 ? null : (
+          <>
+            <h3 className={styles['subheading']}>{copy.nextTitle}</h3>
+            <ul className={styles['rows']}>
+              {announcements.next.map(({ item, blocked }) => (
+                <li key={item.id} className={styles['row']}>
+                  <p className={styles['rowText']}>{item.text}</p>
+                  <Button
+                    variant="secondary"
+                    className={styles['big']}
+                    disabled={remote.busy || blocked}
+                    aria-describedby={blocked ? `blocked-${item.id}` : undefined}
+                    onClick={() => remote.launchAnnouncement(item.id)}
+                  >
+                    {copy.launchNow}
+                  </Button>
+                  {blocked ? (
+                    <p id={`blocked-${item.id}`} className={styles['hint']}>
+                      {copy.launchBlocked}
+                    </p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <Link className={styles['link']} to={sectionHref(event.slug, 'announcements')}>
+          {copy.writeAnnouncement}
+        </Link>
+      </section>
+
+      <RemoveFromScreenBlock slug={slug} facts={facts} />
+
+      <FeatureSheet
+        photo={sheetPhoto}
+        authorName={sheetAuthor}
+        isFeatured={
+          sheetPhoto !== null && featured?.kind === 'featured' && featured.photoId === sheetPhoto.id
+        }
+        busy={remote.busy}
+        error={remote.commandError}
+        onClose={() => {
+          remote.clearError()
+          setSheetPhoto(null)
+        }}
+        onFeature={(seconds) => {
+          if (sheetPhoto === null) return
+          void remote.feature(sheetPhoto.id, seconds).then((done) => {
+            if (done) setSheetPhoto(null)
+          })
+        }}
+        onClear={() => {
+          void remote.clearFeatured().then((done) => {
+            if (done) setSheetPhoto(null)
+          })
+        }}
+      />
+    </>
+  )
+}

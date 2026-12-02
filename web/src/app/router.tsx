@@ -83,6 +83,9 @@ const EventSectionPage = lazy(async () => ({
 }))
 /** One of the event's former panels, on its page under the menu. */
 const panelPage = (section: PanelSection): ReactNode => <EventSectionPage section={section} />
+const WallRemotePage = lazy(async () => ({
+  default: (await import('./remote/WallRemotePage')).WallRemotePage,
+}))
 const EventMomentPage = lazy(async () => ({
   default: (await import('../features/admin/eventLayout/EventMomentPage')).EventMomentPage,
 }))
@@ -611,6 +614,11 @@ export function AppRoutes() {
                 <Route
                   path="/admin/events/:slug/announcements"
                   element={titled('eventAnnouncements', panelPage('announcements'))}
+                />
+                {/* The wall remote (spec 40): reachable by its address; the menu, the Now card and the console link come with the entries PR. */}
+                <Route
+                  path="/admin/events/:slug/remote"
+                  element={titled('eventRemote', <WallRemotePage />)}
                 />
                 <Route
                   path="/admin/events/:slug/challenge"

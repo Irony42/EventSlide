@@ -5228,6 +5228,7 @@ export const fr = {
     print: 'Cartes de table et affiche',
     eventBook: 'Livre photo',
     eventTest: 'Tester mon évènement',
+    eventRemote: 'Télécommande de l’écran',
     guestTest: 'Photo de test',
     join: 'Rejoindre la soirée',
     upload: 'Envoi de photos',
@@ -5282,6 +5283,68 @@ export const fr = {
     siteAnnouncements: 'Annonces aux hôtes',
   },
   /* ==== Spec 39: remove what has just appeared, in one gesture. Keep additions inside this block. ==== */
+  /** The wall remote's page (spec 40): one column, a thumb, a room looking at the screen. */
+  wallRemote: {
+    title: 'Télécommande de l’écran',
+    notLive: 'La télécommande sert pendant l’évènement.',
+    loadFailed: 'La télécommande n’a pas pu être chargée.',
+    status: {
+      running: 'Le mur défile',
+      pausedSince: (time: string) => `Le mur est en pause depuis ${time}`,
+      paused: 'Le mur est en pause',
+      /** `author` is a guest's name, said as written; `left` is the time left, already worded. */
+      featured: (author: string, left: string) => `Photo de ${author} à l’écran · encore ${left}`,
+      /** The part of the line that does not tick: what a screen reader is told, once. */
+      featuredNow: (author: string) => `Photo de ${author} à l’écran`,
+      featuredNowUnknown: 'Une photo est à l’écran',
+      featuredUnknown: (left: string) => `Une photo est à l’écran · encore ${left}`,
+      qrHidden: (time: string) => `Carte QR masquée · revient à ${time}`,
+      qrHiddenUnknown: 'Carte QR masquée',
+    },
+    /** A time left, as the banner says it: under a minute in seconds, then minutes and seconds. */
+    left: (seconds: number) => {
+      if (seconds < 60) return `${seconds} s`
+      const rest = seconds % 60
+      const minutes = Math.floor(seconds / 60)
+      return rest === 0 ? `${minutes} min` : `${minutes} min ${String(rest).padStart(2, '0')} s`
+    },
+    pause: 'Mettre tous les écrans en pause',
+    resume: 'Reprendre tous les écrans',
+    pauseHint:
+      'Le mur reste en pause jusqu’à ce que vous le repreniez. Les annonces s’affichent quand même.',
+    featuredTitle: 'Mettre une photo en avant',
+    featuredHint:
+      'Les dernières photos montrées sur le mur. Un toucher l’ouvre, puis vous choisissez la durée.',
+    featuredEmpty: 'Aucune photo n’est encore sur le mur.',
+    /** `author` is a guest's name, said as written. */
+    featurePhoto: (author: string) => `Mettre la photo de ${author} à l’écran`,
+    sheetTitle: 'Mettre cette photo à l’écran',
+    sheetBy: (author: string) => `Photo de ${author}`,
+    durationLegend: 'Pendant combien de temps',
+    duration15: '15 s',
+    duration30: '30 s',
+    duration60: '1 min',
+    durationUntilRemoved: 'jusqu’à ce que je la retire',
+    putOnScreen: 'Mettre à l’écran',
+    cancel: 'Annuler',
+    clearFeatured: 'Retirer de l’avant',
+    qrTitle: 'Carte QR',
+    hideQr: 'Masquer la carte QR',
+    showQr: 'Montrer la carte QR',
+    qrHint: 'La carte revient seule au bout de 10 minutes.',
+    qrChallenge: 'Un défi est en cours : la carte reste visible.',
+    qrSettingOff: 'La carte QR est masquée dans les réglages.',
+    qrSettingLink: 'Ouvrir les réglages',
+    announcementsTitle: 'Annonces',
+    announcementsNone: 'Aucune annonce en cours.',
+    announcementCounting: (left: string) => `Compte à rebours · encore ${left}`,
+    announcementShowing: (left: string) => `À l’écran · encore ${left}`,
+    cutAnnouncement: 'Couper l’annonce',
+    nextTitle: 'À venir',
+    launchNow: 'Lancer maintenant',
+    launchBlocked: 'Une annonce de ce type est déjà à l’écran.',
+    writeAnnouncement: 'Écrire une annonce',
+  },
   removeFromScreen: {
     title: 'Retirer de l’écran',
     titleBeforeReveal: 'Retirer avant le dévoilement',

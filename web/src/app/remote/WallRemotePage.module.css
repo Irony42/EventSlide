@@ -1,0 +1,145 @@
+/* One column for a phone held in one hand; the width is a reading width on a laptop. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-inline-size: var(--container-guest);
+}
+
+.title {
+  font-size: var(--text-xl);
+}
+
+/* Sticky: the state of the room stays in view while the thumb scrolls the blocks. */
+.banner {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-overlay);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.line {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.heading {
+  font-size: var(--text-lg);
+}
+
+.subheading {
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+/* 56 px, never under the 48 px floor: --touch-min is 44 px, plus a step of space. */
+.big {
+  inline-size: 100%;
+  min-block-size: calc(var(--touch-min) + var(--space-3));
+  font-size: var(--text-lg);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thumb {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  cursor: pointer;
+}
+
+.thumb img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.rowText {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sheetPhoto {
+  display: block;
+  inline-size: 100%;
+  max-block-size: 50dvh;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  background: var(--surface-base);
+}
+
+/* The links and the sheet's buttons keep the 48 px floor too. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: calc(var(--touch-min) + var(--space-3));
+}
+
+.sheetButton {
+  min-block-size: calc(var(--touch-min) + var(--space-3));
+}

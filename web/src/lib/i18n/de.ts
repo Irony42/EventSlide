@@ -4585,6 +4585,7 @@ export const de: UiText = {
     print: 'Tischkarten und Plakat',
     eventBook: 'Fotobuch',
     eventTest: 'Meine Feier testen',
+    eventRemote: 'Fernbedienung für die Leinwand',
     guestTest: 'Testfoto',
     join: 'Der Feier beitreten',
     upload: 'Fotos senden',
@@ -4639,6 +4640,65 @@ export const de: UiText = {
     siteAnnouncements: 'Ankündigungen an Gastgeber',
   },
   /* ==== Spec 39: remove what has just appeared, in one gesture. Keep additions inside this block. ==== */
+  /** The wall remote's page (spec 40): one column, a thumb, a room looking at the screen. */
+  wallRemote: {
+    title: 'Fernbedienung für die Leinwand',
+    notLive: 'Die Fernbedienung ist während der Feier da.',
+    loadFailed: 'Die Fernbedienung konnte nicht geladen werden.',
+    status: {
+      running: 'Die Wand läuft',
+      pausedSince: (time: string) => `Die Wand ist seit ${time} angehalten`,
+      paused: 'Die Wand ist angehalten',
+      featured: (author: string, left: string) =>
+        `Foto von ${author} auf der Leinwand · noch ${left}`,
+      /** The part of the line that does not tick: what a screen reader is told, once. */
+      featuredNow: (author: string) => `Foto von ${author} auf der Leinwand`,
+      featuredNowUnknown: 'Ein Foto ist auf der Leinwand',
+      featuredUnknown: (left: string) => `Ein Foto ist auf der Leinwand · noch ${left}`,
+      qrHidden: (time: string) => `QR-Karte ausgeblendet · kommt um ${time} zurück`,
+      qrHiddenUnknown: 'QR-Karte ausgeblendet',
+    },
+    left: (seconds: number) => {
+      if (seconds < 60) return `${seconds} s`
+      const rest = seconds % 60
+      const minutes = Math.floor(seconds / 60)
+      return rest === 0 ? `${minutes} min` : `${minutes} min ${String(rest).padStart(2, '0')} s`
+    },
+    pause: 'Alle Bildschirme anhalten',
+    resume: 'Alle Bildschirme fortsetzen',
+    pauseHint:
+      'Die Wand bleibt angehalten, bis Sie sie fortsetzen. Durchsagen erscheinen trotzdem.',
+    featuredTitle: 'Ein Foto hervorheben',
+    featuredHint: 'Die zuletzt gezeigten Fotos der Wand. Antippen, dann die Dauer wählen.',
+    featuredEmpty: 'Noch ist kein Foto auf der Wand.',
+    featurePhoto: (author: string) => `Foto von ${author} auf die Leinwand bringen`,
+    sheetTitle: 'Dieses Foto auf die Leinwand bringen',
+    sheetBy: (author: string) => `Foto von ${author}`,
+    durationLegend: 'Wie lange',
+    duration15: '15 s',
+    duration30: '30 s',
+    duration60: '1 min',
+    durationUntilRemoved: 'bis ich es entferne',
+    putOnScreen: 'Auf die Leinwand',
+    cancel: 'Abbrechen',
+    clearFeatured: 'Nicht mehr hervorheben',
+    qrTitle: 'QR-Karte',
+    hideQr: 'QR-Karte ausblenden',
+    showQr: 'QR-Karte einblenden',
+    qrHint: 'Die Karte kommt nach 10 Minuten von selbst zurück.',
+    qrChallenge: 'Eine Challenge läuft: Die Karte bleibt sichtbar.',
+    qrSettingOff: 'Die QR-Karte ist in den Einstellungen ausgeblendet.',
+    qrSettingLink: 'Einstellungen öffnen',
+    announcementsTitle: 'Durchsagen',
+    announcementsNone: 'Gerade keine Durchsage.',
+    announcementCounting: (left: string) => `Countdown · noch ${left}`,
+    announcementShowing: (left: string) => `Auf der Leinwand · noch ${left}`,
+    cutAnnouncement: 'Durchsage beenden',
+    nextTitle: 'Als Nächstes',
+    launchNow: 'Jetzt starten',
+    launchBlocked: 'Eine Durchsage dieser Art ist schon auf der Leinwand.',
+    writeAnnouncement: 'Durchsage schreiben',
+  },
   removeFromScreen: {
     title: 'Vom Bildschirm entfernen',
     titleBeforeReveal: 'Vor der Enthüllung entfernen',

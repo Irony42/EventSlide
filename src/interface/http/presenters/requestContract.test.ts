@@ -726,10 +726,6 @@ const NO_CLIENT_CALLER: Readonly<Record<string, string>> = {
   // only. Both shapes are pinned where they can be: the client sends exactly one of them
   // (`client.test.ts`, "the account-token requests") and the server refuses a body that mixes them
   // or names an account (`invitationRoutes.test.ts`).
-  // `PUT /api/events/:slug/wall-remote/featured` (spec 40): the remote page that sends it is PR 3 of the spec; the
-  // entry goes when its client method lands.
-  wallRemoteFeaturedBody:
-    'PUT /api/events/:eventSlug/wall-remote/featured: the remote page that sends it is not built yet',
   acceptInvitationBody:
     'a union of two strict bodies, which the object-schema pairing cannot read; both shapes are pinned in client.test.ts and invitationRoutes.test.ts',
 }
