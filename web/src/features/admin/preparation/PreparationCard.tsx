@@ -13,6 +13,8 @@ export interface PreparationCardProps {
   readonly controller: PreparationController
   /** The one line that is not a page: "Inviter un modérateur" opens the moderators' panel. */
   readonly onOpenModerators: () => void
+  /** The event has no logo yet and the reader can send one: the appearance line says so, with the way there. */
+  readonly asksForLogo?: boolean
 }
 
 /**
@@ -24,7 +26,12 @@ export interface PreparationCardProps {
  * by the server once the essentials are done or the start time has passed; hidden on request, and
  * brought back from the page's header. It never disturbs: nothing here opens, sends or flashes.
  */
-export function PreparationCard({ slug, controller, onOpenModerators }: PreparationCardProps) {
+export function PreparationCard({
+  slug,
+  controller,
+  onOpenModerators,
+  asksForLogo = false,
+}: PreparationCardProps) {
   const t = useTranslations()
   const headingId = useId()
   const { data } = controller
@@ -79,6 +86,7 @@ export function PreparationCard({ slug, controller, onOpenModerators }: Preparat
             slug={slug}
             controller={controller}
             onOpenModerators={onOpenModerators}
+            asksForLogo={asksForLogo}
           />
         ))}
       </ol>
@@ -114,7 +122,9 @@ function PreparationLine({
   slug,
   controller,
   onOpenModerators,
+  asksForLogo,
 }: {
+  readonly asksForLogo: boolean
   readonly item: PreparationItemDto
   readonly slug: string
   readonly controller: PreparationController
@@ -150,6 +160,11 @@ function PreparationLine({
           ) : null}
         </span>
         <span className={styles['status']}>{status}</span>
+        {item.key === 'appearance' && asksForLogo ? (
+          <span className={styles['status']}>
+            <Link to={`${base}/appearance`}>{t.admin.nowDraftLogo}</Link>
+          </span>
+        ) : null}
       </div>
       {agreementOf(item, controller, {
         appearance: t.preparation.keepAppearance,

@@ -26,12 +26,17 @@ const controllerOf = (
   ...overrides,
 })
 
-const renderCard = (controller: PreparationController, onOpenModerators = vi.fn()) =>
+const renderCard = (
+  controller: PreparationController,
+  onOpenModerators = vi.fn(),
+  asksForLogo = false,
+) =>
   renderWithProviders(
     <PreparationCard
       slug="camille-et-sacha"
       controller={controller}
       onOpenModerators={onOpenModerators}
+      asksForLogo={asksForLogo}
     />,
   )
 
@@ -279,5 +284,19 @@ describe('PreparationCard', () => {
     renderCard(controllerOf(aPreparation({ collapsed: true, doneCount: 4, requiredCount: 5 })))
 
     expect(screen.getByText(fr.preparation.remaining(1))).toBeVisible()
+  })
+
+  it('reminds an owner who has no logo, on the appearance line, with the way to the page', () => {
+    renderCard(controllerOf(aPreparation()), vi.fn(), true)
+
+    expect(
+      within(lineOf('appearance')).getByRole('link', { name: fr.admin.nowDraftLogo }),
+    ).toHaveAttribute('href', '/admin/events/camille-et-sacha/appearance')
+  })
+
+  it('stops reminding once the event has a logo', () => {
+    renderCard(controllerOf(aPreparation()), vi.fn(), false)
+
+    expect(screen.queryByRole('link', { name: fr.admin.nowDraftLogo })).toBeNull()
   })
 })

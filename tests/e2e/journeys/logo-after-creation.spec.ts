@@ -29,7 +29,7 @@ test('a host creates an event, sends the logo on the welcome screen and the even
 
   await host.waitForURL(/\/admin\/events\/camille-sacha$/)
   await expect(host.getByRole('link', { name: 'Ajouter votre logo' })).toHaveCount(0)
-  await expect(host.getByRole('link', { name: 'Imprimer les cartes de table' })).toBeVisible()
+  await expect(host.getByRole('link', { name: 'Imprimer le QR code' })).toBeVisible()
 })
 
 test('a host who leaves the welcome screen with « Plus tard » is reminded on the event page', async ({
