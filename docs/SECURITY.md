@@ -4241,7 +4241,8 @@ a row of `photos` and a row of `guests` are not the evening's, so the rules belo
 - **One key per session**: 256 bits from the box's secret-token source (the same `SecretTokens` as an account link), **only its SHA-256 is stored**
   (`event_preparation.test_token_hash`) and the key is answered once, in `POST …/preparation/test`. It is compared in constant time, valid for **the event that
   issued it**, for **twenty minutes** (the session ends **at** its expiry), for **one arrival and one photograph**. It grants **no read access**.
-- **Every refusal is the same `410 preparation.testTokenInvalid`**: wrong, empty, longer than any key the box mints (refused before it is hashed), expired,
+- **The rehearsal's guest has its own cookie, `es_guest_test`** (twenty minutes at most, same flags), read only by the rehearsal's upload; `es_guest` is never overwritten, so a real guest who rehearses keeps their identity, and the test cookie names nobody anywhere else.
+- **A refusal is the same `404 event.notFound` as an unknown code for a draft** (no oracle on which codes are drafts), and `410 preparation.testTokenInvalid` for a live event (public anyway): wrong, empty, longer than any key the box mints (refused before it is hashed), expired,
   another event's, already used, or a box with no rehearsal wired. The link is the host's own and carries a secret only they could give, so nothing is enumerated.
   An event that is `closed`, `archived`, suspended or taken down is the usual `404`.
 - **The door is named in the domain** (`acceptsTestGuest`, `acceptsTestUpload`: a draft and a live event, never a closed or archived one). `acceptsGuests` and

@@ -266,6 +266,47 @@ describe('the rehearsal, through the real composition root', () => {
     expect(feed.body.items).toEqual([])
   })
 
+  const cookieNames = (headers: Record<string, unknown>): string[] => {
+    const raw = headers['set-cookie']
+    return (Array.isArray(raw) ? (raw as string[]) : []).map((cookie) => cookie.split('=')[0] ?? '')
+  }
+
+  it('gives the rehearsal’s guest a cookie of its own, short-lived, and never touches es_guest', async () => {
+    const s = await scene('live')
+    const agent = request.agent(s.booted.app)
+    const csrf = csrfOf((await agent.get('/api/auth/me')).headers)
+    // The host's phone is already a real guest of the live event.
+    const real = await agent.post('/api/join').set(CSRF_HEADER, csrf).send({ joinCode: s.joinCode })
+    const realCookie = (real.headers['set-cookie'] as unknown as string[]).find((c) =>
+      c.startsWith('es_guest='),
+    )
+
+    const rehearsal = await agent
+      .post('/api/join')
+      .set(CSRF_HEADER, csrf)
+      .send({ joinCode: s.joinCode, testToken: s.token })
+
+    expect(realCookie).toBeDefined()
+    expect(cookieNames(rehearsal.headers)).toEqual(['es_guest_test'])
+    const testCookie = (rehearsal.headers['set-cookie'] as unknown as string[])[0] ?? ''
+    expect(testCookie).toMatch(/HttpOnly/i)
+    expect(Number(/Max-Age=(\d+)/i.exec(testCookie)?.[1])).toBeLessThanOrEqual(20 * 60)
+    // The real identity survives: the jar still holds both, and the real one still reads as a guest.
+    const mine = await agent.get(`/api/events/${s.slug}/photos/mine`)
+    expect(mine.status).toBe(200)
+  })
+
+  it('does not take the rehearsal’s cookie for a real guest anywhere else', async () => {
+    const s = await scene('live')
+    const phone = await s.phone()
+
+    // Only the test cookie is in this jar: every route that reads a real guest says nobody is there.
+    const mine = await phone.agent.get(`/api/events/${s.slug}/photos/mine`)
+
+    expect(mine.status).toBe(401)
+    expect(phone.uploaded.status).toBe(201)
+  })
+
   it('refuses a second phone with the same key, and a second photograph', async () => {
     const s = await scene()
     await s.phone()
@@ -281,7 +322,8 @@ describe('the rehearsal, through the real composition root', () => {
     })
 
     expect([joined.status, joined.body.error?.code]).toEqual([410, 'preparation.testTokenInvalid'])
-    expect([again.status, again.body.error?.code]).toEqual([410, 'preparation.testTokenInvalid'])
+    // A bad key on a draft is the answer of an unknown code: no oracle (the used-link 410 above needs the key).
+    expect([again.status, again.body.error?.code]).toEqual([404, 'event.notFound'])
     expect(s.rows('guests', 'is_test = 1')).toBe(1)
   })
 
