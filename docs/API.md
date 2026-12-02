@@ -366,7 +366,7 @@ a client that does not exist, which is **not** a client with no event (an empty 
 "termsVersion", "termsAcceptedAt" } ], "next" }`. `termsVersion` and `termsAcceptedAt` are the **proof of acceptance** of the
 terms of use: the version (`LEGAL_TERMS_VERSION` as it was) and the instant of the account's latest acceptance, both
 `null` when none is on record. They are kept as long as the account lives, unlike the audit line, and go with it when it
-is deleted.
+is deleted, or cut (spec 40). `wall.remoteChanged` (spec 40) is the same kind: public, no data, published only when the remote control's state really changed (an order that changes nothing sends nothing, and a photograph leaving `published` or an event leaving `live` ends the state with one).
 
 #### `GET /api/site/audit`
 
@@ -821,7 +821,8 @@ other limiters' bodies carry the header only.
 | `GET /api/i/:token`, `GET …/logo`, `GET …/rsvp`, `GET …/household`, `GET …/address` (spec 29, 30, 33)                      | 200           | client IP, one bucket for all       | `rate.limited`                      |
 | `POST`, `PUT`, `DELETE /api/i/:token/rsvp` and `POST /api/i/:token/absent-note` (guest replies and a household's, spec 30) | 30            | client IP, one bucket for the three | `rate.limited`                      |
 | the same three, from every address together                                                                                | 300           | **invitation**, fixed               | `rate.limited`                      |
-| `POST`, `PATCH`, `DELETE …/announcements…` (spec 21) ♯                                                                     | 60            | account, fixed                      | `rate.limited`                      |
+| `PUT`, `DELETE …/wall-remote/…` (spec 40)                                                                                  | 60            | account, fixed                      | `rate.limited`                      |
+| `POST`, `PATCH`, `DELETE …/announcements…` (spec 21, the cut of spec 40 included) ♯                                        | 60            | account, fixed                      | `rate.limited`                      |
 | `POST /api/events/:slug/photos`, `…/clips` (flood ceiling) §                                                               | 300           | client IP **and** event             | `rate.limited`                      |
 | the same two, photos and clips together §                                                                                  | 12            | **guest** and event                 | `rate.limited`                      |
 | `POST /api/events/:slug/photos/:id/reactions` (flood ceiling) §                                                            | 600           | client IP **and** event             | `reaction.rateLimited`              |
@@ -1419,9 +1420,23 @@ _display_ URL. They are accepted here and inert, which is a defect and not a fea
       }
     ],
     "nextReadAtMs": 1782000900000
+  },
+  "remote": {
+    "paused": false,
+    "featured": null,
+    "qrHiddenUntil": null
   }
 }
 ```
+
+`remote` is the **wall remote control** (spec 40, ADR 0023), always present: `paused` (every screen of the event holds its
+slide), `featured` (`{ "photoId", "until" }`: the one photograph every screen shows until the ISO 8601 instant `until`, or
+`null`) and `qrHiddenUntil` (the ISO instant until which the join card is hidden, or `null`). It is read at the server's
+clock, so an elapsed deadline is already `null`. **A `featured` photograph is served only if it is in the playlist this
+very read returns** (published, revealed, not a rehearsal photograph, inside the window): it is never a way to learn a
+photograph the wall does not carry. An event that is not `live` and the rehearsal's wall (`audience=room` on a draft) read
+the empty state `{ "paused": false, "featured": null, "qrHiddenUntil": null }`. It carries no instant at which a
+moderator acted and no name. The `wall.remoteChanged` signal (public, no data) makes a screen read again.
 
 `serverNowMs` is the server's clock when it answered, in milliseconds (the same field the mixed mode
 shares): a client keeps the offset between that and its own clock and counts down against it, so two
@@ -1436,14 +1451,15 @@ hidden or taken-down photograph. No name and no identifier appears in it.
 `announcements` carries the **scheduled announcements** of spec 21 and is **absent** (the key is not there) when
 the event is not `live` or has none left to come or to finish: a wall that does not use the feature is exactly the
 wall it was. `items` are the announcements whose text the wall may read now; each is `{ id, text, kind, at,
-durationSeconds, countdownSeconds }` with `kind` `fullscreen` or `discreet` and `at` an ISO 8601 UTC instant. No
+durationSeconds, countdownSeconds, endedAt }` with `kind` `fullscreen` or `discreet` and `at` an ISO 8601 UTC instant. No
 phase is sent: the wall works out `upcoming`, `counting` (the countdown, fullscreen only), `showing` and `over` from
 `at`, the two integers and `serverNowMs`, so two projectors agree to the second. **A text leaves the server only
 from 60 seconds before its countdown starts** (before it, `items` does not hold it, nor its id or its moment; this is
 a public URL and an announcement may be a surprise) **until it ends**. `nextReadAtMs` is a server instant, at most
 fifteen minutes after `serverNowMs`: the wall reads again then. It is thirty seconds before the first announcement
 still to come appears when that is sooner, and otherwise the fifteen-minute cap, so the response does not say when
-the next one is. `revision` does **not** cover `announcements`: a wall compares it field by field. The
+the next one is. `endedAt` (spec 40) is the ISO instant at which a host cut the announcement, or `null`: from it on
+the phase is `over`. `revision` does **not** cover `announcements`: a wall compares it field by field. The
 `announcement.changed` signal (public, no data) makes it read again.
 
 **`reveal` is the reveal gate of the disposable-camera mode** (spec 23), the same block the guest's phone and the
@@ -4920,7 +4936,7 @@ stored, the host's browser picks the instant). Where it is in time is derived fr
 `upcoming` before the countdown starts, `counting` from `at` minus `countdownSeconds` (fullscreen only), `showing`
 from `at` for `durationSeconds`, then `over`. Nothing fires on the server when one starts or ends.
 
-`GET` answers `200 { "announcements": [{ "id", "text", "kind", "at", "durationSeconds", "countdownSeconds", "state" }],
+`GET` answers `200 { "announcements": [{ "id", "text", "kind", "at", "durationSeconds", "countdownSeconds", "endedAt", "state" }],
 "serverNowMs" }`, by moment then by id, the past ones included, in any status of the event (a closed evening's list is
 a record). `state` is computed at `serverNowMs`.
 
@@ -4944,7 +4960,13 @@ duration and kind stay locked, and a field sent back unchanged is not an edit.
 
 `POST /announcements/:id/launch` has no body and answers `200 { "announcement": { … } }`: "Lancer maintenant" and
 "Relancer" start it at the server's clock, with no countdown, keeping its text, kind and duration, from `upcoming`,
-`counting` or `over`. `DELETE /announcements/:id` answers `204` in **any** state (one on screen leaves the wall at
+`counting` or `over`. `POST /announcements/:id/end` (spec 40, "Couper l'annonce", moderator) has no body and answers
+`200 { "announcement": { … } }` with `state: "over"`: it sets `endedAt` to the server's clock, and moment and duration are
+left as they were. It is allowed while the announcement is `counting` or `showing` and is otherwise `409
+announcement.notShowing`; an unknown or foreign id is `404 announcement.notFound`; the closed and archived events are `409
+announcement.eventNotOpen`. It publishes `announcement.changed`, and the next card of the same kind can be launched at
+once. "Lancer maintenant" on a cut announcement clears the cut and runs it again for its **original** duration.
+`DELETE /announcements/:id` answers `204` in **any** state (one on screen leaves the wall at
 its next read); a second delete is `404`.
 
 **One of each kind at a time, no queue.** Two announcements **of the same kind** never overlap: fullscreen cards
@@ -4955,7 +4977,7 @@ included. Both rules are decided in one transaction, so two moderators writing t
 
 **Writes need an event that is `draft` or `live`**; on `closed` or `archived` they are `409
 announcement.eventNotOpen` (with `details.status`). The wall only shows announcements while the event is `live`. Each
-write that changes something publishes the `announcement.changed` signal (public, no data) on the event's stream.
+write that changes something (the cut included) publishes the `announcement.changed` signal (public, no data) on the event's stream.
 
 **Errors** — `400` `announcement.textInvalid` (`details.max`: 80), `announcement.atInvalid`
 (`details.pastToleranceSeconds`, `details.maxDays`), `announcement.kindInvalid`, `announcement.durationInvalid`
@@ -4965,6 +4987,50 @@ not declare or a text far past the limit; `404 announcement.notFound`; `409 anno
 `announcement.showing` (a launch while one of its kind is on screen), `announcement.locked`, `announcement.limit`
 (`details.max`: 50) and `announcement.eventNotOpen`; `401` without a session, `404 event.notFound` for a non-member
 or an event the operator removed, `403 client.suspended`, `429 rate.limited`.
+
+### Wall remote (spec 40, ADR 0023): `GET /api/events/:slug/wall-remote`, `PUT` and `DELETE` `…/pause`, `…/featured`, `…/qr`
+
+The host's and moderators' remote control of the projected wall: hold the slide, put one photograph on every screen for a while,
+hide the join card. The state is **held by the server** (table `event_wall_remote`, one row per event), read by every
+screen on its next read of `GET /wall` and woken by `wall.remoteChanged`. **Role: moderator** (an owner is one); a stranger
+or a guest is `404 event.notFound` as everywhere in this section, no session is `401`. Writes need the event to be
+`live`: on a draft, a closed or an archived event, **every route including the read is `409 wallRemote.eventNotOpen`**
+(`details.status`). A suspended client's writes are `403 client.suspended`.
+
+| Route                            | Effect                                                                                                                             |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `GET …/wall-remote`              | the state, at the server's clock                                                                                                   |
+| `PUT …/pause` / `DELETE …/pause` | hold every screen on its slide / let it run. A pause **does not expire**; a second `PUT` keeps the first start and sends no signal |
+| `PUT …/featured`                 | body `{ "photoId": guid, "seconds": 15                                                                                             | 30  | 60  | 600 }`(strict): one photograph on every screen until`now + seconds`, replacing the previous one |
+| `DELETE …/featured`              | take it off at once                                                                                                                |
+| `PUT …/qr` / `DELETE …/qr`       | hide the join card for **ten minutes** / show it again; a `PUT` while hidden does not extend it                                    |
+
+Every route answers `200` with the same body (the **same instants the wall reads**, so a remote and a screen agree):
+
+```json
+{
+  "paused": true,
+  "pausedAt": "2026-12-02T21:00:00.000Z",
+  "featured": { "photoId": "…", "until": "2026-12-02T21:00:30.000Z" },
+  "qrHiddenUntil": null,
+  "serverNowMs": 1796245200000
+}
+```
+
+`pausedAt` is `null` when not paused, `featured` is `null` when none or when its deadline has passed or its photograph is no
+longer on the wall, `qrHiddenUntil` is `null` when shown. Every `PUT` and `DELETE` is **idempotent**; a repeated one answers the
+state and publishes nothing. The deadlines belong to the later state: at `until` the featuring is over, at `qrHiddenUntil` the
+card is back.
+
+**What ends the state by itself.** A featuring ends when its photograph leaves `published` (hidden, rejected, deleted, a guest's
+erasure, the operator's take-down) and is **not** brought back when the photograph is published again. The whole row is erased
+when the event leaves `live` (the owner closes or archives it, the schedule closes it, the client's live window runs out).
+
+**Errors** — `400` `wallRemote.durationInvalid` (`details.allowed`: `15,30,60,600`) and the usual `400` for a body of the wrong shape
+or a `photoId` that is not a guid; `409` `wallRemote.eventNotOpen` (`details.status`); `409` `wallRemote.notOnWall` (the photograph
+is not published, is not revealed yet, belongs to the rehearsal or to another event, or does not exist).
+
+**Rate limit** — the six writes share **60 a minute per account**, a constant in the code (`rate.limited`, with `Retry-After`).
 
 ### Preparation (spec 38, ADR 0022): `GET /api/events/:slug/preparation`, `POST …/preparation/ack`, `PUT` and `DELETE …/preparation/dismiss`, `POST` and `DELETE …/preparation/test`
 
