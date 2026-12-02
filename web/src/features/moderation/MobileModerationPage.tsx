@@ -18,8 +18,8 @@ import { allowsModeration } from '../../lib/eventLifecycle'
 import { ConsoleTabs } from './components/ConsoleTabs'
 import type { ConsoleTab } from './components/consoleTabIds'
 import { MessageSwipeCard } from './components/MessageSwipeCard'
+import { OnScreenRemover } from '../../app/OnScreenRemover'
 import { OnScreenMessages } from './components/OnScreenMessages'
-import { OnScreenStrip } from './components/OnScreenStrip'
 import { SwipeCard } from './components/SwipeCard'
 import { useGuestbookModeration } from './hooks/useGuestbookModeration'
 import { useModerationQueue } from './hooks/useModerationQueue'
@@ -201,7 +201,7 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
   }
 
   /**
-   * Take a photo that is on the wall off it, from the strip. Same guard as `decide`: one
+   * Take a photo that is on the wall off it, from the strip, with one touch (spec 39). Same guard as `decide`: one
    * decision in flight at a time, so a second tap cannot land on whatever slid into place.
    */
   const removeFromScreen = (photoId: string) => {
@@ -420,11 +420,16 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
           />
         )
       ) : queue.onScreen === null ? null : (
-        <OnScreenStrip
+        <OnScreenRemover
+          title={t.mobileModeration.onScreenTitle}
+          hint={t.mobileModeration.onScreenHint}
+          emptyText={t.mobileModeration.onScreenEmpty}
+          variant="strip"
           photos={queue.onScreen.filter((photo) => photo.status === 'published')}
           busy={queue.busy}
-          onRemove={removeFromScreen}
-          onToggleHighlight={(photoId) => void queue.toggleHighlight(photoId)}
+          onRemove={(photo) => removeFromScreen(photo.id)}
+          onReject={(photo) => void queue.decide(photo.id, 'reject')}
+          onToggleHighlight={(photo) => void queue.toggleHighlight(photo.id)}
         />
       )}
 
