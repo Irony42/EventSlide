@@ -73,7 +73,7 @@ import { readChallenge, type ChallengeReading } from '../challenges/readChalleng
  * the tail of an uncapped list would not come round again before the lights go up, and
  * the projector re-reads the whole list on every change.
  */
-const DEFAULT_WINDOW_SIZE = 200
+export const DEFAULT_WALL_WINDOW_SIZE = 200
 
 /**
  * The ceiling on the read itself, independent of the window a caller asks for. It is a
@@ -455,7 +455,7 @@ const readPlaylist = async (
   const candidates = page.items.map((photo) => ({ id: photo.id, createdAt: photo.createdAt }))
 
   const playlist = buildPlaylist(candidates, {
-    windowSize: windowSize ?? DEFAULT_WINDOW_SIZE,
+    windowSize: windowSize ?? DEFAULT_WALL_WINDOW_SIZE,
     freshFirst: FRESH_FIRST,
   })
   if (!playlist.ok) return playlist

@@ -207,6 +207,25 @@ describe('the wall remote control use cases', () => {
       expect(after.ok).toBe(true)
     })
 
+    it('refuses a photograph older than the 200 newest the wall serves, and accepts one inside', async () => {
+      for (let i = 0; i < 200; i += 1) {
+        photos.seed(
+          aPhoto({
+            id: `n-${i}`,
+            eventId: 'evt-live',
+            status: 'published',
+            createdAt: new Date(AT.getTime() + (i + 1) * 1000),
+          }),
+        )
+      }
+
+      const old = await remote.featurePhoto({ ...as(), photoId: P1, seconds: 30 })
+      const recent = await remote.featurePhoto({ ...as(), photoId: asPhotoId('n-0'), seconds: 30 })
+
+      expect(!old.ok && old.error.code).toBe('wallRemote.notOnWall')
+      expect(recent.ok).toBe(true)
+    })
+
     it('replaces the photograph featured before: one at a time', async () => {
       photos.seed(aPhoto({ id: 'p-2', eventId: 'evt-live', status: 'published' }))
       await remote.featurePhoto({ ...as(), photoId: P1, seconds: 30 })

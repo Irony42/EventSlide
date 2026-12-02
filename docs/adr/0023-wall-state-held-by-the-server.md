@@ -36,11 +36,11 @@ order, or reconnects after a Wi-Fi drop. Held in a browser, it would be held by 
 5. **A featured photograph is served only if it is in the playlist that same read returns.** The remote must not become a
    way round the reveal gate (ADR 0013), the rehearsal's exclusion (ADR 0022), or the window of the playlist. The
    check is made at **write** time (the photograph must be on the wall: published, revealed, in this event, not a rehearsal
-   photograph) **and again at read time**, because the reveal can be moved back afterwards.
+   photograph, among the 200 newest that the default playlist keeps) **and again at read time**, because the reveal can be moved back afterwards.
 6. **The hold ends when its reason does.** A featuring stops when its photograph leaves `published` or goes (moderation, bulk,
    deletion, a guest's erasure, the operator's take-down) and is not restored when it is published again: an order given about
    a photograph does not survive its removal. The whole row is erased when the event leaves `live`, by every path (the
-   owner, the schedule, the client's window sweep). Both are optional hooks of the use cases (`clearFeatured`,
+   owner, the schedule, the client's window sweep, the operator's offboarding of a client). Both are optional hooks of the use cases (`clearFeatured`,
    `eraseWallRemote`) composed in `src/main`, so no use case imports another.
 7. **The event has to be `live`.** A wall of a draft is a preview and a closed one is a keepsake; a remote control over them
    would be commanding nothing. `allowsWallRemote()` is the one rule, and the read answers the empty state outside it.

@@ -1459,7 +1459,7 @@ a public URL and an announcement may be a surprise) **until it ends**. `nextRead
 fifteen minutes after `serverNowMs`: the wall reads again then. It is thirty seconds before the first announcement
 still to come appears when that is sooner, and otherwise the fifteen-minute cap, so the response does not say when
 the next one is. `endedAt` (spec 40) is the ISO instant at which a host cut the announcement, or `null`: from it on
-the phase is `over`. `revision` does **not** cover `announcements`: a wall compares it field by field. The
+the phase is `over`. A cut announcement is **no longer served at all** (its text leaves `items` at the cut, and it no longer asks for an early read), so in practice a wall sees `endedAt` only before its next read. `revision` does **not** cover `announcements`: a wall compares it field by field. The
 `announcement.changed` signal (public, no data) makes it read again.
 
 **`reveal` is the reveal gate of the disposable-camera mode** (spec 23), the same block the guest's phone and the
@@ -5023,12 +5023,12 @@ state and publishes nothing. The deadlines belong to the later state: at `until`
 card is back.
 
 **What ends the state by itself.** A featuring ends when its photograph leaves `published` (hidden, rejected, deleted, a guest's
-erasure, the operator's take-down) and is **not** brought back when the photograph is published again. The whole row is erased
-when the event leaves `live` (the owner closes or archives it, the schedule closes it, the client's live window runs out).
+erasure, the operator's take-down) and is not brought back when the photograph is published again (a reveal moved back and forward again inside the featuring's own time is the one case that can bring it back). The whole row is erased
+when the event leaves `live` (the owner closes or archives it, the schedule closes it, the client's live window runs out, the operator offboards the client).
 
 **Errors** — `400` `wallRemote.durationInvalid` (`details.allowed`: `15,30,60,600`) and the usual `400` for a body of the wrong shape
 or a `photoId` that is not a guid; `409` `wallRemote.eventNotOpen` (`details.status`); `409` `wallRemote.notOnWall` (the photograph
-is not published, is not revealed yet, belongs to the rehearsal or to another event, or does not exist).
+is not published, is not revealed yet, belongs to the rehearsal or to another event, does not exist, or is older than the 200 newest photographs, the window of the playlist a screen reads).
 
 **Rate limit** — the six writes share **60 a minute per account**, a constant in the code (`rate.limited`, with `Retry-After`).
 

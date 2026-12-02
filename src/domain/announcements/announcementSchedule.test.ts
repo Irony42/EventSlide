@@ -110,6 +110,13 @@ describe('announcementPhaseAt with a host’s cut (spec 40)', () => {
 describe('visibleAnnouncements', () => {
   const card = timing({ id: 'cake' })
 
+  it('stops serving the text from the very millisecond of a host’s cut (spec 40)', () => {
+    const cut = timing({ id: 'cake', endedAt: new Date(AT + 10 * SECOND) })
+
+    expect(visibleAnnouncements([cut], AT + 10 * SECOND - 1)).toEqual([cut])
+    expect(visibleAnnouncements([cut], AT + 10 * SECOND)).toEqual([])
+  })
+
   it('serves nothing 61 seconds before the window opens', () => {
     const now = AT - 300 * SECOND - 61 * SECOND
 
@@ -169,6 +176,13 @@ describe('visibleAnnouncements', () => {
 describe('nextReadAtMs', () => {
   it('is null with no announcement', () => {
     expect(nextReadAtMs([], AT)).toBeNull()
+  })
+
+  it('is null when the only announcement was cut, and not told to come back for it', () => {
+    const cut = timing({ endedAt: new Date(AT) })
+
+    expect(nextReadAtMs([cut], AT)).toBeNull()
+    expect(nextReadAtMs([cut], AT - 1)).not.toBeNull()
   })
 
   it('is null when every announcement is over', () => {

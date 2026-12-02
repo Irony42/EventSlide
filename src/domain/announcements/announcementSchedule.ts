@@ -59,7 +59,8 @@ export const MAX_READ_INTERVAL_MS = 15 * 60_000
 
 /**
  * The announcements whose text the wall may be given at `nowMs`: from {@link TEXT_LEAD_MS} before
- * the countdown starts (before it, **nothing**, not even an identifier) until the end. Ordered by
+ * the countdown starts (before it, **nothing**, not even an identifier) until the end, **a host's
+ * cut included** (spec 40): a text taken off the screen is not served on. Ordered by
  * time, then by id, so every reader sees the same list.
  */
 export const visibleAnnouncements = <T extends AnnouncementTiming & { readonly id: string }>(
@@ -70,7 +71,8 @@ export const visibleAnnouncements = <T extends AnnouncementTiming & { readonly i
     .filter((row) => {
       const atMs = row.at.getTime()
       const opensMs = atMs - row.countdownSeconds * 1000 - TEXT_LEAD_MS
-      return nowMs >= opensMs && nowMs < atMs + row.durationSeconds * 1000
+      const cut = row.endedAt != null && nowMs >= row.endedAt.getTime()
+      return !cut && nowMs >= opensMs && nowMs < atMs + row.durationSeconds * 1000
     })
     .sort((a, b) => a.at.getTime() - b.at.getTime() || (a.id < b.id ? -1 : 1))
 
@@ -89,6 +91,7 @@ export const nextReadAtMs = (rows: readonly AnnouncementTiming[], nowMs: number)
   for (const row of rows) {
     const atMs = row.at.getTime()
     if (nowMs >= atMs + row.durationSeconds * 1000) continue
+    if (row.endedAt != null && nowMs >= row.endedAt.getTime()) continue
     pending = true
 
     const apparitionMs = atMs - row.countdownSeconds * 1000

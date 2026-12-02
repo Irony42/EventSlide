@@ -11,6 +11,7 @@ import {
 import type { PhotoRepository } from '../../ports/photoRepository'
 import type { EventRepository } from '../../ports/eventRepository'
 import type { MembershipRepository } from '../../ports/userRepository'
+import { DEFAULT_WALL_WINDOW_SIZE } from '../slideshow/getWallPlaylist'
 import { requireEventRole, requireWritable } from '../shared/eventRole'
 
 /**
@@ -58,16 +59,25 @@ export interface WallRemoteReading {
 /**
  * Whether a photograph may be on the wall **right now**: published, not a rehearsal or a taken-down
  * one (`findById` hides both unless asked), and the evening revealed at `now` (spec 23). The same
- * question the wall's read asks; a photograph that fails it is "not on the wall" to the remote.
+ * question the wall's read asks, window included; a photograph that fails it is "not on the wall" to the remote.
  */
 export const isOnWall = async (
-  photos: Pick<PhotoRepository, 'findById'>,
+  photos: Pick<PhotoRepository, 'findById' | 'list'>,
   event: Event,
   photoId: PhotoId,
   now: Date,
 ): Promise<boolean> => {
   const photo = await photos.findById(event.id, photoId)
-  return photo !== null && visibleStatuses(event.settings.reveal, now).includes(photo.status)
+  const statuses = visibleStatuses(event.settings.reveal, now)
+  if (photo === null || !statuses.includes(photo.status)) return false
+  // And inside the window of the playlist the wall builds by default: a photograph older than the
+  // newest ones is not in what a screen reads, so featuring it would be an order nobody obeys.
+  const newest = await photos.list(event.id, {
+    statuses,
+    limit: DEFAULT_WALL_WINDOW_SIZE,
+    tests: 'exclude',
+  })
+  return newest.items.some((candidate) => candidate.id === photoId)
 }
 
 /**
@@ -76,7 +86,7 @@ export const isOnWall = async (
  * banner never says a photograph is on screen when the wall would not show it.
  */
 export const readingOf = async (
-  photos: Pick<PhotoRepository, 'findById'>,
+  photos: Pick<PhotoRepository, 'findById' | 'list'>,
   event: Event,
   state: WallRemoteState,
   now: Date,

@@ -44,6 +44,7 @@ export const clientsUseCases = (
     invalidateBook,
     invalidateExport,
     clearFeatured,
+    eraseWallRemote,
     issueInvitation,
     takedownNotice,
     sweepHostAnnouncements,
@@ -247,6 +248,7 @@ export const clientsUseCases = (
       audit: adapters.audit,
       clock: adapters.clock,
       notice: takedownNotice.notify,
+      eraseWallRemote,
     }),
     /**
      * The end of an offboarding (G2-14 part 3). Like `pruneAuditLog`, **not reachable from any
