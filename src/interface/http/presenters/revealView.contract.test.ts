@@ -7,6 +7,7 @@ import { makeListGalleryPhotos } from '../../../application/usecases/gallery/lis
 import { makeOpenGallery } from '../../../application/usecases/gallery/openGallery'
 import { AT, anEvent } from '../../../application/testing/builders'
 import { FakeAnnouncementRepository } from '../../../application/testing/fakeAnnouncementRepository'
+import { FakeWallRemoteRepository } from '../../../application/testing/fakeWallRemoteRepository'
 import { FakeChallengeRepository } from '../../../application/testing/fakeChallengeRepository'
 import { FakeEventRepository } from '../../../application/testing/fakeEventRepository'
 import { FakeGuestbookRepository } from '../../../application/testing/fakeGuestbookRepository'
@@ -79,6 +80,7 @@ describe('revealView: the one block of the wall, the phone and the gallery', () 
       guestbook: new FakeGuestbookRepository(),
       challenges: new FakeChallengeRepository(photos),
       announcements: new FakeAnnouncementRepository(),
+      wallRemote: new FakeWallRemoteRepository(),
       clock: { now: () => new Date(AT.getTime()) },
     })({
       slug: anEvent({ slug: 'camille-et-sacha' }).slug,

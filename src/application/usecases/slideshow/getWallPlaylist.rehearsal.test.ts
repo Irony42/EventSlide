@@ -4,6 +4,7 @@ import type { EventStatus } from '../../../domain/events/eventStatus'
 import { asEventId } from '../../../domain/shared/ids'
 import { AT, aPhoto, anEvent } from '../../testing/builders'
 import { FakeAnnouncementRepository } from '../../testing/fakeAnnouncementRepository'
+import { FakeWallRemoteRepository } from '../../testing/fakeWallRemoteRepository'
 import { FakeChallengeRepository } from '../../testing/fakeChallengeRepository'
 import { FakeClock } from '../../testing/fakeClock'
 import { FakeEventRepository } from '../../testing/fakeEventRepository'
@@ -40,6 +41,7 @@ describe('getWallPlaylist: the rehearsal', () => {
       guestbook: new FakeGuestbookRepository(),
       challenges: new FakeChallengeRepository(photos),
       announcements: new FakeAnnouncementRepository(),
+      wallRemote: new FakeWallRemoteRepository(),
       clock: new FakeClock(AT),
       preparation,
     })

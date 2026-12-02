@@ -91,6 +91,13 @@ export const allowsAnnouncementWrites = (status: EventStatus): boolean =>
  */
 export const showsAnnouncements = (status: EventStatus): boolean => status === 'live'
 
+/**
+ * Whether the wall remote control exists for the event (spec 40, ADR 0023): only while it is `live`.
+ * A draft has its rehearsal, a closed or archived wall is a keepsake: the state is erased when the
+ * event leaves `live` and the wall ignores whatever it was told.
+ */
+export const allowsWallRemote = (status: EventStatus): boolean => status === 'live'
+
 /** Whether a host may still approve, hide or reject. Archived events are read-only. */
 export const allowsModeration = (status: EventStatus): boolean => status !== 'archived'
 

@@ -41,6 +41,12 @@ import type { GuestbookRepository } from '../../ports/guestbookRepository'
 import type { GuestRepository } from '../../ports/guestRepository'
 import type { MissionRepository } from '../../ports/missionRepository'
 import type { PreparationRepository } from '../../ports/preparationRepository'
+import type { WallRemoteRepository } from '../../ports/wallRemoteRepository'
+import {
+  EMPTY_WALL_REMOTE,
+  wallRemoteAt,
+  type WallRemoteView,
+} from '../../../domain/slideshow/wallRemote'
 import type { PhotoPage, PhotoRepository } from '../../ports/photoRepository'
 import { authorNamesOf } from '../guests/authorNamesOf'
 import { readChallenge, type ChallengeReading } from '../challenges/readChallenge'
@@ -116,6 +122,8 @@ export interface GetWallPlaylistDeps {
   readonly challenges: ChallengeRepository
   /** The scheduled announcements the wall shows (spec 21). */
   readonly announcements: AnnouncementRepository
+  /** What the remote control holds of the wall (spec 40): a pause, a featured photograph, the QR card. */
+  readonly wallRemote: WallRemoteRepository
   /** The one clock the countdown is anchored on: `serverNowMs` and the challenge state come from it. */
   readonly clock: Clock
   /**
@@ -262,6 +270,15 @@ export interface WallPlaylistView {
    */
   readonly announcements: WallAnnouncements | null
   /**
+   * What the remote control says of this wall at this read (spec 40): paused or not, the featured
+   * photograph and when it ends, and until when the QR card is hidden. **Empty unless the event is
+   * `live`** (a closed wall ignores it), and `featured` is kept **only if the photograph is in the
+   * playlist this very read returns**: the same filter as the wall's own (status, the reveal at this
+   * instant, no rehearsal photograph), so a reveal moved back or a photograph that left by another path
+   * puts it out with no further rule.
+   */
+  readonly remote: WallRemoteView
+  /**
    * The server's clock at this read, in milliseconds: what a client anchors its countdown on, so
    * two projectors with different clocks show the same time. The same field spec 09 puts on the
    * wall's response.
@@ -357,6 +374,26 @@ const readAnnouncements = async (
   if (nextRead === null) return null
 
   return { items: visibleAnnouncements(rows, now.getTime()), nextReadAtMs: nextRead }
+}
+
+/**
+ * The remote control's state for one read (spec 40). Nothing for an event that is not `live` and for the
+ * rehearsal's wall; otherwise the state at `now`, with the featured photograph dropped unless it is in the
+ * playlist this read returns.
+ */
+const readRemote = async (
+  wallRemote: WallRemoteRepository,
+  event: Event,
+  rehearsalWall: boolean,
+  inPlaylist: ReadonlySet<PhotoId>,
+  now: Date,
+): Promise<WallRemoteView> => {
+  const state =
+    event.allowsWallRemote() && !rehearsalWall ? await wallRemote.find(event.id) : EMPTY_WALL_REMOTE
+  const view = wallRemoteAt(state, now.getTime())
+  return view.featured !== null && !inPlaylist.has(view.featured.photoId)
+    ? { ...view, featured: null }
+    : view
 }
 
 /**
@@ -469,6 +506,7 @@ export const makeGetWallPlaylist =
     guestbook,
     challenges,
     announcements,
+    wallRemote,
     clock,
     preparation,
   }: GetWallPlaylistDeps): GetWallPlaylist =>
@@ -547,6 +585,10 @@ export const makeGetWallPlaylist =
     const souvenirCount = needsSouvenirs ? published : null
     const readyCount = waiting ? published : null
 
+    // The remote control rules a `live` wall only; the featured photograph must be one the wall is about
+    // to show in this very answer (spec 40, 2.3).
+    const remote = await readRemote(wallRemote, event, rehearsalWall, inPlaylist, now)
+
     // The wall served the rehearsal's photograph: the checklist's line, and "you see it on the wall". A guest's
     // feed is never handed one (its page excludes the rehearsal), so only a room can ever be here.
     const shown = page.items.find((photo) => photo.isTest && inPlaylist.has(photo.id))
@@ -570,6 +612,7 @@ export const makeGetWallPlaylist =
       guestbook: book,
       challenge,
       announcements: announcement,
+      remote,
       serverNowMs: now.getTime(),
       souvenirCount,
       readyCount,

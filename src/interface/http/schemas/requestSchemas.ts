@@ -740,6 +740,18 @@ export const announcementPatchBody = z.strictObject({
   countdownSeconds: announcementFields.countdownSeconds.optional(),
 })
 
+// ---------------------------------------------------------- wall remote control --
+
+/**
+ * `PUT /events/:slug/wall-remote/featured` (spec 40): which photograph, and for how many seconds. The
+ * duration is a number here and **the domain's** to judge (15, 30, 60 or 600): a refused one answers its own
+ * `400 wallRemote.durationInvalid` with the allowed values, like the announcements' bounds.
+ */
+export const wallRemoteFeaturedBody = z.strictObject({
+  photoId: uuid,
+  seconds: z.number(),
+})
+
 // ----------------------------------------------------------- guest invitation --
 
 /**

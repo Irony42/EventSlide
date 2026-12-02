@@ -384,6 +384,8 @@ export interface AnnouncementInput {
   readonly countdownSeconds?: number
   readonly createdBy?: string | null
   readonly createdAt?: Date
+  /** When a host cut it short (spec 40); absent: never. */
+  readonly endedAt?: Date | null
 }
 
 /**
@@ -408,6 +410,7 @@ export const anAnnouncement = (input: AnnouncementInput = {}): Announcement => {
           ? null
           : asUserId(input.createdBy),
     createdAt: pick(input.createdAt, AT),
+    endedAt: input.endedAt ?? null,
   })
 }
 

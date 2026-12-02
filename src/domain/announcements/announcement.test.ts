@@ -284,3 +284,68 @@ describe('Announcement.launch', () => {
     expect(!result.ok && result.error.code).toBe('announcement.showing')
   })
 })
+
+describe('Announcement.end (spec 40): "Couper l’annonce"', () => {
+  const at = (seconds: number): Date => new Date(NOW.getTime() + seconds * SECOND)
+
+  it('ends one that is on screen at once, and leaves its moment and duration alone', () => {
+    const card = create({ at: iso(0), durationSeconds: 60 })
+
+    const result = card.end(at(10))
+
+    expect(result.ok && result.value.endedAt).toEqual(at(10))
+    expect(result.ok && result.value.at).toEqual(card.at)
+    expect(result.ok && result.value.durationSeconds).toBe(60)
+    expect(result.ok && result.value.phaseAt(at(10)).phase).toBe('over')
+  })
+
+  it('ends one that is counting down, before it ever appears', () => {
+    const card = create({ at: iso(3600) })
+    const counting = at(3600 - 10)
+
+    const result = card.end(counting)
+
+    expect(result.ok && result.value.phaseAt(counting).phase).toBe('over')
+    expect(result.ok && result.value.phaseAt(at(3600 + 1)).phase).toBe('over')
+  })
+
+  it('is refused with notShowing before the countdown has started', () => {
+    const result = create({ at: iso(3600) }).end(NOW)
+
+    expect(!result.ok && result.error.code).toBe('announcement.notShowing')
+    expect(!result.ok && result.error.kind).toBe('conflict')
+  })
+
+  it('is refused with notShowing once it is over, and once it was already ended', () => {
+    const card = create({ at: iso(0) })
+
+    const afterItsEnd = card.end(at(30))
+    expect(!afterItsEnd.ok && afterItsEnd.error.code).toBe('announcement.notShowing')
+
+    const ended = card.end(at(5))
+    const again = ended.ok ? ended.value.end(at(6)) : ended
+    expect(!again.ok && again.error.code).toBe('announcement.notShowing')
+  })
+
+  it('is relaunched with its original duration, never the shortened one, and with no cut left', () => {
+    const card = create({ at: iso(0), durationSeconds: 60, text: 'Discours' })
+    const ended = card.end(at(5))
+    if (!ended.ok) throw new Error('expected a cut')
+
+    const relaunched = ended.value.launch(at(120))
+
+    expect(relaunched.ok && relaunched.value.durationSeconds).toBe(60)
+    expect(relaunched.ok && relaunched.value.endedAt).toBeNull()
+    expect(relaunched.ok && relaunched.value.phaseAt(at(120 + 59)).phase).toBe('showing')
+    expect(relaunched.ok && relaunched.value.phaseAt(at(120 + 60)).phase).toBe('over')
+  })
+
+  it('stays locked for an edit, like any announcement that is over', () => {
+    const ended = create({ at: iso(0) }).end(at(5))
+    if (!ended.ok) throw new Error('expected a cut')
+
+    const edit = ended.value.edit({ text: 'Autre' }, at(6))
+
+    expect(!edit.ok && edit.error.code).toBe('announcement.locked')
+  })
+})

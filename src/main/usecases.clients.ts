@@ -43,6 +43,7 @@ export const clientsUseCases = (
     invalidateReel,
     invalidateBook,
     invalidateExport,
+    clearFeatured,
     issueInvitation,
     takedownNotice,
     sweepHostAnnouncements,
@@ -211,6 +212,7 @@ export const clientsUseCases = (
       notice: takedownNotice.notify,
     }),
     setPhotoTakedown: makeSetPhotoTakedown({
+      clearFeatured,
       invalidateReel,
       invalidateBook,
       invalidateExport,

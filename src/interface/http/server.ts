@@ -37,6 +37,7 @@ import { meRoutes } from './routes/meRoutes'
 import { guestbookRoutes } from './routes/guestbookRoutes'
 import { guestbookVoiceRoutes } from './routes/guestbookVoiceRoutes'
 import { announcementRoutes } from './routes/announcementRoutes'
+import { wallRemoteRoutes } from './routes/wallRemoteRoutes'
 import { preparationRoutes } from './routes/preparationRoutes'
 import { guestInviteRoutes } from './routes/guestInviteRoutes'
 import { guestRsvpPublicRoutes } from './routes/guestRsvpPublicRoutes'
@@ -435,6 +436,8 @@ export const buildServer = ({
   app.use('/api', challengeRoutes(routeDeps))
   // The scheduled announcements (spec 21): a moderator schedules, edits, launches or deletes them.
   app.use('/api', announcementRoutes(routeDeps))
+  // The wall remote control (spec 40): a moderator's pause, featured photograph and hidden QR card.
+  app.use('/api', wallRemoteRoutes(routeDeps))
   // The preparation checklist (spec 38): the owner reads what the server has seen, states a fact, hides the list.
   app.use('/api', preparationRoutes(routeDeps))
   // The guest invitation (spec 29), host side: the owner writes it, switches it and changes its link.

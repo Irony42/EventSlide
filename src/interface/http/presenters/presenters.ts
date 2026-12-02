@@ -78,6 +78,8 @@ import type {
   HostChallengeResponseDto,
   WallAnnouncementDto,
   WallAnnouncementsDto,
+  WallRemoteDto,
+  WallRemoteResponseDto,
   WallChallengeDto,
   GalleryPhotoDto,
   GuestDto,
@@ -147,6 +149,8 @@ import type { AcceptedInvitation } from '../../../application/usecases/auth/acce
 import type { IssuedInvitation } from '../../../application/usecases/auth/issueInvitation'
 import type { InvitationPreview } from '../../../application/usecases/auth/previewInvitation'
 import type { Announcement } from '../../../domain/announcements/announcement'
+import type { WallRemoteView } from '../../../domain/slideshow/wallRemote'
+import type { WallRemoteReading } from '../../../application/usecases/wallRemote/wallRemoteAccess'
 import type { HostAnnouncement } from '../../../application/usecases/announcements/announcementAccess'
 import { toGuestRsvpPageDto } from './rsvpPresenters'
 import type { GuestInviteView } from '../../../application/usecases/guestInvites/viewGuestInvite'
@@ -1094,6 +1098,7 @@ export const toWallResponseDto = (
     ...(view.announcements === null
       ? {}
       : { announcements: toWallAnnouncementsDto(view.announcements) }),
+    remote: toWallRemoteDto(view.remote),
   }
 }
 
@@ -1229,6 +1234,27 @@ export const toHostChallengeResponseDto = (view: HostChallengeView): HostChallen
   recent: view.recent,
 })
 
+/** The remote control's state as a projector reads it (spec 40): instants as ISO text, nobody named. */
+export const toWallRemoteDto = (view: WallRemoteView): WallRemoteDto => ({
+  paused: view.paused,
+  featured:
+    view.featured === null
+      ? null
+      : { photoId: view.featured.photoId, until: new Date(view.featured.untilMs).toISOString() },
+  qrHiddenUntil:
+    view.qrHiddenUntilMs === undefined ? null : new Date(view.qrHiddenUntilMs).toISOString(),
+})
+
+/** The remote control's state as the host's remote reads it, with since when the pause holds. */
+export const toWallRemoteResponseDto = ({
+  view,
+  serverNowMs,
+}: WallRemoteReading): WallRemoteResponseDto => ({
+  ...toWallRemoteDto(view),
+  pausedAt: view.pausedSinceMs === undefined ? null : new Date(view.pausedSinceMs).toISOString(),
+  serverNowMs,
+})
+
 /** An announcement as the public wall reads it: no author, no creation time, no state. */
 const toWallAnnouncementDto = (announcement: Announcement): WallAnnouncementDto => ({
   id: announcement.id,
@@ -1237,6 +1263,7 @@ const toWallAnnouncementDto = (announcement: Announcement): WallAnnouncementDto 
   at: announcement.at.toISOString(),
   durationSeconds: announcement.durationSeconds,
   countdownSeconds: announcement.countdownSeconds,
+  endedAt: announcement.endedAt?.toISOString() ?? null,
 })
 
 export const toWallAnnouncementsDto = (view: WallAnnouncements): WallAnnouncementsDto => ({
@@ -1252,6 +1279,7 @@ export const toAnnouncementDto = ({ announcement, state }: HostAnnouncement): An
   at: announcement.at.toISOString(),
   durationSeconds: announcement.durationSeconds,
   countdownSeconds: announcement.countdownSeconds,
+  endedAt: announcement.endedAt?.toISOString() ?? null,
   state,
 })
 

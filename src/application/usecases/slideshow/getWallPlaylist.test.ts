@@ -9,6 +9,7 @@ import { aGuest, aMission, anEvent, aPhoto, atPlus, AT } from '../../testing/bui
 import { FakeClock } from '../../testing/fakeClock'
 import { FakeEventRepository } from '../../testing/fakeEventRepository'
 import { FakeAnnouncementRepository } from '../../testing/fakeAnnouncementRepository'
+import { FakeWallRemoteRepository } from '../../testing/fakeWallRemoteRepository'
 import { FakeChallengeRepository } from '../../testing/fakeChallengeRepository'
 import { FakeGuestbookRepository } from '../../testing/fakeGuestbookRepository'
 import { FakeGuestRepository } from '../../testing/fakeGuestRepository'
@@ -85,6 +86,7 @@ describe('getWallPlaylist', () => {
       guestbook,
       challenges: new FakeChallengeRepository(photos),
       announcements: new FakeAnnouncementRepository(),
+      wallRemote: new FakeWallRemoteRepository(),
       clock: new FakeClock(AT),
     })
   })
@@ -146,6 +148,7 @@ describe('getWallPlaylist', () => {
       guestbook: new FakeGuestbookRepository(),
       challenges: new FakeChallengeRepository(recording),
       announcements: new FakeAnnouncementRepository(),
+      wallRemote: new FakeWallRemoteRepository(),
       clock: new FakeClock(AT),
     })
 
@@ -626,6 +629,7 @@ describe('getWallPlaylist', () => {
       guestbook: new FakeGuestbookRepository(),
       challenges: new FakeChallengeRepository(photos),
       announcements: new FakeAnnouncementRepository(),
+      wallRemote: new FakeWallRemoteRepository(),
       clock: new FakeClock(AT),
     })
 
@@ -689,6 +693,7 @@ describe('getWallPlaylist and "Première photo de …"', () => {
       guestbook: new FakeGuestbookRepository(),
       challenges: new FakeChallengeRepository(photos),
       announcements: new FakeAnnouncementRepository(),
+      wallRemote: new FakeWallRemoteRepository(),
       clock: new FakeClock(AT),
     })
     events.seed(wedding)
@@ -817,6 +822,7 @@ describe('getWallPlaylist and the mission panel', () => {
       guestbook: new FakeGuestbookRepository(),
       challenges: new FakeChallengeRepository(photos),
       announcements: new FakeAnnouncementRepository(),
+      wallRemote: new FakeWallRemoteRepository(),
       clock: new FakeClock(AT),
     })
     events.seed(wedding)
@@ -967,6 +973,7 @@ describe('getWallPlaylist and the mission panel', () => {
         guestbook: new FakeGuestbookRepository(),
         challenges: new FakeChallengeRepository(counting),
         announcements: new FakeAnnouncementRepository(),
+        wallRemote: new FakeWallRemoteRepository(),
         clock: new FakeClock(AT),
       })
 

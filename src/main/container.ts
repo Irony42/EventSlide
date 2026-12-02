@@ -19,6 +19,7 @@ import { SqliteClipJobRepository } from '../infrastructure/db/sqliteClipJobRepos
 import { SqliteGuestbookRepository } from '../infrastructure/db/sqliteGuestbookRepository'
 import { SqliteGuestbookVoiceRepository } from '../infrastructure/db/sqliteGuestbookVoiceRepository'
 import { SqliteAnnouncementRepository } from '../infrastructure/db/sqliteAnnouncementRepository'
+import { SqliteWallRemoteRepository } from '../infrastructure/db/sqliteWallRemoteRepository'
 import { SqliteGuestInviteRepository } from '../infrastructure/db/sqliteGuestInviteRepository'
 import { SqlitePushSubscriptionRepository } from '../infrastructure/db/sqlitePushSubscriptionRepository'
 import { SqliteGuestHouseholdRepository } from '../infrastructure/db/sqliteGuestHouseholdRepository'
@@ -579,6 +580,7 @@ export const createContainer = async (
     missions: new SqliteMissionRepository(db),
     challenges: new SqliteChallengeRepository(db),
     announcements: new SqliteAnnouncementRepository(db),
+    wallRemote: new SqliteWallRemoteRepository(db),
     guestInvites: new SqliteGuestInviteRepository(db),
     guestRsvps: new SqliteGuestRsvpRepository(db),
     guestHouseholds: new SqliteGuestHouseholdRepository(db),

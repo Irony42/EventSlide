@@ -11,6 +11,7 @@ import type { InvalidateExport } from '../exports/invalidateAlbumExport'
 import type { MembershipRepository } from '../../ports/userRepository'
 import { ceilingsOf } from '../clients/clientContextOf'
 import type { EraseTestSession } from '../preparation/eraseTestSession'
+import type { EraseWallRemote } from '../wallRemote/releaseWallRemote'
 import { requireEventRole, requireWritable } from '../shared/eventRole'
 
 /**
@@ -53,6 +54,12 @@ export interface ChangeEventStatusDeps {
    * a live wall. Absent in a composition with no rehearsal.
    */
   readonly eraseTestSession?: EraseTestSession
+  /**
+   * Erases the wall remote control's state (spec 40, ADR 0023) when the event **leaves `live`**: a
+   * reopened event starts with no pause, no featured photograph and the QR card shown. Absent in a
+   * composition with no remote control.
+   */
+  readonly eraseWallRemote?: EraseWallRemote
 }
 
 export type ChangeEventStatus = (
@@ -68,6 +75,7 @@ export const makeChangeEventStatus =
     clock,
     invalidateExport,
     eraseTestSession,
+    eraseWallRemote,
   }: ChangeEventStatusDeps): ChangeEventStatus =>
   async ({ eventId, actorId, status }) => {
     const event = await events.findById(eventId)
@@ -92,7 +100,12 @@ export const makeChangeEventStatus =
     }
     // Before the row moves: a status that really changes ends the rehearsal.
     if (updated.value.status !== event.status) await eraseTestSession?.(eventId)
+    // Leaving `live` ends the remote control's hold, before the row says so and again once it does (a
+    // command that slipped in between is erased too): the same two-sided bracket as the rehearsal.
+    const leavesLive = event.status === 'live' && updated.value.status !== 'live'
+    if (leavesLive) await eraseWallRemote?.(eventId)
     await events.save(updated.value)
+    if (leavesLive) await eraseWallRemote?.(eventId)
     // And again once it has: a rehearsal started in the gap between the first erasure and the save (the draft
     // still accepted one) must not survive into a live wall. Idempotent, and the sweep is the last net.
     if (updated.value.status !== event.status) await eraseTestSession?.(eventId)

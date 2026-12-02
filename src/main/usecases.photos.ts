@@ -30,7 +30,14 @@ import { type SharedHooks } from './usecases.shared'
 export const photosUseCases = (
   adapters: Adapters,
   policy: UseCasePolicy,
-  { invalidateReel, invalidateBook, invalidateExport, engagement, jobNotice }: SharedHooks,
+  {
+    invalidateReel,
+    invalidateBook,
+    invalidateExport,
+    clearFeatured,
+    engagement,
+    jobNotice,
+  }: SharedHooks,
 ) => ({
   // photos
   uploadPhotos: makeUploadPhotos({
@@ -58,6 +65,7 @@ export const photosUseCases = (
     clock: adapters.clock,
   }),
   deletePhoto: makeDeletePhoto({
+    clearFeatured,
     invalidateReel,
     invalidateBook,
     invalidateExport,
