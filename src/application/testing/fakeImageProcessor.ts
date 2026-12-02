@@ -17,7 +17,15 @@ import { VENUE_GROUND_SPEC } from '../usecases/venue/setVenuePhoto'
 export const tagBytes = (tag: string): Uint8Array =>
   Uint8Array.from([...tag].map((character) => character.charCodeAt(0)))
 
-export const readTag = (bytes: Uint8Array): string => String.fromCharCode(...bytes)
+/** Read in slices: a file the size of a phone photograph, spread as arguments, overflows the stack. */
+export const readTag = (bytes: Uint8Array): string => {
+  const SLICE = 8_192
+  let tag = ''
+  for (let start = 0; start < bytes.length; start += SLICE) {
+    tag += String.fromCharCode(...bytes.subarray(start, start + SLICE))
+  }
+  return tag
+}
 
 /** Sums to exactly 1 MB per photo, so a quota expectation is arithmetic a reader can do. */
 export const DEFAULT_RENDERED_BYTE_SIZES: Readonly<Record<PhotoVariant, number>> = {
