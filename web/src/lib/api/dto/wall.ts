@@ -254,11 +254,8 @@ export interface WallRemoteDto {
  * What every `wall-remote` route answers (spec 40): the state as the server holds it, for the host’s
  * remote. The wall itself reads `WallRemoteDto` in its own response.
  */
-export interface WallRemoteStateDto {
-  readonly paused: boolean
+export interface WallRemoteResponseDto extends WallRemoteDto {
   readonly pausedAt: string | null
-  readonly featured: { readonly photoId: string; readonly until: string } | null
-  readonly qrHiddenUntil: string | null
   readonly serverNowMs: number
 }
 /** The announcements whose text the wall may be given, and the server instant to read again at. */

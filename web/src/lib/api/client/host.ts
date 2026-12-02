@@ -15,7 +15,7 @@ import type {
   AnnouncementKind,
   AnnouncementListResponse,
   AnnouncementResponse,
-  WallRemoteStateDto,
+  WallRemoteResponseDto,
   ChannelsResponse,
   ChallengeDto,
   HostChallengeResponse,
@@ -517,7 +517,7 @@ export const hostApi = (transport: Transport) => ({
    * "Reprendre pour tous les écrans" (spec 40): lifts the pause every projector obeys. Idempotent, a
    * moderator’s, and the answer is the wall remote’s state as the server holds it.
    */
-  resumeWallRemote: (slug: string): Promise<WallRemoteStateDto> =>
+  resumeWallRemote: (slug: string): Promise<WallRemoteResponseDto> =>
     transport.del(`/api/events/${encode(slug)}/wall-remote/pause`),
 
   /** The groups that send their photographs to the event, and whether this box has a bot (spec 27). A moderator's read. */
