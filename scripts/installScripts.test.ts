@@ -66,6 +66,6 @@ describe('minimatch', () => {
   })
 
   it('is forced by a top-level override, not one scoped under a single parent', () => {
-    expect(manifest.overrides?.['minimatch']).toBe('^11.0.1')
+    expect(manifest.overrides?.['minimatch']).toBe('^11.0.9')
   })
 })

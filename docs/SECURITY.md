@@ -2706,6 +2706,14 @@ introduces any glob whose pattern is derived from a request, any glob advisory i
 chain becomes reachable, which is what the eight above would have been.** That is the
 trigger to reopen this row.
 
+**Update, 3.21.1.** Three more advisories on the 11.x line reached the copy `readdir-glob`
+loads through the top-level override (`minimatch@11.0.5`): GHSA-cf2h-pxjq-68xw (quadratic
+compile time on long wildcard patterns, high), GHSA-hqmv-qgp3-jx75 (a global pattern cache
+that keeps large expansions) and GHSA-c859-jr93-m5j4 (`minimatch.escape()` output). All three
+need a pattern from the caller, so the argument above still holds; the override now asks for
+`^11.0.9` and the lockfile resolves `11.0.10`, outside every advisory's range, so the alerts
+close instead of being explained.
+
 ### 14.5 The dev-only ones, and where they stop
 
 `vite`, `postcss`, `nanoid`, `@babel/core`, `browserslist` and `baseline-browser-mapping`
