@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { moreName, removeName } from '../../testing/removeNames'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MobileModerationPage } from './MobileModerationPage'
@@ -845,12 +846,8 @@ describe('a clip on the phone', () => {
         { status: 'published', limit: 6 },
         expect.anything(),
       )
-      expect(
-        await screen.findByRole('button', { name: fr.mobileModeration.openOnScreen('Camille') }),
-      ).toBeInTheDocument()
-      expect(
-        screen.getByRole('button', { name: fr.mobileModeration.openOnScreen('Sacha') }),
-      ).toBeInTheDocument()
+      expect(await screen.findByRole('button', { name: removeName('Camille') })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: removeName('Sacha') })).toBeInTheDocument()
     })
 
     it('says nothing about the wall when its read failed, rather than claiming it is empty', async () => {
@@ -874,55 +871,44 @@ describe('a clip on the phone', () => {
       expect(await screen.findByText(fr.mobileModeration.onScreenEmpty)).toBeInTheDocument()
     })
 
-    it('opens a photo with one action only, and takes it off the screen from there', async () => {
+    it('takes a photo off the screen with one touch on its own button, no dialog', async () => {
       const api = withWall([onWall('wall-1', 'Sacha')], [lea()])
       renderPhone(api)
 
-      await userEvent.click(
-        await screen.findByRole('button', { name: fr.mobileModeration.openOnScreen('Sacha') }),
-      )
-      const viewer = await screen.findByRole('dialog')
+      await userEvent.click(await screen.findByRole('button', { name: removeName('Sacha') }))
 
-      // One decision, and not the swipe card's two: a thumb that only meant to look must
-      // not be one tap from refusing the photo.
-      expect(
-        within(viewer)
-          .getAllByRole('button')
-          .map((button) => button.getAttribute('aria-label') ?? ''),
-      ).toContain(fr.moderation.hidePhoto('Sacha'))
-      expect(
-        within(viewer).queryByRole('button', { name: fr.moderation.publishPhoto('Sacha') }),
-      ).toBeNull()
-      expect(
-        within(viewer).queryByRole('button', { name: fr.moderation.rejectPhoto('Sacha') }),
-      ).toBeNull()
-
-      await userEvent.click(
-        within(viewer).getByRole('button', { name: fr.moderation.hidePhoto('Sacha') }),
-      )
-
+      expect(screen.queryByRole('dialog')).toBeNull()
       expect(api.moderate).toHaveBeenCalledWith(SLUG, 'wall-1', 'hide')
       // The confirmation says where the photo went: it is not lost.
       expect(await screen.findByText(fr.moderation.removed(1))).toBeInTheDocument()
       // And it leaves the strip at once.
       await waitFor(() =>
-        expect(
-          screen.queryByRole('button', { name: fr.mobileModeration.openOnScreen('Sacha') }),
-        ).toBeNull(),
+        expect(screen.queryByRole('button', { name: removeName('Sacha') })).toBeNull(),
       )
+    })
+
+    it('keeps the refusal and the star behind "more options", never beside the removal', async () => {
+      const api = withWall([onWall('wall-1', 'Sacha')], [lea()])
+      renderPhone(api)
+
+      expect(screen.queryByRole('button', { name: fr.moderation.rejectPhoto('Sacha') })).toBeNull()
+      await userEvent.click(await screen.findByRole('button', { name: moreName('Sacha') }))
+      const viewer = await screen.findByRole('dialog')
+      expect(
+        within(viewer).getByRole('button', { name: fr.moderation.rejectPhoto('Sacha') }),
+      ).toBeInTheDocument()
+      expect(
+        within(viewer).getByRole('button', { name: fr.moderation.highlight }),
+      ).toBeInTheDocument()
+      expect(
+        within(viewer).queryByRole('button', { name: fr.moderation.publishPhoto('Sacha') }),
+      ).toBeNull()
     })
 
     it('takes the removal back with the page’s own undo', async () => {
       const api = withWall([onWall('wall-1', 'Sacha')], [lea()])
       renderPhone(api)
-      await userEvent.click(
-        await screen.findByRole('button', { name: fr.mobileModeration.openOnScreen('Sacha') }),
-      )
-      await userEvent.click(
-        within(await screen.findByRole('dialog')).getByRole('button', {
-          name: fr.moderation.hidePhoto('Sacha'),
-        }),
-      )
+      await userEvent.click(await screen.findByRole('button', { name: removeName('Sacha') }))
       await screen.findByText(fr.moderation.removed(1))
 
       await userEvent.click(screen.getByRole('button', { name: fr.mobileModeration.undoLast }))

@@ -3111,9 +3111,8 @@ export const fr = {
 
     /* ---- Moderation traps pass (MOD-2). Keep additions inside this block. ---- */
     onScreenTitle: 'Dernières photos à l’écran',
-    onScreenHint: 'Touchez une photo pour la retirer de l’écran.',
+    onScreenHint: 'Touchez « Retirer » sous une photo pour la retirer de l’écran.',
     onScreenEmpty: 'Rien à l’écran pour l’instant.',
-    openOnScreen: (author: string) => `Voir la photo de ${author}, à l’écran`,
   },
   /* ======================================================================== */
   /* ==== Added by the shared gallery (ROADMAP 4.1): the guest who opens  ==== */
