@@ -16,6 +16,7 @@ import type { EventBus } from '../../ports/eventBus'
 import type { EventRepository } from '../../ports/eventRepository'
 import type { PhotoRepository } from '../../ports/photoRepository'
 import type { MembershipRepository } from '../../ports/userRepository'
+import type { WallScreens } from '../../ports/wallScreens'
 import type { WallRemoteRepository } from '../../ports/wallRemoteRepository'
 import { isOnWall, openWallRemote, readingOf, type WallRemoteReading } from './wallRemoteAccess'
 
@@ -38,6 +39,7 @@ export interface WallRemoteDeps {
   readonly photos: PhotoRepository
   readonly memberships: MembershipRepository
   readonly wallRemote: WallRemoteRepository
+  readonly screens: WallScreens
   readonly bus: EventBus
   readonly clock: Clock
 }
@@ -73,6 +75,7 @@ export const makeWallRemoteCommands = ({
   photos,
   memberships,
   wallRemote,
+  screens,
   bus,
   clock,
 }: WallRemoteDeps) => {
@@ -97,7 +100,7 @@ export const makeWallRemoteCommands = ({
       await wallRemote.save(eventId, after.value, now)
       bus.publish({ type: 'wall.remoteChanged', eventId })
     }
-    return ok(await readingOf(photos, opened.value, after.value, now))
+    return ok(await readingOf(photos, opened.value, after.value, now, screens))
   }
 
   const total =

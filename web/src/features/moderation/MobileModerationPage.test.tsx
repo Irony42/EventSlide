@@ -9,6 +9,8 @@ import { fr } from '../../lib/i18n/fr'
 import {
   aModerationClip,
   aModerationPhoto,
+  anEventDto,
+  eventSettings,
   fakeApi,
   renderWithProviders,
 } from '../../testing/renderWithProviders'
@@ -172,6 +174,50 @@ describe('MobileModerationPage', () => {
     )
 
     expect(onSwitchView).toHaveBeenCalledOnce()
+  })
+
+  it('links to the screen’s remote while the event is live, as a link beside the tabs and not a tab', async () => {
+    renderPhone(
+      fakeApi({
+        getEvent: vi.fn(async () => anEventDto({ status: 'live' })),
+      }),
+    )
+
+    expect(await screen.findByRole('link', { name: fr.wallRemote.title })).toHaveAttribute(
+      'href',
+      `/admin/events/${SLUG}/remote`,
+    )
+    expect(screen.queryByRole('tab', { name: new RegExp(fr.wallRemote.title) })).toBeNull()
+  })
+
+  it('keeps the tabs and the remote link side by side when the event has a guestbook, and the tabs alone once it is closed', async () => {
+    const guestbook = { settings: eventSettings({ allowGuestbook: true }) }
+    const live = fakeApi({
+      getEvent: vi.fn(async () => anEventDto({ ...guestbook, status: 'live' })),
+    })
+    const view = renderPhone(live)
+    expect(await screen.findByRole('link', { name: fr.wallRemote.title })).toBeVisible()
+    expect(screen.getAllByRole('tab')).toHaveLength(2)
+    view.unmount()
+
+    const closed = fakeApi({
+      getEvent: vi.fn(async () => anEventDto({ ...guestbook, status: 'closed' })),
+    })
+    renderPhone(closed)
+    expect(await screen.findAllByRole('tab')).toHaveLength(2)
+    expect(screen.queryByRole('link', { name: fr.wallRemote.title })).toBeNull()
+  })
+
+  it('offers no remote once the event is not live', async () => {
+    const api = fakeApi({ getEvent: vi.fn(async () => anEventDto({ status: 'closed' })) })
+    renderPhone(api)
+
+    await waitFor(() => expect(api.getEvent).toHaveBeenCalled())
+    await act(async () => {
+      await vi.mocked(api.getEvent).mock.results[0]?.value
+    })
+    await screen.findByRole('heading', { name: fr.moderation.empty })
+    expect(screen.queryByRole('link', { name: fr.wallRemote.title })).toBeNull()
   })
 
   it('offers one photo at a time, whatever is waiting behind it', async () => {

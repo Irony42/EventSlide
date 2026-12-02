@@ -248,6 +248,48 @@ describe('createContainer: MAX_SUBSCRIBERS_PER_EVENT reaches the event bus', () 
   })
 })
 
+describe('createContainer: the open walls reach the wall remote (spec 40, 2.8)', () => {
+  it('says one screen is open once a wall stream is held, and none once it is closed', async () => {
+    const { app, db, usecases } = await boot({})
+    const now = new Date().toISOString()
+    db.prepare(
+      `INSERT INTO users (id, email, password_hash, created_at) VALUES ('user-host', 'host@example.test', 'hash:x', ?)`,
+    ).run(now)
+    db.prepare(
+      `INSERT INTO events (id, owner_id, name, slug, join_code, status, settings, quota_bytes, created_at)
+            VALUES ('event-1', 'user-host', 'Test', 'mariage', 'H7K2QM', 'live', ?, 1000000000, ?)`,
+    ).run(JSON.stringify(anEventSettings().toProps()), now)
+    db.prepare(
+      `INSERT INTO event_memberships (event_id, user_id, role, granted_at) VALUES ('event-1', 'user-host', 'owner', ?)`,
+    ).run(now)
+    const screens = async (): Promise<number | null> => {
+      const read = await usecases.getWallRemote({
+        eventId: asEventId('event-1'),
+        actorId: asUserId('user-host'),
+      })
+      return read.ok ? read.value.screens : null
+    }
+    expect(await screens()).toBe(0)
+
+    const server = http.createServer(app)
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const port = (server.address() as AddressInfo).port
+    try {
+      const wall = await new Promise<http.IncomingMessage>((resolve, reject) => {
+        const req = http.get({ port, path: '/api/events/mariage/stream' }, resolve)
+        req.on('error', reject)
+      })
+      expect(wall.statusCode).toBe(200)
+      expect(await screens()).toBe(1)
+
+      wall.destroy()
+      await vi.waitFor(async () => expect(await screens()).toBe(0))
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()))
+    }
+  })
+})
+
 describe('createContainer: SITE_ADMIN decides surface, never schema', () => {
   it.each(['off', 'on'] as const)(
     'applies every migration with SITE_ADMIN=%s, so turning it on later needs no other schema',

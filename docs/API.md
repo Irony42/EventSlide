@@ -5013,7 +5013,8 @@ Every route answers `200` with the same body (the **same instants the wall reads
   "pausedAt": "2026-12-02T21:00:00.000Z",
   "featured": { "photoId": "…", "until": "2026-12-02T21:00:30.000Z" },
   "qrHiddenUntil": null,
-  "serverNowMs": 1796245200000
+  "serverNowMs": 1796245200000,
+  "screens": 2
 }
 ```
 
@@ -5021,6 +5022,12 @@ Every route answers `200` with the same body (the **same instants the wall reads
 longer on the wall, `qrHiddenUntil` is `null` when shown. Every `PUT` and `DELETE` is **idempotent**; a repeated one answers the
 state and publishes nothing. The deadlines belong to the later state: at `until` the featuring is over, at `qrHiddenUntil` the
 card is back.
+
+`screens` (spec 40, §2.8) is how many walls of this event are open **now**: the connections of the public wall stream
+(`GET /events/:slug/stream`) held by this process, counted in memory and stored nowhere. The moderation console's stream
+does **not** count, a wall that was closed leaves the count when its connection ends (at most one heartbeat, fifteen seconds,
+later) and a wall tab left open counts, so it is an indication. No signal announces a change of it: the remote page reads
+again every thirty seconds. It is on the read and on every write, `0` when no wall is open.
 
 **What ends the state by itself.** A featuring ends when its photograph leaves `published` (hidden, rejected, deleted, a guest's
 erasure, the operator's take-down) and is not brought back when the photograph is published again (a reveal moved back and forward again inside the featuring's own time is the one case that can bring it back). The whole row is erased

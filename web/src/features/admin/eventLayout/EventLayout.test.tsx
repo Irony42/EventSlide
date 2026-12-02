@@ -159,6 +159,26 @@ describe('EventPage', () => {
     )
   })
 
+  it('leads from the "Maintenant" card of a live evening to the screen’s remote, for a moderator as for the owner', async () => {
+    for (const role of ['owner', 'moderator'] as const) {
+      const view = renderPage(
+        fakeApi({ getEvent: vi.fn(async () => anEventDto({ status: 'live', role })) }),
+      )
+      expect(await screen.findByRole('link', { name: fr.admin.remoteTile })).toHaveAttribute(
+        'href',
+        '/admin/events/camille-et-sacha/remote',
+      )
+      view.unmount()
+    }
+  })
+
+  it('offers no remote from the card of an event that is not live', async () => {
+    renderPage(fakeApi({ getEvent: vi.fn(async () => anEventDto({ status: 'closed' })) }))
+
+    await screen.findByRole('heading', { name: 'Camille & Sacha' })
+    expect(screen.queryByRole('link', { name: fr.admin.remoteTile })).toBeNull()
+  })
+
   it('offers one way into the moderation queue: it opens the phone’s screen on a phone by itself', async () => {
     renderPage(fakeApi())
     await screen.findByRole('heading', { name: 'Camille & Sacha' })

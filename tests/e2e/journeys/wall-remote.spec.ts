@@ -126,10 +126,12 @@ test('the phone pauses, features, takes off and cuts for two walls at once', asy
       await expect.poll(async () => new Set(await seenOn(wall)).size, { timeout: 15_000 }).toBe(3)
     }
 
-    // --- The host's phone, on the remote's address, kept open for the evening.
+    // --- The host's phone reaches the remote from the event page's tile, and keeps it open for the evening.
     await phone.setViewportSize(PHONE)
     await signInAsHost(phone, app)
-    await phone.goto(app.url(`/admin/events/${SLUG}/remote`))
+    await phone.goto(app.url(`/admin/events/${SLUG}`))
+    await phone.getByRole('link', { name: fr.admin.remoteTile, exact: true }).click()
+    await expect(phone).toHaveURL(app.url(`/admin/events/${SLUG}/remote`))
     await expect(phone.getByRole('heading', { level: 1, name: copy.title })).toBeVisible()
     await expect(phone.getByTestId('remote-banner')).toContainText(copy.status.running)
     const pause = phone.getByRole('button', { name: copy.pause })

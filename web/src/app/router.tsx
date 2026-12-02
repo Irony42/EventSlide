@@ -615,7 +615,7 @@ export function AppRoutes() {
                   path="/admin/events/:slug/announcements"
                   element={titled('eventAnnouncements', panelPage('announcements'))}
                 />
-                {/* The wall remote (spec 40): reachable by its address; the menu, the Now card and the console link come with the entries PR. */}
+                {/* The wall remote (spec 40): reachable by its address; the menu, the Now card and the phone console lead to it. */}
                 <Route
                   path="/admin/events/:slug/remote"
                   element={titled('eventRemote', <WallRemotePage />)}

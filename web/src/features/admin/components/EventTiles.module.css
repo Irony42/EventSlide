@@ -1,7 +1,7 @@
 /**
  * The event page's tiles, in two sizes.
  *
- * The large ones are the two things the moment turns on, so they are drawn bigger and with the
+ * The large ones are the few things the moment turns on, so they are drawn bigger and with the
  * accent on their glyph; the small ones are the overview grid. Neither is filled with the
  * accent: the one accent button on the "Maintenant" card is the lifecycle's next step, and two
  * more would stop it being the thing to press.

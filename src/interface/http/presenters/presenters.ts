@@ -1249,10 +1249,12 @@ export const toWallRemoteDto = (view: WallRemoteView): WallRemoteDto => ({
 export const toWallRemoteResponseDto = ({
   view,
   serverNowMs,
+  screens,
 }: WallRemoteReading): WallRemoteResponseDto => ({
   ...toWallRemoteDto(view),
   pausedAt: view.pausedSinceMs === undefined ? null : new Date(view.pausedSinceMs).toISOString(),
   serverNowMs,
+  screens,
 })
 
 /** An announcement as the public wall reads it: no author, no creation time, no state. */

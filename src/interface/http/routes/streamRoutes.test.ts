@@ -810,6 +810,79 @@ describe('openStream', () => {
     expect(sink.text).not.toContain('id:')
   })
 
+  describe('counts the open walls of each event (spec 40, 2.8)', () => {
+    const openOn = (eventId: string, audience?: 'public' | 'moderation'): SseSink => {
+      const sink = new SseSink()
+      hub.openStream({
+        deps: world.deps,
+        logger: world.deps.logger,
+        eventId: asEventId(eventId),
+        lastEventId: undefined,
+        res: asResponse(sink),
+        ...(audience === undefined ? {} : { audience }),
+      })
+      return sink
+    }
+
+    it('counts a wall stream, and leaves the count when its connection ends', () => {
+      const first = openOn(WEDDING)
+      const second = openOn(WEDDING)
+      expect(hub.count(asEventId(WEDDING))).toBe(2)
+
+      first.end()
+      expect(hub.count(asEventId(WEDDING))).toBe(1)
+      second.end()
+      expect(hub.count(asEventId(WEDDING))).toBe(0)
+    })
+
+    it('does not count a moderation console, which is not a screen', () => {
+      const wall = openOn(WEDDING)
+      openOn(WEDDING, 'moderation')
+
+      expect(hub.count(asEventId(WEDDING))).toBe(1)
+      wall.end()
+      expect(hub.count(asEventId(WEDDING))).toBe(0)
+    })
+
+    it('keeps counting a wall when a moderation console closes', () => {
+      openOn(WEDDING)
+      const console = openOn(WEDDING, 'moderation')
+
+      console.end()
+
+      expect(hub.count(asEventId(WEDDING))).toBe(1)
+    })
+
+    it('leaves the count when a drain ends the wall', () => {
+      openOn(WEDDING)
+      hub.drain()
+      expect(hub.count(asEventId(WEDDING))).toBe(0)
+    })
+
+    it('leaves the count when the heartbeat ends a wall that is no longer served', async () => {
+      openOn(WEDDING)
+      await world.events.setTakenDown(asEventId(WEDDING), AT)
+      await vi.advanceTimersByTimeAsync(15_000)
+      expect(hub.count(asEventId(WEDDING))).toBe(0)
+    })
+
+    it('counts two events apart', () => {
+      openOn(WEDDING)
+      openOn(GALA)
+      openOn(GALA)
+
+      expect(hub.count(asEventId(WEDDING))).toBe(1)
+      expect(hub.count(asEventId(GALA))).toBe(2)
+    })
+
+    it('counts a connection once however many times it is torn down', () => {
+      const sink = openOn(WEDDING)
+      sink.end()
+      sink.emit('close')
+      expect(hub.count(asEventId(WEDDING))).toBe(0)
+    })
+  })
+
   describe('tells its owner once that a screen held it open (spec 38, line 4 of the checklist)', () => {
     const openHeld = (onHeld: () => void): SseSink => {
       const sink = new SseSink()

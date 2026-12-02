@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useApi } from '../../lib/useApi'
 import { HostBreadcrumb } from '../../app/HostBreadcrumb'
 import { HostEventsLink } from '../../app/HostEventsLink'
@@ -296,14 +296,27 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
         )}
       </header>
 
-      {guestbookEnabled ? (
-        <ConsoleTabs
-          tab={tab}
-          onChange={switchTab}
-          photosPending={queue.pendingCount}
-          messagesPending={messages.pendingCount}
-          messagesAreFresh={false}
-        />
+      {/* The remote of the screen (spec 40) is a page of its own, so a link beside the tabs and never a third
+          tab: it takes the host away from the queue, and a tab would keep them in it. Live only, the one
+          status when there is a wall to command; the page itself needs the moderator's role, which this
+          console already asks. */}
+      {guestbookEnabled || event?.status === 'live' ? (
+        <div className={styles['bar']}>
+          {guestbookEnabled ? (
+            <ConsoleTabs
+              tab={tab}
+              onChange={switchTab}
+              photosPending={queue.pendingCount}
+              messagesPending={messages.pendingCount}
+              messagesAreFresh={false}
+            />
+          ) : null}
+          {event?.status === 'live' ? (
+            <Link className={styles['remoteLink']} to={`/admin/events/${slug}/remote`}>
+              {t.wallRemote.title}
+            </Link>
+          ) : null}
+        </div>
       ) : null}
 
       {/*

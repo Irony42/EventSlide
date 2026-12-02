@@ -1344,6 +1344,7 @@ export const de: UiText = {
     rotateJoinCodeHint:
       'Bereits gedruckte QR-Codes und der bereits verschickte Link funktionieren nicht mehr: Sie müssen sie neu drucken und den Link erneut senden. Bereits verbundene Gäste bleiben verbunden.',
     openWall: 'Bildschirm öffnen',
+    remoteTile: 'Fernbedienung',
     openModeration: 'Moderieren',
     download: 'Album herunterladen',
     statusDraft: 'Entwurf',
@@ -1982,6 +1983,7 @@ export const de: UiText = {
     tourEndBody:
       'Mit dieser Schaltfläche starten Sie den Rundgang jederzeit neu. Einen schönen Abend!',
     overviewHints: {
+      remote: 'Pausieren, ein Foto hervorheben',
       guestbook: 'Die Worte Ihrer Gäste',
       challenge: 'Eine Foto-Challenge auf Zeit',
       missions: 'Fotoideen zum Umsetzen',
@@ -4504,6 +4506,7 @@ export const de: UiText = {
       moderators: 'Moderatoren',
       moderation: 'Moderation',
       wall: 'Bildschirm im Saal',
+      remote: 'Fernbedienung für die Leinwand',
       announcements: 'Durchsagen',
       challenge: 'Foto-Challenge',
       guestbook: 'Gästebuch',
@@ -4528,6 +4531,7 @@ export const de: UiText = {
       moderators: 'Zu mehreren moderieren',
       moderation: 'Was auf den Bildschirm kommt',
       wall: 'Auf dem Beamer öffnen',
+      remote: 'Pause, Foto im Rampenlicht, QR-Code',
       announcements: 'Eine Nachricht für den ganzen Saal',
       challenge: 'Eine Foto-Challenge auf Zeit',
       guestbook: 'Die Worte Ihrer Gäste',
@@ -4657,6 +4661,14 @@ export const de: UiText = {
       featuredUnknown: (left: string) => `Ein Foto ist auf der Leinwand · noch ${left}`,
       qrHidden: (time: string) => `QR-Karte ausgeblendet · kommt um ${time} zurück`,
       qrHiddenUnknown: 'QR-Karte ausgeblendet',
+      /** How many walls are open now: zero is its own sentence (French counts it as singular). */
+      screens: (count: number) =>
+        count === 0
+          ? 'Keine Leinwand geöffnet: Die Fernbedienung steuert gerade nichts.'
+          : t.count(count, {
+              one: '1 Leinwand geöffnet',
+              other: `${t.number(count)} Leinwände geöffnet`,
+            }),
     },
     left: (seconds: number) => {
       if (seconds < 60) return `${seconds} s`

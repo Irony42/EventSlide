@@ -1214,6 +1214,7 @@ export const fr = {
     rotateJoinCodeHint:
       'Les QR codes déjà imprimés et le lien déjà envoyé ne fonctionneront plus : il faudra les réimprimer et le renvoyer. Les invités déjà connectés le restent.',
     openWall: 'Ouvrir l’écran',
+    remoteTile: 'Télécommande',
     openModeration: 'Modérer',
     download: 'Télécharger l’album',
     statusDraft: 'Brouillon',
@@ -1963,6 +1964,7 @@ export const fr = {
     tourEndTitle: 'À vous de jouer',
     tourEndBody: 'Ce bouton relance la visite quand vous voulez. Bonne soirée !',
     overviewHints: {
+      remote: 'Mettre en pause, mettre une photo en avant',
       guestbook: 'Les mots laissés par vos invités',
       challenge: 'Un défi photo chronométré',
       missions: 'Des idées de photos à relever',
@@ -5147,6 +5149,7 @@ export const fr = {
       moderators: 'Modérateurs',
       moderation: 'Modération',
       wall: 'Écran de la salle',
+      remote: 'Télécommande de l’écran',
       announcements: 'Annonces',
       challenge: 'Défi photo',
       guestbook: 'Livre d’or',
@@ -5171,6 +5174,7 @@ export const fr = {
       moderators: 'Modérer à plusieurs',
       moderation: 'Ce qui passe à l’écran',
       wall: 'À ouvrir sur le vidéoprojecteur',
+      remote: 'Pause, photo à l’honneur, QR code',
       announcements: 'Un message pour toute la salle',
       challenge: 'Un défi photo chronométré',
       guestbook: 'Les mots laissés par vos invités',
@@ -5300,6 +5304,14 @@ export const fr = {
       featuredUnknown: (left: string) => `Une photo est à l’écran · encore ${left}`,
       qrHidden: (time: string) => `Carte QR masquée · revient à ${time}`,
       qrHiddenUnknown: 'Carte QR masquée',
+      /** How many walls are open now: zero is its own sentence (French counts it as singular). */
+      screens: (count: number) =>
+        count === 0
+          ? 'Aucun écran ouvert : la télécommande ne commande rien pour l’instant.'
+          : t.count(count, {
+              one: '1 écran ouvert',
+              other: `${t.number(count)} écrans ouverts`,
+            }),
     },
     /** A time left, as the banner says it: under a minute in seconds, then minutes and seconds. */
     left: (seconds: number) => {

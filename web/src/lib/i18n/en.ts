@@ -1265,6 +1265,7 @@ export const en: UiText = {
     rotateJoinCodeHint:
       'The QR codes already printed and the link already sent will stop working: you will need to reprint them and send the link again. Guests who have already joined stay joined.',
     openWall: 'Open the screen',
+    remoteTile: 'Remote',
     openModeration: 'Moderate',
     download: 'Download the album',
     statusDraft: 'Draft',
@@ -1891,6 +1892,7 @@ export const en: UiText = {
     tourEndTitle: 'Over to you',
     tourEndBody: 'This button starts the tour again whenever you like. Enjoy the evening!',
     overviewHints: {
+      remote: 'Pause, feature a photo',
       guestbook: 'The words your guests left',
       challenge: 'A timed photo challenge',
       missions: 'Photo ideas to take on',
@@ -4359,6 +4361,7 @@ export const en: UiText = {
       moderators: 'Moderators',
       moderation: 'Moderation',
       wall: 'Room screen',
+      remote: 'Screen remote',
       announcements: 'Announcements',
       challenge: 'Photo challenge',
       guestbook: 'Guestbook',
@@ -4383,6 +4386,7 @@ export const en: UiText = {
       moderators: 'Moderate as a team',
       moderation: 'What reaches the screen',
       wall: 'Open it on the projector',
+      remote: 'Pause, featured photo, QR code',
       announcements: 'A message for the whole room',
       challenge: 'A timed photo challenge',
       guestbook: 'The words your guests left',
@@ -4511,6 +4515,14 @@ export const en: UiText = {
       featuredUnknown: (left: string) => `A photo is on screen · ${left} left`,
       qrHidden: (time: string) => `QR card hidden · back at ${time}`,
       qrHiddenUnknown: 'QR card hidden',
+      /** How many walls are open now: zero is its own sentence (French counts it as singular). */
+      screens: (count: number) =>
+        count === 0
+          ? 'No screen open: the remote controls nothing for now.'
+          : t.count(count, {
+              one: '1 screen open',
+              other: `${t.number(count)} screens open`,
+            }),
     },
     left: (seconds: number) => {
       if (seconds < 60) return `${seconds} s`

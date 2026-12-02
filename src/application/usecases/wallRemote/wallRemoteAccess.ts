@@ -8,6 +8,7 @@ import {
   type WallRemoteState,
   type WallRemoteView,
 } from '../../../domain/slideshow/wallRemote'
+import type { WallScreens } from '../../ports/wallScreens'
 import type { PhotoRepository } from '../../ports/photoRepository'
 import type { EventRepository } from '../../ports/eventRepository'
 import type { MembershipRepository } from '../../ports/userRepository'
@@ -54,6 +55,8 @@ export interface WallRemoteReading {
   readonly view: WallRemoteView
   /** The server's clock at this reading, the anchor of every deadline in `view`. */
   readonly serverNowMs: number
+  /** How many walls of the event are open now (spec 40, 2.8): an indication, nothing stored. */
+  readonly screens: number
 }
 
 /**
@@ -90,6 +93,7 @@ export const readingOf = async (
   event: Event,
   state: WallRemoteState,
   now: Date,
+  screens: WallScreens,
 ): Promise<WallRemoteReading> => {
   const view = wallRemoteAt(state, now.getTime())
   const stillOnWall =
@@ -97,5 +101,6 @@ export const readingOf = async (
   return {
     view: stillOnWall ? view : { ...view, featured: null },
     serverNowMs: now.getTime(),
+    screens: screens.count(event.id),
   }
 }

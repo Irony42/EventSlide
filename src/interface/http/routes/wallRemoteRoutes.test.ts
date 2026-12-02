@@ -8,6 +8,7 @@ import { FakeEventRepository } from '../../../application/testing/fakeEventRepos
 import { FakeMembershipRepository } from '../../../application/testing/fakeMembershipRepository'
 import { FakePhotoRepository } from '../../../application/testing/fakePhotoRepository'
 import { FakeUserRepository } from '../../../application/testing/fakeUserRepository'
+import { FakeWallScreens } from '../../../application/testing/fakeWallScreens'
 import { FakeWallRemoteRepository } from '../../../application/testing/fakeWallRemoteRepository'
 import { makeWallRemoteCommands } from '../../../application/usecases/wallRemote/changeWallRemote'
 import { makeGetWallRemote } from '../../../application/usecases/wallRemote/getWallRemote'
@@ -37,6 +38,7 @@ interface World {
   readonly app: Express
   readonly clock: FakeClock
   readonly wallRemote: FakeWallRemoteRepository
+  readonly screens: FakeWallScreens
   readonly published: () => readonly string[]
 }
 
@@ -46,6 +48,7 @@ const buildWorld = (): World => {
   const memberships = new FakeMembershipRepository({ users })
   const events = new FakeEventRepository({ memberships, photos })
   const wallRemote = new FakeWallRemoteRepository()
+  const screens = new FakeWallScreens()
   const types: string[] = []
 
   const harness = buildHarness({
@@ -56,7 +59,15 @@ const buildWorld = (): World => {
       app.post('/sign-in/moderator', signInAs({ userId: MODERATOR, email: 'mod@example.test' }))
       app.post('/sign-in/gala-owner', signInAs({ userId: GALA_OWNER, email: 'gala@example.test' }))
 
-      const shared = { events, photos, memberships, wallRemote, bus: deps.bus, clock: deps.clock }
+      const shared = {
+        events,
+        photos,
+        memberships,
+        wallRemote,
+        screens,
+        bus: deps.bus,
+        clock: deps.clock,
+      }
       const commands = makeWallRemoteCommands(shared)
       app.use(
         '/api',
@@ -98,7 +109,7 @@ const buildWorld = (): World => {
     aPhoto({ id: P_PENDING, eventId: 'evt-live', status: 'pending' }),
   )
 
-  return { app: harness.app, clock: harness.clock, wallRemote, published: () => types }
+  return { app: harness.app, clock: harness.clock, wallRemote, screens, published: () => types }
 }
 
 const signedIn = async (
@@ -116,6 +127,7 @@ const idle = {
   featured: null,
   qrHiddenUntil: null,
   serverNowMs: AT.getTime(),
+  screens: 0,
 }
 
 describe('the wall remote control routes', () => {
@@ -130,6 +142,14 @@ describe('the wall remote control routes', () => {
 
     expect(response.status).toBe(200)
     expect(response.body).toEqual(idle)
+  })
+
+  it('carries the count of open walls on the read and on a write', async () => {
+    world.screens.set(LIVE, 3)
+    const agent = await signedIn(world, 'moderator')
+
+    expect((await agent.get(BASE)).body.screens).toBe(3)
+    expect((await agent.put(`${BASE}/pause`)).body.screens).toBe(3)
   })
 
   it('pauses with PUT, says since when, and resumes with DELETE', async () => {

@@ -1,6 +1,7 @@
 import { Router, type RequestHandler, type Response } from 'express'
 import type { DomainEvent, Unsubscribe } from '../../../application/ports/eventBus'
 import type { Logger } from '../../../application/ports/logger'
+import type { WallScreens } from '../../../application/ports/wallScreens'
 import { canReceiveSignal, type SignalAudience } from '../../../domain/shared/signalAudience'
 import type { DomainError } from '../../../domain/shared/errors'
 import { err, ok, type Result } from '../../../domain/shared/result'
@@ -142,6 +143,12 @@ interface HubState {
    * which `main/index.ts` has to reach without knowing which events are being watched.
    */
   readonly openConnections: Set<Response>
+  /**
+   * How many connections of the **public wall** audience are open, per event (spec 40, 2.8). Not the
+   * channel's `connections`, which counts the moderation console too: a console is not a screen.
+   * An entry exists only while its count is above zero.
+   */
+  readonly wallScreens: Map<EventId, number>
 }
 
 const acquireChannel = (state: HubState, eventId: EventId): Channel => {
@@ -349,8 +356,16 @@ const openStreamIn = (
     subscription.value()
     releaseChannel(state, eventId)
     state.openConnections.delete(res)
+    if (audience === 'public') {
+      const left = (state.wallScreens.get(eventId) ?? 0) - 1
+      if (left > 0) state.wallScreens.set(eventId, left)
+      else state.wallScreens.delete(eventId)
+    }
   }
 
+  // Counted last, next to the `close` listener that undoes it: nothing between can throw and leak it.
+  if (audience === 'public')
+    state.wallScreens.set(eventId, (state.wallScreens.get(eventId) ?? 0) + 1)
   res.on('close', cleanup)
   res.on('error', (error: unknown) => {
     logger.debug('stream closed with an error', {
@@ -401,7 +416,7 @@ const drainIn = (state: HubState): void => {
  * (the public wall and the moderation console) share exactly one implementation: the authorization
  * difference is decided by the middleware in front, never here.
  */
-export interface StreamHub {
+export interface StreamHub extends WallScreens {
   /**
    * Opens the stream. Returns the teardown on success, and the reason on failure, **having written
    * nothing at all** in that case, so the caller can still choose a status.
@@ -412,10 +427,15 @@ export interface StreamHub {
 }
 
 export const createStreamHub = (): StreamHub => {
-  const state: HubState = { channels: new Map(), openConnections: new Set() }
+  const state: HubState = {
+    channels: new Map(),
+    openConnections: new Set(),
+    wallScreens: new Map(),
+  }
   return {
     openStream: (options) => openStreamIn(state, options),
     drain: () => drainIn(state),
+    count: (eventId) => state.wallScreens.get(eventId) ?? 0,
   }
 }
 

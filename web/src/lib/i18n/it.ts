@@ -1307,6 +1307,7 @@ export const it: UiText = {
     rotateJoinCodeHint:
       'I codici QR già stampati e il link già inviato smetteranno di funzionare: bisognerà ristamparli e inviare di nuovo il link. Gli invitati già collegati restano collegati.',
     openWall: 'Apri lo schermo',
+    remoteTile: 'Telecomando',
     openModeration: 'Modera',
     download: 'Scarica l’album',
     statusDraft: 'Bozza',
@@ -1940,6 +1941,7 @@ export const it: UiText = {
     tourEndTitle: 'Tocca a lei',
     tourEndBody: 'Questo pulsante fa ripartire la visita quando vuole. Buona serata!',
     overviewHints: {
+      remote: 'Mettere in pausa, mettere in evidenza una foto',
       guestbook: 'Le parole dei suoi ospiti',
       challenge: 'Una sfida fotografica a tempo',
       missions: 'Idee di foto da realizzare',
@@ -4419,6 +4421,7 @@ export const it: UiText = {
       moderators: 'Moderatori',
       moderation: 'Moderazione',
       wall: 'Schermo della sala',
+      remote: 'Telecomando dello schermo',
       announcements: 'Annunci',
       challenge: 'Sfida fotografica',
       guestbook: 'Libro degli ospiti',
@@ -4443,6 +4446,7 @@ export const it: UiText = {
       moderators: 'Moderare in più persone',
       moderation: 'Cosa arriva sullo schermo',
       wall: 'Da aprire sul proiettore',
+      remote: 'Pausa, foto in evidenza, codice QR',
       announcements: 'Un messaggio per tutta la sala',
       challenge: 'Una sfida fotografica a tempo',
       guestbook: 'Le parole dei tuoi invitati',
@@ -4572,6 +4576,14 @@ export const it: UiText = {
       featuredUnknown: (left: string) => `Una foto è sullo schermo · ancora ${left}`,
       qrHidden: (time: string) => `Carta QR nascosta · torna alle ${time}`,
       qrHiddenUnknown: 'Carta QR nascosta',
+      /** How many walls are open now: zero is its own sentence (French counts it as singular). */
+      screens: (count: number) =>
+        count === 0
+          ? 'Nessuno schermo aperto: il telecomando per ora non comanda nulla.'
+          : t.count(count, {
+              one: '1 schermo aperto',
+              other: `${t.number(count)} schermi aperti`,
+            }),
     },
     left: (seconds: number) => {
       if (seconds < 60) return `${seconds} s`
