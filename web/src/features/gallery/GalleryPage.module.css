@@ -21,25 +21,72 @@
   margin-block-start: var(--space-6);
 }
 
+/* The protected album and the dead link: the root look, one centred column, no frame. */
+.sober {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  margin-block-start: var(--space-6);
+  text-align: center;
+}
+
+.soberTitle {
+  font-family: var(--font-carton);
+  font-weight: var(--font-carton-weight);
+  font-size: var(--text-xl);
+}
+
+.sober .form {
+  inline-size: 100%;
+  text-align: start;
+}
+
+/* A dead end reads as one: the muted ink, not the event's colour. */
+.muted {
+  color: var(--text-muted);
+}
+
+.muted > :first-child {
+  color: var(--text-muted);
+  border-color: var(--text-muted);
+}
+
 .form {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
 }
 
+/* The carton's head, without its frame: the title is sized in cqi, so the header is the container. */
 .header {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
 }
 
 .title {
-  font-size: var(--text-xl);
+  font-family: var(--font-carton);
+  font-weight: var(--font-carton-weight);
+  font-size: var(--text-carton-title);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.day {
+  font-family: var(--font-carton);
+  font-weight: var(--font-carton-weight);
+  font-size: var(--text-lg);
+  color: var(--text-secondary);
 }
 
 .facts {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: var(--space-1) var(--space-4);
   color: var(--text-secondary);
 }

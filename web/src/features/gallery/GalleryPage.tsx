@@ -1,18 +1,23 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Badge } from '../../design-system/components/Badge'
 import { Button } from '../../design-system/components/Button'
 import { Card } from '../../design-system/components/Card'
 import { EmptyState } from '../../design-system/components/EmptyState'
+import { Eyebrow } from '../../design-system/components/Eyebrow'
 import { Field } from '../../design-system/components/Field'
+import { Medallion } from '../../design-system/components/Medallion'
 import { Notice } from '../../design-system/components/Notice'
+import { Ornament } from '../../design-system/components/Ornament'
 import { Spinner } from '../../design-system/components/Spinner'
 import { TextInput } from '../../design-system/components/TextInput'
+import { VisuallyHidden } from '../../design-system/components/VisuallyHidden'
 import { cx } from '../../design-system/classNames'
 import { filmLook } from '../../design-system/filmLook'
 import { themeSurfaceProps } from '../../design-system/eventTheme'
 import { RootGroundHue } from '../../design-system/useRootGroundHue'
-import { formatDateTime } from '../../lib/format'
+import { formatDateTime, formatDay } from '../../lib/format'
+import { initialsOf } from '../../lib/initials'
 import { awaitsReveal } from '../../lib/revealGate'
 import { messageForError } from '../../lib/i18n/translations'
 import { useLocale, useTranslations } from '../../lib/i18n/useTranslations'
@@ -53,6 +58,33 @@ const openedFrom = (state: unknown): string | null => {
   if (typeof state !== 'object' || state === null) return null
   const id: unknown = Reflect.get(state, 'photo')
   return typeof id === 'string' && id !== '' ? id : null
+}
+
+/**
+ * The two screens that know nothing of the evening: a password form and a dead link. Root look, no
+ * ambiance and no event name (nothing may leak before the password, and a dead link answers the same
+ * whatever killed it, SECURITY.md §15): a padlock or a moon, the title in the carton's face, the rule.
+ * A dead link is muted, so that a dead end does not look like a party.
+ */
+function SoberCarton({
+  icon,
+  title,
+  muted = false,
+  children,
+}: {
+  readonly icon: 'lock' | 'moon'
+  readonly title: string
+  readonly muted?: boolean
+  readonly children: ReactNode
+}) {
+  return (
+    <section className={cx(styles['sober'], muted && styles['muted'])}>
+      <Medallion icon={icon} />
+      <h1 className={styles['soberTitle']}>{title}</h1>
+      <Ornament />
+      {children}
+    </section>
+  )
 }
 
 const Robots = () => <meta name="robots" content="noindex,nofollow" />
@@ -96,10 +128,10 @@ export function GalleryPage() {
 
   if (state.phase === 'unavailable') {
     return (
-      <Card as="h1" title={t.gallery.unavailableTitle} className={styles['card']}>
+      <SoberCarton icon="moon" title={t.gallery.unavailableTitle} muted>
         <Robots />
         <p className={styles['hint']}>{t.gallery.unavailableHint}</p>
-      </Card>
+      </SoberCarton>
     )
   }
 
@@ -112,7 +144,7 @@ export function GalleryPage() {
     }
     const failure = state.unlockFailure === null ? null : messageForError(state.unlockFailure, t)
     return (
-      <Card as="h1" title={t.gallery.lockedTitle} className={styles['card']}>
+      <SoberCarton icon="lock" title={t.gallery.lockedTitle}>
         <Robots />
         <form className={styles['form']} onSubmit={submit} noValidate>
           <p className={styles['hint']}>{t.gallery.lockedHint}</p>
@@ -141,7 +173,7 @@ export function GalleryPage() {
             {t.gallery.unlock}
           </Button>
         </form>
-      </Card>
+      </SoberCarton>
     )
   }
 
@@ -161,6 +193,8 @@ export function GalleryPage() {
 
   const { gallery, items } = state
   const until = formatDateTime(gallery.expiresAt, locale)
+  // Only an album whose host printed a start (an open album: the protected one answers none of it).
+  const day = gallery.startsAt === undefined ? null : formatDay(gallery.startsAt, locale)
   const film = gallery.reveal?.film === true
   const held = awaitsReveal(gallery.reveal)
   const revealOn =
@@ -175,8 +209,12 @@ export function GalleryPage() {
       <RootGroundHue theme={gallery.theme} />
       <Robots />
       <header className={styles['header']}>
-        {/* Content: the host's own name for their evening. */}
+        <Medallion initials={initialsOf(gallery.eventName)} />
+        <Eyebrow>{t.gallery.title}</Eyebrow>
+        {/* Content: the host's own name for their evening, which is also what the heading is called. */}
         <h1 className={styles['title']}>{gallery.eventName}</h1>
+        <Ornament />
+        {day === null ? null : <p className={styles['day']}>{day}</p>}
         <p className={styles['facts']}>
           <span>{t.gallery.photoCount(gallery.photoCount)}</span>
           {until === null ? null : <span>{t.gallery.availableUntil(until)}</span>}
