@@ -5,7 +5,7 @@ import { expect, test } from '../fixtures/app'
  * it is done, the whole list is one link away, and the card is never empty. Only a real browser and server prove
  * the path from the create form to a card that reads what the server says.
  */
-test('a new draft shows the date as its next step, leads to its page, and offers the whole list', async ({
+test('a new draft shows its next step and the other lines, leads to the step’s page, and offers the whole list', async ({
   app,
   surfaces,
 }) => {

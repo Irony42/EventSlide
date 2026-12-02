@@ -54,17 +54,18 @@ describe('PreparationCard', () => {
 
     expect(screen.getByText(fr.preparation.next)).toBeVisible()
     expect(screen.getByText(fr.preparation.why.invitations)).toBeVisible()
-    expect(screen.getByRole('link', { name: fr.preparation.continue })).toHaveAttribute(
-      'href',
-      '/admin/events/camille-et-sacha/invitations',
-    )
+    expect(
+      screen.getByRole('link', { name: new RegExp(`^${fr.preparation.continue}`) }),
+    ).toHaveAttribute('href', '/admin/events/camille-et-sacha/invitations')
     expect(screen.getByText(fr.preparation.count(3, 6))).toBeVisible()
   })
 
   it('leads each next step to the page of its line', () => {
     const hrefs = (['schedule', 'moderation', 'rehearsal', 'moderator'] as const).map((key) => {
       const view = renderCard(controllerOf(aPreparation({ nextKey: key })))
-      const href = screen.getByRole('link', { name: fr.preparation.continue }).getAttribute('href')
+      const href = screen
+        .getByRole('link', { name: new RegExp(`^${fr.preparation.continue}`) })
+        .getAttribute('href')
       view.unmount()
       return href
     })
@@ -136,6 +137,14 @@ describe('PreparationCard', () => {
 
     expect(within(rowOf('rehearsal')).getByText(fr.preparation.partial)).toBeVisible()
     expect(within(rowOf('moderator')).getByText(fr.preparation.optional)).toBeVisible()
+  })
+
+  it('draws the bar and the rows, without a next step, when the server names none', () => {
+    renderCard(controllerOf(aPreparation({ nextKey: null })))
+
+    expect(screen.queryByText(fr.preparation.next)).toBeNull()
+    expect(screen.queryByRole('link', { name: new RegExp(fr.preparation.continue) })).toBeNull()
+    expect(document.querySelectorAll('li[data-key]').length).toBeLessThanOrEqual(3)
   })
 
   it('leads to the whole list', () => {

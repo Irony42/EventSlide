@@ -131,6 +131,9 @@
 }
 
 .all {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-min);
   margin: 0;
   font-size: var(--text-sm);
 }

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Button } from '../../../design-system/components/Button'
+import { VisuallyHidden } from '../../../design-system/components/VisuallyHidden'
 import { Notice } from '../../../design-system/components/Notice'
 import type { PreparationDto, PreparationItemDto } from '../../../lib/api/dto'
 import { formatDayMonth } from '../../../lib/format'
@@ -70,7 +71,7 @@ export function PreparationCard({ slug, controller, asksForLogo = false }: Prepa
             <NextStep item={next} base={base} controller={controller} asksForLogo={asksForLogo} />
           ) : null}
 
-          <ul className={styles['rows']}>
+          <ul className={styles['rows']} aria-label={t.preparation.title}>
             {(mode === 'going' ? otherLines(data) : lateLines(data)).map((item) => (
               <Row key={item.key} data={data} item={item} base={base} asksForLogo={asksForLogo} />
             ))}
@@ -142,6 +143,7 @@ function NextStep({
         ) : null}
         <Link className={styles['continue']} to={`${base}/${LINE_PATH[key]}`}>
           {t.preparation.continue}
+          <VisuallyHidden> {t.preparation.lines[key]}</VisuallyHidden>
         </Link>
       </div>
     </div>

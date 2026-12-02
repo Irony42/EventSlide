@@ -251,10 +251,9 @@ describe('EventPage', () => {
     const now = (await screen.findByRole('heading', { name: DRAFT_OWNER_TITLE })).closest('section')
     if (now === null) throw new Error('the "Maintenant" card is not a section')
     // The owner's short card (spec 41): the next step leads to its page, the other lines each to theirs.
-    expect(await within(now).findByRole('link', { name: fr.preparation.continue })).toHaveAttribute(
-      'href',
-      '/admin/events/camille-et-sacha/settings',
-    )
+    expect(
+      await within(now).findByRole('link', { name: new RegExp(`^${fr.preparation.continue}`) }),
+    ).toHaveAttribute('href', '/admin/events/camille-et-sacha/settings')
     expect(
       within(now).getByRole('link', { name: fr.preparation.lines.invitations }),
     ).toHaveAttribute('href', '/admin/events/camille-et-sacha/invitations')
