@@ -5031,11 +5031,11 @@ export const fr = {
     review: 'Revoir la liste',
     remaining: (count: number) =>
       count === 1 ? 'Il reste 1 chose à vérifier' : `Il reste ${count} choses à vérifier`,
-    testLink: 'Tester mon événement',
+    testLink: 'Tester mon évènement',
     wallBanner: 'Mode préparation\u00a0: les invités ne peuvent pas encore envoyer de photo',
     testPill: 'Test',
     test: {
-      title: 'Tester mon événement',
+      title: 'Tester mon évènement',
       intro:
         'Une répétition générale\u00a0: une vraie photo de test passe par le vrai chemin (QR code, modération, mur), puis elle est effacée sans laisser de trace.',
       unavailable: 'Le test n’est possible que pour un évènement en préparation ou ouvert.',
@@ -5215,7 +5215,7 @@ export const fr = {
     appearance: 'Apparence de l’évènement',
     print: 'Cartes de table et affiche',
     eventBook: 'Livre photo',
-    eventTest: 'Tester mon événement',
+    eventTest: 'Tester mon évènement',
     guestTest: 'Photo de test',
     join: 'Rejoindre la soirée',
     upload: 'Envoi de photos',
