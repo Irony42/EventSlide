@@ -58,13 +58,18 @@ export function CollageLayout({
 
   const style: CollageStyle = {
     ...stageStyleFor(transitionMs),
-    // The invitation's own column comes on top of the photographs'.
-    '--collage-columns': grid.columns + (invite === null ? 0 : 1),
+    // The photographs' columns; the invitation's own column, a quarter of the wall, comes on top
+    // (`.collage[data-invite='true']`).
+    '--collage-columns': grid.columns,
     '--collage-rows': grid.rows,
   }
 
   return (
-    <div className={styles['collage']} style={style}>
+    <div
+      className={styles['collage']}
+      style={style}
+      data-invite={invite === null ? undefined : 'true'}
+    >
       {cells.map((item, slot) => (
         <figure
           // The cell, not the photo: a cell already on the wall must not re-run its

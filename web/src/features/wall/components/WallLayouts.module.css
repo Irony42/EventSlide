@@ -618,6 +618,15 @@
   grid-row: 1 / -1;
 }
 
+/* The invitation's column stays a quarter of the wall, as it was on the fixed 4x3, however few
+   photographs share the rest: two photographs are two columns, and an invitation a third of the
+   wall wide would reach under the pill the top centre keeps for an announcement (spec 21, rule 19). */
+.collage[data-invite='true'] {
+  grid-template-columns: repeat(var(--collage-columns, 3), minmax(0, 1fr)) calc(
+      (100% - var(--space-2) * 3) / 4
+    );
+}
+
 /* A fourth column, as wide as the print it holds, so the three photographs share the rest. */
 .polaroid[data-invite='true'] {
   grid-template-columns: repeat(3, 1fr) auto;
