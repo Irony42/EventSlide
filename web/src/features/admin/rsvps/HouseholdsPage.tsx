@@ -5,7 +5,6 @@ import { HostEventsLink } from '../../../app/HostEventsLink'
 import { Badge } from '../../../design-system/components/Badge'
 import { Button } from '../../../design-system/components/Button'
 import { ConfirmDialog } from '../../../design-system/components/ConfirmDialog'
-import { EmptyState } from '../../../design-system/components/EmptyState'
 import { LoadFailure, Pending } from '../../../design-system/components/Async'
 import { Notice } from '../../../design-system/components/Notice'
 import { TextInput } from '../../../design-system/components/TextInput'
@@ -36,6 +35,7 @@ import { HouseholdForm } from './HouseholdForm'
 import { HouseholdImport } from './HouseholdImport'
 import { HouseholdReminder, type ReminderInvite } from './HouseholdReminder'
 import { useHouseholds } from './useHouseholds'
+import { RsvpsEmpty } from './RsvpsEmpty'
 import styles from './HouseholdsPage.module.css'
 
 /**
@@ -329,7 +329,7 @@ function OwnerHouseholds({
       )}
 
       {households.length === 0 ? (
-        <EmptyState title={text.emptyTitle} description={text.emptyBody} />
+        <RsvpsEmpty title={text.emptyTitle} description={text.emptyBody} />
       ) : (
         <div className={styles['layout']}>
           <div className={styles['main']}>
@@ -382,11 +382,13 @@ function OwnerHouseholds({
                         <th scope="row" className={styles['name']}>
                           {household.name}
                         </th>
-                        <td>{household.places}</td>
+                        <td data-label={text.colPlaces}>{household.places}</td>
                         {formMoments.length > 0 ? (
-                          <td>{invitedMomentsLabel(household, formMoments, text.momentsAll)}</td>
+                          <td data-label={text.colMoments}>
+                            {invitedMomentsLabel(household, formMoments, text.momentsAll)}
+                          </td>
                         ) : null}
-                        <td>
+                        <td data-label={text.colStatus}>
                           {statusOf(household)}
                           {household.reply === null ? null : (
                             <>
@@ -397,7 +399,7 @@ function OwnerHouseholds({
                             </>
                           )}
                         </td>
-                        <td>
+                        <td data-label={text.colLink}>
                           <div className={styles['rowActions']}>
                             <Button
                               variant="ghost"

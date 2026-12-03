@@ -102,7 +102,7 @@ describe('createClient', () => {
   })
 
   it('refuses a locale the catalogue does not have, and stores nothing', async () => {
-    const result = await createClient({ name: 'Atelier Photo Camille', locale: 'pt' })
+    const result = await createClient({ name: 'Atelier Photo Camille', locale: 'pl' })
 
     expect(!result.ok && result.error.code).toBe('client.localeInvalid')
     expect((await clients.list({ limit: 10 })).items).toEqual([])

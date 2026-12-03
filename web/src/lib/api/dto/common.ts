@@ -43,7 +43,7 @@ export type WallLayout =
  * file is the **wire**, and the wire must not change shape because the app added or
  * dropped a table. `parseLocale` is the join, and the only place either knows the other.
  */
-export type EventLanguage = 'fr' | 'de' | 'en' | 'es' | 'it'
+export type EventLanguage = 'fr' | 'de' | 'en' | 'es' | 'it' | 'nl' | 'pt'
 export type EventRole = 'owner' | 'moderator'
 /**
  * What a row on the wall actually is.

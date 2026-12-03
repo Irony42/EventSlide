@@ -1,15 +1,18 @@
 /**
- * Bottom centre, inside the overscan inset, above the caption and the corner card.
+ * Bottom centre of the room the corner card leaves, inside the overscan inset, above the caption.
  * Shown by opacity alone and with no transition: nothing here animates, so it asks nothing of
  * the frame budget (roadmap 11.3) and nothing of `prefers-reduced-motion`.
  */
 .bar {
   position: absolute;
-  inset-inline: 0;
+  /* Centred in what the invitation card leaves (`--wall-chrome-inline-*`, set only while a layout keeps
+     the card in a corner): at 1280 the card reaches past the middle and the bar hid its address. */
+  inset-inline-start: var(--wall-chrome-inline-start, 0px);
+  inset-inline-end: var(--wall-chrome-inline-end, 0px);
   inset-block-end: var(--wall-safe);
   margin-inline: auto;
   inline-size: max-content;
-  max-inline-size: 90%;
+  max-inline-size: 100%;
   z-index: calc(var(--z-wall-caption) + 10);
   display: flex;
   flex-wrap: wrap;

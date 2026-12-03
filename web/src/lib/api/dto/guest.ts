@@ -60,7 +60,7 @@ export interface PublicEventDto {
  * member the server can send and this file does not name fails there. Each one keys a copy
  * table in `web/src/lib/i18n/`, so once a member is added here — the shared gallery of
  * roadmap §4.1 is the audience already argued for — the tables refuse to compile until all
- * five languages can say it.
+ * seven languages can say it.
  */
 export type NoticePublication = 'afterReview' | 'immediate'
 export type NoticeAudience = 'wall' | 'guestFeed' | 'organisers' | 'sharedGallery'

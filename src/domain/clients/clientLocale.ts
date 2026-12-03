@@ -10,7 +10,7 @@
  * client's mail follow their wall's language, which is a venue's screen and not their inbox.
  */
 
-export const CLIENT_LOCALES = ['fr', 'en', 'de', 'es', 'it'] as const
+export const CLIENT_LOCALES = ['fr', 'en', 'de', 'es', 'it', 'nl', 'pt'] as const
 
 export type ClientLocale = (typeof CLIENT_LOCALES)[number]
 

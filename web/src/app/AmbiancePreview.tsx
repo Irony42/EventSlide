@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { cx } from '../design-system/classNames'
 import { Button } from '../design-system/components/Button'
+import { Eyebrow } from '../design-system/components/Eyebrow'
 import { HostGreeting } from '../design-system/components/HostGreeting'
 import { HostLogo } from '../design-system/components/HostLogo'
 import { themeSurfaceProps } from '../design-system/eventTheme'
@@ -148,6 +149,8 @@ export interface AmbiancePreviewProps {
   /** The draft: the event's own theme, made Sur mesure. */
   readonly theme: EventThemeDto
   readonly eventName: string
+  /** The event's printed start, as the real wall shows it under the ornament while it waits. */
+  readonly startsAt?: string | null | undefined
   /** The event's real code and link, so the QR is the one the room would show. */
   readonly join: { readonly code: string; readonly url: string }
   /**
@@ -168,6 +171,7 @@ export interface AmbiancePreviewProps {
 export function AmbiancePreview({
   theme,
   eventName,
+  startsAt = null,
   join,
   brand,
   layout = 'row',
@@ -207,6 +211,7 @@ export function AmbiancePreview({
           // are drawn on it.
           <WallEmptyState
             eventName={eventName}
+            startsAt={startsAt}
             join={join}
             logoUrl={brand.logoUrl ?? null}
             welcomeMessage={brand.welcomeMessage ?? null}
@@ -274,6 +279,10 @@ export function AmbiancePreview({
           >
             <div className={styles['guestPage']}>
               <header className={styles['guestHeader']}>
+                {/* The carton's eyebrow over the name, as the real upload page draws it. */}
+                <div aria-hidden="true">
+                  <Eyebrow>{t.carton.eyebrowTonight}</Eyebrow>
+                </div>
                 <p className={styles['guestTitle']}>{eventName}</p>
                 <p className={styles['guestIntro']}>{t.upload.intro}</p>
                 {brand === undefined ? null : (

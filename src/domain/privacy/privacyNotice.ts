@@ -79,7 +79,7 @@ export type NoticePublication = (typeof NOTICE_PUBLICATIONS)[number]
  * Adding it was the seam §5.1 left: one entry here, the web's own `NoticeAudience`
  * (`noticeVocabulary.test.ts` fails until it has the member), and one sentence per
  * language in `upload.noticeAudiences`, which is keyed by that type and refuses to
- * compile until all five tables can say it. {@link revisionOf} is built from the list, so
+ * compile until all seven tables can say it. {@link revisionOf} is built from the list, so
  * every guest who acknowledged the three-audience notice is asked once more before their
  * next photo — which is right: the notice now reads differently.
  */

@@ -162,3 +162,12 @@ describe('invitationLink', () => {
     )
   })
 })
+
+describe('invitationMail French typography', () => {
+  it.each(TARGETS)('%s: no plain space before : ; ! ? nor inside « »', (_label, target) => {
+    const message = mailIn('fr', target)
+    const lines = [message.subject, ...message.text.split('\n')]
+
+    expect(lines.filter((line) => / [:;!?]|« | »/u.test(line))).toEqual([])
+  })
+})

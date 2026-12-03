@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { fr } from '../../lib/i18n/fr'
-import { formatDateTime, formatTime } from '../../lib/format'
+import { formatTime } from '../../lib/format'
+import { dayMonthLabel, hourLabel } from '../../lib/invite/inviteTexts'
 import { aPrivacyNotice, aPrivacyNoticeState, fakeApi } from '../../testing/renderWithProviders'
 import { aRevealBlock } from '../../testing/revealFixtures'
 import { havingJoined, readAnswered, renderUpload } from './testing/guestUploadHarness'
@@ -20,6 +21,7 @@ const answering = (answer: MyPhotosDto, notice = aPrivacyNoticeState()): Api =>
   fakeApi({ myPhotos: vi.fn(async () => answer), privacyNotice: vi.fn(async () => notice) })
 
 const HOUR = 3_600_000
+const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 describe('the guest’s line under the event name', () => {
   beforeEach(() => {
@@ -36,11 +38,35 @@ describe('the guest’s line under the event name', () => {
     expect(line).toHaveTextContent(
       sameDay
         ? fr.reveal.guestIntroAt(formatTime(atMs, 'fr') ?? '')
-        : fr.reveal.guestIntroOn(formatDateTime(new Date(atMs).toISOString(), 'fr') ?? ''),
+        : fr.reveal.guestIntroOn(
+            // The day written out, once, in the reader's language: never `06/12/2026 09:57`.
+            fr.reveal.guestDayAt(
+              dayMonthLabel(new Date(atMs), 'fr', zone),
+              hourLabel(new Date(atMs), 'fr', zone),
+            ),
+          ),
     )
+    expect(line.textContent).not.toMatch(/\d{2}\/\d{2}\/\d{4}/)
     // The false promise is gone, whichever of the two usual sentences it was.
     expect(screen.queryByText(fr.upload.intro)).toBeNull()
     expect(screen.queryByText(fr.upload.introImmediate)).toBeNull()
+  })
+
+  it('writes a reveal on another day as a long date, once, never as numerals', async () => {
+    const now = Date.now()
+    const atMs = now + 3 * 24 * HOUR
+    renderUpload(answering({ items: [], reveal: aRevealBlock({ serverNowMs: now, atMs }) }))
+
+    const line = await screen.findByTestId('guest-intro-held')
+    expect(line).toHaveTextContent(
+      fr.reveal.guestIntroOn(
+        fr.reveal.guestDayAt(
+          dayMonthLabel(new Date(atMs), 'fr', zone),
+          hourLabel(new Date(atMs), 'fr', zone),
+        ),
+      ),
+    )
+    expect(line.textContent).not.toMatch(/\d{2}\/\d{2}/)
   })
 
   it('says it without an hour when the host reveals with the button', async () => {

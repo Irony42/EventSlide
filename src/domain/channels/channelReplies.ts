@@ -1,7 +1,7 @@
 import { DEFAULT_EVENT_LANGUAGE, type EventLanguage } from '../events/eventLanguage'
 
 /**
- * What the bot says in a conversation (spec 27 §4.6): plain text in the five languages, no Markdown
+ * What the bot says in a conversation (spec 27 §4.6): plain text in the seven languages, no Markdown
  * (nothing to escape, and an event's name is content that may hold any character).
  *
  * The language is the **event's** (`wallLanguage`, the one a host chose for the evening), because a
@@ -316,6 +316,80 @@ const IT: Phrasebook = {
   privacy: (noticeUrl) => `Cosa viene conservato e per quanto tempo: ${noticeUrl}`,
 }
 
+const NL: Phrasebook = {
+  blind:
+    'Let op: ik zie de foto’s van deze groep nog niet. Maak mij beheerder van de groep (er zijn geen bijzondere rechten nodig) en plaats daarna je foto’s.',
+  plain: {
+    notBound:
+      'Deze groep is aan geen enkel feest gekoppeld. Stuur /feest, gevolgd door de code van het feest.',
+    noCode:
+      'De code van het feest ontbreekt: /feest, gevolgd door de code, bijvoorbeeld /feest ABCD-1234.',
+    unknownCode: 'Deze code ken ik niet. Controleer hem bij de organisator.',
+    notAllowed: 'Foto’s sturen via Telegram staat niet aan voor dit feest.',
+    eventNotOpen: 'Dit feest accepteert op dit moment geen foto’s.',
+    conversationBusy:
+      'Deze groep stuurt zijn foto’s al naar een ander feest dat nog niet voorbij is. De organisator kan de koppeling verbreken in EventSlide.',
+    forgotten: 'Klaar, je foto’s zijn verwijderd.',
+    forgetAnonymous:
+      'Een bericht dat namens de groep is verstuurd, heeft geen afzender, dus ik kan de foto’s ervan niet verwijderen. Schrijf vanuit je eigen account.',
+    mediaTooLarge: 'Dit bestand is te groot om te verwerken. Stuur een kleiner bestand.',
+    videoNotAccepted: 'Video’s worden voor dit feest niet geaccepteerd, alleen foto’s.',
+    unsupportedFormat:
+      'Dit bestandsformaat wordt niet geaccepteerd: ik neem foto’s en video’s aan.',
+    eventClosed: 'Het feest is voorbij en accepteert geen foto’s meer.',
+    quotaReached: 'Je hebt het maximale aantal foto’s voor dit feest verstuurd.',
+    albumFull: 'Het album van dit feest is vol: er kunnen geen foto’s meer bij.',
+    tooFast: 'Rustig aan: te veel bestanden tegelijk, sommige zijn niet verwerkt.',
+    forgetFailed: 'Ik kon je foto’s nu niet verwijderen. Probeer het zo meteen opnieuw.',
+    nowSeesMedia: 'Bedankt, ik zie nu de foto’s van deze groep.',
+    channelOff: 'Foto’s sturen via Telegram is voor dit feest uitgezet.',
+  },
+  bound: (eventName, moderated, noticeUrl) =>
+    `Deze groep stuurt zijn foto’s en video’s nu naar “${eventName}”. ${
+      moderated
+        ? 'Ze gaan eerst langs de organisator voordat ze verschijnen.'
+        : 'Ze verschijnen meteen op het scherm.'
+    }\nOm je foto’s te verwijderen: /vergeten\nWat er bewaard wordt en hoe lang: ${noticeUrl}`,
+  unbound: (eventName) => `Deze groep stuurt geen foto’s meer naar “${eventName}”.`,
+  privacy: (noticeUrl) => `Wat er bewaard wordt en hoe lang: ${noticeUrl}`,
+}
+
+const PT: Phrasebook = {
+  blind:
+    'Atenção: ainda não vejo as fotos deste grupo. Me nomeie administrador do grupo (não é preciso nenhuma permissão especial) e depois publique suas fotos.',
+  plain: {
+    notBound:
+      'Este grupo não está vinculado a nenhuma festa. Envie /festa seguido do código da festa.',
+    noCode: 'Falta o código da festa: /festa seguido do código, por exemplo /festa ABCD-1234.',
+    unknownCode: 'Não conheço esse código. Confira com o anfitrião.',
+    notAllowed: 'O envio de fotos pelo Telegram não está ativado para esta festa.',
+    eventNotOpen: 'Esta festa não está aceitando fotos no momento.',
+    conversationBusy:
+      'Este grupo já envia suas fotos para outra festa que ainda não terminou. O anfitrião pode desvincular o grupo no EventSlide.',
+    forgotten: 'Pronto, suas fotos foram removidas.',
+    forgetAnonymous:
+      'Uma mensagem enviada em nome do grupo não tem autor, então não consigo remover as fotos dela. Escreva da sua própria conta.',
+    mediaTooLarge: 'Este arquivo é grande demais para ser recebido. Envie um mais leve.',
+    videoNotAccepted: 'Os vídeos não são aceitos nesta festa, só fotos.',
+    unsupportedFormat: 'Este formato de arquivo não é aceito: eu aceito fotos e vídeos.',
+    eventClosed: 'A festa terminou e não aceita mais fotos.',
+    quotaReached: 'Você enviou o número máximo de fotos para esta festa.',
+    albumFull: 'O álbum desta festa está cheio: não cabem mais fotos.',
+    tooFast: 'Calma: arquivos demais de uma vez, alguns não foram recebidos.',
+    forgetFailed: 'Não consegui remover suas fotos agora. Tente de novo daqui a pouco.',
+    nowSeesMedia: 'Obrigado, agora vejo as fotos deste grupo.',
+    channelOff: 'O envio de fotos pelo Telegram foi desativado para esta festa.',
+  },
+  bound: (eventName, moderated, noticeUrl) =>
+    `Este grupo agora envia suas fotos e vídeos para “${eventName}”. ${
+      moderated
+        ? 'Elas passam pelo anfitrião antes de aparecerem.'
+        : 'Elas aparecem direto no telão.'
+    }\nPara remover suas fotos: /esquecer\nO que é guardado e por quanto tempo: ${noticeUrl}`,
+  unbound: (eventName) => `Este grupo não envia mais fotos para “${eventName}”.`,
+  privacy: (noticeUrl) => `O que é guardado e por quanto tempo: ${noticeUrl}`,
+}
+
 const PHRASEBOOKS: Readonly<Record<EventLanguage, Phrasebook>> = {
   fr: {
     blind: frenchTypography(FR.blind),
@@ -330,6 +404,8 @@ const PHRASEBOOKS: Readonly<Record<EventLanguage, Phrasebook>> = {
   de: DE,
   es: ES,
   it: IT,
+  nl: NL,
+  pt: PT,
 }
 
 /** The longest event name quoted in a reply, so no message can come near the 4096 characters a chat takes. */

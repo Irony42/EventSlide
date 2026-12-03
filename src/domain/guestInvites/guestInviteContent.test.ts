@@ -220,10 +220,10 @@ describe('guest invitation content', () => {
   })
 
   describe('language', () => {
-    it('is one of the five', () => {
+    it('is one of the seven', () => {
       const made = patched({ language: 'de' })
       expect(made.ok && made.value.language).toBe('de')
-      expect(code(patched({ language: 'pt' }))).toBe('guestInvite.languageInvalid')
+      expect(code(patched({ language: 'pl' }))).toBe('guestInvite.languageInvalid')
     })
   })
 

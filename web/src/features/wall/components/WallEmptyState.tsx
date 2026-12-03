@@ -1,7 +1,15 @@
-import { useTranslations } from '../../../lib/i18n/useTranslations'
+import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { joinHost } from '../../../lib/joinHost'
+import { isEventLogoUrl } from '../../../lib/brand'
+import { formatDay } from '../../../lib/format'
+import { initialsOf } from '../../../lib/initials'
+import { Eyebrow } from '../../../design-system/components/Eyebrow'
+import { HandNote } from '../../../design-system/components/HandNote'
 import { HostLogo } from '../../../design-system/components/HostLogo'
+import { Medallion } from '../../../design-system/components/Medallion'
+import { Ornament } from '../../../design-system/components/Ornament'
 import { JoinQr } from './JoinQr'
+import { WallEndScreen } from './WallEndScreen'
 import { WallRevealWait, type WallRevealWaitProps } from './WallRevealWait'
 import styles from './WallEmptyState.module.css'
 
@@ -18,9 +26,9 @@ export interface WallEmptyStateProps {
    */
   readonly join: { readonly code: string; readonly url: string } | null
   /**
-   * False once the host has closed the event: nobody can send a photo any more, so the
-   * wall invites nobody and says thank you instead (MUR-3). Defaults to open, which is
-   * what every wall was before the server said otherwise.
+   * False once the host has closed the event: nobody can send a photo any more, so the wall is the
+   * end screen (`WallEndScreen`, MUR-3) and invites nobody. Defaults to open, which is what every
+   * wall was before the server said otherwise.
    */
   readonly acceptsGuests?: boolean
   /** The host's own words (spec 03), shown under the event name. Content, never translated. */
@@ -33,6 +41,11 @@ export interface WallEmptyStateProps {
    * still have to be able to join.
    */
   readonly reveal?: WallRevealWaitProps | null
+  /**
+   * The printed start of the evening, an ISO-8601 instant (spec 42). The carton shows the day only
+   * when the host gave one, and never a place: the invitation alone says where.
+   */
+  readonly startsAt?: string | null
 }
 
 /**
@@ -50,62 +63,88 @@ export function WallEmptyState({
   welcomeMessage = null,
   logoUrl = null,
   reveal = null,
+  startsAt = null,
 }: WallEmptyStateProps) {
   const text = useTranslations()
-  const invites = acceptsGuests
-  const shown = invites ? join : null
+  const { locale } = useLocale()
+  const day = startsAt === null ? null : formatDay(startsAt, locale)
+  const shown = join
   const host = shown === null ? null : joinHost(shown.url)
   /**
    * The line under the name. "The first photos will arrive soon" is the empty wall's, and on an
    * evening held for its reveal it is wrong twice (spec 23b): photographs have arrived and wait, or
    * none has and none will show before the hour. So the held wall says nothing above the count when
-   * photographs wait, and its own sentence when none does. A closed evening keeps its thanks.
+   * photographs wait, and its own sentence when none does.
    */
-  const title = !invites
-    ? text.wall.emptyClosed
-    : reveal === null
+  /**
+   * The empty wall's own sentence stays for a screen reader and for the language probe, but the room
+   * does not read it: the carton and the QR already say it (spec 42, 2.5). The
+   * reveal's sentences are the room's news, and stay on screen.
+   */
+  const quiet = reveal === null
+  const title =
+    reveal === null
       ? text.wall.empty
       : (reveal.readyCount ?? 0) > 0
         ? null
         : text.reveal.wallDeveloping
 
+  // A closed evening is thanked, not invited, whatever else waits (MUR-3, front audit #5).
+  if (!acceptsGuests)
+    return <WallEndScreen eventName={eventName} startsAt={startsAt} reveal={reveal} />
+
   return (
     <section className={styles['empty']} data-testid="wall-empty">
-      <div className={styles['copy']} data-testid="wall-empty-copy">
-        {invites ? <p className={styles['prompt']}>{text.wall.joinPrompt}</p> : null}
-        <HostLogo url={logoUrl} eventName={eventName} variant="wall" />
+      <div className={styles['carton']} data-testid="wall-empty-copy">
+        {isEventLogoUrl(logoUrl) ? (
+          <HostLogo url={logoUrl} eventName={eventName} variant="wall" />
+        ) : (
+          <Medallion initials={initialsOf(eventName)} />
+        )}
+        <Eyebrow size="xl">{text.carton.eyebrowWelcome}</Eyebrow>
         <h1 className={styles['name']}>{eventName}</h1>
-        {welcomeMessage === null ? null : (
-          <p className={styles['welcome']} dir="auto" data-testid="wall-welcome">
-            {welcomeMessage}
+        <Ornament />
+        {day === null ? null : (
+          <p className={styles['date']} data-testid="wall-empty-date">
+            {day}
           </p>
         )}
+        {welcomeMessage === null ? null : (
+          <div dir="auto" data-testid="wall-welcome">
+            <HandNote size="xl" className={styles['note']}>
+              {welcomeMessage}
+            </HandNote>
+          </div>
+        )}
+      </div>
+
+      {/*
+        The side of the QR (spec 42, 2.5): light, on the wall's own ground. `wall-join` names the
+        block so a test can assert its presence or its absence once the event is closed. Both
+        halves of it are the server's answer, so a baseline can compare them pixel for pixel,
+        which is what a QR code, of all the regions on this wall, deserves.
+      */}
+      <div className={styles['side']}>
+        {shown === null ? null : (
+          <div className={styles['join']} data-testid="wall-join">
+            <Eyebrow size="xl" className={styles['shareEyebrow']}>
+              {text.carton.eyebrowShare}
+            </Eyebrow>
+            <JoinQr url={shown.url} size="lg" />
+            <p className={styles['prompt']}>{text.carton.scanPrompt}</p>
+            <p className={styles['code']}>{shown.code}</p>
+            {host === null ? null : (
+              <p className={styles['address']}>{text.wall.typeCodeAt(shown.code, host)}</p>
+            )}
+          </div>
+        )}
         {title === null ? null : (
-          <p className={styles['title']} data-testid="wall-empty-title">
+          <p className={quiet ? 'visually-hidden' : styles['title']} data-testid="wall-empty-title">
             {title}
           </p>
         )}
         {reveal === null ? null : <WallRevealWait {...reveal} />}
-        {shown === null ? null : <p className={styles['hint']}>{text.wall.emptyHint}</p>}
       </div>
-
-      {/*
-        `wall-join` names the block so a test can assert its presence or its absence, and
-        so a test can observe it gone once the event is closed. It is no longer a mask
-        target: both halves of it are the server's answer now, so a baseline can compare
-        them pixel for pixel — which is what a QR code, of all the regions on this wall,
-        deserves.
-      */}
-      {shown === null ? null : (
-        <div className={styles['join']} data-testid="wall-join">
-          <JoinQr url={shown.url} size="lg" />
-          <p className={styles['codeLabel']}>{text.wall.codeLabel}</p>
-          <p className={styles['code']}>{shown.code}</p>
-          {host === null ? null : (
-            <p className={styles['address']}>{text.wall.typeCodeAt(shown.code, host)}</p>
-          )}
-        </div>
-      )}
     </section>
   )
 }

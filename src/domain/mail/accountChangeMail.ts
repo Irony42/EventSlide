@@ -1,6 +1,7 @@
 import type { ClientLocale } from '../clients/clientLocale'
 import type { EmailAddress } from '../users/emailAddress'
 import type { OutgoingMail } from './outgoingMail'
+import { withFrenchFirst } from '../shared/frenchFirst'
 
 /**
  * The mails that tell an account holder what was done to the account (spec 32, A1, A1b and A1c): a password changed
@@ -210,16 +211,77 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
     question: 'Una domanda? Risponda a questo messaggio.',
     at: ', ',
   },
+  nl: {
+    greeting: 'Hallo,',
+    lines: {
+      passwordChanged: 'Het wachtwoord van je EventSlide-account is gewijzigd op {when}.',
+      passwordReset: 'Het wachtwoord van je EventSlide-account is opnieuw ingesteld op {when}.',
+      totpEnabled:
+        'Verificatie in twee stappen is ingeschakeld voor je EventSlide-account op {when}.',
+      totpDisabled:
+        'Verificatie in twee stappen is uitgeschakeld voor je EventSlide-account op {when}.',
+      recoveryCodesRegenerated:
+        'De herstelcodes van je EventSlide-account zijn vernieuwd op {when}.',
+      accountDisabled: 'Je EventSlide-account is op {when} door de beheerder uitgeschakeld.',
+      accountEnabled: 'Je EventSlide-account is op {when} door de beheerder weer ingeschakeld.',
+      accountDeleted:
+        'Je EventSlide-account en de bijbehorende gegevens zijn verwijderd op {when}.',
+    },
+    subjects: {
+      passwordChanged: 'Je EventSlide-wachtwoord is gewijzigd',
+      passwordReset: 'Je EventSlide-wachtwoord is opnieuw ingesteld',
+      totpEnabled: 'Verificatie in twee stappen is ingeschakeld',
+      totpDisabled: 'Verificatie in twee stappen is uitgeschakeld',
+      recoveryCodesRegenerated: 'Je herstelcodes zijn vernieuwd',
+      accountDisabled: 'Je EventSlide-account is uitgeschakeld',
+      accountEnabled: 'Je EventSlide-account is weer ingeschakeld',
+      accountDeleted: 'Je EventSlide-account is verwijderd',
+    },
+    notYou: 'Was jij dit niet? Stel dan meteen je wachtwoord opnieuw in:',
+    question: 'Een vraag? Antwoord op dit bericht.',
+    at: ' om ',
+  },
+  pt: {
+    greeting: 'Olá,',
+    lines: {
+      passwordChanged: 'A senha da sua conta do EventSlide foi alterada em {when}.',
+      passwordReset: 'A senha da sua conta do EventSlide foi redefinida em {when}.',
+      totpEnabled: 'A verificação em duas etapas foi ativada na sua conta do EventSlide em {when}.',
+      totpDisabled:
+        'A verificação em duas etapas foi desativada na sua conta do EventSlide em {when}.',
+      recoveryCodesRegenerated:
+        'Os códigos de recuperação da sua conta do EventSlide foram renovados em {when}.',
+      accountDisabled: 'Sua conta do EventSlide foi desativada pelo operador em {when}.',
+      accountEnabled: 'Sua conta do EventSlide foi reativada pelo operador em {when}.',
+      accountDeleted: 'Sua conta do EventSlide e seus dados foram excluídos em {when}.',
+    },
+    subjects: {
+      passwordChanged: 'Sua senha do EventSlide foi alterada',
+      passwordReset: 'Sua senha do EventSlide foi redefinida',
+      totpEnabled: 'Verificação em duas etapas ativada',
+      totpDisabled: 'Verificação em duas etapas desativada',
+      recoveryCodesRegenerated: 'Seus códigos de recuperação foram renovados',
+      accountDisabled: 'Sua conta do EventSlide foi desativada',
+      accountEnabled: 'Sua conta do EventSlide foi reativada',
+      accountDeleted: 'Sua conta do EventSlide foi excluída',
+    },
+    notYou: 'Se não foi você, redefina sua senha agora mesmo:',
+    question: 'Alguma dúvida? Responda a esta mensagem.',
+    at: ' às ',
+  },
 }
 
 /** The instant in UTC, spelt by the language: « 27 novembre 2026 à 14:32 (UTC) ». */
 const whenIn = (locale: ClientLocale, at: Date, joiner: string): string => {
-  const day = new Intl.DateTimeFormat(locale, {
-    timeZone: 'UTC',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(at)
+  const day = withFrenchFirst(
+    new Intl.DateTimeFormat(locale, {
+      timeZone: 'UTC',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(at),
+    locale,
+  )
   const time = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'UTC',
     hour: '2-digit',

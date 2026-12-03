@@ -203,11 +203,16 @@
 }
 
 /**
- * A wall that is not on yet is waiting, not failing: the glyph is hollow and quiet, not
- * the danger red the error state keeps.
+ * A wall that is not on yet is waiting, not failing: a clock medallion, the title in the carton's
+ * face and the ornament, on the wall's own ground with no frame (spec 42, light touch), not the
+ * danger glyph the error state keeps.
  */
-.calmIcon {
-  color: var(--text-secondary);
+.cartonTitle {
+  font-family: var(--font-carton);
+  font-weight: var(--font-carton-weight);
+  font-size: var(--text-display);
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
 }
 
 /**

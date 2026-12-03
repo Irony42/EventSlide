@@ -1235,6 +1235,8 @@ describe('EventSettingsPage', () => {
         'English',
         'Español',
         'Italiano',
+        'Nederlands',
+        'Português',
       ])
     })
 

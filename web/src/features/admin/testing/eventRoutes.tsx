@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Route, Routes, useParams } from 'react-router-dom'
+import { EventBeforePage } from '../eventLayout/EventBeforePage'
 import { EventHomePage } from '../eventLayout/EventHomePage'
 import { EventLayout } from '../eventLayout/EventLayout'
 import { EventMomentPage } from '../eventLayout/EventMomentPage'
@@ -41,8 +42,8 @@ const ELSEWHERE: Readonly<Record<string, string>> = {
 
 function AnyEventPage() {
   const { page = '' } = useParams()
-  if (page === 'before' || page === 'during' || page === 'after')
-    return <EventMomentPage moment={page} />
+  if (page === 'before') return <EventBeforePage />
+  if (page === 'during' || page === 'after') return <EventMomentPage moment={page} />
   const section = SECTION_OF[page]
   if (section !== undefined) return <EventSectionPage section={section} />
   return <p>{ELSEWHERE[page] ?? `unknown ${page}`}</p>

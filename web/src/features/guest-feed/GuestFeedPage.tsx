@@ -3,6 +3,10 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Badge } from '../../design-system/components/Badge'
 import { Button } from '../../design-system/components/Button'
 import { EmptyState } from '../../design-system/components/EmptyState'
+import { Eyebrow } from '../../design-system/components/Eyebrow'
+import { Medallion } from '../../design-system/components/Medallion'
+import { Ornament } from '../../design-system/components/Ornament'
+import { Seal } from '../../design-system/components/Seal'
 import { Notice } from '../../design-system/components/Notice'
 import { Spinner } from '../../design-system/components/Spinner'
 import { themeSurfaceProps } from '../../design-system/eventTheme'
@@ -131,8 +135,10 @@ function FeedScreen({ slug, event }: FeedScreenProps) {
     <div {...themeSurfaceProps(feed.theme ?? event.theme, 'guest')} className={styles['page']}>
       <RootGroundHue theme={feed.theme ?? event.theme} />
       <header className={styles['header']}>
+        {/* The carton's head (spec 42): the evening's name as the eyebrow, the title in its face, the rule. */}
+        <Eyebrow>{event.name}</Eyebrow>
         <h1 className={styles['title']}>{t.feed.title}</h1>
-        <p className={styles['event']}>{event.name}</p>
+        <Ornament className={styles['ornament']} />
         <div className={styles['actions']}>
           <Link className={styles['link']} to={`/e/${slug}/upload`}>
             {t.feed.back}
@@ -170,7 +176,14 @@ function FeedScreen({ slug, event }: FeedScreenProps) {
       ) : null}
 
       {feed.unavailable ? (
-        <EmptyState as="h2" title={t.feed.unavailable} description={t.feed.unavailableHint} />
+        /* An evening that is no longer shown is an end, not a party: the moon, and the muted ink. */
+        <EmptyState
+          as="h2"
+          title={t.feed.unavailable}
+          description={t.feed.unavailableHint}
+          icon={<Medallion size="sm" icon="moon" />}
+          className={styles['gone']}
+        />
       ) : null}
 
       {feed.items === null && feed.error !== null ? (
@@ -223,7 +236,14 @@ function FeedScreen({ slug, event }: FeedScreenProps) {
                 {item.kind === 'clip' ? (
                   <Badge tone="neutral">{t.upload.mineClipBadge}</Badge>
                 ) : null}
-                {feed.ownIds.has(item.id) ? <Badge tone="accent">{t.feed.own}</Badge> : null}
+                {feed.ownIds.has(item.id) ? (
+                  /* The guest's own photograph: the seal, and the word beside it (said once: the seal is
+                     named by it and the word is drawn only). */
+                  <span className={styles['own']}>
+                    <Seal size="sm" name={t.feed.own} />
+                    <span aria-hidden="true">{t.feed.own}</span>
+                  </span>
+                ) : null}
                 {item.authorName === null ? null : (
                   <span className={styles['author']}>{item.authorName}</span>
                 )}

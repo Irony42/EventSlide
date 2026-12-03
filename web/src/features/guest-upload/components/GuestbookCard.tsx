@@ -1,7 +1,9 @@
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Button } from '../../../design-system/components/Button'
 import { Card } from '../../../design-system/components/Card'
+import { Ornament } from '../../../design-system/components/Ornament'
 import { Notice } from '../../../design-system/components/Notice'
+import { Seal } from '../../../design-system/components/Seal'
 import { Textarea } from '../../../design-system/components/Textarea'
 import { VisuallyHidden } from '../../../design-system/components/VisuallyHidden'
 import { characterCount } from '../../../lib/characters'
@@ -12,6 +14,7 @@ import { canRecordVoice, currentVoiceEnvironment, isInAppBrowser } from '../voic
 import { VoiceComposer } from './VoiceComposer'
 import type { GuestbookWriter } from '../hooks/useGuestbook'
 import type { VoiceOutbox, VoiceSendResult } from '../hooks/useVoiceOutbox'
+import { CartonHeading } from './CartonHeading'
 import styles from './GuestbookCard.module.css'
 
 /**
@@ -52,6 +55,8 @@ interface VoiceNote {
 }
 
 export interface GuestbookCardProps {
+  /** The evening's name: the question the card asks is about it (spec 42, "Un petit mot pour … ?"). */
+  readonly eventName: string
   readonly writer: GuestbookWriter
   /** The limit, in characters, as the server stated it; `undefined` shows no counter. */
   readonly maxLength: number | undefined
@@ -69,7 +74,13 @@ const levelOf = (length: number, max: number | undefined): Level => {
   return length * NEAR_DENOMINATOR >= max * NEAR_NUMERATOR ? 'near' : 'ok'
 }
 
-export function GuestbookCard({ writer, maxLength, publication, voice }: GuestbookCardProps) {
+export function GuestbookCard({
+  eventName,
+  writer,
+  maxLength,
+  publication,
+  voice,
+}: GuestbookCardProps) {
   const t = useTranslations()
   const copy = t.guestbookVoice
   const [voiceOpen, setVoiceOpen] = useState(false)
@@ -177,7 +188,12 @@ export function GuestbookCard({ writer, maxLength, publication, voice }: Guestbo
   }
 
   return (
-    <Card as="h2" title={t.guestbook.title} className={styles['card']}>
+    <Card className={styles['card']}>
+      {/* The title read stays "Livre d'or"; what is drawn is its eyebrow and the question the card asks. */}
+      <CartonHeading name={t.guestbook.title}>
+        <p className={styles['prompt']}>{t.carton.guestbookPrompt(eventName)}</p>
+        <Ornament />
+      </CartonHeading>
       <p className={styles['help']}>
         {publication === 'immediate' ? t.guestbook.helpAuto : t.guestbook.helpManual}
       </p>
@@ -188,9 +204,16 @@ export function GuestbookCard({ writer, maxLength, publication, voice }: Guestbo
       ) : null}
 
       {thanks === null ? null : (
-        <Notice tone="success" variant="boxed" role="status">
-          {thanks === 'published' ? t.guestbook.thanksAuto : t.guestbook.thanksManual}
-        </Notice>
+        <div className={styles['thanks']}>
+          {/* One signal, in the event's palette: the heart seal is drawn only, and the sentence under it
+              is what is said. A green success box on a Noces or Cabaret card was a second, off-palette one. */}
+          <span aria-hidden="true">
+            <Seal icon="heart" name={t.guestbook.title} />
+          </span>
+          <p className={styles['thanksLine']} role="status">
+            {thanks === 'published' ? t.guestbook.thanksAuto : t.guestbook.thanksManual}
+          </p>
+        </div>
       )}
 
       {voiceNote === null ? null : (

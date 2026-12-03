@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { formatBytes, formatDateTime, formatDay, formatTime } from './format'
+import {
+  formatBytes,
+  formatDateTime,
+  formatDay,
+  formatDayMonth,
+  formatEventStart,
+  formatTime,
+} from './format'
 
 /** What `formatBytes` substitutes for every ordinary space, so a figure never wraps. */
 const NBSP = String.fromCodePoint(0x00a0)
@@ -53,7 +60,7 @@ describe('formatBytes', () => {
     expect(formatBytes(Number.NaN, 'fr')).toBe(`0${NARROW_NBSP}o`)
   })
 
-  it('writes octets in French and bytes in the other four', () => {
+  it('writes octets in French and bytes in the other six', () => {
     // The defect this parameter exists for: a moderator reading the console in German
     // was shown "2,4 Mo von 5 Go verwendet".
     expect(formatBytes(2_400_000, 'de')).toBe(`2,4${NBSP}MB`)
@@ -124,5 +131,40 @@ describe('formatDay', () => {
 
   it('says nothing for an instant it cannot read, so the caller words the gap', () => {
     expect(formatDay('not a date', 'fr')).toBeNull()
+  })
+})
+
+describe('the first of the month in French', () => {
+  it('is « 1er » in a written-out day, a heading and a day without its year', () => {
+    expect(formatDay('2026-12-01T12:00:00.000Z', 'fr')).toBe('1er décembre 2026')
+    expect(formatEventStart('2026-12-01T12:00:00.000Z', 'fr')).toMatch(/1er\sdécembre/u)
+    expect(formatDayMonth('2026-12-01T12:00:00.000Z', 'fr')).toBe('1er déc.')
+  })
+
+  it('is left alone in the other languages and for the other days', () => {
+    expect(formatDay('2026-12-01T12:00:00.000Z', 'en')).toBe('December 1, 2026')
+    expect(formatDayMonth('2026-12-11T12:00:00.000Z', 'fr')).toBe('11 déc.')
+  })
+})
+
+describe('formatEventStart', () => {
+  it('writes the weekday, the day and the month out', () => {
+    expect(formatEventStart('2027-06-14T12:00:00.000Z', 'fr')).toMatch(/lun.? 14 juin/)
+    expect(formatEventStart('2027-06-14T12:00:00.000Z', 'en')).toMatch(/Mon,? June 14/)
+  })
+
+  it('says nothing for an instant it cannot read', () => {
+    expect(formatEventStart('not a date', 'fr')).toBeNull()
+  })
+})
+
+describe('formatDayMonth', () => {
+  it('writes the day and the month without the year, in the reader order', () => {
+    expect(formatDayMonth('2027-06-07T12:00:00.000Z', 'fr')).toBe('7 juin')
+    expect(formatDayMonth('2027-06-07T12:00:00.000Z', 'en')).toBe('Jun 7')
+  })
+
+  it('says nothing for an instant it cannot read', () => {
+    expect(formatDayMonth('not a date', 'fr')).toBeNull()
   })
 })

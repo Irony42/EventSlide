@@ -21,6 +21,8 @@ export interface AuthFormProps {
   /** `danger` for an act that is not undone. Primary by default. */
   readonly submitVariant?: 'primary' | 'danger'
   readonly onSubmit: () => void
+  /** The submit button spans the column, as the guest forms' primary action does. */
+  readonly blockSubmit?: boolean
   /** The fields. Each one brings its own `Field` so the label wiring stays local. */
   readonly children: ReactNode
   readonly footer?: ReactNode
@@ -43,6 +45,7 @@ export function AuthForm({
   submitLabel,
   submitVariant = 'primary',
   onSubmit,
+  blockSubmit = false,
   children,
   footer,
 }: AuthFormProps) {
@@ -77,7 +80,7 @@ export function AuthForm({
         )}
 
         <div className={styles['actions']}>
-          <Button type="submit" variant={submitVariant} loading={submitting}>
+          <Button type="submit" variant={submitVariant} loading={submitting} block={blockSubmit}>
             {submitLabel}
           </Button>
           {footer}

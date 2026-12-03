@@ -1,8 +1,13 @@
+import { Eyebrow } from '../../../design-system/components/Eyebrow'
 import type { RevealDto } from '../../../lib/api/dto'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
+import { glueNumbers } from '../../../lib/glueNumbers'
 import { awaitsReveal } from '../../../lib/revealGate'
 import { useRevealWhen } from '../../../lib/useRevealWhen'
 import styles from './GuestRoll.module.css'
+
+/** The most poses drawn as boxes: more would take the pinned pane over a thumb's budget. */
+const MAX_BOXES = 40
 
 export interface GuestRollProps {
   /** Poses left by the phone's count (`posesLeft`), or `null` with no cap. */
@@ -38,14 +43,15 @@ function RevealLine({
       </p>
     )
   }
-  const at = when.today ? text.reveal.guestAt(when.time) : text.reveal.guestOn(when.dateTime)
+  // The day and the hour are said once, in the sentence under the event's name (`GuestIntro`): here
+  // only what that sentence cannot say, the time left, kept on one line.
   const left =
     when.left === 'soon' || when.left === null
-      ? text.reveal.guestSoon
-      : text.reveal.guestLeft(when.left.hours, when.left.minutes)
+      ? text.reveal.soon
+      : text.reveal.countdown(when.left.hours, when.left.minutes)
   return (
     <p className={styles['line']} data-testid="guest-reveal">
-      {at} · {left}
+      {glueNumbers(left)}
     </p>
   )
 }
@@ -64,10 +70,27 @@ export function GuestRoll({ left, max, fresh, reveal, offsetMs }: GuestRollProps
   if (!showPoses && !held) return null
   return (
     <section className={styles['roll']} data-testid="guest-roll">
+      {/* The carton's eyebrow (spec 42): the name of the evening's mode. */}
+      <Eyebrow>{text.reveal.title}</Eyebrow>
       {showPoses ? (
-        <p className={styles['poses']} data-testid="guest-poses">
-          {fresh ? text.reveal.freshRoll(max) : text.reveal.poses(left)}
-        </p>
+        <>
+          <p className={styles['poses']} data-testid="guest-poses">
+            {fresh ? text.reveal.freshRoll(max) : text.reveal.poses(left)}
+          </p>
+          {/* One small box a pose, full for the ones taken: the words above are what is read. Past
+              more than forty poses the boxes would fill the pinned pane, so the words stand alone. */}
+          {max > MAX_BOXES ? null : (
+            <span className={styles['boxes']} aria-hidden="true" data-testid="guest-boxes">
+              {Array.from({ length: max }, (_, index) => (
+                <span
+                  key={index}
+                  className={styles['box']}
+                  data-taken={index < max - left ? '' : undefined}
+                />
+              ))}
+            </span>
+          )}
+        </>
       ) : null}
       {held && reveal !== null ? <RevealLine reveal={reveal} offsetMs={offsetMs} /> : null}
     </section>

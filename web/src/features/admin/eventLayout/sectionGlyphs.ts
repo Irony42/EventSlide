@@ -6,6 +6,7 @@ export const SECTION_GLYPH: Readonly<Record<EventSection, EventActionGlyph>> = {
   appearance: 'appearance',
   access: 'access',
   print: 'print',
+  rehearsal: 'rehearsal',
   invitations: 'invitations',
   rsvps: 'rsvps',
   missions: 'missions',

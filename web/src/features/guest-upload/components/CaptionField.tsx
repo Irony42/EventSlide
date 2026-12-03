@@ -43,7 +43,9 @@ export function CaptionField({ value, onChange, inputRef }: CaptionFieldProps) {
       : t.upload.captionRemaining(MAX_LENGTH - characterCount(value))
 
   return (
-    <Field label={t.upload.captionLabel} hint={hint} optional>
+    // The label is the toggle's name above the field, so it is not drawn a second time; and "Facultatif"
+    // is not said either: opening the field is the choice to write one.
+    <Field label={t.upload.captionLabel} hint={hint} hideLabel>
       {(control) => (
         <Textarea
           {...control}

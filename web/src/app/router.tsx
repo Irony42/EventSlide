@@ -6,7 +6,7 @@ import { ToastProvider } from '../design-system/components/ToastProvider'
 import { DeferredLocale } from '../lib/i18n/LocaleProvider'
 import { useAbout, useAboutAnswered } from '../lib/useAbout'
 import type { UiText } from '../lib/i18n/translations'
-import { useLocale, useTranslations } from '../lib/i18n/useTranslations'
+import { useTranslations } from '../lib/i18n/useTranslations'
 import { GuestFeedPage } from '../features/guest-feed/GuestFeedPage'
 import { GuestUploadPage } from '../features/guest-upload/GuestUploadPage'
 import { JoinPage } from '../features/join/JoinPage'
@@ -85,6 +85,9 @@ const EventSectionPage = lazy(async () => ({
 const panelPage = (section: PanelSection): ReactNode => <EventSectionPage section={section} />
 const WallRemotePage = lazy(async () => ({
   default: (await import('./remote/WallRemotePage')).WallRemotePage,
+}))
+const EventBeforePage = lazy(async () => ({
+  default: (await import('../features/admin/eventLayout/EventBeforePage')).EventBeforePage,
 }))
 const EventMomentPage = lazy(async () => ({
   default: (await import('../features/admin/eventLayout/EventMomentPage')).EventMomentPage,
@@ -327,30 +330,25 @@ const LazyGuestPage = () => (
 )
 
 /**
- * The invitation's page, in the language **the invitation** is set to.
+ * The invitation's page, in the language **of the reader**, like `/join` and the upload page.
  *
- * The host chose it when writing the invitation, and a guest opening it from another country is
- * the reason it has one, so nothing here reads `navigator.languages`. Until the page says what it
- * is (a round trip), and for the one answer that has no language ("not available"), the surface is
- * in the **reader's own**. No language picker: a header that changed the language of a page the
- * host wrote in one would make the picker the page's author.
+ * It used to read in the language the host set on the invitation, with no picker. A guest on a
+ * German phone then met a French page between a German join screen and a German upload screen.
+ * The guest's phone takes the reader's one preference (CLAUDE.md §6), so the same picker sits in
+ * the header; what the host wrote (title, place, word) stays as written. `page.language` is now
+ * only the language of that word (its quote marks), and the host's own preview of the page.
  */
-const InvitationLayout = () => {
-  const { locale: reader } = useLocale()
-  return (
-    <DeferredLocale fallback={reader}>
-      <ErrorBoundary surface="guest" resetKey={useLocation().pathname}>
-        <ToastProvider>
-          <AppShell surface="guest" footer={<SiteFooter />}>
-            <Suspense fallback={<RouteFallback />}>
-              <Outlet />
-            </Suspense>
-          </AppShell>
-        </ToastProvider>
-      </ErrorBoundary>
-    </DeferredLocale>
-  )
-}
+const InvitationLayout = () => (
+  <ErrorBoundary surface="guest" resetKey={useLocation().pathname}>
+    <ToastProvider>
+      <AppShell surface="guest" header={<LanguagePicker />} footer={<SiteFooter />}>
+        <Suspense fallback={<RouteFallback />}>
+          <Outlet />
+        </Suspense>
+      </AppShell>
+    </ToastProvider>
+  </ErrorBoundary>
+)
 
 /**
  * `/e/:slug` with nothing after it: the event's front door, sent to the page a guest uses.
@@ -589,7 +587,7 @@ export function AppRoutes() {
                 <Route path="/admin/events/:slug" element={titled('event', <EventHomePage />)} />
                 <Route
                   path="/admin/events/:slug/before"
-                  element={titled('eventBefore', <EventMomentPage moment="before" />)}
+                  element={titled('eventBefore', <EventBeforePage />)}
                 />
                 <Route
                   path="/admin/events/:slug/during"

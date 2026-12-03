@@ -1,4 +1,5 @@
 import type { EventLanguage } from '../events/eventLanguage'
+import { withFrenchFirst } from '../shared/frenchFirst'
 import { MS_PER_DAY } from '../shared/time'
 
 /** What a missing or unreadable time zone becomes: the zone most hosts of the product live in. */
@@ -89,7 +90,7 @@ export const dayMomentOf = (hour: number): DayMoment => {
 
 const two = (n: number): string => String(n).padStart(2, '0')
 
-/** A clock reading as the language writes it: "19 h 30", "7:30 PM", "19:30". */
+/** A clock reading as the language writes it: "19 h 30", "7:30 PM", "19:30", "19h30". */
 export const formatClock = (hour: number, minute: number, language: EventLanguage): string => {
   switch (language) {
     case 'fr':
@@ -101,9 +102,16 @@ export const formatClock = (hour: number, minute: number, language: EventLanguag
     case 'es':
     case 'it':
       return `${hour}:${two(minute)}`
+    case 'nl':
+      return `${two(hour)}:${two(minute)}`
+    case 'pt':
+      return `${hour}h${two(minute)}`
   }
 }
 
 /** A calendar date in the language of the book, in the host's zone ("14 juin 2026"). */
 export const formatLongDate = (ms: number, timeZone: string, language: EventLanguage): string =>
-  new Intl.DateTimeFormat(language, { timeZone, dateStyle: 'long' }).format(new Date(ms))
+  withFrenchFirst(
+    new Intl.DateTimeFormat(language, { timeZone, dateStyle: 'long' }).format(new Date(ms)),
+    language,
+  )

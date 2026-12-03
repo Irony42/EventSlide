@@ -255,11 +255,26 @@ html::before {
     body:has([data-event-ambiance='cabaret']:not([data-template-preview])),
     body:has([data-event-ambiance='noces']:not([data-template-preview]))
   ):not(:has([data-wall-layout], [data-ornament-free]))::after {
-  position: fixed;
+  /* Not fixed: a fixed strip stayed on the glass while the page scrolled under it and cut through
+     headings and links (carton audit, 03/12/2026). It belongs to the page, at its top and at its
+     foot (`body` is at least a screen high and is the containing block, below), and the padding
+     each ambiance reserves keeps content off it. */
+  position: absolute;
   inset-inline: 0;
   /* Under the sticky bars, the toasts and the dialogs, which must stay readable over a strip. */
   z-index: var(--z-wall-caption);
   pointer-events: none;
+}
+
+:is(
+  body:has([data-event-ambiance='guinguette']:not([data-template-preview])),
+  body:has([data-event-ambiance='riviera']:not([data-template-preview])),
+  body:has([data-event-ambiance='champs']:not([data-template-preview])),
+  body:has([data-event-ambiance='bivouac']:not([data-template-preview])),
+  body:has([data-event-ambiance='cabaret']:not([data-template-preview])),
+  body:has([data-event-ambiance='noces']:not([data-template-preview]))
+):not(:has([data-wall-layout], [data-ornament-free])) {
+  position: relative;
 }
 
 /* ---- Guinguette: a string of filament bulbs along the top, linen gingham below. ---- */
@@ -301,6 +316,7 @@ body:has([data-event-ambiance='guinguette']:not([data-template-preview])):not(
     :has([data-wall-layout], [data-ornament-free])
   ) {
   padding-block: var(--space-6) var(--space-5);
+  --body-pad-block: calc(var(--space-6) + var(--space-5));
 }
 
 /* ---- Riviera: a breton stripe along the top and the bottom. ---- */
@@ -335,6 +351,7 @@ body:has([data-event-ambiance='riviera']:not([data-template-preview])):not(
     :has([data-wall-layout], [data-ornament-free])
   ) {
   padding-block: var(--space-4);
+  --body-pad-block: calc(var(--space-4) * 2);
 }
 
 /* ---- Champs d'or: a strip of linen along the bottom. ---- */
@@ -353,6 +370,7 @@ body:has([data-event-ambiance='champs']:not([data-template-preview])):not(
     :has([data-wall-layout], [data-ornament-free])
   ) {
   padding-block-end: var(--space-5);
+  --body-pad-block: var(--space-5);
 }
 
 /* ---- Bivouac: a strip of tartan wool along the bottom. ---- */
@@ -371,6 +389,7 @@ body:has([data-event-ambiance='bivouac']:not([data-template-preview])):not(
     :has([data-wall-layout], [data-ornament-free])
   ) {
   padding-block-end: var(--space-5);
+  --body-pad-block: var(--space-5);
 }
 
 /* ---- Cabaret: an art-deco fan line along the top, a double rule along the bottom. ---- */
@@ -404,6 +423,7 @@ body:has([data-event-ambiance='cabaret']:not([data-template-preview])):not(
     :has([data-wall-layout], [data-ornament-free])
   ) {
   padding-block: var(--space-8) var(--space-5);
+  --body-pad-block: calc(var(--space-8) + var(--space-5));
 }
 
 /* ---- Noces: a thin double rule along the top, a line of rose petals along the bottom. ---- */
@@ -436,6 +456,7 @@ body:has([data-event-ambiance='noces']:not([data-template-preview])):not(
     :has([data-wall-layout], [data-ornament-free])
   ) {
   padding-block: var(--space-6) var(--space-5);
+  --body-pad-block: calc(var(--space-6) + var(--space-5));
 }
 
 /**

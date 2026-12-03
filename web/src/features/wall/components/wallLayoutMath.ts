@@ -246,3 +246,30 @@ export const saysFirstPhoto = (
 /** The URL to preload for the slideshow's next photograph, or `null` when there is none. */
 export const nextPhotoUrl = (slideshow: Pick<Slideshow, 'next'>): string | null =>
   slideshow.next?.displayUrl ?? null
+
+/** The collage's grid for the photos it holds: photo columns and rows, never more than 4 by 3. */
+export interface CollageGrid {
+  readonly columns: number
+  readonly rows: number
+}
+
+/**
+ * The collage's grid, sized to the photos it actually has (front audit #9).
+ *
+ * The collage used to be a fixed 4x3 filled from the top, so a wall with six photographs drew two
+ * short rows and left 40 % of the screen empty. The rows now share the whole height and the columns
+ * the whole width: six photographs are 3x2 beside the invitation, or 3x2 alone, twelve are the 4x3
+ * they always were. A cell still arrives one slide at a time into its place, so the room still
+ * watches it fill, but it fills the screen it was given.
+ *
+ * `withInvite`: the invitation takes the last column, whole height, and the photographs share the
+ * three before it.
+ */
+export function collageGrid(count: number, withInvite: boolean): CollageGrid {
+  const available = withInvite ? 3 : 4
+  // At least two rows and two columns: a cell is cropped to fill (`object-fit: cover`), so one or two
+  // photographs in full-height strips would lose most of their width.
+  const rows = Math.min(3, Math.max(2, Math.ceil(count / available)))
+  const columns = Math.max(2, Math.min(available, Math.ceil(count / rows)))
+  return { columns, rows }
+}

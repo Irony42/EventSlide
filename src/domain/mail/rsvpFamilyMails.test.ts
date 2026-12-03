@@ -76,6 +76,8 @@ describe('rsvpDigestMail (R2): the words of absent guests that wait for approval
     de: ['1 Nachricht von Absagenden wartet', '3 Nachrichten von Absagenden warten'],
     es: ['1 mensaje de un ausente espera', '3 mensajes de ausentes esperan'],
     it: ['1 messaggio di un assente attende', '3 messaggi di assenti attendono'],
+    nl: ['1 bericht van een afwezige wacht', '3 berichten van afwezigen wachten'],
+    pt: ['1 mensagem de um ausente aguarda', '3 mensagens de ausentes aguardam'],
   }
 
   it('says the count in each language, in the singular and the plural, and nothing at zero', () => {

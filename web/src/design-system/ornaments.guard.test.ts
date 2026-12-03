@@ -1,0 +1,33 @@
+import { expect, it } from 'vitest'
+import source from './base.css?raw'
+
+/**
+ * The ambiances' edge strips belong to the page (carton audit, 03/12/2026): a `position: fixed` strip
+ * stayed on the glass while the page scrolled under it, and the Noces double rule, the Cabaret
+ * scallops and the footer bands cut through headings and links on a phone. They are absolute, at the
+ * top and the foot of a `body` that is their containing block and at least a screen high.
+ */
+const css = source.replace(/\/\*[\s\S]*?\*\//g, '')
+const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+  selector: (m[1] ?? '').trim(),
+  body: m[2] ?? '',
+}))
+
+it('paints the edge strips in the flow of the page, not on the glass', () => {
+  const strips = rules.filter(({ body }) => body.includes('--z-wall-caption'))
+  expect(strips.length).toBeGreaterThan(0)
+  for (const { body } of strips) {
+    expect(body).toMatch(/position:\s*absolute/)
+    expect(body).not.toMatch(/position:\s*fixed/)
+  }
+})
+
+it('makes the body the strips’ containing block, in every ambiance that has them', () => {
+  const holder = rules.find(
+    ({ selector, body }) =>
+      /^:is\(/.test(selector) && !selector.includes('::') && /position:\s*relative/.test(body),
+  )
+  expect(holder).toBeDefined()
+  for (const name of ['guinguette', 'riviera', 'champs', 'bivouac', 'cabaret', 'noces'])
+    expect(holder?.selector).toContain(`data-event-ambiance='${name}'`)
+})

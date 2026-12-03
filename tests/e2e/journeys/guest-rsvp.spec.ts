@@ -170,7 +170,7 @@ test('the answering form fits a 320 px phone, its targets are 44 px and axe find
   const guest = await context.newPage()
   try {
     await guest.goto(url)
-    await expect(guest.getByText(text.deadline('1 décembre'))).toBeVisible()
+    await expect(guest.getByText(text.deadline('1er décembre'))).toBeVisible()
     await guest.getByRole('button', { name: text.yes }).click()
     await expect(guest.getByRole('button', { name: text.send })).toBeVisible()
 

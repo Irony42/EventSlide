@@ -20,7 +20,7 @@ describe('isEventLanguage', () => {
   it('refuses a tag this build has no table for', () => {
     // The symptom of storing one: a projector quietly in French for eight hours while
     // the host's settings page shows the tag they chose.
-    expect(isEventLanguage('pt')).toBe(false)
+    expect(isEventLanguage('pl')).toBe(false)
     expect(isEventLanguage('fr-CA')).toBe(false)
     expect(isEventLanguage('FR')).toBe(false)
   })
@@ -43,7 +43,7 @@ describe('isEventLanguage', () => {
 })
 
 describe('the default', () => {
-  it('is one of the five', () => {
+  it('is one of the seven', () => {
     const fallback: EventLanguage = DEFAULT_EVENT_LANGUAGE
     expect(isEventLanguage(fallback)).toBe(true)
   })

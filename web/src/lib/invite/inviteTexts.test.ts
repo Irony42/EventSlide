@@ -388,3 +388,24 @@ describe('itineraryHref and a lone surrogate', () => {
     expect(itineraryHref(`Chez ${half}`, null)).toContain('%EF%BF%BD')
   })
 })
+
+describe('the first of the month in French (front audit, A)', () => {
+  const FIRST = new Date('2027-01-01T11:00:00Z')
+
+  it('is « 1er », in the long, short and day-and-month labels', () => {
+    expect(dayLabel(FIRST, 'fr', 'Europe/Paris')).toBe('vendredi 1er janvier 2027')
+    expect(dayMonthLabel(FIRST, 'fr', 'Europe/Paris')).toBe('vendredi 1er janvier')
+    expect(shortDayLabel(FIRST, 'fr', 'Europe/Paris')).toMatch(/^1er janv/)
+  })
+
+  it('leaves the other days, the hours and the other languages alone', () => {
+    expect(dayLabel(new Date('2027-01-02T11:00:00Z'), 'fr', 'Europe/Paris')).toBe(
+      'samedi 2 janvier 2027',
+    )
+    expect(dayLabel(new Date('2027-01-11T11:00:00Z'), 'fr', 'Europe/Paris')).toBe(
+      'lundi 11 janvier 2027',
+    )
+    expect(dayLabel(FIRST, 'en', 'Europe/Paris')).toBe('Friday, January 1, 2027')
+    expect(hourLabel(new Date('2027-01-01T00:00:00Z'), 'fr', 'Europe/Paris')).toBe('1 h')
+  })
+})

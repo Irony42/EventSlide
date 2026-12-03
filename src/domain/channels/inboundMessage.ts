@@ -95,7 +95,7 @@ export type InboundMessage =
 /**
  * Read a command out of a message's text, or `null` when the text is not one of ours.
  *
- * Accepted: any alias of the five languages (`/soiree`, `/event`, `/feier`, `/evento`, ...), with or without accents and in
+ * Accepted: any alias of the seven languages (`/soiree`, `/event`, `/feier`, `/evento`, ...), with or without accents and in
  * any case, `/soiree@TheBot`, with the argument after a space. A
  * command addressed to **another** bot (`/soiree@OtherBot`) is not ours, and in a group with two
  * bots that is the difference between answering once and answering twice. Only the first line counts:
@@ -132,13 +132,19 @@ const COMMAND_NAMES: ReadonlyMap<string, ChannelCommandName> = new Map([
   ['event', 'bind'],
   ['feier', 'bind'],
   ['evento', 'bind'],
+  ['feest', 'bind'],
+  ['festa', 'bind'],
   ['oublier', 'forget'],
   ['forget', 'forget'],
   ['vergessen', 'forget'],
   ['olvidar', 'forget'],
   ['dimentica', 'forget'],
+  ['vergeten', 'forget'],
+  ['esquecer', 'forget'],
   ['confidentialite', 'privacy'],
   ['privacy', 'privacy'],
   ['datenschutz', 'privacy'],
   ['privacidad', 'privacy'],
+  ['privacybeleid', 'privacy'],
+  ['privacidade', 'privacy'],
 ])

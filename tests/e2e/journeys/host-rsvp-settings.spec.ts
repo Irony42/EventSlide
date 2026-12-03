@@ -86,7 +86,7 @@ test('the host switches replies on, chooses the form and a deadline, closes and 
   try {
     await phone.goto(url)
     await expect(phone.getByRole('heading', { name: guest.title })).toBeVisible()
-    await expect(phone.getByText(guest.deadline('1 décembre'))).toBeVisible()
+    await expect(phone.getByText(guest.deadline('1er décembre'))).toBeVisible()
     await expect(phone.getByRole('button', { name: guest.yes })).toBeVisible()
     await expect(phone.getByRole('button', { name: guest.maybe })).toHaveCount(0)
 

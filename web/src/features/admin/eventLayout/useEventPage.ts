@@ -1,5 +1,6 @@
 import { useOutletContext } from 'react-router-dom'
 import type { EventDto } from '../../../lib/api/dto'
+import type { PreparationController } from '../hooks/usePreparation'
 import type { RevealControl } from '../useRevealControl'
 import type { EventSectionFacts } from './eventSections'
 
@@ -20,6 +21,11 @@ export interface EventPageContext {
   readonly albumUrl: string
   /** One reveal state for the banner on the home page and the reveal's own page (spec 23b). */
   readonly revealControl: RevealControl
+  /**
+   * The owner's checklist of a draft (spec 38, 41), read once for the menu, the bar at the head of a page of the
+   * list, the home card and the « Préparer » page. `data` stays `null` for a moderator and once the doors are open.
+   */
+  readonly preparation: PreparationController
 }
 
 export const useEventPage = (): EventPageContext => useOutletContext<EventPageContext>()

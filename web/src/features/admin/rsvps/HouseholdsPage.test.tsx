@@ -88,6 +88,12 @@ describe('the guest list: reading', () => {
     expect(plain(text.intro)).toContain('jamais d’adresse e-mail')
   })
 
+  it('counts none or one in the singular, as French does', () => {
+    expect(text.summary(0, 0)).toBe('0 foyer · 0 place')
+    expect(text.summary(1, 1)).toBe('1 foyer · 1 place')
+    expect(text.summary(2, 3)).toBe('2 foyers · 3 places')
+  })
+
   it('filters on who has not answered and searches a name without regard to accents', async () => {
     const user = userEvent.setup()
     render(listing([martin, elodie, durand]))
@@ -378,7 +384,7 @@ describe('the guest list: the guided reminder', () => {
     expect(within(panel).getByText('Famille Martin')).toBeInTheDocument()
     const message = within(panel).getByRole('textbox') as HTMLTextAreaElement
     expect(message.value).toContain('Bonjour Famille Martin')
-    expect(message.value).toContain('avant le 1 décembre')
+    expect(message.value).toContain('avant le 1er décembre')
     expect(message.value.endsWith(link)).toBe(true)
   })
 

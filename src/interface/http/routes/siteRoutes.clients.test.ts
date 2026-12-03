@@ -166,7 +166,7 @@ describe('POST /api/site/clients', () => {
     ['a key the contract does not have', { ...BODY, createdBy: ID.stranger }],
     ['a ceiling that is not one', { ...BODY, ceilings: { maxEvents: 'beaucoup' } }],
     ['a ceiling this contract does not have', { ...BODY, ceilings: { maxPhotos: 3 } }],
-    ['a locale outside the catalogue', { ...BODY, locale: 'nl' }],
+    ['a locale outside the catalogue', { ...BODY, locale: 'pl' }],
   ])('answers 400 request.invalid for %s', async (_label, body) => {
     const { write } = await operator()
 

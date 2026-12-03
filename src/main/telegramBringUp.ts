@@ -85,7 +85,7 @@ export const createTelegramBringUp = ({
   let poller: ChannelPoller | null = null
 
   /**
-   * The command menu, in the five languages. A failure is a warning with a code and numbers (never the token), and
+   * The command menu, in the seven languages. A failure is a warning with a code and numbers (never the token), and
    * never disables the channel: the commands work without a menu, the menu only helps people find them.
    */
   const registerMenus = async (signal: AbortSignal): Promise<void> => {

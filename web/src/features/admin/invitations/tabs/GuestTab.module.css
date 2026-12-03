@@ -59,6 +59,23 @@
   pointer-events: none;
 }
 
+/*
+ * The screen scrolls, and a page taller than the frame is cut where the frame ends: a fade into the
+ * ground says so, instead of a line cut through the middle of its last words.
+ */
+.phone::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 1;
+  block-size: var(--space-8);
+  background: linear-gradient(transparent, var(--surface-base));
+  border-end-start-radius: var(--radius-lg);
+  border-end-end-radius: var(--radius-lg);
+  pointer-events: none;
+}
+
 .scaled {
   position: absolute;
   inset-block-start: 0;
@@ -71,8 +88,12 @@
   block-size: 100%;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: var(--space-4);
-  background: var(--surface-base);
+  /* The end of the page clears the bezel, so the last line is read whole when scrolled to. */
+  padding: var(--space-4) var(--space-4) var(--space-8);
+  background:
+    var(--ambiance-grade),
+    var(--ambiance-ground) center / cover no-repeat,
+    var(--surface-base);
   color: var(--text-primary);
 }
 

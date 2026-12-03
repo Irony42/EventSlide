@@ -24,6 +24,12 @@ describe('Medallion', () => {
     expect(screen.getByRole('img', { name: 'Soirée terminée' })).toBeVisible()
   })
 
+  it('marks its glyph, so a heart is drawn as a hairline outline', () => {
+    const { container } = render(<Medallion icon="heart" label="Soirée terminée" />)
+
+    expect(container.firstElementChild).toHaveAttribute('data-icon', 'heart')
+  })
+
   it('shows the host’s logo under its label', () => {
     render(<Medallion initials="LF" logoUrl="/api/logo.png" label="Logo de Léa" />)
 

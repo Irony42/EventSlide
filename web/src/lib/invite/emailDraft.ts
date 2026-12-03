@@ -41,7 +41,7 @@ export const MAILTO_MAX = 1800
 /** A subject is one short line: the field holds no more, and the link cuts it before it would not fit. */
 export const SUBJECT_MAX = 200
 
-const LOWER_CASE_DAYS: readonly Locale[] = ['fr', 'es', 'it']
+const LOWER_CASE_DAYS: readonly Locale[] = ['fr', 'es', 'it', 'nl', 'pt']
 
 export const emailDraftOf = (parts: EmailDraftParts, lang: Locale): EmailDraft => {
   const card = translationsFor(lang).guestInvite.card
@@ -49,7 +49,7 @@ export const emailDraftOf = (parts: EmailDraftParts, lang: Locale): EmailDraft =
     .filter((part): part is string => part !== null && part !== '')
     .join(', ')
   const word = parts.message?.trim() ?? ''
-  // A weekday is written in lower case in French, Spanish and Italian, with a capital in English and German.
+  // A weekday is written in lower case in French, Spanish, Italian, Dutch and Portuguese, with a capital in English and German.
   const day = LOWER_CASE_DAYS.includes(lang)
     ? parts.dayMonth.replace(/^./u, (first) => first.toLocaleLowerCase(lang))
     : parts.dayMonth

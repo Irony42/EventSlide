@@ -236,8 +236,11 @@ describe('the upload screen on a disposable-camera evening', () => {
       )
 
       const line = await screen.findByTestId('guest-reveal')
-      expect(line).toHaveTextContent(fr.reveal.guestLeft(3, 10))
-      expect(line).toHaveTextContent('·')
+      // The day and the hour are said once, under the event's name; this line is the time left only,
+      // in one piece (no "72 / h 00" split across two lines).
+      expect(line).toHaveTextContent(fr.reveal.countdown(3, 10))
+      expect(line.textContent).not.toContain('·')
+      expect(line.textContent).toContain('3\xa0h\xa010')
       // A countdown read out every minute is noise: no live region.
       expect(line.closest('[aria-live]')).toBeNull()
       expect(line).not.toHaveAttribute('role', 'status')
@@ -269,7 +272,9 @@ describe('the upload screen on a disposable-camera evening', () => {
 
       const list = await screen.findByRole('list')
       expect(within(list).getByText(fr.reveal.undeveloped)).toBeVisible()
-      await waitFor(() => expect(within(list).queryByText(fr.upload.statusPublished)).toBeNull())
+      await waitFor(() =>
+        expect(within(list).queryByRole('img', { name: fr.upload.statusPublished })).toBeNull(),
+      )
     })
 
     it('draws a developed photograph with the film look when the evening has it, and a veiled one without', async () => {

@@ -132,7 +132,7 @@ describe('GuestUploadPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: fr.app.retry }))
 
-    expect(await screen.findByText(fr.upload.statusPending)).toBeVisible()
+    expect(await screen.findByRole('img', { name: fr.upload.statusPending })).toBeVisible()
   })
 
   it('states what became of every photo the guest sent, in words', async () => {
@@ -147,8 +147,8 @@ describe('GuestUploadPage', () => {
       ),
     )
 
-    expect(await screen.findByText(fr.upload.statusPending)).toBeVisible()
-    expect(screen.getByText(fr.upload.statusPublished)).toBeVisible()
+    expect(await screen.findByRole('img', { name: fr.upload.statusPending })).toBeVisible()
+    expect(screen.getByRole('img', { name: fr.upload.statusPublished })).toBeVisible()
     expect(screen.getByText(fr.upload.statusRejected)).toBeVisible()
     expect(screen.getByRole('img', { name: 'Les confettis' })).toBeVisible()
   })
@@ -208,7 +208,7 @@ describe('GuestUploadPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(fr.errors['photo.illegalTransition'])
     // A refused deletion is no reason to blank the one screen that tells the guest
     // their photos arrived.
-    expect(screen.getByText(fr.upload.statusPending)).toBeVisible()
+    expect(screen.getByRole('img', { name: fr.upload.statusPending })).toBeVisible()
   })
 
   it('sends every selected photo and reports each one as sent', async () => {
@@ -276,6 +276,23 @@ describe('GuestUploadPage', () => {
 
     const bar = screen.getByTestId('folded-bar')
     expect(within(bar).getByText(fr.upload.offlineTitle(1))).toBeVisible()
+  })
+
+  it('folds the caption field away once the captioned batch has arrived (front audit, leftovers)', async () => {
+    havingJoined({ allowCaptions: true })
+    renderUpload(fakeApi({ ...withPhotos(), uploadPhotos: vi.fn(async () => accepted('photo-1')) }))
+    await userEvent.click(screen.getByRole('button', { name: fr.upload.captionLabel }))
+    await userEvent.type(screen.getByLabelText(/Légende/), 'Santé')
+    await pickPhotos(aPhotoFile('confettis.jpg'))
+
+    await userEvent.click(screen.getByRole('button', { name: fr.upload.sendCount(1) }))
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: fr.upload.captionLabel })).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      ),
+    )
   })
 
   it('keeps a photo the connection dropped, and sends it when the network returns', async () => {
@@ -438,6 +455,17 @@ describe('GuestUploadPage', () => {
     expect(screen.getByRole('link', { name: fr.upload.notJoinedAction })).toBeVisible()
   })
 
+  it('answers a guest who never joined with the sober carton, and not with the lost-phone advice', () => {
+    const { container } = renderUpload(fakeApi())
+
+    // The dead album's carton: a moon, the title in the carton's face, the rule.
+    expect(container.querySelector('section svg')).not.toBeNull()
+    expect(container.querySelector('[data-ornament]')).not.toBeNull()
+    expect(screen.getByRole('heading', { level: 1, name: fr.upload.notJoinedTitle })).toBeVisible()
+    // « Vous avez changé de téléphone » is said to someone who once joined, not to a first visit.
+    expect(screen.queryByText(/changé de téléphone/)).toBeNull()
+  })
+
   it('sends a visitor whose address carries no event back to the join screen', () => {
     // `/e//upload`, or a link from an older build. Nothing is read from storage at all:
     // there is no slug to look the session up under, and guessing one would be the 1.0
@@ -462,7 +490,7 @@ describe('GuestUploadPage', () => {
 
     expect(api.deleteMyPhoto).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog', { name: fr.upload.deleteOwnConfirm })).toBeNull()
-    expect(screen.getByText(fr.upload.statusPending)).toBeVisible()
+    expect(screen.getByRole('img', { name: fr.upload.statusPending })).toBeVisible()
   })
 
   it('shows how far a photo has got while it is going up', async () => {

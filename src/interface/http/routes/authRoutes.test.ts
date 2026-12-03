@@ -1703,7 +1703,7 @@ describe('password reset', () => {
       ['an empty address', { email: '' }],
       ['an address a kilobyte long', { email: 'a'.repeat(1_000) }],
       ['an unknown key', { email: HOST_EMAIL, userId: HOST_ID }],
-      ['a language the product does not speak', { email: HOST_EMAIL, locale: 'pt' }],
+      ['a language the product does not speak', { email: HOST_EMAIL, locale: 'pl' }],
       ['an address that is not a string', { email: ['a@b.example'] }],
     ])('answers 400 request.invalid for %s', async (_label, body) => {
       const subject = harness()

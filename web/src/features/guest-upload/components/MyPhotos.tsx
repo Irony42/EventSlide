@@ -6,6 +6,7 @@ import { CloseIcon } from '../../../design-system/components/CloseIcon'
 import { ConfirmDialog } from '../../../design-system/components/ConfirmDialog'
 import { EmptyState } from '../../../design-system/components/EmptyState'
 import { IconButton } from '../../../design-system/components/IconButton'
+import { Seal } from '../../../design-system/components/Seal'
 import { Notice } from '../../../design-system/components/Notice'
 import { Spinner } from '../../../design-system/components/Spinner'
 import { cx } from '../../../design-system/classNames'
@@ -15,6 +16,7 @@ import type { UiText } from '../../../lib/i18n/translations'
 import type { StatusTone } from '../../../design-system/components/StatusIcon'
 import type { GuestPhotoDto, PhotoStatus } from '../../../lib/api/dto'
 import type { Arrival, Developed } from '../hooks/useMyPhotos'
+import { CartonHeading } from './CartonHeading'
 import styles from './MyPhotos.module.css'
 
 /**
@@ -116,7 +118,8 @@ export function MyPhotos({
   }
 
   return (
-    <Card as="h2" title={t.upload.mine} titleRef={headingRef} className={styles['mine']}>
+    <Card className={styles['mine']}>
+      <CartonHeading name={t.upload.mine} headingRef={headingRef} />
       {error === null ? null : (
         <div className={styles['failure']}>
           <Notice tone="danger" role="alert" variant="boxed">
@@ -205,6 +208,15 @@ export function MyPhotos({
                     of a held evening says it will be developed, instead of "À l'écran", which it is not. */}
                 {awaiting(photo) ? (
                   <Badge tone="neutral">{t.reveal.undeveloped}</Badge>
+                ) : photo.status === 'published' || photo.status === 'pending' ? (
+                  /* The two accepted states are drawn as the carton's seal (spec 42): a disc and a check
+                     for "À l'écran", a dotted ring and a clock for "En attente de validation", the
+                     words as its name. Every other state keeps its badge: one state, one drawing. */
+                  <Seal
+                    size="sm"
+                    state={photo.status === 'published' ? 'done' : 'pending'}
+                    name={labels[photo.status]}
+                  />
                 ) : (
                   <Badge tone={TONES[photo.status]}>{labels[photo.status]}</Badge>
                 )}

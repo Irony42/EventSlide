@@ -37,3 +37,9 @@
   overflow: hidden;
   margin-inline: calc(var(--space-5) * -1);
 }
+
+/* The heading takes programmatic focus (`focusTitle`) so a screen reader starts at it; it is not a
+   control, so no ring is drawn on it (the global `:focus-visible` ring would show on load). */
+.title:focus-visible {
+  box-shadow: none;
+}

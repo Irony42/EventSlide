@@ -7,7 +7,7 @@ export interface HandNoteProps {
   readonly children: ReactNode
   /** `md` on a phone's card, `xl` on the projected wall. */
   readonly size?: 'md' | 'xl'
-  /** The language the quote mark follows (`quotes: auto`): the invitation's own, not the viewer's. */
+  /** The language the quote mark follows (`quotes: auto`): the host's own language, not the viewer's. */
   readonly lang?: string | undefined
   readonly className?: string | undefined
 }

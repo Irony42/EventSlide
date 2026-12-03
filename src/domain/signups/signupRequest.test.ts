@@ -151,7 +151,7 @@ describe('createSignupRequest', () => {
   })
 
   it('refuses a language the product does not speak', () => {
-    expect(code(createSignupRequest(form({ locale: 'pt' }), NOW))).toBe('signup.locale.invalid')
+    expect(code(createSignupRequest(form({ locale: 'pl' }), NOW))).toBe('signup.locale.invalid')
     expect(code(createSignupRequest(form({ locale: undefined }), NOW))).toBe(
       'signup.locale.invalid',
     )

@@ -14,6 +14,8 @@ import {
 import type { Api } from '../../../lib/api/client'
 import type { GuestInviteDto } from '../../../lib/api/dto'
 import { zoneName } from '../../../lib/invite/timeZones'
+import { deferred } from '../../../testing/deferred'
+import { Outlet, Route, Routes } from 'react-router-dom'
 import { InvitationsPage } from './InvitationsPage'
 
 const text = fr.guestInvite.host
@@ -140,6 +142,146 @@ describe('InvitationsPage', () => {
       expect(activate).toBeDisabled()
       expect(screen.getByText(text.activateNeedsDate)).toBeVisible()
       expect(screen.getByText(text.statusOff)).toBeVisible()
+    })
+
+    it('switches on in one press with the event’s date already in the field: the date is saved, then the link', async () => {
+      browserIn('Europe/Paris')
+      const dated = aGuestInviteHost({ enabled: false })
+      const calls: string[] = []
+      const save = vi.fn(async () => {
+        calls.push('save')
+        return { guestInvite: dated }
+      })
+      const enable = vi.fn(async () => {
+        calls.push('enable')
+        return { guestInvite: ON }
+      })
+      render(
+        answering(
+          { ...BLANK, defaultStartsAt: '2027-12-11T18:00:00.000Z' },
+          { saveGuestInvite: save, enableGuestInvite: enable },
+        ),
+      )
+
+      const activate = await activateButton()
+      expect(activate).toBeEnabled()
+      expect(screen.queryByText(text.activateNeedsDate)).toBeNull()
+      await userEvent.click(activate)
+
+      await waitFor(() => expect(enable).toHaveBeenCalledWith('camille-et-sacha'))
+      expect(calls).toEqual(['save', 'enable'])
+      expect(save).toHaveBeenCalledWith(
+        'camille-et-sacha',
+        expect.objectContaining({ startsAt: '2027-12-11T18:00:00.000Z', timeZone: 'Europe/Paris' }),
+      )
+      expect(await screen.findByText(text.statusOn)).toBeVisible()
+    })
+
+    it('reads the preparation checklist again once the link is on, so the bar does not stay at « to do »', async () => {
+      const reload = vi.fn()
+      const enable = vi.fn(async () => ({ guestInvite: ON }))
+      const dated = aGuestInviteHost({ enabled: false })
+      renderWithProviders(
+        <Routes>
+          <Route element={<Outlet context={{ preparation: { reload } }} />}>
+            <Route path="/admin/events/:slug/invitations" element={<InvitationsPage />} />
+          </Route>
+        </Routes>,
+        {
+          api: answering(dated, { enableGuestInvite: enable }),
+          route: '/admin/events/camille-et-sacha/invitations',
+        },
+      )
+
+      const activate = await activateButton()
+      expect(reload).not.toHaveBeenCalled()
+      await userEvent.click(activate)
+
+      await waitFor(() => expect(reload).toHaveBeenCalled())
+    })
+
+    it('waits for a save already on its way, then sends the form again before switching on', async () => {
+      const dated = aGuestInviteHost({ enabled: false })
+      const first = deferred<{ guestInvite: GuestInviteDto }>()
+      const save = vi
+        .fn<Api['saveGuestInvite']>()
+        .mockImplementationOnce(() => first.promise)
+        .mockImplementation(async () => ({ guestInvite: dated }))
+      const enable = vi.fn(async () => ({ guestInvite: ON }))
+      render(
+        answering(
+          { ...BLANK, defaultStartsAt: '2027-12-11T18:00:00.000Z' },
+          { saveGuestInvite: save, enableGuestInvite: enable },
+        ),
+      )
+      const form = await screen.findByRole('form', { name: text.formTitle })
+      await touch(form)
+      await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+
+      await userEvent.click(activateNow())
+      expect(enable).not.toHaveBeenCalled()
+      first.resolve({ guestInvite: dated })
+
+      await waitFor(() => expect(enable).toHaveBeenCalledWith('camille-et-sacha'))
+      expect(save).toHaveBeenCalledTimes(2)
+      // The link is asked for once the second save, the one this press sent, has answered.
+      expect(enable.mock.invocationCallOrder[0]).toBeGreaterThan(
+        save.mock.invocationCallOrder[1] ?? Infinity,
+      )
+    })
+
+    it('switches nothing on when the start is an hour the clocks skip, and says so in the bar', async () => {
+      browserIn('Europe/Paris')
+      const save = vi.fn<Api['saveGuestInvite']>()
+      const enable = vi.fn(async () => ({ guestInvite: ON }))
+      render(answering(BLANK, { saveGuestInvite: save, enableGuestInvite: enable }))
+      const form = await screen.findByRole('form', { name: text.formTitle })
+      fireEvent.change(within(form).getByLabelText(new RegExp(`^${text.startLabel}`)), {
+        target: { value: '2027-03-28T02:30' },
+      })
+
+      await userEvent.click(activateNow())
+
+      expect(await within(statusBar()).findByText(plain(text.activateSaveFailed))).toBeVisible()
+      expect(save).not.toHaveBeenCalled()
+      expect(enable).not.toHaveBeenCalled()
+      expect(activateNow()).toBeEnabled()
+    })
+
+    it('switches nothing on when the date could not be saved, and says why in the bar and under the form', async () => {
+      const enable = vi.fn(async () => ({ guestInvite: ON }))
+      render(
+        answering(
+          { ...BLANK, defaultStartsAt: '2027-12-11T18:00:00.000Z' },
+          {
+            saveGuestInvite: vi.fn(async () => {
+              throw ApiError.network()
+            }),
+            enableGuestInvite: enable,
+          },
+        ),
+      )
+
+      await userEvent.click(await activateButton())
+
+      await waitFor(() => expect(activateNow()).toBeEnabled())
+      expect(enable).not.toHaveBeenCalled()
+      expect(screen.getByText(text.statusOff)).toBeVisible()
+      expect(within(statusBar()).getByText(plain(text.activateSaveFailed))).toBeVisible()
+      expect(screen.getByRole('button', { name: text.saveRetry })).toBeVisible()
+    })
+
+    it('offers to switch on from the locked panel once the form holds a date', async () => {
+      render(
+        answering({ ...BLANK, defaultStartsAt: '2027-12-11T18:00:00.000Z' }),
+        'fr',
+        '?panel=partage',
+      )
+
+      const panel = (await screen.findByText(text.locked)).closest('[role="status"]') as HTMLElement
+      expect(within(panel).getByRole('button', { name: text.activate })).toBeVisible()
+      expect(within(panel).queryByRole('button', { name: text.lockedDateFocus })).toBeNull()
+      expect(within(panel).getByText(text.lockedStepDate)).toHaveAttribute('data-done', 'true')
     })
 
     it('locks the panel with the two steps and the action of the first, and leaves the four tabs to look at', async () => {
@@ -298,6 +440,8 @@ describe('InvitationsPage', () => {
       const frame = screen.getByRole('group', { name: text.guestPreviewLabel })
       expect(frame).toHaveTextContent('Léa fête ses 40 ans Bis')
       expect(frame.querySelector('[inert]')).not.toBeNull()
+      // Spec 42: it wears the event's look as a preview, so the host's own page is not re-skinned.
+      expect(frame.querySelector('article')).toHaveAttribute('data-template-preview')
     })
 
     it('holds the phone to its own width, so a big screen does not leave the page in a corner of it', async () => {
@@ -370,19 +514,18 @@ describe('InvitationsPage', () => {
       ).toBeVisible()
     })
 
-    it('unlocks the activation once the first save has given the invitation a date', async () => {
-      browserIn('Europe/Paris')
-      const saved = aGuestInviteHost({ url: 'https://photos.example.test/i/AAAAAAAAAAAAAAAA' })
-      render(answering(BLANK, { saveGuestInvite: vi.fn(async () => ({ guestInvite: saved })) }))
+    it('unlocks the activation as soon as the form holds a date, before any save', async () => {
+      const save = vi.fn(async () => ({ guestInvite: aGuestInviteHost() }))
+      render(answering(BLANK, { saveGuestInvite: save }))
       const form = await screen.findByRole('form', { name: text.formTitle })
       expect(activateNow()).toBeDisabled()
 
       fireEvent.change(within(form).getByLabelText(new RegExp(`^${text.startLabel}`)), {
         target: { value: '2027-12-11T19:00' },
       })
-      await touch(form)
 
-      await waitFor(() => expect(activateNow()).toBeEnabled())
+      expect(activateNow()).toBeEnabled()
+      expect(save).not.toHaveBeenCalled()
     })
   })
 
@@ -669,8 +812,12 @@ describe('InvitationsPage', () => {
       expect(await screen.findByRole('form', { name: text.formTitle })).toBeVisible()
       expect(screen.getByRole('heading', { level: 2, name: text.lookTitle })).toBeVisible()
       expect(await door(asked.title)).toHaveAccessibleDescription('')
-      expect(screen.getByRole('button', { name: new RegExp(asked.title) })).toHaveTextContent(
-        asked.stateOff,
+      // The door renders while the RSVP settings still load ("Réponses des invités…"): wait
+      // for the state rather than reading it at once, which raced on a loaded CI runner.
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: new RegExp(asked.title) })).toHaveTextContent(
+          asked.stateOff,
+        ),
       )
       expect(
         screen.getByRole('button', { name: new RegExp(text.sharePanelTitle) }),

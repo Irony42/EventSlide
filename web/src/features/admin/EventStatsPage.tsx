@@ -9,6 +9,7 @@ import { Progress } from '../../design-system/components/Progress'
 import { VisuallyHidden } from '../../design-system/components/VisuallyHidden'
 import type { EventStatsResponse, ReactionKind } from '../../lib/api/dto'
 import { useLocale, useTranslations } from '../../lib/i18n/useTranslations'
+import { withFrenchFirst } from '../../lib/invite/inviteTexts'
 import { useEventStats } from './hooks/useEventStats'
 import { groupByLocalHour, type LocalHour } from './lib/uploadsByHour'
 import { truncateName } from './lib/truncateName'
@@ -104,8 +105,11 @@ function Figures({ stats }: { readonly stats: EventStatsResponse }) {
 
 /** The first day measured, as the reader's calendar writes it. The day is a UTC date, shown as that date. */
 const dayLabel = (day: string, locale: string): string =>
-  new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(
-    new Date(`${day}T00:00:00.000Z`),
+  withFrenchFirst(
+    new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(
+      new Date(`${day}T00:00:00.000Z`),
+    ),
+    locale,
   )
 
 function AfterTheParty({ stats }: { readonly stats: EventStatsResponse }) {

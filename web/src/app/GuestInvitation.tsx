@@ -8,11 +8,13 @@ import { Icon, type IconName } from '../design-system/components/Icon'
 import { Medallion } from '../design-system/components/Medallion'
 import { NewTabLink } from '../design-system/components/NewTabLink'
 import { Ornament } from '../design-system/components/Ornament'
-import { DEFAULT_EVENT_THEME, themeSurfaceProps } from '../design-system/eventTheme'
+import { themeSurfaceProps } from '../design-system/eventTheme'
+import { useRootGroundHue } from '../design-system/useRootGroundHue'
 import type { GuestInvitePageDto, PracticalInfoDto } from '../lib/api/dto'
 import { initialsOf } from '../lib/initials'
 import { DEFAULT_LOCALE, parseLocale } from '../lib/i18n/locale'
-import { useTranslations } from '../lib/i18n/useTranslations'
+import { useLocale, useTranslations } from '../lib/i18n/useTranslations'
+import { eveningIsOn } from '../lib/invite/eveningIsOn'
 import { icsOf, itineraryHref, whenParts } from '../lib/invite/inviteTexts'
 import { programmeOf, type ProgrammeLine } from '../lib/invite/programme'
 import { writeJoinNamePrefill } from '../lib/rsvp/rsvpDevice'
@@ -157,6 +159,11 @@ export interface GuestInvitationProps {
   readonly previewName?: string
   /** Reads the invitation again, keeping what is on screen (the answering block asks for it). */
   readonly onRefresh?: () => void
+  /**
+   * The page is drawn **inside another page** (the host's phone frame): it wears the ambiance as a
+   * preview, so `tokens.css` and `base.css` do not re-skin the host's own page around it (spec 42).
+   */
+  readonly preview?: boolean
 }
 
 export function GuestInvitation({
@@ -166,6 +173,7 @@ export function GuestInvitation({
   interactive = true,
   previewName,
   onRefresh,
+  preview = false,
 }: GuestInvitationProps) {
   const t = useTranslations().guestInvite.page
   const [knownName, setKnownName] = useState<string | null>(null)
@@ -181,7 +189,10 @@ export function GuestInvitation({
   )
   const hidden = page.addressHidden === true
   const address = hidden ? given : (page.address ?? null)
-  const lang = parseLocale(page.language) ?? DEFAULT_LOCALE
+  // Dates, hours and the interface follow the reader (the picker, or the host's preview frame); the
+  // host's word keeps the language the host wrote it in, which is only the quote marks' business.
+  const { locale: lang } = useLocale()
+  const wordLang = parseLocale(page.language) ?? DEFAULT_LOCALE
   const parts = useMemo(() => whenParts(page.when, lang, viewerTimeZone()), [page.when, lang])
   // No way there while the address is kept back: a search on the venue's name could lead to it.
   const directions = hidden && address === null ? null : itineraryHref(page.venueName, address)
@@ -196,6 +207,16 @@ export function GuestInvitation({
   const opened = page.state === 'joinable'
   // A party whose hour has come and that its host has not opened: say so rather than "tonight".
   const hourPassed = Date.parse(page.when.startsAt) <= readAt
+  // « La soirée a commencé » only while the evening is on (start to end); the host's preview of the
+  // « joinable » moment shows it whatever hour the draft has, since it stands for that moment.
+  const showLive = opened && (preview || eveningIsOn(page.when, readAt))
+
+  // The ambiance's own look and nothing of the host's venue photograph, whatever the page carries:
+  // that photograph is served under a path that holds the event's slug (spec 42, 2.8).
+  const surface = themeSurfaceProps({ ...page.theme, groundUrl: null }, 'guest', { preview })
+  // A custom ambiance's ground hue goes up to `<html>`, for the page around the invitation; a
+  // preview never writes it (it would paint the host's own page).
+  useRootGroundHue(preview ? null : page.theme.ambiance, preview ? null : page.theme.custom)
 
   const addToCalendar = () =>
     downloadCalendar(
@@ -216,8 +237,10 @@ export function GuestInvitation({
   return (
     <article
       className={styles['page']}
-      // The event's colour, as every guest surface wears it: nothing when it is the product's own.
-      {...themeSurfaceProps({ ...DEFAULT_EVENT_THEME, accentHue: page.accentHue }, 'guest')}
+      // The event's ambiance and colour, as every guest surface wears it (spec 42): nothing when it
+      // is the product's own. The framed sheet below stays opaque over the ambiance's ground.
+      {...surface}
+      {...(preview ? { 'data-template-preview': 'invitation' } : {})}
     >
       <div className={styles['carton']}>
         <header className={styles['head']}>
@@ -228,12 +251,14 @@ export function GuestInvitation({
             label={page.logoUrl === undefined ? undefined : t.logoAlt(page.title)}
           />
           <Eyebrow className={styles['eyebrow']}>{t.eyebrow}</Eyebrow>
-          <h1 className={styles['title']}>{page.title}</h1>
+          <h1 className={styles['title']} lang={wordLang}>
+            {page.title}
+          </h1>
         </header>
 
         {opened ? (
           <>
-            <Badge tone="success">{t.live}</Badge>
+            {showLive ? <Badge tone="accent">{t.live}</Badge> : null}
             {page.joinUrl === undefined ? null : (
               <Link
                 to={page.joinUrl}
@@ -290,7 +315,7 @@ export function GuestInvitation({
         </section>
 
         {(page.message ?? null) === null ? null : (
-          <HandNote lang={lang} className={styles['message']}>
+          <HandNote lang={wordLang} className={styles['message']}>
             {page.message}
           </HandNote>
         )}

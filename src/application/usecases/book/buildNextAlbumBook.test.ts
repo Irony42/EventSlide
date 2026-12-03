@@ -239,6 +239,16 @@ describe('buildNextAlbumBook', () => {
       expect(world.renderer.books[0]?.input.cover.subtitle).toBe('14 juin 2026')
     })
 
+    it('writes the date of the party, not of the first photograph, when the event has one', async () => {
+      world.events.seed(anEvent({ id: 'event-1', startsAt: new Date('2026-06-20T19:00:00Z') }))
+      await seedPhoto({ id: 'p1', createdAt: new Date('2026-06-14T10:00:00Z') })
+      await askForBook({ subtitle: '', timeZone: 'UTC' }, atPlus(10_000))
+
+      await world.build()
+
+      expect(world.renderer.books[0]?.input.cover.subtitle).toBe('20 juin 2026')
+    })
+
     it('reads the colours of the theme of the event', async () => {
       await seedPhoto({ id: 'p1' })
       await askForBook({ style: 'magazine' })

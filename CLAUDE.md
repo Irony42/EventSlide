@@ -131,7 +131,7 @@ src/
     stats/         The host statistics page: the ranking of the top contributors (spec 05; every figure is derived, never counted)
     announcements/ The wall's scheduled announcements: text, kind, bounds, the derived phase, what the public wall may be told and when two collide (spec 21)
     site/          What the operator may see of the box: the closed field vocabulary and the rows of the content-free overview (roadmap §10.4; served by `/api/site`, G2-14)
-    channels/      Messaging channels (spec 27, ADR 0015): the generic core a Telegram group (and later WhatsApp) feeds: the normalised inbound message and `parseCommand`, the conversation-to-event binding and its decision, a sender as a guest, the admission of a media, and the bot's replies in five languages
+    channels/      Messaging channels (spec 27, ADR 0015): the generic core a Telegram group (and later WhatsApp) feeds: the normalised inbound message and `parseCommand`, the conversation-to-event binding and its decision, a sender as a guest, the admission of a media, and the bot's replies in seven languages
     signups/       Self-service signup (spec 31, ADR 0018): a request's states and transitions (`approving` is the claim), what the form does with an address (`create` / `resend` / `silent`, never depending on whether an account exists), how long a request is kept (60 days at most), and the mode `off` / `review` / `open`
     notices/       Host e-mail notices (spec 32, ADR 0019): the kinds and families a notice belongs to, how long each stays worth sending (`isFresh`: past it a notice is noted without being sent), quiet hours, the rules of the replies' calendar (the warning before the erasure, the daily digest, the deadline, the stop, the full house), of a long job and of the event's life, and `RsvpFigures`, the projection of the replies that carries no guest's text
   application/
@@ -247,10 +247,10 @@ npm run verify:full   # verify + test:e2e                         <- before open
 - **French is the source language, English is the code language.** Identifiers, comments,
   commit messages, and docs in English. User-facing strings live in `web/src/lib/i18n/`,
   and `fr.ts` is written by hand with correct accents and a deliberate register — it is
-  the copy the other four are translated _from_, not a peer of theirs.
+  the copy the other six are translated _from_, not a peer of theirs.
 - **The whole interface is translated.** `fr.ts` decides which keys exist and every one
-  of its sections is carried by `de.ts`, `en.ts`, `es.ts` and `it.ts`, so adding a key
-  anywhere fails the build until all four have it. **Every** component reads
+  of its sections is carried by `de.ts`, `en.ts`, `es.ts`, `it.ts`, `nl.ts` and `pt.ts`, so adding a
+  key anywhere fails the build until all six have it. `pt` is Portuguese as written in Brazil. **Every** component reads
   `useTranslations()`; a module that is not a component and not a hook takes `UiText` as a
   parameter (`web/src/lib/photoAlt.ts` is the worked example). A file that
   imports `fr` directly is either a test stating the French wording on purpose or a bug.

@@ -4,7 +4,6 @@ import { HostBreadcrumb } from '../../../app/HostBreadcrumb'
 import { HostEventsLink } from '../../../app/HostEventsLink'
 import { Button } from '../../../design-system/components/Button'
 import { ConfirmDialog } from '../../../design-system/components/ConfirmDialog'
-import { EmptyState } from '../../../design-system/components/EmptyState'
 import { LoadFailure, Pending } from '../../../design-system/components/Async'
 import { Notice } from '../../../design-system/components/Notice'
 import { TextInput } from '../../../design-system/components/TextInput'
@@ -48,6 +47,7 @@ import { formForReply } from '../../../lib/rsvp/households'
 import { draftOfHostReply, inputOf } from '../../../lib/rsvp/rsvpDraft'
 import { useNow } from './useNow'
 import { useRsvps } from './useRsvps'
+import { RsvpsEmpty } from './RsvpsEmpty'
 import styles from './RsvpsPage.module.css'
 
 /** Rows shown before "Afficher les autres": a long list is a long page on a phone. */
@@ -416,7 +416,7 @@ function Replies({
       <BrowserNotifications slug={slug} />
 
       {empty && !settings.enabled ? (
-        <EmptyState
+        <RsvpsEmpty
           title={text.emptyTitle}
           description={text.emptyOff}
           action={<Link to={`/admin/events/${slug}/invitations`}>{text.settings}</Link>}
@@ -448,7 +448,7 @@ function Replies({
                   <span className={styles['tileValue']}>{noReply.households}</span>
                   <span className={styles['tileDetail']}>
                     {text.tileNoReplyDetail(
-                      `${noReply.households} ${plural(noReply.households, { one: text.household.one, other: text.household.other })}`,
+                      `${noReply.households} ${plural(noReply.households, text.household)}`,
                       noReply.places,
                     )}
                   </span>
@@ -507,7 +507,7 @@ function Replies({
             )}
 
             {empty ? (
-              <EmptyState title={text.emptyTitle} description={text.emptyBody} />
+              <RsvpsEmpty title={text.emptyTitle} description={text.emptyBody} />
             ) : (
               <>
                 <div className={styles['tabs']} role="group" aria-label={text.tabsLabel}>

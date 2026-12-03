@@ -1200,8 +1200,6 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   preparation: vi.fn(async () => aPreparation()),
   acknowledgePreparation: vi.fn(async (_slug: string, key) => ({ key })),
   retractPreparation: vi.fn(async () => undefined),
-  dismissPreparation: vi.fn(async () => undefined),
-  reopenPreparation: vi.fn(async () => undefined),
   startTestSession: vi.fn(async () => ({
     link: 'http://localhost:4300/join/H7K2QM?test=the-key',
     token: 'the-key',

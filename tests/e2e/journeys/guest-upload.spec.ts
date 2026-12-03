@@ -84,7 +84,7 @@ test('a guest sees their own photo waiting, rather than wondering whether it sen
 
   // Silence after an upload is indistinguishable from a failure, and a guest who
   // cannot tell will send the photo again.
-  await expect(guest.getByText(/En attente de validation/i)).toBeVisible()
+  await expect(guest.getByRole('img', { name: /En attente de validation/i })).toBeVisible()
 })
 
 test('an anonymous guest can send a photo without giving a name', async ({ app, surfaces }) => {
