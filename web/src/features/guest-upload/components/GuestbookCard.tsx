@@ -205,13 +205,14 @@ export function GuestbookCard({
 
       {thanks === null ? null : (
         <div className={styles['thanks']}>
-          {/* Drawn only: the thanks are said once, in the notice beside it. */}
+          {/* One signal, in the event's palette: the heart seal is drawn only, and the sentence under it
+              is what is said. A green success box on a Noces or Cabaret card was a second, off-palette one. */}
           <span aria-hidden="true">
             <Seal icon="heart" name={t.guestbook.title} />
           </span>
-          <Notice tone="success" variant="boxed" role="status">
+          <p className={styles['thanksLine']} role="status">
             {thanks === 'published' ? t.guestbook.thanksAuto : t.guestbook.thanksManual}
-          </Notice>
+          </p>
         </div>
       )}
 

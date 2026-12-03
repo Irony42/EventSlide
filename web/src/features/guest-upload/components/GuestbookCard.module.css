@@ -14,6 +14,7 @@
   line-height: var(--leading-snug);
   text-wrap: balance;
   overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 /* The thanks, under a heart seal: the seal over the sentence, both centred. */
@@ -22,6 +23,14 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-3);
+}
+
+.thanksLine {
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .help {

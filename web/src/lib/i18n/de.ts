@@ -3327,6 +3327,8 @@ export const de: UiText = {
     undeveloped: 'Wird bei der Enthüllung entwickelt',
     guestAt: (time: string) => `Enthüllung um ${time}`,
     guestOn: (when: string) => `Enthüllung am ${when}`,
+    /* A day written out and its hour, for the line that says when the photos are developed (once, in the reader's language). */
+    guestDayAt: (day: string, hour: string) => `${day} um ${hour}`,
     guestLeft: (hours: number, minutes: number) =>
       hours > 0
         ? `in ${t.number(hours)} h ${String(minutes).padStart(2, '0')}`

@@ -224,6 +224,7 @@ export function MyMessages({
                 <Button
                   variant="ghost"
                   size="sm"
+                  className={styles['bare']}
                   onClick={() => {
                     setRemoved(false)
                     setPending(entry.id)

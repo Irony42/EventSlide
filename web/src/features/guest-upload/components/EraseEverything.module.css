@@ -23,4 +23,6 @@
   text-align: start;
   line-height: var(--leading-snug);
   padding-block: var(--space-2);
+  /* The words start on the cards' edge above, not a button's padding in from it. */
+  padding-inline: 0;
 }

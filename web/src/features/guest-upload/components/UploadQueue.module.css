@@ -32,6 +32,18 @@
   min-width: 0;
 }
 
+/* The batch has arrived: the seal and the sentence take the whole row and the buttons go under it.
+   Beside them the sentence, in the carton's large face, was squeezed to one word a line. */
+.liveDone {
+  flex-basis: 100%;
+}
+
+/* ...and the fold chevron, which sat at the end of the first row, ends the second one: "Détails" and
+   the cross stay next to the sentence's own row, the chevron at the far edge. */
+.liveDone ~ .fold {
+  order: 1;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -44,6 +56,7 @@
   max-inline-size: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .list {
@@ -194,5 +207,7 @@
   font-weight: var(--font-carton-weight);
   font-synthesis: none;
   line-height: var(--leading-snug);
+  text-wrap: balance;
   overflow-wrap: anywhere;
+  hyphens: auto;
 }

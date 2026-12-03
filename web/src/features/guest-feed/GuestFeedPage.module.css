@@ -24,6 +24,7 @@
   text-align: center;
   text-wrap: balance;
   overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .ornament {
@@ -134,4 +135,6 @@
   font-size: var(--text-xl);
   font-weight: var(--font-carton-weight);
   font-synthesis: none;
+  text-wrap: balance;
+  hyphens: auto;
 }

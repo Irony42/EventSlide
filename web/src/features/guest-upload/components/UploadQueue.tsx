@@ -131,7 +131,10 @@ export function UploadQueue({
             region, so it is announced once, when the batch finishes, and again only if its
             words change. The buttons beside it are outside it: a live region that held
             buttons would read them out. */}
-        <div className={styles['live']} aria-live="polite">
+        <div
+          className={cx(styles['live'], batch.settledOk && styles['liveDone'])}
+          aria-live="polite"
+        >
           {batch.settledOk ? (
             /* The batch is in (spec 42): the carton's seal, and the line in its face. The seal is drawn
                only; the sentence beside it is what the live region says. */

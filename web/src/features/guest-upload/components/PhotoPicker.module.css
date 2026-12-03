@@ -44,5 +44,6 @@
 .picker .tile {
   min-inline-size: 0;
   overflow-wrap: anywhere;
+  hyphens: auto;
   text-align: start;
 }
