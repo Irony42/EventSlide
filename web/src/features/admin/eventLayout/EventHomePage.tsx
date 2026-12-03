@@ -13,6 +13,7 @@ import { revealBandOf } from '../revealBand'
 import { useAbout } from '../../../lib/useAbout'
 import { useServerNow } from '../../../lib/useServerNow'
 import { formatDateTime, formatDay } from '../../../lib/format'
+import { daysUntil } from '../preparation/preparationView'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { canManageEvent, lifecycleActions, offersSupport } from '../../../lib/eventLifecycle'
 import type { PanelDestination } from '../components/EventDestinationTile'
@@ -28,7 +29,6 @@ import { deletionMoment } from '../albumDeletion'
 import { scheduleMoment, upcomingMoves } from '../eventSchedule'
 import { useAlbumExport } from '../hooks/useAlbumExport'
 import { useEventTour } from '../hooks/useEventTour'
-import { usePreparation } from '../hooks/usePreparation'
 import { eventTourSteps } from '../eventTour'
 import { useLifecycleTransition } from '../hooks/useLifecycleTransition'
 import { EventAccessCard } from './EventAccessCard'
@@ -61,7 +61,7 @@ const PANEL_SECTION = {
 export function EventHomePage() {
   const t = useTranslations()
   const { locale } = useLocale()
-  const { event, replace, offsetMs, albumUrl, revealControl } = useEventPage()
+  const { event, replace, offsetMs, albumUrl, revealControl, preparation } = useEventPage()
   const transition = useLifecycleTransition(replace)
   const navigate = useNavigate()
   const { links } = useAbout()
@@ -82,10 +82,14 @@ export function EventHomePage() {
   })
   const isOwner = canManageEvent(event.role)
   // The owner's checklist of a draft (spec 38); nothing is asked for a moderator or once the doors are open.
-  const preparation = usePreparation(event.slug, isOwner && event.status === 'draft')
   const settingsPath = sectionHref(event.slug, 'settings')
   const openPanel = (panel: PanelDestination) =>
     void navigate(sectionHref(event.slug, PANEL_SECTION[panel]))
+
+  // How far the evening is: it orders the whole preparation (spec 41). The day itself is the carton's
+  // eyebrow above the name (spec 42), so the facts do not print it a second time.
+  const startDays = event.startsAt === null ? null : daysUntil(event.startsAt, nowMs)
+  const startFacts = startDays === null || startDays < 0 ? null : t.preparation.daysUntil(startDays)
 
   const discardedAt =
     event.scheduleDiscardedAt === null
@@ -154,6 +158,7 @@ export function EventHomePage() {
         </div>
         <div className={styles['facts']}>
           <EventStatusBadge status={event.status} />
+          {startFacts === null ? null : <span data-testid="event-start">{startFacts}</span>}
           <span>{t.admin.photos(event.photoCount)}</span>
           <span>{t.admin.guests(event.guestCount)}</span>
           {event.pendingCount > 0 ? (
@@ -170,16 +175,6 @@ export function EventHomePage() {
           >
             {t.admin.tourButton}
           </Button>
-          {preparation.data?.dismissed === true ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              loading={preparation.isPending('dismiss')}
-              onClick={() => void preparation.reopen()}
-            >
-              {t.preparation.reopen}
-            </Button>
-          ) : null}
         </div>
         {discardedAt === null ? null : (
           <Notice tone="warning" role="status" variant="boxed">

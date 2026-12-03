@@ -1,16 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { PreparationCard } from './PreparationCard'
+import { LINE_PATH } from './preparationView'
 import type { PreparationController } from '../hooks/usePreparation'
-import type { AcknowledgeableKey, PreparationDto } from '../../../lib/api/dto'
+import type { PreparationDto, PreparationItemDto } from '../../../lib/api/dto'
 import { fr } from '../../../lib/i18n/fr'
 import { aPreparation, renderWithProviders } from '../../../testing/renderWithProviders'
 
 /**
- * The checklist of a draft (spec 38), drawn from what the server says and from nothing else: a box per
- * line ticked only from a fact, the date in words, the link to where it is done, the host's two named
- * agreements, the folded card and the hidden one.
+ * The short card of a draft (spec 41), drawn from what the server says and from nothing else: the next step it
+ * names, at most three other lines, the folded states, and the host's agreements on the next step.
  */
 
 const controllerOf = (
@@ -21,340 +20,249 @@ const controllerOf = (
   error: null,
   acknowledge: vi.fn(async () => undefined),
   retract: vi.fn(async () => undefined),
-  dismiss: vi.fn(async () => undefined),
-  reopen: vi.fn(async () => undefined),
   isPending: () => false,
+  reload: vi.fn(),
   ...overrides,
 })
 
-const renderCard = (
-  controller: PreparationController,
-  onOpenModerators = vi.fn(),
-  asksForLogo = false,
-) =>
+const renderCard = (controller: PreparationController, asksForLogo = false) =>
   renderWithProviders(
-    <PreparationCard
-      slug="camille-et-sacha"
-      controller={controller}
-      onOpenModerators={onOpenModerators}
-      asksForLogo={asksForLogo}
-    />,
+    <PreparationCard slug="camille-et-sacha" controller={controller} asksForLogo={asksForLogo} />,
   )
 
-const lineOf = (key: string): HTMLElement => {
-  const line = document.querySelector<HTMLElement>(`li[data-key="${key}"]`)
-  if (line === null) throw new Error(`no line ${key}`)
-  return line
+const line = (
+  key: PreparationItemDto['key'],
+  state: PreparationItemDto['state'],
+  more: Partial<PreparationItemDto> = {},
+): PreparationItemDto => ({
+  key,
+  group: 'essentials',
+  state,
+  doneAt: null,
+  optional: false,
+  ...more,
+})
+
+const rowOf = (key: string): HTMLElement => {
+  const row = document.querySelector<HTMLElement>(`li[data-key="${key}"]`)
+  if (row === null) throw new Error(`no row ${key}`)
+  return row
 }
 
 describe('PreparationCard', () => {
-  it('lists the lines in the server’s order with the count it gave', () => {
-    renderCard(controllerOf(aPreparation({ doneCount: 2, requiredCount: 6 })))
+  it('shows the next step the server names, with why and the way there', () => {
+    renderCard(controllerOf(aPreparation({ nextKey: 'invitations', doneCount: 3 })))
 
-    const items = within(screen.getByRole('list', { name: fr.preparation.title })).getAllByRole(
-      'listitem',
-    )
-    // The hidden line (the replies, before the invitation is on) is not drawn.
-    expect(items.map((item) => item.getAttribute('data-key'))).toEqual([
+    expect(screen.getByText(fr.preparation.next)).toBeVisible()
+    expect(screen.getByText(fr.preparation.why.invitations)).toBeVisible()
+    expect(
+      screen.getByRole('link', { name: new RegExp(`^${fr.preparation.continue}`) }),
+    ).toHaveAttribute('href', '/admin/events/camille-et-sacha/invitations')
+    expect(screen.getByText(fr.preparation.count(3, 6))).toBeVisible()
+  })
+
+  it('leads each next step to the page of its line', () => {
+    const keys = [
       'schedule',
       'appearance',
       'moderation',
       'invitations',
+      'rsvps',
       'print',
       'rehearsal',
       'moderator',
-    ])
-    expect(screen.getByText(fr.preparation.count(2, 6))).toBeVisible()
-  })
-
-  it('says what is done in words with its date, and what is to do', () => {
-    renderCard(
-      controllerOf(
-        aPreparation({
-          items: [
-            {
-              key: 'print',
-              group: 'dayOf',
-              state: 'done',
-              doneAt: '2026-12-02T17:40:00.000Z',
-              optional: false,
-            },
-            { key: 'rehearsal', group: 'dayOf', state: 'todo', doneAt: null, optional: false },
-            {
-              key: 'appearance',
-              group: 'essentials',
-              state: 'done',
-              doneAt: null,
-              optional: false,
-            },
-          ],
-        }),
-      ),
-    )
-
-    expect(within(lineOf('print')).getByText(/^Fait le /)).toBeVisible()
-    expect(within(lineOf('rehearsal')).getByText(fr.preparation.todo)).toBeVisible()
-    // A line derived from the event itself has no date, and is still done.
-    expect(within(lineOf('appearance')).getByText(fr.preparation.done)).toBeVisible()
-  })
-
-  it('leads the date, invitations and replies lines to their pages', () => {
-    renderCard(
-      controllerOf(
-        aPreparation({
-          items: [
-            { key: 'schedule', group: 'essentials', state: 'todo', doneAt: null, optional: false },
-            { key: 'invitations', group: 'invite', state: 'todo', doneAt: null, optional: false },
-            { key: 'rsvps', group: 'invite', state: 'todo', doneAt: null, optional: true },
-          ],
-        }),
-      ),
-    )
-
-    const href = (name: string) => screen.getByRole('link', { name }).getAttribute('href')
-    expect(href(fr.preparation.lines.schedule)).toBe('/admin/events/camille-et-sacha/settings')
-    expect(href(fr.preparation.lines.invitations)).toBe(
+    ] as const
+    const hrefs = keys.map((key) => {
+      const view = renderCard(
+        controllerOf(aPreparation({ nextKey: key, items: keys.map((each) => line(each, 'todo')) })),
+      )
+      const href = screen
+        .getByRole('link', { name: new RegExp(`^${fr.preparation.continue}`) })
+        .getAttribute('href')
+      view.unmount()
+      return href
+    })
+    expect(hrefs).toEqual(keys.map((key) => `/admin/events/camille-et-sacha/${LINE_PATH[key]}`))
+    expect(hrefs).toEqual([
+      '/admin/events/camille-et-sacha/settings',
+      '/admin/events/camille-et-sacha/appearance',
+      '/admin/events/camille-et-sacha/settings',
       '/admin/events/camille-et-sacha/invitations',
-    )
-    expect(href(fr.preparation.lines.rsvps)).toBe('/admin/events/camille-et-sacha/rsvps')
+      '/admin/events/camille-et-sacha/rsvps',
+      '/admin/events/camille-et-sacha/print',
+      '/admin/events/camille-et-sacha/test',
+      '/admin/events/camille-et-sacha/moderators',
+    ])
   })
 
-  it('offers "no invitation" as the host’s own word on the invitations line', async () => {
-    const acknowledge = vi.fn(async (_key: AcknowledgeableKey) => undefined)
-    renderCard(controllerOf(aPreparation(), { acknowledge }))
-
-    await userEvent.click(
-      within(lineOf('invitations')).getByRole('button', { name: fr.preparation.noInvitation }),
+  it('names at most three other lines, each a link to its page', () => {
+    renderCard(
+      controllerOf(
+        aPreparation({
+          nextKey: 'schedule',
+          items: [
+            line('schedule', 'todo'),
+            line('appearance', 'todo'),
+            line('moderation', 'todo'),
+            line('invitations', 'todo', { group: 'invite' }),
+            line('rsvps', 'todo', { group: 'invite', optional: true }),
+          ],
+        }),
+      ),
     )
 
-    expect(acknowledge).toHaveBeenCalledWith('invitations')
-  })
-
-  it('leads every line to where it is done', () => {
-    renderCard(controllerOf(aPreparation()))
-
-    const link = (name: string) => screen.getByRole('link', { name })
-    expect(link(fr.preparation.lines.appearance)).toHaveAttribute(
+    const rows = [...document.querySelectorAll('li[data-key]')].map((row) =>
+      row.getAttribute('data-key'),
+    )
+    expect(rows).toEqual(['appearance', 'moderation', 'invitations'])
+    expect(within(rowOf('appearance')).getByRole('link')).toHaveAttribute(
       'href',
       '/admin/events/camille-et-sacha/appearance',
     )
-    expect(link(fr.preparation.lines.moderation)).toHaveAttribute(
-      'href',
-      '/admin/events/camille-et-sacha/settings',
-    )
-    expect(link(fr.preparation.lines.print)).toHaveAttribute(
-      'href',
-      '/admin/events/camille-et-sacha/print',
-    )
-    expect(link(fr.preparation.lines.rehearsal)).toHaveAttribute(
-      'href',
-      '/admin/events/camille-et-sacha/test',
-    )
   })
 
-  it('leads the wall line to the rehearsal’s page: a draft’s wall exists only while a rehearsal is open', () => {
+  it('says when a line is advised from, while its group is not yet', () => {
+    renderCard(
+      controllerOf(
+        aPreparation({
+          nextKey: 'schedule',
+          items: [line('schedule', 'todo'), line('print', 'todo', { group: 'dayOf' })],
+          groups: [
+            { key: 'essentials', advisedFrom: null, advisedNow: true },
+            { key: 'invite', advisedFrom: null, advisedNow: false },
+            { key: 'dayOf', advisedFrom: '2027-06-07T12:00:00.000Z', advisedNow: false },
+          ],
+        }),
+      ),
+    )
+
+    expect(within(rowOf('print')).getByText(fr.preparation.from('7 juin'))).toBeVisible()
+  })
+
+  it('says a half done rehearsal in words, and marks an optional line', () => {
+    renderCard(
+      controllerOf(
+        aPreparation({
+          nextKey: 'schedule',
+          items: [
+            line('schedule', 'todo'),
+            line('rehearsal', 'todo', { group: 'dayOf', wallSeenAt: '2026-12-02T10:00:00.000Z' }),
+            line('moderator', 'todo', { group: 'dayOf', optional: true }),
+          ],
+        }),
+      ),
+    )
+
+    expect(within(rowOf('rehearsal')).getByText(fr.preparation.partial)).toBeVisible()
+    expect(within(rowOf('moderator')).getByText(fr.preparation.optional)).toBeVisible()
+  })
+
+  it('says a half done rehearsal in words in the next step too, never by the tint alone', () => {
+    renderCard(
+      controllerOf(
+        aPreparation({
+          nextKey: 'rehearsal',
+          items: [
+            line('rehearsal', 'todo', { group: 'dayOf', wallSeenAt: '2026-12-02T10:00:00.000Z' }),
+          ],
+        }),
+      ),
+    )
+    expect(screen.getByText(fr.preparation.partial)).toBeVisible()
+  })
+
+  it('draws no empty list when there is no other line to name', () => {
+    renderCard(
+      controllerOf(aPreparation({ nextKey: 'schedule', items: [line('schedule', 'todo')] })),
+    )
+    expect(screen.queryByRole('list')).toBeNull()
+  })
+
+  it('draws the bar and the rows, without a next step, when the server names none', () => {
+    renderCard(controllerOf(aPreparation({ nextKey: null })))
+
+    expect(screen.queryByText(fr.preparation.next)).toBeNull()
+    expect(screen.queryByRole('link', { name: new RegExp(fr.preparation.continue) })).toBeNull()
+    expect(document.querySelectorAll('li[data-key]').length).toBeLessThanOrEqual(3)
+  })
+
+  it('leads to the whole list', () => {
     renderCard(controllerOf(aPreparation()))
-
-    expect(screen.getByRole('link', { name: fr.preparation.lines.rehearsal })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: fr.preparation.seeAll })).toHaveAttribute(
       'href',
-      '/admin/events/camille-et-sacha/test',
+      '/admin/events/camille-et-sacha/before',
     )
   })
 
-  it('keeps a done line a link: the host may go back to it', () => {
-    renderCard(
-      controllerOf(
-        aPreparation({
-          items: [{ key: 'print', group: 'dayOf', state: 'done', doneAt: null, optional: false }],
-        }),
-      ),
-    )
-
-    expect(screen.getByRole('link', { name: fr.preparation.lines.print })).toBeVisible()
+  it("offers no agreement on the card: the host gives it on the line's own page", () => {
+    for (const nextKey of ['moderation', 'appearance', 'invitations', 'print'] as const) {
+      const view = renderCard(controllerOf(aPreparation({ nextKey })))
+      expect(screen.queryByRole('button')).toBeNull()
+      view.unmount()
+    }
   })
 
-  it('opens the moderators’ panel from the optional line, which says it is optional', async () => {
-    const onOpen = vi.fn()
-    renderCard(controllerOf(aPreparation()), onOpen)
-
-    await userEvent.click(screen.getByRole('button', { name: fr.preparation.lines.moderator }))
-
-    expect(onOpen).toHaveBeenCalledTimes(1)
-    expect(within(lineOf('moderator')).getByText(fr.preparation.optional)).toBeVisible()
-  })
-
-  it('does not show the line the server hid (automatic moderation has nobody to ask)', () => {
-    renderCard(
-      controllerOf(
-        aPreparation({
-          items: [
-            { key: 'print', group: 'dayOf', state: 'todo', doneAt: null, optional: false },
-            { key: 'moderator', group: 'dayOf', state: 'hidden', doneAt: null, optional: true },
-          ],
-        }),
-      ),
-    )
-
-    expect(screen.queryByRole('button', { name: fr.preparation.lines.moderator })).toBeNull()
-  })
-
-  it('offers the two agreements on the lines whose default can be the right choice', async () => {
-    const acknowledge = vi.fn(async (_key: AcknowledgeableKey) => undefined)
-    renderCard(controllerOf(aPreparation(), { acknowledge }))
-
-    await userEvent.click(
-      within(lineOf('appearance')).getByRole('button', { name: fr.preparation.keepAppearance }),
-    )
-    await userEvent.click(
-      within(lineOf('moderation')).getByRole('button', { name: fr.preparation.keepModeration }),
-    )
-
-    expect(acknowledge.mock.calls.map((call) => call[0])).toEqual(['appearance', 'moderation'])
-  })
-
-  it('offers no agreement on a line that is a fact, nor on one already done', () => {
-    renderCard(
-      controllerOf(
-        aPreparation({
-          items: [
-            {
-              key: 'appearance',
-              group: 'essentials',
-              state: 'done',
-              doneAt: null,
-              optional: false,
-            },
-            { key: 'print', group: 'dayOf', state: 'todo', doneAt: null, optional: false },
-            { key: 'rehearsal', group: 'dayOf', state: 'todo', doneAt: null, optional: false },
-          ],
-        }),
-      ),
-    )
-
-    expect(screen.queryByRole('button', { name: fr.preparation.keepAppearance })).toBeNull()
-    expect(within(lineOf('print')).queryByRole('button')).toBeNull()
-    expect(within(lineOf('rehearsal')).queryByRole('button')).toBeNull()
-  })
-
-  it('shows an agreement as busy while its write is on its way', () => {
-    renderCard(controllerOf(aPreparation(), { isPending: (key) => key === 'appearance' }))
-
+  it('reminds the owner of the logo on the appearance line, with the way to the page', () => {
+    renderCard(controllerOf(aPreparation({ nextKey: 'schedule' })), true)
     expect(
-      within(lineOf('appearance')).getByRole('button', { name: fr.preparation.keepAppearance }),
-    ).toBeDisabled()
-  })
-
-  it('hides the list on request', async () => {
-    const dismiss = vi.fn(async () => undefined)
-    renderCard(controllerOf(aPreparation(), { dismiss }))
-
-    await userEvent.click(screen.getByRole('button', { name: fr.preparation.hide }))
-
-    expect(dismiss).toHaveBeenCalledTimes(1)
-  })
-
-  it('draws nothing once the host hid it: the page’s header carries the way back', () => {
-    renderCard(controllerOf(aPreparation({ dismissed: true })))
-
-    expect(screen.queryByRole('list')).toBeNull()
-    expect(screen.queryByText(fr.preparation.allReady)).toBeNull()
-  })
-
-  it('draws nothing itself while nothing has answered: the card around it holds the placeholder and the fallback', () => {
-    const { unmount } = renderCard(controllerOf(null))
-    expect(screen.queryByRole('list')).toBeNull()
-    unmount()
-
-    renderCard(controllerOf(null, { error: 'Réseau indisponible' }))
-    expect(screen.queryByText('Réseau indisponible')).toBeNull()
-  })
-
-  it('says what the server observed of the rehearsal as shown, never as seen', () => {
-    renderCard(
-      controllerOf(
-        aPreparation({
-          items: [
-            {
-              key: 'rehearsal',
-              group: 'dayOf',
-              state: 'done',
-              doneAt: '2026-12-02T17:50:00.000Z',
-              optional: false,
-              wallSeenAt: '2026-12-02T17:40:00.000Z',
-            },
-          ],
-        }),
-      ),
-    )
-
-    expect(within(lineOf('rehearsal')).getByText(/^Photo affichée sur le mur le /)).toBeVisible()
-  })
-
-  it('shows a failed write above the buttons, and keeps the list', () => {
-    renderCard(controllerOf(aPreparation(), { error: 'Impossible d’enregistrer' }))
-
-    expect(screen.getByRole('alert')).toHaveTextContent('Impossible d’enregistrer')
-    expect(screen.getByRole('list')).toBeVisible()
-  })
-
-  describe('when the server folds it', () => {
-    it('is one line with a tick once everything required is done, and unfolds without writing', async () => {
-      const controller = controllerOf(
-        aPreparation({ collapsed: true, allDone: true, doneCount: 5 }),
-      )
-      renderCard(controller)
-
-      expect(screen.getByText(fr.preparation.allReady)).toBeVisible()
-      expect(screen.queryByRole('list')).toBeNull()
-
-      await userEvent.click(screen.getByRole('button', { name: fr.preparation.review }))
-
-      expect(screen.getByRole('list')).toBeVisible()
-      expect(controller.dismiss).not.toHaveBeenCalled()
-      expect(controller.acknowledge).not.toHaveBeenCalled()
-    })
-
-    it('says how many things are left when the start time has passed, never opening itself', () => {
-      renderCard(controllerOf(aPreparation({ collapsed: true, doneCount: 3, requiredCount: 5 })))
-
-      expect(screen.getByText(fr.preparation.remaining(2))).toBeVisible()
-      expect(screen.queryByText(fr.preparation.allReady)).toBeNull()
-      expect(screen.queryByRole('list')).toBeNull()
-    })
-
-    it('folds back after being reviewed', async () => {
-      renderCard(controllerOf(aPreparation({ collapsed: true, allDone: true })))
-      await userEvent.click(screen.getByRole('button', { name: fr.preparation.review }))
-
-      await userEvent.click(screen.getByRole('button', { name: fr.preparation.fold }))
-
-      expect(screen.getByText(fr.preparation.allReady)).toBeVisible()
-    })
-
-    it('does not offer to fold a card the server left open', () => {
-      renderCard(controllerOf(aPreparation()))
-
-      expect(screen.queryByRole('button', { name: fr.preparation.fold })).toBeNull()
-    })
-  })
-
-  it('says the singular in the singular', () => {
-    renderCard(controllerOf(aPreparation({ collapsed: true, doneCount: 4, requiredCount: 5 })))
-
-    expect(screen.getByText(fr.preparation.remaining(1))).toBeVisible()
-  })
-
-  it('reminds an owner who has no logo, on the appearance line, with the way to the page', () => {
-    renderCard(controllerOf(aPreparation()), vi.fn(), true)
-
-    expect(
-      within(lineOf('appearance')).getByRole('link', { name: fr.admin.nowDraftLogo }),
+      within(rowOf('appearance')).getByRole('link', { name: fr.admin.nowDraftLogo }),
     ).toHaveAttribute('href', '/admin/events/camille-et-sacha/appearance')
   })
 
-  it('stops reminding once the event has a logo', () => {
-    renderCard(controllerOf(aPreparation()), vi.fn(), false)
+  it('says it in the next step when the next line is the appearance', () => {
+    renderCard(controllerOf(aPreparation({ nextKey: 'appearance' })), true)
+    expect(screen.getByRole('link', { name: fr.admin.nowDraftLogo })).toBeVisible()
+  })
 
-    expect(screen.queryByRole('link', { name: fr.admin.nowDraftLogo })).toBeNull()
+  it('draws nothing itself while nothing has answered', () => {
+    renderCard(controllerOf(null, { error: 'Réseau indisponible' }))
+    expect(screen.queryByText('Réseau indisponible')).toBeNull()
+    expect(document.querySelector('[data-tour="preparation"]')).toBeNull()
+  })
+
+  it('shows a failed write and keeps the card', () => {
+    renderCard(controllerOf(aPreparation(), { error: 'Impossible d’enregistrer' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Impossible d’enregistrer')
+    expect(screen.getByText(fr.preparation.next)).toBeVisible()
+  })
+
+  describe('when everything required is done', () => {
+    it('is one line with a tick, the count and the way back to the list: never empty', () => {
+      renderCard(controllerOf(aPreparation({ allDone: true, collapsed: true, doneCount: 6 })))
+
+      expect(screen.getByText(fr.preparation.count(6, 6))).toBeVisible()
+      expect(screen.getByRole('link', { name: fr.preparation.review })).toHaveAttribute(
+        'href',
+        '/admin/events/camille-et-sacha/before',
+      )
+      expect(screen.queryByText(fr.preparation.next)).toBeNull()
+    })
+  })
+
+  describe('when the start time has passed with lines left', () => {
+    it('lists the required lines still to do, without a next step or an alarm', () => {
+      renderCard(
+        controllerOf(
+          aPreparation({
+            collapsed: true,
+            doneCount: 4,
+            items: [
+              line('schedule', 'done'),
+              line('print', 'todo', { group: 'dayOf' }),
+              line('rehearsal', 'todo', { group: 'dayOf' }),
+              line('moderator', 'todo', { group: 'dayOf', optional: true }),
+            ],
+            nextKey: 'print',
+          }),
+        ),
+      )
+
+      const rows = [...document.querySelectorAll('li[data-key]')].map((row) =>
+        row.getAttribute('data-key'),
+      )
+      expect(rows).toEqual(['print', 'rehearsal'])
+      expect(screen.queryByText(fr.preparation.next)).toBeNull()
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
   })
 })
