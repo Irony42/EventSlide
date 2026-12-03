@@ -134,6 +134,19 @@ describe('formatDay', () => {
   })
 })
 
+describe('the first of the month in French', () => {
+  it('is « 1er » in a written-out day, a heading and a day without its year', () => {
+    expect(formatDay('2026-12-01T12:00:00.000Z', 'fr')).toBe('1er décembre 2026')
+    expect(formatEventStart('2026-12-01T12:00:00.000Z', 'fr')).toMatch(/1er\sdécembre/u)
+    expect(formatDayMonth('2026-12-01T12:00:00.000Z', 'fr')).toBe('1er déc.')
+  })
+
+  it('is left alone in the other languages and for the other days', () => {
+    expect(formatDay('2026-12-01T12:00:00.000Z', 'en')).toBe('December 1, 2026')
+    expect(formatDayMonth('2026-12-11T12:00:00.000Z', 'fr')).toBe('11 déc.')
+  })
+})
+
 describe('formatEventStart', () => {
   it('writes the weekday, the day and the month out', () => {
     expect(formatEventStart('2027-06-14T12:00:00.000Z', 'fr')).toMatch(/lun.? 14 juin/)

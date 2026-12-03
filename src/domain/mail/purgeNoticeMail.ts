@@ -2,6 +2,7 @@ import type { ClientLocale } from '../clients/clientLocale'
 import type { EmailAddress } from '../users/emailAddress'
 import type { OutgoingMail } from './outgoingMail'
 import { toSingleLine } from '../shared/plainText'
+import { withFrenchFirst } from '../shared/frenchFirst'
 
 /**
  * The message that tells an event's owners their album will be deleted (spec 22): three times,
@@ -84,12 +85,15 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
 }
 
 const dateIn = (locale: ClientLocale, at: Date): string =>
-  new Intl.DateTimeFormat(locale, {
-    timeZone: 'UTC',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(at)
+  withFrenchFirst(
+    new Intl.DateTimeFormat(locale, {
+      timeZone: 'UTC',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(at),
+    locale,
+  )
 
 export const purgeNoticeMail = ({
   to,

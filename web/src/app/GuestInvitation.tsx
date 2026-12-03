@@ -14,6 +14,7 @@ import type { GuestInvitePageDto, PracticalInfoDto } from '../lib/api/dto'
 import { initialsOf } from '../lib/initials'
 import { DEFAULT_LOCALE, parseLocale } from '../lib/i18n/locale'
 import { useLocale, useTranslations } from '../lib/i18n/useTranslations'
+import { eveningIsOn } from '../lib/invite/eveningIsOn'
 import { icsOf, itineraryHref, whenParts } from '../lib/invite/inviteTexts'
 import { programmeOf, type ProgrammeLine } from '../lib/invite/programme'
 import { writeJoinNamePrefill } from '../lib/rsvp/rsvpDevice'
@@ -206,6 +207,9 @@ export function GuestInvitation({
   const opened = page.state === 'joinable'
   // A party whose hour has come and that its host has not opened: say so rather than "tonight".
   const hourPassed = Date.parse(page.when.startsAt) <= readAt
+  // « La soirée a commencé » only while the evening is on (start to end); the host's preview of the
+  // « joinable » moment shows it whatever hour the draft has, since it stands for that moment.
+  const showLive = opened && (preview || eveningIsOn(page.when, readAt))
 
   // The ambiance's own look and nothing of the host's venue photograph, whatever the page carries:
   // that photograph is served under a path that holds the event's slug (spec 42, 2.8).
@@ -254,7 +258,7 @@ export function GuestInvitation({
 
         {opened ? (
           <>
-            <Badge tone="accent">{t.live}</Badge>
+            {showLive ? <Badge tone="accent">{t.live}</Badge> : null}
             {page.joinUrl === undefined ? null : (
               <Link
                 to={page.joinUrl}

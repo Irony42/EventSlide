@@ -2,6 +2,7 @@ import type { ClientLocale } from '../clients/clientLocale'
 import { toSingleLine } from '../shared/plainText'
 import type { EmailAddress } from '../users/emailAddress'
 import type { OutgoingMail } from './outgoingMail'
+import { withFrenchFirst } from '../shared/frenchFirst'
 
 /**
  * The mail that tells a host what the operator did on their account or event (spec 32, A4): a photograph, a guestbook message or
@@ -195,12 +196,15 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
 }
 
 const dayIn = (locale: ClientLocale, at: Date): string =>
-  new Intl.DateTimeFormat(locale, {
-    timeZone: 'UTC',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(at)
+  withFrenchFirst(
+    new Intl.DateTimeFormat(locale, {
+      timeZone: 'UTC',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(at),
+    locale,
+  )
 
 export interface TakedownMailInput {
   readonly to: EmailAddress

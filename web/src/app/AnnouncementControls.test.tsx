@@ -214,6 +214,17 @@ describe('AnnouncementControls', () => {
       expect(screen.getByText(copy.resolvedOn(day, '00:30', lead))).toBeInTheDocument()
     })
 
+    it('writes the first of the month as « 1er », never « 1 »', async () => {
+      const opensAt = new Date(2026, 5, 30, 18, 0).toISOString()
+      render(apiWith(), { opensAt })
+      await textBox()
+
+      setTime('00:30')
+
+      expect(screen.getByText(/mer. 1er juil./u)).toBeInTheDocument()
+      expect(document.body.textContent).not.toMatch(/ 1 juil/u)
+    })
+
     it('warns in words beyond twelve hours, and says nothing of it before', async () => {
       render(apiWith())
       await textBox()
