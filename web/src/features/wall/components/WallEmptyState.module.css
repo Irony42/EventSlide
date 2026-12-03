@@ -162,6 +162,16 @@
     gap: var(--space-6);
   }
 
+  /* The welcome medallion stood against the frame at 1280x720 (front audit): the name a step smaller and
+     less air above and below, so the whole carton fits its row with room to spare. */
+  .carton {
+    padding-block: calc(var(--space-10) * 1.1);
+  }
+
+  .name {
+    font-size: calc(var(--text-display) * 1.3);
+  }
+
   .side {
     grid-template-columns: minmax(0, 1fr);
     min-inline-size: 0;

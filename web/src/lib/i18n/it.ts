@@ -4748,5 +4748,8 @@ export const it: UiText = {
     scanPrompt: 'Inquadri, scatti, invii',
     guestbookPrompt: (eventName: string) => `Qualche parola per ${eventName}?`,
     sealReplied: 'Risposta registrata',
+    eyebrowThanks: 'Grazie',
+    eyebrowAnnouncement: 'Annuncio',
+    sealClosed: 'Serata conclusa',
   },
 }

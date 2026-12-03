@@ -4835,5 +4835,8 @@ export const de: UiText = {
     scanPrompt: 'Scannen, knipsen, senden',
     guestbookPrompt: (eventName: string) => `Ein paar Worte für ${eventName}?`,
     sealReplied: 'Antwort gespeichert',
+    eyebrowThanks: 'Danke',
+    eyebrowAnnouncement: 'Ankündigung',
+    sealClosed: 'Abend beendet',
   },
 }

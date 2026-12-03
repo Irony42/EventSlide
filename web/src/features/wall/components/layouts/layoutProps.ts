@@ -5,6 +5,10 @@ import type { Slideshow } from '../../hooks/useSlideshow'
 
 export type StageStyle = CSSProperties & { readonly '--wall-transition': string }
 export type TiltStyle = CSSProperties & { readonly '--wall-tilt': string }
+export type CollageStyle = CSSProperties & {
+  readonly '--collage-columns': number
+  readonly '--collage-rows': number
+}
 export type DriftStyle = CSSProperties & { readonly '--wall-drift-duration': string }
 
 /**
