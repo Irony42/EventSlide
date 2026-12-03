@@ -11,26 +11,26 @@ test('a draft’s list: a word given on a line’s page comes back as a tick, a 
 }) => {
   const { host } = surfaces
   await host.goto(app.url('/admin/events/new'))
-  await host.getByLabel('Nom de l’évènement').fill('Noces de Jade')
+  await host.getByLabel('Nom de l’évènement').fill('Noces de Perle')
   await host.getByRole('button', { name: 'Créer l’évènement' }).click()
   await host.getByRole('button', { name: 'Plus tard' }).click()
-  await host.waitForURL(/\/admin\/events\/noces-de-jade$/)
+  await host.waitForURL(/\/admin\/events\/noces-de-perle$/)
 
   // The card leads to the line's page, where the bar names the line and the way back.
   await host.locator('[data-tour="now"]').getByRole('link', { name: 'Continuer' }).click()
-  await host.waitForURL(/\/admin\/events\/noces-de-jade\/settings$/)
+  await host.waitForURL(/\/admin\/events\/noces-de-perle\/settings$/)
   const bar = host.getByTestId('prepare-bar')
   await expect(bar).toContainText('0 sur 6')
 
   // The invitation's page: « Pas d’invitation » is a word the host may give, here and nowhere else on the way.
-  await host.goto(app.url('/admin/events/noces-de-jade/invitations'))
+  await host.goto(app.url('/admin/events/noces-de-perle/invitations'))
   const invitationsBar = host.getByTestId('prepare-bar')
   await invitationsBar.getByRole('button', { name: 'Pas d’invitation' }).click()
   await expect(invitationsBar).toContainText('1 sur 6')
 
   // Back to the list: the line is ticked, says what was chosen, and can be taken back.
   await invitationsBar.getByRole('link', { name: /Préparer/ }).click()
-  await host.waitForURL(/\/admin\/events\/noces-de-jade\/before$/)
+  await host.waitForURL(/\/admin\/events\/noces-de-perle\/before$/)
   const line = host.locator('[data-key="invitations"]')
   await expect(line).toHaveAttribute('data-state', 'done')
   await expect(line).toContainText('Pas d’invitation pour cette soirée')

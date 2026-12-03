@@ -11,10 +11,10 @@ test('a new draft shows its next step and the other lines, leads to the step’s
 }) => {
   const { host } = surfaces
   await host.goto(app.url('/admin/events/new'))
-  await host.getByLabel('Nom de l’évènement').fill('Noces de Jade')
+  await host.getByLabel('Nom de l’évènement').fill('Noces de Saphir')
   await host.getByRole('button', { name: 'Créer l’évènement' }).click()
   await host.getByRole('button', { name: 'Plus tard' }).click()
-  await host.waitForURL(/\/admin\/events\/noces-de-jade$/)
+  await host.waitForURL(/\/admin\/events\/noces-de-saphir$/)
 
   const card = host.locator('[data-tour="now"]')
   await expect(card.getByRole('heading', { name: 'Préparer la soirée' })).toBeVisible()
@@ -27,9 +27,9 @@ test('a new draft shows its next step and the other lines, leads to the step’s
   await expect(card.getByRole('link', { name: 'Invitations' })).toBeVisible()
   await expect(card.getByRole('link', { name: 'Voir toute la préparation' })).toHaveAttribute(
     'href',
-    '/admin/events/noces-de-jade/before',
+    '/admin/events/noces-de-saphir/before',
   )
 
   await card.getByRole('link', { name: 'Continuer' }).click()
-  await host.waitForURL(/\/admin\/events\/noces-de-jade\/settings$/)
+  await host.waitForURL(/\/admin\/events\/noces-de-saphir\/settings$/)
 })
