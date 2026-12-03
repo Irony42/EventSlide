@@ -3,6 +3,7 @@ import { Logo } from '../design-system/components/Logo'
 import { EmptyState } from '../design-system/components/EmptyState'
 import { useTranslations } from '../lib/i18n/useTranslations'
 import { useSession } from '../lib/useSession'
+import styles from './NotFoundView.module.css'
 
 /**
  * The 404 view.
@@ -25,6 +26,7 @@ export function NotFoundView() {
   return (
     <EmptyState
       as="h1"
+      className={styles['card']}
       icon={<Logo decorative />}
       title={t.shell.notFoundTitle}
       description={t.shell.notFoundHint}
@@ -55,6 +57,7 @@ export function HostNotFoundView() {
   return (
     <EmptyState
       as="h1"
+      className={styles['card']}
       icon={<Logo decorative />}
       title={t.shell.notFoundTitle}
       description={t.shell.notFoundHint}

@@ -68,6 +68,24 @@ describe('LoginPage', () => {
     expect(await screen.findByText(DASHBOARD)).toBeVisible()
   })
 
+  it('says an empty box is empty, without asking the server', async () => {
+    const api = fakeApi()
+    renderLogin(api)
+
+    await userEvent.click(screen.getByRole('button', { name: fr.auth.submit }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(fr.auth.credentialsMissing)
+
+    await userEvent.type(screen.getByLabelText(fr.auth.email), 'organisation@example.com')
+    await userEvent.click(screen.getByRole('button', { name: fr.auth.submit }))
+    expect(screen.getByRole('alert')).toHaveTextContent(fr.auth.credentialsMissing)
+    expect(api.login).not.toHaveBeenCalled()
+
+    await userEvent.type(screen.getByLabelText(fr.auth.password), 'un-mot-de-passe-long')
+    await userEvent.click(screen.getByRole('button', { name: fr.auth.submit }))
+    expect(api.login).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText(fr.auth.credentialsMissing)).toBeNull()
+  })
+
   it('offers a password manager the fields it needs', async () => {
     renderLogin(fakeApi())
 

@@ -2387,6 +2387,8 @@ export const fr = {
     email: 'Adresse e-mail',
     password: 'Mot de passe',
     submit: 'Se connecter',
+    // The sign-in form refuses an empty box itself, before asking the server.
+    credentialsMissing: 'Renseignez votre adresse e-mail et votre mot de passe.',
     logout: 'Se déconnecter',
     changePassword: 'Changer de mot de passe',
     currentPassword: 'Mot de passe actuel',
@@ -3164,6 +3166,8 @@ export const fr = {
     clipBadge: 'Vidéo',
     empty: 'Aucune photo n’a encore été publiée dans cet album.',
     loadMore: 'Afficher plus de photos',
+    previousPhoto: 'Photo précédente',
+    nextPhoto: 'Photo suivante',
     viewerTitle: (position: number, total: number) =>
       `Photo ${t.number(position)} sur ${t.number(total)}`,
   },
