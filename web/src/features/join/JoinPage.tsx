@@ -302,9 +302,12 @@ function JoinScreen() {
             over and one that has not opened (so that codes cannot be enumerated), and so does
             this line: it says what the guest can do, not which one it is. */}
         {errorCode === 'event.notFound' ? (
-          <p className={styles['hint']} role="status">
-            {t.join.notOpenHint}
-          </p>
+          // The dead album's carton in small (spec 42): a moon and the rule over the same line.
+          <div className={styles['deadEnd']} role="status">
+            <Medallion icon="moon" size="sm" />
+            <Ornament />
+            <p className={styles['hint']}>{t.join.notOpenHint}</p>
+          </div>
         ) : null}
         {nameField}
         <Stack gap="3">

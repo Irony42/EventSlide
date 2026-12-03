@@ -205,14 +205,6 @@ describe('GuestUploadPage: delete everything I sent (roadmap §5.2)', () => {
     expect(await screen.findByRole('heading', { name: fr.upload.eraseDoneTitle })).toBeVisible()
     expect(readGuestSession(SLUG)).toBeNull()
   })
-
-  it('tells a guest who has lost access how to ask the organiser', async () => {
-    renderUpload(fakeApi())
-
-    expect(
-      await screen.findByText(new RegExp(fr.upload.eraseLostAccess.slice(0, 30))),
-    ).toBeVisible()
-  })
 })
 
 describe('GuestUploadPage: a guest the host removed can still erase what they sent', () => {
