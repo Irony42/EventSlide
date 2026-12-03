@@ -223,7 +223,7 @@ describe('EventPage', () => {
       '/admin/events/camille-et-sacha/print',
     )
     // A draft's wall exists only while a rehearsal is open: the line leads to the guide that opens it.
-    expect(within(now).getByRole('link', { name: fr.preparation.lines.wall })).toHaveAttribute(
+    expect(within(now).getByRole('link', { name: fr.preparation.lines.rehearsal })).toHaveAttribute(
       'href',
       '/admin/events/camille-et-sacha/test',
     )
@@ -263,7 +263,8 @@ describe('EventPage', () => {
     renderPage(api)
 
     await screen.findByRole('heading', { name: fr.admin.nowLiveTitle })
-    expect(screen.queryByRole('link', { name: fr.preparation.lines.appearance })).toBeNull()
+    // (The menu has its own "Apparence" entry: the checklist is what must be absent.)
+    expect(screen.queryByRole('list', { name: fr.preparation.title })).toBeNull()
     expect(api.preparation).not.toHaveBeenCalled()
   })
 
@@ -284,10 +285,10 @@ describe('EventPage', () => {
     )
     if (now === null) throw new Error('the "Maintenant" card is not a section')
     await within(now).findByRole('link', { name: fr.preparation.lines.print })
-    // The access card, and the menu's own entry: two ways to one page, each where the host is looking
-    // (printing the code, finding their way). The checklist has no such line (spec 38).
-    expect(screen.getAllByRole('link', { name: fr.guestInvite.host.title })).toHaveLength(2)
-    expect(within(now).queryByRole('link', { name: fr.guestInvite.host.title })).toBeNull()
+    // The access card, the menu's own entry and the checklist's line (spec 41): three ways to one page,
+    // each where the host is looking (printing the code, finding their way, getting ready).
+    expect(screen.getAllByRole('link', { name: fr.guestInvite.host.title })).toHaveLength(3)
+    expect(within(now).getAllByRole('link', { name: fr.guestInvite.host.title })).toHaveLength(1)
   })
 
   it('does not lead a moderator to a page that only the owner writes', async () => {
@@ -739,10 +740,9 @@ describe('EventPage', () => {
     expect(wall).toHaveAttribute('href', '/e/camille-et-sacha/display')
     expect(wall).toHaveAttribute('target', '_blank')
     expect(wall).toHaveTextContent(fr.eventMenu.newTab)
-    expect(await screen.findByRole('link', { name: fr.preparation.lines.wall })).toHaveAttribute(
-      'href',
-      '/admin/events/camille-et-sacha/test',
-    )
+    expect(
+      await screen.findByRole('link', { name: fr.preparation.lines.rehearsal }),
+    ).toHaveAttribute('href', '/admin/events/camille-et-sacha/test')
   })
 
   it('keeps the event as it was when the server refuses a change of state', async () => {
@@ -968,7 +968,7 @@ describe('EventPage, what is armed to happen by itself', () => {
   })
 
   it('never gives two links on the page the same name', async () => {
-    // The schedule's line, the warning, the draft's first step and the overview's tile all lead to
+    // The schedule's line, the checklist's date and moderation lines, the warning, the draft's first step and the overview's tile all lead to
     // the settings; a screen-reader list of links once read "Modifier, Modifier" with no way to
     // tell which was which.
     draftWith({
@@ -982,7 +982,7 @@ describe('EventPage, what is armed to happen by itself', () => {
       .getAllByRole('link')
       .filter((link) => link.getAttribute('href') === '/admin/events/camille-et-sacha/settings')
       .map((link) => link.textContent)
-    expect(toSettings).toHaveLength(4)
+    expect(toSettings).toHaveLength(5)
     expect(new Set(toSettings).size).toBe(toSettings.length)
   })
 
@@ -1657,8 +1657,14 @@ describe('EventPage, the preparation checklist of a draft (spec 38)', () => {
       preparation: vi.fn(async () =>
         aPreparation({
           items: [
-            { key: 'print', state: 'done', doneAt: '2026-12-02T17:40:00.000Z', optional: false },
-            { key: 'wall', state: 'todo', doneAt: null, optional: false },
+            {
+              key: 'print',
+              group: 'dayOf',
+              state: 'done',
+              doneAt: '2026-12-02T17:40:00.000Z',
+              optional: false,
+            },
+            { key: 'rehearsal', group: 'dayOf', state: 'todo', doneAt: null, optional: false },
           ],
           doneCount: 1,
           requiredCount: 2,
@@ -1695,7 +1701,7 @@ describe('EventPage, the preparation checklist of a draft (spec 38)', () => {
     )
 
     expect(await screen.findByRole('alert')).toBeVisible()
-    expect(screen.getByRole('link', { name: fr.preparation.lines.print })).toBeVisible()
+    expect(screen.getByRole('link', { name: fr.preparation.lines.rehearsal })).toBeVisible()
   })
 
   it('hides the list, brings it back from the header, and the state is the server’s', async () => {
@@ -1714,19 +1720,19 @@ describe('EventPage, the preparation checklist of a draft (spec 38)', () => {
     await userEvent.click(await screen.findByRole('button', { name: fr.preparation.hide }))
     expect(api.dismissPreparation).toHaveBeenCalledWith('camille-et-sacha')
     const reopen = await screen.findByRole('button', { name: fr.preparation.reopen })
-    expect(screen.queryByRole('link', { name: fr.preparation.lines.print })).toBeNull()
+    expect(screen.queryByRole('link', { name: fr.preparation.lines.rehearsal })).toBeNull()
 
     await userEvent.click(reopen)
 
     expect(api.reopenPreparation).toHaveBeenCalledWith('camille-et-sacha')
-    expect(await screen.findByRole('link', { name: fr.preparation.lines.print })).toBeVisible()
+    expect(await screen.findByRole('link', { name: fr.preparation.lines.rehearsal })).toBeVisible()
     expect(screen.queryByRole('button', { name: fr.preparation.reopen })).toBeNull()
   })
 
   it('offers no way back while the list is shown', async () => {
     renderPage(draftApi())
 
-    await screen.findByRole('link', { name: fr.preparation.lines.print })
+    await screen.findByRole('link', { name: fr.preparation.lines.rehearsal })
 
     expect(screen.queryByRole('button', { name: fr.preparation.reopen })).toBeNull()
   })

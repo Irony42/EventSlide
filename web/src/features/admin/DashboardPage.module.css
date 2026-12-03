@@ -74,3 +74,34 @@
 .logo {
   align-self: flex-start;
 }
+
+/**
+ * A card wears its own evening's ambiance as a preview (spec 42): colours and the carton's face,
+ * no ground photograph and no edge ornaments (it carries data-template-preview, so the page
+ * around it keeps the host's look).
+ */
+.eventCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+
+.identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.eventName {
+  font-family: var(--font-carton);
+  font-weight: var(--font-carton-weight);
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}

@@ -106,6 +106,47 @@ describe('the preparation checklist, composed', () => {
     ).toMatchObject({ ok: false })
   })
 
+  it('reads the invitation, the households and the replies of each event from its own rows (real SQLite)', async () => {
+    const { booted, ownerId } = await setup()
+    const make = async (name: string): Promise<EventId> => {
+      const created = await booted.usecases.createEvent({ ownerId, name })
+      if (!created.ok) throw new Error(`fixture rejected: ${created.error.code}`)
+      return created.value.id
+    }
+    const [withHousehold, withReply, withNothing] = [
+      await make('Foyer'),
+      await make('Réponse'),
+      await make('Rien'),
+    ] as const
+    const at = '2026-12-02T20:00:00.000Z'
+    for (const [n, id] of [withHousehold, withReply, withNothing].entries()) {
+      booted.db
+        .prepare(
+          `INSERT INTO guest_invites (event_id, token, enabled, language, updated_at) VALUES (?, ?, 1, 'fr', ?)`,
+        )
+        .run(id, `7QX0M4TZ2KD9WB3${n}`, at)
+    }
+    booted.db
+      .prepare(
+        `INSERT INTO guest_households (id, event_id, token, name, places, created_at, updated_at)
+         VALUES ('h1', ?, '7QX0M4TZ2KD9WB3H', 'Famille Martin', 2, ?, ?)`,
+      )
+      .run(withHousehold, at, at)
+    booted.db
+      .prepare(
+        `INSERT INTO guest_rsvps (id, event_id, name, answer, source, created_at, updated_at)
+         VALUES ('r1', ?, 'Léa', 'yes', 'open', ?, ?)`,
+      )
+      .run(withReply, at, at)
+
+    // A household alone ticks the line, a reply alone ticks it, and an event with neither does not:
+    // swapping the two ports, or reading across events, would flip one of these three.
+    expect((await lineOf(booted, ownerId, withHousehold))('rsvps')).toBe('done')
+    expect((await lineOf(booted, ownerId, withReply))('rsvps')).toBe('done')
+    expect((await lineOf(booted, ownerId, withNothing))('rsvps')).toBe('todo')
+    expect((await lineOf(booted, ownerId, withNothing))('invitations')).toBe('done')
+  })
+
   it('records a fact once, and erases it with the event', async () => {
     const { booted, ownerId } = await setup()
     const created = await booted.usecases.createEvent({ ownerId, name: 'Mariage' })
@@ -113,8 +154,16 @@ describe('the preparation checklist, composed', () => {
     await booted.usecases.markWallSeen(created.value.id)
     await booted.usecases.markWallSeen(created.value.id)
 
-    const state = await lineOf(booted, ownerId, created.value.id)
-    expect(state('wall')).toBe('done')
+    const view = await booted.usecases.getPreparation({
+      eventId: created.value.id,
+      actorId: ownerId,
+    })
+    const rehearsal = view.ok
+      ? view.value.items.find((item) => item.key === 'rehearsal')
+      : undefined
+    // The wall seen is the rehearsal's first half: it ticks nothing alone.
+    expect(rehearsal).toMatchObject({ state: 'todo' })
+    expect(rehearsal?.wallSeenAt).toBeInstanceOf(Date)
 
     booted.db.prepare('DELETE FROM events WHERE id = ?').run(created.value.id)
     expect(booted.db.prepare('SELECT COUNT(*) AS n FROM event_preparation').get()).toEqual({ n: 0 })

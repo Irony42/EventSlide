@@ -5,19 +5,42 @@
  * server: the page keeps no rule of its own.
  */
 
-export type PreparationKey = 'appearance' | 'moderation' | 'print' | 'wall' | 'test' | 'moderator'
+export type PreparationKey =
+  | 'schedule'
+  | 'appearance'
+  | 'moderation'
+  | 'invitations'
+  | 'rsvps'
+  | 'print'
+  | 'rehearsal'
+  | 'moderator'
 
-/** The facts a click of the host may state: the two agreements and the kit opened for printing. */
-export type AcknowledgeableKey = 'appearance' | 'moderation' | 'print'
+/** The blocks of the list (spec 41): what an evening needs, who is invited, the day itself. */
+export type PreparationGroupKey = 'essentials' | 'invite' | 'dayOf'
+
+/** The facts a click of the host may state: the three agreements and the kit opened for printing. */
+export type AcknowledgeableKey = 'appearance' | 'moderation' | 'print' | 'invitations'
 
 export type PreparationItemState = 'done' | 'todo' | 'hidden'
 
 export interface PreparationItemDto {
-  readonly key: 'appearance' | 'moderation' | 'print' | 'wall' | 'test' | 'moderator'
+  readonly key: PreparationKey
+  readonly group: PreparationGroupKey
   readonly state: 'done' | 'todo' | 'hidden'
   /** The ISO date of the fact, or `null` for a line derived from the event itself. */
   readonly doneAt: string | null
   readonly optional: boolean
+  /** `rehearsal` only: when the public wall was first seen open. */
+  readonly wallSeenAt?: string | null
+  /** `invitations` only: when the host agreed "Pas d'invitation", whether or not the invitation is on. */
+  readonly declinedAt?: string | null
+}
+
+/** A block of the list: from when it is advised (`null`: at once, or no start date), and whether it is now. */
+export interface PreparationGroupDto {
+  readonly key: PreparationGroupKey
+  readonly advisedFrom: string | null
+  readonly advisedNow: boolean
 }
 
 /** Where the rehearsal stands: `none` when no session is open. */
@@ -25,7 +48,10 @@ export type TestState = 'none' | 'waiting' | 'pending' | 'published' | 'rejected
 
 export interface PreparationDto {
   readonly items: readonly PreparationItemDto[]
-  /** Required lines done, and required lines shown: "3 sur 5". */
+  readonly groups: readonly PreparationGroupDto[]
+  /** The line to do next: the first required one to do, else the first optional one, else `null`. */
+  readonly nextKey: PreparationKey | null
+  /** Required lines done, and required lines shown: "3 sur 6". */
   readonly doneCount: number
   readonly requiredCount: number
   readonly allDone: boolean

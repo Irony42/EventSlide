@@ -23,6 +23,8 @@ export interface PreparationController {
   /** The sentence of a failed read or write, or `null`. */
   readonly error: string | null
   readonly acknowledge: (key: AcknowledgeableKey) => Promise<void>
+  /** Takes "Pas d'invitation" back. */
+  readonly retract: (key: 'invitations') => Promise<void>
   readonly dismiss: () => Promise<void>
   readonly reopen: () => Promise<void>
   readonly isPending: (key: string) => boolean
@@ -41,6 +43,9 @@ export const usePreparation = (slug: string, enabled: boolean): PreparationContr
   const { reload } = state
   const acknowledging = useAction(
     useCallback((key: AcknowledgeableKey) => api.acknowledgePreparation(slug, key), [api, slug]),
+  )
+  const retracting = useAction(
+    useCallback((key: 'invitations') => api.retractPreparation(slug, key), [api, slug]),
   )
   const dismissing = useAction(
     useCallback(
@@ -62,8 +67,10 @@ export const usePreparation = (slug: string, enabled: boolean): PreparationContr
     data: state.data,
     error: writeError ?? state.error,
     acknowledge: async (key) => finish(await acknowledging.run(key, key)),
+    retract: async (key) => finish(await retracting.run(key, key)),
     dismiss: async () => finish(await dismissing.run('dismiss', true)),
     reopen: async () => finish(await dismissing.run('dismiss', false)),
-    isPending: (key) => acknowledging.isPending(key) || dismissing.isPending(key),
+    isPending: (key) =>
+      acknowledging.isPending(key) || retracting.isPending(key) || dismissing.isPending(key),
   }
 }

@@ -10,7 +10,11 @@ import { hostScopeOf } from '../middleware/scope'
 import { TEST_SESSIONS_PER_HOUR } from '../../../domain/preparation/testSession'
 import { toPreparationDto, toTestSessionDto } from '../presenters/presenters'
 import { sendJson, sendNoContent, sendResult } from '../presenters/send'
-import { eventSlugParams, preparationAckBody } from '../schemas/requestSchemas'
+import {
+  eventSlugParams,
+  preparationAckBody,
+  preparationAckKeyParams,
+} from '../schemas/requestSchemas'
 import type { HttpUseCases, RouteDeps } from '../useCases'
 
 /**
@@ -32,6 +36,7 @@ export interface PreparationRouteDeps extends Omit<RouteDeps, 'usecases'> {
     HttpUseCases,
     | 'getPreparation'
     | 'acknowledgePreparation'
+    | 'retractPreparation'
     | 'setPreparationDismissed'
     | 'startTestSession'
     | 'endTestSession'
@@ -79,6 +84,25 @@ export const preparationRoutes = ({ deps, usecases, presenter }: PreparationRout
       sendResult(res, result, (response, acknowledged) =>
         sendJson(response, { key: acknowledged.key }),
       )
+    }),
+  )
+
+  /** `DELETE /events/:eventSlug/preparation/ack/:key`: takes an agreement back ("Pas d'invitation" only). Idempotent. */
+  router.delete(
+    '/events/:eventSlug/preparation/ack/:key',
+    requireRole('moderator', deps),
+    writeLimiter,
+    asyncHandler(async (req, res) => {
+      const scope = hostScopeOf(req)
+      const params = preparationAckKeyParams.parse(req.params)
+
+      const result = await usecases.retractPreparation({
+        eventId: scope.event.id,
+        actorId: scope.user.userId,
+        key: params.key,
+      })
+
+      sendResult(res, result, (response) => sendNoContent(response))
     }),
   )
 
