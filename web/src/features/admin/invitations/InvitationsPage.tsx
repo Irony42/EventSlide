@@ -349,7 +349,7 @@ function Workspace({
     <InvitationSaveStatus
       state={autosave.state}
       problem={autosave.problem}
-      onRetry={autosave.saveNow}
+      onRetry={() => void autosave.saveNow()}
       named={named}
     />
   )
@@ -497,6 +497,8 @@ function Workspace({
             disabled={archived}
             onChanged={onChanged}
             activateRef={activateRef}
+            typedStart={autosave.form.start !== ''}
+            onSaveStart={autosave.saveNow}
           />
         </div>
 
@@ -508,7 +510,6 @@ function Workspace({
                 typedStart={autosave.form.start !== ''}
                 disabled={archived}
                 onFocusStart={focusStart}
-                onSaveStart={autosave.saveNow}
                 onActivate={() => activateRef.current?.click()}
               />
             ),
@@ -543,7 +544,6 @@ function LockedState({
   typedStart,
   disabled,
   onFocusStart,
-  onSaveStart,
   onActivate,
 }: {
   readonly dated: boolean
@@ -551,7 +551,6 @@ function LockedState({
   readonly typedStart: boolean
   readonly disabled: boolean
   readonly onFocusStart: () => void
-  readonly onSaveStart: () => void
   readonly onActivate: () => void
 }) {
   const text = useTranslations().guestInvite.host
@@ -560,18 +559,15 @@ function LockedState({
       <h2 className={styles['lockedTitle']}>{text.lockedTitle}</h2>
       <p>{text.locked}</p>
       <ol className={styles['steps']}>
-        <li data-done={dated}>{text.lockedStepDate}</li>
-        <li data-done={false} data-current={dated}>
+        <li data-done={dated || typedStart}>{text.lockedStepDate}</li>
+        <li data-done={false} data-current={dated || typedStart}>
           {text.lockedStepActivate}
         </li>
       </ol>
-      {dated ? (
+      {/* A date in the form is enough: switching on saves it first (the bar's button does both). */}
+      {dated || typedStart ? (
         <Button key="activate" variant="primary" disabled={disabled} onClick={onActivate}>
           {text.activate}
-        </Button>
-      ) : typedStart ? (
-        <Button key="save" variant="primary" disabled={disabled} onClick={onSaveStart}>
-          {text.lockedDateSave}
         </Button>
       ) : (
         <Button key="focus" variant="primary" disabled={disabled} onClick={onFocusStart}>

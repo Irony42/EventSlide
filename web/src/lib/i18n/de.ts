@@ -3598,6 +3598,8 @@ export const de: UiText = {
       linkIntro: 'Nach dem Aktivieren hat die Einladung einen Link und einen QR-Code.',
       activate: 'Einladung aktivieren',
       activateNeedsDate: 'Fügen Sie das Startdatum hinzu, um die Einladung aktivieren zu können.',
+      activateSaveFailed:
+        'Das Datum konnte nicht gespeichert werden, die Einladung bleibt deaktiviert. Das Formular sagt, warum.',
       linkLabel: 'Adresse des Links',
       copy: 'Kopieren',
       copied: 'Link kopiert.',
@@ -3708,7 +3710,6 @@ export const de: UiText = {
       lockedStepDate: 'Startdatum hinzufügen',
       lockedStepActivate: 'Einladung aktivieren',
       lockedDateFocus: 'Datum eingeben',
-      lockedDateSave: 'Dieses Datum speichern',
       tabGuest: 'Seite für Gäste',
       guestStateLegend: 'Zeitpunkt',
       guestStateUpcoming: 'Vor dem Fest',

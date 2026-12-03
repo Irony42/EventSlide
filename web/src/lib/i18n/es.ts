@@ -3559,6 +3559,8 @@ export const es: UiText = {
       linkIntro: 'Una vez activada, la invitación tiene un enlace y un código QR.',
       activate: 'Activar la invitación',
       activateNeedsDate: 'Añada la fecha de inicio para poder activar la invitación.',
+      activateSaveFailed:
+        'No se ha podido guardar la fecha: la invitación sigue desactivada. El formulario indica por qué.',
       linkLabel: 'Dirección del enlace',
       copy: 'Copiar',
       copied: 'Enlace copiado.',
@@ -3666,7 +3668,6 @@ export const es: UiText = {
       lockedStepDate: 'Añadir la fecha de inicio',
       lockedStepActivate: 'Activar la invitación',
       lockedDateFocus: 'Escribir la fecha',
-      lockedDateSave: 'Guardar esta fecha',
       tabGuest: 'Página del invitado',
       guestStateLegend: 'Momento',
       guestStateUpcoming: 'Antes de la fiesta',
