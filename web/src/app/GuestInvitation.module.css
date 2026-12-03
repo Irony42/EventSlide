@@ -75,6 +75,8 @@
   font-weight: var(--font-carton-weight);
   line-height: var(--leading-tight);
   text-wrap: balance;
+  /* A long German compound hyphenates (the h1 carries the host's language) before it may break anywhere. */
+  hyphens: auto;
   overflow-wrap: anywhere;
 }
 
@@ -118,6 +120,7 @@
 
 /* The weekday starts the sentence: the formatter writes it in lower case. */
 .day {
+  text-wrap: balance;
   font-family: var(--font-carton);
   font-size: var(--text-carton-date);
   line-height: var(--leading-snug);
@@ -142,7 +145,7 @@
 }
 
 .otherZone {
-  color: var(--warning);
+  color: var(--text-secondary);
   font-size: var(--text-sm);
 }
 

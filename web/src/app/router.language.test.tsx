@@ -221,15 +221,16 @@ describe('the toast region', () => {
     expect(await lang).toBe('it')
   })
 
-  it('speaks the invitation’s language over its page, not the reader’s, and sets <html lang> to it', async () => {
+  it('speaks the reader’s language over the invitation, whatever language the host set, and sets <html lang> to it', async () => {
+    // Pierre 03/12/2026: the invitation follows the guest's phone like /join and /upload.
     const api = fakeApi({
       guestInvitePage: vi.fn(async () => aGuestInvitePage({ language: 'it' })),
     })
-    const lang = langWhenShown(italian.guestInvite.page.when)
+    const lang = langWhenShown(de.guestInvite.page.when)
     renderWithProviders(<AppRoutes />, { api, route: '/i/7QX0M4TZ2KD9WB3H', locale: 'de' })
 
-    expect(await lang).toBe('it')
-    expect(screen.queryByText(de.guestInvite.page.when)).toBeNull()
+    expect(await lang).toBe('de')
+    expect(screen.queryByText(italian.guestInvite.page.when)).toBeNull()
   })
 
   it('speaks the reader’s language over "not available", which has no language of its own', async () => {
@@ -244,12 +245,13 @@ describe('the toast region', () => {
     expect(document.documentElement.lang).toBe('de')
   })
 
-  it('offers no language picker on the invitation: the host chose the language of the page', async () => {
+  it('offers the language picker on the invitation, as /join and the upload page do, and it switches the page', async () => {
     renderWithProviders(<AppRoutes />, { route: '/i/7QX0M4TZ2KD9WB3H', locale: 'de' })
 
     await screen.findByRole('heading', { level: 1 })
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: de.app.language }), 'fr')
 
-    expect(screen.queryByRole('combobox', { name: de.app.language })).toBeNull()
+    expect(await screen.findByText(fr.guestInvite.page.when)).toBeVisible()
   })
 
   it('still carries the AGPL source offer under the invitation, whatever language it is in', async () => {

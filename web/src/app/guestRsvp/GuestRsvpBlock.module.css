@@ -36,6 +36,10 @@
   text-align: center;
 }
 
+.proof {
+  text-align: center;
+}
+
 .proof,
 .notice,
 .deleted {
@@ -204,14 +208,10 @@ fieldset.field legend {
   overflow-wrap: anywhere;
 }
 
+/* The link to change from another device: a stub torn from the card (the Stub's own look, with a button in it). */
 .link {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--surface-base);
+  composes: stub from '../../design-system/components/Stub.module.css';
+  gap: var(--space-2);
 }
 
 .linkTitle {
@@ -219,7 +219,7 @@ fieldset.field legend {
 }
 
 .link small {
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .delete {

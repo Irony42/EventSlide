@@ -61,6 +61,17 @@ describe('who comes, under the buttons', () => {
   })
 })
 
+describe('when nobody has said yes', () => {
+  it.each(['count', 'names'] as const)(
+    'shows no proof line when the host shows %s: « 0 personnes ont dit oui » proves the opposite',
+    (visibility) => {
+      render(withVisibility(visibility, { count: 0, names: [] }))
+
+      expect(screen.queryByText(/ont dit oui|a dit oui/)).not.toBeInTheDocument()
+    },
+  )
+})
+
 describe('the box "Montrer mon prénom"', () => {
   it('is there for a yes while first names are shown, unticked, and with the notice that says so', async () => {
     const user = userEvent.setup()

@@ -364,6 +364,18 @@ describe('the device holds a reply', () => {
     })
     expect(await screen.findByRole('heading', { name: t.doneNo('Léa') })).toBeInTheDocument()
     expect(screen.getByText(t.noSub)).toBeInTheDocument()
+    // A check on a decline reads as approval: the Seal is for a kept yes, a maybe, a waiting list.
+    expect(screen.queryByRole('img', { name: fr.carton.sealReplied })).not.toBeInTheDocument()
+  })
+
+  it('keeps its seal on a yes', async () => {
+    held()
+    render({
+      guestRsvp: vi.fn(async () => ({ rsvp: aGuestOwnRsvp({ answer: 'yes' }) })),
+    })
+    await screen.findByRole('heading', { name: t.doneYes('Léa') })
+
+    expect(screen.getByRole('img', { name: fr.carton.sealReplied })).toBeInTheDocument()
   })
 
   it('waits while it reads, then asks again if the box no longer knows the token, and forgets it', async () => {

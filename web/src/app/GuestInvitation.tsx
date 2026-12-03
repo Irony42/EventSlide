@@ -13,7 +13,7 @@ import { useRootGroundHue } from '../design-system/useRootGroundHue'
 import type { GuestInvitePageDto, PracticalInfoDto } from '../lib/api/dto'
 import { initialsOf } from '../lib/initials'
 import { DEFAULT_LOCALE, parseLocale } from '../lib/i18n/locale'
-import { useTranslations } from '../lib/i18n/useTranslations'
+import { useLocale, useTranslations } from '../lib/i18n/useTranslations'
 import { icsOf, itineraryHref, whenParts } from '../lib/invite/inviteTexts'
 import { programmeOf, type ProgrammeLine } from '../lib/invite/programme'
 import { writeJoinNamePrefill } from '../lib/rsvp/rsvpDevice'
@@ -188,7 +188,10 @@ export function GuestInvitation({
   )
   const hidden = page.addressHidden === true
   const address = hidden ? given : (page.address ?? null)
-  const lang = parseLocale(page.language) ?? DEFAULT_LOCALE
+  // Dates, hours and the interface follow the reader (the picker, or the host's preview frame); the
+  // host's word keeps the language the host wrote it in, which is only the quote marks' business.
+  const { locale: lang } = useLocale()
+  const wordLang = parseLocale(page.language) ?? DEFAULT_LOCALE
   const parts = useMemo(() => whenParts(page.when, lang, viewerTimeZone()), [page.when, lang])
   // No way there while the address is kept back: a search on the venue's name could lead to it.
   const directions = hidden && address === null ? null : itineraryHref(page.venueName, address)
@@ -244,12 +247,14 @@ export function GuestInvitation({
             label={page.logoUrl === undefined ? undefined : t.logoAlt(page.title)}
           />
           <Eyebrow className={styles['eyebrow']}>{t.eyebrow}</Eyebrow>
-          <h1 className={styles['title']}>{page.title}</h1>
+          <h1 className={styles['title']} lang={wordLang}>
+            {page.title}
+          </h1>
         </header>
 
         {opened ? (
           <>
-            <Badge tone="success">{t.live}</Badge>
+            <Badge tone="accent">{t.live}</Badge>
             {page.joinUrl === undefined ? null : (
               <Link
                 to={page.joinUrl}
@@ -306,7 +311,7 @@ export function GuestInvitation({
         </section>
 
         {(page.message ?? null) === null ? null : (
-          <HandNote lang={lang} className={styles['message']}>
+          <HandNote lang={wordLang} className={styles['message']}>
             {page.message}
           </HandNote>
         )}
