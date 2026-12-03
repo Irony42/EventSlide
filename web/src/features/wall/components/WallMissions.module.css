@@ -32,9 +32,13 @@
   color: var(--text-secondary);
 }
 
+/* No indent: `list-style: none` hides the bullet, not the browser's 40 px of padding, which pushed the
+   icons off the panel's own margin and cost the prompt a third of its width (front audit). */
 .list {
   display: grid;
   gap: var(--space-3);
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -84,17 +88,17 @@
 }
 
 /**
- * Two lines at most, then an ellipsis.
+ * Three lines at most, then an ellipsis.
  *
- * `MissionPrompt` caps a prompt at sixty characters, which is one line here at most
- * widths and two at the longest; this is the floor under a projector whose font settings
- * are not the ones this was measured on, so a long prompt cannot push the list past the
- * bottom of the panel and off the screen.
+ * `MissionPrompt` caps a prompt at sixty characters, which is two lines here at the longest
+ * (the old two-line cap cut a sixty-character prompt, front audit); three is the floor under a
+ * projector whose font settings are not the ones this was measured on, so a long prompt cannot push
+ * the list past the bottom of the panel and off the screen.
  */
 .prompt {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   overflow: hidden;
 }
 

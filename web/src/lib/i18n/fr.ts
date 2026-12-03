@@ -5477,6 +5477,9 @@ export const fr = {
     scanPrompt: 'Scannez, prenez, envoyez',
     guestbookPrompt: (eventName: string) => `Un petit mot pour ${eventName}\u00a0?`,
     sealReplied: 'Réponse enregistrée',
+    eyebrowThanks: 'Merci',
+    eyebrowAnnouncement: 'Annonce',
+    sealClosed: 'Soirée terminée',
   },
 } as const
 

@@ -9,6 +9,7 @@ import { HostLogo } from '../../../design-system/components/HostLogo'
 import { Medallion } from '../../../design-system/components/Medallion'
 import { Ornament } from '../../../design-system/components/Ornament'
 import { JoinQr } from './JoinQr'
+import { WallEndScreen } from './WallEndScreen'
 import { WallRevealWait, type WallRevealWaitProps } from './WallRevealWait'
 import styles from './WallEmptyState.module.css'
 
@@ -25,9 +26,9 @@ export interface WallEmptyStateProps {
    */
   readonly join: { readonly code: string; readonly url: string } | null
   /**
-   * False once the host has closed the event: nobody can send a photo any more, so the
-   * wall invites nobody and says thank you instead (MUR-3). Defaults to open, which is
-   * what every wall was before the server said otherwise.
+   * False once the host has closed the event: nobody can send a photo any more, so the wall is the
+   * end screen (`WallEndScreen`, MUR-3) and invites nobody. Defaults to open, which is what every
+   * wall was before the server said otherwise.
    */
   readonly acceptsGuests?: boolean
   /** The host's own words (spec 03), shown under the event name. Content, never translated. */
@@ -67,28 +68,29 @@ export function WallEmptyState({
   const text = useTranslations()
   const { locale } = useLocale()
   const day = startsAt === null ? null : formatDay(startsAt, locale)
-  const invites = acceptsGuests
-  const shown = invites ? join : null
+  const shown = join
   const host = shown === null ? null : joinHost(shown.url)
   /**
    * The line under the name. "The first photos will arrive soon" is the empty wall's, and on an
    * evening held for its reveal it is wrong twice (spec 23b): photographs have arrived and wait, or
    * none has and none will show before the hour. So the held wall says nothing above the count when
-   * photographs wait, and its own sentence when none does. A closed evening keeps its thanks.
+   * photographs wait, and its own sentence when none does.
    */
   /**
    * The empty wall's own sentence stays for a screen reader and for the language probe, but the room
-   * does not read it: the carton and the QR already say it (spec 42, 2.5). The closed thanks and the
+   * does not read it: the carton and the QR already say it (spec 42, 2.5). The
    * reveal's sentences are the room's news, and stay on screen.
    */
-  const quiet = invites && reveal === null
-  const title = !invites
-    ? text.wall.emptyClosed
-    : reveal === null
+  const quiet = reveal === null
+  const title =
+    reveal === null
       ? text.wall.empty
       : (reveal.readyCount ?? 0) > 0
         ? null
         : text.reveal.wallDeveloping
+
+  // A closed evening is thanked, not invited, whatever else waits (MUR-3, front audit #5).
+  if (!acceptsGuests) return <WallEndScreen eventName={eventName} startsAt={startsAt} />
 
   return (
     <section className={styles['empty']} data-testid="wall-empty">

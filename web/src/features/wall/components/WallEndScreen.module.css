@@ -1,0 +1,79 @@
+/**
+ * The closed evening's last screen (front audit #5): the welcome carton's other half, centred on the
+ * event's own ground. It keeps the welcome carton's frame, for the same reason: on an ambiance that
+ * photographs its ground (Noces) the ink is held at the wall's 7:1 on `--surface-base` only, never on
+ * the photograph behind it (`tokens.contrast.test.ts`). Nothing on it is under `--text-xl`.
+ */
+.end {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--wall-safe);
+  /* ADR 0010: the ambiance's ground, which is the base colour unless it photographs one. */
+  background: var(--wall-ground);
+}
+
+.carton {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-5);
+  max-inline-size: 80%;
+  padding: calc(var(--space-10) * 1.6) var(--space-10);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-base);
+  box-shadow: var(--shadow-lg);
+  color: var(--text-primary);
+  text-align: center;
+}
+
+/* The thin inner frame, in the accent, as on the welcome carton. */
+.carton::before {
+  content: '';
+  position: absolute;
+  inset: var(--space-2);
+  border: 1px solid color-mix(in oklch, var(--accent) 35%, transparent);
+  border-radius: var(--radius-md);
+  pointer-events: none;
+}
+
+.name {
+  margin: 0;
+  font-family: var(--font-carton);
+  font-weight: var(--font-carton-weight);
+  font-size: calc(var(--text-display) * 1.7);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+  color: var(--text-primary);
+}
+
+.date {
+  margin: 0;
+  font-family: var(--font-carton);
+  font-size: var(--text-xl);
+  line-height: var(--leading-snug);
+  color: var(--text-primary);
+}
+
+.thanks {
+  margin: 0;
+  font-family: var(--font-carton);
+  font-size: var(--text-xl);
+  line-height: var(--leading-snug);
+  color: var(--text-secondary);
+}
+
+/* Under a full-HD screen (as the welcome carton): a step smaller and less air, so a long name on two
+   lines still sits inside the safe area at 1280x720 (front audit). */
+@media (max-width: 1500px) {
+  .carton {
+    padding-block: calc(var(--space-10) * 1.1);
+  }
+
+  .name {
+    font-size: calc(var(--text-display) * 1.3);
+  }
+}

@@ -32,6 +32,14 @@ describe('WallAnnouncementCard', () => {
     expect(container.querySelector('[aria-hidden="true"]')).toHaveTextContent('Le gâteau arrive')
   })
 
+  it('wears the carton: the Annonce eyebrow above the sentence and an ornament under it, all hidden from the tree', () => {
+    const { container } = mount()
+    const visible = container.querySelector('[aria-hidden="true"]')
+
+    expect(visible).toHaveTextContent(fr.carton.eyebrowAnnouncement)
+    expect(visible?.querySelector('[data-ornament]')).not.toBeNull()
+  })
+
   it('enters with a fade, unless the browser asks for no motion', () => {
     const { container, unmount } = mount()
     expect(container.firstElementChild).toHaveClass(styles['enters'] ?? 'enters')

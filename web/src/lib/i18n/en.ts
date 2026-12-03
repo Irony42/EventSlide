@@ -4681,5 +4681,8 @@ export const en: UiText = {
     scanPrompt: 'Scan, snap, send',
     guestbookPrompt: (eventName: string) => `A few words for ${eventName}?`,
     sealReplied: 'Reply recorded',
+    eyebrowThanks: 'Thank you',
+    eyebrowAnnouncement: 'Announcement',
+    sealClosed: 'Evening over',
   },
 }

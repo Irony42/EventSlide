@@ -314,19 +314,20 @@
 /**
  * Collage: a grid that grows.
  *
- * Auto-placed in DOM order across a fixed 4x3, so a cell keeps its position for the
- * whole evening and the growth appends rather than reflows. `align-content: start` is
- * what makes a half-full grid read as a composition in progress instead of as a grid
- * with holes in the middle of it.
+ * Auto-placed in DOM order across a grid of at most 4x3 sized to the photographs the wall holds
+ * (`collageGrid`), so a cell keeps its position for the whole evening and the growth appends
+ * rather than reflows. The rows share the whole height: a half-full grid reads as a composition in
+ * progress whose cells are already the size they will keep.
  */
 .collage {
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  grid-auto-rows: calc((100% - var(--space-2) * 2) / 3);
+  /* The grid is sized to the photographs it holds (`collageGrid`), so the rows share the whole height
+     and a wall of six is two full rows, not a strip with 40 % of the screen empty (front audit #9). */
+  grid-template-columns: repeat(var(--collage-columns, 4), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--collage-rows, 3), minmax(0, 1fr));
   gap: var(--space-2);
-  align-content: start;
   padding: var(--wall-safe);
   /* Below the challenge banner while there is one (spec 10); nothing otherwise. */
   padding-block-start: calc(var(--wall-safe) + var(--wall-chrome-block-start));
@@ -502,8 +503,13 @@
 .split {
   position: absolute;
   inset: 0;
+  /* A size container, so a photograph can be capped by the pane's real height (`cqb`) while the pane
+     itself is as tall as its photograph and its caption and is centred as one piece. */
+  container-type: size;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
+  /* One definite row, the height of the screen inside its padding: the panes have something to fill. */
+  grid-template-rows: minmax(0, 1fr);
   gap: var(--space-4);
   padding: var(--wall-safe);
   /* Below the challenge banner while there is one (spec 10); nothing otherwise. */
@@ -515,13 +521,17 @@
 .pane {
   margin: 0;
   display: grid;
-  grid-template-rows: 1fr auto;
+  grid-template-rows: auto auto;
+  align-content: center;
   gap: var(--space-3);
   justify-items: center;
   min-inline-size: 0;
   min-block-size: 0;
 }
 
+/* The window is as tall as its photograph, so the caption is attached to it and the pair is centred
+   in the pane: a landscape shot used to float mid-pane with its caption a hundred pixels under it
+   (front audit). */
 .paneWindow {
   display: grid;
   place-items: center;
@@ -534,7 +544,12 @@
    portrait phone shot is a portrait box centred in its half, never a filled frame. */
 .paneImage {
   max-inline-size: 100%;
-  max-block-size: 100%;
+  /* The pane minus its safe area, the challenge banner and a caption's row: a portrait shot never
+     pushes its caption off the screen. */
+  max-block-size: calc(
+    100cqb - 2 * var(--wall-safe) - var(--wall-chrome-block-start) - var(--space-10) -
+      var(--space-4)
+  );
   inline-size: auto;
   block-size: auto;
   object-fit: contain;
@@ -601,8 +616,8 @@
    words at the host's largest scale, or on a 720p wall at scale 1. Placed explicitly, so the
    photographs flow around it. */
 .collageInvite {
-  grid-column: 4;
-  grid-row: 1 / span 3;
+  grid-column: -2 / -1;
+  grid-row: 1 / -1;
 }
 
 /* A fourth column, as wide as the print it holds, so the three photographs share the rest. */

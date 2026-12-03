@@ -134,6 +134,15 @@ describe('the invitation inside the layouts', () => {
     expect(classesOf(screen.getByTestId('wall-invite'))).toContain(cls(styles, 'collageInvite'))
   })
 
+  it('gives the invitation a column of its own beside the photographs, whatever their rows (front audit #9)', () => {
+    const { container } = renderWith('collage', { items: somePhotos(6), generation: 5 })
+
+    const stage = container.firstElementChild as HTMLElement
+    // Six photographs share three columns and two rows; the invitation is the fourth column.
+    expect(stage.style.getPropertyValue('--collage-columns')).toBe('4')
+    expect(stage.style.getPropertyValue('--collage-rows')).toBe('2')
+  })
+
   it('shows the collage’s invitation from its first photograph on', () => {
     renderWith('collage', { generation: 0 })
 

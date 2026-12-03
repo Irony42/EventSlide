@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import { fr } from '../../../lib/i18n/fr'
+import { WallEndScreen } from './WallEndScreen'
+
+describe('WallEndScreen', () => {
+  it('thanks the room under the event name, with a heart seal and the Merci eyebrow', () => {
+    render(<WallEndScreen eventName="Camille & Sacha" />)
+
+    const screenEl = screen.getByTestId('wall-empty')
+    expect(screen.getByRole('heading', { name: 'Camille & Sacha' })).toBeVisible()
+    expect(within(screenEl).getByText(fr.carton.eyebrowThanks)).toBeVisible()
+    expect(within(screenEl).getByRole('img', { name: fr.carton.sealClosed })).toBeVisible()
+    expect(screen.getByTestId('wall-empty-title')).toHaveTextContent(fr.wall.emptyClosed)
+    expect(screenEl.querySelector('[data-ornament]')).not.toBeNull()
+  })
+
+  it('invites nobody: no QR, no code, no welcome', () => {
+    render(<WallEndScreen eventName="Camille & Sacha" />)
+
+    expect(screen.queryByTestId('wall-join')).toBeNull()
+    expect(screen.queryByText(fr.carton.eyebrowWelcome)).toBeNull()
+    expect(screen.queryByText(fr.carton.scanPrompt)).toBeNull()
+    expect(screen.queryByText(fr.carton.eyebrowShare)).toBeNull()
+  })
+
+  it('prints the day when the host gave a start, and nothing in its place when not', () => {
+    const { rerender } = render(
+      <WallEndScreen eventName="Camille & Sacha" startsAt="2026-12-12T12:00:00.000Z" />,
+    )
+
+    expect(screen.getByTestId('wall-empty-date')).toHaveTextContent('12 décembre 2026')
+
+    rerender(<WallEndScreen eventName="Camille & Sacha" />)
+
+    expect(screen.queryByTestId('wall-empty-date')).toBeNull()
+  })
+})
