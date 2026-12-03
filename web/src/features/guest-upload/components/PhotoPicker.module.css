@@ -39,3 +39,10 @@
 .picker .tile:focus-within:not(:has(:focus-visible)) {
   box-shadow: none;
 }
+
+/* A long word (German at 200 % text) breaks rather than pushes the page wider. */
+.picker .tile {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  text-align: start;
+}

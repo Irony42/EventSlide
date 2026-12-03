@@ -1,4 +1,5 @@
 .roll {
+  overflow-wrap: anywhere;
   align-self: stretch;
   align-items: center;
   text-align: center;
