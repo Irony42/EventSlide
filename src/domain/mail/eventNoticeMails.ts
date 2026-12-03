@@ -11,7 +11,7 @@ import type { OutgoingMail } from './outgoingMail'
  * - **A5**, the wall closes within a day (the end of the space's opening time);
  * - **A6**, somebody accepted the invitation to co-organise or moderate the event.
  *
- * Plain text, five languages, **one link**, and a last line without a link saying where the family is switched off. Figures,
+ * Plain text, seven languages, **one link**, and a last line without a link saying where the family is switched off. Figures,
  * the event's name (folded to one line) and, for A6, the name the person gave themselves or the address the inviter typed:
  * never the content of an album.
  *
@@ -222,6 +222,77 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     acceptedSubject: (name) => `Un invito per «${name}» è stato accettato`,
     open: 'La console:',
     footer: 'Per non ricevere più queste e-mail: menu dell’account, Sicurezza ed e-mail.',
+  },
+  nl: {
+    greeting: 'Hallo,',
+    job: {
+      archive: {
+        done: (name) => `Het archief van “${name}” is klaar.`,
+        failed: (name) =>
+          `Het archief van “${name}” kon niet worden gemaakt; probeer het opnieuw vanaf de pagina.`,
+      },
+      book: {
+        done: (name) => `Het fotoboek van “${name}” is klaar.`,
+        failed: (name) =>
+          `Het fotoboek van “${name}” kon niet worden gemaakt; probeer het opnieuw vanaf de pagina.`,
+      },
+      reel: {
+        done: (name) => `De videomontage van “${name}” is klaar.`,
+        failed: (name) =>
+          `De videomontage van “${name}” kon niet worden gemaakt; probeer het opnieuw vanaf de pagina.`,
+      },
+    },
+    closedLead: (name) => `“${name}” is afgelopen`,
+    photos: (n) => `${n} ${plural(n, 'foto', 'foto’s')}`,
+    videos: (n) => `${n} ${plural(n, 'video', 'video’s')}`,
+    messages: (n) => `${n} ${plural(n, 'bericht', 'berichten')} in het gastenboek`,
+    closedTail: 'Het album, het fotoboek en de videomontage staan in de console.',
+    deleteOn: (date) => `Het album wordt op ${date} verwijderd.`,
+    windowSubject: (name) => `Het scherm van “${name}” sluit binnenkort`,
+    windowBody: (name, date) =>
+      `Het scherm van “${name}” sluit op ${date} (einde van de openingsduur van je omgeving). Gasten kunnen dan geen foto’s meer sturen; het album blijft bestaan.`,
+    accepted: {
+      moderator: (who, name) =>
+        `${who} heeft de uitnodiging om “${name}” te modereren geaccepteerd.`,
+    },
+    acceptedSubject: (name) => `Een uitnodiging voor “${name}” is geaccepteerd`,
+    open: 'De console:',
+    footer: 'Om deze e-mails niet meer te ontvangen: accountmenu, Beveiliging en e-mails.',
+  },
+  pt: {
+    greeting: 'Olá,',
+    job: {
+      archive: {
+        done: (name) => `O arquivo de “${name}” está pronto.`,
+        failed: (name) =>
+          `Não foi possível criar o arquivo de “${name}”; tente de novo pela página.`,
+      },
+      book: {
+        done: (name) => `O fotolivro de “${name}” está pronto.`,
+        failed: (name) =>
+          `Não foi possível criar o fotolivro de “${name}”; tente de novo pela página.`,
+      },
+      reel: {
+        done: (name) => `O vídeo de melhores momentos de “${name}” está pronto.`,
+        failed: (name) =>
+          `Não foi possível criar o vídeo de melhores momentos de “${name}”; tente de novo pela página.`,
+      },
+    },
+    closedLead: (name) => `“${name}” terminou`,
+    photos: (n) => `${n} ${plural(n, 'foto', 'fotos')}`,
+    videos: (n) => `${n} ${plural(n, 'vídeo', 'vídeos')}`,
+    messages: (n) => `${n} ${plural(n, 'mensagem', 'mensagens')} no livro de recados`,
+    closedTail: 'O álbum, o fotolivro e o vídeo estão no console.',
+    deleteOn: (date) => `O álbum será excluído em ${date}.`,
+    windowSubject: (name) => `O telão de “${name}” fecha em breve`,
+    windowBody: (name, date) =>
+      `O telão de “${name}” fechará em ${date} (fim do período de abertura do seu espaço). Os convidados não poderão mais enviar fotos; o álbum continua.`,
+    accepted: {
+      moderator: (who, name) => `${who} aceitou moderar “${name}”.`,
+    },
+    acceptedSubject: (name) => `Um convite para “${name}” foi aceito`,
+    open: 'O console:',
+    footer: 'Para deixar de receber estes e-mails: menu da conta, Segurança e e-mails.',
   },
 }
 

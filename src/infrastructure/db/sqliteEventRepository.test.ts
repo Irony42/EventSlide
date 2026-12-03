@@ -1035,7 +1035,7 @@ describe('SqliteEventRepository', () => {
       // they chose, and nothing anywhere says why.
       await repo.save(anEvent({ id: 'evt-1' }))
       db.prepare(`UPDATE events SET settings = ? WHERE id = ?`).run(
-        json({ wallLanguage: 'pt' }),
+        json({ wallLanguage: 'pl' }),
         'evt-1',
       )
 

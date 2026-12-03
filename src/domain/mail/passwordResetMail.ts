@@ -4,7 +4,7 @@ import type { OutgoingMail } from './outgoingMail'
 
 /**
  * The message that carries a password-reset link (docs/ROADMAP.md §10.3; free plan G2-08,
- * paid plan P3-09), in the five languages the product speaks.
+ * paid plan P3-09), in the seven languages the product speaks.
  *
  * **Plain text only.** A reset mail is a credential in transit, and an HTML part is a
  * surface: a remote image is a request that tells a stranger when the mail was opened, a
@@ -121,6 +121,40 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
       ].join('\n'),
       after: [
         'Se non è stato lei a chiederlo, ignori questo messaggio: la password attuale resta valida e nessuno può cambiarla senza questo link.',
+        '',
+        'EventSlide',
+      ].join('\n'),
+    }),
+  },
+  nl: {
+    subject: 'Je EventSlide-wachtwoord opnieuw instellen',
+    body: (minutes) => ({
+      before: [
+        'Hallo,',
+        '',
+        'Er is gevraagd om het wachtwoord van het EventSlide-account met dit e-mailadres opnieuw in te stellen.',
+        '',
+        `Om een nieuw wachtwoord te kiezen, open je deze link binnen de komende ${minutes} minuten. Hij kan maar één keer worden gebruikt:`,
+      ].join('\n'),
+      after: [
+        'Heb jij dit niet aangevraagd? Negeer dan dit bericht: je huidige wachtwoord blijft gewoon geldig en niemand kan het wijzigen zonder deze link.',
+        '',
+        'EventSlide',
+      ].join('\n'),
+    }),
+  },
+  pt: {
+    subject: 'Redefinir sua senha do EventSlide',
+    body: (minutes) => ({
+      before: [
+        'Olá,',
+        '',
+        'Foi pedida a redefinição da senha da conta do EventSlide associada a este endereço.',
+        '',
+        `Para escolher uma nova senha, abra este link nos próximos ${minutes} minutos. Ele só pode ser usado uma vez:`,
+      ].join('\n'),
+      after: [
+        'Se não foi você quem pediu, ignore esta mensagem: sua senha atual continua valendo e ninguém consegue alterá-la sem este link.',
         '',
         'EventSlide',
       ].join('\n'),

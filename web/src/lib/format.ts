@@ -56,7 +56,7 @@ export const formatBytes = (bytes: number, locale: Locale): string => {
   }
 
   // `style: 'unit'` rather than a number and a string joined by hand: French counts
-  // octets (`o`, `ko`, `Mo`) and the other four count bytes, and this module holds no
+  // octets (`o`, `ko`, `Mo`) and the other six count bytes, and this module holds no
   // table of five vocabularies it would have to keep true.
   const formatted = new Intl.NumberFormat(locale, {
     style: 'unit',
@@ -68,7 +68,7 @@ export const formatBytes = (bytes: number, locale: Locale): string => {
 
   /**
    * The one thing `Intl` will not promise. CLDR puts an ordinary, breakable space before
-   * the unit in four of the five, so "2,4 MB" in a narrow meter can wrap away from its
+   * the unit in six of the seven, so "2,4 MB" in a narrow meter can wrap away from its
    * figure — the defect the hand-built `NO_BREAK_SPACE` existed to prevent.
    *
    * Safe as a blanket substitution because a plain space is the only place one can appear:

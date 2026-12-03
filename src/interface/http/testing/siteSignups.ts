@@ -14,7 +14,7 @@ export interface SeededSignup {
   readonly clientName?: string
   readonly note?: string
   readonly eventDate?: string
-  readonly locale?: 'fr' | 'en' | 'de' | 'es' | 'it'
+  readonly locale?: 'fr' | 'en' | 'de' | 'es' | 'it' | 'nl' | 'pt'
   /** When the form was sent; the confirmation follows a minute later. Default: the harness clock. */
   readonly at?: Date
   /** Leave it `unconfirmed`: an unproven address, which an operator must never reach. */

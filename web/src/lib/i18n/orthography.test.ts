@@ -5,7 +5,7 @@ import { FORBIDDEN, ORTHOGRAPHY, repertoireFor } from './testing/orthography'
 import { walkTable, type Rendered } from './testing/walkTable'
 
 /**
- * The accent rule, for five languages instead of one.
+ * The accent rule, for seven languages instead of one.
  *
  * French copy in this repository has always carried correct accents because whoever
  * wrote it cared, and that is exactly the guarantee that does not survive being
@@ -152,7 +152,7 @@ describe('es', () => {
   })
 })
 
-describe('the other four', () => {
+describe('the other six', () => {
   it.each(SUPPORTED_LOCALES.filter((locale) => locale !== 'es'))(
     '%s does not borrow Spanish inverted punctuation',
     (locale) => {

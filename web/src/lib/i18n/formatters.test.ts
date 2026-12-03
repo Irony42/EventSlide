@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { formattersFor } from './formatters'
+import { SUPPORTED_LOCALES } from './locale'
 
 /**
- * The three things a template literal gets wrong in at least one of the five languages.
+ * The three things a template literal gets wrong in at least one of the seven languages.
  *
  * Nothing here pins a sentence. What is pinned is that the formatters are `Intl` and not
  * a hand-written rule, because a hand-written rule is what was there before and it was
@@ -23,7 +24,7 @@ describe('counting', () => {
   })
 
   it('agrees the singular at one in every language', () => {
-    for (const locale of ['fr', 'de', 'en', 'es', 'it'] as const) {
+    for (const locale of SUPPORTED_LOCALES) {
       expect(formattersFor(locale).count(1, { one: 'one', other: 'other' })).toBe('one')
     }
   })

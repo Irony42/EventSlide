@@ -577,7 +577,7 @@ describe('the wall language', () => {
     // The type says `EventLanguage`, so this can only arrive from outside the build — a
     // hand-edited settings blob, or another program writing the column. Storing it would
     // put a projector on a language nothing can render, silently.
-    const result = EventSettings.create({ wallLanguage: 'pt' as 'fr' })
+    const result = EventSettings.create({ wallLanguage: 'pl' as 'fr' })
 
     expect(result.ok).toBe(false)
     expect(!result.ok && result.error.code).toBe('eventSettings.wallLanguageInvalid')
@@ -590,7 +590,7 @@ describe('the wall language', () => {
     // event; it is a value no version of this product ever wrote.
     const result = EventSettings.restore({
       ...EventSettings.default().toProps(),
-      wallLanguage: 'pt' as 'fr',
+      wallLanguage: 'pl' as 'fr',
     })
 
     expect(result.ok).toBe(false)

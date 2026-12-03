@@ -192,6 +192,62 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     contestByReply: 'Per contestare questa decisione, risponda a questo messaggio.',
     contestByWriting: 'Per contestare questa decisione, scriva all’operatore di questo server.',
   },
+  nl: {
+    subject: {
+      photo: (n) => `Er is een foto verwijderd uit “${n}”`,
+      guestbook: (n) => `Er is een bericht verwijderd uit “${n}”`,
+      event: (n) => `Het evenement “${n}” is verwijderd`,
+      clientSuspended: (n) => `De omgeving “${n}” is opgeschort`,
+      clientResumed: (n) => `De omgeving “${n}” is hersteld`,
+      clientOffboarded: (n) => `De omgeving “${n}” is gesloten`,
+    },
+    greeting: 'Hallo,',
+    photo: (name) =>
+      `Een foto van het evenement “${name}” is verwijderd door de beheerder van deze server.`,
+    guestbook: (name) =>
+      `Een bericht uit het gastenboek van het evenement “${name}” is verwijderd door de beheerder van deze server.`,
+    event: (name) =>
+      `Het evenement “${name}” is verwijderd door de beheerder van deze server: het is niet meer bereikbaar.`,
+    suspended: (name) =>
+      `De omgeving “${name}” is opgeschort door de beheerder van deze server: je gasten komen er niet meer in en jij kunt hem lezen maar niet wijzigen.`,
+    resumed: (name) => `De opschorting van de omgeving “${name}” is opgeheven: alles werkt weer.`,
+    offboarded: (name) =>
+      `De omgeving “${name}” is gesloten door de beheerder van deze server: je lopende evenementen zijn afgelopen.`,
+    on: (date) => `Op ${date}.`,
+    purgeOn: (date) =>
+      `Je albums worden op ${date} verwijderd. Download vóór die datum wat je wilt bewaren.`,
+    reason: 'Reden:',
+    contestByReply: 'Wil je deze beslissing aanvechten? Antwoord dan op dit bericht.',
+    contestByWriting:
+      'Wil je deze beslissing aanvechten? Schrijf dan naar de beheerder van deze server.',
+  },
+  pt: {
+    subject: {
+      photo: (n) => `Uma foto foi removida de “${n}”`,
+      guestbook: (n) => `Uma mensagem foi removida de “${n}”`,
+      event: (n) => `O evento “${n}” foi removido`,
+      clientSuspended: (n) => `O espaço “${n}” está suspenso`,
+      clientResumed: (n) => `O espaço “${n}” foi restabelecido`,
+      clientOffboarded: (n) => `O espaço “${n}” foi encerrado`,
+    },
+    greeting: 'Olá,',
+    photo: (name) => `Uma foto do evento “${name}” foi removida pelo operador deste servidor.`,
+    guestbook: (name) =>
+      `Uma mensagem do livro de recados do evento “${name}” foi removida pelo operador deste servidor.`,
+    event: (name) =>
+      `O evento “${name}” foi removido pelo operador deste servidor: ele não está mais acessível.`,
+    suspended: (name) =>
+      `O espaço “${name}” foi suspenso pelo operador deste servidor: seus convidados não conseguem mais acessá-lo e você pode lê-lo, mas não alterá-lo.`,
+    resumed: (name) => `A suspensão do espaço “${name}” foi encerrada: tudo funciona de novo.`,
+    offboarded: (name) =>
+      `O espaço “${name}” foi encerrado pelo operador deste servidor: seus eventos em andamento terminaram.`,
+    on: (date) => `Em ${date}.`,
+    purgeOn: (date) =>
+      `Seus álbuns serão excluídos em ${date}. Baixe o que você quiser guardar antes dessa data.`,
+    reason: 'Motivo:',
+    contestByReply: 'Para contestar esta decisão, responda a esta mensagem.',
+    contestByWriting: 'Para contestar esta decisão, escreva para o operador deste servidor.',
+  },
 }
 
 const dayIn = (locale: ClientLocale, at: Date): string =>

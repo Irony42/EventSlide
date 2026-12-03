@@ -36,7 +36,7 @@ describe('renderReply', () => {
     },
   )
 
-  it('gives the five languages five different wordings', () => {
+  it('gives the seven languages seven different wordings', () => {
     for (const reason of PLAIN_REASONS) {
       const texts = new Set(EVENT_LANGUAGES.map((language) => renderReply({ reason }, language)))
       expect(texts.size, reason).toBe(EVENT_LANGUAGES.length)
@@ -234,6 +234,8 @@ describe('the bot names its commands in the language of the reply', () => {
     de: { bind: '/feier', forget: '/vergessen' },
     es: { bind: '/evento', forget: '/olvidar' },
     it: { bind: '/evento', forget: '/dimentica' },
+    nl: { bind: '/feest', forget: '/vergeten' },
+    pt: { bind: '/festa', forget: '/esquecer' },
   } as const
 
   it.each(EVENT_LANGUAGES)('says %s commands, and no other language’s', (language) => {

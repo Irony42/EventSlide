@@ -65,13 +65,21 @@ describe('telegramBringUp', () => {
     expect(calls).toEqual(['worker:start', 'poller:start'])
   })
 
-  it('registers the command menu in five languages once the bot answers', async () => {
+  it('registers the command menu in seven languages once the bot answers', async () => {
     const { bringUp } = build()
 
     bringUp.start()
-    await until(() => server.menus().length === 5)
+    await until(() => server.menus().length === 7)
 
-    expect(server.menus().map((menu) => menu.language)).toEqual([null, 'fr', 'de', 'es', 'it'])
+    expect(server.menus().map((menu) => menu.language)).toEqual([
+      null,
+      'fr',
+      'de',
+      'es',
+      'it',
+      'nl',
+      'pt',
+    ])
     expect(server.menus()[0]?.commands).toEqual(['event', 'forget', 'privacy'])
     expect(server.menus()[1]?.commands).toEqual(['soiree', 'oublier', 'confidentialite'])
   })
@@ -87,7 +95,7 @@ describe('telegramBringUp', () => {
 
     expect(bringUp.state).toBe('ready')
     expect(JSON.stringify(logger.lines)).not.toContain(TOKEN)
-    await until(() => server.menus().length === 5)
+    await until(() => server.menus().length === 7)
   })
 
   it('does not warn about a menu it was stopped in the middle of', async () => {

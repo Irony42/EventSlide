@@ -7,7 +7,7 @@ import type { OutgoingMail } from './outgoingMail'
 /**
  * R2 to R5 (spec 32, section 3.1): the notices of the replies' family. **Figures only** (`RsvpFigures`, a projection
  * with no nominative field), the host's own menu labels, the event's name folded to one line, **one link**, and a last
- * line, without a link, saying where the family is switched off. Plain text, five languages.
+ * line, without a link, saying where the family is switched off. Plain text, seven languages.
  *
  * - R2, the daily summary an owner ticked for an event;
  * - R3, three days before the replies' deadline, while households have not answered;
@@ -201,6 +201,67 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     open: 'Le risposte:',
     openUnanswered: 'I nuclei senza risposta:',
     footer: 'Per non ricevere più queste e-mail: menu dell’account, Sicurezza ed e-mail.',
+  },
+  nl: {
+    greeting: 'Hallo,',
+    yes: 'ja',
+    maybe: 'misschien',
+    no: 'nee',
+    waitlist: 'op de wachtlijst',
+    adults: (n) => `${n} ${plural(n, 'volwassene', 'volwassenen')}`,
+    kids: (n) => `${n} ${plural(n, 'kind', 'kinderen')}`,
+    unanswered: (n) => `${n} ${plural(n, 'huishouden', 'huishoudens')} zonder antwoord`,
+    diets: (n) => `${n} ${plural(n, 'dieetwens', 'dieetwensen')} gemeld`,
+    menus: 'Menu’s:',
+    overall: 'In totaal:',
+    changed: (n) =>
+      `${n} ${plural(n, 'nieuw of gewijzigd antwoord', 'nieuwe of gewijzigde antwoorden')}.`,
+    pendingNotes: (n) =>
+      `${n} ${plural(n, 'bericht van een afwezige wacht', 'berichten van afwezigen wachten')} op jouw goedkeuring.`,
+    digestSubject: (name, n) => `${n} ${plural(n, 'antwoord', 'antwoorden')} erbij voor “${name}”`,
+    deadlineSubject: (name) => `Antwoorden op “${name}”: de uiterste datum komt eraan`,
+    deadlineBody: (name, unanswered, date) =>
+      `${unanswered} voor “${name}”; de uiterste datum is ${date}.`,
+    stoppedSubject: (name) => `De antwoorden op “${name}” zijn gesloten`,
+    stoppedBody: (name) =>
+      `De uiterste datum is verstreken, de antwoorden op “${name}” zijn gesloten. Het overzicht:`,
+    fullSubject: (name) => `“${name}”: vol`,
+    fullBody: (capacity) =>
+      `Alle ${capacity} plaatsen zijn bezet; nieuwe antwoorden komen op de wachtlijst.`,
+    open: 'De antwoorden:',
+    openUnanswered: 'De huishoudens zonder antwoord:',
+    footer: 'Om deze e-mails niet meer te ontvangen: accountmenu, Beveiliging en e-mails.',
+  },
+  pt: {
+    greeting: 'Olá,',
+    yes: 'sim',
+    maybe: 'talvez',
+    no: 'não',
+    waitlist: 'na lista de espera',
+    adults: (n) => `${n} ${plural(n, 'adulto', 'adultos')}`,
+    kids: (n) => `${n} ${plural(n, 'criança', 'crianças')}`,
+    unanswered: (n) => `${n} ${plural(n, 'família', 'famílias')} sem resposta`,
+    diets: (n) =>
+      `${n} ${plural(n, 'restrição alimentar informada', 'restrições alimentares informadas')}`,
+    menus: 'Cardápios:',
+    overall: 'No total:',
+    changed: (n) =>
+      `${n} ${plural(n, 'resposta nova ou alterada', 'respostas novas ou alteradas')}.`,
+    pendingNotes: (n) =>
+      `${n} ${plural(n, 'mensagem de um ausente aguarda', 'mensagens de ausentes aguardam')} a sua aprovação.`,
+    digestSubject: (name, n) =>
+      `${n} ${plural(n, 'resposta a mais', 'respostas a mais')} para “${name}”`,
+    deadlineSubject: (name) => `Respostas a “${name}”: o prazo está chegando`,
+    deadlineBody: (name, unanswered, date) =>
+      `${unanswered} para “${name}”; o prazo termina em ${date}.`,
+    stoppedSubject: (name) => `As respostas a “${name}” foram encerradas`,
+    stoppedBody: (name) => `O prazo acabou e as respostas a “${name}” foram encerradas. O resumo:`,
+    fullSubject: (name) => `“${name}”: lotado`,
+    fullBody: (capacity) =>
+      `Todas as ${capacity} vagas estão ocupadas; as novas respostas vão para a lista de espera.`,
+    open: 'As respostas:',
+    openUnanswered: 'As famílias sem resposta:',
+    footer: 'Para deixar de receber estes e-mails: menu da conta, Segurança e e-mails.',
   },
 }
 

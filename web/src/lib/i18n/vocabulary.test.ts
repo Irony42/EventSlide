@@ -59,6 +59,16 @@ const RETIRED: Readonly<Record<Locale, readonly [RegExp, string][]>> = {
     [/codice di accesso/iu, 'Codice di accesso: the code is "Codice della serata" on both sides'],
     [/kraft/iu, 'Kraft: the default colour is the ambiance’s own, not a paper'],
   ],
+  nl: [
+    [/galerij/iu, 'galerij: the live event is "het feest", and after it comes "het album"'],
+    [/toegangscode/iu, 'Toegangscode: the code is "Feestcode" on both sides'],
+    [/kraft/iu, 'Kraft: the default colour is the ambiance’s own, not a paper'],
+  ],
+  pt: [
+    [/galeria/iu, 'galeria: the live event is "a festa", and after it comes "o álbum"'],
+    [/c[oó]digo de acesso/iu, 'Código de acesso: the code is "Código da festa" on both sides'],
+    [/kraft/iu, 'Kraft: the default colour is the ambiance’s own, not a paper'],
+  ],
 }
 
 describe.each(SUPPORTED_LOCALES)('%s', (locale) => {

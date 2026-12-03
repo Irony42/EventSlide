@@ -9,7 +9,7 @@ import { TRANSLATIONS } from '../../lib/i18n/translations'
  * the console checks nothing but "is this whole days", and a sentence that printed a bound would be
  * a copy of the server's rule that stays true only until somebody changes it there. The four
  * sentences that talk about the window (the field's label and hint, the introduction, and the
- * refusal) are held digit-free in all five languages, so a bound cannot creep back in as copy.
+ * refusal) are held digit-free in all seven languages, so a bound cannot creep back in as copy.
  *
  * Not the confirmation, which names the number of days the operator typed: that one is *their*
  * number, and it is a parameter.
@@ -42,6 +42,8 @@ describe('what the console says about the window of an offboarding', () => {
         de: /spätestens/iu,
         es: /como muy tarde/iu,
         it: /al più tardi/iu,
+        nl: /uiterlijk/iu,
+        pt: /no máximo/iu,
       }
       const text = TRANSLATIONS[locale]
       const sentences = {

@@ -11,13 +11,13 @@
  */
 
 /**
- * The five, in the order the picker shows them.
+ * The seven, in the order the picker shows them.
  *
- * French first because it is the default; the other four alphabetically by their own
+ * French first because it is the default; the other six alphabetically by their own
  * name, which is the order a guest scanning the list reads them in — not by ISO code,
  * which would put German before English for no reason a guest could see.
  */
-export const SUPPORTED_LOCALES = ['fr', 'de', 'en', 'es', 'it'] as const
+export const SUPPORTED_LOCALES = ['fr', 'de', 'en', 'es', 'it', 'nl', 'pt'] as const
 
 export type Locale = (typeof SUPPORTED_LOCALES)[number]
 
@@ -34,7 +34,7 @@ export const DEFAULT_LOCALE = 'fr' satisfies Locale
  * **Not zod, deliberately, and please do not "fix" it back.** CLAUDE.md §3.3 is written
  * about `req.body`, `req.query`, `req.params`, env vars and SSE payloads: open-ended
  * shapes crossing a server boundary, where a schema earns its keep. This is membership
- * in a five-element frozen tuple. `web/src/lib/http.ts` (`isApiErrorBody`) and
+ * in a seven-element frozen tuple. `web/src/lib/http.ts` (`isApiErrorBody`) and
  * `web/src/lib/guestSession.ts` already narrow by hand for the same reason, so the
  * hand-written guard *is* this app's pattern on the client side.
  *
@@ -70,6 +70,8 @@ export const LOCALE_NAMES: Readonly<Record<Locale, string>> = {
   en: 'English',
   es: 'Español',
   it: 'Italiano',
+  nl: 'Nederlands',
+  pt: 'Português',
 }
 
 /**

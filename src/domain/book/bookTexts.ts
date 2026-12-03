@@ -221,6 +221,88 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
         : `${n} messaggi vocali non possono far parte di un libro`,
     mission: (prompt) => `Missione: ${prompt}`,
   },
+  nl: {
+    createdWith: 'Album gemaakt met EventSlide',
+    videosNotIncluded: (n) =>
+      n === 1
+        ? '1 video van dit feest staat niet in dit boek'
+        : `${n} video’s van dit feest staan niet in dit boek`,
+    moments: {
+      morning: { title: 'De ochtend', inline: '’s ochtends' },
+      afternoon: { title: 'De middag', inline: '’s middags' },
+      evening: { title: 'De avond', inline: '’s avonds' },
+      night: { title: 'De nacht', inline: '’s nachts' },
+    },
+    weekdays: ['Zondag', 'Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'],
+    withDay: (weekday, inlineMoment) => `${weekday}, ${inlineMoment}`,
+    continued: (title) => `${title}, vervolg`,
+    timeRange: (from, to) => `van ${from} tot ${to}`,
+    photoCount: (n) => (n === 1 ? '1 foto' : `${n} foto’s`),
+    contents: 'Inhoud',
+    statsTitle: 'Het feest in cijfers',
+    statPhotos: 'gedeelde foto’s',
+    statPhotographers: 'fotografen',
+    statHearts: 'verstuurde hartjes',
+    statMessages: 'berichten in het gastenboek',
+    favourites: 'De favorieten',
+    guestbook: 'Het gastenboek',
+    thanksTo: (n) => `Bedankt aan onze ${n} fotografen`,
+    thanksAnonymous: (n) => `Bedankt aan de ${n} fotografen van het feest`,
+    extraMessages: (n) =>
+      n === 1
+        ? 'Nog 1 bericht uit het gastenboek staat in de export van het album'
+        : `Nog ${n} berichten uit het gastenboek staan in de export van het album`,
+    voicesNotIncluded: (n) =>
+      n === 1
+        ? 'Een spraakbericht kan niet in een boek staan'
+        : `${n} spraakberichten kunnen niet in een boek staan`,
+    mission: (prompt) => `Opdracht: ${prompt}`,
+  },
+  pt: {
+    createdWith: 'Álbum criado com EventSlide',
+    videosNotIncluded: (n) =>
+      n === 1
+        ? '1 vídeo desta festa não está neste livro'
+        : `${n} vídeos desta festa não estão neste livro`,
+    moments: {
+      morning: { title: 'A manhã', inline: 'de manhã' },
+      afternoon: { title: 'A tarde', inline: 'à tarde' },
+      evening: { title: 'A noite', inline: 'à noite' },
+      night: { title: 'A madrugada', inline: 'de madrugada' },
+    },
+    weekdays: [
+      'Domingo',
+      'Segunda-feira',
+      'Terça-feira',
+      'Quarta-feira',
+      'Quinta-feira',
+      'Sexta-feira',
+      'Sábado',
+    ],
+    withDay: (weekday, inlineMoment) => `${weekday}, ${inlineMoment}`,
+    continued: (title) => `${title}, continuação`,
+    timeRange: (from, to) => `das ${from} às ${to}`,
+    photoCount: (n) => (n === 1 ? '1 foto' : `${n} fotos`),
+    contents: 'Sumário',
+    statsTitle: 'A festa em números',
+    statPhotos: 'fotos compartilhadas',
+    statPhotographers: 'fotógrafos',
+    statHearts: 'corações enviados',
+    statMessages: 'mensagens no livro de recados',
+    favourites: 'Os favoritos',
+    guestbook: 'O livro de recados',
+    thanksTo: (n) => `Obrigado aos nossos ${n} fotógrafos`,
+    thanksAnonymous: (n) => `Obrigado aos ${n} fotógrafos da festa`,
+    extraMessages: (n) =>
+      n === 1
+        ? 'Mais 1 mensagem do livro de recados está na exportação do álbum'
+        : `Mais ${n} mensagens do livro de recados estão na exportação do álbum`,
+    voicesNotIncluded: (n) =>
+      n === 1
+        ? 'Uma mensagem de voz não pode fazer parte de um livro'
+        : `${n} mensagens de voz não podem fazer parte de um livro`,
+    mission: (prompt) => `Missão: ${prompt}`,
+  },
 }
 
 /** Every language of an event has a table; a language added to `EVENT_LANGUAGES` fails to compile here. */

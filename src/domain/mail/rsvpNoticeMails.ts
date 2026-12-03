@@ -94,6 +94,26 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
     open: 'Per scaricarla, apra:',
     noNames: 'Questo messaggio non contiene il nome di alcun ospite.',
   },
+  nl: {
+    subject: (name, date) => `De antwoorden op “${name}” worden op ${date} gewist`,
+    greeting: 'Hallo,',
+    body: (name, date, count) =>
+      `De antwoorden van je gasten op “${name}” (${count}) worden op ${date} gewist. ` +
+      'Download de lijst uiterlijk de dag ervoor.',
+    count: (replies) => `${replies} ${replies === 1 ? 'antwoord' : 'antwoorden'}`,
+    open: 'Om de lijst te downloaden, open je:',
+    noNames: 'Dit bericht bevat geen naam van een gast.',
+  },
+  pt: {
+    subject: (name, date) => `As respostas de “${name}” serão apagadas em ${date}`,
+    greeting: 'Olá,',
+    body: (name, date, count) =>
+      `As respostas dos seus convidados a “${name}” (${count}) serão apagadas em ${date}. ` +
+      'Baixe a lista até o dia anterior, no máximo.',
+    count: (replies) => `${replies} ${replies === 1 ? 'resposta' : 'respostas'}`,
+    open: 'Para baixá-la, abra:',
+    noNames: 'Esta mensagem não contém o nome de nenhum convidado.',
+  },
 }
 
 const dateIn = (locale: ClientLocale, at: Date): string =>

@@ -44,7 +44,7 @@ export const deadlineLabel = (day: string, locale: string): string => {
   }).format(new Date(Date.UTC(year, month - 1, date)))
 }
 
-/** One or other, the way all five languages of the product count: exactly one, or more (or none). */
+/** One or other, the way all seven languages of the product count: exactly one, or more (or none). */
 export const plural = (
   count: number,
   forms: { readonly one: string; readonly other: string },

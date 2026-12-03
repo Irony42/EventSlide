@@ -14,8 +14,8 @@
  * The arguments each phrase is called with.
  *
  * Numbers, and a spread of them, because the interesting thing about a counted phrase is
- * that it has more than one form: `0` and `1` are singular in French and plural in the
- * other four, `11` is the German *keine Ausnahme* that people expect to be special and
+ * that it has more than one form: `0` and `1` are singular in French and Portuguese and plural in the
+ * other five, `11` is the German *keine Ausnahme* that people expect to be special and
  * is not, and `1000` is where the thousands separator appears — a narrow no-break space
  * in French, a full stop in German and Italian. Every one of those is a different string
  * with different characters in it, and each has to be checked.

@@ -1,5 +1,5 @@
 /**
- * The command menu of the bot, in the five languages (spec 27): what Telegram shows when someone types "/" in a group.
+ * The command menu of the bot, in the seven languages (spec 27): what Telegram shows when someone types "/" in a group.
  *
  * The names are the aliases `parseCommand` accepts (`src/domain/channels/inboundMessage.ts`): English by default, and
  * the language's own for a client set to French, German, Spanish or Italian. Every alias works in every group whatever
@@ -63,6 +63,25 @@ export const BOT_COMMAND_MENUS: readonly BotCommandMenu[] = [
       },
       { command: 'dimentica', description: 'Cancellare le mie foto di questo evento' },
       { command: 'privacy', description: 'Cosa conserva il bot su di Lei' },
+    ],
+  },
+  {
+    languageCode: 'nl',
+    commands: [
+      {
+        command: 'feest',
+        description: 'Deze groep koppelen aan een feest (gevolgd door de code)',
+      },
+      { command: 'vergeten', description: 'Mijn foto’s van dit feest wissen' },
+      { command: 'privacybeleid', description: 'Wat de bot over jou bewaart' },
+    ],
+  },
+  {
+    languageCode: 'pt',
+    commands: [
+      { command: 'festa', description: 'Vincular este grupo a uma festa (seguido do código)' },
+      { command: 'esquecer', description: 'Apagar minhas fotos desta festa' },
+      { command: 'privacidade', description: 'O que o bot guarda sobre você' },
     ],
   },
 ]

@@ -50,7 +50,7 @@ describe('the message', () => {
 })
 
 describe('the words', () => {
-  it('are the browser’s language among the five, English for any other', () => {
+  it('are the browser’s language among the seven, English for any other', () => {
     expect(languageOf('fr-FR')).toBe('fr')
     expect(languageOf('DE')).toBe('de')
     expect(languageOf('es-MX')).toBe('es')

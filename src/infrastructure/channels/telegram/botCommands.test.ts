@@ -3,13 +3,15 @@ import { parseCommand } from '../../../domain/channels/inboundMessage'
 import { BOT_COMMAND_MENUS } from './botCommands'
 
 describe('the command menus', () => {
-  it('cover the default scope and the four languages', () => {
+  it('cover the default scope and the six languages', () => {
     expect(BOT_COMMAND_MENUS.map((menu) => menu.languageCode)).toEqual([
       null,
       'fr',
       'de',
       'es',
       'it',
+      'nl',
+      'pt',
     ])
   })
 

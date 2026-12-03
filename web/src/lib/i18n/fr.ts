@@ -54,7 +54,7 @@ import type {
  *
  * The ternaries this replaces were the English rule: `count === 1 ? singular : plural`
  * puts zero in the plural, and French puts zero in the singular — so every counted
- * phrase in this file read "0 photos" where French wants "0 photo". Each of the five
+ * phrase in this file read "0 photos" where French wants "0 photo". Each of the seven
  * tables holds its own set of formatters and the phrases read identically across them.
  */
 const t = formattersFor('fr')
@@ -1139,7 +1139,7 @@ export const fr = {
      * at the projector with the shortcuts dialog open. Nothing here is projected — the
      * room sees photographs, not the name of the grid they are in — so these are working
      * words a host would use, not translations of the code's names. The same holds in the
-     * other four tables: translate what a host at a projector would call the grid, not
+     * other six tables: translate what a host at a projector would call the grid, not
      * `spotlight`.
      *
      * `satisfies Record<WallLayout, string>` is the same guard `useLayoutParam` uses: a

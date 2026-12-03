@@ -36,10 +36,11 @@ import {
  * moment a row is inserted ahead of the cursor.
  */
 
+// `mail_locale` since migration 048 (seven languages); `locale` is the retired column, unread.
 const CLIENT_COLUMNS = `id, name, contact_email, created_at, suspended_at, purge_after,
                         max_events, max_total_bytes, max_event_quota_bytes, max_retention_days,
                         retention_cap_since, clips_allowed, books_allowed, channels_allowed, live_allowed, max_live_days,
-                        max_events_per_period, period_started_at, events_created_in_period, locale`
+                        max_events_per_period, period_started_at, events_created_in_period, mail_locale AS locale`
 
 interface ClientRow {
   readonly id: string
@@ -296,7 +297,7 @@ export class SqliteClientRepository implements ClientRepository {
                             max_events, max_total_bytes, max_event_quota_bytes,
                             max_retention_days, retention_cap_since, clips_allowed, books_allowed, channels_allowed,
                             live_allowed, max_live_days, max_events_per_period,
-                            period_started_at, events_created_in_period, locale)
+                            period_started_at, events_created_in_period, mail_locale)
             VALUES (@id, @name, @contactEmail, @createdAt, @suspendedAt, @purgeAfter,
                     @maxEvents, @maxTotalBytes, @maxEventQuotaBytes, @maxRetentionDays,
                     @retentionCapSince, @clipsAllowed, @booksAllowed, @channelsAllowed, @liveAllowed, @maxLiveDays,
@@ -323,7 +324,7 @@ export class SqliteClientRepository implements ClientRepository {
                                         THEN excluded.events_created_in_period
                                         ELSE clients.events_created_in_period
                                       END,
-                                      locale                    = excluded.locale`,
+                                      mail_locale               = excluded.mail_locale`,
     )
 
     this.selectMembershipsForUser = db.prepare<[string], MembershipRow>(

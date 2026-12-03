@@ -4,7 +4,7 @@ import type { Locale } from '../locale'
  * What "spelled correctly" means, per language, as data a test can enforce.
  *
  * The French copy in this repository carries correct accents because whoever wrote it
- * cared. That does not scale to five languages: nobody reviewing a pull request is going
+ * cared. That does not scale to seven languages: nobody reviewing a pull request is going
  * to notice that a German sentence says `fuer` instead of `für`, or that a Spanish
  * question opens with nothing, or that one `é` in a French table is `e` followed by a
  * combining acute and therefore matches no search and no `grep` anyone will ever run.
@@ -58,7 +58,7 @@ const NEW_LINE = String.fromCodePoint(0x000a)
  *
  * This set is also what catches mojibake, which is why {@link FORBIDDEN} does not try
  * to. A UTF-8 `é` decoded as Latin-1 becomes two characters, `Ã` and `©`, and neither
- * is in any of the five repertoires — so the corruption fails the repertoire rule by
+ * is in any of the seven repertoires — so the corruption fails the repertoire rule by
  * construction, and naming every byte pair it could produce would add a second, weaker
  * copy of a check that already holds.
  */
@@ -255,6 +255,43 @@ export const ORTHOGRAPHY: Readonly<Record<Locale, Orthography>> = {
       /\bverra\b/iu,
       /\bfinche\b/iu,
       /\bliberta\b/iu,
+    ],
+  },
+
+  nl: {
+    locale: 'nl',
+    letters: 'áéèëíïóöúüÁÉÈËÍÏÓÖÚÜ',
+    requires: [
+      ['éëïö', 'Dutch copy with no één, ideeën or geïnstalleerd in it has lost its accents.'],
+      ['’', 'Dutch writes foto’s and video’s; a table with no apostrophe at all lost them.'],
+    ],
+    // Whole words: each is a Dutch word that lost its diaeresis or its apostrophe.
+    transliterations: [
+      /\bfotos\b/iu,
+      /\bvideos\b/iu,
+      /\bideeen\b/iu,
+      /\bcategorieen\b/iu,
+      /\bgeinstalleerd\b/iu,
+    ],
+  },
+
+  /** Portuguese as written in Brazil. */
+  pt: {
+    locale: 'pt',
+    // º is the ordinal indicator Portuguese writes (1º, nº).
+    letters: 'áâãàçéêíóôõúüºÁÂÃÀÇÉÊÍÓÔÕÚ',
+    requires: [['ãõç', 'Portuguese copy with no tilde and no cedilla has been stripped.']],
+    // Whole words: `numero` alone, because `numeroso` is spelled without an accent.
+    transliterations: [
+      /\bnao\b/iu,
+      /\bvoce\b/iu,
+      /\bsessao\b/iu,
+      /\bcodigo\b/iu,
+      /\bconfiguracoes\b/iu,
+      /\bpagina\b/iu,
+      /\btambem\b/iu,
+      /\bentao\b/iu,
+      /\bnumero\b/iu,
     ],
   },
 }
