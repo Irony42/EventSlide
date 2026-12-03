@@ -15,6 +15,7 @@ import type { Api } from '../../../lib/api/client'
 import type { GuestInviteDto } from '../../../lib/api/dto'
 import { zoneName } from '../../../lib/invite/timeZones'
 import { deferred } from '../../../testing/deferred'
+import { Outlet, Route, Routes } from 'react-router-dom'
 import { InvitationsPage } from './InvitationsPage'
 
 const text = fr.guestInvite.host
@@ -174,6 +175,29 @@ describe('InvitationsPage', () => {
         expect.objectContaining({ startsAt: '2027-12-11T18:00:00.000Z', timeZone: 'Europe/Paris' }),
       )
       expect(await screen.findByText(text.statusOn)).toBeVisible()
+    })
+
+    it('reads the preparation checklist again once the link is on, so the bar does not stay at « to do »', async () => {
+      const reload = vi.fn()
+      const enable = vi.fn(async () => ({ guestInvite: ON }))
+      const dated = aGuestInviteHost({ enabled: false })
+      renderWithProviders(
+        <Routes>
+          <Route element={<Outlet context={{ preparation: { reload } }} />}>
+            <Route path="/admin/events/:slug/invitations" element={<InvitationsPage />} />
+          </Route>
+        </Routes>,
+        {
+          api: answering(dated, { enableGuestInvite: enable }),
+          route: '/admin/events/camille-et-sacha/invitations',
+        },
+      )
+
+      const activate = await activateButton()
+      expect(reload).not.toHaveBeenCalled()
+      await userEvent.click(activate)
+
+      await waitFor(() => expect(reload).toHaveBeenCalled())
     })
 
     it('waits for a save already on its way, then sends the form again before switching on', async () => {

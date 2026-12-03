@@ -1,0 +1,6 @@
+/* The host container is wider than a page that says one sentence should be: the 404 keeps the
+   one-column width of the other public pages (login, the album's dead link). */
+.card {
+  max-inline-size: var(--container-guest);
+  margin-inline: auto;
+}

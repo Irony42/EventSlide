@@ -382,11 +382,13 @@ function OwnerHouseholds({
                         <th scope="row" className={styles['name']}>
                           {household.name}
                         </th>
-                        <td>{household.places}</td>
+                        <td data-label={text.colPlaces}>{household.places}</td>
                         {formMoments.length > 0 ? (
-                          <td>{invitedMomentsLabel(household, formMoments, text.momentsAll)}</td>
+                          <td data-label={text.colMoments}>
+                            {invitedMomentsLabel(household, formMoments, text.momentsAll)}
+                          </td>
                         ) : null}
-                        <td>
+                        <td data-label={text.colStatus}>
                           {statusOf(household)}
                           {household.reply === null ? null : (
                             <>
@@ -397,7 +399,7 @@ function OwnerHouseholds({
                             </>
                           )}
                         </td>
-                        <td>
+                        <td data-label={text.colLink}>
                           <div className={styles['rowActions']}>
                             <Button
                               variant="ghost"

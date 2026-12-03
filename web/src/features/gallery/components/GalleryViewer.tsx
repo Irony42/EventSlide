@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react'
+import { Button } from '../../../design-system/components/Button'
 import { cx } from '../../../design-system/classNames'
 import { Dialog } from '../../../design-system/components/Dialog'
 import { filmLook } from '../../../design-system/filmLook'
@@ -14,6 +16,10 @@ export interface GalleryViewerProps {
   /** The film look of a disposable-camera evening (spec 23): on the image, never on the download. */
   readonly film?: boolean
   readonly onClose: () => void
+  /** Towards the photograph before this one; absent on the first, where the control is disabled. */
+  readonly onPrevious?: (() => void) | undefined
+  /** Towards the next one; absent on the last of those loaded. */
+  readonly onNext?: (() => void) | undefined
 }
 
 /**
@@ -34,8 +40,42 @@ export function GalleryViewer({
   total,
   onClose,
   film = false,
+  onPrevious,
+  onNext,
 }: GalleryViewerProps) {
   const t = useTranslations()
+  const viewing = photo !== null
+  const previousButton = useRef<HTMLButtonElement>(null)
+  const nextButton = useRef<HTMLButtonElement>(null)
+
+  // The arrows of the keyboard walk the album, as the two buttons do. On the document and not on
+  // the dialog: the focus starts on the close button, in the header, outside the body.
+  useEffect(() => {
+    if (!viewing) return
+    const onKey = (event: KeyboardEvent) => {
+      // A key held down repeats: one step per press, not a flood of history writes.
+      if (event.repeat || event.defaultPrevented) return
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      if (event.key === 'ArrowLeft') onPrevious?.()
+      else if (event.key === 'ArrowRight') onNext?.()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [viewing, onPrevious, onNext])
+
+  // Reaching an end disables the button the keyboard was on, and a disabled button drops the
+  // focus: hand it to the other one, so the journey goes on instead of falling to the page.
+  useEffect(() => {
+    const active = document.activeElement
+    const lost =
+      active === null ||
+      active === document.body ||
+      (active instanceof HTMLButtonElement && active.disabled)
+    if (!viewing || !lost) return
+    const other = onNext === undefined ? previousButton.current : nextButton.current
+    other?.focus()
+  }, [viewing, photo?.id, onPrevious, onNext])
+
   if (photo === null) return null
 
   // The caption is printed under the photograph, so a screen reader meets it there. As the
@@ -67,6 +107,24 @@ export function GalleryViewer({
           <figcaption className={styles['caption']}>{photo.caption}</figcaption>
         )}
       </figure>
+      <div className={styles['nav']}>
+        <Button
+          ref={previousButton}
+          variant="secondary"
+          onClick={onPrevious}
+          disabled={onPrevious === undefined}
+        >
+          {t.gallery.previousPhoto}
+        </Button>
+        <Button
+          ref={nextButton}
+          variant="secondary"
+          onClick={onNext}
+          disabled={onNext === undefined}
+        >
+          {t.gallery.nextPhoto}
+        </Button>
+      </div>
     </Dialog>
   )
 }

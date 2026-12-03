@@ -16,6 +16,14 @@
   gap: var(--space-4);
 }
 
+/* The event's name in the menu is in the ambiance's display face: the page's own title is too, not a bold sans
+   beside it. */
+.content h1 {
+  font-family: var(--font-display);
+  font-weight: var(--font-display-weight);
+  font-synthesis: none;
+}
+
 .failed {
   display: flex;
   flex-direction: column;

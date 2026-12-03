@@ -257,6 +257,13 @@ describe('previewAlbumBook', () => {
       expect(book.cover.photo.id).toBe('p1')
     })
 
+    it('writes the date of the party, not of the first photograph, when the event has one', async () => {
+      world.events.seed(anEvent({ id: 'event-1', startsAt: new Date('2026-06-20T19:00:00Z') }))
+      seed({ id: 'p1', createdAt: new Date('2026-06-14T10:00:00Z') })
+      const book = await preview({ subtitle: '', timeZone: 'UTC' })
+      expect(book.cover.subtitle).toBe('20 juin 2026')
+    })
+
     it('keeps the subtitle the host wrote, and the language of the event when none is given', async () => {
       world.events.seed(anEvent({ id: 'event-1', settings: { wallLanguage: 'en' } }))
       seed({ id: 'p1' })

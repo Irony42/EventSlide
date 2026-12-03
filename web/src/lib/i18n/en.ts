@@ -2286,6 +2286,8 @@ export const en: UiText = {
     email: 'Email address',
     password: 'Password',
     submit: 'Sign in',
+    // The sign-in form refuses an empty box itself, before asking the server.
+    credentialsMissing: 'Enter your email address and your password.',
     logout: 'Sign out',
     changePassword: 'Change your password',
     currentPassword: 'Current password',
@@ -2477,6 +2479,8 @@ export const en: UiText = {
     clipBadge: 'Video',
     empty: 'No photo has been published in this album yet.',
     loadMore: 'Show more photos',
+    previousPhoto: 'Previous photo',
+    nextPhoto: 'Next photo',
     viewerTitle: (position: number, total: number) =>
       `Photo ${t.number(position)} of ${t.number(total)}`,
   },

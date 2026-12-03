@@ -100,6 +100,8 @@ export function GalleryPage() {
   const navigate = useNavigate()
   const open = openedFrom(location.state)
   const openPhoto = (id: string) => navigate('.', { state: { photo: id } })
+  // Walking the album replaces the entry instead of pushing: Back still closes the viewer in one step.
+  const showPhoto = (id: string) => navigate('.', { replace: true, state: { photo: id } })
   // Back, not a second push: closing walks the history the opening made. An entry that did not
   // come from this page (nothing before it) is replaced instead, so closing never leaves the album.
   //
@@ -202,6 +204,9 @@ export function GalleryPage() {
       : formatDateTime(new Date(gallery.reveal.atMs).toISOString(), locale)
   const openIndex = open === null ? -1 : items.findIndex((photo) => photo.id === open)
   const viewing = openIndex < 0 ? null : (items[openIndex] ?? null)
+  // Only what is loaded: the walk stops at the last of it, "Show more photos" brings the rest.
+  const previous = viewing === null ? null : (items[openIndex - 1] ?? null)
+  const next = viewing === null ? null : (items[openIndex + 1] ?? null)
 
   return (
     <div {...themeSurfaceProps(gallery.theme, 'guest')} className={styles['page']}>
@@ -299,6 +304,8 @@ export function GalleryPage() {
         total={gallery.photoCount}
         film={film}
         onClose={closePhoto}
+        onPrevious={previous === null ? undefined : () => showPhoto(previous.id)}
+        onNext={next === null ? undefined : () => showPhoto(next.id)}
       />
     </div>
   )
