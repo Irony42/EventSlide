@@ -1,0 +1,9 @@
+/* The ways round the form (a forgotten password, a signup): one quiet line under the button. */
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  inline-size: 100%;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
