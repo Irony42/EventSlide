@@ -16,9 +16,22 @@
   gap: var(--space-4);
 }
 
-/* The event's name in the menu is in the ambiance's display face: the page's own title is too, not a bold sans
-   beside it. */
-.content h1 {
+/* The event's name in the menu is in the ambiance's display face: the page's own title is too, and so are the
+   titles of its cards (a panel, an empty state), not a bold sans beside them. A sheet drawn to be printed or
+   shown to a guest (the invitation, the cards, the book, a template's preview) keeps its own face. */
+.content
+  :is(h1, h2):not(
+    :is(
+        [data-template-preview],
+        [data-invite-sheet],
+        [data-household-sheet],
+        [data-print-card],
+        [data-print-page],
+        [data-book-page],
+        [data-sheet]
+      )
+      *
+  ) {
   font-family: var(--font-display);
   font-weight: var(--font-display-weight);
   font-synthesis: none;
