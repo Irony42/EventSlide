@@ -123,8 +123,10 @@ function OwnerPage({ event }: { readonly event: EventDto }) {
   const linkOn = data?.guestInvite.enabled
   const seenLinkOn = useRef(linkOn)
   useEffect(() => {
-    if (seenLinkOn.current === linkOn) return
+    const before = seenLinkOn.current
     seenLinkOn.current = linkOn
+    // The first answer is not a change: only a link that moved after it is.
+    if (before === undefined || before === linkOn) return
     // « Invitations » is ticked by a link that is on: the bar follows without a reload of the page.
     reloadPreparation?.()
   }, [linkOn, reloadPreparation])

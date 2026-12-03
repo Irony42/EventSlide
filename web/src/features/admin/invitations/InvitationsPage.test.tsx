@@ -193,7 +193,9 @@ describe('InvitationsPage', () => {
         },
       )
 
-      await userEvent.click(await activateButton())
+      const activate = await activateButton()
+      expect(reload).not.toHaveBeenCalled()
+      await userEvent.click(activate)
 
       await waitFor(() => expect(reload).toHaveBeenCalled())
     })

@@ -118,13 +118,13 @@
 
 /* Each chip carries its own ground: drawn in the chosen polarity's ink, it must not rely on the photograph behind
    the console (a light ink on a dark photograph, or the reverse, is unreadable). The chosen one is outlined. */
-.accentChip {
+.accentChip.accentChip {
   background: var(--surface-raised);
   border: 1px solid var(--border-strong);
   color: var(--text-primary);
 }
 
-.accentChip[aria-pressed='true'] {
+.accentChip.accentChip[aria-pressed='true'] {
   border-color: var(--accent-strong);
   outline: 2px solid var(--accent-strong);
 }
