@@ -331,7 +331,7 @@ const NL: Phrasebook = {
       'Deze groep stuurt zijn foto’s al naar een ander feest dat nog niet voorbij is. De organisator kan de koppeling verbreken in EventSlide.',
     forgotten: 'Klaar, je foto’s zijn verwijderd.',
     forgetAnonymous:
-      'Een bericht dat namens de groep is verstuurd heeft geen afzender, dus ik kan de foto’s ervan niet verwijderen. Schrijf vanuit je eigen account.',
+      'Een bericht dat namens de groep is verstuurd, heeft geen afzender, dus ik kan de foto’s ervan niet verwijderen. Schrijf vanuit je eigen account.',
     mediaTooLarge: 'Dit bestand is te groot om te verwerken. Stuur een kleiner bestand.',
     videoNotAccepted: 'Video’s worden voor dit feest niet geaccepteerd, alleen foto’s.',
     unsupportedFormat:
@@ -382,7 +382,9 @@ const PT: Phrasebook = {
   },
   bound: (eventName, moderated, noticeUrl) =>
     `Este grupo agora envia suas fotos e vídeos para “${eventName}”. ${
-      moderated ? 'Elas passam pelo anfitrião antes de aparecer.' : 'Elas aparecem direto no telão.'
+      moderated
+        ? 'Elas passam pelo anfitrião antes de aparecerem.'
+        : 'Elas aparecem direto no telão.'
     }\nPara remover suas fotos: /esquecer\nO que é guardado e por quanto tempo: ${noticeUrl}`,
   unbound: (eventName) => `Este grupo não envia mais fotos para “${eventName}”.`,
   privacy: (noticeUrl) => `O que é guardado e por quanto tempo: ${noticeUrl}`,

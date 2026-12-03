@@ -224,7 +224,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
       `${unanswered} voor “${name}”; de uiterste datum is ${date}.`,
     stoppedSubject: (name) => `De antwoorden op “${name}” zijn gesloten`,
     stoppedBody: (name) =>
-      `De uiterste datum is verstreken, de antwoorden op “${name}” zijn gesloten. Het overzicht:`,
+      `De uiterste datum is verstreken: de antwoorden op “${name}” zijn gesloten. Het overzicht:`,
     fullSubject: (name) => `“${name}”: vol`,
     fullBody: (capacity) =>
       `Alle ${capacity} plaatsen zijn bezet; nieuwe antwoorden komen op de wachtlijst.`,

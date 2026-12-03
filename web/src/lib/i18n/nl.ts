@@ -932,7 +932,7 @@ export const nl: UiText = {
       hint: 'Deze keuzes worden voor het evenement bewaard: alle schermen in de zaal volgen ze.',
       layout: 'Indeling',
       layoutHint:
-        'Een toets L, of een adres met ?layout=, heeft voorrang op het betreffende scherm.',
+        'Een druk op L, of een adres met ?layout=, heeft voorrang op het betreffende scherm.',
       layoutUnset: 'Naar keuze van elk scherm',
       interval: 'Ritme',
       intervalHint: 'Hoe lang elke foto op het scherm blijft.',
@@ -964,7 +964,7 @@ export const nl: UiText = {
       qrSize: 'Grootte van de QR',
       qrSizeValue: (n: number) => `× ${String(Math.round(n * 100) / 100).replace('.', ',')}`,
       qrSizeSmall: 'Klein',
-      qrSizeMedium: 'Middel',
+      qrSizeMedium: 'Gemiddeld',
       qrSizeLarge: 'Groot',
       qrSizeHint:
         'De QR wordt nooit kleiner dan een leesbare drempel: een lange link houdt hem groter.',
@@ -1088,7 +1088,7 @@ export const nl: UiText = {
       'Een startpunt, afgestemd op het soort feest. Al deze instellingen blijven altijd aanpasbaar, voor en tijdens het evenement.',
     templateNone: 'Geen sjabloon',
     templateNoneSummary:
-      'Standaardinstellingen: elke foto goedgekeurd voor het scherm, onbeperkt bewaard.',
+      'Standaardinstellingen: elke foto wordt eerst goedgekeurd, onbeperkt bewaard.',
     templateChanges: 'Dit sjabloon stelt in:',
     templatePreviewSample: 'Jouw evenement',
     templateClipsOn: 'Video’s toegestaan',
@@ -1514,7 +1514,7 @@ export const nl: UiText = {
     bestOfNone: 'Nog geen favorieten. Markeer je favoriete foto’s met een ster bij de moderatie.',
     bestOfPreselect: 'De populairste voorselecteren',
     bestOfPreselected: (limit: number) =>
-      `De ${t.number(limit)} meest gewaardeerde foto’s zijn nu favoriet. Je kunt er foto’s uit halen of aan toevoegen.`,
+      `De ${t.number(limit)} meest gewaardeerde foto’s zijn nu favoriet. Je kunt foto’s weghalen of toevoegen.`,
     bestOfPreselectNothing:
       'Geen foto’s om toe te voegen: de meest gewaardeerde zijn al favoriet, of er heeft nog niemand gereageerd.',
     bestOfDownload: 'Favorieten downloaden (ZIP)',
@@ -1666,7 +1666,7 @@ export const nl: UiText = {
     customAmbianceTitle: 'Jouw sfeer Op maat',
     customAmbianceCrumb: 'Op maat',
     customAmbianceIntro:
-      'Kies een lichte of donkere achtergrond, de tint ervan, je accentkleur en een lettertype. De voorbeelden tonen de echte schermen met je keuzes en er wordt niets opgeslagen voor “Opslaan”.',
+      'Kies een lichte of donkere achtergrond, de tint ervan, je accentkleur en een lettertype. De voorbeelden tonen de echte schermen met je keuzes en er wordt niets opgeslagen voordat je op “Opslaan” drukt.',
     customGround: 'Achtergrond',
     customGroundNames: { light: 'Licht', dark: 'Donker' },
     customGroundHue: 'Tint van de achtergrond',
@@ -1674,7 +1674,7 @@ export const nl: UiText = {
       'Van 0° tot 359°: alleen de tint kies je, de helderheid ligt vast zodat alles leesbaar blijft.',
     customAccentHue: 'Accentkleur',
     customAccentHueHint:
-      'Alle tinten zijn toegestaan, ook die aan het groen, geel of rood van de app doen denken: de tekst van de knop blijft op elke tint leesbaar en een waarschuwing houdt altijd een icoon en een woord.',
+      'Alle tinten zijn toegestaan, ook die aan het groen, geel of rood van de app doen denken: de tekst van de knop blijft op elke tint leesbaar en bij een waarschuwing staan altijd een icoon en een woord.',
     customFaces: 'Lettertype',
     customFacesHint:
       'De lettertypes en hoeken van de knoppen van een van de zes sferen, elk getoond in zijn eigen lettertype.',
@@ -1758,7 +1758,7 @@ export const nl: UiText = {
   signup: {
     title: 'Account aanmaken',
     intro:
-      'Een e-mailadres, de naam van je omgeving, en een bevestigingslink wacht op je in je inbox.',
+      'Vul een e-mailadres en de naam van je omgeving in: een bevestigingslink wacht daarna op je in je inbox.',
     clientName: 'Naam van je omgeving',
     clientNameHint:
       'Bijvoorbeeld “Bruiloft van Lea en Hugo” of “Vereniging De Vlotte Voeten”. Maximaal 80 tekens.',
@@ -1800,7 +1800,7 @@ export const nl: UiText = {
       'Je omgeving is geopend: een e-mail met de link om erin te komen is onderweg naar je inbox. Niets ontvangen? Kijk in je spam.',
     pendingTitle: 'E-mailadres bevestigd',
     pendingDone:
-      'Je e-mailadres is bevestigd. Ik open je account zodra ik kan; je ontvangt dan een e-mail met de link om je wachtwoord te kiezen. Als je er al een had ingevoerd, is dat niet bewaard.',
+      'Je e-mailadres is bevestigd. Ik open je account zodra ik kan; je ontvangt dan een e-mail met de link om je wachtwoord te kiezen. Een wachtwoord dat je al had ingevoerd, is niet bewaard.',
     spentTitle: 'Deze link is al gebruikt',
     spent:
       'Deze link is al gebruikt. Is je account geopend, log dan in; anders ontvang je een e-mail zodra het klaar is.',
@@ -1827,7 +1827,7 @@ export const nl: UiText = {
     passwordIncorrect: 'Onjuist wachtwoord.',
     deleteAccount: 'Mijn account verwijderen',
     deleteAccountIntro:
-      'Je e-mailadres, je wachtwoord en je toegang worden gewist. Je evenementen, als je er nog hebt, moeten eerst worden verwijderd of aan iemand anders worden toevertrouwd. Er blijven hooguit enkele dagen de al geopende sessies over, en in het auditlogboek anonieme regels: een id dat naar niemand meer verwijst, zonder je naam of e-mailadres. Dit kan niet ongedaan worden gemaakt.',
+      'Je e-mailadres, je wachtwoord en je toegang worden gewist. Je evenementen, als je er nog hebt, moeten eerst worden verwijderd of aan iemand anders worden toevertrouwd. Hooguit enkele dagen blijven de al geopende sessies bestaan, en in het auditlogboek blijven anonieme regels staan: een id dat naar niemand meer verwijst, zonder je naam of e-mailadres. Dit kan niet ongedaan worden gemaakt.',
     deleteAccountConfirm: 'Voer je wachtwoord in om te bevestigen.',
     deleteAccountSubmit: 'Mijn account definitief verwijderen',
     deleteAccountDone: 'Je account is verwijderd.',
@@ -3117,7 +3117,8 @@ export const nl: UiText = {
     film: 'Filmlook',
     filmHint:
       'Op de schermen krijgen de foto’s de look van een filmrol. Je originelen en de downloads blijven ongewijzigd.',
-    liveWarning: 'Er zijn al foto’s binnengekomen: die op het scherm verdwijnen tot de onthulling.',
+    liveWarning:
+      'Er zijn al foto’s binnengekomen: de foto’s die nu op het scherm staan, verdwijnen tot de onthulling.',
     countdown: (hours: number, minutes: number) =>
       hours > 0
         ? `Onthulling over ${t.number(hours)} u ${String(minutes).padStart(2, '0')}`
@@ -3393,7 +3394,7 @@ export const nl: UiText = {
       otherTz: (when: string, place: string) => `Dus ${when} in ${place}`,
       loading: 'Uitnodiging laden',
       failed: 'De uitnodiging kon niet worden geladen. Controleer je verbinding.',
-      busy: 'Er openen nu veel mensen deze uitnodiging. Probeer het zo meteen opnieuw.',
+      busy: 'Veel mensen openen deze uitnodiging nu tegelijk. Probeer het zo meteen opnieuw.',
       retry: 'Opnieuw proberen',
       logoAlt: (title: string) => `Logo van ${title}`,
       programme: 'Programma',
@@ -3571,7 +3572,7 @@ export const nl: UiText = {
       addressLegend: 'Adres op de afbeelding',
       addressLabel: 'Het adres tonen',
       addressHint:
-        'Een story wordt door al je volgers gezien: zonder adres zien alleen wie de link heeft het.',
+        'Een story wordt door al je volgers gezien: zonder adres op de afbeelding zien alleen mensen met de link het adres.',
       textLabel: 'Tekst bij de afbeelding',
       textNote: 'alleen nu',
       share: 'Delen',
@@ -3712,7 +3713,7 @@ export const nl: UiText = {
       earlier: (summary: string) => `Je had geantwoord: ${summary}`,
       failed:
         'Het antwoord kon niet worden verstuurd. Controleer je verbinding en probeer het opnieuw.',
-      busy: 'Er antwoorden nu veel mensen. Probeer het zo meteen opnieuw.',
+      busy: 'Veel mensen antwoorden nu tegelijk. Probeer het zo meteen opnieuw.',
       householdGreeting: (name: string) => `Hallo ${name}`,
       householdPlaces: (n: number) =>
         n === 1
@@ -3848,10 +3849,10 @@ export const nl: UiText = {
         'De voornamen worden gevraagd voor elke persoon naast de gast: schakel ook het aantal personen in.',
       visibilityLabel: 'Wie komt er',
       visibilityHint:
-        'Wat de pagina van de uitnodiging over de antwoorden zegt aan iedereen met de link. Nooit de “nee’s”, de “misschien’s”, de berichten of de diëten. Bij een klein feest kan het aantal het antwoord van één persoon verraden. Als je “voornamen” verlaat, worden de aangevinkte vakjes weggehaald: gasten moeten opnieuw aanvinken.',
+        'Wat de pagina van de uitnodiging over de antwoorden zegt aan iedereen met de link. Nooit de “nee”-antwoorden, de “misschien”-antwoorden, de berichten of de diëten. Bij een klein feest kan het aantal het antwoord van één persoon verraden. Als je “voornamen” verlaat, worden de aangevinkte vakjes weggehaald: gasten moeten opnieuw aanvinken.',
       visibilityOff: 'Niets',
       visibilityCount: 'Het aantal personen dat komt',
-      visibilityNames: 'Het aantal, en de voornamen van wie accepteert',
+      visibilityNames: 'Het aantal, en de voornamen van wie komt',
       mealsLabel: 'Menu’s om uit te kiezen',
       mealsHint: 'Eén menu per persoon, alleen gevraagd aan wie komt.',
       mealsOptionsLabel: 'De menu’s',
@@ -3881,7 +3882,7 @@ export const nl: UiText = {
       momentRemoveBody: (count: number) =>
         count === 0
           ? 'Geen enkel antwoord heeft dit moment gekozen. Om een naam te corrigeren, hernoem je het moment in plaats van het te verwijderen.'
-          : `${count} ${count === 1 ? 'antwoord heeft' : 'antwoorden hebben'} dit moment gekozen en verliezen die keuze. Om een naam te corrigeren, hernoem je het moment in plaats van het te verwijderen.`,
+          : `${count} ${count === 1 ? 'antwoord heeft dit moment gekozen en verliest' : 'antwoorden hebben dit moment gekozen en verliezen'} die keuze. Om een naam te corrigeren, hernoem je het moment in plaats van het te verwijderen.`,
       momentRemoveUnknown:
         'De al gegeven antwoorden voor dit moment verliezen die keuze. Om een naam te corrigeren, hernoem je het moment in plaats van het te verwijderen.',
       momentRemoveYes: 'Het moment verwijderen',
@@ -3961,7 +3962,7 @@ export const nl: UiText = {
       adultsKids: (a: string, k: string) => `${a}, ${k}`,
       barSummary: (parts: string) => `Verdeling van de antwoorden: ${parts}`,
       legendItem: (label: string, count: number, unit: string) => `${label}: ${count} ${unit}`,
-      barUpTo: (n: number) => `, tot ${n} met de “misschien’s”`,
+      barUpTo: (n: number) => `, tot ${n} met de “misschien”-antwoorden`,
       tabsLabel: 'Antwoorden filteren',
       tabAll: 'Alle',
       tabYes: 'Komen',
@@ -4043,7 +4044,7 @@ export const nl: UiText = {
       notifyLiveHint: 'Als het open staat, werkt het zichzelf bij bij elk antwoord.',
       notifyNoEmail: 'De instantie verstuurt geen e-mails naar de gasten.',
       catererTitle: 'Catering',
-      catererHint: 'Wat je hem moet vertellen: wie komt, zonder de “misschien’s”.',
+      catererHint: 'Wat je hem moet vertellen: wie komt, zonder de “misschien”-antwoorden.',
       catererAdults: 'Volwassenen',
       catererKids: 'Kinderen',
       catererMaybe: 'Misschien (niet meegeteld)',
@@ -4063,7 +4064,7 @@ export const nl: UiText = {
       formMoments: 'Momenten',
       momentsTitle: 'Per moment',
       momentLine: (label: string, yes: string, maybe: string | null) =>
-        `${label}: ${yes}${maybe === null ? '' : ` (+ ${maybe} met de “misschien’s”)`}`,
+        `${label}: ${yes}${maybe === null ? '' : ` (+ ${maybe} met de “misschien”-antwoorden)`}`,
       catererMoments: 'Per moment',
       printMoments: 'Momenten',
       momentNoneLine: (people: string) => `Zonder moment: ${people}`,
@@ -4156,7 +4157,7 @@ export const nl: UiText = {
       importSkippedLine: (line: number, reason: string) => `Regel ${line}: ${reason}`,
       importReasons: {
         name: 'lege naam of langer dan 80 tekens',
-        places: 'aantal plaatsen op te geven van 1 tot 10',
+        places: 'het aantal plaatsen moet tussen 1 en 10 liggen',
         duplicate: 'naam staat al in de lijst',
       },
       importClose: 'Sluiten',
@@ -4166,7 +4167,7 @@ export const nl: UiText = {
       deleteYes: 'Het huishouden verwijderen',
       rotateTitle: (name: string) => `De link van “${name}” wijzigen?`,
       rotateBody:
-        'De oude link, en een erbij afgedrukte kaart, werkt meteen niet meer. Het antwoord van het huishouden blijft.',
+        'De oude link en een erbij afgedrukte kaart werken meteen niet meer. Het antwoord van het huishouden blijft.',
       rotateYes: 'Link wijzigen',
       reminderTitle: 'Begeleide herinnering',
       reminderProgress: (i: number, n: number) => `${i} van ${n} zonder antwoord`,

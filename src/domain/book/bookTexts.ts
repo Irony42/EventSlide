@@ -246,8 +246,8 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
     statMessages: 'berichten in het gastenboek',
     favourites: 'De favorieten',
     guestbook: 'Het gastenboek',
-    thanksTo: (n) => `Bedankt aan onze ${n} fotografen`,
-    thanksAnonymous: (n) => `Bedankt aan de ${n} fotografen van het feest`,
+    thanksTo: (n) => `Dank aan onze ${n} fotografen`,
+    thanksAnonymous: (n) => `Dank aan de ${n} fotografen van het feest`,
     extraMessages: (n) =>
       n === 1
         ? 'Nog 1 bericht uit het gastenboek staat in de export van het album'

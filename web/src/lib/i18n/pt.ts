@@ -459,18 +459,18 @@ export const pt: UiText = {
       'As mensagens de voz ficam em segredo até o fim da festa, salvo decisão do anfitrião.',
     noticeVoiceRemovalSeconds: (count: number) =>
       t.count(count, {
-        one: 'Você pode remover sua mensagem de voz durante 1 segundo depois do envio.',
-        other: `Você pode remover sua mensagem de voz durante ${t.number(count)} segundos depois do envio.`,
+        one: 'Você pode remover sua mensagem de voz até 1 segundo depois do envio.',
+        other: `Você pode remover sua mensagem de voz até ${t.number(count)} segundos depois do envio.`,
       }),
     noticeVoiceRemovalMinutes: (count: number) =>
       t.count(count, {
-        one: 'Você pode remover sua mensagem de voz durante 1 minuto depois do envio.',
-        other: `Você pode remover sua mensagem de voz durante ${t.number(count)} minutos depois do envio.`,
+        one: 'Você pode remover sua mensagem de voz até 1 minuto depois do envio.',
+        other: `Você pode remover sua mensagem de voz até ${t.number(count)} minutos depois do envio.`,
       }),
     noticeVoiceRemovalHours: (count: number) =>
       t.count(count, {
-        one: 'Você pode remover sua mensagem de voz durante 1 hora depois do envio.',
-        other: `Você pode remover sua mensagem de voz durante ${t.number(count)} horas depois do envio.`,
+        one: 'Você pode remover sua mensagem de voz até 1 hora depois do envio.',
+        other: `Você pode remover sua mensagem de voz até ${t.number(count)} horas depois do envio.`,
       }),
     noticeVoiceRemovalAskHost: 'Para remover uma mensagem de voz, fale com o anfitrião.',
   },
@@ -1324,17 +1324,16 @@ export const pt: UiText = {
     purged: (name: string) => `${name} foi excluído.`,
 
     scheduleHint:
-      'Deixe em branco para abrir e encerrar a festa você mesmo. Os horários são os do seu computador, ou seja, os do local da festa.',
+      'Deixe em branco para você mesmo abrir e encerrar a festa. Os horários são os do seu computador, ou seja, os do local da festa.',
     scheduleOpenAt: 'Abrir para os convidados em',
     scheduleCloseAt: 'Encerrar a festa em',
     scheduleCloseAtHint: 'As fotos e o álbum são mantidos: encerrar a festa não apaga nada.',
     scheduleSaved: 'O horário foi salvo.',
-    scheduleNone: 'Nenhum horário: você abre e encerra a festa você mesmo.',
+    scheduleNone: 'Nenhum horário: você mesmo abre e encerra a festa.',
     scheduleArmed: (opensAt: string, closesAt: string) =>
       `Abertura em ${opensAt}, fim em ${closesAt}.`,
-    scheduleOpensOnly: (opensAt: string) =>
-      `Abertura em ${opensAt}. Você encerrará a festa você mesmo.`,
-    scheduleClosesOnly: (closesAt: string) => `Fim em ${closesAt}. Você abrirá você mesmo.`,
+    scheduleOpensOnly: (opensAt: string) => `Abertura em ${opensAt}. Você mesmo encerrará a festa.`,
+    scheduleClosesOnly: (closesAt: string) => `Fim em ${closesAt}. Você mesmo abrirá a festa.`,
     scheduleDiscarded: (when: string) =>
       `O horário automático não pôde ser aplicado em ${when}: o evento não podia mudar de estado naquele momento. Ele foi apagado. Salve um novo se quiser um.`,
 
@@ -2462,7 +2461,7 @@ export const pt: UiText = {
     noLimits: 'Seu operador não definiu nenhum limite para sua conta.',
     noClient: 'Sua conta não está vinculada a nenhum cliente.',
     noClientHint:
-      'Portanto, não há limite nem uso para consultar aqui. Seus eventos, esses, estão na página “Seus eventos”.',
+      'Portanto, não há limite nem uso para consultar aqui. Já os seus eventos estão na página “Seus eventos”.',
     roleOwner: 'Proprietário',
     roleMember: 'Membro',
     pendingTitle: 'Aguardando sua aprovação',
@@ -3419,7 +3418,7 @@ export const pt: UiText = {
       printPerHouseholdHint: (households: number, sheets: number) =>
         `${households} ${households === 1 ? 'cartão' : 'cartões'} para imprimir, em ${sheets} ${sheets === 1 ? 'folha' : 'folhas'}. O nome da família está no cartão.`,
       printPerHouseholdPrivacy:
-        'O QR de cada cartão abre o link pessoal da família: entregue o cartão só a essa família. O link secreto não está escrito em lugar nenhum às claras.',
+        'O QR de cada cartão abre o link pessoal da família: entregue o cartão só a essa família. O link secreto não aparece escrito em lugar nenhum.',
       printPerHouseholdPreview:
         'A pré-visualização mostra a primeira folha; a impressão contém todas.',
       printHelp:
@@ -3689,7 +3688,7 @@ export const pt: UiText = {
     host: {
       absentNote: 'Deixar os ausentes escreverem um recado no livro de recados',
       absentNoteHint:
-        'Um convidado que responde não pode deixar um recado, que passa pela moderação do livro de recados. O livro de recados precisa estar aberto.',
+        'Um convidado que responde “Não posso” pode deixar um recado, que passa pela moderação do livro de recados. O livro de recados precisa estar aberto.',
       title: 'Respostas dos convidados',
       stateOff: 'Não pedidas',
       stateOpen: 'Solicitadas',
@@ -3805,7 +3804,7 @@ export const pt: UiText = {
       momentRemoveBody: (count: number) =>
         count === 0
           ? 'Nenhuma resposta escolheu este momento. Para corrigir um nome, renomeie o momento em vez de retirá-lo.'
-          : `${count} ${count === 1 ? 'resposta escolheu' : 'respostas escolheram'} este momento e perderão essa escolha. Para corrigir um nome, renomeie o momento em vez de retirá-lo.`,
+          : `${count} ${count === 1 ? 'resposta escolheu este momento e perderá' : 'respostas escolheram este momento e perderão'} essa escolha. Para corrigir um nome, renomeie o momento em vez de retirá-lo.`,
       momentRemoveUnknown:
         'As respostas já dadas para este momento perderão essa escolha. Para corrigir um nome, renomeie o momento em vez de retirá-lo.',
       momentRemoveYes: 'Retirar o momento',
@@ -4084,7 +4083,7 @@ export const pt: UiText = {
       deleteYes: 'Excluir a família',
       rotateTitle: (name: string) => `Trocar o link de “${name}”?`,
       rotateBody:
-        'O link antigo, e um cartão impresso com ele, deixa de funcionar na hora. A resposta da família continua.',
+        'O link antigo, e um cartão impresso com ele, deixam de funcionar na hora. A resposta da família continua.',
       rotateYes: 'Trocar o link',
       reminderTitle: 'Lembrete guiado',
       reminderProgress: (i: number, n: number) => `${i} de ${n} sem resposta`,
