@@ -168,36 +168,12 @@ describe('a gallery the server no longer serves (A3)', () => {
     expect(screen.queryByText(fr.upload.mineFailed)).toBeNull()
   })
 
-  it('keeps the link to the feed on a closed evening for a guest whose photograph is on it', async () => {
-    renderUpload(
-      fakeApi({
-        myPhotos: vi.fn(async () => ({
-          items: [aGuestPhoto({ id: 'on-the-feed', status: 'published' })],
-          acceptingUploads: false,
-        })),
-      }),
-    )
+  it('keeps the link to the feed on a closed evening, even for a guest who sent nothing and only came to look', async () => {
+    renderUpload(fakeApi({ myPhotos: vi.fn(async () => ({ items: [], acceptingUploads: false })) }))
     await screen.findByText(fr.upload.endedTitle)
 
-    // Closed, not archived: the wall and the feed still exist, and "C'est fini" is no reason to hide them.
+    // Closed, not archived: the wall and the feed still exist, and the feed says itself when it is empty.
     expect(screen.getByRole('link', { name: fr.feed.link })).toBeVisible()
-  })
-
-  it('offers no link to a feed with nothing of the guest on it once the evening is closed (front audit, leftovers)', async () => {
-    renderUpload(
-      fakeApi({
-        myPhotos: vi.fn(async () => ({
-          items: [
-            aGuestPhoto({ id: 'waiting', status: 'pending' }),
-            aGuestPhoto({ id: 'refused', status: 'rejected' }),
-          ],
-          acceptingUploads: false,
-        })),
-      }),
-    )
-    await screen.findByText(fr.upload.endedTitle)
-
-    expect(screen.queryByRole('link', { name: fr.feed.link })).toBeNull()
   })
 
   it('does not say "Ce soir" over an evening that is over, and says what is true', async () => {

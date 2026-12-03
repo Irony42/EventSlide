@@ -16,7 +16,6 @@ import { InstallCard } from './components/InstallCard'
 import { ChallengeBand } from './components/ChallengeBand'
 import { ParticipateBox } from './components/ParticipateBox'
 import { isChallengeRunning } from './challengeRunning'
-import { offersFeedLink } from './feedLink'
 import { MissionChecklist } from './components/MissionChecklist'
 import { FoldedBar } from './components/FoldedBar'
 import { EraseEverything } from './components/EraseEverything'
@@ -318,9 +317,9 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
         {/* What the room is looking at, on a page of its own: a list that grows all evening
             would push the controls below off the bottom of the phone. */}
         {/* Not once the server has stopped serving the gallery: the link would lead to a
-            page that can only say so. A closed evening keeps it only for a guest with a
-            photograph on the feed (`offersFeedLink`), and an archived one's feed explains itself. */}
-        {mine.unavailable || !offersFeedLink(mine.acceptingUploads, mine.photos) ? null : (
+            page that can only say so. A closed evening keeps it, even for a guest who sent
+            nothing and only came to look: its feed has its own empty state. */}
+        {mine.unavailable ? null : (
           <div>
             {/* Still a link while photos are on their way (INV-1), and still focusable, so a keyboard or
                 screen-reader guest who was on it is not dropped to the top of the page when the send
