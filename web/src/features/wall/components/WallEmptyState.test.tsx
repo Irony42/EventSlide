@@ -144,5 +144,13 @@ describe('WallEmptyState', () => {
       expect(screen.getByText(fr.wall.emptyClosed)).toBeVisible()
       expect(screen.getByRole('heading', { name: 'Camille & Sacha' })).toBeVisible()
     })
+
+    it('becomes the Merci end screen: no Bienvenue, a seal and the thanks eyebrow (front audit #5)', () => {
+      render(<WallEmptyState eventName="Camille & Sacha" join={JOIN} acceptsGuests={false} />)
+
+      expect(screen.queryByText(fr.carton.eyebrowWelcome)).toBeNull()
+      expect(screen.getByText(fr.carton.eyebrowThanks)).toBeVisible()
+      expect(screen.getByRole('img', { name: fr.carton.sealClosed })).toBeVisible()
+    })
   })
 })

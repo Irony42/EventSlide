@@ -44,7 +44,7 @@ describe('asking: the window is open and this device holds no reply', () => {
     render({}, aGuestRsvpPage({ deadline: '2026-12-01' }))
 
     expect(screen.getByRole('heading', { name: t.title })).toBeInTheDocument()
-    expect(screen.getByText(t.deadline('1 décembre'))).toBeInTheDocument()
+    expect(screen.getByText(t.deadline('1er décembre'))).toBeInTheDocument()
     expect(screen.getByRole('button', { name: t.yes })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: t.maybe })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: t.no })).toBeInTheDocument()

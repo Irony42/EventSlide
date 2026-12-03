@@ -57,7 +57,7 @@ export const de: UiText = {
     addPhotos: 'Fotos hinzufügen',
     takePhoto: 'Foto aufnehmen',
     captionLabel: 'Bildunterschrift',
-    captionHint: (max: number) => `Maximal ${t.number(max)} Zeichen. Optional.`,
+    captionHint: (max: number) => `Maximal ${t.number(max)} Zeichen.`,
     send: 'Senden',
     sendCount: (count: number) =>
       t.count(count, { one: 'Foto senden', other: `${t.number(count)} Fotos senden` }),
@@ -94,8 +94,6 @@ export const de: UiText = {
     eraseDoneTitle: 'Erledigt',
     eraseDone:
       'Alles, was Sie gesendet hatten, wurde aus der Feier gelöscht. Dieses Telefon ist dieser Veranstaltung nicht mehr zugeordnet.',
-    eraseLostAccess:
-      'Neues Telefon oder Zugang verloren? Bitten Sie den Veranstalter, Ihre Fotos zu löschen: Das kann er in seinem Bereich tun.',
     revokedTitle: 'Ihr Zugang wurde entfernt',
     revokedBody:
       'Der Veranstalter hat Ihren Zugang entfernt: Sie können keine Fotos mehr senden. Sie können aber weiterhin alles löschen, was Sie gesendet haben.',
@@ -269,6 +267,7 @@ export const de: UiText = {
     introImmediate: 'Fügen Sie Ihre Fotos hinzu. Die Fotos erscheinen sofort auf dem Bildschirm.',
     noticeLink: 'Wie Ihre Fotos verwendet werden',
     noticeTitle: 'Vor Ihrem ersten Foto',
+    noticeEyebrow: 'Gut zu wissen',
     noticeChangedTitle: 'Diese Angaben haben sich geändert',
     noticeChangedHint:
       'Der Veranstalter hat eine Einstellung geändert, seit Sie diese Angaben zuletzt gelesen haben.',
@@ -4835,5 +4834,8 @@ export const de: UiText = {
     scanPrompt: 'Scannen, knipsen, senden',
     guestbookPrompt: (eventName: string) => `Ein paar Worte für ${eventName}?`,
     sealReplied: 'Antwort gespeichert',
+    eyebrowThanks: 'Danke',
+    eyebrowAnnouncement: 'Ankündigung',
+    sealClosed: 'Abend beendet',
   },
 }

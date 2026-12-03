@@ -1,3 +1,4 @@
+import { withFrenchFirst } from '../invite/inviteTexts'
 import type { GuestOwnRsvpDto, GuestRsvpPageDto } from '../api/dto'
 import type { UiText } from '../i18n/translations'
 
@@ -37,11 +38,14 @@ export const greetingNameOf = (name: string, householdName: string | null): stri
 export const deadlineLabel = (day: string, locale: string): string => {
   const [year, month, date] = day.split('-').map(Number)
   if (year === undefined || month === undefined || date === undefined) return day
-  return new Intl.DateTimeFormat(locale, {
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-  }).format(new Date(Date.UTC(year, month - 1, date)))
+  return withFrenchFirst(
+    new Intl.DateTimeFormat(locale, {
+      day: 'numeric',
+      month: 'long',
+      timeZone: 'UTC',
+    }).format(new Date(Date.UTC(year, month - 1, date))),
+    locale,
+  )
 }
 
 /** One or other, the way all seven languages of the product count: exactly one, or more (or none). */

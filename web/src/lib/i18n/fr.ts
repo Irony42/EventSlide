@@ -116,7 +116,7 @@ export const fr = {
     addPhotos: 'Ajouter des photos',
     takePhoto: 'Prendre une photo',
     captionLabel: 'Légende',
-    captionHint: (max: number) => `${t.number(max)} caractères maximum. Facultatif.`,
+    captionHint: (max: number) => `${t.number(max)} caractères maximum.`,
     send: 'Envoyer',
     sendCount: (count: number) =>
       t.count(count, {
@@ -157,8 +157,6 @@ export const fr = {
     eraseDoneTitle: 'C’est fait',
     eraseDone:
       'Tout ce que vous aviez envoyé a été supprimé de la soirée. Vous n’êtes plus rattaché à cette soirée sur ce téléphone.',
-    eraseLostAccess:
-      'Vous avez changé de téléphone ou perdu l’accès ? Demandez à l’organisateur de supprimer vos photos : il peut le faire depuis son espace.',
     revokedTitle: 'Votre accès a été retiré',
     revokedBody:
       'L’organisateur a retiré votre accès : vous ne pouvez plus envoyer de photos. Vous pouvez encore effacer tout ce que vous avez envoyé.',
@@ -492,6 +490,7 @@ export const fr = {
      * It says *why* it is back: a notice that reappears unexplained reads as a bug, and a
      * guest who thinks it is one stops reading it.
      */
+    noticeEyebrow: 'Bon à savoir',
     noticeChangedTitle: 'Ces informations ont changé',
     noticeChangedHint: 'L’organisateur a modifié un réglage depuis votre dernière lecture.',
     noticeAcknowledge: 'J’ai compris',
@@ -4556,7 +4555,7 @@ export const fr = {
       companionPlaceholder: 'Prénom',
       mealsLabel: 'Menus',
       mealFor: (who: string) => `Menu de ${who}`,
-      personFallback: (n: number) => `Personne ${n}`,
+      personFallback: (n: number) => `personne ${n}`,
       answerPick: 'Choisir',
       recapCompanions: (names: string) => `Avec vous\u00a0: ${names}`,
       recapMeals: (meals: string) => `Menus\u00a0: ${meals}`,
@@ -5481,6 +5480,9 @@ export const fr = {
     scanPrompt: 'Scannez, prenez, envoyez',
     guestbookPrompt: (eventName: string) => `Un petit mot pour ${eventName}\u00a0?`,
     sealReplied: 'Réponse enregistrée',
+    eyebrowThanks: 'Merci',
+    eyebrowAnnouncement: 'Annonce',
+    sealClosed: 'Soirée terminée',
   },
 } as const
 

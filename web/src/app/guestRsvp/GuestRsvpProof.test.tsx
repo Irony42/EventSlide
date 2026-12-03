@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fr } from '../../lib/i18n/fr'
+import { messageForCode } from '../../lib/i18n/translations'
 import { forgetEditToken } from '../../lib/rsvp/rsvpDevice'
 import type { Api } from '../../lib/api/client'
 import {
@@ -162,5 +163,67 @@ describe('the box "Montrer mon prénom"', () => {
     await user.click(screen.getByRole('button', { name: t.edit }))
 
     expect(screen.getByRole('checkbox', { name: t.showNameLabel })).toBeChecked()
+  })
+})
+
+describe('the count follows the guest’s own reply (front audit, #7)', () => {
+  it('asks the page to be read again once a reply is sent', async () => {
+    const user = userEvent.setup()
+    const onStale = vi.fn()
+    const guestRsvpCreate = vi.fn(async () => ({ rsvp: aGuestOwnRsvp(), editToken: 'x' }))
+    renderWithProviders(
+      <GuestRsvpBlock
+        rsvp={withVisibility('count', { count: 3, names: [] })}
+        token={TOKEN}
+        locale="fr"
+        onStale={onStale}
+      />,
+      { api: fakeApi({ guestRsvpCreate }) },
+    )
+
+    await user.click(screen.getByRole('button', { name: t.yes }))
+    await user.type(screen.getByLabelText(new RegExp(t.nameLabel)), 'Léa')
+    expect(onStale).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: t.send }))
+
+    await waitFor(() => expect(onStale).toHaveBeenCalledTimes(1))
+  })
+
+  it('does not ask for a re-read when the send is refused', async () => {
+    const user = userEvent.setup()
+    const onStale = vi.fn()
+    const guestRsvpCreate = vi.fn(async () => {
+      throw new Error('network')
+    })
+    renderWithProviders(
+      <GuestRsvpBlock
+        rsvp={withVisibility('count', { count: 3, names: [] })}
+        token={TOKEN}
+        locale="fr"
+        onStale={onStale}
+      />,
+      { api: fakeApi({ guestRsvpCreate }) },
+    )
+
+    await user.click(screen.getByRole('button', { name: t.yes }))
+    await user.type(screen.getByLabelText(new RegExp(t.nameLabel)), 'Léa')
+    await user.click(screen.getByRole('button', { name: t.send }))
+
+    await waitFor(() => expect(guestRsvpCreate).toHaveBeenCalled())
+    expect(onStale).not.toHaveBeenCalled()
+  })
+})
+
+describe('an empty name (front audit, A)', () => {
+  it('is refused by the form itself: the server is not asked', async () => {
+    const user = userEvent.setup()
+    const guestRsvpCreate = vi.fn(async () => ({ rsvp: aGuestOwnRsvp(), editToken: 'x' }))
+    render(withVisibility('off'), { guestRsvpCreate })
+
+    await user.click(screen.getByRole('button', { name: t.yes }))
+    await user.click(screen.getByRole('button', { name: t.send }))
+
+    expect(await screen.findByText(messageForCode('rsvp.nameEmpty', fr))).toBeVisible()
+    expect(guestRsvpCreate).not.toHaveBeenCalled()
   })
 })

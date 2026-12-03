@@ -282,3 +282,26 @@
 .composer[data-folded] {
   padding: var(--space-2);
 }
+
+/* The guest who never joined: the dead album's carton, muted so that a dead end does not look like a party. */
+.deadEnd {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  margin-block-start: var(--space-6);
+  text-align: center;
+  color: var(--text-muted);
+  --accent: var(--text-muted);
+}
+
+.deadEndTitle {
+  font-family: var(--font-carton);
+  font-weight: var(--font-carton-weight);
+  font-size: var(--text-xl);
+}
+
+.deadEndHint {
+  margin: 0;
+  color: var(--text-secondary);
+}

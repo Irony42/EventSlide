@@ -134,6 +134,26 @@ describe('the invitation inside the layouts', () => {
     expect(classesOf(screen.getByTestId('wall-invite'))).toContain(cls(styles, 'collageInvite'))
   })
 
+  it('gives the invitation a column of its own beside the photographs, whatever their rows (front audit #9)', () => {
+    const { container } = renderWith('collage', { items: somePhotos(6), generation: 5 })
+
+    const stage = container.firstElementChild as HTMLElement
+    // Six photographs share three columns and two rows; the invitation's column comes on top.
+    expect(stage).toHaveAttribute('data-invite', 'true')
+    expect(stage.style.getPropertyValue('--collage-columns')).toBe('3')
+    expect(stage.style.getPropertyValue('--collage-rows')).toBe('2')
+  })
+
+  it('keeps the invitation’s column a quarter of the wall however few the photographs (spec 21, rule 19)', () => {
+    const { container } = renderWith('collage', { items: somePhotos(2), generation: 1 })
+
+    const stage = container.firstElementChild as HTMLElement
+    // Two photographs are two columns; the invitation must not widen to a third of the wall, where
+    // it would reach under the top-centre pill.
+    expect(stage).toHaveAttribute('data-invite', 'true')
+    expect(stage.style.getPropertyValue('--collage-columns')).toBe('2')
+  })
+
   it('shows the collage’s invitation from its first photograph on', () => {
     renderWith('collage', { generation: 0 })
 

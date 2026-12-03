@@ -9,6 +9,8 @@ import { useRootGroundHue } from '../../design-system/useRootGroundHue'
 import { Button } from '../../design-system/components/Button'
 import { Dialog } from '../../design-system/components/Dialog'
 import { Spinner } from '../../design-system/components/Spinner'
+import { Medallion } from '../../design-system/components/Medallion'
+import { Ornament } from '../../design-system/components/Ornament'
 import { StatusIcon, type StatusTone } from '../../design-system/components/StatusIcon'
 import { VisuallyHidden } from '../../design-system/components/VisuallyHidden'
 import type { WallItemDto, WallLayout } from '../../lib/api/dto'
@@ -576,17 +578,19 @@ export function WallPage() {
                 no button, and a promise. The server answers 404 for a draft, an archive and a
                 slug that does not exist alike, so this says nothing about which one it is.
               */}
-              <StatusIcon
-                tone={notServed ? 'neutral' : 'danger'}
-                className={cx(styles['failureIcon'], notServed && styles['calmIcon'])}
-              />
-              <h1 className={styles['failureTitle']}>
+              {notServed ? (
+                <Medallion icon="clock" />
+              ) : (
+                <StatusIcon tone="danger" className={styles['failureIcon']} />
+              )}
+              <h1 className={cx(styles['failureTitle'], notServed && styles['cartonTitle'])}>
                 {notServed
                   ? text.wall.notServedTitle
                   : error instanceof ApiError
                     ? messageForCode(error.code, text)
                     : text.wall.errorTitle}
               </h1>
+              {notServed ? <Ornament /> : null}
               <p className={styles['failureHint']}>
                 {notServed ? text.wall.notServedHint : text.wall.errorHint}
               </p>

@@ -120,7 +120,7 @@ describe('WallPage', () => {
       expect(card()).toHaveTextContent('Le gâteau arrive')
       const status = card()?.querySelector('[role="status"]')
       expect(status).toHaveTextContent(fr.wall.announcementSay('Le gâteau arrive'))
-      expect(card()?.querySelector('p')?.getAttribute('aria-hidden')).toBe('true')
+      expect(card()?.querySelector('p')?.closest('[aria-hidden="true"]')).not.toBeNull()
     })
 
     it('shows nothing, and reserves nothing, when the wall carries no announcement', async () => {

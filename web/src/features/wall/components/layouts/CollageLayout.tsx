@@ -2,8 +2,8 @@ import { useTranslations } from '../../../../lib/i18n/useTranslations'
 import { photoAlt } from '../../../../lib/photoAlt'
 import { PhotoPreload } from '../PhotoPreload'
 import { WallMedia } from '../WallMedia'
-import { stageStyleFor, type LayoutViewProps } from './layoutProps'
-import { rotatingSlots, nextPhotoUrl, COLLAGE_CELLS } from '../wallLayoutMath'
+import { stageStyleFor, type CollageStyle, type LayoutViewProps } from './layoutProps'
+import { rotatingSlots, nextPhotoUrl, collageGrid, COLLAGE_CELLS } from '../wallLayoutMath'
 import { JoinInvite } from '../JoinInvite'
 import styles from '../WallLayouts.module.css'
 
@@ -31,9 +31,9 @@ import styles from '../WallLayouts.module.css'
  * it either. `COLLAGE_CELLS` is the one the room sees.
  */
 /**
- * Cells the collage's invitation holds: its whole last column. Three rows because two (about
- * 650 px on a 1080p wall, 410 px on a 720p one) are shorter than the QR and its words at the
- * host's largest scale, and a QR is never cropped to fit a cell.
+ * Cells the collage's invitation holds: its whole last column, however many rows the photographs
+ * share (it spans them all). It always takes three cells' worth of the twelve: the QR and its words
+ * at the host's largest scale need the column's full height, and a QR is never cropped to fit a cell.
  */
 const INVITE_CELLS = 3
 
@@ -52,9 +52,24 @@ export function CollageLayout({
   )
   const filled = Math.min(slideshow.generation + 1, composed.length)
   const cells = composed.slice(0, filled)
+  // Sized to the photos the wall holds, not to the cells shown so far: a cell keeps its place for the
+  // whole evening and the rows share the full height (front audit #9).
+  const grid = collageGrid(composed.length, invite !== null)
+
+  const style: CollageStyle = {
+    ...stageStyleFor(transitionMs),
+    // The photographs' columns; the invitation's own column, a quarter of the wall, comes on top
+    // (`.collage[data-invite='true']`).
+    '--collage-columns': grid.columns,
+    '--collage-rows': grid.rows,
+  }
 
   return (
-    <div className={styles['collage']} style={stageStyleFor(transitionMs)}>
+    <div
+      className={styles['collage']}
+      style={style}
+      data-invite={invite === null ? undefined : 'true'}
+    >
       {cells.map((item, slot) => (
         <figure
           // The cell, not the photo: a cell already on the wall must not re-run its

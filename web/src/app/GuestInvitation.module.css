@@ -86,6 +86,10 @@
   text-decoration: none;
   text-align: center;
   justify-content: center;
+  /* A long label wraps at 320 instead of leaving the button (front audit). */
+  white-space: normal;
+  block-size: auto;
+  padding-block: var(--space-3);
 }
 
 .details {
@@ -195,6 +199,11 @@
 }
 
 .footLink {
+  /* A tap target of 44 px, not the 19 px of a bare line of text (front audit). */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--touch-min);
   color: var(--text-muted);
 }
 
@@ -289,4 +298,26 @@
     var(--ambiance-ground) center / cover no-repeat,
     var(--surface-base);
   color: var(--text-primary);
+}
+
+/* A dead or unknown link (spec 42, a): the sober carton of the dead album, muted ink, no event name. */
+.gone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  margin-block-start: var(--space-6);
+  text-align: center;
+  color: var(--text-muted);
+  --accent: var(--text-muted);
+}
+
+.goneTitle {
+  font-family: var(--font-carton);
+  font-weight: var(--font-carton-weight);
+  font-size: var(--text-xl);
+}
+
+.goneSub {
+  margin: 0;
 }

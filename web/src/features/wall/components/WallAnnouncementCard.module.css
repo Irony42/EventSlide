@@ -18,12 +18,21 @@
   text-align: center;
 }
 
+.body {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-6);
+}
+
 .text {
   margin: 0;
   max-inline-size: var(--wall-announcement-measure);
-  font-family: var(--font-display);
+  font-family: var(--font-carton);
+  font-weight: var(--font-carton-weight);
   font-size: var(--wall-announcement-size);
   line-height: var(--leading-tight);
+  /* Balanced: "Le gâteau arrive dans 5 / minutes !" left a lone tail (front audit). */
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 

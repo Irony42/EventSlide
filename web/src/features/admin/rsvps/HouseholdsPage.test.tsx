@@ -384,7 +384,7 @@ describe('the guest list: the guided reminder', () => {
     expect(within(panel).getByText('Famille Martin')).toBeInTheDocument()
     const message = within(panel).getByRole('textbox') as HTMLTextAreaElement
     expect(message.value).toContain('Bonjour Famille Martin')
-    expect(message.value).toContain('avant le 1 décembre')
+    expect(message.value).toContain('avant le 1er décembre')
     expect(message.value.endsWith(link)).toBe(true)
   })
 
