@@ -735,7 +735,7 @@ describe('createEvent', () => {
       const result = await createEvent({
         ownerId: OWNER,
         name: 'Camille & Sacha',
-        wallLanguage: 'pt' as 'fr',
+        wallLanguage: 'pl' as 'fr',
       })
 
       expect(result.ok).toBe(false)

@@ -28,7 +28,7 @@ export interface GuestListPanelProps {
  */
 export function GuestListPanel({ slug, canRevoke }: GuestListPanelProps) {
   const t = useTranslations()
-  // The last-seen column is a date, and a date is read differently in each of the five.
+  // The last-seen column is a date, and a date is read differently in each of the seven.
   const { locale } = useLocale()
   const guests = useGuests(slug)
   const { reload } = guests

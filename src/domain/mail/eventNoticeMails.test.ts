@@ -147,7 +147,7 @@ describe('every event mail', () => {
     invitationAcceptedMail({ ...base(locale, name), who: 'Marie', role: 'moderator' }),
   ]
 
-  it('is a valid one-line-subject mail with one link and the way to switch it off, in the five languages', () => {
+  it('is a valid one-line-subject mail with one link and the way to switch it off, in the seven languages', () => {
     for (const locale of CLIENT_LOCALES) {
       for (const mail of all(locale, 'Camille et Sacha')) {
         expect(checkOutgoingMail(mail).ok).toBe(true)

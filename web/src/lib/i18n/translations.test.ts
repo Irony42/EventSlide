@@ -158,7 +158,7 @@ describe('the scope', () => {
           const ours = sectionOf(locale, section)
           const identical = ours.filter((entry, index) => entry.text === theirs[index]?.text)
           // Not zero: "Collage", "Polaroid", "Notifications" and "Optional" are the same
-          // word in more than one of the five. Measured across all twenty pairs, the worst
+          // word in more than one of the seven. Measured across the twenty pairs of the first five, the worst
           // honest ratio is 0.25.
           expect(
             identical.length / ours.length,
@@ -478,7 +478,7 @@ describe('the shape of every phrase', () => {
    * than a law of language. Every declared argument must appear at all — a phrase that
    * keeps a parameter to satisfy the arity check and drops it from the text is the same
    * defect wearing a disguise. And the arguments must appear in the order French puts
-   * them: only two guest phrases take more than one argument today and all five tables
+   * them: only two guest phrases take more than one argument today and all seven tables
    * agree on their order, so the constraint costs nothing now, and a language that
    * genuinely needs the other order should fail this and have somebody decide — a far
    * better outcome than a number landing silently in the wrong half of a sentence.

@@ -3,7 +3,7 @@ import type { Locale } from './locale'
 /**
  * The parts of a sentence that are not words.
  *
- * A counted phrase, a number and a percentage all disagree between the five languages,
+ * A counted phrase, a number and a percentage all disagree between the seven languages,
  * and none of the three disagreements is visible to somebody writing the copy:
  *
  * - **Counts.** French puts zero in the singular — "0 photo" — and English, German,

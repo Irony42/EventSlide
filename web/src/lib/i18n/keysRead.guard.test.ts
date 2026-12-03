@@ -11,7 +11,7 @@ import { fr } from './fr'
  * key costs five sentences, five translations to keep correct and one line in `fr.test.ts`
  * for as long as it stays. The compiler cannot see that nothing reads it, so a sentence for
  * a screen that was never built, for a region that is gone, or for a refusal the server never
- * sends stays in five tables until someone counts. This is the count, taken on every run.
+ * sends stays in seven tables until someone counts. This is the count, taken on every run.
  *
  * **What counts as a read.**
  *
@@ -34,7 +34,7 @@ import { fr } from './fr'
  *   the codes a server builds from parts, each with where.
  *
  * Production means every module of `web/src` that is not a test, not under `testing/` and
- * not one of the five tables. Comments are stripped first, so explaining a key does not read
+ * not one of the seven tables. Comments are stripped first, so explaining a key does not read
  * it. A module that reads a section by a route this does not follow (a parameter typed
  * `UiText['upload']`, say) is not seen, and fails loudly: spell it `text.upload.thanks`.
  *
@@ -61,7 +61,7 @@ const web = Object.entries(MODULES)
     ([path]) =>
       !/\.test\.tsx?$/.test(path) &&
       !/(^|\/)testing\//.test(path) &&
-      !/^lib\/i18n\/(fr|de|en|es|it)\.ts$/.test(path),
+      !/^lib\/i18n\/(fr|de|en|es|it|nl|pt)\.ts$/.test(path),
   )
   .map(([, source]) => withoutComments(source))
 
@@ -160,7 +160,7 @@ const COMPOSED_CODES: Readonly<Record<string, string>> = {
 
 /**
  * Sentences declared ahead of the screen that reads them (spec 42: the words of the carton arrive
- * in one pull request so that the screens' pull requests do not fight over the five tables). Each
+ * in one pull request so that the screens' pull requests do not fight over the seven tables). Each
  * entry names the pull request that reads it and removes the line; exact in both directions, like
  * {@link COMPOSED_CODES}: a key that is read now has to leave the list, and a key that does not
  * exist cannot be on it. Nothing else may wait here.

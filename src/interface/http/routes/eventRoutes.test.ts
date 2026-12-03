@@ -1123,7 +1123,7 @@ describe('the host event routes', () => {
 
       const response = await agent
         .post('/api/events')
-        .send({ name: 'Un mariage en juin', wallLanguage: 'pt' })
+        .send({ name: 'Un mariage en juin', wallLanguage: 'pl' })
 
       expect(response.status).toBe(400)
       expect(response.body.error.code).toBe('request.invalid')

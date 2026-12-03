@@ -49,9 +49,9 @@ export const deadlineLabel = (day: string, locale: string): string => {
 }
 
 /**
- * One or other. English, German, Spanish and Italian count zero with the plural; French counts it
- * with the singular ("0 réponse"), which its table says with a `zero` form. A table with no
- * `zero` keeps the plural for none.
+ * One or other. English, German, Spanish, Italian, Dutch and Portuguese count zero with the plural;
+ * French counts it with the singular ("0 réponse"), which its table says with a `zero` form. A table
+ * with no `zero` keeps the plural for none.
  */
 export const plural = (
   count: number,

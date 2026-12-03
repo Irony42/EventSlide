@@ -90,7 +90,7 @@ export const dayMomentOf = (hour: number): DayMoment => {
 
 const two = (n: number): string => String(n).padStart(2, '0')
 
-/** A clock reading as the language writes it: "19 h 30", "7:30 PM", "19:30". */
+/** A clock reading as the language writes it: "19 h 30", "7:30 PM", "19:30", "19h30". */
 export const formatClock = (hour: number, minute: number, language: EventLanguage): string => {
   switch (language) {
     case 'fr':
@@ -102,6 +102,10 @@ export const formatClock = (hour: number, minute: number, language: EventLanguag
     case 'es':
     case 'it':
       return `${hour}:${two(minute)}`
+    case 'nl':
+      return `${two(hour)}:${two(minute)}`
+    case 'pt':
+      return `${hour}h${two(minute)}`
   }
 }
 

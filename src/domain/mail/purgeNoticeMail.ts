@@ -6,7 +6,7 @@ import { withFrenchFirst } from '../shared/frenchFirst'
 
 /**
  * The message that tells an event's owners their album will be deleted (spec 22): three times,
- * 14, 3 and 1 day before, in the five languages the product speaks.
+ * 14, 3 and 1 day before, in the seven languages the product speaks.
  *
  * **A convenience, never the way the host finds out.** The page of the event shows the date
  * all the time; this is the nudge for the host who is not looking. So it is short and says only
@@ -81,6 +81,22 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
       `Il suo album «${name}» verrà eliminato il ${date}, come annunciato ai suoi ospiti.`,
     open: 'Per scaricarlo prima, apra:',
     noPhotos: 'Questo messaggio non contiene alcuna foto.',
+  },
+  nl: {
+    subject: (name, date) => `Je album “${name}” wordt op ${date} verwijderd`,
+    greeting: 'Hallo,',
+    body: (name, date) =>
+      `Je album “${name}” wordt op ${date} verwijderd, zoals aan je gasten is aangekondigd.`,
+    open: 'Om het eerder te downloaden, open je:',
+    noPhotos: 'Dit bericht bevat geen foto’s.',
+  },
+  pt: {
+    subject: (name, date) => `Seu álbum “${name}” será excluído em ${date}`,
+    greeting: 'Olá,',
+    body: (name, date) =>
+      `Seu álbum “${name}” será excluído em ${date}, como foi avisado aos seus convidados.`,
+    open: 'Para baixá-lo antes disso, abra:',
+    noPhotos: 'Esta mensagem não contém nenhuma foto.',
   },
 }
 

@@ -329,7 +329,7 @@ describe('PUT /api/events/:eventSlug/guest-invite', () => {
     ],
     ['a word of 501 characters', { message: 'x'.repeat(501) }, 'guestInvite.messageTooLong'],
     ['an address of three lines', { address: 'a\nb\nc' }, 'guestInvite.addressTooManyLines'],
-    ['a language we do not speak', { language: 'pt' }, 'guestInvite.languageInvalid'],
+    ['a language we do not speak', { language: 'pl' }, 'guestInvite.languageInvalid'],
   ])('answers 400 with the domain’s code for %s', async (_name, body, code) => {
     const response = await (await signedIn(world, 'owner')).put(BASE).send(body)
 

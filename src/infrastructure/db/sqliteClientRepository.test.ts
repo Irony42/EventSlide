@@ -188,9 +188,9 @@ describe('SqliteClientRepository', () => {
     db.prepare(`UPDATE clients SET ${column} = ?`).run(value)
   }
 
-  it('refuses to hydrate a locale outside the five the catalogue defines', async () => {
+  it('refuses to hydrate a locale outside the seven the catalogue defines', async () => {
     await repo.save(aClient({ id: 'client-1' }))
-    corrupt('locale', 'pt')
+    corrupt('mail_locale', 'xx')
 
     await expect(repo.findById(asClientId('client-1'))).rejects.toThrow(/clients\.locale/)
   })

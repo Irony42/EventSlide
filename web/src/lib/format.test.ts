@@ -60,7 +60,7 @@ describe('formatBytes', () => {
     expect(formatBytes(Number.NaN, 'fr')).toBe(`0${NARROW_NBSP}o`)
   })
 
-  it('writes octets in French and bytes in the other four', () => {
+  it('writes octets in French and bytes in the other six', () => {
     // The defect this parameter exists for: a moderator reading the console in German
     // was shown "2,4 Mo von 5 Go verwendet".
     expect(formatBytes(2_400_000, 'de')).toBe(`2,4${NBSP}MB`)

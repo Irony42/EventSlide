@@ -59,7 +59,7 @@ describe('parseCommand', () => {
   })
 })
 
-describe('parseCommand: the aliases of the five languages', () => {
+describe('parseCommand: the aliases of the seven languages', () => {
   it.each([
     ['soiree', 'bind'],
     ['event', 'bind'],

@@ -4,7 +4,7 @@ import { parseLocale } from '../../../../lib/i18n/locale'
 import { useLocale } from '../../../../lib/i18n/useTranslations'
 
 /**
- * `?lang=fr|en|de|es|it` preselects the language of a signup page (spec 31): the marketing site
+ * `?lang=fr|en|de|es|it|nl|pt` preselects the language of a signup page (spec 31): the marketing site
  * links to `/signup?lang=de`, and the mail's link carries the language the request was made in.
  *
  * Applied once per value, so a visitor who then picks another language in the header is not

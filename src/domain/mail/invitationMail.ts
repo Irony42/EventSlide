@@ -6,7 +6,7 @@ import { toSingleLine } from '../shared/plainText'
 
 /**
  * The message that carries an invitation link (docs/ROADMAP.md §10.3; free plan G2-09, paid
- * plan P3-10), in the five languages the product speaks.
+ * plan P3-10), in the seven languages the product speaks.
  *
  * **Everything `passwordResetMail` argues applies, and one more thing does.** Plain text only,
  * one link, on a line of its own, no image and no second URL: an invitation link is a password
@@ -142,6 +142,43 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
       `Per accettare, apra questo link entro i prossimi ${days} giorni. Può essere usato una sola volta:`,
     ignore:
       'Se non si aspettava questo invito, ignori questo messaggio: non succede nulla finché questo link non viene aperto.',
+  },
+  nl: {
+    subjects: {
+      event: 'Uitnodiging om een evenement op EventSlide te modereren',
+      client: 'Uitnodiging voor EventSlide',
+    },
+    greeting: 'Hallo,',
+    offer: {
+      moderateEvent: (name) =>
+        `Je bent uitgenodigd om het evenement “${name}” op EventSlide te modereren.`,
+      manageClient: (name) => `Je bent uitgenodigd om de EventSlide-omgeving “${name}” te beheren.`,
+      joinClient: (name) =>
+        `Je bent uitgenodigd om je aan te sluiten bij de EventSlide-omgeving “${name}”.`,
+    },
+    open: (days) =>
+      `Om te accepteren, open je deze link binnen de komende ${days} dagen. Hij kan maar één keer worden gebruikt:`,
+    ignore:
+      'Verwachtte je deze uitnodiging niet? Negeer dan dit bericht: er gebeurt niets zolang deze link niet wordt geopend.',
+  },
+  pt: {
+    subjects: {
+      event: 'Convite para moderar um evento no EventSlide',
+      client: 'Convite para o EventSlide',
+    },
+    greeting: 'Olá,',
+    offer: {
+      moderateEvent: (name) =>
+        `Você recebeu um convite para moderar o evento “${name}” no EventSlide.`,
+      manageClient: (name) =>
+        `Você recebeu um convite para gerenciar o espaço do EventSlide “${name}”.`,
+      joinClient: (name) =>
+        `Você recebeu um convite para entrar no espaço do EventSlide “${name}”.`,
+    },
+    open: (days) =>
+      `Para aceitar, abra este link nos próximos ${days} dias. Ele só pode ser usado uma vez:`,
+    ignore:
+      'Se você não esperava este convite, ignore esta mensagem: nada acontece enquanto este link não for aberto.',
   },
 }
 

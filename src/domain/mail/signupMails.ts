@@ -5,7 +5,7 @@ import type { EmailAddress } from '../users/emailAddress'
 import type { OutgoingMail } from './outgoingMail'
 
 /**
- * The four messages self-service signup adds (spec 31 section 8, ADR 0018), in the five languages the
+ * The four messages self-service signup adds (spec 31 section 8, ADR 0018), in the seven languages the
  * product speaks. Everything `invitationMail` and `passwordResetMail` argue applies: plain text only,
  * **one link** on a line of its own, no image, no tracking, no second URL, and no word about whether
  * the address already has an account (the confirmation is the same for every address, which is what
@@ -31,6 +31,8 @@ const HELLO: Readonly<Record<ClientLocale, string>> = {
   de: 'Guten Tag,',
   es: 'Hola,',
   it: 'Buongiorno,',
+  nl: 'Hallo,',
+  pt: 'Olá,',
 }
 
 /* ------------------------------------------------------------------------------------------------ */
@@ -101,6 +103,22 @@ const CONFIRMATION: Readonly<Record<ClientLocale, ConfirmationTemplate>> = {
       `Per confermare che è stato lei, apra questo link ${hours === 1 ? 'entro la prossima ora' : `entro le prossime ${hours} ore`}:`,
     page: 'Nella pagina, scelga la password per aprire il suo account.',
     ignore: 'Non ha chiesto nulla? Ignori questo messaggio, non verrà creato nulla.',
+  },
+  nl: {
+    subject: 'Bevestig je e-mailadres om je EventSlide-account aan te maken',
+    intro: 'Iemand heeft gevraagd om een EventSlide-account aan te maken met dit e-mailadres.',
+    open: (hours) =>
+      `Om te bevestigen dat jij het was, open je deze link binnen ${hours === 1 ? 'het komende uur' : `de komende ${hours} uur`}:`,
+    page: 'Kies op de pagina je wachtwoord om je account te openen.',
+    ignore: 'Heb je dit niet aangevraagd? Negeer dit bericht, er wordt niets aangemaakt.',
+  },
+  pt: {
+    subject: 'Confirme seu endereço para criar sua conta no EventSlide',
+    intro: 'Alguém pediu a criação de uma conta no EventSlide com este endereço.',
+    open: (hours) =>
+      `Para confirmar que foi você, abra este link ${hours === 1 ? 'na próxima hora' : `nas próximas ${hours} horas`}:`,
+    page: 'Na página, escolha sua senha para abrir sua conta.',
+    ignore: 'Você não pediu nada? Ignore esta mensagem, nada será criado.',
   },
 }
 
@@ -175,6 +193,16 @@ const REFUSED: Readonly<Record<ClientLocale, RefusedTemplate>> = {
     subject: 'La sua richiesta di account EventSlide',
     body: 'Al momento non posso aprire un account.',
     selfHost: 'Può ospitare EventSlide da sé, la guida è qui:',
+  },
+  nl: {
+    subject: 'Je aanvraag voor een EventSlide-account',
+    body: 'Ik kan op dit moment geen account openen.',
+    selfHost: 'Je kunt EventSlide zelf hosten, de handleiding staat hier:',
+  },
+  pt: {
+    subject: 'Seu pedido de conta no EventSlide',
+    body: 'No momento não posso abrir uma conta.',
+    selfHost: 'Você pode hospedar o EventSlide por conta própria, o guia está aqui:',
   },
 }
 
@@ -258,6 +286,21 @@ const NOTICE: Readonly<Record<ClientLocale, NoticeTemplate>> = {
       waiting: (n) => (n === 1 ? '1 iscrizione da verificare' : `${n} iscrizioni da verificare`),
     },
     open: 'I dettagli sono nella console:',
+  },
+  nl: {
+    subjects: {
+      opened: (n) => (n === 1 ? '1 nieuw EventSlide-account' : `${n} nieuwe EventSlide-accounts`),
+      waiting: (n) =>
+        n === 1 ? '1 aanmelding om te beoordelen' : `${n} aanmeldingen om te beoordelen`,
+    },
+    open: 'De details staan in de console:',
+  },
+  pt: {
+    subjects: {
+      opened: (n) => (n === 1 ? '1 nova conta no EventSlide' : `${n} novas contas no EventSlide`),
+      waiting: (n) => (n === 1 ? '1 cadastro para revisar' : `${n} cadastros para revisar`),
+    },
+    open: 'Os detalhes estão no console:',
   },
 }
 
@@ -360,6 +403,28 @@ const WELCOME: Readonly<Record<ClientLocale, WelcomeTemplate>> = {
     ],
     guides: 'Le guide passo passo sono qui:',
     question: (contact) => `Una domanda? Scriva a ${contact}.`,
+  },
+  nl: {
+    subject: 'Welkom bij EventSlide',
+    intro: 'Je account is klaar. Zo begin je:',
+    steps: [
+      '1. Maak je evenement aan.',
+      '2. Print de QR-code voor je gasten.',
+      '3. Test het scherm met een paar foto’s.',
+    ],
+    guides: 'De stapsgewijze handleidingen staan hier:',
+    question: (contact) => `Een vraag? Schrijf naar ${contact}.`,
+  },
+  pt: {
+    subject: 'Boas-vindas ao EventSlide',
+    intro: 'Sua conta está pronta. Para começar:',
+    steps: [
+      '1. Crie seu evento.',
+      '2. Imprima o QR code para seus convidados.',
+      '3. Teste o telão com algumas fotos.',
+    ],
+    guides: 'Os guias passo a passo estão aqui:',
+    question: (contact) => `Alguma dúvida? Escreva para ${contact}.`,
   },
 }
 
