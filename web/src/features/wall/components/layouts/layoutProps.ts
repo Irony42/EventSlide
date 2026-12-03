@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import type { WallItemDto } from '../../../../lib/api/dto'
+import type { WallItemDto, WallMissionDto } from '../../../../lib/api/dto'
 import type { WallInvitation } from '../../wallChrome'
 import type { Slideshow } from '../../hooks/useSlideshow'
 
@@ -18,6 +18,8 @@ export type DriftStyle = CSSProperties & { readonly '--wall-drift-duration': str
 export interface LayoutInvite {
   readonly join: WallInvitation
   readonly onDismiss: () => void
+  /** The host's prompts, carried one at a time at the top of the invitation (the missions' place, 03/12). */
+  readonly missions?: readonly WallMissionDto[]
 }
 
 export interface LayoutViewProps {

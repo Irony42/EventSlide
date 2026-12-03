@@ -1289,6 +1289,9 @@ export const it: UiText = {
         one: `${t.number(count)} invitato`,
         other: `${t.number(count)} invitati`,
       }),
+    missionTurn: (position: number, total: number) =>
+      `Missione ${t.number(position)} di ${t.number(total)}`,
+    missionYours: 'Tocca a voi!',
   },
 
   admin: {

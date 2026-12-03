@@ -93,7 +93,12 @@ export function ClotheslineLayout({
         {invite === null ? null : (
           <div className={styles['tagHolder']}>
             <span className={styles['pin']} aria-hidden="true" />
-            <JoinInvite join={invite.join} slot="tag" onDismiss={invite.onDismiss} />
+            <JoinInvite
+              join={invite.join}
+              slot="tag"
+              onDismiss={invite.onDismiss}
+              missions={invite.missions}
+            />
           </div>
         )}
       </div>

@@ -34,6 +34,15 @@
     'd e f';
 }
 
+/* With the host's missions the invitation carries them (the missions' place, 03/12) and needs the
+   height of the screen, not of a row: it takes the whole last column and four photographs share the
+   other two. Its cell is still `f`, so `MosaicLayout` names it the same way. */
+.mosaic[data-missions='true'] {
+  grid-template-areas:
+    'a b f'
+    'c d f';
+}
+
 .slot0 {
   grid-area: a;
 }

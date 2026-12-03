@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { WallItemDto, WallLayout } from '../../../lib/api/dto'
-import { aWallItem } from '../../../testing/renderWithProviders'
+import { aWallItem, aWallMission } from '../../../testing/renderWithProviders'
 import { classesOf, cls } from '../../../testing/classesOf'
 import { fr } from '../../../lib/i18n/fr'
 import type { Slideshow } from '../hooks/useSlideshow'
@@ -224,5 +224,37 @@ describe('the invitation inside the layouts', () => {
 
     expect(screen.getAllByTestId('wall-slide')).toHaveLength(1)
     expect(screen.getByTestId('wall-invite')).toBeInTheDocument()
+  })
+
+  it.each(INTEGRATED)('the %s carries the host’s missions inside its invitation', (layout) => {
+    renderWith(layout, {
+      invite: {
+        join: JOIN,
+        onDismiss: vi.fn(),
+        missions: [aWallMission({ prompt: 'la première danse' })],
+      },
+    })
+
+    // In the invitation, so the layout's own room for it is the mission's room: nothing over a photo.
+    expect(
+      within(screen.getByTestId('wall-invite')).getByTestId('wall-mission-turn'),
+    ).toHaveTextContent('la première danse')
+  })
+
+  it('gives the mosaic’s whole last column to an invitation that carries missions: four photographs', () => {
+    renderWith('mosaic', {
+      invite: { join: JOIN, onDismiss: vi.fn(), missions: [aWallMission()] },
+    })
+
+    // A third of a row holds the QR and no more at 1280 x 720: the mission needs the column's height.
+    expect(screen.getAllByTestId('wall-slide')).toHaveLength(4)
+    expect(screen.getByTestId('wall-invite').parentElement).toHaveAttribute('data-missions', 'true')
+  })
+
+  it('keeps the mosaic’s five photographs when the invitation carries no mission', () => {
+    renderWith('mosaic', { invite: { join: JOIN, onDismiss: vi.fn(), missions: [] } })
+
+    expect(screen.getAllByTestId('wall-slide')).toHaveLength(5)
+    expect(screen.getByTestId('wall-invite').parentElement).not.toHaveAttribute('data-missions')
   })
 })

@@ -1,0 +1,59 @@
+/**
+ * One mission, above the invitation's QR and its words.
+ *
+ * Its two inks come from custom properties so that the dress it sits in decides them: the scrim's
+ * accent and secondary text by default, the mat's or the tag's own inks on a print or a tag
+ * (`JoinInvite.module.css`), where the accent would be read against cream rather than night.
+ */
+.turn {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.eyebrow {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  line-height: var(--leading-tight);
+  color: var(--mission-turn-accent, var(--accent));
+}
+
+/* The carton's face, like the invitation's own prompt under it; three lines at most, the cap of a
+   sixty-character prompt with room to spare. */
+.prompt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin: 0;
+  font-family: var(--font-carton);
+  font-weight: var(--font-carton-weight);
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+  text-wrap: balance;
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-content: var(--mission-turn-justify, flex-start);
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: var(--leading-snug);
+  color: var(--mission-turn-quiet, var(--text-secondary));
+}
+
+.turn[data-mission-answered='true'] .state {
+  color: var(--mission-turn-accent, var(--accent));
+}
+
+.icon {
+  flex: none;
+}

@@ -97,7 +97,12 @@ export function PolaroidLayout({
           less than the others, unless the host turned the lean off. */}
       {invite === null ? null : (
         <div className={styles['polaroidInvite']} style={inviteTilt}>
-          <JoinInvite join={invite.join} slot="print" onDismiss={invite.onDismiss} />
+          <JoinInvite
+            join={invite.join}
+            slot="print"
+            onDismiss={invite.onDismiss}
+            missions={invite.missions}
+          />
         </div>
       )}
 

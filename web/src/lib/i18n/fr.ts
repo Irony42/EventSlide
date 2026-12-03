@@ -1197,6 +1197,13 @@ export const fr = {
         one: `${t.number(count)} invité`,
         other: `${t.number(count)} invités`,
       }),
+    /**
+     * The mission of the moment, inside the invitation (the missions' place on the wall, 03/12): which
+     * one of how many, and the word the room reads under a prompt nobody has answered yet.
+     */
+    missionTurn: (position: number, total: number) =>
+      `Mission ${t.number(position)} sur ${t.number(total)}`,
+    missionYours: 'À vous !',
   },
 
   admin: {

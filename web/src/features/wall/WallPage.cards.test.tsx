@@ -91,6 +91,36 @@ describe('WallPage', () => {
       expect(screen.getByText('un selfie')).toBeVisible()
     })
 
+    it('carries the prompts in the invitation of a layout that has one, with no panel over the photos', async () => {
+      // The missions' place (03/12): the panel sat over a photograph in every layout.
+      const api = fakeApi({
+        wall: wallSequence(
+          aPopulatedWall({ layout: 'mosaic', missions: [aWallMission({ prompt: 'un selfie' })] }),
+        ),
+      })
+      renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
+      await screen.findAllByTestId('wall-slide')
+
+      expect(screen.getByTestId('wall-mission-turn')).toHaveTextContent('un selfie')
+      expect(screen.queryByRole('heading', { name: fr.wall.missionsTitle })).not.toBeInTheDocument()
+    })
+
+    it('brings the panel back when that invitation is put away, so the prompts are never lost', async () => {
+      const api = fakeApi({
+        wall: wallSequence(
+          aPopulatedWall({ layout: 'mosaic', missions: [aWallMission({ prompt: 'un selfie' })] }),
+        ),
+      })
+      renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
+      await screen.findAllByTestId('wall-slide')
+
+      await userEvent.keyboard('q')
+
+      expect(screen.queryByTestId('wall-mission-turn')).not.toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: fr.wall.missionsTitle })).toBeVisible()
+      expect(screen.getByText('un selfie')).toBeVisible()
+    })
+
     it('follows the server when a prompt becomes answered, without the playlist moving', async () => {
       // The panel cannot ride on `revision`, which fingerprints the items alone: a
       // photograph being published on a wall that is already playing it moves no slide at
