@@ -80,7 +80,13 @@ describe('the French typography of fr.ts', () => {
   })
 
   it('has no ordinary space before : ; ! ?', () => {
-    expect(literals.filter((text) => / [:;!?]/.test(text))).toEqual([])
+    // `?layout=` is the query of an address the reader types, not a question mark: it keeps its plain space.
+    expect(literals.filter((text) => / (?:[:;!]|\?(?![a-z]+=))/.test(text))).toEqual([])
+  })
+
+  it('leaves the query of an address alone', () => {
+    expect(literals.filter((text) => text.includes('?layout=')).length).toBeGreaterThan(0)
+    expect(literals.filter((text) => / \?[a-z]+=/.test(text))).toEqual([])
   })
 
   it('has no ordinary space inside « »', () => {

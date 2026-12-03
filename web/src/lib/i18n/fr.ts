@@ -1058,7 +1058,7 @@ export const fr = {
     /* Navigation pass, batch A: how to leave the wall. */
     leaveHint: 'Pour quitter : Échap ou F sortent du plein écran, puis fermez l’onglet.',
     mixedHint:
-      'Le mur alterne vue d’ensemble et photo en grand : L (ou ?layout=) fixe une mise en page sur cet écran et arrête l’alternance jusqu’au rechargement de la page.',
+      'Le mur alterne vue d’ensemble et photo en grand : L (ou ?layout=) fixe une mise en page sur cet écran et arrête l’alternance jusqu’au rechargement de la page.',
     /* Spec 12: the muted-speaker icon, and the S key in the shortcuts. */
     soundActivate: 'Activer le son sur cet écran',
     soundShortcutHint: 'S active le son sur cet écran, s’il est activé dans les réglages.',
@@ -1379,7 +1379,7 @@ export const fr = {
       hint: 'Ces choix sont enregistrés pour l’évènement : tous les écrans de la salle les suivent.',
       layout: 'Mise en page',
       layoutHint:
-        'Une touche L, ou une adresse avec ?layout=, garde la priorité sur l’écran concerné.',
+        'Une touche L, ou une adresse avec ?layout=, garde la priorité sur l’écran concerné.',
       layoutUnset: 'Au choix de chaque écran',
       interval: 'Rythme',
       intervalHint: 'Le temps pendant lequel chaque photo reste à l’écran.',
