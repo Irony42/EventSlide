@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { useParams } from 'react-router-dom'
 import { GuestInvitation } from '../../app/GuestInvitation'
 import styles from '../../app/GuestInvitation.module.css'
@@ -7,8 +6,6 @@ import { EmptyState } from '../../design-system/components/EmptyState'
 import { Icon } from '../../design-system/components/Icon'
 import { Notice } from '../../design-system/components/Notice'
 import { Spinner } from '../../design-system/components/Spinner'
-import { useAnnounceLocale } from '../../lib/i18n/deferredLocale'
-import { parseLocale } from '../../lib/i18n/locale'
 import { useTranslations } from '../../lib/i18n/useTranslations'
 import { useGuestInvite } from './hooks/useGuestInvite'
 
@@ -20,10 +17,10 @@ import { useGuestInvite } from './hooks/useGuestInvite'
  * party, during it (a big button into the wall), after it (the date and no address, no word), and
  * "not available", one sentence for every way a link can die.
  *
- * It is read in **the invitation's language**, not the browser's: the host chose the language the
- * invitation speaks, and a guest opening it in another is the reason it has one. The host's
- * title, place and word are content, shown exactly as written, never as a link; the one outgoing
- * link, the directions, is built here with the address encoded.
+ * It is read in **the reader's language**, like the join and upload screens, with the same picker in
+ * the header (the invitation used to speak the host's language; Pierre aligned it 03/12/2026). The
+ * host's title, place and word are content, shown exactly as written, never as a link; the one
+ * outgoing link, the directions, is built here with the address encoded.
  *
  * `<meta name="robots">` on every screen, hoisted to the head by React: the server already sends
  * `X-Robots-Tag`, and a crawler that reads only markup is told the same thing.
@@ -35,14 +32,6 @@ export function GuestInvitePage() {
   const t = useTranslations().guestInvite.page
   const { token = '' } = useParams()
   const state = useGuestInvite(token)
-  const announce = useAnnounceLocale()
-  // The language the page is in is the invitation's; until it is known, the surface's own.
-  const language = state.page === null ? null : parseLocale(state.page.language)
-  // `null` takes the announcement back: an invitation that has gone (read again, and refused) is
-  // the reader's to read, not still in the language of a page that no longer exists.
-  useEffect(() => {
-    announce(language)
-  }, [announce, language])
 
   if (state.phase === 'loading') {
     return (

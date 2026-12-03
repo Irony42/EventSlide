@@ -55,7 +55,7 @@ import { useGuestRsvp } from './useGuestRsvp'
 export interface GuestRsvpBlockProps {
   readonly rsvp: GuestRsvpPageDto
   readonly token: string
-  /** The invitation's language tag, for the deadline's date. */
+  /** The reader's language tag (the invitation follows the reader), for the deadline's date. */
   readonly locale: string
   readonly interactive?: boolean
   /** The host's preview shows the form open on a "yes", this name typed in. */
@@ -333,8 +333,11 @@ export function GuestRsvpBlock({
       <p className={styles['deadline']}>{t.deadline(deadlineLabel(rsvp.deadline, locale))}</p>
     )
 
+  // Nobody has said yes yet: « 0 personnes ont dit oui » is the opposite of a proof, so no line.
   const proof =
-    rsvp.proof === undefined ? null : <p className={styles['proof']}>{proofLine(rsvp.proof, t)}</p>
+    rsvp.proof === undefined || rsvp.proof.count === 0 ? null : (
+      <p className={styles['proof']}>{proofLine(rsvp.proof, t)}</p>
+    )
 
   // --- the form, to answer or to change ------------------------------------------------------
   /** Places are all taken and this guest has none: a yes is an entry on the waiting list. */
@@ -680,7 +683,14 @@ export function GuestRsvpBlock({
           </div>
         ) : (
           <div className={styles['done']}>
-            <Seal name={all.carton.sealReplied} icon={reply.answer === 'yes' ? 'heart' : 'check'} />
+            {/* No seal on a no: the Seal has only a check, a heart and a clock, and a check on a decline
+                reads as approval. The heading and the stub below carry it. */}
+            {reply.answer === 'no' ? null : (
+              <Seal
+                name={all.carton.sealReplied}
+                icon={reply.answer === 'yes' ? 'heart' : 'check'}
+              />
+            )}
             <h2>{heading}</h2>
             {sub === null ? null : <p>{sub}</p>}
           </div>
