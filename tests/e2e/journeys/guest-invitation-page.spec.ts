@@ -156,6 +156,11 @@ test('the page follows the evening: details, then the way into the wall, then ov
     const join = guest.getByRole('link', { name: fr.guestInvite.page.join })
     await expect(join).toBeVisible()
     await expect(join).toHaveAttribute('href', `/join/${event.joinCode}`)
+    // Opened a year ahead of its hour: the way in, but "La soirée a commencé" would be false.
+    await expect(guest.getByText(fr.guestInvite.page.live)).toHaveCount(0)
+    // The evening's hour comes: the next read says it has begun.
+    await guest.clock.setSystemTime(new Date('2027-12-11T19:30:00Z'))
+    await returnToTheTab(guest)
     await expect(guest.getByText(fr.guestInvite.page.live)).toBeVisible()
 
     // --- It leads to the wall's own door, with no other QR to look for.
