@@ -498,6 +498,8 @@ export function WallPage() {
    * nothing rather than crashing it.
    */
   const missions = wall?.missions ?? []
+  // The box the panel takes at the top-start, measured: the scene starts below it (`WallPage.module.css`).
+  const [missionsHeight, setMissionsHeight] = useState(0)
 
   /**
    * The event's own look, worn by the element that renders it (roadmap 2.2).
@@ -524,9 +526,13 @@ export function WallPage() {
       // Only a scale other than 1 is spread: a wall nobody touched renders the DOM it always did.
       // Beside the theme's own inline custom properties, never instead of them.
       style={
-        cardScale === 1
+        cardScale === 1 && missionsHeight === 0
           ? theme.style
-          : ({ ...theme.style, '--wall-join-scale': cardScale } as CSSProperties)
+          : ({
+              ...theme.style,
+              ...(cardScale === 1 ? {} : { '--wall-join-scale': cardScale }),
+              ...(missionsHeight === 0 ? {} : { '--wall-missions-height': `${missionsHeight}px` }),
+            } as CSSProperties)
       }
       // What this machine has turned out not to be able to afford — roadmap 11.3.
       //
@@ -655,7 +661,9 @@ export function WallPage() {
         </WallScene>
       )}
 
-      {showsMissions && !stackStart ? <WallMissions missions={missions} /> : null}
+      {showsMissions && !stackStart ? (
+        <WallMissions missions={missions} onHeight={setMissionsHeight} />
+      ) : null}
 
       {/*
         The top-centre column (spec 21, rule 19): whichever of the challenge banner, the
@@ -717,7 +725,9 @@ export function WallPage() {
           {showsCorner && invitation !== null ? (
             <WallOverlay join={invitation} placement={placement} stacked onDismiss={hideQr} />
           ) : null}
-          {showsMissions ? <WallMissions missions={missions} stacked /> : null}
+          {showsMissions ? (
+            <WallMissions missions={missions} stacked onHeight={setMissionsHeight} />
+          ) : null}
         </div>
       ) : null}
       {stackEnd ? (
