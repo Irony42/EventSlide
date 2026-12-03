@@ -3,6 +3,7 @@ import { Card } from '../../../design-system/components/Card'
 import { StatusIcon } from '../../../design-system/components/StatusIcon'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import type { WallMissionDto } from '../../../lib/api/dto'
+import { useMissionTurn } from '../hooks/useMissionTurn'
 import styles from './WallMissions.module.css'
 
 export interface WallMissionsProps {
@@ -10,6 +11,12 @@ export interface WallMissionsProps {
   /** In the flow of the top-start column, under the invitation card (spec 14). */
   readonly stacked?: boolean
 }
+
+/** The most prompts the list shows at once: six rows of two lines fit a 720p wall's column. */
+export const MISSION_PAGE_SIZE = 6
+
+/** How long a page of a longer list stays up before the next one takes its place. */
+export const MISSION_PAGE_MS = 12_000
 
 /**
  * The room's view of the host's prompts (roadmap §2.1).
@@ -50,14 +57,26 @@ export interface WallMissionsProps {
  */
 export function WallMissions({ missions, stacked = false }: WallMissionsProps) {
   const text = useTranslations()
+  // A host may set twelve prompts, and twelve rows run off a 720p wall: past six the list shows
+  // them six at a time, in the host's order, and says which page is up.
+  const pages = Math.ceil(missions.length / MISSION_PAGE_SIZE)
+  const page = useMissionTurn(pages, MISSION_PAGE_MS)
+  const shown = missions.slice(page * MISSION_PAGE_SIZE, (page + 1) * MISSION_PAGE_SIZE)
 
   if (missions.length === 0) return null
 
   return (
     <Card className={cx(styles['panel'], stacked && styles['stacked'])}>
-      <h2 className={styles['title']}>{text.wall.missionsTitle}</h2>
+      <h2 className={styles['title']}>
+        {text.wall.missionsTitle}
+        {pages > 1 ? (
+          <span className={styles['page']} data-testid="wall-missions-page">
+            {` ${page + 1}/${pages}`}
+          </span>
+        ) : null}
+      </h2>
       <ul className={styles['list']}>
-        {missions.map((mission) => (
+        {shown.map((mission) => (
           <li
             key={mission.id}
             className={styles['row']}

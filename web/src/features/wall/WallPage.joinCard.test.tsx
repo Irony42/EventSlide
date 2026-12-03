@@ -180,7 +180,7 @@ describe('the invitation card settings on the wall (spec 14)', () => {
       expect(column?.firstElementChild).toBe(theCard())
     })
 
-    it('leaves the missions and the notices where they always were for the other corners', async () => {
+    it('leaves the card and the notices where they always were for the other corners', async () => {
       for (const placement of ['bottom-end', 'bottom-start'] as const) {
         const { unmount } = renderWithProviders(<WallPage />, {
           api: fakeApi({
@@ -191,11 +191,14 @@ describe('the invitation card settings on the wall (spec 14)', () => {
         })
         await screen.findByTestId('wall-slide')
 
-        // All three are direct children of the wall: no column was made for them.
+        // No corner column was made for them; the missions have the spotlight's own column, and a
+        // bottom-start card goes to its foot (the missions' place, 03/12).
         const root = document.querySelector('[data-wall-layout]')
-        expect(theCard().parentElement).toBe(root)
+        const missionColumn = screen.getByTestId('wall-mission-column')
         expect(theNotices().parentElement).toBe(root)
-        expect(theMissions()?.parentElement).toBe(root)
+        expect(theMissions()?.parentElement).toBe(missionColumn)
+        if (placement === 'bottom-end') expect(theCard().parentElement).toBe(root)
+        else expect(missionColumn.lastElementChild).toContainElement(theCard())
         unmount()
       }
     })
@@ -205,8 +208,35 @@ describe('the invitation card settings on the wall (spec 14)', () => {
         wallWith({ visible: false, placement: 'top-start' }, { missions: [aWallMission()] }),
       )
 
-      const missions = theMissions()
-      expect(missions?.parentElement).toBe(theNotices().parentElement)
+      expect(theMissions()?.parentElement).toBe(screen.getByTestId('wall-mission-column'))
+      expect(theNotices().parentElement).toBe(document.querySelector('[data-wall-layout]'))
+    })
+  })
+
+  describe('the spotlight’s mission column (the missions’ place, 03/12)', () => {
+    it('gives the prompts the start side of the screen, and draws no panel over the photograph', async () => {
+      const wall = await show(wallWith({}, { missions: [aWallMission()] }))
+
+      // The attribute is what moves the photograph, the caption and the controls past the column.
+      expect(wall).toHaveAttribute('data-wall-missions', 'column')
+      expect(screen.getByTestId('wall-mission-column')).toContainElement(theMissions())
+      expect(screen.getAllByRole('heading', { name: fr.wall.missionsTitle })).toHaveLength(1)
+    })
+
+    it('reserves nothing on a wall whose host set no prompts', async () => {
+      const wall = await show(wallWith({}))
+
+      expect(wall).not.toHaveAttribute('data-wall-missions')
+      expect(screen.queryByTestId('wall-mission-column')).not.toBeInTheDocument()
+    })
+
+    it('keeps the column when the host puts the join reminder away', async () => {
+      const wall = await show(wallWith({}, { missions: [aWallMission({ prompt: 'un selfie' })] }))
+
+      await userEvent.keyboard('q')
+
+      expect(wall).toHaveAttribute('data-wall-missions', 'column')
+      expect(screen.getByTestId('wall-mission-column')).toHaveTextContent('un selfie')
     })
   })
 

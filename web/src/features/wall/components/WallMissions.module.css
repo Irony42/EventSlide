@@ -107,3 +107,10 @@
   color: var(--accent);
   white-space: nowrap;
 }
+
+/* Which page of a list longer than six is up: quieter than the title, never a colour of its own. */
+.page {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}

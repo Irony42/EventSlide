@@ -287,6 +287,10 @@
      whose width follows the longest prompt a host happened to type would move every time
      they edited one, and the room would see the photographs shift with it. */
   --wall-mission-panel: 24rem;
+  /* The spotlight's mission column (the missions' place, 03/12): the start side of the screen, which a
+     4:3 photograph on a 16:9 wall mostly leaves empty anyway. A third of the width at most on a 720p
+     wall, never wider than a 1080p wall needs for a sixty-character prompt on two lines. */
+  --wall-mission-column: clamp(16rem, 22vw, 26rem);
   /* The timed challenge's banner, top centre (spec 10): the room it takes, which the layouts that
      fill the screen reserve while it is up. Declared for the reason the panel above is: a height
      that followed a long prompt would move the photographs every time a host reworded one. */
