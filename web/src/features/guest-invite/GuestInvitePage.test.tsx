@@ -148,11 +148,25 @@ describe('GuestInvitePage', () => {
     const live = answering({ state: 'joinable', joinUrl: '/join/H7K2QM' })
 
     it('leads with a button into the wall, which goes to the join page of the moment', async () => {
+      vi.spyOn(Date, 'now').mockReturnValue(AFTER)
       render(fakeApi(live))
 
       const join = await screen.findByRole('link', { name: fr.guestInvite.page.join })
       expect(join).toHaveAttribute('href', '/join/H7K2QM')
       expect(screen.getByText(fr.guestInvite.page.live)).toBeVisible()
+    })
+
+    it('says the party has begun only while it is on: not before its hour, not after its end', async () => {
+      const spy = vi.spyOn(Date, 'now').mockReturnValue(BEFORE)
+      const view = render(fakeApi(live))
+      await screen.findByRole('link', { name: fr.guestInvite.page.join })
+      expect(screen.queryByText(fr.guestInvite.page.live)).toBeNull()
+      view.unmount()
+
+      spy.mockReturnValue(Date.parse('2026-12-13T02:00:00Z'))
+      render(fakeApi(live))
+      await screen.findByRole('link', { name: fr.guestInvite.page.join })
+      expect(screen.queryByText(fr.guestInvite.page.live)).toBeNull()
     })
 
     it('still shows when and where', async () => {
