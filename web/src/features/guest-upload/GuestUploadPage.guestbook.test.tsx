@@ -108,6 +108,10 @@ describe('GuestUploadPage, the guestbook', () => {
     expect(await screen.findByText(fr.guestbook.thanksManual)).toBeVisible()
     // The heart seal on the thanks (spec 42), drawn only.
     expect(screen.getByRole('img', { name: fr.guestbook.title, hidden: true })).toBeInTheDocument()
+    // One done signal, in the event's palette: the thanks are a plain sentence, not a green success box.
+    const thanks = screen.getByText(fr.guestbook.thanksManual)
+    expect(thanks).toHaveAttribute('role', 'status')
+    expect(thanks.closest('[class*="success"]')).toBeNull()
     // The form folds away and the list is read again.
     expect(screen.queryByLabelText(fr.guestbook.label)).toBeNull()
     await waitFor(() => expect(api.myGuestbook).toHaveBeenCalledTimes(2))

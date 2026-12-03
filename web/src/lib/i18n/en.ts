@@ -3212,6 +3212,8 @@ export const en: UiText = {
     undeveloped: 'Will be developed at the reveal',
     guestAt: (time: string) => `Reveal at ${time}`,
     guestOn: (when: string) => `Reveal on ${when}`,
+    /* A day written out and its hour, for the line that says when the photos are developed (once, in the reader's language). */
+    guestDayAt: (day: string, hour: string) => `${day} at ${hour}`,
     guestLeft: (hours: number, minutes: number) =>
       hours > 0
         ? `in ${t.number(hours)} h ${String(minutes).padStart(2, '0')}`

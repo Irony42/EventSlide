@@ -32,6 +32,15 @@
   min-width: 0;
 }
 
+/* The batch has arrived: the seal and the sentence are as wide as the sentence is, and never wider than
+   the row. Short ("7 photos envoyées") the buttons stay beside it, one line for the pinned pane; long
+   ("Ces 2 photos étaient déjà là" on a small phone, German) they no longer fit, wrap under it, and the
+   sentence keeps the whole row instead of being squeezed to a word a line. */
+.liveDone {
+  flex: 1 0 auto;
+  max-inline-size: 100%;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -44,6 +53,7 @@
   max-inline-size: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .list {
@@ -194,5 +204,7 @@
   font-weight: var(--font-carton-weight);
   font-synthesis: none;
   line-height: var(--leading-snug);
+  text-wrap: balance;
   overflow-wrap: anywhere;
+  hyphens: auto;
 }

@@ -6,6 +6,8 @@ import PICKER_CSS from './components/PhotoPicker.module.css?raw'
 import MINE_CSS from './components/MyPhotos.module.css?raw'
 import QUEUE_CSS from './components/UploadQueue.module.css?raw'
 import ROLL_CSS from './components/GuestRoll.module.css?raw'
+import MESSAGES_CSS from './components/MyMessages.module.css?raw'
+import ERASE_CSS from './components/EraseEverything.module.css?raw'
 import FIELD_CSS from '../../design-system/components/Field.module.css?raw'
 import TOKENS_CSS from '../../design-system/tokens.css?raw'
 import SHEET_CSS from '../../design-system/sheet.module.css?raw'
@@ -31,6 +33,23 @@ const declarationsOf = (css: string, selector: string): string => {
 }
 
 describe('a guest on the narrowest phone, or with large text', () => {
+  it('sets the carton titles with hyphenation and balanced lines, for a language of long words', () => {
+    // A long German word broke mid-word without a hyphen.
+    expect(declarationsOf(PAGE_CSS, '.title')).toMatch(/hyphens:\s*auto/)
+  })
+
+  it('puts the quiet text buttons on the cards’ content edge', () => {
+    expect(declarationsOf(MESSAGES_CSS, '.row > .bare')).toMatch(/padding-inline:\s*0/)
+    expect(declarationsOf(ERASE_CSS, '.root > .button')).toMatch(/padding-inline:\s*0/)
+  })
+
+  it('sizes the "arrived" sentence to itself, so the buttons wrap under it only when it cannot fit', () => {
+    // Squeezed between the seal and "Détails", the carton-sized sentence broke one word a line.
+    expect(declarationsOf(QUEUE_CSS, '.liveDone')).toMatch(/flex:\s*1 0 auto/)
+    expect(declarationsOf(QUEUE_CSS, '.liveDone')).toMatch(/max-inline-size:\s*100%/)
+    expect(declarationsOf(QUEUE_CSS, '.doneLine')).toMatch(/hyphens:\s*auto/)
+  })
+
   it('lets the header buttons wrap instead of forcing one line wider than the screen', () => {
     // The ghost buttons' own rule is `white-space: nowrap`; the page's has to beat it.
     const rule = declarationsOf(PAGE_CSS, '.header > .noticeLink')

@@ -50,3 +50,10 @@
   font-size: var(--text-sm);
   color: var(--text-secondary);
 }
+
+/* A quiet text button on the card's content edge: the primitive's own side padding would push its
+   words in from the status above it, and an unaligned word reads as a mistake. The height (the touch
+   floor) is untouched. `.row > .bare` outranks the primitive wherever the two sheets land. */
+.row > .bare {
+  padding-inline: 0;
+}

@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-r
 import { Button } from '../../design-system/components/Button'
 import { Card } from '../../design-system/components/Card'
 import { Eyebrow } from '../../design-system/components/Eyebrow'
+import { themeSurfaceProps } from '../../design-system/eventTheme'
 import { Medallion } from '../../design-system/components/Medallion'
 import { Ornament } from '../../design-system/components/Ornament'
 import { Field } from '../../design-system/components/Field'
@@ -88,6 +89,7 @@ function JoinScreen() {
     clearJoinNamePrefill()
   }, [])
 
+  const codeRef = useRef<HTMLInputElement>(null)
   const autoSubmitted = useRef(false)
   /**
    * Whether the guest has pressed anything yet.
@@ -134,6 +136,11 @@ function JoinScreen() {
 
   const handleSubmit = (submitEvent: FormEvent<HTMLFormElement>) => {
     submitEvent.preventDefault()
+    // No code yet (the buttons stay in their full look and wait for it): take the guest to the field.
+    if (event === null && code.trim().length === 0) {
+      codeRef.current?.focus()
+      return
+    }
     submit(true)
   }
 
@@ -158,7 +165,7 @@ function JoinScreen() {
       </Button>
       {/* Anonymity is a supported choice, so it gets its own control rather than
           being something a guest has to infer from leaving a field empty. */}
-      <Button variant="ghost" size="lg" block disabled={busy} onClick={() => submit(false)}>
+      <Button variant="secondary" size="lg" block disabled={busy} onClick={() => submit(false)}>
         {t.join.anonymous}
       </Button>
     </Stack>
@@ -190,7 +197,13 @@ function JoinScreen() {
         />
         {/* No frame (spec 42, the light touch): the carton's vocabulary only. The title read stays
             "Bienvenue à …"; what is drawn is the eyebrow and the name, hidden from assistive technology. */}
-        <div className={styles['arrival']}>
+        <div
+          className={styles['arrival']}
+          // The event's own accent hue, as the upload and feed pages wear it: without it the arrival
+          // is the ambiance's default colour and the colour jumps after "Rejoindre". The ambiance is
+          // named too, because the Noces derivation reads both on one element; the ground is the marker's.
+          {...themeSurfaceProps({ ...event.theme, groundUrl: null }, 'guest')}
+        >
           <header className={styles['head']}>
             <Medallion
               initials={initialsOf(event.name)}
@@ -265,8 +278,12 @@ function JoinScreen() {
           {(control) => (
             <TextInput
               {...control}
+              ref={codeRef}
               variant="code"
               className={styles['codeInput']}
+              // Six dots in the carton's face: an empty field then draws in the face the typed code
+              // wears (the face is only fetched once a glyph needs it), and a placeholder is never the label.
+              placeholder="······"
               value={code}
               onChange={(changed) => setCode(changed.target.value)}
               // `text`, not `numeric`: a join code mixes letters and digits, and a
@@ -297,16 +314,19 @@ function JoinScreen() {
             size="lg"
             block
             loading={busy}
-            disabled={code.trim().length === 0}
+            aria-disabled={code.trim().length === 0 || undefined}
           >
             {t.join.submit}
           </Button>
+          {/* Both buttons keep their full look while the code is empty: `aria-disabled`, not `disabled`, so
+              neither fades to a grey nobody reads, and pressing either takes the guest to the missing field. */}
           <Button
-            variant="ghost"
+            variant="secondary"
             size="lg"
             block
-            disabled={busy || code.trim().length === 0}
-            onClick={() => submit(false)}
+            disabled={busy}
+            aria-disabled={code.trim().length === 0 || undefined}
+            onClick={() => (code.trim().length === 0 ? codeRef.current?.focus() : submit(false))}
           >
             {t.join.anonymous}
           </Button>

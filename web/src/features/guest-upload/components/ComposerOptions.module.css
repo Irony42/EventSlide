@@ -31,6 +31,7 @@
   /* A single long word ("Bildunterschrift") has no space to wrap at, and at a guest's own text
      size on the narrowest phone it is wider than the screen. */
   overflow-wrap: anywhere;
+  hyphens: auto;
   line-height: var(--leading-snug);
   padding-block: var(--space-2);
 }

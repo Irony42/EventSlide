@@ -1,5 +1,6 @@
 import { Eyebrow } from '../../../design-system/components/Eyebrow'
 import type { RevealDto } from '../../../lib/api/dto'
+import { glueNumbers } from '../../../lib/glueNumbers'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { useRevealWhen } from '../../../lib/useRevealWhen'
 import styles from './FeedWait.module.css'
@@ -25,7 +26,7 @@ export function FeedWait({ reveal, offsetMs }: FeedWaitProps) {
       ? text.reveal.feedSoon
       : when.today
         ? text.reveal.feedAt(when.time)
-        : text.reveal.feedOn(when.dateTime)
+        : text.reveal.feedOn(when.longDateTime)
   const left =
     when.atMs === null
       ? null
@@ -40,7 +41,7 @@ export function FeedWait({ reveal, offsetMs }: FeedWaitProps) {
       <p className={styles['hint']}>{text.reveal.feedHint}</p>
       {left === null ? null : (
         <p className={styles['left']} data-testid="feed-reveal-left">
-          {left}
+          {glueNumbers(left)}
         </p>
       )}
     </section>

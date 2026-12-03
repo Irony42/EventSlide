@@ -43,6 +43,7 @@
   line-height: var(--leading-tight);
   text-wrap: balance;
   overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .date {
@@ -52,6 +53,10 @@
   font-weight: var(--font-carton-weight);
   font-synthesis: none;
   line-height: var(--leading-tight);
+  /* "Donnerstag, 31. Dezember / 2026": a year alone on a line is an orphan. */
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 /* The code, set as on the printed card: the carton's face, large and spaced. `.form` outranks the primitive's own rule. */

@@ -1,6 +1,7 @@
 import { Eyebrow } from '../../../design-system/components/Eyebrow'
 import type { RevealDto } from '../../../lib/api/dto'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
+import { glueNumbers } from '../../../lib/glueNumbers'
 import { awaitsReveal } from '../../../lib/revealGate'
 import { useRevealWhen } from '../../../lib/useRevealWhen'
 import styles from './GuestRoll.module.css'
@@ -42,14 +43,15 @@ function RevealLine({
       </p>
     )
   }
-  const at = when.today ? text.reveal.guestAt(when.time) : text.reveal.guestOn(when.dateTime)
+  // The day and the hour are said once, in the sentence under the event's name (`GuestIntro`): here
+  // only what that sentence cannot say, the time left, kept on one line.
   const left =
     when.left === 'soon' || when.left === null
-      ? text.reveal.guestSoon
-      : text.reveal.guestLeft(when.left.hours, when.left.minutes)
+      ? text.reveal.soon
+      : text.reveal.countdown(when.left.hours, when.left.minutes)
   return (
     <p className={styles['line']} data-testid="guest-reveal">
-      {at} · {left}
+      {glueNumbers(left)}
     </p>
   )
 }
