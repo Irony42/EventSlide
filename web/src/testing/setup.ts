@@ -1,6 +1,8 @@
+import { createRequire } from 'node:module'
 import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
-import { afterEach, beforeAll, vi } from 'vitest'
+import { toHaveTextContent } from '@testing-library/jest-dom/matchers'
+import { afterEach, beforeAll, expect, vi } from 'vitest'
 import { forgetMemoryFallback } from '../lib/offline/openOutbox'
 
 /**
@@ -25,6 +27,44 @@ import { forgetMemoryFallback } from '../lib/offline/openOutbox'
  * returns as soon as it can: this only lengthens how long a failure takes to show.
  */
 configure({ asyncUtilTimeout: 5_000 })
+
+/**
+ * Testing Library collapses every run of whitespace in the text it reads from the page, and the no-break space
+ * (U+00A0) is whitespace to it: a no-break space in the page becomes an ordinary one before the comparison, but
+ * the string a test passes is compared as written. French copy puts a no-break space before `: ; ! ?` and inside
+ * « » (`lib/i18n/frTypography.test.ts` holds it), so `getByText(fr.some.sentence)` would never match. The matcher
+ * string is brought to the same form here, once, instead of in every test.
+ */
+const requireCjs = createRequire(import.meta.url)
+const textMatching = requireCjs('@testing-library/dom/dist/matches.js') as {
+  matches: (...args: unknown[]) => boolean
+  fuzzyMatches: (...args: unknown[]) => boolean
+}
+const NO_BREAK_SPACES = new RegExp(
+  `[${String.fromCharCode(0xa0)}${String.fromCharCode(0x202f)}]`,
+  'g',
+)
+const plainSpaces = <T>(matcher: T): T | string | RegExp => {
+  if (typeof matcher === 'string') return matcher.replace(NO_BREAK_SPACES, ' ')
+  if (matcher instanceof RegExp)
+    return new RegExp(matcher.source.replace(NO_BREAK_SPACES, ' '), matcher.flags)
+  return matcher
+}
+for (const name of ['matches', 'fuzzyMatches'] as const) {
+  const original = textMatching[name]
+  textMatching[name] = (text, node, matcher, ...rest) =>
+    original(plainSpaces(text), node, plainSpaces(matcher), ...rest)
+}
+// jest-dom reads the element's text the same way, so `toHaveTextContent(fr.x)` needs the same treatment.
+expect.extend({
+  toHaveTextContent(
+    element: HTMLElement,
+    checkWith: string | RegExp,
+    options?: { normalizeWhitespace: boolean },
+  ) {
+    return toHaveTextContent.call(this, element, plainSpaces(checkWith), options)
+  },
+})
 
 afterEach(() => {
   cleanup()

@@ -21,10 +21,10 @@ describe('purgeNoticeMail', () => {
     const message = mail('fr')
 
     expect(message.subject).toBe(
-      'Votre album « Camille et Sacha » sera supprimé le 12 décembre 2026',
+      'Votre album « Camille et Sacha » sera supprimé le 12 décembre 2026',
     )
     expect(message.text).toContain(
-      'Votre album « Camille et Sacha » sera supprimé le 12 décembre 2026, comme annoncé à vos invités.',
+      'Votre album « Camille et Sacha » sera supprimé le 12 décembre 2026, comme annoncé à vos invités.',
     )
     expect(message.text).toContain('Ce message ne contient aucune photo.')
   })
@@ -86,5 +86,14 @@ describe('purgeNoticePageUrl', () => {
     expect(purgeNoticePageUrl('https://photos.example.com', 'a b')).toBe(
       'https://photos.example.com/admin/events/a%20b',
     )
+  })
+})
+
+describe('purgeNoticeMail French typography', () => {
+  it('has no plain space before : ; ! ? nor inside « »', () => {
+    const message = mail('fr')
+    const lines = [message.subject, ...message.text.split('\n')]
+
+    expect(lines.filter((line) => / [:;!?]|« | »/u.test(line))).toEqual([])
   })
 })
