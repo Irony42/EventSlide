@@ -17,6 +17,13 @@ export interface InvitationLinkProps {
   readonly onChanged: (invite: GuestInviteDto) => void
   /** The switch-on button, for the page to press from the locked state's own step. */
   readonly activateRef?: RefObject<HTMLButtonElement | null>
+  /**
+   * The form holds a start the server does not have yet: the event's own date, put there for an
+   * invitation never written, or one typed a moment ago. Switching on then saves it first.
+   */
+  readonly typedStart?: boolean
+  /** Saves the form now; `true` once the server holds it. */
+  readonly onSaveStart?: () => Promise<boolean>
 }
 
 /**
@@ -34,6 +41,8 @@ export function InvitationLink({
   disabled,
   onChanged,
   activateRef,
+  typedStart = false,
+  onSaveStart,
 }: InvitationLinkProps) {
   const t = useTranslations()
   const text = t.guestInvite.host
@@ -82,8 +91,23 @@ export function InvitationLink({
   }
 
   const url = invite.url
-  // A saved start is what the server will accept: the form may hold one not saved yet.
+  // A saved start is what the server will accept: the form may hold one not saved yet, and
+  // switching on then sends it first (the event's date is already in the field: one click, not two).
   const dated = invite.startsAt !== null
+  const saveFirst = !dated && typedStart && onSaveStart !== undefined
+  const activate = async () => {
+    if (saveFirst) {
+      setBusy('enable')
+      setProblem(null)
+      const saved = await onSaveStart()
+      // Refused or not valid: the form says why, under its field. Nothing is switched on.
+      if (!saved) {
+        setBusy(null)
+        return
+      }
+    }
+    await act('enable', () => api.enableGuestInvite(slug), text.enabled)
+  }
 
   return (
     <section className={styles['bar']} aria-label={text.statusBarLabel} data-on={invite.enabled}>
@@ -129,15 +153,17 @@ export function InvitationLink({
         </>
       ) : (
         <>
-          <p className={styles['reason']}>{dated ? text.linkIntro : text.activateNeedsDate}</p>
+          <p className={styles['reason']}>
+            {dated || saveFirst ? text.linkIntro : text.activateNeedsDate}
+          </p>
           <div className={styles['barActions']}>
             <Button
               ref={activateButton}
               variant="primary"
               size="sm"
-              disabled={disabled || !dated}
+              disabled={disabled || !(dated || saveFirst)}
               loading={busy === 'enable'}
-              onClick={() => void act('enable', () => api.enableGuestInvite(slug), text.enabled)}
+              onClick={() => void activate()}
             >
               {text.activate}
             </Button>

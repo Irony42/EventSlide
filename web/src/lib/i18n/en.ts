@@ -3584,7 +3584,6 @@ export const en: UiText = {
       lockedStepDate: 'Add the start date',
       lockedStepActivate: 'Switch the invitation on',
       lockedDateFocus: 'Enter the date',
-      lockedDateSave: 'Save this date',
       tabGuest: 'Guest page',
       guestStateLegend: 'Moment',
       guestStateUpcoming: 'Before the party',

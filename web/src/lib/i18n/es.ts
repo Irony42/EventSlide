@@ -3666,7 +3666,6 @@ export const es: UiText = {
       lockedStepDate: 'Añadir la fecha de inicio',
       lockedStepActivate: 'Activar la invitación',
       lockedDateFocus: 'Escribir la fecha',
-      lockedDateSave: 'Guardar esta fecha',
       tabGuest: 'Página del invitado',
       guestStateLegend: 'Momento',
       guestStateUpcoming: 'Antes de la fiesta',

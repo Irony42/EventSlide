@@ -28,8 +28,12 @@ export interface InvitationAutosave {
   readonly change: (patch: Partial<InvitationForm>) => void
   readonly state: InvitationSaveState
   readonly problem: InvitationProblem | null
-  /** Sends what is typed now, without waiting for the host to stop. */
-  readonly saveNow: () => void
+  /**
+   * Sends what is typed now, without waiting for the host to stop. Resolves `true` once the server
+   * holds it, `false` when it was refused or could not be built (the sentence is then under its
+   * field). A save already on its way is waited for first, so the answer is about this form.
+   */
+  readonly saveNow: () => Promise<boolean>
 }
 
 interface Options {
@@ -72,19 +76,21 @@ export const useInvitationAutosave = ({
   const words = useRef(t)
   // The save that follows one that was on its way: `run` calls itself through here.
   const again = useRef(false)
+  // The request on its way, for a save that must wait for it rather than be queued behind it.
+  const current = useRef<Promise<void>>(Promise.resolve())
   const runAgain = useRef<() => void>(() => undefined)
   useEffect(() => {
     adopt.current = onSaved
     words.current = t
   })
 
-  const run = useCallback(async (): Promise<void> => {
+  const run = useCallback(async (): Promise<boolean> => {
     window.clearTimeout(timer.current)
     waiting.current = false
     // The timer and a retry can both ask at once: one request, then one more if typed since.
     if (inflight.current) {
       again.current = true
-      return
+      return false
     }
     const built = inputFromForm(latest.current)
     if (!built.ok) {
@@ -101,12 +107,16 @@ export const useInvitationAutosave = ({
               : text.errors['guestInvite.startsAtInvalid']
       setProblem({ field: built.field, message })
       setState('invalid')
-      return
+      return false
     }
     inflight.current = true
     setState('saving')
     setProblem(null)
     let failed = false
+    let settle: () => void = () => undefined
+    current.current = new Promise<void>((resolve) => {
+      settle = resolve
+    })
     try {
       const answer = await api.saveGuestInvite(slug, built.input)
       adopt.current(answer.guestInvite)
@@ -119,6 +129,7 @@ export const useInvitationAutosave = ({
       setState('failed')
     } finally {
       inflight.current = false
+      settle()
     }
     if (again.current) {
       again.current = false
@@ -127,6 +138,7 @@ export const useInvitationAutosave = ({
       // A key typed while the request was on its way is still waiting: not "saved" yet.
       setState('saved')
     }
+    return !failed
   }, [api, slug])
 
   useEffect(() => {
@@ -155,5 +167,11 @@ export const useInvitationAutosave = ({
     [run],
   )
 
-  return { form, change, state, problem, saveNow: () => void run() }
+  const saveNow = useCallback(async (): Promise<boolean> => {
+    // A save on its way (and the one it may chain) is let through first: this one then sends the form as it is.
+    while (inflight.current) await current.current
+    return run()
+  }, [run])
+
+  return { form, change, state, problem, saveNow }
 }

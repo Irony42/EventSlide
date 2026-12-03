@@ -3708,7 +3708,6 @@ export const de: UiText = {
       lockedStepDate: 'Startdatum hinzufügen',
       lockedStepActivate: 'Einladung aktivieren',
       lockedDateFocus: 'Datum eingeben',
-      lockedDateSave: 'Dieses Datum speichern',
       tabGuest: 'Seite für Gäste',
       guestStateLegend: 'Zeitpunkt',
       guestStateUpcoming: 'Vor dem Fest',
