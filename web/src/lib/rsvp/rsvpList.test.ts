@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { de } from '../i18n/de'
+import { en } from '../i18n/en'
 import { fr } from '../i18n/fr'
 import { anRsvp, anRsvpStats, aRsvpSettings } from '../../testing/renderWithProviders'
 import {
@@ -21,6 +23,7 @@ import {
   windowAction,
   yesDetail,
 } from './rsvpList'
+import { plural } from './rsvpTexts'
 
 const text = fr.rsvp.list
 /** A sentence as a reader sees it: the no-break spaces are spaces. */
@@ -169,8 +172,29 @@ describe('the bar', () => {
 })
 
 describe('the words around the figures', () => {
+  it('counts zero with the singular in French, and with the plural in the other languages', () => {
+    expect(repliesLabel(0, text)).toBe('0 réponse')
+    expect(repliesLabel(0, en.rsvp.list)).toBe('0 replies')
+    expect(repliesLabel(0, de.rsvp.list)).toBe('0 Antworten')
+    expect(plural(0, text.household)).toBe('foyer')
+    expect(plural(0, text.person)).toBe('personne')
+    expect(unseenLabel(0, text)).toBe('0 nouvelle réponse')
+  })
+
+  it('counts the households, places and cards of the console in the French way', () => {
+    const households = fr.rsvp.households
+    expect(households.summary(0, 0)).toBe('0 foyer · 0 place')
+    expect(households.summary(1, 1)).toBe('1 foyer · 1 place')
+    expect(households.summary(2, 5)).toBe('2 foyers · 5 places')
+    expect(fr.rsvp.host.summaryPlaces(0)).toBe('0 place')
+    expect(fr.rsvp.host.summaryPlaces(3)).toBe('3 places')
+    const host = fr.guestInvite.host
+    expect(host.printPerHouseholdHint(0, 0)).toMatch(/^0 carte à imprimer, sur 0 feuille./)
+    expect(host.printPerHouseholdHint(9, 3)).toMatch(/^9 cartes à imprimer, sur 3 feuilles./)
+  })
+
   it('counts replies in their plural', () => {
-    expect(repliesLabel(0, text)).toBe('0 réponses')
+    expect(repliesLabel(0, text)).toBe('0 réponse')
     expect(repliesLabel(1, text)).toBe('1 réponse')
     expect(repliesLabel(2, text)).toBe('2 réponses')
   })

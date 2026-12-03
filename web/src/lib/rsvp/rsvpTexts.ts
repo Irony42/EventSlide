@@ -48,11 +48,16 @@ export const deadlineLabel = (day: string, locale: string): string => {
   )
 }
 
-/** One or other, the way all five languages of the product count: exactly one, or more (or none). */
+/**
+ * One or other. English, German, Spanish and Italian count zero with the plural; French counts it
+ * with the singular ("0 réponse"), which its table says with a `zero` form. A table with no
+ * `zero` keeps the plural for none.
+ */
 export const plural = (
   count: number,
-  forms: { readonly one: string; readonly other: string },
-): string => (count === 1 ? forms.one : forms.other)
+  forms: { readonly one: string; readonly other: string; readonly zero?: string },
+): string =>
+  count === 0 && forms.zero !== undefined ? forms.zero : count === 1 ? forms.one : forms.other
 
 /** One line of what the guest sent, for the confirmation and for the banner of a closed page. */
 export const recapLine = (
