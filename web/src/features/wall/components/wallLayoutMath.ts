@@ -267,7 +267,9 @@ export interface CollageGrid {
  */
 export function collageGrid(count: number, withInvite: boolean): CollageGrid {
   const available = withInvite ? 3 : 4
-  const rows = count <= 2 ? 1 : Math.min(3, Math.max(2, Math.ceil(count / available)))
-  const columns = Math.max(1, Math.min(available, Math.ceil(count / rows)))
+  // At least two rows and two columns: a cell is cropped to fill (`object-fit: cover`), so one or two
+  // photographs in full-height strips would lose most of their width.
+  const rows = Math.min(3, Math.max(2, Math.ceil(count / available)))
+  const columns = Math.max(2, Math.min(available, Math.ceil(count / rows)))
   return { columns, rows }
 }

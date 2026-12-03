@@ -315,9 +315,10 @@
  * Collage: a grid that grows.
  *
  * Auto-placed in DOM order across a grid of at most 4x3 sized to the photographs the wall holds
- * (`collageGrid`), so a cell keeps its position for the whole evening and the growth appends
- * rather than reflows. The rows share the whole height: a half-full grid reads as a composition in
- * progress whose cells are already the size they will keep.
+ * (`collageGrid`), so the rows share the whole height. A cell
+ * keeps its position while the playlist is as long as it is; the grid takes its final shape at twelve
+ * photographs (nine beside the invitation) and reflows once when the playlist crosses a size step
+ * before that.
  */
 .collage {
   position: absolute;
@@ -544,12 +545,9 @@
    portrait phone shot is a portrait box centred in its half, never a filled frame. */
 .paneImage {
   max-inline-size: 100%;
-  /* The pane minus its safe area, the challenge banner and a caption's row: a portrait shot never
-     pushes its caption off the screen. */
-  max-block-size: calc(
-    100cqb - 2 * var(--wall-safe) - var(--wall-chrome-block-start) - var(--space-10) -
-      var(--space-4)
-  );
+  /* The pane's own height (the container's padding already keeps the safe area and the banner out)
+     minus a caption's row: a portrait shot never pushes its caption off the screen. */
+  max-block-size: calc(100cqb - var(--space-10) - var(--space-4));
   inline-size: auto;
   block-size: auto;
   object-fit: contain;

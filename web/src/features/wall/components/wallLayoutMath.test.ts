@@ -197,9 +197,9 @@ describe('collageGrid', () => {
     [12, true, 3, 3],
     [20, true, 3, 3],
     [4, false, 2, 2],
-    [2, false, 2, 1],
-    [1, true, 1, 1],
-    [0, true, 1, 1],
+    [2, false, 2, 2],
+    [1, true, 2, 2],
+    [0, true, 2, 2],
   ])(
     'lays %i photos out (invitation %s) on %i columns and %i rows',
     (count, invite, columns, rows) => {

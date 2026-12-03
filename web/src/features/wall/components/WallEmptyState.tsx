@@ -90,7 +90,8 @@ export function WallEmptyState({
         : text.reveal.wallDeveloping
 
   // A closed evening is thanked, not invited, whatever else waits (MUR-3, front audit #5).
-  if (!acceptsGuests) return <WallEndScreen eventName={eventName} startsAt={startsAt} />
+  if (!acceptsGuests)
+    return <WallEndScreen eventName={eventName} startsAt={startsAt} reveal={reveal} />
 
   return (
     <section className={styles['empty']} data-testid="wall-empty">

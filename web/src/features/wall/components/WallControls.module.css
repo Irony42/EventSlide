@@ -12,7 +12,7 @@
   inset-block-end: var(--wall-safe);
   margin-inline: auto;
   inline-size: max-content;
-  max-inline-size: 90%;
+  max-inline-size: 100%;
   z-index: calc(var(--z-wall-caption) + 10);
   display: flex;
   flex-wrap: wrap;

@@ -3,12 +3,15 @@ import { formatDay } from '../../../lib/format'
 import { Eyebrow } from '../../../design-system/components/Eyebrow'
 import { Ornament } from '../../../design-system/components/Ornament'
 import { Seal } from '../../../design-system/components/Seal'
+import { WallRevealWait, type WallRevealWaitProps } from './WallRevealWait'
 import styles from './WallEndScreen.module.css'
 
 export interface WallEndScreenProps {
   readonly eventName: string
   /** The printed start of the evening, an ISO-8601 instant: the day only, as on the welcome carton. */
   readonly startsAt?: string | null
+  /** A reveal still pending on a closed evening (spec 23): its hour and count stay under the thanks. */
+  readonly reveal?: WallRevealWaitProps | null
 }
 
 /**
@@ -17,10 +20,10 @@ export interface WallEndScreenProps {
  * eyebrow, the event's name in the carton's face, the ornament, the thanks.
  *
  * Nobody can send a photo any more, so there is no QR, no code and no "Bienvenue": an invitation
- * that cannot be answered is worse than none. Light touch (spec 42): the type of the carton on the
- * wall's own ground, no frame.
+ * that cannot be answered is worse than none. It keeps the welcome carton's frame, so its ink is held at
+ * 7:1 on the base surface even over a photographed ground.
  */
-export function WallEndScreen({ eventName, startsAt = null }: WallEndScreenProps) {
+export function WallEndScreen({ eventName, startsAt = null, reveal = null }: WallEndScreenProps) {
   const text = useTranslations()
   const { locale } = useLocale()
   const day = startsAt === null ? null : formatDay(startsAt, locale)
@@ -40,6 +43,7 @@ export function WallEndScreen({ eventName, startsAt = null }: WallEndScreenProps
         <p className={styles['thanks']} data-testid="wall-empty-title">
           {text.wall.emptyClosed}
         </p>
+        {reveal === null ? null : <WallRevealWait {...reveal} />}
       </div>
     </section>
   )
