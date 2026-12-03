@@ -36,10 +36,6 @@
  * "J'ai compris" (so the next Enter opens the picker): left as the primitive draws it, that
  * programmatic focus puts a thick ring on one tile and none on the other, and it reads as a choice.
  */
-.picker .tile:focus-within {
+.picker .tile:focus-within:not(:has(:focus-visible)) {
   box-shadow: none;
-}
-
-.picker .tile:has(:focus-visible) {
-  box-shadow: var(--focus-ring);
 }
