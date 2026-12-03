@@ -38,7 +38,7 @@
   font-size: var(--text-sm);
 }
 
-/* The word, by hand: a little room under its opening quote, and kept as written. */
+/* The word, by hand: between its quotes, and kept as written. */
 .mine .note {
   max-inline-size: none;
 }
