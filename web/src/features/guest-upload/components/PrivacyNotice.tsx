@@ -2,6 +2,8 @@ import { forwardRef, useId, type ReactNode } from 'react'
 import { NewTabLink } from '../../../design-system/components/NewTabLink'
 import { useAbout } from '../../../lib/useAbout'
 import { Button } from '../../../design-system/components/Button'
+import { Eyebrow } from '../../../design-system/components/Eyebrow'
+import { Ornament } from '../../../design-system/components/Ornament'
 import { Dialog } from '../../../design-system/components/Dialog'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { noticeSections } from '../noticeWording'
@@ -31,9 +33,13 @@ export function PrivacyNoticeContent({ notice }: { readonly notice: PrivacyNotic
 
   return (
     <dl className={styles['sections']}>
-      {noticeSections(notice, t).map((section) => (
+      {noticeSections(notice, t).map((section, index) => (
         <div key={section.term} className={styles['section']}>
-          <dt className={styles['term']}>{section.term}</dt>
+          <dt className={styles['term']}>
+            {/* The carton's rule between the answers (spec 42): drawn only, none before the first. It sits in the term, the one place a description list lets a decoration live. */}
+            {index > 0 ? <Ornament className={styles['rule']} /> : null}
+            {section.term}
+          </dt>
           {section.sentences.map((sentence) => (
             <dd key={sentence} className={styles['sentence']}>
               {sentence}
@@ -104,6 +110,10 @@ export const PrivacyNoticeCard = forwardRef<HTMLElement, PrivacyNoticeCardProps>
         data-testid="privacy-notice"
         tabIndex={-1}
       >
+        {/* The carton's eyebrow over the title (spec 42): drawn only, the heading keeps its words. */}
+        <div aria-hidden="true">
+          <Eyebrow>{t.upload.noticeEyebrow}</Eyebrow>
+        </div>
         <h2 id={titleId} className={styles['title']}>
           {changed ? t.upload.noticeChangedTitle : t.upload.noticeTitle}
         </h2>

@@ -438,6 +438,17 @@ describe('GuestUploadPage', () => {
     expect(screen.getByRole('link', { name: fr.upload.notJoinedAction })).toBeVisible()
   })
 
+  it('answers a guest who never joined with the sober carton, and not with the lost-phone advice', () => {
+    const { container } = renderUpload(fakeApi())
+
+    // The dead album's carton: a moon, the title in the carton's face, the rule.
+    expect(container.querySelector('section svg')).not.toBeNull()
+    expect(container.querySelector('[data-ornament]')).not.toBeNull()
+    expect(screen.getByRole('heading', { level: 1, name: fr.upload.notJoinedTitle })).toBeVisible()
+    // « Vous avez changé de téléphone » is said to someone who once joined, not to a first visit.
+    expect(screen.queryByText(/changé de téléphone/)).toBeNull()
+  })
+
   it('sends a visitor whose address carries no event back to the join screen', () => {
     // `/e//upload`, or a link from an older build. Nothing is read from storage at all:
     // there is no slug to look the session up under, and guessing one would be the 1.0

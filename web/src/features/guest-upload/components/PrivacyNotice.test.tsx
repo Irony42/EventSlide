@@ -40,6 +40,20 @@ const card = (operator?: string) => (
   />
 )
 
+describe('the privacy notice, drawn as a carton (spec 42, place c)', () => {
+  it('opens on an eyebrow over the title and puts a rule between the answers, not after the last', () => {
+    renderWithProviders(card(), { api: serving() })
+
+    const notice = screen.getByTestId('privacy-notice')
+    expect(within(notice).getByText(fr.upload.noticeEyebrow)).toBeInTheDocument()
+    // The title stays the one heading of the card.
+    expect(within(notice).getByRole('heading', { name: fr.upload.noticeTitle })).toBeVisible()
+    const sections = notice.querySelectorAll('dl > div')
+    expect(sections.length).toBeGreaterThan(1)
+    expect(notice.querySelectorAll('dl [data-ornament]')).toHaveLength(sections.length - 1)
+  })
+})
+
 describe('the privacy notice, naming the operator', () => {
   it('says "Hébergé par" with the operator’s name when the notice carries one', () => {
     renderWithProviders(card(OPERATOR), { api: serving() })

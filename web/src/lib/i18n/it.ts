@@ -67,7 +67,7 @@ export const it: UiText = {
     addPhotos: 'Aggiungi delle foto',
     takePhoto: 'Scatta una foto',
     captionLabel: 'Didascalia',
-    captionHint: (max: number) => `${t.number(max)} caratteri al massimo. Facoltativa.`,
+    captionHint: (max: number) => `${t.number(max)} caratteri al massimo.`,
     send: 'Invia',
     sendCount: (count: number) =>
       t.count(count, { one: 'Invia la foto', other: `Invia le ${t.number(count)} foto` }),
@@ -104,8 +104,6 @@ export const it: UiText = {
     eraseDoneTitle: 'Fatto',
     eraseDone:
       'Tutto quello che aveva inviato è stato eliminato dalla serata. Questo telefono non è più collegato a questa serata.',
-    eraseLostAccess:
-      'Ha cambiato telefono o perso l’accesso? Chieda all’organizzatore di eliminare le sue foto: può farlo dal suo spazio.',
     revokedTitle: 'Il suo accesso è stato rimosso',
     revokedBody:
       'L’organizzatore ha rimosso il suo accesso: non può più inviare foto. Può ancora eliminare tutto quello che ha inviato.',
@@ -276,6 +274,7 @@ export const it: UiText = {
     introImmediate: 'Aggiunga le sue foto. Appariranno subito sullo schermo.',
     noticeLink: 'Come vengono usate le sue foto',
     noticeTitle: 'Prima della sua prima foto',
+    noticeEyebrow: 'Da sapere',
     noticeChangedTitle: 'Queste informazioni sono cambiate',
     noticeChangedHint: 'L’organizzatore ha modificato un’impostazione dalla sua ultima lettura.',
     noticeAcknowledge: 'Ho capito',

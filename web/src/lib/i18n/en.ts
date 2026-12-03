@@ -56,7 +56,7 @@ export const en: UiText = {
     addPhotos: 'Add photos',
     takePhoto: 'Take a photo',
     captionLabel: 'Caption',
-    captionHint: (max: number) => `${t.number(max)} characters maximum. Optional.`,
+    captionHint: (max: number) => `${t.number(max)} characters maximum.`,
     send: 'Send',
     sendCount: (count: number) =>
       t.count(count, { one: 'Send the photo', other: `Send the ${t.number(count)} photos` }),
@@ -92,8 +92,6 @@ export const en: UiText = {
     eraseDoneTitle: 'Done',
     eraseDone:
       'Everything you had sent has been deleted from the event. This phone is no longer linked to it.',
-    eraseLostAccess:
-      'New phone, or lost access? Ask the organiser to delete your photos: they can do it from their own area.',
     revokedTitle: 'Your access was removed',
     revokedBody:
       'The organiser removed your access, so you can no longer send photos. You can still delete everything you sent.',
@@ -258,6 +256,7 @@ export const en: UiText = {
     introImmediate: 'Add your photos. They will appear on the screen straight away.',
     noticeLink: 'How your photos are used',
     noticeTitle: 'Before your first photo',
+    noticeEyebrow: 'Good to know',
     noticeChangedTitle: 'This information has changed',
     noticeChangedHint: 'The organiser has changed a setting since you last read this.',
     noticeAcknowledge: 'I understand',
