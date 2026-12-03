@@ -44,8 +44,15 @@ describe('the privacy notice', () => {
     renderUpload(answering(unread))
 
     expect(screen.getByRole('heading', { level: 1, name: 'Camille & Sacha' })).toBeVisible()
-    expect(screen.getByText(fr.upload.queueEmpty)).toBeVisible()
     expect(screen.getByRole('link', { name: fr.feed.link })).toBeVisible()
+  })
+
+  it('does not say "no photo selected" over the notice, which has nothing to do with a selection (front audit, leftovers)', () => {
+    havingJoined({}, unread)
+    renderUpload(answering(unread))
+
+    expect(noticeRegion()).toBeVisible()
+    expect(screen.queryByText(fr.upload.queueEmpty)).toBeNull()
   })
 
   it('answers the four questions, from what the server said about this event', () => {

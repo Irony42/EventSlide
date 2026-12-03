@@ -168,12 +168,27 @@ describe('a gallery the server no longer serves (A3)', () => {
     expect(screen.queryByText(fr.upload.mineFailed)).toBeNull()
   })
 
-  it('keeps the link to the feed on a closed evening, which still has its wall', async () => {
+  it('keeps the link to the feed on a closed evening, even for a guest who sent nothing and only came to look', async () => {
     renderUpload(fakeApi({ myPhotos: vi.fn(async () => ({ items: [], acceptingUploads: false })) }))
     await screen.findByText(fr.upload.endedTitle)
 
-    // Closed, not archived: the wall and the feed still exist, and "C'est fini" is no reason to hide them.
+    // Closed, not archived: the wall and the feed still exist, and the feed says itself when it is empty.
     expect(screen.getByRole('link', { name: fr.feed.link })).toBeVisible()
+  })
+
+  it('does not say "Ce soir" over an evening that is over, and says what is true', async () => {
+    renderUpload(fakeApi({ myPhotos: vi.fn(async () => ({ items: [], acceptingUploads: false })) }))
+    await screen.findByText(fr.upload.endedTitle)
+
+    expect(screen.queryByText(fr.carton.eyebrowTonight)).toBeNull()
+    expect(screen.getByText(fr.carton.sealClosed)).toBeInTheDocument()
+  })
+
+  it('still says "Ce soir" over an evening that takes photos', async () => {
+    renderUpload(fakeApi())
+    await screen.findByText(fr.upload.queueEmpty)
+
+    expect(screen.getByText(fr.carton.eyebrowTonight)).toBeInTheDocument()
   })
 
   it('keeps offering a retry when the list could not be read for a reason that is the network’s', async () => {
