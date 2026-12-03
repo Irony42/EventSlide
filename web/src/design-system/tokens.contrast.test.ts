@@ -413,6 +413,21 @@ describe.each(AMBIANCES)('the wall’s join card in the %s ambiance', (name) => 
     },
   )
 
+  /**
+   * The carton on the wall (spec 42, 2.5: `WallEmptyState`, `WallMessage`) is the ambiance's base
+   * surface with a thin frame: its name and note are in the ink, and the accent is kept for the details
+   * (eyebrow, ornament, medallion, quote mark, signature). Both are read from the back of the room, so
+   * both are held at the wall's 7:1 on `--surface-base`, in every ambiance. It is the base surface and
+   * not the raised one because the default accent measures 6.69 on `--surface-raised` (the sweep of
+   * host hues above holds the accent on `--surface-base` at 7:1 at every angle).
+   */
+  it.each(['--text-primary', '--text-secondary', '--accent'] as const)(
+    'reads %s on the carton’s surface from the back of the room',
+    (ink) => {
+      expect(contrast(resolve(ink), resolve('--surface-base'))).toBeGreaterThanOrEqual(7)
+    },
+  )
+
   it('prints the QR dark on light, never the reverse, at the wall’s bar', () => {
     // An inverted code is read unreliably by the cameras guests use (JoinQr.module.css).
     expect(luminance(resolve('--qr-ink'))).toBeLessThan(luminance(resolve('--qr-field')))

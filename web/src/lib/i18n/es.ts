@@ -1153,8 +1153,6 @@ export const es: UiText = {
 
   wall: {
     empty: 'Las primeras fotos llegarán enseguida',
-    emptyHint: 'Escanee el código QR para enviar las suyas.',
-    joinPrompt: 'Únase a la fiesta',
     offline: 'Nuevas fotos a la espera de la red',
     paused: 'Presentación en pausa',
 
@@ -1178,7 +1176,6 @@ export const es: UiText = {
     announcementMinutesLeft: (minutes: number) => `quedan ${minutes} min`,
     announcementLastMinute: 'menos de 1 min',
 
-    codeLabel: 'Código de la fiesta',
     // Read by nothing in the room: the wall is also opened on a laptop while a host
     // sets the projector up.
     qrTitle: 'Código QR para unirse a la fiesta',
@@ -4767,6 +4764,7 @@ export const es: UiText = {
     eyebrowWelcome: 'Bienvenidos',
     eyebrowTonight: 'Esta noche',
     eyebrowShare: 'Comparta sus fotos',
+    scanPrompt: 'Escanee, fotografíe, envíe',
     guestbookPrompt: (eventName: string) => `¿Unas palabras para ${eventName}?`,
     sealReplied: 'Respuesta registrada',
   },

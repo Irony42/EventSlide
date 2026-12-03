@@ -144,10 +144,6 @@ const faceRules = (
 /** Whose container a stylesheet reads, when it declares none: each with its reason. */
 const READS_ANOTHERS_CONTAINER: ReadonlyMap<string, string> = new Map([
   [
-    'design-system/components/HandNote.module.css',
-    'a primitive: the opening quote reads the width of the surface that hosts it, and falls back to the small viewport without one',
-  ],
-  [
     'app/guestRsvp/GuestRsvpBlock.module.css',
     'sits inside the invitation, whose `.page` is the container',
   ],
@@ -174,7 +170,14 @@ describe('the stylesheets that set the carton’s face', () => {
   it('sets the carton’s face at --text-lg or more, never smaller (Poiret One’s hairlines)', () => {
     const small = production.flatMap(([path, css]) =>
       faceRules(css)
-        .filter(({ size }) => size === null || !CARTON_SIZES.includes(size))
+        .filter(
+          ({ size }) =>
+            size === null ||
+            // A multiple of --text-display (the wall's welcome name) is over --text-lg by construction.
+            !(
+              CARTON_SIZES.includes(size) || /^calc\(var\(--text-display\) \* [\d.]+\)$/.test(size)
+            ),
+        )
         .map(({ selector, size }) => `${path} ${selector} (${size ?? 'no size'})`),
     )
 

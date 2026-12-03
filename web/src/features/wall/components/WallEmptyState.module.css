@@ -1,44 +1,112 @@
 /**
- * The invitation, centred, on the same black the photos will letterbox against.
+ * The invitation, centred, on the event's own ground (spec 42, 2.5): the welcome carton, the hero,
+ * and beside it the QR, which is light, on the ground, with no card of its own.
  *
- * No gradient and no decoration: the wall's only real colour is a guest's photo, and
- * anything added here would still be on screen once the photos arrive behind it.
+ * The carton is the one frame the wall keeps: the ambiance's base surface with a thin inner frame,
+ * the name and the words in the ink, and the accent only on the details (the eyebrows, the ornament,
+ * the medallion, the quote mark). Ink and accent are both held at the wall's 7:1 on that surface in
+ * every ambiance (`tokens.contrast.test.ts`), which is why it is `--surface-base` and not the raised
+ * surface, where the default accent measures 6.69. Nothing on it is smaller than `--text-xl`, and no
+ * edge ornament is drawn.
  */
 .empty {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  /* One row, three quarters of the screen high: the carton fills it and is the tall hero; the QR
+     column centres itself beside it. */
+  grid-template-rows: minmax(76%, auto);
+  align-content: center;
+  align-items: stretch;
+  justify-items: center;
   gap: var(--space-10);
   padding: var(--wall-safe);
   /* ADR 0010: the ambiance's ground, which is the base colour unless it photographs one. */
   background: var(--wall-ground);
 }
 
-.copy {
+/* `container-type` because the quote mark of the welcome note is sized from its container
+   (`--text-carton-title`, in `cqi`), so the width is stated rather than the content's. */
+.carton {
+  container-type: inline-size;
+  position: relative;
   display: grid;
-  gap: var(--space-4);
-  max-inline-size: var(--container-guest);
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-5);
+  inline-size: 100%;
+  /* A tall card: generous room above and below, so it reads as the hero beside the QR. */
+  padding: calc(var(--space-10) * 1.6) var(--space-10);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-base);
+  box-shadow: var(--shadow-lg);
+  color: var(--text-primary);
+  text-align: center;
 }
 
-.prompt {
-  font-size: var(--text-xl);
-  line-height: var(--leading-tight);
-  color: var(--accent);
+/* The thin inner frame, in the accent. */
+.carton::before {
+  content: '';
+  position: absolute;
+  inset: var(--space-2);
+  border: 1px solid color-mix(in oklch, var(--accent) 35%, transparent);
+  border-radius: var(--radius-md);
+  pointer-events: none;
 }
 
-/* The event's own name, in the event's own face. `--font-display` is the sans at the root (since
-   8644c368), the ambiance's own face in a named ambiance, Georgia for the serif pairing
-   (roadmap 2.2) — and the pairing is applied here, at `--text-display` on a projector, because that is the
-   one place in the product where a second face is large enough to be worth having. */
+/* The event's own name, in the carton's face (the ambiance's display face; Instrument Serif at the
+   root, ADR 0024). The captions keep `--font-display`: at the root the two differ, on purpose. */
 .name {
-  font-family: var(--font-display);
-  font-size: var(--text-display);
+  margin: 0;
+  font-family: var(--font-carton);
+  font-weight: var(--font-carton-weight);
+  /* Larger than any other line on the wall: two lines of it are the first thing the room reads. */
+  font-size: calc(var(--text-display) * 1.7);
   line-height: var(--leading-tight);
   letter-spacing: var(--tracking-tight);
   text-wrap: balance;
+  color: var(--text-primary);
+}
+
+.date {
+  margin: 0;
+  font-family: var(--font-carton);
+  font-size: var(--text-xl);
+  line-height: var(--leading-snug);
+  color: var(--text-primary);
+}
+
+.note {
+  color: var(--text-secondary);
+}
+
+/* The QR's side: no card, the wall's own ground. */
+.side {
+  display: grid;
+  align-self: center;
+  inline-size: 100%;
+  justify-items: center;
+  gap: var(--space-4);
+  max-inline-size: calc(var(--container-guest) * 0.9);
+  text-align: center;
+}
+
+.join {
+  display: grid;
+  inline-size: 100%;
+  justify-items: center;
+  gap: var(--space-2);
+}
+
+/* The sentence under the QR, in the carton's face. */
+.prompt {
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-carton);
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+  color: var(--text-primary);
 }
 
 .title {
@@ -47,39 +115,24 @@
   color: var(--text-primary);
 }
 
-.hint {
-  font-size: var(--text-xl);
-  line-height: var(--leading-snug);
-  color: var(--text-secondary);
-}
-
-.join {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-2);
-}
-
-.codeLabel {
-  margin-block-start: var(--space-2);
-  font-size: var(--text-xl);
-  color: var(--text-secondary);
-}
-
 /* The code is read out loud across a table and typed on a phone in the dark, so it
-   gets the display size and figures that do not reflow.
+   gets figures that do not reflow.
 
-   Deliberately **not** `--font-display`: this is the one piece of type on the wall that
-   has to be transcribed character by character by somebody squinting from a table, and a
-   host's choice of face is not worth a `1` that could be an `l`. The event's name beside
-   it carries the pairing; the code carries the job. */
+   Deliberately **not** `--font-display` nor the carton's face: this is the one piece of type on the
+   wall that has to be transcribed character by character by somebody squinting from a table, and a
+   host's choice of face is not worth a `1` that could be an `l`. The event's name beside it carries
+   the pairing; the code carries the job. */
 .code {
   /* ADR 0010: a fixed-width face, so a 0 and an O, a 1 and an l, sit apart. */
   font-family: var(--font-mono);
-  letter-spacing: 0.12em;
-  font-size: var(--text-display);
+  /* Quiet, in spaced capitals: the QR does the work, the characters are for the phone that cannot scan. */
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  font-size: var(--text-xl);
   line-height: var(--leading-tight);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
 }
 
 /* Where to type the code, for the phone that cannot read the QR (MUR-7). `anywhere` so a
@@ -93,13 +146,7 @@
   overflow-wrap: anywhere;
 }
 
-/* The host's own words (spec 03): large enough for the back of the room, kept to the lines the
-   domain allows, and written as typed (line breaks kept). */
-.welcome {
-  margin: 0;
-  font-size: var(--text-xl);
-  line-height: var(--leading-tight);
-  color: var(--text-primary);
-  white-space: pre-line;
-  overflow-wrap: anywhere;
+/* One line, with its rules: the room reads it as a title above the QR. */
+.shareEyebrow {
+  white-space: nowrap;
 }

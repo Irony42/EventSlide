@@ -1160,8 +1160,6 @@ export const it: UiText = {
 
   wall: {
     empty: 'Le prime foto stanno per arrivare',
-    emptyHint: 'Scansioni il codice QR per inviare le sue foto.',
-    joinPrompt: 'Entri nella serata',
     offline: 'Nuove foto in attesa della rete',
     paused: 'Presentazione in pausa',
 
@@ -1184,7 +1182,6 @@ export const it: UiText = {
     /* A discreet announcement's pill (spec 21): rounded up to the minute, two minutes and over; the last minute has its own words. */
     announcementMinutesLeft: (minutes: number) => `ancora ${minutes} min`,
     announcementLastMinute: 'meno di 1 min',
-    codeLabel: 'Codice della serata',
     qrTitle: 'Codice QR per entrare nella serata',
     photoBy: (name: string) => `Foto inviata da ${name}`,
     photoByAnonymous: 'Foto inviata da un invitato',
@@ -4742,6 +4739,7 @@ export const it: UiText = {
     eyebrowWelcome: 'Benvenuti',
     eyebrowTonight: 'Stasera',
     eyebrowShare: 'Condivida le sue foto',
+    scanPrompt: 'Inquadri, scatti, invii',
     guestbookPrompt: (eventName: string) => `Qualche parola per ${eventName}?`,
     sealReplied: 'Risposta registrata',
   },

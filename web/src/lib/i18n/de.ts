@@ -1188,8 +1188,6 @@ export const de: UiText = {
 
   wall: {
     empty: 'Die ersten Fotos kommen gleich',
-    emptyHint: 'Scannen Sie den QR-Code und senden Sie Ihre eigenen Fotos.',
-    joinPrompt: 'Treten Sie der Feier bei',
     offline: 'Neue Fotos warten auf das Netzwerk',
     paused: 'Diashow angehalten',
 
@@ -1213,7 +1211,6 @@ export const de: UiText = {
     announcementMinutesLeft: (minutes: number) => `noch ${minutes} Min.`,
     announcementLastMinute: 'noch unter 1 Min.',
 
-    codeLabel: 'Code der Feier',
     qrTitle: 'QR-Code für den Beitritt zur Feier',
     photoBy: (name: string) => `Foto, gesendet von ${name}`,
     photoByAnonymous: 'Foto, gesendet von einem Gast',
@@ -4829,6 +4826,7 @@ export const de: UiText = {
     eyebrowWelcome: 'Willkommen',
     eyebrowTonight: 'Heute Abend',
     eyebrowShare: 'Teilen Sie Ihre Fotos',
+    scanPrompt: 'Scannen, knipsen, senden',
     guestbookPrompt: (eventName: string) => `Ein paar Worte für ${eventName}?`,
     sealReplied: 'Antwort gespeichert',
   },

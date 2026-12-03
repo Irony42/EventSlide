@@ -13,30 +13,52 @@
   padding: var(--wall-safe);
   margin: 0;
   background: var(--wall-ground);
-  color: var(--text-primary);
   text-align: center;
 }
 
+/* The small carton (spec 42, 2.5): a card among the photos. Same surface as the welcome carton: the
+   ambiance's base surface, a thin inner frame, the words in the ink, the accent on the details. Both
+   are held at 7:1 in every ambiance (`tokens.contrast.test.ts`). `container-type` because the note's
+   quote mark is sized from its container (`--text-carton-title`, in `cqi`). */
+.carton {
+  container-type: inline-size;
+  position: relative;
+  inline-size: min(100%, calc(var(--container-guest) * 1.25));
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  padding: var(--space-8) var(--space-6);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-base);
+  box-shadow: var(--shadow-lg);
+  color: var(--text-primary);
+}
+
+.carton::before {
+  content: '';
+  position: absolute;
+  inset: var(--space-2);
+  border: 1px solid color-mix(in oklch, var(--accent) 35%, transparent);
+  border-radius: var(--radius-md);
+  pointer-events: none;
+}
+
+/* The quote mark is the note's own (`HandNote`, `quotes: auto` on the wall's `lang`). */
 .quote {
-  quotes: auto;
   margin: 0;
-  max-inline-size: var(--wall-message-measure);
-  font-family: var(--font-display);
-  font-size: clamp(1.75rem, 3.2vw, 4rem);
-  line-height: var(--leading-tight);
-  white-space: pre-line;
+  max-inline-size: 100%;
   overflow-wrap: anywhere;
 }
 
-.quote::before {
-  content: open-quote;
-}
-
-.quote::after {
-  content: close-quote;
+.note {
+  max-inline-size: none;
+  color: var(--text-primary);
 }
 
 .author {
+  font-family: var(--font-carton);
+  font-weight: var(--font-carton-weight);
   font-size: var(--text-xl);
-  color: var(--text-secondary);
+  color: var(--accent);
 }

@@ -1112,8 +1112,6 @@ export const en: UiText = {
 
   wall: {
     empty: 'The first photos will arrive soon',
-    emptyHint: 'Scan the QR code to send yours.',
-    joinPrompt: 'Join the event',
     offline: 'New photos waiting for the network',
     paused: 'Slideshow paused',
 
@@ -1137,7 +1135,6 @@ export const en: UiText = {
     announcementMinutesLeft: (minutes: number) => `${minutes} min left`,
     announcementLastMinute: 'under 1 min left',
 
-    codeLabel: 'Event code',
     // The accessible name of the inline QR. Read by nothing in the room, but the wall
     // is also opened on a laptop while a host sets the projector up.
     qrTitle: 'QR code to join the event',
@@ -4679,6 +4676,7 @@ export const en: UiText = {
     eyebrowWelcome: 'Welcome',
     eyebrowTonight: 'Tonight',
     eyebrowShare: 'Share your photos',
+    scanPrompt: 'Scan, snap, send',
     guestbookPrompt: (eventName: string) => `A few words for ${eventName}?`,
     sealReplied: 'Reply recorded',
   },

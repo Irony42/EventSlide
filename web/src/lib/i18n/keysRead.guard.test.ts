@@ -165,10 +165,7 @@ const COMPOSED_CODES: Readonly<Record<string, string>> = {
  * {@link COMPOSED_CODES}: a key that is read now has to leave the list, and a key that does not
  * exist cannot be on it. Nothing else may wait here.
  */
-const DECLARED_AHEAD: Readonly<Record<string, string>> = {
-  // Spec 42, the wall's QR card (PR 6).
-  'carton.eyebrowShare': 'spec 42, PR 6 (wall QR card)',
-}
+const DECLARED_AHEAD: Readonly<Record<string, string>> = {}
 
 const codeOf = ({ keys }: Leaf): string => keys.slice(1).join('.')
 

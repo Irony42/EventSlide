@@ -604,6 +604,7 @@ export function WallPage() {
       ) : items.length === 0 ? (
         <WallEmptyState
           eventName={wall.event.name}
+          startsAt={wall.event.startsAt ?? null}
           join={join}
           acceptsGuests={acceptsGuests}
           welcomeMessage={wall.brand?.welcomeMessage ?? null}

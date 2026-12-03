@@ -72,7 +72,6 @@ describe.each(SUPPORTED_LOCALES)('%s', (locale) => {
     const table = TRANSLATIONS[locale]
 
     expect(table.admin.joinCode).toBe(table.join.codeLabel)
-    expect(table.wall.codeLabel).toBe(table.join.codeLabel)
   })
 
   it('keeps "invitation" for opening an account, not for the guests’ link', () => {
