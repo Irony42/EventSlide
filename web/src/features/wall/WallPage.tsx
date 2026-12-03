@@ -509,6 +509,13 @@ export function WallPage() {
       : null
   const missionsInInvite = showsMissions && layoutInvite !== null
   const showsMissionPanel = showsMissions && !missionsInInvite
+  /**
+   * The spotlight keeps no invitation slot of its own, so its prompts get a column: the start side
+   * of the screen, top to bottom, with the photograph moved over to the rest (`WallPage.module.css`).
+   * A corner card at the start joins it rather than sitting on it.
+   */
+  const missionColumn = showsMissionPanel && cornerCard
+  const startCard = showsCorner && invitation !== null && placement.endsWith('start')
 
   /**
    * The event's own look, worn by the element that renders it (roadmap 2.2).
@@ -561,6 +568,8 @@ export function WallPage() {
       // Which corner, only when it is not the bottom end the wall always used (spec 14): the
       // reservation follows the side, the caption makes way for a bottom-start card.
       data-wall-join-corner={showsCorner && placement !== 'bottom-end' ? placement : undefined}
+      // The spotlight's mission column: the photograph, the caption and the controls start after it.
+      data-wall-missions={missionColumn ? 'column' : undefined}
       // The arrow is taken off the photo after a few idle seconds (MUR-2), and is back at the
       // first movement. An attribute, so the rule that hides it is one selector in CSS.
       data-idle={cursorIdle ? 'true' : undefined}
@@ -661,7 +670,22 @@ export function WallPage() {
         </WallScene>
       )}
 
-      {showsMissionPanel && !stackStart ? <WallMissions missions={missions} /> : null}
+      {showsMissionPanel && !missionColumn && !stackStart ? (
+        <WallMissions missions={missions} />
+      ) : null}
+      {missionColumn ? (
+        <div className={styles['missionColumn']} data-testid="wall-mission-column">
+          {startCard && placement === 'top-start' && invitation !== null ? (
+            <WallOverlay join={invitation} placement={placement} stacked onDismiss={hideQr} />
+          ) : null}
+          <WallMissions missions={missions} stacked />
+          {startCard && placement === 'bottom-start' && invitation !== null ? (
+            <div className={styles['missionColumnFoot']}>
+              <WallOverlay join={invitation} placement={placement} stacked onDismiss={hideQr} />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {/*
         The top-centre column (spec 21, rule 19): whichever of the challenge banner, the
@@ -715,10 +739,14 @@ export function WallPage() {
         onActivate={wallSound.activate}
       />
 
-      {showsCorner && invitation !== null && !stackStart && !stackEnd ? (
+      {showsCorner &&
+      invitation !== null &&
+      !stackStart &&
+      !stackEnd &&
+      !(missionColumn && startCard) ? (
         <WallOverlay join={invitation} placement={placement} onDismiss={hideQr} />
       ) : null}
-      {stackStart ? (
+      {stackStart && !missionColumn ? (
         <div className={cx(styles['cornerStack'], styles['cornerStart'])}>
           {showsCorner && invitation !== null ? (
             <WallOverlay join={invitation} placement={placement} stacked onDismiss={hideQr} />

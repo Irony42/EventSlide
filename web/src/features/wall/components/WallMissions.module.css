@@ -24,6 +24,9 @@
 .panel.stacked {
   position: static;
   inset: auto;
+  /* In a column that also holds the card, a long page gives way rather than running onto it at 720p. */
+  min-block-size: 0;
+  overflow: hidden;
 }
 
 .title {
@@ -106,4 +109,11 @@
   font-weight: 700;
   color: var(--accent);
   white-space: nowrap;
+}
+
+/* Which page of a list longer than six is up: quieter than the title, never a colour of its own. */
+.page {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
 }
