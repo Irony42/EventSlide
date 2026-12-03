@@ -267,7 +267,7 @@ describe('the words of a reply', () => {
   })
 
   it('writes a deadline day in the invitation’s language, whatever zone the reader is in', () => {
-    expect(deadlineLabel('2026-12-01', 'fr')).toBe('1 décembre')
+    expect(deadlineLabel('2026-12-01', 'fr')).toBe('1er décembre')
     expect(deadlineLabel('2026-12-01', 'en')).toMatch(/December 1|1 December/)
     expect(deadlineLabel('pas un jour', 'fr')).toBe('pas un jour')
   })

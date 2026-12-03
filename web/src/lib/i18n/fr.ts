@@ -4552,7 +4552,7 @@ export const fr = {
       companionPlaceholder: 'Prénom',
       mealsLabel: 'Menus',
       mealFor: (who: string) => `Menu de ${who}`,
-      personFallback: (n: number) => `Personne ${n}`,
+      personFallback: (n: number) => `personne ${n}`,
       answerPick: 'Choisir',
       recapCompanions: (names: string) => `Avec vous\u00a0: ${names}`,
       recapMeals: (meals: string) => `Menus\u00a0: ${meals}`,

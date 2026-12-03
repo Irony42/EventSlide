@@ -114,7 +114,7 @@ describe('the replies page: reading', () => {
       ),
     )
 
-    expect(await screen.findByText('3 réponses · date limite le 1 décembre')).toBeInTheDocument()
+    expect(await screen.findByText('3 réponses · date limite le 1er décembre')).toBeInTheDocument()
   })
 
   it('lists every reply with its answer, people, diet, note and when it came', async () => {
