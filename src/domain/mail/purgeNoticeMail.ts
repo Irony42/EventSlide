@@ -42,11 +42,11 @@ interface Template {
 
 const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
   fr: {
-    subject: (name, date) => `Votre album « ${name} » sera supprimé le ${date}`,
+    subject: (name, date) => `Votre album «\u00a0${name}\u00a0» sera supprimé le ${date}`,
     greeting: 'Bonjour,',
     body: (name, date) =>
-      `Votre album « ${name} » sera supprimé le ${date}, comme annoncé à vos invités.`,
-    open: 'Pour le télécharger avant, ouvrez :',
+      `Votre album «\u00a0${name}\u00a0» sera supprimé le ${date}, comme annoncé à vos invités.`,
+    open: 'Pour le télécharger avant, ouvrez :',
     noPhotos: 'Ce message ne contient aucune photo.',
   },
   en: {

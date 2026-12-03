@@ -89,3 +89,12 @@ describe('passwordResetLink', () => {
     )
   })
 })
+
+describe('passwordResetMail French typography', () => {
+  it('has no plain space before : ; ! ? nor inside « »', () => {
+    const message = mailIn('fr')
+    const lines = [message.subject, ...message.text.split('\n')]
+
+    expect(lines.filter((line) => / [:;!?]|« | »/u.test(line))).toEqual([])
+  })
+})

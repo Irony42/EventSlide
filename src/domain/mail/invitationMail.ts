@@ -65,14 +65,16 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
     greeting: 'Bonjour,',
     offer: {
       moderateEvent: (name) =>
-        `Vous êtes invité(e) à modérer l'événement « ${name} » sur EventSlide.`,
-      manageClient: (name) => `Vous êtes invité(e) à gérer l'espace EventSlide « ${name} ».`,
-      joinClient: (name) => `Vous êtes invité(e) à rejoindre l'espace EventSlide « ${name} ».`,
+        `Vous êtes invité(e) à modérer l'événement «\u00a0${name}\u00a0» sur EventSlide.`,
+      manageClient: (name) =>
+        `Vous êtes invité(e) à gérer l'espace EventSlide «\u00a0${name}\u00a0».`,
+      joinClient: (name) =>
+        `Vous êtes invité(e) à rejoindre l'espace EventSlide «\u00a0${name}\u00a0».`,
     },
     open: (days) =>
-      `Pour accepter, ouvrez ce lien dans les ${days} jours qui viennent. Il ne peut servir qu'une seule fois :`,
+      `Pour accepter, ouvrez ce lien dans les ${days} jours qui viennent. Il ne peut servir qu'une seule fois\u00a0:`,
     ignore:
-      "Si vous n'attendiez pas cette invitation, ignorez ce message : rien ne se passe tant que ce lien n'est pas ouvert.",
+      "Si vous n'attendiez pas cette invitation, ignorez ce message : rien ne se passe tant que ce lien n'est pas ouvert.",
   },
   en: {
     subjects: {
