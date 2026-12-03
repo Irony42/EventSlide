@@ -87,6 +87,28 @@ describe('sending a video', () => {
     expect(screen.getByText(fr.upload.clipHint(15, 80))).toBeVisible()
   })
 
+  it('offers one "Envoyer" once a video is chosen: the video has its own, and a greyed second one is a guess', async () => {
+    havingJoined({ allowClips: true })
+    renderUpload(fakeApi())
+
+    await userEvent.click(screen.getByRole('button', { name: fr.upload.clipSection }))
+    await userEvent.upload(screen.getByLabelText(fr.upload.addClip), aClipFile())
+
+    expect(screen.getByRole('button', { name: fr.upload.clipSend })).toBeVisible()
+    expect(screen.queryByRole('button', { name: fr.upload.send })).toBeNull()
+  })
+
+  it('brings the photos’ "Envoyer" back when photographs are chosen next to the video', async () => {
+    havingJoined({ allowClips: true })
+    renderUpload(fakeApi())
+
+    await userEvent.click(screen.getByRole('button', { name: fr.upload.clipSection }))
+    await userEvent.upload(screen.getByLabelText(fr.upload.addClip), aClipFile())
+    await pickPhotos(aPhotoFile('confettis.jpg'))
+
+    expect(screen.getByRole('button', { name: fr.upload.sendCount(1) })).toBeVisible()
+  })
+
   it('sends the trimmed caption the guest wrote along with the video', async () => {
     // A guest who wrote one and then sent a video must not lose it.
     havingJoined({ allowClips: true, allowCaptions: true })
