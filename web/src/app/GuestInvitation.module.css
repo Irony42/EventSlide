@@ -271,3 +271,19 @@
   font-size: var(--text-xs);
   overflow-wrap: anywhere;
 }
+
+/*
+ * In the host's phone frame (spec 42): the frame's own background is the console's, outside the
+ * scope of the ambiance, so the page paints the ambiance's ground itself (its bundled photograph
+ * under its grade, never a venue photograph). Without it the inks of a light ambiance such as Noces
+ * would land on the console's dark slate.
+ */
+.page[data-template-preview] {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background:
+    var(--ambiance-grade),
+    var(--ambiance-ground) center / cover no-repeat,
+    var(--surface-base);
+  color: var(--text-primary);
+}
