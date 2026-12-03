@@ -60,8 +60,6 @@ describe('the open album’s carton head', () => {
     const { container } = render(fakeApi())
 
     await screen.findByRole('heading', { level: 1, name: NAME })
-    // The expiry is written short (20/07/2026): a written-out day is the evening’s, and there is none.
-    expect(container.textContent).not.toMatch(/juillet/)
     expect(screen.getByText(fr.gallery.photoCount(2))).toBeVisible()
     expect(container.textContent).not.toContain(' · ')
   })

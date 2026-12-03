@@ -150,3 +150,36 @@
 .shareEyebrow {
   white-space: nowrap;
 }
+
+/* Under a full-HD screen (carton audit, 03/12/2026: the QR side was clipped by the screen edge at
+   1366x768, 1280x720 and 1024x768). The QR side takes the width its content needs, capped, and the
+   carton gives way; its tracks may shrink so the address wraps instead of leaving the screen, and
+   the label tightens a step (tracking, shorter rules) so it stays on ONE line down to 1024.
+   From 1500 up nothing changes. */
+@media (max-width: 1500px) {
+  .empty {
+    grid-template-columns: minmax(0, 1fr) fit-content(46%);
+    gap: var(--space-6);
+  }
+
+  .side {
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+    max-inline-size: none;
+  }
+
+  .join {
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+  }
+
+  .side .shareEyebrow {
+    letter-spacing: 0.08em;
+    gap: var(--space-2);
+  }
+
+  .side .shareEyebrow::before,
+  .side .shareEyebrow::after {
+    inline-size: var(--space-4);
+  }
+}

@@ -50,6 +50,16 @@ describe('GalleryPage', () => {
     expect(api.gallery).toHaveBeenCalledWith(TOKEN, expect.anything())
   })
 
+  it('writes the expiry as a long date with no time, in the reader’s language', async () => {
+    const gallery = vi.fn(async () => aGallery({ expiresAt: '2027-01-02T12:00:00.000Z' }))
+    const { unmount } = render(fakeApi({ gallery }))
+
+    expect(await screen.findByText('Disponible jusqu’au 2 janvier 2027')).toBeVisible()
+    unmount()
+    render(fakeApi({ gallery }), 'en')
+    expect(await screen.findByText(en.gallery.availableUntil('January 2, 2027'))).toBeVisible()
+  })
+
   it('shows one tile per published photograph, each named for what it does', async () => {
     render(fakeApi())
 
