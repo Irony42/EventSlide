@@ -513,6 +513,26 @@ describe('AppearancePage', () => {
       expect(within(wall).getByTestId('wall-welcome')).toHaveTextContent('Bienvenue chez nous')
     })
 
+    it('draws the guest screen with the « Ce soir » eyebrow the real upload page puts over the name', async () => {
+      renderPage(apiFor(anEventDto()))
+      await page()
+      expect(within(phoneFrame() as HTMLElement).getByText(fr.carton.eyebrowTonight)).toBeVisible()
+    })
+
+    it('gives the waiting wall the event’s day under the ornament, as the real wall does', async () => {
+      const event = anEventDto({
+        startsAt: '2026-06-20T16:00:00.000Z',
+        settings: eventSettings({ brand: { welcomeMessage: null, logoUrl: null } }),
+      })
+      renderPage(apiFor(event))
+      await page()
+      const wall = wallFrame() as HTMLElement
+      await userEvent.click(
+        screen.getByRole('button', { name: fr.admin.appearance.previewWallWaiting }),
+      )
+      expect(within(wall).getByTestId('wall-empty')).toHaveTextContent(/20 juin 2026/i)
+    })
+
     it('shows a message as soon as it is saved, and a logo as soon as it is uploaded', async () => {
       const uploaded = anEventDto({
         settings: eventSettings({ brand: { welcomeMessage: null, logoUrl: LOGO } }),

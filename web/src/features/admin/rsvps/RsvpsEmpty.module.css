@@ -1,0 +1,9 @@
+/*
+ * An opaque card over the ambiance's photograph: the surface the text has its contrast on. `div.empty`
+ * outweighs the primitive's own single class, whichever stylesheet is loaded last.
+ */
+div.empty {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-lg);
+}

@@ -255,6 +255,7 @@ export function CustomAmbiancePage() {
           <AmbiancePreview
             theme={theme}
             eventName={event.name}
+            startsAt={event.startsAt}
             join={{ code: event.joinCode, url: event.joinUrl }}
           />
         </section>
