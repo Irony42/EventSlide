@@ -108,6 +108,23 @@
   position: static;
 }
 
+/**
+ * The missions panel (top-start, `--wall-mission-panel` wide) is a column of its own: the scene starts
+ * after it. A card stacked in the same column is as wide, so the wider of the two is kept, and the
+ * spotlight's own reservation for that card is dropped (the scene already starts after it).
+ */
+.wall[data-wall-chrome~='missions'] {
+  --wall-missions-reserve: calc(var(--wall-safe) + var(--wall-mission-panel));
+}
+
+.wall[data-wall-chrome~='missions'][data-wall-chrome~='corner'][data-wall-join-corner$='start'] {
+  --wall-missions-reserve: calc(
+    var(--wall-safe) + max(var(--wall-mission-panel), var(--wall-join-width))
+  );
+  --wall-chrome-inline-start: 0px;
+  --wall-chrome-caption-start: 0px;
+}
+
 .wall[data-wall-chrome~='top'] {
   --wall-chrome-block-start: calc(var(--wall-challenge-height) + var(--space-4));
 }
@@ -262,6 +279,9 @@
 .scene {
   position: absolute;
   inset: 0;
+  /* Where the missions panel ends, while it is up (front audit): the photograph is laid out beside it,
+     never under it. Zero the rest of the time, so a wall with no mission is the wall it was. */
+  inset-inline-start: var(--wall-missions-reserve, 0px);
   opacity: 1;
   transition: opacity calc(var(--wall-transition, var(--duration-slow)) / 2) var(--ease-in-out);
 }

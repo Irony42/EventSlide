@@ -2,7 +2,7 @@ import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { formatDay } from '../../../lib/format'
 import { Eyebrow } from '../../../design-system/components/Eyebrow'
 import { Ornament } from '../../../design-system/components/Ornament'
-import { Seal } from '../../../design-system/components/Seal'
+import { Medallion } from '../../../design-system/components/Medallion'
 import { WallRevealWait, type WallRevealWaitProps } from './WallRevealWait'
 import styles from './WallEndScreen.module.css'
 
@@ -16,7 +16,7 @@ export interface WallEndScreenProps {
 
 /**
  * What the room reads once the host has closed the event and no photograph is left to show
- * (front audit #5, carton place e): the welcome carton's other half. A heart seal, the "Merci"
+ * (front audit #5, carton place e): the welcome carton's other half. A heart medallion (one outline, in the accent), the "Merci"
  * eyebrow, the event's name in the carton's face, the ornament, the thanks.
  *
  * Nobody can send a photo any more, so there is no QR, no code and no "Bienvenue": an invitation
@@ -31,7 +31,7 @@ export function WallEndScreen({ eventName, startsAt = null, reveal = null }: Wal
   return (
     <section className={styles['end']} data-testid="wall-empty">
       <div className={styles['carton']} data-testid="wall-empty-copy">
-        <Seal name={text.carton.sealClosed} icon="heart" />
+        <Medallion icon="heart" label={text.carton.sealClosed} />
         <Eyebrow size="xl">{text.carton.eyebrowThanks}</Eyebrow>
         <h1 className={styles['name']}>{eventName}</h1>
         <Ornament />

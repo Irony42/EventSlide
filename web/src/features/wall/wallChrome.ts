@@ -68,6 +68,8 @@ export interface WallChrome {
   readonly cardScale: number
   readonly stackStart: boolean
   readonly stackEnd: boolean
+  /** The host's prompts are on screen (roadmap §2.1): withheld on an empty or a closed wall. */
+  readonly showsMissions: boolean
   /** The `data-wall-chrome` value: the corners the chrome occupies, `''` when none. */
   readonly chrome: string
   /** The challenge whose start brings the card back, once; `null` when none is running. */
@@ -113,6 +115,8 @@ export const chromeOf = ({
   // The host's corner (spec 14) moves only a card that is in a corner. A layout that gives the
   // invitation a place of its own ignores it, and nothing stacks over the missions or the notices.
   const cornered = cardEnabled && cornerCard
+  // The panel is withheld while the wall is empty (the empty state is the message) and once closed.
+  const showsMissions = acceptsGuests && itemCount > 0 && (wall?.missions?.length ?? 0) > 0
 
   return {
     join,
@@ -129,9 +133,12 @@ export const chromeOf = ({
     cardScale,
     stackStart: cornered && placement === 'top-start',
     stackEnd: cornered && placement === 'top-end',
+    showsMissions,
     chrome: cx(
       showsOverlay && cornerCard && 'corner',
       (showsChallenge || announcementBand) && 'top',
+      // The scene starts where the panel ends: a photograph is never drawn under it.
+      showsMissions && 'missions',
     ),
     startedChallengeId: challengeRunning && challenge !== null ? challenge.id : null,
   }

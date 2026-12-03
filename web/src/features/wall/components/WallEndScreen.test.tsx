@@ -4,7 +4,7 @@ import { fr } from '../../../lib/i18n/fr'
 import { WallEndScreen } from './WallEndScreen'
 
 describe('WallEndScreen', () => {
-  it('thanks the room under the event name, with a heart seal and the Merci eyebrow', () => {
+  it('thanks the room under the event name, with a heart medallion and the Merci eyebrow', () => {
     render(<WallEndScreen eventName="Camille & Sacha" />)
 
     const screenEl = screen.getByTestId('wall-empty')
@@ -13,6 +13,17 @@ describe('WallEndScreen', () => {
     expect(within(screenEl).getByRole('img', { name: fr.carton.sealClosed })).toBeVisible()
     expect(screen.getByTestId('wall-empty-title')).toHaveTextContent(fr.wall.emptyClosed)
     expect(screenEl.querySelector('[data-ornament]')).not.toBeNull()
+  })
+
+  it('draws the heart as an outline medallion, never a filled seal', () => {
+    render(<WallEndScreen eventName="Camille & Sacha" />)
+
+    const heart = within(screen.getByTestId('wall-empty')).getByRole('img', {
+      name: fr.carton.sealClosed,
+    })
+    expect(heart).toHaveAttribute('data-icon', 'heart')
+    expect(heart).not.toHaveAttribute('data-state')
+    expect(heart.querySelector('svg')).not.toBeNull()
   })
 
   it('invites nobody: no QR, no code, no welcome', () => {

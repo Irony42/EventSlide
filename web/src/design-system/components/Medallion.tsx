@@ -52,6 +52,7 @@ export function Medallion({
   return (
     <span
       className={cx(styles['ring'], size === 'sm' && styles['sm'], className)}
+      data-icon={icon}
       {...(named ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
     >
       {icon === undefined ? initials : <Icon name={icon} />}
