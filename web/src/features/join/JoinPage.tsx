@@ -136,6 +136,11 @@ function JoinScreen() {
 
   const handleSubmit = (submitEvent: FormEvent<HTMLFormElement>) => {
     submitEvent.preventDefault()
+    // No code yet (the buttons stay in their full look and wait for it): take the guest to the field.
+    if (event === null && code.trim().length === 0) {
+      codeRef.current?.focus()
+      return
+    }
     submit(true)
   }
 
@@ -309,13 +314,12 @@ function JoinScreen() {
             size="lg"
             block
             loading={busy}
-            disabled={code.trim().length === 0}
+            aria-disabled={code.trim().length === 0 || undefined}
           >
             {t.join.submit}
           </Button>
-          {/* A secondary button that stays legible while the code is empty: `aria-disabled`, not
-              `disabled`, so it does not fade to a grey nobody reads, and pressing it takes the guest to
-              the field that is missing. */}
+          {/* Both buttons keep their full look while the code is empty: `aria-disabled`, not `disabled`, so
+              neither fades to a grey nobody reads, and pressing either takes the guest to the missing field. */}
           <Button
             variant="secondary"
             size="lg"

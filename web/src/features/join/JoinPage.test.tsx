@@ -194,7 +194,10 @@ describe('JoinPage', () => {
     const api = fakeApi()
     renderJoin('/join', api)
 
-    expect(screen.getByRole('button', { name: fr.join.submit })).toBeDisabled()
+    // Both keep their look and say the same thing: they wait for the code, and a press takes the guest to it.
+    const submit = screen.getByRole('button', { name: fr.join.submit })
+    expect(submit).not.toBeDisabled()
+    expect(submit).toHaveAttribute('aria-disabled', 'true')
     // Not `disabled`: a faded grey button reads as broken. It is a secondary button, and pressing
     // it takes the guest to the field that is missing.
     const anonymous = screen.getByRole('button', { name: fr.join.anonymous })
@@ -204,6 +207,11 @@ describe('JoinPage', () => {
 
     await userEvent.click(anonymous)
 
+    expect(api.join).not.toHaveBeenCalled()
+    expect(screen.getByLabelText(fr.join.codeLabel)).toHaveFocus()
+
+    await userEvent.click(screen.getByLabelText(/Votre prénom/))
+    await userEvent.click(submit)
     expect(api.join).not.toHaveBeenCalled()
     expect(screen.getByLabelText(fr.join.codeLabel)).toHaveFocus()
   })
