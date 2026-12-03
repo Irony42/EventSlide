@@ -36,6 +36,8 @@ interface HarnessProps {
   readonly clips?: boolean
   readonly initialCaption?: string
   readonly clip?: ClipUpload
+  /** How many batches have used their caption up (the page counts them). */
+  readonly spent?: number
 }
 
 /** The page owns the caption; this stands in for it, so typing is real. */
@@ -44,6 +46,7 @@ function Harness({
   clips = true,
   initialCaption = '',
   clip = aClipUpload(),
+  spent = 0,
 }: HarnessProps) {
   const [caption, setCaption] = useState(initialCaption)
   return (
@@ -52,6 +55,7 @@ function Harness({
         captions={captions}
         caption={caption}
         onCaptionChange={setCaption}
+        captionSpent={spent}
         clips={clips}
         clip={clip}
         limits={LIMITS}
@@ -291,6 +295,40 @@ describe('ComposerOptions', () => {
       rerender(<ComposerOptions {...props} clip={aClipUpload()} />)
       expect(clipButton()).toHaveAttribute('aria-expanded', 'true')
       expect(screen.getByText(fr.upload.clipHint(15, 80))).toBeVisible()
+    })
+  })
+
+  describe('after a caption has been sent (front audit, leftovers)', () => {
+    it('folds the field away once the batch that carried the caption has arrived', async () => {
+      const { rerender } = render(<Harness spent={0} />)
+      await userEvent.click(captionButton())
+      await userEvent.type(captionField(), 'Santé')
+      expect(captionField()).toBeVisible()
+
+      // What the page does when the send settles: it empties the caption and counts the batch. The
+      // harness keeps its own caption, so the field is emptied by hand, as the page does.
+      await userEvent.clear(captionField())
+      rerender(<Harness spent={1} />)
+
+      expect(captionButton()).toHaveAttribute('aria-expanded', 'false')
+      expect(captionField()).not.toBeVisible()
+    })
+
+    it('keeps the field open when the guest merely empties it, which is the rule above', async () => {
+      render(<Harness spent={0} />)
+      await userEvent.click(captionButton())
+      await userEvent.type(captionField(), 'a')
+      await userEvent.clear(captionField())
+
+      expect(captionField()).toBeVisible()
+    })
+
+    it('says the limit once and does not mark the opened field optional a second time', async () => {
+      render(<Harness />)
+      await userEvent.click(captionButton())
+
+      expect(screen.queryByText(fr.ui.optional)).toBeNull()
+      expect(screen.getAllByText(fr.upload.captionHint(140))).toHaveLength(1)
     })
   })
 

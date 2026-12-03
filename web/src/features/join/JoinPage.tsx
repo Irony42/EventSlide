@@ -205,12 +205,19 @@ function JoinScreen() {
           {...themeSurfaceProps({ ...event.theme, groundUrl: null }, 'guest')}
         >
           <header className={styles['head']}>
-            <Medallion
-              initials={initialsOf(event.name)}
-              {...(isEventLogoUrl(event.brand?.logoUrl)
-                ? { logoUrl: event.brand.logoUrl, label: t.join.logoAlt(event.name) }
-                : {})}
-            />
+            {/* Dropped on a short screen (see the stylesheet) when it only carries initials: on a 320 x 568
+                phone it pushed the name field and "Rejoindre" below the fold. A host's logo stays. */}
+            <div
+              className={styles['medallion']}
+              data-logo={isEventLogoUrl(event.brand?.logoUrl) ? '' : undefined}
+            >
+              <Medallion
+                initials={initialsOf(event.name)}
+                {...(isEventLogoUrl(event.brand?.logoUrl)
+                  ? { logoUrl: event.brand.logoUrl, label: t.join.logoAlt(event.name) }
+                  : {})}
+              />
+            </div>
             <h1 className="visually-hidden">{t.join.welcome(event.name)}</h1>
             <div className={styles['headDrawn']} aria-hidden="true">
               <Eyebrow>{t.carton.eyebrowWelcome}</Eyebrow>

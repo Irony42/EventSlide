@@ -47,3 +47,14 @@
   hyphens: auto;
   text-align: start;
 }
+
+/**
+ * The narrowest phones (320 px): the ring beside the word left it three short lines a tile ("Ajouter /
+ * des / photos"), which kept the pinned pane near two thirds of a 568 px screen. The words alone take
+ * two lines at the tile's width; the tile stays the label stretched over the real input.
+ */
+@media (max-width: 22.5rem) {
+  .picker .tile > [aria-hidden='true'] {
+    display: none;
+  }
+}
