@@ -191,7 +191,7 @@ export function GalleryPage() {
   }
 
   const { gallery, items } = state
-  const until = formatDateTime(gallery.expiresAt, locale)
+  const until = formatDay(gallery.expiresAt, locale)
   // Only an album whose host printed a start (an open album: the protected one answers none of it).
   const day = gallery.startsAt === undefined ? null : formatDay(gallery.startsAt, locale)
   const film = gallery.reveal?.film === true

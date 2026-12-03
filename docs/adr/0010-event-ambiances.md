@@ -74,9 +74,10 @@ Pierre picked four of them to sit beside the Guinguette.
    declared over a weight range so a bold label never asks the browser to synthesise one.
 8. **Each ambiance photographs its ground** (Unsplash licence, credited in `web/public/licenses/`),
    on a fixed layer of its own under a grade, and on the wall behind the layouts.
-9. **Ornaments are a fixed strip on the guest's pages and on the console, never on the wall**
-   (principle 1: a fixed strip over a projected photograph is the one place they would break it).
-   They never move, so reduced motion has nothing to stop.
+9. **Ornaments are a strip along the top or the foot of the page, on the guest's pages and on the console, never on the wall**
+   (principle 1: a strip over a projected photograph is the one place they would break it). They are
+   absolute on the body, not fixed (03/12/2026: a fixed strip cut through headings and links while the page
+   scrolled under it). They never move, so reduced motion has nothing to stop.
 10. **A host's stored theme may still say `darkroom`**, and so may a guest's `sessionStorage`
     (the prototype ran on Pierre's local database). It is read as `guinguette` in the settings
     parser and in `readEventTheme`, and is written back as that on the next save. The request schema

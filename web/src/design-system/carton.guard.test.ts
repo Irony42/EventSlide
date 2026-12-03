@@ -128,6 +128,8 @@ const CARTON_SIZES = [
   'var(--text-display)',
   'var(--text-carton-title)',
   'var(--text-carton-date)',
+  // The join card's captions: scaled up by the host's choice, never down (carton audit, 03/12).
+  'max(var(--text-xl), calc(var(--text-xl) * var(--wall-join-scale, 1)))',
 ]
 
 /** The rules that set the carton's face, with the size they set beside it (`null`: none). */

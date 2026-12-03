@@ -33,9 +33,12 @@
 
 .prompt {
   margin: 0;
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: calc(var(--text-xl) * var(--wall-join-scale, 1));
+  /* The carton's face, like the empty wall's QR side (carton audit, 03/12): never a synthetic italic,
+     which turns Poiret One into a hairline. */
+  font-family: var(--font-carton);
+  font-weight: var(--font-carton-weight);
+  font-style: normal;
+  font-size: max(var(--text-xl), calc(var(--text-xl) * var(--wall-join-scale, 1)));
   line-height: var(--leading-tight);
 }
 
@@ -52,10 +55,13 @@
   line-height: var(--leading-tight);
 }
 
-/* For the phone that cannot read the QR (MUR-7): a step below the code and a tone softer. */
+/* For the phone that cannot read the QR (MUR-7): a tone softer than the code, never under the
+   wall's `--text-xl` minimum. */
 .address {
   margin: 0;
-  font-size: calc(var(--text-lg) * var(--wall-join-scale, 1));
+  font-family: var(--font-carton);
+  font-weight: var(--font-carton-weight);
+  font-size: max(var(--text-xl), calc(var(--text-xl) * var(--wall-join-scale, 1)));
   line-height: var(--leading-snug);
   color: var(--text-secondary);
   overflow-wrap: anywhere;
@@ -201,7 +207,7 @@
 }
 
 .tag .address {
-  color: var(--wall-card-ink-2);
+  color: var(--wall-card-ink);
 }
 
 /* The clip path would cut the button off the tag: it sits inside on this one. */
