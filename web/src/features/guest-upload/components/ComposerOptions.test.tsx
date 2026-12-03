@@ -276,6 +276,7 @@ describe('ComposerOptions', () => {
         captions: false,
         caption: '',
         onCaptionChange: vi.fn(),
+        captionSpent: 0,
         clips: true,
         limits: LIMITS,
       }

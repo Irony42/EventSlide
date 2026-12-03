@@ -11,6 +11,10 @@ describe('offersFeedLink', () => {
     expect(offersFeedLink(false, [{ status: 'pending' }, { status: 'rejected' }])).toBe(false)
   })
 
+  it('is not offered when the only published photograph is held back by the reveal gate', () => {
+    expect(offersFeedLink(false, [{ status: 'published', awaitsReveal: true }])).toBe(false)
+  })
+
   it('is offered on a closed evening to a guest whose photograph is on the feed', () => {
     expect(offersFeedLink(false, [{ status: 'rejected' }, { status: 'published' }])).toBe(true)
   })

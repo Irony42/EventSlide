@@ -318,8 +318,8 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
         {/* What the room is looking at, on a page of its own: a list that grows all evening
             would push the controls below off the bottom of the phone. */}
         {/* Not once the server has stopped serving the gallery: the link would lead to a
-            page that can only say so. A closed or archived evening keeps it, because a
-            closed one still has its wall and an archived one's feed explains itself. */}
+            page that can only say so. A closed evening keeps it only for a guest with a
+            photograph on the feed (`offersFeedLink`), and an archived one's feed explains itself. */}
         {mine.unavailable || !offersFeedLink(mine.acceptingUploads, mine.photos) ? null : (
           <div>
             {/* Still a link while photos are on their way (INV-1), and still focusable, so a keyboard or
@@ -672,7 +672,7 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
               {participateBox}
               {/* A video in hand has its own "Envoyer la vidéo": a second, greyed "Envoyer" beside it
                   would be a guess about which one does what. Photos chosen as well bring this one back. */}
-              {queue.sendableCount === 0 && clip.stage !== 'idle' ? null : (
+              {queue.items.length === 0 && clip.stage !== 'idle' ? null : (
                 <Button
                   ref={sendButton}
                   variant="primary"
