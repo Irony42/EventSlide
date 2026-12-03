@@ -792,6 +792,7 @@ export const nl: UiText = {
     missionTurn: (position: number, total: number) =>
       `Opdracht ${t.number(position)} van ${t.number(total)}`,
     missionYours: 'Jouw beurt!',
+    missionCartonSend: (code: string) => `Stuur de jouwe met de code ${code}`,
   },
 
   admin: {

@@ -1204,6 +1204,8 @@ export const fr = {
     missionTurn: (position: number, total: number) =>
       `Mission ${t.number(position)} sur ${t.number(total)}`,
     missionYours: 'À vous !',
+    /** The mission carton's last line: where the room sends its photograph. */
+    missionCartonSend: (code: string) => `Envoyez la vôtre avec le code ${code}`,
   },
 
   admin: {

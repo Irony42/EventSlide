@@ -1295,6 +1295,7 @@ export const es: UiText = {
     missionTurn: (position: number, total: number) =>
       `Misión ${t.number(position)} de ${t.number(total)}`,
     missionYours: '¡Les toca!',
+    missionCartonSend: (code: string) => `Envíe la suya con el código ${code}`,
   },
 
   admin: {

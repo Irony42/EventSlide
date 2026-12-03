@@ -92,6 +92,13 @@ const ALLOWED: ReadonlyMap<string, Allowance> = new Map([
     { glyphs: 1, reason: 'A list marker on the projected wall, at the projector’s type scale.' },
   ],
   [
+    'features/wall/components/WallMissionCarton.tsx',
+    {
+      glyphs: 1,
+      reason: 'The same marker on the full-frame mission carton, beside its state word.',
+    },
+  ],
+  [
     'features/wall/components/WallMissionTurn.tsx',
     {
       glyphs: 1,
