@@ -1814,6 +1814,7 @@ export const nl: UiText = {
     email: 'E-mailadres',
     password: 'Wachtwoord',
     submit: 'Inloggen',
+    credentialsMissing: 'Vul je e-mailadres en je wachtwoord in.',
     logout: 'Uitloggen',
     changePassword: 'Wachtwoord wijzigen',
     currentPassword: 'Huidig wachtwoord',
@@ -2458,6 +2459,8 @@ export const nl: UiText = {
     loadMore: 'Meer foto’s tonen',
     viewerTitle: (position: number, total: number) =>
       `Foto ${t.number(position)} van ${t.number(total)}`,
+    previousPhoto: 'Vorige foto',
+    nextPhoto: 'Volgende foto',
   },
   about: {
     sourceCode: 'Broncode (AGPL-3.0)',

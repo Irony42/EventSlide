@@ -1802,6 +1802,7 @@ export const pt: UiText = {
     email: 'E-mail',
     password: 'Senha',
     submit: 'Entrar',
+    credentialsMissing: 'Preencha seu e-mail e sua senha.',
     logout: 'Sair',
     changePassword: 'Trocar de senha',
     currentPassword: 'Senha atual',
@@ -2406,6 +2407,8 @@ export const pt: UiText = {
     loadMore: 'Mostrar mais fotos',
     viewerTitle: (position: number, total: number) =>
       `Foto ${t.number(position)} de ${t.number(total)}`,
+    previousPhoto: 'Foto anterior',
+    nextPhoto: 'Próxima foto',
   },
   about: {
     sourceCode: 'Código-fonte (AGPL-3.0)',
