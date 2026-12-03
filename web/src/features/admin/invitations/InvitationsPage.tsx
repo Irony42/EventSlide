@@ -8,7 +8,7 @@ import {
   type RefObject,
   type ReactNode,
 } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { HostBreadcrumb } from '../../../app/HostBreadcrumb'
 import { HostEventsLink } from '../../../app/HostEventsLink'
 import { Button } from '../../../design-system/components/Button'
@@ -22,6 +22,7 @@ import { useApi } from '../../../lib/useApi'
 import { useLoader } from '../../../lib/useLoader'
 import { useLeaveWarning } from '../hooks/useLeaveWarning'
 import { useEvent } from '../hooks/useEventData'
+import type { EventPageContext } from '../eventLayout/useEventPage'
 import { AppearancePanel } from './AppearancePanel'
 import { draftInvite } from './invitationDraft'
 import { InvitationLink } from './InvitationLink'
@@ -116,6 +117,17 @@ function OwnerPage({ event }: { readonly event: EventDto }) {
   const slug = event.slug
   const load = useCallback((signal: AbortSignal) => api.guestInvite(slug, signal), [api, slug])
   const { data, loading, error, reload, replace } = useLoader(load)
+  // The event's layout holds the checklist the progress bar is drawn from (absent when the page stands alone).
+  const page = useOutletContext<Partial<EventPageContext> | undefined>()
+  const reloadPreparation = page?.preparation?.reload
+  const linkOn = data?.guestInvite.enabled
+  const seenLinkOn = useRef(linkOn)
+  useEffect(() => {
+    if (seenLinkOn.current === linkOn) return
+    seenLinkOn.current = linkOn
+    // « Invitations » is ticked by a link that is on: the bar follows without a reload of the page.
+    reloadPreparation?.()
+  }, [linkOn, reloadPreparation])
 
   const adopt = (guestInvite: GuestInviteDto) => replace({ guestInvite })
 
