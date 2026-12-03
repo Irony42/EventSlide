@@ -2224,9 +2224,9 @@ export const fr = {
     logoBusy: 'Envoi du logo…',
     logoSaved: 'Le logo est enregistré.',
     logoRemoved: 'Le logo est retiré.',
-    customAmbianceCreate: 'Créer mon ambiance (Sur mesure)',
+    customAmbianceCreate: 'Créer mon ambiance (sur mesure)',
     customAmbianceEdit: 'Modifier mon ambiance',
-    customAmbianceTitle: 'Votre ambiance Sur mesure',
+    customAmbianceTitle: 'Votre ambiance sur mesure',
     customAmbianceCrumb: 'Sur mesure',
     customAmbianceIntro:
       'Choisissez un fond clair ou foncé, sa teinte, votre couleur d’accent et une typographie. Les aperçus montrent les vrais écrans avec vos choix, et rien n’est enregistré avant « Enregistrer ».',
@@ -4920,7 +4920,7 @@ export const fr = {
       loadFailed: 'La liste n’a pas pu être chargée.',
       retry: 'Réessayer',
       summary: (households: number, places: number) =>
-        `${households} ${households === 1 ? 'foyer' : 'foyers'} · ${places} ${places === 1 ? 'place' : 'places'}`,
+        `${households} ${households <= 1 ? 'foyer' : 'foyers'} · ${places} ${places <= 1 ? 'place' : 'places'}`,
       filtersLabel: 'Filtrer la liste',
       filterAll: 'Tous',
       filterPending: 'Sans réponse',

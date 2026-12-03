@@ -178,6 +178,7 @@ export function CustomAmbiancePage() {
                 key={name}
                 size="sm"
                 variant="ghost"
+                className={styles['accentChip']}
                 disabled={readOnly}
                 aria-pressed={draft.accentHue === CURATED_ACCENT_HUES[name]}
                 // Drawn in the chosen polarity's tone, like the swatch, and marked as a preview so
