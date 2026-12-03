@@ -1015,8 +1015,6 @@ export const fr = {
 
   wall: {
     empty: 'Les premières photos vont bientôt arriver',
-    emptyHint: 'Scannez le QR code pour envoyer les vôtres.',
-    joinPrompt: 'Rejoignez la soirée',
     offline: 'Nouvelles photos en attente du réseau',
     paused: 'Diaporama en pause',
 
@@ -1041,7 +1039,6 @@ export const fr = {
     announcementLastMinute: 'moins d’1 min',
 
     /* ---- Added by features/wall. Keep additions inside this block. ---- */
-    codeLabel: 'Code de la soirée',
     // The accessible name of the inline QR. Read by nothing in the room, but the wall
     // is also opened on a laptop while a host sets the projector up.
     qrTitle: 'QR code pour rejoindre la soirée',
@@ -5408,6 +5405,7 @@ export const fr = {
     eyebrowWelcome: 'Bienvenue',
     eyebrowTonight: 'Ce soir',
     eyebrowShare: 'Partagez vos photos',
+    scanPrompt: 'Scannez, prenez, envoyez',
     guestbookPrompt: (eventName: string) => `Un petit mot pour ${eventName}\u00a0?`,
     sealReplied: 'Réponse enregistrée',
   },

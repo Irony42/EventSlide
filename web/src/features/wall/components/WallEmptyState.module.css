@@ -13,8 +13,12 @@
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  align-items: center;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  /* One row, three quarters of the screen high: the carton fills it and is the tall hero; the QR
+     column centres itself beside it. */
+  grid-template-rows: minmax(76%, auto);
+  align-content: center;
+  align-items: stretch;
   justify-items: center;
   gap: var(--space-10);
   padding: var(--wall-safe);
@@ -29,9 +33,11 @@
   position: relative;
   display: grid;
   justify-items: center;
-  gap: var(--space-4);
-  inline-size: min(100%, calc(var(--container-guest) * 1.5));
-  padding: var(--space-10) var(--space-8);
+  align-content: center;
+  gap: var(--space-5);
+  inline-size: 100%;
+  /* A tall card: generous room above and below, so it reads as the hero beside the QR. */
+  padding: calc(var(--space-10) * 1.6) var(--space-10);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   background: var(--surface-base);
@@ -56,7 +62,8 @@
   margin: 0;
   font-family: var(--font-carton);
   font-weight: var(--font-carton-weight);
-  font-size: var(--text-display);
+  /* Larger than any other line on the wall: two lines of it are the first thing the room reads. */
+  font-size: calc(var(--text-display) * 1.7);
   line-height: var(--leading-tight);
   letter-spacing: var(--tracking-tight);
   text-wrap: balance;
@@ -80,10 +87,11 @@
 /* The QR's side: no card, the wall's own ground. */
 .side {
   display: grid;
+  align-self: center;
   inline-size: 100%;
   justify-items: center;
   gap: var(--space-4);
-  max-inline-size: calc(var(--container-guest) * 1.3);
+  max-inline-size: calc(var(--container-guest) * 0.9);
   text-align: center;
 }
 
@@ -109,19 +117,8 @@
   color: var(--text-primary);
 }
 
-.hint {
-  font-size: var(--text-xl);
-  line-height: var(--leading-snug);
-  color: var(--text-secondary);
-}
-
-.codeLabel {
-  font-size: var(--text-xl);
-  color: var(--text-secondary);
-}
-
 /* The code is read out loud across a table and typed on a phone in the dark, so it
-   gets the display size and figures that do not reflow.
+   gets figures that do not reflow.
 
    Deliberately **not** `--font-display` nor the carton's face: this is the one piece of type on the
    wall that has to be transcribed character by character by somebody squinting from a table, and a
@@ -130,11 +127,14 @@
 .code {
   /* ADR 0010: a fixed-width face, so a 0 and an O, a 1 and an l, sit apart. */
   font-family: var(--font-mono);
-  letter-spacing: 0.12em;
-  font-size: var(--text-display);
+  /* Quiet, in spaced capitals: the QR does the work, the characters are for the phone that cannot scan. */
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  font-size: var(--text-xl);
   line-height: var(--leading-tight);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
 }
 
 /* Where to type the code, for the phone that cannot read the QR (MUR-7). `anywhere` so a

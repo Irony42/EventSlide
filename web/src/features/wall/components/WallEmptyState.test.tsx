@@ -43,11 +43,11 @@ describe('WallEmptyState', () => {
     expect(screen.queryByTitle(fr.wall.qrTitle)).toBeNull()
   })
 
-  it('reads the code out in characters as well, for the table that cannot scan', () => {
+  it('says scan, snap, send, and reads the code out in characters as well, for the table that cannot scan', () => {
     render(<WallEmptyState eventName="Camille & Sacha" join={JOIN} />)
 
     expect(screen.getByText(JOIN.code)).toBeVisible()
-    expect(screen.getByText(fr.wall.codeLabel)).toBeVisible()
+    expect(screen.getByText(fr.carton.scanPrompt)).toBeVisible()
   })
 
   it('says where to type the code, for the phone that cannot read the QR (MUR-7)', () => {
@@ -139,8 +139,7 @@ describe('WallEmptyState', () => {
       expect(screen.queryByTestId('wall-join')).toBeNull()
       expect(screen.queryByTitle(fr.wall.qrTitle)).toBeNull()
       expect(screen.queryByText(JOIN.code)).toBeNull()
-      expect(screen.queryByText(fr.wall.joinPrompt)).toBeNull()
-      expect(screen.queryByText(fr.wall.emptyHint)).toBeNull()
+      expect(screen.queryByText(fr.carton.scanPrompt)).toBeNull()
       expect(screen.queryByText(fr.wall.empty)).toBeNull()
       expect(screen.getByText(fr.wall.emptyClosed)).toBeVisible()
       expect(screen.getByRole('heading', { name: 'Camille & Sacha' })).toBeVisible()

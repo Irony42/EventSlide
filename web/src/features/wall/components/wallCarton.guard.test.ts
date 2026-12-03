@@ -65,7 +65,10 @@ describe.each(SHEETS)('%s, on the wall', (name) => {
   it('sizes text by the wall’s tokens, never under --text-xl and never in raw container units', () => {
     const sizes = [...css.matchAll(/font-size:\s*([^;]+);/g)].map((m) => m[1]?.trim() ?? '')
 
-    for (const size of sizes) expect(size).toMatch(/^var\(--text-(xl|display)\)$/)
+    // The welcome name is the one line set above --text-display, as a multiple of it.
+    for (const size of sizes) {
+      expect(size).toMatch(/^(var\(--text-(xl|display)\)|calc\(var\(--text-display\) \* [\d.]+\))$/)
+    }
     expect(css).not.toMatch(/\dcqi/)
   })
 })

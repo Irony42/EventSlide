@@ -488,7 +488,7 @@ describe('WallPage', () => {
 
       expect(screen.queryByTestId('wall-join')).not.toBeInTheDocument()
       expect(screen.queryByText('H7K2QM')).not.toBeInTheDocument()
-      expect(screen.queryByText(fr.wall.joinPrompt)).not.toBeInTheDocument()
+      expect(screen.queryByText(fr.carton.scanPrompt)).not.toBeInTheDocument()
       expect(screen.getByText(fr.wall.emptyClosed)).toBeVisible()
     })
 

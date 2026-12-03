@@ -76,6 +76,12 @@ export function WallEmptyState({
    * none has and none will show before the hour. So the held wall says nothing above the count when
    * photographs wait, and its own sentence when none does. A closed evening keeps its thanks.
    */
+  /**
+   * The empty wall's own sentence stays for a screen reader and for the language probe, but the room
+   * does not read it: the carton and the QR already say it (spec 42, 2.5). The closed thanks and the
+   * reveal's sentences are the room's news, and stay on screen.
+   */
+  const quiet = invites && reveal === null
   const title = !invites
     ? text.wall.emptyClosed
     : reveal === null
@@ -122,8 +128,7 @@ export function WallEmptyState({
               {text.carton.eyebrowShare}
             </Eyebrow>
             <JoinQr url={shown.url} size="lg" />
-            <p className={styles['prompt']}>{text.wall.joinPrompt}</p>
-            <p className={styles['codeLabel']}>{text.wall.codeLabel}</p>
+            <p className={styles['prompt']}>{text.carton.scanPrompt}</p>
             <p className={styles['code']}>{shown.code}</p>
             {host === null ? null : (
               <p className={styles['address']}>{text.wall.typeCodeAt(shown.code, host)}</p>
@@ -131,12 +136,11 @@ export function WallEmptyState({
           </div>
         )}
         {title === null ? null : (
-          <p className={styles['title']} data-testid="wall-empty-title">
+          <p className={quiet ? 'visually-hidden' : styles['title']} data-testid="wall-empty-title">
             {title}
           </p>
         )}
         {reveal === null ? null : <WallRevealWait {...reveal} />}
-        {shown === null ? null : <p className={styles['hint']}>{text.wall.emptyHint}</p>}
       </div>
     </section>
   )
