@@ -43,9 +43,10 @@ describe('a guest on the narrowest phone, or with large text', () => {
     expect(declarationsOf(ERASE_CSS, '.root > .button')).toMatch(/padding-inline:\s*0/)
   })
 
-  it('gives the "arrived" sentence the whole row, the buttons going under it', () => {
+  it('sizes the "arrived" sentence to itself, so the buttons wrap under it only when it cannot fit', () => {
     // Squeezed between the seal and "Détails", the carton-sized sentence broke one word a line.
-    expect(declarationsOf(QUEUE_CSS, '.liveDone')).toMatch(/flex-basis:\s*100%/)
+    expect(declarationsOf(QUEUE_CSS, '.liveDone')).toMatch(/flex:\s*1 0 auto/)
+    expect(declarationsOf(QUEUE_CSS, '.liveDone')).toMatch(/max-inline-size:\s*100%/)
     expect(declarationsOf(QUEUE_CSS, '.doneLine')).toMatch(/hyphens:\s*auto/)
   })
 
