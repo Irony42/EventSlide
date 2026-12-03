@@ -249,6 +249,7 @@ describe('ComposerOptions', () => {
           captions
           caption=""
           onCaptionChange={vi.fn()}
+          captionSpent={0}
           clips={false}
           clip={aClipUpload()}
           limits={LIMITS}
@@ -261,6 +262,7 @@ describe('ComposerOptions', () => {
           captions
           caption="Les confettis"
           onCaptionChange={vi.fn()}
+          captionSpent={0}
           clips={false}
           clip={aClipUpload()}
           limits={LIMITS}
