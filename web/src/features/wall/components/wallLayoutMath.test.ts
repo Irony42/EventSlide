@@ -3,6 +3,7 @@ import type { WallItemDto } from '../../../lib/api/dto'
 import { aWallItem } from '../../../testing/renderWithProviders'
 import type { RecentSlide, Slideshow } from '../hooks/useSlideshow'
 import {
+  collageGrid,
   newestOf,
   nextPhotoUrl,
   playlistWindow,
@@ -184,5 +185,36 @@ describe('nextPhotoUrl', () => {
   it('is the next photograph’s display URL, or null when there is none', () => {
     expect(nextPhotoUrl({ next: a })).toBe(a.displayUrl)
     expect(nextPhotoUrl({ next: null })).toBeNull()
+  })
+})
+
+describe('collageGrid', () => {
+  it.each([
+    // [photos, invitation, columns, rows]
+    [6, true, 3, 2],
+    [6, false, 3, 2],
+    [12, false, 4, 3],
+    [12, true, 3, 3],
+    [20, true, 3, 3],
+    [4, false, 2, 2],
+    [2, false, 2, 2],
+    [1, true, 2, 2],
+    [0, true, 2, 2],
+  ])(
+    'lays %i photos out (invitation %s) on %i columns and %i rows',
+    (count, invite, columns, rows) => {
+      expect(collageGrid(count, invite)).toEqual({ columns, rows })
+    },
+  )
+
+  it('never holds fewer cells than photos, nor more than 4 by 3', () => {
+    for (let count = 1; count <= 12; count++) {
+      for (const invite of [true, false]) {
+        const grid = collageGrid(count, invite)
+        expect(grid.columns * grid.rows).toBeGreaterThanOrEqual(Math.min(count, invite ? 9 : 12))
+        expect(grid.columns).toBeLessThanOrEqual(invite ? 3 : 4)
+        expect(grid.rows).toBeLessThanOrEqual(3)
+      }
+    }
   })
 })

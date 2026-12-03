@@ -2,9 +2,9 @@ import { useParams } from 'react-router-dom'
 import { GuestInvitation } from '../../app/GuestInvitation'
 import styles from '../../app/GuestInvitation.module.css'
 import { Button } from '../../design-system/components/Button'
-import { EmptyState } from '../../design-system/components/EmptyState'
-import { Icon } from '../../design-system/components/Icon'
+import { Medallion } from '../../design-system/components/Medallion'
 import { Notice } from '../../design-system/components/Notice'
+import { Ornament } from '../../design-system/components/Ornament'
 import { Spinner } from '../../design-system/components/Spinner'
 import { useTranslations } from '../../lib/i18n/useTranslations'
 import { useGuestInvite } from './hooks/useGuestInvite'
@@ -60,12 +60,12 @@ export function GuestInvitePage() {
     return (
       <div className={styles['page']}>
         <Robots />
-        <EmptyState
-          as="h1"
-          icon={<Icon name="mail-off" />}
-          title={t.gone}
-          description={t.goneSub}
-        />
+        <section className={styles['gone']}>
+          <Medallion icon="moon" />
+          <h1 className={styles['goneTitle']}>{t.gone}</h1>
+          <Ornament />
+          <p className={styles['goneSub']}>{t.goneSub}</p>
+        </section>
         <div className={styles['foot']}>
           <span>{t.madeWith}</span>
         </div>

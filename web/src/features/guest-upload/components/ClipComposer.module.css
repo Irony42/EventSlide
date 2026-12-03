@@ -52,6 +52,8 @@
   border: 1px solid var(--border-strong);
   background: var(--surface-raised);
   color: var(--text-primary);
+  /* The face of the buttons around it, not the browser's label face. */
+  font-family: var(--font-heading);
   font-size: var(--text-base);
   font-weight: 600;
   line-height: var(--leading-snug);

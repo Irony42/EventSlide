@@ -440,7 +440,10 @@ describe('JoinPage: a code that opens nothing (A9)', () => {
     })
     renderJoin('/join/H7K2QM', api)
 
-    expect(await screen.findByText(fr.join.notOpenHint)).toBeVisible()
+    const hint = await screen.findByText(fr.join.notOpenHint)
+    expect(hint).toBeVisible()
+    // The dead album's carton in small: the moon and the rule sit with the line.
+    expect(hint.parentElement?.querySelector('[data-ornament]')).not.toBeNull()
     // Still the code box, still editable: one answer for every cause, so nothing more specific.
     expect(screen.getByLabelText(fr.join.codeLabel)).toHaveValue('H7K2QM')
   })

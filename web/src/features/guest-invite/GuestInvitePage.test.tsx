@@ -9,7 +9,7 @@ import { aGuestInvitePage, fakeApi, renderWithProviders } from '../../testing/re
 import type { Api } from '../../lib/api/client'
 import type { GuestInvitePageDto } from '../../lib/api/dto'
 import { GuestInvitePage } from './GuestInvitePage'
-import { REREAD_MIN_INTERVAL_MS } from './hooks/useGuestInvite'
+import { REREAD_MIN_INTERVAL_MS, useGuestInvite } from './hooks/useGuestInvite'
 
 const TOKEN = '7QX0M4TZ2KD9WB3H'
 
@@ -210,12 +210,54 @@ describe('GuestInvitePage', () => {
       expect(screen.queryByRole('button')).toBeNull()
     })
 
+    it('wears the sober carton of the dead album: moon, title, rule, and no event name (spec 42, a)', async () => {
+      const { container } = render(fakeApi(refusing()))
+
+      const heading = await screen.findByRole('heading', {
+        level: 1,
+        name: fr.guestInvite.page.gone,
+      })
+      expect(heading.className).toMatch(/goneTitle/)
+      expect(container.querySelector('[data-ornament]')).not.toBeNull()
+      expect(container.querySelector('svg')).not.toBeNull()
+      expect(container.querySelector('[data-event-ambiance]')).toBeNull()
+    })
+
     it('is in the reader’s own language: it has no language of its own', async () => {
       render(fakeApi(refusing()), 'de')
 
       expect(
         await screen.findByRole('heading', { level: 1, name: de.guestInvite.page.gone }),
       ).toBeVisible()
+    })
+  })
+
+  describe('a refresh after a reply', () => {
+    it('keeps the invitation on screen when the second read fails', async () => {
+      const read = vi
+        .fn<Api['guestInvitePage']>()
+        .mockResolvedValueOnce(aGuestInvitePage())
+        .mockRejectedValue(new ApiError(500, 'server.error'))
+      const Probe = () => {
+        const state = useGuestInvite(TOKEN)
+        return (
+          <button type="button" onClick={state.refresh}>
+            {state.phase}
+          </button>
+        )
+      }
+      renderWithProviders(<Probe />, {
+        api: fakeApi({ guestInvitePage: read }),
+        route: `/i/${TOKEN}`,
+        path: '/i/:token',
+        locale: 'fr',
+      })
+      const probe = await screen.findByRole('button', { name: 'ready' })
+
+      await userEvent.click(probe)
+
+      await waitFor(() => expect(read).toHaveBeenCalledTimes(2))
+      expect(screen.getByRole('button', { name: 'ready' })).toBeInTheDocument()
     })
   })
 

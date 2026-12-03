@@ -96,6 +96,8 @@ export interface GuestRsvpState {
     note: { readonly text: string; readonly signature: string; readonly website: string },
   ) => Promise<boolean>
   readonly clearFailure: () => void
+  /** Says a refusal the form found itself, without asking the server (an empty name). */
+  readonly reject: (code: string) => void
 }
 
 /** When a lost read of the kept address is tried again (spec 33): three tries, then the page waits for a reload. */
@@ -123,6 +125,8 @@ export const useGuestRsvp = (
   interactive: boolean,
   /** The page left the address out (spec 33): ask for it with the key of the reply, when there is one. */
   wantsAddress = false,
+  /** A reply was created, changed or withdrawn: the page re-reads, so « N personnes ont dit oui » follows. */
+  onChanged?: () => void,
 ): GuestRsvpState => {
   const api = useApi()
   // Both fragments are taken (and removed from the bar) before any is chosen: a fragment on the link
@@ -366,52 +370,64 @@ export const useGuestRsvp = (
 
   const submit = useCallback(
     (input: GuestRsvpInput, website: string) =>
-      write(async () => {
-        if (householdToken !== null) {
-          // A household has one reply: a second answer changes it, and no reply token comes back.
-          const sent = await api.guestHouseholdRsvpCreate(token, householdToken, {
-            ...input,
-            website,
-          })
-          setOwn({ reply: sent.rsvp, editToken: null })
-          return
-        }
-        const created = await api.guestRsvpCreate(token, { ...input, website })
-        storeEditToken(token, created.editToken)
-        setOwn({ reply: created.rsvp, editToken: created.editToken })
-        setForgotten(false)
-      }),
-    [api, token, write, householdToken],
+      (async () => {
+        const ok = await write(async () => {
+          if (householdToken !== null) {
+            // A household has one reply: a second answer changes it, and no reply token comes back.
+            const sent = await api.guestHouseholdRsvpCreate(token, householdToken, {
+              ...input,
+              website,
+            })
+            setOwn({ reply: sent.rsvp, editToken: null })
+            return
+          }
+          const created = await api.guestRsvpCreate(token, { ...input, website })
+          storeEditToken(token, created.editToken)
+          setOwn({ reply: created.rsvp, editToken: created.editToken })
+          setForgotten(false)
+        })
+        if (ok) onChanged?.()
+        return ok
+      })(),
+    [api, token, write, householdToken, onChanged],
   )
 
   const update = useCallback(
     (current: OwnReply, input: GuestRsvpInput) =>
-      write(async () => {
-        if (current.editToken === null) {
-          const changed = await api.guestHouseholdRsvpUpdate(token, householdToken ?? '', input)
-          setOwn({ reply: changed.rsvp, editToken: null })
-          return
-        }
-        const changed = await api.guestRsvpUpdate(token, current.editToken, input)
-        setOwn({ reply: changed.rsvp, editToken: current.editToken })
-      }, current.editToken === null),
-    [api, token, write, householdToken],
+      (async () => {
+        const ok = await write(async () => {
+          if (current.editToken === null) {
+            const changed = await api.guestHouseholdRsvpUpdate(token, householdToken ?? '', input)
+            setOwn({ reply: changed.rsvp, editToken: null })
+            return
+          }
+          const changed = await api.guestRsvpUpdate(token, current.editToken, input)
+          setOwn({ reply: changed.rsvp, editToken: current.editToken })
+        }, current.editToken === null)
+        if (ok) onChanged?.()
+        return ok
+      })(),
+    [api, token, write, householdToken, onChanged],
   )
 
   const remove = useCallback(
     (current: OwnReply) =>
-      write(async () => {
-        if (current.editToken === null) {
-          // The household keeps its link: it may answer again.
-          await api.guestHouseholdRsvpDelete(token, householdToken ?? '')
+      (async () => {
+        const ok = await write(async () => {
+          if (current.editToken === null) {
+            // The household keeps its link: it may answer again.
+            await api.guestHouseholdRsvpDelete(token, householdToken ?? '')
+            setOwn(null)
+            return
+          }
+          await api.guestRsvpDelete(token, current.editToken)
+          forgetEditToken(token)
           setOwn(null)
-          return
-        }
-        await api.guestRsvpDelete(token, current.editToken)
-        forgetEditToken(token)
-        setOwn(null)
-      }, current.editToken === null),
-    [api, token, write, householdToken],
+        }, current.editToken === null)
+        if (ok) onChanged?.()
+        return ok
+      })(),
+    [api, token, write, householdToken, onChanged],
   )
 
   const leaveNote = useCallback(
@@ -448,6 +464,7 @@ export const useGuestRsvp = (
   )
 
   const clearFailure = useCallback(() => setFailure(null), [])
+  const reject = useCallback((code: string) => setFailure(code), [])
 
   return {
     phase,
@@ -470,5 +487,6 @@ export const useGuestRsvp = (
     address,
     leaveNote,
     clearFailure,
+    reject,
   }
 }

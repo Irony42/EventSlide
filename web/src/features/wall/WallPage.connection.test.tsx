@@ -331,8 +331,11 @@ describe('WallPage', () => {
       expect(within(notice).queryByRole('button')).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: fr.app.retry })).not.toBeInTheDocument()
       expect(notice).toHaveTextContent(fr.wall.notServedHint)
-      // The hollow, quiet glyph: not the danger red the error state keeps.
-      expect(classesOf(notice.querySelector('svg'))).toContain(cls(styles, 'calmIcon'))
+      // The carton's touch, not the danger glyph the error state keeps: a clock medallion, a title in
+      // the carton's face and the ornament (front audit, carton place d).
+      expect(classesOf(notice.querySelector('svg'))).not.toContain(cls(styles, 'failureIcon'))
+      expect(classesOf(notice.querySelector('h1'))).toContain(cls(styles, 'cartonTitle'))
+      expect(notice.querySelector('[data-ornament]')).not.toBeNull()
     })
 
     it('does not name the event it is waiting for', async () => {

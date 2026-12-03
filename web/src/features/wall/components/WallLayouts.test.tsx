@@ -802,6 +802,15 @@ describe('the collage layout', () => {
     expect(screen.getAllByTestId('wall-slide')).toHaveLength(3)
   })
 
+  it('shares the whole screen between the photos it holds: six are two rows of three, not a strip at the top (front audit #9)', () => {
+    const { container } = renderWall('collage', somePhotos(6), { index: 5, generation: 5 })
+
+    const stage = stageOf(container)
+    expect(stage.style.getPropertyValue('--collage-columns')).toBe('3')
+    expect(stage.style.getPropertyValue('--collage-rows')).toBe('2')
+    expect(screen.getAllByTestId('wall-slide')).toHaveLength(6)
+  })
+
   it('recycles a cell in turn once the grid is full', () => {
     renderWall('collage', somePhotos(20), { index: 12, generation: 12 })
 

@@ -16,7 +16,7 @@ const SOURCES = import.meta.glob<string>('./*.module.css', {
 })
 
 const SHEETS = Object.keys(SOURCES).filter((path) =>
-  /Wall(EmptyState|Message|RevealWait)\.module\.css$/.test(path),
+  /Wall(EmptyState|EndScreen|Message|RevealWait)\.module\.css$/.test(path),
 )
 
 const read = (name: string): string => (SOURCES[name] ?? '').replace(/\/\*[\s\S]*?\*\//g, '')
@@ -40,8 +40,15 @@ const sheet = (name: string): string => {
   return read(path ?? '')
 }
 
-it('reads the three stylesheets', () => {
-  expect(SHEETS).toHaveLength(3)
+it('keeps the end screen on the base surface too, so its ink is held at 7:1 over a photographed ground', () => {
+  const rule = rulesOf(sheet('WallEndScreen.module.css')).find(
+    ({ selector }) => selector === '.carton',
+  )
+  expect(rule?.body).toMatch(/background:\s*var\(--surface-base\)/)
+})
+
+it('reads the four stylesheets', () => {
+  expect(SHEETS).toHaveLength(4)
 })
 
 describe.each(SHEETS)('%s, on the wall', (name) => {

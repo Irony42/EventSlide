@@ -140,3 +140,6 @@ export const mayAnswerDifferently = (failureCode: string | null | undefined): bo
  * number in the refusal are two different numbers for one limit.
  */
 export const megabytes = (bytes: number): number => Math.round(bytes / 1_000_000)
+
+/** A chosen file's size as the guest reads it: never "0 Mo" for a short clip, which reads as an empty file. */
+export const chosenMegabytes = (bytes: number): number => Math.max(1, megabytes(bytes))

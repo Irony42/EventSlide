@@ -78,6 +78,16 @@
   text-align: center;
 }
 
+/* A code that opens nothing: muted, so that a dead end does not look like a party. */
+.deadEnd {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+  --accent: var(--text-muted);
+}
+
 /* What the guest can do about a code the server does not know. */
 .hint {
   margin: 0;

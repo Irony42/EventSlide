@@ -138,7 +138,7 @@ export function GuestRsvpBlock({
 }: GuestRsvpBlockProps) {
   const all = useTranslations()
   const t = all.rsvp.guest
-  const state = useGuestRsvp(token, interactive, wantsAddress)
+  const state = useGuestRsvp(token, interactive, wantsAddress, onStale)
   const [draft, setDraft] = useState<RsvpDraft>(
     interactive ? EMPTY_DRAFT : { ...EMPTY_DRAFT, answer: 'yes', name: previewName ?? '' },
   )
@@ -270,6 +270,11 @@ export function GuestRsvpBlock({
   /** The form only exists once an answer is chosen, so the answer is the one it is built for. */
   const send = (answer: RsvpAnswer) => async (event: FormEvent) => {
     event.preventDefault()
+    // An empty name is the form's to refuse: no round trip to be told what the screen already knows.
+    if (draft.name.trim() === '') {
+      state.reject('rsvp.nameEmpty')
+      return
+    }
     const input = inputOf({ ...draft, answer }, form)
     const ok =
       editing && own !== null ? await state.update(own, input) : await state.submit(input, website)

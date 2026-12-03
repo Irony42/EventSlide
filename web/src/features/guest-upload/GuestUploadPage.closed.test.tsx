@@ -25,6 +25,21 @@ describe('an event that no longer takes photos', () => {
     expect(screen.queryByLabelText(fr.upload.addPhotos)).toBeNull()
   })
 
+  it('keeps the invitation to add photos and the empty queue off a closed evening (front audit #6)', async () => {
+    renderUpload(closed())
+
+    await screen.findByText(fr.upload.endedTitle)
+    expect(screen.queryByText(fr.upload.intro)).toBeNull()
+    expect(screen.queryByText(fr.upload.queueEmpty)).toBeNull()
+  })
+
+  it('still asks for the photos on an evening that takes them', async () => {
+    renderUpload(fakeApi())
+
+    expect(await screen.findByText(fr.upload.intro)).toBeVisible()
+    expect(await screen.findByText(fr.upload.queueEmpty)).toBeInTheDocument()
+  })
+
   it('thanks the guest for their photos and says where the album will come from, in a card and not a warning (INV-4)', async () => {
     const photos = [aGuestPhoto({ id: 'mine-1' }), aGuestPhoto({ id: 'mine-2' })]
     renderUpload(closed(photos))

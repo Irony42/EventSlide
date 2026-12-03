@@ -1,3 +1,5 @@
+import { Eyebrow } from '../../../design-system/components/Eyebrow'
+import { Ornament } from '../../../design-system/components/Ornament'
 import { VisuallyHidden } from '../../../design-system/components/VisuallyHidden'
 import { cx } from '../../../design-system/classNames'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
@@ -21,6 +23,9 @@ export interface WallAnnouncementCardProps {
  * read to a screen reader once, when the card appears (`role="status"`), and the visible copy is
  * hidden from the accessibility tree so it is not read twice.
  *
+ * The carton's touch (front audit, place d), with no frame: the "Annonce" eyebrow over the sentence,
+ * the sentence in the carton's face, balanced, and the ornament under it.
+ *
  * ## Motion
  *
  * A 250 ms fade-in (`opacity` only: a card that fills the frame has no direction to lift in),
@@ -40,9 +45,11 @@ export function WallAnnouncementCard({ announcement }: WallAnnouncementCardProps
       <div role="status">
         <VisuallyHidden>{text.wall.announcementSay(announcement.text)}</VisuallyHidden>
       </div>
-      <p className={styles['text']} aria-hidden="true">
-        {announcement.text}
-      </p>
+      <div className={styles['body']} aria-hidden="true">
+        <Eyebrow size="xl">{text.carton.eyebrowAnnouncement}</Eyebrow>
+        <p className={styles['text']}>{announcement.text}</p>
+        <Ornament />
+      </div>
     </section>
   )
 }
