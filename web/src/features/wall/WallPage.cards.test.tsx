@@ -198,6 +198,23 @@ describe('WallPage', () => {
       expect(screen.getByText('Zoé')).toBeVisible()
     })
 
+    it('moves the corner card aside while a message is up, and brings it back after', async () => {
+      const api = fakeApi({
+        wall: wallSequence(aPopulatedWall({ items: somePhotos(4), guestbook: book() })),
+      })
+      renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
+      await screen.findByTestId('wall-slide')
+      expect(screen.getByTitle(fr.wall.qrTitle)).toBeInTheDocument()
+
+      await automaticChanges(2)
+      expect(document.querySelector('[data-wall-message]')).not.toBeNull()
+      expect(screen.queryByTitle(fr.wall.qrTitle)).not.toBeInTheDocument()
+
+      await userEvent.keyboard('{ArrowRight}')
+      expect(document.querySelector('[data-wall-message]')).toBeNull()
+      expect(screen.getByTitle(fr.wall.qrTitle)).toBeInTheDocument()
+    })
+
     it('leaves the card for a photograph when the host presses an arrow, and never lands on one by pressing', async () => {
       const api = fakeApi({
         wall: wallSequence(aPopulatedWall({ items: somePhotos(6), guestbook: book(2) })),
