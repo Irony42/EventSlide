@@ -84,6 +84,15 @@ describe('GuestUploadPage, the guestbook', () => {
     expect(api.myGuestbook).not.toHaveBeenCalled()
   })
 
+  it('asks its question about the evening, under an eyebrow, and keeps the title’s name (spec 42)', async () => {
+    havingJoined()
+    renderUpload(fakeApi(mineWith()))
+
+    expect(await screen.findByRole('heading', { name: fr.guestbook.title })).toBeInTheDocument()
+    expect(screen.getAllByText(fr.guestbook.title)).toHaveLength(2)
+    expect(screen.getByText(/^Un petit mot pour Camille & Sacha/)).toBeVisible()
+  })
+
   it('writes a message and thanks the guest in the words of a moderated event', async () => {
     havingJoined()
     const api = fakeApi(mineWith())
@@ -97,6 +106,8 @@ describe('GuestUploadPage, the guestbook', () => {
       expect(api.writeGuestbookEntry).toHaveBeenCalledWith(SLUG, 'Bravo les mariés'),
     )
     expect(await screen.findByText(fr.guestbook.thanksManual)).toBeVisible()
+    // The heart seal on the thanks (spec 42), drawn only.
+    expect(screen.getByRole('img', { name: fr.guestbook.title, hidden: true })).toBeInTheDocument()
     // The form folds away and the list is read again.
     expect(screen.queryByLabelText(fr.guestbook.label)).toBeNull()
     await waitFor(() => expect(api.myGuestbook).toHaveBeenCalledTimes(2))

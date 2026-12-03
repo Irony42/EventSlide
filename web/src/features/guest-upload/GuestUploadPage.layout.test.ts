@@ -87,7 +87,9 @@ describe('a guest on the narrowest phone, or with large text', () => {
     // photograph notices.
     expect(declarationsOf(PAGE_CSS, '.composer')).toMatch(/gap:\s*var\(--space-3\)/)
     expect(declarationsOf(PAGE_CSS, '.composer')).toMatch(/padding:\s*var\(--space-3\)/)
-    expect(declarationsOf(PICKER_CSS, '.action')).toMatch(/padding-block:\s*var\(--space-4\)/)
+    expect(declarationsOf(PICKER_CSS, '.picker .tile')).toMatch(/padding-block:\s*var\(--space-3\)/)
+    // The glyph sits left of the word (spec 42): over it, the tiles are a third taller.
+    expect(declarationsOf(PICKER_CSS, '.picker .tile')).toMatch(/flex-direction:\s*row/)
   })
 
   it('lets the summary line wrap, with its sentence on one line and its buttons on the next', () => {
@@ -179,7 +181,7 @@ describe('the pinned pane reads as a raised layer, and only while it is pinned',
 
   it('gives the roll card a target of at least 44 px and text at the base size, from tokens (spec 23)', () => {
     expect(declarationsOf(ROLL_CSS, '.roll')).toMatch(/min-block-size:\s*var\(--touch-min\)/)
-    expect(declarationsOf(ROLL_CSS, '.line')).toMatch(/font-size:\s*var\(--text-base\)/)
+    expect(declarationsOf(ROLL_CSS, '.line')).toMatch(/font-size:\s*var\(--text-xl\)/)
     expect(withoutComments(ROLL_CSS)).not.toMatch(/#[0-9a-f]{3,8}|\b\d+(?:rem|ms)\b/i)
   })
 })

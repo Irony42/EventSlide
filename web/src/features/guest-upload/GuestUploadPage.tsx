@@ -2,6 +2,9 @@ import { useMemo } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '../../design-system/components/Button'
 import { EmptyState } from '../../design-system/components/EmptyState'
+import { Eyebrow } from '../../design-system/components/Eyebrow'
+import { Ornament } from '../../design-system/components/Ornament'
+import { Seal } from '../../design-system/components/Seal'
 import { themeSurfaceProps } from '../../design-system/eventTheme'
 import { RootGroundHue } from '../../design-system/useRootGroundHue'
 import { leaveGuestEvent, readGuestSession } from '../../lib/guestSession'
@@ -266,6 +269,10 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
         {/* The event name, on the screen the guest actually uploads from. 1.0 read the
             event from a query parameter the QR page never set, so every photo went to
             the default event and nothing on the page would have shown it. */}
+        {/* The carton's eyebrow over the name (spec 42): drawn only, the heading keeps its name. */}
+        <div aria-hidden="true">
+          <Eyebrow>{t.carton.eyebrowTonight}</Eyebrow>
+        </div>
         <h1 className={styles['title']}>{event.name}</h1>
         {/* From the notice rather than written once: "after approval" is false on an
             event that publishes on arrival, and the notice below would say so. */}
@@ -424,6 +431,7 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
           server says the page is served. */}
       {bookOpen && !mine.unavailable && !(gated && notice.state !== null) ? (
         <GuestbookCard
+          eventName={event.name}
           writer={writer}
           maxLength={event.guestbookMaxLength}
           publication={publication ?? 'afterReview'}
@@ -551,7 +559,12 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
             // What the guest sent stays listed above.
             <>
               <section className={styles['ended']} role="status" data-testid="evening-ended">
+                {/* A heart seal over the title, the rule under it (spec 42): drawn only. */}
+                <span className={styles['endedSeal']} aria-hidden="true">
+                  <Seal icon="heart" name={t.upload.endedTitle} />
+                </span>
                 <h2 className={styles['endedTitle']}>{t.upload.endedTitle}</h2>
+                <Ornament className={styles['endedOrnament']} />
                 <p className={styles['endedBody']}>
                   {thanked > 0 ? t.upload.endedThanks(thanked) : t.upload.endedThanksNone}
                 </p>

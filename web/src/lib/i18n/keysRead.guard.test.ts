@@ -166,14 +166,8 @@ const COMPOSED_CODES: Readonly<Record<string, string>> = {
  * exist cannot be on it. Nothing else may wait here.
  */
 const DECLARED_AHEAD: Readonly<Record<string, string>> = {
-  // Spec 42, the guest's arrival (PR 3), the wall's welcome card (PR 6), the shared album (PR 5).
-  'carton.eyebrowWelcome': 'spec 42, PR 3 (arrival), PR 5 (album), PR 6 (wall)',
-  // Spec 42, the upload page (PR 3).
-  'carton.eyebrowTonight': 'spec 42, PR 3 (upload page)',
   // Spec 42, the wall's QR card (PR 6).
   'carton.eyebrowShare': 'spec 42, PR 6 (wall QR card)',
-  // Spec 42, the guestbook card (PR 3).
-  'carton.guestbookPrompt': 'spec 42, PR 3 (guestbook card)',
 }
 
 const codeOf = ({ keys }: Leaf): string => keys.slice(1).join('.')

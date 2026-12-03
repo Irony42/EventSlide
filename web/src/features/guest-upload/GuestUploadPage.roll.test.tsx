@@ -269,7 +269,9 @@ describe('the upload screen on a disposable-camera evening', () => {
 
       const list = await screen.findByRole('list')
       expect(within(list).getByText(fr.reveal.undeveloped)).toBeVisible()
-      await waitFor(() => expect(within(list).queryByText(fr.upload.statusPublished)).toBeNull())
+      await waitFor(() =>
+        expect(within(list).queryByRole('img', { name: fr.upload.statusPublished })).toBeNull(),
+      )
     })
 
     it('draws a developed photograph with the film look when the evening has it, and a veiled one without', async () => {

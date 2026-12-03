@@ -1,5 +1,5 @@
 import { useId, type ChangeEvent, type Ref } from 'react'
-import { cx } from '../../../design-system/classNames'
+import { RingTile } from '../../../design-system/components/RingTile'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import styles from './PhotoPicker.module.css'
 
@@ -46,54 +46,71 @@ export function PhotoPicker({ onPick, libraryRef, cameraFirst = false }: PhotoPi
     if (files.length > 0) onPick(files)
   }
 
+  // The inputs are the controls and keep everything they had: the tile is a label stretched over its
+  // input (spec 42), so the role, the name, `capture`, `multiple` and the change handler are the input's.
   if (cameraFirst) {
     return (
       <div className={styles['picker']}>
-        <label className={cx(styles['action'], styles['library'])} htmlFor={libraryId}>
-          <span>{t.upload.takePhoto}</span>
-          <input
-            ref={libraryRef}
-            id={libraryId}
-            className={styles['input']}
-            data-testid="photo-input"
-            type="file"
-            accept="image/*"
-            capture="environment"
-            multiple
-            onChange={handle}
-          />
-        </label>
+        <RingTile
+          as="label"
+          icon="camera"
+          className={styles['tile']}
+          control={
+            <input
+              ref={libraryRef}
+              id={libraryId}
+              data-testid="photo-input"
+              type="file"
+              accept="image/*"
+              capture="environment"
+              multiple
+              onChange={handle}
+            />
+          }
+        >
+          {t.upload.takePhoto}
+        </RingTile>
       </div>
     )
   }
 
   return (
     <div className={styles['picker']}>
-      <label className={cx(styles['action'], styles['library'])} htmlFor={libraryId}>
-        <span>{t.upload.addPhotos}</span>
-        <input
-          ref={libraryRef}
-          id={libraryId}
-          className={styles['input']}
-          data-testid="photo-input"
-          type="file"
-          accept="image/*"
-          multiple
-          onChange={handle}
-        />
-      </label>
+      <RingTile
+        as="label"
+        icon="layout"
+        className={styles['tile']}
+        control={
+          <input
+            ref={libraryRef}
+            id={libraryId}
+            data-testid="photo-input"
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={handle}
+          />
+        }
+      >
+        {t.upload.addPhotos}
+      </RingTile>
 
-      <label className={styles['action']} htmlFor={cameraId}>
-        <span>{t.upload.takePhoto}</span>
-        <input
-          id={cameraId}
-          className={styles['input']}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          onChange={handle}
-        />
-      </label>
+      <RingTile
+        as="label"
+        icon="camera"
+        className={styles['tile']}
+        control={
+          <input
+            id={cameraId}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={handle}
+          />
+        }
+      >
+        {t.upload.takePhoto}
+      </RingTile>
     </div>
   )
 }

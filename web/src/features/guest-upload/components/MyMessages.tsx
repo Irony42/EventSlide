@@ -3,13 +3,16 @@ import { Badge } from '../../../design-system/components/Badge'
 import { Button } from '../../../design-system/components/Button'
 import { Card } from '../../../design-system/components/Card'
 import { ConfirmDialog } from '../../../design-system/components/ConfirmDialog'
+import { HandNote } from '../../../design-system/components/HandNote'
 import { Notice } from '../../../design-system/components/Notice'
+import { Seal } from '../../../design-system/components/Seal'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { sentenceForCode } from '../hooks/useMyMessages'
 import { formatClock } from '../voiceRecording'
 import type { OutboxEntry } from '../../../lib/offline/outbox'
 import type { StatusTone } from '../../../design-system/components/StatusIcon'
 import type { GuestbookEntryDto } from '../../../lib/api/dto'
+import { CartonHeading } from './CartonHeading'
 import styles from './MyMessages.module.css'
 
 /**
@@ -101,6 +104,17 @@ export function MyMessages({
     }
   }
 
+  /** The two accepted states are drawn as a seal (spec 42); every other keeps its badge. */
+  const sealedFor = (entry: GuestbookEntryDto): 'done' | 'pending' | null => {
+    const state = entry.voice?.state
+    // A voice still being processed has the processing's own words, and a badge.
+    if (state === 'reserved' || state === 'queued' || state === 'running') return null
+    if (entry.status === 'pending') return 'pending'
+    // A published written word that is not on the wall says so in its own words: a badge.
+    if (entry.status === 'published') return entry.voice !== null || onWall ? 'done' : null
+    return null
+  }
+
   const confirm = async () => {
     if (pending === null) return
     setBusy(true)
@@ -117,7 +131,8 @@ export function MyMessages({
   }
 
   return (
-    <Card as="h2" title={copy.mine} className={styles['mine']}>
+    <Card className={styles['mine']}>
+      <CartonHeading name={copy.mine} />
       {error === null ? null : (
         <Notice tone="danger" variant="boxed" role="alert">
           {error}
@@ -165,7 +180,7 @@ export function MyMessages({
         {items.map((entry) => (
           <li key={entry.id} className={styles['entry']}>
             {entry.voice === null ? (
-              <p className={styles['text']}>{entry.text}</p>
+              <HandNote className={styles['note']}>{entry.text}</HandNote>
             ) : (
               <>
                 <p className={styles['text']}>
@@ -185,7 +200,11 @@ export function MyMessages({
             )}
             <div className={styles['row']}>
               {entry.voice?.state === 'failed' ? null : (
-                <Badge tone={TONES[entry.status]}>{labelFor(entry)}</Badge>
+                <State
+                  tone={TONES[entry.status]}
+                  label={labelFor(entry)}
+                  sealed={sealedFor(entry)}
+                />
               )}
               {entry.voice?.state === 'failed' ? (
                 <Button
@@ -229,5 +248,28 @@ export function MyMessages({
         }}
       />
     </Card>
+  )
+}
+
+/**
+ * The state of a message under it: a seal, full for a word that is out and dotted for one that waits,
+ * **and** its words (the colour and the shape alone say nothing aloud). The seal is named by the
+ * words; they are drawn beside it and left out of the reading so that it is said once.
+ */
+function State({
+  tone,
+  label,
+  sealed,
+}: {
+  readonly tone: StatusTone
+  readonly label: string
+  readonly sealed: 'done' | 'pending' | null
+}) {
+  if (sealed === null) return <Badge tone={tone}>{label}</Badge>
+  return (
+    <span className={styles['state']}>
+      <Seal size="sm" state={sealed} name={label} />
+      <span aria-hidden="true">{label}</span>
+    </span>
   )
 }
