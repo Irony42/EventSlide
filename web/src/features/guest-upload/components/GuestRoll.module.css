@@ -1,4 +1,7 @@
 .roll {
+  align-self: stretch;
+  align-items: center;
+  text-align: center;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -29,6 +32,7 @@
 }
 
 .boxes {
+  justify-content: center;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);

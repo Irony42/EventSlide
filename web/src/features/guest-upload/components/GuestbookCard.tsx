@@ -1,6 +1,7 @@
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Button } from '../../../design-system/components/Button'
 import { Card } from '../../../design-system/components/Card'
+import { Ornament } from '../../../design-system/components/Ornament'
 import { Notice } from '../../../design-system/components/Notice'
 import { Seal } from '../../../design-system/components/Seal'
 import { Textarea } from '../../../design-system/components/Textarea'
@@ -191,6 +192,7 @@ export function GuestbookCard({
       {/* The title read stays "Livre d'or"; what is drawn is its eyebrow and the question the card asks. */}
       <CartonHeading name={t.guestbook.title}>
         <p className={styles['prompt']}>{t.carton.guestbookPrompt(eventName)}</p>
+        <Ornament />
       </CartonHeading>
       <p className={styles['help']}>
         {publication === 'immediate' ? t.guestbook.helpAuto : t.guestbook.helpManual}

@@ -30,3 +30,16 @@
   block-size: 2rem;
   flex: none;
 }
+
+/**
+ * The focus ring shows for a keyboard, not for the focus the page hands to the first tile after
+ * "J'ai compris" (so the next Enter opens the picker): left as the primitive draws it, that
+ * programmatic focus puts a thick ring on one tile and none on the other, and it reads as a choice.
+ */
+.picker .tile:focus-within {
+  box-shadow: none;
+}
+
+.picker .tile:has(:focus-visible) {
+  box-shadow: var(--focus-ring);
+}

@@ -83,7 +83,7 @@ test('a guest reacts to another guest’s photo: the wall shows it, a reload kee
     await joinAsGuest(reader, app, event.joinCode, 'Sacha')
     await reader.getByRole('link', { name: fr.feed.link }).click()
     await expect(reader.getByRole('heading', { level: 1, name: fr.feed.title })).toBeVisible()
-    await expect(reader.getByRole('img')).toBeVisible()
+    await expect(reader.locator('img')).toBeVisible()
 
     const heart = reader.getByRole('button', named('love'))
     await expect(heart).toBeEnabled()
@@ -134,13 +134,13 @@ test('a guest reacts to another guest’s photo: the wall shows it, a reload kee
   // --- The author, on the same page, is offered nothing under their own photograph: the
   // room's favourite is not one the author can vote for.
   await author.goto(app.url(`/e/${event.slug}/photos`))
-  await expect(author.getByRole('img')).toBeVisible()
+  await expect(author.locator('img')).toBeVisible()
   await expect(author.getByText(fr.feed.own, { exact: true })).toBeVisible()
   await expect(author.getByRole('group')).toHaveCount(0)
 
   // And the server is what refuses, not the page: asked directly, with the author's own
   // token, it answers 403 and the projector gets no heart.
-  const ownPhotoId = (await author.getByRole('img').getAttribute('src'))?.split('/').at(-2)
+  const ownPhotoId = (await author.locator('img').getAttribute('src'))?.split('/').at(-2)
   expect(ownPhotoId).toBeDefined()
   const refused = await author.request.post(
     app.url(`/api/events/${event.slug}/photos/${ownPhotoId}/reactions`),
