@@ -230,7 +230,7 @@ describe('the invitation card settings on the wall (spec 14)', () => {
       expect(screen.getAllByText('H7K2QM')).toHaveLength(1)
     })
 
-    it('ignores a top corner: nothing is stacked over the missions or the notices', async () => {
+    it('ignores a top corner: nothing is stacked over the notices, and the missions ride in the slot', async () => {
       const wall = await showOn(
         'mosaic',
         wallWith({ placement: 'top-end' }, { missions: [aWallMission()] }),
@@ -238,8 +238,12 @@ describe('the invitation card settings on the wall (spec 14)', () => {
 
       expect(wall).not.toHaveAttribute('data-wall-join-corner')
       expect(theNotices().parentElement).toBe(wall)
-      expect(theMissions()?.parentElement).toBe(wall)
+      // The missions' place (03/12): inside the invitation, so there is no panel to stack anything over.
+      expect(screen.queryByRole('heading', { name: fr.wall.missionsTitle })).toBeNull()
       expect(screen.getByTestId('wall-invite')).toHaveAttribute('data-slot', 'tile')
+      expect(screen.getByTestId('wall-invite')).toContainElement(
+        screen.getByTestId('wall-mission-turn'),
+      )
     })
 
     it('spreads the host’s scale, so the QR is the same size there as in the corner', async () => {
