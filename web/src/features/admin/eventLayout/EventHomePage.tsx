@@ -3,13 +3,16 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Badge } from '../../../design-system/components/Badge'
 import { Button } from '../../../design-system/components/Button'
 import { GuidedTour } from '../../../design-system/components/GuidedTour'
+import { Eyebrow } from '../../../design-system/components/Eyebrow'
+import { Medallion } from '../../../design-system/components/Medallion'
 import { Notice } from '../../../design-system/components/Notice'
+import { initialsOf } from '../../../lib/initials'
 import { cx } from '../../../design-system/classNames'
 import { removerFacts } from '../../../lib/removerFacts'
 import { revealBandOf } from '../revealBand'
 import { useAbout } from '../../../lib/useAbout'
 import { useServerNow } from '../../../lib/useServerNow'
-import { formatDateTime } from '../../../lib/format'
+import { formatDateTime, formatDay } from '../../../lib/format'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { canManageEvent, lifecycleActions, offersSupport } from '../../../lib/eventLifecycle'
 import type { PanelDestination } from '../components/EventDestinationTile'
@@ -89,6 +92,8 @@ export function EventHomePage() {
       ? null
       : (formatDateTime(event.scheduleDiscardedAt, locale) ?? event.scheduleDiscardedAt)
   const actions = lifecycleActions(event.status, t)
+  // The printed start, when the host gave one (spec 42): the carton says the day, never the place.
+  const startDay = event.startsAt === null ? null : (formatDay(event.startsAt, locale) ?? null)
 
   // What is armed to happen by itself, so the host on the day does not open the doors "to be
   // safe" (revue UX 30/10, HOT-10). Editing it is the settings page's, which is the owner's.
@@ -142,7 +147,11 @@ export function EventHomePage() {
   return (
     <div className={styles['page']}>
       <header className={cx(styles['header'], styles['screenOnly'])}>
-        <h1 className={styles['title']}>{event.name}</h1>
+        <div className={styles['identity']}>
+          <Medallion size="sm" initials={initialsOf(event.name)} />
+          {startDay === null ? null : <Eyebrow id="event-day">{startDay}</Eyebrow>}
+          <h1 className={styles['title']}>{event.name}</h1>
+        </div>
         <div className={styles['facts']}>
           <EventStatusBadge status={event.status} />
           <span>{t.admin.photos(event.photoCount)}</span>

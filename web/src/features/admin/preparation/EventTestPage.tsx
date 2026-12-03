@@ -152,7 +152,9 @@ function Steps({
   if (data === null) return null
 
   const testState = data.test.state
-  const wallSeen = data.items.some((item) => item.key === 'wall' && item.state === 'done')
+  const wallSeen = data.items.some(
+    (item) => item.key === 'rehearsal' && item.wallSeenAt !== undefined && item.wallSeenAt !== null,
+  )
   const wallUrl = `${window.location.origin}/e/${slug}/display`
   const running = testState !== 'none'
   const sent = testState !== 'none' && testState !== 'waiting'

@@ -565,6 +565,7 @@ const PARAMETERS: Readonly<Record<string, string>> = {
   rsvpId: A_PHOTO,
   householdId: A_PHOTO,
   variant: 'display',
+  key: 'invitations',
   hash: '0'.repeat(64),
   kind: 'love',
   token: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',

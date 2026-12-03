@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-01).
+Accepted (2026-12-01). Amended by spec 41 (2026-12-02), see the section at the end.
 
 ## Date
 
@@ -91,3 +91,24 @@ day a reader forgets it.
 
 - ADR 0013 (the reveal gate: the other rule that every public reader of photographs must ask).
 - Spec 38.
+
+## Amended by spec 41 (2026-12-02)
+
+Spec 41 turns the card into the host's whole preparation list. The principle of §1 stands: **every tick is a fact or a
+named agreement.** What changes:
+
+- **Lines.** `schedule`, `appearance`, `moderation`, `invitations`, `rsvps`, `print`, `rehearsal`, `moderator`. `wall` and
+  `test` are no longer lines: `rehearsal` replaces them and is ticked by `test_wall_served_at`, as `test` was. The wall
+  seen open (§3) is still written and comes out as `wallSeenAt`, a sub-fact of `rehearsal` that ticks nothing alone.
+- **New facts, all read from what the event already holds.** `schedule` is `startsAt !== null`. `invitations` is the
+  invitation being switched on, **or** a third named agreement, "Pas d'invitation" (`invitations_declined_at`, migration 047).
+  Unlike the other agreements it can be taken back (`DELETE …/preparation/ack/invitations`): a host may change their mind.
+  `rsvps` is optional, ticked by one household or one reply, and hidden until the invitation is on. A switched-on
+  invitation wins: if "Pas d'invitation" was agreed earlier it is tolerated (harmless) and the line is shown.
+- **Groups and dates.** Each line has a `group` (`essentials`, `invite`, `dayOf`). A group is advised from a number of
+  days before the evening (`invite` 42, `dayOf` 7, named constants in the domain), `essentials` at once; `advisedNow` says
+  it is advised and has a required line left. The server also names the `nextKey`. The web carries none of these rules.
+- **§2 amended: no badge in the menu, but a count and ticks.** A grey count ("3 sur 6") and discreet ticks on the entries
+  whose line is done are allowed, for the owner of a draft only. Still no alert colour, no "to do" number, no notification.
+- `GET …/preparation` answers the owner in every status (`live`, `closed` included; the list is then folded); it stays the
+  owner's.

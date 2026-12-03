@@ -79,6 +79,7 @@ import type { EndTestSession } from '../../application/usecases/preparation/endT
 import type { GetPreparation } from '../../application/usecases/preparation/getPreparation'
 import type { StartTestSession } from '../../application/usecases/preparation/startTestSession'
 import type { MarkWallSeen } from '../../application/usecases/preparation/markWallSeen'
+import type { RetractPreparation } from '../../application/usecases/preparation/retractPreparation'
 import type { SetPreparationDismissed } from '../../application/usecases/preparation/setPreparationDismissed'
 
 import type { AcknowledgePrivacyNotice } from '../../application/usecases/guests/acknowledgePrivacyNotice'
@@ -444,6 +445,7 @@ export interface HttpUseCases {
   // the preparation checklist (spec 38)
   readonly getPreparation: GetPreparation
   readonly acknowledgePreparation: AcknowledgePreparation
+  readonly retractPreparation: RetractPreparation
   readonly setPreparationDismissed: SetPreparationDismissed
   readonly startTestSession: StartTestSession
   readonly endTestSession: EndTestSession
