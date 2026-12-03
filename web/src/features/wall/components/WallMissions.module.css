@@ -24,6 +24,9 @@
 .panel.stacked {
   position: static;
   inset: auto;
+  /* In a column that also holds the card, a long page gives way rather than running onto it at 720p. */
+  min-block-size: 0;
+  overflow: hidden;
 }
 
 .title {

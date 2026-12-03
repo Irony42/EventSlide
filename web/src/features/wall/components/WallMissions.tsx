@@ -70,7 +70,7 @@ export function WallMissions({ missions, stacked = false }: WallMissionsProps) {
       <h2 className={styles['title']}>
         {text.wall.missionsTitle}
         {pages > 1 ? (
-          <span className={styles['page']} data-testid="wall-missions-page">
+          <span className={styles['page']} data-testid="wall-missions-page" aria-hidden="true">
             {` ${page + 1}/${pages}`}
           </span>
         ) : null}

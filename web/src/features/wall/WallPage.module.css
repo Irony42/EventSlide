@@ -299,7 +299,7 @@
   inset-block: var(--wall-safe);
   inset-inline-start: var(--wall-safe);
   z-index: var(--z-wall-caption);
-  inline-size: var(--wall-mission-column);
+  inline-size: var(--wall-mission-width);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -316,9 +316,16 @@
 
 .wall[data-wall-missions='column'],
 .wall[data-wall-missions='column'][data-wall-chrome~='corner'][data-wall-join-corner$='start'] {
-  --wall-mission-reserve: calc(var(--wall-mission-column) + var(--space-6));
+  --wall-mission-width: var(--wall-mission-column);
+  --wall-mission-reserve: calc(var(--wall-mission-width) + var(--space-6));
   --wall-chrome-inline-start: var(--wall-mission-reserve);
   --wall-chrome-caption-start: var(--wall-mission-reserve);
   --wall-top-centre-start: var(--wall-mission-reserve);
   --wall-mission-photo-start: calc(var(--wall-safe) + var(--wall-mission-reserve));
+}
+
+/* A start card the column carries keeps the width the host scaled it to (spec 14): the column widens
+   to it rather than shrinking the QR a guest scans from the back of the room. */
+.wall[data-wall-missions='column'][data-wall-chrome~='corner'][data-wall-join-corner$='start'] {
+  --wall-mission-width: max(var(--wall-mission-column), var(--wall-join-width));
 }
