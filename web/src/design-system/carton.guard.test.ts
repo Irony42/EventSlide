@@ -144,10 +144,6 @@ const faceRules = (
 /** Whose container a stylesheet reads, when it declares none: each with its reason. */
 const READS_ANOTHERS_CONTAINER: ReadonlyMap<string, string> = new Map([
   [
-    'design-system/components/HandNote.module.css',
-    'a primitive: the opening quote reads the width of the surface that hosts it, and falls back to the small viewport without one',
-  ],
-  [
     'app/guestRsvp/GuestRsvpBlock.module.css',
     'sits inside the invitation, whose `.page` is the container',
   ],

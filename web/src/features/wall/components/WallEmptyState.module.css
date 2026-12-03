@@ -79,8 +79,6 @@
 }
 
 .note {
-  /* Room under the quote mark, drawn for the phone's size: the wall's lines are bigger. */
-  padding-block-start: var(--space-6);
   color: var(--text-secondary);
 }
 
