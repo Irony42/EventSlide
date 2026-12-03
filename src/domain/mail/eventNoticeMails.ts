@@ -2,6 +2,7 @@ import type { ClientLocale } from '../clients/clientLocale'
 import { toSingleLine } from '../shared/plainText'
 import type { EmailAddress } from '../users/emailAddress'
 import type { OutgoingMail } from './outgoingMail'
+import { withFrenchFirst } from '../shared/frenchFirst'
 
 /**
  * The mails about the life of an event (spec 32, section 3.3, family `event`):
@@ -226,12 +227,15 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
 }
 
 const dayIn = (locale: ClientLocale, at: Date, timeZone: string): string =>
-  new Intl.DateTimeFormat(locale, {
-    timeZone,
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(at)
+  withFrenchFirst(
+    new Intl.DateTimeFormat(locale, {
+      timeZone,
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(at),
+    locale,
+  )
 
 const mailOf = (
   to: EmailAddress,

@@ -37,3 +37,24 @@ describe('hostAnnouncementMail (A8)', () => {
     expect(mail.replyTo).toEqual(CONTACT)
   })
 })
+
+describe('hostAnnouncementMail and French typography', () => {
+  it('writes nothing French of its own: the operator’s words pass through untouched, the rest has no « : ; ! ? » to space', () => {
+    const text = 'Attention : la maintenance a lieu demain ! « Merci » ?'
+    const mail = hostAnnouncementMail({
+      to: TO,
+      announcement: {
+        subject: 'Maintenance : demain',
+        text,
+        link: 'https://eventslide.fr/legal/cgu',
+      },
+      replyTo: null,
+    })
+    const ours = mail.text.slice(text.length)
+
+    expect(mail.subject).toBe('Maintenance : demain')
+    expect(mail.text.startsWith(text)).toBe(true)
+    expect(ours).toBe('\n\nhttps://eventslide.fr/legal/cgu\n\nEventSlide\n')
+    expect(ours).not.toMatch(/ [:;!?]|« | »/u)
+  })
+})

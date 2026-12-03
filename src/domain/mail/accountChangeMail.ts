@@ -1,6 +1,7 @@
 import type { ClientLocale } from '../clients/clientLocale'
 import type { EmailAddress } from '../users/emailAddress'
 import type { OutgoingMail } from './outgoingMail'
+import { withFrenchFirst } from '../shared/frenchFirst'
 
 /**
  * The mails that tell an account holder what was done to the account (spec 32, A1, A1b and A1c): a password changed
@@ -214,12 +215,15 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
 
 /** The instant in UTC, spelt by the language: « 27 novembre 2026 à 14:32 (UTC) ». */
 const whenIn = (locale: ClientLocale, at: Date, joiner: string): string => {
-  const day = new Intl.DateTimeFormat(locale, {
-    timeZone: 'UTC',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(at)
+  const day = withFrenchFirst(
+    new Intl.DateTimeFormat(locale, {
+      timeZone: 'UTC',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(at),
+    locale,
+  )
   const time = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'UTC',
     hour: '2-digit',

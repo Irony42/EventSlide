@@ -2,6 +2,7 @@ import type { ClientLocale } from '../clients/clientLocale'
 import type { EmailAddress } from '../users/emailAddress'
 import type { OutgoingMail } from './outgoingMail'
 import { toSingleLine } from '../shared/plainText'
+import { withFrenchFirst } from '../shared/frenchFirst'
 
 /**
  * The mails about the guests' replies (spec 32, section 8). This file holds the first one, **R1: the warning
@@ -97,12 +98,15 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
 }
 
 const dateIn = (locale: ClientLocale, at: Date): string =>
-  new Intl.DateTimeFormat(locale, {
-    timeZone: 'UTC',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(at)
+  withFrenchFirst(
+    new Intl.DateTimeFormat(locale, {
+      timeZone: 'UTC',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(at),
+    locale,
+  )
 
 export const rsvpErasureMail = ({
   to,

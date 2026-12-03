@@ -130,6 +130,25 @@ describe('EventStatsPage', () => {
     expect(screen.getByText(fr.admin.stats.engagementNote)).toBeVisible()
   })
 
+  it('writes the first of the month as « 1er » in the day measuring began', async () => {
+    renderPage(
+      fakeApi({
+        getEventStats: vi.fn(async () =>
+          busy({
+            engagement: {
+              since: '2026-12-01',
+              galleryViews: 1,
+              galleryArchiveDownloads: 0,
+              guestSaves: 0,
+            },
+          }),
+        ),
+      }),
+    )
+
+    expect(await screen.findByText(/Mesuré depuis le 1er décembre/u)).toBeVisible()
+  })
+
   it('names the anonymous guests as one line', async () => {
     renderPage(
       fakeApi({

@@ -3,6 +3,7 @@ import type { RsvpFigures } from '../notices/rsvpFigures'
 import { toSingleLine } from '../shared/plainText'
 import type { EmailAddress } from '../users/emailAddress'
 import type { OutgoingMail } from './outgoingMail'
+import { withFrenchFirst } from '../shared/frenchFirst'
 
 /**
  * R2 to R5 (spec 32, section 3.1): the notices of the replies' family. **Figures only** (`RsvpFigures`, a projection
@@ -214,12 +215,15 @@ const figuresLine = (words: Words, figures: RsvpFigures): string =>
   ].join(', ')
 
 const dayIn = (locale: ClientLocale, at: Date): string =>
-  new Intl.DateTimeFormat(locale, {
-    timeZone: 'UTC',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(at)
+  withFrenchFirst(
+    new Intl.DateTimeFormat(locale, {
+      timeZone: 'UTC',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(at),
+    locale,
+  )
 
 const mailOf = (
   to: EmailAddress,

@@ -17,6 +17,7 @@ import type { AnnouncementDto, AnnouncementKind, AnnouncementState } from '../li
 import { characterCount, clampCharacters } from '../lib/characters'
 import { formatDateTime } from '../lib/format'
 import { useLocale } from '../lib/i18n/useTranslations'
+import { withFrenchFirst } from '../lib/invite/inviteTexts'
 import { serverNowFrom } from '../lib/serverClock'
 import {
   ANNOUNCEMENT_TEXT_MAX,
@@ -272,7 +273,14 @@ export function AnnouncementControls({
   }
 
   const day = (atMs: number): string =>
-    new Date(atMs).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })
+    withFrenchFirst(
+      new Date(atMs).toLocaleDateString(locale, {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+      }),
+      locale,
+    )
   const resolutionLine =
     resolved === null
       ? ''

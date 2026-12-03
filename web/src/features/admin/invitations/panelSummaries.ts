@@ -1,4 +1,5 @@
 import type { RsvpSettingsDto } from '../../../lib/api/dto'
+import { withFrenchFirst } from '../../../lib/invite/inviteTexts'
 
 /**
  * What the folded lines of the replies' panel and of its entry row say: counts read off the
@@ -26,6 +27,9 @@ export const optionCount = (settings: RsvpSettingsDto): number => {
 
 /** A calendar day (`2026-12-06`) as "6 déc.": short, in the reader's language. */
 export const shortDay = (day: string, locale: string): string =>
-  new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
-    new Date(`${day}T12:00:00Z`),
+  withFrenchFirst(
+    new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+      new Date(`${day}T12:00:00Z`),
+    ),
+    locale,
   )

@@ -81,6 +81,12 @@ describe('formatClock', () => {
 })
 
 describe('formatLongDate', () => {
+  it('writes the first of the month « 1er » in French only', () => {
+    const ms = Date.UTC(2026, 11, 1, 12)
+    expect(formatLongDate(ms, 'Europe/Paris', 'fr')).toBe('1er décembre 2026')
+    expect(formatLongDate(ms, 'Europe/Paris', 'en')).toBe('December 1, 2026')
+  })
+
   it('writes the date of the zone in the language of the book', () => {
     const ms = Date.UTC(2026, 5, 14, 22, 30) // already the 15th in Paris
     expect(formatLongDate(ms, 'Europe/Paris', 'fr')).toBe('15 juin 2026')

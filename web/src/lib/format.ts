@@ -1,4 +1,5 @@
 import type { Locale } from './i18n/locale'
+import { withFrenchFirst } from './invite/inviteTexts'
 
 /**
  * Human-readable numbers and dates, in the conventions of the language on screen.
@@ -113,7 +114,7 @@ export const formatDay = (iso: string, locale: Locale): string | null => {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return null
 
-  return date.toLocaleDateString(locale, { dateStyle: 'long' })
+  return withFrenchFirst(date.toLocaleDateString(locale, { dateStyle: 'long' }), locale)
 }
 
 /** `0:07`, `1:00`: a recording's length, from its milliseconds. Never from `audio.duration` (a WebM recording reports `Infinity`). */
@@ -127,13 +128,16 @@ export const formatEventStart = (iso: string, locale: Locale): string | null => 
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return null
 
-  return date.toLocaleString(locale, {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'long',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return withFrenchFirst(
+    date.toLocaleString(locale, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'long',
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
+    locale,
+  )
 }
 
 /** A day without its year, for a block advised "from" a date: "7 juin", "Jun 7" (a month named, never numerals that read backwards in English). `null` when the instant cannot be read. */
@@ -141,5 +145,8 @@ export const formatDayMonth = (iso: string, locale: Locale): string | null => {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return null
 
-  return date.toLocaleDateString(locale, { day: 'numeric', month: 'short' })
+  return withFrenchFirst(
+    date.toLocaleDateString(locale, { day: 'numeric', month: 'short' }),
+    locale,
+  )
 }

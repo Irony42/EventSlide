@@ -77,7 +77,7 @@ describe('eventClosedMail (A3)', () => {
       `«${NBSP}Camille et Sacha${NBSP}» est terminé${NBSP}: 412 photos, 9 vidéos, 38 messages au livre d’or.`,
     )
     expect(mail.text).toContain('L’album, le livre photo et le film sont dans la console.')
-    expect(mail.text).toContain('L’album sera supprimé le 1 mars 2027.')
+    expect(mail.text).toContain('L’album sera supprimé le 1er mars 2027.')
   })
 
   it('says nothing of a deletion when none is planned, and leaves out a figure that is zero, singular when one', () => {
