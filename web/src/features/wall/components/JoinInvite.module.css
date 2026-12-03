@@ -60,6 +60,7 @@
    faces draw hairline figures), a tone softer than the code, never under the wall's `--text-xl`. */
 .address {
   margin: 0;
+  font-family: var(--font-sans);
   font-size: max(var(--text-xl), calc(var(--text-xl) * var(--wall-join-scale, 1)));
   line-height: var(--leading-snug);
   color: var(--text-secondary);

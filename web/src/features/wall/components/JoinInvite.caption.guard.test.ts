@@ -22,7 +22,7 @@ it('sets the prompt in the carton face, upright', () => {
 })
 
 it('keeps the address in the body face', () => {
-  expect(body('.address')).not.toMatch(/font-family/)
+  expect(body('.address')).toMatch(/font-family:\s*var\(--font-sans\)/)
   expect(body('.address')).not.toMatch(/font-style:\s*italic/)
 })
 
