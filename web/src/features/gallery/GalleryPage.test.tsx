@@ -110,6 +110,42 @@ describe('GalleryPage', () => {
     expect(download).toHaveAttribute('download')
   })
 
+  it('walks the album from the viewer, by the buttons and by the arrow keys, and stops at the ends', async () => {
+    render(fakeApi())
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.gallery.openPhoto(1) }))
+    const previous = screen.getByRole('button', { name: fr.gallery.previousPhoto })
+    const next = screen.getByRole('button', { name: fr.gallery.nextPhoto })
+    expect(screen.getByRole('dialog', { name: fr.gallery.viewerTitle(1, 2) })).toBeVisible()
+    expect(previous).toBeDisabled()
+
+    await userEvent.click(next)
+    expect(screen.getByRole('dialog', { name: fr.gallery.viewerTitle(2, 2) })).toBeVisible()
+    expect(screen.getByRole('button', { name: fr.gallery.nextPhoto })).toBeDisabled()
+
+    // The button the keyboard was on is disabled now: the focus moves to the other one.
+    expect(screen.getByRole('button', { name: fr.gallery.previousPhoto })).toHaveFocus()
+
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(screen.getByRole('dialog', { name: fr.gallery.viewerTitle(1, 2) })).toBeVisible()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(screen.getByRole('dialog', { name: fr.gallery.viewerTitle(2, 2) })).toBeVisible()
+    // Past the last one the arrow does nothing, it does not wrap.
+    await userEvent.keyboard('{ArrowRight}')
+    expect(screen.getByRole('dialog', { name: fr.gallery.viewerTitle(2, 2) })).toBeVisible()
+  })
+
+  it('gives the focus back to the thumbnail that opened the viewer when it closes', async () => {
+    render(fakeApi())
+    const tile = await screen.findByRole('button', { name: fr.gallery.openPhoto(1) })
+
+    await userEvent.click(tile)
+    await userEvent.click(screen.getByRole('button', { name: fr.ui.dialogClose }))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(tile).toHaveFocus()
+  })
+
   it('names a photograph with no caption by its place in the album', async () => {
     render(fakeApi())
 
