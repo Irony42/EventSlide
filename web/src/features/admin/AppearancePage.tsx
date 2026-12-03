@@ -240,6 +240,7 @@ function AppearanceSections({ event, error, replace }: AppearanceSectionsProps) 
           <AmbiancePreview
             theme={theme}
             eventName={event.name}
+            startsAt={event.startsAt}
             join={join}
             brand={brand}
             layout={narrow ? 'strip' : 'stack'}
@@ -265,6 +266,7 @@ function AppearanceSections({ event, error, replace }: AppearanceSectionsProps) 
             <AmbiancePreview
               theme={theme}
               eventName={event.name}
+              startsAt={event.startsAt}
               join={join}
               brand={brand}
               layout="stack"

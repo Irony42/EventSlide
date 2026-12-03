@@ -14,6 +14,11 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
+  /* The title and its line sit on the ambiance's photograph: they get a ground of their own. */
+  padding: var(--space-4);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
 }
 
 .title {
