@@ -71,6 +71,21 @@ const InitialFocusHarness = () => {
   )
 }
 
+/** A caller that stops rendering the dialog to close it, instead of passing open=false (the album viewer). */
+const UnmountingHarness = () => {
+  const [shown, setShown] = useState(false)
+  return (
+    <>
+      <Button onClick={() => setShown(true)}>Ouvrir</Button>
+      {shown ? (
+        <Dialog open title={TITLE} onClose={() => setShown(false)}>
+          <p>Corps</p>
+        </Dialog>
+      ) : null}
+    </>
+  )
+}
+
 const open = async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Ouvrir' }))
 }
@@ -110,6 +125,21 @@ describe('Dialog', () => {
 
     // Without this the next Tab restarts at the top of the document, which on the
     // moderation console means scrolling back to the tile the host was working on.
+    expect(trigger).toHaveFocus()
+  })
+
+  it('gives focus back to its opener when it is removed while still open', async () => {
+    render(<UnmountingHarness />)
+    const trigger = screen.getByRole('button', { name: 'Ouvrir' })
+
+    await open()
+    expect(trigger).not.toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+
+    // The album viewer is not rendered at all once closed, so the dialog never sees open=false:
+    // without a hand-back on unmount the focus fell to the top of the page, a screen above the
+    // thumbnail the guest had opened.
+    expect(screen.queryByText(TITLE)).toBeNull()
     expect(trigger).toHaveFocus()
   })
 
