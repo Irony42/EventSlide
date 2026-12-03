@@ -34,6 +34,9 @@ import styles from './ComposerOptions.module.css'
  * lose. Both sections stay in the DOM when folded (`hidden`), which is what keeps `aria-controls`
  * pointing at something and a half-written caption alive.
  *
+ * A caption that went with a batch that arrived folds its field away (`captionSpent` counts those):
+ * the field is empty and the pane would keep an open box for a caption nobody has asked to write.
+ *
  * Rendered only for what the event allows: with captions off and video off there is no row at
  * all, and with one of them off the other is the only button.
  */
@@ -43,6 +46,8 @@ export interface ComposerOptionsProps {
   readonly captions: boolean
   readonly caption: string
   readonly onCaptionChange: (value: string) => void
+  /** How many batches have used their caption up; each increase folds the field away. */
+  readonly captionSpent: number
   /** The host's setting. When `false` there is no video button and no composer. */
   readonly clips: boolean
   readonly clip: ClipUpload
@@ -53,6 +58,7 @@ export function ComposerOptions({
   captions,
   caption,
   onCaptionChange,
+  captionSpent,
   clips,
   clip,
   limits,
@@ -76,6 +82,12 @@ export function ComposerOptions({
   // fold unfolds it again.
   const captionHeld = caption.length > 0
   const clipHeld = clip.stage !== 'idle'
+  const [seenSpent, setSeenSpent] = useState(captionSpent)
+  if (seenSpent !== captionSpent) {
+    // Derived while rendering like the line below, so there is no frame with an open empty field.
+    setSeenSpent(captionSpent)
+    if (!captionHeld && captionOpen) setCaptionOpen(false)
+  }
   if (captionHeld && !captionOpen) setCaptionOpen(true)
   if (clipHeld && !clipOpen) setClipOpen(true)
 

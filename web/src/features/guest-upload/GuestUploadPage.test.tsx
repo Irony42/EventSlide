@@ -278,6 +278,23 @@ describe('GuestUploadPage', () => {
     expect(within(bar).getByText(fr.upload.offlineTitle(1))).toBeVisible()
   })
 
+  it('folds the caption field away once the captioned batch has arrived (front audit, leftovers)', async () => {
+    havingJoined({ allowCaptions: true })
+    renderUpload(fakeApi({ ...withPhotos(), uploadPhotos: vi.fn(async () => accepted('photo-1')) }))
+    await userEvent.click(screen.getByRole('button', { name: fr.upload.captionLabel }))
+    await userEvent.type(screen.getByLabelText(/Légende/), 'Santé')
+    await pickPhotos(aPhotoFile('confettis.jpg'))
+
+    await userEvent.click(screen.getByRole('button', { name: fr.upload.sendCount(1) }))
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: fr.upload.captionLabel })).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      ),
+    )
+  })
+
   it('keeps a photo the connection dropped, and sends it when the network returns', async () => {
     // This used to assert a "Réessayer" button, and the button was the problem: it only
     // helps a guest still looking at their phone. The photo is now held on the device

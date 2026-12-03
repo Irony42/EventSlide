@@ -18,3 +18,13 @@ describe('the arrival in German', () => {
     expect(declarationsOf(JOIN_CSS, '.date')).toMatch(/text-wrap:\s*balance/)
   })
 })
+
+describe('the arrival on a short phone (front audit, leftovers)', () => {
+  // jsdom lays nothing out: the promise is in the stylesheet, as for the German words above.
+  const SHORT = /@media \(max-height:\s*40rem\)\s*\{([\s\S]*?)\n\}/.exec(JOIN_CSS)
+
+  it('drops the initials medallion at 320 x 568, and keeps a host logo', () => {
+    expect(SHORT).not.toBeNull()
+    expect(SHORT?.[1]).toMatch(/\.medallion:not\(\[data-logo\]\)\s*\{\s*display:\s*none/)
+  })
+})

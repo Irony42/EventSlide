@@ -25,6 +25,27 @@
   text-align: center;
 }
 
+.medallion {
+  display: flex;
+  justify-content: center;
+}
+
+/**
+ * A short phone (320 x 568): the form is what the guest came for, and the initials in a ring are
+ * the first thing to give. The carton's rhythm tightens as well, so the name field and the button
+ * are on the first screen.
+ */
+@media (max-height: 40rem) {
+  .medallion:not([data-logo]) {
+    display: none;
+  }
+
+  .arrival {
+    margin-block-start: var(--space-2);
+    gap: var(--space-3);
+  }
+}
+
 .headDrawn {
   display: flex;
   flex-direction: column;
