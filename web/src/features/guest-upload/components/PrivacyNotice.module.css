@@ -24,6 +24,8 @@
 .title {
   font-family: var(--font-carton);
   font-weight: var(--font-carton-weight);
+  /* Centred under its centred eyebrow, as every carton heading is. */
+  text-align: center;
   font-size: var(--text-lg);
   line-height: var(--leading-snug);
   color: var(--text-primary);
