@@ -101,6 +101,7 @@ export function FilmstripLayout({
           join={invite.join}
           slot="band"
           onDismiss={invite.onDismiss}
+          missions={invite.missions}
           className={styles['filmstripInvite']}
         />
       )}

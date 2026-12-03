@@ -254,3 +254,77 @@
   box-shadow: var(--shadow-lg);
   text-align: center;
 }
+
+/* ---- the mission of the moment, at the top of any dress (the missions' place, 03/12) ---- */
+
+/*
+ * What to photograph first, then how to send it: the mission is the dress's first line, ruled off
+ * from the invitation under it. The ticket and the mosaic tile place it their own way, below.
+ */
+.mission {
+  order: -1;
+  flex: 0 0 auto;
+  align-self: center;
+  inline-size: 100%;
+  padding-block-end: var(--space-3);
+  border-block-end: 1px solid var(--mission-rule, var(--border-strong));
+}
+
+/* The standing dresses centre their words under the QR, and the mission with them. */
+:is(.cell, .print, .tag, .seam) > .mission,
+.withMission.tile > .mission {
+  --mission-turn-justify: center;
+  text-align: center;
+}
+
+.print > .mission,
+.tag > .mission,
+.seam > .mission {
+  max-inline-size: calc(var(--invite-qr) * 1.3);
+}
+
+/* On the ticket, a third part after its body, behind a second tear: the band keeps its height. */
+.band > .mission {
+  order: 2;
+  flex: 1 1 0;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding: var(--space-5) var(--space-8);
+  border-block-end: none;
+  border-inline-start: 3px dashed var(--border-strong);
+}
+
+/* With a mission the mosaic gives the tile its whole last column (`MosaicLayout`): it stands up like
+   the collage's cell (mission, QR, then words) and the code no longer shares a row with the QR. */
+.withMission.tile {
+  flex-direction: column;
+  text-align: center;
+}
+
+.withMission.tile .code {
+  font-size: calc(var(--text-xl) * var(--wall-join-scale, 1));
+}
+
+.withMission.tile > .mission,
+.withMission.tile > .body {
+  max-inline-size: calc(var(--invite-qr) * 1.6);
+}
+
+.withMission.tile > .mission {
+  --mission-turn-justify: center;
+  text-align: center;
+}
+
+/* On the cream mat and the tag's paper, their own inks: the accent is a colour for the night. */
+.print > .mission {
+  --mission-turn-accent: var(--text-print);
+  --mission-turn-quiet: var(--text-print-secondary);
+  --mission-rule: var(--text-print-secondary);
+}
+
+.tag > .mission {
+  --mission-turn-accent: var(--wall-card-ink);
+  --mission-turn-quiet: var(--wall-card-ink-2);
+  --mission-rule: var(--wall-card-ink-2);
+}

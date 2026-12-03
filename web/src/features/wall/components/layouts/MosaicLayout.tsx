@@ -31,10 +31,17 @@ export function MosaicLayout({
   const text = useTranslations()
   // The invitation takes the last cell, so the grid never moves and nothing passes under it:
   // five photographs and a place left for a guest, back to six the moment it is put away.
-  const tiles = rotatingSlots(items, slideshow, invite === null ? MOSAIC_SLOTS : MOSAIC_SLOTS - 1)
+  // With missions it takes the whole last column (two cells), so four photographs turn instead.
+  const carriesMissions = (invite?.missions?.length ?? 0) > 0
+  const inviteCells = invite === null ? 0 : carriesMissions ? 2 : 1
+  const tiles = rotatingSlots(items, slideshow, MOSAIC_SLOTS - inviteCells)
 
   return (
-    <div className={styles['mosaic']} style={stageStyleFor(transitionMs)}>
+    <div
+      className={styles['mosaic']}
+      style={stageStyleFor(transitionMs)}
+      data-missions={carriesMissions ? 'true' : undefined}
+    >
       {tiles.map((item, slot) => (
         <figure
           key={slot}
@@ -78,6 +85,7 @@ export function MosaicLayout({
           join={invite.join}
           slot="tile"
           onDismiss={invite.onDismiss}
+          missions={invite.missions}
           className={styles[`slot${MOSAIC_SLOTS - 1}`]}
         />
       )}

@@ -789,6 +789,9 @@ export const nl: UiText = {
         one: `${t.number(count)} gast`,
         other: `${t.number(count)} gasten`,
       }),
+    missionTurn: (position: number, total: number) =>
+      `Opdracht ${t.number(position)} van ${t.number(total)}`,
+    missionYours: 'Jouw beurt!',
   },
 
   admin: {

@@ -498,6 +498,19 @@ export function WallPage() {
   const showsMissions = acceptsGuests && items.length > 0 && missions.length > 0
 
   /**
+   * Where the prompts go (the missions' place, 03/12): every layout that draws the invitation in a
+   * place of its own carries them in it, one at a time, so no prompt covers a photograph. The
+   * corner panel remains for the spotlight, and for any wall whose invitation is not on screen
+   * (put away with `Q`, or switched off by the host), which would otherwise lose them.
+   */
+  const layoutInvite =
+    showsOverlay && !cornerCard && invitation !== null
+      ? { join: invitation, onDismiss: hideQr, missions: showsMissions ? missions : [] }
+      : null
+  const missionsInInvite = showsMissions && layoutInvite !== null
+  const showsMissionPanel = showsMissions && !missionsInInvite
+
+  /**
    * The event's own look, worn by the element that renders it (roadmap 2.2).
    *
    * Not a `:root` write from an effect, which would land after React had already produced
@@ -641,18 +654,14 @@ export function WallPage() {
                 tilt={wall.tilt !== false}
                 showTime={wall.showTime === true}
                 // Every layout but the spotlight draws the invitation in a place of its own.
-                invite={
-                  showsOverlay && !cornerCard && invitation !== null
-                    ? { join: invitation, onDismiss: hideQr }
-                    : null
-                }
+                invite={layoutInvite}
               />
             </FilmLookContext.Provider>
           </WallMediaFailureContext.Provider>
         </WallScene>
       )}
 
-      {showsMissions && !stackStart ? <WallMissions missions={missions} /> : null}
+      {showsMissionPanel && !stackStart ? <WallMissions missions={missions} /> : null}
 
       {/*
         The top-centre column (spec 21, rule 19): whichever of the challenge banner, the
@@ -714,7 +723,7 @@ export function WallPage() {
           {showsCorner && invitation !== null ? (
             <WallOverlay join={invitation} placement={placement} stacked onDismiss={hideQr} />
           ) : null}
-          {showsMissions ? <WallMissions missions={missions} stacked /> : null}
+          {showsMissionPanel ? <WallMissions missions={missions} stacked /> : null}
         </div>
       ) : null}
       {stackEnd ? (
