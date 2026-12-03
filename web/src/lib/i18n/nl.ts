@@ -51,7 +51,7 @@ export const nl: UiText = {
     addPhotos: 'Foto’s toevoegen',
     takePhoto: 'Foto maken',
     captionLabel: 'Bijschrift',
-    captionHint: (max: number) => `Maximaal ${t.number(max)} tekens. Optioneel.`,
+    captionHint: (max: number) => `Maximaal ${t.number(max)} tekens.`,
     send: 'Versturen',
     sendCount: (count: number) =>
       t.count(count, {
@@ -91,8 +91,6 @@ export const nl: UiText = {
     eraseDoneTitle: 'Gedaan',
     eraseDone:
       'Alles wat je had verstuurd is van het feest verwijderd. Je bent op deze telefoon niet meer aan dit feest gekoppeld.',
-    eraseLostAccess:
-      'Heb je een andere telefoon of geen toegang meer? Vraag de organisator je foto’s te verwijderen: dat kan vanuit de omgeving van de organisator.',
     revokedTitle: 'Je toegang is ingetrokken',
     revokedBody:
       'De organisator heeft je toegang ingetrokken: je kunt geen foto’s meer versturen. Je kunt nog wel alles wissen wat je hebt verstuurd.',
@@ -252,6 +250,7 @@ export const nl: UiText = {
     introImmediate: 'Voeg je foto’s toe. Ze verschijnen meteen op het scherm.',
     noticeLink: 'Hoe je foto’s worden gebruikt',
     noticeTitle: 'Voor je eerste foto',
+    noticeEyebrow: 'Goed om te weten',
     noticeChangedTitle: 'Deze informatie is veranderd',
     noticeChangedHint:
       'De organisator heeft een instelling aangepast sinds je dit voor het laatst las.',
@@ -3738,7 +3737,7 @@ export const nl: UiText = {
       companionPlaceholder: 'Voornaam',
       mealsLabel: 'Menu’s',
       mealFor: (who: string) => `Menu van ${who}`,
-      personFallback: (n: number) => `Persoon ${n}`,
+      personFallback: (n: number) => `persoon ${n}`,
       answerPick: 'Kiezen',
       recapCompanions: (names: string) => `Met jou: ${names}`,
       recapMeals: (meals: string) => `Menu’s: ${meals}`,
@@ -4641,5 +4640,8 @@ export const nl: UiText = {
     scanPrompt: 'Scan, maak, verstuur',
     guestbookPrompt: (eventName: string) => `Een kort berichtje voor ${eventName}?`,
     sealReplied: 'Antwoord opgeslagen',
+    eyebrowThanks: 'Bedankt',
+    eyebrowAnnouncement: 'Mededeling',
+    sealClosed: 'Feest afgelopen',
   },
 }

@@ -53,7 +53,7 @@ export const pt: UiText = {
     addPhotos: 'Adicionar fotos',
     takePhoto: 'Tirar uma foto',
     captionLabel: 'Legenda',
-    captionHint: (max: number) => `No máximo ${t.number(max)} caracteres. Opcional.`,
+    captionHint: (max: number) => `No máximo ${t.number(max)} caracteres.`,
     send: 'Enviar',
     sendCount: (count: number) =>
       t.count(count, {
@@ -92,8 +92,6 @@ export const pt: UiText = {
     eraseDoneTitle: 'Pronto',
     eraseDone:
       'Tudo o que você tinha enviado foi excluído da festa. Você não está mais vinculado a esta festa neste celular.',
-    eraseLostAccess:
-      'Trocou de celular ou perdeu o acesso? Peça ao anfitrião que exclua suas fotos: ele pode fazer isso na área dele.',
     revokedTitle: 'Seu acesso foi retirado',
     revokedBody:
       'O anfitrião retirou seu acesso: você não pode mais enviar fotos. Você ainda pode apagar tudo o que enviou.',
@@ -251,6 +249,7 @@ export const pt: UiText = {
     introImmediate: 'Adicione suas fotos: elas aparecerão na hora no telão.',
     noticeLink: 'Como suas fotos são usadas',
     noticeTitle: 'Antes da sua primeira foto',
+    noticeEyebrow: 'Bom saber',
     noticeChangedTitle: 'Estas informações mudaram',
     noticeChangedHint: 'O anfitrião alterou uma configuração desde a sua última leitura.',
     noticeAcknowledge: 'Entendi',
@@ -3661,7 +3660,7 @@ export const pt: UiText = {
       companionPlaceholder: 'Nome',
       mealsLabel: 'Cardápios',
       mealFor: (who: string) => `Cardápio de ${who}`,
-      personFallback: (n: number) => `Pessoa ${n}`,
+      personFallback: (n: number) => `pessoa ${n}`,
       answerPick: 'Escolher',
       recapCompanions: (names: string) => `Com você: ${names}`,
       recapMeals: (meals: string) => `Cardápios: ${meals}`,
@@ -4548,5 +4547,8 @@ export const pt: UiText = {
     scanPrompt: 'Escaneie, tire, envie',
     guestbookPrompt: (eventName: string) => `Um recadinho para ${eventName}?`,
     sealReplied: 'Resposta registrada',
+    eyebrowThanks: 'Obrigado',
+    eyebrowAnnouncement: 'Aviso',
+    sealClosed: 'Festa encerrada',
   },
 }
