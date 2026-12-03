@@ -36,6 +36,16 @@ for (const size of SIZES) {
       }),
     )
     expect(boxes.length).toBeGreaterThan(4)
+
+    // The label with its rules is one line at every width (a wrapped eyebrow is a defect).
+    const label = await projector.getByTestId('wall-join').evaluate((join) => {
+      const node = join.firstElementChild as HTMLElement
+      return {
+        height: node.getBoundingClientRect().height,
+        line: parseFloat(getComputedStyle(node).lineHeight),
+      }
+    })
+    expect(label.height).toBeLessThanOrEqual(label.line * 1.3)
     for (const box of boxes) {
       expect(box.left, box.tag).toBeGreaterThanOrEqual(0)
       expect(box.right, box.tag).toBeLessThanOrEqual(size.width)

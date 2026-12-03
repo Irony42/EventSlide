@@ -1,11 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import source from './JoinInvite.module.css?raw'
 
 /**
  * The words of the wall's join card inside a photo layout (carton audit, 03/12/2026) read like the
- * empty wall's QR side: the carton's face, never a synthetic italic (Poiret One has no italic and
- * the browser slanted a hairline), never under `--text-xl`, and on a tag the full ink rather than a
- * softer one.
+ * empty wall's QR side: the prompt in the carton's face, upright (Poiret One has no italic and the
+ * browser slanted a hairline), the code in the mono face, the "ou tapez ... sur ..." address in the
+ * body face (the carton faces draw hairline figures), nothing under `--text-xl`, and on a tag the
+ * full ink rather than a softer one.
  */
 const css = source.replace(/\/\*[\s\S]*?\*\//g, '')
 
@@ -15,15 +16,18 @@ const body = (selector: string): string =>
     .map((m) => m[2] ?? '')
     .join('\n')
 
-describe.each(['.prompt', '.address'])('the %s of the join card', (selector) => {
-  it('is set in the carton’s face, upright', () => {
-    expect(body(selector)).toMatch(/font-family:\s*var\(--font-carton\)/)
-    expect(body(selector)).not.toMatch(/font-style:\s*italic/)
-  })
+it('sets the prompt in the carton face, upright', () => {
+  expect(body('.prompt')).toMatch(/font-family:\s*var\(--font-carton\)/)
+  expect(body('.prompt')).not.toMatch(/font-style:\s*italic/)
+})
 
-  it('is never smaller than --text-xl', () => {
-    expect(body(selector)).toMatch(/font-size:\s*max\(var\(--text-xl\),/)
-  })
+it('keeps the address in the body face', () => {
+  expect(body('.address')).not.toMatch(/font-family/)
+  expect(body('.address')).not.toMatch(/font-style:\s*italic/)
+})
+
+it.each(['.prompt', '.address'])('never sets the %s under --text-xl', (selector) => {
+  expect(body(selector)).toMatch(/font-size:\s*max\(var\(--text-xl\),/)
 })
 
 it('writes the address on a clothesline tag in the full ink', () => {

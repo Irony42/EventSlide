@@ -38,6 +38,7 @@
   font-family: var(--font-carton);
   font-weight: var(--font-carton-weight);
   font-style: normal;
+  text-wrap: balance;
   font-size: max(var(--text-xl), calc(var(--text-xl) * var(--wall-join-scale, 1)));
   line-height: var(--leading-tight);
 }
@@ -55,16 +56,15 @@
   line-height: var(--leading-tight);
 }
 
-/* For the phone that cannot read the QR (MUR-7): a tone softer than the code, never under the
-   wall's `--text-xl` minimum. */
+/* For the phone that cannot read the QR (MUR-7): in the body face (legible digits: the carton's
+   faces draw hairline figures), a tone softer than the code, never under the wall's `--text-xl`. */
 .address {
   margin: 0;
-  font-family: var(--font-carton);
-  font-weight: var(--font-carton-weight);
   font-size: max(var(--text-xl), calc(var(--text-xl) * var(--wall-join-scale, 1)));
   line-height: var(--leading-snug);
   color: var(--text-secondary);
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 /*
@@ -204,6 +204,14 @@
   border-radius: var(--radius-full);
   background: var(--surface-base);
   box-shadow: 0 0 0 calc(var(--space-1) / 1.5) var(--wall-card-ink-2);
+}
+
+/* These three are a little wider than their QR so the short prompt ("Accrochez la vôtre") and the
+   host name keep their words together. */
+.print .body,
+.tag .body,
+.seam .body {
+  max-inline-size: calc(var(--invite-qr) * 1.3);
 }
 
 .tag .address {
