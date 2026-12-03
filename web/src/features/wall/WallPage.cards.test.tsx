@@ -392,6 +392,23 @@ describe('WallPage', () => {
       expect(carton()).toBeNull()
     })
 
+    it('moves the corner card aside while the carton is up, and brings it back after', async () => {
+      const api = fakeApi({
+        wall: wallSequence(aPopulatedWall({ items: somePhotos(6), missions: twoMissions })),
+      })
+      renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
+      await screen.findByTestId('wall-slide')
+      expect(screen.getByTitle(fr.wall.qrTitle)).toBeInTheDocument()
+
+      await automaticChanges(3)
+      expect(carton()).not.toBeNull()
+      expect(screen.queryByTitle(fr.wall.qrTitle)).not.toBeInTheDocument()
+
+      await automaticChanges(1)
+      expect(carton()).toBeNull()
+      expect(screen.getByTitle(fr.wall.qrTitle)).toBeInTheDocument()
+    })
+
     it('draws no carton on a wall whose host set no prompts', async () => {
       const api = fakeApi({ wall: wallSequence(aPopulatedWall({ items: somePhotos(6) })) })
       renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })

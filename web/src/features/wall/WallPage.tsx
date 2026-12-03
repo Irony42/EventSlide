@@ -430,6 +430,9 @@ export function WallPage() {
     announcementLayers.band !== null,
     remote.qrHidden,
   )
+  // A corner card in front of the carton would cover it at 720p (review of 03/12): it steps aside for
+  // the carton's few seconds, and the carton carries the code itself.
+  const cornerCardShown = showsCorner && invitation !== null && shownCarton === null
   // Decision 11-4: while the banner is up the counter is hidden and the new-photo signal is held
   // (its arrivals wait in the reserve and are announced together afterwards).
   const { hold: holdSignal } = newPhotoSignal
@@ -762,7 +765,7 @@ export function WallPage() {
         onActivate={wallSound.activate}
       />
 
-      {showsCorner &&
+      {cornerCardShown &&
       invitation !== null &&
       !stackStart &&
       !stackEnd &&
@@ -771,7 +774,7 @@ export function WallPage() {
       ) : null}
       {stackStart && !missionColumn ? (
         <div className={cx(styles['cornerStack'], styles['cornerStart'])}>
-          {showsCorner && invitation !== null ? (
+          {cornerCardShown && invitation !== null ? (
             <WallOverlay join={invitation} placement={placement} stacked onDismiss={hideQr} />
           ) : null}
           {showsMissionPanel ? <WallMissions missions={missions} stacked /> : null}
@@ -779,7 +782,7 @@ export function WallPage() {
       ) : null}
       {stackEnd ? (
         <div className={cx(styles['cornerStack'], styles['cornerEnd'])}>
-          {showsCorner && invitation !== null ? (
+          {cornerCardShown && invitation !== null ? (
             <WallOverlay join={invitation} placement={placement} stacked onDismiss={hideQr} />
           ) : null}
           {noticesRegion}

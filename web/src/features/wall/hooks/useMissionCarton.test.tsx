@@ -91,6 +91,21 @@ describe('useMissionCarton', () => {
     expect(view.result.current.carton?.position).toBe(2)
   })
 
+  it('goes on to the next prompt in the host’s list when an earlier one gets answered', () => {
+    const view = mount(THREE)
+    view.rerender({ generation: due(0), missions: THREE })
+    act(() => vi.advanceTimersByTime(MISSION_CARTON_MS))
+    view.rerender({ generation: due(1), missions: THREE })
+    expect(view.result.current.carton?.mission.id).toBe('m2')
+    act(() => vi.advanceTimersByTime(MISSION_CARTON_MS))
+
+    // The first prompt is a once-for-the-evening one and the room just answered it.
+    const answered = [aWallMission({ id: 'm1', scope: 'event', achieved: true }), ...THREE.slice(1)]
+    view.rerender({ generation: due(2), missions: answered })
+
+    expect(view.result.current.carton?.mission.id).toBe('m3')
+  })
+
   it('keeps asking a per-guest prompt that guests already answered', () => {
     const missions = [
       aWallMission({ id: 'each', scope: 'guest', achieved: true, completedByGuests: 12 }),

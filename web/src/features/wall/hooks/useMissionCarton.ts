@@ -48,7 +48,7 @@ export const useMissionCarton = (
   const [shownId, setShownId] = useState<string | null>(null)
   const dismiss = useCallback(() => setShownId(null), [])
   const seen = useRef(generation)
-  const cursor = useRef(0)
+  const lastShown = useRef<string | null>(null)
   const latest = useRef(missions)
   const heldRef = useRef(held)
 
@@ -63,11 +63,18 @@ export const useMissionCarton = (
     if (generation % MISSION_CARTON_EVERY !== MISSION_CARTON_PHASE) return
     if (heldRef.current) return
 
-    const asking = latest.current.filter(stillAsks)
-    const next = asking[cursor.current % Math.max(asking.length, 1)]
-    if (next === undefined) return
-    cursor.current += 1
-    setShownId(next.id)
+    // The next prompt after the last one shown, in the host's whole list: a position in the list of
+    // prompts still asking would shift as once-for-the-evening ones get answered and show one twice.
+    const list = latest.current
+    const from = list.findIndex((mission) => mission.id === lastShown.current)
+    for (let step = 1; step <= list.length; step += 1) {
+      const next = list[(from + step) % list.length]
+      if (next !== undefined && stillAsks(next)) {
+        lastShown.current = next.id
+        setShownId(next.id)
+        return
+      }
+    }
   }, [generation])
 
   useEffect(() => {
