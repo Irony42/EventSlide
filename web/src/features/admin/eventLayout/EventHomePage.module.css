@@ -10,7 +10,17 @@
   gap: var(--space-3);
 }
 
+/* The carton's header (spec 42): the medallion, the day, the name in the ambiance's face. */
+.identity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
 .title {
+  font-family: var(--font-carton);
+  font-weight: var(--font-carton-weight);
   font-size: var(--text-xl);
   overflow-wrap: anywhere;
 }
