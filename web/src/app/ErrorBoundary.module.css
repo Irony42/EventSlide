@@ -1,8 +1,9 @@
+/* The page keeps the room the ambiance reserves on the body (`--body-pad-block`), like the app shell: a full 100dvh on top of it scrolls by that padding. */
 .boundary {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--body-pad-block, 0px));
   padding: var(--space-5);
 }
 
