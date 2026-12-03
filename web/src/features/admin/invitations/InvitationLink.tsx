@@ -99,10 +99,16 @@ export function InvitationLink({
     if (saveFirst) {
       setBusy('enable')
       setProblem(null)
-      const saved = await onSaveStart()
-      // Refused or not valid: the form says why, under its field. Nothing is switched on.
+      let saved = false
+      try {
+        saved = await onSaveStart()
+      } finally {
+        if (!saved) setBusy(null)
+      }
+      // Refused or not valid: nothing is switched on. The form says why under its field, and the bar
+      // says so too, since the form may be out of sight behind an open panel.
       if (!saved) {
-        setBusy(null)
+        setProblem(text.activateSaveFailed)
         return
       }
     }

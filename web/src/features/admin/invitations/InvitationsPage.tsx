@@ -349,7 +349,7 @@ function Workspace({
     <InvitationSaveStatus
       state={autosave.state}
       problem={autosave.problem}
-      onRetry={autosave.saveNow}
+      onRetry={() => void autosave.saveNow()}
       named={named}
     />
   )

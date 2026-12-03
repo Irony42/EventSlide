@@ -3533,6 +3533,8 @@ export const it: UiText = {
       linkIntro: 'Una volta attivato, l’invito ha un link e un codice QR.',
       activate: 'Attiva l’invito',
       activateNeedsDate: 'Aggiunga la data di inizio per poter attivare l’invito.',
+      activateSaveFailed:
+        'Non è stato possibile salvare la data: l’invito resta disattivato. Il modulo indica il motivo.',
       linkLabel: 'Indirizzo del link',
       copy: 'Copia',
       copied: 'Link copiato.',

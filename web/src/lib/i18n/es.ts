@@ -3559,6 +3559,8 @@ export const es: UiText = {
       linkIntro: 'Una vez activada, la invitación tiene un enlace y un código QR.',
       activate: 'Activar la invitación',
       activateNeedsDate: 'Añada la fecha de inicio para poder activar la invitación.',
+      activateSaveFailed:
+        'No se ha podido guardar la fecha: la invitación sigue desactivada. El formulario indica por qué.',
       linkLabel: 'Dirección del enlace',
       copy: 'Copiar',
       copied: 'Enlace copiado.',

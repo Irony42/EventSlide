@@ -200,9 +200,31 @@ describe('InvitationsPage', () => {
 
       await waitFor(() => expect(enable).toHaveBeenCalledWith('camille-et-sacha'))
       expect(save).toHaveBeenCalledTimes(2)
+      // The link is asked for once the second save, the one this press sent, has answered.
+      expect(enable.mock.invocationCallOrder[0]).toBeGreaterThan(
+        save.mock.invocationCallOrder[1] ?? Infinity,
+      )
     })
 
-    it('switches nothing on when the date could not be saved, and says why under the form', async () => {
+    it('switches nothing on when the start is an hour the clocks skip, and says so in the bar', async () => {
+      browserIn('Europe/Paris')
+      const save = vi.fn<Api['saveGuestInvite']>()
+      const enable = vi.fn(async () => ({ guestInvite: ON }))
+      render(answering(BLANK, { saveGuestInvite: save, enableGuestInvite: enable }))
+      const form = await screen.findByRole('form', { name: text.formTitle })
+      fireEvent.change(within(form).getByLabelText(new RegExp(`^${text.startLabel}`)), {
+        target: { value: '2027-03-28T02:30' },
+      })
+
+      await userEvent.click(activateNow())
+
+      expect(await within(statusBar()).findByText(plain(text.activateSaveFailed))).toBeVisible()
+      expect(save).not.toHaveBeenCalled()
+      expect(enable).not.toHaveBeenCalled()
+      expect(activateNow()).toBeEnabled()
+    })
+
+    it('switches nothing on when the date could not be saved, and says why in the bar and under the form', async () => {
       const enable = vi.fn(async () => ({ guestInvite: ON }))
       render(
         answering(
@@ -221,6 +243,7 @@ describe('InvitationsPage', () => {
       await waitFor(() => expect(activateNow()).toBeEnabled())
       expect(enable).not.toHaveBeenCalled()
       expect(screen.getByText(text.statusOff)).toBeVisible()
+      expect(within(statusBar()).getByText(plain(text.activateSaveFailed))).toBeVisible()
       expect(screen.getByRole('button', { name: text.saveRetry })).toBeVisible()
     })
 

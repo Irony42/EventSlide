@@ -4241,6 +4241,8 @@ export const fr = {
       linkIntro: 'Une fois activée, l’invitation a un lien et un QR code.',
       activate: 'Activer l’invitation',
       activateNeedsDate: 'Ajoutez la date de début pour pouvoir activer l’invitation.',
+      activateSaveFailed:
+        'La date n’a pas pu être enregistrée : l’invitation reste désactivée. Le formulaire dit pourquoi.',
       linkLabel: 'Adresse du lien',
       copy: 'Copier',
       copied: 'Lien copié.',

@@ -30,8 +30,9 @@ export interface InvitationAutosave {
   readonly problem: InvitationProblem | null
   /**
    * Sends what is typed now, without waiting for the host to stop. Resolves `true` once the server
-   * holds it, `false` when it was refused or could not be built (the sentence is then under its
-   * field). A save already on its way is waited for first, so the answer is about this form.
+   * holds the form as it was when this save left, `false` when it was refused or could not be built
+   * (the sentence is then under its field). A save already on its way is waited for first. A key
+   * typed during this save is sent after it, and that later save's outcome is not part of this answer.
    */
   readonly saveNow: () => Promise<boolean>
 }
@@ -169,6 +170,8 @@ export const useInvitationAutosave = ({
 
   const saveNow = useCallback(async (): Promise<boolean> => {
     // A save on its way (and the one it may chain) is let through first: this one then sends the form as it is.
+    // The loop holds because `run` sets `inflight` before its first await and a chained run starts in the same
+    // tick as `settle()`: an await put between the two would let this call meet `again` and return `false`.
     while (inflight.current) await current.current
     return run()
   }, [run])

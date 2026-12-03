@@ -3477,6 +3477,8 @@ export const en: UiText = {
       linkIntro: 'Once switched on, the invitation has a link and a QR code.',
       activate: 'Switch the invitation on',
       activateNeedsDate: 'Add the start date to be able to switch the invitation on.',
+      activateSaveFailed:
+        'The date could not be saved, so the invitation stays off. The form says why.',
       linkLabel: 'Link address',
       copy: 'Copy link',
       copied: 'Link copied.',
