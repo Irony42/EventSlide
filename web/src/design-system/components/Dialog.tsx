@@ -101,6 +101,18 @@ export function Dialog({
     if (opener instanceof HTMLElement) opener.focus()
   }, [open, initialFocusRef])
 
+  // A caller may close the dialog by no longer rendering it (the album viewer returns `null`
+  // once its photograph is gone) and so never passes `open={false}`: the effect above does not
+  // run for that and the focus would fall to the top of the document. `openerRef` is still
+  // set only while the dialog was open, because the normal close clears it.
+  useEffect(
+    () => () => {
+      const opener = openerRef.current
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
+    },
+    [],
+  )
+
   useEffect(() => {
     const element = dialogRef.current
     if (element === null || !open) return

@@ -1,7 +1,9 @@
+/* An ambiance reserves room on the body for its strips (`--body-pad-block`, base.css): the shell takes
+   what is left of the screen, or a page with little in it scrolls by exactly that padding. */
 .shell {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--body-pad-block, 0px));
 }
 
 /**

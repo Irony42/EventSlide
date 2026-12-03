@@ -65,6 +65,9 @@ export function BookViewer({
   const sheets = useMemo(() => sheetsOf(preview), [preview])
   const alone = single === true || narrow
   const spreads = useMemo(() => (alone ? singlesOf(sheets) : spreadsOf(sheets)), [alone, sheets])
+  // The screen file has the cover, its inside and the plan: the reader's last two faces (the inside of the back
+  // cover and the back cover) are not pages of it, so the count of single faces stops where the file does.
+  const filePages = Math.max(1, sheets.length - 2)
   const index = spreadOfFace(spreads, Math.min(face, sheets.length - 1))
   const spread = spreads[index]!
 
@@ -136,7 +139,7 @@ export function BookViewer({
           <span>{spreadLabel(t, spread)}</span>
           <span className={styles['count']}>
             {alone
-              ? `${index + 1} / ${spreads.length}`
+              ? `${Math.min(index + 1, filePages)} / ${filePages}`
               : t.bookPage.spreadPosition(index + 1, spreads.length)}
           </span>
         </span>

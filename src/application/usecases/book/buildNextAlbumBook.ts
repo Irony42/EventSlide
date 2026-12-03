@@ -472,7 +472,11 @@ export const makeBuildNextAlbumBook = ({
         title: pdfSafeText(options.title, 80),
         subtitle:
           options.subtitle === ''
-            ? formatLongDate(rows[0]!.createdAt.getTime(), options.timeZone, options.language)
+            ? formatLongDate(
+                (event.startsAt ?? rows[0]!.createdAt).getTime(),
+                options.timeZone,
+                options.language,
+              )
             : pdfSafeText(options.subtitle, 80),
         photoId: pickCoverPhoto(plan),
       },

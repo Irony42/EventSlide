@@ -116,6 +116,19 @@
   flex: none;
 }
 
+/* Each chip carries its own ground: drawn in the chosen polarity's ink, it must not rely on the photograph behind
+   the console (a light ink on a dark photograph, or the reverse, is unreadable). The chosen one is outlined. */
+.accentChip.accentChip {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+}
+
+.accentChip.accentChip[aria-pressed='true'] {
+  border-color: var(--accent-strong);
+  outline: 2px solid var(--accent-strong);
+}
+
 /* A face's name in its own display face, which is what the option is for. */
 .faceName {
   font-family: var(--font-display);
