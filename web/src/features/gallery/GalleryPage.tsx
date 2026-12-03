@@ -146,7 +146,7 @@ export function GalleryPage() {
       <SoberCarton icon="lock" title={t.gallery.lockedTitle}>
         <Robots />
         <form className={styles['form']} onSubmit={submit} noValidate>
-          <p className={styles['hint']}>{t.gallery.lockedHint}</p>
+          <p className={cx(styles['hint'], styles['centred'])}>{t.gallery.lockedHint}</p>
           <Field label={t.gallery.passwordLabel} {...(failure === null ? {} : { error: failure })}>
             {(control) => (
               <TextInput
@@ -213,14 +213,18 @@ export function GalleryPage() {
         {/* Content: the host's own name for their evening, which is also what the heading is called. */}
         <h1 className={styles['title']}>{gallery.eventName}</h1>
         <Ornament />
-        {day === null ? null : <p className={styles['day']}>{day}</p>}
-        <p className={styles['facts']}>
-          <span>{t.gallery.photoCount(gallery.photoCount)}</span>
-          {until === null ? null : <span>{t.gallery.availableUntil(until)}</span>}
+        {/* One line in the carton's face: the evening's day (when the host printed a start) and the size. */}
+        <p className={styles['day']}>
+          {day === null
+            ? t.gallery.photoCount(gallery.photoCount)
+            : `${day} · ${t.gallery.photoCount(gallery.photoCount)}`}
         </p>
-        <p className={styles['hint']}>{t.gallery.privacyNote}</p>
+        {until === null ? null : (
+          <p className={styles['quiet']}>{t.gallery.availableUntil(until)}</p>
+        )}
+        <p className={styles['quiet']}>{t.gallery.privacyNote}</p>
         {/* Spec 23: the look is for the screen. What a guest downloads is the photograph as it was sent. */}
-        {film ? <p className={styles['hint']}>{t.reveal.galleryOriginal}</p> : null}
+        {film ? <p className={styles['quiet']}>{t.reveal.galleryOriginal}</p> : null}
       </header>
 
       {items.length === 0 && held ? (

@@ -52,7 +52,8 @@ describe('the open album’s carton head', () => {
     await screen.findByRole('heading', { level: 1, name: NAME })
     const day = formatDay(STARTS_AT, 'fr')
     expect(day).not.toBeNull()
-    expect(screen.getByText(day ?? '')).toBeVisible()
+    // One line: the day, a middle dot, the size.
+    expect(screen.getByText(`${day ?? ''} · ${fr.gallery.photoCount(2)}`)).toBeVisible()
   })
 
   it('writes no date when the host gave no start', async () => {
@@ -61,6 +62,8 @@ describe('the open album’s carton head', () => {
     await screen.findByRole('heading', { level: 1, name: NAME })
     // The expiry is written short (20/07/2026): a written-out day is the evening’s, and there is none.
     expect(container.textContent).not.toMatch(/juillet/)
+    expect(screen.getByText(fr.gallery.photoCount(2))).toBeVisible()
+    expect(container.textContent).not.toContain(' · ')
   })
 })
 

@@ -79,12 +79,14 @@
   color: var(--text-secondary);
 }
 
-.facts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-1) var(--space-4);
-  color: var(--text-secondary);
+/* The notes under the head: quiet, as on the card. */
+.quiet {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.centred {
+  text-align: center;
 }
 
 .hint {
