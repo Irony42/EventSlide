@@ -235,7 +235,12 @@ describe('the invitation inside the layouts', () => {
       },
     })
 
-    // In the invitation, so the layout's own room for it is the mission's room: nothing over a photo.
+    // In the invitation, so the layout's own room for it is the mission's room: nothing over a photo,
+    // and the QR and the code are still there beside it.
+    expect(
+      within(screen.getByTestId('wall-invite')).getByTitle(fr.wall.qrTitle),
+    ).toBeInTheDocument()
+    expect(within(screen.getByTestId('wall-invite')).getByText(JOIN.code)).toBeVisible()
     expect(
       within(screen.getByTestId('wall-invite')).getByTestId('wall-mission-turn'),
     ).toHaveTextContent('la première danse')

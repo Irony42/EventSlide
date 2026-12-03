@@ -121,6 +121,23 @@ describe('WallPage', () => {
       expect(screen.getByText('un selfie')).toBeVisible()
     })
 
+    it('keeps the panel in such a layout when the host switched the invitation off', async () => {
+      const api = fakeApi({
+        wall: wallSequence(
+          aPopulatedWall({
+            layout: 'polaroid',
+            joinCard: { visible: false, scale: 1, placement: 'bottom-end' },
+            missions: [aWallMission({ prompt: 'un selfie' })],
+          }),
+        ),
+      })
+      renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
+      await screen.findAllByTestId('wall-slide')
+
+      expect(screen.queryByTestId('wall-invite')).not.toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: fr.wall.missionsTitle })).toBeVisible()
+    })
+
     it('follows the server when a prompt becomes answered, without the playlist moving', async () => {
       // The panel cannot ride on `revision`, which fingerprints the items alone: a
       // photograph being published on a wall that is already playing it moves no slide at

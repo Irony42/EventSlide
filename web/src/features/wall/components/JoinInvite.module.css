@@ -258,9 +258,8 @@
 /* ---- the mission of the moment, at the top of any dress (the missions' place, 03/12) ---- */
 
 /*
- * What to photograph first, then how to send it: the mission is the dress's first line whatever
- * the slot, ruled off from the invitation under it. The rows (the cartel, the tile, the ticket) wrap
- * to give it the whole width; the body there starts from nothing so it never wraps under the QR.
+ * What to photograph first, then how to send it: the mission is the dress's first line, ruled off
+ * from the invitation under it. The ticket and the mosaic tile place it their own way, below.
  */
 .mission {
   order: -1;
@@ -269,19 +268,6 @@
   inline-size: 100%;
   padding-block-end: var(--space-3);
   border-block-end: 1px solid var(--mission-rule, var(--border-strong));
-}
-
-.withMission.corner {
-  flex-wrap: wrap;
-  row-gap: var(--space-3);
-}
-
-.withMission.corner > .mission {
-  flex-basis: 100%;
-}
-
-.withMission.corner > .body {
-  flex: 1 1 0;
 }
 
 /* The standing dresses centre their words under the QR, and the mission with them. */
