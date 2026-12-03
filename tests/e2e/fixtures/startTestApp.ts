@@ -45,6 +45,8 @@ export interface TestApp {
     wallLanguage?: EventLanguage
     /** The preset the create form's "Modèle" picker sends, in the create body as the form does (the wedding turns voice on, spec 25). */
     template?: 'wedding' | 'birthday' | 'conference' | 'party'
+    /** The printed start, in the create body as the form sends it (spec 42: the wall's carton prints the day). */
+    startsAt?: string
   }): Promise<SeededEvent>
   /**
    * Adds a photo mission to an already-seeded event, through the API exactly as the
@@ -374,11 +376,13 @@ export const startTestApp = async ({
     name,
     wallLanguage,
     template,
+    startsAt,
   }: {
     slug?: string
     name?: string
     wallLanguage?: EventLanguage
     template?: 'wedding' | 'birthday' | 'conference' | 'party'
+    startsAt?: string
   }): Promise<SeededEvent> => {
     const api = await sessionOn(baseUrl)
 
@@ -408,6 +412,7 @@ export const startTestApp = async ({
         ...(slug === undefined ? {} : { slug: attempt === 1 ? slug : `${slug}-${attempt}` }),
         ...(wallLanguage === undefined ? {} : { wallLanguage }),
         ...(template === undefined ? {} : { template }),
+        ...(startsAt === undefined ? {} : { startsAt }),
       })
       if (response.status === 409 && attempt < 25) return create(attempt + 1)
       return response

@@ -833,6 +833,33 @@ test.describe('the projected wall @visual', () => {
     await expect(card).toHaveScreenshot('wall-guestbook-note.png', { animations: 'disabled' })
   })
 
+  /**
+   * The welcome carton with everything it can carry (spec 42, 2.5): the day (the host printed a
+   * start when creating the event) and the host's welcome message under the name. The other empty-wall
+   * baselines have neither, which is what an event with nothing set shows.
+   */
+  test('the welcome carton, with its day and its word', async ({ app, surfaces }) => {
+    const { host, projector } = surfaces
+    const event = await app.seedEvent({
+      slug: 'carton-complet',
+      name: 'Mariage de Camille & Sacha',
+      startsAt: '2027-06-13T15:00:00Z',
+    })
+    await signInAsHost(host, app)
+    const written = await host.request.patch(app.url(`/api/events/${event.slug}/settings`), {
+      headers: await csrfHeaders(host.request, app),
+      data: { welcomeMessage: 'On a hâte de voir la soirée à travers vos yeux.' },
+    })
+    expect(written.ok()).toBe(true)
+
+    await projector.goto(wallUrl(app, event.slug, { transitionMs: 0 }))
+    await expect(projector.getByTestId('wall-empty')).toBeVisible()
+    await expect(projector.getByTestId('wall-empty-date')).toBeVisible()
+    await expect(projector.getByTestId('wall-welcome')).toBeVisible()
+
+    await expect(projector).toHaveScreenshot('wall-empty-full.png', { animations: 'disabled' })
+  })
+
   test('the Guinguette’s spotlight', async ({ app, surfaces }) => {
     const event = await seedAlbum(app, surfaces, 'guinguette-plein-ecran')
     const { host, projector } = surfaces

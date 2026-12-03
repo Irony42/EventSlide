@@ -92,22 +92,42 @@ export function WallEmptyState({
         ) : (
           <Medallion initials={initialsOf(eventName)} />
         )}
-        <Eyebrow size="xl" className={styles['eyebrow']}>
-          {text.carton.eyebrowWelcome}
-        </Eyebrow>
+        <Eyebrow size="xl">{text.carton.eyebrowWelcome}</Eyebrow>
         <h1 className={styles['name']}>{eventName}</h1>
-        <Ornament className={styles['ornament']} />
+        <Ornament />
         {day === null ? null : (
           <p className={styles['date']} data-testid="wall-empty-date">
             {day}
           </p>
         )}
-        {invites ? <p className={styles['prompt']}>{text.wall.joinPrompt}</p> : null}
         {welcomeMessage === null ? null : (
           <div dir="auto" data-testid="wall-welcome">
             <HandNote size="xl" className={styles['note']}>
               {welcomeMessage}
             </HandNote>
+          </div>
+        )}
+      </div>
+
+      {/*
+        The side of the QR (spec 42, 2.5): light, on the wall's own ground. `wall-join` names the
+        block so a test can assert its presence or its absence once the event is closed. Both
+        halves of it are the server's answer, so a baseline can compare them pixel for pixel,
+        which is what a QR code, of all the regions on this wall, deserves.
+      */}
+      <div className={styles['side']}>
+        {shown === null ? null : (
+          <div className={styles['join']} data-testid="wall-join">
+            <Eyebrow size="xl" className={styles['shareEyebrow']}>
+              {text.carton.eyebrowShare}
+            </Eyebrow>
+            <JoinQr url={shown.url} size="lg" />
+            <p className={styles['prompt']}>{text.wall.joinPrompt}</p>
+            <p className={styles['codeLabel']}>{text.wall.codeLabel}</p>
+            <p className={styles['code']}>{shown.code}</p>
+            {host === null ? null : (
+              <p className={styles['address']}>{text.wall.typeCodeAt(shown.code, host)}</p>
+            )}
           </div>
         )}
         {title === null ? null : (
@@ -118,27 +138,6 @@ export function WallEmptyState({
         {reveal === null ? null : <WallRevealWait {...reveal} />}
         {shown === null ? null : <p className={styles['hint']}>{text.wall.emptyHint}</p>}
       </div>
-
-      {/*
-        `wall-join` names the block so a test can assert its presence or its absence, and
-        so a test can observe it gone once the event is closed. It is no longer a mask
-        target: both halves of it are the server's answer now, so a baseline can compare
-        them pixel for pixel — which is what a QR code, of all the regions on this wall,
-        deserves.
-      */}
-      {shown === null ? null : (
-        <div className={styles['join']} data-testid="wall-join">
-          <Eyebrow size="xl" className={styles['eyebrow']}>
-            {text.carton.eyebrowShare}
-          </Eyebrow>
-          <JoinQr url={shown.url} size="lg" />
-          <p className={styles['codeLabel']}>{text.wall.codeLabel}</p>
-          <p className={styles['code']}>{shown.code}</p>
-          {host === null ? null : (
-            <p className={styles['address']}>{text.wall.typeCodeAt(shown.code, host)}</p>
-          )}
-        </div>
-      )}
     </section>
   )
 }

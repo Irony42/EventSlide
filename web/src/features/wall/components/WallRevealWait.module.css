@@ -8,14 +8,14 @@
 .at {
   font-size: var(--text-xl);
   line-height: var(--leading-snug);
-  color: var(--wall-card-ink);
+  color: var(--accent);
 }
 
 .left,
 .developing {
   font-size: var(--text-xl);
   line-height: var(--leading-snug);
-  color: var(--wall-card-ink-2);
+  color: var(--text-secondary);
 }
 
 .developing {

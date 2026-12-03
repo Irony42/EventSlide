@@ -1,75 +1,53 @@
 /**
- * The invitation, centred, on the event's own ground: two cartons side by side (spec 42, 2.5), the
- * welcome and the QR card. They are the one place the wall keeps a frame, on the `--wall-card-*`
- * tokens, so the ink is the one the sweep in `tokens.contrast.test.ts` holds at 7:1 on that paper
- * in every ambiance. Nothing on them is smaller than `--text-xl`, and no edge ornament is drawn.
+ * The invitation, centred, on the event's own ground (spec 42, 2.5): the welcome carton, the hero,
+ * and beside it the QR, which is light, on the ground, with no card of its own.
+ *
+ * The carton is the one frame the wall keeps: the ambiance's base surface with a thin inner frame,
+ * the name and the words in the ink, and the accent only on the details (the eyebrows, the ornament,
+ * the medallion, the quote mark). Ink and accent are both held at the wall's 7:1 on that surface in
+ * every ambiance (`tokens.contrast.test.ts`), which is why it is `--surface-base` and not the raised
+ * surface, where the default accent measures 6.69. Nothing on it is smaller than `--text-xl`, and no
+ * edge ornament is drawn.
  */
 .empty {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   align-items: center;
-  justify-content: center;
+  justify-items: center;
   gap: var(--space-10);
   padding: var(--wall-safe);
   /* ADR 0010: the ambiance's ground, which is the base colour unless it photographs one. */
   background: var(--wall-ground);
 }
 
-/* The frame both cartons share. */
-.carton,
-.join {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: var(--space-4);
-  padding: var(--space-8);
-  border-radius: var(--radius-lg);
-  background-color: var(--wall-card-bg);
-  background-image: var(--wall-card-texture);
-  box-shadow: var(--shadow-lg);
-  color: var(--wall-card-ink);
-  text-align: center;
-  outline: 1px solid color-mix(in oklch, var(--wall-card-ink) 40%, transparent);
-  outline-offset: calc(-1 * var(--space-3));
-}
-
 /* `container-type` because the quote mark of the welcome note is sized from its container
    (`--text-carton-title`, in `cqi`), so the width is stated rather than the content's. */
 .carton {
   container-type: inline-size;
-  inline-size: min(100%, var(--container-guest));
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  inline-size: min(100%, calc(var(--container-guest) * 1.5));
+  padding: var(--space-10) var(--space-8);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-base);
+  box-shadow: var(--shadow-lg);
+  color: var(--text-primary);
+  text-align: center;
 }
 
-/* The paper's own ink: the accent would vanish on a card that is painted in it. */
-.carton .eyebrow,
-.join .eyebrow {
-  color: var(--wall-card-ink);
-}
-
-.carton .ornament {
-  color: color-mix(in oklch, var(--wall-card-ink) 70%, transparent);
-}
-
-.carton .note {
-  /* Room under the quote mark, drawn for the phone's size: the wall's lines are bigger. */
-  padding-block-start: var(--space-6);
-  color: var(--wall-card-ink-2);
-}
-
-.prompt {
-  margin: 0;
-  font-size: var(--text-xl);
-  line-height: var(--leading-tight);
-  color: var(--wall-card-ink);
-}
-
-.date {
-  font-family: var(--font-carton);
-  font-size: var(--text-xl);
-  line-height: var(--leading-snug);
-  color: var(--wall-card-ink-2);
+/* The thin inner frame, in the accent. */
+.carton::before {
+  content: '';
+  position: absolute;
+  inset: var(--space-2);
+  border: 1px solid color-mix(in oklch, var(--accent) 35%, transparent);
+  border-radius: var(--radius-md);
+  pointer-events: none;
 }
 
 /* The event's own name, in the carton's face (the ambiance's display face; Instrument Serif at the
@@ -82,38 +60,73 @@
   line-height: var(--leading-tight);
   letter-spacing: var(--tracking-tight);
   text-wrap: balance;
+  color: var(--text-primary);
+}
+
+.date {
+  margin: 0;
+  font-family: var(--font-carton);
+  font-size: var(--text-xl);
+  line-height: var(--leading-snug);
+  color: var(--text-primary);
+}
+
+.note {
+  /* Room under the quote mark, drawn for the phone's size: the wall's lines are bigger. */
+  padding-block-start: var(--space-6);
+  color: var(--text-secondary);
+}
+
+/* The QR's side: no card, the wall's own ground. */
+.side {
+  display: grid;
+  inline-size: 100%;
+  justify-items: center;
+  gap: var(--space-4);
+  max-inline-size: calc(var(--container-guest) * 1.3);
+  text-align: center;
+}
+
+.join {
+  display: grid;
+  inline-size: 100%;
+  justify-items: center;
+  gap: var(--space-2);
+}
+
+/* The sentence under the QR, in the carton's face. */
+.prompt {
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-carton);
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+  color: var(--text-primary);
 }
 
 .title {
   font-size: var(--text-xl);
   line-height: var(--leading-snug);
-  color: var(--wall-card-ink);
+  color: var(--text-primary);
 }
 
 .hint {
   font-size: var(--text-xl);
   line-height: var(--leading-snug);
-  color: var(--wall-card-ink-2);
-}
-
-.join {
-  align-content: center;
-  gap: var(--space-2);
+  color: var(--text-secondary);
 }
 
 .codeLabel {
-  margin-block-start: var(--space-2);
   font-size: var(--text-xl);
-  color: var(--wall-card-ink-2);
+  color: var(--text-secondary);
 }
 
 /* The code is read out loud across a table and typed on a phone in the dark, so it
    gets the display size and figures that do not reflow.
 
-   Deliberately **not** `--font-display`: this is the one piece of type on the wall that
-   has to be transcribed character by character by somebody squinting from a table, and a
-   host's choice of face is not worth a `1` that could be an `l`. The event's name beside
-   it carries the pairing; the code carries the job. */
+   Deliberately **not** `--font-display` nor the carton's face: this is the one piece of type on the
+   wall that has to be transcribed character by character by somebody squinting from a table, and a
+   host's choice of face is not worth a `1` that could be an `l`. The event's name beside it carries
+   the pairing; the code carries the job. */
 .code {
   /* ADR 0010: a fixed-width face, so a 0 and an O, a 1 and an l, sit apart. */
   font-family: var(--font-mono);
@@ -130,13 +143,12 @@
   max-inline-size: 100%;
   font-size: var(--text-xl);
   line-height: var(--leading-snug);
-  color: var(--wall-card-ink-2);
+  color: var(--text-secondary);
   text-align: center;
   overflow-wrap: anywhere;
 }
 
-/* The note's opening quote is drawn in the accent by default: on a card painted in it, it would be
-   invisible, so it takes the paper's ink. */
-.carton .note::before {
-  color: var(--wall-card-ink-2);
+/* One line, with its rules: the room reads it as a title above the QR. */
+.shareEyebrow {
+  white-space: nowrap;
 }
