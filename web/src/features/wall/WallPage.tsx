@@ -13,7 +13,7 @@ import { Medallion } from '../../design-system/components/Medallion'
 import { Ornament } from '../../design-system/components/Ornament'
 import { StatusIcon, type StatusTone } from '../../design-system/components/StatusIcon'
 import { VisuallyHidden } from '../../design-system/components/VisuallyHidden'
-import type { WallItemDto, WallLayout } from '../../lib/api/dto'
+import type { WallItemDto, WallLayout, WallMissionDto } from '../../lib/api/dto'
 import type { UiText } from '../../lib/i18n/translations'
 import { ApiError } from '../../lib/http'
 import { useAnnounceLocale } from '../../lib/i18n/deferredLocale'
@@ -48,6 +48,8 @@ import { useWallSound } from './hooks/useWallSound'
 import { useOutageStage } from './hooks/useOutageStage'
 import { useSlideshow } from './hooks/useSlideshow'
 import { useWallGuestbook } from './hooks/useWallGuestbook'
+import { useMissionCarton } from './hooks/useMissionCarton'
+import { WallMissionCarton } from './components/WallMissionCarton'
 import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion'
 import { useWallAnnouncements } from './hooks/useWallAnnouncements'
 import { useWallPhase } from './hooks/useWallPhase'
@@ -68,6 +70,7 @@ export { QR_HIDDEN_MS } from './wallChrome'
 
 /** One frozen array, so an empty playlist keeps a stable identity between renders. */
 const NO_ITEMS: readonly WallItemDto[] = []
+const NO_MISSIONS: readonly WallMissionDto[] = []
 
 /**
  * What the `L` key walks through: every layout this build renders.
@@ -281,12 +284,14 @@ export function WallPage() {
   const remoteResume = useWallRemoteResume(eventSlug, refresh)
   // The guestbook card is up while this is true, and the slideshow waits underneath it.
   const [cardUp, setCardUp] = useState(false)
+  // The same for a mission carton (the missions' place, 03/12).
+  const [cartonUp, setCartonUp] = useState(false)
   const slideshow = useSlideshow({
     items,
     intervalMs: wall?.slideIntervalMs ?? 0,
     loaded: wall !== null,
     // The guestbook card, and a featured photograph: the wall returns where it was when it ends.
-    hold: cardUp || featuredItem !== null,
+    hold: cardUp || cartonUp || featuredItem !== null,
     freshLane: wall?.freshLane !== false,
     remotePaused: remote.paused,
   })
@@ -317,6 +322,20 @@ export function WallPage() {
   // Adjusted while rendering, not in an effect: the slideshow above needs the answer of the hook
   // below it, and an effect would let one photograph go by under a card that just appeared.
   if (cardUp !== (guestbookMessage !== null)) setCardUp(guestbookMessage !== null)
+  // Every sixth photograph, one of the host's prompts full frame. Only while the room can still send
+  // photographs and has some on screen (the panel's own rule), and never over another card.
+  const missionCarton = useMissionCarton(
+    wall?.acceptsGuests !== false && items.length > 0
+      ? (wall?.missions ?? NO_MISSIONS)
+      : NO_MISSIONS,
+    slideshow.automaticChanges,
+    wall?.challenge?.state === 'running' ||
+      announcementLayers.active ||
+      guestbookMessage !== null ||
+      featuredItem !== null,
+  )
+  const shownCarton = guestbookMessage === null ? missionCarton.carton : null
+  if (cartonUp !== (shownCarton !== null)) setCartonUp(shownCarton !== null)
 
   /**
    * Four sources, in the order a room means them: the key somebody just pressed, then
@@ -411,6 +430,9 @@ export function WallPage() {
     announcementLayers.band !== null,
     remote.qrHidden,
   )
+  // A corner card in front of the carton would cover it at 720p (review of 03/12): it steps aside for
+  // the carton's few seconds, and the carton carries the code itself.
+  const cornerCardShown = showsCorner && invitation !== null && shownCarton === null
   // Decision 11-4: while the banner is up the counter is hidden and the new-photo signal is held
   // (its arrivals wait in the reserve and are announced together afterwards).
   const { hold: holdSignal } = newPhotoSignal
@@ -451,6 +473,7 @@ export function WallPage() {
     onStep: (step) => {
       // An arrow leaves a card for the photograph under it, then steps: photographs only.
       dismissGuestbook()
+      missionCarton.dismiss()
       slideshow.advance(step)
     },
     onToggleFullscreen: toggleFullscreen,
@@ -729,6 +752,9 @@ export function WallPage() {
       {guestbookMessage !== null && items.length > 0 ? (
         <WallMessage message={guestbookMessage} />
       ) : null}
+      {shownCarton !== null ? (
+        <WallMissionCarton carton={shownCarton} code={invitation?.code ?? null} />
+      ) : null}
 
       {/* Spec 11: only a host-enabled signal ever produces a bubble. */}
       <NewPhotoSignal bubble={newPhotoSignal.bubble} />
@@ -739,7 +765,7 @@ export function WallPage() {
         onActivate={wallSound.activate}
       />
 
-      {showsCorner &&
+      {cornerCardShown &&
       invitation !== null &&
       !stackStart &&
       !stackEnd &&
@@ -748,7 +774,7 @@ export function WallPage() {
       ) : null}
       {stackStart && !missionColumn ? (
         <div className={cx(styles['cornerStack'], styles['cornerStart'])}>
-          {showsCorner && invitation !== null ? (
+          {cornerCardShown && invitation !== null ? (
             <WallOverlay join={invitation} placement={placement} stacked onDismiss={hideQr} />
           ) : null}
           {showsMissionPanel ? <WallMissions missions={missions} stacked /> : null}
@@ -756,7 +782,7 @@ export function WallPage() {
       ) : null}
       {stackEnd ? (
         <div className={cx(styles['cornerStack'], styles['cornerEnd'])}>
-          {showsCorner && invitation !== null ? (
+          {cornerCardShown && invitation !== null ? (
             <WallOverlay join={invitation} placement={placement} stacked onDismiss={hideQr} />
           ) : null}
           {noticesRegion}

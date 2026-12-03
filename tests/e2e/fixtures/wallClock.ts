@@ -23,8 +23,11 @@ import type { Page } from '@playwright/test'
  * the agreement of two screens on the real clock: those do not run on a clock the spec owns.
  */
 
-/** The attribute of a guestbook card on the wall. */
-const CARD = '[data-wall-message]'
+/**
+ * What holds the slide clock while it is up: a guestbook card, or the full-frame mission carton
+ * that comes every sixth photograph on a wall whose host set prompts (03/12).
+ */
+const CARD = '[data-wall-message], [data-testid="wall-mission-carton"]'
 /** A card stays up for at least six seconds; the clock jumps this far per step until it is gone. */
 const CARD_STEP_MS = 10_000
 const CARD_STAY_STEPS = 6
