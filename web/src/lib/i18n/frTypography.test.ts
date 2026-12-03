@@ -86,7 +86,7 @@ describe('the French typography of fr.ts', () => {
 
   it('leaves the query of an address alone', () => {
     expect(literals.filter((text) => text.includes('?layout=')).length).toBeGreaterThan(0)
-    expect(literals.filter((text) => / \?[a-z]+=/.test(text))).toEqual([])
+    expect(literals.filter((text) => /\xa0\?[a-z]+=/.test(text))).toEqual([])
   })
 
   it('has no ordinary space inside « »', () => {
