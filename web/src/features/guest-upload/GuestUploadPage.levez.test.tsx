@@ -57,7 +57,9 @@ describe('the upload screen when the host publishes a waiting photo', () => {
       route: `/e/${SLUG}/upload`,
       path: '/e/:slug/upload',
     })
-    await waitFor(() => expect(screen.getByText(fr.upload.statusPending)).toBeInTheDocument())
+    await waitFor(() =>
+      expect(screen.getByRole('img', { name: fr.upload.statusPending })).toBeInTheDocument(),
+    )
     expect(screen.queryByText(fr.upload.photoDeveloped)).toBeNull()
     // The row is on screen before the hook has registered its listener for the tab coming back
     // (a passive effect keyed on the waiting photo): a visibilitychange dispatched in that gap
@@ -75,6 +77,6 @@ describe('the upload screen when the host publishes a waiting photo', () => {
     })
 
     await waitFor(() => expect(screen.getByText(fr.upload.photoDevelopedAway)).toBeInTheDocument())
-    expect(screen.getByText(fr.upload.statusPublished)).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: fr.upload.statusPublished })).toBeInTheDocument()
   })
 })

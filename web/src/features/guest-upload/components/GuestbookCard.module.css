@@ -1,5 +1,27 @@
 .card {
   min-width: 0;
+  /* The question's size is read from this card's width (`cqi`). */
+  container-type: inline-size;
+}
+
+/* The question the card asks, in the carton's face (spec 42). */
+.prompt {
+  margin: 0;
+  font-family: var(--font-carton);
+  font-size: var(--text-carton-date);
+  font-weight: var(--font-carton-weight);
+  font-synthesis: none;
+  line-height: var(--leading-snug);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+/* The thanks, under a heart seal: the seal over the sentence, both centred. */
+.thanks {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .help {
@@ -19,11 +41,27 @@
   font-size: var(--text-sm);
 }
 
-/* 16 px at least, or iOS zooms the page when the field takes focus. */
-.input {
+/* 16 px at least, or iOS zooms the page when the field takes focus. What the guest writes is in the
+   carton's italic on ruled lines (a rule of the accent, one to a line); `.form` outranks the primitive. */
+.form .input {
   width: 100%;
   min-height: var(--touch-min);
-  font-size: var(--text-base);
+  font-family: var(--font-carton-italic);
+  font-style: italic;
+  font-weight: 400;
+  font-size: var(--text-lg);
+  line-height: var(--leading-normal);
+  background-color: var(--surface-raised);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(1lh - 1px),
+    color-mix(in oklch, var(--accent) 25%, transparent) calc(1lh - 1px),
+    color-mix(in oklch, var(--accent) 25%, transparent) 1lh
+  );
+  background-attachment: local;
+  /* The first rule falls under the first line, not under the padding. */
+  background-origin: content-box;
 }
 
 .meta {

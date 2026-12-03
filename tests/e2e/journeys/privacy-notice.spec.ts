@@ -100,7 +100,7 @@ test('a guest reads what happens to a photo before the first one, once, and agai
   await expect(changed.getByText(fr.upload.noticeRetentionNone)).toBeVisible()
   await expect(guest.getByTestId('photo-input')).toHaveCount(0)
   // The photo already sent is still listed: the notice gates sending, not looking.
-  await expect(guest.getByText(fr.upload.statusPending)).toBeVisible()
+  await expect(guest.getByRole('img', { name: fr.upload.statusPending })).toBeVisible()
 
   await changed.getByRole('button', { name: fr.upload.noticeAcknowledge }).click()
   await expect(guest.getByTestId('photo-input')).toBeAttached()

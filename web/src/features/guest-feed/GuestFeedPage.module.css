@@ -9,24 +9,33 @@
 .header {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: var(--space-2);
+  /* The title reads this width (`cqi`). */
+  container-type: inline-size;
 }
 
 .title {
-  font-size: var(--text-xl);
+  font-family: var(--font-carton);
+  font-size: var(--text-carton-date);
+  font-weight: var(--font-carton-weight);
+  font-synthesis: none;
+  line-height: var(--leading-tight);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
-.event {
-  margin: 0;
-  color: var(--text-secondary);
+.ornament {
+  align-self: center;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  justify-content: center;
+  gap: var(--space-4);
 }
 
 /* A link, not a button: it navigates. Sized to the touch floor all the same. */
@@ -102,5 +111,27 @@
 
 /* Quiet, and out of the way of the two things this header is for. */
 .notYours {
-  align-self: flex-start;
+  align-self: center;
+}
+
+/* The guest's own photograph: the seal and its word. */
+.own {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+/* An evening no longer shown: the medallion in the muted ink instead of the accent (and the title in
+   the carton's face), so that a dead end does not look like a party. */
+.gone {
+  --accent: var(--text-muted);
+}
+
+.gone > h2 {
+  font-family: var(--font-carton);
+  font-size: var(--text-xl);
+  font-weight: var(--font-carton-weight);
+  font-synthesis: none;
 }

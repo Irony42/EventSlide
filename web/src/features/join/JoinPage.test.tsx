@@ -455,3 +455,42 @@ describe('JoinPage: the first name taken from the invitation (spec 30, section 9
     expect(screen.getByLabelText(/Votre prénom/)).toHaveValue('')
   })
 })
+
+describe('JoinPage, the carton (spec 42)', () => {
+  const welcomed = async (event: Parameters<typeof aPublicEvent>[0]) => {
+    const api = fakeApi({ join: vi.fn(async () => aJoinResponse({ event: aPublicEvent(event) })) })
+    renderJoin('/join/H7K2QM', api)
+    return screen.findByRole('heading', { name: fr.join.welcome('Kermesse') })
+  }
+
+  it('draws no date when the host gave no start', async () => {
+    await welcomed({ name: 'Kermesse' })
+
+    expect(document.querySelector('[class*="date"]')).toBeNull()
+  })
+
+  it('draws the day of the start when there is one, in the reader’s language', async () => {
+    await welcomed({ name: 'Kermesse', startsAt: '2026-12-13T19:00:00Z' })
+
+    expect(document.querySelector('[class*="date"]')).toHaveTextContent(/décembre 2026/)
+  })
+
+  it('reads the title as it always was and draws the eyebrow and the name apart from it', async () => {
+    const heading = await welcomed({ name: 'Kermesse' })
+
+    expect(heading).toHaveTextContent(fr.join.welcome('Kermesse'))
+    const drawn = document.querySelector('[aria-hidden="true"] > p')
+    expect(drawn).toHaveTextContent(fr.carton.eyebrowWelcome)
+    expect(drawn?.parentElement).toHaveTextContent('Kermesse')
+  })
+
+  it('draws the host’s logo in the medallion, named, and the initials otherwise', async () => {
+    const logoUrl = `/api/events/kermesse/logo/${'a'.repeat(64)}`
+    await welcomed({ name: 'Kermesse', brand: { logoUrl, welcomeMessage: null } })
+
+    expect(screen.getByRole('img', { name: fr.join.logoAlt('Kermesse') })).toHaveAttribute(
+      'src',
+      logoUrl,
+    )
+  })
+})

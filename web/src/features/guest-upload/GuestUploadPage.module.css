@@ -11,23 +11,31 @@
 }
 
 .header {
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  text-align: center;
   gap: var(--space-2);
+  /* The carton's type sizes read this width (`cqi`). */
+  container-type: inline-size;
 }
 
 .title {
-  /* The event's name in the display face, at the size of a magazine cover (ADR 0010). */
-  font-family: var(--font-display);
-  font-size: var(--text-display);
+  /* The event's name in the carton's face, under its eyebrow (spec 42, ADR 0024). */
+  font-family: var(--font-carton);
+  font-size: var(--text-carton-title);
   line-height: var(--leading-tight);
-  font-weight: var(--font-display-weight);
+  font-weight: var(--font-carton-weight);
   font-synthesis: none;
-  letter-spacing: var(--tracking-tight);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .intro {
   color: var(--text-secondary);
+  text-align: center;
 }
 
 .signature {
@@ -126,14 +134,25 @@
   gap: var(--space-2);
   padding-block: var(--space-2);
   text-align: center;
+  /* The title's size is read from this section's width (`cqi`). */
+  container-type: inline-size;
+}
+
+.endedSeal {
+  display: flex;
+  justify-content: center;
 }
 
 .endedTitle {
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
+  font-family: var(--font-carton);
+  font-size: var(--text-carton-date);
   line-height: var(--leading-tight);
-  font-weight: var(--font-display-weight);
+  font-weight: var(--font-carton-weight);
   font-synthesis: none;
+}
+
+.endedOrnament {
+  align-self: center;
 }
 
 .endedBody {
@@ -217,7 +236,7 @@
  * of the header and not as a second primary action.
  */
 .noticeLink {
-  align-self: flex-start;
+  align-self: center;
 }
 
 /**
@@ -231,7 +250,7 @@
 .header > .noticeLink {
   max-inline-size: 100%;
   white-space: normal;
-  text-align: start;
+  text-align: center;
   line-height: var(--leading-snug);
   padding-block: var(--space-2);
 }

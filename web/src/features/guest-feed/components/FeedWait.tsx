@@ -1,4 +1,4 @@
-import { EmptyState } from '../../../design-system/components/EmptyState'
+import { Eyebrow } from '../../../design-system/components/Eyebrow'
 import type { RevealDto } from '../../../lib/api/dto'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { useRevealWhen } from '../../../lib/useRevealWhen'
@@ -33,12 +33,16 @@ export function FeedWait({ reveal, offsetMs }: FeedWaitProps) {
         ? text.reveal.guestSoon
         : text.reveal.guestLeft(when.left.hours, when.left.minutes)
   return (
-    <EmptyState as="h2" title={title} description={text.reveal.feedHint} data-testid="feed-reveal">
+    <section className={styles['wait']} data-testid="feed-reveal">
+      {/* The carton's head (spec 42): the evening's mode as the eyebrow, the hour in its face. */}
+      <Eyebrow>{text.reveal.title}</Eyebrow>
+      <h2 className={styles['title']}>{title}</h2>
+      <p className={styles['hint']}>{text.reveal.feedHint}</p>
       {left === null ? null : (
         <p className={styles['left']} data-testid="feed-reveal-left">
           {left}
         </p>
       )}
-    </EmptyState>
+    </section>
   )
 }
