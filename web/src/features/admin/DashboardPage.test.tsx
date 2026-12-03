@@ -1,6 +1,6 @@
 import { DEFAULT_EVENT_THEME } from '../../design-system/eventTheme'
 import { describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DashboardPage } from './DashboardPage'
 import { ApiError } from '../../lib/http'
@@ -8,6 +8,7 @@ import { formatBytes } from '../../lib/format'
 import { fr } from '../../lib/i18n/fr'
 import {
   aClientLimits,
+  anEventDto,
   anAbout,
   fakeApi,
   renderWithProviders,
@@ -429,5 +430,85 @@ describe('DashboardPage: a client’s limits', () => {
 
     expect(await screen.findByText(fr.admin.eventsEmpty)).toBeVisible()
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  describe('the carton on the list (spec 42)', () => {
+    /** The selector `tokens.css` uses to re-skin the whole page when an ambiance is on it. */
+    const pageWears = (ambiance: string) =>
+      document.documentElement.matches(
+        `:root:has(:where([data-event-ambiance="${ambiance}"]:not([data-template-preview])))`,
+      )
+    const AMBIANCES = ['guinguette', 'riviera', 'champs', 'bivouac', 'cabaret', 'noces'] as const
+
+    it('dresses each card in its own ambiance as a preview, and leaves the page in its root look', async () => {
+      const api = fakeApi({
+        listEvents: vi.fn(async () => ({
+          items: [
+            aSummary({
+              name: 'Soirée Riviera',
+              theme: { ...DEFAULT_EVENT_THEME, ambiance: 'riviera' },
+              startsAt: '2026-07-04T18:00:00.000Z',
+            }),
+            aSummary({
+              id: 'event-2',
+              slug: 'gala',
+              name: 'Gala Cabaret',
+              theme: { ...DEFAULT_EVENT_THEME, ambiance: 'cabaret' },
+            }),
+          ],
+        })),
+      })
+
+      const { container } = renderDashboard(api)
+
+      const first = await screen.findByRole('region', { name: 'Soirée Riviera' })
+      const second = screen.getByRole('region', { name: 'Gala Cabaret' })
+      expect(first).toHaveAttribute('data-event-ambiance', 'riviera')
+      expect(second).toHaveAttribute('data-event-ambiance', 'cabaret')
+      // A preview: without this marker `tokens.css` and `base.css` would re-skin the whole page.
+      expect(first).toHaveAttribute('data-template-preview')
+      expect(second).toHaveAttribute('data-template-preview')
+      for (const ambiance of AMBIANCES) expect(pageWears(ambiance)).toBe(false)
+      expect(
+        container.querySelector('[data-event-ambiance]:not([data-template-preview])'),
+      ).toBeNull()
+      // No photograph under a card.
+      expect(container.querySelector('[data-venue-ground]')).toBeNull()
+    })
+
+    it('says the day over the name only when the start is known', async () => {
+      const api = fakeApi({
+        listEvents: vi.fn(async () => ({
+          items: [
+            aSummary({ startsAt: '2026-07-04T18:00:00.000Z' }),
+            aSummary({ id: 'event-2', slug: 'gala', name: 'Gala annuel' }),
+          ],
+        })),
+      })
+
+      renderDashboard(api)
+
+      const dated = await screen.findByRole('region', { name: 'Camille & Sacha' })
+      const undated = screen.getByRole('region', { name: 'Gala annuel' })
+      expect(dated.querySelector('#event-day-event-1')).toHaveTextContent(/2026/)
+      expect(undated.querySelector('#event-day-event-2')).toBeNull()
+      // The medallion is decoration: the name is read once, from the link.
+      expect(within(dated).getByRole('heading', { level: 2 })).toHaveTextContent('Camille & Sacha')
+    })
+
+    it('keeps the page in the ambiance of the only evening, and its card agrees', async () => {
+      const theme = { ...DEFAULT_EVENT_THEME, ambiance: 'riviera' } as const
+      const base = anEventDto()
+      const api = fakeApi({
+        listEvents: vi.fn(async () => ({ items: [aSummary({ theme })] })),
+        getEvent: vi.fn(async () => anEventDto({ settings: { ...base.settings, theme } })),
+      })
+
+      renderDashboard(api)
+
+      const card = await screen.findByRole('region', { name: 'Camille & Sacha' })
+      await waitFor(() => expect(pageWears('riviera')).toBe(true))
+      expect(card).toHaveAttribute('data-event-ambiance', 'riviera')
+    })
   })
 })

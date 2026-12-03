@@ -2,10 +2,16 @@ import { Link } from 'react-router-dom'
 import { Badge } from '../../design-system/components/Badge'
 import { Button } from '../../design-system/components/Button'
 import { Card } from '../../design-system/components/Card'
+import { Eyebrow } from '../../design-system/components/Eyebrow'
+import { Medallion } from '../../design-system/components/Medallion'
+import { themeSurfaceProps } from '../../design-system/eventTheme'
 import { Logo } from '../../design-system/components/Logo'
 import { EmptyState } from '../../design-system/components/EmptyState'
 import { VisuallyHidden } from '../../design-system/components/VisuallyHidden'
-import { useTranslations } from '../../lib/i18n/useTranslations'
+import { formatDay } from '../../lib/format'
+import type { Locale } from '../../lib/i18n/locale'
+import { initialsOf } from '../../lib/initials'
+import { useLocale, useTranslations } from '../../lib/i18n/useTranslations'
 import { Async } from '../../design-system/components/Async'
 import { EventStatusBadge } from './components/EventStatusBadge'
 import { CeilingBanner } from './components/CeilingBanner'
@@ -30,6 +36,7 @@ const CLIENT_SPACE_PATH = '/admin/client'
 /** Surface: the host's laptop. The first screen a new host sees after signing in. */
 export function DashboardPage() {
   const t = useTranslations()
+  const { locale } = useLocale()
   const events = useEventList()
   // The caller's own clients and their ceilings; empty on a box with no client space, in which
   // case nothing below renders and the page is what it always was.
@@ -100,14 +107,11 @@ export function DashboardPage() {
               {list.map((event) => (
                 <li key={event.id}>
                   <Card
-                    title={
-                      // The card itself is never clickable — 1.0's tile was a
-                      // `div role="button"` with a nested button inside it. The name is
-                      // the link, so it has an address and answers the keyboard.
-                      <Link className={styles['eventLink']} to={`/admin/events/${event.slug}`}>
-                        {event.name}
-                      </Link>
-                    }
+                    {...themeSurfaceProps(event.theme, 'guest', { preview: true })}
+                    data-template-preview="guest"
+                    className={styles['eventCard']}
+                    role="region"
+                    aria-labelledby={`event-name-${event.id}`}
                     footer={
                       <>
                         {allowsModeration(event.status) ? (
@@ -180,6 +184,22 @@ export function DashboardPage() {
                       </>
                     }
                   >
+                    <div className={styles['identity']}>
+                      <Medallion size="sm" initials={initialsOf(event.name)} />
+                      {startOf(event.startsAt, locale) === null ? null : (
+                        <Eyebrow id={`event-day-${event.id}`}>
+                          {startOf(event.startsAt, locale)}
+                        </Eyebrow>
+                      )}
+                      {/* The card itself is never clickable — 1.0's tile was a `div role="button"` with a
+                        nested button inside it. The name is the link, so it has an address and answers
+                        the keyboard. */}
+                      <h2 id={`event-name-${event.id}`} className={styles['eventName']}>
+                        <Link className={styles['eventLink']} to={`/admin/events/${event.slug}`}>
+                          {event.name}
+                        </Link>
+                      </h2>
+                    </div>
                     <div className={styles['facts']}>
                       <EventStatusBadge status={event.status} />
                       <span>{t.admin.photos(event.photoCount)}</span>
@@ -226,3 +246,7 @@ function SingleEventAmbiance({ slug }: { readonly slug: string }) {
     />
   )
 }
+
+/** The printed day of an evening, or `null` when the host gave no start (the carton never says the place). */
+const startOf = (startsAt: string | undefined, locale: Locale): string | null =>
+  startsAt === undefined ? null : formatDay(startsAt, locale)
