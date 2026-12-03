@@ -812,8 +812,12 @@ describe('InvitationsPage', () => {
       expect(await screen.findByRole('form', { name: text.formTitle })).toBeVisible()
       expect(screen.getByRole('heading', { level: 2, name: text.lookTitle })).toBeVisible()
       expect(await door(asked.title)).toHaveAccessibleDescription('')
-      expect(screen.getByRole('button', { name: new RegExp(asked.title) })).toHaveTextContent(
-        asked.stateOff,
+      // The door renders while the RSVP settings still load ("Réponses des invités…"): wait
+      // for the state rather than reading it at once, which raced on a loaded CI runner.
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: new RegExp(asked.title) })).toHaveTextContent(
+          asked.stateOff,
+        ),
       )
       expect(
         screen.getByRole('button', { name: new RegExp(text.sharePanelTitle) }),

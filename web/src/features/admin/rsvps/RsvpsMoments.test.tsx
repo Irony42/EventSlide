@@ -119,7 +119,7 @@ describe('the replies page, with moments', () => {
     expect(
       await screen.findByText(line(DINNER.label, '2 personnes', '3 personnes')),
     ).toBeInTheDocument()
-    expect(screen.getByText(line(BRUNCH.label, '0 personnes', null))).toBeInTheDocument()
+    expect(screen.getByText(line(BRUNCH.label, '0 personne', null))).toBeInTheDocument()
   })
 
   it('tells the caterer the people at each moment', async () => {

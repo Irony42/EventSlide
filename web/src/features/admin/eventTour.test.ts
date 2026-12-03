@@ -32,7 +32,7 @@ describe('eventTourSteps', () => {
     const [welcome] = eventTourSteps(facts(), fr)
 
     expect(welcome?.title).toBe(fr.admin.tourWelcomeTitle)
-    expect(welcome?.body).toContain('« Camille & Sacha »')
+    expect(welcome?.body).toContain('« Camille & Sacha »')
     expect(welcome?.targets).toEqual([])
   })
 

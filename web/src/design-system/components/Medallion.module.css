@@ -32,3 +32,23 @@
 .logoSm {
   max-block-size: 3rem;
 }
+
+/*
+ * The heart of an evening that is over (front audit, leftovers): one outline in the line weight of the
+ * Ornament's rule, never filled, in the accent. A hairline whatever the glyph's size, so on a wall it
+ * stays the same fine stroke as the rules beside it rather than the icon set's 1.75.
+ */
+.ring[data-icon='heart'] {
+  inline-size: 6rem;
+  block-size: 6rem;
+}
+
+.ring[data-icon='heart'] svg {
+  inline-size: 3rem;
+  block-size: 3rem;
+  stroke-width: 1px;
+}
+
+.ring[data-icon='heart'] svg path {
+  vector-effect: non-scaling-stroke;
+}

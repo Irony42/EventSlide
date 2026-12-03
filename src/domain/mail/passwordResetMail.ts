@@ -49,10 +49,10 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
         '',
         'La réinitialisation du mot de passe du compte EventSlide associé à cette adresse a été demandée.',
         '',
-        `Pour choisir un nouveau mot de passe, ouvrez ce lien dans les ${minutes} minutes qui viennent. Il ne peut servir qu'une seule fois :`,
+        `Pour choisir un nouveau mot de passe, ouvrez ce lien dans les ${minutes} minutes qui viennent. Il ne peut servir qu'une seule fois\u00a0:`,
       ].join('\n'),
       after: [
-        "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe actuel reste valable, et personne ne peut le changer sans ce lien.",
+        "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe actuel reste valable, et personne ne peut le changer sans ce lien.",
         '',
         'EventSlide',
       ].join('\n'),

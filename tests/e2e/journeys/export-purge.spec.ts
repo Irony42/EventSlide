@@ -88,7 +88,7 @@ test('a host closes the evening, prepares the archive, downloads it, and its man
 
   // --- The real worker writes it, re-reads it and seals it.
   await band.getByRole('button', { name: fr.exportPurge.prepare }).click()
-  await expect(band.getByText(/Archive prête :/)).toBeVisible(ARCHIVE_READY)
+  await expect(band.getByText(/Archive prête\s:/)).toBeVisible(ARCHIVE_READY)
   // Ready is not sent: the button still says what to do first.
   await expect(host.getByText(fr.exportPurge.needsDownload)).toBeVisible()
   const shown = (await band.getByText(/^[0-9a-f]{64}$/).textContent()) ?? ''
@@ -144,7 +144,7 @@ test('a guest erases what they sent: the archive is withdrawn and no longer offe
   expect(await hasNoHorizontalScroll(host)).toBe(true)
 
   await band.getByRole('button', { name: fr.exportPurge.prepare }).click()
-  await expect(band.getByText(/Archive prête :/)).toBeVisible(ARCHIVE_READY)
+  await expect(band.getByText(/Archive prête\s:/)).toBeVisible(ARCHIVE_READY)
   expect(await hasNoHorizontalScroll(host)).toBe(true)
   await testInfo.attach('band-ready-375px', {
     body: await band.screenshot(),

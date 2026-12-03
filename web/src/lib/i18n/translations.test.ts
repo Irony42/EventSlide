@@ -11,7 +11,7 @@ import {
   withFrenchFallback,
   type UiText,
 } from './translations'
-import { walkTable } from './testing/walkTable'
+import { walkTable, type Rendered } from './testing/walkTable'
 
 /** Every section of the table, read off the source of truth rather than listed here. */
 const SECTIONS = Object.keys(fr) as readonly (keyof typeof fr)[]
@@ -134,33 +134,28 @@ describe('the scope', () => {
     // `percent(80)` is "80 %" in French and in German for reasons that have nothing to
     // do with whether anybody translated anything.
     //
-    // Each table is walked once and cut into sections once: seven languages make forty-two
-    // pairs, and walking both tables again for every pair and section ran past the timeout.
-    const bySection = new Map(
-      SUPPORTED_LOCALES.map((locale) => {
-        const plain = walkTable(TRANSLATIONS[locale]).filter(({ path }) => !path.includes('('))
-        return [
-          locale,
-          new Map(
-            SECTIONS.map((section) => [
-              section,
-              plain.filter(({ path }) => path.startsWith(`${section}.`)),
-            ]),
-          ),
-        ] as const
+    // Each table is walked once (`LOCALISED`) and split by section once: walking it again
+    // for every pair and every section put this test at its 10 s limit on CI.
+    const sentences = new Map(
+      LOCALISED.map(([locale, rendered]) => {
+        const bySection = new Map<string, Rendered[]>()
+        for (const entry of rendered) {
+          if (entry.path.includes('(')) continue
+          const section = entry.path.split('.')[0] ?? ''
+          bySection.set(section, [...(bySection.get(section) ?? []), entry])
+        }
+        return [locale, bySection] as const
       }),
     )
-    const sentences = (
-      locale: (typeof SUPPORTED_LOCALES)[number],
-      section: (typeof SECTIONS)[number],
-    ) => bySection.get(locale)?.get(section) ?? []
+    const sectionOf = (locale: Locale, section: string): readonly Rendered[] =>
+      sentences.get(locale)?.get(section) ?? []
 
     for (const locale of SUPPORTED_LOCALES) {
       for (const other of SUPPORTED_LOCALES) {
         if (other === locale) continue
         for (const section of SECTIONS) {
-          const theirs = sentences(other, section)
-          const ours = sentences(locale, section)
+          const theirs = sectionOf(other, section)
+          const ours = sectionOf(locale, section)
           const identical = ours.filter((entry, index) => entry.text === theirs[index]?.text)
           // Not zero: "Collage", "Polaroid", "Notifications" and "Optional" are the same
           // word in more than one of the seven. Measured across the twenty pairs of the first five, the worst

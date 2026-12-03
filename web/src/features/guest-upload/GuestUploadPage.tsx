@@ -186,6 +186,7 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
     setParticipate,
     caption,
     setCaption,
+    captionSpent,
     highlighted,
   } = useUploadScreen({ slug, event, privacyNotice })
   // Before the signed-out branch: the erased guest is signed out too, and the sentence for that
@@ -274,7 +275,12 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
             the default event and nothing on the page would have shown it. */}
         {/* The carton's eyebrow over the name (spec 42): drawn only, the heading keeps its name. */}
         <div aria-hidden="true">
-          <Eyebrow>{t.carton.eyebrowTonight}</Eyebrow>
+          {/* "Ce soir" is false once the host has closed the evening: the eyebrow says what is true. */}
+          <Eyebrow>
+            {mine.acceptingUploads || mine.unavailable
+              ? t.carton.eyebrowTonight
+              : t.carton.sealClosed}
+          </Eyebrow>
         </div>
         <h1 className={styles['title']}>{event.name}</h1>
         {/* From the notice rather than written once: "after approval" is false on an
@@ -311,8 +317,8 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
         {/* What the room is looking at, on a page of its own: a list that grows all evening
             would push the controls below off the bottom of the phone. */}
         {/* Not once the server has stopped serving the gallery: the link would lead to a
-            page that can only say so. A closed or archived evening keeps it, because a
-            closed one still has its wall and an archived one's feed explains itself. */}
+            page that can only say so. A closed evening keeps it, even for a guest who sent
+            nothing and only came to look: its feed has its own empty state. */}
         {mine.unavailable ? null : (
           <div>
             {/* Still a link while photos are on their way (INV-1), and still focusable, so a keyboard or
@@ -503,7 +509,10 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
             />
           ) : null}
           {/* A closed evening has no "no photo selected": only what was already sent stays listed. */}
-          {mine.acceptingUploads || mine.unavailable || queue.items.length > 0 ? (
+          {/* Nor above the privacy notice while the queue is empty: "no photo selected" over "Bon à savoir"
+              says nothing the notice's own button does not. */}
+          {(mine.acceptingUploads || mine.unavailable || queue.items.length > 0) &&
+          !(gated && notice.state !== null && queue.items.length === 0) ? (
             <UploadQueue
               items={queue.items}
               batch={queue.batch}
@@ -654,24 +663,29 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
                 captions={event.allowCaptions}
                 caption={caption}
                 onCaptionChange={setCaption}
+                captionSpent={captionSpent}
                 clips={event.allowClips && !roll.empty}
                 clip={clip}
                 limits={{ maxBytes: event.maxClipBytes, maxSeconds: event.maxClipSeconds }}
               />
               {participateBox}
-              <Button
-                ref={sendButton}
-                variant="primary"
-                size="lg"
-                block
-                loading={queue.sending}
-                disabled={queue.sendableCount === 0}
-                onClick={sendBatch}
-              >
-                {queue.sendableCount === 0
-                  ? t.upload.send
-                  : t.upload.sendCount(queue.sendableCount)}
-              </Button>
+              {/* A video in hand has its own "Envoyer la vidéo": a second, greyed "Envoyer" beside it
+                  would be a guess about which one does what. Photos chosen as well bring this one back. */}
+              {queue.items.length === 0 && clip.stage !== 'idle' ? null : (
+                <Button
+                  ref={sendButton}
+                  variant="primary"
+                  size="lg"
+                  block
+                  loading={queue.sending}
+                  disabled={queue.sendableCount === 0}
+                  onClick={sendBatch}
+                >
+                  {queue.sendableCount === 0
+                    ? t.upload.send
+                    : t.upload.sendCount(queue.sendableCount)}
+                </Button>
+              )}
               {/*
               Said once, under the button, rather than on every row of the checklist: the
               guest has just chosen a prompt and is about to send, and this is the moment a

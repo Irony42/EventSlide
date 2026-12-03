@@ -448,7 +448,7 @@ function Replies({
                   <span className={styles['tileValue']}>{noReply.households}</span>
                   <span className={styles['tileDetail']}>
                     {text.tileNoReplyDetail(
-                      `${noReply.households} ${plural(noReply.households, { one: text.household.one, other: text.household.other })}`,
+                      `${noReply.households} ${plural(noReply.households, text.household)}`,
                       noReply.places,
                     )}
                   </span>

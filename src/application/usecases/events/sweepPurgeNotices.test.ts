@@ -97,7 +97,7 @@ describe('makeSweepPurgeNotices', () => {
     await world.sweep()
 
     const [mail] = world.mailer.sent
-    expect(mail?.subject).toBe('Votre album « Camille et Sacha » sera supprimé le 15 décembre 2026')
+    expect(mail?.subject).toBe('Votre album « Camille et Sacha » sera supprimé le 15 décembre 2026')
     expect(mail?.text).toContain('https://photos.example.com/admin/events/evt-wedding')
   })
 
