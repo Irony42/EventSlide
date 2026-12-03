@@ -1,6 +1,6 @@
 import type { RsvpMomentDto } from '../api/dto'
 import type { Locale } from '../i18n/locale'
-import { hourLabel, itineraryHref, type InviteWhen } from './inviteTexts'
+import { hourLabel, itineraryHref, withFrenchFirst, type InviteWhen } from './inviteTexts'
 
 /**
  * The programme of an invitation (spec 33): its moments, in the host's order, with the day, the
@@ -41,13 +41,17 @@ const firstDayOf = (when: InviteWhen): number => {
   return Date.UTC(part('year'), part('month') - 1, part('day'))
 }
 
+/** The day of a moment, « 1er » for the first of a month in French like every other date of the invitation. */
 const dayOf = (firstDay: number, offset: number, lang: Locale): string =>
-  new Intl.DateTimeFormat(lang, {
-    timeZone: 'UTC',
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  }).format(new Date(firstDay + offset * DAY_MS + DAY_MS / 2))
+  withFrenchFirst(
+    new Intl.DateTimeFormat(lang, {
+      timeZone: 'UTC',
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    }).format(new Date(firstDay + offset * DAY_MS + DAY_MS / 2)),
+    lang,
+  )
 
 /** `HH:MM` said the way the invitation's language says an hour. */
 const timeOf = (time: string, lang: Locale): string => {
