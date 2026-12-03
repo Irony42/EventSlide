@@ -108,24 +108,6 @@
   position: static;
 }
 
-/**
- * The missions panel sits at the top-start, over the corner the wall does not otherwise spend. The scene
- * starts below it (its measured height, `--wall-missions-height`, plus the gap), so the layouts shrink
- * vertically and stay centred instead of giving up a full-height column to a panel that fills a corner.
- * A card stacked in the same column is part of the measured box, so the spotlight's own reservation
- * for a top-start card is dropped.
- */
-.wall[data-wall-chrome~='missions'] {
-  --wall-missions-reserve: calc(
-    var(--wall-safe) + var(--wall-missions-height, 0px) + var(--space-4)
-  );
-}
-
-.wall[data-wall-chrome~='missions'][data-wall-chrome~='corner'][data-wall-join-corner='top-start'] {
-  --wall-chrome-inline-start: 0px;
-  --wall-chrome-caption-start: 0px;
-}
-
 .wall[data-wall-chrome~='top'] {
   --wall-chrome-block-start: calc(var(--wall-challenge-height) + var(--space-4));
 }
@@ -280,9 +262,6 @@
 .scene {
   position: absolute;
   inset: 0;
-  /* Where the missions panel ends, while it is up (front audit): the photograph is laid out below it,
-     never under it. Zero the rest of the time, so a wall with no mission is the wall it was. */
-  inset-block-start: var(--wall-missions-reserve, 0px);
   opacity: 1;
   transition: opacity calc(var(--wall-transition, var(--duration-slow)) / 2) var(--ease-in-out);
 }
