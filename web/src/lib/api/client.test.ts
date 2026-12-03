@@ -575,18 +575,6 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.retractPreparation(SLUG, 'invitations'),
   },
   {
-    name: 'dismissPreparation',
-    verb: 'put',
-    path: `/api/events/${SLUG}/preparation/dismiss`,
-    invoke: (client) => client.dismissPreparation(SLUG),
-  },
-  {
-    name: 'reopenPreparation',
-    verb: 'del',
-    path: `/api/events/${SLUG}/preparation/dismiss`,
-    invoke: (client) => client.reopenPreparation(SLUG),
-  },
-  {
     name: 'startTestSession',
     verb: 'post',
     path: `/api/events/${SLUG}/preparation/test`,

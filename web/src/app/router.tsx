@@ -86,6 +86,9 @@ const panelPage = (section: PanelSection): ReactNode => <EventSectionPage sectio
 const WallRemotePage = lazy(async () => ({
   default: (await import('./remote/WallRemotePage')).WallRemotePage,
 }))
+const EventBeforePage = lazy(async () => ({
+  default: (await import('../features/admin/eventLayout/EventBeforePage')).EventBeforePage,
+}))
 const EventMomentPage = lazy(async () => ({
   default: (await import('../features/admin/eventLayout/EventMomentPage')).EventMomentPage,
 }))
@@ -589,7 +592,7 @@ export function AppRoutes() {
                 <Route path="/admin/events/:slug" element={titled('event', <EventHomePage />)} />
                 <Route
                   path="/admin/events/:slug/before"
-                  element={titled('eventBefore', <EventMomentPage moment="before" />)}
+                  element={titled('eventBefore', <EventBeforePage />)}
                 />
                 <Route
                   path="/admin/events/:slug/during"

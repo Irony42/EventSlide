@@ -31,6 +31,7 @@ export type EventActionGlyph =
   | 'during'
   | 'after'
   | 'external'
+  | 'rehearsal'
 
 export interface EventActionIconProps {
   readonly glyph: EventActionGlyph
@@ -117,6 +118,8 @@ const SHAPES: Record<EventActionGlyph, string> = {
     'M8 1.8v3M8 11.2v3M1.8 8h3M11.2 8h3M3.6 3.6l2.1 2.1M10.3 10.3l2.1 2.1M3.6 12.4l2.1-2.1M10.3 5.7l2.1-2.1',
   // A heart: what is kept afterwards
   after: 'M8 13.2S2.3 9.9 2.3 6.1A2.9 2.9 0 0 1 8 4.8a2.9 2.9 0 0 1 5.7 1.3c0 3.8-5.7 7.1-5.7 7.1z',
+  // A flask: the rehearsal, an experiment before the real thing
+  rehearsal: 'M6.3 2.5h3.4M7 2.5v4.2L3.6 12.4a1 1 0 0 0 .9 1.5h7a1 1 0 0 0 .9-1.5L9 6.7V2.5M5 10h6',
   // An arrow leaving its box: a page that opens elsewhere
   external:
     'M9.5 2.5h4v4M13.5 2.5 7.5 8.5M11.5 9.5v3.2a.8.8 0 0 1-.8.8H3.3a.8.8 0 0 1-.8-.8V5.3a.8.8 0 0 1 .8-.8h3.2',

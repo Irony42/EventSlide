@@ -298,6 +298,8 @@ describe('InvitationsPage', () => {
       const frame = screen.getByRole('group', { name: text.guestPreviewLabel })
       expect(frame).toHaveTextContent('Léa fête ses 40 ans Bis')
       expect(frame.querySelector('[inert]')).not.toBeNull()
+      // Spec 42: it wears the event's look as a preview, so the host's own page is not re-skinned.
+      expect(frame.querySelector('article')).toHaveAttribute('data-template-preview')
     })
 
     it('holds the phone to its own width, so a big screen does not leave the page in a corner of it', async () => {

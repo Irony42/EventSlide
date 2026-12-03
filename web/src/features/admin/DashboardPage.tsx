@@ -78,7 +78,7 @@ export function DashboardPage() {
         empty={
           <EmptyState
             title={t.admin.eventsEmpty}
-            description={t.admin.eventsEmptyHint}
+            description={t.preparation.firstEvent.hint}
             action={
               suspended ? undefined : (
                 <Link className={styles['actionLink']} to={NEW_EVENT_PATH}>
@@ -88,14 +88,11 @@ export function DashboardPage() {
             }
           >
             {/* What a first event takes, in the order it is done: generic, so it is the same for a
-              self-hoster and for a client of a box. The test on the venue's own network is the
-              step that is skipped and regretted. */}
+              self-hoster and for a client of a box. The rehearsal is the last of the three. */}
             <ol className={styles['steps']}>
-              <li>{t.admin.emptyStepCreate}</li>
-              <li>{t.admin.emptyStepPrint}</li>
-              <li>{t.admin.emptyStepScreen}</li>
-              <li>{t.admin.emptyStepOpen}</li>
-              <li>{t.admin.emptyStepTest}</li>
+              <li>{t.preparation.firstEvent.essentials}</li>
+              <li>{t.preparation.firstEvent.invite}</li>
+              <li>{t.preparation.firstEvent.dayOf}</li>
             </ol>
           </EmptyState>
         }

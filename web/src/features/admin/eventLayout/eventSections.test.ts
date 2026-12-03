@@ -54,6 +54,7 @@ describe('eventMenu', () => {
       'appearance',
       'access',
       'print',
+      'rehearsal',
       'invitations',
       'rsvps',
       'missions',

@@ -26,4 +26,28 @@ describe('initialsOf', () => {
     expect(initialsOf('')).toBe('')
     expect(initialsOf('   ')).toBe('')
   })
+
+  it('skips a word with no letter, digit or emoji', () => {
+    expect(initialsOf('Camille & Sacha')).toBe('CS')
+    expect(initialsOf('Soirée + after')).toBe('SA')
+  })
+
+  it('takes the first letter or digit inside a word, past punctuation', () => {
+    expect(initialsOf('(Léa) « fête »')).toBe('LF')
+    expect(initialsOf("l'équipe 2024")).toBe('L2')
+  })
+
+  it('falls back to the first character for a name of only symbols, never an empty ring', () => {
+    expect(initialsOf('&&')).toBe('&')
+    expect(initialsOf('+ & -')).toBe('+')
+  })
+
+  it('keeps a whole flag, not half of it', () => {
+    expect(initialsOf('🇫🇷 France')).toBe('🇫🇷F')
+    expect(initialsOf('🇫🇷')).toBe('🇫🇷')
+  })
+
+  it('still stops at two initials once the symbol-only words are skipped', () => {
+    expect(initialsOf('& & Léa fête ses')).toBe('LF')
+  })
 })

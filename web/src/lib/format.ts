@@ -121,3 +121,25 @@ export const formatClock = (ms: number): string => {
   const seconds = Math.max(0, Math.floor(ms / 1_000))
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
+
+/** The day and the time of an evening for a heading: "sam. 14 juin, 18:00". `null` when the instant cannot be read. */
+export const formatEventStart = (iso: string, locale: Locale): string | null => {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return null
+
+  return date.toLocaleString(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+/** A day without its year, for a block advised "from" a date: "7 juin", "Jun 7" (a month named, never numerals that read backwards in English). `null` when the instant cannot be read. */
+export const formatDayMonth = (iso: string, locale: Locale): string | null => {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return null
+
+  return date.toLocaleDateString(locale, { day: 'numeric', month: 'short' })
+}
