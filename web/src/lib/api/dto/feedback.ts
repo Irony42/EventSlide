@@ -7,13 +7,7 @@
 
 /** The fixed list of occasions a published feedback may be signed with. Translated by the site, never typed. */
 export type FeedbackOccasion =
-  | 'wedding'
-  | 'birthday'
-  | 'family'
-  | 'friends'
-  | 'company'
-  | 'association'
-  | 'other'
+  'wedding' | 'birthday' | 'family' | 'friends' | 'company' | 'association' | 'other'
 
 /** 1 "Pas du tout" to 5 "Sans hésiter". */
 export type FeedbackRating = 1 | 2 | 3 | 4 | 5

@@ -1098,6 +1098,63 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.setRsvpDigest(SLUG, true),
   },
   {
+    name: 'myFeedback',
+    verb: 'get',
+    path: '/api/me/feedback',
+    invoke: (client) => client.myFeedback(),
+  },
+  {
+    name: 'submitFeedback',
+    verb: 'post',
+    path: '/api/me/feedback',
+    invoke: (client) =>
+      client.submitFeedback({
+        eventSlug: SLUG,
+        rating: 5,
+        text: 'Super',
+        publish: false,
+        signatureName: null,
+        occasion: null,
+        locale: 'fr',
+      }),
+  },
+  {
+    name: 'decideFeedbackAsk',
+    verb: 'put',
+    path: '/api/me/feedback/ask',
+    invoke: (client) => client.decideFeedbackAsk({ eventSlug: SLUG, choice: 'later' }),
+  },
+  {
+    name: 'unpublishFeedback',
+    verb: 'patch',
+    path: '/api/me/feedback',
+    invoke: (client) => client.unpublishFeedback(),
+  },
+  {
+    name: 'deleteFeedback',
+    verb: 'del',
+    path: '/api/me/feedback',
+    invoke: (client) => client.deleteFeedback(),
+  },
+  {
+    name: 'siteFeedback',
+    verb: 'get',
+    path: '/api/site/feedback',
+    invoke: (client) => client.siteFeedback(),
+  },
+  {
+    name: 'setSiteFeedbackStatus',
+    verb: 'patch',
+    path: '/api/site/feedback/f-1',
+    invoke: (client) => client.setSiteFeedbackStatus('f-1', { status: 'published' }),
+  },
+  {
+    name: 'deleteSiteFeedback',
+    verb: 'del',
+    path: '/api/site/feedback/f-1',
+    invoke: (client) => client.deleteSiteFeedback('f-1'),
+  },
+  {
     name: 'setMailPreferences',
     verb: 'put',
     path: '/api/me/mail-preferences',
