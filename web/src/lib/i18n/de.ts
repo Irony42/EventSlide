@@ -428,6 +428,10 @@ export const de: UiText = {
       'Diese Frist wird nicht akzeptiert. Geben Sie eine ganze Zahl von Tagen an.',
     'client.offboarding':
       'Die Zusammenarbeit mit diesem Kunden endet gerade: Seine Sperre lässt sich nicht aufheben.',
+    'client.purgeHeld':
+      'Bei einer Veranstaltung dieses Kunden ist die Löschung zur Beweissicherung eingefroren. Heben Sie das Einfrieren auf, bevor Sie den Kunden löschen.',
+    'client.eraseIncomplete':
+      'Das Löschen konnte nicht abgeschlossen werden. Was gelöscht ist, bleibt gelöscht, und der Kunde bleibt gesperrt: Versuchen Sie es erneut, oder die automatische Bereinigung schließt es ab.',
     unknown: 'Etwas ist schiefgelaufen. Versuchen Sie es gleich noch einmal.',
     network: 'Die Verbindung ist abgebrochen. Prüfen Sie Ihr Netz und versuchen Sie es erneut.',
     'request.invalid': 'Die gesendeten Angaben sind nicht gültig.',
@@ -3057,6 +3061,15 @@ export const de: UiText = {
     offboardingRunning:
       'Diese Zusammenarbeit endet: Die Alben werden spätestens an dem oben genannten Datum gelöscht.',
     daysNotWhole: 'Geben Sie eine ganze Zahl von Tagen an.',
+    eraseTitle: 'Endgültig löschen',
+    eraseIntro:
+      'Löscht diesen Kunden sofort mit allem, was er enthält: seine Veranstaltungen, deren Fotos, Videos und Nachrichten, seine Registrierungsanfrage, die Konten, die nur ihm gehörten, und dann den Kunden selbst. Keine Frist zum Exportieren, nichts kann wiederhergestellt werden. Eine Veranstaltung mit eingefrorener Löschung verhindert es.',
+    eraseAction: 'Endgültig löschen',
+    eraseConfirmTitle: 'Diesen Kunden mit allem, was er enthält, löschen?',
+    eraseConfirmBody:
+      'Seine Veranstaltungen, deren Fotos, Videos und Nachrichten, seine Registrierungsanfrage und die Konten, die nur ihm gehörten, werden jetzt gelöscht. Ein Konto, das auch zu einem anderen Kunden gehört, wird nur aus diesem entfernt. Dies ist endgültig.',
+    eraseTypeName: 'Geben Sie zur Bestätigung den Namen des Kunden ein',
+    erasedDone: 'Kunde gelöscht.',
     takedownNav: 'Entfernen',
     takedownTitle: 'Entfernen, ohne hinzusehen',
     takedownIntro:

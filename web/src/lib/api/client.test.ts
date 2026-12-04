@@ -1346,6 +1346,12 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.siteOffboardClient(CLIENT, 30),
   },
   {
+    name: 'siteEraseClient',
+    verb: 'post',
+    path: `/api/site/clients/${CLIENT}/erase`,
+    invoke: (client) => client.siteEraseClient(CLIENT),
+  },
+  {
     name: 'siteDisableAccount',
     verb: 'post',
     path: `/api/site/accounts/${ACCOUNT}/disable`,
@@ -1800,6 +1806,7 @@ describe('the operator’s console requests', () => {
         () => subject().siteOffboardClient(CLIENT, 30, notice),
         { graceDays: 30, notifyHost: false },
       ],
+      [() => subject().siteEraseClient(CLIENT, notice), { notifyHost: false }],
       [
         () => subject().siteTakeDownPhoto(CLIENT, 'r', { hostReason: 'x' }),
         { reason: 'r', hostReason: 'x' },

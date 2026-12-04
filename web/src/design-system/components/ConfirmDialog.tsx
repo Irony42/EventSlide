@@ -18,6 +18,8 @@ export interface ConfirmDialogProps {
   readonly confirmVariant?: 'danger' | 'primary'
   /** The confirm request is in flight: the button keeps its label and shows a spinner. */
   readonly busy?: boolean
+  /** The act is not ready to be confirmed (a name still to be typed): the confirm button is disabled. */
+  readonly confirmDisabled?: boolean
   readonly onConfirm: () => void
   readonly onCancel: () => void
   /** Fields the act asks for before it is confirmed (the operator's "Prévenir l'hôte"). */
@@ -40,6 +42,7 @@ export function ConfirmDialog({
   cancelLabel,
   confirmVariant = 'danger',
   busy = false,
+  confirmDisabled = false,
   onConfirm,
   onCancel,
   children,
@@ -61,7 +64,12 @@ export function ConfirmDialog({
           <Button ref={cancelRef} variant="secondary" onClick={onCancel}>
             {cancelLabel ?? t.app.cancel}
           </Button>
-          <Button variant={confirmVariant} loading={busy} onClick={onConfirm}>
+          <Button
+            variant={confirmVariant}
+            loading={busy}
+            disabled={confirmDisabled}
+            onClick={onConfirm}
+          >
             {confirmLabel ?? t.app.confirm}
           </Button>
         </>

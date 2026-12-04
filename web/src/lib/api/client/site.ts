@@ -224,6 +224,13 @@ export const siteApi = (transport: Transport) => ({
   ): Promise<void> =>
     transport.post(`/api/site/clients/${encode(clientId)}/offboard`, { graceDays, ...notice }),
 
+  /**
+   * `POST /api/site/clients/:clientId/erase`: the client and everything it holds deleted at once, with no window.
+   * Not undoable. `409 client.purgeHeld` while one of its events is under a purge hold.
+   */
+  siteEraseClient: (clientId: string, notice: HostNoticeArgs = {}): Promise<void> =>
+    transport.post(`/api/site/clients/${encode(clientId)}/erase`, { ...notice }),
+
   /** Into the client's account, never into an event. `pendingApproval` says an owner must agree. */
   siteInviteToClient: (
     clientId: string,

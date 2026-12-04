@@ -1034,3 +1034,140 @@ describe('a client’s page: ending its engagement', () => {
     expect(screen.queryByRole('button', { name: fr.site.offboardAction })).toBeNull()
   })
 })
+
+describe('a client’s page: deleting it for good', () => {
+  const press = async () => {
+    await heading()
+    await userEvent.click(screen.getByRole('button', { name: fr.site.eraseAction }))
+    return dialog(fr.site.eraseConfirmTitle)
+  }
+
+  const typeName = async (confirmation: HTMLElement, name = 'Atelier Alpha') =>
+    userEvent.type(within(confirmation).getByLabelText(fr.site.eraseTypeName), name)
+
+  const confirmButton = (confirmation: HTMLElement) =>
+    within(confirmation).getByRole('button', { name: fr.site.eraseAction })
+
+  it('says what goes, and confirms only once the client’s name was typed exactly', async () => {
+    const api = withClient()
+    open(api)
+
+    const confirmation = await press()
+    expect(screen.getByText(fr.site.eraseIntro)).toBeVisible()
+    expect(confirmation).toHaveAccessibleDescription(fr.site.eraseConfirmBody)
+    expect(confirmButton(confirmation)).toBeDisabled()
+    await typeName(confirmation, 'Atelier')
+    expect(confirmButton(confirmation)).toBeDisabled()
+    await typeName(confirmation, ' Alpha ')
+    expect(confirmButton(confirmation)).toBeEnabled()
+
+    await userEvent.click(within(confirmation).getByRole('button', { name: fr.app.cancel }))
+    expect(api.siteEraseClient).not.toHaveBeenCalled()
+  })
+
+  it('forgets the name typed when the question is declined', async () => {
+    open(withClient())
+
+    const first = await press()
+    await typeName(first)
+    await userEvent.click(within(first).getByRole('button', { name: fr.app.cancel }))
+    await userEvent.click(screen.getByRole('button', { name: fr.site.eraseAction }))
+    const again = await dialog(fr.site.eraseConfirmTitle)
+
+    expect(within(again).getByLabelText(fr.site.eraseTypeName)).toHaveValue('')
+    expect(confirmButton(again)).toBeDisabled()
+  })
+
+  it('asks whether to tell the client, ticked, and sends the choice and the reason', async () => {
+    const api = withClient()
+    open(api)
+
+    const confirmation = await press()
+    expect(
+      within(confirmation).getByRole('checkbox', { name: fr.site.hostNotice.notify }),
+    ).toBeChecked()
+    await userEvent.type(
+      within(confirmation).getByLabelText(fr.site.hostNotice.reason),
+      'À votre demande.',
+    )
+    await typeName(confirmation)
+    await userEvent.click(confirmButton(confirmation))
+
+    await waitFor(() =>
+      expect(api.siteEraseClient).toHaveBeenCalledWith(CLIENT_ID, {
+        hostReason: 'À votre demande.',
+      }),
+    )
+  })
+
+  it('tells nobody when the box is unticked', async () => {
+    const api = withClient()
+    open(api)
+
+    const confirmation = await press()
+    await userEvent.click(
+      within(confirmation).getByRole('checkbox', { name: fr.site.hostNotice.notify }),
+    )
+    await typeName(confirmation)
+    await userEvent.click(confirmButton(confirmation))
+
+    await waitFor(() =>
+      expect(api.siteEraseClient).toHaveBeenCalledWith(CLIENT_ID, { notifyHost: false }),
+    )
+  })
+
+  it('says so and goes back to the listing once the client is gone', async () => {
+    const api = withClient()
+    open(api)
+
+    const confirmation = await press()
+    await typeName(confirmation)
+    await userEvent.click(confirmButton(confirmation))
+
+    expect(await screen.findByText(fr.site.erasedDone)).toBeVisible()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: fr.site.clientsTitle }),
+    ).toBeVisible()
+  })
+
+  it('shows the server’s sentence when a purge hold refuses it, and stays on the page', async () => {
+    const siteEraseClient = vi
+      .fn<Api['siteEraseClient']>()
+      .mockRejectedValue(new ApiError(409, 'client.purgeHeld'))
+    open(withClient(aSiteClient(), { siteEraseClient }))
+
+    const confirmation = await press()
+    await typeName(confirmation)
+    await userEvent.click(confirmButton(confirmation))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(fr.errors['client.purgeHeld'])
+    expect(screen.getByRole('heading', { level: 1, name: 'Atelier Alpha' })).toBeVisible()
+  })
+
+  it('asks the operator to confirm themselves when the server says so, and deletes on that confirmation', async () => {
+    const siteEraseClient = vi
+      .fn<Api['siteEraseClient']>()
+      .mockRejectedValueOnce(stepUpRequired())
+      .mockResolvedValue(undefined)
+    open(withClient(aSiteClient(), { siteEraseClient }))
+
+    const confirmation = await press()
+    await typeName(confirmation)
+    await userEvent.click(confirmButton(confirmation))
+    await confirmYourself()
+
+    expect(await screen.findByText(fr.site.erasedDone)).toBeVisible()
+    expect(siteEraseClient).toHaveBeenCalledTimes(2)
+  })
+
+  it('is offered while an engagement is ending too', async () => {
+    open(
+      withClient(
+        aSiteClient({ suspendedAt: SUSPENDED_AT, purgeAfter: '2026-07-21T10:00:00.000Z' }),
+      ),
+    )
+    await heading()
+
+    expect(screen.getByRole('button', { name: fr.site.eraseAction })).toBeEnabled()
+  })
+})

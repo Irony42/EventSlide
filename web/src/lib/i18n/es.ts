@@ -421,6 +421,10 @@ export const es: UiText = {
     'client.graceInvalid': 'Este plazo no se acepta. Indique un número entero de días.',
     'client.offboarding':
       'La colaboración con este cliente está terminando: su suspensión no se puede levantar.',
+    'client.purgeHeld':
+      'Un evento de este cliente tiene la purga congelada para conservar una prueba. Levante la congelación antes de eliminar el cliente.',
+    'client.eraseIncomplete':
+      'La eliminación no pudo terminar. Lo eliminado sigue eliminado y el cliente sigue suspendido: vuelva a intentarlo, o la purga automática lo terminará.',
     unknown: 'Se ha producido un error. Inténtelo de nuevo en un momento.',
     network: 'Se ha interrumpido la conexión. Revise su red e inténtelo de nuevo.',
     'request.invalid': 'Los datos enviados no son válidos.',
@@ -3026,6 +3030,15 @@ export const es: UiText = {
     offboardingRunning:
       'Esta colaboración termina: los álbumes se eliminarán como muy tarde en la fecha indicada arriba.',
     daysNotWhole: 'Indique un número entero de días.',
+    eraseTitle: 'Eliminar definitivamente',
+    eraseIntro:
+      'Elimina ahora este cliente y todo lo que contiene: sus eventos, sus fotos, vídeos y mensajes, su solicitud de registro, las cuentas que solo le pertenecían y luego el propio cliente. Sin plazo para exportar, y no se puede recuperar nada. Un evento con la purga congelada lo impide.',
+    eraseAction: 'Eliminar definitivamente',
+    eraseConfirmTitle: '¿Eliminar este cliente y todo lo que contiene?',
+    eraseConfirmBody:
+      'Sus eventos, sus fotos, vídeos y mensajes, su solicitud de registro y las cuentas que solo le pertenecían se eliminan ahora. Una cuenta que también pertenece a otro cliente solo se retira de este. Esta acción es definitiva.',
+    eraseTypeName: 'Para confirmar, escriba el nombre del cliente',
+    erasedDone: 'Cliente eliminado.',
     takedownNav: 'Retirada',
     takedownTitle: 'Retirar sin mirar',
     takedownIntro:

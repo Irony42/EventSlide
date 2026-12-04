@@ -30,6 +30,25 @@ const renderConfirm = ({ busy = false }: { readonly busy?: boolean } = {}) => {
 }
 
 describe('ConfirmDialog', () => {
+  it('keeps the confirm button disabled while the act is not ready, and confirms nothing', async () => {
+    const onConfirm = vi.fn()
+    render(
+      <ConfirmDialog
+        open
+        title={TITLE}
+        confirmLabel="Supprimer"
+        confirmDisabled
+        onConfirm={onConfirm}
+        onCancel={vi.fn()}
+      />,
+    )
+
+    const button = screen.getByRole('button', { name: 'Supprimer' })
+    expect(button).toBeDisabled()
+    await userEvent.click(button)
+    expect(onConfirm).not.toHaveBeenCalled()
+  })
+
   it('states the consequence, not the filename', () => {
     renderConfirm()
 

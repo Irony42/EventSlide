@@ -7,6 +7,7 @@ import { ClientEvents } from './components/ClientEvents'
 import { ClientSummary } from './components/ClientSummary'
 import { InviteForm } from './components/InviteForm'
 import { OffboardCard } from './components/OffboardCard'
+import { EraseClientCard } from './components/EraseClientCard'
 import { useSiteClient } from './hooks/useSiteClient'
 import styles from './ClientPage.module.css'
 
@@ -58,6 +59,7 @@ export function ClientPage() {
           />
           <InviteForm clientId={client.id} />
           <OffboardCard client={client} onChanged={reload} />
+          <EraseClientCard client={client} />
           <ClientEvents clientId={client.id} />
           <p className={styles['more']}>
             <Link className={styles['back']} to={`/admin/site/audit?clientId=${client.id}`}>
