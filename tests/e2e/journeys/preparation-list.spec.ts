@@ -18,7 +18,12 @@ test('a draft’s list: a word given on a line’s page comes back as a tick, a 
 
   // The card leads to the line's page, where the bar names the line and the way back.
   await host.locator('[data-tour="now"]').getByRole('link', { name: 'Continuer' }).click()
-  await host.waitForURL(/\/admin\/events\/noces-de-perle\/settings$/)
+  await host.waitForURL(/\/admin\/events\/noces-de-perle\/settings#schedule$/)
+  // The date is the page's last section: the host lands on it, open, rather than at the top.
+  const scheduleToggle = host.getByRole('button', { name: 'Horaires et conservation' })
+  await expect(scheduleToggle).toHaveAttribute('aria-expanded', 'true')
+  await expect(scheduleToggle).toBeInViewport()
+  await expect(scheduleToggle).toBeFocused()
   const bar = host.getByTestId('prepare-bar')
   await expect(bar).toContainText('0 sur 6')
 

@@ -253,7 +253,7 @@ describe('EventPage', () => {
     // The owner's short card (spec 41): the next step leads to its page, the other lines each to theirs.
     expect(
       await within(now).findByRole('link', { name: new RegExp(`^${fr.preparation.continue}`) }),
-    ).toHaveAttribute('href', '/admin/events/camille-et-sacha/settings')
+    ).toHaveAttribute('href', '/admin/events/camille-et-sacha/settings#schedule')
     expect(
       within(now).getByRole('link', { name: fr.preparation.lines.invitations }),
     ).toHaveAttribute('href', '/admin/events/camille-et-sacha/invitations')
@@ -1034,7 +1034,11 @@ describe('EventPage, what is armed to happen by itself', () => {
     })
     const toSettings = screen
       .getAllByRole('link')
-      .filter((link) => link.getAttribute('href') === '/admin/events/camille-et-sacha/settings')
+      // The page, whichever section the link opens (the date's line names `#schedule`).
+      .filter(
+        (link) =>
+          link.getAttribute('href')?.split('#')[0] === '/admin/events/camille-et-sacha/settings',
+      )
       .map((link) => link.textContent)
     expect(toSettings).toHaveLength(5)
     expect(new Set(toSettings).size).toBe(toSettings.length)

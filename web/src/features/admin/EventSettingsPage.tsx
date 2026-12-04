@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { HostBreadcrumb } from '../../app/HostBreadcrumb'
 import { useSharedReplace } from '../../app/eventChrome'
@@ -258,6 +258,17 @@ function SettingsSections({ event, error, reload, replace }: SettingsSectionsPro
   const [openSection, setOpenSection] = useState<SectionId | null>(
     isSection(fromHash) ? fromHash : 'guests',
   )
+  // The section the address named on arrival (the preparation list's "Choisir la date" is
+  // `#schedule`, the last one): taken once, so opening another section later does not scroll.
+  const [arrivedOn] = useState<SectionId | null>(isSection(fromHash) ? fromHash : null)
+  useEffect(() => {
+    if (arrivedOn === null) return
+    const section = document.getElementById(arrivedOn)
+    // Focus first, so a screen reader reads on from the section's heading, then the scroll,
+    // instant: the host arrives there rather than watching the page go by.
+    section?.querySelector('button')?.focus({ preventScroll: true })
+    section?.scrollIntoView?.({ block: 'start' })
+  }, [arrivedOn])
   const [confirmingOpen, setConfirmingOpen] = useState(false)
   const [confirmingAuto, setConfirmingAuto] = useState(false)
   const [confirmingReveal, setConfirmingReveal] = useState(false)

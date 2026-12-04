@@ -31,5 +31,5 @@ test('a new draft shows its next step and the other lines, leads to the step’s
   )
 
   await card.getByRole('link', { name: 'Continuer' }).click()
-  await host.waitForURL(/\/admin\/events\/noces-de-saphir\/settings$/)
+  await host.waitForURL(/\/admin\/events\/noces-de-saphir\/settings#schedule$/)
 })

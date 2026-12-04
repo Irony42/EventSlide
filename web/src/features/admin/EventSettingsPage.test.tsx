@@ -1301,6 +1301,38 @@ describe('the sections of the page', () => {
     expect(toggle(fr.admin.settingsPage.guests)).toHaveAttribute('aria-expanded', 'false')
   })
 
+  describe('arriving on a named section', () => {
+    // jsdom has no layout and no `scrollIntoView`: a fake that records what it was asked, and for.
+    const scrollIntoView = vi.fn()
+    beforeEach(() => {
+      scrollIntoView.mockClear()
+      Element.prototype.scrollIntoView = scrollIntoView as unknown as Element['scrollIntoView']
+    })
+    afterEach(() => {
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+    })
+
+    it('brings the section the address names into view, its heading focused', async () => {
+      renderPage(fakeApi(), 'schedule')
+
+      const heading = await screen.findByRole('button', { name: fr.admin.settingsPage.schedule })
+      await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1))
+      expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById('schedule'))
+      expect(heading).toHaveFocus()
+    })
+
+    it('does not scroll when the address names no section, nor when another one is opened', async () => {
+      renderPage(fakeApi())
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: fr.admin.settingsPage.schedule }),
+      )
+
+      expect(toggle(fr.admin.settingsPage.schedule)).toHaveAttribute('aria-expanded', 'true')
+      expect(scrollIntoView).not.toHaveBeenCalled()
+    })
+  })
+
   it('opens on the guests when the address names no section it knows', async () => {
     renderPage(fakeApi(), 'nowhere')
 
