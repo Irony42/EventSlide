@@ -95,7 +95,7 @@ to the event. They follow the event's moderation like any other photo. It needs 
 person who runs the server and is off until then: see [docs/TELEGRAM.md](docs/TELEGRAM.md).
 
 <p align="center">
-  <img src="docs/images/telegram-panel.jpg" width="60%" alt="The Telegram group panel on the event page: the bot to add, the command to send in the group, and the linked group with its photo count">
+  <img src="docs/images/telegram-panel.jpg" width="60%" alt="The Telegram group page of an event: the bot to add, the command to send in the group, and the linked group with its photo count">
 </p>
 
 **For you, the host**: nothing reaches the screen until you approve it, from a laptop
