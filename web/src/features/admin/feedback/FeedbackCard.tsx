@@ -76,24 +76,26 @@ export function FeedbackCard({ eventSlug }: FeedbackCardProps) {
           <Link className={styles['give']} to="/admin/feedback">
             {t.feedback.cardGive}
           </Link>
-          <Button
-            variant="ghost"
-            size="sm"
-            loading={decide.isPending('later')}
-            disabled={decide.busy}
-            onClick={() => choose('later')}
-          >
-            {t.feedback.cardLater}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            loading={decide.isPending('never')}
-            disabled={decide.busy}
-            onClick={() => choose('never')}
-          >
-            {t.feedback.cardNever}
-          </Button>
+          <div className={styles['ways']}>
+            <Button
+              variant="ghost"
+              size="sm"
+              loading={decide.isPending('later')}
+              disabled={decide.busy}
+              onClick={() => choose('later')}
+            >
+              {t.feedback.cardLater}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              loading={decide.isPending('never')}
+              disabled={decide.busy}
+              onClick={() => choose('never')}
+            >
+              {t.feedback.cardNever}
+            </Button>
+          </div>
         </div>
       </div>
     </section>
