@@ -122,7 +122,7 @@ export const fr = {
     takePhotoOrClip: 'Photo ou vidéo',
     addPhotosOrClips: 'Ajouter des photos ou vidéos',
     clipLimitLine: (seconds: number) =>
-      `Vidéo\u00a0: ${t.number(seconds)} secondes maximum, diffusée sans le son.`,
+      `Vidéo\u00a0: ${t.number(seconds)}\u00a0s maximum, diffusée sans le son.`,
     sendWithClip: (count: number) =>
       t.count(count, {
         one: 'Envoyer la photo et la vidéo',

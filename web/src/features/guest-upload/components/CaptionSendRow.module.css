@@ -19,6 +19,16 @@
   min-inline-size: 0;
 }
 
+/* The field grows to its placeholder, which asks its question on three lines of a small phone:
+   set closer than a body field so the empty pane stays short enough to be pinned with room above
+   it (`guest-upload-pane.spec.ts`). A written caption is one or two lines either way. */
+.field textarea {
+  /* A placeholder on one line (a wide screen) must not set it under a thumb's height. */
+  min-block-size: var(--touch-min);
+  padding-block: var(--space-2);
+  line-height: var(--leading-snug);
+}
+
 .send {
   position: relative;
   display: grid;

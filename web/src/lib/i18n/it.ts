@@ -73,7 +73,7 @@ export const it: UiText = {
     takePhotoOrClip: 'Foto o video',
     addPhotosOrClips: 'Aggiungi foto o video',
     clipLimitLine: (seconds: number) =>
-      `Video: ${t.number(seconds)} secondi al massimo, mostrato senza audio.`,
+      `Video: ${t.number(seconds)}\u00a0s al massimo, mostrato senza audio.`,
     sendWithClip: (count: number) =>
       t.count(count, {
         one: 'Invia la foto e il video',

@@ -246,9 +246,12 @@ test('picking the photos that make a pinned pane too tall does not take the send
  * fails it.
  */
 const EMPTY_PANES: readonly { readonly phone: Phone; readonly most: number }[] = [
-  { phone: PHONES[0] as Phone, most: 0.4 },
-  // 0.42 held on Windows fonts (41.0%); CI's Linux fonts set the same pane at 44.4%. Still half of
-  // main's 85%, so a control put back in full still fails it.
+  // 0.4 held while the caption was a button to press; the field shown in full (asked for 04/12, so
+  // a guest writes without a press first) sets it at 41.1% on Windows fonts, and CI's Linux fonts
+  // set panes about three points taller, as the next line says.
+  { phone: PHONES[0] as Phone, most: 0.46 },
+  // 0.42 held on Windows fonts (41.0%); CI's Linux fonts set the same pane at 44.4%. Still well
+  // under main's 85%, so a control put back in full still fails it.
   { phone: PHONES[1] as Phone, most: 0.46 },
 ]
 
