@@ -105,6 +105,15 @@ describe('JoinPage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(fr.join.submitting)
   })
 
+  it('lets a scanned guest in through the seal, the way the upload page sends', async () => {
+    renderJoin('/join/H7K2QM', fakeApi())
+    await screen.findByLabelText(/Votre prénom/)
+
+    const submit = screen.getByRole('button', { name: fr.join.submit })
+    expect(classesOf(submit)).toContain(cls(buttonStyles, 'seal'))
+    expect(submit.querySelector(`.${cls(buttonStyles, 'sealDisc')} svg`)).not.toBeNull()
+  })
+
   it('records the name a scanned guest adds, then hands them to the upload screen', async () => {
     const api = fakeApi()
     renderJoin('/join/H7K2QM', api)

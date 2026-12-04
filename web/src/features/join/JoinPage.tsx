@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '../../design-system/components/Button'
+import { Icon } from '../../design-system/components/Icon'
 import { Card } from '../../design-system/components/Card'
 import { Eyebrow } from '../../design-system/components/Eyebrow'
 import { themeSurfaceProps } from '../../design-system/eventTheme'
@@ -160,7 +161,14 @@ function JoinScreen() {
 
   const actions = (
     <Stack gap="3">
-      <Button type="submit" variant="primary" size="lg" block loading={busy}>
+      <Button
+        type="submit"
+        variant="seal"
+        icon={<Icon name="arrow" />}
+        size="lg"
+        block
+        loading={busy}
+      >
         {t.join.submit}
       </Button>
       {/* Anonymity is a supported choice, so it gets its own control rather than
@@ -320,7 +328,8 @@ function JoinScreen() {
         <Stack gap="3">
           <Button
             type="submit"
-            variant="primary"
+            variant="seal"
+            icon={<Icon name="arrow" />}
             size="lg"
             block
             loading={busy}

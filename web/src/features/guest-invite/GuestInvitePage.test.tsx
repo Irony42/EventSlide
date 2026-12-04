@@ -5,6 +5,8 @@ import { ApiError } from '../../lib/http'
 import { de } from '../../lib/i18n/de'
 import { fr } from '../../lib/i18n/fr'
 import { DEFAULT_EVENT_THEME } from '../../design-system/eventTheme'
+import buttonStyles from '../../design-system/components/Button.module.css'
+import { cls } from '../../testing/classesOf'
 import { aGuestInvitePage, fakeApi, renderWithProviders } from '../../testing/renderWithProviders'
 import type { Api } from '../../lib/api/client'
 import type { GuestInvitePageDto } from '../../lib/api/dto'
@@ -154,6 +156,11 @@ describe('GuestInvitePage', () => {
       const join = await screen.findByRole('link', { name: fr.guestInvite.page.join })
       expect(join).toHaveAttribute('href', '/join/H7K2QM')
       expect(screen.getByText(fr.guestInvite.page.live)).toBeVisible()
+      // It wears the seal, whose glyph is hidden: the link is named by its words alone.
+      expect(join.querySelector(`.${cls(buttonStyles, 'sealDisc')}`)).toHaveAttribute(
+        'aria-hidden',
+        'true',
+      )
     })
 
     it('says the party has begun only while it is on: not before its hour, not after its end', async () => {

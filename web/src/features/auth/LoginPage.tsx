@@ -156,6 +156,7 @@ function SignInForm() {
       blockSubmit
       submitting={submitting || arriving}
       submitLabel={t.auth.submit}
+      submitVariant="seal"
       onSubmit={handleSubmit}
       footer={
         <div className={styles['footer']}>
