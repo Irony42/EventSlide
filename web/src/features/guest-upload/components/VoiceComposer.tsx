@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Button } from '../../../design-system/components/Button'
 import { Field } from '../../../design-system/components/Field'
+import { Icon } from '../../../design-system/components/Icon'
 import { Notice } from '../../../design-system/components/Notice'
 import { Textarea } from '../../../design-system/components/Textarea'
 import { VisuallyHidden } from '../../../design-system/components/VisuallyHidden'
@@ -286,7 +287,14 @@ function RecordedPreview({ recording, onRestart, onSend, onResult, onBusy }: Rec
           {copy.notKept}
         </Notice>
       ) : null}
-      <Button variant="primary" size="lg" block loading={sending} onClick={() => void send()}>
+      <Button
+        variant="seal"
+        size="lg"
+        block
+        icon={<Icon name="send" />}
+        loading={sending}
+        onClick={() => void send()}
+      >
         {copy.send}
       </Button>
     </div>

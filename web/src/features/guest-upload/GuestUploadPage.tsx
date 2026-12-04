@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '../../design-system/components/Button'
 import { EmptyState } from '../../design-system/components/EmptyState'
+import { Icon } from '../../design-system/components/Icon'
 import { Medallion } from '../../design-system/components/Medallion'
 import { Eyebrow } from '../../design-system/components/Eyebrow'
 import { Ornament } from '../../design-system/components/Ornament'
@@ -674,10 +675,12 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
               {queue.items.length === 0 && clip.stage !== 'idle' ? null : (
                 <Button
                   ref={sendButton}
-                  variant="primary"
+                  variant="seal"
                   size="lg"
                   block
+                  icon={<Icon name="send" />}
                   loading={queue.sending}
+                  progress={queue.sendProgress ?? undefined}
                   disabled={queue.sendableCount === 0}
                   onClick={sendBatch}
                 >

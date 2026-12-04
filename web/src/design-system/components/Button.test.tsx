@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { Button } from './Button'
+import { Icon } from './Icon'
+import buttonStyles from './Button.module.css'
+import spinnerStyles from './Spinner.module.css'
+import { cls } from '../../testing/classesOf'
+
+/**
+ * The seal variant: the guest's send action. What a caller observes is the button's name, its
+ * state, and the share of the work it says is done; the drawing itself is the stylesheet's.
+ */
+const seal = (container: HTMLElement): Element | null =>
+  container.querySelector(`.${cls(buttonStyles, 'sealDisc')}`)
+const spinnerIn = (element: Element | null): Element | null =>
+  element?.querySelector(`.${cls(spinnerStyles, 'spinner')}`) ?? null
+
+describe('Button, seal variant', () => {
+  it('is named by its label alone: the seal is hidden', () => {
+    render(
+      <Button variant="seal" icon={<Icon name="send" />}>
+        Envoyer les 3 photos
+      </Button>,
+    )
+
+    expect(screen.getByRole('button', { name: 'Envoyer les 3 photos' })).toBeInTheDocument()
+  })
+
+  it('carries the glyph in its seal while it waits', () => {
+    const { container } = render(
+      <Button variant="seal" icon={<Icon name="send" />} disabled>
+        Envoyer
+      </Button>,
+    )
+
+    expect(seal(container)?.querySelector('svg')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Envoyer' })).toBeDisabled()
+    // Nothing to send is not working: the stylesheet draws "waiting" only without aria-busy.
+    expect(screen.getByRole('button', { name: 'Envoyer' })).not.toHaveAttribute('aria-busy')
+  })
+
+  it('states the share done while it sends, clamped to the whole', () => {
+    render(
+      <Button variant="seal" icon={<Icon name="send" />} loading progress={1.4}>
+        Envoyer
+      </Button>,
+    )
+    const button = screen.getByRole('button', { name: 'Envoyer' })
+
+    expect(button).toHaveAttribute('aria-busy', 'true')
+    expect(button).toHaveAttribute('data-progress')
+    expect(button.style.getPropertyValue('--button-progress')).toBe('100%')
+  })
+
+  it('turns a share into a percentage', () => {
+    render(
+      <Button variant="seal" loading progress={2 / 3}>
+        Envoyer
+      </Button>,
+    )
+
+    expect(
+      screen.getByRole('button', { name: 'Envoyer' }).style.getPropertyValue('--button-progress'),
+    ).toBe(`${(2 / 3) * 100}%`)
+  })
+
+  it('keeps its glyph while a measured send runs, and spins only when there is no measure', () => {
+    const { container: measured } = render(
+      <Button variant="seal" icon={<Icon name="send" />} loading progress={0.5}>
+        Envoyer
+      </Button>,
+    )
+    const { container: unmeasured } = render(
+      <Button variant="seal" icon={<Icon name="send" />} loading>
+        Envoyer
+      </Button>,
+    )
+
+    expect(spinnerIn(seal(measured))).toBeNull()
+    expect(spinnerIn(seal(unmeasured))).not.toBeNull()
+    expect(unmeasured.querySelector('button')).not.toHaveAttribute('data-progress')
+  })
+
+  it('still spins while the measured share is nothing yet, and draws the empty edge', () => {
+    const { container } = render(
+      <Button variant="seal" icon={<Icon name="send" />} loading progress={0}>
+        Envoyer
+      </Button>,
+    )
+
+    expect(spinnerIn(seal(container))).not.toBeNull()
+    expect(container.querySelector('button')).toHaveAttribute('data-progress')
+  })
+
+  it('draws no share when it is not sending', () => {
+    render(
+      <Button variant="seal" progress={0.5}>
+        Envoyer
+      </Button>,
+    )
+    const button = screen.getByRole('button', { name: 'Envoyer' })
+
+    expect(button).not.toHaveAttribute('data-progress')
+    expect(button.style.getPropertyValue('--button-progress')).toBe('')
+  })
+
+  it('keeps the caller’s own style beside the share', () => {
+    render(
+      <Button variant="seal" loading progress={0.25} style={{ marginTop: 0 }}>
+        Envoyer
+      </Button>,
+    )
+    const button = screen.getByRole('button', { name: 'Envoyer' })
+
+    expect(button.style.marginTop).toBe('0px')
+    expect(button.style.getPropertyValue('--button-progress')).toBe('25%')
+  })
+})
+
+describe('Button, other variants', () => {
+  it('ignores a share: only the seal draws one', () => {
+    render(
+      <Button variant="primary" loading progress={0.5}>
+        Envoyer
+      </Button>,
+    )
+    const button = screen.getByRole('button', { name: 'Envoyer' })
+
+    expect(button).not.toHaveAttribute('data-progress')
+    expect(button.style.getPropertyValue('--button-progress')).toBe('')
+  })
+})
