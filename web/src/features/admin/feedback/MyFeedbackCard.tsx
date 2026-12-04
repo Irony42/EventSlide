@@ -30,9 +30,10 @@ export function MyFeedbackCard() {
   const [asking, setAsking] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
 
-  const feedback = state.data?.enabled === true ? state.data.feedback : null
+  // Shown whatever HOST_FEEDBACK says: a feedback already given stays its author's to take back.
+  const feedback = state.data?.feedback ?? null
   if (feedback === null) return null
-  const site = state.data?.site ?? ''
+  const site = state.data?.site ?? null
 
   const takeBack = () => {
     setFailure(null)
