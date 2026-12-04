@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { AbsentNote } from './AbsentNote'
 import { Button } from '../../design-system/components/Button'
-import type { IconName } from '../../design-system/components/Icon'
+import { Icon, type IconName } from '../../design-system/components/Icon'
 import { Notice } from '../../design-system/components/Notice'
 import { RingTile } from '../../design-system/components/RingTile'
 import { Seal } from '../../design-system/components/Seal'
@@ -603,7 +603,14 @@ export function GuestRsvpBlock({
             {failure}
           </Notice>
         )}
-        <Button type="submit" variant="primary" size="lg" block loading={state.sending}>
+        <Button
+          type="submit"
+          variant="seal"
+          size="lg"
+          block
+          icon={<Icon name="mail" />}
+          loading={state.sending}
+        >
           {editing ? t.save : draft.answer === 'yes' && full ? t.waitlistJoin : t.send}
         </Button>
         {editing ? (

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { cx } from '../design-system/classNames'
 import { Button } from '../design-system/components/Button'
+import { Icon } from '../design-system/components/Icon'
 import { Eyebrow } from '../design-system/components/Eyebrow'
 import { HostGreeting } from '../design-system/components/HostGreeting'
 import { HostLogo } from '../design-system/components/HostLogo'
@@ -304,7 +305,7 @@ export function AmbiancePreview({
               />
               <div className={styles['composer']}>
                 <PhotoPicker onPick={noop} />
-                <Button variant="primary" size="lg" block>
+                <Button variant="seal" size="lg" block icon={<Icon name="send" />}>
                   {t.upload.send}
                 </Button>
               </div>

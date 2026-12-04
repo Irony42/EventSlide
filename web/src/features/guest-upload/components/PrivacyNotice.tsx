@@ -2,6 +2,7 @@ import { forwardRef, useId, type ReactNode } from 'react'
 import { NewTabLink } from '../../../design-system/components/NewTabLink'
 import { useAbout } from '../../../lib/useAbout'
 import { Button } from '../../../design-system/components/Button'
+import { Icon } from '../../../design-system/components/Icon'
 import { Eyebrow } from '../../../design-system/components/Eyebrow'
 import { Ornament } from '../../../design-system/components/Ornament'
 import { Dialog } from '../../../design-system/components/Dialog'
@@ -119,7 +120,7 @@ export const PrivacyNoticeCard = forwardRef<HTMLElement, PrivacyNoticeCardProps>
         </h2>
         {changed ? <p className={styles['hint']}>{t.upload.noticeChangedHint}</p> : null}
         <PrivacyNoticeContent notice={state.notice} />
-        <Button variant="primary" size="lg" block onClick={onAcknowledge}>
+        <Button variant="seal" size="lg" block icon={<Icon name="check" />} onClick={onAcknowledge}>
           {t.upload.noticeAcknowledge}
         </Button>
         <PrivacyPolicyLink />

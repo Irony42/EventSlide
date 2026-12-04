@@ -1,6 +1,7 @@
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Button } from '../../../design-system/components/Button'
 import { Card } from '../../../design-system/components/Card'
+import { Icon } from '../../../design-system/components/Icon'
 import { Ornament } from '../../../design-system/components/Ornament'
 import { Notice } from '../../../design-system/components/Notice'
 import { Seal } from '../../../design-system/components/Seal'
@@ -279,9 +280,10 @@ export function GuestbookCard({
           )}
           <Button
             type="submit"
-            variant="primary"
+            variant="seal"
             size="lg"
             block
+            icon={<Icon name="send" />}
             loading={writer.sending}
             disabled={text.trim() === ''}
           >

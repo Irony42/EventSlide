@@ -1,5 +1,6 @@
 import { forwardRef, type ReactNode } from 'react'
 import { Button } from '../../../design-system/components/Button'
+import { Icon } from '../../../design-system/components/Icon'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import type { UploadItem } from '../hooks/useUploadQueue'
 import styles from './FoldedBar.module.css'
@@ -52,14 +53,14 @@ export const FoldedBar = forwardRef<HTMLButtonElement, FoldedBarProps>(function 
       {waiting.length === 0 ? (
         <Button
           ref={openRef}
-          variant="primary"
+          variant="seal"
           size="lg"
           block
+          icon={<Icon name="camera" />}
           aria-expanded={false}
           aria-controls={controls}
           onClick={onOpen}
         >
-          <span aria-hidden="true">+</span>
           {t.upload.openPane}
         </Button>
       ) : (
@@ -80,7 +81,14 @@ export const FoldedBar = forwardRef<HTMLButtonElement, FoldedBarProps>(function 
               {waiting.length}
             </span>
           </button>
-          <Button variant="primary" size="lg" block loading={sending} onClick={onSend}>
+          <Button
+            variant="seal"
+            size="lg"
+            block
+            icon={<Icon name="send" />}
+            loading={sending}
+            onClick={onSend}
+          >
             {t.upload.sendCount(sendableCount)}
           </Button>
         </>
