@@ -183,6 +183,15 @@
  * Centred under the one control it is about, and set at the smallest size on this
  * screen: it is a confirmation of something the guest just did, not an instruction.
  */
+/* The video's length rule, under the pickers that take videos: one quiet line. */
+.clipLimit {
+  margin: calc(var(--space-1) * -1) 0 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
 .missionNotice {
   font-size: var(--text-sm);
   line-height: var(--leading-snug);

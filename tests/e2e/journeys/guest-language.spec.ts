@@ -55,7 +55,7 @@ test.describe('a guest whose phone is in German', () => {
     await expect(notice.getByText(de.upload.noticePublication.afterReview)).toBeVisible()
     await notice.getByRole('button', { name: de.upload.noticeAcknowledge }).click()
 
-    await expect(page.getByRole('button', { name: de.upload.addPhotos })).toBeVisible()
+    await expect(page.getByRole('button', { name: de.upload.addPhotosOrClips })).toBeVisible()
   })
 
   test('keeps a language the guest picked across a reload', async ({ app, page }) => {

@@ -52,15 +52,11 @@ export const passPrivacyNotice = async (page: Page): Promise<void> => {
 }
 
 /**
- * Writes the batch caption, the way a guest does: the field is folded under a "Légende" button
- * until it is pressed (the pane is half the height of a phone with it open all the time), so
- * it is unfolded first. Idempotent in the sense that matters: a field that is already open
- * (it holds text) is written into without pressing a button that would decline.
+ * Writes the batch caption, the way a guest does: the field sits beside the send button, always
+ * open, its placeholder asking the question.
  */
 export const writeCaption = async (page: Page, caption: string): Promise<void> => {
-  const field = page.getByLabel(/Légende/i)
-  if (!(await field.isVisible())) await page.getByRole('button', { name: /^Légende$/i }).click()
-  await field.fill(caption)
+  await page.getByLabel(/Légende/i).fill(caption)
 }
 
 export interface JoinAndUploadOptions {

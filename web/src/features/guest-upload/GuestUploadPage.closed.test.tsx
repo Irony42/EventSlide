@@ -22,7 +22,7 @@ describe('an event that no longer takes photos', () => {
     renderUpload(closed())
 
     expect(await screen.findByText(fr.upload.endedTitle)).toBeVisible()
-    expect(screen.queryByLabelText(fr.upload.addPhotos)).toBeNull()
+    expect(screen.queryByLabelText(fr.upload.addPhotosOrClips)).toBeNull()
   })
 
   it('keeps the invitation to add photos and the empty queue off a closed evening (front audit #6)', async () => {
@@ -126,7 +126,7 @@ describe('an event that no longer takes photos', () => {
   it('offers the picker as before while the event takes photos, and on a server that does not say', async () => {
     renderUpload(fakeApi())
 
-    expect(await screen.findByLabelText(fr.upload.addPhotos)).toBeInTheDocument()
+    expect(await screen.findByLabelText(fr.upload.addPhotosOrClips)).toBeInTheDocument()
     expect(screen.queryByText(fr.upload.endedTitle)).toBeNull()
   })
 })
@@ -149,7 +149,7 @@ describe('a gallery the server no longer serves (A3)', () => {
     renderUpload(suspended())
 
     expect(await screen.findByText(fr.upload.galleryUnavailable)).toBeVisible()
-    expect(screen.queryByLabelText(fr.upload.addPhotos)).toBeNull()
+    expect(screen.queryByLabelText(fr.upload.addPhotosOrClips)).toBeNull()
     expect(screen.queryByRole('button', { name: fr.upload.send })).toBeNull()
   })
 
@@ -202,6 +202,6 @@ describe('a gallery the server no longer serves (A3)', () => {
 
     expect(await screen.findByText(fr.upload.mineFailed)).toBeVisible()
     expect(screen.queryByText(fr.upload.galleryUnavailable)).toBeNull()
-    expect(screen.getByLabelText(fr.upload.addPhotos)).toBeInTheDocument()
+    expect(screen.getByLabelText(fr.upload.addPhotosOrClips)).toBeInTheDocument()
   })
 })

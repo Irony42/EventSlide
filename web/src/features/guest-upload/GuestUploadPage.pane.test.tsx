@@ -99,7 +99,7 @@ describe('GuestUploadPage: the pane at the bottom', () => {
 
   it('drops into the flow once the photos the guest picked make it too tall, and is pinned again when they are removed', async () => {
     renderUpload()
-    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotos), [
+    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), [
       aPhotoFile('un.jpg'),
       aPhotoFile('deux.jpg'),
     ])

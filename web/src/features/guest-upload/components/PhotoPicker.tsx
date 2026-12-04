@@ -6,6 +6,11 @@ import styles from './PhotoPicker.module.css'
 /**
  * The two ways a guest gets a photo into the queue: the library, and the camera.
  *
+ * **And a video, when the host allows them** (`acceptsClips`): both inputs then take photos and
+ * videos alike, the camera offers its own Photo / Vidéo switch, and the page sorts the pick
+ * (`pickRouting.ts`). A guest no longer has to know beforehand that a video goes elsewhere, and
+ * the pane has no "Vidéo" button to unfold.
+ *
  * Both are `<input type="file">` with the real element left in the tab order and
  * merely made transparent over its label, so Tab reaches it and Enter opens the
  * picker. A `<div onClick>` that called `input.click()` — 1.0's approach — is
@@ -31,12 +36,22 @@ export interface PhotoPickerProps {
   readonly libraryRef?: Ref<HTMLInputElement>
   /** A disposable-camera evening: the one button opens the camera, as the one-shot film it is. */
   readonly cameraFirst?: boolean
+  /** The host allows video: the pickers take videos too, and say so. */
+  readonly acceptsClips?: boolean
 }
 
-export function PhotoPicker({ onPick, libraryRef, cameraFirst = false }: PhotoPickerProps) {
+export function PhotoPicker({
+  onPick,
+  libraryRef,
+  cameraFirst = false,
+  acceptsClips = false,
+}: PhotoPickerProps) {
   const t = useTranslations()
   const libraryId = useId()
   const cameraId = useId()
+
+  const accept = acceptsClips ? 'image/*,video/*' : 'image/*'
+  const cameraLabel = acceptsClips ? t.upload.takePhotoOrClip : t.upload.takePhoto
 
   const handle = (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? [])
@@ -61,14 +76,14 @@ export function PhotoPicker({ onPick, libraryRef, cameraFirst = false }: PhotoPi
               id={libraryId}
               data-testid="photo-input"
               type="file"
-              accept="image/*"
+              accept={accept}
               capture="environment"
               multiple
               onChange={handle}
             />
           }
         >
-          {t.upload.takePhoto}
+          {cameraLabel}
         </RingTile>
       </div>
     )
@@ -86,13 +101,13 @@ export function PhotoPicker({ onPick, libraryRef, cameraFirst = false }: PhotoPi
             id={libraryId}
             data-testid="photo-input"
             type="file"
-            accept="image/*"
+            accept={accept}
             multiple
             onChange={handle}
           />
         }
       >
-        {t.upload.addPhotos}
+        {acceptsClips ? t.upload.addPhotosOrClips : t.upload.addPhotos}
       </RingTile>
 
       <RingTile
@@ -103,13 +118,13 @@ export function PhotoPicker({ onPick, libraryRef, cameraFirst = false }: PhotoPi
           <input
             id={cameraId}
             type="file"
-            accept="image/*"
+            accept={accept}
             capture="environment"
             onChange={handle}
           />
         }
       >
-        {t.upload.takePhoto}
+        {cameraLabel}
       </RingTile>
     </div>
   )

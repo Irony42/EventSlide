@@ -56,6 +56,22 @@ export const de: UiText = {
     intro: 'Fügen Sie Ihre Fotos hinzu. Sie erscheinen nach der Freigabe auf dem Bildschirm.',
     addPhotos: 'Fotos hinzufügen',
     takePhoto: 'Foto aufnehmen',
+    captionPlaceholder:
+      'Ein paar Worte zu Ihren Fotos? Der Text erscheint mit ihnen auf dem Bildschirm.',
+    captionPlaceholderClip:
+      'Ein paar Worte zu Ihrem Video? Der Text erscheint mit ihm auf dem Bildschirm.',
+    takePhotoOrClip: 'Foto oder Video',
+    addPhotosOrClips: 'Fotos oder Videos hinzufügen',
+    clipLimitLine: (seconds: number) =>
+      `Video: höchstens ${t.number(seconds)}\u00a0s, ohne Ton gezeigt.`,
+    sendWithClip: (count: number) =>
+      t.count(count, {
+        one: 'Foto und Video senden',
+        other: `${t.number(count)} Fotos und das Video senden`,
+      }),
+    pickOneClipOnly: 'Ein Video nach dem anderen: Nur das erste wurde behalten.',
+    pickClipStillSending:
+      'Ein Video ist schon unterwegs: Wählen Sie das nächste, sobald es angekommen ist.',
     captionLabel: 'Bildunterschrift',
     captionHint: (max: number) => `Maximal ${t.number(max)} Zeichen.`,
     send: 'Senden',
@@ -211,12 +227,9 @@ export const de: UiText = {
     installDismiss: 'Diesen Vorschlag ausblenden',
 
     clipSection: 'Video',
-    addClip: 'Video hinzufügen',
-    recordClip: 'Video aufnehmen',
     clipHint: (seconds: number, megabytes: number) =>
       `Maximal ${t.number(seconds)} Sekunden und ${t.number(megabytes)} MB. Das Video wird ohne Ton gezeigt.`,
     clipSend: 'Video senden',
-    clipChange: 'Anderes Video wählen',
     clipDiscard: 'Dieses Video entfernen',
     clipCancel: 'Senden abbrechen',
     clipAlreadySent:

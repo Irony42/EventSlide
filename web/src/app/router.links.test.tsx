@@ -276,7 +276,7 @@ describe('the support link', () => {
       renderWithProviders(<AppRoutes />, { api, route: '/e/camille-et-sacha/upload' })
 
       await userEvent.upload(
-        await screen.findByLabelText(fr.upload.addPhotos),
+        await screen.findByLabelText(fr.upload.addPhotosOrClips),
         new File([new Uint8Array([0xff, 0xd8, 0xff])], 'confettis.jpg', { type: 'image/jpeg' }),
       )
       await userEvent.click(screen.getByRole('button', { name: /Envoyer/ }))

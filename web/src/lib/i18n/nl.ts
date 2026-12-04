@@ -50,6 +50,19 @@ export const nl: UiText = {
     intro: 'Voeg je foto’s toe. Ze verschijnen op het scherm na goedkeuring.',
     addPhotos: 'Foto’s toevoegen',
     takePhoto: 'Foto maken',
+    captionPlaceholder: 'Een paar woorden bij je foto’s? Ze verschijnen erbij op het scherm.',
+    captionPlaceholderClip: 'Een paar woorden bij je video? Ze verschijnen erbij op het scherm.',
+    takePhotoOrClip: 'Foto of video',
+    addPhotosOrClips: 'Foto’s of video’s toevoegen',
+    clipLimitLine: (seconds: number) =>
+      `Video: maximaal ${t.number(seconds)}\u00a0s, getoond zonder geluid.`,
+    sendWithClip: (count: number) =>
+      t.count(count, {
+        one: 'Foto en video versturen',
+        other: `${t.number(count)} foto’s en de video versturen`,
+      }),
+    pickOneClipOnly: 'Eén video tegelijk: alleen de eerste is bewaard.',
+    pickClipStillSending: 'Er is al een video onderweg: kies de volgende zodra die is aangekomen.',
     captionLabel: 'Bijschrift',
     captionHint: (max: number) => `Maximaal ${t.number(max)} tekens.`,
     send: 'Versturen',
@@ -198,12 +211,9 @@ export const nl: UiText = {
     installDismiss: 'Dit voorstel verbergen',
 
     clipSection: 'Video',
-    addClip: 'Video toevoegen',
-    recordClip: 'Video opnemen',
     clipHint: (seconds: number, megabytes: number) =>
       `Maximaal ${t.number(seconds)} seconden en ${t.number(megabytes)} MB. De video wordt zonder geluid getoond.`,
     clipSend: 'Video versturen',
-    clipChange: 'Andere video kiezen',
     clipDiscard: 'Deze video weghalen',
     clipCancel: 'Versturen annuleren',
     clipAlreadySent:
