@@ -97,7 +97,7 @@
   position: relative;
   isolation: isolate;
   display: inline-grid;
-  grid-template-columns: var(--space-6) minmax(0, 1fr) var(--space-6);
+  grid-template-columns: var(--space-6) minmax(0, 1fr);
   gap: var(--space-2);
   padding-inline: var(--space-2);
   background: color-mix(in oklch, var(--accent) 6%, transparent);
@@ -113,8 +113,11 @@
   box-shadow: var(--focus-ring);
 }
 
+/* A full-width seal is its own container: whether it can afford to centre its label is a question
+   of its own width, which on a phone's folded bar is half the screen. */
 .seal.block {
   display: grid;
+  container-type: inline-size;
 }
 
 .seal::before {
@@ -158,14 +161,20 @@
 
 .sealLabel {
   min-inline-size: 0;
+  /* As much room after the label as the seal takes before it, so the label sits in the middle of
+     the button rather than of what the seal leaves. */
+  padding-inline-end: calc(var(--space-6) + var(--space-2));
   text-align: center;
   /* A long word at 200% text on a 320 px phone breaks rather than pushes the page wider. */
   overflow-wrap: anywhere;
 }
 
-/* As wide as the seal, so the label sits in the middle of the button. */
-.sealBalance {
-  inline-size: var(--space-6);
+/* Narrow (the folded bar on a 360 px phone gives it about 180 px), centring costs the label a third
+   of its line and "Envoyer les 3 photos" went to three lines: it takes the room back instead. */
+@container (max-width: 15rem) {
+  .sealLabel {
+    padding-inline-end: 0;
+  }
 }
 
 /* The seal never fades: `.button:disabled` dims to 0.55, which is what made the old slab look

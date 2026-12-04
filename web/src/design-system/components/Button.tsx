@@ -96,8 +96,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         {loading && !(measured && progress > 0) ? <Spinner size="sm" /> : icon}
       </span>
       <span className={styles['sealLabel']}>{children}</span>
-      {/* As wide as the seal, so the label sits in the middle of the button. */}
-      <span className={styles['sealBalance']} aria-hidden="true" />
     </button>
   )
 })

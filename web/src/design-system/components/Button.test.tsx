@@ -16,7 +16,7 @@ const spinnerIn = (element: Element | null): Element | null =>
   element?.querySelector(`.${cls(spinnerStyles, 'spinner')}`) ?? null
 
 describe('Button, seal variant', () => {
-  it('is named by its label alone: the seal and its mirror are hidden', () => {
+  it('is named by its label alone: the seal is hidden', () => {
     render(
       <Button variant="seal" icon={<Icon name="send" />}>
         Envoyer les 3 photos
