@@ -1,4 +1,5 @@
 import { makeAcknowledgePreparation } from '../application/usecases/preparation/acknowledgePreparation'
+import { makeRetractPreparation } from '../application/usecases/preparation/retractPreparation'
 import { makeGetPreparation } from '../application/usecases/preparation/getPreparation'
 import { makeEndTestSession } from '../application/usecases/preparation/endTestSession'
 import { makeEraseTestSession } from '../application/usecases/preparation/eraseTestSession'
@@ -112,7 +113,7 @@ const eraseTestSessionOf = (adapters: Adapters) =>
 export const eventsUseCases = (
   adapters: Adapters,
   policy: UseCasePolicy,
-  { invalidateBook, invalidateExport }: SharedHooks,
+  { invalidateBook, invalidateExport, eraseWallRemote }: SharedHooks,
 ) => ({
   // events
   createEvent: makeCreateEvent({
@@ -182,6 +183,9 @@ export const eventsUseCases = (
     memberships: adapters.memberships,
     preparation: adapters.preparation,
     photos: adapters.photos,
+    guestInvites: adapters.guestInvites,
+    households: adapters.guestHouseholds,
+    rsvps: adapters.guestRsvps,
     clock: adapters.clock,
   }),
   startTestSession: makeStartTestSession({
@@ -211,6 +215,11 @@ export const eventsUseCases = (
     memberships: adapters.memberships,
     preparation: adapters.preparation,
     clock: adapters.clock,
+  }),
+  retractPreparation: makeRetractPreparation({
+    events: adapters.events,
+    memberships: adapters.memberships,
+    preparation: adapters.preparation,
   }),
   setPreparationDismissed: makeSetPreparationDismissed({
     events: adapters.events,
@@ -522,6 +531,7 @@ export const eventsUseCases = (
   }),
   changeEventStatus: makeChangeEventStatus({
     invalidateExport,
+    eraseWallRemote,
     eraseTestSession: eraseTestSessionOf(adapters),
     events: adapters.events,
     clients: adapters.clients,
@@ -626,6 +636,7 @@ export const eventsUseCases = (
   /** The sweep behind the two scheduled instants. No actor: `src/main` drives it. */
   applyEventSchedules: makeApplyEventSchedules({
     invalidateExport,
+    eraseWallRemote,
     eraseTestSession: eraseTestSessionOf(adapters),
     events: adapters.events,
     clients: adapters.clients,

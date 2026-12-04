@@ -7,6 +7,7 @@ import { err, ok, type Result } from '../../../domain/shared/result'
 import type { AuditRecorder } from '../../ports/auditLog'
 import type { ClientRepository } from '../../ports/clientRepository'
 import type { Clock } from '../../ports/clock'
+import type { EraseWallRemote } from '../wallRemote/releaseWallRemote'
 import type { TakedownHook } from '../notices/notifyTakedown'
 import { parseHostNotice, type HostNotice } from '../site/operatorAct'
 import type { EventRepository } from '../../ports/eventRepository'
@@ -29,6 +30,8 @@ export interface OffboardClientDeps {
   readonly clock: Clock
   /** Tells the client's owners and contact address, when the operator asked to (spec 32, A4). */
   readonly notice?: TakedownHook
+  /** Erases the wall remote control's state of each live event it closes (spec 40), as every other way out of `live`. */
+  readonly eraseWallRemote?: EraseWallRemote
 }
 
 export type OffboardClient = (input: OffboardClientInput) => Promise<Result<void, DomainError>>
@@ -57,7 +60,14 @@ export type OffboardClient = (input: OffboardClientInput) => Promise<Result<void
  * anything is read.
  */
 export const makeOffboardClient =
-  ({ clients, events, audit, clock, notice }: OffboardClientDeps): OffboardClient =>
+  ({
+    clients,
+    events,
+    audit,
+    clock,
+    notice,
+    eraseWallRemote,
+  }: OffboardClientDeps): OffboardClient =>
   async ({ clientId, actor, graceDays, notifyHost, hostReason }) => {
     const told = parseHostNotice({ notifyHost, hostReason })
     if (!told.ok) return told
@@ -75,6 +85,7 @@ export const makeOffboardClient =
 
     const at = clock.now()
     const moved: Event[] = []
+    const wasLive: Event['id'][] = []
     let closed = 0
     let archived = 0
     for (const event of await events.listByClient(clientId)) {
@@ -84,6 +95,7 @@ export const makeOffboardClient =
         if (!closing.ok) return closing
         next = closing.value
         closed += 1
+        wasLive.push(event.id)
       } else if (event.status === 'draft') {
         const archiving = event.archive(at)
         if (!archiving.ok) return archiving
@@ -115,7 +127,12 @@ export const makeOffboardClient =
     if (!entry.ok) return entry
 
     await audit.record(entry.value)
-    for (const event of moved) await events.save(event)
+    for (const event of moved) {
+      if (wasLive.includes(event.id)) await eraseWallRemote?.(event.id)
+      await events.save(event)
+      // Again after the save: an order given in the gap must not survive into the closed event.
+      if (wasLive.includes(event.id)) await eraseWallRemote?.(event.id)
+    }
     await clients.save(client.offboard(at, addDays(at, graceDays)))
     if (told.value.tell) {
       notice?.({ kind: 'clientOffboarded', clientId: client.id, reason: told.value.reason, at })

@@ -381,7 +381,7 @@ describe('POST /api/site/accounts/:userId/password-reset (R2)', () => {
   })
 
   it.each([
-    ['a language this product does not speak', { locale: 'nl' }],
+    ['a language this product does not speak', { locale: 'pl' }],
     ['a key the contract does not have', { notify: false }],
     ['an approval that is not an id', { approvalId: 'oui' }],
   ])('answers 400 request.invalid for %s, and sends nothing', async (_label, body) => {

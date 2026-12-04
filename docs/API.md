@@ -366,7 +366,7 @@ a client that does not exist, which is **not** a client with no event (an empty 
 "termsVersion", "termsAcceptedAt" } ], "next" }`. `termsVersion` and `termsAcceptedAt` are the **proof of acceptance** of the
 terms of use: the version (`LEGAL_TERMS_VERSION` as it was) and the instant of the account's latest acceptance, both
 `null` when none is on record. They are kept as long as the account lives, unlike the audit line, and go with it when it
-is deleted.
+is deleted, or cut (spec 40). `wall.remoteChanged` (spec 40) is the same kind: public, no data, published only when the remote control's state really changed (an order that changes nothing sends nothing, and a photograph leaving `published` or an event leaving `live` ends the state with one).
 
 #### `GET /api/site/audit`
 
@@ -405,7 +405,7 @@ again at the door and anything else in text is dropped. Unlike the client's own 
 
 #### `POST /api/site/clients`
 
-`{ "clientName": string, "ownerEmail": string, "locale"?: "fr"|"en"|"de"|"es"|"it", "ceilings"?: { … } }`.
+`{ "clientName": string, "ownerEmail": string, "locale"?: "fr"|"en"|"de"|"es"|"it"|"nl"|"pt", "ceilings"?: { … } }`.
 Opens a client **with no member and no event** and invites its owner; the owner's account exists only once
 the invitation is accepted. `ceilings` is the operator's own: a ceiling it names is kept, `null` included
 (it lifts the box's `NEW_CLIENT_*` default for this client), and one it leaves out takes the default.
@@ -821,7 +821,8 @@ other limiters' bodies carry the header only.
 | `GET /api/i/:token`, `GET …/logo`, `GET …/rsvp`, `GET …/household`, `GET …/address` (spec 29, 30, 33)                      | 200           | client IP, one bucket for all       | `rate.limited`                      |
 | `POST`, `PUT`, `DELETE /api/i/:token/rsvp` and `POST /api/i/:token/absent-note` (guest replies and a household's, spec 30) | 30            | client IP, one bucket for the three | `rate.limited`                      |
 | the same three, from every address together                                                                                | 300           | **invitation**, fixed               | `rate.limited`                      |
-| `POST`, `PATCH`, `DELETE …/announcements…` (spec 21) ♯                                                                     | 60            | account, fixed                      | `rate.limited`                      |
+| `PUT`, `DELETE …/wall-remote/…` (spec 40)                                                                                  | 60            | account, fixed                      | `rate.limited`                      |
+| `POST`, `PATCH`, `DELETE …/announcements…` (spec 21, the cut of spec 40 included) ♯                                        | 60            | account, fixed                      | `rate.limited`                      |
 | `POST /api/events/:slug/photos`, `…/clips` (flood ceiling) §                                                               | 300           | client IP **and** event             | `rate.limited`                      |
 | the same two, photos and clips together §                                                                                  | 12            | **guest** and event                 | `rate.limited`                      |
 | `POST /api/events/:slug/photos/:id/reactions` (flood ceiling) §                                                            | 600           | client IP **and** event             | `reaction.rateLimited`              |
@@ -946,7 +947,7 @@ a health check that fails when the database is busy causes the restart it was me
 prevent.
 
 ```json
-{ "status": "ok", "version": "3.21.2", "uptimeSeconds": 4821 }
+{ "status": "ok", "version": "3.21.1", "uptimeSeconds": 4821 }
 ```
 
 ### `GET /api/ready`
@@ -1027,15 +1028,17 @@ when the session store is unusable.
 ```json
 {
   "name": "EventSlide",
-  "version": "3.21.2",
+  "version": "3.21.1",
   "license": "AGPL-3.0-only",
-  "sourceUrl": "https://github.com/Irony42/EventSlide/tree/v3.21.2",
+  "sourceUrl": "https://github.com/Irony42/EventSlide/tree/v3.21.1",
   "links": {},
   "features": {
     "siteAdmin": false,
     "forgotPassword": false,
     "signup": "off",
-    "hostMail": false
+    "hostMail": false,
+    "customSlugs": true,
+    "slugSuffix": "none"
   }
 }
 ```
@@ -1083,6 +1086,8 @@ for example (the other fields are as above):
 | `features.signup` | `SIGNUP` (spec 31): `off` (the default), `review` or `open`. The sign-in page offers "Create an account" unless it is `off`; while it is `off` the three signup routes answer `404 feature.unavailable`. Always present; a client that cannot read it treats it as `off`. |
 | `features.hostMail` | `true` when the box writes the follow-up mails to its hosts (spec 32): its mailer can deliver (`SMTP_URL` and `MAIL_FROM`) **and** `HOST_MAIL_NOTICES` is not `off`. The account's "E-mails" switches are offered only then. Always present; a client that cannot read it treats it as `false`. |
 | `features.forgotPassword` | `true` when the box can mail (`SMTP_URL` is set), that is, when `POST /api/auth/password-reset/request` is not `404 feature.unavailable`. Derived from the mailer's own `canDeliver`, so it cannot disagree with the route. A client that cannot read it treats it as `false`. |
+| `features.customSlugs` | `ALLOW_CUSTOM_SLUGS` (P4-09 / D-14): `true` when a host may type the event's address. While it is `false`, a create that sends a `slug` is refused with `400 event.customSlugNotAllowed`, and the creation form does not offer the field. Always present; a client that cannot read it treats it as `false` and sends no slug. |
+| `features.slugSuffix` | `EVENT_SLUG_SUFFIX` (P4-09 / D-14): `none` (an address derived from the name is the bare folded name) or `random` (six random characters are always appended to it). The creation form's preview shows that ending. Always present; a client that cannot read it treats it as `none`. |
 
 `features` is **additive**: a client ignores a flag it does not know, and later items add
 one per capability a client would otherwise discover by trying.
@@ -1160,6 +1165,7 @@ which is allowed.
   "event": {
     "slug": "camille-et-sacha",
     "name": "Camille & Sacha",
+    "startsAt": "2026-12-12T18:30:00.000Z",
     "allowCaptions": true,
     "allowReactions": true,
     "maxUploadBytes": 25000000,
@@ -1195,6 +1201,10 @@ settings that are none of their business are absent.
 
 `theme.custom` (`{ground, groundHue, faces}`, ADR 0011) is present only when `theme.ambiance` is
 `custom`, and absent otherwise.
+
+`event.startsAt` (spec 42) is the event's printed start (`events.starts_at`), an ISO-8601 instant, so the
+guest screens can date the evening. **It is absent, not `null` and not an empty string, when the host gave
+none**, and it is never accompanied by a venue or an address: those belong to the invitation alone.
 
 `theme.groundUrl` is the host's own photograph of the venue (§7, `PUT /venue-photo`): a path on this
 origin naming the photograph's digest, or `null` for the ambiance's bundled ground, and always `null`
@@ -1336,7 +1346,11 @@ _display_ URL. They are accepted here and inert, which is a defect and not a fea
 
 ```json
 {
-  "event": { "slug": "camille-et-sacha", "name": "Camille & Sacha" },
+  "event": {
+    "slug": "camille-et-sacha",
+    "name": "Camille & Sacha",
+    "startsAt": "2026-12-12T18:30:00.000Z"
+  },
   "joinCode": "H7K2QM",
   "joinUrl": "https://photos.example.com/join/H7K2QM",
   "acceptsGuests": true,
@@ -1419,9 +1433,23 @@ _display_ URL. They are accepted here and inert, which is a defect and not a fea
       }
     ],
     "nextReadAtMs": 1782000900000
+  },
+  "remote": {
+    "paused": false,
+    "featured": null,
+    "qrHiddenUntil": null
   }
 }
 ```
+
+`remote` is the **wall remote control** (spec 40, ADR 0023), always present: `paused` (every screen of the event holds its
+slide), `featured` (`{ "photoId", "until" }`: the one photograph every screen shows until the ISO 8601 instant `until`, or
+`null`) and `qrHiddenUntil` (the ISO instant until which the join card is hidden, or `null`). It is read at the server's
+clock, so an elapsed deadline is already `null`. **A `featured` photograph is served only if it is in the playlist this
+very read returns** (published, revealed, not a rehearsal photograph, inside the window): it is never a way to learn a
+photograph the wall does not carry. An event that is not `live` and the rehearsal's wall (`audience=room` on a draft) read
+the empty state `{ "paused": false, "featured": null, "qrHiddenUntil": null }`. It carries no instant at which a
+moderator acted and no name. The `wall.remoteChanged` signal (public, no data) makes a screen read again.
 
 `serverNowMs` is the server's clock when it answered, in milliseconds (the same field the mixed mode
 shares): a client keeps the offset between that and its own clock and counts down against it, so two
@@ -1436,14 +1464,15 @@ hidden or taken-down photograph. No name and no identifier appears in it.
 `announcements` carries the **scheduled announcements** of spec 21 and is **absent** (the key is not there) when
 the event is not `live` or has none left to come or to finish: a wall that does not use the feature is exactly the
 wall it was. `items` are the announcements whose text the wall may read now; each is `{ id, text, kind, at,
-durationSeconds, countdownSeconds }` with `kind` `fullscreen` or `discreet` and `at` an ISO 8601 UTC instant. No
+durationSeconds, countdownSeconds, endedAt }` with `kind` `fullscreen` or `discreet` and `at` an ISO 8601 UTC instant. No
 phase is sent: the wall works out `upcoming`, `counting` (the countdown, fullscreen only), `showing` and `over` from
 `at`, the two integers and `serverNowMs`, so two projectors agree to the second. **A text leaves the server only
 from 60 seconds before its countdown starts** (before it, `items` does not hold it, nor its id or its moment; this is
 a public URL and an announcement may be a surprise) **until it ends**. `nextReadAtMs` is a server instant, at most
 fifteen minutes after `serverNowMs`: the wall reads again then. It is thirty seconds before the first announcement
 still to come appears when that is sooner, and otherwise the fifteen-minute cap, so the response does not say when
-the next one is. `revision` does **not** cover `announcements`: a wall compares it field by field. The
+the next one is. `endedAt` (spec 40) is the ISO instant at which a host cut the announcement, or `null`: from it on
+the phase is `over`. A cut announcement is **no longer served at all** (its text leaves `items` at the cut, and it no longer asks for an early read), so in practice a wall sees `endedAt` only before its next read. `revision` does **not** cover `announcements`: a wall compares it field by field. The
 `announcement.changed` signal (public, no data) makes it read again.
 
 **`reveal` is the reveal gate of the disposable-camera mode** (spec 23), the same block the guest's phone and the
@@ -1451,6 +1480,8 @@ shared gallery carry (without `readyCount`), built by one presenter from the eve
 `enabled` is the host's switch, `revealed` whether the evening is shown at `serverNowMs` (always `true` with the mode
 off; a stored hour is inclusive, so at the exact instant it is revealed), `atMs` the hour as an instant or `null` while
 the host reveals with the button, `film` the film look on screen (`true` only with the mode on; it never touches a byte).
+`event.startsAt` (spec 42) is the event's printed start, an ISO-8601 instant: **absent** (never `null`, never an empty string) when the host gave none.
+
 **Before the reveal the wall serves no photograph: `items` is empty, no photograph identifier, address or credit
 appears anywhere in the response, and `souvenirCount` is `null`** (so the souvenir counter and the new-photo signal
 of specs 11 and 12 have nothing to show or compare, and stay silent). `readyCount` is the one thing it says of the
@@ -1505,7 +1536,7 @@ at", so nothing here can drive a per-completion celebration — see §2.1's entr
 roadmap for why that was declined.
 
 `wallLanguage` is the language **this screen renders its own words in** (roadmap §1.5) —
-one of `"fr" | "de" | "en" | "es" | "it"`. It is a setting on the event, and it is here
+one of `"fr" | "de" | "en" | "es" | "it" | "nl" | "pt"`. It is a setting on the event, and it is here
 for the same reason `theme` is: the projector must not paint a frame in one language and
 repaint in another.
 
@@ -1645,6 +1676,7 @@ say. The gallery follows the same hour as the wall.
 ```json
 {
   "eventName": "Camille & Sacha",
+  "startsAt": "2026-12-12T18:30:00.000Z",
   "theme": { "accentHue": 305, "fonts": "…", "frame": "…" },
   "photoCount": 124,
   "expiresAt": "2026-07-20T21:00:00.000Z",
@@ -1653,7 +1685,9 @@ say. The gallery follows the same hour as the wall.
 ```
 
 **401 `gallery.passwordRequired`** for a protected link this browser has not unlocked —
-with no body but the error, so a forwarded link does not even say whose wedding it is.
+with no body but the error, so a forwarded link does not even say whose wedding it is: not the name, not the
+look, not the date (spec 42). `startsAt` (an ISO-8601 instant) is on the open album's answer only, and **absent**
+when the host gave none (never `null`, never an empty string).
 
 #### `POST /api/gallery/:token/unlock`
 
@@ -1771,6 +1805,12 @@ one venue's Wi-Fi open the invitation together when the party starts); the page 
   "message": "Apéro à 19 h.",
   "language": "fr",
   "accentHue": 345,
+  "theme": {
+    "accentHue": 345,
+    "fonts": "serif",
+    "frame": "round",
+    "ambiance": "guinguette"
+  },
   "logoUrl": "/api/i/7QX0M4TZ2KD9WB3H/logo",
   "joinUrl": "/join/H7K2QM"
 }
@@ -1799,9 +1839,14 @@ one venue's Wi-Fi open the invitation together when the party starts); the page 
 - **`rsvp.form.moments`** carries each moment's programme when the host gave it (spec 33): `day` (1 to 6, days after the
   invitation's first; absent on the first), `time` (`HH:MM` in `timeZone`) and `place` (a venue's name, shown even when
   the address is kept back), each key absent when unset.
-- `accentHue` (0 to 359) is the event's accent: the one field of its look the page wears, as `data-event-accent`, and nothing else of its theme is sent.
+- `accentHue` (0 to 359) is the event's accent, as `data-event-accent`; it equals `theme.accentHue`.
+- `theme` (spec 42) is the event's look, so the page wears its ambiance: `{ accentHue, fonts, frame, ambiance }` and, only
+  for the `custom` ambiance, `custom: { ground, groundHue, faces }`, the shape of the join's `theme` (§3). **It has no
+  `groundUrl`, and the response carries no venue photograph at all**: that photograph is served under a path that
+  contains the event's slug, which a page reached by a token must never reveal. The page shows the ambiance's bundled
+  ground, or none.
 - `logoUrl` (a path) is present only when the event has a logo.
-- `language` is the invitation's, one of `fr`, `de`, `en`, `es`, `it`: the page reads in it, whatever the browser says.
+- `language` is the invitation's, one of `fr`, `de`, `en`, `es`, `it`, `nl`, `pt`: the page reads in it, whatever the browser says.
 - **`rsvp`** (spec 30) is on every served page, the `over` one included: `state` is `off` (replies are not asked, or the party is over), `open`, `closed` (the deadline day has ended in the invitation's zone, the party has started, or the host closed it) or `full`; `deadline` is a local day or `null`; `form` is **only what the guest must see** (never the closing instant, never the lots to come); `proof` (`{ count, names }`) is present only when the host chose to show who comes, counts the people of the `yes` replies and names (first word, at most three) **only guests who ticked "show my first name"**: never a `no`, a `maybe`, a diet or a word. With `state: "off"` the page shows no block.
 
 `GET /api/i/:token/logo` serves the event's logo (ranges, `ETag` of the digest, `no-store`) for as long as the page is
@@ -3497,7 +3542,7 @@ In `SIGNUP=review` a body is ignored: nothing is judged, hashed or kept.
 - `mail`: `SIGNUP=open`; the account is open and the invitation is on its way (no body, the address already has an account, or the acceptance failed and a
   new invitation was mailed);
 - `held`: `SIGNUP=open`, but the request waits for an operator: the free space of the media disk is under
-  `MIN_FREE_DISK_BYTES` + 5 GB × 4 (room for four clients to fill up at once), or the database's disk is under
+  `MIN_FREE_DISK_BYTES` + 5 GB × `SIGNUP_DISK_HEADROOM_CLIENTS` (4 by default), or the database's disk is under
   `MIN_FREE_DISK_BYTES`, or a disk cannot be read, or opening the
   account failed, or the invitation mail could not leave.
 
@@ -3748,6 +3793,14 @@ like a broken page on a host's first login.
       "guestCount": 74,
       "usedBytes": 1840293012,
       "createdAt": "2026-06-20T17:00:00.000Z",
+      "startsAt": "2026-12-12T18:30:00.000Z",
+      "theme": {
+        "accentHue": 345,
+        "fonts": "serif",
+        "frame": "round",
+        "ambiance": "guinguette",
+        "groundUrl": null
+      },
       "role": "owner"
     }
   ]
@@ -3756,6 +3809,11 @@ like a broken page on a host's first login.
 
 A summary carries no join code and no settings. `GET /api/events/:slug` is where those
 live, and it needs a role in the event to answer.
+
+`startsAt` (spec 42) is the event's printed start, an ISO-8601 instant, **absent** (never `null`) when the host gave
+none. `theme` is the event's look, in the shape of `POST /api/join` (§3): what the guest screens already receive, so
+it is not private, and it lets each card of the dashboard wear its own ambiance as a preview. Its `groundUrl` is
+**always `null` here**: a card paints no photograph.
 
 `role` is **what the caller is in that event** (`owner` or `moderator`), the same word
 `EventDto.role` carries. It is the caller's own membership of that event: another account's
@@ -3804,7 +3862,7 @@ install's behaviour before this existed. For an event that belongs to a client t
 a request that names **no** quota is given the client's ceiling when that is below the box default,
 rather than refused — an event created with no opinion has nothing for a refusal to correct.
 
-`wallLanguage` is optional, one of `"fr" | "de" | "en" | "es" | "it"`, and absent means
+`wallLanguage` is optional, one of `"fr" | "de" | "en" | "es" | "it" | "nl" | "pt"`, and absent means
 French. The host console sends the language its operator is reading at that moment, which
 is the only signal anybody has about a screen nobody will be holding — and it is a
 **snapshot**: nothing re-reads that preference afterwards, so a host who later switches
@@ -3864,13 +3922,14 @@ it, all backward-compatible by default:
 - `EVENT_SLUG_SUFFIX` (`none` default, `random` on the hosted instance): when `random`, a
   derived slug (`slug` absent from the body) **always** carries a random six-character
   suffix, `camille-sacha-h7k2qm` — never only on a collision, which would prove the bare
-  slug exists.
+  slug exists. `GET /api/about` publishes it as `features.slugSuffix`.
 - `ALLOW_CUSTOM_SLUGS` (`true` default, `false` on the hosted instance): when `false`, a
   body that sends a well-formed `slug` is refused with `400 event.customSlugNotAllowed`,
   rather than the field being silently dropped. A malformed `slug` — wrong shape or
   length — never reaches that check: the shared `slug` schema in
   `requestSchemas.ts` validates it first, regardless of this flag, and answers
-  `400 request.invalid` instead.
+  `400 request.invalid` instead. `GET /api/about` publishes it as `features.customSlugs`,
+  and the creation form offers no address field while it is `false`.
 - A slug collision — custom or derived — is always `409 event.slugUnavailable`, with
   **no slug in the response**. This replaces `event.slugTaken`, which echoed the
   computed slug back and so let a caller who only ever sent a free-text `name` learn
@@ -3889,7 +3948,7 @@ rate limit table.
 `400 event.quotaAboveCeiling {maxBytes}` for a `quotaBytes` above `MAX_EVENT_QUOTA_BYTES`,
 `403 event.creationNotAllowed` under `EVENT_CREATION=clientMembers`,
 `404 client.notFound`, `409 client.ceilingReached {ceiling, used, max}`,
-`400 request.invalid` for a language outside the five or a `clientId` that is not a uuid.
+`400 request.invalid` for a language outside the seven or a `clientId` that is not a uuid.
 A quota above a **client's** `max_event_quota_bytes` is the same `400 event.quotaAboveCeiling`, with
 `maxBytes` naming the smaller bound.
 
@@ -4131,7 +4190,7 @@ an AVIF, a HEIF or a GIF is `400 image.unsupportedFormat`. It answers the full e
 | ------ | --------------------------- | ------------------------------------------------------------------------------------------ |
 | 400    | `upload.noFiles`            | no `file` part                                                                             |
 | 400    | `image.unsupportedFormat`   | `image.corrupt`                                                                            | `image.animated`                                                  | not one still PNG, JPEG or WebP |
-| 413    | `upload.tooLarge`           | above **2 MiB** on the wire (not `MAX_UPLOAD_BYTES`)                                       |
+| 413    | `upload.tooLarge`           | above `MAX_UPLOAD_BYTES` on the wire (25 MB by default), the venue photograph's ceiling    |
 | 413    | `photo.pixelBudgetExceeded` | `logo.tooLarge`                                                                            | header pixels over `MAX_IMAGE_PIXELS`; rendered file over 256 KiB |
 | 413    | `storage.boxFull`           | the disk guard                                                                             |
 | 429    | `rate.limited`              | more than ten logos an hour from one account (its own counter; `LOGO_RATE_LIMIT_PER_HOUR`) |
@@ -4200,7 +4259,7 @@ domain. `retentionDays: null` clears retention; `retentionDays` absent does not 
 | `retentionDays`               | integer 1..3650, or `null` for "keep"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `maxPhotosPerGuest`           | integer 1..10000, or `null` for "no cap"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `theme`                       | object — all five keys required, plus `custom` when the ambiance is `custom`, see below; `groundUrl` is **read and ignored** (it is what `GET` answers, so a client echoing the theme back is not refused; it is set only by `PUT /venue-photo`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `wallLanguage`                | `fr` \| `de` \| `en` \| `es` \| `it` — see below                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `wallLanguage`                | `fr` \| `de` \| `en` \| `es` \| `it` \| `nl` \| `pt` — see below                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `wall`                        | object, **strict and partial**, merged **key by key** into the stored group (never replaced whole, unlike `theme`): `layout` is a layout name or `null` (nothing chosen for the event), `slideIntervalMs` is an integer 2000..600000 or `null` (8 s), `freshLane` (boolean, default true: a published photo takes the next slide) and `tilt` (boolean, default true: prints lean a few degrees). An unknown key is **400**; an interval outside the bounds is **400** `slideInterval.tooShort`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | `slideInterval.tooLong`. `GET` answers the whole group in `settings.wall` (spec 13). Spec 14 adds `qrVisible` (boolean), `qrScale` (number 0.8..1.5 on a 0.05 grid, 1 = today; **400** `eventSettings.wallQrScaleInvalid` otherwise) and `qrPlacement` (`bottom-end`, `bottom-start`, `top-end` or `top-start`; anything else is **400**), all optional. Spec 11 adds `souvenirCounter` and `newPhotoSignal` (booleans, **off** when never set, for an existing event and a new one alike: the counter « n souvenirs partagés » and the brief new-photo signal on the wall) **Mixed wall (spec 09)**: `mixedEnabled` (boolean, off), `mixedWallSeconds` (integer 30..3600, 180) and `mixedSlideshowSeconds` (integer 15..1800, 60); a duration outside the bounds is **400** `wallMixed.wallTooShort` / `wallTooLong` / `slideshowTooShort` / `slideshowTooLong`. The phase anchor is set by the server when the mode is turned on or a duration changes, is not a body key (**400**) and is not in `GET` |
 | `reveal`                      | object, **strict and partial**, merged **key by key** (spec 23): `enabled` (boolean, off), `at` (an instant with its offset, or `null` to reveal with the button) and `film` (boolean, off). **A future hour only**: an hour that has gone by is **400** `eventSettings.revealInPast`; **one way**: once the hour has gone by it cannot be moved to the future or cleared, **409** `eventSettings.revealDone` (the mode can still be switched off, and the same form sent back with the hour it already holds passes); an unreadable instant is **400** `eventSettings.revealInstantInvalid`; an unknown key is **400**. `GET` answers the whole group in `settings.reveal` (`at` as ISO 8601). An event that predates it reads `{ enabled: false, at: null, film: false }`: no migration                                                                                                                                                                                                                                                               |
 | `welcomeMessage`              | string up to 280 code points and 4 lines, or `null` to clear; absent leaves it alone. Cleaned by the server; **400** `eventSettings.welcomeInvalid`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `welcomeTooLong`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | `welcomeTooManyLines`. Changing it under a purge hold is **500** `eventSettings.saveFailed`. `brand` (what `GET` answers) is **read and ignored**. |
@@ -4240,7 +4299,7 @@ rather than behind one of its own.
 
 #### `wallLanguage` — what language the room's screen speaks
 
-One of `"fr" | "de" | "en" | "es" | "it"`, a partial update like every field above it
+One of `"fr" | "de" | "en" | "es" | "it" | "nl" | "pt"`, a partial update like every field above it
 except `theme`: absent leaves it alone. Defaulted at creation to the language the host
 was reading (`POST /api/events`), and never re-read from anybody's preference afterwards.
 
@@ -4920,7 +4979,7 @@ stored, the host's browser picks the instant). Where it is in time is derived fr
 `upcoming` before the countdown starts, `counting` from `at` minus `countdownSeconds` (fullscreen only), `showing`
 from `at` for `durationSeconds`, then `over`. Nothing fires on the server when one starts or ends.
 
-`GET` answers `200 { "announcements": [{ "id", "text", "kind", "at", "durationSeconds", "countdownSeconds", "state" }],
+`GET` answers `200 { "announcements": [{ "id", "text", "kind", "at", "durationSeconds", "countdownSeconds", "endedAt", "state" }],
 "serverNowMs" }`, by moment then by id, the past ones included, in any status of the event (a closed evening's list is
 a record). `state` is computed at `serverNowMs`.
 
@@ -4944,7 +5003,13 @@ duration and kind stay locked, and a field sent back unchanged is not an edit.
 
 `POST /announcements/:id/launch` has no body and answers `200 { "announcement": { … } }`: "Lancer maintenant" and
 "Relancer" start it at the server's clock, with no countdown, keeping its text, kind and duration, from `upcoming`,
-`counting` or `over`. `DELETE /announcements/:id` answers `204` in **any** state (one on screen leaves the wall at
+`counting` or `over`. `POST /announcements/:id/end` (spec 40, "Couper l'annonce", moderator) has no body and answers
+`200 { "announcement": { … } }` with `state: "over"`: it sets `endedAt` to the server's clock, and moment and duration are
+left as they were. It is allowed while the announcement is `counting` or `showing` and is otherwise `409
+announcement.notShowing`; an unknown or foreign id is `404 announcement.notFound`; the closed and archived events are `409
+announcement.eventNotOpen`. It publishes `announcement.changed`, and the next card of the same kind can be launched at
+once. "Lancer maintenant" on a cut announcement clears the cut and runs it again for its **original** duration.
+`DELETE /announcements/:id` answers `204` in **any** state (one on screen leaves the wall at
 its next read); a second delete is `404`.
 
 **One of each kind at a time, no queue.** Two announcements **of the same kind** never overlap: fullscreen cards
@@ -4955,7 +5020,7 @@ included. Both rules are decided in one transaction, so two moderators writing t
 
 **Writes need an event that is `draft` or `live`**; on `closed` or `archived` they are `409
 announcement.eventNotOpen` (with `details.status`). The wall only shows announcements while the event is `live`. Each
-write that changes something publishes the `announcement.changed` signal (public, no data) on the event's stream.
+write that changes something (the cut included) publishes the `announcement.changed` signal (public, no data) on the event's stream.
 
 **Errors** — `400` `announcement.textInvalid` (`details.max`: 80), `announcement.atInvalid`
 (`details.pastToleranceSeconds`, `details.maxDays`), `announcement.kindInvalid`, `announcement.durationInvalid`
@@ -4966,34 +5031,102 @@ not declare or a text far past the limit; `404 announcement.notFound`; `409 anno
 (`details.max`: 50) and `announcement.eventNotOpen`; `401` without a session, `404 event.notFound` for a non-member
 or an event the operator removed, `403 client.suspended`, `429 rate.limited`.
 
-### Preparation (spec 38, ADR 0022): `GET /api/events/:slug/preparation`, `POST …/preparation/ack`, `PUT` and `DELETE …/preparation/dismiss`, `POST` and `DELETE …/preparation/test`
+### Wall remote (spec 40, ADR 0023): `GET /api/events/:slug/wall-remote`, `PUT` and `DELETE` `…/pause`, `…/featured`, `…/qr`
+
+The host's and moderators' remote control of the projected wall: hold the slide, put one photograph on every screen for a while,
+hide the join card. The state is **held by the server** (table `event_wall_remote`, one row per event), read by every
+screen on its next read of `GET /wall` and woken by `wall.remoteChanged`. **Role: moderator** (an owner is one); a stranger
+or a guest is `404 event.notFound` as everywhere in this section, no session is `401`. Writes need the event to be
+`live`: on a draft, a closed or an archived event, **every route including the read is `409 wallRemote.eventNotOpen`**
+(`details.status`). A suspended client's writes are `403 client.suspended`.
+
+| Route                            | Effect                                                                                                                             |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `GET …/wall-remote`              | the state, at the server's clock                                                                                                   |
+| `PUT …/pause` / `DELETE …/pause` | hold every screen on its slide / let it run. A pause **does not expire**; a second `PUT` keeps the first start and sends no signal |
+| `PUT …/featured`                 | body `{ "photoId": guid, "seconds": 15                                                                                             | 30  | 60  | 600 }`(strict): one photograph on every screen until`now + seconds`, replacing the previous one |
+| `DELETE …/featured`              | take it off at once                                                                                                                |
+| `PUT …/qr` / `DELETE …/qr`       | hide the join card for **ten minutes** / show it again; a `PUT` while hidden does not extend it                                    |
+
+Every route answers `200` with the same body (the **same instants the wall reads**, so a remote and a screen agree):
+
+```json
+{
+  "paused": true,
+  "pausedAt": "2026-12-02T21:00:00.000Z",
+  "featured": { "photoId": "…", "until": "2026-12-02T21:00:30.000Z" },
+  "qrHiddenUntil": null,
+  "serverNowMs": 1796245200000,
+  "screens": 2
+}
+```
+
+`pausedAt` is `null` when not paused, `featured` is `null` when none or when its deadline has passed or its photograph is no
+longer on the wall, `qrHiddenUntil` is `null` when shown. Every `PUT` and `DELETE` is **idempotent**; a repeated one answers the
+state and publishes nothing. The deadlines belong to the later state: at `until` the featuring is over, at `qrHiddenUntil` the
+card is back.
+
+`screens` (spec 40, §2.8) is how many walls of this event are open **now**: the connections of the public wall stream
+(`GET /events/:slug/stream`) held by this process, counted in memory and stored nowhere. The moderation console's stream
+does **not** count, a wall that was closed leaves the count when its connection ends (at most one heartbeat, fifteen seconds,
+later) and a wall tab left open counts, so it is an indication. No signal announces a change of it: the remote page reads
+again every thirty seconds. It is on the read and on every write, `0` when no wall is open.
+
+**What ends the state by itself.** A featuring ends when its photograph leaves `published` (hidden, rejected, deleted, a guest's
+erasure, the operator's take-down) and is not brought back when the photograph is published again (a reveal moved back and forward again inside the featuring's own time is the one case that can bring it back). The whole row is erased
+when the event leaves `live` (the owner closes or archives it, the schedule closes it, the client's live window runs out, the operator offboards the client).
+
+**Errors** — `400` `wallRemote.durationInvalid` (`details.allowed`: `15,30,60,600`) and the usual `400` for a body of the wrong shape
+or a `photoId` that is not a guid; `409` `wallRemote.eventNotOpen` (`details.status`); `409` `wallRemote.notOnWall` (the photograph
+is not published, is not revealed yet, belongs to the rehearsal or to another event, does not exist, or is older than the 200 newest photographs, the window of the playlist a screen reads).
+
+**Rate limit** — the six writes share **60 a minute per account**, a constant in the code (`rate.limited`, with `Retry-After`).
+
+### Preparation (spec 38 and 41, ADR 0022): `GET /api/events/:slug/preparation`, `POST` and `DELETE …/preparation/ack`, `PUT` and `DELETE …/preparation/dismiss`, `POST` and `DELETE …/preparation/test`
 
 **`owner`.** The checklist of an evening being got ready, ticked **only from facts the server saw**. A moderator, a
 guest and another event's owner all get `404 event.notFound`: a moderator does not prepare the evening. The writes
 spend the account budget of §1 (60 a minute); a suspended client reads and may not write (`403 client.suspended`).
 
-`GET` answers `200 { "items": [{ "key", "state", "doneAt", "optional" }], "doneCount", "requiredCount", "allDone",
-"dismissed", "collapsed", "test": { "state", "expiresAt" } }`, never cached. The lines come in the order the host does
-them: `appearance`, `moderation`, `print`, `wall`, `test`, `moderator`. `state` is `done`, `todo` or `hidden` (the `moderator` line is hidden under automatic
-moderation); `doneAt` is the ISO date of the fact, or `null` for a line derived from the event itself (an appearance
-that differs from the default). `doneCount` and `requiredCount` count the lines that are neither optional nor hidden.
-`collapsed` is decided by the server so the web carries no rule: it is `true` once every required line is done, once
-`startsAt` has passed, and whenever the event is not a draft.
+`GET` answers `200 { "items": [{ "key", "group", "state", "doneAt", "optional", "wallSeenAt"?, "declinedAt"? }], "groups":
+[{ "key", "advisedFrom", "advisedNow" }], "nextKey", "doneCount", "requiredCount", "allDone", "dismissed", "collapsed",
+"test": { "state", "expiresAt" } }`, never cached. It answers the owner **whatever the status of the event** (`draft`,
+`live`, `closed`; folded once it is not a draft) and nobody else. The lines come in the order the host does them, each in
+a `group` (`essentials`, `invite`, `dayOf`):
 
-What ticks a line: `appearance` from the host's agreement **or** a theme or logo that differs from the default;
-`moderation` from the agreement, from saving `moderation` or `reveal` in the settings, or from choosing a model at the
-creation (the default mode alone ticks nothing); `print` from the kit opened for printing or the QR downloaded;
-`wall` from the public stream of the event staying open past its first heartbeat (15 s), the host's own tab included;
-`test` from the wall having served the rehearsal's photograph (a dated fact that survives the photograph's erasure);
-`moderator` from another member holding the moderator role, accepted or invited.
+| `key`         | `group`      | ticked when                                                                                                                                                                      | optional |
+| ------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `schedule`    | `essentials` | the event has a start (`startsAt`); `doneAt` is `null`                                                                                                                           | no       |
+| `appearance`  | `essentials` | the host's agreement, or a theme or logo that differs from the default                                                                                                           | no       |
+| `moderation`  | `essentials` | the host's agreement, saving `moderation` or `reveal`, or choosing a model at the creation                                                                                       | no       |
+| `invitations` | `invite`     | the invitation is switched on (`doneAt` `null`), or the agreement "Pas d'invitation" (`doneAt` is its date)                                                                      | no       |
+| `rsvps`       | `invite`     | one household in the guest list, or one reply; `hidden` until the invitation is on; **a switched-on invitation wins**: it is shown even if "Pas d'invitation" was agreed earlier | yes      |
+| `print`       | `dayOf`      | the kit opened for printing or the QR downloaded                                                                                                                                 | no       |
+| `rehearsal`   | `dayOf`      | the wall served the rehearsal's photograph (a dated fact that survives its erasure)                                                                                              | no       |
+| `moderator`   | `dayOf`      | another member holds the moderator role, accepted or invited; `hidden` under automatic moderation                                                                                | yes      |
+
+`state` is `done`, `todo` or `hidden`. `doneAt` is the ISO date of the fact, or `null` for a line derived from the event
+itself. Two lines carry a sub-fact: `rehearsal.wallSeenAt` (ISO or `null`) is when the public stream first stayed open past
+its first heartbeat, and ticks nothing alone; `invitations.declinedAt` (ISO or `null`) is the date of "Pas d'invitation",
+reported even while the invitation is on (the agreement is then tolerated, harmless, and the replies line is shown). `doneCount` and `requiredCount` count the lines that are neither optional nor
+hidden (six at most). `collapsed` is decided by the server so the web carries no rule: it is `true` once every required line
+is done, once `startsAt` has passed, and whenever the event is not a draft. `dismissed` stays in the answer.
+
+`groups` has the three groups in order. `advisedFrom` is the ISO instant from which the group is advised: `invite` 42 days
+and `dayOf` 7 days before `startsAt`; `null` for `essentials` (advised at once) and for every group while the event has no
+start. `advisedNow` is true when the group is advised at the server's clock (`essentials` always) **and** has a required line
+still `todo`. `nextKey` is the first required line `todo` in the order above, else the first optional one `todo`, else `null`.
 
 `test.state` is where the rehearsal stands: `none` (no open session), `waiting` (open, no photograph yet), `pending` (the
 photograph awaits the host's decision), `published`, `rejected` (refused or hidden: it will not reach the wall) and
 `onWall` (the wall served **this** photograph). `expiresAt` is the session's end, or `null`.
 
-`POST …/ack` takes `{ "key": "appearance" | "moderation" | "print" }`, records the date once (the first date stays)
-and answers `200 { "key" }`. Any other key, `wall` and `moderator` included, is `400 preparation.keyInvalid`: the wall
-is the server's own observation and no client may claim it.
+`POST …/ack` takes `{ "key": "appearance" | "moderation" | "print" | "invitations" }`, records the date once (the first
+date stays) and answers `200 { "key" }`. `invitations` is the named agreement "Pas d'invitation". Any other key, `rehearsal`
+and `moderator` included, is `400 preparation.keyInvalid`: the wall is the server's own observation and no client may claim
+it. `DELETE …/ack/:key` takes an agreement back and answers `204`, idempotent: `key` is `invitations` only, any other key up to 64 characters is
+`400 preparation.keyInvalid` (the other facts cannot be unsaid). Owner only, CSRF, account budget, and a suspended client is
+refused (`403 client.suspended`).
 
 `POST …/test` ("Tester mon événement") erases any previous rehearsal, mints a key (**only its SHA-256 is kept**) and
 answers `201 { "link", "token", "expiresAt" }` **once**: the link is the join link of the event with `?test=<token>`,
@@ -5045,7 +5178,7 @@ Before anything is written, `GET` answers `configured: false`, `enabled: false`,
 - `title`: one line, 80 characters (empty: the event's name is shown); `venueName`: one line, 80; `address`: 160 characters, 2 lines; `message`: 500 characters, 8 lines. Plain text: control and invisible characters are removed, a link stays text. `guestInvite.{title,venue,address,message}{Invalid,TooLong,TooManyLines}`.
 - `startsAt` and `endsAt`: ISO 8601 **with** an offset (`Z` or `+02:00`; a local time without one, a date that does not exist such as 31 February or hour 24, or a year outside 2000 to 2100 is `guestInvite.startsAtInvalid` / `endsAtInvalid`). The end is after the start (`guestInvite.endBeforeStart`), within 7 days of it (`guestInvite.tooLong`), and needs a start (`guestInvite.endNeedsStart`).
 - `timeZone`: `UTC` or an `Area/Location` IANA identifier the platform knows, stored in its canonical spelling (`europe/paris` is kept as `Europe/Paris`); an offset (`+02:00`) or an abbreviation (`EST`, `GMT`) is `guestInvite.badTimeZone`; **required with a start** (`guestInvite.timeZoneRequired`). It is the zone the hour is read in, whoever opens the page.
-- `language`: one of `fr`, `de`, `en`, `es`, `it` (`guestInvite.languageInvalid`); the first save without one takes the event's wall language. It sets the fixed labels of the page, card, image and e-mail, never the host's text.
+- `language`: one of `fr`, `de`, `en`, `es`, `it`, `nl`, `pt` (`guestInvite.languageInvalid`); the first save without one takes the event's wall language. It sets the fixed labels of the page, card, image and e-mail, never the host's text.
 - `practicalInfo` (spec 33): the whole list, 0 to 6 blocks `{ kind, title?, text, url? }` in the host's order (`[]` clears it; the body takes at most 20 entries before the domain judges them). A kind appears once, except `other`; `other` needs a `title` (one line, 1 to 40 characters, `guestInvite.practicalTitleInvalid`) and the other kinds take none; `text` is 1 to 300 characters on at most 4 lines (`guestInvite.practicalTextInvalid`); `url` is empty, `null`, or an `https://` address of at most 300 characters with a host name ending in a letters-only top-level domain, no IP address and no credentials (`guestInvite.practicalUrlInvalid`). Anything else (more than six, a kind twice, an unknown kind or key) is `guestInvite.practicalInfoInvalid` (`details.max` 6).
 - `addressAfterReply` (spec 33): a boolean (`guestInvite.addressAfterReplyInvalid`), off by default. It keeps the address off the public page while a guest may still answer; the e-mail, the printed card and the share text are the host's to send and are not changed by it.
 

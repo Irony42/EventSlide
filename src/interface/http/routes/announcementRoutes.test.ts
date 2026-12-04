@@ -4,6 +4,7 @@ import type { Agent } from 'supertest'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { makeCreateAnnouncement } from '../../../application/usecases/announcements/createAnnouncement'
 import { makeDeleteAnnouncement } from '../../../application/usecases/announcements/deleteAnnouncement'
+import { makeEndAnnouncement } from '../../../application/usecases/announcements/endAnnouncement'
 import { makeLaunchAnnouncement } from '../../../application/usecases/announcements/launchAnnouncement'
 import { makeListAnnouncements } from '../../../application/usecases/announcements/listAnnouncements'
 import { makeUpdateAnnouncement } from '../../../application/usecases/announcements/updateAnnouncement'
@@ -116,6 +117,13 @@ const buildWorld = (): World => {
               bus: deps.bus,
               clock: deps.clock,
             }),
+            endAnnouncement: makeEndAnnouncement({
+              events,
+              announcements,
+              memberships,
+              bus: deps.bus,
+              clock: deps.clock,
+            }),
             deleteAnnouncement: makeDeleteAnnouncement({
               events,
               announcements,
@@ -186,6 +194,7 @@ describe('POST /api/events/:eventSlug/announcements', () => {
         at: inSeconds(3600),
         durationSeconds: 30,
         countdownSeconds: 300,
+        endedAt: null,
         state: 'upcoming',
       },
     })
@@ -631,5 +640,67 @@ describe('DELETE /api/events/:eventSlug/announcements/:announcementId', () => {
 
     expect(response.status).toBe(404)
     expect(await world.announcements.listByEvent(GALA)).toHaveLength(1)
+  })
+})
+
+describe('POST /api/events/:eventSlug/announcements/:announcementId/end (spec 40)', () => {
+  let world: World
+
+  beforeEach(() => {
+    world = buildWorld()
+  })
+
+  it('cuts a card on screen now: 200, state over, endedAt at the server clock, moment and duration kept', async () => {
+    const agent = await signedIn(world, 'moderator')
+    const id = (await agent.post(BASE).send({ text: 'Gâteau' }).expect(201)).body.announcement
+      .id as string
+    world.clock.advance(5 * SECOND)
+
+    const response = await agent.post(`${BASE}/${id}/end`)
+
+    expect(response.status).toBe(200)
+    expect(response.body.announcement).toMatchObject({
+      id,
+      at: AT.toISOString(),
+      durationSeconds: 30,
+      endedAt: inSeconds(5),
+      state: 'over',
+    })
+  })
+
+  it('is relaunched by launch for its original duration, with the cut cleared', async () => {
+    const agent = await signedIn(world, 'moderator')
+    const id = (await agent.post(BASE).send({ text: 'Gâteau' }).expect(201)).body.announcement
+      .id as string
+    await agent.post(`${BASE}/${id}/end`).expect(200)
+
+    const relaunched = await agent.post(`${BASE}/${id}/launch`)
+
+    expect(relaunched.body.announcement).toMatchObject({
+      durationSeconds: 30,
+      endedAt: null,
+      state: 'showing',
+    })
+  })
+
+  it('answers 409 announcement.notShowing for one that is not counting or showing', async () => {
+    const agent = await signedIn(world, 'moderator')
+    const id = (await agent.post(BASE).send(CAKE).expect(201)).body.announcement.id as string
+    world.clock.advance(7200 * SECOND)
+
+    const response = await agent.post(`${BASE}/${id}/end`)
+
+    expect(response.status).toBe(409)
+    expect(response.body.error.code).toBe('announcement.notShowing')
+  })
+
+  it('answers 404 for an unknown identifier, 401 without a session, 404 to a stranger', async () => {
+    const stranger = await signedIn(world, 'gala-owner')
+
+    expect((await (await signedIn(world, 'owner')).post(`${BASE}/${uuidOf(9)}/end`)).status).toBe(
+      404,
+    )
+    expect((await request(world.app).post(`${BASE}/${uuidOf(9)}/end`)).status).toBe(401)
+    expect((await stranger.post(`${BASE}/${uuidOf(9)}/end`)).status).toBe(404)
   })
 })

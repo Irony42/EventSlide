@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { GuestInvitation } from '../../../../app/GuestInvitation'
 import { NO_RSVP_PAGE } from '../../../../lib/rsvp/rsvpDraft'
 import { Button } from '../../../../design-system/components/Button'
+import { themeSurfaceProps } from '../../../../design-system/eventTheme'
 import { Notice } from '../../../../design-system/components/Notice'
 import { useToast } from '../../../../design-system/components/useToast'
 import type { GuestInvitePageDto } from '../../../../lib/api/dto'
@@ -57,10 +58,23 @@ export function GuestTab({ event, invite, rsvp, children }: OutputProps) {
       : { address: invite.address, message: invite.message, practicalInfo: invite.practicalInfo }),
     language: invite.language,
     accentHue: event.settings.theme.accentHue,
+    // The look of the event, never its venue photograph (the page's own rule, spec 42).
+    theme: {
+      accentHue: event.settings.theme.accentHue,
+      fonts: event.settings.theme.fonts,
+      frame: event.settings.theme.frame,
+      ambiance: event.settings.theme.ambiance,
+      ...(event.settings.theme.custom === undefined ? {} : { custom: event.settings.theme.custom }),
+    },
     // The host's own preview shows no answering block until the panel of the replies exists.
     rsvp: rsvp ?? NO_RSVP_PAGE,
     ...(moment === 'joinable' ? { joinUrl: `/join/${event.joinCode}` } : {}),
   }
+
+  // The screen wears the ambiance's ground (grade and photograph), as the real page does through the
+  // root, which a preview must not touch: the marker keeps it from re-skinning the host's own page.
+  // Never the venue's own photograph, which the invitation does not carry (spec 42, 2.8).
+  const screen = themeSurfaceProps({ ...page.theme, groundUrl: null }, 'guest', { preview: true })
 
   const copy = async () => {
     const copied = await copyToClipboard(invite.url)
@@ -109,7 +123,7 @@ export function GuestTab({ event, invite, rsvp, children }: OutputProps) {
 
   const preview = (
     <PreviewBox ratio={PHONE_RATIO} maxWidth={PHONE_WIDTH} label={text.guestPreviewLabel}>
-      <div ref={frame} className={styles['phone']}>
+      <div ref={frame} {...screen} data-template-preview="invitation" className={styles['phone']}>
         <div
           className={styles['scaled']}
           style={{
@@ -120,6 +134,8 @@ export function GuestTab({ event, invite, rsvp, children }: OutputProps) {
         >
           {/* Scrolls like a phone does; what is inside cannot be reached, so nothing is pressed or sent. */}
           <div
+            {...screen}
+            data-template-preview="invitation"
             className={styles['screen']}
             tabIndex={0}
             role="group"
@@ -132,6 +148,7 @@ export function GuestTab({ event, invite, rsvp, children }: OutputProps) {
                   token="preview"
                   readAt={readAt}
                   interactive={false}
+                  preview
                   previewName={t.rsvp.host.previewName}
                 />
               </LocaleOverride>

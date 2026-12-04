@@ -61,6 +61,8 @@ export const useGuestInvite = (token: string): GuestInviteState => {
     null,
   )
   const shown = useRef<GuestInvitePageDto | null>(null)
+  const shownToken = useRef<string | null>(null)
+  const retried = useRef(false)
 
   useEffect(() => {
     const stop = new AbortController()
@@ -100,7 +102,10 @@ export const useGuestInvite = (token: string): GuestInviteState => {
       if (Date.now() - lastStarted >= REREAD_MIN_INTERVAL_MS) read()
     }
 
-    shown.current = null
+    // Only another link (or a retry) starts from nothing: a refresh keeps the page that is on screen.
+    if (shownToken.current !== token || retried.current) shown.current = null
+    shownToken.current = token
+    retried.current = false
     read()
     const onVisibility = () => {
       if (document.visibilityState === 'visible') reread()
@@ -115,6 +120,7 @@ export const useGuestInvite = (token: string): GuestInviteState => {
   }, [api, token, attempt])
 
   const retry = useCallback(() => {
+    retried.current = true
     setAnswer(null)
     setAttempt((n) => n + 1)
   }, [])

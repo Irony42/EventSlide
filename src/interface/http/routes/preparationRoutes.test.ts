@@ -2,6 +2,10 @@ import type { Express } from 'express'
 import request from '../testing/request'
 import type { Agent } from 'supertest'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { makeRetractPreparation } from '../../../application/usecases/preparation/retractPreparation'
+import { FakeGuestHouseholdRepository } from '../../../application/testing/fakeGuestHouseholdRepository'
+import { FakeGuestInviteRepository } from '../../../application/testing/fakeGuestInviteRepository'
+import { FakeGuestRsvpRepository } from '../../../application/testing/fakeGuestRsvpRepository'
 import { makeAcknowledgePreparation } from '../../../application/usecases/preparation/acknowledgePreparation'
 import { makeGetPreparation } from '../../../application/usecases/preparation/getPreparation'
 import { makeSetPreparationDismissed } from '../../../application/usecases/preparation/setPreparationDismissed'
@@ -64,7 +68,18 @@ const buildWorld = (): World => {
       )
       app.post('/sign-in/gala-owner', signInAs({ userId: GALA_OWNER, email: 'gala@example.test' }))
 
-      const common = { events, memberships, preparation, photos, clock: deps.clock }
+      const guestInvites = new FakeGuestInviteRepository()
+      const rsvps = new FakeGuestRsvpRepository()
+      const common = {
+        events,
+        memberships,
+        preparation,
+        photos,
+        guestInvites,
+        households: new FakeGuestHouseholdRepository(rsvps),
+        rsvps,
+        clock: deps.clock,
+      }
       const erase = makeEraseTestSession({
         photos,
         guests,
@@ -89,6 +104,7 @@ const buildWorld = (): World => {
           usecases: {
             getPreparation: makeGetPreparation(common),
             acknowledgePreparation: makeAcknowledgePreparation(common),
+            retractPreparation: makeRetractPreparation(common),
             setPreparationDismissed: makeSetPreparationDismissed(common),
             startTestSession: makeStartTestSession({
               events,
@@ -144,15 +160,37 @@ describe('GET /api/events/:eventSlug/preparation', () => {
     expect(response.status).toBe(200)
     expect(response.body).toEqual({
       items: [
-        { key: 'appearance', state: 'todo', doneAt: null, optional: false },
-        { key: 'moderation', state: 'todo', doneAt: null, optional: false },
-        { key: 'print', state: 'todo', doneAt: null, optional: false },
-        { key: 'wall', state: 'todo', doneAt: null, optional: false },
-        { key: 'test', state: 'todo', doneAt: null, optional: false },
-        { key: 'moderator', state: 'done', doneAt: null, optional: true },
+        { key: 'schedule', group: 'essentials', state: 'todo', doneAt: null, optional: false },
+        { key: 'appearance', group: 'essentials', state: 'todo', doneAt: null, optional: false },
+        { key: 'moderation', group: 'essentials', state: 'todo', doneAt: null, optional: false },
+        {
+          key: 'invitations',
+          group: 'invite',
+          state: 'todo',
+          doneAt: null,
+          optional: false,
+          declinedAt: null,
+        },
+        { key: 'rsvps', group: 'invite', state: 'hidden', doneAt: null, optional: true },
+        { key: 'print', group: 'dayOf', state: 'todo', doneAt: null, optional: false },
+        {
+          key: 'rehearsal',
+          group: 'dayOf',
+          state: 'todo',
+          doneAt: null,
+          optional: false,
+          wallSeenAt: null,
+        },
+        { key: 'moderator', group: 'dayOf', state: 'done', doneAt: null, optional: true },
       ],
+      groups: [
+        { key: 'essentials', advisedFrom: null, advisedNow: true },
+        { key: 'invite', advisedFrom: null, advisedNow: false },
+        { key: 'dayOf', advisedFrom: null, advisedNow: false },
+      ],
+      nextKey: 'schedule',
       doneCount: 0,
-      requiredCount: 5,
+      requiredCount: 6,
       allDone: false,
       dismissed: false,
       collapsed: false,
@@ -164,13 +202,27 @@ describe('GET /api/events/:eventSlug/preparation', () => {
     await world.preparation.acknowledge(WEDDING, 'print', AT)
     const agent = await signedIn(world, 'owner')
     const response = await agent.get(BASE)
-    expect(response.body.items[2]).toEqual({
+    expect(response.body.items[5]).toEqual({
       key: 'print',
+      group: 'dayOf',
       state: 'done',
       doneAt: AT.toISOString(),
       optional: false,
     })
   })
+
+  it.each(['live', 'closed'] as const)(
+    'still answers its owner when the event is %s',
+    async (status) => {
+      world.events.seed(
+        anEvent({ id: WEDDING, ownerId: OWNER, slug: SLUG, joinCode: 'H7K2QM', status }),
+      )
+      const agent = await signedIn(world, 'owner')
+      const response = await agent.get(BASE)
+      expect(response.status).toBe(200)
+      expect(response.body.collapsed).toBe(true)
+    },
+  )
 
   it.each(['moderator', 'gala-owner'] as const)(
     'answers %s as an event that is not there',
@@ -229,6 +281,54 @@ describe('POST /api/events/:eventSlug/preparation/ack', () => {
       expect((await world.preparation.find(WEDDING)).printOpenedAt).toBeNull()
     },
   )
+})
+
+describe('DELETE /api/events/:eventSlug/preparation/ack/:key', () => {
+  let world: World
+  beforeEach(() => {
+    world = buildWorld()
+  })
+
+  it('takes "no invitation" back with 204, and the line is to do again', async () => {
+    const agent = await signedIn(world, 'owner')
+    expect((await agent.post(`${BASE}/ack`).send({ key: 'invitations' })).status).toBe(200)
+    const before = await agent.get(BASE)
+    expect(before.body.items.find((i: { key: string }) => i.key === 'invitations')).toMatchObject({
+      state: 'done',
+      doneAt: AT.toISOString(),
+      declinedAt: AT.toISOString(),
+    })
+
+    expect((await agent.delete(`${BASE}/ack/invitations`)).status).toBe(204)
+    const after = await agent.get(BASE)
+    expect(after.body.items.find((i: { key: string }) => i.key === 'invitations')).toMatchObject({
+      state: 'todo',
+      declinedAt: null,
+    })
+  })
+
+  it.each(['print', 'appearance', 'wall', 'nonsense'])(
+    'answers 400 preparation.keyInvalid for %s and keeps the facts',
+    async (key) => {
+      await world.preparation.acknowledge(WEDDING, 'print', AT)
+      const agent = await signedIn(world, 'owner')
+      const response = await agent.delete(`${BASE}/ack/${key}`)
+      expect(response.status).toBe(400)
+      expect(response.body.error.code).toBe('preparation.keyInvalid')
+      expect((await world.preparation.find(WEDDING)).printOpenedAt).toEqual(AT)
+    },
+  )
+
+  it.each(['moderator', 'gala-owner'] as const)('refuses %s with 404', async (who) => {
+    await world.preparation.acknowledge(WEDDING, 'invitations', AT)
+    const agent = await signedIn(world, who)
+    expect((await agent.delete(`${BASE}/ack/invitations`)).status).toBe(404)
+    expect((await world.preparation.find(WEDDING)).invitationsDeclinedAt).toEqual(AT)
+  })
+
+  it('answers a caller with no session 401', async () => {
+    expect((await request(world.app).delete(`${BASE}/ack/invitations`)).status).toBe(401)
+  })
 })
 
 describe('the dismissal of the list', () => {

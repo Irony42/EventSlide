@@ -2,6 +2,7 @@ import type { ClientLocale } from '../clients/clientLocale'
 import type { EmailAddress } from '../users/emailAddress'
 import type { OutgoingMail } from './outgoingMail'
 import { toSingleLine } from '../shared/plainText'
+import { withFrenchFirst } from '../shared/frenchFirst'
 
 /**
  * The mails about the guests' replies (spec 32, section 8). This file holds the first one, **R1: the warning
@@ -94,15 +95,38 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
     open: 'Per scaricarla, apra:',
     noNames: 'Questo messaggio non contiene il nome di alcun ospite.',
   },
+  nl: {
+    subject: (name, date) => `De antwoorden op “${name}” worden op ${date} gewist`,
+    greeting: 'Hallo,',
+    body: (name, date, count) =>
+      `De antwoorden van je gasten op “${name}” (${count}) worden op ${date} gewist. ` +
+      'Download de lijst uiterlijk de dag ervoor.',
+    count: (replies) => `${replies} ${replies === 1 ? 'antwoord' : 'antwoorden'}`,
+    open: 'Om de lijst te downloaden, open je:',
+    noNames: 'Dit bericht bevat geen naam van een gast.',
+  },
+  pt: {
+    subject: (name, date) => `As respostas de “${name}” serão apagadas em ${date}`,
+    greeting: 'Olá,',
+    body: (name, date, count) =>
+      `As respostas dos seus convidados a “${name}” (${count}) serão apagadas em ${date}. ` +
+      'Baixe a lista até o dia anterior, no máximo.',
+    count: (replies) => `${replies} ${replies === 1 ? 'resposta' : 'respostas'}`,
+    open: 'Para baixá-la, abra:',
+    noNames: 'Esta mensagem não contém o nome de nenhum convidado.',
+  },
 }
 
 const dateIn = (locale: ClientLocale, at: Date): string =>
-  new Intl.DateTimeFormat(locale, {
-    timeZone: 'UTC',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(at)
+  withFrenchFirst(
+    new Intl.DateTimeFormat(locale, {
+      timeZone: 'UTC',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(at),
+    locale,
+  )
 
 export const rsvpErasureMail = ({
   to,

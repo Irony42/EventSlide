@@ -8,7 +8,7 @@ import {
   type RefObject,
   type ReactNode,
 } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { HostBreadcrumb } from '../../../app/HostBreadcrumb'
 import { HostEventsLink } from '../../../app/HostEventsLink'
 import { Button } from '../../../design-system/components/Button'
@@ -22,6 +22,7 @@ import { useApi } from '../../../lib/useApi'
 import { useLoader } from '../../../lib/useLoader'
 import { useLeaveWarning } from '../hooks/useLeaveWarning'
 import { useEvent } from '../hooks/useEventData'
+import type { EventPageContext } from '../eventLayout/useEventPage'
 import { AppearancePanel } from './AppearancePanel'
 import { draftInvite } from './invitationDraft'
 import { InvitationLink } from './InvitationLink'
@@ -116,6 +117,19 @@ function OwnerPage({ event }: { readonly event: EventDto }) {
   const slug = event.slug
   const load = useCallback((signal: AbortSignal) => api.guestInvite(slug, signal), [api, slug])
   const { data, loading, error, reload, replace } = useLoader(load)
+  // The event's layout holds the checklist the progress bar is drawn from (absent when the page stands alone).
+  const page = useOutletContext<Partial<EventPageContext> | undefined>()
+  const reloadPreparation = page?.preparation?.reload
+  const linkOn = data?.guestInvite.enabled
+  const seenLinkOn = useRef(linkOn)
+  useEffect(() => {
+    const before = seenLinkOn.current
+    seenLinkOn.current = linkOn
+    // The first answer is not a change: only a link that moved after it is.
+    if (before === undefined || before === linkOn) return
+    // « Invitations » is ticked by a link that is on: the bar follows without a reload of the page.
+    reloadPreparation?.()
+  }, [linkOn, reloadPreparation])
 
   const adopt = (guestInvite: GuestInviteDto) => replace({ guestInvite })
 
@@ -349,7 +363,7 @@ function Workspace({
     <InvitationSaveStatus
       state={autosave.state}
       problem={autosave.problem}
-      onRetry={autosave.saveNow}
+      onRetry={() => void autosave.saveNow()}
       named={named}
     />
   )
@@ -497,6 +511,8 @@ function Workspace({
             disabled={archived}
             onChanged={onChanged}
             activateRef={activateRef}
+            typedStart={autosave.form.start !== ''}
+            onSaveStart={autosave.saveNow}
           />
         </div>
 
@@ -508,7 +524,6 @@ function Workspace({
                 typedStart={autosave.form.start !== ''}
                 disabled={archived}
                 onFocusStart={focusStart}
-                onSaveStart={autosave.saveNow}
                 onActivate={() => activateRef.current?.click()}
               />
             ),
@@ -543,7 +558,6 @@ function LockedState({
   typedStart,
   disabled,
   onFocusStart,
-  onSaveStart,
   onActivate,
 }: {
   readonly dated: boolean
@@ -551,7 +565,6 @@ function LockedState({
   readonly typedStart: boolean
   readonly disabled: boolean
   readonly onFocusStart: () => void
-  readonly onSaveStart: () => void
   readonly onActivate: () => void
 }) {
   const text = useTranslations().guestInvite.host
@@ -560,18 +573,15 @@ function LockedState({
       <h2 className={styles['lockedTitle']}>{text.lockedTitle}</h2>
       <p>{text.locked}</p>
       <ol className={styles['steps']}>
-        <li data-done={dated}>{text.lockedStepDate}</li>
-        <li data-done={false} data-current={dated}>
+        <li data-done={dated || typedStart}>{text.lockedStepDate}</li>
+        <li data-done={false} data-current={dated || typedStart}>
           {text.lockedStepActivate}
         </li>
       </ol>
-      {dated ? (
+      {/* A date in the form is enough: switching on saves it first (the bar's button does both). */}
+      {dated || typedStart ? (
         <Button key="activate" variant="primary" disabled={disabled} onClick={onActivate}>
           {text.activate}
-        </Button>
-      ) : typedStart ? (
-        <Button key="save" variant="primary" disabled={disabled} onClick={onSaveStart}>
-          {text.lockedDateSave}
         </Button>
       ) : (
         <Button key="focus" variant="primary" disabled={disabled} onClick={onFocusStart}>

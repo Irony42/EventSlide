@@ -53,6 +53,21 @@ describe('leaving for the feed while photos are on their way (INV-1)', () => {
     expect(screen.getByRole('link', { name: fr.feed.link })).not.toHaveAttribute('aria-disabled')
   })
 
+  it('fills the send button with how far the photos of this press have gone', async () => {
+    const { api, finish } = holdUploads()
+    renderUpload(api)
+    await pickPhotos(aPhotoFile('un.jpg'), aPhotoFile('deux.jpg'))
+    // The same element all along: its label follows the count left to send.
+    const send = screen.getByRole('button', { name: fr.upload.sendCount(2) })
+    await userEvent.click(send)
+    await screen.findByText(fr.upload.leaveWaitCount(0, 2))
+
+    expect(send).toHaveAttribute('aria-busy', 'true')
+    expect(send.style.getPropertyValue('--button-progress')).toBe('0%')
+    await act(async () => finish(accepted('photo-1')))
+    await waitFor(() => expect(send.style.getPropertyValue('--button-progress')).toBe('50%'))
+  })
+
   it('keeps the link focusable and inert while a batch is sent, so focus is not lost', async () => {
     const { api, finish } = holdUploads()
     renderUpload(api)

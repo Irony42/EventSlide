@@ -721,6 +721,9 @@ const announcementFields = {
 
 /** Absent `at` is a launch; absent `kind` is `fullscreen`; absent durations are the kind's own. */
 /** `POST /events/:slug/preparation/ack` (spec 38): which fact. Whether it is one a host may state is the use case's `400`. */
+/** `DELETE /events/:slug/preparation/ack/:key` (spec 41): whether the key is one a host may take back is the use case's `400`. */
+export const preparationAckKeyParams = z.object({ eventSlug: slug, key: z.string().max(64) })
+
 export const preparationAckBody = z.strictObject({ key: z.string().max(32) })
 
 export const announcementCreateBody = z.strictObject({
@@ -738,6 +741,18 @@ export const announcementPatchBody = z.strictObject({
   at: announcementFields.at.optional(),
   durationSeconds: announcementFields.durationSeconds.optional(),
   countdownSeconds: announcementFields.countdownSeconds.optional(),
+})
+
+// ---------------------------------------------------------- wall remote control --
+
+/**
+ * `PUT /events/:slug/wall-remote/featured` (spec 40): which photograph, and for how many seconds. The
+ * duration is a number here and **the domain's** to judge (15, 30, 60 or 600): a refused one answers its own
+ * `400 wallRemote.durationInvalid` with the allowed values, like the announcements' bounds.
+ */
+export const wallRemoteFeaturedBody = z.strictObject({
+  photoId: uuid,
+  seconds: z.number(),
 })
 
 // ----------------------------------------------------------- guest invitation --

@@ -1,0 +1,22 @@
+/* The reply, as a stub torn from the card: a dashed edge, the lines centred. */
+.stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-4) var(--space-3);
+  border: 1px dashed color-mix(in oklch, var(--accent) 50%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in oklch, var(--accent) 8%, transparent);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.list {
+  list-style: none;
+}
+
+.stub > :first-child {
+  font-weight: 650;
+}

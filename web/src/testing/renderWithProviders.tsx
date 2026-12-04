@@ -22,6 +22,7 @@ import type {
   InvitationAcceptedDto,
   InvitationPreviewDto,
   ModeratorInviteResponse,
+  WallRemoteResponseDto,
 } from '../lib/api/dto'
 import type { Locale } from '../lib/i18n/locale'
 import type {
@@ -33,6 +34,7 @@ import type {
   EventStatsResponse,
   EventDto,
   EventSettingsDto,
+  EventSummaryDto,
   GalleryDto,
   GalleryPhotoDto,
   GuestInviteDto,
@@ -147,7 +149,15 @@ export const anAbout = (overrides: Partial<About> = {}): About => ({
   license: 'AGPL-3.0-only',
   sourceUrl: 'https://git.example.org/me/eventslide/tree/v9.9.9-server',
   links: {},
-  features: { siteAdmin: false, forgotPassword: false, hostMail: false, signup: 'off' },
+  // A box that set nothing: the host may type an address, and none gets a random ending.
+  features: {
+    siteAdmin: false,
+    forgotPassword: false,
+    hostMail: false,
+    signup: 'off',
+    customSlugs: true,
+    slugSuffix: 'none',
+  },
   ...overrides,
 })
 
@@ -158,6 +168,26 @@ export const aGallery = (overrides: Partial<GalleryDto> = {}): GalleryDto => ({
   photoCount: 2,
   expiresAt: '2026-07-20T21:00:00.000Z',
   archiveUrl: '/api/gallery-media/link-1/album.zip?e=1&s=signature',
+  ...overrides,
+})
+
+/**
+ * One row of the host's list of evenings (`GET /api/events`), in the product's own look and with no
+ * printed start (`startsAt` is absent, like the server leaves it out): a test says what it moves
+ * (`startsAt`, `theme`) (spec 42).
+ */
+export const anEventSummary = (overrides: Partial<EventSummaryDto> = {}): EventSummaryDto => ({
+  id: 'event-1',
+  slug: 'camille-et-sacha',
+  name: 'Camille & Sacha',
+  status: 'live',
+  photoCount: 42,
+  pendingCount: 0,
+  guestCount: 18,
+  usedBytes: 2_400_000,
+  createdAt: CREATED_AT,
+  theme: DEFAULT_EVENT_THEME,
+  role: 'owner',
   ...overrides,
 })
 
@@ -177,6 +207,8 @@ export const aGuestInvitePage = (
   message: 'Apéro à 19 h, dîner à 20 h 30.',
   language: 'fr',
   accentHue: 305,
+  // The same look as `accentHue` says, without a venue photograph (spec 42).
+  theme: DEFAULT_EVENT_THEME,
   // Replies are not asked until a test says so: the page of spec 29 as it was.
   rsvp: aGuestRsvpPage({ state: 'off' }),
   ...overrides,
@@ -393,6 +425,19 @@ export const anAnnouncement = (overrides: Partial<AnnouncementDto> = {}): Announ
   durationSeconds: 30,
   countdownSeconds: 300,
   state: 'upcoming',
+  ...overrides,
+})
+
+/** The wall remote as the server answers it: nothing set, at a fixed server instant. */
+export const aWallRemote = (
+  overrides: Partial<WallRemoteResponseDto> = {},
+): WallRemoteResponseDto => ({
+  paused: false,
+  pausedAt: null,
+  featured: null,
+  qrHiddenUntil: null,
+  serverNowMs: Date.now(),
+  screens: 0,
   ...overrides,
 })
 
@@ -932,20 +977,28 @@ export const aSessionUser = (overrides: Partial<CurrentUserDto> = {}): CurrentUs
 })
 
 /**
- * The preparation checklist of a draft with nothing done (spec 38): five required lines and the optional
- * moderator line, in the server's order. A test states what it changes.
+ * The preparation checklist of a draft with nothing done (spec 38): six required lines and the optional
+ * ones, in the server's order. A test states what it changes.
  */
 export const aPreparation = (overrides: Partial<PreparationDto> = {}): PreparationDto => ({
   items: [
-    { key: 'appearance', state: 'todo', doneAt: null, optional: false },
-    { key: 'moderation', state: 'todo', doneAt: null, optional: false },
-    { key: 'print', state: 'todo', doneAt: null, optional: false },
-    { key: 'wall', state: 'todo', doneAt: null, optional: false },
-    { key: 'test', state: 'todo', doneAt: null, optional: false },
-    { key: 'moderator', state: 'todo', doneAt: null, optional: true },
+    { key: 'schedule', group: 'essentials', state: 'todo', doneAt: null, optional: false },
+    { key: 'appearance', group: 'essentials', state: 'todo', doneAt: null, optional: false },
+    { key: 'moderation', group: 'essentials', state: 'todo', doneAt: null, optional: false },
+    { key: 'invitations', group: 'invite', state: 'todo', doneAt: null, optional: false },
+    { key: 'rsvps', group: 'invite', state: 'hidden', doneAt: null, optional: true },
+    { key: 'print', group: 'dayOf', state: 'todo', doneAt: null, optional: false },
+    { key: 'rehearsal', group: 'dayOf', state: 'todo', doneAt: null, optional: false },
+    { key: 'moderator', group: 'dayOf', state: 'todo', doneAt: null, optional: true },
   ],
+  groups: [
+    { key: 'essentials', advisedFrom: null, advisedNow: true },
+    { key: 'invite', advisedFrom: null, advisedNow: false },
+    { key: 'dayOf', advisedFrom: null, advisedNow: false },
+  ],
+  nextKey: 'schedule',
   doneCount: 0,
-  requiredCount: 5,
+  requiredCount: 6,
   allDone: false,
   dismissed: false,
   collapsed: false,
@@ -1146,8 +1199,7 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   // The checklist of a draft with nothing done yet (spec 38).
   preparation: vi.fn(async () => aPreparation()),
   acknowledgePreparation: vi.fn(async (_slug: string, key) => ({ key })),
-  dismissPreparation: vi.fn(async () => undefined),
-  reopenPreparation: vi.fn(async () => undefined),
+  retractPreparation: vi.fn(async () => undefined),
   startTestSession: vi.fn(async () => ({
     link: 'http://localhost:4300/join/H7K2QM?test=the-key',
     token: 'the-key',
@@ -1201,6 +1253,14 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   updateAnnouncement: vi.fn(async () => ({ announcement: anAnnouncement() })),
   launchAnnouncement: vi.fn(async () => ({ announcement: anAnnouncement() })),
   deleteAnnouncement: vi.fn(async () => undefined),
+  resumeWallRemote: vi.fn(async () => aWallRemote()),
+  wallRemote: vi.fn(async () => aWallRemote()),
+  pauseWallRemote: vi.fn(async () => aWallRemote({ paused: true })),
+  featureWallPhoto: vi.fn(async () => aWallRemote()),
+  clearWallFeatured: vi.fn(async () => aWallRemote()),
+  hideWallQr: vi.fn(async () => aWallRemote()),
+  showWallQr: vi.fn(async () => aWallRemote()),
+  endAnnouncement: vi.fn(async () => ({ announcement: anAnnouncement() })),
 
   // No bot by default (spec 27): the messaging section and panel stay out of every other page's way.
   channels: vi.fn(async () => ({

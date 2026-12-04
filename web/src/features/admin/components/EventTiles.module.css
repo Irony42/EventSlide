@@ -1,7 +1,7 @@
 /**
  * The event page's tiles, in two sizes.
  *
- * The large ones are the two things the moment turns on, so they are drawn bigger and with the
+ * The large ones are the few things the moment turns on, so they are drawn bigger and with the
  * accent on their glyph; the small ones are the overview grid. Neither is filled with the
  * accent: the one accent button on the "Maintenant" card is the lifecycle's next step, and two
  * more would stop it being the thing to press.
@@ -148,4 +148,22 @@
   line-height: var(--leading-snug);
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * A large tile's label never breaks inside a word on a laptop: its basis is wide enough for the
+ * longest label ("Télécommande", "Ouvrir l’écran") at the large size, so three tiles in a
+ * narrow card wrap to two rows (growing to fill) instead of squeezing a word. On a phone the
+ * tiles keep their narrow basis, and a word that still does not fit is hyphenated at the
+ * language's rules (the page's `lang`) before it is cut anywhere.
+ */
+.tile[data-size='large'] .label {
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+@media (min-width: 40rem) {
+  .tile[data-size='large'] {
+    flex-basis: calc(var(--touch-min) * 5);
+  }
 }

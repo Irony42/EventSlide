@@ -2,12 +2,19 @@ import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Badge } from '../design-system/components/Badge'
 import { Button } from '../design-system/components/Button'
+import { Eyebrow } from '../design-system/components/Eyebrow'
+import { HandNote } from '../design-system/components/HandNote'
 import { Icon, type IconName } from '../design-system/components/Icon'
+import { Medallion } from '../design-system/components/Medallion'
 import { NewTabLink } from '../design-system/components/NewTabLink'
-import { DEFAULT_EVENT_THEME, themeSurfaceProps } from '../design-system/eventTheme'
+import { Ornament } from '../design-system/components/Ornament'
+import { themeSurfaceProps } from '../design-system/eventTheme'
+import { useRootGroundHue } from '../design-system/useRootGroundHue'
 import type { GuestInvitePageDto, PracticalInfoDto } from '../lib/api/dto'
+import { initialsOf } from '../lib/initials'
 import { DEFAULT_LOCALE, parseLocale } from '../lib/i18n/locale'
-import { useTranslations } from '../lib/i18n/useTranslations'
+import { useLocale, useTranslations } from '../lib/i18n/useTranslations'
+import { eveningIsOn } from '../lib/invite/eveningIsOn'
 import { icsOf, itineraryHref, whenParts } from '../lib/invite/inviteTexts'
 import { programmeOf, type ProgrammeLine } from '../lib/invite/programme'
 import { writeJoinNamePrefill } from '../lib/rsvp/rsvpDevice'
@@ -25,16 +32,6 @@ import styles from './GuestInvitation.module.css'
 
 /** Where the person who sees something wrong is sent: the operator's contact on the About page. */
 const REPORT_TO = '/about#about-operator-title'
-
-/** "Léa fête ses 40 ans" is `LF`: the first letters of the first two words, upper case. */
-const initialsOf = (title: string): string =>
-  title
-    .split(/\s+/)
-    .filter((word) => word !== '')
-    .slice(0, 2)
-    .map((word) => [...word][0] ?? '')
-    .join('')
-    .toLocaleUpperCase()
 
 const viewerTimeZone = (): string => new Intl.DateTimeFormat().resolvedOptions().timeZone
 
@@ -135,13 +132,6 @@ function PracticalInfo({ blocks }: { readonly blocks: readonly PracticalInfoDto[
   )
 }
 
-/** The rule between the card's head and its details: a line, a small diamond, a line. */
-const Ornament = () => (
-  <span className={styles['ornament']} aria-hidden="true">
-    <span className={styles['diamond']} />
-  </span>
-)
-
 /** The line under the invitation: where to report it, and who made it. */
 function GuestInvitationFooter() {
   const t = useTranslations().guestInvite.page
@@ -169,6 +159,11 @@ export interface GuestInvitationProps {
   readonly previewName?: string
   /** Reads the invitation again, keeping what is on screen (the answering block asks for it). */
   readonly onRefresh?: () => void
+  /**
+   * The page is drawn **inside another page** (the host's phone frame): it wears the ambiance as a
+   * preview, so `tokens.css` and `base.css` do not re-skin the host's own page around it (spec 42).
+   */
+  readonly preview?: boolean
 }
 
 export function GuestInvitation({
@@ -178,6 +173,7 @@ export function GuestInvitation({
   interactive = true,
   previewName,
   onRefresh,
+  preview = false,
 }: GuestInvitationProps) {
   const t = useTranslations().guestInvite.page
   const [knownName, setKnownName] = useState<string | null>(null)
@@ -193,7 +189,10 @@ export function GuestInvitation({
   )
   const hidden = page.addressHidden === true
   const address = hidden ? given : (page.address ?? null)
-  const lang = parseLocale(page.language) ?? DEFAULT_LOCALE
+  // Dates, hours and the interface follow the reader (the picker, or the host's preview frame); the
+  // host's word keeps the language the host wrote it in, which is only the quote marks' business.
+  const { locale: lang } = useLocale()
+  const wordLang = parseLocale(page.language) ?? DEFAULT_LOCALE
   const parts = useMemo(() => whenParts(page.when, lang, viewerTimeZone()), [page.when, lang])
   // No way there while the address is kept back: a search on the venue's name could lead to it.
   const directions = hidden && address === null ? null : itineraryHref(page.venueName, address)
@@ -205,11 +204,19 @@ export function GuestInvitation({
         : programmeOf(page.rsvp.form.moments, page.when, lang, invited),
     [page.state, page.rsvp.form.moments, page.when, lang, invited],
   )
-  // A logo that does not load (the file is gone) leaves the initials, not a broken image.
-  const [logoBroken, setLogoBroken] = useState(false)
   const opened = page.state === 'joinable'
   // A party whose hour has come and that its host has not opened: say so rather than "tonight".
   const hourPassed = Date.parse(page.when.startsAt) <= readAt
+  // « La soirée a commencé » only while the evening is on (start to end); the host's preview of the
+  // « joinable » moment shows it whatever hour the draft has, since it stands for that moment.
+  const showLive = opened && (preview || eveningIsOn(page.when, readAt))
+
+  // The ambiance's own look and nothing of the host's venue photograph, whatever the page carries:
+  // that photograph is served under a path that holds the event's slug (spec 42, 2.8).
+  const surface = themeSurfaceProps({ ...page.theme, groundUrl: null }, 'guest', { preview })
+  // A custom ambiance's ground hue goes up to `<html>`, for the page around the invitation; a
+  // preview never writes it (it would paint the host's own page).
+  useRootGroundHue(preview ? null : page.theme.ambiance, preview ? null : page.theme.custom)
 
   const addToCalendar = () =>
     downloadCalendar(
@@ -230,30 +237,28 @@ export function GuestInvitation({
   return (
     <article
       className={styles['page']}
-      // The event's colour, as every guest surface wears it: nothing when it is the product's own.
-      {...themeSurfaceProps({ ...DEFAULT_EVENT_THEME, accentHue: page.accentHue }, 'guest')}
+      // The event's ambiance and colour, as every guest surface wears it (spec 42): nothing when it
+      // is the product's own. The framed sheet below stays opaque over the ambiance's ground.
+      {...surface}
+      {...(preview ? { 'data-template-preview': 'invitation' } : {})}
     >
       <div className={styles['carton']}>
         <header className={styles['head']}>
-          {page.logoUrl === undefined || logoBroken ? (
-            <span className={styles['mark']} aria-hidden="true">
-              {initialsOf(page.title)}
-            </span>
-          ) : (
-            <img
-              className={styles['logo']}
-              src={page.logoUrl}
-              alt={t.logoAlt(page.title)}
-              onError={() => setLogoBroken(true)}
-            />
-          )}
-          <p className={styles['eyebrow']}>{t.eyebrow}</p>
-          <h1 className={styles['title']}>{page.title}</h1>
+          {/* A logo that does not load (the file is gone) leaves the initials: the medallion's own. */}
+          <Medallion
+            initials={initialsOf(page.title)}
+            logoUrl={page.logoUrl}
+            label={page.logoUrl === undefined ? undefined : t.logoAlt(page.title)}
+          />
+          <Eyebrow className={styles['eyebrow']}>{t.eyebrow}</Eyebrow>
+          <h1 className={styles['title']} lang={wordLang}>
+            {page.title}
+          </h1>
         </header>
 
         {opened ? (
           <>
-            <Badge tone="success">{t.live}</Badge>
+            {showLive ? <Badge tone="accent">{t.live}</Badge> : null}
             {page.joinUrl === undefined ? null : (
               <Link
                 to={page.joinUrl}
@@ -310,7 +315,9 @@ export function GuestInvitation({
         </section>
 
         {(page.message ?? null) === null ? null : (
-          <p className={styles['message']}>{page.message}</p>
+          <HandNote lang={wordLang} className={styles['message']}>
+            {page.message}
+          </HandNote>
         )}
         {page.practicalInfo === undefined || page.practicalInfo.length === 0 ? null : (
           <PracticalInfo blocks={page.practicalInfo} />

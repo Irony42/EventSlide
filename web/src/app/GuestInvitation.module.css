@@ -2,7 +2,7 @@
  * The guest invitation (spec 29), shared by the guest page and the host preview: one column,
  * readable at 320 px, in the app's own tokens. It reads as a card one keeps (a « carton »): a
  * framed sheet with the party's name, the date and the host's word in the invitation's serif face
- * (`--font-invitation`), then the answer, then what to do with the date. No photograph, nothing a
+ * (`--font-carton`), then the answer, then what to do with the date. No photograph, nothing a
  * venue's Wi-Fi has to carry beyond the one face, which is fetched only here.
  */
 
@@ -64,57 +64,19 @@
   max-inline-size: 100%;
 }
 
-/* The initials, in a double ring of the event's colour. */
-.mark {
-  display: grid;
-  place-items: center;
-  inline-size: 3.75rem;
-  block-size: 3.75rem;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-full);
-  box-shadow:
-    0 0 0 var(--space-1) var(--surface-raised),
-    0 0 0 calc(var(--space-1) + 1px) color-mix(in oklch, var(--accent) 45%, transparent);
-  background: color-mix(in oklch, var(--accent) 14%, var(--surface-raised));
-  color: var(--accent);
-  font-family: var(--font-invitation);
-  font-size: var(--text-xl);
-  letter-spacing: 0.04em;
-}
-
-.logo {
-  max-inline-size: 60%;
-  max-block-size: 4.5rem;
-  object-fit: contain;
-}
-
-/* "Invitation", between two short rules. */
+/* "Invitation" sits a little off the medallion: the head's gap is the card's, not the eyebrow's. */
 .eyebrow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
   margin-block-start: var(--space-1);
-  font-size: var(--text-xs);
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--accent);
-  font-weight: 700;
-}
-
-.eyebrow::before,
-.eyebrow::after {
-  content: '';
-  inline-size: var(--space-6);
-  border-block-start: 1px solid currentColor;
-  opacity: 0.6;
 }
 
 .title {
-  font-family: var(--font-invitation);
-  font-size: var(--text-invitation-title);
-  font-weight: 400;
+  font-family: var(--font-carton);
+  font-size: var(--text-carton-title);
+  font-weight: var(--font-carton-weight);
   line-height: var(--leading-tight);
   text-wrap: balance;
+  /* A long German compound hyphenates (the h1 carries the host's language) before it may break anywhere. */
+  hyphens: auto;
   overflow-wrap: anywhere;
 }
 
@@ -124,29 +86,10 @@
   text-decoration: none;
   text-align: center;
   justify-content: center;
-}
-
-/* A line, a diamond, a line. */
-.ornament {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  inline-size: 60%;
-  color: color-mix(in oklch, var(--accent) 70%, transparent);
-}
-
-.ornament::before,
-.ornament::after {
-  content: '';
-  flex: 1;
-  border-block-start: 1px solid currentColor;
-}
-
-.diamond {
-  inline-size: 0.5rem;
-  block-size: 0.5rem;
-  border: 1px solid currentColor;
-  transform: rotate(45deg);
+  /* A long label wraps at 320 instead of leaving the button (front audit). */
+  white-space: normal;
+  block-size: auto;
+  padding-block: var(--space-3);
 }
 
 .details {
@@ -181,8 +124,9 @@
 
 /* The weekday starts the sentence: the formatter writes it in lower case. */
 .day {
-  font-family: var(--font-invitation);
-  font-size: var(--text-invitation-date);
+  text-wrap: balance;
+  font-family: var(--font-carton);
+  font-size: var(--text-carton-date);
   line-height: var(--leading-snug);
 }
 
@@ -191,8 +135,8 @@
 }
 
 .main {
-  font-family: var(--font-invitation);
-  font-size: var(--text-invitation-date);
+  font-family: var(--font-carton);
+  font-size: var(--text-carton-date);
   line-height: var(--leading-snug);
   overflow-wrap: anywhere;
 }
@@ -205,7 +149,7 @@
 }
 
 .otherZone {
-  color: var(--warning);
+  color: var(--text-secondary);
   font-size: var(--text-sm);
 }
 
@@ -223,29 +167,9 @@
   text-decoration: none;
 }
 
-/* The host's word, as written by hand: the serif's italic, under an opening quote. */
+/* The host's word: the primitive draws it, the card only sets it apart from what is above. */
 .message {
-  position: relative;
-  max-inline-size: 30ch;
   margin-block-start: var(--space-3);
-  padding-block-start: var(--space-4);
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-  font-family: var(--font-invitation);
-  font-style: italic;
-  font-size: var(--text-lg);
-  line-height: var(--leading-snug);
-  color: var(--text-secondary);
-}
-
-.message::before {
-  content: '\201C' / '';
-  position: absolute;
-  inset-block-start: calc(-1 * var(--space-3));
-  inset-inline: 0;
-  font-size: var(--text-invitation-title);
-  line-height: 1;
-  color: color-mix(in oklch, var(--accent) 70%, transparent);
 }
 
 .hint {
@@ -275,6 +199,11 @@
 }
 
 .footLink {
+  /* A tap target of 44 px, not the 19 px of a bare line of text (front audit). */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--touch-min);
   color: var(--text-muted);
 }
 
@@ -335,9 +264,9 @@
 }
 
 .practicalTitle {
-  font-family: var(--font-invitation);
+  font-family: var(--font-carton);
   font-size: var(--text-lg);
-  font-weight: 400;
+  font-weight: var(--font-carton-weight);
   overflow-wrap: anywhere;
 }
 
@@ -353,4 +282,42 @@
   color: var(--text-muted);
   font-size: var(--text-xs);
   overflow-wrap: anywhere;
+}
+
+/*
+ * In the host's phone frame (spec 42): the frame's own background is the console's, outside the
+ * scope of the ambiance, so the page paints the ambiance's ground itself (its bundled photograph
+ * under its grade, never a venue photograph). Without it the inks of a light ambiance such as Noces
+ * would land on the console's dark slate.
+ */
+.page[data-template-preview] {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background:
+    var(--ambiance-grade),
+    var(--ambiance-ground) center / cover no-repeat,
+    var(--surface-base);
+  color: var(--text-primary);
+}
+
+/* A dead or unknown link (spec 42, a): the sober carton of the dead album, muted ink, no event name. */
+.gone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  margin-block-start: var(--space-6);
+  text-align: center;
+  color: var(--text-muted);
+  --accent: var(--text-muted);
+}
+
+.goneTitle {
+  font-family: var(--font-carton);
+  font-weight: var(--font-carton-weight);
+  font-size: var(--text-xl);
+}
+
+.goneSub {
+  margin: 0;
 }

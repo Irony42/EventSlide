@@ -98,7 +98,7 @@ describe('Client.create', () => {
   })
 
   it('refuses a locale the catalogue does not have', () => {
-    const result = Client.create(aNewClient({ locale: 'pt' }), ID, AT)
+    const result = Client.create(aNewClient({ locale: 'pl' }), ID, AT)
 
     expect(!result.ok && result.error.code).toBe('client.localeInvalid')
   })

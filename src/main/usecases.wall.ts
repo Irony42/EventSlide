@@ -16,7 +16,10 @@ import { makeModerateGuestbookEntry } from '../application/usecases/guestbook/mo
 import { makeOpenGuestbookVoice } from '../application/usecases/guestbook/openGuestbookVoice'
 import { makeCreateAnnouncement } from '../application/usecases/announcements/createAnnouncement'
 import { makeDeleteAnnouncement } from '../application/usecases/announcements/deleteAnnouncement'
+import { makeEndAnnouncement } from '../application/usecases/announcements/endAnnouncement'
 import { makeLaunchAnnouncement } from '../application/usecases/announcements/launchAnnouncement'
+import { makeGetWallRemote } from '../application/usecases/wallRemote/getWallRemote'
+import { makeWallRemoteCommands } from '../application/usecases/wallRemote/changeWallRemote'
 import { makeListAnnouncements } from '../application/usecases/announcements/listAnnouncements'
 import { makeUpdateAnnouncement } from '../application/usecases/announcements/updateAnnouncement'
 import { makeGetChallenge } from '../application/usecases/challenges/getChallenge'
@@ -34,7 +37,7 @@ import { type SharedHooks } from './usecases.shared'
 export const wallUseCases = (
   adapters: Adapters,
   policy: UseCasePolicy,
-  { invalidateReel, invalidateBook, invalidateExport }: SharedHooks,
+  { invalidateReel, invalidateBook, invalidateExport, clearFeatured }: SharedHooks,
 ) => ({
   // moderation
   getModerationQueue: makeGetModerationQueue({
@@ -44,6 +47,7 @@ export const wallUseCases = (
     memberships: adapters.memberships,
   }),
   moderatePhoto: makeModeratePhoto({
+    clearFeatured,
     invalidateReel,
     invalidateBook,
     invalidateExport,
@@ -54,6 +58,7 @@ export const wallUseCases = (
     clock: adapters.clock,
   }),
   moderatePhotosBulk: makeModeratePhotosBulk({
+    clearFeatured,
     invalidateReel,
     invalidateBook,
     invalidateExport,
@@ -73,6 +78,7 @@ export const wallUseCases = (
     guestbook: adapters.guestbook,
     challenges: adapters.challenges,
     announcements: adapters.announcements,
+    wallRemote: adapters.wallRemote,
     clock: adapters.clock,
     // The wall serving the rehearsal's photograph ticks the checklist (spec 38).
     preparation: adapters.preparation,
@@ -223,6 +229,31 @@ export const wallUseCases = (
     events: adapters.events,
     announcements: adapters.announcements,
     memberships: adapters.memberships,
+    bus: adapters.bus,
+    clock: adapters.clock,
+  }),
+  endAnnouncement: makeEndAnnouncement({
+    events: adapters.events,
+    announcements: adapters.announcements,
+    memberships: adapters.memberships,
+    bus: adapters.bus,
+    clock: adapters.clock,
+  }),
+  // the wall remote control (spec 40)
+  getWallRemote: makeGetWallRemote({
+    events: adapters.events,
+    photos: adapters.photos,
+    memberships: adapters.memberships,
+    wallRemote: adapters.wallRemote,
+    screens: adapters.wallScreens,
+    clock: adapters.clock,
+  }),
+  ...makeWallRemoteCommands({
+    events: adapters.events,
+    photos: adapters.photos,
+    memberships: adapters.memberships,
+    wallRemote: adapters.wallRemote,
+    screens: adapters.wallScreens,
     bus: adapters.bus,
     clock: adapters.clock,
   }),

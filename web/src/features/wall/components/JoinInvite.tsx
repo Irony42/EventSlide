@@ -3,8 +3,10 @@ import { CloseIcon } from '../../../design-system/components/CloseIcon'
 import { IconButton } from '../../../design-system/components/IconButton'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { joinHost } from '../../../lib/joinHost'
+import type { WallMissionDto } from '../../../lib/api/dto'
 import type { JoinSlot } from '../joinSlot'
 import { JoinQr } from './JoinQr'
+import { WallMissionTurn } from './WallMissionTurn'
 import styles from './JoinInvite.module.css'
 
 export interface JoinInviteProps {
@@ -17,6 +19,11 @@ export interface JoinInviteProps {
   readonly className?: string | undefined
   /** The corner, only when it is not the default bottom end (spec 14). */
   readonly placement?: string | undefined
+  /**
+   * The host's prompts, one at a time above the QR (the missions' place, 03/12). Absent or empty: the
+   * invitation as it always was.
+   */
+  readonly missions?: readonly WallMissionDto[] | undefined
 }
 
 /**
@@ -31,15 +38,33 @@ export interface JoinInviteProps {
  * the invitation (or the keyboard is on it), since a projector nobody touches has no use for a
  * cross on the invitation. `Q` puts it away from the keyboard either way.
  */
-export function JoinInvite({ join, slot, onDismiss, className, placement }: JoinInviteProps) {
+export function JoinInvite({
+  join,
+  slot,
+  onDismiss,
+  className,
+  placement,
+  missions = [],
+}: JoinInviteProps) {
   const text = useTranslations()
   const host = joinHost(join.url)
+  const mission =
+    missions.length > 0 ? (
+      <div className={styles['mission']}>
+        <WallMissionTurn missions={missions} />
+      </div>
+    ) : null
   const prompt =
     slot === 'corner' || slot === 'band' ? text.wall.sendPrompt : text.wall.invitePrompt[slot]
 
   return (
     <section
-      className={cx(styles['invite'], styles[slot], className)}
+      className={cx(
+        styles['invite'],
+        styles[slot],
+        missions.length > 0 && styles['withMission'],
+        className,
+      )}
       data-testid="wall-invite"
       data-slot={slot}
       data-placement={placement}
@@ -52,6 +77,7 @@ export function JoinInvite({ join, slot, onDismiss, className, placement }: Join
         variant="ghost"
         onClick={onDismiss}
       />
+      {mission}
       <div className={styles['qr']}>
         <JoinQr url={join.url} />
       </div>

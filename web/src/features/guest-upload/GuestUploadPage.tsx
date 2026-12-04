@@ -2,6 +2,11 @@ import { useMemo } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '../../design-system/components/Button'
 import { EmptyState } from '../../design-system/components/EmptyState'
+import { Icon } from '../../design-system/components/Icon'
+import { Medallion } from '../../design-system/components/Medallion'
+import { Eyebrow } from '../../design-system/components/Eyebrow'
+import { Ornament } from '../../design-system/components/Ornament'
+import { Seal } from '../../design-system/components/Seal'
 import { themeSurfaceProps } from '../../design-system/eventTheme'
 import { RootGroundHue } from '../../design-system/useRootGroundHue'
 import { leaveGuestEvent, readGuestSession } from '../../lib/guestSession'
@@ -114,17 +119,19 @@ function NotJoined() {
   const { pathname } = useLocation()
 
   return (
-    <EmptyState
-      as="h1"
-      title={t.upload.notJoinedTitle}
-      description={`${t.upload.notJoinedHint} ${t.upload.eraseLostAccess}`}
-      action={
-        // Where the guest was heading, so the code entry returns here.
-        <Link className={styles['rejoin']} to="/join" state={{ from: pathname }}>
-          {t.upload.notJoinedAction}
-        </Link>
-      }
-    />
+    // The dead album's carton (spec 42): a moon, the title in the carton's face, the rule. The page
+    // knows nothing of the evening, so no name, no ambiance, and no advice for a lost phone: the
+    // server cannot tell a first visit from a changed phone.
+    <section className={styles['deadEnd']}>
+      <Medallion icon="moon" />
+      <h1 className={styles['deadEndTitle']}>{t.upload.notJoinedTitle}</h1>
+      <Ornament />
+      <p className={styles['deadEndHint']}>{t.upload.notJoinedHint}</p>
+      {/* Where the guest was heading, so the code entry returns here. */}
+      <Link className={styles['rejoin']} to="/join" state={{ from: pathname }}>
+        {t.upload.notJoinedAction}
+      </Link>
+    </section>
   )
 }
 
@@ -180,6 +187,7 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
     setParticipate,
     caption,
     setCaption,
+    captionSpent,
     highlighted,
   } = useUploadScreen({ slug, event, privacyNotice })
   // Before the signed-out branch: the erased guest is signed out too, and the sentence for that
@@ -266,15 +274,27 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
         {/* The event name, on the screen the guest actually uploads from. 1.0 read the
             event from a query parameter the QR page never set, so every photo went to
             the default event and nothing on the page would have shown it. */}
+        {/* The carton's eyebrow over the name (spec 42): drawn only, the heading keeps its name. */}
+        <div aria-hidden="true">
+          {/* "Ce soir" is false once the host has closed the evening: the eyebrow says what is true. */}
+          <Eyebrow>
+            {mine.acceptingUploads || mine.unavailable
+              ? t.carton.eyebrowTonight
+              : t.carton.sealClosed}
+          </Eyebrow>
+        </div>
         <h1 className={styles['title']}>{event.name}</h1>
         {/* From the notice rather than written once: "after approval" is false on an
             event that publishes on arrival, and the notice below would say so. */}
-        <GuestIntro
-          publication={publication}
-          reveal={mine.unavailable ? null : mine.reveal}
-          offsetMs={mine.offsetMs}
-          className={styles['intro']}
-        />
+        {/* Not once the evening takes no more photos: the card below says it is over. */}
+        {mine.acceptingUploads || mine.unavailable ? (
+          <GuestIntro
+            publication={publication}
+            reveal={mine.unavailable ? null : mine.reveal}
+            offsetMs={mine.offsetMs}
+            className={styles['intro']}
+          />
+        ) : null}
         {/* The host's own words, from the fresh read when there is one: a message changed after the guest joined shows on the next open. */}
         <HostLogo
           url={(mine.brand ?? event.brand)?.logoUrl}
@@ -298,8 +318,8 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
         {/* What the room is looking at, on a page of its own: a list that grows all evening
             would push the controls below off the bottom of the phone. */}
         {/* Not once the server has stopped serving the gallery: the link would lead to a
-            page that can only say so. A closed or archived evening keeps it, because a
-            closed one still has its wall and an archived one's feed explains itself. */}
+            page that can only say so. A closed evening keeps it, even for a guest who sent
+            nothing and only came to look: its feed has its own empty state. */}
         {mine.unavailable ? null : (
           <div>
             {/* Still a link while photos are on their way (INV-1), and still focusable, so a keyboard or
@@ -424,6 +444,7 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
           server says the page is served. */}
       {bookOpen && !mine.unavailable && !(gated && notice.state !== null) ? (
         <GuestbookCard
+          eventName={event.name}
           writer={writer}
           maxLength={event.guestbookMaxLength}
           publication={publication ?? 'afterReview'}
@@ -488,41 +509,47 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
               canCloseSafely={canCloseSafely}
             />
           ) : null}
-          <UploadQueue
-            items={queue.items}
-            batch={queue.batch}
-            onRetry={queue.retry}
-            onRemove={queue.remove}
-            onDismiss={queue.clearSettled}
-            // Not once the server has stopped serving the gallery: there is no list to go to.
-            onViewMine={showMine ? viewMine : undefined}
-            foldControl={
-              canFold ? (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-expanded={true}
-                  aria-controls={paneContent}
-                  onClick={foldPane}
-                >
-                  <span className="visually-hidden">{t.upload.foldPane}</span>
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
+          {/* A closed evening has no "no photo selected": only what was already sent stays listed. */}
+          {/* Nor above the privacy notice while the queue is empty: "no photo selected" over "Bon à savoir"
+              says nothing the notice's own button does not. */}
+          {(mine.acceptingUploads || mine.unavailable || queue.items.length > 0) &&
+          !(gated && notice.state !== null && queue.items.length === 0) ? (
+            <UploadQueue
+              items={queue.items}
+              batch={queue.batch}
+              onRetry={queue.retry}
+              onRemove={queue.remove}
+              onDismiss={queue.clearSettled}
+              // Not once the server has stopped serving the gallery: there is no list to go to.
+              onViewMine={showMine ? viewMine : undefined}
+              foldControl={
+                canFold ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-expanded={true}
+                    aria-controls={paneContent}
+                    onClick={foldPane}
                   >
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
-                </Button>
-              ) : undefined
-            }
-          />
+                    <span className="visually-hidden">{t.upload.foldPane}</span>
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : null}
           {/*
           The notice, in the place the picker will be, until this device has read the one
           in force. Everything below it picks or sends a new photo, so all of it waits;
@@ -551,7 +578,12 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
             // What the guest sent stays listed above.
             <>
               <section className={styles['ended']} role="status" data-testid="evening-ended">
+                {/* A heart seal over the title, the rule under it (spec 42): drawn only. */}
+                <span className={styles['endedSeal']} aria-hidden="true">
+                  <Seal icon="heart" name={t.upload.endedTitle} />
+                </span>
                 <h2 className={styles['endedTitle']}>{t.upload.endedTitle}</h2>
+                <Ornament className={styles['endedOrnament']} />
                 <p className={styles['endedBody']}>
                   {thanked > 0 ? t.upload.endedThanks(thanked) : t.upload.endedThanksNone}
                 </p>
@@ -632,24 +664,31 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
                 captions={event.allowCaptions}
                 caption={caption}
                 onCaptionChange={setCaption}
+                captionSpent={captionSpent}
                 clips={event.allowClips && !roll.empty}
                 clip={clip}
                 limits={{ maxBytes: event.maxClipBytes, maxSeconds: event.maxClipSeconds }}
               />
               {participateBox}
-              <Button
-                ref={sendButton}
-                variant="primary"
-                size="lg"
-                block
-                loading={queue.sending}
-                disabled={queue.sendableCount === 0}
-                onClick={sendBatch}
-              >
-                {queue.sendableCount === 0
-                  ? t.upload.send
-                  : t.upload.sendCount(queue.sendableCount)}
-              </Button>
+              {/* A video in hand has its own "Envoyer la vidéo": a second, greyed "Envoyer" beside it
+                  would be a guess about which one does what. Photos chosen as well bring this one back. */}
+              {queue.items.length === 0 && clip.stage !== 'idle' ? null : (
+                <Button
+                  ref={sendButton}
+                  variant="seal"
+                  size="lg"
+                  block
+                  icon={<Icon name="send" />}
+                  loading={queue.sending}
+                  progress={queue.sendProgress ?? undefined}
+                  disabled={queue.sendableCount === 0}
+                  onClick={sendBatch}
+                >
+                  {queue.sendableCount === 0
+                    ? t.upload.send
+                    : t.upload.sendCount(queue.sendableCount)}
+                </Button>
+              )}
               {/*
               Said once, under the button, rather than on every row of the checklist: the
               guest has just chosen a prompt and is about to send, and this is the moment a

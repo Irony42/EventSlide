@@ -4,7 +4,7 @@ import { Badge } from '../../../design-system/components/Badge'
 import { Button } from '../../../design-system/components/Button'
 import { CloseIcon } from '../../../design-system/components/CloseIcon'
 import { IconButton } from '../../../design-system/components/IconButton'
-import { Notice } from '../../../design-system/components/Notice'
+import { Seal } from '../../../design-system/components/Seal'
 import { Progress } from '../../../design-system/components/Progress'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import type { UiText } from '../../../lib/i18n/translations'
@@ -131,11 +131,21 @@ export function UploadQueue({
             region, so it is announced once, when the batch finishes, and again only if its
             words change. The buttons beside it are outside it: a live region that held
             buttons would read them out. */}
-        <div className={styles['live']} aria-live="polite">
+        <div
+          className={cx(styles['live'], batch.settledOk && styles['liveDone'])}
+          aria-live="polite"
+        >
           {batch.settledOk ? (
-            <Notice tone="success" variant="inline">
-              {t.upload.queueDone(batch.arrived, batch.alreadyThere)}
-            </Notice>
+            /* The batch is in (spec 42): the carton's seal, and the line in its face. The seal is drawn
+               only; the sentence beside it is what the live region says. */
+            <div className={styles['done']}>
+              <span aria-hidden="true">
+                <Seal name={t.upload.queueDone(batch.arrived, batch.alreadyThere)} />
+              </span>
+              <p className={styles['doneLine']}>
+                {t.upload.queueDone(batch.arrived, batch.alreadyThere)}
+              </p>
+            </div>
           ) : (
             <p
               className={cx(

@@ -90,6 +90,12 @@ export function EventDestinationTile({
           {t.admin.openWall}
         </RouteTile>
       )
+    case 'remote':
+      return (
+        <RouteTile size={size} glyph="remote" to={`${base}/remote`} hint={hints.remote}>
+          {t.admin.remoteTile}
+        </RouteTile>
+      )
     case 'download':
       return (
         <DownloadTile size={size} glyph="album" href={albumUrl} hint={t.admin.downloadHint}>

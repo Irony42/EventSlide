@@ -9,6 +9,7 @@ import type { UiText } from '../../../lib/i18n/translations'
 import { asksForLogo, nowTiles } from '../eventOverview'
 import type { PreparationController } from '../hooks/usePreparation'
 import { PreparationCard } from '../preparation/PreparationCard'
+import { preparationHeading } from '../preparation/preparationView'
 import { EventDestinationTile, type PanelDestination } from './EventDestinationTile'
 import { TileGroup } from './EventTiles'
 import styles from './EventNowCard.module.css'
@@ -21,7 +22,7 @@ export interface EventNowCardProps {
   readonly albumUrl: string
   readonly onOpenPanel: (panel: PanelDestination) => void
   /**
-   * The owner's checklist of a draft (spec 38): what the server has seen, line by line. Absent for a
+   * The owner's list of a draft (spec 38, shown as the short card of spec 41): what the server has seen, line by line. Absent for a
    * moderator, who prepares nothing and keeps the short list of links that are theirs.
    */
   readonly preparation?: PreparationController
@@ -63,7 +64,11 @@ export function EventNowCard({
 }: EventNowCardProps) {
   const t = useTranslations()
   const titleId = useId()
-  const { eyebrow, title } = HEADINGS[event.status](t)
+  // An owner's draft whose checklist has answered is titled by where the host stands (spec 41); the rest by the status.
+  const { eyebrow, title } =
+    event.status === 'draft' && preparation !== undefined && preparation.data !== null
+      ? preparationHeading(preparation.data, t)
+      : HEADINGS[event.status](t)
   const tiles = nowTiles({
     status: event.status,
     role: event.role,
@@ -99,7 +104,6 @@ export function EventNowCard({
           <PreparationCard
             slug={event.slug}
             controller={preparation}
-            onOpenModerators={() => onOpenPanel('moderators')}
             asksForLogo={asksForLogo({
               role: event.role,
               logoUrl: event.settings.brand?.logoUrl,

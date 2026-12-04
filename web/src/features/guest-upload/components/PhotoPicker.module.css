@@ -8,55 +8,53 @@
 }
 
 /**
- * The label is the button. Its `position: relative` is load-bearing: the real input is
- * stretched over it, so the whole tile is the file input's own hit area rather than a
- * script forwarding clicks.
+ * The tile is the carton's ring and a word (`RingTile`, a label stretched over the real input, so
+ * the whole tile is the file input's own hit area). **The glyph sits left of the word, not over it**
+ * (spec 42, section 2.2): the pinned pane is a one-thumb budget measured at 375 x 667
+ * (`guest-upload-pane.spec.ts`), and a glyph over its word is a third taller than a button was.
+ * `.picker .tile` outranks the primitive's own rule wherever the two stylesheets land.
  */
-.action {
-  position: relative;
-  display: flex;
+.picker .tile {
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  text-align: center;
   gap: var(--space-2);
-  min-height: var(--touch-min);
-  padding-block: var(--space-4);
-  padding-inline: var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-strong);
-  background: var(--surface-raised);
-  color: var(--text-primary);
-  font-size: var(--text-lg);
-  font-weight: 600;
-  line-height: var(--leading-snug);
-  cursor: pointer;
+  padding-block: var(--space-3);
+  padding-inline: var(--space-2);
+  font-size: var(--text-base);
 }
 
-/* Adding photos is the screen's primary action, so it gets the one accent colour. */
-.library {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-contrast);
-}
-
-/* The ring belongs on the tile, because the element that actually has focus is
-   transparent and 44 px of invisible outline would be no signal at all. */
-.action:focus-within {
-  box-shadow: var(--focus-ring);
-}
-
-.action:active {
-  transform: scale(0.98);
-  transition: transform var(--duration-fast) var(--ease-out);
+/* The ring, a little smaller than the answer tiles' (the glyph is the primitive's first child). */
+.picker .tile > [aria-hidden='true'] {
+  inline-size: 2rem;
+  block-size: 2rem;
+  flex: none;
 }
 
 /**
- * Transparent, not hidden. `display: none` and `visibility: hidden` both take the
- * input out of the tab order, which is how a file picker ends up mouse-only.
+ * The focus ring shows for a keyboard, not for the focus the page hands to the first tile after
+ * "J'ai compris" (so the next Enter opens the picker): left as the primitive draws it, that
+ * programmatic focus puts a thick ring on one tile and none on the other, and it reads as a choice.
  */
-.input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
+.picker .tile:focus-within:not(:has(:focus-visible)) {
+  box-shadow: none;
+}
+
+/* A long word (German at 200 % text) breaks rather than pushes the page wider. */
+.picker .tile {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  text-align: start;
+}
+
+/**
+ * The narrow phones (22.5rem, 360 px at the default text size): the ring beside the word left it three short lines a tile ("Ajouter /
+ * des / photos"), which kept the pinned pane near two thirds of a 568 px screen. The words alone take
+ * two lines at the tile's width; the tile stays the label stretched over the real input.
+ */
+@media (max-width: 22.5rem) {
+  .picker .tile > [aria-hidden='true'] {
+    display: none;
+  }
 }

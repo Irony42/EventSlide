@@ -175,7 +175,14 @@ describe('the client space address', () => {
         })),
         about: vi.fn(async () =>
           anAbout({
-            features: { siteAdmin, forgotPassword: false, hostMail: false, signup: 'off' },
+            features: {
+              siteAdmin,
+              forgotPassword: false,
+              hostMail: false,
+              signup: 'off',
+              customSlugs: true,
+              slugSuffix: 'none',
+            },
           }),
         ),
         myLimits: vi.fn(async () => ({ clients: [aClientLimits()] })),
@@ -305,7 +312,14 @@ describe('the signup addresses', () => {
       api: fakeApi({
         about: vi.fn(async () =>
           anAbout({
-            features: { siteAdmin: false, forgotPassword: false, hostMail: false, signup: 'open' },
+            features: {
+              siteAdmin: false,
+              forgotPassword: false,
+              hostMail: false,
+              signup: 'open',
+              customSlugs: true,
+              slugSuffix: 'none',
+            },
           }),
         ),
       }),

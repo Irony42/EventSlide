@@ -1,0 +1,31 @@
+/* The prompt, as large as the carton's title: the room reads it from the back of the hall. */
+.prompt {
+  margin: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  font-family: var(--font-carton);
+  font-weight: var(--font-carton-weight);
+  font-size: var(--text-display);
+  line-height: var(--leading-tight);
+  text-wrap: balance;
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.icon {
+  flex: none;
+}
+
+.send {
+  margin: 0;
+  font-size: var(--text-xl);
+  color: var(--text-secondary);
+}

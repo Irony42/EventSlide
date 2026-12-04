@@ -112,6 +112,11 @@ Non-negotiables:
   establish yet — switching an account off, enrolling one in a client — and both are named in
   `TestApp.databasePath`; a third needs the same argument.
 - Deterministic secrets and a fixed `E2E_CLOCK_EPOCH` so snapshots are stable.
+- **An event name created through the form is unique across every spec.** The server is per
+  worker, not per test, so two specs that both create « Noces de Jade » collide when one worker
+  takes both: the second creation gets another slug, the `waitForURL(/noces-de-jade$/)` or the
+  welcome screen never comes, the retry on a fresh worker passes, and `failOnFlaky` fails the run
+  (spec 41, #627). `grep -rn "fill('<name>')" tests/e2e` before picking one.
 
 ## Three surfaces, three contexts
 

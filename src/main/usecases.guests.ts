@@ -14,7 +14,7 @@ import { type SharedHooks } from './usecases.shared'
 export const guestsUseCases = (
   adapters: Adapters,
   policy: UseCasePolicy,
-  { invalidateReel, invalidateBook, invalidateExport }: SharedHooks,
+  { invalidateReel, invalidateBook, invalidateExport, clearFeatured }: SharedHooks,
 ) => ({
   // guests
   joinEvent: makeJoinEvent({
@@ -38,6 +38,7 @@ export const guestsUseCases = (
   }),
   renameGuest: makeRenameGuest({ guests: adapters.guests, events: adapters.events }),
   eraseGuestContribution: makeEraseGuestContribution({
+    clearFeatured,
     invalidateReel,
     invalidateBook,
     invalidateExport,

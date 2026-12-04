@@ -22,6 +22,7 @@ import { allowsModeration, canManageEvent, linksToWall } from '../../lib/eventLi
 export type EventDestination =
   | 'moderate'
   | 'wall'
+  | 'remote'
   | 'download'
   | 'share'
   | 'guestbook'
@@ -49,6 +50,7 @@ const available = ({ status, role, allowGuestbook }: EventPageFacts): EventDesti
   const all: readonly (readonly [EventDestination, boolean])[] = [
     ['moderate', allowsModeration(status)],
     ['wall', linksToWall(status)],
+    ['remote', status === 'live'],
     ['guestbook', allowGuestbook],
     ['challenge', true],
     ['missions', owner],
@@ -71,7 +73,7 @@ const available = ({ status, role, allowGuestbook }: EventPageFacts): EventDesti
 export const nowTiles = (facts: EventPageFacts): readonly EventDestination[] => {
   const wanted: Readonly<Record<EventStatus, readonly EventDestination[]>> = {
     draft: [],
-    live: ['moderate', 'wall'],
+    live: ['moderate', 'wall', 'remote'],
     closed: ['download', 'share'],
     archived: ['download'],
   }

@@ -56,6 +56,7 @@ const PARAMETERS: Readonly<Record<string, string>> = {
   householdId: '33333333-3333-4333-8333-333333333333',
   linkId: '33333333-3333-4333-8333-333333333333',
   variant: 'display',
+  key: 'invitations',
   hash: '0'.repeat(64),
   kind: 'love',
   token: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',

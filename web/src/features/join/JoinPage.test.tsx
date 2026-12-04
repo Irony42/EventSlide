@@ -6,6 +6,8 @@ import { JoinPage } from './JoinPage'
 import { readRememberedGuestSession, rememberGuestSession } from '../../lib/guestSession'
 import { ApiError } from '../../lib/http'
 import { fr } from '../../lib/i18n/fr'
+import buttonStyles from '../../design-system/components/Button.module.css'
+import { DEFAULT_EVENT_THEME } from '../../design-system/eventTheme'
 import notice from '../../design-system/components/Notice.module.css'
 import { classesOf, cls } from '../../testing/classesOf'
 import { openOutbox } from '../../lib/offline/openOutbox'
@@ -188,11 +190,69 @@ describe('JoinPage', () => {
     expect(await screen.findByRole('heading', { name: UPLOAD_SCREEN })).toBeVisible()
   })
 
-  it('offers nothing to press until a code has been typed', () => {
+  it('offers nothing to send until a code has been typed, and keeps "stay anonymous" legible', async () => {
+    const api = fakeApi()
+    renderJoin('/join', api)
+
+    // Both keep their look and say the same thing: they wait for the code, and a press takes the guest to it.
+    const submit = screen.getByRole('button', { name: fr.join.submit })
+    expect(submit).not.toBeDisabled()
+    expect(submit).toHaveAttribute('aria-disabled', 'true')
+    // Not `disabled`: a faded grey button reads as broken. It is a secondary button, and pressing
+    // it takes the guest to the field that is missing.
+    const anonymous = screen.getByRole('button', { name: fr.join.anonymous })
+    expect(anonymous).not.toBeDisabled()
+    expect(anonymous).toHaveAttribute('aria-disabled', 'true')
+    expect(anonymous.className).toContain(buttonStyles['secondary'])
+
+    await userEvent.click(anonymous)
+
+    expect(api.join).not.toHaveBeenCalled()
+    expect(screen.getByLabelText(fr.join.codeLabel)).toHaveFocus()
+
+    await userEvent.click(screen.getByLabelText(/Votre prénom/))
+    await userEvent.click(submit)
+    expect(api.join).not.toHaveBeenCalled()
+    expect(screen.getByLabelText(fr.join.codeLabel)).toHaveFocus()
+  })
+
+  it('draws the empty code field in the carton face, through a placeholder', () => {
     renderJoin('/join', fakeApi())
 
-    expect(screen.getByRole('button', { name: fr.join.submit })).toBeDisabled()
-    expect(screen.getByRole('button', { name: fr.join.anonymous })).toBeDisabled()
+    expect(screen.getByLabelText(fr.join.codeLabel)).toHaveAttribute('placeholder', '······')
+  })
+
+  it("wears the event's own accent on the arrival, as the upload page does", async () => {
+    const api = fakeApi({
+      join: vi.fn(async () =>
+        aJoinResponse({
+          event: aPublicEvent({
+            name: 'Kermesse',
+            theme: { ...DEFAULT_EVENT_THEME, accentHue: 345, ambiance: 'noces' },
+          }),
+        }),
+      ),
+    })
+
+    renderJoin('/join/H7K2QM', api)
+
+    const title = await screen.findByRole('heading', { name: fr.join.welcome('Kermesse') })
+    const surface = title.closest('[data-event-accent]')
+    expect(surface).not.toBeNull()
+    expect(surface).toHaveAttribute('data-event-accent', '345')
+    expect(surface).toHaveAttribute('data-event-ambiance', 'noces')
+    expect((surface as HTMLElement).style.getPropertyValue('--accent-hue')).toBe('345')
+  })
+
+  it('adds nothing for an event that kept the product accent', async () => {
+    const api = fakeApi({
+      join: vi.fn(async () => aJoinResponse({ event: aPublicEvent({ name: 'Kermesse' }) })),
+    })
+
+    renderJoin('/join/H7K2QM', api)
+
+    const title = await screen.findByRole('heading', { name: fr.join.welcome('Kermesse') })
+    expect(title.closest('[data-event-accent]')).toBeNull()
   })
 
   it('keeps a scanned guest on the welcome step when recording their name fails', async () => {
@@ -380,7 +440,10 @@ describe('JoinPage: a code that opens nothing (A9)', () => {
     })
     renderJoin('/join/H7K2QM', api)
 
-    expect(await screen.findByText(fr.join.notOpenHint)).toBeVisible()
+    const hint = await screen.findByText(fr.join.notOpenHint)
+    expect(hint).toBeVisible()
+    // The dead album's carton in small: the moon and the rule sit with the line.
+    expect(hint.parentElement?.querySelector('[data-ornament]')).not.toBeNull()
     // Still the code box, still editable: one answer for every cause, so nothing more specific.
     expect(screen.getByLabelText(fr.join.codeLabel)).toHaveValue('H7K2QM')
   })
@@ -453,5 +516,44 @@ describe('JoinPage: the first name taken from the invitation (spec 30, section 9
 
     await screen.findByRole('heading', { name: fr.join.welcome('Kermesse') })
     expect(screen.getByLabelText(/Votre prénom/)).toHaveValue('')
+  })
+})
+
+describe('JoinPage, the carton (spec 42)', () => {
+  const welcomed = async (event: Parameters<typeof aPublicEvent>[0]) => {
+    const api = fakeApi({ join: vi.fn(async () => aJoinResponse({ event: aPublicEvent(event) })) })
+    renderJoin('/join/H7K2QM', api)
+    return screen.findByRole('heading', { name: fr.join.welcome('Kermesse') })
+  }
+
+  it('draws no date when the host gave no start', async () => {
+    await welcomed({ name: 'Kermesse' })
+
+    expect(document.querySelector('[class*="date"]')).toBeNull()
+  })
+
+  it('draws the day of the start when there is one, in the reader’s language', async () => {
+    await welcomed({ name: 'Kermesse', startsAt: '2026-12-13T19:00:00Z' })
+
+    expect(document.querySelector('[class*="date"]')).toHaveTextContent(/décembre 2026/)
+  })
+
+  it('reads the title as it always was and draws the eyebrow and the name apart from it', async () => {
+    const heading = await welcomed({ name: 'Kermesse' })
+
+    expect(heading).toHaveTextContent(fr.join.welcome('Kermesse'))
+    const drawn = document.querySelector('[aria-hidden="true"] > p')
+    expect(drawn).toHaveTextContent(fr.carton.eyebrowWelcome)
+    expect(drawn?.parentElement).toHaveTextContent('Kermesse')
+  })
+
+  it('draws the host’s logo in the medallion, named, and the initials otherwise', async () => {
+    const logoUrl = `/api/events/kermesse/logo/${'a'.repeat(64)}`
+    await welcomed({ name: 'Kermesse', brand: { logoUrl, welcomeMessage: null } })
+
+    expect(screen.getByRole('img', { name: fr.join.logoAlt('Kermesse') })).toHaveAttribute(
+      'src',
+      logoUrl,
+    )
   })
 })

@@ -26,7 +26,7 @@ describe('MyPhotos', () => {
 
     const row = screen.getByRole('listitem')
     expect(within(row).getByText(fr.upload.mineMission('un selfie avec les mariés'))).toBeVisible()
-    expect(within(row).getByText(fr.upload.statusPending)).toBeVisible()
+    expect(within(row).getByRole('img', { name: fr.upload.statusPending })).toBeVisible()
   })
 
   it('shows each photo its own mission, and none for a photo without one', () => {
@@ -71,7 +71,7 @@ describe('MyPhotos', () => {
       [cls(styles, 'thumb')],
     ])
     // The filter is never the only signal: the words are still there.
-    expect(screen.getByText(fr.upload.statusPending)).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: fr.upload.statusPending })).toBeInTheDocument()
   })
 
   it('gives a clip’s row its own class after the row class, and a photo’s row only the row class', () => {
@@ -186,14 +186,14 @@ describe('MyPhotos on a disposable-camera evening (spec 23)', () => {
     const row = screen.getByRole('listitem')
     expect(within(row).getByText(fr.reveal.undeveloped)).toBeVisible()
     // "À l'écran" would be false: the room cannot see it yet.
-    expect(within(row).queryByText(fr.upload.statusPublished)).toBeNull()
+    expect(within(row).queryByRole('img', { name: fr.upload.statusPublished })).toBeNull()
   })
 
   it('draws a published photograph of an evening that is not held in colour, with "À l’écran"', () => {
     renderList([{ id: 'photo-1', status: 'published', awaitsReveal: false }])
 
     expect(classesOf(document.querySelector('img'))).toEqual([cls(styles, 'thumb')])
-    expect(screen.getByText(fr.upload.statusPublished)).toBeVisible()
+    expect(screen.getByRole('img', { name: fr.upload.statusPublished })).toBeVisible()
     expect(screen.queryByText(fr.reveal.undeveloped)).toBeNull()
   })
 
@@ -215,7 +215,7 @@ describe('MyPhotos on a disposable-camera evening (spec 23)', () => {
   it('keeps a photograph waiting for the host as it was: waiting, and veiled', () => {
     renderList([{ id: 'photo-1', status: 'pending', awaitsReveal: false }])
 
-    expect(screen.getByText(fr.upload.statusPending)).toBeVisible()
+    expect(screen.getByRole('img', { name: fr.upload.statusPending })).toBeVisible()
     expect(classesOf(document.querySelector('img'))).toContain(cls(styles, 'undeveloped'))
   })
 
@@ -237,5 +237,44 @@ describe('MyPhotos on a disposable-camera evening (spec 23)', () => {
 
       expect(screen.queryByRole('status')).toBeNull()
     })
+  })
+})
+
+describe('MyPhotos, the carton (spec 42)', () => {
+  const renderList = (photos: Parameters<typeof aGuestPhoto>[0][]) =>
+    renderWithProviders(
+      <MyPhotos
+        photos={photos.map((photo) => aGuestPhoto(photo))}
+        loading={false}
+        error={null}
+        onRetry={vi.fn()}
+        onDelete={vi.fn(() => Promise.resolve())}
+      />,
+    )
+
+  it('draws the two accepted states as seals, named by their words, and the others as badges', () => {
+    renderList([
+      { id: 'a', status: 'published', awaitsReveal: false },
+      { id: 'b', status: 'pending', awaitsReveal: false },
+      { id: 'c', status: 'rejected', awaitsReveal: false },
+    ])
+
+    expect(screen.getByRole('img', { name: fr.upload.statusPublished })).toHaveAttribute(
+      'data-state',
+      'done',
+    )
+    expect(screen.getByRole('img', { name: fr.upload.statusPending })).toHaveAttribute(
+      'data-state',
+      'pending',
+    )
+    expect(screen.getByText(fr.upload.statusRejected)).toBeVisible()
+    expect(screen.queryByRole('img', { name: fr.upload.statusRejected })).toBeNull()
+  })
+
+  it('keeps the heading’s name and draws its eyebrow apart from it', () => {
+    renderList([{ id: 'a', status: 'published', awaitsReveal: false }])
+
+    expect(screen.getByRole('heading', { name: fr.upload.mine })).toBeInTheDocument()
+    expect(screen.getAllByText(fr.upload.mine)).toHaveLength(2)
   })
 })

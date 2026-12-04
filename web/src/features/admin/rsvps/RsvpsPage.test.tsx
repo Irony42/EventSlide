@@ -114,7 +114,7 @@ describe('the replies page: reading', () => {
       ),
     )
 
-    expect(await screen.findByText('3 réponses · date limite le 1 décembre')).toBeInTheDocument()
+    expect(await screen.findByText('3 réponses · date limite le 1er décembre')).toBeInTheDocument()
   })
 
   it('lists every reply with its answer, people, diet, note and when it came', async () => {
@@ -1117,7 +1117,14 @@ describe('the daily summary by e-mail (spec 32, R2)', () => {
   const mailing = (hostMail: boolean) =>
     vi.fn(async () =>
       anAbout({
-        features: { siteAdmin: false, forgotPassword: hostMail, hostMail, signup: 'off' },
+        features: {
+          siteAdmin: false,
+          forgotPassword: hostMail,
+          hostMail,
+          signup: 'off',
+          customSlugs: true,
+          slugSuffix: 'none',
+        },
       }),
     )
   const renderWith = (extra: Partial<Api> = {}, response = list(), hostMail = true) =>

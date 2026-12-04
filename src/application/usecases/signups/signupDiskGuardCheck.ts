@@ -9,7 +9,7 @@ export interface SignupDiskGuardDeps {
   readonly otherDiskPaths: readonly string[]
   /** `MIN_FREE_DISK_BYTES`. */
   readonly minFreeDiskBytes: number
-  /** How many clients may fill their 5 GB at once (`SIGNUP_DISK_HEADROOM_CLIENTS_DEFAULT` on a box). */
+  /** `SIGNUP_DISK_HEADROOM_CLIENTS`: how many clients may fill their 5 GB at once. */
   readonly headroomClients: number
 }
 

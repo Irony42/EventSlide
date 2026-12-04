@@ -4,6 +4,9 @@ import type { EventId, UserId } from '../../../domain/shared/ids'
 import { ok, type Result } from '../../../domain/shared/result'
 import type { Clock } from '../../ports/clock'
 import type { EventRepository } from '../../ports/eventRepository'
+import type { GuestHouseholdRepository } from '../../ports/guestHouseholdRepository'
+import type { GuestInviteRepository } from '../../ports/guestInviteRepository'
+import type { GuestRsvpRepository } from '../../ports/guestRsvpRepository'
 import type { PhotoRepository } from '../../ports/photoRepository'
 import type { PreparationRepository } from '../../ports/preparationRepository'
 import type { MembershipRepository } from '../../ports/userRepository'
@@ -28,6 +31,10 @@ export interface GetPreparationDeps {
   readonly preparation: PreparationRepository
   /** For the rehearsal's own photograph: its status, and nothing else of it. */
   readonly photos: Pick<PhotoRepository, 'findById'>
+  /** The invitation of the event, and the two counts that say whether a guest list exists (spec 41). */
+  readonly guestInvites: Pick<GuestInviteRepository, 'findByEvent'>
+  readonly households: Pick<GuestHouseholdRepository, 'count'>
+  readonly rsvps: Pick<GuestRsvpRepository, 'count'>
   readonly clock: Clock
 }
 
@@ -39,15 +46,27 @@ export type GetPreparation = (
 ) => Promise<Result<PreparationOverview, DomainError>>
 
 export const makeGetPreparation =
-  ({ events, memberships, preparation, photos, clock }: GetPreparationDeps): GetPreparation =>
+  ({
+    events,
+    memberships,
+    preparation,
+    photos,
+    guestInvites,
+    households,
+    rsvps,
+    clock,
+  }: GetPreparationDeps): GetPreparation =>
   async ({ eventId, actorId }) => {
     const opened = await openPreparation({ events, memberships }, eventId, actorId, 'read')
     if (!opened.ok) return opened
     const event = opened.value
 
-    const [record, members] = await Promise.all([
+    const [record, members, invite, householdCount, replyCount] = await Promise.all([
       preparation.find(eventId),
       memberships.listForEvent(eventId),
+      guestInvites.findByEvent(eventId),
+      households.count(eventId),
+      rsvps.count(eventId),
     ])
 
     const test = await readTestState({ preparation, photos, clock }, eventId)
@@ -67,6 +86,9 @@ export const makeGetPreparation =
         testWallServedAt: record.testWallServedAt,
         hasOtherModerator: members.some((member) => member.role === 'moderator'),
         dismissedAt: record.dismissedAt,
+        invitationEnabled: invite?.enabled ?? false,
+        invitationsDeclinedAt: record.invitationsDeclinedAt,
+        hasGuestList: householdCount > 0 || replyCount > 0,
       }),
       test,
     })

@@ -3,7 +3,10 @@ import { AbsentNote } from './AbsentNote'
 import { Button } from '../../design-system/components/Button'
 import { Icon, type IconName } from '../../design-system/components/Icon'
 import { Notice } from '../../design-system/components/Notice'
+import { RingTile } from '../../design-system/components/RingTile'
+import { Seal } from '../../design-system/components/Seal'
 import { Spinner } from '../../design-system/components/Spinner'
+import { Stub } from '../../design-system/components/Stub'
 import type { GuestOwnRsvpDto, GuestRsvpPageDto } from '../../lib/api/dto'
 import { copyToClipboard } from '../../lib/clipboard'
 import { messageForCode } from '../../lib/i18n/translations'
@@ -52,7 +55,7 @@ import { useGuestRsvp } from './useGuestRsvp'
 export interface GuestRsvpBlockProps {
   readonly rsvp: GuestRsvpPageDto
   readonly token: string
-  /** The invitation's language tag, for the deadline's date. */
+  /** The reader's language tag (the invitation follows the reader), for the deadline's date. */
   readonly locale: string
   readonly interactive?: boolean
   /** The host's preview shows the form open on a "yes", this name typed in. */
@@ -78,20 +81,11 @@ export interface GuestRsvpBlockProps {
 
 const CHOICES: readonly RsvpAnswer[] = ['yes', 'maybe', 'no']
 
-/** The glyph over each answer's word: the word is the button's name, the glyph is decoration. */
+/** The glyph over each answer's word: the word is the tile's name, the glyph is decoration. */
 const CHOICE_ICON: Readonly<Record<RsvpAnswer, IconName>> = {
   yes: 'heart',
   maybe: 'question',
   no: 'close',
-}
-
-/** The seal over a reply the device knows: a heart for a yes, a check for every other answer. */
-function Seal({ icon }: { readonly icon: IconName }) {
-  return (
-    <span className={styles['seal']} aria-hidden="true">
-      <Icon name={icon} />
-    </span>
-  )
 }
 
 function Stepper({
@@ -144,7 +138,7 @@ export function GuestRsvpBlock({
 }: GuestRsvpBlockProps) {
   const all = useTranslations()
   const t = all.rsvp.guest
-  const state = useGuestRsvp(token, interactive, wantsAddress)
+  const state = useGuestRsvp(token, interactive, wantsAddress, onStale)
   const [draft, setDraft] = useState<RsvpDraft>(
     interactive ? EMPTY_DRAFT : { ...EMPTY_DRAFT, answer: 'yes', name: previewName ?? '' },
   )
@@ -276,6 +270,11 @@ export function GuestRsvpBlock({
   /** The form only exists once an answer is chosen, so the answer is the one it is built for. */
   const send = (answer: RsvpAnswer) => async (event: FormEvent) => {
     event.preventDefault()
+    // An empty name is the form's to refuse: no round trip to be told what the screen already knows.
+    if (draft.name.trim() === '') {
+      state.reject('rsvp.nameEmpty')
+      return
+    }
     const input = inputOf({ ...draft, answer }, form)
     const ok =
       editing && own !== null ? await state.update(own, input) : await state.submit(input, website)
@@ -339,8 +338,11 @@ export function GuestRsvpBlock({
       <p className={styles['deadline']}>{t.deadline(deadlineLabel(rsvp.deadline, locale))}</p>
     )
 
+  // Nobody has said yes yet: « 0 personnes ont dit oui » is the opposite of a proof, so no line.
   const proof =
-    rsvp.proof === undefined ? null : <p className={styles['proof']}>{proofLine(rsvp.proof, t)}</p>
+    rsvp.proof === undefined || rsvp.proof.count === 0 ? null : (
+      <p className={styles['proof']}>{proofLine(rsvp.proof, t)}</p>
+    )
 
   // --- the form, to answer or to change ------------------------------------------------------
   /** Places are all taken and this guest has none: a yes is an entry on the waiting list. */
@@ -350,26 +352,20 @@ export function GuestRsvpBlock({
   const choices = (
     <div className={styles['choices']} role="group" aria-label={t.title}>
       {CHOICES.filter((answer) => answer !== 'maybe' || form.maybe).map((answer) => (
-        <button
+        <RingTile
           key={answer}
-          type="button"
-          className={styles['choice']}
-          aria-pressed={draft.answer === answer}
+          icon={CHOICE_ICON[answer]}
+          pressed={draft.answer === answer}
           onClick={() => choose(answer)}
         >
-          <span className={styles['choiceIcon']} aria-hidden="true">
-            <Icon name={CHOICE_ICON[answer]} />
-          </span>
-          <span>
-            {answer === 'yes'
-              ? waiting
-                ? t.stayWaitlistChoice
-                : full
-                  ? t.waitlistJoin
-                  : t.yes
-              : t[answer]}
-          </span>
-        </button>
+          {answer === 'yes'
+            ? waiting
+              ? t.stayWaitlistChoice
+              : full
+                ? t.waitlistJoin
+                : t.yes
+            : t[answer]}
+        </RingTile>
       ))}
     </div>
   )
@@ -607,7 +603,14 @@ export function GuestRsvpBlock({
             {failure}
           </Notice>
         )}
-        <Button type="submit" variant="primary" size="lg" block loading={state.sending}>
+        <Button
+          type="submit"
+          variant="seal"
+          size="lg"
+          block
+          icon={<Icon name="mail" />}
+          loading={state.sending}
+        >
           {editing ? t.save : draft.answer === 'yes' && full ? t.waitlistJoin : t.send}
         </Button>
         {editing ? (
@@ -692,16 +695,19 @@ export function GuestRsvpBlock({
           </div>
         ) : (
           <div className={styles['done']}>
-            <Seal icon={reply.answer === 'yes' ? 'heart' : 'check'} />
+            {/* No seal on a no: the Seal has only a check, a heart and a clock, and a check on a decline
+                reads as approval. The heading and the stub below carry it. */}
+            {reply.answer === 'no' ? null : (
+              <Seal
+                name={all.carton.sealReplied}
+                icon={reply.answer === 'yes' ? 'heart' : 'check'}
+              />
+            )}
             <h2>{heading}</h2>
             {sub === null ? null : <p>{sub}</p>}
           </div>
         )}
-        <ul className={styles['recap']}>
-          {recapLines(reply, form, t).map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
+        <Stub lines={recapLines(reply, form, t)} />
         {open ? (
           <Button variant="secondary" size="lg" block onClick={() => startEditing(reply)}>
             {t.edit}

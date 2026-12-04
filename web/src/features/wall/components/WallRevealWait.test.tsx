@@ -151,7 +151,7 @@ describe('WallRevealWait (spec 23)', () => {
       expect(screen.queryByText(fr.reveal.wallDeveloping)).toBeNull()
     })
 
-    it('keeps the thanks of a closed evening, whatever waits', () => {
+    it('keeps the thanks of a closed evening, and the reveal still waiting under it', () => {
       render(
         <WallEmptyState
           eventName="Camille & Sacha"
@@ -162,6 +162,7 @@ describe('WallRevealWait (spec 23)', () => {
       )
 
       expect(screen.getByTestId('wall-empty-title')).toHaveTextContent(fr.wall.emptyClosed)
+      expect(screen.getByTestId('wall-reveal-at')).toBeVisible()
     })
   })
 })

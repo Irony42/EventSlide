@@ -31,14 +31,22 @@ describe('negotiate', () => {
   })
 
   it('skips a language it has no table for and keeps looking', () => {
-    // A Portuguese guest at a French wedding whose phone also lists Spanish gets
+    // A Polish guest at a French wedding whose phone also lists Spanish gets
     // Spanish, not French. Stopping at the first entry would have cost them the one
     // language in the list they can actually read.
-    expect(negotiate(['pt-BR', 'es-ES', 'en'])).toBe('es')
+    expect(negotiate(['pl-PL', 'es-ES', 'en'])).toBe('es')
+  })
+
+  it('gives every Portuguese the one Portuguese table, and Flemish the Dutch one', () => {
+    // The table is written in Brazilian Portuguese; a phone in pt-PT reads it too rather than
+    // falling back to French. Regional copy is a product decision nobody has made.
+    expect(negotiate(['pt-BR'])).toBe('pt')
+    expect(negotiate(['pt-PT'])).toBe('pt')
+    expect(negotiate(['nl-BE'])).toBe('nl')
   })
 
   it('falls back to French when nothing in the list is supported', () => {
-    expect(negotiate(['pt', 'ja', 'ar'])).toBe(DEFAULT_LOCALE)
+    expect(negotiate(['pl', 'ja', 'ar'])).toBe(DEFAULT_LOCALE)
   })
 
   it('falls back to French for an empty list', () => {
@@ -55,7 +63,7 @@ describe('parseLocale', () => {
   })
 
   it('refuses a language this build has no table for', () => {
-    expect(parseLocale('pt')).toBeNull()
+    expect(parseLocale('pl')).toBeNull()
   })
 
   it('refuses what a browser hands back when nothing was ever stored', () => {

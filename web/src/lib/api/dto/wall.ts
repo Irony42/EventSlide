@@ -57,7 +57,12 @@ export interface ClipJobDto {
   readonly failureCode: string | null
 }
 export interface WallResponse {
-  readonly event: { readonly slug: string; readonly name: string }
+  readonly event: {
+    readonly slug: string
+    readonly name: string
+    /** The printed start, an ISO-8601 instant; absent when the host gave none (spec 42). */
+    readonly startsAt?: string
+  }
   /**
    * Present (`true`) only while the wall is served in **preparation mode** (spec 38): the event is a draft,
    * and the room shows a banner and the rehearsal's photograph alone.
@@ -184,6 +189,13 @@ export interface WallResponse {
    * has none left to come or is not live, and on an older server.
    */
   readonly announcements?: WallAnnouncementsDto
+  /**
+   * What the wall remote control says of this wall (spec 40, ADR 0023). Required on the server and
+   * optional here for the reason `wallLanguage` is: a projector left open across a rollback reads an
+   * older server's answer, which has none, as "nothing to obey". The wall that obeys it lands with spec 40's
+   * second pull request.
+   */
+  readonly remote?: WallRemoteDto
   /** The guestbook for the room (spec 01); absent when there is nothing to show or an older server. */
   readonly guestbook?: WallGuestbookDto
   /**
@@ -233,6 +245,25 @@ export interface WallAnnouncementDto {
   readonly at: string
   readonly durationSeconds: number
   readonly countdownSeconds: number
+  /** When a host cut it short (spec 40), or `null`; absent from an older server. The phase is `over` from it. */
+  readonly endedAt?: string | null
+}
+/** `remote` of the wall's response (spec 40): what every projector obeys. */
+export interface WallRemoteDto {
+  readonly paused: boolean
+  readonly featured: { readonly photoId: string; readonly until: string } | null
+  /** The instant the hidden QR card comes back (ISO), or `null` when it is shown. */
+  readonly qrHiddenUntil: string | null
+}
+/**
+ * What every `wall-remote` route answers (spec 40): the state as the server holds it, for the host’s
+ * remote. The wall itself reads `WallRemoteDto` in its own response.
+ */
+export interface WallRemoteResponseDto extends WallRemoteDto {
+  readonly pausedAt: string | null
+  readonly serverNowMs: number
+  /** Open walls of the event now (spec 40, 2.8): a count of live wall streams, not a record. */
+  readonly screens: number
 }
 /** The announcements whose text the wall may be given, and the server instant to read again at. */
 export interface WallAnnouncementsDto {

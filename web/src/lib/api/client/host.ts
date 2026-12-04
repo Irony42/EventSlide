@@ -15,6 +15,7 @@ import type {
   AnnouncementKind,
   AnnouncementListResponse,
   AnnouncementResponse,
+  WallRemoteResponseDto,
   ChannelsResponse,
   ChallengeDto,
   HostChallengeResponse,
@@ -140,6 +141,11 @@ export interface AnnouncementPatchInput {
 /** A new announcement: the text is the one thing it cannot do without, and no `at` is a launch. */
 export interface AnnouncementInput extends AnnouncementPatchInput {
   readonly text: string
+}
+/** What the host puts in front of the room (spec 40): one photograph, for 15, 30, 60 or 600 seconds. */
+export interface WallFeatureInput {
+  readonly photoId: string
+  readonly seconds: 15 | 30 | 60 | 600
 }
 /** A timed photo challenge as the host launches it (spec 10). */
 export interface ChallengeInput {
@@ -403,11 +409,9 @@ export const hostApi = (transport: Transport) => ({
   acknowledgePreparation: (slug: string, key: AcknowledgeableKey): Promise<{ key: string }> =>
     transport.post(`/api/events/${encode(slug)}/preparation/ack`, { key }),
 
-  /** "Masquer la liste" and "Rouvrir la préparation": the event's, so it follows the host. */
-  dismissPreparation: (slug: string): Promise<void> =>
-    transport.put(`/api/events/${encode(slug)}/preparation/dismiss`),
-  reopenPreparation: (slug: string): Promise<void> =>
-    transport.del(`/api/events/${encode(slug)}/preparation/dismiss`),
+  /** Takes "Pas d'invitation" back (the only agreement that can be). */
+  retractPreparation: (slug: string, key: 'invitations'): Promise<void> =>
+    transport.del(`/api/events/${encode(slug)}/preparation/ack/${encode(key)}`),
 
   /** "Tester mon événement": a new rehearsal (the old one is erased). The link is **shown once**. */
   startTestSession: (slug: string): Promise<TestSessionDto> =>
@@ -511,6 +515,41 @@ export const hostApi = (transport: Transport) => ({
   /** In any state; one on screen leaves the wall at its next read. */
   deleteAnnouncement: (slug: string, id: string): Promise<void> =>
     transport.del(`/api/events/${encode(slug)}/announcements/${encode(id)}`),
+
+  /**
+   * "Reprendre pour tous les écrans" (spec 40): lifts the pause every projector obeys. Idempotent, a
+   * moderator’s, and the answer is the wall remote’s state as the server holds it.
+   */
+  resumeWallRemote: (slug: string): Promise<WallRemoteResponseDto> =>
+    transport.del(`/api/events/${encode(slug)}/wall-remote/pause`),
+
+  /** The wall remote as the server holds it (spec 40): a moderator's read, `409 wallRemote.eventNotOpen` outside `live`. */
+  wallRemote: (slug: string, signal?: AbortSignal): Promise<WallRemoteResponseDto> =>
+    transport.get(`/api/events/${encode(slug)}/wall-remote`, undefined, signal),
+
+  /** "Mettre tous les écrans en pause": idempotent; the pause ends only with `resumeWallRemote`. */
+  pauseWallRemote: (slug: string): Promise<WallRemoteResponseDto> =>
+    transport.put(`/api/events/${encode(slug)}/wall-remote/pause`),
+
+  /** Puts one photograph in front of the room for `seconds` (15, 30, 60 or 600), replacing the previous one. */
+  featureWallPhoto: (slug: string, input: WallFeatureInput): Promise<WallRemoteResponseDto> =>
+    transport.put(`/api/events/${encode(slug)}/wall-remote/featured`, input),
+
+  /** "Retirer de l’avant": the featuring stops at once. */
+  clearWallFeatured: (slug: string): Promise<WallRemoteResponseDto> =>
+    transport.del(`/api/events/${encode(slug)}/wall-remote/featured`),
+
+  /** Hides the join card on every screen for ten minutes. */
+  hideWallQr: (slug: string): Promise<WallRemoteResponseDto> =>
+    transport.put(`/api/events/${encode(slug)}/wall-remote/qr`),
+
+  /** Brings the join card back before the ten minutes are up. */
+  showWallQr: (slug: string): Promise<WallRemoteResponseDto> =>
+    transport.del(`/api/events/${encode(slug)}/wall-remote/qr`),
+
+  /** "Couper l’annonce": ends one that is counting down or showing, on every screen at once. A moderator's. */
+  endAnnouncement: (slug: string, id: string): Promise<AnnouncementResponse> =>
+    transport.post(`/api/events/${encode(slug)}/announcements/${encode(id)}/end`),
 
   /** The groups that send their photographs to the event, and whether this box has a bot (spec 27). A moderator's read. */
   channels: (slug: string, signal?: AbortSignal): Promise<ChannelsResponse> =>

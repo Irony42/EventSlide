@@ -3,6 +3,7 @@ import { makeGetWallPlaylist, type GetWallPlaylist } from './getWallPlaylist'
 import type { EventStatus } from '../../../domain/events/eventStatus'
 import { AT, anAnnouncement, anEvent } from '../../testing/builders'
 import { FakeAnnouncementRepository } from '../../testing/fakeAnnouncementRepository'
+import { FakeWallRemoteRepository } from '../../testing/fakeWallRemoteRepository'
 import { FakeChallengeRepository } from '../../testing/fakeChallengeRepository'
 import { FakeClock } from '../../testing/fakeClock'
 import { FakeEventRepository } from '../../testing/fakeEventRepository'
@@ -39,6 +40,7 @@ describe('getWallPlaylist: the announcements', () => {
       guestbook: new FakeGuestbookRepository(),
       challenges: new FakeChallengeRepository(photos),
       announcements,
+      wallRemote: new FakeWallRemoteRepository(),
       clock,
       preparation,
     })

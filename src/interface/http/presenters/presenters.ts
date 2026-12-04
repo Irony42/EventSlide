@@ -3,7 +3,7 @@ import type { Challenge } from '../../../domain/challenges/challenge'
 import type { Event } from '../../../domain/events/event'
 import type { EventRole } from '../../../domain/events/eventRole'
 import type { EventSettings } from '../../../domain/events/eventSettings'
-import type { ThemeCustom } from '../../../domain/events/eventTheme'
+import type { EventThemeProps, ThemeCustom } from '../../../domain/events/eventTheme'
 import { awaitsReveal, isRevealed } from '../../../domain/events/eventRevealSettings'
 import { acceptsGuests } from '../../../domain/events/eventStatus'
 import type { Guest } from '../../../domain/guests/guest'
@@ -30,6 +30,7 @@ import type { NoticeForGuest, PrivacyNotice } from '../../../domain/privacy/priv
 import type {
   AlbumBookDto,
   PreparationDto,
+  PreparationGroupDto,
   PreparationItemDto,
   TestSessionDto,
   BookPreviewDto,
@@ -78,6 +79,8 @@ import type {
   HostChallengeResponseDto,
   WallAnnouncementDto,
   WallAnnouncementsDto,
+  WallRemoteDto,
+  WallRemoteResponseDto,
   WallChallengeDto,
   GalleryPhotoDto,
   GuestDto,
@@ -147,6 +150,8 @@ import type { AcceptedInvitation } from '../../../application/usecases/auth/acce
 import type { IssuedInvitation } from '../../../application/usecases/auth/issueInvitation'
 import type { InvitationPreview } from '../../../application/usecases/auth/previewInvitation'
 import type { Announcement } from '../../../domain/announcements/announcement'
+import type { WallRemoteView } from '../../../domain/slideshow/wallRemote'
+import type { WallRemoteReading } from '../../../application/usecases/wallRemote/wallRemoteAccess'
 import type { HostAnnouncement } from '../../../application/usecases/announcements/announcementAccess'
 import { toGuestRsvpPageDto } from './rsvpPresenters'
 import type { GuestInviteView } from '../../../application/usecases/guestInvites/viewGuestInvite'
@@ -358,6 +363,13 @@ export const toMediaFacetDto = (
 export const joinUrl = (publicUrl: string, joinCode: string): string =>
   `${publicUrl}/join/${encodeURIComponent(joinCode)}`
 
+/**
+ * The printed start as the guest surfaces read it (spec 42): the key is **left out** when the host
+ * gave none, so a client cannot render an empty date.
+ */
+const startsAtField = (startsAt: Date | null): { readonly startsAt?: string } =>
+  startsAt === null ? {} : { startsAt: startsAt.toISOString() }
+
 const toThemeCustomDto = (custom: ThemeCustom): ThemeCustomDto => ({
   ground: custom.ground,
   groundHue: custom.groundHue,
@@ -380,15 +392,22 @@ export const toEventThemeDto = (
    */
   slug: string | null,
 ): EventThemeDto => ({
-  accentHue: settings.theme.accentHue,
-  fonts: settings.theme.fonts,
-  frame: settings.theme.frame,
-  ambiance: settings.theme.ambiance,
-  // Copied field for field, like the rest, and only when present.
-  ...(settings.theme.custom === undefined
-    ? {}
-    : { custom: toThemeCustomDto(settings.theme.custom) }),
+  ...toThemeFieldsDto(settings.theme),
   groundUrl: venueGroundUrl(settings, slug),
+})
+
+/**
+ * The look without any photograph: what a surface reached by a token may be told (the invitation,
+ * the dashboard's cards). Copied field for field, like {@link toEventThemeDto}, which adds the
+ * ground to the same fields.
+ */
+export const toThemeFieldsDto = (theme: EventThemeProps): Omit<EventThemeDto, 'groundUrl'> => ({
+  accentHue: theme.accentHue,
+  fonts: theme.fonts,
+  frame: theme.frame,
+  ambiance: theme.ambiance,
+  // Only when present.
+  ...(theme.custom === undefined ? {} : { custom: toThemeCustomDto(theme.custom) }),
 })
 
 /**
@@ -489,6 +508,7 @@ export const toPublicEventDto = (
 ): PublicEventDto => ({
   slug: event.slug.value,
   name: event.name.value,
+  ...startsAtField(event.startsAt),
   allowCaptions: event.settings.allowCaptions,
   allowReactions: event.settings.allowReactions,
   maxUploadBytes: context.uploadLimits.maxBytes,
@@ -559,6 +579,9 @@ export const toEventSummaryDto = (summary: HostEventSummary): EventSummaryDto =>
   guestCount: summary.guestCount,
   usedBytes: summary.usedBytes,
   createdAt: iso(summary.createdAt),
+  ...startsAtField(summary.startsAt),
+  // A card paints no photograph: the ground is always the ambiance's own.
+  theme: { ...toThemeFieldsDto(summary.theme), groundUrl: null },
   role: summary.role,
 })
 
@@ -1017,7 +1040,7 @@ export const toWallResponseDto = (
   const byId = new Map(view.photos.map((photo): readonly [PhotoId, Photo] => [photo.id, photo]))
 
   return {
-    event: { slug, name: view.event.name.value },
+    event: { slug, name: view.event.name.value, ...startsAtField(view.event.startsAt) },
     ...(view.preparation ? { preparation: true as const } : {}),
     // The wall doubles as the invitation: its empty state exists to tell the room how
     // to join, and someone arriving at 23:00 has only the screen to read. The cost —
@@ -1094,6 +1117,7 @@ export const toWallResponseDto = (
     ...(view.announcements === null
       ? {}
       : { announcements: toWallAnnouncementsDto(view.announcements) }),
+    remote: toWallRemoteDto(view.remote),
   }
 }
 
@@ -1229,6 +1253,29 @@ export const toHostChallengeResponseDto = (view: HostChallengeView): HostChallen
   recent: view.recent,
 })
 
+/** The remote control's state as a projector reads it (spec 40): instants as ISO text, nobody named. */
+export const toWallRemoteDto = (view: WallRemoteView): WallRemoteDto => ({
+  paused: view.paused,
+  featured:
+    view.featured === null
+      ? null
+      : { photoId: view.featured.photoId, until: new Date(view.featured.untilMs).toISOString() },
+  qrHiddenUntil:
+    view.qrHiddenUntilMs === undefined ? null : new Date(view.qrHiddenUntilMs).toISOString(),
+})
+
+/** The remote control's state as the host's remote reads it, with since when the pause holds. */
+export const toWallRemoteResponseDto = ({
+  view,
+  serverNowMs,
+  screens,
+}: WallRemoteReading): WallRemoteResponseDto => ({
+  ...toWallRemoteDto(view),
+  pausedAt: view.pausedSinceMs === undefined ? null : new Date(view.pausedSinceMs).toISOString(),
+  serverNowMs,
+  screens,
+})
+
 /** An announcement as the public wall reads it: no author, no creation time, no state. */
 const toWallAnnouncementDto = (announcement: Announcement): WallAnnouncementDto => ({
   id: announcement.id,
@@ -1237,6 +1284,7 @@ const toWallAnnouncementDto = (announcement: Announcement): WallAnnouncementDto 
   at: announcement.at.toISOString(),
   durationSeconds: announcement.durationSeconds,
   countdownSeconds: announcement.countdownSeconds,
+  endedAt: announcement.endedAt?.toISOString() ?? null,
 })
 
 export const toWallAnnouncementsDto = (view: WallAnnouncements): WallAnnouncementsDto => ({
@@ -1252,6 +1300,7 @@ export const toAnnouncementDto = ({ announcement, state }: HostAnnouncement): An
   at: announcement.at.toISOString(),
   durationSeconds: announcement.durationSeconds,
   countdownSeconds: announcement.countdownSeconds,
+  endedAt: announcement.endedAt?.toISOString() ?? null,
   state,
 })
 
@@ -1349,6 +1398,8 @@ export const toGuestInvitePageDto = (view: GuestInviteView, token: string): Gues
     : { practicalInfo: view.practicalInfo.map(toPracticalInfoDto) }),
   language: view.language,
   accentHue: view.accentHue,
+  // No `groundUrl`: the venue photograph's path holds the slug (spec 42, 2.8).
+  theme: toThemeFieldsDto(view.theme),
   ...(view.hasLogo ? { logoUrl: `/api/i/${encodeURIComponent(token)}/logo` } : {}),
   ...(view.joinCode === undefined ? {} : { joinUrl: `/join/${encodeURIComponent(view.joinCode)}` }),
 })
@@ -1449,6 +1500,7 @@ export const toShareLinkCreatedDto = (
 
 export const toGalleryDto = (view: GalleryView): GalleryDto => ({
   eventName: view.event.name.value,
+  ...startsAtField(view.event.startsAt),
   theme: toEventThemeDto(view.event.settings, null),
   photoCount: view.photoCount,
   expiresAt: view.link.expiresAt.toISOString(),
@@ -1697,7 +1749,16 @@ export const toPreparationDto = (view: PreparationOverview): PreparationDto => (
     state: item.state,
     doneAt: isoOrNull(item.doneAt),
     optional: item.optional,
+    group: item.group,
+    ...(item.wallSeenAt === undefined ? {} : { wallSeenAt: isoOrNull(item.wallSeenAt) }),
+    ...(item.declinedAt === undefined ? {} : { declinedAt: isoOrNull(item.declinedAt) }),
   })),
+  groups: view.groups.map((group): PreparationGroupDto => ({
+    key: group.key,
+    advisedFrom: isoOrNull(group.advisedFrom),
+    advisedNow: group.advisedNow,
+  })),
+  nextKey: view.nextKey,
   doneCount: view.doneCount,
   requiredCount: view.requiredCount,
   allDone: view.allDone,

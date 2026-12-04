@@ -30,7 +30,7 @@ import { fromIsoText, toIsoText } from './rowMapping'
  */
 
 const COLUMNS = `id, event_id, text, at, kind, duration_seconds, countdown_seconds, created_by,
-                 created_at`
+                 created_at, ended_at`
 
 /**
  * The wall's read, exported so the test that holds it to the `(event_id, at)` index runs the very
@@ -51,6 +51,7 @@ interface AnnouncementRow {
   readonly countdown_seconds: number
   readonly created_by: string | null
   readonly created_at: string
+  readonly ended_at: string | null
 }
 
 const toAnnouncement = (row: AnnouncementRow): Announcement => {
@@ -70,6 +71,7 @@ const toAnnouncement = (row: AnnouncementRow): Announcement => {
     countdownSeconds: row.countdown_seconds,
     createdBy: row.created_by === null ? null : asUserId(row.created_by),
     createdAt: fromIsoText(row.created_at),
+    endedAt: row.ended_at === null ? null : fromIsoText(row.ended_at),
   })
 }
 
@@ -85,6 +87,7 @@ const toParams = (announcement: Announcement): Record<string, string | number | 
     countdown_seconds: props.countdownSeconds,
     created_by: props.createdBy,
     created_at: toIsoText(props.createdAt),
+    ended_at: props.endedAt === null ? null : toIsoText(props.endedAt),
   }
 }
 
@@ -135,7 +138,7 @@ export class SqliteAnnouncementRepository implements AnnouncementRepository {
           .prepare(
             `INSERT INTO event_announcements (${COLUMNS})
                   VALUES (@id, @event_id, @text, @at, @kind, @duration_seconds,
-                          @countdown_seconds, @created_by, @created_at)`,
+                          @countdown_seconds, @created_by, @created_at, @ended_at)`,
           )
           .run(toParams(announcement))
         return 'created'
@@ -158,7 +161,7 @@ export class SqliteAnnouncementRepository implements AnnouncementRepository {
           .prepare(
             `UPDATE event_announcements
                 SET text = @text, at = @at, kind = @kind, duration_seconds = @duration_seconds,
-                    countdown_seconds = @countdown_seconds
+                    countdown_seconds = @countdown_seconds, ended_at = @ended_at
               WHERE id = @id AND event_id = @event_id`,
           )
           .run(toParams(announcement))

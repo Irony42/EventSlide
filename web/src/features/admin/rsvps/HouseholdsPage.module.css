@@ -5,7 +5,6 @@
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
-  padding: var(--space-4);
 }
 
 .head {
@@ -14,6 +13,11 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
+  /* The title and its line sit on the ambiance's photograph: they get a ground of their own. */
+  padding: var(--space-4);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
 }
 
 .back {
@@ -132,6 +136,7 @@
 }
 
 .name {
+  min-inline-size: 9rem;
   font-weight: 650;
 }
 
@@ -139,6 +144,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
+}
+
+.rowActions button {
+  white-space: nowrap;
 }
 
 .reminder {
@@ -221,4 +230,48 @@
 .momentsField legend {
   padding: 0;
   margin-block-end: var(--space-1);
+}
+
+/* A phone has no room for five columns: each household becomes a card, the actions on their own wrapped line. */
+@media (max-width: 40rem) {
+  .wrap {
+    overflow-x: visible;
+    border: 0;
+  }
+
+  .table,
+  .table tbody,
+  .table tr,
+  .table th,
+  .table td {
+    display: block;
+  }
+
+  .table thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table tbody tr {
+    margin-block-end: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+  }
+
+  .table th,
+  .table td {
+    padding: var(--space-1) 0;
+    border-block-end: 0;
+  }
+
+  .table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--text-secondary);
+    font-size: var(--text-xs);
+  }
 }

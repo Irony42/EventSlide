@@ -303,6 +303,13 @@ export interface EventSummaryDto {
   readonly guestCount: number
   readonly usedBytes: number
   readonly createdAt: string
+  /** The printed start, an ISO-8601 instant; absent when the host gave none (spec 42). */
+  readonly startsAt?: string
+  /**
+   * The event's look (spec 42), so each card of the dashboard wears its own ambiance as a preview.
+   * `groundUrl` is always `null` here: a card paints no photograph.
+   */
+  readonly theme: EventThemeDto
   /**
    * What the caller is in this event. The dashboard reads it to leave out the lifecycle buttons
    * a moderator's request would be refused; `eventLifecycle.canManageEvent` is a hand-kept
@@ -327,7 +334,7 @@ export interface PurgeVoicesDto {
   readonly secret: number
   readonly pending: number
 }
-export interface EventDto extends EventSummaryDto {
+export interface EventDto extends Omit<EventSummaryDto, 'startsAt' | 'theme'> {
   readonly joinCode: string
   readonly joinUrl: string
   /**
@@ -413,6 +420,8 @@ export interface AnnouncementDto {
   readonly at: string
   readonly durationSeconds: number
   readonly countdownSeconds: number
+  /** When a host cut it short (spec 40), or `null`; absent from an older server. */
+  readonly endedAt?: string | null
   readonly state: AnnouncementState
 }
 /** `GET /events/:slug/announcements`: the host's list, with the clock it was derived at. */

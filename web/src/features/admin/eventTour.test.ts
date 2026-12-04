@@ -20,8 +20,10 @@ describe('eventTourSteps', () => {
       'now',
       'access',
       'lifecycle',
+      'eveningPhone',
       'evening',
       'overview',
+      'overviewPhone',
       'replay',
     ])
   })
@@ -30,7 +32,7 @@ describe('eventTourSteps', () => {
     const [welcome] = eventTourSteps(facts(), fr)
 
     expect(welcome?.title).toBe(fr.admin.tourWelcomeTitle)
-    expect(welcome?.body).toContain('« Camille & Sacha »')
+    expect(welcome?.body).toContain('« Camille & Sacha »')
     expect(welcome?.targets).toEqual([])
   })
 
@@ -64,6 +66,27 @@ describe('eventTourSteps', () => {
 
     expect(body('manual')).toBe(fr.admin.tourEveningBodyManual)
     expect(body('auto')).toBe(fr.admin.tourEveningBodyAuto)
+  })
+})
+
+describe('eventTourSteps on a phone', () => {
+  const find = (id: string, overrides: Partial<EventTourFacts> = {}) =>
+    eventTourSteps(facts(overrides), fr).find((step) => step.id === id)
+
+  it('lights the evening’s tab, not the side menu’s tiles, with words of its own', () => {
+    expect(find('eveningPhone')?.targets).toEqual(['tabDuring'])
+    expect(find('eveningPhone')?.title).toBe(fr.admin.tourEveningPhoneTitle)
+    expect(find('eveningPhone')?.body).toBe(fr.admin.tourEveningPhoneBodyManual)
+    expect(find('eveningPhone', { moderation: 'auto' })?.body).toBe(
+      fr.admin.tourEveningPhoneBodyAuto,
+    )
+    expect(find('eveningPhone', { status: 'closed' })).toBeUndefined()
+  })
+
+  it('lights the three moments’ tabs, and names them', () => {
+    expect(find('overviewPhone')?.targets).toEqual(['tabMoments'])
+    expect(find('overviewPhone')?.title).toBe(fr.admin.tourOverviewTitle)
+    expect(find('overviewPhone')?.body).toBe(fr.admin.tourOverviewPhoneBody)
   })
 })
 

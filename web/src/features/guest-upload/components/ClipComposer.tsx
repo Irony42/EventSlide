@@ -1,10 +1,11 @@
 import { useId, type ChangeEvent, type Ref } from 'react'
 import { Button } from '../../../design-system/components/Button'
+import { Icon } from '../../../design-system/components/Icon'
 import { Notice } from '../../../design-system/components/Notice'
 import { Progress } from '../../../design-system/components/Progress'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import type { UiText } from '../../../lib/i18n/translations'
-import { megabytes, type ClipLimits } from '../clipFile'
+import { chosenMegabytes, megabytes, type ClipLimits } from '../clipFile'
 import type { ClipStage, ClipUpload } from '../hooks/useClipUpload'
 import { ClipTrimmer } from './ClipTrimmer'
 import styles from './ClipComposer.module.css'
@@ -177,7 +178,7 @@ export function ClipComposer({
       {clip.file === null ? null : (
         <div className={styles['chosen']} data-testid="clip-state" data-stage={clip.stage}>
           <p className={styles['name']}>{clip.file.name}</p>
-          <p className={styles['size']}>{t.upload.clipSize(megabytes(clip.file.size))}</p>
+          <p className={styles['size']}>{t.upload.clipSize(chosenMegabytes(clip.file.size))}</p>
 
           {clip.trim !== null && (clip.stage === 'ready' || clip.stage === 'uploading') ? (
             <>
@@ -248,7 +249,13 @@ export function ClipComposer({
               </Button>
             ) : (
               <>
-                <Button variant="primary" size="lg" block onClick={() => clip.send(caption)}>
+                <Button
+                  variant="seal"
+                  size="lg"
+                  block
+                  icon={<Icon name="send" />}
+                  onClick={() => clip.send(caption)}
+                >
                   {clip.stage === 'failed'
                     ? t.app.retry
                     : clip.trim !== null

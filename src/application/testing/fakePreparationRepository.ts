@@ -1,3 +1,4 @@
+import type { RetractableKey } from '../../domain/preparation/preparationItems'
 import type { EventId, PhotoId } from '../../domain/shared/ids'
 import type {
   PreparationFact,
@@ -13,6 +14,7 @@ const EMPTY: PreparationRecord = {
   wallSeenAt: null,
   testWallServedAt: null,
   dismissedAt: null,
+  invitationsDeclinedAt: null,
 }
 
 const FIELD: Readonly<Record<PreparationFact, keyof PreparationRecord>> = {
@@ -20,6 +22,7 @@ const FIELD: Readonly<Record<PreparationFact, keyof PreparationRecord>> = {
   moderation: 'moderationAckAt',
   print: 'printOpenedAt',
   wall: 'wallSeenAt',
+  invitations: 'invitationsDeclinedAt',
 }
 
 /** `PreparationRepository` in memory. Events that exist are declared with `withEvents`. */
@@ -43,6 +46,12 @@ export class FakePreparationRepository implements PreparationRepository {
     const field = FIELD[fact]
     if (current[field] !== null) return
     this.records.set(eventId, { ...current, [field]: at })
+  }
+
+  async retract(eventId: EventId, fact: RetractableKey): Promise<void> {
+    const current = this.records.get(eventId)
+    if (current === undefined) return
+    this.records.set(eventId, { ...current, [FIELD[fact]]: null })
   }
 
   async setDismissed(eventId: EventId, at: Date | null): Promise<void> {

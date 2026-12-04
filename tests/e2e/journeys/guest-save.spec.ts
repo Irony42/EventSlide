@@ -85,7 +85,7 @@ test('a guest saves another guestâ€™s photo as a clean, smaller file; the hostâ€
 
     // The author's own copy of the page offers them nothing under their own photograph.
     await author.goto(app.url(`/e/${event.slug}/photos`))
-    await expect(author.getByRole('img')).toBeVisible()
+    await expect(author.locator('img')).toBeVisible()
     await expect(author.getByText(fr.feed.own, { exact: true })).toBeVisible()
     await expect(saveButton(author)).toHaveCount(0)
 

@@ -3,6 +3,90 @@
   margin-block-start: var(--space-6);
 }
 
+/**
+ * The arrival, without a frame (spec 42, the light touch): the carton's typography and its
+ * ornaments on the page itself. It is the container the carton's type sizes (`cqi`) read.
+ */
+.arrival {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  margin-block-start: var(--space-6);
+  container-type: inline-size;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  text-align: center;
+}
+
+.medallion {
+  display: flex;
+  justify-content: center;
+}
+
+/**
+ * A short phone (320 x 568): the form is what the guest came for, and the initials in a ring are
+ * the first thing to give. The carton's rhythm tightens as well, so the name field and the button
+ * are on the first screen.
+ */
+@media (max-height: 40rem) {
+  .medallion:not([data-logo]) {
+    display: none;
+  }
+
+  .arrival {
+    margin-block-start: var(--space-2);
+    gap: var(--space-3);
+  }
+}
+
+.headDrawn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  max-inline-size: 100%;
+}
+
+.name {
+  margin: 0;
+  font-family: var(--font-carton);
+  font-size: var(--text-carton-title);
+  font-weight: var(--font-carton-weight);
+  font-synthesis: none;
+  line-height: var(--leading-tight);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.date {
+  margin: 0;
+  font-family: var(--font-carton);
+  font-size: var(--text-carton-date);
+  font-weight: var(--font-carton-weight);
+  font-synthesis: none;
+  line-height: var(--leading-tight);
+  /* "Donnerstag, 31. Dezember / 2026": a year alone on a line is an orphan. */
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+/* The code, set as on the printed card: the carton's face, large and spaced. `.form` outranks the primitive's own rule. */
+.form .codeInput {
+  font-family: var(--font-carton);
+  font-weight: var(--font-carton-weight);
+  font-synthesis: none;
+  font-size: var(--text-carton-date);
+}
 .form {
   display: flex;
   flex-direction: column;
@@ -13,6 +97,16 @@
   color: var(--text-secondary);
   font-size: var(--text-lg);
   text-align: center;
+}
+
+/* A code that opens nothing: muted, so that a dead end does not look like a party. */
+.deadEnd {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+  --accent: var(--text-muted);
 }
 
 /* What the guest can do about a code the server does not know. */
@@ -31,4 +125,9 @@
   margin-block-start: var(--space-3);
   color: var(--text-muted);
   font-size: var(--text-sm);
+}
+
+/* The formatter writes the weekday in lower case; it starts the line. */
+.date::first-letter {
+  text-transform: uppercase;
 }

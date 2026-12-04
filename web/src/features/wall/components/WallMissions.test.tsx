@@ -1,10 +1,10 @@
-import { describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { act, render, screen } from '@testing-library/react'
 import { de } from '../../../lib/i18n/de'
 import { fr } from '../../../lib/i18n/fr'
 import { LocaleOverride } from '../../../lib/i18n/LocaleProvider'
 import { aWallMission } from '../../../testing/renderWithProviders'
-import { WallMissions } from './WallMissions'
+import { MISSION_PAGE_MS, MISSION_PAGE_SIZE, WallMissions } from './WallMissions'
 
 /**
  * The room's mission panel.
@@ -136,5 +136,43 @@ describe('WallMissions', () => {
     // count is the host's and is not.
     expect(rows[1]).toHaveTextContent('la première danse')
     expect(rows[1]).toHaveTextContent(de.wall.missionGuests(12))
+  })
+
+  describe('a list longer than a page', () => {
+    const twelve = Array.from({ length: 12 }, (_unused, at) =>
+      aWallMission({ id: `m${at}`, prompt: `mission ${at + 1}` }),
+    )
+
+    it('shows six prompts at a time and says which page is up', () => {
+      render(<WallMissions missions={twelve} />)
+
+      expect(screen.getAllByRole('listitem')).toHaveLength(MISSION_PAGE_SIZE)
+      expect(screen.getByTestId('wall-missions-page')).toHaveTextContent('1/2')
+      expect(screen.getByText('mission 1')).toBeInTheDocument()
+      expect(screen.queryByText('mission 7')).not.toBeInTheDocument()
+    })
+
+    it('turns to the next six on its clock, then back to the first', () => {
+      vi.useFakeTimers()
+      try {
+        render(<WallMissions missions={twelve} />)
+
+        act(() => vi.advanceTimersByTime(MISSION_PAGE_MS))
+        expect(screen.getByText('mission 7')).toBeInTheDocument()
+        expect(screen.getByTestId('wall-missions-page')).toHaveTextContent('2/2')
+
+        act(() => vi.advanceTimersByTime(MISSION_PAGE_MS))
+        expect(screen.getByText('mission 1')).toBeInTheDocument()
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('has no page counter, and never turns, at six prompts or fewer', () => {
+      render(<WallMissions missions={twelve.slice(0, 6)} />)
+
+      expect(screen.getAllByRole('listitem')).toHaveLength(6)
+      expect(screen.queryByTestId('wall-missions-page')).not.toBeInTheDocument()
+    })
   })
 })

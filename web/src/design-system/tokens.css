@@ -175,13 +175,23 @@
   /* The weight the display face is set in. Heavy for the system face; an ambiance whose
      display face ships a single weight sets that one, so nothing is synthesised. */
   --font-display-weight: 650;
-  /* The guest's invitation (`/i/:token`, spec 29) is a card one keeps, and it reads like one: the
-     party's name, the date and the host's word in Instrument Serif, whatever the event's ambiance.
-     The face costs nothing until that page draws it. The sizes follow the page's own width (`cqi`,
-     the page is the container), so the host's shrunk phone preview sets them as a phone would. */
-  --font-invitation: 'Instrument Serif', ui-serif, Georgia, serif;
-  --text-invitation-title: clamp(2.25rem, 8cqi + 0.5rem, 3.25rem);
-  --text-invitation-date: clamp(1.5rem, 3cqi + 1rem, 1.875rem);
+  /* The carton (ADR 0024, spec 42): the party's name, the date, the host's word and the questions
+     a guest is asked, set as on a printed card. Its face follows the ambiance's display face, so a
+     Riviera evening is not the only page of its own in another serif: each named ambiance below
+     restates these three, literally, so that neither the host's "Polices" setting
+     (`[data-event-fonts]`, which moves --font-display) nor the root's sans reaches the card.
+     The root look and Sur mesure keep Instrument Serif: the root's display face is the sans, and a
+     Sur mesure block would break the four properties its faces blocks hold exactly.
+     The italic face is the one the ambiance ships (Poiret One has no italic); its weight is always
+     400, so there is no token for it and nothing is synthesised. The face costs nothing until a
+     carton is on screen. The sizes follow the width of the surface that declares
+     `container-type: inline-size` (`cqi`), so the host's shrunk phone preview sets them as a phone
+     would. */
+  --font-carton: 'Instrument Serif', ui-serif, Georgia, serif;
+  --font-carton-weight: 400;
+  --font-carton-italic: 'Instrument Serif', ui-serif, Georgia, serif;
+  --text-carton-title: clamp(2.25rem, 8cqi + 0.5rem, 3.25rem);
+  --text-carton-date: clamp(1.5rem, 3cqi + 1rem, 1.875rem);
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
@@ -277,13 +287,14 @@
      whose width follows the longest prompt a host happened to type would move every time
      they edited one, and the room would see the photographs shift with it. */
   --wall-mission-panel: 24rem;
+  /* The spotlight's mission column (the missions' place, 03/12): the start side of the screen, which a
+     4:3 photograph on a 16:9 wall mostly leaves empty anyway. A third of the width at most on a 720p
+     wall, never wider than a 1080p wall needs for a sixty-character prompt on two lines. */
+  --wall-mission-column: clamp(16rem, 22vw, 26rem);
   /* The timed challenge's banner, top centre (spec 10): the room it takes, which the layouts that
      fill the screen reserve while it is up. Declared for the reason the panel above is: a height
      that followed a long prompt would move the photographs every time a host reworded one. */
   --wall-challenge-height: 7.5rem;
-  /* The reading width of a guestbook card on the wall (spec 01): about forty words a line is too
-     many at ten metres, and the column keeps 500 characters in a handful of lines. */
-  --wall-message-measure: 32ch;
   /* A fullscreen announcement card (spec 21): one sentence of 80 characters at most, set very large so
      the room reads it from ten metres; the measure keeps it to two or three lines. */
   --wall-announcement-measure: 22ch;
@@ -303,6 +314,9 @@
   /* A fullscreen announcement card (spec 21): above the challenge banner, because a promise made at a
      time beats a game in progress, and under the owner's controls (caption + 10). */
   --z-wall-announcement: 18;
+  /* The photograph a host put in front of the whole room (spec 40): over the challenge banner and the
+     corner chrome, under the announcement card, which beats it. */
+  --z-wall-featured: 16;
   --z-nav: 40; /* the event menu's phone tab bar: over the page, under a dialog */
   --z-dialog: 50;
   --z-toast: 60;
@@ -582,6 +596,9 @@
   --font-heading: 'Bricolage Grotesque', var(--font-sans);
   --font-display: 'Instrument Serif', ui-serif, Georgia, serif;
   --font-display-weight: 400;
+  --font-carton: 'Instrument Serif', ui-serif, Georgia, serif;
+  --font-carton-weight: 400;
+  --font-carton-italic: 'Instrument Serif', ui-serif, Georgia, serif;
   --button-radius: var(--radius-md);
   --ambiance-ground: url('./ambiances/guinguette-ground-1600.webp');
   /* Derived, not chosen: the lowest top alpha at which --text-muted keeps 4.5:1 over the 99th
@@ -634,6 +651,9 @@
   --font-heading: 'Playfair Display', ui-serif, Georgia, serif;
   --font-display: 'Playfair Display', ui-serif, Georgia, serif;
   --font-display-weight: 500;
+  --font-carton: 'Playfair Display', ui-serif, Georgia, serif;
+  --font-carton-weight: 500;
+  --font-carton-italic: 'Playfair Display', ui-serif, Georgia, serif;
   --button-radius: var(--radius-full);
   --ambiance-ground: url('./ambiances/riviera-ground-1600.webp');
   /* Derived, not chosen: the lowest top alpha that holds --text-muted at 4.5:1 over the photograph. */
@@ -678,6 +698,9 @@
   --font-heading: 'Fraunces', ui-serif, Georgia, serif;
   --font-display: 'Fraunces', ui-serif, Georgia, serif;
   --font-display-weight: 500;
+  --font-carton: 'Fraunces', ui-serif, Georgia, serif;
+  --font-carton-weight: 500;
+  --font-carton-italic: 'Fraunces', ui-serif, Georgia, serif;
   --button-radius: var(--radius-full);
   --ambiance-ground: url('./ambiances/champs-ground-1600.webp');
   /* Derived, not chosen: the lowest top alpha that holds --text-muted at 4.5:1 over the photograph. */
@@ -722,6 +745,9 @@
   --font-heading: 'Bricolage Grotesque', var(--font-sans);
   --font-display: 'Bricolage Grotesque', var(--font-sans);
   --font-display-weight: 800;
+  --font-carton: 'Bricolage Grotesque', var(--font-sans);
+  --font-carton-weight: 800;
+  --font-carton-italic: 'Instrument Serif', ui-serif, Georgia, serif;
   --button-radius: var(--radius-sm);
   --ambiance-ground: url('./ambiances/bivouac-ground-1600.webp');
   /* The night sky is dark already: --text-muted holds at 4.5:1 with a top alpha of 0.05, and
@@ -770,6 +796,9 @@
   --font-heading: 'Playfair Display', ui-serif, Georgia, serif;
   --font-display: 'Poiret One', 'Playfair Display', ui-serif, Georgia, serif;
   --font-display-weight: 400;
+  --font-carton: 'Poiret One', 'Playfair Display', ui-serif, Georgia, serif;
+  --font-carton-weight: 400;
+  --font-carton-italic: 'Playfair Display', ui-serif, Georgia, serif;
   --button-radius: var(--radius-none);
   --ambiance-ground: url('./ambiances/cabaret-ground-1600.webp');
   /* Derived, not chosen: the lowest top alpha that holds --text-muted at 4.5:1 over the photograph. */
@@ -823,6 +852,9 @@
   --font-heading: 'Playfair Display', ui-serif, Georgia, serif;
   --font-display: 'Instrument Serif', ui-serif, Georgia, serif;
   --font-display-weight: 400;
+  --font-carton: 'Instrument Serif', ui-serif, Georgia, serif;
+  --font-carton-weight: 400;
+  --font-carton-italic: 'Instrument Serif', ui-serif, Georgia, serif;
   --button-radius: var(--radius-full);
   --ambiance-ground: url('./ambiances/noces-ground-1600.webp');
   /* Derived, not chosen: the lowest top alpha at which every ink keeps 4.5:1 over the DARKEST

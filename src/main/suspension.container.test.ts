@@ -379,6 +379,7 @@ describe('a suspended client, through the real composition root', () => {
     { method: 'post', path: '/api/events/:eventSlug/status', body: { status: 'closed' } },
     // The preparation checklist (spec 38): an agreement, and the hiding of the list.
     { method: 'post', path: '/api/events/:eventSlug/preparation/ack', body: { key: 'print' } },
+    { method: 'delete', path: '/api/events/:eventSlug/preparation/ack/:key', body: {} },
     { method: 'put', path: '/api/events/:eventSlug/preparation/dismiss', body: {} },
     { method: 'delete', path: '/api/events/:eventSlug/preparation/dismiss', body: {} },
     // The rehearsal (spec 38): starting one. Ending one is the one write that gives data back, so it is
@@ -421,7 +422,23 @@ describe('a suspended client, through the real composition root', () => {
       path: '/api/events/:eventSlug/announcements/:announcementId/launch',
       body: {},
     },
+    {
+      method: 'post',
+      path: '/api/events/:eventSlug/announcements/:announcementId/end',
+      body: {},
+    },
     { method: 'delete', path: '/api/events/:eventSlug/announcements/:announcementId', body: {} },
+    // The wall remote control (spec 40): a frozen event's wall cannot be paused, featured or hidden.
+    { method: 'put', path: '/api/events/:eventSlug/wall-remote/pause', body: {} },
+    { method: 'delete', path: '/api/events/:eventSlug/wall-remote/pause', body: {} },
+    {
+      method: 'put',
+      path: '/api/events/:eventSlug/wall-remote/featured',
+      body: { photoId: ANY, seconds: 30 },
+    },
+    { method: 'delete', path: '/api/events/:eventSlug/wall-remote/featured', body: {} },
+    { method: 'put', path: '/api/events/:eventSlug/wall-remote/qr', body: {} },
+    { method: 'delete', path: '/api/events/:eventSlug/wall-remote/qr', body: {} },
     // The guest invitation (spec 29): a frozen event's owner reads it and cannot change it.
     { method: 'put', path: '/api/events/:eventSlug/guest-invite', body: { title: 'Fête' } },
     { method: 'post', path: '/api/events/:eventSlug/guest-invite/enable', body: {} },

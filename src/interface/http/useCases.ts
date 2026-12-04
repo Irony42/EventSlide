@@ -79,6 +79,7 @@ import type { EndTestSession } from '../../application/usecases/preparation/endT
 import type { GetPreparation } from '../../application/usecases/preparation/getPreparation'
 import type { StartTestSession } from '../../application/usecases/preparation/startTestSession'
 import type { MarkWallSeen } from '../../application/usecases/preparation/markWallSeen'
+import type { RetractPreparation } from '../../application/usecases/preparation/retractPreparation'
 import type { SetPreparationDismissed } from '../../application/usecases/preparation/setPreparationDismissed'
 
 import type { AcknowledgePrivacyNotice } from '../../application/usecases/guests/acknowledgePrivacyNotice'
@@ -186,6 +187,12 @@ import type { CountUnseenRsvps } from '../../application/usecases/guestRsvps/cou
 import type { CreateAnnouncement } from '../../application/usecases/announcements/createAnnouncement'
 import type { DeleteAnnouncement } from '../../application/usecases/announcements/deleteAnnouncement'
 import type { LaunchAnnouncement } from '../../application/usecases/announcements/launchAnnouncement'
+import type { EndAnnouncement } from '../../application/usecases/announcements/endAnnouncement'
+import type { GetWallRemote } from '../../application/usecases/wallRemote/getWallRemote'
+import type {
+  FeaturePhoto,
+  WallRemoteCommand,
+} from '../../application/usecases/wallRemote/changeWallRemote'
 import type { ListAnnouncements } from '../../application/usecases/announcements/listAnnouncements'
 import type { ListBindings } from '../../application/usecases/channels/listBindings'
 import type { UnbindConversation } from '../../application/usecases/channels/unbindConversation'
@@ -438,6 +445,7 @@ export interface HttpUseCases {
   // the preparation checklist (spec 38)
   readonly getPreparation: GetPreparation
   readonly acknowledgePreparation: AcknowledgePreparation
+  readonly retractPreparation: RetractPreparation
   readonly setPreparationDismissed: SetPreparationDismissed
   readonly startTestSession: StartTestSession
   readonly endTestSession: EndTestSession
@@ -447,6 +455,15 @@ export interface HttpUseCases {
   readonly createAnnouncement: CreateAnnouncement
   readonly updateAnnouncement: UpdateAnnouncement
   readonly launchAnnouncement: LaunchAnnouncement
+  readonly endAnnouncement: EndAnnouncement
+  // the wall remote control (spec 40)
+  readonly getWallRemote: GetWallRemote
+  readonly pauseWall: WallRemoteCommand
+  readonly resumeWall: WallRemoteCommand
+  readonly featurePhoto: FeaturePhoto
+  readonly unfeaturePhoto: WallRemoteCommand
+  readonly hideQr: WallRemoteCommand
+  readonly showQr: WallRemoteCommand
   readonly deleteAnnouncement: DeleteAnnouncement
   readonly getGuestChecklist: GetGuestChecklist
   // messaging channels (spec 27): the host's panel

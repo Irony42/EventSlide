@@ -74,6 +74,10 @@ describe('formatClock', () => {
     expect(formatClock(19, 5, 'de')).toBe('19:05')
     expect(formatClock(19, 5, 'es')).toBe('19:05')
     expect(formatClock(19, 5, 'it')).toBe('19:05')
+    expect(formatClock(19, 5, 'nl')).toBe('19:05')
+    expect(formatClock(9, 5, 'nl')).toBe('09:05')
+    expect(formatClock(19, 5, 'pt')).toBe('19h05')
+    expect(formatClock(9, 5, 'pt')).toBe('9h05')
     expect(formatClock(19, 5, 'en')).toBe('7:05 PM')
     expect(formatClock(0, 0, 'en')).toBe('12:00 AM')
     expect(formatClock(12, 30, 'en')).toBe('12:30 PM')
@@ -81,6 +85,12 @@ describe('formatClock', () => {
 })
 
 describe('formatLongDate', () => {
+  it('writes the first of the month « 1er » in French only', () => {
+    const ms = Date.UTC(2026, 11, 1, 12)
+    expect(formatLongDate(ms, 'Europe/Paris', 'fr')).toBe('1er décembre 2026')
+    expect(formatLongDate(ms, 'Europe/Paris', 'en')).toBe('December 1, 2026')
+  })
+
   it('writes the date of the zone in the language of the book', () => {
     const ms = Date.UTC(2026, 5, 14, 22, 30) // already the 15th in Paris
     expect(formatLongDate(ms, 'Europe/Paris', 'fr')).toBe('15 juin 2026')

@@ -50,6 +50,8 @@ import type { MailBudget } from '../application/ports/mailBudget'
 import type { MailPreferenceRepository } from '../application/ports/mailPreferenceRepository'
 import type { TourLedger } from '../application/ports/tourLedger'
 import type { PreparationRepository } from '../application/ports/preparationRepository'
+import type { WallScreens } from '../application/ports/wallScreens'
+import type { WallRemoteRepository } from '../application/ports/wallRemoteRepository'
 import type { TotpEngine } from '../application/ports/totpEngine'
 import type { InvitationAcceptance } from '../application/ports/invitationAcceptance'
 import type { SignupRepository } from '../application/ports/signupRepository'
@@ -123,6 +125,10 @@ export interface Adapters {
   readonly challenges: ChallengeRepository
   /** Scheduled wall announcements (spec 21). */
   readonly announcements: AnnouncementRepository
+  /** What the wall remote control holds of each live wall (spec 40, ADR 0023). */
+  readonly wallRemote: WallRemoteRepository
+  /** How many walls of an event are open now (spec 40, 2.8): the stream hub, read. */
+  readonly wallScreens: WallScreens
   /** The guest invitation of an event (spec 29). */
   readonly guestInvites: GuestInviteRepository
   /** The replies of the guests to the invitation (spec 30). */
@@ -232,6 +238,8 @@ export interface UseCasePolicy {
     /** `SIGNUP_NOTIFY_EMAIL`, or `null`. */
     readonly notifyEmail: string | null
     readonly minFreeDiskBytes: number
+    /** `SIGNUP_DISK_HEADROOM_CLIENTS`: the clients whose 5 GB the media disk must still have room for. */
+    readonly diskHeadroomClients: number
     /** The media root, where the disk guard keeps the headroom. */
     readonly mediaDiskPath: string
     /** The other directories the box writes to (the database's): the minimum free only. */

@@ -185,7 +185,9 @@ describe('the rehearsal, through the real composition root', () => {
       actorId: s.ownerId,
     })
     expect(overview.ok && overview.value.test.state).toBe('onWall')
-    expect(overview.ok && overview.value.items.find((i) => i.key === 'test')?.state).toBe('done')
+    expect(overview.ok && overview.value.items.find((i) => i.key === 'rehearsal')?.state).toBe(
+      'done',
+    )
   })
 
   it('is in no album, archive, book, counter, statistic, guest list or podium', async () => {

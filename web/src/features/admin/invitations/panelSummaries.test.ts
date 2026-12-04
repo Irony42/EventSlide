@@ -45,4 +45,10 @@ describe('the short day of a deadline', () => {
     expect(shortDay('2026-12-06', 'fr')).toBe('6 déc.')
     expect(shortDay('2026-12-06', 'en')).toBe('Dec 6')
   })
+
+  it('writes the first of the month as « 1er » in French, and only there', () => {
+    expect(shortDay('2026-12-01', 'fr')).toBe('1er déc.')
+    expect(shortDay('2026-12-01', 'en')).toBe('Dec 1')
+    expect(shortDay('2026-12-11', 'fr')).toBe('11 déc.')
+  })
 })

@@ -12,6 +12,7 @@ import {
   type WallPlaylistView,
 } from '../../../application/usecases/slideshow/getWallPlaylist'
 import { FakeAnnouncementRepository } from '../../../application/testing/fakeAnnouncementRepository'
+import { FakeWallRemoteRepository } from '../../../application/testing/fakeWallRemoteRepository'
 import { FakeChallengeRepository } from '../../../application/testing/fakeChallengeRepository'
 import { FakeGuestbookRepository } from '../../../application/testing/fakeGuestbookRepository'
 import { FakeMissionRepository } from '../../../application/testing/fakeMissionRepository'
@@ -32,7 +33,13 @@ import { FakeClientRepository } from '../../../application/testing/fakeClientRep
 import type { Photo } from '../../../domain/photos/photo'
 import { Challenge } from '../../../domain/challenges/challenge'
 import { MissionPrompt } from '../../../domain/missions/missionPrompt'
-import { asChallengeId, asEventId, asMissionId, asUserId } from '../../../domain/shared/ids'
+import {
+  asChallengeId,
+  asEventId,
+  asMissionId,
+  asPhotoId,
+  asUserId,
+} from '../../../domain/shared/ids'
 import { CROSSFADE_MS } from '../../../domain/slideshow/kenBurns'
 import { buildPlaylist, type Playlist } from '../../../domain/slideshow/playlist'
 import { wallLayoutSpec } from '../../../domain/slideshow/wallLayout'
@@ -70,6 +77,7 @@ interface World {
   readonly guestbook: FakeGuestbookRepository
   readonly challenges: FakeChallengeRepository
   readonly announcements: FakeAnnouncementRepository
+  readonly wallRemote: FakeWallRemoteRepository
 }
 
 /**
@@ -89,6 +97,7 @@ const world = (
   const guestbook = new FakeGuestbookRepository()
   const challenges = new FakeChallengeRepository(photos)
   const announcements = new FakeAnnouncementRepository()
+  const wallRemote = new FakeWallRemoteRepository()
   const ids = new SequentialIdGenerator()
 
   const subject = buildHarness({
@@ -119,6 +128,7 @@ const world = (
               guestbook,
               challenges,
               announcements,
+              wallRemote,
               clock: deps.clock,
               preparation: base.preparation,
             }),
@@ -160,7 +170,7 @@ const world = (
     }),
   )
 
-  return { subject, photos, missions, guestbook, challenges, announcements }
+  return { subject, photos, missions, guestbook, challenges, announcements, wallRemote }
 }
 
 /** `set-cookie` is an array at runtime and loosely typed; narrow it once, here. */
@@ -849,6 +859,7 @@ describe('GET /api/events/:eventSlug/wall, the scheduled announcements (spec 21)
         at: at(10 * MINUTE).toISOString(),
         durationSeconds: 30,
         countdownSeconds: 300,
+        endedAt: null,
       },
     ])
   })
@@ -867,6 +878,7 @@ describe('GET /api/events/:eventSlug/wall, the scheduled announcements (spec 21)
       at: at(-10 * MINUTE).toISOString(),
       durationSeconds: 900,
       countdownSeconds: 0,
+      endedAt: null,
     })
   })
 
@@ -1539,6 +1551,94 @@ describe('GET /api/events/:eventSlug/wall, the reveal gate (spec 23)', () => {
   })
 })
 
+describe('GET /api/events/:eventSlug/wall, the remote control (spec 40)', () => {
+  const HOUR = 3_600_000
+  const get = (w: ReturnType<typeof world>, slug = 'mariage') =>
+    request(w.subject.app).get(`/api/events/${slug}/wall`)
+
+  it('says nothing is held for an event with no order: paused false, no featuring, QR shown', async () => {
+    const w = world()
+
+    const response = await get(w)
+
+    expect(response.status).toBe(200)
+    expect(response.body.remote).toEqual({ paused: false, featured: null, qrHiddenUntil: null })
+  })
+
+  it('serves the pause, the featured photograph and the QR deadline, as ISO instants, and nothing else', async () => {
+    const w = world()
+    seedWall(w.photos)
+    w.wallRemote.seed(asEventId(WEDDING), {
+      pausedAtMs: AT.getTime(),
+      featured: { photoId: asPhotoId('photo-1'), untilMs: AT.getTime() + 30_000 },
+      qrHiddenUntilMs: AT.getTime() + 600_000,
+    })
+
+    const response = await get(w)
+
+    expect(response.body.remote).toEqual({
+      paused: true,
+      featured: { photoId: 'photo-1', until: new Date(AT.getTime() + 30_000).toISOString() },
+      qrHiddenUntil: new Date(AT.getTime() + 600_000).toISOString(),
+    })
+    // The room is told no moment a moderator acted, nor who.
+    expect(Object.keys(response.body.remote).sort()).toEqual([
+      'featured',
+      'paused',
+      'qrHiddenUntil',
+    ])
+  })
+
+  it.each(['photo-3', 'photo-4', 'photo-5', 'photo-ghost'])(
+    'omits a featuring whose photograph is not on the wall: %s',
+    async (id) => {
+      const w = world()
+      seedWall(w.photos)
+      w.wallRemote.seed(asEventId(WEDDING), {
+        pausedAtMs: null,
+        featured: { photoId: asPhotoId(id), untilMs: AT.getTime() + 30_000 },
+        qrHiddenUntilMs: null,
+      })
+
+      expect((await get(w)).body.remote.featured).toBeNull()
+    },
+  )
+
+  it('omits a featuring while the reveal is still ahead, and serves it after', async () => {
+    const w = world()
+    seedWall(w.photos)
+    w.subject.events.seed(
+      anEvent({
+        id: WEDDING,
+        slug: 'mariage',
+        joinCode: 'H7K2QM',
+        status: 'live',
+        settings: { reveal: { enabled: true, at: new Date(AT.getTime() + HOUR) } },
+      }),
+    )
+    w.wallRemote.seed(asEventId(WEDDING), {
+      pausedAtMs: null,
+      featured: { photoId: asPhotoId('photo-1'), untilMs: AT.getTime() + 2 * HOUR },
+      qrHiddenUntilMs: null,
+    })
+
+    expect((await get(w)).body.remote.featured).toBeNull()
+  })
+
+  it('serves an idle remote for a closed wall even if a row is left behind', async () => {
+    const w = world()
+    w.wallRemote.seed(asEventId(CLOSED), {
+      pausedAtMs: AT.getTime(),
+      featured: null,
+      qrHiddenUntilMs: null,
+    })
+
+    const response = await get(w, 'termine')
+
+    expect(response.body.remote).toEqual({ paused: false, featured: null, qrHiddenUntil: null })
+  })
+})
+
 describe('toWallResponseDto', () => {
   it('drops a playlist entry with no photo behind it rather than emitting a hole', () => {
     // Unreachable through the use case, which builds both from one read — but the
@@ -1564,6 +1664,7 @@ describe('toWallResponseDto', () => {
       guestbook: null,
       challenge: null,
       announcements: null,
+      remote: { paused: false, featured: null, qrHidden: false },
       serverNowMs: 0,
       souvenirCount: null,
       readyCount: null,
@@ -1601,6 +1702,7 @@ describe('toWallResponseDto', () => {
       guestbook: null,
       challenge: null,
       announcements: null,
+      remote: { paused: false, featured: null, qrHidden: false },
       serverNowMs: 0,
       souvenirCount: null,
       readyCount: null,
@@ -1843,5 +1945,63 @@ describe('the rehearsal’s public surface (spec 38)', () => {
       410,
       'preparation.testTokenInvalid',
     ])
+  })
+})
+
+describe('the printed start on the public surfaces (spec 42)', () => {
+  // `startsAt` is what a guest screen dates the evening with, so it is told **only when the host
+  // gave one**: a key left out, never `null` and never an empty string, which a screen would
+  // render as an empty date. The venue is not here at all: it is the invitation's own.
+  const STARTS_AT = new Date('2026-12-12T18:30:00.000Z')
+
+  const dated = (): World => {
+    const w = world()
+    w.subject.events.seed(
+      anEvent({
+        id: WEDDING,
+        slug: 'mariage',
+        name: 'Camille & Sacha',
+        joinCode: 'H7K2QM',
+        status: 'live',
+        startsAt: STARTS_AT,
+      }),
+    )
+    return w
+  }
+
+  it('tells the join response the event start as an ISO instant when the host gave one', async () => {
+    const { subject } = dated()
+
+    const response = await request(subject.app)
+      .post('/api/join')
+      .send({ joinCode: 'H7K2QM', displayName: 'Léa' })
+
+    expect(response.body.event.startsAt).toBe('2026-12-12T18:30:00.000Z')
+  })
+
+  it('leaves startsAt out of the join response when the host gave none', async () => {
+    const { subject } = world()
+
+    const response = await request(subject.app)
+      .post('/api/join')
+      .send({ joinCode: 'H7K2QM', displayName: 'Léa' })
+
+    expect(response.body.event).not.toHaveProperty('startsAt')
+    expect(JSON.stringify(response.body)).not.toContain('startsAt')
+  })
+
+  it('tells the wall the event start when the host gave one, and leaves it out otherwise', async () => {
+    const withDate = dated()
+    const without = world()
+
+    const set = await request(withDate.subject.app).get('/api/events/mariage/wall')
+    const unset = await request(without.subject.app).get('/api/events/mariage/wall')
+
+    expect(set.body.event).toEqual({
+      slug: 'mariage',
+      name: 'Camille & Sacha',
+      startsAt: '2026-12-12T18:30:00.000Z',
+    })
+    expect(unset.body.event).toEqual({ slug: 'mariage', name: 'Camille & Sacha' })
   })
 })

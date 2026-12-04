@@ -9,6 +9,7 @@ const raw = import.meta.glob<string>(
     '../features/wall/components/WallAnnouncementCard.module.css',
     '../features/wall/components/WallAnnouncementPill.module.css',
     '../features/wall/components/WallControls.module.css',
+    '../features/wall/components/WallFeaturedPhoto.module.css',
   ],
   { query: '?raw', import: 'default', eager: true },
 )
@@ -40,6 +41,14 @@ const zIndexOf = (css: string): string => {
 }
 
 describe('the wall stacking order', () => {
+  it('draws the featured photograph over the challenge banner and under the announcement card and the owner’s controls (spec 40)', () => {
+    const featuredCss = raw['../features/wall/components/WallFeaturedPhoto.module.css'] ?? ''
+    expect(zIndexOf(featuredCss)).toBe('var(--z-wall-featured)')
+    expect(token('--z-wall-featured')).toBeGreaterThan(token('--z-wall-challenge'))
+    expect(token('--z-wall-featured')).toBeLessThan(token('--z-wall-announcement'))
+    expect(token('--z-wall-featured')).toBeLessThan(token('--z-wall-caption') + 10)
+  })
+
   it('draws the challenge banner on its own rung, above the guestbook card', () => {
     expect(zIndexOf(challengeCss)).toBe('var(--z-wall-challenge)')
     expect(zIndexOf(messageCss)).toBe('var(--z-wall-caption)')

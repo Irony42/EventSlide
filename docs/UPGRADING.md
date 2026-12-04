@@ -1292,3 +1292,10 @@ applies **no migration** (the last is still 035) and adds no setting. Take the s
 ### Practical information on the invitation (spec 33, ADR 0020)
 
 - **Nothing to set.** Migration 044 adds the blocks and the "address only for those who come" switch; an invitation without them shows what it showed in 3.20.
+
+## Upgrading to 3.22
+
+### `SIGNUP=open`: the disk guard's headroom is a setting (`SIGNUP_DISK_HEADROOM_CLIENTS`)
+
+- 3.21.2 replaced the 5 GB set aside per client with a fixed headroom: the media disk needs `MIN_FREE_DISK_BYTES` plus 5 GB × 4, whatever the number of clients (see its [CHANGELOG entry](../CHANGELOG.md)). 3.22 makes the 4 a setting, `SIGNUP_DISK_HEADROOM_CLIENTS`: how many clients may fill their 5 GB at once before you grow the disk. It takes a whole number from 1 to 1000, anything else refuses the boot, and it defaults to **4**, so a box that sets nothing keeps the 3.21.2 rule (23 GB with the default 3 GB minimum).
+- Set it higher on a box whose clients are not capped by `NEW_CLIENT_MAX_TOTAL_BYTES`, or that hosts many events on the same evening. With more clients filling up than the headroom covers, the upload guard refuses photographs under `MIN_FREE_DISK_BYTES` as before: the disk does not fill.

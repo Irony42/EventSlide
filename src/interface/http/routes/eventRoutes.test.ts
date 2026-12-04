@@ -93,6 +93,7 @@ const GENEROUS_CREATION_LIMIT = 1_000
  */
 
 const WEDDING = asEventId('evt-wedding')
+
 const GALA = asEventId('evt-gala')
 
 /** UUIDs, because `moderatorParams` and `guestParams` parse them as such. */
@@ -439,12 +440,21 @@ const buildWorld = ({
         createAnnouncement: absent('createAnnouncement'),
         updateAnnouncement: absent('updateAnnouncement'),
         launchAnnouncement: absent('launchAnnouncement'),
+        endAnnouncement: absent('endAnnouncement'),
+        getWallRemote: absent('getWallRemote'),
+        pauseWall: absent('pauseWall'),
+        resumeWall: absent('resumeWall'),
+        featurePhoto: absent('featurePhoto'),
+        unfeaturePhoto: absent('unfeaturePhoto'),
+        hideQr: absent('hideQr'),
+        showQr: absent('showQr'),
         deleteAnnouncement: absent('deleteAnnouncement'),
         listChannelBindings: absent('listChannelBindings'),
         unbindConversation: absent('unbindConversation'),
         getGuestChecklist: absent('getGuestChecklist'),
         getPreparation: absent('getPreparation'),
         acknowledgePreparation: absent('acknowledgePreparation'),
+        retractPreparation: absent('retractPreparation'),
         setPreparationDismissed: absent('setPreparationDismissed'),
         markWallSeen: absent('markWallSeen'),
         startTestSession: absent('startTestSession'),
@@ -930,8 +940,64 @@ describe('the host event routes', () => {
           guestCount: 3,
           usedBytes: 3_000_000,
           createdAt: AT.toISOString(),
+          theme: {
+            accentHue: 305,
+            fonts: 'sans',
+            frame: 'soft',
+            ambiance: 'eventslide',
+            groundUrl: null,
+          },
           role: 'owner',
         },
+      ])
+    })
+
+    it('leaves startsAt out of a card when the host gave no start (spec 42)', async () => {
+      const agent = await signedIn(world, 'owner')
+
+      const response = await agent.get('/api/events')
+
+      expect(response.body.items[0]).not.toHaveProperty('startsAt')
+    })
+
+    it('gives each event its start and its look, so a card can wear its own ambiance (spec 42)', async () => {
+      world.events.seed(
+        anEvent({
+          id: WEDDING,
+          ownerId: OWNER,
+          slug: SLUG,
+          name: 'Camille & Sacha',
+          joinCode: 'H7K2QM',
+          status: 'draft',
+          startsAt: new Date('2026-12-12T18:30:00.000Z'),
+          settings: {
+            theme: {
+              accentHue: 345,
+              fonts: 'serif',
+              frame: 'square',
+              ambiance: 'custom',
+              custom: { ground: 'dark', groundHue: 40, faces: 'riviera' },
+            },
+          },
+        }),
+      )
+      const agent = await signedIn(world, 'owner')
+
+      const response = await agent.get('/api/events')
+
+      expect(response.body.items).toEqual([
+        expect.objectContaining({
+          slug: SLUG,
+          startsAt: '2026-12-12T18:30:00.000Z',
+          theme: {
+            accentHue: 345,
+            fonts: 'serif',
+            frame: 'square',
+            ambiance: 'custom',
+            custom: { ground: 'dark', groundHue: 40, faces: 'riviera' },
+            groundUrl: null,
+          },
+        }),
       ])
     })
 
@@ -1057,7 +1123,7 @@ describe('the host event routes', () => {
 
       const response = await agent
         .post('/api/events')
-        .send({ name: 'Un mariage en juin', wallLanguage: 'pt' })
+        .send({ name: 'Un mariage en juin', wallLanguage: 'pl' })
 
       expect(response.status).toBe(400)
       expect(response.body.error.code).toBe('request.invalid')

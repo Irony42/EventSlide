@@ -11,6 +11,13 @@ import type { UiText } from '../../lib/i18n/translations'
  * "Visite guidée" button, so the host learns where the tour lives. The page marks each region
  * with `data-tour`; a stop whose region is not on the page (a moderator has no lifecycle
  * buttons) is left out by the tour itself, so these rules only decide what each stop *says*.
+ *
+ * The laptop's side menu and the phone's tab bar are both in the page, and one of them is
+ * `display: none` at any width. So the evening and the overview each have two stops, one aimed
+ * at each. The phone's are fallbacks (`fallbackFor`): the tour keeps one only when the laptop's
+ * has no visible box, so a live event's card, whose tiles show on a phone too, gets one stop
+ * about the evening and not two. The phone's stops light the tab bar's tabs, with words of
+ * their own.
  */
 
 export interface EventTourFacts {
@@ -65,6 +72,19 @@ export const eventTourSteps = (facts: EventTourFacts, text: UiText): readonly To
     lifecycle,
     evening
       ? {
+          id: 'eveningPhone',
+          fallbackFor: 'evening',
+          targets: ['tabDuring'],
+          side: 'top',
+          title: text.admin.tourEveningPhoneTitle,
+          body:
+            facts.moderation === 'auto'
+              ? text.admin.tourEveningPhoneBodyAuto
+              : text.admin.tourEveningPhoneBodyManual,
+        }
+      : null,
+    evening
+      ? {
           id: 'evening',
           targets: ['moderate', 'wall'],
           side: 'right',
@@ -78,10 +98,17 @@ export const eventTourSteps = (facts: EventTourFacts, text: UiText): readonly To
     {
       id: 'overview',
       targets: ['overview'],
-      // The menu: on the left on a laptop, the tab bar at the bottom on a phone.
       side: 'right',
       title: text.admin.tourOverviewTitle,
       body: text.admin.tourOverviewBody,
+    },
+    {
+      id: 'overviewPhone',
+      fallbackFor: 'overview',
+      targets: ['tabMoments'],
+      side: 'top',
+      title: text.admin.tourOverviewTitle,
+      body: text.admin.tourOverviewPhoneBody,
     },
     {
       id: 'replay',

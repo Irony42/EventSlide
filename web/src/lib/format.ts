@@ -1,4 +1,5 @@
 import type { Locale } from './i18n/locale'
+import { withFrenchFirst } from './invite/inviteTexts'
 
 /**
  * Human-readable numbers and dates, in the conventions of the language on screen.
@@ -56,7 +57,7 @@ export const formatBytes = (bytes: number, locale: Locale): string => {
   }
 
   // `style: 'unit'` rather than a number and a string joined by hand: French counts
-  // octets (`o`, `ko`, `Mo`) and the other four count bytes, and this module holds no
+  // octets (`o`, `ko`, `Mo`) and the other six count bytes, and this module holds no
   // table of five vocabularies it would have to keep true.
   const formatted = new Intl.NumberFormat(locale, {
     style: 'unit',
@@ -68,7 +69,7 @@ export const formatBytes = (bytes: number, locale: Locale): string => {
 
   /**
    * The one thing `Intl` will not promise. CLDR puts an ordinary, breakable space before
-   * the unit in four of the five, so "2,4 MB" in a narrow meter can wrap away from its
+   * the unit in six of the seven, so "2,4 MB" in a narrow meter can wrap away from its
    * figure — the defect the hand-built `NO_BREAK_SPACE` existed to prevent.
    *
    * Safe as a blanket substitution because a plain space is the only place one can appear:
@@ -113,11 +114,39 @@ export const formatDay = (iso: string, locale: Locale): string | null => {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return null
 
-  return date.toLocaleDateString(locale, { dateStyle: 'long' })
+  return withFrenchFirst(date.toLocaleDateString(locale, { dateStyle: 'long' }), locale)
 }
 
 /** `0:07`, `1:00`: a recording's length, from its milliseconds. Never from `audio.duration` (a WebM recording reports `Infinity`). */
 export const formatClock = (ms: number): string => {
   const seconds = Math.max(0, Math.floor(ms / 1_000))
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
+
+/** The day and the time of an evening for a heading: "sam. 14 juin, 18:00". `null` when the instant cannot be read. */
+export const formatEventStart = (iso: string, locale: Locale): string | null => {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return null
+
+  return withFrenchFirst(
+    date.toLocaleString(locale, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'long',
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
+    locale,
+  )
+}
+
+/** A day without its year, for a block advised "from" a date: "7 juin", "Jun 7" (a month named, never numerals that read backwards in English). `null` when the instant cannot be read. */
+export const formatDayMonth = (iso: string, locale: Locale): string | null => {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return null
+
+  return withFrenchFirst(
+    date.toLocaleDateString(locale, { day: 'numeric', month: 'short' }),
+    locale,
+  )
 }

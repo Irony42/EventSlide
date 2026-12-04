@@ -4,13 +4,12 @@ import userEvent from '@testing-library/user-event'
 import { ApiError } from '../../lib/http'
 import { de } from '../../lib/i18n/de'
 import { fr } from '../../lib/i18n/fr'
-import { DeferredLocale } from '../../lib/i18n/LocaleProvider'
-import { useLocale } from '../../lib/i18n/useTranslations'
+import { DEFAULT_EVENT_THEME } from '../../design-system/eventTheme'
 import { aGuestInvitePage, fakeApi, renderWithProviders } from '../../testing/renderWithProviders'
 import type { Api } from '../../lib/api/client'
 import type { GuestInvitePageDto } from '../../lib/api/dto'
 import { GuestInvitePage } from './GuestInvitePage'
-import { REREAD_MIN_INTERVAL_MS } from './hooks/useGuestInvite'
+import { REREAD_MIN_INTERVAL_MS, useGuestInvite } from './hooks/useGuestInvite'
 
 const TOKEN = '7QX0M4TZ2KD9WB3H'
 
@@ -22,18 +21,8 @@ const answering = (page: Partial<GuestInvitePageDto> = {}): Partial<Api> => ({
   guestInvitePage: vi.fn(async () => aGuestInvitePage(page)),
 })
 
-/** What `InvitationLayout` does: the reader’s own language until the invitation says its own. */
-function Surface() {
-  const { locale } = useLocale()
-  return (
-    <DeferredLocale fallback={locale}>
-      <GuestInvitePage />
-    </DeferredLocale>
-  )
-}
-
 const render = (api: Api, locale: 'fr' | 'de' = 'fr') =>
-  renderWithProviders(<Surface />, { api, route: `/i/${TOKEN}`, path: '/i/:token', locale })
+  renderWithProviders(<GuestInvitePage />, { api, route: `/i/${TOKEN}`, path: '/i/:token', locale })
 
 /** The reader is in Montreal, which is not where the party is. */
 const readerIn = (timeZone: string) =>
@@ -159,11 +148,25 @@ describe('GuestInvitePage', () => {
     const live = answering({ state: 'joinable', joinUrl: '/join/H7K2QM' })
 
     it('leads with a button into the wall, which goes to the join page of the moment', async () => {
+      vi.spyOn(Date, 'now').mockReturnValue(AFTER)
       render(fakeApi(live))
 
       const join = await screen.findByRole('link', { name: fr.guestInvite.page.join })
       expect(join).toHaveAttribute('href', '/join/H7K2QM')
       expect(screen.getByText(fr.guestInvite.page.live)).toBeVisible()
+    })
+
+    it('says the party has begun only while it is on: not before its hour, not after its end', async () => {
+      const spy = vi.spyOn(Date, 'now').mockReturnValue(BEFORE)
+      const view = render(fakeApi(live))
+      await screen.findByRole('link', { name: fr.guestInvite.page.join })
+      expect(screen.queryByText(fr.guestInvite.page.live)).toBeNull()
+      view.unmount()
+
+      spy.mockReturnValue(Date.parse('2026-12-13T02:00:00Z'))
+      render(fakeApi(live))
+      await screen.findByRole('link', { name: fr.guestInvite.page.join })
+      expect(screen.queryByText(fr.guestInvite.page.live)).toBeNull()
     })
 
     it('still shows when and where', async () => {
@@ -221,12 +224,54 @@ describe('GuestInvitePage', () => {
       expect(screen.queryByRole('button')).toBeNull()
     })
 
+    it('wears the sober carton of the dead album: moon, title, rule, and no event name (spec 42, a)', async () => {
+      const { container } = render(fakeApi(refusing()))
+
+      const heading = await screen.findByRole('heading', {
+        level: 1,
+        name: fr.guestInvite.page.gone,
+      })
+      expect(heading.className).toMatch(/goneTitle/)
+      expect(container.querySelector('[data-ornament]')).not.toBeNull()
+      expect(container.querySelector('svg')).not.toBeNull()
+      expect(container.querySelector('[data-event-ambiance]')).toBeNull()
+    })
+
     it('is in the reader’s own language: it has no language of its own', async () => {
       render(fakeApi(refusing()), 'de')
 
       expect(
         await screen.findByRole('heading', { level: 1, name: de.guestInvite.page.gone }),
       ).toBeVisible()
+    })
+  })
+
+  describe('a refresh after a reply', () => {
+    it('keeps the invitation on screen when the second read fails', async () => {
+      const read = vi
+        .fn<Api['guestInvitePage']>()
+        .mockResolvedValueOnce(aGuestInvitePage())
+        .mockRejectedValue(new ApiError(500, 'server.error'))
+      const Probe = () => {
+        const state = useGuestInvite(TOKEN)
+        return (
+          <button type="button" onClick={state.refresh}>
+            {state.phase}
+          </button>
+        )
+      }
+      renderWithProviders(<Probe />, {
+        api: fakeApi({ guestInvitePage: read }),
+        route: `/i/${TOKEN}`,
+        path: '/i/:token',
+        locale: 'fr',
+      })
+      const probe = await screen.findByRole('button', { name: 'ready' })
+
+      await userEvent.click(probe)
+
+      await waitFor(() => expect(read).toHaveBeenCalledTimes(2))
+      expect(screen.getByRole('button', { name: 'ready' })).toBeInTheDocument()
     })
   })
 
@@ -248,9 +293,9 @@ describe('GuestInvitePage', () => {
     })
   })
 
-  describe('the invitation’s language, not the reader’s', () => {
-    it('reads in the language the host chose, for a reader who browses in another', async () => {
-      render(fakeApi(answering({ language: 'de' })), 'fr')
+  describe('the reader’s language, not the invitation’s', () => {
+    it('reads in the language of a German browser, whatever the host set', async () => {
+      render(fakeApi(answering({ language: 'fr' })), 'de')
 
       expect(await screen.findByText(de.guestInvite.page.eyebrow)).toBeVisible()
       expect(screen.getByText(de.guestInvite.page.when)).toBeVisible()
@@ -258,6 +303,12 @@ describe('GuestInvitePage', () => {
         screen.getByText('Samstag, 12. Dezember 2026'.toLowerCase(), { exact: false }),
       ).toBeVisible()
       expect(screen.queryByText(fr.guestInvite.page.when)).toBeNull()
+    })
+
+    it('hyphenates the title in the host’s language, which is the title’s, not the reader’s', async () => {
+      render(fakeApi(answering({ language: 'de' })), 'fr')
+
+      expect(await screen.findByRole('heading', { level: 1 })).toHaveAttribute('lang', 'de')
     })
 
     it('leaves the host’s own words as written, whatever the language', async () => {
@@ -278,7 +329,9 @@ describe('GuestInvitePage', () => {
     }
 
     it('wears the event’s accent, as the other guest pages do', async () => {
-      render(fakeApi(answering({ accentHue: 345 })))
+      render(
+        fakeApi(answering({ accentHue: 345, theme: { ...DEFAULT_EVENT_THEME, accentHue: 345 } })),
+      )
       await screen.findByRole('heading', { level: 1 })
 
       expect(article()).toHaveAttribute('data-event-accent', '345')
@@ -492,22 +545,6 @@ describe('GuestInvitePage', () => {
       later(2)
       fireEvent(window, new Event('focus'))
       await waitFor(() => expect(read).toHaveBeenCalledTimes(2))
-    })
-
-    it('goes back to the reader’s own language when the invitation has gone: no German left over', async () => {
-      const read = vi
-        .fn<Api['guestInvitePage']>()
-        .mockResolvedValueOnce(aGuestInvitePage({ language: 'de' }))
-        .mockRejectedValue(new ApiError(404, 'guestInvite.notAvailable'))
-      render(fakeApi({ guestInvitePage: read }), 'fr')
-      expect(await screen.findByText(de.guestInvite.page.eyebrow)).toBeVisible()
-
-      later()
-      fireEvent(window, new Event('focus'))
-
-      expect(
-        await screen.findByRole('heading', { level: 1, name: fr.guestInvite.page.gone }),
-      ).toBeVisible()
     })
 
     it('does not read when the page is hidden', async () => {

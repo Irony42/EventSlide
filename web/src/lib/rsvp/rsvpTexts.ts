@@ -1,3 +1,4 @@
+import { withFrenchFirst } from '../invite/inviteTexts'
 import type { GuestOwnRsvpDto, GuestRsvpPageDto } from '../api/dto'
 import type { UiText } from '../i18n/translations'
 
@@ -37,18 +38,26 @@ export const greetingNameOf = (name: string, householdName: string | null): stri
 export const deadlineLabel = (day: string, locale: string): string => {
   const [year, month, date] = day.split('-').map(Number)
   if (year === undefined || month === undefined || date === undefined) return day
-  return new Intl.DateTimeFormat(locale, {
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-  }).format(new Date(Date.UTC(year, month - 1, date)))
+  return withFrenchFirst(
+    new Intl.DateTimeFormat(locale, {
+      day: 'numeric',
+      month: 'long',
+      timeZone: 'UTC',
+    }).format(new Date(Date.UTC(year, month - 1, date))),
+    locale,
+  )
 }
 
-/** One or other, the way all five languages of the product count: exactly one, or more (or none). */
+/**
+ * One or other. English, German, Spanish, Italian, Dutch and Portuguese count zero with the plural;
+ * French counts it with the singular ("0 réponse"), which its table says with a `zero` form. A table
+ * with no `zero` keeps the plural for none.
+ */
 export const plural = (
   count: number,
-  forms: { readonly one: string; readonly other: string },
-): string => (count === 1 ? forms.one : forms.other)
+  forms: { readonly one: string; readonly other: string; readonly zero?: string },
+): string =>
+  count === 0 && forms.zero !== undefined ? forms.zero : count === 1 ? forms.one : forms.other
 
 /** One line of what the guest sent, for the confirmation and for the banner of a closed page. */
 export const recapLine = (

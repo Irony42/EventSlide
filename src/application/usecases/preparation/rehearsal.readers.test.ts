@@ -13,6 +13,7 @@ import {
 } from '../../testing/builders'
 import { CapturingLogger } from '../../testing/capturingLogger'
 import { FakeAnnouncementRepository } from '../../testing/fakeAnnouncementRepository'
+import { FakeWallRemoteRepository } from '../../testing/fakeWallRemoteRepository'
 import { FakeChallengeRepository } from '../../testing/fakeChallengeRepository'
 import { FakeClientRepository } from '../../testing/fakeClientRepository'
 import { FakeEventRepository } from '../../testing/fakeEventRepository'
@@ -296,6 +297,7 @@ describe('getWallPlaylist: the rehearsal', () => {
       guestbook,
       challenges: new FakeChallengeRepository(s.photos),
       announcements: new FakeAnnouncementRepository(),
+      wallRemote: new FakeWallRemoteRepository(),
       clock: s.clock,
       preparation: s.preparation,
     })

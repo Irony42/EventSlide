@@ -1,0 +1,48 @@
+/* The host's word, as written by hand: the carton's italic, between its quotes. */
+.note {
+  quotes: '\201C' '\201D';
+  max-inline-size: 30ch;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-family: var(--font-carton-italic);
+  font-style: italic;
+  /* One graceful 400, whatever the ambiance's display weight: nothing is made heavier by hand. */
+  font-weight: 400;
+  font-size: var(--text-lg);
+  line-height: var(--leading-snug);
+  color: var(--text-secondary);
+}
+
+/* The marks open and close the words, on the same lines as them (spec 42). Set by hand rather than
+   by `quotes: auto`, because the engines disagree on the French space: a non-breaking one sits inside
+   each guillemet, so a mark can never wrap alone onto a line of its own. The note's `lang` (or the
+   page's) picks the pair. The empty alternative keeps the marks out of the accessible text. */
+.note::before {
+  content: open-quote / '';
+}
+
+.note::after {
+  content: close-quote / '';
+}
+
+.note::before,
+.note::after {
+  color: var(--accent);
+}
+
+.note:lang(fr) {
+  quotes: '\00AB\00A0' '\00A0\00BB';
+}
+
+.note:lang(de) {
+  quotes: '\201E' '\201C';
+}
+
+.note:lang(es),
+.note:lang(it) {
+  quotes: '\00AB' '\00BB';
+}
+
+.xl {
+  font-size: var(--text-xl);
+}

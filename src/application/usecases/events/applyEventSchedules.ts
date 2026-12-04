@@ -8,6 +8,7 @@ import type { EventRepository } from '../../ports/eventRepository'
 import type { InvalidateExport } from '../exports/invalidateAlbumExport'
 import { ceilingsOf, clientContextOf } from '../clients/clientContextOf'
 import type { EraseTestSession } from '../preparation/eraseTestSession'
+import type { EraseWallRemote } from '../wallRemote/releaseWallRemote'
 
 /**
  * The scheduling job: open the events that were due to open, close the ones that were
@@ -93,6 +94,8 @@ export interface ApplyEventSchedulesDeps {
   readonly invalidateExport?: InvalidateExport
   /** Erases the rehearsal before an event opens or closes (spec 38, section 4.4). */
   readonly eraseTestSession?: EraseTestSession
+  /** Erases the wall remote control's state when an event leaves `live` (spec 40), as a manual closing does. */
+  readonly eraseWallRemote?: EraseWallRemote
 }
 
 /**
@@ -117,6 +120,7 @@ export const makeApplyEventSchedules =
     clock,
     invalidateExport,
     eraseTestSession,
+    eraseWallRemote,
   }: ApplyEventSchedulesDeps): ApplyEventSchedules =>
   async () => {
     // Read once, so every event in one pass is judged against the same instant. Two
@@ -146,11 +150,14 @@ export const makeApplyEventSchedules =
         }
         // The rehearsal ends before the evening starts, or when it ends (spec 38, section 4.4).
         if (outcome.event.status !== event.status) await eraseTestSession?.(event.id)
+        const leavesLive = event.status === 'live' && outcome.event.status !== 'live'
+        if (leavesLive) await eraseWallRemote?.(event.id)
         // Persist first. A projector told an event is live before the row says so would
         // refetch and see it shut, and then never hear again.
         await events.save(outcome.event)
         // Again after the save: a rehearsal started in the gap must not survive into the new status.
         if (outcome.event.status !== event.status) await eraseTestSession?.(event.id)
+        if (leavesLive) await eraseWallRemote?.(event.id)
       } catch {
         failed.push(event.id)
         continue
@@ -189,8 +196,11 @@ export const makeApplyEventSchedules =
 
       try {
         if (next.status !== event.status) await eraseTestSession?.(event.id)
+        const leavesLive = event.status === 'live' && next.status !== 'live'
+        if (leavesLive) await eraseWallRemote?.(event.id)
         await events.save(next)
         if (next.status !== event.status) await eraseTestSession?.(event.id)
+        if (leavesLive) await eraseWallRemote?.(event.id)
       } catch {
         failed.push(event.id)
         continue

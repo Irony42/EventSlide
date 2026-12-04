@@ -296,6 +296,7 @@ describe('the real schema', () => {
       'event_preparation',
       'event_purge_notices',
       'event_stats_counters',
+      'event_wall_remote',
       'events',
       'guest_households',
       'guest_invites',
@@ -337,6 +338,7 @@ describe('the real schema', () => {
         'idx_event_announcements_event_at',
         'idx_event_missions_event',
         'idx_event_missions_event_prompt',
+        'idx_event_wall_remote_photo',
         'idx_events_client',
         'idx_events_join_code',
         'idx_events_slug',
@@ -1461,6 +1463,7 @@ describe('migration 008, clients', () => {
       'locale',
       'books_allowed',
       'channels_allowed',
+      'mail_locale',
     ])
     closeDatabase(db)
   })
@@ -5022,6 +5025,8 @@ describe('migration 045: the preparation checklist and the rehearsal (spec 38)',
       'test_expires_at',
       'test_photo_id',
       'test_wall_served_at',
+      // Migration 047 (spec 41): the host's agreement "no invitation".
+      'invitations_declined_at',
     ])
     expect(columns('photos')).toContain('is_test')
     expect(columns('guests')).toContain('is_test')
@@ -5081,6 +5086,246 @@ describe('migration 045: the preparation checklist and the rehearsal (spec 38)',
       .map((row) => row.detail)
       .join(' ')
     expect(plan).toContain('idx_photos_event_hash_any')
+    closeDatabase(db)
+  })
+})
+
+describe('migration 046: the wall remote control (spec 40, ADR 0023)', () => {
+  const AT = '2026-12-02T10:00:00.000Z'
+
+  const seed = (db: Db): void => {
+    db.prepare(
+      `INSERT INTO users (id, email, password_hash, created_at) VALUES ('u', 'u@example.test', 'x', ?)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO events (id, owner_id, name, slug, join_code, status, settings, quota_bytes, created_at)
+       VALUES ('e-one', 'u', 'e', 'e', 'JOINCODE', 'live', '{}', 1, ?)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO photos (id, event_id, author_user_id, status, content_hash, width, height, byte_size, created_at)
+       VALUES ('p-one', 'e-one', 'u', 'published', ?, 10, 10, 1, ?)`,
+    ).run('a'.repeat(64), AT)
+  }
+
+  const remote = (db: Db, photo: string | null = null): void => {
+    db.prepare(
+      `INSERT INTO event_wall_remote (event_id, paused_at, featured_photo_id, featured_until, updated_at)
+       VALUES ('e-one', ?, ?, ?, ?)`,
+    ).run(AT, photo, photo === null ? null : AT, AT)
+  }
+
+  it('adds the table: a pause, a featured photograph and a hidden QR card, none of them by default', () => {
+    const db = freshDb()
+    migrate(db, migrations)
+    const columns = (
+      db.prepare('PRAGMA table_info(event_wall_remote)').all() as { name: string }[]
+    ).map((c) => c.name)
+    expect(columns).toEqual([
+      'event_id',
+      'paused_at',
+      'featured_photo_id',
+      'featured_until',
+      'qr_hidden_until',
+      'updated_at',
+    ])
+    closeDatabase(db)
+  })
+
+  it('adds ended_at to announcements, null for every announcement that existed', () => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 46),
+    )
+    seed(db)
+    db.prepare(
+      `INSERT INTO event_announcements (id, event_id, text, at, kind, duration_seconds, countdown_seconds, created_at)
+       VALUES ('a-old', 'e-one', 'Gateau', ?, 'fullscreen', 30, 0, ?)`,
+    ).run(AT, AT)
+
+    migrate(db, migrations)
+
+    expect(db.prepare('SELECT id, ended_at FROM event_announcements').all()).toEqual([
+      { id: 'a-old', ended_at: null },
+    ])
+    closeDatabase(db)
+  })
+
+  it('goes with its event (ON DELETE CASCADE)', () => {
+    const db = freshDb()
+    migrate(db, migrations)
+    seed(db)
+    remote(db)
+
+    db.prepare(`DELETE FROM events WHERE id = 'e-one'`).run()
+
+    expect(db.prepare('SELECT COUNT(*) AS n FROM event_wall_remote').get()).toEqual({ n: 0 })
+    closeDatabase(db)
+  })
+
+  it('stops featuring a photograph that is erased (ON DELETE SET NULL) and keeps the row', () => {
+    const db = freshDb()
+    migrate(db, migrations)
+    seed(db)
+    remote(db, 'p-one')
+
+    db.prepare(`DELETE FROM photos WHERE id = 'p-one'`).run()
+
+    expect(
+      db.prepare('SELECT event_id, paused_at, featured_photo_id FROM event_wall_remote').all(),
+    ).toEqual([{ event_id: 'e-one', paused_at: AT, featured_photo_id: null }])
+    closeDatabase(db)
+  })
+
+  it('refuses a row for an event that does not exist, and a photograph that does not exist', () => {
+    const db = freshDb()
+    migrate(db, migrations)
+    seed(db)
+
+    expect(() =>
+      db
+        .prepare(`INSERT INTO event_wall_remote (event_id, updated_at) VALUES ('nobody', ?)`)
+        .run(AT),
+    ).toThrow(/FOREIGN KEY/)
+    expect(() => remote(db, 'p-ghost')).toThrow(/FOREIGN KEY/)
+    closeDatabase(db)
+  })
+})
+
+describe('migration 047: the preparation facts (spec 41)', () => {
+  const AT = '2026-12-02T20:00:00.000Z'
+
+  it('leaves a row of event_preparation as it was, "no invitation" null', () => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 47),
+    )
+    db.prepare(
+      `INSERT INTO users (id, email, password_hash, created_at) VALUES ('u', 'u@example.test', 'x', ?)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO events (id, owner_id, name, slug, join_code, status, settings, quota_bytes, created_at)
+       VALUES ('e-one', 'u', 'e', 'e', 'JOINCODE', 'draft', '{}', 1, ?)`,
+    ).run(AT)
+    db.prepare("INSERT INTO event_preparation (event_id, print_opened_at) VALUES ('e-one', ?)").run(
+      AT,
+    )
+
+    migrate(db, migrations)
+
+    expect(
+      db.prepare('SELECT print_opened_at, invitations_declined_at FROM event_preparation').all(),
+    ).toEqual([{ print_opened_at: AT, invitations_declined_at: null }])
+    closeDatabase(db)
+  })
+})
+
+describe('migration 048: Dutch and Brazilian Portuguese (seven languages)', () => {
+  const AT = '2026-12-03T12:00:00.000Z'
+
+  /** A 3.21 database: a client with a member and an event, an invitation, a signup request. */
+  const seededAt47 = (): Db => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 48),
+    )
+    db.prepare(
+      `INSERT INTO users (id, email, password_hash, created_at) VALUES ('u', 'u@example.test', 'x', ?)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO clients (id, name, created_at, locale) VALUES ('c', 'Les Martin', ?, 'it')`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO client_members (client_id, user_id, role, granted_at) VALUES ('c', 'u', 'owner', ?)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO events (id, owner_id, name, slug, join_code, status, settings, quota_bytes, created_at, client_id)
+       VALUES ('e', 'u', 'e', 'e', 'JOINCODE', 'draft', '{}', 1, ?, 'c')`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO guest_invites (event_id, token, enabled, title, language, updated_at, rsvp_enabled,
+                                  rsvp_form, practical_info, address_after_reply)
+       VALUES ('e', 'tok', 1, 'Noces « de Léa »', 'es', ?, 1, '{"meals":true}', '{"parking":"oui"}', 1)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO signup_requests (id, email, client_name, locale, status, created_at, client_id)
+       VALUES ('s', 'new@example.test', 'Les Martin', 'de', 'unconfirmed', ?, 'c')`,
+    ).run(AT)
+    return db
+  }
+
+  it('copies every invitation and signup request, column for column', () => {
+    const db = seededAt47()
+    const invites = db.prepare('SELECT * FROM guest_invites').all()
+    const signups = db.prepare('SELECT * FROM signup_requests').all()
+
+    migrate(db, migrations)
+
+    expect(db.prepare('SELECT * FROM guest_invites').all()).toEqual(invites)
+    expect(db.prepare('SELECT * FROM signup_requests').all()).toEqual(signups)
+    closeDatabase(db)
+  })
+
+  it('carries each client’s language into mail_locale and drops no row that references a client', () => {
+    const db = seededAt47()
+
+    migrate(db, migrations)
+
+    expect(db.prepare('SELECT mail_locale FROM clients').all()).toEqual([{ mail_locale: 'it' }])
+    expect(db.prepare('SELECT client_id FROM client_members').all()).toEqual([{ client_id: 'c' }])
+    expect(db.prepare('SELECT client_id FROM events').all()).toEqual([{ client_id: 'c' }])
+    expect(db.prepare('SELECT client_id FROM signup_requests').all()).toEqual([{ client_id: 'c' }])
+    expect(db.pragma('foreign_key_check')).toEqual([])
+    closeDatabase(db)
+  })
+
+  it('recreates the six signup indexes under their names, the one-unconfirmed rule included', () => {
+    const db = seededAt47()
+
+    migrate(db, migrations)
+
+    expect(indexNames(db).filter((name) => name.startsWith('idx_signup_requests'))).toEqual(
+      [
+        'idx_signup_requests_client_id',
+        'idx_signup_requests_decided_by',
+        'idx_signup_requests_email',
+        'idx_signup_requests_invitation_token_id',
+        'idx_signup_requests_one_unconfirmed',
+        'idx_signup_requests_status',
+      ].sort(),
+    )
+    expect(() =>
+      db
+        .prepare(
+          `INSERT INTO signup_requests (id, email, client_name, locale, status, created_at)
+           VALUES ('s2', 'new@example.test', 'Twice', 'fr', 'unconfirmed', ?)`,
+        )
+        .run(AT),
+    ).toThrow(/UNIQUE/)
+    closeDatabase(db)
+  })
+
+  it.each(['nl', 'pt'])('accepts %s in the three language columns', (language) => {
+    const db = seededAt47()
+    migrate(db, migrations)
+
+    db.prepare('UPDATE guest_invites SET language = ?').run(language)
+    db.prepare('UPDATE signup_requests SET locale = ?').run(language)
+    db.prepare('UPDATE clients SET mail_locale = ?').run(language)
+
+    expect(db.prepare('SELECT mail_locale FROM clients').get()).toEqual({ mail_locale: language })
+    closeDatabase(db)
+  })
+
+  it('still refuses a language nobody translated', () => {
+    const db = seededAt47()
+    migrate(db, migrations)
+
+    expect(() => db.prepare("UPDATE guest_invites SET language = 'xx'").run()).toThrow(/CHECK/)
+    expect(() => db.prepare("UPDATE signup_requests SET locale = 'xx'").run()).toThrow(/CHECK/)
+    expect(() => db.prepare("UPDATE clients SET mail_locale = 'xx'").run()).toThrow(/CHECK/)
     closeDatabase(db)
   })
 })

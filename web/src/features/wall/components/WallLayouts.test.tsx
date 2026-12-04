@@ -83,6 +83,7 @@ const aSlideshow = (
     ...sequentialHistory(items, overrides.index ?? 0),
     fresh: false,
     paused,
+    locallyPaused: paused,
     pause: () => undefined,
     resume: () => undefined,
     advance: () => undefined,
@@ -799,6 +800,15 @@ describe('the collage layout', () => {
     // A host switching to the collage an hour in must not be shown nine cells of which
     // six repeat the same three faces.
     expect(screen.getAllByTestId('wall-slide')).toHaveLength(3)
+  })
+
+  it('shares the whole screen between the photos it holds: six are two rows of three, not a strip at the top (front audit #9)', () => {
+    const { container } = renderWall('collage', somePhotos(6), { index: 5, generation: 5 })
+
+    const stage = stageOf(container)
+    expect(stage.style.getPropertyValue('--collage-columns')).toBe('3')
+    expect(stage.style.getPropertyValue('--collage-rows')).toBe('2')
+    expect(screen.getAllByTestId('wall-slide')).toHaveLength(6)
   })
 
   it('recycles a cell in turn once the grid is full', () => {

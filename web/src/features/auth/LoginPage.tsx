@@ -8,6 +8,7 @@ import { TextInput } from '../../design-system/components/TextInput'
 import { fromOf } from '../../lib/landing'
 import { useTranslations } from '../../lib/i18n/useTranslations'
 import { useLoader } from '../../lib/useLoader'
+import styles from './LoginPage.module.css'
 import { AuthForm } from './components/AuthForm'
 import { SecondFactorPage } from './SecondFactorPage'
 import { useLogin } from './hooks/useAuthActions'
@@ -95,6 +96,8 @@ function SignInForm() {
   const awaitingCode = isCodeStep(location.state)
   // Why the password step is back, when the second step ended it.
   const [restartReason, setRestartReason] = useState<string | null>(null)
+  // An empty box is answered here: the server would only say the pair is wrong.
+  const [missing, setMissing] = useState<string | null>(null)
   // The sign-in went through and the landing is being read: the form stays, busy.
   const [arriving, setArriving] = useState(false)
 
@@ -114,6 +117,11 @@ function SignInForm() {
 
   const handleSubmit = () => {
     setRestartReason(null)
+    if (email.trim() === '' || password === '') {
+      setMissing(t.auth.credentialsMissing)
+      return
+    }
+    setMissing(null)
     void submit({ email, password }).then((outcome) => {
       // Nothing is cleared on refusal. A host who mistyped one character should fix
       // that character, not retype an address and a password from their manager.
@@ -144,19 +152,20 @@ function SignInForm() {
     <AuthForm
       title={t.auth.title}
       garland
-      error={error ?? restartReason}
+      error={missing ?? error ?? restartReason}
+      blockSubmit
       submitting={submitting || arriving}
       submitLabel={t.auth.submit}
       onSubmit={handleSubmit}
       footer={
-        <>
+        <div className={styles['footer']}>
           {forgotNote}
           {features.signup === 'review' || features.signup === 'open' ? (
             <span>
               {t.signup.loginPrompt} <Link to="/signup">{t.signup.loginLink}</Link>
             </span>
           ) : null}
-        </>
+        </div>
       }
     >
       <Field label={t.auth.email}>
@@ -173,7 +182,10 @@ function SignInForm() {
             spellCheck={false}
             required
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value)
+              setMissing(null)
+            }}
           />
         )}
       </Field>
@@ -187,7 +199,10 @@ function SignInForm() {
             autoComplete="current-password"
             required
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(event) => {
+              setPassword(event.target.value)
+              setMissing(null)
+            }}
           />
         )}
       </Field>

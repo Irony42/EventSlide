@@ -13,6 +13,7 @@ import type {
   WallResponse,
   WallAnnouncementDto,
   WallChallengeDto,
+  WallRemoteDto,
 } from '../../../lib/api/dto'
 
 /**
@@ -115,6 +116,7 @@ describe('every field of the wall response is accounted for', () => {
       ['at', { ...one, at: '2026-11-16T21:00:01.000Z' }],
       ['durationSeconds', { ...one, durationSeconds: 31 }],
       ['countdownSeconds', { ...one, countdownSeconds: 60 }],
+      ['endedAt', { ...one, endedAt: '2026-11-16T21:00:10.000Z' }],
     ] as const)('notices a change to an announcement’s %s', (_field, moved) => {
       expect(sameSettings(withItems([one]), withItems([moved]))).toBe(false)
       expect(sameSettings(withItems([one]), withItems([{ ...one }]))).toBe(true)
@@ -128,6 +130,36 @@ describe('every field of the wall response is accounted for', () => {
 
     it('notices the instant the server asked to read again at: the wall’s timer is armed to it', () => {
       expect(sameSettings(withItems([one], 1_000), withItems([one], 2_000))).toBe(false)
+    })
+  })
+
+  describe('the wall remote control (spec 40)', () => {
+    // `remote` is not in `aWallResponse`'s shape (absent is an older server), so the sweep above
+    // cannot see it, and a host pressing a button moves no photograph.
+    const until = '2026-12-02T21:00:00.000Z'
+    const later = '2026-12-02T21:00:01.000Z'
+    const remote: WallRemoteDto = {
+      paused: false,
+      featured: { photoId: 'p1', until },
+      qrHiddenUntil: until,
+    }
+    const withRemote = (value: WallRemoteDto) => ({ ...aWallResponse(), remote: value })
+
+    it.each([
+      ['paused', { ...remote, paused: true }],
+      ['featured photograph', { ...remote, featured: { photoId: 'p2', until } }],
+      ['featured deadline', { ...remote, featured: { photoId: 'p1', until: later } }],
+      ['featuring taken away', { ...remote, featured: null }],
+      ['hidden card deadline', { ...remote, qrHiddenUntil: later }],
+      ['card shown again', { ...remote, qrHiddenUntil: null }],
+    ] as const)('notices a change to the remote’s %s', (_field, moved) => {
+      expect(sameSettings(withRemote(remote), withRemote(moved))).toBe(false)
+      expect(sameSettings(withRemote(remote), withRemote({ ...remote }))).toBe(true)
+    })
+
+    it('notices a remote that appears or goes', () => {
+      expect(sameSettings(aWallResponse(), withRemote(remote))).toBe(false)
+      expect(sameSettings(withRemote(remote), aWallResponse())).toBe(false)
     })
   })
 

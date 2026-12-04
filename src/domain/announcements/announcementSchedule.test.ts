@@ -73,8 +73,49 @@ describe('announcementPhaseAt', () => {
   })
 })
 
+describe('announcementPhaseAt with a host’s cut (spec 40)', () => {
+  const cut = (seconds: number) => timing({ endedAt: new Date(AT + seconds * SECOND) })
+
+  it('is over from the cut exactly: a millisecond before it the card is still on screen', () => {
+    const card = cut(10)
+
+    expect(announcementPhaseAt(card, AT + 10 * SECOND - 1)).toEqual({
+      phase: 'showing',
+      remainingMs: 20 * SECOND + 1,
+    })
+    expect(announcementPhaseAt(card, AT + 10 * SECOND)).toEqual({ phase: 'over' })
+    expect(announcementPhaseAt(card, AT + 10 * SECOND + 1)).toEqual({ phase: 'over' })
+  })
+
+  it('cuts a countdown too: over before the card was due', () => {
+    const card = cut(-60)
+
+    expect(announcementPhaseAt(card, AT - 61 * SECOND).phase).toBe('counting')
+    expect(announcementPhaseAt(card, AT - 60 * SECOND)).toEqual({ phase: 'over' })
+    expect(announcementPhaseAt(card, AT + 1)).toEqual({ phase: 'over' })
+  })
+
+  it('reads a cut that is null like no cut at all', () => {
+    expect(announcementPhaseAt(timing({ endedAt: null }), AT).phase).toBe('showing')
+  })
+
+  it('is no longer showing for anotherShowing, so a cut card lets the next one launch', () => {
+    const rows = [timing({ id: 'on', countdownSeconds: 0, endedAt: new Date(AT + 5 * SECOND) })]
+
+    expect(anotherShowing(rows, 'fullscreen', AT + 4 * SECOND, null)).toBe(true)
+    expect(anotherShowing(rows, 'fullscreen', AT + 5 * SECOND, null)).toBe(false)
+  })
+})
+
 describe('visibleAnnouncements', () => {
   const card = timing({ id: 'cake' })
+
+  it('stops serving the text from the very millisecond of a host’s cut (spec 40)', () => {
+    const cut = timing({ id: 'cake', endedAt: new Date(AT + 10 * SECOND) })
+
+    expect(visibleAnnouncements([cut], AT + 10 * SECOND - 1)).toEqual([cut])
+    expect(visibleAnnouncements([cut], AT + 10 * SECOND)).toEqual([])
+  })
 
   it('serves nothing 61 seconds before the window opens', () => {
     const now = AT - 300 * SECOND - 61 * SECOND
@@ -135,6 +176,13 @@ describe('visibleAnnouncements', () => {
 describe('nextReadAtMs', () => {
   it('is null with no announcement', () => {
     expect(nextReadAtMs([], AT)).toBeNull()
+  })
+
+  it('is null when the only announcement was cut, and not told to come back for it', () => {
+    const cut = timing({ endedAt: new Date(AT) })
+
+    expect(nextReadAtMs([cut], AT)).toBeNull()
+    expect(nextReadAtMs([cut], AT - 1)).not.toBeNull()
   })
 
   it('is null when every announcement is over', () => {
@@ -219,6 +267,39 @@ describe('occupiedSpan and announcementsOverlap', () => {
     expect(announcementsOverlap(first, at(300 + 59, 'discreet', 300))).toBe(true)
     expect(announcementsOverlap(first, at(300 + 60, 'discreet', 300))).toBe(false)
     expect(announcementsOverlap(at(300 + 59, 'discreet', 300), first)).toBe(true)
+  })
+
+  it('stops occupying its span where a host cut it: the next one may start at once', () => {
+    const cutCard = timing({
+      at: new Date(AT),
+      durationSeconds: 30,
+      countdownSeconds: 0,
+      endedAt: new Date(AT + 10 * SECOND),
+    })
+
+    expect(occupiedSpan(cutCard)).toEqual({ fromMs: AT, toMs: AT + 10 * SECOND })
+    expect(announcementsOverlap(cutCard, at(10, 'fullscreen', 30))).toBe(false)
+    expect(announcementsOverlap(cutCard, at(9, 'fullscreen', 30))).toBe(true)
+  })
+
+  it('keeps the minute of gap after a cut discreet announcement', () => {
+    const cutBar = timing({
+      kind: 'discreet',
+      at: new Date(AT),
+      durationSeconds: 900,
+      countdownSeconds: 0,
+      endedAt: new Date(AT + 100 * SECOND),
+    })
+
+    expect(occupiedSpan(cutBar).toMs).toBe(AT + 160 * SECOND)
+  })
+
+  it('holds nothing for a card cut during its countdown, and never more than its plan', () => {
+    const cutInCountdown = timing({ countdownSeconds: 300, endedAt: new Date(AT - 60 * SECOND) })
+    expect(occupiedSpan(cutInCountdown)).toEqual({ fromMs: AT, toMs: AT })
+
+    const lateCut = timing({ endedAt: new Date(AT + 10 * MINUTE) })
+    expect(occupiedSpan(lateCut).toMs).toBe(AT + 30 * SECOND)
   })
 
   it('lets a fullscreen card and a discreet announcement overlap: they are two layers', () => {

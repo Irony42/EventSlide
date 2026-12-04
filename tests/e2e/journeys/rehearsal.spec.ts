@@ -207,7 +207,7 @@ test.describe('the rehearsal @smoke', () => {
       items: { key: string; state: string }[]
       test: { state: string }
     }
-    expect(body.items.find((item) => item.key === 'test')?.state).toBe('done')
+    expect(body.items.find((item) => item.key === 'rehearsal')?.state).toBe('done')
     expect(body.test.state).toBe('none')
 
     // The rehearsal's key is spent: on a draft the link answers as an unknown code (no oracle).

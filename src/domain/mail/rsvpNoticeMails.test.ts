@@ -63,7 +63,9 @@ describe('rsvpErasureMail', () => {
   )
 
   it('gives each language its own words', () => {
-    expect(new Set(CLIENT_LOCALES.map((locale) => mail(locale).subject)).size).toBe(5)
+    expect(new Set(CLIENT_LOCALES.map((locale) => mail(locale).subject)).size).toBe(
+      CLIENT_LOCALES.length,
+    )
   })
 
   it.each(CLIENT_LOCALES)('uses the singular for one reply in %s', (locale) => {

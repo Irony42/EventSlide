@@ -1,0 +1,32 @@
+/* The seal: the event's colour, full when something is kept, a dotted ring while it waits. */
+.seal {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  border-radius: var(--radius-full);
+}
+
+.done {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow:
+    0 0 0 var(--space-1) var(--surface-raised),
+    0 0 0 calc(var(--space-1) + 1px) color-mix(in oklch, var(--accent) 45%, transparent);
+}
+
+.pending {
+  border: 2px dotted var(--accent);
+  background: var(--surface-raised);
+  color: var(--accent);
+}
+
+.sm {
+  inline-size: 2rem;
+  block-size: 2rem;
+}
+
+.sm.done {
+  box-shadow: none;
+}

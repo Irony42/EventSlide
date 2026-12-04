@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { megabytes, refuseClipDuration, refuseClipFile, type ClipLimits } from './clipFile'
+import {
+  chosenMegabytes,
+  megabytes,
+  refuseClipDuration,
+  refuseClipFile,
+  type ClipLimits,
+} from './clipFile'
 
 /**
  * The refusals a phone can make before a byte leaves it.
@@ -68,6 +74,14 @@ describe('refuseClipDuration', () => {
     // has whatever the platform ships. Refusing here would lose a clip for a reason
     // that is ours.
     expect(refuseClipDuration(null, limits)).toBeNull()
+  })
+})
+
+describe('chosenMegabytes', () => {
+  it('never reads 0 Mo for a short clip', () => {
+    expect(chosenMegabytes(120_000)).toBe(1)
+    expect(chosenMegabytes(0)).toBe(1)
+    expect(chosenMegabytes(12_400_000)).toBe(12)
   })
 })
 

@@ -9,6 +9,9 @@ import { FakeClientRepository } from '../../testing/fakeClientRepository'
 import { FakeClock } from '../../testing/fakeClock'
 import { FakeEventRepository } from '../../testing/fakeEventRepository'
 import { FakeMembershipRepository } from '../../testing/fakeMembershipRepository'
+import { FakeWallRemoteRepository } from '../../testing/fakeWallRemoteRepository'
+import { RecordingEventBus } from '../../testing/recordingEventBus'
+import { makeEraseWallRemote } from '../wallRemote/releaseWallRemote'
 import { makeOffboardClient, type OffboardClient } from './offboardClient'
 
 /**
@@ -86,6 +89,25 @@ describe('offboardClient', () => {
       await statusOf('closed'),
       await statusOf('archived'),
     ]).toEqual(['closed', 'archived', 'closed', 'archived'])
+  })
+
+  it('erases the wall remote control of the live events it closes, and of no other (spec 40)', async () => {
+    const wallRemote = new FakeWallRemoteRepository()
+    const held = { pausedAtMs: AT.getTime(), featured: null, qrHiddenUntilMs: null }
+    wallRemote.seed(asEventId('live'), held)
+    wallRemote.seed(asEventId('closed'), held)
+    const withErase = makeOffboardClient({
+      clients,
+      events,
+      audit,
+      clock: new FakeClock(NOW),
+      eraseWallRemote: makeEraseWallRemote({ wallRemote, bus: new RecordingEventBus() }),
+    })
+
+    await withErase({ clientId: CLIENT, actor: OPERATOR, graceDays: 30 })
+
+    expect(wallRemote.has(asEventId('live'))).toBe(false)
+    expect(wallRemote.has(asEventId('closed'))).toBe(true)
   })
 
   it('touches no event of another client', async () => {

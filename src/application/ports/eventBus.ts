@@ -78,6 +78,14 @@ export type DomainEvent =
    */
   | { readonly type: 'announcement.changed'; readonly eventId: EventId }
   /**
+   * The wall remote control moved (spec 40, ADR 0023): a pause, a featured photograph or the QR card was
+   * set or lifted, or the featuring ended because the photograph left the wall. An invalidation signal
+   * without data, like `announcement.changed`: every projector and every open remote re-read. **Public
+   * and moderation both** (`signalAudience.ts` keeps its default): the wall is the one that obeys, and
+   * the signal carries no photograph and no name. Published only when something changed.
+   */
+  | { readonly type: 'wall.remoteChanged'; readonly eventId: EventId }
+  /**
    * A clip has been staged and is waiting for the transcoder.
    *
    * Two subscribers care, for different reasons. The guest's own view refetches, so

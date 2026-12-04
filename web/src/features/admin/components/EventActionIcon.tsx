@@ -4,6 +4,7 @@ import styles from './EventActionIcon.module.css'
 export type EventActionGlyph =
   | 'wall'
   | 'moderate'
+  | 'remote'
   | 'settings'
   | 'album'
   | 'stats'
@@ -30,6 +31,7 @@ export type EventActionGlyph =
   | 'during'
   | 'after'
   | 'external'
+  | 'rehearsal'
 
 export interface EventActionIconProps {
   readonly glyph: EventActionGlyph
@@ -98,6 +100,9 @@ const SHAPES: Record<EventActionGlyph, string> = {
   invitations: 'M2.5 4h11v8.5h-11zM2.5 4.2 8 8.6l5.5-4.4',
   // A list with a tick on its first line: who answered
   rsvps: 'M2.5 2.5h11v11h-11zM5 6l1.2 1.2L8.3 5M10 6h1.5M5 10l1.2 1.2L8.3 9M10 10h1.5',
+  // A handheld remote: a body, a screen dot and two buttons
+  remote:
+    'M5 1.8h6a1 1 0 0 1 1 1v10.4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1zM8 5.2a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4zM6.5 8.5h3M6.5 11h3',
   // A loud-hailer
   announcements:
     'M2.5 6.5h2.5l5.5-3v9l-5.5-3H2.5zM5 9.5l.9 3.5h1.6l-.7-3M12.5 6.3a2.2 2.2 0 0 1 0 3.4',
@@ -113,6 +118,8 @@ const SHAPES: Record<EventActionGlyph, string> = {
     'M8 1.8v3M8 11.2v3M1.8 8h3M11.2 8h3M3.6 3.6l2.1 2.1M10.3 10.3l2.1 2.1M3.6 12.4l2.1-2.1M10.3 5.7l2.1-2.1',
   // A heart: what is kept afterwards
   after: 'M8 13.2S2.3 9.9 2.3 6.1A2.9 2.9 0 0 1 8 4.8a2.9 2.9 0 0 1 5.7 1.3c0 3.8-5.7 7.1-5.7 7.1z',
+  // A flask: the rehearsal, an experiment before the real thing
+  rehearsal: 'M6.3 2.5h3.4M7 2.5v4.2L3.6 12.4a1 1 0 0 0 .9 1.5h7a1 1 0 0 0 .9-1.5L9 6.7V2.5M5 10h6',
   // An arrow leaving its box: a page that opens elsewhere
   external:
     'M9.5 2.5h4v4M13.5 2.5 7.5 8.5M11.5 9.5v3.2a.8.8 0 0 1-.8.8H3.3a.8.8 0 0 1-.8-.8V5.3a.8.8 0 0 1 .8-.8h3.2',

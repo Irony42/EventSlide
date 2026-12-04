@@ -84,13 +84,27 @@ describe('SiteFooter', () => {
     [
       'a box with site administration on',
       anAbout({
-        features: { siteAdmin: true, forgotPassword: false, hostMail: false, signup: 'off' },
+        features: {
+          siteAdmin: true,
+          forgotPassword: false,
+          hostMail: false,
+          signup: 'off',
+          customSlugs: true,
+          slugSuffix: 'none',
+        },
       }),
     ],
     [
       'a box with site administration off',
       anAbout({
-        features: { siteAdmin: false, forgotPassword: false, hostMail: false, signup: 'off' },
+        features: {
+          siteAdmin: false,
+          forgotPassword: false,
+          hostMail: false,
+          signup: 'off',
+          customSlugs: true,
+          slugSuffix: 'none',
+        },
       }),
     ],
     [

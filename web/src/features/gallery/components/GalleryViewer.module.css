@@ -25,3 +25,11 @@
 .caption {
   color: var(--text-secondary);
 }
+
+/* Previous and next, one under each thumb: the two halves of the row. */
+.nav {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}

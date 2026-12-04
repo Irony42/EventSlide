@@ -1,6 +1,40 @@
+/* The wait of a held evening: no frame, the carton's face for the hour and the countdown. */
+.wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-6);
+  text-align: center;
+  min-width: 0;
+  /* The hour reads this width (`cqi`). */
+  container-type: inline-size;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-carton);
+  font-size: var(--text-carton-date);
+  font-weight: var(--font-carton-weight);
+  font-synthesis: none;
+  line-height: var(--leading-tight);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  max-inline-size: var(--container-guest);
+}
+
 .left {
   margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 600;
+  font-family: var(--font-carton);
+  font-size: var(--text-xl);
+  font-weight: var(--font-carton-weight);
+  font-synthesis: none;
   color: var(--text-primary);
 }

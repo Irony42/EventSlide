@@ -156,6 +156,11 @@ test('the page follows the evening: details, then the way into the wall, then ov
     const join = guest.getByRole('link', { name: fr.guestInvite.page.join })
     await expect(join).toBeVisible()
     await expect(join).toHaveAttribute('href', `/join/${event.joinCode}`)
+    // Opened a year ahead of its hour: the way in, but "La soirée a commencé" would be false.
+    await expect(guest.getByText(fr.guestInvite.page.live)).toHaveCount(0)
+    // The evening's hour comes: the next read says it has begun.
+    await guest.clock.setSystemTime(new Date('2027-12-11T19:30:00Z'))
+    await returnToTheTab(guest)
     await expect(guest.getByText(fr.guestInvite.page.live)).toBeVisible()
 
     // --- It leads to the wall's own door, with no other QR to look for.
@@ -271,6 +276,45 @@ test('the page fits a 320 px phone without a horizontal scrollbar, its buttons a
       .withTags(['wcag2a', 'wcag2aa'])
       .analyze()
     expect(violations.filter((v) => ['serious', 'critical'].includes(v.impact ?? ''))).toEqual([])
+  } finally {
+    await context.close()
+  }
+})
+
+test('a Riviera invitation wears its ambiance, and neither a request nor the DOM carries the event slug (spec 42)', async ({
+  app,
+  surfaces,
+  browser,
+}) => {
+  const { host } = surfaces
+  const hostApi: Host = { api: host.request, app }
+  const event = await draftEvent(hostApi, 'fete-riviera-carton')
+  const themed = await host.request.patch(app.url(`/api/events/${event.slug}/settings`), {
+    headers: await csrfHeaders(host.request, app),
+    data: { theme: { accentHue: 305, fonts: 'sans', frame: 'soft', ambiance: 'riviera' } },
+  })
+  expect(themed.status()).toBe(200)
+  const link = await invite(hostApi, event.slug)
+
+  const context = await browser.newContext({ locale: 'fr-FR' })
+  const guest = await context.newPage()
+  const urls: string[] = []
+  guest.on('request', (request) => urls.push(request.url()))
+  try {
+    await guest.goto(link)
+    await expect(guest.getByRole('heading', { level: 1, name: PARTY.title })).toBeVisible()
+    // The page marker `tokens.css` and `base.css` dress the page and its edges on.
+    await expect(guest.locator('article[data-event-ambiance="riviera"]')).toHaveCount(1)
+    await expect(guest.locator('html')).toHaveCSS('--font-carton', /Playfair Display/)
+    // The host's venue photograph never goes to a page reached by a token: no slug in any
+    // request URL, and none in an attribute of the page.
+    const attributes = await guest.evaluate(() =>
+      Array.from(document.querySelectorAll('*')).flatMap((node) =>
+        Array.from(node.attributes).map((attribute) => attribute.value),
+      ),
+    )
+    expect(attributes.filter((value) => value.includes(event.slug))).toEqual([])
+    expect(urls.filter((url) => url.includes(event.slug))).toEqual([])
   } finally {
     await context.close()
   }

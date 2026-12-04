@@ -771,7 +771,7 @@ describe('the replies settings panel: the party’s days', () => {
       }),
     )
 
-    expect(await screen.findByText(t.openUntil('1 décembre 2099'))).toBeInTheDocument()
+    expect(await screen.findByText(t.openUntil('1er décembre 2099'))).toBeInTheDocument()
   })
 })
 

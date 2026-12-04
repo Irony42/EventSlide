@@ -80,6 +80,8 @@ export function useUploadScreen({ slug, event, privacyNotice }: UploadScreenInpu
    */
   const missions = useMissions(slug)
   const [caption, setCaption] = useState('')
+  /** How many batches have used their caption up: the field folds itself away each time (see `ComposerOptions`). */
+  const [captionSpent, setCaptionSpent] = useState(0)
 
   /**
    * The two halves of one promise.
@@ -139,8 +141,10 @@ export function useUploadScreen({ slug, event, privacyNotice }: UploadScreenInpu
   const onQueueSettled = useCallback(
     (outcome: SettledOutcome) => {
       onBatchSettled()
-      if (outcome.allSent)
+      if (outcome.allSent) {
         setCaption((current) => ((current.trim() || null) === outcome.caption ? '' : current))
+        if (outcome.caption !== null) setCaptionSpent((count) => count + 1)
+      }
     },
     [onBatchSettled],
   )
@@ -342,6 +346,7 @@ export function useUploadScreen({ slug, event, privacyNotice }: UploadScreenInpu
     setParticipate,
     caption,
     setCaption,
+    captionSpent,
     highlighted,
   }
 }

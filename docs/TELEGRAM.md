@@ -53,21 +53,21 @@ If the box is down, Telegram keeps the updates for 24 hours and the box resumes 
    belongs to the link, not to the group. A group can only be linked while the event is open.
 
 In the group, `/oublier` erases everything the sender posted for this event and `/confidentialite` sends the notice's address
-(each has an alias in five languages: see [the table below](#the-commands-in-five-languages)).
+(each has an alias in seven languages: see [the table below](#the-commands-in-seven-languages)).
 Text, stickers, polls and other bots are ignored and never stored. A group already linked to another event that is still
 live is refused; the host of that event unlinks it first.
 
-### The commands, in five languages
+### The commands, in seven languages
 
 Every name below works in **every** group, whatever the language of the event (a group mixes languages), with or without
 accents and in any case, and also as `/name@BotName`. A command addressed to another bot of the group is ignored. The bot
 names the commands of the language it is answering in, and the host's panel copies the one of the screen's language.
 
-| Does                             | fr                 | en         | de             | es            | it           |
-| -------------------------------- | ------------------ | ---------- | -------------- | ------------- | ------------ |
-| Connect the group (`/name CODE`) | `/soiree`          | `/event`   | `/feier`       | `/evento`     | `/evento`    |
-| Erase what the sender posted     | `/oublier`         | `/forget`  | `/vergessen`   | `/olvidar`    | `/dimentica` |
-| Send the address of the notice   | `/confidentialite` | `/privacy` | `/datenschutz` | `/privacidad` | `/privacy`   |
+| Does                             | fr                 | en         | de             | es            | it           | nl               | pt             |
+| -------------------------------- | ------------------ | ---------- | -------------- | ------------- | ------------ | ---------------- | -------------- |
+| Connect the group (`/name CODE`) | `/soiree`          | `/event`   | `/feier`       | `/evento`     | `/evento`    | `/feest`         | `/festa`       |
+| Erase what the sender posted     | `/oublier`         | `/forget`  | `/vergessen`   | `/olvidar`    | `/dimentica` | `/vergeten`      | `/esquecer`    |
+| Send the address of the notice   | `/confidentialite` | `/privacy` | `/datenschutz` | `/privacidad` | `/privacy`   | `/privacybeleid` | `/privacidade` |
 
 ### When the bot cannot see the photographs
 
@@ -85,7 +85,7 @@ only to groups the bot joins afterwards.
 ### The bot's command menu
 
 At every start, once Telegram has identified the bot, EventSlide registers its command menu (`setMyCommands`) in the default
-scope (English names) and in French, German, Spanish and Italian, with a short description in each language. A self-hosted
+scope (English names) and in French, German, Spanish, Italian, Dutch and Portuguese, with a short description in each language. A self-hosted
 bot therefore shows the right menu when someone types "/" without a visit to BotFather. A failure of that call is only a
 warning in the log and never disables the channel.
 

@@ -46,7 +46,7 @@ type Words = {
 
 const NBSP = ' '
 
-/** The five languages of the app; the worker has no locale table of its own, so this is its own. */
+/** The seven languages of the app; the worker has no locale table of its own, so this is its own. */
 const WORDS: Readonly<Record<string, Words>> = {
   fr: {
     title: 'EventSlide',
@@ -78,9 +78,21 @@ const WORDS: Readonly<Record<string, Words>> = {
     other: (count) => `${count} nuove risposte`,
     some: 'Nuove risposte',
   },
+  nl: {
+    title: 'EventSlide',
+    one: 'Een nieuw antwoord',
+    other: (count) => `${count} nieuwe antwoorden`,
+    some: 'Nieuwe antwoorden',
+  },
+  pt: {
+    title: 'EventSlide',
+    one: 'Uma nova resposta',
+    other: (count) => `${count} novas respostas`,
+    some: 'Novas respostas',
+  },
 }
 
-/** The language of a BCP 47 tag among the five, English for any other. */
+/** The language of a BCP 47 tag among the seven, English for any other. */
 export const languageOf = (tag: string | undefined): keyof typeof WORDS & string => {
   const base = (tag ?? '').toLowerCase().split('-')[0] ?? ''
   return base in WORDS ? base : 'en'

@@ -54,12 +54,14 @@ describe('eventMenu', () => {
       'appearance',
       'access',
       'print',
+      'rehearsal',
       'invitations',
       'rsvps',
       'missions',
       'moderators',
       'moderation',
       'wall',
+      'remote',
       'announcements',
       'challenge',
       'guestbook',
@@ -123,6 +125,24 @@ describe('eventMenu', () => {
       expect(sections).not.toContain(gone)
     }
     expect(sections).toEqual(expect.arrayContaining(['access', 'rsvps', 'album', 'book', 'stats']))
+  })
+
+  it('offers the screen’s remote in the evening group, to the owner and the moderator, while the event is live', () => {
+    for (const role of ['owner', 'moderator'] as const) {
+      const menu = eventMenu(facts({ role }))
+      expect(menu.find((group) => group.moment === 'during')?.sections).toContain('remote')
+      expect(offersSection(facts({ role }), 'remote')).toBe(true)
+    }
+    expect(SECTION_MOMENT.remote).toBe('during')
+    expect(SECTION_PATH.remote).toBe('remote')
+    expect(sectionHref('camille', 'remote')).toBe('/admin/events/camille/remote')
+  })
+
+  it('keeps the screen’s remote out of a draft, a closed and an archived event', () => {
+    for (const status of ['draft', 'closed', 'archived'] as const) {
+      expect(sectionsOf(eventMenu(facts({ status })))).not.toContain('remote')
+      expect(offersSection(facts({ status }), 'remote')).toBe(false)
+    }
   })
 
   it('puts every section under the moment it belongs to', () => {

@@ -106,3 +106,30 @@
   min-height: var(--touch-min);
   font-size: var(--text-sm);
 }
+
+/* The tabs and the link to the screen's remote on one line, wrapping when the phone is too narrow for both. */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+/* The rule under the tabs moves to the bar, so it spans the line whatever the tabs' width. */
+.bar > [role='tablist'] {
+  border-block-end: 0;
+}
+
+/* 56 px, never under the 48 px floor: --touch-min is 44 px, plus a step of space. */
+.remoteLink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: calc(var(--touch-min) + var(--space-3));
+  margin-inline-start: auto;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: underline;
+}

@@ -23,12 +23,14 @@ export type EventSection =
   | 'appearance'
   | 'access'
   | 'print'
+  | 'rehearsal'
   | 'invitations'
   | 'rsvps'
   | 'missions'
   | 'moderators'
   | 'moderation'
   | 'wall'
+  | 'remote'
   | 'announcements'
   | 'challenge'
   | 'guestbook'
@@ -62,12 +64,14 @@ export const SECTION_KIND: Readonly<Record<EventSection, SectionKind>> = {
   appearance: 'page',
   access: 'page',
   print: 'page',
+  rehearsal: 'page',
   invitations: 'page',
   rsvps: 'page',
   missions: 'page',
   moderators: 'page',
   moderation: 'console',
   wall: 'wall',
+  remote: 'page',
   announcements: 'page',
   challenge: 'page',
   guestbook: 'page',
@@ -87,11 +91,13 @@ export const SECTION_PATH: Readonly<Record<Exclude<EventSection, 'wall'>, string
   appearance: 'appearance',
   access: 'access',
   print: 'print',
+  rehearsal: 'test',
   invitations: 'invitations',
   rsvps: 'rsvps',
   missions: 'missions',
   moderators: 'moderators',
   moderation: 'moderation',
+  remote: 'remote',
   announcements: 'announcements',
   challenge: 'challenge',
   guestbook: 'guestbook',
@@ -129,12 +135,14 @@ export const SECTION_MOMENT: Readonly<Record<Exclude<EventSection, 'settings'>, 
   appearance: 'before',
   access: 'before',
   print: 'before',
+  rehearsal: 'before',
   invitations: 'before',
   rsvps: 'before',
   missions: 'before',
   moderators: 'before',
   moderation: 'during',
   wall: 'during',
+  remote: 'during',
   announcements: 'during',
   challenge: 'during',
   guestbook: 'during',
@@ -160,6 +168,8 @@ const catalogue = (
     ['appearance', owner],
     ['access', true],
     ['print', inUse],
+    // The rehearsal (spec 41): the owner's, while the event is being prepared and during the evening.
+    ['rehearsal', owner && (facts.status === 'draft' || facts.status === 'live')],
     ['invitations', owner && inUse],
     // The replies to the invitation (spec 30): the owner's, and read for as long as the event is kept.
     ['rsvps', owner],
@@ -168,6 +178,8 @@ const catalogue = (
     // The evening: the two doors first, then what is done to the room, then the people.
     ['moderation', allowsModeration(facts.status)],
     ['wall', linksToWall(facts.status)],
+    // The wall's remote (spec 40): the same people who moderate, and only while there is a live wall to command.
+    ['remote', facts.status === 'live'],
     ['announcements', true],
     ['challenge', true],
     ['guestbook', facts.allowGuestbook],

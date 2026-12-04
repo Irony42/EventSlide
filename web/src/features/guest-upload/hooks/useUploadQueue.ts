@@ -5,7 +5,7 @@ import { messageForCode, messageForError } from '../../../lib/i18n/translations'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { shouldQueue } from '../../../lib/offline/outboxPolicy'
 import { downscaleImage } from './downscaleImage'
-import { summarizeBatch, type BatchSummary } from './queueBatch'
+import { pressProgress, summarizeBatch, type BatchSummary } from './queueBatch'
 import type { DrainReport } from '../../../lib/offline/drainOutbox'
 import type { OutboxHandOff } from '../../../lib/offline/outbox'
 
@@ -131,6 +131,11 @@ export interface UploadQueue {
   readonly sending: boolean
   /** How many photos a press of "Envoyer" would actually send. */
   readonly sendableCount: number
+  /**
+   * How far the photos of the last press have gone, 0 to 1, while it is being sent; `null` when
+   * nothing is. See `pressProgress`.
+   */
+  readonly sendProgress: number | null
   /** Adds photos, each carrying `missionId`: the mission selected at the moment they were picked. */
   readonly add: (files: readonly File[], missionId?: string | null) => void
   readonly remove: (id: string) => void
@@ -169,6 +174,8 @@ export const useUploadQueue = (options: UploadQueueOptions): UploadQueue => {
 
   const [items, setItems] = useState<readonly UploadItem[]>([])
   const [sending, setSending] = useState(false)
+  /** The rows the last press of "Envoyer" sent: what its progress is measured over. */
+  const [pressed, setPressed] = useState<readonly string[]>([])
 
   /**
    * The queue, mirrored outside React state.
@@ -454,6 +461,7 @@ export const useUploadQueue = (options: UploadQueueOptions): UploadQueue => {
       const ids = itemsRef.current
         .filter((item) => item.state === 'pending' && !retryAfterRun.current.includes(item.id))
         .map((item) => item.id)
+      setPressed(ids)
       commit(
         itemsRef.current.map((item) =>
           ids.includes(item.id)
@@ -551,12 +559,17 @@ export const useUploadQueue = (options: UploadQueueOptions): UploadQueue => {
   }, [])
 
   const batch = useMemo(() => summarizeBatch(items), [items])
+  const sendProgress = useMemo(
+    () => (sending ? pressProgress(items, pressed) : null),
+    [sending, items, pressed],
+  )
 
   return {
     items,
     batch,
     sending,
     sendableCount: items.filter((item) => item.state === 'pending').length,
+    sendProgress,
     add,
     remove,
     clearSettled,

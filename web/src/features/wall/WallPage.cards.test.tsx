@@ -91,6 +91,53 @@ describe('WallPage', () => {
       expect(screen.getByText('un selfie')).toBeVisible()
     })
 
+    it('carries the prompts in the invitation of a layout that has one, with no panel over the photos', async () => {
+      // The missions' place (03/12): the panel sat over a photograph in every layout.
+      const api = fakeApi({
+        wall: wallSequence(
+          aPopulatedWall({ layout: 'mosaic', missions: [aWallMission({ prompt: 'un selfie' })] }),
+        ),
+      })
+      renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
+      await screen.findAllByTestId('wall-slide')
+
+      expect(screen.getByTestId('wall-mission-turn')).toHaveTextContent('un selfie')
+      expect(screen.queryByRole('heading', { name: fr.wall.missionsTitle })).not.toBeInTheDocument()
+    })
+
+    it('brings the panel back when that invitation is put away, so the prompts are never lost', async () => {
+      const api = fakeApi({
+        wall: wallSequence(
+          aPopulatedWall({ layout: 'mosaic', missions: [aWallMission({ prompt: 'un selfie' })] }),
+        ),
+      })
+      renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
+      await screen.findAllByTestId('wall-slide')
+
+      await userEvent.keyboard('q')
+
+      expect(screen.queryByTestId('wall-mission-turn')).not.toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: fr.wall.missionsTitle })).toBeVisible()
+      expect(screen.getByText('un selfie')).toBeVisible()
+    })
+
+    it('keeps the panel in such a layout when the host switched the invitation off', async () => {
+      const api = fakeApi({
+        wall: wallSequence(
+          aPopulatedWall({
+            layout: 'polaroid',
+            joinCard: { visible: false, scale: 1, placement: 'bottom-end' },
+            missions: [aWallMission({ prompt: 'un selfie' })],
+          }),
+        ),
+      })
+      renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
+      await screen.findAllByTestId('wall-slide')
+
+      expect(screen.queryByTestId('wall-invite')).not.toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: fr.wall.missionsTitle })).toBeVisible()
+    })
+
     it('follows the server when a prompt becomes answered, without the playlist moving', async () => {
       // The panel cannot ride on `revision`, which fingerprints the items alone: a
       // photograph being published on a wall that is already playing it moves no slide at
@@ -149,6 +196,23 @@ describe('WallPage', () => {
       await automaticChanges(1)
       expect(screen.getByText('Une soirée merveilleuse')).toBeVisible()
       expect(screen.getByText('Zoé')).toBeVisible()
+    })
+
+    it('moves the corner card aside while a message is up, and brings it back after', async () => {
+      const api = fakeApi({
+        wall: wallSequence(aPopulatedWall({ items: somePhotos(4), guestbook: book() })),
+      })
+      renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
+      await screen.findByTestId('wall-slide')
+      expect(screen.getByTitle(fr.wall.qrTitle)).toBeInTheDocument()
+
+      await automaticChanges(2)
+      expect(document.querySelector('[data-wall-message]')).not.toBeNull()
+      expect(screen.queryByTitle(fr.wall.qrTitle)).not.toBeInTheDocument()
+
+      await userEvent.keyboard('{ArrowRight}')
+      expect(document.querySelector('[data-wall-message]')).toBeNull()
+      expect(screen.getByTitle(fr.wall.qrTitle)).toBeInTheDocument()
     })
 
     it('leaves the card for a photograph when the host presses an arrow, and never lands on one by pressing', async () => {
@@ -271,6 +335,127 @@ describe('WallPage', () => {
       await automaticChanges(2)
 
       expect(await screen.findByText('Une soirée merveilleuse')).toBeVisible()
+    })
+  })
+
+  describe('WallPage, the mission carton (03/12)', () => {
+    const twoMissions = [
+      aWallMission({ id: 'm1', prompt: 'un selfie avec les mariés' }),
+      aWallMission({ id: 'm2', prompt: 'la première danse' }),
+    ]
+
+    /** The slide clock, not the host: one change of the server's 8 s interval each. */
+    const automaticChanges = async (count: number): Promise<void> => {
+      for (let i = 0; i < count; i += 1) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(8_000)
+        })
+      }
+    }
+
+    const carton = (): HTMLElement | null => screen.queryByTestId('wall-mission-carton')
+    const photoOnScreen = (): string | null =>
+      screen.getByTestId('wall-slide').getAttribute('data-photo-id')
+
+    beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }))
+    afterEach(() => vi.useRealTimers())
+
+    it('puts the first mission full frame at the third automatic change, with the code to send with', async () => {
+      const api = fakeApi({
+        wall: wallSequence(aPopulatedWall({ items: somePhotos(6), missions: twoMissions })),
+      })
+      renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
+      await screen.findByTestId('wall-slide')
+
+      await automaticChanges(2)
+      expect(carton()).toBeNull()
+
+      await automaticChanges(1)
+      const up = carton()
+      expect(up).not.toBeNull()
+      expect(up).toHaveTextContent('un selfie avec les mariés')
+      expect(up).toHaveTextContent(fr.wall.missionTurn(1, 2))
+      expect(up).toHaveTextContent(fr.wall.missionYours)
+    })
+
+    it('holds the photographs still while it is up', async () => {
+      const api = fakeApi({
+        wall: wallSequence(aPopulatedWall({ items: somePhotos(6), missions: twoMissions })),
+      })
+      renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
+      await screen.findByTestId('wall-slide')
+      await automaticChanges(3)
+      expect(carton()).not.toBeNull()
+      const under = photoOnScreen()
+
+      // One whole interval: without the hold, the photograph under the carton would change now.
+      await automaticChanges(1)
+
+      expect(carton()).toBeNull()
+      expect(photoOnScreen()).toBe(under)
+    })
+
+    it('leaves the carton for a photograph when the host presses an arrow', async () => {
+      const api = fakeApi({
+        wall: wallSequence(aPopulatedWall({ items: somePhotos(6), missions: twoMissions })),
+      })
+      renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
+      await screen.findByTestId('wall-slide')
+      await automaticChanges(3)
+      expect(carton()).not.toBeNull()
+
+      await userEvent.keyboard('{ArrowRight}')
+
+      expect(carton()).toBeNull()
+    })
+
+    it('moves the corner card aside while the carton is up, and brings it back after', async () => {
+      const api = fakeApi({
+        wall: wallSequence(aPopulatedWall({ items: somePhotos(6), missions: twoMissions })),
+      })
+      renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
+      await screen.findByTestId('wall-slide')
+      expect(screen.getByTitle(fr.wall.qrTitle)).toBeInTheDocument()
+
+      await automaticChanges(3)
+      expect(carton()).not.toBeNull()
+      expect(screen.queryByTitle(fr.wall.qrTitle)).not.toBeInTheDocument()
+
+      await automaticChanges(1)
+      expect(carton()).toBeNull()
+      expect(screen.getByTitle(fr.wall.qrTitle)).toBeInTheDocument()
+    })
+
+    it('draws no carton on a wall whose host set no prompts', async () => {
+      const api = fakeApi({ wall: wallSequence(aPopulatedWall({ items: somePhotos(6) })) })
+      renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
+      await screen.findByTestId('wall-slide')
+
+      await automaticChanges(3)
+
+      expect(carton()).toBeNull()
+    })
+
+    it('never draws the carton over a guestbook card', async () => {
+      const api = fakeApi({
+        wall: wallSequence(
+          aPopulatedWall({
+            items: somePhotos(6),
+            missions: twoMissions,
+            guestbook: {
+              everyNth: 3,
+              messages: [aWallGuestbookMessage({ id: 'g1', text: 'Une soirée merveilleuse' })],
+            },
+          }),
+        ),
+      })
+      renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
+      await screen.findByTestId('wall-slide')
+
+      await automaticChanges(3)
+
+      expect(screen.getByText('Une soirée merveilleuse')).toBeVisible()
+      expect(carton()).toBeNull()
     })
   })
 })

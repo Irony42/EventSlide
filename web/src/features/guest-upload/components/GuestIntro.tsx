@@ -34,7 +34,7 @@ function HeldIntro({
       ? text.reveal.guestIntro
       : when.today
         ? text.reveal.guestIntroAt(when.time)
-        : text.reveal.guestIntroOn(when.dateTime)
+        : text.reveal.guestIntroOn(when.longDateTime)
   return (
     <p className={className} data-testid="guest-intro-held">
       {line}

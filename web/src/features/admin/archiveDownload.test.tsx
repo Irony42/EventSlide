@@ -151,7 +151,7 @@ describe('the host export links, when the server refuses the archive', () => {
     }
   })
 
-  it('has its sentence in the five languages, with the wait in it', () => {
+  it('has its sentence in the seven languages, with the wait in it', () => {
     for (const t of [fr, en, es, itLocale, de]) {
       expect(t.admin.exportBusy(30)).toContain('30')
       expect(t.admin.exportNotReady(30)).toContain('30')

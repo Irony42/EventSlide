@@ -28,5 +28,7 @@
 
 .lg {
   inline-size: 100%;
-  max-inline-size: var(--container-guest);
+  /* Three quarters of a guest column (360 px at 1080p): the carton beside it is the hero, and the QR
+     still reads from the back of a room. */
+  max-inline-size: calc(var(--container-guest) * 0.75);
 }

@@ -2569,12 +2569,12 @@ authorization decision**.
 the vulnerable code on a default install. Everything else names the thing that stops it.
 
 **This table is the audit's own snapshot, at the `sharp` version installed on
-2026-09-18.** `package.json` has since moved to `^0.35.5` (0.35.4 shipped in #47, 0.35.5
-in #137); the two rows
+2026-09-18.** `package.json` has since moved to `^0.35.6` (0.35.4 shipped in #47, 0.35.5
+in #137, 0.35.6 in #633); the two rows
 below are kept as the record of what the reachability analysis found and why — the
 _reasoning_ (which loaders the allow-list admits) still holds against the current
 version, but the CVSS scores and advisory ids are only verified against 0.34.5. Re-run
-this table's analysis against the advisories open for 0.35.5 before relying on it as a
+this table's analysis against the advisories open for 0.35.6 before relying on it as a
 current statement rather than a historical one.
 
 The two `qs` rows are a snapshot of the same kind: they cite Express 4's own parser and
@@ -3848,10 +3848,12 @@ decoration refuse a guest's photograph. The disk guard still applies to the uplo
 ### 24.2 The host's logo (spec 03, a second upload surface)
 
 The venue photograph's pipeline for a smaller file, on `PUT /events/:slug/logo`: owner only, then a
-per-account budget of its own (10 an hour by default, `LOGO_RATE_LIMIT_PER_HOUR`), then the disk guard, then the multipart parser with a
-**2 MiB** limit (not `MAX_UPLOAD_BYTES`). **PNG, JPEG or WebP only**, identified from the bytes; an SVG is
+per-account budget of its own (10 an hour by default, `LOGO_RATE_LIMIT_PER_HOUR`), then the disk guard, then the multipart parser with the
+operator's `MAX_UPLOAD_BYTES` limit, the venue photograph's: a host who photographs a logo with their phone sends
+several megabytes, which the 2 MiB limit of 3.21 and earlier refused. **PNG, JPEG or WebP only**, identified from the bytes; an SVG is
 code and is never identified, so it is `image.unsupportedFormat`. The header's pixel count is judged
-before any decode (the pixel budget, not the 2 MiB, bounds the CPU on the 4 GB box). The stored file is
+before any decode (the pixel budget, not the byte limit, bounds the CPU on the 4 GB box; the per-account budget bounds how many such
+requests one account can make in an hour). The stored file is
 re-encoded WebP (transparency kept), every metadata block stripped, at most 640 by 320 and **256 KiB**,
 named by its digest under its own variant (`logo`). It is **not** counted against the byte quota (one file
 per event, replaced in place).
@@ -4190,9 +4192,9 @@ a client**. The rules below are what holds it; each has a named test.
   `monitoring/` can alert on. The operator can also lower `SIGNUP` to `review` or `off` at once.
 - **Mode `open` opens an account for anybody with a mailbox.** What bounds it: the day's ceiling, the `NEW_CLIENT_*` ceilings of the new client, the operator's
   existing tools (suspend, offboard), and a **disk guard** (`signupDiskAllowsOpening`): the account opens only if the media disk has at least `MIN_FREE_DISK_BYTES`
-  plus 5 GB × 4, and every other disk the box writes to (the database's) at least
+  plus 5 GB × `SIGNUP_DISK_HEADROOM_CLIENTS` (4 by default), and every other disk the box writes to (the database's) at least
   `MIN_FREE_DISK_BYTES`. The headroom does not grow with the number of clients: it **overbooks on purpose** (the free space already
-  lacks what clients store, each client is capped by its `NEW_CLIENT_*` ceilings), keeping room for four clients to fill up before
+  lacks what clients store, each client is capped by its `NEW_CLIENT_*` ceilings), keeping room for a few clients to fill up before
   the operator grows the disk; more of them filling up at once meet the upload guard (`MIN_FREE_DISK_BYTES`), not a full disk. Below that, or when the space cannot be read, the request waits for the operator (`held`, as `review`).
   **The guard is not atomic** (two confirmations can read the same free space and both pass); the day's ceiling bounds the race.
   If opening the account fails, the claim (`approving`) is given back and the request waits too. If the account is opened and then `finalize` fails or says no, or the

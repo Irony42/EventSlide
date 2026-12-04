@@ -30,6 +30,10 @@ export type IconName =
   | 'printer'
   | 'question'
   | 'heart'
+  | 'clock'
+  | 'lock'
+  | 'moon'
+  | 'send'
 
 export type IconSize = 'sm' | 'md'
 
@@ -88,6 +92,14 @@ const PATHS: Readonly<Record<IconName, string>> = {
   // A heart, as one stroke: the guest who is coming.
   heart:
     'M12 19.5s-7.5-4.4-7.5-10a4.2 4.2 0 0 1 7.5-2.6 4.2 4.2 0 0 1 7.5 2.6c0 5.6-7.5 10-7.5 10z',
+  // A clock face and its hands: the state of what waits (a photo or a word still to be validated).
+  clock: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17zM12 7.5V12l3 2',
+  // A padlock: the body and its shackle. An album that asks for its password.
+  lock: 'M6.5 10.5h11a1.5 1.5 0 0 1 1.5 1.5v6.5a1.5 1.5 0 0 1-1.5 1.5h-11a1.5 1.5 0 0 1-1.5-1.5V12a1.5 1.5 0 0 1 1.5-1.5zM8 10.5V8a4 4 0 0 1 8 0v2.5',
+  // A crescent: the evening that is over, a link that leads nowhere.
+  moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
+  // An arrow going up and away: what the seal of a send button carries.
+  send: 'M12 19V5.5M6 11.5l6-6 6 6',
 }
 
 export interface IconProps {

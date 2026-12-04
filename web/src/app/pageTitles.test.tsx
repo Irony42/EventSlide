@@ -38,7 +38,14 @@ const asHost = (route: string, locale: 'fr' | 'de' = 'fr', operator = false) => 
     })),
     about: vi.fn(async () =>
       anAbout({
-        features: { siteAdmin: true, forgotPassword: true, hostMail: false, signup: 'review' },
+        features: {
+          siteAdmin: true,
+          forgotPassword: true,
+          hostMail: false,
+          signup: 'review',
+          customSlugs: true,
+          slugSuffix: 'none',
+        },
       }),
     ),
   })
@@ -97,6 +104,7 @@ const HOST_SIGNED_IN: readonly (readonly [string, Key])[] = [
   ['/admin/events/mariage/missions', 'eventMissions'],
   ['/admin/events/mariage/moderators', 'eventModerators'],
   ['/admin/events/mariage/announcements', 'eventAnnouncements'],
+  ['/admin/events/mariage/remote', 'eventRemote'],
   ['/admin/events/mariage/challenge', 'eventChallenge'],
   ['/admin/events/mariage/guestbook', 'eventGuestbook'],
   ['/admin/events/mariage/reveal', 'eventReveal'],

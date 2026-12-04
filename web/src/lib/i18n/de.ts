@@ -57,7 +57,7 @@ export const de: UiText = {
     addPhotos: 'Fotos hinzufügen',
     takePhoto: 'Foto aufnehmen',
     captionLabel: 'Bildunterschrift',
-    captionHint: (max: number) => `Maximal ${t.number(max)} Zeichen. Optional.`,
+    captionHint: (max: number) => `Maximal ${t.number(max)} Zeichen.`,
     send: 'Senden',
     sendCount: (count: number) =>
       t.count(count, { one: 'Foto senden', other: `${t.number(count)} Fotos senden` }),
@@ -94,8 +94,6 @@ export const de: UiText = {
     eraseDoneTitle: 'Erledigt',
     eraseDone:
       'Alles, was Sie gesendet hatten, wurde aus der Feier gelöscht. Dieses Telefon ist dieser Veranstaltung nicht mehr zugeordnet.',
-    eraseLostAccess:
-      'Neues Telefon oder Zugang verloren? Bitten Sie den Veranstalter, Ihre Fotos zu löschen: Das kann er in seinem Bereich tun.',
     revokedTitle: 'Ihr Zugang wurde entfernt',
     revokedBody:
       'Der Veranstalter hat Ihren Zugang entfernt: Sie können keine Fotos mehr senden. Sie können aber weiterhin alles löschen, was Sie gesendet haben.',
@@ -269,6 +267,7 @@ export const de: UiText = {
     introImmediate: 'Fügen Sie Ihre Fotos hinzu. Die Fotos erscheinen sofort auf dem Bildschirm.',
     noticeLink: 'Wie Ihre Fotos verwendet werden',
     noticeTitle: 'Vor Ihrem ersten Foto',
+    noticeEyebrow: 'Gut zu wissen',
     noticeChangedTitle: 'Diese Angaben haben sich geändert',
     noticeChangedHint:
       'Der Veranstalter hat eine Einstellung geändert, seit Sie diese Angaben zuletzt gelesen haben.',
@@ -709,6 +708,11 @@ export const de: UiText = {
       'Diese Ansage ist auf dem Bildschirm: Nehmen Sie sie herunter, um sie zu korrigieren.',
     'announcement.limit': 'Sie haben 50 Ansagen erreicht. Löschen Sie einige.',
     'announcement.eventNotOpen': 'Die Feier ist nicht geöffnet: Die Ansage wird nicht gezeigt.',
+    'wallRemote.eventNotOpen': 'Die Fernbedienung funktioniert während der Feier.',
+    'wallRemote.notOnWall':
+      'Dieses Foto ist auf der Wand nicht sichtbar und kann nicht hervorgehoben werden.',
+    'wallRemote.durationInvalid': 'Diese Dauer ist nicht gültig.',
+    'announcement.notShowing': 'Diese Ansage ist nicht mehr auf dem Bildschirm.',
 
     'eventTheme.accentHueInvalid': 'Diese Farbe ist unbekannt. Wählen Sie eine aus der Liste.',
     'eventTheme.accentUnreadable':
@@ -755,14 +759,14 @@ export const de: UiText = {
     'rsvp.closed': 'Die Antworten sind geschlossen.',
     'rsvp.off': 'Die Gastgeber bitten derzeit nicht um Antworten.',
     'rsvp.tooMany': 'Diese Einladung hat die Höchstzahl an Antworten erreicht.',
-    'rsvp.inviteRequired': 'Speichere zuerst die Einladung.',
-    'rsvp.nameEmpty': 'Gib deinen Vor- und Nachnamen an.',
+    'rsvp.inviteRequired': 'Speichern Sie zuerst die Einladung.',
+    'rsvp.nameEmpty': 'Geben Sie Ihren Vor- und Nachnamen an.',
     'rsvp.nameInvalid': 'Dieser Name ist nicht gültig.',
     'rsvp.nameTooLong': 'Dieser Name ist zu lang: höchstens 60 Zeichen.',
-    'rsvp.answerInvalid': 'Wähle eine Antwort.',
+    'rsvp.answerInvalid': 'Wählen Sie eine Antwort.',
     'rsvp.maybeNotOffered': '„Vielleicht“ wird für diese Feier nicht angeboten.',
     'rsvp.adultsRequired': 'Es braucht mindestens eine erwachsene Person.',
-    'rsvp.partyTooBig': 'Ihr seid zu viele für dieses Formular.',
+    'rsvp.partyTooBig': 'Sie sind zu viele für dieses Formular.',
     'rsvp.countInvalid': 'Diese Personenzahl ist nicht gültig.',
     'rsvp.dietInvalid': 'Dieser Text ist nicht gültig.',
     'rsvp.dietTooLong': 'Dieser Text ist zu lang: höchstens 120 Zeichen.',
@@ -771,7 +775,7 @@ export const de: UiText = {
     'rsvp.messageTooManyLines': 'Dieses Wort passt auf höchstens vier Zeilen.',
     'rsvp.enabledInvalid': 'Diese Einstellung ist nicht gültig.',
     'rsvp.deadlineInvalid': 'Diese Frist ist nicht gültig.',
-    'rsvp.deadlineNeedsDate': 'Füge zuerst das Startdatum der Einladung hinzu.',
+    'rsvp.deadlineNeedsDate': 'Fügen Sie zuerst das Startdatum der Einladung hinzu.',
     'rsvp.deadlineAfterStart': 'Die Frist darf nicht nach dem Tag der Feier liegen.',
     'rsvp.formInvalid': 'Diese Formulareinstellung ist nicht gültig.',
     'rsvp.partyMaxInvalid': 'Die Personenzahl reicht von 1 bis 10.',
@@ -800,11 +804,11 @@ export const de: UiText = {
     'rsvp.questionsInvalid':
       'Diese Fragen sind ungültig: höchstens drei, und 2 bis 6 Auswahlmöglichkeiten bei einer Auswahlfrage.',
     'rsvp.momentsInvalid': 'Diese Programmpunkte sind ungültig: höchstens vier, alle verschieden.',
-    'rsvp.momentsRequired': 'Wähle mindestens einen Programmpunkt.',
+    'rsvp.momentsRequired': 'Wählen Sie mindestens einen Programmpunkt.',
     'household.momentsInvalid': 'Diese Programmpunkte sind für diesen Haushalt ungültig.',
     'rsvp.capacityInvalid': 'Die Platzzahl geht von 1 bis 2000.',
     'rsvp.full':
-      'Für diese Zahl sind nicht genug Plätze übrig: Verringere sie oder sprich die Gastgeber an.',
+      'Für diese Zahl sind nicht genug Plätze übrig: Verringern Sie sie oder sprechen Sie die Gastgeber an.',
     'household.nameEmpty': 'Geben Sie einen Namen für den Haushalt an.',
     'household.nameInvalid': 'Dieser Haushaltsname ist nicht gültig.',
     'household.nameTooLong': 'Dieser Name ist zu lang: höchstens 80 Zeichen.',
@@ -1183,8 +1187,6 @@ export const de: UiText = {
 
   wall: {
     empty: 'Die ersten Fotos kommen gleich',
-    emptyHint: 'Scannen Sie den QR-Code und senden Sie Ihre eigenen Fotos.',
-    joinPrompt: 'Treten Sie der Feier bei',
     offline: 'Neue Fotos warten auf das Netzwerk',
     paused: 'Diashow angehalten',
 
@@ -1208,7 +1210,6 @@ export const de: UiText = {
     announcementMinutesLeft: (minutes: number) => `noch ${minutes} Min.`,
     announcementLastMinute: 'noch unter 1 Min.',
 
-    codeLabel: 'Code der Feier',
     qrTitle: 'QR-Code für den Beitritt zur Feier',
     photoBy: (name: string) => `Foto, gesendet von ${name}`,
     photoByAnonymous: 'Foto, gesendet von einem Gast',
@@ -1303,6 +1304,10 @@ export const de: UiText = {
       signIn: 'Anmelden',
       signInToSet: 'Anmelden, um diese Wand einzustellen',
       openHint: 'R öffnet die Einstellungen der Wand.',
+      remotePaused: 'Über die Fernbedienung pausiert',
+      resumeAll: 'Auf allen Bildschirmen fortsetzen',
+      remotePausedHint:
+        'Die Wand ist über die Fernbedienung pausiert: Die Leertaste startet sie nicht wieder.',
       /* Spec 12: the state of this screen's speakers, in the "Son" section. */
       soundScreenOn: 'Dieser Bildschirm: Ton aktiv.',
       soundScreenOff: 'Dieser Bildschirm: Ton aus.',
@@ -1321,6 +1326,10 @@ export const de: UiText = {
         one: `${t.number(count)} Gast`,
         other: `${t.number(count)} Gäste`,
       }),
+    missionTurn: (position: number, total: number) =>
+      `Mission ${t.number(position)} von ${t.number(total)}`,
+    missionYours: 'Sie sind dran!',
+    missionCartonSend: (code: string) => `Senden Sie Ihr Foto mit dem Code ${code}`,
   },
 
   admin: {
@@ -1335,6 +1344,7 @@ export const de: UiText = {
     rotateJoinCodeHint:
       'Bereits gedruckte QR-Codes und der bereits verschickte Link funktionieren nicht mehr: Sie müssen sie neu drucken und den Link erneut senden. Bereits verbundene Gäste bleiben verbunden.',
     openWall: 'Bildschirm öffnen',
+    remoteTile: 'Fernbedienung',
     openModeration: 'Moderieren',
     download: 'Album herunterladen',
     statusDraft: 'Entwurf',
@@ -1657,18 +1667,12 @@ export const de: UiText = {
     loading: 'Ihre Veranstaltungen werden geladen…',
     eventLoading: 'Die Veranstaltung wird geladen…',
     eventsEmpty: 'Noch keine Veranstaltungen.',
-    eventsEmptyHint: 'Fünf Schritte, damit am Tag selbst alles bereit ist.',
-    emptyStepCreate: 'Legen Sie die Veranstaltung an.',
-    emptyStepPrint: 'Drucken Sie den QR-Code aus und legen Sie ihn auf die Tische.',
-    emptyStepScreen:
-      'Schließen Sie den Bildschirm des Veranstaltungsorts an und öffnen Sie ihn: Er wartet auf die Öffnung.',
-    emptyStepOpen: 'Öffnen Sie die Veranstaltung für Gäste.',
-    emptyStepTest:
-      'Testen Sie mit einem Telefon, das nicht Ihres ist, im Netzwerk des Veranstaltungsorts.',
     create: 'Veranstaltung anlegen',
     slugHint: 'Optional. Leer lassen, dann wird sie aus dem Namen abgeleitet.',
     slugPreviewLabel: 'Adresse für Ihre Gäste',
     slugPreviewEmpty: 'Geben Sie einen Namen ein, um die Adresse zu sehen.',
+    slugRandomSuffixNote:
+      'Sechs zufällige Zeichen beenden die Adresse, damit niemand sie erraten kann.',
     joinLink: 'Link für Ihre Gäste',
     printQr: 'QR-Code drucken',
     qrScanPrompt: 'Scannen Sie, um Ihre Fotos zu senden.',
@@ -1969,10 +1973,19 @@ export const de: UiText = {
     tourOverviewTitle: 'Alles andere ist hier',
     tourOverviewBody:
       'Gästebuch, Foto-Challenge, Gäste, Album … Das Menü ordnet die ganze Veranstaltung in drei Momente: Vorbereiten, die Feier, danach. Jedes Thema hat seine eigene Seite.',
+    /* The phone's variants: the tab bar takes the side menu's place (features/admin/eventTour.ts). */
+    tourEveningPhoneTitle: 'Am großen Tag ist alles unter „Feier“',
+    tourEveningPhoneBodyManual:
+      'Die Moderation (jedes Foto wartet auf Ihre Freigabe) und der Bildschirm, der im Vollbild über den Beamer läuft.',
+    tourEveningPhoneBodyAuto:
+      'Die Moderation (Fotos erscheinen, sobald sie ankommen, und Sie nehmen herunter, was nicht auf den Bildschirm gehört) und der Bildschirm, der im Vollbild über den Beamer läuft.',
+    tourOverviewPhoneBody:
+      'Diese drei Tabs ordnen die ganze Veranstaltung: Vorbereiten, die Feier, danach. Gästebuch, Foto-Challenge, Gäste, Album … Jedes Thema hat seine eigene Seite.',
     tourEndTitle: 'Jetzt sind Sie dran',
     tourEndBody:
       'Mit dieser Schaltfläche starten Sie den Rundgang jederzeit neu. Einen schönen Abend!',
     overviewHints: {
+      remote: 'Pausieren, ein Foto hervorheben',
       guestbook: 'Die Worte Ihrer Gäste',
       challenge: 'Eine Foto-Challenge auf Zeit',
       missions: 'Fotoideen zum Umsetzen',
@@ -2376,6 +2389,8 @@ export const de: UiText = {
     email: 'E-Mail-Adresse',
     password: 'Passwort',
     submit: 'Anmelden',
+    // The sign-in form refuses an empty box itself, before asking the server.
+    credentialsMissing: 'Geben Sie Ihre E-Mail-Adresse und Ihr Passwort ein.',
     logout: 'Abmelden',
     changePassword: 'Passwort ändern',
     currentPassword: 'Aktuelles Passwort',
@@ -2573,6 +2588,8 @@ export const de: UiText = {
     clipBadge: 'Video',
     empty: 'In diesem Album wurde noch kein Foto veröffentlicht.',
     loadMore: 'Weitere Fotos anzeigen',
+    previousPhoto: 'Vorheriges Foto',
+    nextPhoto: 'Nächstes Foto',
     viewerTitle: (position: number, total: number) =>
       `Foto ${t.number(position)} von ${t.number(total)}`,
   },
@@ -3317,6 +3334,8 @@ export const de: UiText = {
     undeveloped: 'Wird bei der Enthüllung entwickelt',
     guestAt: (time: string) => `Enthüllung um ${time}`,
     guestOn: (when: string) => `Enthüllung am ${when}`,
+    /* A day written out and its hour, for the line that says when the photos are developed (once, in the reader's language). */
+    guestDayAt: (day: string, hour: string) => `${day} um ${hour}`,
     guestLeft: (hours: number, minutes: number) =>
       hours > 0
         ? `in ${t.number(hours)} h ${String(minutes).padStart(2, '0')}`
@@ -3585,6 +3604,8 @@ export const de: UiText = {
       linkIntro: 'Nach dem Aktivieren hat die Einladung einen Link und einen QR-Code.',
       activate: 'Einladung aktivieren',
       activateNeedsDate: 'Fügen Sie das Startdatum hinzu, um die Einladung aktivieren zu können.',
+      activateSaveFailed:
+        'Das Datum konnte nicht gespeichert werden, die Einladung bleibt deaktiviert. Das Formular sagt, warum.',
       linkLabel: 'Adresse des Links',
       copy: 'Kopieren',
       copied: 'Link kopiert.',
@@ -3695,7 +3716,6 @@ export const de: UiText = {
       lockedStepDate: 'Startdatum hinzufügen',
       lockedStepActivate: 'Einladung aktivieren',
       lockedDateFocus: 'Datum eingeben',
-      lockedDateSave: 'Dieses Datum speichern',
       tabGuest: 'Seite für Gäste',
       guestStateLegend: 'Zeitpunkt',
       guestStateUpcoming: 'Vor dem Fest',
@@ -3801,15 +3821,15 @@ export const de: UiText = {
    */
   rsvp: {
     guest: {
-      title: 'Bist du dabei?',
-      deadline: (day: string) => `Bitte antworte bis zum ${day}.`,
+      title: 'Sind Sie dabei?',
+      deadline: (day: string) => `Bitte antworten Sie bis zum ${day}.`,
       yes: 'Ich komme',
       maybe: 'Vielleicht',
       no: 'Ich kann nicht',
-      nameLabel: 'Dein Vor- und Nachname',
-      namePlaceholder: 'Damit die Gastgeber dich erkennen',
-      howManyLabel: 'Wie viele seid ihr?',
-      howManyHint: (max: number) => `dich eingeschlossen, höchstens ${max}`,
+      nameLabel: 'Ihr Vor- und Nachname',
+      namePlaceholder: 'Damit die Gastgeber Sie erkennen',
+      howManyLabel: 'Wie viele sind Sie?',
+      howManyHint: (max: number) => `Sie eingeschlossen, höchstens ${max}`,
       adults: 'Erwachsene',
       people: 'Personen',
       kids: 'Kinder',
@@ -3825,21 +3845,21 @@ export const de: UiText = {
       save: 'Änderungen speichern',
       cancel: 'Abbrechen',
       notice:
-        'Deine Antwort sehen nur die Gastgeber. Sie wird spätestens zwei Monate nach der Feier gelöscht. Mit deinem Link kannst du sie ändern oder löschen.',
+        'Ihre Antwort sehen nur die Gastgeber. Sie wird spätestens zwei Monate nach der Feier gelöscht. Mit Ihrem Link können Sie sie ändern oder löschen.',
       showNameLabel: 'Meinen Vornamen anderen Gästen zeigen',
       noticeNames:
-        'Deine Antwort sehen die Gastgeber. Nur dein Vorname kann jeder Person gezeigt werden, die den Einladungslink hat, wenn du das Kästchen ankreuzt. Sie wird spätestens zwei Monate nach der Feier gelöscht. Mit deinem Link kannst du sie ändern oder löschen.',
+        'Ihre Antwort sehen die Gastgeber. Nur Ihr Vorname kann jeder Person gezeigt werden, die den Einladungslink hat, wenn Sie das Kästchen ankreuzen. Sie wird spätestens zwei Monate nach der Feier gelöscht. Mit Ihrem Link können Sie sie ändern oder löschen.',
       noticeCount:
-        'Deine Antwort sehen die Gastgeber. Die Zahl der Personen, die kommen, wird jeder Person gezeigt, die den Einladungslink hat. Sie wird spätestens zwei Monate nach der Feier gelöscht. Mit deinem Link kannst du sie ändern oder löschen.',
-      showNameShown: (first: string) => `Wird gezeigt: „${first}“ (das erste Wort deines Namens)`,
-      recapShowName: 'Dein Vorname wird den anderen Gästen gezeigt',
+        'Ihre Antwort sehen die Gastgeber. Die Zahl der Personen, die kommen, wird jeder Person gezeigt, die den Einladungslink hat. Sie wird spätestens zwei Monate nach der Feier gelöscht. Mit Ihrem Link können Sie sie ändern oder löschen.',
+      showNameShown: (first: string) => `Wird gezeigt: „${first}“ (das erste Wort Ihres Namens)`,
+      recapShowName: 'Ihr Vorname wird den anderen Gästen gezeigt',
       doneYes: (first: string) => `Notiert, ${first}`,
       doneMaybe: 'Notiert: vielleicht',
       doneNo: (first: string) => `Schade, ${first}`,
       maybeSub: 'Die Gastgeber zählen vor der Feier auf eine feste Antwort.',
       noSub:
-        'Die Gastgeber haben deine Antwort erhalten. Du kannst es dir anders überlegen, solange Antworten möglich sind.',
-      recapYes: 'Du kommst',
+        'Die Gastgeber haben Ihre Antwort erhalten. Sie können es sich anders überlegen, solange Antworten möglich sind.',
+      recapYes: 'Sie kommen',
       recapMaybe: 'Vielleicht',
       person: { one: 'Person', other: 'Personen' },
       child: { one: 'Kind', other: 'Kinder' },
@@ -3850,27 +3870,27 @@ export const de: UiText = {
       proofNames: (names: string) => `${names} kommen`,
       proofNamesAndOne: (names: string) => `${names} und 1 weitere Person kommen`,
       proofNamesAndMany: (names: string, others: number) => `${names} und ${others} weitere kommen`,
-      recapNo: 'Du kommst nicht',
+      recapNo: 'Sie kommen nicht',
       recapDiet: (diet: string) => `Ernährung: ${diet}`,
-      recapMessage: (message: string) => `Dein Wort: ${message}`,
+      recapMessage: (message: string) => `Ihr Wort: ${message}`,
       edit: 'Antwort ändern',
       delete: 'Antwort löschen',
       deleteAsk: 'Antwort löschen?',
       deleteSub:
-        'Die Gastgeber sehen sie dann nicht mehr. Du kannst erneut antworten, solange Antworten möglich sind.',
+        'Die Gastgeber sehen sie dann nicht mehr. Sie können erneut antworten, solange Antworten möglich sind.',
       deleteYes: 'Ja, löschen',
-      deleted: 'Deine Antwort ist gelöscht.',
-      linkTitle: 'Dein Link, um von einem anderen Gerät zu ändern',
+      deleted: 'Ihre Antwort ist gelöscht.',
+      linkTitle: 'Ihr Link, um von einem anderen Gerät zu ändern',
       linkHint:
-        'Behalte ihn, um von einem anderen Gerät zu ändern. Dieses Gerät merkt ihn sich selbst.',
+        'Bewahren Sie ihn auf, um von einem anderen Gerät zu ändern. Dieses Gerät merkt ihn sich selbst.',
       copy: 'Kopieren',
       copied: 'Link kopiert',
       closedTitle: 'Die Antworten sind geschlossen',
-      closedSub: 'Eine Änderung? Sag den Gastgebern direkt Bescheid.',
-      earlier: (summary: string) => `Du hattest geantwortet: ${summary}`,
+      closedSub: 'Eine Änderung? Sagen Sie den Gastgebern direkt Bescheid.',
+      earlier: (summary: string) => `Sie hatten geantwortet: ${summary}`,
       failed:
-        'Die Antwort konnte nicht gesendet werden. Prüfe deine Verbindung und versuche es erneut.',
-      busy: 'Gerade antworten viele Leute. Versuche es gleich noch einmal.',
+        'Die Antwort konnte nicht gesendet werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
+      busy: 'Gerade antworten viele Leute. Versuchen Sie es gleich noch einmal.',
       householdGreeting: (name: string) => `Hallo ${name}`,
       householdPlaces: (n: number) =>
         n === 1 ? 'Ein Platz für Sie reserviert' : `${n} Plätze für Sie reserviert`,
@@ -3887,7 +3907,7 @@ export const de: UiText = {
       householdGone:
         'Dieser Haushaltslink funktioniert nicht mehr. Bitten Sie die Gastgeber um einen neuen oder antworten Sie unten.',
       forgotten:
-        'Dieses Gerät findet deine Antwort nicht mehr: Sie wurde gelöscht oder der Link hat sich geändert.',
+        'Dieses Gerät findet Ihre Antwort nicht mehr: Sie wurde gelöscht oder der Link hat sich geändert.',
       companionsLabel: 'Vornamen derer, die mit Ihnen kommen',
       companionLabel: (n: number) => `Begleitung ${n}`,
       companionPlaceholder: 'Vorname',
@@ -3899,20 +3919,20 @@ export const de: UiText = {
       recapMeals: (meals: string) => `Menüs: ${meals}`,
       recapAnswer: (label: string, value: string) => `${label}: ${value}`,
       recapAsked: (question: string, value: string) => `${question} ${value}`,
-      momentsLabel: 'Bei welchen Programmpunkten bist du dabei?',
+      momentsLabel: 'Bei welchen Programmpunkten sind Sie dabei?',
       momentsHint: 'mindestens einer',
       recapMoments: (moments: string) => `Programmpunkte: ${moments}`,
-      momentsGone: 'Der gewählte Programmpunkt existiert nicht mehr: bitte wähle einen.',
+      momentsGone: 'Der gewählte Programmpunkt existiert nicht mehr: bitte wählen Sie einen.',
       fullTitle: 'Es ist voll',
       fullSub:
-        'Es ist kein Platz mehr frei. Du kannst dich auf die Warteliste setzen lassen: Die Gastgeber melden sich, wenn ein Platz frei wird.',
+        'Es ist kein Platz mehr frei. Sie können sich auf die Warteliste setzen lassen: Die Gastgeber melden sich, wenn ein Platz frei wird.',
       waitlistJoin: 'Auf die Warteliste',
-      doneWaitlist: 'Du stehst auf der Warteliste',
+      doneWaitlist: 'Sie stehen auf der Warteliste',
       waitlistSub:
-        'Die Gastgeber melden sich, wenn ein Platz frei wird. Du kannst deine Meinung ändern, solange Antworten möglich sind.',
+        'Die Gastgeber melden sich, wenn ein Platz frei wird. Sie können Ihre Meinung ändern, solange Antworten möglich sind.',
       recapWaitlist: 'Auf der Warteliste',
       limitedPlaces: 'Die Plätze sind begrenzt.',
-      stayWaitlist: 'Du bleibst auf der Warteliste, bis die Gastgeber dich nachrücken lassen.',
+      stayWaitlist: 'Sie bleiben auf der Warteliste, bis die Gastgeber Sie nachrücken lassen.',
       stayWaitlistChoice: 'Auf der Warteliste bleiben',
       trap: 'Dieses Feld leer lassen',
       tooLarge: 'Ihre Antwort ist zu lang zum Senden. Bitte kürzen Sie Ihre Texte.',
@@ -3926,12 +3946,12 @@ export const de: UiText = {
       stateOpen: 'Erfragt',
       stateClosed: 'Geschlossen',
       needsInvite:
-        'Speichere zuerst die Einladung (Titel und Datum): Antworten werden auf ihrer Seite erfragt.',
+        'Speichern Sie zuerst die Einladung (Titel und Datum): Antworten werden auf ihrer Seite erfragt.',
       askLabel: 'Um eine Antwort bitten',
-      askHint: 'Der Block „Bist du dabei?“ erscheint auf der Seite der Einladung.',
+      askHint: 'Der Block „Sind Sie dabei?“ erscheint auf der Seite der Einladung.',
       deadlineLabel: 'Frist',
       deadlineHint:
-        'Den Gästen angezeigt. Die Antworten bleiben bis zum Ende dieses Tages offen und schließen dann: ändere das Datum, um sie wieder zu öffnen.',
+        'Den Gästen angezeigt. Die Antworten bleiben bis zum Ende dieses Tages offen und schließen dann: ändern Sie das Datum, um sie wieder zu öffnen.',
       deadlineClear: 'Frist entfernen',
       closeAction: 'Antworten schließen',
       reopenAction: 'Antworten wieder öffnen',
@@ -3942,13 +3962,13 @@ export const de: UiText = {
       offNote: 'Die Gäste sehen die Karte ohne Antwortformular.',
       presetPartyNote: 'vielleicht, Personenzahl',
       presetWeddingNote: 'Menüs, Vornamen',
-      presetCustomNote: 'deine Wahl',
+      presetCustomNote: 'Ihre Wahl',
       essentialsTitle: 'Das Wichtigste',
       moreOptionsTitle: 'Weitere Optionen',
       groupMeals: 'Essen und Begleitung',
       groupPlaces: 'Plätze und Sichtbarkeit',
       groupAbsent: 'Nachricht der Abwesenden',
-      groupData: 'Deine Daten und die der Gäste',
+      groupData: 'Ihre Daten und die der Gäste',
       summaryCompanions: 'Vornamen',
       summaryMeals: (count: number) => `${count} Menüs`,
       summaryNone: 'nein',
@@ -3978,7 +3998,7 @@ export const de: UiText = {
       kidsHint: 'Nützlich für den Caterer und Kindermenüs.',
       dietLabel: 'Allergien und Ernährung',
       dietHint:
-        'Freier Text, freiwillig. Gesundheitsdaten: nur du siehst sie, sie werden mit den Antworten gelöscht.',
+        'Freier Text, freiwillig. Gesundheitsdaten: nur Sie sehen sie, sie werden mit den Antworten gelöscht.',
       saving: 'Wird gespeichert …',
       saved: 'Gespeichert',
       retry: 'Erneut versuchen',
@@ -3987,15 +4007,16 @@ export const de: UiText = {
       few: 'Name und Antwort genügen. Jedes weitere Feld kostet Antworten: Die Fragen kommen nach dem „Ja“, auf demselben Bildschirm.',
       noContactTitle: 'Keine Adresse, keine Nummer',
       noContact:
-        'EventSlide verschickt weder E-Mails noch SMS. Die Gäste behalten ihren privaten Link; du erinnerst mit deinen eigenen Apps.',
+        'EventSlide verschickt weder E-Mails noch SMS. Die Gäste behalten ihren privaten Link; Sie erinnern mit Ihren eigenen Apps.',
       erasedTitle: 'Nach der Feier gelöscht',
       erased:
-        'Die Antworten verschwinden 30 Tage nach dem Schließen des Abends oder 60 Tage nach seinem Beginn. Exportiere sie vorher.',
+        'Die Antworten verschwinden 30 Tage nach dem Schließen des Abends oder 60 Tage nach seinem Beginn. Exportieren Sie sie vorher.',
       previewName: 'Camille',
       archived: 'Das Event ist archiviert: Die Einstellungen können sich nicht mehr ändern.',
       openUntil: (day: string) => `Die Antworten sind bis einschließlich ${day} offen.`,
-      closedByDate: 'Durch die Frist geschlossen: ändere sie, um die Antworten wieder zu öffnen.',
-      reopenNeedsDate: 'Die Frist ist abgelaufen: ändere sie, um wieder öffnen zu können.',
+      closedByDate:
+        'Durch die Frist geschlossen: ändern Sie sie, um die Antworten wieder zu öffnen.',
+      reopenNeedsDate: 'Die Frist ist abgelaufen: ändern Sie sie, um wieder öffnen zu können.',
       stateFull: 'Voll',
       companionsLabel: 'Vornamen der Begleitung',
       companionsHint: 'Die Gäste tragen den Vornamen jeder Person ein, die mit ihnen kommt.',
@@ -4035,10 +4056,10 @@ export const de: UiText = {
       momentRemoveTitle: (label: string) => `Programmpunkt „${label}“ entfernen?`,
       momentRemoveBody: (count: number) =>
         count === 0
-          ? 'Keine Antwort hat diesen Programmpunkt gewählt. Um einen Namen zu korrigieren, benenne den Programmpunkt um, statt ihn zu entfernen.'
-          : `${count} ${count === 1 ? 'Antwort hat' : 'Antworten haben'} diesen Programmpunkt gewählt und verlieren diese Auswahl. Um einen Namen zu korrigieren, benenne den Programmpunkt um, statt ihn zu entfernen.`,
+          ? 'Keine Antwort hat diesen Programmpunkt gewählt. Um einen Namen zu korrigieren, benennen Sie den Programmpunkt um, statt ihn zu entfernen.'
+          : `${count} ${count === 1 ? 'Antwort hat' : 'Antworten haben'} diesen Programmpunkt gewählt und verlieren diese Auswahl. Um einen Namen zu korrigieren, benennen Sie den Programmpunkt um, statt ihn zu entfernen.`,
       momentRemoveUnknown:
-        'Bereits gegebene Antworten verlieren die Auswahl dieses Programmpunkts. Um einen Namen zu korrigieren, benenne den Programmpunkt um, statt ihn zu entfernen.',
+        'Bereits gegebene Antworten verlieren die Auswahl dieses Programmpunkts. Um einen Namen zu korrigieren, benennen Sie den Programmpunkt um, statt ihn zu entfernen.',
       momentRemoveYes: 'Programmpunkt entfernen',
       momentDayLabel: 'Tag',
       momentDaySame: 'Am Tag des Fests',
@@ -4105,13 +4126,13 @@ export const de: UiText = {
       loadFailed: 'Die Antworten konnten nicht geladen werden.',
       retry: 'Erneut versuchen',
       settings: 'Einstellungen',
-      reply: { one: 'Antwort', other: 'Antworten' },
-      person: { one: 'Person', other: 'Personen' },
-      adult: { one: 'Erwachsener', other: 'Erwachsene' },
-      child: { one: 'Kind', other: 'Kinder' },
-      expected: { one: 'Person erwartet', other: 'Personen erwartet' },
-      line: { one: 'Zeile', other: 'Zeilen' },
-      menuNew: { one: 'neue Antwort', other: 'neue Antworten' },
+      reply: { one: 'Antwort', other: 'Antworten', zero: 'Antworten' },
+      person: { one: 'Person', other: 'Personen', zero: 'Personen' },
+      adult: { one: 'Erwachsener', other: 'Erwachsene', zero: 'Erwachsene' },
+      child: { one: 'Kind', other: 'Kinder', zero: 'Kinder' },
+      expected: { one: 'Person erwartet', other: 'Personen erwartet', zero: 'Personen erwartet' },
+      line: { one: 'Zeile', other: 'Zeilen', zero: 'Zeilen' },
+      menuNew: { one: 'neue Antwort', other: 'neue Antworten', zero: 'neue Antworten' },
       deadlineSub: (d: string) => `Frist am ${d}`,
       closedSub: 'Antworten geschlossen',
       tilesLabel: 'Die Zahlen',
@@ -4153,9 +4174,9 @@ export const de: UiText = {
       noneHere: 'Hier ist keine Antwort.',
       emptyTitle: 'Noch keine Antwort',
       emptyBody:
-        'Die Antworten erscheinen hier, sobald deine Gäste antworten, ohne die Seite neu zu laden.',
+        'Die Antworten erscheinen hier, sobald Ihre Gäste antworten, ohne die Seite neu zu laden.',
       emptyOff:
-        'Du fragst noch keine Antworten ab. Schalte sie in den Einstellungen der Einladung ein.',
+        'Sie fragen noch keine Antworten ab. Schalten Sie sie in den Einstellungen der Einladung ein.',
       detailPeople: 'Personen',
       detailDiet: 'Ernährung',
       detailCompanions: 'Begleitung',
@@ -4165,7 +4186,7 @@ export const de: UiText = {
       detailMessage: 'Nachricht',
       detailReceived: 'Erhalten',
       sourceOpen: 'gemeinsamer Link',
-      sourceHost: 'von dir eingetragen',
+      sourceHost: 'von Ihnen eingetragen',
       sourceHousehold: 'Link des Haushalts',
       receivedVia: (d: string, s: string) => `${d} · ${s}`,
       edit: 'Bearbeiten',
@@ -4176,7 +4197,7 @@ export const de: UiText = {
       formAddTitle: 'Antwort hinzufügen',
       formEditTitle: 'Antwort bearbeiten',
       formHint:
-        'Das Formular des Gastes, von dir ausgefüllt: für eine Antwort per Telefon oder mündlich. Die Platzgrenzen gelten für dich nicht.',
+        'Das Formular des Gastes, von Ihnen ausgefüllt: für eine Antwort per Telefon oder mündlich. Die Platzgrenzen gelten für Sie nicht.',
       formName: 'Name',
       formAnswer: 'Antwort',
       formAdults: 'Erwachsene',
@@ -4212,7 +4233,7 @@ export const de: UiText = {
       catererMeals: 'Menüs',
       catererNoMeals: 'Noch kein Menü gewählt.',
       catererDiets: 'Ernährung und Allergien',
-      catererPrivate: 'Gesundheitsdaten: nur für dich sichtbar, nie auf der Seite der Gäste.',
+      catererPrivate: 'Gesundheitsdaten: nur für Sie sichtbar, nie auf der Seite der Gäste.',
       catererExport: 'Für den Caterer exportieren (CSV)',
       catererPrint: 'Liste drucken',
       printTitle: (event: string) => `Gäste, die kommen · ${event}`,
@@ -4240,7 +4261,7 @@ export const de: UiText = {
       waitlistOrderHint: 'Älteste zuerst: In dieser Reihenfolge befördern.',
       tileNoReply: 'Ohne Antwort',
       tileNoReplyDetail: (households: string, places: number) => `${households} · ${places} Plätze`,
-      household: { one: 'Haushalt', other: 'Haushalte' },
+      household: { one: 'Haushalt', other: 'Haushalte', zero: 'Haushalte' },
       guests: 'Gästeliste',
       detailHousehold: 'Haushalt',
       detailHouseholdNone: 'Kein Haushalt',
@@ -4356,36 +4377,106 @@ export const de: UiText = {
         deadline: string | null,
         link: string | null,
       ) =>
-        `Hallo ${name}, eine kleine Erinnerung: ${title}. Könnt ihr uns sagen, ob ihr kommt${deadline === null ? '' : ` (bis ${deadline})`}? Zwei Klicks genügen:${link === null ? '' : `\n${link}`}`,
+        `Hallo ${name}, eine kleine Erinnerung: ${title}. Können Sie uns sagen, ob Sie kommen${deadline === null ? '' : ` (bis ${deadline})`}? Zwei Klicks genügen:${link === null ? '' : `\n${link}`}`,
     },
   },
 
   /* The preparation checklist of a draft (spec 38). */
   preparation: {
-    title: 'Vorbereitung',
+    title: 'Den Abend vorbereiten',
+    eyebrowLate: 'Es ist so weit',
+    next: 'Nächster Schritt',
+    continue: 'Weiter',
+    seeAll: 'Ganze Vorbereitung ansehen',
+    otherSteps: 'Weitere Schritte',
+    why: {
+      schedule:
+        'Das Datum bestimmt alles Weitere: Einladungen, automatisches Öffnen und Schließen.',
+      appearance: 'Farben, Stimmung und Logo: was Ihre Gäste und der Saal sehen werden.',
+      moderation:
+        'Entscheiden Sie, ob Fotos erst über Sie laufen, bevor sie auf den Bildschirm kommen.',
+      invitations:
+        'Ort, Willkommenstext und Antworten online. Ihre Gäste erhalten die Einladung Wochen vorher.',
+      rsvps: 'Wissen, wer kommt, welche Ernährung, welche Menüs. Öffnet sich mit der Einladung.',
+      print: 'Der QR-Code für die Tische, druckfertig.',
+      rehearsal: 'Ein echtes Foto auf dem echten Weg, danach gelöscht.',
+      moderator: 'Jemand, der die Fotos freigibt, während Sie tanzen.',
+    },
+    from: (date: string) => `ab ${date}`,
+    partial: 'Wand offen · Foto fehlt noch',
+    daysUntil: (days: number) =>
+      days === 0 ? 'heute' : days === 1 ? 'morgen' : `in ${days} Tagen`,
+    firstEvent: {
+      hint: 'Drei Schritte, damit am Tag selbst alles bereit ist.',
+      essentials: 'Das Wichtigste: Datum, Aussehen und wer die Fotos zuerst sieht.',
+      invite: 'Einladen: die Einladung, dann die Antworten, einige Wochen vorher.',
+      dayOf: 'Der große Tag: Karten drucken, Generalprobe und Moderation, in der Woche davor.',
+    },
     count: (done: number, total: number) => `${done} von ${total}`,
     lines: {
-      appearance: 'Aussehen wählen',
-      moderation: 'Festlegen, wer die Fotos zuerst sieht',
-      print: 'QR-Code drucken',
-      wall: 'Die Wand auf einem Bildschirm öffnen',
-      test: 'Ein Testfoto senden',
-      moderator: 'Eine Moderatorin oder einen Moderator einladen',
+      schedule: 'Datum und Uhrzeit',
+      appearance: 'Aussehen',
+      moderation: 'Wer die Fotos zuerst sieht',
+      invitations: 'Einladungen',
+      rsvps: 'Antworten',
+      print: 'Karten und Plakat',
+      rehearsal: 'Generalprobe',
+      moderator: 'Moderation',
     },
+    pageIntro:
+      'Alles, was vor der Ankunft der Gäste zu tun ist. Die Liste hakt sich von selbst ab; sie sendet niemandem etwas.',
+    groups: {
+      essentials: 'Das Wichtigste',
+      invite: 'Einladen',
+      dayOf: 'Der große Tag',
+    },
+    groupNow: 'jetzt empfohlen',
+    groupDone: 'erledigt',
+    fold: 'Erledigtes einklappen',
+    unfold: 'Erledigtes ausklappen',
+    others: 'Weitere Seiten',
+    go: {
+      schedule: 'Datum wählen',
+      appearance: 'Aussehen wählen',
+      moderation: 'Einstellung wählen',
+      invitations: 'Einladung erstellen',
+      rsvps: 'Antworten ansehen',
+      print: 'Drucken',
+      rehearsal: 'Probe machen',
+      moderator: 'Einladen',
+    },
+    edit: 'Ändern',
+    resume: 'Fortsetzen',
+    chosen: {
+      appearance: (name: string) => `Stimmung ${name}`,
+      moderationManual: 'Sie geben jedes Foto frei, bevor es auf den Bildschirm kommt',
+      moderationAuto: 'Fotos kommen ohne Freigabe auf den Bildschirm',
+      invitationOn: 'Einladung aktiviert',
+      invitationDeclined: 'Keine Einladung für diese Veranstaltung',
+      rsvps: 'Gäste stehen auf der Liste oder haben geantwortet',
+      doneOn: (when: string) => `Erledigt am ${when}`,
+    },
+    chips: {
+      wallOpen: 'Wand offen',
+      wallNotYet: 'Wand noch nicht offen',
+      photoSeen: 'Testfoto an der Wand gesehen',
+      photoNotYet: 'Testfoto noch nicht gesehen',
+    },
+    undo: 'Auswahl rückgängig machen',
+    liveNote:
+      'Die Veranstaltung ist geöffnet: Die Liste ist nur zum Lesen und wird hier nicht mehr geändert.',
+    barTodo: (count: string, line: string) => `${count} · ${line}: offen`,
+    barDone: (count: string, line: string) => `${count} · ${line}: erledigt`,
+    barLabel: 'Dieser Schritt der Liste',
+    barNext: 'Danach:',
     optional: 'Optional',
-    todo: 'Offen',
     done: 'Erledigt',
-    doneOn: (when: string) => `Erledigt am ${when}`,
-    wallShownOn: (when: string) => `Wand angezeigt am ${when}`,
-    testShownOn: (when: string) => `Foto an der Wand angezeigt am ${when}`,
     loading: 'Checkliste wird geladen…',
     keepAppearance: 'Dieses Aussehen behalten',
     keepModeration: 'Diese Einstellung behalten',
-    hide: 'Liste ausblenden',
-    reopen: 'Vorbereitung wieder öffnen',
-    fold: 'Einklappen',
+    noInvitation: 'Keine Einladung',
     allReady: 'Für Ihren Abend ist alles bereit',
-    review: 'Liste ansehen',
+    review: 'Vorbereitung ansehen',
     remaining: (count: number) =>
       count === 1 ? 'Noch 1 Punkt zu prüfen' : `Noch ${count} Punkte zu prüfen`,
     testLink: 'Meine Feier testen',
@@ -4485,16 +4576,20 @@ export const de: UiText = {
       during: 'Was während der Feier passiert.',
       after: 'Was Sie von der Feier behalten.',
     },
+    /** Beside an entry whose line of the preparation is done (read out, never alone). */
+    prepared: 'erledigt',
     sections: {
       appearance: 'Erscheinungsbild',
       access: 'QR-Code und Link',
       print: 'Karten und Plakat',
+      rehearsal: 'Generalprobe',
       invitations: 'Einladungen',
       rsvps: 'Antworten',
       missions: 'Missionen',
       moderators: 'Moderatoren',
       moderation: 'Moderation',
       wall: 'Bildschirm im Saal',
+      remote: 'Fernbedienung für die Leinwand',
       announcements: 'Durchsagen',
       challenge: 'Foto-Challenge',
       guestbook: 'Gästebuch',
@@ -4513,12 +4608,14 @@ export const de: UiText = {
       appearance: 'Ambiente, Farbe und Logo',
       access: 'Code, Link und QR-Code zum Mitmachen',
       print: 'Der QR-Code für die Tische',
+      rehearsal: 'Ein echtes Foto, von Anfang bis Ende',
       invitations: 'Die Einladung und ihr Link',
       rsvps: 'Wer kommt, und wie viele',
       missions: 'Fotoideen zum Mitmachen',
       moderators: 'Zu mehreren moderieren',
       moderation: 'Was auf den Bildschirm kommt',
       wall: 'Auf dem Beamer öffnen',
+      remote: 'Pause, Foto im Rampenlicht, QR-Code',
       announcements: 'Eine Nachricht für den ganzen Saal',
       challenge: 'Eine Foto-Challenge auf Zeit',
       guestbook: 'Die Worte Ihrer Gäste',
@@ -4576,6 +4673,7 @@ export const de: UiText = {
     print: 'Tischkarten und Plakat',
     eventBook: 'Fotobuch',
     eventTest: 'Meine Feier testen',
+    eventRemote: 'Fernbedienung für die Leinwand',
     guestTest: 'Testfoto',
     join: 'Der Feier beitreten',
     upload: 'Fotos senden',
@@ -4630,6 +4728,73 @@ export const de: UiText = {
     siteAnnouncements: 'Ankündigungen an Gastgeber',
   },
   /* ==== Spec 39: remove what has just appeared, in one gesture. Keep additions inside this block. ==== */
+  /** The wall remote's page (spec 40): one column, a thumb, a room looking at the screen. */
+  wallRemote: {
+    title: 'Fernbedienung für die Leinwand',
+    notLive: 'Die Fernbedienung ist während der Feier da.',
+    loadFailed: 'Die Fernbedienung konnte nicht geladen werden.',
+    status: {
+      running: 'Die Wand läuft',
+      pausedSince: (time: string) => `Die Wand ist seit ${time} angehalten`,
+      paused: 'Die Wand ist angehalten',
+      featured: (author: string, left: string) =>
+        `Foto von ${author} auf der Leinwand · noch ${left}`,
+      /** The part of the line that does not tick: what a screen reader is told, once. */
+      featuredNow: (author: string) => `Foto von ${author} auf der Leinwand`,
+      featuredNowUnknown: 'Ein Foto ist auf der Leinwand',
+      featuredUnknown: (left: string) => `Ein Foto ist auf der Leinwand · noch ${left}`,
+      qrHidden: (time: string) => `QR-Karte ausgeblendet · kommt um ${time} zurück`,
+      qrHiddenUnknown: 'QR-Karte ausgeblendet',
+      /** How many walls are open now: zero is its own sentence (French counts it as singular). */
+      screens: (count: number) =>
+        count === 0
+          ? 'Keine Leinwand geöffnet: Die Fernbedienung steuert gerade nichts.'
+          : t.count(count, {
+              one: '1 Leinwand geöffnet',
+              other: `${t.number(count)} Leinwände geöffnet`,
+            }),
+    },
+    left: (seconds: number) => {
+      if (seconds < 60) return `${seconds} s`
+      const rest = seconds % 60
+      const minutes = Math.floor(seconds / 60)
+      return rest === 0 ? `${minutes} min` : `${minutes} min ${String(rest).padStart(2, '0')} s`
+    },
+    pause: 'Alle Bildschirme anhalten',
+    resume: 'Alle Bildschirme fortsetzen',
+    pauseHint:
+      'Die Wand bleibt angehalten, bis Sie sie fortsetzen. Durchsagen erscheinen trotzdem.',
+    featuredTitle: 'Ein Foto hervorheben',
+    featuredHint: 'Die zuletzt gezeigten Fotos der Wand. Antippen, dann die Dauer wählen.',
+    featuredEmpty: 'Noch ist kein Foto auf der Wand.',
+    featurePhoto: (author: string) => `Foto von ${author} auf die Leinwand bringen`,
+    sheetTitle: 'Dieses Foto auf die Leinwand bringen',
+    sheetBy: (author: string) => `Foto von ${author}`,
+    durationLegend: 'Wie lange',
+    duration15: '15 s',
+    duration30: '30 s',
+    duration60: '1 min',
+    durationUntilRemoved: 'bis ich es entferne',
+    putOnScreen: 'Auf die Leinwand',
+    cancel: 'Abbrechen',
+    clearFeatured: 'Nicht mehr hervorheben',
+    qrTitle: 'QR-Karte',
+    hideQr: 'QR-Karte ausblenden',
+    showQr: 'QR-Karte einblenden',
+    qrHint: 'Die Karte kommt nach 10 Minuten von selbst zurück.',
+    qrChallenge: 'Eine Challenge läuft: Die Karte bleibt sichtbar.',
+    qrSettingOff: 'Die QR-Karte ist in den Einstellungen ausgeblendet.',
+    qrSettingLink: 'Einstellungen öffnen',
+    announcementsTitle: 'Durchsagen',
+    announcementsNone: 'Gerade keine Durchsage.',
+    announcementCounting: (left: string) => `Countdown · noch ${left}`,
+    announcementShowing: (left: string) => `Auf der Leinwand · noch ${left}`,
+    cutAnnouncement: 'Durchsage beenden',
+    nextTitle: 'Als Nächstes',
+    launchNow: 'Jetzt starten',
+    launchBlocked: 'Eine Durchsage dieser Art ist schon auf der Leinwand.',
+    writeAnnouncement: 'Durchsage schreiben',
+  },
   removeFromScreen: {
     title: 'Vom Bildschirm entfernen',
     titleBeforeReveal: 'Vor der Enthüllung entfernen',
@@ -4661,5 +4826,21 @@ export const de: UiText = {
     wallRemoved: 'Foto entfernt · Z zum Rückgängigmachen',
     wallKeys:
       'X entfernt das Foto auf dem Bildschirm, Z macht das Entfernen 10 Sekunden lang rückgängig.',
+  },
+  /*
+   * The carton everywhere (spec 42, ADR 0024): the words of its eyebrows and the question of the
+   * guestbook, declared together so that the screens that wear it only read them. The Appareil
+   * jetable eyebrow is `reveal.title`, which the guest's surface reads as well.
+   */
+  carton: {
+    eyebrowWelcome: 'Willkommen',
+    eyebrowTonight: 'Heute Abend',
+    eyebrowShare: 'Teilen Sie Ihre Fotos',
+    scanPrompt: 'Scannen, knipsen, senden',
+    guestbookPrompt: (eventName: string) => `Ein paar Worte für ${eventName}?`,
+    sealReplied: 'Antwort gespeichert',
+    eyebrowThanks: 'Danke',
+    eyebrowAnnouncement: 'Ankündigung',
+    sealClosed: 'Abend beendet',
   },
 }

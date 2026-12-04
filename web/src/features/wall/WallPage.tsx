@@ -9,9 +9,11 @@ import { useRootGroundHue } from '../../design-system/useRootGroundHue'
 import { Button } from '../../design-system/components/Button'
 import { Dialog } from '../../design-system/components/Dialog'
 import { Spinner } from '../../design-system/components/Spinner'
+import { Medallion } from '../../design-system/components/Medallion'
+import { Ornament } from '../../design-system/components/Ornament'
 import { StatusIcon, type StatusTone } from '../../design-system/components/StatusIcon'
 import { VisuallyHidden } from '../../design-system/components/VisuallyHidden'
-import type { WallItemDto, WallLayout } from '../../lib/api/dto'
+import type { WallItemDto, WallLayout, WallMissionDto } from '../../lib/api/dto'
 import type { UiText } from '../../lib/i18n/translations'
 import { ApiError } from '../../lib/http'
 import { useAnnounceLocale } from '../../lib/i18n/deferredLocale'
@@ -29,6 +31,7 @@ import { WallMessage } from './components/WallMessage'
 import { WallChallenge } from './components/WallChallenge'
 import { WallAnnouncementBand } from './components/WallAnnouncementBand'
 import { WallAnnouncementCard } from './components/WallAnnouncementCard'
+import { WallFeaturedPhoto } from './components/WallFeaturedPhoto'
 import { WallAnnouncementPill } from './components/WallAnnouncementPill'
 import { WallTopCentre } from './components/WallTopCentre'
 import { NewPhotoSignal } from './components/NewPhotoSignal'
@@ -45,9 +48,13 @@ import { useWallSound } from './hooks/useWallSound'
 import { useOutageStage } from './hooks/useOutageStage'
 import { useSlideshow } from './hooks/useSlideshow'
 import { useWallGuestbook } from './hooks/useWallGuestbook'
+import { useMissionCarton } from './hooks/useMissionCarton'
+import { WallMissionCarton } from './components/WallMissionCarton'
 import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion'
 import { useWallAnnouncements } from './hooks/useWallAnnouncements'
 import { useWallPhase } from './hooks/useWallPhase'
+import { useWallRemote } from './hooks/useWallRemote'
+import { useWallRemoteResume } from './hooks/useWallRemoteResume'
 import { useTimingOverrides } from './hooks/useTimingOverrides'
 import { useWallOwner } from './hooks/useWallOwner'
 import { useWakeLock } from './hooks/useWakeLock'
@@ -63,6 +70,7 @@ export { QR_HIDDEN_MS } from './wallChrome'
 
 /** One frozen array, so an empty playlist keeps a stable identity between renders. */
 const NO_ITEMS: readonly WallItemDto[] = []
+const NO_MISSIONS: readonly WallMissionDto[] = []
 
 /**
  * What the `L` key walks through: every layout this build renders.
@@ -265,22 +273,34 @@ export function WallPage() {
   const budget = useFrameBudget()
 
   const items = wall?.items ?? NO_ITEMS
+  // `Date.now` is read only when the phase is asked for, never while rendering a value of its own.
+  const serverNow = useCallback(() => serverNowFrom(Date.now(), serverOffsetMs), [serverOffsetMs])
+  // The wall remote control (spec 40): what every screen obeys, judged on the server's clock.
+  const remote = useWallRemote(wall?.remote, serverNow)
+  const featuredItem =
+    remote.featured === null
+      ? null
+      : (items.find((item) => item.id === remote.featured?.photoId) ?? null)
+  const remoteResume = useWallRemoteResume(eventSlug, refresh)
   // The guestbook card is up while this is true, and the slideshow waits underneath it.
   const [cardUp, setCardUp] = useState(false)
+  // The same for a mission carton (the missions' place, 03/12).
+  const [cartonUp, setCartonUp] = useState(false)
   const slideshow = useSlideshow({
     items,
     intervalMs: wall?.slideIntervalMs ?? 0,
     loaded: wall !== null,
-    hold: cardUp,
+    // The guestbook card, and a featured photograph: the wall returns where it was when it ends.
+    hold: cardUp || cartonUp || featuredItem !== null,
     freshLane: wall?.freshLane !== false,
+    remotePaused: remote.paused,
   })
-  // Spec 39: `X` and `Z`, the owner's only (the handlers are absent for everybody else).
-  const removal = useWallRemoval(eventSlug, owner !== null, slideshow.current)
+  // Spec 39: `X` and `Z`, the owner's only (the handlers are absent for everybody else). While a photograph is
+  // featured it is the one the room sees, so it is the one `X` takes down (the slideshow is held under it).
+  const removal = useWallRemoval(eventSlug, owner !== null, featuredItem ?? slideshow.current)
   // The mixed wall (spec 09): which half the room is on, from the server's clock. One slideshow
   // cursor serves both halves; the phase never touches it (rule 7).
   const reducedMotion = usePrefersReducedMotion()
-  // `Date.now` is read only when the phase is asked for, never while rendering a value of its own.
-  const serverNow = useCallback(() => serverNowFrom(Date.now(), serverOffsetMs), [serverOffsetMs])
   const phaseView = useWallPhase({
     mixed: wall?.mixed,
     now: serverNow,
@@ -302,6 +322,20 @@ export function WallPage() {
   // Adjusted while rendering, not in an effect: the slideshow above needs the answer of the hook
   // below it, and an effect would let one photograph go by under a card that just appeared.
   if (cardUp !== (guestbookMessage !== null)) setCardUp(guestbookMessage !== null)
+  // Every sixth photograph, one of the host's prompts full frame. Only while the room can still send
+  // photographs and has some on screen (the panel's own rule), and never over another card.
+  const missionCarton = useMissionCarton(
+    wall?.acceptsGuests !== false && items.length > 0
+      ? (wall?.missions ?? NO_MISSIONS)
+      : NO_MISSIONS,
+    slideshow.automaticChanges,
+    wall?.challenge?.state === 'running' ||
+      announcementLayers.active ||
+      guestbookMessage !== null ||
+      featuredItem !== null,
+  )
+  const shownCarton = guestbookMessage === null ? missionCarton.carton : null
+  if (cartonUp !== (shownCarton !== null)) setCartonUp(shownCarton !== null)
 
   /**
    * Four sources, in the order a room means them: the key somebody just pressed, then
@@ -336,7 +370,7 @@ export function WallPage() {
   // `R` is listed only for the owner, who is the only one it does anything for (spec 13, rule 13).
   const shortcutsHelp = `${text.wall.shortcutsHint} ${layoutOrderHint(text)} ${text.wall.soundShortcutHint} ${text.wall.leaveHint}${
     owner === null ? '' : ` ${text.wall.panel.openHint} ${text.removeFromScreen.wallKeys}`
-  }${wall?.mixed == null ? '' : ` ${text.wall.mixedHint}`}`
+  }${wall?.mixed == null ? '' : ` ${text.wall.mixedHint}`}${remote.paused ? ` ${text.wall.panel.remotePausedHint}` : ''}`
 
   /**
    * What the room is looking at, named on the wall element itself.
@@ -389,7 +423,18 @@ export function WallPage() {
     toggleQr,
     qrHidden,
     leaveChallenge,
-  } = useWallChrome(wall, items.length, cornerCard, announcementLayers.band !== null)
+  } = useWallChrome(
+    wall,
+    items.length,
+    cornerCard,
+    announcementLayers.band !== null,
+    remote.qrHidden,
+  )
+  // A corner card in front of a full-frame card would cover it at 720p (review of 03/12): it steps aside
+  // for the few seconds a guestbook message or a mission carton is up.
+  const guestbookCardUp = guestbookMessage !== null && items.length > 0
+  const cornerCardShown =
+    showsCorner && invitation !== null && shownCarton === null && !guestbookCardUp
   // Decision 11-4: while the banner is up the counter is hidden and the new-photo signal is held
   // (its arrivals wait in the reserve and are announced together afterwards).
   const { hold: holdSignal } = newPhotoSignal
@@ -426,10 +471,11 @@ export function WallPage() {
   )
 
   useWallKeyboard({
-    onTogglePause: () => (slideshow.paused ? slideshow.resume() : slideshow.pause()),
+    onTogglePause: () => (slideshow.locallyPaused ? slideshow.resume() : slideshow.pause()),
     onStep: (step) => {
       // An arrow leaves a card for the photograph under it, then steps: photographs only.
       dismissGuestbook()
+      missionCarton.dismiss()
       slideshow.advance(step)
     },
     onToggleFullscreen: toggleFullscreen,
@@ -475,6 +521,26 @@ export function WallPage() {
    */
   const missions = wall?.missions ?? []
   const showsMissions = acceptsGuests && items.length > 0 && missions.length > 0
+
+  /**
+   * Where the prompts go (the missions' place, 03/12): every layout that draws the invitation in a
+   * place of its own carries them in it, one at a time, so no prompt covers a photograph. The
+   * corner panel remains for the spotlight, and for any wall whose invitation is not on screen
+   * (put away with `Q`, or switched off by the host), which would otherwise lose them.
+   */
+  const layoutInvite =
+    showsOverlay && !cornerCard && invitation !== null
+      ? { join: invitation, onDismiss: hideQr, missions: showsMissions ? missions : [] }
+      : null
+  const missionsInInvite = showsMissions && layoutInvite !== null
+  const showsMissionPanel = showsMissions && !missionsInInvite
+  /**
+   * The spotlight keeps no invitation slot of its own, so its prompts get a column: the start side
+   * of the screen, top to bottom, with the photograph moved over to the rest (`WallPage.module.css`).
+   * A corner card at the start joins it rather than sitting on it.
+   */
+  const missionColumn = showsMissionPanel && cornerCard
+  const startCard = showsCorner && invitation !== null && placement.endsWith('start')
 
   /**
    * The event's own look, worn by the element that renders it (roadmap 2.2).
@@ -527,6 +593,8 @@ export function WallPage() {
       // Which corner, only when it is not the bottom end the wall always used (spec 14): the
       // reservation follows the side, the caption makes way for a bottom-start card.
       data-wall-join-corner={showsCorner && placement !== 'bottom-end' ? placement : undefined}
+      // The spotlight's mission column: the photograph, the caption and the controls start after it.
+      data-wall-missions={missionColumn ? 'column' : undefined}
       // The arrow is taken off the photo after a few idle seconds (MUR-2), and is back at the
       // first movement. An attribute, so the rule that hides it is one selector in CSS.
       data-idle={cursorIdle ? 'true' : undefined}
@@ -557,17 +625,19 @@ export function WallPage() {
                 no button, and a promise. The server answers 404 for a draft, an archive and a
                 slug that does not exist alike, so this says nothing about which one it is.
               */}
-              <StatusIcon
-                tone={notServed ? 'neutral' : 'danger'}
-                className={cx(styles['failureIcon'], notServed && styles['calmIcon'])}
-              />
-              <h1 className={styles['failureTitle']}>
+              {notServed ? (
+                <Medallion icon="clock" />
+              ) : (
+                <StatusIcon tone="danger" className={styles['failureIcon']} />
+              )}
+              <h1 className={cx(styles['failureTitle'], notServed && styles['cartonTitle'])}>
                 {notServed
                   ? text.wall.notServedTitle
                   : error instanceof ApiError
                     ? messageForCode(error.code, text)
                     : text.wall.errorTitle}
               </h1>
+              {notServed ? <Ornament /> : null}
               <p className={styles['failureHint']}>
                 {notServed ? text.wall.notServedHint : text.wall.errorHint}
               </p>
@@ -585,6 +655,7 @@ export function WallPage() {
       ) : items.length === 0 ? (
         <WallEmptyState
           eventName={wall.event.name}
+          startsAt={wall.event.startsAt ?? null}
           join={join}
           acceptsGuests={acceptsGuests}
           welcomeMessage={wall.brand?.welcomeMessage ?? null}
@@ -617,18 +688,29 @@ export function WallPage() {
                 tilt={wall.tilt !== false}
                 showTime={wall.showTime === true}
                 // Every layout but the spotlight draws the invitation in a place of its own.
-                invite={
-                  showsOverlay && !cornerCard && invitation !== null
-                    ? { join: invitation, onDismiss: hideQr }
-                    : null
-                }
+                invite={layoutInvite}
               />
             </FilmLookContext.Provider>
           </WallMediaFailureContext.Provider>
         </WallScene>
       )}
 
-      {showsMissions && !stackStart ? <WallMissions missions={missions} /> : null}
+      {showsMissionPanel && !missionColumn && !stackStart ? (
+        <WallMissions missions={missions} />
+      ) : null}
+      {missionColumn ? (
+        <div className={styles['missionColumn']} data-testid="wall-mission-column">
+          {startCard && placement === 'top-start' && invitation !== null ? (
+            <WallOverlay join={invitation} placement={placement} stacked onDismiss={hideQr} />
+          ) : null}
+          <WallMissions missions={missions} stacked />
+          {startCard && placement === 'bottom-start' && invitation !== null ? (
+            <div className={styles['missionColumnFoot']}>
+              <WallOverlay join={invitation} placement={placement} stacked onDismiss={hideQr} />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {/*
         The top-centre column (spec 21, rule 19): whichever of the challenge banner, the
@@ -669,8 +751,9 @@ export function WallPage() {
         }
       />
 
-      {guestbookMessage !== null && items.length > 0 ? (
-        <WallMessage message={guestbookMessage} />
+      {guestbookCardUp ? <WallMessage message={guestbookMessage} /> : null}
+      {shownCarton !== null ? (
+        <WallMissionCarton carton={shownCarton} code={invitation?.code ?? null} />
       ) : null}
 
       {/* Spec 11: only a host-enabled signal ever produces a bubble. */}
@@ -682,20 +765,24 @@ export function WallPage() {
         onActivate={wallSound.activate}
       />
 
-      {showsCorner && invitation !== null && !stackStart && !stackEnd ? (
+      {cornerCardShown &&
+      invitation !== null &&
+      !stackStart &&
+      !stackEnd &&
+      !(missionColumn && startCard) ? (
         <WallOverlay join={invitation} placement={placement} onDismiss={hideQr} />
       ) : null}
-      {stackStart ? (
+      {stackStart && !missionColumn ? (
         <div className={cx(styles['cornerStack'], styles['cornerStart'])}>
-          {showsCorner && invitation !== null ? (
+          {cornerCardShown && invitation !== null ? (
             <WallOverlay join={invitation} placement={placement} stacked onDismiss={hideQr} />
           ) : null}
-          {showsMissions ? <WallMissions missions={missions} stacked /> : null}
+          {showsMissionPanel ? <WallMissions missions={missions} stacked /> : null}
         </div>
       ) : null}
       {stackEnd ? (
         <div className={cx(styles['cornerStack'], styles['cornerEnd'])}>
-          {showsCorner && invitation !== null ? (
+          {cornerCardShown && invitation !== null ? (
             <WallOverlay join={invitation} placement={placement} stacked onDismiss={hideQr} />
           ) : null}
           {noticesRegion}
@@ -703,6 +790,21 @@ export function WallPage() {
       ) : null}
 
       <ReactionBurst pulse={reactionPulse} />
+
+      {/*
+        Spec 40: the photograph a host put in front of the whole room, over the layouts and the corner
+        chrome and under the announcement card below, which a promise made at a time beats. Mounted only
+        while the server's clock says the featuring runs, so its end is the layer leaving.
+      */}
+      {featuredItem === null ? null : (
+        <FilmLookContext.Provider value={wall?.reveal?.film === true}>
+          <WallFeaturedPhoto
+            key={featuredItem.id}
+            item={featuredItem}
+            showTime={wall?.showTime === true}
+          />
+        </FilmLookContext.Provider>
+      )}
 
       {/* Spec 21: in front of everything, the invitation card included: a promise made at a time. */}
       {announcementLayers.card !== null ? (
@@ -722,8 +824,21 @@ export function WallPage() {
           onClosePanel={closePanel}
           openerRef={panelOpener}
           screen={{
-            paused: slideshow.paused,
-            onTogglePause: () => (slideshow.paused ? slideshow.resume() : slideshow.pause()),
+            // This screen’s own pause: the button and Space write it, the remote’s has its own line.
+            paused: slideshow.locallyPaused,
+            onTogglePause: () => (slideshow.locallyPaused ? slideshow.resume() : slideshow.pause()),
+            remotePause: remote.paused
+              ? {
+                  onResume: remoteResume.resume,
+                  pending: remoteResume.pending,
+                  failure:
+                    remoteResume.failure === null
+                      ? null
+                      : remoteResume.failure instanceof ApiError
+                        ? messageForCode(remoteResume.failure.code, text)
+                        : text.wall.panel.saveFailed,
+                }
+              : null,
             onToggleFullscreen: toggleFullscreen,
             layoutName: text.wall.layoutNames[layout ?? wall.layout],
             onCycleLayout: () =>
@@ -758,6 +873,18 @@ export function WallPage() {
         description={awake ? shortcutsHelp : `${shortcutsHelp} ${text.wall.keepAwakeHint}`}
         onClose={closeHelp}
       >
+        {remote.paused && owner !== null ? (
+          <Button size="sm" onClick={remoteResume.resume} disabled={remoteResume.pending}>
+            {text.wall.panel.resumeAll}
+          </Button>
+        ) : null}
+        {remote.paused && owner !== null && remoteResume.failure !== null ? (
+          <p role="alert">
+            {remoteResume.failure instanceof ApiError
+              ? messageForCode(remoteResume.failure.code, text)
+              : text.wall.panel.saveFailed}
+          </p>
+        ) : null}
         {/* The way in for a projector nobody is signed in on: in the help only, never a floating button. */}
         {owner === null ? (
           <Link to="/login" state={{ from: `/e/${encodeURIComponent(eventSlug)}/display` }}>

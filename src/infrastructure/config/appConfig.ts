@@ -378,6 +378,8 @@ export interface AppConfig {
     readonly rateLimitPerHour: number
     /** `SIGNUP_NOTIFY_EMAIL`: where the operator is told, or `null`. */
     readonly notifyEmail: string | null
+    /** `SIGNUP_DISK_HEADROOM_CLIENTS`: how many clients the disk guard of mode `open` keeps room for. */
+    readonly diskHeadroomClients: number
   }
 
   /**

@@ -51,33 +51,49 @@ export const hourLabel = (at: Date, lang: Locale, timeZone: string): string => {
   }).format(at)
 }
 
+/**
+ * The first of the month is « 1er » in French, never « 1 »: "vendredi 1 janvier" becomes
+ * "vendredi 1er janvier". Only the day in front of a month's name is touched, so « 1 h » stays.
+ */
+export const withFrenchFirst = (label: string, lang: string): string =>
+  lang === 'fr' ? label.replace(/(^|\s)1(?=\s\p{L})/u, '$11er') : label
+
 /** "samedi 13 décembre 2026": lower case, the page capitalises it where it starts a line. */
 export const dayLabel = (at: Date, lang: Locale, timeZone: string): string =>
-  new Intl.DateTimeFormat(lang, {
-    timeZone,
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(at)
+  withFrenchFirst(
+    new Intl.DateTimeFormat(lang, {
+      timeZone,
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(at),
+    lang,
+  )
 
 /** "11 déc. 2027": the month in letters in every language, so no reader can take 12/11 for the 11th of December. */
 export const shortDayLabel = (at: Date, lang: Locale, timeZone: string): string =>
-  new Intl.DateTimeFormat(lang, {
-    timeZone,
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(at)
+  withFrenchFirst(
+    new Intl.DateTimeFormat(lang, {
+      timeZone,
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(at),
+    lang,
+  )
 
 /** "samedi 12 décembre": the day without its year, for the top of a story. */
 export const dayMonthLabel = (at: Date, lang: Locale, timeZone: string): string =>
-  new Intl.DateTimeFormat(lang, {
-    timeZone,
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  }).format(at)
+  withFrenchFirst(
+    new Intl.DateTimeFormat(lang, {
+      timeZone,
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    }).format(at),
+    lang,
+  )
 
 const weekdayLabel = (at: Date, lang: Locale, timeZone: string): string =>
   new Intl.DateTimeFormat(lang, { timeZone, weekday: 'long' }).format(at)

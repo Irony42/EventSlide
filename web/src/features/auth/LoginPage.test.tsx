@@ -1,3 +1,4 @@
+import { DEFAULT_EVENT_THEME } from '../../design-system/eventTheme'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -65,6 +66,24 @@ describe('LoginPage', () => {
 
     expect(api.login).toHaveBeenCalledWith('organisation@example.com', 'un-mot-de-passe-long')
     expect(await screen.findByText(DASHBOARD)).toBeVisible()
+  })
+
+  it('says an empty box is empty, without asking the server', async () => {
+    const api = fakeApi()
+    renderLogin(api)
+
+    await userEvent.click(screen.getByRole('button', { name: fr.auth.submit }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(fr.auth.credentialsMissing)
+
+    await userEvent.type(screen.getByLabelText(fr.auth.email), 'organisation@example.com')
+    await userEvent.click(screen.getByRole('button', { name: fr.auth.submit }))
+    expect(screen.getByRole('alert')).toHaveTextContent(fr.auth.credentialsMissing)
+    expect(api.login).not.toHaveBeenCalled()
+
+    await userEvent.type(screen.getByLabelText(fr.auth.password), 'un-mot-de-passe-long')
+    await userEvent.click(screen.getByRole('button', { name: fr.auth.submit }))
+    expect(api.login).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText(fr.auth.credentialsMissing)).toBeNull()
   })
 
   it('offers a password manager the fields it needs', async () => {
@@ -252,7 +271,14 @@ describe("LoginPage: 'Mot de passe oublié ?'", () => {
     fakeApi({
       about: vi.fn(async () =>
         anAbout({
-          features: { siteAdmin: false, forgotPassword: canMail, hostMail: false, signup: 'off' },
+          features: {
+            siteAdmin: false,
+            forgotPassword: canMail,
+            hostMail: false,
+            signup: 'off',
+            customSlugs: true,
+            slugSuffix: 'none',
+          },
         }),
       ),
     })
@@ -328,6 +354,7 @@ const summary = (slug: string): EventSummaryDto => ({
   guestCount: 0,
   usedBytes: 0,
   createdAt: '2026-06-20T21:04:11.031Z',
+  theme: DEFAULT_EVENT_THEME,
   // The landing reads the role from the event itself (`GET /api/events/:slug`), not from the list.
   role: 'owner',
 })
@@ -361,7 +388,14 @@ describe('LoginPage: where the host lands', () => {
   const aboutWithConsole = () =>
     vi.fn(async () =>
       anAbout({
-        features: { siteAdmin: true, forgotPassword: false, hostMail: false, signup: 'off' },
+        features: {
+          siteAdmin: true,
+          forgotPassword: false,
+          hostMail: false,
+          signup: 'off',
+          customSlugs: true,
+          slugSuffix: 'none',
+        },
       }),
     )
 
@@ -543,7 +577,16 @@ describe('LoginPage: the small ways out (H16)', () => {
   const mailAbout = (forgotPassword: boolean) =>
     fakeApi({
       about: vi.fn(async () =>
-        anAbout({ features: { siteAdmin: false, forgotPassword, hostMail: false, signup: 'off' } }),
+        anAbout({
+          features: {
+            siteAdmin: false,
+            forgotPassword,
+            hostMail: false,
+            signup: 'off',
+            customSlugs: true,
+            slugSuffix: 'none',
+          },
+        }),
       ),
     })
 
@@ -663,7 +706,14 @@ describe('LoginPage: the landing of a session that is still good (H13), on the d
         session: operator(),
         about: vi.fn(async () =>
           anAbout({
-            features: { siteAdmin: true, forgotPassword: false, hostMail: false, signup: 'off' },
+            features: {
+              siteAdmin: true,
+              forgotPassword: false,
+              hostMail: false,
+              signup: 'off',
+              customSlugs: true,
+              slugSuffix: 'none',
+            },
           }),
         ),
       }),
@@ -727,7 +777,16 @@ describe('LoginPage: « Pas encore de compte ? Créer un compte »', () => {
   const withSignup = (signup: 'off' | 'review' | 'open') =>
     fakeApi({
       about: vi.fn(async () =>
-        anAbout({ features: { siteAdmin: false, forgotPassword: false, hostMail: false, signup } }),
+        anAbout({
+          features: {
+            siteAdmin: false,
+            forgotPassword: false,
+            hostMail: false,
+            signup,
+            customSlugs: true,
+            slugSuffix: 'none',
+          },
+        }),
       ),
     })
 

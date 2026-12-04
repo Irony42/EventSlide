@@ -32,6 +32,15 @@
   min-width: 0;
 }
 
+/* The batch has arrived: the seal and the sentence are as wide as the sentence is, and never wider than
+   the row. Short ("7 photos envoyées") the buttons stay beside it, one line for the pinned pane; long
+   ("Ces 2 photos étaient déjà là" on a small phone, German) they no longer fit, wrap under it, and the
+   sentence keeps the whole row instead of being squeezed to a word a line. */
+.liveDone {
+  flex: 1 0 auto;
+  max-inline-size: 100%;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -44,6 +53,7 @@
   max-inline-size: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .list {
@@ -114,7 +124,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  flex: 1 1 var(--tile-min-width);
+  /* A small basis: thumbnail, state and cross fit one row on the narrowest phone (320), and the row
+     still wraps at a larger text size, where the state no longer fits beside the thumbnail. */
+  flex: 1 1 var(--space-10);
   min-width: 0;
 }
 
@@ -175,4 +187,36 @@
 .fold {
   margin-block: calc(var(--space-3) * -1) calc(var(--space-2) * -1);
   margin-inline-start: auto;
+  /* At the top whatever the line beside it: the control must not move when the line grows a seal. */
+  align-self: flex-start;
+}
+
+/* The batch has arrived: a seal and the line, side by side so the pinned pane stays short. The line
+   reads the width of the head (`cqi` is not used: the face and a fixed token are enough here). */
+.done {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.doneLine {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--font-carton);
+  font-size: var(--text-xl);
+  font-weight: var(--font-carton-weight);
+  font-synthesis: none;
+  line-height: var(--leading-snug);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+/* A short phone: a smaller thumbnail, so a row of the queue is not a fifth of the pinned pane. */
+@media (max-height: 40rem) {
+  .thumb {
+    inline-size: var(--space-8);
+    block-size: var(--space-8);
+  }
 }

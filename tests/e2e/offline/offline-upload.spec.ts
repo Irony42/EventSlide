@@ -103,7 +103,9 @@ test('a photo outlives the tab that picked it @offline', async ({ app, surfaces 
 
   // And then it goes, without the guest touching anything.
   await expect(guest.getByTestId('offline-notice')).toBeHidden({ timeout: 20_000 })
-  await expect(guest.getByText('En attente de validation')).toBeVisible({ timeout: 15_000 })
+  await expect(guest.getByRole('img', { name: 'En attente de validation' })).toBeVisible({
+    timeout: 15_000,
+  })
 })
 
 test('the kill switch takes the worker off the phone and sends the photos it was holding @offline', async ({

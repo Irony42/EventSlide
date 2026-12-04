@@ -240,7 +240,7 @@ interface SettingsSectionsProps {
  */
 function SettingsSections({ event, error, reload, replace }: SettingsSectionsProps) {
   const t = useTranslations()
-  // A date is read differently in each of the five: 20/06/26 and 6/20/26 are the same
+  // A date is read differently in each of the seven: 20/06/26 and 6/20/26 are the same
   // instant and opposite readings, and this page is where a host confirms a schedule.
   const { locale } = useLocale()
   const location = useLocation()

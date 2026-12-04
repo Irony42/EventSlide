@@ -54,7 +54,7 @@ import type {
  *
  * The ternaries this replaces were the English rule: `count === 1 ? singular : plural`
  * puts zero in the plural, and French puts zero in the singular — so every counted
- * phrase in this file read "0 photos" where French wants "0 photo". Each of the five
+ * phrase in this file read "0 photos" where French wants "0 photo". Each of the seven
  * tables holds its own set of formatters and the phrases read identically across them.
  */
 const t = formattersFor('fr')
@@ -105,7 +105,7 @@ export const fr = {
     logoAlt: (eventName: string) => `Logo de ${eventName}`,
     anonymous: 'Rester anonyme',
     /* Navigation pass, batch A: leaving a wrong event, a code that opens nothing, the way to the organiser area. */
-    notYourEvening: 'Ce n’est pas votre soirée ?',
+    notYourEvening: 'Ce n’est pas votre soirée ?',
     notOpenHint:
       'Si vous avez scanné un QR code, la soirée n’est peut-être pas encore ouverte, ou elle est déjà terminée. Réessayez dans un moment, ou demandez à l’organisateur.',
     organiserLink: 'Espace organisateur',
@@ -116,7 +116,7 @@ export const fr = {
     addPhotos: 'Ajouter des photos',
     takePhoto: 'Prendre une photo',
     captionLabel: 'Légende',
-    captionHint: (max: number) => `${t.number(max)} caractères maximum. Facultatif.`,
+    captionHint: (max: number) => `${t.number(max)} caractères maximum.`,
     send: 'Envoyer',
     sendCount: (count: number) =>
       t.count(count, {
@@ -128,8 +128,8 @@ export const fr = {
     openPane: 'Envoyer une photo',
     openPaneReady: (count: number) =>
       t.count(count, {
-        one: 'Rouvrir le volet : 1 photo prête',
-        other: `Rouvrir le volet : ${t.number(count)} photos prêtes`,
+        one: 'Rouvrir le volet : 1 photo prête',
+        other: `Rouvrir le volet\u00a0: ${t.number(count)} photos prêtes`,
       }),
     itemPending: 'Prête',
     itemUploading: 'Envoi en cours',
@@ -144,11 +144,11 @@ export const fr = {
     statusRejected: 'Non retenue',
     statusHidden: 'Retirée de l’écran',
     deleteOwn: 'Supprimer',
-    deleteOwnConfirm: 'Supprimer cette photo ? Cette action est définitive.',
+    deleteOwnConfirm: 'Supprimer cette photo ? Cette action est définitive.',
     eraseOpen: 'Supprimer tout ce que j’ai envoyé',
-    eraseTitle: 'Tout supprimer ?',
+    eraseTitle: 'Tout supprimer ?',
     eraseBody:
-      'Vos photos, vos vidéos, vos légendes, vos réactions et votre prénom seront effacés de la soirée : de l’écran, de l’album et de la liste de l’organisateur. C’est définitif.',
+      'Vos photos, vos vidéos, vos légendes, vos réactions et votre prénom seront effacés de la soirée : de l’écran, de l’album et de la liste de l’organisateur. C’est définitif.',
     eraseLimits:
       'Une copie déjà enregistrée par l’organisateur, par un autre invité ou par quelqu’un qui a fait une capture, ne peut pas être reprise.',
     eraseConfirm: 'Oui, tout supprimer',
@@ -157,11 +157,9 @@ export const fr = {
     eraseDoneTitle: 'C’est fait',
     eraseDone:
       'Tout ce que vous aviez envoyé a été supprimé de la soirée. Vous n’êtes plus rattaché à cette soirée sur ce téléphone.',
-    eraseLostAccess:
-      'Vous avez changé de téléphone ou perdu l’accès ? Demandez à l’organisateur de supprimer vos photos : il peut le faire depuis son espace.',
     revokedTitle: 'Votre accès a été retiré',
     revokedBody:
-      'L’organisateur a retiré votre accès : vous ne pouvez plus envoyer de photos. Vous pouvez encore effacer tout ce que vous avez envoyé.',
+      'L’organisateur a retiré votre accès : vous ne pouvez plus envoyer de photos. Vous pouvez encore effacer tout ce que vous avez envoyé.',
 
     /* ---------- guest surface: features/join + features/guest-upload ---------- */
 
@@ -218,7 +216,7 @@ export const fr = {
     mineFailed: 'La liste de vos envois n’a pas pu être mise à jour. Réessayez.',
     mineAlt: 'Votre photo',
     /* "Levez les yeux" (UX review 2026-10-30): a photo of the guest's goes from waiting to on the wall. */
-    photoDeveloped: 'Validée ! Elle passe à l’écran dans un instant : levez les yeux.',
+    photoDeveloped: 'Validée ! Elle passe à l’écran dans un instant : levez les yeux.',
     photoDevelopedAway: 'Passée à l’écran.',
     deleteOwnNumbered: (position: number) => `Supprimer la photo ${position}`,
     notJoinedTitle: 'Rejoignez la soirée pour envoyer vos photos',
@@ -245,7 +243,7 @@ export const fr = {
     missionDone: 'Fait',
     /** A once-for-the-evening prompt somebody else already answered. */
     missionDoneByRoom: 'Déjà photographiée',
-    missionFor: (prompt: string) => `Ces photos compteront pour « ${prompt} ».`,
+    missionFor: (prompt: string) => `Ces photos compteront pour «\u00a0${prompt}\u00a0».`,
 
     /* ---- Added by the offline outbox. Keep additions inside this block. ---- */
 
@@ -284,8 +282,8 @@ export const fr = {
     /** Before the guest presses « Envoyer »: nothing has left the phone yet, and the line must not read like an upload that stalled. */
     queueReady: (count: number) =>
       t.count(count, {
-        one: 'Une photo prête : appuyez sur Envoyer.',
-        other: `${t.number(count)} photos prêtes : appuyez sur Envoyer.`,
+        one: 'Une photo prête : appuyez sur Envoyer.',
+        other: `${t.number(count)} photos prêtes\u00a0: appuyez sur Envoyer.`,
       }),
     /** Stands where « Voir les photos de la soirée » is while photos are on their way: leaving would cancel them. */
     leaveWaitCount: (done: number, total: number) =>
@@ -295,10 +293,10 @@ export const fr = {
     endedTitle: 'C’est fini pour ce soir.',
     endedThanks: (count: number) =>
       t.count(count, {
-        one: 'Merci pour votre photo !',
-        other: `Merci pour vos ${t.number(count)} photos !`,
+        one: 'Merci pour votre photo !',
+        other: `Merci pour vos ${t.number(count)} photos\u00a0!`,
       }),
-    endedThanksNone: 'Merci d’avoir été des nôtres !',
+    endedThanksNone: 'Merci d’avoir été des nôtres !',
     endedAlbum: 'Les organisateurs partageront l’album.',
 
     /* ---- Added by the installable app (roadmap 1.2). ---- */
@@ -317,7 +315,7 @@ export const fr = {
      * iPhone and at the top on an iPad, and the property this browser was recognised by
      * cannot tell the two apart. Naming the wrong corner is worse than naming none.
      */
-    installIosHint: 'Ouvrez le menu Partager, puis choisissez « Sur l’écran d’accueil ».',
+    installIosHint: 'Ouvrez le menu Partager, puis choisissez « Sur l’écran d’accueil ».',
     installAction: 'Ajouter à l’écran d’accueil',
     installDismiss: 'Masquer cette proposition',
 
@@ -399,7 +397,7 @@ export const fr = {
     clipTrimEnd: 'Fin de l’extrait',
     clipTrimValue: (seconds: number) => `${t.number(seconds)} secondes`,
     clipTrimSummary: (seconds: number, maxSeconds: number) =>
-      `Extrait : ${t.number(seconds)} s sur ${t.number(maxSeconds)} s au plus`,
+      `Extrait\u00a0: ${t.number(seconds)} s sur ${t.number(maxSeconds)} s au plus`,
     clipTrimPlay: 'Lire l’extrait',
     clipTrimPause: 'Mettre en pause',
     clipTrimNoPreview: 'Aperçu indisponible sur cet appareil. L’extrait sera bien découpé.',
@@ -453,7 +451,7 @@ export const fr = {
      * evening for bytes nothing will ever send.
      */
     clipNotQueued:
-      'Les vidéos ne sont pas mises en attente sur votre téléphone : elles sont trop lourdes. Réessayez quand la connexion revient.',
+      'Les vidéos ne sont pas mises en attente sur votre téléphone : elles sont trop lourdes. Réessayez quand la connexion revient.',
     /** In "Vos envois", where a clip's thumbnail is its image d’aperçu. */
     mineClipAlt: 'Votre vidéo',
     mineClipBadge: 'Vidéo',
@@ -467,7 +465,7 @@ export const fr = {
      * different audiences and free to diverge.
      */
     mineClipLength: (seconds: number) => `Vidéo · ${t.number(seconds)} s`,
-    mineMission: (prompt: string) => `Mission : ${prompt}`,
+    mineMission: (prompt: string) => `Mission\u00a0: ${prompt}`,
     mineChallenge: 'Défi',
 
     /* ---- Added by the privacy notice (roadmap 5.1). Keep additions inside this block. ---- */
@@ -492,6 +490,7 @@ export const fr = {
      * It says *why* it is back: a notice that reappears unexplained reads as a bug, and a
      * guest who thinks it is one stops reading it.
      */
+    noticeEyebrow: 'Bon à savoir',
     noticeChangedTitle: 'Ces informations ont changé',
     noticeChangedHint: 'L’organisateur a modifié un réglage depuis votre dernière lecture.',
     noticeAcknowledge: 'J’ai compris',
@@ -517,11 +516,11 @@ export const fr = {
     noticeAudiences: {
       wall: 'Toute personne qui regarde l’écran de la soirée, dans la salle ou par son lien, une fois la photo affichée.',
       guestFeed:
-        'Les autres invités de la soirée, sur leur téléphone, dans « Les photos de la soirée » : ils voient la photo affichée à l’écran, avec votre prénom si vous en avez donné un, et sa légende.',
+        'Les autres invités de la soirée, sur leur téléphone, dans « Les photos de la soirée » : ils voient la photo affichée à l’écran, avec votre prénom si vous en avez donné un, et sa légende.',
       organisers:
         'L’organisateur et son équipe, qui voient tout ce que vous envoyez et peuvent télécharger les photos passées à l’écran.',
       sharedGallery:
-        'Les personnes à qui l’organisateur envoie un lien privé vers l’album, s’il en crée un, et celles à qui ce lien est transféré : elles peuvent voir et télécharger en pleine résolution les photos affichées à l’écran, jusqu’à ce que le lien expire ou soit retiré.',
+        'Les personnes à qui l’organisateur envoie un lien privé vers l’album, s’il en crée un, et celles à qui ce lien est transféré : elles peuvent voir et télécharger en pleine résolution les photos affichées à l’écran, jusqu’à ce que le lien expire ou soit retiré.',
     } satisfies Record<NoticeAudience, string>,
     /** Said after the audiences, only on an evening where saving is on (spec 24). */
     noticeGuestSave:
@@ -540,7 +539,7 @@ export const fr = {
       }),
     /** Said as what it is. The product's default keeps the album, and a guest may ask. */
     noticeRetentionNone:
-      'Aucune suppression automatique n’est prévue : elles restent jusqu’à ce que l’organisateur les efface.',
+      'Aucune suppression automatique n’est prévue : elles restent jusqu’à ce que l’organisateur les efface.',
     noticeRemovalSeconds: (seconds: number) =>
       t.count(seconds, {
         one: `Vous pouvez en supprimer une vous-même dans la seconde qui suit l’envoi, tant qu’elle n’a pas été validée.`,
@@ -562,10 +561,10 @@ export const fr = {
      * I sent" button, roadmap 5.2.
      */
     noticeRemovalOtherwise:
-      'Sinon, demandez à l’organisateur : il peut supprimer n’importe quelle photo.',
-    noticeRemovalAskHost: 'Demandez à l’organisateur : il peut supprimer n’importe quelle photo.',
+      'Sinon, demandez à l’organisateur : il peut supprimer n’importe quelle photo.',
+    noticeRemovalAskHost: 'Demandez à l’organisateur : il peut supprimer n’importe quelle photo.',
     noticeErasure: (action: string, section: string) =>
-      `Vous pouvez aussi tout supprimer depuis votre téléphone : « ${action} », sous « ${section} ».`,
+      `Vous pouvez aussi tout supprimer depuis votre téléphone\u00a0: «\u00a0${action}\u00a0», sous «\u00a0${section}\u00a0».`,
     /** `clipDone` for an event that publishes on arrival, for `introImmediate`'s reason. */
     clipDoneImmediate: 'Vidéo envoyée. Elle passe à l’écran.',
 
@@ -613,8 +612,8 @@ export const fr = {
     counterFull: 'Limite atteinte.',
     send: 'Envoyer mon message',
     cancel: 'Annuler',
-    thanksManual: 'Merci ! Votre message s’affichera une fois validé par l’organisateur.',
-    thanksAuto: 'Merci ! Votre message est dans le livre d’or.',
+    thanksManual: 'Merci ! Votre message s’affichera une fois validé par l’organisateur.',
+    thanksAuto: 'Merci ! Votre message est dans le livre d’or.',
     mine: 'Mes messages',
     statusPending: 'En attente de validation',
     statusPublished: 'À l’écran',
@@ -622,7 +621,7 @@ export const fr = {
     statusRejected: 'Non retenu',
     statusHidden: 'Retiré de l’écran',
     remove: 'Retirer ce message',
-    removeTitle: 'Retirer ce message pour de bon ?',
+    removeTitle: 'Retirer ce message pour de bon ?',
     removeConfirm: 'Retirer',
     removeCancel: 'Garder',
     removed: 'Message retiré.',
@@ -631,7 +630,7 @@ export const fr = {
     errors: {
       'guestbook.empty': 'Écrivez au moins un mot.',
       'guestbook.invalid': 'Ce message ne peut pas être envoyé tel quel.',
-      'guestbook.tooManyLines': 'Message trop haut : gardez-le plus court.',
+      'guestbook.tooManyLines': 'Message trop haut : gardez-le plus court.',
       'guestbook.limitReached':
         'Vous avez déjà laissé 3 messages, texte ou vocaux. Retirez-en un pour en laisser un autre.',
       'guestbook.voiceDisabled': 'Les messages vocaux sont désactivés pour l’instant.',
@@ -646,9 +645,9 @@ export const fr = {
       'guestbook.disabled': 'Le livre d’or n’est pas ouvert pour le moment.',
       'event.notAcceptingUploads': 'Le livre d’or n’est pas ouvert pour le moment.',
       'guestbook.deleteForbidden':
-        'Ce message ne peut plus être retiré. Demandez à l’organisateur : il peut le supprimer.',
+        'Ce message ne peut plus être retiré. Demandez à l’organisateur : il peut le supprimer.',
       'event.guestSelfDeleteDisabled':
-        'L’organisateur n’a pas activé le retrait. Demandez-lui : il peut supprimer un message.',
+        'L’organisateur n’a pas activé le retrait. Demandez-lui : il peut supprimer un message.',
       'guestbook.notFound': 'Ce message n’existe plus.',
       'guestbook.deleteFailed':
         'Le retrait n’a pas abouti. Réessayez, ou demandez à l’organisateur.',
@@ -656,7 +655,7 @@ export const fr = {
     },
     /** `upload.eraseBody` for an event with a guestbook. */
     eraseBody:
-      'Vos photos, vos vidéos, vos légendes, vos messages du livre d’or, y compris vos messages vocaux, vos réactions et votre prénom seront effacés de la soirée : de l’écran, de l’album et de la liste de l’organisateur. C’est définitif.',
+      'Vos photos, vos vidéos, vos légendes, vos messages du livre d’or, y compris vos messages vocaux, vos réactions et votre prénom seront effacés de la soirée : de l’écran, de l’album et de la liste de l’organisateur. C’est définitif.',
     /** The notice's four titles, and one added sentence each, for an event with a guestbook. */
     noticeWhatHappens: 'Ce que deviennent vos photos et vos messages',
     noticeWhoSees: 'Qui voit vos photos et vos messages',
@@ -669,14 +668,14 @@ export const fr = {
         'Un message du livre d’or peut passer à l’écran dès son envoi. L’organisateur peut le retirer à tout moment.',
     } satisfies Record<NoticePublication, string>,
     noticeMessageAudience:
-      'Vos messages sont lus par l’organisateur et son équipe, et peuvent s’afficher sur l’écran de la soirée. Ils ne figurent pas dans « Les photos de la soirée ».',
+      'Vos messages sont lus par l’organisateur et son équipe, et peuvent s’afficher sur l’écran de la soirée. Ils ne figurent pas dans « Les photos de la soirée ».',
     /** Spec 26: the photo book may carry a guest's words, with their first name, and be printed. */
     noticeMessageBook:
       'L’organisateur peut mettre vos mots, avec votre prénom, dans le livre photo de la soirée, qu’il peut faire imprimer.',
     noticeMessageRetention:
       'Vos messages sont gardés aussi longtemps que les photos, et effacés avec elles.',
     noticeMessageRemoval:
-      'Un message se retire comme une photo, depuis « Mes messages » et dans les mêmes conditions.',
+      'Un message se retire comme une photo, depuis « Mes messages » et dans les mêmes conditions.',
   },
 
   /**
@@ -693,7 +692,7 @@ export const fr = {
     recordingAnnounce: 'Enregistrement en cours',
     nearEnd: 'Il reste 10 secondes',
     recordedAnnounce: (duration: string) => `Enregistrement terminé, ${duration}`,
-    closeToTheMicrophone: 'Parlez de près : les personnes autour de vous peuvent s’entendre',
+    closeToTheMicrophone: 'Parlez de près : les personnes autour de vous peuvent s’entendre',
     listen: 'Écouter',
     listenPause: 'Mettre en pause',
     restart: 'Recommencer',
@@ -706,7 +705,7 @@ export const fr = {
       'Le micro n’est pas disponible sur cette page. Rouvrez le lien de l’évènement.',
     micMissing:
       'Aucun micro n’a pu être utilisé sur cet appareil. Vous pouvez écrire un mot à la place.',
-    tooShort: 'Message trop court : parlez au moins une seconde.',
+    tooShort: 'Message trop court : parlez au moins une seconde.',
     writeInstead: 'Écrire un mot à la place',
     openInBrowser: 'Pour laisser un message vocal, ouvrez cette page dans Safari ou Chrome.',
     previewFailed: 'L’aperçu ne se lit pas ici, vous pouvez quand même envoyer',
@@ -716,11 +715,11 @@ export const fr = {
     helpManual: 'L’organisateur décide de garder votre message.',
     helpAuto:
       'Votre message est gardé dans le livre d’or. Seuls l’organisateur et son équipe peuvent l’écouter.',
-    thanksManual: 'Merci ! L’organisateur décidera de garder votre message.',
-    thanksAuto: 'Merci ! Votre message vocal est bien reçu.',
+    thanksManual: 'Merci ! L’organisateur décidera de garder votre message.',
+    thanksAuto: 'Merci ! Votre message vocal est bien reçu.',
     waitingNetwork: 'Votre message vocal attend un réseau.',
     offlineHintKeepOpen:
-      'Gardez cette page ouverte : vos photos et votre message vocal partiront dès que le réseau revient.',
+      'Gardez cette page ouverte : vos photos et votre message vocal partiront dès que le réseau revient.',
     keptOnPhone: 'Votre enregistrement reste sur votre téléphone.',
     messageLabel: (duration: string | null) =>
       duration === null ? 'Message vocal' : `Message vocal, ${duration}`,
@@ -792,8 +791,8 @@ export const fr = {
     bulkReject: (count: number) => `Refuser (${t.number(count)})`,
     bulkSkipped: (count: number) =>
       t.count(count, {
-        one: `${t.number(count)} photo ignorée : action impossible.`,
-        other: `${t.number(count)} photos ignorées : action impossible.`,
+        one: `${t.number(count)} photo ignorée\u00a0: action impossible.`,
+        other: `${t.number(count)} photos ignorées\u00a0: action impossible.`,
       }),
     filterAll: 'Toutes',
     filterPending: 'En attente',
@@ -892,14 +891,14 @@ export const fr = {
     notOnScreen: 'Cette photo n’est pas à l’écran.',
     /** Under the viewer's buttons: what the two verbs cost a guest. */
     decisionsExplained:
-      'Retirer de l’écran : la photo reste dans votre album. Refuser : elle sort de l’album et son auteur la voit « Non retenue ».',
+      'Retirer de l’écran : la photo reste dans votre album. Refuser : elle sort de l’album et son auteur la voit « Non retenue ».',
     /** Tooltips on the two filters. */
-    filterRejectedHint: 'Sorties de l’album. L’invité les voit « Non retenues ».',
+    filterRejectedHint: 'Sorties de l’album. L’invité les voit « Non retenues ».',
     filterHiddenHint: 'Retirées de l’écran. Elles restent dans votre album.',
     /** Before a bulk refusal that nothing takes back. */
-    confirmRejectTitle: (count: number) => `Refuser ${t.number(count)} photos ?`,
+    confirmRejectTitle: (count: number) => `Refuser ${t.number(count)} photos\u00a0?`,
     confirmRejectBody:
-      'Leurs auteurs les verront « Non retenues » et elles sortiront de l’album. Cette décision ne s’annule pas.',
+      'Leurs auteurs les verront « Non retenues » et elles sortiront de l’album. Cette décision ne s’annule pas.',
     confirmRejectLabel: (count: number) => `Refuser ${t.number(count)} photos`,
 
     /* ---- Added by short video clips (roadmap 1.4). ---- */
@@ -934,7 +933,7 @@ export const fr = {
      * is said out loud, because a moderator judging fifteen seconds of a speech would
      * otherwise approve it on half the evidence and never know.
      */
-    videoMuted: 'Le son n’a pas pu être activé : cette vidéo est lue sans le son.',
+    videoMuted: 'Le son n’a pas pu être activé : cette vidéo est lue sans le son.',
     /**
      * The degradation, said rather than left as a button that does nothing.
      *
@@ -994,7 +993,7 @@ export const fr = {
     saving: 'Enregistrement…',
     saveReady: 'Appuyez pour l’enregistrer',
     /** The accessible name of a save button: its word, then the photograph it is under. */
-    saveNamed: (action: string, description: string) => `${action} : ${description}`,
+    saveNamed: (action: string, description: string) => `${action}\u00a0: ${description}`,
     saveDownloaded: 'Photo téléchargée.',
     saveNetworkFailed: 'La photo n’a pas pu être récupérée. Réessayez quand le réseau revient.',
     saveBusy: 'Beaucoup d’invités enregistrent en même temps. Réessayez dans un instant.',
@@ -1008,15 +1007,13 @@ export const fr = {
     saveExpiredClosed:
       'Votre accès à la soirée a expiré. Demandez le lien de l’album aux organisateurs.',
     saveHelpSheet:
-      'Dans la feuille qui s’ouvre, choisissez « Enregistrer l’image » pour la mettre dans Photos.',
+      'Dans la feuille qui s’ouvre, choisissez « Enregistrer l’image » pour la mettre dans Photos.',
     saveHelpFiles:
-      'La photo est dans l’app Fichiers, dossier Téléchargements. Pour qu’elle aille dans Photos, ouvrez la soirée dans Safari : dans la messagerie, touchez Partager, puis « Ouvrir dans Safari ».',
+      'La photo est dans l’app Fichiers, dossier Téléchargements. Pour qu’elle aille dans Photos, ouvrez la soirée dans Safari : dans la messagerie, touchez Partager, puis « Ouvrir dans Safari ».',
   },
 
   wall: {
     empty: 'Les premières photos vont bientôt arriver',
-    emptyHint: 'Scannez le QR code pour envoyer les vôtres.',
-    joinPrompt: 'Rejoignez la soirée',
     offline: 'Nouvelles photos en attente du réseau',
     paused: 'Diaporama en pause',
 
@@ -1033,7 +1030,7 @@ export const fr = {
     arrivalMixed: (count: number) => `${t.number(count)} nouveaux souvenirs`,
 
     /* ---- Spec 21: scheduled announcements on the wall. The text inside is the host's, never translated. ---- */
-    announcementSay: (text: string) => `Annonce : ${text}.`,
+    announcementSay: (text: string) => `Annonce\u00a0: ${text}.`,
     announcementIn: (time: string) => `dans ${time}`,
     announcementImminent: (time: string) => `dans un instant · ${time}`,
     /* A discreet announcement's pill (spec 21): rounded up to the minute, two minutes and over; the last minute has its own words. */
@@ -1041,7 +1038,6 @@ export const fr = {
     announcementLastMinute: 'moins d’1 min',
 
     /* ---- Added by features/wall. Keep additions inside this block. ---- */
-    codeLabel: 'Code de la soirée',
     // The accessible name of the inline QR. Read by nothing in the room, but the wall
     // is also opened on a laptop while a host sets the projector up.
     qrTitle: 'QR code pour rejoindre la soirée',
@@ -1059,9 +1055,9 @@ export const fr = {
     shortcutsHint:
       'Espace met en pause, les flèches changent de photo, F passe en plein écran, L change la disposition, Q masque ou affiche le QR code.',
     /* Navigation pass, batch A: how to leave the wall. */
-    leaveHint: 'Pour quitter : Échap ou F sortent du plein écran, puis fermez l’onglet.',
+    leaveHint: 'Pour quitter : Échap ou F sortent du plein écran, puis fermez l’onglet.',
     mixedHint:
-      'Le mur alterne vue d’ensemble et photo en grand : L (ou ?layout=) fixe une mise en page sur cet écran et arrête l’alternance jusqu’au rechargement de la page.',
+      'Le mur alterne vue d’ensemble et photo en grand : L (ou ?layout=) fixe une mise en page sur cet écran et arrête l’alternance jusqu’au rechargement de la page.',
     /* Spec 12: the muted-speaker icon, and the S key in the shortcuts. */
     soundActivate: 'Activer le son sur cet écran',
     soundShortcutHint: 'S active le son sur cet écran, s’il est activé dans les réglages.',
@@ -1083,7 +1079,7 @@ export const fr = {
       seam: 'Envoyez les vôtres',
     },
     // An empty wall of an event the host has closed: nobody can send a photo any more.
-    emptyClosed: 'Merci d’être venus !',
+    emptyClosed: 'Merci d’être venus !',
     // In the shortcuts panel, only when the browser could not keep the screen awake itself.
     keepAwakeHint: 'Désactivez la mise en veille de cet ordinateur.',
 
@@ -1116,7 +1112,7 @@ export const fr = {
       thisScreen: 'Cet écran seulement',
       thisScreenHint:
         'Ces commandes ne changent que cet écran et sont perdues au rechargement de la page.',
-      screenLayout: (name: string) => `Mise en page de cet écran : ${name} (touche L)`,
+      screenLayout: (name: string) => `Mise en page de cet écran\u00a0: ${name} (touche L)`,
       screenShows: (name: string) => `Cet écran affiche ${name} (touche L)`,
       backToEvent: 'Revenir au réglage de l’évènement',
       hideQr: 'Masquer la carte QR',
@@ -1128,9 +1124,12 @@ export const fr = {
       signIn: 'Se connecter',
       signInToSet: 'Se connecter pour régler ce mur',
       openHint: 'R ouvre les réglages du mur.',
+      remotePaused: 'En pause depuis la télécommande',
+      resumeAll: 'Reprendre pour tous les écrans',
+      remotePausedHint: 'Le mur est en pause depuis la télécommande : Espace ne le relance pas.',
       /* Spec 12: the state of this screen's speakers, in the "Son" section. */
-      soundScreenOn: 'Cet écran : son activé.',
-      soundScreenOff: 'Cet écran : son désactivé.',
+      soundScreenOn: 'Cet écran : son activé.',
+      soundScreenOff: 'Cet écran : son désactivé.',
     },
 
     /* ---- Wall layouts (roadmap 2.3). Keep additions to them inside this block. ---- */
@@ -1139,7 +1138,7 @@ export const fr = {
      * at the projector with the shortcuts dialog open. Nothing here is projected — the
      * room sees photographs, not the name of the grid they are in — so these are working
      * words a host would use, not translations of the code's names. The same holds in the
-     * other four tables: translate what a host at a projector would call the grid, not
+     * other six tables: translate what a host at a projector would call the grid, not
      * `spotlight`.
      *
      * `satisfies Record<WallLayout, string>` is the same guard `useLayoutParam` uses: a
@@ -1155,7 +1154,8 @@ export const fr = {
       split: 'Côte à côte',
       clothesline: 'Corde à linge',
     } satisfies Record<WallLayout, string>,
-    layoutOrder: (names: readonly string[]) => `Dispositions, dans l’ordre : ${names.join(', ')}.`,
+    layoutOrder: (names: readonly string[]) =>
+      `Dispositions, dans l’ordre\u00a0: ${names.join(', ')}.`,
 
     /* ---- Short video clips (roadmap 1.4). Keep additions inside this block. ---- */
     /**
@@ -1197,6 +1197,15 @@ export const fr = {
         one: `${t.number(count)} invité`,
         other: `${t.number(count)} invités`,
       }),
+    /**
+     * The mission of the moment, inside the invitation (the missions' place on the wall, 03/12): which
+     * one of how many, and the word the room reads under a prompt nobody has answered yet.
+     */
+    missionTurn: (position: number, total: number) =>
+      `Mission ${t.number(position)} sur ${t.number(total)}`,
+    missionYours: 'À vous !',
+    /** The mission carton's last line: where the room sends its photograph. */
+    missionCartonSend: (code: string) => `Envoyez la vôtre avec le code ${code}`,
   },
 
   admin: {
@@ -1204,13 +1213,14 @@ export const fr = {
     breadcrumbLabel: 'Fil d’Ariane',
     newEvent: 'Nouvel évènement',
     eventName: 'Nom de l’évènement',
-    eventNameHint: 'Visible par vos invités, par exemple « Camille & Sacha ».',
+    eventNameHint: 'Visible par vos invités, par exemple « Camille & Sacha ».',
     slug: 'Adresse',
     joinCode: 'Code de la soirée',
     rotateJoinCode: 'Changer le code',
     rotateJoinCodeHint:
-      'Les QR codes déjà imprimés et le lien déjà envoyé ne fonctionneront plus : il faudra les réimprimer et le renvoyer. Les invités déjà connectés le restent.',
+      'Les QR codes déjà imprimés et le lien déjà envoyé ne fonctionneront plus : il faudra les réimprimer et le renvoyer. Les invités déjà connectés le restent.',
     openWall: 'Ouvrir l’écran',
+    remoteTile: 'Télécommande',
     openModeration: 'Modérer',
     download: 'Télécharger l’album',
     statusDraft: 'Brouillon',
@@ -1255,7 +1265,7 @@ export const fr = {
       uploadsColumn: 'Envois',
       timelineEmpty: 'Aucun envoi pour l’instant.',
       peak: (hour: string, count: number) =>
-        `Pic : ${hour}, ${t.count(count, { one: `${t.number(count)} envoi`, other: `${t.number(count)} envois` })}`,
+        `Pic\u00a0: ${hour}, ${t.count(count, { one: `${t.number(count)} envoi`, other: `${t.number(count)} envois` })}`,
       statusTitle: 'Envois par statut',
       statusPublished: 'Publiés',
       statusPending: 'En attente',
@@ -1277,10 +1287,10 @@ export const fr = {
       topLine: (photos: number, reactions: number) =>
         `${t.count(photos, { one: `${t.number(photos)} envoi publié`, other: `${t.number(photos)} envois publiés` })} · ${t.count(reactions, { one: `${t.number(reactions)} réaction reçue`, other: `${t.number(reactions)} réactions reçues` })}`,
       anonymous: (guests: number, photos: number) =>
-        `Les invités sans prénom sont regroupés : ${t.count(guests, { one: `${t.number(guests)} invité`, other: `${t.number(guests)} invités` })}, ${t.count(photos, { one: `${t.number(photos)} envoi`, other: `${t.number(photos)} envois` })}.`,
+        `Les invités sans prénom sont regroupés\u00a0: ${t.count(guests, { one: `${t.number(guests)} invité`, other: `${t.number(guests)} invités` })}, ${t.count(photos, { one: `${t.number(photos)} envoi`, other: `${t.number(photos)} envois` })}.`,
       engagementTitle: 'Après la soirée',
       engagementNone:
-        'Pas encore mesuré : aucune ouverture du lien d’album, aucun ZIP lancé ni aucune photo enregistrée.',
+        'Pas encore mesuré : aucune ouverture du lien d’album, aucun ZIP lancé ni aucune photo enregistrée.',
       albumOpens: (count: number) =>
         t.count(count, {
           one: `${t.number(count)} ouverture du lien d’album`,
@@ -1343,17 +1353,17 @@ export const fr = {
      */
     allowClips: 'Autoriser les vidéos',
     allowClipsHint:
-      'Les invités peuvent envoyer de courtes vidéos, en plus des photos. Quand la case est décochée, les vidéos sont refusées : parce que vous l’avez décochée, parce que le modèle choisi à la création l’a réglé ainsi, ou parce que l’évènement est antérieur à cette fonctionnalité. Cochez-la pour les autoriser.',
+      'Les invités peuvent envoyer de courtes vidéos, en plus des photos. Quand la case est décochée, les vidéos sont refusées : parce que vous l’avez décochée, parce que le modèle choisi à la création l’a réglé ainsi, ou parce que l’évènement est antérieur à cette fonctionnalité. Cochez-la pour les autoriser.',
     /** The host's switch over saving from the feed (spec 24). */
     allowGuestSave: 'Les invités peuvent enregistrer les photos de la soirée',
     allowGuestSaveHint:
-      'Chaque invité peut garder sur son téléphone une photo affichée à l’écran, en haute qualité, sans le lieu ni l’appareil de prise de vue. Vous gardez la main sur l’album : une photo que vous retirez ne peut plus être enregistrée, mais une photo déjà enregistrée reste sur le téléphone de la personne, et vous ne pouvez pas empêcher la copie d’une seule photo sans la retirer. Changer ce réglage pendant la soirée fait relire la notice aux invités avant leur prochaine photo. Une fois la soirée terminée, un invité dont l’accès a expiré ne peut plus enregistrer : envoyez-lui le lien de l’album, qui donne aussi la pleine résolution.',
+      'Chaque invité peut garder sur son téléphone une photo affichée à l’écran, en haute qualité, sans le lieu ni l’appareil de prise de vue. Vous gardez la main sur l’album : une photo que vous retirez ne peut plus être enregistrée, mais une photo déjà enregistrée reste sur le téléphone de la personne, et vous ne pouvez pas empêcher la copie d’une seule photo sans la retirer. Changer ce réglage pendant la soirée fait relire la notice aux invités avant leur prochaine photo. Une fois la soirée terminée, un invité dont l’accès a expiré ne peut plus enregistrer : envoyez-lui le lien de l’album, qui donne aussi la pleine résolution.',
     allowGuestbook: 'Ouvrir le livre d’or',
     allowGuestbookHint:
-      'Les invités laissent un court message. Décoché : le livre d’or est fermé, les messages déjà écrits sont conservés.',
+      'Les invités laissent un court message. Décoché : le livre d’or est fermé, les messages déjà écrits sont conservés.',
     guestbookOnWall: 'Afficher les messages sur l’écran de la salle',
     guestbookOnWallHint:
-      'Décoché : les messages publiés restent dans le livre d’or mais n’apparaissent pas à l’écran.',
+      'Décoché : les messages publiés restent dans le livre d’or mais n’apparaissent pas à l’écran.',
     allowGuestSelfDelete: 'Autoriser les invités à supprimer leurs photos',
 
     /* ---- The language the room's screen speaks (roadmap 1.5). ---- */
@@ -1368,13 +1378,13 @@ export const fr = {
      */
     wallLanguage: 'Langue de l’écran de la salle',
     wallLanguageHint:
-      'Les mots de l’écran de la salle : « Rejoignez la soirée », « Missions », les messages d’attente. Ce que vous et vos invités écrivez — le nom de l’évènement, les légendes, les consignes — s’affiche tel quel et n’est jamais traduit. Vos invités choisissent leur propre langue sur leur téléphone ; ce réglage ne les concerne pas.',
+      'Les mots de l’écran de la salle : « Rejoignez la soirée », « Missions », les messages d’attente. Ce que vous et vos invités écrivez — le nom de l’évènement, les légendes, les consignes — s’affiche tel quel et n’est jamais traduit. Vos invités choisissent leur propre langue sur leur téléphone ; ce réglage ne les concerne pas.',
 
     /* ---- Wall display block of the settings page (spec 13). Keep additions to it inside this block. ---- */
     wallDisplay: {
       title: 'Affichage du mur',
       forAll: 'Pour tous les écrans',
-      hint: 'Ces choix sont enregistrés pour l’évènement : tous les écrans de la salle les suivent.',
+      hint: 'Ces choix sont enregistrés pour l’évènement : tous les écrans de la salle les suivent.',
       layout: 'Mise en page',
       layoutHint:
         'Une touche L, ou une adresse avec ?layout=, garde la priorité sur l’écran concerné.',
@@ -1390,7 +1400,7 @@ export const fr = {
       freshLane: 'Nouvelles photos en priorité',
       freshLaneHint: 'Une photo publiée prend la diapositive suivante, trois de suite au plus.',
       tilt: 'Photos légèrement inclinées',
-      tiltHint: 'Polaroïds et corde à linge : un angle fixe de quelques degrés.',
+      tiltHint: 'Polaroïds et corde à linge : un angle fixe de quelques degrés.',
       showTime: 'Heure d’envoi sous la photo',
       showTimeHint:
         'L’heure à laquelle la photo a été envoyée, selon l’horloge de l’écran de la salle.',
@@ -1398,7 +1408,7 @@ export const fr = {
       onScreen: 'À l’écran',
       souvenirCounter: 'Afficher le compteur de souvenirs',
       souvenirCounterHint:
-        'Un compteur discret, en haut au centre : « 17 souvenirs partagés ». Il compte les photos et les vidéos visibles au mur.',
+        'Un compteur discret, en haut au centre : « 17 souvenirs partagés ». Il compte les photos et les vidéos visibles au mur.',
       newPhotoSignal: 'Signaler les nouvelles photos',
       newPhotoSignalHint:
         'Un message bref, en haut au centre, quand une photo ou une vidéo vient d’apparaître au mur. Jamais le nom de l’invité.',
@@ -1413,7 +1423,7 @@ export const fr = {
       qrSizeMedium: 'Moyen',
       qrSizeLarge: 'Grand',
       qrSizeHint:
-        'Le QR ne descend jamais sous un seuil lisible : un lien long le garde plus grand.',
+        'Le QR ne descend jamais sous un seuil lisible : un lien long le garde plus grand.',
       qrPlacement: 'Position',
       qrCorners: {
         'top-start': 'En haut à gauche',
@@ -1422,17 +1432,17 @@ export const fr = {
         'bottom-end': 'En bas à droite',
       },
       qrPlacementHint:
-        'Le coin vaut pour la mise en page Plein écran. Les autres placent le QR dans leur propre composition : une case de la mosaïque, un tirage, une étiquette sur la corde…',
+        'Le coin vaut pour la mise en page Plein écran. Les autres placent le QR dans leur propre composition : une case de la mosaïque, un tirage, une étiquette sur la corde…',
     },
     wallSound: {
       title: 'Son',
       hint: 'Un court son quand une photo ou un clip est publié sur le mur. Éteint par défaut.',
       enable: 'Un son à chaque nouvelle photo',
       enableHint:
-        'Chaque écran doit aussi être activé sur place : un clic sur le mur (ou la touche S) suffit.',
+        'Chaque écran doit aussi être activé sur place : un clic sur le mur (ou la touche S) suffit.',
       tone: 'Son',
       toneNames: { chime: 'Carillon', bell: 'Cloche', drop: 'Goutte', pop: 'Pop' },
-      tonePlay: (name: string) => `Écouter : ${name}`,
+      tonePlay: (name: string) => `Écouter\u00a0: ${name}`,
       volume: 'Volume',
       volumeValue: (n: number) => `Volume ${n} %`,
       test: 'Tester',
@@ -1561,8 +1571,8 @@ export const fr = {
      * quietly false.
      */
     templateNoneSummary:
-      'Réglages par défaut : chaque photo validée avant l’écran, conservation illimitée.',
-    templateChanges: 'Ce modèle règle :',
+      'Réglages par défaut : chaque photo validée avant l’écran, conservation illimitée.',
+    templateChanges: 'Ce modèle règle :',
     /* The heading of the miniature beside each card. A sample rather than the event's name:
        nothing has been typed yet when a host chooses, and the real name is content, which no
        table translates. It is set in the template's own face, so the face is what shows. */
@@ -1621,16 +1631,12 @@ export const fr = {
     loading: 'Chargement de vos évènements…',
     eventLoading: 'Chargement de l’évènement…',
     eventsEmpty: 'Aucun évènement pour le moment.',
-    eventsEmptyHint: 'Cinq étapes pour être prêt le jour J.',
-    emptyStepCreate: 'Créez l’évènement.',
-    emptyStepPrint: 'Imprimez le QR code et posez-le sur les tables.',
-    emptyStepScreen: 'Branchez l’écran du lieu et ouvrez-le : il attendra l’ouverture.',
-    emptyStepOpen: 'Ouvrez la soirée aux invités.',
-    emptyStepTest: 'Testez depuis un téléphone qui n’est pas le vôtre, sur le réseau du lieu.',
     create: 'Créer l’évènement',
     slugHint: 'Facultatif. Laissez vide pour la déduire du nom.',
     slugPreviewLabel: 'Adresse pour vos invités',
     slugPreviewEmpty: 'Saisissez un nom pour voir l’adresse.',
+    slugRandomSuffixNote:
+      'Six caractères tirés au hasard terminent l’adresse, pour qu’elle ne se devine pas.',
     joinLink: 'Lien pour vos invités',
     printQr: 'Imprimer le QR code',
     qrScanPrompt: 'Scannez pour envoyer vos photos.',
@@ -1638,14 +1644,14 @@ export const fr = {
     printKitTitle: 'Cartes de table et affiche',
     printKitCrumb: 'Cartes et affiche',
     printKitIntro:
-      'Imprimez de quoi poser sur les tables : le QR code, le code de secours et trois lignes d’explication.',
+      'Imprimez de quoi poser sur les tables : le QR code, le code de secours et trois lignes d’explication.',
     printKitFormat: 'Format',
     printKitInk: 'Couleur du QR',
     printInkBlack: 'Noir (le plus sûr)',
     printInkEvent: 'Couleur de l’évènement',
     printKitLogo: 'Logo de l’évènement au centre du QR',
     printKitLogoHint:
-      'Le QR code passe en correction d’erreurs maximale : il reste lisible, mais il est un peu plus dense.',
+      'Le QR code passe en correction d’erreurs maximale : il reste lisible, mais il est un peu plus dense.',
     printFormatA4: 'Affiche A4 (1 par feuille)',
     printFormatA5: 'Affiche A5 (2 par feuille)',
     printFormatCard: 'Cartes de table A6 (4 par feuille)',
@@ -1654,13 +1660,13 @@ export const fr = {
     printKitPrint: 'Imprimer',
     printKitPrinting: 'Mise à jour du code…',
     printKitHelp:
-      'Dans la fenêtre d’impression, choisissez A4, échelle 100 %, sans en-têtes ni pieds de page. Votre navigateur y propose aussi « Enregistrer au format PDF ». Utilisez le bouton Imprimer : Ctrl+P ne vérifie pas le code.',
+      'Dans la fenêtre d’impression, choisissez A4, échelle 100 %, sans en-têtes ni pieds de page. Votre navigateur y propose aussi « Enregistrer au format PDF ». Utilisez le bouton Imprimer : Ctrl+P ne vérifie pas le code.',
     printKitCodeChanged:
-      'Le code de la soirée a changé : le support ci-dessous est à jour. Jetez les anciens.',
+      'Le code de la soirée a changé : le support ci-dessous est à jour. Jetez les anciens.',
     printKitClosed:
-      'Cette soirée est fermée : les invités qui scannent ne peuvent plus rejoindre. Si vous la rouvrez, le même code redevient valable.',
+      'Cette soirée est fermée : les invités qui scannent ne peuvent plus rejoindre. Si vous la rouvrez, le même code redevient valable.',
     printKitDraft: 'Les invités ne pourront rejoindre qu’à l’ouverture de la soirée.',
-    printKitArchived: 'Cet évènement est archivé : son QR code ne mène plus nulle part.',
+    printKitArchived: 'Cet évènement est archivé : son QR code ne mène plus nulle part.',
     printKitBack: 'Retour à l’évènement',
     printKitLongLink: 'Le lien est long, le QR code sera petit. Préférez l’affiche.',
     printKitPreview: 'Aperçu de la feuille',
@@ -1711,14 +1717,14 @@ export const fr = {
     printKitPhotoChoose: 'Choisir une photo',
     printKitPhotoRemove: 'Retirer la photo',
     printKitPhotoHint:
-      'La photo reste dans ce navigateur : elle n’est pas envoyée, et un autre appareil ne la verra pas.',
+      'La photo reste dans ce navigateur : elle n’est pas envoyée, et un autre appareil ne la verra pas.',
     printKitPhotoFailed: 'Cette image ne peut pas être lue. Essayez une photo JPEG ou PNG.',
     printKitFocusX: 'Cadrage horizontal',
     printKitFocusY: 'Cadrage vertical',
     printKitColour: 'Couleur de la carte',
     printKitColourEvent: 'Couleur de la soirée',
     printKitColourCustom: 'Autre couleur',
-    printKitInkHeavy: 'Fond plein : ce modèle utilise beaucoup d’encre.',
+    printKitInkHeavy: 'Fond plein : ce modèle utilise beaucoup d’encre.',
     printWorkshopLabel: 'Réglages de la carte',
     printPanelTexts: 'Textes',
     printPanelColours: 'Couleurs',
@@ -1739,9 +1745,9 @@ export const fr = {
       'Vérifiez la feuille, puis lancez l’impression depuis la barre au-dessus de l’aperçu.',
     storageLabel: 'Espace photos utilisé',
     storage: (used: string) => `${used} utilisés`,
-    rotateJoinCodeTitle: 'Changer le code de la soirée ?',
+    rotateJoinCodeTitle: 'Changer le code de la soirée ?',
     codeRotated: 'Nouveau code actif. L’ancien ne fonctionne plus.',
-    settingsReadOnly: 'Cet évènement est archivé : ses réglages ne peuvent plus être modifiés.',
+    settingsReadOnly: 'Cet évènement est archivé : ses réglages ne peuvent plus être modifiés.',
     // What a moderator is shown in place of a form every save of which the server would refuse.
     settingsOwnerOnly: 'Seul l’organisateur de l’évènement peut modifier ses réglages.',
     /* The settings page in sections, saved as the host changes it. */
@@ -1781,8 +1787,8 @@ export const fr = {
           one: `photos supprimées ${t.number(days)} jour après la fin`,
           other: `photos supprimées ${t.number(days)} jours après la fin`,
         }),
-      confirmAutoTitle: 'Publier automatiquement ?',
-      confirmRevealTitle: 'Activer l’appareil jetable maintenant ?',
+      confirmAutoTitle: 'Publier automatiquement ?',
+      confirmRevealTitle: 'Activer l’appareil jetable maintenant ?',
     },
     retentionHint:
       'Le délai court une fois la soirée terminée. Tant qu’elle n’est pas terminée, rien n’est supprimé.',
@@ -1806,11 +1812,11 @@ export const fr = {
     guestList: 'Invités',
     guestsEmpty: 'Personne n’a encore rejoint la soirée.',
     guestsEmptyHint: 'Les invités apparaissent ici dès qu’ils scannent le QR code.',
-    lastSeen: (when: string) => `Dernière activité : ${when}`,
+    lastSeen: (when: string) => `Dernière activité\u00a0: ${when}`,
     dateUnknown: 'Date inconnue',
     guestRevokedBadge: 'Accès retiré',
     revokeGuest: 'Retirer l’accès',
-    revokeGuestTitle: 'Retirer l’accès de cet invité ?',
+    revokeGuestTitle: 'Retirer l’accès de cet invité ?',
     revokeGuestHint:
       'Ses photos déjà publiées restent à l’écran, mais il ne pourra plus en envoyer.',
     guestRevoked: 'L’accès a été retiré.',
@@ -1823,14 +1829,14 @@ export const fr = {
     moderatorInviteSent: (email: string) => `Une invitation a été envoyée à ${email}.`,
     /** No mail relay, or it refused: the link is for the host to pass on, once. */
     inviteLinkCreated: (email: string) =>
-      `Ce lien n’a pas été envoyé par e-mail. Transmettez-le vous-même à ${email} : il ne sert qu’une fois et reste valable sept jours.`,
+      `Ce lien n’a pas été envoyé par e-mail. Transmettez-le vous-même à ${email}\u00a0: il ne sert qu’une fois et reste valable sept jours.`,
     inviteLinkUrl: 'Lien à transmettre',
     inviteLinkCopy: 'Copier le lien',
     inviteLinkCopied: 'Lien copié.',
     /** No clipboard (an address that is not secure) or a refusal: the field is selectable. */
-    inviteLinkCopyFailed: 'Copie impossible ici : sélectionnez le lien et copiez-le vous-même.',
+    inviteLinkCopyFailed: 'Copie impossible ici : sélectionnez le lien et copiez-le vous-même.',
     revokeModerator: 'Retirer',
-    revokeModeratorTitle: 'Retirer ce modérateur ?',
+    revokeModeratorTitle: 'Retirer ce modérateur ?',
     revokeModeratorHint:
       'Il perdra l’accès à cet évènement. Ses décisions passées sont conservées.',
     moderatorRevoked: 'Le modérateur a été retiré.',
@@ -1838,11 +1844,12 @@ export const fr = {
     roleModerator: 'Modérateur',
     lastOwnerHint: 'Le dernier organisateur ne peut pas être retiré.',
     purge: 'Supprimer l’évènement',
-    purgeTitle: 'Supprimer définitivement cet évènement ?',
+    purgeTitle: 'Supprimer définitivement cet évènement ?',
     purgeWarning:
       'Toutes les photos, les invités et l’album seront supprimés. Cette action est définitive.',
     purgeConfirmLabel: 'Adresse de l’évènement',
-    purgeConfirmHint: (slug: string) => `Saisissez « ${slug} » pour confirmer la suppression.`,
+    purgeConfirmHint: (slug: string) =>
+      `Saisissez «\u00a0${slug}\u00a0» pour confirmer la suppression.`,
     purged: (name: string) => `${name} a été supprimé.`,
 
     /* ------------------------------------------------------------------------
@@ -1856,9 +1863,9 @@ export const fr = {
       'Laissez vide pour ouvrir et terminer la soirée vous-même. Les heures sont celles de votre ordinateur, donc celles du lieu de la fête.',
     scheduleOpenAt: 'Ouvrir aux invités le',
     scheduleCloseAt: 'Terminer la soirée le',
-    scheduleCloseAtHint: 'Les photos et l’album sont conservés : terminer la soirée n’efface rien.',
+    scheduleCloseAtHint: 'Les photos et l’album sont conservés : terminer la soirée n’efface rien.',
     scheduleSaved: 'L’horaire a été enregistré.',
-    scheduleNone: 'Aucun horaire : vous ouvrez et vous terminez la soirée vous-même.',
+    scheduleNone: 'Aucun horaire : vous ouvrez et vous terminez la soirée vous-même.',
     /** Rendered as a reminder under the fields once a schedule is armed. */
     scheduleArmed: (opensAt: string, closesAt: string) =>
       `Ouverture le ${opensAt}, fin le ${closesAt}.`,
@@ -1871,25 +1878,25 @@ export const fr = {
      * happened, and that the host has to act if they still want it.
      */
     scheduleDiscarded: (when: string) =>
-      `L’horaire automatique n’a pas pu s’appliquer le ${when} : l’évènement ne pouvait pas changer d’état à ce moment-là. Il a été effacé. Enregistrez-en un nouveau si vous en voulez un.`,
+      `L’horaire automatique n’a pas pu s’appliquer le ${when}\u00a0: l’évènement ne pouvait pas changer d’état à ce moment-là. Il a été effacé. Enregistrez-en un nouveau si vous en voulez un.`,
 
     /* ---- Added by the host lifecycle pass (revue UX 30/10: HOT-1, 2, 4, 5, 10, 13). ---- */
 
     /** One toast per move, in what changed for the room (HOT-13). */
     noticeOpened: 'Soirée ouverte aux invités.',
     noticeClosed: 'Soirée terminée. Les invités ne peuvent plus envoyer.',
-    noticeReopened: 'Soirée rouverte : les invités peuvent de nouveau envoyer.',
+    noticeReopened: 'Soirée rouverte : les invités peuvent de nouveau envoyer.',
     noticeArchived: 'Soirée archivée. L’album reste téléchargeable.',
     /** From a draft nothing ever ran, so there is no album to keep: only what stops is said. */
     noticeArchivedDraft: 'Soirée archivée.',
     /** Archiving is terminal: the dialog says what stops and what stays (HOT-4, NAV-1). */
-    archiveTitle: (eventName: string) => `Archiver ${eventName} ?`,
+    archiveTitle: (eventName: string) => `Archiver ${eventName}\u00a0?`,
     archiveHint:
       'L’écran s’arrête, les réglages se figent, c’est définitif. L’album reste téléchargeable.',
     /** Archiving a draft: no screen was running and no album exists, so only the freeze is said. */
     archiveDraftHint:
-      'Les réglages se figent et la soirée ne pourra plus être ouverte : c’est définitif.',
-    openTitle: (eventName: string) => `Ouvrir ${eventName} aux invités ?`,
+      'Les réglages se figent et la soirée ne pourra plus être ouverte : c’est définitif.',
+    openTitle: (eventName: string) => `Ouvrir ${eventName} aux invités\u00a0?`,
     openHint:
       'Tous ceux qui ont le QR code pourront envoyer des photos. Il ne sera plus possible de revenir au brouillon.',
     /** The wall tile in a draft: the screen can be plugged in early (HOT-1). */
@@ -1902,7 +1909,7 @@ export const fr = {
     afterShare: 'Partager l’album',
     /* The event page's "Maintenant" card, one heading per status (the page D layout). */
     nowDraftEyebrow: 'Avant la soirée',
-    nowDraftTitle: 'Tout est prêt ?',
+    nowDraftTitle: 'Tout est prêt ?',
     nowDraftSettings: 'Choisir l’ambiance et les horaires',
     nowDraftPrint: 'Imprimer les cartes de table',
     nowDraftWall: 'Tester l’écran sur le vidéoprojecteur',
@@ -1923,23 +1930,23 @@ export const fr = {
     accessTitle: 'Pour rejoindre la soirée',
     copyJoinLink: 'Copier le lien',
     joinLinkCopied: 'Lien copié.',
-    joinLinkCopyFailed: 'Le lien n’a pas pu être copié : sélectionnez-le à la main.',
+    joinLinkCopyFailed: 'Le lien n’a pas pu être copié : sélectionnez-le à la main.',
     qrEnlarge: 'Afficher le QR code en grand',
     qrEnlargedHint: 'Vos invités scannent cet écran, ou tapent le code.',
     /* The first visit's guided tour of this page (features/admin/eventTour.ts). */
     tourButton: 'Visite guidée',
     tourWelcomeTitle: 'Bienvenue dans votre soirée',
     tourWelcomeBody: (name: string) =>
-      `C’est ici que vous préparez « ${name} », que vous la pilotez le jour J et que vous récupérez l’album ensuite. On fait le tour de l’écran ?`,
+      `C’est ici que vous préparez «\u00a0${name}\u00a0», que vous la pilotez le jour J et que vous récupérez l’album ensuite. On fait le tour de l’écran\u00a0?`,
     tourWelcomeModeratorTitle: 'Bienvenue dans l’équipe',
     tourWelcomeModeratorBody: (name: string) =>
-      `Vous modérez « ${name} ». On fait le tour de ce que vous trouverez ici ?`,
+      `Vous modérez «\u00a0${name}\u00a0». On fait le tour de ce que vous trouverez ici\u00a0?`,
     tourNowTitle: 'Ce qui compte maintenant',
     tourNowBody:
-      'Cette carte suit la soirée : avant, ce qu’il reste à préparer ; pendant, la modération et l’écran ; après, l’album. Commencez toujours par elle.',
+      'Cette carte suit la soirée : avant, ce qu’il reste à préparer ; pendant, la modération et l’écran ; après, l’album. Commencez toujours par elle.',
     tourAccessTitle: 'Faire entrer vos invités',
     tourAccessBody:
-      'Ils scannent ce QR code ou tapent le code : ni appli, ni compte. Imprimez les cartes de table, ou affichez le QR en grand le jour J.',
+      'Ils scannent ce QR code ou tapent le code : ni appli, ni compte. Imprimez les cartes de table, ou affichez le QR en grand le jour J.',
     tourOpenTitle: 'Rien ne part avant l’ouverture',
     tourOpenBody:
       'Tant que la soirée est en brouillon, personne ne peut envoyer de photo. Ouvrez-la ici le moment venu, ou programmez l’ouverture dans les réglages.',
@@ -1948,18 +1955,27 @@ export const fr = {
       'Les invités envoient leurs photos jusqu’à ce que vous terminiez la soirée ici, ou à l’heure prévue dans les réglages.',
     tourAfterTitle: 'Rouvrir ou archiver',
     tourAfterBody:
-      'La soirée est terminée : plus aucun envoi. Rouvrez-la si besoin, ou archivez-la une fois l’album récupéré.',
+      'La soirée est terminée : plus aucun envoi. Rouvrez-la si besoin, ou archivez-la une fois l’album récupéré.',
     tourEveningTitle: 'Les deux gestes du jour J',
     tourEveningBodyManual:
-      'Modérer : chaque photo attend votre accord avant d’apparaître, depuis l’ordinateur ou le téléphone. Ouvrir l’écran : la page à mettre en plein écran sur le vidéoprojecteur.',
+      'Modérer : chaque photo attend votre accord avant d’apparaître, depuis l’ordinateur ou le téléphone. Ouvrir l’écran : la page à mettre en plein écran sur le vidéoprojecteur.',
     tourEveningBodyAuto:
-      'Modérer : les photos s’affichent dès leur arrivée, et vous retirez d’un geste celles qui n’ont rien à faire à l’écran. Ouvrir l’écran : la page à mettre en plein écran sur le vidéoprojecteur.',
+      'Modérer : les photos s’affichent dès leur arrivée, et vous retirez d’un geste celles qui n’ont rien à faire à l’écran. Ouvrir l’écran : la page à mettre en plein écran sur le vidéoprojecteur.',
     tourOverviewTitle: 'Tout le reste est ici',
     tourOverviewBody:
-      'Livre d’or, défi photo, invités, album… Le menu range tout l’évènement en trois moments : préparer, la soirée, après. Chaque sujet a sa page.',
+      'Livre d’or, défi photo, invités, album… Le menu range tout l’évènement en trois moments : préparer, la soirée, après. Chaque sujet a sa page.',
+    /* The phone's variants: the tab bar takes the side menu's place (features/admin/eventTour.ts). */
+    tourEveningPhoneTitle: 'Le jour J, tout est dans « Soirée »',
+    tourEveningPhoneBodyManual:
+      'La modération (chaque photo attend votre accord) et l’écran à mettre en plein écran sur le vidéoprojecteur.',
+    tourEveningPhoneBodyAuto:
+      'La modération (les photos s’affichent dès leur arrivée, vous retirez celles qui n’ont rien à faire à l’écran) et l’écran à mettre en plein écran sur le vidéoprojecteur.',
+    tourOverviewPhoneBody:
+      'Ces trois onglets rangent tout l’évènement : préparer, la soirée, après. Livre d’or, défi photo, invités, album… chaque sujet a sa page.',
     tourEndTitle: 'À vous de jouer',
-    tourEndBody: 'Ce bouton relance la visite quand vous voulez. Bonne soirée !',
+    tourEndBody: 'Ce bouton relance la visite quand vous voulez. Bonne soirée !',
     overviewHints: {
+      remote: 'Mettre en pause, mettre une photo en avant',
       guestbook: 'Les mots laissés par vos invités',
       challenge: 'Un défi photo chronométré',
       missions: 'Des idées de photos à relever',
@@ -1986,12 +2002,12 @@ export const fr = {
     missionsEmpty: 'Aucune mission pour le moment.',
     missionPrompt: 'Consigne',
     missionPromptHint: (max: number) =>
-      `${t.number(max)} caractères maximum. Écrite dans la langue de la soirée : elle n’est pas traduite.`,
+      `${t.number(max)} caractères maximum. Écrite dans la langue de la soirée\u00a0: elle n’est pas traduite.`,
     missionScope: 'À relever',
     missionScopeGuest: 'Par invité',
     missionScopeEvent: 'Une fois pour la soirée',
     missionScopeHint:
-      'Par invité : chacun peut la relever. Une fois : la première photo validée la coche pour tout le monde.',
+      'Par invité : chacun peut la relever. Une fois : la première photo validée la coche pour tout le monde.',
     missionAdd: 'Ajouter la mission',
     missionSave: 'Enregistrer',
     missionCancel: 'Annuler',
@@ -2004,16 +2020,16 @@ export const fr = {
      */
     missionEditShort: 'Modifier',
     missionDeleteShort: 'Supprimer',
-    missionEdit: (prompt: string) => `Modifier « ${prompt} »`,
-    missionDelete: (prompt: string) => `Supprimer « ${prompt} »`,
+    missionEdit: (prompt: string) => `Modifier «\u00a0${prompt}\u00a0»`,
+    missionDelete: (prompt: string) => `Supprimer «\u00a0${prompt}\u00a0»`,
     /**
      * Said plainly, because the host is about to be told that deleting is safe. It is:
      * the schema unfiles the photographs and removes none of them.
      */
-    missionDeleteTitle: 'Supprimer cette mission ?',
+    missionDeleteTitle: 'Supprimer cette mission ?',
     missionDeleteAction: 'Supprimer la mission',
     missionDeleteConfirm:
-      'Les photos déjà envoyées restent dans l’album : elles ne compteront simplement plus pour cette mission.',
+      'Les photos déjà envoyées restent dans l’album : elles ne compteront simplement plus pour cette mission.',
     missionAdded: 'La mission a été ajoutée.',
     missionSaved: 'La mission a été enregistrée.',
     missionDeleted: 'La mission a été supprimée.',
@@ -2028,11 +2044,11 @@ export const fr = {
       })}`,
     missionUnanswered: 'Pas encore relevée',
     missionsFull: (max: number) =>
-      `${t.number(max)} missions au maximum : c’est ce qui garde la liste lisible à dix mètres.`,
+      `${t.number(max)} missions au maximum\u00a0: c’est ce qui garde la liste lisible à dix mètres.`,
     /* ---- Added by the shared gallery (ROADMAP 4.1). ---- */
     shareLink: 'Album partagé',
     shareLinkHint:
-      'Un lien à envoyer après la soirée : les photos publiées, à télécharger en pleine résolution.',
+      'Un lien à envoyer après la soirée : les photos publiées, à télécharger en pleine résolution.',
     shareLinkNone: 'Aucun lien n’est actif.',
     shareLinkActive: (date: string) => `Ouvert jusqu’au ${date}`,
     /**
@@ -2040,7 +2056,7 @@ export const fr = {
      * since been switched off, or is no longer an owner. Said plainly, with the way out.
      */
     shareLinkUnavailable:
-      'Ce lien ne s’ouvre plus : il a expiré, ou la personne qui l’a créé n’organise plus l’évènement.',
+      'Ce lien ne s’ouvre plus : il a expiré, ou la personne qui l’a créé n’organise plus l’évènement.',
     shareLinkProtected: 'Protégé par un mot de passe',
     shareLinkUnprotected: 'Sans mot de passe',
     shareLinkLifetime: 'Durée d’ouverture',
@@ -2053,7 +2069,7 @@ export const fr = {
     shareLinkReplace: 'Remplacer par un nouveau lien',
     shareLinkReplaceHint: 'Le lien actuel cessera immédiatement de fonctionner.',
     /** Only its digest is stored, so this is the one moment the address exists. */
-    shareLinkCreated: 'Voici le lien. Copiez-le maintenant : il ne sera plus affiché.',
+    shareLinkCreated: 'Voici le lien. Copiez-le maintenant : il ne sera plus affiché.',
     // Spec 08: the best-of panel on the event page.
     bestOf: 'Best-of',
     bestOfHint: 'Vos photos favorites, à emporter après la soirée.',
@@ -2067,7 +2083,7 @@ export const fr = {
     bestOfPreselected: (limit: number) =>
       `Les ${t.number(limit)} photos les plus aimées sont maintenant en favori. Vous pouvez en retirer ou en ajouter.`,
     bestOfPreselectNothing:
-      'Aucune photo à ajouter : les plus aimées sont déjà en favori, ou personne n’a encore réagi.',
+      'Aucune photo à ajouter : les plus aimées sont déjà en favori, ou personne n’a encore réagi.',
     bestOfDownload: 'Télécharger les favoris (ZIP)',
     exportBusy: (seconds: number | null) =>
       seconds === null
@@ -2101,11 +2117,11 @@ export const fr = {
     bookStyleFromWall: 'Choisi d’après l’ambiance de votre mur.',
     bookTitle: 'Titre',
     bookSubtitle: 'Sous-titre',
-    bookSubtitleHint: 'Vide : la date de la soirée.',
+    bookSubtitleHint: 'Vide : la date de la soirée.',
     bookPhotosLegend: 'Photos',
     bookSelectionAll: (count: number) => `Toutes les photos (${t.number(count)})`,
     bookSelectionAllTooMany: (max: number) =>
-      `Plus de ${t.number(max)} photos : choisissez une sélection.`,
+      `Plus de ${t.number(max)} photos\u00a0: choisissez une sélection.`,
     bookSelectionBest: 'Une sélection',
     bookSelectionBestHint:
       'Les photos étoilées, au moins une par photographe, puis les plus aimées, réparties sur toute la soirée.',
@@ -2136,29 +2152,29 @@ export const fr = {
     bookWorkingDetail: (style: string, target: number | null) =>
       `Style ${style}, ${target === null ? 'toutes les photos' : `environ ${t.number(target)} photos`}. Vous pouvez quitter la page.`,
     bookDone: (photos: number, ofAlbum: number | null, pages: number, until: string | null) =>
-      `Livre prêt : ${t.count(pages, { one: `${t.number(pages)} page`, other: `${t.number(pages)} pages` })}, ${t.count(photos, { one: `${t.number(photos)} photo`, other: `${t.number(photos)} photos` })}${ofAlbum === null ? '' : ` (l’album en compte maintenant ${t.number(ofAlbum)})`}.${until === null ? '' : ` Disponible jusqu’au ${until}.`}`,
+      `Livre prêt\u00a0: ${t.count(pages, { one: `${t.number(pages)} page`, other: `${t.number(pages)} pages` })}, ${t.count(photos, { one: `${t.number(photos)} photo`, other: `${t.number(photos)} photos` })}${ofAlbum === null ? '' : ` (l’album en compte maintenant ${t.number(ofAlbum)})`}.${until === null ? '' : ` Disponible jusqu’au ${until}.`}`,
     bookDownload: 'Télécharger le livre',
     bookDownloadMeta: (size: string) => `PDF · ${size}`,
-    bookDownloadPrintInterior: 'Version imprimeur : intérieur',
-    bookDownloadPrintCover: 'Version imprimeur : couverture',
+    bookDownloadPrintInterior: 'Version imprimeur : intérieur',
+    bookDownloadPrintCover: 'Version imprimeur : couverture',
     bookPrintSkippedTooManyPages: (pages: number, max: number) =>
-      `Version imprimeur non produite : le livre fait ${t.number(pages)} pages, les imprimeurs en acceptent ${t.number(max)} au plus. Choisissez une sélection plus courte et refaites le livre.`,
+      `Version imprimeur non produite\u00a0: le livre fait ${t.number(pages)} pages, les imprimeurs en acceptent ${t.number(max)} au plus. Choisissez une sélection plus courte et refaites le livre.`,
     bookPrintSkippedTooLarge:
-      'Version imprimeur non produite : ses fichiers sont trop lourds. Choisissez une sélection plus courte et refaites le livre.',
-    bookHelpLink: 'Comment le faire imprimer ?',
+      'Version imprimeur non produite : ses fichiers sont trop lourds. Choisissez une sélection plus courte et refaites le livre.',
+    bookHelpLink: 'Comment le faire imprimer ?',
     bookHelpIntro: 'La version imprimeur, ce sont deux fichiers faits du même livre.',
     bookHelpStep1:
       'Choisissez un imprimeur en ligne qui accepte un PDF pour un livre carré de 21 × 21 cm, à couverture rigide.',
     bookHelpStep2:
-      'Envoyez l’intérieur et la couverture. Le fichier de couverture contient deux pages : la quatrième, puis la première.',
+      'Envoyez l’intérieur et la couverture. Le fichier de couverture contient deux pages : la quatrième, puis la première.',
     bookHelpStep3:
       'Composez le dos avec l’outil de l’imprimeur, et commandez d’abord un exemplaire d’essai.',
     bookDelete: 'Supprimer le livre',
-    bookDeleteTitle: 'Supprimer le livre ?',
+    bookDeleteTitle: 'Supprimer le livre ?',
     bookDeleteHint:
       'Le fichier est effacé du serveur. Vous pourrez en refaire un, dans la limite de trois par jour.',
     bookStale:
-      'Le livre a été retiré parce qu’un contenu a été supprimé ou qu’une légende a changé. Recréez-le : vos choix sont gardés.',
+      'Le livre a été retiré parce qu’un contenu a été supprimé ou qu’une légende a changé. Recréez-le : vos choix sont gardés.',
     bookFailed: 'Le livre n’a pas pu être fait. Réessayez dans un moment.',
     bookFailedTooLarge: 'L’album est trop volumineux pour un seul livre.',
     // Spec 08, step 2: the highlight video.
@@ -2169,7 +2185,7 @@ export const fr = {
     reelQueued: 'Montage en attente de son tour…',
     reelRunning: 'Montage en cours, cela peut prendre quelques minutes…',
     reelFailed: 'Le montage a échoué.',
-    reelStale: 'Vos favoris ont changé : ce montage n’est plus à jour. Recréez-le.',
+    reelStale: 'Vos favoris ont changé : ce montage n’est plus à jour. Recréez-le.',
     reelDownload: 'Télécharger le montage (MP4)',
     reelPlayer: 'Aperçu du montage vidéo',
     reelAsked: 'Le montage est lancé.',
@@ -2179,11 +2195,11 @@ export const fr = {
     shareLinkCopied: 'Lien copié.',
     // Navigation pass, batch C: a copy that failed, and the link that is never shown again.
     shareLinkCopyFailed:
-      'La copie a échoué. L’adresse est sélectionnée : copiez-la avec Ctrl+C (ou en appuyant longuement sur un téléphone).',
+      'La copie a échoué. L’adresse est sélectionnée : copiez-la avec Ctrl+C (ou en appuyant longuement sur un téléphone).',
     shareLinkLeaveWarning:
-      'Cette adresse ne sera plus jamais affichée et vous ne l’avez pas copiée. Quitter la page quand même ?',
+      'Cette adresse ne sera plus jamais affichée et vous ne l’avez pas copiée. Quitter la page quand même ?',
     shareLinkRevoke: 'Désactiver le lien',
-    shareLinkRevokeTitle: 'Désactiver ce lien ?',
+    shareLinkRevokeTitle: 'Désactiver ce lien ?',
     shareLinkRevokeHint:
       'Personne ne pourra plus ouvrir l’album avec ce lien, même avec le mot de passe. Vous pourrez en créer un nouveau.',
     shareLinkRevoked: 'Le lien a été désactivé.',
@@ -2193,7 +2209,7 @@ export const fr = {
     venuePhotoHint:
       'Remplace la photo de l’ambiance derrière l’écran de vos invités et celui de la salle. Elle est réduite et débarrassée de ses métadonnées, position GPS comprise, puis voilée pour que le texte reste lisible.',
     venuePhotoPreviewAlt: 'Aperçu de la photo de votre lieu',
-    venuePhotoDefault: 'Aucune photo de votre lieu : l’ambiance montre sa photo par défaut.',
+    venuePhotoDefault: 'Aucune photo de votre lieu : l’ambiance montre sa photo par défaut.',
     venuePhotoChoose: 'Choisir une photo',
     venuePhotoReplace: 'Remplacer la photo',
     venuePhotoRemove: 'Revenir à la photo par défaut',
@@ -2202,9 +2218,9 @@ export const fr = {
     venuePhotoRemoved: 'La photo par défaut est rétablie.',
     welcomeMessage: 'Message d’accueil',
     welcomeMessageHint:
-      'Quelques mots affichés à vos invités quand ils rejoignent la soirée. Écrivez dans la langue de vos invités : ce texte n’est pas traduit. Il est visible par toute personne qui a le QR code : n’y mettez rien de privé.',
+      'Quelques mots affichés à vos invités quand ils rejoignent la soirée. Écrivez dans la langue de vos invités : ce texte n’est pas traduit. Il est visible par toute personne qui a le QR code : n’y mettez rien de privé.',
     welcomeMessagePlaceholder:
-      'Bienvenue ! Prenez des photos, on les verra sur l’écran dans la salle.',
+      'Bienvenue ! Prenez des photos, on les verra sur l’écran dans la salle.',
     welcomeMessageClear: 'Effacer le message',
     welcomeMessageCount: (count: number, max: number): string => `${count} / ${max}`,
     logo: 'Logo de l’évènement',
@@ -2218,20 +2234,20 @@ export const fr = {
     logoBusy: 'Envoi du logo…',
     logoSaved: 'Le logo est enregistré.',
     logoRemoved: 'Le logo est retiré.',
-    customAmbianceCreate: 'Créer mon ambiance (Sur mesure)',
+    customAmbianceCreate: 'Créer mon ambiance (sur mesure)',
     customAmbianceEdit: 'Modifier mon ambiance',
-    customAmbianceTitle: 'Votre ambiance Sur mesure',
+    customAmbianceTitle: 'Votre ambiance sur mesure',
     customAmbianceCrumb: 'Sur mesure',
     customAmbianceIntro:
-      'Choisissez un fond clair ou foncé, sa teinte, votre couleur d’accent et une typographie. Les aperçus montrent les vrais écrans avec vos choix, et rien n’est enregistré avant « Enregistrer ».',
+      'Choisissez un fond clair ou foncé, sa teinte, votre couleur d’accent et une typographie. Les aperçus montrent les vrais écrans avec vos choix, et rien n’est enregistré avant « Enregistrer ».',
     customGround: 'Fond',
     customGroundNames: { light: 'Clair', dark: 'Foncé' } satisfies Record<ThemeGround, string>,
     customGroundHue: 'Teinte du fond',
     customGroundHueHint:
-      'De 0° à 359° : seule la teinte se choisit, la clarté est fixée pour que tout reste lisible.',
+      'De 0° à 359° : seule la teinte se choisit, la clarté est fixée pour que tout reste lisible.',
     customAccentHue: 'Couleur d’accent',
     customAccentHueHint:
-      'Toutes les teintes sont permises, y compris celles qui rappellent le vert, le jaune ou le rouge de l’application : le texte du bouton reste lisible sur chacune, et une alerte garde toujours une icône et un mot.',
+      'Toutes les teintes sont permises, y compris celles qui rappellent le vert, le jaune ou le rouge de l’application : le texte du bouton reste lisible sur chacune, et une alerte garde toujours une icône et un mot.',
     customFaces: 'Typographie',
     customFacesHint:
       'Les polices et les angles des boutons de l’une des six ambiances, chacune montrée dans sa propre police.',
@@ -2240,10 +2256,10 @@ export const fr = {
       'Illustration de ce que verront vos invités et la salle, avec des photos d’exemple.',
     customPreviewPhone: 'Écran de vos invités',
     customPreviewWall: 'Écran de la salle',
-    customPreviewCaption: 'Quelle belle soirée !',
+    customPreviewCaption: 'Quelle belle soirée !',
     customPreviewAuthor: 'Léa',
     customKept:
-      'Votre choix est conservé tel que vous l’avez laissé : modifiez-le, puis enregistrez à nouveau.',
+      'Votre choix est conservé tel que vous l’avez laissé : modifiez-le, puis enregistrez à nouveau.',
     customSaved: 'Votre ambiance est enregistrée.',
   },
 
@@ -2264,7 +2280,7 @@ export const fr = {
     statusHidden: 'Retiré de l’écran',
     copyId: 'Copier l’identifiant',
     idCopied: 'Identifiant copié.',
-    copyFailed: 'Copie impossible : sélectionnez l’identifiant à la main.',
+    copyFailed: 'Copie impossible : sélectionnez l’identifiant à la main.',
     openMessages: 'Modérer les messages',
     onWall: (count: number) => `${t.number(count)} à l’écran`,
   },
@@ -2277,7 +2293,7 @@ export const fr = {
    */
   guestbookVoiceHost: {
     cardLabel: (author: string, duration: string) => `Message vocal de ${author}, ${duration}`,
-    duration: (duration: string) => `Durée : ${duration}`,
+    duration: (duration: string) => `Durée\u00a0: ${duration}`,
     voiceBadge: 'Message vocal',
     processing: 'En traitement',
     processingCount: (count: number) =>
@@ -2291,13 +2307,13 @@ export const fr = {
     sealedUntilOrReveal: (time: string) =>
       `Gardé secret jusqu’à ${time}, ou jusqu’à la révélation de la soirée si elle vient avant`,
     notListened: 'Vous n’avez pas écouté ce message',
-    cannotHide: 'Un message vocal ne se masque pas : il n’est jamais à l’écran.',
+    cannotHide: 'Un message vocal ne se masque pas : il n’est jamais à l’écran.',
     keepPending: (count: number) =>
       t.count(count, {
         one: 'Garder le message en attente',
         other: `Garder les ${t.number(count)} messages en attente`,
       }),
-    keepConfirm: 'Vous n’avez pas écouté tous ces messages. Les garder dans l’album ?',
+    keepConfirm: 'Vous n’avez pas écouté tous ces messages. Les garder dans l’album ?',
     keepConfirmLabel: 'Les garder',
     kept: (count: number) =>
       t.count(count, {
@@ -2306,7 +2322,7 @@ export const fr = {
       }),
     settingsEnabled: 'Messages vocaux',
     settingsEnabledHint:
-      'Allumer les messages vocaux en cours de soirée fait relire la notice à chaque invité avant son prochain envoi : mieux vaut les allumer avant.',
+      'Allumer les messages vocaux en cours de soirée fait relire la notice à chaque invité avant son prochain envoi : mieux vaut les allumer avant.',
     settingsSealed: 'Garder les messages vocaux secrets jusqu’à la fin de la soirée',
     settingsSealedReveal: 'Garder les messages vocaux secrets jusqu’à la révélation',
     settingsSealedHint:
@@ -2314,10 +2330,10 @@ export const fr = {
     settingsSealedRevealHint:
       'Comme la révélation est activée, ils s’ouvrent quand vous révélez la soirée, ou à sa fin. Vous ne pourrez pas les écouter avant. Vous pouvez quand même décider de les garder ou de les refuser.',
     openNow: 'Ouvrir maintenant',
-    openConfirmTitle: 'Ouvrir les messages vocaux ?',
+    openConfirmTitle: 'Ouvrir les messages vocaux ?',
     openConfirmBody: 'Vous pourrez les écouter dès maintenant. Cette action est définitive.',
     opened: 'Les messages vocaux sont ouverts.',
-    insecure: 'Cette adresse n’est pas sécurisée : vos invités ne pourront pas enregistrer',
+    insecure: 'Cette adresse n’est pas sécurisée : vos invités ne pourront pas enregistrer',
   },
 
   /* ---- Added by spec 31: signing up for an account by oneself. ---- */
@@ -2381,6 +2397,8 @@ export const fr = {
     email: 'Adresse e-mail',
     password: 'Mot de passe',
     submit: 'Se connecter',
+    // The sign-in form refuses an empty box itself, before asking the server.
+    credentialsMissing: 'Renseignez votre adresse e-mail et votre mot de passe.',
     logout: 'Se déconnecter',
     changePassword: 'Changer de mot de passe',
     currentPassword: 'Mot de passe actuel',
@@ -2398,19 +2416,19 @@ export const fr = {
     passwordIncorrect: 'Mot de passe incorrect.',
     deleteAccount: 'Supprimer mon compte',
     deleteAccountIntro:
-      'Votre adresse, votre mot de passe et vos accès sont effacés. Vos évènements, s’il vous en reste, doivent d’abord être supprimés ou confiés à quelqu’un d’autre. Il restera, au plus quelques jours, les sessions déjà ouvertes, et dans le journal d’audit des lignes anonymes : un identifiant qui ne renvoie plus à personne, sans votre nom ni votre adresse. Cette action est définitive.',
+      'Votre adresse, votre mot de passe et vos accès sont effacés. Vos évènements, s’il vous en reste, doivent d’abord être supprimés ou confiés à quelqu’un d’autre. Il restera, au plus quelques jours, les sessions déjà ouvertes, et dans le journal d’audit des lignes anonymes : un identifiant qui ne renvoie plus à personne, sans votre nom ni votre adresse. Cette action est définitive.',
     deleteAccountConfirm: 'Entrez votre mot de passe pour confirmer.',
     deleteAccountSubmit: 'Supprimer définitivement mon compte',
     deleteAccountDone: 'Votre compte est supprimé.',
     deleteAccountCode: 'Code de votre application d’authentification',
     deleteAccountCodeHint:
-      'À remplir seulement si vous avez activé un second facteur ; sinon, laissez vide.',
+      'À remplir seulement si vous avez activé un second facteur ; sinon, laissez vide.',
     deleteAccountHoldsEvents:
-      'Vous possédez encore au moins un évènement. Supprimez-le ou confiez-le à quelqu’un d’autre, puis réessayez. Besoin d’aide ? Contactez l’opérateur du site.',
+      'Vous possédez encore au moins un évènement. Supprimez-le ou confiez-le à quelqu’un d’autre, puis réessayez. Besoin d’aide ? Contactez l’opérateur du site.',
     deleteAccountHoldsMedia:
-      'Vous avez déposé des photos ou des vidéos dans un évènement : votre compte ne peut pas être supprimé en libre-service. Contactez l’opérateur du site.',
+      'Vous avez déposé des photos ou des vidéos dans un évènement : votre compte ne peut pas être supprimé en libre-service. Contactez l’opérateur du site.',
     deleteAccountHoldsReviews:
-      'Vous avez modéré des photos : votre compte ne peut pas être supprimé en libre-service. Contactez l’opérateur du site.',
+      'Vous avez modéré des photos : votre compte ne peut pas être supprimé en libre-service. Contactez l’opérateur du site.',
     deleteAccountLastOwner:
       'Vous êtes le seul propriétaire de votre espace, qui compte encore des membres ou des évènements. Ajoutez un autre propriétaire, ou contactez l’opérateur du site.',
 
@@ -2459,11 +2477,11 @@ export const fr = {
     setupConfirm: 'Confirmer',
     recoveryCodesTitle: 'Codes de secours',
     recoveryCodesIntro:
-      'Si vous perdez votre téléphone, chacun de ces dix codes vous ouvre la porte une fois. Notez-les maintenant : ils ne seront plus affichés.',
+      'Si vous perdez votre téléphone, chacun de ces dix codes vous ouvre la porte une fois. Notez-les maintenant : ils ne seront plus affichés.',
     recoveryCodesCopy: 'Copier les codes',
     recoveryCodesCopied: 'Codes copiés.',
     recoveryCodesCopyFailed:
-      'Copie impossible ici : sélectionnez les codes et copiez-les vous-même.',
+      'Copie impossible ici : sélectionnez les codes et copiez-les vous-même.',
     recoveryCodesSaved: 'J’ai noté mes codes',
     securityEnabled: 'La vérification en deux étapes est active sur ce compte.',
     securityManageIntro:
@@ -2477,20 +2495,20 @@ export const fr = {
     /* ---- Added by G2-10: the invitation page, the reset by e-mail and the account menu. ---- */
     invitationTitle: 'Invitation',
     invitationToModerate: (name: string) =>
-      `Vous avez reçu une invitation à modérer l’évènement « ${name} ».`,
+      `Vous avez reçu une invitation à modérer l’évènement «\u00a0${name}\u00a0».`,
     invitationToOwn: (name: string) =>
-      `Vous avez reçu une invitation à créer et gérer les évènements de « ${name} ».`,
+      `Vous avez reçu une invitation à créer et gérer les évènements de «\u00a0${name}\u00a0».`,
     invitationToJoin: (name: string) =>
-      `Vous avez reçu une invitation à rejoindre l’équipe de « ${name} ».`,
+      `Vous avez reçu une invitation à rejoindre l’équipe de «\u00a0${name}\u00a0».`,
     invitationExpires: (when: string) => `Valable jusqu’au ${when}.`,
     invitationChoose:
-      'Choisissez votre nom et un mot de passe : votre compte est créé en validant ce formulaire.',
+      'Choisissez votre nom et un mot de passe : votre compte est créé en validant ce formulaire.',
     invitationName: 'Votre nom',
     invitationNameHint: 'Il s’affiche dans la liste des personnes qui ont accès.',
     invitationConfirmPassword: 'Confirmer le mot de passe',
     invitationSubmit: 'Créer mon compte et accepter',
     invitationAccepted: 'Invitation acceptée.',
-    invitationHaveAccount: 'Vous avez déjà un compte ?',
+    invitationHaveAccount: 'Vous avez déjà un compte ?',
     invitationSignedInAs: (email: string) => `Vous êtes connecté avec ${email}.`,
     invitationAcceptAs: 'Accepter avec ce compte',
     invitationUseAnother: 'Utiliser un autre compte',
@@ -2500,7 +2518,7 @@ export const fr = {
     invitationReadTerms: 'Lire les conditions d’utilisation',
     /** The title of every dead link, invitation or reset: one sentence, whatever killed it. */
     deadLinkTitle: 'Ce lien n’est pas valable',
-    forgotLink: 'Mot de passe oublié ?',
+    forgotLink: 'Mot de passe oublié ?',
     forgotTitle: 'Mot de passe oublié',
     forgotIntro:
       'Saisissez l’adresse e-mail de votre compte. Si un compte l’utilise, vous recevrez un lien pour choisir un nouveau mot de passe.',
@@ -2509,7 +2527,7 @@ export const fr = {
     forgotSent:
       'Si un compte utilise cette adresse, un message avec un lien vient d’être envoyé. Le lien est valable une heure et ne sert qu’une fois.',
     forgotUnavailable:
-      'Ce serveur ne peut pas envoyer d’e-mail : le mot de passe ne peut pas y être réinitialisé de cette façon. Demandez à la personne qui l’administre.',
+      'Ce serveur ne peut pas envoyer d’e-mail : le mot de passe ne peut pas y être réinitialisé de cette façon. Demandez à la personne qui l’administre.',
     backToLogin: 'Retour à la connexion',
     resetTitle: 'Nouveau mot de passe',
     resetIntro:
@@ -2522,28 +2540,28 @@ export const fr = {
     accountMenu: 'Compte',
     accountSignedInAs: (email: string) => `Connecté en tant que ${email}`,
     logoutEverywhere: 'Se déconnecter partout',
-    logoutEverywhereTitle: 'Se déconnecter partout ?',
+    logoutEverywhereTitle: 'Se déconnecter partout ?',
     logoutEverywhereHint:
       'Votre session sera fermée sur tous vos appareils, celui-ci compris, et il faudra vous reconnecter. Utile si vous avez perdu un appareil ou utilisé un ordinateur partagé.',
 
     /* ---- Navigation pass, batch D: accounts and sign-in. ---- */
     alreadySignedIn: 'Vous êtes déjà connecté. Redirection…',
     forgotNoMail:
-      'Mot de passe oublié ? Ce serveur n’envoie pas d’e-mail : demandez à la personne qui l’administre de le réinitialiser.',
+      'Mot de passe oublié ? Ce serveur n’envoie pas d’e-mail : demandez à la personne qui l’administre de le réinitialiser.',
     changePasswordForced:
-      'Votre mot de passe a été choisi pour vous : remplacez-le avant d’aller plus loin. Vous reviendrez ensuite là où vous alliez.',
+      'Votre mot de passe a été choisi pour vous : remplacez-le avant d’aller plus loin. Vous reviendrez ensuite là où vous alliez.',
     menuMustChange:
-      'Changez d’abord votre mot de passe : le reste de votre espace est fermé jusque-là.',
+      'Changez d’abord votre mot de passe : le reste de votre espace est fermé jusque-là.',
     securityBack: 'Retour',
     secondFactorEnabled: 'Vérification en deux étapes activée.',
-    recoveryCodesLeaveTitle: 'Quitter sans avoir noté vos codes ?',
+    recoveryCodesLeaveTitle: 'Quitter sans avoir noté vos codes ?',
     recoveryCodesLeaveHint:
-      'Ces codes ne s’affichent qu’une fois : en quittant cette page, vous ne pourrez plus les relire. Pour en obtenir de nouveaux, il faudra confirmer de nouveau votre identité.',
+      'Ces codes ne s’affichent qu’une fois : en quittant cette page, vous ne pourrez plus les relire. Pour en obtenir de nouveaux, il faudra confirmer de nouveau votre identité.',
     recoveryCodesLeaveStay: 'Rester et noter mes codes',
     recoveryCodesLeaveGo: 'Quitter quand même',
-    deadInvitationSignIn: 'Si vous l’avez déjà acceptée, votre compte existe : connectez-vous.',
+    deadInvitationSignIn: 'Si vous l’avez déjà acceptée, votre compte existe : connectez-vous.',
     deadInvitationSignedIn:
-      'Vous êtes déjà connecté : si vous l’aviez acceptée avec ce compte, vos évènements s’y trouvent.',
+      'Vous êtes déjà connecté : si vous l’aviez acceptée avec ce compte, vos évènements s’y trouvent.',
   },
 
   /**
@@ -2564,9 +2582,9 @@ export const fr = {
     'clientCeilings.maxTotalBytesInvalid': 'Ce stockage total n’est pas accepté.',
     'clientCeilings.maxEventQuotaBytesInvalid': 'Ce quota d’évènement n’est pas accepté.',
     'clientCeilings.maxRetentionDaysInvalid':
-      'Cette durée de conservation n’est pas acceptée : de 1 à 3 650 jours.',
+      'Cette durée de conservation n’est pas acceptée : de 1 à 3 650 jours.',
     'clientCeilings.maxLiveDaysInvalid':
-      'Cette durée d’évènement en cours n’est pas acceptée : de 1 à 365 jours.',
+      'Cette durée d’évènement en cours n’est pas acceptée : de 1 à 365 jours.',
     'clientCeilings.periodStartedAtInvalid': 'Ce début de période n’est pas accepté.',
     'clientCeilings.clipsAllowedInvalid': 'Ce réglage des vidéos n’est pas accepté.',
     'clientCeilings.channelsAllowedInvalid': 'Ce réglage des messageries n’est pas accepté.',
@@ -2588,24 +2606,24 @@ export const fr = {
     'audit.reasonInvalid':
       'Le motif doit tenir sur une ligne de 200 caractères au plus, sans adresse e-mail.',
     'reset.mailerRequired':
-      'Cette instance n’envoie pas de courrier : aucun lien de réinitialisation ne peut être émis.',
+      'Cette instance n’envoie pas de courrier : aucun lien de réinitialisation ne peut être émis.',
     'reset.mailNotSent': 'Le serveur de messagerie a refusé le message. Aucun lien n’a été émis.',
     'reset.approverUnavailable':
-      'Ce compte n’appartient à aucun client, ou à plusieurs : aucun propriétaire ne peut approuver la demande.',
+      'Ce compte n’appartient à aucun client, ou à plusieurs : aucun propriétaire ne peut approuver la demande.',
     'reset.requestNotFound': 'Cette demande n’existe pas, ou n’a pas encore été approuvée.',
     'reset.tooManyForAddress':
       'Cette adresse a déjà reçu plusieurs réinitialisations. Réessayez dans une heure.',
     'account.disabled': 'Ce compte est désactivé.',
     'account.operatorProtected': 'Le compte d’un opérateur ne peut être ni désactivé ni supprimé.',
-    'account.holdsEvents': 'Ce compte possède un évènement : transférez-le ou purgez-le d’abord.',
+    'account.holdsEvents': 'Ce compte possède un évènement : transférez-le ou purgez-le d’abord.',
     'account.holdsMedia':
       'Ce compte a déposé des photos ou des vidéos, dont les fichiers resteraient sur le disque.',
     'account.holdsReviews': 'Ce compte a modéré des photos, dont les lignes portent son nom.',
     'account.lastClientOwner':
-      'Ce compte est le seul propriétaire d’un client qui a encore des membres ou des évènements : ajoutez un propriétaire, ou mettez fin à l’engagement du client.',
+      'Ce compte est le seul propriétaire d’un client qui a encore des membres ou des évènements : ajoutez un propriétaire, ou mettez fin à l’engagement du client.',
     'client.graceInvalid': 'Ce délai n’est pas accepté. Indiquez un nombre entier de jours.',
     'client.offboarding':
-      'La fin d’engagement de ce client est en cours : sa suspension ne se lève pas.',
+      'La fin d’engagement de ce client est en cours : sa suspension ne se lève pas.',
     unknown: 'Une erreur est survenue. Réessayez dans un instant.',
     network: 'Connexion interrompue. Vérifiez votre réseau puis réessayez.',
     'request.invalid': 'Les informations envoyées ne sont pas valides.',
@@ -2657,7 +2675,7 @@ export const fr = {
     'client.storageFull': 'La soirée a atteint sa capacité. Prévenez l’organisateur.',
     'client.liveNotAllowed': 'Votre compte ne peut pas ouvrir d’évènement pour le moment.',
     'client.liveWindowOver':
-      'La durée d’ouverture de cet évènement est écoulée : il ne peut plus être rouvert.',
+      'La durée d’ouverture de cet évènement est écoulée : il ne peut plus être rouvert.',
     'client.retentionAboveCeiling':
       'Cette durée de conservation dépasse celle que votre compte autorise.',
     'client.clipsNotAllowed': 'Les vidéos ne sont pas disponibles pour cette soirée.',
@@ -2672,11 +2690,11 @@ export const fr = {
     'photo.notFound': 'Cette photo n’existe plus.',
     'photo.illegalTransition': 'Cette action n’est pas possible sur cette photo.',
     'moderation.statusChanged':
-      'Cette photo a été modifiée entre-temps : elle n’est pas remise à l’écran.',
+      'Cette photo a été modifiée entre-temps : elle n’est pas remise à l’écran.',
     'highlight.notPublished': 'Seule une photo publiée peut être mise en favori.',
     'highlight.empty': 'Aucun favori pour l’instant.',
     'book.alreadyRunning': 'Un livre est déjà en préparation.',
-    'book.empty': 'Aucune photo publiée pour l’instant : il n’y a pas de livre à faire.',
+    'book.empty': 'Aucune photo publiée pour l’instant : il n’y a pas de livre à faire.',
     'book.dailyLimitReached':
       'Vous avez atteint la limite de livres pour aujourd’hui. Réessayez demain.',
     'book.unavailable': 'Les livres photo sont indisponibles pour le moment.',
@@ -2697,7 +2715,7 @@ export const fr = {
       'La préparation d’archives est désactivée sur ce serveur. Téléchargez l’album directement.',
     'export.notFound': 'Cette archive n’est plus disponible. Préparez-la de nouveau.',
     'reel.notEnoughPhotos': 'Il faut au moins trois favoris publiés pour faire un montage.',
-    'reel.tooManyPhotos': 'Trop de favoris pour un montage : retirez-en quelques-uns.',
+    'reel.tooManyPhotos': 'Trop de favoris pour un montage : retirez-en quelques-uns.',
     'reel.alreadyRunning': 'Un montage est déjà en cours.',
     'reel.queueFull': 'Beaucoup de montages sont en attente. Réessayez dans quelques minutes.',
     'reel.notAllowed': 'Le montage vidéo n’est pas inclus dans votre offre.',
@@ -2710,12 +2728,12 @@ export const fr = {
     'reel.cancelled': 'Le montage a été interrompu. Réessayez.',
 
     'image.unsupportedFormat':
-      'Ce fichier n’est pas une photo. Formats acceptés : JPEG, PNG, HEIC, WebP.',
+      'Ce fichier n’est pas une photo. Formats acceptés : JPEG, PNG, HEIC, WebP.',
     'image.corrupt': 'Cette photo semble abîmée. Essayez-en une autre.',
     'image.animated': 'Les images animées ne sont pas acceptées.',
     'image.renderFailed': 'Cette photo n’a pas pu être traitée. Essayez-en une autre.',
     'image.renderUnavailable':
-      'Cette photo n’a pas pu être traitée pour l’instant : le serveur est momentanément indisponible. Réessayez dans un instant.',
+      'Cette photo n’a pas pu être traitée pour l’instant : le serveur est momentanément indisponible. Réessayez dans un instant.',
     'upload.tooLarge': 'Cette photo dépasse la taille maximale.',
     'upload.tooManyFiles': 'Trop de photos en une fois. Envoyez-les en plusieurs lots.',
 
@@ -2749,7 +2767,7 @@ export const fr = {
     'eventSettings.saveFailed': 'Les réglages n’ont pas pu être enregistrés. Réessayez.',
     'eventSettings.revealInPast': 'L’heure de la révélation doit être dans le futur.',
     'eventSettings.revealDone':
-      'La soirée est déjà révélée : l’heure ne peut plus être déplacée ni effacée.',
+      'La soirée est déjà révélée : l’heure ne peut plus être déplacée ni effacée.',
     'eventSettings.revealInstantInvalid': 'Cette heure de révélation n’est pas valide.',
     'eventSettings.graceSecondsInvalid': 'Ce délai de suppression n’est pas accepté.',
     'eventSettings.retentionDaysInvalid': 'Ce délai de conservation n’est pas accepté.',
@@ -2774,7 +2792,7 @@ export const fr = {
     'invitation.notFound':
       'Cette invitation n’est plus valable. Demandez-en une nouvelle à la personne qui vous l’a envoyée.',
     'invitation.signInRequired':
-      'Un compte utilise déjà l’adresse de cette invitation. Connectez-vous avec ce compte : vous reviendrez ici pour accepter.',
+      'Un compte utilise déjà l’adresse de cette invitation. Connectez-vous avec ce compte : vous reviendrez ici pour accepter.',
     'terms.notAccepted': 'Pour continuer, cochez la case qui accepte les conditions d’utilisation.',
     'invitation.wrongAccount':
       'Cette invitation est destinée à une autre adresse e-mail que celle de ce compte.',
@@ -2819,7 +2837,7 @@ export const fr = {
     'event.photoLimitReached': 'Vous avez atteint le nombre de photos autorisé.',
     'photo.pixelBudgetExceeded': 'Cette photo est trop grande. Réduisez-la puis réessayez.',
     'upload.rejected': 'Cet envoi n’a pas pu être lu. Réessayez.',
-    'event.notModeratable': 'Cet évènement est archivé : les décisions ne s’appliquent plus.',
+    'event.notModeratable': 'Cet évènement est archivé : les décisions ne s’appliquent plus.',
     'membership.lastOwner': 'Un évènement doit garder au moins un organisateur.',
     'membership.notFound': 'Cette personne ne modère pas cet évènement.',
     'guest.notFound': 'Cet invité n’apparaît plus dans la liste. Actualisez la page.',
@@ -2834,7 +2852,7 @@ export const fr = {
      * rule, because the date field is what they have to change.
      */
     'event.scheduleInPast':
-      'Cette heure est déjà passée. Vérifiez la date : pour la fin de soirée, choisissez le lendemain.',
+      'Cette heure est déjà passée. Vérifiez la date : pour la fin de soirée, choisissez le lendemain.',
     'event.scheduleInvalid': 'Ces dates ne sont pas lisibles. Choisissez-les à nouveau.',
 
     /* ---- Per-event theming (roadmap 2.2). The picker offers only choices the server
@@ -2860,7 +2878,7 @@ export const fr = {
     'clip.queueFull': 'Beaucoup de vidéos sont en cours de traitement. Réessayez dans une minute.',
     'clip.transcoderUnavailable':
       'Ce serveur ne peut pas traiter les vidéos. Prévenez l’organisateur.',
-    'clip.unsupportedFormat': 'Ce fichier n’est pas une vidéo. Formats acceptés : MP4, MOV, WebM.',
+    'clip.unsupportedFormat': 'Ce fichier n’est pas une vidéo. Formats acceptés : MP4, MOV, WebM.',
     'clip.corrupt': 'Cette vidéo semble abîmée. Essayez-en une autre.',
     'clip.noVideoStream': 'Ce fichier ne contient pas d’image. Essayez-en un autre.',
     'clip.durationUnknown': 'La durée de cette vidéo est illisible. Essayez-en une autre.',
@@ -2899,16 +2917,21 @@ export const fr = {
     'challenge.eventNotOpen': 'Un défi ne peut se lancer que pendant que l’évènement est ouvert.',
     'challenge.durationInvalid': 'Cette durée n’est pas valide.',
     'announcement.textInvalid': 'Écrivez le texte de l’annonce (80 caractères au plus).',
-    'announcement.atInvalid': 'Cette heure est déjà passée. Utilisez « Lancer maintenant ».',
+    'announcement.atInvalid': 'Cette heure est déjà passée. Utilisez « Lancer maintenant ».',
     'announcement.kindInvalid': 'Ce type d’annonce n’est pas valide.',
     'announcement.durationInvalid': 'Cette durée n’est pas valide pour ce type d’annonce.',
     'announcement.countdownInvalid': 'Ce compte à rebours n’est pas valide pour ce type d’annonce.',
     'announcement.notFound': 'Cette annonce n’existe plus. Rechargez la page.',
     'announcement.overlap': 'Une autre annonce est prévue à ce moment-là.',
     'announcement.showing': 'Une annonce est déjà à l’écran.',
-    'announcement.locked': 'Cette annonce est à l’écran : retirez-la pour la corriger.',
+    'announcement.locked': 'Cette annonce est à l’écran : retirez-la pour la corriger.',
     'announcement.limit': 'Vous avez atteint 50 annonces. Supprimez-en.',
-    'announcement.eventNotOpen': 'L’évènement n’est pas ouvert : l’annonce ne sera pas montrée.',
+    'announcement.eventNotOpen': 'L’évènement n’est pas ouvert : l’annonce ne sera pas montrée.',
+    'wallRemote.eventNotOpen': 'La télécommande sert pendant l’évènement.',
+    'wallRemote.notOnWall':
+      'Cette photo n’est pas visible sur le mur, on ne peut pas la mettre en avant.',
+    'wallRemote.durationInvalid': 'Cette durée n’est pas valide.',
+    'announcement.notShowing': 'Cette annonce n’est plus à l’écran.',
     /* ---- Added by the shared gallery (ROADMAP 4.1). ---- */
     'gallery.notAvailable': 'Ce lien n’est plus disponible.',
     'gallery.passwordRequired': 'Cet album est protégé par un mot de passe.',
@@ -3052,7 +3075,7 @@ export const fr = {
     sessionChecking: 'Vérification de votre session…',
     sessionFailed: 'Impossible de vérifier votre session. Vérifiez votre réseau puis réessayez.',
     crashTitle: 'Cet écran s’est arrêté',
-    crashHint: 'Rien n’est perdu : vos photos sont sur le serveur. Réessayez pour reprendre.',
+    crashHint: 'Rien n’est perdu : vos photos sont sur le serveur. Réessayez pour reprendre.',
     notFoundTitle: 'Page introuvable',
     notFoundHint: 'Cette adresse n’existe pas. Vérifiez le lien ou revenez à l’accueil.',
     notFoundHome: 'Revenir à l’accueil',
@@ -3113,7 +3136,7 @@ export const fr = {
 
     /* ---- Moderation traps pass (MOD-2). Keep additions inside this block. ---- */
     onScreenTitle: 'Dernières photos à l’écran',
-    onScreenHint: 'Touchez « Retirer » sous une photo pour la retirer de l’écran.',
+    onScreenHint: 'Touchez « Retirer » sous une photo pour la retirer de l’écran.',
     onScreenEmpty: 'Rien à l’écran pour l’instant.',
   },
   /* ======================================================================== */
@@ -3153,6 +3176,8 @@ export const fr = {
     clipBadge: 'Vidéo',
     empty: 'Aucune photo n’a encore été publiée dans cet album.',
     loadMore: 'Afficher plus de photos',
+    previousPhoto: 'Photo précédente',
+    nextPhoto: 'Photo suivante',
     viewerTitle: (position: number, total: number) =>
       `Photo ${t.number(position)} sur ${t.number(total)}`,
   },
@@ -3181,7 +3206,7 @@ export const fr = {
 
     title: 'À propos d’EventSlide',
     intro:
-      'EventSlide est un logiciel libre : vous pouvez en lire, en modifier et en redistribuer le code source selon les termes de sa licence.',
+      'EventSlide est un logiciel libre : vous pouvez en lire, en modifier et en redistribuer le code source selon les termes de sa licence.',
     versionLabel: 'Version',
     licenseLabel: 'Licence',
     sourceLabel: 'Code source',
@@ -3211,7 +3236,7 @@ export const fr = {
      * badge, no priority, no longer retention. Said wherever the link is offered, so nobody
      * gives expecting a favour and nobody withholds expecting to be penalised.
      */
-    supportNoCounterpart: 'Un don ne débloque rien : le service est le même pour tout le monde.',
+    supportNoCounterpart: 'Un don ne débloque rien : le service est le même pour tout le monde.',
     /** `BUDGET_URL`: the public ledger the donations are accounted in. */
     budgetLink: 'Voir le budget public',
     /** The close control on the card; the choice is remembered for that event on this device. */
@@ -3253,10 +3278,10 @@ export const fr = {
     bannerLabel: 'Limites de votre compte',
     warningTitle: 'Vous approchez d’une limite de votre compte',
     reachedTitle: 'Une limite de votre compte est atteinte',
-    eventsMeter: (used: number, max: number) => `Évènements : ${used} sur ${max}`,
+    eventsMeter: (used: number, max: number) => `Évènements\u00a0: ${used} sur ${max}`,
     eventsPerPeriodMeter: (used: number, max: number) =>
-      `Évènements créés sur la période : ${used} sur ${max}`,
-    storageMeter: (used: string, max: string) => `Stockage : ${used} sur ${max}`,
+      `Évènements créés sur la période\u00a0: ${used} sur ${max}`,
+    storageMeter: (used: string, max: string) => `Stockage\u00a0: ${used} sur ${max}`,
     liveNotAllowed: 'L’ouverture de nouveaux évènements est suspendue sur votre compte.',
     contactHint: 'Pour lever une limite, contactez votre opérateur.',
     contactAction: 'Contacter l’opérateur',
@@ -3270,7 +3295,7 @@ export const fr = {
     // Navigation pass, batch C: an account that belongs to no client.
     noClient: 'Votre compte n’est rattaché à aucun client.',
     noClientHint:
-      'Il n’y a donc ni limite ni usage à consulter ici. Vos évènements, eux, sont sur la page « Vos évènements ».',
+      'Il n’y a donc ni limite ni usage à consulter ici. Vos évènements, eux, sont sur la page « Vos évènements ».',
     roleOwner: 'Propriétaire',
     roleMember: 'Membre',
     pendingTitle: 'En attente de votre accord',
@@ -3292,7 +3317,7 @@ export const fr = {
     actionCeilingsChanged: 'Vos limites ont été modifiées.',
     actionPeriodReset: 'Votre période a été renouvelée.',
     actionInvitationIssued: 'Une invitation a été émise.',
-    actionInvitationIssuedPending: 'Une invitation a été émise ; elle attend votre accord.',
+    actionInvitationIssuedPending: 'Une invitation a été émise ; elle attend votre accord.',
     actionInvitationApproved: 'Une invitation a été approuvée.',
     actionResetRequested: 'Une réinitialisation de mot de passe a été demandée pour un membre.',
     actionResetApproved: 'Une réinitialisation de mot de passe a été approuvée.',
@@ -3416,7 +3441,7 @@ export const fr = {
     menuLink: 'Console de l’opérateur',
     consoleTitle: 'Console de l’opérateur',
     consoleIntro:
-      'Vous voyez ici des formes et des tailles, jamais ce que vos clients ont fabriqué : aucune photo, aucun nom d’évènement.',
+      'Vous voyez ici des formes et des tailles, jamais ce que vos clients ont fabriqué : aucune photo, aucun nom d’évènement.',
     navLabel: 'Sections de la console',
     navClients: 'Clients',
     navAccounts: 'Comptes',
@@ -3430,7 +3455,7 @@ export const fr = {
     factorSignOut: 'Se reconnecter',
     stepUpTitle: 'Confirmez votre identité',
     stepUpIntro:
-      'Cette action change une instance partagée. Saisissez votre mot de passe, et le code de votre application si vous en avez une : la confirmation vaut cinq minutes.',
+      'Cette action change une instance partagée. Saisissez votre mot de passe, et le code de votre application si vous en avez une : la confirmation vaut cinq minutes.',
     more: 'Voir la suite',
 
     clientsTitle: 'Clients',
@@ -3439,7 +3464,7 @@ export const fr = {
     newClient: 'Nouveau client',
     clientsEmpty: 'Aucun client pour le moment.',
     clientsEmptyHint:
-      'Ouvrez un client : son propriétaire reçoit une invitation et choisit lui-même son mot de passe.',
+      'Ouvrez un client : son propriétaire reçoit une invitation et choisit lui-même son mot de passe.',
     clientsTableLabel: 'Les clients de l’instance',
     clientColumn: 'Client',
     statusColumn: 'État',
@@ -3470,11 +3495,11 @@ export const fr = {
       'L’invitation est écrite, mais elle ne s’ouvre qu’avec l’accord d’un propriétaire du client.',
     invitationLinkTitle: 'Aucun e-mail n’est parti',
     invitationLinkBody:
-      'Cette instance ne peut pas envoyer de courrier, ou le serveur de messagerie a refusé celui-ci. Ce lien est la seule copie : transmettez-le à son destinataire, puis fermez cet encadré.',
+      'Cette instance ne peut pas envoyer de courrier, ou le serveur de messagerie a refusé celui-ci. Ce lien est la seule copie : transmettez-le à son destinataire, puis fermez cet encadré.',
     invitationLinkLabel: 'Lien d’invitation',
     copyLink: 'Copier le lien',
     linkCopied: 'Lien copié.',
-    linkCopyFailed: 'Copie impossible ici : sélectionnez le lien et copiez-le vous-même.',
+    linkCopyFailed: 'Copie impossible ici : sélectionnez le lien et copiez-le vous-même.',
     invitationValidUntil: (date: string) => `Valable jusqu’au ${date}.`,
 
     ceilingsLegend: 'Limites',
@@ -3490,7 +3515,7 @@ export const fr = {
     liveAllowed: 'Ouverture d’évènements autorisée',
     renewPeriod: 'Renouveler la période maintenant',
     renewPeriodHint: 'Remet à zéro le compteur d’évènements créés sur la période.',
-    emptyMeansNone: 'Vide : aucune limite.',
+    emptyMeansNone: 'Vide : aucune limite.',
     notANumber: 'Saisissez un nombre positif.',
 
     allClients: 'Tous les clients',
@@ -3499,16 +3524,16 @@ export const fr = {
         one: `${t.number(count)} membre`,
         other: `${t.number(count)} membres`,
       }),
-    periodEvents: (count: number) => `Créés sur la période : ${t.number(count)}`,
+    periodEvents: (count: number) => `Créés sur la période\u00a0: ${t.number(count)}`,
     suspendedSince: (date: string) => `Suspendu depuis le ${date}.`,
     purgeOn: (date: string) => `Les albums seront purgés au plus tard le ${date}.`,
     suspend: 'Suspendre',
-    suspendTitle: 'Suspendre ce client ?',
+    suspendTitle: 'Suspendre ce client ?',
     suspendBody:
       'Les invités ne peuvent plus rejoindre ses évènements ni y envoyer de photos, le public ne voit plus ses écrans ni ses albums, et ses membres ne peuvent plus rien modifier. Rien n’est supprimé et aucun compte n’est désactivé.',
     suspended: 'Client suspendu.',
     resume: 'Lever la suspension',
-    resumeTitle: 'Lever la suspension ?',
+    resumeTitle: 'Lever la suspension ?',
     resumeBody:
       'Les écrans et les albums du client redeviennent visibles aussitôt, et ses invités peuvent de nouveau rejoindre et envoyer des photos.',
     resumed: 'Suspension levée.',
@@ -3518,7 +3543,7 @@ export const fr = {
     ceilingsTitle: 'Limites',
     ceilingsReason: 'Motif du changement',
     ceilingsReasonHint:
-      'Une phrase sur une ligne, 200 caractères au plus, sans adresse e-mail. Elle est inscrite au journal de l’opérateur et le client ne la lit pas. Motifs non financiers seulement : taille d’un évènement, capacité, abus.',
+      'Une phrase sur une ligne, 200 caractères au plus, sans adresse e-mail. Elle est inscrite au journal de l’opérateur et le client ne la lit pas. Motifs non financiers seulement : taille d’un évènement, capacité, abus.',
     ceilingsSave: 'Enregistrer les limites',
     ceilingsSaved: 'Limites enregistrées.',
     ceilingsUnchanged: 'Aucune limite n’a changé.',
@@ -3531,7 +3556,7 @@ export const fr = {
     roleOwner: 'Propriétaire',
     roleMember: 'Membre',
     eventsTitle: 'Évènements',
-    eventsHint: 'Des formes et des tailles seulement : ni nom, ni adresse, ni photo.',
+    eventsHint: 'Des formes et des tailles seulement : ni nom, ni adresse, ni photo.',
     eventsEmpty: 'Ce client n’a aucun évènement.',
     eventsTableLabel: 'Les évènements du client',
     eventColumn: 'Évènement',
@@ -3555,7 +3580,7 @@ export const fr = {
 
     accountsTitle: 'Comptes',
     accountsHint:
-      'Les adresses des personnes qui ont un compte sur cette instance, et rien d’autre : ni nom affiché, ni mot de passe.',
+      'Les adresses des personnes qui ont un compte sur cette instance, et rien d’autre : ni nom affiché, ni mot de passe.',
     accountsEmpty: 'Aucun compte pour le moment.',
     accountsTableLabel: 'Les comptes de l’instance',
     addressColumn: 'Adresse',
@@ -3573,9 +3598,9 @@ export const fr = {
     neverSignedIn: 'Jamais',
     mustChange: 'Doit changer son mot de passe',
     resetPassword: 'Réinitialiser le mot de passe',
-    resetTitle: 'Réinitialiser ce mot de passe ?',
+    resetTitle: 'Réinitialiser ce mot de passe ?',
     resetBody:
-      'Un lien valable une heure part vers l’adresse du compte, et nulle part ailleurs : vous ne le voyez que sur une instance qui n’envoie pas de courrier.',
+      'Un lien valable une heure part vers l’adresse du compte, et nulle part ailleurs : vous ne le voyez que sur une instance qui n’envoie pas de courrier.',
     resetSent: 'Le lien a été envoyé à l’adresse du compte.',
     resetPending: 'En attente d’un propriétaire',
     resetPendingBody:
@@ -3596,14 +3621,14 @@ export const fr = {
     exitsLabel: 'Quitter la console',
     accountsLink: 'Voir tous les comptes',
     noClient: 'Aucun',
-    auditFilteredFor: (name: string) => `Journal du client « ${name} ».`,
+    auditFilteredFor: (name: string) => `Journal du client «\u00a0${name}\u00a0».`,
     auditToClient: 'Voir ce client',
-    linkLeaveTitle: 'Quitter sans avoir copié le lien ?',
+    linkLeaveTitle: 'Quitter sans avoir copié le lien ?',
     linkLeaveHint:
-      'Aucun e-mail n’est parti : ce lien n’est affiché qu’ici, une seule fois. En quittant cette page, vous ne pourrez plus le copier ; il faudra en émettre un nouveau.',
+      'Aucun e-mail n’est parti : ce lien n’est affiché qu’ici, une seule fois. En quittant cette page, vous ne pourrez plus le copier ; il faudra en émettre un nouveau.',
     linkLeaveStay: 'Rester et copier le lien',
     linkLeaveGo: 'Quitter quand même',
-    auditReason: (reason: string) => `Motif : ${reason}`,
+    auditReason: (reason: string) => `Motif\u00a0: ${reason}`,
     auditAccount: (short: string) => `compte ${short}`,
     actors: {
       operator: 'Opérateur',
@@ -3636,48 +3661,48 @@ export const fr = {
       'account.recoveryCodeUsed': 'Un code de secours a servi.',
       'account.mailPreferencesChanged': 'Choix d’e-mails modifié.',
     },
-    actionInvitationIssuedPending: 'Invitation émise ; elle attend l’accord d’un propriétaire.',
+    actionInvitationIssuedPending: 'Invitation émise ; elle attend l’accord d’un propriétaire.',
     actionOther: 'Une action a été enregistrée.',
     accountActionsColumn: 'Actions sur le compte',
     disableAccount: 'Désactiver',
     enableAccount: 'Réactiver',
     deleteAccount: 'Supprimer',
-    disableTitle: (address: string) => `Désactiver le compte de ${address} ?`,
+    disableTitle: (address: string) => `Désactiver le compte de ${address}\u00a0?`,
     disableBody:
-      'Toutes ses sessions prennent fin à l’instant et la personne ne peut plus se connecter. Rien n’est supprimé : le réactiver lui rend l’accès, mais elle devra se reconnecter.',
+      'Toutes ses sessions prennent fin à l’instant et la personne ne peut plus se connecter. Rien n’est supprimé : le réactiver lui rend l’accès, mais elle devra se reconnecter.',
     accountDisabledDone: 'Compte désactivé.',
     accountEnabledDone: 'Compte réactivé.',
-    deleteTitle: (address: string) => `Supprimer le compte de ${address} ?`,
+    deleteTitle: (address: string) => `Supprimer le compte de ${address}\u00a0?`,
     deleteBody:
       'C’est la réponse à une demande d’effacement. Le compte, ses appartenances, les invitations qui lui étaient adressées, son second facteur et les liens de partage qu’il a créés disparaissent. Les lignes du journal qu’il a écrites restent, sans son nom, et les invitations qu’il a émises aussi. Son adresse reste dans ses sessions en cours (sept jours au plus) et dans les liens déjà émis jusqu’à leur expiration. Cette action est définitive.',
     accountDeletedDone: 'Compte supprimé.',
     offboardTitle: 'Fin d’engagement',
     offboardIntro:
-      'Les évènements en cours sont terminés, les brouillons archivés, le client est suspendu, et ses albums sont purgés au plus tard à l’issue du délai que vous donnez : c’est le temps dont il dispose pour exporter ce qu’il veut garder (la rétention propre à un évènement ou les limites du client peuvent purger plus tôt). Puis les comptes qui n’appartenaient qu’à lui et ne tiennent rien d’autre sont supprimés, et le client avec eux.',
+      'Les évènements en cours sont terminés, les brouillons archivés, le client est suspendu, et ses albums sont purgés au plus tard à l’issue du délai que vous donnez : c’est le temps dont il dispose pour exporter ce qu’il veut garder (la rétention propre à un évènement ou les limites du client peuvent purger plus tôt). Puis les comptes qui n’appartenaient qu’à lui et ne tiennent rien d’autre sont supprimés, et le client avec eux.',
     graceDays: 'Délai avant la purge, en jours',
-    graceDaysHint: 'Un nombre entier de jours : les limites sont celles du serveur.',
+    graceDaysHint: 'Un nombre entier de jours : les limites sont celles du serveur.',
     offboardAction: 'Mettre fin à l’engagement',
-    offboardConfirmTitle: 'Mettre fin à l’engagement de ce client ?',
+    offboardConfirmTitle: 'Mettre fin à l’engagement de ce client ?',
     offboardConfirmBody: (days: number) =>
       t.count(days, {
-        one: `Dans ${t.number(days)} jour au plus tard, les albums de ce client seront purgés, puis le client sera supprimé avec les comptes qui ne lui appartenaient qu’à lui et ne tiennent rien d’autre. Sans possibilité de retour : ni la date ni la suspension ne pourront être changées. D’ici là, ses évènements en cours sont terminés, ses brouillons archivés et le client suspendu.`,
-        other: `Dans ${t.number(days)} jours au plus tard, les albums de ce client seront purgés, puis le client sera supprimé avec les comptes qui ne lui appartenaient qu’à lui et ne tiennent rien d’autre. Sans possibilité de retour : ni la date ni la suspension ne pourront être changées. D’ici là, ses évènements en cours sont terminés, ses brouillons archivés et le client suspendu.`,
+        one: `Dans ${t.number(days)} jour au plus tard, les albums de ce client seront purgés, puis le client sera supprimé avec les comptes qui ne lui appartenaient qu’à lui et ne tiennent rien d’autre. Sans possibilité de retour\u00a0: ni la date ni la suspension ne pourront être changées. D’ici là, ses évènements en cours sont terminés, ses brouillons archivés et le client suspendu.`,
+        other: `Dans ${t.number(days)} jours au plus tard, les albums de ce client seront purgés, puis le client sera supprimé avec les comptes qui ne lui appartenaient qu’à lui et ne tiennent rien d’autre. Sans possibilité de retour\u00a0: ni la date ni la suspension ne pourront être changées. D’ici là, ses évènements en cours sont terminés, ses brouillons archivés et le client suspendu.`,
       }),
     offboardedDone: 'Fin d’engagement lancée.',
     offboardingRunning:
-      'Cet engagement prend fin : les albums seront purgés au plus tard à la date indiquée plus haut.',
+      'Cet engagement prend fin : les albums seront purgés au plus tard à la date indiquée plus haut.',
     daysNotWhole: 'Indiquez un nombre entier de jours.',
     takedownNav: 'Retrait',
     takedownTitle: 'Retirer sans regarder',
     takedownIntro:
-      'Retirez une photo ou un évènement signalé à partir de son identifiant, sans jamais l’ouvrir : cette console ne montre ni vignette, ni légende, ni nom d’invité, ni adresse de média. Chaque acte demande un motif, qui est écrit au journal de l’instance et que le client ne lit pas. Retirer n’arrête pas la purge : pour conserver le contenu comme preuve, retirez-le puis gelez sa purge.',
+      'Retirez une photo ou un évènement signalé à partir de son identifiant, sans jamais l’ouvrir : cette console ne montre ni vignette, ni légende, ni nom d’invité, ni adresse de média. Chaque acte demande un motif, qui est écrit au journal de l’instance et que le client ne lit pas. Retirer n’arrête pas la purge : pour conserver le contenu comme preuve, retirez-le puis gelez sa purge.',
     takedownEventTitle: 'Un évènement',
     takedownEventIntro:
       'Cherchez l’évènement signalé par son adresse, son code de la soirée ou son nom exact. Vous ne voyez de lui que son identifiant et son état.',
     takedownEventLabel: 'Adresse, code ou nom exact',
     takedownEventAction: 'Chercher l’évènement',
     takedownEventNone:
-      'Aucun évènement ne correspond. Le nom doit être exact : une partie de nom ne suffit pas.',
+      'Aucun évènement ne correspond. Le nom doit être exact : une partie de nom ne suffit pas.',
     takedownEventHeading: (id: string) => `Évènement ${id}`,
     takedownClient: 'Ouvrir le client',
     takedownNoClient: 'Sans client',
@@ -3723,46 +3748,46 @@ export const fr = {
     takedownReasonHint:
       'Une phrase sur une seule ligne, de 200 caractères au plus, sans adresse e-mail. Elle est écrite au journal de l’instance.',
     takedownUnknown:
-      'État inconnu : l’acte est passé ou non, relancez la recherche pour le savoir.',
+      'État inconnu : l’acte est passé ou non, relancez la recherche pour le savoir.',
     takedownDone: 'C’est fait.',
     takedownOps: {
       eventDown: {
-        title: 'Retirer cet évènement ?',
-        body: 'Le mur, le flux des invités, le lien de l’album et l’espace de l’hôte répondent comme si l’évènement n’existait pas, et les écrans ouverts se ferment. Rien n’est supprimé. La conservation continue : pour garder le contenu comme preuve, gelez aussi sa purge.',
+        title: 'Retirer cet évènement ?',
+        body: 'Le mur, le flux des invités, le lien de l’album et l’espace de l’hôte répondent comme si l’évènement n’existait pas, et les écrans ouverts se ferment. Rien n’est supprimé. La conservation continue : pour garder le contenu comme preuve, gelez aussi sa purge.',
         confirm: 'Retirer l’évènement',
       },
       eventUp: {
-        title: 'Remettre cet évènement en ligne ?',
+        title: 'Remettre cet évènement en ligne ?',
         body: 'Le mur, les invités, l’album et l’hôte le retrouvent tel qu’il était.',
         confirm: 'Remettre en ligne',
       },
       purgeHold: {
-        title: 'Geler la purge de cet évènement ?',
-        body: 'Le balayage de rétention l’ignore, et ni l’hôte ni un invité ne peuvent plus supprimer l’évènement ou une photo. Rien n’est caché : le gel ne se voit pas dans la salle. Les sauvegardes ne sont pas gelées.',
+        title: 'Geler la purge de cet évènement ?',
+        body: 'Le balayage de rétention l’ignore, et ni l’hôte ni un invité ne peuvent plus supprimer l’évènement ou une photo. Rien n’est caché : le gel ne se voit pas dans la salle. Les sauvegardes ne sont pas gelées.',
         confirm: 'Geler la purge',
       },
       purgeRelease: {
-        title: 'Reprendre la purge de cet évènement ?',
-        body: 'L’évènement redevient purgeable à son échéance, qui peut être passée : le prochain balayage le purgera alors.',
+        title: 'Reprendre la purge de cet évènement ?',
+        body: 'L’évènement redevient purgeable à son échéance, qui peut être passée : le prochain balayage le purgera alors.',
         confirm: 'Reprendre la purge',
       },
       photoDown: {
-        title: 'Retirer cette photo ?',
+        title: 'Retirer cette photo ?',
         body: 'Elle disparaît à l’instant du mur, du flux des invités, du lien de l’album et des écrans de l’hôte, et les écrans ouverts l’oublient. Le fichier est conservé. L’hôte ne peut pas la remettre.',
         confirm: 'Retirer la photo',
       },
       photoUp: {
-        title: 'Remettre cette photo ?',
+        title: 'Remettre cette photo ?',
         body: 'Elle reparaît avec l’état que l’hôte lui avait donné.',
         confirm: 'Remettre la photo',
       },
       guestbookDown: {
-        title: 'Retirer ce message ?',
+        title: 'Retirer ce message ?',
         body: 'Il disparaît à l’instant du mur, de la file de l’hôte et de la liste de son auteur, et les écrans ouverts l’oublient. Le texte est conservé. L’hôte ne peut pas le remettre, et son auteur ne retrouve pas la place qu’il occupait.',
         confirm: 'Retirer le message',
       },
       guestbookUp: {
-        title: 'Remettre ce message ?',
+        title: 'Remettre ce message ?',
         body: 'Il reparaît avec l’état que l’hôte lui avait donné.',
         confirm: 'Remettre le message',
       },
@@ -3785,14 +3810,14 @@ export const fr = {
     step2: 'Envoyez vos photos.',
     step3: 'Elles rejoignent l’écran de la soirée.',
     fallback: (code: string, address: string) =>
-      `Pas de QR code ? Tapez le code ${code} sur ${address}.`,
+      `Pas de QR code\u00a0? Tapez le code ${code} sur ${address}.`,
     /* Spec 28: the words the designs print around the host's own. */
     table: (name: string) => `Table ${name}`,
     ourEvening: 'notre soirée',
-    scanMe: 'Scannez-moi !',
+    scanMe: 'Scannez-moi !',
     greetings: 'Bons baisers de',
-    seeYou: 'À tout de suite sur l’écran !',
-    toScreen: 'À : l’écran de la salle',
+    seeYou: 'À tout de suite sur l’écran !',
+    toScreen: 'À : l’écran de la salle',
     ticketGuest: 'Billet invité',
     freeEntry: 'Entrée libre',
     dateLabel: 'Date',
@@ -3821,7 +3846,7 @@ export const fr = {
     headline: 'À la une',
     freeIssue: 'Gratuit',
     forAll: 'pour tous',
-    coverCta: 'Scannez, publiez : vous faites la une',
+    coverCta: 'Scannez, publiez : vous faites la une',
     receipt1: 'Photos de la soirée',
     receipt2: 'Fous rires',
     receipt3: 'Selfies ratés',
@@ -3829,8 +3854,8 @@ export const fr = {
     price: '0,00',
     total: 'Total',
     unlimited: 'Illimité',
-    receiptFoot: 'Ticket n° 000142 · Merci !',
-    boom: 'Scannez !',
+    receiptFoot: 'Ticket n° 000142 · Merci !',
+    boom: 'Scannez !',
     meanwhileTable: (table: string) => `Pendant ce temps, à la table ${table}…`,
     meanwhile: 'Pendant ce temps, sur l’écran…',
   },
@@ -3870,7 +3895,7 @@ export const fr = {
         other: `${t.number(count)} photos`,
       }),
     /** Said once to a screen reader when a challenge begins; the prompt in it is content. */
-    announceStart: (prompt: string) => `Début du défi photo : ${prompt}`,
+    announceStart: (prompt: string) => `Début du défi photo\u00a0: ${prompt}`,
     /** The box above "Envoyer" while a challenge runs (spec 18): checked, the photo answers it. */
     participate: 'Je participe au défi',
     announceEnd: 'Fin du défi photo',
@@ -3882,9 +3907,9 @@ export const fr = {
     enabled: 'Activer l’appareil jetable',
     timed: 'Révéler à une heure précise',
     timedHint:
-      'Sans heure, c’est vous qui révélez, avec le bouton « Révéler maintenant » de la page de l’évènement.',
+      'Sans heure, c’est vous qui révélez, avec le bouton « Révéler maintenant » de la page de l’évènement.',
     at: 'Heure de la révélation',
-    atLocked: 'La soirée est déjà révélée : l’heure ne peut plus être déplacée.',
+    atLocked: 'La soirée est déjà révélée : l’heure ne peut plus être déplacée.',
     shots: 'Poses par invité',
     shotsHint:
       'Une pose, c’est une photo envoyée. Sans limite, chaque invité envoie autant de photos qu’il le souhaite. Cette limite vaut aussi sans révélation.',
@@ -3892,7 +3917,7 @@ export const fr = {
     filmHint:
       'Sur les écrans, les photos prennent l’aspect d’une pellicule. Vos originaux et les téléchargements restent intacts.',
     liveWarning:
-      'Des photos sont déjà arrivées : celles qui sont à l’écran disparaîtront jusqu’à la révélation.',
+      'Des photos sont déjà arrivées : celles qui sont à l’écran disparaîtront jusqu’à la révélation.',
     countdown: (hours: number, minutes: number) =>
       hours > 0
         ? `Révélation dans ${t.number(hours)} h ${String(minutes).padStart(2, '0')}`
@@ -3909,7 +3934,7 @@ export const fr = {
     editTime: 'Modifier l’heure',
     revealedAt: (time: string) => `Révélé à ${time}`,
     revealedOn: (when: string) => `Révélé le ${when}`,
-    confirmTitle: 'Révéler maintenant ?',
+    confirmTitle: 'Révéler maintenant ?',
     confirmPublished: (count: number) =>
       count === 0
         ? 'Aucune photo n’est encore publiée.'
@@ -3919,15 +3944,15 @@ export const fr = {
           }),
     confirmPending: (count: number) =>
       t.count(count, {
-        one: `${t.number(count)} photo attend encore une décision : elle restera cachée.`,
-        other: `${t.number(count)} photos attendent encore une décision : elles resteront cachées.`,
+        one: `${t.number(count)} photo attend encore une décision\u00a0: elle restera cachée.`,
+        other: `${t.number(count)} photos attendent encore une décision\u00a0: elles resteront cachées.`,
       }),
     definitive: 'Cette action est définitive.',
-    closeTitle: (name: string) => `Terminer « ${name} » ?`,
+    closeTitle: (name: string) => `Terminer «\u00a0${name}\u00a0»\u00a0?`,
     closeHeld:
       'Les photos n’ont pas encore été révélées. Une fois la soirée terminée, elles restent cachées tant que vous ne les révélez pas, et la conservation des photos court à partir de la fin de la soirée.',
     closedNotRevealed:
-      'Les photos n’ont pas été révélées. La soirée est terminée : elles restent cachées tant que vous ne les révélez pas.',
+      'Les photos n’ont pas été révélées. La soirée est terminée : elles restent cachées tant que vous ne les révélez pas.',
     closesBefore:
       'La fin programmée de la soirée arrive avant la révélation. Sans révélation, les photos resteront cachées.',
     templateOn: 'Photos cachées jusqu’à la révélation',
@@ -3951,10 +3976,10 @@ export const fr = {
       }),
     freshRoll: (count: number) =>
       t.count(count, {
-        one: `Pellicule neuve : ${t.number(count)} pose`,
-        other: `Pellicule neuve : ${t.number(count)} poses`,
+        one: `Pellicule neuve\u00a0: ${t.number(count)} pose`,
+        other: `Pellicule neuve\u00a0: ${t.number(count)} poses`,
       }),
-    rollEmpty: 'Pellicule terminée : votre appareil est vide',
+    rollEmpty: 'Pellicule terminée : votre appareil est vide',
     rollKept: (kept: number) =>
       t.count(kept, {
         one: 'Vous aviez 1 pose, la première est gardée.',
@@ -3963,6 +3988,8 @@ export const fr = {
     undeveloped: 'Sera développée à la révélation',
     guestAt: (time: string) => `Révélation à ${time}`,
     guestOn: (when: string) => `Révélation le ${when}`,
+    /* A day written out and its hour, for the line that says when the photos are developed (once, in the reader's language). */
+    guestDayAt: (day: string, hour: string) => `${day} à ${hour}`,
     guestLeft: (hours: number, minutes: number) =>
       hours > 0
         ? `dans ${t.number(hours)} h ${String(minutes).padStart(2, '0')}`
@@ -3976,11 +4003,11 @@ export const fr = {
         one: `${t.number(count)} photo attend`,
         other: `${t.number(count)} photos attendent`,
       }),
-    guestIntro: 'Prenez vos photos : elles seront développées à la révélation.',
+    guestIntro: 'Prenez vos photos : elles seront développées à la révélation.',
     guestIntroAt: (time: string) =>
-      `Prenez vos photos : elles seront développées à la révélation, à ${time}.`,
+      `Prenez vos photos\u00a0: elles seront développées à la révélation, à ${time}.`,
     guestIntroOn: (when: string) =>
-      `Prenez vos photos : elles seront développées à la révélation, le ${when}.`,
+      `Prenez vos photos\u00a0: elles seront développées à la révélation, le ${when}.`,
     noticeHeld: {
       afterReview:
         'L’organisateur valide chaque photo, et les photos validées ne passent à l’écran qu’à la révélation. Lui et ses modérateurs les voient dès leur envoi.',
@@ -3989,11 +4016,11 @@ export const fr = {
     } satisfies Record<NoticePublication, string>,
     noticeShots: (count: number) =>
       t.count(count, {
-        one: `Vous avez ${t.number(count)} pose : une pose, c’est une photo envoyée.`,
-        other: `Vous avez ${t.number(count)} poses : une pose, c’est une photo envoyée.`,
+        one: `Vous avez ${t.number(count)} pose\u00a0: une pose, c’est une photo envoyée.`,
+        other: `Vous avez ${t.number(count)} poses\u00a0: une pose, c’est une photo envoyée.`,
       }),
     noticeFilm:
-      'Le rendu pellicule n’existe qu’à l’écran : votre photo d’origine est conservée telle quelle.',
+      'Le rendu pellicule n’existe qu’à l’écran : votre photo d’origine est conservée telle quelle.',
     wallDeveloping: 'Les photos se développeront à la révélation',
     developedNow: (count: number) =>
       t.count(count, {
@@ -4015,23 +4042,23 @@ export const fr = {
     settingsSection: 'Messageries',
     allowTelegram: 'Recevoir les photos d’un groupe Telegram',
     allowTelegramHint:
-      'Les photos et vidéos envoyées dans le groupe passent par Telegram avant d’arriver ici ; seuls le prénom et une empreinte du compte Telegram sont gardés. Elles suivent le même mode de validation que celles des invités.',
+      'Les photos et vidéos envoyées dans le groupe passent par Telegram avant d’arriver ici ; seuls le prénom et une empreinte du compte Telegram sont gardés. Elles suivent le même mode de validation que celles des invités.',
     on: 'Activé',
     off: 'Désactivé',
     notAllowed: 'Non inclus dans votre offre',
-    noBot: 'Cette installation n’a pas de bot Telegram : l’opérateur doit en configurer un.',
+    noBot: 'Cette installation n’a pas de bot Telegram : l’opérateur doit en configurer un.',
     notLive: 'Un groupe ne peut être associé que pendant que la soirée est ouverte.',
     title: 'Groupe Telegram',
     hint: 'Les photos postées dans un groupe Telegram arrivent ici, comme celles des invités.',
     step1: (bot: string) => `Ajoutez @${bot} à votre groupe Telegram.`,
-    step2: 'Dans le groupe, envoyez :',
+    step2: 'Dans le groupe, envoyez :',
     /** The word that connects a group, as the bot's profile lists it in this language (the bot accepts them all). */
     bindCommand: 'soiree',
     copyCommand: 'Copier la commande',
     copied: 'Commande copiée',
-    copyFailed: 'La commande n’a pas pu être copiée : sélectionnez-la et copiez-la à la main.',
+    copyFailed: 'La commande n’a pas pu être copiée : sélectionnez-la et copiez-la à la main.',
     visibility:
-      'Le bot doit voir les photos : nommez-le administrateur du groupe, ou utilisez un bot dont le mode confidentialité est désactivé (ce réglage ne vaut que pour les groupes que le bot rejoint ensuite : retirez-le puis ajoutez-le de nouveau).',
+      'Le bot doit voir les photos : nommez-le administrateur du groupe, ou utilisez un bot dont le mode confidentialité est désactivé (ce réglage ne vaut que pour les groupes que le bot rejoint ensuite : retirez-le puis ajoutez-le de nouveau).',
     listTitle: 'Groupes associés',
     none: 'Aucun groupe n’est associé pour l’instant.',
     boundOn: (date: string) => `associé le ${date}`,
@@ -4042,9 +4069,9 @@ export const fr = {
       }),
     unlink: 'Dissocier',
     ownerOnlyUnlink: 'Seul le propriétaire de la soirée peut dissocier un groupe.',
-    unlinkConfirmTitle: 'Dissocier ce groupe ?',
+    unlinkConfirmTitle: 'Dissocier ce groupe ?',
     unlinkConfirmBody: (title: string) =>
-      `Le bot cessera de prendre les photos de « ${title} ». Il le dira dans le groupe et y restera : vous pouvez l’en retirer vous-même.`,
+      `Le bot cessera de prendre les photos de «\u00a0${title}\u00a0». Il le dira dans le groupe et y restera\u00a0: vous pouvez l’en retirer vous-même.`,
     unlinked: 'Groupe dissocié',
     viaTelegram: 'via Telegram',
   },
@@ -4061,7 +4088,7 @@ export const fr = {
     /** The same for a discreet one, which says something that stays true for a while; each at most 80 characters. */
     ideasDiscreet: ['Le buffet est ouvert', 'Le photobooth vous attend', 'Dernier service au bar'],
     time: 'Heure',
-    timeHint: 'Laissez vide pour utiliser « Lancer maintenant ».',
+    timeHint: 'Laissez vide pour utiliser « Lancer maintenant ».',
     /** The line that says which moment the typed time is: the day, the time, and how far away it is. */
     resolvedToday: (time: string, lead: string) => `Aujourd’hui ${time}, dans ${lead}`,
     resolvedTomorrow: (time: string, lead: string) => `Demain ${time}, dans ${lead}`,
@@ -4074,7 +4101,7 @@ export const fr = {
       const hours = Math.floor(minutes / 60)
       return rest === 0 ? `${hours} h` : `${hours} h ${String(rest).padStart(2, '0')}`
     },
-    far: 'Plus de 12 heures d’ici : vérifiez l’heure et le jour.',
+    far: 'Plus de 12 heures d’ici : vérifiez l’heure et le jour.',
     kind: 'Type d’annonce',
     kindFullscreen: 'Plein écran',
     kindFullscreenHelp: 'Une carte au milieu de l’écran, quelques secondes.',
@@ -4094,12 +4121,12 @@ export const fr = {
     remove: 'Supprimer',
     withdraw: 'Retirer de l’écran',
     editing: 'Modification d’une annonce',
-    textOnly: 'Cette annonce est à l’écran : seul son texte peut changer.',
+    textOnly: 'Cette annonce est à l’écran : seul son texte peut changer.',
     listLabel: 'Annonces de la soirée',
     empty: 'Aucune annonce pour le moment.',
     loadFailed: 'Les annonces n’ont pas pu être chargées.',
     notLive:
-      'L’évènement n’est pas encore ouvert : l’annonce ne sera montrée qu’une fois l’écran ouvert.',
+      'L’évènement n’est pas encore ouvert : l’annonce ne sera montrée qu’une fois l’écran ouvert.',
     /** The state the row is in, in words: never by colour alone. */
     states: {
       upcoming: 'À venir',
@@ -4115,31 +4142,31 @@ export const fr = {
       `Cet album sera supprimé le ${date} (${t.count(days, { one: 'dans 1 jour', other: `dans ${t.number(days)} jours` })}).`,
     deletesToday: (date: string) => `Cet album sera supprimé aujourd’hui, le ${date}.`,
     passed: 'La date de suppression prévue est passée.',
-    downloadFirst: 'Téléchargez-le avant : après cette date il n’existera plus nulle part.',
+    downloadFirst: 'Téléchargez-le avant : après cette date il n’existera plus nulle part.',
     downloadAlbum: 'Télécharger l’album',
     directNote:
-      'Le serveur ne peut pas vérifier ce téléchargement direct : le fichier MANIFEST.sha256 qu’il contient vous permet de le vérifier chez vous.',
+      'Le serveur ne peut pas vérifier ce téléchargement direct : le fichier MANIFEST.sha256 qu’il contient vous permet de le vérifier chez vous.',
     prepare: 'Préparer une archive vérifiée',
     downloadArchive: 'Télécharger l’archive',
     rebuild: 'Refaire l’archive',
     working:
-      'Archive en préparation. Vous pouvez quitter cette page : elle se met à jour toute seule.',
+      'Archive en préparation. Vous pouvez quitter cette page : elle se met à jour toute seule.',
     digest: 'Empreinte SHA-256',
     ready: (entries: number, size: string, sealedOn: string, until: string | null) =>
-      `Archive prête : ${t.count(entries, { one: `${t.number(entries)} fichier`, other: `${t.number(entries)} fichiers` })}, ${size}, vérifiée le ${sealedOn}.${until === null ? '' : ` Disponible jusqu’au ${until}.`}`,
+      `Archive prête\u00a0: ${t.count(entries, { one: `${t.number(entries)} fichier`, other: `${t.number(entries)} fichiers` })}, ${size}, vérifiée le ${sealedOn}.${until === null ? '' : ` Disponible jusqu’au ${until}.`}`,
     sent: (date: string) =>
       `Archive envoyée en entier le ${date}. Vérifiez votre fichier avant de supprimer quoi que ce soit.`,
     incomplete: (missing: number) =>
-      `Archive prête, mais ${t.count(missing, { one: `${t.number(missing)} fichier manquait`, other: `${t.number(missing)} fichiers manquaient` })} sur le disque du serveur : ${t.count(missing, { one: 'il n’y est pas.', other: 'ils n’y sont pas.' })}`,
+      `Archive prête, mais ${t.count(missing, { one: `${t.number(missing)} fichier manquait`, other: `${t.number(missing)} fichiers manquaient` })} sur le disque du serveur\u00a0: ${t.count(missing, { one: 'il n’y est pas.', other: 'ils n’y sont pas.' })}`,
     voiceSecret: (count: number) =>
       t.count(count, {
-        one: `${t.number(count)} message vocal est encore gardé secret : il partirait sans avoir été écouté.`,
-        other: `${t.number(count)} messages vocaux sont encore gardés secrets : ils partiraient sans avoir été écoutés.`,
+        one: `${t.number(count)} message vocal est encore gardé secret\u00a0: il partirait sans avoir été écouté.`,
+        other: `${t.number(count)} messages vocaux sont encore gardés secrets\u00a0: ils partiraient sans avoir été écoutés.`,
       }),
     voicePending: (count: number) =>
       t.count(count, {
-        one: `${t.number(count)} message vocal attend votre décision : il ne sera pas dans l’album.`,
-        other: `${t.number(count)} messages vocaux attendent votre décision : ils ne seront pas dans l’album.`,
+        one: `${t.number(count)} message vocal attend votre décision\u00a0: il ne sera pas dans l’album.`,
+        other: `${t.number(count)} messages vocaux attendent votre décision\u00a0: ils ne seront pas dans l’album.`,
       }),
     retired: 'L’archive a été retirée parce qu’une photo a été effacée. Préparez-la de nouveau.',
     changed:
@@ -4149,14 +4176,14 @@ export const fr = {
     tooLarge:
       'L’archive dépasserait la taille que le serveur accepte de préparer. Téléchargez l’album directement.',
     failed:
-      'L’archive n’a pas pu être préparée. Réessayez ; si cela se répète, contactez l’exploitant.',
+      'L’archive n’a pas pu être préparée. Réessayez ; si cela se répète, contactez l’exploitant.',
     deleteNow: 'Supprimer maintenant',
     deleteWithout: 'Supprimer sans archive…',
     needsArchive:
       'Pour supprimer l’album maintenant, préparez d’abord l’archive vérifiée et téléchargez-la en entier.',
     needsDownload: 'Pour supprimer l’album maintenant, téléchargez d’abord l’archive en entier.',
     needsComplete:
-      'L’archive est incomplète : des fichiers manquaient sur le disque du serveur. Vous pouvez tout de même supprimer l’album, après confirmation.',
+      'L’archive est incomplète : des fichiers manquaient sur le disque du serveur. Vous pouvez tout de même supprimer l’album, après confirmation.',
     wordPrompt: (word: string) =>
       `Cet album n’a pas été archivé complètement. Pour le supprimer quand même, tapez ${word}.`,
     confirmWord: 'SUPPRIMER',
@@ -4227,6 +4254,8 @@ export const fr = {
       linkIntro: 'Une fois activée, l’invitation a un lien et un QR code.',
       activate: 'Activer l’invitation',
       activateNeedsDate: 'Ajoutez la date de début pour pouvoir activer l’invitation.',
+      activateSaveFailed:
+        'La date n’a pas pu être enregistrée : l’invitation reste désactivée. Le formulaire dit pourquoi.',
       linkLabel: 'Adresse du lien',
       copy: 'Copier',
       copied: 'Lien copié.',
@@ -4275,7 +4304,7 @@ export const fr = {
       printHouseholdQrAlt: (name: string) => `Code QR du lien personnel de ${name}`,
       printPerHousehold: 'Une carte par foyer',
       printPerHouseholdHint: (households: number, sheets: number) =>
-        `${households} ${households === 1 ? 'carte' : 'cartes'} à imprimer, sur ${sheets} ${sheets === 1 ? 'feuille' : 'feuilles'}. Le nom du foyer est sur la carte.`,
+        `${households} ${t.count(households, { one: 'carte', other: 'cartes' })} à imprimer, sur ${sheets} ${t.count(sheets, { one: 'feuille', other: 'feuilles' })}. Le nom du foyer est sur la carte.`,
       printPerHouseholdPrivacy:
         'Le QR de chaque carte ouvre le lien personnel de son foyer\u00a0: remettez la carte à ce foyer seulement. Le lien secret n’est écrit nulle part en clair.',
       printPerHouseholdPreview:
@@ -4338,7 +4367,6 @@ export const fr = {
       lockedStepDate: 'Ajouter la date de début',
       lockedStepActivate: 'Activer l’invitation',
       lockedDateFocus: 'Saisir la date',
-      lockedDateSave: 'Enregistrer cette date',
       tabGuest: 'Page de l’invité',
       guestStateLegend: 'Moment',
       guestStateUpcoming: 'Avant la soirée',
@@ -4538,7 +4566,7 @@ export const fr = {
       companionPlaceholder: 'Prénom',
       mealsLabel: 'Menus',
       mealFor: (who: string) => `Menu de ${who}`,
-      personFallback: (n: number) => `Personne ${n}`,
+      personFallback: (n: number) => `personne ${n}`,
       answerPick: 'Choisir',
       recapCompanions: (names: string) => `Avec vous\u00a0: ${names}`,
       recapMeals: (meals: string) => `Menus\u00a0: ${meals}`,
@@ -4601,7 +4629,8 @@ export const fr = {
       summaryNone: 'non',
       summaryOneMoment: 'un seul',
       summaryNoLimit: 'sans limite',
-      summaryPlaces: (count: number) => `${count} ${count === 1 ? 'place' : 'places'}`,
+      summaryPlaces: (count: number) =>
+        `${count} ${t.count(count, { one: 'place', other: 'places' })}`,
       summaryNothingShown: 'rien de visible',
       summaryCountShown: 'nombre visible',
       summaryNamesShown: 'prénoms visibles',
@@ -4749,13 +4778,17 @@ export const fr = {
       loadFailed: 'Les réponses n’ont pas pu être chargées.',
       retry: 'Réessayer',
       settings: 'Réglages',
-      reply: { one: 'réponse', other: 'réponses' },
-      person: { one: 'personne', other: 'personnes' },
-      adult: { one: 'adulte', other: 'adultes' },
-      child: { one: 'enfant', other: 'enfants' },
-      expected: { one: 'personne attendue', other: 'personnes attendues' },
-      line: { one: 'ligne', other: 'lignes' },
-      menuNew: { one: 'nouvelle réponse', other: 'nouvelles réponses' },
+      reply: { one: 'réponse', other: 'réponses', zero: 'réponse' },
+      person: { one: 'personne', other: 'personnes', zero: 'personne' },
+      adult: { one: 'adulte', other: 'adultes', zero: 'adulte' },
+      child: { one: 'enfant', other: 'enfants', zero: 'enfant' },
+      expected: {
+        one: 'personne attendue',
+        other: 'personnes attendues',
+        zero: 'personne attendue',
+      },
+      line: { one: 'ligne', other: 'lignes', zero: 'ligne' },
+      menuNew: { one: 'nouvelle réponse', other: 'nouvelles réponses', zero: 'nouvelle réponse' },
       deadlineSub: (d: string) => `date limite le ${d}`,
       closedSub: 'réponses fermées',
       tilesLabel: 'Les chiffres',
@@ -4885,8 +4918,9 @@ export const fr = {
       overCapacity: (capacity: number) => `au-delà de la capacité de ${capacity}`,
       waitlistOrderHint: 'Du plus ancien au plus récent\u00a0: promouvez dans cet ordre.',
       tileNoReply: 'Sans réponse',
-      tileNoReplyDetail: (households: string, places: number) => `${households} · ${places} places`,
-      household: { one: 'foyer', other: 'foyers' },
+      tileNoReplyDetail: (households: string, places: number) =>
+        `${households} · ${places} ${t.count(places, { one: 'place', other: 'places' })}`,
+      household: { one: 'foyer', other: 'foyers', zero: 'foyer' },
       guests: 'Liste d’invités',
       detailHousehold: 'Foyer',
       detailHouseholdNone: 'Aucun foyer',
@@ -4902,7 +4936,7 @@ export const fr = {
       loadFailed: 'La liste n’a pas pu être chargée.',
       retry: 'Réessayer',
       summary: (households: number, places: number) =>
-        `${households} ${households === 1 ? 'foyer' : 'foyers'} · ${places} ${places === 1 ? 'place' : 'places'}`,
+        `${households} ${t.count(households, { one: 'foyer', other: 'foyers' })} · ${places} ${t.count(places, { one: 'place', other: 'places' })}`,
       filtersLabel: 'Filtrer la liste',
       filterAll: 'Tous',
       filterPending: 'Sans réponse',
@@ -4936,7 +4970,7 @@ export const fr = {
       noneHere: 'Aucun foyer ici.',
       emptyTitle: 'Aucun foyer pour le moment',
       emptyBody:
-        'Ajoutez un foyer, ou collez votre liste d’un coup\u00a0: une ligne par foyer, «\u00a0Famille Martin ; 4\u00a0».',
+        'Ajoutez un foyer, ou collez votre liste d’un coup\u00a0: une ligne par foyer, «\u00a0Famille Martin ; 4\u00a0».',
       noInvite: 'Enregistrez d’abord l’invitation\u00a0: le lien de chaque foyer en dépend.',
       noInviteLink: 'Ouvrir l’invitation',
       formAddTitle: 'Ajouter un foyer',
@@ -4950,12 +4984,12 @@ export const fr = {
       formSaving: 'Enregistrement…',
       importTitle: 'Coller une liste',
       importHint:
-        'Une ligne par foyer\u00a0: «\u00a0Famille Martin ; 4\u00a0». Une liste copiée depuis un tableur convient aussi (le nom, une tabulation, les places). Sans nombre, un foyer a une place. 300 lignes au plus.',
+        'Une ligne par foyer\u00a0: «\u00a0Famille Martin ; 4\u00a0». Une liste copiée depuis un tableur convient aussi (le nom, une tabulation, les places). Sans nombre, un foyer a une place. 300 lignes au plus.',
       importLabel: 'Votre liste',
-      importPlaceholder: 'Famille Martin ; 4\nLéa Durand ; 2',
+      importPlaceholder: 'Famille Martin ; 4\nLéa Durand ; 2',
       importSubmit: 'Ajouter ces foyers',
       importSending: 'Ajout…',
-      importDone: (n: number) => (n === 1 ? '1 foyer ajouté.' : `${n} foyers ajoutés.`),
+      importDone: (n: number) => (n <= 1 ? `${n} foyer ajouté.` : `${n} foyers ajoutés.`),
       importNothing: 'Aucun foyer à ajouter.',
       importSkippedTitle: 'Lignes laissées de côté',
       importSkippedLine: (line: number, reason: string) => `Ligne ${line}\u00a0: ${reason}`,
@@ -5007,30 +5041,100 @@ export const fr = {
 
   /* The preparation checklist of a draft (spec 38). */
   preparation: {
-    title: 'Préparation',
+    title: 'Préparer la soirée',
+    eyebrowLate: 'C’est l’heure',
+    next: 'Prochaine étape',
+    continue: 'Continuer',
+    seeAll: 'Voir toute la préparation',
+    otherSteps: 'Autres étapes',
+    why: {
+      schedule:
+        'La date règle le reste\u00a0: le moment des invitations, de l’ouverture et de la fin de soirée.',
+      appearance:
+        'Les couleurs, l’ambiance et le logo\u00a0: ce que verront vos invités et la salle.',
+      moderation: 'Décidez si les photos passent par vous avant d’arriver sur l’écran.',
+      invitations:
+        'Lieu, mot d’accueil et réponses en ligne. Vos invités reçoivent l’invitation des semaines avant.',
+      rsvps: 'Savoir qui vient, les régimes, les menus. S’ouvre avec l’invitation.',
+      print: 'Le QR code à poser sur les tables, prêt à imprimer.',
+      rehearsal: 'Une vraie photo par le vrai chemin, puis effacée.',
+      moderator: 'Quelqu’un pour valider les photos pendant que vous dansez.',
+    },
+    from: (date: string) => `à partir du ${date}`,
+    partial: 'mur ouvert · photo à envoyer',
+    daysUntil: (days: number) =>
+      days === 0 ? 'aujourd’hui' : days === 1 ? 'demain' : `dans ${days} jours`,
+    firstEvent: {
+      hint: 'Trois temps pour être prêt le jour J.',
+      essentials: 'L’essentiel\u00a0: la date, l’apparence et qui voit les photos en premier.',
+      invite: 'Inviter\u00a0: l’invitation, puis les réponses, quelques semaines avant.',
+      dayOf:
+        'Le jour J\u00a0: les cartes à imprimer, la répétition générale et les modérateurs, la semaine d’avant.',
+    },
     count: (done: number, total: number) => `${done} sur ${total}`,
     lines: {
-      appearance: 'Choisir l’apparence',
-      moderation: 'Choisir qui voit les photos en premier',
-      print: 'Imprimer le QR code',
-      wall: 'Ouvrir le mur sur un écran',
-      test: 'Envoyer une photo de test',
-      moderator: 'Inviter un modérateur',
+      schedule: 'Date et heure',
+      appearance: 'Apparence',
+      moderation: 'Qui voit les photos en premier',
+      invitations: 'Invitations',
+      rsvps: 'Réponses',
+      print: 'Cartes et affiche',
+      rehearsal: 'Répétition générale',
+      moderator: 'Modérateurs',
     },
+    pageIntro:
+      'Tout ce qui se fait avant l’arrivée des invités. La liste se coche d’elle-même quand c’est fait\u00a0; elle n’envoie rien à personne.',
+    groups: {
+      essentials: 'L’essentiel',
+      invite: 'Inviter',
+      dayOf: 'Le jour J',
+    },
+    groupNow: 'conseillé dès maintenant',
+    groupDone: 'fait',
+    fold: 'Replier ce qui est fait',
+    unfold: 'Déplier ce qui est fait',
+    others: 'Autres pages',
+    go: {
+      schedule: 'Choisir la date',
+      appearance: 'Choisir l’apparence',
+      moderation: 'Choisir le réglage',
+      invitations: 'Créer l’invitation',
+      rsvps: 'Voir les réponses',
+      print: 'Imprimer',
+      rehearsal: 'Faire la répétition',
+      moderator: 'Inviter',
+    },
+    edit: 'Modifier',
+    resume: 'Reprendre',
+    chosen: {
+      appearance: (name: string) => `Ambiance ${name}`,
+      moderationManual: 'Vous validez chaque photo avant l’écran',
+      moderationAuto: 'Les photos arrivent sur l’écran sans validation',
+      invitationOn: 'Invitation activée',
+      invitationDeclined: 'Pas d’invitation pour cette soirée',
+      rsvps: 'Des invités sont dans la liste ou ont répondu',
+      doneOn: (when: string) => `Fait le ${when}`,
+    },
+    chips: {
+      wallOpen: 'Mur ouvert',
+      wallNotYet: 'Mur pas encore ouvert',
+      photoSeen: 'Photo de test vue sur le mur',
+      photoNotYet: 'Photo de test pas encore vue',
+    },
+    undo: 'Annuler ce choix',
+    liveNote: 'La soirée est ouverte : la liste reste à lire, elle ne se modifie plus ici.',
+    barTodo: (count: string, line: string) => `${count} · ${line}\u00a0: à faire`,
+    barDone: (count: string, line: string) => `${count} · ${line}\u00a0: fait`,
+    barLabel: 'Cette étape de la liste',
+    barNext: 'Ensuite :',
     optional: 'Facultatif',
-    todo: 'À faire',
     done: 'Fait',
-    doneOn: (when: string) => `Fait le ${when}`,
-    wallShownOn: (when: string) => `Mur affiché le ${when}`,
-    testShownOn: (when: string) => `Photo affichée sur le mur le ${when}`,
     loading: 'Chargement de la préparation…',
     keepAppearance: 'Garder celle-ci',
     keepModeration: 'Garder ce réglage',
-    hide: 'Masquer la liste',
-    reopen: 'Rouvrir la préparation',
-    fold: 'Replier',
+    noInvitation: 'Pas d’invitation',
     allReady: 'Tout est prêt pour votre soirée',
-    review: 'Revoir la liste',
+    review: 'Revoir la préparation',
     remaining: (count: number) =>
       count === 1 ? 'Il reste 1 chose à vérifier' : `Il reste ${count} choses à vérifier`,
     testLink: 'Tester mon évènement',
@@ -5129,16 +5233,20 @@ export const fr = {
       during: 'Ce qui se passe pendant la soirée.',
       after: 'Ce que vous gardez de la soirée.',
     },
+    /** Beside an entry whose line of the preparation is done (read out, never alone). */
+    prepared: 'fait',
     sections: {
       appearance: 'Apparence',
       access: 'QR code et lien',
       print: 'Cartes et affiche',
+      rehearsal: 'Répétition générale',
       invitations: 'Invitations',
       rsvps: 'Réponses',
       missions: 'Missions',
       moderators: 'Modérateurs',
       moderation: 'Modération',
       wall: 'Écran de la salle',
+      remote: 'Télécommande de l’écran',
       announcements: 'Annonces',
       challenge: 'Défi photo',
       guestbook: 'Livre d’or',
@@ -5157,12 +5265,14 @@ export const fr = {
       appearance: 'L’ambiance, la couleur, le logo',
       access: 'Le code, le lien et le QR code pour entrer',
       print: 'Le QR code à poser sur les tables',
+      rehearsal: 'Une vraie photo, de bout en bout',
       invitations: 'Le faire-part et son lien',
       rsvps: 'Qui vient, et combien',
       missions: 'Des idées de photos à relever',
       moderators: 'Modérer à plusieurs',
       moderation: 'Ce qui passe à l’écran',
       wall: 'À ouvrir sur le vidéoprojecteur',
+      remote: 'Pause, photo à l’honneur, QR code',
       announcements: 'Un message pour toute la salle',
       challenge: 'Un défi photo chronométré',
       guestbook: 'Les mots laissés par vos invités',
@@ -5195,7 +5305,7 @@ export const fr = {
     failed: 'L’aperçu n’a pas pu être chargé.',
     retry: 'Réessayer',
     empty:
-      'Aucune photo n’est publiée pour le moment. Le livre se fera avec les photos publiées : publiez-en depuis la modération.',
+      'Aucune photo n’est publiée pour le moment. Le livre se fera avec les photos publiées : publiez-en depuis la modération.',
     unsupported: 'Le livre photo n’est pas disponible sur ce serveur.',
     prev: 'Pages précédentes',
     next: 'Pages suivantes',
@@ -5211,7 +5321,7 @@ export const fr = {
     queued: 'En attente de son tour…',
     running: 'Mise en page en cours sur le serveur…',
     workingNote:
-      'Le serveur ne donne pas d’avancement. Vous pouvez quitter la page : le livre sera prêt ici.',
+      'Le serveur ne donne pas d’avancement. Vous pouvez quitter la page : le livre sera prêt ici.',
   },
 
   titles: {
@@ -5220,6 +5330,7 @@ export const fr = {
     print: 'Cartes de table et affiche',
     eventBook: 'Livre photo',
     eventTest: 'Tester mon évènement',
+    eventRemote: 'Télécommande de l’écran',
     guestTest: 'Photo de test',
     join: 'Rejoindre la soirée',
     upload: 'Envoi de photos',
@@ -5274,10 +5385,80 @@ export const fr = {
     siteAnnouncements: 'Annonces aux hôtes',
   },
   /* ==== Spec 39: remove what has just appeared, in one gesture. Keep additions inside this block. ==== */
+  /** The wall remote's page (spec 40): one column, a thumb, a room looking at the screen. */
+  wallRemote: {
+    title: 'Télécommande de l’écran',
+    notLive: 'La télécommande sert pendant l’évènement.',
+    loadFailed: 'La télécommande n’a pas pu être chargée.',
+    status: {
+      running: 'Le mur défile',
+      pausedSince: (time: string) => `Le mur est en pause depuis ${time}`,
+      paused: 'Le mur est en pause',
+      /** `author` is a guest's name, said as written; `left` is the time left, already worded. */
+      featured: (author: string, left: string) => `Photo de ${author} à l’écran · encore ${left}`,
+      /** The part of the line that does not tick: what a screen reader is told, once. */
+      featuredNow: (author: string) => `Photo de ${author} à l’écran`,
+      featuredNowUnknown: 'Une photo est à l’écran',
+      featuredUnknown: (left: string) => `Une photo est à l’écran · encore ${left}`,
+      qrHidden: (time: string) => `Carte QR masquée · revient à ${time}`,
+      qrHiddenUnknown: 'Carte QR masquée',
+      /** How many walls are open now: zero is its own sentence (French counts it as singular). */
+      screens: (count: number) =>
+        count === 0
+          ? 'Aucun écran ouvert : la télécommande ne commande rien pour l’instant.'
+          : t.count(count, {
+              one: '1 écran ouvert',
+              other: `${t.number(count)} écrans ouverts`,
+            }),
+    },
+    /** A time left, as the banner says it: under a minute in seconds, then minutes and seconds. */
+    left: (seconds: number) => {
+      if (seconds < 60) return `${seconds} s`
+      const rest = seconds % 60
+      const minutes = Math.floor(seconds / 60)
+      return rest === 0 ? `${minutes} min` : `${minutes} min ${String(rest).padStart(2, '0')} s`
+    },
+    pause: 'Mettre tous les écrans en pause',
+    resume: 'Reprendre tous les écrans',
+    pauseHint:
+      'Le mur reste en pause jusqu’à ce que vous le repreniez. Les annonces s’affichent quand même.',
+    featuredTitle: 'Mettre une photo en avant',
+    featuredHint:
+      'Les dernières photos montrées sur le mur. Un toucher l’ouvre, puis vous choisissez la durée.',
+    featuredEmpty: 'Aucune photo n’est encore sur le mur.',
+    /** `author` is a guest's name, said as written. */
+    featurePhoto: (author: string) => `Mettre la photo de ${author} à l’écran`,
+    sheetTitle: 'Mettre cette photo à l’écran',
+    sheetBy: (author: string) => `Photo de ${author}`,
+    durationLegend: 'Pendant combien de temps',
+    duration15: '15 s',
+    duration30: '30 s',
+    duration60: '1 min',
+    durationUntilRemoved: 'jusqu’à ce que je la retire',
+    putOnScreen: 'Mettre à l’écran',
+    cancel: 'Annuler',
+    clearFeatured: 'Retirer de l’avant',
+    qrTitle: 'Carte QR',
+    hideQr: 'Masquer la carte QR',
+    showQr: 'Montrer la carte QR',
+    qrHint: 'La carte revient seule au bout de 10 minutes.',
+    qrChallenge: 'Un défi est en cours : la carte reste visible.',
+    qrSettingOff: 'La carte QR est masquée dans les réglages.',
+    qrSettingLink: 'Ouvrir les réglages',
+    announcementsTitle: 'Annonces',
+    announcementsNone: 'Aucune annonce en cours.',
+    announcementCounting: (left: string) => `Compte à rebours · encore ${left}`,
+    announcementShowing: (left: string) => `À l’écran · encore ${left}`,
+    cutAnnouncement: 'Couper l’annonce',
+    nextTitle: 'À venir',
+    launchNow: 'Lancer maintenant',
+    launchBlocked: 'Une annonce de ce type est déjà à l’écran.',
+    writeAnnouncement: 'Écrire une annonce',
+  },
   removeFromScreen: {
     title: 'Retirer de l’écran',
     titleBeforeReveal: 'Retirer avant le dévoilement',
-    hint: 'Les dernières photos montrées sur le mur. Toucher « Retirer » la fait disparaître de tous les écrans à l’instant.',
+    hint: 'Les dernières photos montrées sur le mur. Toucher « Retirer » la fait disparaître de tous les écrans à l’instant.',
     hintBeforeReveal:
       'Ces photos sont gardées pour le dévoilement. Retirez celles que vous ne voulez pas montrer.',
     empty: 'Rien à l’écran pour l’instant.',
@@ -5297,12 +5478,28 @@ export const fr = {
         one: 'Une nouvelle photo',
         other: `${t.number(count)} nouvelles photos`,
       }),
-    rejectTitle: 'Refuser cette photo ?',
+    rejectTitle: 'Refuser cette photo ?',
     rejectBody:
-      'La photo sort de l’album, du livre et de l’archive, et son auteur la voit « Non retenue ». Cela ne s’annule pas.',
+      'La photo sort de l’album, du livre et de l’archive, et son auteur la voit « Non retenue ». Cela ne s’annule pas.',
     rejectConfirm: 'Refuser la photo',
     wallRemoved: 'Photo retirée · Z pour annuler',
     wallKeys: 'X retire la photo à l’écran, Z annule le retrait pendant 10 secondes.',
+  },
+  /*
+   * The carton everywhere (spec 42, ADR 0024): the words of its eyebrows and the question of the
+   * guestbook, declared together so that the screens that wear it only read them. The Appareil
+   * jetable eyebrow is `reveal.title`, which the guest's surface reads as well.
+   */
+  carton: {
+    eyebrowWelcome: 'Bienvenue',
+    eyebrowTonight: 'Ce soir',
+    eyebrowShare: 'Partagez vos photos',
+    scanPrompt: 'Scannez, prenez, envoyez',
+    guestbookPrompt: (eventName: string) => `Un petit mot pour ${eventName}\u00a0?`,
+    sealReplied: 'Réponse enregistrée',
+    eyebrowThanks: 'Merci',
+    eyebrowAnnouncement: 'Annonce',
+    sealClosed: 'Soirée terminée',
   },
 } as const
 

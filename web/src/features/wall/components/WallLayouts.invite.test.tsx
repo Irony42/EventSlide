@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { WallItemDto, WallLayout } from '../../../lib/api/dto'
-import { aWallItem } from '../../../testing/renderWithProviders'
+import { aWallItem, aWallMission } from '../../../testing/renderWithProviders'
 import { classesOf, cls } from '../../../testing/classesOf'
 import { fr } from '../../../lib/i18n/fr'
 import type { Slideshow } from '../hooks/useSlideshow'
@@ -38,6 +38,7 @@ const aSlideshow = (items: readonly WallItemDto[], generation = 0): Slideshow =>
   automaticChanges: 0,
   fresh: false,
   paused: false,
+  locallyPaused: false,
   pause: () => undefined,
   resume: () => undefined,
   advance: () => undefined,
@@ -133,6 +134,26 @@ describe('the invitation inside the layouts', () => {
     expect(classesOf(screen.getByTestId('wall-invite'))).toContain(cls(styles, 'collageInvite'))
   })
 
+  it('gives the invitation a column of its own beside the photographs, whatever their rows (front audit #9)', () => {
+    const { container } = renderWith('collage', { items: somePhotos(6), generation: 5 })
+
+    const stage = container.firstElementChild as HTMLElement
+    // Six photographs share three columns and two rows; the invitation's column comes on top.
+    expect(stage).toHaveAttribute('data-invite', 'true')
+    expect(stage.style.getPropertyValue('--collage-columns')).toBe('3')
+    expect(stage.style.getPropertyValue('--collage-rows')).toBe('2')
+  })
+
+  it('keeps the invitation’s column a quarter of the wall however few the photographs (spec 21, rule 19)', () => {
+    const { container } = renderWith('collage', { items: somePhotos(2), generation: 1 })
+
+    const stage = container.firstElementChild as HTMLElement
+    // Two photographs are two columns; the invitation must not widen to a third of the wall, where
+    // it would reach under the top-centre pill.
+    expect(stage).toHaveAttribute('data-invite', 'true')
+    expect(stage.style.getPropertyValue('--collage-columns')).toBe('2')
+  })
+
   it('shows the collage’s invitation from its first photograph on', () => {
     renderWith('collage', { generation: 0 })
 
@@ -203,5 +224,42 @@ describe('the invitation inside the layouts', () => {
 
     expect(screen.getAllByTestId('wall-slide')).toHaveLength(1)
     expect(screen.getByTestId('wall-invite')).toBeInTheDocument()
+  })
+
+  it.each(INTEGRATED)('the %s carries the host’s missions inside its invitation', (layout) => {
+    renderWith(layout, {
+      invite: {
+        join: JOIN,
+        onDismiss: vi.fn(),
+        missions: [aWallMission({ prompt: 'la première danse' })],
+      },
+    })
+
+    // In the invitation, so the layout's own room for it is the mission's room: nothing over a photo,
+    // and the QR and the code are still there beside it.
+    expect(
+      within(screen.getByTestId('wall-invite')).getByTitle(fr.wall.qrTitle),
+    ).toBeInTheDocument()
+    expect(within(screen.getByTestId('wall-invite')).getByText(JOIN.code)).toBeVisible()
+    expect(
+      within(screen.getByTestId('wall-invite')).getByTestId('wall-mission-turn'),
+    ).toHaveTextContent('la première danse')
+  })
+
+  it('gives the mosaic’s whole last column to an invitation that carries missions: four photographs', () => {
+    renderWith('mosaic', {
+      invite: { join: JOIN, onDismiss: vi.fn(), missions: [aWallMission()] },
+    })
+
+    // A third of a row holds the QR and no more at 1280 x 720: the mission needs the column's height.
+    expect(screen.getAllByTestId('wall-slide')).toHaveLength(4)
+    expect(screen.getByTestId('wall-invite').parentElement).toHaveAttribute('data-missions', 'true')
+  })
+
+  it('keeps the mosaic’s five photographs when the invitation carries no mission', () => {
+    renderWith('mosaic', { invite: { join: JOIN, onDismiss: vi.fn(), missions: [] } })
+
+    expect(screen.getAllByTestId('wall-slide')).toHaveLength(5)
+    expect(screen.getByTestId('wall-invite').parentElement).not.toHaveAttribute('data-missions')
   })
 })

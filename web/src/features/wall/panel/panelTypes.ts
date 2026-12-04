@@ -43,6 +43,15 @@ export interface WallPanelSection {
 export interface ScreenControls {
   readonly paused: boolean
   readonly onTogglePause: () => void
+  /**
+   * Set while the wall remote control holds every screen (spec 40): the panel says so and offers the
+   * same command as the phone. `failure` is the sentence for the last refused attempt, if any.
+   */
+  readonly remotePause: {
+    readonly onResume: () => void
+    readonly pending: boolean
+    readonly failure: string | null
+  } | null
   readonly onToggleFullscreen: () => void
   /** The layout this screen shows now, in the room's language, and the `L` key's own action. */
   readonly layoutName: string

@@ -10,7 +10,14 @@ const facts = (overrides: Partial<EventPageFacts> = {}): EventPageFacts => ({
 
 describe('the "Maintenant" card', () => {
   it('holds the queue and the screen during the evening', () => {
-    expect(nowTiles(facts({ status: 'live' }))).toEqual(['moderate', 'wall'])
+    expect(nowTiles(facts({ status: 'live' }))).toEqual(['moderate', 'wall', 'remote'])
+  })
+
+  it('holds the remote for a moderator too, and for no other status', () => {
+    expect(nowTiles(facts({ status: 'live', role: 'moderator' }))).toContain('remote')
+    for (const status of ['draft', 'closed', 'archived'] as const) {
+      expect(nowTiles(facts({ status }))).not.toContain('remote')
+    }
   })
 
   it('holds the album, to download and to share, once the evening is over', () => {

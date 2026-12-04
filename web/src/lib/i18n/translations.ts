@@ -4,10 +4,12 @@ import { en } from './en'
 import { es } from './es'
 import { fr, type Translations } from './fr'
 import { it } from './it'
+import { nl } from './nl'
+import { pt } from './pt'
 import type { Locale } from './locale'
 
 /**
- * Every string in this app, in five languages.
+ * Every string in this app, in seven languages.
  *
  * **This module used to argue for translating only the guest's half**, on the grounds that
  * the admin console "has exactly one reader, and they are the person who installed the
@@ -109,6 +111,8 @@ export const TRANSLATIONS: Readonly<Record<Locale, UiText>> = {
   en: withFrenchFallback(en),
   es: withFrenchFallback(es),
   it: withFrenchFallback(it),
+  nl: withFrenchFallback(nl),
+  pt: withFrenchFallback(pt),
 }
 
 export const translationsFor = (locale: Locale): UiText => TRANSLATIONS[locale]

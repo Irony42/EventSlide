@@ -79,7 +79,9 @@ describe('accountChangeMail', () => {
 
   it('gives each language its own words for every act', () => {
     for (const kind of ACCOUNT_CHANGE_KINDS) {
-      expect(new Set(CLIENT_LOCALES.map((locale) => mail(kind, locale).subject)).size, kind).toBe(5)
+      expect(new Set(CLIENT_LOCALES.map((locale) => mail(kind, locale).subject)).size, kind).toBe(
+        CLIENT_LOCALES.length,
+      )
     }
   })
 
