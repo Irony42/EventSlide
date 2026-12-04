@@ -612,7 +612,9 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
           The bin shares the undo's line, so the sticky bar is not one line taller (see the link
           below for what that cost); a word would push the undo onto two lines on a 390 px phone.
           Beside the undo and not the decisions: both are rare, deliberate presses, and this one
-          is asked again before anything happens.
+          is asked again before anything happens. Its size is the undo's (`md`, the touch
+          minimum): an `lg` bin made the bar 20 px taller, enough to cover the middle of the card
+          a thumb swipes (video-clip.spec.ts, "playing a clip does not take the swipe away").
         */}
         <div className={onMessages ? undefined : styles['secondary']}>
           <Button
@@ -627,7 +629,6 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
             <IconButton
               ref={binRef}
               variant="ghost"
-              size="lg"
               icon={<Icon name="trash" />}
               disabled={current === null || busy}
               aria-label={binName}
