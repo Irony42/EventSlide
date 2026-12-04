@@ -1,24 +1,20 @@
-import {
-  signupDiskAllowsOpening,
-  signupFreshClientsSince,
-} from '../../../domain/signups/signupDiskGuard'
-import type { ClientRepository } from '../../ports/clientRepository'
+import { signupDiskAllowsOpening } from '../../../domain/signups/signupDiskGuard'
 import type { DiskSpaceChecker } from '../../ports/diskSpace'
 
 export interface SignupDiskGuardDeps {
-  /** Only the count the disk guard multiplies. */
-  readonly clients: Pick<ClientRepository, 'countClientsReservingRoom'>
   readonly disk: DiskSpaceChecker
-  /** The media root: the disk where a client's 5 GB are reserved. */
+  /** The media root: the disk that keeps the headroom. */
   readonly mediaDiskPath: string
   /** The other directories the box writes to (the database's): they only keep `minFreeDiskBytes`. */
   readonly otherDiskPaths: readonly string[]
   /** `MIN_FREE_DISK_BYTES`. */
   readonly minFreeDiskBytes: number
+  /** `SIGNUP_DISK_HEADROOM_CLIENTS`: how many clients may fill their 5 GB at once. */
+  readonly headroomClients: number
 }
 
 /** Whether one more account may open by itself right now (`signupDiskAllowsOpening`). */
-export type SignupDiskGuardCheck = (now: Date) => Promise<boolean>
+export type SignupDiskGuardCheck = () => Promise<boolean>
 
 /**
  * The disk guard of mode `open`, read from the box: **one function for the preview of a confirmation link
@@ -27,16 +23,13 @@ export type SignupDiskGuardCheck = (now: Date) => Promise<boolean>
  */
 export const makeSignupDiskGuardCheck =
   ({
-    clients,
     disk,
     mediaDiskPath,
     otherDiskPaths,
     minFreeDiskBytes,
+    headroomClients,
   }: SignupDiskGuardDeps): SignupDiskGuardCheck =>
-  async (now) => {
-    const clientsReservingRoom = await clients.countClientsReservingRoom(
-      signupFreshClientsSince(now),
-    )
+  async () => {
     const [mediaFreeBytes, otherFreeBytes] = await Promise.all([
       disk.freeBytes(mediaDiskPath),
       Promise.all(otherDiskPaths.map((path) => disk.freeBytes(path))),
@@ -45,6 +38,6 @@ export const makeSignupDiskGuardCheck =
       mediaFreeBytes,
       otherFreeBytes,
       minFreeDiskBytes,
-      clientsReservingRoom,
+      headroomClients,
     })
   }

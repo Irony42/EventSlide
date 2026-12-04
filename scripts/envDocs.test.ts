@@ -101,7 +101,13 @@ describe('.env.example', () => {
 describe('.env.example, signup (spec 31)', () => {
   const example = readFileSync(ENV_EXAMPLE_PATH, 'utf8')
 
-  it.each(['SIGNUP', 'SIGNUP_MAX_PER_DAY', 'SIGNUP_RATE_LIMIT_PER_HOUR', 'SIGNUP_NOTIFY_EMAIL'])(
+  it.each([
+    'SIGNUP',
+    'SIGNUP_MAX_PER_DAY',
+    'SIGNUP_RATE_LIMIT_PER_HOUR',
+    'SIGNUP_NOTIFY_EMAIL',
+    'SIGNUP_DISK_HEADROOM_CLIENTS',
+  ])(
     'shows %s as a commented line, never active: a copied file must not switch the form on',
     (name) => {
       expect(example).toMatch(new RegExp(`^# ${name}=`, 'm'))

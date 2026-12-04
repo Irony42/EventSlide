@@ -4192,9 +4192,10 @@ a client**. The rules below are what holds it; each has a named test.
   `monitoring/` can alert on. The operator can also lower `SIGNUP` to `review` or `off` at once.
 - **Mode `open` opens an account for anybody with a mailbox.** What bounds it: the day's ceiling, the `NEW_CLIENT_*` ceilings of the new client, the operator's
   existing tools (suspend, offboard), and a **disk guard** (`signupDiskAllowsOpening`): the account opens only if the media disk has at least `MIN_FREE_DISK_BYTES`
-  plus 5 GB for each client reserving room, plus 5 GB for the newcomer, and every other disk the box writes to (the database's) at least
-  `MIN_FREE_DISK_BYTES`. A client reserves room if it has an event not yet purged **or was created in the last 30 days**
-  (a fresh account is promised its 5 GB before its first photograph). Below that, or when the space cannot be read, the request waits for the operator (`held`, as `review`).
+  plus 5 GB × `SIGNUP_DISK_HEADROOM_CLIENTS` (4 by default), and every other disk the box writes to (the database's) at least
+  `MIN_FREE_DISK_BYTES`. The headroom does not grow with the number of clients: it **overbooks on purpose** (the free space already
+  lacks what clients store, each client is capped by its `NEW_CLIENT_*` ceilings), keeping room for a few clients to fill up before
+  the operator grows the disk; more of them filling up at once meet the upload guard (`MIN_FREE_DISK_BYTES`), not a full disk. Below that, or when the space cannot be read, the request waits for the operator (`held`, as `review`).
   **The guard is not atomic** (two confirmations can read the same free space and both pass); the day's ceiling bounds the race.
   If opening the account fails, the claim (`approving`) is given back and the request waits too. If the account is opened and then `finalize` fails or says no, or the
   invitation mail never left, the visitor is answered `held`, the client id (never the address) is logged and the operator is told (`waiting`): they re-issue the

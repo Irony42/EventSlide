@@ -181,7 +181,7 @@ export const makeConfirmSignup = ({
         : undefined
 
     const outcome: ConfirmationOutcome = openMode
-      ? confirmationOutcome('open', await diskGuard(now))
+      ? confirmationOutcome('open', await diskGuard())
       : 'pending'
     // A password is kept only if the box is about to open the account with it: a held request keeps none.
     const withPassword = outcome === 'approving' ? chosen : undefined

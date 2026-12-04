@@ -262,39 +262,30 @@ describe('confirmSignup: what can go wrong after the account exists', () => {
   })
 })
 
-describe('confirmSignup: the disk guard counts the fresh accounts', () => {
-  it('reserves 5 GB for a client created in the last 30 days that has no event yet', async () => {
-    const scene = buildSignupScene({ mode: 'open' })
-    scene.clients.seed(aClient({ id: 'fresh', createdAt: scene.clock.now() }))
-    // 1 GB + 5 GB x (1 fresh client + the newcomer) = 11 GB
-    scene.disk.set(MEDIA_DISK_PATH, 10_999_999_999)
+describe('confirmSignup: the disk guard does not count the clients', () => {
+  it('opens the twelfth account of the hosted box of 04/12, which the 3.19 rule held', async () => {
+    const scene = buildSignupScene({ mode: 'open', diskHeadroomClients: 4 })
+    // Eleven clients, eight with an event, three fresh: the 3.19 rule asked 1 GB + 5 GB x 12 = 61 GB.
+    for (let n = 1; n <= 11; n += 1) {
+      scene.clients.seed(aClient({ id: `c-${n}`, createdAt: scene.clock.now() }))
+      if (n <= 8) scene.clients.linkEvent(asEventId(`e-${n}`), asClientId(`c-${n}`))
+    }
+    // 1 GB + 5 GB x 4 = 21 GB, and 51.85 GB are free.
+    scene.disk.set(MEDIA_DISK_PATH, 51_850_000_000)
+    await scene.submit()
+
+    expect(await scene.confirm({ token: scene.lastToken() })).toMatchObject({
+      value: { next: 'mail' },
+    })
+  })
+
+  it('holds as soon as the free space itself is short, however few clients there are', async () => {
+    const scene = buildSignupScene({ mode: 'open', diskHeadroomClients: 4 })
+    scene.disk.set(MEDIA_DISK_PATH, 20_999_999_999)
     await scene.submit()
 
     expect(await scene.confirm({ token: scene.lastToken() })).toMatchObject({
       value: { next: 'held' },
-    })
-  })
-
-  it('does not count an old client with no event', async () => {
-    const scene = buildSignupScene({ mode: 'open' })
-    scene.clients.seed(aClient({ id: 'old', createdAt: new Date('2020-01-01T00:00:00.000Z') }))
-    scene.disk.set(MEDIA_DISK_PATH, 6_000_000_000)
-    await scene.submit()
-
-    expect(await scene.confirm({ token: scene.lastToken() })).toMatchObject({
-      value: { next: 'mail' },
-    })
-  })
-
-  it('counts a client with an event once even when it is also fresh', async () => {
-    const scene = buildSignupScene({ mode: 'open' })
-    scene.clients.seed(aClient({ id: 'both', createdAt: scene.clock.now() }))
-    scene.clients.linkEvent(asEventId('e-1'), asClientId('both'))
-    scene.disk.set(MEDIA_DISK_PATH, 11_000_000_000)
-    await scene.submit()
-
-    expect(await scene.confirm({ token: scene.lastToken() })).toMatchObject({
-      value: { next: 'mail' },
     })
   })
 })
