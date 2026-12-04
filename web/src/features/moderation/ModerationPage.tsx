@@ -19,6 +19,7 @@ import { panelId, tabId, type ConsoleTab } from './components/consoleTabIds'
 import { GuestbookMessages } from './components/GuestbookMessages'
 import { ModerationGrid } from './components/ModerationGrid'
 import { ModerationToolbar } from './components/ModerationToolbar'
+import { DeletePhotoDialog } from './components/DeletePhotoDialog'
 import { PhotoLightbox } from './components/PhotoLightbox'
 import { useArrivals } from './hooks/useArrivals'
 import { useGuestbookModeration } from './hooks/useGuestbookModeration'
@@ -460,27 +461,12 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
         onDelete={askDelete}
       />
 
-      <ConfirmDialog
-        open={confirmingDelete !== null}
-        title={t.moderation.confirmDeleteTitle}
-        description={t.moderation.confirmDeleteBody}
-        confirmLabel={t.moderation.confirmDeleteLabel}
+      <DeletePhotoDialog
+        photo={confirmingDelete}
         busy={deleting}
-        onCancel={() => {
-          if (!deleting) setConfirmingDelete(null)
-        }}
+        onCancel={() => setConfirmingDelete(null)}
         onConfirm={() => void confirmDelete()}
-      >
-        {/* The viewer is closed by now: this line is what says which photo goes. */}
-        {confirmingDelete === null ? null : (
-          <p>
-            {(confirmingDelete.kind === 'clip' ? t.moderation.videoOf : t.moderation.photoOf)(
-              confirmingDelete.authorName ?? t.moderation.anonymousInName,
-            )}
-            {confirmingDelete.caption === null ? null : ` — ${confirmingDelete.caption}`}
-          </p>
-        )}
-      </ConfirmDialog>
+      />
 
       <ConfirmDialog
         open={confirmingReject !== null}

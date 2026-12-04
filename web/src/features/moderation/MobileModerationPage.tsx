@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useApi } from '../../lib/useApi'
 import { HostBreadcrumb } from '../../app/HostBreadcrumb'
@@ -6,6 +6,8 @@ import { HostEventsLink } from '../../app/HostEventsLink'
 import { LoadFailure } from '../../design-system/components/Async'
 import { Badge } from '../../design-system/components/Badge'
 import { Button } from '../../design-system/components/Button'
+import { Icon } from '../../design-system/components/Icon'
+import { IconButton } from '../../design-system/components/IconButton'
 import { EmptyState } from '../../design-system/components/EmptyState'
 import { Spinner } from '../../design-system/components/Spinner'
 import { VisuallyHidden } from '../../design-system/components/VisuallyHidden'
@@ -20,10 +22,11 @@ import type { ConsoleTab } from './components/consoleTabIds'
 import { MessageSwipeCard } from './components/MessageSwipeCard'
 import { OnScreenRemover } from '../../app/OnScreenRemover'
 import { OnScreenMessages } from './components/OnScreenMessages'
+import { DeletePhotoDialog } from './components/DeletePhotoDialog'
 import { SwipeCard } from './components/SwipeCard'
 import { useGuestbookModeration } from './hooks/useGuestbookModeration'
 import { useModerationQueue } from './hooks/useModerationQueue'
-import type { ModerationDecision } from '../../lib/api/dto'
+import type { ModerationDecision, ModerationPhotoDto } from '../../lib/api/dto'
 import styles from './MobileModerationPage.module.css'
 
 /**
@@ -210,6 +213,49 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
   }
 
   /**
+   * The photo a deletion is waiting on the host's answer about (the one in hand, or one from the
+   * strip), and whether the answer is being sent. Nothing takes a deletion back, so it is asked
+   * first and the photo leaves only once the server has answered (`useModerationQueue.remove`).
+   */
+  const [confirmingDelete, setConfirmingDelete] = useState<ModerationPhotoDto | null>(null)
+  const [deleting, setDeleting] = useState(false)
+
+  /**
+   * Where the keyboard goes once a deletion has landed. The dialog hands focus back to what opened
+   * it, which is gone (the strip's dialog) or disabled (the bin, with nothing left in hand): the bin
+   * when a photo is in hand again, the page's heading otherwise.
+   */
+  const refocusAfterDelete = useRef(false)
+  const binRef = useRef<HTMLButtonElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    // After the dialog's own effect has closed it: an element behind an open modal is inert.
+    if (confirmingDelete !== null || !refocusAfterDelete.current) return
+    refocusAfterDelete.current = false
+    const bin = binRef.current
+    if (bin !== null && !bin.disabled) bin.focus()
+    else headingRef.current?.focus()
+  }, [confirmingDelete])
+
+  const binName =
+    authorInName === null ? t.moderation.deletePhoto : t.moderation.deletePhotoOf(authorInName)
+
+  const askDelete = (photo: ModerationPhotoDto) => {
+    if (queue.busy) return
+    // A clip in hand stops before the question: its sound must not run under a dialog.
+    setPlayingId(null)
+    setConfirmingDelete(photo)
+  }
+
+  const confirmDelete = async () => {
+    if (confirmingDelete === null || deleting) return
+    setDeleting(true)
+    refocusAfterDelete.current = await queue.remove(confirmingDelete.id)
+    setDeleting(false)
+    setConfirmingDelete(null)
+  }
+
+  /**
    * What the live region says: the photo now in hand, or that there is none left.
    *
    * Silent while the first queue is still loading or has failed — the spinner carries
@@ -273,7 +319,9 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
       {/* Compact: this screen spends every line, and its own heading is right below. */}
       <HostBreadcrumb slug={slug} page="mobileModeration" compact />
       <header className={styles['head']}>
-        <h1 className={styles['title']}>{t.mobileModeration.title}</h1>
+        <h1 ref={headingRef} tabIndex={-1} className={styles['title']}>
+          {t.mobileModeration.title}
+        </h1>
         <div className={styles['badges']}>
           {/* One live region per concern. The count moves on its own as guests upload,
               and a host holding the phone at their side still needs to be told. */}
@@ -443,6 +491,7 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
           onRemove={(photo) => removeFromScreen(photo.id)}
           onReject={(photo) => void queue.decide(photo.id, 'reject')}
           onToggleHighlight={(photo) => void queue.toggleHighlight(photo.id)}
+          onDelete={askDelete}
         />
       )}
 
@@ -559,14 +608,37 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
           keyboard is right there. Standing at a table, the affordance has to still be
           where it was.
         */}
-        <Button
-          variant="ghost"
-          block
-          disabled={!canUndo}
-          onClick={() => void (onMessages ? messages.undo() : queue.undo())}
-        >
-          {t.mobileModeration.undoLast}
-        </Button>
+        {/*
+          The bin shares the undo's line, so the sticky bar is not one line taller (see the link
+          below for what that cost); a word would push the undo onto two lines on a 390 px phone.
+          Beside the undo and not the decisions: both are rare, deliberate presses, and this one
+          is asked again before anything happens. Its size is the undo's (`md`, the touch
+          minimum): an `lg` bin made the bar 20 px taller, enough to cover the middle of the card
+          a thumb swipes (video-clip.spec.ts, "playing a clip does not take the swipe away").
+        */}
+        <div className={onMessages ? undefined : styles['secondary']}>
+          <Button
+            variant="ghost"
+            block
+            disabled={!canUndo}
+            onClick={() => void (onMessages ? messages.undo() : queue.undo())}
+          >
+            {t.mobileModeration.undoLast}
+          </Button>
+          {onMessages ? null : (
+            <IconButton
+              ref={binRef}
+              variant="ghost"
+              icon={<Icon name="trash" />}
+              disabled={current === null || busy}
+              aria-label={binName}
+              title={binName}
+              onClick={() => {
+                if (current !== null) askDelete(current)
+              }}
+            />
+          )}
+        </div>
         {/*
           Said only to a host who has just met the limit — after a refusal, which is the
           one decision here that nothing takes back. Shown on first paint it would
@@ -586,6 +658,13 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
       <Button variant="ghost" className={styles['otherConsole']} onClick={onSwitchView}>
         {t.mobileModeration.openConsole}
       </Button>
+
+      <DeletePhotoDialog
+        photo={confirmingDelete}
+        busy={deleting}
+        onCancel={() => setConfirmingDelete(null)}
+        onConfirm={() => void confirmDelete()}
+      />
     </div>
   )
 }
