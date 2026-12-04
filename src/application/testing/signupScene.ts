@@ -33,7 +33,7 @@ import type { SignupMode } from '../../domain/signups/signupMode'
 export const PUBLIC_URL = 'https://photos.example.test'
 export const ADDRESS = 'lea@example.test'
 export const OPERATOR_ADDRESS = 'pierre@example.test'
-/** The media root: where the disk guard reserves 5 GB per client. */
+/** The media root: where the disk guard keeps its headroom. */
 export const MEDIA_DISK_PATH = '/data/media'
 /** The database's directory: it only keeps the minimum free. */
 export const DATABASE_DISK_PATH = '/data'
@@ -61,6 +61,11 @@ export const buildSignupScene = (
     readonly maxPerDay?: number
     /** The terms this box asks for (G2-20). */
     readonly terms?: TermsOfUse
+    /**
+     * `SIGNUP_DISK_HEADROOM_CLIENTS`. **1 here**, not the box's 4: with the 1 GB minimum the threshold is then
+     * 6 GB, under the fake disk's 10 GB, so a test that does not look at the disk opens its accounts.
+     */
+    readonly diskHeadroomClients?: number
   } = {},
 ) => {
   const mode = options.mode ?? 'open'
@@ -163,11 +168,11 @@ export const buildSignupScene = (
     publicUrl: PUBLIC_URL,
   })
   const diskGuard = makeSignupDiskGuardCheck({
-    clients,
     disk,
     mediaDiskPath: MEDIA_DISK_PATH,
     otherDiskPaths: [DATABASE_DISK_PATH],
     minFreeDiskBytes: 1_000_000_000,
+    headroomClients: options.diskHeadroomClients ?? 1,
   })
   /** The collaborators `makeConfirmSignup` is given, for a test that builds its own with one of them changed. */
   const confirmDeps = {

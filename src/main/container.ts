@@ -680,6 +680,7 @@ export const createContainer = async (
       maxPerDay: config.signup.maxPerDay,
       notifyEmail: config.signup.notifyEmail,
       minFreeDiskBytes: config.storage.minFreeDiskBytes,
+      diskHeadroomClients: config.signup.diskHeadroomClients,
       mediaDiskPath: mediaRoot,
       otherDiskPaths: [databaseDir],
       welcome: welcomeLinks(config),

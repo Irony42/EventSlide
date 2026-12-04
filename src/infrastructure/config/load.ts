@@ -383,6 +383,7 @@ export const load = (schema: typeof serverSchema, source: Source): AppConfig => 
       maxPerDay: raw.SIGNUP_MAX_PER_DAY,
       rateLimitPerHour: raw.SIGNUP_RATE_LIMIT_PER_HOUR,
       notifyEmail: raw.SIGNUP_NOTIFY_EMAIL ?? null,
+      diskHeadroomClients: raw.SIGNUP_DISK_HEADROOM_CLIENTS,
     },
 
     hostMail: {

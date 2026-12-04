@@ -26,11 +26,11 @@ export const signupUseCases = (
 ) => {
   // One reading of the disk for the page of a confirmation link and for pressing its button (spec 37).
   const diskGuard = makeSignupDiskGuardCheck({
-    clients: adapters.clients,
     disk: adapters.diskSpace,
     mediaDiskPath: policy.signup.mediaDiskPath,
     otherDiskPaths: policy.signup.otherDiskPaths,
     minFreeDiskBytes: policy.signup.minFreeDiskBytes,
+    headroomClients: policy.signup.diskHeadroomClients,
   })
   const notifyTo =
     policy.signup.notifyEmail === null ? null : EmailAddress.create(policy.signup.notifyEmail)
