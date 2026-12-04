@@ -152,6 +152,13 @@ export const hostFeedbackRepositoryContract = (
       expect(row?.eventName).toBeNull()
     })
 
+    it('has no names for a feedback whose client and evening are gone, through namesOf too', async () => {
+      const feedback = aFeedback()
+      await repository.insert(feedback)
+
+      expect(await repository.namesOf(feedback)).toEqual({ clientName: null, eventName: null })
+    })
+
     it('keeps the answer to the ask, and replaces it', async () => {
       const user = asUserId('user-1')
       expect(await repository.decisionOf(user)).toBeNull()

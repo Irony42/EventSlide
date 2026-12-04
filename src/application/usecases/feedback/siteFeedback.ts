@@ -2,7 +2,6 @@ import { AuditEntry } from '../../../domain/audit/auditEntry'
 import {
   dismissTrace,
   withOperatorStatus,
-  type HostFeedback,
   type OperatorStatus,
 } from '../../../domain/feedback/hostFeedback'
 import { DomainError } from '../../../domain/shared/errors'
@@ -43,14 +42,14 @@ export interface SetSiteFeedbackStatusInput {
 }
 
 export interface SetSiteFeedbackStatusDeps {
-  readonly feedback: Pick<HostFeedbackRepository, 'findById' | 'update'>
+  readonly feedback: Pick<HostFeedbackRepository, 'findById' | 'update' | 'namesOf'>
   readonly audit: AuditRecorder
   readonly clock: Clock
 }
 
 export type SetSiteFeedbackStatus = (
   input: SetSiteFeedbackStatusInput,
-) => Promise<Result<HostFeedback, DomainError>>
+) => Promise<Result<OperatorFeedbackRow, DomainError>>
 
 /**
  * `404 feedback.notFound`; `409 feedback.notPublishable` for a feedback whose author did not agree to a publication;
@@ -77,7 +76,7 @@ export const makeSetSiteFeedbackStatus =
     if (!entry.ok) return entry
     await audit.record(entry.value)
     await repository.update(changed.value)
-    return changed
+    return ok({ feedback: changed.value, ...(await repository.namesOf(changed.value)) })
   }
 
 /* ------------------------------------------------------------------------------------------------ */

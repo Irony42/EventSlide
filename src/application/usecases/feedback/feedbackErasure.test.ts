@@ -42,13 +42,13 @@ describe('feedback erasure', () => {
     expect(await erasure.forUser(HOST)).toBe(1)
 
     const byId = Object.fromEntries(feedback.all().map((row) => [row.id, row]))
-    expect(byId.mine).toMatchObject({
+    expect(byId['mine']).toMatchObject({
       userId: null,
       text: '',
       status: 'withdrawn',
       signatureName: null,
     })
-    expect(byId.theirs?.userId).toBe(OTHER_HOST)
+    expect(byId['theirs']?.userId).toBe(OTHER_HOST)
     expect(told.withdrawn).toEqual(['mine'])
   })
 
@@ -77,10 +77,10 @@ describe('feedback erasure', () => {
     expect(await erasure.forClient(CLIENT)).toBe(2)
 
     const byId = Object.fromEntries(feedback.all().map((row) => [row.id, row]))
-    expect(byId.theirs).toBeUndefined()
-    expect(byId.mine).toMatchObject({ userId: null, text: '', status: 'withdrawn' })
-    expect(byId.trace).toBeDefined()
-    expect(byId.elsewhere?.text).toBe('Une belle soirée')
+    expect(byId['theirs']).toBeUndefined()
+    expect(byId['mine']).toMatchObject({ userId: null, text: '', status: 'withdrawn' })
+    expect(byId['trace']).toBeDefined()
+    expect(byId['elsewhere']?.text).toBe('Une belle soirée')
     expect(told.withdrawn).toEqual(['mine'])
   })
 })

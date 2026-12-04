@@ -72,6 +72,27 @@ describe('finalizeOffboardedClients', () => {
     expect(await clients.findById(CLIENT)).toBeNull()
   })
 
+  it('applies the feedback withdrawal rule to each account it deletes, and to no other (spec 43)', async () => {
+    const erased: string[] = []
+    const withFeedback = makeFinalizeOffboardedClients({
+      clients,
+      users,
+      holdings,
+      audit,
+      clock: new FakeClock(DUE),
+      feedbackErasure: {
+        forUser: async (userId) => {
+          erased.push(userId)
+          return 0
+        },
+      },
+    })
+
+    await withFeedback()
+
+    expect(erased.sort()).toEqual(['user-member', 'user-owner'])
+  })
+
   it('keeps an account that belongs to another client, and only removes it from this one', async () => {
     await finalize()
 

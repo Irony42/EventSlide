@@ -168,6 +168,18 @@ export class SqliteHostFeedbackRepository implements HostFeedbackRepository {
       .map(toFeedback)
   }
 
+  async namesOf(
+    feedback: HostFeedback,
+  ): Promise<Pick<OperatorFeedbackRow, 'clientName' | 'eventName'>> {
+    const row = this.db
+      .prepare<[string, string], { client_name: string | null; event_name: string | null }>(
+        `SELECT (SELECT name FROM clients WHERE id = ?) AS client_name,
+                (SELECT name FROM events WHERE id = ?) AS event_name`,
+      )
+      .get(feedback.clientId, feedback.eventId)
+    return { clientName: row?.client_name ?? null, eventName: row?.event_name ?? null }
+  }
+
   async listForOperator(limit: number): Promise<readonly OperatorFeedbackRow[]> {
     const rows = this.db
       .prepare<

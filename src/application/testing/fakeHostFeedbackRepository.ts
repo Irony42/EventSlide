@@ -79,6 +79,15 @@ export class FakeHostFeedbackRepository implements HostFeedbackRepository {
     return [...this.rows.values()].filter((row) => row.clientId === clientId)
   }
 
+  async namesOf(
+    feedback: HostFeedback,
+  ): Promise<Pick<OperatorFeedbackRow, 'clientName' | 'eventName'>> {
+    return {
+      clientName: this.clientNames.get(feedback.clientId) ?? null,
+      eventName: this.eventNames.get(feedback.eventId) ?? null,
+    }
+  }
+
   async listForOperator(limit: number): Promise<readonly OperatorFeedbackRow[]> {
     const rank = (row: HostFeedback): number => (row.status === 'withdrawn' ? 0 : 1)
     return [...this.rows.values()]

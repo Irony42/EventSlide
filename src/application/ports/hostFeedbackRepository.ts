@@ -49,6 +49,8 @@ export interface HostFeedbackRepository {
   listByUser(userId: UserId): Promise<readonly HostFeedback[]>
   /** Every feedback written about a client, traces included. */
   listByClient(clientId: ClientId): Promise<readonly HostFeedback[]>
+  /** The names of the client and of the evening a feedback is about, `null` once either is gone. */
+  namesOf(feedback: HostFeedback): Promise<Pick<OperatorFeedbackRow, 'clientName' | 'eventName'>>
   /** At most `limit` rows, the traces to remove first, then the newest first. */
   listForOperator(limit: number): Promise<readonly OperatorFeedbackRow[]>
 

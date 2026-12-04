@@ -48,7 +48,7 @@ describe('setSiteFeedbackStatus', () => {
       operatorId: OPERATOR,
     })
 
-    expect(result.ok && result.value.status).toBe('published')
+    expect(result.ok && result.value.feedback.status).toBe('published')
     expect((await feedback.findById('host-feedback-1'))?.status).toBe('published')
     expect(audit.all()).toEqual([
       expect.objectContaining({

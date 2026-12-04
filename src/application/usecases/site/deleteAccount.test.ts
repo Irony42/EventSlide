@@ -54,6 +54,28 @@ describe('deleteAccount', () => {
     ])
   })
 
+  it('applies the feedback withdrawal rule to the account, before the account goes (spec 43)', async () => {
+    const seen: { user: string; stillThere: boolean }[] = []
+    const withFeedback = makeDeleteAccount({
+      users,
+      clients,
+      holdings,
+      audit,
+      clock: new FakeClock(AT),
+      feedbackErasure: {
+        forUser: async (userId) => {
+          seen.push({ user: userId, stillThere: (await users.findById(userId)) !== null })
+          return 1
+        },
+      },
+    })
+
+    await withFeedback({ userId: PERSON, actor: OPERATOR })
+
+    expect(seen).toEqual([{ user: 'user-person', stillThere: true }])
+    expect(await exists('user-person')).toBe(false)
+  })
+
   it('records one line per client the account belonged to, each carrying that client', async () => {
     for (const id of ['client-1', 'client-2']) {
       clients.seed(aClient({ id }))
