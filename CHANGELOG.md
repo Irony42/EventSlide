@@ -20,6 +20,31 @@ In an entry:
   you set it, a new warning at boot, a default that is opt-in for now.
 - `### Deprecated` lists what a later major will remove.
 
+## [3.21.2] - 2026-12-04
+
+Cut from the tag `v3.21.1`, not from `main`: it carries one fix and nothing else merged since (#664). This is a patch
+release: with `SIGNUP=open`, signups no longer wait for the operator as soon as a box has a handful of clients. No
+migration, nothing to set.
+
+### Operators
+
+- **`SIGNUP=open` opens accounts again on a box with more than a few clients** (#664). The disk guard asked the media
+  disk for `MIN_FREE_DISK_BYTES` plus 5 GB for every client with an event not yet purged or created in the last 30 days,
+  plus 5 GB for the newcomer. The free space already lacks what clients have stored, so this set every client's full
+  room aside at once: on the hosted box (52 GB of media holding 0.6 GB of photographs) every signup past the eighth
+  client was held under "Held requests" in "Signups", and `open` behaved like `review`. The media disk now needs
+  `MIN_FREE_DISK_BYTES` plus 20 GB, room for four clients to fill their 5 GB at once, **whatever the number of
+  clients**. Each client stays capped by its `NEW_CLIENT_*` ceilings, and the upload guard still refuses photographs
+  under `MIN_FREE_DISK_BYTES`. When requests start to wait for lack of space, grow the media disk
+  ([docs/OPERATING.md](docs/OPERATING.md)). The database's disk still only needs `MIN_FREE_DISK_BYTES`.
+
+### Behaviour changes to check before upgrading
+
+- With `SIGNUP=open`, a box whose media disk has less than `MIN_FREE_DISK_BYTES` plus 20 GB free now holds every signup,
+  even with a single client (it used to open the first ones down to `MIN_FREE_DISK_BYTES` plus 5 GB). A box with more
+  free space opens accounts whatever its number of clients. No migration (the last is still 045), no new environment
+  variable.
+
 ## [3.21.1] - 2026-12-02
 
 Everything merged to `main` after the tag `v3.21.0`: pull requests #611 and #612. This is a patch release that closes
