@@ -60,6 +60,9 @@ import {
   mailFollowUpMaxPerDay,
   signupMode,
   signupNotifyEmail,
+  hostFeedback,
+  hostFeedbackSite,
+  feedbackNotifyEmail,
   smtpUrl,
 } from './featureFields'
 
@@ -621,6 +624,13 @@ const buildSchema = ({ secretsRequiredInProduction }: SchemaOptions) =>
       /** See {@link signupNotifyEmail}. */
       SIGNUP_NOTIFY_EMAIL: signupNotifyEmail,
 
+      /** See {@link hostFeedback}. `off` unless the box says otherwise (spec 43). */
+      HOST_FEEDBACK: hostFeedback,
+      /** See {@link hostFeedbackSite}. Required by `HOST_FEEDBACK=on`. */
+      HOST_FEEDBACK_SITE: hostFeedbackSite,
+      /** See {@link feedbackNotifyEmail}. */
+      FEEDBACK_NOTIFY_EMAIL: feedbackNotifyEmail,
+
       /** See {@link hostMailNotices}. `on` unless the box says otherwise (spec 32). */
       HOST_MAIL_NOTICES: hostMailNotices,
       /** See {@link mailFollowUpMaxPerDay}. `off` (no ceiling) unless the box says otherwise. */
@@ -820,6 +830,37 @@ const buildSchema = ({ secretsRequiredInProduction }: SchemaOptions) =>
             message: `SIGNUP=${raw.SIGNUP} requires SMTP_URL and MAIL_FROM: the address is proven by a mail before anyone looks at the request, and with no relay there is no proof (docs/adr/0018-self-service-signup.md)`,
           })
         }
+      }
+
+      // Spec 43, ADR 0025: the feedbacks are read in the operator's console and the consent box names the site.
+      if (raw.HOST_FEEDBACK === 'on') {
+        if (raw.SITE_ADMIN !== 'on') {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['HOST_FEEDBACK'],
+            message:
+              'HOST_FEEDBACK=on requires SITE_ADMIN=on: the feedbacks are read in the operator console, which a box with SITE_ADMIN=off does not mount (docs/adr/0025-host-feedback.md)',
+          })
+        }
+        if (raw.HOST_FEEDBACK_SITE === undefined) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['HOST_FEEDBACK'],
+            message:
+              'HOST_FEEDBACK=on requires HOST_FEEDBACK_SITE: the host agrees to a publication on a named site (docs/adr/0025-host-feedback.md)',
+          })
+        }
+      }
+      if (
+        raw.FEEDBACK_NOTIFY_EMAIL !== undefined &&
+        (raw.SMTP_URL === undefined || raw.MAIL_FROM === undefined)
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['FEEDBACK_NOTIFY_EMAIL'],
+          message:
+            'FEEDBACK_NOTIFY_EMAIL requires SMTP_URL and MAIL_FROM: with no relay there is nothing to send it with',
+        })
       }
 
       // Not production-gated: a ceiling under the default is wrong in every environment,

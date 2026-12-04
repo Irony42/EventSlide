@@ -537,3 +537,55 @@ export const pushAllowedHosts = z.preprocess(
     })
     .default(() => DEFAULT_PUSH_HOSTS),
 )
+
+/**
+ * `HOST_FEEDBACK` (spec 43, ADR 0025): `off` (the default) or `on`. On, the hosts are asked for their opinion after a
+ * finished evening and the operator reads the answers in the console (`SITE_ADMIN=on`, `HOST_FEEDBACK_SITE`).
+ * Same convention as {@link siteAdmin}: exact lower-case words, blank is absent.
+ */
+export const hostFeedback = z.preprocess(blankAsAbsent, choice(['off', 'on']).default('off'))
+
+/** The longest name of the publishing site the consent box carries. */
+export const HOST_FEEDBACK_SITE_MAX = 100
+
+/**
+ * `HOST_FEEDBACK_SITE` (spec 43): the name of the site where a feedback may be published, as the host reads it in the
+ * consent box (`eventslide.fr`). Optional, blank is absent; one line of 1 to 100 characters, no control character.
+ */
+export const hostFeedbackSite = z.preprocess(
+  blankAsAbsent,
+  z
+    .string()
+    .transform((value, ctx) => {
+      const site = value.trim()
+      // eslint-disable-next-line no-control-regex
+      if (
+        site === '' ||
+        site.length > HOST_FEEDBACK_SITE_MAX ||
+        /[\u0000-\u001f\u007f]/.test(site)
+      ) {
+        return refuse(
+          ctx,
+          'HOST_FEEDBACK_SITE is not a site name of 1 to 100 characters on one line',
+        )
+      }
+      return site
+    })
+    .optional(),
+)
+
+/**
+ * `FEEDBACK_NOTIFY_EMAIL` (spec 43): where the operator is told of a new feedback and of a withdrawn one. Optional,
+ * blank is absent, one mailbox; it needs a mail relay (checked by the schema).
+ */
+export const feedbackNotifyEmail = z.preprocess(
+  blankAsAbsent,
+  z
+    .string()
+    .transform((value, ctx) => {
+      const parsed = EmailAddress.create(value)
+      if (!parsed.ok) return refuse(ctx, 'FEEDBACK_NOTIFY_EMAIL is not a single e-mail address')
+      return parsed.value.value
+    })
+    .optional(),
+)
