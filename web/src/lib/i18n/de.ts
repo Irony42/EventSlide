@@ -431,7 +431,7 @@ export const de: UiText = {
     'client.purgeHeld':
       'Bei einer Veranstaltung dieses Kunden ist die Löschung zur Beweissicherung eingefroren. Heben Sie das Einfrieren auf, bevor Sie den Kunden löschen.',
     'client.eraseIncomplete':
-      'Das Löschen konnte nicht abgeschlossen werden. Was gelöscht ist, bleibt gelöscht, und der Kunde bleibt gesperrt: Versuchen Sie es erneut, oder die automatische Bereinigung schließt es ab.',
+      'Das Löschen konnte nicht abgeschlossen werden. Was gelöscht ist, bleibt gelöscht, es wurde keine E-Mail gesendet und der Kunde bleibt gesperrt: Versuchen Sie es erneut, oder die automatische Bereinigung schließt es ab.',
     unknown: 'Etwas ist schiefgelaufen. Versuchen Sie es gleich noch einmal.',
     network: 'Die Verbindung ist abgebrochen. Prüfen Sie Ihr Netz und versuchen Sie es erneut.',
     'request.invalid': 'Die gesendeten Angaben sind nicht gültig.',

@@ -320,6 +320,7 @@ export const buildSiteHarness = (options: SiteHarnessOptions = {}): SiteHarness 
         clients,
         events,
         media,
+        memberships,
         signups,
         finalizeClient: makeFinalizeClient({
           clients,

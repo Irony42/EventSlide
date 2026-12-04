@@ -699,8 +699,10 @@ that is offboarding cannot be resumed.
 `{ notifyHost?, hostReason? }` (the notice above; an absent body is `{}`). **204**. Deletes a client **at once**, with no window
 to export: every event of the client is deleted with its media, its photo book and its archive (live or not; the wall remote of a
 live one is erased), the signup request that opened it is erased, then the client is finalised as the retention sweep finalises
-an offboarded one: the accounts that were nothing but its own are deleted, the others are only removed from it, and the client row
-goes. One `client.erased` line with the number of events (never which) is written **before** anything is deleted, then the
+an offboarded one: the accounts that were nothing but its own are deleted (an account invited to one of its events without being a
+member of the client included, when it holds nothing else), the others are only removed from it, and the client row goes. Other
+signup requests from the same address (refused, expired, a new one) are not this client's and keep their own retention (60 days
+at most). One `client.erased` line with the number of events (never which) is written **before** anything is deleted, then the
 finalisation's own `account.deleted` and `client.finalized` lines, all under the operator. Not undoable. **409**
 `client.purgeHeld` while one of its events is under a purge hold, before anything is written (lift the hold first); **404**
 `client.notFound`; **400** `takedown.hostReasonInvalid` / `request.invalid`; **500** `client.eraseIncomplete` when it could not

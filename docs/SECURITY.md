@@ -3724,7 +3724,8 @@ and a mutation.
   offboarding with no window: it writes `client.erased` first, freezes the client with a purge date of now (so a failure half
   way leaves a client the sweep finishes, not one that looks alive), deletes each event with the sweep's own
   `deleteEventWithFiles` (row first and conditionally, then the bytes), erases the signup request that opened it, and runs
-  `finalizeClient` under the operator. **A purge hold wins**: a client with a held event is refused (`409 client.purgeHeld`)
+  `finalizeClient` under the operator, which also judges the accounts that had a part in its events without being members
+  of the client (read before the events go). The wall remote of a live event is erased only once the event is gone. **A purge hold wins**: a client with a held event is refused (`409 client.purgeHeld`)
   before anything is written, and a hold that lands in between stops it (`500 client.eraseIncomplete`) with the held
   event's files untouched. The host mail, when the operator leaves it on, has its audience read before the accounts go and
   leaves only once everything went.

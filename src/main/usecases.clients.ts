@@ -263,6 +263,7 @@ export const clientsUseCases = (
       clients: adapters.clients,
       events: adapters.events,
       media: adapters.media,
+      memberships: adapters.memberships,
       bookFiles: adapters.bookFiles,
       exportFiles: adapters.exportFiles,
       signups: adapters.signups,

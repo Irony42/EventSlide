@@ -2639,7 +2639,7 @@ export const fr = {
     'client.purgeHeld':
       'Un évènement de ce client a sa purge gelée pour garder une preuve. Levez le gel avant de supprimer le client.',
     'client.eraseIncomplete':
-      'La suppression n’a pas pu aller jusqu’au bout. Ce qui est supprimé l’est, le client reste suspendu : réessayez, ou la purge automatique terminera.',
+      'La suppression n’a pas pu aller jusqu’au bout. Ce qui est supprimé l’est, aucun e-mail n’est parti et le client reste suspendu : réessayez, ou la purge automatique terminera.',
     unknown: 'Une erreur est survenue. Réessayez dans un instant.',
     network: 'Connexion interrompue. Vérifiez votre réseau puis réessayez.',
     'request.invalid': 'Les informations envoyées ne sont pas valides.',

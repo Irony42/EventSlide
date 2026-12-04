@@ -1065,6 +1065,18 @@ describe('a client’s page: deleting it for good', () => {
     expect(api.siteEraseClient).not.toHaveBeenCalled()
   })
 
+  it('takes the name typed whatever the spaces between its words and its Unicode form', async () => {
+    open(withClient(aSiteClient({ name: 'Atelier  Été' })))
+    // An accessible name folds the spaces, as the comparison does.
+    await screen.findByRole('heading', { level: 1, name: 'Atelier Été' })
+    await userEvent.click(screen.getByRole('button', { name: fr.site.eraseAction }))
+    const confirmation = await dialog(fr.site.eraseConfirmTitle)
+
+    await typeName(confirmation, 'Atelier Été'.normalize('NFD'))
+
+    expect(confirmButton(confirmation)).toBeEnabled()
+  })
+
   it('forgets the name typed when the question is declined', async () => {
     open(withClient())
 

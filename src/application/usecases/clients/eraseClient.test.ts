@@ -37,6 +37,7 @@ describe('eraseClient', () => {
   let users: FakeUserRepository
   let holdings: FakeAccountHoldings
   let events: FakeEventRepository
+  let memberships: FakeMembershipRepository
   let media: InMemoryMediaStore
   let audit: FakeAuditLog
   let booksDeleted: EventId[]
@@ -59,9 +60,27 @@ describe('eraseClient', () => {
       aUser({ id: 'user-owner', email: 'lea@example.test' }),
       aUser({ id: 'user-shared', email: 'partage@example.test' }),
       aUser({ id: 'user-operator', email: 'operateur@example.test', siteRole: 'operator' }),
+      aUser({ id: 'user-moderator', email: 'moderatrice@example.test' }),
+      aUser({ id: 'user-studio', email: 'studio@example.test' }),
     )
     holdings = new FakeAccountHoldings()
-    events = new FakeEventRepository({ memberships: new FakeMembershipRepository(), clients })
+    memberships = new FakeMembershipRepository().seed(
+      // Invited to an event of the client, and a member of no client.
+      {
+        eventId: asEventId('live'),
+        userId: asUserId('user-moderator'),
+        role: 'moderator',
+        grantedAt: AT,
+      },
+      // Invited to an event of the client, and a member of another client.
+      {
+        eventId: asEventId('closed'),
+        userId: asUserId('user-studio'),
+        role: 'moderator',
+        grantedAt: AT,
+      },
+    )
+    events = new FakeEventRepository({ memberships, clients })
     events.seed(
       anEvent({
         id: 'live',
@@ -108,6 +127,7 @@ describe('eraseClient', () => {
       clients,
       events,
       media,
+      memberships,
       bookFiles: { delete: async (id) => void booksDeleted.push(id) },
       exportFiles: { delete: async (id) => void exportsDeleted.push(id) },
       signups: {
@@ -130,6 +150,7 @@ describe('eraseClient', () => {
     await seat(CLIENT, 'user-owner', 'owner')
     await seat(CLIENT, 'user-shared')
     await seat(OTHER, 'user-shared')
+    await seat(OTHER, 'user-studio')
   })
 
   const erase = (patch: { notifyHost?: boolean; hostReason?: string } = {}) =>
@@ -159,6 +180,14 @@ describe('eraseClient', () => {
     expect(await clients.findById(OTHER)).not.toBeNull()
   })
 
+  it('deletes an account that had a part in its events only, and keeps one that belongs to another client', async () => {
+    await erase()
+
+    expect(await exists('user-moderator')).toBe(false)
+    expect(await exists('user-studio')).toBe(true)
+    expect(await clients.memberRole(OTHER, asUserId('user-studio'))).toBe('member')
+  })
+
   it('erases the signup request that opened the client', async () => {
     await erase()
 
@@ -168,7 +197,12 @@ describe('eraseClient', () => {
   it('records one client.erased line first, then the finalisation’s own lines, all under the operator', async () => {
     await erase()
 
-    expect(await actions()).toEqual(['client.erased', 'account.deleted', 'client.finalized'])
+    expect(await actions()).toEqual([
+      'client.erased',
+      'account.deleted',
+      'account.deleted',
+      'client.finalized',
+    ])
     const [first] = (await audit.list({ limit: 50 })).items.slice(-1)
     expect(first).toMatchObject({
       action: 'client.erased',
@@ -270,6 +304,8 @@ describe('eraseClient', () => {
     const frozen = await clients.findById(CLIENT)
     expect(frozen?.isOffboarding()).toBe(true)
     expect(frozen?.purgeAfter).toEqual(NOW)
+    // The live event was not deleted, so its wall remote is left as it was.
+    expect(wallsErased).toEqual([])
   })
 
   it('answers client.eraseIncomplete and sends nothing when the client cannot be finalised', async () => {

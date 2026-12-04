@@ -2018,7 +2018,7 @@ export const pt: UiText = {
     'client.purgeHeld':
       'Um evento deste cliente está com a exclusão congelada para guardar uma prova. Libere o congelamento antes de excluir o cliente.',
     'client.eraseIncomplete':
-      'A exclusão não pôde ser concluída. O que foi excluído continua excluído e o cliente continua suspenso: tente de novo, ou a limpeza automática vai concluí-la.',
+      'A exclusão não pôde ser concluída. O que foi excluído continua excluído, nenhum e-mail foi enviado e o cliente continua suspenso: tente de novo, ou a limpeza automática vai concluí-la.',
     unknown: 'Algo deu errado. Tente novamente em instantes.',
     network: 'Conexão interrompida. Verifique sua rede e tente novamente.',
     'request.invalid': 'As informações enviadas não são válidas.',

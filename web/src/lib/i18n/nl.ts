@@ -2034,7 +2034,7 @@ export const nl: UiText = {
     'client.purgeHeld':
       'Bij een evenement van deze klant is de opschoning bevroren om bewijs te bewaren. Hef de bevriezing op voordat je de klant verwijdert.',
     'client.eraseIncomplete':
-      'Het verwijderen kon niet worden afgerond. Wat verwijderd is, blijft verwijderd en de klant blijft geschorst: probeer het opnieuw, of de automatische opschoning maakt het af.',
+      'Het verwijderen kon niet worden afgerond. Wat verwijderd is, blijft verwijderd, er is geen e-mail verstuurd en de klant blijft geschorst: probeer het opnieuw, of de automatische opschoning maakt het af.',
     unknown: 'Er is iets misgegaan. Probeer het zo meteen opnieuw.',
     network: 'Verbinding verbroken. Controleer je netwerk en probeer het opnieuw.',
     'request.invalid': 'De verstuurde gegevens zijn niet geldig.',

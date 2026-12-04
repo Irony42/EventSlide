@@ -14,6 +14,12 @@ import { useOperatorAction } from '../hooks/useOperatorAction'
 import { HostNoticeFields } from './HostNoticeFields'
 import { DEFAULT_HOST_NOTICE, hostNoticeArgs, type HostNoticeValue } from './hostNotice'
 
+/** A name as typed and as shown compare the same whatever the spaces around and between words, and the Unicode form. */
+const sameName = (typed: string, name: string): boolean => {
+  const fold = (text: string) => text.normalize('NFC').replace(/\s+/g, ' ').trim()
+  return fold(typed) === fold(name)
+}
+
 export interface EraseClientCardProps {
   readonly client: SiteClientDto
 }
@@ -86,7 +92,7 @@ export function EraseClientCard({ client }: EraseClientCardProps) {
         description={t.site.eraseConfirmBody}
         confirmLabel={t.site.eraseAction}
         busy={erase.busy}
-        confirmDisabled={typed.trim() !== client.name}
+        confirmDisabled={!sameName(typed, client.name)}
         onConfirm={confirm}
         onCancel={close}
       >

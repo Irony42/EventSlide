@@ -424,7 +424,7 @@ export const es: UiText = {
     'client.purgeHeld':
       'Un evento de este cliente tiene la purga congelada para conservar una prueba. Levante la congelación antes de eliminar el cliente.',
     'client.eraseIncomplete':
-      'La eliminación no pudo terminar. Lo eliminado sigue eliminado y el cliente sigue suspendido: vuelva a intentarlo, o la purga automática lo terminará.',
+      'La eliminación no pudo terminar. Lo eliminado sigue eliminado, no se ha enviado ningún correo y el cliente sigue suspendido: vuelva a intentarlo, o la purga automática lo terminará.',
     unknown: 'Se ha producido un error. Inténtelo de nuevo en un momento.',
     network: 'Se ha interrumpido la conexión. Revise su red e inténtelo de nuevo.',
     'request.invalid': 'Los datos enviados no son válidos.',

@@ -405,7 +405,7 @@ export const en: UiText = {
     'client.purgeHeld':
       'An event of this client has its purge held to keep evidence. Release the hold before deleting the client.',
     'client.eraseIncomplete':
-      'The deletion could not finish. What was deleted stays deleted and the client stays suspended: try again, or the automatic purge will finish it.',
+      'The deletion could not finish. What was deleted stays deleted, no e-mail was sent and the client stays suspended: try again, or the automatic purge will finish it.',
     unknown: 'Something went wrong. Try again in a moment.',
     network: 'The connection dropped. Check your network, then try again.',
     'request.invalid': 'The information sent is not valid.',

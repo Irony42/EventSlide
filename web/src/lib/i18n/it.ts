@@ -436,7 +436,7 @@ export const it: UiText = {
     'client.purgeHeld':
       'Un evento di questo cliente ha l’eliminazione congelata per conservare una prova. Sblocchi il congelamento prima di eliminare il cliente.',
     'client.eraseIncomplete':
-      'L’eliminazione non è andata a buon fine. Ciò che è stato eliminato resta eliminato e il cliente resta sospeso: riprovi, oppure la pulizia automatica la completerà.',
+      'L’eliminazione non è andata a buon fine. Ciò che è stato eliminato resta eliminato, nessuna e-mail è partita e il cliente resta sospeso: riprovi, oppure la pulizia automatica la completerà.',
     unknown: 'Si è verificato un errore. Riprovi tra un istante.',
     network: 'La connessione si è interrotta. Controlli la rete, poi riprovi.',
     'request.invalid': 'Le informazioni inviate non sono valide.',

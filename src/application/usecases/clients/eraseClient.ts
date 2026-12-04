@@ -1,7 +1,7 @@
 import type { AuditActorInput } from '../../../domain/audit/auditActor'
 import { AuditEntry } from '../../../domain/audit/auditEntry'
 import { DomainError } from '../../../domain/shared/errors'
-import type { ClientId } from '../../../domain/shared/ids'
+import type { ClientId, UserId } from '../../../domain/shared/ids'
 import { err, ok, type Result } from '../../../domain/shared/result'
 import type { AuditRecorder } from '../../ports/auditLog'
 import type { BookFileStore } from '../../ports/bookFileStore'
@@ -11,6 +11,7 @@ import type { EventRepository } from '../../ports/eventRepository'
 import type { ExportFileStore } from '../../ports/exportFileStore'
 import type { MediaStore } from '../../ports/mediaStore'
 import type { SignupRepository } from '../../ports/signupRepository'
+import type { MembershipRepository } from '../../ports/userRepository'
 import { deleteEventWithFiles } from '../events/deleteEventWithFiles'
 import type { TakedownNoticePreparer } from '../notices/notifyTakedown'
 import { parseHostNotice, type HostNotice } from '../site/operatorAct'
@@ -26,6 +27,8 @@ export interface EraseClientDeps {
   readonly clients: ClientRepository
   readonly events: Pick<EventRepository, 'listByClient' | 'deleteUnlessHeld'>
   readonly media: Pick<MediaStore, 'deleteEvent'>
+  /** Who had a part in each event, read before the event goes: an account invited to an event only is judged too. */
+  readonly memberships: Pick<MembershipRepository, 'listForEvent'>
   readonly bookFiles?: Pick<BookFileStore, 'delete'>
   readonly exportFiles?: Pick<ExportFileStore, 'delete'>
   readonly signups: Pick<SignupRepository, 'eraseForClient'>
@@ -61,7 +64,9 @@ export type EraseClient = (input: EraseClientInput) => Promise<Result<void, Doma
  *    `sweepOrphanedMedia`, as the sweep leaves it.
  * 6. **The signup request that opened it is erased** (address, name, note), rather than kept 60 days.
  * 7. **The client is finalised** (`finalizeClient`, the sweep's own step, under this operator): the accounts
- *    that were nothing but this client's are deleted, the others only leave it, and the client row goes.
+ *    that were nothing but this client's are deleted, the others only leave it, and the client row goes. The
+ *    accounts that had a part in its events without being members of the client (a moderator invited to one)
+ *    are judged by the same rule: they go when they hold nothing else and belong to no other client.
  *
  * `500 client.eraseIncomplete` when the end could not be reached (a hold set in between, a member added in
  * between): what was deleted stays deleted, the client stays frozen and due, and asking again, or the next
@@ -72,6 +77,7 @@ export const makeEraseClient =
     clients,
     events,
     media,
+    memberships,
     bookFiles,
     exportFiles,
     signups,
@@ -111,19 +117,24 @@ export const makeEraseClient =
 
     await clients.save(client.offboard(at, at))
 
+    const takingPart = new Set<UserId>()
     for (const event of held) {
-      if (event.status === 'live') await eraseWallRemote?.(event.id)
+      for (const membership of await memberships.listForEvent(event.id)) {
+        takingPart.add(membership.userId)
+      }
       const outcome = await deleteEventWithFiles(
         { events, media, bookFiles, exportFiles },
         event.id,
       )
       if (outcome === 'held') return err(DomainError.unexpected('client.eraseIncomplete'))
+      // Only once the event is gone: a hold that landed in between keeps the event as it was.
+      if (event.status === 'live') await eraseWallRemote?.(event.id)
     }
 
     await signups.eraseForClient(client.id)
 
     try {
-      await finalizeClient(client.id, actor)
+      await finalizeClient(client.id, actor, [...takingPart])
     } catch {
       return err(DomainError.unexpected('client.eraseIncomplete'))
     }
