@@ -142,6 +142,7 @@ export interface SiteRouteDeps extends Pick<RouteDeps, 'deps'> {
     | 'setEventTakedown'
     | 'setEventPurgeHold'
     | 'offboardClient'
+    | 'eraseClient'
     | 'disableAccount'
     | 'enableAccount'
     | 'deleteAccount'
@@ -706,6 +707,32 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
         clientId: asClientId(params.clientId),
         actor: { kind: 'operator', userId: operator },
         graceDays: body.graceDays,
+        notifyHost: body.notifyHost,
+        hostReason: body.hostReason,
+      })
+
+      sendResultNoContent(res, result)
+    }),
+  )
+
+  /**
+   * Deletes a client **at once**, with everything it holds (`eraseClient`): its events and their media, its
+   * signup request, the accounts that were only its own, and the client. Not undoable, which is why it asks for a
+   * step-up like every write. The host is told by e-mail unless `notifyHost` is `false`. `409 client.purgeHeld`
+   * while one of its events is under a purge hold, `404 client.notFound`, `500 client.eraseIncomplete` when it
+   * could not finish (the client stays frozen and due; asking again, or the next sweep, finishes it).
+   */
+  router.post(
+    '/clients/:clientId/erase',
+    requireStepUp(deps),
+    asyncHandler(async (req, res) => {
+      const operator = userOf(req).userId
+      const params = clientIdParams.parse(req.params)
+      const body = hostNoticeBody.parse(req.body ?? {})
+
+      const result = await usecases.eraseClient({
+        clientId: asClientId(params.clientId),
+        actor: { kind: 'operator', userId: operator },
         notifyHost: body.notifyHost,
         hostReason: body.hostReason,
       })

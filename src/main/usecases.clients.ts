@@ -1,5 +1,9 @@
 import { makeOffboardClient } from '../application/usecases/clients/offboardClient'
-import { makeFinalizeOffboardedClients } from '../application/usecases/clients/finalizeOffboardedClients'
+import {
+  makeFinalizeClient,
+  makeFinalizeOffboardedClients,
+} from '../application/usecases/clients/finalizeOffboardedClients'
+import { makeEraseClient } from '../application/usecases/clients/eraseClient'
 import { makeIssuePasswordResetForAccount } from '../application/usecases/auth/issuePasswordResetForAccount'
 import { makeDeleteEmptyClient } from '../application/usecases/clients/deleteEmptyClient'
 import { makeListClients } from '../application/usecases/clients/listClients'
@@ -248,6 +252,30 @@ export const clientsUseCases = (
       audit: adapters.audit,
       clock: adapters.clock,
       notice: takedownNotice.notify,
+      eraseWallRemote,
+    }),
+    /**
+     * The immediate erasure of a client by the operator: its events and media, its signup request, the
+     * accounts that were only its own and the client, with the sweep's own steps (`deleteEventWithFiles`,
+     * `finalizeClient`).
+     */
+    eraseClient: makeEraseClient({
+      clients: adapters.clients,
+      events: adapters.events,
+      media: adapters.media,
+      bookFiles: adapters.bookFiles,
+      exportFiles: adapters.exportFiles,
+      signups: adapters.signups,
+      finalizeClient: makeFinalizeClient({
+        clients: adapters.clients,
+        users: adapters.users,
+        holdings: adapters.accountHoldings,
+        audit: adapters.audit,
+        clock: adapters.clock,
+      }),
+      audit: adapters.audit,
+      clock: adapters.clock,
+      notice: takedownNotice.prepare,
       eraseWallRemote,
     }),
     /**

@@ -267,6 +267,7 @@ const buildWorld = ({
         setEventPurgeHold: absent('setEventPurgeHold'),
         resumeClient: absent('resumeClient'),
         offboardClient: absent('offboardClient'),
+        eraseClient: absent('eraseClient'),
         disableAccount: absent('disableAccount'),
         enableAccount: absent('enableAccount'),
         deleteAccount: absent('deleteAccount'),

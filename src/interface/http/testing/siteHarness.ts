@@ -32,6 +32,9 @@ import { makeResumeClient } from '../../../application/usecases/clients/resumeCl
 import { makeDisableAccount } from '../../../application/usecases/auth/disableAccount'
 import { makeEnableAccount } from '../../../application/usecases/auth/enableAccount'
 import { makeOffboardClient } from '../../../application/usecases/clients/offboardClient'
+import { makeEraseClient } from '../../../application/usecases/clients/eraseClient'
+import { makeFinalizeClient } from '../../../application/usecases/clients/finalizeOffboardedClients'
+import { InMemoryMediaStore } from '../../../application/testing/inMemoryMediaStore'
 import { makeDeleteAccount } from '../../../application/usecases/site/deleteAccount'
 import { makeStepUp } from '../../../application/usecases/auth/stepUp'
 import { makeDeleteOwnAccount } from '../../../application/usecases/auth/deleteOwnAccount'
@@ -51,7 +54,10 @@ import { makeListSiteAudit } from '../../../application/usecases/site/listSiteAu
 import { makeListSiteClientEvents } from '../../../application/usecases/site/listSiteClientEvents'
 import { makeListSiteClients } from '../../../application/usecases/site/listSiteClients'
 import type { Logger } from '../../../application/ports/logger'
-import type { TakedownHook } from '../../../application/usecases/notices/notifyTakedown'
+import type {
+  TakedownHook,
+  TakedownNoticePreparer,
+} from '../../../application/usecases/notices/notifyTakedown'
 import type { Mailer } from '../../../application/ports/mailer'
 import { AT } from '../../../application/testing/builders'
 import { RecordingEventBus } from '../../../application/testing/recordingEventBus'
@@ -133,6 +139,8 @@ export interface SiteHarnessOptions {
   readonly logger?: Logger
   /** Told of each operator act that may write to the host (spec 32, A4): a case about what the routes hand the use cases. */
   readonly notice?: TakedownHook
+  /** The notice of an erasure, read before the client goes (`eraseClient`), only when a case asks for it. */
+  readonly prepareNotice?: TakedownNoticePreparer
 }
 
 /** What a session may be stamped with: the two facts `requireSecondFactor` and `requireStepUp` read. */
@@ -213,6 +221,7 @@ export const buildSiteHarness = (options: SiteHarnessOptions = {}): SiteHarness 
   const tokens = new SqliteAccountTokenRepository(db)
   const audit = new SqliteAuditLog(db)
   const signups = new SqliteSignupRepository(db)
+  const media = new InMemoryMediaStore()
   const hostAnnouncements = new SqliteHostAnnouncementRepository(db)
   const overview = new SqliteSiteOverview(db)
   const secondFactors = new SqliteSecondFactorRepository(db)
@@ -307,6 +316,22 @@ export const buildSiteHarness = (options: SiteHarnessOptions = {}): SiteHarness 
       setEventTakedown: makeSetEventTakedown({ events, audit, bus, clock, ...noticeOf }),
       setEventPurgeHold: makeSetEventPurgeHold({ events, audit, clock }),
       offboardClient: makeOffboardClient({ clients, events, audit, clock, ...noticeOf }),
+      eraseClient: makeEraseClient({
+        clients,
+        events,
+        media,
+        signups,
+        finalizeClient: makeFinalizeClient({
+          clients,
+          users,
+          holdings: new SqliteAccountHoldings(db),
+          audit,
+          clock,
+        }),
+        audit,
+        clock,
+        ...(options.prepareNotice === undefined ? {} : { notice: options.prepareNotice }),
+      }),
       disableAccount: makeDisableAccount({ users, clients, audit, clock }),
       enableAccount: makeEnableAccount({ users, clients, audit, clock }),
       deleteOwnAccount: makeDeleteOwnAccount({
