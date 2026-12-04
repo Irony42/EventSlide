@@ -293,7 +293,9 @@ describe('eraseClient', () => {
       events: {
         ...events,
         listByClient: events.listByClient.bind(events),
-        deleteUnlessHeld: async () => false,
+        // The live event is held in between; the others go.
+        deleteUnlessHeld: async (id: EventId) =>
+          id !== asEventId('live') && events.deleteUnlessHeld(id),
       },
     }
 
