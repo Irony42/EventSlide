@@ -115,6 +115,22 @@ export const fr = {
     intro: 'Ajoutez vos photos, elles apparaîtront sur l’écran après validation.',
     addPhotos: 'Ajouter des photos',
     takePhoto: 'Prendre une photo',
+    captionPlaceholder:
+      'Un mot pour accompagner vos photos\u00a0? Il s’affichera avec elles sur l’écran.',
+    captionPlaceholderClip:
+      'Un mot pour accompagner votre vidéo\u00a0? Il s’affichera avec elle sur l’écran.',
+    takePhotoOrClip: 'Photo ou vidéo',
+    addPhotosOrClips: 'Ajouter des photos ou vidéos',
+    clipLimitLine: (seconds: number) =>
+      `Vidéo\u00a0: ${t.number(seconds)} secondes maximum, diffusée sans le son.`,
+    sendWithClip: (count: number) =>
+      t.count(count, {
+        one: 'Envoyer la photo et la vidéo',
+        other: `Envoyer les ${t.number(count)} photos et la vidéo`,
+      }),
+    pickOneClipOnly: 'Une vidéo à la fois\u00a0: seule la première est gardée.',
+    pickClipStillSending:
+      'Une vidéo est déjà en route\u00a0: choisissez la suivante une fois qu’elle sera arrivée.',
     captionLabel: 'Légende',
     captionHint: (max: number) => `${t.number(max)} caractères maximum.`,
     send: 'Envoyer',
@@ -322,22 +338,14 @@ export const fr = {
     /* ---- Added by short video clips (roadmap 1.4). ---- */
 
     /**
-     * The picker's two controls, worded as "vidéo" and never as "clip".
-     *
-     * `clip` is the code's word for the thing; a guest at a wedding films a video. The
-     * two labels are separate for the same reason the photo pair is: choosing from the
-     * library and filming now are different intentions, and a phone's camera app is a
-     * one-way trip out of the page unless `capture` keeps it inside.
-     *
-     * The section heading is a third, shorter word: it and the picker's own label would
-     * otherwise be the same string, and a screen reader would announce the region and
-     * the control inside it identically.
+     * The chosen video's region, worded as "vidéo" and never as "clip": `clip` is the code's
+     * word for the thing; a guest at a wedding films a video. The pickers that choose it are the
+     * photo pickers (`takePhotoOrClip`, `addPhotosOrClips`).
      */
     clipSection: 'Vidéo',
-    addClip: 'Ajouter une vidéo',
-    recordClip: 'Filmer une vidéo',
     /**
-     * What the limits are, said **before** the picker opens.
+     * What the limits are, said with the chosen video. The line under the pickers
+     * (`clipLimitLine`) says the length and the muted wall before one is chosen.
      *
      * The numbers come from the event, not from this bundle: they are the deployment's
      * `MAX_CLIP_SECONDS` and `MAX_CLIP_BYTES`, and a guest who reads them films a
@@ -352,7 +360,6 @@ export const fr = {
       `${t.number(seconds)} secondes et ${t.number(megabytes)} Mo maximum. La vidéo est diffusée sans le son.`,
     clipSend: 'Envoyer la vidéo',
     /** The picker's label once a recording is in hand: pressing it opens the picker. */
-    clipChange: 'Choisir une autre vidéo',
     /**
      * The button that empties the composer. Named after what it does, not after what the
      * guest might do next: it and the picker above were both "choisir une autre vidéo",

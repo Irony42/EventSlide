@@ -55,6 +55,21 @@ export const en: UiText = {
     intro: 'Add your photos. They will appear on the screen once they are approved.',
     addPhotos: 'Add photos',
     takePhoto: 'Take a photo',
+    captionPlaceholder:
+      'A few words to go with your photos? They will show with them on the screen.',
+    captionPlaceholderClip:
+      'A few words to go with your video? They will show with it on the screen.',
+    takePhotoOrClip: 'Photo or video',
+    addPhotosOrClips: 'Add photos or videos',
+    clipLimitLine: (seconds: number) =>
+      `Video: ${t.number(seconds)} seconds maximum, shown without sound.`,
+    sendWithClip: (count: number) =>
+      t.count(count, {
+        one: 'Send the photo and the video',
+        other: `Send the ${t.number(count)} photos and the video`,
+      }),
+    pickOneClipOnly: 'One video at a time: only the first one was kept.',
+    pickClipStillSending: 'A video is already on its way: choose the next one once it has arrived.',
     captionLabel: 'Caption',
     captionHint: (max: number) => `${t.number(max)} characters maximum.`,
     send: 'Send',
@@ -201,12 +216,9 @@ export const en: UiText = {
     installDismiss: 'Hide this suggestion',
 
     clipSection: 'Video',
-    addClip: 'Add a video',
-    recordClip: 'Record a video',
     clipHint: (seconds: number, megabytes: number) =>
       `${t.number(seconds)} seconds and ${t.number(megabytes)} MB maximum. The video is played without sound.`,
     clipSend: 'Send the video',
-    clipChange: 'Choose another video',
     clipDiscard: 'Remove this video',
     clipCancel: 'Cancel the upload',
     clipAlreadySent:

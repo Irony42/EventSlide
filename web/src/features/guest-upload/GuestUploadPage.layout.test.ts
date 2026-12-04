@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import PAGE_CSS from './GuestUploadPage.module.css?raw'
-import OPTIONS_CSS from './components/ComposerOptions.module.css?raw'
-import CLIP_CSS from './components/ClipComposer.module.css?raw'
+import ROW_CSS from './components/CaptionSendRow.module.css?raw'
 import PICKER_CSS from './components/PhotoPicker.module.css?raw'
 import MINE_CSS from './components/MyPhotos.module.css?raw'
 import QUEUE_CSS from './components/UploadQueue.module.css?raw'
@@ -58,27 +57,30 @@ describe('a guest on the narrowest phone, or with large text', () => {
     expect(rule).toMatch(/max-inline-size:\s*100%/)
   })
 
-  it('lets the caption and video buttons wrap, and sit on separate lines when they must', () => {
-    expect(declarationsOf(OPTIONS_CSS, '.toggles')).toMatch(/flex-wrap:\s*wrap/)
-    expect(declarationsOf(OPTIONS_CSS, '.toggles > .toggle')).toMatch(/white-space:\s*normal/)
-    // And breaks inside a word, for a language whose word for a caption is one long one.
-    expect(declarationsOf(OPTIONS_CSS, '.toggles > .toggle')).toMatch(/overflow-wrap:\s*anywhere/)
+  it('lets the caption field shrink beside the send button, and the words under it wrap', () => {
+    // A grid column of `1fr` is at least as wide as its content: the field would push the
+    // seal off a 320 px screen at a guest's own text size.
+    expect(declarationsOf(ROW_CSS, '.row')).toMatch(
+      /grid-template-columns:\s*minmax\(0,\s*1fr\) auto/,
+    )
+    expect(declarationsOf(ROW_CSS, '.label')).toMatch(/overflow-wrap:\s*anywhere/)
+    expect(declarationsOf(ROW_CSS, '.label')).toMatch(/max-inline-size:\s*100%/)
   })
 
-  it.each([
-    ['the photo pickers', PICKER_CSS],
-    ['the video pickers', CLIP_CSS],
-  ])(
-    'stacks %s when two no longer fit, and does not size them as two fixed columns',
-    (_name, css) => {
-      const rule = declarationsOf(css, '.picker')
+  it('keeps the round send button at least a thumb wide, from tokens', () => {
+    expect(declarationsOf(ROW_CSS, '.send')).toMatch(
+      /inline-size:\s*calc\(var\(--touch-min\) \+ var\(--space-2\)\)/,
+    )
+  })
 
-      expect(rule).toMatch(
-        /grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*var\(--tile-min-width\)\)/,
-      )
-      expect(rule).not.toMatch(/grid-template-columns:\s*1fr 1fr/)
-    },
-  )
+  it('stacks the photo pickers when two no longer fit, and does not size them as two fixed columns', () => {
+    const rule = declarationsOf(PICKER_CSS, '.picker')
+
+    expect(rule).toMatch(
+      /grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*var\(--tile-min-width\)\)/,
+    )
+    expect(rule).not.toMatch(/grid-template-columns:\s*1fr 1fr/)
+  })
 
   it('lets the badge of a field label drop under a long label instead of past the screen', () => {
     expect(declarationsOf(FIELD_CSS, '.label')).toMatch(/flex-wrap:\s*wrap/)
@@ -86,11 +88,6 @@ describe('a guest on the narrowest phone, or with large text', () => {
 
   it('lets a row of the queue wrap its thumbnail, name and controls', () => {
     expect(declarationsOf(QUEUE_CSS, '.item')).toMatch(/flex-wrap:\s*wrap/)
-  })
-
-  it('keeps a folded video section folded, which its own display would otherwise undo', () => {
-    expect(declarationsOf(CLIP_CSS, '.composer')).toMatch(/display:\s*flex/)
-    expect(declarationsOf(CLIP_CSS, '.composer[hidden]')).toMatch(/display:\s*none/)
   })
 
   it('declares the narrowest side-by-side tile as a design token, and the docs say the same', () => {

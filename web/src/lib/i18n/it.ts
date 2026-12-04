@@ -66,6 +66,21 @@ export const it: UiText = {
     intro: 'Aggiunga le sue foto. Appariranno sullo schermo dopo l’approvazione.',
     addPhotos: 'Aggiungi delle foto',
     takePhoto: 'Scatta una foto',
+    captionPlaceholder:
+      'Due parole per accompagnare le sue foto? Appariranno con loro sullo schermo.',
+    captionPlaceholderClip:
+      'Due parole per accompagnare il suo video? Appariranno con lui sullo schermo.',
+    takePhotoOrClip: 'Foto o video',
+    addPhotosOrClips: 'Aggiungi foto o video',
+    clipLimitLine: (seconds: number) =>
+      `Video: ${t.number(seconds)} secondi al massimo, mostrato senza audio.`,
+    sendWithClip: (count: number) =>
+      t.count(count, {
+        one: 'Invia la foto e il video',
+        other: `Invia le ${t.number(count)} foto e il video`,
+      }),
+    pickOneClipOnly: 'Un video alla volta: è stato tenuto solo il primo.',
+    pickClipStillSending: 'Un video è già in viaggio: scelga il prossimo quando sarà arrivato.',
     captionLabel: 'Didascalia',
     captionHint: (max: number) => `${t.number(max)} caratteri al massimo.`,
     send: 'Invia',
@@ -218,12 +233,9 @@ export const it: UiText = {
     installDismiss: 'Nascondi questo suggerimento',
 
     clipSection: 'Video',
-    addClip: 'Aggiungi un video',
-    recordClip: 'Registra un video',
     clipHint: (seconds: number, megabytes: number) =>
       `${t.number(seconds)} secondi e ${t.number(megabytes)} MB al massimo. Il video viene riprodotto senza audio.`,
     clipSend: 'Invia il video',
-    clipChange: 'Scegli un altro video',
     clipDiscard: 'Rimuovi questo video',
     clipCancel: 'Annulla l’invio',
     clipAlreadySent:

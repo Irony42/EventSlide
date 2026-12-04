@@ -34,7 +34,7 @@ describe('the privacy notice', () => {
 
     expect(noticeRegion()).toBeVisible()
     // Nothing that picks or sends a new photo is offered before the notice is read.
-    expect(screen.queryByLabelText(fr.upload.addPhotos)).toBeNull()
+    expect(screen.queryByLabelText(fr.upload.addPhotosOrClips)).toBeNull()
     expect(screen.queryByLabelText(fr.upload.takePhoto)).toBeNull()
     expect(screen.queryByRole('button', { name: fr.upload.send })).toBeNull()
   })
@@ -142,7 +142,7 @@ describe('the privacy notice', () => {
     expect(noticeRegion()).toBeNull()
     // Focus follows: the button pressed has gone, and the next Enter opens the picker
     // rather than starting again from the top of the page.
-    expect(screen.getByLabelText(fr.upload.addPhotos)).toHaveFocus()
+    expect(screen.getByLabelText(fr.upload.addPhotosOrClips)).toHaveFocus()
   })
 
   it('does not stand in the way of a device that has already read it', async () => {
@@ -150,7 +150,7 @@ describe('the privacy notice', () => {
     renderUpload(fakeApi())
 
     // In the document rather than visible: the real input is transparent over its label.
-    expect(await screen.findByLabelText(fr.upload.addPhotos)).toBeInTheDocument()
+    expect(await screen.findByLabelText(fr.upload.addPhotosOrClips)).toBeInTheDocument()
     expect(noticeRegion()).toBeNull()
   })
 
@@ -161,7 +161,7 @@ describe('the privacy notice', () => {
 
     expect(screen.getByRole('region', { name: fr.upload.noticeChangedTitle })).toBeVisible()
     expect(screen.getByText(fr.upload.noticeChangedHint)).toBeVisible()
-    expect(screen.queryByLabelText(fr.upload.addPhotos)).toBeNull()
+    expect(screen.queryByLabelText(fr.upload.addPhotosOrClips)).toBeNull()
   })
 
   it('asks the server when the page opens, so a change made since the join is not missed', async () => {
@@ -171,7 +171,7 @@ describe('the privacy notice', () => {
     renderUpload(answering(aPrivacyNoticeState({ acknowledgement: 'outdated' })))
 
     expect(await screen.findByRole('region', { name: fr.upload.noticeChangedTitle })).toBeVisible()
-    expect(screen.queryByLabelText(fr.upload.addPhotos)).toBeNull()
+    expect(screen.queryByLabelText(fr.upload.addPhotosOrClips)).toBeNull()
   })
 
   it('shows the new notice when the host changed it while the guest was reading', async () => {
@@ -196,7 +196,7 @@ describe('the privacy notice', () => {
     await userEvent.click(screen.getByRole('button', { name: fr.upload.noticeAcknowledge }))
 
     expect(await screen.findByText(fr.upload.noticeRetentionDays(7))).toBeVisible()
-    expect(screen.queryByLabelText(fr.upload.addPhotos)).toBeNull()
+    expect(screen.queryByLabelText(fr.upload.addPhotosOrClips)).toBeNull()
   })
 
   it('reopens from the header once read, and gives focus back when closed', async () => {
@@ -229,7 +229,7 @@ describe('the privacy notice', () => {
     havingJoined({}, null)
     renderUpload(fakeApi({ privacyNotice: vi.fn(() => new Promise<PrivacyNoticeState>(() => {})) }))
 
-    expect(screen.getByLabelText(fr.upload.addPhotos)).toBeInTheDocument()
+    expect(screen.getByLabelText(fr.upload.addPhotosOrClips)).toBeInTheDocument()
   })
 
   it('shows the notice to that guest as soon as the server says they have not read it', async () => {
@@ -287,7 +287,7 @@ describe('the privacy notice, as the page changes around it', () => {
   it('takes focus to a returning notice when the picker that held it has gone', async () => {
     havingJoined({}, read)
     renderUpload(changedOnReturn())
-    const library = await screen.findByLabelText(fr.upload.addPhotos)
+    const library = await screen.findByLabelText(fr.upload.addPhotosOrClips)
     library.focus()
 
     comeBackIntoView()
@@ -322,7 +322,7 @@ describe('the privacy notice, as the page changes around it', () => {
     await userEvent.click(within(card).getByRole('button', { name: fr.upload.noticeAcknowledge }))
 
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.getByLabelText(fr.upload.addPhotos)).toHaveFocus()
+    expect(screen.getByLabelText(fr.upload.addPhotosOrClips)).toHaveFocus()
   })
 
   it('says a video is on the screen, not awaiting approval, on an event that publishes on arrival', async () => {
@@ -338,7 +338,7 @@ describe('the privacy notice, as the page changes around it', () => {
     )
     const clipFile = new File([new Uint8Array([0, 0, 0, 0x18])], 'danse.mp4', { type: 'video/mp4' })
 
-    await userEvent.upload(screen.getByLabelText(fr.upload.addClip), clipFile)
+    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), clipFile)
     await userEvent.click(screen.getByRole('button', { name: fr.upload.clipSend }))
 
     expect(await screen.findByText(fr.upload.clipDoneImmediate)).toBeVisible()

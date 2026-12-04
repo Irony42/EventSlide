@@ -60,7 +60,7 @@ describe('GuestUploadPage', () => {
 
     expect(screen.queryByRole('heading', { name: fr.upload.mine })).toBeNull()
     expect(screen.queryByRole('status', { name: fr.app.loading })).toBeNull()
-    expect(screen.getByLabelText(fr.upload.addPhotos)).toBeInTheDocument()
+    expect(screen.getByLabelText(fr.upload.addPhotosOrClips)).toBeInTheDocument()
   })
 
   describe('a first visit, with nothing sent yet (INV-12)', () => {
@@ -75,7 +75,7 @@ describe('GuestUploadPage', () => {
       expect(screen.queryByRole('button', { name: fr.upload.eraseOpen })).toBeNull()
       // What the page is for is still there, and still says there is nothing selected.
       expect(screen.getByText(fr.upload.queueEmpty)).toBeVisible()
-      expect(screen.getByLabelText(fr.upload.addPhotos)).toBeInTheDocument()
+      expect(screen.getByLabelText(fr.upload.addPhotosOrClips)).toBeInTheDocument()
     })
 
     it('keeps the erasure reachable from the privacy notice, where it is promised', async () => {
@@ -278,20 +278,18 @@ describe('GuestUploadPage', () => {
     expect(within(bar).getByText(fr.upload.offlineTitle(1))).toBeVisible()
   })
 
-  it('folds the caption field away once the captioned batch has arrived (front audit, leftovers)', async () => {
+  it('empties the caption field once the captioned batch has arrived, back to its question', async () => {
     havingJoined({ allowCaptions: true })
     renderUpload(fakeApi({ ...withPhotos(), uploadPhotos: vi.fn(async () => accepted('photo-1')) }))
-    await userEvent.click(screen.getByRole('button', { name: fr.upload.captionLabel }))
-    await userEvent.type(screen.getByLabelText(/Légende/), 'Santé')
+    await userEvent.type(screen.getByLabelText(fr.upload.captionLabel), 'Santé')
     await pickPhotos(aPhotoFile('confettis.jpg'))
 
     await userEvent.click(screen.getByRole('button', { name: fr.upload.sendCount(1) }))
 
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: fr.upload.captionLabel })).toHaveAttribute(
-        'aria-expanded',
-        'false',
-      ),
+    await waitFor(() => expect(screen.getByLabelText(fr.upload.captionLabel)).toHaveValue(''))
+    expect(screen.getByLabelText(fr.upload.captionLabel)).toHaveAttribute(
+      'placeholder',
+      fr.upload.captionPlaceholder,
     )
   })
 
@@ -402,18 +400,29 @@ describe('GuestUploadPage', () => {
     expect(revoke).toHaveBeenCalledWith(preview)
   })
 
-  it('offers a caption when the host allows one, as a button that unfolds the field', async () => {
+  it('offers a caption when the host allows one, as a field beside the send button, no button to press first', async () => {
     havingJoined({ allowCaptions: true })
     renderUpload(fakeApi(withPhotos()))
 
-    // On screen from the start, and the field is not: it took a row of the pane before a guest
-    // had picked anything.
-    expect(screen.getByRole('button', { name: fr.upload.captionLabel })).toBeVisible()
-    expect(screen.getByLabelText(/Légende/)).not.toBeVisible()
+    const field = screen.getByLabelText(fr.upload.captionLabel)
+    expect(field).toBeVisible()
+    // The empty field says what it is for, and that it is optional, by asking.
+    expect(field).toHaveAttribute('placeholder', fr.upload.captionPlaceholder)
+    expect(screen.queryByRole('button', { name: fr.upload.captionLabel })).toBeNull()
+    // Beside it, the send button, waiting for something to send.
+    expect(screen.getByRole('button', { name: fr.upload.send })).toBeDisabled()
+  })
 
-    await userEvent.click(screen.getByRole('button', { name: fr.upload.captionLabel }))
+  it('names the send button with what a press sends, and draws the same words under it', async () => {
+    havingJoined({ allowCaptions: true })
+    renderUpload(fakeApi(withPhotos()))
 
-    expect(screen.getByLabelText(/Légende/)).toBeVisible()
+    await pickPhotos(aPhotoFile('confettis.jpg'), aPhotoFile('gateau.jpg'))
+
+    const send = screen.getByRole('button', { name: fr.upload.sendCount(2) })
+    expect(send).toBeEnabled()
+    expect(within(send).getByText('2')).toBeInTheDocument()
+    expect(screen.getByText(fr.upload.sendCount(2))).toBeVisible()
   })
 
   it('offers no caption when the host does not', () => {
@@ -422,7 +431,8 @@ describe('GuestUploadPage', () => {
     renderUpload(fakeApi(withPhotos()))
 
     expect(screen.queryByLabelText(/Légende/)).toBeNull()
-    expect(screen.queryByRole('button', { name: fr.upload.captionLabel })).toBeNull()
+    // The full-width seal button stays: a round button alone would say nothing.
+    expect(screen.getByRole('button', { name: fr.upload.send })).toHaveTextContent(fr.upload.send)
   })
 
   it('sends the batch caption with the photos', async () => {
@@ -434,7 +444,6 @@ describe('GuestUploadPage', () => {
     renderUpload(api)
 
     await pickPhotos(aPhotoFile('confettis.jpg'))
-    await userEvent.click(screen.getByRole('button', { name: fr.upload.captionLabel }))
     await userEvent.type(screen.getByLabelText(/Légende/), 'Les confettis')
     await userEvent.click(screen.getByRole('button', { name: /Envoyer/ }))
 

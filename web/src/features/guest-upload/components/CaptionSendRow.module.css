@@ -1,0 +1,115 @@
+/**
+ * The caption field and the round seal on one row (see `CaptionSendRow.tsx`), the words of the
+ * seal under them, at its end.
+ *
+ * The seal is the send button's seal (`Button.module.css`, « liseré au sceau ») grown to a thumb's
+ * size: a disc of the event's colour, a thin ring set off from it, a glow under it. Every colour is
+ * mixed from `--accent` here, for the reason that stylesheet gives: an event's accent is set below
+ * the root.
+ */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+}
+
+.field {
+  min-inline-size: 0;
+}
+
+.send {
+  position: relative;
+  display: grid;
+  place-items: center;
+  /* Room for the ring outside the disc, which an outline does not take from the layout. */
+  margin: var(--space-1);
+  inline-size: calc(var(--touch-min) + var(--space-2));
+  block-size: calc(var(--touch-min) + var(--space-2));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  outline: 1px solid color-mix(in oklch, var(--accent) 45%, transparent);
+  outline-offset: 3px;
+  box-shadow: 0 var(--space-4) var(--space-6) calc(var(--space-4) * -1)
+    color-mix(in oklch, var(--accent) 60%, transparent);
+  cursor: pointer;
+}
+
+.send:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+/* Nothing to send: drawn as waiting, a dotted ring of the colour, not faded like a broken control
+   (the rule `Button`'s seal follows). */
+.send:disabled:not([aria-busy]) {
+  background: transparent;
+  color: color-mix(in oklch, var(--accent) 70%, var(--text-secondary));
+  outline: 2px dotted color-mix(in oklch, var(--accent) 60%, transparent);
+  outline-offset: -2px;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.send[aria-busy] {
+  cursor: progress;
+}
+
+/* Sending: the disc becomes a ring that fills with the share done (`--button-progress`). */
+.send[data-progress] {
+  background: conic-gradient(
+    var(--accent) var(--button-progress, 0%),
+    color-mix(in oklch, var(--accent) 22%, transparent) 0
+  );
+  color: var(--accent);
+}
+
+.send[data-progress]::after {
+  content: '';
+  position: absolute;
+  inset: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+}
+
+.send[data-progress] > * {
+  position: relative;
+  z-index: 1;
+}
+
+.count {
+  position: absolute;
+  inset-block-start: calc(var(--space-1) * -1.5);
+  inset-inline-end: calc(var(--space-1) * -1.5);
+  min-inline-size: var(--space-5);
+  block-size: var(--space-5);
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--text-primary);
+  color: var(--surface-base);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: var(--space-5);
+  text-align: center;
+}
+
+.label {
+  grid-column: 1 / -1;
+  justify-self: end;
+  margin: 0;
+  max-inline-size: 100%;
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--text-secondary);
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+@media (forced-colors: active) {
+  .send {
+    border: 1px solid ButtonText;
+  }
+}

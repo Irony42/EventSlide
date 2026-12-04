@@ -149,7 +149,8 @@ describe('the upload screen on a disposable-camera evening', () => {
       renderUpload(emptyRoll())
       await screen.findByText(fr.reveal.rollEmpty)
 
-      expect(screen.queryByRole('button', { name: fr.upload.clipSection })).toBeNull()
+      expect(screen.queryByLabelText(fr.upload.addPhotosOrClips)).toBeNull()
+      expect(screen.queryByLabelText(fr.upload.takePhotoOrClip)).toBeNull()
     })
 
     it('keeps the photographs already sent listed', async () => {
@@ -208,8 +209,8 @@ describe('the upload screen on a disposable-camera evening', () => {
 
       expect(picker()).toHaveAttribute('capture', 'environment')
       // One button, not two that do the same thing.
-      expect(screen.queryByLabelText(fr.upload.addPhotos)).toBeNull()
-      expect(screen.getByLabelText(fr.upload.takePhoto)).toBe(picker())
+      expect(screen.queryByLabelText(fr.upload.addPhotosOrClips)).toBeNull()
+      expect(screen.getByLabelText(fr.upload.takePhotoOrClip)).toBe(picker())
     })
 
     it('sets no capture attribute without the mode: the library stays the library', async () => {
@@ -221,7 +222,7 @@ describe('the upload screen on a disposable-camera evening', () => {
       renderUpload(api)
       await readAnswered(api)
 
-      expect(screen.getByLabelText(fr.upload.addPhotos)).not.toHaveAttribute('capture')
+      expect(screen.getByLabelText(fr.upload.addPhotosOrClips)).not.toHaveAttribute('capture')
     })
   })
 

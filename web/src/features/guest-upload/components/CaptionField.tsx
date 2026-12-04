@@ -13,6 +13,11 @@ import { useTranslations } from '../../../lib/i18n/useTranslations'
  *
  * Rendered only when the event allows captions — the host's setting, read from the
  * event the join step returned, never assumed here.
+ *
+ * It is always open, beside the send button (`CaptionSendRow`): an empty field says what it is
+ * for in its placeholder, a question, so there is no "Légende" button to press before writing.
+ * The rule ("140 caractères maximum") is not drawn while the field is empty, where it would cost a
+ * line of the pane for every guest who writes nothing; the countdown appears with the first letter.
  */
 
 /**
@@ -30,27 +35,39 @@ export interface CaptionFieldProps {
   readonly onChange: (value: string) => void
   /** The textarea, for a parent that moves focus here when it reveals the field. */
   readonly inputRef?: Ref<HTMLTextAreaElement>
+  /** What the empty field says: what it is for, and where the words will show. */
+  readonly placeholder: string
+  readonly className?: string | undefined
 }
 
-export function CaptionField({ value, onChange, inputRef }: CaptionFieldProps) {
+export function CaptionField({
+  value,
+  onChange,
+  inputRef,
+  placeholder,
+  className,
+}: CaptionFieldProps) {
   const t = useTranslations()
-  // The hint starts as the rule and becomes the countdown, so the remaining count is
-  // read out with the field instead of living in a live region that would interrupt
-  // on every keystroke.
+  // The countdown is the field's description, so the remaining count is read out with the field
+  // instead of living in a live region that would interrupt on every keystroke.
   const hint =
-    value === ''
-      ? t.upload.captionHint(MAX_LENGTH)
-      : t.upload.captionRemaining(MAX_LENGTH - characterCount(value))
+    value === '' ? undefined : t.upload.captionRemaining(MAX_LENGTH - characterCount(value))
 
   return (
-    // The label is the toggle's name above the field, so it is not drawn a second time; and "Facultatif"
-    // is not said either: opening the field is the choice to write one.
-    <Field label={t.upload.captionLabel} hint={hint} hideLabel>
+    // The label stays the field's name for assistive technology; on screen the placeholder says what
+    // it is for, and that it is optional ("Un mot pour accompagner vos photos ?").
+    <Field
+      label={t.upload.captionLabel}
+      {...(hint === undefined ? {} : { hint })}
+      hideLabel
+      className={className}
+    >
       {(control) => (
         <Textarea
           {...control}
           ref={inputRef}
           value={value}
+          placeholder={placeholder}
           onChange={(event: ChangeEvent<HTMLTextAreaElement>) =>
             onChange(clampCharacters(event.target.value, MAX_LENGTH))
           }

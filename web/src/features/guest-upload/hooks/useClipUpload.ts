@@ -147,6 +147,12 @@ const POLL_INTERVAL_MS = 2_000
 const BUSY: readonly ClipStage[] = ['uploading', 'reserved', 'queued', 'running', 'waiting']
 
 /**
+ * Whether a clip is on its way. The composer offers no send then, and a pick must not start
+ * another: `choose` abandons the upload in flight.
+ */
+export const isClipBusy = (stage: ClipStage): boolean => BUSY.includes(stage)
+
+/**
  * The `Retry-After` to use when the server did not put one in the refusal.
  *
  * The domain's own floor is one second (`retryAfterSecondsFor` never answers zero,
