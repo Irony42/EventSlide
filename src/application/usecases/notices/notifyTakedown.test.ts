@@ -434,4 +434,84 @@ describe('notifyTakedown (A4)', () => {
         ?.context,
     ).toEqual({ kind: 'photo', error: 'unknown' })
   })
+
+  describe('prepare (an act that deletes its own audience)', () => {
+    it('reads the owners and the contact address now, and writes to them once told to, after the client is gone', async () => {
+      const world = await build({ clientContact: 'compta@example.test' })
+
+      const send = await world.hook.prepare(clientAct({ kind: 'clientErased' }))
+      await world.hook.idle()
+      expect(world.mailer.sent).toEqual([])
+
+      // What the erasure does between the two: the client, its members and the accounts go.
+      for (const userId of [HOST, CO_HOST, MEMBER]) await world.clients.revokeMember(CLIENT, userId)
+      await world.clients.deleteIfEmpty(CLIENT)
+      for (const userId of [HOST, CO_HOST, MEMBER]) await world.users.delete(userId)
+
+      send()
+      await world.hook.idle()
+
+      expect(sentTo(world.mailer)).toEqual([
+        'cohote@example.test',
+        'compta@example.test',
+        'hote@example.test',
+      ])
+      expect(world.mailer.sent[0]?.subject).toBe(
+        `L’espace «${String.fromCharCode(160)}Atelier Photo Camille${String.fromCharCode(160)}» a été supprimé`,
+      )
+      expect(await world.budget.used('2026-11-28')).toBe(3)
+    })
+
+    it('reads nothing and sends nothing without a relay, or for a client that is gone', async () => {
+      const world = await build()
+      const none = makeNotifyTakedown({
+        ...world.deps,
+        mailer: {
+          canDeliver: false,
+          send: async () => {
+            throw new Error('no relay')
+          },
+        },
+        clients: {
+          findById: async () => {
+            throw new Error('read without a relay')
+          },
+          memberIds: async () => [],
+          memberRole: async () => null,
+        },
+      })
+      ;(await none.prepare(clientAct({ kind: 'clientErased' })))()
+      await none.idle()
+
+      const gone = await build({ seedClient: false })
+      ;(await gone.hook.prepare(clientAct({ kind: 'clientErased' })))()
+      await gone.hook.idle()
+
+      expect([world, gone].flatMap((each) => each.mailer.sent)).toEqual([])
+      expect(world.logger.lines).toEqual([])
+    })
+
+    it('never rejects: a failed read is logged by the name of the error and sends nothing', async () => {
+      const world = await build()
+      const broken = makeNotifyTakedown({
+        ...world.deps,
+        clients: {
+          findById: async () => {
+            throw new TypeError('secret hote@example.test')
+          },
+          memberIds: async () => [],
+          memberRole: async () => null,
+        },
+      })
+
+      ;(await broken.prepare(clientAct({ kind: 'clientErased' })))()
+      await broken.idle()
+
+      expect(world.mailer.sent).toEqual([])
+      expect(
+        world.logger.lines.find((entry) => entry.message === 'a takedown notice failed')?.context,
+      ).toEqual({ kind: 'clientErased', error: 'TypeError' })
+      expect(JSON.stringify(world.logger.lines)).not.toContain('example.test')
+    })
+  })
 })

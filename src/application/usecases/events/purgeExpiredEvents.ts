@@ -5,6 +5,7 @@ import type { EventRepository } from '../../ports/eventRepository'
 import type { BookFileStore } from '../../ports/bookFileStore'
 import type { ExportFileStore } from '../../ports/exportFileStore'
 import type { MediaStore } from '../../ports/mediaStore'
+import { deleteEventWithFiles } from './deleteEventWithFiles'
 
 /**
  * The retention job: delete the events whose retention deadline has passed.
@@ -105,12 +106,12 @@ export const makePurgeExpiredEvents =
         // has answered `true`, so the files of a held event can never be removed, whatever
         // happened since. A failure of the second step leaves bytes with no row, which
         // `sweepOrphanedMedia` collects once they are old enough; it is reported as failed.
-        if (!(await events.deleteUnlessHeld(event.id))) continue
-        await bookFiles?.delete(event.id).catch(() => undefined)
-        await exportFiles?.delete(event.id).catch(() => undefined)
-        try {
-          await media.deleteEvent(event.id)
-        } catch {
+        const outcome = await deleteEventWithFiles(
+          { events, media, bookFiles, exportFiles },
+          event.id,
+        )
+        if (outcome === 'held') continue
+        if (outcome === 'mediaFailed') {
           failed.push(event.id)
           continue
         }
