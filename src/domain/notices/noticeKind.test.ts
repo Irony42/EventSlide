@@ -20,6 +20,7 @@ describe('noticeKind', () => {
     ['eventClosed', 'event'],
     ['windowEnding', 'event'],
     ['jobDone', 'event'],
+    ['feedbackAsk', 'event'],
   ] as const)('puts %s in the %s family', (kind, family) => {
     expect(familyOf(kind)).toBe(family)
   })

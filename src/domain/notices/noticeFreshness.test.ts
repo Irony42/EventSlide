@@ -14,6 +14,7 @@ describe('isFresh', () => {
     ['rsvpStopped', 24 * HOUR],
     ['rsvpFull', 24 * HOUR],
     ['jobDone', 24 * HOUR],
+    ['feedbackAsk', 60 * 24 * HOUR],
     ['eventClosed', 48 * HOUR],
   ] as const)('%s is fresh until %i ms after its trigger, and not at that instant', (kind, ms) => {
     expect(freshUntil(kind, TRIGGER).getTime()).toBe(after(ms).getTime())
