@@ -193,6 +193,12 @@ const SiteAccountsPage = lazy(async () => ({
 const SiteAnnouncementsPage = lazy(async () => ({
   default: (await import('../features/site/announcements/AnnouncementsPage')).AnnouncementsPage,
 }))
+const SiteFeedbackPage = lazy(async () => ({
+  default: (await import('../features/site/feedback/SiteFeedbackPage')).SiteFeedbackPage,
+}))
+const FeedbackPage = lazy(async () => ({
+  default: (await import('../features/admin/feedback/FeedbackPage')).FeedbackPage,
+}))
 const SiteSignupsPage = lazy(async () => ({
   default: (await import('../features/site/signups/SignupsPage')).SignupsPage,
 }))
@@ -695,6 +701,10 @@ export function AppRoutes() {
               {siteAdmin ? (
                 <Route path="/admin/client" element={titled('clientSpace', <ClientSpacePage />)} />
               ) : null}
+              {/* The host's feedback after a party (spec 43): the server says whether there is anything to ask. */}
+              {siteAdmin ? (
+                <Route path="/admin/feedback" element={titled('feedback', <FeedbackPage />)} />
+              ) : null}
               {/* The operator's console. Registered only where the box has one, and then only
                   for the account that operates it: anybody else is answered the not-found
                   screen, as for an address nobody wrote, and is told nothing about a console. */}
@@ -725,6 +735,11 @@ export function AppRoutes() {
                     <Route
                       path="/admin/site/announcements"
                       element={titled('siteAnnouncements', <SiteAnnouncementsPage />)}
+                    />
+                    {/* The hosts' feedback (spec 43): the page says so itself when the box does not ask for it. */}
+                    <Route
+                      path="/admin/site/feedback"
+                      element={titled('siteFeedback', <SiteFeedbackPage />)}
                     />
                     <Route
                       path="/admin/site/audit"

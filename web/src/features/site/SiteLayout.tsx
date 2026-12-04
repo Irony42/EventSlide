@@ -130,6 +130,11 @@ function SiteConsole() {
       label: t.siteAnnouncements.nav,
       current: pathname === '/admin/site/announcements',
     },
+    {
+      to: '/admin/site/feedback',
+      label: t.siteFeedback.nav,
+      current: pathname === '/admin/site/feedback',
+    },
     { to: '/admin/site/audit', label: t.site.navAudit, current: pathname === '/admin/site/audit' },
   ]
 

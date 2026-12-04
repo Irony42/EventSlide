@@ -34,6 +34,7 @@ import { useLifecycleTransition } from '../hooks/useLifecycleTransition'
 import { EventAccessCard } from './EventAccessCard'
 import { sectionHref } from './eventSections'
 import { useEventPage } from './useEventPage'
+import { FeedbackCard } from '../feedback/FeedbackCard'
 import styles from './EventHomePage.module.css'
 
 /** Where each tile of the "Maintenant" card that used to scroll to a panel now leads. */
@@ -183,6 +184,13 @@ export function EventHomePage() {
           </Notice>
         )}
       </header>
+
+      {/* After the party (spec 43): only when this is the event the account is asked about. */}
+      {isOwner ? (
+        <div className={styles['screenOnly']}>
+          <FeedbackCard eventSlug={event.slug} />
+        </div>
+      ) : null}
 
       {/* The disposable camera's reveal, where the host looks first (spec 23b): nothing while the
           mode is off or once the evening is revealed. */}

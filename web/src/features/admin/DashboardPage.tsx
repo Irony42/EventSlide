@@ -28,6 +28,7 @@ import { useEvent, useEventList } from './hooks/useEventData'
 import { AmbianceMarker } from '../../design-system/components/AmbianceMarker'
 import { useLifecycleTransition } from './hooks/useLifecycleTransition'
 import { useClientLimits } from '../../lib/useClientLimits'
+import { FeedbackCard } from './feedback/FeedbackCard'
 import styles from './DashboardPage.module.css'
 
 const NEW_EVENT_PATH = '/admin/events/new'
@@ -71,6 +72,9 @@ export function DashboardPage() {
         .map((client) => (
           <CeilingBanner key={client.id} limits={client} contact={contact} />
         ))}
+
+      {/* After a party (spec 43): the server says whether, and about which event, to ask. */}
+      <FeedbackCard />
 
       <Async
         state={events}
