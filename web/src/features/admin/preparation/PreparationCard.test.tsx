@@ -84,7 +84,7 @@ describe('PreparationCard', () => {
     })
     expect(hrefs).toEqual(keys.map((key) => `/admin/events/camille-et-sacha/${LINE_PATH[key]}`))
     expect(hrefs).toEqual([
-      '/admin/events/camille-et-sacha/settings',
+      '/admin/events/camille-et-sacha/settings#schedule',
       '/admin/events/camille-et-sacha/appearance',
       '/admin/events/camille-et-sacha/settings',
       '/admin/events/camille-et-sacha/invitations',

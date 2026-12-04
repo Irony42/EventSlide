@@ -11,9 +11,13 @@ import type { EventActionGlyph } from '../components/EventActionIcon'
  * arguments.
  */
 
-/** The page each line leads to, under `/admin/events/:slug/`: the date and the moderation mode are both settings. */
+/**
+ * The page each line leads to, under `/admin/events/:slug/`: the date and the moderation mode are both settings.
+ * The date names its section, the page's last, which the settings page opens and scrolls to; the moderation
+ * mode is the first thing of the section the page opens on anyway.
+ */
 export const LINE_PATH: Readonly<Record<PreparationKey, string>> = {
-  schedule: 'settings',
+  schedule: 'settings#schedule',
   appearance: 'appearance',
   moderation: 'settings',
   invitations: 'invitations',
