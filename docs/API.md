@@ -3542,7 +3542,7 @@ In `SIGNUP=review` a body is ignored: nothing is judged, hashed or kept.
 - `mail`: `SIGNUP=open`; the account is open and the invitation is on its way (no body, the address already has an account, or the acceptance failed and a
   new invitation was mailed);
 - `held`: `SIGNUP=open`, but the request waits for an operator: the free space of the media disk is under
-  `MIN_FREE_DISK_BYTES` + 5 GB × (clients with an event not yet purged or created in the last 30 days) + 5 GB, or the database's disk is under
+  `MIN_FREE_DISK_BYTES` + 5 GB × `SIGNUP_DISK_HEADROOM_CLIENTS` (4 by default), or the database's disk is under
   `MIN_FREE_DISK_BYTES`, or a disk cannot be read, or opening the
   account failed, or the invitation mail could not leave.
 
