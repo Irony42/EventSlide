@@ -183,15 +183,11 @@ const execute = async (
       config.signup.notifyEmail === null ? null : EmailAddress.create(config.signup.notifyEmail)
     const notifyTo = notifyAddress !== null && notifyAddress.ok ? notifyAddress.value : null
     const operatorContact = contactAddress(config.operator.contactEmail)
-    const feedbackAddress =
-      config.hostFeedback.notifyEmail === null
-        ? null
-        : EmailAddress.create(config.hostFeedback.notifyEmail)
     const feedbackErasure = makeFeedbackErasure({
       feedback: new SqliteHostFeedbackRepository(db),
       notice: makeFeedbackOperatorNotice({
         mailer: mailerForFollowUp,
-        to: feedbackAddress !== null && feedbackAddress.ok ? feedbackAddress.value : null,
+        to: contactAddress(config.hostFeedback.notifyEmail),
         clients: new SqliteClientRepository(db),
         publicUrl: config.publicUrl,
         logger: followUpLogger,

@@ -192,7 +192,7 @@ export interface SharedHooks {
 export const buildSharedHooks = (adapters: Adapters, policy: UseCasePolicy): SharedHooks => {
   const feedbackNotice = makeFeedbackOperatorNotice({
     mailer: adapters.mailer,
-    to: feedbackNotifyAddress(policy.hostFeedback.notifyEmail),
+    to: contactAddress(policy.hostFeedback.notifyEmail),
     clients: adapters.clients,
     publicUrl: policy.publicUrl,
     logger: adapters.logger,
@@ -297,11 +297,4 @@ export const contactAddress = (value: string | null): EmailAddress | null => {
   if (value === null) return null
   const parsed = EmailAddress.create(value)
   return parsed.ok ? parsed.value : null
-}
-
-/** `FEEDBACK_NOTIFY_EMAIL`, validated at boot: an invalid one here is "nobody". */
-const feedbackNotifyAddress = (value: string | null): EmailAddress | null => {
-  if (value === null) return null
-  const made = EmailAddress.create(value)
-  return made.ok ? made.value : null
 }
