@@ -3697,7 +3697,8 @@ and a mutation.
   own: one that could would lock the box's operators out one after another, and one that could do it to itself would lock
   the box. Taking an operator's authority away stays a change to the database.
 - **Deleting an account is the one irreversible act of the API**, and exactly **two use cases** may do it:
-  `deleteAccount` (an erasure request) and `finalizeOffboardedClients` (the sweep). `scripts/userDeletionScope.test.ts`
+  `deleteAccount` (an erasure request) and `finalizeOffboardedClients` (the sweep, whose `finalizeClient` step the operator's
+  immediate `eraseClient` also runs, from the same file). `scripts/userDeletionScope.test.ts`
   holds the allow-list and is exercised against a third file, so widening it is a decision and not a line nobody read.
   Migration 014 indexes every foreign key that points at `users`, because deleting a row looks its children up.
 - **What an account holds decides whether it may go.** One that **owns an event** (`409 account.holdsEvents`),
@@ -3719,6 +3720,14 @@ and a mutation.
   that belongs to another client, owns an event, wrote media, has a part in any event, or is an operator, and only removes
   it from this client. A client is never finalised while an event of its remains, so a purge that failed is retried before
   anything else goes. `offboarding.container.test.ts` runs the whole of it over the real stack.
+- **Erasing a client at once reuses the same two steps.** `eraseClient` (`POST /api/site/clients/:clientId/erase`) is the
+  offboarding with no window: it writes `client.erased` first, freezes the client with a purge date of now (so a failure half
+  way leaves a client the sweep finishes, not one that looks alive), deletes each event with the sweep's own
+  `deleteEventWithFiles` (row first and conditionally, then the bytes), erases the signup request that opened it, and runs
+  `finalizeClient` under the operator. **A purge hold wins**: a client with a held event is refused (`409 client.purgeHeld`)
+  before anything is written, and a hold that lands in between stops it (`500 client.eraseIncomplete`) with the held
+  event's files untouched. The host mail, when the operator leaves it on, has its audience read before the accounts go and
+  leaves only once everything went.
 - **A feed does not outlive its account.** The moderation stream re-reads the account's place in the event at every
   heartbeat (plan item A-22), so an account switched off or deleted, or removed from the event, is told to wait and is ended
   within one beat; the wall's public feed has no account and is re-checked with the question that opened it (`Event.servesPublicWall`: the lifecycle serves the wall and the client is not suspended), so an archived event ends it as a suspension does (HTTP-M-08).
