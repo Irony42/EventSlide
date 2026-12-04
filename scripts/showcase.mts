@@ -695,21 +695,20 @@ const readmeMain = async (): Promise<void> => {
     await showWall('mosaic', 'wall-mosaic')
 
     // The same event, seen from the same guest's phone, in three ambiances side by side.
+    // Through the API rather than the Appearance page: the shot is of the guest's phone, and the
+    // host's picker now lives on a page of its own. The theme is required whole, so the current one is
+    // read back and only its ambiance changed.
     const choose = async (ambiance: string): Promise<void> => {
-      await host.goto(`${app.baseUrl}/admin/events/${event.slug}/settings`)
-      await host.waitForLoadState('networkidle')
-      // The page saves by itself: open the section, change the value, wait for the status line.
-      const section = host.getByRole('button', { name: 'Appearance', exact: true })
-      if ((await section.getAttribute('aria-expanded')) !== 'true') await section.click()
-      const patched = host.waitForResponse(
-        (r) => r.url().endsWith('/settings') && r.request().method() === 'PATCH',
-        { timeout: 4000 },
-      )
-      patched.catch(() => undefined)
-      await host.getByLabel('Ambiance', { exact: true }).selectOption(ambiance)
-      // Choosing the ambiance the event already has sends nothing: that is not a failure.
-      await patched.catch(() => undefined)
-      await host.waitForTimeout(1000)
+      const current = await api.get(`/api/events/${event.slug}`)
+      const settings = current.body['settings'] as
+        { theme?: { accentHue: number; fonts: string; frame: string } } | undefined
+      const theme = settings?.theme
+      if (theme === undefined) throw new Error(`no theme on the event (${current.status})`)
+      const { accentHue, fonts, frame } = theme
+      const set = await api.patch(`/api/events/${event.slug}/settings`, {
+        theme: { accentHue, fonts, frame, ambiance },
+      })
+      if (set.status !== 200) throw new Error(`ambiance ${ambiance} not set (${set.status})`)
     }
     const looks: Buffer[] = []
     for (const ambiance of ['eventslide', 'guinguette', 'noces']) {
@@ -774,7 +773,8 @@ const readmeMain = async (): Promise<void> => {
       await host.waitForTimeout(500)
     }
     if (bot.reactions().length < 1) console.log('  ! the bot never took the Telegram photograph')
-    await host.goto(`${app.baseUrl}/admin/events/${tg.slug}`)
+    // The panel is a page of its own in the event's menu, no longer a card on the event page.
+    await host.goto(`${app.baseUrl}/admin/events/${tg.slug}/telegram`)
     await host.waitForLoadState('networkidle')
     const panel = host
       .locator('section')
