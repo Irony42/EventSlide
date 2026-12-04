@@ -75,6 +75,10 @@ import { makeNotifySignupOperator } from '../src/application/usecases/signups/no
 import { makeSweepSignups } from '../src/application/usecases/signups/sweepSignups'
 import { makePruneHostAnnouncements } from '../src/application/usecases/notices/pruneHostAnnouncements'
 import { makeSweepHostAnnouncements } from '../src/application/usecases/notices/sweepHostAnnouncements'
+import { makeFeedbackErasure } from '../src/application/usecases/feedback/feedbackErasure'
+import { makeFeedbackOperatorNotice } from '../src/application/usecases/feedback/feedbackOperatorNotice'
+import { makeSweepFeedbackAsks } from '../src/application/usecases/feedback/sweepFeedbackAsks'
+import { SqliteHostFeedbackRepository } from '../src/infrastructure/db/sqliteHostFeedbackRepository'
 import { makeSweepEventNotices } from '../src/application/usecases/notices/sweepEventNotices'
 import { makeSweepRsvpDigests } from '../src/application/usecases/notices/sweepRsvpDigests'
 import { SqliteMailPreferenceRepository } from '../src/infrastructure/db/sqliteMailPreferenceRepository'
@@ -179,6 +183,21 @@ const execute = async (
       config.signup.notifyEmail === null ? null : EmailAddress.create(config.signup.notifyEmail)
     const notifyTo = notifyAddress !== null && notifyAddress.ok ? notifyAddress.value : null
     const operatorContact = contactAddress(config.operator.contactEmail)
+    const feedbackAddress =
+      config.hostFeedback.notifyEmail === null
+        ? null
+        : EmailAddress.create(config.hostFeedback.notifyEmail)
+    const feedbackErasure = makeFeedbackErasure({
+      feedback: new SqliteHostFeedbackRepository(db),
+      notice: makeFeedbackOperatorNotice({
+        mailer: mailerForFollowUp,
+        to: feedbackAddress !== null && feedbackAddress.ok ? feedbackAddress.value : null,
+        clients: new SqliteClientRepository(db),
+        publicUrl: config.publicUrl,
+        logger: followUpLogger,
+      }),
+      clock: systemClock,
+    })
     const followUp = async (): Promise<boolean> => {
       await makeRetentionFollowUp({
         finalizeOffboardedClients: makeFinalizeOffboardedClients({
@@ -187,6 +206,7 @@ const execute = async (
           holdings: new SqliteAccountHoldings(db),
           audit: new SqliteAuditLog(db),
           clock: systemClock,
+          feedbackErasure,
         }),
         // The warning to the owners of albums about to be deleted (spec 22): the same function as
         // the timer's, with the box's own mailer. Without `SMTP_URL` it sends and notes nothing.
@@ -289,6 +309,22 @@ const execute = async (
           capNoticeDays,
           publicUrl: config.publicUrl,
           hostMailNotices: config.hostMail.notices === 'on',
+        }),
+        // The one mail that asks a host for their opinion (spec 43): the timer's own use case.
+        sweepFeedbackAsks: makeSweepFeedbackAsks({
+          feedback: new SqliteHostFeedbackRepository(db),
+          users: new SqliteUserRepository(db),
+          preferences: new SqliteMailPreferenceRepository(db),
+          clients: new SqliteClientRepository(db),
+          invites: new SqliteGuestInviteRepository(db),
+          notices: new SqliteEventMailNoticeLedger(db),
+          budget: new SqliteMailBudget(db, config.hostMail.followUpMaxPerDay),
+          mailer: mailerForFollowUp,
+          clock: systemClock,
+          logger: followUpLogger,
+          publicUrl: config.publicUrl,
+          hostMailNotices: config.hostMail.notices === 'on',
+          enabled: config.hostFeedback.enabled,
         }),
         // The announcements to the hosts (spec 32, A8): the timer's own use cases, a batch and the retention of the old ones.
         sweepHostAnnouncements: makeSweepHostAnnouncements({

@@ -45,6 +45,7 @@ import type { SecondFactorRepository } from '../application/ports/secondFactorRe
 import type { StreamHasher } from '../application/ports/streamHasher'
 import type { PurgeNoticeLedger } from '../application/ports/purgeNoticeLedger'
 import type { EventMailNoticeLedger } from '../application/ports/eventMailNoticeLedger'
+import type { HostFeedbackRepository } from '../application/ports/hostFeedbackRepository'
 import type { HostAnnouncementRepository } from '../application/ports/hostAnnouncementRepository'
 import type { MailBudget } from '../application/ports/mailBudget'
 import type { MailPreferenceRepository } from '../application/ports/mailPreferenceRepository'
@@ -82,6 +83,7 @@ import { galleryUseCases } from './usecases.gallery'
 import { clientsUseCases } from './usecases.clients'
 import type { DiskSpaceChecker } from '../application/ports/diskSpace'
 import { noticeUseCases } from './usecases.notices'
+import { feedbackUseCases } from './usecases.feedback'
 import { signupUseCases } from './usecases.signups'
 import { buildSharedHooks } from './usecases.shared'
 /**
@@ -185,6 +187,8 @@ export interface Adapters {
   readonly mailBudget: MailBudget
   /** The operator's announcements to the hosts and who they reached (spec 32, lot 2, A8). */
   readonly hostAnnouncements: HostAnnouncementRepository
+  /** The hosts' feedback, the answers to the ask and who was already mailed about it (spec 43). */
+  readonly hostFeedback: HostFeedbackRepository
   /** What each account chose to receive by mail, and an owner's digest state (spec 32). */
   readonly mailPreferences: MailPreferenceRepository
   /** RFC 6238's one primitive. */
@@ -231,6 +235,12 @@ export interface UseCasePolicy {
   readonly mfaIssuer: string
   /** `HOST_MAIL_NOTICES` is not `off` (spec 32): half of what `available` in an account's mail page says. */
   readonly hostMailNotices: boolean
+  /** The hosts' feedback (spec 43): `HOST_FEEDBACK`, the site the consent box names and where the operator is told. */
+  readonly hostFeedback: {
+    readonly enabled: boolean
+    readonly site: string | null
+    readonly notifyEmail: string | null
+  }
   /** Self-service signup (spec 31): `SIGNUP*` and what the disk guard of mode `open` reads. */
   readonly signup: {
     readonly mode: SignupMode
@@ -357,6 +367,7 @@ export const buildUseCases = (adapters: Adapters, policy: UseCasePolicy) => {
     ...clientsUseCases(adapters, policy, hooks),
     ...signupUseCases(adapters, policy, hooks),
     ...noticeUseCases(adapters, policy, hooks),
+    ...feedbackUseCases(adapters, policy, hooks),
     /** The account notices (spec 32, A1), for the composition's own tests to wait on: no route reaches it. */
     accountNotice: hooks.accountNotice,
     /** The job and invitation notices (spec 32, A2, A6): the workers are given `jobNotice.notify`; tests wait on `idle`. */

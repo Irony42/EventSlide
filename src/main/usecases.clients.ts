@@ -52,6 +52,7 @@ export const clientsUseCases = (
     issueInvitation,
     takedownNotice,
     sweepHostAnnouncements,
+    feedbackErasure,
   }: SharedHooks,
 ) => {
   const provisionClientOwner = makeProvisionClientOwner({
@@ -273,11 +274,13 @@ export const clientsUseCases = (
         holdings: adapters.accountHoldings,
         audit: adapters.audit,
         clock: adapters.clock,
+        feedbackErasure,
       }),
       audit: adapters.audit,
       clock: adapters.clock,
       notice: takedownNotice.prepare,
       eraseWallRemote,
+      feedbackErasure,
     }),
     /**
      * The end of an offboarding (G2-14 part 3). Like `pruneAuditLog`, **not reachable from any
@@ -289,6 +292,7 @@ export const clientsUseCases = (
       holdings: adapters.accountHoldings,
       audit: adapters.audit,
       clock: adapters.clock,
+      feedbackErasure,
     }),
     listClients: makeListClients({ clients: adapters.clients }),
     deleteEmptyClient: makeDeleteEmptyClient({ clients: adapters.clients }),

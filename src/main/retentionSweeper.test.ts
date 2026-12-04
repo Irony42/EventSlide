@@ -5,7 +5,7 @@ import {
   type RetentionSweeperDeps,
 } from './retentionSweeper'
 import { FakeClock } from '../application/testing/fakeClock'
-import { asClientId, asEventId } from '../domain/shared/ids'
+import { asClientId, asEventId, asUserId, type UserId } from '../domain/shared/ids'
 import { CapturingLogger, type LoggedLine } from '../application/testing/capturingLogger'
 import type { SweepPurgeNoticesReport } from '../application/usecases/events/sweepPurgeNotices'
 import type {
@@ -83,6 +83,7 @@ const nobodyToldAboutReplies = {
 }
 
 const noEventNotices = nobodyToldAboutReplies
+const noFeedbackAsks = { noticed: 0, sent: 0, unsent: 0, skippedBudget: 0, failed: [] as UserId[] }
 
 const noAnnouncements = {
   sent: 0,
@@ -113,6 +114,7 @@ const build = (overrides: Partial<RetentionSweeperDeps> = {}) => {
     sweepRsvpNotices: async () => nobodyToldAboutReplies,
     sweepRsvpDigests: async () => noDigests,
     sweepEventNotices: async () => noEventNotices,
+    sweepFeedbackAsks: async () => noFeedbackAsks,
     sweepHostAnnouncements: async () => noAnnouncements,
     pruneHostAnnouncements: async () => nothingPruned2,
     logger,
@@ -781,6 +783,10 @@ describe('makeRetentionFollowUp: the steps after a purge, shared with `npm run p
         order.push('eventNotices')
         return noEventNotices
       },
+      sweepFeedbackAsks: async () => {
+        order.push('feedbackAsks')
+        return noFeedbackAsks
+      },
       sweepHostAnnouncements: async () => {
         order.push('announcements')
         return noAnnouncements
@@ -814,6 +820,7 @@ describe('makeRetentionFollowUp: the steps after a purge, shared with `npm run p
       'warn',
       'digests',
       'eventNotices',
+      'feedbackAsks',
       'announcements',
       'announcementsPruned',
       'finalize',
@@ -831,6 +838,7 @@ describe('makeRetentionFollowUp: the steps after a purge, shared with `npm run p
       sweepRsvpNotices: async () => nobodyToldAboutReplies,
       sweepRsvpDigests: async () => noDigests,
       sweepEventNotices: async () => noEventNotices,
+      sweepFeedbackAsks: async () => noFeedbackAsks,
       sweepHostAnnouncements: async () => noAnnouncements,
       pruneHostAnnouncements: async () => nothingPruned2,
       finalizeOffboardedClients: async () => {
@@ -1535,5 +1543,60 @@ describe('what the purge says of the archive an album left with (spec 22)', () =
     await sweeper.runOnce()
 
     expect(at(lines, 'warn')).toEqual([])
+  })
+})
+
+describe('the feedback ask rides the follow-up (spec 43)', () => {
+  it('says how many hosts were written to, and names a failure of the step without stopping the pass', async () => {
+    const counted = build({
+      sweepFeedbackAsks: async () => ({ ...noFeedbackAsks, noticed: 2, sent: 2 }),
+    })
+    await counted.sweeper.runOnce()
+    expect(
+      counted.lines.find((e) => e.message === 'retention sweep asked hosts for feedback')?.context,
+    ).toEqual({ noticed: 2, sent: 2, unsent: 0, skippedBudget: 0 })
+
+    const held = build({
+      sweepFeedbackAsks: async () => ({ ...noFeedbackAsks, skippedBudget: 3 }),
+    })
+    await held.sweeper.runOnce()
+    expect(
+      held.lines.find((e) => e.message === 'retention sweep asked hosts for feedback'),
+    ).toBeDefined()
+
+    const failing = build({
+      sweepFeedbackAsks: async () => ({ ...noFeedbackAsks, failed: [asUserId('user-9')] }),
+    })
+    await failing.sweeper.runOnce()
+    expect(
+      failing.lines.find((e) => e.message === 'feedback asks could not examine every account')
+        ?.context,
+    ).toEqual({ failed: 1 })
+
+    for (const thrown of [new Error('x'), 'plain']) {
+      let pruned = false
+      const { sweeper, lines } = build({
+        sweepFeedbackAsks: async () => {
+          throw thrown
+        },
+        pruneAuditLog: async () => {
+          pruned = true
+          return nothingPruned
+        },
+      })
+      await sweeper.runOnce()
+      expect(pruned).toBe(true)
+      expect(lines.find((e) => e.message === 'feedback asks failed')?.context).toEqual({
+        error: thrown instanceof Error ? 'Error' : 'unknown',
+      })
+    }
+  })
+
+  it('stays silent when nobody was asked', async () => {
+    const { sweeper, lines } = build()
+    await sweeper.runOnce()
+    expect(
+      lines.find((e) => e.message === 'retention sweep asked hosts for feedback'),
+    ).toBeUndefined()
   })
 })

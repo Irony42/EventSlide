@@ -28,7 +28,7 @@ import {
 export const authUseCases = (
   adapters: Adapters,
   policy: UseCasePolicy,
-  { issueInvitation, accountNotice, invitationNotice }: SharedHooks,
+  { issueInvitation, accountNotice, invitationNotice, feedbackErasure }: SharedHooks,
 ) => ({
   // auth
   authenticateUser: makeAuthenticateUser({
@@ -133,7 +133,7 @@ export const authUseCases = (
     clock: adapters.clock,
     notice: accountNotice,
   }),
-  deleteAccount: accountDeleter(adapters, accountNotice),
+  deleteAccount: accountDeleter(adapters, accountNotice, feedbackErasure),
   /** A person erases their own account (`DELETE /api/auth/account`): the same erasure, behind their password. */
   deleteOwnAccount: makeDeleteOwnAccount({
     stepUp: makeStepUp({
@@ -142,7 +142,7 @@ export const authUseCases = (
       hasher: adapters.passwordHasher,
       verifySecondFactor: verifySecondFactorFrom(adapters),
     }),
-    deleteAccount: accountDeleter(adapters, accountNotice),
+    deleteAccount: accountDeleter(adapters, accountNotice, feedbackErasure),
   }),
   /**
    * Previewing and accepting an invitation (G2-09 / P3-10): the invitee's, a link in a mail

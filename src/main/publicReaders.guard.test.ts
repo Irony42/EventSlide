@@ -43,6 +43,8 @@ const NOT_PUBLIC_READERS: Readonly<Record<string, string>> = {
     'the host’s form: it counts the published photographs for a moderator of the event, and shows nobody a photograph',
   'site/setGuestbookTakedown.ts':
     'a writer for the operator: it asks whether the located message was published, to retire the photo book, and shows nobody a photograph',
+  'feedback/siteFeedback.ts':
+    'the operator’s side of the hosts’ feedback (spec 43): `published` is the status of a feedback there, and no photograph is read',
   'clips/transcodeNextClip.ts': 'a writer: it publishes a transcoded clip under auto moderation',
   'photos/uploadPhotos.ts': 'a writer: it publishes an arriving photograph under auto moderation',
   'shared/albumArchive.ts':
