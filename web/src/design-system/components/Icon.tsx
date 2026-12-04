@@ -34,6 +34,7 @@ export type IconName =
   | 'lock'
   | 'moon'
   | 'send'
+  | 'trash'
 
 export type IconSize = 'sm' | 'md'
 
@@ -100,6 +101,8 @@ const PATHS: Readonly<Record<IconName, string>> = {
   moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
   // An arrow going up and away: what the seal of a send button carries.
   send: 'M12 19V5.5M6 11.5l6-6 6 6',
+  // A bin: the lid, its handle, the body and two ribs. Deleting a photo for good.
+  trash: 'M4 7h16M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10.5 10.5v6M13.5 10.5v6',
 }
 
 export interface IconProps {

@@ -57,11 +57,11 @@ addresses that never asked for it, and to learn which addresses already use the 
    _Amended 30/11/2026 (3.20)_: the 5 GB a client is promised are photographs, so they are reserved on the **media
    disk only**; the database's disk, when it is another one, keeps `MIN_FREE_DISK_BYTES` like any upload. Applied to
    every disk, the rule held every signup on the hosted box, whose database sits on a 10 GB volume.
-   _Amended 04/12/2026 (3.22)_: the media disk keeps a **fixed headroom**, `MIN_FREE_DISK_BYTES` plus 5 GB ×
-   `SIGNUP_DISK_HEADROOM_CLIENTS` (4 by default), instead of 5 GB per client. The free space already lacks what clients
-   store and each client is capped at 5 GB on the instance, so setting every client's full room aside held every signup
-   past the eighth client on 52 GB of media holding 0.6 GB. The box now overbooks on purpose; the operator grows the disk
-   when requests start to wait, and the upload guard keeps the disk from filling meanwhile.
+   _Amended 04/12/2026 (3.21.2)_: the media disk keeps a **fixed headroom**, `MIN_FREE_DISK_BYTES` plus 5 GB × 4,
+   instead of 5 GB per client. The free space already lacks what clients store and each client is capped at 5 GB on the
+   instance, so setting every client's full room aside held every signup past the eighth client on 52 GB of media
+   holding 0.6 GB. The box now overbooks on purpose; the operator grows the disk when requests start to wait, and the
+   upload guard keeps the disk from filling meanwhile. 3.22 makes the 4 a setting, `SIGNUP_DISK_HEADROOM_CLIENTS`.
 4. **The form is never an oracle.** Every request gets the same answer, and all the work (lookup, write, mail) happens
    off the response path, as the password reset does, whether the address is new, pending, already an account, refused
    earlier, or over its cap. **An address that already has an account follows the same path and gets the same mail**;
