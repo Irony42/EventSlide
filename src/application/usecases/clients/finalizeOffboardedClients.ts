@@ -192,10 +192,12 @@ export const makeFinalizeOffboardedClients =
         accountsDeleted += await finalizeClient(clientId, actor)
         finalized.push(clientId)
       } catch (error) {
-        // The accounts deleted before the failure are gone all the same, and the report says so.
-        if (error instanceof ClientNotFinalized) accountsDeleted += error.accountsDeleted
+        // `finalizeClient` throws nothing else. The accounts deleted before the failure are gone
+        // all the same, and the report says so.
+        const failure = error as ClientNotFinalized
+        accountsDeleted += failure.accountsDeleted
         failed.push(clientId)
-        reasons.push({ clientId, reason: error instanceof Error ? error.message : String(error) })
+        reasons.push({ clientId, reason: failure.message })
       }
     }
 

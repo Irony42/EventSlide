@@ -271,6 +271,15 @@ describe('eraseClient', () => {
     expect(await actions()).toEqual([])
   })
 
+  it('refuses an actor that is not an account, and deletes nothing', async () => {
+    const result = await makeEraseClient(deps)({ clientId: CLIENT, actor: { kind: 'operator' } })
+
+    expect(result.ok ? null : result.error.code).toBe('audit.actorUserRequired')
+    expect(await eventIds()).toHaveLength(3)
+    expect(await exists('user-owner')).toBe(true)
+    expect((await clients.findById(CLIENT))?.isOffboarding()).toBe(false)
+  })
+
   it('refuses a reason for the host that is too long, before anything is read', async () => {
     const result = await erase({ hostReason: 'x'.repeat(501) })
 
