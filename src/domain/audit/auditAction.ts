@@ -333,6 +333,15 @@ export const AUDIT_ACTIONS = {
    * detail is **how many accounts it was owed to**, a number: never the text, never an address.
    */
   'account.hostAnnouncementSent': { subject: 'account', details: { recipients: detail.integer } },
+  /**
+   * An operator set the status of a host's feedback (`setSiteFeedbackStatus`, spec 43). The subject is the operator's own
+   * account (the subject types are a `CHECK` on `audit_log`), the details say which of the three states it was put in
+   * (neither flag: back to new) and never the feedback, its text or its author.
+   */
+  'account.feedbackStatusSet': {
+    subject: 'account',
+    details: { published: detail.boolean, setAside: detail.boolean },
+  },
 } as const satisfies Record<string, AuditActionSpec>
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS
