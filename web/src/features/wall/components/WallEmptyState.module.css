@@ -13,7 +13,9 @@
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  /* The QR side is never narrower than its one-line label: wider, the label pushed it past the
+     screen edge between 1500 and 1920 (03/12: 3 px from the edge at 1870, off it at 1600). */
+  grid-template-columns: minmax(0, 1.4fr) minmax(min-content, 1fr);
   /* One row, three quarters of the screen high: the carton fills it and is the tall hero; the QR
      column centres itself beside it. */
   grid-template-rows: minmax(76%, auto);
@@ -90,6 +92,8 @@
   justify-items: center;
   gap: var(--space-4);
   max-inline-size: calc(var(--container-guest) * 0.9);
+  /* Wins over the cap: the label stays on one line, so the side is at least as wide as it. */
+  min-inline-size: min-content;
   text-align: center;
 }
 
