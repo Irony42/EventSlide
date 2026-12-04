@@ -46,3 +46,30 @@ export const summarizeBatch = (items: readonly UploadItem[]): BatchSummary => {
     photoIds: arrivedItems.flatMap((item) => (item.photoId === null ? [] : [item.photoId])),
   }
 }
+
+/** Finished, from the point of view of the press that sent them: arrived, kept on the phone, or stopped. */
+const OVER: readonly UploadItemState[] = ['done', 'duplicate', 'queued', 'failed']
+
+/**
+ * How far the photos of one press of "Envoyer" have gone, from 0 to 1: what the send button's edge
+ * draws while they go.
+ *
+ * Over the rows that press sent (`ids`) and no other: a row that failed in an earlier batch, or one
+ * kept on the phone, stays in the list, and counting it would leave the edge short of the end for
+ * good. A row on its way counts by its bytes (`progress`), so a single photo on slow Wi-Fi moves
+ * too. A row that is no longer in the list (removed while it waited) counts as over. `null` when
+ * the press sent nothing.
+ */
+export const pressProgress = (
+  items: readonly UploadItem[],
+  ids: readonly string[],
+): number | null => {
+  if (ids.length === 0) return null
+  const byId = new Map(items.map((item) => [item.id, item]))
+  const done = ids.reduce((total, id) => {
+    const item = byId.get(id)
+    if (item === undefined || OVER.includes(item.state)) return total + 1
+    return total + (item.state === 'uploading' ? item.progress / 100 : 0)
+  }, 0)
+  return done / ids.length
+}

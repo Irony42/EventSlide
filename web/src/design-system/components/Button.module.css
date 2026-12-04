@@ -79,6 +79,162 @@
   color: var(--surface-base);
 }
 
+/* ---------------------------------------------------------------- the seal -- */
+
+/*
+  The guest's send action (« liseré au sceau »). No slab of colour: a gradient edge in the
+  event's colour, a seal at the start (the carton's seal, the ring of the picker's tiles filled
+  in), the label in the colour, a glow under it. The fill is a tint and not a surface, so the
+  button sits on whatever card holds it.
+
+  The edge is a pseudo-element masked to its border, rather than a border-image, because
+  border-image ignores border-radius and the ambiances choose the corner (`--button-radius`).
+  Every colour is mixed here from `--accent` rather than from a token declared on `:root`: an
+  event's own accent is set on `[data-event-accent]`, below the root, and a root token would
+  have resolved before it.
+*/
+.button.seal {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  grid-template-columns: var(--space-6) minmax(0, 1fr);
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+  background: color-mix(in oklch, var(--accent) 6%, transparent);
+  /* Mostly the ink, tinted: on a light ground with a light accent, more of the accent would sink below 4.5:1. */
+  color: color-mix(in oklch, var(--accent) 40%, var(--text-primary));
+  box-shadow: 0 var(--space-4) var(--space-6) calc(var(--space-4) * -1)
+    color-mix(in oklch, var(--accent) 60%, transparent);
+}
+
+/* The rule from base.css, restated: the glow above is this element's own box-shadow and would
+   otherwise hide the ring. */
+.button.seal:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+/* A full-width seal is its own container: whether it can afford to centre its label is a question
+   of its own width, which on a phone's folded bar is half the screen. */
+.seal.block {
+  display: grid;
+  container-type: inline-size;
+}
+
+.seal::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(
+    110deg,
+    var(--accent),
+    color-mix(in oklch, var(--accent) 25%, transparent) 45%,
+    color-mix(in oklch, var(--accent) 25%, transparent) 60%,
+    var(--accent)
+  );
+  /* Only the ring between the padding box and the border box shows: the inside is cut out. */
+  mask:
+    linear-gradient(var(--accent) 0 0) content-box exclude,
+    linear-gradient(var(--accent) 0 0);
+  pointer-events: none;
+}
+
+.seal:hover:not(:disabled) {
+  background: color-mix(in oklch, var(--accent) 12%, transparent);
+}
+
+.sealDisc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: var(--space-6);
+  block-size: var(--space-6);
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  /* The seal's halo: a thin ring of the colour, set off from the disc. */
+  outline: 1px solid color-mix(in oklch, var(--accent) 40%, transparent);
+  outline-offset: 3px;
+}
+
+.sealLabel {
+  min-inline-size: 0;
+  /* As much room after the label as the seal takes before it, so the label sits in the middle of
+     the button rather than of what the seal leaves. */
+  padding-inline-end: calc(var(--space-6) + var(--space-2));
+  text-align: center;
+  /* A long word at 200% text on a 320 px phone breaks rather than pushes the page wider. */
+  overflow-wrap: anywhere;
+}
+
+/* Narrow (the folded bar on a 360 px phone gives it about 180 px), centring costs the label a third
+   of its line and "Envoyer les 3 photos" went to three lines: it takes the room back instead. */
+@container (max-width: 15rem) {
+  .sealLabel {
+    padding-inline-end: 0;
+  }
+}
+
+/* The seal never fades: `.button:disabled` dims to 0.55, which is what made the old slab look
+   broken. Its states are drawn instead, below. */
+.seal:disabled {
+  opacity: 1;
+}
+
+/* Nothing to send yet: waiting, not broken. A neutral edge and a dotted seal. A button that is
+   disabled because it is working is `aria-busy`, and is drawn as working. */
+.seal:disabled:not([aria-busy='true']) {
+  background: transparent;
+  color: var(--text-secondary);
+  box-shadow: none;
+}
+
+.seal:disabled:not([aria-busy='true'])::before {
+  background: var(--border-subtle);
+}
+
+.seal:disabled:not([aria-busy='true']) .sealDisc {
+  background: transparent;
+  color: color-mix(in oklch, var(--accent) 70%, transparent);
+  border: 1.5px dotted color-mix(in oklch, var(--accent) 70%, transparent);
+  outline: none;
+}
+
+/* Working: the seal empties to a ring in the colour. */
+.seal[aria-busy='true'] .sealDisc {
+  background: transparent;
+  color: var(--accent);
+  outline: none;
+}
+
+/* Working with a measure (`progress`): the edge fills from the start, and the seal's ring
+   fills round with it. `--button-progress` is the one value set inline. */
+.seal[data-progress]::before {
+  background: linear-gradient(
+    90deg,
+    var(--accent) 0 var(--button-progress),
+    color-mix(in oklch, var(--accent) 18%, transparent) var(--button-progress)
+  );
+}
+
+.seal[data-progress] .sealDisc::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: conic-gradient(
+    var(--accent) var(--button-progress),
+    color-mix(in oklch, var(--accent) 22%, transparent) 0
+  );
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 3px),
+    var(--accent) calc(100% - 2.5px)
+  );
+}
+
 /* ------------------------------------------------------------------- sizes -- */
 
 /* Every size clears --touch-min. A control below 44px is unusable one-handed in a dark

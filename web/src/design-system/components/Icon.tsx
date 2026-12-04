@@ -33,6 +33,7 @@ export type IconName =
   | 'clock'
   | 'lock'
   | 'moon'
+  | 'send'
 
 export type IconSize = 'sm' | 'md'
 
@@ -97,6 +98,8 @@ const PATHS: Readonly<Record<IconName, string>> = {
   lock: 'M6.5 10.5h11a1.5 1.5 0 0 1 1.5 1.5v6.5a1.5 1.5 0 0 1-1.5 1.5h-11a1.5 1.5 0 0 1-1.5-1.5V12a1.5 1.5 0 0 1 1.5-1.5zM8 10.5V8a4 4 0 0 1 8 0v2.5',
   // A crescent: the evening that is over, a link that leads nowhere.
   moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
+  // An arrow going up and away: what the seal of a send button carries.
+  send: 'M12 19V5.5M6 11.5l6-6 6 6',
 }
 
 export interface IconProps {

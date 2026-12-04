@@ -1,5 +1,6 @@
 import { useId, type ChangeEvent, type Ref } from 'react'
 import { Button } from '../../../design-system/components/Button'
+import { Icon } from '../../../design-system/components/Icon'
 import { Notice } from '../../../design-system/components/Notice'
 import { Progress } from '../../../design-system/components/Progress'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
@@ -248,7 +249,13 @@ export function ClipComposer({
               </Button>
             ) : (
               <>
-                <Button variant="primary" size="lg" block onClick={() => clip.send(caption)}>
+                <Button
+                  variant="seal"
+                  size="lg"
+                  block
+                  icon={<Icon name="send" />}
+                  onClick={() => clip.send(caption)}
+                >
                   {clip.stage === 'failed'
                     ? t.app.retry
                     : clip.trim !== null
