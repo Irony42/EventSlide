@@ -7,6 +7,8 @@ import { LoginPage } from './LoginPage'
 import { LANDING_TIMEOUT_MS } from './hooks/useLanding'
 import { ApiError } from '../../lib/http'
 import { fr } from '../../lib/i18n/fr'
+import buttonStyles from '../../design-system/components/Button.module.css'
+import { classesOf, cls } from '../../testing/classesOf'
 import {
   aClientLimits,
   anAbout,
@@ -181,6 +183,14 @@ describe('LoginPage', () => {
     const button = screen.getByRole('button', { name: fr.auth.submit })
     expect(button).toHaveAttribute('aria-busy', 'true')
     expect(button).toBeDisabled()
+  })
+
+  it('signs in through the seal, the way in', async () => {
+    renderLogin(fakeApi())
+
+    const button = await screen.findByRole('button', { name: fr.auth.submit })
+    expect(classesOf(button)).toContain(cls(buttonStyles, 'seal'))
+    expect(button.querySelector(`.${cls(buttonStyles, 'sealDisc')} svg`)).not.toBeNull()
   })
 
   describe('an account with an authenticator', () => {

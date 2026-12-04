@@ -26,7 +26,7 @@ const clamp01 = (value: number): number => Math.min(1, Math.max(0, value))
 
 /**
  * The inside of a seal: the seal holding the glyph, then the label. A link that leads where a seal
- * button would act (a "Continuer" to the next step, a download) composes `button seal` from
+ * button would act (the guest's invitation into the wall) composes `button seal` from
  * Button.module.css and renders this, so both read the same.
  */
 export function SealFace({
