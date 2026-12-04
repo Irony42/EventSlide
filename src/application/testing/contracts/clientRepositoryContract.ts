@@ -29,7 +29,6 @@ const OWNER = asUserId('user-owner')
 const MEMBER = asUserId('user-member')
 const WEDDING = asEventId('evt-wedding')
 const GALA = asEventId('evt-gala')
-const PARTY = asEventId('evt-party')
 
 const aMembership = (
   clientId: ClientId,

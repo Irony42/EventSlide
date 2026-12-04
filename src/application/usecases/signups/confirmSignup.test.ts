@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DomainError } from '../../../domain/shared/errors'
 import { err } from '../../../domain/shared/result'
-import { asClientId, asEventId } from '../../../domain/shared/ids'
-import { aClient } from '../../testing/builders'
 import { buildSignupScene, DATABASE_DISK_PATH, MEDIA_DISK_PATH } from '../../testing/signupScene'
 
 const confirmed = async (scene: ReturnType<typeof buildSignupScene>) => {
