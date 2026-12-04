@@ -558,10 +558,10 @@ export const hostFeedbackSite = z.preprocess(
     .string()
     .transform((value, ctx) => {
       const site = value.trim()
-      // eslint-disable-next-line no-control-regex
       if (
         site === '' ||
         site.length > HOST_FEEDBACK_SITE_MAX ||
+        // eslint-disable-next-line no-control-regex
         /[\u0000-\u001f\u007f]/.test(site)
       ) {
         return refuse(

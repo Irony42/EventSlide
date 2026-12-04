@@ -86,7 +86,9 @@ describe('feedbackReceivedMail', () => {
 
   it('names every occasion', () => {
     for (const occasion of FEEDBACK_OCCASIONS) {
-      expect(feedbackReceivedMail({ ...base, occasion }).text).toMatch(/Occasion : \S/)
+      expect(feedbackReceivedMail({ ...base, occasion }).text).toMatch(
+        new RegExp(`Occasion${String.fromCharCode(160)}: \\S`),
+      )
     }
   })
 
