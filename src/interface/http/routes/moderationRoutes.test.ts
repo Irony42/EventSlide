@@ -973,13 +973,10 @@ describe('POST /api/events/:eventSlug/moderation/bulk', () => {
 })
 
 /**
- * These exercise this router alone, which is **not** what the assembled server does on
- * this path: `guestRoutes` registers the same `DELETE` behind `requireGuest`, and
- * `server.ts` mounts it first. `requireGuest` answers 401 and does not call `next()`
- * when there is no `es_guest` cookie, so on the real server a moderator's session-only
- * request is refused by the guest handler and never arrives here. Reported rather than
- * fixed: the shared path needs one handler that picks the actor from whichever
- * principal is present, and `server.ts` is not this module's to edit.
+ * These exercise this router alone. On the assembled server `guestRoutes` registers the
+ * same `DELETE` and is mounted first; its `deferToHostSurface` hands a member's request on
+ * to this handler whatever `es_guest` cookie the browser also holds (HTTP-M-02, tested in
+ * `middleware/authz.test.ts`). The moderation console's "Supprimer" is this route.
  */
 describe('DELETE /api/events/:eventSlug/photos/:photoId', () => {
   it('lets a moderator delete any photo in their event, and the bytes go with it', async () => {

@@ -25,7 +25,9 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   [OPERATING.md](OPERATING.md#mail-to-the-hosts).
 - **Nothing reaches the screen without you.** Every photo waits in a moderation queue
   until you approve it. Two hundred people are watching that screen; that is not a
-  setting to leave to chance.
+  setting to leave to chance. A refused photo stays on the box. Any moderator can delete a
+  photo for good from the console's viewer, file included, after confirming: that is how the
+  disk is freed after a round of test shots.
 - **The wall is meant to be looked at.** One photo at a time, whole and with a slow
   zoom, or one of six other layouts; captions and the sender's name, a join code in the
   corner for whoever arrives late.
