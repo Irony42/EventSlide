@@ -865,6 +865,18 @@ export const fr = {
     shortcutsFavourite: 'F pour mettre en favori.',
     decisionFailed: 'La décision n’a pas pu être enregistrée. Réessayez.',
     undoFailed: 'L’annulation n’a pas pu être enregistrée. Réessayez.',
+    /**
+     * Deleting a photo for good, from the viewer: the way a moderator frees the disk after a test,
+     * or removes what must not stay anywhere. Refusing keeps the file; this does not.
+     */
+    deletePhoto: 'Supprimer',
+    deletePhotoOf: (author: string) => `Supprimer définitivement la photo de ${author}`,
+    confirmDeleteTitle: 'Supprimer cette photo ?',
+    confirmDeleteBody:
+      'Elle disparaît de l’écran, de l’album et du téléphone de son auteur, et son fichier est effacé du serveur. Rien ne la fera revenir. Une copie déjà enregistrée par un invité reste sur son téléphone.',
+    confirmDeleteLabel: 'Supprimer définitivement',
+    deleted: 'Photo supprimée.',
+    deleteFailed: 'La photo n’a pas pu être supprimée. Réessayez.',
     dimensions: (width: number, height: number) => `${width} × ${height} pixels`,
     /**
      * Said out loud rather than left blank. A card with no caption line at all is

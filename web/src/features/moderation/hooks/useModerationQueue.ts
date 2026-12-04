@@ -136,6 +136,12 @@ export interface ModerationQueue extends QueueState {
   undo: () => Promise<void>
   /** Stars or unstars a published photo as a favourite (spec 08); optimistic, put back on failure. */
   toggleHighlight: (photoId: string) => Promise<void>
+  /**
+   * Deletes a photo for good, row and files. **Not optimistic**: nothing takes a deletion back,
+   * so the photo leaves the screen once the server has answered and not before. Resolves
+   * `true` when it is gone (and also when it was already gone), `false` when it is still there.
+   */
+  remove: (photoId: string) => Promise<boolean>
 }
 
 /**
@@ -794,6 +800,52 @@ export const useModerationQueue = (
     [api, slug, text, toast, readsStarted],
   )
 
+  const remove = useCallback(
+    async (photoId: string): Promise<boolean> => {
+      if (slug === undefined) return false
+
+      /** The photo leaves both lists, and the count of what waits if it was waiting. */
+      const drop = (): void => {
+        const next = new Map(serverRef.current)
+        next.delete(photoId)
+        serverRef.current = next
+        // An offer to take back a decision about this photo would act on nothing.
+        if (undoRef.current?.some((entry) => entry.id === photoId) === true) forgetUndo()
+        setState((previous) => {
+          const gone = previous.items.find((item) => item.id === photoId)
+          return {
+            ...previous,
+            items: previous.items.filter((item) => item.id !== photoId),
+            onScreen: previous.onScreen?.filter((item) => item.id !== photoId) ?? null,
+            pendingCount:
+              gone?.status === 'pending'
+                ? Math.max(0, previous.pendingCount - 1)
+                : previous.pendingCount,
+          }
+        })
+      }
+
+      beginBusy()
+      try {
+        await api.deletePhoto(slug, photoId)
+      } catch (cause) {
+        // Another moderator deleted it first, or its guest took it back: what the host asked
+        // for is true, so it is said as done rather than as a failure.
+        if (!(cause instanceof ApiError && cause.code === 'photo.notFound')) {
+          toast.show(failureMessage(cause, text.moderation.deleteFailed, text), { tone: 'danger' })
+          return false
+        }
+      } finally {
+        endBusy()
+        revalidate()
+      }
+      drop()
+      toast.show(text.moderation.deleted, { tone: 'success' })
+      return true
+    },
+    [api, slug, text, toast, forgetUndo, revalidate, beginBusy, endBusy],
+  )
+
   const onSignal = useCallback(
     (signal: StreamSignal) => {
       // Only photo activity can change this queue. A room full of guests tapping
@@ -841,5 +893,6 @@ export const useModerationQueue = (
     decideBulk,
     undo,
     toggleHighlight,
+    remove,
   }
 }

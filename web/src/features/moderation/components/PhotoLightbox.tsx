@@ -34,6 +34,12 @@ export interface PhotoLightboxProps {
   readonly onNext: () => void
   readonly onDecide: (photoId: string, decision: ModerationDecision) => void
   readonly onToggleHighlight?: (photoId: string) => void
+  /**
+   * Asks to delete the photo for good (the page confirms first). Offered whatever the photo's
+   * status: a moderator may delete any photo of their event, and a test photo is often one that
+   * was refused or never decided. Absent: no button.
+   */
+  readonly onDelete?: (photoId: string) => void
 }
 
 export function PhotoLightbox({
@@ -44,6 +50,7 @@ export function PhotoLightbox({
   onNext,
   onDecide,
   onToggleHighlight,
+  onDelete,
 }: PhotoLightboxProps) {
   const t = useTranslations()
   const showing = open && photo !== null
@@ -115,6 +122,16 @@ export function PhotoLightbox({
               onToggle={() => onToggleHighlight(photo.id)}
             />
           ) : null}
+          {onDelete === undefined ? null : (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={t.moderation.deletePhotoOf(authorInName)}
+              onClick={() => onDelete(photo.id)}
+            >
+              {t.moderation.deletePhoto}
+            </Button>
+          )}
         </>
       }
     >
