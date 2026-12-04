@@ -64,6 +64,7 @@ export const randomIdGenerator: IdGenerator = {
   accountTokenId: (): AccountTokenId => asAccountTokenId(randomUUID()),
   signupRequestId: (): string => randomUUID(),
   hostAnnouncementId: (): string => randomUUID(),
+  hostFeedbackId: (): string => randomUUID(),
   challengeId: (): ChallengeId => asChallengeId(randomUUID()),
   announcementId: (): AnnouncementId => asAnnouncementId(randomUUID()),
   channelBindingId: (): ChannelBindingId => asChannelBindingId(randomUUID()),

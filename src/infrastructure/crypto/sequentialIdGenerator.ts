@@ -93,6 +93,7 @@ type Kind =
   | 'accountToken'
   | 'signupRequest'
   | 'hostAnnouncement'
+  | 'hostFeedback'
   | 'challenge'
   | 'announcement'
   | 'channelBinding'
@@ -120,6 +121,7 @@ const PREFIX: Record<Kind, string> = {
   guestHousehold: 'd2000000',
   signupRequest: 'd3000000',
   hostAnnouncement: 'd4000000',
+  hostFeedback: 'd5000000',
 }
 
 export const createSequentialIdGenerator = (): IdGenerator => {
@@ -152,6 +154,7 @@ export const createSequentialIdGenerator = (): IdGenerator => {
     accountTokenId: (): AccountTokenId => asAccountTokenId(next('accountToken')),
     signupRequestId: (): string => next('signupRequest'),
     hostAnnouncementId: (): string => next('hostAnnouncement'),
+    hostFeedbackId: (): string => next('hostFeedback'),
     challengeId: (): ChallengeId => asChallengeId(next('challenge')),
     announcementId: (): AnnouncementId => asAnnouncementId(next('announcement')),
     channelBindingId: (): ChannelBindingId => asChannelBindingId(next('channelBinding')),
