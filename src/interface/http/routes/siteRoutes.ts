@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import { type RequestHandler, Router } from 'express'
 import type { ClientCeilingsInput } from '../../../domain/clients/clientCeilings'
 import {
   asAccountTokenId,
@@ -8,6 +8,7 @@ import {
   asPhotoId,
   asUserId,
 } from '../../../domain/shared/ids'
+import { DomainError } from '../../../domain/shared/errors'
 import { asyncHandler } from '../middleware/asyncHandler'
 import { requireOperator, requireSecondFactor, requireStepUp } from '../middleware/authz'
 import {
@@ -29,12 +30,14 @@ import {
   toSiteClientPageDto,
   toSiteEventPageDto,
 } from '../presenters/siteOverviewPresenter'
+import type { SiteFeedbackListDto, SiteFeedbackStatusPatch } from '../presenters/dto'
+import { toSiteFeedbackDto } from '../presenters/feedbackPresenter'
 import { toSiteSignupPageDto } from '../presenters/signupOperatorPresenter'
 import {
   toSiteAnnouncementListDto,
   toSiteAnnouncementSentDto,
 } from '../presenters/hostAnnouncementPresenter'
-import { sendJson, sendResult, sendResultNoContent } from '../presenters/send'
+import { sendError, sendJson, sendResult, sendResultNoContent } from '../presenters/send'
 import {
   toSiteEventLookupDto,
   toSiteEventStateDto,
@@ -65,6 +68,8 @@ import {
   siteAuditQuery,
   siteClientEventsQuery,
   siteClientsQuery,
+  feedbackIdParams,
+  feedbackStatusBody,
   signupIdParams,
   siteSignupsQuery,
 } from '../schemas/siteSchemas'
@@ -151,6 +156,9 @@ export interface SiteRouteDeps extends Pick<RouteDeps, 'deps'> {
     | 'listSignupsForOperator'
     | 'sendHostAnnouncement'
     | 'listHostAnnouncements'
+    | 'listSiteFeedback'
+    | 'setSiteFeedbackStatus'
+    | 'deleteSiteFeedback'
     | 'approveSignup'
     | 'refuseSignup'
   >
@@ -179,6 +187,16 @@ const ceilingsPatchOf = (body: CeilingsBody): ClientCeilingsInput => ({
 export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
   const router = Router()
   const inviteLimiter = invitationIssueLimiter(deps.config.rateLimits.invitationsPerHour)
+
+  /** The hosts' feedback routes (spec 43) answer `404 feature.unavailable` while `HOST_FEEDBACK` is off. */
+  const feedbackAvailable: RequestHandler = (_req, res, next) => {
+    if (deps.config.hostFeedback) {
+      next()
+      return
+    }
+    res.setHeader('Cache-Control', 'no-store')
+    sendError(res, DomainError.notFound('feature.unavailable'))
+  }
 
   // First, and for every method and every path under the mount point. Nothing may be
   // registered above this line.
@@ -305,6 +323,22 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
 
       res.setHeader('Cache-Control', 'no-store')
       sendJson(res, toSiteAnnouncementListDto(list))
+    }),
+  )
+
+  /**
+   * The hosts' feedback (spec 43), withdrawn traces first and then newest first, at most 200 rows. It is what hosts
+   * chose to tell the operator, so it is read **here and nowhere else**; a trace says no text, no name and no occasion.
+   * `404 feature.unavailable` while `HOST_FEEDBACK` is off.
+   */
+  router.get(
+    '/feedback',
+    feedbackAvailable,
+    asyncHandler(async (_req, res) => {
+      const rows = await usecases.listSiteFeedback()
+
+      res.setHeader('Cache-Control', 'no-store')
+      sendJson<SiteFeedbackListDto>(res, { items: rows.map(toSiteFeedbackDto) })
     }),
   )
 
@@ -928,6 +962,43 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
       sendResult(res, result, (response, sent) =>
         sendJson(response, toSiteAnnouncementSentDto(sent), 202),
       )
+    }),
+  )
+
+  /**
+   * What the operator decided about a feedback: `new`, `published` (only if its author agreed to a publication, else
+   * `409 feedback.notPublishable`) or `set_aside`. A trace cannot be changed (`409 feedback.withdrawn`). One audit
+   * line, with no text.
+   */
+  router.patch(
+    '/feedback/:feedbackId',
+    requireStepUp(deps),
+    feedbackAvailable,
+    asyncHandler(async (req, res) => {
+      const params = feedbackIdParams.parse(req.params)
+      const body: SiteFeedbackStatusPatch = feedbackStatusBody.parse(req.body)
+
+      const result = await usecases.setSiteFeedbackStatus({
+        id: params.feedbackId,
+        status: body.status,
+        operatorId: userOf(req).userId,
+      })
+
+      sendResult(res, result, (response, row) => sendJson(response, toSiteFeedbackDto(row)))
+    }),
+  )
+
+  /** Removes the trace of a published feedback once it is off the site (`409 feedback.notWithdrawn` for anything else). */
+  router.delete(
+    '/feedback/:feedbackId',
+    requireStepUp(deps),
+    feedbackAvailable,
+    asyncHandler(async (req, res) => {
+      const params = feedbackIdParams.parse(req.params)
+
+      const result = await usecases.deleteSiteFeedback({ id: params.feedbackId })
+
+      sendResultNoContent(res, result)
     }),
   )
 

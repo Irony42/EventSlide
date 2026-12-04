@@ -2626,3 +2626,86 @@ export interface PreparationDto {
     readonly expiresAt: string | null
   }
 }
+
+/* ---------------------------------------------------------------------------------------------- */
+/* The hosts feedback (spec 43). Mirrors web/src/lib/api/dto/feedback.ts, which is the wire contract. */
+
+export type FeedbackOccasion =
+  'wedding' | 'birthday' | 'family' | 'friends' | 'company' | 'association' | 'other'
+
+export type FeedbackRating = 1 | 2 | 3 | 4 | 5
+
+export type FeedbackStatus = 'new' | 'published' | 'set_aside' | 'withdrawn'
+
+/** The finished event the account is asked about. */
+export interface FeedbackAskDto {
+  readonly eventSlug: string
+  readonly eventName: string
+  readonly photoCount: number
+  readonly startsAt: string | null
+}
+
+/** The account's own feedback, as its author reads it back. */
+export interface MyFeedbackDto {
+  readonly rating: FeedbackRating
+  readonly text: string
+  readonly publish: boolean
+  readonly signatureName: string | null
+  readonly occasion: FeedbackOccasion | null
+  readonly createdAt: string
+}
+
+/** `GET /api/me/feedback`. */
+export interface MyFeedbackStateDto {
+  readonly enabled: boolean
+  readonly site: string | null
+  readonly ask: FeedbackAskDto | null
+  readonly feedback: MyFeedbackDto | null
+}
+
+/** A row of the operator page. A `withdrawn` row has an empty `text` and no signature or occasion. */
+export interface SiteFeedbackDto {
+  readonly id: string
+  readonly createdAt: string
+  readonly rating: FeedbackRating
+  readonly text: string
+  readonly locale: string
+  readonly publish: boolean
+  readonly signatureName: string | null
+  readonly occasion: FeedbackOccasion | null
+  readonly status: FeedbackStatus
+  readonly clientName: string | null
+  readonly eventName: string | null
+  readonly photoCount: number
+}
+
+/** `POST /api/me/feedback`: the shape the page sends; the schema only checks its shape, the domain each bound. */
+export interface FeedbackSubmission {
+  readonly eventSlug: string
+  readonly rating: FeedbackRating
+  readonly text: string
+  readonly publish: boolean
+  readonly signatureName: string | null
+  readonly occasion: FeedbackOccasion | null
+  readonly locale: string
+}
+
+/** `PUT /api/me/feedback/ask`. */
+export interface FeedbackAskDecision {
+  readonly eventSlug: string
+  readonly choice: 'later' | 'never'
+}
+
+/** `PATCH /api/me/feedback`: the one change an author may make, taking back the publication. */
+export interface FeedbackPatch {
+  readonly publish: false
+}
+
+/** `PATCH /api/site/feedback/:id`. */
+export interface SiteFeedbackStatusPatch {
+  readonly status: 'new' | 'published' | 'set_aside'
+}
+
+export interface SiteFeedbackListDto {
+  readonly items: readonly SiteFeedbackDto[]
+}

@@ -225,3 +225,11 @@ export const approveSignupBody = z.strictObject({ ceilings: ceilingsBody.optiona
 
 /** `POST /api/site/signups/:signupId/refuse`: whether the person is told. Required, no default. */
 export const refuseSignupBody = z.strictObject({ notify: z.boolean() })
+
+/** `/api/site/feedback/:feedbackId`: a feedback named by its id (spec 43). */
+export const feedbackIdParams = z.object({ feedbackId: z.string().min(1).max(64) })
+
+/** `PATCH /api/site/feedback/:feedbackId`: what the operator decided. `withdrawn` is never theirs to set. */
+export const feedbackStatusBody = z.strictObject({
+  status: z.enum(['new', 'published', 'set_aside']),
+})

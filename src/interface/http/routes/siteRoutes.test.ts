@@ -1,6 +1,7 @@
 import type request from 'supertest'
 import { aGuest, aGuestbookEntry, aPhoto } from '../../../application/testing/builders'
 import { describe, expect, it } from 'vitest'
+import { aFeedback } from '../../../application/testing/contracts/hostFeedbackRepositoryContract'
 import { STEP_UP_LIFETIME_MS } from '../../../domain/users/secondFactor'
 import { asUserId } from '../../../domain/shared/ids'
 import { CSRF_HEADER } from '../middleware/csrf'
@@ -51,6 +52,19 @@ const box = async (options: SiteHarnessOptions = {}) => {
   )
   // The signup routes name a confirmed request that waits for a decision.
   await seedSignup(made.site)
+  // The feedback routes name one to decide on and one trace to clear (spec 43).
+  await made.site.repos.hostFeedback.insert(
+    aFeedback({ id: 'feedback-new', userId: asUserId(ID.owner) }),
+  )
+  await made.site.repos.hostFeedback.insert(
+    aFeedback({
+      id: 'feedback-trace',
+      userId: null,
+      status: 'withdrawn',
+      text: '',
+      publish: false,
+    }),
+  )
   return made
 }
 
@@ -139,6 +153,15 @@ const ROUTES: readonly SiteRoute[] = [
     write: true,
   })),
   { method: 'get', path: '/api/site/announcements', success: 200, write: false },
+  { method: 'get', path: '/api/site/feedback', success: 200, write: false },
+  {
+    method: 'patch',
+    path: '/api/site/feedback/feedback-new',
+    body: { status: 'set_aside' },
+    success: 200,
+    write: true,
+  },
+  { method: 'delete', path: '/api/site/feedback/feedback-trace', success: 204, write: true },
   {
     method: 'post',
     path: '/api/site/announcements',
@@ -234,6 +257,7 @@ describe('the table below is the route table', () => {
         .replace(/\/photos\/[0-9a-f-]{36}/, '/photos/:photoId')
         .replace(/\/guestbook-entries\/[0-9a-f-]{36}/, '/guestbook-entries/:entryId')
         .replace(/\/events\/[0-9a-f-]{36}/, '/events/:eventId')
+        .replace(/\/feedback\/feedback-[a-z]+/, '/feedback/:feedbackId')
         .replace(/\?.*$/, '')
       return `${route.method} ${pattern}`
     }).sort()

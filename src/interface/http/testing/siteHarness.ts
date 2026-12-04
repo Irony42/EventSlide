@@ -23,6 +23,12 @@ import { makeInviteToClientAsOperator } from '../../../application/usecases/clie
 import { makeProvisionClientOwner } from '../../../application/usecases/clients/provisionClientOwner'
 import { makeApproveSignup } from '../../../application/usecases/signups/approveSignup'
 import { SqliteHostAnnouncementRepository } from '../../../infrastructure/db/sqliteHostAnnouncementRepository'
+import {
+  makeDeleteSiteFeedback,
+  makeListSiteFeedback,
+  makeSetSiteFeedbackStatus,
+} from '../../../application/usecases/feedback/siteFeedback'
+import { SqliteHostFeedbackRepository } from '../../../infrastructure/db/sqliteHostFeedbackRepository'
 import { makeListHostAnnouncements } from '../../../application/usecases/site/listHostAnnouncements'
 import { makeSendHostAnnouncement } from '../../../application/usecases/site/sendHostAnnouncement'
 import { makeListSignupsForOperator } from '../../../application/usecases/signups/listSignupsForOperator'
@@ -185,6 +191,7 @@ export interface SiteHarness {
     readonly audit: SqliteAuditLog
     readonly guestbook: SqliteGuestbookRepository
     readonly signups: SqliteSignupRepository
+    readonly hostFeedback: SqliteHostFeedbackRepository
   }
   /** Seeds an account and makes it one the stub sign-in knows by its address. */
   addAccount(user: User): Promise<void>
@@ -223,6 +230,7 @@ export const buildSiteHarness = (options: SiteHarnessOptions = {}): SiteHarness 
   const signups = new SqliteSignupRepository(db)
   const media = new InMemoryMediaStore()
   const hostAnnouncements = new SqliteHostAnnouncementRepository(db)
+  const hostFeedback = new SqliteHostFeedbackRepository(db)
   const overview = new SqliteSiteOverview(db)
   const secondFactors = new SqliteSecondFactorRepository(db)
   const acceptance = new SqliteInvitationAcceptance(db)
@@ -271,6 +279,8 @@ export const buildSiteHarness = (options: SiteHarnessOptions = {}): SiteHarness 
     clock,
     config: {
       siteAdmin: options.siteAdmin ?? true,
+      // On: the operator's feedback page is part of the namespace this suite is about (spec 43).
+      hostFeedback: true,
       secondFactor: { available: secondFactorRequired, requiredForOperators: secondFactorRequired },
       ...options.config,
     },
@@ -294,6 +304,9 @@ export const buildSiteHarness = (options: SiteHarnessOptions = {}): SiteHarness 
         mailer,
       }),
       listHostAnnouncements: makeListHostAnnouncements({ announcements: hostAnnouncements }),
+      listSiteFeedback: makeListSiteFeedback({ feedback: hostFeedback }),
+      setSiteFeedbackStatus: makeSetSiteFeedbackStatus({ feedback: hostFeedback, audit, clock }),
+      deleteSiteFeedback: makeDeleteSiteFeedback({ feedback: hostFeedback, clock }),
       refuseSignup: makeRefuseSignup({
         signups,
         mailer,
@@ -459,7 +472,7 @@ export const buildSiteHarness = (options: SiteHarnessOptions = {}): SiteHarness 
     mailer: recorder,
     reveal: () => revealDatabase(db),
     sessions,
-    repos: { clients, events, memberships, tokens, users, audit, guestbook, signups },
+    repos: { clients, events, memberships, tokens, users, audit, guestbook, signups, hostFeedback },
     addAccount,
     recognise,
     signIn: (address) => signedInAs(harness.app, address),

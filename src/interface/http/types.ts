@@ -163,6 +163,8 @@ export interface HttpConfig {
    * account's "E-mails" switches mean anything on this box.
    */
   readonly hostMailNotices: boolean
+  /** `HOST_FEEDBACK=on` (spec 43, ADR 0025): off, every route of the hosts' feedback but `GET /api/me/feedback` answers `404 feature.unavailable`. */
+  readonly hostFeedback: boolean
   /**
    * How a new event gets its address (P4-09 / D-14): `custom` is `ALLOW_CUSTOM_SLUGS`, `suffix` is
    * `EVENT_SLUG_SUFFIX`. Read by one place, `/api/about`, which publishes them as `features.customSlugs`
