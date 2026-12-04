@@ -382,3 +382,20 @@ describe('DELETE /api/me/feedback', () => {
     expect(response.status).toBe(404)
   })
 })
+
+describe('every route of /api/me/feedback', () => {
+  it.each([
+    ['get', URL, undefined],
+    ['post', URL, SUBMISSION],
+    ['put', `${URL}/ask`, { eventSlug: 'camille-et-sacha', choice: 'later' }],
+    ['patch', URL, { publish: false }],
+    ['delete', URL, undefined],
+  ] as const)('answers 401 to a visitor: %s %s', async (method, path, body) => {
+    const world = buildWorld()
+
+    const response = await request(world.app)[method](path).send(body)
+
+    expect(response.status).toBe(401)
+    expect(world.feedback.all()).toEqual([])
+  })
+})
