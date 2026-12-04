@@ -81,15 +81,17 @@ describe('confirmSignup, mode open', () => {
     expect(await confirmed(scene)).toMatchObject({ ok: true, value: { next: 'mail' } })
   })
 
-  it('adds 5 GB for each client that has an event not yet purged', async () => {
-    const scene = buildSignupScene({ mode: 'open' })
-    scene.clients.seed(aClient({ id: 'c-1' }), aClient({ id: 'c-2' }))
-    scene.clients.linkEvent(asEventId('e-1'), asClientId('c-1'))
-    scene.clients.linkEvent(asEventId('e-2'), asClientId('c-2'))
-    // 1 GB + 5 GB x (2 clients + the newcomer) = 16 GB
-    scene.disk.set(MEDIA_DISK_PATH, 15_999_999_999)
-
+  it('adds 5 GB for each client of the headroom', async () => {
+    const scene = buildSignupScene({ mode: 'open', diskHeadroomClients: 4 })
+    // 1 GB + 5 GB x 4 = 21 GB
+    scene.disk.set(MEDIA_DISK_PATH, 20_999_999_999)
     expect(await confirmed(scene)).toMatchObject({ ok: true, value: { next: 'held' } })
+  })
+
+  it('opens at exactly the minimum plus the headroom', async () => {
+    const scene = buildSignupScene({ mode: 'open', diskHeadroomClients: 4 })
+    scene.disk.set(MEDIA_DISK_PATH, 21_000_000_000)
+    expect(await confirmed(scene)).toMatchObject({ ok: true, value: { next: 'mail' } })
   })
 
   it('holds the request when the free space cannot be read', async () => {
@@ -150,19 +152,11 @@ describe('confirmSignup, mode open', () => {
   })
 })
 
-describe('confirmSignup, mode open: the per-client room is reserved on the media disk only', () => {
+describe('confirmSignup, mode open: the headroom is kept on the media disk only', () => {
   it('opens the account on a box whose database sits on a small disk of its own (the hosted box, 30/11)', async () => {
-    const scene = buildSignupScene({ mode: 'open' })
-    scene.clients.seed(
-      aClient({ id: 'c-1' }),
-      aClient({ id: 'c-2' }),
-      aClient({ id: 'c-3', createdAt: scene.clock.now() }),
-      aClient({ id: 'c-4', createdAt: scene.clock.now() }),
-    )
-    scene.clients.linkEvent(asEventId('e-1'), asClientId('c-1'))
-    scene.clients.linkEvent(asEventId('e-2'), asClientId('c-2'))
-    // media: 1 GB + 5 GB x (4 clients + the newcomer) = 26 GB, and 52 GB are free;
-    // database: 10.4 GB free, far above the 1 GB minimum, far below 26 GB.
+    const scene = buildSignupScene({ mode: 'open', diskHeadroomClients: 4 })
+    // media: 1 GB + 5 GB x 4 = 21 GB, and 52 GB are free;
+    // database: 10.4 GB free, far above the 1 GB minimum, far below 21 GB.
     scene.disk.set(MEDIA_DISK_PATH, 52_102_942_720)
     scene.disk.set(DATABASE_DISK_PATH, 10_441_048_064)
 

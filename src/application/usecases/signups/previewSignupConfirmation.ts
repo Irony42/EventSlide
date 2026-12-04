@@ -67,7 +67,7 @@ export const makePreviewSignupConfirmation =
     const now = clock.now()
     const peek = await signups.peekConfirmation(secrets.digestOf(token), now)
     if (peek === null) return err(DomainError.notFound(SIGNUP_CONFIRMATION_NOT_FOUND))
-    const diskGuardPassed = mode === 'open' && peek.state === 'usable' && (await diskGuard(now))
+    const diskGuardPassed = mode === 'open' && peek.state === 'usable' && (await diskGuard())
     return ok({
       state: peek.state,
       maskedEmail: maskEmailAddress(peek.email),

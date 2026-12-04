@@ -1,56 +1,54 @@
 import { describe, expect, it } from 'vitest'
 import {
+  SIGNUP_DISK_HEADROOM_CLIENTS_DEFAULT,
   SIGNUP_DISK_PER_CLIENT_BYTES,
-  SIGNUP_FRESH_CLIENT_DAYS,
   signupDiskAllowsOpening,
   signupDiskThreshold,
-  signupFreshClientsSince,
 } from './signupDiskGuard'
 
+const GB = 1_000_000_000
+
 describe('signupDiskThreshold', () => {
-  it('is the minimum free plus 5 GB for the newcomer on an empty box', () => {
-    expect(signupDiskThreshold({ minFreeDiskBytes: 1_000, clientsReservingRoom: 0 })).toBe(
+  it('is the minimum free plus 5 GB for each client of the headroom', () => {
+    expect(signupDiskThreshold({ minFreeDiskBytes: 1_000, headroomClients: 1 })).toBe(
       1_000 + 5_000_000_000,
     )
-  })
-
-  it('adds 5 GB for each client that has an event not yet purged', () => {
-    expect(signupDiskThreshold({ minFreeDiskBytes: 1_000, clientsReservingRoom: 3 })).toBe(
+    expect(signupDiskThreshold({ minFreeDiskBytes: 1_000, headroomClients: 4 })).toBe(
       1_000 + 4 * SIGNUP_DISK_PER_CLIENT_BYTES,
     )
   })
 
-  it('is exactly 5 GB per client, as docs/costs.md says', () => {
-    expect(SIGNUP_DISK_PER_CLIENT_BYTES).toBe(5_000_000_000)
+  it('is 23 GB on the hosted box: 3 GB minimum plus 4 clients of 5 GB', () => {
+    expect(
+      signupDiskThreshold({
+        minFreeDiskBytes: 3 * GB,
+        headroomClients: SIGNUP_DISK_HEADROOM_CLIENTS_DEFAULT,
+      }),
+    ).toBe(23 * GB)
   })
-})
 
-describe('signupFreshClientsSince', () => {
-  it('is 30 days before now', () => {
-    expect(signupFreshClientsSince(new Date('2026-12-31T12:00:00.000Z')).toISOString()).toBe(
-      '2026-12-01T12:00:00.000Z',
-    )
-    expect(SIGNUP_FRESH_CLIENT_DAYS).toBe(30)
+  it('is exactly 5 GB per client and 4 clients by default, as docs/costs.md says', () => {
+    expect(SIGNUP_DISK_PER_CLIENT_BYTES).toBe(5_000_000_000)
+    expect(SIGNUP_DISK_HEADROOM_CLIENTS_DEFAULT).toBe(4)
   })
 })
 
 describe('signupDiskAllowsOpening', () => {
-  const GB = 1_000_000_000
-  const base = { minFreeDiskBytes: 3 * GB, clientsReservingRoom: 4 }
+  const base = { minFreeDiskBytes: 3 * GB, headroomClients: 4 }
 
-  it('reserves the per-client room on the media disk only: a small database disk still opens', () => {
-    // 3 GB + 5 GB x 5 = 28 GB on the media disk; 3 GB on the database's
+  it('opens on the hosted box of 04/12, whatever its client count: 51.85 GB free of media', () => {
+    // 3 GB + 5 GB x 4 = 23 GB on the media disk; 3 GB on the database's
     expect(
-      signupDiskAllowsOpening({ ...base, mediaFreeBytes: 52 * GB, otherFreeBytes: [10.4 * GB] }),
+      signupDiskAllowsOpening({ ...base, mediaFreeBytes: 51.85 * GB, otherFreeBytes: [10.4 * GB] }),
     ).toBe(true)
   })
 
   it('holds when the media disk is under the threshold, even one byte', () => {
     expect(
-      signupDiskAllowsOpening({ ...base, mediaFreeBytes: 28 * GB - 1, otherFreeBytes: [50 * GB] }),
+      signupDiskAllowsOpening({ ...base, mediaFreeBytes: 23 * GB - 1, otherFreeBytes: [50 * GB] }),
     ).toBe(false)
     expect(
-      signupDiskAllowsOpening({ ...base, mediaFreeBytes: 28 * GB, otherFreeBytes: [50 * GB] }),
+      signupDiskAllowsOpening({ ...base, mediaFreeBytes: 23 * GB, otherFreeBytes: [50 * GB] }),
     ).toBe(true)
   })
 
@@ -73,11 +71,11 @@ describe('signupDiskAllowsOpening', () => {
   })
 
   it('lets the media disk decide alone when there is no other disk', () => {
-    expect(signupDiskAllowsOpening({ ...base, mediaFreeBytes: 28 * GB, otherFreeBytes: [] })).toBe(
+    expect(signupDiskAllowsOpening({ ...base, mediaFreeBytes: 23 * GB, otherFreeBytes: [] })).toBe(
       true,
     )
     expect(
-      signupDiskAllowsOpening({ ...base, mediaFreeBytes: 28 * GB - 1, otherFreeBytes: [] }),
+      signupDiskAllowsOpening({ ...base, mediaFreeBytes: 23 * GB - 1, otherFreeBytes: [] }),
     ).toBe(false)
   })
 })
