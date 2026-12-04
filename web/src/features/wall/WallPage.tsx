@@ -430,9 +430,11 @@ export function WallPage() {
     announcementLayers.band !== null,
     remote.qrHidden,
   )
-  // A corner card in front of the carton would cover it at 720p (review of 03/12): it steps aside for
-  // the carton's few seconds, and the carton carries the code itself.
-  const cornerCardShown = showsCorner && invitation !== null && shownCarton === null
+  // A corner card in front of a full-frame card would cover it at 720p (review of 03/12): it steps aside
+  // for the few seconds a guestbook message or a mission carton is up.
+  const guestbookCardUp = guestbookMessage !== null && items.length > 0
+  const cornerCardShown =
+    showsCorner && invitation !== null && shownCarton === null && !guestbookCardUp
   // Decision 11-4: while the banner is up the counter is hidden and the new-photo signal is held
   // (its arrivals wait in the reserve and are announced together afterwards).
   const { hold: holdSignal } = newPhotoSignal
@@ -749,9 +751,7 @@ export function WallPage() {
         }
       />
 
-      {guestbookMessage !== null && items.length > 0 ? (
-        <WallMessage message={guestbookMessage} />
-      ) : null}
+      {guestbookCardUp ? <WallMessage message={guestbookMessage} /> : null}
       {shownCarton !== null ? (
         <WallMissionCarton carton={shownCarton} code={invitation?.code ?? null} />
       ) : null}
