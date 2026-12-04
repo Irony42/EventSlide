@@ -6,7 +6,7 @@ import { withFrenchFirst } from '../shared/frenchFirst'
 
 /**
  * The mail that tells a host what the operator did on their account or event (spec 32, A4): a photograph, a guestbook message or
- * an event taken down, a client suspended, resumed or put on the way out.
+ * an event taken down, a client suspended, resumed, put on the way out or erased at once.
  *
  * - **The event's name only** (or the space's, for an act on a client): never a guest's name, never the content that was removed,
  *   never an address of the photograph. "A photograph of the event X", nothing more.
@@ -27,6 +27,7 @@ export const TAKEDOWN_KINDS = [
   'clientSuspended',
   'clientResumed',
   'clientOffboarded',
+  'clientErased',
 ] as const
 
 export type TakedownKind = (typeof TAKEDOWN_KINDS)[number]
@@ -39,6 +40,8 @@ interface Words {
   readonly suspended: (name: string) => string
   readonly resumed: (name: string) => string
   readonly offboarded: (name: string) => string
+  /** The client and everything it held deleted at once (`eraseClient`): no window, nothing to export. */
+  readonly erased: (name: string) => string
   /** The short subject of each kind: a name is host-written and long, the sentence is not a subject. */
   readonly subject: Readonly<Record<TakedownKind, (name: string) => string>>
   readonly on: (date: string) => string
@@ -59,6 +62,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
       clientSuspended: (n) => `L’espace «${NBSP}${n}${NBSP}» est suspendu`,
       clientResumed: (n) => `L’espace «${NBSP}${n}${NBSP}» est rétabli`,
       clientOffboarded: (n) => `L’espace «${NBSP}${n}${NBSP}» est clos`,
+      clientErased: (n) => `L’espace «${NBSP}${n}${NBSP}» a été supprimé`,
     },
     greeting: 'Bonjour,',
     photo: (name) =>
@@ -73,6 +77,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
       `La suspension de l’espace «${NBSP}${name}${NBSP}» a été levée${NBSP}: tout fonctionne de nouveau.`,
     offboarded: (name) =>
       `L’espace «${NBSP}${name}${NBSP}» est clos par l’opérateur de ce serveur${NBSP}: vos évènements en cours sont terminés.`,
+    erased: (name) =>
+      `L’espace «${NBSP}${name}${NBSP}» a été supprimé définitivement par l’opérateur de ce serveur, avec tout ce qu’il contenait${NBSP}: vos évènements, leurs photos et leurs messages, et votre compte. Rien ne peut être récupéré.`,
     on: (date) => `Le ${date}.`,
     purgeOn: (date) =>
       `Vos albums seront supprimés le ${date}. Téléchargez ce que vous voulez garder avant cette date.`,
@@ -88,6 +94,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
       clientSuspended: (n) => `The space "${n}" is suspended`,
       clientResumed: (n) => `The space "${n}" is restored`,
       clientOffboarded: (n) => `The space "${n}" is closed`,
+      clientErased: (n) => `The space "${n}" was deleted`,
     },
     greeting: 'Hello,',
     photo: (name) => `A photo of the event "${name}" was removed by this server's operator.`,
@@ -100,6 +107,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     resumed: (name) => `The suspension of the space "${name}" was lifted: everything works again.`,
     offboarded: (name) =>
       `The space "${name}" was closed by this server's operator: your running events are over.`,
+    erased: (name) =>
+      `The space "${name}" was permanently deleted by this server's operator, with everything it held: your events, their photos and messages, and your account. Nothing can be recovered.`,
     on: (date) => `On ${date}.`,
     purgeOn: (date) =>
       `Your albums will be deleted on ${date}. Download what you want to keep before then.`,
@@ -115,6 +124,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
       clientSuspended: (n) => `Der Bereich „${n}“ ist gesperrt`,
       clientResumed: (n) => `Der Bereich „${n}“ ist wieder freigegeben`,
       clientOffboarded: (n) => `Der Bereich „${n}“ ist beendet`,
+      clientErased: (n) => `Der Bereich „${n}“ wurde gelöscht`,
     },
     greeting: 'Guten Tag,',
     photo: (name) =>
@@ -129,6 +139,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
       `Die Sperre des Bereichs „${name}“ wurde aufgehoben: alles funktioniert wieder.`,
     offboarded: (name) =>
       `Der Bereich „${name}“ wurde vom Betreiber dieses Servers beendet: Ihre laufenden Veranstaltungen sind abgeschlossen.`,
+    erased: (name) =>
+      `Der Bereich „${name}“ wurde vom Betreiber dieses Servers endgültig gelöscht, mit allem, was er enthielt: Ihre Veranstaltungen, deren Fotos und Nachrichten sowie Ihr Konto. Nichts kann wiederhergestellt werden.`,
     on: (date) => `Am ${date}.`,
     purgeOn: (date) =>
       `Ihre Alben werden am ${date} gelöscht. Laden Sie vorher herunter, was Sie behalten möchten.`,
@@ -145,6 +157,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
       clientSuspended: (n) => `El espacio «${n}» está suspendido`,
       clientResumed: (n) => `El espacio «${n}» se ha restablecido`,
       clientOffboarded: (n) => `El espacio «${n}» está cerrado`,
+      clientErased: (n) => `El espacio «${n}» ha sido eliminado`,
     },
     greeting: 'Hola,',
     photo: (name) => `El operador de este servidor ha retirado una foto del evento «${name}».`,
@@ -158,6 +171,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
       `Se ha levantado la suspensión del espacio «${name}»: todo funciona de nuevo.`,
     offboarded: (name) =>
       `El operador de este servidor ha cerrado el espacio «${name}»: sus eventos en curso han terminado.`,
+    erased: (name) =>
+      `El operador de este servidor ha eliminado definitivamente el espacio «${name}» con todo lo que contenía: sus eventos, sus fotos y mensajes, y su cuenta. No se puede recuperar nada.`,
     on: (date) => `El ${date}.`,
     purgeOn: (date) =>
       `Sus álbumes se eliminarán el ${date}. Descargue lo que quiera conservar antes de esa fecha.`,
@@ -173,6 +188,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
       clientSuspended: (n) => `Lo spazio «${n}» è sospeso`,
       clientResumed: (n) => `Lo spazio «${n}» è ripristinato`,
       clientOffboarded: (n) => `Lo spazio «${n}» è chiuso`,
+      clientErased: (n) => `Lo spazio «${n}» è stato eliminato`,
     },
     greeting: 'Buongiorno,',
     photo: (name) => `L’operatore di questo server ha rimosso una foto dell’evento «${name}».`,
@@ -186,6 +202,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
       `La sospensione dello spazio «${name}» è stata revocata: tutto funziona di nuovo.`,
     offboarded: (name) =>
       `L’operatore di questo server ha chiuso lo spazio «${name}»: i suoi eventi in corso sono terminati.`,
+    erased: (name) =>
+      `L’operatore di questo server ha eliminato definitivamente lo spazio «${name}» con tutto ciò che conteneva: i suoi eventi, le loro foto e i loro messaggi, e il suo account. Non si può recuperare nulla.`,
     on: (date) => `Il ${date}.`,
     purgeOn: (date) =>
       `I suoi album verranno eliminati il ${date}. Scarichi ciò che vuole conservare prima di quella data.`,
@@ -201,6 +219,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
       clientSuspended: (n) => `De omgeving “${n}” is opgeschort`,
       clientResumed: (n) => `De omgeving “${n}” is hersteld`,
       clientOffboarded: (n) => `De omgeving “${n}” is gesloten`,
+      clientErased: (n) => `De omgeving “${n}” is verwijderd`,
     },
     greeting: 'Hallo,',
     photo: (name) =>
@@ -214,6 +233,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     resumed: (name) => `De opschorting van de omgeving “${name}” is opgeheven: alles werkt weer.`,
     offboarded: (name) =>
       `De omgeving “${name}” is gesloten door de beheerder van deze server: je lopende evenementen zijn afgelopen.`,
+    erased: (name) =>
+      `De omgeving “${name}” is definitief verwijderd door de beheerder van deze server, met alles wat erin stond: je evenementen, hun foto’s en berichten, en je account. Er kan niets worden teruggehaald.`,
     on: (date) => `Op ${date}.`,
     purgeOn: (date) =>
       `Je albums worden op ${date} verwijderd. Download vóór die datum wat je wilt bewaren.`,
@@ -230,6 +251,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
       clientSuspended: (n) => `O espaço “${n}” está suspenso`,
       clientResumed: (n) => `O espaço “${n}” foi restabelecido`,
       clientOffboarded: (n) => `O espaço “${n}” foi encerrado`,
+      clientErased: (n) => `O espaço “${n}” foi excluído`,
     },
     greeting: 'Olá,',
     photo: (name) => `Uma foto do evento “${name}” foi removida pelo operador deste servidor.`,
@@ -242,6 +264,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     resumed: (name) => `A suspensão do espaço “${name}” foi encerrada: tudo funciona de novo.`,
     offboarded: (name) =>
       `O espaço “${name}” foi encerrado pelo operador deste servidor: seus eventos em andamento terminaram.`,
+    erased: (name) =>
+      `O espaço “${name}” foi excluído definitivamente pelo operador deste servidor, com tudo o que continha: seus eventos, suas fotos e mensagens, e sua conta. Nada pode ser recuperado.`,
     on: (date) => `Em ${date}.`,
     purgeOn: (date) =>
       `Seus álbuns serão excluídos em ${date}. Baixe o que você quiser guardar antes dessa data.`,
@@ -296,12 +320,15 @@ export const takedownMail = ({
     clientSuspended: words.suspended,
     clientResumed: words.resumed,
     clientOffboarded: words.offboarded,
+    clientErased: words.erased,
   }[kind](label)
   const lines = [sentence, words.on(dayIn(locale, at))]
   if (kind === 'clientOffboarded' && purgeAt !== null)
     lines.push(words.purgeOn(dayIn(locale, purgeAt)))
   if (reason !== null) lines.push(`${words.reason} ${reason}`)
-  if (kind !== 'clientResumed') {
+  // Nothing to contest on good news, and nothing left to contest about once everything is gone: a reply still reaches the
+  // operator when their address is configured (`replyTo`).
+  if (kind !== 'clientResumed' && kind !== 'clientErased') {
     lines.push(replyTo === null ? words.contestByWriting : words.contestByReply)
   }
   const mail: OutgoingMail = {

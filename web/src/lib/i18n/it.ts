@@ -2959,6 +2959,7 @@ export const it: UiText = {
       'account.disabled': 'Account disattivato.',
       'client.offboarded': 'Fine dell’incarico avviata.',
       'client.finalized': 'Cliente eliminato alla fine del suo incarico.',
+      'client.erased': 'Cliente eliminato definitivamente dall’operatore, senza preavviso.',
       'account.enabled': 'Account riattivato.',
       'account.deleted': 'Account eliminato.',
       'account.termsAccepted': 'Condizioni d’uso accettate.',

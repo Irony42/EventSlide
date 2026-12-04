@@ -2905,6 +2905,7 @@ export const en: UiText = {
       'account.disabled': 'Account switched off.',
       'client.offboarded': 'End of engagement started.',
       'client.finalized': 'Client deleted at the end of its engagement.',
+      'client.erased': 'Client erased at once by the operator.',
       'account.enabled': 'Account switched on.',
       'account.deleted': 'Account deleted.',
       'account.termsAccepted': 'Terms of use accepted.',

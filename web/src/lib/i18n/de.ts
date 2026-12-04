@@ -3015,6 +3015,7 @@ export const de: UiText = {
       'account.disabled': 'Konto deaktiviert.',
       'client.offboarded': 'Ende der Zusammenarbeit eingeleitet.',
       'client.finalized': 'Kunde nach dem Ende der Zusammenarbeit gelöscht.',
+      'client.erased': 'Kunde vom Betreiber sofort endgültig gelöscht.',
       'account.enabled': 'Konto reaktiviert.',
       'account.deleted': 'Konto gelöscht.',
       'account.termsAccepted': 'Nutzungsbedingungen akzeptiert.',

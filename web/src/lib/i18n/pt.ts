@@ -2814,6 +2814,7 @@ export const pt: UiText = {
       'account.disabled': 'Conta desativada.',
       'client.offboarded': 'Encerramento do contrato iniciado.',
       'client.finalized': 'Cliente excluído ao fim do encerramento do contrato.',
+      'client.erased': 'Cliente excluído definitivamente pelo operador, sem prazo.',
       'account.enabled': 'Conta reativada.',
       'account.deleted': 'Conta excluída.',
       'account.termsAccepted': 'Termos de uso aceitos.',

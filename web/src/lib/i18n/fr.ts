@@ -3664,6 +3664,7 @@ export const fr = {
       'account.disabled': 'Compte désactivé.',
       'client.offboarded': 'Fin d’engagement lancée.',
       'client.finalized': 'Client supprimé à l’issue de la fin d’engagement.',
+      'client.erased': 'Client supprimé définitivement par l’opérateur, sans délai.',
       'account.enabled': 'Compte réactivé.',
       'account.deleted': 'Compte supprimé.',
       'account.termsAccepted': 'Conditions d’utilisation acceptées.',

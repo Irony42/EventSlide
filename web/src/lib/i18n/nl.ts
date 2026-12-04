@@ -2881,6 +2881,7 @@ export const nl: UiText = {
       'account.disabled': 'Account uitgeschakeld.',
       'client.offboarded': 'Beëindiging gestart.',
       'client.finalized': 'Klant verwijderd na afloop van de beëindiging.',
+      'client.erased': 'Klant direct definitief verwijderd door de beheerder.',
       'account.enabled': 'Account weer ingeschakeld.',
       'account.deleted': 'Account verwijderd.',
       'account.termsAccepted': 'Gebruiksvoorwaarden geaccepteerd.',
