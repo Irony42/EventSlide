@@ -82,7 +82,7 @@ export const seedPlaylist = async (
 
   let expected = 3
   if (options.withClip === true) {
-    await surfaces.guest.getByTestId('clip-input').setInputFiles(await aClip(`${slug}-clip`, 3))
+    await surfaces.guest.getByTestId('photo-input').setInputFiles(await aClip(`${slug}-clip`, 3))
     await surfaces.guest.getByRole('button', { name: fr.upload.clipSend }).click()
     await expect(surfaces.guest.getByTestId('clip-state')).toHaveAttribute('data-stage', 'done')
     expected = 4

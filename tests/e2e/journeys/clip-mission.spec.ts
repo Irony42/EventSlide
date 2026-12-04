@@ -40,7 +40,7 @@ test('a clip stays on the mission selected when it was picked, and counts for it
   await passPrivacyNotice(guest)
 
   await guest.getByRole('button', { name: 'un selfie avec les mariés' }).click()
-  await guest.getByTestId('clip-input').setInputFiles(await aClip('mission-clip', 3))
+  await guest.getByTestId('photo-input').setInputFiles(await aClip('mission-clip', 3))
   // Selected after the pick: this must not move the clip.
   await guest.getByRole('button', { name: 'la piste de danse' }).click()
   await guest.getByRole('button', { name: fr.upload.clipSend }).click()
