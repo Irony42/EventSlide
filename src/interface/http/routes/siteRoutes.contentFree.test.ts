@@ -289,6 +289,13 @@ const CALLS: readonly Call[] = [
   },
   { name: 'get /api/site/signups', method: 'get', path: '/api/site/signups?status=approved' },
   { name: 'get /api/site/signups', method: 'get', path: '/api/site/signups?status=refused' },
+  // The empty client, erased last of the writes, so every call above still finds what it names.
+  {
+    name: 'post /api/site/clients/:clientId/erase',
+    method: 'post',
+    path: `/api/site/clients/${ID.clientEmpty}/erase`,
+    body: { notifyHost: false },
+  },
   // The log last, so it holds what every call above wrote.
   { name: 'get /api/site/audit', method: 'get', path: '/api/site/audit?limit=200' },
   {
@@ -381,6 +388,11 @@ const REFUSED: readonly Call[] = [
     name: 'delete /api/site/accounts/:userId',
     method: 'delete',
     path: '/api/site/accounts/99999999-9999-4999-8999-999999999999',
+  },
+  {
+    name: 'post /api/site/clients/:clientId/erase',
+    method: 'post',
+    path: '/api/site/clients/99999999-9999-4999-8999-999999999999/erase',
   },
 ]
 
@@ -529,6 +541,8 @@ const KEYS = new Set([
   'graceDays',
   'closed',
   'archived',
+  // `client.erased`: how many events went, a number.
+  'events',
   'invitation',
   'delivery',
   'expiresAt',
