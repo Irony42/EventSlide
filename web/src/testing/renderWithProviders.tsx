@@ -1149,6 +1149,7 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   siteRenameClient: vi.fn(async () => undefined),
   siteSetCeilings: vi.fn(async () => ({ ceilings: noCeilings(), eventsCreatedInPeriod: 0 })),
   siteOffboardClient: vi.fn(async () => undefined),
+  siteEraseClient: vi.fn(async () => undefined),
   siteDisableAccount: vi.fn(async () => undefined),
   siteEnableAccount: vi.fn(async () => undefined),
   siteDeleteAccount: vi.fn(async () => undefined),

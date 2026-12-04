@@ -144,6 +144,7 @@ const usecasesFor = (
     setEventPurgeHold: notWired,
     resumeClient: notWired,
     offboardClient: notWired,
+    eraseClient: notWired,
     disableAccount: notWired,
     enableAccount: notWired,
     deleteAccount: notWired,

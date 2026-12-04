@@ -671,6 +671,22 @@ export const signupRepositoryContract = (
         })
       })
 
+      it('erases the requests that opened a client, and only those', async () => {
+        const mine = await toPending('a@example.test')
+        const other = await toPending('b@example.test')
+        const undecided = await toPending('c@example.test')
+        await repo.claim(mine, at(HOUR))
+        await repo.claim(other, at(HOUR))
+        await repo.finalize(mine, finalization())
+        await repo.finalize(other, { ...finalization(), clientId: asClientId('client-2') })
+
+        expect(await repo.eraseForClient(asClientId('client-1'))).toBe(1)
+        expect(await repo.findById(mine)).toBeNull()
+        expect(await status(other)).toBe('approved')
+        expect(await status(undecided)).toBe('pending')
+        expect(await repo.eraseForClient(asClientId('client-1'))).toBe(0)
+      })
+
       it('lets the system finalize, with no operator', async () => {
         const id = await toPending()
         await repo.claim(id, at(HOUR))

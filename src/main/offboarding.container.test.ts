@@ -1,4 +1,5 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import request from '../interface/http/testing/request'
@@ -400,5 +401,36 @@ describe('offboarding a client, through the real composition root', () => {
 
       expect(response.status).toBe(404)
     })
+  })
+})
+
+describe('erasing a client at once, through the real composition root', () => {
+  it('deletes its events and their files on disk, the accounts that were only its own and the client, over the wire', async () => {
+    const s = await scene()
+    const ids = s.booted.db
+      .prepare<[string], { readonly id: string }>('SELECT id FROM events WHERE client_id = ?')
+      .all(CLIENT)
+      .map((row) => row.id)
+    expect(ids).toHaveLength(2)
+    for (const id of ids) {
+      await mkdir(join(workDir ?? '', 'media', id, 'display'), { recursive: true })
+      await writeFile(join(workDir ?? '', 'media', id, 'display', 'photo.jpg'), 'x')
+    }
+
+    const response = await s.operator.post(`/api/site/clients/${CLIENT}/erase`, {
+      notifyHost: false,
+    })
+
+    expect(response.status).toBe(204)
+    expect(s.statuses()).toEqual([])
+    for (const id of ids) expect(existsSync(join(workDir ?? '', 'media', id))).toBe(false)
+    expect(s.clientExists(CLIENT)).toBe(false)
+    expect(s.clientExists(OTHER)).toBe(true)
+    expect(s.accountExists(OWNER)).toBe(false)
+    expect(s.accountExists(MEMBER)).toBe(false)
+    expect(s.accountExists(SHARED)).toBe(true)
+    expect(s.memberOf(OTHER, SHARED)).toBe(true)
+    // The operator owned the two events and sat in the client: it is never deleted.
+    expect(s.accountExists(s.operatorId)).toBe(true)
   })
 })

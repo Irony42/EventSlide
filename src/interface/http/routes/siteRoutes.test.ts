@@ -155,6 +155,13 @@ const ROUTES: readonly SiteRoute[] = [
   },
   {
     method: 'post',
+    path: `/api/site/clients/${ID.clientEmpty}/erase`,
+    body: { notifyHost: false },
+    success: 204,
+    write: true,
+  },
+  {
+    method: 'post',
     path: `/api/site/clients/${ID.clientEmpty}/invitations`,
     body: { email: NEWCOMER, role: 'owner' },
     success: 201,

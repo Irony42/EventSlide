@@ -157,4 +157,10 @@ export interface SignupRepository {
 
   /** Expires and erases what the retention rules say is due, and releases stale claims (`signupSweepAction`). */
   sweep(now: Date): Promise<SignupSweepResult>
+
+  /**
+   * Erases the requests that opened this client (`eraseClient`): they hold the address, the space's name and the note,
+   * which would otherwise outlive the client until the sweep's 60 days. Answers how many went.
+   */
+  eraseForClient(clientId: ClientId): Promise<number>
 }

@@ -62,6 +62,18 @@ describe('takedownMail (A4)', () => {
     expect(mail('clientSuspended').text).toContain('contester')
   })
 
+  it('says a space was erased with everything it held, and offers nothing to contest', () => {
+    const erased = mail('clientErased', { replyTo: CONTACT })
+
+    expect(erased.subject).toBe(`L’espace «${NBSP}Camille et Sacha${NBSP}» a été supprimé`)
+    expect(erased.text).toContain('a été supprimé définitivement par l’opérateur de ce serveur')
+    expect(erased.text).toContain('Rien ne peut être récupéré.')
+    expect(erased.text).toContain('Le 27 novembre 2026.')
+    expect(erased.text).not.toContain('contester')
+    // A reply still reaches the operator.
+    expect(erased.replyTo).toEqual(CONTACT)
+  })
+
   it('names the day the albums go when a space is closed, and only then', () => {
     const closed = mail('clientOffboarded', { purgeAt: new Date('2027-01-10T08:00:00.000Z') })
     expect(closed.text).toContain('Vos albums seront supprimés le 10 janvier 2027.')

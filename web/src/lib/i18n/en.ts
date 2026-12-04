@@ -402,6 +402,10 @@ export const en: UiText = {
       'This account is the only owner of a client that still has members or events: add an owner, or end the client’s engagement.',
     'client.graceInvalid': 'This grace period is not accepted. Give a whole number of days.',
     'client.offboarding': 'This client’s engagement is ending: its suspension cannot be lifted.',
+    'client.purgeHeld':
+      'An event of this client has its purge held to keep evidence. Release the hold before deleting the client.',
+    'client.eraseIncomplete':
+      'The deletion could not finish. What was deleted stays deleted, no e-mail was sent and the client stays suspended: try again, or the automatic purge will finish it.',
     unknown: 'Something went wrong. Try again in a moment.',
     network: 'The connection dropped. Check your network, then try again.',
     'request.invalid': 'The information sent is not valid.',
@@ -2905,6 +2909,7 @@ export const en: UiText = {
       'account.disabled': 'Account switched off.',
       'client.offboarded': 'End of engagement started.',
       'client.finalized': 'Client deleted at the end of its engagement.',
+      'client.erased': 'Client erased at once by the operator.',
       'account.enabled': 'Account switched on.',
       'account.deleted': 'Account deleted.',
       'account.termsAccepted': 'Terms of use accepted.',
@@ -2945,6 +2950,15 @@ export const en: UiText = {
     offboardingRunning:
       'This engagement is ending: the albums will be purged on the date shown above at the latest.',
     daysNotWhole: 'Give a whole number of days.',
+    eraseTitle: 'Delete for good',
+    eraseIntro:
+      'Deletes this client and everything it holds right now: its events, their photos, videos and messages, its signup request, the accounts that belonged only to it, then the client itself. No window to export, and nothing can be recovered. An event whose purge is held prevents it.',
+    eraseAction: 'Delete for good',
+    eraseConfirmTitle: 'Delete this client and everything it holds?',
+    eraseConfirmBody:
+      'Its events, their photos, videos and messages, its signup request and the accounts that belonged only to it are deleted now. An account that also belongs to another client is only removed from this one. This cannot be undone.',
+    eraseTypeName: 'To confirm, type the client’s name',
+    erasedDone: 'Client deleted.',
     takedownNav: 'Takedown',
     takedownTitle: 'Remove without looking',
     takedownIntro:

@@ -100,6 +100,14 @@ export const AUDIT_ACTIONS = {
    */
   'client.finalized': { subject: 'client', details: {} },
   /**
+   * An operator erased a client at once (`eraseClient`): every event of the client was purged with
+   * its media, its signup request erased, the accounts that belonged to nothing else deleted, and the
+   * client itself is gone, with no grace window. The count says how many events went, never which.
+   * Written before anything is deleted; the `account.deleted` and `client.finalized` lines that follow
+   * are the finalisation's own, under the same operator.
+   */
+  'client.erased': { subject: 'client', details: { events: detail.integer } },
+  /**
    * An operator took one photograph down by its id, **without opening it** (`setPhotoTakedown`,
    * launch review S5 / G8-03). The subject is the photograph's opaque id; the entry carries no
    * client id, so it is **not** in the client-readable trail (the runbook's "do not tip the host

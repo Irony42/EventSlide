@@ -99,6 +99,7 @@ export const notWiredUseCases = (): HttpUseCases => ({
   setEventTakedown: notWired('setEventTakedown'),
   setEventPurgeHold: notWired('setEventPurgeHold'),
   offboardClient: notWired('offboardClient'),
+  eraseClient: notWired('eraseClient'),
   disableAccount: notWired('disableAccount'),
   enableAccount: notWired('enableAccount'),
   deleteAccount: notWired('deleteAccount'),

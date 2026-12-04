@@ -35,7 +35,7 @@ export type TakedownAct =
       readonly at: Date
     }
   | {
-      readonly kind: 'clientSuspended' | 'clientResumed' | 'clientOffboarded'
+      readonly kind: 'clientSuspended' | 'clientResumed' | 'clientOffboarded' | 'clientErased'
       readonly clientId: ClientId
       readonly reason: string | null
       readonly at: Date
@@ -44,8 +44,16 @@ export type TakedownAct =
 /** What an operator use case is given: the act, nothing else. Never awaited, never throws. */
 export type TakedownHook = (act: TakedownAct) => void
 
+/**
+ * For an act that deletes its own audience (`eraseClient`): the owners and the contact address are read **now**, before the
+ * client and its accounts go, and the answer sends to them later. Awaited (it is a read), never throws: a failed read sends
+ * nothing and is logged. The send itself is not awaited, like the hook's.
+ */
+export type TakedownNoticePreparer = (act: TakedownAct) => Promise<() => void>
+
 export interface NotifyTakedown {
   readonly notify: TakedownHook
+  readonly prepare: TakedownNoticePreparer
   /** Resolves when every mail started so far is over. For a test; nothing in the product waits for it. */
   idle(): Promise<void>
 }
@@ -106,11 +114,7 @@ export const makeNotifyTakedown = (deps: NotifyTakedownDeps): NotifyTakedown => 
     }
   }
 
-  const run = async (act: TakedownAct): Promise<void> => {
-    if (!mailer.canDeliver) return
-    const audience = await audienceOf(act)
-    if (audience === null) return
-
+  const deliver = async (act: TakedownAct, audience: Audience): Promise<void> => {
     const seen = new Set<string>()
     const recipients: EmailAddress[] = []
     for (const stored of audience.addresses) {
@@ -150,17 +154,41 @@ export const makeNotifyTakedown = (deps: NotifyTakedownDeps): NotifyTakedown => 
     if (sent > 0) await budget.count(budgetDayOf(clock.now()), sent)
   }
 
+  const run = async (act: TakedownAct): Promise<void> => {
+    if (!mailer.canDeliver) return
+    const audience = await audienceOf(act)
+    if (audience === null) return
+    await deliver(act, audience)
+  }
+
+  // The name of the failure, never its message: a message may carry an address.
+  const failed = (act: TakedownAct, error: unknown): void => {
+    logger.error('a takedown notice failed', {
+      kind: act.kind,
+      error: error instanceof Error ? error.name : 'unknown',
+    })
+  }
+
+  const track = (act: TakedownAct, work: Promise<void>): void => {
+    const caught = work.catch((error: unknown) => failed(act, error))
+    inFlight.add(caught)
+    void caught.finally(() => inFlight.delete(caught))
+  }
+
+  const nothing = (): void => undefined
+
   return {
-    notify: (act) => {
-      const work = run(act).catch((error: unknown) => {
-        // The name of the failure, never its message: a message may carry an address.
-        logger.error('a takedown notice failed', {
-          kind: act.kind,
-          error: error instanceof Error ? error.name : 'unknown',
-        })
-      })
-      inFlight.add(work)
-      void work.finally(() => inFlight.delete(work))
+    notify: (act) => track(act, run(act)),
+    prepare: async (act) => {
+      if (!mailer.canDeliver) return nothing
+      try {
+        const audience = await audienceOf(act)
+        if (audience === null) return nothing
+        return () => track(act, deliver(act, audience))
+      } catch (error) {
+        failed(act, error)
+        return nothing
+      }
     },
     idle: async () => {
       while (inFlight.size > 0) await Promise.all([...inFlight])

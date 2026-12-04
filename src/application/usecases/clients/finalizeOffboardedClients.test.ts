@@ -213,6 +213,24 @@ describe('finalizeOffboardedClients', () => {
     ])
   })
 
+  it('still counts the accounts it deleted before the client turned out not to be empty', async () => {
+    const racing = makeFinalizeOffboardedClients({
+      clients: Object.assign(Object.create(clients) as typeof clients, {
+        deleteIfEmpty: async () => false,
+      }),
+      users,
+      holdings,
+      audit,
+      clock: new FakeClock(DUE),
+    })
+
+    const report = await racing()
+
+    expect(report.failed).toEqual([CLIENT])
+    expect(report.accountsDeleted).toBe(2)
+    expect(await exists('user-owner')).toBe(false)
+  })
+
   it('keeps the reason of a failure that is not an Error, which a driver may reject with', async () => {
     const odd = makeFinalizeOffboardedClients({
       clients: Object.assign(Object.create(clients) as typeof clients, {

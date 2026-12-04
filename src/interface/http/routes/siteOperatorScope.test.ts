@@ -365,6 +365,10 @@ const OPERATOR_ROUTES: Readonly<Record<string, string>> = {
   'post /api/site/clients/:clientId/offboard':
     "ends an engagement (`offboardClient`): it moves the client's events by status and dates the purge of its\n" +
     'albums; it reads no content, and what it destroys is destroyed later by the retention sweep, not here',
+  'post /api/site/clients/:clientId/erase':
+    'deletes a client at once (`eraseClient`): its events are deleted by id with their files, as the retention sweep\n' +
+    'deletes them, then its signup request, the accounts that were only its own and the client; it reads no content and\n' +
+    'answers `204`',
   'get /api/site/announcements':
     'the announcements the operator wrote to the hosts (`listHostAnnouncements`, spec 32, A8): the operator’s own words, ' +
     'a number of accounts reached and the size of the audience; no address, no event, no host’s text',

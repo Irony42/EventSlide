@@ -2636,6 +2636,10 @@ export const fr = {
     'client.graceInvalid': 'Ce délai n’est pas accepté. Indiquez un nombre entier de jours.',
     'client.offboarding':
       'La fin d’engagement de ce client est en cours : sa suspension ne se lève pas.',
+    'client.purgeHeld':
+      'Un évènement de ce client a sa purge gelée pour garder une preuve. Levez le gel avant de supprimer le client.',
+    'client.eraseIncomplete':
+      'La suppression n’a pas pu aller jusqu’au bout. Ce qui est supprimé l’est, aucun e-mail n’est parti et le client reste suspendu : réessayez, ou la purge automatique terminera.',
     unknown: 'Une erreur est survenue. Réessayez dans un instant.',
     network: 'Connexion interrompue. Vérifiez votre réseau puis réessayez.',
     'request.invalid': 'Les informations envoyées ne sont pas valides.',
@@ -3664,6 +3668,7 @@ export const fr = {
       'account.disabled': 'Compte désactivé.',
       'client.offboarded': 'Fin d’engagement lancée.',
       'client.finalized': 'Client supprimé à l’issue de la fin d’engagement.',
+      'client.erased': 'Client supprimé définitivement par l’opérateur, sans délai.',
       'account.enabled': 'Compte réactivé.',
       'account.deleted': 'Compte supprimé.',
       'account.termsAccepted': 'Conditions d’utilisation acceptées.',
@@ -3704,6 +3709,15 @@ export const fr = {
     offboardingRunning:
       'Cet engagement prend fin : les albums seront purgés au plus tard à la date indiquée plus haut.',
     daysNotWhole: 'Indiquez un nombre entier de jours.',
+    eraseTitle: 'Supprimer définitivement',
+    eraseIntro:
+      'Supprime tout de suite ce client et tout ce qu’il contient : ses évènements, leurs photos, vidéos et messages, sa demande d’inscription, les comptes qui n’appartenaient qu’à lui, puis le client lui-même. Aucun délai pour exporter, et rien ne peut être récupéré. Un évènement dont la purge est gelée l’empêche.',
+    eraseAction: 'Supprimer définitivement',
+    eraseConfirmTitle: 'Supprimer ce client et tout ce qu’il contient ?',
+    eraseConfirmBody:
+      'Ses évènements, leurs photos, vidéos et messages, sa demande d’inscription et les comptes qui n’appartenaient qu’à lui sont supprimés maintenant. Un compte qui appartient aussi à un autre client est seulement retiré de celui-ci. Cette action est définitive.',
+    eraseTypeName: 'Pour confirmer, tapez le nom du client',
+    erasedDone: 'Client supprimé.',
     takedownNav: 'Retrait',
     takedownTitle: 'Retirer sans regarder',
     takedownIntro:

@@ -2015,6 +2015,10 @@ export const pt: UiText = {
     'client.graceInvalid': 'Esse prazo não é aceito. Informe um número inteiro de dias.',
     'client.offboarding':
       'O encerramento do contrato deste cliente está em andamento: a suspensão não pode ser retirada.',
+    'client.purgeHeld':
+      'Um evento deste cliente está com a exclusão congelada para guardar uma prova. Libere o congelamento antes de excluir o cliente.',
+    'client.eraseIncomplete':
+      'A exclusão não pôde ser concluída. O que foi excluído continua excluído, nenhum e-mail foi enviado e o cliente continua suspenso: tente de novo, ou a limpeza automática vai concluí-la.',
     unknown: 'Algo deu errado. Tente novamente em instantes.',
     network: 'Conexão interrompida. Verifique sua rede e tente novamente.',
     'request.invalid': 'As informações enviadas não são válidas.',
@@ -2814,6 +2818,7 @@ export const pt: UiText = {
       'account.disabled': 'Conta desativada.',
       'client.offboarded': 'Encerramento do contrato iniciado.',
       'client.finalized': 'Cliente excluído ao fim do encerramento do contrato.',
+      'client.erased': 'Cliente excluído definitivamente pelo operador, sem prazo.',
       'account.enabled': 'Conta reativada.',
       'account.deleted': 'Conta excluída.',
       'account.termsAccepted': 'Termos de uso aceitos.',
@@ -2854,6 +2859,15 @@ export const pt: UiText = {
     offboardingRunning:
       'Este contrato está sendo encerrado: os álbuns serão apagados, no máximo, na data indicada acima.',
     daysNotWhole: 'Informe um número inteiro de dias.',
+    eraseTitle: 'Excluir definitivamente',
+    eraseIntro:
+      'Exclui agora este cliente e tudo o que ele contém: seus eventos, suas fotos, vídeos e mensagens, sua solicitação de cadastro, as contas que pertenciam só a ele e depois o próprio cliente. Sem prazo para exportar, e nada pode ser recuperado. Um evento com a exclusão congelada impede isso.',
+    eraseAction: 'Excluir definitivamente',
+    eraseConfirmTitle: 'Excluir este cliente e tudo o que ele contém?',
+    eraseConfirmBody:
+      'Seus eventos, suas fotos, vídeos e mensagens, sua solicitação de cadastro e as contas que pertenciam só a ele são excluídos agora. Uma conta que também pertence a outro cliente é apenas removida deste. Esta ação é definitiva.',
+    eraseTypeName: 'Para confirmar, digite o nome do cliente',
+    erasedDone: 'Cliente excluído.',
     takedownNav: 'Remoção',
     takedownTitle: 'Remover sem olhar',
     takedownIntro:

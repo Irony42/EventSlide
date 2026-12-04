@@ -37,6 +37,7 @@ import type { DisableAccount } from '../../application/usecases/auth/disableAcco
 import type { EnableAccount } from '../../application/usecases/auth/enableAccount'
 import type { DeleteAccount } from '../../application/usecases/site/deleteAccount'
 import type { OffboardClient } from '../../application/usecases/clients/offboardClient'
+import type { EraseClient } from '../../application/usecases/clients/eraseClient'
 import type { SetClientCeilings } from '../../application/usecases/clients/setClientCeilings'
 import type { SuspendClient } from '../../application/usecases/clients/suspendClient'
 import type { GetSiteEventState } from '../../application/usecases/site/getSiteEventState'
@@ -297,6 +298,7 @@ export interface HttpUseCases {
   readonly setEventTakedown: SetEventTakedown
   readonly setEventPurgeHold: SetEventPurgeHold
   readonly offboardClient: OffboardClient
+  readonly eraseClient: EraseClient
   readonly disableAccount: DisableAccount
   readonly enableAccount: EnableAccount
   readonly deleteAccount: DeleteAccount

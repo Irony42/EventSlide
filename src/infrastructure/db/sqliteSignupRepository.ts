@@ -11,7 +11,13 @@ import type {
 } from '../../application/ports/signupRepository'
 import { ClientName } from '../../domain/clients/clientName'
 import { isClientLocale } from '../../domain/clients/clientLocale'
-import { asAccountTokenId, asClientId, asUserId, type UserId } from '../../domain/shared/ids'
+import {
+  asAccountTokenId,
+  asClientId,
+  asUserId,
+  type ClientId,
+  type UserId,
+} from '../../domain/shared/ids'
 import {
   decideSignupAdmission,
   type AddressRequestView,
@@ -454,5 +460,11 @@ export class SqliteSignupRepository implements SignupRepository {
         return { expiredIds, releasedIds, erased: erase.length }
       })
       .immediate()
+  }
+
+  async eraseForClient(clientId: ClientId): Promise<number> {
+    return this.db
+      .prepare<[string]>(`DELETE FROM signup_requests WHERE client_id = ?`)
+      .run(clientId).changes
   }
 }

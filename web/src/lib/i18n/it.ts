@@ -433,6 +433,10 @@ export const it: UiText = {
     'client.graceInvalid': 'Questo termine non è accettato. Indichi un numero intero di giorni.',
     'client.offboarding':
       'L’incarico di questo cliente sta per concludersi: la sua sospensione non si può revocare.',
+    'client.purgeHeld':
+      'Un evento di questo cliente ha l’eliminazione congelata per conservare una prova. Sblocchi il congelamento prima di eliminare il cliente.',
+    'client.eraseIncomplete':
+      'L’eliminazione non è andata a buon fine. Ciò che è stato eliminato resta eliminato, nessuna e-mail è partita e il cliente resta sospeso: riprovi, oppure la pulizia automatica la completerà.',
     unknown: 'Si è verificato un errore. Riprovi tra un istante.',
     network: 'La connessione si è interrotta. Controlli la rete, poi riprovi.',
     'request.invalid': 'Le informazioni inviate non sono valide.',
@@ -2959,6 +2963,7 @@ export const it: UiText = {
       'account.disabled': 'Account disattivato.',
       'client.offboarded': 'Fine dell’incarico avviata.',
       'client.finalized': 'Cliente eliminato alla fine del suo incarico.',
+      'client.erased': 'Cliente eliminato definitivamente dall’operatore, senza preavviso.',
       'account.enabled': 'Account riattivato.',
       'account.deleted': 'Account eliminato.',
       'account.termsAccepted': 'Condizioni d’uso accettate.',
@@ -2999,6 +3004,15 @@ export const it: UiText = {
     offboardingRunning:
       'Questo incarico sta per concludersi: gli album verranno eliminati al più tardi alla data indicata sopra.',
     daysNotWhole: 'Indichi un numero intero di giorni.',
+    eraseTitle: 'Elimina definitivamente',
+    eraseIntro:
+      'Elimina subito questo cliente e tutto ciò che contiene: i suoi eventi, le loro foto, i video e i messaggi, la sua richiesta di registrazione, gli account che appartenevano solo a lui e poi il cliente stesso. Nessun termine per esportare, e non si può recuperare nulla. Un evento con l’eliminazione congelata lo impedisce.',
+    eraseAction: 'Elimina definitivamente',
+    eraseConfirmTitle: 'Eliminare questo cliente e tutto ciò che contiene?',
+    eraseConfirmBody:
+      'I suoi eventi, le loro foto, i video e i messaggi, la sua richiesta di registrazione e gli account che appartenevano solo a lui vengono eliminati ora. Un account che appartiene anche a un altro cliente viene solo rimosso da questo. L’azione è definitiva.',
+    eraseTypeName: 'Per confermare, scriva il nome del cliente',
+    erasedDone: 'Cliente eliminato.',
     takedownNav: 'Rimozione',
     takedownTitle: 'Rimuovere senza guardare',
     takedownIntro:

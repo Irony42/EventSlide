@@ -36,6 +36,121 @@ export interface FinalizeOffboardedClientsDeps {
 export type FinalizeOffboardedClients = () => Promise<FinalizeOffboardedClientsReport>
 
 /**
+ * Finishes **one** client, whose events are already gone: the accounts that were nothing but this client's
+ * are deleted, the others are only removed from it, and the client row goes. Resolves with the number of
+ * accounts deleted; **throws** (with a sentence fit for a log) when the client is not empty by then, so the
+ * caller says what to do: the sweep tries again next time, `eraseClient` answers the operator.
+ *
+ * `alsoConsider` names accounts that are not members of the client but had a part in its events (a moderator
+ * invited to one of them), for the operator's erasure: they are judged by the same rule, and go only if they
+ * hold nothing else and belong to no other client.
+ *
+ * Shared by the sweep and the operator's immediate erasure, and kept in this file on purpose:
+ * `scripts/userDeletionScope.test.ts` names it as one of the two places that may delete an account.
+ */
+export type FinalizeClient = (
+  clientId: ClientId,
+  actor: AuditActorInput,
+  alsoConsider?: readonly UserId[],
+) => Promise<number>
+
+/** A client that could not be finished, with the accounts already deleted on the way, so a report still counts them. */
+export class ClientNotFinalized extends Error {
+  constructor(
+    message: string,
+    readonly accountsDeleted: number,
+  ) {
+    super(message)
+    this.name = 'ClientNotFinalized'
+  }
+}
+
+export const makeFinalizeClient = ({
+  clients,
+  users,
+  holdings,
+  audit,
+  clock,
+}: Omit<FinalizeOffboardedClientsDeps, 'actor'>): FinalizeClient => {
+  const goesWithTheClient = async (clientId: ClientId, userId: UserId): Promise<boolean> => {
+    const user = await users.findById(userId)
+    if (user === null || user.siteRole === 'operator') return false
+    const elsewhere = (await clients.membershipsForUser(userId)).some(
+      (membership) => membership.clientId !== clientId,
+    )
+    if (elsewhere) return false
+    const held = await holdings.countFor(userId)
+    return (
+      held.events === 0 && held.media === 0 && held.reviews === 0 && held.eventMemberships === 0
+    )
+  }
+
+  return async (clientId, actor, alsoConsider = []) => {
+    let accountsDeleted = 0
+    try {
+      await finish(clientId, actor, alsoConsider, () => {
+        accountsDeleted += 1
+      })
+    } catch (error) {
+      throw new ClientNotFinalized(
+        error instanceof Error ? error.message : String(error),
+        accountsDeleted,
+      )
+    }
+    return accountsDeleted
+  }
+
+  async function finish(
+    clientId: ClientId,
+    actor: AuditActorInput,
+    alsoConsider: readonly UserId[],
+    deleted: () => void,
+  ): Promise<void> {
+    const candidates = [...new Set([...(await clients.memberIds(clientId)), ...alsoConsider])]
+    for (const userId of candidates) {
+      if (!(await goesWithTheClient(clientId, userId))) continue
+      const line = AuditEntry.create({
+        at: clock.now(),
+        actor,
+        action: 'account.deleted',
+        subject: { type: 'account', id: userId },
+        clientId,
+        details: {},
+      })
+      if (!line.ok) throw new Error(line.error.code)
+      await audit.record(line.value)
+      await users.delete(userId)
+      deleted()
+    }
+    for (const userId of await clients.memberIds(clientId)) {
+      await clients.revokeMember(clientId, userId)
+    }
+
+    // Asked before the closing line is written, so that line is never a statement about a client
+    // that was not finished: something that arrived since the listing (an event, a member) is the
+    // next sweep's to look at.
+    if ((await clients.countEvents(clientId)) > 0 || (await clients.countMembers(clientId)) > 0) {
+      throw new Error('the client is not empty')
+    }
+
+    const done = AuditEntry.create({
+      at: clock.now(),
+      actor,
+      action: 'client.finalized',
+      subject: { type: 'client', id: clientId },
+      clientId,
+      details: {},
+    })
+    if (!done.ok) throw new Error(done.error.code)
+    await audit.record(done.value)
+
+    if (!(await clients.deleteIfEmpty(clientId))) {
+      throw new Error('the client was not empty when it was deleted')
+    }
+  }
+}
+
+/**
  * The end of an offboarding (G2-14 part 3): run by the retention sweep after it purged the events
  * that were due, for each client whose purge date has passed and that holds no event any more.
  *
@@ -64,6 +179,7 @@ export const makeFinalizeOffboardedClients =
     actor = SWEEPER,
   }: FinalizeOffboardedClientsDeps): FinalizeOffboardedClients =>
   async () => {
+    const finalizeClient = makeFinalizeClient({ clients, users, holdings, audit, clock })
     const due = await clients.listDueForFinalization(clock.now(), FINALIZE_BATCH)
 
     const finalized: ClientId[] = []
@@ -71,70 +187,17 @@ export const makeFinalizeOffboardedClients =
     const reasons: { clientId: ClientId; reason: string }[] = []
     let accountsDeleted = 0
 
-    const goesWithTheClient = async (clientId: ClientId, userId: UserId): Promise<boolean> => {
-      const user = await users.findById(userId)
-      if (user === null || user.siteRole === 'operator') return false
-      const elsewhere = (await clients.membershipsForUser(userId)).some(
-        (membership) => membership.clientId !== clientId,
-      )
-      if (elsewhere) return false
-      const held = await holdings.countFor(userId)
-      return (
-        held.events === 0 && held.media === 0 && held.reviews === 0 && held.eventMemberships === 0
-      )
-    }
-
     for (const clientId of due) {
       try {
-        for (const userId of await clients.memberIds(clientId)) {
-          if (!(await goesWithTheClient(clientId, userId))) continue
-          const line = AuditEntry.create({
-            at: clock.now(),
-            actor,
-            action: 'account.deleted',
-            subject: { type: 'account', id: userId },
-            clientId,
-            details: {},
-          })
-          if (!line.ok) throw new Error(line.error.code)
-          await audit.record(line.value)
-          await users.delete(userId)
-          accountsDeleted += 1
-        }
-        for (const userId of await clients.memberIds(clientId)) {
-          await clients.revokeMember(clientId, userId)
-        }
-
-        // Asked before the closing line is written, so that line is never a statement about a client
-        // that was not finished: something that arrived since the listing (an event, a member) is the
-        // next sweep's to look at.
-        if (
-          (await clients.countEvents(clientId)) > 0 ||
-          (await clients.countMembers(clientId)) > 0
-        ) {
-          throw new Error('the client is not empty')
-        }
-
-        const done = AuditEntry.create({
-          at: clock.now(),
-          actor,
-          action: 'client.finalized',
-          subject: { type: 'client', id: clientId },
-          clientId,
-          details: {},
-        })
-        if (!done.ok) throw new Error(done.error.code)
-        await audit.record(done.value)
-
-        if (await clients.deleteIfEmpty(clientId)) {
-          finalized.push(clientId)
-        } else {
-          failed.push(clientId)
-          reasons.push({ clientId, reason: 'the client was not empty when it was deleted' })
-        }
+        accountsDeleted += await finalizeClient(clientId, actor)
+        finalized.push(clientId)
       } catch (error) {
+        // `finalizeClient` throws nothing else. The accounts deleted before the failure are gone
+        // all the same, and the report says so.
+        const failure = error as ClientNotFinalized
+        accountsDeleted += failure.accountsDeleted
         failed.push(clientId)
-        reasons.push({ clientId, reason: error instanceof Error ? error.message : String(error) })
+        reasons.push({ clientId, reason: failure.message })
       }
     }
 

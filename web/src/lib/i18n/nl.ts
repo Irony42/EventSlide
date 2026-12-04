@@ -2031,6 +2031,10 @@ export const nl: UiText = {
     'client.graceInvalid': 'Deze termijn wordt niet geaccepteerd. Geef een geheel aantal dagen op.',
     'client.offboarding':
       'De samenwerking met deze klant wordt beëindigd: de blokkade kan niet worden opgeheven.',
+    'client.purgeHeld':
+      'Bij een evenement van deze klant is de opschoning bevroren om bewijs te bewaren. Hef de bevriezing op voordat je de klant verwijdert.',
+    'client.eraseIncomplete':
+      'Het verwijderen kon niet worden afgerond. Wat verwijderd is, blijft verwijderd, er is geen e-mail verstuurd en de klant blijft geschorst: probeer het opnieuw, of de automatische opschoning maakt het af.',
     unknown: 'Er is iets misgegaan. Probeer het zo meteen opnieuw.',
     network: 'Verbinding verbroken. Controleer je netwerk en probeer het opnieuw.',
     'request.invalid': 'De verstuurde gegevens zijn niet geldig.',
@@ -2881,6 +2885,7 @@ export const nl: UiText = {
       'account.disabled': 'Account uitgeschakeld.',
       'client.offboarded': 'Beëindiging gestart.',
       'client.finalized': 'Klant verwijderd na afloop van de beëindiging.',
+      'client.erased': 'Klant direct definitief verwijderd door de beheerder.',
       'account.enabled': 'Account weer ingeschakeld.',
       'account.deleted': 'Account verwijderd.',
       'account.termsAccepted': 'Gebruiksvoorwaarden geaccepteerd.',
@@ -2922,6 +2927,15 @@ export const nl: UiText = {
     offboardingRunning:
       'Deze samenwerking wordt beëindigd: de albums worden uiterlijk op de hierboven genoemde datum gewist.',
     daysNotWhole: 'Geef een geheel aantal dagen op.',
+    eraseTitle: 'Definitief verwijderen',
+    eraseIntro:
+      'Verwijdert deze klant meteen met alles wat erin staat: de evenementen, hun foto’s, video’s en berichten, de aanmeldingsaanvraag, de accounts die alleen van deze klant waren en daarna de klant zelf. Geen termijn om te exporteren, en niets kan worden teruggehaald. Een evenement waarvan de opschoning bevroren is, houdt het tegen.',
+    eraseAction: 'Definitief verwijderen',
+    eraseConfirmTitle: 'Deze klant met alles wat erin staat verwijderen?',
+    eraseConfirmBody:
+      'De evenementen, hun foto’s, video’s en berichten, de aanmeldingsaanvraag en de accounts die alleen van deze klant waren, worden nu verwijderd. Een account dat ook bij een andere klant hoort, wordt alleen hier weggehaald. Dit is definitief.',
+    eraseTypeName: 'Typ ter bevestiging de naam van de klant',
+    erasedDone: 'Klant verwijderd.',
     takedownNav: 'Verwijdering',
     takedownTitle: 'Verwijderen zonder te kijken',
     takedownIntro:

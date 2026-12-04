@@ -303,4 +303,10 @@ export class FakeSignupRepository implements SignupRepository {
     }
     return { expiredIds, releasedIds, erased: erase.length }
   }
+
+  async eraseForClient(clientId: ClientId): Promise<number> {
+    const mine = [...this.rows.values()].filter((row) => row.clientId === clientId)
+    for (const row of mine) this.rows.delete(row.id)
+    return mine.length
+  }
 }

@@ -286,6 +286,7 @@ once before a session of writes. The reads ask for none. A state-changing reques
 | `POST /api/site/clients/:clientId/invitations`        | invite somebody into a client's account                    |   yes   | `invitation.issued`                                      |
 | `POST /api/site/accounts/:userId/password-reset`      | reset an account's password                                |   yes   | `account.resetRequested`, `account.resetIssued`          |
 | `POST /api/site/clients/:clientId/offboard`           | end an engagement                                          |   yes   | `client.offboarded`                                      |
+| `POST /api/site/clients/:clientId/erase`              | delete a client at once, with everything it holds          |   yes   | `client.erased`, `account.deleted`, `client.finalized`   |
 | `POST /api/site/accounts/:userId/disable`             | switch an account off                                      |   yes   | `account.disabled` (one line per client)                 |
 | `POST /api/site/accounts/:userId/enable`              | switch an account back on                                  |   yes   | `account.enabled` (one line per client)                  |
 | `DELETE /api/site/accounts/:userId`                   | delete an account (erasure request)                        |   yes   | `account.deleted` (one line per client)                  |
@@ -555,11 +556,12 @@ What a suspended client is told, per surface (docs/SECURITY.md §22):
 
 #### The notice to the host on an operator act (spec 32, A4)
 
-The three **take-down** routes (photograph, guestbook message, event) and the client routes `suspend`, `resume` and `offboard` take two
+The three **take-down** routes (photograph, guestbook message, event) and the client routes `suspend`, `resume`, `offboard` and `erase` take two
 more **optional** body fields: `notifyHost` (boolean; **absent means yes**) and `hostReason` (text, the reason **the host** is given,
 at most 500 characters once folded to lines: `400 takedown.hostReasonInvalid`, judged before anything is read or written, whether or not
 the host is to be told; a request may carry up to 4000 characters of it). `suspend` and `resume` otherwise take an empty body (an
-absent one is read as `{}`); `offboard` takes `{ graceDays, notifyHost?, hostReason? }`. `restore` and `purge-*` take no notice: lifting
+absent one is read as `{}`); `offboard` takes `{ graceDays, notifyHost?, hostReason? }`, `erase` `{ notifyHost?, hostReason? }` (its
+audience is read before the client and its accounts are deleted, and the mail leaves once everything went). `restore` and `purge-*` take no notice: lifting
 a take-down and holding a purge tell nobody. When the box can deliver mail, an act that really changed something (an act that changes
 nothing is a no-op: no line, no mail) and was not silenced writes **one mail per address** to the event's active owners (a removal) or to
 the client's active owners **and** its contact address (a client act): the event's name (the space's for a client act), the day, `hostReason`
@@ -691,6 +693,21 @@ events were closed and archived, never which. Idempotent: a client already being
 whatever the second request asks for, and writes nothing. The purge date is an **upper bound**: an event's own retention, or a ceiling on the client, purges it sooner, and the earliest deadline wins. **400** `client.graceInvalid` outside the range (and
 `request.invalid` for a body that is not exactly one number), **404** `client.notFound`. A suspended client
 that is offboarding cannot be resumed.
+
+#### `POST /api/site/clients/:clientId/erase`
+
+`{ notifyHost?, hostReason? }` (the notice above; an absent body is `{}`). **204**. Deletes a client **at once**, with no window
+to export: every event of the client is deleted with its media, its photo book and its archive (live or not; the wall remote of a
+live one is erased), the signup request that opened it is erased, then the client is finalised as the retention sweep finalises
+an offboarded one: the accounts that were nothing but its own are deleted (an account invited to one of its events without being a
+member of the client included, when it holds nothing else), the others are only removed from it, and the client row goes. Other
+signup requests from the same address (refused, expired, a new one) are not this client's and keep their own retention (60 days
+at most). One `client.erased` line with the number of events (never which) is written **before** anything is deleted, then the
+finalisation's own `account.deleted` and `client.finalized` lines, all under the operator. Not undoable. **409**
+`client.purgeHeld` while one of its events is under a purge hold, before anything is written (lift the hold first); **404**
+`client.notFound`; **400** `takedown.hostReasonInvalid` / `request.invalid`; **500** `client.eraseIncomplete` when it could not
+reach the end (a hold or a member that arrived in between): what was deleted stays deleted, the client stays suspended with a purge
+date of now, no mail is sent, and asking again or the next retention sweep finishes it. Also offered while a client is offboarding.
 
 #### `POST /api/site/accounts/:userId/disable` and `.../enable`
 
