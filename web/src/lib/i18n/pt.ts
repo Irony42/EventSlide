@@ -561,6 +561,14 @@ export const pt: UiText = {
     shortcutsFavourite: 'F para marcar como favorita.',
     decisionFailed: 'Não foi possível registrar a decisão. Tente de novo.',
     undoFailed: 'Não foi possível registrar o cancelamento. Tente de novo.',
+    deletePhoto: 'Excluir',
+    deletePhotoOf: (author: string) => `Excluir definitivamente a foto de ${author}`,
+    confirmDeleteTitle: 'Excluir esta foto?',
+    confirmDeleteBody:
+      'Ela some da tela, do álbum e do celular de quem a enviou, e o arquivo é apagado do servidor. Nada vai trazê-la de volta. Uma cópia que um convidado já salvou continua no celular dele.',
+    confirmDeleteLabel: 'Excluir definitivamente',
+    deleted: 'Foto excluída.',
+    deleteFailed: 'Não foi possível excluir a foto. Tente de novo.',
     dimensions: (width: number, height: number) => `${width} × ${height} pixels`,
     noCaption: 'Sem legenda',
 

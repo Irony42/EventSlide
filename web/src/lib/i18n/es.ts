@@ -1048,6 +1048,14 @@ export const es: UiText = {
     shortcutsFavourite: 'F para marcar como favorita.',
     decisionFailed: 'No se ha podido guardar la decisión. Inténtelo de nuevo.',
     undoFailed: 'No se ha podido deshacer la decisión. Inténtelo de nuevo.',
+    deletePhoto: 'Eliminar',
+    deletePhotoOf: (author: string) => `Eliminar definitivamente la foto de ${author}`,
+    confirmDeleteTitle: '¿Eliminar esta foto?',
+    confirmDeleteBody:
+      'Desaparece de la pantalla, del álbum y del móvil de su autor, y su archivo se borra del servidor. Nada la hará volver. Una copia que un invitado ya haya guardado se queda en su móvil.',
+    confirmDeleteLabel: 'Eliminar definitivamente',
+    deleted: 'Foto eliminada.',
+    deleteFailed: 'No se ha podido eliminar la foto. Inténtelo de nuevo.',
     dimensions: (width: number, height: number) => `${width} × ${height} píxeles`,
     noCaption: 'Sin pie de foto',
 

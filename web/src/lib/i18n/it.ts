@@ -1057,6 +1057,14 @@ export const it: UiText = {
     shortcutsFavourite: 'F per aggiungere ai preferiti.',
     decisionFailed: 'Non è stato possibile registrare la decisione. Riprovi.',
     undoFailed: 'Non è stato possibile registrare l’annullamento. Riprovi.',
+    deletePhoto: 'Elimina',
+    deletePhotoOf: (author: string) => `Elimina definitivamente la foto di ${author}`,
+    confirmDeleteTitle: 'Eliminare questa foto?',
+    confirmDeleteBody:
+      'Scompare dallo schermo, dall’album e dal telefono di chi l’ha inviata, e il suo file viene cancellato dal server. Niente la farà tornare. Una copia già salvata da un invitato resta sul suo telefono.',
+    confirmDeleteLabel: 'Elimina definitivamente',
+    deleted: 'Foto eliminata.',
+    deleteFailed: 'Non è stato possibile eliminare la foto. Riprovi.',
     dimensions: (width: number, height: number) => `${width} × ${height} pixel`,
     noCaption: 'Senza didascalia',
 

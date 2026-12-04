@@ -1190,6 +1190,7 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   openGuestbookVoice: vi.fn(async () => undefined),
   keepPendingVoices: vi.fn(async () => ({ kept: 0 })),
   moderate: vi.fn(async () => undefined),
+  deletePhoto: vi.fn(async () => undefined),
   moderateBulk: vi.fn(async () => ({ applied: [], skipped: [] })),
   topPhotos: vi.fn(async () => ({ items: [] })),
   highlightPhoto: vi.fn(async () => undefined),

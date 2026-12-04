@@ -347,6 +347,14 @@ export const hostApi = (transport: Transport) => ({
   ): Promise<BulkModerationResponse> =>
     transport.post(`/api/events/${encode(slug)}/moderation/bulk`, { photoIds, decision }),
 
+  /**
+   * Deletes a photo for good: its row, its files and its place in the album, the book, the reel
+   * and the archive. A moderator may delete any photo of their event, whatever its status
+   * (`Photo.canBeDeletedBy`); nothing takes it back. `204`.
+   */
+  deletePhoto: (slug: string, photoId: string): Promise<void> =>
+    transport.del(`/api/events/${encode(slug)}/photos/${encode(photoId)}`),
+
   /** Stars a published photo as a favourite (spec 08). Idempotent. */
   highlightPhoto: (slug: string, photoId: string): Promise<void> =>
     transport.put(`/api/events/${encode(slug)}/photos/${encode(photoId)}/highlight`),

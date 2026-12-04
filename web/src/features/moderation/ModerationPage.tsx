@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { useApi } from '../../lib/useApi'
 import { HostBreadcrumb } from '../../app/HostBreadcrumb'
@@ -127,6 +127,18 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
     readonly Pick<ModerationPhotoDto, 'id' | 'status'>[] | null
   >(null)
 
+  /**
+   * The photo a deletion is waiting on the host's answer about, and whether the answer is being
+   * sent. Kept as the photo itself rather than the focus: the queue keeps moving under the dialog.
+   */
+  const [confirmingDelete, setConfirmingDelete] = useState<ModerationPhotoDto | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  /**
+   * The tile the keyboard goes to once a deletion has landed: the deleted tile was the dialog's
+   * opener and is gone, so focus would otherwise fall to the top of the document.
+   */
+  const refocusRef = useRef<string | null>(null)
+
   const focused = queue.items.find((item) => item.id === selection.focusedId) ?? null
 
   const openLightbox = (photoId: string) => {
@@ -138,6 +150,35 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
     setLightboxOpen(false)
     void queue.decide(photoId, decision)
   }
+
+  /** The viewer closes first: one modal at a time, and the confirmation hands focus back to the tile. */
+  const askDelete = (photoId: string) => {
+    const photo = queue.items.find((item) => item.id === photoId)
+    if (photo === undefined) return
+    setLightboxOpen(false)
+    setConfirmingDelete(photo)
+  }
+
+  const confirmDelete = async () => {
+    if (confirmingDelete === null || deleting) return
+    const index = queue.items.findIndex((item) => item.id === confirmingDelete.id)
+    const neighbour = queue.items[index + 1] ?? queue.items[index - 1] ?? null
+    setDeleting(true)
+    const gone = await queue.remove(confirmingDelete.id)
+    // A photo still there keeps its tile, and the dialog hands focus back to it by itself.
+    if (gone && neighbour !== null) refocusRef.current = neighbour.id
+    setDeleting(false)
+    setConfirmingDelete(null)
+  }
+
+  const focusTile = selection.focus
+  useEffect(() => {
+    // After the dialog has closed (its own effect runs first): a tile behind an open modal is inert.
+    const target = refocusRef.current
+    if (target === null || confirmingDelete !== null) return
+    refocusRef.current = null
+    focusTile(target)
+  }, [confirmingDelete, focusTile])
 
   const runBulk = (photoIds: readonly string[], decision: ModerationDecision) => {
     void queue.decideBulk(photoIds, decision)
@@ -281,7 +322,10 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
     // The lightbox owns the keyboard while it is open: it has the same decisions plus
     // the arrows, and J/K would otherwise pull the browser's focus out of the modal.
     // Space is the browser's on the messages tab: it scrolls, and presses a focused button.
-    { enabled: !lightboxOpen && confirmingReject === null, captureSpace: !onMessages },
+    {
+      enabled: !lightboxOpen && confirmingReject === null && confirmingDelete === null,
+      captureSpace: !onMessages,
+    },
   )
 
   const emptyTitle =
@@ -413,7 +457,30 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
         onNext={() => selection.moveFocus(1, { moveDomFocus: false })}
         onDecide={decideOne}
         onToggleHighlight={toggleHighlight}
+        onDelete={askDelete}
       />
+
+      <ConfirmDialog
+        open={confirmingDelete !== null}
+        title={t.moderation.confirmDeleteTitle}
+        description={t.moderation.confirmDeleteBody}
+        confirmLabel={t.moderation.confirmDeleteLabel}
+        busy={deleting}
+        onCancel={() => {
+          if (!deleting) setConfirmingDelete(null)
+        }}
+        onConfirm={() => void confirmDelete()}
+      >
+        {/* The viewer is closed by now: this line is what says which photo goes. */}
+        {confirmingDelete === null ? null : (
+          <p>
+            {(confirmingDelete.kind === 'clip' ? t.moderation.videoOf : t.moderation.photoOf)(
+              confirmingDelete.authorName ?? t.moderation.anonymousInName,
+            )}
+            {confirmingDelete.caption === null ? null : ` — ${confirmingDelete.caption}`}
+          </p>
+        )}
+      </ConfirmDialog>
 
       <ConfirmDialog
         open={confirmingReject !== null}

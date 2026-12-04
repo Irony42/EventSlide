@@ -1084,6 +1084,14 @@ export const de: UiText = {
     shortcutsFavourite: 'F, um als Favorit zu markieren.',
     decisionFailed: 'Die Entscheidung konnte nicht gespeichert werden. Versuchen Sie es erneut.',
     undoFailed: 'Das Rückgängigmachen konnte nicht gespeichert werden. Versuchen Sie es erneut.',
+    deletePhoto: 'Löschen',
+    deletePhotoOf: (author: string) => `Foto von ${author} endgültig löschen`,
+    confirmDeleteTitle: 'Dieses Foto löschen?',
+    confirmDeleteBody:
+      'Es verschwindet vom Bildschirm, aus dem Album und vom Handy der Person, die es gesendet hat, und seine Datei wird vom Server gelöscht. Nichts bringt es zurück. Eine Kopie, die ein Gast bereits gespeichert hat, bleibt auf seinem Handy.',
+    confirmDeleteLabel: 'Endgültig löschen',
+    deleted: 'Foto gelöscht.',
+    deleteFailed: 'Das Foto konnte nicht gelöscht werden. Versuchen Sie es erneut.',
     dimensions: (width: number, height: number) => `${width} × ${height} Pixel`,
     noCaption: 'Ohne Bildunterschrift',
 

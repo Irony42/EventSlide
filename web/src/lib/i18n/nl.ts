@@ -569,6 +569,14 @@ export const nl: UiText = {
     shortcutsFavourite: 'F om als favoriet te markeren.',
     decisionFailed: 'De beslissing kon niet worden opgeslagen. Probeer het opnieuw.',
     undoFailed: 'Het ongedaan maken kon niet worden opgeslagen. Probeer het opnieuw.',
+    deletePhoto: 'Verwijderen',
+    deletePhotoOf: (author: string) => `Foto van ${author} definitief verwijderen`,
+    confirmDeleteTitle: 'Deze foto verwijderen?',
+    confirmDeleteBody:
+      'Hij verdwijnt van het scherm, uit het album en van de telefoon van wie hem stuurde, en het bestand wordt van de server gewist. Niets brengt hem terug. Een kopie die een gast al heeft bewaard, blijft op diens telefoon.',
+    confirmDeleteLabel: 'Definitief verwijderen',
+    deleted: 'Foto verwijderd.',
+    deleteFailed: 'De foto kon niet worden verwijderd. Probeer het opnieuw.',
     dimensions: (width: number, height: number) => `${width} × ${height} pixels`,
     noCaption: 'Geen bijschrift',
 

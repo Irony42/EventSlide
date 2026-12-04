@@ -476,6 +476,12 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.moderateBulk(SLUG, [PHOTO], 'reject'),
   },
   {
+    name: 'deletePhoto',
+    verb: 'del',
+    path: `/api/events/${SLUG}/photos/${PHOTO}`,
+    invoke: (client) => client.deletePhoto(SLUG, PHOTO),
+  },
+  {
     name: 'highlightPhoto',
     verb: 'put',
     path: `/api/events/${SLUG}/photos/${PHOTO}/highlight`,

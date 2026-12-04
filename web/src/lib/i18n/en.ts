@@ -1010,6 +1010,14 @@ export const en: UiText = {
     shortcutsFavourite: 'F to add to favourites.',
     decisionFailed: 'The decision could not be saved. Try again.',
     undoFailed: 'The decision could not be undone. Try again.',
+    deletePhoto: 'Delete',
+    deletePhotoOf: (author: string) => `Delete the photo by ${author} for good`,
+    confirmDeleteTitle: 'Delete this photo?',
+    confirmDeleteBody:
+      'It disappears from the screen, the album and its author’s phone, and its file is erased from the server. Nothing will bring it back. A copy a guest already saved stays on their phone.',
+    confirmDeleteLabel: 'Delete for good',
+    deleted: 'Photo deleted.',
+    deleteFailed: 'The photo could not be deleted. Try again.',
     dimensions: (width: number, height: number) => `${width} × ${height} pixels`,
     noCaption: 'No caption',
 
