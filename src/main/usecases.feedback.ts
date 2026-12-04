@@ -47,6 +47,7 @@ export const feedbackUseCases = (
   deleteMyFeedback: makeDeleteMyFeedback({
     feedback: adapters.hostFeedback,
     erasure: feedbackErasure,
+    clock: adapters.clock,
   }),
   listSiteFeedback: makeListSiteFeedback({ feedback: adapters.hostFeedback }),
   setSiteFeedbackStatus: makeSetSiteFeedbackStatus({

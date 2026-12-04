@@ -113,7 +113,17 @@ describe('createContainer: the hosts feedback (spec 43)', () => {
 
   it('applies the same rule to the feedback of a client that is erased at once', async () => {
     const { booted, ownerId, clientId, operatorId, feedback } = await boot()
-    await feedback.insert(aFeedback({ id: 'fb-new', userId: ownerId, clientId, status: 'new' }))
+    await feedback.insert(
+      aFeedback({
+        id: 'fb-new',
+        userId: ownerId,
+        clientId,
+        status: 'new',
+        publish: false,
+        signatureName: null,
+        occasion: null,
+      }),
+    )
 
     const erased = await booted.usecases.eraseClient({
       clientId,

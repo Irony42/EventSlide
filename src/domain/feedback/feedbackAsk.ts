@@ -8,7 +8,8 @@ import type { EventId } from '../shared/ids'
  *
  * - a feedback given: never asked again;
  * - "never": never asked again;
- * - "later": the card is gone, and comes back only for **another** evening that finished **after** that decision.
+ * - "later": the card is gone, and comes back only for **another** evening that finished **after** that decision. The
+ *   evening answered "later" is never offered again, even when a late photograph or a reopening moves its end past it.
  */
 
 export const ASK_CHOICES = ['later', 'never'] as const
@@ -46,7 +47,7 @@ export const chooseAsk = <T extends FinishedCandidate>(
   let best: T | null = null
   for (const candidate of candidates) {
     const at = candidate.finishedAt.getTime()
-    if (at <= since) continue
+    if (at <= since || candidate.eventId === history.decision?.eventId) continue
     if (
       best === null ||
       at > best.finishedAt.getTime() ||

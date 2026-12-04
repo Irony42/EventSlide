@@ -4885,7 +4885,8 @@ export const es: UiText = {
     loadFailed: 'No se pudo cargar esta página.',
     accountTitle: 'Su opinión',
     accountGiven: (date: string) => `Enviada el ${date}.`,
-    accountPublished: (site: string) => `Publicación en ${site} aceptada.`,
+    accountPublished: (site: string | null) =>
+      site === null ? 'Publicación aceptada.' : `Publicación en ${site} aceptada.`,
     accountPrivate: 'Solo la lee el equipo, sin publicación.',
     accountUnpublish: 'Dejar de publicar',
     accountUnpublished: 'Su opinión no se publicará.',
@@ -4913,7 +4914,6 @@ export const es: UiText = {
     publishNo: 'Sin publicación',
     rating: (rating: number) => `${rating} de 5`,
     anonymous: 'Anónimo',
-    purgedEvent: 'Fiesta purgada',
     erasedClient: 'Cliente borrado',
     copy: 'Copiar para el sitio web',
     copied: 'Entrada copiada.',

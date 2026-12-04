@@ -5691,7 +5691,7 @@ The signed-in account's own side of the hosts' feedback (spec 43, ADR 0025). **`
 `ask` is the one finished evening of a client the account owns that it is asked about now (`null` for an account that gave a
 feedback, said "never", said "later" with nothing finished since, or owns nothing: a moderator who is not an owner is never
 asked). `feedback` is the account's own, as it reads it back (`rating`, `text`, `publish`, `signatureName`, `occasion`,
-`createdAt`). With `HOST_FEEDBACK=off` it answers `{ "enabled": false, "site": null, "ask": null, "feedback": null }`.
+`createdAt`). With `HOST_FEEDBACK=off` it answers `"enabled": false`, `"site": null`, `"ask": null`, and still the account's own `feedback`.
 
 ### `POST /api/me/feedback`
 
@@ -5706,20 +5706,22 @@ outside the list is `400 request.invalid`. The operator is mailed once it is sto
 ### `PUT /api/me/feedback/ask`
 
 `{ "eventSlug", "choice": "later" | "never" }` (strict) → `204`. `404 feedback.notAsked` for an evening that is not the one asked
-about now.
+about now. After "later", that evening is never offered again, even if a late photograph moves its end.
 
 ### `PATCH /api/me/feedback`
 
 `{ "publish": false }` (strict) → `200` with the feedback: the author keeps it and takes back the leave to publish it (signature and
-occasion are dropped). One the operator had published becomes a trace and the operator is mailed. `404 feedback.notFound`
+occasion are dropped). One that may be on the site (leave to publish, status `new` or `published`) becomes a trace and the operator is mailed. `404 feedback.notFound`
 without one.
 
 ### `DELETE /api/me/feedback`
 
-→ `204`. A feedback never published is deleted; a published one leaves a trace with no author, text or signature (ADR 0025).
+→ `204`. A feedback that cannot be on the site is deleted; one that may be (as above) leaves a trace with no author, text or
+signature (ADR 0025). The account is not asked again afterwards.
 `404 feedback.notFound` without one.
 
-Every route above but the `GET` answers `404 feature.unavailable` while `HOST_FEEDBACK` is `off`, is CSRF-gated like every
+`POST` and `PUT /ask` answer `404 feature.unavailable` while `HOST_FEEDBACK` is `off`; `GET`, `PATCH` and `DELETE` stay open, so
+an author can take back a feedback whatever the setting. Every write is CSRF-gated like every
 write, and answers `401 auth.required` without a session. All answers are `no-store`.
 
 ### `GET /api/site/feedback`
@@ -5739,14 +5741,13 @@ The hosts' feedback for the operator (spec 43, **`SITE_ADMIN=on`**, `HOST_FEEDBA
   "occasion": "wedding",
   "status": "new",
   "clientName": "Studio Léa",
-  "eventName": "Camille et Sacha",
   "photoCount": 12
 }
 ```
 
 `status` is `new`, `published`, `set_aside` or `withdrawn`. A `withdrawn` row has an empty `text`, `publish: false` and no
-signature or occasion, whatever is stored. `clientName` and `eventName` are `null` once the client or the event is gone. This
-is the one operator answer that carries words: a host wrote them to the operator, of their own accord, and chose whether they may
+signature or occasion, whatever is stored. `clientName` is `null` once the client is gone. No evening's name: like the rest of
+the console, the row says shapes and sizes, not what a client made. This is the one operator answer that carries words: a host wrote them to the operator, of their own accord, and chose whether they may
 be published.
 
 ### `PATCH /api/site/feedback/:feedbackId`

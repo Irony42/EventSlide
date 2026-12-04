@@ -182,7 +182,6 @@ export function SiteFeedbackPage() {
                 <span>{formatDateTime(item.createdAt, locale) ?? item.createdAt}</span>
                 <span lang={item.locale}>{item.locale.toUpperCase()}</span>
                 <span>{item.clientName ?? t.siteFeedback.erasedClient}</span>
-                <span>{item.eventName ?? t.siteFeedback.purgedEvent}</span>
                 <span>{t.admin.photos(item.photoCount)}</span>
               </p>
 

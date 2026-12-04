@@ -12,15 +12,24 @@ import { makeFeedbackErasure } from './feedbackErasure'
 
 /**
  * The withdrawal rule applied to an account (`deleteAccount`, `finalizeOffboardedClients`) and to a client (`eraseClient`):
- * a feedback never published goes, a published one leaves a trace with no author, text or signature, and the operator is
- * told of the published ones only.
+ * a feedback that cannot be on the site goes, one that may be leaves a trace with no author, text or signature, and the
+ * operator is told of those only.
  */
 
 const world = async () => {
   const { feedback, clock } = feedbackScene()
   const told = recordingNotice()
   await feedback.insert(aStoredFeedback({ id: 'mine', status: 'published' }))
-  await feedback.insert(aStoredFeedback({ id: 'theirs', userId: OTHER_HOST, status: 'new' }))
+  await feedback.insert(
+    aStoredFeedback({
+      id: 'theirs',
+      userId: OTHER_HOST,
+      status: 'new',
+      publish: false,
+      signatureName: null,
+      occasion: null,
+    }),
+  )
   await feedback.insert(
     aStoredFeedback({
       id: 'elsewhere',
@@ -71,7 +80,7 @@ describe('feedback erasure', () => {
     expect(await erasure.forUser(asUserId('user-nobody'))).toBe(0)
   })
 
-  it('of a client: deletes what was never published, empties the rest, and leaves traces and other clients alone', async () => {
+  it('of a client: deletes what cannot be on the site, empties the rest, and leaves traces and other clients alone', async () => {
     const { erasure, feedback, told } = await world()
 
     expect(await erasure.forClient(CLIENT)).toBe(2)

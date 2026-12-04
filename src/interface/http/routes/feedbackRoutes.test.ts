@@ -33,7 +33,8 @@ import { feedbackRoutes } from './feedbackRoutes'
 /**
  * The hosts' feedback of the signed-in account (spec 43), `/api/me/feedback`, through a real Express app with the real use
  * cases over fakes: what the wire accepts, what it answers, that another account's evening or a moderator who owns nothing
- * is never reachable, and that a box with `HOST_FEEDBACK=off` answers 404 to everything but the read.
+ * is never reachable, and that a box with `HOST_FEEDBACK=off` asks nothing and takes no new feedback, but still lets an author see,
+ * take back and delete theirs.
  */
 
 const URL = '/api/me/feedback'
@@ -95,6 +96,7 @@ const buildWorld = (options: { enabled?: boolean } = {}) => {
             deleteMyFeedback: makeDeleteMyFeedback({
               feedback,
               erasure: makeFeedbackErasure({ feedback, notice: told.notice, clock }),
+              clock,
             }),
           },
         }),
@@ -342,9 +344,11 @@ describe('PATCH /api/me/feedback', () => {
 })
 
 describe('DELETE /api/me/feedback', () => {
-  it('erases a feedback that was never published and answers 204', async () => {
+  it('erases a feedback kept private and answers 204', async () => {
     const world = buildWorld()
-    await world.feedback.insert(aStoredFeedback({ status: 'new' }))
+    await world.feedback.insert(
+      aStoredFeedback({ status: 'new', publish: false, signatureName: null, occasion: null }),
+    )
 
     const response = await (await signedIn(world)).delete(URL)
 
@@ -376,10 +380,15 @@ describe('DELETE /api/me/feedback', () => {
     expect(aCandidate().userId).toBe(HOST)
   })
 
-  it('answers 404 feature.unavailable when HOST_FEEDBACK is off', async () => {
-    const response = await (await signedIn(buildWorld({ enabled: false }))).delete(URL)
+  it('still lets the author take their feedback back and delete it when HOST_FEEDBACK is off', async () => {
+    const world = buildWorld({ enabled: false })
+    await world.feedback.insert(aStoredFeedback({ status: 'published' }))
+    const agent = await signedIn(world)
 
-    expect(response.status).toBe(404)
+    expect((await agent.get(URL)).body.feedback).toMatchObject({ publish: true })
+    expect((await agent.patch(URL).send({ publish: false })).status).toBe(200)
+    expect((await agent.delete(URL)).status).toBe(204)
+    expect(world.feedback.all()).toEqual([expect.objectContaining({ userId: null, text: '' })])
   })
 })
 

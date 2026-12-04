@@ -35,7 +35,6 @@ export const toMyFeedbackStateDto = (state: MyFeedbackState): MyFeedbackStateDto
 export const toSiteFeedbackDto = ({
   feedback,
   clientName,
-  eventName,
 }: OperatorFeedbackRow): SiteFeedbackDto => {
   const trace = feedback.status === 'withdrawn'
   return {
@@ -49,7 +48,6 @@ export const toSiteFeedbackDto = ({
     occasion: trace ? null : feedback.occasion,
     status: feedback.status,
     clientName,
-    eventName,
     photoCount: feedback.eventPhotoCount,
   }
 }

@@ -4856,7 +4856,8 @@ export const it: UiText = {
     loadFailed: 'Non è stato possibile caricare questa pagina.',
     accountTitle: 'La sua opinione',
     accountGiven: (date: string) => `Inviata il ${date}.`,
-    accountPublished: (site: string) => `Pubblicazione su ${site} accettata.`,
+    accountPublished: (site: string | null) =>
+      site === null ? 'Pubblicazione accettata.' : `Pubblicazione su ${site} accettata.`,
     accountPrivate: 'Letta solo dal team, nessuna pubblicazione.',
     accountUnpublish: 'Non pubblicare più',
     accountUnpublished: 'La sua opinione non sarà pubblicata.',
@@ -4884,7 +4885,6 @@ export const it: UiText = {
     publishNo: 'Nessuna pubblicazione',
     rating: (rating: number) => `${rating} su 5`,
     anonymous: 'Anonimo',
-    purgedEvent: 'Festa eliminata',
     erasedClient: 'Cliente cancellato',
     copy: 'Copia per il sito',
     copied: 'Voce copiata.',

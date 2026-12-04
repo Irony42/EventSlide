@@ -33,7 +33,7 @@ describe('listSiteFeedback', () => {
 
     expect(SITE_FEEDBACK_LIMIT).toBe(200)
     expect(rows).toHaveLength(1)
-    expect(rows[0]).toMatchObject({ clientName: 'Studio Léa', eventName: null })
+    expect(rows[0]).toEqual(expect.objectContaining({ clientName: 'Studio Léa' }))
   })
 })
 

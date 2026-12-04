@@ -5609,7 +5609,8 @@ export const fr = {
     loadFailed: 'Cette page n’a pas pu être chargée.',
     accountTitle: 'Votre avis',
     accountGiven: (date: string) => `Envoyé le ${date}.`,
-    accountPublished: (site: string) => `Publication acceptée sur ${site}.`,
+    accountPublished: (site: string | null) =>
+      site === null ? 'Publication acceptée.' : `Publication acceptée sur ${site}.`,
     accountPrivate: 'Lu par l’équipe seulement, pas de publication.',
     accountUnpublish: 'Ne plus publier',
     accountUnpublished: 'Votre avis ne sera pas publié.',
@@ -5638,7 +5639,6 @@ export const fr = {
     publishNo: 'Pas de publication',
     rating: (rating: number) => `${rating} sur 5`,
     anonymous: 'Anonyme',
-    purgedEvent: 'Soirée purgée',
     erasedClient: 'Client effacé',
     copy: 'Copier pour le site',
     copied: 'Entrée copiée.',

@@ -49,6 +49,7 @@ const world = (candidates = [aCandidate()]) => {
     remove: makeDeleteMyFeedback({
       feedback,
       erasure: makeFeedbackErasure({ feedback, notice: told.notice, clock }),
+      clock,
     }),
   }
 }
@@ -250,9 +251,9 @@ describe('decideFeedbackAsk', () => {
 })
 
 describe('withdrawFeedbackPublication', () => {
-  it('keeps the feedback of its author and stops its publication', async () => {
+  it('keeps the feedback of its author and stops its publication, quietly when it was set aside', async () => {
     const { withdraw, feedback, told } = world()
-    await feedback.insert(aStoredFeedback())
+    await feedback.insert(aStoredFeedback({ status: 'set_aside' }))
 
     const result = await withdraw({ userId: HOST })
 
@@ -260,7 +261,7 @@ describe('withdrawFeedbackPublication', () => {
       publish: false,
       signatureName: null,
       text: 'Une belle soirée',
-      status: 'new',
+      status: 'set_aside',
     })
     expect(told.withdrawn).toEqual([])
     expect((await feedback.findByUser(HOST))?.publish).toBe(false)
@@ -296,9 +297,9 @@ describe('withdrawFeedbackPublication', () => {
 })
 
 describe('deleteMyFeedback', () => {
-  it('deletes a feedback that was never published, without a word to the operator', async () => {
+  it('deletes a feedback kept private, without a word to the operator', async () => {
     const { remove, feedback, told } = world()
-    await feedback.insert(aStoredFeedback())
+    await feedback.insert(aStoredFeedback({ publish: false, signatureName: null, occasion: null }))
 
     expect(await remove({ userId: HOST })).toEqual({ ok: true, value: undefined })
 
@@ -317,6 +318,17 @@ describe('deleteMyFeedback', () => {
     ])
     expect(told.withdrawn).toEqual(['host-feedback-1'])
     expect(await feedback.findByUser(HOST)).toBeNull()
+  })
+
+  it('does not ask again once the author deleted their feedback', async () => {
+    const { remove, get, feedback } = world()
+    expect((await get({ userId: HOST })).ask).not.toBeNull()
+    await feedback.insert(aStoredFeedback())
+
+    await remove({ userId: HOST })
+
+    expect(await feedback.decisionOf(HOST)).toMatchObject({ choice: 'never' })
+    expect((await get({ userId: HOST })).ask).toBeNull()
   })
 
   it('answers feedback.notFound without a feedback', async () => {

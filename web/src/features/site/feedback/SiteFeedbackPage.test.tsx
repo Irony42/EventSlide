@@ -24,7 +24,6 @@ const aFeedback = (overrides: Partial<SiteFeedbackDto> = {}): SiteFeedbackDto =>
   occasion: 'wedding',
   status: 'new',
   clientName: 'Léa et Paul',
-  eventName: 'Mariage de Léa',
   photoCount: 214,
   ...overrides,
 })

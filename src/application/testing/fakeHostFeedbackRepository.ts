@@ -9,8 +9,8 @@ import type { ClientId, UserId } from '../../domain/shared/ids'
 
 /**
  * `HostFeedbackRepository` in memory (spec 43). Evenings an owner may be asked about are seeded with
- * {@link FakeHostFeedbackRepository.addCandidate}, the names of clients and evenings the operator's page shows with
- * {@link FakeHostFeedbackRepository.nameClient} and {@link FakeHostFeedbackRepository.nameEvent}.
+ * {@link FakeHostFeedbackRepository.addCandidate}, the names of clients the operator's page shows with
+ * {@link FakeHostFeedbackRepository.nameClient}.
  */
 export class FakeHostFeedbackRepository implements HostFeedbackRepository {
   private readonly rows = new Map<string, HostFeedback>()
@@ -18,7 +18,6 @@ export class FakeHostFeedbackRepository implements HostFeedbackRepository {
   private readonly mailed = new Map<string, Date>()
   private readonly candidates: FeedbackCandidate[] = []
   private readonly clientNames = new Map<string, string>()
-  private readonly eventNames = new Map<string, string>()
 
   addCandidate(candidate: FeedbackCandidate): void {
     this.candidates.push(candidate)
@@ -26,10 +25,6 @@ export class FakeHostFeedbackRepository implements HostFeedbackRepository {
 
   nameClient(id: ClientId, name: string): void {
     this.clientNames.set(id, name)
-  }
-
-  nameEvent(id: string, name: string): void {
-    this.eventNames.set(id, name)
   }
 
   all(): readonly HostFeedback[] {
@@ -79,13 +74,8 @@ export class FakeHostFeedbackRepository implements HostFeedbackRepository {
     return [...this.rows.values()].filter((row) => row.clientId === clientId)
   }
 
-  async namesOf(
-    feedback: HostFeedback,
-  ): Promise<Pick<OperatorFeedbackRow, 'clientName' | 'eventName'>> {
-    return {
-      clientName: this.clientNames.get(feedback.clientId) ?? null,
-      eventName: this.eventNames.get(feedback.eventId) ?? null,
-    }
+  async namesOf(feedback: HostFeedback): Promise<Pick<OperatorFeedbackRow, 'clientName'>> {
+    return { clientName: this.clientNames.get(feedback.clientId) ?? null }
   }
 
   async listForOperator(limit: number): Promise<readonly OperatorFeedbackRow[]> {
@@ -101,7 +91,6 @@ export class FakeHostFeedbackRepository implements HostFeedbackRepository {
       .map((feedback) => ({
         feedback,
         clientName: this.clientNames.get(feedback.clientId) ?? null,
-        eventName: this.eventNames.get(feedback.eventId) ?? null,
       }))
   }
 

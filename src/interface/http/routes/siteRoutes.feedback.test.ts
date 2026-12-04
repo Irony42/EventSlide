@@ -56,7 +56,6 @@ describe('GET /api/site/feedback', () => {
       occasion: 'wedding',
       status: 'new',
       clientName: null,
-      eventName: null,
       photoCount: 12,
     })
   })

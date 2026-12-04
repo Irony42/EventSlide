@@ -25,7 +25,7 @@ import type { HttpUseCases, RouteDeps } from '../useCases'
  * - `PATCH`: `{ publish: false }`, takes the publication back, `200`.
  * - `DELETE`: erases the feedback, `204`.
  *
- * Every route but the `GET` answers `404 feature.unavailable` when `HOST_FEEDBACK` is off. CSRF-gated like every
+ * The ask and a new feedback (`POST`, `PUT /ask`) answer `404 feature.unavailable` when `HOST_FEEDBACK` is off; reading, taking back and deleting a feedback already given do not. CSRF-gated like every
  * write, `no-store` on every answer.
  */
 
@@ -98,10 +98,11 @@ export const feedbackRoutes = ({ deps, usecases }: FeedbackRouteDeps): Router =>
     }),
   )
 
+  // Taking back the leave to publish, and deleting, stay open on a box that turned the asking off: a feedback already
+  // given may be on the site, and its author's consent cannot hang on a setting.
   router.patch(
     '/me/feedback',
     requireUser(deps),
-    available,
     asyncHandler(async (req, res) => {
       const patch: FeedbackPatch = feedbackPatchBody.parse(req.body)
       void patch
@@ -118,7 +119,6 @@ export const feedbackRoutes = ({ deps, usecases }: FeedbackRouteDeps): Router =>
   router.delete(
     '/me/feedback',
     requireUser(deps),
-    available,
     asyncHandler(async (req, res) => {
       const result = await usecases.deleteMyFeedback({ userId: userOf(req).userId })
 

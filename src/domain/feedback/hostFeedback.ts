@@ -158,15 +158,23 @@ export const withOperatorStatus = (
 }
 
 /**
- * The author stops the publication. A feedback that is not published and carries no leave to publish is left as it is.
- * Whether the operator must be told is `wasPublished`.
+ * A feedback the operator may already have put on the site: it carries the leave to publish and is not set aside. Not
+ * only `published`: "Copy for the site" is offered while the status is still `new`, and the operator may copy the
+ * entry into the site before marking it, so a `new` one with leave to publish has to be treated as possibly online.
+ */
+export const mayBeOnSite = (feedback: HostFeedback): boolean =>
+  feedback.publish && (feedback.status === 'new' || feedback.status === 'published')
+
+/**
+ * The author stops the publication. A feedback that carries no leave to publish is left as it is. One that may be on
+ * the site becomes a trace to remove, and `tellOperator` says the operator must be told.
  */
 export const withPublicationWithdrawn = (
   feedback: HostFeedback,
   now: Date,
-): { readonly feedback: HostFeedback; readonly wasPublished: boolean } => {
-  if (!feedback.publish) return { feedback, wasPublished: false }
-  const wasPublished = feedback.status === 'published'
+): { readonly feedback: HostFeedback; readonly tellOperator: boolean } => {
+  if (!feedback.publish) return { feedback, tellOperator: false }
+  const tellOperator = mayBeOnSite(feedback)
   return {
     feedback: {
       ...feedback,
@@ -174,27 +182,28 @@ export const withPublicationWithdrawn = (
       signatureName: null,
       occasion: null,
       consentedAt: null,
-      status: wasPublished ? 'withdrawn' : feedback.status,
+      status: tellOperator ? 'withdrawn' : feedback.status,
       updatedAt: now,
     },
-    wasPublished,
+    tellOperator,
   }
 }
 
 export type Erasure =
   | { readonly kind: 'delete' }
-  | { readonly kind: 'trace'; readonly feedback: HostFeedback; readonly wasPublished: boolean }
+  | { readonly kind: 'trace'; readonly feedback: HostFeedback; readonly tellOperator: boolean }
 
 /**
- * What erasing a feedback leaves. A feedback that was never published goes entirely; one that was (or that its author
- * took back after it was) leaves a trace with no author, no text and no signature, so the operator can remove it from
- * the site. `wasPublished` is true only when it was still published at that moment: a withdrawal already told it.
+ * What erasing a feedback leaves. One that cannot be on the site goes entirely; one that {@link mayBeOnSite} (or that
+ * its author already took back) leaves a trace with no author, no text and no signature, so the operator can remove it
+ * from the site. `tellOperator` is false for a trace already left by a withdrawal: that withdrawal told it.
  */
 export const erase = (feedback: HostFeedback, now: Date): Erasure => {
-  if (feedback.status !== 'published' && feedback.status !== 'withdrawn') return { kind: 'delete' }
+  const onSite = mayBeOnSite(feedback)
+  if (!onSite && feedback.status !== 'withdrawn') return { kind: 'delete' }
   return {
     kind: 'trace',
-    wasPublished: feedback.status === 'published',
+    tellOperator: onSite,
     feedback: {
       ...feedback,
       userId: null,

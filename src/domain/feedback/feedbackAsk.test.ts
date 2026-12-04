@@ -35,6 +35,11 @@ describe('chooseAsk', () => {
     expect(chooseAsk([c('a', 8), c('b', 10)], history)).toBeNull()
     expect(chooseAsk([c('a', 8), c('b', 11)], history)?.eventId).toBe('b')
   })
+
+  it('after "later", never offers that evening again, even when a late photograph moves its end past the decision', () => {
+    const decision = { choice: 'later' as const, eventId: 'a' as EventId, decidedAt: at(10) }
+    expect(chooseAsk([c('a', 12)], { gaveFeedback: false, decision })).toBeNull()
+  })
 })
 
 describe('isAskChoice', () => {

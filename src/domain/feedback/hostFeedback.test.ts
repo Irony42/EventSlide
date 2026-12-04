@@ -171,61 +171,70 @@ describe('withOperatorStatus', () => {
 })
 
 describe('withPublicationWithdrawn', () => {
-  it('turns a published feedback into a trace to remove, keeping its author their text', () => {
-    const out = withPublicationWithdrawn(feedback({ status: 'published' }), LATER)
-    expect(out.wasPublished).toBe(true)
-    expect(out.feedback).toMatchObject({
-      status: 'withdrawn',
-      publish: false,
-      signatureName: null,
-      occasion: null,
-      consentedAt: null,
-      text: 'Une belle soirée',
-      userId: 'u1',
-      updatedAt: LATER,
-    })
-  })
+  it.each(['published', 'new'] as const)(
+    'turns a %s feedback into a trace to remove, keeping its author their text',
+    (status) => {
+      const out = withPublicationWithdrawn(feedback({ status }), LATER)
+      expect(out.tellOperator).toBe(true)
+      expect(out.feedback).toMatchObject({
+        status: 'withdrawn',
+        publish: false,
+        signatureName: null,
+        occasion: null,
+        consentedAt: null,
+        text: 'Une belle soirée',
+        userId: 'u1',
+        updatedAt: LATER,
+      })
+    },
+  )
 
-  it('stops the publication of one that was not published yet, and keeps its status', () => {
+  it('stops the publication of one set aside without telling anybody, and keeps its status', () => {
     const out = withPublicationWithdrawn(feedback({ status: 'set_aside' }), LATER)
-    expect(out.wasPublished).toBe(false)
+    expect(out.tellOperator).toBe(false)
     expect(out.feedback).toMatchObject({ status: 'set_aside', publish: false, signatureName: null })
   })
 
   it('leaves a feedback that was not to be published untouched', () => {
     const own = feedback({ publish: false })
-    expect(withPublicationWithdrawn(own, LATER)).toEqual({ feedback: own, wasPublished: false })
+    expect(withPublicationWithdrawn(own, LATER)).toEqual({ feedback: own, tellOperator: false })
   })
 })
 
 describe('erase', () => {
-  it.each(['new', 'set_aside'] as const)('deletes a %s feedback entirely', (status) => {
-    expect(erase(feedback({ status }), LATER)).toEqual({ kind: 'delete' })
+  it('deletes entirely one set aside, and one its author kept private', () => {
+    expect(erase(feedback({ status: 'set_aside' }), LATER)).toEqual({ kind: 'delete' })
+    expect(erase(feedback({ status: 'new', publish: false }), LATER)).toEqual({ kind: 'delete' })
   })
 
-  it('leaves a trace with no author, text or signature of a published one, and says it was published', () => {
-    const out = erase(feedback({ status: 'published' }), LATER)
-    expect(out).toMatchObject({
-      kind: 'trace',
-      wasPublished: true,
-      feedback: {
-        status: 'withdrawn',
-        userId: null,
-        text: '',
-        signatureName: null,
-        occasion: null,
-        publish: false,
-        consentedAt: null,
-        updatedAt: LATER,
-      },
-    })
-  })
+  // A new one with leave to publish may already have been copied to the site: "Copy for the site" is offered before
+  // "Mark published".
+  it.each(['published', 'new'] as const)(
+    'leaves a trace with no author, text or signature of a %s one that may be on the site, and tells the operator',
+    (status) => {
+      const out = erase(feedback({ status }), LATER)
+      expect(out).toMatchObject({
+        kind: 'trace',
+        tellOperator: true,
+        feedback: {
+          status: 'withdrawn',
+          userId: null,
+          text: '',
+          signatureName: null,
+          occasion: null,
+          publish: false,
+          consentedAt: null,
+          updatedAt: LATER,
+        },
+      })
+    },
+  )
 
   it('leaves a trace of one whose publication was taken back, without telling again', () => {
     const out = erase(feedback({ status: 'withdrawn', publish: false }), LATER)
     expect(out).toMatchObject({
       kind: 'trace',
-      wasPublished: false,
+      tellOperator: false,
       feedback: { text: '', userId: null },
     })
   })

@@ -199,7 +199,7 @@ export interface FeedbackWithdrawnMailInput {
   readonly link: string
 }
 
-/** To the operator: a published feedback was taken back, it must come off the site. */
+/** To the operator: a feedback that may be on the site was taken back, it must come off it. */
 export const feedbackWithdrawnMail = ({
   to,
   id,
@@ -208,7 +208,7 @@ export const feedbackWithdrawnMail = ({
   to,
   subject: `Avis retiré, à enlever du site`,
   text: [
-    `L’auteur d’un avis publié l’a retiré${NBSP}: il est à enlever du site.`,
+    `L’auteur d’un avis dont il avait accepté la publication l’a retiré${NBSP}: s’il est sur le site, il est à enlever.`,
     line('Identifiant', id),
     '',
     line('La console', link),

@@ -46,6 +46,16 @@ describe('the account’s feedback', () => {
     ).toBeVisible()
   })
 
+  it('stays, with its way back, on a box that no longer asks', async () => {
+    renderWithProviders(<MyFeedbackCard />, {
+      api: fakeApi({ myFeedback: vi.fn(async () => ({ ...given, enabled: false, site: null })) }),
+    })
+
+    expect(await screen.findByRole('heading', { name: t.accountTitle })).toBeVisible()
+    expect(screen.getByText(t.accountPublished(null), { exact: false })).toBeVisible()
+    expect(screen.getByRole('button', { name: t.accountUnpublish })).toBeVisible()
+  })
+
   it('takes back the publication', async () => {
     const unpublishFeedback = vi.fn(async () => ({ ...feedback, publish: false }))
     renderWithProviders(<MyFeedbackCard />, {

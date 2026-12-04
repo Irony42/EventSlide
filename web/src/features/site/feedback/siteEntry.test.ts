@@ -13,7 +13,6 @@ const aFeedback = (overrides: Partial<SiteFeedbackDto> = {}): SiteFeedbackDto =>
   occasion: 'birthday',
   status: 'new',
   clientName: 'Client',
-  eventName: 'Fest',
   photoCount: 12,
   ...overrides,
 })

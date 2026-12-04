@@ -37,8 +37,10 @@ That is why it gets its own tables, its own erasure rule and its own audit actio
   stale, quiet hours, the account's switch, the day's budget, noted before it is sent), key `ask:<userId>`. The ledger of spec 32
   is per event and goes with the event, so a table of its own says that the account was written to. It is in the client's
   language. "Later" sends no second mail: the card in the console is the reminder.
-- `HOST_FEEDBACK=off` (the default) hides everything: the card, the routes (404 except the `GET`, which says `enabled: false`),
-  the sweep, the operator page.
+- `HOST_FEEDBACK=off` (the default) hides the asking: the card, the `POST` and `PUT /ask` routes (404), the sweep, the operator
+  page. Reading, taking back and deleting a feedback already given stay open: a consent cannot hang on a setting.
+- "Later" is about one evening: that evening is never offered again, even when a late photograph moves its end. Deleting one's
+  own feedback writes a "never", so the card does not come back once the row that said "answered" is gone.
 
 ### What is agreed to
 
@@ -52,7 +54,8 @@ feedback.notPublishable`); the operator's status (`new`, `published`, `set_aside
 
 The feedback table has **no foreign key to the event or the client**: the purge of an album and the erasure of a client do not
 cascade into it. The author's own foreign key is `ON DELETE SET NULL`. So a feedback outlives the evening it is about and the
-page of the operator shows the names of what still exists (`clientName` and `eventName` are `null` once gone).
+page of the operator shows the client's name while it exists (`clientName`, `null` once gone). Not the evening's name: the
+console shows shapes and sizes, never what a client made.
 
 ### The tombstone
 
@@ -60,12 +63,13 @@ Taking back what was agreed must be possible without the box keeping the words, 
 has to come off the site.
 
 - **Stop publishing** (`PATCH /api/me/feedback {publish:false}`): the author keeps their feedback (text private, signature and
-  occasion dropped, consent cleared). One that the operator had `published` becomes `withdrawn` (a **trace**) and the operator
-  is mailed to remove it from the site.
-- **Erasure** (the author deleting it, deleting the account, or the erasure of the client): one that was never published is
-  deleted. One that was `published` or `withdrawn` becomes a **tombstone**: no author, empty text, no signature, no occasion, no
+  occasion dropped, consent cleared). One that **may be on the site** becomes `withdrawn` (a **trace**) and the operator is
+  mailed to remove it. "May be on the site" is leave to publish with status `new` or `published`: "Copy for the site" is offered
+  before "Mark published", so an entry can be online while still `new`.
+- **Erasure** (the author deleting it, deleting the account, or the erasure of the client): one that cannot be on the site is
+  deleted. One that may be, or that is already `withdrawn`, becomes a **tombstone**: no author, empty text, no signature, no occasion, no
   consent, status `withdrawn`, publish off. It keeps its id, its rating, its date and its evening's identifiers so the operator
-  can find it on the site, and the operator is mailed **only if it was still `published`**.
+  can find it on the site, and the operator is mailed unless a withdrawal already told it.
 - The operator's page never says the text or the signature of a `withdrawn` row, whatever is stored (the author may still hold
   theirs), and may clear the trace once removed from the site (`DELETE`): a trace nobody holds is deleted, one its author
   still holds is only set aside, anything else is `409 feedback.notWithdrawn`.

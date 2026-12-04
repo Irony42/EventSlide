@@ -24,11 +24,13 @@ export interface FeedbackCandidate {
   readonly lastPhotoAt: Date | null
 }
 
-/** A row of the operator's page: the feedback, and the names of what it was about while they still exist. */
+/**
+ * A row of the operator's page: the feedback, and the name of its client while it still exists. Not the evening's name:
+ * the console shows shapes and sizes, never what a client made (spec 10, section 9).
+ */
 export interface OperatorFeedbackRow {
   readonly feedback: HostFeedback
   readonly clientName: string | null
-  readonly eventName: string | null
 }
 
 /**
@@ -49,8 +51,8 @@ export interface HostFeedbackRepository {
   listByUser(userId: UserId): Promise<readonly HostFeedback[]>
   /** Every feedback written about a client, traces included. */
   listByClient(clientId: ClientId): Promise<readonly HostFeedback[]>
-  /** The names of the client and of the evening a feedback is about, `null` once either is gone. */
-  namesOf(feedback: HostFeedback): Promise<Pick<OperatorFeedbackRow, 'clientName' | 'eventName'>>
+  /** The name of the client a feedback is about, `null` once it is gone. */
+  namesOf(feedback: HostFeedback): Promise<Pick<OperatorFeedbackRow, 'clientName'>>
   /** At most `limit` rows, the traces to remove first, then the newest first. */
   listForOperator(limit: number): Promise<readonly OperatorFeedbackRow[]>
 

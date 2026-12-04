@@ -143,20 +143,20 @@ export const hostFeedbackRepositoryContract = (
       ])
     })
 
-    it('has no names for a client and an evening that are gone', async () => {
+    it('has no name for a client that is gone', async () => {
       await repository.insert(aFeedback())
 
       const [row] = await repository.listForOperator(10)
 
       expect(row?.clientName).toBeNull()
-      expect(row?.eventName).toBeNull()
+      expect(row).not.toHaveProperty('eventName')
     })
 
-    it('has no names for a feedback whose client and evening are gone, through namesOf too', async () => {
+    it('has no name for a feedback whose client is gone, through namesOf too', async () => {
       const feedback = aFeedback()
       await repository.insert(feedback)
 
-      expect(await repository.namesOf(feedback)).toEqual({ clientName: null, eventName: null })
+      expect(await repository.namesOf(feedback)).toEqual({ clientName: null })
     })
 
     it('keeps the answer to the ask, and replaces it', async () => {

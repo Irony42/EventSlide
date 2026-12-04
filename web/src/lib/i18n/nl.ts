@@ -4753,7 +4753,8 @@ export const nl: UiText = {
     loadFailed: 'Deze pagina kon niet worden geladen.',
     accountTitle: 'Uw mening',
     accountGiven: (date: string) => `Verstuurd op ${date}.`,
-    accountPublished: (site: string) => `Publicatie op ${site} toegestaan.`,
+    accountPublished: (site: string | null) =>
+      site === null ? 'Publicatie toegestaan.' : `Publicatie op ${site} toegestaan.`,
     accountPrivate: 'Alleen door het team gelezen, geen publicatie.',
     accountUnpublish: 'Niet meer publiceren',
     accountUnpublished: 'Uw mening wordt niet gepubliceerd.',
@@ -4781,7 +4782,6 @@ export const nl: UiText = {
     publishNo: 'Geen publicatie',
     rating: (rating: number) => `${rating} van 5`,
     anonymous: 'Anoniem',
-    purgedEvent: 'Feest gewist',
     erasedClient: 'Klant gewist',
     copy: 'Kopiëren voor de website',
     copied: 'Item gekopieerd.',

@@ -4945,7 +4945,8 @@ export const de: UiText = {
     loadFailed: 'Diese Seite konnte nicht geladen werden.',
     accountTitle: 'Ihre Meinung',
     accountGiven: (date: string) => `Gesendet am ${date}.`,
-    accountPublished: (site: string) => `Veröffentlichung auf ${site} erlaubt.`,
+    accountPublished: (site: string | null) =>
+      site === null ? 'Veröffentlichung erlaubt.' : `Veröffentlichung auf ${site} erlaubt.`,
     accountPrivate: 'Nur vom Team gelesen, keine Veröffentlichung.',
     accountUnpublish: 'Nicht mehr veröffentlichen',
     accountUnpublished: 'Ihre Meinung wird nicht veröffentlicht.',
@@ -4974,7 +4975,6 @@ export const de: UiText = {
     publishNo: 'Keine Veröffentlichung',
     rating: (rating: number) => `${rating} von 5`,
     anonymous: 'Anonym',
-    purgedEvent: 'Fest gelöscht',
     erasedClient: 'Kunde gelöscht',
     copy: 'Für die Website kopieren',
     copied: 'Eintrag kopiert.',

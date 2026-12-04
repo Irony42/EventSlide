@@ -4793,7 +4793,8 @@ export const en: UiText = {
     loadFailed: 'This page could not be loaded.',
     accountTitle: 'Your feedback',
     accountGiven: (date: string) => `Sent on ${date}.`,
-    accountPublished: (site: string) => `Publication on ${site} accepted.`,
+    accountPublished: (site: string | null) =>
+      site === null ? 'Publication accepted.' : `Publication on ${site} accepted.`,
     accountPrivate: 'Read by the team only, not published.',
     accountUnpublish: 'Stop publishing',
     accountUnpublished: 'Your feedback will not be published.',
@@ -4821,7 +4822,6 @@ export const en: UiText = {
     publishNo: 'Not for publication',
     rating: (rating: number) => `${rating} out of 5`,
     anonymous: 'Anonymous',
-    purgedEvent: 'Party purged',
     erasedClient: 'Client erased',
     copy: 'Copy for the website',
     copied: 'Entry copied.',

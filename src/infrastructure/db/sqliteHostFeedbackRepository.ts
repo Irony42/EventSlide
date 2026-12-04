@@ -168,29 +168,22 @@ export class SqliteHostFeedbackRepository implements HostFeedbackRepository {
       .map(toFeedback)
   }
 
-  async namesOf(
-    feedback: HostFeedback,
-  ): Promise<Pick<OperatorFeedbackRow, 'clientName' | 'eventName'>> {
+  async namesOf(feedback: HostFeedback): Promise<Pick<OperatorFeedbackRow, 'clientName'>> {
     const row = this.db
-      .prepare<[string, string], { client_name: string | null; event_name: string | null }>(
-        `SELECT (SELECT name FROM clients WHERE id = ?) AS client_name,
-                (SELECT name FROM events WHERE id = ?) AS event_name`,
+      .prepare<[string], { client_name: string | null }>(
+        `SELECT (SELECT name FROM clients WHERE id = ?) AS client_name`,
       )
-      .get(feedback.clientId, feedback.eventId)
-    return { clientName: row?.client_name ?? null, eventName: row?.event_name ?? null }
+      .get(feedback.clientId)
+    return { clientName: row?.client_name ?? null }
   }
 
   async listForOperator(limit: number): Promise<readonly OperatorFeedbackRow[]> {
     const rows = this.db
-      .prepare<
-        [number],
-        FeedbackRow & { readonly client_name: string | null; readonly event_name: string | null }
-      >(
+      .prepare<[number], FeedbackRow & { readonly client_name: string | null }>(
         `SELECT f.id, f.user_id, f.client_id, f.event_id, f.event_photo_count, f.rating, f.text, f.locale, f.publish,
-                f.signature_name, f.occasion, f.status, f.consent_version, f.consented_at, f.created_at, f.updated_at, c.name AS client_name, e.name AS event_name
+                f.signature_name, f.occasion, f.status, f.consent_version, f.consented_at, f.created_at, f.updated_at, c.name AS client_name
            FROM host_feedback f
            LEFT JOIN clients c ON c.id = f.client_id
-           LEFT JOIN events e ON e.id = f.event_id
           ORDER BY (f.status = 'withdrawn') DESC, f.created_at DESC, f.id
           LIMIT ?`,
       )
@@ -198,7 +191,6 @@ export class SqliteHostFeedbackRepository implements HostFeedbackRepository {
     return rows.map((row) => ({
       feedback: toFeedback(row),
       clientName: row.client_name,
-      eventName: row.event_name,
     }))
   }
 

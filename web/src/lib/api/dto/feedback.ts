@@ -84,7 +84,6 @@ export interface SiteFeedbackDto {
   /** `null` once the client was erased. */
   readonly clientName: string | null
   /** `null` once the event was purged. */
-  readonly eventName: string | null
   readonly photoCount: number
 }
 

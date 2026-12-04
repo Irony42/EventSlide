@@ -52,7 +52,8 @@ export type GetMyFeedback = (input: { readonly userId: UserId }) => Promise<MyFe
 export const makeGetMyFeedback =
   ({ feedback, enabled, site, clock }: GetMyFeedbackDeps): GetMyFeedback =>
   async ({ userId }) => {
-    if (!enabled) return DISABLED
+    // Off, nothing is asked, but a feedback already given is still its author's to see, take back and delete.
+    if (!enabled) return { ...DISABLED, feedback: await feedback.findByUser(userId) }
     const asked = await currentAsk(feedback, userId, clock.now())
     return {
       enabled: true,
@@ -167,8 +168,8 @@ export type WithdrawFeedbackPublication = (input: {
 }) => Promise<Result<HostFeedback, DomainError>>
 
 /**
- * "Stop publishing": the author keeps their feedback and takes back the leave to publish it. A feedback the operator had
- * published becomes a trace to remove from the site, and the operator is told. `404 feedback.notFound` without a feedback.
+ * "Stop publishing": the author keeps their feedback and takes back the leave to publish it. A feedback the operator may
+ * already have put on the site (`mayBeOnSite`) becomes a trace to remove from it, and the operator is told. `404 feedback.notFound` without a feedback.
  */
 export const makeWithdrawFeedbackPublication =
   ({
@@ -181,7 +182,7 @@ export const makeWithdrawFeedbackPublication =
     if (held === null) return err(DomainError.notFound('feedback.notFound'))
     const out = withPublicationWithdrawn(held, clock.now())
     if (out.feedback !== held) await repository.update(out.feedback)
-    if (out.wasPublished) await notice.withdrawn(held.id)
+    if (out.tellOperator) await notice.withdrawn(held.id)
     return ok(out.feedback)
   }
 
@@ -191,17 +192,28 @@ export type DeleteMyFeedback = (input: {
   readonly userId: UserId
 }) => Promise<Result<void, DomainError>>
 
+/**
+ * The author deletes their feedback. The account is not asked again afterwards: the deleted row was what said it had
+ * answered, so a "never" about the same evening is written in its place (spec 43, section 2.2).
+ */
 export const makeDeleteMyFeedback =
   ({
     feedback: repository,
     erasure,
+    clock,
   }: {
-    readonly feedback: Pick<HostFeedbackRepository, 'findByUser'>
+    readonly feedback: Pick<HostFeedbackRepository, 'findByUser' | 'saveDecision'>
     readonly erasure: Pick<FeedbackErasure, 'erase'>
+    readonly clock: Clock
   }): DeleteMyFeedback =>
   async ({ userId }) => {
     const held = await repository.findByUser(userId)
     if (held === null) return err(DomainError.notFound('feedback.notFound'))
     await erasure.erase(held)
+    await repository.saveDecision(userId, {
+      choice: 'never',
+      eventId: held.eventId,
+      decidedAt: clock.now(),
+    })
     return ok(undefined)
   }

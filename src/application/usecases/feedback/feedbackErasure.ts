@@ -5,8 +5,9 @@ import type { HostFeedbackRepository } from '../../ports/hostFeedbackRepository'
 import type { FeedbackOperatorNotice } from './feedbackOperatorNotice'
 
 /**
- * Applies the withdrawal rule of a feedback (spec 43, section 5.2): one that was never published is deleted, one that
- * was leaves a trace with no author, text or signature, and the operator is told when it was still published.
+ * Applies the withdrawal rule of a feedback (spec 43, section 5.2): one that cannot be on the site is deleted, one that
+ * may be (`mayBeOnSite`: leave to publish, not set aside) leaves a trace with no author, text or signature, and the
+ * operator is told.
  *
  * One door for the author's own deletion, for the deletion of the author's **account** (`deleteAccount`, and the
  * accounts `finalizeOffboardedClients` deletes) and for the **erasure of a client** (`eraseClient`): none of them
@@ -42,7 +43,7 @@ export const makeFeedbackErasure = ({
       return
     }
     await repository.update(outcome.feedback)
-    if (outcome.wasPublished) await notice.withdrawn(feedback.id)
+    if (outcome.tellOperator) await notice.withdrawn(feedback.id)
   }
 
   const eraseAll = async (rows: readonly HostFeedback[]): Promise<number> => {

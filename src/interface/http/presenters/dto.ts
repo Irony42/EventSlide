@@ -2675,7 +2675,6 @@ export interface SiteFeedbackDto {
   readonly occasion: FeedbackOccasion | null
   readonly status: FeedbackStatus
   readonly clientName: string | null
-  readonly eventName: string | null
   readonly photoCount: number
 }
 

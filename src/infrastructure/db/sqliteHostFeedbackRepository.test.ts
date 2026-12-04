@@ -153,6 +153,28 @@ describe('SqliteHostFeedbackRepository candidates', () => {
     closeDatabase(db)
   })
 
+  it('asks the owners of a client only, never its other members', async () => {
+    const db = seededDatabase()
+    addClient(db, 'c1', 'user-1')
+    db.prepare(
+      `INSERT INTO client_members (client_id, user_id, role, granted_at) VALUES ('c1', 'user-2', 'member', ?)`,
+    ).run(iso(0))
+    addEvent(db, 'e1', 'c1')
+    addPhotos(db, 'e1', 12)
+
+    const candidates = await new SqliteHostFeedbackRepository(db).listCandidates({
+      notBefore: NOT_BEFORE,
+    })
+    expect(candidates.map((row) => row.userId)).toEqual(['user-1'])
+    expect(
+      await new SqliteHostFeedbackRepository(db).listCandidates({
+        userId: asUserId('user-2'),
+        notBefore: NOT_BEFORE,
+      }),
+    ).toEqual([])
+    closeDatabase(db)
+  })
+
   it('leaves out a disabled account and an evening without any guest photograph', async () => {
     const db = seededDatabase()
     addClient(db, 'c1', 'user-1')
@@ -203,7 +225,7 @@ describe('SqliteHostFeedbackRepository operator page', () => {
     const [row] = await repository.listForOperator(10)
 
     expect(row?.clientName).toBe('Client client-1')
-    expect(row?.eventName).toBe('Event event-1')
+    expect(row).not.toHaveProperty('eventName')
     closeDatabase(db)
   })
 
