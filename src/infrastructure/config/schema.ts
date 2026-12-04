@@ -6,7 +6,6 @@ import {
   MIN_RETENTION_DAYS as CLIENT_MIN_RETENTION_DAYS,
 } from '../../domain/clients/clientCeilings'
 import { DEFAULT_OPERATOR_RESET_LINKS } from '../../domain/clients/operatorGuard'
-import { SIGNUP_DISK_HEADROOM_CLIENTS_DEFAULT } from '../../domain/signups/signupDiskGuard'
 import { vapidKeysMatch } from '../push/webPushCrypto'
 import {
   blankAsAbsent,
@@ -610,14 +609,6 @@ const buildSchema = ({ secretsRequiredInProduction }: SchemaOptions) =>
       SIGNUP_MAX_PER_DAY: z.preprocess(blankAsAbsent, positiveInt(50, 10_000)),
       /** Signup requests per client address per hour. */
       SIGNUP_RATE_LIMIT_PER_HOUR: z.preprocess(blankAsAbsent, positiveInt(10, 1_000)),
-      /**
-       * Mode `open`: how many clients may fill their 5 GB at once. The media disk must keep that many times 5 GB,
-       * plus `MIN_FREE_DISK_BYTES`, for an account to open by itself (`signupDiskAllowsOpening`).
-       */
-      SIGNUP_DISK_HEADROOM_CLIENTS: z.preprocess(
-        blankAsAbsent,
-        positiveInt(SIGNUP_DISK_HEADROOM_CLIENTS_DEFAULT, 1_000),
-      ),
       /** See {@link signupNotifyEmail}. */
       SIGNUP_NOTIFY_EMAIL: signupNotifyEmail,
 

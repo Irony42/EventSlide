@@ -232,8 +232,6 @@ export interface UseCasePolicy {
     /** `SIGNUP_NOTIFY_EMAIL`, or `null`. */
     readonly notifyEmail: string | null
     readonly minFreeDiskBytes: number
-    /** `SIGNUP_DISK_HEADROOM_CLIENTS`: the clients whose 5 GB the media disk must still have room for. */
-    readonly diskHeadroomClients: number
     /** The media root, where the disk guard keeps the headroom. */
     readonly mediaDiskPath: string
     /** The other directories the box writes to (the database's): the minimum free only. */

@@ -229,13 +229,7 @@ describe('loadConfig', () => {
         // No relay: the composition root wires `NullMailer` and a caller shows a link to copy.
         mail: { smtp: null },
         hostMail: { notices: 'on', followUpMaxPerDay: null },
-        signup: {
-          mode: 'off',
-          maxPerDay: 50,
-          rateLimitPerHour: 10,
-          notifyEmail: null,
-          diskHeadroomClients: 4,
-        },
+        signup: { mode: 'off', maxPerDay: 50, rateLimitPerHour: 10, notifyEmail: null },
         // A development boot never gets a warning: every case below is production-only.
         warnings: [],
         audit: { retentionDays: 365, retentionFromDefault: true },
@@ -3889,7 +3883,6 @@ describe('self-service signup (SIGNUP and its three siblings)', () => {
       maxPerDay: 50,
       rateLimitPerHour: 10,
       notifyEmail: null,
-      diskHeadroomClients: 4,
     })
   })
 
@@ -3900,14 +3893,13 @@ describe('self-service signup (SIGNUP and its three siblings)', () => {
     expect(config.signup.notifyEmail).toBeNull()
   })
 
-  it.each(['SIGNUP_MAX_PER_DAY', 'SIGNUP_RATE_LIMIT_PER_HOUR', 'SIGNUP_DISK_HEADROOM_CLIENTS'])(
+  it.each(['SIGNUP_MAX_PER_DAY', 'SIGNUP_RATE_LIMIT_PER_HOUR'])(
     'reads a blank %s as absent and lands on its default, as compose passes it',
     (name) => {
       const config = loadConfig({ ...DEV, [name]: '' })
 
       expect(config.signup.maxPerDay).toBe(50)
       expect(config.signup.rateLimitPerHour).toBe(10)
-      expect(config.signup.diskHeadroomClients).toBe(4)
     },
   )
 
@@ -3929,7 +3921,6 @@ describe('self-service signup (SIGNUP and its three siblings)', () => {
       SIGNUP_MAX_PER_DAY: '20',
       SIGNUP_RATE_LIMIT_PER_HOUR: '4',
       SIGNUP_NOTIFY_EMAIL: ' Pierre@Example.org ',
-      SIGNUP_DISK_HEADROOM_CLIENTS: '6',
     })
 
     expect(config.signup).toEqual({
@@ -3937,7 +3928,6 @@ describe('self-service signup (SIGNUP and its three siblings)', () => {
       maxPerDay: 20,
       rateLimitPerHour: 4,
       notifyEmail: 'pierre@example.org',
-      diskHeadroomClients: 6,
     })
   })
 
@@ -3948,9 +3938,6 @@ describe('self-service signup (SIGNUP and its three siblings)', () => {
     ['SIGNUP_MAX_PER_DAY', '10001'],
     ['SIGNUP_RATE_LIMIT_PER_HOUR', '0'],
     ['SIGNUP_RATE_LIMIT_PER_HOUR', '1001'],
-    ['SIGNUP_DISK_HEADROOM_CLIENTS', '0'],
-    ['SIGNUP_DISK_HEADROOM_CLIENTS', '1001'],
-    ['SIGNUP_DISK_HEADROOM_CLIENTS', 'some'],
     ['SIGNUP_NOTIFY_EMAIL', 'not an address'],
     ['SIGNUP_NOTIFY_EMAIL', 'a@example.org,b@example.org'],
   ])('refuses %s=%s, naming the variable', (name, value) => {

@@ -62,7 +62,7 @@ export const buildSignupScene = (
     /** The terms this box asks for (G2-20). */
     readonly terms?: TermsOfUse
     /**
-     * `SIGNUP_DISK_HEADROOM_CLIENTS`. **1 here**, not the box's 4: with the 1 GB minimum the threshold is then
+     * The headroom. **1 here**, not the box's 4: with the 1 GB minimum the threshold is then
      * 6 GB, under the fake disk's 10 GB, so a test that does not look at the disk opens its accounts.
      */
     readonly diskHeadroomClients?: number

@@ -11,7 +11,7 @@ import { evaluateDiskSpace, type FreeBytesReading } from '../shared/diskSpaceGua
 /** What one client may fill on the hosted box (`NEW_CLIENT_MAX_TOTAL_BYTES`): 5 GB. */
 export const SIGNUP_DISK_PER_CLIENT_BYTES = 5_000_000_000
 
-/** `SIGNUP_DISK_HEADROOM_CLIENTS` when the box sets nothing: room for 4 clients filling up at once. */
+/** How many clients the headroom covers: room for 4 clients filling up at once. */
 export const SIGNUP_DISK_HEADROOM_CLIENTS_DEFAULT = 4
 
 /**
@@ -29,7 +29,7 @@ export const SIGNUP_DISK_HEADROOM_CLIENTS_DEFAULT = 4
  */
 export const signupDiskThreshold = (input: {
   readonly minFreeDiskBytes: number
-  /** `SIGNUP_DISK_HEADROOM_CLIENTS`: how many clients may fill their 5 GB at once. */
+  /** How many clients may fill their 5 GB at once. */
   readonly headroomClients: number
 }): number => input.minFreeDiskBytes + SIGNUP_DISK_PER_CLIENT_BYTES * input.headroomClients
 

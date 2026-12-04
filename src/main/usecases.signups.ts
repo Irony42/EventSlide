@@ -7,6 +7,7 @@ import { makeRequestSignup } from '../application/usecases/signups/requestSignup
 import { makeSweepSignups } from '../application/usecases/signups/sweepSignups'
 import type { Adapters, UseCasePolicy } from './usecases'
 import { makeSignupDiskGuardCheck } from '../application/usecases/signups/signupDiskGuardCheck'
+import { SIGNUP_DISK_HEADROOM_CLIENTS_DEFAULT } from '../domain/signups/signupDiskGuard'
 import { clientCreator, invitationAcceptor, type SharedHooks } from './usecases.shared'
 
 /**
@@ -30,7 +31,7 @@ export const signupUseCases = (
     mediaDiskPath: policy.signup.mediaDiskPath,
     otherDiskPaths: policy.signup.otherDiskPaths,
     minFreeDiskBytes: policy.signup.minFreeDiskBytes,
-    headroomClients: policy.signup.diskHeadroomClients,
+    headroomClients: SIGNUP_DISK_HEADROOM_CLIENTS_DEFAULT,
   })
   const notifyTo =
     policy.signup.notifyEmail === null ? null : EmailAddress.create(policy.signup.notifyEmail)

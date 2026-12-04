@@ -372,9 +372,10 @@ as soon as possible" and send you the usual signup notice:
   to `pending` by the sweep after an hour: do not approve it again from the Signups page if the client already exists, or you will
   open a second account for the same address.
 - **the free disk space is too low** (or cannot be read): the request waits in the Signups page, under "Held requests", like
-  one in `review`; the guard is not checked again when you approve, so you decide when there is room. The media disk needs `MIN_FREE_DISK_BYTES` plus 5 GB for each client that still has an
-  event or was created in the last 30 days, plus 5 GB for the newcomer; the database's disk, when it is another one, only needs
-  `MIN_FREE_DISK_BYTES` (the 5 GB a client is promised are photographs).
+  one in `review`; the guard is not checked again when you approve, so you decide when there is room. The media disk needs `MIN_FREE_DISK_BYTES` plus 20 GB (room for 4 clients to fill
+  their 5 GB at once: 23 GB with a 3 GB minimum), whatever the number of clients, since what they store is already gone from the
+  free space; the database's disk, when it is another one, only needs `MIN_FREE_DISK_BYTES` (the headroom is photographs). When
+  requests start to wait for this reason, grow the media disk: the headroom is what lets a few clients fill up meanwhile.
 
 ### Welcome mail
 
