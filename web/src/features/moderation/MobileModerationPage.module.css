@@ -91,6 +91,13 @@
   gap: var(--space-3);
 }
 
+/* The undo and "Supprimer" on one line: the undo takes the room, "Supprimer" its own width. */
+.secondary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-3);
+}
+
 /* `--text-muted` is only allowed from `--text-sm` up — docs/DESIGN-SYSTEM.md section 8. */
 .undoHint {
   font-size: var(--text-sm);

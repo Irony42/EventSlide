@@ -49,6 +49,11 @@ export interface OnScreenRemoverProps {
   readonly onReject?: (photo: ModerationPhotoDto) => void
   /** Present: "Plus d'options" shows the host's star. */
   readonly onToggleHighlight?: (photo: ModerationPhotoDto) => void
+  /**
+   * Present: "Plus d'options" offers to delete the photo for good, last and furthest from the
+   * thumb. The owner asks for confirmation; this only says which photo was meant.
+   */
+  readonly onDelete?: (photo: ModerationPhotoDto) => void
 }
 
 export function OnScreenRemover({
@@ -61,6 +66,7 @@ export function OnScreenRemover({
   onRemove,
   onReject,
   onToggleHighlight,
+  onDelete,
 }: OnScreenRemoverProps) {
   const t = useTranslations()
   const { locale } = useLocale()
@@ -261,6 +267,22 @@ export function OnScreenRemover({
                   }}
                 >
                   {t.moderation.rejectPhoto(authorOf(open))}
+                </Button>
+              )}
+              {onDelete === undefined ? null : (
+                <Button
+                  variant="ghost"
+                  size="lg"
+                  block
+                  disabled={busy}
+                  aria-label={t.moderation.deletePhotoOf(authorOf(open))}
+                  onClick={() => {
+                    setOpenId(null)
+                    onDelete(open)
+                  }}
+                >
+                  {/* The dialog's title already names the photo: the short words fit one line. */}
+                  {t.moderation.confirmDeleteLabel}
                 </Button>
               )}
             </>
