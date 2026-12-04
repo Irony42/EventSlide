@@ -9,6 +9,7 @@
 
 export * from './dto/account'
 export * from './dto/common'
+export * from './dto/feedback'
 export * from './dto/gallery'
 export * from './dto/guest'
 export * from './dto/host'
