@@ -161,18 +161,27 @@
 
 .sealLabel {
   min-inline-size: 0;
-  /* As much room after the label as the seal takes before it, so the label sits in the middle of
-     the button rather than of what the seal leaves. */
-  padding-inline-end: calc(var(--space-6) + var(--space-2));
   text-align: center;
   /* A long word at 200% text on a 320 px phone breaks rather than pushes the page wider. */
   overflow-wrap: anywhere;
 }
 
+/* A button sized to its label (a form's submit, a dialog's confirmation) ends on the label with
+   the room a button's edge wants, not on the seal's width of empty space. */
+.button.seal:not(.block) {
+  padding-inline-end: var(--space-4);
+}
+
+/* Full width, as much room after the label as the seal takes before it, so the label sits in the
+   middle of the button rather than of what the seal leaves. */
+.seal.block .sealLabel {
+  padding-inline-end: calc(var(--space-6) + var(--space-2));
+}
+
 /* Narrow (the folded bar on a 360 px phone gives it about 180 px), centring costs the label a third
    of its line and "Envoyer les 3 photos" went to three lines: it takes the room back instead. */
 @container (max-width: 15rem) {
-  .sealLabel {
+  .seal.block .sealLabel {
     padding-inline-end: 0;
   }
 }

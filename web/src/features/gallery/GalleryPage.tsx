@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Badge } from '../../design-system/components/Badge'
 import { Button } from '../../design-system/components/Button'
+import { Icon } from '../../design-system/components/Icon'
 import { Card } from '../../design-system/components/Card'
 import { EmptyState } from '../../design-system/components/EmptyState'
 import { Eyebrow } from '../../design-system/components/Eyebrow'
@@ -165,7 +166,8 @@ export function GalleryPage() {
           </Field>
           <Button
             type="submit"
-            variant="primary"
+            variant="seal"
+            icon={<Icon name="lock" />}
             size="lg"
             block
             loading={state.unlocking}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '../../design-system/components/Button'
+import { Icon } from '../../design-system/components/Icon'
 import { Card } from '../../design-system/components/Card'
 import { Notice } from '../../design-system/components/Notice'
 import { messageForCode, messageForError } from '../../lib/i18n/translations'
@@ -92,7 +93,8 @@ export function GuestTestPage() {
               }}
             />
             <Button
-              variant="primary"
+              variant="seal"
+              icon={<Icon name="camera" />}
               size="lg"
               block
               loading={phase === 'sending'}

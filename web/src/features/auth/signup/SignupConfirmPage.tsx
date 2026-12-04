@@ -214,6 +214,8 @@ export function SignupConfirmPage() {
       error={error}
       submitting={confirming}
       submitLabel={t.signup.confirmPasswordSubmit}
+      submitVariant="seal"
+      submitIcon="check"
       onSubmit={createAccount}
       footer={
         <Button

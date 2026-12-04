@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { Button } from './Button'
+import { Button, SealFace } from './Button'
 import { Icon } from './Icon'
 import buttonStyles from './Button.module.css'
 import spinnerStyles from './Spinner.module.css'
@@ -128,5 +128,19 @@ describe('Button, other variants', () => {
 
     expect(button).not.toHaveAttribute('data-progress')
     expect(button.style.getPropertyValue('--button-progress')).toBe('')
+  })
+})
+
+describe('SealFace', () => {
+  it('gives a link the seal: the glyph hidden in it, the label its name', () => {
+    const { container } = render(
+      <a href="/e/fete">
+        <SealFace icon={<Icon name="arrow" />}>Rejoindre le mur photo</SealFace>
+      </a>,
+    )
+
+    expect(screen.getByRole('link', { name: 'Rejoindre le mur photo' })).toBeInTheDocument()
+    expect(seal(container)).toHaveAttribute('aria-hidden', 'true')
+    expect(seal(container)?.querySelector('svg')).not.toBeNull()
   })
 })

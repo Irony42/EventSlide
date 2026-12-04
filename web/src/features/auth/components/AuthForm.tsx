@@ -1,5 +1,6 @@
 import type { FormEvent, ReactNode } from 'react'
 import { Button } from '../../../design-system/components/Button'
+import { Icon, type IconName } from '../../../design-system/components/Icon'
 import { Notice } from '../../../design-system/components/Notice'
 import { AuthPage } from './AuthPage'
 import styles from './AuthForm.module.css'
@@ -18,8 +19,10 @@ export interface AuthFormProps {
   readonly error: string | null
   readonly submitting: boolean
   readonly submitLabel: string
-  /** `danger` for an act that is not undone. Primary by default. */
-  readonly submitVariant?: 'primary' | 'danger'
+  /** `danger` for an act that is not undone; `seal` for the way in (signing in, opening a new account). Primary by default. */
+  readonly submitVariant?: 'primary' | 'seal' | 'danger'
+  /** The glyph in the submit's seal, when it is one: what the form does. Forward by default. */
+  readonly submitIcon?: IconName
   readonly onSubmit: () => void
   /** The submit button spans the column, as the guest forms' primary action does. */
   readonly blockSubmit?: boolean
@@ -44,6 +47,7 @@ export function AuthForm({
   submitting,
   submitLabel,
   submitVariant = 'primary',
+  submitIcon = 'arrow',
   onSubmit,
   blockSubmit = false,
   children,
@@ -80,7 +84,13 @@ export function AuthForm({
         )}
 
         <div className={styles['actions']}>
-          <Button type="submit" variant={submitVariant} loading={submitting} block={blockSubmit}>
+          <Button
+            type="submit"
+            variant={submitVariant}
+            icon={submitVariant === 'seal' ? <Icon name={submitIcon} /> : undefined}
+            loading={submitting}
+            block={blockSubmit}
+          >
             {submitLabel}
           </Button>
           {footer}

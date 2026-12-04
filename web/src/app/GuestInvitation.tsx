@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Badge } from '../design-system/components/Badge'
-import { Button } from '../design-system/components/Button'
+import { Button, SealFace } from '../design-system/components/Button'
 import { Eyebrow } from '../design-system/components/Eyebrow'
 import { HandNote } from '../design-system/components/HandNote'
 import { Icon, type IconName } from '../design-system/components/Icon'
@@ -277,7 +277,7 @@ export function GuestInvitation({
                   }
                 }}
               >
-                {t.join}
+                <SealFace icon={<Icon name="arrow" />}>{t.join}</SealFace>
               </Link>
             )}
           </>
