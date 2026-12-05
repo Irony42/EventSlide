@@ -450,3 +450,25 @@ describe('GET /api/site/activation', () => {
     expect((await operatorGets('/api/site/activation?period=all&x=1')).response.status).toBe(400)
   })
 })
+
+describe('GET /api/site/diagnostic', () => {
+  it('answers a state for each optional capability, and nothing but closed words', async () => {
+    const { response } = await operatorGets('/api/site/diagnostic')
+
+    expect(response.status).toBe(200)
+    expect(response.headers['cache-control']).toBe('no-store')
+    expect(response.body).toEqual({
+      checks: [
+        { id: 'ffmpeg', state: 'ok' },
+        { id: 'voice', state: 'off' },
+        // supertest speaks plain http, so the request is not secure, and the harness's address is http too
+        { id: 'https', state: 'missing' },
+        { id: 'publicUrl', state: 'missing' },
+        { id: 'microphone', state: 'ok' },
+        { id: 'push', state: 'ok' },
+        { id: 'mail', state: 'ok' },
+        { id: 'telegram', state: 'ok' },
+      ],
+    })
+  })
+})

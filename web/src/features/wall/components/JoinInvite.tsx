@@ -11,7 +11,7 @@ import styles from './JoinInvite.module.css'
 
 export interface JoinInviteProps {
   /** The code and its link, both from the wall response, never one without the other. */
-  readonly join: { readonly code: string; readonly url: string }
+  readonly join: { readonly code: string; readonly url: string } | null
   /** Which layout's place this is: it decides the dress and the title, never the QR. */
   readonly slot: JoinSlot
   readonly onDismiss: () => void
@@ -47,7 +47,7 @@ export function JoinInvite({
   missions = [],
 }: JoinInviteProps) {
   const text = useTranslations()
-  const host = joinHost(join.url)
+  const host = join === null ? null : joinHost(join.url)
   const mission =
     missions.length > 0 ? (
       <div className={styles['mission']}>
@@ -63,31 +63,38 @@ export function JoinInvite({
         styles['invite'],
         styles[slot],
         missions.length > 0 && styles['withMission'],
+        join === null && styles['promptOnly'],
         className,
       )}
       data-testid="wall-invite"
       data-slot={slot}
       data-placement={placement}
     >
-      <IconButton
-        className={styles['dismiss']}
-        data-join-dismiss=""
-        aria-label={text.wall.dismissJoinCard}
-        icon={<CloseIcon />}
-        variant="ghost"
-        onClick={onDismiss}
-      />
+      {join === null ? null : (
+        <IconButton
+          className={styles['dismiss']}
+          data-join-dismiss=""
+          aria-label={text.wall.dismissJoinCard}
+          icon={<CloseIcon />}
+          variant="ghost"
+          onClick={onDismiss}
+        />
+      )}
       {mission}
-      <div className={styles['qr']}>
-        <JoinQr url={join.url} />
-      </div>
-      <div className={styles['body']}>
-        <h2 className={styles['prompt']}>{prompt}</h2>
-        <p className={styles['code']}>{join.code}</p>
-        {host === null ? null : (
-          <p className={styles['address']}>{text.wall.typeCodeAt(join.code, host)}</p>
-        )}
-      </div>
+      {join === null ? null : (
+        <>
+          <div className={styles['qr']}>
+            <JoinQr url={join.url} />
+          </div>
+          <div className={styles['body']}>
+            <h2 className={styles['prompt']}>{prompt}</h2>
+            <p className={styles['code']}>{join.code}</p>
+            {host === null ? null : (
+              <p className={styles['address']}>{text.wall.typeCodeAt(join.code, host)}</p>
+            )}
+          </div>
+        </>
+      )}
     </section>
   )
 }

@@ -12,6 +12,7 @@ import type { AnnouncementState } from '../../../domain/announcements/announceme
 import type { ClipJobStatus } from '../../../domain/clips/clipJobStatus'
 import type { EventLanguage } from '../../../domain/events/eventLanguage'
 import type { ActivationPeriod } from '../../../domain/site/activationFunnel'
+import type { DiagnosticCheckId, DiagnosticState } from '../../../domain/site/diagnostic'
 import type { EventStatus } from '../../../domain/events/eventStatus'
 import type {
   ThemeAmbiance,
@@ -2729,4 +2730,17 @@ export interface SiteFeedbackStatusPatch {
 
 export interface SiteFeedbackListDto {
   readonly items: readonly SiteFeedbackDto[]
+}
+
+/**
+ * `GET /api/site/diagnostic`: which optional capability of the box works (docs/API.md §1).
+ * Closed ids and states, never a value: no host, address, key or token.
+ */
+export interface SiteDiagnosticCheckDto {
+  readonly id: DiagnosticCheckId
+  readonly state: DiagnosticState
+}
+
+export interface SiteDiagnosticDto {
+  readonly checks: readonly SiteDiagnosticCheckDto[]
 }

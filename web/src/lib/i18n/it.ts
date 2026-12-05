@@ -2801,6 +2801,57 @@ export const it: UiText = {
       eventsShared: 'Di questi, album condiviso o esportato',
       note: 'Il tuo account, i suoi eventi, le foto di prova e le foto rimosse non contano. Le due tabelle contano cose diverse: non confrontare le loro righe tra loro.',
     },
+    /** The operator's diagnostic: which optional capability works (states only, GET /api/site/diagnostic). */
+    diagnostic: {
+      title: 'Diagnostica',
+      intro:
+        'Cosa funziona su questa installazione e cosa manca. Nulla viene inviato all’esterno e nessun valore segreto viene mostrato.',
+      stateOk: 'In ordine',
+      stateMissing: 'Manca',
+      stateOff: 'Disattivato',
+      checks: {
+        ffmpeg: {
+          label: 'ffmpeg',
+          problem:
+            'Senza ffmpeg non ci sono video, messaggi vocali né filmato dei momenti migliori. Installi ffmpeg o imposti FFMPEG_PATH (INSTALL.md).',
+        },
+        voice: {
+          label: 'Messaggi vocali',
+          problem:
+            'Gli ospiti non vedono il pulsante del microfono: serve ffmpeg (OPERATING.md, «Voice messages»).',
+        },
+        https: {
+          label: 'HTTPS',
+          problem:
+            'Questa richiesta non è arrivata in https così come la vede l’applicazione: sessione e microfono possono non funzionare. Serva il sito in https e imposti TRUST_PROXY_HOPS (INSTALL.md).',
+        },
+        publicUrl: {
+          label: 'Indirizzo pubblico',
+          problem:
+            'PUBLIC_URL non è un indirizzo https, quindi i link e i codici QR d’invito saranno errati. Imposti PUBLIC_URL (INSTALL.md).',
+        },
+        microphone: {
+          label: 'Microfono nelle pagine degli ospiti',
+          problem:
+            'Il browser rifiuterà il microfono: l’applicazione non concede microphone=(self) in Permissions-Policy nelle pagine degli ospiti (OPERATING.md, «Diagnostic»).',
+        },
+        push: {
+          label: 'Notifiche push',
+          problem:
+            'Nessuna notifica nel browser degli organizzatori. Generi le chiavi con npm run push:keys e imposti le tre variabili VAPID_* (OPERATING.md).',
+        },
+        mail: {
+          label: 'E-mail',
+          problem:
+            'Nessun invito, reimpostazione o promemoria via e-mail: il link va copiato a mano. Imposti SMTP_URL e MAIL_FROM (OPERATING.md).',
+        },
+        telegram: {
+          label: 'Bot Telegram',
+          problem:
+            'Nessun canale Telegram per gli ospiti. Imposti TELEGRAM_BOT_TOKEN (TELEGRAM.md).',
+        },
+      },
+    },
     menuLink: 'Console dell’operatore',
     consoleTitle: 'Console dell’operatore',
     consoleIntro:

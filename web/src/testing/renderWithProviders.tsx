@@ -1131,6 +1131,7 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
     accounts: { created: 0, withEvent: 0 },
     events: { created: 0, withGuestPhoto: 0, finished: 0, shared: 0 },
   })),
+  siteDiagnostic: vi.fn(async () => ({ checks: [] })),
   siteAudit: vi.fn(async () => ({ items: [], next: null })),
   siteClientDefaults: vi.fn(async () => aSiteClientDefaults()),
   siteLookupEvents: vi.fn(async () => ({ items: [] })),

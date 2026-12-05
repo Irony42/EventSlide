@@ -2748,6 +2748,56 @@ export const en: UiText = {
       eventsShared: 'Of those, album shared or exported',
       note: 'Your own account, its events, rehearsal photos and removed photos are left out. The two tables count different things, so do not compare their lines with each other.',
     },
+    /** The operator's diagnostic: which optional capability works (states only, GET /api/site/diagnostic). */
+    diagnostic: {
+      title: 'Diagnostic',
+      intro:
+        'What works on this installation, and what is missing. Nothing is sent outside and no secret value is shown.',
+      stateOk: 'OK',
+      stateMissing: 'Missing',
+      stateOff: 'Off',
+      checks: {
+        ffmpeg: {
+          label: 'ffmpeg',
+          problem:
+            'Without ffmpeg there are no clips, no voice messages and no highlight reel. Install ffmpeg or set FFMPEG_PATH (INSTALL.md).',
+        },
+        voice: {
+          label: 'Voice messages',
+          problem:
+            'Guests get no microphone button: it needs ffmpeg (OPERATING.md, “Voice messages”).',
+        },
+        https: {
+          label: 'HTTPS',
+          problem:
+            'This request did not arrive over https as the app sees it: the session and the microphone may fail. Serve the site over https and set TRUST_PROXY_HOPS (INSTALL.md).',
+        },
+        publicUrl: {
+          label: 'Public address',
+          problem:
+            'PUBLIC_URL is not an https address, so invitation links and QR codes will be wrong. Set PUBLIC_URL (INSTALL.md).',
+        },
+        microphone: {
+          label: 'Microphone on guest pages',
+          problem:
+            'The browser will refuse the microphone: the app does not grant microphone=(self) in Permissions-Policy on guest pages (OPERATING.md, “Diagnostic”).',
+        },
+        push: {
+          label: 'Push notifications',
+          problem:
+            'No browser notification for hosts. Generate keys with npm run push:keys, then set the three VAPID_* variables (OPERATING.md).',
+        },
+        mail: {
+          label: 'E-mail',
+          problem:
+            'No invitation, password reset or follow-up mail: the link has to be copied by hand. Set SMTP_URL and MAIL_FROM (OPERATING.md).',
+        },
+        telegram: {
+          label: 'Telegram bot',
+          problem: 'No Telegram channel for guests. Set TELEGRAM_BOT_TOKEN (TELEGRAM.md).',
+        },
+      },
+    },
     menuLink: 'Operator console',
     consoleTitle: 'Operator console',
     consoleIntro:

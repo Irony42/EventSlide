@@ -525,13 +525,19 @@ export function WallPage() {
   /**
    * Where the prompts go (the missions' place, 03/12): every layout that draws the invitation in a
    * place of its own carries them in it, one at a time, so no prompt covers a photograph. The
-   * corner panel remains for the spotlight, and for any wall whose invitation is not on screen
-   * (put away with `Q`, or switched off by the host), which would otherwise lose them.
+   * corner panel remains for the spotlight only. A wall whose invitation is not on screen (put away
+   * with `Q`, or switched off by the host) keeps the place, with the prompt alone in it.
    */
   const layoutInvite =
-    showsOverlay && !cornerCard && invitation !== null
-      ? { join: invitation, onDismiss: hideQr, missions: showsMissions ? missions : [] }
-      : null
+    cornerCard || (!showsMissions && !(showsOverlay && invitation !== null))
+      ? null
+      : {
+          // Put away (Q) or switched off, the place stays for the prompts alone: the floating panel
+          // that stood in for it lay over the photographs of every layout (front audit, leftovers).
+          join: showsOverlay ? invitation : null,
+          onDismiss: hideQr,
+          missions: showsMissions ? missions : [],
+        }
   const missionsInInvite = showsMissions && layoutInvite !== null
   const showsMissionPanel = showsMissions && !missionsInInvite
   /**
