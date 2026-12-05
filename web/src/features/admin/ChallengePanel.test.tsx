@@ -233,7 +233,7 @@ describe('ChallengePanel', () => {
     const startChallenge = vi.fn(async () => {
       vi.setSystemTime(Date.now() + 10 * 60_000)
       launched = true
-      return running(102_000)
+      return apiWith().startChallenge(SLUG, { prompt: 'Un toast', durationSeconds: 120 })
     })
     render(apiWith({ getChallenge, startChallenge }))
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
