@@ -25,7 +25,10 @@ import {
   guestWriteLimiter,
   invitationIssueLimiter,
   invitationLimiter,
+  JOIN_CREATIONS_PER_HOUR,
+  joinCreationLimiter,
   joinLimiter,
+  markGuestCreated,
   loginLimiter,
   passwordResetLimiter,
   reactionGuestLimiter,
@@ -511,6 +514,63 @@ describe('the join budget', () => {
 
     expect(refused.status).toBe(429)
     expect(refused.headers['retry-after']).toBe('60')
+  })
+})
+
+describe('the join creation budget (L2)', () => {
+  /** A join that creates a guest when the body says so, as the use case's `created` flag does. */
+  const joining: RequestHandler = (req, res) => {
+    if ((req.body as { created?: boolean }).created === true) markGuestCreated(res)
+    res.status(204).end()
+  }
+  const appWith = (perHour: number): Express =>
+    behindOneProxy((subject) => {
+      subject.use(express.json())
+      subject.post('/join', joinCreationLimiter(perHour), joining)
+    })
+  const join = (app: Express, created: boolean, address = '203.0.113.7', joinCode = 'H7K2QM') =>
+    request(app).post('/join').set('X-Forwarded-For', address).send({ joinCode, created })
+
+  it('refuses the creation after the budget, with the 429 shape and a Retry-After', async () => {
+    const app = appWith(2)
+
+    await join(app, true)
+    await join(app, true)
+    const refused = await join(app, true)
+
+    expect(refused.status).toBe(429)
+    expect(refused.body.error.code).toBe('rate.limited')
+    expect(refused.headers['retry-after']).toBeDefined()
+  })
+
+  it('counts creations and not re-joins: a returning device spends nothing', async () => {
+    const app = appWith(2)
+
+    for (let i = 0; i < 10; i += 1) expect((await join(app, false)).status).toBe(204)
+
+    expect((await join(app, true)).status).toBe(204)
+    expect((await join(app, true)).status).toBe(204)
+    expect((await join(app, true)).status).toBe(429)
+  })
+
+  it('keeps a bucket per address and per event', async () => {
+    const app = appWith(1)
+    await join(app, true)
+
+    expect((await join(app, true, '203.0.113.8')).status).toBe(204)
+    expect((await join(app, true, '203.0.113.7', 'R40T9W')).status).toBe(204)
+    expect((await join(app, true)).status).toBe(429)
+  })
+
+  it('folds the code as the join does, so a retyped code shares its bucket', async () => {
+    const app = appWith(1)
+    await join(app, true, '203.0.113.7', 'H0K2QM')
+
+    expect((await join(app, true, '203.0.113.7', 'h0k-2qm')).status).toBe(429)
+  })
+
+  it('allows 500 creations an hour by default', () => {
+    expect(JOIN_CREATIONS_PER_HOUR).toBe(500)
   })
 })
 
