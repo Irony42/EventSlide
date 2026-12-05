@@ -161,11 +161,7 @@ export const makeReceiveChannelMessage = (
       withinWindow(window ?? [], now, HOUR_MS).length >= max
     if (spent(bindFailures, limits.bindFailuresPerHour)) return { scope: 'bot', key: 'bot' }
     if (spent(bindFailuresBySender.get(senderRef), limits.bindFailuresPerSenderPerHour)) {
-      return {
-        scope: 'sender',
-        key: `sender
-${senderRef}`,
-      }
+      return { scope: 'sender', key: `sender:${senderRef}` }
     }
     if (
       spent(
@@ -173,11 +169,7 @@ ${senderRef}`,
         limits.bindFailuresPerConversationPerHour,
       )
     ) {
-      return {
-        scope: 'conversation',
-        key: `conversation
-${conversationRef}`,
-      }
+      return { scope: 'conversation', key: `conversation:${conversationRef}` }
     }
     return null
   }
@@ -210,12 +202,16 @@ ${conversationRef}`,
       }
       // A guess past the budget is not looked up at all and gets the answer of a wrong code, in no language, so
       // that a throttled guess and a wrong one cannot be told apart (L1).
+      // The check, the lookup and the note are separated by awaits, and the budget still holds because nothing runs
+      // two messages at once: `channelPoller.ts` awaits `receive` for each message of a batch in turn, one poller
+      // per channel. A second caller would need an atomic check-and-reserve here.
       const now = clock.now()
       const throttled = spentBindBudget(now, sender.ref, conversationRef)
       if (throttled !== null) {
         const lastLogged = throttleLogged.get(throttled.key)
         if (lastLogged === undefined || now.getTime() - lastLogged.getTime() >= HOUR_MS) {
           throttleLogged.set(throttled.key, now)
+          // Always a warn: when the scope is `bot`, many senders are guessing at once and the operator should see it.
           logger.warn('channel.bindThrottled', { scope: throttled.scope })
         }
         await reply({ reason: 'unknownCode' }, null)

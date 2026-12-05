@@ -182,7 +182,7 @@ export const aChannelScene = (options: ChannelSceneOptions = {}) => {
       maxQueuedPerEvent: options.limits?.maxQueuedPerEvent ?? 5,
       bindFailuresPerSenderPerHour: options.limits?.bindFailuresPerSenderPerHour ?? 5,
       bindFailuresPerConversationPerHour: options.limits?.bindFailuresPerConversationPerHour ?? 5,
-      bindFailuresPerHour: options.limits?.bindFailuresPerHour ?? 300,
+      bindFailuresPerHour: options.limits?.bindFailuresPerHour ?? 1000,
     },
   })
 

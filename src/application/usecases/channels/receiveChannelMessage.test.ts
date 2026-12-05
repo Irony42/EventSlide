@@ -580,6 +580,43 @@ describe('receiveChannelMessage: /soiree is not a join-code oracle (L1)', () => 
     expect(scene.telegram.said[0]?.text).toBe('Diese Feier nimmt im Moment keine Fotos an.')
   })
 
+  it('counts a failed bind that has no words, which stays silent', async () => {
+    const scene = aChannelScene()
+    for (let n = 0; n < 5; n++) {
+      expect(await scene.receive(aCommand('bind', 'H7K2QM', { conversationRef: '' }))).toBe(
+        'ignored',
+      )
+    }
+
+    await scene.receive(aCommand('bind', 'H7K2QM'))
+
+    expect(lines(scene, 'channel.bindUnanswered')).toBe(5)
+    expect(lines(scene, 'channel.bindThrottled')).toBe(1)
+    expect(await scene.bindings.findActive('telegram', CONVERSATION)).toBeNull()
+  })
+
+  it('counts a refusal that names its reason, so the real code cannot be probed that way either', async () => {
+    const scene = aChannelScene({ event: { status: 'closed' }, settings: { wallLanguage: 'de' } })
+    for (let n = 0; n < 5; n++) await scene.receive(aCommand('bind', 'H7K2QM'))
+    expect(scene.telegram.said.at(-1)?.text).toBe('Diese Feier nimmt im Moment keine Fotos an.')
+
+    await scene.receive(aCommand('bind', 'H7K2QM'))
+
+    expect(scene.telegram.said.at(-1)?.text).toBe(UNKNOWN_FR)
+    expect(lines(scene, 'channel.bindThrottled')).toBe(1)
+  })
+
+  it('warns, at the warn level, when the bot-wide budget is the one that trips', async () => {
+    const scene = aChannelScene({ limits: { bindFailuresPerHour: 1 } })
+    await scene.receive(aCommand('bind', guess(1)))
+
+    await scene.receive(aCommand('bind', guess(2), { sender: aSender({ ref: 'other' }) }))
+
+    expect(scene.logger.lines.filter((line) => line.message === 'channel.bindThrottled')).toEqual([
+      { level: 'warn', message: 'channel.bindThrottled', context: { scope: 'bot' } },
+    ])
+  })
+
   it('logs a throttled key once an hour, and never the code', async () => {
     const scene = aChannelScene()
     for (let n = 0; n < 5; n++) await scene.receive(aCommand('bind', guess(n)))
