@@ -461,6 +461,11 @@ was already on the box. What holds now, each rule with the test that holds it:
   `/password/reset/*` and, since spec 31, `/signup/confirm/*` and `/api/signup/confirm/*` (the hosted instance's edge rule, free plan F-13 and G5-02). The database holds only the SHA-256 (`container.test.ts` searches every table for
   the token and the chosen password). The mail is plain text with one link, neutral about who sent it.
   Nothing logs the address, the link or the name of the event.
+- **The name of the event is the inviter's words, so it is printed only when it cannot carry a lure**
+  (security review 05/12, L3). On a box with open signup anyone can name an event "Payment refused,
+  call …" and have the box's own sender deliver it to any address. A name holding a scheme, `www.`,
+  an `@`, a dot between letters or nine digits or more is left out, and the sentence says "an event"
+  (`printableName` in `src/domain/mail/invitationMail.ts`); the link still opens the right one.
 
 **Two smaller facts a link holder can learn.** A switched-off account at the address answers `404` to a
 valid name and password where an enabled one answers `409` and a free address `200`, so somebody

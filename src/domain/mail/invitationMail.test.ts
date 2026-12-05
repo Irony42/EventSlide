@@ -140,6 +140,74 @@ ${bidiOverride}& Sacha${zeroWidthSpace}  2026`
     expect(text).not.toMatch(/account|compte|invited by|sign in/i)
   })
 
+  describe('a name that would carry a link or a number to call (security review 05/12, L3)', () => {
+    const HOSTILE = [
+      'Paiement refusé https://pay.example',
+      'Rendez-vous sur www.pay-here',
+      'Paiement refusé : pay-here.example',
+      'Écrivez à support@pay.example',
+      'Appelez le 01 23 45 67 89',
+      'Appelez le +33.6.12.34.56.78',
+      'Code 123456789',
+    ]
+
+    describe.each(TARGETS)('to %s', (_label, base) => {
+      it.each(HOSTILE)('leaves "%s" out of every language', (name) => {
+        for (const locale of CLIENT_LOCALES) {
+          const mail = mailIn(locale, { ...base, name })
+
+          expect(mail.text).not.toContain(name)
+          expect(checkOutgoingMail(mail).ok).toBe(true)
+          expect(mail.text.match(/https?:\/\//g)).toHaveLength(1)
+          expect(mail.text.split('\n')).toContain(LINK)
+        }
+      })
+    })
+
+    it('still says what is offered, without a name', () => {
+      const hostile = 'Appelez le 01 23 45 67 89'
+
+      expect(mailIn('fr', { ...EVENT, name: hostile }).text).toContain(
+        'Vous êtes invité(e) à modérer un événement sur EventSlide.',
+      )
+      expect(mailIn('fr', { ...OWNER, name: hostile }).text).toContain(
+        'Vous êtes invité(e) à gérer un espace EventSlide.',
+      )
+      expect(mailIn('fr', { ...MEMBER, name: hostile }).text).toContain(
+        'Vous êtes invité(e) à rejoindre un espace EventSlide.',
+      )
+      expect(mailIn('en', { ...EVENT, name: hostile }).text).toContain(
+        'You have been invited to moderate an event on EventSlide.',
+      )
+    })
+
+    it('says the same sentence in every language whatever hostile name was typed', () => {
+      for (const locale of CLIENT_LOCALES) {
+        const texts = HOSTILE.map((name) => mailIn(locale, { ...EVENT, name }).text)
+        expect(new Set(texts).size).toBe(1)
+      }
+    })
+
+    it('leaves out a name with nothing visible in it rather than printing empty quotes', () => {
+      const zeroWidthSpace = String.fromCharCode(0x200b)
+
+      expect(mailIn('en', { ...EVENT, name: `${zeroWidthSpace} ` }).text).toContain(
+        'You have been invited to moderate an event on EventSlide.',
+      )
+    })
+
+    it.each([
+      'Mariage de Camille & Sacha 2026',
+      'Anniversaire du 12/06/2026',
+      'M. & Mme Dupont',
+      "Fête de l'été — 40 ans",
+      'Soirée 2025-2026',
+      'Mariage 12.06.2026',
+    ])('prints an ordinary name as written: "%s"', (name) => {
+      expect(mailIn('fr', { ...EVENT, name }).text).toContain(`«\u00a0${name}\u00a0»`)
+    })
+  })
+
   it('prints a name on one line, so a name cannot lay out the message', () => {
     const { text } = mailIn('en', { kind: 'event', name: 'Line one\r\n\r\nBcc: x\t  Line two' })
 
@@ -166,6 +234,13 @@ describe('invitationLink', () => {
 describe('invitationMail French typography', () => {
   it.each(TARGETS)('%s: no plain space before : ; ! ? nor inside « »', (_label, target) => {
     const message = mailIn('fr', target)
+    const lines = [message.subject, ...message.text.split('\n')]
+
+    expect(lines.filter((line) => / [:;!?]|« | »/u.test(line))).toEqual([])
+  })
+
+  it.each(TARGETS)('%s without its name: no plain space before : ; ! ?', (_label, target) => {
+    const message = mailIn('fr', { ...target, name: 'Appelez le 01 23 45 67 89' })
     const lines = [message.subject, ...message.text.split('\n')]
 
     expect(lines.filter((line) => / [:;!?]|« | »/u.test(line))).toEqual([])

@@ -24,7 +24,9 @@ import { toSingleLine } from '../shared/plainText'
  *
  * What it does name is the **target**: the event, or the client's space. That is content a
  * person typed (CLAUDE.md §6) and is printed as written, in whatever language it was written
- * in, only folded to one line (`toSingleLine`: invisible characters removed, spaces collapsed) so a name cannot lay out the message.
+ * in, only folded to one line (`toSingleLine`: invisible characters removed, spaces collapsed) so a name cannot lay out the message,
+ * and left out altogether when it carries something a mail client would turn into a link or a number to call
+ * ({@link printableName}).
  *
  * Pure: a function of its arguments. The lifetime it quotes is passed in, so the message can
  * never promise longer than the token lives.
@@ -50,8 +52,8 @@ type Offer = 'moderateEvent' | 'manageClient' | 'joinClient'
 interface Template {
   readonly subjects: { readonly event: string; readonly client: string }
   readonly greeting: string
-  /** What is offered; `name` is already flattened. */
-  readonly offer: Readonly<Record<Offer, (name: string) => string>>
+  /** What is offered; `name` is already flattened, or `null` when it is not printed ({@link printableName}). */
+  readonly offer: Readonly<Record<Offer, (name: string | null) => string>>
   readonly open: (days: number) => string
   readonly ignore: string
 }
@@ -65,11 +67,17 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
     greeting: 'Bonjour,',
     offer: {
       moderateEvent: (name) =>
-        `Vous êtes invité(e) à modérer l'événement «\u00a0${name}\u00a0» sur EventSlide.`,
+        name === null
+          ? 'Vous êtes invité(e) à modérer un événement sur EventSlide.'
+          : `Vous êtes invité(e) à modérer l'événement «\u00a0${name}\u00a0» sur EventSlide.`,
       manageClient: (name) =>
-        `Vous êtes invité(e) à gérer l'espace EventSlide «\u00a0${name}\u00a0».`,
+        name === null
+          ? 'Vous êtes invité(e) à gérer un espace EventSlide.'
+          : `Vous êtes invité(e) à gérer l'espace EventSlide «\u00a0${name}\u00a0».`,
       joinClient: (name) =>
-        `Vous êtes invité(e) à rejoindre l'espace EventSlide «\u00a0${name}\u00a0».`,
+        name === null
+          ? 'Vous êtes invité(e) à rejoindre un espace EventSlide.'
+          : `Vous êtes invité(e) à rejoindre l'espace EventSlide «\u00a0${name}\u00a0».`,
     },
     open: (days) =>
       `Pour accepter, ouvrez ce lien dans les ${days} jours qui viennent. Il ne peut servir qu'une seule fois\u00a0:`,
@@ -84,9 +92,17 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
     greeting: 'Hello,',
     offer: {
       moderateEvent: (name) =>
-        `You have been invited to moderate the event "${name}" on EventSlide.`,
-      manageClient: (name) => `You have been invited to manage the EventSlide space "${name}".`,
-      joinClient: (name) => `You have been invited to join the EventSlide space "${name}".`,
+        name === null
+          ? 'You have been invited to moderate an event on EventSlide.'
+          : `You have been invited to moderate the event "${name}" on EventSlide.`,
+      manageClient: (name) =>
+        name === null
+          ? 'You have been invited to manage an EventSlide space.'
+          : `You have been invited to manage the EventSlide space "${name}".`,
+      joinClient: (name) =>
+        name === null
+          ? 'You have been invited to join an EventSlide space.'
+          : `You have been invited to join the EventSlide space "${name}".`,
     },
     open: (days) =>
       `To accept, open this link within the next ${days} days. It can only be used once:`,
@@ -101,10 +117,17 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
     greeting: 'Guten Tag,',
     offer: {
       moderateEvent: (name) =>
-        `Sie wurden eingeladen, die Veranstaltung „${name}“ auf EventSlide zu moderieren.`,
+        name === null
+          ? 'Sie wurden eingeladen, eine Veranstaltung auf EventSlide zu moderieren.'
+          : `Sie wurden eingeladen, die Veranstaltung „${name}“ auf EventSlide zu moderieren.`,
       manageClient: (name) =>
-        `Sie wurden eingeladen, den EventSlide-Bereich „${name}“ zu verwalten.`,
-      joinClient: (name) => `Sie wurden eingeladen, dem EventSlide-Bereich „${name}“ beizutreten.`,
+        name === null
+          ? 'Sie wurden eingeladen, einen EventSlide-Bereich zu verwalten.'
+          : `Sie wurden eingeladen, den EventSlide-Bereich „${name}“ zu verwalten.`,
+      joinClient: (name) =>
+        name === null
+          ? 'Sie wurden eingeladen, einem EventSlide-Bereich beizutreten.'
+          : `Sie wurden eingeladen, dem EventSlide-Bereich „${name}“ beizutreten.`,
     },
     open: (days) =>
       `Zum Annehmen öffnen Sie diesen Link innerhalb der nächsten ${days} Tage. Er kann nur einmal verwendet werden:`,
@@ -118,9 +141,18 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
     },
     greeting: 'Hola,',
     offer: {
-      moderateEvent: (name) => `Le han invitado a moderar el evento «${name}» en EventSlide.`,
-      manageClient: (name) => `Le han invitado a gestionar el espacio de EventSlide «${name}».`,
-      joinClient: (name) => `Le han invitado a unirse al espacio de EventSlide «${name}».`,
+      moderateEvent: (name) =>
+        name === null
+          ? 'Le han invitado a moderar un evento en EventSlide.'
+          : `Le han invitado a moderar el evento «${name}» en EventSlide.`,
+      manageClient: (name) =>
+        name === null
+          ? 'Le han invitado a gestionar un espacio de EventSlide.'
+          : `Le han invitado a gestionar el espacio de EventSlide «${name}».`,
+      joinClient: (name) =>
+        name === null
+          ? 'Le han invitado a unirse a un espacio de EventSlide.'
+          : `Le han invitado a unirse al espacio de EventSlide «${name}».`,
     },
     open: (days) =>
       `Para aceptar, abra este enlace en los próximos ${days} días. Solo puede usarse una vez:`,
@@ -134,9 +166,18 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
     },
     greeting: 'Buongiorno,',
     offer: {
-      moderateEvent: (name) => `È stato invitato a moderare l'evento «${name}» su EventSlide.`,
-      manageClient: (name) => `È stato invitato a gestire lo spazio EventSlide «${name}».`,
-      joinClient: (name) => `È stato invitato a unirsi allo spazio EventSlide «${name}».`,
+      moderateEvent: (name) =>
+        name === null
+          ? 'È stato invitato a moderare un evento su EventSlide.'
+          : `È stato invitato a moderare l'evento «${name}» su EventSlide.`,
+      manageClient: (name) =>
+        name === null
+          ? 'È stato invitato a gestire uno spazio EventSlide.'
+          : `È stato invitato a gestire lo spazio EventSlide «${name}».`,
+      joinClient: (name) =>
+        name === null
+          ? 'È stato invitato a unirsi a uno spazio EventSlide.'
+          : `È stato invitato a unirsi allo spazio EventSlide «${name}».`,
     },
     open: (days) =>
       `Per accettare, apra questo link entro i prossimi ${days} giorni. Può essere usato una sola volta:`,
@@ -151,10 +192,17 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
     greeting: 'Hallo,',
     offer: {
       moderateEvent: (name) =>
-        `Je bent uitgenodigd om het evenement “${name}” op EventSlide te modereren.`,
-      manageClient: (name) => `Je bent uitgenodigd om de EventSlide-omgeving “${name}” te beheren.`,
+        name === null
+          ? 'Je bent uitgenodigd om een evenement op EventSlide te modereren.'
+          : `Je bent uitgenodigd om het evenement “${name}” op EventSlide te modereren.`,
+      manageClient: (name) =>
+        name === null
+          ? 'Je bent uitgenodigd om een EventSlide-omgeving te beheren.'
+          : `Je bent uitgenodigd om de EventSlide-omgeving “${name}” te beheren.`,
       joinClient: (name) =>
-        `Je bent uitgenodigd om je aan te sluiten bij de EventSlide-omgeving “${name}”.`,
+        name === null
+          ? 'Je bent uitgenodigd om je aan te sluiten bij een EventSlide-omgeving.'
+          : `Je bent uitgenodigd om je aan te sluiten bij de EventSlide-omgeving “${name}”.`,
     },
     open: (days) =>
       `Om te accepteren, open je deze link binnen de komende ${days} dagen. Hij kan maar één keer worden gebruikt:`,
@@ -169,17 +217,50 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
     greeting: 'Olá,',
     offer: {
       moderateEvent: (name) =>
-        `Você recebeu um convite para moderar o evento “${name}” no EventSlide.`,
+        name === null
+          ? 'Você recebeu um convite para moderar um evento no EventSlide.'
+          : `Você recebeu um convite para moderar o evento “${name}” no EventSlide.`,
       manageClient: (name) =>
-        `Você recebeu um convite para gerenciar o espaço do EventSlide “${name}”.`,
+        name === null
+          ? 'Você recebeu um convite para gerenciar um espaço do EventSlide.'
+          : `Você recebeu um convite para gerenciar o espaço do EventSlide “${name}”.`,
       joinClient: (name) =>
-        `Você recebeu um convite para entrar no espaço do EventSlide “${name}”.`,
+        name === null
+          ? 'Você recebeu um convite para entrar em um espaço do EventSlide.'
+          : `Você recebeu um convite para entrar no espaço do EventSlide “${name}”.`,
     },
     open: (days) =>
       `Para aceitar, abra este link nos próximos ${days} dias. Ele só pode ser usado uma vez:`,
     ignore:
       'Se você não esperava este convite, ignore esta mensagem: nada acontece enquanto este link não for aberto.',
   },
+}
+
+/**
+ * Something a mail client would turn into a link or a number to call: a scheme, `www.`, an address
+ * (`@`), a dot between letters (`pay-here.example`), or nine digits or more in a row, single spaces,
+ * dots or dashes allowed between them (`01 23 45 67 89`, `+33.6.12.34.56.78`). A slash is not a
+ * separator, and eight digits are not enough, so a date (`12/06/2026`, `12.06.2026`) or a span of
+ * years (`2025-2026`) is not a number to call; a French number has ten.
+ */
+const LINKISH = /:\/\/|www\.|@|\p{L}\.\p{L}{2}/iu
+const PHONEISH = /\d(?:[ .-]?\d){8,}/u
+
+/**
+ * The target's name as the mail may print it, or `null` when it must not be printed.
+ *
+ * The invitation goes to a stranger, from the box's own sender and domain, with words a host chose:
+ * on a box with open signup, anyone can make an event called "Payment refused, call 01 23 45 67 89"
+ * and have this mail carry it to any address (security review 05/12, L3). Quoting it is not enough:
+ * the mail client links an address or a domain wherever it stands, and a number reads as one to call.
+ * So a name that carries either is left out and the sentence names "an event" instead; the link still
+ * opens the right one, and the page behind it shows the name in the box's own frame. An ordinary name
+ * (`Mariage de Camille & Sacha 2026`) is printed as before.
+ */
+export const printableName = (raw: string): string | null => {
+  const name = toSingleLine(raw)
+  if (name === '' || LINKISH.test(name) || PHONEISH.test(name)) return null
+  return name
 }
 
 const offerFor = (target: InvitationMailTarget): Offer => {
@@ -195,7 +276,7 @@ export const invitationMail = ({
   lifetimeDays,
 }: InvitationMailInput): OutgoingMail => {
   const template = TEMPLATES[locale]
-  const offer = template.offer[offerFor(target)](toSingleLine(target.name))
+  const offer = template.offer[offerFor(target)](printableName(target.name))
 
   const before = [template.greeting, '', offer, '', template.open(lifetimeDays)].join('\n')
   const after = [template.ignore, '', 'EventSlide'].join('\n')
