@@ -105,7 +105,7 @@ describe('WallPage', () => {
       expect(screen.queryByRole('heading', { name: fr.wall.missionsTitle })).not.toBeInTheDocument()
     })
 
-    it('brings the panel back when that invitation is put away, so the prompts are never lost', async () => {
+    it('keeps the prompts in the layout’s place when that invitation is put away, never as a panel over a photograph', async () => {
       const api = fakeApi({
         wall: wallSequence(
           aPopulatedWall({ layout: 'mosaic', missions: [aWallMission({ prompt: 'un selfie' })] }),
@@ -116,12 +116,12 @@ describe('WallPage', () => {
 
       await userEvent.keyboard('q')
 
-      expect(screen.queryByTestId('wall-mission-turn')).not.toBeInTheDocument()
-      expect(screen.getByRole('heading', { name: fr.wall.missionsTitle })).toBeVisible()
+      expect(screen.getByTestId('wall-invite')).toContainElement(screen.getByTestId('wall-mission-turn'))
+      expect(screen.queryByRole('heading', { name: fr.wall.missionsTitle })).not.toBeInTheDocument()
       expect(screen.getByText('un selfie')).toBeVisible()
     })
 
-    it('keeps the panel in such a layout when the host switched the invitation off', async () => {
+    it('keeps the prompts in such a layout when the host switched the invitation off', async () => {
       const api = fakeApi({
         wall: wallSequence(
           aPopulatedWall({
@@ -134,8 +134,8 @@ describe('WallPage', () => {
       renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
       await screen.findAllByTestId('wall-slide')
 
-      expect(screen.queryByTestId('wall-invite')).not.toBeInTheDocument()
-      expect(screen.getByRole('heading', { name: fr.wall.missionsTitle })).toBeVisible()
+      expect(screen.getByTestId('wall-invite')).toContainElement(screen.getByTestId('wall-mission-turn'))
+      expect(screen.queryByRole('heading', { name: fr.wall.missionsTitle })).not.toBeInTheDocument()
     })
 
     it('follows the server when a prompt becomes answered, without the playlist moving', async () => {
