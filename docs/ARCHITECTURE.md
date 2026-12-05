@@ -155,6 +155,18 @@ _unwritable_, because the ambient types are not there to compile against.
 | `tsconfig.tools.json`  | `tests/**`, `scripts/**`, the root `vitest`/`playwright`/`eslint` configs | DOM + `types: ["node"]`        | build and e2e config leaking into shipped code                            |
 | `tsconfig.build.json`  | `src/**` minus tests and doubles                                          | emits to `dist/server`         | shipping a fake or a test harness in the build output                     |
 
+**What the worker downloads.** At install it precaches the entry chunk, its static imports, their CSS and `/`
+(about 270 kB gzipped). The six non-French language tables (`src/lib/i18n/<locale>.ts`, ~60 kB gzipped each,
+lazy since #674) are **not** precached: a guest reads one, and on a saturated venue Wi-Fi five of the six would be
+dead weight. The worker keeps the table a client actually loads, cache-first (the name is hashed, so a deploy asks
+for a new URL and an entry is never stale), in the same cache as the shell. That cache is named after a hash of
+both lists, so a deploy that changes any of them starts a fresh cache and `activate` sweeps the old one, tables
+included; the language is fetched again on the next online load. A guest who opened the app online in Italian has
+Italian offline afterwards, until the next deploy that changes the build and the next online load; a language never loaded on the device is absent offline, and the page falls back
+cleanly (`startLocale` starts in French, `setLocale` keeps the current language). The split between precached
+and runtime-cached is the pure `planPrecache` (`web/src/lib/pwa/precachePlan.ts`), which
+`web/vite.sw.config.ts` calls and `precachePlan.test.ts` tests.
+
 `npm run typecheck` runs domain, server, web, sw and tools. The service worker is its
 own project rather than part of `web` because the two `lib`s are genuinely
 incompatible: `WebWorker` and `DOM` declare the same globals (`self`, `location`,

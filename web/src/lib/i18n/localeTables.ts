@@ -25,8 +25,11 @@ import type { UiText } from './translations'
  * - the host console's invitation page, which writes a card in *the invitation's* language from
  *   plain functions: it waits for `useEveryLocale` before it renders them.
  *
- * **Offline.** The service worker precaches the static graph; `web/vite.sw.config.ts` adds
- * these chunks to it, so an installed guest still has their language with no connection.
+ * **Offline.** The service worker precaches the static graph and **none** of these chunks: a guest reads
+ * one language, and six tables are ~370 kB gzipped. It keeps the one the page actually loads, the first
+ * time it is loaded online (`respondFromLocaleCache` in `web/src/lib/pwa/precachePlan.ts`, cache-first
+ * because the file name is hashed). A language never loaded on this device is not there offline:
+ * `startLocale` then starts in French and `setLocale` keeps the current language.
  */
 
 /** The languages that are not in the first chunk. */
