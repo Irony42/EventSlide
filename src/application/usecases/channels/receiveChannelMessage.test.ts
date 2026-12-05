@@ -465,3 +465,142 @@ describe('receiveChannelMessage: a conversation that changes', () => {
     expect(await scene.receive({ type: 'ignored' })).toBe('ignored')
   })
 })
+
+describe('receiveChannelMessage: /soiree is not a join-code oracle (L1)', () => {
+  const UNKNOWN_FR = "Je ne connais pas ce code. Vérifiez-le auprès de l'organisateur."
+  const HOUR = 60 * 60_000
+  const guess = (n: number): string => `ZZZZ${String(n).padStart(2, '0')}`
+  const lines = (scene: ReturnType<typeof aChannelScene>, message: string): number =>
+    scene.logger.lines.filter((line) => line.message === message).length
+
+  it('refuses the sixth wrong code of a sender in an hour without looking it up', async () => {
+    const scene = aChannelScene({ settings: { wallLanguage: 'en' } })
+    for (let n = 0; n < 5; n++) await scene.receive(aCommand('bind', guess(n)))
+
+    // The real code, from the same sender: a lookup would bind the group and answer in English.
+    const outcome = await scene.receive(aCommand('bind', 'H7K2QM'))
+
+    expect(outcome).toBe('answered')
+    expect(scene.telegram.said.at(-1)?.text).toBe(UNKNOWN_FR)
+    expect(await scene.bindings.findActive('telegram', CONVERSATION)).toBeNull()
+  })
+
+  it('answers a throttled guess exactly as a wrong one', async () => {
+    const scene = aChannelScene({ settings: { wallLanguage: 'en' } })
+    for (let n = 0; n < 5; n++) await scene.receive(aCommand('bind', guess(n)))
+
+    await scene.receive(aCommand('bind', guess(9)))
+
+    expect(scene.telegram.said.at(-1)?.text).toBe(scene.telegram.said[0]?.text)
+  })
+
+  it('limits a conversation across senders', async () => {
+    const scene = aChannelScene()
+    for (let n = 0; n < 5; n++) {
+      await scene.receive(aCommand('bind', guess(n), { sender: aSender({ ref: `s-${n}` }) }))
+    }
+
+    await scene.receive(aCommand('bind', 'H7K2QM', { sender: aSender({ ref: 's-new' }) }))
+
+    expect(await scene.bindings.findActive('telegram', CONVERSATION)).toBeNull()
+    expect(lines(scene, 'channel.bindThrottled')).toBe(1)
+  })
+
+  it('limits a sender across conversations', async () => {
+    const scene = aChannelScene()
+    for (let n = 0; n < 5; n++) {
+      await scene.receive(aCommand('bind', guess(n), { conversationRef: `-100${n}` }))
+    }
+
+    await scene.receive(aCommand('bind', 'H7K2QM', { conversationRef: '-100new' }))
+
+    expect(await scene.bindings.findActive('telegram', '-100new')).toBeNull()
+  })
+
+  it('limits the whole bot, whoever asks and wherever', async () => {
+    const scene = aChannelScene({ limits: { bindFailuresPerHour: 3 } })
+    for (let n = 0; n < 3; n++) {
+      await scene.receive(
+        aCommand('bind', guess(n), {
+          sender: aSender({ ref: `s-${n}` }),
+          conversationRef: `-100${n}`,
+        }),
+      )
+    }
+
+    await scene.receive(
+      aCommand('bind', 'H7K2QM', { sender: aSender({ ref: 'fresh' }), conversationRef: '-100new' }),
+    )
+
+    expect(await scene.bindings.findActive('telegram', '-100new')).toBeNull()
+  })
+
+  it('lets a sender try again once the hour has passed', async () => {
+    const scene = aChannelScene({ settings: { wallLanguage: 'en' } })
+    for (let n = 0; n < 5; n++) await scene.receive(aCommand('bind', guess(n)))
+    scene.clock.advance(HOUR - 1)
+    await scene.receive(aCommand('bind', 'H7K2QM'))
+    expect(await scene.bindings.findActive('telegram', CONVERSATION)).toBeNull()
+
+    scene.clock.advance(1 + 5_000)
+    await scene.receive(aCommand('bind', 'H7K2QM'))
+
+    expect((await scene.bindings.findActive('telegram', CONVERSATION))?.eventId).toBe('event-1')
+  })
+
+  it('does not count a throttled guess, so the window ends an hour after the last real failure', async () => {
+    const scene = aChannelScene()
+    for (let n = 0; n < 5; n++) await scene.receive(aCommand('bind', guess(n)))
+    scene.clock.advance(HOUR - 1000)
+    for (let n = 0; n < 4; n++) await scene.receive(aCommand('bind', guess(n)))
+
+    scene.clock.advance(2000)
+    await scene.receive(aCommand('bind', 'H7K2QM'))
+
+    expect((await scene.bindings.findActive('telegram', CONVERSATION))?.eventId).toBe('event-1')
+  })
+
+  it('does not spend the budget on a successful bind', async () => {
+    const scene = aChannelScene()
+    for (let n = 0; n < 4; n++) await scene.receive(aCommand('bind', guess(n)))
+    for (let n = 0; n < 10; n++) await scene.receive(aCommand('bind', 'H7K2QM'))
+    expect(lines(scene, 'channel.bindThrottled')).toBe(0)
+
+    await scene.receive(aCommand('bind', guess(20)))
+    await scene.receive(aCommand('bind', guess(21)))
+
+    expect(lines(scene, 'channel.bindThrottled')).toBe(1)
+  })
+
+  it('counts the refusals a host needs explained, but still explains them while the budget lasts', async () => {
+    const scene = aChannelScene({ event: { status: 'closed' }, settings: { wallLanguage: 'de' } })
+
+    await scene.receive(aCommand('bind', 'H7K2QM'))
+
+    expect(scene.telegram.said[0]?.text).toBe('Diese Feier nimmt im Moment keine Fotos an.')
+  })
+
+  it('logs a throttled key once an hour, and never the code', async () => {
+    const scene = aChannelScene()
+    for (let n = 0; n < 5; n++) await scene.receive(aCommand('bind', guess(n)))
+    for (let n = 0; n < 4; n++) await scene.receive(aCommand('bind', 'SECRET'))
+    expect(lines(scene, 'channel.bindThrottled')).toBe(1)
+    // Another guesser fails meanwhile: the first one's log mark is still fresh and is kept.
+    await scene.receive(
+      aCommand('bind', guess(30), {
+        sender: aSender({ ref: 'other' }),
+        conversationRef: '-100other',
+      }),
+    )
+    await scene.receive(aCommand('bind', 'SECRET'))
+    expect(lines(scene, 'channel.bindThrottled')).toBe(1)
+
+    scene.clock.advance(HOUR)
+    for (let n = 0; n < 6; n++) await scene.receive(aCommand('bind', guess(n)))
+    for (let n = 0; n < 2; n++) await scene.receive(aCommand('bind', 'SECRET'))
+
+    expect(lines(scene, 'channel.bindThrottled')).toBe(2)
+    expect(JSON.stringify(scene.logger.lines)).not.toContain('SECRET')
+    expect(JSON.stringify(scene.logger.lines)).not.toContain('ZZZZ')
+  })
+})

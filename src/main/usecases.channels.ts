@@ -102,6 +102,10 @@ export const channelWorkerUseCases = (
       limits: {
         mediaPerMinute: policy.mediaPerMinute,
         maxQueuedPerEvent: policy.maxQueuedPerEvent,
+        // Failed `/soiree <code>` guesses an hour (L1): a person fumbling a code does not hit these, a guesser does.
+        bindFailuresPerSenderPerHour: 5,
+        bindFailuresPerConversationPerHour: 5,
+        bindFailuresPerHour: 300,
       },
     }),
     drainChannelMedia: makeDrainChannelMedia({

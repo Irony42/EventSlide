@@ -96,7 +96,13 @@ export interface ChannelSceneOptions {
   /** A client plan for the event: `true` allows channels, `false` does not, absent means no client. */
   readonly clientAllowsChannels?: boolean
   /** The receiving ceilings: 3 media a minute and 5 queued per event unless told otherwise. */
-  readonly limits?: { readonly mediaPerMinute?: number; readonly maxQueuedPerEvent?: number }
+  readonly limits?: {
+    readonly mediaPerMinute?: number
+    readonly maxQueuedPerEvent?: number
+    readonly bindFailuresPerSenderPerHour?: number
+    readonly bindFailuresPerConversationPerHour?: number
+    readonly bindFailuresPerHour?: number
+  }
 }
 
 export type UploadPhotosVerdict = Awaited<ReturnType<UploadPhotos>>
@@ -174,6 +180,9 @@ export const aChannelScene = (options: ChannelSceneOptions = {}) => {
     limits: {
       mediaPerMinute: options.limits?.mediaPerMinute ?? 3,
       maxQueuedPerEvent: options.limits?.maxQueuedPerEvent ?? 5,
+      bindFailuresPerSenderPerHour: options.limits?.bindFailuresPerSenderPerHour ?? 5,
+      bindFailuresPerConversationPerHour: options.limits?.bindFailuresPerConversationPerHour ?? 5,
+      bindFailuresPerHour: options.limits?.bindFailuresPerHour ?? 300,
     },
   })
 
