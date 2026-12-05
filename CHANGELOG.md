@@ -20,6 +20,160 @@ In an entry:
   you set it, a new warning at boot, a default that is opt-in for now.
 - `### Deprecated` lists what a later major will remove.
 
+## [3.22.0] - 2026-12-05
+
+Everything merged to `main` after the tag `v3.21.2`: 69 pull requests, #615 to #688 (the wall remote as #615 to #619, the
+"Prepare the evening" list as #622 to #627, the carton design as #624 to #654, the wall missions as #656 to #660, the
+seal button as #661, #669 and #670, moderator and operator deletion as #665 to #667, Dutch and Portuguese as #650, the
+hosts' feedback as #671, the guest bundle as #674, #686 and #688, and the operator's two cards as #684 and #687). This is a
+minor release: a host can steer the wall from a phone, the evening's preparation is one list, every guest, wall and
+console screen wears the same invitation-card look, EventSlide speaks seven languages, and the operator gets an
+Activation card and a Diagnostic card. Four migrations, 046 to 049, applied at start-up. Five new settings, all optional
+and all inert unless you set them (`SIGNUP_DISK_HEADROOM_CLIENTS` and `MAX_GUESTS_PER_EVENT` have defaults that change
+nothing for a normal box).
+
+### The room
+
+- **A remote for the wall** (#615, #616, #617, #619). On the event page, in the menu and on the phone console, "Screen
+  remote" drives every wall of a live event from one hand: "Pause all screens" holds the slide (it lasts until "Resume
+  all screens"; announcements still show), "Put a photo up front" shows one of the latest photos for 15 s, 30 s, 1 min or
+  until it is taken off, "Hide the QR card" hides the join card for 10 minutes, and "Cut the announcement" ends an
+  announcement that is on screen. The server holds the state, so a screen that connects late obeys the same order; the
+  page says how many screens are open. The state is erased when the event stops being live.
+- **Missions on the wall** (#656, #657, #658, #659, #660, #685). The invitation card on the wall carries the list of
+  missions (6 per page); the spotlight layout gives them a column; every sixth photograph a full-frame mission card
+  appears. The cards keep clear of the corner card and of a guestbook message, and with the QR card put away the missions
+  stay in their slot instead of floating over the photographs.
+- **A wall that follows the new look** (#629, #651, #652). The wall's welcome card is the hero, the QR side is quiet,
+  cartons sit on a raised dark card with the accent on details only, and the end screen gets a heart (#654).
+- **Wall keys act on what is on screen** (#688). A key pressed in the instant a card appeared (for example "Q" right after
+  the invitation card is drawn) could be ignored; it now acts on the card in view.
+- **The wall reads once more when its stream first opens** (#676). A change published between the wall's first read and
+  its live connection (an announcement, a removed photo) is no longer missed until the next read.
+
+### Guests
+
+- **Every screen in the invitation-card look** (#625, #628 to #632, #638, #640 to #644, #646 to #649, #653). The vocabulary
+  of the guest invitation (eyebrow, ornament, medallion, ring tiles, seal, stub, hand note) is shared by the guest
+  pages, the shared album, the host's event list and header, the wall and the consoles, each in the event's ambiance.
+  The invitation page follows the reader's language and says what each reply state means (#639, #640). Many small fixes of
+  the audit that followed: a closed evening keeps its feed link and says nothing about future photos (#645, #672, #685),
+  320 px phones, a long German word no longer widens the page, keyboard focus rings, and the first of the month is "1er"
+  in every French date and mail (#654).
+- **Caption beside the send button** (#670). In "Upload", the caption field is always open next to a round send seal,
+  and its placeholder asks the question; videos go through the same photo pickers as photos. There is no "Caption" button
+  to press first.
+- **A seal on the way in** (#661, #669). The "seal" button (a gradient edge around a glyph) is the guest's send button
+  and marks the way in: "Join", the album unlock, the rehearsal page, "Sign in", "Confirm and open my account" and the
+  invitation's link to the wall. Other buttons are unchanged.
+- **Previous and next in the album viewer** (#644 to #649). The viewer of a shared album moves between photographs
+  without closing.
+- **Dutch and Brazilian Portuguese** (#650). The app, the mails, the CSV labels and the Telegram bot's replies exist in
+  `nl` and `pt` as well as `fr`, `en`, `de`, `es` and `it`. The language picker offers them and a browser asking for
+  `pt-PT` or `nl-BE` gets the nearest. German addresses the reader as "Sie" everywhere (#654).
+- **A smaller first load on a phone** (#674, #686, #688). Each UI language except French is its
+  own chunk: the guest's eager JavaScript goes from 581 kB to 234 kB gzipped, and a guest in another language fetches one
+  table of about 60 kB. The service worker no longer precaches the six other tables: it keeps only the language the
+  guest uses, including a table the page loaded before the worker took control, so a reload while offline stays in that
+  language instead of falling back to French (#686, #688). A table that has not arrived after 4 seconds leaves the page in French rather than waiting.
+- **A guest ceiling** (#683). A new device is refused with `409 event.guestsFull` once an event holds
+  `MAX_GUESTS_PER_EVENT` guests (default 10000); see the behaviour changes below.
+
+### Hosts and moderators
+
+- **"Prepare the evening" is the whole list** (#622, #623, #626, #627, #639). The preparation card on the home page is
+  short; "Prepare the evening" in the menu shows every line as a sentence about what was chosen or why it matters, with
+  the date, the invitation and its replies read from what the event already holds. "Keep this setting" and "No
+  invitation" are the host's own words, and "No invitation" can be taken back. The menu shows how many lines are left,
+  a tick on the done ones, and an entry to "Test my event". Each line's page has a bar to go back and on to the next
+  line. "Choose a date" lands on the date section (#668), and switching an invitation on uses the date already typed
+  (#639). The guided tour of the event page reads well on a phone.
+- **Delete a photo for good from the console** (#665, #666). A moderator can delete a photo, whatever its status, from
+  the viewer of the desktop console, from the bin of the phone console, and from "More options" of a photo on the wall,
+  after a confirmation, so that test shots free their disk space. A refusal is still one tap.
+- **Your feedback** (#671, #678). With `HOST_FEEDBACK=on`, the owner of a client is asked once, after an evening is
+  finished, how it went: one to five hearts, a few words, and a choice to let them be published on the website, possibly
+  translated, with a first name. An evening is finished when it received at least 10 guest photographs (rehearsal
+  excluded) and is closed or archived, or has had no photograph for 4 hours. One mail per account, ever; "Later" brings
+  the card back for another evening only. The card also shows in "Your feedback" in the account's page, where the host
+  can delete it.
+- **Logo from a phone** (#620). The logo upload accepts a photograph taken with a phone: the limit is `MAX_UPLOAD_BYTES`,
+  not 2 MiB.
+- **The address field only where it applies** (#621). "Address" is no longer offered on the creation form when the box
+  has `ALLOW_CUSTOM_SLUGS=false`; `GET /api/about` publishes it as `features.customSlugs`, and `features.slugSuffix`
+  previews the random ending.
+- **Consoles read once when their live stream first opens** (#682). The moderation queue (desktop and phone), the
+  guestbook queue and "Remove from screen" no longer miss a photograph that arrived between their first read and the
+  opening of their live connection. The countdown of a running challenge no longer flashes (#676, #682).
+- **Language and wording** (#654, #645). French dates read "1er" and a day or a plural of zero is written in the singular
+  in the French console; the hosts' mails follow the same rule.
+
+### Operators
+
+- **An "Activation" card** (#684). At the top of the operator console's front page, with a period of "Last 30 days",
+  "Last 90 days" or "All time": accounts created and how many created an event, events created and how many received a
+  first photograph from a guest, reached the finished threshold, or had their album shared or exported. Counts from
+  tables the product already writes; no analytics tool, no cookie, no new data. `GET /api/site/activation`.
+- **A "Diagnostic" card** (#687). Under it, `GET /api/site/diagnostic` says for ffmpeg, voice messages, HTTPS, the
+  public address, the microphone on guest pages, push, e-mail and the Telegram bot whether it works ("OK"), is missing
+  ("Missing") or switched off ("Off"), with a sentence on what breaks and what to set. States only: no host, address,
+  key or token is shown, nothing is probed per request.
+- **"Delete for good" a client** (#667). On a client's page, a new card deletes the client at once with every event,
+  photograph, video, guestbook, book and archive file it holds, the signup request that opened it, and the
+  accounts that were only this client's (an operator, an account of another client or one that holds something
+  elsewhere is kept). It needs the operator's step-up confirmation, the client's name typed in the dialog, and can send the
+  host one mail ("Tell the host", ticked by default). An event under a purge hold refuses the whole act.
+- **The hosts' feedback page** (#671). With `HOST_FEEDBACK=on`, "Hosts’ feedback" lists what was written and lets the
+  operator mark a published one; `FEEDBACK_NOTIFY_EMAIL` sends a mail when one arrives or a published one is taken back.
+- **`SIGNUP_DISK_HEADROOM_CLIENTS`** (#663). The 4 of the disk guard that 3.21.2 fixed is now a setting (1 to 1000).
+- **Secrets are generated with `openssl rand -base64 48`** (#678), so a Docker host needs no Node. `compose.yaml` and
+  `.env.example` say so; the docs `README.md`, `docs/INSTALL.md` and `docs/FEATURES.md` follow, and `docs/FEATURES.md`
+  now describes the wall remote, "Remove from screen", the preparation list, host feedback, scheduled announcements, the
+  timed challenge, the host's brand and the operator's deletion.
+- **Session cookie only on `/api`** (#679). `es_session` is no longer set on the app's files and pages, only on `/api`:
+  a late asset request could put an old session id back during a sign-in and cause a spurious sign-out. It also saves a
+  session read and write per asset.
+
+### Dependencies and security
+
+- **Brand uploads have a slot and a deadline** (#681). `PUT /events/:slug/logo` and `PUT /events/:slug/venue-photo` kept
+  up to `MAX_UPLOAD_BYTES` in memory with no body deadline and no concurrency limit, so slow uploads could hold the box's
+  memory. They now share a pool of 4 uploads box-wide and 2 per event, separate from the guests' pool, and obey
+  `UPLOAD_BODY_TIMEOUT_SECONDS`: `429 upload.busy` with `Retry-After: 2`, or `408 upload.timedOut`, translated in the
+  seven languages.
+- **Guest identities are capped and their creation is limited** (#683). Anyone with a join code could create unlimited
+  guests through `POST /api/join`, each one making every wall re-read its playlist. `MAX_GUESTS_PER_EVENT` caps them, an
+  address may create at most 500 an hour per event (`429 rate.limited`), and `guest.joined` no longer reaches the public
+  wall stream, only the host's console. Revoking a flood frees the seats, and `docs/OPERATING.md` says how a host
+  recovers.
+- Dependencies: the production group (#633), the development group (#634) including vite 8.4.0 (#636) and
+  `@testing-library/jest-dom` 8.0.0 (#635), and the GitHub Actions group (#637). `sharp` 0.35.6 is named as the installed
+  version in `docs/SECURITY.md`.
+
+### Under the hood
+
+- Documentation: ADRs 0023 (wall remote), 0024 (the carton) and 0025 (hosts' feedback), a refreshed roadmap (#673) and
+  README screenshots (#662).
+- Flaky end-to-end tests were diagnosed and fixed (#675, #679, #688), with a new offline-language journey (#688), a challenge's countdown re-reads the clock when it starts
+  (#676), and a slow translation test was sped up (#655).
+
+### Behaviour changes to check before upgrading
+
+- **Four migrations**: 046 (`event_wall_remote`, and `event_announcements.ended_at`), 047
+  (`event_preparation.invitations_declined_at`), 048 (the language `CHECK` of `guest_invites` and `signup_requests`
+  widened to `nl` and `pt`, those two tables rebuilt with every row copied, and a `clients.mail_locale` column filled from
+  `locale`) and 049 (the tables `host_feedback`, `host_feedback_asks` and `host_feedback_mailed`). Nothing existing is
+  lost. Back up before upgrading, as for any release.
+- **Five new settings, none required.** `SIGNUP_DISK_HEADROOM_CLIENTS` defaults to 4 (the 3.21.2 rule) and
+  `MAX_GUESTS_PER_EVENT` to 10000. `HOST_FEEDBACK` is `off` unless set; `on` requires `SITE_ADMIN=on` and
+  `HOST_FEEDBACK_SITE`, or the boot is refused. `FEEDBACK_NOTIFY_EMAIL` is optional and needs `SMTP_URL` and `MAIL_FROM`.
+- **A new device can be refused** with `409 event.guestsFull` above `MAX_GUESTS_PER_EVENT` guests, and one address is
+  limited to 500 new guests an hour per event.
+- **`es_session` is only set under `/api`.** A reverse proxy rule or a monitoring check that read that cookie on `/` or
+  on a static file will no longer see it.
+- **Brand uploads can answer `429` or `408`** where they used to wait without limit.
+- Details in [docs/UPGRADING.md](docs/UPGRADING.md#upgrading-to-322).
+
 ## [3.21.2] - 2026-12-04
 
 Cut from the tag `v3.21.1`, not from `main`: it carries one fix and nothing else merged since (#664). This is a patch
