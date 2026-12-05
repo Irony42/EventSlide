@@ -505,6 +505,57 @@ describe('useEventStream', () => {
       expect(onReconnect).toHaveBeenCalledTimes(1)
     })
 
+    it('tells the consumer once when the first connection opens, for what came before it', () => {
+      // A fresh EventSource carries no Last-Event-ID: whatever was published between the
+      // page's first read and this open is never replayed.
+      const onFirstOpen = vi.fn()
+      renderHook(() => useEventStream({ url: URL_A, onSignal: vi.fn(), onFirstOpen }))
+      expect(onFirstOpen).not.toHaveBeenCalled()
+
+      act(() => latest().emitOpen())
+      expect(onFirstOpen).toHaveBeenCalledTimes(1)
+
+      act(() => latest().emitDrop())
+      act(() => latest().emitOpen())
+      expect(onFirstOpen).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not repeat the first open when the same connection says open again', () => {
+      const onFirstOpen = vi.fn()
+      renderHook(() => useEventStream({ url: URL_A, onSignal: vi.fn(), onFirstOpen }))
+
+      act(() => latest().emitOpen())
+      act(() => latest().emitOpen())
+
+      expect(onFirstOpen).toHaveBeenCalledTimes(1)
+    })
+
+    it('leaves a first open that follows a failed attempt to onReconnect, not both', () => {
+      const onFirstOpen = vi.fn()
+      const onReconnect = vi.fn()
+      renderHook(() => useEventStream({ url: URL_A, onSignal: vi.fn(), onFirstOpen, onReconnect }))
+      act(() => latest().emitDrop())
+
+      act(() => latest().emitOpen())
+
+      expect(onReconnect).toHaveBeenCalledTimes(1)
+      expect(onFirstOpen).not.toHaveBeenCalled()
+    })
+
+    it('counts the first open again for another event', () => {
+      const onFirstOpen = vi.fn()
+      const { rerender } = renderHook(
+        ({ url }) => useEventStream({ url, onSignal: vi.fn(), onFirstOpen }),
+        { initialProps: { url: URL_A } },
+      )
+      act(() => latest().emitOpen())
+      rerender({ url: URL_B })
+
+      act(() => latest().emitOpen())
+
+      expect(onFirstOpen).toHaveBeenCalledTimes(2)
+    })
+
     it('says nothing for a connection that opened cleanly the first time', () => {
       const onReconnect = vi.fn()
       renderHook(() => useEventStream({ url: URL_A, onSignal: vi.fn(), onReconnect }))

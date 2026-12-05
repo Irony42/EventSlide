@@ -152,6 +152,16 @@ export interface UseEventStreamOptions {
    * server state reads it in full here and does not count on the replay.
    */
   readonly onReconnect?: () => void
+  /**
+   * Called once, when the first connection of this subscription opens cleanly (a first open that
+   * follows a failed attempt is reported to `onReconnect` instead, never to both).
+   *
+   * A fresh `EventSource` carries no `Last-Event-ID`, so what was published between the page's
+   * first read and this open is never replayed. A consumer that cannot afford to miss it (the wall:
+   * nobody is there to reload it) reads once more here. It costs that read on every page load, so
+   * it is opt-in; a consumer that has no read to spare leaves it out.
+   */
+  readonly onFirstOpen?: () => void
   readonly enabled?: boolean
   /** A number in [0, 1) for the backoff jitter. Injected so a test decides it; defaults to `Math.random`. */
   readonly random?: () => number
@@ -167,6 +177,7 @@ export const useEventStream = ({
   onSignal,
   onDrop,
   onReconnect,
+  onFirstOpen,
   enabled = true,
   random = Math.random,
 }: UseEventStreamOptions): EventStreamState => {
@@ -181,13 +192,15 @@ export const useEventStream = ({
   const listener = useRef(onSignal)
   const dropped = useRef(onDrop)
   const reconnected = useRef(onReconnect)
+  const firstOpened = useRef(onFirstOpen)
   const randomness = useRef(random)
   useEffect(() => {
     listener.current = onSignal
     dropped.current = onDrop
     reconnected.current = onReconnect
+    firstOpened.current = onFirstOpen
     randomness.current = random
-  }, [onSignal, onDrop, onReconnect, random])
+  }, [onSignal, onDrop, onReconnect, onFirstOpen, random])
 
   useEffect(() => {
     if (!enabled || url === null) return
@@ -199,6 +212,8 @@ export const useEventStream = ({
     let delivering = false
     // Set by any loss or failed attempt, cleared by the next open, which then reports it.
     let gap = false
+    // Whether this subscription has opened once: the first open is not a reconnection.
+    let opened = false
     let source: EventSource | null = null
     let timer: ReturnType<typeof setTimeout> | undefined
     let watchdog: ReturnType<typeof setTimeout> | undefined
@@ -249,7 +264,10 @@ export const useEventStream = ({
         if (gap) {
           gap = false
           reconnected.current?.()
+        } else if (!opened) {
+          firstOpened.current?.()
         }
+        opened = true
       })
 
       stream.addEventListener(SIGNAL_EVENT, (event) => {
