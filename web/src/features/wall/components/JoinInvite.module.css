@@ -336,5 +336,6 @@
 }
 
 .band.promptOnly > .mission {
+  padding-block: var(--space-5);
   border-inline-start: none;
 }
