@@ -446,6 +446,51 @@ describe('AnnouncementControls', () => {
       ).toBeInTheDocument()
     })
 
+    it('does not sleep through its moment when the commit lands a few milliseconds after it', async () => {
+      // A render that read the clock just before the moment, and an effect that ran just after it
+      // (a loaded machine commits late): the next wake-up was planned from the later reading, saw
+      // no boundary left but the end of the card, and the row stayed « Compte à rebours » for a
+      // whole card (CI flake of announcements-console, 03/12).
+      vi.useRealTimers()
+      vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+      vi.setSystemTime(NOW)
+      const row = planned(15, {
+        id: 'a',
+        text: 'Gâteau',
+        countdownSeconds: 60,
+        durationSeconds: 15,
+      })
+      render(apiWith([row]))
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0)
+      })
+      const group = () => screen.getByRole('group', { name: 'Gâteau' })
+      expect(within(group()).getByText(copy.states.counting)).toBeInTheDocument()
+
+      // The clock wakes the row at the 15 s cap, one millisecond before the moment; every clock
+      // read after the first one (the effect's, in the old code) is fifty milliseconds later.
+      const fakeNow = Date.now.bind(Date)
+      let reads = 0
+      const clock = vi.spyOn(Date, 'now').mockImplementation(() => {
+        reads += 1
+        return fakeNow() + (reads > 1 ? 50 : 0) - 1
+      })
+      try {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(15_000)
+        })
+      } finally {
+        clock.mockRestore()
+      }
+      expect(within(group()).getByText(copy.states.counting)).toBeInTheDocument()
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1_000)
+      })
+
+      expect(within(group()).getByText(copy.states.showing)).toBeInTheDocument()
+    })
+
     it('reads a row launched since the last tick as on screen, not as still to come', async () => {
       // The clock ticks every fifteen seconds at most: a list that arrives ten seconds after the
       // last reading holds a row whose moment is *now*, and must be derived from now.

@@ -1,9 +1,18 @@
-import { BinaryBitmap, HybridBinarizer, QRCodeReader, RGBLuminanceSource } from '@zxing/library'
+import {
+  BinaryBitmap,
+  DecodeHintType,
+  HybridBinarizer,
+  QRCodeReader,
+  RGBLuminanceSource,
+} from '@zxing/library'
 import sharp from 'sharp'
 import { expect } from '@playwright/test'
 import type { Locator } from '@playwright/test'
 
-/** Where the element is on the page, in page pixels, once the fonts are in and nothing has moved for five frames. */
+/**
+ * Where the element is on the page, in page pixels, and the ink it is drawn in, once the fonts are
+ * in and nothing has moved or changed colour for five frames.
+ */
 const settledBox = (qr: Locator): Promise<string> =>
   qr.evaluate(async (element) => {
     await document.fonts.ready
@@ -12,7 +21,13 @@ const settledBox = (qr: Locator): Promise<string> =>
     for (let frame = 0; frame < 300 && still < 5; frame += 1) {
       await new Promise((resolve) => requestAnimationFrame(() => resolve(null)))
       const box = element.getBoundingClientRect()
-      const key = [box.x + scrollX, box.y + scrollY, box.width, box.height].join(',')
+      const key = [
+        box.x + scrollX,
+        box.y + scrollY,
+        box.width,
+        box.height,
+        getComputedStyle(element).color,
+      ].join(',')
       still = key === last ? still + 1 : 0
       last = key
     }
@@ -33,14 +48,20 @@ const captureStill = async (qr: Locator, modules: number): Promise<Buffer> => {
     const png = await qr.screenshot({ omitBackground: true })
     const after = await settledBox(qr)
     const { width = 0, height = 0 } = await sharp(png).metadata()
+    const { channels } = await sharp(png).flatten({ background: '#ffffff' }).greyscale().stats()
+    const darkest = channels[0]?.min ?? 255
     if (before !== after) reason = `the box moved from ${before} to ${after}`
     else if (Math.abs(width - height) > 1) reason = `the capture is ${width}x${height}, not square`
     else if (width < Math.ceil(modules) * 4)
       reason = `the capture is ${width}px for ${modules} modules`
+    else if (darkest > 160) reason = `the capture has no dark ink (darkest grey ${darkest})`
     else return png
   }
   throw new Error(`no still, whole capture of the QR: ${reason}`)
 }
+
+/** The reader looks harder before it gives up, as a phone does. */
+const TRY_HARDER = new Map<DecodeHintType, unknown>([[DecodeHintType.TRY_HARDER, true]])
 
 /** What a QR reader finds in a screenshot of the element, flattened on white paper. */
 export const decodeQr = async (qr: Locator): Promise<string> => {
@@ -86,7 +107,9 @@ export const decodeQr = async (qr: Locator): Promise<string> => {
       .toBuffer({ resolveWithObject: true })
     const source = new RGBLuminanceSource(new Uint8ClampedArray(data), info.width, info.height)
     try {
-      return new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(source))).getText()
+      return new QRCodeReader()
+        .decode(new BinaryBitmap(new HybridBinarizer(source)), TRY_HARDER)
+        .getText()
     } catch (error) {
       failure = error
     }
