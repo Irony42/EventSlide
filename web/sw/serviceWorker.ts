@@ -185,12 +185,13 @@ worker.addEventListener('fetch', (event) => {
     pushOnly.then((only) =>
       only
         ? // Push-only: the network answers, as with no worker.
-          fetch(request)
+          fetch(event.request)
         : localeChunk
           ? // A language table: not precached, kept the first time this client loads it.
             respondFromLocaleCache(request, {
               fetch: (...args) => fetch(...args),
-              match: async (r) => caches.match(r, { cacheName: CACHE_NAME }),
+              match: async (r) => caches.match(r, { cacheName: CACHE_NAME, ignoreVary: true }),
+              keepAlive: (work) => event.waitUntil(work),
               put: async (r, response) => (await caches.open(CACHE_NAME)).put(r, response),
             })
           : respondFromShell(request, {

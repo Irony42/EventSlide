@@ -86,6 +86,22 @@ describe('planPrecache', () => {
     expect(eagerPlan.localeChunks).not.toContain('/assets/de-hde.js')
   })
 
+  it('runtime-caches a chunk only a language table imports, so the table is not cut off offline', () => {
+    const withPrivate = planPrecache({
+      ...manifest,
+      'src/lib/i18n/it.ts': {
+        file: 'assets/it-hit.js',
+        src: 'src/lib/i18n/it.ts',
+        imports: ['_formatters-c3.js', '_itonly-e5.js'],
+      },
+      '_itonly-e5.js': { file: 'assets/itonly-e5.js' },
+    })
+
+    expect(withPrivate.localeChunks).toContain('/assets/itonly-e5.js')
+    expect(withPrivate.precache).not.toContain('/assets/itonly-e5.js')
+    expect(withPrivate.localeChunks).not.toContain('/assets/formatters-c3.js')
+  })
+
   it('survives an import cycle and a dangling import key', () => {
     const odd: Manifest = {
       'index.html': { file: 'a.js', isEntry: true, imports: ['_x.js', '_missing.js'] },
@@ -194,6 +210,29 @@ describe('respondFromLocaleCache', () => {
 
     expect(response.status).toBe(404)
     expect(put).not.toHaveBeenCalled()
+  })
+
+  it('returns the table without waiting for it to be written to the cache', async () => {
+    const response = await respondFromLocaleCache(request('/assets/de-h1.js'), {
+      fetch: async () => new Response('deutsch'),
+      match: async () => undefined,
+      put: () => new Promise<void>(() => {}),
+    })
+
+    expect(await response.text()).toBe('deutsch')
+  })
+
+  it('hands the background store to keepAlive so the worker is not stopped under it', async () => {
+    const kept: Promise<void>[] = []
+
+    await respondFromLocaleCache(request('/assets/de-h1.js'), {
+      fetch: async () => new Response('deutsch'),
+      match: async () => undefined,
+      put: async () => undefined,
+      keepAlive: (work) => kept.push(work),
+    })
+
+    expect(kept).toHaveLength(1)
   })
 
   it('still serves the table when the cache refuses to store it', async () => {

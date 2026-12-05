@@ -162,7 +162,7 @@ dead weight. The worker keeps the table a client actually loads, cache-first (th
 for a new URL and an entry is never stale), in the same cache as the shell. That cache is named after a hash of
 both lists, so a deploy that changes any of them starts a fresh cache and `activate` sweeps the old one, tables
 included; the language is fetched again on the next online load. A guest who opened the app online in Italian has
-Italian offline afterwards; a language never loaded on the device is absent offline, and the page falls back
+Italian offline afterwards, until the next deploy that changes the build and the next online load; a language never loaded on the device is absent offline, and the page falls back
 cleanly (`startLocale` starts in French, `setLocale` keeps the current language). The split between precached
 and runtime-cached is the pure `planPrecache` (`web/src/lib/pwa/precachePlan.ts`), which
 `web/vite.sw.config.ts` calls and `precachePlan.test.ts` tests.

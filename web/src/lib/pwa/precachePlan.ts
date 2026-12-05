@@ -55,6 +55,23 @@ export const planPrecache = (manifest: Manifest): PrecachePlan => {
     }
   }
 
+  // A table's own static imports must be offline too, or the table loads and then fails on its
+  // import. Today they are all shared with the entry graph and so already precached.
+  const privateImports = (key: string, into: Set<string>): void => {
+    for (const imported of manifest[key]?.imports ?? []) {
+      const entry = manifest[imported]
+      if (entry === undefined || precache.has(`/${entry.file}`) || into.has(`/${entry.file}`)) {
+        continue
+      }
+      into.add(`/${entry.file}`)
+      privateImports(imported, into)
+    }
+  }
+  for (const [key, entry] of Object.entries(manifest)) {
+    if (entry.src !== undefined && LOCALE_TABLE_SRC.test(entry.src))
+      privateImports(key, localeChunks)
+  }
+
   // A table that is also reachable statically is already downloaded at install; keeping it in
   // the runtime list too would only make the worker answer it from two places.
   return {
@@ -71,6 +88,8 @@ export interface LocaleCacheOptions {
   readonly fetch: typeof fetch
   readonly match: (request: Request) => Promise<Response | undefined>
   readonly put: (request: Request, response: Response) => Promise<void>
+  /** Keeps the worker alive until the background store finishes (`event.waitUntil`). */
+  readonly keepAlive?: (work: Promise<void>) => void
 }
 
 /**
@@ -79,22 +98,22 @@ export interface LocaleCacheOptions {
  *
  * Cache-first is safe here, unlike for the rest of the shell: the file name carries a content
  * hash, so a new deploy asks for a new URL and a cached entry can never be stale. Only a
- * successful response is kept (a 404 or a 5xx would pin an error offline), and a failure to
- * store never fails the page's request.
+ * successful response is kept (a 404 or a 5xx would pin an error offline), the store happens in
+ * the background, and a failure to store never fails the page's request.
  */
 export const respondFromLocaleCache = async (
   request: Request,
-  { fetch, match, put }: LocaleCacheOptions,
+  { fetch, match, put, keepAlive }: LocaleCacheOptions,
 ): Promise<Response> => {
   const cached = await match(request)
   if (cached !== undefined) return cached
   const response = await fetch(request)
   if (response.ok) {
-    try {
-      await put(request, response.clone())
-    } catch {
-      // Quota or a closed cache: the table is still served from the network this time.
-    }
+    // Stored in the background: `put` settles only once the whole body is read, and the page's
+    // import must not wait for the table to be written before it can start parsing it.
+    // A failure to store (quota, a closed cache) leaves the table served from the network this time.
+    const stored = put(request, response.clone()).catch(() => undefined)
+    keepAlive?.(stored)
   }
   return response
 }
