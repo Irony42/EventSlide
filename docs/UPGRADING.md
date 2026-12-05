@@ -1295,6 +1295,26 @@ applies **no migration** (the last is still 035) and adds no setting. Take the s
 
 ## Upgrading to 3.22
 
+3.22.0 is a minor release: it breaks nothing the policy above promises to keep, so there is no `BREAKING` section. It
+applies **four migrations** (046 to 049, below) and adds **five settings**, all optional. Take the steps of
+[Upgrading with Docker](#upgrading-with-docker), or [without](#without-docker), with `vX.Y.Z` as `v3.22.0`; the image is
+`ghcr.io/irony42/eventslide:3.22.0`.
+
+### Four migrations (046 to 049)
+
+- 046 adds `event_wall_remote` and `event_announcements.ended_at` (the wall remote), 047 adds
+  `event_preparation.invitations_declined_at` ("No invitation"), 048 widens the language `CHECK` of `guest_invites` and
+  `signup_requests` to Dutch and Brazilian Portuguese (both tables are rebuilt with every row copied, and
+  `clients.mail_locale` is added and filled from `locale`) and 049 adds the three hosts' feedback tables. They run at
+  start-up and rewrite no existing data. Back up before upgrading, as for any release.
+
+### Only `/api` has a session
+
+- `es_session` is no longer set on the app's files and pages, only on `/api`. Nothing to change unless a proxy rule or a
+  check reads that cookie on `/` or on a static file.
+- `PUT /events/:slug/logo` and `PUT /events/:slug/venue-photo` now take a slot of a pool of 4 uploads for the box and 2
+  per event (`429 upload.busy`) and obey `UPLOAD_BODY_TIMEOUT_SECONDS` (`408 upload.timedOut`).
+
 ### `SIGNUP=open`: the disk guard's headroom is a setting (`SIGNUP_DISK_HEADROOM_CLIENTS`)
 
 - 3.21.2 replaced the 5 GB set aside per client with a fixed headroom: the media disk needs `MIN_FREE_DISK_BYTES` plus 5 GB × 4, whatever the number of clients (see its [CHANGELOG entry](../CHANGELOG.md)). 3.22 makes the 4 a setting, `SIGNUP_DISK_HEADROOM_CLIENTS`: how many clients may fill their 5 GB at once before you grow the disk. It takes a whole number from 1 to 1000, anything else refuses the boot, and it defaults to **4**, so a box that sets nothing keeps the 3.21.2 rule (23 GB with the default 3 GB minimum).
