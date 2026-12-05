@@ -2833,6 +2833,28 @@ export const de: UiText = {
   },
 
   site: {
+    /** The operator's activation card: where the signups stop (counts only, GET /api/site/activation). */
+    activation: {
+      title: 'Aktivierung',
+      intro:
+        'Wo Neuanmeldungen aufhören. Zahlen aus der Datenbank, ohne Analysewerkzeug und ohne Cookie.',
+      periodLegend: 'Zeitraum',
+      period30d: 'Letzte 30 Tage',
+      period90d: 'Letzte 90 Tage',
+      periodAll: 'Gesamte Zeit',
+      accountsHeading: 'Im Zeitraum erstellte Konten',
+      eventsHeading: 'Im Zeitraum erstellte Veranstaltungen',
+      stepColumn: 'Schritt',
+      countColumn: 'Anzahl',
+      shareColumn: 'Anteil der ersten Zeile',
+      accountsCreated: 'Erstellte Kundenkonten',
+      accountsWithEvent: 'Haben eine Veranstaltung erstellt',
+      eventsCreated: 'Erstellte Veranstaltungen',
+      eventsWithGuestPhoto: 'Haben ein erstes Gästefoto erhalten',
+      eventsFinished: (n: number) => `Haben ${n} Gästefotos erreicht`,
+      eventsShared: 'Davon Album geteilt oder exportiert',
+      note: 'Ihr eigenes Konto, dessen Veranstaltungen, Probefotos und entfernte Fotos zählen nicht mit. Die beiden Tabellen zählen Verschiedenes, vergleichen Sie ihre Zeilen daher nicht miteinander.',
+    },
     menuLink: 'Betreiber-Konsole',
     consoleTitle: 'Betreiber-Konsole',
     consoleIntro:

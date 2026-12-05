@@ -2723,6 +2723,28 @@ export const en: UiText = {
   },
 
   site: {
+    /** The operator's activation card: where the signups stop (counts only, GET /api/site/activation). */
+    activation: {
+      title: 'Activation',
+      intro:
+        'Where people who sign up stop. Counts from the database, with no analytics tool and no cookie.',
+      periodLegend: 'Period',
+      period30d: 'Last 30 days',
+      period90d: 'Last 90 days',
+      periodAll: 'All time',
+      accountsHeading: 'Accounts created in the period',
+      eventsHeading: 'Events created in the period',
+      stepColumn: 'Step',
+      countColumn: 'Count',
+      shareColumn: 'Share of the first line',
+      accountsCreated: 'Client accounts created',
+      accountsWithEvent: 'Created an event',
+      eventsCreated: 'Events created',
+      eventsWithGuestPhoto: 'Received a first photo from a guest',
+      eventsFinished: (n: number) => `Reached ${n} guest photos`,
+      eventsShared: 'Of those, album shared or exported',
+      note: 'Your own account, its events, rehearsal photos and removed photos are left out. The two tables count different things, so do not compare their lines with each other.',
+    },
     menuLink: 'Operator console',
     consoleTitle: 'Operator console',
     consoleIntro:

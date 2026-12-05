@@ -2802,6 +2802,28 @@ export const es: UiText = {
   },
 
   site: {
+    /** The operator's activation card: where the signups stop (counts only, GET /api/site/activation). */
+    activation: {
+      title: 'Activación',
+      intro:
+        'Dónde se detienen quienes se registran. Cifras calculadas desde la base de datos, sin herramienta de análisis ni cookies.',
+      periodLegend: 'Periodo',
+      period30d: 'Últimos 30 días',
+      period90d: 'Últimos 90 días',
+      periodAll: 'Desde siempre',
+      accountsHeading: 'Cuentas creadas en el periodo',
+      eventsHeading: 'Eventos creados en el periodo',
+      stepColumn: 'Etapa',
+      countColumn: 'Número',
+      shareColumn: 'Parte de la primera línea',
+      accountsCreated: 'Cuentas de cliente creadas',
+      accountsWithEvent: 'Han creado un evento',
+      eventsCreated: 'Eventos creados',
+      eventsWithGuestPhoto: 'Han recibido una primera foto de un invitado',
+      eventsFinished: (n: number) => `Han llegado a ${n} fotos de invitados`,
+      eventsShared: 'De ellos, álbum compartido o exportado',
+      note: 'Su propia cuenta, sus eventos, las fotos de ensayo y las fotos retiradas no cuentan. Las dos tablas cuentan cosas distintas: no compare sus líneas entre sí.',
+    },
     menuLink: 'Consola del operador',
     consoleTitle: 'Consola del operador',
     consoleIntro:

@@ -2697,6 +2697,28 @@ export const nl: UiText = {
   },
 
   site: {
+    /** The operator's activation card: where the signups stop (counts only, GET /api/site/activation). */
+    activation: {
+      title: 'Activatie',
+      intro:
+        'Waar mensen die zich aanmelden afhaken. Cijfers uit de database, zonder analysetool en zonder cookie.',
+      periodLegend: 'Periode',
+      period30d: 'Laatste 30 dagen',
+      period90d: 'Laatste 90 dagen',
+      periodAll: 'Altijd',
+      accountsHeading: 'Accounts aangemaakt in de periode',
+      eventsHeading: 'Feesten aangemaakt in de periode',
+      stepColumn: 'Stap',
+      countColumn: 'Aantal',
+      shareColumn: 'Aandeel van de eerste regel',
+      accountsCreated: 'Klantaccounts aangemaakt',
+      accountsWithEvent: 'Hebben een feest aangemaakt',
+      eventsCreated: 'Feesten aangemaakt',
+      eventsWithGuestPhoto: 'Hebben een eerste foto van een gast gekregen',
+      eventsFinished: (n: number) => `Hebben ${n} gastenfoto’s bereikt`,
+      eventsShared: 'Hiervan album gedeeld of geëxporteerd',
+      note: 'Je eigen account, de feesten daarvan, repetitiefoto’s en verwijderde foto’s tellen niet mee. De twee tabellen tellen verschillende dingen: vergelijk hun regels dus niet met elkaar.',
+    },
     menuLink: 'Beheerconsole',
     consoleTitle: 'Beheerconsole',
     consoleIntro:
