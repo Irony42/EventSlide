@@ -97,7 +97,7 @@ And the parts that only show up on the night:
   EventSlide installs as an app if they let it, and keeps working when the network does
   not.
 - **It speaks everybody's language, not only the guest's.** French, English, Spanish,
-  German and Italian, across the whole interface: the guest's phone, the moderation
+  German, Italian, Dutch and Brazilian Portuguese, across the whole interface: the guest's phone, the moderation
   console, the admin pages and the projected wall. International weddings are the normal
   case, and so is a moderator who is not the person who installed the box.
 
