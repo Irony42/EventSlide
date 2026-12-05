@@ -224,7 +224,6 @@ describe('ModerationPage, messages tab', () => {
     renderConsole(api, '?vue=messages')
     await screen.findByText('Bravo les mariés')
     vi.useFakeTimers({ shouldAdvanceTime: true })
-    act(() => FakeEventSource.latest('the console').emitOpen())
     act(() => FakeEventSource.latest('the console').emitDrop())
     const reads = (api.guestbookQueue as ReturnType<typeof vi.fn>).mock.calls.length
 
@@ -232,6 +231,24 @@ describe('ModerationPage, messages tab', () => {
     await act(() => vi.advanceTimersByTimeAsync(SIGNAL_DEBOUNCE_MS))
 
     expect(api.guestbookQueue).toHaveBeenCalledTimes(reads + 1)
+  })
+
+  it('shows a message written between the first read and the stream opening', async () => {
+    // A fresh stream replays nothing: the message was signalled to nobody, and the host would
+    // open the tab on an empty book.
+    const late = aMessage({ id: 'm2', text: 'Arrivé en retard' })
+    const api = apiWith([], eventWith(), {
+      guestbookQueue: vi
+        .fn<Api['guestbookQueue']>()
+        .mockResolvedValueOnce({ items: [], pendingCount: 0, ...QUIET_VOICE_BOOK })
+        .mockResolvedValue({ items: [late], pendingCount: 1, ...QUIET_VOICE_BOOK }),
+    })
+    renderConsole(api, '?vue=messages')
+    await waitFor(() => expect(api.guestbookQueue).toHaveBeenCalledTimes(1))
+
+    act(() => FakeEventSource.latest('the console').emitOpen())
+
+    expect(await screen.findByText('Arrivé en retard')).toBeInTheDocument()
   })
 
   it('is read-only when the event is archived: no decision button, keys do nothing', async () => {

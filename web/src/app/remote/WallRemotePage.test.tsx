@@ -198,6 +198,42 @@ describe('the remote page: pause', () => {
   })
 })
 
+describe('the remote page: the stream opening', () => {
+  it('shows a pause another phone set between the first read and the stream opening', async () => {
+    // A fresh stream replays nothing: the change was signalled to nobody, and a remote that still
+    // says "Pause" tells the host the wall is playing when it is not.
+    const api = renderRemote()
+    await screen.findByRole('button', { name: copy.pause })
+    vi.mocked(api.wallRemote).mockResolvedValue(remoteAt({ paused: true, pausedAt: iso(-1) }))
+
+    for (const stream of FakeEventSource.instances) stream.emitOpen()
+
+    expect(await screen.findByRole('button', { name: copy.resume })).toBeVisible()
+    expect(api.wallRemote).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows a photograph published between the first read and the stream opening', async () => {
+    const api = renderRemote()
+    await screen.findByRole('button', { name: copy.pause })
+    const reads = vi.mocked(api.moderationQueue).mock.calls.length
+    vi.mocked(api.moderationQueue).mockResolvedValue({
+      items: [lea, aModerationPhoto({ id: 'b', status: 'published', authorName: 'Théo' })],
+      pendingCount: 0,
+      nextCursor: null,
+    })
+
+    for (const stream of FakeEventSource.instances) stream.emitOpen()
+
+    // One extra read of each source (the grid is also read by the removal block, hence no exact count).
+    await waitFor(() => {
+      expect(vi.mocked(api.moderationQueue).mock.calls.length).toBeGreaterThan(reads)
+      expect(api.wallRemote).toHaveBeenCalledTimes(2)
+      expect(api.listAnnouncements).toHaveBeenCalledTimes(2)
+      expect(api.getChallenge).toHaveBeenCalledTimes(2)
+    })
+  })
+})
+
 describe('the remote page: put a photo in front', () => {
   it('opens a sheet with the photograph, 30 s by default, and sends the chosen length', async () => {
     const user = userEvent.setup()

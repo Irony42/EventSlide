@@ -371,11 +371,40 @@ describe('useModerationQueue', () => {
     expect(moderationQueue).toHaveBeenCalledTimes(1)
   })
 
+  it('shows a photo that arrived between its first read and its stream opening', async () => {
+    // A fresh stream replays nothing: the upload was signalled to nobody.
+    const moderationQueue = vi
+      .fn<Api['moderationQueue']>()
+      .mockResolvedValueOnce(queueOf([]))
+      .mockResolvedValue(queueOf([aModerationPhoto({ id: 'photo-late' })]))
+    const { result } = mount(fakeApi({ moderationQueue }))
+    await waitFor(() => expect(moderationQueue).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    act(() => FakeEventSource.latest('the console').emitOpen())
+    await settle(MODERATION_READ_DEBOUNCE_MS + 100)
+
+    await waitFor(() => expect(result.current.items[0]?.id).toBe('photo-late'))
+    expect(moderationQueue).toHaveBeenCalledTimes(2)
+  })
+
+  it('reads the queue once for the first open, however many frames follow', async () => {
+    const moderationQueue = vi.fn(async () => queueOf([aModerationPhoto({ id: 'photo-1' })]))
+    const { result } = mount(fakeApi({ moderationQueue }))
+    await waitFor(() => expect(result.current.items).toHaveLength(1))
+
+    act(() => FakeEventSource.latest('the console').emitOpen())
+    act(() => FakeEventSource.latest('the console').emitOpen())
+    await settle(MODERATION_READ_DEBOUNCE_MS + 100)
+
+    expect(moderationQueue).toHaveBeenCalledTimes(2)
+  })
+
   it('reads the queue again when the stream reopens after a drop', async () => {
     const moderationQueue = vi.fn(async () => queueOf([aModerationPhoto({ id: 'photo-1' })]))
     const { result } = mount(fakeApi({ moderationQueue }))
     await waitFor(() => expect(result.current.items).toHaveLength(1))
-    act(() => FakeEventSource.latest('the console').emitOpen())
+    // The drop comes before any open: only the reconnection can explain the read, not the first open.
     act(() => FakeEventSource.latest('the console').emitDrop())
     // The server forgot what happened while nobody was connected: no signal will tell.
     expect(moderationQueue).toHaveBeenCalledTimes(1)
