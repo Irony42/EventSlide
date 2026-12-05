@@ -25,6 +25,13 @@ export { translationsFor } from './localeTables'
  * prompts, which is right — the heading is the product speaking and the prompt is the
  * host. `content.test.ts` enforces it.
  *
+ * **Where the tables live in memory.** Not here: `localeTables.ts` holds them, French in the entry
+ * chunk and each other language as a chunk of its own that is fetched before it is read (a table is
+ * ~60 kB gzipped; seven of them were most of what a guest downloaded before the first paint).
+ * `translationsFor` is synchronous and answers French for a table that is not there, so whatever
+ * reads another language waits for it first: `localeTables.ts` lists who. A test that wants any
+ * language at once reads `testing/allTables.ts`.
+ *
  * Two strings stay outside this module's reach: `web/index.html`'s `<meta description>`
  * and `manifest.webmanifest`, fetched before any of this code runs. `web/index.html`
  * carries the note and what fixing it would take.

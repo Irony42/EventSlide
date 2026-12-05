@@ -121,10 +121,12 @@ right way round. `web/src/lib/i18n/content.test.ts` enforces it by reading `fr.t
 parameter types rather than keeping a list, so a new content-carrying phrase is covered the
 moment it is declared.
 
-The open item this leaves is the bundle: all five tables are still in the guest's eager
-chunk, and carrying the host and room sections roughly triples what the four translations
-cost there. A chunk per locale is the next thing to do and is not free —
-`web/src/lib/i18n/translations.ts` records why.
+The bundle item this left open is closed: the guest's first load carries French only, and each of
+the other six languages is its own chunk (59 to 66 kB gzipped each), fetched before the first paint
+of the reader's language, or when they pick it. The guest's eager JavaScript went from 581 kB to
+234 kB gzipped (1 925 kB to 725 kB raw). `web/src/lib/i18n/localeTables.ts` records how a table gets
+there and what each surface waits for; the service worker precaches the chunks, so an installed
+guest keeps their language offline.
 
 ## 2. The room — where the product is judged
 
