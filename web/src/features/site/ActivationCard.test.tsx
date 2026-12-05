@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { fr } from '../../lib/i18n/fr'
 import { ApiError } from '../../lib/http'
 import type { Api } from '../../lib/api/client'
-import type { SiteActivationDto, SiteActivationPeriod } from '../../lib/api/dto'
+import type { SiteActivationDto, ActivationPeriod } from '../../lib/api/dto'
 import { consoleApi, openConsole } from '../../testing/siteConsole'
 
 /**
@@ -12,7 +12,7 @@ import { consoleApi, openConsole } from '../../testing/siteConsole'
  * period to choose, and the four states a read owes. Ring 5 over a fake `Api`.
  */
 
-const funnel = (period: SiteActivationPeriod = '30d'): SiteActivationDto => ({
+const funnel = (period: ActivationPeriod = '30d'): SiteActivationDto => ({
   period,
   since: null,
   asOf: '2026-12-05T12:00:00.000Z',

@@ -11,7 +11,7 @@ import type {
   ProvisionedClientDto,
   SiteAccountPageDto,
   SiteActivationDto,
-  SiteActivationPeriod,
+  ActivationPeriod,
   SiteAuditPageDto,
   SiteCeilingsPatch,
   SiteClientPageDto,
@@ -111,10 +111,8 @@ export const siteApi = (transport: Transport) => ({
   ): Promise<SiteAccountPageDto> =>
     transport.get('/api/site/accounts', { after: query.after, limit: query.limit }, signal),
 
-  siteActivation: (
-    period: SiteActivationPeriod,
-    signal?: AbortSignal,
-  ): Promise<SiteActivationDto> => transport.get('/api/site/activation', { period }, signal),
+  siteActivation: (period: ActivationPeriod, signal?: AbortSignal): Promise<SiteActivationDto> =>
+    transport.get('/api/site/activation', { period }, signal),
 
   /** The whole log; `before` is a bound (every line older than it), not a pointer. */
   siteAudit: (

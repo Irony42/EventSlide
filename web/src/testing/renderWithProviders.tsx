@@ -73,7 +73,7 @@ import type {
   WallGuestbookMessageDto,
   WallMissionDto,
   WallResponse,
-  SiteActivationPeriod,
+  ActivationPeriod,
 } from '../lib/api/dto'
 
 /**
@@ -1123,7 +1123,7 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   siteClients: vi.fn(async () => ({ items: [], next: null })),
   siteClientEvents: vi.fn(async () => ({ items: [], next: null })),
   siteAccounts: vi.fn(async () => ({ items: [], next: null })),
-  siteActivation: vi.fn(async (period: SiteActivationPeriod) => ({
+  siteActivation: vi.fn(async (period: ActivationPeriod) => ({
     period,
     since: null,
     asOf: '2026-12-05T12:00:00.000Z',

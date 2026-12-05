@@ -161,10 +161,10 @@ export interface SiteAccountPageDto {
   readonly next: string | null
 }
 /** The periods the activation funnel is counted over (`GET /api/site/activation`). */
-export type SiteActivationPeriod = '30d' | '90d' | 'all'
+export type ActivationPeriod = '30d' | '90d' | 'all'
 /** The activation funnel: counts only, no id, name or address. The two blocks count different things. */
 export interface SiteActivationDto {
-  readonly period: SiteActivationPeriod
+  readonly period: ActivationPeriod
   readonly since: string | null
   readonly asOf: string
   readonly finishedMinPhotos: number

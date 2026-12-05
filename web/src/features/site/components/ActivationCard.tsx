@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { LoadFailure, Pending } from '../../../design-system/components/Async'
 import { Card } from '../../../design-system/components/Card'
 import { ChoiceChips } from '../../../design-system/components/ChoiceChips'
-import type { SiteActivationDto, SiteActivationPeriod } from '../../../lib/api/dto'
+import type { SiteActivationDto, ActivationPeriod } from '../../../lib/api/dto'
 import { formattersFor } from '../../../lib/i18n/formatters'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { useApi } from '../../../lib/useApi'
@@ -23,7 +23,7 @@ import styles from './ActivationCard.module.css'
 export function ActivationCard() {
   const t = useTranslations()
   const api = useApi()
-  const [period, setPeriod] = useState<SiteActivationPeriod>('30d')
+  const [period, setPeriod] = useState<ActivationPeriod>('30d')
   const load = useCallback(
     (signal: AbortSignal) => api.siteActivation(period, signal),
     [api, period],
@@ -44,7 +44,7 @@ export function ActivationCard() {
           legend={a.periodLegend}
           options={options}
           value={period}
-          onChange={(value) => setPeriod(value as SiteActivationPeriod)}
+          onChange={(value) => setPeriod(value as ActivationPeriod)}
         />
         {funnel.loading && funnel.data === null ? <Pending label={t.app.loading} /> : null}
         {!funnel.loading && funnel.error !== null ? (
