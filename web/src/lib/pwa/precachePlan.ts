@@ -117,3 +117,37 @@ export const respondFromLocaleCache = async (
   }
   return response
 }
+
+export interface StoreLocaleChunksOptions {
+  readonly origin: string
+  readonly localeChunks: readonly string[]
+  readonly fetch: typeof fetch
+  readonly match: (request: Request) => Promise<Response | undefined>
+  readonly put: (request: Request, response: Response) => Promise<void>
+}
+
+/**
+ * Fetches and keeps the language tables a page says it loaded, for the first visit where the page
+ * fetched them before this worker controlled it (see `shareLoadedLocales.ts`). `paths` is whatever
+ * the page names; only paths that are in the build's own table list are touched, one request
+ * each, and one already cached is not fetched. A failed fetch or store is skipped: the next load
+ * online tries again through `respondFromLocaleCache`.
+ */
+export const storeLocaleChunks = async (
+  paths: readonly string[],
+  { origin, localeChunks, fetch, match, put }: StoreLocaleChunksOptions,
+): Promise<void> => {
+  const wanted = [...new Set(paths)].filter((path) => isLocaleChunkPath(path, localeChunks))
+  await Promise.all(
+    wanted.map(async (path) => {
+      try {
+        const request = new Request(new URL(path, origin))
+        if ((await match(request)) !== undefined) return
+        const response = await fetch(request)
+        if (response.ok) await put(request, response)
+      } catch {
+        // Offline again, or the cache is closed: the table is simply not kept this time.
+      }
+    }),
+  )
+}
