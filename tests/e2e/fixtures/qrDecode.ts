@@ -118,14 +118,27 @@ export const decodeQr = async (qr: Locator): Promise<string> => {
 }
 
 /**
+ * The sizes an invitation image is read at: the picture as it is, then smaller by a twentieth each
+ * time. A coarse list (1, 0.75, 0.5) left about 4 links in 1000 unread, at every size of it, for
+ * the story format: the binariser reads a module grid it has resampled badly as a checksum or
+ * format error, and what the code holds does not matter (CI flake of guest-invitation-image,
+ * 05/12; the same picture reads fine at 0.8). 3 000 simulated stories: 12 unread with the three
+ * sizes, none with these.
+ */
+const IMAGE_SCALES = Array.from(
+  { length: 17 },
+  (_, step) => Math.round((1 - step * 0.05) * 100) / 100,
+)
+
+/**
  * What a QR reader finds anywhere in an image file (an invitation image downloaded from the
- * console): the code is looked for in the picture as it is, then at lower sizes, the way a phone
- * finds one by moving. Throws when none is read.
+ * console): the code is looked for in the picture as it is, then at lower sizes (`IMAGE_SCALES`),
+ * the way a phone finds one by moving. Throws when none is read.
  */
 export const decodeQrInImage = async (image: Buffer): Promise<string> => {
   const { width = 0 } = await sharp(image).metadata()
   let failure: unknown = new Error('no QR found in the image')
-  for (const scale of [1, 0.75, 0.5]) {
+  for (const scale of IMAGE_SCALES) {
     const { data, info } = await sharp(image)
       .flatten({ background: '#ffffff' })
       .resize(Math.round(width * scale))
@@ -134,7 +147,9 @@ export const decodeQrInImage = async (image: Buffer): Promise<string> => {
       .toBuffer({ resolveWithObject: true })
     const source = new RGBLuminanceSource(new Uint8ClampedArray(data), info.width, info.height)
     try {
-      return new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(source))).getText()
+      return new QRCodeReader()
+        .decode(new BinaryBitmap(new HybridBinarizer(source)), TRY_HARDER)
+        .getText()
     } catch (error) {
       failure = error
     }
