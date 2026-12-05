@@ -1,4 +1,4 @@
-import { admitByRate, queueHasRoom } from '../../../domain/channels/channelAdmission'
+import { admitByRate, queueHasRoom, withinWindow } from '../../../domain/channels/channelAdmission'
 import {
   renderReply,
   replyReasonOfCode,
@@ -48,9 +48,9 @@ import type { ForgetChannelSender } from './forgetChannelSender'
  * a message that is not a command reaches this function (the adapter drops the words of a group before they
  * become a value), so nothing here can store or log them.
  *
- * What lives in memory: each sender's recent media (the rate) and when the bot last said something (the
- * once-an-hour rule). Both are lost at a restart, which only lets the bot speak once more or a sender go a
- * little faster for a minute.
+ * What lives in memory: each sender's recent media (the rate), when the bot last said something (the
+ * once-an-hour rule) and the failed binds of the last hour. All are lost at a restart, which only lets the bot
+ * speak once more, a sender go a little faster for a minute or a guesser start again.
  */
 
 export type ReceiveOutcome =
@@ -61,6 +61,13 @@ export interface ReceiveChannelMessageLimits {
   readonly mediaPerMinute: number
   /** `MAX_QUEUED_CHANNEL_MEDIA_PER_EVENT`. */
   readonly maxQueuedPerEvent: number
+  /**
+   * Failed `/soiree <code>` attempts allowed per hour (finding L1: the command is a join-code oracle, as the
+   * HTTP join is, and is limited like it): per sender, per conversation, and for the whole bot.
+   */
+  readonly bindFailuresPerSenderPerHour: number
+  readonly bindFailuresPerConversationPerHour: number
+  readonly bindFailuresPerHour: number
 }
 
 export interface ReceiveChannelMessageDeps {
@@ -89,6 +96,7 @@ export type ReceiveChannelMessage = (message: InboundMessage) => Promise<Receive
 /** Past this many remembered senders, the entries that cannot matter any more are dropped. */
 const MEMORY_LIMIT = 1024
 const MINUTE_MS = 60_000
+const HOUR_MS = 60 * MINUTE_MS
 
 const languageOf = (event: Event | null): EventLanguage | null =>
   event === null ? null : event.settings.wallLanguage
@@ -121,6 +129,64 @@ export const makeReceiveChannelMessage = (
     }
   }
 
+  /**
+   * Failed binds of the last hour, per sender, per conversation and for the bot (L1). Only failures that were
+   * actually tried are kept, so a throttled guess adds nothing and each map holds at most the bot-wide ceiling
+   * of entries an hour: no key can be created faster than that, which bounds the memory without a cap.
+   */
+  const bindFailuresBySender = new Map<string, readonly Date[]>()
+  const bindFailuresByConversation = new Map<string, readonly Date[]>()
+  let bindFailures: readonly Date[] = []
+  /** When each throttled key was last logged, so a guesser cannot flood the log either. */
+  const throttleLogged = new Map<string, Date>()
+
+  const forgetOldFailures = (now: Date): void => {
+    for (const map of [bindFailuresBySender, bindFailuresByConversation]) {
+      for (const [key, window] of map) {
+        if (withinWindow(window, now, HOUR_MS).length === 0) map.delete(key)
+      }
+    }
+    for (const [key, at] of throttleLogged) {
+      if (now.getTime() - at.getTime() >= HOUR_MS) throttleLogged.delete(key)
+    }
+  }
+
+  /** Which budget is spent, if any: the first of the bot, the sender and the conversation. */
+  const spentBindBudget = (
+    now: Date,
+    senderRef: string,
+    conversationRef: string,
+  ): { readonly scope: string; readonly key: string } | null => {
+    const spent = (window: readonly Date[] | undefined, max: number): boolean =>
+      withinWindow(window ?? [], now, HOUR_MS).length >= max
+    if (spent(bindFailures, limits.bindFailuresPerHour)) return { scope: 'bot', key: 'bot' }
+    if (spent(bindFailuresBySender.get(senderRef), limits.bindFailuresPerSenderPerHour)) {
+      return { scope: 'sender', key: `sender:${senderRef}` }
+    }
+    if (
+      spent(
+        bindFailuresByConversation.get(conversationRef),
+        limits.bindFailuresPerConversationPerHour,
+      )
+    ) {
+      return { scope: 'conversation', key: `conversation:${conversationRef}` }
+    }
+    return null
+  }
+
+  const noteBindFailure = (now: Date, senderRef: string, conversationRef: string): void => {
+    forgetOldFailures(now)
+    bindFailures = [...withinWindow(bindFailures, now, HOUR_MS), now]
+    bindFailuresBySender.set(senderRef, [
+      ...withinWindow(bindFailuresBySender.get(senderRef) ?? [], now, HOUR_MS),
+      now,
+    ])
+    bindFailuresByConversation.set(conversationRef, [
+      ...withinWindow(bindFailuresByConversation.get(conversationRef) ?? [], now, HOUR_MS),
+      now,
+    ])
+  }
+
   const onCommand = async (
     message: ChannelCommand,
     channel: MessagingChannel,
@@ -134,6 +200,23 @@ export const makeReceiveChannelMessage = (
         await reply({ reason: 'noCode' }, null)
         return 'answered'
       }
+      // A guess past the budget is not looked up at all and gets the answer of a wrong code, in no language, so
+      // that a throttled guess and a wrong one cannot be told apart (L1).
+      // The check, the lookup and the note are separated by awaits, and the budget still holds because nothing runs
+      // two messages at once: `channelPoller.ts` awaits `receive` for each message of a batch in turn, one poller
+      // per channel. A second caller would need an atomic check-and-reserve here.
+      const now = clock.now()
+      const throttled = spentBindBudget(now, sender.ref, conversationRef)
+      if (throttled !== null) {
+        const lastLogged = throttleLogged.get(throttled.key)
+        if (lastLogged === undefined || now.getTime() - lastLogged.getTime() >= HOUR_MS) {
+          throttleLogged.set(throttled.key, now)
+          // Always a warn: when the scope is `bot`, many senders are guessing at once and the operator should see it.
+          logger.warn('channel.bindThrottled', { scope: throttled.scope })
+        }
+        await reply({ reason: 'unknownCode' }, null)
+        return 'answered'
+      }
       const bound = await deps.bindConversation({
         channel: message.channel,
         conversationRef,
@@ -141,6 +224,7 @@ export const makeReceiveChannelMessage = (
         code: message.argument,
       })
       if (!bound.ok) {
+        noteBindFailure(now, sender.ref, conversationRef)
         const reason = replyReasonOfCode(bound.error.error.code)
         if (reason === null) {
           logger.warn('channel.bindUnanswered', { code: bound.error.error.code })

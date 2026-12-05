@@ -4101,6 +4101,15 @@ file is worth fetching; the photograph and clip pipelines read the bytes and dec
 same ceilings). Moderation stays the event's own mode. A join code posted in a group is the same risk as the code on any
 other medium; the plan switch (`channelsAllowed`) and the host's switch (`allowTelegram`) both gate the function.
 
+`/soiree <code>` is a join-code oracle if left alone (a real code is answered in the event's language even when the bind is
+refused), so **failed binds are throttled** in the use case, in memory: 5 an hour per sender, 5 an hour per conversation and 1000
+an hour for the whole bot (any failed bind counts, wrong code or a refusal that names its reason). A guess past a budget is not looked
+up at all and is answered with the text of an unknown code, in no language, so a throttled guess and a wrong one look the same; a
+successful bind costs nothing, and a throttled key is logged at `warn` once an hour, never with the code. The counters are lost at a
+restart, which only lets a guesser start again. A flood from many accounts can still use up the bot-wide budget and delay every host's
+bind for up to an hour: accepted, and visible as `channel.bindThrottled` with `scope: bot`. Test: `receiveChannelMessage.test.ts`
+("not a join-code oracle").
+
 Named tests: `telegramBotApi` and `telegramChannel` (the token absent from every error and log), `telegramUpdates` (text
 dropped), `channelPoller`, `channelWorker`, `channels.container.test.ts` (no connection without a token; no token in any
 table), `channelRoutes.test.ts` (another event's binding is a 404; the owner unlinks).

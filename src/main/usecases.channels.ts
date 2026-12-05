@@ -102,6 +102,12 @@ export const channelWorkerUseCases = (
       limits: {
         mediaPerMinute: policy.mediaPerMinute,
         maxQueuedPerEvent: policy.maxQueuedPerEvent,
+        // Failed `/soiree <code>` guesses an hour (L1): a person fumbling a code does not hit the first two, a guesser
+        // does. The bot-wide ceiling is high on purpose: reaching it takes about 200 throwaway accounts, and it
+        // delays every host's bind for up to an hour, so it only stops a flood and warns the operator.
+        bindFailuresPerSenderPerHour: 5,
+        bindFailuresPerConversationPerHour: 5,
+        bindFailuresPerHour: 1000,
       },
     }),
     drainChannelMedia: makeDrainChannelMedia({
