@@ -24,6 +24,7 @@ import {
   respondFromShell,
   staleCacheNames,
 } from '../src/lib/pwa/appShell'
+import { isLocaleChunkPath, respondFromLocaleCache } from '../src/lib/pwa/precachePlan'
 import type { OutboxStore } from '../src/lib/offline/outbox'
 
 /**
@@ -53,6 +54,7 @@ import type { OutboxStore } from '../src/lib/offline/outbox'
 
 /** Written by the build; see `injectPrecache` in web/vite.sw.config.ts. */
 declare const __PRECACHE_URLS__: readonly string[]
+declare const __LOCALE_CHUNK_URLS__: readonly string[]
 declare const __PRECACHE_VERSION__: string
 
 const CACHE_NAME = cacheNameFor(__PRECACHE_VERSION__)
@@ -176,15 +178,25 @@ worker.addEventListener('fetch', (event) => {
   // the critical path of every upload and every SSE frame.
   if (!isShellRequest(event.request, worker.location.origin)) return
 
+  const request = event.request
+  const localeChunk = isLocaleChunkPath(new URL(request.url).pathname, __LOCALE_CHUNK_URLS__)
+
   event.respondWith(
     pushOnly.then((only) =>
       only
         ? // Push-only: the network answers, as with no worker.
-          fetch(event.request)
-        : respondFromShell(event.request, {
-            fetch: (...args) => fetch(...args),
-            match: async (request) => caches.match(request, { cacheName: CACHE_NAME }),
-          }),
+          fetch(request)
+        : localeChunk
+          ? // A language table: not precached, kept the first time this client loads it.
+            respondFromLocaleCache(request, {
+              fetch: (...args) => fetch(...args),
+              match: async (r) => caches.match(r, { cacheName: CACHE_NAME }),
+              put: async (r, response) => (await caches.open(CACHE_NAME)).put(r, response),
+            })
+          : respondFromShell(request, {
+              fetch: (...args) => fetch(...args),
+              match: async (r) => caches.match(r, { cacheName: CACHE_NAME }),
+            }),
     ),
   )
 })
