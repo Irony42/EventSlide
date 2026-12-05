@@ -502,6 +502,8 @@ export const de: UiText = {
     'preparation.testSingleFile': 'Der Test nimmt jeweils nur ein Foto an.',
 
     'event.notFound': 'Zu diesem Code gehört keine offene Feier.',
+    'event.guestsFull':
+      'Diese Feier hat die maximale Gästezahl erreicht. Sagen Sie dem Veranstalter Bescheid.',
     'event.notAcceptingUploads': 'Diese Feier nimmt keine Fotos mehr an.',
     'event.quotaExceeded':
       'Der Speicher dieser Feier ist voll. Sagen Sie dem Veranstalter Bescheid.',

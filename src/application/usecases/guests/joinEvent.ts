@@ -69,6 +69,18 @@ import { privacyNoticeUnder } from './privacyNoticeOf'
  * is a new device and therefore a new guest. That is inherent to anonymous, account-free
  * identity (`docs/SECURITY.md` §12) and pairing revocation with a join-code rotation
  * remains the thorough answer; what is closed here is the trivial re-scan.
+ *
+ * ## A ceiling on identities (L2 of the 05/12 security review)
+ *
+ * Anyone holding the join code can arrive without a cookie as often as they like, and every
+ * arrival is a row that stays, defeating every per-guest limit (photos, reactions, guestbook).
+ * `maxGuestsPerEvent` (`MAX_GUESTS_PER_EVENT`, 10 000 by default) bounds the rows: when the event
+ * already holds that many, a **new** identity is refused with `409 event.guestsFull`. Only a new one:
+ * a device that already holds a guest of this event (a re-join or a rename) keeps joining, so a
+ * ceiling reached mid-party never locks out the people already in the room. Revoked guests count,
+ * as they are rows that stay. The count and the save are two steps, so a burst of concurrent
+ * arrivals can overshoot by a handful; the ceiling is about order of magnitude, not an exact seat count.
+ * The per-address limiter on creations (`joinCreationLimiter`) is what keeps one address from filling it.
  */
 
 export interface JoinEventInput {
@@ -94,6 +106,11 @@ export interface JoinEventOutput {
   /** For the `HttpOnly; SameSite=Lax` cookie. The use case never sees a cookie. */
   readonly token: string
   readonly guestId: GuestId
+  /**
+   * Whether this join **created** a guest row (a re-join and a rename did not). The HTTP layer reads it to
+   * count creations only against the per-address budget; the rehearsal's arrival is never one.
+   */
+  readonly created: boolean
   /** As stored, so the guest sees the name the wall will show. `null` if anonymous. */
   readonly displayName: string | null
   /** Narrowed to what a guest may know by the presenter; a use case owns no wire format. */
@@ -133,6 +150,8 @@ export interface JoinEventDeps {
    * guest never saw.
    */
   readonly operatorName: string | null
+  /** `MAX_GUESTS_PER_EVENT`: how many guest rows an event may hold before a new device is refused. */
+  readonly maxGuestsPerEvent: number
   /** What the rehearsal's arrival needs (spec 38). Absent: a key is refused as an expired link. */
   readonly rehearsal?: {
     readonly preparation: Pick<PreparationRepository, 'findTestSession'>
@@ -163,6 +182,7 @@ export const makeJoinEvent = ({
   events,
   clients,
   operatorName,
+  maxGuestsPerEvent,
   guests,
   tokens,
   ids,
@@ -263,6 +283,7 @@ export const makeJoinEvent = ({
     return ok({
       token: tokens.issue({ eventId: event.id, guestId: saved.id, issuedAt: now }),
       guestId: saved.id,
+      created: false,
       displayName: saved.label(),
       event,
       clipsAccepted: false,
@@ -297,6 +318,12 @@ export const makeJoinEvent = ({
       return err(DomainError.notFound('event.notFound'))
     }
     const returning = device.kind === 'known' ? device.guest : null
+
+    // Only a new identity meets the ceiling: a returning device is a row that exists already. Before the
+    // name is parsed and the id drawn, so a refusal consumes nothing.
+    if (returning === null && (await guests.countByEvent(event.id)) >= maxGuestsPerEvent) {
+      return err(DomainError.conflict('event.guestsFull'))
+    }
 
     // Chained rather than narrowed twice: neither `Guest.create` nor a rename of a
     // guest already known to be active can fail today, and an `if` on a `Result` that
@@ -334,6 +361,7 @@ export const makeJoinEvent = ({
     return ok({
       token,
       guestId: guest.id,
+      created: returning === null,
       displayName: guest.label(),
       event,
       clipsAccepted: event.acceptsClips(ceilings),

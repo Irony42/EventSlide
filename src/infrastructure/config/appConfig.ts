@@ -331,6 +331,8 @@ export interface AppConfig {
     readonly allowCustomSlugs: boolean
     /** `JOIN_CODE_LENGTH`. See {@link joinCodeLength}. */
     readonly joinCodeLength: number
+    /** `MAX_GUESTS_PER_EVENT`: guest rows one event may hold, revoked included. */
+    readonly maxGuestsPerEvent: number
     /**
      * `EVENT_CREATION`. See `eventCreation` (`featureFields.ts`). `clientMembers` is possible only when
      * {@link AppConfig.siteAdmin} is true: the schema refuses the pair at boot.

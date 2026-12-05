@@ -469,6 +469,8 @@ export const en: UiText = {
     'preparation.testSingleFile': 'The test takes one photo at a time.',
 
     'event.notFound': 'This code does not match any open event.',
+    'event.guestsFull':
+      'This event has reached its maximum number of guests. Let the organiser know.',
     'event.notAcceptingUploads': 'This event is no longer accepting photos.',
     'event.quotaExceeded': 'The event is full. Let the organiser know.',
     'event.slugUnavailable': 'This address is already in use.',

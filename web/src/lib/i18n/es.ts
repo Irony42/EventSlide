@@ -490,6 +490,8 @@ export const es: UiText = {
     'preparation.testSingleFile': 'La prueba admite una sola foto a la vez.',
 
     'event.notFound': 'Este código no corresponde a ninguna fiesta abierta.',
+    'event.guestsFull':
+      'Esta fiesta ha alcanzado el número máximo de invitados. Avise al organizador.',
     'event.notAcceptingUploads': 'Esta fiesta ya no acepta fotos.',
     'event.quotaExceeded': 'La fiesta ha alcanzado su capacidad. Avise al organizador.',
     'event.slugUnavailable': 'Esta dirección ya está en uso.',

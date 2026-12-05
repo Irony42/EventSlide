@@ -228,6 +228,8 @@ export interface UseCasePolicy {
     readonly slugSuffix: 'none' | 'random'
     readonly allowCustomSlugs: boolean
     readonly joinCodeLength: number
+    /** `MAX_GUESTS_PER_EVENT`: the ceiling `joinEvent` enforces on new guest identities. */
+    readonly maxGuestsPerEvent: number
     /** `EVENT_CREATION`: who may create an event (P3-05 / G2-04). */
     readonly creation: EventCreationPolicy
   }

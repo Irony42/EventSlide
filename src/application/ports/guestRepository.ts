@@ -66,6 +66,12 @@ export interface GuestRepository {
 
   list(eventId: EventId): Promise<readonly Guest[]>
 
+  /**
+   * Every guest identity the event holds: **revoked ones included** (they are rows that stay), the
+   * rehearsal's test guest excluded (it is not an arrival). What `MAX_GUESTS_PER_EVENT` is compared with.
+   */
+  countByEvent(eventId: EventId): Promise<number>
+
   /** Guests seen within the window — the host's "who is here right now" count. */
   countActive(eventId: EventId, since: Date): Promise<number>
 

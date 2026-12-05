@@ -221,6 +221,7 @@ describe('loadConfig', () => {
         // Neither the address nor the version: an invitation asks for no terms (G2-20).
         termsOfUse: null,
         events: {
+          maxGuestsPerEvent: 10_000,
           slugSuffix: 'none',
           allowCustomSlugs: true,
           joinCodeLength: 6,
@@ -392,6 +393,11 @@ describe('loadConfig', () => {
       expect(rateLimits.uploadPerIpPerMinute).toBe(300)
       expect(rateLimits.reactionPerIpPerMinute).toBe(600)
       expect(rateLimits.joinPerMinute).toBe(200)
+    })
+
+    it('caps the guests of an event at 10 000 unless the operator says otherwise (L2)', () => {
+      expect(loadConfig({ ...DEV }).events.maxGuestsPerEvent).toBe(10_000)
+      expect(loadConfig({ ...DEV, MAX_GUESTS_PER_EVENT: '250' }).events.maxGuestsPerEvent).toBe(250)
     })
 
     it('never sit below a per-guest figure an operator raised, so an upgrade does not tighten the box', () => {
@@ -904,6 +910,8 @@ describe('loadConfig', () => {
       ['MAX_CONCURRENT_UPLOAD_REQUESTS', '1001'],
       ['MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT', '1001'],
       ['UPLOAD_BODY_TIMEOUT_SECONDS', '86401'],
+      ['MAX_GUESTS_PER_EVENT', '1000001'],
+      ['MAX_GUESTS_PER_EVENT', '9'],
       ['MAX_QUEUED_CLIPS', '501'],
       ['MAX_QUEUED_CLIPS_PER_EVENT', '501'],
       ['REEL_MAX_PHOTOS', '121'],

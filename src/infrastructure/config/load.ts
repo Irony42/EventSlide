@@ -375,6 +375,7 @@ export const load = (schema: typeof serverSchema, source: Source): AppConfig => 
       slugSuffix: raw.EVENT_SLUG_SUFFIX,
       allowCustomSlugs: raw.ALLOW_CUSTOM_SLUGS,
       joinCodeLength: raw.JOIN_CODE_LENGTH,
+      maxGuestsPerEvent: raw.MAX_GUESTS_PER_EVENT,
       creation: raw.EVENT_CREATION,
     },
 

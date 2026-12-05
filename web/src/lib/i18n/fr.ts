@@ -2701,6 +2701,8 @@ export const fr = {
     'preparation.testSingleFile': 'Le test prend une seule photo à la fois.',
 
     'event.notFound': 'Ce code ne correspond à aucune soirée ouverte.',
+    'event.guestsFull':
+      'Cette soirée a atteint son nombre maximal d’invités. Prévenez l’organisateur.',
     'event.notAcceptingUploads': 'Cette soirée n’accepte plus de photos.',
     'event.quotaExceeded': 'La soirée a atteint sa capacité. Prévenez l’organisateur.',
     'event.slugUnavailable': 'Cette adresse est déjà utilisée.',

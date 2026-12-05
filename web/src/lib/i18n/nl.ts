@@ -2096,6 +2096,8 @@ export const nl: UiText = {
     'preparation.testSingleFile': 'De test neemt één foto tegelijk.',
 
     'event.notFound': 'Deze code hoort bij geen enkel open feest.',
+    'event.guestsFull':
+      'Dit feest heeft het maximale aantal gasten bereikt. Laat het de organisator weten.',
     'event.notAcceptingUploads': 'Dit feest neemt geen foto’s meer aan.',
     'event.quotaExceeded':
       'Het feest heeft zijn capaciteit bereikt. Laat het de organisator weten.',

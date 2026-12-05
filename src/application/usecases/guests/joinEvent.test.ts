@@ -37,6 +37,7 @@ describe('joinEvent', () => {
   let bus: RecordingEventBus
   let clock: FakeClock
   let ids: SequentialIdGenerator
+  let maxGuests: number
 
   /** Built per call, so a test may replace a seeded event before it acts. */
   const joinOn = (operatorName: string | null) => (input: JoinEventInput) =>
@@ -49,6 +50,7 @@ describe('joinEvent', () => {
       clock,
       bus,
       operatorName,
+      maxGuestsPerEvent: maxGuests,
     })(input)
   const join = joinOn(null)
 
@@ -58,6 +60,7 @@ describe('joinEvent', () => {
     bus = new RecordingEventBus()
     clock = new FakeClock()
     ids = new SequentialIdGenerator()
+    maxGuests = 10_000
   })
 
   // ------------------------------------------------------------------- joining --
@@ -458,6 +461,101 @@ describe('joinEvent', () => {
 
   // ------------------------------------------------------------- a revoked phone --
 
+  describe('the ceiling on guest identities (L2)', () => {
+    /** Fills the wedding with `count` guests, the last `revoked` of them revoked. */
+    const seedGuests = async (count: number, revoked = 0): Promise<void> => {
+      for (let index = 0; index < count; index += 1) {
+        await guests.save(
+          aGuest({
+            id: `seed-${index}`,
+            eventId: WEDDING,
+            ...(index >= count - revoked ? { revokedAt: atPlus(1_000) } : {}),
+          }),
+        )
+      }
+    }
+
+    it('refuses a new guest once the event holds the ceiling, with a conflict', async () => {
+      maxGuests = 3
+      await seedGuests(3)
+
+      const result = await join({ joinCode: WEDDING_CODE })
+
+      expect(!result.ok && [result.error.kind, result.error.code]).toEqual([
+        'conflict',
+        'event.guestsFull',
+      ])
+      expect(await guests.countByEvent(WEDDING)).toBe(3)
+      expect(bus.published).toEqual([])
+    })
+
+    it('admits the guest that fills the last place', async () => {
+      maxGuests = 3
+      await seedGuests(2)
+
+      const result = await join({ joinCode: WEDDING_CODE })
+
+      expect(result.ok).toBe(true)
+      expect(await guests.countByEvent(WEDDING)).toBe(3)
+    })
+
+    it('counts revoked guests: they are rows that stay', async () => {
+      maxGuests = 3
+      await seedGuests(3, 3)
+
+      const result = await join({ joinCode: WEDDING_CODE })
+
+      expect(!result.ok && result.error.code).toBe('event.guestsFull')
+    })
+
+    it('does not count the guests of another event', async () => {
+      maxGuests = 2
+      await guests.save(aGuest({ id: 'gala-1', eventId: GALA }))
+      await guests.save(aGuest({ id: 'gala-2', eventId: GALA }))
+
+      expect((await join({ joinCode: WEDDING_CODE })).ok).toBe(true)
+    })
+
+    it('still lets a returning device in, and rename, once the ceiling is reached', async () => {
+      const first = await join({ joinCode: WEDDING_CODE })
+      if (!first.ok) throw new Error('arrange: the first join failed')
+      maxGuests = 1
+
+      const again = await join({
+        joinCode: WEDDING_CODE,
+        deviceToken: first.value.token,
+        displayName: 'Léa',
+      })
+
+      expect(again.ok && [again.value.guestId, again.value.displayName]).toEqual([
+        first.value.guestId,
+        'Léa',
+      ])
+      expect(await guests.countByEvent(WEDDING)).toBe(1)
+    })
+
+    it('refuses a device whose token names no guest of this event: that is a new identity', async () => {
+      maxGuests = 1
+      await seedGuests(1)
+
+      const result = await join({
+        joinCode: WEDDING_CODE,
+        deviceToken: deviceTokenFor(WEDDING, asGuestId('gone')),
+      })
+
+      expect(!result.ok && result.error.code).toBe('event.guestsFull')
+    })
+
+    it('says whether the join created a guest', async () => {
+      const first = await join({ joinCode: WEDDING_CODE })
+      if (!first.ok) throw new Error('arrange: the first join failed')
+
+      const again = await join({ joinCode: WEDDING_CODE, deviceToken: first.value.token })
+
+      expect([first.value.created, again.ok && again.value.created]).toEqual([true, false])
+    })
+  })
+
   /**
    * A host revoking a disruptive guest has to stop the next upload, and the QR code is
    * printed on every table: a re-scan that minted a fresh unrevoked identity made the
@@ -602,6 +700,7 @@ describe('joinEvent', () => {
         clock,
         bus,
         operatorName: null,
+        maxGuestsPerEvent: 10_000,
       })({ joinCode: CLIENT_EVENT_CODE })
     }
 
@@ -633,6 +732,7 @@ describe('joinEvent', () => {
         clock,
         bus,
         operatorName: null,
+        maxGuestsPerEvent: 10_000,
       })({ joinCode: CLIENT_EVENT_CODE })
 
       expect(clients.contextReads).toBe(1)
@@ -674,6 +774,7 @@ describe('joinEvent: clipsAccepted', () => {
       clock: new FakeClock(),
       bus: new RecordingEventBus(),
       operatorName: null,
+      maxGuestsPerEvent: 10_000,
     })({ joinCode: WEDDING_CODE })
     if (!result.ok) throw new Error('fixture: the join was refused')
     return result.value.clipsAccepted
