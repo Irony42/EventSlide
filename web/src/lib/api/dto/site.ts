@@ -160,6 +160,22 @@ export interface SiteAccountPageDto {
   readonly items: readonly SiteAccountDto[]
   readonly next: string | null
 }
+/** The periods the activation funnel is counted over (`GET /api/site/activation`). */
+export type ActivationPeriod = '30d' | '90d' | 'all'
+/** The activation funnel: counts only, no id, name or address. The two blocks count different things. */
+export interface SiteActivationDto {
+  readonly period: ActivationPeriod
+  readonly since: string | null
+  readonly asOf: string
+  readonly finishedMinPhotos: number
+  readonly accounts: { readonly created: number; readonly withEvent: number }
+  readonly events: {
+    readonly created: number
+    readonly withGuestPhoto: number
+    readonly finished: number
+    readonly shared: number
+  }
+}
 /**
  * One line of the box's whole log. Unlike the client's own view this names the account behind an
  * `operator` or a `member` actor, and carries the operator's own sentence under `reason`.

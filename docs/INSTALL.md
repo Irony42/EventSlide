@@ -10,13 +10,13 @@ git clone https://github.com/Irony42/EventSlide.git
 cd EventSlide
 
 # Two secrets, and the address your guests' phones will reach.
-node -e "console.log('SESSION_SECRET='+require('crypto').randomBytes(48).toString('base64url'))" >> .env
-node -e "console.log('GUEST_TOKEN_SECRET='+require('crypto').randomBytes(48).toString('base64url'))" >> .env
+echo "SESSION_SECRET=$(openssl rand -base64 48)" >> .env
+echo "GUEST_TOKEN_SECRET=$(openssl rand -base64 48)" >> .env
 echo "PUBLIC_URL=https://photos.example.com" >> .env
 # Your own account, created on the first boot. The password is generated too, because
 # one typed into a README is one everybody who read it could sign in with first.
 echo "BOOTSTRAP_OWNER_EMAIL=you@example.com" >> .env
-node -e "console.log('BOOTSTRAP_OWNER_PASSWORD='+require('crypto').randomBytes(18).toString('base64url'))" >> .env
+echo "BOOTSTRAP_OWNER_PASSWORD=$(openssl rand -base64 18)" >> .env
 
 docker compose up            # the first time, and read what it says
 docker compose up -d         # once it has booted cleanly
@@ -105,11 +105,11 @@ npm install
 # The same secrets, address and first owner as the Docker install above. `npm start`
 # reads this `.env` if it is there; it never overrides a variable your shell or your
 # service manager already set, so a systemd unit can own them instead.
-node -e "console.log('SESSION_SECRET='+require('crypto').randomBytes(48).toString('base64url'))" >> .env
-node -e "console.log('GUEST_TOKEN_SECRET='+require('crypto').randomBytes(48).toString('base64url'))" >> .env
+echo "SESSION_SECRET=$(openssl rand -base64 48)" >> .env
+echo "GUEST_TOKEN_SECRET=$(openssl rand -base64 48)" >> .env
 echo "PUBLIC_URL=https://photos.example.com" >> .env
 echo "BOOTSTRAP_OWNER_EMAIL=you@example.com" >> .env
-node -e "console.log('BOOTSTRAP_OWNER_PASSWORD='+require('crypto').randomBytes(18).toString('base64url'))" >> .env
+echo "BOOTSTRAP_OWNER_PASSWORD=$(openssl rand -base64 18)" >> .env
 # The one line `compose.yaml` writes for you: there is one proxy in front of the server.
 echo "TRUST_PROXY_HOPS=1" >> .env
 

@@ -29,6 +29,7 @@ import { SqliteMissionRepository } from '../infrastructure/db/sqliteMissionRepos
 import { SqliteShareLinkRepository } from '../infrastructure/db/sqliteShareLinkRepository'
 import { SqliteClientRepository } from '../infrastructure/db/sqliteClientRepository'
 import { SqliteAccountHoldings } from '../infrastructure/db/sqliteAccountHoldings'
+import { SqliteActivationFunnel } from '../infrastructure/db/sqliteActivationFunnel'
 import { SqliteSiteOverview } from '../infrastructure/db/sqliteSiteOverview'
 import { SqliteAccountTokenRepository } from '../infrastructure/db/sqliteAccountTokenRepository'
 import { SqliteSecondFactorRepository } from '../infrastructure/db/sqliteSecondFactorRepository'
@@ -605,6 +606,7 @@ export const createContainer = async (
     clients: new SqliteClientRepository(db),
     audit: new SqliteAuditLog(db),
     siteOverview: new SqliteSiteOverview(db),
+    activationFunnel: new SqliteActivationFunnel(db),
     accountHoldings: new SqliteAccountHoldings(db),
     accountTokens: new SqliteAccountTokenRepository(db),
     secretTokens: sha256SecretTokens,

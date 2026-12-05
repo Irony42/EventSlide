@@ -349,6 +349,11 @@ a new link only once the last one is an hour old (a resend; the older link stops
 decision, or refused less than 30 days ago, gets the usual answer and no mail at all: a refusal keeps the address quiet for 30
 days. An address that already has an account is answered and mailed like any other.
 
+**Where signups stop.** The front page of the console (**Clients**) opens with an **Activation** card: accounts created, accounts
+that created an event, events that received a first photo from a guest, events that reached 10 photos, and of those the ones
+whose album was shared or exported, over the last 30 days, 90 days or all time. It is computed from the database on each
+view (no analytics tool, no cookie, no new data), shows counts and percentages only, and leaves out your own account and its events.
+
 **What the operator sees.** The console has a **Signups (N)** entry, N being the requests waiting for a decision (in `open`,
 that is only the held ones, below). In `open` the page lists the accounts opened in the last 30 days; in `review` the
 requests to approve. **Approve** opens the client with the ceilings shown in the dialog (the instance's defaults, which you may

@@ -22,6 +22,7 @@ import { asUserId } from '../../../domain/shared/ids'
 import { CSRF_HEADER } from '../middleware/csrf'
 import { mountedRoutes } from '../testing/routeTable'
 import { anonymousCaller, type Caller } from '../testing/signIn'
+import { ACTIVATION_PERIODS } from '../../../domain/site/activationFunnel'
 import { ADDRESS, CONTENT, ID, NEWCOMER, aBox } from '../testing/siteBox'
 import { PUBLIC_URL, type SiteHarness } from '../testing/siteHarness'
 import { seedSignup } from '../testing/siteSignups'
@@ -171,6 +172,7 @@ const CALLS: readonly Call[] = [
     path: `/api/site/clients/${ID.clientK}/events`,
   },
   { name: 'get /api/site/accounts', method: 'get', path: '/api/site/accounts?limit=200' },
+  { name: 'get /api/site/activation', method: 'get', path: '/api/site/activation?period=all' },
   {
     name: 'post /api/site/clients',
     method: 'post',
@@ -501,6 +503,7 @@ const CLOSED_SET = new Set<string>([
   'mail',
   'link',
   'pendingApproval',
+  ...ACTIVATION_PERIODS,
 ])
 
 /** What every key of every answer may be called. */
@@ -595,6 +598,17 @@ const KEYS = new Set([
   'notified',
   // The size of the audience of an announcement (spec 32, A8): a number.
   'recipients',
+  // The activation funnel: counts and a period (docs/API.md section 1).
+  'period',
+  'since',
+  'asOf',
+  'finishedMinPhotos',
+  'accounts',
+  'created',
+  'withEvent',
+  'withGuestPhoto',
+  'finished',
+  'shared',
   // How far an announcement has gone, and how many accounts it is owed to in all: numbers.
   'owed',
 ])

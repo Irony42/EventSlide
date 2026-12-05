@@ -66,6 +66,14 @@ export interface GuestRepository {
 
   list(eventId: EventId): Promise<readonly Guest[]>
 
+  /**
+   * The guest identities the event holds that the host has not revoked, the rehearsal's test guest excluded
+   * (it is not an arrival). What `MAX_GUESTS_PER_EVENT` is compared with. **Revoked guests do not count**: a
+   * host flooded through the join code recovers by revoking the flood, which frees the seats. Rows still
+   * grow, but only as fast as the per-address creation limiter lets them.
+   */
+  countActiveByEvent(eventId: EventId): Promise<number>
+
   /** Guests seen within the window — the host's "who is here right now" count. */
   countActive(eventId: EventId, since: Date): Promise<number>
 

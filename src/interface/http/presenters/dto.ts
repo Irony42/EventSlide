@@ -11,6 +11,7 @@ import type { AnnouncementKind } from '../../../domain/announcements/announcemen
 import type { AnnouncementState } from '../../../domain/announcements/announcementSchedule'
 import type { ClipJobStatus } from '../../../domain/clips/clipJobStatus'
 import type { EventLanguage } from '../../../domain/events/eventLanguage'
+import type { ActivationPeriod } from '../../../domain/site/activationFunnel'
 import type { EventStatus } from '../../../domain/events/eventStatus'
 import type {
   ThemeAmbiance,
@@ -1872,6 +1873,27 @@ export interface SiteAccountDto {
 export interface SiteAccountPageDto {
   readonly items: readonly SiteAccountDto[]
   readonly next: string | null
+}
+
+/**
+ * `GET /api/site/activation`: the operator's activation funnel, counts only (docs/API.md §1, roadmap §10.4).
+ * No id, name or address is in it; the two blocks count different things (accounts, events).
+ */
+export interface SiteActivationDto {
+  readonly period: ActivationPeriod
+  /** ISO start of the period; `null` for all time. */
+  readonly since: string | null
+  /** ISO instant the counts were taken. */
+  readonly asOf: string
+  /** Guest photographs that make an evening finished. */
+  readonly finishedMinPhotos: number
+  readonly accounts: { readonly created: number; readonly withEvent: number }
+  readonly events: {
+    readonly created: number
+    readonly withGuestPhoto: number
+    readonly finished: number
+    readonly shared: number
+  }
 }
 
 /**
