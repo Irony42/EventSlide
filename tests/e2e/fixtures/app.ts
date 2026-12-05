@@ -9,7 +9,8 @@ import { expect } from '@playwright/test'
 import { startTestApp, type EventCreation, type TestApp } from './startTestApp'
 import { SUITE_LOCALE } from './suiteLocale'
 import { SUPPORTED_LOCALES } from '../../../web/src/lib/i18n/locale'
-import { TRANSLATIONS, type UiText } from '../../../web/src/lib/i18n/translations'
+import { TRANSLATIONS } from '../../../web/src/lib/i18n/testing/allTables'
+import type { UiText } from '../../../web/src/lib/i18n/translations'
 
 /**
  * One server per Playwright worker, torn down with it.

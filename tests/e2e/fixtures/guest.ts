@@ -4,7 +4,7 @@ import type { TestApp } from './startTestApp'
 import { joinAsGuest } from './app'
 import { aPhoto } from './media'
 import { SUPPORTED_LOCALES } from '../../../web/src/lib/i18n/locale'
-import { TRANSLATIONS } from '../../../web/src/lib/i18n/translations'
+import { TRANSLATIONS } from '../../../web/src/lib/i18n/testing/allTables'
 
 /**
  * Joining and uploading, through the real pages.
