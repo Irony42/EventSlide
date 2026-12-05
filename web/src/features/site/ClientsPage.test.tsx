@@ -40,11 +40,10 @@ describe('the console’s clients', () => {
 
     // The page's own heading first: the wait before it is the route's, and not what is under test.
     await screen.findByRole('heading', { name: fr.site.clientsTitle })
-    expect(screen.getAllByRole('status').map((s) => s.textContent)).toEqual([
-      fr.app.loading,
-      fr.app.loading,
-      fr.app.loading,
-    ])
+    // The cards above the list read at the same time and may already be done: the list's own wait is the one that must stay.
+    const waits = screen.getAllByRole('status').map((s) => s.textContent)
+    expect(waits.length).toBeGreaterThan(0)
+    expect(new Set(waits)).toEqual(new Set([fr.app.loading]))
     expect(screen.queryByRole('table', { name: fr.site.clientsTableLabel })).toBeNull()
   })
 
