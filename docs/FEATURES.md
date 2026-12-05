@@ -20,7 +20,7 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   erased, a reminder before the replies' deadline, the daily summary of the replies (ticked event by event), a notice when every
   place is taken, a finished archive, photo book or film, the end of an event with its figures, the wall about to close and an
   accepted invitation. Plain text, one link, figures and the host's own words only, never a guest's name, diet or message.
-  Each family of follow-up mails can be switched off from **Sécurité et e-mails**, the whole box with `HOST_MAIL_NOTICES=off`;
+  Each family of follow-up mails can be switched off from **Security and e-mails**, the whole box with `HOST_MAIL_NOTICES=off`;
   the security mails of the account and the warning before the replies are erased cannot be switched off. See
   [OPERATING.md](OPERATING.md#mail-to-the-hosts).
 - **By default, nothing reaches the screen without you.** In the **Moderation** setting,
@@ -31,36 +31,36 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   delete a photo for good with the "Delete" button of the console's viewer or of the phone
   console, file included, after confirming ("Delete for good"): that is how the disk is freed
   after a round of test shots.
-- **A mistake on the screen comes off in one touch.** "Remove from screen" lists the last four
-  photographs shown on the wall, on the event page and in the phone console; "Remove" takes one off
-  every screen at once, and "Undo" puts it back for ten seconds. On the wall itself, X removes
-  the photograph on screen and Z undoes it. Before a disposable camera's reveal, the same list
+- **A mistake on the screen comes off in one touch.** "Remove from screen" lists the four most recently
+  published photographs, on the event page and in the phone console; "Remove" takes one off
+  every screen at once, and "Undo" puts it back for ten seconds. On a wall screen opened signed in as the
+  owner, X removes the photograph on screen and Z undoes it. Before a disposable camera's reveal, the same list
   holds the photographs kept for the reveal ("Remove before the reveal").
 - **The wall can be driven from a phone.** A moderator opens **Screen remote** (in the event
   menu, from the event card or from the phone console) while the event is live: "Pause all
   screens" holds the slide until "Resume all screens" (announcements still show); "Put a photo up
   front" puts one of the latest photographs of the wall on every screen for 15 s, 30 s, 1 min or
-  until it is taken off; "Hide the QR card" hides the join card for 10 minutes (it stays visible
+  10 min ("until I remove it"); "Hide the QR card" hides the join card for 10 minutes (it stays visible
   during a challenge); a running or counting-down announcement can be cut. The state is held by the server,
   so a second projector, or a screen that reconnects, agrees with the others, and the page says how many
   screens are open.
 - **The wall is meant to be looked at.** One photo at a time, whole and with a slow
   zoom, or one of six other layouts; captions and the sender's name, a join code in the
   corner for whoever arrives late.
-- **Your own words and logo.** The host writes a **Welcome message** (280 characters, not translated) and uploads an **Event logo**
+- **Your own words and logo.** The host writes a **Welcome message** (280 characters over at most four lines, not translated) and uploads an **Event logo**
   (PNG, JPEG or WebP, re-encoded; SVG is refused; a phone photograph is fine). They appear on the guests' join and upload pages, on
-  the room's screen, on the invitation and in the centre of the printed QR code, never on the photographs.
-- **A checklist to get ready, and a dress rehearsal.** A draft event opens on **Prepare the evening**, listed under
-  "Get ready" in the event menu: date and time, look, who sees the photos first, invitations, replies, cards and poster,
-  dress rehearsal, moderators, in three groups (The essentials, Invite, The day itself). Every line is ticked
-  from something the box saw, never from a box to tick, except "Keep this one" and "Keep this setting"; it sends nothing to
-  anybody, folds itself once the essentials are done, and is the event owner's alone. **Test my event** is the dress rehearsal: a
+  the room's screen before the first photograph, on the invitation and in the centre of the printed QR code, never on the photographs.
+- **A checklist to get ready, and a dress rehearsal.** The "Get ready" page of a draft event, **Prepare the evening**, is its owner's checklist: date and time, look, who sees the photos first, invitations, replies, cards and poster,
+  dress rehearsal, moderators, in three groups (The essentials, Invite, The day itself). Lines are ticked
+  from something the box saw; only a few (look, moderation, cards and poster, invitations) can be ticked by an explicit
+  choice such as "Keep this one", "Keep this setting" or "No invitation"; it sends nothing to
+  anybody, folds itself once the essentials are done, and is the event owner's alone. **Test my event** (the "Dress rehearsal" entry of the event menu, for a draft or live event) is the dress rehearsal: a
   real test photograph goes through the real path (a one-time QR code valid 20 minutes, moderation, the wall, which runs in
   preparation mode) and is then erased on every path, never counted, never in a book or an archive.
-- **The box asks hosts how it went.** With `HOST_FEEDBACK=on` (off by default), an event is finished when it received at
+- **The box asks hosts how it went.** With `HOST_FEEDBACK=on` (off by default, and only with `SITE_ADMIN=on`), an event is finished when it received at
   least 10 photographs or clips from its guests and is closed or archived, or its last one is 4 hours old; for 60 days
   the owner sees a card, "So, how was the party?", with "Give my feedback", "Later" and "No thanks", and gets one mail, once
-  per account. The feedback is a rating of 1 to 5 hearts and up to 2,000 characters, private unless the host ticks the
+  per account; an account gives one feedback. The feedback is a rating of 1 to 5 hearts and up to 2,000 characters, private unless the host ticks the
   agreement to publish it on the site (possibly translated), with an optional first name and occasion. It can be withdrawn
   at any time and outlives the purge of the event it is about. The operator reads them under **Hosts’ feedback**, and can
   publish only those agreed to.
@@ -125,9 +125,9 @@ And the parts that only show up on the night:
   middle of the screen for 10 to 120 seconds, after an optional countdown band; a **Discreet** one stays as a small
   pill over the photographs for 5 to 30 minutes. The text is the host's own and is never translated. A running
   photo challenge's banner takes precedence over the band.
-- **A disposable camera, if you want one.** Turn on "Appareil jetable" (or start from its template) and the
+- **A disposable camera, if you want one.** Turn on "Disposable camera" (or start from its template) and the
   guests photograph without seeing the result: the pictures stay hidden from the other guests and from the room until
-  an hour you choose, or until you press "Révéler maintenant". You still see everything as it arrives, so you can
+  an hour you choose, or until you press "Reveal now". You still see everything as it arrives, so you can
   remove a picture before anyone else has. Each guest has a number of poses, shown on their phone (27 in the template),
   their own photographs wait in black and white until the reveal, and the waiting wall says the hour and how many
   pictures are being developed. The screens can wear a film look (sepia, a little contrast). It is a filter on the
