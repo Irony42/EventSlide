@@ -23,14 +23,50 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   Each family of follow-up mails can be switched off from **Sécurité et e-mails**, the whole box with `HOST_MAIL_NOTICES=off`;
   the security mails of the account and the warning before the replies are erased cannot be switched off. See
   [OPERATING.md](OPERATING.md#mail-to-the-hosts).
-- **Nothing reaches the screen without you.** Every photo waits in a moderation queue
-  until you approve it. Two hundred people are watching that screen; that is not a
-  setting to leave to chance. A refused photo stays on the box. Any moderator can delete a
-  photo for good from the console's viewer, file included, after confirming: that is how the
-  disk is freed after a round of test shots.
+- **By default, nothing reaches the screen without you.** In the **Moderation** setting,
+  "Approve every photo" is the default: every upload waits in a moderation queue until you
+  approve it. Two hundred people are watching that screen; that is not a setting to leave to
+  chance. "Publish automatically" is a choice, with a warning, and the Birthday, Party and
+  Disposable camera templates start on it. A refused photo stays on the box. Any moderator can
+  delete a photo for good with the "Delete" button of the console's viewer or of the phone
+  console, file included, after confirming ("Delete for good"): that is how the disk is freed
+  after a round of test shots.
+- **A mistake on the screen comes off in one touch.** "Remove from screen" lists the last four
+  photographs shown on the wall, on the event page and in the phone console; "Remove" takes one off
+  every screen at once, and "Undo" puts it back for ten seconds. On the wall itself, X removes
+  the photograph on screen and Z undoes it. Before a disposable camera's reveal, the same list
+  holds the photographs kept for the reveal ("Remove before the reveal").
+- **The wall can be driven from a phone.** A moderator opens **Screen remote** (in the event
+  menu, from the event card or from the phone console) while the event is live: "Pause all
+  screens" holds the slide until "Resume all screens" (announcements still show); "Put a photo up
+  front" puts one of the latest photographs of the wall on every screen for 15 s, 30 s, 1 min or
+  until it is taken off; "Hide the QR card" hides the join card for 10 minutes (it stays visible
+  during a challenge); a running or counting-down announcement can be cut. The state is held by the server,
+  so a second projector, or a screen that reconnects, agrees with the others, and the page says how many
+  screens are open.
 - **The wall is meant to be looked at.** One photo at a time, whole and with a slow
   zoom, or one of six other layouts; captions and the sender's name, a join code in the
   corner for whoever arrives late.
+- **Your own words and logo.** The host writes a **Welcome message** (280 characters, not translated) and uploads an **Event logo**
+  (PNG, JPEG or WebP, re-encoded; SVG is refused; a phone photograph is fine). They appear on the guests' join and upload pages, on
+  the room's screen, on the invitation and in the centre of the printed QR code, never on the photographs.
+- **A checklist to get ready, and a dress rehearsal.** A draft event opens on **Prepare the evening**, listed under
+  "Get ready" in the event menu: date and time, look, who sees the photos first, invitations, replies, cards and poster,
+  dress rehearsal, moderators, in three groups (The essentials, Invite, The day itself). Every line is ticked
+  from something the box saw, never from a box to tick, except "Keep this one" and "Keep this setting"; it sends nothing to
+  anybody, folds itself once the essentials are done, and is the event owner's alone. **Test my event** is the dress rehearsal: a
+  real test photograph goes through the real path (a one-time QR code valid 20 minutes, moderation, the wall, which runs in
+  preparation mode) and is then erased on every path, never counted, never in a book or an archive.
+- **The box asks hosts how it went.** With `HOST_FEEDBACK=on` (off by default), an event is finished when it received at
+  least 10 photographs or clips from its guests and is closed or archived, or its last one is 4 hours old; for 60 days
+  the owner sees a card, "So, how was the party?", with "Give my feedback", "Later" and "No thanks", and gets one mail, once
+  per account. The feedback is a rating of 1 to 5 hearts and up to 2,000 characters, private unless the host ticks the
+  agreement to publish it on the site (possibly translated), with an optional first name and occasion. It can be withdrawn
+  at any time and outlives the purge of the event it is about. The operator reads them under **Hosts’ feedback**, and can
+  publish only those agreed to.
+- **The operator can erase a client at once.** On a client's page, "Delete for good" removes its events with their photos, videos, messages,
+  books and archives, the accounts that belonged only to it, and the client, after the operator types the client's name; the
+  host is told by mail unless the operator unticks it. An event under a purge hold refuses the act.
 - **Anyone can create an account, if the operator allows it.** With `SIGNUP` set, `/signup` takes an address and the name of a space, mails a link that confirms only when its button is pressed, and then either opens the account at once (`open`, the mode chosen for the hosted instance: the person chooses their name and password on that same page and arrives signed in, one mail in all) or waits for the operator's approval in the console (`review`). The answer is the same whether or not the address already has an account, a daily ceiling keeps a flood from costing disk, and the first owner of a new space gets one welcome mail. Off by default: a self-hosted box stays by invitation. See [OPERATING.md](OPERATING.md#self-service-signup).
 - **A Telegram group can send its photos.** An operator who sets a bot token lets a host connect a group to an event: what members post goes through the same moderation as a phone, with a badge "via Telegram" in the console, and `/oublier` erases a sender's contributions. Off unless a token is set; see [TELEGRAM.md](TELEGRAM.md).
 - **It survives the venue.** Uploads retry, the wall keeps playing when the network
@@ -45,6 +81,12 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   have it removed — written from your event's own settings, in the guest's language, so
   it cannot say something your configuration does not do. Read once per phone, and shown
   again if you change one of those settings mid-evening.
+- **Guests can keep a photo from the feed.** Under each photograph of "Photos from the evening", a guest
+  can save it on their phone, in the `display` rendition (2560 px, without location or camera), never the
+  original: the share sheet on an iPhone or iPad (to reach Photos), an ordinary download elsewhere. The host's
+  setting "Guests can save the photos of the evening" (on by default) governs it, and the notice the guests read
+  says so. Nothing records who saved what; the event page's statistics only count "photos saved by guests". A
+  copy already saved stays on the guest's phone.
 - **Your favourites, in one ZIP.** Star the best photos in the moderation console (or pre-select the
   most liked), then download just those from the event page.
 - **A photo book as a PDF.** From the event page, in one of three styles (Classique, Magazine,
@@ -66,10 +108,23 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
 
 And the parts that only show up on the night:
 
-- **Photo missions give guests something to do.** You write a short list of prompts — "a
+- **Photo missions give guests something to do.** You write a short list of prompts (twelve at most) — "a
   selfie with the couple", "the worst dance move", "someone crying" — and guests see them
   as a checklist. It changes the question in their head from "should I bother uploading
-  this" to "which one is left".
+  this" to "which one is left". Each mission is answered "By each guest" or "Once for the event" (the first
+  approved photo ticks it for everybody). On the wall, the invitation card of six layouts carries the mission of
+  the moment ("Mission 2 of 5", turning every 8 s when there are several), and every sixth change of photograph
+  one prompt takes the whole screen for 8 s with the join code.
+- **A timed photo challenge.** In **Photo challenge**, type up to 60 characters (or take one of the ideas, or one of
+  your missions), choose a duration from 15 seconds to 30 minutes and "Start as a challenge" once the event is
+  open: a banner with the countdown appears on the wall and on every guest's phone, a guest ticks "I’m taking
+  part in the challenge" when sending, and the console counts the answering photographs. "Stop" ends it early;
+  a photograph sent up to a minute late, on a poor connection, still counts.
+- **Announcements on the wall.** In **Announcements**, write one sentence of up to 80 characters for the whole
+  room and schedule it (up to 60 days ahead, 50 per event) or "Launch now". A **Full screen** one shows a card in the
+  middle of the screen for 10 to 120 seconds, after an optional countdown band; a **Discreet** one stays as a small
+  pill over the photographs for 5 to 30 minutes. The text is the host's own and is never translated. A running
+  photo challenge's banner takes precedence over the band.
 - **A disposable camera, if you want one.** Turn on "Appareil jetable" (or start from its template) and the
   guests photograph without seeing the result: the pictures stay hidden from the other guests and from the room until
   an hour you choose, or until you press "Révéler maintenant". You still see everything as it arrives, so you can
@@ -87,7 +142,7 @@ And the parts that only show up on the night:
   `guestbook.txt`. Nothing is transcribed. A phone with no signal keeps the recording and sends it once
   the page is open on a network again. It needs an https address, and a browser that has a microphone for
   a web page (Safari or Chrome, not the browser inside a messaging app).
-- **Short video clips too**, not only photographs. Fifteen seconds, transcoded on the
+- **Short video clips too**, not only photographs. Fifteen seconds by default (`MAX_CLIP_SECONDS`), transcoded on the
   box, played on the wall without sound — because a room already has music.
 - **Moderate from your phone.** One photograph at a time, swipe right to publish, left
   to refuse. The person deciding is usually standing up with a drink, not sitting at a
