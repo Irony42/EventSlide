@@ -324,9 +324,12 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
           variant="compact"
         />
         <HostGreeting message={(mine.brand ?? event.brand)?.welcomeMessage} variant="compact" />
-        <p className={styles['signature']}>
-          {displayName === null ? t.upload.signedAnonymous : t.upload.signedAs(displayName)}
-        </p>
+        {/* Future tense ('will appear under the name'): not once the evening takes no more photos. */}
+        {mine.acceptingUploads || mine.unavailable ? (
+          <p className={styles['signature']}>
+            {displayName === null ? t.upload.signedAnonymous : t.upload.signedAs(displayName)}
+          </p>
+        ) : null}
         {/* The roll and the hour of a disposable-camera evening (spec 23): nothing for any other. */}
         {mine.unavailable || !mine.acceptingUploads ? null : (
           <GuestRoll
