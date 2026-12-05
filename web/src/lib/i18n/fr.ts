@@ -2986,6 +2986,7 @@ export const fr = {
             and names no fix a guest could apply, unlike every other upload refusal
             above. ---- */
     'upload.busy': 'Beaucoup d’envois sont en cours. Réessayez dans un instant.',
+    'upload.timedOut': 'L’envoi a pris trop de temps. Réessayez.',
     'storage.boxFull':
       'Il n’y a plus assez de place pour enregistrer ce fichier. Prévenez l’organisateur.',
     /* ---- The host's venue photograph (ADR 0010, decision 8). ---- */

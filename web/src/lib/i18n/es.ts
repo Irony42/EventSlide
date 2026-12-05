@@ -723,6 +723,7 @@ export const es: UiText = {
     'shareLink.lifetimeInvalid': 'Elija una duración de entre 1 y 90 días.',
 
     'upload.busy': 'Se están realizando muchos envíos. Inténtelo de nuevo en un momento.',
+    'upload.timedOut': 'El envío ha tardado demasiado. Inténtelo de nuevo.',
     'storage.boxFull': 'No queda espacio para guardar este archivo. Avise al organizador.',
     /* ---- The host's venue photograph (ADR 0010, decision 8). ---- */
     'venuePhoto.tooLarge': 'Esta foto pesa demasiado, incluso reducida. Pruebe con otra.',
