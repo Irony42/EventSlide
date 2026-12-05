@@ -20,6 +20,7 @@ import { eventRoutes } from './eventRoutes'
 const OWNER = '11111111-1111-4111-8111-111111111111'
 const SLUG_A = 'camille-et-sacha'
 const SLUG_B = 'gala-annuel'
+const MODERATOR = '22222222-2222-4222-8222-222222222222'
 const OWNER_B = '33333333-3333-4333-8333-333333333333'
 
 const ROUTES = [
@@ -52,6 +53,7 @@ const buildWorld = (bodyTimeoutMs = 600_000): World => {
     },
     routes: (app, deps) => {
       app.post('/sign-in/owner', signInAs({ userId: OWNER, email: 'hote@example.test' }))
+      app.post('/sign-in/moderator', signInAs({ userId: MODERATOR, email: 'mod@example.test' }))
       app.post('/sign-in/owner-b', signInAs({ userId: OWNER_B, email: 'gala@example.test' }))
       const usecases: HttpUseCases = {
         ...notWiredUseCases(),
@@ -79,6 +81,7 @@ const buildWorld = (bodyTimeoutMs = 600_000): World => {
   })
   harness.users.seed(
     aUser({ id: OWNER, email: 'hote@example.test' }),
+    aUser({ id: MODERATOR, email: 'mod@example.test' }),
     aUser({ id: OWNER_B, email: 'gala@example.test' }),
   )
   harness.events.seed(
@@ -98,6 +101,7 @@ const buildWorld = (bodyTimeoutMs = 600_000): World => {
     }),
   )
   harness.memberships.seed(
+    { eventId: asEventId('evt-a'), userId: asUserId(MODERATOR), role: 'moderator', grantedAt: AT },
     { eventId: asEventId('evt-a'), userId: asUserId(OWNER), role: 'owner', grantedAt: AT },
     { eventId: asEventId('evt-b'), userId: asUserId(OWNER_B), role: 'owner', grantedAt: AT },
   )
@@ -174,9 +178,17 @@ const put = (
     if (finish) outgoing.end(`abc${tail}`)
   })
 
+/** Long enough for the poll below on a loaded runner, short enough to keep the file quick. */
+const POLL = { timeout: 5_000 }
+
+const stop = async (server: Server): Promise<void> => {
+  server.closeAllConnections()
+  await new Promise<void>((resolve) => server.close(() => resolve()))
+}
+
 describe.each(ROUTES)('the %s upload guards (review L4)', (_name, path, field) => {
   it('cuts a body that stalls past the deadline with 408 upload.timedOut, as the guest routes do, and frees the slot', async () => {
-    const world = buildWorld(150)
+    const world = buildWorld(300)
     const { server, port } = await listen(world)
     try {
       const cookie = await signIn(port, 'owner')
@@ -186,66 +198,143 @@ describe.each(ROUTES)('the %s upload guards (review L4)', (_name, path, field) =
       expect(stalled.status).toBe(408)
       expect(JSON.parse(stalled.body).error.code).toBe('upload.timedOut')
 
-      // The slot went back with the response: a complete upload now reaches the use case.
-      const next = put(port, cookie, SLUG_A, path, field, true)
-      await expect.poll(() => world.held.length).toBe(1)
+      // The slot went back with the response: two complete uploads (the event's whole share) now
+      // reach the use case instead of 429.
+      const next = [
+        put(port, cookie, SLUG_A, path, field, true),
+        put(port, cookie, SLUG_A, path, field, true),
+      ]
+      await expect.poll(() => world.held.length, POLL).toBe(2)
       world.held.forEach((release) => release())
-      expect((await next).status).not.toBe(429)
+      for (const answer of await Promise.all(next)) expect(answer.status).not.toBe(429)
     } finally {
-      server.closeAllConnections()
-      await new Promise<void>((resolve) => server.close(() => resolve()))
+      await stop(server)
     }
   })
 
-  it('refuses an upload past the event slot with 429 upload.busy and Retry-After, as the guest routes do', async () => {
+  it('refuses an upload past the event slots with 429 upload.busy and Retry-After, as the guest routes do', async () => {
     const world = buildWorld()
     const { server, port } = await listen(world)
     try {
       const cookie = await signIn(port, 'owner')
 
-      const first = put(port, cookie, SLUG_A, path, field, true)
-      await expect.poll(() => world.held.length).toBe(1)
+      const held = [
+        put(port, cookie, SLUG_A, path, field, true),
+        put(port, cookie, SLUG_A, path, field, true),
+      ]
+      await expect.poll(() => world.held.length, POLL).toBe(2)
 
-      const second = await put(port, cookie, SLUG_A, path, field, true)
+      const third = await put(port, cookie, SLUG_A, path, field, true)
 
-      expect(second.status).toBe(429)
-      expect(JSON.parse(second.body).error.code).toBe('upload.busy')
-      expect(second.headers['retry-after']).toBe('2')
+      expect(third.status).toBe(429)
+      expect(JSON.parse(third.body).error.code).toBe('upload.busy')
+      expect(third.headers['retry-after']).toBe('2')
 
       world.held.forEach((release) => release())
-      await first
+      await Promise.all(held)
     } finally {
-      server.closeAllConnections()
-      await new Promise<void>((resolve) => server.close(() => resolve()))
+      await stop(server)
+    }
+  })
+
+  it('answers a caller who may not send it from auth, without taking a slot, while the slots are held', async () => {
+    const world = buildWorld()
+    const { server, port } = await listen(world)
+    try {
+      const cookie = await signIn(port, 'owner')
+      const moderator = await signIn(port, 'moderator')
+
+      const held = [
+        put(port, cookie, SLUG_A, path, field, true),
+        put(port, cookie, SLUG_A, path, field, true),
+      ]
+      await expect.poll(() => world.held.length, POLL).toBe(2)
+
+      // Authorisation comes first: with both of the event's slots taken, a moderator is `403`
+      // and a stranger `401`, not `429`.
+      const asModerator = await put(port, moderator, SLUG_A, path, field, true)
+      const anonymous = await put(port, '', SLUG_A, path, field, true)
+      expect(asModerator.status).toBe(403)
+      expect(anonymous.status).toBe(401)
+
+      // And they took nothing: one slot given back is enough for the owner's next upload.
+      world.held.shift()?.()
+      await held[0]
+      const next = put(port, cookie, SLUG_A, path, field, true)
+      await expect.poll(() => world.held.length, POLL).toBe(2)
+
+      world.held.forEach((release) => release())
+      await Promise.all([held[1], next])
+    } finally {
+      await stop(server)
+    }
+  })
+
+  it('gives its slot back when the disk guard refuses the upload', async () => {
+    const world = buildWorld()
+    world.harness.diskSpaceChecker.set('/media', 0)
+    const { server, port } = await listen(world)
+    try {
+      const cookie = await signIn(port, 'owner')
+
+      // Three in a row, one more than the event's two slots: a refusal that kept its slot would
+      // turn the third into a 429.
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const refused = await put(port, cookie, SLUG_A, path, field, true)
+        expect(refused.status).toBe(413)
+        expect(JSON.parse(refused.body).error.code).toBe('storage.boxFull')
+      }
+    } finally {
+      await stop(server)
     }
   })
 })
 
 describe('the brand upload pool', () => {
-  it('is shared by both routes of an event, and does not starve another event', async () => {
+  it('is shared by both routes of an event, so a host can send both at once and not a third', async () => {
     const world = buildWorld()
-    // The venue photograph holds the event's slot, so the logo of the same event is refused: one
-    // pool for both routes, not one each.
+    const { server, port } = await listen(world)
+    try {
+      const cookie = await signIn(port, 'owner')
+
+      const photo = put(port, cookie, SLUG_A, 'venue-photo', 'photo', true)
+      const logo = put(port, cookie, SLUG_A, 'logo', 'file', true)
+      await expect.poll(() => world.held.length, POLL).toBe(2)
+
+      // One pool for both routes, not one each: a third, of either, is refused.
+      const third = await put(port, cookie, SLUG_A, 'logo', 'file', true)
+      expect(third.status).toBe(429)
+
+      world.held.forEach((release) => release())
+      await Promise.all([photo, logo])
+    } finally {
+      await stop(server)
+    }
+  })
+
+  it('is four slots box-wide, so one event holding its two leaves another its own', async () => {
+    const world = buildWorld()
     const { server, port } = await listen(world)
     try {
       const cookie = await signIn(port, 'owner')
       const cookieB = await signIn(port, 'owner-b')
 
-      const photo = put(port, cookie, SLUG_A, 'venue-photo', 'photo', true)
-      await expect.poll(() => world.held.length).toBe(1)
+      const ofA = [
+        put(port, cookie, SLUG_A, 'logo', 'file', true),
+        put(port, cookie, SLUG_A, 'venue-photo', 'photo', true),
+      ]
+      await expect.poll(() => world.held.length, POLL).toBe(2)
 
-      const logo = await put(port, cookie, SLUG_A, 'logo', 'file', true)
-      expect(logo.status).toBe(429)
-
-      // Another event is not starved by it.
-      const other = put(port, cookieB, SLUG_B, 'logo', 'file', true)
-      await expect.poll(() => world.held.length).toBe(2)
+      const ofB = [
+        put(port, cookieB, SLUG_B, 'logo', 'file', true),
+        put(port, cookieB, SLUG_B, 'venue-photo', 'photo', true),
+      ]
+      await expect.poll(() => world.held.length, POLL).toBe(4)
 
       world.held.forEach((release) => release())
-      await Promise.all([photo, other])
+      await Promise.all([...ofA, ...ofB])
     } finally {
-      server.closeAllConnections()
-      await new Promise<void>((resolve) => server.close(() => resolve()))
+      await stop(server)
     }
   })
 })
