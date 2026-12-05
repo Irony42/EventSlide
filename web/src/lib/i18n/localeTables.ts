@@ -96,6 +96,14 @@ export const loadLocale = (locale: Locale): Promise<UiText> => {
   return request
 }
 
+/**
+ * How long a surface waits for a table before it shows French instead. A request that fails is
+ * answered at once; one that **stalls** (venue Wi-Fi that is up but dead) is not, and a guest or a
+ * projector must not sit on a blank page for it. The request carries on and the table is kept if
+ * it lands.
+ */
+export const LOCALE_WAIT_MS = 4000
+
 /** Test seam: forgets a language, so the next read has to load it again. French stays. */
 export const evictLocale = (locale: Locale): void => {
   if (locale !== DEFAULT_LOCALE) tables.delete(locale)

@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { deferred } from '../../testing/deferred'
@@ -9,6 +9,7 @@ import { fr } from './fr'
 import { withFrenchFallback } from './frenchFallback'
 import { DeferredLocale, LocaleOverride, LocaleProvider } from './LocaleProvider'
 import {
+  LOCALE_WAIT_MS,
   evictLocale,
   isLocaleLoaded,
   loadEveryLocale,
@@ -155,6 +156,20 @@ describe('starting the app', () => {
     held.reject(new Error('offline'))
 
     expect(await startLocale(() => 'de')).toBe('fr')
+  })
+
+  it('starts in French when the detected language is still not here after the wait, rather than on a blank page', async () => {
+    vi.useFakeTimers()
+    try {
+      heldLoader('de')
+      const started = startLocale(() => 'de')
+
+      await vi.advanceTimersByTimeAsync(LOCALE_WAIT_MS)
+
+      expect(await started).toBe('fr')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('starts in French without a request', async () => {
@@ -321,6 +336,66 @@ describe('a surface in a language of its own', () => {
 
     expect(screen.getByTestId('locale')).toHaveTextContent('es')
     expect(container.firstElementChild).toHaveStyle({ visibility: 'visible' })
+  })
+
+  it('drops an announcement that a later one has replaced before its table arrived', async () => {
+    const slowSpanish = heldLoader('es')
+    function Twice() {
+      const announce = useAnnounceLocale()
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              announce('es')
+              announce('it')
+            }}
+          >
+            both
+          </button>
+          <Screen />
+        </>
+      )
+    }
+    render(
+      <LocaleProvider initialLocale="fr">
+        <DeferredLocale>
+          <Twice />
+        </DeferredLocale>
+      </LocaleProvider>,
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'both' }))
+    await act(async () => {
+      slowSpanish.held.resolve(TRANSLATIONS.es)
+      await slowSpanish.held.promise
+    })
+
+    expect(screen.getByTestId('locale')).toHaveTextContent('it')
+  })
+
+  it('shows the wall in the fallback when its language is still not here after the wait', async () => {
+    vi.useFakeTimers()
+    try {
+      heldLoader('es')
+      const { container } = render(
+        <LocaleProvider initialLocale="fr">
+          <DeferredLocale>
+            <Announcing locale="es" />
+          </DeferredLocale>
+        </LocaleProvider>,
+      )
+      expect(container.firstElementChild).toHaveStyle({ visibility: 'hidden' })
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(LOCALE_WAIT_MS)
+      })
+
+      expect(container.firstElementChild).toHaveStyle({ visibility: 'visible' })
+      expect(screen.getByTestId('locale')).toHaveTextContent('fr')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('shows the wall in French when its language cannot be fetched, rather than never', async () => {

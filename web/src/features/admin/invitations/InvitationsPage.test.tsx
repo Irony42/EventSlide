@@ -17,6 +17,9 @@ import { zoneName } from '../../../lib/invite/timeZones'
 import { deferred } from '../../../testing/deferred'
 import { Outlet, Route, Routes } from 'react-router-dom'
 import { InvitationsPage } from './InvitationsPage'
+import { evictLocale, localeLoaders } from '../../../lib/i18n/localeTables'
+import { TRANSLATIONS, registerAllTables } from '../../../lib/i18n/testing/allTables'
+import type { UiText } from '../../../lib/i18n/translations'
 
 const text = fr.guestInvite.host
 
@@ -81,6 +84,29 @@ afterEach(() => {
 })
 
 describe('InvitationsPage', () => {
+  it('writes nothing until every language table is in, because the card is made in the invitation language', async () => {
+    // The card, its image and its e-mail call `translationsFor(lang)` at once: a German invitation
+    // read before the German table arrived would be written in French.
+    const real = { ...localeLoaders }
+    const held = deferred<UiText>()
+    evictLocale('de')
+    localeLoaders.de = () => held.promise
+    try {
+      const guestInvite = vi.fn(async () => ({ guestInvite: ON }))
+      render(answering(ON, { guestInvite }))
+
+      await new Promise((settle) => setTimeout(settle, 50))
+      expect(screen.getByRole('status')).toHaveTextContent(fr.admin.eventLoading)
+      expect(guestInvite).not.toHaveBeenCalled()
+
+      held.resolve(TRANSLATIONS.de)
+      await waitFor(() => expect(guestInvite).toHaveBeenCalled())
+    } finally {
+      Object.assign(localeLoaders, real)
+      registerAllTables()
+    }
+  })
+
   it('says the invitations are on their way while the answers are', () => {
     render(fakeApi({ getEvent: vi.fn(() => new Promise<never>(() => undefined)) }))
 

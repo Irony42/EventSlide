@@ -3,7 +3,7 @@ import { announceLocaleContext } from './deferredLocale'
 import { DEFAULT_LOCALE, type Locale } from './locale'
 import { localeContext, type LocaleState } from './localeContext'
 import { detectLocale, storeLocale } from './localePreference'
-import { isLocaleLoaded, loadLocale, translationsFor } from './localeTables'
+import { LOCALE_WAIT_MS, isLocaleLoaded, loadLocale, translationsFor } from './localeTables'
 import { useLocaleStatus } from './useLocaleStatus'
 import type { ReactNode } from 'react'
 
@@ -145,8 +145,8 @@ export function DeferredLocale({ fallback = DEFAULT_LOCALE, children }: Deferred
   /**
    * Takes the announced language **once its table is here**; until then the surface stays in the
    * fallback and is hidden (below), so the room never reads French on a wall set to Italian.
-   * A table that cannot be fetched is taken anyway: `translationsFor` then answers French, which
-   * is a wall in the wrong language but a wall.
+   * A table that cannot be fetched, or has not arrived after `LOCALE_WAIT_MS`, leaves the
+   * wall in the fallback: the wrong language, but a wall.
    */
   const announce = useCallback((next: Locale | null) => {
     latest.current = next
@@ -156,12 +156,17 @@ export function DeferredLocale({ fallback = DEFAULT_LOCALE, children }: Deferred
       return
     }
     setWaiting(true)
-    const settle = () => {
+    const apply = () => {
       if (latest.current !== next) return
       setAnnounced(next)
       setWaiting(false)
     }
-    loadLocale(next).then(settle, settle)
+    // A failed or stalled request shows the wall in the fallback; a table that lands later is still taken.
+    const giveUp = () => {
+      if (latest.current === next) setWaiting(false)
+    }
+    window.setTimeout(giveUp, LOCALE_WAIT_MS)
+    loadLocale(next).then(apply, giveUp)
   }, [])
 
   return (
