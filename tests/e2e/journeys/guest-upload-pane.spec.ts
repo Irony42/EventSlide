@@ -28,6 +28,15 @@ const MAX_PINNED_SHARE = 0.7
 
 const PHOTOS = 6
 
+/**
+ * How long a batch of photos may take to arrive. The first uploads of a server on a CI runner that
+ * is still starting its other workers took 2.6 s and 6.5 s each (the next four, 0.3 s; 30 ms on a
+ * quiet laptop), so six photos did not fit in the 10 s every other assertion gets: the run of
+ * 03/12 failed two of these journeys at four photos in six, and both passed on the retry. The
+ * time is the upload path's, not the page's, hence a budget of its own.
+ */
+const BATCH_ARRIVES = { timeout: 30_000 } as const
+
 interface Phone {
   readonly name: string
   readonly width: number
@@ -133,7 +142,7 @@ for (const phone of PHONES) {
 
     // They have all arrived, and the guest's own list says so: that list is the thing under test.
     // The queue has folded into its one line saying the same (`queue-summary` below is about it).
-    await expect(page.getByText(fr.upload.queueDone(PHOTOS, 0))).toBeVisible()
+    await expect(page.getByText(fr.upload.queueDone(PHOTOS, 0))).toBeVisible(BATCH_ARRIVES)
     const mine = page.locator('li').filter({
       has: page.getByRole('img', { name: fr.upload.mineAlt }),
     })
@@ -515,11 +524,15 @@ for (const ambiance of ['eventslide', 'guinguette', 'cabaret'] as const)
     await page.getByRole('button', { name: /^Envoyer/i }).click()
 
     // The rows keep their testid and their state (the contract the other journeys read) ...
-    await expect(page.getByTestId(`upload-item-${BATCH - 1}`)).toHaveAttribute('data-state', 'done')
+    await expect(page.getByTestId(`upload-item-${BATCH - 1}`)).toHaveAttribute(
+      'data-state',
+      'done',
+      BATCH_ARRIVES,
+    )
     // ... and the pane is one line.
     const pane = page.getByTestId('upload-composer')
     const summary = page.getByText(fr.upload.queueDone(BATCH, 0))
-    await expect(summary).toBeVisible()
+    await expect(summary).toBeVisible(BATCH_ARRIVES)
     await expect
       .poll(async () => (await pinnedShare(pane)).share)
       .toBeLessThanOrEqual(SUMMARY_PANE_MOST)
@@ -589,7 +602,7 @@ test('320x568, text at 200%: the summary line wraps, and nothing is wider than t
       await Promise.all([1, 2, 3].map((n) => aPhoto(`pane-summary-wide-${n}`, 800, 600))),
     )
   await page.getByRole('button', { name: /^Envoyer/i }).click()
-  await expect(page.getByText(fr.upload.queueDone(3, 0))).toBeVisible()
+  await expect(page.getByText(fr.upload.queueDone(3, 0))).toBeVisible(BATCH_ARRIVES)
 
   const widths = () =>
     page.evaluate(() => ({
@@ -645,7 +658,7 @@ test('375x667: a pinned pane is raised above the list under it, and is not once 
 
   await page.getByTestId('photo-input').setInputFiles(await aPhoto('pane-raised-one', 800, 600))
   await page.getByRole('button', { name: /^Envoyer/i }).click()
-  await expect(page.getByText(fr.upload.queueDone(1, 0))).toBeVisible()
+  await expect(page.getByText(fr.upload.queueDone(1, 0))).toBeVisible(BATCH_ARRIVES)
   const heading = page.getByRole('heading', { name: fr.upload.mine })
   await expect(heading).toBeVisible()
 
@@ -752,7 +765,7 @@ test('a scroll up never folds the pane: only its chevron does', async ({
   )
   await page.getByTestId('photo-input').setInputFiles(photos)
   await page.getByRole('button', { name: /^Envoyer/i }).click()
-  await expect(page.getByText(fr.upload.queueDone(8, 0))).toBeVisible()
+  await expect(page.getByText(fr.upload.queueDone(8, 0))).toBeVisible(BATCH_ARRIVES)
 
   await page.evaluate(() =>
     window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
