@@ -409,7 +409,9 @@ describe('WallPage', () => {
         })
       }
 
-      expect(wall).toHaveBeenCalledTimes(1)
+      // The first read, and the one the stream's first open asks for (a fresh connection replays
+      // nothing); then no timer reads again, whatever the heartbeats say.
+      expect(wall).toHaveBeenCalledTimes(2)
     })
 
     it('comes back by itself when the event is served again', async () => {

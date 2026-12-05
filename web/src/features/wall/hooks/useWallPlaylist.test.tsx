@@ -435,6 +435,43 @@ describe('useWallPlaylist and the event stream', () => {
     expect(wall).toHaveBeenCalledTimes(2)
   })
 
+  it('shows a change published between its first read and its stream opening', async () => {
+    // The stream opens a moment after the first read, and a fresh connection replays nothing: the
+    // change (CI flake of the announcements countdown banner, 04/12) was signalled to nobody.
+    const wall = reads(aWall('Camille & Sacha', 'rev-1'), aWall('Camille & Sacha', 'rev-2'))
+    renderWithProviders(<Probe slug="camille-et-sacha" />, { api: fakeApi({ wall }) })
+    await screen.findByText('révision rev-1')
+    expect(wall).toHaveBeenCalledTimes(1)
+
+    act(() => FakeEventSource.latest('the wall').emitOpen())
+    await settle(WALL_READ_DEBOUNCE_MS + 50)
+
+    expect(await screen.findByText('révision rev-2')).toBeInTheDocument()
+    expect(wall).toHaveBeenCalledTimes(2)
+  })
+
+  it('folds the read of the stream opening into a first read still in flight', async () => {
+    const first = deferred<WallResponse>()
+    const wall = vi
+      .fn<(slug: string, signal?: AbortSignal) => Promise<WallResponse>>()
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValue(aWall('Camille & Sacha', 'rev-2'))
+    renderWithProviders(<Probe slug="camille-et-sacha" />, { api: fakeApi({ wall }) })
+    await waitFor(() => expect(wall).toHaveBeenCalledTimes(1))
+
+    act(() => FakeEventSource.latest('the wall').emitOpen())
+    await settle(WALL_READ_DEBOUNCE_MS + 50)
+
+    // Never two reads at once, and the first one is not aborted.
+    expect(wall).toHaveBeenCalledTimes(1)
+    expect(wall.mock.calls[0]?.[1]?.aborted).toBe(false)
+    await act(async () => {
+      first.resolve(aWall('Camille & Sacha', 'rev-1'))
+    })
+    expect(await screen.findByText('révision rev-2')).toBeInTheDocument()
+    expect(wall).toHaveBeenCalledTimes(2)
+  })
+
   it('reads the wall again when the stream reopens after a drop', async () => {
     const wall = reads(aWall('Camille & Sacha', 'rev-1'), aWall('Camille & Sacha', 'rev-2'))
     renderWithProviders(<Probe slug="camille-et-sacha" />, { api: fakeApi({ wall }) })

@@ -461,6 +461,11 @@ export const useWallPlaylist = (
     // The server drops an event's replay log when its last connection leaves, so what was
     // published during the gap may never come as a signal: read the playlist in full.
     onReconnect: requestRead,
+    // The stream opens a moment after the first read and a fresh connection replays nothing: a
+    // change published in between (an announcement armed as the wall loads) would reach a wall
+    // that nobody reloads only at its next signal, or never. Paced by the read scheduler, and
+    // folded into a read still in flight.
+    onFirstOpen: requestRead,
   })
 
   useEffect(() => {
