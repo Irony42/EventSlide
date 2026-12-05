@@ -467,7 +467,7 @@ const buildSchema = ({ secretsRequiredInProduction }: SchemaOptions) =>
        */
       JOIN_RATE_LIMIT_PER_MINUTE: positiveInt(200, 600),
       /**
-       * Guest identities one event may hold, revoked ones included (L2 of the 05/12 review). Anyone
+       * Guest identities one event may hold, revoked ones not counted (L2 of the 05/12 review). Anyone
        * holding the join code can mint a guest by joining without a cookie, and every guest is a row
        * that stays; this is the ceiling on that. 10 000 is far above any room (a stadium night is a few
        * thousand phones) and still bounds what one printed code can cost the disk. At least 10, so a

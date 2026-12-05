@@ -485,7 +485,7 @@ describe('joinEvent', () => {
         'conflict',
         'event.guestsFull',
       ])
-      expect(await guests.countByEvent(WEDDING)).toBe(3)
+      expect(await guests.countActiveByEvent(WEDDING)).toBe(3)
       expect(bus.published).toEqual([])
     })
 
@@ -496,16 +496,23 @@ describe('joinEvent', () => {
       const result = await join({ joinCode: WEDDING_CODE })
 
       expect(result.ok).toBe(true)
-      expect(await guests.countByEvent(WEDDING)).toBe(3)
+      expect(await guests.countActiveByEvent(WEDDING)).toBe(3)
     })
 
-    it('counts revoked guests: they are rows that stay', async () => {
+    it('does not count revoked guests: revoking a flood frees the seats', async () => {
+      maxGuests = 3
+      await seedGuests(3, 1)
+      expect((await join({ joinCode: WEDDING_CODE })).ok).toBe(true)
+
+      const full = await join({ joinCode: WEDDING_CODE })
+      expect(!full.ok && full.error.code).toBe('event.guestsFull')
+    })
+
+    it('admits again once the host revoked the guests who filled the event', async () => {
       maxGuests = 3
       await seedGuests(3, 3)
 
-      const result = await join({ joinCode: WEDDING_CODE })
-
-      expect(!result.ok && result.error.code).toBe('event.guestsFull')
+      expect((await join({ joinCode: WEDDING_CODE })).ok).toBe(true)
     })
 
     it('does not count the guests of another event', async () => {
@@ -531,7 +538,7 @@ describe('joinEvent', () => {
         first.value.guestId,
         'Léa',
       ])
-      expect(await guests.countByEvent(WEDDING)).toBe(1)
+      expect(await guests.countActiveByEvent(WEDDING)).toBe(1)
     })
 
     it('refuses a device whose token names no guest of this event: that is a new identity', async () => {

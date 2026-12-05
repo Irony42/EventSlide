@@ -77,8 +77,10 @@ import { privacyNoticeUnder } from './privacyNoticeOf'
  * `maxGuestsPerEvent` (`MAX_GUESTS_PER_EVENT`, 10 000 by default) bounds the rows: when the event
  * already holds that many, a **new** identity is refused with `409 event.guestsFull`. Only a new one:
  * a device that already holds a guest of this event (a re-join or a rename) keeps joining, so a
- * ceiling reached mid-party never locks out the people already in the room. Revoked guests count,
- * as they are rows that stay. The count and the save are two steps, so a burst of concurrent
+ * ceiling reached mid-party never locks out the people already in the room. Revoked guests do
+ * **not** count: a host flooded through the code recovers by revoking the flood, which frees the seats
+ * (nothing deletes a row, and a host cannot raise an env). Rows still grow, but only as fast as the
+ * per-address creation limiter allows. The count and the save are two steps, so a burst of concurrent
  * arrivals can overshoot by a handful; the ceiling is about order of magnitude, not an exact seat count.
  * The per-address limiter on creations (`joinCreationLimiter`) is what keeps one address from filling it.
  */
@@ -321,7 +323,7 @@ export const makeJoinEvent = ({
 
     // Only a new identity meets the ceiling: a returning device is a row that exists already. Before the
     // name is parsed and the id drawn, so a refusal consumes nothing.
-    if (returning === null && (await guests.countByEvent(event.id)) >= maxGuestsPerEvent) {
+    if (returning === null && (await guests.countActiveByEvent(event.id)) >= maxGuestsPerEvent) {
       return err(DomainError.conflict('event.guestsFull'))
     }
 

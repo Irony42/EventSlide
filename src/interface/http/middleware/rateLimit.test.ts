@@ -569,6 +569,27 @@ describe('the join creation budget (L2)', () => {
     expect((await join(app, true, '203.0.113.7', 'h0k-2qm')).status).toBe(429)
   })
 
+  it.each([
+    ['no body at all', undefined],
+    ['a null body', 'null'],
+    ['a body with no code', '{}'],
+  ])('puts a request with %s in the one unreadable-code bucket', async (_label, raw) => {
+    const app = behindOneProxy((subject) => {
+      subject.use(express.json({ strict: false }))
+      subject.post('/join', joinCreationLimiter(1), (_req, res) => {
+        markGuestCreated(res)
+        res.status(204).end()
+      })
+    })
+    const post = () => {
+      const call = request(app).post('/join').set('X-Forwarded-For', '203.0.113.7')
+      return raw === undefined ? call : call.set('Content-Type', 'application/json').send(raw)
+    }
+    await post()
+
+    expect((await post()).status).toBe(429)
+  })
+
   it('allows 500 creations an hour by default', () => {
     expect(JOIN_CREATIONS_PER_HOUR).toBe(500)
   })

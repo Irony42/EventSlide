@@ -146,10 +146,11 @@ export class FakeGuestRepository implements GuestRepository {
     )
   }
 
-  /** As the adapter: every row of the event, revoked and rsvp ones included, the rehearsal's guest not. */
-  async countByEvent(eventId: EventId): Promise<number> {
-    return [...this.rows.values()].filter((guest) => guest.eventId === eventId && !guest.isTest)
-      .length
+  /** As the adapter: rows of the event not revoked (rsvp ones included), the rehearsal's guest not. */
+  async countActiveByEvent(eventId: EventId): Promise<number> {
+    return [...this.rows.values()].filter(
+      (guest) => guest.eventId === eventId && !guest.isTest && guest.isActive(),
+    ).length
   }
 
   /**

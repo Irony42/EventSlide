@@ -509,22 +509,22 @@ export const guestRepositoryContract = (
       expect(await repo.list(WEDDING)).toEqual([])
     })
 
-    // ------------------------------------------------------------ countByEvent --
+    // ------------------------------------------------------------ countActiveByEvent --
 
-    it('counts every guest row of the event, revoked ones included, and no other event’s', async () => {
+    it('counts the guests of the event that are not revoked: a revoked guest frees a seat, another event’s are not counted', async () => {
       await repo.save(aGuest({ id: 'guest-lea', eventId: WEDDING }))
       await repo.save(aGuest({ id: 'guest-sam', eventId: WEDDING, revokedAt: atPlus(5_000) }))
       await repo.save(aGuest({ id: 'guest-zoe', eventId: GALA }))
 
-      expect(await repo.countByEvent(WEDDING)).toBe(2)
+      expect(await repo.countActiveByEvent(WEDDING)).toBe(1)
     })
 
     it('counts nobody at an event nobody has joined, and not the rehearsal’s guest', async () => {
-      expect(await repo.countByEvent(WEDDING)).toBe(0)
+      expect(await repo.countActiveByEvent(WEDDING)).toBe(0)
 
       await repo.save(aGuest({ id: 'guest-test', eventId: WEDDING, isTest: true }))
 
-      expect(await repo.countByEvent(WEDDING)).toBe(0)
+      expect(await repo.countActiveByEvent(WEDDING)).toBe(0)
     })
 
     // -------------------------------------------------------------- presence --

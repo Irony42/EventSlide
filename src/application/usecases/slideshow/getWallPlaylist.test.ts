@@ -57,7 +57,7 @@ const recording = (inner: FakeGuestRepository): RecordedGuests => {
       },
       list: (eventId) => inner.list(eventId),
       countActive: (eventId, since) => inner.countActive(eventId, since),
-      countByEvent: (eventId) => inner.countByEvent(eventId),
+      countActiveByEvent: (eventId) => inner.countActiveByEvent(eventId),
       save: (guest) => inner.save(guest),
       touch: (eventId, guestId, at) => inner.touch(eventId, guestId, at),
       delete: (eventId, guestId) => inner.delete(eventId, guestId),

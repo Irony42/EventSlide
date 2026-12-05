@@ -206,11 +206,12 @@ const COUNT_ACTIVE = `
      AND is_test        = 0
 `
 
-/** Every guest row of the event but the rehearsal's: revoked ones occupy a row too. */
+/** Guest rows of the event that are not revoked, the rehearsal's excluded: the seats taken. */
 const COUNT_BY_EVENT = `
   SELECT COUNT(*) AS total
     FROM guests
    WHERE event_id = ?
+     AND revoked_at IS NULL
      AND is_test  = 0
 `
 
@@ -401,7 +402,7 @@ export class SqliteGuestRepository implements GuestRepository {
     return rows.map(toGuest)
   }
 
-  async countByEvent(eventId: EventId): Promise<number> {
+  async countActiveByEvent(eventId: EventId): Promise<number> {
     return sumOf(this.db.prepare<[string], CountRow>(COUNT_BY_EVENT).all(eventId))
   }
 
