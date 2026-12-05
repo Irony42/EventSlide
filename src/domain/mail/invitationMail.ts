@@ -241,10 +241,16 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
  * (`@`), a dot between letters (`pay-here.example`), or nine digits or more in a row, single spaces,
  * dots or dashes allowed between them (`01 23 45 67 89`, `+33.6.12.34.56.78`). A slash is not a
  * separator, and eight digits are not enough, so a date (`12/06/2026`, `12.06.2026`) or a span of
- * years (`2025-2026`) is not a number to call; a French number has ten.
+ * two years (`2025-2026`) is not a number to call; a French number has ten, a Belgian one nine.
+ *
+ * Both err on the side of leaving a name out, on purpose: a dot glued between two words
+ * (`St.Louis`) or a run of three years reads as a lure here, and the mail then says "an event",
+ * which costs the recipient a word and nothing else. They lower the risk, they do not remove it: a
+ * short number, or a lure with no link and no number, still prints inside its quotes, in a message
+ * that is plain text with one link of the box's own.
  */
 const LINKISH = /:\/\/|www\.|@|\p{L}\.\p{L}{2}/iu
-const PHONEISH = /\d(?:[ .-]?\d){8,}/u
+const PHONEISH = /\p{Nd}(?:[ .-]?\p{Nd}){8,}/u
 
 /**
  * The target's name as the mail may print it, or `null` when it must not be printed.
@@ -259,7 +265,10 @@ const PHONEISH = /\d(?:[ .-]?\d){8,}/u
  */
 export const printableName = (raw: string): string | null => {
   const name = toSingleLine(raw)
-  if (name === '' || LINKISH.test(name) || PHONEISH.test(name)) return null
+  // Judged on the compatibility form, printed as written: NFKC folds the fullwidth dot, at sign and
+  // digits (`．`, `＠`, `０１`) that some clients link or dial like their ASCII twins.
+  const judged = name.normalize('NFKC')
+  if (name === '' || LINKISH.test(judged) || PHONEISH.test(judged)) return null
   return name
 }
 

@@ -141,11 +141,22 @@ ${bidiOverride}& Sacha${zeroWidthSpace}  2026`
   })
 
   describe('a name that would carry a link or a number to call (security review 05/12, L3)', () => {
+    // Fullwidth twins, built from code points: NFKC folds them to the ASCII a client would link or dial.
+    const fullwidth = (ascii: string): string =>
+      Array.from(ascii, (c) => String.fromCharCode(c.charCodeAt(0) + 0xfee0)).join('')
+    const zeroWidthSpace = String.fromCharCode(0x200b)
+
+    // Each branch of the rule has a case no other branch catches: the scheme, `www.` alone (no dot
+    // between letters in `www.123`), the `@` alone (`bob@localhost`), the dot, the digits.
     const HOSTILE = [
       'Paiement refusé https://pay.example',
-      'Rendez-vous sur www.pay-here',
+      'Visitez www.123',
       'Paiement refusé : pay-here.example',
-      'Écrivez à support@pay.example',
+      'Écrivez à bob@localhost',
+      `Payez sur pay${fullwidth('.')}example`,
+      `Écrivez à bob${fullwidth('@')}localhost`,
+      `Appelez le ${fullwidth('0123456789')}`,
+      `pay${zeroWidthSpace}.example`,
       'Appelez le 01 23 45 67 89',
       'Appelez le +33.6.12.34.56.78',
       'Code 123456789',
@@ -188,6 +199,32 @@ ${bidiOverride}& Sacha${zeroWidthSpace}  2026`
       }
     })
 
+    it.each(['St.Louis 2026', 'Promo 2024 2025 2026'])(
+      'leaves out "%s" too: a false positive accepted, the mail then says "an event"',
+      (name) => {
+        expect(mailIn('en', { ...EVENT, name }).text).toContain(
+          'You have been invited to moderate an event on EventSlide.',
+        )
+      },
+    )
+
+    it.each(CLIENT_LOCALES)(
+      'gives each offer a sentence of its own without the name, in %s',
+      (locale) => {
+        const hostile = 'Appelez le 01 23 45 67 89'
+        const sentences = TARGETS.map(([, target]) => {
+          const lines = mailIn(locale, { ...target, name: hostile }).text.split(/\r?\n/u)
+          return lines[2] ?? ''
+        })
+
+        expect(new Set(sentences).size).toBe(TARGETS.length)
+        for (const sentence of sentences) {
+          expect(sentence).toMatch(/EventSlide.*[.]$/u)
+          expect(sentence).not.toMatch(/[«»"“”„]|null|undefined/u)
+        }
+      },
+    )
+
     it('leaves out a name with nothing visible in it rather than printing empty quotes', () => {
       const zeroWidthSpace = String.fromCharCode(0x200b)
 
@@ -203,6 +240,7 @@ ${bidiOverride}& Sacha${zeroWidthSpace}  2026`
       "Fête de l'été — 40 ans",
       'Soirée 2025-2026',
       'Mariage 12.06.2026',
+      'Code 12345678',
     ])('prints an ordinary name as written: "%s"', (name) => {
       expect(mailIn('fr', { ...EVENT, name }).text).toContain(`«\u00a0${name}\u00a0»`)
     })
