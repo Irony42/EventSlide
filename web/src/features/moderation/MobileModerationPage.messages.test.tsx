@@ -138,11 +138,14 @@ describe('MobileModerationPage, messages tab', () => {
     )
     renderPhone(api)
     await screen.findAllByText('Bravo les mariés')
+    const reads = vi.mocked(api.guestbookQueue).mock.calls.length
     published = true
 
     act(() => FakeEventSource.latest('the console').emitOpen())
 
     expect(await screen.findByText('Arrivé en retard')).toBeInTheDocument()
+    // Both readers of the book (the cards and the wall's list) read once more, no more.
+    await waitFor(() => expect(api.guestbookQueue).toHaveBeenCalledTimes(reads + 2))
   })
 
   it('shows the message in the card and publishes it from the real button', async () => {
