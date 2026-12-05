@@ -14,8 +14,8 @@
 }
 
 /*
- * The title is visually hidden (the eyebrow is what is drawn) yet "see my uploads" and the
- * guestbook send focus to it so that screen readers and keyboard users land on the card. A ring on
+ * The title is visually hidden (the eyebrow is what is drawn) yet "see my uploads" (MyPhotos)
+ * sends focus to it so that screen readers and keyboard users land on the card. A ring on
  * a 1px clipped box is invisible (WCAG 2.4.7), so the same ring (--focus-ring, the one base.css
  * draws on every focusable element) goes around the visible head while its title holds the keyboard focus.
  */
