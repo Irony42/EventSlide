@@ -19,6 +19,7 @@ import {
   siteLookupAddressLimiter,
 } from '../middleware/rateLimit'
 import { userOf } from '../middleware/scope'
+import { toSiteActivationDto } from '../presenters/activationPresenter'
 import { toClientDefaultsDto } from '../presenters/clientDefaultsPresenter'
 import {
   toClientCeilingsChangedDto,
@@ -65,6 +66,7 @@ import {
   renameClientBody,
   setCeilingsBody,
   siteAccountsQuery,
+  siteActivationQuery,
   siteAuditQuery,
   siteClientEventsQuery,
   siteClientsQuery,
@@ -133,6 +135,7 @@ export interface SiteRouteDeps extends Pick<RouteDeps, 'deps'> {
     | 'listSiteClientEvents'
     | 'listSiteAccounts'
     | 'listSiteAudit'
+    | 'getActivationFunnel'
     | 'provisionClientOwner'
     | 'renameClient'
     | 'setClientCeilings'
@@ -270,6 +273,21 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
 
       res.setHeader('Cache-Control', 'no-store')
       sendResult(res, result, (response, page) => sendJson(response, toSiteAccountPageDto(page)))
+    }),
+  )
+
+  /** The activation funnel: counts over a period, no row, no name, no address. */
+  router.get(
+    '/activation',
+    asyncHandler(async (req, res) => {
+      const query = siteActivationQuery.parse(req.query)
+
+      const result = await usecases.getActivationFunnel(
+        query.period === undefined ? {} : { period: query.period },
+      )
+
+      res.setHeader('Cache-Control', 'no-store')
+      sendResult(res, result, (response, funnel) => sendJson(response, toSiteActivationDto(funnel)))
     }),
   )
 

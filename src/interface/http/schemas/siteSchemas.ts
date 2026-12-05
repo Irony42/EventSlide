@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { CLIENT_LOCALES, DEFAULT_CLIENT_LOCALE } from '../../../domain/clients/clientLocale'
 import { CLIENT_ROLES } from '../../../domain/clients/clientRole'
+import { ACTIVATION_PERIODS } from '../../../domain/site/activationFunnel'
 import { MAX_SITE_PAGE_SIZE } from '../../../application/usecases/site/sitePageLimit'
 import {
   MAX_SIGNUP_PAGE_SIZE,
@@ -100,6 +101,9 @@ export const siteClientsQuery = pageQuery
 export const siteAccountsQuery = pageQuery
 
 export const siteClientEventsQuery = pageQuery
+
+/** `GET /api/site/activation`: the period the funnel is counted over. Absent is the last thirty days. */
+export const siteActivationQuery = z.strictObject({ period: z.enum(ACTIVATION_PERIODS).optional() })
 
 /**
  * `GET /api/site/audit`. `clientId` narrows the log to one client; absent, it is the whole box,

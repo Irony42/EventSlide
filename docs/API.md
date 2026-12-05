@@ -264,6 +264,7 @@ once before a session of writes. The reads ask for none. A state-changing reques
 | `GET /api/site/clients`                               | every client with its ceilings and what it uses            |    —    | —                                                        |
 | `GET /api/site/clients/:clientId/events`              | one client's events as shapes and sizes                    |    —    | —                                                        |
 | `GET /api/site/accounts`                              | every account, by address                                  |    —    | —                                                        |
+| `GET /api/site/activation`                            | the activation funnel: counts over a period                |    —    | —                                                        |
 | `GET /api/site/audit`                                 | the audit log                                              |    —    | —                                                        |
 | `GET /api/site/client-defaults`                       | the ceilings a new client starts with                      |    —    | —                                                        |
 | `POST /api/site/clients`                              | open a client and invite its owner                         |   yes   | `client.created`, `invitation.issued`                    |
@@ -371,6 +372,30 @@ a client that does not exist, which is **not** a client with no event (an empty 
 terms of use: the version (`LEGAL_TERMS_VERSION` as it was) and the instant of the account's latest acceptance, both
 `null` when none is on record. They are kept as long as the account lives, unlike the audit line, and go with it when it
 is deleted, or cut (spec 40). `wall.remoteChanged` (spec 40) is the same kind: public, no data, published only when the remote control's state really changed (an order that changes nothing sends nothing, and a photograph leaving `published` or an event leaving `live` ends the state with one).
+
+#### `GET /api/site/activation`
+
+`?period=30d|90d|all` (absent is `30d`; any other value or key is **400**). **200**, `Cache-Control: no-store`
+
+```json
+{
+  "period": "30d",
+  "since": "2026-11-05T12:00:00.000Z",
+  "asOf": "2026-12-05T12:00:00.000Z",
+  "finishedMinPhotos": 10,
+  "accounts": { "created": 12, "withEvent": 7 },
+  "events": { "created": 9, "withGuestPhoto": 5, "finished": 3, "shared": 1 }
+}
+```
+
+**Counts only, from what the database already holds** (no tracking, no new column): no id, name or address is in the
+answer. `since` is `null` for `all`. The operator's own accounts and the events they own are in no count. Each count is
+a subset of the one before it **within its block**; the two blocks count different things and are not compared.
+Accounts (cohort: `users.created_at >= since`): `created` = accounts that own a client (`client_members.role = 'owner'`);
+`withEvent` = of those, owning at least one event. Events (cohort: `events.created_at >= since`): `created` = all of
+them; `withGuestPhoto` = at least one photograph or clip sent by a guest, the rehearsal's (`is_test`) and the ones an
+operator took down excluded; `finished` = at least `finishedMinPhotos` of them (`FINISHED_MIN_PHOTOS`, the threshold
+of spec 43); `shared` = finished, and with a shared-gallery link (revoked or expired included) or a sealed ZIP archive.
 
 #### `GET /api/site/audit`
 
