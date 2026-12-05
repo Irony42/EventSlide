@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 export interface WallShortcuts {
   readonly onTogglePause: () => void
@@ -52,7 +52,11 @@ const ignores = (target: EventTarget | null): boolean => {
 export const useWallKeyboard = (shortcuts: WallShortcuts): void => {
   const shortcutsRef = useRef(shortcuts)
 
-  useEffect(() => {
+  // A layout effect, not a passive one: the handlers must be the ones of the commit the room is
+  // looking at. A passive effect runs after the paint, and a key pressed in between ran the
+  // handlers of the previous render: `Q` swallowed because the render that drew the invitation had
+  // not yet told the key that the invitation existed (CI, webkit-mobile, wall-portrait-fit).
+  useLayoutEffect(() => {
     shortcutsRef.current = shortcuts
   }, [shortcuts])
 

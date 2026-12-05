@@ -1,6 +1,7 @@
 import { deleteOutboxDb, outboxHoldsPhotos } from './indexedDbOutbox'
 import { ownCacheNames } from '../pwa/appShell'
 import { resolveOfflineQueue } from './killSwitch'
+import { shareLoadedLocales } from '../pwa/shareLoadedLocales'
 import { KILL_MESSAGE, OUTBOX_SYNC_TAG, PUSH_ONLY_MESSAGE, QUEUE_ON_MESSAGE } from './names'
 
 /**
@@ -44,6 +45,8 @@ export const registerUploadWorker = async (url = '/sw.js'): Promise<boolean> => 
     const registration = await navigator.serviceWorker.register(url, { scope: '/' })
     // A worker that was put in push-only mode serves again now that the queue is on.
     postWhenActive(registration, { type: QUEUE_ON_MESSAGE })
+    // The table the page loaded before this worker controlled it is kept once it does.
+    shareLoadedLocales()
     return true
   } catch (cause) {
     // Warned rather than swallowed: a registration failing in production is worth
