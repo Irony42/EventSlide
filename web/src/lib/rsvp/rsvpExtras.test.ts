@@ -13,7 +13,7 @@ import { applyInput, mergeInputs, previewPage } from './rsvpSettings'
 import { recapLines } from './rsvpTexts'
 import { fr } from '../i18n/fr'
 import { SUPPORTED_LOCALES } from '../i18n/locale'
-import { TRANSLATIONS } from '../i18n/translations'
+import { TRANSLATIONS } from '../i18n/testing/allTables'
 
 const FORM = {
   ...aGuestRsvpPage().form,

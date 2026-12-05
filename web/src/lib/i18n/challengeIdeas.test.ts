@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SUPPORTED_LOCALES } from './locale'
-import { TRANSLATIONS } from './translations'
+import { TRANSLATIONS } from './testing/allTables'
 
 /**
  * The ready-made challenge texts a host may take (spec 18). Once launched they are a challenge's

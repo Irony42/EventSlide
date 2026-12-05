@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { SupportCard } from './SupportCard'
 import { fr } from '../../../lib/i18n/fr'
 import { SUPPORTED_LOCALES } from '../../../lib/i18n/locale'
-import { TRANSLATIONS } from '../../../lib/i18n/translations'
+import { TRANSLATIONS } from '../../../lib/i18n/testing/allTables'
 import { renderWithProviders } from '../../../testing/renderWithProviders'
 
 /**

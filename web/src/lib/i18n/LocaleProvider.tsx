@@ -1,19 +1,21 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { announceLocaleContext } from './deferredLocale'
 import { DEFAULT_LOCALE, type Locale } from './locale'
 import { localeContext, type LocaleState } from './localeContext'
 import { detectLocale, storeLocale } from './localePreference'
-import { translationsFor } from './translations'
+import { isLocaleLoaded, loadLocale, translationsFor } from './localeTables'
+import { useLocaleStatus } from './useLocaleStatus'
 import type { ReactNode } from 'react'
 
 export interface LocaleProviderProps {
   /**
    * Starts in this language instead of detecting one.
    *
-   * For tests, which must not depend on the machine's browser settings, and for nothing
-   * in the running app: `main.tsx` passes nothing, so the app detects. It is the
-   * *initial* value and not a controlled prop — the picker still works underneath it,
-   * which is what lets a component test drive a language change.
+   * For tests, which must not depend on the machine's browser settings, and for `main.tsx`,
+   * which passes what `startLocale` detected **and loaded**. Left out, the provider detects, and
+   * renders nothing until that language's table is in memory. It is the *initial* value and
+   * not a controlled prop — the picker still works underneath it, which is what lets a
+   * component test drive a language change.
    */
   readonly initialLocale?: Locale
   readonly children: ReactNode
@@ -39,17 +41,42 @@ export interface LocaleProviderProps {
 export function LocaleProvider({ initialLocale, children }: LocaleProviderProps) {
   const [locale, setLocaleState] = useState<Locale>(() => initialLocale ?? detectLocale())
 
+  // The latest language asked for, so a slow table that arrives after a later choice is dropped.
+  const asked = useRef(locale)
+
+  /**
+   * Changes the language **when its table is here**: the screen stays in the current language
+   * until then and changes in one step, never through French. A table that cannot be fetched
+   * leaves the language as it was and the choice unstored, so the picker can be used again.
+   */
   const setLocale = useCallback((next: Locale) => {
-    setLocaleState(next)
-    storeLocale(next)
+    asked.current = next
+    const apply = () => {
+      if (asked.current !== next) return
+      setLocaleState(next)
+      storeLocale(next)
+    }
+    if (isLocaleLoaded(next)) apply()
+    else loadLocale(next).then(apply, () => {})
   }, [])
 
+  // The first render's own table is in memory (`startLocale.ts`); this only holds for a caller
+  // that starts in a language nobody loaded, which renders nothing rather than French.
+  const status = useLocaleStatus(locale)
+
   const value = useMemo<LocaleState>(
+    // `status` is a dependency because the table is read from memory: when a request lands the
+    // language has not changed but the table has.
     () => ({ locale, text: translationsFor(locale), setLocale }),
-    [locale, setLocale],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [locale, setLocale, status],
   )
 
-  return <localeContext.Provider value={value}>{children}</localeContext.Provider>
+  return (
+    <localeContext.Provider value={value}>
+      {status === 'loading' ? null : children}
+    </localeContext.Provider>
+  )
 }
 
 export interface LocaleOverrideProps {
@@ -74,12 +101,20 @@ export interface LocaleOverrideProps {
  * here does nothing instead of throwing on a projector.
  */
 export function LocaleOverride({ locale, children }: LocaleOverrideProps) {
+  const status = useLocaleStatus(locale)
   const value = useMemo<LocaleState>(
+    // `status` is a dependency because the table is read from memory: when the request lands the
+    // language has not changed but the table has.
     () => ({ locale, text: translationsFor(locale), setLocale: () => {} }),
-    [locale],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [locale, status],
   )
 
-  return <localeContext.Provider value={value}>{children}</localeContext.Provider>
+  return (
+    <localeContext.Provider value={value}>
+      {status === 'loading' ? null : children}
+    </localeContext.Provider>
+  )
 }
 
 export interface DeferredLocaleProps {
@@ -104,10 +139,39 @@ export interface DeferredLocaleProps {
  */
 export function DeferredLocale({ fallback = DEFAULT_LOCALE, children }: DeferredLocaleProps) {
   const [announced, setAnnounced] = useState<Locale | null>(null)
+  const [waiting, setWaiting] = useState(false)
+  const latest = useRef<Locale | null>(null)
+
+  /**
+   * Takes the announced language **once its table is here**; until then the surface stays in the
+   * fallback and is hidden (below), so the room never reads French on a wall set to Italian.
+   * A table that cannot be fetched is taken anyway: `translationsFor` then answers French, which
+   * is a wall in the wrong language but a wall.
+   */
+  const announce = useCallback((next: Locale | null) => {
+    latest.current = next
+    if (next === null || isLocaleLoaded(next)) {
+      setWaiting(false)
+      setAnnounced(next)
+      return
+    }
+    setWaiting(true)
+    const settle = () => {
+      if (latest.current !== next) return
+      setAnnounced(next)
+      setWaiting(false)
+    }
+    loadLocale(next).then(settle, settle)
+  }, [])
 
   return (
-    <announceLocaleContext.Provider value={setAnnounced}>
-      <LocaleOverride locale={announced ?? fallback}>{children}</LocaleOverride>
+    <announceLocaleContext.Provider value={announce}>
+      {/* `display: contents` keeps the wrapper out of the layout, and `visibility` is inherited
+          through it: the children stay mounted (their data fetch and their announcement are
+          what this waits for) without being seen in the wrong language. */}
+      <div style={{ display: 'contents', visibility: waiting ? 'hidden' : 'visible' }}>
+        <LocaleOverride locale={announced ?? fallback}>{children}</LocaleOverride>
+      </div>
     </announceLocaleContext.Provider>
   )
 }

@@ -5,7 +5,7 @@ import { AppRoutes } from './router'
 import { de } from '../lib/i18n/de'
 import { fr } from '../lib/i18n/fr'
 import { SUPPORTED_LOCALES, type Locale } from '../lib/i18n/locale'
-import { TRANSLATIONS } from '../lib/i18n/translations'
+import { TRANSLATIONS } from '../lib/i18n/testing/allTables'
 import {
   anAbout,
   aPrivacyNoticeState,
