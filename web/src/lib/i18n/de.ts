@@ -2858,6 +2858,56 @@ export const de: UiText = {
       eventsShared: 'Davon Album geteilt oder exportiert',
       note: 'Ihr eigenes Konto, dessen Veranstaltungen, Probefotos und entfernte Fotos zählen nicht mit. Die beiden Tabellen zählen Verschiedenes, vergleichen Sie ihre Zeilen daher nicht miteinander.',
     },
+    /** The operator's diagnostic: which optional capability works (states only, GET /api/site/diagnostic). */
+    diagnostic: {
+      title: 'Diagnose',
+      intro:
+        'Was auf dieser Installation funktioniert und was fehlt. Es wird nichts nach außen gesendet und kein geheimer Wert angezeigt.',
+      stateOk: 'In Ordnung',
+      stateMissing: 'Fehlt',
+      stateOff: 'Aus',
+      checks: {
+        ffmpeg: {
+          label: 'ffmpeg',
+          problem:
+            'Ohne ffmpeg gibt es keine Videoclips, keine Sprachnachrichten und keinen Highlight-Film. Installieren Sie ffmpeg oder setzen Sie FFMPEG_PATH (INSTALL.md).',
+        },
+        voice: {
+          label: 'Sprachnachrichten',
+          problem:
+            'Gäste sehen keine Mikrofontaste. Nötig sind ffmpeg und ein GUESTBOOK_VOICE_ENABLED, das nicht false ist (OPERATING.md, „Voice messages“).',
+        },
+        https: {
+          label: 'HTTPS',
+          problem:
+            'Diese Anfrage kam, so wie die App sie sieht, nicht über https an: Sitzung und Mikrofon können scheitern. Betreiben Sie die Seite über https und setzen Sie TRUST_PROXY_HOPS (INSTALL.md).',
+        },
+        publicUrl: {
+          label: 'Öffentliche Adresse',
+          problem:
+            'PUBLIC_URL ist keine https-Adresse, daher stimmen Einladungslinks und QR-Codes nicht. Setzen Sie PUBLIC_URL (INSTALL.md).',
+        },
+        microphone: {
+          label: 'Mikrofon auf den Gästeseiten',
+          problem:
+            'Der Browser verweigert das Mikrofon. Ihr Proxy darf den Header Permissions-Policy nicht überschreiben (OPERATING.md, „Diagnostic“).',
+        },
+        push: {
+          label: 'Push-Benachrichtigungen',
+          problem:
+            'Keine Browser-Benachrichtigung für Gastgeber. Erzeugen Sie Schlüssel mit npm run push:keys und setzen Sie die drei VAPID_*-Variablen (OPERATING.md).',
+        },
+        mail: {
+          label: 'E-Mail',
+          problem:
+            'Keine Einladungs-, Passwort-Zurücksetzen- oder Folge-Mails: der Link muss von Hand kopiert werden. Setzen Sie SMTP_URL und MAIL_FROM (OPERATING.md).',
+        },
+        telegram: {
+          label: 'Telegram-Bot',
+          problem: 'Kein Telegram-Kanal für Gäste. Setzen Sie TELEGRAM_BOT_TOKEN (TELEGRAM.md).',
+        },
+      },
+    },
     menuLink: 'Betreiber-Konsole',
     consoleTitle: 'Betreiber-Konsole',
     consoleIntro:

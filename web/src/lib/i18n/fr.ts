@@ -3502,6 +3502,57 @@ export const fr = {
       eventsShared: 'Dont l’album a été partagé ou exporté',
       note: 'Votre propre compte, ses évènements, les photos de répétition et les photos retirées ne comptent pas. Les deux tableaux comptent des choses différentes : ne comparez pas leurs lignes entre elles.',
     },
+    /** The operator's diagnostic: which optional capability works (states only, GET /api/site/diagnostic). */
+    diagnostic: {
+      title: 'Diagnostic',
+      intro:
+        'Ce qui marche sur cette installation, et ce qui manque. Rien n’est envoyé à l’extérieur et aucune valeur secrète n’est affichée.',
+      stateOk: 'En ordre',
+      stateMissing: 'Manquant',
+      stateOff: 'Désactivé',
+      checks: {
+        ffmpeg: {
+          label: 'ffmpeg',
+          problem:
+            'Sans ffmpeg, pas de vidéos, pas de messages vocaux ni de film des meilleurs moments. Installez ffmpeg ou renseignez FFMPEG_PATH (INSTALL.md).',
+        },
+        voice: {
+          label: 'Messages vocaux',
+          problem:
+            'Les invités n’ont pas de bouton micro. Il faut ffmpeg, et GUESTBOOK_VOICE_ENABLED ne doit pas valoir false (OPERATING.md, « Voice messages »).',
+        },
+        https: {
+          label: 'HTTPS',
+          problem:
+            'Cette requête n’est pas arrivée en https telle que l’application la voit : la session et le micro peuvent échouer. Servez le site en https et réglez TRUST_PROXY_HOPS (INSTALL.md).',
+        },
+        publicUrl: {
+          label: 'Adresse publique',
+          problem:
+            'PUBLIC_URL n’est pas une adresse https : les liens et QR codes d’invitation seront faux. Renseignez PUBLIC_URL (INSTALL.md).',
+        },
+        microphone: {
+          label: 'Micro sur les pages invités',
+          problem:
+            'Le navigateur refusera le micro. Votre proxy ne doit pas remplacer l’en-tête Permissions-Policy (OPERATING.md, « Diagnostic »).',
+        },
+        push: {
+          label: 'Notifications push',
+          problem:
+            'Aucune notification dans le navigateur des hôtes. Générez les clés avec npm run push:keys, puis renseignez les trois variables VAPID_* (OPERATING.md).',
+        },
+        mail: {
+          label: 'E-mail',
+          problem:
+            'Aucune invitation, réinitialisation ni relance par e-mail : le lien est à copier à la main. Renseignez SMTP_URL et MAIL_FROM (OPERATING.md).',
+        },
+        telegram: {
+          label: 'Bot Telegram',
+          problem:
+            'Pas de canal Telegram pour les invités. Renseignez TELEGRAM_BOT_TOKEN (TELEGRAM.md).',
+        },
+      },
+    },
     menuLink: 'Console de l’opérateur',
     consoleTitle: 'Console de l’opérateur',
     consoleIntro:

@@ -43,6 +43,7 @@ describe('the console’s clients', () => {
     expect(screen.getAllByRole('status').map((s) => s.textContent)).toEqual([
       fr.app.loading,
       fr.app.loading,
+      fr.app.loading,
     ])
     expect(screen.queryByRole('table', { name: fr.site.clientsTableLabel })).toBeNull()
   })

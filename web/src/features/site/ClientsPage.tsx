@@ -8,6 +8,7 @@ import { formatBytes, formatDateTime } from '../../lib/format'
 import { useLocale, useTranslations } from '../../lib/i18n/useTranslations'
 import { LoadFailure, Pending } from '../../design-system/components/Async'
 import { ActivationCard } from './components/ActivationCard'
+import { DiagnosticCard } from './components/DiagnosticCard'
 import { InvitationOutcome } from './components/InvitationOutcome'
 import { NewClientForm, type ClientOpened } from './components/NewClientForm'
 import { usePagedList } from '../../lib/usePagedList'
@@ -64,6 +65,8 @@ export function ClientsPage() {
       <p className={styles['hint']}>{t.site.clientsHint}</p>
 
       <ActivationCard />
+
+      <DiagnosticCard />
 
       {creating ? (
         <NewClientForm onOpened={handleOpened} onCancel={() => setCreating(false)} />
