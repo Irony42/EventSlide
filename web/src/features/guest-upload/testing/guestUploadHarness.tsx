@@ -69,5 +69,5 @@ export const readAnswered = async (api: Api): Promise<void> => {
 }
 
 export const pickPhotos = async (...files: readonly File[]): Promise<void> => {
-  await userEvent.upload(screen.getByLabelText(fr.upload.addPhotos), [...files])
+  await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), [...files])
 }

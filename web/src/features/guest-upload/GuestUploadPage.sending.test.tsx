@@ -135,7 +135,6 @@ describe('the caption once a batch has been sent (INV-5)', () => {
   })
 
   const writeCaption = async (text: string): Promise<void> => {
-    await userEvent.click(screen.getByRole('button', { name: fr.upload.captionLabel }))
     await userEvent.type(screen.getByLabelText(/Légende/), text)
   }
 

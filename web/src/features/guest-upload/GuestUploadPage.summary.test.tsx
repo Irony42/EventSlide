@@ -60,7 +60,7 @@ const render = (api: Api) => {
 
 const sendPhotos = async (count: number): Promise<void> => {
   const files = Array.from({ length: count }, (_unused, index) => aPhotoFile(`p${index}.jpg`))
-  await userEvent.upload(screen.getByLabelText(fr.upload.addPhotos), files)
+  await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), files)
   await userEvent.click(screen.getByRole('button', { name: /Envoyer/ }))
 }
 
@@ -192,7 +192,10 @@ describe('GuestUploadPage: after a batch has arrived', () => {
     await viewMine()
     expect(screen.getByTestId('upload-item-0')).not.toBeVisible()
 
-    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotos), aPhotoFile('suite.jpg'))
+    await userEvent.upload(
+      screen.getByLabelText(fr.upload.addPhotosOrClips),
+      aPhotoFile('suite.jpg'),
+    )
 
     // The last batch's line is gone, the new photo is a row to be sent.
     expect(screen.queryByText(fr.upload.queueDone(2, 0))).toBeNull()

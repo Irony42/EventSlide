@@ -12,7 +12,8 @@ import { RootGroundHue } from '../../design-system/useRootGroundHue'
 import { leaveGuestEvent, readGuestSession } from '../../lib/guestSession'
 import { useTranslations } from '../../lib/i18n/useTranslations'
 import { cx } from '../../design-system/classNames'
-import { ComposerOptions } from './components/ComposerOptions'
+import { CaptionSendRow } from './components/CaptionSendRow'
+import { ClipComposer } from './components/ClipComposer'
 import { InstallCard } from './components/InstallCard'
 import { ChallengeBand } from './components/ChallengeBand'
 import { ParticipateBox } from './components/ParticipateBox'
@@ -33,6 +34,7 @@ import { OfflineNotice } from './components/OfflineNotice'
 import { PhotoPicker } from './components/PhotoPicker'
 import { PrivacyNoticeCard, PrivacyNoticeDialog } from './components/PrivacyNotice'
 import { UploadQueue } from './components/UploadQueue'
+import { sendPlan } from './sendLabel'
 import type { useEraseEverything } from './hooks/useEraseEverything'
 import type { PrivacyNoticeState, PublicEventDto } from '../../lib/api/dto'
 import { useUploadScreen } from './hooks/useUploadScreen'
@@ -187,7 +189,9 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
     setParticipate,
     caption,
     setCaption,
-    captionSpent,
+    sendClip,
+    pick,
+    pickNote,
     highlighted,
   } = useUploadScreen({ slug, event, privacyNotice })
   // Before the signed-out branch: the erased guest is signed out too, and the sentence for that
@@ -213,10 +217,28 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
     // The next batch starts checked again.
     setParticipate(true)
   }
-  // Above "Envoyer", where the thumb is: only with a challenge running, a photo chosen and no
-  // video in hand (a video does not answer a challenge). The same node in the pane and the bar.
+  /** What the pane's send button sends: the queue's photos, the clip in hand, or both, with one caption. */
+  const plan = sendPlan(
+    {
+      photos: queue.sendableCount,
+      clip: {
+        chosen: clip.file !== null,
+        stage: clip.stage,
+        retryable: clip.retryable,
+        trimmed: clip.trim !== null,
+      },
+    },
+    t,
+  )
+  const sendAll = () => {
+    if (plan.sendsPhotos) sendBatch()
+    if (plan.sendsClip) sendClip(trimmedCaption.length === 0 ? null : trimmedCaption)
+  }
+  // Above "Envoyer", where the thumb is: only with a challenge running and a photo chosen. A video
+  // does not answer a challenge, but photographs that leave with one still do, so the box stays
+  // whenever there are photographs to send. The same node in the pane and the bar.
   const participateBox =
-    missions.challenge === null || queue.sendableCount === 0 || clip.stage !== 'idle' ? null : (
+    missions.challenge === null || queue.sendableCount === 0 ? null : (
       <ParticipateBox
         challenge={missions.challenge}
         offsetMs={missions.offsetMs}
@@ -639,17 +661,44 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
                 selected={missions.selected}
                 onToggle={missions.toggle}
               />
+              {/* The chosen video, before the pickers that chose it: its trimmer and its stages are
+                what the guest acts on next. Outside the roll's branch, so a video on its way stays on
+                screen when the last pose of a disposable camera is used. Nothing while none is chosen. */}
+              {event.allowClips ? (
+                <ClipComposer
+                  clip={clip}
+                  limits={{ maxBytes: event.maxClipBytes, maxSeconds: event.maxClipSeconds }}
+                />
+              ) : null}
               {roll.empty ? (
                 /* The roll is used up (spec 23): the picker leaves, what was sent stays listed above. */
                 <Notice tone="neutral" variant="boxed" role="status">
                   <strong>{t.reveal.rollEmpty}</strong>
                 </Notice>
               ) : (
-                <PhotoPicker
-                  onPick={(files) => roll.pick(files, missions.selected)}
-                  libraryRef={libraryInput}
-                  cameraFirst={mine.reveal?.enabled === true}
-                />
+                <>
+                  <PhotoPicker
+                    onPick={pick}
+                    libraryRef={libraryInput}
+                    cameraFirst={mine.reveal?.enabled === true}
+                    acceptsClips={event.allowClips}
+                  />
+                  {/* What a guest should know before filming: the length, and that the wall plays it
+                      without sound. The rest of the rule comes with the video, which says it again,
+                      so the line leaves while one is chosen. */}
+                  {event.allowClips && clip.file === null ? (
+                    <p className={styles['clipLimit']}>
+                      {t.upload.clipLimitLine(event.maxClipSeconds)}
+                    </p>
+                  ) : null}
+                  {pickNote === null ? null : (
+                    <Notice tone="warning" variant="inline" role="status">
+                      {pickNote === 'oneClipOnly'
+                        ? t.upload.pickOneClipOnly
+                        : t.upload.pickClipStillSending}
+                    </Notice>
+                  )}
+                </>
               )}
               {/* The pick was cut to the poses left: said, while that batch still waits to be sent. */}
               {roll.keptNote === null || queue.sendableCount === 0 ? null : (
@@ -657,22 +706,30 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
                   {t.reveal.rollKept(roll.keptNote)}
                 </Notice>
               )}
-              {/* The caption and the video, as labelled buttons that unfold in place: shown in full
-                they took half of a phone before a photo was chosen. The host's settings, from the
-                event the join step returned, decide which exist at all. */}
-              <ComposerOptions
-                captions={event.allowCaptions}
-                caption={caption}
-                onCaptionChange={setCaption}
-                captionSpent={captionSpent}
-                clips={event.allowClips && !roll.empty}
-                clip={clip}
-                limits={{ maxBytes: event.maxClipBytes, maxSeconds: event.maxClipSeconds }}
-              />
               {participateBox}
-              {/* A video in hand has its own "Envoyer la vidéo": a second, greyed "Envoyer" beside it
-                  would be a guess about which one does what. Photos chosen as well bring this one back. */}
-              {queue.items.length === 0 && clip.stage !== 'idle' ? null : (
+              {/* The caption beside the send button, as in a messaging app: the empty field asks
+                its question, the seal sends the photos and the video with whatever was written.
+                Without captions (the host's setting) the full-width seal button stays. */}
+              {event.allowCaptions ? (
+                <CaptionSendRow
+                  ref={sendButton}
+                  caption={caption}
+                  onCaptionChange={setCaption}
+                  placeholder={
+                    // A caption goes with what the next press sends: once the video has left, it
+                    // goes with the next photographs.
+                    plan.sendsClip && !plan.sendsPhotos
+                      ? t.upload.captionPlaceholderClip
+                      : t.upload.captionPlaceholder
+                  }
+                  label={plan.label}
+                  count={plan.count}
+                  disabled={plan.count === 0}
+                  loading={queue.sending}
+                  progress={queue.sendProgress ?? undefined}
+                  onSend={sendAll}
+                />
+              ) : (
                 <Button
                   ref={sendButton}
                   variant="seal"
@@ -681,12 +738,10 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
                   icon={<Icon name="send" />}
                   loading={queue.sending}
                   progress={queue.sendProgress ?? undefined}
-                  disabled={queue.sendableCount === 0}
-                  onClick={sendBatch}
+                  disabled={plan.count === 0}
+                  onClick={sendAll}
                 >
-                  {queue.sendableCount === 0
-                    ? t.upload.send
-                    : t.upload.sendCount(queue.sendableCount)}
+                  {plan.label}
                 </Button>
               )}
               {/*

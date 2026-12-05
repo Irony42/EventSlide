@@ -36,21 +36,76 @@ describe('sending a video', () => {
     havingJoined({ allowClips: false })
     renderUpload(fakeApi())
 
-    expect(screen.queryByLabelText(fr.upload.addClip)).toBeNull()
-    expect(screen.queryByRole('button', { name: fr.upload.clipSection })).toBeNull()
+    // The pickers take photographs only, and say so.
+    expect(screen.getByLabelText(fr.upload.addPhotos)).toHaveAttribute('accept', 'image/*')
+    expect(screen.queryByLabelText(fr.upload.addPhotosOrClips)).toBeNull()
+    expect(screen.queryByText(fr.upload.clipLimitLine(15))).toBeNull()
   })
 
-  it('offers video as a button that unfolds the pickers, not as two pickers always on screen', async () => {
+  it('takes a video through the photo pickers, with no "Vidéo" button to unfold first', async () => {
     havingJoined({ allowClips: true })
     renderUpload(fakeApi())
 
-    expect(screen.getByRole('button', { name: fr.upload.clipSection })).toBeVisible()
-    // The input is transparent over its label, so what is on screen is the label's words.
-    expect(screen.getByText(fr.upload.addClip)).not.toBeVisible()
+    expect(screen.getByLabelText(fr.upload.addPhotosOrClips)).toHaveAttribute(
+      'accept',
+      'image/*,video/*',
+    )
+    expect(screen.getByLabelText(fr.upload.takePhotoOrClip)).toHaveAttribute(
+      'accept',
+      'image/*,video/*',
+    )
+    expect(screen.queryByRole('button', { name: fr.upload.clipSection })).toBeNull()
 
-    await userEvent.click(screen.getByRole('button', { name: fr.upload.clipSection }))
+    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), aClipFile())
 
-    expect(screen.getByText(fr.upload.addClip)).toBeVisible()
+    // The video takes its own place, not a row of the photo queue.
+    expect(screen.getByRole('region', { name: fr.upload.clipSection })).toBeVisible()
+    expect(screen.getByText(fr.upload.clipChosen)).toBeVisible()
+  })
+
+  it('sorts one pick: the photographs to the queue, the video to its own place', async () => {
+    havingJoined({ allowClips: true })
+    renderUpload(fakeApi())
+
+    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), [
+      aPhotoFile('confettis.jpg'),
+      aClipFile(),
+      aPhotoFile('gateau.jpg'),
+    ])
+
+    expect(screen.getByTestId('clip-state')).toHaveAttribute('data-stage', 'ready')
+    expect(screen.getByRole('button', { name: fr.upload.sendWithClip(2) })).toBeEnabled()
+  })
+
+  it('keeps the first video of a pick and says it sends one at a time', async () => {
+    havingJoined({ allowClips: true })
+    renderUpload(fakeApi())
+
+    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), [
+      aClipFile('premiere-danse.mp4'),
+      aClipFile('discours.mp4'),
+    ])
+
+    expect(screen.getByText('premiere-danse.mp4')).toBeVisible()
+    expect(screen.queryByText('discours.mp4')).toBeNull()
+    expect(screen.getByText(fr.upload.pickOneClipOnly)).toBeVisible()
+  })
+
+  it('never replaces a video that is on its way, which choosing another would cancel', async () => {
+    havingJoined({ allowClips: true })
+    const api = fakeApi({ uploadClip: vi.fn(() => new Promise<never>(() => {})) })
+    renderUpload(api)
+
+    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), aClipFile())
+    await userEvent.click(screen.getByRole('button', { name: fr.upload.clipSend }))
+    await userEvent.upload(
+      screen.getByLabelText(fr.upload.addPhotosOrClips),
+      aClipFile('discours.mp4'),
+    )
+
+    expect(screen.getByText(fr.upload.pickClipStillSending)).toBeVisible()
+    expect(screen.getByText('premiere-danse.mp4')).toBeVisible()
+    expect(screen.getByRole('button', { name: fr.upload.clipCancel })).toBeVisible()
   })
 
   it('lets the guest watch back the video they sent, and says how long it is', async () => {
@@ -75,38 +130,66 @@ describe('sending a video', () => {
     expect(screen.getByText(fr.moderation.videoLength(8))).toBeVisible()
   })
 
-  it('says what the limits are before the picker is opened', async () => {
+  it('says the length and the muted wall before the picker is opened, and the rest with the video', async () => {
     havingJoined({ allowClips: true, maxClipBytes: 80_000_000, maxClipSeconds: 15 })
     renderUpload(fakeApi())
 
-    // Unfolding the section is what brings the numbers on screen, and the guest does that
-    // before the picker, so they are read before anything is chosen.
     // The numbers come from the event, not from this bundle: a guest who reads them
     // films a shorter sequence instead of losing four minutes to a refusal.
-    await userEvent.click(screen.getByRole('button', { name: fr.upload.clipSection }))
+    expect(screen.getByText(fr.upload.clipLimitLine(15))).toBeVisible()
+
+    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), aClipFile())
     expect(screen.getByText(fr.upload.clipHint(15, 80))).toBeVisible()
+    // Said once: the video's own hint repeats the length, so the line under the pickers leaves.
+    expect(screen.queryByText(fr.upload.clipLimitLine(15))).toBeNull()
   })
 
-  it('offers one "Envoyer" once a video is chosen: the video has its own, and a greyed second one is a guess', async () => {
+  it('sends a chosen video with the pane’s one button, which says so', async () => {
     havingJoined({ allowClips: true })
     renderUpload(fakeApi())
 
-    await userEvent.click(screen.getByRole('button', { name: fr.upload.clipSection }))
-    await userEvent.upload(screen.getByLabelText(fr.upload.addClip), aClipFile())
+    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), aClipFile())
 
-    expect(screen.getByRole('button', { name: fr.upload.clipSend })).toBeVisible()
+    expect(screen.getByRole('button', { name: fr.upload.clipSend })).toBeEnabled()
     expect(screen.queryByRole('button', { name: fr.upload.send })).toBeNull()
   })
 
-  it('brings the photos’ "Envoyer" back when photographs are chosen next to the video', async () => {
-    havingJoined({ allowClips: true })
-    renderUpload(fakeApi())
+  it('sends the photographs and the video with one press, and the same caption', async () => {
+    havingJoined({ allowClips: true, allowCaptions: true })
+    const api = fakeApi({
+      uploadPhotos: vi.fn(async () => accepted('photo-1')),
+      uploadClip: vi.fn(async () => aClipJob({ status: 'done' })),
+    })
+    renderUpload(api)
 
-    await userEvent.click(screen.getByRole('button', { name: fr.upload.clipSection }))
-    await userEvent.upload(screen.getByLabelText(fr.upload.addClip), aClipFile())
+    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), aClipFile())
     await pickPhotos(aPhotoFile('confettis.jpg'))
+    await userEvent.type(screen.getByLabelText(fr.upload.captionLabel), 'Le premier slow')
+    await userEvent.click(screen.getByRole('button', { name: fr.upload.sendWithClip(1) }))
 
-    expect(screen.getByRole('button', { name: fr.upload.sendCount(1) })).toBeVisible()
+    await waitFor(() =>
+      expect(api.uploadClip).toHaveBeenCalledWith(
+        SLUG,
+        expect.objectContaining({ caption: 'Le premier slow' }),
+      ),
+    )
+    await waitFor(() => expect(api.uploadPhotos).toHaveBeenCalled())
+  })
+
+  it('empties the caption once the captioned video has arrived', async () => {
+    havingJoined({ allowClips: true, allowCaptions: true })
+    renderUpload(fakeApi({ uploadClip: vi.fn(async () => aClipJob({ status: 'done' })) }))
+
+    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), aClipFile())
+    const field = screen.getByLabelText(fr.upload.captionLabel)
+    // The field asks about what the next press sends: the video alone here.
+    expect(field).toHaveAttribute('placeholder', fr.upload.captionPlaceholderClip)
+    await userEvent.type(field, 'La première danse')
+    await userEvent.click(screen.getByRole('button', { name: fr.upload.clipSend }))
+
+    await waitFor(() => expect(field).toHaveValue(''))
+    // The video has left: the next caption goes with the next photographs.
+    expect(field).toHaveAttribute('placeholder', fr.upload.captionPlaceholder)
   })
 
   it('sends the trimmed caption the guest wrote along with the video', async () => {
@@ -115,9 +198,8 @@ describe('sending a video', () => {
     const api = fakeApi({ uploadClip: vi.fn(async () => aClipJob({ status: 'done' })) })
     renderUpload(api)
 
-    await userEvent.click(screen.getByRole('button', { name: fr.upload.captionLabel }))
-    await userEvent.type(screen.getByLabelText(/Légende/), '  La première danse  ')
-    await userEvent.upload(screen.getByLabelText(fr.upload.addClip), aClipFile())
+    await userEvent.type(screen.getByLabelText(fr.upload.captionLabel), '  La première danse  ')
+    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), aClipFile())
     await userEvent.click(screen.getByRole('button', { name: fr.upload.clipSend }))
 
     await waitFor(() =>
@@ -134,7 +216,7 @@ describe('sending a video', () => {
     renderUpload(api)
 
     await userEvent.upload(
-      screen.getByLabelText(fr.upload.addClip),
+      screen.getByLabelText(fr.upload.addPhotosOrClips),
       aClipFile('longue.mp4', 90_000_000),
     )
 
@@ -158,7 +240,7 @@ describe('sending a video', () => {
     })
     renderUpload(api)
 
-    await userEvent.upload(screen.getByLabelText(fr.upload.addClip), aClipFile())
+    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), aClipFile())
     await userEvent.click(screen.getByRole('button', { name: fr.upload.clipSend }))
 
     // Backpressure is a wait, not an error the guest caused — and it carries the server's
@@ -175,7 +257,7 @@ describe('sending a video', () => {
     renderUpload(fakeApi())
 
     await userEvent.upload(
-      screen.getByLabelText(fr.upload.addClip),
+      screen.getByLabelText(fr.upload.addPhotosOrClips),
       aClipFile('longue.mp4', 90_000_000),
     )
 
@@ -193,7 +275,7 @@ describe('sending a video', () => {
       }),
     )
 
-    await userEvent.upload(screen.getByLabelText(fr.upload.addClip), aClipFile())
+    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), aClipFile())
     await userEvent.click(screen.getByRole('button', { name: fr.upload.clipSend }))
 
     const wait = await screen.findByText(fr.upload.clipQueueFullRetry(30))
@@ -209,7 +291,7 @@ describe('sending a video', () => {
     })
     renderUpload(api)
 
-    await userEvent.upload(screen.getByLabelText(fr.upload.addClip), aClipFile())
+    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), aClipFile())
     await userEvent.click(screen.getByRole('button', { name: fr.upload.clipSend }))
 
     // The window between the upload and the photo is real, and a guest who cannot tell
@@ -230,7 +312,7 @@ describe('sending a video', () => {
     })
     renderUpload(api)
 
-    await userEvent.upload(screen.getByLabelText(fr.upload.addClip), aClipFile())
+    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), aClipFile())
     await userEvent.click(screen.getByRole('button', { name: fr.upload.clipSend }))
 
     expect(await screen.findByText(fr.upload.clipAlreadySent)).toBeVisible()
@@ -242,7 +324,7 @@ describe('sending a video', () => {
     const api = fakeApi({ uploadClip: vi.fn(() => new Promise<never>(() => {})) })
     renderUpload(api)
 
-    await userEvent.upload(screen.getByLabelText(fr.upload.addClip), aClipFile())
+    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), aClipFile())
     await userEvent.click(screen.getByRole('button', { name: fr.upload.clipSend }))
 
     // The `XMLHttpRequest` is aborted and the box never sees the file.
@@ -254,7 +336,7 @@ describe('sending a video', () => {
     const api = fakeApi({ uploadClip: vi.fn(() => Promise.reject(ApiError.network())) })
     renderUpload(api)
 
-    await userEvent.upload(screen.getByLabelText(fr.upload.addClip), aClipFile())
+    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), aClipFile())
     await userEvent.click(screen.getByRole('button', { name: fr.upload.clipSend }))
 
     // A phone holding eighty megabytes it can never drain is a phone that never sends

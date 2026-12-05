@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, joinAsGuest, test } from '../fixtures/app'
 import { passPrivacyNotice } from '../fixtures/guest'
-import { aPhoto } from '../fixtures/media'
+import { aClip, aPhoto } from '../fixtures/media'
 import { sessionOn, succeeded } from '../fixtures/session'
 import { SUITE_LOCALE } from '../fixtures/suiteLocale'
 import { fr } from '../../../web/src/lib/i18n/fr'
@@ -239,21 +239,25 @@ test('picking the photos that make a pinned pane too tall does not take the send
  *
  * Captions and video are both on by default in an event's settings, and each used to be shown in
  * full: the empty pane was 61 to 83% of a phone (82% of an iPhone SE), so it was never pinned on a
- * small one and a guest had to scroll to reach `Envoyer`. Both are labelled buttons now, folded
- * until pressed, and the pane holds to about two fifths of the screen. The share is a ceiling
- * rather than a layout: a restyle that stays under it moves nothing here, and a control put back
- * in full fails it.
+ * small one and a guest had to scroll to reach `Envoyer`. Now the video goes through the photo
+ * pickers, and the caption is a field beside a round send button, its rule drawn only once the
+ * guest writes: the pane holds to about two fifths of the screen. The share is a ceiling rather
+ * than a layout: a restyle that stays under it moves nothing here, and a control put back in full
+ * fails it.
  */
 const EMPTY_PANES: readonly { readonly phone: Phone; readonly most: number }[] = [
-  { phone: PHONES[0] as Phone, most: 0.4 },
-  // 0.42 held on Windows fonts (41.0%); CI's Linux fonts set the same pane at 44.4%. Still half of
-  // main's 85%, so a control put back in full still fails it.
+  // 0.4 held while the caption was a button to press; the field shown in full (asked for 04/12, so
+  // a guest writes without a press first) sets it at 41.1% on Windows fonts, and CI's Linux fonts
+  // set panes about three points taller, as the next line says.
+  { phone: PHONES[0] as Phone, most: 0.46 },
+  // 0.42 held on Windows fonts (41.0%); CI's Linux fonts set the same pane at 44.4%. Still well
+  // under main's 85%, so a control put back in full still fails it.
   { phone: PHONES[1] as Phone, most: 0.46 },
 ]
 
 for (const ambiance of ['eventslide', 'guinguette', 'cabaret'] as const)
   for (const { phone, most } of EMPTY_PANES) {
-    test(`${phone.name}, ${ambiance}: the empty pane takes at most ${most * 100}% of the screen, pinned, with the caption and video buttons on it`, async ({
+    test(`${phone.name}, ${ambiance}: the empty pane takes at most ${most * 100}% of the screen, pinned, with the caption field and the send button on it`, async ({
       app,
       browser,
     }, testInfo) => {
@@ -277,16 +281,15 @@ for (const ambiance of ['eventslide', 'guinguette', 'cabaret'] as const)
       // wait for it, as the one-photo check below does, rather than read it the same instant.
       await expect.poll(async () => (await pinnedShare(pane)).sticky).toBe(true)
 
-      // Nothing is hidden for the sake of it: the two options are words on the screen, in the
-      // pane, without a scroll and without a menu.
-      const caption = page.getByRole('button', { name: fr.upload.captionLabel, exact: true })
-      const clip = page.getByRole('button', { name: fr.upload.clipSection, exact: true })
+      // Nothing is hidden for the sake of it: the caption is a field on the screen, in the pane,
+      // without a scroll and without a button to press first, and the pickers say they take video.
+      const caption = page.getByLabel(fr.upload.captionLabel)
       await expect(caption).toBeInViewport()
-      await expect(clip).toBeInViewport()
+      await expect(caption).toHaveAttribute('placeholder', fr.upload.captionPlaceholder)
       await expect(page.getByRole('button', { name: /^Envoyer/i })).toBeInViewport()
+      await expect(page.getByText(fr.upload.clipLimitLine(15))).toBeInViewport()
       await expect(page.getByTestId('photo-input')).toBeAttached()
       expect(await reachable(caption), 'Légende').toBe(true)
-      expect(await reachable(clip), 'Vidéo').toBe(true)
 
       // And one photo picked still leaves it a pinned pane, under the share the hook allows.
       await page.getByTestId('photo-input').setInputFiles(await aPhoto('pane-empty-one', 800, 600))
@@ -298,7 +301,7 @@ for (const ambiance of ['eventslide', 'guinguette', 'cabaret'] as const)
     })
   }
 
-test('the caption and the video unfold in place, with their hints, and stay reachable', async ({
+test('a caption counts down as it is written, a chosen video takes its place, and Envoyer stays reachable', async ({
   app,
   browser,
 }, testInfo) => {
@@ -316,15 +319,14 @@ test('the caption and the video unfold in place, with their hints, and stay reac
   await expect.poll(async () => (await pinnedShare(pane)).sticky).toBe(true)
   const folded = (await pinnedShare(pane)).share
 
-  await page.getByRole('button', { name: fr.upload.captionLabel, exact: true }).click()
-  await expect(page.getByLabel(fr.upload.captionLabel)).toBeFocused()
-  await expect(page.getByText(fr.upload.captionHint(140))).toBeVisible()
+  await page.getByLabel(fr.upload.captionLabel).fill('La première danse')
+  await expect(page.getByText(fr.upload.captionRemaining(123))).toBeVisible()
 
-  await page.getByRole('button', { name: fr.upload.clipSection, exact: true }).click()
+  await page.getByTestId('photo-input').setInputFiles(await aClip('pane-clip', 3))
   await expect(page.getByText(fr.upload.clipHint(15, 80))).toBeVisible()
-  await expect(page.getByTestId('clip-input')).toBeFocused()
+  await expect(page.getByRole('button', { name: fr.upload.clipSend })).toBeEnabled()
 
-  // It grew: what unfolded is on the page and not behind it. And by more than a margin, so this
+  // It grew: the video is on the page and not behind it. And by more than a margin, so this
   // cannot pass on a pane that never changed.
   expect((await pinnedShare(pane)).share).toBeGreaterThan(folded + 0.1)
   expect(await reachable(page.getByLabel(fr.upload.captionLabel)), 'the caption field').toBe(true)
@@ -333,7 +335,7 @@ test('the caption and the video unfold in place, with their hints, and stay reac
   await context.close()
 })
 
-test('an event that allows neither captions nor video shows neither button', async ({
+test('an event that allows neither captions nor video shows no field, and pickers for photos only', async ({
   app,
   browser,
 }, testInfo) => {
@@ -350,13 +352,9 @@ test('an event that allows neither captions nor video shows neither button', asy
   })
 
   await expect(page.getByRole('button', { name: /^Envoyer/i })).toBeVisible()
-  await expect(page.getByRole('button', { name: fr.upload.captionLabel, exact: true })).toHaveCount(
-    0,
-  )
-  await expect(page.getByRole('button', { name: fr.upload.clipSection, exact: true })).toHaveCount(
-    0,
-  )
-  await expect(page.getByTestId('clip-input')).toHaveCount(0)
+  await expect(page.getByLabel(fr.upload.captionLabel)).toHaveCount(0)
+  await expect(page.getByTestId('photo-input')).toHaveAttribute('accept', 'image/*')
+  await expect(page.getByText(fr.upload.clipLimitLine(15))).toHaveCount(0)
 
   await context.close()
 })
@@ -371,7 +369,7 @@ test('an event that allows neither captions nor video shows neither button', asy
  * for its own box, inside the screen.
  */
 for (const ambiance of ['eventslide', 'guinguette', 'cabaret'] as const)
-  test(`320x568, text at 200%, ${ambiance}: nothing is wider than the screen, with both options open and a photo picked`, async ({
+  test(`320x568, text at 200%, ${ambiance}: nothing is wider than the screen, with a caption written and a photo picked`, async ({
     app,
     browser,
   }, testInfo) => {
@@ -417,21 +415,28 @@ for (const ambiance of ['eventslide', 'guinguette', 'cabaret'] as const)
       expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(320)
     }
 
-    await page.getByRole('button', { name: fr.upload.captionLabel, exact: true }).click()
-    await page.getByRole('button', { name: fr.upload.clipSection, exact: true }).click()
+    await page.getByLabel(fr.upload.captionLabel).fill('Le premier slow des mariés')
     await page.getByTestId('photo-input').setInputFiles(await aPhoto('pane-wide', 800, 600))
     await expect(page.getByTestId('upload-item-0')).toBeVisible()
-    await expectNoSidewaysScroll('both options open, one photo picked')
+    for (const control of [
+      page.getByLabel(fr.upload.captionLabel),
+      page.getByRole('button', { name: fr.upload.sendCount(1) }),
+    ]) {
+      const box = await control.boundingBox()
+      expect(box, 'the caption row has a box').not.toBeNull()
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(320)
+    }
+    await expectNoSidewaysScroll('a caption written, one photo picked')
 
     await context.close()
   })
 
-test('320x568, text at 200%, in German: the longest word of the two buttons does not push the page wider', async ({
+test('320x568, text at 200%, in German: the long words of the pickers and the caption row do not push the page wider', async ({
   app,
   browser,
 }, testInfo) => {
-  // "Bildunterschrift" is one word of sixteen letters: it has no space to wrap at, so it is the
-  // case where letting a button's label wrap is not enough.
+  // German has the longest words of the seven: the pickers' "Fotos oder Videos hinzufügen" and
+  // the caption's question are where a row would be wider than the screen.
   const context = await browser.newContext({
     viewport: { width: 320, height: 568 },
     isMobile: true,
@@ -447,22 +452,19 @@ test('320x568, text at 200%, in German: the longest word of the two buttons does
   await page.evaluate(() => localStorage.setItem('eventslide.locale', 'de'))
   await page.reload()
   await page.addStyleTag({ content: 'html { font-size: 200%; }' })
-  await expect(
-    page.getByRole('button', { name: de.upload.captionLabel, exact: true }),
-  ).toBeVisible()
+  await expect(page.getByLabel(de.upload.captionLabel)).toBeVisible()
 
   const widths = () =>
     page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       innerWidth: window.innerWidth,
     }))
-  expect((await widths()).scrollWidth, 'folded').toBeLessThanOrEqual(320)
+  expect((await widths()).scrollWidth, 'empty').toBeLessThanOrEqual(320)
 
-  await page.getByRole('button', { name: de.upload.captionLabel, exact: true }).click()
-  await page.getByRole('button', { name: de.upload.clipSection, exact: true }).click()
-  const open = await widths()
-  expect(open.innerWidth, 'the layout viewport').toBe(320)
-  expect(open.scrollWidth, 'both options open').toBeLessThanOrEqual(320)
+  await page.getByLabel(de.upload.captionLabel).fill('Der erste Tanz des Brautpaars')
+  const written = await widths()
+  expect(written.innerWidth, 'the layout viewport').toBe(320)
+  expect(written.scrollWidth, 'a caption written').toBeLessThanOrEqual(320)
 
   await context.close()
 })

@@ -3,7 +3,8 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { forgetGuestSession } from '../../../lib/guestSession'
 import { prefersReducedMotion } from '../../../lib/prefersReducedMotion'
 import { useBackgroundSync } from './useBackgroundSync'
-import { useClipUpload } from './useClipUpload'
+import { isClipBusy, useClipUpload } from './useClipUpload'
+import { sortPick, type PickNote } from '../pickRouting'
 import { useEraseEverything } from './useEraseEverything'
 import { useGuestbook } from './useGuestbook'
 import { useMyMessages } from './useMyMessages'
@@ -80,8 +81,6 @@ export function useUploadScreen({ slug, event, privacyNotice }: UploadScreenInpu
    */
   const missions = useMissions(slug)
   const [caption, setCaption] = useState('')
-  /** How many batches have used their caption up: the field folds itself away each time (see `ComposerOptions`). */
-  const [captionSpent, setCaptionSpent] = useState(0)
 
   /**
    * The two halves of one promise.
@@ -138,12 +137,18 @@ export function useUploadScreen({ slug, event, privacyNotice }: UploadScreenInpu
    * Only if the field still says what the batch was sent with: it stays editable during the send,
    * and a guest who has started the next caption must not see it wiped under their thumb.
    */
+  /**
+   * The photographs and a video leave with one press and one caption (`sendLabel.ts`), so the
+   * caption is used up only once both have arrived: a batch that arrived while its video is still
+   * on its way, or failed, keeps it for the video's retry, and the reverse below.
+   */
+  const clipCaption = useRef<string | null>(null)
+  const queueHolding = useRef(false)
   const onQueueSettled = useCallback(
     (outcome: SettledOutcome) => {
       onBatchSettled()
-      if (outcome.allSent) {
+      if (outcome.allSent && clipCaption.current !== outcome.caption) {
         setCaption((current) => ((current.trim() || null) === outcome.caption ? '' : current))
-        if (outcome.caption !== null) setCaptionSpent((count) => count + 1)
       }
     },
     [onBatchSettled],
@@ -176,10 +181,23 @@ export function useUploadScreen({ slug, event, privacyNotice }: UploadScreenInpu
    * envois", and until it is refetched the guest has a success message and an empty list
    * above it.
    */
+  /**
+   * The caption a clip left with (`clipCaption`, above). A clip that arrived has used it up, as a
+   * batch that arrived has (INV-5), on the same condition (the field still says it) and one more:
+   * no photograph sent with it is still on its way or failed, for their retry sends it again.
+   */
+  const onClipArrived = useCallback(() => {
+    refreshMine()
+    const sent = clipCaption.current
+    clipCaption.current = null
+    if (sent !== null && !queueHolding.current) {
+      setCaption((current) => (current.trim() === sent ? '' : current))
+    }
+  }, [refreshMine])
   const clip = useClipUpload({
     slug,
     limits: { maxBytes: event.maxClipBytes, maxSeconds: event.maxClipSeconds },
-    onArrived: refreshMine,
+    onArrived: onClipArrived,
     // Read when a recording is picked and kept with it, as the photo queue does per row.
     missionId: missions.selected,
     ...(publication === null ? {} : { publication }),
@@ -188,6 +206,63 @@ export function useUploadScreen({ slug, event, privacyNotice }: UploadScreenInpu
   useEffect(() => {
     settleRef.current = queue.settle
   }, [queue.settle])
+  // What the clip's arrival reads: whether a photograph is still owed something.
+  useEffect(() => {
+    queueHolding.current = queue.items.some(
+      (item) => item.state !== 'done' && item.state !== 'duplicate' && item.state !== 'queued',
+    )
+  }, [queue.items])
+
+  /** Sends the clip in hand with the caption, and remembers which caption went with it. */
+  const clipSend = clip.send
+  const sendClip = useCallback(
+    (sentCaption: string | null) => {
+      clipCaption.current = sentCaption
+      clipSend(sentCaption)
+    },
+    [clipSend],
+  )
+  // A video taken back has no caption to wait for.
+  const clipChosen = clip.file !== null
+  useEffect(() => {
+    if (!clipChosen) clipCaption.current = null
+  }, [clipChosen])
+
+  /**
+   * One pick from the pickers, which take photos and videos alike when the host allows video
+   * (`pickRouting.ts`): the photographs go to the roll and the queue, the first video to the clip.
+   * What could not be taken whole is said once, under the pickers, until the next pick.
+   */
+  const [pickedNote, setPickNote] = useState<PickNote | null>(null)
+  const clipsAllowed = event.allowClips
+  const clipStage = clip.stage
+  const choose = clip.choose
+  const rollPick = roll.pick
+  const selectedMission = missions.selected
+  const pick = useCallback(
+    (files: readonly File[]) => {
+      const sorted = sortPick(files, clipsAllowed)
+      if (sorted.photos.length > 0) rollPick(sorted.photos, selectedMission)
+      let note: PickNote | null = null
+      if (sorted.clip !== null) {
+        // `choose` abandons an upload in flight: a video already on its way is never replaced.
+        if (isClipBusy(clipStage)) note = 'clipStillSending'
+        else {
+          choose(sorted.clip)
+          if (sorted.extraClips > 0) note = 'oneClipOnly'
+        }
+      }
+      setPickNote(note)
+    },
+    [clipsAllowed, clipStage, choose, rollPick, selectedMission],
+  )
+  // Said while it is true: "déjà en route" until that video is no longer on its way, "une à la
+  // fois" while the video it kept is still the one chosen.
+  const pickNote =
+    (pickedNote === 'clipStillSending' && !isClipBusy(clipStage)) ||
+    (pickedNote === 'oneClipOnly' && clip.file === null)
+      ? null
+      : pickedNote
 
   /**
    * Offered only once a photo has actually arrived.
@@ -248,7 +323,9 @@ export function useUploadScreen({ slug, event, privacyNotice }: UploadScreenInpu
   const openButton = useRef<HTMLButtonElement | null>(null)
   const sendButton = useRef<HTMLButtonElement | null>(null)
   const focusAfterToggle = useRef(false)
-  const canFold = mine.acceptingUploads && !mine.unavailable && !gated
+  // Not while a video is chosen: its trimmer and its stages are in the pane, and the folded bar's
+  // "Envoyer" sends the photographs only.
+  const canFold = mine.acceptingUploads && !mine.unavailable && !gated && clip.file === null
   const isFolded = folded && canFold
   const foldPane = useCallback(() => {
     focusAfterToggle.current = true
@@ -346,7 +423,9 @@ export function useUploadScreen({ slug, event, privacyNotice }: UploadScreenInpu
     setParticipate,
     caption,
     setCaption,
-    captionSpent,
+    sendClip,
+    pick,
+    pickNote,
     highlighted,
   }
 }

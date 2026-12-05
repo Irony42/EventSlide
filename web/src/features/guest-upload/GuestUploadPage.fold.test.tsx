@@ -110,12 +110,12 @@ describe('GuestUploadPage: folding the pane', () => {
 
     expect(screen.queryByTestId('folded-bar')).toBeNull()
     expect(fold()).toBeVisible()
-    expect(screen.getByLabelText(fr.upload.addPhotos)).toHaveFocus()
+    expect(screen.getByLabelText(fr.upload.addPhotosOrClips)).toHaveFocus()
   })
 
   it('keeps the selection through a fold: thumbnails and a badge on the bar, and the same rows on reopening', async () => {
     renderUpload()
-    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotos), [
+    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), [
       aPhotoFile('un.jpg'),
       aPhotoFile('deux.jpg'),
       aPhotoFile('trois.jpg'),
@@ -136,7 +136,9 @@ describe('GuestUploadPage: folding the pane', () => {
 
   it('never folds on a scroll up, by finger, wheel, key or script; the chevron still folds', async () => {
     renderUpload()
-    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotos), [aPhotoFile('un.jpg')])
+    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), [
+      aPhotoFile('un.jpg'),
+    ])
 
     // Each far past the 48 px the old scroll rule asked for.
     fireEvent.touchStart(window)
@@ -177,7 +179,9 @@ describe('GuestUploadPage: folding the pane', () => {
 
     const pickAndFold = async () => {
       await screen.findByText('un selfie avec votre voisin')
-      await userEvent.upload(screen.getByLabelText(fr.upload.addPhotos), [aPhotoFile('un.jpg')])
+      await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), [
+        aPhotoFile('un.jpg'),
+      ])
       await userEvent.click(fold())
     }
 
@@ -200,7 +204,9 @@ describe('GuestUploadPage: folding the pane', () => {
     it('keeps an unchecked box through a fold: the bar then sends a plain photograph', async () => {
       const api = renderWithChallenge()
       await screen.findByText('un selfie avec votre voisin')
-      await userEvent.upload(screen.getByLabelText(fr.upload.addPhotos), [aPhotoFile('un.jpg')])
+      await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), [
+        aPhotoFile('un.jpg'),
+      ])
       await userEvent.click(screen.getByRole('checkbox', { name: fr.challenge.participate }))
       await userEvent.click(fold())
 

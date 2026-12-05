@@ -15,6 +15,7 @@ function Harness({ initial = '', onChange }: { initial?: string; onChange?: (v: 
   return (
     <CaptionField
       value={value}
+      placeholder={fr.upload.captionPlaceholder}
       onChange={(next) => {
         setValue(next)
         onChange?.(next)
@@ -24,6 +25,25 @@ function Harness({ initial = '', onChange }: { initial?: string; onChange?: (v: 
 }
 
 describe('CaptionField', () => {
+  it('says what it is for while empty, and draws no rule until the guest writes', () => {
+    renderWithProviders(<Harness />)
+    const box = screen.getByLabelText(new RegExp(fr.upload.captionLabel))
+
+    expect(box).toHaveAttribute('placeholder', fr.upload.captionPlaceholder)
+    expect(box).not.toHaveAccessibleDescription()
+    expect(screen.queryByText(fr.upload.captionHint(140))).toBeNull()
+  })
+
+  it('counts down from the first letter, as the field’s description', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<Harness />)
+    const box = screen.getByLabelText(new RegExp(fr.upload.captionLabel))
+
+    await user.type(box, 'Santé')
+
+    expect(box).toHaveAccessibleDescription(fr.upload.captionRemaining(135))
+  })
+
   it('has no HTML maxlength, which counts UTF-16 units and would cut an emoji the server accepts', () => {
     renderWithProviders(<Harness />)
 

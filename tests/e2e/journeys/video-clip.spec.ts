@@ -61,7 +61,7 @@ const sendClip = async (
   await page.waitForURL(/\/e\/[^/]+\/upload/)
   await passPrivacyNotice(page)
 
-  await page.getByTestId('clip-input').setInputFiles(await aClip('journey', CLIP_SECONDS))
+  await page.getByTestId('photo-input').setInputFiles(await aClip('journey', CLIP_SECONDS))
   await page.getByRole('button', { name: fr.upload.clipSend }).click()
 
   // The states the server actually reports, in order. A screen that stopped at 100% and
@@ -248,7 +248,7 @@ test('a guest keeps the part they chose of a video that is too long (spec 16)', 
 
   // Forty seconds against a fifteen-second cap: not a refusal any more, a trim screen.
   const original = await aClip('too-long', 40)
-  await guest.getByTestId('clip-input').setInputFiles(original)
+  await guest.getByTestId('photo-input').setInputFiles(original)
   await expect(guest.getByTestId('clip-trimmer')).toBeVisible()
 
   const start = guest.getByTestId('clip-trim-start')
