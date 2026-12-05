@@ -502,6 +502,8 @@ export const de: UiText = {
     'preparation.testSingleFile': 'Der Test nimmt jeweils nur ein Foto an.',
 
     'event.notFound': 'Zu diesem Code gehört keine offene Feier.',
+    'event.guestsFull':
+      'Diese Feier hat die maximale Gästezahl erreicht. Sagen Sie dem Veranstalter Bescheid.',
     'event.notAcceptingUploads': 'Diese Feier nimmt keine Fotos mehr an.',
     'event.quotaExceeded':
       'Der Speicher dieser Feier ist voll. Sagen Sie dem Veranstalter Bescheid.',
@@ -760,6 +762,7 @@ export const de: UiText = {
     'shareLink.lifetimeInvalid': 'Wählen Sie eine Dauer zwischen 1 und 90 Tagen.',
 
     'upload.busy': 'Es laufen gerade viele Uploads. Versuchen Sie es gleich noch einmal.',
+    'upload.timedOut': 'Der Upload hat zu lange gedauert. Versuchen Sie es noch einmal.',
     'storage.boxFull':
       'Es ist kein Speicherplatz mehr frei, um diese Datei zu speichern. Sagen Sie dem Veranstalter Bescheid.',
     /* ---- The host's venue photograph (ADR 0010, decision 8). ---- */
@@ -2833,6 +2836,78 @@ export const de: UiText = {
   },
 
   site: {
+    /** The operator's activation card: where the signups stop (counts only, GET /api/site/activation). */
+    activation: {
+      title: 'Aktivierung',
+      intro:
+        'Wo Neuanmeldungen aufhören. Zahlen aus der Datenbank, ohne Analysewerkzeug und ohne Cookie.',
+      periodLegend: 'Zeitraum',
+      period30d: 'Letzte 30 Tage',
+      period90d: 'Letzte 90 Tage',
+      periodAll: 'Gesamte Zeit',
+      accountsHeading: 'Im Zeitraum erstellte Konten',
+      eventsHeading: 'Im Zeitraum erstellte Veranstaltungen',
+      stepColumn: 'Schritt',
+      countColumn: 'Anzahl',
+      shareColumn: 'Anteil der ersten Zeile',
+      accountsCreated: 'Erstellte Kundenkonten',
+      accountsWithEvent: 'Haben eine Veranstaltung erstellt',
+      eventsCreated: 'Erstellte Veranstaltungen',
+      eventsWithGuestPhoto: 'Haben ein erstes Gästefoto erhalten',
+      eventsFinished: (n: number) => `Haben ${n} Gästefotos erreicht`,
+      eventsShared: 'Davon Album geteilt oder exportiert',
+      note: 'Ihr eigenes Konto, dessen Veranstaltungen, Probefotos und entfernte Fotos zählen nicht mit. Die beiden Tabellen zählen Verschiedenes, vergleichen Sie ihre Zeilen daher nicht miteinander.',
+    },
+    /** The operator's diagnostic: which optional capability works (states only, GET /api/site/diagnostic). */
+    diagnostic: {
+      title: 'Diagnose',
+      intro:
+        'Was auf dieser Installation funktioniert und was fehlt. Es wird nichts nach außen gesendet und kein geheimer Wert angezeigt.',
+      stateOk: 'In Ordnung',
+      stateMissing: 'Fehlt',
+      stateOff: 'Aus',
+      checks: {
+        ffmpeg: {
+          label: 'ffmpeg',
+          problem:
+            'Ohne ffmpeg gibt es keine Videoclips, keine Sprachnachrichten und keinen Highlight-Film. Installieren Sie ffmpeg oder setzen Sie FFMPEG_PATH (INSTALL.md).',
+        },
+        voice: {
+          label: 'Sprachnachrichten',
+          problem:
+            'Gäste sehen keine Mikrofontaste: es braucht ffmpeg (OPERATING.md, „Voice messages“).',
+        },
+        https: {
+          label: 'HTTPS',
+          problem:
+            'Diese Anfrage kam, so wie die App sie sieht, nicht über https an: Sitzung und Mikrofon können scheitern. Betreiben Sie die Seite über https und setzen Sie TRUST_PROXY_HOPS (INSTALL.md).',
+        },
+        publicUrl: {
+          label: 'Öffentliche Adresse',
+          problem:
+            'PUBLIC_URL ist keine https-Adresse, daher stimmen Einladungslinks und QR-Codes nicht. Setzen Sie PUBLIC_URL (INSTALL.md).',
+        },
+        microphone: {
+          label: 'Mikrofon auf den Gästeseiten',
+          problem:
+            'Der Browser verweigert das Mikrofon: die App erlaubt microphone=(self) in Permissions-Policy auf den Gästeseiten nicht (OPERATING.md, „Diagnostic“).',
+        },
+        push: {
+          label: 'Push-Benachrichtigungen',
+          problem:
+            'Keine Browser-Benachrichtigung für Gastgeber. Erzeugen Sie Schlüssel mit npm run push:keys und setzen Sie die drei VAPID_*-Variablen (OPERATING.md).',
+        },
+        mail: {
+          label: 'E-Mail',
+          problem:
+            'Keine Einladungs-, Passwort-Zurücksetzen- oder Folge-Mails: der Link muss von Hand kopiert werden. Setzen Sie SMTP_URL und MAIL_FROM (OPERATING.md).',
+        },
+        telegram: {
+          label: 'Telegram-Bot',
+          problem: 'Kein Telegram-Kanal für Gäste. Setzen Sie TELEGRAM_BOT_TOKEN (TELEGRAM.md).',
+        },
+      },
+    },
     menuLink: 'Betreiber-Konsole',
     consoleTitle: 'Betreiber-Konsole',
     consoleIntro:

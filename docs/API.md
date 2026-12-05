@@ -264,6 +264,8 @@ once before a session of writes. The reads ask for none. A state-changing reques
 | `GET /api/site/clients`                               | every client with its ceilings and what it uses            |    —    | —                                                        |
 | `GET /api/site/clients/:clientId/events`              | one client's events as shapes and sizes                    |    —    | —                                                        |
 | `GET /api/site/accounts`                              | every account, by address                                  |    —    | —                                                        |
+| `GET /api/site/activation`                            | the activation funnel: counts over a period                |    —    | —                                                        |
+| `GET /api/site/diagnostic`                            | which optional capabilities work: a state each             |    —    | —                                                        |
 | `GET /api/site/audit`                                 | the audit log                                              |    —    | —                                                        |
 | `GET /api/site/client-defaults`                       | the ceilings a new client starts with                      |    —    | —                                                        |
 | `POST /api/site/clients`                              | open a client and invite its owner                         |   yes   | `client.created`, `invitation.issued`                    |
@@ -371,6 +373,58 @@ a client that does not exist, which is **not** a client with no event (an empty 
 terms of use: the version (`LEGAL_TERMS_VERSION` as it was) and the instant of the account's latest acceptance, both
 `null` when none is on record. They are kept as long as the account lives, unlike the audit line, and go with it when it
 is deleted, or cut (spec 40). `wall.remoteChanged` (spec 40) is the same kind: public, no data, published only when the remote control's state really changed (an order that changes nothing sends nothing, and a photograph leaving `published` or an event leaving `live` ends the state with one).
+
+#### `GET /api/site/activation`
+
+`?period=30d|90d|all` (absent is `30d`; any other value or key is **400**). **200**, `Cache-Control: no-store`
+
+```json
+{
+  "period": "30d",
+  "since": "2026-11-05T12:00:00.000Z",
+  "asOf": "2026-12-05T12:00:00.000Z",
+  "finishedMinPhotos": 10,
+  "accounts": { "created": 12, "withEvent": 7 },
+  "events": { "created": 9, "withGuestPhoto": 5, "finished": 3, "shared": 1 }
+}
+```
+
+**Counts only, from what the database already holds** (no tracking, no new column): no id, name or address is in the
+answer. `since` is `null` for `all`. The operator's own accounts and the events they own are in no count. Each count is
+a subset of the one before it **within its block**; the two blocks count different things and are not compared.
+Accounts (cohort: `users.created_at >= since`): `created` = accounts that own a client (`client_members.role = 'owner'`);
+`withEvent` = of those, owning at least one event. Events (cohort: `events.created_at >= since`): `created` = all of
+them, whatever their status (an event the operator took down included); `withGuestPhoto` = at least one photograph or clip sent by a guest, the rehearsal's (`is_test`) and the ones an
+operator took down excluded, whatever the moderation status of the others; `finished` = at least `finishedMinPhotos` of them (`FINISHED_MIN_PHOTOS`, the threshold
+of spec 43); `shared` = finished, and with a shared-gallery link (revoked or expired included) or a sealed ZIP archive.
+
+#### `GET /api/site/diagnostic`
+
+No parameter. **200**, `Cache-Control: no-store`
+
+```json
+{
+  "checks": [
+    { "id": "ffmpeg", "state": "ok" },
+    { "id": "voice", "state": "off" },
+    { "id": "https", "state": "ok" },
+    { "id": "publicUrl", "state": "ok" },
+    { "id": "microphone", "state": "ok" },
+    { "id": "push", "state": "missing" },
+    { "id": "mail", "state": "ok" },
+    { "id": "telegram", "state": "missing" }
+  ]
+}
+```
+
+**Closed ids and states, never a value**: no host name, address, key, token or password is in the answer, and a test sweeps
+its keys and strings. `state` is `ok`, `missing` (a dependency or a setting nobody gave) or `off` (the operator's own switch;
+only `voice`, `GUESTBOOK_VOICE_ENABLED=false`). Nothing is probed per request and nothing leaves the box: `ffmpeg` and
+`voice` are the boot probe's answer (the one clips, voice messages and the reel already use); `https` is `req.secure` of this
+very request after the `TRUST_PROXY_HOPS` setting; `publicUrl` is `PUBLIC_URL` being an https address; `microphone` is the
+guest pages' `Permissions-Policy` granting `microphone=(self)`, what the app itself grants, read from the function that builds the header (a proxy that rewrites the header is not seen); `push` is the
+three `VAPID_*` settings; `mail` is `SMTP_URL` with `MAIL_FROM` (no mail is sent to find out); `telegram` is `TELEGRAM_BOT_TOKEN`
+being set (not that Telegram accepts it).
 
 #### `GET /api/site/audit`
 
@@ -1273,7 +1327,9 @@ this event the host has revoked. All deliberately indistinguishable: a distingui
 The revoked case sets no cookie and creates no guest — that refusal is what keeps a
 revocation from being undone by re-scanning the QR code on the table (`docs/SECURITY.md`
 §11). `400 joinCode.wrongLength`, `400 joinCode.malformed`, `400 displayName.tooLong`,
-`429 rate.limited`.
+`409 event.guestsFull` (the event already holds `MAX_GUESTS_PER_EVENT` guests that are not revoked, and
+this device would be a new one: a device that already joined still gets `200`), `429 rate.limited` (also
+once an address has created 500 guests at one event within an hour; re-joins do not count).
 
 ### The rehearsal's arrival (spec 38): `testToken` on `POST /api/join` and `GET /api/join/:code`
 
@@ -4160,14 +4216,16 @@ All of it is decided before a byte is buffered.
 is identified from the bytes: the part's filename and `Content-Type` are never read. It answers
 the full event, whose `settings.theme.groundUrl` is now the photograph's URL.
 
-| Status | `error.code`                                                     | When                                                                               |
-| ------ | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| 400    | `upload.noFiles`                                                 | no `photo` part                                                                    |
-| 400    | `image.unsupportedFormat` \| `image.corrupt` \| `image.animated` | the bytes are not one still image the pipeline reads                               |
-| 413    | `upload.tooLarge`                                                | above `MAX_UPLOAD_BYTES`, cut off at the byte that crosses it                      |
-| 413    | `photo.pixelBudgetExceeded` \| `venuePhoto.tooLarge`             | header pixels over `MAX_IMAGE_PIXELS`; rendered file over 1 MiB                    |
-| 429    | `rate.limited`                                                   | more than ten uploads an hour from one account (`VENUE_PHOTO_RATE_LIMIT_PER_HOUR`) |
-| 413    | `storage.boxFull`                                                | the disk guard, as for every upload                                                |
+| Status | `error.code`                                                     | When                                                                                |
+| ------ | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 400    | `upload.noFiles`                                                 | no `photo` part                                                                     |
+| 400    | `image.unsupportedFormat` \| `image.corrupt` \| `image.animated` | the bytes are not one still image the pipeline reads                                |
+| 413    | `upload.tooLarge`                                                | above `MAX_UPLOAD_BYTES`, cut off at the byte that crosses it                       |
+| 413    | `photo.pixelBudgetExceeded` \| `venuePhoto.tooLarge`             | header pixels over `MAX_IMAGE_PIXELS`; rendered file over 1 MiB                     |
+| 429    | `rate.limited`                                                   | more than ten uploads an hour from one account (`VENUE_PHOTO_RATE_LIMIT_PER_HOUR`)  |
+| 429    | `upload.busy`                                                    | the brand uploads' slots are taken (`Retry-After: 2`; retry at once)                |
+| 408    | `upload.timedOut`                                                | the body did not arrive within `UPLOAD_BODY_TIMEOUT_SECONDS`; the connection closes |
+| 413    | `storage.boxFull`                                                | the disk guard, as for every upload                                                 |
 
 The stored file is the pipeline's output and never the upload: rotated upright, **every metadata
 block stripped** (the GPS position of the venue included), resized to at most 1600 px on its long
@@ -4214,6 +4272,8 @@ an AVIF, a HEIF or a GIF is `400 image.unsupportedFormat`. It answers the full e
 | 413    | `photo.pixelBudgetExceeded` | `logo.tooLarge`                                                                            | header pixels over `MAX_IMAGE_PIXELS`; rendered file over 256 KiB |
 | 413    | `storage.boxFull`           | the disk guard                                                                             |
 | 429    | `rate.limited`              | more than ten logos an hour from one account (its own counter; `LOGO_RATE_LIMIT_PER_HOUR`) |
+| 429    | `upload.busy`               | the brand uploads' slots are taken (`Retry-After: 2`)                                      |
+| 408    | `upload.timedOut`           | the body did not arrive within `UPLOAD_BODY_TIMEOUT_SECONDS`                               |
 | 500    | `logo.saveFailed`           | `photo.mediaWriteFailed`                                                                   | a failed save; **also** `PUT` and `DELETE` under a purge hold     |
 
 The stored file is the pipeline's output: rotated upright, **every metadata block stripped**, at most

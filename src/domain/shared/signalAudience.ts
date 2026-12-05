@@ -23,6 +23,10 @@ export const MODERATION_ONLY_SIGNALS: readonly string[] = [
   'channel.bindingChanged',
   // The guests' replies to the invitation (spec 30): the host's list re-reads. Nothing for a screen.
   'rsvp.changed',
+  // A guest arrived (or renamed): the host's guest list and stats re-read (`useEventStats`). Nothing for a
+  // screen, and public it let anyone holding the join code make every wall re-read its playlist by
+  // joining without a cookie (L2 of the 05/12 review).
+  'guest.joined',
 ]
 
 /**

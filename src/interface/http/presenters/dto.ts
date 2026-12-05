@@ -11,6 +11,8 @@ import type { AnnouncementKind } from '../../../domain/announcements/announcemen
 import type { AnnouncementState } from '../../../domain/announcements/announcementSchedule'
 import type { ClipJobStatus } from '../../../domain/clips/clipJobStatus'
 import type { EventLanguage } from '../../../domain/events/eventLanguage'
+import type { ActivationPeriod } from '../../../domain/site/activationFunnel'
+import type { DiagnosticCheckId, DiagnosticState } from '../../../domain/site/diagnostic'
 import type { EventStatus } from '../../../domain/events/eventStatus'
 import type {
   ThemeAmbiance,
@@ -1875,6 +1877,27 @@ export interface SiteAccountPageDto {
 }
 
 /**
+ * `GET /api/site/activation`: the operator's activation funnel, counts only (docs/API.md §1, roadmap §10.4).
+ * No id, name or address is in it; the two blocks count different things (accounts, events).
+ */
+export interface SiteActivationDto {
+  readonly period: ActivationPeriod
+  /** ISO start of the period; `null` for all time. */
+  readonly since: string | null
+  /** ISO instant the counts were taken. */
+  readonly asOf: string
+  /** Guest photographs that make an evening finished. */
+  readonly finishedMinPhotos: number
+  readonly accounts: { readonly created: number; readonly withEvent: number }
+  readonly events: {
+    readonly created: number
+    readonly withGuestPhoto: number
+    readonly finished: number
+    readonly shared: number
+  }
+}
+
+/**
  * One line of the log as the **operator** reads it. Unlike the client's view it names the account
  * behind an `operator` or `member` actor, and it carries `details.reason` where an action has one.
  */
@@ -2707,4 +2730,17 @@ export interface SiteFeedbackStatusPatch {
 
 export interface SiteFeedbackListDto {
   readonly items: readonly SiteFeedbackDto[]
+}
+
+/**
+ * `GET /api/site/diagnostic`: which optional capability of the box works (docs/API.md §1).
+ * Closed ids and states, never a value: no host, address, key or token.
+ */
+export interface SiteDiagnosticCheckDto {
+  readonly id: DiagnosticCheckId
+  readonly state: DiagnosticState
+}
+
+export interface SiteDiagnosticDto {
+  readonly checks: readonly SiteDiagnosticCheckDto[]
 }
