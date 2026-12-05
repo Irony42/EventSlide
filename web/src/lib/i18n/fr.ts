@@ -3480,6 +3480,28 @@ export const fr = {
 
   /* ---- Added by features/site: the operator’s console (G2-15 / P3-16). ---- */
   site: {
+    /** The operator's activation card: where the signups stop (counts only, GET /api/site/activation). */
+    activation: {
+      title: 'Activation',
+      intro:
+        'Où les inscrits s’arrêtent. Des comptes calculés depuis la base, sans outil de mesure ni cookie.',
+      periodLegend: 'Période',
+      period30d: '30 derniers jours',
+      period90d: '90 derniers jours',
+      periodAll: 'Depuis toujours',
+      accountsHeading: 'Comptes créés sur la période',
+      eventsHeading: 'Évènements créés sur la période',
+      stepColumn: 'Étape',
+      countColumn: 'Nombre',
+      shareColumn: 'Part de la première ligne',
+      accountsCreated: 'Comptes clients créés',
+      accountsWithEvent: 'Ont créé un évènement',
+      eventsCreated: 'Évènements créés',
+      eventsWithGuestPhoto: 'Ont reçu une première photo d’un invité',
+      eventsFinished: (n: number) => `Ont atteint ${n} photos d’invités`,
+      eventsShared: 'Dont l’album a été partagé ou exporté',
+      note: 'Votre propre compte, ses évènements, les photos de répétition et les photos retirées ne comptent pas. Les deux tableaux comptent des choses différentes : ne comparez pas leurs lignes entre elles.',
+    },
     menuLink: 'Console de l’opérateur',
     consoleTitle: 'Console de l’opérateur',
     consoleIntro:

@@ -55,6 +55,7 @@ import { makeSetEventPurgeHold } from '../../../application/usecases/site/setEve
 import { makeSetEventTakedown } from '../../../application/usecases/site/setEventTakedown'
 import { makeSetGuestbookTakedown } from '../../../application/usecases/site/setGuestbookTakedown'
 import { makeSetPhotoTakedown } from '../../../application/usecases/site/setPhotoTakedown'
+import { makeGetActivationFunnel } from '../../../application/usecases/site/getActivationFunnel'
 import { makeListSiteAccounts } from '../../../application/usecases/site/listSiteAccounts'
 import { makeListSiteAudit } from '../../../application/usecases/site/listSiteAudit'
 import { makeListSiteClientEvents } from '../../../application/usecases/site/listSiteClientEvents'
@@ -85,6 +86,7 @@ import { SqliteGuestbookRepository } from '../../../infrastructure/db/sqliteGues
 import { SqlitePhotoRepository } from '../../../infrastructure/db/sqlitePhotoRepository'
 import { SqliteSecondFactorRepository } from '../../../infrastructure/db/sqliteSecondFactorRepository'
 import { SqliteSignupRepository } from '../../../infrastructure/db/sqliteSignupRepository'
+import { SqliteActivationFunnel } from '../../../infrastructure/db/sqliteActivationFunnel'
 import { SqliteSiteOverview } from '../../../infrastructure/db/sqliteSiteOverview'
 import { SqliteUserRepository } from '../../../infrastructure/db/sqliteUserRepository'
 import {
@@ -292,6 +294,10 @@ export const buildSiteHarness = (options: SiteHarnessOptions = {}): SiteHarness 
       listSiteClientEvents: makeListSiteClientEvents({ overview }),
       listSiteAccounts: makeListSiteAccounts({ overview }),
       listSiteAudit: makeListSiteAudit({ audit }),
+      getActivationFunnel: makeGetActivationFunnel({
+        funnel: new SqliteActivationFunnel(db),
+        clock,
+      }),
 
       provisionClientOwner,
       listSignupsForOperator: makeListSignupsForOperator({ signups, users, clock }),

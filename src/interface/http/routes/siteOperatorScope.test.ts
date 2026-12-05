@@ -316,6 +316,9 @@ const OPERATOR_ROUTES: Readonly<Record<string, string>> = {
   'get /api/site/accounts':
     'every account by address, with its clients, through the read model: never a hash, ' +
     'never a display name, and no event is read',
+  'get /api/site/activation':
+    'counts of accounts and events over a period (how many reached each step), read through ' +
+    'aggregate statements that select nothing but COUNTs: no row, id, name or photograph',
   'get /api/site/audit':
     'the audit log, whose entries are numbers, switches, instants and one bounded reason, ' +
     'and which holds no photograph, caption, name or token by construction',

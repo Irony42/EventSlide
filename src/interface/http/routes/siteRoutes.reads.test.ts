@@ -419,3 +419,34 @@ describe('GET /api/site/audit', () => {
     expect(response.body).toEqual({ items: [], next: null })
   })
 })
+
+describe('GET /api/site/activation', () => {
+  it('answers counts for the period, and the threshold the finished step used', async () => {
+    const { response } = await operatorGets('/api/site/activation?period=all')
+
+    expect(response.status).toBe(200)
+    expect(response.headers['cache-control']).toBe('no-store')
+    expect(response.body).toMatchObject({
+      period: 'all',
+      since: null,
+      finishedMinPhotos: 10,
+      accounts: { created: 3, withEvent: 2 },
+      events: { created: 2, withGuestPhoto: 0, finished: 0, shared: 0 },
+    })
+  })
+
+  it('counts the last thirty days when no period is named, from the clock the box runs on', async () => {
+    const { response } = await operatorGets('/api/site/activation')
+
+    expect(response.status).toBe(200)
+    expect(response.body.period).toBe('30d')
+    expect(response.body.since).toBe(
+      new Date(new Date(response.body.asOf).getTime() - 30 * 86_400_000).toISOString(),
+    )
+  })
+
+  it('refuses a period it does not know, and a key it does not read', async () => {
+    expect((await operatorGets('/api/site/activation?period=7d')).response.status).toBe(400)
+    expect((await operatorGets('/api/site/activation?period=all&x=1')).response.status).toBe(400)
+  })
+})
