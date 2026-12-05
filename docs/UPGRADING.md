@@ -1299,3 +1299,12 @@ applies **no migration** (the last is still 035) and adds no setting. Take the s
 
 - 3.21.2 replaced the 5 GB set aside per client with a fixed headroom: the media disk needs `MIN_FREE_DISK_BYTES` plus 5 GB × 4, whatever the number of clients (see its [CHANGELOG entry](../CHANGELOG.md)). 3.22 makes the 4 a setting, `SIGNUP_DISK_HEADROOM_CLIENTS`: how many clients may fill their 5 GB at once before you grow the disk. It takes a whole number from 1 to 1000, anything else refuses the boot, and it defaults to **4**, so a box that sets nothing keeps the 3.21.2 rule (23 GB with the default 3 GB minimum).
 - Set it higher on a box whose clients are not capped by `NEW_CLIENT_MAX_TOTAL_BYTES`, or that hosts many events on the same evening. With more clients filling up than the headroom covers, the upload guard refuses photographs under `MIN_FREE_DISK_BYTES` as before: the disk does not fill.
+
+### The hosts' feedback (spec 43, ADR 0025)
+
+- **Off unless you switch it on.** A box that sets nothing changes nothing: no card, no mail, no route (`/api/me/feedback` answers `enabled: false`, the others and the operator's page `404`). Migration 049 adds three tables (`host_feedback`, `host_feedback_asks`, `host_feedback_mailed`); there is nothing to back up or convert.
+- `HOST_FEEDBACK=on` asks the owner of a client for an opinion once an evening is finished (10 photographs or more from its guests, closed or quiet for 4 hours), with one mail per account, ever, and shows the operator what was written (`/admin/site/feedback`). It **requires `SITE_ADMIN=on`** and `HOST_FEEDBACK_SITE`, or the boot is refused.
+- `HOST_FEEDBACK_SITE` is the name of the site where a feedback may be published, as the host reads it in the consent box (`eventslide.fr`). One line of 1 to 100 characters.
+- `FEEDBACK_NOTIFY_EMAIL` is where the operator is told of a new feedback and of a published one taken back (in French). Optional; it **requires `SMTP_URL` and `MAIL_FROM`**. Without it the operator reads the page.
+- The mail that asks follows the host-mail rules of spec 32 (`HOST_MAIL_NOTICES`, the account's "life of my events" switch, the day's budget, quiet hours): with `HOST_MAIL_NOTICES=off` the card is still shown, no mail is sent.
+- Erasing an account, an owner's client or a feedback deletes what was never published and leaves, for a published one, a trace with no author, text or signature, so the operator can take it off the site.

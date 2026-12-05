@@ -80,6 +80,8 @@ export interface IdGenerator {
   accountTokenId(): AccountTokenId
 
   /** One signup request (spec 31). A plain string: the request is not a branded entity of its own. */
+  /** One host feedback (spec 43). Opaque: the operator's page and the site's testimonials name it. */
+  hostFeedbackId(): string
   signupRequestId(): string
 
   /** One announcement to the hosts (spec 32, A8). A plain string, like a signup request's. */

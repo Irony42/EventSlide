@@ -14,6 +14,7 @@ import { messageForError } from '../../lib/i18n/translations'
 import { Async, LoadFailure, Pending } from '../../design-system/components/Async'
 import { SuspensionScreen } from './components/SuspensionScreen'
 import { useAction } from './hooks/useAction'
+import { MyFeedbackCard } from './feedback/MyFeedbackCard'
 import { useAbout } from '../../lib/useAbout'
 import { contactActionOf } from '../../lib/ceilingLevels'
 import { useLoader } from '../../lib/useLoader'
@@ -77,6 +78,9 @@ export function ClientSpacePage() {
           </Link>
         )}
       </div>
+
+      {/* The feedback the account gave after a party (spec 43): drawn only when there is one. */}
+      <MyFeedbackCard />
 
       <Async
         state={limits}

@@ -67,6 +67,7 @@ export class SequentialIdGenerator implements IdGenerator {
   private accountTokens = 0
   private signupRequests = 0
   private hostAnnouncements = 0
+  private hostFeedbacks = 0
 
   private challenges = 0
 
@@ -168,6 +169,11 @@ export class SequentialIdGenerator implements IdGenerator {
   signupRequestId(): string {
     this.signupRequests += 1
     return `signup-request-${this.signupRequests}`
+  }
+
+  hostFeedbackId(): string {
+    this.hostFeedbacks += 1
+    return `host-feedback-${this.hostFeedbacks}`
   }
 
   hostAnnouncementId(): string {

@@ -20,6 +20,14 @@ import {
   type NotifyTakedown,
 } from '../application/usecases/notices/notifyTakedown'
 import { EmailAddress } from '../domain/users/emailAddress'
+import {
+  makeFeedbackErasure,
+  type FeedbackErasure,
+} from '../application/usecases/feedback/feedbackErasure'
+import {
+  makeFeedbackOperatorNotice,
+  type FeedbackOperatorNotice,
+} from '../application/usecases/feedback/feedbackOperatorNotice'
 import { makeAcceptInvitation } from '../application/usecases/auth/acceptInvitation'
 import { makeIssueInvitation } from '../application/usecases/auth/issueInvitation'
 import { makeVerifySecondFactor } from '../application/usecases/auth/verifySecondFactor'
@@ -111,9 +119,14 @@ export const invitationAcceptor = (
   })
 
 /** The one erasure of an account, shared by the operator's route and the person's own. */
-export const accountDeleter = (adapters: Adapters, notice: AccountNotice) =>
+export const accountDeleter = (
+  adapters: Adapters,
+  notice: AccountNotice,
+  feedbackErasure: FeedbackErasure,
+) =>
   makeDeleteAccount({
     notice,
+    feedbackErasure,
     users: adapters.users,
     clients: adapters.clients,
     holdings: adapters.accountHoldings,
@@ -148,6 +161,10 @@ export interface SharedHooks {
   readonly sweepHostAnnouncements: SweepHostAnnouncements
   /** The mail that tells a host what the operator did (spec 32, A4): the operator's use cases are given its `notify`. */
   readonly takedownNotice: NotifyTakedown
+  /** Tells the operator of a feedback (spec 43). Never rejects. */
+  readonly feedbackNotice: FeedbackOperatorNotice
+  /** The withdrawal rule of a host's feedback, for the deletion of an account and the erasure of a client (spec 43). */
+  readonly feedbackErasure: FeedbackErasure
 }
 
 /**
@@ -172,92 +189,108 @@ export interface SharedHooks {
  *
  * And the after-party counters (spec 05): one writer, shared by the two gallery use cases.
  */
-export const buildSharedHooks = (adapters: Adapters, policy: UseCasePolicy): SharedHooks => ({
-  issueInvitation: invitationIssuer(adapters, policy),
-  accountNotice: makeAccountNotice({
-    users: adapters.users,
-    clients: adapters.clients,
+export const buildSharedHooks = (adapters: Adapters, policy: UseCasePolicy): SharedHooks => {
+  const feedbackNotice = makeFeedbackOperatorNotice({
     mailer: adapters.mailer,
-    budget: adapters.mailBudget,
-    clock: adapters.clock,
-    logger: adapters.logger,
+    to: contactAddress(policy.hostFeedback.notifyEmail),
+    clients: adapters.clients,
     publicUrl: policy.publicUrl,
-    operatorContact: contactAddress(policy.operatorContactEmail),
-  }),
-  jobNotice: makeNotifyJobDone({
-    events: adapters.events,
-    clients: adapters.clients,
-    memberships: adapters.memberships,
-    notices: adapters.eventMailNotices,
-    budget: adapters.mailBudget,
-    mailer: adapters.mailer,
-    clock: adapters.clock,
     logger: adapters.logger,
-    publicUrl: policy.publicUrl,
-    hostMailNotices: policy.hostMailNotices,
-  }),
-  invitationNotice: makeNotifyInvitationAccepted({
-    events: adapters.events,
-    clients: adapters.clients,
-    memberships: adapters.memberships,
-    budget: adapters.mailBudget,
-    mailer: adapters.mailer,
+  })
+  const feedbackErasure = makeFeedbackErasure({
+    feedback: adapters.hostFeedback,
+    notice: feedbackNotice,
     clock: adapters.clock,
-    logger: adapters.logger,
-    publicUrl: policy.publicUrl,
-    hostMailNotices: policy.hostMailNotices,
-  }),
-  sweepHostAnnouncements: makeSweepHostAnnouncements({
-    announcements: adapters.hostAnnouncements,
-    budget: adapters.mailBudget,
-    mailer: adapters.mailer,
-    clock: adapters.clock,
-    logger: adapters.logger,
-    operatorContact: contactAddress(policy.operatorContactEmail),
-  }),
-  takedownNotice: makeNotifyTakedown({
-    events: adapters.events,
-    clients: adapters.clients,
-    users: adapters.users,
-    memberships: adapters.memberships,
-    budget: adapters.mailBudget,
-    mailer: adapters.mailer,
-    clock: adapters.clock,
-    logger: adapters.logger,
-    operatorContact: contactAddress(policy.operatorContactEmail),
-  }),
-  clearFeatured: makeClearFeatured({
-    wallRemote: adapters.wallRemote,
-    bus: adapters.bus,
-    clock: adapters.clock,
-  }),
-  eraseWallRemote: makeEraseWallRemote({ wallRemote: adapters.wallRemote, bus: adapters.bus }),
-  invalidateReel: makeInvalidateReel({
-    reels: adapters.reels,
-    media: adapters.media,
-    clock: adapters.clock,
-    logger: adapters.logger,
-  }),
-  invalidateBook: makeInvalidateAlbumBook({
-    books: adapters.books,
-    bookFiles: adapters.bookFiles,
-    bus: adapters.bus,
-    clock: adapters.clock,
-    logger: adapters.logger,
-  }),
-  invalidateExport: makeInvalidateAlbumExport({
-    exports: adapters.exports,
-    exportFiles: adapters.exportFiles,
-    bus: adapters.bus,
-    clock: adapters.clock,
-    logger: adapters.logger,
-  }),
-  engagement: makeRecordEngagement({
-    stats: adapters.eventStats,
-    clock: adapters.clock,
-    logger: adapters.logger,
-  }),
-})
+  })
+  return {
+    feedbackNotice,
+    feedbackErasure,
+    issueInvitation: invitationIssuer(adapters, policy),
+    accountNotice: makeAccountNotice({
+      users: adapters.users,
+      clients: adapters.clients,
+      mailer: adapters.mailer,
+      budget: adapters.mailBudget,
+      clock: adapters.clock,
+      logger: adapters.logger,
+      publicUrl: policy.publicUrl,
+      operatorContact: contactAddress(policy.operatorContactEmail),
+    }),
+    jobNotice: makeNotifyJobDone({
+      events: adapters.events,
+      clients: adapters.clients,
+      memberships: adapters.memberships,
+      notices: adapters.eventMailNotices,
+      budget: adapters.mailBudget,
+      mailer: adapters.mailer,
+      clock: adapters.clock,
+      logger: adapters.logger,
+      publicUrl: policy.publicUrl,
+      hostMailNotices: policy.hostMailNotices,
+    }),
+    invitationNotice: makeNotifyInvitationAccepted({
+      events: adapters.events,
+      clients: adapters.clients,
+      memberships: adapters.memberships,
+      budget: adapters.mailBudget,
+      mailer: adapters.mailer,
+      clock: adapters.clock,
+      logger: adapters.logger,
+      publicUrl: policy.publicUrl,
+      hostMailNotices: policy.hostMailNotices,
+    }),
+    sweepHostAnnouncements: makeSweepHostAnnouncements({
+      announcements: adapters.hostAnnouncements,
+      budget: adapters.mailBudget,
+      mailer: adapters.mailer,
+      clock: adapters.clock,
+      logger: adapters.logger,
+      operatorContact: contactAddress(policy.operatorContactEmail),
+    }),
+    takedownNotice: makeNotifyTakedown({
+      events: adapters.events,
+      clients: adapters.clients,
+      users: adapters.users,
+      memberships: adapters.memberships,
+      budget: adapters.mailBudget,
+      mailer: adapters.mailer,
+      clock: adapters.clock,
+      logger: adapters.logger,
+      operatorContact: contactAddress(policy.operatorContactEmail),
+    }),
+    clearFeatured: makeClearFeatured({
+      wallRemote: adapters.wallRemote,
+      bus: adapters.bus,
+      clock: adapters.clock,
+    }),
+    eraseWallRemote: makeEraseWallRemote({ wallRemote: adapters.wallRemote, bus: adapters.bus }),
+    invalidateReel: makeInvalidateReel({
+      reels: adapters.reels,
+      media: adapters.media,
+      clock: adapters.clock,
+      logger: adapters.logger,
+    }),
+    invalidateBook: makeInvalidateAlbumBook({
+      books: adapters.books,
+      bookFiles: adapters.bookFiles,
+      bus: adapters.bus,
+      clock: adapters.clock,
+      logger: adapters.logger,
+    }),
+    invalidateExport: makeInvalidateAlbumExport({
+      exports: adapters.exports,
+      exportFiles: adapters.exportFiles,
+      bus: adapters.bus,
+      clock: adapters.clock,
+      logger: adapters.logger,
+    }),
+    engagement: makeRecordEngagement({
+      stats: adapters.eventStats,
+      clock: adapters.clock,
+      logger: adapters.logger,
+    }),
+  }
+}
 
 /** The configured contact as an address, or `null` (configuration already refused a malformed one). */
 export const contactAddress = (value: string | null): EmailAddress | null => {

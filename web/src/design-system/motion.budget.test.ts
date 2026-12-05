@@ -312,6 +312,8 @@ const REDUCED_MOTION_ANSWERS: Readonly<Record<string, string>> = {
   'design-system/components/GuidedTour.module.css': 'no-preference',
   'design-system/components/Spinner.module.css': 'reduce-branch',
   'design-system/components/Toast.module.css': 'no-preference',
+  // The heart just chosen beats once (spec 43): only for whoever wants motion.
+  'features/admin/feedback/FeedbackHearts.module.css': 'no-preference',
   'features/guest-upload/components/MyPhotos.module.css': 'no-preference',
   'features/guest-upload/components/UploadQueue.module.css': 'no-preference',
   'features/moderation/components/ModerationGrid.module.css': 'no-preference',

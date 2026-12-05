@@ -153,6 +153,24 @@ describe('eraseClient', () => {
     await seat(OTHER, 'user-studio')
   })
 
+  it("withdraws the client's hosts' feedback once the client is frozen and before its events go (spec 43)", async () => {
+    const seen: { client: string; events: number }[] = []
+    deps = {
+      ...deps,
+      feedbackErasure: {
+        forClient: async (clientId) => {
+          seen.push({ client: clientId, events: (await events.listByClient(CLIENT)).length })
+          return 2
+        },
+      },
+    }
+
+    const result = await erase()
+
+    expect(result.ok).toBe(true)
+    expect(seen).toEqual([{ client: 'client-1', events: 3 }])
+  })
+
   const erase = (patch: { notifyHost?: boolean; hostReason?: string } = {}) =>
     makeEraseClient(deps)({ clientId: CLIENT, actor: OPERATOR, ...patch })
   const exists = async (id: string) => (await users.findById(asUserId(id))) !== null

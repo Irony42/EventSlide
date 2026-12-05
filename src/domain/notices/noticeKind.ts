@@ -8,7 +8,9 @@
  *
  * - `rsvpErasure`: the replies will be erased (R1, no family: like the purge notice, it is not switchable);
  * - `rsvpDeadline`, `rsvpStopped`, `rsvpFull`: the replies' calendar (R3, R4, R5, family `rsvp`);
- * - `eventClosed`, `windowEnding`, `jobDone`: the life of the event (A3, A5, A2, family `event`).
+ * - `eventClosed`, `windowEnding`, `jobDone`: the life of the event (A3, A5, A2, family `event`);
+ * - `feedbackAsk`: the one mail that asks a host for their opinion after a finished evening (spec 43, family `event`;
+ *   its key is `ask:<account>`).
  *
  * The daily digest (R2), the account notices (A1), the invitation accepted (A6) and the operator's
  * (A4, A8) do not go through the ledger: each has its own guard (the digest's compare-and-set, the
@@ -22,6 +24,7 @@ export const NOTICE_KINDS = [
   'eventClosed',
   'windowEnding',
   'jobDone',
+  'feedbackAsk',
 ] as const
 
 export type NoticeKind = (typeof NOTICE_KINDS)[number]
@@ -46,6 +49,7 @@ const FAMILY_OF: Readonly<Record<NoticeKind, MailFamily | null>> = {
   eventClosed: 'event',
   windowEnding: 'event',
   jobDone: 'event',
+  feedbackAsk: 'event',
 }
 
 /** The family a notice belongs to, or `null` when the host cannot switch it off. */

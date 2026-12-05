@@ -226,6 +226,18 @@ const NOT_EVENT_SCOPED: Readonly<Record<string, string>> = {
     'name another account with, and the site role changes nothing about it',
   'put /api/me/mail-preferences':
     'the caller’s own e-mail switches (spec 32), written for the session’s account only; it names no event',
+  'get /api/me/feedback':
+    'the caller’s own feedback and the evening they are asked about (spec 43): it reads the session’s account and takes no id, ' +
+    'so there is nothing to name another account with, and the site role changes nothing about it',
+  'post /api/me/feedback':
+    'the caller’s own feedback (spec 43), written for the session’s account about the evening the server asks it about; ' +
+    'an evening of another account is `404 feedback.notAsked`',
+  'put /api/me/feedback/ask':
+    'the caller’s own answer "later" or "never" (spec 43), for the session’s account only',
+  'patch /api/me/feedback':
+    'the caller’s own feedback, the publication taken back (spec 43): the session’s account only, it names no event',
+  'delete /api/me/feedback':
+    'the caller’s own feedback erased (spec 43): the session’s account only, it names no event',
   'get /api/events':
     'the caller’s **own** dashboard: the membership table answers it, so an ' +
     'operator with no membership is shown nothing, which `tenant-isolation.spec.ts` asserts',
@@ -375,6 +387,15 @@ const OPERATOR_ROUTES: Readonly<Record<string, string>> = {
   'post /api/site/announcements':
     'writes an announcement to the hosts (`sendHostAnnouncement`, spec 32, A8): one row of host_announcements and one audit ' +
     'line with a number; the mails go out later from the sweep, to accounts read from the client_members table, and no event is read',
+  'get /api/site/feedback':
+    'the hosts feedback (`listSiteFeedback`, spec 43): what hosts chose to tell the operator, rows of host_feedback with the ' +
+    'names of the client and of the event, withdrawn traces first; a trace carries no text and no signature; no photograph is read',
+  'patch /api/site/feedback/:feedbackId':
+    'decides what becomes of a feedback (`setSiteFeedbackStatus`, spec 43): one column of host_feedback and one audit line ' +
+    'without the text; it reads no event and refuses to publish what its author did not agree to publish',
+  'delete /api/site/feedback/:feedbackId':
+    'clears the trace of a published feedback its author took back (`deleteSiteFeedback`, spec 43): one row of host_feedback; ' +
+    'it refuses anything that is not a trace and reads no content',
   'post /api/site/accounts/:userId/disable':
     'switches an account off (`disableAccount`): one column of the users table and its audit lines; it reads no\n' +
     'event, and refuses an operator',
@@ -506,6 +527,18 @@ const BODIES: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   'post /api/events': { name: 'Soirée' },
   'delete /api/push-subscriptions': { endpoint: 'https://fcm.googleapis.com/fcm/send/x' },
   'put /api/me/mail-preferences': { rsvp: false },
+  'post /api/me/feedback': {
+    eventSlug: 'gala',
+    rating: 5,
+    text: 'Merci',
+    publish: false,
+    signatureName: null,
+    occasion: null,
+    locale: 'fr',
+  },
+  'put /api/me/feedback/ask': { eventSlug: 'gala', choice: 'later' },
+  'patch /api/me/feedback': { publish: false },
+  'patch /api/site/feedback/:feedbackId': { status: 'new' },
   'put /api/events/:eventSlug/rsvp-digest': { on: true },
   'post /api/join': { joinCode: 'H7K2QM' },
   'post /api/gallery/:token/unlock': { password: 'x' },
@@ -566,6 +599,7 @@ const PARAMETERS: Readonly<Record<string, string>> = {
   bindingId: A_PHOTO,
   entryId: A_PHOTO,
   signupId: A_PHOTO,
+  feedbackId: A_PHOTO,
   rsvpId: A_PHOTO,
   householdId: A_PHOTO,
   variant: 'display',

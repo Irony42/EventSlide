@@ -1,5 +1,6 @@
 import { http, type Transport } from '../http'
 import { accountApi } from './client/account'
+import { feedbackApi } from './client/feedback'
 import { galleryApi } from './client/gallery'
 import { guestApi } from './client/guest'
 import { hostApi } from './client/host'
@@ -42,6 +43,7 @@ export type {
 export const createApi = (transport: Transport) => ({
   ...guestApi(transport),
   ...accountApi(transport),
+  ...feedbackApi(transport),
   ...siteApi(transport),
   ...siteSignupsApi(transport),
   ...siteAnnouncementsApi(transport),

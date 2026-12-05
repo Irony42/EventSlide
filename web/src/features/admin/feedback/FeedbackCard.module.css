@@ -1,0 +1,110 @@
+/* The card's layout reads its own width, not the window's. */
+.frame {
+  container-type: inline-size;
+}
+
+/* The ask (spec 43): a card lit by the event's colour, a heart in its ring, three ways out. */
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-4) var(--space-5);
+  padding: var(--space-5);
+  border: 1px solid color-mix(in oklch, var(--accent) 35%, var(--border-subtle));
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(
+      80% 140% at 0% 50%,
+      color-mix(in oklch, var(--accent) 18%, transparent),
+      transparent 70%
+    ),
+    var(--surface-raised);
+  box-shadow: var(--shadow-md);
+}
+
+/* The heart in a double ring, like the carton's medallion. */
+.mark {
+  display: grid;
+  place-items: center;
+  inline-size: var(--space-10);
+  block-size: var(--space-10);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-full);
+  box-shadow:
+    0 0 0 var(--space-1) var(--surface-raised),
+    0 0 0 calc(var(--space-1) + 1px) color-mix(in oklch, var(--accent) 45%, transparent);
+  color: var(--accent);
+}
+
+.mark svg {
+  fill: color-mix(in oklch, var(--accent) 30%, transparent);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* The eyebrow sits at the start of the line here, not in the middle of a card. */
+.eyebrow {
+  justify-content: flex-start;
+}
+
+.eyebrow::before {
+  display: none;
+}
+
+/* Three classes: the event page gives its h2 its display face (EventLayout.module.css), the carton keeps its own. */
+.frame .card .title {
+  font-family: var(--font-carton);
+  font-size: var(--text-carton-date);
+  font-weight: var(--font-carton-weight);
+  line-height: var(--leading-snug);
+}
+
+.text {
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+/* "Later" and "No thanks" side by side under the main way, never one per line. */
+.ways {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.give {
+  composes: button primary md from '../../../design-system/components/Button.module.css';
+  text-decoration: none;
+  justify-content: center;
+}
+
+@container (max-width: 40rem) {
+  .card {
+    grid-template-columns: auto 1fr;
+  }
+
+  .actions {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+}
+
+.after {
+  padding-block: var(--space-2);
+}

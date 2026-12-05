@@ -41,6 +41,7 @@ import { wallRemoteRoutes } from './routes/wallRemoteRoutes'
 import { preparationRoutes } from './routes/preparationRoutes'
 import { guestInviteRoutes } from './routes/guestInviteRoutes'
 import { guestRsvpPublicRoutes } from './routes/guestRsvpPublicRoutes'
+import { feedbackRoutes } from './routes/feedbackRoutes'
 import { mailPreferenceRoutes } from './routes/mailPreferenceRoutes'
 import { pushRoutes } from './routes/pushRoutes'
 import { rsvpHostRoutes } from './routes/rsvpHostRoutes'
@@ -451,6 +452,8 @@ export const buildServer = ({
   app.use('/api', pushRoutes(routeDeps))
   // The account's own choices about the e-mails it receives (spec 32): any signed-in account, on every box.
   app.use('/api', mailPreferenceRoutes(routeDeps))
+  // The hosts' feedback (spec 43): the signed-in account's own opinion of the box; 404 unless HOST_FEEDBACK=on (the GET answers either way).
+  app.use('/api', feedbackRoutes(routeDeps))
   // The groups that send photographs to an event (spec 27): a moderator reads them, the owner unlinks one.
   app.use('/api', channelRoutes(routeDeps))
   app.use(

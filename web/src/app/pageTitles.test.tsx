@@ -126,6 +126,7 @@ const HOST_SIGNED_IN: readonly (readonly [string, Key])[] = [
   ['/admin/events/mariage/rsvps', 'rsvps'],
   ['/admin/events/mariage/rsvps/guests', 'rsvpGuests'],
   ['/admin/client', 'clientSpace'],
+  ['/admin/feedback', 'feedback'],
   ['/admin/password', 'changePassword'],
   ['/admin/security', 'security'],
   ['/admin/account/delete', 'deleteAccount'],
@@ -139,6 +140,7 @@ const OPERATOR: readonly (readonly [string, Key])[] = [
   ['/admin/site/audit', 'siteAudit'],
   ['/admin/site/signups', 'siteSignups'],
   ['/admin/site/announcements', 'siteAnnouncements'],
+  ['/admin/site/feedback', 'siteFeedback'],
   ['/admin/site/takedown', 'siteTakedown'],
 ]
 

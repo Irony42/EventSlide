@@ -1246,3 +1246,27 @@ export const mailPreferencesBody = z.strictObject({
 
 /** `PUT /events/:slug/rsvp-digest` (spec 32): the owner ticks or unticks the daily summary. A real boolean, no other key. */
 export const rsvpDigestBody = z.strictObject({ on: z.boolean() })
+
+/**
+ * `POST /me/feedback` (spec 43). Only the shape is checked here: the domain owns each bound and answers with a
+ * specific code (`400 feedback.ratingInvalid`, `textTooLong`, `textRequired`, ...), so there is one rule and one answer
+ * for each. No other key.
+ */
+export const feedbackSubmissionBody = z.strictObject({
+  eventSlug: z.string().min(1).max(200),
+  rating: z.unknown(),
+  text: z.unknown(),
+  publish: z.unknown(),
+  signatureName: z.unknown(),
+  occasion: z.unknown(),
+  locale: z.unknown(),
+})
+
+/** `PUT /me/feedback/ask`: the answer "later" or "never", for the evening the account was asked about. */
+export const feedbackAskBody = z.strictObject({
+  eventSlug: z.string().min(1).max(200),
+  choice: z.enum(['later', 'never']),
+})
+
+/** `PATCH /me/feedback`: the one change an author may make, taking back the publication. */
+export const feedbackPatchBody = z.strictObject({ publish: z.literal(false) })

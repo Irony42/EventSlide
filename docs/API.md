@@ -295,6 +295,9 @@ once before a session of writes. The reads ask for none. A state-changing reques
 | `POST /api/site/signups/:signupId/refuse`             | refuse a request, with no reason                           |   yes   | `signup.refused`                                         |
 | `GET /api/site/announcements`                         | the announcements to the hosts and how far they went       |    —    | —                                                        |
 | `POST /api/site/announcements`                        | write an announcement to every host (spec 32, A8)          |   yes   | `account.hostAnnouncementSent` (a number)                |
+| `GET /api/site/feedback`                              | the hosts' feedback, at most 200 rows (spec 43)            |    —    | —                                                        |
+| `PATCH /api/site/feedback/:feedbackId`                | publish, set aside or reopen a feedback (spec 43)          |   yes   | `account.feedbackStatusSet` (two booleans)               |
+| `DELETE /api/site/feedback/:feedbackId`               | clear the trace of a published feedback taken back         |   yes   | —                                                        |
 
 **The reads show shapes and sizes, never what a client or a guest made.** A client row is an id, a name,
 its ceilings, the instants it was created, suspended and set to be purged, and four counts and a byte sum;
@@ -5663,6 +5666,100 @@ switch and are not here.
 other than these two, or a value that is not a boolean, is `400 request.invalid`. A change that changes nothing writes
 nothing; one that does is audited as `account.mailPreferencesChanged` (the account only: not which switch). CSRF-gated like
 every write; `401 auth.required` without a session.
+
+### `GET /api/me/feedback`
+
+The signed-in account's own side of the hosts' feedback (spec 43, ADR 0025). **`Cache-Control: no-store`**, on every box.
+
+- **Auth:** a signed-in, enabled account. **The account is the session's**: no parameter names another one.
+- **Response:** `200`.
+
+```json
+{
+  "enabled": true,
+  "site": "eventslide.fr",
+  "ask": {
+    "eventSlug": "camille-et-sacha",
+    "eventName": "Camille et Sacha",
+    "photoCount": 12,
+    "startsAt": "2026-12-01T17:00:00.000Z"
+  },
+  "feedback": null
+}
+```
+
+`ask` is the one finished evening of a client the account owns that it is asked about now (`null` for an account that gave a
+feedback, said "never", said "later" with nothing finished since, or owns nothing: a moderator who is not an owner is never
+asked). `feedback` is the account's own, as it reads it back (`rating`, `text`, `publish`, `signatureName`, `occasion`,
+`createdAt`). With `HOST_FEEDBACK=off` it answers `"enabled": false`, `"site": null`, `"ask": null`, and still the account's own `feedback`.
+
+### `POST /api/me/feedback`
+
+`{ "eventSlug", "rating": 1..5, "text": string, "publish": boolean, "signatureName": string | null, "occasion": string | null,
+"locale": string }` (strict) → `201` with the feedback as the author reads it. `text` is at most 2 000 characters and required
+(`400 feedback.textRequired`) when `publish` is `true`; `signatureName` (at most 40) and `occasion` (wedding, birthday, family,
+friends, company, association, other) count only when publishing. Errors: `409 feedback.alreadyGiven`, `404 feedback.notAsked`
+(the evening is not the one asked about now: another account's, a missing one), `400 feedback.ratingInvalid`, `textInvalid`,
+`textTooLong`, `textRequired`, `publishInvalid`, `localeInvalid`, `signatureInvalid`, `signatureTooLong`, `occasionInvalid`; a key
+outside the list is `400 request.invalid`. The operator is mailed once it is stored.
+
+### `PUT /api/me/feedback/ask`
+
+`{ "eventSlug", "choice": "later" | "never" }` (strict) → `204`. `404 feedback.notAsked` for an evening that is not the one asked
+about now. After "later", that evening is never offered again, even if a late photograph moves its end.
+
+### `PATCH /api/me/feedback`
+
+`{ "publish": false }` (strict) → `200` with the feedback: the author keeps it and takes back the leave to publish it (signature and
+occasion are dropped). One that may be on the site (leave to publish, status `new` or `published`) becomes a trace and the operator is mailed. `404 feedback.notFound`
+without one.
+
+### `DELETE /api/me/feedback`
+
+→ `204`. A feedback that cannot be on the site is deleted; one that may be (as above) leaves a trace with no author, text or
+signature (ADR 0025). The account is not asked again afterwards.
+`404 feedback.notFound` without one.
+
+`POST` and `PUT /ask` answer `404 feature.unavailable` while `HOST_FEEDBACK` is `off`; `GET`, `PATCH` and `DELETE` stay open, so
+an author can take back a feedback whatever the setting. Every write is CSRF-gated like every
+write, and answers `401 auth.required` without a session. All answers are `no-store`.
+
+### `GET /api/site/feedback`
+
+The hosts' feedback for the operator (spec 43, **`SITE_ADMIN=on`**, `HOST_FEEDBACK=on`, `404 feature.unavailable` otherwise),
+`no-store`: `{ "items": [...] }`, at most 200, withdrawn traces first and then newest first. Each row:
+
+```json
+{
+  "id": "…",
+  "createdAt": "…",
+  "rating": 5,
+  "text": "Une belle soirée",
+  "locale": "fr",
+  "publish": true,
+  "signatureName": "Camille",
+  "occasion": "wedding",
+  "status": "new",
+  "clientName": "Studio Léa",
+  "photoCount": 12
+}
+```
+
+`status` is `new`, `published`, `set_aside` or `withdrawn`. A `withdrawn` row has an empty `text`, `publish: false` and no
+signature or occasion, whatever is stored. `clientName` is `null` once the client is gone. No evening's name: like the rest of
+the console, the row says shapes and sizes, not what a client made. This is the one operator answer that carries words: a host wrote them to the operator, of their own accord, and chose whether they may
+be published.
+
+### `PATCH /api/site/feedback/:feedbackId`
+
+`{ "status": "new" | "published" | "set_aside" }` (strict; operator, second factor and step-up) → `200` with the row.
+`409 feedback.notPublishable` to publish what its author did not agree to publish, `409 feedback.withdrawn` for a trace,
+`404 feedback.notFound`. One audit line, `account.feedbackStatusSet`, with `{ "published": boolean, "setAside": boolean }` and no text.
+
+### `DELETE /api/site/feedback/:feedbackId`
+
+(operator, second factor and step-up) → `204`. Clears a `withdrawn` trace nobody holds; one its author still holds is only set
+aside; anything else is `409 feedback.notWithdrawn`. `404 feedback.notFound`.
 
 ### `GET /api/client/audit`
 

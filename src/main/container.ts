@@ -35,6 +35,7 @@ import { SqliteSecondFactorRepository } from '../infrastructure/db/sqliteSecondF
 import { sha256StreamHasher } from '../infrastructure/crypto/sha256StreamHasher'
 import { SqlitePurgeNoticeLedger } from '../infrastructure/db/sqlitePurgeNoticeLedger'
 import { SqliteEventMailNoticeLedger } from '../infrastructure/db/sqliteEventMailNoticeLedger'
+import { SqliteHostFeedbackRepository } from '../infrastructure/db/sqliteHostFeedbackRepository'
 import { SqliteHostAnnouncementRepository } from '../infrastructure/db/sqliteHostAnnouncementRepository'
 import { SqliteMailBudget } from '../infrastructure/db/sqliteMailBudget'
 import { SqliteMailPreferenceRepository } from '../infrastructure/db/sqliteMailPreferenceRepository'
@@ -615,6 +616,7 @@ export const createContainer = async (
     eventMailNotices: new SqliteEventMailNoticeLedger(db),
     mailBudget: new SqliteMailBudget(db, config.hostMail.followUpMaxPerDay),
     hostAnnouncements: new SqliteHostAnnouncementRepository(db),
+    hostFeedback: new SqliteHostFeedbackRepository(db),
     mailPreferences: new SqliteMailPreferenceRepository(db),
     streamHasher: sha256StreamHasher,
     totpEngine: nodeTotpEngine,
@@ -649,6 +651,7 @@ export const createContainer = async (
         : { publicKey: config.push.publicKey, allowedHosts: config.push.allowedHosts },
     operatorResetLinks: config.operatorResetLinks,
     hostMailNotices: config.hostMail.notices === 'on',
+    hostFeedback: config.hostFeedback,
     defaultEventQuotaBytes: config.uploads.defaultEventQuotaBytes,
     maxEventQuotaBytes: config.uploads.maxEventQuotaBytes,
     maxImagePixels: config.uploads.maxPixels,
@@ -739,6 +742,7 @@ export const createContainer = async (
           sweepRsvpNotices: usecases.sweepRsvpNotices,
           sweepRsvpDigests: usecases.sweepRsvpDigests,
           sweepEventNotices: usecases.sweepEventNotices,
+          sweepFeedbackAsks: usecases.sweepFeedbackAsks,
           sweepHostAnnouncements: usecases.sweepHostAnnouncements,
           pruneHostAnnouncements: usecases.pruneHostAnnouncements,
           logger,
@@ -1043,6 +1047,7 @@ export const createContainer = async (
     siteAdmin: config.siteAdmin,
     signup: { mode: config.signup.mode, rateLimitPerHour: config.signup.rateLimitPerHour },
     hostMailNotices: config.hostMail.notices === 'on',
+    hostFeedback: config.hostFeedback.enabled,
     eventSlugs: { custom: config.events.allowCustomSlugs, suffix: config.events.slugSuffix },
     newClientCeilings: config.newClientCeilings,
     secondFactor: {

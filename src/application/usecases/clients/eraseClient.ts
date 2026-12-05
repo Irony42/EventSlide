@@ -17,6 +17,7 @@ import type { TakedownNoticePreparer } from '../notices/notifyTakedown'
 import { parseHostNotice, type HostNotice } from '../site/operatorAct'
 import type { EraseWallRemote } from '../wallRemote/releaseWallRemote'
 import type { FinalizeClient } from './finalizeOffboardedClients'
+import type { FeedbackErasure } from '../feedback/feedbackErasure'
 
 export interface EraseClientInput extends HostNotice {
   readonly clientId: ClientId
@@ -39,6 +40,8 @@ export interface EraseClientDeps {
   readonly notice?: TakedownNoticePreparer
   /** Erases the wall remote control's state of each live event it deletes (spec 40). */
   readonly eraseWallRemote?: EraseWallRemote
+  /** Applies the withdrawal rule to every feedback written about the client (spec 43), before its events go. */
+  readonly feedbackErasure?: Pick<FeedbackErasure, 'forClient'> | undefined
 }
 
 export type EraseClient = (input: EraseClientInput) => Promise<Result<void, DomainError>>
@@ -54,6 +57,8 @@ export type EraseClient = (input: EraseClientInput) => Promise<Result<void, Doma
  *    hold (launch review S5): evidence the operator chose to keep wins over an erasure, and the operator lifts
  *    the hold first if that is what they mean.
  * 2. **One `client.erased` line**, write-ahead, with the number of events and never which ones.
+ * 2b. **Its hosts' feedback is withdrawn** (spec 43): one never published is deleted, a published one leaves a trace with
+ *    no text, no author and no signature, and the operator is told of it.
  * 3. **The audience of the mail is read**, when the operator left "Prévenir l'hôte" ticked: once the client
  *    and its accounts are gone there is nobody to ask. It is sent at the very end, once everything went.
  * 4. **The client is frozen** (`offboard`, due now), so nothing is written into it while it goes, and a
@@ -86,6 +91,7 @@ export const makeEraseClient =
     clock,
     notice,
     eraseWallRemote,
+    feedbackErasure,
   }: EraseClientDeps): EraseClient =>
   async ({ clientId, actor, notifyHost, hostReason }) => {
     const told = parseHostNotice({ notifyHost, hostReason })
@@ -116,6 +122,7 @@ export const makeEraseClient =
       : undefined
 
     await clients.save(client.offboard(at, at))
+    await feedbackErasure?.forClient(client.id)
 
     const takingPart = new Set<UserId>()
     for (const event of held) {

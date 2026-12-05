@@ -27,6 +27,18 @@ import type { ApprovePasswordReset } from '../../application/usecases/clients/ap
 import type { InviteToClientAsOperator } from '../../application/usecases/clients/inviteToClientAsOperator'
 import type { ProvisionClientOwner } from '../../application/usecases/clients/provisionClientOwner'
 import type { ApproveSignup } from '../../application/usecases/signups/approveSignup'
+import type {
+  DecideFeedbackAsk,
+  DeleteMyFeedback,
+  GetMyFeedback,
+  SubmitFeedback,
+  WithdrawFeedbackPublication,
+} from '../../application/usecases/feedback/myFeedback'
+import type {
+  DeleteSiteFeedback,
+  ListSiteFeedback,
+  SetSiteFeedbackStatus,
+} from '../../application/usecases/feedback/siteFeedback'
 import type { ListHostAnnouncements } from '../../application/usecases/site/listHostAnnouncements'
 import type { SendHostAnnouncement } from '../../application/usecases/site/sendHostAnnouncement'
 import type { ListSignupsForOperator } from '../../application/usecases/signups/listSignupsForOperator'
@@ -284,6 +296,16 @@ export interface HttpUseCases {
   // ... and the operator's announcements to the hosts (spec 32, lot 2, A8)
   readonly sendHostAnnouncement: SendHostAnnouncement
   readonly listHostAnnouncements: ListHostAnnouncements
+  /** The hosts' feedback (spec 43): the account's own side. */
+  readonly getMyFeedback: GetMyFeedback
+  readonly submitFeedback: SubmitFeedback
+  readonly decideFeedbackAsk: DecideFeedbackAsk
+  readonly withdrawFeedbackPublication: WithdrawFeedbackPublication
+  readonly deleteMyFeedback: DeleteMyFeedback
+  /** The hosts' feedback (spec 43): the operator's side. */
+  readonly listSiteFeedback: ListSiteFeedback
+  readonly setSiteFeedbackStatus: SetSiteFeedbackStatus
+  readonly deleteSiteFeedback: DeleteSiteFeedback
   readonly renameClient: RenameClient
   readonly setClientCeilings: SetClientCeilings
   readonly suspendClient: SuspendClient

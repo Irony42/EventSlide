@@ -6,6 +6,7 @@ import type { AuditRecorder } from '../../ports/auditLog'
 import type { ClientRepository } from '../../ports/clientRepository'
 import type { Clock } from '../../ports/clock'
 import type { UserRepository } from '../../ports/userRepository'
+import type { FeedbackErasure } from '../feedback/feedbackErasure'
 
 /** At most this many clients per sweep: the sweep deletes accounts, and a backlog should not hold the box. */
 export const FINALIZE_BATCH = 20
@@ -31,6 +32,8 @@ export interface FinalizeOffboardedClientsDeps {
   readonly clock: Clock
   /** Who the lines say did it. The sweeper, unless a test says otherwise. */
   readonly actor?: AuditActorInput
+  /** Applies the withdrawal rule to the feedback of each account deleted (spec 43), before it goes. */
+  readonly feedbackErasure?: Pick<FeedbackErasure, 'forUser'> | undefined
 }
 
 export type FinalizeOffboardedClients = () => Promise<FinalizeOffboardedClientsReport>
@@ -71,6 +74,7 @@ export const makeFinalizeClient = ({
   holdings,
   audit,
   clock,
+  feedbackErasure,
 }: Omit<FinalizeOffboardedClientsDeps, 'actor'>): FinalizeClient => {
   const goesWithTheClient = async (clientId: ClientId, userId: UserId): Promise<boolean> => {
     const user = await users.findById(userId)
@@ -119,6 +123,7 @@ export const makeFinalizeClient = ({
       })
       if (!line.ok) throw new Error(line.error.code)
       await audit.record(line.value)
+      await feedbackErasure?.forUser(userId)
       await users.delete(userId)
       deleted()
     }
@@ -177,9 +182,17 @@ export const makeFinalizeOffboardedClients =
     audit,
     clock,
     actor = SWEEPER,
+    feedbackErasure,
   }: FinalizeOffboardedClientsDeps): FinalizeOffboardedClients =>
   async () => {
-    const finalizeClient = makeFinalizeClient({ clients, users, holdings, audit, clock })
+    const finalizeClient = makeFinalizeClient({
+      clients,
+      users,
+      holdings,
+      audit,
+      clock,
+      feedbackErasure,
+    })
     const due = await clients.listDueForFinalization(clock.now(), FINALIZE_BATCH)
 
     const finalized: ClientId[] = []

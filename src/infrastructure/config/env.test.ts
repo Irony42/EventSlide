@@ -228,6 +228,7 @@ describe('loadConfig', () => {
         },
         // No relay: the composition root wires `NullMailer` and a caller shows a link to copy.
         mail: { smtp: null },
+        hostFeedback: { enabled: false, site: null, notifyEmail: null },
         hostMail: { notices: 'on', followUpMaxPerDay: null },
         signup: {
           mode: 'off',
@@ -4038,5 +4039,83 @@ describe('mail to the host (HOST_MAIL_NOTICES and MAIL_FOLLOWUP_MAX_PER_DAY, spe
 
   it('needs no relay to be set: it only matters once there is one', () => {
     expect(loadConfig({ ...DEV, HOST_MAIL_NOTICES: 'off' }).mail.smtp).toBeNull()
+  })
+})
+
+describe('HOST_FEEDBACK (spec 43, ADR 0025)', () => {
+  const RELAY: Source = {
+    ...DEV,
+    SITE_ADMIN: 'on',
+    SMTP_URL: 'smtp://mail.example.com:587',
+    MAIL_FROM: 'no-reply@example.org',
+  }
+  const FEEDBACK = {
+    ...RELAY,
+    SITE_ADMIN: 'on',
+    HOST_FEEDBACK: 'on',
+    HOST_FEEDBACK_SITE: 'eventslide.fr',
+  }
+
+  it('is off by default, with no site and nobody to write to, and reads blanks as absent', () => {
+    expect(loadConfig({ ...DEV }).hostFeedback).toEqual({
+      enabled: false,
+      site: null,
+      notifyEmail: null,
+    })
+    expect(
+      loadConfig({
+        ...DEV,
+        HOST_FEEDBACK: '',
+        HOST_FEEDBACK_SITE: '',
+        FEEDBACK_NOTIFY_EMAIL: '',
+      }).hostFeedback.enabled,
+    ).toBe(false)
+  })
+
+  it('reads the site and the address, normalised', () => {
+    const config = loadConfig({ ...FEEDBACK, FEEDBACK_NOTIFY_EMAIL: ' Pierre@Example.org ' })
+
+    expect(config.hostFeedback).toEqual({
+      enabled: true,
+      site: 'eventslide.fr',
+      notifyEmail: 'pierre@example.org',
+    })
+  })
+
+  it('refuses HOST_FEEDBACK=on without SITE_ADMIN=on, naming the variable', () => {
+    const issues = refusalIssues({ ...FEEDBACK, SITE_ADMIN: 'off' })
+
+    expect(issues).toHaveLength(1)
+    expect(issues[0]).toContain('HOST_FEEDBACK=on requires SITE_ADMIN=on')
+  })
+
+  it('refuses HOST_FEEDBACK=on without HOST_FEEDBACK_SITE', () => {
+    const issues = refusalIssues({ ...FEEDBACK, HOST_FEEDBACK_SITE: undefined })
+
+    expect(issues).toHaveLength(1)
+    expect(issues[0]).toContain('HOST_FEEDBACK=on requires HOST_FEEDBACK_SITE')
+  })
+
+  it('refuses FEEDBACK_NOTIFY_EMAIL without a relay', () => {
+    const issues = refusalIssues({
+      ...DEV,
+      FEEDBACK_NOTIFY_EMAIL: 'pierre@example.org',
+    })
+
+    expect(issues).toHaveLength(1)
+    expect(issues[0]).toMatch(/^FEEDBACK_NOTIFY_EMAIL: /)
+  })
+
+  it.each([
+    ['HOST_FEEDBACK', 'yes'],
+    ['HOST_FEEDBACK', 'ON'],
+    ['HOST_FEEDBACK_SITE', 'a'.repeat(101)],
+    ['HOST_FEEDBACK_SITE', 'two\nlines'],
+    ['FEEDBACK_NOTIFY_EMAIL', 'not an address'],
+    ['FEEDBACK_NOTIFY_EMAIL', 'a@example.org,b@example.org'],
+  ])('refuses %s=%s, naming the variable', (name, value) => {
+    const issues = refusalIssues({ ...FEEDBACK, [name]: value })
+
+    expect(issues.some((issue) => issue.startsWith(`${name}: `))).toBe(true)
   })
 })

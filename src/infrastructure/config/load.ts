@@ -386,6 +386,12 @@ export const load = (schema: typeof serverSchema, source: Source): AppConfig => 
       diskHeadroomClients: raw.SIGNUP_DISK_HEADROOM_CLIENTS,
     },
 
+    hostFeedback: {
+      enabled: raw.HOST_FEEDBACK === 'on',
+      site: raw.HOST_FEEDBACK_SITE ?? null,
+      notifyEmail: raw.FEEDBACK_NOTIFY_EMAIL ?? null,
+    },
+
     hostMail: {
       notices: raw.HOST_MAIL_NOTICES,
       followUpMaxPerDay: raw.MAIL_FOLLOWUP_MAX_PER_DAY,

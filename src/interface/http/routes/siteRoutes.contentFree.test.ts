@@ -17,6 +17,8 @@ import {
   aUser,
   atPlus,
 } from '../../../application/testing/builders'
+import { aFeedback } from '../../../application/testing/contracts/hostFeedbackRepositoryContract'
+import { asUserId } from '../../../domain/shared/ids'
 import { CSRF_HEADER } from '../middleware/csrf'
 import { mountedRoutes } from '../testing/routeTable'
 import { anonymousCaller, type Caller } from '../testing/signIn'
@@ -77,6 +79,19 @@ const ALL_PLANTS: readonly string[] = [
 const TERMS_VERSION = '2026-11'
 
 const plant = async (site: SiteHarness): Promise<void> => {
+  // Two feedback rows, one to decide on and one trace to clear (spec 43): what a host chose to tell the operator.
+  await site.repos.hostFeedback.insert(
+    aFeedback({ id: 'feedback-new', userId: asUserId(ID.owner) }),
+  )
+  await site.repos.hostFeedback.insert(
+    aFeedback({
+      id: 'feedback-trace',
+      userId: null,
+      status: 'withdrawn',
+      text: '',
+      publish: false,
+    }),
+  )
   await site.world.addGuest(
     aGuest({ id: PLANT.guestId, eventId: ID.eventK, displayName: PLANT.guestName }),
   )
@@ -253,6 +268,18 @@ const CALLS: readonly Call[] = [
     body: { graceDays: 30 },
   },
   { name: 'get /api/site/announcements', method: 'get', path: '/api/site/announcements' },
+  { name: 'get /api/site/feedback', method: 'get', path: '/api/site/feedback' },
+  {
+    name: 'patch /api/site/feedback/:feedbackId',
+    method: 'patch',
+    path: '/api/site/feedback/feedback-new',
+    body: { status: 'set_aside' },
+  },
+  {
+    name: 'delete /api/site/feedback/:feedbackId',
+    method: 'delete',
+    path: '/api/site/feedback/feedback-trace',
+  },
   {
     name: 'post /api/site/announcements',
     method: 'post',
@@ -478,6 +505,8 @@ const CLOSED_SET = new Set<string>([
 
 /** What every key of every answer may be called. */
 const KEYS = new Set([
+  'published',
+  'setAside',
   'items',
   'next',
   'id',
@@ -592,6 +621,12 @@ const sweepByValue = (answer: string): string[] =>
  * request's own key, never something the box stored, and is held to the shape of an identifier.
  */
 const IDENTIFIER = /^(?:[A-Za-z][A-Za-z0-9_.,]{0,63})?$/
+
+/** The routes that answer with a host's own feedback: their text, their signature, and the names of their client and event. */
+const HOSTS_OWN_WORDS: ReadonlySet<string> = new Set([
+  'get /api/site/feedback',
+  'patch /api/site/feedback/:feedbackId',
+])
 
 const sweepByShape = (body: unknown, typed: readonly string[]): string[] => {
   const unknown: string[] = []
@@ -710,6 +745,9 @@ describe.each(['delivers', 'none'] as const)(
       const { answers } = await run()
 
       for (const { call, body } of answers) {
+        // The one deliberate exception (spec 43): what a host wrote to the operator themself, of their own accord. It is not
+        // what a guest wrote, and the by-value sweep above still holds on it.
+        if (HOSTS_OWN_WORDS.has(call.name)) continue
         expect(sweepByShape(body, [REASON]), `${call.name} ${call.path}`).toEqual([])
       }
     })

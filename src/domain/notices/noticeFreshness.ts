@@ -1,4 +1,5 @@
 import { MS_PER_DAY } from '../shared/time'
+import { OFFER_WINDOW_MS } from '../feedback/finishedEvent'
 import type { NoticeKind } from './noticeKind'
 
 /**
@@ -18,6 +19,7 @@ import type { NoticeKind } from './noticeKind'
  * | `eventClosed`  | the instant the event closed                  | 48 hours after it           |
  * | `windowEnding` | the end of the live window                    | that instant                |
  * | `jobDone`      | the instant the job finished                  | 24 hours after it           |
+ * | `feedbackAsk`  | the instant the evening finished              | 60 days after it            |
  */
 const VALID_FOR_MS: Readonly<Record<NoticeKind, number>> = {
   rsvpErasure: 0,
@@ -27,6 +29,7 @@ const VALID_FOR_MS: Readonly<Record<NoticeKind, number>> = {
   eventClosed: 2 * MS_PER_DAY,
   windowEnding: 0,
   jobDone: MS_PER_DAY,
+  feedbackAsk: OFFER_WINDOW_MS,
 }
 
 /** The first instant at which the notice is no longer worth sending. */

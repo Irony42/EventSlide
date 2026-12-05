@@ -10,6 +10,7 @@ import type { PurgeExpiredRsvps } from '../application/usecases/guestRsvps/purge
 import type { SweepRsvpDigests } from '../application/usecases/notices/sweepRsvpDigests'
 import type { PruneHostAnnouncements } from '../application/usecases/notices/pruneHostAnnouncements'
 import type { SweepHostAnnouncements } from '../application/usecases/notices/sweepHostAnnouncements'
+import type { SweepFeedbackAsks } from '../application/usecases/feedback/sweepFeedbackAsks'
 import type { SweepEventNotices } from '../application/usecases/notices/sweepEventNotices'
 import type { SweepRsvpNotices } from '../application/usecases/notices/sweepRsvpNotices'
 import type { PruneMailBudget } from '../application/usecases/notices/pruneMailBudget'
@@ -72,6 +73,8 @@ export interface RetentionSweeperDeps {
   readonly sweepRsvpDigests: SweepRsvpDigests
   /** The notices of the life of an event (spec 32, A3, A5). Required, like the others. */
   readonly sweepEventNotices: SweepEventNotices
+  /** The one mail that asks a host for their opinion (spec 43). Required, like the others. */
+  readonly sweepFeedbackAsks: SweepFeedbackAsks
   /** The announcements to the hosts, by batches (spec 32, A8). Required, like the others. */
   readonly sweepHostAnnouncements: SweepHostAnnouncements
   /** The retention of the announcements: deliveries 30 days after the end, texts 365 days (spec 32, A8). */
@@ -100,6 +103,7 @@ export interface RetentionFollowUpDeps {
   readonly sweepRsvpNotices: SweepRsvpNotices
   readonly sweepRsvpDigests: SweepRsvpDigests
   readonly sweepEventNotices: SweepEventNotices
+  readonly sweepFeedbackAsks: SweepFeedbackAsks
   readonly sweepHostAnnouncements: SweepHostAnnouncements
   readonly pruneHostAnnouncements: PruneHostAnnouncements
   readonly finalizeOffboardedClients: FinalizeOffboardedClients
@@ -124,6 +128,7 @@ export const makeRetentionFollowUp = ({
   sweepRsvpNotices,
   sweepRsvpDigests,
   sweepEventNotices,
+  sweepFeedbackAsks,
   sweepHostAnnouncements,
   pruneHostAnnouncements,
   finalizeOffboardedClients,
@@ -277,6 +282,33 @@ export const makeRetentionFollowUp = ({
   }
 
   /**
+   * The one mail that asks a host for their opinion (spec 43): after the event notices, in the same spirit. Never throws;
+   * the logs say counts, never an address.
+   */
+  const askForFeedback = async (): Promise<void> => {
+    try {
+      const report = await sweepFeedbackAsks()
+      if (report.noticed > 0 || report.skippedBudget > 0) {
+        logger.info('retention sweep asked hosts for feedback', {
+          noticed: report.noticed,
+          sent: report.sent,
+          unsent: report.unsent,
+          skippedBudget: report.skippedBudget,
+        })
+      }
+      if (report.failed.length > 0) {
+        logger.error('feedback asks could not examine every account', {
+          failed: report.failed.length,
+        })
+      }
+    } catch (error) {
+      logger.error('feedback asks failed', {
+        error: error instanceof Error ? error.name : 'unknown',
+      })
+    }
+  }
+
+  /**
    * The announcements to the hosts (spec 32, A8): the next batch, within the day's budget, then the retention of the old ones (the
    * record of who was reached 30 days after the end, the text after 365). Never throws, for the reason `pruneAudit` gives;
    * the logs say counts, never an address.
@@ -404,6 +436,7 @@ export const makeRetentionFollowUp = ({
     await warnOwners()
     await sendDigests()
     await sendEventNotices()
+    await askForFeedback()
     await sendAnnouncements()
     // The offboarded clients first, whose audit lines the prune should then see.
     await finalizeClients()
@@ -422,6 +455,7 @@ export const createRetentionSweeper = ({
   sweepRsvpNotices,
   sweepRsvpDigests,
   sweepEventNotices,
+  sweepFeedbackAsks,
   sweepHostAnnouncements,
   pruneHostAnnouncements,
   logger,
@@ -438,6 +472,7 @@ export const createRetentionSweeper = ({
     sweepRsvpNotices,
     sweepRsvpDigests,
     sweepEventNotices,
+    sweepFeedbackAsks,
     sweepHostAnnouncements,
     pruneHostAnnouncements,
     logger,

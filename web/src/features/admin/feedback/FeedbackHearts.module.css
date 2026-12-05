@@ -1,0 +1,118 @@
+/* Five hearts in a row, the word they mean under them (spec 43). */
+/* The row reads the width it is given, so five hearts never run past a phone's card. */
+.rating {
+  container-type: inline-size;
+  /* A size container cannot shrink to its content: it takes the row it sits in. */
+  inline-size: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.hearts {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.heart {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: color-mix(in oklch, var(--accent) 45%, var(--text-muted));
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
+}
+
+.heart svg {
+  inline-size: 100%;
+  block-size: 100%;
+  transition: fill var(--duration-fast) var(--ease-out);
+}
+
+.lg .heart {
+  inline-size: var(--space-10);
+  block-size: var(--space-10);
+  padding: var(--space-1);
+}
+
+/* Inside the interactive row: as big as the carton allows, no bigger than five hearts and their gaps fit. */
+.rating .lg .heart {
+  inline-size: min(var(--space-10), calc((100cqi - 4 * var(--space-1)) / 5));
+  block-size: min(var(--space-10), calc((100cqi - 4 * var(--space-1)) / 5));
+}
+
+.sm .heart {
+  inline-size: var(--icon-size-sm);
+  block-size: var(--icon-size-sm);
+}
+
+.lit {
+  color: var(--accent);
+}
+
+.lit svg {
+  fill: var(--accent);
+}
+
+.choice {
+  cursor: pointer;
+  border-radius: var(--radius-full);
+}
+
+/* The heart just chosen beats once, and a heart under the pointer rises: only for whoever wants motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .chosen {
+    animation: beat var(--duration-slow) var(--ease-out);
+  }
+
+  @keyframes beat {
+    0% {
+      transform: scale(1);
+    }
+    35% {
+      transform: scale(1.22);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .choice:hover {
+    transform: translateY(calc(-1 * var(--space-1)));
+  }
+}
+
+/* The radio itself stays in the page for the keyboard and the screen reader, under the heart. */
+.input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* The radio is transparent: its ring is drawn on the heart beside it. */
+.input:focus-visible + svg {
+  border-radius: var(--radius-full);
+  box-shadow: var(--focus-ring);
+}
+
+.word {
+  min-block-size: calc(var(--text-xl) * var(--leading-snug));
+  font-family: var(--font-carton-italic);
+  font-style: italic;
+  font-weight: 400;
+  font-size: var(--text-xl);
+  line-height: var(--leading-snug);
+  color: var(--text-secondary);
+}
+
+.wordEmpty {
+  color: transparent;
+}

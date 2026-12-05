@@ -383,6 +383,16 @@ export interface AppConfig {
   }
 
   /**
+   * The hosts' feedback (spec 43, ADR 0025). `enabled` is `HOST_FEEDBACK=on`, which the schema allows only with `SITE_ADMIN=on` and a
+   * `site`; `notifyEmail` is `FEEDBACK_NOTIFY_EMAIL` or `null`.
+   */
+  readonly hostFeedback: {
+    readonly enabled: boolean
+    readonly site: string | null
+    readonly notifyEmail: string | null
+  }
+
+  /**
    * Messaging channels (spec 27). `telegram` is `null` on every box that never set `TELEGRAM_BOT_TOKEN`, which is what
    * keeps the poller and the worker unwired and the box free of any outbound connection.
    *
