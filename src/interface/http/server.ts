@@ -234,10 +234,8 @@ export const buildServer = ({
       maxAge: 12 * 60 * 60 * 1000,
     },
   })
-  app.use((req, res, next) => {
-    if (req.path === '/api' || req.path.startsWith('/api/')) sessions(req, res, next)
-    else next()
-  })
+  // Mounted on `/api` like every router, so it matches the same paths (Express ignores case).
+  app.use('/api', sessions)
 
   // Issues a token to a caller who holds none. It never replaces one, so that a client
   // holding a valid token keeps it across every ordinary request; the two moments the

@@ -1267,6 +1267,10 @@ describe('buildServer: the API 404 in front of the SPA fallback', () => {
     expect(me.status).toBe(200)
     expect(setCookies(me.headers).some((value) => value.startsWith('es_session='))).toBe(true)
 
+    // Express routes `/API` like `/api`; the session must follow the router, not a spelling.
+    const upper = await agent.get('/API/auth/me')
+    expect(upper.status).toBe(200)
+
     for (const path of [`/${HASHED_ASSET}`, '/sw.js', '/favicon.svg', '/', '/admin/events/evt-1']) {
       const response = await agent.get(path)
       expect(response.status, path).toBe(200)

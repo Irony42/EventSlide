@@ -201,7 +201,7 @@ test('a live event on a phone has one stop about the evening, not two', async ({
     name: new RegExp(`^(${fr.ui.tourNext}|${fr.ui.tourFinish})$`),
   })
   const seen: string[] = []
-  let shown = fr.admin.tourWelcomeTitle
+  let shown: string = fr.admin.tourWelcomeTitle
   for (;;) {
     await expect(heading).not.toHaveText(shown)
     const label = await step.textContent()
