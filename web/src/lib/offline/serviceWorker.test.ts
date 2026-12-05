@@ -1,4 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { SUPPORTED_LOCALES } from '../i18n/locale'
+import { evictLocale, loadEveryLocale, registerLocale } from '../i18n/localeTables'
+import { fr } from '../i18n/fr'
+import { LOCALE_CHUNKS_MESSAGE } from './names'
 import { deleteOutboxDb } from './indexedDbOutbox'
 import type * as IndexedDbOutboxModule from './indexedDbOutbox'
 import {
@@ -71,6 +75,40 @@ describe('registerUploadWorker', () => {
 
     expect(await registerUploadWorker()).toBe(true)
     expect(register).toHaveBeenCalledWith('/sw.js', { scope: '/' })
+  })
+
+  it('hands a table loaded before the worker took control to the worker that controls the page', async () => {
+    for (const locale of SUPPORTED_LOCALES) evictLocale(locale)
+    registerLocale('it', fr)
+    const controller = { postMessage: vi.fn() }
+    install({
+      register: vi.fn(async () => aRegistration()),
+      controller,
+    } as unknown as Partial<ServiceWorkerContainer>)
+    try {
+      await registerUploadWorker()
+      expect(controller.postMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ type: LOCALE_CHUNKS_MESSAGE }),
+      )
+    } finally {
+      await loadEveryLocale()
+    }
+  })
+
+  it('posts no language table for a page in French', async () => {
+    for (const locale of SUPPORTED_LOCALES) evictLocale(locale)
+    const controller = { postMessage: vi.fn() }
+    install({
+      register: vi.fn(async () => aRegistration()),
+      controller,
+    } as unknown as Partial<ServiceWorkerContainer>)
+
+    try {
+      await registerUploadWorker()
+      expect(controller.postMessage).not.toHaveBeenCalled()
+    } finally {
+      await loadEveryLocale()
+    }
   })
 
   it('does nothing in a browser with no service workers', async () => {

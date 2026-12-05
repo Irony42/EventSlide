@@ -159,7 +159,7 @@ _unwritable_, because the ambient types are not there to compile against.
 (about 270 kB gzipped). The six non-French language tables (`src/lib/i18n/<locale>.ts`, ~60 kB gzipped each,
 lazy since #674) are **not** precached: a guest reads one, and on a saturated venue Wi-Fi five of the six would be
 dead weight. The worker keeps the table a client actually loads, cache-first (the name is hashed, so a deploy asks
-for a new URL and an entry is never stale), in the same cache as the shell. That cache is named after a hash of
+for a new URL and an entry is never stale), in the same cache as the shell. On a guest's **first** visit the page fetches its table before the worker controls it, so the fetch handler never sees that request: once the worker controls the page (`controller` set, or `controllerchange`), the page posts the same-origin script paths it loaded (`web/src/lib/pwa/shareLoadedLocales.ts`, `LOCALE_CHUNKS_MESSAGE`) and the worker fetches and stores those that are in its own table list (`storeLocaleChunks`) — only the tables the page loaded, none in French, none with no worker. That cache is named after a hash of
 both lists, so a deploy that changes any of them starts a fresh cache and `activate` sweeps the old one, tables
 included; the language is fetched again on the next online load. A guest who opened the app online in Italian has
 Italian offline afterwards, until the next deploy that changes the build and the next online load; a language never loaded on the device is absent offline, and the page falls back

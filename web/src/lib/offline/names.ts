@@ -28,6 +28,9 @@ export const PUSH_ONLY_MESSAGE = 'eventslide:push-only'
 /** What the page posts when the offline queue is on again: the worker leaves push-only mode and serves as before. */
 export const QUEUE_ON_MESSAGE = 'eventslide:queue-on'
 
+/** What the page posts once the worker controls it: the scripts it loaded, so the worker keeps the language tables among them. */
+export const LOCALE_CHUNKS_MESSAGE = 'eventslide:locale-chunks'
+
 /** The readable cookie holding the double-submit CSRF token. */
 export const CSRF_COOKIE = 'es_csrf'
 

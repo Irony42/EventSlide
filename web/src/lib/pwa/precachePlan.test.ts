@@ -5,6 +5,7 @@ import {
   LOCALE_TABLE_SRC,
   planPrecache,
   respondFromLocaleCache,
+  storeLocaleChunks,
   type Manifest,
 } from './precachePlan'
 
@@ -245,5 +246,76 @@ describe('respondFromLocaleCache', () => {
     })
 
     expect(await response.text()).toBe('deutsch')
+  })
+})
+
+describe('storeLocaleChunks', () => {
+  const ORIGIN = 'https://photos.example'
+  const CHUNKS = ['/assets/it-h1.js', '/assets/de-h2.js']
+
+  const aStore = () => {
+    const store = new Map<string, Response>()
+    return {
+      store,
+      match: async (r: Request): Promise<Response | undefined> => store.get(r.url)?.clone(),
+      put: async (r: Request, response: Response): Promise<void> => {
+        store.set(r.url, response)
+      },
+    }
+  }
+
+  it('fetches and keeps a table the page loaded before the worker controlled it', async () => {
+    const { store, match, put } = aStore()
+    const fetcher = vi.fn(async () => new Response('italian'))
+
+    await storeLocaleChunks(['/assets/index-a1.js', '/assets/it-h1.js'], {
+      origin: ORIGIN,
+      localeChunks: CHUNKS,
+      fetch: fetcher,
+      match,
+      put,
+    })
+
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect([...store.keys()]).toEqual([`${ORIGIN}/assets/it-h1.js`])
+  })
+
+  it('leaves the other tables, the shell and a table already kept alone', async () => {
+    const { match, put } = aStore()
+    await put(new Request(`${ORIGIN}/assets/it-h1.js`), new Response('kept'))
+    const fetcher = vi.fn(async () => new Response('x'))
+
+    await storeLocaleChunks(['/assets/it-h1.js', '/assets/index-a1.js', '/other/de-h2.js'], {
+      origin: ORIGIN,
+      localeChunks: CHUNKS,
+      fetch: fetcher,
+      match,
+      put,
+    })
+
+    expect(fetcher).not.toHaveBeenCalled()
+  })
+
+  it('does not keep an error response, and survives a failed fetch', async () => {
+    const { store, match, put } = aStore()
+
+    await storeLocaleChunks(['/assets/it-h1.js'], {
+      origin: ORIGIN,
+      localeChunks: CHUNKS,
+      fetch: async () => new Response('nope', { status: 503 }),
+      match,
+      put,
+    })
+    await storeLocaleChunks(['/assets/de-h2.js'], {
+      origin: ORIGIN,
+      localeChunks: CHUNKS,
+      fetch: async () => {
+        throw new TypeError('Failed to fetch')
+      },
+      match,
+      put,
+    })
+
+    expect(store.size).toBe(0)
   })
 })

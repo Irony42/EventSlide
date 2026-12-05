@@ -4,6 +4,7 @@ import { IndexedDbOutbox } from '../src/lib/offline/indexedDbOutbox'
 import {
   CSRF_COOKIE,
   KILL_MESSAGE,
+  LOCALE_CHUNKS_MESSAGE,
   OUTBOX_SYNC_TAG,
   PUSH_ONLY_MESSAGE,
   QUEUE_ON_MESSAGE,
@@ -24,7 +25,11 @@ import {
   respondFromShell,
   staleCacheNames,
 } from '../src/lib/pwa/appShell'
-import { isLocaleChunkPath, respondFromLocaleCache } from '../src/lib/pwa/precachePlan'
+import {
+  isLocaleChunkPath,
+  respondFromLocaleCache,
+  storeLocaleChunks,
+} from '../src/lib/pwa/precachePlan'
 import type { OutboxStore } from '../src/lib/offline/outbox'
 
 /**
@@ -231,6 +236,28 @@ worker.addEventListener('message', (event) => {
       writePushOnly(caches, false)
         .then(() => precache())
         .catch(() => undefined),
+    )
+    return
+  }
+  if (Reflect.get(data, 'type') === LOCALE_CHUNKS_MESSAGE) {
+    // First visit: the page fetched its language table before this worker controlled it, so the
+    // fetch handler never saw it. The page names what it loaded; the tables among it are kept now.
+    const urls: unknown = Reflect.get(data, 'urls')
+    const paths = Array.isArray(urls)
+      ? urls.filter((url): url is string => typeof url === 'string')
+      : []
+    event.waitUntil(
+      pushOnly.then((only) =>
+        only
+          ? undefined
+          : storeLocaleChunks(paths, {
+              origin: worker.location.origin,
+              localeChunks: __LOCALE_CHUNK_URLS__,
+              fetch: (...args) => fetch(...args),
+              match: async (r) => caches.match(r, { cacheName: CACHE_NAME, ignoreVary: true }),
+              put: async (r, response) => (await caches.open(CACHE_NAME)).put(r, response),
+            }),
+      ),
     )
     return
   }
