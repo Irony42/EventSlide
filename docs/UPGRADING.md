@@ -1303,7 +1303,7 @@ applies **no migration** (the last is still 035) and adds no setting. Take the s
 ### The hosts' feedback (spec 43, ADR 0025)
 
 - **Off unless you switch it on.** A box that sets nothing changes nothing: no card, no mail, no route (`/api/me/feedback` answers `enabled: false`, the others and the operator's page `404`). Migration 049 adds three tables (`host_feedback`, `host_feedback_asks`, `host_feedback_mailed`); there is nothing to back up or convert.
-- `HOST_FEEDBACK=on` asks the owner of a client for an opinion once an evening is finished (10 photographs or more from its guests, closed or quiet for 36 hours), with one mail per account, ever, and shows the operator what was written (`/admin/site/feedback`). It **requires `SITE_ADMIN=on`** and `HOST_FEEDBACK_SITE`, or the boot is refused.
+- `HOST_FEEDBACK=on` asks the owner of a client for an opinion once an evening is finished (10 photographs or more from its guests, closed or quiet for 4 hours), with one mail per account, ever, and shows the operator what was written (`/admin/site/feedback`). It **requires `SITE_ADMIN=on`** and `HOST_FEEDBACK_SITE`, or the boot is refused.
 - `HOST_FEEDBACK_SITE` is the name of the site where a feedback may be published, as the host reads it in the consent box (`eventslide.fr`). One line of 1 to 100 characters.
 - `FEEDBACK_NOTIFY_EMAIL` is where the operator is told of a new feedback and of a published one taken back (in French). Optional; it **requires `SMTP_URL` and `MAIL_FROM`**. Without it the operator reads the page.
 - The mail that asks follows the host-mail rules of spec 32 (`HOST_MAIL_NOTICES`, the account's "life of my events" switch, the day's budget, quiet hours): with `HOST_MAIL_NOTICES=off` the card is still shown, no mail is sent.

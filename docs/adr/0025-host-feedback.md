@@ -25,7 +25,7 @@ That is why it gets its own tables, its own erasure rule and its own audit actio
 
 - **An evening counts as finished** (`src/domain/feedback/finishedEvent.ts`) when it was opened, received at least **10**
   photographs or clips from its guests (rehearsal photographs, taken-down ones and the host's own are not counted), and it is
-  either closed or archived, or its last photograph is **36 hours** old or more. Nobody closes a wall, so an evening that
+  either closed or archived, or its last photograph is **4 hours** old or more. Nobody closes a wall, so an evening that
   lived and went quiet is finished. Rules of the domain, not of a query: the repository returns the evenings that may be
   finished with a loose date bound, `finishedAt` decides.
 - **An evening stays worth asking about for 60 days** after it finished (`OFFER_WINDOW_MS`, also the freshness of the mail).

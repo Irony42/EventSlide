@@ -21,16 +21,16 @@ const live = (over: Partial<FinishFacts> = {}): FinishFacts => ({
 })
 
 describe('finishedAt', () => {
-  it('is the last photograph plus 36 hours for a live evening that went quiet', () => {
+  it('is the last photograph plus 4 hours for a live evening that went quiet', () => {
     expect(finishedAt(live(), NOW)).toEqual(new Date(hoursAgo(40).getTime() + QUIET_MS))
   })
 
-  it('is not finished while the last photograph is under 36 hours old', () => {
-    expect(finishedAt(live({ lastPhotoAt: hoursAgo(35) }), NOW)).toBeNull()
+  it('is not finished while the last photograph is under 4 hours old', () => {
+    expect(finishedAt(live({ lastPhotoAt: hoursAgo(3) }), NOW)).toBeNull()
   })
 
-  it('is finished exactly 36 hours after the last photograph', () => {
-    expect(finishedAt(live({ lastPhotoAt: hoursAgo(36) }), NOW)).toEqual(NOW)
+  it('is finished exactly 4 hours after the last photograph', () => {
+    expect(finishedAt(live({ lastPhotoAt: hoursAgo(4) }), NOW)).toEqual(NOW)
   })
 
   it('is not finished with fewer than 10 photographs, even when closed', () => {
@@ -63,7 +63,7 @@ describe('finishedAt', () => {
   })
 
   it('ignores a draft that kept a stale closing date: it counts from its photographs', () => {
-    const facts = live({ status: 'live', closedAt: hoursAgo(1), lastPhotoAt: hoursAgo(37) })
+    const facts = live({ status: 'live', closedAt: hoursAgo(1), lastPhotoAt: hoursAgo(5) })
     expect(finishedAt(facts, NOW)).toEqual(hoursAgo(1))
   })
 })

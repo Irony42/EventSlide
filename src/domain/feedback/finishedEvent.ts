@@ -15,7 +15,8 @@ import { MS_PER_DAY } from '../shared/time'
  */
 
 export const FINISHED_MIN_PHOTOS = 10
-export const QUIET_MS = 36 * 60 * 60 * 1000
+/** Four hours without a photograph: the party is over (Pierre, 05/12: an evening rarely sees a photo after that). */
+export const QUIET_MS = 4 * 60 * 60 * 1000
 export const OFFER_WINDOW_MS = 60 * MS_PER_DAY
 
 export interface FinishFacts {
