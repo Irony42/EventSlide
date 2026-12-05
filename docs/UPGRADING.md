@@ -1302,7 +1302,7 @@ applies **no migration** (the last is still 035) and adds no setting. Take the s
 
 ### A ceiling on the guests of an event (`MAX_GUESTS_PER_EVENT`)
 
-- Anyone holding a join code could mint guest identities without limit by joining with no cookie. A new device is now refused with `409 event.guestsFull` once the event holds `MAX_GUESTS_PER_EVENT` guests (revoked ones count). It takes a whole number from 10 to 1000000 and defaults to **10000**, far above any room; a box that sets nothing needs no action. A device that already joined keeps joining after the ceiling.
+- Anyone holding a join code could mint guest identities without limit by joining with no cookie. A new device is now refused with `409 event.guestsFull` once the event holds `MAX_GUESTS_PER_EVENT` guests (revoked ones do not count, so a host recovers from a flood by revoking it). It takes a whole number from 10 to 1000000 and defaults to **10000**, far above any room; a box that sets nothing needs no action. A device that already joined keeps joining after the ceiling.
 - One address may also create at most 500 guests an hour per event (`429 rate.limited` beyond it; a re-join does not count). Not configurable. `guest.joined` no longer reaches the public wall stream, only the host's console.
 
 ### The hosts' feedback (spec 43, ADR 0025)
