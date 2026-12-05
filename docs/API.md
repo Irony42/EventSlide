@@ -265,6 +265,7 @@ once before a session of writes. The reads ask for none. A state-changing reques
 | `GET /api/site/clients/:clientId/events`              | one client's events as shapes and sizes                    |    —    | —                                                        |
 | `GET /api/site/accounts`                              | every account, by address                                  |    —    | —                                                        |
 | `GET /api/site/activation`                            | the activation funnel: counts over a period                |    —    | —                                                        |
+| `GET /api/site/diagnostic`                            | which optional capabilities work: a state each             |    —    | —                                                        |
 | `GET /api/site/audit`                                 | the audit log                                              |    —    | —                                                        |
 | `GET /api/site/client-defaults`                       | the ceilings a new client starts with                      |    —    | —                                                        |
 | `POST /api/site/clients`                              | open a client and invite its owner                         |   yes   | `client.created`, `invitation.issued`                    |
@@ -396,6 +397,34 @@ Accounts (cohort: `users.created_at >= since`): `created` = accounts that own a 
 them, whatever their status (an event the operator took down included); `withGuestPhoto` = at least one photograph or clip sent by a guest, the rehearsal's (`is_test`) and the ones an
 operator took down excluded, whatever the moderation status of the others; `finished` = at least `finishedMinPhotos` of them (`FINISHED_MIN_PHOTOS`, the threshold
 of spec 43); `shared` = finished, and with a shared-gallery link (revoked or expired included) or a sealed ZIP archive.
+
+#### `GET /api/site/diagnostic`
+
+No parameter. **200**, `Cache-Control: no-store`
+
+```json
+{
+  "checks": [
+    { "id": "ffmpeg", "state": "ok" },
+    { "id": "voice", "state": "off" },
+    { "id": "https", "state": "ok" },
+    { "id": "publicUrl", "state": "ok" },
+    { "id": "microphone", "state": "ok" },
+    { "id": "push", "state": "missing" },
+    { "id": "mail", "state": "ok" },
+    { "id": "telegram", "state": "missing" }
+  ]
+}
+```
+
+**Closed ids and states, never a value**: no host name, address, key, token or password is in the answer, and a test sweeps
+its keys and strings. `state` is `ok`, `missing` (a dependency or a setting nobody gave) or `off` (the operator's own switch;
+only `voice`, `GUESTBOOK_VOICE_ENABLED=false`). Nothing is probed per request and nothing leaves the box: `ffmpeg` and
+`voice` are the boot probe's answer (the one clips, voice messages and the reel already use); `https` is `req.secure` of this
+very request after the `TRUST_PROXY_HOPS` setting; `publicUrl` is `PUBLIC_URL` being an https address; `microphone` is the
+guest pages' `Permissions-Policy` granting `microphone=(self)`, read from the function that builds the header; `push` is the
+three `VAPID_*` settings; `mail` is `SMTP_URL` with `MAIL_FROM` (no mail is sent to find out); `telegram` is `TELEGRAM_BOT_TOKEN`
+being set (not that Telegram accepts it).
 
 #### `GET /api/site/audit`
 
