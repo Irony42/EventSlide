@@ -1246,6 +1246,37 @@ describe('buildServer: the API 404 in front of the SPA fallback', () => {
     expect(response.body.error.code).toBe('route.notFound')
   })
 
+  it('never touches the session of a request for the app itself: its files, the shell, a client route', async () => {
+    // `rolling: true` re-issues `es_session` on every request that reaches the store. The
+    // service worker re-fetches the shell and every chunk of the app, with the cookies of the
+    // moment, while a sign-in is finishing: a late response carrying the *previous* session id
+    // was applied after the sign-in's new one, the browser held the old id again and the next
+    // call was a 401 (CI flake of signup.spec.ts "too little free disk", 05/12: `GET /api/events`
+    // sent with the pending session right after `POST /api/auth/login/2fa` had replaced it).
+    // Files and pages have no use for a session; only `/api` does.
+    const OWNER = '11111111-1111-4111-8111-111111111111'
+    const subject = buildServerHarness({
+      clientDir,
+      usecases: { authenticateUser: signInByAddress({ 'host@example.test': OWNER }) },
+    })
+    subject.users.seed(aUser({ id: OWNER, email: 'host@example.test' }))
+    const { agent } = await signedInAs(subject.app, 'host@example.test')
+
+    // The control: the API does re-issue it, so this test cannot pass for a session that is not there.
+    const me = await agent.get('/api/auth/me')
+    expect(me.status).toBe(200)
+    expect(setCookies(me.headers).some((value) => value.startsWith('es_session='))).toBe(true)
+
+    for (const path of [`/${HASHED_ASSET}`, '/sw.js', '/favicon.svg', '/', '/admin/events/evt-1']) {
+      const response = await agent.get(path)
+      expect(response.status, path).toBe(200)
+      expect(
+        setCookies(response.headers).filter((value) => value.startsWith('es_session=')),
+        path,
+      ).toEqual([])
+    }
+  })
+
   it('serves the SPA shell for a client route, so a hard refresh keeps working', async () => {
     // `/join/:code`, `/e/:slug/display` and `/admin/**` are client routes. A guest who
     // reloads the page they scanned into must not get a 404.
