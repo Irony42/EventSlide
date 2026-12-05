@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import rateLimit, { ipKeyGenerator, type RateLimitRequestHandler } from 'express-rate-limit'
 import type { Request, RequestHandler, Response } from 'express'
 import { DomainError } from '../../../domain/shared/errors'
+import { JoinCode } from '../../../domain/shared/joinCode'
 import { Slug } from '../../../domain/shared/slug'
 import {
   SECOND_FACTOR_FAILURES_PER_ACCOUNT,
@@ -94,6 +95,11 @@ interface LimiterOptions {
   readonly key?: (req: Request) => string
   /** Count failures only: a request that answered below 400 gives its hit back. */
   readonly skipSuccessful?: boolean
+  /**
+   * Count only the requests this says to: every other one gives its hit back once answered. For a door
+   * where the handler knows what was worth counting (a guest created, not a guest who came back).
+   */
+  readonly countOnly?: (res: Response) => boolean
 }
 
 /**
@@ -108,12 +114,19 @@ const windowLimiter = ({
   code,
   key,
   skipSuccessful = false,
+  countOnly,
 }: LimiterOptions): RateLimitRequestHandler =>
   rateLimit({
     windowMs,
     limit,
     ...(skipSuccessful
       ? { skipSuccessfulRequests: true, requestWasSuccessful: isNotAFailedGuess }
+      : {}),
+    ...(countOnly
+      ? {
+          skipFailedRequests: true,
+          requestWasSuccessful: (_req: Request, res: Response) => countOnly(res),
+        }
       : {}),
     standardHeaders: 'draft-7',
     legacyHeaders: false,
@@ -144,6 +157,53 @@ const limiter = (perMinute: number, code: string, keyBy?: (req: Request) => stri
  */
 export const joinLimiter = (perMinute: number): RateLimitRequestHandler =>
   limiter(perMinute, 'rate.limited')
+
+/** The `res.locals` flag of {@link joinCreationLimiter}. */
+const GUEST_CREATED = 'guestCreated'
+
+/** Called by `POST /join` when the use case created a guest row, so the creation limiter counts it. */
+export const markGuestCreated = (res: Response): void => {
+  res.locals[GUEST_CREATED] = true
+}
+
+/** New guest identities one address may mint per event and hour. See {@link joinCreationLimiter}. */
+export const JOIN_CREATIONS_PER_HOUR = 500
+
+/**
+ * New guest identities per client address and event, an hour at a time (L2 of the 05/12 review).
+ *
+ * `MAX_GUESTS_PER_EVENT` bounds the rows of an event; this keeps **one address** from filling it. It
+ * counts **creations only**: a request the handler did not flag with {@link markGuestCreated} (a
+ * re-join, a rename, a refusal) gives its hit back, so a guest reloading the join page spends nothing.
+ *
+ * 500 an hour is deliberately far above what a room needs: a venue shares one NAT address, and even
+ * a three hundred guest wedding arrives at a few new phones a minute, so no real party gets near it,
+ * while a script minting identities from one address is stopped after the first few minutes.
+ * Spread over many addresses it is the ceiling that stops it.
+ *
+ * The event is named by its **join code**, folded as `joinEvent` folds it: a join carries a code and
+ * not a slug, and the limiter runs before anything has resolved it. An unreadable code collapses
+ * into one bucket, like `eventKey`, so a caller cannot mint keys by inventing codes. Mounted on
+ * `POST /join` only: the lookup creates nothing.
+ */
+export const joinCreationLimiter = (
+  perHour: number = JOIN_CREATIONS_PER_HOUR,
+): RateLimitRequestHandler =>
+  windowLimiter({
+    windowMs: 60 * 60_000,
+    limit: perHour,
+    code: 'rate.limited',
+    key: (req) => {
+      const body: unknown = req.body
+      const raw =
+        typeof body === 'object' && body !== null
+          ? (body as { joinCode?: unknown }).joinCode
+          : undefined
+      const code = JoinCode.create(raw)
+      return `${clientKey(req)}:${code.ok ? code.value.value : NO_EVENT}`
+    },
+    countOnly: (res) => res.locals[GUEST_CREATED] === true,
+  })
 
 /** Login. Combined with bcrypt's cost, this puts online guessing out of reach. */
 export const loginLimiter = (perMinute: number): RateLimitRequestHandler =>

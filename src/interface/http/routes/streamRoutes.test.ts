@@ -15,7 +15,7 @@ import { SseSink, asResponse } from '../testing/sseSink'
 import { buildServerHarness } from '../testing/serverHarness'
 import { Event } from '../../../domain/events/event'
 import { AT, aClient, aUser, anEvent } from '../../../application/testing/builders'
-import { asClientId, asEventId, asPhotoId, asUserId } from '../../../domain/shared/ids'
+import { asClientId, asEventId, asGuestId, asPhotoId, asUserId } from '../../../domain/shared/ids'
 import { DomainError } from '../../../domain/shared/errors'
 import { err } from '../../../domain/shared/result'
 import type { DomainEvent, EventBus } from '../../../application/ports/eventBus'
@@ -384,6 +384,27 @@ describe('streamRoutes', () => {
       await host.waitFor((text) => text.includes('"type":"export.changed"'), 'the archive signal')
 
       expect(wall.frames.join('')).not.toContain('export.changed')
+    })
+
+    // L2: anyone holding the join code can arrive without a cookie as often as they like, and each arrival
+    // used to make every wall re-read its playlist. The host's stats are on the console's channel.
+    it('keeps guest.joined off the public wall channel and delivers it to the console', async () => {
+      const wall = await open('/api/events/mariage/stream')
+      await wall.waitFor((text) => text.includes(': connected'), 'connection')
+      const cookie = await consoleCookie()
+      const host = await open('/api/events/mariage/moderation/stream', { cookie })
+      await host.waitFor((text) => text.includes(': connected'), 'the console')
+
+      subject.deps.bus.publish({
+        type: 'guest.joined',
+        eventId: asEventId(WEDDING),
+        guestId: asGuestId('guest-1'),
+      })
+      subject.deps.bus.publish(photoPublished(WEDDING))
+      await wall.waitFor((text) => text.includes('photo.moderated'), 'the signal after it')
+      await host.waitFor((text) => text.includes('"type":"guest.joined"'), 'the arrival')
+
+      expect(wall.frames.join('')).not.toContain('guest.joined')
     })
 
     // Spec 25: a voice message reaches no screen. The wall re-reads its playlist on **every** public

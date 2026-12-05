@@ -26,6 +26,10 @@ describe('signal audience', () => {
     expect(canReceiveSignal('rsvp.changed', 'public')).toBe(false)
     expect(canReceiveSignal('rsvp.changed', 'moderation')).toBe(true)
   })
+  it('keeps the arrival of a guest off the public channel (L2): anyone with the code could make walls re-read', () => {
+    expect(canReceiveSignal('guest.joined', 'public')).toBe(false)
+    expect(canReceiveSignal('guest.joined', 'moderation')).toBe(true)
+  })
   it('lets the rehearsal signal reach the wall and the console alike (spec 38): both read again on it', () => {
     expect(canReceiveSignal('preparation.testChanged', 'public')).toBe(true)
     expect(canReceiveSignal('preparation.testChanged', 'moderation')).toBe(true)
@@ -39,6 +43,7 @@ describe('signal audience', () => {
       'channel.mediaQueued',
       'channel.bindingChanged',
       'rsvp.changed',
+      'guest.joined',
     ])
   })
   it('lets every other signal through to both channels', () => {

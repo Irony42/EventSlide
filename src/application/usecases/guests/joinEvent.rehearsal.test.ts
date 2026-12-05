@@ -49,6 +49,7 @@ describe('joinEvent: the rehearsal', () => {
       clock,
       bus,
       operatorName: null,
+      maxGuestsPerEvent: 10_000,
       rehearsal: { preparation, secretTokens },
     })(input)
 
@@ -134,6 +135,7 @@ describe('joinEvent: the rehearsal', () => {
       clock,
       bus,
       operatorName: null,
+      maxGuestsPerEvent: 10_000,
       rehearsal: { preparation, secretTokens },
     })({ joinCode: CODE, testToken: KEY })
 
@@ -157,6 +159,7 @@ describe('joinEvent: the rehearsal', () => {
       clock,
       bus,
       operatorName: null,
+      maxGuestsPerEvent: 10_000,
       rehearsal: { preparation, secretTokens },
     })({ joinCode: CODE, testToken: KEY })
 
@@ -297,6 +300,7 @@ describe('joinEvent: the rehearsal', () => {
       clock,
       bus,
       operatorName: null,
+      maxGuestsPerEvent: 10_000,
     })
 
     expect(code(await bare({ joinCode: CODE, testToken: KEY }))).toBe(expected)

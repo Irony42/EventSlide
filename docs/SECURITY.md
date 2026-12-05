@@ -1209,6 +1209,21 @@ bucket and the key, and sweeps the route table so that a sixth guest write with 
   event) and a second bucket would have doubled the rate at which codes can be tried. A
   budget _per code_ as well, which a botnet spreading over addresses would meet, was planned and
   is not built.
+- **A join without a cookie mints a guest, so identities have a ceiling of their own** (L2 of the 05/12
+  review). Anyone holding the join code could arrive as often as they liked, each arrival being a row that
+  stays and a way round every per-guest limit. Three bounds now: `MAX_GUESTS_PER_EVENT` (default **10 000**,
+  10 to 1 000 000; revoked guests do not count, so a host flooded through the code recovers by revoking the flood) refuses a **new** identity with
+  `409 event.guestsFull` while a device that already joined keeps joining; a per-address, per-event limiter
+  on **creations only** (500 an hour, keyed on the address and the folded join code, `429 rate.limited`;
+  a re-join gives its hit back) keeps one address from filling that ceiling, deliberately far above a
+  wedding's arrival rate behind one venue address. It runs before the handler, so once an address and code
+  have made 500 creations in an hour even a returning guest with a cookie gets `429` until the window passes
+  (accepted: above any real venue's arrival rate). Rows are never deleted, but they grow only as fast as this
+  limiter allows. Guests created by a Telegram group are counted in the total and never refused by the
+  ceiling (they come from the bound group, not the code); and `guest.joined` is a moderation-only signal, so an
+  arrival no longer makes every wall re-read its playlist. The count and the save are two steps: a burst can
+  overshoot the ceiling by a handful. Pinned by `joinEvent.test.ts`, `publicRoutes.test.ts`,
+  `rateLimit.test.ts` and `streamRoutes.test.ts`.
 - **The quota is the disk control, not the rate limit.** `events.quota_bytes` is compared
   against `SUM(byte_size)` for the event **inside the insert transaction**, because two
   concurrent uploads can both pass a check made outside it. When it is reached the event
@@ -1874,6 +1889,7 @@ once with zod at startup, exported as a frozen typed object.
 | `DATABASE_PATH` / `MEDIA_ROOT`             | no                                          | `./data/eventslide.sqlite`, `./media` | see file permissions in §11                                                                                                                                                 |
 | `TRUST_PROXY_HOPS`                         | no                                          | `0`                                   | see §11 — wrong values break rate limiting, and warned below                                                                                                                |
 | `MAX_UPLOAD_BYTES`                         | no                                          | `25000000`                            | multer's per-photo limit                                                                                                                                                    |
+| `MAX_GUESTS_PER_EVENT`                     | no                                          | `10000`                               | guest identities one event may hold, revoked not counted, before `409 event.guestsFull` for a new device                                                                    |
 | `MAX_FILES_PER_UPLOAD`                     | no                                          | `20`                                  | photos in one request                                                                                                                                                       |
 | `MAX_CONCURRENT_UPLOAD_REQUESTS`           | no                                          | `4`                                   | upload requests buffering at once, process-wide, before `429 upload.busy`                                                                                                   |
 | `MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT` | no                                          | the one above minus 1, at least 1     | how many of those one event may hold; not above the global figure                                                                                                           |

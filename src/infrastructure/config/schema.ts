@@ -466,6 +466,14 @@ const buildSchema = ({ secretsRequiredInProduction }: SchemaOptions) =>
        * sweep the whole space (32^6 = 1.07e9 codes), see `JoinCode`.
        */
       JOIN_RATE_LIMIT_PER_MINUTE: positiveInt(200, 600),
+      /**
+       * Guest identities one event may hold, revoked ones not counted (L2 of the 05/12 review). Anyone
+       * holding the join code can mint a guest by joining without a cookie, and every guest is a row
+       * that stays; this is the ceiling on that. 10 000 is far above any room (a stadium night is a few
+       * thousand phones) and still bounds what one printed code can cost the disk. At least 10, so a
+       * typo cannot lock an event out; at most a million.
+       */
+      MAX_GUESTS_PER_EVENT: z.coerce.number().int().min(10).max(1_000_000).default(10_000),
       LOGIN_RATE_LIMIT_PER_MINUTE: positiveInt(10, 600),
       /** Reactions per **guest** and event, since 3.2 (per client address and event before). */
       REACTION_RATE_LIMIT_PER_MINUTE: positiveInt(30, 600),

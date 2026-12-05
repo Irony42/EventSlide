@@ -2078,6 +2078,7 @@ export const pt: UiText = {
       'Uma foto de teste já foi enviada. Recomece pela página do seu evento para enviar outra.',
     'preparation.testSingleFile': 'O teste aceita uma única foto por vez.',
     'event.notFound': 'Este código não corresponde a nenhuma festa aberta.',
+    'event.guestsFull': 'Esta festa atingiu o número máximo de convidados. Avise o anfitrião.',
     'event.notAcceptingUploads': 'Esta festa não aceita mais fotos.',
     'event.quotaExceeded': 'A festa atingiu a capacidade. Avise o anfitrião.',
     'event.slugUnavailable': 'Este endereço já está em uso.',

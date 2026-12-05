@@ -1273,7 +1273,9 @@ this event the host has revoked. All deliberately indistinguishable: a distingui
 The revoked case sets no cookie and creates no guest — that refusal is what keeps a
 revocation from being undone by re-scanning the QR code on the table (`docs/SECURITY.md`
 §11). `400 joinCode.wrongLength`, `400 joinCode.malformed`, `400 displayName.tooLong`,
-`429 rate.limited`.
+`409 event.guestsFull` (the event already holds `MAX_GUESTS_PER_EVENT` guests that are not revoked, and
+this device would be a new one: a device that already joined still gets `200`), `429 rate.limited` (also
+once an address has created 500 guests at one event within an hour; re-joins do not count).
 
 ### The rehearsal's arrival (spec 38): `testToken` on `POST /api/join` and `GET /api/join/:code`
 
