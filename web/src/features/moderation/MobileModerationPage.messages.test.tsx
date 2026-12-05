@@ -107,7 +107,6 @@ describe('MobileModerationPage, messages tab', () => {
     renderPhone(api)
     await screen.findByTestId('mobile-moderation-card')
     const stream = () => FakeEventSource.latest('the console')
-    act(() => stream().emitOpen())
     act(() => stream().emitDrop())
     const reads = (api.guestbookQueue as ReturnType<typeof vi.fn>).mock.calls.length
 
@@ -118,6 +117,32 @@ describe('MobileModerationPage, messages tab', () => {
         reads,
       ),
     )
+  })
+
+  it('shows a message written between the first read and the stream opening', async () => {
+    // A fresh stream replays nothing: nobody told the phone about it. The first message gets
+    // decided elsewhere meanwhile, so the new one is the one in hand.
+    const first = aMessage()
+    const late = aMessage({ id: 'm2', text: 'Arrivé en retard' })
+    const api = apiWith([first])
+    // The page reads the book twice (the cards, and the wall's list): the change comes at the open.
+    let published = false
+    vi.mocked(api.guestbookQueue).mockImplementation(async () =>
+      published
+        ? {
+            items: [{ ...first, status: 'published', allowedDecisions: [] }, late],
+            pendingCount: 1,
+            ...QUIET_VOICE_BOOK,
+          }
+        : { items: [first], pendingCount: 1, ...QUIET_VOICE_BOOK },
+    )
+    renderPhone(api)
+    await screen.findAllByText('Bravo les mariés')
+    published = true
+
+    act(() => FakeEventSource.latest('the console').emitOpen())
+
+    expect(await screen.findByText('Arrivé en retard')).toBeInTheDocument()
   })
 
   it('shows the message in the card and publishes it from the real button', async () => {

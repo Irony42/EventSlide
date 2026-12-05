@@ -109,7 +109,13 @@ export function ModerationPage({ onSwitchView }: ModerationPageProps) {
     () => (slug === undefined ? null : api.moderationStreamUrl(slug)),
     [api, slug],
   )
-  const { connected } = useEventStream({ url: streamUrl, onSignal, onReconnect })
+  const { connected } = useEventStream({
+    url: streamUrl,
+    onSignal,
+    onReconnect,
+    // A fresh stream replays nothing: what changed since the first read is read here, by the same path as a reconnection.
+    onFirstOpen: onReconnect,
+  })
 
   /**
    * Above the grid, not inside it — roadmap 11.2.

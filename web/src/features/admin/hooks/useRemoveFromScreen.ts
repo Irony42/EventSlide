@@ -118,7 +118,13 @@ export const useRemoveFromScreen = (
     () => (enabled ? api.moderationStreamUrl(slug) : null),
     [api, slug, enabled],
   )
-  useEventStream({ url: streamUrl, onSignal, onReconnect })
+  useEventStream({
+    url: streamUrl,
+    onSignal,
+    onReconnect,
+    // A fresh stream replays nothing: what changed since the first read is read here, by the same path as a reconnection.
+    onFirstOpen: onReconnect,
+  })
 
   const forget = useCallback((id: string) => {
     setRemoved((current) => {

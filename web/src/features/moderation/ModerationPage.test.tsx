@@ -901,12 +901,30 @@ describe('ModerationPage', () => {
     })
     renderConsole(api)
     await screen.findByTestId('moderation-card')
-    act(() => stream().emitOpen())
+    // The drop comes before any open: only the reconnection can explain the read, not the first open.
     act(() => stream().emitDrop())
 
     act(() => stream().emitOpen())
 
     await waitFor(() => expect(screen.getAllByTestId('moderation-card')).toHaveLength(2))
+  })
+
+  it('shows a photo that arrived between the first read and the stream opening', async () => {
+    // A fresh stream replays nothing: the upload was signalled to nobody.
+    let answered = 0
+    const api = fakeApi({
+      moderationQueue: vi.fn(async () => {
+        answered += 1
+        return answered === 1 ? queueOf([lea()]) : queueOf([lea(), sacha()])
+      }),
+    })
+    renderConsole(api)
+    await screen.findByTestId('moderation-card')
+
+    act(() => stream().emitOpen())
+
+    await waitFor(() => expect(screen.getAllByTestId('moderation-card')).toHaveLength(2))
+    expect(api.moderationQueue).toHaveBeenCalledTimes(2)
   })
 
   /**
