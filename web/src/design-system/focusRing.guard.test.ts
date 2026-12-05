@@ -54,7 +54,9 @@ const BLOCK = /([^{}]+)\{([^{}]*)\}/g
  * `:focus-visible` may add conditions to it (`:not([hidden])`, the `)` of an `:is()`) and may
  * not move off it: a combinator is a sibling or a descendant, `::` a pseudo-element.
  */
-const focusedElementItself = (selector: string): boolean => {
+const focusedElementItself = (whole: string): boolean => {
+  // `:has(> h2:focus-visible)` is about the element that contains the focused one, not that one.
+  const selector = whole.replace(/:has\((?:[^()]|\([^()]*\))*\)/g, '')
   const at = selector.lastIndexOf(':focus-visible')
   if (at < 0) return false
   const rest = selector.slice(at + ':focus-visible'.length).replace(/\([^)]*\)/g, '')
@@ -125,6 +127,11 @@ describe('the focus ring is drawn once', () => {
     ).toBe(0)
     expect(
       found('.card { padding: 0; }\n.card:focus-visible { box-shadow: var(--focus-ring); }'),
+    ).toBe(1)
+    // An ancestor that shows the ring while a descendant holds focus is another element.
+    expect(found('.head:has(> h2:focus-visible) { box-shadow: var(--focus-ring); }')).toBe(0)
+    expect(
+      found('.head:has(:focus-visible) .x:focus-visible { box-shadow: var(--focus-ring); }'),
     ).toBe(1)
     // Other triggers, other elements, and a rule that is about something else.
     expect(found('.action:focus-within { box-shadow: var(--focus-ring); }')).toBe(0)
