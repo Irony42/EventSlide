@@ -2337,6 +2337,7 @@ export const nl: UiText = {
     'shareLink.lifetimeInvalid': 'Kies een duur tussen 1 en 90 dagen.',
 
     'upload.busy': 'Er worden veel foto’s verstuurd. Probeer het zo meteen opnieuw.',
+    'upload.timedOut': 'Het verzenden duurde te lang. Probeer het opnieuw.',
     'storage.boxFull':
       'Er is niet genoeg ruimte meer om dit bestand op te slaan. Laat het de organisator weten.',
     'venuePhoto.tooLarge': 'Deze foto is te zwaar, zelfs verkleind. Probeer een andere.',

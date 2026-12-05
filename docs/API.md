@@ -4160,14 +4160,16 @@ All of it is decided before a byte is buffered.
 is identified from the bytes: the part's filename and `Content-Type` are never read. It answers
 the full event, whose `settings.theme.groundUrl` is now the photograph's URL.
 
-| Status | `error.code`                                                     | When                                                                               |
-| ------ | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| 400    | `upload.noFiles`                                                 | no `photo` part                                                                    |
-| 400    | `image.unsupportedFormat` \| `image.corrupt` \| `image.animated` | the bytes are not one still image the pipeline reads                               |
-| 413    | `upload.tooLarge`                                                | above `MAX_UPLOAD_BYTES`, cut off at the byte that crosses it                      |
-| 413    | `photo.pixelBudgetExceeded` \| `venuePhoto.tooLarge`             | header pixels over `MAX_IMAGE_PIXELS`; rendered file over 1 MiB                    |
-| 429    | `rate.limited`                                                   | more than ten uploads an hour from one account (`VENUE_PHOTO_RATE_LIMIT_PER_HOUR`) |
-| 413    | `storage.boxFull`                                                | the disk guard, as for every upload                                                |
+| Status | `error.code`                                                     | When                                                                                |
+| ------ | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 400    | `upload.noFiles`                                                 | no `photo` part                                                                     |
+| 400    | `image.unsupportedFormat` \| `image.corrupt` \| `image.animated` | the bytes are not one still image the pipeline reads                                |
+| 413    | `upload.tooLarge`                                                | above `MAX_UPLOAD_BYTES`, cut off at the byte that crosses it                       |
+| 413    | `photo.pixelBudgetExceeded` \| `venuePhoto.tooLarge`             | header pixels over `MAX_IMAGE_PIXELS`; rendered file over 1 MiB                     |
+| 429    | `rate.limited`                                                   | more than ten uploads an hour from one account (`VENUE_PHOTO_RATE_LIMIT_PER_HOUR`)  |
+| 429    | `upload.busy`                                                    | the brand uploads' slots are taken (`Retry-After: 2`; retry at once)                |
+| 408    | `upload.timedOut`                                                | the body did not arrive within `UPLOAD_BODY_TIMEOUT_SECONDS`; the connection closes |
+| 413    | `storage.boxFull`                                                | the disk guard, as for every upload                                                 |
 
 The stored file is the pipeline's output and never the upload: rotated upright, **every metadata
 block stripped** (the GPS position of the venue included), resized to at most 1600 px on its long
@@ -4214,6 +4216,8 @@ an AVIF, a HEIF or a GIF is `400 image.unsupportedFormat`. It answers the full e
 | 413    | `photo.pixelBudgetExceeded` | `logo.tooLarge`                                                                            | header pixels over `MAX_IMAGE_PIXELS`; rendered file over 256 KiB |
 | 413    | `storage.boxFull`           | the disk guard                                                                             |
 | 429    | `rate.limited`              | more than ten logos an hour from one account (its own counter; `LOGO_RATE_LIMIT_PER_HOUR`) |
+| 429    | `upload.busy`               | the brand uploads' slots are taken (`Retry-After: 2`)                                      |
+| 408    | `upload.timedOut`           | the body did not arrive within `UPLOAD_BODY_TIMEOUT_SECONDS`                               |
 | 500    | `logo.saveFailed`           | `photo.mediaWriteFailed`                                                                   | a failed save; **also** `PUT` and `DELETE` under a purge hold     |
 
 The stored file is the pipeline's output: rotated upright, **every metadata block stripped**, at most

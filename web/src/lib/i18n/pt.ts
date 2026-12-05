@@ -2294,6 +2294,7 @@ export const pt: UiText = {
     'gallery.cursorInvalid': 'A lista de fotos mudou. Recarregue a página.',
     'shareLink.lifetimeInvalid': 'Escolha uma duração entre 1 e 90 dias.',
     'upload.busy': 'Muitos envios em andamento. Tente novamente em instantes.',
+    'upload.timedOut': 'O envio demorou demais. Tente novamente.',
     'storage.boxFull': 'Não há mais espaço suficiente para salvar este arquivo. Avise o anfitrião.',
     'venuePhoto.tooLarge': 'Esta foto é pesada demais, mesmo reduzida. Tente outra.',
     'venuePhoto.notFound': 'Esta foto não existe mais.',

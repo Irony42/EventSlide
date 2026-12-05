@@ -760,6 +760,7 @@ export const de: UiText = {
     'shareLink.lifetimeInvalid': 'Wählen Sie eine Dauer zwischen 1 und 90 Tagen.',
 
     'upload.busy': 'Es laufen gerade viele Uploads. Versuchen Sie es gleich noch einmal.',
+    'upload.timedOut': 'Der Upload hat zu lange gedauert. Versuchen Sie es noch einmal.',
     'storage.boxFull':
       'Es ist kein Speicherplatz mehr frei, um diese Datei zu speichern. Sagen Sie dem Veranstalter Bescheid.',
     /* ---- The host's venue photograph (ADR 0010, decision 8). ---- */
