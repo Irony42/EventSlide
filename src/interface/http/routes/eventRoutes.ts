@@ -61,16 +61,16 @@ export interface EventRouteDeps extends RouteDeps {
 }
 
 /**
- * The host's brand uploads get a **pool of their own**, not the guests' (`server.ts`'s
- * `sharedUploadConcurrencyLimiter`): sharing it would let one owner holding two slow PUTs spend
- * what guests need on a wedding night, and a pool of the guests' size would let hosts hold as
- * much heap as guests do. Two slots box-wide (each is at most `MAX_UPLOAD_BYTES` of buffer,
- * so 2 x 25 MB by default) and one per event: setting a logo and a photograph are two
- * deliberate gestures, rarely at once and never in a hurry, and a refused one is `429
- * upload.busy` with the guests' `Retry-After`. Not configurable: no operator has a reason to
- * trade guests' room for hosts' (a new variable would need its own docs row for no use).
+ * The host's brand uploads get a **pool of their own**, separate from the guests'
+ * (`server.ts`'s `sharedUploadConcurrencyLimiter`): sharing it would let an owner's slow PUTs spend
+ * what guests need on a wedding night. What bounds this pool is heap: each slot is at most
+ * `MAX_UPLOAD_BYTES` of buffer, so the worst case is 4 x that (100 MB by default). Four box-wide
+ * because a hosted box has many owners, and two per event because the settings page lets a host
+ * start the logo and the venue photograph at once: one slot per event would answer that one host
+ * a misleading `429 upload.busy`. Not configurable: no operator has a reason to trade guests'
+ * room for hosts' (a new variable would need its own docs row for no use).
  */
-const BRAND_UPLOAD_SLOTS = { max: 2, perEvent: 1 } as const
+const BRAND_UPLOAD_SLOTS = { max: 4, perEvent: 2 } as const
 
 /**
  * The host's surface: the dashboard, one event, its settings and lifecycle, its guests
@@ -510,6 +510,8 @@ export const eventRoutes = ({
     '/events/:eventSlug/venue-photo',
     requireRole('owner', deps),
     venuePhotoRateLimiter,
+    // Rate limit, then slot: the guest routes' order. A `429 upload.busy` therefore spends one unit
+    // of the hourly budget (accepted), and a refused caller never takes a slot.
     brandConcurrencyLimiter,
     bodyDeadline,
     venuePhotoDiskGuard,
