@@ -393,8 +393,8 @@ answer. `since` is `null` for `all`. The operator's own accounts and the events 
 a subset of the one before it **within its block**; the two blocks count different things and are not compared.
 Accounts (cohort: `users.created_at >= since`): `created` = accounts that own a client (`client_members.role = 'owner'`);
 `withEvent` = of those, owning at least one event. Events (cohort: `events.created_at >= since`): `created` = all of
-them; `withGuestPhoto` = at least one photograph or clip sent by a guest, the rehearsal's (`is_test`) and the ones an
-operator took down excluded; `finished` = at least `finishedMinPhotos` of them (`FINISHED_MIN_PHOTOS`, the threshold
+them, whatever their status (an event the operator took down included); `withGuestPhoto` = at least one photograph or clip sent by a guest, the rehearsal's (`is_test`) and the ones an
+operator took down excluded, whatever the moderation status of the others; `finished` = at least `finishedMinPhotos` of them (`FINISHED_MIN_PHOTOS`, the threshold
 of spec 43); `shared` = finished, and with a shared-gallery link (revoked or expired included) or a sealed ZIP archive.
 
 #### `GET /api/site/audit`

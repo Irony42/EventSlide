@@ -73,6 +73,7 @@ import type {
   WallGuestbookMessageDto,
   WallMissionDto,
   WallResponse,
+  SiteActivationPeriod,
 } from '../lib/api/dto'
 
 /**

@@ -240,6 +240,28 @@ describe('SqliteActivationFunnel', () => {
     })
   })
 
+  it('takes the start of the period as inclusive, to the millisecond', async () => {
+    const since = new Date(NOW.getTime() - 30 * MS_PER_DAY)
+    const exactly = await owner(since)
+    await owner(new Date(since.getTime() - 1))
+    await event(exactly, since)
+    await event(exactly, new Date(since.getTime() - 1))
+
+    expect(await read(since)).toMatchObject({
+      accounts: { created: 1 },
+      events: { created: 1 },
+    })
+  })
+
+  it('counts a guest photograph whatever its moderation status', async () => {
+    const host = await owner(RECENT)
+    const pending = await event(host, RECENT)
+    const [id] = await guestPhotos(pending, 1)
+    db.prepare(`UPDATE photos SET status = 'rejected' WHERE id = ?`).run(id)
+
+    expect((await read()).events.withGuestPhoto).toBe(1)
+  })
+
   it('refuses a threshold that is not a positive integer', async () => {
     await expect(funnel.read({ since: null, finishedMinPhotos: 0 })).rejects.toThrow(RangeError)
   })
