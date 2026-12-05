@@ -22,10 +22,10 @@ In an entry:
 
 ## [3.22.0] - 2026-12-05
 
-Everything merged to `main` after the tag `v3.21.2`: 68 pull requests, #615 to #687 (the wall remote as #615 to #619, the
+Everything merged to `main` after the tag `v3.21.2`: 69 pull requests, #615 to #688 (the wall remote as #615 to #619, the
 "Prepare the evening" list as #622 to #627, the carton design as #624 to #654, the wall missions as #656 to #660, the
 seal button as #661, #669 and #670, moderator and operator deletion as #665 to #667, Dutch and Portuguese as #650, the
-hosts' feedback as #671, the guest bundle as #674 and #686, and the operator's two cards as #684 and #687). This is a
+hosts' feedback as #671, the guest bundle as #674, #686 and #688, and the operator's two cards as #684 and #687). This is a
 minor release: a host can steer the wall from a phone, the evening's preparation is one list, every guest, wall and
 console screen wears the same invitation-card look, EventSlide speaks seven languages, and the operator gets an
 Activation card and a Diagnostic card. Four migrations, 046 to 049, applied at start-up. Five new settings, all optional
@@ -46,6 +46,8 @@ nothing for a normal box).
   stay in their slot instead of floating over the photographs.
 - **A wall that follows the new look** (#629, #651, #652). The wall's welcome card is the hero, the QR side is quiet,
   cartons sit on a raised dark card with the accent on details only, and the end screen gets a heart (#654).
+- **Wall keys act on what is on screen** (#688). A key pressed in the instant a card appeared (for example "Q" right after
+  the invitation card is drawn) could be ignored; it now acts on the card in view.
 - **The wall reads once more when its stream first opens** (#676). A change published between the wall's first read and
   its live connection (an announcement, a removed photo) is no longer missed until the next read.
 
@@ -69,10 +71,11 @@ nothing for a normal box).
 - **Dutch and Brazilian Portuguese** (#650). The app, the mails, the CSV labels and the Telegram bot's replies exist in
   `nl` and `pt` as well as `fr`, `en`, `de`, `es` and `it`. The language picker offers them and a browser asking for
   `pt-PT` or `nl-BE` gets the nearest. German addresses the reader as "Sie" everywhere (#654).
-- **A smaller first load on a phone** (#674, #686). Each UI language except French is its
+- **A smaller first load on a phone** (#674, #686, #688). Each UI language except French is its
   own chunk: the guest's eager JavaScript goes from 581 kB to 234 kB gzipped, and a guest in another language fetches one
-  table of about 60 kB. The service worker no longer precaches the six other tables; it keeps the one the page loads, the
-  first time it is fetched. A table that has not arrived after 4 seconds leaves the page in French rather than waiting.
+  table of about 60 kB. The service worker no longer precaches the six other tables: it keeps only the language the
+  guest uses, including a table the page loaded before the worker took control, so a reload while offline stays in that
+  language instead of falling back to French (#686, #688). A table that has not arrived after 4 seconds leaves the page in French rather than waiting.
 - **A guest ceiling** (#683). A new device is refused with `409 event.guestsFull` once an event holds
   `MAX_GUESTS_PER_EVENT` guests (default 10000); see the behaviour changes below.
 
@@ -151,7 +154,7 @@ nothing for a normal box).
 
 - Documentation: ADRs 0023 (wall remote), 0024 (the carton) and 0025 (hosts' feedback), a refreshed roadmap (#673) and
   README screenshots (#662).
-- Flaky end-to-end tests were diagnosed and fixed (#675, #679), a challenge's countdown re-reads the clock when it starts
+- Flaky end-to-end tests were diagnosed and fixed (#675, #679, #688), with a new offline-language journey (#688), a challenge's countdown re-reads the clock when it starts
   (#676), and a slow translation test was sped up (#655).
 
 ### Behaviour changes to check before upgrading
