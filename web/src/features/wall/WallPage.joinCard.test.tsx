@@ -299,7 +299,14 @@ describe('the invitation card settings on the wall (spec 14)', () => {
     describe('with the invitation away, the prompts still ride in the layout’s place (front audit, leftovers)', () => {
       // The corner panel was the fallback here and lay over the photographs of all six layouts at
       // 1280×720: the place the layout made for the invitation is kept, and carries the prompt alone.
-      const LAYOUTS = ['mosaic', 'collage', 'polaroid', 'clothesline', 'filmstrip', 'split'] as const
+      const LAYOUTS = [
+        'mosaic',
+        'collage',
+        'polaroid',
+        'clothesline',
+        'filmstrip',
+        'split',
+      ] as const
 
       const expectPromptInPlace = (): void => {
         expect(screen.queryByRole('heading', { name: fr.wall.missionsTitle })).toBeNull()

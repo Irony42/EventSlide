@@ -116,7 +116,9 @@ describe('WallPage', () => {
 
       await userEvent.keyboard('q')
 
-      expect(screen.getByTestId('wall-invite')).toContainElement(screen.getByTestId('wall-mission-turn'))
+      expect(screen.getByTestId('wall-invite')).toContainElement(
+        screen.getByTestId('wall-mission-turn'),
+      )
       expect(screen.queryByRole('heading', { name: fr.wall.missionsTitle })).not.toBeInTheDocument()
       expect(screen.getByText('un selfie')).toBeVisible()
     })
@@ -134,7 +136,9 @@ describe('WallPage', () => {
       renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
       await screen.findAllByTestId('wall-slide')
 
-      expect(screen.getByTestId('wall-invite')).toContainElement(screen.getByTestId('wall-mission-turn'))
+      expect(screen.getByTestId('wall-invite')).toContainElement(
+        screen.getByTestId('wall-mission-turn'),
+      )
       expect(screen.queryByRole('heading', { name: fr.wall.missionsTitle })).not.toBeInTheDocument()
     })
 
