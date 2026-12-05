@@ -21,6 +21,9 @@ export interface ChallengeControlsProps {
   readonly visual?: boolean
 }
 
+/** This machine's clock, named so that the render decides when to read it (`react-hooks/purity`). */
+const localNow = (): number => Date.now()
+
 /** A challenge's text is a mission's: one line of sixty characters (the domain's `MissionPrompt`). */
 const PROMPT_MAX_LENGTH = 60
 
@@ -85,12 +88,21 @@ export function ChallengeControls({
 
   const running = challenge.data?.challenge?.state === 'running' ? challenge.data.challenge : null
 
-  // One tick a second, and only while a challenge is on screen.
-  const [now, setNow] = useState(() => Date.now())
+  // One tick a second, and only while a challenge is on screen. The interval is stopped between
+  // challenges, so `now` is frozen at the last tick (or at the page's opening): it is read again
+  // when a challenge appears, or the first second of a new one is measured against that old instant
+  // and the countdown flashes inflated (the same rule as `useServerCountdown`).
   const runningId = running?.id ?? null
+  const [clock, setClock] = useState(() => ({ id: runningId, now: localNow() }))
+  let now = clock.now
+  if (clock.id !== runningId) {
+    // Adjust state while rendering: one extra render, only when the challenge changes.
+    now = localNow()
+    setClock({ id: runningId, now })
+  }
   useEffect(() => {
     if (runningId === null) return undefined
-    const timer = setInterval(() => setNow(Date.now()), 1000)
+    const timer = setInterval(() => setClock((c) => ({ id: c.id, now: localNow() })), 1000)
     return () => clearInterval(timer)
   }, [runningId])
 

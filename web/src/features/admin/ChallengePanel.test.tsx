@@ -217,6 +217,33 @@ describe('ChallengePanel', () => {
     expect(screen.getByText(fr.challenge.remaining('1:41'))).toBeVisible()
   })
 
+  it('measures a challenge just launched against the clock now, not against the page opening', async () => {
+    // The page was opened ten minutes ago with nothing running: its tick has not run since. The
+    // first second of a new challenge must not read the mount-time instant (an inflated 11:42).
+    let launched = false
+    const getChallenge = vi.fn(async () =>
+      launched
+        ? running(102_000)
+        : ({
+            serverNowMs: Date.now(),
+            challenge: null,
+            recent: [],
+          } satisfies HostChallengeResponse),
+    )
+    const startChallenge = vi.fn(async () => {
+      vi.setSystemTime(Date.now() + 10 * 60_000)
+      launched = true
+      return running(102_000)
+    })
+    render(apiWith({ getChallenge, startChallenge }))
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    await typeInto(user, 'Un toast')
+
+    await user.click(screen.getByRole('button', { name: fr.challenge.launch }))
+
+    expect(await screen.findByText(fr.challenge.remaining('1:42'))).toBeVisible()
+  })
+
   it('stops the challenge and reads the state again', async () => {
     const getChallenge = vi.fn(async () => running(60_000))
     const stopChallenge = vi.fn(async () => undefined)
