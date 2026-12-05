@@ -392,8 +392,8 @@ A failed send never blocks the acceptance. With `SIGNUP=off` nothing changes.
 ## Diagnostic
 
 When a feature "does not work" on your box, the usual cause is an optional dependency or setting nobody gave. The operator
-console has a **Diagnostic** page (link at the top of **Clients**) that lists each one as **ok**, **missing** or **off**, and,
-when it is not ok, what it breaks and what to set:
+console has a **Diagnostic** card (on the front page, **Clients**, under **Activation**) that lists each one as **ok**, **missing** or **off**, and,
+when it is missing, what it breaks and what to set:
 
 | Check             | Missing means                                                                                 | Set                                                 |
 | ----------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------- |

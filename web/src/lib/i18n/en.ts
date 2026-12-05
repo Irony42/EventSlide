@@ -2765,7 +2765,7 @@ export const en: UiText = {
         voice: {
           label: 'Voice messages',
           problem:
-            'Guests get no microphone button. It needs ffmpeg, and GUESTBOOK_VOICE_ENABLED must not be false (OPERATING.md, “Voice messages”).',
+            'Guests get no microphone button: it needs ffmpeg (OPERATING.md, “Voice messages”).',
         },
         https: {
           label: 'HTTPS',
@@ -2780,7 +2780,7 @@ export const en: UiText = {
         microphone: {
           label: 'Microphone on guest pages',
           problem:
-            'The browser will refuse the microphone. Your proxy must not override the Permissions-Policy header (OPERATING.md, “Diagnostic”).',
+            'The browser will refuse the microphone: the app does not grant microphone=(self) in Permissions-Policy on guest pages (OPERATING.md, “Diagnostic”).',
         },
         push: {
           label: 'Push notifications',

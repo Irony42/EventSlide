@@ -422,7 +422,7 @@ its keys and strings. `state` is `ok`, `missing` (a dependency or a setting nobo
 only `voice`, `GUESTBOOK_VOICE_ENABLED=false`). Nothing is probed per request and nothing leaves the box: `ffmpeg` and
 `voice` are the boot probe's answer (the one clips, voice messages and the reel already use); `https` is `req.secure` of this
 very request after the `TRUST_PROXY_HOPS` setting; `publicUrl` is `PUBLIC_URL` being an https address; `microphone` is the
-guest pages' `Permissions-Policy` granting `microphone=(self)`, read from the function that builds the header; `push` is the
+guest pages' `Permissions-Policy` granting `microphone=(self)`, what the app itself grants, read from the function that builds the header (a proxy that rewrites the header is not seen); `push` is the
 three `VAPID_*` settings; `mail` is `SMTP_URL` with `MAIL_FROM` (no mail is sent to find out); `telegram` is `TELEGRAM_BOT_TOKEN`
 being set (not that Telegram accepts it).
 

@@ -2739,7 +2739,7 @@ export const nl: UiText = {
         voice: {
           label: 'Spraakberichten',
           problem:
-            'Gasten zien geen microfoonknop. Het vraagt ffmpeg, en GUESTBOOK_VOICE_ENABLED mag niet false zijn (OPERATING.md, “Voice messages”).',
+            'Gasten zien geen microfoonknop: het vraagt ffmpeg (OPERATING.md, “Voice messages”).',
         },
         https: {
           label: 'HTTPS',
@@ -2754,7 +2754,7 @@ export const nl: UiText = {
         microphone: {
           label: 'Microfoon op de gastenpagina’s',
           problem:
-            'De browser weigert de microfoon. Je proxy mag de header Permissions-Policy niet overschrijven (OPERATING.md, “Diagnostic”).',
+            'De browser weigert de microfoon: de app staat microphone=(self) in Permissions-Policy op de gastenpagina’s niet toe (OPERATING.md, “Diagnostic”).',
         },
         push: {
           label: 'Pushmeldingen',

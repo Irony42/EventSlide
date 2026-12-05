@@ -2875,7 +2875,7 @@ export const de: UiText = {
         voice: {
           label: 'Sprachnachrichten',
           problem:
-            'Gäste sehen keine Mikrofontaste. Nötig sind ffmpeg und ein GUESTBOOK_VOICE_ENABLED, das nicht false ist (OPERATING.md, „Voice messages“).',
+            'Gäste sehen keine Mikrofontaste: es braucht ffmpeg (OPERATING.md, „Voice messages“).',
         },
         https: {
           label: 'HTTPS',
@@ -2890,7 +2890,7 @@ export const de: UiText = {
         microphone: {
           label: 'Mikrofon auf den Gästeseiten',
           problem:
-            'Der Browser verweigert das Mikrofon. Ihr Proxy darf den Header Permissions-Policy nicht überschreiben (OPERATING.md, „Diagnostic“).',
+            'Der Browser verweigert das Mikrofon: die App erlaubt microphone=(self) in Permissions-Policy auf den Gästeseiten nicht (OPERATING.md, „Diagnostic“).',
         },
         push: {
           label: 'Push-Benachrichtigungen',

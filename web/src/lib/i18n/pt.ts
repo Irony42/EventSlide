@@ -2680,7 +2680,7 @@ export const pt: UiText = {
         voice: {
           label: 'Mensagens de voz',
           problem:
-            'Os convidados não veem o botão do microfone. É preciso ffmpeg e GUESTBOOK_VOICE_ENABLED diferente de false (OPERATING.md, “Voice messages”).',
+            'Os convidados não veem o botão do microfone: é preciso ffmpeg (OPERATING.md, “Voice messages”).',
         },
         https: {
           label: 'HTTPS',
@@ -2695,7 +2695,7 @@ export const pt: UiText = {
         microphone: {
           label: 'Microfone nas páginas dos convidados',
           problem:
-            'O navegador vai recusar o microfone. Seu proxy não deve substituir o cabeçalho Permissions-Policy (OPERATING.md, “Diagnostic”).',
+            'O navegador vai recusar o microfone: o aplicativo não concede microphone=(self) em Permissions-Policy nas páginas dos convidados (OPERATING.md, “Diagnostic”).',
         },
         push: {
           label: 'Notificações push',

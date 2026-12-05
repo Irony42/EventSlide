@@ -3519,7 +3519,7 @@ export const fr = {
         voice: {
           label: 'Messages vocaux',
           problem:
-            'Les invités n’ont pas de bouton micro. Il faut ffmpeg, et GUESTBOOK_VOICE_ENABLED ne doit pas valoir false (OPERATING.md, « Voice messages »).',
+            'Les invités n’ont pas de bouton micro : il faut ffmpeg (OPERATING.md, « Voice messages »).',
         },
         https: {
           label: 'HTTPS',
@@ -3534,7 +3534,7 @@ export const fr = {
         microphone: {
           label: 'Micro sur les pages invités',
           problem:
-            'Le navigateur refusera le micro. Votre proxy ne doit pas remplacer l’en-tête Permissions-Policy (OPERATING.md, « Diagnostic »).',
+            'Le navigateur refusera le micro : l’application n’accorde pas microphone=(self) dans Permissions-Policy sur les pages invités (OPERATING.md, « Diagnostic »).',
         },
         push: {
           label: 'Notifications push',
