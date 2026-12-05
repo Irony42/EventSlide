@@ -91,6 +91,7 @@ interface World {
 const world = (
   config: Partial<HttpConfig> = {},
   deployment: Partial<PresenterContext> = {},
+  maxGuestsPerEvent = 10_000,
 ): World => {
   const photos = new FakePhotoRepository()
   const missions = new FakeMissionRepository(photos)
@@ -118,6 +119,7 @@ const world = (
               clock: deps.clock,
               bus: deps.bus,
               operatorName: null,
+              maxGuestsPerEvent,
             }),
             resolveJoinCode: makeResolveJoinCode({ events: deps.events }),
             getWallPlaylist: makeGetWallPlaylist({
@@ -650,6 +652,79 @@ describe('POST /api/join', () => {
     expect(subject.bus.published).toEqual([
       { type: 'guest.joined', eventId: WEDDING, guestId: 'guest-1' },
     ])
+  })
+
+  describe('the ceiling on guest identities (L2)', () => {
+    it('answers 409 event.guestsFull to a new device once the event holds the ceiling', async () => {
+      const { subject } = world({}, {}, 2)
+      await request(subject.app).post('/api/join').send({ joinCode: 'H7K2QM' }).expect(200)
+      await request(subject.app).post('/api/join').send({ joinCode: 'H7K2QM' }).expect(200)
+
+      const refused = await request(subject.app).post('/api/join').send({ joinCode: 'H7K2QM' })
+
+      expect(refused.status).toBe(409)
+      expect(refused.body.error.code).toBe('event.guestsFull')
+      expect(refused.headers['set-cookie']).toBeUndefined()
+    })
+
+    it('still lets a device that already joined back in once the ceiling is reached', async () => {
+      const { subject } = world({}, {}, 1)
+      const first = await request(subject.app).post('/api/join').send({ joinCode: 'H7K2QM' })
+      const cookie = first.headers['set-cookie']?.[0]?.split(';')[0] ?? ''
+
+      const again = await request(subject.app)
+        .post('/api/join')
+        .set('Cookie', cookie)
+        .send({ joinCode: 'H7K2QM' })
+
+      expect(again.status).toBe(200)
+      expect(again.body.guestId).toBe(first.body.guestId)
+    })
+
+    it('counts the creations of an address and not its re-joins, 500 an hour', async () => {
+      // The per-minute join budget out of the way: this test is about the hourly one.
+      const { subject } = world({
+        rateLimits: {
+          uploadPerMinute: 12,
+          uploadPerIpPerMinute: 300,
+          joinPerMinute: 100_000,
+          guestInvitePerMinute: 200,
+          guestRsvpWritePerMinute: 30,
+          loginPerMinute: 10,
+          reactionPerMinute: 30,
+          reactionPerIpPerMinute: 600,
+          guestWritePerMinute: 300,
+          galleryPerMinute: 60,
+          galleryMediaPerMinute: 600,
+          galleryUnlockPerClient: 10,
+          galleryUnlockPerLink: 50,
+          eventCreationPerHour: 20,
+          invitationsPerHour: 30,
+          venuePhotosPerHour: 10,
+          bookRequestsPerHour: 20,
+          logosPerHour: 10,
+        },
+      })
+      const first = await request(subject.app).post('/api/join').send({ joinCode: 'H7K2QM' })
+      const cookie = first.headers['set-cookie']?.[0]?.split(';')[0] ?? ''
+
+      // Re-joins spend nothing, however many.
+      for (let i = 0; i < 20; i += 1) {
+        await request(subject.app)
+          .post('/api/join')
+          .set('Cookie', cookie)
+          .send({ joinCode: 'H7K2QM' })
+          .expect(200)
+      }
+      // 499 more creations fill the hour's 500 (the first was the 1st).
+      for (let i = 1; i < 500; i += 1) {
+        await request(subject.app).post('/api/join').send({ joinCode: 'H7K2QM' }).expect(200)
+      }
+      const refused = await request(subject.app).post('/api/join').send({ joinCode: 'H7K2QM' })
+
+      expect(refused.status).toBe(429)
+      expect(refused.body.error.code).toBe('rate.limited')
+    }, 30_000)
   })
 
   it('rate-limits the endpoint an attacker would enumerate', async () => {

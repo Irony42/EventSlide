@@ -2096,6 +2096,8 @@ export const nl: UiText = {
     'preparation.testSingleFile': 'De test neemt één foto tegelijk.',
 
     'event.notFound': 'Deze code hoort bij geen enkel open feest.',
+    'event.guestsFull':
+      'Dit feest heeft het maximale aantal gasten bereikt. Laat het de organisator weten.',
     'event.notAcceptingUploads': 'Dit feest neemt geen foto’s meer aan.',
     'event.quotaExceeded':
       'Het feest heeft zijn capaciteit bereikt. Laat het de organisator weten.',
@@ -2337,6 +2339,7 @@ export const nl: UiText = {
     'shareLink.lifetimeInvalid': 'Kies een duur tussen 1 en 90 dagen.',
 
     'upload.busy': 'Er worden veel foto’s verstuurd. Probeer het zo meteen opnieuw.',
+    'upload.timedOut': 'Het verzenden duurde te lang. Probeer het opnieuw.',
     'storage.boxFull':
       'Er is niet genoeg ruimte meer om dit bestand op te slaan. Laat het de organisator weten.',
     'venuePhoto.tooLarge': 'Deze foto is te zwaar, zelfs verkleind. Probeer een andere.',
@@ -2697,6 +2700,28 @@ export const nl: UiText = {
   },
 
   site: {
+    /** The operator's activation card: where the signups stop (counts only, GET /api/site/activation). */
+    activation: {
+      title: 'Activatie',
+      intro:
+        'Waar mensen die zich aanmelden afhaken. Cijfers uit de database, zonder analysetool en zonder cookie.',
+      periodLegend: 'Periode',
+      period30d: 'Laatste 30 dagen',
+      period90d: 'Laatste 90 dagen',
+      periodAll: 'Altijd',
+      accountsHeading: 'Accounts aangemaakt in de periode',
+      eventsHeading: 'Feesten aangemaakt in de periode',
+      stepColumn: 'Stap',
+      countColumn: 'Aantal',
+      shareColumn: 'Aandeel van de eerste regel',
+      accountsCreated: 'Klantaccounts aangemaakt',
+      accountsWithEvent: 'Hebben een feest aangemaakt',
+      eventsCreated: 'Feesten aangemaakt',
+      eventsWithGuestPhoto: 'Hebben een eerste foto van een gast gekregen',
+      eventsFinished: (n: number) => `Hebben ${n} gastenfoto’s bereikt`,
+      eventsShared: 'Hiervan album gedeeld of geëxporteerd',
+      note: 'Je eigen account, de feesten daarvan, repetitiefoto’s en verwijderde foto’s tellen niet mee. De twee tabellen tellen verschillende dingen: vergelijk hun regels dus niet met elkaar.',
+    },
     menuLink: 'Beheerconsole',
     consoleTitle: 'Beheerconsole',
     consoleIntro:

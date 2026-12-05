@@ -159,6 +159,8 @@ const DOCUMENTED_CODES: readonly string[] = [
 
   'event.notFound',
   'event.notAcceptingUploads',
+  // MAX_GUESTS_PER_EVENT reached: a new device cannot join (L2 of the 05/12 review).
+  'event.guestsFull',
   'event.quotaExceeded',
   // Replaces event.slugTaken: a slug collision is neutral everywhere now (P4-09,
   // "collision neutre"), with no slug echoed back in either the code or its details.

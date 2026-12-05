@@ -3,7 +3,7 @@ import { asyncHandler } from '../middleware/asyncHandler'
 import { withPublicEvent } from '../middleware/scope'
 import { GUEST_COOKIE, TEST_GUEST_COOKIE, resolvePublicEvent } from '../middleware/authz'
 import { TEST_SESSION_MS } from '../../../domain/preparation/testSession'
-import { joinLimiter } from '../middleware/rateLimit'
+import { joinCreationLimiter, joinLimiter, markGuestCreated } from '../middleware/rateLimit'
 import {
   toJoinTargetDto,
   toPrivacyNoticeStateDto,
@@ -69,6 +69,8 @@ export const publicRoutes = ({ deps, usecases, presenter }: PublicRouteDeps): Ro
    * gives every call its own store.
    */
   const joinCodeLimiter = joinLimiter(deps.config.rateLimits.joinPerMinute)
+  /** Creations only, on `POST /join` alone, so one address cannot fill an event's guest ceiling. */
+  const creationLimiter = joinCreationLimiter()
 
   /**
    * `POST /join` — resolve a join code, identify the device, set the device cookie.
@@ -89,6 +91,7 @@ export const publicRoutes = ({ deps, usecases, presenter }: PublicRouteDeps): Ro
   router.post(
     '/join',
     joinCodeLimiter,
+    creationLimiter,
     asyncHandler(async (req, res) => {
       const body = joinBody.parse(req.body)
       // The rehearsal's arrival reads and sets its own cookie and never `es_guest` (spec 38): a phone that is
@@ -110,6 +113,7 @@ export const publicRoutes = ({ deps, usecases, presenter }: PublicRouteDeps): Ro
       })
 
       sendResult(res, result, (response, joined) => {
+        if (joined.created) markGuestCreated(response)
         response.cookie(rehearsing ? TEST_GUEST_COOKIE : GUEST_COOKIE, joined.token, {
           // A bearer credential for one event. No script needs to read it, and
           // `SameSite=Lax` still lets the guest arrive from a QR scan — the normal entry

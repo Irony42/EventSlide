@@ -502,6 +502,8 @@ export const de: UiText = {
     'preparation.testSingleFile': 'Der Test nimmt jeweils nur ein Foto an.',
 
     'event.notFound': 'Zu diesem Code gehört keine offene Feier.',
+    'event.guestsFull':
+      'Diese Feier hat die maximale Gästezahl erreicht. Sagen Sie dem Veranstalter Bescheid.',
     'event.notAcceptingUploads': 'Diese Feier nimmt keine Fotos mehr an.',
     'event.quotaExceeded':
       'Der Speicher dieser Feier ist voll. Sagen Sie dem Veranstalter Bescheid.',
@@ -760,6 +762,7 @@ export const de: UiText = {
     'shareLink.lifetimeInvalid': 'Wählen Sie eine Dauer zwischen 1 und 90 Tagen.',
 
     'upload.busy': 'Es laufen gerade viele Uploads. Versuchen Sie es gleich noch einmal.',
+    'upload.timedOut': 'Der Upload hat zu lange gedauert. Versuchen Sie es noch einmal.',
     'storage.boxFull':
       'Es ist kein Speicherplatz mehr frei, um diese Datei zu speichern. Sagen Sie dem Veranstalter Bescheid.',
     /* ---- The host's venue photograph (ADR 0010, decision 8). ---- */
@@ -2833,6 +2836,28 @@ export const de: UiText = {
   },
 
   site: {
+    /** The operator's activation card: where the signups stop (counts only, GET /api/site/activation). */
+    activation: {
+      title: 'Aktivierung',
+      intro:
+        'Wo Neuanmeldungen aufhören. Zahlen aus der Datenbank, ohne Analysewerkzeug und ohne Cookie.',
+      periodLegend: 'Zeitraum',
+      period30d: 'Letzte 30 Tage',
+      period90d: 'Letzte 90 Tage',
+      periodAll: 'Gesamte Zeit',
+      accountsHeading: 'Im Zeitraum erstellte Konten',
+      eventsHeading: 'Im Zeitraum erstellte Veranstaltungen',
+      stepColumn: 'Schritt',
+      countColumn: 'Anzahl',
+      shareColumn: 'Anteil der ersten Zeile',
+      accountsCreated: 'Erstellte Kundenkonten',
+      accountsWithEvent: 'Haben eine Veranstaltung erstellt',
+      eventsCreated: 'Erstellte Veranstaltungen',
+      eventsWithGuestPhoto: 'Haben ein erstes Gästefoto erhalten',
+      eventsFinished: (n: number) => `Haben ${n} Gästefotos erreicht`,
+      eventsShared: 'Davon Album geteilt oder exportiert',
+      note: 'Ihr eigenes Konto, dessen Veranstaltungen, Probefotos und entfernte Fotos zählen nicht mit. Die beiden Tabellen zählen Verschiedenes, vergleichen Sie ihre Zeilen daher nicht miteinander.',
+    },
     menuLink: 'Betreiber-Konsole',
     consoleTitle: 'Betreiber-Konsole',
     consoleIntro:

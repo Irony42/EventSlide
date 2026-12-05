@@ -490,6 +490,8 @@ export const es: UiText = {
     'preparation.testSingleFile': 'La prueba admite una sola foto a la vez.',
 
     'event.notFound': 'Este código no corresponde a ninguna fiesta abierta.',
+    'event.guestsFull':
+      'Esta fiesta ha alcanzado el número máximo de invitados. Avise al organizador.',
     'event.notAcceptingUploads': 'Esta fiesta ya no acepta fotos.',
     'event.quotaExceeded': 'La fiesta ha alcanzado su capacidad. Avise al organizador.',
     'event.slugUnavailable': 'Esta dirección ya está en uso.',
@@ -723,6 +725,7 @@ export const es: UiText = {
     'shareLink.lifetimeInvalid': 'Elija una duración de entre 1 y 90 días.',
 
     'upload.busy': 'Se están realizando muchos envíos. Inténtelo de nuevo en un momento.',
+    'upload.timedOut': 'El envío ha tardado demasiado. Inténtelo de nuevo.',
     'storage.boxFull': 'No queda espacio para guardar este archivo. Avise al organizador.',
     /* ---- The host's venue photograph (ADR 0010, decision 8). ---- */
     'venuePhoto.tooLarge': 'Esta foto pesa demasiado, incluso reducida. Pruebe con otra.',
@@ -2802,6 +2805,28 @@ export const es: UiText = {
   },
 
   site: {
+    /** The operator's activation card: where the signups stop (counts only, GET /api/site/activation). */
+    activation: {
+      title: 'Activación',
+      intro:
+        'Dónde se detienen quienes se registran. Cifras calculadas desde la base de datos, sin herramienta de análisis ni cookies.',
+      periodLegend: 'Periodo',
+      period30d: 'Últimos 30 días',
+      period90d: 'Últimos 90 días',
+      periodAll: 'Desde siempre',
+      accountsHeading: 'Cuentas creadas en el periodo',
+      eventsHeading: 'Eventos creados en el periodo',
+      stepColumn: 'Etapa',
+      countColumn: 'Número',
+      shareColumn: 'Parte de la primera línea',
+      accountsCreated: 'Cuentas de cliente creadas',
+      accountsWithEvent: 'Han creado un evento',
+      eventsCreated: 'Eventos creados',
+      eventsWithGuestPhoto: 'Han recibido una primera foto de un invitado',
+      eventsFinished: (n: number) => `Han llegado a ${n} fotos de invitados`,
+      eventsShared: 'De ellos, álbum compartido o exportado',
+      note: 'Su propia cuenta, sus eventos, las fotos de ensayo y las fotos retiradas no cuentan. Las dos tablas cuentan cosas distintas: no compare sus líneas entre sí.',
+    },
     menuLink: 'Consola del operador',
     consoleTitle: 'Consola del operador',
     consoleIntro:

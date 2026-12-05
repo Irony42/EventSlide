@@ -40,8 +40,11 @@ describe('the console’s clients', () => {
 
     // The page's own heading first: the wait before it is the route's, and not what is under test.
     await screen.findByRole('heading', { name: fr.site.clientsTitle })
-    expect(screen.getByRole('status')).toHaveTextContent(fr.app.loading)
-    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.getAllByRole('status').map((s) => s.textContent)).toEqual([
+      fr.app.loading,
+      fr.app.loading,
+    ])
+    expect(screen.queryByRole('table', { name: fr.site.clientsTableLabel })).toBeNull()
   })
 
   it('says there is no client yet, and what to do about it, rather than showing an empty table', async () => {
@@ -49,7 +52,7 @@ describe('the console’s clients', () => {
 
     expect(await screen.findByRole('heading', { name: fr.site.clientsEmpty })).toBeVisible()
     expect(screen.getByText(fr.site.clientsEmptyHint)).toBeVisible()
-    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByRole('table', { name: fr.site.clientsTableLabel })).toBeNull()
   })
 
   it('says it could not read the clients, with a retry that reads them again', async () => {
@@ -62,7 +65,7 @@ describe('the console’s clients', () => {
 
     const failure = await screen.findByRole('alert')
     expect(failure).toHaveTextContent(fr.app.loadFailed)
-    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByRole('table', { name: fr.site.clientsTableLabel })).toBeNull()
 
     await userEvent.click(within(failure).getByRole('button', { name: fr.app.retry }))
 
@@ -75,7 +78,7 @@ describe('the console’s clients', () => {
     openConsole('/admin/site', consoleApi({ siteClients }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(fr.errors['auth.forbidden'])
-    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByRole('table', { name: fr.site.clientsTableLabel })).toBeNull()
   })
 
   it('lists each client with where it stands, what it holds and how much of its storage it uses', async () => {
@@ -172,7 +175,7 @@ describe('what the console prints', () => {
     }
 
     openConsole('/admin/site', withClients(planted))
-    await screen.findByRole('table')
+    await screen.findByRole('table', { name: fr.site.clientsTableLabel })
 
     expect(document.body).not.toHaveTextContent(/PLANTED/)
     expect(document.body).not.toHaveTextContent('planted@contact.example')
@@ -182,7 +185,7 @@ describe('what the console prints', () => {
     const api = withClients(aSiteClient())
 
     const { container } = openConsole('/admin/site', api)
-    await screen.findByRole('table')
+    await screen.findByRole('table', { name: fr.site.clientsTableLabel })
 
     expect(container.querySelectorAll('img, video, picture, canvas, audio')).toHaveLength(0)
     expect(callsOutsideTheConsole(api)).toEqual([])

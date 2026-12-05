@@ -469,6 +469,8 @@ export const en: UiText = {
     'preparation.testSingleFile': 'The test takes one photo at a time.',
 
     'event.notFound': 'This code does not match any open event.',
+    'event.guestsFull':
+      'This event has reached its maximum number of guests. Let the organiser know.',
     'event.notAcceptingUploads': 'This event is no longer accepting photos.',
     'event.quotaExceeded': 'The event is full. Let the organiser know.',
     'event.slugUnavailable': 'This address is already in use.',
@@ -696,6 +698,7 @@ export const en: UiText = {
     'shareLink.lifetimeInvalid': 'Choose a length between 1 and 90 days.',
 
     'upload.busy': 'A lot of uploads are in progress. Try again in a moment.',
+    'upload.timedOut': 'The upload took too long. Try again.',
     'storage.boxFull': 'There is no room left to save this file. Let the organiser know.',
     /* ---- The host's venue photograph (ADR 0010, decision 8). ---- */
     'venuePhoto.tooLarge': 'This photo is too heavy, even resized. Try another one.',
@@ -2723,6 +2726,28 @@ export const en: UiText = {
   },
 
   site: {
+    /** The operator's activation card: where the signups stop (counts only, GET /api/site/activation). */
+    activation: {
+      title: 'Activation',
+      intro:
+        'Where people who sign up stop. Counts from the database, with no analytics tool and no cookie.',
+      periodLegend: 'Period',
+      period30d: 'Last 30 days',
+      period90d: 'Last 90 days',
+      periodAll: 'All time',
+      accountsHeading: 'Accounts created in the period',
+      eventsHeading: 'Events created in the period',
+      stepColumn: 'Step',
+      countColumn: 'Count',
+      shareColumn: 'Share of the first line',
+      accountsCreated: 'Client accounts created',
+      accountsWithEvent: 'Created an event',
+      eventsCreated: 'Events created',
+      eventsWithGuestPhoto: 'Received a first photo from a guest',
+      eventsFinished: (n: number) => `Reached ${n} guest photos`,
+      eventsShared: 'Of those, album shared or exported',
+      note: 'Your own account, its events, rehearsal photos and removed photos are left out. The two tables count different things, so do not compare their lines with each other.',
+    },
     menuLink: 'Operator console',
     consoleTitle: 'Operator console',
     consoleIntro:

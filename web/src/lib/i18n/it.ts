@@ -501,6 +501,8 @@ export const it: UiText = {
     'preparation.testSingleFile': 'La prova accetta una sola foto alla volta.',
 
     'event.notFound': 'Questo codice non corrisponde a nessuna serata aperta.',
+    'event.guestsFull':
+      'Questa serata ha raggiunto il numero massimo di ospiti. Avvisi l’organizzatore.',
     'event.notAcceptingUploads': 'Questa serata non accetta più foto.',
     'event.quotaExceeded': 'La serata ha raggiunto la capacità massima. Avvisi l’organizzatore.',
     'event.slugUnavailable': 'Questo indirizzo è già in uso.',
@@ -738,6 +740,7 @@ export const it: UiText = {
     'shareLink.lifetimeInvalid': 'Scelga una durata tra 1 e 90 giorni.',
 
     'upload.busy': 'Sono in corso molti invii. Riprovi tra un momento.',
+    'upload.timedOut': 'L’invio ha richiesto troppo tempo. Riprovi.',
     'storage.boxFull': 'Non c’è più spazio per salvare questo file. Avvisi l’organizzatore.',
     /* ---- The host's venue photograph (ADR 0010, decision 8). ---- */
     'venuePhoto.tooLarge':
@@ -2776,6 +2779,28 @@ export const it: UiText = {
   },
 
   site: {
+    /** The operator's activation card: where the signups stop (counts only, GET /api/site/activation). */
+    activation: {
+      title: 'Attivazione',
+      intro:
+        'Dove si fermano le persone che si iscrivono. Numeri calcolati dal database, senza strumenti di analisi né cookie.',
+      periodLegend: 'Periodo',
+      period30d: 'Ultimi 30 giorni',
+      period90d: 'Ultimi 90 giorni',
+      periodAll: 'Da sempre',
+      accountsHeading: 'Account creati nel periodo',
+      eventsHeading: 'Eventi creati nel periodo',
+      stepColumn: 'Fase',
+      countColumn: 'Numero',
+      shareColumn: 'Quota della prima riga',
+      accountsCreated: 'Account cliente creati',
+      accountsWithEvent: 'Hanno creato un evento',
+      eventsCreated: 'Eventi creati',
+      eventsWithGuestPhoto: 'Hanno ricevuto una prima foto da un ospite',
+      eventsFinished: (n: number) => `Hanno raggiunto ${n} foto di ospiti`,
+      eventsShared: 'Di questi, album condiviso o esportato',
+      note: 'Il tuo account, i suoi eventi, le foto di prova e le foto rimosse non contano. Le due tabelle contano cose diverse: non confrontare le loro righe tra loro.',
+    },
     menuLink: 'Console dell’operatore',
     consoleTitle: 'Console dell’operatore',
     consoleIntro:
