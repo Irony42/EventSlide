@@ -66,19 +66,25 @@ const boundariesOf = (items: readonly AnnouncementDto[]): readonly number[] =>
  */
 const useServerClock = (offsetMs: number, boundaries: readonly number[]): number => {
   const [tick, setTick] = useState(0)
+  // The reading this render is drawn from. The wake-up is planned from **this** reading, never from
+  // a second one taken when the effect runs: a loaded machine commits late, and a moment that fell
+  // between the two readings was then in no boundary's future, so the row slept a whole card.
+  const renderedAt = serverNowFrom(localNow(), offsetMs)
 
   useEffect(() => {
-    const serverNow = serverNowFrom(Date.now(), offsetMs)
     const next = boundaries.reduce(
-      (soonest, at) => (at > serverNow ? Math.min(soonest, at) : soonest),
+      (soonest, at) => (at > renderedAt ? Math.min(soonest, at) : soonest),
       Infinity,
     )
-    const wait = Math.max(25, Math.min(CLOCK_TICK_MS, next - serverNow + 25))
+    const wait = Math.max(
+      25,
+      Math.min(CLOCK_TICK_MS, next - serverNowFrom(Date.now(), offsetMs) + 25),
+    )
     const timer = setTimeout(() => setTick((count) => count + 1), wait)
     return () => clearTimeout(timer)
-  }, [tick, offsetMs, boundaries])
+  }, [tick, renderedAt, offsetMs, boundaries])
 
-  return serverNowFrom(localNow(), offsetMs)
+  return renderedAt
 }
 
 /** Where a row is at `serverNowMs`: derived from its three integers, never from a word the server sent. */
