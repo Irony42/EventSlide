@@ -15,6 +15,7 @@ import { Button } from '../../../design-system/components/Button'
 import { LoadFailure, Pending } from '../../../design-system/components/Async'
 import { Notice } from '../../../design-system/components/Notice'
 import type { EventDto, GuestInviteDto } from '../../../lib/api/dto'
+import { useEveryLocale } from '../../../lib/i18n/useEveryLocale'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { canManageEvent } from '../../../lib/eventLifecycle'
 import { previewPage } from '../../../lib/rsvp/rsvpSettings'
@@ -67,6 +68,10 @@ const OUTPUT_TABS = {
  */
 export function InvitationsPage() {
   const { slug = '' } = useParams<{ slug: string }>()
+  const t = useTranslations()
+  // The card, its image and its e-mail are written in the invitation's language, whatever the
+  // host reads: every table is needed before they render (`useEveryLocale` says why).
+  if (!useEveryLocale()) return <Pending label={t.admin.eventLoading} />
   return <EventInvitations key={slug} slug={slug} />
 }
 

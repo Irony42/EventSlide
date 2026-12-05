@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SUPPORTED_LOCALES } from '../../lib/i18n/locale'
-import { TRANSLATIONS } from '../../lib/i18n/translations'
+import { TRANSLATIONS } from '../../lib/i18n/testing/allTables'
 
 /**
  * What the console says about the window of an offboarding names no number.

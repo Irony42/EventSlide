@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SUPPORTED_LOCALES, type Locale } from './locale'
-import { TRANSLATIONS } from './translations'
+import { TRANSLATIONS } from './testing/allTables'
 import { FORBIDDEN, ORTHOGRAPHY, repertoireFor } from './testing/orthography'
 import { walkTable, type Rendered } from './testing/walkTable'
 

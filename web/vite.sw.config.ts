@@ -22,10 +22,13 @@ const CLIENT_DIR = here('../dist/client')
  */
 interface ManifestEntry {
   readonly file: string
+  readonly src?: string
   readonly css?: readonly string[]
   readonly imports?: readonly string[]
   readonly isEntry?: boolean
 }
+
+const LOCALE_TABLE = /^src\/lib\/i18n\/(de|en|es|it|nl|pt)\.ts$/
 
 const precacheList = (): readonly string[] => {
   const manifest = JSON.parse(readFileSync(`${CLIENT_DIR}/.vite/manifest.json`, 'utf8')) as Record<
@@ -44,6 +47,10 @@ const precacheList = (): readonly string[] => {
 
   for (const [key, entry] of Object.entries(manifest)) {
     if (entry.isEntry === true) add(key)
+    // The language tables are lazy chunks (`src/lib/i18n/localeTables.ts`), so the walk above does not
+    // reach them. They are precached anyway: a guest installed in German must still open it with no
+    // connection. This runs after the page has loaded, off the critical path of the first visit.
+    if (entry.src !== undefined && LOCALE_TABLE.test(entry.src)) add(key)
   }
   return [...urls]
 }

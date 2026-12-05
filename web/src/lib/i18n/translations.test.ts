@@ -4,13 +4,13 @@ import { fr } from './fr'
 import { SUPPORTED_LOCALES, type Locale } from './locale'
 import { ApiError } from '../http'
 import {
-  TRANSLATIONS,
   messageForCode,
   messageForError,
   messageForPasswordError,
   withFrenchFallback,
   type UiText,
 } from './translations'
+import { TRANSLATIONS } from './testing/allTables'
 import { walkTable, type Rendered } from './testing/walkTable'
 
 /** Every section of the table, read off the source of truth rather than listed here. */

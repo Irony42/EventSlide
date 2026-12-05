@@ -3,7 +3,11 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
 import { toHaveTextContent } from '@testing-library/jest-dom/matchers'
 import { afterEach, beforeAll, expect, vi } from 'vitest'
+import { registerAllTables } from '../lib/i18n/testing/allTables'
 import { forgetMemoryFallback } from '../lib/offline/openOutbox'
+
+// The app loads one language's table at a time; tests read any of them synchronously.
+registerAllTables()
 
 /**
  * jsdom setup shared by every component test.

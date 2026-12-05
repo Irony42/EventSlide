@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SUPPORTED_LOCALES } from './locale'
-import { TRANSLATIONS, type UiText } from './translations'
+import { TRANSLATIONS } from './testing/allTables'
+import type { UiText } from './translations'
 
 /**
  * Phrases that choose between two sentences on a value other than a plural count: a value that may be

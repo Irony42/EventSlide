@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SUPPORTED_LOCALES } from '../i18n/locale'
-import { TRANSLATIONS } from '../i18n/translations'
+import { TRANSLATIONS } from '../i18n/testing/allTables'
 import { noticeText } from './pushNotice'
 
 /**

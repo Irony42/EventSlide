@@ -1,12 +1,8 @@
 import { ApiError } from '../http'
-import { de } from './de'
-import { en } from './en'
-import { es } from './es'
-import { fr, type Translations } from './fr'
-import { it } from './it'
-import { nl } from './nl'
-import { pt } from './pt'
-import type { Locale } from './locale'
+import type { Translations } from './fr'
+
+export { withFrenchFallback } from './frenchFallback'
+export { translationsFor } from './localeTables'
 
 /**
  * Every string in this app, in seven languages.
@@ -28,6 +24,13 @@ import type { Locale } from './locale'
  * name, a mission prompt. So the wall prints a translated heading over untranslated
  * prompts, which is right — the heading is the product speaking and the prompt is the
  * host. `content.test.ts` enforces it.
+ *
+ * **Where the tables live in memory.** Not here: `localeTables.ts` holds them, French in the entry
+ * chunk and each other language as a chunk of its own that is fetched before it is read (a table is
+ * ~60 kB gzipped; seven of them were most of what a guest downloaded before the first paint).
+ * `translationsFor` is synchronous and answers French for a table that is not there, so whatever
+ * reads another language waits for it first: `localeTables.ts` lists who. A test that wants any
+ * language at once reads `testing/allTables.ts`.
  *
  * Two strings stay outside this module's reach: `web/index.html`'s `<meta description>`
  * and `manifest.webmanifest`, fetched before any of this code runs. `web/index.html`
@@ -58,64 +61,6 @@ export type Localized<T> = T extends (...args: infer A) => string
  * case respectively.
  */
 export type UiText = Localized<Translations>
-
-/** One node of a copy table, seen by something that does not know its shape. */
-type Table = Readonly<Record<string, unknown>>
-
-/**
- * `object` and not `function`: a phrase is replaced whole, a section descended into. **A list is
- * replaced whole too** (the challenge ideas, spec 18): descending into one would turn it into a
- * record of its indexes.
- */
-const isTable = (value: unknown): value is Table =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-
-/**
- * French first, the translation laid over it, at every depth: a key somehow absent at
- * runtime renders the French sentence rather than `undefined`.
- *
- * **Recursive, and that is not a flourish** — six entries are nested records, and a
- * one-level spread would replace each whole. `translations.test.ts > lays French under a
- * translation all the way down` guards it.
- */
-const layered = (base: Table, over: Table): Table => {
-  const result: Record<string, unknown> = { ...base }
-  for (const key of Object.keys(over)) {
-    const beneath: unknown = base[key]
-    const above: unknown = over[key]
-    result[key] = isTable(beneath) && isTable(above) ? layered(beneath, above) : above
-  }
-  return result
-}
-
-/**
- * The one assertion in this file, safe because `layered` starts from a copy of `fr` and
- * only writes keys `over` already has — the compiler simply cannot follow an index
- * signature that far. Exported for one test: the property is only observable on a table
- * *missing* a nested key, which the compiler makes impossible for a real one.
- */
-export const withFrenchFallback = (table: UiText): UiText => layered(fr, table) as UiText
-
-/**
- * Every language, built once at module load — and all five in the guest's eager chunk.
- *
- * **Measured: the four non-French tables were 14.3 kB gzipped** carrying the guest
- * sections alone, and all eleven roughly triples that, on the chunk `router.tsx` goes out
- * of its way to keep small. A chunk per locale is therefore the next thing to do, and it
- * is **not free**: `precacheList()` in `web/vite.sw.config.ts` walks only **static**
- * imports, so a dynamic `import()` leaves an installed guest with no table at all offline.
- */
-export const TRANSLATIONS: Readonly<Record<Locale, UiText>> = {
-  fr,
-  de: withFrenchFallback(de),
-  en: withFrenchFallback(en),
-  es: withFrenchFallback(es),
-  it: withFrenchFallback(it),
-  nl: withFrenchFallback(nl),
-  pt: withFrenchFallback(pt),
-}
-
-export const translationsFor = (locale: Locale): UiText => TRANSLATIONS[locale]
 
 /**
  * The sentence for a server error code, in one language. The server answers with a stable

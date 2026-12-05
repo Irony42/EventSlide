@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { SUPPORTED_LOCALES } from './locale'
-import { TRANSLATIONS } from './translations'
+import { TRANSLATIONS } from './testing/allTables'
 
 /**
  * What a person wrote is never translated, in any language.

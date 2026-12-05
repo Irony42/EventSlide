@@ -13,7 +13,8 @@ import {
 } from './http'
 import { fr } from './i18n/fr'
 import { SESSION_EXPIRED_EVENT } from './sessionExpiry'
-import { TRANSLATIONS, messageForCode } from './i18n/translations'
+import { messageForCode } from './i18n/translations'
+import { TRANSLATIONS } from './i18n/testing/allTables'
 
 /**
  * The real transport, against stood-in browser primitives.

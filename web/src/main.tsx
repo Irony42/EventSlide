@@ -9,6 +9,7 @@ import { ErrorBoundary } from './app/ErrorBoundary'
 import { AppRoutes } from './app/router'
 import { api } from './lib/api/client'
 import { LocaleProvider } from './lib/i18n/LocaleProvider'
+import { startLocale } from './lib/i18n/startLocale'
 import { resolveOfflineQueue } from './lib/offline/killSwitch'
 import { watchForInstall } from './lib/pwa/install'
 import { registerUploadWorker, removeUploadWorker } from './lib/offline/serviceWorker'
@@ -61,6 +62,13 @@ if (resolveOfflineQueue(window.location.search)) {
  */
 watchForInstall()
 
+/**
+ * Rendered once the reader's language table is in memory (`startLocale`): French is in this
+ * chunk and costs nothing, any other language is one more request, taken before the first
+ * paint so the join screen never appears in French first.
+ */
+const start = await startLocale()
+
 createRoot(container).render(
   <StrictMode>
     {/* Above the crash boundary, and only for that: the boundary is the one screen a
@@ -78,7 +86,7 @@ createRoot(container).render(
         carries one too, for a reason that is no longer about language and is written
         down there. This one covers what is left: the guest surface, and anything that
         fails above the router. */}
-    <LocaleProvider>
+    <LocaleProvider initialLocale={start}>
       {/* Outermost of the rest, so a crash inside a provider is still caught and still
           shows a way back rather than a white screen on a projector. */}
       <ErrorBoundary>

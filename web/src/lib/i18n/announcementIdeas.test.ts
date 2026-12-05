@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SUPPORTED_LOCALES } from './locale'
-import { TRANSLATIONS } from './translations'
+import { TRANSLATIONS } from './testing/allTables'
 
 /**
  * The ready-made texts a host may take for an announcement (spec 21). Once sent they are an
