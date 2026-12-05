@@ -389,6 +389,26 @@ accepting their invitation, in the space's language. It names `OPERATOR_CONTACT_
 `SUPPORT_URL`; if either is unset, or the box has no mail relay, nothing is sent and the boot logs a warning naming what is missing.
 A failed send never blocks the acceptance. With `SIGNUP=off` nothing changes.
 
+## Diagnostic
+
+When a feature "does not work" on your box, the usual cause is an optional dependency or setting nobody gave. The operator
+console has a **Diagnostic** card (on the front page, **Clients**, under **Activation**) that lists each one as **ok**, **missing** or **off**, and,
+when it is missing, what it breaks and what to set:
+
+| Check             | Missing means                                                                                 | Set                                                 |
+| ----------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| ffmpeg            | no clips, no voice messages, no highlight reel                                                | install `ffmpeg` or set `FFMPEG_PATH` (INSTALL.md)  |
+| Voice messages    | no microphone button for guests (**off** when `GUESTBOOK_VOICE_ENABLED=false`)                | ffmpeg, above                                       |
+| HTTPS             | this request did not arrive over https as the app sees it: session cookie and microphone fail | https at the proxy, `TRUST_PROXY_HOPS` (INSTALL.md) |
+| Public address    | `PUBLIC_URL` is not an https address: join links and QR codes are wrong                       | `PUBLIC_URL`                                        |
+| Microphone policy | the browser refuses the microphone on guest pages                                             | a proxy must not override `Permissions-Policy`      |
+| Push              | no browser notification for hosts                                                             | `npm run push:keys`, then the `VAPID_*` settings    |
+| Mail              | no invitation, reset or follow-up mail                                                        | `SMTP_URL` and `MAIL_FROM`                          |
+| Telegram          | no Telegram channel                                                                           | `TELEGRAM_BOT_TOKEN` (TELEGRAM.md)                  |
+
+It shows states only, never a host, address, key or token, and it probes nothing per view. Mail and Telegram are only
+checked as "set", not as "accepted by the other side".
+
 ## Backups
 
 Take one before the event and one the morning after. The server stays up while you do,

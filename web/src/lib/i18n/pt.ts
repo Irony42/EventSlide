@@ -2663,6 +2663,57 @@ export const pt: UiText = {
       eventsShared: 'Destes, álbum compartilhado ou exportado',
       note: 'Sua própria conta, os eventos dela, as fotos de ensaio e as fotos removidas não contam. As duas tabelas contam coisas diferentes: não compare as linhas de uma com as da outra.',
     },
+    /** The operator's diagnostic: which optional capability works (states only, GET /api/site/diagnostic). */
+    diagnostic: {
+      title: 'Diagnóstico',
+      intro:
+        'O que funciona nesta instalação e o que falta. Nada é enviado para fora e nenhum valor secreto é exibido.',
+      stateOk: 'Em ordem',
+      stateMissing: 'Faltando',
+      stateOff: 'Desativado',
+      checks: {
+        ffmpeg: {
+          label: 'ffmpeg',
+          problem:
+            'Sem o ffmpeg não há vídeos, mensagens de voz nem filme dos melhores momentos. Instale o ffmpeg ou defina FFMPEG_PATH (INSTALL.md).',
+        },
+        voice: {
+          label: 'Mensagens de voz',
+          problem:
+            'Os convidados não veem o botão do microfone: é preciso ffmpeg (OPERATING.md, “Voice messages”).',
+        },
+        https: {
+          label: 'HTTPS',
+          problem:
+            'Esta requisição não chegou por https do jeito que o aplicativo a vê: a sessão e o microfone podem falhar. Sirva o site por https e defina TRUST_PROXY_HOPS (INSTALL.md).',
+        },
+        publicUrl: {
+          label: 'Endereço público',
+          problem:
+            'PUBLIC_URL não é um endereço https, então os links e QR codes de convite ficarão errados. Defina PUBLIC_URL (INSTALL.md).',
+        },
+        microphone: {
+          label: 'Microfone nas páginas dos convidados',
+          problem:
+            'O navegador vai recusar o microfone: o aplicativo não concede microphone=(self) em Permissions-Policy nas páginas dos convidados (OPERATING.md, “Diagnostic”).',
+        },
+        push: {
+          label: 'Notificações push',
+          problem:
+            'Nenhuma notificação no navegador dos anfitriões. Gere as chaves com npm run push:keys e defina as três variáveis VAPID_* (OPERATING.md).',
+        },
+        mail: {
+          label: 'E-mail',
+          problem:
+            'Nenhum convite, redefinição de senha ou lembrete por e-mail: o link precisa ser copiado à mão. Defina SMTP_URL e MAIL_FROM (OPERATING.md).',
+        },
+        telegram: {
+          label: 'Bot do Telegram',
+          problem:
+            'Sem canal do Telegram para os convidados. Defina TELEGRAM_BOT_TOKEN (TELEGRAM.md).',
+        },
+      },
+    },
     menuLink: 'Console do operador',
     consoleTitle: 'Console do operador',
     consoleIntro:

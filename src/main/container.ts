@@ -30,6 +30,8 @@ import { SqliteShareLinkRepository } from '../infrastructure/db/sqliteShareLinkR
 import { SqliteClientRepository } from '../infrastructure/db/sqliteClientRepository'
 import { SqliteAccountHoldings } from '../infrastructure/db/sqliteAccountHoldings'
 import { SqliteActivationFunnel } from '../infrastructure/db/sqliteActivationFunnel'
+import { staticBoxFacts } from '../infrastructure/diagnostic/staticBoxFacts'
+import { microphoneOpenOn } from '../interface/http/middleware/securityHeaders'
 import { SqliteSiteOverview } from '../infrastructure/db/sqliteSiteOverview'
 import { SqliteAccountTokenRepository } from '../infrastructure/db/sqliteAccountTokenRepository'
 import { SqliteSecondFactorRepository } from '../infrastructure/db/sqliteSecondFactorRepository'
@@ -607,6 +609,17 @@ export const createContainer = async (
     audit: new SqliteAuditLog(db),
     siteOverview: new SqliteSiteOverview(db),
     activationFunnel: new SqliteActivationFunnel(db),
+    boxFacts: staticBoxFacts({
+      ffmpeg: capability.available,
+      voiceEnabled: config.voice.enabled,
+      voiceAvailable: audioTranscoder.available(),
+      publicUrlHttps: config.publicUrl.startsWith('https://'),
+      // A guest page's own header, read from the function that builds it rather than from a request to ourselves.
+      microphoneAllowed: microphoneOpenOn('/join'),
+      vapid: config.push !== null,
+      smtp: config.mail.smtp !== null,
+      telegram: config.channels.telegram !== null,
+    }),
     accountHoldings: new SqliteAccountHoldings(db),
     accountTokens: new SqliteAccountTokenRepository(db),
     secretTokens: sha256SecretTokens,

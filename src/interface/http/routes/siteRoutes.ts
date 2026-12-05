@@ -21,6 +21,7 @@ import {
 import { userOf } from '../middleware/scope'
 import { toSiteActivationDto } from '../presenters/activationPresenter'
 import { toClientDefaultsDto } from '../presenters/clientDefaultsPresenter'
+import { toSiteDiagnosticDto } from '../presenters/diagnosticPresenter'
 import {
   toClientCeilingsChangedDto,
   toOperatorInvitationDto,
@@ -136,6 +137,7 @@ export interface SiteRouteDeps extends Pick<RouteDeps, 'deps'> {
     | 'listSiteAccounts'
     | 'listSiteAudit'
     | 'getActivationFunnel'
+    | 'getDiagnostic'
     | 'provisionClientOwner'
     | 'renameClient'
     | 'setClientCeilings'
@@ -288,6 +290,22 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
 
       res.setHeader('Cache-Control', 'no-store')
       sendResult(res, result, (response, funnel) => sendJson(response, toSiteActivationDto(funnel)))
+    }),
+  )
+
+  /**
+   * The diagnostic: which optional capability works. Booleans and enums only. `req.secure` is the
+   * request as seen after the proxy (`trust proxy`), the one fact the configuration cannot give.
+   */
+  router.get(
+    '/diagnostic',
+    asyncHandler(async (req, res) => {
+      const result = await usecases.getDiagnostic({ requestSecure: req.secure })
+
+      res.setHeader('Cache-Control', 'no-store')
+      sendResult(res, result, (response, diagnostic) =>
+        sendJson(response, toSiteDiagnosticDto(diagnostic)),
+      )
     }),
   )
 

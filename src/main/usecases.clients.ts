@@ -29,6 +29,7 @@ import { makeSetEventTakedown } from '../application/usecases/site/setEventTaked
 import { makeSetGuestbookTakedown } from '../application/usecases/site/setGuestbookTakedown'
 import { makeSetPhotoTakedown } from '../application/usecases/site/setPhotoTakedown'
 import { makeGetActivationFunnel } from '../application/usecases/site/getActivationFunnel'
+import { makeGetDiagnostic } from '../application/usecases/site/getDiagnostic'
 import { makeListSiteAccounts } from '../application/usecases/site/listSiteAccounts'
 import { makeListSiteAudit } from '../application/usecases/site/listSiteAudit'
 import { makeListSiteClientEvents } from '../application/usecases/site/listSiteClientEvents'
@@ -164,6 +165,7 @@ export const clientsUseCases = (
     listSiteClientEvents: makeListSiteClientEvents({ overview: adapters.siteOverview }),
     listSiteAccounts: makeListSiteAccounts({ overview: adapters.siteOverview }),
     listSiteAudit: makeListSiteAudit({ audit: adapters.audit }),
+    getDiagnostic: makeGetDiagnostic({ facts: adapters.boxFacts }),
     getActivationFunnel: makeGetActivationFunnel({
       funnel: adapters.activationFunnel,
       clock: adapters.clock,
