@@ -549,6 +549,25 @@ describe('MobileModerationPage', () => {
     expect(within(card()).getByText('Les confettis')).toBeInTheDocument()
   })
 
+  it('shows a photo that arrived between the first read and the stream opening', async () => {
+    // A fresh stream replays nothing: the upload was signalled to nobody.
+    let answered = 0
+    const api = fakeApi({
+      moderationQueue: vi.fn(async (_slug: string, query?: { status?: string }) => {
+        if (query?.status === 'published') return queueOf([])
+        answered += 1
+        return answered === 1 ? queueOf([lea()]) : queueOf([lea(), sacha()])
+      }),
+    })
+    renderPhone(api)
+    await screen.findByTestId('mobile-moderation-card')
+    expect(screen.getByText(fr.moderation.pending(1))).toBeInTheDocument()
+
+    act(() => stream().emitOpen())
+
+    expect(await screen.findByText(fr.moderation.pending(2))).toBeInTheDocument()
+  })
+
   it('reads the queue again when the stream reopens after a drop', async () => {
     let answered = 0
     const api = fakeApi({
@@ -560,7 +579,7 @@ describe('MobileModerationPage', () => {
     })
     renderPhone(api)
     await screen.findByTestId('mobile-moderation-card')
-    act(() => stream().emitOpen())
+    // The drop comes before any open: only the reconnection can explain the read, not the first open.
     act(() => stream().emitDrop())
 
     act(() => stream().emitOpen())

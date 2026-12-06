@@ -10,7 +10,13 @@ import { asyncHandler } from '../middleware/asyncHandler'
 import { createDiskSpaceGuard } from '../middleware/diskSpaceGuard'
 import { requireRole, requireUser } from '../middleware/authz'
 import { hostScopeOf, userOf } from '../middleware/scope'
-import { invitationIssueLimiter, logoLimiter, venuePhotoLimiter } from '../middleware/rateLimit'
+import {
+  invitationIssueLimiter,
+  logoLimiter,
+  uploadBodyDeadline,
+  uploadConcurrencyLimiter,
+  venuePhotoLimiter,
+} from '../middleware/rateLimit'
 import {
   toEventDto,
   toEventSummaryDto,
@@ -45,7 +51,26 @@ import type { RouteDeps } from '../useCases'
  */
 export interface EventRouteDeps extends RouteDeps {
   readonly creationLimiter: RequestHandler
+  /**
+   * The slots of the two brand uploads (venue photograph, logo). Built here when absent, which
+   * is already one pool for both routes, the one router that owns them; a test passes its own.
+   */
+  readonly brandUploadConcurrencyLimiter?: RequestHandler
+  /** The deadline for such a body to arrive (L4). Built from `deps` when absent. */
+  readonly bodyDeadline?: RequestHandler
 }
+
+/**
+ * The host's brand uploads get a **pool of their own**, separate from the guests'
+ * (`server.ts`'s `sharedUploadConcurrencyLimiter`): sharing it would let an owner's slow PUTs spend
+ * what guests need on a wedding night. What bounds this pool is heap: each slot is at most
+ * `MAX_UPLOAD_BYTES` of buffer, so the worst case is 4 x that (100 MB by default). Four box-wide
+ * because a hosted box has many owners, and two per event because the settings page lets a host
+ * start the logo and the venue photograph at once: one slot per event would answer that one host
+ * a misleading `429 upload.busy`. Not configurable: no operator has a reason to trade guests'
+ * room for hosts' (a new variable would need its own docs row for no use).
+ */
+const BRAND_UPLOAD_SLOTS = { max: 4, perEvent: 2 } as const
 
 /**
  * The host's surface: the dashboard, one event, its settings and lifecycle, its guests
@@ -73,6 +98,10 @@ export const eventRoutes = ({
   usecases,
   presenter,
   creationLimiter,
+  brandUploadConcurrencyLimiter: brandConcurrencyLimiter = uploadConcurrencyLimiter(
+    BRAND_UPLOAD_SLOTS,
+  ),
+  bodyDeadline = uploadBodyDeadline(deps.config.uploads.bodyTimeoutMs),
 }: EventRouteDeps): Router => {
   const router = Router()
 
@@ -472,7 +501,8 @@ export const eventRoutes = ({
    * Put up, or replace, the photograph an ambiance paints behind the evening.
    *
    * Owner only, and **authorised before a byte is buffered**: the role check, then the
-   * account's budget, then the disk guard, and only then the multipart parser. Answers the
+   * account's budget, then a slot and the body deadline (as the guests' uploads: the buffer a slow
+   * body holds is bounded in count and in time), then the disk guard, and only then the multipart parser. Answers the
    * event, whose theme now carries the photograph's URL, so the settings form shows it with
    * no second request.
    */
@@ -480,6 +510,10 @@ export const eventRoutes = ({
     '/events/:eventSlug/venue-photo',
     requireRole('owner', deps),
     venuePhotoRateLimiter,
+    // Rate limit, then slot: the guest routes' order. A `429 upload.busy` therefore spends one unit
+    // of the hourly budget (accepted), and a refused caller never takes a slot.
+    brandConcurrencyLimiter,
+    bodyDeadline,
     venuePhotoDiskGuard,
     venuePhotoUpload.single(VENUE_PHOTO_FIELD),
     asyncHandler(async (req, res) => {
@@ -543,13 +577,16 @@ export const eventRoutes = ({
 
   /**
    * Send, or replace, the event's logo. Owner only, and **authorised before a byte is buffered**:
-   * the role, then the account's budget, then the disk guard, and only then the multipart parser.
+   * the role, then the account's budget, then a slot and the body deadline, then the disk guard,
+   * and only then the multipart parser.
    * Answers the event, whose `brand` now carries the logo's URL.
    */
   router.put(
     '/events/:eventSlug/logo',
     requireRole('owner', deps),
     logoRateLimiter,
+    brandConcurrencyLimiter,
+    bodyDeadline,
     venuePhotoDiskGuard,
     logoUpload.single(LOGO_FIELD),
     asyncHandler(async (req, res) => {

@@ -206,6 +206,15 @@ const COUNT_ACTIVE = `
      AND is_test        = 0
 `
 
+/** Guest rows of the event that are not revoked, the rehearsal's excluded: the seats taken. */
+const COUNT_BY_EVENT = `
+  SELECT COUNT(*) AS total
+    FROM guests
+   WHERE event_id = ?
+     AND revoked_at IS NULL
+     AND is_test  = 0
+`
+
 /**
  * A name the domain refuses is a corrupt row, not a user error: `DisplayName` parsed
  * it on the way in. Failing loudly beats silently projecting a guest as anonymous, or
@@ -391,6 +400,10 @@ export class SqliteGuestRepository implements GuestRepository {
       .all(eventId)
 
     return rows.map(toGuest)
+  }
+
+  async countActiveByEvent(eventId: EventId): Promise<number> {
+    return sumOf(this.db.prepare<[string], CountRow>(COUNT_BY_EVENT).all(eventId))
   }
 
   async countActive(eventId: EventId, since: Date): Promise<number> {

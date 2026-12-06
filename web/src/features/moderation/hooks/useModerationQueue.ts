@@ -877,7 +877,13 @@ export const useModerationQueue = (
     () => (slug === undefined || !ownStream ? null : api.moderationStreamUrl(slug)),
     [api, slug, ownStream],
   )
-  const { connected } = useEventStream({ url: streamUrl, onSignal, onReconnect })
+  const { connected } = useEventStream({
+    url: streamUrl,
+    onSignal,
+    onReconnect,
+    // A fresh stream replays nothing: what changed since the first read is read here, by the same path as a reconnection.
+    onFirstOpen: onReconnect,
+  })
 
   return {
     ...state,

@@ -68,7 +68,8 @@ const SHARED = new Set([
   ...'0123456789',
   // Punctuation and symbols. The typographic apostrophe is here; the ASCII one is not,
   // and that omission is the rule — see FORBIDDEN below.
-  ...'.,;:!?()[]{}/&@+-–—…·%×°=<>#*',
+  // The underscore is for the names of the settings an operator is told to set (FFMPEG_PATH).
+  ...'.,;:!?()[]{}/&@+-–—…·%×°=<>#*_',
   ...'«»„“”‘’¿¡',
   ' ',
   NO_BREAK_SPACE,

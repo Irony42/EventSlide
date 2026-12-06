@@ -60,6 +60,8 @@ import type { SetEventPurgeHold } from '../../application/usecases/site/setEvent
 import type { SetEventTakedown } from '../../application/usecases/site/setEventTakedown'
 import type { SetGuestbookTakedown } from '../../application/usecases/site/setGuestbookTakedown'
 import type { SetPhotoTakedown } from '../../application/usecases/site/setPhotoTakedown'
+import type { GetActivationFunnel } from '../../application/usecases/site/getActivationFunnel'
+import type { GetDiagnostic } from '../../application/usecases/site/getDiagnostic'
 import type { ListSiteAccounts } from '../../application/usecases/site/listSiteAccounts'
 import type { ListSiteAudit } from '../../application/usecases/site/listSiteAudit'
 import type { ListSiteClientEvents } from '../../application/usecases/site/listSiteClientEvents'
@@ -285,6 +287,8 @@ export interface HttpUseCases {
   readonly listSiteClients: ListSiteClients
   readonly listSiteClientEvents: ListSiteClientEvents
   readonly listSiteAccounts: ListSiteAccounts
+  readonly getActivationFunnel: GetActivationFunnel
+  readonly getDiagnostic: GetDiagnostic
   readonly listSiteAudit: ListSiteAudit
   // ... and what it does to a client and its owner, each audited and each reading the caller's site
   // role again for itself where the operator guard (R1, R2) is concerned

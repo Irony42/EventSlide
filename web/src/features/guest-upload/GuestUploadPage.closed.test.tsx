@@ -33,6 +33,19 @@ describe('an event that no longer takes photos', () => {
     expect(screen.queryByText(fr.upload.queueEmpty)).toBeNull()
   })
 
+  it('does not promise, in the future tense, the name photos will appear under once the evening is closed (front audit, leftovers)', async () => {
+    renderUpload(closed([aGuestPhoto({ id: 'mine-1' })]))
+
+    await screen.findByText(fr.upload.endedTitle)
+    expect(screen.queryByText(fr.upload.signedAs('Léa'))).toBeNull()
+  })
+
+  it('still says the name on an evening that takes photos', async () => {
+    renderUpload(fakeApi())
+
+    expect(await screen.findByText(fr.upload.signedAs('Léa'))).toBeVisible()
+  })
+
   it('still asks for the photos on an evening that takes them', async () => {
     renderUpload(fakeApi())
 

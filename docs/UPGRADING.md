@@ -1300,6 +1300,11 @@ applies **no migration** (the last is still 035) and adds no setting. Take the s
 - 3.21.2 replaced the 5 GB set aside per client with a fixed headroom: the media disk needs `MIN_FREE_DISK_BYTES` plus 5 GB × 4, whatever the number of clients (see its [CHANGELOG entry](../CHANGELOG.md)). 3.22 makes the 4 a setting, `SIGNUP_DISK_HEADROOM_CLIENTS`: how many clients may fill their 5 GB at once before you grow the disk. It takes a whole number from 1 to 1000, anything else refuses the boot, and it defaults to **4**, so a box that sets nothing keeps the 3.21.2 rule (23 GB with the default 3 GB minimum).
 - Set it higher on a box whose clients are not capped by `NEW_CLIENT_MAX_TOTAL_BYTES`, or that hosts many events on the same evening. With more clients filling up than the headroom covers, the upload guard refuses photographs under `MIN_FREE_DISK_BYTES` as before: the disk does not fill.
 
+### A ceiling on the guests of an event (`MAX_GUESTS_PER_EVENT`)
+
+- Anyone holding a join code could mint guest identities without limit by joining with no cookie. A new device is now refused with `409 event.guestsFull` once the event holds `MAX_GUESTS_PER_EVENT` guests (revoked ones do not count, so a host recovers from a flood by revoking it). It takes a whole number from 10 to 1000000 and defaults to **10000**, far above any room; a box that sets nothing needs no action. A device that already joined keeps joining after the ceiling.
+- One address may also create at most 500 guests an hour per event (`429 rate.limited` beyond it; a re-join does not count). Not configurable. `guest.joined` no longer reaches the public wall stream, only the host's console.
+
 ### The hosts' feedback (spec 43, ADR 0025)
 
 - **Off unless you switch it on.** A box that sets nothing changes nothing: no card, no mail, no route (`/api/me/feedback` answers `enabled: false`, the others and the operator's page `404`). Migration 049 adds three tables (`host_feedback`, `host_feedback_asks`, `host_feedback_mailed`); there is nothing to back up or convert.

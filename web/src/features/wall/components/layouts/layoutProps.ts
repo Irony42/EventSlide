@@ -16,7 +16,11 @@ export type DriftStyle = CSSProperties & { readonly '--wall-drift-duration': str
  * to draw: put away, switched off, the evening closed, or the layout keeps it in a corner.
  */
 export interface LayoutInvite {
-  readonly join: WallInvitation
+  /**
+   * The code and its link; `null` while the invitation is away but the host's prompts are not: the
+   * place stays and carries the prompt alone, rather than a panel over the photographs.
+   */
+  readonly join: WallInvitation | null
   readonly onDismiss: () => void
   /** The host's prompts, carried one at a time at the top of the invitation (the missions' place, 03/12). */
   readonly missions?: readonly WallMissionDto[]

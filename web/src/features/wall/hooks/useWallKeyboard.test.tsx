@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { render, screen } from '@testing-library/react'
+import { createRoot } from 'react-dom/client'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { useWallKeyboard } from './useWallKeyboard'
@@ -161,5 +162,53 @@ describe('useWallKeyboard', () => {
     // A window listener left behind by a page that has been navigated away from is how
     // an eight-hour session accumulates work it never gives back.
     expect(screen.queryByText(/^demandé /)).toBeNull()
+  })
+  it('answers a key pressed the moment a commit draws what the key acts on', async () => {
+    // The wall's `Q` does nothing until the invitation is there (`cardEnabled`), and the handler
+    // that knows so was handed over in a passive effect: a key arriving between the commit that
+    // drew the invitation and that effect (a loaded phone-sized WebKit on CI, 36 ms in the trace of
+    // wall-portrait-fit.spec.ts:137) ran the previous handler and was swallowed. Reproduced here
+    // with no act(): the observer runs right after the commit and before React's passive flush.
+    const react = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean | undefined }
+    const before = react.IS_REACT_ACT_ENVIRONMENT
+    react.IS_REACT_ACT_ENVIRONMENT = false
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    const presses: string[] = []
+    function Wall({ invited }: { readonly invited: boolean }) {
+      useWallKeyboard({
+        onTogglePause: () => undefined,
+        onStep: () => undefined,
+        onToggleFullscreen: () => undefined,
+        onCycleLayout: () => undefined,
+        onToggleHelp: () => undefined,
+        onDismiss: () => undefined,
+        onToggleQr: () => {
+          if (invited) presses.push('qr')
+        },
+      })
+      return invited ? <section data-testid="invite" /> : <p>empty</p>
+    }
+    try {
+      root.render(<Wall invited={false} />)
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      const pressed = new Promise<void>((resolve) => {
+        const observer = new MutationObserver(() => {
+          if (host.querySelector('[data-testid="invite"]') === null) return
+          observer.disconnect()
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: 'q' }))
+          resolve()
+        })
+        observer.observe(host, { childList: true, subtree: true })
+      })
+      root.render(<Wall invited />)
+      await pressed
+      expect(presses).toEqual(['qr'])
+    } finally {
+      root.unmount()
+      host.remove()
+      react.IS_REACT_ACT_ENVIRONMENT = before
+    }
   })
 })

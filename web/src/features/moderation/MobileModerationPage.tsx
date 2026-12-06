@@ -121,7 +121,13 @@ export function MobileModerationPage({ onSwitchView }: MobileModerationPageProps
     () => (slug === undefined ? null : api.moderationStreamUrl(slug)),
     [api, slug],
   )
-  const { connected } = useEventStream({ url: streamUrl, onSignal, onReconnect })
+  const { connected } = useEventStream({
+    url: streamUrl,
+    onSignal,
+    onReconnect,
+    // A fresh stream replays nothing: what changed since the first read is read here, by the same path as a reconnection.
+    onFirstOpen: onReconnect,
+  })
 
   /**
    * The photo in hand: the first one still awaiting a decision.

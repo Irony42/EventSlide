@@ -12,6 +12,7 @@ import { LocaleProvider } from './lib/i18n/LocaleProvider'
 import { startLocale } from './lib/i18n/startLocale'
 import { resolveOfflineQueue } from './lib/offline/killSwitch'
 import { watchForInstall } from './lib/pwa/install'
+import { shareLoadedLocales } from './lib/pwa/shareLoadedLocales'
 import { registerUploadWorker, removeUploadWorker } from './lib/offline/serviceWorker'
 
 /**
@@ -68,6 +69,10 @@ watchForInstall()
  * paint so the join screen never appears in French first.
  */
 const start = await startLocale()
+
+// The table just loaded may have been fetched before the worker controlled the page: the worker is told
+// so it keeps it for the offline reload (a no-op in French, with no worker, or when already done).
+if (import.meta.env.PROD && resolveOfflineQueue(window.location.search)) shareLoadedLocales()
 
 createRoot(container).render(
   <StrictMode>

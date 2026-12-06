@@ -349,6 +349,11 @@ a new link only once the last one is an hour old (a resend; the older link stops
 decision, or refused less than 30 days ago, gets the usual answer and no mail at all: a refusal keeps the address quiet for 30
 days. An address that already has an account is answered and mailed like any other.
 
+**Where signups stop.** The front page of the console (**Clients**) opens with an **Activation** card: accounts created, accounts
+that created an event, events that received a first photo from a guest, events that reached 10 photos, and of those the ones
+whose album was shared or exported, over the last 30 days, 90 days or all time. It is computed from the database on each
+view (no analytics tool, no cookie, no new data), shows counts and percentages only, and leaves out your own account and its events.
+
 **What the operator sees.** The console has a **Signups (N)** entry, N being the requests waiting for a decision (in `open`,
 that is only the held ones, below). In `open` the page lists the accounts opened in the last 30 days; in `review` the
 requests to approve. **Approve** opens the client with the ceilings shown in the dialog (the instance's defaults, which you may
@@ -383,6 +388,26 @@ With `SIGNUP=review` or `open`, the first owner of a space that has no member an
 accepting their invitation, in the space's language. It names `OPERATOR_CONTACT_EMAIL` as the contact and reply address and links
 `SUPPORT_URL`; if either is unset, or the box has no mail relay, nothing is sent and the boot logs a warning naming what is missing.
 A failed send never blocks the acceptance. With `SIGNUP=off` nothing changes.
+
+## Diagnostic
+
+When a feature "does not work" on your box, the usual cause is an optional dependency or setting nobody gave. The operator
+console has a **Diagnostic** card (on the front page, **Clients**, under **Activation**) that lists each one as **ok**, **missing** or **off**, and,
+when it is missing, what it breaks and what to set:
+
+| Check             | Missing means                                                                                 | Set                                                 |
+| ----------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| ffmpeg            | no clips, no voice messages, no highlight reel                                                | install `ffmpeg` or set `FFMPEG_PATH` (INSTALL.md)  |
+| Voice messages    | no microphone button for guests (**off** when `GUESTBOOK_VOICE_ENABLED=false`)                | ffmpeg, above                                       |
+| HTTPS             | this request did not arrive over https as the app sees it: session cookie and microphone fail | https at the proxy, `TRUST_PROXY_HOPS` (INSTALL.md) |
+| Public address    | `PUBLIC_URL` is not an https address: join links and QR codes are wrong                       | `PUBLIC_URL`                                        |
+| Microphone policy | the browser refuses the microphone on guest pages                                             | a proxy must not override `Permissions-Policy`      |
+| Push              | no browser notification for hosts                                                             | `npm run push:keys`, then the `VAPID_*` settings    |
+| Mail              | no invitation, reset or follow-up mail                                                        | `SMTP_URL` and `MAIL_FROM`                          |
+| Telegram          | no Telegram channel                                                                           | `TELEGRAM_BOT_TOKEN` (TELEGRAM.md)                  |
+
+It shows states only, never a host, address, key or token, and it probes nothing per view. Mail and Telegram are only
+checked as "set", not as "accepted by the other side".
 
 ## Backups
 

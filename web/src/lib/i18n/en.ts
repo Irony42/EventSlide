@@ -469,6 +469,8 @@ export const en: UiText = {
     'preparation.testSingleFile': 'The test takes one photo at a time.',
 
     'event.notFound': 'This code does not match any open event.',
+    'event.guestsFull':
+      'This event has reached its maximum number of guests. Let the organiser know.',
     'event.notAcceptingUploads': 'This event is no longer accepting photos.',
     'event.quotaExceeded': 'The event is full. Let the organiser know.',
     'event.slugUnavailable': 'This address is already in use.',
@@ -696,6 +698,7 @@ export const en: UiText = {
     'shareLink.lifetimeInvalid': 'Choose a length between 1 and 90 days.',
 
     'upload.busy': 'A lot of uploads are in progress. Try again in a moment.',
+    'upload.timedOut': 'The upload took too long. Try again.',
     'storage.boxFull': 'There is no room left to save this file. Let the organiser know.',
     /* ---- The host's venue photograph (ADR 0010, decision 8). ---- */
     'venuePhoto.tooLarge': 'This photo is too heavy, even resized. Try another one.',
@@ -2723,6 +2726,78 @@ export const en: UiText = {
   },
 
   site: {
+    /** The operator's activation card: where the signups stop (counts only, GET /api/site/activation). */
+    activation: {
+      title: 'Activation',
+      intro:
+        'Where people who sign up stop. Counts from the database, with no analytics tool and no cookie.',
+      periodLegend: 'Period',
+      period30d: 'Last 30 days',
+      period90d: 'Last 90 days',
+      periodAll: 'All time',
+      accountsHeading: 'Accounts created in the period',
+      eventsHeading: 'Events created in the period',
+      stepColumn: 'Step',
+      countColumn: 'Count',
+      shareColumn: 'Share of the first line',
+      accountsCreated: 'Client accounts created',
+      accountsWithEvent: 'Created an event',
+      eventsCreated: 'Events created',
+      eventsWithGuestPhoto: 'Received a first photo from a guest',
+      eventsFinished: (n: number) => `Reached ${n} guest photos`,
+      eventsShared: 'Of those, album shared or exported',
+      note: 'Your own account, its events, rehearsal photos and removed photos are left out. The two tables count different things, so do not compare their lines with each other.',
+    },
+    /** The operator's diagnostic: which optional capability works (states only, GET /api/site/diagnostic). */
+    diagnostic: {
+      title: 'Diagnostic',
+      intro:
+        'What works on this installation, and what is missing. Nothing is sent outside and no secret value is shown.',
+      stateOk: 'OK',
+      stateMissing: 'Missing',
+      stateOff: 'Off',
+      checks: {
+        ffmpeg: {
+          label: 'ffmpeg',
+          problem:
+            'Without ffmpeg there are no clips, no voice messages and no highlight reel. Install ffmpeg or set FFMPEG_PATH (INSTALL.md).',
+        },
+        voice: {
+          label: 'Voice messages',
+          problem:
+            'Guests get no microphone button: it needs ffmpeg (OPERATING.md, “Voice messages”).',
+        },
+        https: {
+          label: 'HTTPS',
+          problem:
+            'This request did not arrive over https as the app sees it: the session and the microphone may fail. Serve the site over https and set TRUST_PROXY_HOPS (INSTALL.md).',
+        },
+        publicUrl: {
+          label: 'Public address',
+          problem:
+            'PUBLIC_URL is not an https address, so invitation links and QR codes will be wrong. Set PUBLIC_URL (INSTALL.md).',
+        },
+        microphone: {
+          label: 'Microphone on guest pages',
+          problem:
+            'The browser will refuse the microphone: the app does not grant microphone=(self) in Permissions-Policy on guest pages (OPERATING.md, “Diagnostic”).',
+        },
+        push: {
+          label: 'Push notifications',
+          problem:
+            'No browser notification for hosts. Generate keys with npm run push:keys, then set the three VAPID_* variables (OPERATING.md).',
+        },
+        mail: {
+          label: 'E-mail',
+          problem:
+            'No invitation, password reset or follow-up mail: the link has to be copied by hand. Set SMTP_URL and MAIL_FROM (OPERATING.md).',
+        },
+        telegram: {
+          label: 'Telegram bot',
+          problem: 'No Telegram channel for guests. Set TELEGRAM_BOT_TOKEN (TELEGRAM.md).',
+        },
+      },
+    },
     menuLink: 'Operator console',
     consoleTitle: 'Operator console',
     consoleIntro:

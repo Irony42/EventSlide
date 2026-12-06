@@ -328,3 +328,14 @@
   --mission-turn-quiet: var(--wall-card-ink-2);
   --mission-rule: var(--wall-card-ink-2);
 }
+
+/* The invitation is away and the prompt stays alone in its place: no rule under it, nothing below to divide it from. */
+.promptOnly > .mission {
+  padding-block-end: 0;
+  border-block-end: none;
+}
+
+.band.promptOnly > .mission {
+  padding-block: var(--space-5);
+  border-inline-start: none;
+}

@@ -153,6 +153,20 @@ describe('RemoveFromScreenBlock', () => {
     expect(api.moderate).toHaveBeenCalledExactlyOnceWith(SLUG, 'a', 'hide')
   })
 
+  it('shows a photo that reached the screen between its first read and its stream opening', async () => {
+    // A fresh stream replays nothing: the photo was signalled to nobody, and the host would look
+    // for the one to take off the screen in a list that does not hold it.
+    const { api, add } = server([photo('a', 'Léa')])
+    renderBlock(api)
+    await removeButton('Léa')
+    add(photo('n', 'Noa'))
+
+    act(() => FakeEventSource.latest('the console').emitOpen())
+
+    await removeButton('Noa')
+    expect(api.moderationQueue).toHaveBeenCalledTimes(2)
+  })
+
   it('does not show a removed photo again from a read that started before the answer', async () => {
     const { api } = server([photo('a', 'Léa')])
     let release: (() => void) | undefined

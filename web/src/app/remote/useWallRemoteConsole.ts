@@ -116,7 +116,13 @@ export const useWallRemoteConsole = (slug: string): WallRemoteConsole => {
     reloadPhotos()
   }, [reloadRemote, reloadAnnouncements, reloadChallenge, reloadPhotos])
   const streamUrl = useMemo(() => api.moderationStreamUrl(slug), [api, slug])
-  useEventStream({ url: streamUrl, onSignal, onReconnect })
+  useEventStream({
+    url: streamUrl,
+    onSignal,
+    onReconnect,
+    // A fresh stream replays nothing: what changed since the first read is read here, by the same path as a reconnection.
+    onFirstOpen: onReconnect,
+  })
 
   // The countdowns and the "encore 24 s" are read off the server's clock at every render: one
   // tick a second asks for that render, and nothing runs once the page is left.
