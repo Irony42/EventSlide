@@ -53,6 +53,50 @@ describe('WallPage', () => {
 
       expect(seen).toEqual(['slideshow', 'wall', 'slideshow', 'wall', 'slideshow', 'wall'])
     })
+
+    it('gives the first photograph of the slideshow half a whole slide, not what was left of the overview’s', async () => {
+      // Spec 09, rule 11, reported by a host: slides of 8 s change at 8 and 16 s under the overview,
+      // the spotlight opens at 20 s, and its first photograph used to go at 24 s, after 4 s.
+      vi.useFakeTimers()
+      vi.setSystemTime(SERVER_NOW)
+      const wall = aPopulatedWall({
+        items: somePhotos(8),
+        slideIntervalMs: 8_000,
+        mixed: { wallMs: 180_000, slideshowMs: 60_000, layout: 'mosaic', anchorMs: SERVER_NOW },
+      })
+      renderWithProviders(<WallPage />, {
+        // A server whose clock runs: every read re-measures the offset against it.
+        api: fakeApi({ wall: vi.fn(async () => ({ ...wall, serverNowMs: Date.now() })) }),
+        route: `${ROUTE}?e2e_phase_ms=20000&e2e_transition=0`,
+        path: PATH,
+      })
+      // In steps: one `act` holds every render back to its end, so a slide changed inside a long one
+      // would be drawn, and its next slide armed, only when it returns.
+      const advance = async (ms: number): Promise<void> => {
+        for (let done = 0; done < ms; done += 100) {
+          await act(async () => {
+            await vi.advanceTimersByTimeAsync(Math.min(100, ms - done))
+          })
+        }
+      }
+      const onScreen = (): string | null =>
+        screen.getAllByTestId('wall-slide')[0]?.getAttribute('data-photo-id') ?? null
+      // The first read lands, and the slide clock starts, at 0.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0)
+      })
+      await advance(20_000)
+      expect(theWall()).toHaveAttribute('data-wall-layout', 'spotlight')
+      const first = onScreen()
+      // Two slides went by under the overview: the clock was running mid-slide at the switch.
+      expect(first).toBe('photo-2')
+
+      await advance(7_900)
+      expect(onScreen()).toBe(first)
+
+      await advance(100)
+      expect(onScreen()).not.toBe(first)
+    })
   })
 
   describe('WallPage, the mixed wall (spec 09)', () => {
