@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { admitByRate, admitMedia, queueHasRoom, type AdmissionLimits } from './channelAdmission'
+import {
+  admitByRate,
+  withinWindow,
+  admitMedia,
+  queueHasRoom,
+  type AdmissionLimits,
+} from './channelAdmission'
 
 const LIMITS: AdmissionLimits = {
   maxPhotoBytes: 10_000,
@@ -119,5 +125,13 @@ describe('queueHasRoom', () => {
   it('stops at the ceiling', () => {
     expect(queueHasRoom(199, 200)).toBe(true)
     expect(queueHasRoom(200, 200)).toBe(false)
+  })
+})
+
+describe('withinWindow', () => {
+  it('keeps only the instants younger than the window', () => {
+    const now = new Date('2026-12-05T12:00:00Z')
+    const at = (msAgo: number): Date => new Date(now.getTime() - msAgo)
+    expect(withinWindow([at(10), at(1000), at(1001)], now, 1000)).toEqual([at(10)])
   })
 })
