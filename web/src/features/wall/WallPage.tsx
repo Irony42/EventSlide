@@ -286,6 +286,9 @@ export function WallPage() {
   const [cardUp, setCardUp] = useState(false)
   // The same for a mission carton (the missions' place, 03/12).
   const [cartonUp, setCartonUp] = useState(false)
+  // The layout the slide clock last started a slide on (spec 09, rule 11): written below, once the
+  // layout is known, because the slideshow is asked before the phase that decides it.
+  const [clockLayout, setClockLayout] = useState<WallLayout | null>(null)
   const slideshow = useSlideshow({
     items,
     intervalMs: wall?.slideIntervalMs ?? 0,
@@ -294,6 +297,7 @@ export function WallPage() {
     hold: cardUp || cartonUp || featuredItem !== null,
     freshLane: wall?.freshLane !== false,
     remotePaused: remote.paused,
+    restartKey: clockLayout,
   })
   // Spec 39: `X` and `Z`, the owner's only (the handlers are absent for everybody else). While a photograph is
   // featured it is the one the room sees, so it is the one `X` takes down (the slideshow is held under it).
@@ -400,6 +404,10 @@ export function WallPage() {
     ambianceLayout ??
     serverLayout ??
     null
+  // A new layout gives the photo on screen a whole slide: the mixed wall's spotlight used to open on
+  // what was left of the overview's last one. Adjusted while rendering, like `cardUp` above, so the
+  // slide timer is re-armed in the same commit as the layout it is for.
+  if (clockLayout !== layout) setClockLayout(layout)
 
   // The chrome rules are `wallChrome.ts`'s; this page draws what they say.
   // The layout on screen decides where the invitation lives (`joinSlot.ts`): only a corner slot

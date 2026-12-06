@@ -43,6 +43,18 @@ export interface SlideshowOptions {
    * (`pause` and `resume`) never touches it.
    */
   readonly remotePaused?: boolean
+  /**
+   * What the photos are shown on: the layout on screen. When it changes, the photo on screen
+   * starts a whole slide again, so it gets the full interval before the next one.
+   *
+   * The clock otherwise runs on under whatever the room is looking at, which is what spec 09's
+   * single cursor wants (rule 7) and what cut the mixed wall's slides short: the overview's last
+   * slide change came at a random point of the slide, and the spotlight that followed it showed
+   * its first photo for what was left of it, a second or two on an eight-second wall (rule 11
+   * promises the server's interval in both phases). Restarting the clock moves no cursor and
+   * bumps no `generation`: the same photo stays, it just stays its whole time.
+   */
+  readonly restartKey?: string | null
 }
 
 /** A photo the wall has put on screen lately, and which lane it came from. */
@@ -162,6 +174,7 @@ export const useSlideshow = ({
   hold = false,
   freshLane = true,
   remotePaused = false,
+  restartKey = null,
 }: SlideshowOptions): Slideshow => {
   const [state, setState] = useState<State>(INITIAL)
   const [manuallyPaused, setManuallyPaused] = useState(false)
@@ -294,7 +307,8 @@ export const useSlideshow = ({
     // Cleared on every re-run and on unmount. An eight-hour run that leaked one timer
     // per slide would end the evening with three thousand of them.
     return () => window.clearTimeout(timer)
-  }, [paused, hold, canAdvance, effectiveIntervalMs, currentId])
+    // `restartKey` is read by nothing inside: its change is the whole point, it re-arms the timer.
+  }, [paused, hold, canAdvance, effectiveIntervalMs, currentId, restartKey])
 
   const pause = useCallback(() => setManuallyPaused(true), [])
   const resume = useCallback(() => setManuallyPaused(false), [])
