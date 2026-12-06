@@ -10,6 +10,8 @@ import {
 } from '../../../testing/renderWithProviders'
 import type { EventDto, PreparationItemDto } from '../../../lib/api/dto'
 import { EventRoutes } from '../testing/eventRoutes'
+import { RAIL_LABEL_DELAY_MS, RAIL_LABEL_WARM_MS, RAIL_QUERY } from './railLabelProps'
+import navCss from './EventNav.module.css?raw'
 
 const printDone: PreparationItemDto = {
   key: 'print',
@@ -35,10 +37,10 @@ const renderAt = (page: string, event: Partial<EventDto> = {}) =>
 const menu = () => screen.findByRole('navigation', { name: fr.eventMenu.label })
 const label = () => screen.queryByTestId('rail-label')
 
-/** A tablet: the menu's own fold (`max-width: 64rem`) matches. */
+/** A tablet: the menu's own fold matches. */
 const stubTablet = () =>
   vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query.includes('max-width: 64rem'),
+    matches: query === RAIL_QUERY,
     media: query,
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
@@ -152,6 +154,92 @@ describe('the name beside a glyph of the folded menu', () => {
     const home = within(await menu()).getByRole('link', { name: fr.eventMenu.home })
 
     act(() => home.focus())
+
+    expect(label()).toBeNull()
+  })
+
+  it('folds on the same width as the stylesheet that hides the names', () => {
+    expect(navCss).toContain(`@media ${RAIL_QUERY} {`)
+  })
+})
+
+describe('the timing of the name under a mouse', () => {
+  /** The folded menu's home and guests entries, with the fake clock started. */
+  const twoEntries = async () => {
+    renderAt('/invitations')
+    const nav = await menu()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    return {
+      nav,
+      home: within(nav).getByRole('link', { name: fr.eventMenu.home }),
+      guests: within(nav).getByRole('link', { name: fr.eventMenu.sections.guests }),
+    }
+  }
+  const rest = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+
+  it('waits a quarter of a second before naming a glyph', async () => {
+    const { home } = await twoEntries()
+
+    fireEvent.pointerOver(home, { pointerType: 'mouse' })
+    rest(RAIL_LABEL_DELAY_MS - 1)
+    expect(label()).toBeNull()
+
+    rest(1)
+    expect(label()).toHaveTextContent(fr.eventMenu.home)
+  })
+
+  it('does not start the wait again when the mouse moves within the same entry', async () => {
+    const { home } = await twoEntries()
+
+    fireEvent.pointerOver(home, { pointerType: 'mouse' })
+    rest(RAIL_LABEL_DELAY_MS - 50)
+    fireEvent.pointerOver(home.querySelector('svg') ?? home, { pointerType: 'mouse' })
+    rest(50)
+
+    expect(label()).toHaveTextContent(fr.eventMenu.home)
+  })
+
+  it('names the next glyph at once while sliding down the rail, and waits again after a pause', async () => {
+    const { home, guests } = await twoEntries()
+    fireEvent.pointerOver(home, { pointerType: 'mouse' })
+    rest(RAIL_LABEL_DELAY_MS)
+
+    fireEvent.pointerOut(home, { relatedTarget: document.body })
+    expect(label()).toBeNull()
+    fireEvent.pointerOver(guests, { pointerType: 'mouse' })
+    expect(label()).toHaveTextContent(fr.eventMenu.sections.guests)
+
+    fireEvent.pointerOut(guests, { relatedTarget: document.body })
+    rest(RAIL_LABEL_WARM_MS)
+    fireEvent.pointerOver(home, { pointerType: 'mouse' })
+    expect(label()).toBeNull()
+  })
+
+  it('hides the name under a mouse when the rail scrolls', async () => {
+    const { nav, home } = await twoEntries()
+    fireEvent.pointerOver(home, { pointerType: 'mouse' })
+    rest(RAIL_LABEL_DELAY_MS)
+
+    fireEvent.scroll(nav)
+
+    expect(label()).toBeNull()
+  })
+
+  it('keeps the keyboard’s name when the rail scrolls the entry into view', async () => {
+    const { nav, home } = await twoEntries()
+    act(() => home.focus())
+
+    fireEvent.scroll(nav)
+
+    expect(label()).toHaveTextContent(fr.eventMenu.home)
+  })
+
+  it('names nothing for the focus a tap leaves on the link', async () => {
+    const { home } = await twoEntries()
+
+    fireEvent.pointerDown(home, { pointerType: 'touch' })
+    act(() => home.focus())
+    rest(1000)
 
     expect(label()).toBeNull()
   })

@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { cx } from '../../../design-system/classNames'
 import { VisuallyHidden } from '../../../design-system/components/VisuallyHidden'
@@ -25,11 +25,8 @@ import { unseenLabel } from '../../../lib/rsvp/rsvpList'
 import { sectionFactsOf } from './useEventPage'
 import { useMediaQuery } from '../print/useMediaQuery'
 import { RailLabel } from './RailLabel'
-import { railLabelProps } from './railLabelProps'
+import { RAIL_QUERY, railLabelProps } from './railLabelProps'
 import styles from './EventNav.module.css'
-
-/** The width below which the menu folds to its glyphs: the `max-width` of `EventNav.module.css`. */
-const RAIL_QUERY = '(max-width: 64rem)'
 
 type NavEvent = Pick<
   EventDto,
@@ -160,7 +157,8 @@ export function EventNav({
   const menu = eventMenu(sectionFactsOf(event))
   const base = eventBase(event.slug)
   const { pathname } = useLocation()
-  const navRef = useRef<HTMLElement>(null)
+  // A callback ref kept in state: `RailLabel` listens on the element as soon as it exists.
+  const [navElement, setNavElement] = useState<HTMLElement | null>(null)
   const narrow = useMediaQuery(RAIL_QUERY)
   const ticked = (section: EventSection): boolean =>
     preparation !== null && sectionPrepared(preparation, section)
@@ -172,12 +170,12 @@ export function EventNav({
   return (
     // `data-tour`: the guided tour's last region before the replay ("Tout le reste est ici").
     <nav
-      ref={navRef}
+      ref={setNavElement}
       className={cx(styles['nav'], folded && styles['folded'])}
       aria-label={t.eventMenu.label}
       data-tour="overview"
     >
-      <RailLabel navRef={navRef} enabled={folded || narrow} />
+      <RailLabel nav={navElement} enabled={folded || narrow} />
       <Link className={styles['back']} to="/admin" {...railLabelProps(t.admin.events)}>
         <span aria-hidden="true">←</span>
         <span className={styles['backText']}>{t.admin.events}</span>

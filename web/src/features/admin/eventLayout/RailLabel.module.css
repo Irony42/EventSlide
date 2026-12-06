@@ -1,6 +1,7 @@
 /**
  * The name beside a glyph of the folded event menu: a small card with a nib pointing at the entry.
  * `left` and `top` come from the entry's box (its right edge, its middle); the gap is the margin.
+ * The card always opens to the right: every interface language here is written left to right.
  */
 .label {
   position: fixed;
