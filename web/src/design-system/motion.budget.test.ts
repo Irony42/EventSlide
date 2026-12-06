@@ -312,6 +312,8 @@ const REDUCED_MOTION_ANSWERS: Readonly<Record<string, string>> = {
   'design-system/components/GuidedTour.module.css': 'no-preference',
   'design-system/components/Spinner.module.css': 'reduce-branch',
   'design-system/components/Toast.module.css': 'no-preference',
+  // The name beside a glyph of the folded event menu slides in from it: only for whoever wants motion.
+  'features/admin/eventLayout/RailLabel.module.css': 'no-preference',
   // The heart just chosen beats once (spec 43): only for whoever wants motion.
   'features/admin/feedback/FeedbackHearts.module.css': 'no-preference',
   'features/guest-upload/components/MyPhotos.module.css': 'no-preference',

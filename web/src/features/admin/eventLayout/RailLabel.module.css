@@ -1,0 +1,75 @@
+/**
+ * The name beside a glyph of the folded event menu: a small card with a nib pointing at the entry.
+ * `left` and `top` come from the entry's box (its right edge, its middle); the gap is the margin.
+ * The card always opens to the right: every interface language here is written left to right.
+ */
+.label {
+  position: fixed;
+  z-index: var(--z-nav);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-inline-start: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-overlay);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+/* A short slide in from the glyph, only for whoever wants motion: otherwise the card is simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  .label {
+    animation: label-in var(--duration-fast) var(--ease-out);
+  }
+}
+
+/* The nib: a square turned on its corner, half of it showing past the card's edge. */
+.label::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(var(--space-2) / -2 - 1px);
+  inset-block-start: 50%;
+  inline-size: var(--space-2);
+  block-size: var(--space-2);
+  background: var(--surface-overlay);
+  border-inline-start: 1px solid var(--border-subtle);
+  border-block-end: 1px solid var(--border-subtle);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.name {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.note {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.warning {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.success {
+  color: var(--success);
+}
+
+@keyframes label-in {
+  from {
+    opacity: 0;
+    translate: calc(var(--space-1) * -1) 0;
+  }
+}
+
+@media print {
+  .label {
+    display: none;
+  }
+}

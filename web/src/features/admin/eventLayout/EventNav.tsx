@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { cx } from '../../../design-system/classNames'
 import { VisuallyHidden } from '../../../design-system/components/VisuallyHidden'
@@ -22,6 +23,9 @@ import {
 } from './eventSections'
 import { unseenLabel } from '../../../lib/rsvp/rsvpList'
 import { sectionFactsOf } from './useEventPage'
+import { useMediaQuery } from '../print/useMediaQuery'
+import { RailLabel } from './RailLabel'
+import { RAIL_QUERY, railLabelProps } from './railLabelProps'
 import styles from './EventNav.module.css'
 
 type NavEvent = Pick<
@@ -62,6 +66,16 @@ export function SectionLink({
   // The guided tour's « two gestures of the day » light these two entries when the home page has
   // no tile for them (before the evening).
   const tour = section === 'moderation' ? 'moderate' : section === 'wall' ? 'wall' : undefined
+  // What the folded rail's label says beside the glyph: the badge's sentence, else « fait », else
+  // that the screen opens in a new tab.
+  const label =
+    count > 0
+      ? railLabelProps(name, countSentence, 'warning')
+      : prepared
+        ? railLabelProps(name, t.eventMenu.prepared, 'success')
+        : SECTION_KIND[section] === 'wall'
+          ? railLabelProps(name, t.eventMenu.newTab)
+          : railLabelProps(name)
   const body = (
     <>
       <EventActionIcon glyph={SECTION_GLYPH[section]} className={styles['glyph']} />
@@ -101,8 +115,8 @@ export function SectionLink({
         href={sectionHref(event.slug, section)}
         target="_blank"
         rel="noopener"
-        title={name}
         data-tour={tour}
+        {...label}
       >
         {body}
       </a>
@@ -112,8 +126,8 @@ export function SectionLink({
     <NavLink
       className={({ isActive }) => cx(styles['entry'], className, isActive && styles['active'])}
       to={sectionHref(event.slug, section)}
-      title={name}
       data-tour={tour}
+      {...label}
     >
       {body}
     </NavLink>
@@ -125,8 +139,8 @@ export function SectionLink({
  *
  * The way back to the list, the event's name and status, the home page, then the three moments
  * with the one the event is in marked « maintenant », then the settings apart. Below 64rem it
- * folds to its glyphs (the names stay, for a screen reader and as the tooltip), and below 48rem the
- * phone's tab bar takes over (`EventTabBar`).
+ * folds to its glyphs (the names stay, for a screen reader and in `RailLabel` beside a glyph),
+ * and below 48rem the phone's tab bar takes over (`EventTabBar`).
  */
 export function EventNav({
   event,
@@ -143,6 +157,9 @@ export function EventNav({
   const menu = eventMenu(sectionFactsOf(event))
   const base = eventBase(event.slug)
   const { pathname } = useLocation()
+  // A callback ref kept in state: `RailLabel` listens on the element as soon as it exists.
+  const [navElement, setNavElement] = useState<HTMLElement | null>(null)
+  const narrow = useMediaQuery(RAIL_QUERY)
   const ticked = (section: EventSection): boolean =>
     preparation !== null && sectionPrepared(preparation, section)
   const prepCount =
@@ -153,11 +170,13 @@ export function EventNav({
   return (
     // `data-tour`: the guided tour's last region before the replay ("Tout le reste est ici").
     <nav
+      ref={setNavElement}
       className={cx(styles['nav'], folded && styles['folded'])}
       aria-label={t.eventMenu.label}
       data-tour="overview"
     >
-      <Link className={styles['back']} to="/admin" title={t.admin.events}>
+      <RailLabel nav={navElement} enabled={folded || narrow} />
+      <Link className={styles['back']} to="/admin" {...railLabelProps(t.admin.events)}>
         <span aria-hidden="true">←</span>
         <span className={styles['backText']}>{t.admin.events}</span>
       </Link>
@@ -171,7 +190,7 @@ export function EventNav({
           <NavLink
             end
             to={base}
-            title={t.eventMenu.home}
+            {...railLabelProps(t.eventMenu.home)}
             className={({ isActive }) => cx(styles['entry'], isActive && styles['active'])}
           >
             <EventActionIcon glyph="home" className={styles['glyph']} />
@@ -211,8 +230,8 @@ export function EventNav({
                     end
                     to={`${base}/before`}
                     className={({ isActive }) => cx(styles['entry'], isActive && styles['active'])}
-                    title={`${t.eventMenu.moments.before}, ${prepCount}`}
                     aria-label={`${t.eventMenu.moments.before}, ${prepCount}`}
+                    {...railLabelProps(t.eventMenu.moments.before, prepCount)}
                   >
                     <EventActionIcon glyph={MOMENT_GLYPH.before} className={styles['glyph']} />
                   </NavLink>
