@@ -3586,6 +3586,8 @@ export const fr = {
     eventsColumn: 'Évènements',
     membersColumn: 'Membres',
     storageColumn: 'Stockage',
+    lastPhotoColumn: 'Dernière photo',
+    noPhotoYet: 'Aucune',
     createdColumn: 'Ouvert le',
     statusActive: 'Actif',
     statusSuspended: 'Suspendu',

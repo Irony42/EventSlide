@@ -2805,6 +2805,8 @@ export const nl: UiText = {
     eventsColumn: 'Evenementen',
     membersColumn: 'Leden',
     storageColumn: 'Opslag',
+    lastPhotoColumn: 'Laatste foto',
+    noPhotoYet: 'Nog geen',
     createdColumn: 'Geopend op',
     statusActive: 'Actief',
     statusSuspended: 'Opgeschort',

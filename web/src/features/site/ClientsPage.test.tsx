@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fr } from '../../lib/i18n/fr'
 import { ApiError } from '../../lib/http'
+import { formatDateTime } from '../../lib/format'
 import type { Api } from '../../lib/api/client'
 import type { OperatorInvitationDto } from '../../lib/api/dto'
 import {
@@ -91,7 +92,13 @@ describe('the console’s clients', () => {
           name: 'Bureau Beta',
           suspendedAt: '2026-06-21T10:00:00.000Z',
           ceilings: { ...aSiteClient().ceilings, maxTotalBytes: null },
-          usage: { eventCount: 2, liveEventCount: 0, memberCount: 1, usedBytes: 2_000_000 },
+          usage: {
+            eventCount: 2,
+            liveEventCount: 0,
+            memberCount: 1,
+            usedBytes: 2_000_000,
+            lastPhotoAt: null,
+          },
         }),
         aSiteClient({
           id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
@@ -108,10 +115,15 @@ describe('the console’s clients', () => {
     expect(alpha.getByText(fr.site.statusActive)).toBeVisible()
     expect(alpha.getByText(fr.site.eventsCell(1, 1))).toBeVisible()
     expect(alpha.getByText(fr.site.storageOf('1 Mo', '5 Go'))).toBeVisible()
+    expect(
+      alpha.getByText(formatDateTime('2026-07-04T22:15:00.000Z', 'fr') ?? 'unformatted'),
+    ).toBeVisible()
 
     const beta = within(within(table).getByRole('row', { name: /Bureau Beta/ }))
     expect(beta.getByText(fr.site.statusSuspended)).toBeVisible()
     expect(beta.getByText(`2 Mo · ${fr.site.noCeiling}`)).toBeVisible()
+    // No photograph has reached any of its albums yet: said, not left as an empty cell.
+    expect(beta.getByText(fr.site.noPhotoYet)).toBeVisible()
 
     // Winding down outranks the suspension that came with it: it is what the operator must know.
     const gamma = within(within(table).getByRole('row', { name: /Cabinet Gamma/ }))

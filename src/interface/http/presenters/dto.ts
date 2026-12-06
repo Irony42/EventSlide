@@ -1795,6 +1795,8 @@ export interface SiteClientDto {
     readonly liveEventCount: number
     readonly memberCount: number
     readonly usedBytes: number
+    /** When the newest photograph (or transcoded clip) in the client's albums arrived; `null` when none. */
+    readonly lastPhotoAt: string | null
   }
 }
 

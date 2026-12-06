@@ -49,7 +49,13 @@ export const aSiteClient = (overrides: Partial<SiteClientDto> = {}): SiteClientD
   purgeAfter: null,
   ceilings: { ...noCeilings(), maxEvents: 3, maxTotalBytes: 5_000_000_000 },
   eventsCreatedInPeriod: 1,
-  usage: { eventCount: 1, liveEventCount: 1, memberCount: 2, usedBytes: 1_000_000 },
+  usage: {
+    eventCount: 1,
+    liveEventCount: 1,
+    memberCount: 2,
+    usedBytes: 1_000_000,
+    lastPhotoAt: '2026-07-04T22:15:00.000Z',
+  },
   ...overrides,
 })
 

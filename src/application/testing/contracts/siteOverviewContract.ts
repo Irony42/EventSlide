@@ -645,7 +645,14 @@ export const siteOverviewContract = (
             periodStartedAt: atPlus(500),
           },
           eventsCreatedInPeriod: 2,
-          usage: { eventCount: 2, liveEventCount: 1, memberCount: 1, usedBytes: ATELIER_USED },
+          usage: {
+            eventCount: 2,
+            liveEventCount: 1,
+            memberCount: 1,
+            usedBytes: ATELIER_USED,
+            // The gala's photograph: newer than the wedding's three, though the gala is closed.
+            lastPhotoAt: atPlus(22_000),
+          },
         })
       })
 
@@ -668,6 +675,7 @@ export const siteOverviewContract = (
           liveEventCount: 0,
           memberCount: 2,
           usedBytes: BRUNCH_USED,
+          lastPhotoAt: atPlus(0),
         })
       })
 
@@ -691,7 +699,53 @@ export const siteOverviewContract = (
           liveEventCount: 0,
           memberCount: 0,
           usedBytes: 0,
+          lastPhotoAt: null,
         })
+      })
+
+      it("dates a client by its newest photograph of any status, never by the rehearsal's", async () => {
+        await world.addEvent(
+          anEvent({
+            id: 'evt-vert',
+            ownerId: SITE_ACCOUNTS.ownerB,
+            clientId: SITE_CLIENTS.vert,
+            slug: 'evt-vert',
+            joinCode: 'T8W9X2',
+            createdAt: atPlus(40_000),
+          }),
+        )
+        await world.addGuest(aGuest({ id: 'guest-vert', eventId: 'evt-vert' }))
+        const photo = (
+          id: string,
+          status: 'published' | 'pending' | 'rejected',
+          createdAt: Date,
+          isTest: boolean,
+        ) =>
+          aPhoto({
+            id,
+            eventId: 'evt-vert',
+            author: { kind: 'guest', id: 'guest-vert' },
+            status,
+            byteSize: 1_000,
+            createdAt,
+            isTest,
+          })
+        const lastPhotoOfVert = async () => {
+          const page = await overview.listClients({ limit: 10 })
+          return page.items.find((row) => row.id === SITE_CLIENTS.vert)?.usage.lastPhotoAt
+        }
+
+        // A rehearsal alone is not the client's activity (spec 38).
+        await world.addPhoto(photo('photo-vert-test-1', 'published', atPlus(45_000), true))
+        expect(await lastPhotoOfVert()).toBeNull()
+
+        await world.addPhoto(photo('photo-vert-published', 'published', atPlus(41_000), false))
+        await world.addPhoto(photo('photo-vert-pending', 'pending', atPlus(43_000), false))
+        await world.addPhoto(photo('photo-vert-rejected', 'rejected', atPlus(50_000), false))
+        // The newest of all is the rehearsal's again, and still does not count.
+        await world.addPhoto(photo('photo-vert-test-2', 'published', atPlus(60_000), true))
+
+        expect(await lastPhotoOfVert()).toEqual(atPlus(50_000))
       })
     })
 

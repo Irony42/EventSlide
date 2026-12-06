@@ -19,10 +19,10 @@ import type { SiteClientDto } from '../../lib/api/dto'
 
 /**
  * Every client of the box (`GET /api/site/clients`): its name, whether it is frozen, how many
- * events and members it has and how much of its storage it uses.
+ * events and members it has, how much of its storage it uses and when its last photograph arrived.
  *
  * Surface: the operator's laptop, the console's front page. **Shapes and sizes, never what a
- * client made**: a row is a name the operator gave, two counts and a byte sum, and there is no
+ * client made**: a row is a name the operator gave, two counts, a byte sum and an instant, and there is no
  * event name, slug, photograph or guest on the screen because there is none in the answer. The
  * four states every screen owes (a wait, a refusal with a retry, nothing yet, rows) are all here.
  */
@@ -123,6 +123,7 @@ function ClientsTable({ clients }: { readonly clients: readonly SiteClientDto[] 
             <th scope="col">{t.site.eventsColumn}</th>
             <th scope="col">{t.site.membersColumn}</th>
             <th scope="col">{t.site.storageColumn}</th>
+            <th scope="col">{t.site.lastPhotoColumn}</th>
             <th scope="col">{t.site.createdColumn}</th>
           </tr>
         </thead>
@@ -131,6 +132,7 @@ function ClientsTable({ clients }: { readonly clients: readonly SiteClientDto[] 
             const standing = standingOf(client)
             const { maxTotalBytes } = client.ceilings
             const used = formatBytes(client.usage.usedBytes, locale)
+            const { lastPhotoAt } = client.usage
             return (
               <tr key={client.id}>
                 <th scope="row" className={tables['name']}>
@@ -147,6 +149,11 @@ function ClientsTable({ clients }: { readonly clients: readonly SiteClientDto[] 
                   {maxTotalBytes === null
                     ? `${used} · ${t.site.noCeiling}`
                     : t.site.storageOf(used, formatBytes(maxTotalBytes, locale))}
+                </td>
+                <td className={lastPhotoAt === null ? tables['muted'] : undefined}>
+                  {lastPhotoAt === null
+                    ? t.site.noPhotoYet
+                    : (formatDateTime(lastPhotoAt, locale) ?? lastPhotoAt)}
                 </td>
                 <td className={tables['muted']}>
                   {formatDateTime(client.createdAt, locale) ?? client.createdAt}
