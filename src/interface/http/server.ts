@@ -212,25 +212,30 @@ export const buildServer = ({
   })
   app.use(cookieParser())
 
-  app.use(
-    session({
-      name: SESSION_COOKIE,
-      secret: config.sessionSecret,
-      store: sessionStore,
-      resave: false,
-      // No session for an anonymous visitor: the wall and the join page are public,
-      // and a row per projector refresh would be a slow leak.
-      saveUninitialized: false,
-      rolling: true,
-      cookie: {
-        httpOnly: true,
-        sameSite: 'lax',
-        secure: config.secureCookie,
-        path: '/',
-        maxAge: 12 * 60 * 60 * 1000,
-      },
-    }),
-  )
+  // Only `/api` has a session. A file or a page of the app has no use for one, and `rolling: true`
+  // re-issues the cookie on every request that reaches the store: the service worker re-fetches
+  // the shell and every chunk with the cookies of the moment, and a late response carrying the
+  // session id a sign-in had just replaced put the old id back in the browser (CI flake of
+  // `signup.spec.ts`, 05/12). `server.test.ts` holds it.
+  const sessions = session({
+    name: SESSION_COOKIE,
+    secret: config.sessionSecret,
+    store: sessionStore,
+    resave: false,
+    // No session for an anonymous visitor: the wall and the join page are public,
+    // and a row per projector refresh would be a slow leak.
+    saveUninitialized: false,
+    rolling: true,
+    cookie: {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: config.secureCookie,
+      path: '/',
+      maxAge: 12 * 60 * 60 * 1000,
+    },
+  })
+  // Mounted on `/api` like every router, so it matches the same paths (Express ignores case).
+  app.use('/api', sessions)
 
   // Issues a token to a caller who holds none. It never replaces one, so that a client
   // holding a valid token keeps it across every ordinary request; the two moments the

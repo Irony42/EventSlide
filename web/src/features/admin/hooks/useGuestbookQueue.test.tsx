@@ -59,11 +59,26 @@ describe('useGuestbookQueue', () => {
     expect(guestbookQueue).toHaveBeenCalledTimes(1)
   })
 
+  it('shows a message that came between its first read and its stream opening', async () => {
+    // A fresh stream replays nothing: the message was signalled to nobody.
+    const guestbookQueue = vi
+      .fn<Api['guestbookQueue']>()
+      .mockResolvedValueOnce(empty)
+      .mockResolvedValue({ ...empty, pendingCount: 1 })
+    const { result } = mount(fakeApi({ guestbookQueue }))
+    await waitFor(() => expect(result.current.data).not.toBeNull())
+
+    act(() => stream().emitOpen())
+
+    await waitFor(() => expect(result.current.data?.pendingCount).toBe(1))
+    expect(guestbookQueue).toHaveBeenCalledTimes(2)
+  })
+
   it('reads the queue again when the stream reopens after a drop', async () => {
     const guestbookQueue = vi.fn(async () => empty)
     mount(fakeApi({ guestbookQueue }))
     await waitFor(() => expect(guestbookQueue).toHaveBeenCalledTimes(1))
-    act(() => stream().emitOpen())
+    // The drop comes before any open: only the reconnection can explain the read, not the first open.
     act(() => stream().emitDrop())
 
     act(() => stream().emitOpen())

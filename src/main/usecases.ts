@@ -37,6 +37,8 @@ import type { GuestTokenService } from '../application/ports/guestTokenService'
 import type { ShareLinkRepository } from '../application/ports/shareLinkRepository'
 import type { ClientRepository } from '../application/ports/clientRepository'
 import type { AuditLog } from '../application/ports/auditLog'
+import type { ActivationFunnelReader } from '../application/ports/activationFunnelReader'
+import type { BoxFactsReader } from '../application/ports/boxFactsReader'
 import type { SiteOverview } from '../application/ports/siteOverview'
 import type { AccountTokenRepository } from '../application/ports/accountTokenRepository'
 import type { MfaVault } from '../application/ports/mfaVault'
@@ -163,6 +165,9 @@ export interface Adapters {
   readonly audit: AuditLog
   /** What the operator may see of the box: ids, statuses, instants and sizes, no content (§10.4). */
   readonly siteOverview: SiteOverview
+  readonly activationFunnel: ActivationFunnelReader
+  /** What the box knows of its optional capabilities, as booleans (the operator's diagnostic). */
+  readonly boxFacts: BoxFactsReader
   /** What an account holds that deleting it would destroy: counts only (G2-14 part 3). */
   readonly accountHoldings: AccountHoldings
   /** One-use links that prove control of a mailbox (roadmap §10.3). Digests only. */
@@ -228,6 +233,8 @@ export interface UseCasePolicy {
     readonly slugSuffix: 'none' | 'random'
     readonly allowCustomSlugs: boolean
     readonly joinCodeLength: number
+    /** `MAX_GUESTS_PER_EVENT`: the ceiling `joinEvent` enforces on new guest identities. */
+    readonly maxGuestsPerEvent: number
     /** `EVENT_CREATION`: who may create an event (P3-05 / G2-04). */
     readonly creation: EventCreationPolicy
   }

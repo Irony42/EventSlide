@@ -160,6 +160,34 @@ export interface SiteAccountPageDto {
   readonly items: readonly SiteAccountDto[]
   readonly next: string | null
 }
+/** The periods the activation funnel is counted over (`GET /api/site/activation`). */
+export type ActivationPeriod = '30d' | '90d' | 'all'
+/** The activation funnel: counts only, no id, name or address. The two blocks count different things. */
+export interface SiteActivationDto {
+  readonly period: ActivationPeriod
+  readonly since: string | null
+  readonly asOf: string
+  readonly finishedMinPhotos: number
+  readonly accounts: { readonly created: number; readonly withEvent: number }
+  readonly events: {
+    readonly created: number
+    readonly withGuestPhoto: number
+    readonly finished: number
+    readonly shared: number
+  }
+}
+/** The checks of the operator's diagnostic, and the three states one can be in (`GET /api/site/diagnostic`). */
+export type DiagnosticCheckId =
+  'ffmpeg' | 'voice' | 'https' | 'publicUrl' | 'microphone' | 'push' | 'mail' | 'telegram'
+export type DiagnosticState = 'ok' | 'missing' | 'off'
+/** Closed ids and states, never a value: no host, address, key or token. */
+export interface SiteDiagnosticCheckDto {
+  readonly id: DiagnosticCheckId
+  readonly state: DiagnosticState
+}
+export interface SiteDiagnosticDto {
+  readonly checks: readonly SiteDiagnosticCheckDto[]
+}
 /**
  * One line of the box's whole log. Unlike the client's own view this names the account behind an
  * `operator` or a `member` actor, and carries the operator's own sentence under `reason`.

@@ -295,5 +295,48 @@ describe('the invitation card settings on the wall (spec 14)', () => {
 
       expect(screen.queryByTestId('wall-invite')).not.toBeInTheDocument()
     })
+
+    describe('with the invitation away, the prompts still ride in the layout’s place (front audit, leftovers)', () => {
+      // The corner panel was the fallback here and lay over the photographs of all six layouts at
+      // 1280×720: the place the layout made for the invitation is kept, and carries the prompt alone.
+      const LAYOUTS = [
+        'mosaic',
+        'collage',
+        'polaroid',
+        'clothesline',
+        'filmstrip',
+        'split',
+      ] as const
+
+      const expectPromptInPlace = (): void => {
+        expect(screen.queryByRole('heading', { name: fr.wall.missionsTitle })).toBeNull()
+        const place = screen.getByTestId('wall-invite')
+        expect(place).toContainElement(screen.getByTestId('wall-mission-turn'))
+        expect(screen.queryByText('H7K2QM')).toBeNull()
+        expect(screen.queryByTitle(fr.wall.qrTitle)).toBeNull()
+        expect(screen.queryByRole('button', { name: fr.wall.dismissJoinCard })).toBeNull()
+      }
+
+      it.each(LAYOUTS)('keeps it in the %s after Q', async (layout) => {
+        await showOn(layout, wallWith({}, { missions: [aWallMission()] }))
+        expect(screen.getByTestId('wall-invite')).toBeInTheDocument()
+
+        await userEvent.keyboard('q')
+
+        expectPromptInPlace()
+      })
+
+      it.each(LAYOUTS)('keeps it in the %s when the host switched the card off', async (layout) => {
+        await showOn(layout, wallWith({ visible: false }, { missions: [aWallMission()] }))
+
+        expectPromptInPlace()
+      })
+
+      it('draws no place at all when there is no prompt to carry', async () => {
+        await showOn('polaroid', wallWith({ visible: false }))
+
+        expect(screen.queryByTestId('wall-invite')).not.toBeInTheDocument()
+      })
+    })
   })
 })

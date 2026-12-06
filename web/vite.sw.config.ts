@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
+import { planPrecache, type Manifest, type PrecachePlan } from './src/lib/pwa/precachePlan'
 import { noThirdPartyCode } from './thirdPartyNotices'
 
 const here = (relative: string) => fileURLToPath(new URL(relative, import.meta.url))
@@ -9,67 +10,37 @@ const here = (relative: string) => fileURLToPath(new URL(relative, import.meta.u
 const CLIENT_DIR = here('../dist/client')
 
 /**
- * What the worker precaches, read from the build that just finished.
+ * What the worker precaches and what it caches at runtime, read from the build that just finished.
  *
- * Vite hashes asset file names, so the list cannot be written by hand and cannot be
+ * Vite hashes asset file names, so the lists cannot be written by hand and cannot be
  * discovered at runtime — the worker has no directory listing. `build.manifest` in
- * `web/vite.config.ts` writes the mapping, and this reads it back.
- *
- * Only the entry chunk, its imports and its CSS. Lazily-loaded route chunks are
- * deliberately left out: precaching every screen would make a guest on venue Wi-Fi
- * download the admin console and the wall before sending a photo, to save a host who is
- * not offline anyway.
+ * `web/vite.config.ts` writes the mapping, and this reads it back. The decision itself
+ * (entry graph precached, lazy language tables runtime-cached) is `planPrecache`, a pure function
+ * tested in `web/src/lib/pwa/precachePlan.test.ts`; this file only reads the manifest and injects.
  */
-interface ManifestEntry {
-  readonly file: string
-  readonly src?: string
-  readonly css?: readonly string[]
-  readonly imports?: readonly string[]
-  readonly isEntry?: boolean
-}
-
-const LOCALE_TABLE = /^src\/lib\/i18n\/(de|en|es|it|nl|pt)\.ts$/
-
-const precacheList = (): readonly string[] => {
-  const manifest = JSON.parse(readFileSync(`${CLIENT_DIR}/.vite/manifest.json`, 'utf8')) as Record<
-    string,
-    ManifestEntry
-  >
-
-  const urls = new Set<string>(['/'])
-  const add = (key: string): void => {
-    const entry = manifest[key]
-    if (entry === undefined) return
-    urls.add(`/${entry.file}`)
-    for (const style of entry.css ?? []) urls.add(`/${style}`)
-    for (const imported of entry.imports ?? []) add(imported)
-  }
-
-  for (const [key, entry] of Object.entries(manifest)) {
-    if (entry.isEntry === true) add(key)
-    // The language tables are lazy chunks (`src/lib/i18n/localeTables.ts`), so the walk above does not
-    // reach them. They are precached anyway: a guest installed in German must still open it with no
-    // connection. This runs after the page has loaded, off the critical path of the first visit.
-    if (entry.src !== undefined && LOCALE_TABLE.test(entry.src)) add(key)
-  }
-  return [...urls]
-}
+const plan = (): PrecachePlan =>
+  planPrecache(JSON.parse(readFileSync(`${CLIENT_DIR}/.vite/manifest.json`, 'utf8')) as Manifest)
 
 /**
- * Injects the precache list and a cache name derived from it.
+ * Injects the precache list, the language-table list and a cache name derived from both.
  *
  * The cache name has to change when the build does, or a guest keeps yesterday's bundle
- * for as long as their browser keeps the cache. Hashing the list gives that for free:
- * same build, same name; new build, new name, and `activate` deletes the old one.
+ * for as long as their browser keeps the cache. Hashing the lists gives that for free:
+ * same build, same name; new build, new name, and `activate` deletes the old one — language
+ * tables kept at runtime go with it, so a deploy never leaves a stale table behind.
  */
 const injectPrecache = (): Plugin => ({
   name: 'eventslide:inject-precache',
   config() {
-    const urls = precacheList()
-    const version = createHash('sha256').update(urls.join('\n')).digest('hex').slice(0, 12)
+    const { precache, localeChunks } = plan()
+    const version = createHash('sha256')
+      .update(JSON.stringify([precache, localeChunks]))
+      .digest('hex')
+      .slice(0, 12)
     return {
       define: {
-        __PRECACHE_URLS__: JSON.stringify(urls),
+        __PRECACHE_URLS__: JSON.stringify(precache),
+        __LOCALE_CHUNK_URLS__: JSON.stringify(localeChunks),
         __PRECACHE_VERSION__: JSON.stringify(version),
       },
     }

@@ -1,7 +1,7 @@
 # EventSlide, self-hosted.
 #
 #   1. Generate two secrets:
-#        node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+#        openssl rand -base64 48
 #   2. Put them in a `.env` next to this file, along with PUBLIC_URL.
 #   3. docker compose up          <- the first time, in the foreground. See below.
 #   4. docker compose up -d       <- once it has booted cleanly.
@@ -76,7 +76,7 @@ services:
     environment:
       NODE_ENV: production
       PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL to the address guests will reach, e.g. https://photos.example.com}
-      SESSION_SECRET: ${SESSION_SECRET:?generate with node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"}
+      SESSION_SECRET: ${SESSION_SECRET:?generate with openssl rand -base64 48}
       GUEST_TOKEN_SECRET: ${GUEST_TOKEN_SECRET:?generate a second, different secret the same way}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       # Number of reverse proxies in front of this container. Wrong values break

@@ -36,12 +36,12 @@ git clone https://github.com/Irony42/EventSlide.git
 cd EventSlide
 
 # Two secrets, and the address your guests' phones will reach.
-node -e "console.log('SESSION_SECRET='+require('crypto').randomBytes(48).toString('base64url'))" >> .env
-node -e "console.log('GUEST_TOKEN_SECRET='+require('crypto').randomBytes(48).toString('base64url'))" >> .env
+echo "SESSION_SECRET=$(openssl rand -base64 48)" >> .env
+echo "GUEST_TOKEN_SECRET=$(openssl rand -base64 48)" >> .env
 echo "PUBLIC_URL=https://photos.example.com" >> .env
 # Your own account, created on the first boot, with a generated password.
 echo "BOOTSTRAP_OWNER_EMAIL=you@example.com" >> .env
-node -e "console.log('BOOTSTRAP_OWNER_PASSWORD='+require('crypto').randomBytes(18).toString('base64url'))" >> .env
+echo "BOOTSTRAP_OWNER_PASSWORD=$(openssl rand -base64 18)" >> .env
 
 docker compose up            # the first time, and read what it says
 docker compose up -d         # once it has booted cleanly

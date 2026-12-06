@@ -189,14 +189,26 @@ test('a live event on a phone has one stop about the evening, not two', async ({
   const tour = page.getByRole('dialog')
   await expect(tour).toHaveAccessibleName(fr.admin.tourWelcomeTitle)
   await tour.getByRole('button', { name: fr.ui.tourStart }).click()
+  // Each step is read once its bubble is shown, and the walk ends on the button that says so.
+  // The bubble is hidden from the commit that changes its words until the frame that measures it,
+  // so a read made on "the dialog is visible" can take the step just left for the one just
+  // entered, and `count() === 0` on the Next button then ended the walk early (CI flake, 05/12:
+  // webkit-mobile, the overview stop missing; 2 to 5 runs in 40 here). So: wait for the words to
+  // change (on a query that sees hidden elements), then for the step's own button, which a role
+  // query only finds once the bubble is shown and which says whether this is the last step.
+  const heading = page.getByTestId('guided-tour').locator('h2')
+  const step = tour.getByRole('button', {
+    name: new RegExp(`^(${fr.ui.tourNext}|${fr.ui.tourFinish})$`),
+  })
   const seen: string[] = []
+  let shown: string = fr.admin.tourWelcomeTitle
   for (;;) {
-    await expect(tour).toBeVisible()
-    seen.push((await tour.getByRole('heading').textContent()) ?? '')
-    const next = tour.getByRole('button', { name: fr.ui.tourNext })
-    if ((await next.count()) === 0) break
-    await next.click()
-    await expect(tour.getByRole('heading')).not.toHaveText(seen.at(-1) ?? '')
+    await expect(heading).not.toHaveText(shown)
+    const label = await step.textContent()
+    shown = (await heading.textContent()) ?? ''
+    seen.push(shown)
+    if (label?.trim() === fr.ui.tourFinish) break
+    await step.click()
   }
 
   expect(seen.filter((title) => title === fr.admin.tourEveningTitle)).toHaveLength(1)

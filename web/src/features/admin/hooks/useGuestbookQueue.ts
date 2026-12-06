@@ -31,7 +31,13 @@ export const useGuestbookQueue = (slug: string): LoaderState<GuestbookQueueDto> 
   // when the stream comes back, whatever the signals did or did not say.
   const onReconnect = useCallback(() => reads.request({ immediate: true }), [reads])
   const streamUrl = useMemo(() => api.moderationStreamUrl(slug), [api, slug])
-  useEventStream({ url: streamUrl, onSignal, onReconnect })
+  useEventStream({
+    url: streamUrl,
+    onSignal,
+    onReconnect,
+    // A fresh stream replays nothing: what changed since the first read is read here, by the same path as a reconnection.
+    onFirstOpen: onReconnect,
+  })
 
   return state
 }

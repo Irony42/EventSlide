@@ -4,6 +4,7 @@ import { IndexedDbOutbox } from '../src/lib/offline/indexedDbOutbox'
 import {
   CSRF_COOKIE,
   KILL_MESSAGE,
+  LOCALE_CHUNKS_MESSAGE,
   OUTBOX_SYNC_TAG,
   PUSH_ONLY_MESSAGE,
   QUEUE_ON_MESSAGE,
@@ -24,6 +25,11 @@ import {
   respondFromShell,
   staleCacheNames,
 } from '../src/lib/pwa/appShell'
+import {
+  isLocaleChunkPath,
+  respondFromLocaleCache,
+  storeLocaleChunks,
+} from '../src/lib/pwa/precachePlan'
 import type { OutboxStore } from '../src/lib/offline/outbox'
 
 /**
@@ -53,6 +59,7 @@ import type { OutboxStore } from '../src/lib/offline/outbox'
 
 /** Written by the build; see `injectPrecache` in web/vite.sw.config.ts. */
 declare const __PRECACHE_URLS__: readonly string[]
+declare const __LOCALE_CHUNK_URLS__: readonly string[]
 declare const __PRECACHE_VERSION__: string
 
 const CACHE_NAME = cacheNameFor(__PRECACHE_VERSION__)
@@ -176,15 +183,26 @@ worker.addEventListener('fetch', (event) => {
   // the critical path of every upload and every SSE frame.
   if (!isShellRequest(event.request, worker.location.origin)) return
 
+  const request = event.request
+  const localeChunk = isLocaleChunkPath(new URL(request.url).pathname, __LOCALE_CHUNK_URLS__)
+
   event.respondWith(
     pushOnly.then((only) =>
       only
         ? // Push-only: the network answers, as with no worker.
           fetch(event.request)
-        : respondFromShell(event.request, {
-            fetch: (...args) => fetch(...args),
-            match: async (request) => caches.match(request, { cacheName: CACHE_NAME }),
-          }),
+        : localeChunk
+          ? // A language table: not precached, kept the first time this client loads it.
+            respondFromLocaleCache(request, {
+              fetch: (...args) => fetch(...args),
+              match: async (r) => caches.match(r, { cacheName: CACHE_NAME, ignoreVary: true }),
+              keepAlive: (work) => event.waitUntil(work),
+              put: async (r, response) => (await caches.open(CACHE_NAME)).put(r, response),
+            })
+          : respondFromShell(request, {
+              fetch: (...args) => fetch(...args),
+              match: async (r) => caches.match(r, { cacheName: CACHE_NAME }),
+            }),
     ),
   )
 })
@@ -218,6 +236,28 @@ worker.addEventListener('message', (event) => {
       writePushOnly(caches, false)
         .then(() => precache())
         .catch(() => undefined),
+    )
+    return
+  }
+  if (Reflect.get(data, 'type') === LOCALE_CHUNKS_MESSAGE) {
+    // First visit: the page fetched its language table before this worker controlled it, so the
+    // fetch handler never saw it. The page names what it loaded; the tables among it are kept now.
+    const urls: unknown = Reflect.get(data, 'urls')
+    const paths = Array.isArray(urls)
+      ? urls.filter((url): url is string => typeof url === 'string')
+      : []
+    event.waitUntil(
+      pushOnly.then((only) =>
+        only
+          ? undefined
+          : storeLocaleChunks(paths, {
+              origin: worker.location.origin,
+              localeChunks: __LOCALE_CHUNK_URLS__,
+              fetch: (...args) => fetch(...args),
+              match: async (r) => caches.match(r, { cacheName: CACHE_NAME, ignoreVary: true }),
+              put: async (r, response) => (await caches.open(CACHE_NAME)).put(r, response),
+            }),
+      ),
     )
     return
   }

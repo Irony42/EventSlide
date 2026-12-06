@@ -55,6 +55,10 @@ import { makeSetEventPurgeHold } from '../../../application/usecases/site/setEve
 import { makeSetEventTakedown } from '../../../application/usecases/site/setEventTakedown'
 import { makeSetGuestbookTakedown } from '../../../application/usecases/site/setGuestbookTakedown'
 import { makeSetPhotoTakedown } from '../../../application/usecases/site/setPhotoTakedown'
+import { makeGetActivationFunnel } from '../../../application/usecases/site/getActivationFunnel'
+import { makeGetDiagnostic } from '../../../application/usecases/site/getDiagnostic'
+import { staticBoxFacts } from '../../../infrastructure/diagnostic/staticBoxFacts'
+import type { BoxFacts } from '../../../domain/site/diagnostic'
 import { makeListSiteAccounts } from '../../../application/usecases/site/listSiteAccounts'
 import { makeListSiteAudit } from '../../../application/usecases/site/listSiteAudit'
 import { makeListSiteClientEvents } from '../../../application/usecases/site/listSiteClientEvents'
@@ -85,6 +89,7 @@ import { SqliteGuestbookRepository } from '../../../infrastructure/db/sqliteGues
 import { SqlitePhotoRepository } from '../../../infrastructure/db/sqlitePhotoRepository'
 import { SqliteSecondFactorRepository } from '../../../infrastructure/db/sqliteSecondFactorRepository'
 import { SqliteSignupRepository } from '../../../infrastructure/db/sqliteSignupRepository'
+import { SqliteActivationFunnel } from '../../../infrastructure/db/sqliteActivationFunnel'
 import { SqliteSiteOverview } from '../../../infrastructure/db/sqliteSiteOverview'
 import { SqliteUserRepository } from '../../../infrastructure/db/sqliteUserRepository'
 import {
@@ -124,6 +129,18 @@ import { signedInAs, signInByAddress, type Caller } from './signIn'
  */
 
 export const PUBLIC_URL = 'http://localhost:4300'
+
+/** The facts the harness's diagnostic reads: all but two on, so a test can tell which is which. */
+export const HARNESS_BOX_FACTS: BoxFacts = {
+  ffmpeg: true,
+  voiceEnabled: false,
+  voiceAvailable: false,
+  publicUrlHttps: false,
+  microphoneAllowed: true,
+  vapid: true,
+  smtp: true,
+  telegram: true,
+}
 export const OPERATOR_ADDRESS = 'operateur@example.test'
 export const SELF_HOST_LINK = 'https://docs.example.test/self-host'
 export const OPERATOR_ID = '11111111-1111-4111-8111-111111111111'
@@ -292,6 +309,11 @@ export const buildSiteHarness = (options: SiteHarnessOptions = {}): SiteHarness 
       listSiteClientEvents: makeListSiteClientEvents({ overview }),
       listSiteAccounts: makeListSiteAccounts({ overview }),
       listSiteAudit: makeListSiteAudit({ audit }),
+      getDiagnostic: makeGetDiagnostic({ facts: staticBoxFacts(HARNESS_BOX_FACTS) }),
+      getActivationFunnel: makeGetActivationFunnel({
+        funnel: new SqliteActivationFunnel(db),
+        clock,
+      }),
 
       provisionClientOwner,
       listSignupsForOperator: makeListSignupsForOperator({ signups, users, clock }),
