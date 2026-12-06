@@ -2911,6 +2911,8 @@ export const es: UiText = {
     eventsColumn: 'Eventos',
     membersColumn: 'Miembros',
     storageColumn: 'Almacenamiento',
+    lastPhotoColumn: 'Última foto',
+    noPhotoYet: 'Ninguna',
     createdColumn: 'Abierto el',
     statusActive: 'Activo',
     statusSuspended: 'Suspendido',

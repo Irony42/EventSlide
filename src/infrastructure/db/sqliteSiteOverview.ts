@@ -75,7 +75,9 @@ const CLIENT_SELECT = `SELECT c.id, c.name, c.created_at, c.suspended_at, c.purg
        (SELECT COUNT(*) FROM events ev
          WHERE ev.client_id = c.id AND ev.status = 'live')                       AS live_event_count,
        (SELECT COUNT(*) FROM client_members m WHERE m.client_id = c.id)          AS member_count,
-       ${clientHoldingBytesSum('c.id')}                                          AS used_bytes
+       ${clientHoldingBytesSum('c.id')}                                          AS used_bytes,
+       (SELECT MAX(p.created_at) FROM photos p JOIN events ev ON ev.id = p.event_id
+         WHERE ev.client_id = c.id AND p.is_test = 0)                            AS last_photo_at
   FROM clients c`
 
 const EVENT_SELECT = `SELECT e.id, e.status, e.created_at, e.starts_at, e.opened_at, e.closed_at,
@@ -131,6 +133,8 @@ const CLIENT_READS = [
   'events.client_id',
   'events.status',
   'client_members.client_id',
+  // When the newest photograph arrived: an instant, never what it shows or who sent it.
+  'photos.created_at',
   ...EVENT_BYTES_READS,
 ] as const
 
@@ -268,6 +272,7 @@ interface ClientSqlRow {
   readonly live_event_count: number
   readonly member_count: number
   readonly used_bytes: number
+  readonly last_photo_at: string | null
 }
 
 interface EventSqlRow {
@@ -334,6 +339,7 @@ const toClientRow = (row: ClientSqlRow): SiteClientRow => ({
     liveEventCount: row.live_event_count,
     memberCount: row.member_count,
     usedBytes: row.used_bytes,
+    lastPhotoAt: fromNullableIsoText(row.last_photo_at),
   },
 })
 

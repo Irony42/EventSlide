@@ -2746,6 +2746,8 @@ export const pt: UiText = {
     eventsColumn: 'Eventos',
     membersColumn: 'Membros',
     storageColumn: 'Armazenamento',
+    lastPhotoColumn: 'Última foto',
+    noPhotoYet: 'Nenhuma',
     createdColumn: 'Aberto em',
     statusActive: 'Ativo',
     statusSuspended: 'Suspenso',

@@ -645,7 +645,14 @@ export const siteOverviewContract = (
             periodStartedAt: atPlus(500),
           },
           eventsCreatedInPeriod: 2,
-          usage: { eventCount: 2, liveEventCount: 1, memberCount: 1, usedBytes: ATELIER_USED },
+          usage: {
+            eventCount: 2,
+            liveEventCount: 1,
+            memberCount: 1,
+            usedBytes: ATELIER_USED,
+            // The gala's photograph: newer than the wedding's three, though the gala is closed.
+            lastPhotoAt: atPlus(22_000),
+          },
         })
       })
 
@@ -668,6 +675,7 @@ export const siteOverviewContract = (
           liveEventCount: 0,
           memberCount: 2,
           usedBytes: BRUNCH_USED,
+          lastPhotoAt: atPlus(0),
         })
       })
 
@@ -691,7 +699,41 @@ export const siteOverviewContract = (
           liveEventCount: 0,
           memberCount: 0,
           usedBytes: 0,
+          lastPhotoAt: null,
         })
+      })
+
+      it("dates a client by its newest photograph of any status, never by the rehearsal's", async () => {
+        await world.addEvent(
+          anEvent({
+            id: 'evt-vert',
+            ownerId: SITE_ACCOUNTS.ownerB,
+            clientId: SITE_CLIENTS.vert,
+            slug: 'evt-vert',
+            joinCode: 'T8W9X2',
+            createdAt: atPlus(40_000),
+          }),
+        )
+        await world.addGuest(aGuest({ id: 'guest-vert', eventId: 'evt-vert' }))
+        const photo = (id: string, createdAt: Date, isTest: boolean) =>
+          aPhoto({
+            id,
+            eventId: 'evt-vert',
+            author: { kind: 'guest', id: 'guest-vert' },
+            status: 'rejected',
+            byteSize: 1_000,
+            createdAt,
+            isTest,
+          })
+        await world.addPhoto(photo('photo-vert-old', atPlus(41_000), false))
+        await world.addPhoto(photo('photo-vert-real', atPlus(50_000), false))
+        // The rehearsal's photograph comes last and is not the client's activity (spec 38).
+        await world.addPhoto(photo('photo-vert-test', atPlus(60_000), true))
+
+        const page = await overview.listClients({ limit: 10 })
+        const vert = page.items.find((row) => row.id === SITE_CLIENTS.vert)
+
+        expect(vert?.usage.lastPhotoAt).toEqual(atPlus(50_000))
       })
     })
 

@@ -65,6 +65,7 @@ const toSiteClientDto = (row: SiteClientRow): SiteClientDto => ({
     liveEventCount: row.usage.liveEventCount,
     memberCount: row.usage.memberCount,
     usedBytes: row.usage.usedBytes,
+    lastPhotoAt: isoOrNull(row.usage.lastPhotoAt),
   },
 })
 

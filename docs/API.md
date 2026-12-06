@@ -347,7 +347,8 @@ query does not have is `400 request.invalid`.
         "eventCount": 1,
         "liveEventCount": 1,
         "memberCount": 3,
-        "usedBytes": 0
+        "usedBytes": 0,
+        "lastPhotoAt": null
       }
     }
   ],
@@ -358,6 +359,10 @@ query does not have is `400 request.invalid`.
 `usedBytes` is the figure the upload paths enforce `maxTotalBytes` against (photographs of every status
 plus the staged source of every clip still waiting to be transcoded), so the number the operator reads is
 the number a guest is refused against.
+
+`lastPhotoAt` is when the newest photograph or clip still in any of the client's albums arrived, whatever
+its status, the rehearsal's (spec 38) aside; `null` when there is none. It is an instant, never what the
+photograph shows or who sent it, and a photograph deleted since is not counted.
 
 #### `GET /api/site/clients/:clientId/events`
 
