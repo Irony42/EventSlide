@@ -715,25 +715,37 @@ export const siteOverviewContract = (
           }),
         )
         await world.addGuest(aGuest({ id: 'guest-vert', eventId: 'evt-vert' }))
-        const photo = (id: string, createdAt: Date, isTest: boolean) =>
+        const photo = (
+          id: string,
+          status: 'published' | 'pending' | 'rejected',
+          createdAt: Date,
+          isTest: boolean,
+        ) =>
           aPhoto({
             id,
             eventId: 'evt-vert',
             author: { kind: 'guest', id: 'guest-vert' },
-            status: 'rejected',
+            status,
             byteSize: 1_000,
             createdAt,
             isTest,
           })
-        await world.addPhoto(photo('photo-vert-old', atPlus(41_000), false))
-        await world.addPhoto(photo('photo-vert-real', atPlus(50_000), false))
-        // The rehearsal's photograph comes last and is not the client's activity (spec 38).
-        await world.addPhoto(photo('photo-vert-test', atPlus(60_000), true))
+        const lastPhotoOfVert = async () => {
+          const page = await overview.listClients({ limit: 10 })
+          return page.items.find((row) => row.id === SITE_CLIENTS.vert)?.usage.lastPhotoAt
+        }
 
-        const page = await overview.listClients({ limit: 10 })
-        const vert = page.items.find((row) => row.id === SITE_CLIENTS.vert)
+        // A rehearsal alone is not the client's activity (spec 38).
+        await world.addPhoto(photo('photo-vert-test-1', 'published', atPlus(45_000), true))
+        expect(await lastPhotoOfVert()).toBeNull()
 
-        expect(vert?.usage.lastPhotoAt).toEqual(atPlus(50_000))
+        await world.addPhoto(photo('photo-vert-published', 'published', atPlus(41_000), false))
+        await world.addPhoto(photo('photo-vert-pending', 'pending', atPlus(43_000), false))
+        await world.addPhoto(photo('photo-vert-rejected', 'rejected', atPlus(50_000), false))
+        // The newest of all is the rehearsal's again, and still does not count.
+        await world.addPhoto(photo('photo-vert-test-2', 'published', atPlus(60_000), true))
+
+        expect(await lastPhotoOfVert()).toEqual(atPlus(50_000))
       })
     })
 

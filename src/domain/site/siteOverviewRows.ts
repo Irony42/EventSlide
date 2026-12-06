@@ -49,7 +49,8 @@ export interface SiteClientUsage {
    */
   readonly usedBytes: number
   /**
-   * When the newest photograph or clip still in any of the client's albums was received, the
+   * When the newest photograph (or transcoded clip: one still being transcoded has no row yet)
+   * still in any of the client's albums was received, whatever its status, the
    * rehearsal's (spec 38) aside: whether the client is still in use. `null` when none is.
    */
   readonly lastPhotoAt: Date | null

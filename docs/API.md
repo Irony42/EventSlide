@@ -360,9 +360,10 @@ query does not have is `400 request.invalid`.
 plus the staged source of every clip still waiting to be transcoded), so the number the operator reads is
 the number a guest is refused against.
 
-`lastPhotoAt` is when the newest photograph or clip still in any of the client's albums arrived, whatever
-its status, the rehearsal's (spec 38) aside; `null` when there is none. It is an instant, never what the
-photograph shows or who sent it, and a photograph deleted since is not counted.
+`lastPhotoAt` is when the newest photograph still in any of the client's albums arrived, whatever its
+status, the rehearsal's (spec 38) aside; `null` when there is none. A clip counts once it is transcoded:
+one still waiting in the queue has no photograph row yet. It is an instant, never what the photograph shows
+or who sent it, and a photograph deleted since is not counted.
 
 #### `GET /api/site/clients/:clientId/events`
 

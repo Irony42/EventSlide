@@ -178,6 +178,8 @@ export const SITE_OVERVIEW_QUERIES = {
   // reaches the sorter: with `ORDER BY … LIMIT` on the same statement, a page of fifty clients
   // cost what the whole box costs. So the keyset page is a subquery on `clients` alone and the
   // sums are computed for its rows only (measured at 500 clients and 200 000 photographs).
+  // `last_photo_at` walks the same photographs of the same page's events (no index serves it
+  // per client), so it costs about what `used_bytes` costs, not what the box costs.
   clientsFirst: {
     sql: `${CLIENT_SELECT}
  WHERE c.id IN (SELECT pc.id FROM clients pc ORDER BY pc.created_at DESC, pc.id DESC LIMIT :limit)
