@@ -51,7 +51,8 @@
   inline-size: max-content;
   max-inline-size: 60%;
   box-sizing: border-box;
-  z-index: calc(var(--z-wall-caption) + 10);
+  /* The caption rung: a challenge banner or an announcement is above it and covers it for its few seconds. */
+  z-index: var(--z-wall-caption);
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-lg);
   background: var(--surface-scrim);

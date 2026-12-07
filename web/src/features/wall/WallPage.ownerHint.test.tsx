@@ -54,9 +54,13 @@ describe('the owner hint on a freshly opened wall', () => {
     })
 
     expect(screen.queryByText(HINT)).not.toBeInTheDocument()
+    // The end of the hint writes the mark that keeps it from coming back on a reload.
+    expect(
+      window.sessionStorage.getItem('eventslide.wall.ownerHint.camille-et-sacha'),
+    ).not.toBeNull()
   })
 
-  it('is not shown again to the same tab session, so an unattended reload never shows it to the room', async () => {
+  it('is not shown again to the same tab session, so a reload of the same tab does not show it to the room again', async () => {
     window.sessionStorage.setItem('eventslide.wall.ownerHint.camille-et-sacha', '1')
     renderWall('owner')
     await screen.findByRole('group', { name: fr.wall.panel.barLabel })

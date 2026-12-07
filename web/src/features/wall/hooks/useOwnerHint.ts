@@ -29,7 +29,7 @@ const markSeen = (slug: string): void => {
  * on the wall, so the host who has just opened the projector's address finds a picture and nothing
  * that says what to do next (UX pass 07/12, G6). The hint is for the owner alone (the page mounts it
  * with the owner's controls), lasts {@link OWNER_HINT_MS}, and is not shown again in the same tab
- * session: an unattended projector that reloads itself in the night never shows it to the room.
+ * session: an unattended projector that reloads itself in the night does not show it to the room again (a browser restarted with its owner session still valid would show it once more).
  */
 export const useOwnerHint = (slug: string): boolean => {
   const [over, setOver] = useState(() => slug === '' || alreadySeen(slug))
