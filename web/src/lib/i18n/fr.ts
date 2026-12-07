@@ -108,6 +108,12 @@ export const fr = {
     notYourEvening: 'Ce n’est pas votre soirée ?',
     notOpenHint:
       'Si vous avez scanné un QR code, la soirée n’est peut-être pas encore ouverte, ou elle est déjà terminée. Réessayez dans un moment, ou demandez à l’organisateur.',
+    /* Draft event (UX pass G8b): a right code on an event that has not opened. */
+    notOpenYetTitle: 'Cette soirée n’est pas encore ouverte',
+    notOpenYetOpensAt: (when: string) => ['Ouverture prévue', `${when}.`].join(' : '),
+    notOpenYetLater: 'Votre code est bon. Revenez un peu plus tard, ou demandez à l’organisateur.',
+    tryAgain: 'Réessayer',
+    otherCode: 'Saisir un autre code',
     organiserLink: 'Espace organisateur',
   },
 

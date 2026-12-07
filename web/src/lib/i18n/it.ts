@@ -59,6 +59,12 @@ export const it: UiText = {
     notYourEvening: 'Non è la sua festa?',
     notOpenHint:
       'Se ha scansionato un codice QR, la serata potrebbe non essere ancora aperta o essere già finita. Riprovi tra un momento o chieda agli organizzatori.',
+    /* Draft event (UX pass G8b): a right code on an event that has not opened. */
+    notOpenYetTitle: 'Questa serata non è ancora aperta',
+    notOpenYetOpensAt: (when: string) => `Apertura prevista: ${when}.`,
+    notOpenYetLater: 'Il suo codice è corretto. Torni tra un po’ o chieda agli organizzatori.',
+    tryAgain: 'Riprova',
+    otherCode: 'Inserisci un altro codice',
     organiserLink: 'Area organizzatori',
   },
 

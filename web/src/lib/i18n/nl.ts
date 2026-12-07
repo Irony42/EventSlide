@@ -43,6 +43,12 @@ export const nl: UiText = {
     notYourEvening: 'Is dit niet jouw feest?',
     notOpenHint:
       'Heb je een QR-code gescand? Dan is het feest misschien nog niet geopend, of al afgelopen. Probeer het zo nog eens, of vraag het aan de organisator.',
+    /* Draft event (UX pass G8b): a right code on an event that has not opened. */
+    notOpenYetTitle: 'Dit feest is nog niet geopend',
+    notOpenYetOpensAt: (when: string) => `Geplande opening: ${when}.`,
+    notOpenYetLater: 'Je code klopt. Kom wat later terug of vraag het aan de organisator.',
+    tryAgain: 'Opnieuw proberen',
+    otherCode: 'Andere code invoeren',
     organiserLink: 'Organisatorruimte',
   },
 

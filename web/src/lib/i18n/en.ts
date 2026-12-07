@@ -48,6 +48,12 @@ export const en: UiText = {
     notYourEvening: 'Not your event?',
     notOpenHint:
       'If you scanned a QR code, the event may not be open yet, or it may be over. Try again in a moment, or ask the organiser.',
+    /* Draft event (UX pass G8b): a right code on an event that has not opened. */
+    notOpenYetTitle: 'This event is not open yet',
+    notOpenYetOpensAt: (when: string) => `Opening planned: ${when}.`,
+    notOpenYetLater: 'Your code is right. Come back a little later, or ask the organiser.',
+    tryAgain: 'Try again',
+    otherCode: 'Enter another code',
     organiserLink: 'Organiser area',
   },
 

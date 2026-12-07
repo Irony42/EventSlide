@@ -309,7 +309,8 @@ describe('joinEvent: the rehearsal', () => {
   it('leaves a real guest’s join to a draft refused, with or without a stale key in the request', async () => {
     seed()
 
-    expect(code(await join({ joinCode: CODE }))).toBe('event.notFound')
+    // Still refused, and no guest made; since G8b the refusal names the draft (`event.notOpenYet`).
+    expect(code(await join({ joinCode: CODE }))).toBe('event.notOpenYet')
   })
 })
 

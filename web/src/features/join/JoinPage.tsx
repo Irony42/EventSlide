@@ -13,6 +13,7 @@ import { Spinner } from '../../design-system/components/Spinner'
 import { Stack } from '../../design-system/components/Stack'
 import { TextInput } from '../../design-system/components/TextInput'
 import { isEventLogoUrl } from '../../lib/brand'
+import { formatEventStart } from '../../lib/format'
 import { initialsOf } from '../../lib/initials'
 import { dayLabel } from '../../lib/invite/inviteTexts'
 import { readRememberedGuestSession } from '../../lib/guestSession'
@@ -70,7 +71,8 @@ function JoinScreen() {
   const t = useTranslations()
   const { locale } = useLocale()
   const { code: codeFromPath } = useParams()
-  const { phase, event, error, errorCode, join, continueToUpload, leave } = useJoin()
+  const { phase, event, error, errorCode, opensAt, join, continueToUpload, leave, reset } =
+    useJoin()
 
   const [code, setCode] = useState(codeFromPath ?? '')
   /** Read once, at mount: the memory is not something this screen re-reads as it renders. */
@@ -273,6 +275,53 @@ function JoinScreen() {
           </form>
         </div>
       </>
+    )
+  }
+
+  // A right code on an event that has not opened (a draft): said calmly, with no field to correct and
+  // no button that leads nowhere. What is left is to try again, or to type another code.
+  if (errorCode === 'event.notOpenYet') {
+    const opening = opensAt === null ? null : formatEventStart(opensAt, locale)
+    return (
+      <div className={styles['arrival']}>
+        <header className={styles['head']}>
+          <Medallion icon="moon" size="sm" />
+          <h1 className={styles['name']}>{t.join.notOpenYetTitle}</h1>
+          <Ornament />
+          {opening === null ? null : (
+            <p className={styles['date']}>{t.join.notOpenYetOpensAt(opening)}</p>
+          )}
+          <p className={styles['hint']} role="status">
+            {t.join.notOpenYetLater}
+          </p>
+        </header>
+        <Stack gap="3">
+          <Button
+            variant="secondary"
+            size="lg"
+            block
+            onClick={() => {
+              // Back to the full-screen wait, so the retry does not flash the code form.
+              setPressed(false)
+              join({ code: code.trim(), displayName: null, advance: false })
+            }}
+          >
+            {t.join.tryAgain}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            block
+            onClick={() => {
+              setCode('')
+              setPressed(false)
+              reset()
+            }}
+          >
+            {t.join.otherCode}
+          </Button>
+        </Stack>
+      </div>
     )
   }
 

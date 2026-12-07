@@ -161,6 +161,32 @@ export interface JoinEventDeps {
   }
 }
 
+/**
+ * What the front door says to a code that does not let anybody in.
+ *
+ * Everything is `event.notFound` (an unknown code, a closed or archived event, a revoked
+ * device) except one case: a code that names a **draft**. A guest who scans the QR code a host
+ * printed before opening was told, in red, that a correct code matched nothing, and was left
+ * with two buttons that led nowhere. A draft now answers `404 event.notOpenYet`, with the
+ * scheduled opening (`opensAt`, ISO 8601) when the host set one that is still ahead.
+ *
+ * The privacy trade, taken on purpose: the answer now tells whoever holds a code that it
+ * belongs to an event that exists and has not opened. A code is six characters of a 32-symbol
+ * alphabet (about a billion values) behind a per-address limiter, and it is a capability
+ * already printed on every card, so confirming a *draft* leaks neither the name nor any
+ * content, nor lets codes be harvested at a useful rate. Closed and archived events, and a draft the operator took down or whose client is suspended,
+ * stay indistinguishable from an unknown code: nobody holding a card for them needs the answer.
+ */
+const closedDoor = (event: Event | null, now: Date): DomainError => {
+  if (event === null || event.status !== 'draft' || !event.isReachable())
+    return DomainError.notFound('event.notFound')
+  const opensAt = event.scheduledOpenAt
+  return DomainError.notFound(
+    'event.notOpenYet',
+    opensAt !== null && opensAt.getTime() > now.getTime() ? { opensAt: opensAt.toISOString() } : {},
+  )
+}
+
 export type JoinEvent = (input: JoinEventInput) => Promise<Result<JoinEventOutput, DomainError>>
 
 /**
@@ -302,11 +328,11 @@ export const makeJoinEvent = ({
 
     const event = await events.findByJoinCode(code.value)
     if (input.testToken !== undefined) return joinRehearsal(event, input)
-    // One answer for "no such code" and for "not open to guests", in one expression so
-    // the two cannot drift apart. A distinguishable "not started yet" would confirm
-    // that a guessed code belongs to a real event.
+    // One answer for "no such code" and for "closed, archived, or not open to guests",
+    // in one expression so the cases cannot drift apart. The single exception is a
+    // **draft**, answered `event.notOpenYet` (UX pass 07/12, G8b): see below.
     if (event === null || !event.acceptsGuests()) {
-      return err(DomainError.notFound('event.notFound'))
+      return err(closedDoor(event, clock.now()))
     }
 
     const now = clock.now()

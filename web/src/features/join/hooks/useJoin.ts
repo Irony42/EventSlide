@@ -31,6 +31,11 @@ export interface JoinState {
   readonly error: string | null
   /** The server's code for that failure, so a screen can add what the sentence cannot say. */
   readonly errorCode: string | null
+  /**
+   * With `event.notOpenYet` (a draft): when the host scheduled the opening, as the server gave it
+   * (ISO 8601). `null` when no opening is scheduled, and for every other outcome.
+   */
+  readonly opensAt: string | null
   readonly join: (input: JoinInput) => void
   /** Goes where the guest was heading: the feed if they came from it, else the upload screen. */
   readonly continueToUpload: (slug: string) => void
@@ -39,6 +44,8 @@ export interface JoinState {
    * this device, and goes back to an empty code entry.
    */
   readonly leave: (slug: string) => void
+  /** Back to an empty code entry from a refused code, with no event to forget. */
+  readonly reset: () => void
 }
 
 /**
@@ -58,16 +65,26 @@ export const destinationAfterJoin = (slug: string, from: unknown): string => {
 export const fromOf = (state: unknown): unknown =>
   typeof state === 'object' && state !== null ? Reflect.get(state, 'from') : undefined
 
+/** The opening time a draft's refusal carries, or `null` (absent, or not a string). */
+const opensAtOf = (cause: unknown): string | null => {
+  if (!(cause instanceof ApiError) || cause.code !== 'event.notOpenYet') return null
+  const value = cause.details['opensAt']
+  return typeof value === 'string' ? value : null
+}
+
 export const useJoin = (): JoinState => {
   const text = useTranslations()
   const api = useApi()
   const navigate = useNavigate()
   const from = fromOf(useLocation().state)
-  const [state, setState] = useState<Omit<JoinState, 'join' | 'continueToUpload' | 'leave'>>({
+  const [state, setState] = useState<
+    Omit<JoinState, 'join' | 'continueToUpload' | 'leave' | 'reset'>
+  >({
     phase: 'idle',
     event: null,
     error: null,
     errorCode: null,
+    opensAt: null,
   })
 
   const alive = useRef(true)
@@ -94,12 +111,18 @@ export const useJoin = (): JoinState => {
   const leave = useCallback(
     (slug: string) => {
       leaveGuestEvent(slug)
-      setState({ phase: 'idle', event: null, error: null, errorCode: null })
+      setState({ phase: 'idle', event: null, error: null, errorCode: null, opensAt: null })
       // The path loses its code, or a reload would resolve it again.
       navigate('/join', { replace: true })
     },
     [navigate],
   )
+
+  const reset = useCallback(() => {
+    setState({ phase: 'idle', event: null, error: null, errorCode: null, opensAt: null })
+    // The path loses its code, or a reload would resolve it again.
+    navigate('/join', { replace: true })
+  }, [navigate])
 
   const join = useCallback(
     function run(input: JoinInput) {
@@ -117,7 +140,13 @@ export const useJoin = (): JoinState => {
         return
       }
       inFlight.current = input
-      setState((previous) => ({ ...previous, phase: 'joining', error: null, errorCode: null }))
+      setState((previous) => ({
+        ...previous,
+        phase: 'joining',
+        error: null,
+        errorCode: null,
+        opensAt: null,
+      }))
 
       api.join(input.code.trim(), input.displayName).then(
         (response) => {
@@ -140,7 +169,13 @@ export const useJoin = (): JoinState => {
             continueToUpload(response.event.slug)
             return
           }
-          setState({ phase: 'resolved', event: response.event, error: null, errorCode: null })
+          setState({
+            phase: 'resolved',
+            event: response.event,
+            error: null,
+            errorCode: null,
+            opensAt: null,
+          })
         },
         (cause: unknown) => {
           inFlight.current = null
@@ -153,6 +188,7 @@ export const useJoin = (): JoinState => {
             event: previous.event,
             error: messageForError(cause, text),
             errorCode: cause instanceof ApiError ? cause.code : null,
+            opensAt: opensAtOf(cause),
           }))
         },
       )
@@ -160,5 +196,5 @@ export const useJoin = (): JoinState => {
     [api, continueToUpload, text],
   )
 
-  return { ...state, join, continueToUpload, leave }
+  return { ...state, join, continueToUpload, leave, reset }
 }
