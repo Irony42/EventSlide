@@ -73,7 +73,7 @@ export function ClientSpacePage() {
           {t.admin.events}
         </Link>
         {suspended ? null : (
-          <Link className={styles['actionLink']} to={NEW_EVENT_PATH}>
+          <Link className={styles['newEvent']} to={NEW_EVENT_PATH}>
             {t.admin.newEvent}
           </Link>
         )}

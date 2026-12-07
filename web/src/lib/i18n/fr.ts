@@ -1707,7 +1707,7 @@ export const fr = {
     printQr: 'Imprimer le QR code',
     qrScanPrompt: 'Scannez pour envoyer vos photos.',
     qrAlt: (eventName: string) => `QR code pour rejoindre ${eventName}`,
-    printKitTitle: 'Cartes de table et affiche',
+    printKitTitle: 'Cartes et affiche',
     printKitCrumb: 'Cartes et affiche',
     printKitIntro:
       'Imprimez de quoi poser sur les tables : le QR code, le code de secours et trois lignes d’explication.',
@@ -2069,7 +2069,7 @@ export const fr = {
       bestOf: 'Vos photos favorites',
       book: 'Un livre photo à imprimer',
       stats: 'Qui a posté quoi, et quand',
-      settings: 'Ambiance, horaires, écran',
+      settings: 'Date et heure, qui voit les photos, écran',
     },
     /** What is armed, beside the badge (HOT-10). */
     autoOpenAt: (time: string) => `Ouverture automatique à ${time}`,
@@ -2082,7 +2082,7 @@ export const fr = {
 
     /* ---- Added by photo missions (ROADMAP 2.1). Keep additions inside this block. ---- */
 
-    missionsTitle: 'Missions',
+    missionsTitle: 'Missions photo',
     missionsHint:
       'Une courte liste de consignes que vos invités voient comme une check-list, et que l’écran affiche dans un coin.',
     missionsEmpty: 'Aucune mission pour le moment.',
@@ -2132,7 +2132,7 @@ export const fr = {
     missionsFull: (max: number) =>
       `${t.number(max)} missions au maximum\u00a0: c’est ce qui garde la liste lisible à dix mètres.`,
     /* ---- Added by the shared gallery (ROADMAP 4.1). ---- */
-    shareLink: 'Album partagé',
+    shareLink: 'Partager l’album',
     shareLinkHint:
       'Un lien à envoyer après la soirée : les photos publiées, à télécharger en pleine résolution.',
     shareLinkNone: 'Aucun lien n’est actif.',
@@ -4057,6 +4057,8 @@ export const fr = {
   /** The timed photo challenge (spec 10): the console's panel. The prompt inside it is content, never translated. */
   challenge: {
     title: 'Défi photo',
+    /** The console's name for it, beside the missions: the guest and the wall keep `title`. */
+    hostTitle: 'Défi chronométré',
     hint: 'Tapez ce que vous demandez à la salle. Le texte n’apparaît qu’au lancement.',
     prompt: 'Texte du défi',
     /** The text box's counter: how much of the sixty characters is used. */
@@ -5276,7 +5278,7 @@ export const fr = {
       invitations: 'Invitations',
       rsvps: 'Réponses',
       print: 'Cartes et affiche',
-      rehearsal: 'Répétition générale',
+      rehearsal: 'Tester mon évènement',
       moderator: 'Modérateurs',
     },
     pageIntro:
@@ -5436,24 +5438,24 @@ export const fr = {
       appearance: 'Apparence',
       access: 'QR code et lien',
       print: 'Cartes et affiche',
-      rehearsal: 'Répétition générale',
+      rehearsal: 'Tester mon évènement',
       invitations: 'Invitations',
       rsvps: 'Réponses',
-      missions: 'Missions',
+      missions: 'Missions photo',
       moderators: 'Modérateurs',
       moderation: 'Modération',
       wall: 'Écran de la salle',
       remote: 'Télécommande de l’écran',
       announcements: 'Annonces',
-      challenge: 'Défi photo',
+      challenge: 'Défi chronométré',
       guestbook: 'Livre d’or',
       reveal: 'Révélation',
       telegram: 'Telegram',
       guests: 'Invités',
-      album: 'Album',
+      album: 'Album à télécharger',
       bestOf: 'Best-of',
       book: 'Livre photo',
-      share: 'Album partagé',
+      share: 'Partager l’album',
       stats: 'Statistiques',
       settings: 'Réglages',
     },
@@ -5481,7 +5483,7 @@ export const fr = {
       book: 'Un livre photo à imprimer',
       share: 'Un lien pour ceux qui n’étaient pas là',
       stats: 'Qui a posté quoi, et quand',
-      settings: 'Ambiance, horaires, écran',
+      settings: 'Date et heure, qui voit les photos, écran',
     },
     newTab: 'ouvre un nouvel onglet',
     notHere: 'Cette page n’existe pas pour cette soirée.',
@@ -5526,7 +5528,7 @@ export const fr = {
   titles: {
     welcome: 'Évènement créé',
     appearance: 'Apparence de l’évènement',
-    print: 'Cartes de table et affiche',
+    print: 'Cartes et affiche',
     eventBook: 'Livre photo',
     eventTest: 'Tester mon évènement',
     eventRemote: 'Télécommande de l’écran',
@@ -5556,17 +5558,17 @@ export const fr = {
     newEvent: 'Nouvel évènement',
     event: 'Évènement',
     eventAccess: 'QR code et lien',
-    eventMissions: 'Missions',
+    eventMissions: 'Missions photo',
     eventModerators: 'Modérateurs',
     eventAnnouncements: 'Annonces',
-    eventChallenge: 'Défi photo',
+    eventChallenge: 'Défi chronométré',
     eventGuestbook: 'Livre d’or',
     eventReveal: 'Révélation',
     eventTelegram: 'Telegram',
     eventGuests: 'Invités',
-    eventAlbum: 'Album',
+    eventAlbum: 'Album à télécharger',
     eventBestOf: 'Best-of',
-    eventShare: 'Album partagé',
+    eventShare: 'Partager l’album',
     eventBefore: 'Préparer la soirée',
     eventDuring: 'Pendant la soirée',
     eventAfter: 'Après la soirée',

@@ -83,6 +83,7 @@ describe('ClientSpacePage', () => {
     for (const link of screen.getAllByRole('link', { name: fr.admin.events })) {
       expect(link).toHaveAttribute('href', '/admin')
     }
+    expect(screen.getByRole('link', { name: fr.admin.newEvent }).className).toContain('newEvent')
     expect(screen.getByRole('link', { name: fr.admin.newEvent })).toHaveAttribute(
       'href',
       '/admin/events/new',

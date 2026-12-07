@@ -60,7 +60,7 @@ test('a host sends the album, a relative opens it with the password and download
   await host.goto(app.url(`/admin/events/${event.slug}/share`))
   const panel = host
     .locator('section')
-    .filter({ has: host.getByRole('heading', { name: 'Album partagé' }) })
+    .filter({ has: host.getByRole('heading', { name: 'Partager l’album' }) })
   await panel.getByLabel(/^Mot de passe/).fill(PASSWORD)
   await panel.getByRole('button', { name: 'Créer le lien' }).click()
   const address = panel.getByLabel('Adresse du lien')

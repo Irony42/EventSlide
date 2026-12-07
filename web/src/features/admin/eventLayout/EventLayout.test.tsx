@@ -178,8 +178,9 @@ describe('EventPage', () => {
     ).toHaveAttribute('href', '/admin/events/camille-et-sacha/settings')
     await userEvent.click(within(menu).getByRole('link', { name: fr.eventMenu.sections.album }))
     // Built by the API client, so the ZIP link and the endpoint cannot drift apart.
-    expect(await screen.findByRole('link', { name: fr.admin.download })).toHaveAttribute(
-      'href',
+    // The page's own tile; the menu entry of the same name is the way in.
+    const downloads = await screen.findAllByRole('link', { name: fr.admin.download })
+    expect(downloads.map((link) => link.getAttribute('href'))).toContain(
       '/api/events/camille-et-sacha/album.zip',
     )
   })
@@ -1684,8 +1685,9 @@ describe('EventPage, the preparation checklist of a draft (spec 38)', () => {
     async (status) => {
       renderPage(fakeApi({ getEvent: vi.fn(async () => anEventDto({ status })) }), '/access')
 
-      expect(await screen.findByRole('link', { name: fr.preparation.testLink })).toHaveAttribute(
-        'href',
+      // The card's link, and the menu entry of the same name.
+      const links = await screen.findAllByRole('link', { name: fr.preparation.testLink })
+      expect(links.map((link) => link.getAttribute('href'))).toContain(
         '/admin/events/camille-et-sacha/test',
       )
     },

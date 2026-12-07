@@ -181,10 +181,11 @@ describe('« Préparer », the list', () => {
     expect(
       screen.queryByRole('button', { name: new RegExp('^' + fr.preparation.keepModeration) }),
     ).toBeNull()
-    expect(screen.getByRole('link', { name: fr.preparation.testLink })).toHaveAttribute(
-      'href',
-      '/admin/events/camille-et-sacha/test',
-    )
+    expect(
+      screen
+        .getAllByRole('link', { name: fr.preparation.testLink })
+        .map((link) => link.getAttribute('href')),
+    ).toContain('/admin/events/camille-et-sacha/test')
     expect(screen.queryByText(fr.preparation.count(0, 6))).toBeNull()
   })
 
