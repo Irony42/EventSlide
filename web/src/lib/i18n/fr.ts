@@ -129,6 +129,12 @@ export const fr = {
         other: `Envoyer les ${t.number(count)} photos et la vidéo`,
       }),
     pickOneClipOnly: 'Une vidéo à la fois\u00a0: seule la première est gardée.',
+    pickRefused: (name: string, withClips: boolean) =>
+      withClips
+        ? `«\u00a0${name}\u00a0» n’est ni une photo ni une vidéo\u00a0: il a été ignoré.`
+        : `«\u00a0${name}\u00a0» n’est pas une photo\u00a0: il a été ignoré.`,
+    pickHeavy: (name: string) =>
+      `«\u00a0${name}\u00a0» est très volumineux\u00a0: sa préparation peut prendre un moment.`,
     pickClipStillSending:
       'Une vidéo est déjà en route\u00a0: choisissez la suivante une fois qu’elle sera arrivée.',
     captionLabel: 'Légende',
