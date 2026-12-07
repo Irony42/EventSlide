@@ -989,7 +989,8 @@ export const en: UiText = {
     by: (name: string) => `by ${name}`,
     byAnonymous: 'Anonymous guest',
     shortcuts: 'Shortcuts',
-    shortcutsHint: 'J / K to move, P to publish, R to reject, Z to undo the last decision.',
+    shortcutsHint:
+      'J / K to move, P to publish, R to reject, Z to undo the last decision, except a refusal.',
 
     shortcutsMore: 'H to take off the screen, Space to select, Esc to clear the selection.',
     queueLabel: 'Photos to moderate',
@@ -1057,6 +1058,9 @@ export const en: UiText = {
 
     /* ---- Moderation traps pass (MOD-1, MOD-4, MOD-9, MOD-13). Keep additions inside this block. ---- */
     nothingToUndo: 'Nothing to undo.',
+    /** Z after refusing a photo that was waiting: nothing takes that back, so say where it went. */
+    refusalNotUndoable:
+      'A refusal can’t be undone. The photo is in Rejected, where you can publish it.',
     undoPublish: 'Take off',
     seeRejected: 'See Rejected',
     republish: 'Put back on the screen',

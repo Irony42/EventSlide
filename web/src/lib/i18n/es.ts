@@ -1021,7 +1021,7 @@ export const es: UiText = {
     byAnonymous: 'Invitado anónimo',
     shortcuts: 'Atajos',
     shortcutsHint:
-      'J / K para navegar, P para publicar, R para rechazar, Z para deshacer la última decisión.',
+      'J / K para navegar, P para publicar, R para rechazar, Z para deshacer la última decisión, salvo un rechazo.',
 
     shortcutsMore:
       'H para retirar de la pantalla, Espacio para seleccionar, Esc para deseleccionar todo.',
@@ -1095,6 +1095,9 @@ export const es: UiText = {
 
     /* ---- Moderation traps pass (MOD-1, MOD-4, MOD-9, MOD-13). Keep additions inside this block. ---- */
     nothingToUndo: 'Nada que deshacer.',
+    /** Z after refusing a photo that was waiting: nothing takes that back, so say where it went. */
+    refusalNotUndoable:
+      'Un rechazo no se puede deshacer. La foto está en Rechazadas y se puede publicar desde ahí.',
     undoPublish: 'Retirar',
     seeRejected: 'Ver en Rechazadas',
     republish: 'Volver a poner en pantalla',

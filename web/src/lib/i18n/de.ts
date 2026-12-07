@@ -1066,7 +1066,7 @@ export const de: UiText = {
     byAnonymous: 'Anonymer Gast',
     shortcuts: 'Tastenkürzel',
     shortcutsHint:
-      'J / K zum Blättern, P zum Freigeben, R zum Ablehnen, Z zum Rückgängigmachen der letzten Entscheidung.',
+      'J / K zum Blättern, P zum Freigeben, R zum Ablehnen, Z zum Rückgängigmachen der letzten Entscheidung, außer einer Ablehnung.',
 
     shortcutsMore:
       'H zum Entfernen vom Bildschirm, Leertaste zum Auswählen, Esc zum Aufheben der Auswahl.',
@@ -1133,6 +1133,9 @@ export const de: UiText = {
 
     /* ---- Moderation traps pass (MOD-1, MOD-4, MOD-9, MOD-13). Keep additions inside this block. ---- */
     nothingToUndo: 'Nichts rückgängig zu machen.',
+    /** Z after refusing a photo that was waiting: nothing takes that back, so say where it went. */
+    refusalNotUndoable:
+      'Eine Ablehnung lässt sich nicht rückgängig machen. Das Foto liegt unter „Abgelehnt“ und kann dort freigegeben werden.',
     undoPublish: 'Entfernen',
     seeRejected: 'In „Abgelehnt“ ansehen',
     republish: 'Wieder auf den Bildschirm',

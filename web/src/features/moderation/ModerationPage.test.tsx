@@ -452,6 +452,22 @@ describe('ModerationPage', () => {
       expect(await screen.findByText(fr.moderation.removed(1))).toBeInTheDocument()
     })
 
+    it('answers Z after a refusal by saying a refusal is final, and where the photo is', async () => {
+      const api = fakeApi({ moderationQueue: vi.fn(async () => queueOf([lea()])) })
+      renderConsole(api)
+      const card = await screen.findByTestId('moderation-card')
+
+      await userEvent.click(
+        within(card).getByRole('button', { name: fr.moderation.rejectPhoto('Léa') }),
+      )
+      await screen.findByText(fr.moderation.refused(1))
+      await userEvent.keyboard('z')
+
+      expect(await screen.findByText(fr.moderation.refusalNotUndoable)).toBeInTheDocument()
+      expect(screen.queryByText(fr.moderation.nothingToUndo)).toBeNull()
+      expect(api.moderateBulk).not.toHaveBeenCalled()
+    })
+
     it('says where a refused photo went, and goes there on a touch', async () => {
       const api = fakeApi({ moderationQueue: vi.fn(async () => queueOf([lea()])) })
       renderConsole(api)

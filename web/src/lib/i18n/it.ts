@@ -1038,7 +1038,7 @@ export const it: UiText = {
     byAnonymous: 'Invitato anonimo',
     shortcuts: 'Scorciatoie',
     shortcutsHint:
-      'J / K per navigare, P per pubblicare, R per rifiutare, Z per annullare l’ultima decisione.',
+      'J / K per navigare, P per pubblicare, R per rifiutare, Z per annullare l’ultima decisione, tranne un rifiuto.',
     shortcutsMore:
       'H per rimuovere dallo schermo, Spazio per selezionare, Esc per deselezionare tutto.',
     queueLabel: 'Foto da moderare',
@@ -1104,6 +1104,9 @@ export const it: UiText = {
 
     /* ---- Moderation traps pass (MOD-1, MOD-4, MOD-9, MOD-13). Keep additions inside this block. ---- */
     nothingToUndo: 'Niente da annullare.',
+    /** Z after refusing a photo that was waiting: nothing takes that back, so say where it went. */
+    refusalNotUndoable:
+      'Un rifiuto non si può annullare. La foto è tra le Rifiutate e da lì si può pubblicare.',
     undoPublish: 'Rimuovi',
     seeRejected: 'Vedi tra le Rifiutate',
     republish: 'Rimetti sullo schermo',

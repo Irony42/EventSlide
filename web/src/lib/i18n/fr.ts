@@ -810,7 +810,7 @@ export const fr = {
     byAnonymous: 'Invité anonyme',
     shortcuts: 'Raccourcis',
     shortcutsHint:
-      'J / K pour naviguer, P pour publier, R pour refuser, Z pour annuler la dernière décision.',
+      'J / K pour naviguer, P pour publier, R pour refuser, Z pour annuler la dernière décision, sauf un refus.',
 
     /* ---- Added by features/moderation. Keep additions inside this block. ---- */
     shortcutsMore:
@@ -895,6 +895,9 @@ export const fr = {
     /* ---- Moderation traps pass (MOD-1, MOD-4, MOD-9, MOD-13). Keep additions inside this block. ---- */
     /** Z with nothing on offer: said, never ignored. */
     nothingToUndo: 'Rien à annuler.',
+    /** Z after refusing a photo that was waiting: nothing takes that back, so say where it went. */
+    refusalNotUndoable:
+      'Un refus ne s’annule pas. La photo est dans Refusées : vous pouvez l’y publier.',
     /** The action on "photo publiée": what it does is take the photo back off the screen. */
     undoPublish: 'Retirer',
     /** After a refusal from "En attente", which nothing takes back. */

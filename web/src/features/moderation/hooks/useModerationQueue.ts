@@ -235,6 +235,8 @@ export const useModerationQueue = (
   const undoRef = useRef<readonly UndoEntry[] | null>(null)
   const undoToastRef = useRef<string | null>(null)
   const [canUndo, setCanUndo] = useState(false)
+  /** The last decision was a refusal nothing takes back: Z says so instead of "nothing to undo". */
+  const lastRefusalFinalRef = useRef(false)
 
   useEffect(() => {
     if (slug === undefined) return
@@ -432,12 +434,21 @@ export const useModerationQueue = (
     if (entries === null || entries.length === 0) {
       // Said rather than ignored (MOD-1): the toolbar promises "Z pour annuler", and a
       // key that answers nothing reads as a keyboard that stopped working.
+      if (lastRefusalFinalRef.current) {
+        // A refusal is final (see restoringDecision): say that, and where the photo went.
+        toast.show(text.moderation.refusalNotUndoable, {
+          tone: 'neutral',
+          action: { label: text.moderation.seeRejected, onAction: () => setFilter('rejected') },
+        })
+        return
+      }
       toast.show(text.moderation.nothingToUndo, {
         tone: 'neutral',
         durationMs: NOTHING_TO_UNDO_MS,
       })
       return
     }
+    lastRefusalFinalRef.current = false
     // Takes the offer off the screen too: leaving it up invites a second press that
     // would undo the undo.
     forgetUndo()
@@ -561,6 +572,7 @@ export const useModerationQueue = (
     toast,
     setStatuses,
     forgetUndo,
+    setFilter,
     revalidate,
     sendDecisions,
     answerDecisions,
@@ -591,6 +603,7 @@ export const useModerationQueue = (
        * one press away on a surface that produces an offer per photo.
        */
       forgetUndo()
+      lastRefusalFinalRef.current = !reversible && decision === 'reject' && linkToRejected
 
       if (!reversible) {
         /**
