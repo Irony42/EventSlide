@@ -712,8 +712,9 @@ export const nl: UiText = {
     errorTitle: 'De foto’s konden niet worden geladen',
     errorHint:
       'Er wordt opnieuw geprobeerd. Controleer het netwerk van de locatie als het scherm leeg blijft.',
-    notServedTitle: 'Dit scherm wacht',
-    notServedHint: 'Dit scherm gaat vanzelf aan zodra het feest opent.',
+    notServedTitle: 'Dit scherm is niet beschikbaar',
+    notServedHint:
+      'Het adres klopt misschien niet, of het feest is gearchiveerd. Opent het pas later, dan gaat dit scherm vanzelf aan.',
     dismissJoinCard: 'De herinnering aan de code verbergen',
     shortcuts: 'Sneltoetsen',
     shortcutsHint:

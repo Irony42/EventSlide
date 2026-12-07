@@ -67,6 +67,15 @@ const INITIAL: Fetched = { wall: null, loading: true, error: null }
 const RETRY_DELAY_MS = 10_000
 
 /**
+ * How long a wall the server says it does not serve waits before asking again (UX pass 07/12, G7).
+ *
+ * That answer is final for a mistyped address or an archive, and only a draft that opens later makes it
+ * temporary, so the wall keeps asking, but slowly: every ten seconds filled the console with 404s for a
+ * screen that is never going to light up. Half a minute is still prompt for a draft that opens.
+ */
+export const NOT_SERVED_RETRY_MS = 30_000
+
+/**
  * The code the server answers the wall with when the event is not served to the room
  * (`resolvePublicEvent`): an unknown slug, a draft, an archived event, a suspended client. It is
  * one answer on purpose, so nobody outside learns which of them it was (docs/API.md, "What a
@@ -454,8 +463,13 @@ export const useWallPlaylist = (
     [requestRead],
   )
 
+  // A wall the server does not serve has no stream to listen to: the browser would knock on a 404
+  // every few seconds for as long as the page stays open. The slow read below is what wakes it.
+  const notServed = isNotServed(state.error)
+
   const { connected } = useEventStream({
     url: slug === '' ? null : api.streamUrl(slug),
+    enabled: !notServed,
     onSignal,
     onDrop: requestRead,
     // The server drops an event's replay log when its last connection leaves, so what was
@@ -543,11 +557,9 @@ export const useWallPlaylist = (
     if (state.error === null) return
     // Each failure is a new Error, so this re-arms once per failed attempt and the
     // timer is cleared on unmount — an eight-hour run accumulates nothing.
-    const timer = window.setTimeout(refresh, RETRY_DELAY_MS)
+    const timer = window.setTimeout(refresh, notServed ? NOT_SERVED_RETRY_MS : RETRY_DELAY_MS)
     return () => window.clearTimeout(timer)
-  }, [state.error, refresh])
-
-  const notServed = isNotServed(state.error)
+  }, [state.error, notServed, refresh])
 
   const holdsPlaylist = state.wall !== null
 

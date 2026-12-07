@@ -1224,8 +1224,9 @@ export const es: UiText = {
     photoByAnonymous: 'Foto enviada por un invitado',
     errorTitle: 'No se han podido cargar las fotos',
     errorHint: 'Se está reintentando. Revise la red del local si la pantalla sigue vacía.',
-    notServedTitle: 'Esta pantalla está en espera',
-    notServedHint: 'Esta pantalla se encenderá sola en cuanto se abra la fiesta.',
+    notServedTitle: 'Esta pantalla no está disponible',
+    notServedHint:
+      'Puede que la dirección sea incorrecta o que la fiesta esté archivada. Si solo abre más tarde, esta pantalla se encenderá sola.',
     dismissJoinCard: 'Ocultar el aviso del código',
     shortcuts: 'Atajos de teclado',
     shortcutsHint:

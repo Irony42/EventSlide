@@ -1067,8 +1067,9 @@ export const fr = {
     errorHint: 'Nouvelle tentative en cours. Vérifiez le réseau du lieu si l’écran reste vide.',
     // The event is not served to the room: not open yet, archived, or its client suspended. The
     // server answered, so the venue's network is fine and neither line sends a host to look at it.
-    notServedTitle: 'Cet écran est en attente',
-    notServedHint: 'Cet écran s’allumera tout seul dès l’ouverture de la soirée.',
+    notServedTitle: 'Cet écran n’est pas disponible',
+    notServedHint:
+      'L’adresse est peut-être incorrecte, ou la soirée est archivée. Si elle n’ouvre que plus tard, cet écran s’allumera tout seul.',
     dismissJoinCard: 'Masquer le rappel du code',
     shortcuts: 'Raccourcis clavier',
     shortcutsHint:

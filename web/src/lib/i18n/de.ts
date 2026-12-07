@@ -1260,8 +1260,9 @@ export const de: UiText = {
     errorTitle: 'Die Fotos konnten nicht geladen werden',
     errorHint:
       'Es wird erneut versucht. Prüfen Sie das Netz vor Ort, wenn der Bildschirm leer bleibt.',
-    notServedTitle: 'Diese Anzeige wartet',
-    notServedHint: 'Diese Anzeige schaltet sich von selbst ein, sobald die Feier geöffnet wird.',
+    notServedTitle: 'Diese Anzeige ist nicht verfügbar',
+    notServedHint:
+      'Die Adresse stimmt vielleicht nicht, oder die Feier ist archiviert. Öffnet sie erst später, schaltet sich diese Anzeige von selbst ein.',
     dismissJoinCard: 'Code-Hinweis ausblenden',
     shortcuts: 'Tastenkürzel',
     shortcutsHint:
