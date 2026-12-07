@@ -458,10 +458,8 @@
     grid-template-columns: minmax(19rem, 26rem) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     align-items: stretch;
-    /* At least tall enough for the text, the three drawers and the two doors without cutting one: the page
-       scrolls a little on a short screen rather than the column hiding "Infos pratiques". */
     block-size: max(
-      46rem,
+      26rem,
       calc(100dvh - var(--invite-top, 10rem) - var(--space-4) - var(--space-5))
     );
     overflow: hidden;
