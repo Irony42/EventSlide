@@ -28,6 +28,9 @@ import type {
   WallItemDto,
   WallResponse,
 } from '../../lib/api/dto'
+import { installDialogStub } from '../../testing/dialogStub'
+
+installDialogStub()
 
 const SLUG = 'camille-et-sacha'
 
@@ -504,8 +507,37 @@ describe('a guest with no session on the feed (A2)', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: fr.join.notYourEvening }))
 
+    await userEvent.click(await screen.findByRole('button', { name: fr.join.leaveConfirm }))
+
     expect(readRememberedGuestSession()).toBeNull()
     expect(readGuestSession(SLUG)).toBeNull()
+  })
+
+  it('asks first, and says what is lost, before forgetting the evening (H2)', async () => {
+    havingJoined()
+    renderFeed(withWall([photo('a')]))
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.join.notYourEvening }))
+
+    expect(screen.getByRole('dialog', { name: fr.join.leaveTitle })).toHaveTextContent(
+      fr.join.leaveBody,
+    )
+    expect(readGuestSession(SLUG)).not.toBeNull()
+    // The safe answer has the focus, so a reflexive Enter keeps the evening.
+    expect(screen.getByRole('button', { name: fr.join.leaveCancel })).toHaveFocus()
+  })
+
+  it('keeps the session when the guest answers "Rester" (H2)', async () => {
+    havingJoined()
+    renderFeed(withWall([photo('a')]))
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.join.notYourEvening }))
+
+    await userEvent.click(screen.getByRole('button', { name: fr.join.leaveCancel }))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(readGuestSession(SLUG)).not.toBeNull()
+    expect(readRememberedGuestSession()).not.toBeNull()
   })
 
   it('takes the photos waiting on this phone with it when it is not their evening (QUAL-06)', async () => {
@@ -515,6 +547,8 @@ describe('a guest with no session on the feed (A2)', () => {
     renderFeed(withWall([photo('a')]))
 
     await userEvent.click(await screen.findByRole('button', { name: fr.join.notYourEvening }))
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.join.leaveConfirm }))
 
     await waitFor(async () => expect(await store.list(SLUG)).toEqual([]))
   })

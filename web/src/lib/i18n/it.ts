@@ -59,6 +59,12 @@ export const it: UiText = {
     notYourEvening: 'Non è la sua festa?',
     notOpenHint:
       'Se ha scansionato un codice QR, la serata potrebbe non essere ancora aperta o essere già finita. Riprovi tra un momento o chieda agli organizzatori.',
+    /* UX pass H2: "not your evening" asks before it wipes the device. */
+    leaveTitle: 'Uscire da questa serata su questo telefono?',
+    leaveBody:
+      'Le foto e i messaggi vocali ancora in attesa di invio da questo telefono saranno eliminati. Per gestire o cancellare le foto già inviate dovrà unirsi di nuovo alla serata. Restano sullo schermo.',
+    leaveConfirm: 'Esci dalla serata',
+    leaveCancel: 'Resta',
     /* Draft event (UX pass G8b): a right code on an event that has not opened. */
     notOpenYetTitle: 'Questa serata non è ancora aperta',
     notOpenYetOpensAt: (when: string) => `Apertura prevista: ${when}.`,

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { LeaveEventButton } from '../../app/LeaveEventButton'
 import { Button } from '../../design-system/components/Button'
 import { Icon } from '../../design-system/components/Icon'
 import { Card } from '../../design-system/components/Card'
@@ -258,20 +259,16 @@ function JoinScreen() {
             {actions}
             {/* A scan of somebody else's card, or last night's: the guest has no other way
               back to a code entry, and the code in the address would resolve again. */}
-            <Button
-              variant="ghost"
-              size="sm"
+            <LeaveEventButton
               block
-              onClick={() => {
+              onConfirm={() => {
                 // The typed code is the one that led here: left in the box it would be offered again.
                 setCode('')
                 setName('')
                 setPressed(false)
                 leave(event.slug)
               }}
-            >
-              {t.join.notYourEvening}
-            </Button>
+            />
           </form>
         </div>
       </>

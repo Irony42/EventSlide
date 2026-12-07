@@ -48,6 +48,12 @@ export const en: UiText = {
     notYourEvening: 'Not your event?',
     notOpenHint:
       'If you scanned a QR code, the event may not be open yet, or it may be over. Try again in a moment, or ask the organiser.',
+    /* UX pass H2: "not your evening" asks before it wipes the device. */
+    leaveTitle: 'Leave this event on this phone?',
+    leaveBody:
+      'Photos and voice messages still waiting to be sent from this phone will be removed. To manage or delete the photos you already sent, you will have to join the event again. They stay on the screen.',
+    leaveConfirm: 'Leave the event',
+    leaveCancel: 'Stay',
     /* Draft event (UX pass G8b): a right code on an event that has not opened. */
     notOpenYetTitle: 'This event is not open yet',
     notOpenYetOpensAt: (when: string) => `Opening planned: ${when}.`,

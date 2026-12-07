@@ -49,6 +49,12 @@ export const de: UiText = {
     notYourEvening: 'Das ist nicht Ihre Feier?',
     notOpenHint:
       'Falls Sie einen QR-Code gescannt haben: Die Feier ist vielleicht noch nicht geöffnet oder schon vorbei. Versuchen Sie es gleich noch einmal oder fragen Sie die Veranstalter.',
+    /* UX pass H2: "not your evening" asks before it wipes the device. */
+    leaveTitle: 'Diese Feier auf diesem Handy verlassen?',
+    leaveBody:
+      'Fotos und Sprachnachrichten, die auf diesem Handy noch auf das Senden warten, werden entfernt. Um bereits gesendete Fotos zu verwalten oder zu löschen, müssen Sie der Feier erneut beitreten. Sie bleiben auf dem Bildschirm.',
+    leaveConfirm: 'Feier verlassen',
+    leaveCancel: 'Bleiben',
     /* Draft event (UX pass G8b): a right code on an event that has not opened. */
     notOpenYetTitle: 'Diese Feier ist noch nicht geöffnet',
     notOpenYetOpensAt: (when: string) => `Geplante Öffnung: ${when}.`,

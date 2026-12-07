@@ -43,6 +43,12 @@ export const nl: UiText = {
     notYourEvening: 'Is dit niet jouw feest?',
     notOpenHint:
       'Heb je een QR-code gescand? Dan is het feest misschien nog niet geopend, of al afgelopen. Probeer het zo nog eens, of vraag het aan de organisator.',
+    /* UX pass H2: "not your evening" asks before it wipes the device. */
+    leaveTitle: 'Dit feest verlaten op deze telefoon?',
+    leaveBody:
+      'Foto’s en spraakberichten die op deze telefoon nog op verzending wachten, worden verwijderd. Om al verstuurde foto’s te beheren of te verwijderen, moet je opnieuw deelnemen aan het feest. Ze blijven op het scherm.',
+    leaveConfirm: 'Feest verlaten',
+    leaveCancel: 'Blijven',
     /* Draft event (UX pass G8b): a right code on an event that has not opened. */
     notOpenYetTitle: 'Dit feest is nog niet geopend',
     notOpenYetOpensAt: (when: string) => `Geplande opening: ${when}.`,
