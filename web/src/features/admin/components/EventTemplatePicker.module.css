@@ -111,3 +111,9 @@
   flex: 1 1 calc(var(--space-10) * 4);
   min-inline-size: 0;
 }
+
+/** The line every template carries, so the cards compare on it first. */
+.moderation {
+  color: var(--text-primary);
+  font-weight: 600;
+}

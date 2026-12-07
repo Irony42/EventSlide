@@ -1233,7 +1233,7 @@ export const fr = {
     newEvent: 'Nouvel évènement',
     eventName: 'Nom de l’évènement',
     eventNameHint: 'Visible par vos invités, par exemple « Camille & Sacha ».',
-    slug: 'Adresse',
+    slug: 'Fin du lien',
     joinCode: 'Code de la soirée',
     rotateJoinCode: 'Changer le code',
     rotateJoinCodeHint:
@@ -1652,8 +1652,13 @@ export const fr = {
     eventsEmpty: 'Aucun évènement pour le moment.',
     create: 'Créer l’évènement',
     slugHint: 'Facultatif. Laissez vide pour la déduire du nom.',
-    slugPreviewLabel: 'Adresse pour vos invités',
-    slugPreviewEmpty: 'Saisissez un nom pour voir l’adresse.',
+    slugPreviewLabel: 'Lien pour vos invités',
+    slugPreviewEmpty: 'Saisissez un nom pour voir le lien.',
+    startsAtLabel: 'Date de la soirée',
+    startsAtHint:
+      'Facultatif. Vos invités la voient sur la page de la soirée. L’ouverture automatique se règle ensuite dans les réglages.',
+    templateModerationManual: 'Photos validées avant l’écran',
+    templateModerationAuto: 'Photos directement à l’écran',
     slugRandomSuffixNote:
       'Six caractères tirés au hasard terminent l’adresse, pour qu’elle ne se devine pas.',
     joinLink: 'Lien pour vos invités',

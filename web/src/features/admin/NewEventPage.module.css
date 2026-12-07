@@ -60,7 +60,16 @@
   color: var(--text-muted);
 }
 
+/*
+ * Held at the foot of the window while the form is longer than it (six template cards put the button
+ * thousands of pixels down): the host can create the event from wherever they stopped reading.
+ */
 .actions {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  padding-block: var(--space-3);
+  background: var(--surface-base);
   display: flex;
   flex-wrap: wrap;
   align-items: center;

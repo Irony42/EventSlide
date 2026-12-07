@@ -124,6 +124,17 @@ export const EVENT_TEMPLATE_PATCHES: Readonly<Record<EventTemplateKey, TemplateP
   },
 }
 
+/**
+ * Whether the photos wait for the host before the screen, said for **every** template (revue UX
+ * 07/12, H11): the cards only list what a template changes, so two that leave the default alone said
+ * nothing about it and the host could not compare them. A template that names no mode keeps the
+ * product's default, which is manual.
+ */
+export const templateModerationLine = (patch: TemplatePatch, text: UiText): string =>
+  (patch.moderation ?? 'manual') === 'manual'
+    ? text.admin.templateModerationManual
+    : text.admin.templateModerationAuto
+
 const MODERATION_LABELS: Readonly<
   Record<EventSettingsDto['moderation'], (text: UiText) => string>
 > = {

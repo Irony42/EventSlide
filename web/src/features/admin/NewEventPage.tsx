@@ -16,6 +16,17 @@ import { useCreateEvent } from './hooks/useEventActions'
 import styles from './NewEventPage.module.css'
 import type { EventTemplateKey } from '../../lib/api/dto'
 
+/**
+ * The printed start the API takes (`startsAt`, an instant in UTC) for the day the host picked: noon
+ * on that day where the host is, so the same calendar day reads back in any zone near theirs. `null`
+ * while the field is empty.
+ */
+const startsAtOf = (day: string): string | null => {
+  if (day === '') return null
+  const noon = new Date(`${day}T12:00:00`)
+  return Number.isNaN(noon.getTime()) ? null : noon.toISOString()
+}
+
 /** Surface: the host's laptop, usually the day before the event. */
 export function NewEventPage() {
   const t = useTranslations()
@@ -34,6 +45,7 @@ export function NewEventPage() {
 
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
+  const [day, setDay] = useState('')
   /** `null` is "Sans modèle", which is what a host who does not choose one gets. */
   const [template, setTemplate] = useState<EventTemplateKey | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
@@ -72,6 +84,8 @@ export function NewEventPage() {
         // Absent, not empty: the server derives the slug from the name when the field
         // is omitted, and an empty string would be a validation failure instead.
         ...(ownSlug ? { slug: slugify(slug) } : {}),
+        // Absent when the host gave no day: the API takes none as "no printed start".
+        ...(startsAtOf(day) === null ? {} : { startsAt: startsAtOf(day) }),
         // Same shape and the same reason. There is no "no template" value on the wire —
         // absence is what says it — so nothing is sent when the host picked none.
         ...(template === null ? {} : { template }),
@@ -121,6 +135,18 @@ export function NewEventPage() {
               )}
             </Field>
 
+            <Field label={t.admin.startsAtLabel} hint={t.admin.startsAtHint}>
+              {(control) => (
+                <TextInput
+                  {...control}
+                  name="startsAt"
+                  type="date"
+                  value={day}
+                  onChange={(event) => setDay(event.target.value)}
+                />
+              )}
+            </Field>
+
             {/* The hint already opens with "Facultatif", so `Field`'s own optional marker
             would say it twice in the same breath. */}
             {customSlugs ? (
@@ -151,7 +177,10 @@ export function NewEventPage() {
                   <span className={styles['previewEmpty']}>{t.admin.slugPreviewEmpty}</span>
                 ) : (
                   <span className={styles['previewValue']}>
-                    {randomEnding ? `/e/${preview}-` : `/e/${preview}`}
+                    {/* The whole link a guest would be given, not only its end. */}
+                    {randomEnding
+                      ? `${window.location.origin}/e/${preview}-`
+                      : `${window.location.origin}/e/${preview}`}
                     {/* Six dots for the six characters the server draws: a shape, not text to read
                         out, since the note below says it in words. */}
                     {randomEnding ? (

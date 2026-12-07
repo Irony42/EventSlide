@@ -77,6 +77,20 @@ describe('EventTemplatePicker', () => {
     expect(radio).toHaveAccessibleName(fr.admin.templateNames[key])
   })
 
+  // Revue UX 07/12, H11: every card says whether photos are approved before the screen, so they compare.
+  it('says on every template whether photos are approved before the screen', () => {
+    renderPicker()
+
+    const manual = ['none', 'wedding', 'conference']
+    for (const key of TEMPLATE_KEYS) {
+      const radio = screen.getByRole('radio', { name: new RegExp(fr.admin.templateNames[key]) })
+      const said = manual.includes(key)
+        ? fr.admin.templateModerationManual
+        : fr.admin.templateModerationAuto
+      expect(radio).toHaveAccessibleDescription(new RegExp(escape(said)))
+    }
+  })
+
   it('keeps the changes a list, which is what a screen reader should hear', () => {
     renderPicker()
 

@@ -807,7 +807,7 @@ export const pt: UiText = {
     newEvent: 'Novo evento',
     eventName: 'Nome do evento',
     eventNameHint: 'Visível para seus convidados, por exemplo “Camila & Sacha”.',
-    slug: 'Endereço',
+    slug: 'Fim do link',
     joinCode: 'Código da festa',
     rotateJoinCode: 'Trocar o código',
     rotateJoinCodeHint:
@@ -1134,8 +1134,13 @@ export const pt: UiText = {
     eventsEmpty: 'Nenhum evento por enquanto.',
     create: 'Criar o evento',
     slugHint: 'Opcional. Deixe em branco para deduzir do nome.',
-    slugPreviewLabel: 'Endereço para seus convidados',
-    slugPreviewEmpty: 'Digite um nome para ver o endereço.',
+    slugPreviewLabel: 'Link para seus convidados',
+    slugPreviewEmpty: 'Digite um nome para ver o link.',
+    startsAtLabel: 'Data da festa',
+    startsAtHint:
+      'Opcional. Seus convidados a veem na página da festa. A abertura automática é ajustada depois nas configurações.',
+    templateModerationManual: 'Fotos aprovadas antes do telão',
+    templateModerationAuto: 'Fotos direto no telão',
     slugRandomSuffixNote:
       'Seis caracteres sorteados terminam o endereço, para que ele não possa ser adivinhado.',
     joinLink: 'Link para seus convidados',
