@@ -59,6 +59,8 @@ describe('the console’s clients', () => {
 
     expect(follows(newClient, table)).toBe(true)
     expect(follows(table, diagnostic)).toBe(true)
+    const activation = screen.getByRole('heading', { name: fr.site.activation.title })
+    expect(follows(table, activation)).toBe(true)
   })
 
   it('says there is no client yet, and what to do about it, rather than showing an empty table', async () => {
