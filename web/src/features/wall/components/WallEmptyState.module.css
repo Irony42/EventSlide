@@ -197,3 +197,30 @@
     inline-size: var(--space-4);
   }
 }
+
+/**
+ * A portrait screen (a TV turned on its side, 1080x1920; UX pass 07/12, H16).
+ *
+ * Side by side, the carton and the QR each got half of a 1080 width and the screen's height stayed
+ * empty around them. They stack instead: the carton on top, the QR under it, and the QR a size up
+ * (`--wall-qr-lg-max`, read by `JoinQr`), since the whole lower part of the screen is now its own.
+ * Placed after the narrow-screen block, which a 1080-wide portrait screen also matches.
+ */
+@media (orientation: portrait) {
+  .empty {
+    /* Capped by the height too: a small portrait screen (768x1024) has no room for the full size. */
+    --wall-qr-lg-max: min(calc(var(--container-guest) * 1.2), 30vh);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-content: stretch;
+    gap: var(--space-8);
+  }
+
+  .carton {
+    align-self: stretch;
+  }
+
+  .side {
+    max-inline-size: none;
+  }
+}
