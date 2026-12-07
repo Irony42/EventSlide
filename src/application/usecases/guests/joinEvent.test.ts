@@ -211,11 +211,10 @@ describe('joinEvent', () => {
   })
 
   /**
-   * The same answer as an unknown code, deliberately. A distinguishable "not open yet"
-   * would confirm that a guessed six-character code belongs to a real event, and this
-   * is the one endpoint reachable with no credential at all.
+   * The same answer as an unknown code, deliberately. Only a draft is told apart (below):
+   * a closed or archived event confirms nothing a guest holding its card needs.
    */
-  it.each<EventStatus>(['draft', 'closed', 'archived'])(
+  it.each<EventStatus>(['closed', 'archived'])(
     'answers a %s event with event.notFound, indistinguishable from a wrong code',
     async (status) => {
       await events.save(aWedding(status))
@@ -225,6 +224,67 @@ describe('joinEvent', () => {
       expect(!result.ok && result.error.code).toBe('event.notFound')
     },
   )
+
+  describe('a draft (UX pass G8b)', () => {
+    it('answers event.notOpenYet, with no opening time when the host set none', async () => {
+      await events.save(aWedding('draft'))
+
+      const result = await join({ joinCode: WEDDING_CODE })
+
+      expect(!result.ok && result.error.code).toBe('event.notOpenYet')
+      expect(!result.ok && result.error.details).toEqual({})
+    })
+
+    it('gives the scheduled opening, and nothing else about the event', async () => {
+      const opensAt = atPlus(3 * 60 * 60 * 1000)
+      await events.save(
+        anEvent({
+          id: WEDDING,
+          slug: 'camille-et-sacha',
+          joinCode: WEDDING_CODE,
+          status: 'draft',
+          scheduledOpenAt: opensAt,
+        }),
+      )
+
+      const result = await join({ joinCode: WEDDING_CODE })
+
+      expect(!result.ok && result.error.details).toEqual({ opensAt: opensAt.toISOString() })
+    })
+
+    it('stays an unknown code for a draft whose client is suspended', async () => {
+      await events.save(
+        anEvent({
+          id: WEDDING,
+          slug: 'camille-et-sacha',
+          joinCode: WEDDING_CODE,
+          status: 'draft',
+          scheduledOpenAt: atPlus(60 * 1000),
+          clientSuspendedAt: AT,
+        }),
+      )
+
+      const result = await join({ joinCode: WEDDING_CODE })
+
+      expect(!result.ok && result.error.code).toBe('event.notFound')
+    })
+
+    it('does not give an opening time that is already behind', async () => {
+      await events.save(
+        anEvent({
+          id: WEDDING,
+          slug: 'camille-et-sacha',
+          joinCode: WEDDING_CODE,
+          status: 'draft',
+          scheduledOpenAt: atPlus(-60 * 1000),
+        }),
+      )
+
+      const result = await join({ joinCode: WEDDING_CODE })
+
+      expect(!result.ok && result.error.details).toEqual({})
+    })
+  })
 
   it('creates no guest when the event is not open to guests', async () => {
     await events.save(aWedding('draft'))

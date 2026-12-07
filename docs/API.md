@@ -1325,10 +1325,15 @@ upload and, on a phone that slept halfway, the attempt. `maxClipBytes` is
 are deployment configuration, which is why they travel rather than being compiled into
 the client.
 
-**Errors** — `404 event.notFound` for an unknown code, for an event that is `draft`,
-`closed` or `archived`, **and** for a request whose `es_guest` cookie names a guest of
+**Errors** — `404 event.notOpenYet` for a code that names a **draft** (UX pass G8b): the guest
+holding a printed card is told the event has not opened, instead of a red "no such code". The
+body carries `details.opensAt` (ISO 8601) only when the host scheduled an opening that is still
+ahead, and nothing else about the event (no name, no slug). The cost, accepted on purpose: a draft's
+code is confirmed to exist for whoever holds it (codes are 32^6 values behind the per-address
+limiter, so this is not harvestable). `404 event.notFound` for an unknown code, for an event that is
+`closed` or `archived`, for a draft the operator took down or whose client is suspended, **and** for a request whose `es_guest` cookie names a guest of
 this event the host has revoked. All deliberately indistinguishable: a distinguishable
-"not open yet" would let someone enumerate which codes exist, and a distinguishable
+"event is over" would let someone enumerate which codes exist, and a distinguishable
 "you were removed" would make the front door the place that tells an ejected guest so.
 The revoked case sets no cookie and creates no guest — that refusal is what keeps a
 revocation from being undone by re-scanning the QR code on the table (`docs/SECURITY.md`
@@ -1385,8 +1390,8 @@ no-store` on **every** answer, because rotating the join code (§6) or opening t
 what a code names, and a stored refusal would be as stale as a stored name.
 
 **Errors** — `404 event.notFound` for an unknown code and for an event that is `draft`, `closed`
-or `archived`: the answer `POST /api/join` gives, for the reason it gives it (a distinguishable
-"not open yet" would let someone enumerate which codes exist). `400 joinCode.wrongLength`,
+or `archived`: the answer `POST /api/join` gives, except that the join now says `event.notOpenYet`
+for a draft (see there); `GET /api/join/:code`, which no screen of the app calls, stays the strict one. `400 joinCode.wrongLength`,
 `400 joinCode.malformed`, `400 request.invalid` (more than 32 characters), `429 rate.limited` with
 a `Retry-After`. It spends **the same per-address budget as `POST /api/join`** (§1 "Rate limits"):
 looking and joining answer one question, so they get one allowance, and exposing the lookup does
