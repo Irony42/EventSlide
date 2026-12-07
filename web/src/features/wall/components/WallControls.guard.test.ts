@@ -20,3 +20,12 @@ it('keeps clear of the end side the invitation card reserves', () => {
 it('keeps clear of the start side the invitation card reserves', () => {
   expect(bar).toMatch(/inset-inline-start:\s*var\(--wall-chrome-inline-start/)
 })
+
+/**
+ * UX pass 07/12, H19: at 1366x768 the bar, centred in what the invitation leaves, sat on the caption
+ * card and its help bubble hid the name. It stands above the caption's row: its bottom is the inset
+ * plus a lift, never the inset alone.
+ */
+it('stands above the bottom caption row, not on it', () => {
+  expect(bar).toMatch(/inset-block-end:\s*calc\(var\(--wall-safe\)\s*\+/)
+})
