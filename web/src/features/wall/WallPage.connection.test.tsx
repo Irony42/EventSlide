@@ -444,7 +444,7 @@ describe('WallPage', () => {
       // The clock is fully manual (no `shouldAdvanceTime`) and nothing here waits on a
       // `findBy*` timeout. The test used to let real time drive the fake clock and then raced
       // it: the retry timer is armed by a passive effect that runs after the "not served"
-      // screen is committed, so on a loaded runner the 10 s advance could start before the
+      // screen is committed, so on a loaded runner the retry advance could start before the
       // timer existed (it would then be due at 10 s + a little, past the advance), and the
       // answer was then awaited with the 1 s `findBy` default.
       vi.useFakeTimers()
