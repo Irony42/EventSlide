@@ -140,6 +140,7 @@ export function EventHomePage() {
               from: event.status,
               to: action.to,
               heldReveal: event.reveal?.enabled === true && !event.reveal.revealed,
+              pendingCount: event.pendingCount,
             })
           }
         >

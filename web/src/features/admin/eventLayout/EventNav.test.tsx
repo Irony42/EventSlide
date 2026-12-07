@@ -120,6 +120,9 @@ describe('the event menu', () => {
 
     await userEvent.click(within(await menu()).getByRole('link', { name: fr.eventMenu.home }))
     await userEvent.click(await screen.findByRole('button', { name: fr.admin.closeEvent }))
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: fr.admin.closeEvent }),
+    )
     expect(await screen.findByRole('button', { name: fr.admin.reopenEvent })).toBeVisible()
 
     late.resolve(anEventDto({ status: 'live' }))

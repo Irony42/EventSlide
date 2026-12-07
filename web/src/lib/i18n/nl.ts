@@ -1373,6 +1373,13 @@ export const nl: UiText = {
 
     noticeOpened: 'Feest geopend voor gasten.',
     noticeClosed: 'Feest afgesloten. Gasten kunnen niets meer versturen.',
+    endHint:
+      'Gasten kunnen dan geen foto’s meer versturen. Je kunt het feest daarna weer heropenen.',
+    endHintPending: (count: number) =>
+      t.count(count, {
+        one: 'Er wacht nog 1 foto op je goedkeuring.',
+        other: `Er wachten nog ${t.number(count)} foto’s op je goedkeuring.`,
+      }),
     noticeReopened: 'Feest heropend: gasten kunnen weer versturen.',
     noticeArchived: 'Feest gearchiveerd. Het album blijft te downloaden.',
     noticeArchivedDraft: 'Feest gearchiveerd.',

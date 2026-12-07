@@ -1362,6 +1362,12 @@ export const pt: UiText = {
 
     noticeOpened: 'Festa aberta para os convidados.',
     noticeClosed: 'Festa encerrada. Os convidados não podem mais enviar.',
+    endHint: 'Os convidados não poderão mais enviar fotos. Você poderá reabrir a festa depois.',
+    endHintPending: (count: number) =>
+      t.count(count, {
+        one: 'Ainda há 1 foto à espera da sua aprovação.',
+        other: `Ainda há ${t.number(count)} fotos à espera da sua aprovação.`,
+      }),
     noticeReopened: 'Festa reaberta: os convidados podem enviar de novo.',
     noticeArchived: 'Festa arquivada. O álbum continua disponível para download.',
     noticeArchivedDraft: 'Festa arquivada.',

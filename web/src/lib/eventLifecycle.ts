@@ -89,10 +89,12 @@ export const lifecycleActions = (from: EventStatus, text: UiText): readonly Life
  *   yet", guests may hold the link), so it asks once, lightly.
  * - `close`: ending an evening whose photos were never revealed (spec 23 §3.5): the one ending that
  *   asks, because the photos stay hidden and the retention starts counting from the closure.
- * - `null`: ending the evening and reopening it are each undone by the other, so they go
- *   through on one press and the toast says what happened.
+ * - `end`: any other ending. It stops every guest at once, on a list where the button sits beside
+ *   the links (revue UX 07/12, G2), so it asks too, and says it can be reopened.
+ * - `null`: reopening an ended evening, the one move that undoes another: it goes through on one
+ *   press and the toast says what happened.
  */
-export type TransitionConfirmation = 'archive' | 'open' | 'close'
+export type TransitionConfirmation = 'archive' | 'open' | 'close' | 'end'
 
 export const confirmationFor = (
   from: EventStatus,
@@ -101,7 +103,7 @@ export const confirmationFor = (
 ): TransitionConfirmation | null => {
   if (to === 'archived') return 'archive'
   if (from === 'draft' && to === 'live') return 'open'
-  if (from === 'live' && to === 'closed' && heldReveal) return 'close'
+  if (from === 'live' && to === 'closed') return heldReveal ? 'close' : 'end'
   return null
 }
 

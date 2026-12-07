@@ -265,6 +265,9 @@ describe('the deletion band: when the host closes the evening', () => {
       await vi.advanceTimersByTimeAsync(10_000)
     })
     await userEvent.click(screen.getByRole('button', { name: fr.admin.closeEvent }))
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: fr.admin.closeEvent }),
+    )
 
     expect(await screen.findByRole('heading', { name: fr.exportPurge.title })).toBeVisible()
   })

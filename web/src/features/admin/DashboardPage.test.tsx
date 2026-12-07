@@ -258,16 +258,37 @@ describe('DashboardPage', () => {
     expect(await screen.findByText(fr.admin.noticeArchived)).toBeVisible()
   })
 
-  it('ends the evening on one press and says what that did for the room', async () => {
+  it('asks before ending the evening, naming the photos still waiting, then says what that did', async () => {
+    const api = fakeApi({
+      listEvents: vi.fn(async () => ({ items: [aSummary({ status: 'live', pendingCount: 2 })] })),
+    })
+
+    renderDashboard(api)
+    await userEvent.click(await screen.findByRole('button', { name: fr.admin.closeEvent }))
+
+    const dialog = screen.getByRole('dialog', { name: fr.reveal.closeTitle('Camille & Sacha') })
+    expect(dialog).toHaveAccessibleDescription(`${fr.admin.endHint} ${fr.admin.endHintPending(2)}`)
+    expect(api.setEventStatus).not.toHaveBeenCalled()
+
+    await userEvent.click(inDialog(fr.admin.closeEvent))
+
+    expect(api.setEventStatus).toHaveBeenCalledWith('camille-et-sacha', 'closed')
+    expect(await screen.findByText(fr.admin.noticeClosed)).toBeVisible()
+  })
+
+  it('leaves the evening live when the host answers Cancel to the end question', async () => {
     const api = fakeApi({
       listEvents: vi.fn(async () => ({ items: [aSummary({ status: 'live' })] })),
     })
 
     renderDashboard(api)
     await userEvent.click(await screen.findByRole('button', { name: fr.admin.closeEvent }))
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(fr.admin.endHint)
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: fr.app.cancel }),
+    )
 
-    expect(api.setEventStatus).toHaveBeenCalledWith('camille-et-sacha', 'closed')
-    expect(await screen.findByText(fr.admin.noticeClosed)).toBeVisible()
+    expect(api.setEventStatus).not.toHaveBeenCalled()
   })
 
   it('reports a refused lifecycle change instead of pretending it worked', async () => {
