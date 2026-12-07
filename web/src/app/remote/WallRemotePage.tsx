@@ -171,7 +171,7 @@ function WallRemoteConsole({ slug }: { readonly slug: string }) {
         >
           {paused ? copy.resume : copy.pause}
         </Button>
-        <p className={styles['hint']}>{copy.pauseHint}</p>
+        <p className={styles['hint']}>{paused ? copy.resumeHint : copy.pauseHint}</p>
       </section>
 
       <section className={styles['block']} aria-labelledby="remote-featured">

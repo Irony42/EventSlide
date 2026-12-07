@@ -706,7 +706,7 @@ export const pt: UiText = {
   wall: {
     empty: 'As primeiras fotos vão chegar em breve',
     offline: 'Novas fotos aguardando a rede',
-    paused: 'Apresentação pausada',
+    paused: 'Telão pausado',
 
     souvenirCount: (count: number) =>
       t.count(count, {
@@ -4670,6 +4670,7 @@ export const pt: UiText = {
     pause: 'Pausar todos os telões',
     resume: 'Retomar todos os telões',
     pauseHint: 'O telão fica pausado até você retomá-lo. Os avisos continuam sendo exibidos.',
+    resumeHint: 'Toque no botão para o telão voltar a passar. Os avisos continuam sendo exibidos.',
     featuredTitle: 'Destacar uma foto',
     featuredHint:
       'As últimas fotos mostradas no telão. Um toque a abre, e depois você escolhe a duração.',

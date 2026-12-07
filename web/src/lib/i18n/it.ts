@@ -1230,7 +1230,7 @@ export const it: UiText = {
   wall: {
     empty: 'Le prime foto stanno per arrivare',
     offline: 'Nuove foto in attesa della rete',
-    paused: 'Presentazione in pausa',
+    paused: 'Muro in pausa',
 
     /* ---- Spec 11: the souvenir counter and the new-photo signal. Keep additions inside this block. ---- */
     souvenirCount: (count: number) =>
@@ -4866,6 +4866,7 @@ export const it: UiText = {
     pause: 'Metti in pausa tutti gli schermi',
     resume: 'Riprendi tutti gli schermi',
     pauseHint: 'Il muro resta in pausa finché non lo riprendi. Gli annunci compaiono comunque.',
+    resumeHint: 'Tocca il pulsante per far ripartire il muro. Gli annunci compaiono comunque.',
     featuredTitle: 'Metti una foto in evidenza',
     featuredHint: 'Le ultime foto mostrate sul muro. Tocca una e scegli la durata.',
     featuredEmpty: 'Non ci sono ancora foto sul muro.',

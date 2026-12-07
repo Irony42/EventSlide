@@ -1183,7 +1183,7 @@ export const en: UiText = {
   wall: {
     empty: 'The first photos will arrive soon',
     offline: 'New photos waiting for the network',
-    paused: 'Slideshow paused',
+    paused: 'Wall paused',
 
     /* ---- Spec 11: the souvenir counter and the new-photo signal. Keep additions inside this block. ---- */
     souvenirCount: (count: number) =>
@@ -4803,6 +4803,7 @@ export const en: UiText = {
     pause: 'Pause all screens',
     resume: 'Resume all screens',
     pauseHint: 'The wall stays paused until you resume it. Announcements still show.',
+    resumeHint: 'Tap the button to start the wall again. Announcements still show.',
     featuredTitle: 'Put a photo up front',
     featuredHint: 'The latest photos shown on the wall. Tap one, then choose how long.',
     featuredEmpty: 'No photo is on the wall yet.',
