@@ -695,6 +695,8 @@ export const nl: UiText = {
     saving: 'Opslaan…',
     saveReady: 'Tik om op te slaan',
     saveNamed: (action: string, description: string) => `${action}: ${description}`,
+    /* UX pass H3: what the button under a photograph does is a download, so it says so. */
+    download: 'Downloaden',
     saveDownloaded: 'Foto gedownload.',
     saveNetworkFailed:
       'De foto kon niet worden opgehaald. Probeer het opnieuw zodra er weer netwerk is.',

@@ -1042,6 +1042,8 @@ export const fr = {
     saveReady: 'Appuyez pour l’enregistrer',
     /** The accessible name of a save button: its word, then the photograph it is under. */
     saveNamed: (action: string, description: string) => `${action}\u00a0: ${description}`,
+    /* UX pass H3: what the button under a photograph does is a download, so it says so. */
+    download: 'Télécharger',
     saveDownloaded: 'Photo téléchargée.',
     saveNetworkFailed: 'La photo n’a pas pu être récupérée. Réessayez quand le réseau revient.',
     saveBusy: 'Beaucoup d’invités enregistrent en même temps. Réessayez dans un instant.',

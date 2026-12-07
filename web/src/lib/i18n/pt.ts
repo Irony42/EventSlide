@@ -688,6 +688,8 @@ export const pt: UiText = {
     saving: 'Salvando…',
     saveReady: 'Toque para salvar',
     saveNamed: (action: string, description: string) => `${action}: ${description}`,
+    /* UX pass H3: what the button under a photograph does is a download, so it says so. */
+    download: 'Baixar',
     saveDownloaded: 'Foto baixada.',
     saveNetworkFailed: 'Não foi possível obter a foto. Tente de novo quando a rede voltar.',
     saveBusy: 'Muitos convidados estão salvando ao mesmo tempo. Tente de novo daqui a pouco.',

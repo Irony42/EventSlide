@@ -119,6 +119,22 @@ describe('GuestFeedPage', () => {
     )
   })
 
+  it('shows the sender’s caption under the photograph, and nothing when there is none (H3)', async () => {
+    havingJoined()
+    renderFeed(withWall([photo('a', { caption: 'Le gâteau !' }), photo('b', { caption: null })]))
+
+    expect(await screen.findByText('Le gâteau !')).toBeVisible()
+    expect(document.querySelectorAll('li p[class*="caption"]')).toHaveLength(1)
+  })
+
+  it('does not offer to send photographs once the host ended the evening (H3)', async () => {
+    havingJoined()
+    renderFeed(withWall([photo('a')], { acceptsGuests: false }))
+
+    await screen.findByRole('img')
+    expect(screen.queryByRole('link', { name: fr.feed.back })).toBeNull()
+  })
+
   it('says it is fetching, and draws no photograph before the wall has answered', () => {
     havingJoined()
     renderFeed(fakeApi({ wall: vi.fn(() => new Promise<WallResponse>(() => {})) }))

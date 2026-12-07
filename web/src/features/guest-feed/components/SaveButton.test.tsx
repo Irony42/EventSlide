@@ -45,7 +45,7 @@ const renderButton = (
 }
 
 /** The button, found by the word it says whatever the photograph it is under. */
-const button = (name: string | RegExp = fr.app.save): HTMLElement =>
+const button = (name: string | RegExp = fr.feed.download): HTMLElement =>
   screen.getByRole('button', {
     name: new RegExp(`^${typeof name === 'string' ? name : name.source}`),
   })
@@ -75,7 +75,7 @@ describe('SaveButton on an iPhone, which can share a file', () => {
     renderButton()
 
     expect(
-      screen.getByRole('button', { name: fr.feed.saveNamed(fr.app.save, photoAlt(ITEM, fr)) }),
+      screen.getByRole('button', { name: fr.feed.saveNamed(fr.feed.download, photoAlt(ITEM, fr)) }),
     ).toBeVisible()
   })
 
@@ -101,7 +101,7 @@ describe('SaveButton on an iPhone, which can share a file', () => {
     await waitFor(() => expect(device.share).toHaveBeenCalled())
 
     // The browser does not say what the guest chose: the word comes back, and nothing is announced.
-    await waitFor(() => expect(button().textContent).toBe(fr.app.save))
+    await waitFor(() => expect(button().textContent).toBe(fr.feed.download))
     expect(screen.queryByRole('status')).toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
     expect(document.body.textContent).not.toMatch(/enregistrée\b/)
@@ -121,7 +121,7 @@ describe('SaveButton on an iPhone, which can share a file', () => {
     await userEvent.click(button())
 
     await waitFor(() => expect(device.share).toHaveBeenCalled())
-    await waitFor(() => expect(button().textContent).toBe(fr.app.save))
+    await waitFor(() => expect(button().textContent).toBe(fr.feed.download))
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.queryByText(fr.feed.saveNetworkFailed)).toBeNull()
     expect(button()).toBeEnabled()
@@ -154,7 +154,7 @@ describe('SaveButton on an iPhone, which can share a file', () => {
     await waitFor(() => expect(device.share).toHaveBeenCalledTimes(2))
     expect(api.savePhoto).toHaveBeenCalledTimes(1)
     expect(device.shared[1]?.files?.[0]?.name).toBe(FILE_NAME)
-    await waitFor(() => expect(button().textContent).toBe(fr.app.save))
+    await waitFor(() => expect(button().textContent).toBe(fr.feed.download))
   })
 
   it('falls back to a download when the sheet cannot take the file after all', async () => {
@@ -236,7 +236,7 @@ describe('SaveButton on an iPhone, which can share a file', () => {
     await act(async () => {
       pending.resolve({ blob: new Blob(['x'], { type: 'image/jpeg' }), fileName: FILE_NAME })
     })
-    await waitFor(() => expect(button().textContent).toBe(fr.app.save))
+    await waitFor(() => expect(button().textContent).toBe(fr.feed.download))
   })
 })
 
@@ -507,9 +507,9 @@ describe('SaveButton in another language', () => {
     )
 
     const named = screen.getByRole('button', {
-      name: en.feed.saveNamed(en.app.save, photoAlt(ITEM, en)),
+      name: en.feed.saveNamed(en.feed.download, photoAlt(ITEM, en)),
     })
-    expect(named.textContent).toBe(en.app.save)
+    expect(named.textContent).toBe(en.feed.download)
 
     await userEvent.click(named)
 
