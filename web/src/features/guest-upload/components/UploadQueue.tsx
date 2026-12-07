@@ -80,11 +80,28 @@ export interface UploadQueueProps {
   readonly onViewMine?: (() => void) | undefined
   /** The pane's "Réduire", on the summary line: the line is there anyway, so it costs no height. */
   readonly foldControl?: ReactNode
+  /**
+   * The evening is over (UX pass 07/12, G9): what has not arrived will not be sent, and the line says
+   * so instead of "appuyez sur Envoyer" with no button to press. A retry would only be refused.
+   */
+  readonly closed?: boolean
 }
 
 /** The sentence the live region carries while the batch is not finished. */
-const progressFor = (items: readonly UploadItem[], batch: BatchSummary, t: UiText): string => {
+const progressFor = (
+  items: readonly UploadItem[],
+  batch: BatchSummary,
+  t: UiText,
+  closed: boolean,
+): string => {
   if (items.length === 0) return t.upload.queueEmpty
+  if (closed) {
+    // A file still on its way is not "not sent": only what has neither arrived nor is uploading.
+    const unsent = items.filter(
+      (item) => item.state !== 'done' && item.state !== 'duplicate' && item.state !== 'uploading',
+    ).length
+    if (unsent > 0) return t.upload.queueClosed(unsent)
+  }
 
   // Nothing has left the phone: "0 envoyée sur 3" here read as a send that stalled, and a guest
   // who believed it put the phone away with the photos unsent (INV-7). The count of what arrived
@@ -93,7 +110,7 @@ const progressFor = (items: readonly UploadItem[], batch: BatchSummary, t: UiTex
 
   const failed = items.filter((item) => item.state === 'failed').length
   const progress = t.upload.queueSummary(batch.arrived, items.length)
-  return failed === 0 ? progress : `${progress} ${t.upload.queueFailed(failed)}`
+  return failed === 0 ? progress : `${progress}. ${t.upload.queueFailed(failed)}`
 }
 
 export function UploadQueue({
@@ -104,6 +121,7 @@ export function UploadQueue({
   onDismiss,
   onViewMine,
   foldControl,
+  closed = false,
 }: UploadQueueProps) {
   const t = useTranslations()
   const labels = labelsFor(t)
@@ -155,7 +173,7 @@ export function UploadQueue({
                 items.length === 0 && foldControl !== undefined && 'visually-hidden',
               )}
             >
-              {progressFor(items, batch, t)}
+              {progressFor(items, batch, t, closed)}
             </p>
           )}
         </div>
@@ -218,7 +236,7 @@ export function UploadQueue({
                   {/* Offered only for a failure another attempt could fix. A refused
                       format fails identically, and a button that cannot work is worse
                       than no button. */}
-                  {item.state === 'failed' && item.retryable ? (
+                  {item.state === 'failed' && item.retryable && !closed ? (
                     <Button
                       size="sm"
                       variant="secondary"

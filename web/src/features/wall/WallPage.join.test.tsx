@@ -187,7 +187,7 @@ describe('WallPage', () => {
       renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
       await screen.findByTestId('wall-slide')
 
-      expect(screen.getByText(fr.wall.typeCodeAt('H7K2QM', 'photos.example'))).toBeVisible()
+      expect(screen.getByText(fr.wall.typeCodeAt('photos.example'))).toBeVisible()
     })
 
     it('titles the corner card with what to do', async () => {
@@ -203,7 +203,7 @@ describe('WallPage', () => {
       renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
       await screen.findByTestId('wall-empty')
 
-      expect(screen.getByText(fr.wall.typeCodeAt('H7K2QM', 'photos.example'))).toBeVisible()
+      expect(screen.getByText(fr.wall.typeCodeAt('photos.example'))).toBeVisible()
     })
   })
 })

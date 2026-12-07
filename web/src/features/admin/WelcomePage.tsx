@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { LoadFailure, Pending } from '../../design-system/components/Async'
 import { Button } from '../../design-system/components/Button'
 import { HostEventsLink } from '../../app/HostEventsLink'
@@ -14,10 +14,11 @@ import styles from './WelcomePage.module.css'
  * The screen a new event opens on (surface: the host's laptop, the moment after « Créer
  * l'évènement »).
  *
- * It asks for one thing, the logo, because the guest's page, the room's screen, the invitation and
- * the printed QR all carry it and it used to be asked only deep in the settings. It is skippable
- * and says where the logo can be found later. It sends nothing of its own: `LogoField` is the same
- * control, and the same endpoint, as on the Apparence page.
+ * A short "what next" (revue UX 07/12, H12): the date, while the event has none (the link goes to
+ * Réglages › Horaires, where it is set), then the logo, because the guest's page, the room's screen,
+ * the invitation and the printed QR all carry it. Both are skippable and nothing is said twice:
+ * `LogoField` already says where the logo appears. It sends nothing of its own: `LogoField` is the
+ * same control, and the same endpoint, as on the Apparence page.
  *
  * Owner only, on an event that can still change: anyone else who reaches this address is sent to
  * the event's page, which is where the host goes next either way.
@@ -53,11 +54,34 @@ export function WelcomePage() {
 
   const copy = t.admin.welcome
   const hasLogo = isEventLogoUrl(event.settings.brand?.logoUrl)
+  // Any date the host gave: the printed start (never sent by the create form) or the automatic opening.
+  const hasDate = event.startsAt !== null || event.scheduledOpenAt !== null
 
   return (
     <div className={styles['page']}>
       <h1 className={styles['title']}>{copy.title(event.name)}</h1>
       <p className={styles['lead']}>{copy.lead}</p>
+
+      {hasDate ? null : (
+        <section className={styles['date']} aria-labelledby="welcome-date">
+          <h2 id="welcome-date" className={styles['dateTitle']}>
+            {copy.dateTitle}
+          </h2>
+          <p className={styles['dateHint']}>{copy.dateHint}</p>
+          <Link
+            className={styles['dateLink']}
+            to={`${home}/settings#schedule`}
+            replace
+            aria-disabled={uploading}
+            // Held like the button below while the logo is on its way: leaving now would drop the upload.
+            onClick={(event) => {
+              if (uploading) event.preventDefault()
+            }}
+          >
+            {copy.dateLink}
+          </Link>
+        </section>
+      )}
 
       <LogoField
         slug={slug}
@@ -79,8 +103,6 @@ export function WelcomePage() {
           {hasLogo ? copy.continue : copy.later}
         </Button>
       </div>
-
-      <p className={styles['later']}>{copy.findLater}</p>
     </div>
   )
 }

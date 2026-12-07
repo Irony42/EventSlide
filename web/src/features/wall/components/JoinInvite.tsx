@@ -90,7 +90,7 @@ export function JoinInvite({
             <h2 className={styles['prompt']}>{prompt}</h2>
             <p className={styles['code']}>{join.code}</p>
             {host === null ? null : (
-              <p className={styles['address']}>{text.wall.typeCodeAt(join.code, host)}</p>
+              <p className={styles['address']}>{text.wall.typeCodeAt(host)}</p>
             )}
           </div>
         </>

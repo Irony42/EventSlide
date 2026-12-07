@@ -1,8 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fr } from '../../../lib/i18n/fr'
-import { aGuestMission, renderWithProviders } from '../../../testing/renderWithProviders'
+import { aGuestMission, renderWithProviders as render } from '../../../testing/renderWithProviders'
+
+/** The list is folded under "Missions (n)"; most of these tests are about its rows, so they unfold it. */
+const renderWithProviders: typeof render = (ui, options) => {
+  const result = render(ui, options)
+  document.querySelector('details')?.setAttribute('open', '')
+  return result
+}
 import { MissionChecklist } from './MissionChecklist'
 
 describe('MissionChecklist', () => {
@@ -168,5 +175,34 @@ describe('MissionChecklist', () => {
     const row = screen.getByRole('button', { name: /gras/ })
     expect(row).toHaveTextContent('<b>gras</b>')
     expect(row.querySelector('b')).toBeNull()
+  })
+})
+
+describe('MissionChecklist, folded (UX pass 07/12, G10)', () => {
+  it('is one line until opened, with the count, and the prompts hidden', () => {
+    render(
+      <MissionChecklist
+        missions={[aGuestMission({ id: 'a', prompt: 'Un selfie' }), aGuestMission({ id: 'b' })]}
+        selected={null}
+        onToggle={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByRole('heading', { name: /Missions\s*\(2\)/ })).toBeVisible()
+    expect(screen.getByText('Un selfie')).not.toBeVisible()
+  })
+
+  it('says on the folded line which prompt the next photo is filed under, and marks the row in a word', () => {
+    render(
+      <MissionChecklist
+        missions={[aGuestMission({ id: 'a', prompt: 'Un selfie' })]}
+        selected="a"
+        onToggle={vi.fn()}
+      />,
+    )
+
+    const summary = document.querySelector('summary') as HTMLElement
+    expect(within(summary).getByText('Un selfie')).toBeVisible()
+    expect(screen.getByText(fr.upload.missionChosen)).toBeInTheDocument()
   })
 })

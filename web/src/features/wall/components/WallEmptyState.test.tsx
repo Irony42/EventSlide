@@ -53,7 +53,13 @@ describe('WallEmptyState', () => {
   it('says where to type the code, for the phone that cannot read the QR (MUR-7)', () => {
     render(<WallEmptyState eventName="Camille & Sacha" join={JOIN} />)
 
-    expect(screen.getByText(fr.wall.typeCodeAt(JOIN.code, 'photos.example.com'))).toBeVisible()
+    expect(screen.getByText(fr.wall.typeCodeAt('photos.example.com'))).toBeVisible()
+  })
+
+  it('prints the code once: the address line points at it and does not repeat it (UX pass 07/12, H21)', () => {
+    const { container } = render(<WallEmptyState eventName="Camille & Sacha" join={JOIN} />)
+
+    expect(container.textContent?.split(JOIN.code)).toHaveLength(2)
   })
 
   it('draws no address when the link carries none it could name', () => {

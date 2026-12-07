@@ -578,6 +578,7 @@ describe('sending a video', () => {
         fakeApi(withMissions(aGuestMission({ id: 'm1', prompt: 'un selfie avec les mariés' }))),
       )
 
+      await userEvent.click(await screen.findByText(fr.upload.missionsTitle))
       expect(
         await screen.findByRole('button', {
           name: /un selfie avec les mariés/,

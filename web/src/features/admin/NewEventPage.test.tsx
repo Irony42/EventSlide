@@ -34,7 +34,7 @@ describe('NewEventPage', () => {
 
     await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Camille & Sacha')
 
-    expect(screen.getByText('/e/camille-sacha')).toBeVisible()
+    expect(screen.getByText(`${window.location.origin}/e/camille-sacha`)).toBeVisible()
   })
 
   /**
@@ -49,7 +49,7 @@ describe('NewEventPage', () => {
 
     await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Camille & Sacha à Lyon')
 
-    expect(screen.getByText('/e/camille-sacha-a-lyon')).toBeVisible()
+    expect(screen.getByText(`${window.location.origin}/e/camille-sacha-a-lyon`)).toBeVisible()
   })
 
   it('previews a hand-written address folded the same way, since that is what is stored', async () => {
@@ -58,7 +58,7 @@ describe('NewEventPage', () => {
     await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Camille & Sacha')
     await userEvent.type(await screen.findByLabelText(fr.admin.slug), 'Fête des Voisins')
 
-    expect(screen.getByText('/e/fete-des-voisins')).toBeVisible()
+    expect(screen.getByText(`${window.location.origin}/e/fete-des-voisins`)).toBeVisible()
   })
 
   it('treats a space in the address box as no address: the preview and the submit follow the name', async () => {
@@ -71,7 +71,7 @@ describe('NewEventPage', () => {
     await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Camille & Sacha')
     await userEvent.type(await screen.findByLabelText(fr.admin.slug), ' ')
 
-    expect(screen.getByText('/e/camille-sacha')).toBeVisible()
+    expect(screen.getByText(`${window.location.origin}/e/camille-sacha`)).toBeVisible()
     expect(screen.queryByText(fr.admin.slugPreviewEmpty)).toBeNull()
 
     await userEvent.click(screen.getByRole('button', { name: fr.admin.create }))
@@ -90,6 +90,40 @@ describe('NewEventPage', () => {
     // empty string would be a validation failure instead of an omission.
     expect(api.createEvent).toHaveBeenCalledWith({ name: 'Camille & Sacha', wallLanguage: 'fr' })
     expect(await screen.findByText(WELCOME_PAGE)).toBeVisible()
+  })
+
+  // Revue UX 07/12, H11: the date of the party is asked (optional) and sent as the printed start.
+  it('sends the day of the party as the printed start when the host gave one', async () => {
+    const api = fakeApi()
+
+    renderPage(api)
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Noces')
+    await userEvent.type(screen.getByLabelText(fr.admin.startsAtLabel), '2026-12-21')
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.create }))
+
+    const sent = vi.mocked(api.createEvent).mock.calls[0]?.[0]
+    expect(new Date(sent?.startsAt ?? '').getFullYear()).toBe(2026)
+    expect(new Date(sent?.startsAt ?? '').getDate()).toBe(21)
+    expect(sent?.startsAt).toMatch(/Z$/)
+  })
+
+  it('sends no printed start when the day is left empty', async () => {
+    const api = fakeApi()
+
+    renderPage(api)
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Noces')
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.create }))
+
+    expect(vi.mocked(api.createEvent).mock.calls[0]?.[0]).not.toHaveProperty('startsAt')
+  })
+
+  it('names the end of the link, not an address, and shows the whole link', async () => {
+    renderPage(fakeApi())
+
+    expect(await screen.findByLabelText(fr.admin.slug)).toBeVisible()
+    expect(fr.admin.slug).not.toMatch(/adresse/i)
+    expect(screen.getByText(fr.admin.slugPreviewLabel)).toBeVisible()
+    expect(fr.admin.slugPreviewLabel).toMatch(/lien/i)
   })
 
   it('sends the chosen address when the host wrote one', async () => {
@@ -271,7 +305,9 @@ describe('NewEventPage: the box’s address policy', () => {
     expect(note).toBeVisible()
     // Outside the live region: each keystroke re-announces the address, not this sentence too.
     expect(note.closest('[aria-live]')).toBeNull()
-    expect(screen.getByText(/^\/e\/camille-sacha-/)).toHaveTextContent('/e/camille-sacha-······')
+    expect(
+      screen.getByText(new RegExp(`^${window.location.origin}/e/camille-sacha-`)),
+    ).toHaveTextContent(`${window.location.origin}/e/camille-sacha-······`)
   })
 
   it('says nothing about a random ending while there is no address yet', async () => {
@@ -291,7 +327,7 @@ describe('NewEventPage: the box’s address policy', () => {
     await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Camille & Sacha')
     await userEvent.type(await screen.findByLabelText(fr.admin.slug), 'Noces d’Or')
 
-    expect(screen.getByText('/e/noces-d-or')).toBeVisible()
+    expect(screen.getByText(`${window.location.origin}/e/noces-d-or`)).toBeVisible()
     expect(screen.queryByText(fr.admin.slugRandomSuffixNote)).toBeNull()
   })
 })
