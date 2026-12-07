@@ -92,7 +92,7 @@ describe('GuestListPanel', () => {
     const api = fakeApi({
       listGuests: vi.fn(async () => ({
         items: [aGuest(), aGuest({ id: 'guest-2' }), aGuest({ id: 'guest-3' })],
-        activeCount: 0,
+        activeCount: 2,
       })),
     })
 
@@ -100,6 +100,18 @@ describe('GuestListPanel', () => {
 
     expect(await screen.findByText(fr.admin.guests(3))).toBeVisible()
     expect(screen.queryByText(fr.admin.guests(0))).toBeNull()
+    // Over, nobody is "here now" however recent the last visit.
+    expect(screen.queryByText(/ici en ce moment/)).toBeNull()
+  })
+
+  it('says nothing about "here now" when nobody is', async () => {
+    const api = fakeApi({
+      listGuests: vi.fn(async () => ({ items: [aGuest()], activeCount: 0 })),
+    })
+
+    renderPanel(api)
+
+    expect(await screen.findByText(fr.admin.guests(1))).toBeVisible()
   })
 
   it('adds who is here now while the evening is live', async () => {
