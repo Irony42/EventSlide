@@ -12,7 +12,13 @@ import {
 } from '../../testing/renderWithProviders'
 import type { Api } from '../../lib/api/client'
 import type { PrivacyNoticeState } from '../../lib/api/dto'
-import { SLUG, havingJoined, renderUpload, withPhotos } from './testing/guestUploadHarness'
+import {
+  SLUG,
+  havingJoined,
+  openNoticeDetail,
+  renderUpload,
+  withPhotos,
+} from './testing/guestUploadHarness'
 
 describe('the privacy notice', () => {
   beforeEach(() => {
@@ -39,6 +45,30 @@ describe('the privacy notice', () => {
     expect(screen.queryByRole('button', { name: fr.upload.send })).toBeNull()
   })
 
+  it('shows the gist and the button at once, and keeps the four answers folded until asked (UX pass 07/12, G1)', async () => {
+    havingJoined({}, unread)
+    renderUpload(answering(unread))
+
+    const region = within(screen.getByRole('region', { name: fr.upload.noticeTitle }))
+    expect(region.getByText(fr.upload.noticeSummary)).toBeVisible()
+    expect(region.getByRole('button', { name: fr.upload.noticeAcknowledge })).toBeVisible()
+    expect(region.getByText(fr.upload.noticeMetadataStripped)).not.toBeVisible()
+
+    await openNoticeDetail()
+
+    expect(region.getByText(fr.upload.noticeMetadataStripped)).toBeVisible()
+    // The button is still reachable after the detail, never replaced by it.
+    expect(region.getByRole('button', { name: fr.upload.noticeAcknowledge })).toBeVisible()
+  })
+
+  it('opens the four answers at once when the notice is back because a setting changed', async () => {
+    havingJoined({}, unread)
+    renderUpload(answering(aPrivacyNoticeState({ acknowledgement: 'outdated' })))
+
+    const region = within(await screen.findByRole('region', { name: fr.upload.noticeChangedTitle }))
+    expect(region.getByText(fr.upload.noticeMetadataStripped)).toBeVisible()
+  })
+
   it('keeps everything else on the page for a guest who only came to look', async () => {
     havingJoined({}, unread)
     renderUpload(answering(unread))
@@ -55,11 +85,12 @@ describe('the privacy notice', () => {
     expect(screen.queryByText(fr.upload.queueEmpty)).toBeNull()
   })
 
-  it('answers the four questions, from what the server said about this event', () => {
+  it('answers the four questions, from what the server said about this event', async () => {
     const notice = aPrivacyNotice({ retentionDays: 30, selfRemovalSeconds: 900 })
     const state = aPrivacyNoticeState({ notice, acknowledgement: 'none' })
     havingJoined({}, state)
     renderUpload(answering(state))
+    await openNoticeDetail()
 
     const region = within(screen.getByRole('region', { name: fr.upload.noticeTitle }))
     expect(region.getByText(fr.upload.noticeMetadataStripped)).toBeVisible()
@@ -73,36 +104,39 @@ describe('the privacy notice', () => {
     expect(region.getByText(fr.upload.noticeRemovalOtherwise)).toBeVisible()
   })
 
-  it('says plainly when nothing deletes the album on its own', () => {
+  it('says plainly when nothing deletes the album on its own', async () => {
     const state = aPrivacyNoticeState({
       notice: aPrivacyNotice({ retentionDays: null }),
       acknowledgement: 'none',
     })
     havingJoined({}, state)
     renderUpload(answering(state))
+    await openNoticeDetail()
 
     expect(screen.getByText(fr.upload.noticeRetentionNone)).toBeVisible()
   })
 
-  it('promises no self-deletion when the server says a guest cannot take a photo back', () => {
+  it('promises no self-deletion when the server says a guest cannot take a photo back', async () => {
     const state = aPrivacyNoticeState({
       notice: aPrivacyNotice({ selfRemovalSeconds: null }),
       acknowledgement: 'none',
     })
     havingJoined({}, state)
     renderUpload(answering(state))
+    await openNoticeDetail()
 
     expect(screen.getByText(fr.upload.noticeRemovalAskHost)).toBeVisible()
     expect(screen.queryByText(fr.upload.noticeRemovalMinutes(15))).toBeNull()
   })
 
-  it('says a photo goes straight to the screen when the event publishes on arrival, and the header agrees', () => {
+  it('says a photo goes straight to the screen when the event publishes on arrival, and the header agrees', async () => {
     const state = aPrivacyNoticeState({
       notice: aPrivacyNotice({ publication: 'immediate' }),
       acknowledgement: 'none',
     })
     havingJoined({}, state)
     renderUpload(answering(state))
+    await openNoticeDetail()
 
     expect(screen.getByText(fr.upload.noticePublication.immediate)).toBeVisible()
     expect(screen.getByText(fr.upload.introImmediate)).toBeVisible()
@@ -110,7 +144,7 @@ describe('the privacy notice', () => {
     expect(screen.queryByText(fr.upload.intro)).toBeNull()
   })
 
-  it('tells a guest of a disposable-camera evening that photos wait for the reveal, how many shots they have and what the film look is', () => {
+  it('tells a guest of a disposable-camera evening that photos wait for the reveal, how many shots they have and what the film look is', async () => {
     const state = aPrivacyNoticeState({
       notice: aPrivacyNotice({
         publication: 'immediate',
@@ -122,6 +156,7 @@ describe('the privacy notice', () => {
     })
     havingJoined({}, state)
     renderUpload(answering(state))
+    await openNoticeDetail()
 
     const region = within(screen.getByRole('region', { name: fr.upload.noticeTitle }))
     expect(region.getByText(fr.reveal.noticeHeld.immediate)).toBeVisible()
@@ -195,6 +230,8 @@ describe('the privacy notice', () => {
 
     await userEvent.click(screen.getByRole('button', { name: fr.upload.noticeAcknowledge }))
 
+    await waitFor(() => expect(privacyNotice).toHaveBeenCalledTimes(2))
+    await openNoticeDetail()
     expect(await screen.findByText(fr.upload.noticeRetentionDays(7))).toBeVisible()
     expect(screen.queryByLabelText(fr.upload.addPhotosOrClips)).toBeNull()
   })

@@ -329,3 +329,23 @@
 .wall[data-wall-missions='column'][data-wall-chrome~='corner'][data-wall-join-corner$='start'] {
   --wall-mission-width: max(var(--wall-mission-column), var(--wall-join-width));
 }
+
+/**
+ * A photograph on a portrait screen (UX pass 07/12, H16).
+ *
+ * A landscape or square photograph fitted to the width of a 1080x1920 screen leaves most of the height
+ * a flat ground. Cropping it would cut the guests off, so the spotlight lights the letterbox with the
+ * photograph's own blur instead (the ambient layer `SlideLayer` already draws, off at the root since the
+ * ambiances paint a photographed ground). Only where that ground is plain and dark: the root look and the
+ * host's own dark ambiance. A named ambiance, a venue photograph or a light ground keep their own ground,
+ * and the blur is dropped on a machine that has shed its effects (`cut`), like the rest of the wall's
+ * paint. Landscape screens are untouched, and so is every visual baseline.
+ */
+@media (orientation: portrait) {
+  .wall[data-wall-layout='spotlight']:not([data-venue-ground]):not([data-wall-budget='cut']):is(
+      :not([data-event-ambiance]),
+      [data-event-ambiance='custom'][data-ambiance-ground='dark']
+    ) {
+    --wall-ambient: block;
+  }
+}

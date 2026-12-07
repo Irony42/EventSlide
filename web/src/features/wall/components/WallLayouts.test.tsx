@@ -746,12 +746,9 @@ describe('the filmstrip layout', () => {
 /**
  * A grid that composes itself over the evening.
  *
- * The reward is watching it fill, so this is the one layout that deliberately shows less
- * than it could at the start of the night. How full it is comes from the count of slides
- * this screen has shown — a per-screen number that resets on a reload — and which photo
- * sits where comes from the playlist position, so two screens on the same index compose
- * the same grid. Two screens that have been running for different lengths of time do
- * not, and that is a property of the fill, not a bug in the derivation.
+ * It is full from the first frame (UX pass 07/12, H17): every photo the wall holds, up to
+ * twelve cells. Which photo sits where comes from the playlist position, so two screens on
+ * the same index compose the same grid.
  */
 describe('the collage layout', () => {
   afterEach(() => {
@@ -768,19 +765,14 @@ describe('the collage layout', () => {
     // cell's resting state, so `base.css` collapsing it to a single frame lands exactly
     // where the animation would have. What must not depend on motion is the content, and
     // that is what this asserts — the grid is the same grid either way.
-    expect(photoIdsOnScreen()).toEqual(['photo-0', 'photo-1', 'photo-2', 'photo-3'])
+    expect(screen.getAllByTestId('wall-slide')).toHaveLength(12)
   })
 
-  it('starts on a single photo, so there is something for the room to watch fill', () => {
+  it('is full on its first frame, not one photo on a mostly empty screen (H17)', () => {
     renderWall('collage', somePhotos(20))
 
-    expect(photoIdsOnScreen()).toEqual(['photo-0'])
-  })
-
-  it('gains a cell for every slide the wall has shown', () => {
-    renderWall('collage', somePhotos(20), { index: 3, generation: 3 })
-
-    expect(photoIdsOnScreen()).toEqual(['photo-0', 'photo-1', 'photo-2', 'photo-3'])
+    expect(screen.getAllByTestId('wall-slide')).toHaveLength(12)
+    expect(photoIdsOnScreen()).toEqual(Array.from({ length: 12 }, (_, slot) => `photo-${slot}`))
   })
 
   it('stops growing at twelve cells however long the evening runs', () => {

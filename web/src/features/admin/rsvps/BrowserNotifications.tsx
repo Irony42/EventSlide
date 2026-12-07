@@ -17,7 +17,7 @@ import styles from './RsvpsPage.module.css'
 /**
  * "Notification du navigateur" (spec 30, lot 4): the host's checkbox on the Réponses page.
  *
- * - **Not there at all** while the box has no push key (`404 push.disabled`) or cannot be asked.
+ * - **Not there at all** while the box has no push key (a `null` key) or cannot be asked.
  * - The permission is asked **only when the box is ticked**, never on load; a denial is said, with
  *   where to change it, and the box stays off.
  * - On an iPhone the notification exists only for an app added to the home screen: the page says so
@@ -39,10 +39,11 @@ export function BrowserNotifications({
   const [working, setWorking] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
 
-  // The box's key, read once: an answer (not `push.disabled`, not a failure) is what offers the checkbox,
+  // The box's key, read once: a key (not `null`, not a failure) is what offers the checkbox,
   // and what a subscription made earlier is compared with (the operator may have rotated the pair).
   const loadKey = useCallback((signal: AbortSignal) => api.pushKey(signal), [api])
-  const publicKey = useLoader(loadKey).data?.publicKey
+  // `null`: the box has no keys, push is off and the checkbox is not offered.
+  const publicKey = useLoader(loadKey).data?.publicKey ?? undefined
   const offered = publicKey !== undefined
   const read = useCallback(
     () => readPushState(slug, env, publicKey).then(setState),

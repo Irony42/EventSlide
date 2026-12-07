@@ -686,12 +686,26 @@ describe('EventPage', () => {
 
     renderPage(api, '/share')
 
-    expect(await screen.findByText(fr.eventMenu.notHere)).toBeVisible()
+    expect(await screen.findByText(fr.eventMenu.ownerOnly)).toBeVisible()
+    expect(screen.queryByText(fr.eventMenu.notHere)).toBeNull()
     expect(screen.getByRole('link', { name: fr.eventMenu.backHome })).toHaveAttribute(
       'href',
       '/admin/events/camille-et-sacha',
     )
     expect(api.shareLink).not.toHaveBeenCalled()
+  })
+
+  it('still says a page does not exist when not even an owner would have it', async () => {
+    const api = fakeApi({
+      getEvent: vi.fn(async () =>
+        anEventDto({ role: 'moderator', settings: eventSettings({ allowGuestbook: false }) }),
+      ),
+    })
+
+    renderPage(api, '/guestbook')
+
+    expect(await screen.findByText(fr.eventMenu.notHere)).toBeVisible()
+    expect(screen.queryByText(fr.eventMenu.ownerOnly)).toBeNull()
   })
 
   it('offers a moderator no settings tile, and an owner one', async () => {

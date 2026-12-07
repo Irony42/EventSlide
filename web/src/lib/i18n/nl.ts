@@ -49,17 +49,23 @@ export const nl: UiText = {
       'Foto’s en spraakberichten die op deze telefoon nog op verzending wachten, worden verwijderd. Om al verstuurde foto’s te beheren of te verwijderen, moet je opnieuw deelnemen aan het feest. Ze blijven op het scherm.',
     leaveConfirm: 'Feest verlaten',
     leaveCancel: 'Blijven',
+    /* Draft event (UX pass G8b): a right code on an event that has not opened. */
+    notOpenYetTitle: 'Dit feest is nog niet geopend',
+    notOpenYetOpensAt: (when: string) => `Geplande opening: ${when}.`,
+    notOpenYetLater: 'Je code klopt. Kom wat later terug of vraag het aan de organisator.',
+    tryAgain: 'Opnieuw proberen',
+    otherCode: 'Andere code invoeren',
     organiserLink: 'Organisatorruimte',
   },
 
   upload: {
     intro: 'Voeg je foto’s toe. Ze verschijnen op het scherm na goedkeuring.',
-    addPhotos: 'Foto’s toevoegen',
+    addPhotos: 'Kies uit je foto’s',
     takePhoto: 'Foto maken',
     captionPlaceholder: 'Een paar woorden bij je foto’s? Ze verschijnen erbij op het scherm.',
     captionPlaceholderClip: 'Een paar woorden bij je video? Ze verschijnen erbij op het scherm.',
-    takePhotoOrClip: 'Foto of video',
-    addPhotosOrClips: 'Foto’s of video’s toevoegen',
+    takePhotoOrClip: 'Maak een foto of video',
+    addPhotosOrClips: 'Kies uit je foto’s en video’s',
     clipLimitLine: (seconds: number) =>
       `Video: maximaal ${t.number(seconds)}\u00a0s, getoond zonder geluid.`,
     sendWithClip: (count: number) =>
@@ -68,6 +74,11 @@ export const nl: UiText = {
         other: `${t.number(count)} foto’s en de video versturen`,
       }),
     pickOneClipOnly: 'Eén video tegelijk: alleen de eerste is bewaard.',
+    pickRefused: (name: string, withClips: boolean) =>
+      withClips
+        ? `“${name}” is geen foto of video en is overgeslagen.`
+        : `“${name}” is geen foto en is overgeslagen.`,
+    pickHeavy: (name: string) => `“${name}” is erg groot: het voorbereiden kan even duren.`,
     pickClipStillSending: 'Er is al een video onderweg: kies de volgende zodra die is aangekomen.',
     captionLabel: 'Bijschrift',
     captionHint: (max: number) => `Maximaal ${t.number(max)} tekens.`,
@@ -174,6 +185,7 @@ export const nl: UiText = {
     missionsTitle: 'Opdrachten',
     missionsHint: 'Tik op een opdracht en verstuur dan je foto.',
     missionDone: 'Gedaan',
+    missionChosen: 'Gekozen',
     missionDoneByRoom: 'Al gefotografeerd',
     missionFor: (prompt: string) => `Deze foto’s tellen mee voor “${prompt}”.`,
 
@@ -208,6 +220,16 @@ export const nl: UiText = {
       }),
     endedThanksNone: 'Bedankt dat je erbij was!',
     endedAlbum: 'De organisatoren delen het album.',
+    endedPending: (count: number) =>
+      t.count(count, {
+        one: 'Eén foto wacht nog op goedkeuring van de organisator.',
+        other: `${t.number(count)} foto’s wachten nog op goedkeuring van de organisator.`,
+      }),
+    queueClosed: (count: number) =>
+      t.count(count, {
+        one: 'Het feest is voorbij: deze foto is niet verstuurd.',
+        other: 'Het feest is voorbij: deze foto’s zijn niet verstuurd.',
+      }),
 
     installTitle: 'Houd het feest binnen handbereik',
     installHint:
@@ -271,6 +293,9 @@ export const nl: UiText = {
     noticeChangedHint:
       'De organisator heeft een instelling aangepast sinds je dit voor het laatst las.',
     noticeAcknowledge: 'Begrepen',
+    noticeSummary:
+      'Kort gezegd: de details zeggen wie ziet wat je verstuurt, hoe lang het bewaard blijft en hoe je het laat verwijderen.',
+    noticeReadDetail: 'Lees de details',
     noticeWhatHappens: 'Wat er met je foto’s gebeurt',
     noticeWhoSees: 'Wie je foto’s ziet',
     noticeHowLong: 'Hoe lang ze bewaard blijven',
@@ -737,7 +762,7 @@ export const nl: UiText = {
     firstPhotoOf: (name: string) => `Eerste foto van ${name}`,
 
     sendPrompt: 'Stuur je foto’s naar het scherm',
-    typeCodeAt: (code: string, host: string) => `of typ ${code} op ${host}`,
+    typeCodeAt: (host: string) => `of typ de code op ${host}`,
     invitePrompt: {
       tile: 'Jouw foto hier',
       cell: 'De volgende is van jou',
@@ -817,6 +842,8 @@ export const nl: UiText = {
     guestbookAnonymous: 'Een gast',
 
     missionsTitle: 'Opdrachten',
+    /* UX pass 07/12, H18: under the panel's title, what to do to take part. */
+    missionsHowTo: 'Stuur de foto vanaf je telefoon',
     missionDone: 'Gedaan',
     missionGuests: (count: number) =>
       t.count(count, {
@@ -835,7 +862,7 @@ export const nl: UiText = {
     newEvent: 'Nieuw evenement',
     eventName: 'Naam van het evenement',
     eventNameHint: 'Zichtbaar voor je gasten, bijvoorbeeld “Camille & Sacha”.',
-    slug: 'Adres',
+    slug: 'Einde van de link',
     joinCode: 'Feestcode',
     rotateJoinCode: 'Code wijzigen',
     rotateJoinCodeHint:
@@ -856,6 +883,8 @@ export const nl: UiText = {
       t.count(count, { one: `${t.number(count)} foto`, other: `${t.number(count)} foto’s` }),
     guests: (count: number) =>
       t.count(count, { one: `${t.number(count)} gast`, other: `${t.number(count)} gasten` }),
+    /** Beside the total, while the evening is live: how many were seen in the last five minutes. */
+    guestsHereNow: (count: number) => `waarvan ${t.number(count)} nu aanwezig`,
     stats: {
       title: 'Statistieken van het feest',
       tile: 'Statistieken',
@@ -1061,10 +1090,13 @@ export const nl: UiText = {
 
     welcome: {
       title: (name: string) => `“${name}” is aangemaakt`,
-      lead: 'Nog één ding, als je het bij de hand hebt: je logo. Het verschijnt op de pagina van je gasten, op het scherm in de zaal, op de uitnodiging en op de afgedrukte QR.',
+      lead: 'Niets is verplicht: je kunt alles aanvullen vanaf de pagina van het feest.',
+      dateTitle: 'Datum van het feest',
+      dateHint:
+        'Ze bepaalt wanneer de uitnodigingen de deur uit gaan en wanneer het feest begint en eindigt.',
+      dateLink: 'Datum kiezen',
       later: 'Later',
       continue: 'Doorgaan',
-      findLater: 'Je vindt het terug bij Uiterlijk.',
     },
     appearance: {
       title: 'Uiterlijk',
@@ -1160,10 +1192,15 @@ export const nl: UiText = {
     eventsEmpty: 'Nog geen evenementen.',
     create: 'Evenement aanmaken',
     slugHint: 'Optioneel. Laat leeg om het uit de naam af te leiden.',
-    slugPreviewLabel: 'Adres voor je gasten',
-    slugPreviewEmpty: 'Voer een naam in om het adres te zien.',
+    slugPreviewLabel: 'Link van het feest',
+    slugPreviewEmpty: 'Voer een naam in om de link te zien.',
+    startsAtLabel: 'Datum van het feest',
+    startsAtHint:
+      'Optioneel. Je gasten zien haar op de pagina van het feest. De automatische opening stel je daarna in bij de instellingen.',
+    templateModerationManual: 'Foto’s goedgekeurd vóór het scherm',
+    templateModerationAuto: 'Foto’s direct op het scherm',
     slugRandomSuffixNote:
-      'Zes willekeurig gekozen tekens sluiten het adres af, zodat het niet te raden is.',
+      'Zes willekeurig gekozen tekens sluiten de link af, zodat hij niet te raden is.',
     joinLink: 'Link voor je gasten',
     printQr: 'QR-code printen',
     qrScanPrompt: 'Scan om je foto’s te versturen.',
@@ -1430,6 +1467,9 @@ export const nl: UiText = {
     downloadHint: 'Het hele album, in één ZIP-bestand',
     shareHint: 'Een link voor wie er niet bij was',
     accessTitle: 'Meedoen aan het feest',
+    qrDraftNotice: 'Deze link en QR-code werken pas zodra het feest voor gasten is geopend.',
+    qrDraftNoticeOn: (dateTime: string) =>
+      `Deze link en QR-code werken pas zodra het feest voor gasten opent, gepland op ${dateTime}.`,
     copyJoinLink: 'Link kopiëren',
     joinLinkCopied: 'Link gekopieerd.',
     joinLinkCopyFailed: 'De link kon niet worden gekopieerd: selecteer hem met de hand.',
@@ -4600,6 +4640,8 @@ export const nl: UiText = {
     },
     newTab: 'opent een nieuw tabblad',
     notHere: 'Deze pagina bestaat niet voor dit feest.',
+    /** A page only the organiser has, reached by a moderator at its address: a matter of right, not of existence. */
+    ownerOnly: 'Deze pagina is alleen voor de organisator van het feest.',
     backHome: 'Terug naar het begin van het feest',
     albumTitle: 'Het album',
     albumIntro: 'Alle goedgekeurde foto’s en video’s, in één ZIP-bestand.',

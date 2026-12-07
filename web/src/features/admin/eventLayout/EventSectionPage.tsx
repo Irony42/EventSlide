@@ -100,12 +100,15 @@ export function EventSectionPage({ section }: { readonly section: PanelSection }
   const context = useEventPage()
   const { event } = context
 
-  if (!offersSection(sectionFactsOf(event), section)) {
+  const facts = sectionFactsOf(event)
+  if (!offersSection(facts, section)) {
+    // Withheld for the role, or absent for the event? An owner would have it: it is a question of right.
+    const ownerOnly = offersSection({ ...facts, role: 'owner' }, section)
     return (
       <div className={styles['page']}>
         <h1 className={styles['missingTitle']}>{t.eventMenu.sections[section]}</h1>
         <Notice tone="neutral" role="status" variant="boxed">
-          {t.eventMenu.notHere}
+          {ownerOnly ? t.eventMenu.ownerOnly : t.eventMenu.notHere}
         </Notice>
         <Link to={eventBase(event.slug)}>{t.eventMenu.backHome}</Link>
       </div>

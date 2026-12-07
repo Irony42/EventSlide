@@ -32,7 +32,18 @@
 .title {
   font-size: var(--text-xl);
   line-height: var(--leading-tight);
-  color: var(--text-secondary);
+  /* Primary ink: the title was the dim grey of a secondary line, unreadable from the back of the room
+     (UX pass 07/12, H18). */
+  color: var(--text-primary);
+}
+
+/* What to do to take part: a short line under the title, in the ink of the prompts. */
+.howTo {
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: var(--leading-snug);
+  font-weight: 600;
+  color: var(--text-primary);
 }
 
 /* No indent: `list-style: none` hides the bullet, not the browser's 40 px of padding, which pushed the
@@ -57,21 +68,20 @@
   grid-template-columns: auto 1fr auto;
   align-items: baseline;
   gap: var(--space-2);
+  /* One step under the title: a larger size breaks "Photographiez" in the 1280 column. The legibility comes
+     from the ink and the weight, not the size alone (UX pass 07/12, H18). */
   font-size: var(--text-lg);
+  font-weight: 600;
   line-height: var(--leading-snug);
   /**
-   * `--text-secondary`, never `--text-muted`.
+   * Primary ink for every prompt (UX pass 07/12, H18: the grey was unreadable at three metres); an answered
+   * row is told apart by its tick, the accent and its answer, not by the dimmer ink. Never `--text-muted`.
    *
    * §8 of the design system holds everything on the wall to 7:1 at any size, and
    * `tokens.contrast.test.ts` sweeps the ink of every wall stylesheet against three
    * grounds to enforce it. `--text-muted` measures 5.77 on `--surface-base` — legible on
-   * a laptop, not from ten metres — so an unanswered prompt is the dimmer of the two inks
-   * that do clear the bar rather than the one that reads as dim.
+   * a laptop, not from ten metres.
    */
-  color: var(--text-secondary);
-}
-
-.row[data-mission-answered='true'] {
   color: var(--text-primary);
 }
 

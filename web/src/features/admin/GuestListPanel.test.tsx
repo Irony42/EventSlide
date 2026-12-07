@@ -88,6 +88,47 @@ describe('GuestListPanel', () => {
     expect(screen.getAllByText(/Dernière activité/)).toHaveLength(2)
   })
 
+  it('counts the whole list in the heading, not only who was seen in the last minutes', async () => {
+    const api = fakeApi({
+      listGuests: vi.fn(async () => ({
+        items: [aGuest(), aGuest({ id: 'guest-2' }), aGuest({ id: 'guest-3' })],
+        activeCount: 2,
+      })),
+    })
+
+    renderPanel(api, false)
+
+    expect(await screen.findByText(fr.admin.guests(3))).toBeVisible()
+    expect(screen.queryByText(fr.admin.guests(0))).toBeNull()
+    // Over, nobody is "here now" however recent the last visit.
+    expect(screen.queryByText(/ici en ce moment/)).toBeNull()
+  })
+
+  it('says nothing about "here now" when nobody is', async () => {
+    const api = fakeApi({
+      listGuests: vi.fn(async () => ({ items: [aGuest()], activeCount: 0 })),
+    })
+
+    renderPanel(api)
+
+    expect(await screen.findByText(fr.admin.guests(1))).toBeVisible()
+  })
+
+  it('adds who is here now while the evening is live', async () => {
+    const api = fakeApi({
+      listGuests: vi.fn(async () => ({
+        items: [aGuest(), aGuest({ id: 'guest-2' })],
+        activeCount: 1,
+      })),
+    })
+
+    renderPanel(api)
+
+    expect(
+      await screen.findByText(fr.admin.guests(2) + ', ' + fr.admin.guestsHereNow(1)),
+    ).toBeVisible()
+  })
+
   it('asks before removing a guest, and says what it does to their photos', async () => {
     const api = fakeApi({
       listGuests: vi.fn(async () => ({ items: [aGuest()], activeCount: 1 })),

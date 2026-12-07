@@ -407,7 +407,7 @@ export const buildSiteHarness = (options: SiteHarnessOptions = {}): SiteHarness 
       approveInvitation: makeApproveInvitation({ users, clients, tokens, audit, clock }),
       // What the client's own space reads (G2-16), so a case can say what the owner sees of an act.
       getClientLimits: makeGetClientLimits({ clients, photos }),
-      // Web Push off (no VAPID keys): the key is `404 push.disabled` for every signed-in caller alike.
+      // Web Push off (no VAPID keys): the key is `null` for every signed-in caller alike.
       getPushKey: makeGetPushKey(null),
       unsubscribePushEverywhere: makeUnsubscribePushEverywhere({
         subscriptions: new FakePushSubscriptionRepository(),

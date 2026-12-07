@@ -75,6 +75,7 @@ export function WallMissions({ missions, stacked = false }: WallMissionsProps) {
           </span>
         ) : null}
       </h2>
+      <p className={styles['howTo']}>{text.wall.missionsHowTo}</p>
       <ul className={styles['list']}>
         {shown.map((mission) => (
           <li

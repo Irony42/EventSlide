@@ -54,19 +54,25 @@ export const en: UiText = {
       'Photos and voice messages still waiting to be sent from this phone will be removed. To manage or delete the photos you already sent, you will have to join the event again. They stay on the screen.',
     leaveConfirm: 'Leave the event',
     leaveCancel: 'Stay',
+    /* Draft event (UX pass G8b): a right code on an event that has not opened. */
+    notOpenYetTitle: 'This event is not open yet',
+    notOpenYetOpensAt: (when: string) => `Opening planned: ${when}.`,
+    notOpenYetLater: 'Your code is right. Come back a little later, or ask the organiser.',
+    tryAgain: 'Try again',
+    otherCode: 'Enter another code',
     organiserLink: 'Organiser area',
   },
 
   upload: {
     intro: 'Add your photos. They will appear on the screen once they are approved.',
-    addPhotos: 'Add photos',
+    addPhotos: 'Choose from your photos',
     takePhoto: 'Take a photo',
     captionPlaceholder:
       'A few words to go with your photos? They will show with them on the screen.',
     captionPlaceholderClip:
       'A few words to go with your video? They will show with it on the screen.',
-    takePhotoOrClip: 'Photo or video',
-    addPhotosOrClips: 'Add photos or videos',
+    takePhotoOrClip: 'Take a photo or video',
+    addPhotosOrClips: 'Choose from your photos and videos',
     clipLimitLine: (seconds: number) =>
       `Video: ${t.number(seconds)}\u00a0s maximum, shown without sound.`,
     sendWithClip: (count: number) =>
@@ -75,6 +81,11 @@ export const en: UiText = {
         other: `Send the ${t.number(count)} photos and the video`,
       }),
     pickOneClipOnly: 'One video at a time: only the first one was kept.',
+    pickRefused: (name: string, withClips: boolean) =>
+      withClips
+        ? `“${name}” is not a photo or a video, so it was left out.`
+        : `“${name}” is not a photo, so it was left out.`,
+    pickHeavy: (name: string) => `“${name}” is very large: preparing it may take a moment.`,
     pickClipStillSending: 'A video is already on its way: choose the next one once it has arrived.',
     captionLabel: 'Caption',
     captionHint: (max: number) => `${t.number(max)} characters maximum.`,
@@ -179,6 +190,7 @@ export const en: UiText = {
     missionsTitle: 'Missions',
     missionsHint: 'Tap a mission, then send your photo.',
     missionDone: 'Done',
+    missionChosen: 'Chosen',
     missionDoneByRoom: 'Already photographed',
     missionFor: (prompt: string) => `These photos will count towards “${prompt}”.`,
 
@@ -213,6 +225,16 @@ export const en: UiText = {
       }),
     endedThanksNone: 'Thank you for being with us!',
     endedAlbum: 'The organisers will share the album.',
+    endedPending: (count: number) =>
+      t.count(count, {
+        one: 'One photo is still waiting for the organiser to approve it.',
+        other: `${t.number(count)} photos are still waiting for the organiser to approve them.`,
+      }),
+    queueClosed: (count: number) =>
+      t.count(count, {
+        one: 'The evening is over: this photo was not sent.',
+        other: 'The evening is over: these photos were not sent.',
+      }),
 
     installTitle: 'Keep the event within reach',
     installHint:
@@ -278,6 +300,9 @@ export const en: UiText = {
     noticeChangedTitle: 'This information has changed',
     noticeChangedHint: 'The organiser has changed a setting since you last read this.',
     noticeAcknowledge: 'I understand',
+    noticeSummary:
+      'In short: the details say who sees what you send, how long it is kept and how to have it removed.',
+    noticeReadDetail: 'Read the details',
     noticeWhatHappens: 'What happens to your photos',
     noticeWhoSees: 'Who sees your photos',
     noticeHowLong: 'How long they are kept',
@@ -1214,8 +1239,8 @@ export const en: UiText = {
     /* ---- Before and after the evening (UX review 30/10, MUR-2 to MUR-9). Keep additions inside this block. ---- */
     // The corner card's title: what to do, in a verb a guest reads from ten metres.
     sendPrompt: 'Send your photos to the screen',
-    // Under the code, for the phone that cannot read the QR. Both holes are interpolated as given.
-    typeCodeAt: (code: string, host: string) => `or type ${code} at ${host}`,
+    // Under the code, for the phone that cannot read the QR. The host is interpolated as given; the code itself is the big line above (UX pass 07/12, H21).
+    typeCodeAt: (host: string) => `or type the code at ${host}`,
     invitePrompt: {
       tile: 'Your photo here',
       cell: 'The next one is yours',
@@ -1300,6 +1325,8 @@ export const en: UiText = {
     guestbookAnonymous: 'A guest',
 
     missionsTitle: 'Missions',
+    /* UX pass 07/12, H18: under the panel's title, what to do to take part. */
+    missionsHowTo: 'Send the photo from your phone',
     missionDone: 'Done',
     missionGuests: (count: number) =>
       t.count(count, {
@@ -1318,7 +1345,7 @@ export const en: UiText = {
     newEvent: 'New event',
     eventName: 'Event name',
     eventNameHint: 'Visible to your guests, for example “Camille & Sacha”.',
-    slug: 'Address',
+    slug: 'End of the link',
     joinCode: 'Event code',
     rotateJoinCode: 'Change the code',
     rotateJoinCodeHint:
@@ -1339,6 +1366,8 @@ export const en: UiText = {
       t.count(count, { one: `${t.number(count)} photo`, other: `${t.number(count)} photos` }),
     guests: (count: number) =>
       t.count(count, { one: `${t.number(count)} guest`, other: `${t.number(count)} guests` }),
+    /** Beside the total, while the evening is live: how many were seen in the last five minutes. */
+    guestsHereNow: (count: number) => `${t.number(count)} here right now`,
     stats: {
       title: 'Statistics for the event',
       tile: 'Statistics',
@@ -1540,10 +1569,12 @@ export const en: UiText = {
     /* ---- The screen that follows the creation of an event: the logo is asked for early. ---- */
     welcome: {
       title: (name: string) => `“${name}” is created`,
-      lead: 'One last thing, if you have it to hand: your logo. It will appear on your guests’ page, the room’s screen, the invitation and the printed QR code.',
+      lead: 'Nothing here is required: you can finish everything from the event page.',
+      dateTitle: 'Date of the event',
+      dateHint: 'It sets when invitations go out, and when the event opens and ends.',
+      dateLink: 'Choose the date',
       later: 'Later',
       continue: 'Continue',
-      findLater: 'You will find it again under Appearance.',
     },
     /* ---- The Apparence page (/appearance): what guests and the room see, with a preview. ---- */
     appearance: {
@@ -1644,9 +1675,14 @@ export const en: UiText = {
     eventsEmpty: 'No events yet.',
     create: 'Create the event',
     slugHint: 'Optional. Leave it empty to derive it from the name.',
-    slugPreviewLabel: 'Address for your guests',
-    slugPreviewEmpty: 'Type a name to see the address.',
-    slugRandomSuffixNote: 'Six random characters end the address, so that nobody can guess it.',
+    slugPreviewLabel: 'Link of the event',
+    slugPreviewEmpty: 'Type a name to see the link.',
+    startsAtLabel: 'Date of the event',
+    startsAtHint:
+      'Optional. Your guests see it on the event page. Automatic opening is set afterwards in the settings.',
+    templateModerationManual: 'Photos approved before the screen',
+    templateModerationAuto: 'Photos straight to the screen',
+    slugRandomSuffixNote: 'Six random characters end the link, so that nobody can guess it.',
     joinLink: 'Link for your guests',
     printQr: 'Print the QR code',
     qrScanPrompt: 'Scan to send your photos.',
@@ -1913,6 +1949,9 @@ export const en: UiText = {
     downloadHint: 'The whole album, as one ZIP file',
     shareHint: 'A link for those who were not there',
     accessTitle: 'To join the evening',
+    qrDraftNotice: 'This link and QR code will only work once the evening is open to guests.',
+    qrDraftNoticeOn: (dateTime: string) =>
+      `This link and QR code will only work once the evening opens to guests, scheduled for ${dateTime}.`,
     copyJoinLink: 'Copy the link',
     joinLinkCopied: 'Link copied.',
     joinLinkCopyFailed: 'The link could not be copied: select it by hand.',
@@ -4634,6 +4673,8 @@ export const en: UiText = {
     },
     newTab: 'opens a new tab',
     notHere: 'This page does not exist for this party.',
+    /** A page only the organiser has, reached by a moderator at its address: a matter of right, not of existence. */
+    ownerOnly: 'This page is for the party’s organiser only.',
     backHome: 'Back to the party’s home',
     albumTitle: 'The album',
     albumIntro: 'Every published photo and video, in one ZIP file.',

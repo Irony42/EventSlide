@@ -1,6 +1,6 @@
 import { forwardRef, type CSSProperties } from 'react'
-import { Icon } from '../../../design-system/components/Icon'
 import { Spinner } from '../../../design-system/components/Spinner'
+import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { CaptionField } from './CaptionField'
 import styles from './CaptionSendRow.module.css'
 
@@ -12,9 +12,11 @@ import styles from './CaptionSendRow.module.css'
  * asks its question in the placeholder; the seal beside it sends whatever is chosen, photos and a
  * video alike, with the caption. A guest who writes nothing presses the seal as before.
  *
- * The seal is a round button with no text inside, so its name is `label`, and the same words are
- * drawn under the row for the eye ("Envoyer les 3 photos"): what is spoken and what is read are one
- * string. The number on the seal is what a press sends, and says nothing a screen reader needs.
+ * The seal carries the word "Envoyer" (no arrow: the word is the affordance, and the room it would take is the caption's) (UX pass 07/12, G10: a bare round arrow with
+ * a number did not read as "send" to a guest at ease with nothing but words). Its accessible name is
+ * `label` ("Envoyer les 3 photos", which contains the visible word), and the same words are drawn
+ * under the row for the eye. The number on the seal is what a press sends, and says nothing a
+ * screen reader needs.
  *
  * Rendered only when the event allows captions; without them the pane keeps its full-width seal
  * button, since a row with nothing to write in would be a round button alone.
@@ -45,6 +47,7 @@ export const CaptionSendRow = forwardRef<HTMLButtonElement, CaptionSendRowProps>
     { caption, onCaptionChange, placeholder, label, count, disabled, loading, progress, onSend },
     ref,
   ) {
+    const t = useTranslations()
     const measured = loading && progress !== undefined
     return (
       <div className={styles['row']}>
@@ -71,7 +74,10 @@ export const CaptionSendRow = forwardRef<HTMLButtonElement, CaptionSendRowProps>
           }
           onClick={onSend}
         >
-          {loading && !(measured && progress > 0) ? <Spinner size="sm" /> : <Icon name="send" />}
+          {loading && !(measured && progress > 0) ? <Spinner size="sm" /> : null}
+          <span className={styles['word']} aria-hidden="true">
+            {t.upload.send}
+          </span>
           {count > 0 && !loading ? (
             <span className={styles['count']} aria-hidden="true">
               {count}

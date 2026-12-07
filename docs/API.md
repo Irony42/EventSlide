@@ -1325,10 +1325,15 @@ upload and, on a phone that slept halfway, the attempt. `maxClipBytes` is
 are deployment configuration, which is why they travel rather than being compiled into
 the client.
 
-**Errors** — `404 event.notFound` for an unknown code, for an event that is `draft`,
-`closed` or `archived`, **and** for a request whose `es_guest` cookie names a guest of
+**Errors** — `404 event.notOpenYet` for a code that names a **draft** (UX pass G8b): the guest
+holding a printed card is told the event has not opened, instead of a red "no such code". The
+body carries `details.opensAt` (ISO 8601) only when the host scheduled an opening that is still
+ahead, and nothing else about the event (no name, no slug). The cost, accepted on purpose: a draft's
+code is confirmed to exist for whoever holds it (codes are 32^6 values behind the per-address
+limiter, so this is not harvestable). `404 event.notFound` for an unknown code, for an event that is
+`closed` or `archived`, for a draft the operator took down or whose client is suspended, **and** for a request whose `es_guest` cookie names a guest of
 this event the host has revoked. All deliberately indistinguishable: a distinguishable
-"not open yet" would let someone enumerate which codes exist, and a distinguishable
+"event is over" would let someone enumerate which codes exist, and a distinguishable
 "you were removed" would make the front door the place that tells an ejected guest so.
 The revoked case sets no cookie and creates no guest — that refusal is what keeps a
 revocation from being undone by re-scanning the QR code on the table (`docs/SECURITY.md`
@@ -1385,8 +1390,8 @@ no-store` on **every** answer, because rotating the join code (§6) or opening t
 what a code names, and a stored refusal would be as stale as a stored name.
 
 **Errors** — `404 event.notFound` for an unknown code and for an event that is `draft`, `closed`
-or `archived`: the answer `POST /api/join` gives, for the reason it gives it (a distinguishable
-"not open yet" would let someone enumerate which codes exist). `400 joinCode.wrongLength`,
+or `archived`: the answer `POST /api/join` gives, except that the join now says `event.notOpenYet`
+for a draft (see there); `GET /api/join/:code`, which no screen of the app calls, stays the strict one. `400 joinCode.wrongLength`,
 `400 joinCode.malformed`, `400 request.invalid` (more than 32 characters), `429 rate.limited` with
 a `Retry-After`. It spends **the same per-address budget as `POST /api/join`** (§1 "Rate limits"):
 looking and joining answer one question, so they get one allowance, and exposing the lookup does
@@ -5383,9 +5388,9 @@ Writes are refused on an archived event (`409 guestInvite.eventArchived`) and fo
 
 ### Browser notifications for the host (spec 30, lot 4): `GET /api/push/key`, `POST` and `DELETE /api/events/:slug/push-subscription`
 
-Web Push, **off unless the box has `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`**: every route below is then `404 push.disabled` (a `DELETE` still answers `204`, so a stale subscription can be cleaned up). The security notes are docs/SECURITY.md §29 and ADR 0017.
+Web Push, **off unless the box has `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`**: every route below except the key is then `404 push.disabled` (a `DELETE` still answers `204`, so a stale subscription can be cleaned up). The security notes are docs/SECURITY.md §29 and ADR 0017.
 
-- **`GET /api/push/key`** (a signed-in account, `no-store`) answers `200 { "publicKey" }`: the 65-byte uncompressed P-256 point in unpadded base64url, the `applicationServerKey` a browser subscribes with. `401` without a session, `404 push.disabled` without keys.
+- **`GET /api/push/key`** (a signed-in account, `no-store`) answers `200 { "publicKey" }`: the 65-byte uncompressed P-256 point in unpadded base64url, the `applicationServerKey` a browser subscribes with. `401` without a session. Without keys it answers `200 { "publicKey": null }` (push is off), not a 404, so a console that asks on every page leaves no failing request behind.
 - **`POST /api/events/:slug/push-subscription`** is **the event's owner's** (`403` for a moderator, `404` for a stranger or another event's owner) and takes what a browser's `PushSubscription.toJSON()` holds, `{ endpoint, keys: { p256dh, auth }, expirationTime? }` (the last is ignored; any other key is `400 request.invalid`). It answers **`204`, no-store, with nothing of the subscription**. Subscribing again with the same browser (same endpoint, event and account) refreshes its keys. `400 push.endpointInvalid` (not an https address of the shape the allowlist reads: no credentials, port or fragment, at most 2048 characters, an ASCII host name), `400 push.endpointNotAllowed` (an IP address, or a host that is not one of `*.push.services.mozilla.com`, `fcm.googleapis.com`, `*.notify.windows.com`, `web.push.apple.com`, or of the operator's `PUSH_ALLOWED_HOSTS`, which replaces them), `400 push.keysInvalid` (`p256dh` is not 65 bytes starting with 0x04, `auth` not 16 bytes, base64url), `409 push.tooMany` (ten browsers per account and event, decided in the write), `409 guestInvite.eventArchived` on an archived event. CSRF like every write.
 - **`DELETE /api/events/:slug/push-subscription`** (`{ endpoint }`, any member of the event) removes **this account's** subscription of that browser and answers `204` **whether there was one or not**: it says nothing of what exists, and works with the feature off or the event archived.
 - **`DELETE /api/push-subscriptions`** (`{ endpoint }`, a signed-in account, CSRF) removes **this account's** subscriptions of that browser **for every event** and answers `204` whether there were any or not. The web console calls it before a sign-out, so that a shared computer stops receiving the account's notifications. Only the session's own rows can be reached.
