@@ -1035,10 +1035,12 @@ export const pt: UiText = {
 
     welcome: {
       title: (name: string) => `“${name}” foi criado`,
-      lead: 'Uma última coisa, se você tiver à mão: seu logo. Ele aparecerá na página dos seus convidados, no telão do salão, no convite e no QR impresso.',
+      lead: 'Nada é obrigatório: você pode completar tudo na página da festa.',
+      dateTitle: 'Data da festa',
+      dateHint: 'Ela define quando saem os convites e quando a festa abre e termina.',
+      dateLink: 'Escolher a data',
       later: 'Mais tarde',
       continue: 'Continuar',
-      findLater: 'Você o encontrará em Aparência.',
     },
     appearance: {
       title: 'Aparência',

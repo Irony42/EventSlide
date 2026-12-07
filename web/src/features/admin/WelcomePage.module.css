@@ -23,8 +23,24 @@
   gap: var(--space-3);
 }
 
-.later {
+.date {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.dateTitle {
+  font-size: var(--text-base);
+}
+
+.dateHint {
   margin: 0;
   font-size: var(--text-sm);
-  color: var(--text-muted);
+  color: var(--text-secondary);
+}
+
+.dateLink {
+  composes: button secondary md from '../../design-system/components/Button.module.css';
+  text-decoration: none;
 }

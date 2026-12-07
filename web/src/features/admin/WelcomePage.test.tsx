@@ -62,7 +62,29 @@ describe('WelcomePage', () => {
       }),
     ).toBeVisible()
     expect(screen.getByText(text(fr.admin.welcome.lead))).toBeVisible()
-    expect(screen.getByText(text(fr.admin.welcome.findLater))).toBeVisible()
+  })
+
+  // Revue UX 07/12, H12: a short "what next", the date first while there is none, nothing said twice.
+  it('offers the date while the event has none, as a link to the schedule, and says nothing of the logo twice', async () => {
+    renderPage(apiFor(aDraft({ startsAt: null, scheduledOpenAt: null })))
+
+    const link = await screen.findByRole('link', { name: fr.admin.welcome.dateLink })
+    expect(link).toHaveAttribute('href', '/admin/events/camille-et-sacha/settings#schedule')
+    expect(
+      screen.getByRole('heading', { level: 2, name: fr.admin.welcome.dateTitle }),
+    ).toBeVisible()
+    // The logo field says where the logo appears; the page adds no second sentence about it.
+    expect(screen.getAllByText(/QR/)).toHaveLength(1)
+  })
+
+  it.each([
+    ['a printed start', { startsAt: '2026-12-21T16:00:00.000Z', scheduledOpenAt: null }],
+    ['an automatic opening', { startsAt: null, scheduledOpenAt: '2026-12-21T16:00:00.000Z' }],
+  ] as const)('does not ask for a date the host already gave (%s)', async (_label, dates) => {
+    renderPage(apiFor(aDraft(dates)))
+
+    expect(await screen.findByRole('button', { name: fr.admin.welcome.later })).toBeVisible()
+    expect(screen.queryByRole('link', { name: fr.admin.welcome.dateLink })).toBeNull()
   })
 
   it('offers « Plus tard » as a secondary button while there is no logo, and leaves for the event', async () => {

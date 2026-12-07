@@ -1502,10 +1502,12 @@ export const fr = {
     /* ---- The screen that follows the creation of an event: the logo is asked for early. ---- */
     welcome: {
       title: (name: string) => `«\u00a0${name}\u00a0» est créé`,
-      lead: 'Une dernière chose, si vous l’avez sous la main\u00a0: votre logo. Il apparaîtra sur la page de vos invités, l’écran de la salle, l’invitation et le QR imprimé.',
+      lead: 'Rien n’est obligatoire : vous pourrez tout compléter depuis la page de la soirée.',
+      dateTitle: 'Date de la soirée',
+      dateHint: 'Elle règle le moment des invitations, de l’ouverture et de la fin de soirée.',
+      dateLink: 'Choisir la date',
       later: 'Plus tard',
       continue: 'Continuer',
-      findLater: 'Vous le retrouverez dans Apparence.',
     },
     /* ---- The Apparence page (/appearance): what guests and the room see, with a preview. ---- */
     appearance: {

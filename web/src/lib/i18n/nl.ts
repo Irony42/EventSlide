@@ -1045,10 +1045,13 @@ export const nl: UiText = {
 
     welcome: {
       title: (name: string) => `“${name}” is aangemaakt`,
-      lead: 'Nog één ding, als je het bij de hand hebt: je logo. Het verschijnt op de pagina van je gasten, op het scherm in de zaal, op de uitnodiging en op de afgedrukte QR.',
+      lead: 'Niets is verplicht: je kunt alles aanvullen vanaf de pagina van het feest.',
+      dateTitle: 'Datum van het feest',
+      dateHint:
+        'Ze bepaalt wanneer de uitnodigingen de deur uit gaan en wanneer het feest begint en eindigt.',
+      dateLink: 'Datum kiezen',
       later: 'Later',
       continue: 'Doorgaan',
-      findLater: 'Je vindt het terug bij Uiterlijk.',
     },
     appearance: {
       title: 'Uiterlijk',

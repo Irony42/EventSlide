@@ -1608,10 +1608,13 @@ export const de: UiText = {
     /* ---- The screen that follows the creation of an event: the logo is asked for early. ---- */
     welcome: {
       title: (name: string) => `„${name}“ ist angelegt`,
-      lead: 'Noch eine Sache, falls Sie es zur Hand haben: Ihr Logo. Es erscheint auf der Seite Ihrer Gäste, auf dem Bildschirm im Saal, auf der Einladung und auf dem gedruckten QR-Code.',
+      lead: 'Nichts ist Pflicht: Sie können alles später auf der Seite der Veranstaltung ergänzen.',
+      dateTitle: 'Datum der Veranstaltung',
+      dateHint:
+        'Es bestimmt, wann Einladungen verschickt werden und wann die Veranstaltung beginnt und endet.',
+      dateLink: 'Datum wählen',
       later: 'Später',
       continue: 'Weiter',
-      findLater: 'Sie finden es später unter „Erscheinungsbild“.',
     },
     /* ---- The Apparence page (/appearance): what guests and the room see, with a preview. ---- */
     appearance: {

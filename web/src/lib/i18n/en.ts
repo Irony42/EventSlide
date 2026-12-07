@@ -1523,10 +1523,12 @@ export const en: UiText = {
     /* ---- The screen that follows the creation of an event: the logo is asked for early. ---- */
     welcome: {
       title: (name: string) => `“${name}” is created`,
-      lead: 'One last thing, if you have it to hand: your logo. It will appear on your guests’ page, the room’s screen, the invitation and the printed QR code.',
+      lead: 'Nothing here is required: you can finish everything from the event page.',
+      dateTitle: 'Date of the event',
+      dateHint: 'It sets when invitations go out, and when the event opens and ends.',
+      dateLink: 'Choose the date',
       later: 'Later',
       continue: 'Continue',
-      findLater: 'You will find it again under Appearance.',
     },
     /* ---- The Apparence page (/appearance): what guests and the room see, with a preview. ---- */
     appearance: {
