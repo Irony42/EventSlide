@@ -468,6 +468,29 @@ describe('ModerationPage', () => {
       expect(api.moderateBulk).not.toHaveBeenCalled()
     })
 
+    it('forgets the refusal once a later decision can be undone', async () => {
+      const api = fakeApi({
+        moderationQueue: vi.fn(async () => queueOf([lea(), sacha()])),
+      })
+      renderConsole(api)
+      const cards = await screen.findAllByTestId('moderation-card')
+
+      await userEvent.click(
+        within(cards[0] as HTMLElement).getByRole('button', {
+          name: fr.moderation.rejectPhoto('Léa'),
+        }),
+      )
+      await screen.findByText(fr.moderation.refused(1))
+      await userEvent.click(
+        await screen.findByRole('button', { name: fr.moderation.publishPhoto('Sacha') }),
+      )
+      await userEvent.keyboard('z')
+      await userEvent.keyboard('z')
+
+      expect(await screen.findByText(fr.moderation.nothingToUndo)).toBeInTheDocument()
+      expect(screen.queryByText(fr.moderation.refusalNotUndoable)).toBeNull()
+    })
+
     it('says where a refused photo went, and goes there on a touch', async () => {
       const api = fakeApi({ moderationQueue: vi.fn(async () => queueOf([lea()])) })
       renderConsole(api)

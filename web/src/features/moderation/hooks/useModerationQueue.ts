@@ -62,6 +62,9 @@ const appliedMessage = (decision: ModerationDecision, count: number, text: UiTex
   return phrase[decision](count)
 }
 
+/** Long enough to read a sentence and press "Voir dans Refusées", short enough not to pile up. */
+const REFUSAL_FINAL_MS = 6_000
+
 interface UndoEntry {
   readonly id: string
   /** What the decision made of it, so a failed undo can roll forward again. */
@@ -438,6 +441,7 @@ export const useModerationQueue = (
         // A refusal is final (see restoringDecision): say that, and where the photo went.
         toast.show(text.moderation.refusalNotUndoable, {
           tone: 'neutral',
+          durationMs: REFUSAL_FINAL_MS,
           action: { label: text.moderation.seeRejected, onAction: () => setFilter('rejected') },
         })
         return
