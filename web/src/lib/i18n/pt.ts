@@ -1381,6 +1381,15 @@ export const pt: UiText = {
     revokeModeratorHint:
       'Ele perderá o acesso a este evento. As decisões que ele já tomou são mantidas.',
     moderatorRevoked: 'O moderador foi removido.',
+    pendingInvitations: 'Convites pendentes',
+    pendingInvitationsHint:
+      'O link de um convite só é mostrado uma vez. Para passá-lo de novo, peça um novo link: ele substitui o anterior.',
+    invitationMailedUntil: (until: string) => `Enviado por e-mail, válido até ${until}`,
+    invitationLinkUntil: (until: string) => `Link para repassar, válido até ${until}`,
+    invitationResend: 'Reenviar',
+    invitationNewLink: 'Novo link',
+    invitationCancel: 'Cancelar o convite',
+    invitationCancelled: 'O convite foi cancelado.',
     roleOwner: 'Anfitrião',
     roleModerator: 'Moderador',
     lastOwnerHint: 'O último anfitrião não pode ser removido.',

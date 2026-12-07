@@ -1245,6 +1245,8 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
     expiresAt: '2026-06-27T21:00:00.000Z',
   })),
   revokeModerator: vi.fn(async () => undefined),
+  listModeratorInvitations: vi.fn(async () => ({ items: [] })),
+  revokeModeratorInvitation: vi.fn(async () => undefined),
 
   listMissions: vi.fn(async () => ({ items: [] })),
   createMission: vi.fn(async (): Promise<MissionDto> => aMission()),

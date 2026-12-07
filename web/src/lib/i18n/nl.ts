@@ -1393,6 +1393,15 @@ export const nl: UiText = {
     revokeModeratorHint:
       'De moderator verliest de toegang tot dit evenement. Eerdere beslissingen blijven bewaard.',
     moderatorRevoked: 'De moderator is verwijderd.',
+    pendingInvitations: 'Openstaande uitnodigingen',
+    pendingInvitationsHint:
+      'De link van een uitnodiging wordt maar één keer getoond. Om hem opnieuw door te geven, vraag je een nieuwe link aan: die vervangt de oude.',
+    invitationMailedUntil: (until: string) => `Per e-mail verstuurd, geldig tot ${until}`,
+    invitationLinkUntil: (until: string) => `Link om door te geven, geldig tot ${until}`,
+    invitationResend: 'Opnieuw versturen',
+    invitationNewLink: 'Nieuwe link',
+    invitationCancel: 'Uitnodiging intrekken',
+    invitationCancelled: 'De uitnodiging is ingetrokken.',
     roleOwner: 'Organisator',
     roleModerator: 'Moderator',
     lastOwnerHint: 'De laatste organisator kan niet worden verwijderd.',

@@ -108,6 +108,16 @@ export const useInviteModerator = (): ActionState<
   )
 }
 
+export const useRevokeModeratorInvitation = (): ActionState<[string, string], void> => {
+  const api = useApi()
+  return useAction(
+    useCallback(
+      (slug: string, invitationId: string) => api.revokeModeratorInvitation(slug, invitationId),
+      [api],
+    ),
+  )
+}
+
 export const useRevokeModerator = (): ActionState<[string, string], void> => {
   const api = useApi()
   return useAction(

@@ -1906,6 +1906,15 @@ export const fr = {
     revokeModeratorHint:
       'Il perdra l’accès à cet évènement. Ses décisions passées sont conservées.',
     moderatorRevoked: 'Le modérateur a été retiré.',
+    pendingInvitations: 'Invitations en attente',
+    pendingInvitationsHint:
+      'Le lien d’une invitation n’est affiché qu’une fois. Pour le transmettre de nouveau, demandez un nouveau lien : il remplace l’ancien.',
+    invitationMailedUntil: (until: string) => `Envoyée par e-mail, valable jusqu’au ${until}`,
+    invitationLinkUntil: (until: string) => `Lien à transmettre, valable jusqu’au ${until}`,
+    invitationResend: 'Renvoyer',
+    invitationNewLink: 'Nouveau lien',
+    invitationCancel: 'Annuler l’invitation',
+    invitationCancelled: 'L’invitation a été annulée.',
     roleOwner: 'Organisateur',
     roleModerator: 'Modérateur',
     lastOwnerHint: 'Le dernier organisateur ne peut pas être retiré.',

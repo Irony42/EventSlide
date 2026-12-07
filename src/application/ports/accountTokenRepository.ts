@@ -4,7 +4,7 @@ import type {
   InvitationTarget,
 } from '../../domain/users/accountToken'
 import type { EmailAddress } from '../../domain/users/emailAddress'
-import type { AccountTokenId, ClientId, UserId } from '../../domain/shared/ids'
+import type { AccountTokenId, ClientId, EventId, UserId } from '../../domain/shared/ids'
 
 /**
  * Account tokens (docs/ROADMAP.md §10.3; free plan G2-08, paid plan P3-09): the stored half
@@ -86,6 +86,23 @@ export interface AccountTokenRepository {
    * secret.
    */
   countLiveClientInvitations(clientId: ClientId, now: Date, except: EmailAddress): Promise<number>
+
+  /**
+   * The invitations into one event that someone could still use: not spent, not revoked, not
+   * expired. Newest first. Only the digest is stored, so this can say that an invitation
+   * exists and for whom, never what its link was.
+   */
+  listOutstandingForEvent(
+    eventId: EventId,
+    now: Date,
+    limit: number,
+  ): Promise<readonly AccountToken[]>
+
+  /**
+   * Withdraws one outstanding invitation of one event, by id. `false` when there is nothing
+   * to withdraw: unknown id, another event's, already spent, revoked or expired.
+   */
+  revokeEventInvitation(id: AccountTokenId, eventId: EventId, now: Date): Promise<boolean>
 
   /**
    * Spends the token: `true` if this call changed it from usable to spent, `false` if it was
