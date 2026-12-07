@@ -1263,7 +1263,7 @@ export const es: UiText = {
     errorHint: 'Se está reintentando. Revise la red del local si la pantalla sigue vacía.',
     notServedTitle: 'Esta pantalla no está disponible',
     notServedHint:
-      'Puede que la dirección sea incorrecta o que la fiesta esté archivada. Si la fiesta se abre más tarde, esta pantalla se encenderá sola.',
+      'Puede que la dirección sea incorrecta o que la fiesta esté archivada. Si la fiesta solo abre más tarde, esta pantalla se encenderá sola.',
     dismissJoinCard: 'Ocultar el aviso del código',
     shortcuts: 'Atajos de teclado',
     shortcutsHint:
