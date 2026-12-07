@@ -1,9 +1,14 @@
 /**
  * The event's menu on a laptop: a column beside the page that stays put while the page scrolls.
  *
- * It is sticky rather than fixed, so it sits inside the host container like the page does, and
- * it scrolls on its own when a short window cannot hold it all (a moderator's menu is shorter, an
- * owner's with every option on is about eighteen entries).
+ * It is sticky rather than fixed, so it sits inside the host container like the page does, and it
+ * scrolls on its own when a short window cannot hold it all.
+ *
+ * That inner scroll hid the end of the full-width menu: an owner's menu with every option on is
+ * about eighteen entries, some 1120 px tall, so on every laptop (768 and 900 px) « Après la soirée »
+ * and « Réglages » were behind a scroll with no bar and no cue (revue UX 07/12, H6). The full-width
+ * menu is therefore an ordinary column of the page in a window shorter than itself: the page's own
+ * scroll reaches every entry. The folded rail (about 800 px) is short enough to stay pinned.
  */
 .nav {
   position: sticky;
@@ -16,6 +21,15 @@
   gap: var(--space-1);
   padding-block-end: var(--space-4);
   scrollbar-width: thin;
+}
+
+/* Above the rail's breakpoint (64rem, below) and in a window shorter than the owner's whole menu. */
+@media (min-width: 64.0625rem) and (max-height: 75rem) {
+  .nav:not(.folded) {
+    position: static;
+    max-block-size: none;
+    overflow-y: visible;
+  }
 }
 
 .back {
