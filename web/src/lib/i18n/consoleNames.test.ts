@@ -23,7 +23,9 @@ describe.each(SUPPORTED_LOCALES)('the console’s names in %s', (locale) => {
   })
 
   it('names the two album pages by what they do: download it, share it', () => {
-    expect(t.eventMenu.sections.album).toBe(t.admin.download)
+    // Not the tile’s own name: on the album page the menu entry must not be a second link of that name.
+    expect(t.eventMenu.sections.album).not.toBe(t.admin.download)
+    expect(t.titles.eventAlbum).toBe(t.eventMenu.sections.album)
     expect(t.eventMenu.sections.share).toBe(t.admin.afterShare)
     expect(t.admin.shareLink).toBe(t.admin.afterShare)
     expect(t.titles.eventShare).toBe(t.admin.afterShare)
