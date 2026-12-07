@@ -15,7 +15,13 @@ import { useServerNow } from '../../../lib/useServerNow'
 import { formatDateTime, formatDay } from '../../../lib/format'
 import { daysUntil } from '../preparation/preparationView'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
-import { canManageEvent, lifecycleActions, offersSupport } from '../../../lib/eventLifecycle'
+import {
+  allowsModeration,
+  canManageEvent,
+  isAfterEvening,
+  lifecycleActions,
+  offersSupport,
+} from '../../../lib/eventLifecycle'
 import type { PanelDestination } from '../components/EventDestinationTile'
 import { EventNowCard } from '../components/EventNowCard'
 import { EventStatusBadge } from '../components/EventStatusBadge'
@@ -178,6 +184,15 @@ export function EventHomePage() {
             {t.admin.tourButton}
           </Button>
         </div>
+        {isAfterEvening(event.status) &&
+        event.pendingCount > 0 &&
+        allowsModeration(event.status) ? (
+          // The queue is not for the screen any more: what is not approved is not in the album (revue UX 07/12, H9).
+          <Notice tone="warning" variant="boxed">
+            {t.admin.afterPendingNotice}{' '}
+            <Link to={sectionHref(event.slug, 'moderation')}>{t.admin.afterPendingAction}</Link>
+          </Notice>
+        ) : null}
         {discardedAt === null ? null : (
           <Notice tone="warning" role="status" variant="boxed">
             {t.admin.scheduleDiscarded(discardedAt)}{' '}
@@ -227,7 +242,7 @@ export function EventHomePage() {
           </div>
           {/* Wrapped for the guided tour only: the card is the grid's second track either way. */}
           <div data-tour="access">
-            <EventAccessCard event={event} onChanged={replace} />
+            <EventAccessCard event={event} onChanged={replace} summary />
           </div>
         </div>
       </div>

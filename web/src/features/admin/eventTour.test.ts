@@ -58,6 +58,9 @@ describe('eventTourSteps', () => {
 
     expect(evening?.targets).toEqual(['moderate', 'wall'])
     expect(ids({ status: 'closed' })).not.toContain('evening')
+    // The join card is only a sentence once the evening is over: nothing to show there.
+    expect(ids({ status: 'closed' })).not.toContain('access')
+    expect(ids({ status: 'live' })).toContain('access')
   })
 
   it('does not promise an approval the event does not ask for', () => {

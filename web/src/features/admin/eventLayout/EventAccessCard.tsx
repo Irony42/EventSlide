@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../../../design-system/components/Button'
+import { Card } from '../../../design-system/components/Card'
 import { ConfirmDialog } from '../../../design-system/components/ConfirmDialog'
 import { useToast } from '../../../design-system/components/useToast'
 import type { EventDto } from '../../../lib/api/dto'
-import { canManageEvent, isMutable } from '../../../lib/eventLifecycle'
+import { canManageEvent, isAfterEvening, isMutable } from '../../../lib/eventLifecycle'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { useApi } from '../../../lib/useApi'
 import { bringIntoView } from '../bringIntoView'
@@ -24,9 +25,16 @@ import { eventBase, sectionHref } from './eventSections'
 export function EventAccessCard({
   event,
   onChanged,
+  summary = false,
 }: {
   readonly event: EventDto
   readonly onChanged: (event: EventDto) => void
+  /**
+   * After the evening the home page demotes the card to a sentence and a link: nobody can join any
+   * more, so the QR code and "Changer le code" are not what the host comes for (revue UX 07/12, H9).
+   * The menu's "QR code et lien" page keeps the whole card.
+   */
+  readonly summary?: boolean
 }) {
   const t = useTranslations()
   const toast = useToast()
@@ -59,6 +67,15 @@ export function EventAccessCard({
         },
       })
     })
+  }
+
+  if (summary && isAfterEvening(event.status)) {
+    return (
+      <Card as="h2" title={t.admin.accessTitle}>
+        <p>{t.admin.accessEndedHint}</p>
+        <Link to={sectionHref(event.slug, 'access')}>{t.admin.accessEndedLink}</Link>
+      </Card>
+    )
   }
 
   return (

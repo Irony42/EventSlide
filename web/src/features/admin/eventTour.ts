@@ -62,13 +62,16 @@ export const eventTourSteps = (facts: EventTourFacts, text: UiText): readonly To
       title: text.admin.tourNowTitle,
       body: text.admin.tourNowBody,
     },
-    {
-      id: 'access',
-      targets: ['access'],
-      side: 'left',
-      title: text.admin.tourAccessTitle,
-      body: text.admin.tourAccessBody,
-    },
+    // After the evening the home page shows the join card as a sentence, with no QR to point at.
+    evening
+      ? {
+          id: 'access',
+          targets: ['access'],
+          side: 'left',
+          title: text.admin.tourAccessTitle,
+          body: text.admin.tourAccessBody,
+        }
+      : null,
     lifecycle,
     evening
       ? {
