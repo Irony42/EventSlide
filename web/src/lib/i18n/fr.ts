@@ -1037,7 +1037,7 @@ export const fr = {
   wall: {
     empty: 'Les premières photos vont bientôt arriver',
     offline: 'Nouvelles photos en attente du réseau',
-    paused: 'Diaporama en pause',
+    paused: 'Mur en pause',
 
     /* ---- Spec 11: the souvenir counter and the new-photo signal. Keep additions inside this block. ---- */
     souvenirCount: (count: number) =>
@@ -5569,6 +5569,8 @@ export const fr = {
     resume: 'Reprendre tous les écrans',
     pauseHint:
       'Le mur reste en pause jusqu’à ce que vous le repreniez. Les annonces s’affichent quand même.',
+    resumeHint:
+      'Touchez le bouton pour relancer le défilement. Les annonces s’affichent quand même.',
     featuredTitle: 'Mettre une photo en avant',
     featuredHint:
       'Les dernières photos montrées sur le mur. Un toucher l’ouvre, puis vous choisissez la durée.',

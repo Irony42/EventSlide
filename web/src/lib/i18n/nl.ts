@@ -690,7 +690,7 @@ export const nl: UiText = {
   wall: {
     empty: 'De eerste foto’s komen er zo aan',
     offline: 'Nieuwe foto’s wachten op netwerk',
-    paused: 'Diavoorstelling gepauzeerd',
+    paused: 'Scherm gepauzeerd',
 
     souvenirCount: (count: number) =>
       t.count(count, {
@@ -4722,6 +4722,8 @@ export const nl: UiText = {
     pause: 'Alle schermen op pauze zetten',
     resume: 'Alle schermen hervatten',
     pauseHint: 'Het scherm blijft op pauze tot je het hervat. Mededelingen worden toch getoond.',
+    resumeHint:
+      'Tik op de knop om het scherm weer te laten lopen. Mededelingen worden toch getoond.',
     featuredTitle: 'Een foto uitlichten',
     featuredHint:
       'De laatste foto’s die op het scherm zijn getoond. Een tik opent hem, daarna kies je de duur.',

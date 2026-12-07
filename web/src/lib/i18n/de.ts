@@ -1235,7 +1235,7 @@ export const de: UiText = {
   wall: {
     empty: 'Die ersten Fotos kommen gleich',
     offline: 'Neue Fotos warten auf das Netzwerk',
-    paused: 'Diashow angehalten',
+    paused: 'Wand angehalten',
 
     /* ---- Spec 11: the souvenir counter and the new-photo signal. Keep additions inside this block. ---- */
     souvenirCount: (count: number) =>
@@ -4912,6 +4912,8 @@ export const de: UiText = {
     resume: 'Alle Bildschirme fortsetzen',
     pauseHint:
       'Die Wand bleibt angehalten, bis Sie sie fortsetzen. Durchsagen erscheinen trotzdem.',
+    resumeHint:
+      'Tippen Sie auf die Schaltfläche, damit die Wand weiterläuft. Durchsagen erscheinen trotzdem.',
     featuredTitle: 'Ein Foto hervorheben',
     featuredHint: 'Die zuletzt gezeigten Fotos der Wand. Antippen, dann die Dauer wählen.',
     featuredEmpty: 'Noch ist kein Foto auf der Wand.',
