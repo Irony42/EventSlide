@@ -135,6 +135,10 @@ describe('accessLog', () => {
       await request(app).post('/api/events').expect(400)
     })
 
+    // Counted on the raw text, as HTTP-M-01's test does: one of each, the new key included.
+    for (const key of ['errorCode', 'route', 'requestId']) {
+      expect(lines[0]?.match(new RegExp(`"${key}":`, 'g')), key).toHaveLength(1)
+    }
     const [line] = parsedLines(lines)
     expect(line?.['level']).toBe('warn')
     expect(line?.['errorCode']).toBe('event.customSlugNotAllowed')
