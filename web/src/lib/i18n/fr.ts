@@ -113,14 +113,14 @@ export const fr = {
 
   upload: {
     intro: 'Ajoutez vos photos, elles apparaîtront sur l’écran après validation.',
-    addPhotos: 'Ajouter des photos',
+    addPhotos: 'Choisir parmi vos photos',
     takePhoto: 'Prendre une photo',
     captionPlaceholder:
       'Un mot pour accompagner vos photos\u00a0? Il s’affichera avec elles sur l’écran.',
     captionPlaceholderClip:
       'Un mot pour accompagner votre vidéo\u00a0? Il s’affichera avec elle sur l’écran.',
-    takePhotoOrClip: 'Photo ou vidéo',
-    addPhotosOrClips: 'Ajouter des photos ou vidéos',
+    takePhotoOrClip: 'Prendre une photo ou une vidéo',
+    addPhotosOrClips: 'Choisir parmi vos photos et vidéos',
     clipLimitLine: (seconds: number) =>
       `Vidéo\u00a0: ${t.number(seconds)}\u00a0s maximum, diffusée sans le son.`,
     sendWithClip: (count: number) =>
@@ -263,6 +263,7 @@ export const fr = {
     missionsTitle: 'Missions',
     missionsHint: 'Touchez une mission, puis envoyez votre photo.',
     missionDone: 'Fait',
+    missionChosen: 'Choisie',
     /** A once-for-the-evening prompt somebody else already answered. */
     missionDoneByRoom: 'Déjà photographiée',
     missionFor: (prompt: string) => `Ces photos compteront pour «\u00a0${prompt}\u00a0».`,

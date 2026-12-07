@@ -1,3 +1,4 @@
+import { Icon } from '../../../design-system/components/Icon'
 import { StatusIcon } from '../../../design-system/components/StatusIcon'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import type { GuestMissionDto } from '../../../lib/api/dto'
@@ -42,6 +43,13 @@ export interface MissionChecklistProps {
  * not only in a colour" read the DOM subtree and passed. The affordance needs no label of
  * its own — the role says it is a button and `aria-pressed` says it is a toggle.
  *
+ * ## Folded, with the choice on the folded line (UX pass 07/12, G10)
+ *
+ * Three prompts unfolded took most of a phone screen before the guest had sent anything. The list is
+ * a native `<details>`, closed: "Missions (3)" is one line, and the prompt the next photo will be
+ * filed under is on it, so a choice made earlier is never hidden. The chosen row says so in a word
+ * ("Choisie"), not only with its border.
+ *
  * ## Nothing at all when the host set no prompts
  *
  * Which is most events. The upload screen is then exactly the screen it was.
@@ -51,11 +59,20 @@ export function MissionChecklist({ missions, selected, onToggle }: MissionCheckl
 
   if (missions.length === 0) return null
 
+  const chosen = missions.find((mission) => mission.id === selected)
+
   return (
-    <section className={styles['checklist']} aria-labelledby="missions-title">
-      <h2 id="missions-title" className={styles['title']}>
-        {t.upload.missionsTitle}
-      </h2>
+    <details className={styles['checklist']}>
+      <summary className={styles['summary']}>
+        <div className={styles['heading']}>
+          <h2 className={styles['title']}>
+            {t.upload.missionsTitle}
+            <span className={styles['count']}> ({missions.length})</span>
+          </h2>
+          {chosen === undefined ? null : <span className={styles['picked']}>{chosen.prompt}</span>}
+        </div>
+        <Icon name="chevron" size="sm" className={styles['chevron']} />
+      </summary>
       <p className={styles['hint']}>{t.upload.missionsHint}</p>
       <ul className={styles['list']}>
         {missions.map((mission) => (
@@ -71,18 +88,27 @@ export function MissionChecklist({ missions, selected, onToggle }: MissionCheckl
             >
               <StatusIcon tone={mission.done ? 'success' : 'neutral'} className={styles['icon']} />
               <span className={styles['prompt']}>{mission.prompt}</span>
-              {mission.done ? (
-                <span className={styles['done']}>
-                  {/* A per-guest prompt they answered themselves, against a
+              {mission.id === selected || mission.done ? (
+                <span className={styles['marks']}>
+                  {mission.id === selected ? (
+                    <span className={styles['chosen']}>{t.upload.missionChosen}</span>
+                  ) : null}
+                  {mission.done ? (
+                    <span className={styles['done']}>
+                      {/* A per-guest prompt they answered themselves, against a
                       once-for-the-evening one somebody else did. Without the second
                       wording, a row a guest never touched simply reads as a bug. */}
-                  {mission.scope === 'event' ? t.upload.missionDoneByRoom : t.upload.missionDone}
+                      {mission.scope === 'event'
+                        ? t.upload.missionDoneByRoom
+                        : t.upload.missionDone}
+                    </span>
+                  ) : null}
                 </span>
               ) : null}
             </button>
           </li>
         ))}
       </ul>
-    </section>
+    </details>
   )
 }

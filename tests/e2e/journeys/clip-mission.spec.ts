@@ -1,5 +1,5 @@
 import { enterJoinName, expect, test, wallUrl } from '../fixtures/app'
-import { passPrivacyNotice } from '../fixtures/guest'
+import { chooseMission, passPrivacyNotice } from '../fixtures/guest'
 import { aClip, hasEncoder } from '../fixtures/media'
 import { fr } from '../../../web/src/lib/i18n/fr'
 
@@ -39,10 +39,10 @@ test('a clip stays on the mission selected when it was picked, and counts for it
   await guest.waitForURL(/\/e\/[^/]+\/upload/)
   await passPrivacyNotice(guest)
 
-  await guest.getByRole('button', { name: 'un selfie avec les mariés' }).click()
+  await chooseMission(guest, 'un selfie avec les mariés')
   await guest.getByTestId('photo-input').setInputFiles(await aClip('mission-clip', 3))
   // Selected after the pick: this must not move the clip.
-  await guest.getByRole('button', { name: 'la piste de danse' }).click()
+  await chooseMission(guest, 'la piste de danse')
   await guest.getByRole('button', { name: fr.upload.clipSend }).click()
   await expect(guest.getByTestId('clip-state')).toHaveAttribute('data-stage', 'done')
 

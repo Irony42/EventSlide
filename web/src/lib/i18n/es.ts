@@ -61,14 +61,14 @@ export const es: UiText = {
 
   upload: {
     intro: 'Añada sus fotos. Aparecerán en la pantalla una vez aprobadas.',
-    addPhotos: 'Añadir fotos',
+    addPhotos: 'Elegir entre sus fotos',
     takePhoto: 'Hacer una foto',
     captionPlaceholder:
       '¿Unas palabras para acompañar sus fotos? Se mostrarán con ellas en la pantalla.',
     captionPlaceholderClip:
       '¿Unas palabras para acompañar su vídeo? Se mostrarán con él en la pantalla.',
-    takePhotoOrClip: 'Foto o vídeo',
-    addPhotosOrClips: 'Añadir fotos o vídeos',
+    takePhotoOrClip: 'Hacer una foto o un vídeo',
+    addPhotosOrClips: 'Elegir entre sus fotos y vídeos',
     clipLimitLine: (seconds: number) =>
       `Vídeo: ${t.number(seconds)}\u00a0s como máximo, se muestra sin sonido.`,
     sendWithClip: (count: number) =>
@@ -190,6 +190,7 @@ export const es: UiText = {
     missionsTitle: 'Misiones',
     missionsHint: 'Toque una misión y luego envíe su foto.',
     missionDone: 'Hecho',
+    missionChosen: 'Elegida',
     missionDoneByRoom: 'Ya fotografiada',
     missionFor: (prompt: string) => `Estas fotos contarán para «${prompt}».`,
 
