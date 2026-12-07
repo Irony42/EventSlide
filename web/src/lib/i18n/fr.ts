@@ -1086,7 +1086,7 @@ export const fr = {
     /* ---- Before and after the evening (UX review 30/10, MUR-2 to MUR-9). Keep additions inside this block. ---- */
     // The corner card's title: what to do, in a verb a guest reads from ten metres.
     sendPrompt: 'Envoyez vos photos sur l’écran',
-    // Under the code, for the phone that cannot read the QR. Both holes are interpolated as given.
+    // Under the code, for the phone that cannot read the QR. The host is interpolated as given; the code itself is the big line above (UX pass 07/12, H21).
     typeCodeAt: (host: string) => `ou tapez le code sur ${host}`,
     // The invitation's title where a layout gives it a place of its own (joinSlot.ts). The
     // spotlight's cartel and the filmstrip's ticket keep `sendPrompt`, which says the whole verb.

@@ -1243,7 +1243,7 @@ export const es: UiText = {
     /* ---- Before and after the evening (UX review 30/10, MUR-2 to MUR-9). Keep additions inside this block. ---- */
     // The corner card's title: what to do, in a verb a guest reads from ten metres.
     sendPrompt: 'Envíe sus fotos a la pantalla',
-    // Under the code, for the phone that cannot read the QR. Both holes are interpolated as given.
+    // Under the code, for the phone that cannot read the QR. The host is interpolated as given; the code itself is the big line above (UX pass 07/12, H21).
     typeCodeAt: (host: string) => `o escriba el código en ${host}`,
     invitePrompt: {
       tile: 'Su foto aquí',
