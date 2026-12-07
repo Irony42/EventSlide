@@ -1293,6 +1293,8 @@ export const en: UiText = {
     guestbookAnonymous: 'A guest',
 
     missionsTitle: 'Missions',
+    /* UX pass 07/12, H18: under the panel's title, what to do to take part. */
+    missionsHowTo: 'Send the photo from your phone',
     missionDone: 'Done',
     missionGuests: (count: number) =>
       t.count(count, {

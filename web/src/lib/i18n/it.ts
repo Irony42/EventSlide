@@ -1334,6 +1334,8 @@ export const it: UiText = {
     /** The signature under a guestbook card (spec 01) when the guest gave no name. */
     guestbookAnonymous: 'Un invitato',
     missionsTitle: 'Missioni',
+    /* UX pass 07/12, H18: under the panel's title, what to do to take part. */
+    missionsHowTo: 'Invii la foto dal suo telefono',
     missionDone: 'Fatto',
     missionGuests: (count: number) =>
       t.count(count, {
