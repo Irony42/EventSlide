@@ -117,6 +117,13 @@ Non-negotiables:
   takes both: the second creation gets another slug, the `waitForURL(/noces-de-jade$/)` or the
   welcome screen never comes, the retry on a fresh worker passes, and `failOnFlaky` fails the run
   (spec 41, #627). `grep -rn "fill('<name>')" tests/e2e` before picking one.
+- **The shared server is the stock one, not the hosted one.** A host page whose offer depends on
+  the box's settings (an address field, a ceiling, who may create) is green on it even when the
+  hosted box refuses what the page offers: the « Adresse » field lived that way from the first
+  hosted boot to 3.21.2, and a new host left after nine `400`s (06/12/2026). Such a journey runs on
+  `startSignupBox(testInfo, { mode: 'open', profile: 'hosted' })`, whose settings are
+  `tests/e2e/fixtures/hostedProfile.ts`; `HOSTED` (`operatorFactor.ts`) alone is only the console.
+  When the hosted `.env.template` changes a product setting, change `hostedProfile.ts` with it.
 
 ## Three surfaces, three contexts
 

@@ -219,6 +219,58 @@ test(ONE_MAIL_CASE, async ({ browser }, testInfo) => {
   }
 })
 
+test('hosted profile: a host who has just signed up creates their first event through the form', async ({
+  browser,
+}, testInfo) => {
+  // The journey that failed in production on 06/12/2026: sign up, open the console, create an event.
+  // The 3.21.2 form offered an « Adresse » that the hosted box refuses (`ALLOW_CUSTOM_SLUGS=false`),
+  // and nine tries later the host left with no event. Only a server with the hosted product settings
+  // (`hostedProfile.ts`) and a real browser on the built form can show the two agreeing.
+  test.setTimeout(150_000)
+  const box = await startSignupBox(testInfo, { mode: 'open', terms: true, profile: 'hosted' })
+  const { app, sink } = box
+  const { page, close } = await visitor(browser, app)
+  const email = 'margaux@visiteur.example'
+  const name = 'Les Noces de Margaux'
+
+  try {
+    await askForAnAccount(page, app, { email, space: 'Mariage de Margaux et Inès' })
+    const link = await waitFor('the confirmation mail', () =>
+      linkIn(sink, email, CONFIRM_SUBJECT, CONFIRM_LINK),
+    )
+    await page.goto(link)
+    await page.getByLabel(fr.auth.invitationName).fill('Margaux')
+    await page.getByLabel(fr.auth.password, { exact: true }).fill(PASSWORD)
+    await page.getByLabel(fr.auth.invitationConfirmPassword, { exact: true }).fill(PASSWORD)
+    await page.getByLabel(fr.auth.invitationAcceptTerms(TERMS_VERSION)).check()
+    await page.getByRole('button', { name: fr.signup.confirmPasswordSubmit }).click()
+    await expect(page).toHaveURL(/\/admin/)
+
+    // The form offers no address the box would refuse, and says the box ends the one it derives.
+    await page.goto(app.url('/admin/events/new'))
+    await page.getByLabel(fr.admin.eventName).fill(name)
+    await expect(page.getByText('/e/les-noces-de-margaux-')).toBeVisible()
+    await expect(page.getByText(fr.admin.slugRandomSuffixNote)).toBeVisible()
+    await expect(page.getByLabel(fr.admin.slug, { exact: true })).toHaveCount(0)
+
+    // And the event is created at the first press, at the address the box drew.
+    await page.getByRole('button', { name: fr.admin.create }).click()
+    await page.waitForURL(/\/admin\/events\/les-noces-de-margaux-[0-9a-z]{6}\/welcome$/)
+    await expect(page.getByRole('heading', { level: 1, name: new RegExp(name) })).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+
+    // With the box's join code, longer than the stock six characters.
+    const slug = /\/admin\/events\/([^/]+)\/welcome$/.exec(page.url())?.[1] ?? ''
+    const event = (await (await page.request.get(app.url(`/api/events/${slug}`))).json()) as {
+      joinCode?: string
+    }
+    expect(event.joinCode).toHaveLength(8)
+  } finally {
+    await close()
+    await box.close()
+  }
+})
+
 test('mode open: "I would rather get a link by e-mail" keeps the historic invitation alive', async ({
   browser,
 }, testInfo) => {
