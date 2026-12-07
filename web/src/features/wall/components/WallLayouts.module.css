@@ -321,7 +321,7 @@
 /* ---------------------------------------------------------------------------------- */
 
 /**
- * Collage: a grid that grows.
+ * Collage: a grid that is full from the first frame.
  *
  * Auto-placed in DOM order across a grid of at most 4x3 sized to the photographs the wall holds
  * (`collageGrid`), so the rows share the whole height. A cell

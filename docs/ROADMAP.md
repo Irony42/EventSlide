@@ -1540,12 +1540,12 @@ _Shipped in [#14](https://github.com/Irony42/EventSlide/pull/14), with the basel
 `spotlight` and `mosaic` shipped in 2.0. The layout registry was already a closed union
 with a per-layout spec, and each addition was contained exactly as predicted:
 
-| Layout      | What it is for                                                                                                         |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `polaroid`  | Three photos as tilted prints on a dark ground. Reads as warm and handmade; the right choice for a small wedding.      |
-| `filmstrip` | A slow horizontal drift. Good for a cocktail hour where nobody is watching continuously.                               |
-| `collage`   | New photos compose into a growing grid that fills over the evening. The room watches it fill, which is its own reward. |
-| `split`     | Two photos side by side, pairing an old upload with a new one.                                                         |
+| Layout      | What it is for                                                                                                    |
+| ----------- | ----------------------------------------------------------------------------------------------------------------- |
+| `polaroid`  | Three photos as tilted prints on a dark ground. Reads as warm and handmade; the right choice for a small wedding. |
+| `filmstrip` | A slow horizontal drift. Good for a cocktail hour where nobody is watching continuously.                          |
+| `collage`   | A grid of every photo the wall holds, up to twelve, full from the first frame; cells then turn in turn.           |
+| `split`     | Two photos side by side, pairing an old upload with a new one.                                                    |
 
 What landed, and the three decisions that were not obvious from the paragraph above:
 
@@ -1557,6 +1557,7 @@ What landed, and the three decisions that were not obvious from the paragraph ab
   to fall out of step with the first. The track is also keyed on the playlist position,
   so the movement restarts at the instant the content changes rather than drifting out
   of phase with it over eight hours.
+- **Superseded 07/12 (UX pass H17): the collage is full from its first frame.** The growth below left the screen about 70 % empty for the first minute.
 - **"Fills over the evening" became "fills over the first twelve slides."** The collage
   grows from one cell to twelve and then recycles a cell in turn. A grid that genuinely
   grew for eight hours would end the night at a photo per few hundred pixels, which is
