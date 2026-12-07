@@ -167,6 +167,11 @@ export const reactionParams = z.object({
 
 export const moderatorParams = z.object({ eventSlug: slug, userId: uuid })
 
+export const moderatorInvitationParams = z.object({
+  eventSlug: slug,
+  invitationId: z.string().min(1).max(64),
+})
+
 export const guestParams = z.object({ eventSlug: slug, guestId: uuid })
 
 /** `GET /join/:code`. Shape only: the use case normalises the code and decides what it means. */

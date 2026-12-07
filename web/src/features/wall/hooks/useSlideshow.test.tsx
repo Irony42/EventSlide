@@ -35,9 +35,16 @@ interface ProbeProps {
   /** The wall has had its answer. Absent means it has, as on every wall but a page loading. */
   readonly loaded?: boolean
   readonly hold?: boolean
+  readonly restartKey?: string | null
 }
 
-function Probe({ items, intervalMs = INTERVAL_MS, loaded = true, hold = false }: ProbeProps) {
+function Probe({
+  items,
+  intervalMs = INTERVAL_MS,
+  loaded = true,
+  hold = false,
+  restartKey = null,
+}: ProbeProps) {
   const {
     current,
     next,
@@ -52,7 +59,7 @@ function Probe({ items, intervalMs = INTERVAL_MS, loaded = true, hold = false }:
     // What the slide clock is actually running on, which is what a layout animating
     // across a slide has to time itself from.
     intervalMs: cadenceMs,
-  } = useSlideshow({ items, intervalMs, loaded, hold })
+  } = useSlideshow({ items, intervalMs, loaded, hold, restartKey })
 
   return (
     <div>
@@ -145,6 +152,43 @@ describe('useSlideshow', () => {
 
     rerender(<Probe items={items} hold={false} />)
     tick(INTERVAL_MS)
+
+    expect(screen.getByText(/à l’écran Le gâteau/)).toBeInTheDocument()
+  })
+
+  it('gives the photo on screen a whole slide again when the layout under it changes', () => {
+    // Spec 09, rule 11: the mixed wall's spotlight opened on what was left of the overview's slide.
+    const items = [aPhoto('a', 'Les confettis'), aPhoto('b', 'Le gâteau'), aPhoto('c', 'La piste')]
+    const { rerender } = renderProbe({ items, restartKey: 'mosaic' })
+    tick(INTERVAL_MS - 1_000)
+
+    rerender(<Probe items={items} restartKey="spotlight" />)
+    tick(INTERVAL_MS - 1)
+
+    expect(screen.getByText(/à l’écran Les confettis/)).toBeInTheDocument()
+    tick(1)
+    expect(screen.getByText(/à l’écran Le gâteau/)).toBeInTheDocument()
+  })
+
+  it('moves neither the cursor nor the generation when the layout changes', () => {
+    // Rule 7: a change of phase is not a change of photo.
+    const items = [aPhoto('a', 'Les confettis'), aPhoto('b', 'Le gâteau')]
+    const { rerender } = renderProbe({ items, restartKey: 'mosaic' })
+    tick(1_000)
+
+    rerender(<Probe items={items} restartKey="spotlight" />)
+
+    expect(screen.getByText(/à l’écran Les confettis/)).toBeInTheDocument()
+    expect(screen.getByText('génération 0')).toBeInTheDocument()
+  })
+
+  it('keeps the slide running when the page re-renders on the same layout', () => {
+    const items = [aPhoto('a', 'Les confettis'), aPhoto('b', 'Le gâteau')]
+    const { rerender } = renderProbe({ items, restartKey: 'spotlight' })
+    tick(INTERVAL_MS - 1_000)
+
+    rerender(<Probe items={items} restartKey="spotlight" />)
+    tick(1_000)
 
     expect(screen.getByText(/à l’écran Le gâteau/)).toBeInTheDocument()
   })

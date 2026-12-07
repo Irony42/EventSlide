@@ -28,6 +28,9 @@ import type {
   WallItemDto,
   WallResponse,
 } from '../../lib/api/dto'
+import { installDialogStub } from '../../testing/dialogStub'
+
+installDialogStub()
 
 const SLUG = 'camille-et-sacha'
 
@@ -117,6 +120,22 @@ describe('GuestFeedPage', () => {
       'href',
       `/e/${SLUG}/upload`,
     )
+  })
+
+  it('shows the sender’s caption under the photograph, and nothing when there is none (H3)', async () => {
+    havingJoined()
+    renderFeed(withWall([photo('a', { caption: 'Le gâteau !' }), photo('b', { caption: null })]))
+
+    expect(await screen.findByText('Le gâteau !')).toBeVisible()
+    expect(document.querySelectorAll('li p[class*="caption"]')).toHaveLength(1)
+  })
+
+  it('does not offer to send photographs once the host ended the evening (H3)', async () => {
+    havingJoined()
+    renderFeed(withWall([photo('a')], { acceptsGuests: false }))
+
+    await screen.findByRole('img')
+    expect(screen.queryByRole('link', { name: fr.feed.back })).toBeNull()
   })
 
   it('says it is fetching, and draws no photograph before the wall has answered', () => {
@@ -488,8 +507,37 @@ describe('a guest with no session on the feed (A2)', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: fr.join.notYourEvening }))
 
+    await userEvent.click(await screen.findByRole('button', { name: fr.join.leaveConfirm }))
+
     expect(readRememberedGuestSession()).toBeNull()
     expect(readGuestSession(SLUG)).toBeNull()
+  })
+
+  it('asks first, and says what is lost, before forgetting the evening (H2)', async () => {
+    havingJoined()
+    renderFeed(withWall([photo('a')]))
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.join.notYourEvening }))
+
+    expect(screen.getByRole('dialog', { name: fr.join.leaveTitle })).toHaveTextContent(
+      fr.join.leaveBody,
+    )
+    expect(readGuestSession(SLUG)).not.toBeNull()
+    // The safe answer has the focus, so a reflexive Enter keeps the evening.
+    expect(screen.getByRole('button', { name: fr.join.leaveCancel })).toHaveFocus()
+  })
+
+  it('keeps the session when the guest answers "Rester" (H2)', async () => {
+    havingJoined()
+    renderFeed(withWall([photo('a')]))
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.join.notYourEvening }))
+
+    await userEvent.click(screen.getByRole('button', { name: fr.join.leaveCancel }))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(readGuestSession(SLUG)).not.toBeNull()
+    expect(readRememberedGuestSession()).not.toBeNull()
   })
 
   it('takes the photos waiting on this phone with it when it is not their evening (QUAL-06)', async () => {
@@ -499,6 +547,8 @@ describe('a guest with no session on the feed (A2)', () => {
     renderFeed(withWall([photo('a')]))
 
     await userEvent.click(await screen.findByRole('button', { name: fr.join.notYourEvening }))
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.join.leaveConfirm }))
 
     await waitFor(async () => expect(await store.list(SLUG)).toEqual([]))
   })

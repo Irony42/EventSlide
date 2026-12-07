@@ -4,7 +4,7 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
 
 - **Guests join by scanning.** A QR code, a six-character code, a first name if they
   feel like it. No account, no download, no email.
-- **Table cards and a poster, ready to print.** From the event page, "Cartes de table et
+- **Table cards and a poster, ready to print.** From the event page, "Cartes et
   affiche" lays out A6 cards (four to a sheet), an A5 or an A4 poster with the QR code, the
   backup code and three lines of instructions, in the language of the evening, and prints it
   through the browser's own dialog. Nothing is generated on the server.
@@ -54,7 +54,7 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   dress rehearsal, moderators, in three groups (The essentials, Invite, The day itself). Lines are ticked
   from something the box saw; only a few (look, moderation, cards and poster, invitations) can be ticked by an explicit
   choice such as "Keep this one", "Keep this setting" or "No invitation"; it sends nothing to
-  anybody, folds itself once the essentials are done, and is the event owner's alone. **Test my event** (the "Dress rehearsal" entry of the event menu, for a draft or live event) is the dress rehearsal: a
+  anybody, folds itself once the essentials are done, and is the event owner's alone. **Test my event** (the entry of the same name in the event menu, for a draft or live event) is the dress rehearsal: a
   real test photograph goes through the real path (a one-time QR code valid 20 minutes, moderation, the wall, which runs in
   preparation mode) and is then erased on every path, never counted, never in a book or an archive.
 - **The box asks hosts how it went.** With `HOST_FEEDBACK=on` (off by default, and only with `SITE_ADMIN=on`), an event is finished when it received at
@@ -115,7 +115,7 @@ And the parts that only show up on the night:
   approved photo ticks it for everybody). On the wall, the invitation card of six layouts carries the mission of
   the moment ("Mission 2 of 5", turning every 8 s when there are several), and every sixth change of photograph
   one prompt takes the whole screen for 8 s with the join code.
-- **A timed photo challenge.** In **Photo challenge**, type up to 60 characters (or take one of the ideas, or one of
+- **A timed photo challenge.** In **Timed challenge**, type up to 60 characters (or take one of the ideas, or one of
   your missions), choose a duration from 15 seconds to 30 minutes and "Start as a challenge" once the event is
   open: a banner with the countdown appears on the wall and on every guest's phone, a guest ticks "I’m taking
   part in the challenge" when sending, and the console counts the answering photographs. "Stop" ends it early;

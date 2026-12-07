@@ -124,12 +124,13 @@ describe('which moves ask first', () => {
   // Spec 23 §3.5: the photos stay hidden and the retention starts at the closure.
   it('asks before ending an evening whose photos were never revealed', () => {
     expect(confirmationFor('live', 'closed', true)).toBe('close')
-    expect(confirmationFor('live', 'closed', false)).toBeNull()
     expect(confirmationFor('closed', 'live', true)).toBeNull()
   })
 
-  it('lets ending the evening and reopening it go through, since each undoes the other', () => {
-    expect(confirmationFor('live', 'closed')).toBeNull()
+  // Revue UX 07/12, G2: one press on a list full of links stopped the whole room.
+  it('asks before ending any live evening, and lets only the reopening go through', () => {
+    expect(confirmationFor('live', 'closed')).toBe('end')
+    expect(confirmationFor('live', 'closed', false)).toBe('end')
     expect(confirmationFor('closed', 'live')).toBeNull()
   })
 })
@@ -161,7 +162,7 @@ describe('the toast of archiving a draft', () => {
 })
 
 describe('what the page leads with, and what it links to', () => {
-  // The projector is plugged in before the doors open: a draft links to the wall, which waits.
+  // The projector is plugged in before the doors open: a draft keeps its tile (the owner's leads to the rehearsal).
   it('links to the wall from the draft on, and not once the event is archived', () => {
     expect(linksToWall('draft')).toBe(true)
     expect(linksToWall('live')).toBe(true)

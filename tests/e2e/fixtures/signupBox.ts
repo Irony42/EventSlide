@@ -5,6 +5,7 @@ import {
   type ParsedMessage,
   type SmtpSink,
 } from '../../../src/infrastructure/mail/testing/smtpSink'
+import { HOSTED_PROFILE } from './hostedProfile'
 import { HOSTED } from './operatorFactor'
 import { startTestApp, type TestApp } from './startTestApp'
 
@@ -34,17 +35,26 @@ export interface SignupBoxOptions {
   readonly env?: Readonly<Record<string, string>>
   /** Ask the invitation's acceptance for the terms of use. */
   readonly terms?: boolean
+  /**
+   * `hosted`: the hosted instance's product settings as well (`hostedProfile.ts`): who may create an
+   * event, the address it gets, the new client's ceilings. Without it the box is the hosted one only
+   * in its console and its relay, and a page that offers what the hosted box refuses stays green.
+   */
+  readonly profile?: 'hosted'
 }
 
 export const startSignupBox = async (
   testInfo: TestInfo,
-  { mode, env = {}, terms = false }: SignupBoxOptions,
+  { mode, env = {}, terms = false, profile }: SignupBoxOptions,
 ): Promise<SignupBox> => {
   const sink = await startSmtpSink()
   const app = await startTestApp({
     worker: testInfo.workerIndex,
+    // Stated through the fixture rather than only in `env`, so `app.eventCreation` says what the server does.
+    ...(profile === 'hosted' ? { eventCreation: 'clientMembers' as const } : {}),
     env: {
       ...HOSTED,
+      ...(profile === 'hosted' ? HOSTED_PROFILE : {}),
       SMTP_URL: `smtp://127.0.0.1:${sink.port}`,
       MAIL_FROM: 'no-reply@eventslide.test',
       SIGNUP: mode,

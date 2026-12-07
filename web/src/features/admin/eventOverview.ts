@@ -74,7 +74,7 @@ export const nowTiles = (facts: EventPageFacts): readonly EventDestination[] => 
   const wanted: Readonly<Record<EventStatus, readonly EventDestination[]>> = {
     draft: [],
     live: ['moderate', 'wall', 'remote'],
-    closed: ['download', 'share'],
+    closed: ['download', 'bestOf', 'book', 'share'],
     archived: ['download'],
   }
   const offered = available(facts)

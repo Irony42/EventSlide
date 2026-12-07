@@ -5,7 +5,7 @@ import type { Logger } from '../../../application/ports/logger'
 import type { ByteRange } from '../../../application/ports/mediaStore'
 import { DomainError } from '../../../domain/shared/errors'
 import { contentRange, parseByteRange, unsatisfiedRange } from './byteRange'
-import { errorBody, sendError } from './send'
+import { sendError, sendErrorAt } from './send'
 
 /**
  * Streams an iterable to the response, and abandons the connection if it fails.
@@ -106,7 +106,7 @@ export const serveRanged = async (
     if (headers.refusalCacheControl !== undefined) {
       res.setHeader('Cache-Control', headers.refusalCacheControl)
     }
-    res.status(416).json(errorBody(DomainError.invalid('photo.rangeNotSatisfiable')))
+    sendErrorAt(res, 416, DomainError.invalid('photo.rangeNotSatisfiable'))
     return 'unsatisfiable'
   }
   const range = verdict.kind === 'partial' ? verdict.range : null

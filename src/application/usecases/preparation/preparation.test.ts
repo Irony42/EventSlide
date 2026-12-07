@@ -203,6 +203,34 @@ describe('the facts of spec 41', () => {
     )
   })
 
+  it('ticks the schedule from the automatic opening, or from the start typed on the invitation', async () => {
+    const opening = await scene({ startsAt: null, scheduledOpenAt: atPlus(86_400_000) })
+    expect((await itemOf(opening, 'schedule'))?.state).toBe('done')
+    const invited = await scene({ startsAt: null })
+    invited.guestInvites.seed(
+      aGuestInvite({
+        eventId: WEDDING,
+        startsAt: atPlus(86_400_000).toISOString(),
+        timeZone: 'Europe/Paris',
+      }),
+    )
+    expect((await itemOf(invited, 'schedule'))?.state).toBe('done')
+    // A start typed on an invitation counts even while the invitation is off: the host gave it.
+    const off = await scene({ startsAt: null })
+    off.guestInvites.seed(
+      aGuestInvite({
+        eventId: WEDDING,
+        enabled: false,
+        startsAt: atPlus(86_400_000).toISOString(),
+        timeZone: 'Europe/Paris',
+      }),
+    )
+    expect((await itemOf(off, 'schedule'))?.state).toBe('done')
+    const neither = await scene({ startsAt: null })
+    neither.guestInvites.seed(aGuestInvite({ eventId: WEDDING }))
+    expect((await itemOf(neither, 'schedule'))?.state).toBe('todo')
+  })
+
   it('ticks the invitations from an invitation that is on, not from one that is off', async () => {
     const off = await scene()
     off.guestInvites.seed(aGuestInvite({ eventId: WEDDING, enabled: false }))

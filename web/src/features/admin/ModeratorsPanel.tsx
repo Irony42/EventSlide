@@ -9,13 +9,18 @@ import { TextInput } from '../../design-system/components/TextInput'
 import { useToast } from '../../design-system/components/useToast'
 import { useLocale, useTranslations } from '../../lib/i18n/useTranslations'
 import { Async } from '../../design-system/components/Async'
-import { useModerators } from './hooks/useEventData'
-import { useInviteModerator, useRevokeModerator } from './hooks/useEventActions'
+import { useModerators, useModeratorInvitations } from './hooks/useEventData'
+import {
+  useInviteModerator,
+  useRevokeModerator,
+  useRevokeModeratorInvitation,
+} from './hooks/useEventActions'
 import { useLeaveWarning } from './hooks/useLeaveWarning'
 import styles from './ModeratorsPanel.module.css'
-import type { ModeratorDto } from '../../lib/api/dto'
+import type { ModeratorDto, ModeratorInvitationDto } from '../../lib/api/dto'
 import type { UiText } from '../../lib/i18n/translations'
 import { copyToClipboard } from '../../lib/clipboard'
+import { formatDateTime } from '../../lib/format'
 
 export interface ModeratorsPanelProps {
   readonly slug: string
@@ -38,6 +43,8 @@ export function ModeratorsPanel({ slug }: ModeratorsPanelProps) {
   const { reload } = moderators
   const invite = useInviteModerator()
   const revoke = useRevokeModerator()
+  const invitations = useModeratorInvitations(slug)
+  const cancelInvitation = useRevokeModeratorInvitation()
   const toast = useToast()
 
   const [email, setEmail] = useState('')
@@ -91,6 +98,7 @@ export function ModeratorsPanel({ slug }: ModeratorsPanelProps) {
       }
       setEmail('')
       reload()
+      invitations.reload()
     })
   }
 
@@ -104,6 +112,45 @@ export function ModeratorsPanel({ slug }: ModeratorsPanelProps) {
       toast.show(done ? t.admin.inviteLinkCopied : t.admin.inviteLinkCopyFailed, {
         tone: done ? 'success' : 'danger',
       })
+    })
+  }
+
+  /**
+   * Cancelling is one press, no dialog: it costs nothing that cannot be undone by inviting
+   * again, and the row it removes names the address.
+   */
+  const cancelPending = (invitation: ModeratorInvitationDto) => {
+    // A link still on screen for this address would belong to the invitation being withdrawn.
+    if (pending?.email === invitation.email) setPending(null)
+    void cancelInvitation.run(invitation.id, slug, invitation.id).then((result) => {
+      if (!result.ok) {
+        toast.show(result.message, { tone: 'danger' })
+        return
+      }
+      toast.show(t.admin.invitationCancelled, { tone: 'success' })
+      invitations.reload()
+    })
+  }
+
+  /**
+   * The box keeps only a digest of the link, so a lost link cannot be shown again: a new
+   * invitation to the same address replaces it (and is mailed again when the box can mail).
+   */
+  const renew = (invitation: ModeratorInvitationDto) => {
+    setInviteFailure(null)
+    setPending(null)
+    setCopied(false)
+    void invite.run('invite', slug, { email: invitation.email, locale }).then((result) => {
+      if (!result.ok) {
+        toast.show(result.message, { tone: 'danger' })
+        return
+      }
+      if (result.value.link === undefined) {
+        toast.show(t.admin.moderatorInviteSent(invitation.email), { tone: 'success' })
+      } else {
+        setPending({ email: invitation.email, link: result.value.link })
+      }
+      invitations.reload()
     })
   }
 
@@ -162,6 +209,51 @@ export function ModeratorsPanel({ slug }: ModeratorsPanelProps) {
           </ul>
         )}
       </Async>
+
+      {(invitations.data ?? []).length === 0 ? null : (
+        <section className={styles['waiting']} aria-labelledby="pending-invitations">
+          <h3 id="pending-invitations" className={styles['waitingTitle']}>
+            {t.admin.pendingInvitations}
+          </h3>
+          <p className={styles['meta']}>{t.admin.pendingInvitationsHint}</p>
+          <ul className={styles['list']}>
+            {(invitations.data ?? []).map((invitation) => {
+              const until = formatDateTime(invitation.expiresAt, locale) ?? invitation.expiresAt
+              return (
+                <li key={invitation.id} className={styles['row']}>
+                  <div className={styles['identity']}>
+                    <span className={styles['email']}>{invitation.email}</span>
+                    <span className={styles['meta']}>
+                      {invitation.delivery === 'mail'
+                        ? t.admin.invitationMailedUntil(until)
+                        : t.admin.invitationLinkUntil(until)}
+                    </span>
+                  </div>
+                  <Button
+                    size="sm"
+                    loading={invite.busy}
+                    disabled={cancelInvitation.busy}
+                    onClick={() => renew(invitation)}
+                  >
+                    {invitation.delivery === 'mail'
+                      ? t.admin.invitationResend
+                      : t.admin.invitationNewLink}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    loading={cancelInvitation.isPending(invitation.id)}
+                    disabled={invite.busy}
+                    onClick={() => cancelPending(invitation)}
+                  >
+                    {t.admin.invitationCancel}
+                  </Button>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
 
       {pending === null ? null : (
         <div className={styles['created']}>

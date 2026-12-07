@@ -62,3 +62,17 @@
   background: var(--surface-raised);
   margin-block-end: var(--space-4);
 }
+
+/* Invitations nobody has accepted yet: between the moderators and the invitation form. */
+.waiting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--border-subtle);
+}
+
+.waitingTitle {
+  font-size: var(--text-base);
+  margin: 0;
+}

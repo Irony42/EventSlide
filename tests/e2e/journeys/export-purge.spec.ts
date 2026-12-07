@@ -55,6 +55,8 @@ const closedAlbumWithOnePhoto = async (
   await expect(host.getByRole('heading', { name: 'Camille & Sacha' })).toBeVisible()
   await expect(host.getByRole('heading', { name: fr.exportPurge.title })).toHaveCount(0)
   await host.getByRole('button', { name: fr.admin.closeEvent }).click()
+  // Ending the evening asks first (revue UX 07/12, G2).
+  await host.getByRole('dialog').getByRole('button', { name: fr.admin.closeEvent }).click()
 
   const band = host.locator('section', {
     has: host.getByRole('heading', { name: fr.exportPurge.title }),

@@ -119,6 +119,7 @@ interface SummaryRow {
   readonly status: string
   readonly created_at: string
   readonly starts_at: string | null
+  readonly scheduled_open_at: string | null
   /** json_extract(settings, '$.theme'): the theme alone, so a list never parses a whole blob. */
   readonly theme: string | null
   readonly photo_count: number
@@ -588,6 +589,7 @@ const toSummary = (row: SummaryRow): EventSummary => ({
   ...toCounts(row),
   createdAt: fromIsoText(row.created_at),
   startsAt: fromNullableIsoText(row.starts_at),
+  scheduledOpenAt: fromNullableIsoText(row.scheduled_open_at),
   theme: summaryThemeOf(row.theme),
 })
 
@@ -699,6 +701,7 @@ export class SqliteEventRepository implements EventRepository {
     // The columns are `COUNT_COLUMNS`, shared with the one-event read below.
     this.selectSummaries = db.prepare<[string, string], SummaryRow>(
       `SELECT e.id, e.slug, e.name, e.status, e.created_at, e.starts_at,
+              e.scheduled_open_at,
               json_extract(e.settings, '$.theme') AS theme,
               ${COUNT_COLUMNS}
          FROM events e

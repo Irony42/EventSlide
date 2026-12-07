@@ -134,6 +134,46 @@ export class FakeAccountTokenRepository implements AccountTokenRepository {
       .slice(0, limit)
   }
 
+  async listOutstandingForEvent(
+    eventId: EventId,
+    now: Date,
+    limit: number,
+  ): Promise<readonly AccountToken[]> {
+    if (!Number.isSafeInteger(limit) || limit < 1) {
+      throw new RangeError('limit must be a positive integer')
+    }
+    return [...this.rows.values()]
+      .filter(
+        (row) =>
+          row.purpose === 'invitation' &&
+          row.eventId === eventId &&
+          row.consumedAt === null &&
+          row.revokedAt === null &&
+          row.expiresAt.getTime() > now.getTime(),
+      )
+      .sort(
+        (left, right) =>
+          right.createdAt.getTime() - left.createdAt.getTime() || compareIds(right.id, left.id),
+      )
+      .slice(0, limit)
+  }
+
+  async revokeEventInvitation(id: AccountTokenId, eventId: EventId, now: Date): Promise<boolean> {
+    const row = this.rows.get(id)
+    if (
+      row === undefined ||
+      row.purpose !== 'invitation' ||
+      row.eventId !== eventId ||
+      row.consumedAt !== null ||
+      row.revokedAt !== null ||
+      row.expiresAt.getTime() <= now.getTime()
+    ) {
+      return false
+    }
+    this.rows.set(id, { ...row, revokedAt: now })
+    return true
+  }
+
   async consume(id: AccountTokenId, now: Date): Promise<boolean> {
     const row = this.rows.get(id)
     if (row === undefined || !isAccountTokenUsable(row, now)) return false

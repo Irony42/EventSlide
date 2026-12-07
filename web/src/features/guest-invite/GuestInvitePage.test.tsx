@@ -7,7 +7,12 @@ import { fr } from '../../lib/i18n/fr'
 import { DEFAULT_EVENT_THEME } from '../../design-system/eventTheme'
 import buttonStyles from '../../design-system/components/Button.module.css'
 import { cls } from '../../testing/classesOf'
-import { aGuestInvitePage, fakeApi, renderWithProviders } from '../../testing/renderWithProviders'
+import {
+  aGuestInvitePage,
+  aGuestRsvpPage,
+  fakeApi,
+  renderWithProviders,
+} from '../../testing/renderWithProviders'
 import type { Api } from '../../lib/api/client'
 import type { GuestInvitePageDto } from '../../lib/api/dto'
 import { GuestInvitePage } from './GuestInvitePage'
@@ -143,6 +148,58 @@ describe('GuestInvitePage', () => {
       expect(await screen.findByText(/Tout est sur https:\/\/exemple.test\/ici/)).toBeVisible()
       expect(screen.queryByRole('link', { name: /exemple.test/ })).toBeNull()
       expect(document.querySelector('b')).toBeNull()
+    })
+  })
+
+  describe('answers are open, the party is not yet', () => {
+    const early = answering({
+      state: 'joinable',
+      joinUrl: '/join/H7K2QM',
+      rsvp: aGuestRsvpPage({ state: 'open' }),
+    })
+
+    it('leads with the answer, and the wall’s button waits below it', async () => {
+      vi.spyOn(Date, 'now').mockReturnValue(BEFORE)
+      render(fakeApi(early))
+
+      const answer = await screen.findByRole('link', { name: fr.guestInvite.page.answer })
+      expect(answer).toHaveAttribute('href', '#invite-rsvp')
+      const join = screen.getByRole('link', { name: fr.guestInvite.page.join })
+      const block = screen.getByRole('group', { name: fr.rsvp.guest.title })
+      // Top button, then the answering block, then the wall.
+      expect(answer.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(block.compareDocumentPosition(join) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it('scrolls to the answering block and moves focus there when the top button is pressed', async () => {
+      vi.spyOn(Date, 'now').mockReturnValue(BEFORE)
+      const scrollIntoView = vi.fn()
+      Element.prototype.scrollIntoView = scrollIntoView
+      render(fakeApi(early))
+
+      await userEvent.click(await screen.findByRole('link', { name: fr.guestInvite.page.answer }))
+
+      const target = document.getElementById('invite-rsvp')
+      expect(target).not.toBeNull()
+      expect(scrollIntoView).toHaveBeenCalledTimes(1)
+      expect(scrollIntoView.mock.contexts[0]).toBe(target)
+      expect(target).toHaveFocus()
+    })
+
+    it('puts the wall first again once the hour has come', async () => {
+      vi.spyOn(Date, 'now').mockReturnValue(AFTER)
+      render(fakeApi(early))
+
+      await screen.findByRole('link', { name: fr.guestInvite.page.join })
+      expect(screen.queryByRole('link', { name: fr.guestInvite.page.answer })).toBeNull()
+    })
+
+    it('keeps the wall first when nobody is asked to answer', async () => {
+      vi.spyOn(Date, 'now').mockReturnValue(BEFORE)
+      render(fakeApi(answering({ state: 'joinable', joinUrl: '/join/H7K2QM' })))
+
+      await screen.findByRole('link', { name: fr.guestInvite.page.join })
+      expect(screen.queryByRole('link', { name: fr.guestInvite.page.answer })).toBeNull()
     })
   })
 

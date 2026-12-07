@@ -4,7 +4,7 @@ import { forgetGuestSession } from '../../../lib/guestSession'
 import { prefersReducedMotion } from '../../../lib/prefersReducedMotion'
 import { useBackgroundSync } from './useBackgroundSync'
 import { isClipBusy, useClipUpload } from './useClipUpload'
-import { sortPick, type PickNote } from '../pickRouting'
+import { screenPick, sortPick, type PickNote } from '../pickRouting'
 import { useEraseEverything } from './useEraseEverything'
 import { useGuestbook } from './useGuestbook'
 import { useMyMessages } from './useMyMessages'
@@ -101,6 +101,7 @@ export function useUploadScreen({ slug, event, privacyNotice }: UploadScreenInpu
   // than the state container it hangs off, which changes on every fetch.
   const refreshMine = mine.refresh
   const refreshMissions = missions.refresh
+  const clearMission = missions.clear
 
   /**
    * What a settled batch changes: the guest's own list, and their checklist.
@@ -129,9 +130,9 @@ export function useUploadScreen({ slug, event, privacyNotice }: UploadScreenInpu
   /**
    * A batch that left the phone for good has used its caption up (INV-5): kept, it would be
    * printed under the ten photos the guest takes next, and nobody rereads it at the second one.
-   * The prompt stays (several photos for one challenge is a use, and the line under "Envoyer"
-   * says which one it is). A batch with a failure keeps everything, because the retry sends the
-   * same caption again and the guest has to be able to see it. "Left for good" includes a photo
+   * The mission is cleared with it (H5), the next photo is a new choice. A batch with a failure
+   * keeps everything, because the retry sends the same caption again and the guest has to be able
+   * to see it. "Left for good" includes a photo
    * the outbox now holds: its caption went into the entry, so the field has nothing left to do.
    *
    * Only if the field still says what the batch was sent with: it stays editable during the send,
@@ -147,11 +148,15 @@ export function useUploadScreen({ slug, event, privacyNotice }: UploadScreenInpu
   const onQueueSettled = useCallback(
     (outcome: SettledOutcome) => {
       onBatchSettled()
+      // The mission was this batch's: left selected, it would file the next, unrelated photo under
+      // it too, and the line under "Envoyer" would keep promising it (UX pass 07/12, H5). A batch
+      // with a failure keeps it, as it keeps the caption, so the guest still sees what they are retrying.
+      if (outcome.allSent) clearMission()
       if (outcome.allSent && clipCaption.current !== outcome.caption) {
         setCaption((current) => ((current.trim() || null) === outcome.caption ? '' : current))
       }
     },
-    [onBatchSettled],
+    [onBatchSettled, clearMission],
   )
 
   const outbox = useOutbox({ slug, onDrained })
@@ -239,8 +244,27 @@ export function useUploadScreen({ slug, event, privacyNotice }: UploadScreenInpu
   const choose = clip.choose
   const rollPick = roll.pick
   const selectedMission = missions.selected
-  const pick = useCallback(
-    (files: readonly File[]) => {
+  /** What the last pick left out or kept with a warning, by file name (UX pass 07/12, G5). */
+  const [screened, setScreened] = useState<{
+    readonly refused: readonly string[]
+    readonly heavy: readonly string[]
+  }>({ refused: [], heavy: [] })
+  const maxUploadBytes = event.maxUploadBytes
+  /** Counts picks, so a slow screening that a later pick overtook is dropped, not applied late. */
+  const lastPick = useRef(0)
+  const take = useCallback(
+    async (everything: readonly File[]) => {
+      lastPick.current += 1
+      const mine = lastPick.current
+      // A file that is plainly not a photo or a video is told so now, not after "Envoyer".
+      const screening = await screenPick(everything, { clipsAllowed, maxBytes: maxUploadBytes })
+      if (lastPick.current !== mine) return
+      setScreened({ refused: screening.refused, heavy: screening.heavy })
+      const files = screening.accepted
+      if (files.length === 0) {
+        setPickNote(null)
+        return
+      }
       const sorted = sortPick(files, clipsAllowed)
       if (sorted.photos.length > 0) rollPick(sorted.photos, selectedMission)
       let note: PickNote | null = null
@@ -254,8 +278,9 @@ export function useUploadScreen({ slug, event, privacyNotice }: UploadScreenInpu
       }
       setPickNote(note)
     },
-    [clipsAllowed, clipStage, choose, rollPick, selectedMission],
+    [clipsAllowed, maxUploadBytes, clipStage, choose, rollPick, selectedMission],
   )
+  const pick = useCallback((files: readonly File[]) => void take(files), [take])
   // Said while it is true: "déjà en route" until that video is no longer on its way, "une à la
   // fois" while the video it kept is still the one chosen.
   const pickNote =
@@ -426,6 +451,8 @@ export function useUploadScreen({ slug, event, privacyNotice }: UploadScreenInpu
     sendClip,
     pick,
     pickNote,
+    pickRefused: screened.refused,
+    pickHeavy: screened.heavy,
     highlighted,
   }
 }

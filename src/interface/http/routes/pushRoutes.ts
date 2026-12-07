@@ -10,7 +10,7 @@ import type { HttpUseCases, RouteDeps } from '../useCases'
 /**
  * The host's browser notifications (spec 30, lot 4, Web Push).
  *
- * - `GET /push/key`: the box's public VAPID key, for a signed-in account, or `404 push.disabled`
+ * - `GET /push/key`: the box's public VAPID key, for a signed-in account, or `{ publicKey: null }`
  *   while the box has no keys. A public key is not a secret, but nothing is gained by telling
  *   a stranger that this box can push.
  * - `POST /events/:eventSlug/push-subscription` (the event's owner) stores **this browser's**
@@ -36,6 +36,13 @@ export const pushRoutes = ({ deps, usecases }: PushRouteDeps): Router => {
     asyncHandler(async (_req, res) => {
       res.setHeader('Cache-Control', 'no-store')
       const result = await usecases.getPushKey()
+      // A box with no keys answers `200 { publicKey: null }`, not a 404: the console asks on every page of
+      // the replies, and a failing request there is an error in every host's browser console for a state
+      // that is normal.
+      if (!result.ok && result.error.code === 'push.disabled') {
+        sendJson<PushKeyResponseDto>(res, { publicKey: null })
+        return
+      }
       sendResult(res, result, (response, publicKey) =>
         sendJson<PushKeyResponseDto>(response, { publicKey }),
       )

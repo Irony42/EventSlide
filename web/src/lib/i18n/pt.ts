@@ -45,19 +45,31 @@ export const pt: UiText = {
     notYourEvening: 'Não é a sua festa?',
     notOpenHint:
       'Se você escaneou um QR code, talvez a festa ainda não tenha sido aberta, ou já tenha terminado. Tente de novo daqui a pouco ou fale com o anfitrião.',
+    /* UX pass H2: "not your evening" asks before it wipes the device. */
+    leaveTitle: 'Sair desta festa neste celular?',
+    leaveBody:
+      'As fotos e mensagens de voz que ainda esperam para ser enviadas deste celular serão removidas. Para gerenciar ou apagar as fotos já enviadas, você terá que entrar na festa de novo. Elas continuam na tela.',
+    leaveConfirm: 'Sair da festa',
+    leaveCancel: 'Ficar',
+    /* Draft event (UX pass G8b): a right code on an event that has not opened. */
+    notOpenYetTitle: 'Esta festa ainda não está aberta',
+    notOpenYetOpensAt: (when: string) => `Abertura prevista: ${when}.`,
+    notOpenYetLater: 'Seu código está certo. Volte daqui a pouco ou fale com o anfitrião.',
+    tryAgain: 'Tentar de novo',
+    otherCode: 'Digitar outro código',
     organiserLink: 'Área do anfitrião',
   },
 
   upload: {
     intro: 'Adicione suas fotos: elas aparecerão no telão depois de aprovadas.',
-    addPhotos: 'Adicionar fotos',
+    addPhotos: 'Escolher entre suas fotos',
     takePhoto: 'Tirar uma foto',
     captionPlaceholder:
       'Algumas palavras para acompanhar suas fotos? Elas vão aparecer junto na tela.',
     captionPlaceholderClip:
       'Algumas palavras para acompanhar seu vídeo? Elas vão aparecer junto na tela.',
-    takePhotoOrClip: 'Foto ou vídeo',
-    addPhotosOrClips: 'Adicionar fotos ou vídeos',
+    takePhotoOrClip: 'Tirar uma foto ou vídeo',
+    addPhotosOrClips: 'Escolher entre suas fotos e vídeos',
     clipLimitLine: (seconds: number) =>
       `Vídeo: no máximo ${t.number(seconds)}\u00a0s, exibido sem som.`,
     sendWithClip: (count: number) =>
@@ -66,6 +78,11 @@ export const pt: UiText = {
         other: `Enviar as ${t.number(count)} fotos e o vídeo`,
       }),
     pickOneClipOnly: 'Um vídeo por vez: só o primeiro foi mantido.',
+    pickRefused: (name: string, withClips: boolean) =>
+      withClips
+        ? `“${name}” não é uma foto nem um vídeo e foi deixado de fora.`
+        : `“${name}” não é uma foto e foi deixado de fora.`,
+    pickHeavy: (name: string) => `“${name}” é muito grande: prepará-lo pode levar um momento.`,
     pickClipStillSending: 'Já tem um vídeo a caminho: escolha o próximo quando ele tiver chegado.',
     captionLabel: 'Legenda',
     captionHint: (max: number) => `No máximo ${t.number(max)} caracteres.`,
@@ -171,6 +188,7 @@ export const pt: UiText = {
     missionsTitle: 'Missões',
     missionsHint: 'Toque em uma missão e depois envie sua foto.',
     missionDone: 'Feita',
+    missionChosen: 'Escolhida',
     missionDoneByRoom: 'Já fotografada',
     missionFor: (prompt: string) => `Estas fotos contarão para “${prompt}”.`,
 
@@ -204,6 +222,16 @@ export const pt: UiText = {
       }),
     endedThanksNone: 'Obrigado por ter estado com a gente!',
     endedAlbum: 'Os anfitriões vão compartilhar o álbum.',
+    endedPending: (count: number) =>
+      t.count(count, {
+        one: 'Uma foto ainda aguarda a aprovação do anfitrião.',
+        other: `${t.number(count)} fotos ainda aguardam a aprovação do anfitrião.`,
+      }),
+    queueClosed: (count: number) =>
+      t.count(count, {
+        one: 'A festa acabou: esta foto não foi enviada.',
+        other: 'A festa acabou: estas fotos não foram enviadas.',
+      }),
 
     installTitle: 'Tenha a festa sempre à mão',
     installHint: 'Adicione à tela inicial para reencontrar a festa depois, sem procurar o QR code.',
@@ -265,6 +293,9 @@ export const pt: UiText = {
     noticeChangedTitle: 'Estas informações mudaram',
     noticeChangedHint: 'O anfitrião alterou uma configuração desde a sua última leitura.',
     noticeAcknowledge: 'Entendi',
+    noticeSummary:
+      'Resumindo: os detalhes dizem quem vê o que você envia, por quanto tempo fica guardado e como pedir a remoção.',
+    noticeReadDetail: 'Ler os detalhes',
     noticeWhatHappens: 'O que acontece com suas fotos',
     noticeWhoSees: 'Quem vê suas fotos',
     noticeHowLong: 'Por quanto tempo são guardadas',
@@ -520,7 +551,7 @@ export const pt: UiText = {
     byAnonymous: 'Convidado anônimo',
     shortcuts: 'Atalhos',
     shortcutsHint:
-      'J / K para navegar, P para publicar, R para recusar, Z para desfazer a última decisão.',
+      'J / K para navegar, P para publicar, R para recusar, Z para desfazer a última decisão, exceto uma recusa.',
 
     shortcutsMore: 'H para retirar do telão, Espaço para selecionar, Esc para desmarcar tudo.',
     queueLabel: 'Fotos para moderar',
@@ -585,6 +616,9 @@ export const pt: UiText = {
     noCaption: 'Sem legenda',
 
     nothingToUndo: 'Nada para desfazer.',
+    /** Z after refusing a photo that was waiting: nothing takes that back, so say where it went. */
+    refusalNotUndoable:
+      'Uma recusa não pode ser desfeita. A foto está em Recusadas, onde você pode publicá-la.',
     undoPublish: 'Retirar',
     seeRejected: 'Ver em Recusadas',
     republish: 'Pôr de volta no telão',
@@ -660,6 +694,8 @@ export const pt: UiText = {
     saving: 'Salvando…',
     saveReady: 'Toque para salvar',
     saveNamed: (action: string, description: string) => `${action}: ${description}`,
+    /* UX pass H3: what the button under a photograph does is a download, so it says so. */
+    download: 'Baixar',
     saveDownloaded: 'Foto baixada.',
     saveNetworkFailed: 'Não foi possível obter a foto. Tente de novo quando a rede voltar.',
     saveBusy: 'Muitos convidados estão salvando ao mesmo tempo. Tente de novo daqui a pouco.',
@@ -678,7 +714,7 @@ export const pt: UiText = {
   wall: {
     empty: 'As primeiras fotos vão chegar em breve',
     offline: 'Novas fotos aguardando a rede',
-    paused: 'Apresentação pausada',
+    paused: 'Telão pausado',
 
     souvenirCount: (count: number) =>
       t.count(count, {
@@ -702,8 +738,9 @@ export const pt: UiText = {
     photoByAnonymous: 'Foto enviada por um convidado',
     errorTitle: 'Não foi possível carregar as fotos',
     errorHint: 'Tentando de novo. Verifique a rede do local se o telão continuar vazio.',
-    notServedTitle: 'Este telão está em espera',
-    notServedHint: 'Este telão vai acender sozinho assim que a festa for aberta.',
+    notServedTitle: 'Este telão não está disponível',
+    notServedHint:
+      'O endereço pode estar errado, ou a festa está arquivada. Se só abrir mais tarde, este telão vai ligar sozinho.',
     dismissJoinCard: 'Ocultar o lembrete do código',
     shortcuts: 'Atalhos do teclado',
     shortcutsHint:
@@ -716,7 +753,7 @@ export const pt: UiText = {
     firstPhotoOf: (name: string) => `Primeira foto de ${name}`,
 
     sendPrompt: 'Envie suas fotos para o telão',
-    typeCodeAt: (code: string, host: string) => `ou digite ${code} em ${host}`,
+    typeCodeAt: (host: string) => `ou digite o código em ${host}`,
     invitePrompt: {
       tile: 'Sua foto aqui',
       cell: 'A próxima é a sua',
@@ -736,6 +773,12 @@ export const pt: UiText = {
       pauseTip: 'Pausar (Espaço)',
       resumeTip: 'Retomar (Espaço)',
       fullscreenTip: 'Tela cheia (F)',
+      /* UX pass 07/12, G6: the few seconds' hint the owner sees when the wall opens. */
+      ownerHintFullscreen: 'tela cheia',
+      ownerHintSettings: 'configurações',
+      ownerHintHelp: 'ajuda',
+      /* A key and what it does, as the hint writes each pair (the key itself is never translated). */
+      ownerHintKey: (key: string, label: string) => `${key} ${label}`,
       sectionJump: 'Ir para a seção',
       summaryNone: 'Nenhum',
       summaryHidden: 'Oculto',
@@ -789,6 +832,8 @@ export const pt: UiText = {
     guestbookAnonymous: 'Um convidado',
 
     missionsTitle: 'Missões',
+    /* UX pass 07/12, H18: under the panel's title, what to do to take part. */
+    missionsHowTo: 'Envie a foto pelo celular',
     missionDone: 'Feita',
     missionGuests: (count: number) =>
       t.count(count, {
@@ -807,7 +852,7 @@ export const pt: UiText = {
     newEvent: 'Novo evento',
     eventName: 'Nome do evento',
     eventNameHint: 'Visível para seus convidados, por exemplo “Camila & Sacha”.',
-    slug: 'Endereço',
+    slug: 'Fim do link',
     joinCode: 'Código da festa',
     rotateJoinCode: 'Trocar o código',
     rotateJoinCodeHint:
@@ -831,6 +876,8 @@ export const pt: UiText = {
         one: `${t.number(count)} convidado`,
         other: `${t.number(count)} convidados`,
       }),
+    /** Beside the total, while the evening is live: how many were seen in the last five minutes. */
+    guestsHereNow: (count: number) => `${t.number(count)} aqui agora`,
     stats: {
       title: 'Estatísticas da festa',
       tile: 'Estatísticas',
@@ -1035,10 +1082,12 @@ export const pt: UiText = {
 
     welcome: {
       title: (name: string) => `“${name}” foi criado`,
-      lead: 'Uma última coisa, se você tiver à mão: seu logo. Ele aparecerá na página dos seus convidados, no telão do salão, no convite e no QR impresso.',
+      lead: 'Nada é obrigatório: você pode completar tudo na página da festa.',
+      dateTitle: 'Data da festa',
+      dateHint: 'Ela define quando saem os convites e quando a festa abre e termina.',
+      dateLink: 'Escolher a data',
       later: 'Mais tarde',
       continue: 'Continuar',
-      findLater: 'Você o encontrará em Aparência.',
     },
     appearance: {
       title: 'Aparência',
@@ -1134,15 +1183,20 @@ export const pt: UiText = {
     eventsEmpty: 'Nenhum evento por enquanto.',
     create: 'Criar o evento',
     slugHint: 'Opcional. Deixe em branco para deduzir do nome.',
-    slugPreviewLabel: 'Endereço para seus convidados',
-    slugPreviewEmpty: 'Digite um nome para ver o endereço.',
+    slugPreviewLabel: 'Link da festa',
+    slugPreviewEmpty: 'Digite um nome para ver o link.',
+    startsAtLabel: 'Data da festa',
+    startsAtHint:
+      'Opcional. Seus convidados a veem na página da festa. A abertura automática é ajustada depois nas configurações.',
+    templateModerationManual: 'Fotos aprovadas antes do telão',
+    templateModerationAuto: 'Fotos direto no telão',
     slugRandomSuffixNote:
-      'Seis caracteres sorteados terminam o endereço, para que ele não possa ser adivinhado.',
+      'O link termina com seis caracteres aleatórios, para que ninguém consiga adivinhá-lo.',
     joinLink: 'Link para seus convidados',
     printQr: 'Imprimir o QR code',
     qrScanPrompt: 'Escaneie para enviar suas fotos.',
     qrAlt: (eventName: string) => `QR code para entrar em ${eventName}`,
-    printKitTitle: 'Cartões de mesa e cartaz',
+    printKitTitle: 'Cartões e cartaz',
     printKitCrumb: 'Cartões e cartaz',
     printKitIntro:
       'Imprima o que colocar nas mesas: o QR code, o código reserva e três linhas de explicação.',
@@ -1335,6 +1389,15 @@ export const pt: UiText = {
     revokeModeratorHint:
       'Ele perderá o acesso a este evento. As decisões que ele já tomou são mantidas.',
     moderatorRevoked: 'O moderador foi removido.',
+    pendingInvitations: 'Convites pendentes',
+    pendingInvitationsHint:
+      'O link de um convite só é mostrado uma vez. Para passá-lo de novo, peça um novo link: ele substitui o anterior.',
+    invitationMailedUntil: (until: string) => `Enviado por e-mail, válido até ${until}`,
+    invitationLinkUntil: (until: string) => `Link para repassar, válido até ${until}`,
+    invitationResend: 'Reenviar',
+    invitationNewLink: 'Novo link',
+    invitationCancel: 'Cancelar o convite',
+    invitationCancelled: 'O convite foi cancelado.',
     roleOwner: 'Anfitrião',
     roleModerator: 'Moderador',
     lastOwnerHint: 'O último anfitrião não pode ser removido.',
@@ -1362,6 +1425,12 @@ export const pt: UiText = {
 
     noticeOpened: 'Festa aberta para os convidados.',
     noticeClosed: 'Festa encerrada. Os convidados não podem mais enviar.',
+    endHint: 'Os convidados não poderão mais enviar fotos. Você poderá reabrir a festa depois.',
+    endHintPending: (count: number) =>
+      t.count(count, {
+        one: 'Ainda há 1 foto aguardando a sua aprovação.',
+        other: `Ainda há ${t.number(count)} fotos aguardando a sua aprovação.`,
+      }),
     noticeReopened: 'Festa reaberta: os convidados podem enviar de novo.',
     noticeArchived: 'Festa arquivada. O álbum continua disponível para download.',
     noticeArchivedDraft: 'Festa arquivada.',
@@ -1388,6 +1457,11 @@ export const pt: UiText = {
     nowLiveTitle: 'A festa está rolando',
     nowClosedEyebrow: 'Festa encerrada',
     nowClosedTitle: 'Hora das lembranças',
+    accessEndedHint: 'A festa terminou: o link e o QR code não permitem mais enviar fotos.',
+    accessEndedLink: 'Ver o QR code e o link',
+    afterPendingNotice:
+      'Há fotos aguardando a sua aprovação. Enquanto você não as aprovar, elas não estarão no álbum.',
+    afterPendingAction: 'Moderar as fotos',
     nowArchivedEyebrow: 'Evento arquivado',
     nowArchivedTitle: 'O álbum continua com você',
     moderationWaiting: (count: number) =>
@@ -1397,6 +1471,10 @@ export const pt: UiText = {
     downloadHint: 'O álbum completo, em um arquivo ZIP',
     shareHint: 'Um link para quem não estava lá',
     accessTitle: 'Para entrar na festa',
+    qrDraftNotice:
+      'Este link e este QR code só vão funcionar quando a festa estiver aberta aos convidados.',
+    qrDraftNoticeOn: (dateTime: string) =>
+      `Este link e este QR code só vão funcionar quando a festa abrir aos convidados, prevista para ${dateTime}.`,
     copyJoinLink: 'Copiar o link',
     joinLinkCopied: 'Link copiado.',
     joinLinkCopyFailed: 'Não foi possível copiar o link: selecione-o manualmente.',
@@ -1450,7 +1528,7 @@ export const pt: UiText = {
       bestOf: 'Suas fotos favoritas',
       book: 'Um fotolivro para imprimir',
       stats: 'Quem postou o quê, e quando',
-      settings: 'Ambiente, horários, telão',
+      settings: 'Data e hora, quem vê as fotos, telão',
     },
     autoOpenAt: (time: string) => `Abertura automática às ${time}`,
     autoOpenOn: (dateTime: string) => `Abertura automática em ${dateTime}`,
@@ -1459,7 +1537,7 @@ export const pt: UiText = {
     autoEdit: 'Alterar o horário',
     scheduleDiscardedAction: 'Definir um novo horário',
 
-    missionsTitle: 'Missões',
+    missionsTitle: 'Missões de fotos',
     missionsHint:
       'Uma lista curta de instruções que seus convidados veem como uma lista de tarefas e que o telão exibe em um canto.',
     missionsEmpty: 'Nenhuma missão por enquanto.',
@@ -1496,7 +1574,7 @@ export const pt: UiText = {
     missionUnanswered: 'Ainda não cumprida',
     missionsFull: (max: number) =>
       `${t.number(max)} missões no máximo: é isso que mantém a lista legível a dez metros.`,
-    shareLink: 'Álbum compartilhado',
+    shareLink: 'Compartilhar o álbum',
     shareLinkHint:
       'Um link para enviar depois da festa: as fotos publicadas, para baixar em resolução máxima.',
     shareLinkNone: 'Nenhum link está ativo.',
@@ -2746,6 +2824,8 @@ export const pt: UiText = {
     eventsColumn: 'Eventos',
     membersColumn: 'Membros',
     storageColumn: 'Armazenamento',
+    lastPhotoColumn: 'Última foto',
+    noPhotoYet: 'Nenhuma',
     createdColumn: 'Aberto em',
     statusActive: 'Ativo',
     statusSuspended: 'Suspenso',
@@ -3126,6 +3206,8 @@ export const pt: UiText = {
   },
   challenge: {
     title: 'Desafio de fotos',
+    /** The console's name for it, beside the missions: the guest and the wall keep `title`. */
+    hostTitle: 'Desafio cronometrado',
     hint: 'Digite o que você pede à sala. O texto só aparece quando o desafio é lançado.',
     prompt: 'Texto do desafio',
     promptCount: (used: number, max: number) => `${t.number(used)} / ${t.number(max)}`,
@@ -3285,7 +3367,8 @@ export const pt: UiText = {
     feedHint: 'Elas vão aparecer aqui na revelação. Suas próprias fotos continuam na sua lista.',
     galleryHeld: (when: string) => `As fotos serão reveladas em ${when}.`,
     galleryHeldSoon: 'As fotos serão reveladas em breve.',
-    galleryOriginal: 'O download entrega o original, sem efeito de filme.',
+    galleryOriginal:
+      'As fotos são baixadas em resolução máxima, sem efeito de filme nem dados de localização.',
   },
   channels: {
     settingsSection: 'Aplicativos de mensagem',
@@ -3439,6 +3522,7 @@ export const pt: UiText = {
       itinerary: 'Como chegar',
       agenda: 'Adicionar à minha agenda',
       join: 'Entrar no telão de fotos',
+      answer: 'Responder ao convite',
       live: 'A festa começou',
       tonight: 'No dia da festa, volte a esta página para compartilhar suas fotos no telão.',
       notOpen: 'O telão de fotos ainda não está aberto.',
@@ -4279,7 +4363,7 @@ export const pt: UiText = {
       invitations: 'Convites',
       rsvps: 'Respostas',
       print: 'Cartões e cartaz',
-      rehearsal: 'Ensaio geral',
+      rehearsal: 'Testar meu evento',
       moderator: 'Moderadores',
     },
     pageIntro:
@@ -4434,24 +4518,24 @@ export const pt: UiText = {
       appearance: 'Aparência',
       access: 'QR code e link',
       print: 'Cartões e cartaz',
-      rehearsal: 'Ensaio geral',
+      rehearsal: 'Testar meu evento',
       invitations: 'Convites',
       rsvps: 'Respostas',
-      missions: 'Missões',
+      missions: 'Missões de fotos',
       moderators: 'Moderadores',
       moderation: 'Moderação',
       wall: 'Telão do salão',
       remote: 'Controle remoto do telão',
       announcements: 'Avisos',
-      challenge: 'Desafio de fotos',
+      challenge: 'Desafio cronometrado',
       guestbook: 'Livro de recados',
       reveal: 'Revelação',
       telegram: 'Telegram',
       guests: 'Convidados',
-      album: 'Álbum',
+      album: 'Álbum para baixar',
       bestOf: 'Melhores momentos',
       book: 'Fotolivro',
-      share: 'Álbum compartilhado',
+      share: 'Compartilhar o álbum',
       stats: 'Estatísticas',
       settings: 'Configurações',
     },
@@ -4478,10 +4562,12 @@ export const pt: UiText = {
       book: 'Um fotolivro para imprimir',
       share: 'Um link para quem não estava lá',
       stats: 'Quem postou o quê, e quando',
-      settings: 'Ambiente, horários, telão',
+      settings: 'Data e hora, quem vê as fotos, telão',
     },
     newTab: 'abre uma nova aba',
     notHere: 'Esta página não existe para esta festa.',
+    /** A page only the organiser has, reached by a moderator at its address: a matter of right, not of existence. */
+    ownerOnly: 'Esta página é só para quem organiza a festa.',
     backHome: 'Voltar ao início da festa',
     albumTitle: 'O álbum',
     albumIntro: 'Todas as fotos e vídeos publicados, em um arquivo ZIP.',
@@ -4519,7 +4605,7 @@ export const pt: UiText = {
   titles: {
     welcome: 'Evento criado',
     appearance: 'Aparência do evento',
-    print: 'Cartões de mesa e cartaz',
+    print: 'Cartões e cartaz',
     eventBook: 'Fotolivro',
     eventTest: 'Testar meu evento',
     eventRemote: 'Controle remoto do telão',
@@ -4549,17 +4635,17 @@ export const pt: UiText = {
     newEvent: 'Novo evento',
     event: 'Evento',
     eventAccess: 'QR code e link',
-    eventMissions: 'Missões',
+    eventMissions: 'Missões de fotos',
     eventModerators: 'Moderadores',
     eventAnnouncements: 'Avisos',
-    eventChallenge: 'Desafio de fotos',
+    eventChallenge: 'Desafio cronometrado',
     eventGuestbook: 'Livro de recados',
     eventReveal: 'Revelação',
     eventTelegram: 'Telegram',
     eventGuests: 'Convidados',
-    eventAlbum: 'Álbum',
+    eventAlbum: 'Álbum para baixar',
     eventBestOf: 'Melhores momentos',
-    eventShare: 'Álbum compartilhado',
+    eventShare: 'Compartilhar o álbum',
     eventBefore: 'Preparar a festa',
     eventDuring: 'Durante a festa',
     eventAfter: 'Depois da festa',
@@ -4609,6 +4695,7 @@ export const pt: UiText = {
     pause: 'Pausar todos os telões',
     resume: 'Retomar todos os telões',
     pauseHint: 'O telão fica pausado até você retomá-lo. Os avisos continuam sendo exibidos.',
+    resumeHint: 'Toque no botão para o telão voltar a passar. Os avisos continuam sendo exibidos.',
     featuredTitle: 'Destacar uma foto',
     featuredHint:
       'As últimas fotos mostradas no telão. Um toque a abre, e depois você escolhe a duração.',

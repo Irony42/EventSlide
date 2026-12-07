@@ -108,19 +108,31 @@ export const fr = {
     notYourEvening: 'Ce n’est pas votre soirée ?',
     notOpenHint:
       'Si vous avez scanné un QR code, la soirée n’est peut-être pas encore ouverte, ou elle est déjà terminée. Réessayez dans un moment, ou demandez à l’organisateur.',
+    /* UX pass H2: "not your evening" asks before it wipes the device. */
+    leaveTitle: 'Quitter cette soirée sur ce téléphone ?',
+    leaveBody:
+      'Les photos et messages vocaux qui attendent d’être envoyés depuis ce téléphone seront supprimés. Pour gérer ou supprimer vos photos déjà envoyées, il faudra rejoindre la soirée de nouveau. Elles restent à l’écran.',
+    leaveConfirm: 'Quitter la soirée',
+    leaveCancel: 'Rester',
+    /* Draft event (UX pass G8b): a right code on an event that has not opened. */
+    notOpenYetTitle: 'Cette soirée n’est pas encore ouverte',
+    notOpenYetOpensAt: (when: string) => ['Ouverture prévue', `${when}.`].join(' : '),
+    notOpenYetLater: 'Votre code est bon. Revenez un peu plus tard, ou demandez à l’organisateur.',
+    tryAgain: 'Réessayer',
+    otherCode: 'Saisir un autre code',
     organiserLink: 'Espace organisateur',
   },
 
   upload: {
     intro: 'Ajoutez vos photos, elles apparaîtront sur l’écran après validation.',
-    addPhotos: 'Ajouter des photos',
+    addPhotos: 'Choisir parmi vos photos',
     takePhoto: 'Prendre une photo',
     captionPlaceholder:
       'Un mot pour accompagner vos photos\u00a0? Il s’affichera avec elles sur l’écran.',
     captionPlaceholderClip:
       'Un mot pour accompagner votre vidéo\u00a0? Il s’affichera avec elle sur l’écran.',
-    takePhotoOrClip: 'Photo ou vidéo',
-    addPhotosOrClips: 'Ajouter des photos ou vidéos',
+    takePhotoOrClip: 'Prendre une photo ou une vidéo',
+    addPhotosOrClips: 'Choisir parmi vos photos et vidéos',
     clipLimitLine: (seconds: number) =>
       `Vidéo\u00a0: ${t.number(seconds)}\u00a0s maximum, diffusée sans le son.`,
     sendWithClip: (count: number) =>
@@ -129,6 +141,12 @@ export const fr = {
         other: `Envoyer les ${t.number(count)} photos et la vidéo`,
       }),
     pickOneClipOnly: 'Une vidéo à la fois\u00a0: seule la première est gardée.',
+    pickRefused: (name: string, withClips: boolean) =>
+      withClips
+        ? `«\u00a0${name}\u00a0» n’est ni une photo ni une vidéo\u00a0: il a été ignoré.`
+        : `«\u00a0${name}\u00a0» n’est pas une photo\u00a0: il a été ignoré.`,
+    pickHeavy: (name: string) =>
+      `«\u00a0${name}\u00a0» est très volumineux\u00a0: sa préparation peut prendre un moment.`,
     pickClipStillSending:
       'Une vidéo est déjà en route\u00a0: choisissez la suivante une fois qu’elle sera arrivée.',
     captionLabel: 'Légende',
@@ -257,6 +275,7 @@ export const fr = {
     missionsTitle: 'Missions',
     missionsHint: 'Touchez une mission, puis envoyez votre photo.',
     missionDone: 'Fait',
+    missionChosen: 'Choisie',
     /** A once-for-the-evening prompt somebody else already answered. */
     missionDoneByRoom: 'Déjà photographiée',
     missionFor: (prompt: string) => `Ces photos compteront pour «\u00a0${prompt}\u00a0».`,
@@ -314,6 +333,16 @@ export const fr = {
       }),
     endedThanksNone: 'Merci d’avoir été des nôtres !',
     endedAlbum: 'Les organisateurs partageront l’album.',
+    endedPending: (count: number) =>
+      t.count(count, {
+        one: 'Une photo attend encore la validation de l’organisateur.',
+        other: `${t.number(count)} photos attendent encore la validation de l’organisateur.`,
+      }),
+    queueClosed: (count: number) =>
+      t.count(count, {
+        one: 'La soirée est terminée\u00a0: cette photo n’a pas été envoyée.',
+        other: 'La soirée est terminée\u00a0: ces photos n’ont pas été envoyées.',
+      }),
 
     /* ---- Added by the installable app (roadmap 1.2). ---- */
 
@@ -501,6 +530,9 @@ export const fr = {
     noticeChangedTitle: 'Ces informations ont changé',
     noticeChangedHint: 'L’organisateur a modifié un réglage depuis votre dernière lecture.',
     noticeAcknowledge: 'J’ai compris',
+    noticeSummary:
+      'En deux mots : le détail dit qui voit ce que vous envoyez, combien de temps c’est gardé et comment le faire retirer.',
+    noticeReadDetail: 'Lire le détail',
     /** The four questions of roadmap 5.1, as the guest would ask them. */
     noticeWhatHappens: 'Ce que deviennent vos photos',
     noticeWhoSees: 'Qui voit vos photos',
@@ -810,7 +842,7 @@ export const fr = {
     byAnonymous: 'Invité anonyme',
     shortcuts: 'Raccourcis',
     shortcutsHint:
-      'J / K pour naviguer, P pour publier, R pour refuser, Z pour annuler la dernière décision.',
+      'J / K pour naviguer, P pour publier, R pour refuser, Z pour annuler la dernière décision, sauf un refus.',
 
     /* ---- Added by features/moderation. Keep additions inside this block. ---- */
     shortcutsMore:
@@ -895,6 +927,9 @@ export const fr = {
     /* ---- Moderation traps pass (MOD-1, MOD-4, MOD-9, MOD-13). Keep additions inside this block. ---- */
     /** Z with nothing on offer: said, never ignored. */
     nothingToUndo: 'Rien à annuler.',
+    /** Z after refusing a photo that was waiting: nothing takes that back, so say where it went. */
+    refusalNotUndoable:
+      'Un refus ne s’annule pas. La photo est dans Refusées : vous pouvez l’y publier.',
     /** The action on "photo publiée": what it does is take the photo back off the screen. */
     undoPublish: 'Retirer',
     /** After a refusal from "En attente", which nothing takes back. */
@@ -1013,6 +1048,8 @@ export const fr = {
     saveReady: 'Appuyez pour l’enregistrer',
     /** The accessible name of a save button: its word, then the photograph it is under. */
     saveNamed: (action: string, description: string) => `${action}\u00a0: ${description}`,
+    /* UX pass H3: what the button under a photograph does is a download, so it says so. */
+    download: 'Télécharger',
     saveDownloaded: 'Photo téléchargée.',
     saveNetworkFailed: 'La photo n’a pas pu être récupérée. Réessayez quand le réseau revient.',
     saveBusy: 'Beaucoup d’invités enregistrent en même temps. Réessayez dans un instant.',
@@ -1034,7 +1071,7 @@ export const fr = {
   wall: {
     empty: 'Les premières photos vont bientôt arriver',
     offline: 'Nouvelles photos en attente du réseau',
-    paused: 'Diaporama en pause',
+    paused: 'Mur en pause',
 
     /* ---- Spec 11: the souvenir counter and the new-photo signal. Keep additions inside this block. ---- */
     souvenirCount: (count: number) =>
@@ -1067,8 +1104,9 @@ export const fr = {
     errorHint: 'Nouvelle tentative en cours. Vérifiez le réseau du lieu si l’écran reste vide.',
     // The event is not served to the room: not open yet, archived, or its client suspended. The
     // server answered, so the venue's network is fine and neither line sends a host to look at it.
-    notServedTitle: 'Cet écran est en attente',
-    notServedHint: 'Cet écran s’allumera tout seul dès l’ouverture de la soirée.',
+    notServedTitle: 'Cet écran n’est pas disponible',
+    notServedHint:
+      'L’adresse est peut-être incorrecte, ou la soirée est archivée. Si elle n’ouvre que plus tard, cet écran s’allumera tout seul.',
     dismissJoinCard: 'Masquer le rappel du code',
     shortcuts: 'Raccourcis clavier',
     shortcutsHint:
@@ -1086,8 +1124,8 @@ export const fr = {
     /* ---- Before and after the evening (UX review 30/10, MUR-2 to MUR-9). Keep additions inside this block. ---- */
     // The corner card's title: what to do, in a verb a guest reads from ten metres.
     sendPrompt: 'Envoyez vos photos sur l’écran',
-    // Under the code, for the phone that cannot read the QR. Both holes are interpolated as given.
-    typeCodeAt: (code: string, host: string) => `ou tapez ${code} sur ${host}`,
+    // Under the code, for the phone that cannot read the QR. The host is interpolated as given; the code itself is the big line above (UX pass 07/12, H21).
+    typeCodeAt: (host: string) => `ou tapez le code sur ${host}`,
     // The invitation's title where a layout gives it a place of its own (joinSlot.ts). The
     // spotlight's cartel and the filmstrip's ticket keep `sendPrompt`, which says the whole verb.
     invitePrompt: {
@@ -1113,6 +1151,12 @@ export const fr = {
       pauseTip: 'Pause (Espace)',
       resumeTip: 'Reprendre (Espace)',
       fullscreenTip: 'Plein écran (F)',
+      /* UX pass 07/12, G6: the few seconds' hint the owner sees when the wall opens. */
+      ownerHintFullscreen: 'plein écran',
+      ownerHintSettings: 'réglages',
+      ownerHintHelp: 'aide',
+      /* A key and what it does, as the hint writes each pair (the key itself is never translated). */
+      ownerHintKey: (key: string, label: string) => [key, label].join(' : '),
       /* Spec 17: the drawer's section row and the current value under each section's title. */
       sectionJump: 'Aller à la section',
       summaryNone: 'Aucun',
@@ -1204,6 +1248,8 @@ export const fr = {
      * different languages because they are different voices.
      */
     missionsTitle: 'Missions',
+    /* UX pass 07/12, H18: under the panel's title, what to do to take part. */
+    missionsHowTo: 'Envoyez la photo depuis votre téléphone',
     missionDone: 'Fait',
     /**
      * What the wall prints beside a per-guest prompt, in place of a tick.
@@ -1233,7 +1279,7 @@ export const fr = {
     newEvent: 'Nouvel évènement',
     eventName: 'Nom de l’évènement',
     eventNameHint: 'Visible par vos invités, par exemple « Camille & Sacha ».',
-    slug: 'Adresse',
+    slug: 'Fin du lien',
     joinCode: 'Code de la soirée',
     rotateJoinCode: 'Changer le code',
     rotateJoinCodeHint:
@@ -1254,6 +1300,8 @@ export const fr = {
       t.count(count, { one: `${t.number(count)} photo`, other: `${t.number(count)} photos` }),
     guests: (count: number) =>
       t.count(count, { one: `${t.number(count)} invité`, other: `${t.number(count)} invités` }),
+    /** Beside the total, while the evening is live: how many were seen in the last five minutes. */
+    guestsHereNow: (count: number) => `dont ${t.number(count)} ici en ce moment`,
     stats: {
       title: 'Statistiques de la soirée',
       tile: 'Statistiques',
@@ -1499,13 +1547,15 @@ export const fr = {
       custom: 'Sur mesure',
     } satisfies Record<ThemeAmbiance, string>,
 
-    /* ---- The screen that follows the creation of an event: the logo is asked for early. ---- */
+    /* ---- The screen that follows the creation of an event: the date, then the logo, are asked for early. ---- */
     welcome: {
       title: (name: string) => `«\u00a0${name}\u00a0» est créé`,
-      lead: 'Une dernière chose, si vous l’avez sous la main\u00a0: votre logo. Il apparaîtra sur la page de vos invités, l’écran de la salle, l’invitation et le QR imprimé.',
+      lead: 'Rien n’est obligatoire : vous pourrez tout compléter depuis la page de la soirée.',
+      dateTitle: 'Date de la soirée',
+      dateHint: 'Elle règle le moment des invitations, de l’ouverture et de la fin de soirée.',
+      dateLink: 'Choisir la date',
       later: 'Plus tard',
       continue: 'Continuer',
-      findLater: 'Vous le retrouverez dans Apparence.',
     },
     /* ---- The Apparence page (/appearance): what guests and the room see, with a preview. ---- */
     appearance: {
@@ -1652,15 +1702,20 @@ export const fr = {
     eventsEmpty: 'Aucun évènement pour le moment.',
     create: 'Créer l’évènement',
     slugHint: 'Facultatif. Laissez vide pour la déduire du nom.',
-    slugPreviewLabel: 'Adresse pour vos invités',
-    slugPreviewEmpty: 'Saisissez un nom pour voir l’adresse.',
+    slugPreviewLabel: 'Lien de la soirée',
+    slugPreviewEmpty: 'Saisissez un nom pour voir le lien.',
+    startsAtLabel: 'Date de la soirée',
+    startsAtHint:
+      'Facultatif. Vos invités la voient sur la page de la soirée. L’ouverture automatique se règle ensuite dans les réglages.',
+    templateModerationManual: 'Photos validées avant l’écran',
+    templateModerationAuto: 'Photos directement à l’écran',
     slugRandomSuffixNote:
-      'Six caractères tirés au hasard terminent l’adresse, pour qu’elle ne se devine pas.',
+      'Six caractères tirés au hasard terminent le lien, pour qu’il ne se devine pas.',
     joinLink: 'Lien pour vos invités',
     printQr: 'Imprimer le QR code',
     qrScanPrompt: 'Scannez pour envoyer vos photos.',
     qrAlt: (eventName: string) => `QR code pour rejoindre ${eventName}`,
-    printKitTitle: 'Cartes de table et affiche',
+    printKitTitle: 'Cartes et affiche',
     printKitCrumb: 'Cartes et affiche',
     printKitIntro:
       'Imprimez de quoi poser sur les tables : le QR code, le code de secours et trois lignes d’explication.',
@@ -1859,6 +1914,15 @@ export const fr = {
     revokeModeratorHint:
       'Il perdra l’accès à cet évènement. Ses décisions passées sont conservées.',
     moderatorRevoked: 'Le modérateur a été retiré.',
+    pendingInvitations: 'Invitations en attente',
+    pendingInvitationsHint:
+      'Le lien d’une invitation n’est affiché qu’une fois. Pour le transmettre de nouveau, demandez un nouveau lien : il remplace l’ancien.',
+    invitationMailedUntil: (until: string) => `Envoyée par e-mail, valable jusqu’au ${until}`,
+    invitationLinkUntil: (until: string) => `Lien à transmettre, valable jusqu’au ${until}`,
+    invitationResend: 'Renvoyer',
+    invitationNewLink: 'Nouveau lien',
+    invitationCancel: 'Annuler l’invitation',
+    invitationCancelled: 'L’invitation a été annulée.',
     roleOwner: 'Organisateur',
     roleModerator: 'Modérateur',
     lastOwnerHint: 'Le dernier organisateur ne peut pas être retiré.',
@@ -1904,6 +1968,13 @@ export const fr = {
     /** One toast per move, in what changed for the room (HOT-13). */
     noticeOpened: 'Soirée ouverte aux invités.',
     noticeClosed: 'Soirée terminée. Les invités ne peuvent plus envoyer.',
+    endHint:
+      'Les invités ne pourront plus envoyer de photos. Vous pourrez rouvrir la soirée ensuite.',
+    endHintPending: (count: number) =>
+      t.count(count, {
+        one: '1 photo attend encore votre validation.',
+        other: `${t.number(count)} photos attendent encore votre validation.`,
+      }),
     noticeReopened: 'Soirée rouverte : les invités peuvent de nouveau envoyer.',
     noticeArchived: 'Soirée archivée. L’album reste téléchargeable.',
     /** From a draft nothing ever ran, so there is no album to keep: only what stops is said. */
@@ -1938,6 +2009,12 @@ export const fr = {
     nowLiveTitle: 'La soirée est en cours',
     nowClosedEyebrow: 'Soirée terminée',
     nowClosedTitle: 'Place aux souvenirs',
+    accessEndedHint:
+      'La soirée est terminée : le lien et le QR code ne permettent plus d’envoyer de photos.',
+    accessEndedLink: 'Voir le QR code et le lien',
+    afterPendingNotice:
+      'Des photos attendent votre accord. Tant que vous ne les validez pas, elles ne seront pas dans l’album.',
+    afterPendingAction: 'Modérer les photos',
     nowArchivedEyebrow: 'Évènement archivé',
     nowArchivedTitle: 'L’album reste à vous',
     moderationWaiting: (count: number) =>
@@ -1947,6 +2024,10 @@ export const fr = {
     downloadHint: 'L’album complet, en un fichier ZIP',
     shareHint: 'Un lien pour ceux qui n’étaient pas là',
     accessTitle: 'Pour rejoindre la soirée',
+    qrDraftNotice:
+      'Ce lien et ce QR code ne fonctionneront qu’une fois la soirée ouverte aux invités.',
+    qrDraftNoticeOn: (dateTime: string) =>
+      `Ce lien et ce QR code ne fonctionneront qu’à l’ouverture aux invités, prévue le ${dateTime}.`,
     copyJoinLink: 'Copier le lien',
     joinLinkCopied: 'Lien copié.',
     joinLinkCopyFailed: 'Le lien n’a pas pu être copié : sélectionnez-le à la main.',
@@ -2002,7 +2083,7 @@ export const fr = {
       bestOf: 'Vos photos favorites',
       book: 'Un livre photo à imprimer',
       stats: 'Qui a posté quoi, et quand',
-      settings: 'Ambiance, horaires, écran',
+      settings: 'Date et heure, qui voit les photos, écran',
     },
     /** What is armed, beside the badge (HOT-10). */
     autoOpenAt: (time: string) => `Ouverture automatique à ${time}`,
@@ -2015,7 +2096,7 @@ export const fr = {
 
     /* ---- Added by photo missions (ROADMAP 2.1). Keep additions inside this block. ---- */
 
-    missionsTitle: 'Missions',
+    missionsTitle: 'Missions photo',
     missionsHint:
       'Une courte liste de consignes que vos invités voient comme une check-list, et que l’écran affiche dans un coin.',
     missionsEmpty: 'Aucune mission pour le moment.',
@@ -2065,7 +2146,7 @@ export const fr = {
     missionsFull: (max: number) =>
       `${t.number(max)} missions au maximum\u00a0: c’est ce qui garde la liste lisible à dix mètres.`,
     /* ---- Added by the shared gallery (ROADMAP 4.1). ---- */
-    shareLink: 'Album partagé',
+    shareLink: 'Partager l’album',
     shareLinkHint:
       'Un lien à envoyer après la soirée : les photos publiées, à télécharger en pleine résolution.',
     shareLinkNone: 'Aucun lien n’est actif.',
@@ -3586,6 +3667,8 @@ export const fr = {
     eventsColumn: 'Évènements',
     membersColumn: 'Membres',
     storageColumn: 'Stockage',
+    lastPhotoColumn: 'Dernière photo',
+    noPhotoYet: 'Aucune',
     createdColumn: 'Ouvert le',
     statusActive: 'Actif',
     statusSuspended: 'Suspendu',
@@ -3988,6 +4071,8 @@ export const fr = {
   /** The timed photo challenge (spec 10): the console's panel. The prompt inside it is content, never translated. */
   challenge: {
     title: 'Défi photo',
+    /** The console's name for it, beside the missions: the guest and the wall keep `title`. */
+    hostTitle: 'Défi chronométré',
     hint: 'Tapez ce que vous demandez à la salle. Le texte n’apparaît qu’au lancement.',
     prompt: 'Texte du défi',
     /** The text box's counter: how much of the sixty characters is used. */
@@ -4161,7 +4246,8 @@ export const fr = {
     /* The shared gallery (spec 23): a link that opens before the reveal, and what a download is. */
     galleryHeld: (when: string) => `Les photos seront révélées le ${when}.`,
     galleryHeldSoon: 'Les photos seront bientôt révélées.',
-    galleryOriginal: 'Le téléchargement donne l’original, sans effet pellicule.',
+    galleryOriginal:
+      'Les photos se téléchargent en pleine résolution, sans effet pellicule ni données de localisation.',
   },
   /** Messaging channels (spec 27): the settings switch, the "Groupe Telegram" panel and the badge of the moderation console. The group's title is content, never translated. */
   channels: {
@@ -4324,6 +4410,7 @@ export const fr = {
       itinerary: 'Itinéraire',
       agenda: 'Ajouter à mon agenda',
       join: 'Rejoindre le mur photo',
+      answer: 'Répondre à l’invitation',
       live: 'La soirée a commencé',
       tonight:
         'Le soir même, revenez sur cette page pour partager vos photos sur le mur de la soirée.',
@@ -5205,7 +5292,7 @@ export const fr = {
       invitations: 'Invitations',
       rsvps: 'Réponses',
       print: 'Cartes et affiche',
-      rehearsal: 'Répétition générale',
+      rehearsal: 'Tester mon évènement',
       moderator: 'Modérateurs',
     },
     pageIntro:
@@ -5365,24 +5452,24 @@ export const fr = {
       appearance: 'Apparence',
       access: 'QR code et lien',
       print: 'Cartes et affiche',
-      rehearsal: 'Répétition générale',
+      rehearsal: 'Tester mon évènement',
       invitations: 'Invitations',
       rsvps: 'Réponses',
-      missions: 'Missions',
+      missions: 'Missions photo',
       moderators: 'Modérateurs',
       moderation: 'Modération',
       wall: 'Écran de la salle',
       remote: 'Télécommande de l’écran',
       announcements: 'Annonces',
-      challenge: 'Défi photo',
+      challenge: 'Défi chronométré',
       guestbook: 'Livre d’or',
       reveal: 'Révélation',
       telegram: 'Telegram',
       guests: 'Invités',
-      album: 'Album',
+      album: 'Album à télécharger',
       bestOf: 'Best-of',
       book: 'Livre photo',
-      share: 'Album partagé',
+      share: 'Partager l’album',
       stats: 'Statistiques',
       settings: 'Réglages',
     },
@@ -5410,10 +5497,12 @@ export const fr = {
       book: 'Un livre photo à imprimer',
       share: 'Un lien pour ceux qui n’étaient pas là',
       stats: 'Qui a posté quoi, et quand',
-      settings: 'Ambiance, horaires, écran',
+      settings: 'Date et heure, qui voit les photos, écran',
     },
     newTab: 'ouvre un nouvel onglet',
     notHere: 'Cette page n’existe pas pour cette soirée.',
+    /** A page only the organiser has, reached by a moderator at its address: a matter of right, not of existence. */
+    ownerOnly: 'Cette page est réservée à l’organisateur de la soirée.',
     backHome: 'Retour à l’accueil de la soirée',
     albumTitle: 'L’album',
     albumIntro: 'Toutes les photos et vidéos publiées, en un fichier ZIP.',
@@ -5453,7 +5542,7 @@ export const fr = {
   titles: {
     welcome: 'Évènement créé',
     appearance: 'Apparence de l’évènement',
-    print: 'Cartes de table et affiche',
+    print: 'Cartes et affiche',
     eventBook: 'Livre photo',
     eventTest: 'Tester mon évènement',
     eventRemote: 'Télécommande de l’écran',
@@ -5483,17 +5572,17 @@ export const fr = {
     newEvent: 'Nouvel évènement',
     event: 'Évènement',
     eventAccess: 'QR code et lien',
-    eventMissions: 'Missions',
+    eventMissions: 'Missions photo',
     eventModerators: 'Modérateurs',
     eventAnnouncements: 'Annonces',
-    eventChallenge: 'Défi photo',
+    eventChallenge: 'Défi chronométré',
     eventGuestbook: 'Livre d’or',
     eventReveal: 'Révélation',
     eventTelegram: 'Telegram',
     eventGuests: 'Invités',
-    eventAlbum: 'Album',
+    eventAlbum: 'Album à télécharger',
     eventBestOf: 'Best-of',
-    eventShare: 'Album partagé',
+    eventShare: 'Partager l’album',
     eventBefore: 'Préparer la soirée',
     eventDuring: 'Pendant la soirée',
     eventAfter: 'Après la soirée',
@@ -5550,6 +5639,8 @@ export const fr = {
     resume: 'Reprendre tous les écrans',
     pauseHint:
       'Le mur reste en pause jusqu’à ce que vous le repreniez. Les annonces s’affichent quand même.',
+    resumeHint:
+      'Touchez le bouton pour relancer le défilement. Les annonces s’affichent quand même.',
     featuredTitle: 'Mettre une photo en avant',
     featuredHint:
       'Les dernières photos montrées sur le mur. Un toucher l’ouvre, puis vous choisissez la durée.',

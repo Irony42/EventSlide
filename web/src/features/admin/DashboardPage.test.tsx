@@ -67,6 +67,32 @@ describe('DashboardPage', () => {
     expect(call[call.length - 1]).toHaveAttribute('href', '/admin/events/new')
   })
 
+  // Revue UX 07/12, H14.
+  it('draws "Nouvel évènement" as a button, and keeps the event name a link', async () => {
+    renderDashboard(
+      fakeApi({ listEvents: vi.fn(async () => ({ items: [aSummary({ status: 'live' })] })) }),
+    )
+
+    const create = await screen.findByRole('link', { name: fr.admin.newEvent })
+    expect(create.className).toContain('newEvent')
+    expect(create.className).toContain('button')
+    expect(screen.getByRole('link', { name: 'Camille & Sacha' })).toHaveAttribute(
+      'href',
+      '/admin/events/camille-et-sacha',
+    )
+  })
+
+  it('says nothing of storage on an event that holds nothing yet', async () => {
+    renderDashboard(
+      fakeApi({
+        listEvents: vi.fn(async () => ({ items: [aSummary({ status: 'draft', usedBytes: 0 })] })),
+      }),
+    )
+
+    await screen.findByText(fr.admin.statusDraft)
+    expect(screen.queryByText(spaced(fr.admin.storage(formatBytes(0, 'fr'))))).toBeNull()
+  })
+
   it('names the failure and offers a retry rather than showing an empty list', async () => {
     const listEvents = vi.fn(async () => ({ items: [aSummary()] }))
     listEvents.mockRejectedValueOnce(ApiError.network())
@@ -117,12 +143,11 @@ describe('DashboardPage', () => {
 
     expect(await screen.findByRole('button', { name: fr.admin.goLive })).toBeVisible()
     expect(screen.getByRole('button', { name: fr.admin.archiveEvent })).toBeVisible()
-    // A draft has nothing to close. Its screen can be plugged in already, and says it waits.
+    // A draft has nothing to close, nothing to moderate and no wall that can open (revue UX 07/12, H14).
     expect(screen.queryByRole('button', { name: fr.admin.closeEvent })).toBeNull()
-    expect(screen.getByRole('link', { name: fr.admin.openWall })).toHaveAccessibleDescription(
-      new RegExp(fr.admin.wallDraftHintOwner.slice(0, 12)),
-    )
-    // And the way to start one, beside it.
+    expect(screen.queryByRole('link', { name: fr.admin.openWall })).toBeNull()
+    expect(screen.queryByRole('link', { name: fr.admin.openModeration })).toBeNull()
+    // The way to see its screen is the rehearsal.
     expect(screen.getByRole('link', { name: fr.preparation.testLink })).toHaveAttribute(
       'href',
       '/admin/events/camille-et-sacha/test',
@@ -258,16 +283,37 @@ describe('DashboardPage', () => {
     expect(await screen.findByText(fr.admin.noticeArchived)).toBeVisible()
   })
 
-  it('ends the evening on one press and says what that did for the room', async () => {
+  it('asks before ending the evening, naming the photos still waiting, then says what that did', async () => {
+    const api = fakeApi({
+      listEvents: vi.fn(async () => ({ items: [aSummary({ status: 'live', pendingCount: 2 })] })),
+    })
+
+    renderDashboard(api)
+    await userEvent.click(await screen.findByRole('button', { name: fr.admin.closeEvent }))
+
+    const dialog = screen.getByRole('dialog', { name: fr.reveal.closeTitle('Camille & Sacha') })
+    expect(dialog).toHaveAccessibleDescription(`${fr.admin.endHint} ${fr.admin.endHintPending(2)}`)
+    expect(api.setEventStatus).not.toHaveBeenCalled()
+
+    await userEvent.click(inDialog(fr.admin.closeEvent))
+
+    expect(api.setEventStatus).toHaveBeenCalledWith('camille-et-sacha', 'closed')
+    expect(await screen.findByText(fr.admin.noticeClosed)).toBeVisible()
+  })
+
+  it('leaves the evening live when the host answers Cancel to the end question', async () => {
     const api = fakeApi({
       listEvents: vi.fn(async () => ({ items: [aSummary({ status: 'live' })] })),
     })
 
     renderDashboard(api)
     await userEvent.click(await screen.findByRole('button', { name: fr.admin.closeEvent }))
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(fr.admin.endHint)
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: fr.app.cancel }),
+    )
 
-    expect(api.setEventStatus).toHaveBeenCalledWith('camille-et-sacha', 'closed')
-    expect(await screen.findByText(fr.admin.noticeClosed)).toBeVisible()
+    expect(api.setEventStatus).not.toHaveBeenCalled()
   })
 
   it('reports a refused lifecycle change instead of pretending it worked', async () => {
@@ -494,6 +540,32 @@ describe('DashboardPage: a client’s limits', () => {
       expect(undated.querySelector('#event-day-event-2')).toBeNull()
       // The medallion is decoration: the name is read once, from the link.
       expect(within(dated).getByRole('heading', { level: 2 })).toHaveTextContent('Camille & Sacha')
+    })
+
+    it('dates a card from the automatic opening when no start was printed (revue UX 07/12, G3)', async () => {
+      const api = fakeApi({
+        listEvents: vi.fn(async () => ({
+          items: [
+            aSummary({ scheduledOpenAt: '2026-12-21T16:00:00.000Z' }),
+            aSummary({
+              id: 'event-2',
+              slug: 'gala',
+              name: 'Gala annuel',
+              startsAt: '2026-07-04T18:00:00.000Z',
+              scheduledOpenAt: '2026-12-21T16:00:00.000Z',
+            }),
+          ],
+        })),
+      })
+
+      renderDashboard(api)
+
+      const opening = await screen.findByRole('region', { name: 'Camille & Sacha' })
+      const printed = screen.getByRole('region', { name: 'Gala annuel' })
+      expect(opening.querySelector('#event-day-event-1')).toHaveTextContent(/2026/)
+      expect(opening.querySelector('#event-day-event-1')).toHaveTextContent(/déc/i)
+      // The printed start wins when both exist.
+      expect(printed.querySelector('#event-day-event-2')).toHaveTextContent(/juil/i)
     })
 
     it('keeps the page in the ambiance of the only evening, and its card agrees', async () => {

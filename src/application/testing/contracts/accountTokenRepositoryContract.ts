@@ -453,6 +453,69 @@ export const accountTokenRepositoryContract = (
       )
     })
 
+    // ----------------------------------------------- event invitations (list, revoke) --
+
+    describe('listOutstandingForEvent / revokeEventInvitation', () => {
+      const forEvent = (id: string, over: Parameters<typeof anAccountToken>[0] = {}) =>
+        anAccountToken({
+          id,
+          purpose: 'invitation',
+          email: 'modo@example.test',
+          userId: null,
+          clientId: null,
+          clientRole: null,
+          eventId: 'event-1',
+          eventRole: 'moderator',
+          delivery: 'link',
+          createdBy: 'user-1',
+          ...over,
+        })
+
+      const idsFor = async (eventId: string, now = atPlus(1_000)) =>
+        (await repo.listOutstandingForEvent(asEventId(eventId), now, 50)).map((t) => t.id)
+
+      const revoke = (id: string, eventId: string, now = atPlus(10)) =>
+        repo.revokeEventInvitation(asAccountTokenId(id), asEventId(eventId), now)
+
+      it('lists the outstanding invitations of the event, newest first, and no other event', async () => {
+        await repo.save(forEvent('tok-old', { createdAt: atPlus(100) }))
+        await repo.save(forEvent('tok-new', { createdAt: atPlus(500) }))
+        await repo.save(forEvent('tok-other', { eventId: 'event-2' }))
+
+        expect(await idsFor('event-1')).toEqual(['tok-new', 'tok-old'])
+        expect(await idsFor('event-2')).toEqual(['tok-other'])
+      })
+
+      it('leaves out what nobody can use any more: spent, revoked, expired, and other purposes', async () => {
+        await repo.save(forEvent('tok-ok'))
+        await repo.save(forEvent('tok-spent'))
+        await repo.save(forEvent('tok-revoked'))
+        await repo.save(forEvent('tok-expired', { expiresAt: atPlus(500) }))
+        await repo.save(anAccountToken({ id: 'tok-reset', purpose: 'passwordReset' }))
+        await repo.consume(asAccountTokenId('tok-spent'), atPlus(10))
+        await revoke('tok-revoked', 'event-1')
+
+        expect(await idsFor('event-1')).toEqual(['tok-ok'])
+      })
+
+      it('revokes one invitation of that event, once, and refuses another event', async () => {
+        await repo.save(forEvent('tok-1'))
+
+        expect(await revoke('tok-1', 'event-2')).toBe(false)
+        expect(await revoke('tok-1', 'event-1')).toBe(true)
+        expect(await revoke('tok-1', 'event-1', atPlus(20))).toBe(false)
+        expect(
+          await repo.findUsable(forEvent('tok-1').tokenDigest, 'invitation', atPlus(30)),
+        ).toBeNull()
+      })
+
+      it.each([0, -1, 1.5])('rejects a limit of %s', async (limit) => {
+        await expect(
+          repo.listOutstandingForEvent(asEventId('event-1'), atPlus(1), limit),
+        ).rejects.toThrow(RangeError)
+      })
+    })
+
     // ---------------------------------------------------------------- consume --
 
     describe('consume', () => {

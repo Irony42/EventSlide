@@ -78,6 +78,7 @@ export function EventDestinationTile({
           </RouteTile>
         )
       }
+      // A moderator of a draft: nothing is served yet, the hint says the screen starts with the opening.
       return (
         <RouteTile
           size={size}
@@ -124,7 +125,7 @@ export function EventDestinationTile({
     case 'guestbook':
       return panel('guestbook', t.guestbookHost.title, hints.guestbook)
     case 'challenge':
-      return panel('challenge', t.challenge.title, hints.challenge)
+      return panel('challenge', t.challenge.hostTitle, hints.challenge)
     case 'missions':
       return panel('missions', t.admin.missionsTitle, hints.missions)
     case 'guests':

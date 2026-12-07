@@ -135,6 +135,8 @@ export const notWiredUseCases = (): HttpUseCases => ({
   getEventLogoMedia: notWired('getEventLogoMedia'),
   listModerators: notWired('listModerators'),
   revokeModerator: notWired('revokeModerator'),
+  listModeratorInvitations: notWired('listModeratorInvitations'),
+  revokeModeratorInvitation: notWired('revokeModeratorInvitation'),
 
   joinEvent: notWired('joinEvent'),
   renameGuest: notWired('renameGuest'),

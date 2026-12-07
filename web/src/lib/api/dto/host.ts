@@ -305,6 +305,8 @@ export interface EventSummaryDto {
   readonly createdAt: string
   /** The printed start, an ISO-8601 instant; absent when the host gave none (spec 42). */
   readonly startsAt?: string
+  /** When the doors open by themselves, an ISO-8601 instant; absent when the host set none. */
+  readonly scheduledOpenAt?: string
   /**
    * The event's look (spec 42), so each card of the dashboard wears its own ambiance as a preview.
    * `groundUrl` is always `null` here: a card paints no photograph.
@@ -334,7 +336,7 @@ export interface PurgeVoicesDto {
   readonly secret: number
   readonly pending: number
 }
-export interface EventDto extends Omit<EventSummaryDto, 'startsAt' | 'theme'> {
+export interface EventDto extends Omit<EventSummaryDto, 'startsAt' | 'scheduledOpenAt' | 'theme'> {
   readonly joinCode: string
   readonly joinUrl: string
   /**
@@ -495,6 +497,18 @@ export interface ModeratorDto {
   readonly displayName: string | null
   readonly role: EventRole
   readonly grantedAt: string
+}
+/**
+ * One moderator invitation nobody has accepted yet (`GET /api/events/:slug/moderators/invitations`).
+ * It says that the invitation exists, for whom and until when: the link is not kept, so it cannot be shown again.
+ */
+export interface ModeratorInvitationDto {
+  readonly id: string
+  readonly email: string
+  /** `'mail'`: sent to the address. `'link'`: handed to the host to pass on. */
+  readonly delivery: 'mail' | 'link'
+  readonly createdAt: string
+  readonly expiresAt: string
 }
 /**
  * What `POST /api/events/:slug/moderators` answers, as the server presents it: a 201 saying

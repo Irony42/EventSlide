@@ -75,7 +75,9 @@ const CLIENT_SELECT = `SELECT c.id, c.name, c.created_at, c.suspended_at, c.purg
        (SELECT COUNT(*) FROM events ev
          WHERE ev.client_id = c.id AND ev.status = 'live')                       AS live_event_count,
        (SELECT COUNT(*) FROM client_members m WHERE m.client_id = c.id)          AS member_count,
-       ${clientHoldingBytesSum('c.id')}                                          AS used_bytes
+       ${clientHoldingBytesSum('c.id')}                                          AS used_bytes,
+       (SELECT MAX(p.created_at) FROM photos p JOIN events ev ON ev.id = p.event_id
+         WHERE ev.client_id = c.id AND p.is_test = 0)                            AS last_photo_at
   FROM clients c`
 
 const EVENT_SELECT = `SELECT e.id, e.status, e.created_at, e.starts_at, e.opened_at, e.closed_at,
@@ -131,6 +133,8 @@ const CLIENT_READS = [
   'events.client_id',
   'events.status',
   'client_members.client_id',
+  // When the newest photograph arrived: an instant, never what it shows or who sent it.
+  'photos.created_at',
   ...EVENT_BYTES_READS,
 ] as const
 
@@ -174,6 +178,8 @@ export const SITE_OVERVIEW_QUERIES = {
   // reaches the sorter: with `ORDER BY … LIMIT` on the same statement, a page of fifty clients
   // cost what the whole box costs. So the keyset page is a subquery on `clients` alone and the
   // sums are computed for its rows only (measured at 500 clients and 200 000 photographs).
+  // `last_photo_at` walks the same photographs of the same page's events (no index serves it
+  // per client), so it costs about what `used_bytes` costs, not what the box costs.
   clientsFirst: {
     sql: `${CLIENT_SELECT}
  WHERE c.id IN (SELECT pc.id FROM clients pc ORDER BY pc.created_at DESC, pc.id DESC LIMIT :limit)
@@ -268,6 +274,7 @@ interface ClientSqlRow {
   readonly live_event_count: number
   readonly member_count: number
   readonly used_bytes: number
+  readonly last_photo_at: string | null
 }
 
 interface EventSqlRow {
@@ -334,6 +341,7 @@ const toClientRow = (row: ClientSqlRow): SiteClientRow => ({
     liveEventCount: row.live_event_count,
     memberCount: row.member_count,
     usedBytes: row.used_bytes,
+    lastPhotoAt: fromNullableIsoText(row.last_photo_at),
   },
 })
 

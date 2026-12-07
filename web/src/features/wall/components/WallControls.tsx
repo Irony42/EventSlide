@@ -4,6 +4,7 @@ import { IconButton } from '../../../design-system/components/IconButton'
 import { Tooltip } from '../../../design-system/components/Tooltip'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import type { WallOwner } from '../hooks/useWallOwner'
+import { useOwnerHint } from '../hooks/useOwnerHint'
 import type { ScreenControls } from '../panel/panelTypes'
 import styles from './WallControls.module.css'
 
@@ -47,6 +48,7 @@ export function WallControls({
   const t = useTranslations()
   const text = t.wall.panel
   const wasOpen = useRef(false)
+  const hinting = useOwnerHint(slug) && !panelOpen
 
   // Focus goes back to the button that opened the panel, as a dialog should leave it.
   useEffect(() => {
@@ -56,11 +58,22 @@ export function WallControls({
 
   return (
     <>
+      {hinting ? (
+        <p className={styles['hint']} data-testid="wall-owner-hint">
+          {[
+            ['F', text.ownerHintFullscreen],
+            ['R', text.ownerHintSettings],
+            ['?', text.ownerHintHelp],
+          ]
+            .map(([key, label]) => text.ownerHintKey(key ?? '', label ?? ''))
+            .join(' · ')}
+        </p>
+      ) : null}
       <div
         className={styles['bar']}
         role="group"
         aria-label={text.barLabel}
-        data-visible={active || panelOpen ? 'true' : undefined}
+        data-visible={active || panelOpen || hinting ? 'true' : undefined}
       >
         <Tooltip text={text.openTip}>
           {(describedBy) => (

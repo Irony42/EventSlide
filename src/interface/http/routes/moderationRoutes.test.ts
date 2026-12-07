@@ -186,6 +186,8 @@ const usecasesFor = (
     getEventLogoMedia: notWired,
     listModerators: notWired,
     revokeModerator: notWired,
+    listModeratorInvitations: notWired,
+    revokeModeratorInvitation: notWired,
     joinEvent: notWired,
     renameGuest: notWired,
     eraseGuestContribution: notWired,

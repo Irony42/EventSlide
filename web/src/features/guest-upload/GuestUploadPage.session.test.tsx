@@ -16,6 +16,9 @@ import {
   withPhotos,
   pickPhotos,
 } from './testing/guestUploadHarness'
+import { installDialogStub } from '../../testing/dialogStub'
+
+installDialogStub()
 
 describe('a guest the server does not recognise any more (A1, A2)', () => {
   beforeEach(() => {
@@ -71,6 +74,8 @@ describe('a guest who comes back to the page after the tab was closed (A1, A2)',
 
     await userEvent.click(screen.getByRole('button', { name: fr.join.notYourEvening }))
 
+    await userEvent.click(await screen.findByRole('button', { name: fr.join.leaveConfirm }))
+
     expect(readRememberedGuestSession()).toBeNull()
     expect(readGuestSession(SLUG)).toBeNull()
   })
@@ -92,6 +97,8 @@ describe('a guest who comes back to the page after the tab was closed (A1, A2)',
     renderUpload(fakeApi())
 
     await userEvent.click(screen.getByRole('button', { name: fr.join.notYourEvening }))
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.join.leaveConfirm }))
 
     await waitFor(async () => expect(await store.list(SLUG)).toEqual([]))
   })

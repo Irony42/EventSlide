@@ -80,3 +80,41 @@
   align-items: center;
   min-height: var(--touch-min);
 }
+
+/* The notice's gist, then its detail folded: the button must be on the first screen (UX pass 07/12, G1). */
+.summary {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--text-secondary);
+}
+
+.detail {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.detailSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  cursor: pointer;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+  list-style: none;
+}
+
+.detailSummary::-webkit-details-marker {
+  display: none;
+}
+
+.chevron {
+  color: var(--text-muted);
+}
+
+.detail[open] .chevron {
+  transform: rotate(180deg);
+}

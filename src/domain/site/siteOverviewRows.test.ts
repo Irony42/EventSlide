@@ -105,7 +105,13 @@ const aClientRow = (): SiteClientRow => ({
     periodStartedAt: null,
   },
   eventsCreatedInPeriod: 2,
-  usage: { eventCount: 2, liveEventCount: 1, memberCount: 1, usedBytes: 4_800_000 },
+  usage: {
+    eventCount: 2,
+    liveEventCount: 1,
+    memberCount: 1,
+    usedBytes: 4_800_000,
+    lastPhotoAt: new Date('2026-06-20T23:00:00.000Z'),
+  },
 })
 
 const anEventRow = (): SiteEventRow => ({

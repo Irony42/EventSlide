@@ -27,6 +27,8 @@ export interface MissionsState {
   readonly missions: readonly GuestMissionDto[]
   /** The prompt the next upload will be filed under, or `null`. */
   readonly selected: string | null
+  /** Drops the choice, for the screen to call once a batch has left for good. */
+  readonly clear: () => void
   /** Passing the id that is already selected clears it — the same tap, twice. */
   readonly toggle: (missionId: string) => void
   readonly refresh: () => void
@@ -96,6 +98,9 @@ export const useMissions = (slug: string): MissionsState => {
     }
   }, [refresh])
 
+  /** The prompt is used up once its photos are sent: the next photo starts from nothing. */
+  const clear = useCallback(() => setSelected(null), [])
+
   const toggle = useCallback((missionId: string) => {
     setSelected((current) => (current === missionId ? null : missionId))
   }, [])
@@ -121,6 +126,7 @@ export const useMissions = (slug: string): MissionsState => {
     missions,
     selected: live ? selected : null,
     toggle,
+    clear,
     refresh,
     challenge,
     offsetMs,

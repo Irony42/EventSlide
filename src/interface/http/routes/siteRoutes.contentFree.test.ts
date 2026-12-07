@@ -531,6 +531,7 @@ const KEYS = new Set([
   'liveEventCount',
   'memberCount',
   'usedBytes',
+  'lastPhotoAt',
   'maxEvents',
   'maxTotalBytes',
   'maxEventQuotaBytes',

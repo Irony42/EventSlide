@@ -461,6 +461,13 @@ was already on the box. What holds now, each rule with the test that holds it:
   `/password/reset/*` and, since spec 31, `/signup/confirm/*` and `/api/signup/confirm/*` (the hosted instance's edge rule, free plan F-13 and G5-02). The database holds only the SHA-256 (`container.test.ts` searches every table for
   the token and the chosen password). The mail is plain text with one link, neutral about who sent it.
   Nothing logs the address, the link or the name of the event.
+- **The name of the event is the inviter's words, so it is printed only when it carries no link and
+  no number to call** (security review 05/12, L3). On a box with open signup anyone can name an event
+  "Payment refused, call …" and have the box's own sender deliver it to any address. A name holding a
+  scheme, `www.`, an `@`, a dot between letters or nine digits or more (judged after NFKC, so the
+  fullwidth twins count) is left out, and the sentence says "an event" (`printableName` in
+  `src/domain/mail/invitationMail.ts`); the link still opens the right one. It lowers the risk and does
+  not remove it: a lure with no link and no number still prints, inside its quotes.
 
 **Two smaller facts a link holder can learn.** A switched-off account at the address answers `404` to a
 valid name and password where an enabled one answers `409` and a free address `200`, so somebody
@@ -709,16 +716,16 @@ An account carries one more thing since roadmap §10.1: `users.site_role`, eithe
 runs this instance for other people — and it is answered from a different table, by a
 different middleware, from the question of what anybody may do inside an event.
 
-| Rule                                                                    | Why, and where it is held                                                                                                                                                                                                                                                                                                             |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A site role grants **nothing** inside an event                          | an operator who could accidentally moderate a client's photographs is worse than one who cannot help at all. Support access is §10.6: time-boxed, announced and logged                                                                                                                                                                |
-| `requireRole` never reads it                                            | `authz.test.ts` asserts the refusals **and**, through `CallLog`, that the question is never even asked — including on the path where the membership is missing                                                                                                                                                                        |
-| Every event-scoped route refuses an operator who is not a member        | `siteOperatorScope.test.ts` sweeps every route off the assembled server, so a route added later is covered the day it is mounted rather than the day somebody adds it to a list; and on every route `/api/site` does not carry, exempted or not, the operator is answered what a signed-in account with site role `none` is           |
-| Media is reached as a member of the public                              | `identifyMediaViewer` is the viewer, so an operator asking for a photograph is `{kind:'public'}` and a pending photo stays unreadable — asserted at rings 4 and 6                                                                                                                                                                     |
-| It is read from storage on every request, never carried in the session  | a capability in a cookie outlives the account being switched off. `siteRoleFor` answers `none` for an unknown **or disabled** account, and **throws** on a value the domain does not know rather than guessing at it                                                                                                                  |
-| An operator is created in exactly two places, both on a box's first day | `bootstrapOwner` on a fresh install, and migration `004_site_role` on an upgrade — never both, since `bootstrapOwner` stops on a non-empty `users` table. Accepting an invitation creates `none` explicitly (`acceptInvitation`), and there is no route that changes a site role at all today                                         |
-| The operator's namespace exists only on a box that asked for it         | `/api/site` — itself and `/api/site/*`, never `/api/sites` — is mounted only with `SITE_ADMIN=on` (roadmap §10.9) and gated by `requireOperator` at **router level**, so a route there inherits the check. Off, every path under it answers as an unknown route does, headers included (`siteAdminMode.test.ts`): no operator surface |
-| The operator's console is fed by a content-free read model              | `SiteOverview` (§18) returns ids, statuses, dates and sizes in rows whose only free text is a client's name and an account's address, held by a closed field vocabulary, a per-query column list and a planted-content sweep. `GET /api/auth/me` reports `canOperateSite` from the same predicate as the gate                         |
+| Rule                                                                    | Why, and where it is held                                                                                                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A site role grants **nothing** inside an event                          | an operator who could accidentally moderate a client's photographs is worse than one who cannot help at all. Support access is §10.6: time-boxed, announced and logged                                                                                                                                                                                                                  |
+| `requireRole` never reads it                                            | `authz.test.ts` asserts the refusals **and**, through `CallLog`, that the question is never even asked — including on the path where the membership is missing                                                                                                                                                                                                                          |
+| Every event-scoped route refuses an operator who is not a member        | `siteOperatorScope.test.ts` sweeps every route off the assembled server, so a route added later is covered the day it is mounted rather than the day somebody adds it to a list; and on every route `/api/site` does not carry, exempted or not, the operator is answered what a signed-in account with site role `none` is                                                             |
+| Media is reached as a member of the public                              | `identifyMediaViewer` is the viewer, so an operator asking for a photograph is `{kind:'public'}` and a pending photo stays unreadable — asserted at rings 4 and 6                                                                                                                                                                                                                       |
+| It is read from storage on every request, never carried in the session  | a capability in a cookie outlives the account being switched off. `siteRoleFor` answers `none` for an unknown **or disabled** account, and **throws** on a value the domain does not know rather than guessing at it                                                                                                                                                                    |
+| An operator is created in exactly two places, both on a box's first day | `bootstrapOwner` on a fresh install, and migration `004_site_role` on an upgrade — never both, since `bootstrapOwner` stops on a non-empty `users` table. Accepting an invitation creates `none` explicitly (`acceptInvitation`), and there is no route that changes a site role at all today                                                                                           |
+| The operator's namespace exists only on a box that asked for it         | `/api/site` — itself and `/api/site/*`, never `/api/sites` — is mounted only with `SITE_ADMIN=on` (roadmap §10.9) and gated by `requireOperator` at **router level**, so a route there inherits the check. Off, every path under it answers as an unknown route does, headers included (`siteAdminMode.test.ts`): no operator surface                                                   |
+| The operator's console is fed by a content-free read model              | `SiteOverview` (§18) returns ids, statuses, dates (a client's last photograph among them: an instant, never the photograph) and sizes in rows whose only free text is a client's name and an account's address, held by a closed field vocabulary, a per-query column list and a planted-content sweep. `GET /api/auth/me` reports `canOperateSite` from the same predicate as the gate |
 
 **Who may create an event** (`EVENT_CREATION`, roadmap §10.9 and P3-05). Under `clientMembers` an
 account that belongs to no client is refused `403 event.creationNotAllowed` — an invited
@@ -1764,8 +1771,9 @@ bug is.
 
 **The access log (`src/interface/http/middleware/accessLog.ts`, `pino-http`).** One line
 per finished request: the route **pattern**, never the real path (`/api/events/:eventSlug`,
-not `/api/events/our-wedding-2026`), the status, the duration, the request id, and
-`service`/`version`/`instance`. Both the request and the response are logged through
+not `/api/events/our-wedding-2026`), the status, the duration, the request id,
+`service`/`version`/`instance`, and on a refusal its `errorCode` (`event.customSlugNotAllowed`:
+the stable code the client already reads in the body, never the error's details). Both the request and the response are logged through
 serializers that replace `pino-http`'s own — the defaults carry the raw URL with its
 query string and every header, `set-cookie` included, which is exactly how a fresh
 session id would otherwise leave the process in a log line nobody meant to write.
@@ -4116,6 +4124,15 @@ are cut at their limit as they download, and what arrives is **not trusted**: th
 file is worth fetching; the photograph and clip pipelines read the bytes and decide for good (magic bytes, EXIF stripped, the
 same ceilings). Moderation stays the event's own mode. A join code posted in a group is the same risk as the code on any
 other medium; the plan switch (`channelsAllowed`) and the host's switch (`allowTelegram`) both gate the function.
+
+`/soiree <code>` is a join-code oracle if left alone (a real code is answered in the event's language even when the bind is
+refused), so **failed binds are throttled** in the use case, in memory: 5 an hour per sender, 5 an hour per conversation and 1000
+an hour for the whole bot (any failed bind counts, wrong code or a refusal that names its reason). A guess past a budget is not looked
+up at all and is answered with the text of an unknown code, in no language, so a throttled guess and a wrong one look the same; a
+successful bind costs nothing, and a throttled key is logged at `warn` once an hour, never with the code. The counters are lost at a
+restart, which only lets a guesser start again. A flood from many accounts can still use up the bot-wide budget and delay every host's
+bind for up to an hour: accepted, and visible as `channel.bindThrottled` with `scope: bot`. Test: `receiveChannelMessage.test.ts`
+("not a join-code oracle").
 
 Named tests: `telegramBotApi` and `telegramChannel` (the token absent from every error and log), `telegramUpdates` (text
 dropped), `channelPoller`, `channelWorker`, `channels.container.test.ts` (no connection without a token; no token in any

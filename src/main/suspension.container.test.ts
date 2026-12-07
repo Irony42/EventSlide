@@ -401,6 +401,11 @@ describe('a suspended client, through the real composition root', () => {
       body: { email: 'lea@example.org' },
     },
     { method: 'delete', path: '/api/events/:eventSlug/moderators/:userId', body: {} },
+    {
+      method: 'delete',
+      path: '/api/events/:eventSlug/moderators/invitations/:invitationId',
+      body: {},
+    },
     { method: 'post', path: '/api/events/:eventSlug/missions', body: SOME_MISSION },
     { method: 'patch', path: '/api/events/:eventSlug/missions/:missionId', body: SOME_MISSION },
     { method: 'delete', path: '/api/events/:eventSlug/missions/:missionId', body: {} },

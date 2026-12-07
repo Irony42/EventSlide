@@ -33,3 +33,17 @@
   gap: var(--space-2);
   margin-block-start: var(--space-3);
 }
+
+/*
+ * On a phone the dialog's padding takes a fifth of the width from the photograph: let it reach
+ * the panel's edges (the panel pads with --space-5), and the photograph stays the biggest thing.
+ */
+@media (max-width: 40rem) and (orientation: portrait) {
+  .large {
+    max-block-size: 70dvh;
+    inline-size: calc(100% + 2 * var(--space-5));
+    max-inline-size: none;
+    margin-inline: calc(-1 * var(--space-5));
+    border-radius: 0;
+  }
+}

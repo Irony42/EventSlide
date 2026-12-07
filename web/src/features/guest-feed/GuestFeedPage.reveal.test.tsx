@@ -157,7 +157,7 @@ describe('the feed of a disposable-camera evening where guests may save (spec 24
   })
 
   const saveButtons = () =>
-    screen.queryAllByRole('button').filter((node) => node.textContent === fr.app.save)
+    screen.queryAllByRole('button').filter((node) => node.textContent === fr.feed.download)
 
   it('offers no Save button while the evening is held, even if the answer carried a photograph', async () => {
     const now = Date.now()

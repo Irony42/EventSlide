@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { asClientId } from '../../../domain/shared/ids'
-import { AT, aClient, atPlus } from '../../../application/testing/builders'
+import { AT, aClient, aGuest, aPhoto, atPlus } from '../../../application/testing/builders'
 import { CSRF_HEADER } from '../middleware/csrf'
 import { ADDRESS, CONTENT, ID, aBox } from '../testing/siteBox'
 
@@ -51,9 +51,37 @@ describe('GET /api/site/clients', () => {
         periodStartedAt: null,
       },
       eventsCreatedInPeriod: 0,
-      usage: { eventCount: 1, liveEventCount: 1, memberCount: 3, usedBytes: 0 },
+      usage: { eventCount: 1, liveEventCount: 1, memberCount: 3, usedBytes: 0, lastPhotoAt: null },
     })
     expect(response.body.next).toBeNull()
+  })
+
+  it('dates a client by when the newest photograph of its albums arrived, as an ISO instant', async () => {
+    const { site } = await aBox()
+    const guestId = '12121212-1212-4212-8212-121212121212'
+    await site.world.addGuest(aGuest({ id: guestId, eventId: ID.eventK }))
+    for (const [id, ms] of [
+      ['13131313-1313-4313-8313-131313131313', 5_000],
+      ['14141414-1414-4414-8414-141414141414', 9_000],
+    ] as const) {
+      await site.world.addPhoto(
+        aPhoto({
+          id,
+          eventId: ID.eventK,
+          author: { kind: 'guest', id: guestId },
+          createdAt: atPlus(ms),
+        }),
+      )
+    }
+    const caller = await site.signInAsOperator()
+
+    const response = await caller.agent.get('/api/site/clients')
+    const rows = response.body.items as { id: string; usage: { lastPhotoAt: string | null } }[]
+
+    expect(rows.find((row) => row.id === ID.clientK)?.usage.lastPhotoAt).toBe(
+      atPlus(9_000).toISOString(),
+    )
+    expect(rows.find((row) => row.id === ID.clientEmpty)?.usage.lastPhotoAt).toBeNull()
   })
 
   it('is never kept by a cache: it moves with every upload and is nobody else’s to hold', async () => {

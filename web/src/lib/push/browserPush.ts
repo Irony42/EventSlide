@@ -15,7 +15,7 @@ import { ensurePushWorker } from '../offline/serviceWorker'
 
 /** What the page asks of the server: the three calls of the notification routes. */
 export interface PushApi {
-  pushKey(signal?: AbortSignal): Promise<{ readonly publicKey: string }>
+  pushKey(signal?: AbortSignal): Promise<{ readonly publicKey: string | null }>
   subscribePush(
     slug: string,
     input: {
@@ -135,6 +135,8 @@ export const enablePush = async (
     const registration = await env.worker()
     if (registration === null) return 'failed'
     const { publicKey } = await api.pushKey()
+    // Push switched off since the page was read: nothing to subscribe to.
+    if (publicKey === null) return 'failed'
     let held = await registration.pushManager.getSubscription()
     // The operator rotated the pair: what was subscribed with the old key is made again, not reused.
     if (held !== null && !usesKey(held, publicKey)) {

@@ -1,10 +1,12 @@
 import pinoHttp from 'pino-http'
 import pino from 'pino'
 import type { Request, RequestHandler, Response } from 'express'
+import { ERROR_CODE_LOCAL } from '../presenters/send'
 
 /**
- * One structured line per request: the route **pattern**, the status, the duration and
- * the request id — never the real path, a query string, a header or a body.
+ * One structured line per request: the route **pattern**, the status, the duration, the
+ * request id and, on a refusal, its error code — never the real path, a query string, a
+ * header or a body.
  *
  * `pino-http` is already a dependency and was never imported before this (docs/SECURITY.md
  * A-36): nothing correlated a slow or failing request to a line in the log. This adapter
@@ -66,6 +68,22 @@ export const routePatternFor = (req: Request): string => {
   return `${req.baseUrl}${pattern}`
 }
 
+/**
+ * The error code a refused request answered with, when it went out through `sendError` or
+ * `sendErrorAt`: `event.customSlugNotAllowed`, never a detail. Absent on a success and on a
+ * refusal written by a library (`express-rate-limit`'s own body, a static 404).
+ */
+const errorCodeOf = (res: Response): string | undefined => {
+  const code: unknown = res.locals[ERROR_CODE_LOCAL]
+  return typeof code === 'string' ? code : undefined
+}
+
+/** What a finished line adds to pino-http's: the route pattern, and the error code if any. */
+const finishedFields = (req: Request, res: Response): Record<string, string> => {
+  const errorCode = errorCodeOf(res)
+  return { route: routePatternFor(req), ...(errorCode === undefined ? {} : { errorCode }) }
+}
+
 const levelForStatus = (statusCode: number): pino.Level => {
   if (statusCode >= 500) return 'error'
   if (statusCode >= 400) return 'warn'
@@ -115,8 +133,8 @@ export const accessLog = (options: AccessLogOptions): RequestHandler => {
       instance,
       requestId: req.context.requestId,
     }),
-    customSuccessObject: (req, _res, value) => ({ ...value, route: routePatternFor(req) }),
-    customErrorObject: (req, _res, _error, value) => ({ ...value, route: routePatternFor(req) }),
+    customSuccessObject: (req, res, value) => ({ ...value, ...finishedFields(req, res) }),
+    customErrorObject: (req, res, _error, value) => ({ ...value, ...finishedFields(req, res) }),
     customLogLevel: (_req, res) => levelForStatus(res.statusCode),
     customSuccessMessage: (req, res) => `${req.method} ${routePatternFor(req)} ${res.statusCode}`,
     customErrorMessage: (req, res) => `${req.method} ${routePatternFor(req)} ${res.statusCode}`,

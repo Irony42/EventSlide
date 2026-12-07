@@ -37,7 +37,9 @@ describe('JoinInvite', () => {
 
       expect(qrPatternOf(container)).toBe(patternFor(JOIN.url))
       expect(screen.getByText(JOIN.code)).toBeVisible()
-      expect(screen.getByText(fr.wall.typeCodeAt(JOIN.code, 'photos.example.com'))).toBeVisible()
+      expect(screen.getByText(fr.wall.typeCodeAt('photos.example.com'))).toBeVisible()
+      // UX pass 07/12, H21: the code is printed once; the address line points at it, it does not repeat it.
+      expect(container.textContent?.split(JOIN.code)).toHaveLength(2)
     },
   )
 

@@ -1052,6 +1052,8 @@ describe('uploadConcurrencyLimiter', () => {
   class FakeUploadResponse extends EventEmitter {
     statusCode = 200
     body: unknown
+    // Express gives every response one; `sendError` records the refusal's code there for the access log.
+    locals: Record<string, unknown> = {}
 
     setHeader(): this {
       return this

@@ -253,6 +253,11 @@ describe('ticking the box', () => {
     ['no worker can be registered', { worker: async () => null }, anApi()],
     ['the box refuses the subscription', {}, anApi({ subscribePush: refusing() })],
     ['the box has no key', {}, anApi({ pushKey: refusing() })],
+    [
+      'the box says it has no key (null)',
+      {},
+      anApi({ pushKey: async () => ({ publicKey: null }) }),
+    ],
   ])('fails, remembering nothing, when %s', async (_name, env, api) => {
     const made = anEnv(env as Partial<PushEnv>)
 

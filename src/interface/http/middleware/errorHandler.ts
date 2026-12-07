@@ -3,7 +3,7 @@ import type { ErrorRequestHandler, RequestHandler, Response } from 'express'
 import { ZodError } from 'zod'
 import { DomainError } from '../../../domain/shared/errors'
 import type { Logger } from '../../../application/ports/logger'
-import { errorBody, sendError, statusForKind } from '../presenters/send'
+import { sendError, sendErrorAt, statusForKind } from '../presenters/send'
 
 /**
  * Where a link's token sits in a path: a shared gallery's `/g/<token>` and
@@ -246,13 +246,11 @@ export const errorHandler = (): ErrorRequestHandler => (error, req, res, _next) 
     return
   }
 
-  res
-    .status(500)
-    .json(
-      errorBody(
-        DomainError.unexpected('server.unexpected', { requestId: req.context?.requestId ?? '' }),
-      ),
-    )
+  sendErrorAt(
+    res,
+    500,
+    DomainError.unexpected('server.unexpected', { requestId: req.context?.requestId ?? '' }),
+  )
 }
 
 /**

@@ -8,7 +8,7 @@ import { de } from '../../lib/i18n/de'
 import { fr } from '../../lib/i18n/fr'
 import { fakeApi, renderWithProviders } from '../../testing/renderWithProviders'
 import type { Api } from '../../lib/api/client'
-import type { ModeratorDto } from '../../lib/api/dto'
+import type { ModeratorDto, ModeratorInvitationDto } from '../../lib/api/dto'
 
 /** The harness has no membership factory: `GET /:slug/moderators` answers with these. */
 const aModerator = (overrides: Partial<ModeratorDto> = {}): ModeratorDto => ({
@@ -396,5 +396,87 @@ describe('ModeratorsPanel', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(fr.errors['auth.forbidden'])
     expect(screen.getByText('moderateur@example.com')).toBeVisible()
+  })
+})
+
+describe('ModeratorsPanel, pending invitations', () => {
+  const aPending = (overrides: Partial<ModeratorInvitationDto> = {}): ModeratorInvitationDto => ({
+    id: 'inv-1',
+    email: 'lea@example.com',
+    delivery: 'link',
+    createdAt: '2026-06-20T10:00:00.000Z',
+    expiresAt: '2026-06-27T10:00:00.000Z',
+    ...overrides,
+  })
+  const pendingOf = (...items: readonly ModeratorInvitationDto[]) => vi.fn(async () => ({ items }))
+
+  it('lists an invitation that was made earlier, so a reload does not lose it', async () => {
+    const api = fakeApi({
+      listModerators: listOf(aModerator()),
+      listModeratorInvitations: pendingOf(aPending()),
+    })
+
+    renderPanel(api)
+
+    expect(await screen.findByText(fr.admin.pendingInvitations)).toBeVisible()
+    expect(screen.getByText('lea@example.com')).toBeVisible()
+    expect(screen.getByRole('button', { name: fr.admin.invitationNewLink })).toBeVisible()
+    expect(screen.getByRole('button', { name: fr.admin.invitationCancel })).toBeVisible()
+  })
+
+  it('shows nothing when no invitation is waiting', async () => {
+    renderPanel(fakeApi({ listModerators: listOf(aModerator()) }))
+
+    await screen.findByText(aModerator().email)
+
+    expect(screen.queryByText(fr.admin.pendingInvitations)).toBeNull()
+  })
+
+  it('offers Renvoyer, not a new link, for an invitation that was mailed', async () => {
+    const api = fakeApi({
+      listModerators: listOf(aModerator()),
+      listModeratorInvitations: pendingOf(aPending({ delivery: 'mail' })),
+    })
+
+    renderPanel(api)
+
+    expect(await screen.findByRole('button', { name: fr.admin.invitationResend })).toBeVisible()
+    expect(screen.queryByRole('button', { name: fr.admin.invitationNewLink })).toBeNull()
+  })
+
+  it('cancels one invitation and reads the list again', async () => {
+    const listModeratorInvitations = vi
+      .fn()
+      .mockResolvedValueOnce({ items: [aPending()] })
+      .mockResolvedValue({ items: [] })
+    const api = fakeApi({ listModerators: listOf(aModerator()), listModeratorInvitations })
+
+    renderPanel(api)
+    await userEvent.click(await screen.findByRole('button', { name: fr.admin.invitationCancel }))
+
+    expect(api.revokeModeratorInvitation).toHaveBeenCalledWith('camille-et-sacha', 'inv-1')
+    expect(await screen.findByText(fr.admin.invitationCancelled)).toBeVisible()
+    expect(screen.queryByText(fr.admin.pendingInvitations)).toBeNull()
+  })
+
+  it('asks for a new link for the same address, and shows it once', async () => {
+    const api = fakeApi({
+      listModerators: listOf(aModerator()),
+      listModeratorInvitations: pendingOf(aPending()),
+      inviteModerator: vi.fn(async () => ({
+        status: 'invited' as const,
+        expiresAt: '2026-06-28T10:00:00.000Z',
+        link: 'https://photos.example.test/invite/new',
+      })),
+    })
+
+    renderPanel(api)
+    await userEvent.click(await screen.findByRole('button', { name: fr.admin.invitationNewLink }))
+
+    expect(api.inviteModerator).toHaveBeenCalledWith('camille-et-sacha', {
+      email: 'lea@example.com',
+      locale: 'fr',
+    })
+    expect(await screen.findByDisplayValue('https://photos.example.test/invite/new')).toBeVisible()
   })
 })

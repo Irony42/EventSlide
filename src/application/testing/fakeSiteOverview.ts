@@ -174,6 +174,17 @@ export class FakeSiteOverview implements SiteOverview, SiteWorld {
     return photos + staged
   }
 
+  /** The newest `createdAt` among the events' photographs, the rehearsal's aside. */
+  private lastPhotoAt(events: readonly Event[]): Date | null {
+    const ids = new Set(events.map((event) => event.id))
+    return this.photos
+      .filter((photo) => ids.has(photo.eventId) && !photo.isTest)
+      .reduce<Date | null>(
+        (last, photo) => (last === null || photo.createdAt > last ? photo.createdAt : last),
+        null,
+      )
+  }
+
   // -------------------------------------------------------------------- rows --
 
   private clientRow(client: Client): SiteClientRow {
@@ -191,6 +202,7 @@ export class FakeSiteOverview implements SiteOverview, SiteWorld {
         liveEventCount: events.filter((event) => event.status === 'live').length,
         memberCount: this.members.filter((member) => member.clientId === client.id).length,
         usedBytes: events.reduce((sum, event) => sum + this.usedBytes(event.id), 0),
+        lastPhotoAt: this.lastPhotoAt(events),
       },
     }
   }

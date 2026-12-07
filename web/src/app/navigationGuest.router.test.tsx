@@ -11,6 +11,9 @@ import {
   renderWithProviders,
 } from '../testing/renderWithProviders'
 import { AppRoutes } from './router'
+import { installDialogStub } from '../testing/dialogStub'
+
+installDialogStub()
 
 /**
  * Navigation pass, batch A: the guest's journeys through the real route table. What each
@@ -97,6 +100,8 @@ describe('the installed app’s launch address (A1)', () => {
     expect(api.join).not.toHaveBeenCalled()
 
     await userEvent.click(screen.getByRole('button', { name: fr.join.notYourEvening }))
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.join.leaveConfirm }))
 
     expect(await screen.findByLabelText(fr.join.codeLabel)).toHaveValue('')
   })

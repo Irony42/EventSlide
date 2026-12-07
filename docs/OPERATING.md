@@ -51,7 +51,7 @@ memory for 300 photographs, and a few seconds of one core.
 ## Shared gallery
 
 The morning after, the same question arrives from everybody, one at a time: can you send
-me the photos. The **Shared album** panel on the event page answers it with one link.
+me the photos. The **Share the album** page on the event page answers it with one link.
 
 Choose how long it stays open — 7, 30 or 90 days — and, if you want one, a password of at
 least 12 characters to send separately. The address is shown once, when you make it: the

@@ -178,8 +178,9 @@ describe('EventPage', () => {
     ).toHaveAttribute('href', '/admin/events/camille-et-sacha/settings')
     await userEvent.click(within(menu).getByRole('link', { name: fr.eventMenu.sections.album }))
     // Built by the API client, so the ZIP link and the endpoint cannot drift apart.
-    expect(await screen.findByRole('link', { name: fr.admin.download })).toHaveAttribute(
-      'href',
+    // The page's own tile; the menu entry of the same name is the way in.
+    const downloads = await screen.findAllByRole('link', { name: fr.admin.download })
+    expect(downloads.map((link) => link.getAttribute('href'))).toContain(
       '/api/events/camille-et-sacha/album.zip',
     )
   })
@@ -515,6 +516,8 @@ describe('EventPage', () => {
 
     renderPage(api)
     await userEvent.click(await screen.findByRole('button', { name: fr.admin.closeEvent }))
+    expect(api.setEventStatus).not.toHaveBeenCalled()
+    await userEvent.click(inDialog(fr.admin.closeEvent))
 
     expect(api.setEventStatus).toHaveBeenCalledWith('camille-et-sacha', 'closed')
     expect(await statusInHeader(fr.admin.statusClosed)).toBeVisible()
@@ -684,12 +687,26 @@ describe('EventPage', () => {
 
     renderPage(api, '/share')
 
-    expect(await screen.findByText(fr.eventMenu.notHere)).toBeVisible()
+    expect(await screen.findByText(fr.eventMenu.ownerOnly)).toBeVisible()
+    expect(screen.queryByText(fr.eventMenu.notHere)).toBeNull()
     expect(screen.getByRole('link', { name: fr.eventMenu.backHome })).toHaveAttribute(
       'href',
       '/admin/events/camille-et-sacha',
     )
     expect(api.shareLink).not.toHaveBeenCalled()
+  })
+
+  it('still says a page does not exist when not even an owner would have it', async () => {
+    const api = fakeApi({
+      getEvent: vi.fn(async () =>
+        anEventDto({ role: 'moderator', settings: eventSettings({ allowGuestbook: false }) }),
+      ),
+    })
+
+    renderPage(api, '/guestbook')
+
+    expect(await screen.findByText(fr.eventMenu.notHere)).toBeVisible()
+    expect(screen.queryByText(fr.eventMenu.ownerOnly)).toBeNull()
   })
 
   it('offers a moderator no settings tile, and an owner one', async () => {
@@ -806,6 +823,7 @@ describe('EventPage', () => {
 
     renderPage(api)
     await userEvent.click(await screen.findByRole('button', { name: fr.admin.closeEvent }))
+    await userEvent.click(inDialog(fr.admin.closeEvent))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(fr.errors['event.illegalTransition'])
     expect(await statusInHeader(fr.admin.statusLive)).toBeVisible()
@@ -1145,6 +1163,7 @@ describe('EventPage, the support card', () => {
     expect(card()).toBeNull()
 
     await userEvent.click(await screen.findByRole('button', { name: fr.admin.closeEvent }))
+    await userEvent.click(inDialog(fr.admin.closeEvent))
 
     expect(await screen.findByText(fr.about.supportNoCounterpart)).toBeVisible()
   })
@@ -1181,6 +1200,7 @@ describe('EventPage, the support card', () => {
     })
     renderPage(api)
     await userEvent.click(await screen.findByRole('button', { name: fr.admin.closeEvent }))
+    await userEvent.click(inDialog(fr.admin.closeEvent))
     await statusInHeader(fr.admin.statusClosed)
     await aboutApplied(api)
 
@@ -1608,14 +1628,24 @@ describe('the reveal band, at the hour and at the closing (spec 23)', () => {
     expect(setEventStatus).toHaveBeenCalledWith('camille-et-sacha', 'closed')
   })
 
-  it('ends a revealed or ordinary evening on one press, as before', async () => {
+  it('asks before ending an ordinary evening too, and ends it on the answer', async () => {
     const setEventStatus = vi.fn(async () => anEventDto({ status: 'closed' }))
-    renderPage(fakeApi({ setEventStatus }))
+    renderPage(
+      fakeApi({
+        getEvent: vi.fn(async () => anEventDto({ status: 'live', pendingCount: 2 })),
+        setEventStatus,
+      }),
+    )
 
     await userEvent.click(await screen.findByRole('button', { name: fr.admin.closeEvent }))
+    expect(setEventStatus).not.toHaveBeenCalled()
+    expect(await screen.findByRole('dialog')).toHaveAccessibleDescription(
+      `${fr.admin.endHint} ${fr.admin.endHintPending(2)}`,
+    )
+    await userEvent.click(inDialog(fr.admin.closeEvent))
 
     expect(setEventStatus).toHaveBeenCalledWith('camille-et-sacha', 'closed')
-    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 })
 
@@ -1655,8 +1685,9 @@ describe('EventPage, the preparation checklist of a draft (spec 38)', () => {
     async (status) => {
       renderPage(fakeApi({ getEvent: vi.fn(async () => anEventDto({ status })) }), '/access')
 
-      expect(await screen.findByRole('link', { name: fr.preparation.testLink })).toHaveAttribute(
-        'href',
+      // The card's link, and the menu entry of the same name.
+      const links = await screen.findAllByRole('link', { name: fr.preparation.testLink })
+      expect(links.map((link) => link.getAttribute('href'))).toContain(
         '/admin/events/camille-et-sacha/test',
       )
     },

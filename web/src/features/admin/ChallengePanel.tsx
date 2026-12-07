@@ -14,7 +14,7 @@ export function ChallengePanel({ slug, live }: ChallengePanelProps) {
   const toast = useToast()
 
   return (
-    <Card as="h2" title={t.challenge.title}>
+    <Card as="h2" title={t.challenge.hostTitle}>
       <ChallengeControls
         slug={slug}
         live={live}

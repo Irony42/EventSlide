@@ -41,6 +41,8 @@ describe('the shared gallery with the film look (spec 23)', () => {
     expect(images).toHaveLength(2)
     for (const image of images) expect(image).toHaveClass('filmLook')
     expect(screen.getByText(fr.reveal.galleryOriginal)).toBeVisible()
+    // One sentence about the download, not two near-duplicates.
+    expect(screen.queryByText(fr.gallery.privacyNote)).toBeNull()
   })
 
   it('puts the look on the photograph in the viewer, and keeps the download a plain link to the original', async () => {

@@ -83,10 +83,17 @@ export const admitByRate = (
   now: Date,
   perMinute: number,
 ): { readonly allowed: boolean; readonly window: readonly Date[] } => {
-  const window = recent.filter((at) => now.getTime() - at.getTime() < 60_000)
+  const window = withinWindow(recent, now, 60_000)
   if (window.length >= perMinute) return { allowed: false, window }
   return { allowed: true, window: [...window, now] }
 }
+
+/** The instants that still count at `now`: those less than `windowMs` old. */
+export const withinWindow = (
+  recent: readonly Date[],
+  now: Date,
+  windowMs: number,
+): readonly Date[] => recent.filter((at) => now.getTime() - at.getTime() < windowMs)
 
 /** The channel queue's ceiling per event (`MAX_QUEUED_CHANNEL_MEDIA_PER_EVENT`). */
 export const queueHasRoom = (queued: number, max: number): boolean => queued < max

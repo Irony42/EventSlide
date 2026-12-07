@@ -82,3 +82,10 @@
   align-items: flex-start;
   inline-size: 100%;
 }
+
+/* How many guests gave this reaction: beside the face, in the secondary ink, and only once it is above zero. */
+.count {
+  margin-inline-start: var(--space-1);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}

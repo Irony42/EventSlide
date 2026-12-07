@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { LeaveEventButton } from '../../app/LeaveEventButton'
 import { Badge } from '../../design-system/components/Badge'
 import { Button } from '../../design-system/components/Button'
 import { EmptyState } from '../../design-system/components/EmptyState'
@@ -140,26 +141,25 @@ function FeedScreen({ slug, event }: FeedScreenProps) {
         <h1 className={styles['title']}>{t.feed.title}</h1>
         <Ornament className={styles['ornament']} />
         <div className={styles['actions']}>
-          <Link className={styles['link']} to={`/e/${slug}/upload`}>
-            {t.feed.back}
-          </Link>
+          {/* Not once the host has ended the evening: the upload screen would only say it is over. */}
+          {feed.acceptsGuests ? (
+            <Link className={styles['link']} to={`/e/${slug}/upload`}>
+              {t.feed.back}
+            </Link>
+          ) : null}
           {feed.unavailable ? null : (
             <Button variant="ghost" size="sm" loading={feed.refreshing} onClick={gate.refresh}>
               {t.feed.refresh}
             </Button>
           )}
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
+        <LeaveEventButton
           className={styles['notYours']}
-          onClick={() => {
+          onConfirm={() => {
             leaveGuestEvent(slug)
             navigate('/join')
           }}
-        >
-          {t.join.notYourEvening}
-        </Button>
+        />
       </header>
 
       {/* One sentence for a feed that cannot save, under the title, instead of a refusal per photograph. */}
@@ -248,6 +248,9 @@ function FeedScreen({ slug, event }: FeedScreenProps) {
                   <span className={styles['author']}>{item.authorName}</span>
                 )}
               </div>
+              {item.caption === null || item.caption === '' ? null : (
+                <p className={styles['caption']}>{item.caption}</p>
+              )}
               {feed.reactionsEnabled && !feed.ownIds.has(item.id) ? (
                 <ReactionBar slug={slug} photoId={item.id} position={index + 1} />
               ) : null}

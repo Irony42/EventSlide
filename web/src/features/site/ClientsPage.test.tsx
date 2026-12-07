@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fr } from '../../lib/i18n/fr'
 import { ApiError } from '../../lib/http'
+import { formatDateTime } from '../../lib/format'
 import type { Api } from '../../lib/api/client'
 import type { OperatorInvitationDto } from '../../lib/api/dto'
 import {
@@ -45,6 +46,21 @@ describe('the console’s clients', () => {
     expect(waits.length).toBeGreaterThan(0)
     expect(new Set(waits)).toEqual(new Set([fr.app.loading]))
     expect(screen.queryByRole('table', { name: fr.site.clientsTableLabel })).toBeNull()
+  })
+
+  it('puts the clients and the way to open one before the figures and the box checks', async () => {
+    openConsole('/admin/site', withClients(aSiteClient()))
+
+    const table = await screen.findByRole('table', { name: fr.site.clientsTableLabel })
+    const newClient = screen.getByRole('button', { name: fr.site.newClient })
+    const diagnostic = await screen.findByRole('heading', { name: fr.site.diagnostic.title })
+    const follows = (earlier: Element, later: Element) =>
+      Boolean(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+    expect(follows(newClient, table)).toBe(true)
+    expect(follows(table, diagnostic)).toBe(true)
+    const activation = screen.getByRole('heading', { name: fr.site.activation.title })
+    expect(follows(table, activation)).toBe(true)
   })
 
   it('says there is no client yet, and what to do about it, rather than showing an empty table', async () => {
@@ -91,7 +107,13 @@ describe('the console’s clients', () => {
           name: 'Bureau Beta',
           suspendedAt: '2026-06-21T10:00:00.000Z',
           ceilings: { ...aSiteClient().ceilings, maxTotalBytes: null },
-          usage: { eventCount: 2, liveEventCount: 0, memberCount: 1, usedBytes: 2_000_000 },
+          usage: {
+            eventCount: 2,
+            liveEventCount: 0,
+            memberCount: 1,
+            usedBytes: 2_000_000,
+            lastPhotoAt: null,
+          },
         }),
         aSiteClient({
           id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
@@ -108,10 +130,15 @@ describe('the console’s clients', () => {
     expect(alpha.getByText(fr.site.statusActive)).toBeVisible()
     expect(alpha.getByText(fr.site.eventsCell(1, 1))).toBeVisible()
     expect(alpha.getByText(fr.site.storageOf('1 Mo', '5 Go'))).toBeVisible()
+    expect(
+      alpha.getByText(formatDateTime('2026-07-04T22:15:00.000Z', 'fr') ?? 'unformatted'),
+    ).toBeVisible()
 
     const beta = within(within(table).getByRole('row', { name: /Bureau Beta/ }))
     expect(beta.getByText(fr.site.statusSuspended)).toBeVisible()
     expect(beta.getByText(`2 Mo · ${fr.site.noCeiling}`)).toBeVisible()
+    // No photograph has reached any of its albums yet: said, not left as an empty cell.
+    expect(beta.getByText(fr.site.noPhotoYet)).toBeVisible()
 
     // Winding down outranks the suspension that came with it: it is what the operator must know.
     const gamma = within(within(table).getByRole('row', { name: /Cabinet Gamma/ }))

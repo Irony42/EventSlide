@@ -728,6 +728,18 @@ const ENDPOINTS: readonly EndpointCase[] = [
       client.inviteModerator(SLUG, { email: 'moderateur@example.com', locale: 'fr' }),
   },
   {
+    name: 'listModeratorInvitations',
+    verb: 'get',
+    path: `/api/events/${SLUG}/moderators/invitations`,
+    invoke: (client) => client.listModeratorInvitations(SLUG),
+  },
+  {
+    name: 'revokeModeratorInvitation',
+    verb: 'del',
+    path: `/api/events/${SLUG}/moderators/invitations/inv-1`,
+    invoke: (client) => client.revokeModeratorInvitation(SLUG, 'inv-1'),
+  },
+  {
     name: 'revokeModerator',
     verb: 'del',
     path: `/api/events/${SLUG}/moderators/user-2`,

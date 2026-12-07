@@ -63,6 +63,16 @@ const render = (env: PushEnv, withKey = true) => {
 }
 
 describe('the notification checkbox', () => {
+  it('is not offered when the box answers a null key, which is how it says push is off', async () => {
+    const env = anEnv()
+    const api = fakeApi({ pushKey: vi.fn(async () => ({ publicKey: null })) })
+    renderWithProviders(<BrowserNotifications slug="fete" env={env} />, { api })
+
+    await waitFor(() => expect(api.pushKey).toHaveBeenCalled())
+
+    expect(screen.queryByRole('checkbox')).toBeNull()
+  })
+
   it('is not offered while the box has no push key', async () => {
     const env = anEnv()
     const api = render(env, false)

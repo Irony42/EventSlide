@@ -793,6 +793,8 @@ export interface EventSummaryDto {
   readonly createdAt: string
   /** The printed start, an ISO-8601 instant; absent when the host gave none (spec 42). */
   readonly startsAt?: string
+  /** When the doors open by themselves, an ISO-8601 instant; absent when the host set none. */
+  readonly scheduledOpenAt?: string
   /**
    * The event's look (spec 42), so each card of the dashboard wears its own ambiance as a preview.
    * The same value the guest screens already receive; `groundUrl` is always `null` here, because a
@@ -835,7 +837,7 @@ export interface PurgeVoicesDto {
   readonly pending: number
 }
 
-export interface EventDto extends Omit<EventSummaryDto, 'startsAt' | 'theme'> {
+export interface EventDto extends Omit<EventSummaryDto, 'startsAt' | 'scheduledOpenAt' | 'theme'> {
   readonly joinCode: string
   /** Built from PUBLIC_URL here, so the QR code and the printed card cannot disagree. */
   readonly joinUrl: string
@@ -929,6 +931,18 @@ export interface InvitationIssuedDto {
   readonly status: 'invited'
   readonly expiresAt: string
   readonly link?: string
+}
+
+/**
+ * One moderator invitation that has not been accepted yet (`GET /api/events/:slug/moderators/invitations`):
+ * that it exists, for whom, how it travelled and when it ends. Never the link, which the box does not keep.
+ */
+export interface ModeratorInvitationDto {
+  readonly id: string
+  readonly email: string
+  readonly delivery: 'mail' | 'link'
+  readonly createdAt: string
+  readonly expiresAt: string
 }
 
 /**
@@ -1795,6 +1809,8 @@ export interface SiteClientDto {
     readonly liveEventCount: number
     readonly memberCount: number
     readonly usedBytes: number
+    /** When the newest photograph (or transcoded clip) in the client's albums arrived; `null` when none. */
+    readonly lastPhotoAt: string | null
   }
 }
 
@@ -2489,9 +2505,12 @@ export interface GuestHouseholdResponseDto {
   }
 }
 
-/** `GET /push/key`: the box's public VAPID key (spec 30, lot 4), what a browser subscribes with. */
+/**
+ * `GET /push/key`: the box's public VAPID key (spec 30, lot 4), what a browser subscribes with, or `null` while
+ * the box has no keys (push is off).
+ */
 export interface PushKeyResponseDto {
-  readonly publicKey: string
+  readonly publicKey: string | null
 }
 
 /**

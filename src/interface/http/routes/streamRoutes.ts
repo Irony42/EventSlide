@@ -9,7 +9,7 @@ import type { EventId, UserId } from '../../../domain/shared/ids'
 import { requireRole, resolvePublicEvent, rehearsalIsOpen } from '../middleware/authz'
 import { publicEventOf } from '../middleware/scope'
 import { STREAM_RETRY_AFTER_SECONDS, streamConnectionLimiter } from '../middleware/rateLimit'
-import { errorBody } from '../presenters/send'
+import { sendErrorAt } from '../presenters/send'
 import type { HttpDeps } from '../types'
 
 /**
@@ -503,7 +503,7 @@ export const streamHandler =
     if (opened.ok) return
 
     res.setHeader('Retry-After', RETRY_AFTER_SECONDS)
-    res.status(503).json(errorBody(opened.error))
+    sendErrorAt(res, 503, opened.error)
   }
 
 export const streamRoutes = (

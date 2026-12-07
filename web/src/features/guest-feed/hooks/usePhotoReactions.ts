@@ -3,7 +3,7 @@ import { useApi } from '../../../lib/useApi'
 import { ApiError, isAbortError } from '../../../lib/http'
 import { messageForError } from '../../../lib/i18n/translations'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
-import type { ReactionKind } from '../../../lib/api/dto'
+import type { ReactionCounts, ReactionKind } from '../../../lib/api/dto'
 
 /**
  * Which reactions this phone has given to one photo, and the taps on their way.
@@ -25,9 +25,12 @@ import type { ReactionKind } from '../../../lib/api/dto'
  * so a rollback is the absence of an overlay, and a re-read, which replaces `sent` only,
  * cannot be doubled or undone by a tap that happened to be in the air.
  *
- * Counts are not held: the screen shows which reactions are this phone's and none of the
- * room's, so the `counts` the server sends with the row are not read.
+ * **Counts** are the server's own, as of the last read, with this phone's unanswered and
+ * answered taps laid over them (one more for a reaction given since, one fewer for one taken
+ * back), so a tap moves its number at once and a re-read replaces the whole.
  */
+
+const NO_COUNTS: ReactionCounts = { love: 0, laugh: 0, wow: 0, cheers: 0, clap: 0 }
 
 export type ReactionsPhase = 'loading' | 'ready' | 'failed'
 
@@ -40,6 +43,8 @@ export interface PhotoReactionsState {
    */
   readonly phase: ReactionsPhase
   readonly mine: ReadonlySet<ReactionKind>
+  /** How many guests gave each reaction, this phone's own included. */
+  readonly counts: ReactionCounts
   /** A sentence in the guest's current language, ready to render. `null` when nothing failed. */
   readonly error: string | null
   readonly toggle: (kind: ReactionKind) => void
@@ -59,6 +64,8 @@ interface Loaded {
   /** Whether the server has answered at all: a failed re-read keeps what an earlier read said. */
   readonly known: boolean
   readonly sent: readonly ReactionKind[]
+  /** What the server counted at the last read, and which of them were this phone's then. */
+  readonly counted: { readonly counts: ReactionCounts; readonly mine: readonly ReactionKind[] }
   /** What each unanswered tap asked for: `true` to give the reaction, `false` to take it back. */
   readonly asked: Readonly<Partial<Record<ReactionKind, boolean>>>
   readonly failure: Failure | null
@@ -95,6 +102,7 @@ export const usePhotoReactions = (slug: string, photoId: string): PhotoReactions
     phase: 'loading',
     known: false,
     sent: [],
+    counted: { counts: NO_COUNTS, mine: [] },
     asked: {},
     failure: null,
   })
@@ -125,6 +133,7 @@ export const usePhotoReactions = (slug: string, photoId: string): PhotoReactions
           phase: 'ready',
           known: true,
           sent: answer.mine,
+          counted: { counts: answer.counts, mine: answer.mine },
         }))
       },
       (cause: unknown) => {
@@ -167,6 +176,16 @@ export const usePhotoReactions = (slug: string, photoId: string): PhotoReactions
     }
     return shown
   }, [state.sent, state.asked])
+
+  const counts = useMemo<ReactionCounts>(() => {
+    const { counts: read, mine: readMine } = state.counted
+    const shown = { ...read }
+    for (const kind of Object.keys(shown) as ReactionKind[]) {
+      const delta = (mine.has(kind) ? 1 : 0) - (readMine.includes(kind) ? 1 : 0)
+      shown[kind] = Math.max(0, shown[kind] + delta)
+    }
+    return shown
+  }, [state.counted, mine])
 
   const toggle = useCallback(
     (kind: ReactionKind) => {
@@ -219,5 +238,5 @@ export const usePhotoReactions = (slug: string, photoId: string): PhotoReactions
     return messageForError(state.failure.cause, t)
   }, [state.failure, t])
 
-  return { phase: state.phase, mine, error, toggle, retry }
+  return { phase: state.phase, mine, counts, error, toggle, retry }
 }

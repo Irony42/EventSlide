@@ -51,9 +51,11 @@ test('a moderator invited by link accepts it on their own machine and can modera
   const link = await host.getByLabel(fr.admin.inviteLinkUrl).inputValue()
   expect(link).toMatch(/\/invite\/[A-Za-z0-9_-]{43}$/)
 
-  // The invitation is not a membership: nothing is on the list until it is accepted.
-  const row = host.getByRole('listitem').filter({ hasText: moderator })
-  await expect(row).toHaveCount(0)
+  // The invitation is not a membership: until it is accepted the address waits under the pending
+  // invitations, with a way to send a new link or cancel, and nowhere else on the page.
+  const waiting = host.getByRole('region', { name: fr.admin.pendingInvitations })
+  await expect(waiting.getByRole('listitem').filter({ hasText: moderator })).toHaveCount(1)
+  await expect(host.getByRole('listitem').filter({ hasText: moderator })).toHaveCount(1)
 
   // ---- the moderator, on their own machine, opens it -------------------------------
 

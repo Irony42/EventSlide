@@ -35,6 +35,7 @@ import type {
   ModerationDecision,
   ModerationQueueResponse,
   ModeratorDto,
+  ModeratorInvitationDto,
   PreselectHighlightsResponse,
   ModeratorInviteResponse,
   PhotoStatus,
@@ -457,6 +458,15 @@ export const hostApi = (transport: Transport) => ({
     input: ModeratorInvitationInput,
   ): Promise<ModeratorInviteResponse> =>
     transport.post(`/api/events/${encode(slug)}/moderators`, input),
+
+  listModeratorInvitations: (
+    slug: string,
+    signal?: AbortSignal,
+  ): Promise<{ items: readonly ModeratorInvitationDto[] }> =>
+    transport.get(`/api/events/${encode(slug)}/moderators/invitations`, undefined, signal),
+
+  revokeModeratorInvitation: (slug: string, invitationId: string): Promise<void> =>
+    transport.del(`/api/events/${encode(slug)}/moderators/invitations/${encode(invitationId)}`),
 
   revokeModerator: (slug: string, userId: string): Promise<void> =>
     transport.del(`/api/events/${encode(slug)}/moderators/${encode(userId)}`),

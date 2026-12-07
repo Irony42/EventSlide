@@ -20,6 +20,9 @@ import {
 } from '../../testing/renderWithProviders'
 import type { Api } from '../../lib/api/client'
 import type { JoinResponse } from '../../lib/api/dto'
+import { installDialogStub } from '../../testing/dialogStub'
+
+installDialogStub()
 
 /** Stands in for features/guest-upload, so "joined" is observable as a guest sees it. */
 const UPLOAD_SCREEN = 'Vos photos sont attendues'
@@ -414,6 +417,8 @@ describe('JoinPage: a way out of the wrong event (A10)', () => {
 
     await userEvent.click(screen.getByRole('button', { name: fr.join.notYourEvening }))
 
+    await userEvent.click(await screen.findByRole('button', { name: fr.join.leaveConfirm }))
+
     expect(await screen.findByLabelText(fr.join.codeLabel)).toHaveValue('')
     expect(readRememberedGuestSession()).toBeNull()
     expect(api.join).toHaveBeenCalledTimes(1)
@@ -429,6 +434,8 @@ describe('JoinPage: a way out of the wrong event (A10)', () => {
     await screen.findByRole('heading', { name: fr.join.welcome('Kermesse') })
 
     await userEvent.click(screen.getByRole('button', { name: fr.join.notYourEvening }))
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.join.leaveConfirm }))
 
     await waitFor(async () => expect(await store.list('camille-et-sacha')).toEqual([]))
   })
@@ -564,5 +571,55 @@ describe('JoinPage, the carton (spec 42)', () => {
       'src',
       logoUrl,
     )
+  })
+})
+
+describe('JoinPage: a right code on an event that has not opened (G8b)', () => {
+  const notOpenYet = (details: Record<string, unknown> = {}) =>
+    vi.fn(async () => {
+      throw new ApiError(404, 'event.notOpenYet', details)
+    })
+
+  it('says so calmly, with no red field error and no button that leads nowhere', async () => {
+    const api = fakeApi({ join: notOpenYet() })
+    renderJoin('/join/H7K2QM', api)
+
+    expect(await screen.findByRole('heading', { name: fr.join.notOpenYetTitle })).toBeVisible()
+    expect(screen.getByText(fr.join.notOpenYetLater)).toBeVisible()
+    expect(screen.queryByText(fr.errors['event.notFound'])).toBeNull()
+    expect(screen.queryByRole('button', { name: fr.join.submit })).toBeNull()
+    expect(screen.queryByRole('button', { name: fr.join.anonymous })).toBeNull()
+    expect(screen.queryByLabelText(fr.join.codeLabel)).toBeNull()
+  })
+
+  it('names the scheduled opening when the server gave one', async () => {
+    const api = fakeApi({ join: notOpenYet({ opensAt: '2026-12-21T15:00:00.000Z' }) })
+    renderJoin('/join/H7K2QM', api)
+
+    const line = await screen.findByText(/Ouverture prévue/)
+    expect(line).toBeVisible()
+    expect(line.textContent).toMatch(/21/)
+  })
+
+  it('asks the server again on "Réessayer", and welcomes the guest once the event is open', async () => {
+    const join = vi
+      .fn<Api['join']>()
+      .mockRejectedValueOnce(new ApiError(404, 'event.notOpenYet'))
+      .mockResolvedValueOnce(aJoinResponse({ event: aPublicEvent({ name: 'Kermesse' }) }))
+    renderJoin('/join/H7K2QM', fakeApi({ join }))
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.join.tryAgain }))
+
+    expect(await screen.findByRole('heading', { name: fr.join.welcome('Kermesse') })).toBeVisible()
+    expect(join).toHaveBeenCalledTimes(2)
+  })
+
+  it('goes back to an empty code entry with "Saisir un autre code"', async () => {
+    renderJoin('/join/H7K2QM', fakeApi({ join: notOpenYet() }))
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.join.otherCode }))
+
+    expect(await screen.findByLabelText(fr.join.codeLabel)).toHaveValue('')
+    expect(screen.queryByRole('heading', { name: fr.join.notOpenYetTitle })).toBeNull()
   })
 })

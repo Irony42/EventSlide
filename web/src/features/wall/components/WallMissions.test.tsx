@@ -24,6 +24,12 @@ describe('WallMissions', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
+  it('says how to take part, under the title (UX pass 07/12, H18)', () => {
+    render(<WallMissions missions={[aWallMission({ id: 'm1' })]} />)
+
+    expect(screen.getByText(fr.wall.missionsHowTo)).toBeVisible()
+  })
+
   it('prints the prompts the host typed, in the order they arrived', () => {
     render(
       <WallMissions

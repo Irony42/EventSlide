@@ -28,7 +28,7 @@ const PHONE = { width: 390, height: 844 }
 
 /** The save button of the one photograph on screen, by its visible word. */
 const saveButton = (page: Page) =>
-  page.getByRole('button', { name: new RegExp(`^${fr.app.save}`, 'u') })
+  page.getByRole('button', { name: new RegExp(`^${fr.feed.download}`, 'u') })
 
 /** A second phone, its own cookie jar, on the feed of the evening. */
 const openFeedOnAnotherPhone = async (

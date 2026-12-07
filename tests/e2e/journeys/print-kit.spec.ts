@@ -63,7 +63,7 @@ test('the sheet carries the wall’s QR, fits one page, and the console stays of
   const { joinUrl } = (await read.json()) as { joinUrl: string }
 
   await host.goto(app.url(`/admin/events/${event.slug}/print`))
-  await expect(host.getByRole('heading', { name: 'Cartes de table et affiche' })).toBeVisible()
+  await expect(host.getByRole('heading', { name: 'Cartes et affiche' })).toBeVisible()
   // The Impression entry shows the whole sheet, the thing that is printed.
   await host.getByRole('tab', { name: 'Impression' }).click()
   const sheet = host.locator('[data-format]')

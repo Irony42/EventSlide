@@ -331,7 +331,7 @@ export const guestInviteApi = (transport: Transport) => ({
       householdId,
     }),
 
-  /** The box's public push key, or `404 push.disabled` while it has none (the checkbox is then not offered). */
+  /** The box's public push key, or `null` while it has none (the checkbox is then not offered). */
   pushKey: (signal?: AbortSignal): Promise<PushKeyResponseDto> =>
     transport.get('/api/push/key', undefined, signal),
 

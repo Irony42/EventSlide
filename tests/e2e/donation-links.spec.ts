@@ -205,6 +205,8 @@ test.describe('the donation and budget links', () => {
     await expect(card).toHaveCount(0)
 
     await host.getByRole('button', { name: fr.admin.closeEvent }).click()
+    // Ending the evening asks first (revue UX 07/12, G2).
+    await host.getByRole('dialog').getByRole('button', { name: fr.admin.closeEvent }).click()
 
     await expect(card).toBeVisible()
     // Not a dialog: the album download beside it is still there to be pressed.

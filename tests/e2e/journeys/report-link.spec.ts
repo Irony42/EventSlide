@@ -2,6 +2,7 @@ import { test as base, type APIRequestContext, type Page } from '@playwright/tes
 import { expect, openSurfaces, test as stock, type Surfaces } from '../fixtures/app'
 import { startTestApp, type TestApp } from '../fixtures/startTestApp'
 import { fr } from '../../../web/src/lib/i18n/fr'
+import { openNoticeDetail } from '../fixtures/guest'
 import type { About } from '../../../web/src/lib/api/dto'
 
 /**
@@ -194,6 +195,7 @@ operating.describe('an instance whose operator named themselves', () => {
       await joinAndUpload(surfaces.guest, hosted, event.joinCode)
 
       const notice = surfaces.guest.getByRole('region', { name: fr.upload.noticeTitle })
+      await openNoticeDetail(surfaces.guest)
       await expect(notice.getByText(fr.about.operatorHostedBy)).toBeVisible()
       await expect(notice.getByText(OPERATOR)).toBeVisible()
       await expect(
@@ -269,6 +271,7 @@ stock.describe('a stock server, whose operator set nothing', () => {
       // the chance to answer before an absence is asserted of either.
       await expect(footer(surfaces.guest)).toBeVisible()
       await flushed(surfaces.guest)
+      await openNoticeDetail(surfaces.guest)
       await expect(notice.getByText(fr.about.operatorHostedBy)).toHaveCount(0)
       await expect(notice.getByRole('link')).toHaveCount(0)
     },

@@ -48,6 +48,12 @@ export interface SiteClientUsage {
    * the staged source of every clip still waiting to be transcoded.
    */
   readonly usedBytes: number
+  /**
+   * When the newest photograph (or transcoded clip: one still being transcoded has no row yet)
+   * still in any of the client's albums was received, whatever its status, the
+   * rehearsal's (spec 38) aside: whether the client is still in use. `null` when none is.
+   */
+  readonly lastPhotoAt: Date | null
 }
 
 export interface SiteClientRow {
@@ -114,6 +120,7 @@ const USAGE_FIELDS = {
   liveEventCount: field.count,
   memberCount: field.count,
   usedBytes: field.count,
+  lastPhotoAt: field.nullable(field.instant),
 } satisfies ShapeOf<SiteClientUsage>
 
 const CEILINGS_FIELDS = {

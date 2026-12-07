@@ -78,6 +78,7 @@ test('the installed app reopens the event the phone joined, and lets the guest l
 
   // --- Not their evening: back to an empty code entry, and the next launch does not return.
   await launched.getByRole('button', { name: fr.join.notYourEvening }).click()
+  await launched.getByRole('button', { name: fr.join.leaveConfirm }).click()
   await expect(launched).toHaveURL(/\/join$/)
   await expect(launched.getByLabel(fr.join.codeLabel)).toHaveValue('')
 

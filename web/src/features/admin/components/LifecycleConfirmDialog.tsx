@@ -29,12 +29,26 @@ export function LifecycleConfirmDialog({
   const kind =
     request === null ? null : confirmationFor(request.from, request.to, request.heldReveal)
   const name = request?.eventName ?? ''
+  const pending = request?.pendingCount ?? 0
 
   return kind === 'close' ? (
     <ConfirmDialog
       open
       title={t.reveal.closeTitle(name)}
       description={t.reveal.closeHeld}
+      confirmLabel={t.admin.closeEvent}
+      confirmVariant="primary"
+      busy={busy}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    />
+  ) : kind === 'end' ? (
+    <ConfirmDialog
+      open
+      title={t.reveal.closeTitle(name)}
+      description={
+        pending > 0 ? `${t.admin.endHint} ${t.admin.endHintPending(pending)}` : t.admin.endHint
+      }
       confirmLabel={t.admin.closeEvent}
       confirmVariant="primary"
       busy={busy}
