@@ -736,7 +736,7 @@ export const nl: UiText = {
     firstPhotoOf: (name: string) => `Eerste foto van ${name}`,
 
     sendPrompt: 'Stuur je foto’s naar het scherm',
-    typeCodeAt: (code: string, host: string) => `of typ ${code} op ${host}`,
+    typeCodeAt: (host: string) => `of typ de code op ${host}`,
     invitePrompt: {
       tile: 'Jouw foto hier',
       cell: 'De volgende is van jou',

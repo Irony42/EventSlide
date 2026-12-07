@@ -725,7 +725,7 @@ export const pt: UiText = {
     firstPhotoOf: (name: string) => `Primeira foto de ${name}`,
 
     sendPrompt: 'Envie suas fotos para o telão',
-    typeCodeAt: (code: string, host: string) => `ou digite ${code} em ${host}`,
+    typeCodeAt: (host: string) => `ou digite o código em ${host}`,
     invitePrompt: {
       tile: 'Sua foto aqui',
       cell: 'A próxima é a sua',
