@@ -3,6 +3,7 @@ import {
   EVENT_TEMPLATE_KEYS,
   EVENT_TEMPLATE_PATCHES,
   type TemplatePatch,
+  templateModerationLine,
   templateSummary,
   templateTheme,
   templateWarning,
@@ -42,6 +43,16 @@ const FIELD_MARKS: readonly (readonly [field: string, mark: string])[] = [
   ['maxPhotosPerGuest', fr.admin.maxPhotosPerGuest],
   ['theme', fr.admin.theme],
 ]
+
+describe('the moderation line every template carries', () => {
+  it('reads the default (approval first) for a template that names no mode', () => {
+    expect(templateModerationLine({}, fr)).toBe(fr.admin.templateModerationManual)
+    expect(templateModerationLine({ moderation: 'manual' }, fr)).toBe(
+      fr.admin.templateModerationManual,
+    )
+    expect(templateModerationLine({ moderation: 'auto' }, fr)).toBe(fr.admin.templateModerationAuto)
+  })
+})
 
 describe('the template summary', () => {
   it.each(EVENT_TEMPLATE_KEYS)('says something about every setting %s changes', (key) => {

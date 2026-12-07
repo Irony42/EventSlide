@@ -54,14 +54,14 @@ export const de: UiText = {
 
   upload: {
     intro: 'Fügen Sie Ihre Fotos hinzu. Sie erscheinen nach der Freigabe auf dem Bildschirm.',
-    addPhotos: 'Fotos hinzufügen',
+    addPhotos: 'Aus Ihren Fotos wählen',
     takePhoto: 'Foto aufnehmen',
     captionPlaceholder:
       'Ein paar Worte zu Ihren Fotos? Der Text erscheint mit ihnen auf dem Bildschirm.',
     captionPlaceholderClip:
       'Ein paar Worte zu Ihrem Video? Der Text erscheint mit ihm auf dem Bildschirm.',
-    takePhotoOrClip: 'Foto oder Video',
-    addPhotosOrClips: 'Fotos oder Videos hinzufügen',
+    takePhotoOrClip: 'Foto oder Video aufnehmen',
+    addPhotosOrClips: 'Aus Ihren Fotos und Videos wählen',
     clipLimitLine: (seconds: number) =>
       `Video: höchstens ${t.number(seconds)}\u00a0s, ohne Ton gezeigt.`,
     sendWithClip: (count: number) =>
@@ -70,6 +70,12 @@ export const de: UiText = {
         other: `${t.number(count)} Fotos und das Video senden`,
       }),
     pickOneClipOnly: 'Ein Video nach dem anderen: Nur das erste wurde behalten.',
+    pickRefused: (name: string, withClips: boolean) =>
+      withClips
+        ? `„${name}“ ist weder ein Foto noch ein Video und wurde ausgelassen.`
+        : `„${name}“ ist kein Foto und wurde ausgelassen.`,
+    pickHeavy: (name: string) =>
+      `„${name}“ ist sehr groß: Die Vorbereitung kann einen Moment dauern.`,
     pickClipStillSending:
       'Ein Video ist schon unterwegs: Wählen Sie das nächste, sobald es angekommen ist.',
     captionLabel: 'Bildunterschrift',
@@ -183,6 +189,7 @@ export const de: UiText = {
     missionsTitle: 'Missionen',
     missionsHint: 'Tippen Sie auf eine Mission und senden Sie dann Ihr Foto.',
     missionDone: 'Erledigt',
+    missionChosen: 'Gewählt',
     missionDoneByRoom: 'Schon fotografiert',
     missionFor: (prompt: string) => `Diese Fotos zählen für „${prompt}“.`,
 
@@ -285,6 +292,9 @@ export const de: UiText = {
     noticeChangedHint:
       'Der Veranstalter hat eine Einstellung geändert, seit Sie diese Angaben zuletzt gelesen haben.',
     noticeAcknowledge: 'Verstanden',
+    noticeSummary:
+      'Kurz gesagt: Die Details nennen, wer sieht, was Sie senden, wie lange es aufbewahrt wird und wie Sie es entfernen lassen können.',
+    noticeReadDetail: 'Details lesen',
     noticeWhatHappens: 'Was mit Ihren Fotos geschieht',
     noticeWhoSees: 'Wer Ihre Fotos sieht',
     noticeHowLong: 'Wie lange die Fotos aufbewahrt werden',
@@ -1066,7 +1076,7 @@ export const de: UiText = {
     byAnonymous: 'Anonymer Gast',
     shortcuts: 'Tastenkürzel',
     shortcutsHint:
-      'J / K zum Blättern, P zum Freigeben, R zum Ablehnen, Z zum Rückgängigmachen der letzten Entscheidung.',
+      'J / K zum Blättern, P zum Freigeben, R zum Ablehnen, Z zum Rückgängigmachen der letzten Entscheidung, außer einer Ablehnung.',
 
     shortcutsMore:
       'H zum Entfernen vom Bildschirm, Leertaste zum Auswählen, Esc zum Aufheben der Auswahl.',
@@ -1133,6 +1143,9 @@ export const de: UiText = {
 
     /* ---- Moderation traps pass (MOD-1, MOD-4, MOD-9, MOD-13). Keep additions inside this block. ---- */
     nothingToUndo: 'Nichts rückgängig zu machen.',
+    /** Z after refusing a photo that was waiting: nothing takes that back, so say where it went. */
+    refusalNotUndoable:
+      'Eine Ablehnung lässt sich nicht rückgängig machen. Das Foto liegt unter „Abgelehnt“ und kann dort freigegeben werden.',
     undoPublish: 'Entfernen',
     seeRejected: 'In „Abgelehnt“ ansehen',
     republish: 'Wieder auf den Bildschirm',
@@ -1260,8 +1273,9 @@ export const de: UiText = {
     errorTitle: 'Die Fotos konnten nicht geladen werden',
     errorHint:
       'Es wird erneut versucht. Prüfen Sie das Netz vor Ort, wenn der Bildschirm leer bleibt.',
-    notServedTitle: 'Diese Anzeige wartet',
-    notServedHint: 'Diese Anzeige schaltet sich von selbst ein, sobald die Feier geöffnet wird.',
+    notServedTitle: 'Diese Anzeige ist nicht verfügbar',
+    notServedHint:
+      'Die Adresse stimmt vielleicht nicht, oder die Feier ist archiviert. Öffnet sie erst später, schaltet sich diese Anzeige von selbst ein.',
     dismissJoinCard: 'Code-Hinweis ausblenden',
     shortcuts: 'Tastenkürzel',
     shortcutsHint:
@@ -1280,8 +1294,8 @@ export const de: UiText = {
     /* ---- Before and after the evening (UX review 30/10, MUR-2 to MUR-9). Keep additions inside this block. ---- */
     // The corner card's title: what to do, in a verb a guest reads from ten metres.
     sendPrompt: 'Senden Sie Ihre Fotos auf die Leinwand',
-    // Under the code, for the phone that cannot read the QR. Both holes are interpolated as given.
-    typeCodeAt: (code: string, host: string) => `oder geben Sie ${code} auf ${host} ein`,
+    // Under the code, for the phone that cannot read the QR. The host is interpolated as given; the code itself is the big line above (UX pass 07/12, H21).
+    typeCodeAt: (host: string) => `oder geben Sie den Code auf ${host} ein`,
     invitePrompt: {
       tile: 'Ihr Foto hier',
       cell: 'Das nächste ist Ihres',
@@ -1317,6 +1331,12 @@ export const de: UiText = {
       pauseTip: 'Pause (Leertaste)',
       resumeTip: 'Fortsetzen (Leertaste)',
       fullscreenTip: 'Vollbild (F)',
+      /* UX pass 07/12, G6: the few seconds' hint the owner sees when the wall opens. */
+      ownerHintFullscreen: 'Vollbild',
+      ownerHintSettings: 'Einstellungen',
+      ownerHintHelp: 'Hilfe',
+      /* A key and what it does, as the hint writes each pair (the key itself is never translated). */
+      ownerHintKey: (key: string, label: string) => `${key} ${label}`,
       /* Spec 17: the drawer's section row and the current value under each section's title. */
       sectionJump: 'Zum Abschnitt springen',
       summaryNone: 'Keine',
@@ -1382,7 +1402,7 @@ export const de: UiText = {
     newEvent: 'Neue Veranstaltung',
     eventName: 'Name der Veranstaltung',
     eventNameHint: 'Für Ihre Gäste sichtbar, zum Beispiel „Camille & Sacha“.',
-    slug: 'Adresse',
+    slug: 'Ende des Links',
     joinCode: 'Code der Feier',
     rotateJoinCode: 'Code ändern',
     rotateJoinCodeHint:
@@ -1403,6 +1423,8 @@ export const de: UiText = {
       t.count(count, { one: `${t.number(count)} Foto`, other: `${t.number(count)} Fotos` }),
     guests: (count: number) =>
       t.count(count, { one: `${t.number(count)} Gast`, other: `${t.number(count)} Gäste` }),
+    /** Beside the total, while the evening is live: how many were seen in the last five minutes. */
+    guestsHereNow: (count: number) => `davon ${t.number(count)} gerade online`,
     stats: {
       title: 'Statistik der Veranstaltung',
       tile: 'Statistik',
@@ -1608,10 +1630,13 @@ export const de: UiText = {
     /* ---- The screen that follows the creation of an event: the logo is asked for early. ---- */
     welcome: {
       title: (name: string) => `„${name}“ ist angelegt`,
-      lead: 'Noch eine Sache, falls Sie es zur Hand haben: Ihr Logo. Es erscheint auf der Seite Ihrer Gäste, auf dem Bildschirm im Saal, auf der Einladung und auf dem gedruckten QR-Code.',
+      lead: 'Nichts ist Pflicht: Sie können alles später auf der Seite der Veranstaltung ergänzen.',
+      dateTitle: 'Datum der Veranstaltung',
+      dateHint:
+        'Es bestimmt, wann Einladungen verschickt werden und wann die Veranstaltung beginnt und endet.',
+      dateLink: 'Datum wählen',
       later: 'Später',
       continue: 'Weiter',
-      findLater: 'Sie finden es später unter „Erscheinungsbild“.',
     },
     /* ---- The Apparence page (/appearance): what guests and the room see, with a preview. ---- */
     appearance: {
@@ -1712,11 +1737,16 @@ export const de: UiText = {
     eventLoading: 'Die Veranstaltung wird geladen…',
     eventsEmpty: 'Noch keine Veranstaltungen.',
     create: 'Veranstaltung anlegen',
-    slugHint: 'Optional. Leer lassen, dann wird sie aus dem Namen abgeleitet.',
-    slugPreviewLabel: 'Adresse für Ihre Gäste',
-    slugPreviewEmpty: 'Geben Sie einen Namen ein, um die Adresse zu sehen.',
+    slugHint: 'Optional. Leer lassen, dann wird es aus dem Namen abgeleitet.',
+    slugPreviewLabel: 'Link der Veranstaltung',
+    slugPreviewEmpty: 'Geben Sie einen Namen ein, um den Link zu sehen.',
+    startsAtLabel: 'Datum der Veranstaltung',
+    startsAtHint:
+      'Optional. Ihre Gäste sehen es auf der Seite der Veranstaltung. Die automatische Öffnung stellen Sie danach in den Einstellungen ein.',
+    templateModerationManual: 'Fotos vor dem Bildschirm freigegeben',
+    templateModerationAuto: 'Fotos direkt auf dem Bildschirm',
     slugRandomSuffixNote:
-      'Sechs zufällige Zeichen beenden die Adresse, damit niemand sie erraten kann.',
+      'Sechs zufällige Zeichen beenden den Link, damit niemand ihn erraten kann.',
     joinLink: 'Link für Ihre Gäste',
     printQr: 'QR-Code drucken',
     qrScanPrompt: 'Scannen Sie, um Ihre Fotos zu senden.',
@@ -1946,6 +1976,13 @@ export const de: UiText = {
     /* ---- Added by the host lifecycle pass (revue UX 30/10). ---- */
     noticeOpened: 'Veranstaltung für Gäste geöffnet.',
     noticeClosed: 'Veranstaltung beendet. Gäste können keine Fotos mehr senden.',
+    endHint:
+      'Gäste können dann keine Fotos mehr senden. Sie können die Veranstaltung danach wieder öffnen.',
+    endHintPending: (count: number) =>
+      t.count(count, {
+        one: 'Noch 1 Foto wartet auf Ihre Freigabe.',
+        other: `Noch ${t.number(count)} Fotos warten auf Ihre Freigabe.`,
+      }),
     noticeReopened: 'Veranstaltung wieder geöffnet: Gäste können wieder Fotos senden.',
     noticeArchived: 'Veranstaltung archiviert. Das Album bleibt herunterladbar.',
     noticeArchivedDraft: 'Veranstaltung archiviert.',

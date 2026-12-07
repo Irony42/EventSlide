@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { GuestUploadPage } from './GuestUploadPage'
+import { openNoticeDetail } from './testing/guestUploadHarness'
 import { rememberGuestSession } from '../../lib/guestSession'
 import { ApiError } from '../../lib/http'
 import { fr } from '../../lib/i18n/fr'
@@ -72,6 +73,70 @@ const openCard = async (): Promise<void> => {
 describe('GuestUploadPage, the guestbook', () => {
   beforeEach(() => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+
+  describe('the form under the pinned upload pane (UX pass 07/12, G4)', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    const rects = (formTop: number, formBottom: number, paneTop: number) =>
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: Element,
+      ) {
+        const [top, bottom] =
+          this.tagName === 'FORM'
+            ? [formTop, formBottom]
+            : this.getAttribute('data-testid') === 'upload-composer'
+              ? [paneTop, paneTop + 300]
+              : [0, 0]
+        return {
+          top,
+          bottom,
+          left: 0,
+          right: 0,
+          width: 0,
+          height: bottom - top,
+          x: 0,
+          y: top,
+        } as DOMRect
+      })
+
+    it('scrolls the send button clear of the pane when the form opens behind it', async () => {
+      const scrollBy = vi.fn()
+      vi.stubGlobal('scrollBy', scrollBy)
+      havingJoined()
+      renderUpload(fakeApi(mineWith()))
+      rects(100, 500, 400)
+
+      await openCard()
+
+      expect(scrollBy).toHaveBeenCalledWith({ top: 100, behavior: 'auto' })
+    })
+
+    it('never scrolls so far that the top of the form leaves the screen', async () => {
+      const scrollBy = vi.fn()
+      vi.stubGlobal('scrollBy', scrollBy)
+      havingJoined()
+      renderUpload(fakeApi(mineWith()))
+      rects(40, 700, 300)
+
+      await openCard()
+
+      expect(scrollBy).toHaveBeenCalledWith({ top: 40, behavior: 'auto' })
+    })
+
+    it('does not scroll when the form is already clear of the pane', async () => {
+      const scrollBy = vi.fn()
+      vi.stubGlobal('scrollBy', scrollBy)
+      havingJoined()
+      renderUpload(fakeApi(mineWith()))
+      rects(100, 250, 400)
+
+      await openCard()
+
+      expect(scrollBy).not.toHaveBeenCalled()
+    })
   })
 
   it('offers no card, and asks the server nothing, when the host has not switched it on', async () => {
@@ -369,6 +434,8 @@ describe('GuestUploadPage, the guestbook', () => {
     havingJoined(true, unread)
     renderUpload(fakeApi({ ...mineWith(), privacyNotice: vi.fn(async () => unread) }))
 
+    await screen.findByText(fr.upload.noticeSummary)
+    await openNoticeDetail()
     expect(await screen.findByText(fr.guestbook.noticeWhatHappens)).toBeVisible()
     expect(screen.getByText(fr.guestbook.noticeMessageAudience)).toBeVisible()
   })

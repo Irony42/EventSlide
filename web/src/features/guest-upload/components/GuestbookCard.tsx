@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Button } from '../../../design-system/components/Button'
 import { Card } from '../../../design-system/components/Card'
 import { Icon } from '../../../design-system/components/Icon'
@@ -75,6 +75,21 @@ const levelOf = (length: number, max: number | undefined): Level => {
   return length * NEAR_DENOMINATOR >= max * NEAR_NUMERATOR ? 'near' : 'ok'
 }
 
+/**
+ * Brings the bottom of the form above the pinned upload pane (or the screen's edge, when the pane
+ * is in the flow), plus the form's own scroll margin. Scrolls down only, only when something is
+ * covered, and never so far that the form's top leaves the screen: a form taller than the room
+ * above the pane keeps its first field in view.
+ */
+const scrollClearOfPane = (element: HTMLElement): void => {
+  const pane = document.querySelector('[data-testid="upload-composer"]')
+  const edge = Math.min(pane?.getBoundingClientRect().top ?? Infinity, window.innerHeight)
+  const margin = Number.parseFloat(getComputedStyle(element).scrollMarginBottom) || 0
+  const hidden = element.getBoundingClientRect().bottom + margin - edge
+  const top = element.getBoundingClientRect().top
+  if (hidden > 0 && top > 0) window.scrollBy?.({ top: Math.min(hidden, top), behavior: 'auto' })
+}
+
 export function GuestbookCard({
   eventName,
   writer,
@@ -98,6 +113,14 @@ export function GuestbookCard({
   const [text, setText] = useState('')
   const [thanks, setThanks] = useState<'pending' | 'published' | null>(null)
   const openButton = useRef<HTMLButtonElement | null>(null)
+  const form = useRef<HTMLFormElement | null>(null)
+
+  // The pane pinned at the bottom of the screen covers whatever scrolls under it: the form opens
+  // inside the page flow, so its send button can land behind the pane (UX pass 07/12, G4). Scrolled
+  // clear of it once, as the form opens.
+  useEffect(() => {
+    if (open && form.current !== null) scrollClearOfPane(form.current)
+  }, [open])
 
   const length = characterCount(text)
   const level = levelOf(length, maxLength)
@@ -243,7 +266,7 @@ export function GuestbookCard({
           }}
         />
       ) : open ? (
-        <form className={styles['form']} onSubmit={(event) => void submit(event)}>
+        <form ref={form} className={styles['form']} onSubmit={(event) => void submit(event)}>
           <label className={styles['label']} htmlFor={inputId}>
             {t.guestbook.label}
           </label>

@@ -4,6 +4,7 @@ import { useTranslations } from '../../../lib/i18n/useTranslations'
 import {
   EVENT_TEMPLATE_KEYS,
   EVENT_TEMPLATE_PATCHES,
+  templateModerationLine,
   templateSummary,
   templateWarning,
 } from '../eventTemplates'
@@ -92,6 +93,8 @@ export function EventTemplatePicker({ value, disabled, onChange }: EventTemplate
 
       {EVENT_TEMPLATE_KEYS.map((key) => {
         const warning = templateWarning(EVENT_TEMPLATE_PATCHES[key], t)
+        // The moderation line is said once, first, for every template: it is the line a host compares.
+        const { moderation: _moderation, ...otherChanges } = EVENT_TEMPLATE_PATCHES[key]
 
         return (
           <div key={key} className={styles['choice']}>
@@ -120,7 +123,10 @@ export function EventTemplatePicker({ value, disabled, onChange }: EventTemplate
                 */}
                 <p className={styles['summary']}>{t.admin.templateChanges}</p>
                 <ul className={styles['changes']}>
-                  {templateSummary(EVENT_TEMPLATE_PATCHES[key], t).map((line) => (
+                  <li className={styles['moderation']}>
+                    {templateModerationLine(EVENT_TEMPLATE_PATCHES[key], t)}
+                  </li>
+                  {templateSummary(otherChanges, t).map((line) => (
                     <li key={line}>{line}</li>
                   ))}
                 </ul>

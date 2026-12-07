@@ -4,7 +4,7 @@ import { forgetGuestSession } from '../../../lib/guestSession'
 import { prefersReducedMotion } from '../../../lib/prefersReducedMotion'
 import { useBackgroundSync } from './useBackgroundSync'
 import { isClipBusy, useClipUpload } from './useClipUpload'
-import { sortPick, type PickNote } from '../pickRouting'
+import { screenPick, sortPick, type PickNote } from '../pickRouting'
 import { useEraseEverything } from './useEraseEverything'
 import { useGuestbook } from './useGuestbook'
 import { useMyMessages } from './useMyMessages'
@@ -239,8 +239,27 @@ export function useUploadScreen({ slug, event, privacyNotice }: UploadScreenInpu
   const choose = clip.choose
   const rollPick = roll.pick
   const selectedMission = missions.selected
-  const pick = useCallback(
-    (files: readonly File[]) => {
+  /** What the last pick left out or kept with a warning, by file name (UX pass 07/12, G5). */
+  const [screened, setScreened] = useState<{
+    readonly refused: readonly string[]
+    readonly heavy: readonly string[]
+  }>({ refused: [], heavy: [] })
+  const maxUploadBytes = event.maxUploadBytes
+  /** Counts picks, so a slow screening that a later pick overtook is dropped, not applied late. */
+  const lastPick = useRef(0)
+  const take = useCallback(
+    async (everything: readonly File[]) => {
+      lastPick.current += 1
+      const mine = lastPick.current
+      // A file that is plainly not a photo or a video is told so now, not after "Envoyer".
+      const screening = await screenPick(everything, { clipsAllowed, maxBytes: maxUploadBytes })
+      if (lastPick.current !== mine) return
+      setScreened({ refused: screening.refused, heavy: screening.heavy })
+      const files = screening.accepted
+      if (files.length === 0) {
+        setPickNote(null)
+        return
+      }
       const sorted = sortPick(files, clipsAllowed)
       if (sorted.photos.length > 0) rollPick(sorted.photos, selectedMission)
       let note: PickNote | null = null
@@ -254,8 +273,9 @@ export function useUploadScreen({ slug, event, privacyNotice }: UploadScreenInpu
       }
       setPickNote(note)
     },
-    [clipsAllowed, clipStage, choose, rollPick, selectedMission],
+    [clipsAllowed, maxUploadBytes, clipStage, choose, rollPick, selectedMission],
   )
+  const pick = useCallback((files: readonly File[]) => void take(files), [take])
   // Said while it is true: "déjà en route" until that video is no longer on its way, "une à la
   // fois" while the video it kept is still the one chosen.
   const pickNote =
@@ -426,6 +446,8 @@ export function useUploadScreen({ slug, event, privacyNotice }: UploadScreenInpu
     sendClip,
     pick,
     pickNote,
+    pickRefused: screened.refused,
+    pickHeavy: screened.heavy,
     highlighted,
   }
 }

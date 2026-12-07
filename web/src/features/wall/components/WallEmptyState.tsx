@@ -134,7 +134,7 @@ export function WallEmptyState({
             <p className={styles['prompt']}>{text.carton.scanPrompt}</p>
             <p className={styles['code']}>{shown.code}</p>
             {host === null ? null : (
-              <p className={styles['address']}>{text.wall.typeCodeAt(shown.code, host)}</p>
+              <p className={styles['address']}>{text.wall.typeCodeAt(host)}</p>
             )}
           </div>
         )}
