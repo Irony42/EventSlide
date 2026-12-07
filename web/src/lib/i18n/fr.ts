@@ -321,6 +321,16 @@ export const fr = {
       }),
     endedThanksNone: 'Merci d’avoir été des nôtres !',
     endedAlbum: 'Les organisateurs partageront l’album.',
+    endedPending: (count: number) =>
+      t.count(count, {
+        one: 'Une photo attend encore la validation de l’organisateur.',
+        other: `${t.number(count)} photos attendent encore la validation de l’organisateur.`,
+      }),
+    queueClosed: (count: number) =>
+      t.count(count, {
+        one: 'La soirée est terminée\u00a0: cette photo n’a pas été envoyée.',
+        other: 'La soirée est terminée\u00a0: ces photos n’ont pas été envoyées.',
+      }),
 
     /* ---- Added by the installable app (roadmap 1.2). ---- */
 

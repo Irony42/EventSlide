@@ -208,6 +208,16 @@ export const nl: UiText = {
       }),
     endedThanksNone: 'Bedankt dat je erbij was!',
     endedAlbum: 'De organisatoren delen het album.',
+    endedPending: (count: number) =>
+      t.count(count, {
+        one: 'Eén foto wacht nog op goedkeuring van de organisator.',
+        other: `${t.number(count)} foto’s wachten nog op goedkeuring van de organisator.`,
+      }),
+    queueClosed: (count: number) =>
+      t.count(count, {
+        one: 'Het feest is voorbij: deze foto is niet verstuurd.',
+        other: 'Het feest is voorbij: deze foto’s zijn niet verstuurd.',
+      }),
 
     installTitle: 'Houd het feest binnen handbereik',
     installHint:

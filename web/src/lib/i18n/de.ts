@@ -225,6 +225,16 @@ export const de: UiText = {
       }),
     endedThanksNone: 'Danke, dass Sie dabei waren!',
     endedAlbum: 'Die Veranstalter teilen das Album.',
+    endedPending: (count: number) =>
+      t.count(count, {
+        one: 'Ein Foto wartet noch auf die Freigabe der Veranstalter.',
+        other: `${t.number(count)} Fotos warten noch auf die Freigabe der Veranstalter.`,
+      }),
+    queueClosed: (count: number) =>
+      t.count(count, {
+        one: 'Die Feier ist vorbei: Dieses Foto wurde nicht gesendet.',
+        other: 'Die Feier ist vorbei: Diese Fotos wurden nicht gesendet.',
+      }),
 
     installTitle: 'Die Feier immer griffbereit',
     installHint:
