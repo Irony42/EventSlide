@@ -81,7 +81,7 @@ const boot = async (vapid: Record<string, string> = {}) => {
 }
 
 describe('browser notifications, through the real container', () => {
-  it('is off with no keys: no notifier, the key and a subscription are 404 push.disabled', async () => {
+  it('is off with no keys: no notifier, the key is a null key and a subscription is 404 push.disabled', async () => {
     const { booted, agent, csrf, db } = await boot()
 
     const key = await agent.get('/api/push/key')
@@ -91,7 +91,7 @@ describe('browser notifications, through the real container', () => {
       .send({ endpoint: ENDPOINT, keys: KEYS })
 
     expect(booted.pushNotifier).toBeNull()
-    expect([key.status, key.body.error.code]).toEqual([404, 'push.disabled'])
+    expect([key.status, key.body]).toEqual([200, { publicKey: null }])
     expect([subscribe.status, subscribe.body.error.code]).toEqual([404, 'push.disabled'])
     expect(db.prepare('SELECT COUNT(*) AS n FROM push_subscriptions').get()).toEqual({ n: 0 })
   })

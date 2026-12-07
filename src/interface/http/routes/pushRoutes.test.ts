@@ -118,13 +118,13 @@ describe('GET /api/push/key', () => {
     expect(response.headers['cache-control']).toBe('no-store')
   })
 
-  it('is 401 without a session, and 404 push.disabled while the box has no keys', async () => {
+  it('is 401 without a session, and 200 with a null key while the box has no keys', async () => {
     const world = buildWorld()
     const off = buildWorld(null)
 
     expect((await request(world.app).get('/api/push/key')).status).toBe(401)
     const disabled = await (await signedIn(off, 'owner')).get('/api/push/key')
-    expect([disabled.status, disabled.body.error.code]).toEqual([404, 'push.disabled'])
+    expect([disabled.status, disabled.body]).toEqual([200, { publicKey: null }])
   })
 })
 

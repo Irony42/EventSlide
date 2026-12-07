@@ -4760,6 +4760,8 @@ export const de: UiText = {
     },
     newTab: 'öffnet einen neuen Tab',
     notHere: 'Diese Seite gibt es für diese Feier nicht.',
+    /** A page only the organiser has, reached by a moderator at its address: a matter of right, not of existence. */
+    ownerOnly: 'Diese Seite ist nur für die Organisatoren der Feier.',
     backHome: 'Zurück zur Startseite der Feier',
     albumTitle: 'Das Album',
     albumIntro: 'Alle veröffentlichten Fotos und Videos in einer ZIP-Datei.',

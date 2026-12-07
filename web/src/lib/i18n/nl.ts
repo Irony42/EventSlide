@@ -4577,6 +4577,8 @@ export const nl: UiText = {
     },
     newTab: 'opent een nieuw tabblad',
     notHere: 'Deze pagina bestaat niet voor dit feest.',
+    /** A page only the organiser has, reached by a moderator at its address: a matter of right, not of existence. */
+    ownerOnly: 'Deze pagina is alleen voor de organisator van het feest.',
     backHome: 'Terug naar het begin van het feest',
     albumTitle: 'Het album',
     albumIntro: 'Alle goedgekeurde foto’s en video’s, in één ZIP-bestand.',
