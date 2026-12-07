@@ -3499,7 +3499,8 @@ export const es: UiText = {
     /* The shared gallery (spec 23): a link that opens before the reveal, and what a download is. */
     galleryHeld: (when: string) => `Las fotos se revelarán el ${when}.`,
     galleryHeldSoon: 'Las fotos se revelarán pronto.',
-    galleryOriginal: 'La descarga es el original, sin el aspecto de carrete.',
+    galleryOriginal:
+      'Las fotos se descargan en resolución completa, sin el aspecto de carrete ni datos de ubicación.',
   },
   /** Messaging channels (spec 27): the settings switch, the "Telegram group" panel and the badge of the moderation console. The group's title is content, never translated. */
   channels: {

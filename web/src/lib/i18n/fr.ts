@@ -4188,7 +4188,8 @@ export const fr = {
     /* The shared gallery (spec 23): a link that opens before the reveal, and what a download is. */
     galleryHeld: (when: string) => `Les photos seront révélées le ${when}.`,
     galleryHeldSoon: 'Les photos seront bientôt révélées.',
-    galleryOriginal: 'Le téléchargement donne l’original, sans effet pellicule.',
+    galleryOriginal:
+      'Les photos se téléchargent en pleine résolution, sans effet pellicule ni données de localisation.',
   },
   /** Messaging channels (spec 27): the settings switch, the "Groupe Telegram" panel and the badge of the moderation console. The group's title is content, never translated. */
   channels: {

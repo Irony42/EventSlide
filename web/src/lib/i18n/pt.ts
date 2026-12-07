@@ -3310,7 +3310,8 @@ export const pt: UiText = {
     feedHint: 'Elas vão aparecer aqui na revelação. Suas próprias fotos continuam na sua lista.',
     galleryHeld: (when: string) => `As fotos serão reveladas em ${when}.`,
     galleryHeldSoon: 'As fotos serão reveladas em breve.',
-    galleryOriginal: 'O download entrega o original, sem efeito de filme.',
+    galleryOriginal:
+      'As fotos são baixadas em resolução máxima, sem efeito de filme nem dados de localização.',
   },
   channels: {
     settingsSection: 'Aplicativos de mensagem',

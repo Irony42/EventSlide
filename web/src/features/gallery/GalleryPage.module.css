@@ -166,3 +166,23 @@
   text-decoration: none;
   inline-size: 100%;
 }
+
+/*
+ * A laptop has room for more than a phone's single column: the album breaks out of the guest
+ * column and fills up to the host width, while the head and the download bar keep the narrow,
+ * centred measure they were drawn for.
+ */
+@media (min-width: 48rem) {
+  .page {
+    --album-width: min(var(--container-host), calc(100vw - 2 * var(--space-6)));
+
+    inline-size: var(--album-width);
+    margin-inline: calc((100% - var(--album-width)) / 2);
+  }
+
+  .header,
+  .bar {
+    inline-size: min(100%, var(--container-guest));
+    align-self: center;
+  }
+}
