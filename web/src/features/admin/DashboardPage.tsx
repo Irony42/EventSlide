@@ -5,7 +5,6 @@ import { Card } from '../../design-system/components/Card'
 import { Eyebrow } from '../../design-system/components/Eyebrow'
 import { Medallion } from '../../design-system/components/Medallion'
 import { themeSurfaceProps } from '../../design-system/eventTheme'
-import { Logo } from '../../design-system/components/Logo'
 import { EmptyState } from '../../design-system/components/EmptyState'
 import { VisuallyHidden } from '../../design-system/components/VisuallyHidden'
 import { formatDay } from '../../lib/format'
@@ -51,7 +50,7 @@ export function DashboardPage() {
 
   return (
     <div className={styles['page']}>
-      <Logo decorative size="sm" className={styles['logo']} />
+      {/* No logo of its own: the page's top bar already carries it (revue UX 07/12, H14). */}
       <div className={styles['header']}>
         <h1 className={styles['title']}>{t.admin.events}</h1>
         {clients.length > 0 ? (
@@ -60,7 +59,7 @@ export function DashboardPage() {
           </Link>
         ) : null}
         {suspended ? null : (
-          <Link className={styles['actionLink']} to={NEW_EVENT_PATH}>
+          <Link className={styles['newEvent']} to={NEW_EVENT_PATH}>
             {t.admin.newEvent}
           </Link>
         )}
@@ -85,7 +84,7 @@ export function DashboardPage() {
             description={t.preparation.firstEvent.hint}
             action={
               suspended ? undefined : (
-                <Link className={styles['actionLink']} to={NEW_EVENT_PATH}>
+                <Link className={styles['newEvent']} to={NEW_EVENT_PATH}>
                   {t.admin.newEvent}
                 </Link>
               )
@@ -118,7 +117,9 @@ export function DashboardPage() {
                     aria-labelledby={`event-name-${event.id}`}
                     footer={
                       <>
-                        {allowsModeration(event.status) ? (
+                        {/* A draft has nothing to moderate and no wall to open: its card offers only what works
+                          (the rehearsal, going live, archiving), revue UX 07/12, H14. */}
+                        {allowsModeration(event.status) && event.status !== 'draft' ? (
                           <Link
                             className={styles['actionLink']}
                             to={`/admin/events/${event.slug}/moderation`}
@@ -126,7 +127,18 @@ export function DashboardPage() {
                             {t.admin.openModeration}
                           </Link>
                         ) : null}
-                        {linksToWall(event.status) ? (
+                        {event.status === 'draft' ? (
+                          /* The owner of a draft: its wall exists only while a rehearsal runs, so the way in
+                            is the rehearsal. */
+                          canManageEvent(event.role) ? (
+                            <Link
+                              className={styles['actionLink']}
+                              to={`/admin/events/${event.slug}/test`}
+                            >
+                              {t.preparation.testLink}
+                            </Link>
+                          ) : null
+                        ) : linksToWall(event.status) ? (
                           <>
                             {/* A tab of its own, like the event page's tile: the wall has no way back to
                               the console. The hint describes the link without joining its name. */}
@@ -139,24 +151,8 @@ export function DashboardPage() {
                             >
                               {t.admin.openWall}
                             </Link>
-                            {/* The owner of a draft: its wall exists only while a rehearsal runs, and the hint says
-                              where to start one. */}
-                            {event.status === 'draft' && canManageEvent(event.role) ? (
-                              <Link
-                                className={styles['actionLink']}
-                                to={`/admin/events/${event.slug}/test`}
-                              >
-                                {t.preparation.testLink}
-                              </Link>
-                            ) : null}
                             <VisuallyHidden id={`wall-hint-${event.id}`}>
-                              {event.status === 'draft'
-                                ? `${t.about.opensInNewTab}. ${
-                                    canManageEvent(event.role)
-                                      ? t.admin.wallDraftHintOwner
-                                      : t.admin.wallDraftHint
-                                  }`
-                                : t.about.opensInNewTab}
+                              {t.about.opensInNewTab}
                             </VisuallyHidden>
                           </>
                         ) : null}
@@ -218,7 +214,10 @@ export function DashboardPage() {
                   quota, and a bar drawn against a ceiling the client invented would be
                   a number a host makes decisions on. The event page has the quota.
                 */}
-                    <StorageMeter usedBytes={event.usedBytes} quotaBytes={null} />
+                    {/* Nothing stored yet: "0 o utilisés" says nothing a host needs (revue UX 07/12, H14). */}
+                    {event.usedBytes > 0 ? (
+                      <StorageMeter usedBytes={event.usedBytes} quotaBytes={null} />
+                    ) : null}
                   </Card>
                 </li>
               ))}
