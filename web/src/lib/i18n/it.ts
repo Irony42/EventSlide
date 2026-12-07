@@ -224,6 +224,16 @@ export const it: UiText = {
       }),
     endedThanksNone: 'Grazie di essere stati con noi!',
     endedAlbum: 'Gli organizzatori condivideranno l’album.',
+    endedPending: (count: number) =>
+      t.count(count, {
+        one: 'Una foto attende ancora la convalida dell’organizzatore.',
+        other: `${t.number(count)} foto attendono ancora la convalida dell’organizzatore.`,
+      }),
+    queueClosed: (count: number) =>
+      t.count(count, {
+        one: 'La serata è finita: questa foto non è stata inviata.',
+        other: 'La serata è finita: queste foto non sono state inviate.',
+      }),
 
     installTitle: 'Tenga la serata a portata di mano',
     installHint:

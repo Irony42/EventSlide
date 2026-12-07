@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError } from '../../lib/http'
 import { fr } from '../../lib/i18n/fr'
@@ -54,7 +54,10 @@ describe('an event that no longer takes photos', () => {
   })
 
   it('thanks the guest for their photos and says where the album will come from, in a card and not a warning (INV-4)', async () => {
-    const photos = [aGuestPhoto({ id: 'mine-1' }), aGuestPhoto({ id: 'mine-2' })]
+    const photos = [
+      aGuestPhoto({ id: 'mine-1', status: 'published' }),
+      aGuestPhoto({ id: 'mine-2', status: 'published' }),
+    ]
     renderUpload(closed(photos))
 
     const card = await screen.findByTestId('evening-ended')
@@ -70,7 +73,7 @@ describe('an event that no longer takes photos', () => {
   })
 
   it('counts the photos from the list already on screen, and thanks a guest who sent none all the same', async () => {
-    const photos = [aGuestPhoto({ id: 'mine-1' })]
+    const photos = [aGuestPhoto({ id: 'mine-1', status: 'published' })]
     const api = closed(photos)
     renderUpload(api)
     expect(await screen.findByText(fr.upload.endedThanks(1))).toBeVisible()
@@ -87,6 +90,20 @@ describe('an event that no longer takes photos', () => {
     )
 
     expect(await screen.findByText(fr.upload.endedThanks(1))).toBeVisible()
+  })
+
+  it('does not thank the guest for photos nobody validated, and says they still wait (UX pass 07/12, G9)', async () => {
+    renderUpload(
+      closed([
+        aGuestPhoto({ id: 'a', status: 'pending' }),
+        aGuestPhoto({ id: 'b', status: 'pending' }),
+        aGuestPhoto({ id: 'c', status: 'pending' }),
+      ]),
+    )
+
+    expect(await screen.findByText(fr.upload.endedPending(3))).toBeVisible()
+    expect(screen.getByText(fr.upload.endedThanksNone)).toBeVisible()
+    expect(screen.queryByText(fr.upload.endedThanks(3))).toBeNull()
   })
 
   it('thanks a guest who sent nothing without counting them', async () => {
@@ -121,6 +138,33 @@ describe('an event that no longer takes photos', () => {
 
     expect(await screen.findByText(fr.upload.endedTitle)).toBeVisible()
     expect(screen.queryByTestId('offline-notice')).not.toBeInTheDocument()
+  })
+
+  it('says the ready photos were not sent when the host closes the evening, with no "appuyez sur Envoyer" and no retry (UX pass 07/12, G9)', async () => {
+    havingJoined()
+    let reads = 0
+    renderUpload(
+      fakeApi({
+        myPhotos: vi.fn(async () => {
+          reads += 1
+          // A photo already waiting keeps the page watching for the tab coming back.
+          return {
+            items: [aGuestPhoto({ id: 'earlier', status: 'pending' })],
+            acceptingUploads: reads === 1,
+          }
+        }),
+      }),
+    )
+    await pickPhotos(aPhotoFile('a.jpg'), aPhotoFile('b.jpg'))
+    expect(screen.getByText(fr.upload.queueReady(2))).toBeVisible()
+
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+
+    expect(await screen.findByText(fr.upload.queueClosed(2))).toBeVisible()
+    expect(screen.queryByText(fr.upload.queueReady(2))).toBeNull()
+    expect(screen.queryByRole('button', { name: fr.upload.sendCount(2) })).toBeNull()
   })
 
   it('says it while a privacy notice is still unread, since nothing could be sent anyway', async () => {

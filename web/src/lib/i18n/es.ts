@@ -219,6 +219,16 @@ export const es: UiText = {
       }),
     endedThanksNone: '¡Gracias por haber estado con nosotros!',
     endedAlbum: 'Los organizadores compartirán el álbum.',
+    endedPending: (count: number) =>
+      t.count(count, {
+        one: 'Una foto espera todavía la validación del organizador.',
+        other: `${t.number(count)} fotos esperan todavía la validación del organizador.`,
+      }),
+    queueClosed: (count: number) =>
+      t.count(count, {
+        one: 'La fiesta ha terminado: esta foto no se ha enviado.',
+        other: 'La fiesta ha terminado: estas fotos no se han enviado.',
+      }),
 
     installTitle: 'Tenga la fiesta siempre a mano',
     installHint:

@@ -204,6 +204,16 @@ export const pt: UiText = {
       }),
     endedThanksNone: 'Obrigado por ter estado com a gente!',
     endedAlbum: 'Os anfitriões vão compartilhar o álbum.',
+    endedPending: (count: number) =>
+      t.count(count, {
+        one: 'Uma foto ainda aguarda a aprovação do anfitrião.',
+        other: `${t.number(count)} fotos ainda aguardam a aprovação do anfitrião.`,
+      }),
+    queueClosed: (count: number) =>
+      t.count(count, {
+        one: 'A festa acabou: esta foto não foi enviada.',
+        other: 'A festa acabou: estas fotos não foram enviadas.',
+      }),
 
     installTitle: 'Tenha a festa sempre à mão',
     installHint: 'Adicione à tela inicial para reencontrar a festa depois, sem procurar o QR code.',

@@ -207,6 +207,16 @@ export const en: UiText = {
       }),
     endedThanksNone: 'Thank you for being with us!',
     endedAlbum: 'The organisers will share the album.',
+    endedPending: (count: number) =>
+      t.count(count, {
+        one: 'One photo is still waiting for the organiser to approve it.',
+        other: `${t.number(count)} photos are still waiting for the organiser to approve them.`,
+      }),
+    queueClosed: (count: number) =>
+      t.count(count, {
+        one: 'The evening is over: this photo was not sent.',
+        other: 'The evening is over: these photos were not sent.',
+      }),
 
     installTitle: 'Keep the event within reach',
     installHint:
