@@ -91,3 +91,14 @@ export const joinAndUpload = async (
   await page.getByRole('button', { name: /Envoyer/i }).click()
   await expect(page.getByTestId('upload-item-0')).toHaveAttribute('data-state', 'done')
 }
+
+/**
+ * Taps a mission on the guest page. The list is folded under "Missions (n)" since the UX pass of
+ * 07/12 (G10), so it is unfolded first when the row is not on screen yet.
+ */
+export const chooseMission = async (page: Page, prompt: string | RegExp): Promise<void> => {
+  const row = page.getByRole('button', { name: prompt })
+  if (!(await row.isVisible()))
+    await page.locator('details > summary', { hasText: 'Missions' }).click()
+  await row.click()
+}

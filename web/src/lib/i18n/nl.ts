@@ -48,12 +48,12 @@ export const nl: UiText = {
 
   upload: {
     intro: 'Voeg je foto’s toe. Ze verschijnen op het scherm na goedkeuring.',
-    addPhotos: 'Foto’s toevoegen',
+    addPhotos: 'Kies uit je foto’s',
     takePhoto: 'Foto maken',
     captionPlaceholder: 'Een paar woorden bij je foto’s? Ze verschijnen erbij op het scherm.',
     captionPlaceholderClip: 'Een paar woorden bij je video? Ze verschijnen erbij op het scherm.',
-    takePhotoOrClip: 'Foto of video',
-    addPhotosOrClips: 'Foto’s of video’s toevoegen',
+    takePhotoOrClip: 'Maak een foto of video',
+    addPhotosOrClips: 'Kies uit je foto’s en video’s',
     clipLimitLine: (seconds: number) =>
       `Video: maximaal ${t.number(seconds)}\u00a0s, getoond zonder geluid.`,
     sendWithClip: (count: number) =>
@@ -168,6 +168,7 @@ export const nl: UiText = {
     missionsTitle: 'Opdrachten',
     missionsHint: 'Tik op een opdracht en verstuur dan je foto.',
     missionDone: 'Gedaan',
+    missionChosen: 'Gekozen',
     missionDoneByRoom: 'Al gefotografeerd',
     missionFor: (prompt: string) => `Deze foto’s tellen mee voor “${prompt}”.`,
 
