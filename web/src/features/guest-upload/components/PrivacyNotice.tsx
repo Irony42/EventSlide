@@ -94,6 +94,11 @@ export interface PrivacyNoticeCardProps {
  * primary button — the only action on the card, sized like "Envoyer" because it is the
  * same thumb in the same place.
  *
+ * The four answers sit folded under a one-line gist so the button is on the first screen (UX pass
+ * 07/12, G1: a 1 650 px wall of text with the only button at its foot hid the upload screen from a
+ * guest who had just joined). When the notice is back because a setting changed, the answers
+ * start open: what changed is what the guest must see before agreeing again.
+ *
  * The heading changes when the notice is back because the host changed a setting, and
  * says so: a notice that reappears unexplained reads as a bug.
  */
@@ -119,7 +124,14 @@ export const PrivacyNoticeCard = forwardRef<HTMLElement, PrivacyNoticeCardProps>
           {changed ? t.upload.noticeChangedTitle : t.upload.noticeTitle}
         </h2>
         {changed ? <p className={styles['hint']}>{t.upload.noticeChangedHint}</p> : null}
-        <PrivacyNoticeContent notice={state.notice} />
+        <p className={styles['summary']}>{t.upload.noticeSummary}</p>
+        <details className={styles['detail']} open={changed}>
+          <summary className={styles['detailSummary']}>
+            <span>{t.upload.noticeReadDetail}</span>
+            <Icon name="chevron" size="sm" className={styles['chevron']} />
+          </summary>
+          <PrivacyNoticeContent notice={state.notice} />
+        </details>
         <Button variant="seal" size="lg" block icon={<Icon name="check" />} onClick={onAcknowledge}>
           {t.upload.noticeAcknowledge}
         </Button>

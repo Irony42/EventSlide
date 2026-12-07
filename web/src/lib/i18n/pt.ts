@@ -265,6 +265,9 @@ export const pt: UiText = {
     noticeChangedTitle: 'Estas informações mudaram',
     noticeChangedHint: 'O anfitrião alterou uma configuração desde a sua última leitura.',
     noticeAcknowledge: 'Entendi',
+    noticeSummary:
+      'Resumindo: os detalhes dizem quem vê o que você envia, por quanto tempo fica guardado e como pedir a remoção.',
+    noticeReadDetail: 'Ler os detalhes',
     noticeWhatHappens: 'O que acontece com suas fotos',
     noticeWhoSees: 'Quem vê suas fotos',
     noticeHowLong: 'Por quanto tempo são guardadas',

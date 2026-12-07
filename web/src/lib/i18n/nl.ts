@@ -265,6 +265,9 @@ export const nl: UiText = {
     noticeChangedHint:
       'De organisator heeft een instelling aangepast sinds je dit voor het laatst las.',
     noticeAcknowledge: 'Begrepen',
+    noticeSummary:
+      'Kort gezegd: de details zeggen wie ziet wat je verstuurt, hoe lang het bewaard blijft en hoe je het laat verwijderen.',
+    noticeReadDetail: 'Lees de details',
     noticeWhatHappens: 'Wat er met je foto’s gebeurt',
     noticeWhoSees: 'Wie je foto’s ziet',
     noticeHowLong: 'Hoe lang ze bewaard blijven',

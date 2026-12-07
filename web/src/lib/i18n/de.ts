@@ -285,6 +285,9 @@ export const de: UiText = {
     noticeChangedHint:
       'Der Veranstalter hat eine Einstellung geändert, seit Sie diese Angaben zuletzt gelesen haben.',
     noticeAcknowledge: 'Verstanden',
+    noticeSummary:
+      'Kurz gesagt: Die Details nennen, wer sieht, was Sie senden, wie lange es aufbewahrt wird und wie Sie es entfernen lassen können.',
+    noticeReadDetail: 'Details lesen',
     noticeWhatHappens: 'Was mit Ihren Fotos geschieht',
     noticeWhoSees: 'Wer Ihre Fotos sieht',
     noticeHowLong: 'Wie lange die Fotos aufbewahrt werden',

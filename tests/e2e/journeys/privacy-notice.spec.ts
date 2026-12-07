@@ -1,5 +1,6 @@
 import { expect, test } from '../fixtures/app'
 import { openSettingsSection, saved } from '../fixtures/settingsPage'
+import { openNoticeDetail } from '../fixtures/guest'
 import { aPhoto } from '../fixtures/media'
 import { fr } from '../../../web/src/lib/i18n/fr'
 import type { Page } from '@playwright/test'
@@ -43,6 +44,9 @@ test('a guest reads what happens to a photo before the first one, once, and agai
   await join(guest, event.joinCode)
   const notice = guest.getByRole('region', { name: fr.upload.noticeTitle })
   await expect(notice).toBeVisible()
+  // The button is on the first screen, whatever the notice says below it.
+  await expect(notice.getByRole('button', { name: fr.upload.noticeAcknowledge })).toBeInViewport()
+  await openNoticeDetail(guest)
   await expect(notice.getByText(fr.upload.noticeRetentionDays(30))).toBeVisible()
   await expect(notice.getByText(fr.upload.noticePublication.afterReview)).toBeVisible()
   // Nothing that picks a new photo is offered yet, and nothing a guest came to look at
@@ -126,6 +130,7 @@ test('a guest of an event that publishes on arrival is told so, and not offered 
   await join(guest, event.joinCode)
 
   const notice = guest.getByRole('region', { name: fr.upload.noticeTitle })
+  await openNoticeDetail(guest)
   await expect(notice.getByText(fr.upload.noticePublication.immediate)).toBeVisible()
   await expect(notice.getByText(fr.upload.noticeRemovalAskHost)).toBeVisible()
   await expect(guest.getByText(fr.upload.introImmediate)).toBeVisible()

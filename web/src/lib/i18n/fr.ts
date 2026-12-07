@@ -501,6 +501,9 @@ export const fr = {
     noticeChangedTitle: 'Ces informations ont changé',
     noticeChangedHint: 'L’organisateur a modifié un réglage depuis votre dernière lecture.',
     noticeAcknowledge: 'J’ai compris',
+    noticeSummary:
+      'En deux mots : le détail dit qui voit ce que vous envoyez, combien de temps c’est gardé et comment le faire retirer.',
+    noticeReadDetail: 'Lire le détail',
     /** The four questions of roadmap 5.1, as the guest would ask them. */
     noticeWhatHappens: 'Ce que deviennent vos photos',
     noticeWhoSees: 'Qui voit vos photos',

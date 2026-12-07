@@ -272,6 +272,9 @@ export const en: UiText = {
     noticeChangedTitle: 'This information has changed',
     noticeChangedHint: 'The organiser has changed a setting since you last read this.',
     noticeAcknowledge: 'I understand',
+    noticeSummary:
+      'In short: the details say who sees what you send, how long it is kept and how to have it removed.',
+    noticeReadDetail: 'Read the details',
     noticeWhatHappens: 'What happens to your photos',
     noticeWhoSees: 'Who sees your photos',
     noticeHowLong: 'How long they are kept',

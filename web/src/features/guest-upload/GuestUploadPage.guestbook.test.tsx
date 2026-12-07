@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { GuestUploadPage } from './GuestUploadPage'
+import { openNoticeDetail } from './testing/guestUploadHarness'
 import { rememberGuestSession } from '../../lib/guestSession'
 import { ApiError } from '../../lib/http'
 import { fr } from '../../lib/i18n/fr'
@@ -369,6 +370,8 @@ describe('GuestUploadPage, the guestbook', () => {
     havingJoined(true, unread)
     renderUpload(fakeApi({ ...mineWith(), privacyNotice: vi.fn(async () => unread) }))
 
+    await screen.findByText(fr.upload.noticeSummary)
+    await openNoticeDetail()
     expect(await screen.findByText(fr.guestbook.noticeWhatHappens)).toBeVisible()
     expect(screen.getByText(fr.guestbook.noticeMessageAudience)).toBeVisible()
   })
