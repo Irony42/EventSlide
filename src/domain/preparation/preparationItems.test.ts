@@ -97,6 +97,13 @@ describe('preparationView', () => {
     ).toBe('done')
   })
 
+  it('keeps the schedule ticked once the evening is no longer a draft, whatever the dates became', () => {
+    const none = { startsAt: null, scheduledOpenAt: null, invitationStartsAt: null }
+    expect(stateOf(preparationView(facts({ ...none, status: 'live' })), 'schedule')?.state).toBe(
+      'done',
+    )
+  })
+
   it('dates the groups and the start of the evening from the first date given, the printed start first', () => {
     const none = { startsAt: null, scheduledOpenAt: null, invitationStartsAt: null }
     const fromOpening = preparationView(facts({ ...none, scheduledOpenAt: LATER }))
@@ -116,7 +123,7 @@ describe('preparationView', () => {
       new Date(LATER.getTime() - INVITE_ADVISED_DAYS_BEFORE * DAY),
     )
     // A start already passed folds the list, whichever date it came from.
-    expect(preparationView(facts({ ...none, scheduledOpenAt: EARLIER })).collapsed).toBe(true)
+    expect(preparationView(facts({ ...none, invitationStartsAt: EARLIER })).collapsed).toBe(true)
   })
 
   it('ticks the appearance from the host agreeing, with the date', () => {

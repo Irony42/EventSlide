@@ -203,7 +203,9 @@ const eveningStartOf = (facts: PreparationFacts): Date | null =>
 export const preparationView = (facts: PreparationFacts): PreparationView => {
   const eveningStart = eveningStartOf(facts)
   const items: PreparationItem[] = [
-    doneWhen('schedule', eveningStart !== null, null),
+    // An evening that is no longer a draft has had its date, even when the instant that opened it
+    // (`scheduledOpenAt`) was spent by the sweep and is null again.
+    doneWhen('schedule', eveningStart !== null || facts.status !== 'draft', null),
     doneWhen(
       'appearance',
       facts.appearanceAckAt !== null || appearanceDiffersFromDefault(facts.theme, facts.hasLogo),
