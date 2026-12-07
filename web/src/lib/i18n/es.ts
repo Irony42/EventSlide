@@ -1244,7 +1244,7 @@ export const es: UiText = {
     // The corner card's title: what to do, in a verb a guest reads from ten metres.
     sendPrompt: 'Envíe sus fotos a la pantalla',
     // Under the code, for the phone that cannot read the QR. Both holes are interpolated as given.
-    typeCodeAt: (code: string, host: string) => `o escriba ${code} en ${host}`,
+    typeCodeAt: (host: string) => `o escriba el código en ${host}`,
     invitePrompt: {
       tile: 'Su foto aquí',
       cell: 'La próxima es la suya',

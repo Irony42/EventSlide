@@ -1087,7 +1087,7 @@ export const fr = {
     // The corner card's title: what to do, in a verb a guest reads from ten metres.
     sendPrompt: 'Envoyez vos photos sur l’écran',
     // Under the code, for the phone that cannot read the QR. Both holes are interpolated as given.
-    typeCodeAt: (code: string, host: string) => `ou tapez ${code} sur ${host}`,
+    typeCodeAt: (host: string) => `ou tapez le code sur ${host}`,
     // The invitation's title where a layout gives it a place of its own (joinSlot.ts). The
     // spotlight's cartel and the filmstrip's ticket keep `sendPrompt`, which says the whole verb.
     invitePrompt: {
