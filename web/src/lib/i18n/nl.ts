@@ -1095,7 +1095,7 @@ export const nl: UiText = {
       lead: 'Niets is verplicht: je kunt alles aanvullen vanaf de pagina van het feest.',
       dateTitle: 'Datum van het feest',
       dateHint:
-        'Ze bepaalt wanneer de uitnodigingen de deur uit gaan en wanneer het feest begint en eindigt.',
+        'Hiermee bepaal je wanneer de uitnodigingen worden verstuurd en wanneer het feest begint en eindigt.',
       dateLink: 'Datum kiezen',
       later: 'Later',
       continue: 'Doorgaan',
@@ -1198,7 +1198,7 @@ export const nl: UiText = {
     slugPreviewEmpty: 'Voer een naam in om de link te zien.',
     startsAtLabel: 'Datum van het feest',
     startsAtHint:
-      'Optioneel. Je gasten zien haar op de pagina van het feest. De automatische opening stel je daarna in bij de instellingen.',
+      'Optioneel. Je gasten zien de datum op de pagina van het feest. De automatische opening stel je daarna in bij de instellingen.',
     templateModerationManual: 'Foto’s goedgekeurd vóór het scherm',
     templateModerationAuto: 'Foto’s direct op het scherm',
     slugRandomSuffixNote:
@@ -1437,8 +1437,7 @@ export const nl: UiText = {
 
     noticeOpened: 'Feest geopend voor gasten.',
     noticeClosed: 'Feest afgesloten. Gasten kunnen niets meer versturen.',
-    endHint:
-      'Gasten kunnen dan geen foto’s meer versturen. Je kunt het feest daarna weer heropenen.',
+    endHint: 'Gasten kunnen dan geen foto’s meer versturen. Je kunt het feest daarna heropenen.',
     endHintPending: (count: number) =>
       t.count(count, {
         one: 'Er wacht nog 1 foto op je goedkeuring.',
@@ -1473,7 +1472,7 @@ export const nl: UiText = {
       'Het feest is voorbij: met de link en de QR-code kunnen geen foto’s meer worden gestuurd.',
     accessEndedLink: 'QR-code en link bekijken',
     afterPendingNotice:
-      'Er wachten foto’s op uw goedkeuring. Zolang u ze niet goedkeurt, komen ze niet in het album.',
+      'Er wachten foto’s op je goedkeuring. Zolang je ze niet goedkeurt, komen ze niet in het album.',
     afterPendingAction: 'Foto’s modereren',
     nowArchivedEyebrow: 'Evenement gearchiveerd',
     nowArchivedTitle: 'Het album blijft van jou',
@@ -3277,7 +3276,7 @@ export const nl: UiText = {
   challenge: {
     title: 'Fotochallenge',
     /** The console's name for it, beside the missions: the guest and the wall keep `title`. */
-    hostTitle: 'Challenge op tijd',
+    hostTitle: 'Challenge met tijdslimiet',
     hint: 'Typ wat je de zaal vraagt. De tekst verschijnt pas bij de start.',
     prompt: 'Tekst van de challenge',
     promptCount: (used: number, max: number) => `${t.number(used)} / ${t.number(max)}`,
@@ -4622,7 +4621,7 @@ export const nl: UiText = {
       wall: 'Scherm in de zaal',
       remote: 'Afstandsbediening',
       announcements: 'Mededelingen',
-      challenge: 'Challenge op tijd',
+      challenge: 'Challenge met tijdslimiet',
       guestbook: 'Gastenboek',
       reveal: 'Onthulling',
       telegram: 'Telegram',
@@ -4734,7 +4733,7 @@ export const nl: UiText = {
     eventMissions: 'Foto-opdrachten',
     eventModerators: 'Moderators',
     eventAnnouncements: 'Mededelingen',
-    eventChallenge: 'Challenge op tijd',
+    eventChallenge: 'Challenge met tijdslimiet',
     eventGuestbook: 'Gastenboek',
     eventReveal: 'Onthulling',
     eventTelegram: 'Telegram',

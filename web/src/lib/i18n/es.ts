@@ -1263,7 +1263,7 @@ export const es: UiText = {
     errorHint: 'Se está reintentando. Revise la red del local si la pantalla sigue vacía.',
     notServedTitle: 'Esta pantalla no está disponible',
     notServedHint:
-      'Puede que la dirección sea incorrecta o que la fiesta esté archivada. Si solo abre más tarde, esta pantalla se encenderá sola.',
+      'Puede que la dirección sea incorrecta o que la fiesta esté archivada. Si la fiesta solo abre más tarde, esta pantalla se encenderá sola.',
     dismissJoinCard: 'Ocultar el aviso del código',
     shortcuts: 'Atajos de teclado',
     shortcutsHint:
@@ -1373,7 +1373,7 @@ export const es: UiText = {
 
     missionsTitle: 'Misiones',
     /* UX pass 07/12, H18: under the panel's title, what to do to take part. */
-    missionsHowTo: 'Envíe la foto desde su móvil',
+    missionsHowTo: 'Envíe la foto desde su teléfono',
     missionDone: 'Hecho',
     missionGuests: (count: number) =>
       t.count(count, {
@@ -1749,7 +1749,7 @@ export const es: UiText = {
     startsAtLabel: 'Fecha del evento',
     startsAtHint:
       'Opcional. Sus invitados la ven en la página del evento. La apertura automática se ajusta después en los ajustes.',
-    templateModerationManual: 'Fotos aprobadas antes de la pantalla',
+    templateModerationManual: 'Fotos aprobadas antes de salir en pantalla',
     templateModerationAuto: 'Fotos directamente en la pantalla',
     slugRandomSuffixNote:
       'Seis caracteres al azar cierran el enlace, para que nadie pueda adivinarlo.',
@@ -1955,9 +1955,9 @@ export const es: UiText = {
     moderatorRevoked: 'El moderador se ha retirado.',
     pendingInvitations: 'Invitaciones pendientes',
     pendingInvitationsHint:
-      'El enlace de una invitación solo se muestra una vez. Para pasarlo de nuevo, pida un enlace nuevo: sustituye al anterior.',
+      'El enlace de una invitación solo se muestra una vez. Para volver a compartirlo, pida un enlace nuevo: sustituye al anterior.',
     invitationMailedUntil: (until: string) => `Enviada por correo, válida hasta el ${until}`,
-    invitationLinkUntil: (until: string) => `Enlace para pasar, válido hasta el ${until}`,
+    invitationLinkUntil: (until: string) => `Enlace para compartir, válido hasta el ${until}`,
     invitationResend: 'Reenviar',
     invitationNewLink: 'Enlace nuevo',
     invitationCancel: 'Cancelar la invitación',
@@ -1987,11 +1987,11 @@ export const es: UiText = {
     /* ---- Added by the host lifecycle pass (revue UX 30/10). ---- */
     noticeOpened: 'Evento abierto a los invitados.',
     noticeClosed: 'Evento finalizado. Los invitados ya no pueden enviar fotos.',
-    endHint: 'Los invitados ya no podrán enviar fotos. Podrás reabrir el evento después.',
+    endHint: 'Los invitados ya no podrán enviar fotos. Podrá reabrir el evento después.',
     endHintPending: (count: number) =>
       t.count(count, {
-        one: 'Aún queda 1 foto pendiente de tu aprobación.',
-        other: `Aún quedan ${t.number(count)} fotos pendientes de tu aprobación.`,
+        one: 'Aún queda 1 foto pendiente de su aprobación.',
+        other: `Aún quedan ${t.number(count)} fotos pendientes de su aprobación.`,
       }),
     noticeReopened: 'Evento reabierto: los invitados pueden volver a enviar fotos.',
     noticeArchived: 'Evento archivado. El álbum sigue disponible para descargar.',

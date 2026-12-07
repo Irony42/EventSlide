@@ -51,7 +51,7 @@ export const en: UiText = {
     /* UX pass H2: "not your evening" asks before it wipes the device. */
     leaveTitle: 'Leave this event on this phone?',
     leaveBody:
-      'Photos and voice messages still waiting to be sent from this phone will be removed. To manage or delete the photos you already sent, you will have to join the event again. They stay on the screen.',
+      'Photos and voice messages still waiting to be sent from this phone will be removed. To manage or delete the photos you already sent, you will have to join the event again. Photos already on the screen stay there.',
     leaveConfirm: 'Leave the event',
     leaveCancel: 'Stay',
     /* Draft event (UX pass G8b): a right code on an event that has not opened. */
@@ -1677,14 +1677,14 @@ export const en: UiText = {
     eventsEmpty: 'No events yet.',
     create: 'Create the event',
     slugHint: 'Optional. Leave it empty to derive it from the name.',
-    slugPreviewLabel: 'Link of the event',
+    slugPreviewLabel: 'Event link',
     slugPreviewEmpty: 'Type a name to see the link.',
     startsAtLabel: 'Date of the event',
     startsAtHint:
       'Optional. Your guests see it on the event page. Automatic opening is set afterwards in the settings.',
-    templateModerationManual: 'Photos approved before the screen',
+    templateModerationManual: 'Photos approved before they go on screen',
     templateModerationAuto: 'Photos straight to the screen',
-    slugRandomSuffixNote: 'Six random characters end the link, so that nobody can guess it.',
+    slugRandomSuffixNote: 'The link ends with six random characters, so nobody can guess it.',
     joinLink: 'Link for your guests',
     printQr: 'Print the QR code',
     qrScanPrompt: 'Scan to send your photos.',
