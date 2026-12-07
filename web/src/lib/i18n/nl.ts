@@ -1144,7 +1144,7 @@ export const nl: UiText = {
     eventsEmpty: 'Nog geen evenementen.',
     create: 'Evenement aanmaken',
     slugHint: 'Optioneel. Laat leeg om het uit de naam af te leiden.',
-    slugPreviewLabel: 'Link voor je gasten',
+    slugPreviewLabel: 'Link van het feest',
     slugPreviewEmpty: 'Voer een naam in om de link te zien.',
     startsAtLabel: 'Datum van het feest',
     startsAtHint:
@@ -1152,7 +1152,7 @@ export const nl: UiText = {
     templateModerationManual: 'Foto’s goedgekeurd vóór het scherm',
     templateModerationAuto: 'Foto’s direct op het scherm',
     slugRandomSuffixNote:
-      'Zes willekeurig gekozen tekens sluiten het adres af, zodat het niet te raden is.',
+      'Zes willekeurig gekozen tekens sluiten de link af, zodat hij niet te raden is.',
     joinLink: 'Link voor je gasten',
     printQr: 'QR-code printen',
     qrScanPrompt: 'Scan om je foto’s te versturen.',

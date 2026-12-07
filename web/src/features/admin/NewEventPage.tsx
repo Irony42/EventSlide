@@ -78,6 +78,8 @@ export function NewEventPage() {
     event.preventDefault()
     setFailure(null)
 
+    const startsAt = startsAtOf(day)
+
     void create
       .run('create', {
         name: name.trim(),
@@ -85,7 +87,7 @@ export function NewEventPage() {
         // is omitted, and an empty string would be a validation failure instead.
         ...(ownSlug ? { slug: slugify(slug) } : {}),
         // Absent when the host gave no day: the API takes none as "no printed start".
-        ...(startsAtOf(day) === null ? {} : { startsAt: startsAtOf(day) }),
+        ...(startsAt === null ? {} : { startsAt }),
         // Same shape and the same reason. There is no "no template" value on the wire —
         // absence is what says it — so nothing is sent when the host picked none.
         ...(template === null ? {} : { template }),

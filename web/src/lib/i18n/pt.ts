@@ -1134,7 +1134,7 @@ export const pt: UiText = {
     eventsEmpty: 'Nenhum evento por enquanto.',
     create: 'Criar o evento',
     slugHint: 'Opcional. Deixe em branco para deduzir do nome.',
-    slugPreviewLabel: 'Link para seus convidados',
+    slugPreviewLabel: 'Link da festa',
     slugPreviewEmpty: 'Digite um nome para ver o link.',
     startsAtLabel: 'Data da festa',
     startsAtHint:
@@ -1142,7 +1142,7 @@ export const pt: UiText = {
     templateModerationManual: 'Fotos aprovadas antes do telão',
     templateModerationAuto: 'Fotos direto no telão',
     slugRandomSuffixNote:
-      'Seis caracteres sorteados terminam o endereço, para que ele não possa ser adivinhado.',
+      'Seis caracteres sorteados terminam o link, para que ele não possa ser adivinhado.',
     joinLink: 'Link para seus convidados',
     printQr: 'Imprimir o QR code',
     qrScanPrompt: 'Escaneie para enviar suas fotos.',

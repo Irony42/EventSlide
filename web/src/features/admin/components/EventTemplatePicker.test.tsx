@@ -81,12 +81,12 @@ describe('EventTemplatePicker', () => {
   it('says on every template whether photos are approved before the screen', () => {
     renderPicker()
 
-    const manual = ['none', 'wedding', 'conference']
     for (const key of TEMPLATE_KEYS) {
       const radio = screen.getByRole('radio', { name: new RegExp(fr.admin.templateNames[key]) })
-      const said = manual.includes(key)
-        ? fr.admin.templateModerationManual
-        : fr.admin.templateModerationAuto
+      const said =
+        (EVENT_TEMPLATE_PATCHES[key].moderation ?? 'manual') === 'manual'
+          ? fr.admin.templateModerationManual
+          : fr.admin.templateModerationAuto
       expect(radio).toHaveAccessibleDescription(new RegExp(escape(said)))
     }
   })

@@ -107,6 +107,16 @@ describe('NewEventPage', () => {
     expect(sent?.startsAt).toMatch(/Z$/)
   })
 
+  it('sends no printed start when the day is left empty', async () => {
+    const api = fakeApi()
+
+    renderPage(api)
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Noces')
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.create }))
+
+    expect(vi.mocked(api.createEvent).mock.calls[0]?.[0]).not.toHaveProperty('startsAt')
+  })
+
   it('names the end of the link, not an address, and shows the whole link', async () => {
     renderPage(fakeApi())
 

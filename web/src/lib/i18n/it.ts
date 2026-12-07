@@ -1675,7 +1675,7 @@ export const it: UiText = {
     eventsEmpty: 'Nessun evento al momento.',
     create: 'Crea l’evento',
     slugHint: 'Facoltativo. Lo lasci vuoto per ricavarlo dal nome.',
-    slugPreviewLabel: 'Link per i suoi invitati',
+    slugPreviewLabel: 'Link dell’evento',
     slugPreviewEmpty: 'Inserisca un nome per vedere il link.',
     startsAtLabel: 'Data dell’evento',
     startsAtHint:
@@ -1683,7 +1683,7 @@ export const it: UiText = {
     templateModerationManual: 'Foto approvate prima dello schermo',
     templateModerationAuto: 'Foto direttamente sullo schermo',
     slugRandomSuffixNote:
-      'Sei caratteri casuali chiudono l’indirizzo, perché nessuno possa indovinarlo.',
+      'Sei caratteri casuali chiudono il link, perché nessuno possa indovinarlo.',
     joinLink: 'Link per i suoi invitati',
     printQr: 'Stampa il codice QR',
     qrScanPrompt: 'Scansioni per inviare le sue foto.',

@@ -1713,7 +1713,7 @@ export const de: UiText = {
     eventsEmpty: 'Noch keine Veranstaltungen.',
     create: 'Veranstaltung anlegen',
     slugHint: 'Optional. Leer lassen, dann wird es aus dem Namen abgeleitet.',
-    slugPreviewLabel: 'Link für Ihre Gäste',
+    slugPreviewLabel: 'Link der Veranstaltung',
     slugPreviewEmpty: 'Geben Sie einen Namen ein, um den Link zu sehen.',
     startsAtLabel: 'Datum der Veranstaltung',
     startsAtHint:
@@ -1721,7 +1721,7 @@ export const de: UiText = {
     templateModerationManual: 'Fotos vor dem Bildschirm freigegeben',
     templateModerationAuto: 'Fotos direkt auf dem Bildschirm',
     slugRandomSuffixNote:
-      'Sechs zufällige Zeichen beenden die Adresse, damit niemand sie erraten kann.',
+      'Sechs zufällige Zeichen beenden den Link, damit niemand ihn erraten kann.',
     joinLink: 'Link für Ihre Gäste',
     printQr: 'QR-Code drucken',
     qrScanPrompt: 'Scannen Sie, um Ihre Fotos zu senden.',

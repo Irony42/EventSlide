@@ -1652,7 +1652,7 @@ export const fr = {
     eventsEmpty: 'Aucun évènement pour le moment.',
     create: 'Créer l’évènement',
     slugHint: 'Facultatif. Laissez vide pour la déduire du nom.',
-    slugPreviewLabel: 'Lien pour vos invités',
+    slugPreviewLabel: 'Lien de la soirée',
     slugPreviewEmpty: 'Saisissez un nom pour voir le lien.',
     startsAtLabel: 'Date de la soirée',
     startsAtHint:
@@ -1660,7 +1660,7 @@ export const fr = {
     templateModerationManual: 'Photos validées avant l’écran',
     templateModerationAuto: 'Photos directement à l’écran',
     slugRandomSuffixNote:
-      'Six caractères tirés au hasard terminent l’adresse, pour qu’elle ne se devine pas.',
+      'Six caractères tirés au hasard terminent le lien, pour qu’il ne se devine pas.',
     joinLink: 'Lien pour vos invités',
     printQr: 'Imprimer le QR code',
     qrScanPrompt: 'Scannez pour envoyer vos photos.',
