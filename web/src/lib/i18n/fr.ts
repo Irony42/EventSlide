@@ -1234,6 +1234,8 @@ export const fr = {
      * different languages because they are different voices.
      */
     missionsTitle: 'Missions',
+    /* UX pass 07/12, H18: under the panel's title, what to do to take part. */
+    missionsHowTo: 'Envoyez la photo depuis votre téléphone',
     missionDone: 'Fait',
     /**
      * What the wall prints beside a per-guest prompt, in place of a tick.

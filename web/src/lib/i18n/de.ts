@@ -1394,6 +1394,8 @@ export const de: UiText = {
     guestbookAnonymous: 'Ein Gast',
 
     missionsTitle: 'Missionen',
+    /* UX pass 07/12, H18: under the panel's title, what to do to take part. */
+    missionsHowTo: 'Senden Sie das Foto von Ihrem Handy',
     missionDone: 'Erledigt',
     missionGuests: (count: number) =>
       t.count(count, {

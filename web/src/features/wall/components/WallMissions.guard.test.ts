@@ -19,4 +19,19 @@ describe('the missions panel', () => {
   it('lets a sixty-character prompt wrap on three lines before it truncates', () => {
     expect(body('.prompt')).toMatch(/-webkit-line-clamp:\s*3/)
   })
+
+  // UX pass 07/12, H18: grey on dark was unreadable from the back of the room.
+  it.each(['.title', '.howTo', '.row'])(
+    'reads %s in the primary ink, never a dimmer one',
+    (selector) => {
+      expect(body(selector)).toMatch(/color:\s*var\(--text-primary\)/)
+    },
+  )
+
+  it('sets the prompts in the wall’s caption size, bold', () => {
+    expect(body('.row')).toMatch(/font-size:\s*var\(--text-lg\)/)
+    expect(body('.row')).toMatch(/font-weight:\s*600/)
+    expect(body('.howTo')).toMatch(/font-size:\s*var\(--text-lg\)/)
+    expect(body('.howTo')).toMatch(/font-weight:\s*600/)
+  })
 })

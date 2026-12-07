@@ -830,6 +830,8 @@ export const nl: UiText = {
     guestbookAnonymous: 'Een gast',
 
     missionsTitle: 'Opdrachten',
+    /* UX pass 07/12, H18: under the panel's title, what to do to take part. */
+    missionsHowTo: 'Stuur de foto vanaf je telefoon',
     missionDone: 'Gedaan',
     missionGuests: (count: number) =>
       t.count(count, {
