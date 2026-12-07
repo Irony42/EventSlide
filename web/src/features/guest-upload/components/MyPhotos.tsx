@@ -212,11 +212,20 @@ export function MyPhotos({
                   /* The two accepted states are drawn as the carton's seal (spec 42): a disc and a check
                      for "À l'écran", a dotted ring and a clock for "En attente de validation", the
                      words as its name. Every other state keeps its badge: one state, one drawing. */
-                  <Seal
-                    size="sm"
-                    state={photo.status === 'published' ? 'done' : 'pending'}
-                    name={labels[photo.status]}
-                  />
+                  <span className={styles['status']}>
+                    <Seal
+                      size="sm"
+                      state={photo.status === 'published' ? 'done' : 'pending'}
+                      name={labels[photo.status]}
+                    />
+                    {/* The clock alone said nothing to a guest at ease with words only (UX pass 07/12, H5).
+                        Drawn beside the seal, whose name already says it to a screen reader. */}
+                    {photo.status === 'pending' ? (
+                      <span className={styles['statusWord']} aria-hidden="true">
+                        {labels.pending}
+                      </span>
+                    ) : null}
+                  </span>
                 ) : (
                   <Badge tone={TONES[photo.status]}>{labels[photo.status]}</Badge>
                 )}

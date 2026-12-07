@@ -162,9 +162,13 @@ export function ClipComposer({ clip, limits }: ClipComposerProps) {
             /* Nothing to offer, and saying so. A button here would promise a
                  withdrawal this surface cannot perform — see `ON_THE_BOX`. */
             <p className={styles['notice']}>{t.upload.clipAlreadySent}</p>
-          ) : clip.stage === 'done' ||
-            clip.stage === 'waiting' ||
-            (clip.stage === 'failed' && !clip.retryable) ? (
+          ) : clip.stage === 'done' ? (
+            /* A video that arrived is not "retirée": the button only closes the composer, so it says so
+                 (UX pass 07/12, H5). */
+            <Button variant="secondary" block onClick={clip.clear}>
+              {t.app.close}
+            </Button>
+          ) : clip.stage === 'waiting' || (clip.stage === 'failed' && !clip.retryable) ? (
             <Button variant="secondary" block onClick={clip.clear}>
               {t.upload.clipDiscard}
             </Button>
