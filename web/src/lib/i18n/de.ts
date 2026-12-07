@@ -3697,6 +3697,7 @@ export const de: UiText = {
       itinerary: 'Route',
       agenda: 'Zu meinem Kalender hinzufügen',
       join: 'Zur Fotowand',
+      answer: 'Auf die Einladung antworten',
       live: 'Die Feier hat begonnen',
       tonight:
         'Kommen Sie am Abend auf diese Seite zurück, um Ihre Fotos auf der Fotowand der Feier zu teilen.',

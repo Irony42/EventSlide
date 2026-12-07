@@ -218,6 +218,33 @@ export function GuestInvitation({
   // preview never writes it (it would paint the host's own page).
   useRootGroundHue(preview ? null : page.theme.ambiance, preview ? null : page.theme.custom)
 
+  // Before the evening, while answers are open, the guest's one move is to answer: that comes
+  // first, and the wall's button waits below the answer. The host's preview keeps the joinable moment.
+  const answerFirst =
+    opened && !preview && (page.rsvp.state === 'open' || page.rsvp.state === 'full') && !hourPassed
+  const joinLink =
+    page.joinUrl === undefined ? null : (
+      <Link
+        to={page.joinUrl}
+        className={styles['join']}
+        onClick={(event) => {
+          // The first name this device gave, offered on the join screen (nothing in the address),
+          // only for a plain press: a new tab or window is not the move it is meant for.
+          const plain =
+            event.button === 0 &&
+            !event.metaKey &&
+            !event.ctrlKey &&
+            !event.shiftKey &&
+            !event.altKey
+          if (interactive && plain && knownName !== null && page.joinUrl !== undefined) {
+            writeJoinNamePrefill(knownName, page.joinUrl)
+          }
+        }}
+      >
+        <SealFace icon={<Icon name="arrow" />}>{t.join}</SealFace>
+      </Link>
+    )
+
   const addToCalendar = () =>
     downloadCalendar(
       icsOf(
@@ -259,26 +286,22 @@ export function GuestInvitation({
         {opened ? (
           <>
             {showLive ? <Badge tone="accent">{t.live}</Badge> : null}
-            {page.joinUrl === undefined ? null : (
-              <Link
-                to={page.joinUrl}
+            {answerFirst ? (
+              <a
+                href="#invite-rsvp"
                 className={styles['join']}
                 onClick={(event) => {
-                  // The first name this device gave, offered on the join screen (nothing in the address),
-                  // only for a plain press: a new tab or window is not the move it is meant for.
-                  const plain =
-                    event.button === 0 &&
-                    !event.metaKey &&
-                    !event.ctrlKey &&
-                    !event.shiftKey &&
-                    !event.altKey
-                  if (interactive && plain && knownName !== null && page.joinUrl !== undefined) {
-                    writeJoinNamePrefill(knownName, page.joinUrl)
-                  }
+                  event.preventDefault()
+                  const target = document.getElementById('invite-rsvp')
+                  target?.scrollIntoView({ block: 'start' })
+                  // The scroll is ours, not the browser's: focus follows it for keyboard and screen readers.
+                  target?.focus({ preventScroll: true })
                 }}
               >
-                <SealFace icon={<Icon name="arrow" />}>{t.join}</SealFace>
-              </Link>
+                <SealFace icon={<Icon name="arrow" />}>{t.answer}</SealFace>
+              </a>
+            ) : (
+              joinLink
             )}
           </>
         ) : null}
@@ -325,18 +348,21 @@ export function GuestInvitation({
       </div>
 
       {/* Serez-vous là ? Asked while the host asks it, and kept reachable (the reply, its deletion) after. */}
-      <GuestRsvpBlock
-        rsvp={page.rsvp}
-        token={token}
-        locale={lang}
-        interactive={interactive}
-        {...(previewName === undefined ? {} : { previewName })}
-        {...(onRefresh === undefined ? {} : { onStale: onRefresh })}
-        onKnownName={setKnownName}
-        wantsAddress={hidden}
-        onAddress={onAddress}
-        onHouseholdMoments={onHouseholdMoments}
-      />
+      <div id="invite-rsvp" tabIndex={-1} className={styles['rsvpAnchor']}>
+        <GuestRsvpBlock
+          rsvp={page.rsvp}
+          token={token}
+          locale={lang}
+          interactive={interactive}
+          {...(previewName === undefined ? {} : { previewName })}
+          {...(onRefresh === undefined ? {} : { onStale: onRefresh })}
+          onKnownName={setKnownName}
+          wantsAddress={hidden}
+          onAddress={onAddress}
+          onHouseholdMoments={onHouseholdMoments}
+        />
+      </div>
+      {answerFirst ? joinLink : null}
 
       {page.state === 'upcoming' ? (
         <>

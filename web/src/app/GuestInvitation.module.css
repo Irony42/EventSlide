@@ -321,3 +321,13 @@
 .goneSub {
   margin: 0;
 }
+
+/* The answering block's anchor: no gap of its own when the block draws nothing. */
+.rsvpAnchor {
+  min-width: 0;
+  scroll-margin-block-start: var(--space-4);
+}
+
+.rsvpAnchor:empty {
+  display: none;
+}
