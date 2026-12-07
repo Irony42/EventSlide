@@ -31,5 +31,7 @@ describe('the missions panel', () => {
   it('sets the prompts in the wall’s caption size, bold', () => {
     expect(body('.row')).toMatch(/font-size:\s*var\(--text-lg\)/)
     expect(body('.row')).toMatch(/font-weight:\s*600/)
+    expect(body('.howTo')).toMatch(/font-size:\s*var\(--text-lg\)/)
+    expect(body('.howTo')).toMatch(/font-weight:\s*600/)
   })
 })
