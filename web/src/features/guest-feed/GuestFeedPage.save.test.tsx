@@ -60,7 +60,7 @@ const renderFeed = (api: Api) =>
 
 /** The save buttons on screen, by their visible word (a reaction or "Voir plus" is not one). */
 const saveButtons = (): HTMLElement[] =>
-  screen.queryAllByRole('button').filter((node) => node.textContent === fr.app.save)
+  screen.queryAllByRole('button').filter((node) => node.textContent === fr.feed.download)
 
 const refusing = (status: number, code: string): Partial<Api> => ({
   savePhoto: vi.fn(async () => {
@@ -89,7 +89,9 @@ describe('which photographs get a button', () => {
     for (const id of ['a', 'b']) {
       const item = photo(id)
       expect(
-        screen.getByRole('button', { name: fr.feed.saveNamed(fr.app.save, photoAlt(item, fr)) }),
+        screen.getByRole('button', {
+          name: fr.feed.saveNamed(fr.feed.download, photoAlt(item, fr)),
+        }),
       ).toBeVisible()
     }
   })
@@ -106,10 +108,10 @@ describe('which photographs get a button', () => {
     const cards = await screen.findAllByRole('listitem')
 
     expect(
-      within(cards[0]!).queryByRole('button', { name: new RegExp(`^${fr.app.save}`) }),
+      within(cards[0]!).queryByRole('button', { name: new RegExp(`^${fr.feed.download}`) }),
     ).toBeNull()
     expect(
-      within(cards[1]!).getByRole('button', { name: new RegExp(`^${fr.app.save}`) }),
+      within(cards[1]!).getByRole('button', { name: new RegExp(`^${fr.feed.download}`) }),
     ).toBeVisible()
   })
 

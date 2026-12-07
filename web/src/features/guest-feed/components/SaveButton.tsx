@@ -35,7 +35,7 @@ export function SaveButton({ slug, item, onRefused, claimHelp }: SaveButtonProps
   const save = usePhotoSave({ slug, photoId: item.id, onRefused, claimHelp })
 
   const busy = save.phase === 'busy'
-  const label = busy ? t.feed.saving : save.phase === 'ready' ? t.feed.saveReady : t.app.save
+  const label = busy ? t.feed.saving : save.phase === 'ready' ? t.feed.saveReady : t.feed.download
 
   return (
     <div className={styles['root']}>

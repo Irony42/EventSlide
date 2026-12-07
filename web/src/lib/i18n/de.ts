@@ -1214,6 +1214,8 @@ export const de: UiText = {
     saveReady: 'Tippen Sie, um es zu speichern',
     /** The accessible name of a save button: its word, then the photograph it is under. */
     saveNamed: (action: string, description: string) => `${action}: ${description}`,
+    /* UX pass H3: what the button under a photograph does is a download, so it says so. */
+    download: 'Herunterladen',
     saveDownloaded: 'Foto heruntergeladen.',
     saveNetworkFailed:
       'Das Foto konnte nicht abgerufen werden. Versuchen Sie es erneut, wenn das Netz wieder da ist.',

@@ -1138,6 +1138,8 @@ export const en: UiText = {
     saveReady: 'Tap to save it',
     /** The accessible name of a save button: its word, then the photograph it is under. */
     saveNamed: (action: string, description: string) => `${action}: ${description}`,
+    /* UX pass H3: what the button under a photograph does is a download, so it says so. */
+    download: 'Download',
     saveDownloaded: 'Photo downloaded.',
     saveNetworkFailed: 'The photo could not be retrieved. Try again when the network is back.',
     saveBusy: 'Many guests are saving at the same time. Try again in a moment.',

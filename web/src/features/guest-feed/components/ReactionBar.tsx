@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useId, useRef } from 'react'
 import { Button } from '../../../design-system/components/Button'
 import { Notice } from '../../../design-system/components/Notice'
 import { cx } from '../../../design-system/classNames'
@@ -66,6 +66,8 @@ export interface ReactionBarProps {
 export function ReactionBar({ slug, photoId, position }: ReactionBarProps) {
   const t = useTranslations()
   const reactions = usePhotoReactions(slug, photoId)
+  // The count is the button's description, so a screen reader hears the word, then how many.
+  const ids = useId()
 
   /**
    * Where focus rests while the row is being read again.
@@ -106,6 +108,7 @@ export function ReactionBar({ slug, photoId, position }: ReactionBarProps) {
           >
             {KINDS.map((kind) => {
               const pressed = reactions.mine.has(kind)
+              const count = reactions.counts[kind]
 
               return (
                 <button
@@ -114,12 +117,18 @@ export function ReactionBar({ slug, photoId, position }: ReactionBarProps) {
                   className={cx(styles['reaction'], pressed && styles['pressed'])}
                   aria-pressed={pressed}
                   aria-label={t.upload.reactionKinds[kind]}
+                  {...(count > 0 ? { 'aria-describedby': `${ids}-${kind}` } : {})}
                   disabled={loading}
                   onClick={() => reactions.toggle(kind)}
                 >
                   <span className={styles['glyph']} aria-hidden="true">
                     {GLYPHS[kind]}
                   </span>
+                  {count > 0 ? (
+                    <span id={`${ids}-${kind}`} className={styles['count']}>
+                      {count}
+                    </span>
+                  ) : null}
                 </button>
               )
             })}

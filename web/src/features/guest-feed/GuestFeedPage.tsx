@@ -140,9 +140,12 @@ function FeedScreen({ slug, event }: FeedScreenProps) {
         <h1 className={styles['title']}>{t.feed.title}</h1>
         <Ornament className={styles['ornament']} />
         <div className={styles['actions']}>
-          <Link className={styles['link']} to={`/e/${slug}/upload`}>
-            {t.feed.back}
-          </Link>
+          {/* Not once the host has ended the evening: the upload screen would only say it is over. */}
+          {feed.acceptsGuests ? (
+            <Link className={styles['link']} to={`/e/${slug}/upload`}>
+              {t.feed.back}
+            </Link>
+          ) : null}
           {feed.unavailable ? null : (
             <Button variant="ghost" size="sm" loading={feed.refreshing} onClick={gate.refresh}>
               {t.feed.refresh}
@@ -248,6 +251,9 @@ function FeedScreen({ slug, event }: FeedScreenProps) {
                   <span className={styles['author']}>{item.authorName}</span>
                 )}
               </div>
+              {item.caption === null || item.caption === '' ? null : (
+                <p className={styles['caption']}>{item.caption}</p>
+              )}
               {feed.reactionsEnabled && !feed.ownIds.has(item.id) ? (
                 <ReactionBar slug={slug} photoId={item.id} position={index + 1} />
               ) : null}
