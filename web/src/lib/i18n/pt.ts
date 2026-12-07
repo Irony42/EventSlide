@@ -1451,6 +1451,11 @@ export const pt: UiText = {
     nowLiveTitle: 'A festa está rolando',
     nowClosedEyebrow: 'Festa encerrada',
     nowClosedTitle: 'Hora das lembranças',
+    accessEndedHint: 'A festa terminou: o link e o código QR já não permitem enviar fotos.',
+    accessEndedLink: 'Ver o código QR e o link',
+    afterPendingNotice:
+      'Há fotos à espera da sua aprovação. Enquanto não as aprovar, não estarão no álbum.',
+    afterPendingAction: 'Moderar as fotos',
     nowArchivedEyebrow: 'Evento arquivado',
     nowArchivedTitle: 'O álbum continua com você',
     moderationWaiting: (count: number) =>

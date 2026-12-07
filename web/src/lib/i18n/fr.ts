@@ -2003,6 +2003,12 @@ export const fr = {
     nowLiveTitle: 'La soirée est en cours',
     nowClosedEyebrow: 'Soirée terminée',
     nowClosedTitle: 'Place aux souvenirs',
+    accessEndedHint:
+      'La soirée est terminée : le lien et le QR code ne permettent plus d’envoyer de photos.',
+    accessEndedLink: 'Voir le QR code et le lien',
+    afterPendingNotice:
+      'Des photos attendent votre accord. Tant que vous ne les validez pas, elles ne seront pas dans l’album.',
+    afterPendingAction: 'Modérer les photos',
     nowArchivedEyebrow: 'Évènement archivé',
     nowArchivedTitle: 'L’album reste à vous',
     moderationWaiting: (count: number) =>

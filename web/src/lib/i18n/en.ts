@@ -1943,6 +1943,12 @@ export const en: UiText = {
     nowLiveTitle: 'The evening is on',
     nowClosedEyebrow: 'Evening over',
     nowClosedTitle: 'Time for the memories',
+    accessEndedHint:
+      'The evening is over: the link and the QR code no longer let anyone send photos.',
+    accessEndedLink: 'See the QR code and link',
+    afterPendingNotice:
+      'Some photos are waiting for your approval. Until you approve them, they will not be in the album.',
+    afterPendingAction: 'Moderate the photos',
     nowArchivedEyebrow: 'Event archived',
     nowArchivedTitle: 'The album is still yours',
     moderationWaiting: (count: number) =>

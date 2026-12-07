@@ -2012,6 +2012,12 @@ export const es: UiText = {
     nowLiveTitle: 'La fiesta está en marcha',
     nowClosedEyebrow: 'Fiesta terminada',
     nowClosedTitle: 'Hora de los recuerdos',
+    accessEndedHint:
+      'La fiesta ha terminado: el enlace y el código QR ya no permiten enviar fotos.',
+    accessEndedLink: 'Ver el código QR y el enlace',
+    afterPendingNotice:
+      'Hay fotos esperando su aprobación. Mientras no las apruebe, no estarán en el álbum.',
+    afterPendingAction: 'Moderar las fotos',
     nowArchivedEyebrow: 'Evento archivado',
     nowArchivedTitle: 'El álbum sigue siendo suyo',
     moderationWaiting: (count: number) =>

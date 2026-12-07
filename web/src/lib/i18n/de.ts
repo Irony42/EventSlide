@@ -2039,6 +2039,11 @@ export const de: UiText = {
     nowLiveTitle: 'Der Abend läuft',
     nowClosedEyebrow: 'Abend beendet',
     nowClosedTitle: 'Zeit für die Erinnerungen',
+    accessEndedHint: 'Der Abend ist vorbei: Link und QR-Code erlauben keine Fotos mehr.',
+    accessEndedLink: 'QR-Code und Link ansehen',
+    afterPendingNotice:
+      'Einige Fotos warten auf Ihre Freigabe. Solange Sie sie nicht freigeben, landen sie nicht im Album.',
+    afterPendingAction: 'Fotos prüfen',
     nowArchivedEyebrow: 'Veranstaltung archiviert',
     nowArchivedTitle: 'Das Album bleibt Ihnen',
     moderationWaiting: (count: number) =>

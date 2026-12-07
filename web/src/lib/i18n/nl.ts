@@ -1463,6 +1463,12 @@ export const nl: UiText = {
     nowLiveTitle: 'Het feest is bezig',
     nowClosedEyebrow: 'Feest afgelopen',
     nowClosedTitle: 'Tijd voor de herinneringen',
+    accessEndedHint:
+      'Het feest is voorbij: met de link en de QR-code kunnen geen foto’s meer worden gestuurd.',
+    accessEndedLink: 'QR-code en link bekijken',
+    afterPendingNotice:
+      'Er wachten foto’s op uw goedkeuring. Zolang u ze niet goedkeurt, komen ze niet in het album.',
+    afterPendingAction: 'Foto’s modereren',
     nowArchivedEyebrow: 'Evenement gearchiveerd',
     nowArchivedTitle: 'Het album blijft van jou',
     moderationWaiting: (count: number) =>
