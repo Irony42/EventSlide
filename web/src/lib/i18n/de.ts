@@ -70,6 +70,12 @@ export const de: UiText = {
         other: `${t.number(count)} Fotos und das Video senden`,
       }),
     pickOneClipOnly: 'Ein Video nach dem anderen: Nur das erste wurde behalten.',
+    pickRefused: (name: string, withClips: boolean) =>
+      withClips
+        ? `„${name}“ ist weder ein Foto noch ein Video und wurde ausgelassen.`
+        : `„${name}“ ist kein Foto und wurde ausgelassen.`,
+    pickHeavy: (name: string) =>
+      `„${name}“ ist sehr groß: Die Vorbereitung kann einen Moment dauern.`,
     pickClipStillSending:
       'Ein Video ist schon unterwegs: Wählen Sie das nächste, sobald es angekommen ist.',
     captionLabel: 'Bildunterschrift',

@@ -192,6 +192,8 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
     sendClip,
     pick,
     pickNote,
+    pickRefused,
+    pickHeavy,
     highlighted,
   } = useUploadScreen({ slug, event, privacyNotice })
   // Before the signed-out branch: the erased guest is signed out too, and the sentence for that
@@ -694,6 +696,16 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
                       {t.upload.clipLimitLine(event.maxClipSeconds)}
                     </p>
                   ) : null}
+                  {pickRefused.map((name) => (
+                    <Notice key={`refused-${name}`} tone="warning" variant="inline" role="status">
+                      {t.upload.pickRefused(name, event.allowClips)}
+                    </Notice>
+                  ))}
+                  {pickHeavy.map((name) => (
+                    <Notice key={`heavy-${name}`} tone="neutral" variant="inline" role="status">
+                      {t.upload.pickHeavy(name)}
+                    </Notice>
+                  ))}
                   {pickNote === null ? null : (
                     <Notice tone="warning" variant="inline" role="status">
                       {pickNote === 'oneClipOnly'

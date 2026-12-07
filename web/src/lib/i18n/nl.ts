@@ -62,6 +62,11 @@ export const nl: UiText = {
         other: `${t.number(count)} foto’s en de video versturen`,
       }),
     pickOneClipOnly: 'Eén video tegelijk: alleen de eerste is bewaard.',
+    pickRefused: (name: string, withClips: boolean) =>
+      withClips
+        ? `“${name}” is geen foto of video en is overgeslagen.`
+        : `“${name}” is geen foto en is overgeslagen.`,
+    pickHeavy: (name: string) => `“${name}” is erg groot: het voorbereiden kan even duren.`,
     pickClipStillSending: 'Er is al een video onderweg: kies de volgende zodra die is aangekomen.',
     captionLabel: 'Bijschrift',
     captionHint: (max: number) => `Maximaal ${t.number(max)} tekens.`,
