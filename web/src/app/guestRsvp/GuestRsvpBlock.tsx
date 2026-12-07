@@ -156,11 +156,19 @@ export function GuestRsvpBlock({
   const [nameSeeded, setNameSeeded] = useState(false)
   if (householdName !== null && !nameSeeded) {
     setNameSeeded(true)
-    setDraft((current) => (current.name === '' ? { ...current, name: householdName } : current))
+    // The household's own places are what it most likely comes with: the counter starts there.
+    const places = household?.places ?? 1
+    setDraft((current) => ({
+      ...current,
+      name: current.name === '' ? householdName : current.name,
+      adults: current.adults === EMPTY_DRAFT.adults ? places : current.adults,
+    }))
   }
   // What an empty form is: the household's name stays in it after a send or an erasure.
   const emptyDraft: RsvpDraft =
-    household === null ? EMPTY_DRAFT : { ...EMPTY_DRAFT, name: household.name }
+    household === null
+      ? EMPTY_DRAFT
+      : { ...EMPTY_DRAFT, name: household.name, adults: household.places }
   const knownName = state.own?.reply.name ?? null
   useEffect(() => {
     onKnownName?.(knownName)
@@ -276,6 +284,12 @@ export function GuestRsvpBlock({
       return
     }
     const input = inputOf({ ...draft, answer }, form)
+    // A reply that brings people comes to at least one moment, as the server judges it: no round
+    // trip to be told what the screen already shows (the stale-page case is read from the same code).
+    if (answer !== 'no' && input.moments !== undefined && input.moments.length === 0) {
+      state.reject('rsvp.momentsRequired')
+      return
+    }
     const ok =
       editing && own !== null ? await state.update(own, input) : await state.submit(input, website)
     if (ok) {

@@ -89,13 +89,14 @@ test('a guest ticks moments, a household is asked only its own, and the host rea
     await expect(page.getByText(/Moments.*Dîner/)).toBeVisible()
   })
 
-  // --- The host: figures per moment, a column per moment, the file.
+  // --- The host: figures per moment, a column per moment, the file. The household's counter
+  // started at its three places, so the dinner is Léa and the three of them.
   await host.goto(app.url(`/admin/events/${event.slug}/rsvps`))
   await expect(
     host.getByRole('listitem').filter({ hasText: /^Brunch\s:\s1 personne$/ }),
   ).toBeVisible()
   await expect(
-    host.getByRole('listitem').filter({ hasText: /^Dîner\s:\s2 personnes$/ }),
+    host.getByRole('listitem').filter({ hasText: /^Dîner\s:\s4 personnes$/ }),
   ).toBeVisible()
   const table = host.getByRole('table')
   await expect(table.getByRole('columnheader', { name: 'Brunch' })).toBeVisible()

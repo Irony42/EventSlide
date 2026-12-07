@@ -219,6 +219,17 @@ describe('the household link: the form', () => {
     expect(screen.getByLabelText(t.adults, { selector: 'output' })).toBeInTheDocument()
   })
 
+  it('starts the counter at the household’s places', async () => {
+    arriveBy(`#f=${LINK}`)
+    const user = userEvent.setup()
+    render()
+    await screen.findByText(t.householdPlaces(4))
+
+    await user.click(screen.getByRole('button', { name: t.yes }))
+
+    expect(screen.getByLabelText(t.adults, { selector: 'output' })).toHaveTextContent('4')
+  })
+
   it('asks the companions’ first names for the whole household when the host asks them', async () => {
     arriveBy(`#f=${LINK}`)
     const user = userEvent.setup()
@@ -226,9 +237,6 @@ describe('the household link: the form', () => {
     render({}, page)
     await screen.findByText(t.householdPlaces(4))
     await user.click(screen.getByRole('button', { name: t.yes }))
-
-    await user.click(screen.getByRole('button', { name: `${t.more} · ${t.adults}` }))
-    await user.click(screen.getByRole('button', { name: `${t.more} · ${t.adults}` }))
 
     expect(screen.getByLabelText(t.companionLabel(1))).toBeInTheDocument()
     expect(screen.getByLabelText(t.companionLabel(2))).toBeInTheDocument()
@@ -244,8 +252,8 @@ describe('the household link: the form', () => {
     render({ guestHouseholdRsvpCreate, guestRsvpCreate })
     await screen.findByText(t.householdPlaces(4))
     await user.click(screen.getByRole('button', { name: t.yes }))
-    await user.click(screen.getByRole('button', { name: `${t.more} · ${t.adults}` }))
-    await user.click(screen.getByRole('button', { name: `${t.more} · ${t.adults}` }))
+    // The counter starts at the four places: one adult less makes room for a child.
+    await user.click(screen.getByRole('button', { name: `${t.less} · ${t.adults}` }))
     await user.click(screen.getByRole('button', { name: `${t.more} · ${t.kids}` }))
     await user.click(screen.getByRole('button', { name: t.send }))
 

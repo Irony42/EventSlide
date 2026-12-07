@@ -100,6 +100,8 @@ describe('the moments of the party, on the guest’s phone', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(fr.errors['rsvp.momentsRequired'])
     expect(screen.getByLabelText(new RegExp(t.nameLabel))).toHaveValue('Léa Martin')
+    // The screen already knows: nothing went to the server to be told.
+    expect(guestRsvpCreate).not.toHaveBeenCalled()
   })
 
   it('opens a change on the moments chosen that the form still offers', async () => {
