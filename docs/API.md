@@ -3876,6 +3876,7 @@ like a broken page on a host's first login.
       "usedBytes": 1840293012,
       "createdAt": "2026-06-20T17:00:00.000Z",
       "startsAt": "2026-12-12T18:30:00.000Z",
+      "scheduledOpenAt": "2026-12-12T16:00:00.000Z",
       "theme": {
         "accentHue": 345,
         "fonts": "serif",
@@ -3891,6 +3892,8 @@ like a broken page on a host's first login.
 
 A summary carries no join code and no settings. `GET /api/events/:slug` is where those
 live, and it needs a role in the event to answer.
+
+`scheduledOpenAt` is when the doors open by themselves (Réglages › Horaires), an ISO-8601 instant, likewise absent when none is set: the card dates itself with it when there is no printed start.
 
 `startsAt` (spec 42) is the event's printed start, an ISO-8601 instant, **absent** (never `null`) when the host gave
 none. `theme` is the event's look, in the shape of `POST /api/join` (§3): what the guest screens already receive, so

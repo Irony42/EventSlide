@@ -1,5 +1,5 @@
 import { expect, csrfHeaders, joinAsGuest, signInAsHost, test } from '../fixtures/app'
-import { passPrivacyNotice } from '../fixtures/guest'
+import { openNoticeDetail, passPrivacyNotice } from '../fixtures/guest'
 import { aPhoto } from '../fixtures/media'
 import { fr } from '../../../web/src/lib/i18n/fr'
 
@@ -28,6 +28,7 @@ test('a guest uses a roll of two poses, sees veiled photographs, and finds them 
 
   await joinAsGuest(guest, app, event.joinCode, 'Invité')
   // The notice says what the mode does to a photograph (spec 23b): replaced, not completed.
+  await openNoticeDetail(guest)
   const notice = guest.getByTestId('privacy-notice')
   await expect(notice).toContainText(fr.reveal.noticeHeld.immediate)
   await expect(notice).toContainText(fr.reveal.noticeShots(2))

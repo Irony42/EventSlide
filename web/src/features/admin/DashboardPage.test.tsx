@@ -258,16 +258,37 @@ describe('DashboardPage', () => {
     expect(await screen.findByText(fr.admin.noticeArchived)).toBeVisible()
   })
 
-  it('ends the evening on one press and says what that did for the room', async () => {
+  it('asks before ending the evening, naming the photos still waiting, then says what that did', async () => {
+    const api = fakeApi({
+      listEvents: vi.fn(async () => ({ items: [aSummary({ status: 'live', pendingCount: 2 })] })),
+    })
+
+    renderDashboard(api)
+    await userEvent.click(await screen.findByRole('button', { name: fr.admin.closeEvent }))
+
+    const dialog = screen.getByRole('dialog', { name: fr.reveal.closeTitle('Camille & Sacha') })
+    expect(dialog).toHaveAccessibleDescription(`${fr.admin.endHint} ${fr.admin.endHintPending(2)}`)
+    expect(api.setEventStatus).not.toHaveBeenCalled()
+
+    await userEvent.click(inDialog(fr.admin.closeEvent))
+
+    expect(api.setEventStatus).toHaveBeenCalledWith('camille-et-sacha', 'closed')
+    expect(await screen.findByText(fr.admin.noticeClosed)).toBeVisible()
+  })
+
+  it('leaves the evening live when the host answers Cancel to the end question', async () => {
     const api = fakeApi({
       listEvents: vi.fn(async () => ({ items: [aSummary({ status: 'live' })] })),
     })
 
     renderDashboard(api)
     await userEvent.click(await screen.findByRole('button', { name: fr.admin.closeEvent }))
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(fr.admin.endHint)
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: fr.app.cancel }),
+    )
 
-    expect(api.setEventStatus).toHaveBeenCalledWith('camille-et-sacha', 'closed')
-    expect(await screen.findByText(fr.admin.noticeClosed)).toBeVisible()
+    expect(api.setEventStatus).not.toHaveBeenCalled()
   })
 
   it('reports a refused lifecycle change instead of pretending it worked', async () => {
@@ -494,6 +515,32 @@ describe('DashboardPage: a client’s limits', () => {
       expect(undated.querySelector('#event-day-event-2')).toBeNull()
       // The medallion is decoration: the name is read once, from the link.
       expect(within(dated).getByRole('heading', { level: 2 })).toHaveTextContent('Camille & Sacha')
+    })
+
+    it('dates a card from the automatic opening when no start was printed (revue UX 07/12, G3)', async () => {
+      const api = fakeApi({
+        listEvents: vi.fn(async () => ({
+          items: [
+            aSummary({ scheduledOpenAt: '2026-12-21T16:00:00.000Z' }),
+            aSummary({
+              id: 'event-2',
+              slug: 'gala',
+              name: 'Gala annuel',
+              startsAt: '2026-07-04T18:00:00.000Z',
+              scheduledOpenAt: '2026-12-21T16:00:00.000Z',
+            }),
+          ],
+        })),
+      })
+
+      renderDashboard(api)
+
+      const opening = await screen.findByRole('region', { name: 'Camille & Sacha' })
+      const printed = screen.getByRole('region', { name: 'Gala annuel' })
+      expect(opening.querySelector('#event-day-event-1')).toHaveTextContent(/2026/)
+      expect(opening.querySelector('#event-day-event-1')).toHaveTextContent(/déc/i)
+      // The printed start wins when both exist.
+      expect(printed.querySelector('#event-day-event-2')).toHaveTextContent(/juil/i)
     })
 
     it('keeps the page in the ambiance of the only evening, and its card agrees', async () => {

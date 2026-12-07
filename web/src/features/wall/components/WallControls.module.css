@@ -9,7 +9,13 @@
      the card in a corner): at 1280 the card reaches past the middle and the bar hid its address. */
   inset-inline-start: var(--wall-chrome-inline-start, 0px);
   inset-inline-end: var(--wall-chrome-inline-end, 0px);
-  inset-block-end: var(--wall-safe);
+  /* Above the bottom caption's row, not on it (UX pass 07/12, H19): the bar is centred in what the invitation
+     card leaves, which at 1280 and 1366 is the very place the caption occupies. Three rows (a clamped two-line text and
+     its author at the wall's type size, about 9.6rem) are cleared with a gap; a caption that also shows the time
+     and the first-photo kicker is taller and can still reach the bar's row, but only where the two overlap sideways. */
+  inset-block-end: calc(
+    var(--wall-safe) + var(--space-10) + var(--space-8) + var(--space-6) + var(--space-3)
+  );
   margin-inline: auto;
   inline-size: max-content;
   max-inline-size: 100%;
@@ -36,4 +42,31 @@
 .bar .button:hover:not(:disabled) {
   background: var(--surface-raised);
   color: var(--text-primary);
+}
+
+/**
+ * The owner's key hint (UX pass 07/12, G6): a few seconds at the top centre, on the scrim every wall
+ * caption wears. The bottom is the caption's and the invitation's, and the bar's own room is too narrow
+ * to carry a sentence at 1280. Never a button, never interactive: it is read and it goes.
+ */
+.hint {
+  position: absolute;
+  inset-block-start: var(--wall-safe);
+  inset-inline: var(--wall-safe);
+  margin-inline: auto;
+  inline-size: max-content;
+  max-inline-size: 60%;
+  box-sizing: border-box;
+  /* The caption rung: a challenge banner or an announcement is above it and covers it for its few seconds. */
+  z-index: var(--z-wall-caption);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-scrim);
+  color: var(--text-primary);
+  font-size: var(--text-xl);
+  line-height: var(--leading-snug);
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
 }

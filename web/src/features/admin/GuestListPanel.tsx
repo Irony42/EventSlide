@@ -11,7 +11,7 @@ import { Async } from '../../design-system/components/Async'
 import { useGuests } from './hooks/useEventData'
 import { useRevokeGuest } from './hooks/useEventActions'
 import styles from './GuestListPanel.module.css'
-import type { GuestDto } from '../../lib/api/dto'
+import type { GuestDto, GuestListResponse } from '../../lib/api/dto'
 
 export interface GuestListPanelProps {
   readonly slug: string
@@ -38,6 +38,18 @@ export function GuestListPanel({ slug, canRevoke }: GuestListPanelProps) {
   const toast = useToast()
   const [selected, setSelected] = useState<GuestDto | null>(null)
 
+  /**
+   * The total of the list below it. `activeCount` is only the guests seen in the last five
+   * minutes: as the headline it read "0 invité" above twelve rows once the party was over.
+   * It is kept as a second figure while the evening is live, when "here now" means something.
+   */
+  // `canRevoke` is the liveness signal here: the caller gives it only while the event takes moderation.
+  // `canRevoke` is the liveness signal here: the caller gives it only while the event takes moderation.
+  const subtitleOf = ({ items, activeCount }: GuestListResponse): string =>
+    canRevoke && activeCount > 0
+      ? `${t.admin.guests(items.length)}, ${t.admin.guestsHereNow(activeCount)}`
+      : t.admin.guests(items.length)
+
   const confirmRevoke = () => {
     if (selected === null) return
     const guest = selected
@@ -56,7 +68,7 @@ export function GuestListPanel({ slug, canRevoke }: GuestListPanelProps) {
     <Card
       as="h2"
       title={t.admin.guestList}
-      {...(guests.data === null ? {} : { subtitle: t.admin.guests(guests.data.activeCount) })}
+      {...(guests.data === null ? {} : { subtitle: subtitleOf(guests.data) })}
     >
       <Async
         state={roster}
@@ -88,7 +100,7 @@ export function GuestListPanel({ slug, canRevoke }: GuestListPanelProps) {
                     <Badge tone="danger">{t.admin.guestRevokedBadge}</Badge>
                   ) : canRevoke ? (
                     <Button
-                      variant="danger"
+                      variant="ghost"
                       size="sm"
                       loading={revoke.isPending(guest.id)}
                       disabled={revoke.busy}
