@@ -48,6 +48,19 @@ describe('the console’s clients', () => {
     expect(screen.queryByRole('table', { name: fr.site.clientsTableLabel })).toBeNull()
   })
 
+  it('puts the clients and the way to open one before the figures and the box checks', async () => {
+    openConsole('/admin/site', withClients(aSiteClient()))
+
+    const table = await screen.findByRole('table', { name: fr.site.clientsTableLabel })
+    const newClient = screen.getByRole('button', { name: fr.site.newClient })
+    const diagnostic = await screen.findByRole('heading', { name: fr.site.diagnostic.title })
+    const follows = (earlier: Element, later: Element) =>
+      Boolean(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+    expect(follows(newClient, table)).toBe(true)
+    expect(follows(table, diagnostic)).toBe(true)
+  })
+
   it('says there is no client yet, and what to do about it, rather than showing an empty table', async () => {
     openConsole('/admin/site', withClients())
 
