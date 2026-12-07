@@ -13,6 +13,8 @@ import {
 import { classesOf, cls } from '../../testing/classesOf'
 import { CURSOR_IDLE_MS } from './hooks/useIdleCursor'
 import { OUTAGE_DOT_AFTER_MS, OUTAGE_TEXT_AFTER_MS } from './hooks/useOutageStage'
+import { NOT_SERVED_RETRY_MS } from './hooks/useWallPlaylist'
+import { FakeEventSource } from '../../testing/fakeEventSource'
 import { WallPage } from './WallPage'
 import styles from './WallPage.module.css'
 import {
@@ -414,6 +416,27 @@ describe('WallPage', () => {
       expect(wall).toHaveBeenCalledTimes(2)
     })
 
+    it('stops knocking on the stream of an event it was told does not exist', async () => {
+      // UX pass 07/12, G7: a mistyped address or an archive answered 404 on the stream every few
+      // seconds for as long as the page stayed open. The slow read is what wakes a draft.
+      vi.useFakeTimers()
+      const wall = vi.fn(async (): Promise<WallResponse> => {
+        throw theEventIsGone()
+      })
+      renderWithProviders(<WallPage />, { api: fakeApi({ wall }), route: ROUTE, path: PATH })
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0)
+      })
+      const opened = FakeEventSource.instances.length
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(NOT_SERVED_RETRY_MS * 2)
+      })
+
+      expect(FakeEventSource.latest('the wall').closed).toBe(true)
+      expect(FakeEventSource.instances).toHaveLength(opened)
+    })
+
     it('comes back by itself when the event is served again', async () => {
       // A draft wall set up before the party, a suspension the operator lifts: nobody walks
       // over to the projector, so the page keeps asking.
@@ -421,7 +444,7 @@ describe('WallPage', () => {
       // The clock is fully manual (no `shouldAdvanceTime`) and nothing here waits on a
       // `findBy*` timeout. The test used to let real time drive the fake clock and then raced
       // it: the retry timer is armed by a passive effect that runs after the "not served"
-      // screen is committed, so on a loaded runner the 10 s advance could start before the
+      // screen is committed, so on a loaded runner the retry advance could start before the
       // timer existed (it would then be due at 10 s + a little, past the advance), and the
       // answer was then awaited with the 1 s `findBy` default.
       vi.useFakeTimers()
@@ -441,7 +464,7 @@ describe('WallPage', () => {
       served = true
       // One tick short of the retry: the page has not asked again.
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(9_999)
+        await vi.advanceTimersByTimeAsync(NOT_SERVED_RETRY_MS - 1)
       })
       expect(wall).toHaveBeenCalledTimes(1)
       expect(screen.queryByTestId('wall-slide')).not.toBeInTheDocument()

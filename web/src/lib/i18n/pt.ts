@@ -705,8 +705,9 @@ export const pt: UiText = {
     photoByAnonymous: 'Foto enviada por um convidado',
     errorTitle: 'Não foi possível carregar as fotos',
     errorHint: 'Tentando de novo. Verifique a rede do local se o telão continuar vazio.',
-    notServedTitle: 'Este telão está em espera',
-    notServedHint: 'Este telão vai acender sozinho assim que a festa for aberta.',
+    notServedTitle: 'Este telão não está disponível',
+    notServedHint:
+      'O endereço pode estar errado, ou a festa está arquivada. Se só abrir mais tarde, este telão vai ligar sozinho.',
     dismissJoinCard: 'Ocultar o lembrete do código',
     shortcuts: 'Atalhos do teclado',
     shortcutsHint:

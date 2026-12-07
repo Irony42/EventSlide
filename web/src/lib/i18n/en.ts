@@ -1188,8 +1188,9 @@ export const en: UiText = {
     photoByAnonymous: 'Photo sent by a guest',
     errorTitle: 'The photos could not be loaded',
     errorHint: 'Trying again. Check the venue network if the screen stays empty.',
-    notServedTitle: 'This screen is waiting',
-    notServedHint: 'This screen will switch on by itself as soon as the event opens.',
+    notServedTitle: 'This screen is not available',
+    notServedHint:
+      'The address may be wrong, or the event is archived. If it only opens later, this screen will switch on by itself.',
     dismissJoinCard: 'Hide the code reminder',
     shortcuts: 'Keyboard shortcuts',
     shortcutsHint:
