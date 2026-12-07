@@ -793,6 +793,8 @@ export interface EventSummaryDto {
   readonly createdAt: string
   /** The printed start, an ISO-8601 instant; absent when the host gave none (spec 42). */
   readonly startsAt?: string
+  /** When the doors open by themselves, an ISO-8601 instant; absent when the host set none. */
+  readonly scheduledOpenAt?: string
   /**
    * The event's look (spec 42), so each card of the dashboard wears its own ambiance as a preview.
    * The same value the guest screens already receive; `groundUrl` is always `null` here, because a
@@ -835,7 +837,7 @@ export interface PurgeVoicesDto {
   readonly pending: number
 }
 
-export interface EventDto extends Omit<EventSummaryDto, 'startsAt' | 'theme'> {
+export interface EventDto extends Omit<EventSummaryDto, 'startsAt' | 'scheduledOpenAt' | 'theme'> {
   readonly joinCode: string
   /** Built from PUBLIC_URL here, so the QR code and the printed card cannot disagree. */
   readonly joinUrl: string

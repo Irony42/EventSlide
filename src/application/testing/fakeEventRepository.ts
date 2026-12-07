@@ -263,6 +263,7 @@ export class FakeEventRepository implements EventRepository {
       ...(await this.countsOf(event.id)),
       createdAt: event.createdAt,
       startsAt: event.startsAt,
+      scheduledOpenAt: event.scheduledOpenAt,
       theme: event.settings.theme,
     }
   }

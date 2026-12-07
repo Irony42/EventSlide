@@ -517,6 +517,32 @@ describe('DashboardPage: a client’s limits', () => {
       expect(within(dated).getByRole('heading', { level: 2 })).toHaveTextContent('Camille & Sacha')
     })
 
+    it('dates a card from the automatic opening when no start was printed (revue UX 07/12, G3)', async () => {
+      const api = fakeApi({
+        listEvents: vi.fn(async () => ({
+          items: [
+            aSummary({ scheduledOpenAt: '2026-12-21T16:00:00.000Z' }),
+            aSummary({
+              id: 'event-2',
+              slug: 'gala',
+              name: 'Gala annuel',
+              startsAt: '2026-07-04T18:00:00.000Z',
+              scheduledOpenAt: '2026-12-21T16:00:00.000Z',
+            }),
+          ],
+        })),
+      })
+
+      renderDashboard(api)
+
+      const opening = await screen.findByRole('region', { name: 'Camille & Sacha' })
+      const printed = screen.getByRole('region', { name: 'Gala annuel' })
+      expect(opening.querySelector('#event-day-event-1')).toHaveTextContent(/2026/)
+      expect(opening.querySelector('#event-day-event-1')).toHaveTextContent(/déc/i)
+      // The printed start wins when both exist.
+      expect(printed.querySelector('#event-day-event-2')).toHaveTextContent(/juil/i)
+    })
+
     it('keeps the page in the ambiance of the only evening, and its card agrees', async () => {
       const theme = { ...DEFAULT_EVENT_THEME, ambiance: 'riviera' } as const
       const base = anEventDto()

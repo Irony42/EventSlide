@@ -503,6 +503,7 @@ export const eventRepositoryContract = (
           usedBytes: 0,
           createdAt: atPlus(1_000),
           startsAt: null,
+          scheduledOpenAt: null,
           theme: DEFAULT_EVENT_THEME,
         },
       ])
@@ -523,6 +524,14 @@ export const eventRepositoryContract = (
 
       expect(summary?.startsAt).toEqual(atPlus(5_000))
       expect(summary?.theme).toEqual(theme)
+    })
+
+    it('carries the automatic opening on the dashboard row (revue UX 07/12, G3)', async () => {
+      await repo.save(anEvent({ id: 'evt-1', ownerId: HOST, scheduledOpenAt: atPlus(9_000) }))
+
+      const [summary] = await repo.listForUser(HOST)
+
+      expect(summary?.scheduledOpenAt).toEqual(atPlus(9_000))
     })
 
     // ------------------------------------------------------------ one event's counts --
