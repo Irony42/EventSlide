@@ -329,3 +329,17 @@
 .wall[data-wall-missions='column'][data-wall-chrome~='corner'][data-wall-join-corner$='start'] {
   --wall-mission-width: max(var(--wall-mission-column), var(--wall-join-width));
 }
+
+/**
+ * A photograph on a portrait screen (UX pass 07/12, H16).
+ *
+ * A landscape or square photograph fitted to the width of a 1080x1920 screen leaves most of the height
+ * black. Cropping it would cut the guests off, so the spotlight lights the letterbox with the
+ * photograph's own blur instead (the ambient layer `SlideLayer` already draws for the ambiances that
+ * ask for it). Landscape screens are untouched, and so is every visual baseline.
+ */
+@media (orientation: portrait) {
+  .wall[data-wall-layout='spotlight'] {
+    --wall-ambient: block;
+  }
+}
