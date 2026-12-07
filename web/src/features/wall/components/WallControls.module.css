@@ -9,7 +9,13 @@
      the card in a corner): at 1280 the card reaches past the middle and the bar hid its address. */
   inset-inline-start: var(--wall-chrome-inline-start, 0px);
   inset-inline-end: var(--wall-chrome-inline-end, 0px);
-  inset-block-end: var(--wall-safe);
+  /* Above the bottom caption's row, not on it (UX pass 07/12, H19): the bar is centred in what the invitation
+     card leaves, which at 1280 and 1366 is the very place the caption occupies. Three rows (a clamped two-line text and
+     its author at the wall's type size, about 9.6rem) are cleared with a gap; a caption that also shows the time
+     and the first-photo kicker is taller and can still reach the bar's row, but only where the two overlap sideways. */
+  inset-block-end: calc(
+    var(--wall-safe) + var(--space-10) + var(--space-8) + var(--space-6) + var(--space-3)
+  );
   margin-inline: auto;
   inline-size: max-content;
   max-inline-size: 100%;

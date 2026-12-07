@@ -113,14 +113,14 @@ export const fr = {
 
   upload: {
     intro: 'Ajoutez vos photos, elles apparaîtront sur l’écran après validation.',
-    addPhotos: 'Ajouter des photos',
+    addPhotos: 'Choisir parmi vos photos',
     takePhoto: 'Prendre une photo',
     captionPlaceholder:
       'Un mot pour accompagner vos photos\u00a0? Il s’affichera avec elles sur l’écran.',
     captionPlaceholderClip:
       'Un mot pour accompagner votre vidéo\u00a0? Il s’affichera avec elle sur l’écran.',
-    takePhotoOrClip: 'Photo ou vidéo',
-    addPhotosOrClips: 'Ajouter des photos ou vidéos',
+    takePhotoOrClip: 'Prendre une photo ou une vidéo',
+    addPhotosOrClips: 'Choisir parmi vos photos et vidéos',
     clipLimitLine: (seconds: number) =>
       `Vidéo\u00a0: ${t.number(seconds)}\u00a0s maximum, diffusée sans le son.`,
     sendWithClip: (count: number) =>
@@ -129,6 +129,12 @@ export const fr = {
         other: `Envoyer les ${t.number(count)} photos et la vidéo`,
       }),
     pickOneClipOnly: 'Une vidéo à la fois\u00a0: seule la première est gardée.',
+    pickRefused: (name: string, withClips: boolean) =>
+      withClips
+        ? `«\u00a0${name}\u00a0» n’est ni une photo ni une vidéo\u00a0: il a été ignoré.`
+        : `«\u00a0${name}\u00a0» n’est pas une photo\u00a0: il a été ignoré.`,
+    pickHeavy: (name: string) =>
+      `«\u00a0${name}\u00a0» est très volumineux\u00a0: sa préparation peut prendre un moment.`,
     pickClipStillSending:
       'Une vidéo est déjà en route\u00a0: choisissez la suivante une fois qu’elle sera arrivée.',
     captionLabel: 'Légende',
@@ -257,6 +263,7 @@ export const fr = {
     missionsTitle: 'Missions',
     missionsHint: 'Touchez une mission, puis envoyez votre photo.',
     missionDone: 'Fait',
+    missionChosen: 'Choisie',
     /** A once-for-the-evening prompt somebody else already answered. */
     missionDoneByRoom: 'Déjà photographiée',
     missionFor: (prompt: string) => `Ces photos compteront pour «\u00a0${prompt}\u00a0».`,
@@ -314,6 +321,16 @@ export const fr = {
       }),
     endedThanksNone: 'Merci d’avoir été des nôtres !',
     endedAlbum: 'Les organisateurs partageront l’album.',
+    endedPending: (count: number) =>
+      t.count(count, {
+        one: 'Une photo attend encore la validation de l’organisateur.',
+        other: `${t.number(count)} photos attendent encore la validation de l’organisateur.`,
+      }),
+    queueClosed: (count: number) =>
+      t.count(count, {
+        one: 'La soirée est terminée\u00a0: cette photo n’a pas été envoyée.',
+        other: 'La soirée est terminée\u00a0: ces photos n’ont pas été envoyées.',
+      }),
 
     /* ---- Added by the installable app (roadmap 1.2). ---- */
 
@@ -501,6 +518,9 @@ export const fr = {
     noticeChangedTitle: 'Ces informations ont changé',
     noticeChangedHint: 'L’organisateur a modifié un réglage depuis votre dernière lecture.',
     noticeAcknowledge: 'J’ai compris',
+    noticeSummary:
+      'En deux mots : le détail dit qui voit ce que vous envoyez, combien de temps c’est gardé et comment le faire retirer.',
+    noticeReadDetail: 'Lire le détail',
     /** The four questions of roadmap 5.1, as the guest would ask them. */
     noticeWhatHappens: 'Ce que deviennent vos photos',
     noticeWhoSees: 'Qui voit vos photos',
@@ -1090,8 +1110,8 @@ export const fr = {
     /* ---- Before and after the evening (UX review 30/10, MUR-2 to MUR-9). Keep additions inside this block. ---- */
     // The corner card's title: what to do, in a verb a guest reads from ten metres.
     sendPrompt: 'Envoyez vos photos sur l’écran',
-    // Under the code, for the phone that cannot read the QR. Both holes are interpolated as given.
-    typeCodeAt: (code: string, host: string) => `ou tapez ${code} sur ${host}`,
+    // Under the code, for the phone that cannot read the QR. The host is interpolated as given; the code itself is the big line above (UX pass 07/12, H21).
+    typeCodeAt: (host: string) => `ou tapez le code sur ${host}`,
     // The invitation's title where a layout gives it a place of its own (joinSlot.ts). The
     // spotlight's cartel and the filmstrip's ticket keep `sendPrompt`, which says the whole verb.
     invitePrompt: {
@@ -1243,7 +1263,7 @@ export const fr = {
     newEvent: 'Nouvel évènement',
     eventName: 'Nom de l’évènement',
     eventNameHint: 'Visible par vos invités, par exemple « Camille & Sacha ».',
-    slug: 'Adresse',
+    slug: 'Fin du lien',
     joinCode: 'Code de la soirée',
     rotateJoinCode: 'Changer le code',
     rotateJoinCodeHint:
@@ -1264,6 +1284,8 @@ export const fr = {
       t.count(count, { one: `${t.number(count)} photo`, other: `${t.number(count)} photos` }),
     guests: (count: number) =>
       t.count(count, { one: `${t.number(count)} invité`, other: `${t.number(count)} invités` }),
+    /** Beside the total, while the evening is live: how many were seen in the last five minutes. */
+    guestsHereNow: (count: number) => `dont ${t.number(count)} ici en ce moment`,
     stats: {
       title: 'Statistiques de la soirée',
       tile: 'Statistiques',
@@ -1509,13 +1531,15 @@ export const fr = {
       custom: 'Sur mesure',
     } satisfies Record<ThemeAmbiance, string>,
 
-    /* ---- The screen that follows the creation of an event: the logo is asked for early. ---- */
+    /* ---- The screen that follows the creation of an event: the date, then the logo, are asked for early. ---- */
     welcome: {
       title: (name: string) => `«\u00a0${name}\u00a0» est créé`,
-      lead: 'Une dernière chose, si vous l’avez sous la main\u00a0: votre logo. Il apparaîtra sur la page de vos invités, l’écran de la salle, l’invitation et le QR imprimé.',
+      lead: 'Rien n’est obligatoire : vous pourrez tout compléter depuis la page de la soirée.',
+      dateTitle: 'Date de la soirée',
+      dateHint: 'Elle règle le moment des invitations, de l’ouverture et de la fin de soirée.',
+      dateLink: 'Choisir la date',
       later: 'Plus tard',
       continue: 'Continuer',
-      findLater: 'Vous le retrouverez dans Apparence.',
     },
     /* ---- The Apparence page (/appearance): what guests and the room see, with a preview. ---- */
     appearance: {
@@ -1662,10 +1686,15 @@ export const fr = {
     eventsEmpty: 'Aucun évènement pour le moment.',
     create: 'Créer l’évènement',
     slugHint: 'Facultatif. Laissez vide pour la déduire du nom.',
-    slugPreviewLabel: 'Adresse pour vos invités',
-    slugPreviewEmpty: 'Saisissez un nom pour voir l’adresse.',
+    slugPreviewLabel: 'Lien de la soirée',
+    slugPreviewEmpty: 'Saisissez un nom pour voir le lien.',
+    startsAtLabel: 'Date de la soirée',
+    startsAtHint:
+      'Facultatif. Vos invités la voient sur la page de la soirée. L’ouverture automatique se règle ensuite dans les réglages.',
+    templateModerationManual: 'Photos validées avant l’écran',
+    templateModerationAuto: 'Photos directement à l’écran',
     slugRandomSuffixNote:
-      'Six caractères tirés au hasard terminent l’adresse, pour qu’elle ne se devine pas.',
+      'Six caractères tirés au hasard terminent le lien, pour qu’il ne se devine pas.',
     joinLink: 'Lien pour vos invités',
     printQr: 'Imprimer le QR code',
     qrScanPrompt: 'Scannez pour envoyer vos photos.',
@@ -1964,6 +1993,10 @@ export const fr = {
     downloadHint: 'L’album complet, en un fichier ZIP',
     shareHint: 'Un lien pour ceux qui n’étaient pas là',
     accessTitle: 'Pour rejoindre la soirée',
+    qrDraftNotice:
+      'Ce lien et ce QR code ne fonctionneront qu’une fois la soirée ouverte aux invités.',
+    qrDraftNoticeOn: (dateTime: string) =>
+      `Ce lien et ce QR code ne fonctionneront qu’à l’ouverture aux invités, prévue le ${dateTime}.`,
     copyJoinLink: 'Copier le lien',
     joinLinkCopied: 'Lien copié.',
     joinLinkCopyFailed: 'Le lien n’a pas pu être copié : sélectionnez-le à la main.',

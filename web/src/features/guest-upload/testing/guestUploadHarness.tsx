@@ -71,3 +71,13 @@ export const readAnswered = async (api: Api): Promise<void> => {
 export const pickPhotos = async (...files: readonly File[]): Promise<void> => {
   await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), [...files])
 }
+
+/**
+ * Unfolds the privacy notice's detail (the card shows its gist and its button first, UX pass
+ * 07/12 G1). Clicks the real summary, in whatever language the page is in.
+ */
+export const openNoticeDetail = async (): Promise<void> => {
+  const summary = document.querySelector('[data-testid="privacy-notice"] summary')
+  if (summary === null) throw new Error('no privacy notice detail on screen')
+  await userEvent.click(summary)
+}

@@ -11,6 +11,47 @@
   gap: var(--space-2);
 }
 
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-block-size: var(--touch-min);
+  cursor: pointer;
+  list-style: none;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.heading {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.count {
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+/* What the next photo is filed under, on the folded line. */
+.picked {
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--accent);
+}
+
+.chevron {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.checklist[open] .chevron {
+  transform: rotate(180deg);
+}
+
 .title {
   font-size: var(--text-base);
   font-weight: 600;
@@ -27,6 +68,9 @@
 .list {
   display: grid;
   gap: var(--space-2);
+  margin: 0;
+  /* The browser's own indent pushed the rows to the right of the card (UX pass 07/12, G10). */
+  padding: 0;
   list-style: none;
 }
 
@@ -85,4 +129,17 @@
   font-weight: 600;
   color: var(--success);
   white-space: nowrap;
+}
+
+/* The word beside the border: the choice is not only a colour. */
+.chosen {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.marks {
+  display: grid;
+  justify-items: end;
 }
