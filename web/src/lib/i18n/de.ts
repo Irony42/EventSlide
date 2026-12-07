@@ -1403,6 +1403,8 @@ export const de: UiText = {
       t.count(count, { one: `${t.number(count)} Foto`, other: `${t.number(count)} Fotos` }),
     guests: (count: number) =>
       t.count(count, { one: `${t.number(count)} Gast`, other: `${t.number(count)} Gäste` }),
+    /** Beside the total, while the evening is live: how many were seen in the last five minutes. */
+    guestsHereNow: (count: number) => `davon ${t.number(count)} gerade online`,
     stats: {
       title: 'Statistik der Veranstaltung',
       tile: 'Statistik',

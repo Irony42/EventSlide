@@ -1254,6 +1254,8 @@ export const fr = {
       t.count(count, { one: `${t.number(count)} photo`, other: `${t.number(count)} photos` }),
     guests: (count: number) =>
       t.count(count, { one: `${t.number(count)} invité`, other: `${t.number(count)} invités` }),
+    /** Beside the total, while the evening is live: how many were seen in the last five minutes. */
+    guestsHereNow: (count: number) => `dont ${t.number(count)} ici en ce moment`,
     stats: {
       title: 'Statistiques de la soirée',
       tile: 'Statistiques',

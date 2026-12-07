@@ -831,6 +831,8 @@ export const pt: UiText = {
         one: `${t.number(count)} convidado`,
         other: `${t.number(count)} convidados`,
       }),
+    /** Beside the total, while the evening is live: how many were seen in the last five minutes. */
+    guestsHereNow: (count: number) => `${t.number(count)} aqui agora`,
     stats: {
       title: 'Estatísticas da festa',
       tile: 'Estatísticas',
