@@ -1997,6 +1997,10 @@ export const de: UiText = {
     downloadHint: 'Das ganze Album als eine ZIP-Datei',
     shareHint: 'Ein Link für alle, die nicht dabei waren',
     accessTitle: 'Zum Abend dazukommen',
+    qrDraftNotice:
+      'Dieser Link und dieser QR-Code funktionieren erst, wenn der Abend für Gäste geöffnet ist.',
+    qrDraftNoticeOn: (dateTime: string) =>
+      `Dieser Link und dieser QR-Code funktionieren erst, wenn der Abend für Gäste öffnet, geplant am ${dateTime}.`,
     copyJoinLink: 'Link kopieren',
     joinLinkCopied: 'Link kopiert.',
     joinLinkCopyFailed: 'Der Link konnte nicht kopiert werden: Markieren Sie ihn von Hand.',

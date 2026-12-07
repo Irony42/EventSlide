@@ -1906,6 +1906,9 @@ export const en: UiText = {
     downloadHint: 'The whole album, as one ZIP file',
     shareHint: 'A link for those who were not there',
     accessTitle: 'To join the evening',
+    qrDraftNotice: 'This link and QR code will only work once the evening is open to guests.',
+    qrDraftNoticeOn: (dateTime: string) =>
+      `This link and QR code will only work once the evening opens to guests, scheduled for ${dateTime}.`,
     copyJoinLink: 'Copy the link',
     joinLinkCopied: 'Link copied.',
     joinLinkCopyFailed: 'The link could not be copied: select it by hand.',

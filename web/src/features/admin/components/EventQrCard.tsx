@@ -3,6 +3,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { Button } from '../../../design-system/components/Button'
 import { Card } from '../../../design-system/components/Card'
 import { Dialog } from '../../../design-system/components/Dialog'
+import { Notice } from '../../../design-system/components/Notice'
 import { useToast } from '../../../design-system/components/useToast'
 import { copyToClipboard } from '../../../lib/clipboard'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
@@ -24,6 +25,11 @@ export interface EventQrCardProps {
   readonly extraActions?: ReactNode
   /** Called when the host presses "Imprimer": the checklist's "imprimer le QR code" (spec 38). */
   readonly onPrint?: () => void
+  /**
+   * A caution above the QR, for a card whose link does not work yet (a draft: the guest who scans it
+   * lands on "no open evening"). Screen only: it does not belong on the paper card.
+   */
+  readonly notice?: string
 }
 
 /** The QR itself, on its light plate: dark modules on a light field, or no phone reads it. */
@@ -82,6 +88,7 @@ export function EventQrCard({
   titleRef,
   extraActions,
   onPrint,
+  notice,
 }: EventQrCardProps) {
   const t = useTranslations()
   const toast = useToast()
@@ -105,6 +112,11 @@ export function EventQrCard({
 
   return (
     <Card as="h2" title={t.admin.accessTitle} titleRef={titleRef}>
+      {notice === undefined ? null : (
+        <Notice tone="warning" variant="boxed" className={styles['notice']}>
+          {notice}
+        </Notice>
+      )}
       <div className={styles['printable']}>
         {/* On paper only: on screen the page's own heading already names the event. */}
         <p className={styles['eventName']}>{eventName}</p>

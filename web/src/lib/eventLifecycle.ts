@@ -144,11 +144,12 @@ export const servesWall = (status: EventStatus): boolean => status === 'live' ||
 export const offersSupport = (status: EventStatus): boolean => status === 'closed'
 
 /**
- * Whether the console links to the wall. Broader than `servesWall`: a draft has no wall to
- * serve yet, but the host plugs the projector in before the doors open, and a tile that only
- * appears after "Open to guests" asks them to test the screen in the one minute they have
- * guests. The wall waits for the opening and starts by itself (hence the hint on the tile);
- * it is archived events only that have none.
+ * Whether the event page offers a wall tile. Broader than `servesWall`: a draft has no wall to
+ * serve (a rehearsal opens one for a moment, spec 38), yet the host plugs the projector in before
+ * the doors open and a tile that only appears after "Open to guests" asks them to test the screen
+ * in the one minute they have guests. So the tile is there, but it does not pretend: the owner's
+ * leads to the rehearsal guide, a moderator's says the screen lights up by itself at the opening,
+ * and archived events only have none.
  */
 export const linksToWall = (status: EventStatus): boolean => status !== 'archived'
 

@@ -162,7 +162,7 @@ describe('the toast of archiving a draft', () => {
 })
 
 describe('what the page leads with, and what it links to', () => {
-  // The projector is plugged in before the doors open: a draft links to the wall, which waits.
+  // The projector is plugged in before the doors open: a draft keeps its tile (the owner's leads to the rehearsal).
   it('links to the wall from the draft on, and not once the event is archived', () => {
     expect(linksToWall('draft')).toBe(true)
     expect(linksToWall('live')).toBe(true)
