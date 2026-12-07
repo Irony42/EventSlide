@@ -166,7 +166,9 @@ describe('InvitationsPage', () => {
 
       const activate = await activateButton()
       expect(activate).toBeDisabled()
-      expect(screen.getByText(text.activateNeedsDate)).toBeVisible()
+      // The panel beside says what to do once; the bar does not repeat it.
+      expect(screen.queryByText(text.activateNeedsDate)).toBeNull()
+      expect(screen.getAllByText(text.locked)).toHaveLength(1)
       expect(screen.getByText(text.statusOff)).toBeVisible()
     })
 
@@ -749,6 +751,10 @@ describe('InvitationsPage', () => {
 
       await userEvent.click(await activateButton())
       await waitFor(() => expect(screen.getByLabelText(text.linkLabel)).toHaveFocus())
+      // The whole address is selected for copying, the view kept at its start.
+      const field = screen.getByLabelText<HTMLInputElement>(text.linkLabel)
+      expect([field.selectionStart, field.selectionEnd]).toEqual([0, field.value.length])
+      expect(field.scrollLeft).toBe(0)
 
       await userEvent.click(screen.getByRole('button', { name: text.disable }))
       await waitFor(() => expect(activateNow()).toHaveFocus())

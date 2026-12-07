@@ -130,7 +130,13 @@ export function InvitationLink({
             value={url}
             ref={linkField}
             aria-label={text.linkLabel}
-            onFocus={(e) => e.currentTarget.select()}
+            // Selected for copying, with the caret kept at the start: a plain `select()` scrolls the
+            // field to its end and the address then began mid-way ("/127.0.0.1…").
+            onFocus={(e) => {
+              const field = e.currentTarget
+              field.setSelectionRange(0, field.value.length, 'backward')
+              field.scrollLeft = 0
+            }}
           />
           <div className={styles['barActions']}>
             <Button size="sm" onClick={() => void copy(url)}>
@@ -146,8 +152,9 @@ export function InvitationLink({
             >
               {text.rotate}
             </Button>
+            {/* Not a red alarm: switching off is reversible (the same link comes back). */}
             <Button
-              variant="danger"
+              variant="ghost"
               size="sm"
               disabled={disabled}
               loading={busy === 'disable'}
@@ -159,9 +166,8 @@ export function InvitationLink({
         </>
       ) : (
         <>
-          <p className={styles['reason']}>
-            {dated || saveFirst ? text.linkIntro : text.activateNeedsDate}
-          </p>
+          {/* Without a date the panel beside says what to do (LockedState): saying it twice read as two warnings. */}
+          {dated || saveFirst ? <p className={styles['reason']}>{text.linkIntro}</p> : null}
           <div className={styles['barActions']}>
             <Button
               ref={activateButton}
