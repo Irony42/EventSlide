@@ -5468,6 +5468,8 @@ export const fr = {
     },
     newTab: 'ouvre un nouvel onglet',
     notHere: 'Cette page n’existe pas pour cette soirée.',
+    /** A page only the organiser has, reached by a moderator at its address: a matter of right, not of existence. */
+    ownerOnly: 'Cette page est réservée à l’organisateur de la soirée.',
     backHome: 'Retour à l’accueil de la soirée',
     albumTitle: 'L’album',
     albumIntro: 'Toutes les photos et vidéos publiées, en un fichier ZIP.',

@@ -4661,6 +4661,8 @@ export const en: UiText = {
     },
     newTab: 'opens a new tab',
     notHere: 'This page does not exist for this party.',
+    /** A page only the organiser has, reached by a moderator at its address: a matter of right, not of existence. */
+    ownerOnly: 'This page is for the party’s organiser only.',
     backHome: 'Back to the party’s home',
     albumTitle: 'The album',
     albumIntro: 'Every published photo and video, in one ZIP file.',

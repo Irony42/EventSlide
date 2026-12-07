@@ -4534,6 +4534,8 @@ export const pt: UiText = {
     },
     newTab: 'abre uma nova aba',
     notHere: 'Esta página não existe para esta festa.',
+    /** A page only the organiser has, reached by a moderator at its address: a matter of right, not of existence. */
+    ownerOnly: 'Esta página é só para quem organiza a festa.',
     backHome: 'Voltar ao início da festa',
     albumTitle: 'O álbum',
     albumIntro: 'Todas as fotos e vídeos publicados, em um arquivo ZIP.',
