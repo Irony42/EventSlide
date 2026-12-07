@@ -525,7 +525,7 @@ export const nl: UiText = {
     byAnonymous: 'Anonieme gast',
     shortcuts: 'Sneltoetsen',
     shortcutsHint:
-      'J / K om te navigeren, P om goed te keuren, R om af te wijzen, Z om de laatste beslissing ongedaan te maken.',
+      'J / K om te navigeren, P om goed te keuren, R om af te wijzen, Z om de laatste beslissing ongedaan te maken, behalve een afwijzing.',
 
     shortcutsMore:
       'H om van het scherm te halen, spatie om te selecteren, Esc om de selectie te wissen.',
@@ -591,6 +591,9 @@ export const nl: UiText = {
     noCaption: 'Geen bijschrift',
 
     nothingToUndo: 'Niets om ongedaan te maken.',
+    /** Z after refusing a photo that was waiting: nothing takes that back, so say where it went. */
+    refusalNotUndoable:
+      'Een afwijzing kan niet ongedaan worden gemaakt. De foto staat bij Afgewezen en kan daar worden goedgekeurd.',
     undoPublish: 'Weghalen',
     seeRejected: 'Bij Afgewezen bekijken',
     republish: 'Weer op het scherm zetten',

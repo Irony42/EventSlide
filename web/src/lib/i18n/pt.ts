@@ -520,7 +520,7 @@ export const pt: UiText = {
     byAnonymous: 'Convidado anônimo',
     shortcuts: 'Atalhos',
     shortcutsHint:
-      'J / K para navegar, P para publicar, R para recusar, Z para desfazer a última decisão.',
+      'J / K para navegar, P para publicar, R para recusar, Z para desfazer a última decisão, exceto uma recusa.',
 
     shortcutsMore: 'H para retirar do telão, Espaço para selecionar, Esc para desmarcar tudo.',
     queueLabel: 'Fotos para moderar',
@@ -585,6 +585,9 @@ export const pt: UiText = {
     noCaption: 'Sem legenda',
 
     nothingToUndo: 'Nada para desfazer.',
+    /** Z after refusing a photo that was waiting: nothing takes that back, so say where it went. */
+    refusalNotUndoable:
+      'Uma recusa não pode ser desfeita. A foto está em Recusadas, onde pode ser publicada.',
     undoPublish: 'Retirar',
     seeRejected: 'Ver em Recusadas',
     republish: 'Pôr de volta no telão',
