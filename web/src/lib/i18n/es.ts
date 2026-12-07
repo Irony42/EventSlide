@@ -1283,6 +1283,12 @@ export const es: UiText = {
       pauseTip: 'Pausa (Espacio)',
       resumeTip: 'Reanudar (Espacio)',
       fullscreenTip: 'Pantalla completa (F)',
+      /* UX pass 07/12, G6: the few seconds' hint the owner sees when the wall opens. */
+      ownerHintFullscreen: 'pantalla completa',
+      ownerHintSettings: 'ajustes',
+      ownerHintHelp: 'ayuda',
+      /* A key and what it does, as the hint writes each pair (the key itself is never translated). */
+      ownerHintKey: (key: string, label: string) => `${key} ${label}`,
       /* Spec 17: the drawer's section row and the current value under each section's title. */
       sectionJump: 'Ir a la sección',
       summaryNone: 'Ninguno',

@@ -747,6 +747,12 @@ export const nl: UiText = {
       pauseTip: 'Pauze (spatie)',
       resumeTip: 'Hervatten (spatie)',
       fullscreenTip: 'Volledig scherm (F)',
+      /* UX pass 07/12, G6: the few seconds' hint the owner sees when the wall opens. */
+      ownerHintFullscreen: 'volledig scherm',
+      ownerHintSettings: 'instellingen',
+      ownerHintHelp: 'help',
+      /* A key and what it does, as the hint writes each pair (the key itself is never translated). */
+      ownerHintKey: (key: string, label: string) => `${key} ${label}`,
       sectionJump: 'Ga naar sectie',
       summaryNone: 'Geen',
       summaryHidden: 'Verborgen',

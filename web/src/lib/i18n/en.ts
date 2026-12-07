@@ -1239,6 +1239,12 @@ export const en: UiText = {
       pauseTip: 'Pause (Space)',
       resumeTip: 'Resume (Space)',
       fullscreenTip: 'Full screen (F)',
+      /* UX pass 07/12, G6: the few seconds' hint the owner sees when the wall opens. */
+      ownerHintFullscreen: 'full screen',
+      ownerHintSettings: 'settings',
+      ownerHintHelp: 'help',
+      /* A key and what it does, as the hint writes each pair (the key itself is never translated). */
+      ownerHintKey: (key: string, label: string) => `${key} ${label}`,
       /* Spec 17: the drawer's section row and the current value under each section's title. */
       sectionJump: 'Jump to section',
       summaryNone: 'None',

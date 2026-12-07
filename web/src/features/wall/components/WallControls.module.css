@@ -37,3 +37,29 @@
   background: var(--surface-raised);
   color: var(--text-primary);
 }
+
+/**
+ * The owner's key hint (UX pass 07/12, G6): a few seconds at the top centre, on the scrim every wall
+ * caption wears. The bottom is the caption's and the invitation's, and the bar's own room is too narrow
+ * to carry a sentence at 1280. Never a button, never interactive: it is read and it goes.
+ */
+.hint {
+  position: absolute;
+  inset-block-start: var(--wall-safe);
+  inset-inline: var(--wall-safe);
+  margin-inline: auto;
+  inline-size: max-content;
+  max-inline-size: 60%;
+  box-sizing: border-box;
+  z-index: calc(var(--z-wall-caption) + 10);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-scrim);
+  color: var(--text-primary);
+  font-size: var(--text-xl);
+  line-height: var(--leading-snug);
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+}
