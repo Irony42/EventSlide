@@ -4796,6 +4796,30 @@ The address is here because it is how a host recognises the person they invited,
 is only ever shown to an owner of that same event. Note what is absent: no password
 state, no last login, and nothing about the other events that account may run.
 
+### `GET /api/events/:slug/moderators/invitations`
+
+**200** `{ "items": [ … ] }`, owner only, `Cache-Control: no-store`. The invitations nobody has accepted yet, newest first.
+
+```json
+{
+  "items": [
+    {
+      "id": "…",
+      "email": "lea@example.test",
+      "delivery": "link",
+      "createdAt": "…",
+      "expiresAt": "…"
+    }
+  ]
+}
+```
+
+`delivery` is `mail` (sent to the address) or `link` (handed to the host). **The link is never here**: the box keeps only a digest of it, so a lost link is replaced by inviting the same address again (`POST` below), which revokes the old one.
+
+### `DELETE /api/events/:slug/moderators/invitations/:id`
+
+**204**, owner only. Withdraws one outstanding invitation of this event. **404** `invitation.notFound` when it is unknown, belongs to another event, or is already accepted, withdrawn or expired.
+
 ### `POST /api/events/:slug/moderators`
 
 ```json

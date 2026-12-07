@@ -16,6 +16,10 @@ import { makeListModerators } from '../application/usecases/events/listModerator
 import { makePurgeEvent } from '../application/usecases/events/purgeEvent'
 import { makeRenameEvent } from '../application/usecases/events/renameEvent'
 import { makeRevokeModerator } from '../application/usecases/events/revokeModerator'
+import {
+  makeListModeratorInvitations,
+  makeRevokeModeratorInvitation,
+} from '../application/usecases/events/moderatorInvitations'
 import { makePurgeExpiredEvents } from '../application/usecases/events/purgeExpiredEvents'
 import { makeGetEventLogoMedia } from '../application/usecases/brand/getEventLogoMedia'
 import { makeRemoveEventLogo } from '../application/usecases/brand/removeEventLogo'
@@ -559,6 +563,16 @@ export const eventsUseCases = (
     events: adapters.events,
     memberships: adapters.memberships,
     pushSubscriptions: adapters.pushSubscriptions,
+  }),
+  listModeratorInvitations: makeListModeratorInvitations({
+    memberships: adapters.memberships,
+    tokens: adapters.accountTokens,
+    clock: adapters.clock,
+  }),
+  revokeModeratorInvitation: makeRevokeModeratorInvitation({
+    memberships: adapters.memberships,
+    tokens: adapters.accountTokens,
+    clock: adapters.clock,
   }),
   purgeExpiredEvents: makePurgeExpiredEvents({
     events: adapters.events,

@@ -497,6 +497,18 @@ export interface ModeratorDto {
   readonly grantedAt: string
 }
 /**
+ * One moderator invitation nobody has accepted yet (`GET /api/events/:slug/moderators/invitations`).
+ * It says that the invitation exists, for whom and until when: the link is not kept, so it cannot be shown again.
+ */
+export interface ModeratorInvitationDto {
+  readonly id: string
+  readonly email: string
+  /** `'mail'`: sent to the address. `'link'`: handed to the host to pass on. */
+  readonly delivery: 'mail' | 'link'
+  readonly createdAt: string
+  readonly expiresAt: string
+}
+/**
  * What `POST /api/events/:slug/moderators` answers, as the server presents it: a 201 saying
  * the invitation exists and when it ends — and, **only when no mail went out**, the link to
  * pass on. It says nothing about whether the address already has an account.

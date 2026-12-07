@@ -25,6 +25,10 @@ import { makeListModerators } from '../../../application/usecases/events/listMod
 import { makePurgeEvent } from '../../../application/usecases/events/purgeEvent'
 import { makeRenameEvent } from '../../../application/usecases/events/renameEvent'
 import { makeRevokeModerator } from '../../../application/usecases/events/revokeModerator'
+import {
+  makeListModeratorInvitations,
+  makeRevokeModeratorInvitation,
+} from '../../../application/usecases/events/moderatorInvitations'
 import { makeRotateJoinCode } from '../../../application/usecases/events/rotateJoinCode'
 import { makeScheduleEvent } from '../../../application/usecases/events/scheduleEvent'
 import { makeRevealEvent } from '../../../application/usecases/events/revealEvent'
@@ -368,6 +372,16 @@ const buildWorld = ({
           events,
           memberships,
           pushSubscriptions: new FakePushSubscriptionRepository(),
+        }),
+        listModeratorInvitations: makeListModeratorInvitations({
+          memberships,
+          tokens,
+          clock: deps.clock,
+        }),
+        revokeModeratorInvitation: makeRevokeModeratorInvitation({
+          memberships,
+          tokens,
+          clock: deps.clock,
         }),
 
         joinEvent: absent('joinEvent'),
@@ -769,6 +783,19 @@ const ROUTES: readonly RouteCase[] = [
     name: 'DELETE /events/:slug/moderators/:userId',
     requires: 'owner',
     call: (client, slug) => client.delete(`/api/events/${slug}/moderators/${MODERATOR}`),
+  },
+  {
+    name: 'GET /events/:slug/moderators/invitations',
+    requires: 'owner',
+    call: (client, slug) => client.get(`/api/events/${slug}/moderators/invitations`),
+  },
+  {
+    name: 'DELETE /events/:slug/moderators/invitations/:invitationId',
+    requires: 'owner',
+    call: (client, slug) =>
+      client.delete(
+        `/api/events/${slug}/moderators/invitations/00000000-0000-4000-8000-000000000001`,
+      ),
   },
 ]
 
@@ -3116,6 +3143,71 @@ describe('the host event routes', () => {
       expect(response.body.items.map((item: { userId: string }) => item.userId)).not.toContain(
         GALA_OWNER,
       )
+    })
+  })
+
+  describe('GET and DELETE /api/events/:slug/moderators/invitations', () => {
+    const invite = (agent: Agent, email = 'lea@example.test') =>
+      agent.post(`/api/events/${SLUG}/moderators`).send({ email })
+
+    it('lists the invitations nobody has accepted yet: who, how it travelled, when it ends, and never a link', async () => {
+      world = buildWorld({ mailer: 'none' })
+      const agent = await signedIn(world, 'owner')
+      await invite(agent)
+
+      const response = await agent.get(`/api/events/${SLUG}/moderators/invitations`)
+
+      expect(response.status).toBe(200)
+      expect(response.headers['cache-control']).toBe('no-store')
+      expect(response.body.items).toHaveLength(1)
+      expect(response.body.items[0]).toMatchObject({
+        email: 'lea@example.test',
+        delivery: 'link',
+        expiresAt: '2026-06-27T21:00:00.000Z',
+      })
+      expect(JSON.stringify(response.body)).not.toContain('secret-1')
+      expect(Object.keys(response.body.items[0]).sort()).toEqual([
+        'createdAt',
+        'delivery',
+        'email',
+        'expiresAt',
+        'id',
+      ])
+    })
+
+    it('shows a new invitation for the same address in place of the old one', async () => {
+      const agent = await signedIn(world, 'owner')
+      await invite(agent)
+      await invite(agent)
+
+      const response = await agent.get(`/api/events/${SLUG}/moderators/invitations`)
+
+      expect(response.body.items).toHaveLength(1)
+    })
+
+    it('withdraws one invitation: 204, and it leaves the list', async () => {
+      const agent = await signedIn(world, 'owner')
+      await invite(agent)
+      const [entry] = (await agent.get(`/api/events/${SLUG}/moderators/invitations`)).body.items
+
+      const revoked = await agent.delete(
+        `/api/events/${SLUG}/moderators/invitations/${entry.id as string}`,
+      )
+      const after = await agent.get(`/api/events/${SLUG}/moderators/invitations`)
+
+      expect(revoked.status).toBe(204)
+      expect(after.body.items).toEqual([])
+    })
+
+    it('answers 404 for an invitation that is not there, or already gone', async () => {
+      const agent = await signedIn(world, 'owner')
+
+      const response = await agent.delete(
+        `/api/events/${SLUG}/moderators/invitations/00000000-0000-4000-8000-000000000009`,
+      )
+
+      expect(response.status).toBe(404)
+      expect(response.body.error.code).toBe('invitation.notFound')
     })
   })
 

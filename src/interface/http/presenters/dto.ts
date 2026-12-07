@@ -932,6 +932,18 @@ export interface InvitationIssuedDto {
 }
 
 /**
+ * One moderator invitation that has not been accepted yet (`GET /api/events/:slug/moderators/invitations`):
+ * that it exists, for whom, how it travelled and when it ends. Never the link, which the box does not keep.
+ */
+export interface ModeratorInvitationDto {
+  readonly id: string
+  readonly email: string
+  readonly delivery: 'mail' | 'link'
+  readonly createdAt: string
+  readonly expiresAt: string
+}
+
+/**
  * What a link would do, for the page that asks its holder to accept: the purpose, the target's
  * name and when it ends. Nothing about the inviter, the address, or whether the address has an
  * account (`previewInvitation` says why).

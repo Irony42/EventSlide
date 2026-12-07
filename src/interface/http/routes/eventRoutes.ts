@@ -4,7 +4,7 @@ import type { Event } from '../../../domain/events/event'
 import type { EventRole } from '../../../domain/events/eventRole'
 import { DomainError } from '../../../domain/shared/errors'
 import type { UserId } from '../../../domain/shared/ids'
-import { asClientId, asGuestId, asUserId } from '../../../domain/shared/ids'
+import { asAccountTokenId, asClientId, asGuestId, asUserId } from '../../../domain/shared/ids'
 import type { Result } from '../../../domain/shared/result'
 import { asyncHandler } from '../middleware/asyncHandler'
 import { createDiskSpaceGuard } from '../middleware/diskSpaceGuard'
@@ -23,6 +23,7 @@ import {
   toEventStatsDto,
   toGuestDto,
   toModeratorDto,
+  toModeratorInvitationDto,
   toInvitationIssuedDto,
 } from '../presenters/presenters'
 import type { EventStatsResponseDto, GuestListResponseDto } from '../presenters/dto'
@@ -36,6 +37,7 @@ import {
   guestListQuery,
   guestParams,
   moderatorInvitationBody,
+  moderatorInvitationParams,
   moderatorParams,
   renameEventBody,
   updateSettingsBody,
@@ -764,6 +766,43 @@ export const eventRoutes = ({
         response.setHeader('Cache-Control', 'no-store')
         sendJson(response, toInvitationIssuedDto(invited), 201)
       })
+    }),
+  )
+
+  // Registered before `/moderators/:userId` for readability only: the paths differ in depth.
+  router.get(
+    '/events/:eventSlug/moderators/invitations',
+    requireRole('owner', deps),
+    asyncHandler(async (req, res) => {
+      const scope = hostScopeOf(req)
+
+      const result = await usecases.listModeratorInvitations({
+        eventId: scope.event.id,
+        actorId: scope.user.userId,
+      })
+
+      // `no-store` like the invitation itself: it names the people a host has asked in.
+      return sendResult(res, result, (response, invitations) => {
+        response.setHeader('Cache-Control', 'no-store')
+        sendJson(response, { items: invitations.map((entry) => toModeratorInvitationDto(entry)) })
+      })
+    }),
+  )
+
+  router.delete(
+    '/events/:eventSlug/moderators/invitations/:invitationId',
+    requireRole('owner', deps),
+    asyncHandler(async (req, res) => {
+      const scope = hostScopeOf(req)
+      const params = moderatorInvitationParams.parse(req.params)
+
+      const result = await usecases.revokeModeratorInvitation({
+        eventId: scope.event.id,
+        actorId: scope.user.userId,
+        invitationId: asAccountTokenId(params.invitationId),
+      })
+
+      return sendResultNoContent(res, result)
     }),
   )
 

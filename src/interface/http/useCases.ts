@@ -84,6 +84,10 @@ import type { RemoveVenuePhoto } from '../../application/usecases/venue/removeVe
 import type { SetVenuePhoto } from '../../application/usecases/venue/setVenuePhoto'
 import type { RenameEvent } from '../../application/usecases/events/renameEvent'
 import type { RevokeModerator } from '../../application/usecases/events/revokeModerator'
+import type {
+  ListModeratorInvitations,
+  RevokeModeratorInvitation,
+} from '../../application/usecases/events/moderatorInvitations'
 import type { PurgeEvent } from '../../application/usecases/events/purgeEvent'
 import type { ResolveJoinCode } from '../../application/usecases/events/resolveJoinCode'
 import type { RotateJoinCode } from '../../application/usecases/events/rotateJoinCode'
@@ -353,6 +357,8 @@ export interface HttpUseCases {
   readonly getEventLogoMedia: GetEventLogoMedia
   readonly listModerators: ListModerators
   readonly revokeModerator: RevokeModerator
+  readonly listModeratorInvitations: ListModeratorInvitations
+  readonly revokeModeratorInvitation: RevokeModeratorInvitation
 
   // guests
   readonly joinEvent: JoinEvent

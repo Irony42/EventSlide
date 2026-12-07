@@ -7,6 +7,7 @@ import {
   asUserId,
   type AccountTokenId,
   type ClientId,
+  type EventId,
   type UserId,
 } from '../../domain/shared/ids'
 import {
@@ -220,6 +221,39 @@ export class SqliteAccountTokenRepository implements AccountTokenRepository {
       )
       .all(clientId, toIsoText(now), limit)
       .map(toToken)
+  }
+
+  async listOutstandingForEvent(
+    eventId: EventId,
+    now: Date,
+    limit: number,
+  ): Promise<readonly AccountToken[]> {
+    if (!Number.isSafeInteger(limit) || limit < 1) {
+      throw new RangeError('limit must be a positive integer')
+    }
+    return this.db
+      .prepare<[string, string, number], AccountTokenRow>(
+        `SELECT ${COLUMNS} FROM account_tokens
+          WHERE purpose = 'invitation' AND event_id = ?
+            AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at > ?
+          ORDER BY created_at DESC, id DESC
+          LIMIT ?`,
+      )
+      .all(eventId, toIsoText(now), limit)
+      .map(toToken)
+  }
+
+  async revokeEventInvitation(id: AccountTokenId, eventId: EventId, now: Date): Promise<boolean> {
+    const at = toIsoText(now)
+    const result = this.db
+      .prepare<[string, string, string, string]>(
+        `UPDATE account_tokens SET revoked_at = ?
+          WHERE id = ? AND purpose = 'invitation' AND event_id = ?
+            AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at > ?`,
+      )
+      .run(at, id, eventId, at)
+
+    return result.changes === 1
   }
 
   async consume(id: AccountTokenId, now: Date): Promise<boolean> {

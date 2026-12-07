@@ -97,6 +97,7 @@ import type {
   ModerationPhotoDto,
   ModerationQueueItemDto,
   ModeratorDto,
+  ModeratorInvitationDto,
   MyLimitsDto,
   PendingInvitationDto,
   PendingInvitationsDto,
@@ -148,6 +149,7 @@ import type { ReelView } from '../../../application/usecases/highlights/reelView
 import type { MembershipWithUser } from '../../../application/ports/userRepository'
 import type { AcceptedInvitation } from '../../../application/usecases/auth/acceptInvitation'
 import type { IssuedInvitation } from '../../../application/usecases/auth/issueInvitation'
+import type { PendingModeratorInvitation } from '../../../application/usecases/events/moderatorInvitations'
 import type { InvitationPreview } from '../../../application/usecases/auth/previewInvitation'
 import type { Announcement } from '../../../domain/announcements/announcement'
 import type { WallRemoteView } from '../../../domain/slideshow/wallRemote'
@@ -1137,6 +1139,16 @@ export const toModeratorDto = (membership: MembershipWithUser): ModeratorDto => 
   displayName: membership.displayName,
   role: membership.role,
   grantedAt: iso(membership.grantedAt),
+})
+
+export const toModeratorInvitationDto = (
+  invitation: PendingModeratorInvitation,
+): ModeratorInvitationDto => ({
+  id: invitation.id,
+  email: invitation.email,
+  delivery: invitation.delivery,
+  createdAt: iso(invitation.createdAt),
+  expiresAt: iso(invitation.expiresAt),
 })
 
 export const toInvitationIssuedDto = (issued: IssuedInvitation): InvitationIssuedDto => ({

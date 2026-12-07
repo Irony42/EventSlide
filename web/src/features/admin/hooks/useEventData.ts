@@ -11,6 +11,7 @@ import type {
   HostChallengeResponse,
   MissionDto,
   ModeratorDto,
+  ModeratorInvitationDto,
   ShareLinkResponse,
 } from '../../../lib/api/dto'
 
@@ -84,6 +85,18 @@ export const useModerators = (slug: string): LoaderState<readonly ModeratorDto[]
   const api = useApi()
   const load = useCallback(
     async (signal: AbortSignal) => (await api.listModerators(slug, signal)).items,
+    [api, slug],
+  )
+  return useLoader(load)
+}
+
+/** The moderator invitations nobody has accepted yet: who, and until when. Never a link. */
+export const useModeratorInvitations = (
+  slug: string,
+): LoaderState<readonly ModeratorInvitationDto[]> => {
+  const api = useApi()
+  const load = useCallback(
+    async (signal: AbortSignal) => (await api.listModeratorInvitations(slug, signal)).items,
     [api, slug],
   )
   return useLoader(load)

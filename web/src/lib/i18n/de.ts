@@ -1921,6 +1921,15 @@ export const de: UiText = {
     revokeModeratorHint:
       'Er verliert den Zugang zu dieser Veranstaltung. Seine bisherigen Entscheidungen bleiben erhalten.',
     moderatorRevoked: 'Der Moderator wurde entfernt.',
+    pendingInvitations: 'Offene Einladungen',
+    pendingInvitationsHint:
+      'Der Link einer Einladung wird nur einmal angezeigt. Um ihn erneut weiterzugeben, fordern Sie einen neuen Link an: Er ersetzt den alten.',
+    invitationMailedUntil: (until: string) => `Per E-Mail gesendet, gültig bis ${until}`,
+    invitationLinkUntil: (until: string) => `Link zum Weitergeben, gültig bis ${until}`,
+    invitationResend: 'Erneut senden',
+    invitationNewLink: 'Neuer Link',
+    invitationCancel: 'Einladung zurückziehen',
+    invitationCancelled: 'Die Einladung wurde zurückgezogen.',
     roleOwner: 'Veranstalter',
     roleModerator: 'Moderator',
     lastOwnerHint: 'Der letzte Veranstalter kann nicht entfernt werden.',
