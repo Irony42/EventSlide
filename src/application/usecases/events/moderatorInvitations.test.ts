@@ -18,6 +18,8 @@ const OWNER = asUserId('user-host')
 const MODERATOR = asUserId('user-mod')
 const GALA_OWNER = asUserId('user-gala')
 const STRANGER = asUserId('user-stranger')
+const FROZEN = asEventId('evt-frozen')
+const GHOST = asEventId('evt-ghost')
 
 describe('moderator invitations: list and withdraw', () => {
   let tokens: FakeAccountTokenRepository
@@ -43,12 +45,15 @@ describe('moderator invitations: list and withdraw', () => {
       { eventId: WEDDING, userId: OWNER, role: 'owner', grantedAt: AT },
       { eventId: WEDDING, userId: MODERATOR, role: 'moderator', grantedAt: AT },
       { eventId: GALA, userId: GALA_OWNER, role: 'owner', grantedAt: AT },
+      { eventId: FROZEN, userId: OWNER, role: 'owner', grantedAt: AT },
+      { eventId: GHOST, userId: OWNER, role: 'owner', grantedAt: AT },
     )
     tokens = new FakeAccountTokenRepository().withAccounts(OWNER).withEvents(WEDDING, GALA)
     const clock = new FakeClock(AT)
     const events = new FakeEventRepository().seed(
       anEvent({ id: WEDDING, slug: 'camille-et-sacha', joinCode: 'H7K2QM' }),
       anEvent({ id: GALA, slug: 'gala-acme', joinCode: 'B4N9PT' }),
+      anEvent({ id: FROZEN, slug: 'gele', joinCode: 'C5M8QR', clientSuspendedAt: AT }),
     )
     list = makeListModeratorInvitations({ memberships, tokens, clock })
     revoke = makeRevokeModeratorInvitation({ events, memberships, tokens, clock })
@@ -99,5 +104,25 @@ describe('moderator invitations: list and withdraw', () => {
 
     expect(!result.ok && result.error.code).toBe('invitation.notFound')
     expect((await tokens.listOutstandingForEvent(GALA, AT, 10)).length).toBe(1)
+  })
+
+  it('refuses to cancel on a frozen client, like every host write', async () => {
+    const result = await revoke({
+      eventId: FROZEN,
+      actorId: OWNER,
+      invitationId: asAccountTokenId('inv-a'),
+    })
+
+    expect(!result.ok && result.error.code).toBe('client.suspended')
+  })
+
+  it('answers event.notFound when the event itself is gone', async () => {
+    const result = await revoke({
+      eventId: GHOST,
+      actorId: OWNER,
+      invitationId: asAccountTokenId('inv-a'),
+    })
+
+    expect(!result.ok && result.error.code).toBe('event.notFound')
   })
 })
