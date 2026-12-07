@@ -37,8 +37,21 @@ it('makes the QR bigger on a portrait empty wall through the variable JoinQr rea
   expect(strip(qr)).toMatch(/max-inline-size:\s*var\(--wall-qr-lg-max/)
 })
 
-it('lights the spotlight letterbox with the photograph on a portrait screen', () => {
-  expect(portraitRule(page, ".wall[data-wall-layout='spotlight']")).toMatch(
-    /--wall-ambient:\s*block/,
-  )
+it('lights the spotlight letterbox with the photograph on a plain dark portrait screen only', () => {
+  const css = strip(page)
+  const at = css.lastIndexOf('@media (orientation: portrait)')
+  const rule = css
+    .slice(at)
+    .match(/\.wall\[data-wall-layout='spotlight'\][^{]*\{[^{}]*--wall-ambient:\s*block/)
+  const selector = rule?.[0] ?? ''
+  expect(selector).not.toBe('')
+  // A named ambiance, a venue photograph, a light ground and a machine that shed its effects keep theirs.
+  for (const kept of [
+    ':not([data-event-ambiance])',
+    ':not([data-venue-ground])',
+    "[data-ambiance-ground='light']",
+    "[data-wall-budget='cut']",
+  ]) {
+    expect(selector.replace(/s+/g, '')).toContain(kept)
+  }
 })

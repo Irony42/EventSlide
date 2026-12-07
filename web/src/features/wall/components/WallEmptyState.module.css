@@ -208,7 +208,8 @@
  */
 @media (orientation: portrait) {
   .empty {
-    --wall-qr-lg-max: calc(var(--container-guest) * 1.2);
+    /* Capped by the height too: a small portrait screen (768x1024) has no room for the full size. */
+    --wall-qr-lg-max: min(calc(var(--container-guest) * 1.2), 30vh);
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
     align-content: stretch;
