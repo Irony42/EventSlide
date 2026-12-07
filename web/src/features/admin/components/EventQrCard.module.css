@@ -7,6 +7,11 @@
   text-align: center;
 }
 
+/* Screen only: the paper card must not carry a caution meant for the host. */
+.notice {
+  margin-block-end: var(--space-3);
+}
+
 /* On paper only: on screen the page's own heading already names the event. */
 .eventName {
   display: none;
@@ -117,7 +122,8 @@
   /* The controls and the link are not part of what goes on the table. */
   .url,
   .actions,
-  .extra {
+  .extra,
+  .notice {
     display: none;
   }
 

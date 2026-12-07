@@ -2493,9 +2493,12 @@ export interface GuestHouseholdResponseDto {
   }
 }
 
-/** `GET /push/key`: the box's public VAPID key (spec 30, lot 4), what a browser subscribes with. */
+/**
+ * `GET /push/key`: the box's public VAPID key (spec 30, lot 4), what a browser subscribes with, or `null` while
+ * the box has no keys (push is off).
+ */
 export interface PushKeyResponseDto {
-  readonly publicKey: string
+  readonly publicKey: string | null
 }
 
 /**

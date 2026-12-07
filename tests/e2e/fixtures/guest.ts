@@ -51,6 +51,11 @@ export const passPrivacyNotice = async (page: Page): Promise<void> => {
   await expect(page.getByTestId('photo-input')).toBeAttached()
 }
 
+/** Unfolds the privacy notice's four answers, folded under a gist since the UX pass of 07/12 (G1). */
+export const openNoticeDetail = async (page: Page): Promise<void> => {
+  await page.getByTestId('privacy-notice').locator('summary').click()
+}
+
 /**
  * Writes the batch caption, the way a guest does: the field sits beside the send button, always
  * open, its placeholder asking the question.
@@ -90,4 +95,15 @@ export const joinAndUpload = async (
 
   await page.getByRole('button', { name: /Envoyer/i }).click()
   await expect(page.getByTestId('upload-item-0')).toHaveAttribute('data-state', 'done')
+}
+
+/**
+ * Taps a mission on the guest page. The list is folded under "Missions (n)" since the UX pass of
+ * 07/12 (G10), so it is unfolded first when the row is not on screen yet.
+ */
+export const chooseMission = async (page: Page, prompt: string | RegExp): Promise<void> => {
+  const row = page.getByRole('button', { name: prompt })
+  if (!(await row.isVisible()))
+    await page.locator('details > summary', { hasText: 'Missions' }).click()
+  await row.click()
 }

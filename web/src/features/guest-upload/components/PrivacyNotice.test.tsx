@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
+import { openNoticeDetail } from '../testing/guestUploadHarness'
 import { PrivacyNoticeCard, PrivacyNoticeDialog } from './PrivacyNotice'
 import { fr } from '../../../lib/i18n/fr'
 import { SUPPORTED_LOCALES } from '../../../lib/i18n/locale'
@@ -55,8 +56,9 @@ describe('the privacy notice, drawn as a carton (spec 42, place c)', () => {
 })
 
 describe('the privacy notice, naming the operator', () => {
-  it('says "Hébergé par" with the operator’s name when the notice carries one', () => {
+  it('says "Hébergé par" with the operator’s name when the notice carries one', async () => {
     renderWithProviders(card(OPERATOR), { api: serving() })
+    await openNoticeDetail()
 
     const notice = within(screen.getByTestId('privacy-notice'))
     expect(notice.getByText(fr.about.operatorHostedBy)).toBeVisible()
@@ -69,15 +71,17 @@ describe('the privacy notice, naming the operator', () => {
     expect(screen.queryByText(fr.about.operatorHostedBy)).toBeNull()
   })
 
-  it('renders the name as text and never as markup', () => {
+  it('renders the name as text and never as markup', async () => {
     renderWithProviders(card('<img src=x onerror=alert(1)> Les Photographes'), { api: serving() })
+    await openNoticeDetail()
 
     expect(screen.getByText(/<img src=x onerror=alert\(1\)> Les Photographes/)).toBeVisible()
     expect(document.querySelector('img')).toBeNull()
   })
 
-  it.each(SUPPORTED_LOCALES)('labels the line in %s, the guest’s own language', (locale) => {
+  it.each(SUPPORTED_LOCALES)('labels the line in %s, the guest’s own language', async (locale) => {
     renderWithProviders(card(OPERATOR), { api: serving(), locale })
+    await openNoticeDetail()
 
     expect(screen.getByText(TRANSLATIONS[locale].about.operatorHostedBy)).toBeVisible()
     expect(screen.getByText(OPERATOR)).toBeVisible()

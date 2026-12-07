@@ -257,8 +257,12 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
    * failed read still shows the card, because its retry is the only way back to the list.
    */
   const hasPhotos = mine.photos.length > 0
-  /** What the closed evening thanks the guest for: not the photos the host refused. */
-  const thanked = mine.photos.filter((photo) => photo.status !== 'rejected').length
+  /**
+   * What the closed evening thanks the guest for: the photos the host let through. Not the ones still
+   * waiting (said on their own line) nor the refused or hidden ones (UX pass 07/12, G9).
+   */
+  const thanked = mine.photos.filter((photo) => photo.status === 'published').length
+  const stillPending = mine.photos.filter((photo) => photo.status === 'pending').length
   const showMine = !mine.unavailable && (hasPhotos || mine.error !== null)
   const hasMessages =
     !messages.unavailable && (messages.items.length > 0 || voice.entries.length > 0)
@@ -547,6 +551,7 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
               onRetry={queue.retry}
               onRemove={queue.remove}
               onDismiss={queue.clearSettled}
+              closed={!mine.acceptingUploads && !mine.unavailable}
               // Not once the server has stopped serving the gallery: there is no list to go to.
               onViewMine={showMine ? viewMine : undefined}
               foldControl={
@@ -614,6 +619,9 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
                 <p className={styles['endedBody']}>
                   {thanked > 0 ? t.upload.endedThanks(thanked) : t.upload.endedThanksNone}
                 </p>
+                {stillPending > 0 ? (
+                  <p className={styles['endedBody']}>{t.upload.endedPending(stillPending)}</p>
+                ) : null}
                 <p className={styles['endedBody']}>{t.upload.endedAlbum}</p>
               </section>
               {/* The written word of a closed evening (spec 01, Q4) is the card above the composer; only the

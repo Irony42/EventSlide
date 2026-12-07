@@ -97,6 +97,18 @@ describe('the remote page: status banner', () => {
     expect(await bannerText()).toMatch(/Le mur est en pause depuis \d/)
   })
 
+  it('words the hint under the button for the state it is in', async () => {
+    renderRemote()
+    expect(await screen.findByText(copy.pauseHint)).toBeVisible()
+    expect(screen.queryByText(copy.resumeHint)).not.toBeInTheDocument()
+  })
+
+  it('does not say the wall stays paused once it is paused', async () => {
+    renderRemote({ remote: remoteAt({ paused: true, pausedAt: iso(-300) }) })
+    expect(await screen.findByText(copy.resumeHint)).toBeVisible()
+    expect(screen.queryByText(copy.pauseHint)).not.toBeInTheDocument()
+  })
+
   it('says which photograph is on screen and the seconds left, on the server’s clock', async () => {
     renderRemote({ remote: remoteAt({ featured: { photoId: 'a', until: iso(24) } }) })
     expect(await bannerText()).toContain('Photo de Léa à l’écran · encore 24 s')

@@ -97,7 +97,8 @@
     var(--ambiance-grade), var(--ambiance-ground) center / cover no-repeat, var(--surface-base);
   /* A blurred copy of the photograph on screen in the wall's letterbox. Switched off: every
      ambiance paints a photographed ground of its own. The layer itself (features/wall/components/
-     SlideLayer) is left for the wall's own change to delete. */
+     SlideLayer) is left for the wall's own change to delete. A portrait spotlight on a plain dark
+     ground turns it back on (WallPage.module.css, UX pass 07/12 H16). */
   --wall-ambient: none;
   --wall-ambient-edge: oklch(0% 0 0 / 0.6);
   /* The join card is a kraft ticket, or the ambiance's own accent paper. */

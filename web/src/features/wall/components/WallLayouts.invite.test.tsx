@@ -154,10 +154,11 @@ describe('the invitation inside the layouts', () => {
     expect(stage.style.getPropertyValue('--collage-columns')).toBe('2')
   })
 
-  it('shows the collage’s invitation from its first photograph on', () => {
+  it('shows the collage’s invitation beside every photograph it holds, from the first frame', () => {
     renderWith('collage', { generation: 0 })
+    // Nine: the twelve cells less the three the invitation's column holds.
 
-    expect(screen.getAllByTestId('wall-slide')).toHaveLength(1)
+    expect(screen.getAllByTestId('wall-slide')).toHaveLength(9)
     expect(screen.getByTestId('wall-invite')).toBeInTheDocument()
   })
 

@@ -30,5 +30,5 @@
   inline-size: 100%;
   /* Three quarters of a guest column (360 px at 1080p): the carton beside it is the hero, and the QR
      still reads from the back of a room. */
-  max-inline-size: calc(var(--container-guest) * 0.75);
+  max-inline-size: var(--wall-qr-lg-max, calc(var(--container-guest) * 0.75));
 }

@@ -45,19 +45,25 @@ export const pt: UiText = {
     notYourEvening: 'Não é a sua festa?',
     notOpenHint:
       'Se você escaneou um QR code, talvez a festa ainda não tenha sido aberta, ou já tenha terminado. Tente de novo daqui a pouco ou fale com o anfitrião.',
+    /* Draft event (UX pass G8b): a right code on an event that has not opened. */
+    notOpenYetTitle: 'Esta festa ainda não está aberta',
+    notOpenYetOpensAt: (when: string) => `Abertura prevista: ${when}.`,
+    notOpenYetLater: 'Seu código está certo. Volte daqui a pouco ou fale com o anfitrião.',
+    tryAgain: 'Tentar de novo',
+    otherCode: 'Digitar outro código',
     organiserLink: 'Área do anfitrião',
   },
 
   upload: {
     intro: 'Adicione suas fotos: elas aparecerão no telão depois de aprovadas.',
-    addPhotos: 'Adicionar fotos',
+    addPhotos: 'Escolher entre suas fotos',
     takePhoto: 'Tirar uma foto',
     captionPlaceholder:
       'Algumas palavras para acompanhar suas fotos? Elas vão aparecer junto na tela.',
     captionPlaceholderClip:
       'Algumas palavras para acompanhar seu vídeo? Elas vão aparecer junto na tela.',
-    takePhotoOrClip: 'Foto ou vídeo',
-    addPhotosOrClips: 'Adicionar fotos ou vídeos',
+    takePhotoOrClip: 'Tirar uma foto ou vídeo',
+    addPhotosOrClips: 'Escolher entre suas fotos e vídeos',
     clipLimitLine: (seconds: number) =>
       `Vídeo: no máximo ${t.number(seconds)}\u00a0s, exibido sem som.`,
     sendWithClip: (count: number) =>
@@ -176,6 +182,7 @@ export const pt: UiText = {
     missionsTitle: 'Missões',
     missionsHint: 'Toque em uma missão e depois envie sua foto.',
     missionDone: 'Feita',
+    missionChosen: 'Escolhida',
     missionDoneByRoom: 'Já fotografada',
     missionFor: (prompt: string) => `Estas fotos contarão para “${prompt}”.`,
 
@@ -209,6 +216,16 @@ export const pt: UiText = {
       }),
     endedThanksNone: 'Obrigado por ter estado com a gente!',
     endedAlbum: 'Os anfitriões vão compartilhar o álbum.',
+    endedPending: (count: number) =>
+      t.count(count, {
+        one: 'Uma foto ainda aguarda a aprovação do anfitrião.',
+        other: `${t.number(count)} fotos ainda aguardam a aprovação do anfitrião.`,
+      }),
+    queueClosed: (count: number) =>
+      t.count(count, {
+        one: 'A festa acabou: esta foto não foi enviada.',
+        other: 'A festa acabou: estas fotos não foram enviadas.',
+      }),
 
     installTitle: 'Tenha a festa sempre à mão',
     installHint: 'Adicione à tela inicial para reencontrar a festa depois, sem procurar o QR code.',
@@ -270,6 +287,9 @@ export const pt: UiText = {
     noticeChangedTitle: 'Estas informações mudaram',
     noticeChangedHint: 'O anfitrião alterou uma configuração desde a sua última leitura.',
     noticeAcknowledge: 'Entendi',
+    noticeSummary:
+      'Resumindo: os detalhes dizem quem vê o que você envia, por quanto tempo fica guardado e como pedir a remoção.',
+    noticeReadDetail: 'Ler os detalhes',
     noticeWhatHappens: 'O que acontece com suas fotos',
     noticeWhoSees: 'Quem vê suas fotos',
     noticeHowLong: 'Por quanto tempo são guardadas',
@@ -686,7 +706,7 @@ export const pt: UiText = {
   wall: {
     empty: 'As primeiras fotos vão chegar em breve',
     offline: 'Novas fotos aguardando a rede',
-    paused: 'Apresentação pausada',
+    paused: 'Telão pausado',
 
     souvenirCount: (count: number) =>
       t.count(count, {
@@ -725,7 +745,7 @@ export const pt: UiText = {
     firstPhotoOf: (name: string) => `Primeira foto de ${name}`,
 
     sendPrompt: 'Envie suas fotos para o telão',
-    typeCodeAt: (code: string, host: string) => `ou digite ${code} em ${host}`,
+    typeCodeAt: (host: string) => `ou digite o código em ${host}`,
     invitePrompt: {
       tile: 'Sua foto aqui',
       cell: 'A próxima é a sua',
@@ -804,6 +824,8 @@ export const pt: UiText = {
     guestbookAnonymous: 'Um convidado',
 
     missionsTitle: 'Missões',
+    /* UX pass 07/12, H18: under the panel's title, what to do to take part. */
+    missionsHowTo: 'Envie a foto pelo celular',
     missionDone: 'Feita',
     missionGuests: (count: number) =>
       t.count(count, {
@@ -822,7 +844,7 @@ export const pt: UiText = {
     newEvent: 'Novo evento',
     eventName: 'Nome do evento',
     eventNameHint: 'Visível para seus convidados, por exemplo “Camila & Sacha”.',
-    slug: 'Endereço',
+    slug: 'Fim do link',
     joinCode: 'Código da festa',
     rotateJoinCode: 'Trocar o código',
     rotateJoinCodeHint:
@@ -846,6 +868,8 @@ export const pt: UiText = {
         one: `${t.number(count)} convidado`,
         other: `${t.number(count)} convidados`,
       }),
+    /** Beside the total, while the evening is live: how many were seen in the last five minutes. */
+    guestsHereNow: (count: number) => `${t.number(count)} aqui agora`,
     stats: {
       title: 'Estatísticas da festa',
       tile: 'Estatísticas',
@@ -1151,10 +1175,15 @@ export const pt: UiText = {
     eventsEmpty: 'Nenhum evento por enquanto.',
     create: 'Criar o evento',
     slugHint: 'Opcional. Deixe em branco para deduzir do nome.',
-    slugPreviewLabel: 'Endereço para seus convidados',
-    slugPreviewEmpty: 'Digite um nome para ver o endereço.',
+    slugPreviewLabel: 'Link da festa',
+    slugPreviewEmpty: 'Digite um nome para ver o link.',
+    startsAtLabel: 'Data da festa',
+    startsAtHint:
+      'Opcional. Seus convidados a veem na página da festa. A abertura automática é ajustada depois nas configurações.',
+    templateModerationManual: 'Fotos aprovadas antes do telão',
+    templateModerationAuto: 'Fotos direto no telão',
     slugRandomSuffixNote:
-      'Seis caracteres sorteados terminam o endereço, para que ele não possa ser adivinhado.',
+      'Seis caracteres sorteados terminam o link, para que ele não possa ser adivinhado.',
     joinLink: 'Link para seus convidados',
     printQr: 'Imprimir o QR code',
     qrScanPrompt: 'Escaneie para enviar suas fotos.',
@@ -1420,6 +1449,10 @@ export const pt: UiText = {
     downloadHint: 'O álbum completo, em um arquivo ZIP',
     shareHint: 'Um link para quem não estava lá',
     accessTitle: 'Para entrar na festa',
+    qrDraftNotice:
+      'Este link e este código QR só vão funcionar quando a festa estiver aberta aos convidados.',
+    qrDraftNoticeOn: (dateTime: string) =>
+      `Este link e este código QR só vão funcionar quando a festa abrir aos convidados, prevista para ${dateTime}.`,
     copyJoinLink: 'Copiar o link',
     joinLinkCopied: 'Link copiado.',
     joinLinkCopyFailed: 'Não foi possível copiar o link: selecione-o manualmente.',
@@ -3464,6 +3497,7 @@ export const pt: UiText = {
       itinerary: 'Como chegar',
       agenda: 'Adicionar à minha agenda',
       join: 'Entrar no telão de fotos',
+      answer: 'Responder ao convite',
       live: 'A festa começou',
       tonight: 'No dia da festa, volte a esta página para compartilhar suas fotos no telão.',
       notOpen: 'O telão de fotos ainda não está aberto.',
@@ -4507,6 +4541,8 @@ export const pt: UiText = {
     },
     newTab: 'abre uma nova aba',
     notHere: 'Esta página não existe para esta festa.',
+    /** A page only the organiser has, reached by a moderator at its address: a matter of right, not of existence. */
+    ownerOnly: 'Esta página é só para quem organiza a festa.',
     backHome: 'Voltar ao início da festa',
     albumTitle: 'O álbum',
     albumIntro: 'Todas as fotos e vídeos publicados, em um arquivo ZIP.',
@@ -4634,6 +4670,7 @@ export const pt: UiText = {
     pause: 'Pausar todos os telões',
     resume: 'Retomar todos os telões',
     pauseHint: 'O telão fica pausado até você retomá-lo. Os avisos continuam sendo exibidos.',
+    resumeHint: 'Toque no botão para o telão voltar a passar. Os avisos continuam sendo exibidos.',
     featuredTitle: 'Destacar uma foto',
     featuredHint:
       'As últimas fotos mostradas no telão. Um toque a abre, e depois você escolhe a duração.',

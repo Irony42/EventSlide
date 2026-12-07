@@ -64,10 +64,6 @@ export function ClientsPage() {
       </header>
       <p className={styles['hint']}>{t.site.clientsHint}</p>
 
-      <ActivationCard />
-
-      <DiagnosticCard />
-
       {creating ? (
         <NewClientForm onOpened={handleOpened} onCancel={() => setCreating(false)} />
       ) : null}
@@ -104,6 +100,12 @@ export function ClientsPage() {
           {t.site.more}
         </Button>
       ) : null}
+
+      {/* What the page is for comes first: the clients and "Nouveau client". The figures and the
+          box checks are read now and then, so they follow the list. */}
+      <ActivationCard />
+
+      <DiagnosticCard />
     </div>
   )
 }

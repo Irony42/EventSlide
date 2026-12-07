@@ -216,7 +216,7 @@ const NOT_EVENT_SCOPED: Readonly<Record<string, string>> = {
   'post /api/auth/tours/:tour':
     'remembering that the caller’s own console showed a guided tour — it names no event',
   'get /api/push/key':
-    'the box’s public VAPID key (spec 30, lot 4), told to any signed-in account or `404 push.disabled`: ' +
+    'the box’s public VAPID key (spec 30, lot 4), told to any signed-in account, `null` while the box has none: ' +
     'a property of the box that names no event, so the site role changes nothing about it',
   'delete /api/push-subscriptions':
     'the caller’s own browser, forgotten for every event at a sign-out (spec 30, lot 4): it reads the session’s ' +

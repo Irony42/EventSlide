@@ -601,10 +601,10 @@ test.describe('the projected wall @visual', () => {
     })
   }
 
-  test('the collage layout, once it has filled', async ({ app, surfaces }) => {
-    // The collage is the one layout whose composition is a function of how long the
-    // screen has been on: it starts on one photo and gains a cell per slide. A snapshot
-    // of its first frame would photograph a single tile and tell nobody anything.
+  test('the collage layout, full from its first frame', async ({ app, surfaces }) => {
+    // The collage is full from its first frame (UX pass 07/12, H17), and its cells then turn
+    // in turn. The shot is still taken five slides in, as it always was, so the baseline
+    // does not move with the fix.
     //
     // The wall is driven by the arrow key rather than by a fast interval, so the shot is
     // taken at a known slide instead of at whichever one the clock happened to be on.
@@ -621,7 +621,7 @@ test.describe('the projected wall @visual', () => {
       'data-wall-layout',
       'collage',
     )
-    await expect(projector.getByTestId('wall-slide')).toHaveCount(1)
+    await expect(projector.getByTestId('wall-slide')).toHaveCount(6)
 
     for (let slide = 0; slide < 5; slide += 1) {
       await projector.keyboard.press('ArrowRight')

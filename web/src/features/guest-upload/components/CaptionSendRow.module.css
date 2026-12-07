@@ -31,13 +31,15 @@
 
 .send {
   position: relative;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
   /* Room for the ring outside the disc, which an outline does not take from the layout. */
   margin: var(--space-1);
-  inline-size: calc(var(--touch-min) + var(--space-2));
+  min-inline-size: calc(var(--touch-min) + var(--space-2));
   block-size: calc(var(--touch-min) + var(--space-2));
-  padding: 0;
+  padding-inline: var(--space-3);
   border: 0;
   border-radius: var(--radius-full);
   background: var(--accent);
@@ -122,4 +124,11 @@
   .send {
     border: 1px solid ButtonText;
   }
+}
+
+/* The word on the seal: the pill reads as "Envoyer", not as a bare arrow (UX pass 07/12, G10). */
+.word {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1;
 }

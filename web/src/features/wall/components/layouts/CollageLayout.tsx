@@ -8,21 +8,15 @@ import { JoinInvite } from '../JoinInvite'
 import styles from '../WallLayouts.module.css'
 
 /**
- * A grid that composes itself as the evening goes on.
+ * A grid that is full from its first frame.
  *
- * It starts on one photo and gains a cell per slide, so the room watches the wall fill —
- * which is the reward the layout exists for, and the reason it is the one layout that
- * deliberately shows less than it could at the start of the night.
+ * It used to start on one photo and gain a cell per slide; at an interval of seven seconds that left
+ * the screen about 70 % empty for the first minute (UX pass 07/12, H17). It now shows every photograph
+ * the wall already holds, up to its twelve cells, and the cells then turn in turn (`rotatingSlots`).
+ * A wall with fewer photographs than cells shows exactly those, so a new upload takes the next cell.
  *
- * How full it is comes from `generation`, the count of slides this screen has shown,
- * rather than from the playlist position: the position wraps and would make the grid
- * shrink again every time the wall came round. That is a per-screen number and it is
- * meant to be — `generation` starts at zero on every load, so a kiosk that reloads at
- * 23:00 drops back to one cell and refills over the next twelve slides. Two projectors
- * handed the same index compose the same grid; two projectors that have been running
- * for different lengths of time do not, and nothing in this build gives them a shared
- * cursor to fix that with (see `useSlideshow`, which adopts the newest photo on its own
- * first frame).
+ * Which photo sits in which cell comes from the playlist position and `generation`, so two projectors
+ * handed the same index compose the same grid.
  *
  * Twelve mirrors `wallLayoutSpec('collage').slotCount`, and mirroring is all it can do:
  * the import boundary in `eslint.config.mjs` keeps the domain out of `web/`, so the two
@@ -50,10 +44,9 @@ export function CollageLayout({
     slideshow,
     invite === null ? COLLAGE_CELLS : COLLAGE_CELLS - INVITE_CELLS,
   )
-  const filled = Math.min(slideshow.generation + 1, composed.length)
-  const cells = composed.slice(0, filled)
-  // Sized to the photos the wall holds, not to the cells shown so far: a cell keeps its place for the
-  // whole evening and the rows share the full height (front audit #9).
+  const cells = composed
+  // Sized to the photos the wall holds: a cell keeps its place for the whole evening and the rows
+  // share the full height (front audit #9).
   const grid = collageGrid(composed.length, invite !== null)
 
   const style: CollageStyle = {

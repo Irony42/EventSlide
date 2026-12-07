@@ -51,8 +51,9 @@ import { wallLayoutSpec } from '../../../domain/slideshow/wallLayout'
  * identical. `POST /join` has no principal to authorize, so there is no 401 and no 403
  * to write — a stranger with a printed card *is* the happy path. What stands in for the
  * wrong-tenant case is enumeration: an unknown code, a draft, a closed and an archived
- * event must all answer `404 event.notFound`, because a distinguishable "not open yet"
- * tells an attacker which of the codes they guessed are real.
+ * event must all answer `404 event.notFound` on the lookup, and the join does so for all but a
+ * draft, which says `event.notOpenYet` (G8b: a guest holding a printed card is told the event
+ * has not opened; the cost is that a draft's code is confirmed to whoever holds it).
  *
  * Both use cases are the real ones, built over the harness's fakes. A stub would return
  * whatever it was told and every one of those tests would pass while the product leaked.
@@ -280,7 +281,6 @@ describe('GET /api/join/:code', () => {
 
   it.each([
     { what: 'an unknown code', code: 'ZZZZZZ' },
-    { what: 'a draft event nobody may join yet', code: 'D3M41N' },
     { what: 'a closed event', code: 'C10SED' },
     { what: 'an archived event', code: 'ARCH1V' },
   ])('answers an indistinguishable 404 for $what, as the join does', async ({ code }) => {
@@ -514,12 +514,10 @@ describe('POST /api/join', () => {
 
   it.each([
     { what: 'an unknown code', joinCode: 'ZZZZZZ' },
-    { what: 'a draft event nobody may join yet', joinCode: 'D3M41N' },
     { what: 'a closed event', joinCode: 'C10SED' },
     { what: 'an archived event', joinCode: 'ARCH1V' },
   ])('answers an indistinguishable 404 for $what', async ({ joinCode }) => {
-    // The enumeration oracle this product must not be: "not open yet" would confirm a
-    // guessed code belongs to a real event.
+    // A closed or archived event must not confirm that a guessed code belongs to a real event.
     const { subject } = world()
 
     const response = await request(subject.app).post('/api/join').send({ joinCode })
@@ -527,6 +525,21 @@ describe('POST /api/join', () => {
     expect(response.status).toBe(404)
     expect(response.body.error.code).toBe('event.notFound')
     expect(setCookies(response.headers['set-cookie'])).toEqual([])
+  })
+
+  it('tells a draft apart from an unknown code, and says nothing else about it (G8b)', async () => {
+    // The one deliberate exception: a guest holding a card for an event that has not opened is
+    // told so. No name, no slug, no cookie, no guest.
+    const { subject } = world()
+
+    const response = await request(subject.app).post('/api/join').send({ joinCode: 'D3M41N' })
+
+    expect(response.status).toBe(404)
+    expect(response.body.error.code).toBe('event.notOpenYet')
+    expect(JSON.stringify(response.body)).not.toContain('Pas encore')
+    expect(JSON.stringify(response.body)).not.toContain('brouillon')
+    expect(setCookies(response.headers['set-cookie'])).toEqual([])
+    expect(await subject.guests.list(asEventId(DRAFT))).toEqual([])
   })
 
   it('answers that same 404 to a device the host revoked, and issues it no cookie', async () => {
