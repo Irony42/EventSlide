@@ -219,6 +219,17 @@ describe('MyPhotos on a disposable-camera evening (spec 23)', () => {
     expect(classesOf(document.querySelector('img'))).toContain(cls(styles, 'undeveloped'))
   })
 
+  it('writes "En attente de validation" beside the clock of a photo that waits for the host, and only then (UX pass 07/12, H5)', () => {
+    renderList([
+      { id: 'photo-1', status: 'pending', awaitsReveal: false },
+      { id: 'photo-2', status: 'published', awaitsReveal: false },
+    ])
+
+    expect(
+      screen.getAllByText(fr.upload.statusPending, { selector: 'span[aria-hidden]' }),
+    ).toHaveLength(1)
+  })
+
   describe('when the evening is revealed', () => {
     it('says how many photographs were developed, politely, in a status region', () => {
       renderList([{ id: 'photo-1', status: 'published' }], { count: 14, whileAway: false })

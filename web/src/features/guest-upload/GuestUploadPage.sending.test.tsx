@@ -210,7 +210,7 @@ describe('the caption once a batch has been sent (INV-5)', () => {
     expect(screen.getByLabelText(/Légende/)).toHaveValue('Joyeux anniversaire Mamie')
   })
 
-  it('keeps the chosen mission, which several photos may answer', async () => {
+  it('clears the chosen mission once its batch has left, so the next photo starts from nothing (UX pass 07/12, H5)', async () => {
     havingJoined()
     const api = fakeApi({
       myMissions: vi.fn(async () => ({
@@ -224,6 +224,31 @@ describe('the caption once a batch has been sent (INV-5)', () => {
     await userEvent.click(screen.getByRole('button', { name: fr.upload.sendCount(1) }))
     await waitFor(() =>
       expect(screen.getByTestId('upload-item-0')).toHaveAttribute('data-state', 'done'),
+    )
+
+    await waitFor(() => expect(screen.queryByText(fr.upload.missionFor('un selfie'))).toBeNull())
+    expect(screen.getByRole('button', { name: /un selfie/ })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+  })
+
+  it('keeps the chosen mission when a photo of the batch failed, since the retry files under it', async () => {
+    havingJoined()
+    const api = fakeApi({
+      myMissions: vi.fn(async () => ({
+        items: [aGuestMission({ id: 'm1', prompt: 'un selfie' })],
+      })),
+      uploadPhotos: vi.fn(async () => ({
+        results: [{ index: 0, status: 'rejected' as const, code: 'image.corrupt' }],
+      })),
+    })
+    renderUpload(api)
+    await userEvent.click(await screen.findByRole('button', { name: /un selfie/ }))
+    await pickPhotos(aPhotoFile('confettis.jpg'))
+    await userEvent.click(screen.getByRole('button', { name: fr.upload.sendCount(1) }))
+    await waitFor(() =>
+      expect(screen.getByTestId('upload-item-0')).toHaveAttribute('data-state', 'failed'),
     )
 
     expect(screen.getByText(fr.upload.missionFor('un selfie'))).toBeVisible()

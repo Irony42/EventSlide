@@ -115,6 +115,7 @@ describe('useMissions', () => {
       'missions',
       'selected',
       'toggle',
+      'clear',
       'refresh',
       'challenge',
       'offsetMs',

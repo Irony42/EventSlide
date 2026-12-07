@@ -192,6 +192,17 @@ describe('sending a video', () => {
     expect(field).toHaveAttribute('placeholder', fr.upload.captionPlaceholder)
   })
 
+  it('does not offer to "retirer" a video that has arrived: it can only be closed (UX pass 07/12, H5)', async () => {
+    havingJoined({ allowClips: true })
+    renderUpload(fakeApi({ uploadClip: vi.fn(async () => aClipJob({ status: 'done' })) }))
+
+    await userEvent.upload(screen.getByLabelText(fr.upload.addPhotosOrClips), aClipFile())
+    await userEvent.click(screen.getByRole('button', { name: fr.upload.clipSend }))
+
+    expect(await screen.findByRole('button', { name: fr.app.close })).toBeVisible()
+    expect(screen.queryByRole('button', { name: fr.upload.clipDiscard })).toBeNull()
+  })
+
   it('sends the trimmed caption the guest wrote along with the video', async () => {
     // A guest who wrote one and then sent a video must not lose it.
     havingJoined({ allowClips: true, allowCaptions: true })

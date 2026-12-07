@@ -101,6 +101,7 @@ export function useUploadScreen({ slug, event, privacyNotice }: UploadScreenInpu
   // than the state container it hangs off, which changes on every fetch.
   const refreshMine = mine.refresh
   const refreshMissions = missions.refresh
+  const clearMission = missions.clear
 
   /**
    * What a settled batch changes: the guest's own list, and their checklist.
@@ -129,9 +130,9 @@ export function useUploadScreen({ slug, event, privacyNotice }: UploadScreenInpu
   /**
    * A batch that left the phone for good has used its caption up (INV-5): kept, it would be
    * printed under the ten photos the guest takes next, and nobody rereads it at the second one.
-   * The prompt stays (several photos for one challenge is a use, and the line under "Envoyer"
-   * says which one it is). A batch with a failure keeps everything, because the retry sends the
-   * same caption again and the guest has to be able to see it. "Left for good" includes a photo
+   * The mission is cleared with it (H5), the next photo is a new choice. A batch with a failure
+   * keeps everything, because the retry sends the same caption again and the guest has to be able
+   * to see it. "Left for good" includes a photo
    * the outbox now holds: its caption went into the entry, so the field has nothing left to do.
    *
    * Only if the field still says what the batch was sent with: it stays editable during the send,
@@ -147,11 +148,15 @@ export function useUploadScreen({ slug, event, privacyNotice }: UploadScreenInpu
   const onQueueSettled = useCallback(
     (outcome: SettledOutcome) => {
       onBatchSettled()
+      // The mission was this batch's: left selected, it would file the next, unrelated photo under
+      // it too, and the line under "Envoyer" would keep promising it (UX pass 07/12, H5). A batch
+      // with a failure keeps it, as it keeps the caption, so the guest still sees what they are retrying.
+      if (outcome.allSent) clearMission()
       if (outcome.allSent && clipCaption.current !== outcome.caption) {
         setCaption((current) => ((current.trim() || null) === outcome.caption ? '' : current))
       }
     },
-    [onBatchSettled],
+    [onBatchSettled, clearMission],
   )
 
   const outbox = useOutbox({ slug, onDrained })
