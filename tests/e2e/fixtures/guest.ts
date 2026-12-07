@@ -51,6 +51,11 @@ export const passPrivacyNotice = async (page: Page): Promise<void> => {
   await expect(page.getByTestId('photo-input')).toBeAttached()
 }
 
+/** Unfolds the privacy notice's four answers, folded under a gist since the UX pass of 07/12 (G1). */
+export const openNoticeDetail = async (page: Page): Promise<void> => {
+  await page.getByTestId('privacy-notice').locator('summary').click()
+}
+
 /**
  * Writes the batch caption, the way a guest does: the field sits beside the send button, always
  * open, its placeholder asking the question.

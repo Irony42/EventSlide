@@ -291,6 +291,9 @@ export const es: UiText = {
     noticeChangedTitle: 'Esta información ha cambiado',
     noticeChangedHint: 'El organizador ha cambiado un ajuste desde su última lectura.',
     noticeAcknowledge: 'Entendido',
+    noticeSummary:
+      'En pocas palabras: el detalle explica quién ve lo que envía, cuánto tiempo se guarda y cómo pedir que se retire.',
+    noticeReadDetail: 'Leer el detalle',
     noticeWhatHappens: 'Qué pasa con sus fotos',
     noticeWhoSees: 'Quién ve sus fotos',
     noticeHowLong: 'Cuánto tiempo se guardan',
