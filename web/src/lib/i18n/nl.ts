@@ -1453,6 +1453,9 @@ export const nl: UiText = {
     downloadHint: 'Het hele album, in één ZIP-bestand',
     shareHint: 'Een link voor wie er niet bij was',
     accessTitle: 'Meedoen aan het feest',
+    qrDraftNotice: 'Deze link en QR-code werken pas zodra het feest voor gasten is geopend.',
+    qrDraftNoticeOn: (dateTime: string) =>
+      `Deze link en QR-code werken pas zodra het feest voor gasten opent, gepland op ${dateTime}.`,
     copyJoinLink: 'Link kopiëren',
     joinLinkCopied: 'Link gekopieerd.',
     joinLinkCopyFailed: 'De link kon niet worden gekopieerd: selecteer hem met de hand.',

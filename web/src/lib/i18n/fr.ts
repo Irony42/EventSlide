@@ -1993,6 +1993,10 @@ export const fr = {
     downloadHint: 'L’album complet, en un fichier ZIP',
     shareHint: 'Un lien pour ceux qui n’étaient pas là',
     accessTitle: 'Pour rejoindre la soirée',
+    qrDraftNotice:
+      'Ce lien et ce QR code ne fonctionneront qu’une fois la soirée ouverte aux invités.',
+    qrDraftNoticeOn: (dateTime: string) =>
+      `Ce lien et ce QR code ne fonctionneront qu’à l’ouverture aux invités, prévue le ${dateTime}.`,
     copyJoinLink: 'Copier le lien',
     joinLinkCopied: 'Lien copié.',
     joinLinkCopyFailed: 'Le lien n’a pas pu être copié : sélectionnez-le à la main.',
