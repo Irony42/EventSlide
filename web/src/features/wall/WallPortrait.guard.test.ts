@@ -47,11 +47,11 @@ it('lights the spotlight letterbox with the photograph on a plain dark portrait 
   expect(selector).not.toBe('')
   // A named ambiance, a venue photograph, a light ground and a machine that shed its effects keep theirs.
   for (const kept of [
-    ':not([data-event-ambiance])',
+    ':not([data-event-ambiance]),',
+    "[data-event-ambiance='custom'][data-ambiance-ground='dark']",
     ':not([data-venue-ground])',
-    "[data-ambiance-ground='light']",
     "[data-wall-budget='cut']",
   ]) {
-    expect(selector.replace(/s+/g, '')).toContain(kept)
+    expect(selector.replace(/\s+/g, '')).toContain(kept)
   }
 })

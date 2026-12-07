@@ -342,9 +342,10 @@
  * paint. Landscape screens are untouched, and so is every visual baseline.
  */
 @media (orientation: portrait) {
-  .wall[data-wall-layout='spotlight']:not([data-event-ambiance]):not([data-venue-ground]):not(
-      [data-ambiance-ground='light']
-    ):not([data-wall-budget='cut']) {
+  .wall[data-wall-layout='spotlight']:not([data-venue-ground]):not([data-wall-budget='cut']):is(
+      :not([data-event-ambiance]),
+      [data-event-ambiance='custom'][data-ambiance-ground='dark']
+    ) {
     --wall-ambient: block;
   }
 }
