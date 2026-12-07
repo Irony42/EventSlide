@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { LeaveEventButton } from '../../app/LeaveEventButton'
 import { Badge } from '../../design-system/components/Badge'
 import { Button } from '../../design-system/components/Button'
 import { EmptyState } from '../../design-system/components/EmptyState'
@@ -149,17 +150,13 @@ function FeedScreen({ slug, event }: FeedScreenProps) {
             </Button>
           )}
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
+        <LeaveEventButton
           className={styles['notYours']}
-          onClick={() => {
+          onConfirm={() => {
             leaveGuestEvent(slug)
             navigate('/join')
           }}
-        >
-          {t.join.notYourEvening}
-        </Button>
+        />
       </header>
 
       {/* One sentence for a feed that cannot save, under the title, instead of a refusal per photograph. */}

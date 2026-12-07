@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { LeaveEventButton } from '../../app/LeaveEventButton'
 import { Button } from '../../design-system/components/Button'
 import { EmptyState } from '../../design-system/components/EmptyState'
 import { Icon } from '../../design-system/components/Icon'
@@ -375,20 +376,16 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
           </div>
         )}
         {/* The way out of an event that is not the guest's (navigation pass, A1/A10). */}
-        <Button
-          variant="ghost"
-          size="sm"
+        <LeaveEventButton
           className={styles['noticeLink']}
           // Not while photos are on their way: leaving unmounts this screen, which cancels every
           // send in flight (the reason `NewTabLink` exists), and a thumb brushes a header link.
           disabled={sending}
-          onClick={() => {
+          onConfirm={() => {
             leaveGuestEvent(slug)
             navigate('/join')
           }}
-        >
-          {t.join.notYourEvening}
-        </Button>
+        />
         {/* The way back to the notice once it has been read. Not rendered while the card
             is on screen, where it would open the same text a second time. */}
         {notice.state === null || gated ? null : (

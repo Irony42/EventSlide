@@ -108,6 +108,12 @@ export const fr = {
     notYourEvening: 'Ce n’est pas votre soirée ?',
     notOpenHint:
       'Si vous avez scanné un QR code, la soirée n’est peut-être pas encore ouverte, ou elle est déjà terminée. Réessayez dans un moment, ou demandez à l’organisateur.',
+    /* UX pass H2: "not your evening" asks before it wipes the device. */
+    leaveTitle: 'Quitter cette soirée sur ce téléphone ?',
+    leaveBody:
+      'Les photos et messages vocaux qui attendent d’être envoyés depuis ce téléphone seront supprimés. Pour gérer ou supprimer vos photos déjà envoyées, il faudra rejoindre la soirée de nouveau. Elles restent à l’écran.',
+    leaveConfirm: 'Quitter la soirée',
+    leaveCancel: 'Rester',
     organiserLink: 'Espace organisateur',
   },
 

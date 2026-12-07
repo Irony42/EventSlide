@@ -20,6 +20,9 @@ import {
 } from '../../testing/renderWithProviders'
 import type { Api } from '../../lib/api/client'
 import type { JoinResponse } from '../../lib/api/dto'
+import { installDialogStub } from '../../testing/dialogStub'
+
+installDialogStub()
 
 /** Stands in for features/guest-upload, so "joined" is observable as a guest sees it. */
 const UPLOAD_SCREEN = 'Vos photos sont attendues'
@@ -414,6 +417,8 @@ describe('JoinPage: a way out of the wrong event (A10)', () => {
 
     await userEvent.click(screen.getByRole('button', { name: fr.join.notYourEvening }))
 
+    await userEvent.click(await screen.findByRole('button', { name: fr.join.leaveConfirm }))
+
     expect(await screen.findByLabelText(fr.join.codeLabel)).toHaveValue('')
     expect(readRememberedGuestSession()).toBeNull()
     expect(api.join).toHaveBeenCalledTimes(1)
@@ -429,6 +434,8 @@ describe('JoinPage: a way out of the wrong event (A10)', () => {
     await screen.findByRole('heading', { name: fr.join.welcome('Kermesse') })
 
     await userEvent.click(screen.getByRole('button', { name: fr.join.notYourEvening }))
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.join.leaveConfirm }))
 
     await waitFor(async () => expect(await store.list('camille-et-sacha')).toEqual([]))
   })
