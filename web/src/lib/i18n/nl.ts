@@ -855,6 +855,8 @@ export const nl: UiText = {
       t.count(count, { one: `${t.number(count)} foto`, other: `${t.number(count)} foto’s` }),
     guests: (count: number) =>
       t.count(count, { one: `${t.number(count)} gast`, other: `${t.number(count)} gasten` }),
+    /** Beside the total, while the evening is live: how many were seen in the last five minutes. */
+    guestsHereNow: (count: number) => `waarvan ${t.number(count)} nu aanwezig`,
     stats: {
       title: 'Statistieken van het feest',
       tile: 'Statistieken',
