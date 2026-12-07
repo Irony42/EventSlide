@@ -30,9 +30,9 @@ fixes of a UX pass made on 07/12 as #694 to #728, with #730 proofreading their t
 host can steer the wall from a phone, the evening's preparation is one list, every guest, wall and console screen wears
 the same invitation-card look, EventSlide speaks seven languages, the operator gets an Activation card and a Diagnostic
 card, and a pass over the guest, host and wall screens fixed what a first-time user trips on (a send button buried
-under the privacy notice, an evening ended in one press, a draft's code answered as a wrong code). Four migrations, 046 to 049,
-applied at start-up. Five new settings, all optional and all inert unless you set them (`SIGNUP_DISK_HEADROOM_CLIENTS`
-and `MAX_GUESTS_PER_EVENT` have defaults that change nothing for a normal box).
+under the privacy notice, an evening ended in one press, a draft's code answered as a wrong code). Four migrations,
+046 to 049, applied at start-up. Five new settings, all optional and all inert unless you set them
+(`SIGNUP_DISK_HEADROOM_CLIENTS` and `MAX_GUESTS_PER_EVENT` have defaults that change nothing for a normal box).
 
 ### The room
 
@@ -178,8 +178,8 @@ and `MAX_GUESTS_PER_EVENT` have defaults that change nothing for a normal box).
   (see [docs/API.md](docs/API.md)).
 - **"Date and time" ticks when a date is given** (#700). The line of "Prepare the evening" never ticked, because it
   read a field no screen fills. It ticks from the first date the host gave (the printed date, the invitation's start or
-  the automatic opening), and the cards of the events list show the date of the automatic opening when there is no printed
-  one (`scheduledOpenAt` in the list answer).
+  the automatic opening), and the cards of the events list show the date of the automatic opening when there is no
+  printed one (`scheduledOpenAt` in the list answer).
 - **After creating an event** (#704). The screen is a short "what next": a line saying nothing is required, "Date of the
   event" with a "Choose the date" link while no date is set, the optional logo, then "Later" or "Continue". The logo's
   purpose is said once.
@@ -191,8 +191,8 @@ and `MAX_GUESTS_PER_EVENT` have defaults that change nothing for a normal box).
   underlined, the logo appears once, the storage line is hidden while it is 0, and a draft's card no longer offers
   "Moderate" or "Open the screen" (the owner keeps "Test my event", "Open to guests" and "Archive").
 - **Guests page** (#705). The heading counts the whole list (it said 0 above 12 names on an ended event); the people
-  seen in the last five minutes are given as a separate "here now" figure while the evening is live. "Withdraw access" is a
-  quiet button; it still asks to confirm.
+  seen in the last five minutes are given as a separate "here now" figure while the evening is live. "Withdraw access"
+  is a quiet button; it still asks to confirm.
 - **A draft says its link does not work yet** (#712). The "To join the evening" card shows "This link and QR code will
   only work once the evening is open to guests", or the scheduled date, on screen and not in print.
 - **The home of an ended evening leads with the memories** (#719). Its tiles are the album, the best-of, the photo book
