@@ -9,7 +9,13 @@ import {
 import { withModerator } from '../middleware/scope'
 import type { AlbumBookDto, BookPreviewDto } from '../presenters/dto'
 import { toAlbumBookDto, toBookPreviewDto } from '../presenters/presenters'
-import { errorBody, sendError, sendJson, sendResult, sendResultNoContent } from '../presenters/send'
+import {
+  sendError,
+  sendErrorAt,
+  sendJson,
+  sendResult,
+  sendResultNoContent,
+} from '../presenters/send'
 import { serveRanged } from '../presenters/serveRanged'
 import { previewBookQuery, requestBookBody } from '../schemas/requestSchemas'
 import type { RouteDeps } from '../useCases'
@@ -41,7 +47,7 @@ export const bookRoutes = ({ deps, usecases }: RouteDeps): Router => {
       const body = requestBookBody.parse(req.body)
       const result = await usecases.requestAlbumBook({ eventId, ...body })
       if (!result.ok && result.error.code === 'book.unavailable') {
-        res.status(503).json(errorBody(result.error))
+        sendErrorAt(res, 503, result.error)
         return
       }
       res.setHeader('Cache-Control', 'no-store')
@@ -111,7 +117,7 @@ export const bookRoutes = ({ deps, usecases }: RouteDeps): Router => {
       })
       res.setHeader('Cache-Control', 'no-store')
       if (!result.ok && result.error.code === 'book.unavailable') {
-        res.status(503).json(errorBody(result.error))
+        sendErrorAt(res, 503, result.error)
         return
       }
       sendResult(res, result, (response, preview) =>

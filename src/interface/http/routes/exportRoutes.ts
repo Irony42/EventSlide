@@ -6,7 +6,7 @@ import type { StreamLimiter } from '../middleware/rateLimit'
 import { hostScopeOf, withModerator } from '../middleware/scope'
 import type { AlbumExportDto } from '../presenters/dto'
 import { toAlbumExportDto } from '../presenters/presenters'
-import { errorBody, sendError, sendJson, sendResult } from '../presenters/send'
+import { sendError, sendErrorAt, sendJson, sendResult } from '../presenters/send'
 import { serveRanged } from '../presenters/serveRanged'
 import { requestExportBody } from '../schemas/requestSchemas'
 import type { RouteDeps } from '../useCases'
@@ -63,7 +63,7 @@ export const exportRoutes = ({
         actorId: hostScopeOf(req).user.userId,
       })
       if (!result.ok && result.error.code === 'export.unavailable') {
-        res.status(503).json(errorBody(result.error))
+        sendErrorAt(res, 503, result.error)
         return
       }
       res.setHeader('Cache-Control', 'no-store')

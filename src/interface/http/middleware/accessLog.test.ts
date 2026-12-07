@@ -3,7 +3,9 @@ import express from 'express'
 import request from '../testing/request'
 import { describe, expect, it, vi } from 'vitest'
 import { accessLog, routePatternFor, type AccessLogOptions } from './accessLog'
-import { requestContext } from './errorHandler'
+import { errorHandler, requestContext } from './errorHandler'
+import { sendError, sendErrorAt } from '../presenters/send'
+import { DomainError } from '../../../domain/shared/errors'
 import type { Logger } from '../../../application/ports/logger'
 
 /** Nothing: `requestContext` needs a port to hand each request, and this test is not about it. */
@@ -71,9 +73,23 @@ const anApp = (options: AccessLogOptions = ENABLED): express.Express => {
   app.get('/api/boom', (_req, res) => {
     res.status(500).json({ error: { code: 'server.unexpected' } })
   })
+  // A refusal the way a handler answers one, its detail carrying what a person typed.
+  app.post('/api/events', (_req, res) => {
+    sendError(res, DomainError.invalid('event.customSlugNotAllowed', { slug: 'our-secret-slug' }))
+  })
+  app.get('/api/book', (_req, res) => {
+    sendErrorAt(res, 503, DomainError.unexpected('book.notReady'))
+  })
+  app.get('/api/thrown', () => {
+    throw DomainError.forbidden('event.creationNotAllowed')
+  })
+  app.get('/api/bug', () => {
+    throw new Error('a bug, with /srv/eventslide/data in its message')
+  })
   app.use((_req, res) => {
     res.status(404).json({ error: { code: 'route.notFound' } })
   })
+  app.use(errorHandler())
   return app
 }
 
@@ -108,6 +124,64 @@ describe('accessLog', () => {
     // the route and the key counts as they are.
     expect(lines[2]).toContain('"statusCode":500')
     expect(lines[2]).toContain('"duration":')
+  })
+
+  it('carries the error code of a refusal, and none of its details', async () => {
+    // Production keeps no `debug` line, so the access line is the only trace a 4xx leaves: nine
+    // `POST /api/events 400` in a row could not say whether a custom address or a body was refused.
+    const app = anApp()
+
+    const lines = await linesWhile(async () => {
+      await request(app).post('/api/events').expect(400)
+    })
+
+    // Counted on the raw text, as HTTP-M-01's test does: one of each, the new key included.
+    for (const key of ['errorCode', 'route', 'requestId']) {
+      expect(lines[0]?.match(new RegExp(`"${key}":`, 'g')), key).toHaveLength(1)
+    }
+    const [line] = parsedLines(lines)
+    expect(line?.['level']).toBe('warn')
+    expect(line?.['errorCode']).toBe('event.customSlugNotAllowed')
+    expect(JSON.stringify(line)).not.toContain('our-secret-slug')
+  })
+
+  it('carries the code of a failure sent at a status the handler chose', async () => {
+    const app = anApp()
+
+    const lines = await linesWhile(async () => {
+      await request(app).get('/api/book').expect(503)
+    })
+
+    const [line] = parsedLines(lines)
+    expect(line?.['level']).toBe('error')
+    expect(line?.['errorCode']).toBe('book.notReady')
+  })
+
+  it('carries the code of an error a handler threw, and the opaque one of a bug', async () => {
+    const app = anApp()
+
+    const lines = await linesWhile(async () => {
+      await request(app).get('/api/thrown').expect(403)
+      await request(app).get('/api/bug').expect(500)
+    })
+
+    const accessLines = parsedLines(lines).filter((line) => 'route' in line)
+    expect(accessLines.map((line) => line['errorCode'])).toEqual([
+      'event.creationNotAllowed',
+      'server.unexpected',
+    ])
+    expect(JSON.stringify(accessLines)).not.toContain('/srv/eventslide')
+  })
+
+  it('writes no error code on a success, nor on a refusal that did not go through the presenter', async () => {
+    const app = anApp()
+
+    const lines = await linesWhile(async () => {
+      await request(app).get('/api/events/mariage/photos').expect(200)
+      await request(app).get('/api/nope').expect(404)
+    })
+
+    for (const line of lines) expect(line).not.toContain('"errorCode"')
   })
 
   it('logs the route pattern, never the real path', async () => {

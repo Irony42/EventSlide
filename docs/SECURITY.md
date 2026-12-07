@@ -1771,8 +1771,9 @@ bug is.
 
 **The access log (`src/interface/http/middleware/accessLog.ts`, `pino-http`).** One line
 per finished request: the route **pattern**, never the real path (`/api/events/:eventSlug`,
-not `/api/events/our-wedding-2026`), the status, the duration, the request id, and
-`service`/`version`/`instance`. Both the request and the response are logged through
+not `/api/events/our-wedding-2026`), the status, the duration, the request id,
+`service`/`version`/`instance`, and on a refusal its `errorCode` (`event.customSlugNotAllowed`:
+the stable code the client already reads in the body, never the error's details). Both the request and the response are logged through
 serializers that replace `pino-http`'s own — the defaults carry the raw URL with its
 query string and every header, `set-cookie` included, which is exactly how a fresh
 session id would otherwise leave the process in a log line nobody meant to write.
