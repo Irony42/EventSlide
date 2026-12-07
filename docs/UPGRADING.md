@@ -1295,6 +1295,26 @@ applies **no migration** (the last is still 035) and adds no setting. Take the s
 
 ## Upgrading to 3.22
 
+3.22.0 is a minor release: it breaks nothing the policy above promises to keep, so there is no `BREAKING` section. It
+applies **four migrations** (046 to 049, below) and adds **five settings**, all optional. Take the steps of
+[Upgrading with Docker](#upgrading-with-docker), or [without](#without-docker), with `vX.Y.Z` as `v3.22.0`; the image is
+`ghcr.io/irony42/eventslide:3.22.0`.
+
+### Four migrations (046 to 049)
+
+- 046 adds `event_wall_remote` and `event_announcements.ended_at` (the wall remote), 047 adds
+  `event_preparation.invitations_declined_at` ("No invitation"), 048 widens the language `CHECK` of `guest_invites` and
+  `signup_requests` to Dutch and Brazilian Portuguese (both tables are rebuilt with every row copied, and
+  `clients.mail_locale` is added and filled from `locale`) and 049 adds the three hosts' feedback tables. They run at
+  start-up and rewrite no existing data. Back up before upgrading, as for any release.
+
+### Only `/api` has a session
+
+- `es_session` is no longer set on the app's files and pages, only on `/api`. Nothing to change unless a proxy rule or a
+  check reads that cookie on `/` or on a static file.
+- `PUT /events/:slug/logo` and `PUT /events/:slug/venue-photo` now take a slot of a pool of 4 uploads for the box and 2
+  per event (`429 upload.busy`) and obey `UPLOAD_BODY_TIMEOUT_SECONDS` (`408 upload.timedOut`).
+
 ### `SIGNUP=open`: the disk guard's headroom is a setting (`SIGNUP_DISK_HEADROOM_CLIENTS`)
 
 - 3.21.2 replaced the 5 GB set aside per client with a fixed headroom: the media disk needs `MIN_FREE_DISK_BYTES` plus 5 GB × 4, whatever the number of clients (see its [CHANGELOG entry](../CHANGELOG.md)). 3.22 makes the 4 a setting, `SIGNUP_DISK_HEADROOM_CLIENTS`: how many clients may fill their 5 GB at once before you grow the disk. It takes a whole number from 1 to 1000, anything else refuses the boot, and it defaults to **4**, so a box that sets nothing keeps the 3.21.2 rule (23 GB with the default 3 GB minimum).
@@ -1313,3 +1333,8 @@ applies **no migration** (the last is still 035) and adds no setting. Take the s
 - `FEEDBACK_NOTIFY_EMAIL` is where the operator is told of a new feedback and of a published one taken back (in French). Optional; it **requires `SMTP_URL` and `MAIL_FROM`**. Without it the operator reads the page.
 - The mail that asks follows the host-mail rules of spec 32 (`HOST_MAIL_NOTICES`, the account's "life of my events" switch, the day's budget, quiet hours): with `HOST_MAIL_NOTICES=off` the card is still shown, no mail is sent.
 - Erasing an account, an owner's client or a feedback deletes what was never published and leaves, for a published one, a trace with no author, text or signature, so the operator can take it off the site.
+
+### Two answers of the API changed (UX pass of 07/12)
+
+- `POST /api/join` answers `404 event.notOpenYet` for the code of a **draft** (with `details.opensAt` when the host scheduled an opening), where it answered `event.notFound`. Every other refusal is unchanged and still identical. A script that treats only `event.notFound` as "no such event" should accept the new code too. See [docs/API.md](API.md).
+- The push key route (`/api/push/key`) answers `200 { "publicKey": null }` when push is off, instead of `404`; it still answers `401` without a session. Nothing to set.

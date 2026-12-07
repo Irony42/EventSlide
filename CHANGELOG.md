@@ -20,6 +20,304 @@ In an entry:
   you set it, a new warning at boot, a default that is opt-in for now.
 - `### Deprecated` lists what a later major will remove.
 
+## [3.22.0] - 2026-12-07
+
+Everything merged to `main` after the tag `v3.21.2`: 112 pull requests, #615 to #730 (the wall remote as #615 to #619,
+the "Prepare the evening" list as #622 to #627, the carton design as #624 to #654, the wall missions as #656 to #660,
+the seal button as #661, #669 and #670, moderator and operator deletion as #665 to #667, Dutch and Portuguese as #650,
+the hosts' feedback as #671, the guest bundle as #674, #686 and #688, the operator's two cards as #684 and #687, and the
+fixes of a UX pass made on 07/12 as #694 to #728, with #730 proofreading their translations). This is a minor release: a
+host can steer the wall from a phone, the evening's preparation is one list, every guest, wall and console screen wears
+the same invitation-card look, EventSlide speaks seven languages, the operator gets an Activation card and a Diagnostic
+card, and a pass over the guest, host and wall screens fixed what a first-time user trips on (a send button buried
+under the privacy notice, an evening ended in one press, a draft's code answered as a wrong code). Four migrations,
+046 to 049, applied at start-up. Five new settings, all optional and all inert unless you set them
+(`SIGNUP_DISK_HEADROOM_CLIENTS` and `MAX_GUESTS_PER_EVENT` have defaults that change nothing for a normal box).
+
+### The room
+
+- **A remote for the wall** (#615, #616, #617, #619). On the event page, in the menu and on the phone console, "Screen
+  remote" drives every wall of a live event from one hand: "Pause all screens" holds the slide (it lasts until "Resume
+  all screens"; announcements still show), "Put a photo up front" shows one of the latest photos for 15 s, 30 s, 1 min or
+  until it is taken off, "Hide the QR card" hides the join card for 10 minutes, and "Cut the announcement" ends an
+  announcement that is on screen. The server holds the state, so a screen that connects late obeys the same order; the
+  page says how many screens are open. The state is erased when the event stops being live.
+- **Missions on the wall** (#656, #657, #658, #659, #660, #685). The invitation card on the wall carries the list of
+  missions (6 per page); the spotlight layout gives them a column; every sixth photograph a full-frame mission card
+  appears. The cards keep clear of the corner card and of a guestbook message, and with the QR card put away the missions
+  stay in their slot instead of floating over the photographs.
+- **A wall that follows the new look** (#629, #651, #652). The wall's welcome card is the hero, the QR side is quiet,
+  cartons sit on a raised dark card with the accent on details only, and the end screen gets a heart (#654).
+- **Wall keys act on what is on screen** (#688). A key pressed in the instant a card appeared (for example "Q" right after
+  the invitation card is drawn) could be ignored; it now acts on the card in view.
+- **The wall reads once more when its stream first opens** (#676). A change published between the wall's first read and
+  its live connection (an announcement, a removed photo) is no longer missed until the next read.
+- **The mixed wall gives its first spotlight photo a whole slide** (#693). When the overview handed over to the
+  spotlight, the photo on screen was already mid-slide and could stay for a second or less, twice per cycle. The slide
+  clock now restarts with the layout, so the photo gets the full interval; a change of layout with the key or from the
+  settings does the same.
+- **The collage is full from its first frame** (#720). It used to start on one photo and gain a cell per slide, so the
+  screen was mostly empty for the first minute or so. It now shows every photo the wall holds, up to twelve cells (nine
+  beside the invitation column), and the cells then turn in turn as before.
+- **The QR card prints the join code once** (#703). The big code was repeated in the line under it; that line now gives
+  only the address, so the code in view is the only one.
+- **The missions panel can be read from the back of the room** (#717). Title and prompts are in the main ink at the
+  caption size instead of grey on dark, and a line under the title says "Send the photo from your phone".
+- **A portrait screen uses its height** (#715). On an empty wall the welcome card is on top and the QR code under it, a
+  size larger; in the spotlight, the bars above and below the photograph are lit with the photograph's own blur on a
+  plain dark ground. The photograph itself is still shown whole, never cropped.
+- **A wall that cannot be served says so** (#701). For a mistyped address or an archived event the screen reads "This
+  screen is not available" and gives the two likely causes, and it stops knocking on its live stream; it looks again
+  every 30 seconds, so a draft that opens still wakes it. It used to promise it would switch on by itself and send a 404
+  every few seconds for ever.
+- **The pause pill reads "Wall paused"** (#723).
+
+### Guests
+
+- **Every screen in the invitation-card look** (#625, #628 to #632, #638, #640 to #644, #646 to #649, #653). The vocabulary
+  of the guest invitation (eyebrow, ornament, medallion, ring tiles, seal, stub, hand note) is shared by the guest
+  pages, the shared album, the host's event list and header, the wall and the consoles, each in the event's ambiance.
+  The invitation page follows the reader's language and says what each reply state means (#639, #640). Many small fixes of
+  the audit that followed: a closed evening keeps its feed link and says nothing about future photos (#645, #672, #685),
+  320 px phones, a long German word no longer widens the page, keyboard focus rings, and the first of the month is "1er"
+  in every French date and mail (#654).
+- **Caption beside the send button** (#670). In "Upload", the caption field is always open next to a round send seal,
+  and its placeholder asks the question; videos go through the same photo pickers as photos. There is no "Caption" button
+  to press first.
+- **A seal on the way in** (#661, #669). The "seal" button (a gradient edge around a glyph) is the guest's send button
+  and marks the way in: "Join", the album unlock, the rehearsal page, "Sign in", "Confirm and open my account" and the
+  invitation's link to the wall. Other buttons are unchanged.
+- **Previous and next in the album viewer** (#644 to #649). The viewer of a shared album moves between photographs
+  without closing.
+- **Dutch and Brazilian Portuguese** (#650). The app, the mails, the CSV labels and the Telegram bot's replies exist in
+  `nl` and `pt` as well as `fr`, `en`, `de`, `es` and `it`. The language picker offers them and a browser asking for
+  `pt-PT` or `nl-BE` gets the nearest. German addresses the reader as "Sie" everywhere (#654).
+- **A smaller first load on a phone** (#674, #686, #688). Each UI language except French is its
+  own chunk: the guest's eager JavaScript goes from 581 kB to 234 kB gzipped, and a guest in another language fetches one
+  table of about 60 kB. The service worker no longer precaches the six other tables: it keeps only the language the
+  guest uses, including a table the page loaded before the worker took control, so a reload while offline stays in that
+  language instead of falling back to French (#686, #688). A table that has not arrived after 4 seconds leaves the page in French rather than waiting.
+- **A guest ceiling** (#683). A new device is refused with `409 event.guestsFull` once an event holds
+  `MAX_GUESTS_PER_EVENT` guests (default 10000); see the behaviour changes below.
+- **The privacy notice no longer hides the send button** (#694). "Before your first photo" opens with one line saying
+  what the details cover, the four answers folded under "Read the details", and "I understand" on the first screen of a
+  phone. When the host has changed a setting since the guest last agreed, the answers start open. The acknowledgement is
+  still required before the first photo.
+- **Picking and sending photos** (#702, #709, #711, #713). A file that is not a photo (a text file, a PDF, an empty
+  file) is refused when it is picked, with a line naming it, instead of failing after "Send"; a very large photograph
+  is kept with a note that preparing it may take a moment. Missions fold away and a chosen one shows "Chosen", so the
+  send pane takes 44 % of a 390 px phone screen instead of about half; the pickers read "Choose from your photos" and
+  "Take a photo or video". A photograph waiting for the host says "Waiting for approval" in words beside its clock, a
+  sent video offers "Close" instead of "Remove", and the chosen mission is cleared once a whole batch has left the
+  phone. When the host ends the evening while photos are ready, the page says they were not sent, offers no retry, and
+  the thank-you counts only published photographs, with a line for those still waiting.
+- **The guestbook form is not hidden by the send pane** (#698). "Leave a note" scrolls the form clear of the pinned
+  upload pane, so the text box and its send button can be reached.
+- **A draft's code says the event is not open yet** (#722). A guest who types or scans the code of a draft used to see
+  their correct code in red, "no open event matches". The page now reads "This event is not open yet", gives the
+  opening date and time when the host scheduled one, and offers to try again or "Enter another code", with no join
+  buttons. The server answers `404 event.notOpenYet` for that case only; see the behaviour changes below.
+- **"Not your event?" asks first** (#724). It cleared the phone's session on one tap, next to the send actions. It now
+  opens "Leave this event on this phone?", says what is lost (the photos and voice messages waiting to be sent), and
+  offers "Stay" (focused) or "Leave the event". On the feed, the upload screen and the join page.
+- **The invitation page leads with the reply** (#725, #727). Before the evening, while replies are open, the top button
+  reads "Answer the invitation" and goes to the "Will you be there?" block; the wall button follows it. Saying yes or
+  maybe with moments on offer and none ticked is refused in the form ("Pick at least one moment.") without a round
+  trip, and on a household link the people counter starts at the household's places instead of 1.
+- **The photos of the evening show captions and reactions** (#726). Each photo shows its caption, and the number of
+  reactions beside each face when it is above zero, with this phone's own taps counted at once. The save button reads
+  "Download" (it downloads), and "Send your photos" is hidden once the evening no longer accepts any. The feed is still
+  refreshed by hand with "Refresh".
+- **The shared album fills a laptop** (#728). From 48rem the grid uses the width up to 78rem while the head and the
+  download bar stay narrow; on a portrait phone the photograph in the viewer bleeds to the edges and may use 70 % of the
+  height. On a film evening one sentence says that photos download at full resolution, without the film look or
+  location data, instead of two near-copies.
+- **The six translated languages were proofread** (#730). The lines the fixes above added or changed in German, Spanish,
+  Italian, Dutch, Portuguese and English were read against the French source: 33 corrections of register and calques
+  ("Event link" for "Link of the event", the formal "usted" for the host in Spanish, and so on). No key or placeholder
+  changed.
+
+### Hosts and moderators
+
+- **"Prepare the evening" is the whole list** (#622, #623, #626, #627, #639). The preparation card on the home page is
+  short; "Prepare the evening" in the menu shows every line as a sentence about what was chosen or why it matters, with
+  the date, the invitation and its replies read from what the event already holds. "Keep this setting" and "No
+  invitation" are the host's own words, and "No invitation" can be taken back. The menu shows how many lines are left,
+  a tick on the done ones, and an entry to "Test my event". Each line's page has a bar to go back and on to the next
+  line. "Choose a date" lands on the date section (#668), and switching an invitation on uses the date already typed
+  (#639). The guided tour of the event page reads well on a phone.
+- **Delete a photo for good from the console** (#665, #666). A moderator can delete a photo, whatever its status, from
+  the viewer of the desktop console, from the bin of the phone console, and from "More options" of a photo on the wall,
+  after a confirmation, so that test shots free their disk space. A refusal is still one tap.
+- **Your feedback** (#671, #678). With `HOST_FEEDBACK=on`, the owner of a client is asked once, after an evening is
+  finished, how it went: one to five hearts, a few words, and a choice to let them be published on the website, possibly
+  translated, with a first name. An evening is finished when it received at least 10 guest photographs (rehearsal
+  excluded) and is closed or archived, or has had no photograph for 4 hours. One mail per account, ever; "Later" brings
+  the card back for another evening only. The card also shows in "Your feedback" in the account's page, where the host
+  can delete it.
+- **Logo from a phone** (#620). The logo upload accepts a photograph taken with a phone: the limit is `MAX_UPLOAD_BYTES`,
+  not 2 MiB.
+- **The address field only where it applies** (#621). "Address" is no longer offered on the creation form when the box
+  has `ALLOW_CUSTOM_SLUGS=false`; `GET /api/about` publishes it as `features.customSlugs`, and `features.slugSuffix`
+  previews the random ending.
+- **Consoles read once when their live stream first opens** (#682). The moderation queue (desktop and phone), the
+  guestbook queue and "Remove from screen" no longer miss a photograph that arrived between their first read and the
+  opening of their live connection. The countdown of a running challenge no longer flashes (#676, #682).
+- **Language and wording** (#654, #645). French dates read "1er" and a day or a plural of zero is written in the singular
+  in the French console; the hosts' mails follow the same rule.
+- **Ending the evening asks first** (#695). "End the event" ended it on one press, in the events list next to
+  "Moderate" and on the event page. It now opens a dialog saying guests stop sending, that you can reopen the event, and
+  how many photos are still waiting. Reopening is still one press.
+- **The moderation console is honest about a refusal** (#696). "Z" is described as undoing the last decision "except a
+  refusal", and pressing it right after a refusal says it cannot be undone and offers "See Rejected", instead of
+  flashing "Nothing to undo."
+- **Pending moderator invitations are listed** (#699). After "Invite" without a mail, the link was shown once and then
+  gone. The Moderators page now lists "Pending invitations" with "New link" (or "Resend" when it was mailed), which
+  replaces the old link, and "Cancel invitation". The box keeps only a digest, so a link itself is never shown again.
+  `GET /api/events/:slug/moderators/invitations` and `DELETE /api/events/:slug/moderators/invitations/:id`, owner only
+  (see [docs/API.md](docs/API.md)).
+- **"Date and time" ticks when a date is given** (#700). The line of "Prepare the evening" never ticked, because it
+  read a field no screen fills. It ticks from the first date the host gave (the printed date, the invitation's start or
+  the automatic opening), and the cards of the events list show the date of the automatic opening when there is no
+  printed one (`scheduledOpenAt` in the list answer).
+- **After creating an event** (#704). The screen is a short "what next": a line saying nothing is required, "Date of the
+  event" with a "Choose the date" link while no date is set, the optional logo, then "Later" or "Continue". The logo's
+  purpose is said once.
+- **A clearer creation form** (#706). The field that is the end of the event's web address is named "End of the link",
+  and the preview shows the whole link, labelled "Event link". An optional "Date of the event" is asked. Every template
+  card says "Photos approved before they go on screen" or "Photos straight to the screen", so two cards can be compared,
+  and the create button stays at the foot of the window instead of below six tall cards.
+- **The events list** (#708, #721). "New event" is a button (here and on the client's page), an event's name is
+  underlined, the logo appears once, the storage line is hidden while it is 0, and a draft's card no longer offers
+  "Moderate" or "Open the screen" (the owner keeps "Test my event", "Open to guests" and "Archive").
+- **Guests page** (#705). The heading counts the whole list (it said 0 above 12 names on an ended event); the people
+  seen in the last five minutes are given as a separate "here now" figure while the evening is live. "Withdraw access"
+  is a quiet button; it still asks to confirm.
+- **A draft says its link does not work yet** (#712). The "To join the evening" card shows "This link and QR code will
+  only work once the evening is open to guests", or the scheduled date, on screen and not in print.
+- **The home of an ended evening leads with the memories** (#719). Its tiles are the album, the best-of, the photo book
+  and sharing; the join card becomes one sentence with a link to "QR code and link"; photos still waiting get a warning
+  that they will not be in the album, with a link to moderation; and the guided tour skips the QR step.
+- **The event menu is reachable** (#716, #692). On a laptop-height window the full menu scrolls with the page, so
+  "Settings" and the last group are no longer cut off inside it. When the menu is folded to its glyphs, resting the
+  mouse on one shows its name beside it after 250 ms (at once from the keyboard), repeating the badge's sentence.
+- **The invitations workshop** (#714). An invitation that is not switched on says so once, "Switch off" is a quiet
+  button, the invitation address starts at its beginning when focused, and the workspace is tall enough not to cut a
+  drawer.
+- **One name per thing in the console, in seven languages** (#721). Rehearsal is "Test my event" everywhere, the print
+  kit is "Cards and poster", the album pages are named by action ("Album to download", "Share the album"), the list of
+  photo ideas is "Photo missions" and the timed one "Timed challenge" (the guests and the wall still say "Photo
+  challenge"). The settings hint reads "Date and time, who sees the photos, screen".
+- **The wall remote** (#723). After a pause the hint says how to start again: "Tap the button to start the wall again.
+  Announcements still show."
+- **The wall's owner is told the keys** (#697, #707). For 8 seconds after the wall opens, once per tab, a line reads "F
+  full screen, R settings, ? help". The control bar stands above the caption row, so at 1366 x 768 it no longer covers
+  the caption or hides the name.
+- **A moderator on an organiser's page is told so** (#718). By its address they got "this page does not exist"; they now
+  read "This page is for the party’s organiser only." On a box without push keys, the host's console no longer logs a
+  404 on every page of the replies; see the behaviour changes.
+
+### Operators
+
+- **An "Activation" card** (#684). At the top of the operator console's front page, with a period of "Last 30 days",
+  "Last 90 days" or "All time": accounts created and how many created an event, events created and how many received a
+  first photograph from a guest, reached the finished threshold, or had their album shared or exported. Counts from
+  tables the product already writes; no analytics tool, no cookie, no new data. `GET /api/site/activation`.
+- **A "Diagnostic" card** (#687). Under it, `GET /api/site/diagnostic` says for ffmpeg, voice messages, HTTPS, the
+  public address, the microphone on guest pages, push, e-mail and the Telegram bot whether it works ("OK"), is missing
+  ("Missing") or switched off ("Off"), with a sentence on what breaks and what to set. States only: no host, address,
+  key or token is shown, nothing is probed per request.
+- **"Delete for good" a client** (#667). On a client's page, a new card deletes the client at once with every event,
+  photograph, video, guestbook, book and archive file it holds, the signup request that opened it, and the
+  accounts that were only this client's (an operator, an account of another client or one that holds something
+  elsewhere is kept). It needs the operator's step-up confirmation, the client's name typed in the dialog, and can send the
+  host one mail ("Tell the host", ticked by default). An event under a purge hold refuses the whole act.
+- **The hosts' feedback page** (#671). With `HOST_FEEDBACK=on`, "Hosts’ feedback" lists what was written and lets the
+  operator mark a published one; `FEEDBACK_NOTIFY_EMAIL` sends a mail when one arrives or a published one is taken back.
+- **`SIGNUP_DISK_HEADROOM_CLIENTS`** (#663). The 4 of the disk guard that 3.21.2 fixed is now a setting (1 to 1000).
+- **Secrets are generated with `openssl rand -base64 48`** (#678), so a Docker host needs no Node. `compose.yaml` and
+  `.env.example` say so; the docs `README.md`, `docs/INSTALL.md` and `docs/FEATURES.md` follow, and `docs/FEATURES.md`
+  now describes the wall remote, "Remove from screen", the preparation list, host feedback, scheduled announcements, the
+  timed challenge, the host's brand and the operator's deletion.
+- **Session cookie only on `/api`** (#679). `es_session` is no longer set on the app's files and pages, only on `/api`:
+  a late asset request could put an old session id back during a sign-in and cause a spurious sign-out. It also saves a
+  session read and write per asset.
+- **A "Last photo" column in the clients table** (#691). When the newest photograph still in a client's albums arrived,
+  or "None". Rehearsal photos are not counted; a clip counts once transcoded. `usage.lastPhotoAt` in
+  `GET /api/site/clients`, still content-free.
+- **The Clients page starts with the clients** (#710). "New client", then the list, then the "Activation" and
+  "Diagnostic" cards, instead of the cards, whose optional checks show "Missing", above the list.
+- **The access log says why a request was refused** (#729). A refusal's error code (the one the client already gets in
+  the body, never its details) is added to its access line, so a `POST /api/events 400` can be explained from the log.
+  Responses are unchanged; `docs/SECURITY.md` and `docs/ARCHITECTURE.md` say so.
+
+### Dependencies and security
+
+- **Brand uploads have a slot and a deadline** (#681). `PUT /events/:slug/logo` and `PUT /events/:slug/venue-photo` kept
+  up to `MAX_UPLOAD_BYTES` in memory with no body deadline and no concurrency limit, so slow uploads could hold the box's
+  memory. They now share a pool of 4 uploads box-wide and 2 per event, separate from the guests' pool, and obey
+  `UPLOAD_BODY_TIMEOUT_SECONDS`: `429 upload.busy` with `Retry-After: 2`, or `408 upload.timedOut`, translated in the
+  seven languages.
+- **Guest identities are capped and their creation is limited** (#683). Anyone with a join code could create unlimited
+  guests through `POST /api/join`, each one making every wall re-read its playlist. `MAX_GUESTS_PER_EVENT` caps them, an
+  address may create at most 500 an hour per event (`429 rate.limited`), and `guest.joined` no longer reaches the public
+  wall stream, only the host's console. Revoking a flood frees the seats, and `docs/OPERATING.md` says how a host
+  recovers.
+- Dependencies: the production group (#633), the development group (#634) including vite 8.4.0 (#636) and
+  `@testing-library/jest-dom` 8.0.0 (#635), and the GitHub Actions group (#637). `sharp` 0.35.6 is named as the installed
+  version in `docs/SECURITY.md`.
+- **Invitation mails leave out an event name that looks like a link or a phone number** (#677). The mail that invites
+  someone to moderate or to a space prints the name the inviter typed, from the box's own sender. With open signup, a
+  name like "Payment refused: call 01 23 45 67 89" would have been delivered to any address. A name holding a scheme,
+  `www.`, an `@`, a dot between letters or nine digits or more is now replaced by "an event" or "a space" in the
+  sentence, in the seven languages; the link still opens the right event. Two false positives are accepted: `St.Louis`
+  and three years in a row.
+- **Failed Telegram binds are limited** (#680). The command that binds a Telegram group to an event let anyone guess
+  join codes with no limit, and its reply gave the guess away. Failed binds are now counted in memory, at 5 an hour per
+  sender, 5 per conversation and 1000 for the whole bot; past a budget the reply is the one for an unknown code, in no
+  language, with no lookup. A flood from about 200 accounts could therefore delay every host's bind for up to an hour;
+  the log shows it (`channel.bindThrottled`, never with the code).
+
+### Under the hood
+
+- Documentation: ADRs 0023 (wall remote), 0024 (the carton) and 0025 (hosts' feedback), a refreshed roadmap (#673) and
+  README screenshots (#662).
+- Flaky end-to-end tests were diagnosed and fixed (#675, #679, #688), with a new offline-language journey (#688), a challenge's countdown re-reads the clock when it starts
+  (#676), and a slow translation test was sped up (#655).
+- The hosted instance's settings are now under test: the host journeys run with them
+  (`tests/e2e/fixtures/hostedProfile.ts`), after a signup on 06/12 got nine `400` on `POST /api/events` from the
+  "Address" field that `ALLOW_CUSTOM_SLUGS=false` refuses, which no test exercised (#729).
+- The repository shows a Ko-fi sponsor button (`.github/FUNDING.yml`) (#690).
+
+### Behaviour changes to check before upgrading
+
+- **Four migrations**: 046 (`event_wall_remote`, and `event_announcements.ended_at`), 047
+  (`event_preparation.invitations_declined_at`), 048 (the language `CHECK` of `guest_invites` and `signup_requests`
+  widened to `nl` and `pt`, those two tables rebuilt with every row copied, and a `clients.mail_locale` column filled from
+  `locale`) and 049 (the tables `host_feedback`, `host_feedback_asks` and `host_feedback_mailed`). Nothing existing is
+  lost. Back up before upgrading, as for any release.
+- **Five new settings, none required.** `SIGNUP_DISK_HEADROOM_CLIENTS` defaults to 4 (the 3.21.2 rule) and
+  `MAX_GUESTS_PER_EVENT` to 10000. `HOST_FEEDBACK` is `off` unless set; `on` requires `SITE_ADMIN=on` and
+  `HOST_FEEDBACK_SITE`, or the boot is refused. `FEEDBACK_NOTIFY_EMAIL` is optional and needs `SMTP_URL` and `MAIL_FROM`.
+- **A new device can be refused** with `409 event.guestsFull` above `MAX_GUESTS_PER_EVENT` guests, and one address is
+  limited to 500 new guests an hour per event.
+- **`es_session` is only set under `/api`.** A reverse proxy rule or a monitoring check that read that cookie on `/` or
+  on a static file will no longer see it.
+- **Brand uploads can answer `429` or `408`** where they used to wait without limit.
+- **`POST /api/join` answers `404 event.notOpenYet` for the code of a draft.** It used to answer `event.notFound`, the
+  same as for any unknown code. It now tells a guest holding a draft's code that the event is not open yet, and gives
+  the opening time (`details.opensAt`) when the host scheduled one; no name, no slug, no cookie. An unknown, closed or
+  archived code, a taken-down draft, a suspended client and a revoked device still get the identical `event.notFound`.
+  The cost is accepted on purpose: whoever holds or guesses a draft's code learns that it exists (codes are 32^6 values
+  behind the per-address join limit). A script or a monitor that expects `event.notFound` there must accept the new
+  code ([docs/API.md](docs/API.md)) (#722).
+- **`GET /api/push/key` answers `200 { "publicKey": null }` when push is off**, instead of `404 push.disabled`, so a box
+  without VAPID keys no longer fills the browser console. It still answers `401` without a session (#718).
+- **Guests will notice three small changes**: "Not your event?" asks to confirm (#724), the people counter of a
+  household link starts at the household's places, so a guest who taps "I’m coming" and "Send" without looking reports
+  them all (#727), and the guest's privacy notice is folded, with the acknowledgement still required (#694).
+- Details in [docs/UPGRADING.md](docs/UPGRADING.md#upgrading-to-322).
+
 ## [3.21.2] - 2026-12-04
 
 Cut from the tag `v3.21.1`, not from `main`: it carries one fix and nothing else merged since (#664). This is a patch
