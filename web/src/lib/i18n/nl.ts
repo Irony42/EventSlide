@@ -834,7 +834,7 @@ export const nl: UiText = {
     newEvent: 'Nieuw evenement',
     eventName: 'Naam van het evenement',
     eventNameHint: 'Zichtbaar voor je gasten, bijvoorbeeld “Camille & Sacha”.',
-    slug: 'Adres',
+    slug: 'Einde van de link',
     joinCode: 'Feestcode',
     rotateJoinCode: 'Code wijzigen',
     rotateJoinCodeHint:
@@ -1164,10 +1164,15 @@ export const nl: UiText = {
     eventsEmpty: 'Nog geen evenementen.',
     create: 'Evenement aanmaken',
     slugHint: 'Optioneel. Laat leeg om het uit de naam af te leiden.',
-    slugPreviewLabel: 'Adres voor je gasten',
-    slugPreviewEmpty: 'Voer een naam in om het adres te zien.',
+    slugPreviewLabel: 'Link van het feest',
+    slugPreviewEmpty: 'Voer een naam in om de link te zien.',
+    startsAtLabel: 'Datum van het feest',
+    startsAtHint:
+      'Optioneel. Je gasten zien haar op de pagina van het feest. De automatische opening stel je daarna in bij de instellingen.',
+    templateModerationManual: 'Foto’s goedgekeurd vóór het scherm',
+    templateModerationAuto: 'Foto’s direct op het scherm',
     slugRandomSuffixNote:
-      'Zes willekeurig gekozen tekens sluiten het adres af, zodat het niet te raden is.',
+      'Zes willekeurig gekozen tekens sluiten de link af, zodat hij niet te raden is.',
     joinLink: 'Link voor je gasten',
     printQr: 'QR-code printen',
     qrScanPrompt: 'Scan om je foto’s te versturen.',
