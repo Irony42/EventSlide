@@ -1266,7 +1266,7 @@ export const it: UiText = {
     errorHint: 'Nuovo tentativo in corso. Controlli la rete della sala se lo schermo resta vuoto.',
     notServedTitle: 'Questo schermo non è disponibile',
     notServedHint:
-      'L’indirizzo potrebbe essere sbagliato, oppure la serata è archiviata. Se apre solo più tardi, questo schermo si accenderà da solo.',
+      'L’indirizzo potrebbe essere sbagliato, oppure la serata è archiviata. Se la serata apre solo più tardi, questo schermo si accenderà da solo.',
     dismissJoinCard: 'Nascondi il promemoria del codice',
     shortcuts: 'Scorciatoie da tastiera',
     shortcutsHint:
@@ -1729,7 +1729,7 @@ export const it: UiText = {
     startsAtLabel: 'Data dell’evento',
     startsAtHint:
       'Facoltativo. I suoi invitati la vedono sulla pagina dell’evento. L’apertura automatica si imposta poi nelle impostazioni.',
-    templateModerationManual: 'Foto approvate prima dello schermo',
+    templateModerationManual: 'Foto approvate prima di andare sullo schermo',
     templateModerationAuto: 'Foto direttamente sullo schermo',
     slugRandomSuffixNote:
       'Sei caratteri casuali chiudono il link, perché nessuno possa indovinarlo.',

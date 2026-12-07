@@ -1770,7 +1770,7 @@ export const de: UiText = {
     startsAtLabel: 'Datum der Veranstaltung',
     startsAtHint:
       'Optional. Ihre Gäste sehen es auf der Seite der Veranstaltung. Die automatische Öffnung stellen Sie danach in den Einstellungen ein.',
-    templateModerationManual: 'Fotos vor dem Bildschirm freigegeben',
+    templateModerationManual: 'Fotos erst nach Freigabe auf dem Bildschirm',
     templateModerationAuto: 'Fotos direkt auf dem Bildschirm',
     slugRandomSuffixNote:
       'Sechs zufällige Zeichen beenden den Link, damit niemand ihn erraten kann.',
@@ -2049,7 +2049,7 @@ export const de: UiText = {
     accessEndedLink: 'QR-Code und Link ansehen',
     afterPendingNotice:
       'Einige Fotos warten auf Ihre Freigabe. Solange Sie sie nicht freigeben, landen sie nicht im Album.',
-    afterPendingAction: 'Fotos prüfen',
+    afterPendingAction: 'Fotos moderieren',
     nowArchivedEyebrow: 'Veranstaltung archiviert',
     nowArchivedTitle: 'Das Album bleibt Ihnen',
     moderationWaiting: (count: number) =>
@@ -4847,7 +4847,7 @@ export const de: UiText = {
     newTab: 'öffnet einen neuen Tab',
     notHere: 'Diese Seite gibt es für diese Feier nicht.',
     /** A page only the organiser has, reached by a moderator at its address: a matter of right, not of existence. */
-    ownerOnly: 'Diese Seite ist nur für die Organisatoren der Feier.',
+    ownerOnly: 'Diese Seite ist nur für die Veranstalter der Feier.',
     backHome: 'Zurück zur Startseite der Feier',
     albumTitle: 'Das Album',
     albumIntro: 'Alle veröffentlichten Fotos und Videos in einer ZIP-Datei.',

@@ -618,7 +618,7 @@ export const pt: UiText = {
     nothingToUndo: 'Nada para desfazer.',
     /** Z after refusing a photo that was waiting: nothing takes that back, so say where it went. */
     refusalNotUndoable:
-      'Uma recusa não pode ser desfeita. A foto está em Recusadas, onde pode ser publicada.',
+      'Uma recusa não pode ser desfeita. A foto está em Recusadas, onde você pode publicá-la.',
     undoPublish: 'Retirar',
     seeRejected: 'Ver em Recusadas',
     republish: 'Pôr de volta no telão',
@@ -1191,7 +1191,7 @@ export const pt: UiText = {
     templateModerationManual: 'Fotos aprovadas antes do telão',
     templateModerationAuto: 'Fotos direto no telão',
     slugRandomSuffixNote:
-      'Seis caracteres sorteados terminam o link, para que ele não possa ser adivinhado.',
+      'O link termina com seis caracteres aleatórios, para que ninguém consiga adivinhá-lo.',
     joinLink: 'Link para seus convidados',
     printQr: 'Imprimir o QR code',
     qrScanPrompt: 'Escaneie para enviar suas fotos.',
@@ -1428,8 +1428,8 @@ export const pt: UiText = {
     endHint: 'Os convidados não poderão mais enviar fotos. Você poderá reabrir a festa depois.',
     endHintPending: (count: number) =>
       t.count(count, {
-        one: 'Ainda há 1 foto à espera da sua aprovação.',
-        other: `Ainda há ${t.number(count)} fotos à espera da sua aprovação.`,
+        one: 'Ainda há 1 foto aguardando a sua aprovação.',
+        other: `Ainda há ${t.number(count)} fotos aguardando a sua aprovação.`,
       }),
     noticeReopened: 'Festa reaberta: os convidados podem enviar de novo.',
     noticeArchived: 'Festa arquivada. O álbum continua disponível para download.',
@@ -1457,10 +1457,10 @@ export const pt: UiText = {
     nowLiveTitle: 'A festa está rolando',
     nowClosedEyebrow: 'Festa encerrada',
     nowClosedTitle: 'Hora das lembranças',
-    accessEndedHint: 'A festa terminou: o link e o código QR já não permitem enviar fotos.',
-    accessEndedLink: 'Ver o código QR e o link',
+    accessEndedHint: 'A festa terminou: o link e o QR code não permitem mais enviar fotos.',
+    accessEndedLink: 'Ver o QR code e o link',
     afterPendingNotice:
-      'Há fotos à espera da sua aprovação. Enquanto não as aprovar, não estarão no álbum.',
+      'Há fotos aguardando a sua aprovação. Enquanto você não as aprovar, elas não estarão no álbum.',
     afterPendingAction: 'Moderar as fotos',
     nowArchivedEyebrow: 'Evento arquivado',
     nowArchivedTitle: 'O álbum continua com você',
@@ -1472,9 +1472,9 @@ export const pt: UiText = {
     shareHint: 'Um link para quem não estava lá',
     accessTitle: 'Para entrar na festa',
     qrDraftNotice:
-      'Este link e este código QR só vão funcionar quando a festa estiver aberta aos convidados.',
+      'Este link e este QR code só vão funcionar quando a festa estiver aberta aos convidados.',
     qrDraftNoticeOn: (dateTime: string) =>
-      `Este link e este código QR só vão funcionar quando a festa abrir aos convidados, prevista para ${dateTime}.`,
+      `Este link e este QR code só vão funcionar quando a festa abrir aos convidados, prevista para ${dateTime}.`,
     copyJoinLink: 'Copiar o link',
     joinLinkCopied: 'Link copiado.',
     joinLinkCopyFailed: 'Não foi possível copiar o link: selecione-o manualmente.',
