@@ -1,4 +1,5 @@
 import { expect, test } from '../fixtures/app'
+import { openNoticeDetail } from '../fixtures/guest'
 import { de } from '../../../web/src/lib/i18n/de'
 import { it as italian } from '../../../web/src/lib/i18n/it'
 
@@ -52,6 +53,7 @@ test.describe('a guest whose phone is in German', () => {
     // The privacy notice, in German too (roadmap 5.1): the one screen a guest is asked to
     // read before a photo is the one screen that must not fall back to French.
     const notice = page.getByRole('region', { name: de.upload.noticeTitle })
+    await openNoticeDetail(page)
     await expect(notice.getByText(de.upload.noticePublication.afterReview)).toBeVisible()
     await notice.getByRole('button', { name: de.upload.noticeAcknowledge }).click()
 

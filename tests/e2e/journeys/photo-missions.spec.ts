@@ -1,5 +1,5 @@
 import { enterJoinName, expect, signInAsHost, test, wallUrl } from '../fixtures/app'
-import { passPrivacyNotice } from '../fixtures/guest'
+import { chooseMission, passPrivacyNotice } from '../fixtures/guest'
 import { aPhoto } from '../fixtures/media'
 
 /**
@@ -50,7 +50,7 @@ const joinAndSendForMission = async (
   // The prompt is the button's accessible name: the row carries its own state inside it
   // ("Fait") rather than behind an `aria-label` that would hide it, so Playwright's
   // substring match is what finds it.
-  await guest.getByRole('button', { name: prompt }).click()
+  await chooseMission(guest, prompt)
   await guest
     .getByTestId('photo-input')
     .setInputFiles(await aPhoto(`mission-${displayName}`, 1200, 900))
@@ -129,6 +129,7 @@ test('a photograph the host refuses does not answer its mission', async ({ app, 
   // the guest's own checklist becomes the surface that can answer this. It reads the same
   // derivation the wall does.
   await guest.reload()
+  await guest.locator('details > summary', { hasText: 'Missions' }).click()
   const checklist = guest.getByRole('button', { name: 'la première danse' })
   await expect(checklist).toBeVisible()
   await expect(checklist).not.toContainText('Fait')
@@ -188,9 +189,9 @@ test('each photograph is filed under the mission selected when it was picked', a
   await guest.waitForURL(/\/e\/[^/]+\/upload/)
   await passPrivacyNotice(guest)
 
-  await guest.getByRole('button', { name: 'un selfie avec les mariés' }).click()
+  await chooseMission(guest, 'un selfie avec les mariés')
   await guest.getByTestId('photo-input').setInputFiles(await aPhoto('mission-a', 1200, 900))
-  await guest.getByRole('button', { name: 'la piste de danse' }).click()
+  await chooseMission(guest, 'la piste de danse')
   await guest.getByTestId('photo-input').setInputFiles(await aPhoto('mission-b', 900, 1200))
   await guest.getByRole('button', { name: /Envoyer/i }).click()
   await expect(guest.getByTestId('upload-item-0')).toHaveAttribute('data-state', 'done')

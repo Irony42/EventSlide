@@ -78,6 +78,7 @@ export function EventDestinationTile({
           </RouteTile>
         )
       }
+      // A moderator of a draft: nothing is served yet, the hint says the screen starts with the opening.
       return (
         <RouteTile
           size={size}
