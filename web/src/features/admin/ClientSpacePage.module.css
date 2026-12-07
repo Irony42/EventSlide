@@ -26,6 +26,12 @@
   font-size: var(--text-sm);
 }
 
+/* "Nouvel évènement": the one thing a client does here, a button like the events list's. */
+.newEvent {
+  composes: button primary md from '../../design-system/components/Button.module.css';
+  text-decoration: none;
+}
+
 .client {
   display: flex;
   flex-direction: column;
