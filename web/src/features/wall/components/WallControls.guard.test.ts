@@ -27,5 +27,9 @@ it('keeps clear of the start side the invitation card reserves', () => {
  * plus a lift, never the inset alone.
  */
 it('stands above the bottom caption row, not on it', () => {
-  expect(bar).toMatch(/inset-block-end:\s*calc\(var\(--wall-safe\)\s*\+/)
+  // The lift is the sum of these four steps (9.75rem), the room three caption rows need: a smaller
+  // sum puts the bar back on the name at 1366x768.
+  expect(bar).toMatch(
+    /inset-block-end:\s*calc\(\s*var\(--wall-safe\)\s*\+\s*var\(--space-10\)\s*\+\s*var\(--space-8\)\s*\+\s*var\(--space-6\)/,
+  )
 })
