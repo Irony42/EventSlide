@@ -81,6 +81,41 @@ describe('ReactionBar', () => {
     pressed('wow')
   })
 
+  it('takes one off the number when this phone withdraws its own reaction (H3)', async () => {
+    const api = bar({
+      reactions: vi.fn(async () => ({
+        counts: { love: 3, laugh: 0, wow: 0, cheers: 0, clap: 0 },
+        mine: ['love'] as const,
+      })),
+      withdrawReaction: vi.fn(async () => undefined as never),
+    })
+    renderBar(api)
+    await ready()
+
+    await userEvent.click(buttonFor('love'))
+
+    await waitFor(() => expect(buttonFor('love')).toHaveAccessibleDescription('2'))
+  })
+
+  it('puts the number back when the server refuses the tap (H3)', async () => {
+    const api = bar({
+      reactions: vi.fn(async () => ({
+        counts: { love: 0, laugh: 4, wow: 0, cheers: 0, clap: 0 },
+        mine: [] as const,
+      })),
+      react: vi.fn(async () => {
+        throw new ApiError(403, 'event.reactionsDisabled')
+      }),
+    })
+    renderBar(api)
+    await ready()
+
+    await userEvent.click(buttonFor('laugh'))
+
+    await screen.findByRole('alert')
+    expect(buttonFor('laugh')).toHaveAccessibleDescription('4')
+  })
+
   it('shows which reactions this phone already sent', async () => {
     renderBar(bar({ reactions: vi.fn(async () => holding('love', 'cheers')) }))
 

@@ -124,7 +124,7 @@ describe('GuestFeedPage', () => {
     renderFeed(withWall([photo('a', { caption: 'Le gâteau !' }), photo('b', { caption: null })]))
 
     expect(await screen.findByText('Le gâteau !')).toBeVisible()
-    expect(screen.queryByText('Photo b')).toBeNull()
+    expect(document.querySelectorAll('li p[class*="caption"]')).toHaveLength(1)
   })
 
   it('does not offer to send photographs once the host ended the evening (H3)', async () => {

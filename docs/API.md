@@ -2744,8 +2744,8 @@ reaction buttons under every one that is **not the guest's own**. Whether the bu
 is the `reactionsEnabled` the wall says _now_, not what the join said; which photographs are
 the guest's own comes from `GET …/photos/mine` (§3), and only decides what is drawn, because
 this route refuses it anyway (`403 reaction.ownPhoto`). Per photograph the phone reads the
-row once with the `GET` — for `mine`, which buttons to show pressed; the screen shows no
-counts — and then:
+row once with the `GET` — `mine` says which buttons to show pressed, `counts` the number shown
+beside each face (the phone's own taps are laid over it until a re-read) — and then:
 
 - **sends or withdraws before the server has answered**, so the button moves under the
   thumb; a refusal (`403 event.reactionsDisabled`, `403 reaction.ownPhoto`,
