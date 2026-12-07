@@ -229,9 +229,9 @@ export function GalleryPage() {
         {until === null ? null : (
           <p className={styles['quiet']}>{t.gallery.availableUntil(until)}</p>
         )}
-        <p className={styles['quiet']}>{t.gallery.privacyNote}</p>
-        {/* Spec 23: the look is for the screen. What a guest downloads is the photograph as it was sent. */}
-        {film ? <p className={styles['quiet']}>{t.reveal.galleryOriginal}</p> : null}
+        {/* Spec 23: the look is for the screen. What a guest downloads is the photograph as it was sent:
+            one sentence, the film evening's own saying it without the look as well. */}
+        <p className={styles['quiet']}>{film ? t.reveal.galleryOriginal : t.gallery.privacyNote}</p>
       </header>
 
       {items.length === 0 && held ? (

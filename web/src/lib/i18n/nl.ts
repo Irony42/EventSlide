@@ -3424,7 +3424,8 @@ export const nl: UiText = {
     feedHint: 'Ze verschijnen hier bij de onthulling. Je eigen foto’s blijven in je lijst staan.',
     galleryHeld: (when: string) => `De foto’s worden onthuld op ${when}.`,
     galleryHeldSoon: 'De foto’s worden straks onthuld.',
-    galleryOriginal: 'De download geeft het origineel, zonder filmeffect.',
+    galleryOriginal:
+      'De foto’s worden in volledige resolutie gedownload, zonder filmeffect en zonder locatiegegevens.',
   },
   channels: {
     settingsSection: 'Berichtenapps',
