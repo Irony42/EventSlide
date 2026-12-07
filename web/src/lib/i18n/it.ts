@@ -1285,6 +1285,12 @@ export const it: UiText = {
       pauseTip: 'Pausa (Spazio)',
       resumeTip: 'Riprendi (Spazio)',
       fullscreenTip: 'Schermo intero (F)',
+      /* UX pass 07/12, G6: the few seconds' hint the owner sees when the wall opens. */
+      ownerHintFullscreen: 'schermo intero',
+      ownerHintSettings: 'impostazioni',
+      ownerHintHelp: 'aiuto',
+      /* A key and what it does, as the hint writes each pair (the key itself is never translated). */
+      ownerHintKey: (key: string, label: string) => `${key} ${label}`,
       /* Spec 17: the drawer's section row and the current value under each section's title. */
       sectionJump: 'Vai alla sezione',
       summaryNone: 'Nessuno',

@@ -739,6 +739,12 @@ export const pt: UiText = {
       pauseTip: 'Pausar (Espaço)',
       resumeTip: 'Retomar (Espaço)',
       fullscreenTip: 'Tela cheia (F)',
+      /* UX pass 07/12, G6: the few seconds' hint the owner sees when the wall opens. */
+      ownerHintFullscreen: 'tela cheia',
+      ownerHintSettings: 'configurações',
+      ownerHintHelp: 'ajuda',
+      /* A key and what it does, as the hint writes each pair (the key itself is never translated). */
+      ownerHintKey: (key: string, label: string) => `${key} ${label}`,
       sectionJump: 'Ir para a seção',
       summaryNone: 'Nenhum',
       summaryHidden: 'Oculto',
