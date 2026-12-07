@@ -44,3 +44,8 @@
   composes: button secondary md from '../../design-system/components/Button.module.css';
   text-decoration: none;
 }
+
+.dateLink[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

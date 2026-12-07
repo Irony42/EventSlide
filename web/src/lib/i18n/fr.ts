@@ -1499,7 +1499,7 @@ export const fr = {
       custom: 'Sur mesure',
     } satisfies Record<ThemeAmbiance, string>,
 
-    /* ---- The screen that follows the creation of an event: the logo is asked for early. ---- */
+    /* ---- The screen that follows the creation of an event: the date, then the logo, are asked for early. ---- */
     welcome: {
       title: (name: string) => `«\u00a0${name}\u00a0» est créé`,
       lead: 'Rien n’est obligatoire : vous pourrez tout compléter depuis la page de la soirée.',

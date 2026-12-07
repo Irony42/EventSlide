@@ -164,6 +164,25 @@ describe('WelcomePage', () => {
     expect(await screen.findByRole('button', { name: fr.admin.welcome.continue })).toBeEnabled()
   })
 
+  it('holds the date link while the logo is on its way, like the way out', async () => {
+    const upload = deferred<EventDto>()
+    renderPage(apiFor(aDraft(), { putEventLogo: vi.fn(() => upload.promise) }))
+
+    await userEvent.upload(
+      await screen.findByTestId('logo-input'),
+      new File(['pixels'], 'logo.png', { type: 'image/png' }),
+    )
+    await flushPromises()
+
+    expect(screen.getByRole('link', { name: fr.admin.welcome.dateLink })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+    await userEvent.click(screen.getByRole('link', { name: fr.admin.welcome.dateLink }))
+    expect(screen.queryByText(EVENT_PAGE)).toBeNull()
+    expect(screen.getByRole('heading', { level: 1 })).toBeVisible()
+  })
+
   it('says the event could not be read and lets the host retry', async () => {
     const getEvent = vi
       .fn<Api['getEvent']>()

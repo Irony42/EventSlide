@@ -68,7 +68,16 @@ export function WelcomePage() {
             {copy.dateTitle}
           </h2>
           <p className={styles['dateHint']}>{copy.dateHint}</p>
-          <Link className={styles['dateLink']} to={`${home}/settings#schedule`} replace>
+          <Link
+            className={styles['dateLink']}
+            to={`${home}/settings#schedule`}
+            replace
+            aria-disabled={uploading}
+            // Held like the button below while the logo is on its way: leaving now would drop the upload.
+            onClick={(event) => {
+              if (uploading) event.preventDefault()
+            }}
+          >
             {copy.dateLink}
           </Link>
         </section>
