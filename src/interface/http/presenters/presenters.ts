@@ -580,6 +580,7 @@ export const toEventSummaryDto = (summary: HostEventSummary): EventSummaryDto =>
   usedBytes: summary.usedBytes,
   createdAt: iso(summary.createdAt),
   ...startsAtField(summary.startsAt),
+  ...(summary.scheduledOpenAt === null ? {} : { scheduledOpenAt: iso(summary.scheduledOpenAt) }),
   // A card paints no photograph: the ground is always the ambiance's own.
   theme: { ...toThemeFieldsDto(summary.theme), groundUrl: null },
   role: summary.role,

@@ -78,6 +78,14 @@ export const isRetractableKey = (value: unknown): value is RetractableKey =>
 export interface PreparationFacts {
   readonly status: EventStatus
   readonly startsAt: Date | null
+  /**
+   * When the doors open by themselves (Réglages › Horaires), or `null`. The create form never asks
+   * for `startsAt` and no route edits it, so this is the date a host actually gives; it ticks the
+   * schedule line without ever driving the lifecycle (`Event.scheduledOpenAt`).
+   */
+  readonly scheduledOpenAt: Date | null
+  /** The start the host typed on the invitation, or `null`: also a date of the evening. */
+  readonly invitationStartsAt: Date | null
   readonly now: Date
   readonly moderation: ModerationMode
   readonly theme: EventThemeProps
@@ -184,10 +192,18 @@ const advisedFromOf = (group: PreparationGroupKey, startsAt: Date | null): Date 
   return new Date(startsAt.getTime() - days * DAY_MS)
 }
 
+/**
+ * The date the host gave for the evening, whichever way they gave it: the printed start, else the
+ * start of the invitation, else the automatic opening. `null` while they gave none.
+ */
+const eveningStartOf = (facts: PreparationFacts): Date | null =>
+  facts.startsAt ?? facts.invitationStartsAt ?? facts.scheduledOpenAt
+
 /** The checklist at one instant, in the order the host does things. */
 export const preparationView = (facts: PreparationFacts): PreparationView => {
+  const eveningStart = eveningStartOf(facts)
   const items: PreparationItem[] = [
-    doneWhen('schedule', facts.startsAt !== null, null),
+    doneWhen('schedule', eveningStart !== null, null),
     doneWhen(
       'appearance',
       facts.appearanceAckAt !== null || appearanceDiffersFromDefault(facts.theme, facts.hasLogo),
@@ -226,10 +242,10 @@ export const preparationView = (facts: PreparationFacts): PreparationView => {
   const required = items.filter((item) => !item.optional && item.state !== 'hidden')
   const doneCount = required.filter((item) => item.state === 'done').length
   const allDone = doneCount === required.length
-  const started = facts.startsAt !== null && facts.startsAt.getTime() <= facts.now.getTime()
+  const started = eveningStart !== null && eveningStart.getTime() <= facts.now.getTime()
 
   const groups = PREPARATION_GROUPS.map((key): PreparationGroup => {
-    const advisedFrom = advisedFromOf(key, facts.startsAt)
+    const advisedFrom = advisedFromOf(key, eveningStart)
     const reached = key === 'essentials' || (advisedFrom !== null && facts.now >= advisedFrom)
     const openRequired = required.some((item) => item.group === key && item.state === 'todo')
     return { key, advisedFrom, advisedNow: reached && openRequired }

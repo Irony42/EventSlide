@@ -190,9 +190,9 @@ export function DashboardPage() {
                   >
                     <div className={styles['identity']}>
                       <Medallion size="sm" initials={initialsOf(event.name)} />
-                      {startOf(event.startsAt, locale) === null ? null : (
+                      {startOf(event.startsAt ?? event.scheduledOpenAt, locale) === null ? null : (
                         <Eyebrow id={`event-day-${event.id}`}>
-                          {startOf(event.startsAt, locale)}
+                          {startOf(event.startsAt ?? event.scheduledOpenAt, locale)}
                         </Eyebrow>
                       )}
                       {/* The card itself is never clickable — 1.0's tile was a `div role="button"` with a

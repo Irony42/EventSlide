@@ -969,6 +969,28 @@ describe('the host event routes', () => {
       const response = await agent.get('/api/events')
 
       expect(response.body.items[0]).not.toHaveProperty('startsAt')
+      expect(response.body.items[0]).not.toHaveProperty('scheduledOpenAt')
+    })
+
+    // Revue UX 07/12, G3: the create form never sends a start, the schedule is what a host sets.
+    it('gives the automatic opening of a card, the date a host actually set', async () => {
+      world.events.seed(
+        anEvent({
+          id: WEDDING,
+          ownerId: OWNER,
+          slug: SLUG,
+          name: 'Camille & Sacha',
+          joinCode: 'H7K2QM',
+          status: 'draft',
+          scheduledOpenAt: new Date('2026-12-21T16:00:00.000Z'),
+        }),
+      )
+      const agent = await signedIn(world, 'owner')
+
+      const response = await agent.get('/api/events')
+
+      expect(response.body.items[0]).toMatchObject({ scheduledOpenAt: '2026-12-21T16:00:00.000Z' })
+      expect(response.body.items[0]).not.toHaveProperty('startsAt')
     })
 
     it('gives each event its start and its look, so a card can wear its own ambiance (spec 42)', async () => {

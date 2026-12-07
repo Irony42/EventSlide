@@ -34,6 +34,12 @@ export interface EventSummary extends EventCounts {
   /** The printed start of the party (`events.starts_at`), or `null` when the host gave none. */
   readonly startsAt: Date | null
   /**
+   * When the doors open by themselves (`events.scheduled_open_at`), or `null`. The date a host
+   * gives in practice, since the create form never sends `startsAt`: the card dates itself with it
+   * when there is no printed start (revue UX 07/12, G3).
+   */
+  readonly scheduledOpenAt: Date | null
+  /**
    * The event's look (spec 42), so the dashboard can show each card in its own ambiance. Only the
    * theme: a row is not the whole settings, and nothing else of them travels with it.
    */
