@@ -1615,11 +1615,18 @@ describe('the reveal band, at the hour and at the closing (spec 23)', () => {
 
   it('asks before ending an ordinary evening too, and ends it on the answer', async () => {
     const setEventStatus = vi.fn(async () => anEventDto({ status: 'closed' }))
-    renderPage(fakeApi({ setEventStatus }))
+    renderPage(
+      fakeApi({
+        getEvent: vi.fn(async () => anEventDto({ status: 'live', pendingCount: 2 })),
+        setEventStatus,
+      }),
+    )
 
     await userEvent.click(await screen.findByRole('button', { name: fr.admin.closeEvent }))
     expect(setEventStatus).not.toHaveBeenCalled()
-    expect(await screen.findByRole('dialog')).toHaveAccessibleDescription(fr.admin.endHint)
+    expect(await screen.findByRole('dialog')).toHaveAccessibleDescription(
+      `${fr.admin.endHint} ${fr.admin.endHintPending(2)}`,
+    )
     await userEvent.click(inDialog(fr.admin.closeEvent))
 
     expect(setEventStatus).toHaveBeenCalledWith('camille-et-sacha', 'closed')

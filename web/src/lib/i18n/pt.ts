@@ -1366,7 +1366,7 @@ export const pt: UiText = {
     endHintPending: (count: number) =>
       t.count(count, {
         one: 'Ainda há 1 foto à espera da sua aprovação.',
-        other: `Ainda há ${t.number(count)} fotos ainda à espera da sua aprovação.`,
+        other: `Ainda há ${t.number(count)} fotos à espera da sua aprovação.`,
       }),
     noticeReopened: 'Festa reaberta: os convidados podem enviar de novo.',
     noticeArchived: 'Festa arquivada. O álbum continua disponível para download.',
