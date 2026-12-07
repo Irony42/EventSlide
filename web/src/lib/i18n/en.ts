@@ -69,6 +69,11 @@ export const en: UiText = {
         other: `Send the ${t.number(count)} photos and the video`,
       }),
     pickOneClipOnly: 'One video at a time: only the first one was kept.',
+    pickRefused: (name: string, withClips: boolean) =>
+      withClips
+        ? `“${name}” is not a photo or a video, so it was left out.`
+        : `“${name}” is not a photo, so it was left out.`,
+    pickHeavy: (name: string) => `“${name}” is very large: preparing it may take a moment.`,
     pickClipStillSending: 'A video is already on its way: choose the next one once it has arrived.',
     captionLabel: 'Caption',
     captionHint: (max: number) => `${t.number(max)} characters maximum.`,

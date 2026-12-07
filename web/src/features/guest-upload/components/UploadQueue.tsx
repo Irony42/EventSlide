@@ -93,7 +93,7 @@ const progressFor = (items: readonly UploadItem[], batch: BatchSummary, t: UiTex
 
   const failed = items.filter((item) => item.state === 'failed').length
   const progress = t.upload.queueSummary(batch.arrived, items.length)
-  return failed === 0 ? progress : `${progress} ${t.upload.queueFailed(failed)}`
+  return failed === 0 ? progress : `${progress}. ${t.upload.queueFailed(failed)}`
 }
 
 export function UploadQueue({
