@@ -8,7 +8,7 @@ import {
   SECOND_FACTOR_FAILURES_PER_ACCOUNT,
   SECOND_FACTOR_FAILURE_WINDOW_MS,
 } from '../../../domain/users/secondFactor'
-import { errorBody, sendError } from '../presenters/send'
+import { sendError, sendErrorAt } from '../presenters/send'
 import type { SessionPayload } from '../types'
 
 /**
@@ -828,7 +828,7 @@ export const streamConnectionLimiter = ({
       // the server is full, not this client, so `503`, the same answer `/api/ready` gives about a
       // state that is temporary and nobody's fault. The kind that carries the code maps to 500.
       res.setHeader('Retry-After', String(STREAM_RETRY_AFTER_SECONDS))
-      res.status(503).json(errorBody(DomainError.unexpected('service.notReady')))
+      sendErrorAt(res, 503, DomainError.unexpected('service.notReady'))
       return true
     }
 

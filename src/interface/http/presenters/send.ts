@@ -81,10 +81,31 @@ const retryAfterSeconds = (error: DomainError): number | null => {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.ceil(value) : null
 }
 
+/**
+ * The `res.locals` key that carries a refused request's error code to the access log.
+ *
+ * The access line is the only line a 4xx writes at the default level: the error handler logs
+ * a client's mistake at `debug`, which production does not keep. Without the code, an
+ * operator reading `POST /api/events 400` nine times in a row cannot tell a refused custom
+ * address from a malformed body (prod, 06/12/2026). The code is the stable wire string the
+ * client already receives in the body, never a detail, so it adds nothing personal to the log.
+ */
+export const ERROR_CODE_LOCAL = 'errorCode'
+
+/**
+ * A failure sent at a status the caller chose rather than the one its kind maps to: a 503
+ * while a worker is not ready, a 416 for a range past the end. Records the code for the
+ * access log like {@link sendError}, which every other failure goes through.
+ */
+export const sendErrorAt = (res: Response, status: number, error: DomainError): void => {
+  res.locals[ERROR_CODE_LOCAL] = error.code
+  res.status(status).json(errorBody(error))
+}
+
 export const sendError = (res: Response, error: DomainError): void => {
   const retry = retryAfterSeconds(error)
   if (retry !== null) res.setHeader('Retry-After', String(retry))
-  res.status(statusForKind(error.kind)).json(errorBody(error))
+  sendErrorAt(res, statusForKind(error.kind), error)
 }
 
 export const sendNoContent = (res: Response): void => {
