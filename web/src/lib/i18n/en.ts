@@ -3611,6 +3611,7 @@ export const en: UiText = {
       itinerary: 'Directions',
       agenda: 'Add to my calendar',
       join: 'Join the photo wall',
+      answer: 'Answer the invitation',
       live: 'The party has started',
       tonight: 'On the night, come back to this page to share your photos on the party’s wall.',
       notOpen: 'The photo wall is not open yet.',

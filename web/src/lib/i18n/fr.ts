@@ -4384,6 +4384,7 @@ export const fr = {
       itinerary: 'Itinéraire',
       agenda: 'Ajouter à mon agenda',
       join: 'Rejoindre le mur photo',
+      answer: 'Répondre à l’invitation',
       live: 'La soirée a commencé',
       tonight:
         'Le soir même, revenez sur cette page pour partager vos photos sur le mur de la soirée.',

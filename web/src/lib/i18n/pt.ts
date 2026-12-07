@@ -3497,6 +3497,7 @@ export const pt: UiText = {
       itinerary: 'Como chegar',
       agenda: 'Adicionar à minha agenda',
       join: 'Entrar no telão de fotos',
+      answer: 'Responder ao convite',
       live: 'A festa começou',
       tonight: 'No dia da festa, volte a esta página para compartilhar suas fotos no telão.',
       notOpen: 'O telão de fotos ainda não está aberto.',

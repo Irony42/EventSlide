@@ -3667,6 +3667,7 @@ export const it: UiText = {
       itinerary: 'Indicazioni',
       agenda: 'Aggiungi al mio calendario',
       join: 'Entra nel muro fotografico',
+      answer: 'Rispondi all’invito',
       live: 'La festa è iniziata',
       tonight:
         'La sera della festa, torni su questa pagina per condividere le sue foto sul muro della festa.',

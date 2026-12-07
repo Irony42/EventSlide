@@ -3566,6 +3566,7 @@ export const nl: UiText = {
       itinerary: 'Route',
       agenda: 'Toevoegen aan mijn agenda',
       join: 'Naar de fotowand',
+      answer: 'Op de uitnodiging antwoorden',
       live: 'Het feest is begonnen',
       tonight:
         'Kom op de avond zelf terug naar deze pagina om je foto’s te delen op de fotowand van het feest.',
