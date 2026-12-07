@@ -1,6 +1,6 @@
 import { DEFAULT_EVENT_THEME } from '../design-system/eventTheme'
 import { describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError } from '../lib/http'
 import { AppRoutes } from './router'
@@ -195,6 +195,9 @@ describe('the toast region', () => {
     renderWithProviders(<AppRoutes />, { api, route: '/admin', locale: 'de' })
 
     await userEvent.click(await screen.findByRole('button', { name: de.admin.closeEvent }))
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: de.admin.closeEvent }),
+    )
 
     // The toast itself, and the control on it. Both German, because the host is reading
     // German — the console and the chrome over it are one screen.

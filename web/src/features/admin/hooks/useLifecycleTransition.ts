@@ -13,6 +13,8 @@ export interface TransitionRequest {
   readonly to: EventStatus
   /** The evening is a disposable camera whose photos were not revealed yet (spec 23). */
   readonly heldReveal?: boolean
+  /** Photos still waiting for the host's approval, when the page knows: the end dialog names them. */
+  readonly pendingCount?: number
 }
 
 /**

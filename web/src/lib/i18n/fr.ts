@@ -1904,6 +1904,13 @@ export const fr = {
     /** One toast per move, in what changed for the room (HOT-13). */
     noticeOpened: 'Soirée ouverte aux invités.',
     noticeClosed: 'Soirée terminée. Les invités ne peuvent plus envoyer.',
+    endHint:
+      'Les invités ne pourront plus envoyer de photos. Vous pourrez rouvrir la soirée ensuite.',
+    endHintPending: (count: number) =>
+      t.count(count, {
+        one: '1 photo attend encore votre validation.',
+        other: `${t.number(count)} photos attendent encore votre validation.`,
+      }),
     noticeReopened: 'Soirée rouverte : les invités peuvent de nouveau envoyer.',
     noticeArchived: 'Soirée archivée. L’album reste téléchargeable.',
     /** From a draft nothing ever ran, so there is no album to keep: only what stops is said. */

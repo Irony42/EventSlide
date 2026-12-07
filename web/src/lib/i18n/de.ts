@@ -1946,6 +1946,13 @@ export const de: UiText = {
     /* ---- Added by the host lifecycle pass (revue UX 30/10). ---- */
     noticeOpened: 'Veranstaltung für Gäste geöffnet.',
     noticeClosed: 'Veranstaltung beendet. Gäste können keine Fotos mehr senden.',
+    endHint:
+      'Gäste können dann keine Fotos mehr senden. Sie können die Veranstaltung danach wieder öffnen.',
+    endHintPending: (count: number) =>
+      t.count(count, {
+        one: 'Noch 1 Foto wartet auf Ihre Freigabe.',
+        other: `Noch ${t.number(count)} Fotos warten auf Ihre Freigabe.`,
+      }),
     noticeReopened: 'Veranstaltung wieder geöffnet: Gäste können wieder Fotos senden.',
     noticeArchived: 'Veranstaltung archiviert. Das Album bleibt herunterladbar.',
     noticeArchivedDraft: 'Veranstaltung archiviert.',

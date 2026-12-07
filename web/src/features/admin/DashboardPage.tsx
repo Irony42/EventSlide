@@ -178,6 +178,7 @@ export function DashboardPage() {
                                   eventName: event.name,
                                   from: event.status,
                                   to: action.to,
+                                  pendingCount: event.pendingCount,
                                 })
                               }
                             >

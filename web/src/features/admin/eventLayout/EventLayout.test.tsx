@@ -515,6 +515,8 @@ describe('EventPage', () => {
 
     renderPage(api)
     await userEvent.click(await screen.findByRole('button', { name: fr.admin.closeEvent }))
+    expect(api.setEventStatus).not.toHaveBeenCalled()
+    await userEvent.click(inDialog(fr.admin.closeEvent))
 
     expect(api.setEventStatus).toHaveBeenCalledWith('camille-et-sacha', 'closed')
     expect(await statusInHeader(fr.admin.statusClosed)).toBeVisible()
@@ -806,6 +808,7 @@ describe('EventPage', () => {
 
     renderPage(api)
     await userEvent.click(await screen.findByRole('button', { name: fr.admin.closeEvent }))
+    await userEvent.click(inDialog(fr.admin.closeEvent))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(fr.errors['event.illegalTransition'])
     expect(await statusInHeader(fr.admin.statusLive)).toBeVisible()
@@ -1145,6 +1148,7 @@ describe('EventPage, the support card', () => {
     expect(card()).toBeNull()
 
     await userEvent.click(await screen.findByRole('button', { name: fr.admin.closeEvent }))
+    await userEvent.click(inDialog(fr.admin.closeEvent))
 
     expect(await screen.findByText(fr.about.supportNoCounterpart)).toBeVisible()
   })
@@ -1181,6 +1185,7 @@ describe('EventPage, the support card', () => {
     })
     renderPage(api)
     await userEvent.click(await screen.findByRole('button', { name: fr.admin.closeEvent }))
+    await userEvent.click(inDialog(fr.admin.closeEvent))
     await statusInHeader(fr.admin.statusClosed)
     await aboutApplied(api)
 
@@ -1608,14 +1613,17 @@ describe('the reveal band, at the hour and at the closing (spec 23)', () => {
     expect(setEventStatus).toHaveBeenCalledWith('camille-et-sacha', 'closed')
   })
 
-  it('ends a revealed or ordinary evening on one press, as before', async () => {
+  it('asks before ending an ordinary evening too, and ends it on the answer', async () => {
     const setEventStatus = vi.fn(async () => anEventDto({ status: 'closed' }))
     renderPage(fakeApi({ setEventStatus }))
 
     await userEvent.click(await screen.findByRole('button', { name: fr.admin.closeEvent }))
+    expect(setEventStatus).not.toHaveBeenCalled()
+    expect(await screen.findByRole('dialog')).toHaveAccessibleDescription(fr.admin.endHint)
+    await userEvent.click(inDialog(fr.admin.closeEvent))
 
     expect(setEventStatus).toHaveBeenCalledWith('camille-et-sacha', 'closed')
-    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 })
 
