@@ -570,6 +570,7 @@ export const eventsUseCases = (
     clock: adapters.clock,
   }),
   revokeModeratorInvitation: makeRevokeModeratorInvitation({
+    events: adapters.events,
     memberships: adapters.memberships,
     tokens: adapters.accountTokens,
     clock: adapters.clock,

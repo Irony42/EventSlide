@@ -88,13 +88,6 @@ export interface AccountTokenRepository {
   countLiveClientInvitations(clientId: ClientId, now: Date, except: EmailAddress): Promise<number>
 
   /**
-   * Spends the token: `true` if this call changed it from usable to spent, `false` if it was
-   * already spent, revoked, expired, waiting for approval, or does not exist.
-   *
-   * **Exactly one of any number of concurrent calls for one token answers `true`.** That is
-   * the guarantee a password reset is built on.
-   */
-  /**
    * The invitations into one event that someone could still use: not spent, not revoked, not
    * expired. Newest first. Only the digest is stored, so this can say that an invitation
    * exists and for whom, never what its link was.
@@ -111,6 +104,13 @@ export interface AccountTokenRepository {
    */
   revokeEventInvitation(id: AccountTokenId, eventId: EventId, now: Date): Promise<boolean>
 
+  /**
+   * Spends the token: `true` if this call changed it from usable to spent, `false` if it was
+   * already spent, revoked, expired, waiting for approval, or does not exist.
+   *
+   * **Exactly one of any number of concurrent calls for one token answers `true`.** That is
+   * the guarantee a password reset is built on.
+   */
   consume(id: AccountTokenId, now: Date): Promise<boolean>
 
   /**

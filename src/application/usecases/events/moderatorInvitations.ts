@@ -5,7 +5,8 @@ import type { AccountTokenDelivery } from '../../../domain/users/accountToken'
 import type { AccountTokenRepository } from '../../ports/accountTokenRepository'
 import type { Clock } from '../../ports/clock'
 import type { MembershipRepository } from '../../ports/userRepository'
-import { requireEventRole } from '../shared/eventRole'
+import type { EventRepository } from '../../ports/eventRepository'
+import { requireEventRole, requireWritable } from '../shared/eventRole'
 
 /**
  * The moderator invitations of one event that nobody has accepted yet, and how to withdraw one.
@@ -73,6 +74,7 @@ export interface RevokeModeratorInvitationInput {
 }
 
 export interface RevokeModeratorInvitationDeps {
+  readonly events: Pick<EventRepository, 'findById'>
   readonly memberships: Pick<MembershipRepository, 'roleFor'>
   readonly tokens: Pick<AccountTokenRepository, 'revokeEventInvitation'>
   readonly clock: Clock
@@ -83,10 +85,21 @@ export type RevokeModeratorInvitation = (
 ) => Promise<Result<void, DomainError>>
 
 export const makeRevokeModeratorInvitation =
-  ({ memberships, tokens, clock }: RevokeModeratorInvitationDeps): RevokeModeratorInvitation =>
+  ({
+    events,
+    memberships,
+    tokens,
+    clock,
+  }: RevokeModeratorInvitationDeps): RevokeModeratorInvitation =>
   async ({ eventId, actorId, invitationId }) => {
     const allowed = await requireEventRole(memberships, eventId, actorId, 'inviteModerators')
     if (!allowed.ok) return allowed
+
+    // A write like the invitation itself: a frozen client's event refuses it.
+    const event = await events.findById(eventId)
+    if (event === null) return err(DomainError.notFound('event.notFound'))
+    const writable = requireWritable(event)
+    if (!writable.ok) return writable
 
     // Scoped by the event, so an owner of another event learns nothing about this id.
     const revoked = await tokens.revokeEventInvitation(invitationId, eventId, clock.now())

@@ -379,6 +379,7 @@ const buildWorld = ({
           clock: deps.clock,
         }),
         revokeModeratorInvitation: makeRevokeModeratorInvitation({
+          events,
           memberships,
           tokens,
           clock: deps.clock,

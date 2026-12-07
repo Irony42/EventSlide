@@ -120,6 +120,8 @@ export function ModeratorsPanel({ slug }: ModeratorsPanelProps) {
    * again, and the row it removes names the address.
    */
   const cancelPending = (invitation: ModeratorInvitationDto) => {
+    // A link still on screen for this address would belong to the invitation being withdrawn.
+    if (pending?.email === invitation.email) setPending(null)
     void cancelInvitation.run(invitation.id, slug, invitation.id).then((result) => {
       if (!result.ok) {
         toast.show(result.message, { tone: 'danger' })
