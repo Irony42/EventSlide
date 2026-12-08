@@ -1,5 +1,5 @@
 import { jpegWithLocation } from '../fixtures/media'
-import { expect, test } from '../fixtures/app'
+import { csrfHeaders, expect, test } from '../fixtures/app'
 import { decodeQr } from '../fixtures/qrDecode'
 import { openAppearance } from '../fixtures/settingsPage'
 import type { Locator, Page } from '@playwright/test'
@@ -87,6 +87,67 @@ test('the sheet carries the wall’s QR, fits one page, and the console stays of
     await expect(sheet).toBeVisible()
     // A reader finds the server's link in what the paper shows.
     expect(await decodeQr(sheet.getByRole('img', { name: /QR/ }).first())).toBe(joinUrl)
+  }
+})
+
+/** How many pages the browser would print, laid out by the page's own @page rules. */
+const pagesOf = async (page: Page): Promise<number> => {
+  const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1')
+  return [...pdf.matchAll(/\/Type\s*\/Page\b(?!s)/g)].length
+}
+
+/**
+ * The product's own look, then every ambiance that draws strips along the page and keeps room for
+ * them. Cabaret, which keeps the most room, comes last: the test goes on under it.
+ */
+const AMBIANCES = [
+  'eventslide',
+  'guinguette',
+  'riviera',
+  'champs',
+  'bivouac',
+  'noces',
+  'cabaret',
+] as const
+
+test('the poster prints on one sheet and nothing after it, whatever the ambiance of the evening', async ({
+  app,
+  surfaces,
+}) => {
+  const { host } = surfaces
+  const event = await app.seedEvent({ slug: 'impression-ambiance', name: 'Camille & Sacha' })
+  const print = app.url(`/admin/events/${event.slug}/print`)
+
+  for (const ambiance of AMBIANCES) {
+    const themed = await host.request.patch(app.url(`/api/events/${event.slug}/settings`), {
+      headers: await csrfHeaders(host.request, app),
+      data: { theme: { accentHue: 305, fonts: 'sans', frame: 'soft', ambiance } },
+    })
+    expect(themed.status()).toBe(200)
+    await host.goto(print)
+    await expect(host.getByRole('heading', { name: 'Cartes et affiche' })).toBeVisible()
+    // The marker the strips hang on is mounted: without it the check would pass on the plain look.
+    if (ambiance !== 'eventslide') {
+      await expect(host.locator(`[data-event-ambiance='${ambiance}']`).first()).toBeAttached()
+    }
+    await chooseFormat(host, 'Affiche A4')
+    await expect(
+      host.locator('[data-format]').first().getByRole('img', { name: /QR/ }),
+    ).toBeVisible()
+    // The PDF is what the printer gets: the sheet's own box fits A4 while a blank page still follows it.
+    expect(await pagesOf(host), ambiance).toBe(1)
+  }
+
+  // Under Cabaret, the tallest strips: every format, from both entries, is one page and one only.
+  for (const tab of ['Modèle', 'Impression']) {
+    await host.getByRole('tab', { name: tab }).click()
+    for (const format of FORMATS) {
+      await chooseFormat(host, format.name)
+      await expect(
+        host.locator('[data-format]').first().getByRole('img', { name: /QR/ }).first(),
+      ).toBeVisible()
+      expect(await pagesOf(host), `${format.name} from « ${tab} »`).toBe(1)
+    }
   }
 })
 
