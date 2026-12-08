@@ -714,6 +714,74 @@ describe('the filmstrip layout', () => {
     expect(driftDurationOf(container)).toBe('')
   })
 
+  it('restarts its drift when the photo on screen changes without a new slide', () => {
+    const items = somePhotos(8)
+    const { container, rerender } = renderWall('filmstrip', items, { index: 2, generation: 7 })
+    const before = container.querySelector('[data-motion]')
+
+    // The photo on screen was taken down: the wall falls back to another one and the slide
+    // clock gives it a whole interval, with no new generation. A track kept across that went
+    // on drifting from where it was, ran out of travel early and stood frozen until the next
+    // slide.
+    rerender(
+      <WallLayouts
+        layout="filmstrip"
+        items={items}
+        slideshow={aSlideshow({ current: items[0] ?? null, index: 0, generation: 7 }, items)}
+        kenBurnsDurationMs={KEN_BURNS_MS}
+        transitionMs={null}
+      />,
+    )
+
+    expect(container.querySelector('[data-motion]')).not.toBe(before)
+    expect(motionOf(container)).toBe('drift')
+  })
+
+  it('restarts its drift when the host changes the interval mid-slide', () => {
+    const items = somePhotos(8)
+    const { container, rerender } = renderWall('filmstrip', items, { index: 2, generation: 7 })
+    const before = container.querySelector('[data-motion]')
+
+    // The slide clock re-arms for a whole new interval; a running animation would only be
+    // rescaled against the time it had already spent, and end early.
+    rerender(
+      <WallLayouts
+        layout="filmstrip"
+        items={items}
+        slideshow={aSlideshow(
+          { current: items[2] ?? null, index: 2, generation: 7, intervalMs: INTERVAL_MS * 2 },
+          items,
+        )}
+        kenBurnsDurationMs={KEN_BURNS_MS}
+        transitionMs={null}
+      />,
+    )
+
+    expect(container.querySelector('[data-motion]')).not.toBe(before)
+    expect(driftDurationOf(container)).toBe(`${INTERVAL_MS * 2}ms`)
+  })
+
+  it('keeps its drift running while the playlist changes under the same slide', () => {
+    const items = somePhotos(8)
+    const { container, rerender } = renderWall('filmstrip', items, { index: 2, generation: 7 })
+    const before = container.querySelector('[data-motion]')
+
+    // A busy cocktail hour publishes every few seconds; the slide clock does not restart on
+    // that, so neither may the drift.
+    const more = [...items, ...somePhotos(10).slice(8)]
+    rerender(
+      <WallLayouts
+        layout="filmstrip"
+        items={more}
+        slideshow={aSlideshow({ current: more[2] ?? null, index: 2, generation: 7 }, more)}
+        kenBurnsDurationMs={KEN_BURNS_MS}
+        transitionMs={null}
+      />,
+    )
+
+    expect(container.querySelector('[data-motion]')).toBe(before)
+  })
+
   it('anchors a full strip at its start edge, so the drift never uncovers the far edge', () => {
     const { container } = renderWall('filmstrip', somePhotos(8))
 
