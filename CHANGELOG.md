@@ -20,6 +20,56 @@ In an entry:
   you set it, a new warning at boot, a default that is opt-in for now.
 - `### Deprecated` lists what a later major will remove.
 
+## [3.22.1] - 2026-12-08
+
+Everything merged to `main` after the tag `v3.22.0`: pull requests #732 to #737. This is a patch release: a guest's
+photo waits for a free upload slot instead of failing, the filmstrip wall no longer freezes, the full-screen photo stays
+centred beside the missions, the poster prints on one page under an ambiance, the join card's print leads to the cards
+workshop, and a client hanging up is no longer logged as an error. No migration, nothing to set.
+
+### The room
+
+- **The filmstrip keeps drifting for the whole evening** (#732). On a projector that had two slow seconds (a burst of
+  decodes, a busy machine), the "Filmstrip" layout stopped its drift for the rest of the night: the strip stood still
+  for a whole slide and jumped one frame. The drift now stops only on a machine that cannot keep up at all, with the
+  crossfade. It also restarts when the photo on screen changes mid-slide (the photo was taken down) or the interval
+  changes, instead of reaching its end early and holding still until the next slide.
+- **The "Full screen" photo stays centred when the event has missions** (#737). The mission column used to push the
+  photograph aside (263 px off-centre on a 1920×1080 screen). The photograph now stays centred and at full size: a
+  portrait photo leaves room on its sides for the whole list, and beside a landscape photo the list folds into a
+  one-mission card in the top corner, with a short animation (a plain cut under reduced motion).
+
+### Guests
+
+- **A photo waits for a free upload slot instead of failing** (#736). When every upload slot of an event was taken (a
+  phone sending a clip holds one for minutes), each photo sent meanwhile failed at once with "A lot of uploads are in
+  progress. Try again in a moment." and the guest had to press "Try again". The photo now waits and goes again by
+  itself, longer each time (up to 30 s between tries, never sooner than the server asks), for up to two minutes; only
+  then does it fail as before, with its retry button.
+
+### Hosts and moderators
+
+- **The join card's print button opens the cards workshop** (#734). On the event page, the "To join the evening" card
+  printed itself (a bare QR code, the code and one sentence). Its button, now "Print cards or a poster", opens "Cards
+  and poster" with its designed cards and the poster, and the toast after a code change offers "Print new cards" there.
+  An archived event gets no button. Ctrl+P on the event page still prints the plain card.
+- **The poster prints on one page under an ambiance** (#735). With an ambiance that draws ornaments (Guinguette,
+  Riviera, Champs, Bivouac, Cabaret, Noces), the A4 poster, the A5 sheet and the A6 cards printed a blank page after
+  them. The ornaments stay on screen and no longer reach the paper.
+
+### Operators
+
+- **A visitor leaving is no longer logged as an error** (#733). A browser cancels the thumbnails still loading when its
+  reader leaves a shared album, and a phone that drops an upload closes its request; both were logged at `error`
+  (`gallery media failed mid-stream`, `unhandled error` / `Request aborted`), which set off alerts that count error
+  lines. They are now logged at `info` (`connection closed before the end`, `request abandoned by client`). A source
+  that really fails, and a complete request that fails, are still errors.
+
+### Behaviour changes to check before upgrading
+
+- None: no migration (the last is still 049), no new environment variable, nothing to change before upgrading. If your
+  alerting counts `info` lines, the two client hang-ups above now appear there instead of under `error`.
+
 ## [3.22.0] - 2026-12-07
 
 Everything merged to `main` after the tag `v3.21.2`: 112 pull requests, #615 to #730 (the wall remote as #615 to #619,
