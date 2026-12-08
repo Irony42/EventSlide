@@ -38,6 +38,7 @@ import { NewPhotoSignal } from './components/NewPhotoSignal'
 import { WallSoundButton } from './components/WallSoundButton'
 import { SouvenirCounter } from './components/SouvenirCounter'
 import { WallMissions } from './components/WallMissions'
+import { WallMissionFold } from './components/WallMissionFold'
 import { WallOverlay } from './components/WallOverlay'
 import { joinSlotOf } from './joinSlot'
 import { useFrameBudget } from './hooks/useFrameBudget'
@@ -49,6 +50,7 @@ import { useOutageStage } from './hooks/useOutageStage'
 import { useSlideshow } from './hooks/useSlideshow'
 import { useWallGuestbook } from './hooks/useWallGuestbook'
 import { useMissionCarton } from './hooks/useMissionCarton'
+import { useMissionPlace } from './hooks/useMissionPlace'
 import { WallMissionCarton } from './components/WallMissionCarton'
 import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion'
 import { useWallAnnouncements } from './hooks/useWallAnnouncements'
@@ -549,12 +551,16 @@ export function WallPage() {
   const missionsInInvite = showsMissions && layoutInvite !== null
   const showsMissionPanel = showsMissions && !missionsInInvite
   /**
-   * The spotlight keeps no invitation slot of its own, so its prompts get a column: the start side
-   * of the screen, top to bottom, with the photograph moved over to the rest (`WallPage.module.css`).
-   * A corner card at the start joins it rather than sitting on it.
+   * The spotlight keeps no invitation slot of its own, so its prompts get a column at the start side
+   * of the screen. A corner card at the start joins it rather than sitting on it.
+   *
+   * The photograph stays centred and full size (08/12): beside a narrow one the whole list stands in
+   * the letterbox, over a wide one it folds into the corner (`missionPlace.ts`), decided per photograph.
    */
   const missionColumn = showsMissionPanel && cornerCard
   const startCard = showsCorner && invitation !== null && placement.endsWith('start')
+  const missionProbe = useRef<HTMLSpanElement>(null)
+  const missionPlace = useMissionPlace(missionProbe, slideshow.current, missionColumn)
 
   /**
    * The event's own look, worn by the element that renders it (roadmap 2.2).
@@ -607,8 +613,9 @@ export function WallPage() {
       // Which corner, only when it is not the bottom end the wall always used (spec 14): the
       // reservation follows the side, the caption makes way for a bottom-start card.
       data-wall-join-corner={showsCorner && placement !== 'bottom-end' ? placement : undefined}
-      // The spotlight's mission column: the photograph, the caption and the controls start after it.
-      data-wall-missions={missionColumn ? 'column' : undefined}
+      // The spotlight's mission column, unfolded beside the photograph or folded in its corner: what
+      // the caption, the controls and the top centre keep clear of (`WallPage.module.css`).
+      data-wall-missions={missionColumn ? missionPlace : undefined}
       // The arrow is taken off the photo after a few idle seconds (MUR-2), and is back at the
       // first movement. An attribute, so the rule that hides it is one selector in CSS.
       data-idle={cursorIdle ? 'true' : undefined}
@@ -717,7 +724,7 @@ export function WallPage() {
           {startCard && placement === 'top-start' && invitation !== null ? (
             <WallOverlay join={invitation} placement={placement} stacked onDismiss={hideQr} />
           ) : null}
-          <WallMissions missions={missions} stacked />
+          <WallMissionFold missions={missions} place={missionPlace} probeRef={missionProbe} />
           {startCard && placement === 'bottom-start' && invitation !== null ? (
             <div className={styles['missionColumnFoot']}>
               <WallOverlay join={invitation} placement={placement} stacked onDismiss={hideQr} />

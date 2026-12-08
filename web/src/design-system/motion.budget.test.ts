@@ -476,6 +476,8 @@ const WALL_BUDGET_ANSWERS: Readonly<Record<string, 'still' | 'cut'>> = {
   'features/wall/components/WallAnnouncementPill.module.css': 'cut',
   // The featured photograph's fade (spec 40): given up at the bottom rung, the photograph is simply there.
   'features/wall/components/WallFeaturedPhoto.module.css': 'cut',
+  // The mission column folding round the photograph (08/12): at a slide change only, given up at the bottom rung.
+  'features/wall/components/WallMissionFold.module.css': 'cut',
   'features/wall/components/WallLayouts.module.css': 'still',
   // The option switches' knob slide in the settings drawer: given up at the bottom rung.
   'features/wall/panel/controls/controls.module.css': 'cut',

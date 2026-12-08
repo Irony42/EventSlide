@@ -15,6 +15,9 @@ import {
   useWallPageEnvironment,
 } from './testing/wallPageHarness'
 
+/** A prompt as the room reads it in the list: the folded corner card repeats one, hidden from the accessibility tree. */
+const OUT_OF_HIDDEN = { ignore: 'script, style, [aria-hidden="true"] *' }
+
 describe('WallPage', () => {
   useWallPageEnvironment()
 
@@ -224,7 +227,7 @@ describe('WallPage', () => {
       await open(mixedWall(0, { missions: [aWallMission()] }))
       const present = () => {
         expect(screen.getByTitle(fr.wall.qrTitle)).toBeInTheDocument()
-        expect(screen.getByText('un selfie avec les mariés')).toBeVisible()
+        expect(screen.getByText('un selfie avec les mariés', OUT_OF_HIDDEN)).toBeVisible()
       }
 
       present()

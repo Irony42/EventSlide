@@ -37,7 +37,9 @@ export const MISSION_PAGE_MS = 12_000
  * where a standing list is legible at any moment from ten metres — which is the actual
  * job, because nobody is watching this screen continuously.
  *
- * Nothing here animates, so there is no `prefers-reduced-motion` answer to give.
+ * Nothing here animates, so there is no `prefers-reduced-motion` answer to give. The one
+ * movement on the spotlight's mission column is around this list, not in it: `WallMissionFold`
+ * folds it into the corner over a wide photograph and back out beside a narrow one.
  *
  * ## Two shapes, because the prompts are two kinds
  *

@@ -1,0 +1,117 @@
+/**
+ * The list and the folded card, stacked in one cell of the column (08/12).
+ *
+ * Both shapes stay in the cell in both places, invisible or not, so it is the taller of the two either
+ * way and a change of place never moves what the column holds below it. Both shapes grow from the start corner, which is
+ * where the folded card lives: the list folds up into it and comes back out of it.
+ */
+.fold {
+  --fold-duration: calc(var(--duration-slow) * 1.5);
+  /* One row after the other on the way back, never longer in all than the fold itself. */
+  --fold-step: calc(var(--duration-slow) / 8);
+  position: relative;
+  display: grid;
+  align-items: start;
+  min-block-size: 0;
+}
+
+.fold > .full,
+.fold > .folded {
+  grid-area: 1 / 1;
+  min-block-size: 0;
+  transform-origin: top left;
+}
+
+/* The list takes the column's width, as it did as the column's own child. */
+.full.full > * {
+  inline-size: 100%;
+}
+
+.folded {
+  padding: var(--space-4) var(--space-5);
+  box-shadow: var(--shadow-lg);
+}
+
+/**
+ * How far the column reaches from the start edge: its own width and the gutter the layouts keep beside
+ * it. Read by `useMissionPlace`; never painted, never in the way of a pointer.
+ */
+.probe {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: calc(100% + var(--space-6));
+  block-size: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ---- the two places ---- */
+
+.fold[data-mission-place='folded'] > .full {
+  opacity: 0;
+  transform: translateY(calc(-1 * var(--space-4))) scale(0.92);
+  pointer-events: none;
+}
+
+.fold[data-mission-place='folded'] > .full li {
+  opacity: 0;
+  transform: translateX(calc(-1 * var(--space-4)));
+}
+
+.fold[data-mission-place='wings'] > .folded {
+  opacity: 0;
+  transform: scale(0.86);
+  pointer-events: none;
+}
+
+/* ---- the movement, from the second frame on ---- */
+
+.fold[data-motion='on'] > .full,
+.fold[data-motion='on'] > .folded,
+.fold[data-motion='on'] > .full li {
+  transition:
+    opacity var(--fold-duration) var(--ease-out),
+    transform var(--fold-duration) var(--ease-out);
+}
+
+/* Folding: the list goes first, and the card opens once the list has started to close. */
+.fold[data-motion='on'][data-mission-place='folded'] > .folded {
+  transition-delay: calc(var(--fold-duration) / 3);
+}
+
+/* Unfolding: the card closes at once, the panel opens, and its rows come back one after the other. */
+.fold[data-motion='on'][data-mission-place='wings'] > .full li:nth-child(1) {
+  transition-delay: calc(var(--fold-step) * 1);
+}
+.fold[data-motion='on'][data-mission-place='wings'] > .full li:nth-child(2) {
+  transition-delay: calc(var(--fold-step) * 2);
+}
+.fold[data-motion='on'][data-mission-place='wings'] > .full li:nth-child(3) {
+  transition-delay: calc(var(--fold-step) * 3);
+}
+.fold[data-motion='on'][data-mission-place='wings'] > .full li:nth-child(4) {
+  transition-delay: calc(var(--fold-step) * 4);
+}
+.fold[data-motion='on'][data-mission-place='wings'] > .full li:nth-child(5) {
+  transition-delay: calc(var(--fold-step) * 5);
+}
+.fold[data-motion='on'][data-mission-place='wings'] > .full li:nth-child(n + 6) {
+  transition-delay: calc(var(--fold-step) * 6);
+}
+
+/* A machine that has run out (roadmap 11.3): the place changes at once, the shapes are simply there. */
+[data-wall-budget='cut'] .fold > .full,
+[data-wall-budget='cut'] .fold > .folded,
+[data-wall-budget='cut'] .fold > .full li {
+  transition: none;
+}
+
+/* `base.css` collapses the durations; the delays it leaves would only hold a cut back. */
+@media (prefers-reduced-motion: reduce) {
+  .fold[data-motion='on'] > .full,
+  .fold[data-motion='on'] > .folded,
+  .fold[data-motion='on'] > .full li {
+    transition-delay: 0s !important;
+  }
+}

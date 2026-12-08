@@ -21,6 +21,9 @@ import {
   useWallPageEnvironment,
 } from './testing/wallPageHarness'
 
+/** A prompt as the room reads it in the list: the folded corner card repeats one, hidden from the accessibility tree. */
+const OUT_OF_HIDDEN = { ignore: 'script, style, [aria-hidden="true"] *' }
+
 describe('WallPage', () => {
   useWallPageEnvironment()
 
@@ -45,7 +48,7 @@ describe('WallPage', () => {
       await screen.findByTestId('wall-slide')
 
       expect(screen.getByRole('heading', { name: fr.wall.missionsTitle })).toBeVisible()
-      expect(screen.getByText('un selfie avec les mariés')).toBeVisible()
+      expect(screen.getByText('un selfie avec les mariés', OUT_OF_HIDDEN)).toBeVisible()
     })
 
     it('withholds the panel while the wall is still the invitation', async () => {
@@ -73,7 +76,7 @@ describe('WallPage', () => {
       await userEvent.click(screen.getByRole('button', { name: fr.wall.dismissJoinCard }))
 
       expect(screen.queryByText('H7K2QM')).not.toBeInTheDocument()
-      expect(screen.getByText('un selfie')).toBeVisible()
+      expect(screen.getByText('un selfie', OUT_OF_HIDDEN)).toBeVisible()
     })
 
     it('keeps the prompts when Escape or Q put the join reminder away', async () => {
@@ -88,7 +91,7 @@ describe('WallPage', () => {
       await userEvent.keyboard('{Escape}q')
 
       expect(screen.queryByText('H7K2QM')).not.toBeInTheDocument()
-      expect(screen.getByText('un selfie')).toBeVisible()
+      expect(screen.getByText('un selfie', OUT_OF_HIDDEN)).toBeVisible()
     })
 
     it('carries the prompts in the invitation of a layout that has one, with no panel over the photos', async () => {
@@ -120,7 +123,7 @@ describe('WallPage', () => {
         screen.getByTestId('wall-mission-turn'),
       )
       expect(screen.queryByRole('heading', { name: fr.wall.missionsTitle })).not.toBeInTheDocument()
-      expect(screen.getByText('un selfie')).toBeVisible()
+      expect(screen.getByText('un selfie', OUT_OF_HIDDEN)).toBeVisible()
     })
 
     it('keeps the prompts in such a layout when the host switched the invitation off', async () => {
@@ -158,11 +161,11 @@ describe('WallPage', () => {
       })
       renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
       await screen.findByTestId('wall-slide')
-      expect(screen.queryByText(fr.wall.missionGuests(3))).not.toBeInTheDocument()
+      expect(screen.queryByText(fr.wall.missionGuests(3), OUT_OF_HIDDEN)).not.toBeInTheDocument()
 
       await streamSignals('mission.changed')
 
-      expect(await screen.findByText(fr.wall.missionGuests(3))).toBeVisible()
+      expect(await screen.findByText(fr.wall.missionGuests(3), OUT_OF_HIDDEN)).toBeVisible()
     })
   })
 
