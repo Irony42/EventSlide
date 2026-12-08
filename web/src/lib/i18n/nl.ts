@@ -1455,7 +1455,7 @@ export const nl: UiText = {
     openHint: 'Iedereen met de QR-code kan foto’s versturen. Terug naar het concept kan niet meer.',
     wallDraftHint: 'Gaat vanzelf aan zodra het feest voor gasten opent',
     wallDraftHintOwner: 'Om de wand voor de opening te zien, start je “Mijn evenement testen”',
-    codeRotatedAction: 'Nieuwe QR printen',
+    codeRotatedAction: 'Nieuwe kaarten printen',
     afterShare: 'Album delen',
     nowDraftEyebrow: 'Voor het feest',
     nowDraftTitle: 'Is alles klaar?',

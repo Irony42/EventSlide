@@ -1936,7 +1936,7 @@ export const en: UiText = {
       'Everyone who has the QR code will be able to send photos. You will not be able to go back to draft.',
     wallDraftHint: 'Will light up by itself as soon as the event opens to guests',
     wallDraftHintOwner: 'To see the wall before opening, run “Test my event”',
-    codeRotatedAction: 'Print the new QR',
+    codeRotatedAction: 'Print new cards',
     afterShare: 'Share the album',
     nowDraftEyebrow: 'Before the evening',
     nowDraftTitle: 'All set?',

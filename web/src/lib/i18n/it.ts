@@ -1985,7 +1985,7 @@ export const it: UiText = {
       'Chiunque abbia il codice QR potrà inviare foto. Non sarà più possibile tornare alla bozza.',
     wallDraftHint: 'Si accenderà da solo non appena l’evento si apre agli invitati',
     wallDraftHintOwner: 'Per vedere lo schermo prima dell’apertura, avvia «Prova il mio evento»',
-    codeRotatedAction: 'Stampa il nuovo QR',
+    codeRotatedAction: 'Stampa nuovi segnaposto',
     afterShare: 'Condividi l’album',
     nowDraftEyebrow: 'Prima della serata',
     nowDraftTitle: 'Tutto pronto?',

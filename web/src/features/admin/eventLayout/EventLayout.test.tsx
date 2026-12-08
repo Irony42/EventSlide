@@ -767,6 +767,8 @@ describe('EventPage', () => {
 
     expect(await screen.findByRole('link', { name: fr.admin.printCards })).toBeVisible()
     expect(screen.queryByRole('button', { name: fr.admin.rotateJoinCode })).toBeNull()
+    expect(screen.queryByRole('link', { name: fr.guestInvite.host.title })).toBeNull()
+    expect(screen.queryByRole('link', { name: fr.preparation.testLink })).toBeNull()
   })
 
   it('offers a draft event the action that opens the doors', async () => {
