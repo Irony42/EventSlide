@@ -1775,7 +1775,7 @@ export const de: UiText = {
     slugRandomSuffixNote:
       'Sechs zufällige Zeichen beenden den Link, damit niemand ihn erraten kann.',
     joinLink: 'Link für Ihre Gäste',
-    printQr: 'QR-Code drucken',
+    printCards: 'Karten oder Plakat drucken',
     qrScanPrompt: 'Scannen Sie, um Ihre Fotos zu senden.',
     qrAlt: (eventName: string) => `QR-Code zum Beitritt zu ${eventName}`,
     printKitTitle: 'Karten und Plakat',
@@ -2032,7 +2032,7 @@ export const de: UiText = {
       'Alle mit dem QR-Code können dann Fotos senden. Eine Rückkehr zum Entwurf ist nicht mehr möglich.',
     wallDraftHint: 'Schaltet sich von selbst ein, sobald die Veranstaltung für Gäste öffnet',
     wallDraftHintOwner: 'Um die Wand vor der Öffnung zu sehen, starten Sie „Meine Feier testen“',
-    codeRotatedAction: 'Neuen QR-Code drucken',
+    codeRotatedAction: 'Neue Karten drucken',
     afterShare: 'Album teilen',
     nowDraftEyebrow: 'Vor dem Abend',
     nowDraftTitle: 'Alles bereit?',

@@ -1204,7 +1204,7 @@ export const nl: UiText = {
     slugRandomSuffixNote:
       'Zes willekeurig gekozen tekens sluiten de link af, zodat hij niet te raden is.',
     joinLink: 'Link voor je gasten',
-    printQr: 'QR-code printen',
+    printCards: 'Kaarten of een poster printen',
     qrScanPrompt: 'Scan om je foto’s te versturen.',
     qrAlt: (eventName: string) => `QR-code om deel te nemen aan ${eventName}`,
     printKitTitle: 'Kaarten en poster',
@@ -1455,7 +1455,7 @@ export const nl: UiText = {
     openHint: 'Iedereen met de QR-code kan foto’s versturen. Terug naar het concept kan niet meer.',
     wallDraftHint: 'Gaat vanzelf aan zodra het feest voor gasten opent',
     wallDraftHintOwner: 'Om de wand voor de opening te zien, start je “Mijn evenement testen”',
-    codeRotatedAction: 'Nieuwe QR printen',
+    codeRotatedAction: 'Nieuwe kaarten printen',
     afterShare: 'Album delen',
     nowDraftEyebrow: 'Voor het feest',
     nowDraftTitle: 'Is alles klaar?',

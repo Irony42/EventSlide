@@ -1712,7 +1712,7 @@ export const fr = {
     slugRandomSuffixNote:
       'Six caractères tirés au hasard terminent le lien, pour qu’il ne se devine pas.',
     joinLink: 'Lien pour vos invités',
-    printQr: 'Imprimer le QR code',
+    printCards: 'Imprimer des cartes ou une affiche',
     qrScanPrompt: 'Scannez pour envoyer vos photos.',
     qrAlt: (eventName: string) => `QR code pour rejoindre ${eventName}`,
     printKitTitle: 'Cartes et affiche',
@@ -1994,7 +1994,7 @@ export const fr = {
     wallDraftHintOwner:
       'Pour voir le mur avant l’ouverture, lancez «\u00a0Tester mon évènement\u00a0»',
     /** After the toast of a new code: the printed QR is now out of date (HOT-2). */
-    codeRotatedAction: 'Imprimer le nouveau QR',
+    codeRotatedAction: 'Imprimer de nouvelles cartes',
     /** The album's tile in the "Maintenant" card once the evening is over (HOT-5, APR-6). */
     afterShare: 'Partager l’album',
     /* The event page's "Maintenant" card, one heading per status (the page D layout). */

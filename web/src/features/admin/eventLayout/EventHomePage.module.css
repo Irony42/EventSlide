@@ -94,8 +94,9 @@
 }
 
 /**
- * Print takes the access card and nothing else: every other block carries this class, so the
- * host presses the button and gets the card for the tables, with no second route.
+ * Print takes the access card and nothing else: every other block carries this class, so a Ctrl+P
+ * on the page gets the plain card. The card's print action leads to the « Cartes et affiche »
+ * workshop, where the designed cards are printed.
  */
 @media print {
   .screenOnly {
