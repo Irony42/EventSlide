@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { QRCodeSVG } from 'qrcode.react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fr } from '../../lib/i18n/fr'
 import type { WallResponse } from '../../lib/api/dto'
 import {
@@ -167,7 +167,7 @@ describe('the invitation card settings on the wall (spec 14)', () => {
       const column = theCard().parentElement
       const missions = theMissions()
 
-      expect(missions?.parentElement).toBe(column)
+      expect(column).toContainElement(missions)
       expect(column?.firstElementChild).toBe(theCard())
     })
 
@@ -196,7 +196,7 @@ describe('the invitation card settings on the wall (spec 14)', () => {
         const root = document.querySelector('[data-wall-layout]')
         const missionColumn = screen.getByTestId('wall-mission-column')
         expect(theNotices().parentElement).toBe(root)
-        expect(theMissions()?.parentElement).toBe(missionColumn)
+        expect(missionColumn).toContainElement(theMissions())
         if (placement === 'bottom-end') expect(theCard().parentElement).toBe(root)
         else expect(missionColumn.lastElementChild).toContainElement(theCard())
         unmount()
@@ -208,7 +208,7 @@ describe('the invitation card settings on the wall (spec 14)', () => {
         wallWith({ visible: false, placement: 'top-start' }, { missions: [aWallMission()] }),
       )
 
-      expect(theMissions()?.parentElement).toBe(screen.getByTestId('wall-mission-column'))
+      expect(screen.getByTestId('wall-mission-column')).toContainElement(theMissions())
       expect(theNotices().parentElement).toBe(document.querySelector('[data-wall-layout]'))
     })
   })
@@ -217,8 +217,9 @@ describe('the invitation card settings on the wall (spec 14)', () => {
     it('gives the prompts the start side of the screen, and draws no panel over the photograph', async () => {
       const wall = await show(wallWith({}, { missions: [aWallMission()] }))
 
-      // The attribute is what moves the photograph, the caption and the controls past the column.
-      expect(wall).toHaveAttribute('data-wall-missions', 'column')
+      // The attribute is what moves the caption and the controls past the column; nothing is measured
+      // here, and an unmeasured wall keeps the whole list (`missionPlace.ts`).
+      expect(wall).toHaveAttribute('data-wall-missions', 'wings')
       expect(screen.getByTestId('wall-mission-column')).toContainElement(theMissions())
       expect(screen.getAllByRole('heading', { name: fr.wall.missionsTitle })).toHaveLength(1)
     })
@@ -235,8 +236,86 @@ describe('the invitation card settings on the wall (spec 14)', () => {
 
       await userEvent.keyboard('q')
 
-      expect(wall).toHaveAttribute('data-wall-missions', 'column')
+      expect(wall).toHaveAttribute('data-wall-missions', 'wings')
       expect(screen.getByTestId('wall-mission-column')).toHaveTextContent('un selfie')
+    })
+
+    describe('the photograph stays centred, and the column changes shape around it (08/12)', () => {
+      const screenSize = { width: window.innerWidth, height: window.innerHeight }
+      const setScreen = (width: number, height: number): void => {
+        Object.defineProperty(window, 'innerWidth', { configurable: true, value: width })
+        Object.defineProperty(window, 'innerHeight', { configurable: true, value: height })
+      }
+
+      beforeEach(() => {
+        // A 1920x1080 wall whose column reaches 525 px from the start edge (4 %, 26rem, 2rem): what a
+        // browser lays out, and what jsdom cannot.
+        setScreen(1920, 1080)
+        const real = HTMLElement.prototype.getBoundingClientRect
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+          this: HTMLElement,
+        ) {
+          if (!this.matches('[class*="probe"]')) return real.call(this)
+          return {
+            x: 77,
+            y: 0,
+            left: 77,
+            top: 0,
+            right: 525,
+            bottom: 0,
+            width: 448,
+            height: 0,
+            toJSON: () => ({}),
+          }
+        })
+      })
+
+      afterEach(() => {
+        vi.restoreAllMocks()
+        setScreen(screenSize.width, screenSize.height)
+      })
+
+      const missionsOn = (item: ReturnType<typeof aWallItem>): WallResponse =>
+        wallWith({}, { items: [item], missions: [aWallMission({ prompt: 'un selfie' })] })
+
+      it('stands the whole list beside a portrait photograph, in its letterbox', async () => {
+        const wall = await show(missionsOn(aWallItem({ width: 3000, height: 4000 })))
+
+        expect(wall).toHaveAttribute('data-wall-missions', 'wings')
+        expect(screen.getByTestId('wall-mission-fold')).toHaveAttribute(
+          'data-mission-place',
+          'wings',
+        )
+      })
+
+      it('folds the list into the corner over a landscape photograph, which keeps its full size', async () => {
+        const wall = await show(missionsOn(aWallItem({ width: 1600, height: 1067 })))
+
+        expect(wall).toHaveAttribute('data-wall-missions', 'folded')
+        expect(screen.getByTestId('wall-mission-fold')).toHaveAttribute(
+          'data-mission-place',
+          'folded',
+        )
+        // One prompt in the folded card, hidden from the accessibility tree: the list, still mounted for
+        // the movement back, stays the one statement of the prompts.
+        expect(screen.getByTestId('wall-mission-folded')).toHaveAttribute('aria-hidden', 'true')
+        expect(screen.getByTestId('wall-mission-folded')).toHaveTextContent('un selfie')
+        expect(screen.getAllByRole('heading', { name: fr.wall.missionsTitle })).toHaveLength(1)
+      })
+
+      it('unfolds again when the screen grows wide enough beside the same photograph', async () => {
+        setScreen(1440, 1080)
+        const wall = await show(missionsOn(aWallItem({ width: 1000, height: 1000 })))
+        expect(wall).toHaveAttribute('data-wall-missions', 'folded')
+
+        // A square photograph on 2560x1080 leaves 740 px each side: room for the 525 px column.
+        act(() => {
+          setScreen(2560, 1080)
+          window.dispatchEvent(new Event('resize'))
+        })
+
+        expect(wall).toHaveAttribute('data-wall-missions', 'wings')
+      })
     })
   })
 
