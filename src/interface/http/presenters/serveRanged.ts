@@ -20,6 +20,14 @@ import { sendError, sendErrorAt } from './send'
  * The failure is caught here rather than forwarded to the error handler because
  * `pipeline` has already destroyed the response: handing it on would have the error
  * handler write a JSON body to a dead socket.
+ *
+ * **A client that hangs up is not a failure of ours**, and it is logged at `info`, not
+ * `error`. A browser cancels every image still loading when its reader leaves a page, so
+ * one visitor closing a shared gallery breaks dozens of thumbnail streams at once: logged
+ * as errors, that read as an outage and woke the operator's alerting twice on 08/12/2026
+ * (37 lines in two minutes). `pipeline` names that case itself: the response closed before
+ * it finished, `ERR_STREAM_PREMATURE_CLOSE`. A source that fails rejects with its own error
+ * instead, and stays an `error`.
  */
 export const streamOrAbandon = async (
   res: Response,
@@ -31,11 +39,15 @@ export const streamOrAbandon = async (
     await pipeline(Readable.from(chunks), res)
     return 'finished'
   } catch (error) {
-    logger.error(message, { error: error instanceof Error ? error.message : String(error) })
+    if (clientHungUp(error)) logger.info(message, { reason: 'connection closed before the end' })
+    else logger.error(message, { error: error instanceof Error ? error.message : String(error) })
     res.destroy()
     return 'abandoned'
   }
 }
+
+const clientHungUp = (error: unknown): boolean =>
+  error instanceof Error && (error as { code?: unknown }).code === 'ERR_STREAM_PREMATURE_CLOSE'
 
 /** What {@link serveRanged} needs of an object: its size, and the one function that opens its bytes. */
 export interface RangedSource {

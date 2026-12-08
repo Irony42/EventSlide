@@ -1,5 +1,8 @@
+import { createServer, request as rawRequest, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import request from '../testing/request'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { CapturingLogger } from '../../../application/testing/capturingLogger'
 import { z } from 'zod'
 import type { LogContext, Logger } from '../../../application/ports/logger'
 import { asyncHandler } from './asyncHandler'
@@ -603,5 +606,72 @@ describe('the stack trace of an unhandled error, as logged', () => {
 
     expect(call?.['stack']).toContain('a bug, not a client mistake')
     expect(call?.['stack']).toContain('at ')
+  })
+})
+
+describe('a request its client abandoned', () => {
+  /**
+   * Sends a request whose route fails with `failure` once the connection is gone, hangs up
+   * after the route has started, and returns what was logged. `sent` of `announced` body bytes
+   * go out first: fewer than announced is a request that never fully arrived.
+   */
+  const hangUp = async (
+    method: 'GET' | 'POST',
+    body: { announced: number; sent: number },
+    failure: Error,
+  ): Promise<CapturingLogger> => {
+    const logger = new CapturingLogger()
+    let reached = (): void => undefined
+    const handlerRan = new Promise<void>((resolve) => {
+      reached = resolve
+    })
+    const app = express()
+    app.use(requestContext(logger))
+    app.all('/upload', (req, _res, next) => {
+      req.once('close', () => next(failure))
+      reached()
+    })
+    app.use(errorHandler())
+    const server: Server = createServer(app).listen(0)
+    const { port } = server.address() as AddressInfo
+
+    try {
+      const client = rawRequest({
+        port,
+        method,
+        path: '/upload',
+        headers:
+          body.announced === 0
+            ? {}
+            : {
+                'content-type': 'application/octet-stream',
+                'content-length': String(body.announced),
+              },
+      })
+      client.on('error', () => undefined)
+      if (body.sent > 0) client.write(Buffer.alloc(body.sent))
+      if (body.sent === body.announced) client.end()
+      await handlerRan
+      client.destroy()
+      await vi.waitFor(() => expect(logger.lines).not.toEqual([]))
+      return logger
+    } finally {
+      server.closeAllConnections()
+      server.close()
+    }
+  }
+
+  it('is logged at info, not as an unhandled error, when its body never fully arrived', async () => {
+    // multer's own failure when an upload is cut, as a phone losing the venue Wi-Fi cuts it.
+    const logger = await hangUp('POST', { announced: 1000, sent: 10 }, new Error('Request aborted'))
+
+    expect(logger.messages('info')).toEqual(['request abandoned by client'])
+    expect(logger.messages('error')).toEqual([])
+  })
+
+  it('stays an unhandled error when the request had fully arrived, since its failure is then ours', async () => {
+    const logger = await hangUp('GET', { announced: 0, sent: 0 }, new Error('a bug, not a client'))
+
+    expect(logger.messages('error')).toEqual(['unhandled error'])
   })
 })
