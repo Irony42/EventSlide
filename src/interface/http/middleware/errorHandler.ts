@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { ErrorRequestHandler, RequestHandler, Response } from 'express'
+import type { ErrorRequestHandler, Request, RequestHandler, Response } from 'express'
 import { ZodError } from 'zod'
 import { DomainError } from '../../../domain/shared/errors'
 import type { Logger } from '../../../application/ports/logger'
@@ -229,6 +229,18 @@ export const errorHandler = (): ErrorRequestHandler => (error, req, res, _next) 
     return
   }
 
+  // The client hung up before its request had all arrived: an upload cancelled on a phone, a
+  // tab closed under it. multer then fails with a plain `Request aborted` / `Request closed`
+  // that is no bug of ours, and nobody is left to read an answer. Logged as what it is, at
+  // `info`: as an `error` it counted towards the operator's outage alert (08/12/2026).
+  if (clientLeftMidRequest(req)) {
+    logger?.info('request abandoned by client', {
+      error: error instanceof Error ? error.message : String(error),
+    })
+    res.destroy()
+    return
+  }
+
   logger?.error('unhandled error', {
     error: error instanceof Error ? error.message : String(error),
     // In production too (P4-06 / docs/SECURITY.md A-36): a stack trace never reaches
@@ -252,6 +264,12 @@ export const errorHandler = (): ErrorRequestHandler => (error, req, res, _next) 
     DomainError.unexpected('server.unexpected', { requestId: req.context?.requestId ?? '' }),
   )
 }
+
+/**
+ * The connection is gone and the request never fully arrived. Both halves: a request whose
+ * body was complete stays a bug when a handler throws, even if its client has left since.
+ */
+const clientLeftMidRequest = (req: Request): boolean => req.destroyed && !req.complete
 
 /**
  * The router's refusal to decode a path: `/api/events/%E0%A4%A/wall`, `/g/%E0%A4%A`.

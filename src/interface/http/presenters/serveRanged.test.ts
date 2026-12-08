@@ -1,9 +1,9 @@
 import express from 'express'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ByteRange } from '../../../application/ports/mediaStore'
 import { CapturingLogger } from '../../../application/testing/capturingLogger'
 import request from '../testing/request'
-import { serveRanged, type RangedHeaders, type RangedSource } from './serveRanged'
+import { serveRanged, streamOrAbandon, type RangedHeaders, type RangedSource } from './serveRanged'
 
 /**
  * The one place a stored object's `Range` negotiation is decided (HTTP-05). The routes that use
@@ -211,6 +211,46 @@ describe('serveRanged', () => {
         level: 'error',
         message: 'served object failed mid-stream',
         context: { error: 'disk gone' },
+      },
+    ])
+  })
+
+  it('logs a client that hangs up mid-stream at info, since a reader leaving is not an error of ours', async () => {
+    // A browser cancels every image still loading when its reader leaves the page. The source
+    // here yields one chunk, then waits until the server has seen the connection close, so the
+    // response still has bytes to write when its reader is gone.
+    const logger = new CapturingLogger()
+    let midStream = (): void => undefined
+    const reached = new Promise<void>((resolve) => {
+      midStream = resolve
+    })
+    const app = express()
+    app.get('/object', (_req, res, next) => {
+      const closed = new Promise<void>((resolve) => res.once('close', () => resolve()))
+      const chunks = (async function* () {
+        yield BYTES.subarray(0, 4)
+        midStream()
+        await closed
+        yield BYTES.subarray(4)
+      })()
+      streamOrAbandon(res, logger, 'served object failed mid-stream', chunks).catch(next)
+    })
+    const pending = request(app).get('/object')
+    const settled = pending.then(
+      () => 'answered',
+      () => 'abandoned',
+    )
+
+    await reached
+    pending.abort()
+
+    expect(await settled).toBe('abandoned')
+    await vi.waitFor(() => expect(logger.lines).toHaveLength(1))
+    expect(logger.lines).toEqual([
+      {
+        level: 'info',
+        message: 'served object failed mid-stream',
+        context: { reason: 'connection closed before the end' },
       },
     ])
   })
