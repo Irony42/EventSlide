@@ -587,8 +587,18 @@
  * `.print` declares for itself at `transform: rotate(var(--wall-tilt))` rather than only
  * inside the keyframe. A collapsed duration would have been wrong for the drift, which ends
  * a frame's width to the left of where the strip belongs.
+ *
+ * ## The filmstrip's drift is given up at the bottom rung only
+ *
+ * It used to go at `still`, beside Ken Burns, because both are timed from the slide interval.
+ * That was the wrong family. Without its zoom the spotlight is a photograph held still, which
+ * is a wall; without its drift the filmstrip is a band that stands motionless for a whole
+ * slide and then jumps one frame, which the room reads as a frozen wall. The drift *is* this
+ * layout's slide change, so it belongs with the crossfade, and the budget is one-way: two
+ * bad windows (a burst of decodes, the machine busy for three seconds) took it away for the
+ * rest of the evening. Nor did shedding it buy anything: one transform on its own layer,
+ * measured at 58-60 frames a second on a software-rendered Chromium (`film-look.spec.ts`).
  */
-[data-wall-budget='still'] .track[data-motion='drift'],
 [data-wall-budget='cut'] .track[data-motion='drift'],
 [data-wall-budget='still'] .clothesline[data-motion='swaying'] .hung,
 [data-wall-budget='cut'] .clothesline[data-motion='swaying'] .hung {

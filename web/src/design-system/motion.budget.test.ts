@@ -448,9 +448,11 @@ describe('every animation states what it does under prefers-reduced-motion', () 
  * Two answers, and which one a file gets is not a label:
  *
  * - `still` — the file has motion that runs for the length of a slide, so it is switched
- *   off one rung *before* the bottom as well as at it. Ken Burns and the filmstrip's drift
- *   are the two, and both are recognisable without being told: their duration is a custom
- *   property the slideshow hands down, which is checked below rather than trusted.
+ *   off one rung *before* the bottom as well as at it. Ken Burns is the case, and it is
+ *   recognisable without being told: its duration is a custom property the slideshow hands
+ *   down, which is checked below rather than trusted. The filmstrip's drift is timed the
+ *   same way and is the one exception, pinned at the end of this file: it is that layout's
+ *   slide change, so it goes with the crossfade at the bottom rung.
  * - `cut` — only motion at a slide change, or chrome. Switched off at the bottom rung.
  *
  * What is **not** swept, said plainly: *how* each rule switches its animation off. `none`
@@ -488,7 +490,9 @@ const rungFor = (css: string, rung: 'still' | 'cut'): boolean =>
  *
  * An animation timed by one of these runs for as long as its slide is on screen, which is
  * what makes it the wall's continuous cost rather than a moment at a change. Derived from
- * the stylesheet so that filing one of them under the cheaper answer fails.
+ * the stylesheet so that filing one of them under the cheaper answer fails. The filmstrip's
+ * drift is timed by one of these and still answers only the bottom rung, on purpose (see the
+ * end of this file): its file answers the earlier rung for the clothesline's sway.
  */
 const SLIDESHOW_TIMED = ['--wall-kenburns-duration', '--wall-drift-duration']
 
@@ -599,6 +603,40 @@ describe('the clothesline sways within its budget', () => {
     expect(css).toContain("[data-wall-budget='still'] .clothesline[data-motion='swaying'] .hung")
     expect(css).toContain("[data-wall-budget='cut'] .clothesline[data-motion='swaying'] .hung")
     // The one rule that carries both selectors must actually switch the animation off.
+    expect(rule?.[1] ?? '').toContain('animation: none')
+  })
+})
+
+/**
+ * The filmstrip's drift, which outlives the first rung.
+ *
+ * It was switched off at `still` beside Ken Burns, and the room saw the result as a frozen
+ * wall: a band standing motionless for a whole slide and then jumping one frame. The budget is
+ * one-way, so two bad windows were enough to freeze it for the rest of the evening. The drift
+ * is the layout's slide change and goes with the crossfade, at the bottom rung only.
+ */
+describe('the filmstrip drifts until the wall gives up its slide changes', () => {
+  const css =
+    entries.find(([path]) => path === 'features/wall/components/WallLayouts.module.css')?.[1] ?? ''
+  const drift = ".track[data-motion='drift']"
+
+  it('is not stopped by the first rung', () => {
+    // Any rule whose selector reaches the track from the first rung, however it is spelled.
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, '')
+    const selectors = [...rules.matchAll(/([^{}]+)\{/g)].flatMap(([, list]) =>
+      (list ?? '').split(','),
+    )
+    const atStill = selectors.filter(
+      (selector) => /\[data-wall-budget='still'\]/.test(selector) && /\.track\b/.test(selector),
+    )
+    expect(atStill).toEqual([])
+    expect(css).toContain(drift)
+  })
+
+  it('is stopped by the bottom rung', () => {
+    const rule = /\[data-wall-budget='cut'\] \.track\[data-motion='drift'\][^{]*\{([^}]*)\}/.exec(
+      css,
+    )
     expect(rule?.[1] ?? '').toContain('animation: none')
   })
 })

@@ -555,8 +555,11 @@ requirement.
 not the same mechanism: this query collapses `*` and the wall declines Ken Burns per layout
 in JavaScript, whereas an attribute collapses exactly the selectors somebody remembered to
 write — which is how the ladder shipped reaching only the spotlight while four other layouts
-went on animating. `still` is a rendering of its own: the zoom and the filmstrip's drift are
-gone and every slide change still moves. What keeps the attribute honest now is mechanical:
+went on animating. `still` is a rendering of its own: the zoom and the clothesline's sway are
+gone and every slide change still moves. The filmstrip's drift counts as a slide change, not
+as a zoom: it went at `still` at first, and a strip that stands motionless for a slide and then
+jumps one frame is a wall the room reads as frozen, for the rest of the evening since the ladder
+never climbs back. It goes at `cut`, with the crossfade. What keeps the attribute honest now is mechanical:
 `motion.budget.test.ts` fails on a wall stylesheet that animates and names no rung.
 
 ---

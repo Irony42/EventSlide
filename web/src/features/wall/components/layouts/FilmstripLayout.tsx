@@ -67,8 +67,18 @@ export function FilmstripLayout({
     <div className={styles['filmstrip']} style={stageStyleFor(transitionMs)}>
       <div
         // The generation, so the drift restarts in step with the window it is moving. The
-        // index would do until a photo jumped the queue and it could repeat.
-        key={scrolls ? slideshow.generation : 'still'}
+        // index would do until a photo jumped the queue and it could repeat. And the photo
+        // on screen, because the slide clock restarts on it too: when that photo is taken
+        // down the wall falls back to another one with a fresh interval and no new
+        // generation, and a drift keyed on the generation alone went on from where it was,
+        // reached the end of its travel early and stood frozen there until the next slide.
+        // The interval for the same reason: a new one re-arms the clock for a whole slide,
+        // where a running animation would only be rescaled against the time already spent.
+        key={
+          scrolls
+            ? `${slideshow.generation}:${slideshow.current?.id ?? ''}:${slideshow.intervalMs}`
+            : 'still'
+        }
         className={styles['track']}
         style={driftStyle}
         // Whether the strip overflows, which decides where it is anchored. Not the same
