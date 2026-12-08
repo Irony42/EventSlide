@@ -4,8 +4,10 @@ import { ApiError, isAbortError } from '../../../lib/http'
 import { messageForCode, messageForError } from '../../../lib/i18n/translations'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { shouldQueue } from '../../../lib/offline/outboxPolicy'
+import { busyWaitMs, NO_BUSY_WAITS, pauseFor, type BusyWaits } from './busyWait'
 import { downscaleImage } from './downscaleImage'
 import { pressProgress, summarizeBatch, type BatchSummary } from './queueBatch'
+import type { UploadResponse } from '../../../lib/api/dto'
 import type { DrainReport } from '../../../lib/offline/drainOutbox'
 import type { OutboxHandOff } from '../../../lib/offline/outbox'
 
@@ -114,6 +116,12 @@ export interface UploadQueueOptions {
    * the only reason this hook can be tested at all; the default is the real thing.
    */
   readonly resize?: (file: File) => Promise<File>
+  /**
+   * Waits before a photo is sent again after a `429` (see `busyWait.ts`), rejecting with an
+   * `AbortError` when the signal aborts. Injected so a test does not sit through real seconds;
+   * the default is the real timer.
+   */
+  readonly pause?: (ms: number, signal: AbortSignal) => Promise<void>
   /** Called when a batch has finished, whatever the outcome, and says how it went. */
   readonly onSettled?: (outcome: SettledOutcome) => void
   /**
@@ -167,7 +175,7 @@ const withoutSettled = (items: readonly UploadItem[]): readonly UploadItem[] =>
   })
 
 export const useUploadQueue = (options: UploadQueueOptions): UploadQueue => {
-  const { slug, resize = downscaleImage, onSettled, outbox } = options
+  const { slug, resize = downscaleImage, pause = pauseFor, onSettled, outbox } = options
   const keepOnLeave = outbox?.keepOnLeave
   const t = useTranslations()
   const api = useApi()
@@ -226,6 +234,8 @@ export const useUploadQueue = (options: UploadQueueOptions): UploadQueue => {
    */
   const retryAfterRun = useRef<string[]>([])
   const lastId = useRef(0)
+  /** What the current run has waited on a full box (see `busyWait.ts`). Cleared per run. */
+  const busyWaits = useRef<BusyWaits>(NO_BUSY_WAITS)
 
   const commit = useCallback((next: readonly UploadItem[]) => {
     itemsRef.current = next
@@ -361,14 +371,39 @@ export const useUploadQueue = (options: UploadQueueOptions): UploadQueue => {
       patch(id, { state: 'uploading', progress: 0 })
 
       try {
-        const response = await api.uploadPhotos(slug, {
-          files: [shrunk],
-          caption: item.caption,
-          missionId: item.missionId,
-          challengeId: item.challengeId,
-          onProgress: (progress) => patch(id, { progress: progress.percent }),
-          signal: controller.signal,
-        })
+        const send = () =>
+          api.uploadPhotos(slug, {
+            files: [shrunk],
+            caption: item.caption,
+            missionId: item.missionId,
+            challengeId: item.challengeId,
+            onProgress: (progress) => patch(id, { progress: progress.percent }),
+            signal: controller.signal,
+          })
+        // A `429` is the box asking for a moment (every upload slot of the event is held,
+        // often by a clip still leaving a phone), not a verdict on this photo: the row waits
+        // its turn and goes again, and only a box that stays full past `BUSY_PATIENCE_MS`
+        // reaches the guest. The wait is on this row's controller, so taking the photo back
+        // or leaving the screen ends it like it ends a request. What was waited is the run's,
+        // not the row's (`busyWaits`): the photos after one that gave up try once, not wait
+        // two more minutes each against the same full box.
+        let response: UploadResponse | undefined
+        while (response === undefined) {
+          try {
+            response = await send()
+          } catch (cause) {
+            const wait = busyWaitMs(cause, busyWaits.current)
+            if (wait === null) throw cause
+            patch(id, { progress: 0 })
+            await pause(wait, controller.signal)
+            busyWaits.current = {
+              attempts: busyWaits.current.attempts + 1,
+              waitedMs: busyWaits.current.waitedMs + wait,
+            }
+          }
+        }
+        // Through: the box has room again, and the next wait starts from the first rung.
+        busyWaits.current = NO_BUSY_WAITS
 
         const outcome = response.results[0]
         if (outcome === undefined) {
@@ -412,13 +447,14 @@ export const useUploadQueue = (options: UploadQueueOptions): UploadQueue => {
         prepared.current.delete(id)
       }
     },
-    [api, patch, resize, slug, storeForLater, t],
+    [api, patch, pause, resize, slug, storeForLater, t],
   )
 
   const run = useCallback(
     async (ids: readonly string[]) => {
       if (running.current || ids.length === 0) return
       running.current = true
+      busyWaits.current = NO_BUSY_WAITS
       setSending(true)
       try {
         // A retry pressed while this run was going had nowhere to start: it joins the run, as
