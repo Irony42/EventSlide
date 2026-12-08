@@ -1,41 +1,66 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, isAbortError } from '../../../lib/http'
 import {
-  BUSY_FALLBACK_WAIT_MS,
+  BUSY_FIRST_WAIT_MS,
   BUSY_LONGEST_WAIT_MS,
   BUSY_PATIENCE_MS,
+  NO_BUSY_WAITS,
   busyWaitMs,
   pauseFor,
+  type BusyWaits,
 } from './busyWait'
 
 const busy = (retryAfterSeconds?: unknown): ApiError =>
   new ApiError(429, 'upload.busy', retryAfterSeconds === undefined ? {} : { retryAfterSeconds })
 
+/** The waits of a box that never frees up, from the first `429` until the queue gives up. */
+const waitsUntilGivingUp = (cause: ApiError): number[] => {
+  const waits: number[] = []
+  let spent: BusyWaits = NO_BUSY_WAITS
+  for (;;) {
+    const wait = busyWaitMs(cause, spent)
+    if (wait === null) return waits
+    waits.push(wait)
+    spent = { attempts: spent.attempts + 1, waitedMs: spent.waitedMs + wait }
+  }
+}
+
 describe('busyWaitMs', () => {
-  it('waits what the server asked for when every upload slot is held', () => {
-    expect(busyWaitMs(busy(2), 0)).toBe(2_000)
+  it('first waits what upload.busy asks for', () => {
+    expect(busyWaitMs(busy(2), NO_BUSY_WAITS)).toBe(BUSY_FIRST_WAIT_MS)
   })
 
-  it('waits the upload.busy figure when the server named none', () => {
-    expect(busyWaitMs(busy(), 0)).toBe(BUSY_FALLBACK_WAIT_MS)
-    expect(busyWaitMs(busy('soon'), 0)).toBe(BUSY_FALLBACK_WAIT_MS)
-    expect(busyWaitMs(busy(0), 0)).toBe(BUSY_FALLBACK_WAIT_MS)
+  it('doubles each wait, so a full box costs the guest few requests of their per-minute allowance', () => {
+    expect(waitsUntilGivingUp(busy(2))).toEqual([
+      2_000, 4_000, 8_000, 16_000, 30_000, 30_000, 30_000,
+    ])
+  })
+
+  it('waits at least what the server asked, and the first rung when it named nothing usable', () => {
+    expect(busyWaitMs(busy(10), NO_BUSY_WAITS)).toBe(10_000)
+    expect(busyWaitMs(busy(), NO_BUSY_WAITS)).toBe(BUSY_FIRST_WAIT_MS)
+    expect(busyWaitMs(busy('soon'), NO_BUSY_WAITS)).toBe(BUSY_FIRST_WAIT_MS)
+    expect(busyWaitMs(busy(0), NO_BUSY_WAITS)).toBe(BUSY_FIRST_WAIT_MS)
   })
 
   it('never stands still longer than half a minute at a time, whatever the server asked', () => {
-    expect(busyWaitMs(busy(60), 0)).toBe(BUSY_LONGEST_WAIT_MS)
+    expect(busyWaitMs(busy(60), NO_BUSY_WAITS)).toBe(BUSY_LONGEST_WAIT_MS)
+    expect(busyWaitMs(busy(2), { attempts: 20, waitedMs: 0 })).toBe(BUSY_LONGEST_WAIT_MS)
   })
 
-  it('gives up once the photo has waited as long as a busy box deserves', () => {
-    expect(busyWaitMs(busy(2), BUSY_PATIENCE_MS - 2_000)).toBe(2_000)
-    expect(busyWaitMs(busy(2), BUSY_PATIENCE_MS - 1_999)).toBeNull()
+  it('gives up once the run has waited as long as a busy box deserves', () => {
+    expect(busyWaitMs(busy(2), { attempts: 0, waitedMs: BUSY_PATIENCE_MS - 2_000 })).toBe(2_000)
+    expect(busyWaitMs(busy(2), { attempts: 0, waitedMs: BUSY_PATIENCE_MS - 1_999 })).toBeNull()
+    expect(waitsUntilGivingUp(busy(60)).reduce((sum, wait) => sum + wait, 0)).toBe(BUSY_PATIENCE_MS)
   })
 
   it('waits out no other failure: a refusal, a dropped connection, a server that could not answer', () => {
-    expect(busyWaitMs(new ApiError(415, 'image.unsupportedFormat'), 0)).toBeNull()
-    expect(busyWaitMs(ApiError.network(), 0)).toBeNull()
-    expect(busyWaitMs(new ApiError(503, 'unknown', { retryAfterSeconds: 2 }), 0)).toBeNull()
-    expect(busyWaitMs(new Error('boom'), 0)).toBeNull()
+    expect(busyWaitMs(new ApiError(415, 'image.unsupportedFormat'), NO_BUSY_WAITS)).toBeNull()
+    expect(busyWaitMs(ApiError.network(), NO_BUSY_WAITS)).toBeNull()
+    expect(
+      busyWaitMs(new ApiError(503, 'unknown', { retryAfterSeconds: 2 }), NO_BUSY_WAITS),
+    ).toBeNull()
+    expect(busyWaitMs(new Error('boom'), NO_BUSY_WAITS)).toBeNull()
   })
 })
 

@@ -234,8 +234,8 @@ describe('useUploadQueue', () => {
 
       await waitFor(() => expect(result.current.items[0]?.state).toBe('done'))
       expect(api.uploadPhotos).toHaveBeenCalledTimes(3)
-      // The server's own figure, each time.
-      expect(waits).toEqual([2_000, 2_000])
+      // The server's own figure first, then longer: every ask spends the guest's allowance.
+      expect(waits).toEqual([2_000, 4_000])
     })
 
     it('tells the guest, and offers the retry, when the box stays full past its patience', async () => {
@@ -251,12 +251,75 @@ describe('useUploadQueue', () => {
       act(() => result.current.send(null, null))
 
       await waitFor(() => expect(result.current.items[0]?.state).toBe('failed'))
-      // Two minutes of two-second waits, then the guest is told.
+      // Two minutes of doubling waits, eight requests in all, then the guest is told.
       expect(waits.reduce((sum, wait) => sum + wait, 0)).toBe(120_000)
-      expect(api.uploadPhotos).toHaveBeenCalledTimes(61)
+      expect(api.uploadPhotos).toHaveBeenCalledTimes(8)
       expect(result.current.items[0]?.error).toBe(fr.errors['upload.busy'])
       // A full box is not the photo's fault: the same bytes may well go through next time.
       expect(result.current.items[0]?.retryable).toBe(true)
+    })
+
+    it('waits once for a whole batch: the photos after one that gave up try once, not two minutes each', async () => {
+      const api = fakeApi({
+        uploadPhotos: vi.fn(async () => {
+          throw slotsFull()
+        }),
+      })
+      const { waits, pause } = recordingPause()
+      const { result } = mount(api, { pause })
+
+      act(() => result.current.add([aPhotoFile('un.jpg'), aPhotoFile('deux.jpg')]))
+      act(() => result.current.send(null, null))
+
+      await waitFor(() =>
+        expect(result.current.items.map((item) => item.state)).toEqual(['failed', 'failed']),
+      )
+      expect(waits.reduce((sum, wait) => sum + wait, 0)).toBe(120_000)
+      expect(api.uploadPhotos).toHaveBeenCalledTimes(9)
+      expect(result.current.items.every((item) => item.retryable)).toBe(true)
+    })
+
+    it('gives a press of “Réessayer” its own patience, rather than one try against the spent one', async () => {
+      const api = fakeApi({
+        uploadPhotos: vi.fn(async () => {
+          throw slotsFull()
+        }),
+      })
+      const { waits, pause } = recordingPause()
+      const { result } = mount(api, { pause })
+
+      act(() => result.current.add([aPhotoFile('confettis.jpg')]))
+      act(() => result.current.send(null, null))
+      await waitFor(() => expect(result.current.items[0]?.state).toBe('failed'))
+      expect(api.uploadPhotos).toHaveBeenCalledTimes(8)
+
+      act(() => result.current.retry(result.current.items[0]?.id ?? ''))
+
+      await waitFor(() => expect(api.uploadPhotos).toHaveBeenCalledTimes(16))
+      await waitFor(() => expect(result.current.items[0]?.state).toBe('failed'))
+      expect(waits.reduce((sum, wait) => sum + wait, 0)).toBe(240_000)
+    })
+
+    it('starts from the shortest wait again once a photo got through', async () => {
+      // un.jpg waits twice and goes; deux.jpg then meets a full box and waits two seconds,
+      // not the eight the run had climbed to.
+      const answers = ['busy', 'busy', 'ok', 'busy', 'ok']
+      const api = fakeApi({
+        uploadPhotos: vi.fn(async () => {
+          if (answers.shift() === 'busy') throw slotsFull()
+          return accepted('photo')
+        }),
+      })
+      const { waits, pause } = recordingPause()
+      const { result } = mount(api, { pause })
+
+      act(() => result.current.add([aPhotoFile('un.jpg'), aPhotoFile('deux.jpg')]))
+      act(() => result.current.send(null, null))
+
+      await waitFor(() =>
+        expect(result.current.items.map((item) => item.state)).toEqual(['done', 'done']),
+      )
+      expect(waits).toEqual([2_000, 4_000, 2_000])
     })
 
     it('stops waiting when the guest takes the photo back', async () => {
