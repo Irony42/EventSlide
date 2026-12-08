@@ -1,8 +1,8 @@
 /**
  * The list and the folded card, stacked in one cell of the column (08/12).
  *
- * The cell takes the list's height in both places, invisible or not, so the column below it never moves
- * (a bottom-start card at its foot stays where it is). Both shapes grow from the start corner, which is
+ * Both shapes stay in the cell in both places, invisible or not, so it is the taller of the two either
+ * way and a change of place never moves what the column holds below it. Both shapes grow from the start corner, which is
  * where the folded card lives: the list folds up into it and comes back out of it.
  */
 .fold {
