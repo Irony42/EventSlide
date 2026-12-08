@@ -46,6 +46,20 @@ const boxOf = async (page: Page, testId: string): Promise<Box> => {
   return { left: box.x, right: box.x + box.width, width: box.width }
 }
 
+/**
+ * Which of the two shapes the room actually sees: both stay mounted for the movement between them, so
+ * only the stylesheet decides, and only a browser can say what it decided. Polled, because a place is
+ * reached by a transition.
+ */
+const shownShape = async (page: Page): Promise<string> =>
+  page.evaluate(() => {
+    const list = document.querySelector('[data-testid="wall-mission-fold"] > div')
+    const folded = document.querySelector('[data-testid="wall-mission-folded"]')
+    if (list === null || folded === null) return 'none'
+    const shown = (element: Element): boolean => getComputedStyle(element).opacity === '1'
+    return `list:${shown(list)} folded:${shown(folded)}`
+  })
+
 const eventWithOnePhoto = async (
   app: TestApp,
   surfaces: { guest: Page; host: Page },
@@ -91,6 +105,7 @@ test('the spotlight keeps the photograph centred, with the missions beside it or
   const column = await boxOf(projector, 'wall-mission-column')
   expect(column.right).toBeLessThanOrEqual(narrow.left + EDGE)
   await expect(projector.getByRole('heading', { name: 'Missions' })).toBeVisible()
+  await expect.poll(async () => shownShape(projector)).toBe('list:true folded:false')
 
   // A landscape photograph: full height, no letterbox wide enough, so the list folds.
   const landscape = await eventWithOnePhoto(app, surfaces, 'missions-paysage', {
@@ -107,4 +122,5 @@ test('the spotlight keeps the photograph centred, with the missions beside it or
   // Its full size: 4:3 fitted to 1080 is 1440 wide, nothing given up to the column.
   expect(wide.width).toBeGreaterThanOrEqual(1440 - EDGE)
   await expect(projector.getByTestId('wall-mission-folded')).toContainText('une photo du gâteau')
+  await expect.poll(async () => shownShape(projector)).toBe('list:false folded:true')
 })
