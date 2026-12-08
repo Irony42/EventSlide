@@ -1712,7 +1712,7 @@ export const fr = {
     slugRandomSuffixNote:
       'Six caractères tirés au hasard terminent le lien, pour qu’il ne se devine pas.',
     joinLink: 'Lien pour vos invités',
-    printQr: 'Imprimer le QR code',
+    printCards: 'Imprimer des cartes ou une affiche',
     qrScanPrompt: 'Scannez pour envoyer vos photos.',
     qrAlt: (eventName: string) => `QR code pour rejoindre ${eventName}`,
     printKitTitle: 'Cartes et affiche',

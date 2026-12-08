@@ -1754,7 +1754,7 @@ export const es: UiText = {
     slugRandomSuffixNote:
       'Seis caracteres al azar cierran el enlace, para que nadie pueda adivinarlo.',
     joinLink: 'Enlace para sus invitados',
-    printQr: 'Imprimir el código QR',
+    printCards: 'Imprimir tarjetas o un cartel',
     qrScanPrompt: 'Escanee para enviar sus fotos.',
     qrAlt: (eventName: string) => `Código QR para unirse a ${eventName}`,
     printKitTitle: 'Tarjetas y cartel',

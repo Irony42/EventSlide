@@ -1775,7 +1775,7 @@ export const de: UiText = {
     slugRandomSuffixNote:
       'Sechs zufällige Zeichen beenden den Link, damit niemand ihn erraten kann.',
     joinLink: 'Link für Ihre Gäste',
-    printQr: 'QR-Code drucken',
+    printCards: 'Karten oder Plakat drucken',
     qrScanPrompt: 'Scannen Sie, um Ihre Fotos zu senden.',
     qrAlt: (eventName: string) => `QR-Code zum Beitritt zu ${eventName}`,
     printKitTitle: 'Karten und Plakat',

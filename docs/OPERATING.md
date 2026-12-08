@@ -124,7 +124,8 @@ archive, not for a download. What the box does so that nobody loses an album wit
 
 1. **Create the event** in `/admin` — a name is enough.
    Add photo missions here too, if you want them.
-2. **Print the QR code** from the event page and put it on the tables.
+2. **Print the table cards** (or a poster) from the event's **Cards and poster** page,
+   which the event page's **Print cards or a poster** opens, and put them on the tables.
 3. **Open it to guests** when the evening starts, with **Open to guests** on the event
    page, or give it an opening time in its settings. Until then it is a draft: the QR
    code lets nobody in and there is no wall to show.

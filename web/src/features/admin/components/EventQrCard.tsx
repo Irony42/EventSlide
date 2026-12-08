@@ -1,5 +1,6 @@
-import { useState, type ReactNode, type RefObject } from 'react'
+import { useState, type ReactNode } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
+import { Link } from 'react-router-dom'
 import { Button } from '../../../design-system/components/Button'
 import { Card } from '../../../design-system/components/Card'
 import { Dialog } from '../../../design-system/components/Dialog'
@@ -19,12 +20,13 @@ export interface EventQrCardProps {
    * uploaded to the default event. One source for the link, and it is the server's.
    */
   readonly joinUrl: string
-  /** Lets a control elsewhere on the page take the host to this card (the new-code toast). */
-  readonly titleRef?: RefObject<HTMLHeadingElement | null>
   /** Links and buttons under the main actions (the table cards, a new code); hidden on paper. */
   readonly extraActions?: ReactNode
-  /** Called when the host presses "Imprimer": the checklist's "imprimer le QR code" (spec 38). */
-  readonly onPrint?: () => void
+  /**
+   * Where the host goes to print: the « Cartes et affiche » workshop, whose designed cards carry this
+   * same QR. No link for an event that has no workshop any more (archived).
+   */
+  readonly printTo?: string
   /**
    * A caution above the QR, for a card whose link does not work yet (a draft: the guest who scans it
    * lands on "no open evening"). Screen only: it does not belong on the paper card.
@@ -74,8 +76,9 @@ function QrPlate({
  * The QR used to fill half the page, which is the size of a sheet of paper and not of anything a
  * host does with it on screen. On screen it is small, with the code large enough to read out and
  * the link one press from the clipboard; "Afficher en grand" puts it full size for the guest
- * standing at the laptop; and **on paper** the card is what prints, at the size a table needs
- * (the print rules below), with the event's name and the sentence that tells a guest what to do.
+ * standing at the laptop. Printing is the workshop's: the card's print action leads there, to the
+ * designed cards and poster, instead of printing this plain card (08/12, Pierre). A Ctrl+P still
+ * gets this card alone, at the size a table needs (the print rules in the stylesheet).
  *
  * Inline SVG, no remote image: the CSP forbids a third-party QR service and a venue's Wi-Fi
  * would drop it anyway — and the code would then be missing from the one artefact that has to
@@ -85,20 +88,13 @@ export function EventQrCard({
   eventName,
   joinCode,
   joinUrl,
-  titleRef,
   extraActions,
-  onPrint,
+  printTo,
   notice,
 }: EventQrCardProps) {
   const t = useTranslations()
   const toast = useToast()
   const [enlarged, setEnlarged] = useState(false)
-
-  const handlePrint = () => {
-    onPrint?.()
-    // Some in-app browsers ship no `print()` at all; a guard is cheaper than a click that throws.
-    if (typeof window.print === 'function') window.print()
-  }
 
   const copyLink = () => {
     // A browser that refuses the clipboard (or has none, on a plain-HTTP address) costs the host
@@ -111,7 +107,7 @@ export function EventQrCard({
   }
 
   return (
-    <Card as="h2" title={t.admin.accessTitle} titleRef={titleRef}>
+    <Card as="h2" title={t.admin.accessTitle}>
       {notice === undefined ? null : (
         <Notice tone="warning" variant="boxed" className={styles['notice']}>
           {notice}
@@ -134,9 +130,12 @@ export function EventQrCard({
         <Button size="sm" icon={<EventActionIcon glyph="copy" />} onClick={copyLink}>
           {t.admin.copyJoinLink}
         </Button>
-        <Button size="sm" icon={<EventActionIcon glyph="print" />} onClick={handlePrint}>
-          {t.admin.printQr}
-        </Button>
+        {printTo === undefined ? null : (
+          <Link to={printTo} className={styles['printLink']}>
+            <EventActionIcon glyph="print" />
+            {t.admin.printCards}
+          </Link>
+        )}
         <Button
           size="sm"
           variant="ghost"

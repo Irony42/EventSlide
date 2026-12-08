@@ -1686,7 +1686,7 @@ export const en: UiText = {
     templateModerationAuto: 'Photos straight to the screen',
     slugRandomSuffixNote: 'The link ends with six random characters, so nobody can guess it.',
     joinLink: 'Link for your guests',
-    printQr: 'Print the QR code',
+    printCards: 'Print cards or a poster',
     qrScanPrompt: 'Scan to send your photos.',
     qrAlt: (eventName: string) => `QR code to join ${eventName}`,
     printKitTitle: 'Cards and poster',

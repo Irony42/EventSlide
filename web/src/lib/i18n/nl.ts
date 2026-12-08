@@ -1204,7 +1204,7 @@ export const nl: UiText = {
     slugRandomSuffixNote:
       'Zes willekeurig gekozen tekens sluiten de link af, zodat hij niet te raden is.',
     joinLink: 'Link voor je gasten',
-    printQr: 'QR-code printen',
+    printCards: 'Kaarten of een poster printen',
     qrScanPrompt: 'Scan om je foto’s te versturen.',
     qrAlt: (eventName: string) => `QR-code om deel te nemen aan ${eventName}`,
     printKitTitle: 'Kaarten en poster',

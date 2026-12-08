@@ -1734,7 +1734,7 @@ export const it: UiText = {
     slugRandomSuffixNote:
       'Sei caratteri casuali chiudono il link, perché nessuno possa indovinarlo.',
     joinLink: 'Link per i suoi invitati',
-    printQr: 'Stampa il codice QR',
+    printCards: 'Stampa segnaposto o locandina',
     qrScanPrompt: 'Scansioni per inviare le sue foto.',
     qrAlt: (eventName: string) => `Codice QR per entrare in ${eventName}`,
     printKitTitle: 'Segnaposto e locandina',

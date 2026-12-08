@@ -24,7 +24,7 @@ describe('EventHomePage once the evening is over', () => {
 
     expect(await screen.findByText(fr.admin.accessEndedHint)).toBeVisible()
     expect(screen.getByRole('link', { name: fr.admin.accessEndedLink })).toBeVisible()
-    expect(screen.queryByRole('button', { name: fr.admin.printQr })).toBeNull()
+    expect(screen.queryByRole('link', { name: fr.admin.printCards })).toBeNull()
     expect(screen.queryByRole('button', { name: fr.admin.rotateJoinCode })).toBeNull()
     expect(screen.getByRole('button', { name: new RegExp(fr.admin.book) })).toBeVisible()
   })
@@ -41,7 +41,7 @@ describe('EventHomePage once the evening is over', () => {
   it('keeps the whole join card while the evening is on', async () => {
     renderHome({ status: 'live', pendingCount: 2 })
 
-    expect(await screen.findByRole('button', { name: fr.admin.printQr })).toBeVisible()
+    expect(await screen.findByRole('link', { name: fr.admin.printCards })).toBeVisible()
     expect(screen.queryByText(fr.admin.accessEndedHint)).toBeNull()
     expect(screen.queryByText(fr.admin.afterPendingAction)).toBeNull()
   })

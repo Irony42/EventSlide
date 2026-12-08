@@ -1,4 +1,7 @@
-/* What prints: the event's name, the QR, the sentence and the code. On screen, a compact column. */
+/*
+ * What a Ctrl+P on the page prints: the event's name, the QR, the sentence and the code. The card's
+ * own print action leads to the workshop instead. On screen, a compact column.
+ */
 .printable {
   display: flex;
   flex-direction: column;
@@ -95,6 +98,12 @@
 
 .extra {
   font-size: var(--text-sm);
+}
+
+/* A link drawn as its neighbours: it leads to the « Cartes et affiche » workshop, where printing is. */
+.printLink {
+  composes: button secondary sm from '../../../design-system/components/Button.module.css';
+  text-decoration: none;
 }
 
 .enlarged {

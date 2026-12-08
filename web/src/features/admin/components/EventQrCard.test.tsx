@@ -7,7 +7,8 @@ import { fr } from '../../../lib/i18n/fr'
 import { renderWithProviders } from '../../../testing/renderWithProviders'
 
 /**
- * How a guest gets in: the card a host prints and puts on the tables, compact on screen.
+ * How a guest gets in: the code, the link and the QR, compact on screen, with the way to the
+ * workshop that prints them on cards.
  *
  * The 1.0 defect this whole component exists to prevent: the QR page emitted
  * `?partyname=` while the upload page read `?party`, so every guest silently uploaded
@@ -80,47 +81,27 @@ describe('EventQrCard', () => {
     expect(screen.getByText(fr.admin.qrScanPrompt)).toBeInTheDocument()
   })
 
-  it('does nothing when the browser has no print at all', async () => {
-    // Some in-app browsers — the ones a QR scanned from a messaging app opens in —
-    // ship no `window.print`. A click that threw would take the card down with it.
-    const original = window.print
-    Object.defineProperty(window, 'print', { configurable: true, value: undefined })
-    renderCard()
-
-    await userEvent.click(screen.getByRole('button', { name: fr.admin.printQr }))
-
-    expect(screen.getByText('H7K2QM')).toBeVisible()
-    Object.defineProperty(window, 'print', { configurable: true, value: original })
-  })
-
-  it('asks the browser to print when it can', async () => {
-    const print = vi.fn()
-    Object.defineProperty(window, 'print', { configurable: true, value: print })
-    renderCard()
-
-    await userEvent.click(screen.getByRole('button', { name: fr.admin.printQr }))
-
-    expect(print).toHaveBeenCalledTimes(1)
-  })
-
-  it('tells its owner the print was asked, before the dialog, and prints even if that throws', async () => {
-    const order: string[] = []
-    Object.defineProperty(window, 'print', {
-      configurable: true,
-      value: () => order.push('print'),
-    })
+  it('leads printing to the workshop it is given, and prints nothing itself', () => {
     renderWithProviders(
       <EventQrCard
         eventName="Camille & Sacha"
         joinCode="H7K2QM"
         joinUrl={JOIN_URL}
-        onPrint={() => order.push('noted')}
+        printTo="/admin/events/camille-et-sacha/print"
       />,
     )
 
-    await userEvent.click(screen.getByRole('button', { name: fr.admin.printQr }))
+    expect(screen.getByRole('link', { name: fr.admin.printCards })).toHaveAttribute(
+      'href',
+      '/admin/events/camille-et-sacha/print',
+    )
+    expect(screen.queryByRole('button', { name: fr.admin.printCards })).toBeNull()
+  })
 
-    expect(order).toEqual(['noted', 'print'])
+  it('offers no way to print where there is no workshop', () => {
+    renderCard()
+
+    expect(screen.queryByRole('link', { name: fr.admin.printCards })).toBeNull()
   })
 
   describe('the link, one press from the clipboard', () => {

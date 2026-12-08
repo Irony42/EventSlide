@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '../../../design-system/components/Button'
 import { Card } from '../../../design-system/components/Card'
 import { ConfirmDialog } from '../../../design-system/components/ConfirmDialog'
@@ -8,8 +8,6 @@ import type { EventDto } from '../../../lib/api/dto'
 import { canManageEvent, isAfterEvening, isMutable } from '../../../lib/eventLifecycle'
 import { formatDateTime } from '../../../lib/format'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
-import { useApi } from '../../../lib/useApi'
-import { bringIntoView } from '../bringIntoView'
 import { EventQrCard } from '../components/EventQrCard'
 import { useRotateJoinCode } from '../hooks/useEventActions'
 import { eventBase, sectionHref } from './eventSections'
@@ -20,8 +18,8 @@ import { eventBase, sectionHref } from './eventSections'
  * « QR code et lien » page of the menu.
  *
  * Changing the code is here and nowhere else, behind a confirmation that says what it costs: the
- * printed cards and the link already sent stop working. The toast that follows takes the host back
- * to this card, the one they print from (revue UX 30/10, HOT-2).
+ * printed cards and the link already sent stop working. The toast that follows takes the host to the
+ * « Cartes et affiche » workshop, where the new cards are printed (revue UX 30/10, HOT-2; 08/12).
  */
 export function EventAccessCard({
   event,
@@ -42,16 +40,11 @@ export function EventAccessCard({
   const toast = useToast()
   const rotate = useRotateJoinCode()
   const [rotating, setRotating] = useState(false)
-  const qrHeading = useRef<HTMLHeadingElement>(null)
+  const navigate = useNavigate()
   const isOwner = canManageEvent(event.role)
-  const api = useApi()
-  // The checklist's line 3 (spec 38): the host launched the printing of the QR code. Best effort, the
-  // owner's alone (a moderator has no checklist), and it never gets in the way of the print dialog.
-  const notePrinted = () => {
-    if (isOwner && event.status === 'draft') {
-      api.acknowledgePreparation(event.slug, 'print').catch(() => undefined)
-    }
-  }
+  // Printing is the « Cartes et affiche » workshop's, which an archived event no longer has. The
+  // workshop also ticks the checklist's print line (spec 38) when the host prints there.
+  const printTo = event.status === 'archived' ? undefined : sectionHref(event.slug, 'print')
 
   const opensAt =
     event.scheduledOpenAt === null ? null : formatDateTime(event.scheduledOpenAt, locale)
@@ -65,11 +58,13 @@ export function EventAccessCard({
         return
       }
       onChanged(result.value)
+      // The printed cards are out of date: the toast leads to the workshop that prints new ones. A
+      // code changes only before the archive, so the event still has one.
       toast.show(t.admin.codeRotated, {
         tone: 'success',
         action: {
           label: t.admin.codeRotatedAction,
-          onAction: () => bringIntoView(qrHeading.current),
+          onAction: () => navigate(sectionHref(event.slug, 'print')),
         },
       })
     })
@@ -90,23 +85,20 @@ export function EventAccessCard({
         eventName={event.name}
         joinCode={event.joinCode}
         joinUrl={event.joinUrl}
-        titleRef={qrHeading}
-        onPrint={notePrinted}
+        {...(printTo === undefined ? {} : { printTo })}
         // A draft's link and QR code lead to "no open evening" until the doors open (revue UX 07/12, G8a).
         {...(event.status === 'draft' ? { notice: draftNotice } : {})}
-        // Both are for an event still in use: an archived one gets no empty row under the card.
+        // All the owner's, and for an event still in use: a moderator, or an archived event, gets no
+        // empty row under the card.
         extraActions={
-          event.status === 'archived' ? undefined : (
+          event.status === 'archived' || !isOwner ? undefined : (
             <>
-              <Link to={sectionHref(event.slug, 'print')}>{t.admin.printKitTitle}</Link>
-              {isOwner && (event.status === 'draft' || event.status === 'live') ? (
+              {event.status === 'draft' || event.status === 'live' ? (
                 // The rehearsal (spec 38): a draft, and a live event whose host checks an hour before.
                 <Link to={`${eventBase(event.slug)}/test`}>{t.preparation.testLink}</Link>
               ) : null}
-              {isOwner ? (
-                <Link to={sectionHref(event.slug, 'invitations')}>{t.guestInvite.host.title}</Link>
-              ) : null}
-              {isOwner && isMutable(event.status) ? (
+              <Link to={sectionHref(event.slug, 'invitations')}>{t.guestInvite.host.title}</Link>
+              {isMutable(event.status) ? (
                 <Button
                   size="sm"
                   variant="ghost"

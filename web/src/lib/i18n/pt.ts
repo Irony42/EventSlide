@@ -1193,7 +1193,7 @@ export const pt: UiText = {
     slugRandomSuffixNote:
       'O link termina com seis caracteres aleatórios, para que ninguém consiga adivinhá-lo.',
     joinLink: 'Link para seus convidados',
-    printQr: 'Imprimir o QR code',
+    printCards: 'Imprimir cartões ou um cartaz',
     qrScanPrompt: 'Escaneie para enviar suas fotos.',
     qrAlt: (eventName: string) => `QR code para entrar em ${eventName}`,
     printKitTitle: 'Cartões e cartaz',

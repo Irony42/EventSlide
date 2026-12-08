@@ -341,10 +341,14 @@ describe('EventPage', () => {
   })
 
   it('offers an archived event no table cards and no new code', async () => {
-    renderPage(fakeApi({ getEvent: vi.fn(async () => anEventDto({ status: 'archived' })) }))
+    // The "QR code et lien" page, which keeps the whole card: the home page only sums it up by then.
+    renderPage(
+      fakeApi({ getEvent: vi.fn(async () => anEventDto({ status: 'archived' })) }),
+      '/access',
+    )
 
-    await screen.findByRole('heading', { name: fr.admin.accessTitle })
-    expect(screen.queryByRole('link', { name: fr.admin.printKitTitle })).toBeNull()
+    await screen.findByRole('img', { name: fr.admin.qrAlt('Camille & Sacha') })
+    expect(screen.queryByRole('link', { name: fr.admin.printCards })).toBeNull()
     expect(screen.queryByRole('button', { name: fr.admin.rotateJoinCode })).toBeNull()
   })
 
@@ -477,25 +481,17 @@ describe('EventPage', () => {
     expect(screen.getAllByText('ZX93PL').length).toBeGreaterThan(0)
   })
 
-  it('takes the host to the QR card from the new-code toast, where the printed cards are out of date', async () => {
-    const scrollIntoView = vi.fn()
-    Element.prototype.scrollIntoView = scrollIntoView as unknown as Element['scrollIntoView']
-    try {
-      const api = fakeApi({
-        rotateJoinCode: vi.fn(async () => anEventDto({ joinCode: 'ZX93PL' })),
-      })
+  it('takes the host to the workshop from the new-code toast, where new cards are printed', async () => {
+    const api = fakeApi({
+      rotateJoinCode: vi.fn(async () => anEventDto({ joinCode: 'ZX93PL' })),
+    })
 
-      renderPage(api)
-      await userEvent.click(await screen.findByRole('button', { name: fr.admin.rotateJoinCode }))
-      await userEvent.click(inDialog(fr.admin.rotateJoinCode))
-      await userEvent.click(await screen.findByRole('button', { name: fr.admin.codeRotatedAction }))
+    renderPage(api)
+    await userEvent.click(await screen.findByRole('button', { name: fr.admin.rotateJoinCode }))
+    await userEvent.click(inDialog(fr.admin.rotateJoinCode))
+    await userEvent.click(await screen.findByRole('button', { name: fr.admin.codeRotatedAction }))
 
-      const heading = screen.getByRole('heading', { name: fr.admin.accessTitle })
-      expect(scrollIntoView.mock.contexts[0]).toBe(heading)
-      expect(heading).toHaveFocus()
-    } finally {
-      Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
-    }
+    expect(await screen.findByText('print page')).toBeVisible()
   })
 
   it('leaves the code alone when the confirmation is cancelled', async () => {
@@ -753,14 +749,24 @@ describe('EventPage', () => {
     expect(screen.queryByText(DASHBOARD)).toBeNull()
   })
 
-  it('prints the QR card without leaving the page', async () => {
-    const print = vi.fn()
-    window.print = print
+  it('leads the card’s print action to the « Cartes et affiche » workshop, not to a plain print', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined)
 
     renderPage(fakeApi())
-    await userEvent.click(await screen.findByRole('button', { name: fr.admin.printQr }))
+    await userEvent.click(await screen.findByRole('link', { name: fr.admin.printCards }))
 
-    expect(print).toHaveBeenCalledTimes(1)
+    expect(await screen.findByText('print page')).toBeVisible()
+    expect(print).not.toHaveBeenCalled()
+    print.mockRestore()
+  })
+
+  it('offers a moderator the way to the workshop too, and none of the owner’s extras', async () => {
+    renderPage(
+      fakeApi({ getEvent: vi.fn(async () => anEventDto({ status: 'live', role: 'moderator' })) }),
+    )
+
+    expect(await screen.findByRole('link', { name: fr.admin.printCards })).toBeVisible()
+    expect(screen.queryByRole('button', { name: fr.admin.rotateJoinCode })).toBeNull()
   })
 
   it('offers a draft event the action that opens the doors', async () => {
@@ -1800,44 +1806,15 @@ describe('EventPage, the preparation checklist of a draft (spec 38)', () => {
     ).toBeVisible()
   })
 
-  it('notes that the host launched the printing of the QR code, once the print is asked', async () => {
+  it('leaves the print line to the workshop: going there from the card ticks nothing', async () => {
+    // The line says the host printed, and only the workshop's own print knows that (PrintKitPage's
+    // tests hold it); following a link is not printing.
     const api = draftApi()
-    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined)
     renderPage(api)
 
-    await userEvent.click(await screen.findByRole('button', { name: fr.admin.printQr }))
+    await userEvent.click(await screen.findByRole('link', { name: fr.admin.printCards }))
 
-    expect(api.acknowledgePreparation).toHaveBeenCalledWith('camille-et-sacha', 'print')
-    expect(print).toHaveBeenCalledTimes(1)
-    print.mockRestore()
-  })
-
-  it('does not note it for a moderator, nor once the doors are open', async () => {
-    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined)
-    const moderator = fakeApi({
-      getEvent: vi.fn(async () => anEventDto({ status: 'draft', role: 'moderator' })),
-    })
-    const live = fakeApi({ getEvent: vi.fn(async () => anEventDto({ status: 'live' })) })
-
-    for (const api of [moderator, live]) {
-      const view = renderPage(api)
-      await userEvent.click(await screen.findByRole('button', { name: fr.admin.printQr }))
-      expect(api.acknowledgePreparation).not.toHaveBeenCalled()
-      view.unmount()
-    }
-    print.mockRestore()
-  })
-
-  it('still prints when noting it fails: the checklist never gets in the way', async () => {
-    const api = draftApi({
-      acknowledgePreparation: vi.fn(() => Promise.reject(new ApiError(500, 'internal'))),
-    })
-    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined)
-    renderPage(api)
-
-    await userEvent.click(await screen.findByRole('button', { name: fr.admin.printQr }))
-
-    expect(print).toHaveBeenCalledTimes(1)
-    print.mockRestore()
+    expect(await screen.findByText('print page')).toBeVisible()
+    expect(api.acknowledgePreparation).not.toHaveBeenCalled()
   })
 })
