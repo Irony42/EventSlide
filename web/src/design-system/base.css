@@ -459,6 +459,45 @@ body:has([data-event-ambiance='noces']:not([data-template-preview])):not(
   --body-pad-block: calc(var(--space-6) + var(--space-5));
 }
 
+/*
+ * Paper wears no ornament. A strip and the room the ambiance keeps for it were printed with the
+ * page: on top of an A4 poster that fills its sheet edge to edge, they pushed a blank second page
+ * out of the printer (08/12/2026). Same selectors as the rules above, later in the file, so these
+ * win without `!important`.
+ */
+@media print {
+  :is(
+    body:has([data-event-ambiance='guinguette']:not([data-template-preview])),
+    body:has([data-event-ambiance='riviera']:not([data-template-preview])),
+    body:has([data-event-ambiance='champs']:not([data-template-preview])),
+    body:has([data-event-ambiance='bivouac']:not([data-template-preview])),
+    body:has([data-event-ambiance='cabaret']:not([data-template-preview])),
+    body:has([data-event-ambiance='noces']:not([data-template-preview]))
+  ):not(:has([data-wall-layout], [data-ornament-free])) {
+    padding-block: 0;
+    --body-pad-block: 0px;
+  }
+
+  :is(
+      body:has([data-event-ambiance='guinguette']:not([data-template-preview])),
+      body:has([data-event-ambiance='riviera']:not([data-template-preview])),
+      body:has([data-event-ambiance='champs']:not([data-template-preview])),
+      body:has([data-event-ambiance='bivouac']:not([data-template-preview])),
+      body:has([data-event-ambiance='cabaret']:not([data-template-preview])),
+      body:has([data-event-ambiance='noces']:not([data-template-preview]))
+    ):not(:has([data-wall-layout], [data-ornament-free]))::before,
+  :is(
+      body:has([data-event-ambiance='guinguette']:not([data-template-preview])),
+      body:has([data-event-ambiance='riviera']:not([data-template-preview])),
+      body:has([data-event-ambiance='champs']:not([data-template-preview])),
+      body:has([data-event-ambiance='bivouac']:not([data-template-preview])),
+      body:has([data-event-ambiance='cabaret']:not([data-template-preview])),
+      body:has([data-event-ambiance='noces']:not([data-template-preview]))
+    ):not(:has([data-wall-layout], [data-ornament-free]))::after {
+    display: none;
+  }
+}
+
 /**
  * The film look of a disposable-camera evening (spec 23): a filter on what a screen draws, never on
  * a byte. Originals, the `display` and `thumb` variants, the ZIP and every download stay clean, and
