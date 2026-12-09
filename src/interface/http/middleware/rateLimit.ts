@@ -953,13 +953,15 @@ const UPLOAD_BUSY_RETRY_AFTER_SECONDS = 2
  * bucket: `server.ts` builds **two**, the photographs' (which the voice messages share) and
  * the clips', each sized by its own pair of settings.
  *
- * What the ceilings bound is the memory a request holds in the heap. Since the uploads
- * stream to disk (`MEDIA_ROOT/.uploads`) that is not the arrival any more: a photograph is
- * decoded from its staged file, a clip is read from its staged file once, up to
- * `MAX_CLIP_BYTES`, at the end of the request. So the worst case is the photo slots times a
- * photograph being decoded plus the clip slots times `MAX_CLIP_BYTES` (`compose.yaml` does
- * that arithmetic). A slot is held far longer than the heap is — a clip takes minutes to
- * arrive — which is why a clip does not take a photograph's.
+ * What the ceilings bound is what **arrives**: a socket and a staged file on disk each
+ * (`MEDIA_ROOT/.uploads`), not the heap. A photograph is decoded from its staged file inside
+ * the photograph gate of `uploadPhotos` (`MAX_CONCURRENT_PHOTO_PROCESSING`, 2 by default), so
+ * the photo slots no longer multiply the decodes: a request that holds a slot may wait for
+ * its turn at that gate, and a photograph that waits holds nothing in the heap. A clip is
+ * read from its staged file once, up to `MAX_CLIP_BYTES`, at the end of the request. So the
+ * worst case in memory is the gate times a photograph being decoded plus the clip slots times
+ * `MAX_CLIP_BYTES` (`compose.yaml` does that arithmetic). A slot is held far longer than the
+ * heap is — a clip takes minutes to arrive — which is why a clip does not take a photograph's.
  *
  * **Mounted after `requireGuest`** (review S2). It used to sit before it, so a request with
  * no token at all, or a free token from `/join`, could hold a slot for as long as it cared to
