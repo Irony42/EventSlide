@@ -71,7 +71,7 @@ const openConnections = (server: http.Server): Promise<number> =>
 
 describe('a client that leaves early', () => {
   it('never reaches the process, however many leave at once and wherever in the body', async () => {
-    let logged: string[] = ['unset']
+    let logged: string[] | undefined
     const uncaught: unknown[] = []
     const unhandled: unknown[] = []
     const onUncaught = (error: unknown): number => uncaught.push(error)
