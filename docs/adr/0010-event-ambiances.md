@@ -3,7 +3,7 @@
 ## Status
 
 Accepted, shipped in 3.1.0 (#254). The field, its storage, its wire shape, the picker, the root
-look, six ambiances, the clothesline layout and the host's venue photograph are built and tested.
+look, six ambiances (ten since 09/12/2026), the clothesline layout and the host's venue photograph are built and tested.
 **Not built**, and said so: ambiance-specific wall layouts (every ambiance has no opinion, and the
 clothesline is one `L` away), the ornaments on the wall's join card, the marker strokes in the
 moderation console, and a measurement of text over the photographs at the **wall**'s centre (the
@@ -106,7 +106,7 @@ Pierre picked four of them to sit beside the Guinguette.
       colour (`--ambiance-scrim`, declared in each block: 0.30, and 0.70 for the Bivouac, whose
       bundled photograph is dark and whose grade is therefore thin), and
       `scripts/ambianceGround.test.ts` proves all three inks keep 4.5:1 over a **pure white**
-      photograph, the brightest a photograph can be, in each of the six. Any real photograph is
+      photograph, the brightest a photograph can be, in each of the six (each of the ten since 09/12/2026). Any real photograph is
       darker than that bound. What it does not promise is that a venue photograph looks good under
       the grade, only that it cannot make the text unreadable.
     - _Painting without a flash._ `html::before` can only read the root's custom properties, so the
@@ -133,9 +133,9 @@ Pierre picked four of them to sit beside the Guinguette.
 | Bivouac       | night blue, ember; a campfire under stars                                                         | Bricolage Grotesque (800)                       | tartan strip below                         | small radius |
 | Cabaret       | ebony, champagne gold; a velvet curtain                                                           | Poiret One, Playfair Display for headings       | art-deco fan line, double rule             | square       |
 | Noces         | **light**: white and ivory, wine-grey inks, crimson; red roses on white paper under an ivory veil | Instrument Serif, Playfair Display for headings | thin red double rule, a line of red petals | pill         |
-| Veillée       | fir green, warm gold; a lit fir in the dark, bokeh of string lights                               | Fraunces, its italic for the display            | garland with bulbs and baubles, holly line | pill         |
-| Flocons       | **light**: snow white, fir-green inks; snowy firs in a pale mist                                  | Playfair Display (500)                          | snowflakes and red stars, snow line        | rounded      |
-| Minuit        | midnight blue, gold; fireworks over a city skyline                                                | Outfit (300)                                    | streamers and confetti, gold dashes        | pill         |
+| Veillée       | fir green, warm gold; a lit fir in the dark, bokeh of string lights                               | Fraunces, its italic for the display            | fir garland, bulbs, a bauble; gold ribbon  | pill         |
+| Flocons       | **light**: snow white, fir-green inks; snowy firs in a pale mist                                  | Playfair Display (500)                          | snowflakes on top, knitted jacquard below  | rounded      |
+| Minuit        | midnight blue, gold; fireworks over a city skyline                                                | Outfit (300)                                    | streamers and confetti, a dotted rule      | pill         |
 | Champagne     | **light**: cream, black ink, pale gold; a gold bubble blur                                        | Cormorant Garamond, its italic for the display  | gold fringe on top, bubbles below          | pill         |
 
 The Noces is the one **light** ambiance (Pierre, 28/10: "des menus dans les tons blancs et des

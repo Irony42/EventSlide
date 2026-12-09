@@ -1111,7 +1111,7 @@ export const pt: UiText = {
         cabaret: 'Ébano e dourado champanhe, uma cortina de veludo.',
         noces: 'Branco e marfim, com rosas vermelhas.',
         veillee: 'Verde pinheiro e dourado quente, uma árvore iluminada na véspera de Natal.',
-        flocons: 'Neve, pinheiros e tricô vermelho, um Natal branco.',
+        flocons: 'Neve, abetos e tricô vermelho, um Natal branco.',
         minuit: 'Azul meia-noite e dourado, fogos de artifício sobre os telhados.',
         champagne: 'Creme e dourado pálido, bolhas de champanhe.',
         custom: 'Seu fundo, claro ou escuro, com o tom que você quiser.',
