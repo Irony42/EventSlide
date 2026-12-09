@@ -572,6 +572,54 @@
     U+A720-A7FF;
 }
 
+/* The italic of Fraunces and of Cormorant Garamond under a family name of their own, declared
+   upright, so the Veillée and the Champagne can set their display face in italic through
+   --font-display alone: no element that uses it sets font-style, and adding a style token to the
+   nine that do was a larger change than naming the face. Same files as the italic declarations,
+   so a page that also shows the real italic downloads it once. */
+@font-face {
+  font-family: 'Fraunces Italic';
+  src: url('./fonts/Fraunces-italic-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Fraunces Italic';
+  src: url('./fonts/Fraunces-italic-latin-ext.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Cormorant Garamond Italic';
+  src: url('./fonts/CormorantGaramond-italic-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Cormorant Garamond Italic';
+  src: url('./fonts/CormorantGaramond-italic-latin-ext.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
 /* Guinguette: dinner under the string lights in a garden at dusk. Warm wood-brown surfaces, cream
    inks, kraft to press, filament bulbs along the top and gingham along the bottom. It was the
    product's own look from 3.1.0 to 29/10 and is an ordinary ambiance since (ADR 0010, amendment):
@@ -905,6 +953,256 @@
   --wall-card-ink-2: var(--text-secondary);
 }
 
+/* Veillée: Christmas Eve in the living room. Deep fir-green surfaces, cream inks, warm gold to
+   press, a fir out of focus hung with lights behind; a fir garland with bulbs and one red bauble
+   along the top, a gold ribbon and a star at the foot. Its ground is painted, not photographed
+   (ADR 0010, amendment of 09/12/2026). Red is a decoration and never marks a control. */
+[data-event-ambiance='veillee'],
+:root:has(:where([data-event-ambiance='veillee']:not([data-template-preview]))) {
+  --surface-base: oklch(16% 0.03 165);
+  --surface-raised: oklch(21% 0.035 165);
+  --surface-overlay: oklch(25% 0.035 165);
+  --border-subtle: oklch(32% 0.035 160);
+  --border-strong: oklch(62% 0.08 85);
+  --text-primary: oklch(96% 0.02 90);
+  --text-secondary: oklch(88% 0.035 85);
+  --text-muted: oklch(79% 0.04 85);
+  --accent: oklch(82% 0.12 84);
+  --accent-strong: oklch(75% 0.13 80);
+  --accent-contrast: oklch(20% 0.04 165);
+  --accent-texture: none;
+  --focus-ring: 0 0 0 3px oklch(88% 0.12 88 / 0.8);
+  --font-heading: 'Fraunces', ui-serif, Georgia, serif;
+  --font-display: 'Fraunces Italic', 'Fraunces', ui-serif, Georgia, serif;
+  --font-display-weight: 500;
+  --font-carton: 'Fraunces Italic', 'Fraunces', ui-serif, Georgia, serif;
+  --font-carton-weight: 500;
+  --font-carton-italic: 'Fraunces', ui-serif, Georgia, serif;
+  --button-radius: var(--radius-full);
+  --ambiance-ground: url('./ambiances/veillee-ground-1600.webp');
+  /* Derived, not chosen: the lowest top alpha that holds the three inks at 4.5:1 over the photograph. */
+  --ambiance-grade: linear-gradient(
+    180deg,
+    oklch(16% 0.03 165 / 0.46),
+    oklch(16% 0.03 165 / 0.44) 30%,
+    oklch(16% 0.03 165 / 0.52) 65%,
+    oklch(16% 0.03 165 / 0.96)
+  );
+  /* The coat a host's own photograph gets on top of this grade (ADR 0010, 8a). */
+  --ambiance-scrim: color-mix(in oklch, var(--surface-base) 55%, transparent);
+  --wall-ground:
+    var(--ambiance-grade), var(--ambiance-ground) center / cover no-repeat, var(--surface-base);
+  --wall-card-bg: var(--accent);
+  --wall-card-texture: var(--accent-texture);
+  --wall-card-ink: var(--accent-contrast);
+  --wall-card-ink-2: var(--accent-contrast);
+  --decor-top: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='58'><path d='M0 6Q110 42 220 6' stroke='%23000d05' stroke-width='2' fill='none'/><path d='M0 6l-7.2 -3.1M0 6l3.3 -4.9M0 6l-10.3 0.5M4.4 7.4l-2.2 -0.7M4.4 7.4l-10.7 -0.1M4.4 7.4l8.7 1.5M8.8 8.8l-1.2 -3.4M8.8 8.8l2.9 -4.2M8.8 8.8l5.7 -1.1M13.2 10.1l-0.7 -4.9M13.2 10.1l-3.1 -2.7M13.2 10.1l-9.2 -0.1M17.6 11.3l6.2 -0.2M17.6 11.3l-8.8 -2.4M17.6 11.3l-7.3 0.1M22 12.5l-0.8 -1.3M22 12.5l-8.2 -0.2M22 12.5l4.2 0M26.4 13.6l3.1 -4.9M26.4 13.6l-5.5 -2.3M26.4 13.6l-2.9 -1.8M30.8 14.7l0.3 -4.2M30.8 14.7l-3.3 -0.9M30.8 14.7l8.1 -0.4M35.2 15.7l-3.7 -5.1M35.2 15.7l-0.3 -1.7M35.2 15.7l-6.9 -3.4M39.6 16.6l2 -3M39.6 16.6l-6.4 -0.6M39.6 16.6l-4.5 0.8M44 17.5l5 -3.4M44 17.5l-7.4 -0.5M44 17.5l6.6 -3.3M48.4 18.4l-2.8 -2.4M48.4 18.4l3.9 -4.2M48.4 18.4l0.1 -3.1M52.8 19.1l7.9 -2.9M52.8 19.1l-5 -4.1M52.8 19.1l-5.3 -0.4M57.2 19.9l9.5 0.8M57.2 19.9l-4.3 0.3M57.2 19.9l-5.6 -3.5M61.6 20.5l4.5 -0.5M61.6 20.5l0.3 -4.4M61.6 20.5l-1.7 -2.2M66 21.1l-2.7 -1.4M66 21.1l5.9 0.7M66 21.1l4.6 -3.3M70.4 21.7l-1.2 -2M70.4 21.7l0.5 -2.4M70.4 21.7l-7.2 0.6M74.8 22.2l-0.9 -4.4M74.8 22.2l8.6 -1M74.8 22.2l-6.5 -2.2M79.2 22.6l1.4 -1M79.2 22.6l6.4 -3.1M79.2 22.6l1.8 -4.8M83.6 23l-9.6 0.6M83.6 23l-2 -5.4M83.6 23l6.3 1.2M88 23.3l-6 -3.5M88 23.3l8.6 -2.6M88 23.3l5.7 2.1M92.4 23.5l6.2 0.8M92.4 23.5l7.1 2.1M92.4 23.5l9.8 0M96.8 23.7l3.5 -3M96.8 23.7l-2.3 -1.4M96.8 23.7l-5.7 2.4M101.2 23.9l-8.6 -0.9M101.2 23.9l-7.2 0.9M101.2 23.9l-0.3 -5.6M105.6 24l-6.7 -1.2M105.6 24l0.1 -2.8M105.6 24l0.6 -1.1M110 24l3.3 -1.3M110 24l-1.1 -1.6M110 24l6.3 -2.7M114.4 24l-1.2 -1.3M114.4 24l5.7 1.5M114.4 24l1.5 -1.4M118.8 23.9l6.4 -0.1M118.8 23.9l3.1 -2.6M118.8 23.9l-4.6 -1.3M123.2 23.7l3.6 -1.6M123.2 23.7l-10.2 1.4M123.2 23.7l1.5 -3.6M127.6 23.5l5.8 -1.7M127.6 23.5l-3.8 -0.9M127.6 23.5l9.9 0.7M132 23.3l-7.5 1.9M132 23.3l0.3 -1.1M132 23.3l0.7 -5.1M136.4 23l-2.2 -5.1M136.4 23l-11.4 1.3M136.4 23l-5.3 -1.4M140.8 22.6l6.8 1.5M140.8 22.6l-9.5 -1.5M140.8 22.6l-6.5 0.2M145.2 22.2l-8.7 1.4M145.2 22.2l-7.5 -1.4M145.2 22.2l7.7 0.9M149.6 21.7l-10.2 0.3M149.6 21.7l-0.7 -0.8M149.6 21.7l0.4 -4.4M154 21.1l-4.4 -1.7M154 21.1l2 -4.8M154 21.1l9.2 1.4M158.4 20.5l-5.2 1.5M158.4 20.5l-8.2 -2.6M158.4 20.5l2.3 -4.5M162.8 19.9l5 -3.3M162.8 19.9l-7.7 -1M162.8 19.9l-4.1 0.2M167.2 19.1l8.1 0.3M167.2 19.1l-3.8 -4.4M167.2 19.1l7.1 -1M171.6 18.4l-8.1 2.1M171.6 18.4l8.7 -2M171.6 18.4l5.2 -0.6M176 17.5l5.7 2.4M176 17.5l7 2.1M176 17.5l0.8 -5M180.4 16.6l-2.2 -3.7M180.4 16.6l6.2 -3.4M180.4 16.6l-0.3 -2.1M184.8 15.7l-4.8 -1.4M184.8 15.7l-2.9 -3.9M184.8 15.7l6.5 -0.3M189.2 14.7l-8.6 -0.6M189.2 14.7l-2.1 -3.8M189.2 14.7l5 0M193.6 13.6l8.9 -0.6M193.6 13.6l-0.8 -2.8M193.6 13.6l-2.7 -0.8M198 12.5l-4.1 -2.1M198 12.5l-6.6 -2.2M198 12.5l-9.9 0.2M202.4 11.3l9.7 1.3M202.4 11.3l-9 1.3M202.4 11.3l5.8 0.7M206.8 10.1l5.5 -0.8M206.8 10.1l-2.6 -1.1M206.8 10.1l5.8 -0.6M211.2 8.8l-8.1 1.9M211.2 8.8l-2.2 -2.9M211.2 8.8l6.1 0M215.6 7.4l3.3 -0.5M215.6 7.4l1.4 -3M215.6 7.4l1.8 -1.5M220 6l-5.5 -1.3M220 6l9.8 -0.4M220 6l-4.5 -1.9' stroke='%230b432b' stroke-width='1.8' stroke-linecap='round'/><path d='M0 6l-7.2 -3.1M0 6l3.3 -4.9M0 6l-10.3 0.5M4.4 7.4l-2.2 -0.7M4.4 7.4l-10.7 -0.1M4.4 7.4l8.7 1.5M8.8 8.8l-1.2 -3.4M8.8 8.8l2.9 -4.2M8.8 8.8l5.7 -1.1M13.2 10.1l-0.7 -4.9M13.2 10.1l-3.1 -2.7M13.2 10.1l-9.2 -0.1M17.6 11.3l6.2 -0.2M17.6 11.3l-8.8 -2.4M17.6 11.3l-7.3 0.1M22 12.5l-0.8 -1.3M22 12.5l-8.2 -0.2M22 12.5l4.2 0M26.4 13.6l3.1 -4.9M26.4 13.6l-5.5 -2.3M26.4 13.6l-2.9 -1.8M30.8 14.7l0.3 -4.2M30.8 14.7l-3.3 -0.9M30.8 14.7l8.1 -0.4M35.2 15.7l-3.7 -5.1M35.2 15.7l-0.3 -1.7M35.2 15.7l-6.9 -3.4M39.6 16.6l2 -3M39.6 16.6l-6.4 -0.6M39.6 16.6l-4.5 0.8M44 17.5l5 -3.4M44 17.5l-7.4 -0.5M44 17.5l6.6 -3.3M48.4 18.4l-2.8 -2.4M48.4 18.4l3.9 -4.2M48.4 18.4l0.1 -3.1M52.8 19.1l7.9 -2.9M52.8 19.1l-5 -4.1M52.8 19.1l-5.3 -0.4M57.2 19.9l9.5 0.8M57.2 19.9l-4.3 0.3M57.2 19.9l-5.6 -3.5M61.6 20.5l4.5 -0.5M61.6 20.5l0.3 -4.4M61.6 20.5l-1.7 -2.2M66 21.1l-2.7 -1.4M66 21.1l5.9 0.7M66 21.1l4.6 -3.3M70.4 21.7l-1.2 -2M70.4 21.7l0.5 -2.4M70.4 21.7l-7.2 0.6M74.8 22.2l-0.9 -4.4M74.8 22.2l8.6 -1M74.8 22.2l-6.5 -2.2M79.2 22.6l1.4 -1M79.2 22.6l6.4 -3.1M79.2 22.6l1.8 -4.8M83.6 23l-9.6 0.6M83.6 23l-2 -5.4M83.6 23l6.3 1.2M88 23.3l-6 -3.5M88 23.3l8.6 -2.6M88 23.3l5.7 2.1M92.4 23.5l6.2 0.8M92.4 23.5l7.1 2.1M92.4 23.5l9.8 0M96.8 23.7l3.5 -3M96.8 23.7l-2.3 -1.4M96.8 23.7l-5.7 2.4M101.2 23.9l-8.6 -0.9M101.2 23.9l-7.2 0.9M101.2 23.9l-0.3 -5.6M105.6 24l-6.7 -1.2M105.6 24l0.1 -2.8M105.6 24l0.6 -1.1M110 24l3.3 -1.3M110 24l-1.1 -1.6M110 24l6.3 -2.7M114.4 24l-1.2 -1.3M114.4 24l5.7 1.5M114.4 24l1.5 -1.4M118.8 23.9l6.4 -0.1M118.8 23.9l3.1 -2.6M118.8 23.9l-4.6 -1.3M123.2 23.7l3.6 -1.6M123.2 23.7l-10.2 1.4M123.2 23.7l1.5 -3.6M127.6 23.5l5.8 -1.7M127.6 23.5l-3.8 -0.9M127.6 23.5l9.9 0.7M132 23.3l-7.5 1.9M132 23.3l0.3 -1.1M132 23.3l0.7 -5.1M136.4 23l-2.2 -5.1M136.4 23l-11.4 1.3M136.4 23l-5.3 -1.4M140.8 22.6l6.8 1.5M140.8 22.6l-9.5 -1.5M140.8 22.6l-6.5 0.2M145.2 22.2l-8.7 1.4M145.2 22.2l-7.5 -1.4M145.2 22.2l7.7 0.9M149.6 21.7l-10.2 0.3M149.6 21.7l-0.7 -0.8M149.6 21.7l0.4 -4.4M154 21.1l-4.4 -1.7M154 21.1l2 -4.8M154 21.1l9.2 1.4M158.4 20.5l-5.2 1.5M158.4 20.5l-8.2 -2.6M158.4 20.5l2.3 -4.5M162.8 19.9l5 -3.3M162.8 19.9l-7.7 -1M162.8 19.9l-4.1 0.2M167.2 19.1l8.1 0.3M167.2 19.1l-3.8 -4.4M167.2 19.1l7.1 -1M171.6 18.4l-8.1 2.1M171.6 18.4l8.7 -2M171.6 18.4l5.2 -0.6M176 17.5l5.7 2.4M176 17.5l7 2.1M176 17.5l0.8 -5M180.4 16.6l-2.2 -3.7M180.4 16.6l6.2 -3.4M180.4 16.6l-0.3 -2.1M184.8 15.7l-4.8 -1.4M184.8 15.7l-2.9 -3.9M184.8 15.7l6.5 -0.3M189.2 14.7l-8.6 -0.6M189.2 14.7l-2.1 -3.8M189.2 14.7l5 0M193.6 13.6l8.9 -0.6M193.6 13.6l-0.8 -2.8M193.6 13.6l-2.7 -0.8M198 12.5l-4.1 -2.1M198 12.5l-6.6 -2.2M198 12.5l-9.9 0.2M202.4 11.3l9.7 1.3M202.4 11.3l-9 1.3M202.4 11.3l5.8 0.7M206.8 10.1l5.5 -0.8M206.8 10.1l-2.6 -1.1M206.8 10.1l5.8 -0.6M211.2 8.8l-8.1 1.9M211.2 8.8l-2.2 -2.9M211.2 8.8l6.1 0M215.6 7.4l3.3 -0.5M215.6 7.4l1.4 -3M215.6 7.4l1.8 -1.5M220 6l-5.5 -1.3M220 6l9.8 -0.4M220 6l-4.5 -1.9' stroke='%231e5a3c' stroke-width='.7' stroke-linecap='round' transform='translate(1 1)'/><circle cx='26.4' cy='22.6' r='11' fill='%23fee29f' opacity='.18'/><ellipse cx='26.4' cy='23.6' rx='3.6' ry='5' fill='%23fee29f'/><rect x='24.4' y='15.6' width='4' height='4' rx='1' fill='%23000d05'/><circle cx='81.4' cy='31.8' r='11' fill='%23fee29f' opacity='.18'/><ellipse cx='81.4' cy='32.8' rx='3.6' ry='5' fill='%23fee29f'/><rect x='79.4' y='24.8' width='4' height='4' rx='1' fill='%23000d05'/><circle cx='138.6' cy='31.8' r='11' fill='%23fee29f' opacity='.18'/><ellipse cx='138.6' cy='32.8' rx='3.6' ry='5' fill='%23fee29f'/><rect x='136.6' y='24.8' width='4' height='4' rx='1' fill='%23000d05'/><circle cx='193.6' cy='22.6' r='11' fill='%23fee29f' opacity='.18'/><ellipse cx='193.6' cy='23.6' rx='3.6' ry='5' fill='%23fee29f'/><rect x='191.6' y='15.6' width='4' height='4' rx='1' fill='%23000d05'/><path d='M110 28v14' stroke='%23e2b75c'/><circle cx='110' cy='51' r='9' fill='%23be222a'/><circle cx='107' cy='48' r='2.5' fill='%23f7a597' opacity='.7'/><rect x='107.5' y='40' width='5' height='3' fill='%23e2b75c'/></svg>");
+  --decor-bottom: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='22'><path d='M0 8H48M72 8H120M0 14H48M72 14H120' stroke='%23e2b75c' opacity='.75'/><path d='M60 4.5L61.6 8.8L66.2 9L62.6 11.8L63.8 16.3L60 13.7L56.2 16.3L57.4 11.8L53.8 9L58.4 8.8Z' fill='%23e2b75c'/></svg>");
+  --pane-border: oklch(96% 0.02 90 / 0.16);
+  --pane-highlight: oklch(96% 0.02 90 / 0.1);
+  --sheet-rim: oklch(96% 0.02 90 / 0.45);
+}
+
+/* Flocons: a white Christmas. Snow and ice surfaces, fir-green inks and a fir-green accent under a
+   white label, a snowy wood at dawn behind; snowflakes along the top and a knitted jacquard band,
+   red and snow, at the foot. A LIGHT ambiance, measured like the Noces: on the darkest part of its
+   ground. Its ground is painted, not photographed. */
+[data-event-ambiance='flocons'],
+:root:has(:where([data-event-ambiance='flocons']:not([data-template-preview]))) {
+  color-scheme: light;
+  --surface-base: oklch(97.5% 0.01 230);
+  --surface-raised: oklch(100% 0 0);
+  --surface-overlay: oklch(95.5% 0.012 230);
+  --border-subtle: oklch(88% 0.015 230);
+  --border-strong: oklch(60% 0.04 180);
+  --text-primary: oklch(25% 0.045 165);
+  --text-secondary: oklch(32% 0.04 165);
+  --text-muted: oklch(41% 0.035 170);
+  --accent: oklch(43% 0.1 160);
+  --accent-strong: oklch(37% 0.1 160);
+  --accent-contrast: oklch(99% 0.005 90);
+  --accent-texture: none;
+  --focus-ring: 0 0 0 3px oklch(43% 0.1 160 / 0.8);
+  /* The semantic colours restated darker, as in the Noces: the root's are tuned for dark surfaces. */
+  --success: oklch(48% 0.13 155);
+  --danger: oklch(52% 0.2 25);
+  --warning: oklch(50% 0.11 70);
+  --font-heading: 'Playfair Display', ui-serif, Georgia, serif;
+  --font-display: 'Playfair Display', ui-serif, Georgia, serif;
+  --font-display-weight: 500;
+  --font-carton: 'Playfair Display', ui-serif, Georgia, serif;
+  --font-carton-weight: 500;
+  --font-carton-italic: 'Playfair Display', ui-serif, Georgia, serif;
+  --button-radius: var(--radius-md);
+  --ambiance-ground: url('./ambiances/flocons-ground-1600.webp');
+  /* Derived, not chosen: the lowest top alpha that holds the three inks at 4.5:1 over the DARKEST
+     part of the photograph (its 1st percentile), as for the Noces. */
+  --ambiance-grade: linear-gradient(
+    180deg,
+    oklch(97.5% 0.01 230 / 0.58),
+    oklch(97.5% 0.01 230 / 0.56) 30%,
+    oklch(97.5% 0.01 230 / 0.64) 65%,
+    oklch(97.5% 0.01 230 / 0.96)
+  );
+  /* The coat a host's own photograph gets on top of this grade (ADR 0010, 8a). */
+  --ambiance-scrim: color-mix(in oklch, var(--surface-base) 45%, transparent);
+  --wall-ground:
+    var(--ambiance-grade), var(--ambiance-ground) center / cover no-repeat, var(--surface-base);
+  /* Behind the wall's captions: snow, because the inks are dark. */
+  --surface-scrim: oklch(97.5% 0.01 230 / 0.92);
+  /* The join card: white paper, fir-green ink. */
+  --wall-card-bg: var(--surface-raised);
+  --wall-card-texture: none;
+  --wall-card-ink: var(--accent);
+  --wall-card-ink-2: var(--text-secondary);
+  --qr-field: var(--surface-raised);
+  --qr-ink: var(--text-primary);
+  --decor-top: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='150' height='40'><path d='M22 18L32 18M27 18L29 16M27 18L29 20M29.5 18L31.5 16M29.5 18L31.5 20M22 18L27 26.7M24.5 22.3L27.2 23M24.5 22.3L23.7 25M25.8 24.5L28.5 25.2M25.8 24.5L25 27.2M22 18L17 26.7M19.5 22.3L20.3 25M19.5 22.3L16.8 23M18.3 24.5L19 27.2M18.3 24.5L15.5 25.2M22 18L12 18M17 18L15 20M17 18L15 16M14.5 18L12.5 20M14.5 18L12.5 16M22 18L17 9.3M19.5 13.7L16.8 13M19.5 13.7L20.3 11M18.2 11.5L15.5 10.8M18.2 11.5L19 8.8M22 18L27 9.3M24.5 13.7L23.7 11M24.5 13.7L27.2 13M25.8 11.5L25 8.8M25.8 11.5L28.5 10.8' stroke='%2300603c' stroke-width='1.6' stroke-linecap='round' fill='none'/><path d='M68 13L73.5 13M70.8 13L71.8 11.9M70.8 13L71.8 14.1M72.1 13L73.2 11.9M72.1 13L73.2 14.1M68 13L70.8 17.8M69.4 15.4L70.9 15.8M69.4 15.4L69 16.9M70.1 16.6L71.6 16.9M70.1 16.6L69.6 18.1M68 13L65.3 17.8M66.6 15.4L67 16.9M66.6 15.4L65.1 15.8M65.9 16.6L66.4 18.1M65.9 16.6L64.4 16.9M68 13L62.5 13M65.3 13L64.2 14.1M65.3 13L64.2 11.9M63.9 13L62.8 14.1M63.9 13L62.8 11.9M68 13L65.3 8.2M66.6 10.6L65.1 10.2M66.6 10.6L67 9.1M65.9 9.4L64.4 9.1M65.9 9.4L66.4 7.9M68 13L70.8 8.2M69.4 10.6L69 9.1M69.4 10.6L70.9 10.2M70.1 9.4L69.6 7.9M70.1 9.4L71.6 9.1' stroke='%23ac1922' stroke-width='1.3' stroke-linecap='round' fill='none'/><path d='M108 20L116 20M112 20L113.6 18.4M112 20L113.6 21.6M114 20L115.6 18.4M114 20L115.6 21.6M108 20L112 26.9M110 23.5L112.2 24M110 23.5L109.4 25.6M111 25.2L113.2 25.7M111 25.2L110.4 27.4M108 20L104 26.9M106 23.5L106.6 25.6M106 23.5L103.8 24M105 25.2L105.6 27.4M105 25.2L102.8 25.7M108 20L100 20M104 20L102.4 21.6M104 20L102.4 18.4M102 20L100.4 21.6M102 20L100.4 18.4M108 20L104 13.1M106 16.5L103.8 16M106 16.5L106.6 14.4M105 14.8L102.8 14.3M105 14.8L105.6 12.6M108 20L112 13.1M110 16.5L109.4 14.4M110 16.5L112.2 16M111 14.8L110.4 12.6M111 14.8L113.2 14.3' stroke='%2300603c' stroke-width='1.5' stroke-linecap='round' fill='none'/><circle cx='138' cy='10' r='1.8' fill='%2300603c'/><circle cx='46' cy='30' r='1.6' fill='%2300603c' opacity='.7'/></svg>");
+  --decor-bottom: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='40'><rect width='48' height='40' fill='%23ac1922'/><rect width='48' height='1.5' fill='%23fbfaf6'/><path d='M0.4 2.6l1.6 2.8 1.6-2.8M8.4 2.6l1.6 2.8 1.6-2.8M16.4 2.6l1.6 2.8 1.6-2.8M24.4 2.6l1.6 2.8 1.6-2.8M32.4 2.6l1.6 2.8 1.6-2.8M40.4 2.6l1.6 2.8 1.6-2.8M20.4 10.6l1.6 2.8 1.6-2.8M16.4 14.6l1.6 2.8 1.6-2.8M24.4 14.6l1.6 2.8 1.6-2.8M12.4 18.6l1.6 2.8 1.6-2.8M20.4 18.6l1.6 2.8 1.6-2.8M28.4 18.6l1.6 2.8 1.6-2.8M16.4 22.6l1.6 2.8 1.6-2.8M24.4 22.6l1.6 2.8 1.6-2.8M20.4 26.6l1.6 2.8 1.6-2.8M0.4 34.6l1.6 2.8 1.6-2.8M8.4 34.6l1.6 2.8 1.6-2.8M16.4 34.6l1.6 2.8 1.6-2.8M24.4 34.6l1.6 2.8 1.6-2.8M32.4 34.6l1.6 2.8 1.6-2.8M40.4 34.6l1.6 2.8 1.6-2.8' stroke='%23fbfaf6' stroke-width='1.3' fill='none' stroke-linejoin='round'/></svg>");
+  --pane-border: oklch(25% 0.045 165 / 0.14);
+  --pane-highlight: oklch(100% 0 0 / 0.6);
+  --sheet-rim: oklch(25% 0.045 165 / 0.45);
+  --sheet-shade: oklch(25% 0.045 165 / 0.3);
+}
+
+/* A host's chosen hue in the Flocons: the Noces' derivation, a deep tone under a white label, for
+   the same reason (the generic one is a pastel for dark grounds). */
+[data-event-ambiance='flocons'][data-event-accent] {
+  --accent: oklch(40% 0.15 var(--accent-hue));
+  --accent-strong: oklch(33% 0.15 var(--accent-hue));
+  --accent-contrast: oklch(99% 0.005 var(--accent-hue));
+  --focus-ring: 0 0 0 3px oklch(40% 0.15 var(--accent-hue) / 0.8);
+  --wall-card-bg: var(--surface-raised);
+  --wall-card-texture: none;
+  --wall-card-ink: var(--accent);
+  --wall-card-ink-2: var(--text-secondary);
+}
+
+/* Minuit: New Year's Eve over the rooftops. Midnight-blue surfaces, white inks, sparkler gold to
+   press, fireworks over zinc roofs behind; streamers and confetti along the top, a dotted rule and
+   a sparkle at the foot. The display face is Outfit at its lightest declared weight, a modern
+   invitation card. Its ground is painted, not photographed. */
+[data-event-ambiance='minuit'],
+:root:has(:where([data-event-ambiance='minuit']:not([data-template-preview]))) {
+  --surface-base: oklch(14% 0.03 262);
+  --surface-raised: oklch(19% 0.035 262);
+  --surface-overlay: oklch(23% 0.04 262);
+  --border-subtle: oklch(31% 0.04 262);
+  --border-strong: oklch(66% 0.05 250);
+  --text-primary: oklch(97% 0.01 90);
+  --text-secondary: oklch(88% 0.02 250);
+  --text-muted: oklch(79% 0.03 250);
+  --accent: oklch(86% 0.13 90);
+  --accent-strong: oklch(79% 0.14 86);
+  --accent-contrast: oklch(18% 0.03 262);
+  --accent-texture: none;
+  --focus-ring: 0 0 0 3px oklch(90% 0.12 92 / 0.8);
+  --font-heading: 'Outfit', var(--font-sans);
+  --font-display: 'Outfit', var(--font-sans);
+  --font-display-weight: 300;
+  --font-carton: 'Outfit', var(--font-sans);
+  --font-carton-weight: 300;
+  --font-carton-italic: 'Instrument Serif', ui-serif, Georgia, serif;
+  --button-radius: var(--radius-full);
+  --ambiance-ground: url('./ambiances/minuit-ground-1600.webp');
+  /* Derived, not chosen: the lowest top alpha that holds the three inks at 4.5:1 over the photograph. */
+  --ambiance-grade: linear-gradient(
+    180deg,
+    oklch(14% 0.03 262 / 0.56),
+    oklch(14% 0.03 262 / 0.54) 30%,
+    oklch(14% 0.03 262 / 0.62) 65%,
+    oklch(14% 0.03 262 / 0.96)
+  );
+  /* The coat a host's own photograph gets on top of this grade (ADR 0010, 8a). */
+  --ambiance-scrim: color-mix(in oklch, var(--surface-base) 42%, transparent);
+  --wall-ground:
+    var(--ambiance-grade), var(--ambiance-ground) center / cover no-repeat, var(--surface-base);
+  --wall-card-bg: var(--accent);
+  --wall-card-texture: var(--accent-texture);
+  --wall-card-ink: var(--accent-contrast);
+  --wall-card-ink-2: var(--accent-contrast);
+  --decor-top: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='230' height='50'><path d='M22.5 -2q9 4 0 7q-9 4 0 7q9 4 0 7q-9 4 0 7q9 4 0 7q-9 4 0 7q9 4 0 7' stroke='%23f2cd64' stroke-width='1.8' fill='none' stroke-linecap='round' opacity='.9'/><path d='M95.9 -2q9 4 0 7q-9 4 0 7q9 4 0 7q-9 4 0 7q9 4 0 7q-9 4 0 7q9 4 0 7' stroke='%23d9dfe5' stroke-width='1.8' fill='none' stroke-linecap='round' opacity='.9'/><path d='M170.5 -2q9 4 0 7q-9 4 0 7q9 4 0 7q-9 4 0 7q9 4 0 7q-9 4 0 7q9 4 0 7' stroke='%23f2cd64' stroke-width='1.8' fill='none' stroke-linecap='round' opacity='.9'/><rect x='187.5' y='5.8' width='5' height='2.4' rx='.6' fill='%23ed93a1' transform='rotate(7 187.5 5.8)'/><rect x='63.9' y='18.5' width='5' height='2.4' rx='.6' fill='%23ed93a1' transform='rotate(161 63.9 18.5)'/><rect x='90' y='7.4' width='5' height='2.4' rx='.6' fill='%23ed93a1' transform='rotate(141 90 7.4)'/><rect x='147.2' y='9.4' width='5' height='2.4' rx='.6' fill='%23ed93a1' transform='rotate(32 147.2 9.4)'/><rect x='108.1' y='30.1' width='5' height='2.4' rx='.6' fill='%23ed93a1' transform='rotate(70 108.1 30.1)'/><rect x='128.5' y='14.8' width='5' height='2.4' rx='.6' fill='%23f2cd64' transform='rotate(42 128.5 14.8)'/><circle cx='40.3' cy='16.4' r='1.6' fill='%23f2cd64'/><rect x='150.5' y='37.1' width='5' height='2.4' rx='.6' fill='%23f2cd64' transform='rotate(119 150.5 37.1)'/><circle cx='216.8' cy='6.8' r='1.6' fill='%23ed93a1'/><rect x='92.4' y='21.3' width='5' height='2.4' rx='.6' fill='%23f2cd64' transform='rotate(18 92.4 21.3)'/><rect x='187.2' y='22.6' width='5' height='2.4' rx='.6' fill='%23f2cd64' transform='rotate(65 187.2 22.6)'/><rect x='78' y='43.3' width='5' height='2.4' rx='.6' fill='%23f2cd64' transform='rotate(40 78 43.3)'/><rect x='38.8' y='9.4' width='5' height='2.4' rx='.6' fill='%23d9dfe5' transform='rotate(123 38.8 9.4)'/><rect x='186.8' y='40.4' width='5' height='2.4' rx='.6' fill='%23f2cd64' transform='rotate(125 186.8 40.4)'/><rect x='194' y='13.7' width='5' height='2.4' rx='.6' fill='%23ed93a1' transform='rotate(85 194 13.7)'/><rect x='85.8' y='36.1' width='5' height='2.4' rx='.6' fill='%23f2cd64' transform='rotate(90 85.8 36.1)'/><circle cx='218' cy='16.5' r='1.6' fill='%23ed93a1'/><rect x='184' y='34.4' width='5' height='2.4' rx='.6' fill='%23d9dfe5' transform='rotate(99 184 34.4)'/><circle cx='26.9' cy='14.5' r='1.6' fill='%23f2cd64'/><rect x='225.5' y='20.6' width='5' height='2.4' rx='.6' fill='%23f2cd64' transform='rotate(153 225.5 20.6)'/><rect x='157.6' y='9.6' width='5' height='2.4' rx='.6' fill='%23ed93a1' transform='rotate(63 157.6 9.6)'/><rect x='152.6' y='25.8' width='5' height='2.4' rx='.6' fill='%23ed93a1' transform='rotate(170 152.6 25.8)'/></svg>");
+  --decor-bottom: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='90' height='20'><circle cx='3' cy='10' r='1' fill='%23d9dfe5' opacity='.7'/><circle cx='9' cy='10' r='1' fill='%23d9dfe5' opacity='.7'/><circle cx='15' cy='10' r='1' fill='%23d9dfe5' opacity='.7'/><circle cx='21' cy='10' r='1' fill='%23d9dfe5' opacity='.7'/><circle cx='27' cy='10' r='1' fill='%23d9dfe5' opacity='.7'/><circle cx='33' cy='10' r='1' fill='%23d9dfe5' opacity='.7'/><circle cx='57' cy='10' r='1' fill='%23d9dfe5' opacity='.7'/><circle cx='63' cy='10' r='1' fill='%23d9dfe5' opacity='.7'/><circle cx='69' cy='10' r='1' fill='%23d9dfe5' opacity='.7'/><circle cx='75' cy='10' r='1' fill='%23d9dfe5' opacity='.7'/><circle cx='81' cy='10' r='1' fill='%23d9dfe5' opacity='.7'/><circle cx='87' cy='10' r='1' fill='%23d9dfe5' opacity='.7'/><path d='M45 3L46.1 8.9L52 10L46.1 11.1L45 17L43.9 11.1L38 10L43.9 8.9Z' fill='%23f2cd64'/></svg>");
+  --pane-border: oklch(97% 0.01 90 / 0.16);
+  --pane-highlight: oklch(97% 0.01 90 / 0.1);
+  --sheet-rim: oklch(97% 0.01 90 / 0.45);
+}
+
+/* Champagne: a dressed New Year's table. Champagne-cream surfaces, near-black inks and a black
+   control under a champagne label, a gold blur of candles and bubbles behind; a gold-foil fringe
+   along the top, rising bubbles at the foot. A LIGHT ambiance, measured like the Noces. Its ground
+   is painted, not photographed. */
+[data-event-ambiance='champagne'],
+:root:has(:where([data-event-ambiance='champagne']:not([data-template-preview]))) {
+  color-scheme: light;
+  --surface-base: oklch(96% 0.025 88);
+  --surface-raised: oklch(99% 0.01 90);
+  --surface-overlay: oklch(93% 0.03 88);
+  --border-subtle: oklch(86% 0.035 85);
+  --border-strong: oklch(58% 0.06 80);
+  --text-primary: oklch(22% 0.02 60);
+  --text-secondary: oklch(30% 0.025 60);
+  --text-muted: oklch(40% 0.035 65);
+  --accent: oklch(23% 0.015 60);
+  --accent-strong: oklch(17% 0.01 60);
+  --accent-contrast: oklch(91% 0.07 88);
+  --accent-texture: none;
+  --focus-ring: 0 0 0 3px oklch(45% 0.1 75 / 0.8);
+  /* The semantic colours restated darker, as in the Noces. */
+  --success: oklch(48% 0.13 155);
+  --danger: oklch(52% 0.2 25);
+  --warning: oklch(50% 0.11 70);
+  --font-heading: 'Cormorant Garamond', ui-serif, Georgia, serif;
+  --font-display: 'Cormorant Garamond Italic', 'Cormorant Garamond', ui-serif, Georgia, serif;
+  --font-display-weight: 600;
+  --font-carton: 'Cormorant Garamond Italic', 'Cormorant Garamond', ui-serif, Georgia, serif;
+  --font-carton-weight: 600;
+  --font-carton-italic: 'Cormorant Garamond', ui-serif, Georgia, serif;
+  --button-radius: var(--radius-full);
+  --ambiance-ground: url('./ambiances/champagne-ground-1600.webp');
+  /* A floor, not a derivation (scripts/ambianceGround.test.ts, FLOORED): the ground is pale
+     enough that the dark inks hold over its DARKEST part with no grade at all, and the veil keeps
+     the gold blur quiet behind the page and behind the wall's centre. */
+  --ambiance-grade: linear-gradient(
+    180deg,
+    oklch(96% 0.025 88 / 0.5),
+    oklch(96% 0.025 88 / 0.48) 30%,
+    oklch(96% 0.025 88 / 0.56) 65%,
+    oklch(96% 0.025 88 / 0.96)
+  );
+  /* The coat a host's own photograph gets on top of this grade (ADR 0010, 8a). */
+  --ambiance-scrim: color-mix(in oklch, var(--surface-base) 52%, transparent);
+  --wall-ground:
+    var(--ambiance-grade), var(--ambiance-ground) center / cover no-repeat, var(--surface-base);
+  /* Behind the wall's captions: champagne cream, because the inks are dark. */
+  --surface-scrim: oklch(96% 0.025 88 / 0.9);
+  /* The join card: the black control's paper, the champagne label as its ink. */
+  --wall-card-bg: var(--accent);
+  --wall-card-texture: none;
+  --wall-card-ink: var(--accent-contrast);
+  --wall-card-ink-2: var(--accent-contrast);
+  --qr-field: var(--surface-raised);
+  --qr-ink: var(--text-primary);
+  --decor-top: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='44'><rect width='64' height='3' fill='%239d712d'/><path d='M1 2v20.2' stroke='%23c79e4d' stroke-width='1.3' stroke-linecap='round'/><path d='M3.6 2v16.6' stroke='%23e1c076' stroke-width='1.3' stroke-linecap='round'/><path d='M6.2 2v31' stroke='%23c79e4d' stroke-width='1.3' stroke-linecap='round'/><path d='M8.8 2v18.5' stroke='%23c79e4d' stroke-width='1.3' stroke-linecap='round'/><path d='M11.4 2v25.3' stroke='%23e1c076' stroke-width='1.3' stroke-linecap='round'/><path d='M14 2v34.3' stroke='%23c79e4d' stroke-width='1.3' stroke-linecap='round'/><path d='M16.6 2v23.3' stroke='%23c79e4d' stroke-width='1.3' stroke-linecap='round'/><path d='M19.2 2v16.6' stroke='%23c79e4d' stroke-width='1.3' stroke-linecap='round'/><path d='M21.8 2v33.8' stroke='%23c79e4d' stroke-width='1.3' stroke-linecap='round'/><path d='M24.4 2v19' stroke='%23e1c076' stroke-width='1.3' stroke-linecap='round'/><path d='M27 2v17.7' stroke='%23e1c076' stroke-width='1.3' stroke-linecap='round'/><path d='M29.6 2v36.1' stroke='%23c79e4d' stroke-width='1.3' stroke-linecap='round'/><path d='M32.2 2v19.6' stroke='%239d712d' stroke-width='1.3' stroke-linecap='round'/><path d='M34.8 2v31.9' stroke='%23c79e4d' stroke-width='1.3' stroke-linecap='round'/><path d='M37.4 2v23' stroke='%239d712d' stroke-width='1.3' stroke-linecap='round'/><path d='M40 2v25.7' stroke='%23c79e4d' stroke-width='1.3' stroke-linecap='round'/><path d='M42.6 2v24.2' stroke='%23e1c076' stroke-width='1.3' stroke-linecap='round'/><path d='M45.2 2v15.2' stroke='%23e1c076' stroke-width='1.3' stroke-linecap='round'/><path d='M47.8 2v14.2' stroke='%239d712d' stroke-width='1.3' stroke-linecap='round'/><path d='M50.4 2v28.3' stroke='%23c79e4d' stroke-width='1.3' stroke-linecap='round'/><path d='M53 2v15.1' stroke='%23c79e4d' stroke-width='1.3' stroke-linecap='round'/><path d='M55.6 2v20.1' stroke='%23c79e4d' stroke-width='1.3' stroke-linecap='round'/><path d='M58.2 2v16.2' stroke='%23c79e4d' stroke-width='1.3' stroke-linecap='round'/><path d='M60.8 2v17.3' stroke='%239d712d' stroke-width='1.3' stroke-linecap='round'/><path d='M63.4 2v15.9' stroke='%23c79e4d' stroke-width='1.3' stroke-linecap='round'/></svg>");
+  --decor-bottom: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='130' height='34'><circle cx='94.9' cy='18.6' r='2.7' stroke='%239d712d' stroke-width='.9' fill='%23e1c076' fill-opacity='.25'/><circle cx='7' cy='14.9' r='4.9' stroke='%239d712d' stroke-width='.9' fill='%23e1c076' fill-opacity='.25'/><circle cx='52.3' cy='11.1' r='3.7' stroke='%239d712d' stroke-width='.9' fill='%23e1c076' fill-opacity='.25'/><circle cx='59' cy='16.1' r='4.1' stroke='%239d712d' stroke-width='.9' fill='%23e1c076' fill-opacity='.25'/><circle cx='89.5' cy='20.8' r='1.9' stroke='%239d712d' stroke-width='.9' fill='%23e1c076' fill-opacity='.25'/><circle cx='103.9' cy='27' r='2' stroke='%239d712d' stroke-width='.9' fill='%23e1c076' fill-opacity='.25'/><circle cx='89.1' cy='17.9' r='2.3' stroke='%239d712d' stroke-width='.9' fill='%23e1c076' fill-opacity='.25'/><circle cx='129.1' cy='18.4' r='2.1' stroke='%239d712d' stroke-width='.9' fill='%23e1c076' fill-opacity='.25'/><circle cx='120.2' cy='19.4' r='3.5' stroke='%239d712d' stroke-width='.9' fill='%23e1c076' fill-opacity='.25'/><circle cx='40.9' cy='23.6' r='3.9' stroke='%239d712d' stroke-width='.9' fill='%23e1c076' fill-opacity='.25'/><circle cx='89.2' cy='7.8' r='2.5' stroke='%239d712d' stroke-width='.9' fill='%23e1c076' fill-opacity='.25'/><circle cx='89.6' cy='17.1' r='4.4' stroke='%239d712d' stroke-width='.9' fill='%23e1c076' fill-opacity='.25'/><path d='M0 33H130' stroke='%23c79e4d'/></svg>");
+  --pane-border: oklch(22% 0.02 60 / 0.14);
+  --pane-highlight: oklch(100% 0 0 / 0.6);
+  --sheet-rim: oklch(22% 0.02 60 / 0.45);
+  --sheet-shade: oklch(22% 0.02 60 / 0.3);
+}
+
+/* A host's chosen hue in the Champagne: the Noces' derivation, a deep tone under a white label. */
+[data-event-ambiance='champagne'][data-event-accent] {
+  --accent: oklch(38% 0.15 var(--accent-hue));
+  --accent-strong: oklch(32% 0.15 var(--accent-hue));
+  --accent-contrast: oklch(99% 0.005 var(--accent-hue));
+  --focus-ring: 0 0 0 3px oklch(38% 0.15 var(--accent-hue) / 0.8);
+  --wall-card-bg: var(--accent);
+  --wall-card-texture: none;
+  --wall-card-ink: var(--accent-contrast);
+  --wall-card-ink-2: var(--accent-contrast);
+}
+
 /* ---- Sur mesure, a host's own ambiance (ADR 0011). Two polarities, one angle each.
    Every colour below is `oklch(L C var(--ground-hue))` at a FIXED lightness and chroma: the
    host moves an angle and nothing else, so what is legible at one hue is legible at all of them,
@@ -1072,6 +1370,38 @@
   --font-heading: 'Playfair Display', ui-serif, Georgia, serif;
   --font-display: 'Instrument Serif', ui-serif, Georgia, serif;
   --font-display-weight: 400;
+  --button-radius: var(--radius-full);
+}
+
+[data-ambiance-faces='veillee'],
+:root:has(:where([data-ambiance-faces='veillee']:not([data-template-preview]))) {
+  --font-heading: 'Fraunces', ui-serif, Georgia, serif;
+  --font-display: 'Fraunces Italic', 'Fraunces', ui-serif, Georgia, serif;
+  --font-display-weight: 500;
+  --button-radius: var(--radius-full);
+}
+
+[data-ambiance-faces='flocons'],
+:root:has(:where([data-ambiance-faces='flocons']:not([data-template-preview]))) {
+  --font-heading: 'Playfair Display', ui-serif, Georgia, serif;
+  --font-display: 'Playfair Display', ui-serif, Georgia, serif;
+  --font-display-weight: 500;
+  --button-radius: var(--radius-md);
+}
+
+[data-ambiance-faces='minuit'],
+:root:has(:where([data-ambiance-faces='minuit']:not([data-template-preview]))) {
+  --font-heading: 'Outfit', var(--font-sans);
+  --font-display: 'Outfit', var(--font-sans);
+  --font-display-weight: 300;
+  --button-radius: var(--radius-full);
+}
+
+[data-ambiance-faces='champagne'],
+:root:has(:where([data-ambiance-faces='champagne']:not([data-template-preview]))) {
+  --font-heading: 'Cormorant Garamond', ui-serif, Georgia, serif;
+  --font-display: 'Cormorant Garamond Italic', 'Cormorant Garamond', ui-serif, Georgia, serif;
+  --font-display-weight: 600;
   --button-radius: var(--radius-full);
 }
 

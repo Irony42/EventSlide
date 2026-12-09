@@ -226,8 +226,8 @@ html::before {
  * pages and on the console, never on the wall. The wall is excluded by its layout marker,
  * because a fixed strip there would sit over every photograph (principle 1).
  *
- * Which strip a page wears is decided by the ambiance that is mounted on it, so the six are
- * one skeleton and six sets of paint:
+ * Which strip a page wears is decided by the ambiance that is mounted on it, so the ten are
+ * one skeleton and ten sets of paint:
  *
  * - the product's own look (EventSlide, no ambiance marker) has no ornaments at all: a violet
  *   slate over an aurora, nothing drawn along its edges;
@@ -245,7 +245,11 @@ html::before {
     body:has([data-event-ambiance='champs']:not([data-template-preview])),
     body:has([data-event-ambiance='bivouac']:not([data-template-preview])),
     body:has([data-event-ambiance='cabaret']:not([data-template-preview])),
-    body:has([data-event-ambiance='noces']:not([data-template-preview]))
+    body:has([data-event-ambiance='noces']:not([data-template-preview])),
+    body:has([data-event-ambiance='veillee']:not([data-template-preview])),
+    body:has([data-event-ambiance='flocons']:not([data-template-preview])),
+    body:has([data-event-ambiance='minuit']:not([data-template-preview])),
+    body:has([data-event-ambiance='champagne']:not([data-template-preview]))
   ):not(:has([data-wall-layout], [data-ornament-free]))::before,
 :is(
     body:has([data-event-ambiance='guinguette']:not([data-template-preview])),
@@ -253,7 +257,11 @@ html::before {
     body:has([data-event-ambiance='champs']:not([data-template-preview])),
     body:has([data-event-ambiance='bivouac']:not([data-template-preview])),
     body:has([data-event-ambiance='cabaret']:not([data-template-preview])),
-    body:has([data-event-ambiance='noces']:not([data-template-preview]))
+    body:has([data-event-ambiance='noces']:not([data-template-preview])),
+    body:has([data-event-ambiance='veillee']:not([data-template-preview])),
+    body:has([data-event-ambiance='flocons']:not([data-template-preview])),
+    body:has([data-event-ambiance='minuit']:not([data-template-preview])),
+    body:has([data-event-ambiance='champagne']:not([data-template-preview]))
   ):not(:has([data-wall-layout], [data-ornament-free]))::after {
   /* Not fixed: a fixed strip stayed on the glass while the page scrolled under it and cut through
      headings and links (carton audit, 03/12/2026). It belongs to the page, at its top and at its
@@ -272,7 +280,11 @@ html::before {
   body:has([data-event-ambiance='champs']:not([data-template-preview])),
   body:has([data-event-ambiance='bivouac']:not([data-template-preview])),
   body:has([data-event-ambiance='cabaret']:not([data-template-preview])),
-  body:has([data-event-ambiance='noces']:not([data-template-preview]))
+  body:has([data-event-ambiance='noces']:not([data-template-preview])),
+  body:has([data-event-ambiance='veillee']:not([data-template-preview])),
+  body:has([data-event-ambiance='flocons']:not([data-template-preview])),
+  body:has([data-event-ambiance='minuit']:not([data-template-preview])),
+  body:has([data-event-ambiance='champagne']:not([data-template-preview]))
 ):not(:has([data-wall-layout], [data-ornament-free])) {
   position: relative;
 }
@@ -459,6 +471,110 @@ body:has([data-event-ambiance='noces']:not([data-template-preview])):not(
   --body-pad-block: calc(var(--space-6) + var(--space-5));
 }
 
+/* ---- Veillée: a fir garland with warm bulbs and a red bauble on top, a gold ribbon and a star below. ---- */
+body:has([data-event-ambiance='veillee']:not([data-template-preview])):not(
+    :has([data-wall-layout], [data-ornament-free])
+  )::before {
+  content: '';
+  inset-block-start: 0;
+  block-size: 58px;
+  background: var(--decor-top) 0 0 / 220px 58px repeat-x;
+}
+
+body:has([data-event-ambiance='veillee']:not([data-template-preview])):not(
+    :has([data-wall-layout], [data-ornament-free])
+  )::after {
+  content: '';
+  inset-block-end: 0;
+  block-size: 22px;
+  background: var(--decor-bottom) 0 0 / 120px 22px repeat-x;
+}
+
+body:has([data-event-ambiance='veillee']:not([data-template-preview])):not(
+    :has([data-wall-layout], [data-ornament-free])
+  ) {
+  padding-block: var(--space-10) var(--space-5);
+  --body-pad-block: calc(var(--space-10) + var(--space-5));
+}
+
+/* ---- Flocons: a line of snowflakes on top, a knitted jacquard band below. ---- */
+body:has([data-event-ambiance='flocons']:not([data-template-preview])):not(
+    :has([data-wall-layout], [data-ornament-free])
+  )::before {
+  content: '';
+  inset-block-start: 0;
+  block-size: 40px;
+  background: var(--decor-top) 0 0 / 150px 40px repeat-x;
+}
+
+body:has([data-event-ambiance='flocons']:not([data-template-preview])):not(
+    :has([data-wall-layout], [data-ornament-free])
+  )::after {
+  content: '';
+  inset-block-end: 0;
+  block-size: 40px;
+  background: var(--decor-bottom) 0 0 / 48px 40px repeat-x;
+}
+
+body:has([data-event-ambiance='flocons']:not([data-template-preview])):not(
+    :has([data-wall-layout], [data-ornament-free])
+  ) {
+  padding-block: var(--space-8) var(--space-8);
+  --body-pad-block: calc(var(--space-8) + var(--space-8));
+}
+
+/* ---- Minuit: streamers and confetti on top, a dotted rule and a sparkle below. ---- */
+body:has([data-event-ambiance='minuit']:not([data-template-preview])):not(
+    :has([data-wall-layout], [data-ornament-free])
+  )::before {
+  content: '';
+  inset-block-start: 0;
+  block-size: 50px;
+  background: var(--decor-top) 0 0 / 230px 50px repeat-x;
+}
+
+body:has([data-event-ambiance='minuit']:not([data-template-preview])):not(
+    :has([data-wall-layout], [data-ornament-free])
+  )::after {
+  content: '';
+  inset-block-end: 0;
+  block-size: 20px;
+  background: var(--decor-bottom) 0 0 / 90px 20px repeat-x;
+}
+
+body:has([data-event-ambiance='minuit']:not([data-template-preview])):not(
+    :has([data-wall-layout], [data-ornament-free])
+  ) {
+  padding-block: var(--space-10) var(--space-5);
+  --body-pad-block: calc(var(--space-10) + var(--space-5));
+}
+
+/* ---- Champagne: a gold-foil fringe on top, rising bubbles below. ---- */
+body:has([data-event-ambiance='champagne']:not([data-template-preview])):not(
+    :has([data-wall-layout], [data-ornament-free])
+  )::before {
+  content: '';
+  inset-block-start: 0;
+  block-size: 44px;
+  background: var(--decor-top) 0 0 / 64px 44px repeat-x;
+}
+
+body:has([data-event-ambiance='champagne']:not([data-template-preview])):not(
+    :has([data-wall-layout], [data-ornament-free])
+  )::after {
+  content: '';
+  inset-block-end: 0;
+  block-size: 34px;
+  background: var(--decor-bottom) 0 0 / 130px 34px repeat-x;
+}
+
+body:has([data-event-ambiance='champagne']:not([data-template-preview])):not(
+    :has([data-wall-layout], [data-ornament-free])
+  ) {
+  padding-block: var(--space-8) var(--space-8);
+  --body-pad-block: calc(var(--space-8) + var(--space-8));
+}
+
 /*
  * Paper wears no ornament. A strip and the room the ambiance keeps for it were printed with the
  * page: on top of an A4 poster that fills its sheet edge to edge, they pushed a blank second page
@@ -472,7 +588,11 @@ body:has([data-event-ambiance='noces']:not([data-template-preview])):not(
     body:has([data-event-ambiance='champs']:not([data-template-preview])),
     body:has([data-event-ambiance='bivouac']:not([data-template-preview])),
     body:has([data-event-ambiance='cabaret']:not([data-template-preview])),
-    body:has([data-event-ambiance='noces']:not([data-template-preview]))
+    body:has([data-event-ambiance='noces']:not([data-template-preview])),
+    body:has([data-event-ambiance='veillee']:not([data-template-preview])),
+    body:has([data-event-ambiance='flocons']:not([data-template-preview])),
+    body:has([data-event-ambiance='minuit']:not([data-template-preview])),
+    body:has([data-event-ambiance='champagne']:not([data-template-preview]))
   ):not(:has([data-wall-layout], [data-ornament-free])) {
     padding-block: 0;
     --body-pad-block: 0px;
@@ -484,7 +604,11 @@ body:has([data-event-ambiance='noces']:not([data-template-preview])):not(
       body:has([data-event-ambiance='champs']:not([data-template-preview])),
       body:has([data-event-ambiance='bivouac']:not([data-template-preview])),
       body:has([data-event-ambiance='cabaret']:not([data-template-preview])),
-      body:has([data-event-ambiance='noces']:not([data-template-preview]))
+      body:has([data-event-ambiance='noces']:not([data-template-preview])),
+      body:has([data-event-ambiance='veillee']:not([data-template-preview])),
+      body:has([data-event-ambiance='flocons']:not([data-template-preview])),
+      body:has([data-event-ambiance='minuit']:not([data-template-preview])),
+      body:has([data-event-ambiance='champagne']:not([data-template-preview]))
     ):not(:has([data-wall-layout], [data-ornament-free]))::before,
   :is(
       body:has([data-event-ambiance='guinguette']:not([data-template-preview])),
@@ -492,7 +616,11 @@ body:has([data-event-ambiance='noces']:not([data-template-preview])):not(
       body:has([data-event-ambiance='champs']:not([data-template-preview])),
       body:has([data-event-ambiance='bivouac']:not([data-template-preview])),
       body:has([data-event-ambiance='cabaret']:not([data-template-preview])),
-      body:has([data-event-ambiance='noces']:not([data-template-preview]))
+      body:has([data-event-ambiance='noces']:not([data-template-preview])),
+      body:has([data-event-ambiance='veillee']:not([data-template-preview])),
+      body:has([data-event-ambiance='flocons']:not([data-template-preview])),
+      body:has([data-event-ambiance='minuit']:not([data-template-preview])),
+      body:has([data-event-ambiance='champagne']:not([data-template-preview]))
     ):not(:has([data-wall-layout], [data-ornament-free]))::after {
     display: none;
   }

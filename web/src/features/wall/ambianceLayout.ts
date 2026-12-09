@@ -23,5 +23,9 @@ export const AMBIANCE_LAYOUT: Readonly<Record<ThemeAmbiance, WallLayout | null>>
   bivouac: null,
   cabaret: null,
   noces: null,
+  veillee: null,
+  flocons: null,
+  minuit: null,
+  champagne: null,
   custom: null,
 }

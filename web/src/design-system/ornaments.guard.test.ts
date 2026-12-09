@@ -28,6 +28,17 @@ it('makes the body the strips’ containing block, in every ambiance that has th
       /^:is\(/.test(selector) && !selector.includes('::') && /position:\s*relative/.test(body),
   )
   expect(holder).toBeDefined()
-  for (const name of ['guinguette', 'riviera', 'champs', 'bivouac', 'cabaret', 'noces'])
+  for (const name of [
+    'guinguette',
+    'riviera',
+    'champs',
+    'bivouac',
+    'cabaret',
+    'noces',
+    'veillee',
+    'flocons',
+    'minuit',
+    'champagne',
+  ])
     expect(holder?.selector).toContain(`data-event-ambiance='${name}'`)
 })

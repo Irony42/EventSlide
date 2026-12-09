@@ -98,6 +98,10 @@ export const THEME_AMBIANCES: readonly ThemeAmbiance[] = [
   'bivouac',
   'cabaret',
   'noces',
+  'veillee',
+  'flocons',
+  'minuit',
+  'champagne',
   'custom',
 ]
 export const THEME_FACES: readonly ThemeFaces[] = [
@@ -108,6 +112,10 @@ export const THEME_FACES: readonly ThemeFaces[] = [
   'bivouac',
   'cabaret',
   'noces',
+  'veillee',
+  'flocons',
+  'minuit',
+  'champagne',
 ]
 export const THEME_GROUNDS: readonly ThemeGround[] = ['light', 'dark']
 

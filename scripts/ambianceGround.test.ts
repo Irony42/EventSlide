@@ -34,7 +34,18 @@ const ROOT = process.cwd()
 const TOKENS = readFileSync(join(ROOT, 'web/src/design-system/tokens.css'), 'utf8')
 
 /** The ambiances that photograph their ground. EventSlide paints an aurora, which is measured in tokens.contrast.test.ts. */
-const AMBIANCES = ['guinguette', 'riviera', 'champs', 'bivouac', 'cabaret', 'noces'] as const
+const AMBIANCES = [
+  'guinguette',
+  'riviera',
+  'champs',
+  'bivouac',
+  'cabaret',
+  'noces',
+  'veillee',
+  'flocons',
+  'minuit',
+  'champagne',
+] as const
 
 /** Every ambiance a host's own venue photograph can sit under: the root look included. */
 const VENUE_AMBIANCES = ['eventslide', ...AMBIANCES] as const
@@ -47,6 +58,8 @@ const VENUE_AMBIANCES = ['eventslide', ...AMBIANCES] as const
  */
 const FLOORED: Readonly<Record<string, string>> = {
   bivouac: 'a night sky is dark already (0.05 would hold), and a flame sits in the wall’s centre',
+  champagne:
+    'a pale gold blur holds the dark inks with no grade at all, and the veil keeps it quiet behind the page',
 }
 
 /** An ambiance's own block; EventSlide's is the root's. */

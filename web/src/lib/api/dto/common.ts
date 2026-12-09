@@ -69,7 +69,18 @@ export type ThemeFonts = 'sans' | 'serif'
 export type ThemeFrame = 'soft' | 'square' | 'round'
 /** The ambiance the guest's phone and the wall wear (docs/adr/0010-event-ambiances.md). */
 export type ThemeAmbiance =
-  'eventslide' | 'guinguette' | 'riviera' | 'champs' | 'bivouac' | 'cabaret' | 'noces' | 'custom'
+  | 'eventslide'
+  | 'guinguette'
+  | 'riviera'
+  | 'champs'
+  | 'bivouac'
+  | 'cabaret'
+  | 'noces'
+  | 'veillee'
+  | 'flocons'
+  | 'minuit'
+  | 'champagne'
+  | 'custom'
 /** The designed ambiances a custom one may borrow its faces from (ADR 0011). */
 export type ThemeFaces = Exclude<ThemeAmbiance, 'custom'>
 /** The polarity of a custom ambiance's surfaces and inks. */
