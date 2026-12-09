@@ -72,8 +72,6 @@ interface Subject {
   readonly dir: string
   readonly token: string
   readonly seen: Seen[]
-  /** Lets a held use case finish. */
-  readonly gate: { open: () => void; closed: boolean }
 }
 
 const build = (options: Options = {}): Subject => {
@@ -82,7 +80,6 @@ const build = (options: Options = {}): Subject => {
   const dir = join(root, '.uploads')
   const seen: Seen[] = []
   const behaviour = options.behaviour ?? 'stores'
-  const gate = { open: () => undefined, closed: false }
 
   const uploadPhotos: UploadPhotos = async (input: UploadPhotosInput) => {
     const record: Seen = { stagedWhenCalled: listing(dir), texts: [], names: [] }
@@ -92,7 +89,6 @@ const build = (options: Options = {}): Subject => {
       record.texts.push(Buffer.from(bytes).toString('latin1'))
       record.names.push(file.declaredName)
     }
-    if (gate.closed) await new Promise<void>((resolve) => (gate.open = resolve))
     if (behaviour === 'throws') throw new Error('the use case exploded')
     if (behaviour === 'fails') return err(DomainError.conflict('event.notAcceptingUploads'))
     const outcomes: UploadOutcome[] = input.files.map((file, index) =>
@@ -142,7 +138,6 @@ const build = (options: Options = {}): Subject => {
     dir,
     token: harness.issueGuestToken(WEDDING, GUEST),
     seen,
-    gate,
   }
 }
 
