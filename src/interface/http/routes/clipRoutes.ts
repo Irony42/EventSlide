@@ -22,14 +22,13 @@ import type { HttpUseCases } from '../useCases'
 /**
  * Short video clips: **a separate route, a separate multer, a separate byte limit.**
  *
- * None of that is incidental. `guestRoutes.ts` derives the heap a single photo request
- * may hold from `MAX_UPLOAD_BYTES`, and `compose.yaml`'s memory limit was reasoned
- * against that number — so raising the photo limit to admit a 60 MB clip would silently
- * raise a ceiling somebody else calculated. A clip gets its own number instead, and its
- * bytes go to **disk** rather than the heap, because the request that carries them is
- * slow by nature: a phone pushing sixty megabytes over venue Wi-Fi holds the connection
- * for a minute, and a dozen of those must not be a dozen buffers in memory for its
- * duration.
+ * None of that is incidental. `guestRoutes.ts` derives what a single photo request may stage on disk
+ * from `MAX_UPLOAD_BYTES`, and the deployment's disk and memory limits were reasoned against that
+ * number — so raising the photo limit to admit a 60 MB clip would silently raise a ceiling somebody
+ * else calculated. A clip gets its own number instead. Both stage on disk (a photograph's request is
+ * slow by nature too: a phone pushing sixty megabytes over venue Wi-Fi holds the connection for a
+ * minute, and a dozen of those must not be a dozen buffers in memory for its duration), but a clip is
+ * one file of at most `MAX_CLIP_BYTES` and a photograph request is up to twenty under an aggregate bound.
  *
  * The response is **202, not 201**. Nothing has been created that a moderator can see: a
  * clip that is still transcoding has no `photos` row at all, which is what makes a

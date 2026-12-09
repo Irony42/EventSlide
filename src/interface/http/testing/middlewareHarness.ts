@@ -95,7 +95,7 @@ export const testHttpConfig = (overrides: Partial<HttpConfig> = {}): HttpConfig 
     bodyTimeoutMs: 600_000,
   },
   // A clip carries its own limit and its own temp directory. The photo path's ceiling
-  // feeds a per-request heap calculation the deployment's memory limit was reasoned
+  // feeds a per-request staging calculation the deployment's memory limit was reasoned
   // against, so the two deliberately do not share one number.
   clips: {
     maxBytes: 80_000_000,

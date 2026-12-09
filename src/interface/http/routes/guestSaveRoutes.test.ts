@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import request from '../testing/request'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { AT, aGuest, aPhoto, anEvent } from '../../../application/testing/builders'
@@ -132,6 +134,7 @@ const buildSubject = (
         '/api',
         guestRoutes({
           deps,
+          uploadTempDir: join(tmpdir(), 'eventslide-test-photos'),
           ...options.limiters,
           usecases: {
             saveGuestPhoto: makeSaveGuestPhoto({
