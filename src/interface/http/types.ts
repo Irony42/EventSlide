@@ -209,6 +209,10 @@ export interface HttpConfig {
     readonly maxConcurrentRequests: number
     /** How many of those one event may hold (review S2). */
     readonly maxConcurrentRequestsPerEvent: number
+    /** The clip route's own bucket: a clip in flight never takes a photograph's slot. */
+    readonly maxConcurrentClipRequests: number
+    /** How many of the clip slots one event may hold. */
+    readonly maxConcurrentClipRequestsPerEvent: number
     /** How long an upload body has to arrive in full, in milliseconds (review S2). */
     readonly bodyTimeoutMs: number
   }

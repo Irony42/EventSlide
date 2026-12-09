@@ -1099,6 +1099,8 @@ export const createContainer = async (
       maxFiles: config.uploads.maxFiles,
       maxConcurrentRequests: config.uploads.maxConcurrentRequests,
       maxConcurrentRequestsPerEvent: config.uploads.maxConcurrentRequestsPerEvent,
+      maxConcurrentClipRequests: config.uploads.maxConcurrentClipRequests,
+      maxConcurrentClipRequestsPerEvent: config.uploads.maxConcurrentClipRequestsPerEvent,
       bodyTimeoutMs: config.uploads.bodyTimeoutMs,
     },
     clips: {

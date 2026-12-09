@@ -359,6 +359,32 @@ const buildSchema = ({ secretsRequiredInProduction }: SchemaOptions) =>
         z.coerce.number().int().positive().max(1_000).optional(),
       ),
       /**
+       * How many **clip** uploads may be in flight at once, process-wide, in a bucket of their
+       * own: a clip in flight never takes a photograph's slot and a photograph never takes a
+       * clip's. A phone clip takes two to five minutes to arrive on venue Wi-Fi and holds its
+       * slot all that time; in the one bucket it used to make every photograph of the event
+       * answer `429 upload.busy` for as long (08/12/2026, one slot per event).
+       *
+       * Absent is the value of `MAX_CONCURRENT_UPLOAD_REQUESTS`, resolved in `load.ts`, so a
+       * box that set nothing has a clip bucket of the shape it already had and nothing new to
+       * learn. Blank is absent. Memory: while the body arrives a clip is on disk, not in the
+       * heap; the handler then reads the staged file once, up to `MAX_CLIP_BYTES`, so each
+       * slot is worth that much at the end of the request (see `compose.yaml`).
+       */
+      MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS: z.preprocess(
+        blankAsAbsent,
+        z.coerce.number().int().positive().max(1_000).optional(),
+      ),
+      /**
+       * How many of the clip slots one event may hold. Absent is the value of
+       * `MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT` after its own defaulting, capped at the clip
+       * total (see `load.ts`). Above the clip total is refused below. Blank is absent.
+       */
+      MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT: z.preprocess(
+        blankAsAbsent,
+        z.coerce.number().int().positive().max(1_000).optional(),
+      ),
+      /**
        * How long a photo or clip upload may take to arrive in full, in seconds (review S2).
        * The server's `requestTimeout` is derived from this value plus a margin
        * (`main/serverTimeouts.ts`), so this deadline answers first on the upload routes and
@@ -757,6 +783,19 @@ const buildSchema = ({ secretsRequiredInProduction }: SchemaOptions) =>
           code: 'custom',
           path: ['MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT'],
           message: `MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT (${raw.MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT}) must not exceed MAX_CONCURRENT_UPLOAD_REQUESTS (${raw.MAX_CONCURRENT_UPLOAD_REQUESTS}): the box-wide ceiling binds first, so the per-event one could never be reached`,
+        })
+      }
+
+      if (
+        raw.MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT !== undefined &&
+        raw.MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT >
+          (raw.MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS ?? raw.MAX_CONCURRENT_UPLOAD_REQUESTS)
+      ) {
+        const total = raw.MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS ?? raw.MAX_CONCURRENT_UPLOAD_REQUESTS
+        ctx.addIssue({
+          code: 'custom',
+          path: ['MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT'],
+          message: `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT (${raw.MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT}) must not exceed the clip ceiling (${total}, MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS or, when that is absent, MAX_CONCURRENT_UPLOAD_REQUESTS): the box-wide ceiling binds first, so the per-event one could never be reached`,
         })
       }
 

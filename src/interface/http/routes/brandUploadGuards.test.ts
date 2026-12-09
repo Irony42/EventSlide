@@ -48,6 +48,8 @@ const buildWorld = (bodyTimeoutMs = 600_000): World => {
         maxFiles: 20,
         maxConcurrentRequests: 4,
         maxConcurrentRequestsPerEvent: 3,
+        maxConcurrentClipRequests: 4,
+        maxConcurrentClipRequestsPerEvent: 3,
         bodyTimeoutMs,
       },
     },

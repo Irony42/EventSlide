@@ -118,6 +118,8 @@ describe('loadConfig', () => {
           maxEventQuotaBytes: null,
           maxConcurrentRequests: 4,
           maxConcurrentRequestsPerEvent: 3,
+          maxConcurrentClipRequests: 4,
+          maxConcurrentClipRequestsPerEvent: 3,
           bodyTimeoutMs: 600_000,
         },
         reel: {
@@ -479,6 +481,8 @@ describe('loadConfig', () => {
           defaultEventQuotaBytes: 3333,
           maxConcurrentRequests: 8,
           maxConcurrentRequestsPerEvent: 5,
+          maxConcurrentClipRequests: 8,
+          maxConcurrentClipRequestsPerEvent: 5,
           bodyTimeoutMs: 123_000,
         },
         storage: { minFreeDiskBytes: 4444 },
@@ -1013,6 +1017,127 @@ describe('loadConfig', () => {
 
       it('defaults the body deadline to ten minutes, in milliseconds', () => {
         expect(loadConfig({ ...DEV }).uploads.bodyTimeoutMs).toBe(600_000)
+      })
+    })
+
+    describe('upload slots of the clips, their own bucket', () => {
+      const clipPair = (source: Source): readonly [number, number] => {
+        const { uploads } = loadConfig({ ...DEV, ...source })
+        return [uploads.maxConcurrentClipRequests, uploads.maxConcurrentClipRequestsPerEvent]
+      }
+      const photoPair = (source: Source): readonly [number, number] => {
+        const { uploads } = loadConfig({ ...DEV, ...source })
+        return [uploads.maxConcurrentRequests, uploads.maxConcurrentRequestsPerEvent]
+      }
+
+      it('takes the photo pair when it sets nothing: 4 and 3 at the defaults', () => {
+        expect(clipPair({})).toEqual([4, 3])
+      })
+
+      it('takes the photo pair when only the photo pair is set', () => {
+        const source = {
+          MAX_CONCURRENT_UPLOAD_REQUESTS: '4',
+          MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT: '3',
+        }
+
+        expect(clipPair(source)).toEqual([4, 3])
+        expect(clipPair(source)).toEqual(photoPair(source))
+      })
+
+      it('takes the photo total and its defaulted per-event figure when only the total is set', () => {
+        expect(clipPair({ MAX_CONCURRENT_UPLOAD_REQUESTS: '2' })).toEqual([2, 1])
+        expect(clipPair({ MAX_CONCURRENT_UPLOAD_REQUESTS: '16' })).toEqual([16, 15])
+        expect(clipPair({ MAX_CONCURRENT_UPLOAD_REQUESTS: '1' })).toEqual([1, 1])
+      })
+
+      it('honours the clip settings, whatever the photo ones say', () => {
+        expect(
+          clipPair({
+            MAX_CONCURRENT_UPLOAD_REQUESTS: '2',
+            MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT: '1',
+            MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS: '6',
+            MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT: '5',
+          }),
+        ).toEqual([6, 5])
+        expect(
+          photoPair({
+            MAX_CONCURRENT_UPLOAD_REQUESTS: '2',
+            MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT: '1',
+            MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS: '6',
+            MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT: '5',
+          }),
+        ).toEqual([2, 1])
+      })
+
+      it('takes the photo per-event figure when only the clip total is set, held to that total', () => {
+        // 8 and 5 for the photographs: a clip total of 8 keeps 5, a clip total of 2 cannot hold 5.
+        const photos = {
+          MAX_CONCURRENT_UPLOAD_REQUESTS: '8',
+          MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT: '5',
+        }
+
+        expect(clipPair({ ...photos, MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS: '8' })).toEqual([8, 5])
+        expect(clipPair({ ...photos, MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS: '2' })).toEqual([2, 2])
+      })
+
+      it('takes the clip total when only the clip per-event figure is set', () => {
+        expect(clipPair({ MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT: '2' })).toEqual([4, 2])
+      })
+
+      it('reads a blank value as absent, as the photo pair does', () => {
+        expect(
+          clipPair({
+            MAX_CONCURRENT_UPLOAD_REQUESTS: '8',
+            MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS: '',
+            MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT: '',
+          }),
+        ).toEqual([8, 7])
+      })
+
+      it('refuses a per-event ceiling above the clip total, which could never be reached', () => {
+        const issues = refusalIssues({
+          MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS: '2',
+          MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT: '3',
+        })
+
+        expect(
+          issues.some((issue) =>
+            issue.startsWith('MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT: '),
+          ),
+        ).toBe(true)
+      })
+
+      it('refuses a clip per-event ceiling above the photo total when no clip total is set', () => {
+        const issues = refusalIssues({
+          MAX_CONCURRENT_UPLOAD_REQUESTS: '4',
+          MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT: '5',
+        })
+
+        expect(
+          issues.some((issue) =>
+            issue.startsWith('MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT: '),
+          ),
+        ).toBe(true)
+      })
+
+      it('accepts a clip per-event ceiling equal to the clip total', () => {
+        expect(
+          clipPair({
+            MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS: '3',
+            MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT: '3',
+          }),
+        ).toEqual([3, 3])
+      })
+
+      it.each([
+        'MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS',
+        'MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT',
+      ])('refuses %s=0 and %s=1001', (name) => {
+        for (const value of ['0', '1001']) {
+          const issues = refusalIssues({ [name]: value })
+
+          expect(issues.some((issue) => issue.startsWith(`${name}: `))).toBe(true)
+        }
       })
     })
 

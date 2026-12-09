@@ -948,16 +948,18 @@ export const hostExportLimiter = ({
 const UPLOAD_BUSY_RETRY_AFTER_SECONDS = 2
 
 /**
- * How many upload requests — photos and clips together — may be buffering at once,
- * **process-wide**, and how many of those one **event** may hold (G3-06 / P4-10; review S2).
+ * How many upload requests of one kind may be in flight at once, **process-wide**, and how
+ * many of those one **event** may hold (G3-06 / P4-10; review S2). One instance is one
+ * bucket: `server.ts` builds **two**, the photographs' (which the voice messages share) and
+ * the clips', each sized by its own pair of settings.
  *
- * `MAX_UPLOAD_BYTES_PER_REQUEST` in `guestRoutes.ts` bounds what **one** request may
- * hold at 150 MB; nothing before this bounded how many of those could be in flight
- * together, and the product of the two is the real ceiling on heap a deployment's memory
- * limit has to cover. Four in flight at the default is 600 MB of buffers, which is a
- * number an operator can reason about; twelve — the rate limiter's own per-minute
- * allowance — would have been 1.8 GB. That global bound is memory, so it stays one number
- * for the whole process.
+ * What the ceilings bound is the memory a request holds in the heap. Since the uploads
+ * stream to disk (`MEDIA_ROOT/.uploads`) that is not the arrival any more: a photograph is
+ * decoded from its staged file, a clip is read from its staged file once, up to
+ * `MAX_CLIP_BYTES`, at the end of the request. So the worst case is the photo slots times a
+ * photograph being decoded plus the clip slots times `MAX_CLIP_BYTES` (`compose.yaml` does
+ * that arithmetic). A slot is held far longer than the heap is — a clip takes minutes to
+ * arrive — which is why a clip does not take a photograph's.
  *
  * **Mounted after `requireGuest`** (review S2). It used to sit before it, so a request with
  * no token at all, or a free token from `/join`, could hold a slot for as long as it cared to
@@ -967,10 +969,10 @@ const UPLOAD_BUSY_RETRY_AFTER_SECONDS = 2
  * events at least `max - perEvent` slots. The check is still before multer reads a byte.
  * Both ceilings answer the same `429 upload.busy`: to the guest it is the same condition.
  *
- * One bucket, shared by both upload routes, for the same reason `uploadLimiter` is one
- * bucket: a guest sending a photo and a clip is one guest, and two independent ceilings
- * would silently double the real one. Counted rather than rate-limited for the same
- * reason {@link streamConnectionLimiter} is — what this bounds is concurrent memory
+ * The per-minute limiters stay one bucket for both routes (a guest sending a photo and a clip
+ * is one guest); this one is split, because a slot is not a rate: a clip in flight for five
+ * minutes must not answer `429 upload.busy` to the photographs. Counted rather than
+ * rate-limited for the same reason {@link streamConnectionLimiter} is — what this bounds is concurrent memory
  * held, not a count per minute — and a slot is released when the response closes,
  * whichever way the request ended: accepted, refused downstream, failed, or cut off by
  * {@link uploadBodyDeadline}.
