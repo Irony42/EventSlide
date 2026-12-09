@@ -18,7 +18,7 @@ import { FakeSecretTokens } from '../../testing/fakeSecretTokens'
 import { InMemoryMediaStore } from '../../testing/inMemoryMediaStore'
 import { RecordingEventBus } from '../../testing/recordingEventBus'
 import { SequentialIdGenerator } from '../../testing/sequentialIdGenerator'
-import { makeUploadPhotos, type UploadPhotos } from './uploadPhotos'
+import { makeUploadPhotos, type UploadFile, type UploadPhotos } from './uploadPhotos'
 
 /**
  * **The rehearsal's photograph** (spec 38, ADR 0022), through the one public write.
@@ -34,9 +34,20 @@ const TEST_GUEST: PhotoAuthor = { kind: 'guest', guestId: asGuestId('guest-test'
 const REAL_GUEST: PhotoAuthor = { kind: 'guest', guestId: asGuestId('guest-real') }
 const TOKEN = 'secret-token'
 
-const aFile = (tag: string) => ({ bytes: tagBytes(tag), declaredName: `${tag}.jpg` })
+/** Run once per way a file can arrive (bytes in hand, or a reader), like `uploadPhotos.test.ts`. */
+const FILE_FORMS = ['eager', 'lazy'] as const
+let fileForm: (typeof FILE_FORMS)[number] = 'eager'
 
-describe('uploadPhotos: the rehearsal', () => {
+const aFile = (tag: string): UploadFile =>
+  fileForm === 'eager'
+    ? { bytes: tagBytes(tag), declaredName: `${tag}.jpg` }
+    : { read: async () => tagBytes(tag), declaredName: `${tag}.jpg` }
+
+describe.each(FILE_FORMS)('uploadPhotos: the rehearsal (%s files)', (form) => {
+  beforeEach(() => {
+    fileForm = form
+  })
+
   let events: FakeEventRepository
   let photos: FakePhotoRepository
   let preparation: FakePreparationRepository
