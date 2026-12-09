@@ -552,9 +552,11 @@ const ingestFiles = async (
     // outcome and no closure keeps them, so once the three variants are rendered the source is
     // unreachable and the next file's read does not stack on it. (An eager file's bytes are
     // still referenced by whoever built it; that is the caller's to keep.)
-    let rendered: Result<RenderedVariants, DomainError>
+    // Only the **read** is guarded: whatever the image processor throws propagates exactly as it did
+    // before staging existed.
+    let bytes: Uint8Array
     try {
-      rendered = await examineFile(imageProcessor, limits.maxPixels, await bytesOf(file))
+      bytes = await bytesOf(file)
     } catch (cause) {
       // A staged file that vanished or cannot be read is the server's fault, not the guest's: it
       // must not be reported as a refusal of their photograph. It leaves by the door a failed
@@ -567,6 +569,11 @@ const ingestFiles = async (
       await ledger.unwind()
       return err(DomainError.unexpected('photo.stagedReadFailed'))
     }
+    const rendered: Result<RenderedVariants, DomainError> = await examineFile(
+      imageProcessor,
+      limits.maxPixels,
+      bytes,
+    )
     if (!rendered.ok) {
       outcomes.push({ ...at, kind: 'refused', error: rendered.error })
       continue

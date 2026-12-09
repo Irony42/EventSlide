@@ -115,15 +115,23 @@ type Handler<Scope> = (scope: Scope, req: Request, res: Response) => Promise<voi
  * a file, and "cleanup on every exit path" is exactly what 1.0 leaked.
  */
 export interface GuestWrapperOptions {
+  /**
+   * The handover of what the request holds on disk (an upload's staged files): called as the first
+   * statement of the `try` whose `finally` runs {@link cleanup}, so that whatever stops guarding the
+   * files at this point can do so **because** a `finally` that sweeps is guaranteed to run. Do not
+   * call it from anywhere the `finally` does not cover.
+   */
+  readonly adopt?: (req: Request) => void
   readonly cleanup?: (req: Request) => Promise<void>
 }
 
 export const withGuest = (
   handler: Handler<GuestScope>,
-  { cleanup }: GuestWrapperOptions = {},
+  { adopt, cleanup }: GuestWrapperOptions = {},
 ): RequestHandler =>
   asyncHandler(async (req, res) => {
     try {
+      adopt?.(req)
       await handler(guestScopeOf(req), req, res)
     } finally {
       await cleanup?.(req)

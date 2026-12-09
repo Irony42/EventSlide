@@ -287,8 +287,8 @@ export const guestRoutes = ({
     directory: resolve(uploadTempDir),
     maxBytesPerRequest: perRequestBytes,
   })
-  /** Runs after the handler on every exit it sees; the spool's own backstops cover the rest. */
-  const uploadGuest = { cleanup: spool.sweep }
+  /** The handler owns the staged files from the first line of its `try` and sweeps them in its `finally`; the spool's own backstops cover the exits before that. */
+  const uploadGuest = { adopt: spool.adopt, cleanup: spool.sweep }
 
   const uploads = multer({
     storage: spool.storage,

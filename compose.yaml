@@ -243,8 +243,11 @@ services:
           # Staging on disk moves the first line off the heap, so that arithmetic is now an
           # upper bound and not a measurement: the limit is left where it was, and **measure
           # a real batch (RSS under four concurrent uploads) before lowering it**. What the
-          # first line now costs is disk: up to 4 x 150 MB under MEDIA_ROOT, which
-          # MIN_FREE_DISK_BYTES (1 GB by default) must stay above.
+          # first line now costs is disk: up to 4 x 150 MB under MEDIA_ROOT.
+          # MIN_FREE_DISK_BYTES (1 GB by default) is checked only when a request is admitted: it
+          # keeps new uploads out while the disk is low, it does not reserve those 600 MB, so an
+          # already-admitted request can still meet a full disk (the guest sees a 500 the app
+          # retries). Keep it comfortably above that figure for the margin to be real.
           #
           # Raising MAX_FILES_PER_UPLOAD no longer changes the first line. Raising
           # MAX_UPLOAD_BYTES does — the per-request bound is never below one file you

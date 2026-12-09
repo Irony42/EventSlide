@@ -68,6 +68,30 @@ describe('fsStagedUploadStore', () => {
       expect((await readFile(written.path)).toString()).toBe('hello world')
     })
 
+    it('survives a source destroyed with an error while the directory is still being made', async () => {
+      const uncaught: unknown[] = []
+      const onUncaught = (error: unknown): number => uncaught.push(error)
+      process.on('uncaughtException', onUncaught)
+      try {
+        const source = new PassThrough()
+        const written = fsStagedUploadStore.write(source, {
+          directory: join(dir, 'late', '.uploads'),
+          budget: allow,
+        })
+
+        // Before the store has awaited anything: no pipeline is wired yet, so the source's own
+        // listener is the only thing standing between this error and the process.
+        expect(source.listenerCount('error')).toBeGreaterThan(0)
+        source.destroy(new Error('the client left'))
+
+        await expect(written).rejects.toThrow('the client left')
+        await new Promise((resolve) => setImmediate(resolve))
+        expect(uncaught).toEqual([])
+      } finally {
+        process.off('uncaughtException', onUncaught)
+      }
+    })
+
     it('creates the directory when it is absent', async () => {
       const directory = join(dir, 'nested', '.uploads')
 

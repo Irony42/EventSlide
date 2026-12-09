@@ -16,6 +16,8 @@ import {
  * Node's shared buffer pool, where the `Buffer` is a window onto a larger allocation and
  * `.buffer` alone would hand on the whole pool.
  */
+const ignore = (): void => undefined
+
 export const fsStagedUploadStore: StagedUploadStore = {
   read: async (path) => {
     const read = await readFile(path)
@@ -23,6 +25,10 @@ export const fsStagedUploadStore: StagedUploadStore = {
   },
 
   write: async (source, { directory, budget }) => {
+    // No stream here is ever without an error listener, from the first line: destroying one with an
+    // error nobody listens for is an uncaughtException, and the process exits on those. The source can
+    // be destroyed while the directory is being made, before `pipeline` has wired anything.
+    ;(source as Partial<NodeJS.EventEmitter>).on?.('error', ignore)
     await mkdir(directory, { recursive: true })
     // Random, never derived from anything the client sent. `wx` refuses to follow or replace an
     // existing path, so a collision (2^-128) fails rather than overwrites.
@@ -41,14 +47,14 @@ export const fsStagedUploadStore: StagedUploadStore = {
       },
     })
 
+    const out = createWriteStream(path, { flags: 'wx' })
+    counter.on('error', ignore)
+    out.on('error', ignore)
+
     try {
       // `pipeline` keeps backpressure end to end and destroys every stream when one fails, so
       // the descriptor is closed before the promise settles and the file below can be removed.
-      await pipeline(
-        source as NodeJS.ReadableStream,
-        counter,
-        createWriteStream(path, { flags: 'wx' }),
-      )
+      await pipeline(source as NodeJS.ReadableStream, counter, out)
     } catch (cause) {
       await rm(path, { force: true }).catch(() => undefined)
       throw cause

@@ -225,4 +225,22 @@ describe('uploadPhotos: files read lazily', () => {
       expect(logger.messages('error').join('\n')).toContain('could not read a staged upload')
     })
   })
+
+  describe('an image processor that throws is not a staged-read failure', () => {
+    const forms: [string, (tag: string) => UploadFile][] = [
+      ['eager', (tag) => ({ bytes: tagBytes(tag), declaredName: `${tag}.jpg` })],
+      ['lazy', (tag) => lazy(tag)],
+    ]
+    it.each(forms)('propagates the exception as it did before, %s form', async (_name, file) => {
+      images.probe = async () => {
+        throw new Error('sharp exploded')
+      }
+
+      await expect(
+        uploadPhotos({ eventId: EVENT, author: GUEST, files: [file('a')] }),
+      ).rejects.toThrow('sharp exploded')
+
+      expect(logger.messages('error')).toEqual([])
+    })
+  })
 })

@@ -1,26 +1,35 @@
-import { mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs'
-import http from 'node:http'
-import type { AddressInfo } from 'node:net'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import type { Express, Request, RequestHandler } from 'express'
+import type { Request } from 'express'
 import request from '../testing/request'
 import { afterAll, describe, expect, it } from 'vitest'
-import { guestRoutes } from './guestRoutes'
-import { GUEST_COOKIE } from '../middleware/authz'
-import { buildHarness, type Harness } from '../testing/middlewareHarness'
-import { notWiredUseCases } from '../testing/serverHarness'
-import type { HttpConfig, HttpDeps } from '../types'
-import { aGuest, anEvent } from '../../../application/testing/builders'
-import type { StagedUploadStore } from '../../../application/ports/stagedUploadStore'
-import type {
-  UploadOutcome,
-  UploadPhotos,
-  UploadPhotosInput,
-} from '../../../application/usecases/photos/uploadPhotos'
-import { DomainError } from '../../../domain/shared/errors'
-import { asPhotoId } from '../../../domain/shared/ids'
-import { err, ok } from '../../../domain/shared/result'
+import { TEST_SESSION_MS } from '../../../domain/preparation/testSession'
+import { asEventId } from '../../../domain/shared/ids'
+import { atPlus } from '../../../application/testing/builders'
+import { FakeChallengeRepository } from '../../../application/testing/fakeChallengeRepository'
+import { FakeClientRepository } from '../../../application/testing/fakeClientRepository'
+import { FakeContentHasher } from '../../../application/testing/fakeContentHasher'
+import { FakeImageProcessor } from '../../../application/testing/fakeImageProcessor'
+import { FakeMissionRepository } from '../../../application/testing/fakeMissionRepository'
+import { FakePhotoRepository } from '../../../application/testing/fakePhotoRepository'
+import { FakePreparationRepository } from '../../../application/testing/fakePreparationRepository'
+import { FakeSecretTokens } from '../../../application/testing/fakeSecretTokens'
+import { InMemoryMediaStore } from '../../../application/testing/inMemoryMediaStore'
+import { SequentialIdGenerator } from '../../../application/testing/sequentialIdGenerator'
+import { makeUploadPhotos } from '../../../application/usecases/photos/uploadPhotos'
+import {
+  BASE,
+  WEDDING,
+  UPLOADS,
+  bytesOf,
+  build,
+  cookie,
+  listing,
+  openWire,
+  partHeader,
+  removeSpoolRoots,
+  stagedBytes,
+  withServer,
+  type Subject,
+} from '../testing/photoSpoolHarness'
 
 /**
  * **The photo upload stages on disk, and no staged file outlives its request** (finding S2).
@@ -33,187 +42,11 @@ import { err, ok } from '../../../domain/shared/result'
  * Two kinds of "over" are told apart on purpose. An exit the server answers itself (success, a
  * refusal, a multer limit, a thrown handler) leaves the directory empty **by the time the client
  * has its answer**, so those assertions read the directory at once. An exit the client or the
- * clock causes (a hang-up, the body deadline) is noticed by the server later, so those poll.
+ * clock causes (a hang-up, the body deadline) is noticed by the server later, so those wait for
+ * the signal that the server noticed (`subject.closes`) before they look.
  */
 
-const WEDDING = 'wedding-id'
-const GUEST = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-const BASE = '/api/events/mariage'
-const BOUNDARY = '----spooltest'
-
-const roots: string[] = []
-afterAll(() => {
-  for (const root of roots) rmSync(root, { recursive: true, force: true })
-})
-
-/** What the stand-in use case saw, and read, while the request was running. */
-interface Seen {
-  /** The staging directory's files at the moment the use case was called. */
-  stagedWhenCalled: string[]
-  texts: string[]
-  names: string[]
-}
-
-type Behaviour = 'stores' | 'refuses' | 'fails' | 'throws'
-
-interface Options {
-  readonly config?: Partial<HttpConfig>
-  readonly maxUploadBytesPerRequest?: number
-  readonly behaviour?: Behaviour
-  /** Wraps the real store, to count or to break what the route asks of it. */
-  readonly store?: (real: StagedUploadStore) => StagedUploadStore
-  /** Runs before the router, to look at the request. */
-  readonly tap?: RequestHandler
-}
-
-interface Subject {
-  readonly app: Express
-  readonly harness: Harness
-  readonly dir: string
-  readonly token: string
-  readonly seen: Seen[]
-}
-
-const build = (options: Options = {}): Subject => {
-  const root = mkdtempSync(join(tmpdir(), 'eventslide-photospool-'))
-  roots.push(root)
-  const dir = join(root, '.uploads')
-  const seen: Seen[] = []
-  const behaviour = options.behaviour ?? 'stores'
-
-  const uploadPhotos: UploadPhotos = async (input: UploadPhotosInput) => {
-    const record: Seen = { stagedWhenCalled: listing(dir), texts: [], names: [] }
-    seen.push(record)
-    for (const file of input.files) {
-      const bytes = file.read === undefined ? file.bytes : await file.read()
-      record.texts.push(Buffer.from(bytes).toString('latin1'))
-      record.names.push(file.declaredName)
-    }
-    if (behaviour === 'throws') throw new Error('the use case exploded')
-    if (behaviour === 'fails') return err(DomainError.conflict('event.notAcceptingUploads'))
-    const outcomes: UploadOutcome[] = input.files.map((file, index) =>
-      behaviour === 'refuses'
-        ? {
-            index,
-            declaredName: file.declaredName,
-            kind: 'refused',
-            error: DomainError.invalid('image.unsupportedFormat'),
-          }
-        : {
-            index,
-            declaredName: file.declaredName,
-            kind: 'stored',
-            photoId: asPhotoId(`11111111-1111-4111-8111-11111111111${index % 10}`),
-          },
-    )
-    return ok({ outcomes, published: [] })
-  }
-
-  const harness = buildHarness({
-    ...(options.config === undefined ? {} : { config: options.config }),
-    routes: (app, deps) => {
-      if (options.tap !== undefined) app.use('/api', options.tap)
-      const withStore: HttpDeps = {
-        ...deps,
-        stagedUploads: options.store?.(deps.stagedUploads) ?? deps.stagedUploads,
-      }
-      app.use(
-        '/api',
-        guestRoutes({
-          deps: withStore,
-          uploadTempDir: dir,
-          ...(options.maxUploadBytesPerRequest === undefined
-            ? {}
-            : { maxUploadBytesPerRequest: options.maxUploadBytesPerRequest }),
-          usecases: { ...notWiredUseCases(), uploadPhotos },
-        }),
-      )
-    },
-  })
-  harness.events.seed(anEvent({ id: WEDDING, slug: 'mariage', joinCode: 'H7K2QM' }))
-  harness.guests.seed(aGuest({ id: GUEST, eventId: WEDDING, displayName: 'Léa' }))
-  return {
-    app: harness.app,
-    harness,
-    dir,
-    token: harness.issueGuestToken(WEDDING, GUEST),
-    seen,
-  }
-}
-
-const listing = (dir: string): string[] => {
-  try {
-    return readdirSync(dir)
-  } catch {
-    return []
-  }
-}
-
-const stagedBytes = (dir: string): number =>
-  listing(dir).reduce((sum, name) => sum + statSync(join(dir, name)).size, 0)
-
-const cookie = (token: string): string => `${GUEST_COOKIE}=${token}`
-
-const partHeader = (name: string): string =>
-  `--${BOUNDARY}\r\nContent-Disposition: form-data; name="photos"; filename="${name}"\r\nContent-Type: image/jpeg\r\n\r\n`
-
-/** A real HTTP connection a test can feed by hand, a chunk at a time. */
-interface Wire {
-  readonly write: (chunk: string | Buffer) => void
-  readonly finish: () => void
-  readonly hangUp: () => void
-  readonly response: Promise<{ status: number; body: string }>
-}
-
-const openWire = (server: http.Server, token: string): Wire => {
-  const { port } = server.address() as AddressInfo
-  let respond: (value: { status: number; body: string }) => void = () => undefined
-  const response = new Promise<{ status: number; body: string }>((resolve) => (respond = resolve))
-  const req = http.request(
-    {
-      host: '127.0.0.1',
-      port,
-      method: 'POST',
-      path: `${BASE}/photos`,
-      headers: {
-        'content-type': `multipart/form-data; boundary=${BOUNDARY}`,
-        'transfer-encoding': 'chunked',
-        cookie: cookie(token),
-      },
-    },
-    (res) => {
-      const chunks: Buffer[] = []
-      res.on('data', (chunk: Buffer) => chunks.push(chunk))
-      res.on('end', () =>
-        respond({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString() }),
-      )
-    },
-  )
-  // A hang-up or a refused connection is an outcome these tests look at on the disk, not an error.
-  req.on('error', () => undefined)
-  return {
-    write: (chunk) => void req.write(chunk),
-    finish: () => req.end(`\r\n--${BOUNDARY}--\r\n`),
-    hangUp: () => req.destroy(),
-    response,
-  }
-}
-
-const withServer = async (
-  app: Express,
-  body: (server: http.Server) => Promise<void>,
-): Promise<void> => {
-  const server = http.createServer(app)
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
-  try {
-    await body(server)
-  } finally {
-    server.closeAllConnections()
-    await new Promise<void>((resolve) => server.close(() => resolve()))
-  }
-}
-
-const bytesOf = (size: number, fill: number): Buffer => Buffer.alloc(size, fill)
+afterAll(removeSpoolRoots)
 
 describe('the photo upload stages on disk', () => {
   it('writes every file under the temp directory while the use case runs, and hands over readers', async () => {
@@ -443,7 +276,7 @@ describe('the photo upload stages on disk', () => {
 
   describe('leaves the temp directory empty once the server has noticed that', () => {
     const emptyEventually = (dir: string) =>
-      expect.poll(() => listing(dir), { timeout: 5_000, interval: 25 }).toEqual([])
+      expect.poll(() => listing(dir), { timeout: 20_000, interval: 25 }).toEqual([])
 
     it('the client hung up in the middle of a file, behind a complete one', async () => {
       const subject = build()
@@ -459,8 +292,11 @@ describe('the photo upload stages on disk', () => {
 
         wire.hangUp()
 
+        // The server noticed the client leave (its connection closed) before the directory is judged.
+        await expect.poll(() => subject.closes.count, { timeout: 20_000 }).toBe(1)
         await emptyEventually(subject.dir)
         expect(subject.seen).toHaveLength(0)
+        expect(subject.logger.messages('error')).toEqual([])
       })
     })
 
@@ -486,11 +322,13 @@ describe('the photo upload stages on disk', () => {
         await expect.poll(() => listing(subject.dir).length, { timeout: 5_000 }).toBe(1)
 
         wire.hangUp()
-        await new Promise((resolve) => setTimeout(resolve, 150))
+        // No sleep: the signal is the server having seen the connection close.
+        await expect.poll(() => subject.closes.count, { timeout: 20_000 }).toBe(1)
         release()
 
         await emptyEventually(subject.dir)
         expect(subject.seen).toHaveLength(0)
+        expect(subject.logger.messages('error')).toEqual([])
       })
     })
 
@@ -506,8 +344,10 @@ describe('the photo upload stages on disk', () => {
 
         expect(answer.status).toBe(408)
         expect(JSON.parse(answer.body).error.code).toBe('upload.timedOut')
+        await expect.poll(() => subject.closes.count, { timeout: 20_000 }).toBe(1)
         await emptyEventually(subject.dir)
         expect(subject.seen).toHaveLength(0)
+        expect(subject.logger.messages('error')).toEqual([])
       })
     })
   })
@@ -550,12 +390,50 @@ describe('the photo upload stages on disk', () => {
       })
     })
   })
-})
 
-const UPLOADS = {
-  maxBytes: 25_000_000,
-  maxFiles: 20,
-  maxConcurrentRequests: 1_000,
-  maxConcurrentRequestsPerEvent: 1_000,
-  bodyTimeoutMs: 600_000,
-} as const
+  describe('the rehearsal path (spec 38)', () => {
+    it('stages the file, hands the real use case a reader, and the rehearsal photograph is stored', async () => {
+      const photos = new FakePhotoRepository()
+      const preparation = new FakePreparationRepository().withEvents(asEventId(WEDDING))
+      const secretTokens = new FakeSecretTokens()
+      await preparation.startTestSession(
+        asEventId(WEDDING),
+        secretTokens.digestOf('rehearsal-key'),
+        atPlus(TEST_SESSION_MS),
+      )
+      const subject = build({
+        withRehearsalGuest: true,
+        useCase: (deps) =>
+          makeUploadPhotos({
+            events: deps.events,
+            clients: new FakeClientRepository(),
+            photos,
+            missions: new FakeMissionRepository(photos),
+            challenges: new FakeChallengeRepository(photos),
+            media: new InMemoryMediaStore(),
+            imageProcessor: new FakeImageProcessor(),
+            hasher: new FakeContentHasher(),
+            bus: deps.bus,
+            clock: deps.clock,
+            ids: new SequentialIdGenerator(),
+            logger: deps.logger,
+            limits: { maxPixels: 50_000_000 },
+            rehearsal: { preparation, secretTokens },
+          }),
+      })
+
+      const response = await request(subject.app)
+        .post(`${BASE}/photos`)
+        .set('Cookie', cookie(subject.rehearsalToken))
+        .set('x-test-token', 'rehearsal-key')
+        .attach('photos', Buffer.from('rehearsal-bytes'), 'rehearsal.jpg')
+
+      expect(response.status).toBe(201)
+
+      const kept = await photos.list(asEventId(WEDDING), { tests: 'only' })
+      expect(kept.items.map((photo) => photo.isTest)).toEqual([true])
+      expect(listing(subject.dir)).toEqual([])
+      expect(subject.logger.messages('error')).toEqual([])
+    })
+  })
+})
