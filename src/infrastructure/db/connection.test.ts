@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import Database from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { applyPragmas, closeDatabase, openDatabase, type Db } from './connection'
+import { CapturingLogger } from '../../application/testing/capturingLogger'
+import { applyPragmas, closeDatabase, openDatabase, optimizeDatabase, type Db } from './connection'
 
 /**
  * A real file per test rather than `:memory:`, because the two properties under test
@@ -177,7 +178,8 @@ describe('closeDatabase', () => {
 
       closeDatabase(writer, 'none')
 
-      expect(pragma).not.toHaveBeenCalled()
+      // `PRAGMA optimize` still runs on close (below); the mode only governs the checkpoint.
+      expect(pragma).not.toHaveBeenCalledWith(expect.stringContaining('wal_checkpoint'))
     })
 
     it('issues exactly the pragma the mode names on "passive"', () => {
@@ -187,5 +189,161 @@ describe('closeDatabase', () => {
 
       expect(pragma).toHaveBeenCalledWith('wal_checkpoint(PASSIVE)')
     })
+  })
+})
+
+/**
+ * The planner's statistics (review finding S3). Nothing in the code base ever ran
+ * `ANALYZE`, so every index choice was made blind. SQLite's own advice for a long-lived
+ * connection is `PRAGMA optimize` before it closes and once in a while while it runs.
+ */
+describe('optimizeDatabase', () => {
+  const seed = (db: Db): void => {
+    db.exec('CREATE TABLE note (kind INTEGER, body TEXT); CREATE INDEX note_kind ON note (kind)')
+    const insert = db.prepare('INSERT INTO note (kind, body) VALUES (?, ?)')
+    for (let index = 0; index < 2_000; index += 1) insert.run(index % 4, 'x')
+  }
+  const statRows = (db: Db): number =>
+    (db.prepare('SELECT COUNT(*) AS n FROM sqlite_stat1').get() as { n: number }).n
+
+  it('gathers statistics for a table that has an index and no statistics yet', () => {
+    const db = openDatabase({ path: ':memory:' })
+    seed(db)
+    // No statistics table at all before the first analysis.
+    expect(
+      db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'sqlite_stat1'").get(),
+    ).toBeUndefined()
+
+    optimizeDatabase(db)
+
+    expect(statRows(db)).toBeGreaterThan(0)
+    db.close()
+  })
+
+  it('never runs through a read-only connection', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'eventslide-optimize-ro-'))
+    try {
+      const file = join(directory, 'eventslide.sqlite')
+      const writer = openDatabase({ path: file })
+      seed(writer)
+      writer.close()
+      const db = openDatabase({ path: file, readonly: true })
+      const pragma = vi.spyOn(db, 'pragma')
+
+      optimizeDatabase(db)
+
+      expect(pragma).not.toHaveBeenCalled()
+      db.close()
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('does nothing on a connection that is already closed', () => {
+    const db = openDatabase({ path: ':memory:' })
+    const pragma = vi.spyOn(db, 'pragma')
+    db.close()
+
+    expect(() => optimizeDatabase(db)).not.toThrow()
+    expect(pragma).not.toHaveBeenCalled()
+  })
+
+  it('logs a failing pragma at warn and does not throw', () => {
+    const db = openDatabase({ path: ':memory:' })
+    vi.spyOn(db, 'pragma').mockImplementation(() => {
+      throw new Error('database is locked')
+    })
+    const logger = new CapturingLogger()
+
+    expect(() => optimizeDatabase(db, logger)).not.toThrow()
+
+    expect(logger.find('sqlite optimize failed')?.context).toEqual({
+      error: 'database is locked',
+    })
+    expect(logger.lines.map((line) => line.level)).toEqual(['warn'])
+    db.close()
+  })
+})
+
+describe('closeDatabase and PRAGMA optimize', () => {
+  let directory: string
+  let file: string
+
+  beforeEach(async () => {
+    directory = await mkdtemp(join(tmpdir(), 'eventslide-optimize-'))
+    file = join(directory, 'eventslide.sqlite')
+  })
+
+  afterEach(async () => {
+    await rm(directory, { recursive: true, force: true })
+  })
+
+  const seed = (path: string): void => {
+    const db = openDatabase({ path })
+    db.exec('CREATE TABLE note (kind INTEGER); CREATE INDEX note_kind ON note (kind)')
+    const insert = db.prepare('INSERT INTO note (kind) VALUES (?)')
+    for (let index = 0; index < 2_000; index += 1) insert.run(index % 4)
+    // Closed with no statistics: `optimize` is closeDatabase's job, not this seed's.
+    db.close()
+  }
+
+  const hasStatistics = (path: string): boolean => {
+    const db = new Database(path, { readonly: true })
+    try {
+      return (
+        db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'sqlite_stat1'").get() !== undefined
+      )
+    } finally {
+      db.close()
+    }
+  }
+
+  it('optimizes a read-write connection before closing it', () => {
+    seed(file)
+    const db = openDatabase({ path: file })
+
+    closeDatabase(db)
+
+    expect(hasStatistics(file)).toBe(true)
+  })
+
+  it('runs the pragma before the checkpoint, so the statistics it writes reach the main file', () => {
+    seed(file)
+    const db = openDatabase({ path: file })
+    const pragma = vi.spyOn(db, 'pragma')
+
+    closeDatabase(db)
+
+    expect(pragma.mock.calls.map(([sql]) => sql)).toEqual(['optimize', 'wal_checkpoint(TRUNCATE)'])
+  })
+
+  it('does not optimize a read-only connection, which must never change the disk', () => {
+    seed(file)
+    const db = openDatabase({ path: file, readonly: true })
+    const pragma = vi.spyOn(db, 'pragma')
+
+    closeDatabase(db)
+
+    expect(pragma).not.toHaveBeenCalledWith('optimize')
+    expect(hasStatistics(file)).toBe(false)
+  })
+
+  it('still checkpoints and closes when the pragma throws, and says so in the log', () => {
+    seed(file)
+    const db = openDatabase({ path: file })
+    const realPragma = db.pragma.bind(db)
+    const calls: string[] = []
+    vi.spyOn(db, 'pragma').mockImplementation(((sql: string) => {
+      calls.push(sql)
+      if (sql === 'optimize') throw new Error('disk I/O error')
+      return realPragma(sql)
+    }) as typeof db.pragma)
+    const logger = new CapturingLogger()
+
+    expect(() => closeDatabase(db, 'truncate', { logger })).not.toThrow()
+
+    expect(db.open).toBe(false)
+    expect(calls).toEqual(['optimize', 'wal_checkpoint(TRUNCATE)'])
+    expect(logger.messages('warn')).toEqual(['sqlite optimize failed'])
   })
 })

@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import Database from 'better-sqlite3'
+import type { Logger } from '../../application/ports/logger'
 
 export type Db = Database.Database
 
@@ -83,6 +84,38 @@ export const applyPragmas = (db: Db, { readonly = false }: { readonly?: boolean 
 export type ShutdownCheckpoint = 'truncate' | 'passive' | 'none'
 
 /**
+ * Lets SQLite refresh the planner's statistics where they have gone stale (`PRAGMA optimize`).
+ *
+ * Nothing here ever ran `ANALYZE`, so every index choice was made without statistics, on
+ * tables that grow by thousands of rows during an evening. SQLite's guidance for a
+ * long-lived connection is to run this just before it closes and every so often while it
+ * runs (https://www.sqlite.org/pragma.html#pragma_optimize): it is a no-op when nothing
+ * has changed enough to matter, and when it does analyse it only looks at the tables whose
+ * statistics are missing or stale.
+ *
+ * **Why it is safe on the request thread** (better-sqlite3 is synchronous): the bundled
+ * SQLite (3.54) bounds an analysis `optimize` starts by itself with `analysis_limit`
+ * (1000 rows per index, since 3.46), so the cost does not grow with the size of the
+ * table. It is milliseconds on this database. So `analysis_limit` is left alone rather
+ * than set here: a connection-wide setting would also change any `ANALYZE` run by hand.
+ *
+ * Never on a read-only connection (it would write `sqlite_stat1`, and a read-only open must
+ * not change the disk) and never on a closed one. It **never throws**: statistics are an
+ * optimisation, and a locked or full database must neither fail a shutdown nor a timer
+ * tick. A failure is logged at warn when a logger is given.
+ */
+export const optimizeDatabase = (db: Db, logger?: Pick<Logger, 'warn'>): void => {
+  if (!db.open || db.readonly) return
+  try {
+    db.pragma('optimize')
+  } catch (error) {
+    logger?.warn('sqlite optimize failed', {
+      error: error instanceof Error ? error.message : String(error),
+    })
+  }
+}
+
+/**
  * Closes cleanly, checkpointing the WAL so the `.sqlite` file is self-contained.
  *
  * A host who copies `data/eventslide.sqlite` to a USB stick after the party should get
@@ -99,9 +132,18 @@ export type ShutdownCheckpoint = 'truncate' | 'passive' | 'none'
  * and the only one that keeps a bare `cp data/eventslide.sqlite` honest, since it is the
  * one mode that actually shrinks `-wal` rather than leaving its content for the next open
  * to replay.
+ *
+ * A read-write connection also runs `PRAGMA optimize` first (see `optimizeDatabase`); a failure of
+ * it is logged to `logger` when one is given and never stops the close.
  */
-export const closeDatabase = (db: Db, checkpoint: ShutdownCheckpoint = 'truncate'): void => {
+export const closeDatabase = (
+  db: Db,
+  checkpoint: ShutdownCheckpoint = 'truncate',
+  { logger }: { readonly logger?: Pick<Logger, 'warn'> } = {},
+): void => {
   if (!db.open) return
+  // Before the checkpoint, so the statistics it writes land in the main file like the rest.
+  optimizeDatabase(db, logger)
   if (checkpoint !== 'none') {
     try {
       db.pragma(`wal_checkpoint(${checkpoint.toUpperCase()})`)

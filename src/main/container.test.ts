@@ -3001,3 +3001,43 @@ describe.each(['off', 'on'] as const)('createContainer: voice messages, SITE_ADM
     expect(await media.exists(eventId, orphan.value, 'voice')).toBe(false)
   })
 })
+
+describe('createContainer: PRAGMA optimize (review finding S3)', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('optimizes the live connection on dispose, before the checkpoint', async () => {
+    const booted = await boot({})
+    const pragma = vi.spyOn(booted.db, 'pragma')
+
+    await booted.dispose()
+
+    const statements = pragma.mock.calls.map(([sql]) => sql)
+    expect(statements).toContain('optimize')
+    expect(statements.indexOf('optimize')).toBeLessThan(
+      statements.findIndex((sql) => sql.startsWith('wal_checkpoint')),
+    )
+  })
+
+  it('wires the daily pass to the live connection', async () => {
+    const booted = await boot({})
+    const pragma = vi.spyOn(booted.db, 'pragma')
+
+    const outcome = await booted.dbOptimizer.runOnce()
+
+    expect(outcome.status).toBe('completed')
+    expect(pragma).toHaveBeenCalledWith('optimize')
+  })
+
+  it('stops the daily timer on dispose, so none outlives the database', async () => {
+    const booted = await boot({})
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+
+    booted.dbOptimizer.start()
+    expect(vi.getTimerCount()).toBe(1)
+    await booted.dispose()
+
+    expect(vi.getTimerCount()).toBe(0)
+  })
+})

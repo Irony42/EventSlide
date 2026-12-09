@@ -814,7 +814,8 @@ SIGTERM / SIGINT (src/main/shutdown.ts: createShutdownHandler, installed by inde
   5. a 15s backstop (unref'd) forces `container.dispose()` and exits, in case something
      is still open when the grace period ends
   6. container.dispose() — stops the sweepers and the clip worker, closes the database
-     (which checkpoints the WAL, so the next boot does not replay it)
+     (which first runs `PRAGMA optimize` so the planner's statistics are kept, then
+     checkpoints the WAL, so the next boot does not replay it)
   7. process.exit(0)
 ```
 
@@ -824,6 +825,11 @@ of only when the backstop is actually needed. `scripts/verify-image.sh`'s "Shutd
 section is what proves this against a real container: `docker stop --time 20` (Docker's
 own default is 10s, which would SIGKILL the process before the 15s backstop could run), and the run must see
 a clean `exit 0` and `shutdown complete` logged.
+
+The same `PRAGMA optimize` also runs once a day while the process is up (`src/main/dbOptimizer.ts`, built
+on the same `Repeater` and guarded job as the sweepers, stopped by `dispose()`, first pass one interval after
+boot). It is a no-op unless the data changed enough, and bounded when it does analyse. It never runs on a
+read-only connection and a failure of it is logged at `warn` (`sqlite optimize failed`), never fatal.
 
 Steps 1–6 are built by `createShutdownHandler` (`src/main/shutdown.ts`), taking the
 server, the container and `process.exit` as arguments instead of reading them from module
