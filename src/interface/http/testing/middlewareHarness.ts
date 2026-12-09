@@ -92,6 +92,8 @@ export const testHttpConfig = (overrides: Partial<HttpConfig> = {}): HttpConfig 
     maxFiles: 20,
     maxConcurrentRequests: 1_000,
     maxConcurrentRequestsPerEvent: 1_000,
+    maxConcurrentClipRequests: 1_000,
+    maxConcurrentClipRequestsPerEvent: 1_000,
     bodyTimeoutMs: 600_000,
   },
   // A clip carries its own limit and its own temp directory. The photo path's ceiling

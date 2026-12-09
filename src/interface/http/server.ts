@@ -357,16 +357,36 @@ export const buildServer = ({
   const guestbookGuestRateLimiter = guestbookGuestLimiter(GUESTBOOK_WRITES_PER_GUEST_PER_MINUTE)
 
   /**
-   * **The upload concurrency semaphore (G3-06 / P4-10), same reason, same arrangement.**
+   * **The upload concurrency semaphore (G3-06 / P4-10): one instance for the photographs and the
+   * voice messages.**
    *
    * A counter closed over by the middleware function itself, so calling
    * `uploadConcurrencyLimiter(...)` inside each router would have been two independent
    * counters under one configuration name — exactly the defect `uploadRateLimiter`
-   * above already exists to avoid, for the same two routes.
+   * above already exists to avoid, for the same two routes. A voice message is short
+   * (`VOICE_MAX_BYTES`, 4 MB by default, a minute of audio at most) and so is its slot, which
+   * is why it stays in the photographs' bucket.
    */
   const sharedUploadConcurrencyLimiter = uploadConcurrencyLimiter({
     max: config.uploads.maxConcurrentRequests,
     perEvent: config.uploads.maxConcurrentRequestsPerEvent,
+  })
+
+  /**
+   * **The clips' own bucket.**
+   *
+   * A phone clip takes two to five minutes to arrive on venue Wi-Fi and holds its slot for all of
+   * it. In the shared bucket one guest's clip answered `429 upload.busy` to every photograph of
+   * the event for as long (hosted instance, 08/12/2026, one slot per event). The bucket was one
+   * because it bounded memory; the arrival phase no longer costs any (photographs, clips and
+   * voice messages all stream to disk under `MEDIA_ROOT/.uploads`). What a clip holds in the heap
+   * is one read of the staged file, up to `MAX_CLIP_BYTES`, at the end of the request, so the two
+   * ceilings add up instead of one standing for both: see `compose.yaml`. Built here, once, for
+   * the same reason as the instance above; the per-minute limiters stay shared (one guest).
+   */
+  const clipUploadConcurrencyLimiter = uploadConcurrencyLimiter({
+    max: config.uploads.maxConcurrentClipRequests,
+    perEvent: config.uploads.maxConcurrentClipRequestsPerEvent,
   })
 
   app.use(
@@ -393,7 +413,7 @@ export const buildServer = ({
       maxClipBytes: config.clips.maxBytes,
       uploadRateLimiter,
       uploadGuestRateLimiter,
-      uploadConcurrencyLimiter: sharedUploadConcurrencyLimiter,
+      uploadConcurrencyLimiter: clipUploadConcurrencyLimiter,
     }),
   )
   // The privacy notice a guest reads before their first upload (roadmap §5.1). Its own

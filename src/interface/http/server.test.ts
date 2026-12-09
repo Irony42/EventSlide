@@ -640,11 +640,14 @@ describe('buildServer: which client a rate limit is counting', () => {
     expect(clip.body.error.code).toBe('rate.limited')
   })
 
-  it('shares one upload concurrency slot across photos and clips, not one each (G3-06)', async () => {
-    // The same defect shape as the rate-limiter test above, one layer down: a
-    // `uploadConcurrencyLimiter(...)` call inside each router would be two independent
-    // counters wearing one configuration name. `buildServer` is the only place that can
-    // hold the one instance, so this is the only ring that can see it.
+  it('gives a clip its own upload slot: a photograph in flight does not refuse it (G3-06, reversed 09/12/2026)', async () => {
+    // This test used to assert the opposite: one concurrency bucket shared by photographs and
+    // clips, so that a held photograph answered a clip with `429 upload.busy`. That rule was
+    // about memory, and it stopped describing it once every upload staged on disk; what it did
+    // in production was let one guest's clip, two to five minutes on venue Wi-Fi, refuse every
+    // photograph of the event (08/12/2026). Clips now have their own bucket, and `buildServer`
+    // is the only place that can hand each route the right instance, so this is still the ring
+    // that sees the wiring. `uploadBuckets.test.ts` holds the rest of the rule.
     //
     // Proving it needs a request genuinely held open — unlike a per-minute bucket, a
     // concurrency slot releases the moment a request finishes, so two sequential,
@@ -659,6 +662,8 @@ describe('buildServer: which client a rate limit is counting', () => {
           maxFiles: 20,
           maxConcurrentRequests: 1,
           maxConcurrentRequestsPerEvent: 1_000,
+          maxConcurrentClipRequests: 1,
+          maxConcurrentClipRequestsPerEvent: 1_000,
           bodyTimeoutMs: 600_000,
         },
       },
@@ -667,6 +672,10 @@ describe('buildServer: which client a rate limit is counting', () => {
           new Promise((resolve) => {
             releaseUpload = () => resolve({ ok: false, error: DomainError.invalid('test.cleanup') })
           }),
+        // Refuses at once, with a code of its own: an answer carrying it proves the clip reached
+        // its use case, which a request refused for want of a slot never does.
+        uploadClip: () =>
+          Promise.resolve({ ok: false, error: DomainError.invalid('test.clipReachedUseCase') }),
       },
     })
     subject.events.seed(anEvent({ slug: 'mariage' }))
@@ -709,8 +718,9 @@ describe('buildServer: which client a rate limit is counting', () => {
         .set(CSRF_HEADER, csrfToken)
         .attach('clip', Buffer.from('clip-bytes'), 'clip.mp4')
 
-      expect(second.status).toBe(429)
-      expect(second.body.error.code).toBe('upload.busy')
+      // The only photo slot is still held (`first` has not answered), and the clip went through.
+      expect(second.status).toBe(400)
+      expect(second.body.error.code).toBe('test.clipReachedUseCase')
 
       releaseUpload?.()
       await first
@@ -771,7 +781,14 @@ describe('buildServer: which client a rate limit is counting', () => {
       const releases: Array<() => void> = []
       const subject = buildServerHarness({
         config: {
-          uploads: { maxBytes: 25_000_000, maxFiles: 20, bodyTimeoutMs: 600_000, ...uploads },
+          uploads: {
+            maxBytes: 25_000_000,
+            maxFiles: 20,
+            bodyTimeoutMs: 600_000,
+            maxConcurrentClipRequests: uploads.maxConcurrentRequests,
+            maxConcurrentClipRequestsPerEvent: uploads.maxConcurrentRequestsPerEvent,
+            ...uploads,
+          },
         },
         usecases: {
           uploadPhotos: () =>

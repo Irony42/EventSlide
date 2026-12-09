@@ -1,4 +1,5 @@
 import { mkdtemp, readdir, rm } from 'node:fs/promises'
+import http from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Express } from 'express'
@@ -30,6 +31,8 @@ import { makeUploadClip } from '../../../application/usecases/clips/uploadClip'
 import type { ContentHasher } from '../../../application/ports/contentHasher'
 import type { ClientCeilingsProps } from '../../../domain/clients/clientCeilings'
 import type { EventSettingsPatch } from '../../../domain/events/eventSettings'
+import { DomainError } from '../../../domain/shared/errors'
+import { err } from '../../../domain/shared/result'
 import { asEventId } from '../../../domain/shared/ids'
 
 /**
@@ -245,6 +248,8 @@ describe('POST /api/events/:eventSlug/clips', () => {
           maxFiles: 20,
           maxConcurrentRequests: 0,
           maxConcurrentRequestsPerEvent: 1_000,
+          maxConcurrentClipRequests: 0,
+          maxConcurrentClipRequestsPerEvent: 1_000,
           bodyTimeoutMs: 600_000,
         },
       },
@@ -268,6 +273,8 @@ describe('POST /api/events/:eventSlug/clips', () => {
           maxFiles: 20,
           maxConcurrentRequests: 0,
           maxConcurrentRequestsPerEvent: 1_000,
+          maxConcurrentClipRequests: 0,
+          maxConcurrentClipRequestsPerEvent: 1_000,
           bodyTimeoutMs: 600_000,
         },
       },
@@ -913,5 +920,93 @@ describe('GET /api/events/:eventSlug/clips/:clipJobId', () => {
       .set('Cookie', cookie(subject.token))
 
     expect(response.body.failureCode).toBe('clip.noVideoStream')
+  })
+})
+
+/**
+ * The router's **own** default limiter, the one it builds when `server.ts` injects none (a router
+ * mounted alone). It must be sized by the clip pair: with every other test injecting nothing or
+ * the photo pair, a default built from the photo pair stayed green. Each case gives the two pairs
+ * different sizes, holds a clip inside the use case, and sends a second.
+ */
+describe('POST /api/events/:eventSlug/clips, with the limiter the router builds itself', () => {
+  const sizes = (photo: number, clip: number): Partial<HttpConfig> => ({
+    uploads: {
+      maxBytes: 25_000_000,
+      maxFiles: 20,
+      maxConcurrentRequests: photo,
+      maxConcurrentRequestsPerEvent: photo,
+      maxConcurrentClipRequests: clip,
+      maxConcurrentClipRequestsPerEvent: clip,
+      bodyTimeoutMs: 600_000,
+    },
+  })
+
+  /** Two concurrent clips against a router with the given pairs; resolves the status of the second. */
+  const secondClipStatus = async (photo: number, clip: number): Promise<number> => {
+    let reached = 0
+    const releases: Array<() => void> = []
+    const harness = buildHarness({
+      config: sizes(photo, clip),
+      routes: (app, deps) => {
+        app.use(
+          '/api',
+          clipRoutes({
+            deps,
+            uploadTempDir: join(tempRoot, '.uploads'),
+            maxClipBytes: 5_000_000,
+            usecases: {
+              uploadClip: () => {
+                reached += 1
+                return new Promise((resolve) => {
+                  releases.push(() => resolve(err(DomainError.invalid('test.cleanup'))))
+                })
+              },
+              getClipJob: () => Promise.reject(new Error('not used')),
+            },
+          }),
+        )
+      },
+    })
+    harness.events.seed(anEvent({ id: WEDDING, slug: 'mariage', joinCode: 'H7K2QM' }))
+    harness.guests.seed(aGuest({ id: GUEST, eventId: WEDDING }))
+    const token = harness.issueGuestToken(WEDDING, GUEST)
+    const server = http.createServer(harness.app)
+    try {
+      await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+      const send = (): Promise<request.Response> =>
+        new Promise((resolve, reject) => {
+          request(server)
+            .post(`${BASE}/clips`)
+            .set('Cookie', cookie(token))
+            .attach('clip', aClipBody(), 'IMG_4021.MOV')
+            .end((error, response) => (error ? reject(error) : resolve(response)))
+        })
+      const first = send()
+      await expect.poll(() => reached).toBe(1)
+      const second = send()
+      let refusedWith: number | undefined
+      void second.then((response) => {
+        refusedWith = response.status
+      })
+      // Either refused at once, or reaching the use case: both are the answer, and the signal.
+      await expect.poll(() => refusedWith !== undefined || reached === 2).toBe(true)
+      const outcome = refusedWith ?? 202
+      for (const release of releases.splice(0)) release()
+      await Promise.all([first, second])
+      return outcome
+    } finally {
+      for (const release of releases.splice(0)) release()
+      server.closeAllConnections()
+      await new Promise<void>((resolve) => server.close(() => resolve()))
+    }
+  }
+
+  it('is sized by the clip pair: a clip bucket of 1 refuses the second concurrent clip, whatever the photo pair', async () => {
+    expect(await secondClipStatus(1_000, 1)).toBe(429)
+  })
+
+  it('is sized by the clip pair: a clip bucket of 1000 admits the second concurrent clip, whatever the photo pair', async () => {
+    expect(await secondClipStatus(1, 1_000)).toBe(202)
   })
 })

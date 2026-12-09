@@ -53,10 +53,11 @@ export interface ClipRouteDeps {
   /** The second upload stage, per guest, shared with the photo route; see `guestRoutes`. */
   readonly uploadGuestRateLimiter?: RequestHandler
   /**
-   * The upload concurrency semaphore (G3-06 / P4-10), **shared with the photo route**
-   * for the same reason `uploadRateLimiter` is: a guest sending a photo and a clip at
-   * once is one guest, and a slot held by each independently would double the real
-   * ceiling `MAX_CONCURRENT_UPLOAD_REQUESTS` names.
+   * The upload concurrency semaphore (G3-06 / P4-10), **the clips' own, not the photo route's**:
+   * a clip takes minutes to arrive, and in the photographs' bucket one guest's clip answered
+   * `429 upload.busy` to every photograph of the event meanwhile. Its size is
+   * `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS` (per event: `..._PER_EVENT`), which are the photo
+   * figures when unset. The per-minute limiters above stay shared: one guest.
    *
    * Optional only so a test can mount this router alone; production passes it.
    */
@@ -99,8 +100,8 @@ export const clipRoutes = ({
   uploadRateLimiter = uploadLimiter(deps.config.rateLimits.uploadPerIpPerMinute),
   uploadGuestRateLimiter = uploadGuestLimiter(deps.config.rateLimits.uploadPerMinute),
   uploadConcurrencyLimiter: concurrencyLimiter = uploadConcurrencyLimiter({
-    max: deps.config.uploads.maxConcurrentRequests,
-    perEvent: deps.config.uploads.maxConcurrentRequestsPerEvent,
+    max: deps.config.uploads.maxConcurrentClipRequests,
+    perEvent: deps.config.uploads.maxConcurrentClipRequestsPerEvent,
   }),
   bodyDeadline = uploadBodyDeadline(deps.config.uploads.bodyTimeoutMs),
   diskSpaceGuard = createDiskSpaceGuard({
@@ -134,9 +135,9 @@ export const clipRoutes = ({
    *
    * The limiter runs before authorization for the same reason it does on the photo path:
    * a flood must be dropped before it costs a token verification and two repository
-   * reads. It is the *same instance* the photo route uses, handed to both by `server.ts` —
-   * a guest sending clips and photos at once is one guest, and two buckets would have
-   * been twice the documented allowance. The upload concurrency semaphore runs after
+   * reads. The per-minute limiters are the *same instances* the photo route uses, handed to
+   * both by `server.ts` — a guest sending clips and photos at once is one guest. The concurrency
+   * semaphore is not shared (see `uploadConcurrencyLimiter`). It runs after
    * `requireGuest` (review S2: it counts slots per event, so it needs a valid token),
    * then the body deadline and the free-disk-space guard (G3-06 / P4-10), all still ahead
    * of the multipart parser.
@@ -169,8 +170,7 @@ export const clipRoutes = ({
        * one buffer of at most `MAX_CLIP_BYTES` is the floor either way. What is not the
        * floor is two: `new Uint8Array(buffer)` **copies**, and both halves stay live for
        * the length of the request — 160 MB per upload in flight at the default limit,
-       * against a container given 1 GB, with a limiter that bounds requests per minute
-       * rather than concurrency.
+       * which the clip slots then multiply (the budget is in `compose.yaml`).
        *
        * The staged-upload port hands back that view (see `StagedUploadStore.read`).
        */

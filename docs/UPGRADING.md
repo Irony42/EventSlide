@@ -1359,3 +1359,26 @@ applies **no migration** (the last is still 049) and adds no setting. Take the s
   catches one that repeats).
 - The video encoder now leaves one core free (`-threads` is the core count minus one, at least one), and SQLite's
   `PRAGMA optimize` runs once a day and at shutdown. Nothing to set.
+
+## Upgrading to 3.24
+
+### Clips no longer wait behind photographs
+
+- A phone clip takes two to five minutes to arrive on venue Wi-Fi and held an upload slot for all of it, so one
+  guest's clip could answer `429 upload.busy` to every photograph of the event for as long. Clips now have a bucket of
+  their own: a clip in flight never takes a photograph's slot and a photograph never takes a clip's. Voice messages
+  stay in the photographs' bucket. The per-minute limits are unchanged.
+- **Nothing to set, and no migration** (the last is still 049). `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS` and
+  `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT` are optional whole numbers (1 to 1000; blank is absent). With the
+  clip total absent, the clip pair is the photo pair as it resolves: a box that set nothing, or only the photo pair
+  (`MAX_CONCURRENT_UPLOAD_REQUESTS=4` and `..._PER_EVENT=3`), gets 4 and 3 for clips too. With the clip total set and
+  the per-event figure absent, the per-event figure is the photo one but never the last slot (unless the total is 1):
+  a clip total of 2 gives 2 and 1, a clip total of 16 with the photo pair at 4 and 3 gives 16 and 3. A per-event
+  figure above the clip total refuses the boot.
+- **Memory.** A clip streams to disk while it arrives, then the handler reads the staged file once, up to
+  `MAX_CLIP_BYTES` (80 MB by default). The worst case is now the photograph slots times one photograph being decoded
+  (the ~200 MB `compose.yaml` already carried) plus the clip slots times `MAX_CLIP_BYTES`: at the defaults
+  4 x 200 MB + 4 x 80 MB = 1.12 GB, and about 1.4 GB with the process (~100 MB) and one clip transcode (~150 MB), under
+  the 2 GB `compose.yaml` gives the container. Before, the same four slots were shared, so only one kind could fill
+  them. These are upper bounds, not measurements. If your container has less memory, lower
+  `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS`.

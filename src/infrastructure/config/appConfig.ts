@@ -74,6 +74,16 @@ export interface AppConfig {
     readonly maxConcurrentRequests: number
     /** How many of those one event may hold; resolved from `MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT`. */
     readonly maxConcurrentRequestsPerEvent: number
+    /**
+     * The clip bucket, separate from the two above: `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS`, which
+     * when absent is `maxConcurrentRequests`.
+     */
+    readonly maxConcurrentClipRequests: number
+    /**
+     * How many clip slots one event may hold: `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT`,
+     * which when absent is `maxConcurrentRequestsPerEvent` (held to the clip total).
+     */
+    readonly maxConcurrentClipRequestsPerEvent: number
     /** The deadline for a whole upload body to arrive, from `UPLOAD_BODY_TIMEOUT_SECONDS`. */
     readonly bodyTimeoutMs: number
   }

@@ -228,22 +228,33 @@ services:
           #   ~100 MB Node, SQLite and the rest of the process.
           #   ~150 MB one clip being transcoded. The queue runs at concurrency 1 for
           #           every event on the box, so this is charged once however many are
-          #           waiting: the ffmpeg process itself, plus the one buffer of at most
-          #           MAX_CLIP_BYTES that the bytes-in/bytes-out port implies. The
-          #           uploaded clip is streamed to disk under MEDIA_ROOT, not buffered,
-          #           so MAX_CLIP_BYTES does **not** multiply by the requests in flight
-          #           the way MAX_UPLOAD_BYTES would.
+          #           waiting: the ffmpeg process itself.
+          #   <= 320 MB clip requests in flight: MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS (4 by
+          #           default, the photo figure) x MAX_CLIP_BYTES (80 MB). The clip streams
+          #           to disk while it arrives, which costs no heap, but the handler then
+          #           reads the staged file once into one buffer of at most MAX_CLIP_BYTES
+          #           and the use case keeps it until the clip is stored. Clips have their
+          #           own slots since 3.24, so this adds to the photo figure instead of
+          #           sharing its slots. An upper bound, not a measurement.
           #
-          # The first two lines are **per request**, and MAX_CONCURRENT_UPLOAD_REQUESTS
-          # (G3-06 / P4-10) is what decides how many requests that really means: a slot is
-          # held from the moment a guest's upload is admitted until its response is sent,
-          # which spans the arrival of the body and the decode, not just one of them.
-          # The 2 GB below was reasoned when the 150 MB was a heap figure, as 4 x (150 MB +
-          # 200 MB) = 1.4 GB plus the ~100 MB baseline and the clip transcode's ~150 MB.
-          # Staging on disk moves the first line off the heap, so that arithmetic is now an
-          # upper bound and not a measurement: the limit is left where it was, and **measure
-          # a real batch (RSS under four concurrent uploads) before lowering it**. What the
-          # first line now costs is disk: up to 4 x 150 MB under MEDIA_ROOT.
+          # The first two lines are **per photo request** and the clip line **per clip
+          # request**. MAX_CONCURRENT_UPLOAD_REQUESTS and MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS
+          # (4 each by default; G3-06 / P4-10) decide how many of each that really means: a
+          # slot is held from admission until the response is sent, which spans the arrival
+          # of the body (on disk) and what comes after it. The worst case at the defaults,
+          # shown once:
+          #
+          #   4 photograph slots x ~200 MB (one photograph being decoded) =  800 MB
+          #   4 clip slots       x  80 MB  (one read of the staged file)   =  320 MB
+          #   the process (~100 MB) and one clip transcode (~150 MB)       =  250 MB
+          #                                                       about 1.4 GB
+          #
+          # under the 2 GB below. Photograph bodies and clip bodies are on disk while they
+          # arrive: what a slot costs on disk is up to 4 x 150 MB of photographs under
+          # MEDIA_ROOT, and up to MAX_CLIP_BYTES per clip. These are upper bounds, not
+          # measurements: the limit is left where it was, and **measure a real batch (RSS
+          # under four concurrent uploads) before lowering it**. Before 3.24 the four slots
+          # were shared, so only one of the two kinds could fill them.
           # MIN_FREE_DISK_BYTES (1 GB by default) is checked only when a request is admitted: it
           # keeps new uploads out while the disk is low, it does not reserve those 600 MB, so an
           # already-admitted request can still meet a full disk (the guest sees a 500 the app
@@ -253,8 +264,9 @@ services:
           # MAX_UPLOAD_BYTES does — the per-request bound is never below one file you
           # declared acceptable — so it raises what one request may stage on disk, and the
           # bytes of the largest file held in memory with it. Raising
-          # MAX_CONCURRENT_UPLOAD_REQUESTS multiplies the per-request figures directly, so
-          # redo this arithmetic before raising it rather than after.
+          # MAX_CONCURRENT_UPLOAD_REQUESTS and MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS multiply
+          # the per-request figures directly, so redo this arithmetic before raising either
+          # rather than after.
           memory: 2g
 
 volumes:
