@@ -779,13 +779,14 @@ corner choice (spec 14) moves, and the one the wall reserves room around:
 > **Ambiances (ADR 0010).** A theme also names an ambiance: a closed pack of surfaces, inks, faces,
 > a photographed ground and ornaments. **Since 29/10 the root look is EventSlide again**, the violet
 > of 3.0 (the listing in section 2 is its `:root`), over a soft static aurora; the Guinguette,
-> Riviera, Champs d'or, Bivouac, Cabaret and Noces are `[data-event-ambiance]` blocks in
+> Riviera, Champs d'or, Bivouac, Cabaret, Noces and the four festive ones (Veillée, Flocons, Minuit,
+> Champagne; amendment of 09/12 to ADR 0010) are `[data-event-ambiance]` blocks in
 > `tokens.css`, each measured on its own by `tokens.contrast.test.ts` and
 > `scripts/ambianceGround.test.ts`. The primary action is the lavender at the root and kraft in the
 > Guinguette. See [ADR 0010](adr/0010-event-ambiances.md); the sections below predate it.
 >
 > **Sur mesure (ADR 0011).** A seventh ambiance is the host's own: a polarity (`data-ambiance-ground`
-> light or dark), a **ground hue** and the faces of one of the six (`data-ambiance-faces`). Two blocks
+> light or dark), a **ground hue** and the faces of one of the others (`data-ambiance-faces`). Two blocks
 > in `tokens.css` derive every surface, border, ink, scrim, wall card, QR plate and focus
 > ring as `oklch(L C var(--ground-hue))` at fixed lightness and low chroma (0.004 to 0.03); the dark
 > block's accent is the root's derivation, the light block's the Noces' (40%, a white label), and the

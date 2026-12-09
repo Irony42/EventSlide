@@ -19,3 +19,10 @@ web/src/design-system/ambiances/noces-ground-1600.webp
   (cropped to the roses and the white wrapping, 1600 px wide)
   All licensed under the Unsplash License, https://unsplash.com/license
   (free to use, including commercially; attribution appreciated).
+
+web/src/design-system/ambiances/veillee-ground-1600.webp
+web/src/design-system/ambiances/flocons-ground-1600.webp
+web/src/design-system/ambiances/minuit-ground-1600.webp
+web/src/design-system/ambiances/champagne-ground-1600.webp
+  Not photographs: original artwork painted for EventSlide by a script (fir, bokeh, snow,
+  fireworks, bubbles), released with the rest of the project under AGPL-3.0-only.

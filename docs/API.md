@@ -4435,14 +4435,16 @@ because a tab left open across the deploy still sends it and must not be answere
 photograph's `groundUrl`. Stored rows that still carry a `material` key are read as if it were
 absent, whatever it holds, and the next save drops it. There is no migration.
 
-`ambiance` (ADR 0010) is one of `guinguette | riviera | champs | bivouac | cabaret | noces | custom`,
+`ambiance` (ADR 0010) is one of
+`guinguette | riviera | champs | bivouac | cabaret | noces | veillee | flocons | minuit | champagne | custom`,
 and, like the other keys, is required (a request without it is `400 request.invalid`).
 
 **`custom`, « Sur mesure » (ADR 0011).** `ambiance: "custom"` carries a sixth key, an object:
 
 ```
 "custom": { "ground": "light" | "dark", "groundHue": 0..359,
-            "faces": "guinguette" | "riviera" | "champs" | "bivouac" | "cabaret" | "noces" }
+            "faces": "guinguette" | "riviera" | "champs" | "bivouac" | "cabaret" | "noces"
+                     | "veillee" | "flocons" | "minuit" | "champagne" }
 ```
 
 It is **required when `ambiance` is `custom` and refused otherwise**: `400 eventTheme.customRequired`

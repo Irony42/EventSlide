@@ -133,6 +133,10 @@ Pierre picked four of them to sit beside the Guinguette.
 | Bivouac       | night blue, ember; a campfire under stars                                                         | Bricolage Grotesque (800)                       | tartan strip below                         | small radius |
 | Cabaret       | ebony, champagne gold; a velvet curtain                                                           | Poiret One, Playfair Display for headings       | art-deco fan line, double rule             | square       |
 | Noces         | **light**: white and ivory, wine-grey inks, crimson; red roses on white paper under an ivory veil | Instrument Serif, Playfair Display for headings | thin red double rule, a line of red petals | pill         |
+| Veillée       | fir green, warm gold; a lit fir in the dark, bokeh of string lights                               | Fraunces, its italic for the display            | garland with bulbs and baubles, holly line | pill         |
+| Flocons       | **light**: snow white, fir-green inks; snowy firs in a pale mist                                  | Playfair Display (500)                          | snowflakes and red stars, snow line        | rounded      |
+| Minuit        | midnight blue, gold; fireworks over a city skyline                                                | Outfit (300)                                    | streamers and confetti, gold dashes        | pill         |
+| Champagne     | **light**: cream, black ink, pale gold; a gold bubble blur                                        | Cormorant Garamond, its italic for the display  | gold fringe on top, bubbles below          | pill         |
 
 The Noces is the one **light** ambiance (Pierre, 28/10: "des menus dans les tons blancs et des
 highlights rouges"). Light is a **polarity**, and the tests treat it as one rather than as an
@@ -305,3 +309,34 @@ photograph, and **never inverted**. It still transitions to full colour when the
 badge still says "pending" in words, so the filter is never the only signal. The negative was
 applied only to guest-side pending thumbnails: no other surface (moderation console, wall, photo
 book) inverts anything.
+
+## Amendment of 09/12/2026: four festive ambiances
+
+**Decision (maintainer, 09/12/2026, from the mock-ups of the same day):** two ambiances for Christmas,
+**Veillée** (dark) and **Flocons** (light), and two for New Year's Eve, **Minuit** (dark) and
+**Champagne** (light), all four in the catalogue rather than one per festival. They are ordinary
+members of `THEME_AMBIANCES` and of `THEME_FACES`, so Sur mesure can borrow their faces; the table
+above has their rows.
+
+- **The grounds are painted, not photographed.** Each ground is drawn on a canvas by a script
+  (fir, bokeh, snow, fireworks and skyline, bubbles) and encoded at WebP q62, 1600 px wide:
+  20 KB (Veillée), 22 KB (Flocons), 87 KB (Minuit), 17 KB (Champagne). They are original artwork of
+  the project, so `PHOTOS.txt` names no photographer for them.
+- **Three light ambiances now, not one.** Flocons and Champagne follow the Noces' polarity rules:
+  `color-scheme: light`, the Noces' darker semantic colours, their own host-accent derivation
+  (`[data-event-ambiance='flocons'|'champagne'][data-event-accent]`), an ivory or snow scrim. The
+  sentence above that calls the Noces "the one light ambiance" describes 3.x up to this amendment.
+- **The grades are derived**, as before: Veillée 0.46, Flocons 0.58, Minuit 0.56. Champagne's ground
+  is pale enough that the dark inks hold with no grade at all, so its 0.5 is a floor, listed in
+  `FLOORED` with its reason. The coat over a host's own photograph is derived the same way: 55 %
+  (Veillée), 45 % (Flocons), 42 % (Minuit), 52 % (Champagne).
+- **The italic display faces are aliases.** Veillée's display is Fraunces' italic and Champagne's is
+  Cormorant Garamond's, declared as the upright families `'Fraunces Italic'` and
+  `'Cormorant Garamond Italic'` over the italic files already shipped, so no token for a font style
+  was added and every surface that reads `--font-display` gets the italic.
+- **No new font file.** Outfit and Cormorant Garamond were already bundled for the printed cards
+  (spec 28); an ambiance that names them now loads them on the guest's phone and the wall, latin
+  subset first (Outfit 32 KB, Cormorant 40 KB per style).
+- **The ornaments are SVG data URIs held in `tokens.css`** (`--decor-top`, `--decor-bottom`),
+  because their colours are raw values and `tokens.css` is the only file allowed to hold one; the
+  strips in `base.css` only size and repeat them. Never on the wall, never on paper, as before.
