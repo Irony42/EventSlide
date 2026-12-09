@@ -1257,6 +1257,11 @@ bucket and the key, and sweeps the route table so that a sixth guest write with 
   at once (p95 1.7 s with 4, 8.9 s with 24); 2 leaves two threads to file reads. More than 2 needs `UV_THREADPOOL_SIZE`
   raised too and memory for that many decodes (unshrunk 48-megapixel photographs peaked at 1 215 MB with 2 at once).
   The gate itself has not been measured on the box yet; the logo, the venue photo and the book are not behind it.
+  **The queue at the gate is bounded too, at admission:** a request whose client hangs up after its body keeps its place
+  in the queue (the work goes on, its files stay on disk) while its slot is free, so slots do not bound those. A new
+  photograph upload is refused `429 upload.busy` (`Retry-After: 20`), before its body is read, while twice
+  `MAX_CONCURRENT_UPLOAD_REQUESTS` requests wait (8 by default, derived, no setting). A burst may pass it by at most the
+  number of slots; the Telegram worker is never refused.
   **The slot is taken after `requireGuest`, and counted per
   event (review S2):** it used to sit before authentication and be one counter for the whole
   box, so a request with no token, a free token from `/join`, or a handful of phones on a
