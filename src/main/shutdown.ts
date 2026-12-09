@@ -30,7 +30,13 @@ export interface ShutdownServer {
 
 export interface ShutdownDeps {
   readonly server: ShutdownServer
-  readonly container: Pick<Container, 'logger' | 'readiness' | 'dispose'>
+  readonly container: Pick<Container, 'logger' | 'readiness' | 'dispose'> & {
+    /**
+     * How many photograph requests wait at the processing gate. Read once, when the grace has
+     * elapsed, to say what the forced exit cut. Absent counts as none.
+     */
+    readonly photoQueueDepth?: () => number
+  }
   /** Milliseconds before the backstop forces an exit. Defaults to 15s. */
   readonly grace?: number
   /** Defaults to `process.exit`. Overridden in tests so nothing actually exits. */
@@ -99,6 +105,17 @@ export const createShutdownHandler = (deps: ShutdownDeps): ((signal: string) => 
       // happened, and a non-zero code would make an orchestrator treat a routine `docker stop`
       // of a box with an open projector as a crash. The warning below is the record.
       deps.container.logger.warn('shutdown grace elapsed, forcing exit')
+      // Photographs staged on disk and still waiting for a turn at the gate are lost with the
+      // process (a boot empties the staging directory): the one place that count can be told.
+      const waiting = deps.container.photoQueueDepth?.() ?? 0
+      if (waiting > 0) {
+        deps.container.logger.warn(
+          'photo requests were still waiting at the gate, cut by the forced exit',
+          {
+            waiting,
+          },
+        )
+      }
       void deps.container.dispose().finally(() => exit(0))
     }, grace)
   }
