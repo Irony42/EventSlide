@@ -171,6 +171,84 @@ describe('telegramBringUp', () => {
     },
   )
 
+  it.each([
+    [
+      'the poller cannot be built',
+      {
+        createPoller: () => {
+          throw new Error('no poller')
+        },
+      },
+    ],
+    [
+      'the poller cannot start',
+      {
+        createPoller: () => ({
+          running: false,
+          start: () => {
+            throw new Error('no start')
+          },
+          stop: () => undefined,
+        }),
+      },
+    ],
+    [
+      'the worker cannot start',
+      {
+        startWorker: () => {
+          throw new Error('no worker')
+        },
+      },
+    ],
+  ] as const)(
+    'ends in the refused state, off, with an error line, when %s: never stuck identifying',
+    async (_name, override) => {
+      const { bringUp, channels, logger } = build(override as Partial<TelegramBringUpDeps>)
+
+      bringUp.start()
+      await until(() => bringUp.state !== 'identifying')
+
+      expect(bringUp.state).toBe('refused')
+      expect(channels.has('telegram')).toBe(false)
+      expect(logger.messages('error')).toEqual([
+        'telegram channel disabled: it could not be started',
+      ])
+      expect(JSON.stringify(logger.lines)).not.toContain(TOKEN)
+    },
+  )
+
+  it('takes the worker down again when the poller fails after the worker started', async () => {
+    const { bringUp, calls } = build({
+      createPoller: () => ({
+        running: false,
+        start: () => {
+          throw new Error('no start')
+        },
+        stop: () => void calls.push('poller:stop'),
+      }),
+    })
+
+    bringUp.start()
+    await until(() => bringUp.state === 'refused')
+
+    expect(calls).toEqual(['worker:start', 'poller:stop', 'worker:stop'])
+  })
+
+  it('only warns, and stays ready, when registering the menus throws', async () => {
+    const real = new TelegramBotApi({ token: TOKEN, baseUrl: server.baseUrl, timeoutMs: 2_000 })
+    const api = {
+      getMe: real.getMe.bind(real),
+      setMyCommands: () => Promise.reject(new Error('menu boom')),
+    } as unknown as TelegramBotApi
+    const { bringUp, logger } = build({ api })
+
+    bringUp.start()
+    await until(() => logger.messages('warn').length > 0)
+
+    expect(bringUp.state).toBe('ready')
+    expect(logger.messages('warn')).toContain('telegram command menu could not be registered')
+  })
+
   it('stops the attempts, the poller and the worker, and is idempotent', async () => {
     const { bringUp, calls } = build()
     bringUp.start()
