@@ -347,7 +347,9 @@ describe('createProcessFaultHandlers', () => {
 })
 
 describe('installShutdown: the process-level handlers', () => {
-  type Listener = (...args: never[]) => void
+  type Listener = (...args: unknown[]) => void
+  // `process` through its generic emitter surface: its typed overloads take one event at a time.
+  const emitter: NodeJS.EventEmitter = process
   const EVENTS = ['SIGTERM', 'SIGINT', 'uncaughtException', 'unhandledRejection'] as const
   const before = new Map<string, Listener[]>()
 
@@ -355,8 +357,8 @@ describe('installShutdown: the process-level handlers', () => {
     // Take away what installShutdown added, leaving the runner's own listeners alone.
     for (const name of EVENTS) {
       const kept = before.get(name) ?? []
-      for (const listener of process.listeners(name) as Listener[]) {
-        if (!kept.includes(listener)) process.removeListener(name, listener)
+      for (const listener of emitter.listeners(name) as Listener[]) {
+        if (!kept.includes(listener)) emitter.removeListener(name, listener)
       }
     }
     before.clear()
@@ -364,7 +366,7 @@ describe('installShutdown: the process-level handlers', () => {
   })
 
   const install = (logger: Logger) => {
-    for (const name of EVENTS) before.set(name, process.listeners(name) as Listener[])
+    for (const name of EVENTS) before.set(name, emitter.listeners(name) as Listener[])
     const container = {
       logger,
       readiness: { markShuttingDown: (): void => undefined },
@@ -373,7 +375,7 @@ describe('installShutdown: the process-level handlers', () => {
     } as unknown as Container
     installShutdown({ close: () => undefined }, container)
     return (name: (typeof EVENTS)[number]): Listener[] =>
-      (process.listeners(name) as Listener[]).filter(
+      (emitter.listeners(name) as Listener[]).filter(
         (listener) => !(before.get(name) ?? []).includes(listener),
       )
   }
