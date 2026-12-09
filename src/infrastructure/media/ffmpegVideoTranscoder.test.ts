@@ -564,6 +564,34 @@ describe('buildEncodeArgs', () => {
   })
 })
 
+describe('buildEncodeArgs thread cap', () => {
+  const target = (() => {
+    const made = Dimensions.create(320, 240)
+    if (!made.ok) throw new Error('fixture')
+    return made.value
+  })()
+  const args = buildEncodeArgs({
+    ffmpegInput: 'in.bin',
+    output: 'out.mp4',
+    container: 'mp4',
+    spec: CONTRACT_SPEC,
+    target,
+    frameRate: 30,
+  })
+
+  it('caps the encoder to one thread, so one clip cannot take every core of a small box from the live wall', () => {
+    const at = args.indexOf('-threads')
+
+    expect(at).toBeGreaterThan(-1)
+    expect(args[at + 1]).toBe('1')
+    // Output option: after the input, where it binds to the encoder. Before `-i` it
+    // would configure the decoder and leave libx264 on every core.
+    expect(at).toBeGreaterThan(args.indexOf('-i'))
+    expect(at).toBeGreaterThan(args.indexOf('-c:v'))
+    expect(args.filter((a) => a === '-threads')).toHaveLength(1)
+  })
+})
+
 describe('frameRateOf', () => {
   it('reads a fraction, and answers null for 0/0, absent and garbage', () => {
     expect(frameRateOf({ avg_frame_rate: '30000/1001' })).toBeCloseTo(29.97, 2)

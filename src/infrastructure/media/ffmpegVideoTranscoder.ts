@@ -32,7 +32,7 @@ import type { FfmpegPaths } from './ffmpegBinaries'
  * -map 0:v:0 -map 0:a:0?
  * -dn -sn -map_metadata -1 -map_chapters -1
  * -vf [fps=60,]scale=<w>:<h>,format=yuv420p
- * -c:v libx264 -profile:v high -level 4.0 -preset veryfast -crf 23 -pix_fmt yuv420p
+ * -c:v libx264 -profile:v high -level 4.0 -preset veryfast -crf 23 -threads 1 -pix_fmt yuv420p
  * -c:a aac -b:a 128k -ac 2 -ar 48000
  * -movflags +faststart -fs <cap bytes> -f mp4 file:<scratch out>
  * ```
@@ -369,6 +369,13 @@ export const buildEncodeArgs = (request: EncodeRequest): string[] => [
       'veryfast',
       '-crf',
       '23',
+      // One encoder thread, as the reel renderer does: the production box has two vCPUs and
+      // an uncapped libx264 takes both for the length of the clip, starving the live wall's
+      // SSE and media requests. An output option on purpose (after `-i`): it binds to the
+      // encoder. The decoder is left alone: it is bounded by the input caps above, and a
+      // single-threaded 4K HEVC decode could run into the stall and wall-clock timeouts.
+      '-threads',
+      '1',
       // Both this and `format=yuv420p` above: a 10-bit HEVC source otherwise
       // produces High 10, which no browser decodes.
       '-pix_fmt',
