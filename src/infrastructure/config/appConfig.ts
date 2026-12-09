@@ -84,6 +84,11 @@ export interface AppConfig {
      * which when absent is `maxConcurrentRequestsPerEvent` (held to the clip total).
      */
     readonly maxConcurrentClipRequestsPerEvent: number
+    /**
+     * How many photographs are read and rendered at once, process-wide: `MAX_CONCURRENT_PHOTO_PROCESSING`
+     * (default 2). Not an HTTP setting: the container builds the one gate from it.
+     */
+    readonly maxConcurrentPhotoProcessing: number
     /** The deadline for a whole upload body to arrive, from `UPLOAD_BODY_TIMEOUT_SECONDS`. */
     readonly bodyTimeoutMs: number
   }

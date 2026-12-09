@@ -248,6 +248,7 @@ export const load = (schema: typeof serverSchema, source: Source): AppConfig => 
       // so a box that set nothing has the shape it had; see `clipPerEvent` above for the rest.
       maxConcurrentClipRequests: clipTotal,
       maxConcurrentClipRequestsPerEvent: clipPerEvent,
+      maxConcurrentPhotoProcessing: raw.MAX_CONCURRENT_PHOTO_PROCESSING,
       bodyTimeoutMs: raw.UPLOAD_BODY_TIMEOUT_SECONDS * 1000,
     },
 
