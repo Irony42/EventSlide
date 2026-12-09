@@ -165,7 +165,15 @@ export const load = (schema: typeof serverSchema, source: Source): AppConfig => 
   const photoPerEvent =
     raw.MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT ??
     Math.max(1, raw.MAX_CONCURRENT_UPLOAD_REQUESTS - 1)
-  const clipTotal = raw.MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS ?? raw.MAX_CONCURRENT_UPLOAD_REQUESTS
+  const clipTotalSet = raw.MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS
+  const clipTotal = clipTotalSet ?? raw.MAX_CONCURRENT_UPLOAD_REQUESTS
+  // Total absent: the resolved photo pair, as it is. Total set: the inherited per-event figure, but
+  // never the last slot unless the total is 1, as the photo default is.
+  const clipPerEvent =
+    raw.MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT ??
+    (clipTotalSet === undefined
+      ? photoPerEvent
+      : Math.min(photoPerEvent, Math.max(1, clipTotalSet - 1)))
 
   /**
    * Off under `NODE_ENV=test`, on everywhere else.
@@ -237,11 +245,9 @@ export const load = (schema: typeof serverSchema, source: Source): AppConfig => 
       // Absent is one less than the box-wide ceiling, never below one: see the schema.
       maxConcurrentRequestsPerEvent: photoPerEvent,
       // The clips' own bucket. Absent is the photo counterpart, after that one's own defaulting,
-      // so a box that set nothing has the shape it had. The per-event figure is held to the clip
-      // total, which only matters when the total was set below the photo per-event figure.
+      // so a box that set nothing has the shape it had; see `clipPerEvent` above for the rest.
       maxConcurrentClipRequests: clipTotal,
-      maxConcurrentClipRequestsPerEvent:
-        raw.MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT ?? Math.min(clipTotal, photoPerEvent),
+      maxConcurrentClipRequestsPerEvent: clipPerEvent,
       bodyTimeoutMs: raw.UPLOAD_BODY_TIMEOUT_SECONDS * 1000,
     },
 

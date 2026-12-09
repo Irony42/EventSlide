@@ -333,9 +333,9 @@ const buildSchema = ({ secretsRequiredInProduction }: SchemaOptions) =>
       EXPORT_MAX_PER_EVENT_PER_DAY: positiveInt(3, 100),
 
       /**
-       * How many upload requests — photos and clips together — may be in flight at
-       * once, process-wide (G3-06 / P4-10). Past it: `429 upload.busy` with
-       * `Retry-After`. A slot is held from admission to response, which spans both the
+       * How many photograph upload requests (and voice messages, which share this bucket;
+       * clips have their own pair below) may be in flight at once, process-wide
+       * (G3-06 / P4-10). Past it: `429 upload.busy` with `Retry-After`. A slot is held from admission to response, which spans both the
        * buffering (`guestRoutes.ts`'s 150 MB per-request ceiling) and the `sharp` decode
        * after it (~200 MB) — so four in flight at the default is ~1.4 GB, not 600 MB of
        * buffers alone, and that full figure is what an operator's memory limit actually
@@ -365,9 +365,9 @@ const buildSchema = ({ secretsRequiredInProduction }: SchemaOptions) =>
        * slot all that time; in the one bucket it used to make every photograph of the event
        * answer `429 upload.busy` for as long (08/12/2026, one slot per event).
        *
-       * Absent is the value of `MAX_CONCURRENT_UPLOAD_REQUESTS`, resolved in `load.ts`, so a
-       * box that set nothing has a clip bucket of the shape it already had and nothing new to
-       * learn. Blank is absent. Memory: while the body arrives a clip is on disk, not in the
+       * Absent is the value of `MAX_CONCURRENT_UPLOAD_REQUESTS`, resolved in `load.ts`, and then
+       * the whole clip pair is the resolved photo pair, so a box that set nothing has a clip
+       * bucket of the shape it already had and nothing new to learn. Blank is absent. Memory: while the body arrives a clip is on disk, not in the
        * heap; the handler then reads the staged file once, up to `MAX_CLIP_BYTES`, so each
        * slot is worth that much at the end of the request (see `compose.yaml`).
        */
@@ -376,9 +376,11 @@ const buildSchema = ({ secretsRequiredInProduction }: SchemaOptions) =>
         z.coerce.number().int().positive().max(1_000).optional(),
       ),
       /**
-       * How many of the clip slots one event may hold. Absent is the value of
-       * `MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT` after its own defaulting, capped at the clip
-       * total (see `load.ts`). Above the clip total is refused below. Blank is absent.
+       * How many of the clip slots one event may hold. Absent, with no clip total set, is the
+       * photo per-event figure after its own defaulting. Absent with a clip total set is that
+       * figure too, but never the last slot unless the total is 1 (`min(photo per-event,
+       * max(1, total - 1))`), the property the photo default has: one event does not hold
+       * every slot by default (see `load.ts`). Above the clip total is refused below. Blank is absent.
        */
       MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT: z.preprocess(
         blankAsAbsent,

@@ -1069,15 +1069,43 @@ describe('loadConfig', () => {
         ).toEqual([2, 1])
       })
 
-      it('takes the photo per-event figure when only the clip total is set, held to that total', () => {
-        // 8 and 5 for the photographs: a clip total of 8 keeps 5, a clip total of 2 cannot hold 5.
-        const photos = {
+      it('takes the photo pair unchanged when no clip total is set, even if the photo pair is 4 and 4', () => {
+        // An operator who set the photo per-event figure to the total chose that; the clips inherit it.
+        const source = {
+          MAX_CONCURRENT_UPLOAD_REQUESTS: '4',
+          MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT: '4',
+        }
+
+        expect(clipPair(source)).toEqual([4, 4])
+      })
+
+      // With the clip total set and the per-event figure absent, the per-event figure is the photo
+      // one but never the last slot (the property the photo default documents), unless the total is 1.
+      // Pinned [2, 2] before: a clip total of 2 let one event hold every clip slot.
+      it('never lets one event hold every clip slot by default when the clip total is set', () => {
+        const photos44 = {
+          MAX_CONCURRENT_UPLOAD_REQUESTS: '4',
+          MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT: '4',
+        }
+        const photos43 = {
+          MAX_CONCURRENT_UPLOAD_REQUESTS: '4',
+          MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT: '3',
+        }
+        const photos85 = {
           MAX_CONCURRENT_UPLOAD_REQUESTS: '8',
           MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT: '5',
         }
 
-        expect(clipPair({ ...photos, MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS: '8' })).toEqual([8, 5])
-        expect(clipPair({ ...photos, MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS: '2' })).toEqual([2, 2])
+        expect(clipPair({ ...photos44, MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS: '2' })).toEqual([2, 1])
+        expect(clipPair({ ...photos43, MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS: '16' })).toEqual([
+          16, 3,
+        ])
+        expect(clipPair({ ...photos85, MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS: '8' })).toEqual([8, 5])
+        expect(clipPair({ ...photos85, MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS: '2' })).toEqual([2, 1])
+      })
+
+      it('gives a clip total of 1 a per-event figure of 1: the only slot is the event’s', () => {
+        expect(clipPair({ MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS: '1' })).toEqual([1, 1])
       })
 
       it('takes the clip total when only the clip per-event figure is set', () => {
