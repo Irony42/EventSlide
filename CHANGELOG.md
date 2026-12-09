@@ -49,9 +49,9 @@ running when a stray promise fails and refreshes SQLite's planner statistics. No
 
 - **A clip no longer takes every core while it encodes** (#740). The video encoder now uses all cores but one (one on a
   two-core box), so a guest's clip cannot starve the live wall. The decoder is left as it was.
-- **An unhandled promise rejection no longer restarts the server** (#740). It is logged at `error` as
-  `unhandled rejection`, with its stack and a running `count`, and the process keeps serving. An uncaught exception still
-  logs and exits, as before. An alert that counts `error` lines still catches one that repeats.
+- **An unhandled promise rejection no longer restarts a running server** (#740). Once the server listens, one is
+  logged at `error` as `unhandled rejection`, with its stack and a running `count`, and the process keeps serving. An
+  uncaught exception still logs and exits, as before. An alert that counts `error` lines still catches one that repeats.
 - **SQLite's planner statistics are kept fresh** (#740). `PRAGMA optimize` runs once a day while the server is up and
   once at shutdown, before the last WAL checkpoint; it does nothing unless the data changed. A failure is logged at
   `warn` (`sqlite optimize failed`) and never stops a shutdown.
