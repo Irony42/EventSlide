@@ -2110,6 +2110,13 @@ worked. `400 upload.unexpectedField` when a file arrives under any other field n
 `400 upload.rejected` for multer's remaining refusals (too many text fields, an
 oversized field name or value).
 `400 request.invalid` when `missionId` is not a uuid.
+`413 upload.tooLarge` (with `details.max`) is also the answer when the files of one request together exceed the per-request bound
+(150 MB, never below `MAX_UPLOAD_BYTES`): it is checked while the body is read, and the request is cut off at the chunk that crosses it.
+`500 photo.stagedReadFailed` when a file the server had staged for the request cannot be read back (a server fault, not a refusal of
+the guest's photograph): nothing of that request is stored, as for `photo.mediaWriteFailed`.
+
+The files of the request are written to disk under `MEDIA_ROOT/.uploads` as the body arrives and read back one at a time, so that a
+slow body does not hold every photograph in memory; the response says nothing of it, and every request removes what it staged.
 
 A well-formed `missionId` that names no prompt **of this event** is **not** an error: the
 photographs are stored **untagged** and the tag is dropped, with a line in the server's
@@ -2555,9 +2562,10 @@ Optional `missionId` (uuid, else `400 request.invalid`): the mission the guest h
 It is checked against **this** event; a mission that is unknown, deleted or another event's stores the clip **untagged** (a warning in the log, never a refusal). The job carries it and the worker files the finished photo under it (re-checked then, so a mission deleted meanwhile also yields an untagged clip). A tagged clip counts for the mission's progress once published, and appears in `GET …/photos/mine` with `missionPrompt` like a tagged photo. Guest token required.
 
 A separate route with its own `multer`, its own byte limit and its own storage, and none
-of that is incidental: the photo path's `MAX_UPLOAD_BYTES` feeds a per-request heap
-ceiling the deployment's memory limit was reasoned against, and a clip streams to **disk**
-rather than to the heap because the request that carries it is slow by nature.
+of that is incidental: the photo path's `MAX_UPLOAD_BYTES` feeds a per-request ceiling (what one
+request may stage on disk) that the deployment's disk and memory limits were reasoned against, and a clip
+streams to **disk** because the request that carries it is slow by nature. Photographs stage on disk too,
+under the same directory.
 
 **202 Accepted** — and the status code is the contract. Nothing has been created that a
 moderator can see: **a clip that is still transcoding has no `photos` row at all**, which
