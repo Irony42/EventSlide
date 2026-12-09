@@ -1241,7 +1241,8 @@ bucket and the key, and sweeps the route table so that a sixth guest write with 
   `MAX_CONCURRENT_UPLOAD_REQUESTS` (default 4), bounds how many photo upload
   requests — and voice messages, which share that bucket — may be in flight at once: past it,
   `429 upload.busy`. Video clips have a bucket of their own (`MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS`
-  and `..._PER_EVENT`, the photo figures when unset), because a clip takes minutes to arrive and
+  and `..._PER_EVENT`: the photo figures when both are unset, and with only the total set a per-event
+  figure that is the photo one, held below that total), because a clip takes minutes to arrive and
   held a photograph's slot for all of it. What the two bound is the heap: a photograph being
   decoded per photo slot, up to `MAX_CLIP_BYTES` per clip slot (the staged file is read once at the end
   of the request), so at the defaults 4 x the ~200 MB for one photograph that `compose.yaml` already carries + 4 x 80 MB, an upper bound and not a measurement. **It is taken after `requireGuest`, and counted per

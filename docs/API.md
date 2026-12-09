@@ -1004,8 +1004,8 @@ less than that, never below 1) bounds how many one event may hold, so that one e
 take every slot from the others: past either, **429** `upload.busy` with a short
 `Retry-After`, because a slot frees the moment one of the requests ahead of it finishes,
 seconds away rather than the clip queue's "about a minute". **Clips have their own bucket**
-(`MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS` and `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT`, which are the two
-figures above when unset): a clip takes minutes to arrive, and a clip in flight never takes a photograph's slot
+(`MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS` and `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT`; with both unset they are
+the two figures above, and with only the total set the per-event figure is the photo one, held below that total): a clip takes minutes to arrive, and a clip in flight never takes a photograph's slot
 nor the reverse. The refusal is the same `429 upload.busy`; the per-minute rate limits above stay shared. A slot is taken only by a request
 that carries a valid guest token, after that token is checked and before the body is read.
 A slot is held while the body arrives, which must be complete within
