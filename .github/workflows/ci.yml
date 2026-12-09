@@ -756,7 +756,7 @@ jobs:
     # `gpl-final` tag: the maintainer pushes that tag himself, later, and a job that
     # needed it could not run until then.
     #
-    # It is not a required check; whether to make it one is the maintainer's call.
+    # Required on `main` since 09/12/2026.
     name: License history (AGPL boundary)
     runs-on: ubuntu-latest
     steps:
