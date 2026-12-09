@@ -170,7 +170,14 @@ const AMBIANCES = [
   'bivouac',
   'cabaret',
   'noces',
+  'veillee',
+  'flocons',
+  'minuit',
+  'champagne',
 ] as const
+
+/** The ambiances whose surfaces are light and whose inks are dark (ADR 0010, "light is a polarity"). */
+const LIGHT_AMBIANCES: readonly string[] = ['noces', 'flocons', 'champagne']
 
 /** The darkest photograph there is: nothing is darker, as nothing is brighter than WHITE. */
 const BLACK: Srgb = [0, 0, 0]
@@ -1303,7 +1310,12 @@ describe('the glass material is retired (ADR 0012)', () => {
    */
   const OWN_PANES: readonly (readonly [string, string, 'light' | 'dark'])[] = [
     ...AMBIANCES.filter((name) => name !== 'eventslide').map(
-      (name) => [name, ambianceBlock(TOKENS, name), name === 'noces' ? 'light' : 'dark'] as const,
+      (name) =>
+        [
+          name,
+          ambianceBlock(TOKENS, name),
+          LIGHT_AMBIANCES.includes(name) ? 'light' : 'dark',
+        ] as const,
     ),
     ...CUSTOM_POLARITIES.map(
       (polarity) => [`custom ${polarity}`, customBody(polarity), polarity] as const,

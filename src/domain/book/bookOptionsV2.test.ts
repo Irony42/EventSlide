@@ -11,13 +11,17 @@ describe('defaultBookStyle', () => {
   it('suggests the style that looks like the wall', () => {
     expect(Object.fromEntries(THEME_AMBIANCES.map((a) => [a, defaultBookStyle(a)]))).toEqual({
       noces: 'classique',
+      flocons: 'classique',
+      champagne: 'classique',
       champs: 'classique',
       eventslide: 'classique',
       custom: 'classique',
       riviera: 'magazine',
       cabaret: 'magazine',
+      minuit: 'magazine',
       guinguette: 'souvenir',
       bivouac: 'souvenir',
+      veillee: 'souvenir',
     })
   })
 })

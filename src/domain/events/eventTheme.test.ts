@@ -290,7 +290,7 @@ describe('the ambiance an event wears (ADR 0010)', () => {
     expect(DEFAULT_EVENT_THEME.ambiance).toBe('eventslide')
   })
 
-  it('offers EventSlide first, the Guinguette and four others, and no longer the Chambre noire', () => {
+  it('offers EventSlide first, the Guinguette, nine others and Sur mesure last, and no longer the Chambre noire', () => {
     expect([...THEME_AMBIANCES]).toEqual([
       'eventslide',
       'guinguette',
@@ -299,6 +299,10 @@ describe('the ambiance an event wears (ADR 0010)', () => {
       'bivouac',
       'cabaret',
       'noces',
+      'veillee',
+      'flocons',
+      'minuit',
+      'champagne',
       'custom',
     ])
     expect(isThemeAmbiance('darkroom')).toBe(false)
