@@ -45,6 +45,7 @@ import { CountingClientRepository } from '../../testing/countingClientRepository
 import { InMemoryMediaStore } from '../../testing/inMemoryMediaStore'
 import { FakeContentHasher } from '../../testing/fakeContentHasher'
 import { FakeImageProcessor, tagBytes } from '../../testing/fakeImageProcessor'
+import { aPassThroughGate } from '../../testing/fakePhotoProcessingGate'
 
 /**
  * Ingest is the highest-risk operation in the product: the only public write, it
@@ -263,6 +264,7 @@ describe.each(FILE_FORMS)('uploadPhotos (%s files)', (form) => {
       challenges,
       media,
       imageProcessor: images,
+      photoGate: aPassThroughGate(),
       hasher,
       bus,
       clock,
@@ -1255,6 +1257,7 @@ describe.each(FILE_FORMS)('uploadPhotos and the mission tag (%s files)', (form) 
       challenges: new FakeChallengeRepository(photos),
       media,
       imageProcessor: images,
+      photoGate: aPassThroughGate(),
       hasher,
       bus,
       clock: new FakeClock(),
@@ -1401,6 +1404,7 @@ describe.each(FILE_FORMS)('uploadPhotos and the challenge tag (spec 18) (%s file
       challenges,
       media: new InMemoryMediaStore().forbidEnumeration('photo ingest'),
       imageProcessor: new FakeImageProcessor(),
+      photoGate: aPassThroughGate(),
       hasher: new FakeContentHasher(),
       bus: new RecordingEventBus(),
       clock,
@@ -1542,6 +1546,7 @@ describe.each(FILE_FORMS)('uploadPhotos under a client’s ceilings (%s files)',
       challenges: new FakeChallengeRepository(photoRepo),
       media,
       imageProcessor: images,
+      photoGate: aPassThroughGate(),
       hasher: new FakeContentHasher(),
       bus: new RecordingEventBus(),
       clock: new FakeClock(),

@@ -48,6 +48,7 @@ export const photosUseCases = (
     missions: adapters.missions,
     media: adapters.media,
     imageProcessor: adapters.imageProcessor,
+    photoGate: adapters.photoProcessingGate,
     hasher: adapters.contentHasher,
     bus: adapters.bus,
     clock: adapters.clock,

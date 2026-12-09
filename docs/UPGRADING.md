@@ -1376,9 +1376,29 @@ applies **no migration** (the last is still 049) and adds no setting. Take the s
   a clip total of 2 gives 2 and 1, a clip total of 16 with the photo pair at 4 and 3 gives 16 and 3. A per-event
   figure above the clip total refuses the boot.
 - **Memory.** A clip streams to disk while it arrives, then the handler reads the staged file once, up to
-  `MAX_CLIP_BYTES` (80 MB by default). The worst case is now the photograph slots times one photograph being decoded
-  (the ~200 MB `compose.yaml` already carried) plus the clip slots times `MAX_CLIP_BYTES`: at the defaults
-  4 x 200 MB + 4 x 80 MB = 1.12 GB, and about 1.4 GB with the process (~100 MB) and one clip transcode (~150 MB), under
-  the 2 GB `compose.yaml` gives the container. Before, the same four slots were shared, so only one kind could fill
-  them. These are upper bounds, not measurements. If your container has less memory, lower
+  `MAX_CLIP_BYTES` (80 MB by default). The worst case is now the photographs in process (the gate below, 2 by default)
+  times one photograph being decoded (the ~200 MB `compose.yaml` already carried) plus the clip slots times
+  `MAX_CLIP_BYTES`: at the defaults 2 x 200 MB + 4 x 80 MB = 720 MB, and about 970 MB with the process (~100 MB) and one
+  clip transcode (~150 MB), under the 2 GB `compose.yaml` gives the container. Before, the same four slots were shared, so
+  only one kind could fill them. These are upper bounds, not measurements. If your container has less memory, lower
   `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS`.
+
+### Photographs are processed two at a time, whatever the number of uploads
+
+- Reading a photograph and rendering its three sizes occupy one of the four threads of Node's pool, which every file read
+  shares. Measured on the hosted box on 09/12/2026 (2 vCPU, container limited to 2 GB, one photograph per request as the
+  web app sends them, 2560 px, about 0.9 MB): 58 photographs a minute with 2 uploads at once, 64 with 24, but from four
+  at once a stored picture (what the projected wall reads) waited 1.7 s at the 95th percentile, 8.9 s with 24, and
+  `GET /api/ready` exceeded the container healthcheck's 5 s from six. Peak memory followed the number of uploads
+  (unshrunk 48-megapixel photographs: 937 MB with 1 at once, 1 215 MB with 2, 1 826 MB with 4). Those figures were taken
+  before the gate below, which has not been measured on the box yet.
+- A process-wide gate now lets at most `MAX_CONCURRENT_PHOTO_PROCESSING` photographs be read and rendered at a time, first
+  come first served, **per file**: a request of twenty photographs takes its turn twenty times and other requests
+  interleave. The web route and the Telegram worker share the one gate. A request still holds its upload slot while it
+  waits, so a guest sees a slower answer (the web app waits up to 3 minutes for it once the last byte has left), not a refusal. The upload slots (`MAX_CONCURRENT_UPLOAD_REQUESTS`) now
+  bound only what arrives, and can be raised without multiplying decodes: memory for photographs is the gate times one
+  decode, no longer the slots times one decode. The logo, the venue photograph and the book are not behind the gate.
+- **Nothing to set, and no migration.** `MAX_CONCURRENT_PHOTO_PROCESSING` is an optional whole number, 1 to 16; blank or
+  absent is 2. Why 2: it leaves two of the four threads to file reads. A larger value needs `UV_THREADPOOL_SIZE` raised
+  too and memory for that many decodes (the ~200 MB each of `compose.yaml` is a bound, and 48-megapixel photographs
+  measured above it); 1 is the safest on a box with little memory. Every other default is unchanged.

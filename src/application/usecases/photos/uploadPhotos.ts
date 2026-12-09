@@ -15,6 +15,7 @@ import type { ContentHasher } from '../../ports/contentHasher'
 import type { EventBus } from '../../ports/eventBus'
 import type { EventRepository } from '../../ports/eventRepository'
 import type { IdGenerator } from '../../ports/idGenerator'
+import type { PhotoProcessingGate } from '../../ports/photoProcessingGate'
 import type { PreparationRepository } from '../../ports/preparationRepository'
 import type { SecretTokens } from '../../ports/secretTokens'
 import { checkTestToken, TEST_TOKEN_INVALID } from '../preparation/testAccess'
@@ -133,6 +134,18 @@ export interface UploadPhotosDeps {
   readonly challenges: ChallengeRepository
   readonly media: MediaStore
   readonly imageProcessor: ImageProcessor
+  /**
+   * The one gate of the process (`MAX_CONCURRENT_PHOTO_PROCESSING`): at most that many photographs
+   * are read and rendered at once, first come first served, across every request and every door
+   * (the HTTP route and the Telegram drain share the instance the container builds). **Required**,
+   * so a caller cannot reach the image processor without naming the gate it goes through; a test
+   * that is not about it passes `aPassThroughGate()`.
+   *
+   * What runs inside the permit is the read of a staged file and `examineFile` (probe, three
+   * renders), per **file**: see `ingestFiles`. Hashing, the duplicate lookup, the media writes and
+   * the commit are outside it.
+   */
+  readonly photoGate: PhotoProcessingGate
   readonly hasher: ContentHasher
   readonly bus: EventBus
   readonly clock: Clock
@@ -528,6 +541,14 @@ interface IngestRequest {
  * The per-file loop: probe, render, hash, recognise a repeat, check the quota, write the media.
  * A file that cannot be stored is a `refused` outcome and the loop goes on; only a failure that
  * would repeat for every file ends the request, and it unwinds first.
+ *
+ * **The processing gate wraps the read and the render of one file, and nothing else.** Reading
+ * the staged file, the probe and the three renders are what occupy a thread of libuv's pool and the
+ * decoded pixels; the hash, the duplicate lookup, the media writes and everything after the loop run
+ * outside the permit, so another photograph is rendered while this one is written. It is per file,
+ * not per request: a request of twenty photographs takes its turn twenty times and other requests
+ * interleave. Within one request the loop is sequential already, so the gate only ever makes a
+ * photograph wait for the photographs of *other* requests.
  */
 const ingestFiles = async (
   deps: UploadPhotosDeps,
@@ -535,7 +556,7 @@ const ingestFiles = async (
   request: IngestRequest,
   files: readonly UploadFile[],
 ): Promise<Result<IngestedBatch, DomainError>> => {
-  const { photos, media, imageProcessor, hasher, ids, logger, limits } = deps
+  const { photos, media, imageProcessor, photoGate, hasher, ids, logger, limits, clock } = deps
   const { eventId, author, caption, tags, now, quota, isTest } = request
 
   const outcomes: UploadOutcome[] = []
@@ -547,33 +568,47 @@ const ingestFiles = async (
   for (const [index, file] of files.entries()) {
     const at = { index, declaredName: file.declaredName }
 
-    // **The bytes of a file live for this one statement.** A lazy file is read here, at the top of
-    // its own iteration, and handed straight to `examineFile`; no variable of this loop, no
-    // outcome and no closure keeps them, so once the three variants are rendered the source is
-    // unreachable and the next file's read does not stack on it. (An eager file's bytes are
-    // still referenced by whoever built it; that is the caller's to keep.)
+    // **The bytes of a file live for this one statement.** A lazy file is read here, **inside the
+    // permit** (a request that waits for its turn holds a file on the disk, not its bytes in the
+    // heap), at the top of its own iteration, and handed straight to `examineFile`; no variable of
+    // this loop, no outcome and no closure keeps them, so once the three variants are rendered the
+    // source is unreachable and the next file's read does not stack on it. (An eager file's bytes
+    // are still referenced by whoever built it; that is the caller's to keep.)
     // Only the **read** is guarded: whatever the image processor throws propagates exactly as it did
-    // before staging existed.
-    let bytes: Uint8Array
-    try {
-      bytes = await bytesOf(file)
-    } catch (cause) {
+    // before staging existed, and gives the permit back on its way out.
+    const queuedAt = clock.now().getTime()
+    const waitingAhead = photoGate.waiting()
+    const examined = await photoGate.run(async () => {
+      const waitedMs = clock.now().getTime() - queuedAt
+      // One debug line, and only for a file that did wait: nothing at `info` per photograph.
+      if (waitedMs > 0) {
+        logger.debug('a photograph waited for its turn to be processed', {
+          eventId,
+          waitedMs,
+          waitingAhead,
+        })
+      }
+      let bytes: Uint8Array
+      try {
+        bytes = await bytesOf(file)
+      } catch (cause) {
+        return { readFailed: true as const, cause }
+      }
+      return { readFailed: false as const, rendered: await examineFile(imageProcessor, limits.maxPixels, bytes) }
+    })
+    if (examined.readFailed) {
       // A staged file that vanished or cannot be read is the server's fault, not the guest's: it
       // must not be reported as a refusal of their photograph. It leaves by the door a failed
       // media write does: what earlier files of the batch wrote is removed, nothing is committed,
       // and the request answers an opaque 500.
       logger.error('could not read a staged upload; removing what this upload wrote', {
         eventId,
-        cause: String(cause),
+        cause: String(examined.cause),
       })
       await ledger.unwind()
       return err(DomainError.unexpected('photo.stagedReadFailed'))
     }
-    const rendered: Result<RenderedVariants, DomainError> = await examineFile(
-      imageProcessor,
-      limits.maxPixels,
-      bytes,
-    )
+    const rendered: Result<RenderedVariants, DomainError> = examined.rendered
     if (!rendered.ok) {
       outcomes.push({ ...at, kind: 'refused', error: rendered.error })
       continue

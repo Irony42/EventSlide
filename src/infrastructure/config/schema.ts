@@ -335,11 +335,12 @@ const buildSchema = ({ secretsRequiredInProduction }: SchemaOptions) =>
       /**
        * How many photograph upload requests (and voice messages, which share this bucket;
        * clips have their own pair below) may be in flight at once, process-wide
-       * (G3-06 / P4-10). Past it: `429 upload.busy` with `Retry-After`. A slot is held from admission to response, which spans both the
-       * buffering (`guestRoutes.ts`'s 150 MB per-request ceiling) and the `sharp` decode
-       * after it (~200 MB) — so four in flight at the default is ~1.4 GB, not 600 MB of
-       * buffers alone, and that full figure is what an operator's memory limit actually
-       * has to cover. See `compose.yaml`'s own budget comment for the rest of it.
+       * (G3-06 / P4-10). Past it: `429 upload.busy` with `Retry-After`. A slot is held from admission to response, which spans the
+       * buffering (`guestRoutes.ts`'s 150 MB per-request ceiling, on disk) and the wait for, then the
+       * use of, the photograph gate below. Since 3.24 the slots bound what *arrives*: how many
+       * photographs are decoded at once (~200 MB each, an upper bound) is
+       * `MAX_CONCURRENT_PHOTO_PROCESSING`, so raising the slots lengthens the queue and not the
+       * memory. See `compose.yaml`'s own budget comment for the rest of it.
        */
       MAX_CONCURRENT_UPLOAD_REQUESTS: positiveInt(4, 1_000),
       /**
@@ -385,6 +386,23 @@ const buildSchema = ({ secretsRequiredInProduction }: SchemaOptions) =>
       MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT: z.preprocess(
         blankAsAbsent,
         z.coerce.number().int().positive().max(1_000).optional(),
+      ),
+      /**
+       * How many photographs the process reads and renders at once, whatever the number of upload
+       * requests (a gate in front of the pipeline of `uploadPhotos`, first come first served;
+       * `MAX_CONCURRENT_UPLOAD_REQUESTS` above now bounds what is *arriving*, this bounds what is
+       * *being processed*). The default of 2 is measured, 09/12/2026, on the production box (2 vCPU,
+       * 2 GB container): 58 photographs a minute with 2 at once, 64 with 24, so more at once buys
+       * almost nothing, while every photograph in process takes one of libuv's four pool threads that
+       * file reads share (a stored picture waited 1.7 s from four, 8.9 s from 24); 2 leaves two for
+       * them. More than 2 needs `UV_THREADPOOL_SIZE` raised too, and memory for that many decodes:
+       * the memory of photographs is this number times one decode, no longer the upload slots times
+       * one. A whole number, 1 to 16; blank is the default, for the reason written on
+       * `MAX_EVENT_QUOTA_BYTES`. The logo, the venue photo and the book are not behind it.
+       */
+      MAX_CONCURRENT_PHOTO_PROCESSING: z.preprocess(
+        blankAsAbsent,
+        z.coerce.number().int().positive().max(16).default(2),
       ),
       /**
        * How long a photo or clip upload may take to arrive in full, in seconds (review S2).

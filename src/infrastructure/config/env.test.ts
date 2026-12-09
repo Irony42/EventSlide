@@ -120,6 +120,7 @@ describe('loadConfig', () => {
           maxConcurrentRequestsPerEvent: 3,
           maxConcurrentClipRequests: 4,
           maxConcurrentClipRequestsPerEvent: 3,
+          maxConcurrentPhotoProcessing: 2,
           bodyTimeoutMs: 600_000,
         },
         reel: {
@@ -436,6 +437,7 @@ describe('loadConfig', () => {
         DEFAULT_EVENT_QUOTA_BYTES: '3333',
         MAX_CONCURRENT_UPLOAD_REQUESTS: '8',
         MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT: '5',
+        MAX_CONCURRENT_PHOTO_PROCESSING: '3',
         UPLOAD_BODY_TIMEOUT_SECONDS: '123',
         MIN_FREE_DISK_BYTES: '4444',
         UPLOAD_RATE_LIMIT_PER_MINUTE: '101',
@@ -483,6 +485,7 @@ describe('loadConfig', () => {
           maxConcurrentRequestsPerEvent: 5,
           maxConcurrentClipRequests: 8,
           maxConcurrentClipRequestsPerEvent: 5,
+          maxConcurrentPhotoProcessing: 3,
           bodyTimeoutMs: 123_000,
         },
         storage: { minFreeDiskBytes: 4444 },
@@ -1017,6 +1020,43 @@ describe('loadConfig', () => {
 
       it('defaults the body deadline to ten minutes, in milliseconds', () => {
         expect(loadConfig({ ...DEV }).uploads.bodyTimeoutMs).toBe(600_000)
+      })
+    })
+
+    describe('photograph processing gate (MAX_CONCURRENT_PHOTO_PROCESSING)', () => {
+      const processing = (source: Source): number =>
+        loadConfig({ ...DEV, ...source }).uploads.maxConcurrentPhotoProcessing
+
+      it('defaults to 2, whatever the upload slots are', () => {
+        expect(processing({})).toBe(2)
+        expect(processing({ MAX_CONCURRENT_UPLOAD_REQUESTS: '12' })).toBe(2)
+      })
+
+      it.each(['1', '2', '3', '16'])('honours %s', (value) => {
+        expect(processing({ MAX_CONCURRENT_PHOTO_PROCESSING: value })).toBe(Number(value))
+      })
+
+      it('reads a blank value as absent, like the optional upload settings', () => {
+        expect(processing({ MAX_CONCURRENT_PHOTO_PROCESSING: '' })).toBe(2)
+      })
+
+      it('is not read from the upload slots, nor the other way round', () => {
+        const config = loadConfig({
+          ...DEV,
+          MAX_CONCURRENT_UPLOAD_REQUESTS: '12',
+          MAX_CONCURRENT_PHOTO_PROCESSING: '5',
+        })
+
+        expect(config.uploads.maxConcurrentPhotoProcessing).toBe(5)
+        expect(config.uploads.maxConcurrentRequests).toBe(12)
+      })
+
+      it.each(['0', '17', '-1', '1.5', 'two', 'NaN'])('refuses %s', (value) => {
+        const issues = refusalIssues({ MAX_CONCURRENT_PHOTO_PROCESSING: value })
+
+        expect(issues.some((issue) => issue.startsWith('MAX_CONCURRENT_PHOTO_PROCESSING: '))).toBe(
+          true,
+        )
       })
     })
 

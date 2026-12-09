@@ -11,6 +11,7 @@ import { FakeClock } from '../../testing/fakeClock'
 import { FakeContentHasher } from '../../testing/fakeContentHasher'
 import { FakeEventRepository } from '../../testing/fakeEventRepository'
 import { FakeImageProcessor, tagBytes } from '../../testing/fakeImageProcessor'
+import { aPassThroughGate } from '../../testing/fakePhotoProcessingGate'
 import { FakeMissionRepository } from '../../testing/fakeMissionRepository'
 import { FakePhotoRepository } from '../../testing/fakePhotoRepository'
 import { FakePreparationRepository } from '../../testing/fakePreparationRepository'
@@ -66,6 +67,7 @@ describe.each(FILE_FORMS)('uploadPhotos: the rehearsal (%s files)', (form) => {
       challenges: new FakeChallengeRepository(photos),
       media,
       imageProcessor: new FakeImageProcessor(),
+      photoGate: aPassThroughGate(),
       hasher: new FakeContentHasher(),
       bus,
       clock,
@@ -270,6 +272,7 @@ describe.each(FILE_FORMS)('uploadPhotos: the rehearsal (%s files)', (form) => {
       challenges: new FakeChallengeRepository(photos),
       media,
       imageProcessor: images,
+      photoGate: aPassThroughGate(),
       hasher: new FakeContentHasher(),
       bus,
       clock,
@@ -302,6 +305,7 @@ describe.each(FILE_FORMS)('uploadPhotos: the rehearsal (%s files)', (form) => {
       challenges: new FakeChallengeRepository(photos),
       media,
       imageProcessor: new FakeImageProcessor(),
+      photoGate: aPassThroughGate(),
       hasher: new FakeContentHasher(),
       bus,
       clock,
