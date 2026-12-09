@@ -170,8 +170,7 @@ export const clipRoutes = ({
        * one buffer of at most `MAX_CLIP_BYTES` is the floor either way. What is not the
        * floor is two: `new Uint8Array(buffer)` **copies**, and both halves stay live for
        * the length of the request — 160 MB per upload in flight at the default limit,
-       * against a container given 1 GB, with a limiter that bounds requests per minute
-       * rather than concurrency.
+       * which the clip slots then multiply (the budget is in `compose.yaml`).
        *
        * The staged-upload port hands back that view (see `StagedUploadStore.read`).
        */
