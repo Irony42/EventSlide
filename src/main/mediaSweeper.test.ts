@@ -239,9 +239,9 @@ describe('createMediaSweeper', () => {
     expect(line?.context).toMatchObject({ failedIds: 'evt-wedding' })
   })
 
-  it('never rejects, because a timer callback that does is fatal', async () => {
-    // `index.ts` treats an unhandled rejection as fatal. Losing the server because a
-    // directory could not be listed would be far worse than one skipped sweep.
+  it('never rejects, because a timer callback that does is an unhandled rejection', async () => {
+    // `shutdown.ts` logs an unhandled rejection as an anonymous error. A directory that
+    // could not be listed is the sweep's own named failure, and one skipped sweep.
     const { sweeper, lines } = build(async () => {
       throw new Error('media root is gone')
     })

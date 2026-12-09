@@ -128,6 +128,8 @@ const bootstrap = async (): Promise<void> => {
   // Its first pass is immediate too, and for the same reason: whatever killed the last
   // process may have left a reservation charging an event for bytes that never arrived.
   container.reservationReaper.start()
+  // One interval away, like the sweeps: the statistics the last close wrote are fresh.
+  container.dbOptimizer.start()
 }
 
 void bootstrap().catch((error: unknown) => {

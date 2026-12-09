@@ -104,8 +104,8 @@ describe('createGuardedJob', () => {
       },
     ],
   ])('answers failed, and logs why, when the pass %s', async (_name, run) => {
-    // Never a rejection: from a timer callback it would be an unhandled one, which is fatal
-    // in `index.ts`, and one failed pass is not worth the server.
+    // Never a rejection: from a timer callback it would be an unhandled one, which `shutdown.ts` logs
+    // as an anonymous error: the pass reports its own, named failure instead.
     const { job, logger, describe } = build({ run })
 
     const outcome = await job.runOnce()

@@ -4,7 +4,12 @@ import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import type { Express } from 'express'
 import { resolveSourceUrl, type AppConfig } from '../infrastructure/config/env'
-import { closeDatabase, openDatabase, type Db } from '../infrastructure/db/connection'
+import {
+  closeDatabase,
+  openDatabase,
+  optimizeDatabase,
+  type Db,
+} from '../infrastructure/db/connection'
 import { migrate } from '../infrastructure/db/migrator'
 import { migrations } from '../infrastructure/db/migrations'
 import { SqliteSessionStore } from '../infrastructure/db/sqliteSessionStore'
@@ -125,6 +130,7 @@ import {
   MEDIA_SWEEP_MIN_AGE_MS,
   type MediaSweeper,
 } from './mediaSweeper'
+import { createDbOptimizer, type DbOptimizer } from './dbOptimizer'
 import { createReservationReaper, type ReservationReaper } from './reservationReaper'
 import { makeWarnAuditRetentionDefault } from '../application/usecases/audit/warnAuditRetentionDefault'
 import { createHttpPushSender } from '../infrastructure/push/httpPushSender'
@@ -217,6 +223,11 @@ export interface Container {
    * under which not running it is the right answer.
    */
   readonly reservationReaper: ReservationReaper
+  /**
+   * The daily `PRAGMA optimize` of the connection (`optimizeDatabase` runs it again on close). Never
+   * `null` and with no switch: it is a no-op unless the data changed, and costs milliseconds.
+   */
+  readonly dbOptimizer: DbOptimizer
   /**
    * The one way `/api/ready` learns a shutdown is under way (docs/ARCHITECTURE.md
    * "Graceful shutdown"). `main/index.ts` calls `markShuttingDown()` as the very first
@@ -846,6 +857,13 @@ export const createContainer = async (
     intervalMs: CLIP_RESERVATION_TIMEOUT_MS,
   })
 
+  /** The planner's statistics, once a day: see `dbOptimizer.ts`. */
+  const dbOptimizer = createDbOptimizer({
+    optimize: () => optimizeDatabase(db, logger),
+    logger,
+    clock: adapters.clock,
+  })
+
   // -------------------------------------------------------------- scheduling --
 
   /**
@@ -1216,6 +1234,7 @@ export const createContainer = async (
     retention,
     mediaReconciliation,
     reservationReaper,
+    dbOptimizer,
     schedule,
     testSessions,
     clipWorker,
@@ -1233,6 +1252,7 @@ export const createContainer = async (
       retention?.stop()
       mediaReconciliation?.stop()
       reservationReaper.stop()
+      dbOptimizer.stop()
       schedule?.stop()
       testSessions.stop()
       clipWorker.stop()
@@ -1253,7 +1273,7 @@ export const createContainer = async (
       // Last, and synchronous: it checkpoints the WAL so the `.sqlite` file is
       // self-contained. A host who copies it to a USB stick after the party should get
       // the whole album, not a file missing everything still in `-wal`.
-      closeDatabase(db, config.storage.sqliteShutdownCheckpoint)
+      closeDatabase(db, config.storage.sqliteShutdownCheckpoint, { logger })
     },
   }
 }

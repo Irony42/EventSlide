@@ -60,7 +60,7 @@ export const createReservationReaper = ({
   intervalMs,
 }: ReservationReaperDeps): ReservationReaper => {
   // The overlap guard, the catch that keeps a failed pass from becoming an unhandled
-  // rejection (fatal in `index.ts`) and the duration are `createGuardedJob`'s. The guard
+  // rejection (an anonymous error line in `shutdown.ts`) and the duration are `createGuardedJob`'s. The guard
   // here is about not asking a busy database twice for the same answer rather than about
   // correctness: a second pass would find nothing the first had not taken, because the
   // delete is transactional.

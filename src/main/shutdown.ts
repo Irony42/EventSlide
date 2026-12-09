@@ -1,3 +1,4 @@
+import type { Logger } from '../application/ports/logger'
 import type { Container } from './container'
 import { setBackgroundTimeout } from '../infrastructure/time/backgroundTimers'
 
@@ -103,6 +104,98 @@ export const createShutdownHandler = (deps: ShutdownDeps): ((signal: string) => 
   }
 }
 
+/**
+ * What a reason or an error looks like in a log line, without ever throwing: a rejection can
+ * carry anything, including an object whose own `toString` throws.
+ */
+const describeFault = (fault: unknown): { error: string; stack: string | undefined } => {
+  try {
+    if (fault instanceof Error) return { error: fault.message, stack: fault.stack }
+    return { error: String(fault), stack: undefined }
+  } catch {
+    return { error: '[unprintable value]', stack: undefined }
+  }
+}
+
+export interface ProcessFaultDeps {
+  readonly logger: Pick<Logger, 'error'>
+  /** Defaults to `process.exit`. Overridden in tests so nothing actually exits. */
+  readonly exit?: (code: number) => void
+  /**
+   * Where a line goes when the logger itself throws, so it is not lost. Defaults to
+   * `console.error`. Its own failure is swallowed: nothing here may throw.
+   */
+  readonly fallback?: (line: string) => void
+}
+
+export interface ProcessFaultHandlers {
+  /** A bug in an unknown state: logged, then the process exits 1 and the container restarts. */
+  uncaughtException(error: unknown): void
+  /** A promise nobody awaited rejected: logged at error level and counted; the process keeps running. */
+  unhandledRejection(reason: unknown): void
+  /** How many unhandled rejections this process has seen. */
+  readonly rejections: number
+}
+
+/**
+ * The handlers for `uncaughtException` and `unhandledRejection`, as a pure factory like
+ * `createShutdownHandler` so both can be called from a test with a fake logger and exit.
+ *
+ * **An unhandled rejection no longer exits.** A rejected promise that nobody awaited (a
+ * background job, a fire-and-forget notification) used to cut every live wall and lose the
+ * uploads in flight, for a fault that left the process perfectly able to serve. The line it
+ * logs is at error level on purpose: the box's alert script counts `"level":"error"` lines in
+ * the container log and alerts above five in twenty minutes, so the log line is the alert
+ * path. The count is in the line (`count`); there is no metrics endpoint to put it on.
+ *
+ * **An uncaught exception still exits**: it is a bug, the process may be in an unknown state,
+ * and a restart is the safe answer.
+ *
+ * **Neither handler can throw.** A throw from here is itself an uncaught exception, which
+ * would call the handler again. A logger that fails (a closed stdout) falls back to
+ * `fallback`, and a failure there is swallowed. The exit of an uncaught exception happens
+ * whatever the logger did.
+ */
+export const createProcessFaultHandlers = (deps: ProcessFaultDeps): ProcessFaultHandlers => {
+  const exit = deps.exit ?? ((code: number): void => process.exit(code))
+  const fallback =
+    deps.fallback ??
+    ((line: string): void => {
+      console.error(line)
+    })
+  let rejections = 0
+
+  const report = (message: string, fault: unknown, extra: Record<string, unknown> = {}): void => {
+    const { error, stack } = describeFault(fault)
+    try {
+      deps.logger.error(message, { error, stack, ...extra })
+    } catch {
+      try {
+        fallback(JSON.stringify({ level: 'error', message, error, stack, ...extra }))
+      } catch {
+        // Nothing left to tell. Not throwing is the only rule that still applies.
+      }
+    }
+  }
+
+  return {
+    uncaughtException: (error) => {
+      try {
+        report('uncaught exception', error)
+      } finally {
+        exit(1)
+      }
+    },
+    unhandledRejection: (reason) => {
+      rejections += 1
+      report('unhandled rejection', reason, { count: rejections })
+    },
+    get rejections(): number {
+      return rejections
+    },
+  }
+}
+
 /** Wires the handler built above to the process's actual signals. */
 export const installShutdown = (server: ShutdownServer, container: Container): void => {
   const shutdown = createShutdownHandler({
@@ -114,17 +207,10 @@ export const installShutdown = (server: ShutdownServer, container: Container): v
   process.on('SIGTERM', () => shutdown('SIGTERM'))
   process.on('SIGINT', () => shutdown('SIGINT'))
 
-  // A bug, not an expected failure. Log it with everything available and exit: staying
-  // up in an unknown state is worse than restarting, and the container restarts.
-  process.on('uncaughtException', (error) => {
-    container.logger.error('uncaught exception', { error: error.message, stack: error.stack })
-    process.exit(1)
-  })
-  process.on('unhandledRejection', (reason) => {
-    container.logger.error('unhandled rejection', {
-      error: reason instanceof Error ? reason.message : String(reason),
-      stack: reason instanceof Error ? reason.stack : undefined,
-    })
-    process.exit(1)
-  })
+  // Installed after the server is listening (index.ts), so a failed boot is not affected:
+  // `bootstrap()`'s own rejection is caught there and exits 1, and anything earlier meets
+  // Node's default, which also exits non-zero.
+  const faults = createProcessFaultHandlers({ logger: container.logger })
+  process.on('uncaughtException', (error) => faults.uncaughtException(error))
+  process.on('unhandledRejection', (reason) => faults.unhandledRejection(reason))
 }

@@ -121,7 +121,12 @@ export const createTelegramBringUp = ({
         poller.start()
         state = 'ready'
         // Not awaited by anything that matters: the poller is already running while the menu is registered.
-        void registerMenus(signal)
+        void registerMenus(signal).catch((error: unknown) => {
+          // Same posture as a refused menu: a warning, never the end of the channel.
+          logger.warn('telegram command menu could not be registered', {
+            error: error instanceof Error ? error.message : String(error),
+          })
+        })
         logger.info('telegram channel ready', {
           bot: me.value.username,
           readsAllGroupMessages: me.value.canReadAllGroupMessages,
@@ -161,7 +166,24 @@ export const createTelegramBringUp = ({
       state = 'identifying'
       const controller = new AbortController()
       abort = controller
-      void identify(controller.signal)
+      // A rejection here (the channel, the poller or the worker failing to construct or start) is not
+      // transient and a retry would repeat it: the module ends in the state it uses for a channel that
+      // is off until the operator restarts, with what half came up taken down again. Before the
+      // process survived unhandled rejections, the restart did this.
+      void identify(controller.signal).catch((error: unknown) => {
+        state = 'refused'
+        channels.delete('telegram')
+        try {
+          poller?.stop()
+          stopWorker()
+        } catch {
+          // Already failing: the line below is what the operator needs.
+        }
+        logger.error('telegram channel disabled: it could not be started', {
+          error: error instanceof Error ? error.message : String(error),
+          detail: 'a bug or a broken installation, then restart',
+        })
+      })
     },
 
     stop: () => {
