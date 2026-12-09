@@ -1,4 +1,5 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
 import type {
@@ -13,7 +14,7 @@ import { DomainError } from '../../domain/shared/errors'
 import { err, ok, type Result } from '../../domain/shared/result'
 import { detectVideoContainer } from './magicBytes'
 import { createChildRunner } from './childRunner'
-import type { RunProcessOptions, RunResult } from './runProcess'
+import type { RunningProcess, RunProcessOptions, RunResult } from './runProcess'
 import type { FfmpegPaths } from './ffmpegBinaries'
 
 /**
@@ -32,7 +33,7 @@ import type { FfmpegPaths } from './ffmpegBinaries'
  * -map 0:v:0 -map 0:a:0?
  * -dn -sn -map_metadata -1 -map_chapters -1
  * -vf [fps=60,]scale=<w>:<h>,format=yuv420p
- * -c:v libx264 -profile:v high -level 4.0 -preset veryfast -crf 23 -threads 1 -pix_fmt yuv420p
+ * -c:v libx264 -profile:v high -level 4.0 -preset veryfast -crf 23 -threads <cores-1> -pix_fmt yuv420p
  * -c:a aac -b:a 128k -ac 2 -ar 48000
  * -movflags +faststart -fs <cap bytes> -f mp4 file:<scratch out>
  * ```
@@ -256,6 +257,14 @@ export interface FfmpegTranscoderOptions {
   readonly env: Readonly<Record<string, string>>
   readonly timeoutMs?: number
   readonly stallMs?: number
+  /**
+   * How many cores the box has, for the encoder's thread cap. Defaults to
+   * `availableParallelism()`, which honours the CPU affinity (and, on current libuv, the
+   * cgroup quota) of a container. Injected so a test names the machine.
+   */
+  readonly cores?: number
+  /** A seam for tests only: how a child is started. Production passes nothing. */
+  readonly start?: (options: RunProcessOptions) => RunningProcess
 }
 
 export interface FfmpegVideoTranscoder extends VideoTranscoder {
@@ -280,6 +289,21 @@ const outputLimitMs = (spec: TranscodeSpec): number =>
     ? spec.maxDurationMs
     : Math.min(spec.maxDurationMs, spec.trim.endMs - spec.trim.startMs)
 
+/**
+ * How many threads libx264 may use: every core but one, never fewer than one.
+ *
+ * An uncapped encoder takes every core for the length of the clip and starves the live
+ * wall (its SSE stream and the media requests share the one process). The production box
+ * has two vCPUs, so this answers 1 there. It is not a fixed 1 because the server is
+ * self-hosted too: on an eight-core machine with raised limits (`MAX_CLIP_SECONDS` up to
+ * 120, `CLIP_MAX_HEIGHT` up to 2160) a single thread measured 23 s for a 15 s 2160p clip on a
+ * fast desktop core, so a 120 s clip would pass the fixed `DEFAULT_TIMEOUT_MS` and fail where
+ * it used to succeed. The production defaults (`MAX_CLIP_SECONDS=15`, `CLIP_MAX_HEIGHT=720`)
+ * measured 3.7 s for a 15 s 4K source single-threaded, far below the 120 s timeout.
+ */
+export const encoderThreads = (cores: number): number =>
+  Number.isFinite(cores) ? Math.max(1, Math.floor(cores) - 1) : 1
+
 export interface EncodeRequest {
   readonly ffmpegInput: string
   readonly output: string
@@ -288,6 +312,8 @@ export interface EncodeRequest {
   readonly target: Dimensions
   /** The source's declared average rate, or `null` when it declares none. */
   readonly frameRate: number | null
+  /** The encoder's thread cap: see {@link encoderThreads}. */
+  readonly threads: number
 }
 
 /**
@@ -369,13 +395,13 @@ export const buildEncodeArgs = (request: EncodeRequest): string[] => [
       'veryfast',
       '-crf',
       '23',
-      // One encoder thread, as the reel renderer does: the production box has two vCPUs and
-      // an uncapped libx264 takes both for the length of the clip, starving the live wall's
-      // SSE and media requests. An output option on purpose (after `-i`): it binds to the
-      // encoder. The decoder is left alone: it is bounded by the input caps above, and a
-      // single-threaded 4K HEVC decode could run into the stall and wall-clock timeouts.
+      // The encoder's threads: every core but one (see `encoderThreads`), so a clip never
+      // starves the live wall's SSE and media requests. An output option on purpose (after
+      // `-i`): it binds to the encoder. The decoder is left alone: it is bounded by the input
+      // caps above, and a single-threaded 4K HEVC decode could run into the stall and
+      // wall-clock timeouts.
       '-threads',
-      '1',
+      String(request.threads),
       // Both this and `format=yuv420p` above: a 10-bit HEVC source otherwise
       // produces High 10, which no browser decodes.
       '-pix_fmt',
@@ -404,8 +430,11 @@ export const createFfmpegVideoTranscoder = ({
   env,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   stallMs = DEFAULT_STALL_MS,
+  cores = availableParallelism(),
+  start,
 }: FfmpegTranscoderOptions): FfmpegVideoTranscoder => {
-  const children = createChildRunner(env)
+  const children = createChildRunner(env, start)
+  const threads = encoderThreads(cores)
 
   const run = (
     binary: string,
@@ -643,6 +672,7 @@ export const createFfmpegVideoTranscoder = ({
             spec,
             target,
             frameRate: source.value.frameRate,
+            threads,
           }),
           { timeoutMs, stallMs },
         )

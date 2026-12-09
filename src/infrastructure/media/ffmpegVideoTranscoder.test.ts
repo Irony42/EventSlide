@@ -11,6 +11,7 @@ import { probeFfmpegCapability, type FfmpegPaths } from './ffmpegBinaries'
 import {
   createFfmpegVideoTranscoder,
   buildEncodeArgs,
+  encoderThreads,
   durationSecondsOf,
   frameRateOf,
   OUTPUT_MAX_FPS,
@@ -18,7 +19,7 @@ import {
   type FfmpegVideoTranscoder,
 } from './ffmpegVideoTranscoder'
 import { Dimensions } from '../../domain/photos/dimensions'
-import { minimalChildEnv, runProcess } from './runProcess'
+import { minimalChildEnv, runProcess, type RunningProcess, type RunProcessOptions } from './runProcess'
 
 /**
  * Ring 3: the real encoder, real files, real subprocesses.
@@ -528,6 +529,7 @@ describe('buildEncodeArgs', () => {
       spec: CONTRACT_SPEC,
       target,
       frameRate,
+      threads: 1,
     })
   const filterOf = (args: string[]): string => args[args.indexOf('-vf') + 1] ?? ''
 
@@ -564,31 +566,85 @@ describe('buildEncodeArgs', () => {
   })
 })
 
-describe('buildEncodeArgs thread cap', () => {
+describe('encoder thread cap', () => {
   const target = (() => {
     const made = Dimensions.create(320, 240)
     if (!made.ok) throw new Error('fixture')
     return made.value
   })()
-  const args = buildEncodeArgs({
-    ffmpegInput: 'in.bin',
-    output: 'out.mp4',
-    container: 'mp4',
-    spec: CONTRACT_SPEC,
-    target,
-    frameRate: 30,
+  const argsFor = (threads: number): string[] =>
+    buildEncodeArgs({
+      ffmpegInput: 'in.bin',
+      output: 'out.mp4',
+      container: 'mp4',
+      spec: CONTRACT_SPEC,
+      target,
+      frameRate: 30,
+      threads,
+    })
+  const threadsOf = (args: string[]): string | undefined => args[args.indexOf('-threads') + 1]
+
+  it.each([
+    [1, 1],
+    [2, 1],
+    [4, 3],
+    [8, 7],
+    [64, 63],
+  ])('leaves one core for the live wall: %i cores encode with %i threads', (cores, threads) => {
+    expect(encoderThreads(cores)).toBe(threads)
   })
 
-  it('caps the encoder to one thread, so one clip cannot take every core of a small box from the live wall', () => {
+  it.each([0, -3, Number.NaN])('never answers less than one thread, whatever the core count (%s)', (cores) => {
+    expect(encoderThreads(cores)).toBe(1)
+  })
+
+  it('puts the cap in the argument list, once, after the input where it binds to the encoder', () => {
+    const args = argsFor(7)
     const at = args.indexOf('-threads')
 
-    expect(at).toBeGreaterThan(-1)
-    expect(args[at + 1]).toBe('1')
-    // Output option: after the input, where it binds to the encoder. Before `-i` it
-    // would configure the decoder and leave libx264 on every core.
+    expect(threadsOf(args)).toBe('7')
     expect(at).toBeGreaterThan(args.indexOf('-i'))
     expect(at).toBeGreaterThan(args.indexOf('-c:v'))
     expect(args.filter((a) => a === '-threads')).toHaveLength(1)
+  })
+
+  it.each([
+    [2, '1'],
+    [8, '7'],
+  ])('encodes with the cap of the injected core count: %i cores, -threads %s', async (cores, threads) => {
+    const argv: Array<readonly string[]> = []
+    const start = (options: RunProcessOptions): RunningProcess => {
+      argv.push(options.args)
+      const probing = options.binary === 'ffprobe-fake'
+      return {
+        kill: () => undefined,
+        finished: Promise.resolve({
+          ok: probing,
+          failure: probing ? null : 'exited',
+          code: probing ? 0 : 1,
+          signal: null,
+          stdout: probing
+            ? '{"streams":[{"codec_type":"video","width":"1280","height":"720","duration":"1"}],"format":{"duration":"1"}}'
+            : '',
+          stdoutTruncated: false,
+          stderr: '',
+        }),
+      }
+    }
+    const transcoder = createFfmpegVideoTranscoder({
+      paths: { ffmpeg: 'ffmpeg-fake', ffprobe: 'ffprobe-fake' },
+      scratchRoot: join(tmpdir(), 'eventslide-threads-wiring'),
+      env: {},
+      cores,
+      start,
+    })
+    const mp4 = new Uint8Array([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32, 0, 0, 0, 0, 0x6d, 0x70, 0x34, 0x32, 0x69, 0x73, 0x6f, 0x6d])
+
+    await transcoder.transcode(mp4, CONTRACT_SPEC)
+
+    const encode = argv.find((args) => args.includes('libx264'))
+    expect(encode).toBeDefined()
+    expect(encode?.[(encode?.indexOf('-threads') ?? -2) + 1]).toBe(threads)
   })
 })
 
