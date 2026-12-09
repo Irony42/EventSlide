@@ -20,7 +20,7 @@ In an entry:
   you set it, a new warning at boot, a default that is opt-in for now.
 - `### Deprecated` lists what a later major will remove.
 
-## [3.22.1] - 2026-12-08
+## [3.22.1] - 2026-12-09
 
 Everything merged to `main` after the tag `v3.22.0`: pull requests #732 to #737. This is a patch release: a guest's
 photo waits for a free upload slot instead of failing, the filmstrip wall no longer freezes, the full-screen photo stays
