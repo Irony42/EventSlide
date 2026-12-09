@@ -119,6 +119,12 @@ export interface HttpDeps {
    */
   readonly diskSpaceChecker: DiskSpaceChecker
   /**
+   * How many photograph requests are waiting for their turn at the processing gate right now. A
+   * narrow read-only view of the gate (this layer may not reach into it), read on each upload
+   * to refuse one when the queue is at its bound (`uploads.maxQueuedPhotoRequests`).
+   */
+  readonly photoQueueDepth: () => number
+  /**
    * Reads and deletes the files multer staged on disk (a clip upload). A port for the same
    * reason: this layer may not import `node:fs`.
    */
@@ -213,6 +219,12 @@ export interface HttpConfig {
     readonly maxConcurrentClipRequests: number
     /** How many of the clip slots one event may hold. */
     readonly maxConcurrentClipRequestsPerEvent: number
+    /**
+     * See `AppConfig.uploads.maxQueuedPhotoRequests`: the photograph queue's bound at admission. Absent
+     * is no bound, so a test that builds this object for another purpose need not name it; the
+     * container always sets it (`photoQueueBound.container.test.ts` fails when it does not).
+     */
+    readonly maxQueuedPhotoRequests?: number
     /** How long an upload body has to arrive in full, in milliseconds (review S2). */
     readonly bodyTimeoutMs: number
   }

@@ -244,6 +244,8 @@ export interface Container {
    * shutdown that ends them, so no two containers in one process share a replay log.
    */
   readonly streamHub: StreamHub
+  /** How many photograph requests wait for their turn at the processing gate now (read only). */
+  readonly photoQueueDepth: () => number
   dispose(): Promise<void>
 }
 
@@ -1126,6 +1128,7 @@ export const createContainer = async (
       maxConcurrentRequestsPerEvent: config.uploads.maxConcurrentRequestsPerEvent,
       maxConcurrentClipRequests: config.uploads.maxConcurrentClipRequests,
       maxConcurrentClipRequestsPerEvent: config.uploads.maxConcurrentClipRequestsPerEvent,
+      maxQueuedPhotoRequests: config.uploads.maxQueuedPhotoRequests,
       bodyTimeoutMs: config.uploads.bodyTimeoutMs,
     },
     clips: {
@@ -1145,6 +1148,10 @@ export const createContainer = async (
       maxStreamsTotal: config.realtime.maxStreamsTotal,
     },
   }
+
+  // The one gate's queue, as a plain read: the upload route refuses at its bound, and the forced
+  // shutdown says how many were still waiting.
+  const photoQueueDepth = (): number => adapters.photoProcessingGate.waiting()
 
   const httpDeps: HttpDeps = {
     trustedDeviceSigner: createTrustedDeviceSigner(config.secrets.session),
@@ -1169,6 +1176,8 @@ export const createContainer = async (
     // Narrowed by `HttpDeps` to the one fact the HTTP layer publishes.
     mailer,
     diskSpaceChecker: statfsDiskSpaceChecker,
+    // Read only: how many photograph requests wait at the one gate, `HttpDeps` hands nothing more.
+    photoQueueDepth,
     stagedUploads: fsStagedUploadStore,
     config: httpConfig,
   }
@@ -1272,6 +1281,7 @@ export const createContainer = async (
     pushNotifier,
     readiness,
     streamHub,
+    photoQueueDepth,
     dispose: async () => {
       // First: a sweep that started after the database was closed would log a failure
       // for every expired event and delete none of them. An already-running one is

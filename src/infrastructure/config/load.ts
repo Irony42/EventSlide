@@ -249,6 +249,8 @@ export const load = (schema: typeof serverSchema, source: Source): AppConfig => 
       maxConcurrentClipRequests: clipTotal,
       maxConcurrentClipRequestsPerEvent: clipPerEvent,
       maxConcurrentPhotoProcessing: raw.MAX_CONCURRENT_PHOTO_PROCESSING,
+      // Twice the resolved photo total, derived and not a setting of its own: see the field.
+      maxQueuedPhotoRequests: 2 * raw.MAX_CONCURRENT_UPLOAD_REQUESTS,
       bodyTimeoutMs: raw.UPLOAD_BODY_TIMEOUT_SECONDS * 1000,
     },
 

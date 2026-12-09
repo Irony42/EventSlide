@@ -89,6 +89,13 @@ export interface AppConfig {
      * (default 2). Not an HTTP setting: the container builds the one gate from it.
      */
     readonly maxConcurrentPhotoProcessing: number
+    /**
+     * How many photograph requests may wait at that gate before a new upload is refused at
+     * admission with `429 upload.busy`: twice `MAX_CONCURRENT_UPLOAD_REQUESTS`, derived in
+     * `load.ts`, with no setting of its own. A slot is freed when a response closes while its
+     * work goes on after a hang-up, so the slots alone do not bound what waits.
+     */
+    readonly maxQueuedPhotoRequests: number
     /** The deadline for a whole upload body to arrive, from `UPLOAD_BODY_TIMEOUT_SECONDS`. */
     readonly bodyTimeoutMs: number
   }

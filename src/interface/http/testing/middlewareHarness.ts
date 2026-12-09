@@ -244,6 +244,8 @@ export const buildTestWorld = (
     }),
     mailer: options.mailer ?? { canDeliver: false },
     diskSpaceChecker,
+    // An empty queue, as on a box with nothing waiting at the gate.
+    photoQueueDepth: () => 0,
     // The real adapter, not a fake: multer writes real files in a clip test and the route must
     // read and delete those same files.
     stagedUploads: fsStagedUploadStore,
