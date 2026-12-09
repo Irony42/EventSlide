@@ -109,10 +109,9 @@ export const createSpool = ({
       const state = stateOf(req)
       const source = file.stream
       const sink = new PassThrough()
-      let settled = false
+      // Exactly one callback per file: the two handlers of the write below are exclusive, and
+      // this is the only place either of them reaches multer.
       const settle = (error: unknown, info?: Partial<Express.Multer.File>): void => {
-        if (settled) return
-        settled = true
         state.inflight.delete(sink)
         callback(error, info)
       }
