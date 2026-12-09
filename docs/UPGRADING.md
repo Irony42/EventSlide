@@ -1338,3 +1338,24 @@ applies **four migrations** (046 to 049, below) and adds **five settings**, all 
 
 - `POST /api/join` answers `404 event.notOpenYet` for the code of a **draft** (with `details.opensAt` when the host scheduled an opening), where it answered `event.notFound`. Every other refusal is unchanged and still identical. A script that treats only `event.notFound` as "no such event" should accept the new code too. See [docs/API.md](API.md).
 - The push key route (`/api/push/key`) answers `200 { "publicKey": null }` when push is off, instead of `404`; it still answers `401` without a session. Nothing to set.
+
+## Upgrading to 3.23
+
+3.23.0 is a minor release: it breaks nothing the policy above promises to keep, so there is no `BREAKING` section. It
+applies **no migration** (the last is still 049) and adds no setting. Take the steps of
+[Upgrading with Docker](#upgrading-with-docker), or [without](#without-docker), with `vX.Y.Z` as `v3.23.0`; the image is
+`ghcr.io/irony42/eventslide:3.23.0`.
+
+### Four festive ambiances
+
+- **Nothing to set.** "Appearance" offers four more ambiances ("Christmas Eve", "Snowflakes", "Midnight",
+  "Champagne"). An event keeps the ambiance it has; nothing changes until a host picks one of the new ones.
+
+### An unhandled promise rejection no longer restarts the server
+
+- A rejected promise nobody awaited used to exit the process, so the container restarted. The server now logs an
+  `error` line, `unhandled rejection`, with its stack and a running `count`, and keeps serving. An uncaught exception
+  still exits. If your monitoring relied on the restart, alert on that line (an alert that counts `error` lines already
+  catches one that repeats).
+- The video encoder now leaves one core free (`-threads` is the core count minus one, at least one), and SQLite's
+  `PRAGMA optimize` runs once a day and at shutdown. Nothing to set.

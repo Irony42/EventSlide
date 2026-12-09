@@ -20,6 +20,53 @@ In an entry:
   you set it, a new warning at boot, a default that is opt-in for now.
 - `### Deprecated` lists what a later major will remove.
 
+## [3.23.0] - 2026-12-09
+
+Everything merged to `main` after the tag `v3.22.1`: pull requests #739 and #740. This is a minor release: four festive
+ambiances for Christmas and New Year's Eve, and a server that keeps a core for the walls while it encodes a clip, keeps
+running when a stray promise fails and refreshes SQLite's planner statistics. No migration, nothing to set.
+
+### Hosts and moderators
+
+- **Four festive ambiances** (#739). "Appearance" now offers twelve ambiances. Two are for Christmas: "Christmas Eve"
+  (dark, a lit fir and bokeh, a fir garland with bulbs) and "Snowflakes" (light, snowy firs in mist, snowflakes and a
+  knitted jacquard). Two are for New Year's Eve: "Midnight" (dark, fireworks over the rooftops, streamers and confetti)
+  and "Champagne" (light, a gold bubble blur, a gold fringe and bubbles). Each comes with its own faces, from fonts the
+  image already ships, and its names, sentences and audiences in all seven languages. "Snowflakes" and "Champagne"
+  follow the light rules of "Wedding".
+
+### The room
+
+- **The festive ambiances on the wall** (#739). The wall takes the ground, the join card and the scrim of the four new
+  ambiances, with no ornament, as for the others. The poster, the A5 sheet and the A6 cards print under them too.
+
+### Guests
+
+- **The guest pages in the festive ambiances** (#739). A guest's phone pages wear the event's
+  festive ambiance, with its ornaments.
+
+### Operators
+
+- **A clip no longer takes every core while it encodes** (#740). The video encoder now uses all cores but one (one on a
+  two-core box), so a guest's clip cannot starve the live wall. The decoder is left as it was.
+- **An unhandled promise rejection no longer restarts a running server** (#740). Once the server listens, one is
+  logged at `error` as `unhandled rejection`, with its stack and a running `count`, and the process keeps serving. An
+  uncaught exception still logs and exits, as before. An alert that counts `error` lines still catches one that repeats.
+- **SQLite's planner statistics are kept fresh** (#740). `PRAGMA optimize` runs once a day while the server is up and
+  once at shutdown, before the last WAL checkpoint; it does nothing unless the data changed. A failure is logged at
+  `warn` (`sqlite optimize failed`) and never stops a shutdown.
+
+### Under the hood
+
+- The Telegram bring-up ends in a defined state when it throws, a guard lists the background jobs started at boot, and
+  the comments and `docs/ARCHITECTURE.md` say what an escaped rejection now does (#740).
+
+### Behaviour changes to check before upgrading
+
+- No migration (the last is still 049), nothing to set in `.env`.
+- A rejected promise nobody awaited used to exit the process (and restart the container); it is now an `error` line,
+  `unhandled rejection`, and the server keeps running. If you relied on the restart, alert on that line instead.
+
 ## [3.22.1] - 2026-12-09
 
 Everything merged to `main` after the tag `v3.22.0`: pull requests #732 to #737. This is a patch release: a guest's
