@@ -1342,7 +1342,8 @@ applies **four migrations** (046 to 049, below) and adds **five settings**, all 
 ## Upgrading to 3.23
 
 3.23.0 is a minor release: it breaks nothing the policy above promises to keep, so there is no `BREAKING` section. It
-applies **no migration** (the last is still 049) and adds no setting. Take the steps of
+applies **no migration** (the last is still 049) and adds two optional settings, in
+[Clips no longer wait behind photographs](#clips-no-longer-wait-behind-photographs). Take the steps of
 [Upgrading with Docker](#upgrading-with-docker), or [without](#without-docker), with `vX.Y.Z` as `v3.23.0`; the image is
 `ghcr.io/irony42/eventslide:3.23.0`.
 
@@ -1350,6 +1351,24 @@ applies **no migration** (the last is still 049) and adds no setting. Take the s
 
 - **Nothing to set.** "Appearance" offers four more ambiances ("Christmas Eve", "Snowflakes", "Midnight",
   "Champagne"). An event keeps the ambiance it has; nothing changes until a host picks one of the new ones.
+
+### Clips no longer wait behind photographs
+
+- A phone clip takes two to five minutes to arrive on venue Wi-Fi and held an upload slot for all of it, so one
+  guest's clip could answer `429 upload.busy` to every photograph of the event for as long. Clips now have a bucket of
+  their own: a clip in flight never takes a photograph's slot and a photograph never takes a clip's. Voice messages
+  stay in the photographs' bucket. The per-minute limits are unchanged.
+- **Nothing to set.** `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS` and `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT` are
+  optional whole numbers (1 to 1000; blank is absent). Absent, each is its photo counterpart after that one's own
+  defaulting: a box that set only `MAX_CONCURRENT_UPLOAD_REQUESTS=4` and `..._PER_EVENT=3`, or nothing, gets 4 and 3 for
+  clips too. The per-event figure may not exceed the clip total (a clip total set below the photo per-event figure
+  holds the defaulted per-event figure down to it), and a value above it refuses the boot.
+- **Memory.** A clip streams to disk while it arrives, then the handler reads the staged file once, up to
+  `MAX_CLIP_BYTES` (80 MB by default). The worst case is now the photograph slots times one photograph being decoded
+  plus the clip slots times `MAX_CLIP_BYTES`: at the defaults 4 x the ~200 MB for one photograph that `compose.yaml` already carried + 4 x 80 MB, about 1.1 GB of the 2 GB
+  `compose.yaml` gives the container, before the process (~100 MB) and one clip transcode (~150 MB). Before, the same
+  four slots were shared, so only one kind could fill them. These are upper bounds, not measurements. If your
+  container has less memory, lower `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS`.
 
 ### An unhandled promise rejection no longer restarts the server
 

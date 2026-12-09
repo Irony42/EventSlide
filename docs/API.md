@@ -999,12 +999,14 @@ evening. The numbers and the codes are in §7.
 
 **Uploads carry two more guards, neither a per-minute rate** (G3-06 / P4-10). A
 process-wide semaphore, `MAX_CONCURRENT_UPLOAD_REQUESTS` (default 4), bounds how many
-upload requests — photos and clips together, the same shared bucket as the rate limit
-above — may be buffering at once, and `MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT` (default one
+photo upload requests — and voice messages, which share that bucket — may be buffering at once, and `MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT` (default one
 less than that, never below 1) bounds how many one event may hold, so that one event cannot
 take every slot from the others: past either, **429** `upload.busy` with a short
 `Retry-After`, because a slot frees the moment one of the requests ahead of it finishes,
-seconds away rather than the clip queue's "about a minute". A slot is taken only by a request
+seconds away rather than the clip queue's "about a minute". **Clips have their own bucket**
+(`MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS` and `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT`, which are the two
+figures above when unset): a clip takes minutes to arrive, and a clip in flight never takes a photograph's slot
+nor the reverse. The refusal is the same `429 upload.busy`; the per-minute rate limits above stay shared. A slot is taken only by a request
 that carries a valid guest token, after that token is checked and before the body is read.
 A slot is held while the body arrives, which must be complete within
 `UPLOAD_BODY_TIMEOUT_SECONDS` (default 600): past it the request is answered **408**
@@ -2101,7 +2103,7 @@ caption is sent to an event with captions off; `413 event.photoLimitReached` whe
 guest is already at the event's `maxPhotosPerGuest` (a batch that only partly fits stores what fits and
 refuses the rest file by file, with the same code, since a duplicate creates no row); `429 rate.limited`;
 **`429 upload.busy` with `Retry-After`** when the box's upload concurrency cap is
-spent (shared with clips, §1) or the event's own share of it is; **`408 upload.timedOut`** when the
+spent (the photographs' bucket, shared with voice messages and not with clips, §1) or the event's own share of it is; **`408 upload.timedOut`** when the
 body was not fully received within `UPLOAD_BODY_TIMEOUT_SECONDS`; **`413 storage.boxFull`** when the box is nearly out of
 disk space, decided before multer reads a byte (G3-06 / P4-10).
 `400 upload.noFiles` when the request carries no `photos` part at all — a 201 with an
@@ -2621,8 +2623,8 @@ quota's `413`, which tells a guest the gallery is full and to go and find the or
 **`408 upload.timedOut`** when the body was not fully received within
 `UPLOAD_BODY_TIMEOUT_SECONDS` (§1);
 **`429 upload.busy` with `Retry-After`** when the box's upload concurrency cap, or the event's share
-of it, is spent (shared with photos, §1) — a different condition from the queue, and one that
-clears in seconds rather than about a minute; **`413 storage.boxFull`** when the box is
+of it, is spent (the clips' own bucket, not shared with photos, §1; a slot is held until a clip has
+fully arrived, which on venue Wi-Fi can be minutes) — a different condition from the queue (`clip.queueFull`); **`413 storage.boxFull`** when the box is
 nearly out of disk space, decided before anything is written to it (G3-06 / P4-10);
 `500 clip.stageFailed`; and `500 clip.transcoderUnavailable` when this deployment has no
 video encoder at all — decided on the request, so a box with no ffmpeg refuses here
