@@ -373,6 +373,8 @@ export const buildServer = ({
     '/api',
     guestRoutes({
       ...routeDeps,
+      // The photographs stage where a clip does, under MEDIA_ROOT (emptied at boot).
+      uploadTempDir: config.clips.uploadTempDir,
       uploadRateLimiter,
       uploadGuestRateLimiter,
       guestWriteRateLimiter,

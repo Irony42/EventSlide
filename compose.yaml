@@ -183,16 +183,15 @@ services:
     # and there is no reason for it to be able to write anywhere else.
     read_only: true
     tmpfs:
-      # Nothing stages an upload here, and that is still true of clips.
-      #
-      # `guestRoutes.ts` uses `multer.memoryStorage()`, so every uploaded photo byte is a
-      # Buffer in the heap and never touches a filesystem — deliberately, because 1.0
-      # leaked temporary files on the failure paths and the pipeline re-encodes
-      # everything anyway. A clip does stream to disk (`clipRoutes.ts`), and ffmpeg needs
-      # seekable scratch files on both sides of a transcode because `+faststart` rewrites
-      # the index at the end — but both go under **`MEDIA_ROOT`**, on the `/data` volume,
-      # never here. A 60 MB clip written to this tmpfs would be 60 MB charged to the same
-      # cgroup as the heap, which is the one thing disk storage was chosen to avoid.
+      # Nothing stages an upload here: photographs, clips and voice messages all stage under
+      # **MEDIA_ROOT/.uploads** (guestRoutes.ts, clipRoutes.ts), on the /data volume,
+      # emptied at boot and swept by each request on every exit. A photograph used to be a Buffer in
+      # the heap for as long as its request took to arrive (minutes, on a venue's Wi-Fi); it now
+      # streams to a file as it arrives and is read back one file at a time, when the ingest reaches
+      # it. Ffmpeg needs seekable scratch files on both sides of a transcode because +faststart
+      # rewrites the index at the end, and those go under MEDIA_ROOT too. A 60 MB clip written to
+      # this tmpfs would be 60 MB charged to the same cgroup as the heap, which is the one thing
+      # disk staging was chosen to avoid.
       #
       # This mount exists only because `read_only: true` above makes the whole root
       # filesystem read-only, and a Node process with no writable temp directory fails
@@ -212,17 +211,20 @@ services:
         limits:
           # What this number has to cover, in the order it is spent:
           #
-          #   150 MB  one request's uploaded bytes. Multipart is buffered in the heap
-          #           (`multer.memoryStorage()`), and this is the aggregate bound
-          #           `guestRoutes.ts` enforces while the body is read. It is what makes
-          #           the figure knowable at all: multer bounds a file and a count but
-          #           never the total, so before that bound existed one request could
-          #           hold MAX_FILES_PER_UPLOAD x MAX_UPLOAD_BYTES — 20 x 25 MB = 500 MB
-          #           against this same limit, and nothing refused it.
+          #   150 MB  one request's staged bytes: the aggregate bound guestRoutes.ts
+          #           enforces while the body is read. **On disk, under MEDIA_ROOT/.uploads,
+          #           not in the heap**: each photograph streams to a file as it arrives and
+          #           is read back one at a time when the ingest reaches it, so what a
+          #           request holds in memory is the bytes of the one file in hand rather
+          #           than all of them. The bound is still what makes the disk figure
+          #           knowable (multer bounds a file and a count but never the total, so
+          #           without it one request could stage MAX_FILES_PER_UPLOAD x
+          #           MAX_UPLOAD_BYTES — 20 x 25 MB = 500 MB).
           #   ~200 MB sharp decoding one accepted photo into three variants. A bomb is
           #           rejected from the header before it is decoded, but a legitimate
-          #           50-megapixel photo still needs the room. The upload stays buffered
-          #           while this runs, so the two add rather than replace one another.
+          #           50-megapixel photo still needs the room. The bytes of the file being
+          #           decoded are in memory while this runs, and no other file of the
+          #           request is.
           #   ~100 MB Node, SQLite and the rest of the process.
           #   ~150 MB one clip being transcoded. The queue runs at concurrency 1 for
           #           every event on the box, so this is charged once however many are
@@ -235,19 +237,24 @@ services:
           # The first two lines are **per request**, and MAX_CONCURRENT_UPLOAD_REQUESTS
           # (G3-06 / P4-10) is what decides how many requests that really means: a slot is
           # held from the moment a guest's upload is admitted until its response is sent,
-          # which spans both the buffering and the decode above, not just the buffering.
-          # At the default of 4, that is 4 x (150 MB + 200 MB) = 1.4 GB, not 4 x 150 MB —
-          # a request past the limit is refused 429 `upload.busy` before it buffers
-          # anything, so it costs nothing. 1.4 GB plus the ~100 MB baseline and the clip
-          # transcode's ~150 MB (independent of upload concurrency, so it adds rather than
-          # multiplies) is where the 2 GB below comes from, with a little headroom rather
-          # than none.
+          # which spans the arrival of the body and the decode, not just one of them.
+          # The 2 GB below was reasoned when the 150 MB was a heap figure, as 4 x (150 MB +
+          # 200 MB) = 1.4 GB plus the ~100 MB baseline and the clip transcode's ~150 MB.
+          # Staging on disk moves the first line off the heap, so that arithmetic is now an
+          # upper bound and not a measurement: the limit is left where it was, and **measure
+          # a real batch (RSS under four concurrent uploads) before lowering it**. What the
+          # first line now costs is disk: up to 4 x 150 MB under MEDIA_ROOT.
+          # MIN_FREE_DISK_BYTES (1 GB by default) is checked only when a request is admitted: it
+          # keeps new uploads out while the disk is low, it does not reserve those 600 MB, so an
+          # already-admitted request can still meet a full disk (the guest sees a 500 the app
+          # retries). Keep it comfortably above that figure for the margin to be real.
           #
           # Raising MAX_FILES_PER_UPLOAD no longer changes the first line. Raising
           # MAX_UPLOAD_BYTES does — the per-request bound is never below one file you
-          # declared acceptable — so raise this with it, or leave it alone. Raising
-          # MAX_CONCURRENT_UPLOAD_REQUESTS multiplies the 350 MB per-request figure
-          # directly, so redo this arithmetic before raising it rather than after.
+          # declared acceptable — so it raises what one request may stage on disk, and the
+          # bytes of the largest file held in memory with it. Raising
+          # MAX_CONCURRENT_UPLOAD_REQUESTS multiplies the per-request figures directly, so
+          # redo this arithmetic before raising it rather than after.
           memory: 2g
 
 volumes:

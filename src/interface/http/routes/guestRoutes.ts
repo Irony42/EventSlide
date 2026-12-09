@@ -1,5 +1,6 @@
-import { Router, type Request, type RequestHandler } from 'express'
+import { Router, type RequestHandler } from 'express'
 import multer from 'multer'
+import { resolve } from 'node:path'
 import type { Event } from '../../../domain/events/event'
 import type { Guest } from '../../../domain/guests/guest'
 import type { Photo, PhotoActor } from '../../../domain/photos/photo'
@@ -8,6 +9,7 @@ import { asChallengeId, asGuestId, asMissionId, asPhotoId } from '../../../domai
 import { withGuest } from '../middleware/scope'
 import { GUEST_COOKIE, deferToHostSurface, requireGuest } from '../middleware/authz'
 import { createDiskSpaceGuard } from '../middleware/diskSpaceGuard'
+import { createSpool } from '../middleware/spoolStorage'
 import {
   guestWriteLimiter,
   reactionGuestLimiter,
@@ -101,6 +103,14 @@ export interface GuestRouteDeps {
     | 'saveGuestPhoto'
   >
   /**
+   * Where the files of an upload are staged while it arrives: under `MEDIA_ROOT`, the directory a
+   * clip and a voice message stage in (`clips.uploadTempDir`), emptied at boot. **Required**: a
+   * photo route built without it would have nowhere to put a byte, and there is deliberately no
+   * fallback to `os.tmpdir()` (the container is read-only, with a tmpfs charged to the memory
+   * cgroup).
+   */
+  readonly uploadTempDir: string
+  /**
    * The aggregate byte bound, overridable so a test can reach it in bytes rather than
    * in hundreds of megabytes. Same arrangement as `streamConnectionLimiter`'s two
    * ceilings, and for the same reason. Production leaves it alone.
@@ -178,96 +188,29 @@ const PHOTOS_FIELD = 'photos'
 const MAX_TEXT_FIELDS = 4
 
 /**
- * How many bytes **one request** may hold in the heap, across every file in it.
+ * How many bytes **one request** may stage on disk, across every file in it.
  *
  * This is the number multer does not have. `limits.fileSize` bounds one file and
  * `limits.files` bounds the count; nothing bounds the product, and the product is what
- * a single request can buffer — 20 x 25 MB = 500 MB at the defaults, into a container
- * `compose.yaml` gives 1 GB, with `sharp` still to decode each accepted image into
- * three variants on top of it. The upload limiter does not cover this: it bounds
- * requests per minute, and twelve of these can be in flight at once.
+ * a single request can stage — 20 x 25 MB = 500 MB at the defaults, on the volume the
+ * operator gave the container, with `sharp` still to decode each accepted image into three
+ * variants. The upload limiter does not cover this: it bounds requests per minute, and the
+ * concurrency semaphore bounds how many requests are in flight, not what each one holds.
  *
  * 150 MB leaves the guest flow untouched and the arithmetic honest. A phone photo is
  * 2-5 MB, so the twenty the picker allows are 40-100 MB — a real batch off a real
  * phone stays inside this, and what does not is a batch nobody assembled by hand. On
- * the other side, one request now costs the container 150 MB of buffers rather than
- * 500 MB, which is what makes the memory limit in `compose.yaml` a number an operator
- * can reason about instead of a hope.
+ * the other side, one request now costs the disk at most 150 MB rather than 500 MB, which
+ * is what makes the free space the upload guard looks for a number an operator can reason
+ * about instead of a hope.
  *
  * It is a constant rather than configuration because `HttpConfig` is the slice of
  * settings the HTTP layer is given, and widening it reaches `src/interface/http/types.ts`
  * and `src/main/container.ts`. The relationship an operator does need — that raising
- * `MAX_UPLOAD_BYTES` past this raises what one request may hold — is written in
+ * `MAX_UPLOAD_BYTES` past this raises what one request may stage — is written in
  * `.env.example` and in `compose.yaml`.
  */
 const MAX_UPLOAD_BYTES_PER_REQUEST = 150_000_000
-
-/**
- * `multer.memoryStorage()`, plus the one thing it does not count.
- *
- * The bound is checked **while the stream is read**, which is the whole point: summing
- * `req.files` afterwards would answer 413 about 500 MB the process had already
- * allocated, and a limit that reports an exhaustion it did not prevent is documentation
- * with a status code. Here the total is carried across the files of one request, so the
- * request is cut off at the byte that crosses the line and multer drains the rest
- * without buffering it.
- *
- * The refusal is a `DomainError`, so it leaves by the same door as every other failure:
- * `errorHandler` recognises it before it reaches the opaque 500, `quotaExceeded` maps
- * to **413**, and `upload.tooLarge` is a code `web/src/lib/i18n/fr.ts` already answers
- * in French. A guest gets a sentence, not a dropped connection.
- *
- * The running total is kept in a `WeakMap` keyed by the request rather than as a
- * property on it: `req` carries `RequestContext` and nothing else this layer invented,
- * and the entry dies with the request either way.
- */
-const boundedMemoryStorage = (maxBytesPerRequest: number): multer.StorageEngine => {
-  const spent = new WeakMap<Request, number>()
-
-  return {
-    _handleFile(req, file, callback) {
-      const chunks: Buffer[] = []
-      let size = 0
-      // Multer requires exactly one callback per file. A file aborted here still
-      // reaches `end` as multer drains what is left of the request.
-      let settled = false
-
-      file.stream.on('data', (chunk: Buffer) => {
-        if (settled) return
-
-        const total = (spent.get(req) ?? 0) + chunk.length
-        if (total > maxBytesPerRequest) {
-          settled = true
-          callback(DomainError.quotaExceeded('upload.tooLarge', { max: maxBytesPerRequest }))
-          return
-        }
-
-        spent.set(req, total)
-        size += chunk.length
-        chunks.push(chunk)
-      })
-
-      file.stream.on('end', () => {
-        if (settled) return
-        settled = true
-        callback(null, { buffer: Buffer.concat(chunks, size), size })
-      })
-
-      // No `error` listener: multer registers its own on this stream before calling
-      // the engine, and it both aborts the request and settles the pending write. A
-      // second one here would race it to a callback multer may only receive once.
-    },
-
-    _removeFile(_req, file, callback) {
-      // Multer calls this for every file already read when a later one aborts the
-      // request. There is nothing to unlink — dropping the reference is the whole of
-      // freeing a file that only ever existed as a Buffer, and doing it now rather
-      // than at the next collection is the point of bounding this at all.
-      ;(file as { buffer?: Buffer | undefined }).buffer = undefined
-      callback(null)
-    },
-  }
-}
 
 const actorFor = (guest: Guest): PhotoActor => ({ kind: 'guest', guestId: guest.id })
 
@@ -285,6 +228,7 @@ const canGuestDelete = (event: Event, photo: Photo, guest: Guest, now: Date): bo
 export const guestRoutes = ({
   deps,
   usecases,
+  uploadTempDir,
   maxUploadBytesPerRequest = MAX_UPLOAD_BYTES_PER_REQUEST,
   uploadRateLimiter = uploadLimiter(deps.config.rateLimits.uploadPerIpPerMinute),
   uploadGuestRateLimiter = uploadGuestLimiter(deps.config.rateLimits.uploadPerMinute),
@@ -319,21 +263,35 @@ export const guestRoutes = ({
   const perRequestBytes = Math.max(maxUploadBytesPerRequest, deps.config.uploads.maxBytes)
 
   /**
-   * Memory, not a temp file.
+   * Disk, one file at a time in the heap, and not `os.tmpdir()`.
    *
-   * The ingest pipeline re-encodes every byte it accepts, so a disk-backed upload would
-   * write a file and read it straight back for nothing — and then need cleanup on every
-   * exit path, which is where 1.0 leaked. What that choice costs is heap, and the three
-   * limits below are what bound it: `fileSize` per file, `files` by count, and
-   * {@link boundedMemoryStorage} across the request, which is the one multer has no
-   * setting for. multer's own limit errors are already translated by the error handler.
+   * Each photograph streams to a file under `uploadTempDir` as it arrives, so a request on venue
+   * Wi-Fi that takes minutes to send its body holds disk, not heap, for those minutes: the bytes of
+   * a photograph are read back **one file at a time**, when the use case reaches it (see
+   * `UploadFile`), instead of every file of the request sitting in memory until it is answered.
+   * That choice needs a cleanup on every exit path, which is where 1.0 leaked, so it is the
+   * heart of {@link createSpool}: no file outlives its request, whichever way the request ends.
+   *
+   * The three limits below bound what one request may stage: `fileSize` per file, `files` by count,
+   * and the spool across the request, which is the one multer has no setting for. multer's own limit
+   * errors are already translated by the error handler. Not `os.tmpdir()`: the container runs
+   * `read_only: true` with a small tmpfs charged to the memory cgroup, so a file written there is
+   * a file written to the budget disk staging was chosen to spare.
    *
    * Deliberately **no `fileFilter`**. It could only inspect `file.mimetype`, which is a
    * string the client chose; trusting it is the exact 1.0 defect. The format is
    * identified from the bytes, by the use case, from the header.
    */
+  const spool = createSpool({
+    stagedUploads: deps.stagedUploads,
+    directory: resolve(uploadTempDir),
+    maxBytesPerRequest: perRequestBytes,
+  })
+  /** The handler owns the staged files from the first line of its `try` and sweeps them in its `finally`; the spool's own backstops cover the exits before that. */
+  const uploadGuest = { adopt: spool.adopt, cleanup: spool.sweep }
+
   const uploads = multer({
-    storage: boundedMemoryStorage(perRequestBytes),
+    storage: spool.storage,
     limits: {
       fileSize: deps.config.uploads.maxBytes,
       files: deps.config.uploads.maxFiles,
@@ -389,7 +347,11 @@ export const guestRoutes = ({
         // `declaredName` travels as metadata only, never as a path: the media store
         // addresses bytes by `(eventId, contentHash, variant)` and never sees a
         // client-chosen name. 1.0 built its storage path out of one.
-        files: files.map((file) => ({ bytes: file.buffer, declaredName: file.originalname })),
+        // Lazy: the use case reads each staged file when its turn comes and keeps nothing of it.
+        files: files.map((file) => ({
+          read: () => deps.stagedUploads.read(file.path),
+          declaredName: file.originalname,
+        })),
         // The rehearsal's key and whether this guest is the rehearsal's (spec 38): both or neither, the
         // use case decides. An absent header is no key; a header longer than any key is refused here.
         ...(testToken === undefined ? {} : { testToken }),
@@ -412,10 +374,15 @@ export const guestRoutes = ({
           : { challengeId: asChallengeId(fields.challengeId) }),
       })
 
+      // **Removed before the answer goes out**, as the clip route does: a client that has its 201
+      // may look at the directory at once, and the `finally` below runs only after the response is
+      // written. It stays as the backstop for the paths that never reach this line.
+      await spool.sweep(req)
+
       sendResult(res, result, (response, value) => {
         sendJson(response, toUploadResponseDto(value), 201)
       })
-    }),
+    }, uploadGuest),
   )
 
   /**

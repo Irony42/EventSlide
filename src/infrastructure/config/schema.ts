@@ -203,7 +203,7 @@ const buildSchema = ({ secretsRequiredInProduction }: SchemaOptions) =>
       /**
        * Clips have their own byte limit, deliberately separate from `MAX_UPLOAD_BYTES`.
        *
-       * Raising the photo limit would raise the per-request heap ceiling that
+       * Raising the photo limit would raise the per-request ceiling (what one request may stage on disk) that
        * `guestRoutes.ts` derives from it, and `compose.yaml`'s memory limit was reasoned
        * against that number. A clip does not need the same budget anyway: it goes to disk
        * rather than to the heap, one file per request, and fifteen seconds off a phone is

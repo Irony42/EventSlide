@@ -57,9 +57,29 @@ import { clientBytesOf, clientContextOf } from '../clients/clientContextOf'
  * error for the batch is how 1.0 left a guest re-picking six files on venue Wi-Fi.
  */
 
-/** One file as it arrived. `declaredName` is metadata echoed back, never a path. */
-export interface UploadFile {
+/**
+ * One file as it arrived, **in one of two forms**. `declaredName` is metadata echoed back, never a
+ * path.
+ *
+ * - `{ bytes }`: the bytes are in hand already (the Telegram drain, which downloads one media at a
+ *   time, and most tests). Nothing is read; the caller keeps what it holds.
+ * - `{ read }`: the bytes are somewhere else (the HTTP route stages each photograph on disk while
+ *   the body arrives) and are fetched **when the loop reaches the file**, once, in order. This is
+ *   what keeps a request of twenty photographs from sitting in the heap as twenty buffers: the
+ *   loop holds the bytes of the file it is working on and nothing of the ones before or after.
+ *   A reader that rejects is a server fault: the loop unwinds and answers `photo.stagedReadFailed`.
+ */
+export type UploadFile = EagerUploadFile | LazyUploadFile
+
+export interface EagerUploadFile {
   readonly bytes: Uint8Array
+  readonly read?: undefined
+  readonly declaredName: string
+}
+
+export interface LazyUploadFile {
+  readonly read: () => Promise<Uint8Array>
+  readonly bytes?: undefined
   readonly declaredName: string
 }
 
@@ -440,6 +460,10 @@ const examineFile = async (
   return renderVariants(imageProcessor, bytes)
 }
 
+/** The file's bytes: in hand, or fetched now. A rejection is the caller's to translate. */
+const bytesOf = (file: UploadFile): Uint8Array | Promise<Uint8Array> =>
+  file.read === undefined ? file.bytes : file.read()
+
 /** What the cheap per-file quota checks read: advisory totals, taken before the first decode. */
 interface QuotaView {
   readonly event: Event
@@ -523,7 +547,33 @@ const ingestFiles = async (
   for (const [index, file] of files.entries()) {
     const at = { index, declaredName: file.declaredName }
 
-    const rendered = await examineFile(imageProcessor, limits.maxPixels, file.bytes)
+    // **The bytes of a file live for this one statement.** A lazy file is read here, at the top of
+    // its own iteration, and handed straight to `examineFile`; no variable of this loop, no
+    // outcome and no closure keeps them, so once the three variants are rendered the source is
+    // unreachable and the next file's read does not stack on it. (An eager file's bytes are
+    // still referenced by whoever built it; that is the caller's to keep.)
+    // Only the **read** is guarded: whatever the image processor throws propagates exactly as it did
+    // before staging existed.
+    let bytes: Uint8Array
+    try {
+      bytes = await bytesOf(file)
+    } catch (cause) {
+      // A staged file that vanished or cannot be read is the server's fault, not the guest's: it
+      // must not be reported as a refusal of their photograph. It leaves by the door a failed
+      // media write does: what earlier files of the batch wrote is removed, nothing is committed,
+      // and the request answers an opaque 500.
+      logger.error('could not read a staged upload; removing what this upload wrote', {
+        eventId,
+        cause: String(cause),
+      })
+      await ledger.unwind()
+      return err(DomainError.unexpected('photo.stagedReadFailed'))
+    }
+    const rendered: Result<RenderedVariants, DomainError> = await examineFile(
+      imageProcessor,
+      limits.maxPixels,
+      bytes,
+    )
     if (!rendered.ok) {
       outcomes.push({ ...at, kind: 'refused', error: rendered.error })
       continue

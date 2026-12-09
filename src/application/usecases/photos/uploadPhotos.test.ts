@@ -194,7 +194,20 @@ const HOST: PhotoAuthor = { kind: 'host', userId: asUserId('user-1') }
 /** The env default. A 4032 x 3024 phone photo is 12 Mpx; a 30 000² PNG is 900 Mpx. */
 const MAX_PIXELS = 50_000_000
 
-const aFile = (tag: string): UploadFile => ({ bytes: tagBytes(tag), declaredName: `${tag}.jpg` })
+/**
+ * Every case below runs twice, once per way a file can reach the use case (`describe.each`): with
+ * its bytes in hand, and with a reader the loop calls when it reaches the file. The outcomes must
+ * not differ by a byte, so the lazy form is held to everything the eager one is, without a copy of
+ * each case. `fileForm` is set by the `beforeEach` of each suite; tests run in order, one at a time.
+ */
+const FILE_FORMS = ['eager', 'lazy'] as const
+type FileForm = (typeof FILE_FORMS)[number]
+let fileForm: FileForm = 'eager'
+
+const aFile = (tag: string): UploadFile =>
+  fileForm === 'eager'
+    ? { bytes: tagBytes(tag), declaredName: `${tag}.jpg` }
+    : { read: async () => tagBytes(tag), declaredName: `${tag}.jpg` }
 
 /** Narrowed for `noUncheckedIndexedAccess`, so a test never asserts on `undefined`. */
 const only = <T>(items: readonly T[]): T => {
@@ -223,7 +236,11 @@ const refusal = (result: Result<UploadPhotosResult, DomainError>, index = 0): Do
   return outcome.error
 }
 
-describe('uploadPhotos', () => {
+describe.each(FILE_FORMS)('uploadPhotos (%s files)', (form) => {
+  beforeEach(() => {
+    fileForm = form
+  })
+
   let events: FakeEventRepository
   let photos: FakePhotoRepository
   let missions: FakeMissionRepository
@@ -1206,7 +1223,11 @@ describe('uploadPhotos', () => {
   })
 })
 
-describe('uploadPhotos and the mission tag', () => {
+describe.each(FILE_FORMS)('uploadPhotos and the mission tag (%s files)', (form) => {
+  beforeEach(() => {
+    fileForm = form
+  })
+
   let events: FakeEventRepository
   let photos: FakePhotoRepository
   let missions: FakeMissionRepository
@@ -1332,7 +1353,11 @@ describe('uploadPhotos and the mission tag', () => {
   })
 })
 
-describe('uploadPhotos and the challenge tag (spec 18)', () => {
+describe.each(FILE_FORMS)('uploadPhotos and the challenge tag (spec 18) (%s files)', (form) => {
+  beforeEach(() => {
+    fileForm = form
+  })
+
   let photos: FakePhotoRepository
   let missions: FakeMissionRepository
   let challenges: FakeChallengeRepository
@@ -1492,7 +1517,11 @@ describe('uploadPhotos and the challenge tag (spec 18)', () => {
  * Two events of **client-1** (`event-1`, `event-2`), one of **client-2** (`event-3`), and one
  * with **no client** (`event-4`).
  */
-describe('uploadPhotos under a client’s ceilings', () => {
+describe.each(FILE_FORMS)('uploadPhotos under a client’s ceilings (%s files)', (form) => {
+  beforeEach(() => {
+    fileForm = form
+  })
+
   const MB = 1_000_000
   const EVENT_3 = asEventId('event-3')
   const EVENT_4 = asEventId('event-4')

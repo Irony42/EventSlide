@@ -1,6 +1,9 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import type { Express } from 'express'
 import request from '../testing/request'
-import { describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 import { guestRoutes } from './guestRoutes'
 import { GUEST_COOKIE, requireRole } from '../middleware/authz'
 import { sendNoContent } from '../presenters/send'
@@ -119,6 +122,12 @@ type Client = ReturnType<typeof request>
  */
 class ScriptedUploadPhotos {
   readonly calls: UploadPhotosInput[] = []
+  /**
+   * What each call's files held **when the use case asked for them**. The route hands the lazy
+   * form, whose staged file is gone once the request is answered, so a test that wants the bytes
+   * reads them here, inside the call, as the real use case does.
+   */
+  readonly received: Array<Array<{ readonly text: string; readonly declaredName: string }>> = []
 
   private result: Result<UploadPhotosResult, DomainError> = ok({ outcomes: [], published: [] })
 
@@ -134,6 +143,12 @@ class ScriptedUploadPhotos {
 
   readonly run: UploadPhotos = async (input) => {
     this.calls.push(input)
+    const files: Array<{ readonly text: string; readonly declaredName: string }> = []
+    for (const file of input.files) {
+      const bytes = file.read === undefined ? file.bytes : await file.read()
+      files.push({ text: Buffer.from(bytes).toString(), declaredName: file.declaredName })
+    }
+    this.received.push(files)
     return this.result
   }
 }
@@ -170,6 +185,8 @@ interface Subject {
   readonly missions: FakeMissionRepository
   readonly challenges: FakeChallengeRepository
   readonly upload: ScriptedUploadPhotos
+  /** The directory the photographs are staged in; empty whenever no request is in flight. */
+  readonly tempDir: string
   /** Paths the stand-in moderator handler answered, so a deferral is observable. */
   readonly hostHandlerReached: readonly string[]
   /** A valid token for the wedding, which is the event in every path below. */
@@ -194,7 +211,14 @@ interface SubjectOptions {
  * harness is being used by every other route module at the same time. It holds exactly
  * the seven `guestRoutes` declares, which is what `GuestRouteDeps` being a `Pick` buys.
  */
+const tempRoots: string[] = []
+afterAll(() => {
+  for (const root of tempRoots) rmSync(root, { recursive: true, force: true })
+})
+
 const buildSubject = (options: SubjectOptions = {}): Subject => {
+  const tempDir = mkdtempSync(join(tmpdir(), 'eventslide-guestroutes-'))
+  tempRoots.push(tempDir)
   const photos = new FakePhotoRepository()
   const missions = new FakeMissionRepository(photos)
   const challenges = new FakeChallengeRepository(photos)
@@ -212,6 +236,7 @@ const buildSubject = (options: SubjectOptions = {}): Subject => {
         '/api',
         guestRoutes({
           deps,
+          uploadTempDir: tempDir,
           ...(options.maxUploadBytesPerRequest === undefined
             ? {}
             : { maxUploadBytesPerRequest: options.maxUploadBytesPerRequest }),
@@ -364,6 +389,7 @@ const buildSubject = (options: SubjectOptions = {}): Subject => {
     missions,
     challenges,
     upload,
+    tempDir,
     hostHandlerReached,
     token: harness.issueGuestToken(WEDDING, GUEST),
     galaToken: harness.issueGuestToken(GALA, GUEST),
@@ -477,8 +503,8 @@ describe('POST /api/events/:eventSlug/photos', () => {
     expect(call?.eventId).toBe(WEDDING)
     expect(call?.author).toEqual({ kind: 'guest', guestId: GUEST })
     expect(call?.files).toHaveLength(1)
-    expect(Buffer.from(call?.files[0]?.bytes ?? []).toString()).toBe('first-bytes')
-    expect(call?.files[0]?.declaredName).toBe('first.jpg')
+    // The bytes are read through the file's reader while the use case runs (see `received`).
+    expect(subject.upload.received[0]).toEqual([{ text: 'first-bytes', declaredName: 'first.jpg' }])
     expect(call?.caption).toBe('Les confettis')
   })
 

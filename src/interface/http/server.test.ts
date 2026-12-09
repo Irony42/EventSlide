@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import http from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -717,6 +717,48 @@ describe('buildServer: which client a rate limit is counting', () => {
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()))
     }
+  })
+
+  describe('the photo route is built with the staging directory', () => {
+    it('stages the photographs of a request under config.clips.uploadTempDir, as a clip is', async () => {
+      // `buildServer` is the only place that can hand the photo route its directory, and a route
+      // built without it would have nowhere to put a byte. This reads the directory the use case
+      // sees mid-request, so a wiring that points anywhere else (or nowhere) is red here.
+      const staging = await mkdtemp(`${tmpdir()}/eventslide-server-staging-`)
+      let stagedWhenCalled: string[] = []
+      const subject = buildServerHarness({
+        config: {
+          clips: { maxBytes: 80_000_000, maxSeconds: 15, supported: true, uploadTempDir: staging },
+        },
+        usecases: {
+          uploadPhotos: async (input) => {
+            stagedWhenCalled = await readdir(staging)
+            for (const file of input.files) await file.read?.()
+            return ok({ outcomes: [], published: [] })
+          },
+        },
+      })
+      subject.events.seed(anEvent({ slug: 'mariage' }))
+      subject.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1' }))
+      const token = subject.issueGuestToken('event-1', 'guest-1')
+      try {
+        const agent = request.agent(subject.app)
+        const csrf = csrfTokenFrom((await agent.get(ANY_GET)).headers)
+
+        const response = await agent
+          .post('/api/events/mariage/photos')
+          .set('Cookie', `${GUEST_COOKIE}=${token}`)
+          .set(CSRF_HEADER, csrf)
+          .attach('photos', Buffer.from('one'), 'one.jpg')
+          .attach('photos', Buffer.from('two'), 'two.jpg')
+
+        expect(response.status).toBe(201)
+        expect(stagedWhenCalled).toHaveLength(2)
+        expect(await readdir(staging)).toEqual([])
+      } finally {
+        await rm(staging, { recursive: true, force: true })
+      }
+    })
   })
 
   describe('upload slots (review S2)', () => {
