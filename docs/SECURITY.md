@@ -1243,9 +1243,21 @@ bucket and the key, and sweeps the route table so that a sixth guest write with 
   `429 upload.busy`. Video clips have a bucket of their own (`MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS`
   and `..._PER_EVENT`: the photo figures when both are unset, and with only the total set a per-event
   figure that is the photo one, held below that total), because a clip takes minutes to arrive and
-  held a photograph's slot for all of it. What the two bound is the heap: a photograph being
-  decoded per photo slot, up to `MAX_CLIP_BYTES` per clip slot (the staged file is read once at the end
-  of the request), so at the defaults 4 x the ~200 MB for one photograph that `compose.yaml` already carries + 4 x 80 MB, an upper bound and not a measurement. **It is taken after `requireGuest`, and counted per
+  held a photograph's slot for all of it. The slots bound what **arrives** (a staged file on disk
+  each), no longer the photographs decoded at once: since 3.24 a process-wide gate,
+  `MAX_CONCURRENT_PHOTO_PROCESSING` (a whole number, 1 to 16, default 2), lets at most that many photographs be read and
+  rendered at a time, first come first served, **per file** (a request of twenty photographs takes its turn twenty
+  times, and requests interleave), and the web route and the Telegram worker share the one instance. A photograph that
+  waits for its turn holds its file on disk and nothing in the heap. What bounds the heap is therefore the gate times
+  one decode, plus up to `MAX_CLIP_BYTES` per clip slot (the staged file is read once at the end of the request): at the
+  defaults 2 x the ~200 MB for one photograph that `compose.yaml` already carries + 4 x 80 MB, an upper bound and not a
+  measurement. The default of 2 is a measurement (09/12/2026, the production box, 2 vCPU, 2 GB container, before the gate
+  existed): 58 photographs a minute with 2 uploads at once and 64 with 24, while each photograph in process takes one of
+  libuv's four pool threads, which file reads share, so a stored picture (and `GET /api/ready`) waited seconds from four
+  at once (p95 1.7 s with 4, 8.9 s with 24); 2 leaves two threads to file reads. More than 2 needs `UV_THREADPOOL_SIZE`
+  raised too and memory for that many decodes (unshrunk 48-megapixel photographs peaked at 1 215 MB with 2 at once).
+  The gate itself has not been measured on the box yet; the logo, the venue photo and the book are not behind it.
+  **The slot is taken after `requireGuest`, and counted per
   event (review S2):** it used to sit before authentication and be one counter for the whole
   box, so a request with no token, a free token from `/join`, or a handful of phones on a
   saturated Wi-Fi could answer `429` to every event of every client. Now a request with no
@@ -1907,6 +1919,7 @@ once with zod at startup, exported as a frozen typed object.
 | `MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT`      | no                                          | the one above minus 1, at least 1                                        | how many of those one event may hold; not above the global figure                                                                                                           |
 | `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS`           | no                                          | the photo figure                                                         | the same, for clips, in a bucket of their own                                                                                                                               |
 | `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT` | no                                          | the photo per-event figure, never the last slot when a clip total is set | how many of the clip slots one event may hold; not above the clip total                                                                                                     |
+| `MAX_CONCURRENT_PHOTO_PROCESSING`               | no                                          | `2`                                                                      | photographs read and rendered at once, process-wide, first come first served; the slots above bound only what arrives (1 to 16)                                             |
 | `UPLOAD_BODY_TIMEOUT_SECONDS`                   | no                                          | `600`                                                                    | time an upload body has to arrive in full, before `408 upload.timedOut` frees its slot                                                                                      |
 | `MAX_CLIP_BYTES`                                | no                                          | `80000000`                                                               | multer's per-clip limit; **separate on purpose** — see §4.1                                                                                                                 |
 | `MAX_CLIP_SECONDS`                              | no                                          | `15`                                                                     | the duration cap, applied at the probe and at the encoder                                                                                                                   |

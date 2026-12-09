@@ -220,11 +220,15 @@ services:
           #           knowable (multer bounds a file and a count but never the total, so
           #           without it one request could stage MAX_FILES_PER_UPLOAD x
           #           MAX_UPLOAD_BYTES — 20 x 25 MB = 500 MB).
-          #   ~200 MB sharp decoding one accepted photo into three variants. A bomb is
-          #           rejected from the header before it is decoded, but a legitimate
-          #           50-megapixel photo still needs the room. The bytes of the file being
-          #           decoded are in memory while this runs, and no other file of the
-          #           request is.
+          #   ~200 MB sharp decoding one accepted photo into three variants, **per
+          #           photograph in process**: since 3.24 at most
+          #           MAX_CONCURRENT_PHOTO_PROCESSING of them are (2 by default), whatever
+          #           the number of requests. A bomb is rejected from the header before it is
+          #           decoded, but a legitimate 50-megapixel photo still needs the room (and
+          #           more than this figure: see the measurements below). The bytes of the
+          #           file being decoded are in memory while this runs, and no other file of
+          #           the request is; a request waiting for its turn holds its file on the
+          #           disk and nothing in the heap.
           #   ~100 MB Node, SQLite and the rest of the process.
           #   ~150 MB one clip being transcoded. The queue runs at concurrency 1 for
           #           every event on the box, so this is charged once however many are
@@ -237,19 +241,36 @@ services:
           #           own slots since 3.24, so this adds to the photo figure instead of
           #           sharing its slots. An upper bound, not a measurement.
           #
-          # The first two lines are **per photo request** and the clip line **per clip
-          # request**. MAX_CONCURRENT_UPLOAD_REQUESTS and MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS
-          # (4 each by default; G3-06 / P4-10) decide how many of each that really means: a
-          # slot is held from admission until the response is sent, which spans the arrival
-          # of the body (on disk) and what comes after it. The worst case at the defaults,
-          # shown once:
+          # The first line is **per request** (a photograph's staged body) and the decode line
+          # **per photograph in process**, which since 3.24 is no longer the number of upload
+          # slots: MAX_CONCURRENT_PHOTO_PROCESSING (2 by default) is the one process-wide gate
+          # a photograph goes through, first come first served, for its read and its three
+          # renders. MAX_CONCURRENT_UPLOAD_REQUESTS and MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS
+          # (4 each by default; G3-06 / P4-10) bound what is **arriving**: a slot is held from
+          # admission until the response is sent, which spans the arrival of the body (on disk),
+          # the wait for the gate and what comes after it. The worst case at the defaults,
+          # shown once (a bound: memory is gate x one decode, no longer slots x one decode):
           #
-          #   4 photograph slots x ~200 MB (one photograph being decoded) =  800 MB
-          #   4 clip slots       x  80 MB  (one read of the staged file)   =  320 MB
-          #   the process (~100 MB) and one clip transcode (~150 MB)       =  250 MB
-          #                                                       about 1.4 GB
+          #   2 photographs in process x ~200 MB (one decode each)            =  400 MB
+          #   4 clip slots             x  80 MB  (one read of the staged file) =  320 MB
+          #   the process (~100 MB) and one clip transcode (~150 MB)           =  250 MB
+          #                                                       about 970 MB
           #
-          # under the 2 GB below. Photograph bodies and clip bodies are on disk while they
+          # under the 2 GB below.
+          #
+          # **Measured, 09/12/2026, on the production box (2 vCPU, this 2 GB limit), before the
+          # gate existed, with the number of concurrent uploads as the only concurrency** (peak
+          # anonymous memory; one photograph per request, as the web app sends them: 2560 px,
+          # about 0.9 MB): 289 MB with 1 upload at once, 323 MB with 2, 362 MB with 4, 394 MB
+          # with 8, 448 MB with 24. The same with unshrunk 48-megapixel photographs: 937 MB with
+          # 1, 1 215 MB with 2, 1 826 MB with 4, 1 879 MB with 8, which is why the gate defaults
+          # to 2 and why a larger value needs memory for that many such decodes. Throughput does
+          # not rise past two at once (58 photographs a minute with 2, 64 with 24): the processor
+          # is the limit, and every photograph in process takes one of libuv's four pool threads
+          # that file reads share, so a stored picture waited 1.7 s from four at once and 8.9 s
+          # from 24 (p95). The gate itself has not been measured on the box yet.
+          # More than 2 at once also needs UV_THREADPOOL_SIZE raised (2 leaves two of the four
+          # threads to file reads). Photograph bodies and clip bodies are on disk while they
           # arrive: what a slot costs on disk is up to 4 x 150 MB of photographs under
           # MEDIA_ROOT, and up to MAX_CLIP_BYTES per clip. These are upper bounds, not
           # measurements: the limit is left where it was, and **measure a real batch (RSS
@@ -264,9 +285,11 @@ services:
           # MAX_UPLOAD_BYTES does — the per-request bound is never below one file you
           # declared acceptable — so it raises what one request may stage on disk, and the
           # bytes of the largest file held in memory with it. Raising
-          # MAX_CONCURRENT_UPLOAD_REQUESTS and MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS multiply
-          # the per-request figures directly, so redo this arithmetic before raising either
-          # rather than after.
+          # MAX_CONCURRENT_UPLOAD_REQUESTS lengthens the queue and the staged bytes on disk
+          # (up to 150 MB a request) but, since 3.24, no longer the decodes in memory.
+          # Raising MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS multiplies the clip line directly, and
+          # raising MAX_CONCURRENT_PHOTO_PROCESSING the decode line (with UV_THREADPOOL_SIZE
+          # beyond 2), so redo this arithmetic before raising any of them rather than after.
           memory: 2g
 
 volumes:

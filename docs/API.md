@@ -999,14 +999,19 @@ evening. The numbers and the codes are in §7.
 
 **Uploads carry two more guards, neither a per-minute rate** (G3-06 / P4-10). A
 process-wide semaphore, `MAX_CONCURRENT_UPLOAD_REQUESTS` (default 4), bounds how many
-photo upload requests — and voice messages, which share that bucket — may be buffering at once, and `MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT` (default one
+photo upload requests — and voice messages, which share that bucket — may be in flight at once (the body arriving, then the wait for the
+photograph gate below, then the processing), and `MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT` (default one
 less than that, never below 1) bounds how many one event may hold, so that one event cannot
 take every slot from the others: past either, **429** `upload.busy` with a short
 `Retry-After`, because a slot frees the moment one of the requests ahead of it finishes,
 seconds away rather than the clip queue's "about a minute". **Clips have their own bucket**
 (`MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS` and `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT`; with both unset they are
 the two figures above, and with only the total set the per-event figure is the photo one, held below that total): a clip takes minutes to arrive, and a clip in flight never takes a photograph's slot
-nor the reverse. The refusal is the same `429 upload.busy`; the per-minute rate limits above stay shared. A slot is taken only by a request
+nor the reverse. The refusal is the same `429 upload.busy`; the per-minute rate limits above stay shared.
+**The slots bound what arrives, not what is processed**: since 3.24 a process-wide gate, `MAX_CONCURRENT_PHOTO_PROCESSING`
+(a whole number, 1 to 16, default 2), lets at most that many photographs be read and rendered at a time, first come first served and per file,
+the web route and the Telegram worker sharing it. A photograph that waits its turn makes its request answer later (the request keeps its slot
+while it waits; the web app waits up to 3 minutes for the answer once the last byte has left); the logo, the venue photo and the book are not behind it. A slot is taken only by a request
 that carries a valid guest token, after that token is checked and before the body is read.
 A slot is held while the body arrives, which must be complete within
 `UPLOAD_BODY_TIMEOUT_SECONDS` (default 600): past it the request is answered **408**
