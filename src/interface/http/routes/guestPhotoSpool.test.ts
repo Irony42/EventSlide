@@ -18,7 +18,6 @@ import type {
   UploadPhotos,
   UploadPhotosInput,
 } from '../../../application/usecases/photos/uploadPhotos'
-import { fsStagedUploadStore } from '../../../infrastructure/system/fsStagedUploadStore'
 import { DomainError } from '../../../domain/shared/errors'
 import { asPhotoId } from '../../../domain/shared/ids'
 import { err, ok } from '../../../domain/shared/result'
@@ -120,7 +119,7 @@ const build = (options: Options = {}): Subject => {
       if (options.tap !== undefined) app.use('/api', options.tap)
       const withStore: HttpDeps = {
         ...deps,
-        stagedUploads: options.store?.(fsStagedUploadStore) ?? fsStagedUploadStore,
+        stagedUploads: options.store?.(deps.stagedUploads) ?? deps.stagedUploads,
       }
       app.use(
         '/api',
