@@ -55,6 +55,7 @@ import { SqliteInvitationAcceptance } from '../infrastructure/db/sqliteInvitatio
 import { SqliteSignupRepository } from '../infrastructure/db/sqliteSignupRepository'
 import { SqliteAuditLog } from '../infrastructure/db/sqliteAuditLog'
 import { createFsMediaStore } from '../infrastructure/media/fsMediaStore'
+import { createFifoPhotoProcessingGate } from '../infrastructure/media/fifoPhotoProcessingGate'
 import { createSharpImageProcessor } from '../infrastructure/media/sharpImageProcessor'
 import { probeFfmpegCapability } from '../infrastructure/media/ffmpegBinaries'
 import {
@@ -102,6 +103,8 @@ import { createPinoLogger } from '../infrastructure/logging/pinoLogger'
 import { nullMailer } from '../infrastructure/mail/nullMailer'
 import { createSmtpMailer } from '../infrastructure/mail/smtpMailer'
 import type { Clock } from '../application/ports/clock'
+import type { ImageProcessor } from '../application/ports/imageProcessor'
+import type { PhotoProcessingGate } from '../application/ports/photoProcessingGate'
 import { systemClock } from '../infrastructure/time/systemClock'
 import { fsStagedUploadStore } from '../infrastructure/system/fsStagedUploadStore'
 import { statfsDiskSpaceChecker } from '../infrastructure/system/statfsDiskSpaceChecker'
@@ -337,6 +340,16 @@ export interface ContainerOptions {
    * a session that expires in the test's imagined year would never be one.
    */
   readonly clock?: Clock
+  /**
+   * A look at the two ends of the photograph pipeline, handed the real adapter and returning what the
+   * use cases are given instead (a decorator: it must delegate). A container test of the processing
+   * gate holds the image processor open to count how many photographs are in it at once, and reads
+   * the real gate's `waiting()` to know when the others are parked behind it.
+   */
+  readonly decorate?: {
+    readonly imageProcessor?: (real: ImageProcessor) => ImageProcessor
+    readonly photoProcessingGate?: (real: PhotoProcessingGate) => PhotoProcessingGate
+  }
 }
 
 export const createContainer = async (
@@ -561,6 +574,11 @@ export const createContainer = async (
 
   // Built with the adapters: the remote control page reads how many walls it holds open (spec 40, 2.8).
   const streamHub = createStreamHub()
+  const decorateImageProcessor =
+    options.decorate?.imageProcessor ?? ((real: ImageProcessor) => real)
+  const decorateGate =
+    options.decorate?.photoProcessingGate ?? ((real: PhotoProcessingGate) => real)
+
   const adapters: Adapters = {
     clock: options.clock ?? systemClock,
     /**
@@ -608,7 +626,14 @@ export const createContainer = async (
     users: new SqliteUserRepository(db),
     memberships: new SqliteMembershipRepository(db),
     media: createFsMediaStore({ root: mediaRoot }),
-    imageProcessor: createSharpImageProcessor({ maxPixels: config.uploads.maxPixels }),
+    imageProcessor: decorateImageProcessor(
+      createSharpImageProcessor({ maxPixels: config.uploads.maxPixels }),
+    ),
+    // One gate for the whole process, so the HTTP route and the Telegram drain, which reach
+    // `uploadPhotos` through the same bag, never add up to more than the setting says.
+    photoProcessingGate: decorateGate(
+      createFifoPhotoProcessingGate({ limit: config.uploads.maxConcurrentPhotoProcessing }),
+    ),
     videoTranscoder,
     audioTranscoder,
     contentHasher: sha256ContentHasher,

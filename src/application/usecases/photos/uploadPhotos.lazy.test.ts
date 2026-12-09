@@ -10,6 +10,7 @@ import { FakeClock } from '../../testing/fakeClock'
 import { FakeContentHasher } from '../../testing/fakeContentHasher'
 import { FakeEventRepository } from '../../testing/fakeEventRepository'
 import { FakeImageProcessor, tagBytes } from '../../testing/fakeImageProcessor'
+import { aPassThroughGate } from '../../testing/fakePhotoProcessingGate'
 import { FakeMissionRepository } from '../../testing/fakeMissionRepository'
 import { FakePhotoRepository } from '../../testing/fakePhotoRepository'
 import { InMemoryMediaStore } from '../../testing/inMemoryMediaStore'
@@ -54,6 +55,7 @@ describe('uploadPhotos: files read lazily', () => {
       challenges: new FakeChallengeRepository(photos),
       media,
       imageProcessor: images,
+      photoGate: aPassThroughGate(),
       hasher: new FakeContentHasher(),
       bus,
       clock: new FakeClock(),

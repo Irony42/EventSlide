@@ -21,6 +21,7 @@ import { FakeChallengeRepository } from '../../../application/testing/fakeChalle
 import { FakeClientRepository } from '../../../application/testing/fakeClientRepository'
 import { FakeContentHasher } from '../../../application/testing/fakeContentHasher'
 import { FakeImageProcessor } from '../../../application/testing/fakeImageProcessor'
+import { aPassThroughGate } from '../../../application/testing/fakePhotoProcessingGate'
 import { FakeMissionRepository } from '../../../application/testing/fakeMissionRepository'
 import { FakePhotoRepository } from '../../../application/testing/fakePhotoRepository'
 import { InMemoryMediaStore } from '../../../application/testing/inMemoryMediaStore'
@@ -134,6 +135,7 @@ const realUseCase = (deps: HttpDeps, photos: FakePhotoRepository, media: InMemor
     challenges: new FakeChallengeRepository(photos),
     media,
     imageProcessor: new FakeImageProcessor(),
+    photoGate: aPassThroughGate(),
     hasher: new FakeContentHasher(),
     bus: deps.bus,
     clock: deps.clock,
