@@ -139,6 +139,10 @@ export const THEME_AMBIANCES = [
   'bivouac',
   'cabaret',
   'noces',
+  'veillee',
+  'flocons',
+  'minuit',
+  'champagne',
   'custom',
 ] as const
 export type ThemeAmbiance = (typeof THEME_AMBIANCES)[number]
@@ -156,6 +160,10 @@ export const THEME_FACES = [
   'bivouac',
   'cabaret',
   'noces',
+  'veillee',
+  'flocons',
+  'minuit',
+  'champagne',
 ] as const satisfies readonly ThemeAmbiance[]
 export type ThemeFaces = (typeof THEME_FACES)[number]
 

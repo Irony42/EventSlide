@@ -98,7 +98,8 @@ const pagesOf = async (page: Page): Promise<number> => {
 
 /**
  * The product's own look, then every ambiance that draws strips along the page and keeps room for
- * them. Cabaret, which keeps the most room, comes last: the test goes on under it.
+ * them. Veillée and Minuit, which keep the most room at the top, come last: the test goes on under
+ * the last one.
  */
 const AMBIANCES = [
   'eventslide',
@@ -108,6 +109,10 @@ const AMBIANCES = [
   'bivouac',
   'noces',
   'cabaret',
+  'flocons',
+  'champagne',
+  'veillee',
+  'minuit',
 ] as const
 
 test('the poster prints on one sheet and nothing after it, whatever the ambiance of the evening', async ({

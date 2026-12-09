@@ -9,13 +9,17 @@ export const defaultBookStyle = (ambiance: ThemeAmbiance): AlbumBookStyle => {
   switch (ambiance) {
     case 'riviera':
     case 'cabaret':
+    case 'minuit':
       return 'magazine'
     case 'guinguette':
     case 'bivouac':
+    case 'veillee':
       return 'souvenir'
     case 'eventslide':
     case 'champs':
     case 'noces':
+    case 'flocons':
+    case 'champagne':
     case 'custom':
       return 'classique'
   }
