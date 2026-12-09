@@ -1,8 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CallLog } from '../application/testing/callLog'
-import { silentLogger } from '../application/testing/capturingLogger'
+import { CapturingLogger, silentLogger } from '../application/testing/capturingLogger'
+import type { Logger } from '../application/ports/logger'
 import type { Container } from './container'
-import { createShutdownHandler, type ShutdownServer } from './shutdown'
+import {
+  createProcessFaultHandlers,
+  createShutdownHandler,
+  installShutdown,
+  type ShutdownServer,
+} from './shutdown'
 
 /**
  * `src/main` is excluded from the coverage gates — it is wiring, and `index.ts` itself
@@ -156,5 +162,245 @@ describe('createShutdownHandler: ordering (P4-06)', () => {
     await waitForExit()
 
     expect(exitCodes).toEqual([0])
+  })
+})
+
+/**
+ * What the process does with a fault nobody caught (review finding S4).
+ *
+ * An unhandled rejection used to exit the process, which cut every live wall and lost the
+ * uploads in flight over a rejected promise nobody awaited. It is now logged at error level
+ * (the box's alert script counts `"level":"error"` lines) and the process keeps running. An
+ * uncaught exception is a different animal: a bug in an unknown state, still logged and exited.
+ */
+const brokenLogger = (): Logger => {
+  const broken: Logger = {
+    debug: () => undefined,
+    info: () => undefined,
+    warn: () => undefined,
+    error: () => {
+      throw new Error('stdout is gone')
+    },
+    child: () => broken,
+  }
+  return broken
+}
+
+describe('createProcessFaultHandlers', () => {
+  const build = (logger: Logger = new CapturingLogger()) => {
+    const exitCodes: number[] = []
+    const stderr: string[] = []
+    const handlers = createProcessFaultHandlers({
+      logger,
+      exit: (code) => {
+        exitCodes.push(code)
+      },
+      fallback: (line) => {
+        stderr.push(line)
+      },
+    })
+    return { handlers, exitCodes, stderr }
+  }
+
+  it('logs an unhandled rejection at error level, with its stack, and does not exit', () => {
+    const logger = new CapturingLogger()
+    const { handlers, exitCodes } = build(logger)
+    const reason = new Error('smtp went away')
+
+    handlers.unhandledRejection(reason)
+
+    expect(exitCodes).toEqual([])
+    expect(logger.lines).toHaveLength(1)
+    expect(logger.lines[0]).toMatchObject({
+      level: 'error',
+      message: 'unhandled rejection',
+      context: { error: 'smtp went away', stack: reason.stack, count: 1 },
+    })
+  })
+
+  it('counts the rejections it has seen, in the line it logs', () => {
+    const logger = new CapturingLogger()
+    const { handlers } = build(logger)
+
+    handlers.unhandledRejection(new Error('a'))
+    handlers.unhandledRejection(new Error('b'))
+    handlers.unhandledRejection(new Error('c'))
+
+    expect(logger.lines.map((line) => line.context?.['count'])).toEqual([1, 2, 3])
+    expect(handlers.rejections).toBe(3)
+  })
+
+  it('keeps one count per set of handlers: none is shared across tests', () => {
+    const first = build()
+    const second = build()
+
+    first.handlers.unhandledRejection('x')
+
+    expect(second.handlers.rejections).toBe(0)
+    expect(first.handlers.rejections).toBe(1)
+  })
+
+  it.each([
+    ['a string', 'plain text', 'plain text'],
+    ['undefined', undefined, 'undefined'],
+    ['null', null, 'null'],
+    ['a number', 42, '42'],
+    ['a plain object', { code: 'E_BAD' }, '[object Object]'],
+  ])('logs %s as a reason without throwing and without a stack', (_label, reason, text) => {
+    const logger = new CapturingLogger()
+    const { handlers, exitCodes } = build(logger)
+
+    expect(() => handlers.unhandledRejection(reason)).not.toThrow()
+
+    expect(exitCodes).toEqual([])
+    expect(logger.lines[0]?.context).toEqual({ error: text, stack: undefined, count: 1 })
+  })
+
+  it('logs a reason whose own toString throws, rather than throwing from the handler', () => {
+    const logger = new CapturingLogger()
+    const { handlers } = build(logger)
+    const hostile = {
+      toString: (): string => {
+        throw new Error('no string for you')
+      },
+    }
+
+    expect(() => handlers.unhandledRejection(hostile)).not.toThrow()
+
+    expect(logger.lines).toHaveLength(1)
+    expect(logger.lines[0]?.level).toBe('error')
+  })
+
+  it('logs an Error whose message getter throws, rather than throwing from the handler', () => {
+    const logger = new CapturingLogger()
+    const { handlers } = build(logger)
+    const hostile = new Error('x')
+    Object.defineProperty(hostile, 'message', {
+      get: (): string => {
+        throw new Error('no message for you')
+      },
+    })
+
+    expect(() => handlers.unhandledRejection(hostile)).not.toThrow()
+
+    expect(logger.lines[0]?.context).toMatchObject({ error: '[unprintable value]', count: 1 })
+  })
+
+  it('never throws when the logger does, so a failing log cannot become an uncaught exception loop', () => {
+    const { handlers, exitCodes, stderr } = build(brokenLogger())
+
+    expect(() => handlers.unhandledRejection(new Error('late'))).not.toThrow()
+
+    expect(exitCodes).toEqual([])
+    // The line is not lost: it goes to the fallback.
+    expect(stderr.join('\n')).toContain('unhandled rejection')
+    expect(stderr.join('\n')).toContain('late')
+  })
+
+  it('never throws when the logger and the fallback both do', () => {
+    const handlers = createProcessFaultHandlers({
+      logger: brokenLogger(),
+      exit: () => undefined,
+      fallback: () => {
+        throw new Error('stderr is gone')
+      },
+    })
+
+    expect(() => handlers.unhandledRejection(new Error('x'))).not.toThrow()
+    expect(() => handlers.uncaughtException(new Error('y'))).not.toThrow()
+  })
+
+  it('still logs an uncaught exception, with its stack, and exits 1', () => {
+    const logger = new CapturingLogger()
+    const { handlers, exitCodes } = build(logger)
+    const error = new Error('a real bug')
+
+    handlers.uncaughtException(error)
+
+    expect(exitCodes).toEqual([1])
+    expect(logger.lines).toEqual([
+      {
+        level: 'error',
+        message: 'uncaught exception',
+        context: { error: 'a real bug', stack: error.stack },
+      },
+    ])
+  })
+
+  it('exits 1 on an uncaught exception even when the logger throws', () => {
+    const { handlers, exitCodes } = build(brokenLogger())
+
+    expect(() => handlers.uncaughtException(new Error('bug'))).not.toThrow()
+
+    expect(exitCodes).toEqual([1])
+  })
+
+  it('treats an uncaught exception that is not an Error as a bug too, and exits 1', () => {
+    const logger = new CapturingLogger()
+    const { handlers, exitCodes } = build(logger)
+
+    handlers.uncaughtException('thrown a string')
+
+    expect(exitCodes).toEqual([1])
+    expect(logger.lines[0]?.context).toMatchObject({ error: 'thrown a string' })
+  })
+})
+
+describe('installShutdown: the process-level handlers', () => {
+  type Listener = (...args: never[]) => void
+  const EVENTS = ['SIGTERM', 'SIGINT', 'uncaughtException', 'unhandledRejection'] as const
+  const before = new Map<string, Listener[]>()
+
+  afterEach(() => {
+    // Take away what installShutdown added, leaving the runner's own listeners alone.
+    for (const name of EVENTS) {
+      const kept = before.get(name) ?? []
+      for (const listener of process.listeners(name) as Listener[]) {
+        if (!kept.includes(listener)) process.removeListener(name, listener)
+      }
+    }
+    before.clear()
+    vi.restoreAllMocks()
+  })
+
+  const install = (logger: Logger) => {
+    for (const name of EVENTS) before.set(name, process.listeners(name) as Listener[])
+    const container = {
+      logger,
+      readiness: { markShuttingDown: (): void => undefined },
+      dispose: async (): Promise<void> => undefined,
+      streamHub: { drain: (): void => undefined },
+    } as unknown as Container
+    installShutdown({ close: () => undefined }, container)
+    return (name: (typeof EVENTS)[number]): Listener[] =>
+      (process.listeners(name) as Listener[]).filter(
+        (listener) => !(before.get(name) ?? []).includes(listener),
+      )
+  }
+
+  it('keeps the process alive on an unhandled rejection, after logging it', () => {
+    const exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never)
+    const logger = new CapturingLogger()
+    const added = install(logger)
+    const listeners = added('unhandledRejection')
+    expect(listeners).toHaveLength(1)
+
+    ;(listeners[0] as unknown as (reason: unknown) => void)(new Error('nobody awaited me'))
+
+    expect(exit).not.toHaveBeenCalled()
+    expect(logger.messages('error')).toEqual(['unhandled rejection'])
+  })
+
+  it('still exits 1 on an uncaught exception', () => {
+    const exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never)
+    const logger = new CapturingLogger()
+    const added = install(logger)
+    const listeners = added('uncaughtException')
+    expect(listeners).toHaveLength(1)
+
+    ;(listeners[0] as unknown as (error: Error) => void)(new Error('bug'))
+
+    expect(exit).toHaveBeenCalledExactlyOnceWith(1)
+    expect(logger.messages('error')).toEqual(['uncaught exception'])
   })
 })

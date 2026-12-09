@@ -157,7 +157,7 @@ describe('createReservationReaper', () => {
     expect(lines.every((line) => line.level === 'debug')).toBe(true)
   })
 
-  it('never rejects, because a timer callback that does is fatal', async () => {
+  it('never rejects, because a timer callback that does is an unhandled rejection', async () => {
     const { reaper, lines } = build(async () => {
       throw new Error('database is locked')
     })

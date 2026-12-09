@@ -184,9 +184,9 @@ describe('clipWorker', () => {
     })
 
     it('survives a pass that rejects, rather than taking the process down', async () => {
-      // An unhandled rejection from a timer callback is fatal in `index.ts`, and losing
-      // the server because one clip could not be read would be far worse than a skipped
-      // drain.
+      // A timer callback that rejected would be an unhandled rejection (logged and counted by
+      // `shutdown.ts`, no longer fatal), a vaguer line than the pass's own error: the pass catches
+      // and reports it itself, and one clip that could not be read costs a skipped drain.
       const { worker, lines } = build({
         transcodeNext: async () => {
           throw new Error('database is locked')

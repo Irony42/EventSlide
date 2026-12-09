@@ -60,7 +60,7 @@ export const createScheduleSweeper = ({
    * which is something an operator can fix and should be told about, hence a warning.
    *
    * The guard, the catch (an `apply` that threw synchronously must not leave the timer's
-   * `void runOnce()` as an unhandled rejection, which `index.ts` treats as fatal) and the
+   * `void runOnce()` as an unhandled rejection, which `shutdown.ts` logs as an anonymous error) and the
    * duration are `createGuardedJob`'s.
    */
   const job = createGuardedJob({

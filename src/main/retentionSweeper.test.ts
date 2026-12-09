@@ -354,9 +354,9 @@ describe('createRetentionSweeper', () => {
   })
 
   describe('a sweep that throws', () => {
-    it('never rejects, because an unhandled rejection from a timer kills the server', async () => {
-      // index.ts exits the process on an unhandledRejection. A purge that cannot read
-      // the database must cost one sweep, not the party's photo wall.
+    it('never rejects, because an unhandled rejection from a timer is only an anonymous error line', async () => {
+      // shutdown.ts logs an unhandledRejection and keeps running. A purge that cannot read
+      // the database must cost one sweep and say so by name.
       const { sweeper } = build({
         purge: () => Promise.reject(new Error('SQLITE_BUSY')),
       })

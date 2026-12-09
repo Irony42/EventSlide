@@ -11,9 +11,9 @@ import type { Logger } from '../application/ports/logger'
  * that is all a job passes in.
  *
  * **It never rejects**, even when `run` throws synchronously rather than returning a
- * rejected promise: a timer callback that rejected would be an unhandled rejection, which is
- * fatal in `index.ts`, and losing the server because one pass could not read the database is
- * far worse than one skipped pass. So `run` is called inside the `try`, and the guard is
+ * rejected promise: a timer callback that rejected would be an unhandled rejection, which
+ * `shutdown.ts` logs as an anonymous error (it no longer exits), where the pass's own named
+ * failure line says what could not be read and by which job. So `run` is called inside the `try`, and the guard is
  * raised before anything that can throw or await, which is what makes a second tick see it.
  */
 

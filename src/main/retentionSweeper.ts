@@ -411,7 +411,7 @@ export const makeRetentionFollowUp = ({
   /**
    * The audit log's half of a sweep. Never throws: it runs after the purge inside the
    * guard, in a `finally`, where a throw would replace the purge's own outcome, and from a
-   * timer callback an unhandled rejection is fatal in `index.ts`.
+   * timer callback an unhandled rejection is an anonymous error line in `shutdown.ts`.
    */
   const pruneAudit = async (): Promise<void> => {
     try {
