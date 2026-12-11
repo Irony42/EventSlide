@@ -427,6 +427,36 @@ d'or, Bivouac, Cabaret, Noces, Billet doux and Sortilège. The unthemed default 
   `data-fx-garland="hidden"` and the static look is dropped (the Veillée's painted ground is anchored to its
   foot so its rows of bokeh leave); when fx is `off` (frozen wall) the attribute is gone and the static look
   returns, so the wall is never bare. The body ornaments stay off the wall in every case.
-- **Not in scope.** Guest phones keep the decor of the festive four only (`GUEST_FX_AMBIANCES`, `hasGuestFx`),
-  and the nine have no midnight-style moment. Frame-level effects of the mock-ups that need the photo frame
-  (halo, sheen, name shine variants, arrival swells) are not drawn by the layer.
+- **Not in scope.** Frame-level effects of the mock-ups that need the photo frame (halo, sheen, name shine
+  variants, arrival swells) are not drawn by the layer. Two exceptions are painted by CSS on the wall root,
+  never animated: the Noces carton and thin gold corners (`AmbianceFrames.module.css`, drawn only while the
+  ambient layer is mounted), and the static strips of Sortilège and Billet doux, adopted as SVG nodes.
+
+## Amendment of 11/12/2026 (late evening): phones and moments
+
+**Decision (maintainer, 11/12/2026):** the nine ambiances also decorate the guest's phone, and every ambiance
+that has a « moment » plays it, with one setting per event to switch it off.
+
+- **Phone decor for the nine.** `GuestFx` draws the festive four with the shared `FxLayer` and the nine with
+  `web/src/lib/particles/guest/` (same `AmbianceFx` contract, same pool, sprites and tokens, `unit` 1 on a
+  390 x 844 stage). Ambient caps are about a third of the wall's, a send burst is at most half the wall's. The
+  layer sits behind the content, `half` halves the caps and drops the big glows, `static` and reduced motion
+  leave a still decor with no timer, `off` and a custom look draw nothing, a hidden tab pauses it, and the
+  burst plays only when a photograph has been sent (never on the welcome). Nothing is downloaded beyond the
+  bundled code. `GUEST_FX_AMBIANCES` / `hasGuestFx` still name the festive four; `hasGuestWahou` names the nine.
+- **Moments.** The catalogue lives in `src/domain/slideshow/wallMoment.ts` and is mirrored in
+  `web/src/lib/wallMoments.ts` (a test pins both to the same table). Date-driven moments play by themselves
+  at the wall machine's local midnight: New Year (Minuit, Champagne), Christmas (Veillée, Flocons), Halloween
+  (Sortilège, midnight ending 31/10) and Saint-Valentin (Billet doux, midnight ending 14/02). Host moments are
+  launched from the wall remote and held by the server (ADR 0023): « Tournée générale » (Guinguette), « Santé ! »
+  (Riviera), « Vive les mariés » (Noces), « Lever de rideau » (Cabaret), « Le feu s'avive » (Bivouac). EventSlide
+  and Champs d'or have none.
+- **The setting.** `wall.momentEnabled` in the event's wall settings, default on, shown on the Appearance
+  page right under the ambiance and in the wall panel, only for an ambiance with a moment; its sentence says
+  what happens, when and for how long, and a link opens the wall with `?moment=essai`. Off: the wall never
+  plays the moment on its own, the remote shows no button and the server refuses a launch
+  (`wallRemote.momentDisabled`); `?moment=essai` still rehearses it.
+- **Drawing.** Script moments (`features/wall/moments/`) use the pool and the `--z-wall-moment` rung; reduced
+  motion shows the words without movement; a frozen wall plays nothing; a paused wall plays only a host moment.
+- **Not built.** A sunset-hour trigger for Riviera (the host's button only), and a « cut short » button on the
+  remote (the server route exists).

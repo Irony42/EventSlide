@@ -71,6 +71,16 @@ order, or reconnects after a Wi-Fi drop. Held in a browser, it would be held by 
 - The idle state is the absence of a row, so the migration touches no existing event.
 - The domain stays pure: `wallRemote.ts` takes the instant as a number and returns a new state.
 
+## Amendment of 11/12/2026: the host moment
+
+The state gains a third part next to the featured photograph and the pause: `moment`, `{ kind, startedAt, until }`,
+launched by `PUT /wall-remote/moment` and cut by `DELETE` (ADR 0010, same evening). It follows the same rules as the
+featured photograph: ISO instants on the server clock, null once `until` has passed, an idempotent launch while it
+plays, the `wall.remoteChanged` signal on every change, and an erase (with an announcement) when the event leaves
+live. The kind comes from the event's ambiance, never from the request. The remote's reading carries
+`momentOffer` (null when the event's `wall.momentEnabled` is off or the ambiance has no host moment), and a
+disabled setting also hides a playing moment from the public wall read. Migration 050 adds the three columns.
+
 ## Alternatives considered
 
 - **State in each browser (`localStorage`, `BroadcastChannel`).** Works for one screen, and for none of the others.
