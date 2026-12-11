@@ -1362,6 +1362,22 @@ applies **no migration** (the last is still 049) and adds no setting. Take the s
 
 ## Upgrading to 3.24
 
+3.24.0 is a minor release: it breaks nothing the policy above promises to keep, so there is no `BREAKING` section. It
+applies **no migration** (the last is still 049) and adds three optional settings, each with a default that needs no
+change: `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS`, `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT` and
+`MAX_CONCURRENT_PHOTO_PROCESSING`. Take the steps of [Upgrading with Docker](#upgrading-with-docker), or
+[without](#without-docker), with `vX.Y.Z` as `v3.24.0`; the image is `ghcr.io/irony42/eventslide:3.24.0`.
+
+### Photograph uploads are staged on disk
+
+- A photograph used to be held in memory from its first byte to the answer. It now streams to a file under
+  `MEDIA_ROOT/.uploads` while its request arrives (where clips and voice messages already went) and is read back one
+  file at a time when its turn comes. A request removes what it staged on every way it can end while the process lives;
+  the directory is emptied at boot.
+- **Nothing to set.** What it costs is disk under `MEDIA_ROOT`: up to 150 MB per request in flight.
+  `MIN_FREE_DISK_BYTES` is checked once, when a request is admitted, and does not reserve room for those already
+  admitted. The logo and the venue photograph are unchanged.
+
 ### Clips no longer wait behind photographs
 
 - A phone clip takes two to five minutes to arrive on venue Wi-Fi and held an upload slot for all of it, so one
@@ -1408,3 +1424,8 @@ applies **no migration** (the last is still 049) and adds no setting. Take the s
   absent is 2. Why 2: it leaves two of the four threads to file reads. A larger value needs `UV_THREADPOOL_SIZE` raised
   too and memory for that many decodes (the ~200 MB each of `compose.yaml` is a bound, and 48-megapixel photographs
   measured above it); 1 is the safest on a box with little memory. Every other default is unchanged.
+- **Raising the upload slots is now safe for the wall and for memory**, and optional. Measured on the hosted box on
+  11/12/2026 with `MAX_CONCURRENT_UPLOAD_REQUESTS=12` and `..._PER_EVENT=10`: ten uploads at once on one event, no
+  refusal, a stored picture read in 100 ms (95th percentile); sixteen at once, ten in flight and the others answered
+  `429 upload.busy` until a slot frees. More slots do not process more photographs a minute (the processor is the
+  limit): they turn refusals into waiting, about 10 s per photograph with ten at once on that box.
