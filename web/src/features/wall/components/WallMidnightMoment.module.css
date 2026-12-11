@@ -1,0 +1,79 @@
+/**
+ * The midnight moment: a veil over the photographs, the countdown or the greeting in the ambiance's
+ * display face, and a layer the finale draws on. Above the guestbook card, the challenge and the
+ * featured photograph, under an announcement card and the owner's controls (`--z-wall-moment`).
+ * Static: every motion is drawn from `WallMidnightMoment.tsx` with the Web Animations API, and
+ * nothing here animates.
+ */
+.moment {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-wall-moment);
+  display: grid;
+  place-items: center;
+  padding: var(--wall-safe);
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.veil {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklch, var(--surface-base) 82%, transparent);
+}
+
+/* A colour, not `--wall-ground` (a background shorthand that `color-mix` cannot read). */
+/* Champagne keeps a light veil: the wall's ground stays an ivory the finale's gold reads on. */
+.moment[data-moment-ambiance='champagne'] .veil {
+  background: color-mix(in oklch, var(--fx-ivory) 62%, transparent);
+}
+
+.fx {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.body {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  font-family: var(--font-carton);
+  font-size: var(--text-xl);
+  font-weight: var(--font-carton-weight);
+}
+
+.digit {
+  margin: 0;
+  font-size: calc(var(--wall-announcement-size) * 2.4);
+  line-height: 1;
+}
+
+.caption {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.clock {
+  margin: 0;
+  font-size: calc(var(--wall-announcement-size) * 1.2);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.greeting {
+  margin: 0;
+  font-size: calc(var(--wall-announcement-size) * 1.5);
+  line-height: var(--leading-tight);
+  text-wrap: balance;
+}
+
+.year {
+  margin: 0;
+  font-size: calc(var(--wall-announcement-size) * 2);
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+}

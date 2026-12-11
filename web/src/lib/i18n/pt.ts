@@ -728,6 +728,18 @@ export const pt: UiText = {
     arrivalMixed: (count: number) => `${t.number(count)} novas lembranças`,
 
     announcementSay: (text: string) => `Aviso: ${text}.`,
+
+    /* The midnight moment (31/12 and 24/12): the greetings, the clock's caption and the line a screen reader gets. */
+
+    momentNewYear: 'Feliz ano novo',
+
+    momentChristmas: 'Feliz Natal',
+
+    momentClock: 'A meia-noite aproxima-se',
+
+    momentNewYearSay: (year: number) => `Meia-noite: feliz ano novo ${year}.`,
+
+    momentChristmasSay: 'Meia-noite: feliz Natal.',
     announcementIn: (time: string) => `em ${time}`,
     announcementImminent: (time: string) => `daqui a pouco · ${time}`,
     announcementMinutesLeft: (minutes: number) => `faltam ${minutes} min`,

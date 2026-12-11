@@ -1087,6 +1087,12 @@ export const fr = {
 
     /* ---- Spec 21: scheduled announcements on the wall. The text inside is the host's, never translated. ---- */
     announcementSay: (text: string) => `Annonce\u00a0: ${text}.`,
+    /* The midnight moment (31/12 and 24/12): the greetings, the clock's caption and the line a screen reader gets. */
+    momentNewYear: 'Bonne année',
+    momentChristmas: 'Joyeux Noël',
+    momentClock: 'Minuit approche',
+    momentNewYearSay: (year: number) => `Minuit\u00a0: bonne année ${year}\u00a0!`,
+    momentChristmasSay: 'Minuit\u00a0: joyeux Noël\u00a0!',
     announcementIn: (time: string) => `dans ${time}`,
     announcementImminent: (time: string) => `dans un instant · ${time}`,
     /* A discreet announcement's pill (spec 21): rounded up to the minute, two minutes and over; the last minute has its own words. */

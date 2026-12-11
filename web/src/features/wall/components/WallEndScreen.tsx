@@ -4,7 +4,9 @@ import { Eyebrow } from '../../../design-system/components/Eyebrow'
 import { Ornament } from '../../../design-system/components/Ornament'
 import { Medallion } from '../../../design-system/components/Medallion'
 import { WallRevealWait, type WallRevealWaitProps } from './WallRevealWait'
+import { cx } from '../../../design-system/classNames'
 import styles from './WallEndScreen.module.css'
+import shine from './GoldShine.module.css'
 
 export interface WallEndScreenProps {
   readonly eventName: string
@@ -33,7 +35,7 @@ export function WallEndScreen({ eventName, startsAt = null, reveal = null }: Wal
       <div className={styles['carton']} data-testid="wall-empty-copy">
         <Medallion icon="heart" label={text.carton.sealClosed} />
         <Eyebrow size="xl">{text.carton.eyebrowThanks}</Eyebrow>
-        <h1 className={styles['name']}>{eventName}</h1>
+        <h1 className={cx(styles['name'], shine['shine'])}>{eventName}</h1>
         <Ornament />
         {day === null ? null : (
           <p className={styles['date']} data-testid="wall-empty-date">

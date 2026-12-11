@@ -23,7 +23,7 @@
   /* Below the challenge banner while there is one (spec 10); nothing otherwise. */
   padding-block-start: calc(var(--wall-safe) + var(--wall-chrome-block-start));
   /* ADR 0010: the ambiance's ground, which is the base colour unless it photographs one. */
-  background: var(--wall-ground);
+  background: var(--wall-layer-ground, var(--wall-ground));
   /* Six cells of about 5:4 on a 16:9 screen. The 4x3 grid this replaced had three 2x1 areas of
      2.7:1 (and a 2x2 hero), and a photograph cropped to 2.7:1 keeps a quarter to a half of its
      area: the flat cells showed almost nothing of a portrait. */
@@ -135,7 +135,7 @@
   /* Below the challenge banner while there is one (spec 10); nothing otherwise. */
   padding-block-start: calc(var(--wall-safe) + var(--wall-chrome-block-start));
   /* ADR 0010: the ambiance's ground, which is the base colour unless it photographs one. */
-  background: var(--wall-ground);
+  background: var(--wall-layer-ground, var(--wall-ground));
   /* A print is as tall as its photo plus its caption, and a guest who writes two long
      lines makes it taller. The stage clips rather than letting a mat run off the screen,
      which on a projector means off the wall and into the room. */
@@ -226,7 +226,7 @@
   /* Below the challenge banner while there is one (spec 10); nothing otherwise. */
   padding-block-start: calc(var(--wall-safe) + var(--wall-chrome-block-start));
   /* ADR 0010: the ambiance's ground, which is the base colour unless it photographs one. */
-  background: var(--wall-ground);
+  background: var(--wall-layer-ground, var(--wall-ground));
 }
 
 .track {
@@ -342,7 +342,7 @@
   /* Below the challenge banner while there is one (spec 10); nothing otherwise. */
   padding-block-start: calc(var(--wall-safe) + var(--wall-chrome-block-start));
   /* ADR 0010: the ambiance's ground, which is the base colour unless it photographs one. */
-  background: var(--wall-ground);
+  background: var(--wall-layer-ground, var(--wall-ground));
 }
 
 .cell {
@@ -388,7 +388,7 @@
   /* Below the challenge banner while there is one (spec 10); nothing otherwise. */
   padding-block-start: calc(var(--wall-safe) + var(--wall-chrome-block-start));
   /* ADR 0010: the ambiance's ground, which is the base colour unless it photographs one. */
-  background: var(--wall-ground);
+  background: var(--wall-layer-ground, var(--wall-ground));
   overflow: hidden;
 }
 
@@ -525,7 +525,7 @@
   /* Below the challenge banner while there is one (spec 10); nothing otherwise. */
   padding-block-start: calc(var(--wall-safe) + var(--wall-chrome-block-start));
   /* ADR 0010: the ambiance's ground, which is the base colour unless it photographs one. */
-  background: var(--wall-ground);
+  background: var(--wall-layer-ground, var(--wall-ground));
 }
 
 .pane {

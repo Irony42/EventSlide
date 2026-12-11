@@ -25,7 +25,7 @@
   gap: var(--space-10);
   padding: var(--wall-safe);
   /* ADR 0010: the ambiance's ground, which is the base colour unless it photographs one. */
-  background: var(--wall-ground);
+  background: var(--wall-layer-ground, var(--wall-ground));
 }
 
 /* `container-type` because the quote mark of the welcome note is sized from its container

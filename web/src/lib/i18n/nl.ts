@@ -737,6 +737,18 @@ export const nl: UiText = {
     arrivalMixed: (count: number) => `${t.number(count)} nieuwe herinneringen`,
 
     announcementSay: (text: string) => `Mededeling: ${text}.`,
+
+    /* The midnight moment (31/12 and 24/12): the greetings, the clock's caption and the line a screen reader gets. */
+
+    momentNewYear: 'Gelukkig nieuwjaar',
+
+    momentChristmas: 'Vrolijk kerstfeest',
+
+    momentClock: 'Middernacht nadert',
+
+    momentNewYearSay: (year: number) => `Middernacht: gelukkig nieuwjaar ${year}.`,
+
+    momentChristmasSay: 'Middernacht: vrolijk kerstfeest.',
     announcementIn: (time: string) => `over ${time}`,
     announcementImminent: (time: string) => `zo meteen · ${time}`,
     announcementMinutesLeft: (minutes: number) => `nog ${minutes} min`,

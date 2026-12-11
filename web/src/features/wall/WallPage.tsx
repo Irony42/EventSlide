@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import type { WallResponse } from '../../lib/api/dto'
 import { serverNowFrom } from '../../lib/serverClock'
 import { affords, wallBudgetProps } from '../../design-system/budget'
@@ -21,6 +21,9 @@ import { parseLocale } from '../../lib/i18n/locale'
 import { messageForCode } from '../../lib/i18n/translations'
 import { useTranslations } from '../../lib/i18n/useTranslations'
 import { AMBIANCE_LAYOUT } from './ambianceLayout'
+import { FxLayer } from '../../design-system/components/FxLayer'
+import { fxLevel, isFxAmbiance } from '../../lib/particles/particles'
+import fx from './components/WallFx.module.css'
 import { ReactionBurst } from './components/ReactionBurst'
 import { WallEmptyState } from './components/WallEmptyState'
 import { WallControls } from './components/WallControls'
@@ -63,6 +66,10 @@ import { useWakeLock } from './hooks/useWakeLock'
 import { useWallKeyboard } from './hooks/useWallKeyboard'
 import { useWallRemoval } from './hooks/useWallRemoval'
 import { useWallPlaylist } from './hooks/useWallPlaylist'
+import { useArrivalBurst } from './hooks/useArrivalBurst'
+import { useMidnightMoment } from './hooks/useMidnightMoment'
+import { momentKindOf } from './midnightMoment'
+import { WallMidnightMoment } from './components/WallMidnightMoment'
 import { useRevealSwitch } from './hooks/useRevealSwitch'
 import { awaitsReveal } from './revealGate'
 import { useWallChrome } from './hooks/useWallChrome'
@@ -201,6 +208,8 @@ export function WallPage() {
 
   const newPhotoSignal = useNewPhotoSignal()
   const wallSound = useWallSound(eventSlug)
+  const arrivalBurst = useArrivalBurst()
+  const { observe: observeBurst, hold: holdBurst } = arrivalBurst
   const { observe: observeSignal } = newPhotoSignal
   const { observe: observeSound } = wallSound
   // One read feeds both: they share `detectArrivals`, so what the room sees and hears is one fact.
@@ -208,8 +217,9 @@ export function WallPage() {
     (response: WallResponse) => {
       observeSignal(response)
       observeSound(response)
+      observeBurst(response)
     },
-    [observeSignal, observeSound],
+    [observeSignal, observeSound, observeBurst],
   )
   const {
     wall,
@@ -270,7 +280,7 @@ export function WallPage() {
     if (wallLocale !== null) announceLocale(wallLocale)
   }, [wallLocale, announceLocale])
 
-  const { transitionMs, phaseMs } = useTimingOverrides()
+  const { transitionMs, phaseMs, intervalMs: intervalOverrideMs } = useTimingOverrides()
   const urlLayout = useLayoutParam()
   const budget = useFrameBudget()
 
@@ -372,6 +382,23 @@ export function WallPage() {
   const eventTheme = readEventTheme(wall?.theme ?? null)
   const ambianceLayout = eventTheme === null ? null : AMBIANCE_LAYOUT[eventTheme.ambiance]
   useRootGroundHue(eventTheme?.ambiance, eventTheme?.custom)
+  // The festive effects: only for their four ambiances, and off while the slideshow is frozen
+  // (`intervalMs` 0), so a still frame stays still (visual baselines, the frame-rate spec).
+  const fxAmbiance =
+    eventTheme !== null && isFxAmbiance(eventTheme.ambiance) ? eventTheme.ambiance : null
+  const fxState = fxLevel({
+    reducedMotion,
+    budget,
+    frozen: (intervalOverrideMs ?? wall?.slideIntervalMs ?? 0) <= 0,
+  })
+  // The midnight moment (31/12, 24/12): the wall machine's local midnight on the server's clock; never while frozen or paused.
+  const [searchParams] = useSearchParams()
+  const momentFrame = useMidnightMoment({
+    kind: fxAmbiance === null ? null : momentKindOf(fxAmbiance),
+    now: serverNow,
+    enabled: wall !== null && fxState !== 'off' && !slideshow.paused,
+    rehearse: searchParams.get('moment') === 'essai',
+  })
   const closeHelp = useCallback(() => setHelpOpen(false), [])
   // `R` is listed only for the owner, who is the only one it does anything for (spec 13, rule 13).
   const shortcutsHelp = `${text.wall.shortcutsHint} ${layoutOrderHint(text)} ${text.wall.soundShortcutHint} ${text.wall.leaveHint}${
@@ -449,6 +476,7 @@ export function WallPage() {
   // (its arrivals wait in the reserve and are announced together afterwards).
   const { hold: holdSignal } = newPhotoSignal
   useEffect(() => holdSignal(showsChallenge), [showsChallenge, holdSignal])
+  useEffect(() => holdBurst(showsChallenge), [showsChallenge, holdBurst])
   // Spec 21: the challenge banner keeps the top centre; the announcement's countdown gives way to it.
   const announcementBand = shownChallenge === null ? announcementLayers.band : null
 
@@ -600,6 +628,10 @@ export function WallPage() {
       // exists. A wall that is coping spreads nothing at all.
       {...wallBudgetProps(budget)}
       className={styles['wall']}
+      // The ambient effects sit between the wall's ground and the tiles: the layouts let the ground show through.
+      data-fx-ambient={
+        wall !== null && fxAmbiance !== null && fxState !== 'off' ? 'true' : undefined
+      }
       data-wall-layout={layout ?? undefined}
       // Absent when the wall is not alternating, and when this screen left the alternation.
       data-wall-phase={
@@ -631,6 +663,11 @@ export function WallPage() {
         >
           {text.preparation.wallBanner}
         </p>
+      ) : null}
+
+      {/* The festive ambiances (veillee, flocons, minuit, champagne): the ambient layer, under the photographs. */}
+      {wall !== null && fxAmbiance !== null ? (
+        <FxLayer ambiance={fxAmbiance} kind="ambient" level={fxState} className={fx['back']} />
       ) : null}
 
       {wall === null ? (
@@ -772,6 +809,17 @@ export function WallPage() {
         }
       />
 
+      {/* The arrival burst of the festive ambiances: in front of the photographs, under the cards. */}
+      {wall !== null && fxAmbiance !== null ? (
+        <FxLayer
+          ambiance={fxAmbiance}
+          kind="burst"
+          level={fxState}
+          pulse={arrivalBurst.pulse}
+          className={fx['front']}
+        />
+      ) : null}
+
       {guestbookCardUp ? <WallMessage message={guestbookMessage} /> : null}
       {shownCarton !== null ? (
         <WallMissionCarton carton={shownCarton} code={invitation?.code ?? null} />
@@ -833,6 +881,10 @@ export function WallPage() {
           key={announcementLayers.card.id}
           announcement={announcementLayers.card}
         />
+      ) : null}
+
+      {momentFrame !== null && fxAmbiance !== null ? (
+        <WallMidnightMoment frame={momentFrame} ambiance={fxAmbiance} level={fxState} />
       ) : null}
 
       {owner === null || wall === null ? null : (

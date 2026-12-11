@@ -1,0 +1,20 @@
+/**
+ * The stacking of the festive effects layers (lib/particles, `FxLayer`).
+ *
+ * Behind: painted before the layouts (it comes first in the DOM) and under their tiles
+ * (`z-index: 1`), over the wall's ground. In front: on the caption rung, mounted before the
+ * guestbook card so a card paints over it, and under the challenge, the featured photograph, the
+ * announcement card and the owner's controls.
+ */
+.back {
+  z-index: 0;
+}
+
+.front {
+  z-index: var(--z-wall-caption);
+}
+
+/* The bottom rung: the particles are gone (the layer is mounted at level `static`), nothing is left in front. */
+[data-wall-budget='cut'] .front {
+  display: none;
+}

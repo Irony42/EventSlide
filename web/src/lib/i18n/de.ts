@@ -1286,6 +1286,12 @@ export const de: UiText = {
 
     /* ---- Spec 21: scheduled announcements on the wall. The text inside is the host's, never translated. ---- */
     announcementSay: (text: string) => `Ansage: ${text}.`,
+    /* The midnight moment (31/12 and 24/12): the greetings, the clock's caption and the line a screen reader gets. */
+    momentNewYear: 'Frohes neues Jahr',
+    momentChristmas: 'Frohe Weihnachten',
+    momentClock: 'Gleich ist Mitternacht',
+    momentNewYearSay: (year: number) => `Mitternacht: Frohes neues Jahr ${year}!`,
+    momentChristmasSay: 'Mitternacht: Frohe Weihnachten!',
     announcementIn: (time: string) => `in ${time}`,
     announcementImminent: (time: string) => `gleich · ${time}`,
     /* A discreet announcement's pill (spec 21): rounded up to the minute, two minutes and over; the last minute has its own words. */
