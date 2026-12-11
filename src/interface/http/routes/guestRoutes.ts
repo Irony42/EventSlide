@@ -248,7 +248,7 @@ export const guestRoutes = ({
   saveConcurrencyLimiter: saveOpenLimiter = saveConcurrencyLimiter(),
   photoQueueGuard = createPhotoQueueGuard({
     depth: deps.photoQueueDepth,
-    max: deps.config.uploads.maxQueuedPhotoRequests ?? Number.POSITIVE_INFINITY,
+    max: deps.config.uploads.maxQueuedPhotoRequests,
   }),
   bodyDeadline = uploadBodyDeadline(deps.config.uploads.bodyTimeoutMs),
   diskSpaceGuard = createDiskSpaceGuard({

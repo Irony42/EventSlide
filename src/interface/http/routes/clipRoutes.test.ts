@@ -246,6 +246,7 @@ describe('POST /api/events/:eventSlug/clips', () => {
         uploads: {
           maxBytes: 25_000_000,
           maxFiles: 20,
+          maxQueuedPhotoRequests: 1_000,
           maxConcurrentRequests: 0,
           maxConcurrentRequestsPerEvent: 1_000,
           maxConcurrentClipRequests: 0,
@@ -271,6 +272,7 @@ describe('POST /api/events/:eventSlug/clips', () => {
         uploads: {
           maxBytes: 25_000_000,
           maxFiles: 20,
+          maxQueuedPhotoRequests: 1_000,
           maxConcurrentRequests: 0,
           maxConcurrentRequestsPerEvent: 1_000,
           maxConcurrentClipRequests: 0,
@@ -934,6 +936,7 @@ describe('POST /api/events/:eventSlug/clips, with the limiter the router builds 
     uploads: {
       maxBytes: 25_000_000,
       maxFiles: 20,
+      maxQueuedPhotoRequests: 1_000,
       maxConcurrentRequests: photo,
       maxConcurrentRequestsPerEvent: photo,
       maxConcurrentClipRequests: clip,

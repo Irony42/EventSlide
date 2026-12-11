@@ -220,11 +220,11 @@ export interface HttpConfig {
     /** How many of the clip slots one event may hold. */
     readonly maxConcurrentClipRequestsPerEvent: number
     /**
-     * See `AppConfig.uploads.maxQueuedPhotoRequests`: the photograph queue's bound at admission. Absent
-     * is no bound, so a test that builds this object for another purpose need not name it; the
-     * container always sets it (`photoQueueBound.container.test.ts` fails when it does not).
+     * See `AppConfig.uploads.maxQueuedPhotoRequests`: how many photograph requests may wait at the gate
+     * before a new upload is refused at admission. **Required**: a composition that forgets it must not
+     * compile, since an absent bound would be no bound.
      */
-    readonly maxQueuedPhotoRequests?: number
+    readonly maxQueuedPhotoRequests: number
     /** How long an upload body has to arrive in full, in milliseconds (review S2). */
     readonly bodyTimeoutMs: number
   }
