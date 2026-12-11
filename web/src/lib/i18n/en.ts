@@ -1630,6 +1630,8 @@ export const en: UiText = {
       },
       audience: (audience: string) => `For: ${audience}`,
       customCardAction: 'Open the editor',
+      outOfSeasonSummary: (count: number) => `Out of season (${count})`,
+      outOfSeasonHint: 'For a party at another time of year.',
       currentAmbiance: '(current ambiance)',
       colourTitle: 'Colour',
       colourHelp: 'The one on the buttons and the QR card. All four stay readable at ten metres.',

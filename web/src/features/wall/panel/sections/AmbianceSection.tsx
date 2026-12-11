@@ -9,13 +9,14 @@ import type { WallPanelContext, WallPanelSection } from '../panelTypes'
  */
 // The file exports a descriptor the registry collects, not its component.
 // eslint-disable-next-line react-refresh/only-export-components
-function AmbianceSection({ slug, settings, save }: WallPanelContext) {
+function AmbianceSection({ slug, settings, seasonDay, save }: WallPanelContext) {
   const t = useTranslations()
   const { theme } = settings
   return (
     <>
       <AmbianceSwatches
         value={theme.ambiance}
+        on={seasonDay}
         onChange={(ambiance) => {
           // The theme is one decision and is replaced whole by the server: sent with its other
           // choices as they are, and without the custom object an ambiance other than `custom`

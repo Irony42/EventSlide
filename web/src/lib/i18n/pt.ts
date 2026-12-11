@@ -1137,6 +1137,8 @@ export const pt: UiText = {
       },
       audience: (audience: string) => `Para: ${audience}`,
       customCardAction: 'Abrir o editor',
+      outOfSeasonSummary: (count: number) => `Fora de época (${count})`,
+      outOfSeasonHint: 'Para uma festa em outra época do ano.',
       currentAmbiance: '(ambiente atual)',
       colourTitle: 'Cor',
       colourHelp: 'A dos botões e do cartão do QR code. As quatro continuam legíveis a dez metros.',

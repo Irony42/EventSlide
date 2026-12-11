@@ -15,6 +15,8 @@ import type { UiText } from '../../../lib/i18n/translations'
 export interface WallPanelContext {
   readonly slug: string
   readonly settings: EventSettingsDto
+  /** The day an ambiance's season is judged on: the event's own date, or today. */
+  readonly seasonDay: Date
   readonly save: (patch: EventSettingsPatch) => void
   readonly screen: ScreenControls
 }
