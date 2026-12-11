@@ -20,6 +20,78 @@ In an entry:
   you set it, a new warning at boot, a default that is opt-in for now.
 - `### Deprecated` lists what a later major will remove.
 
+## [3.24.0] - 2026-12-11
+
+Everything merged to `main` after the tag `v3.23.0`: pull requests #743, #744, #745 and #746. This is a minor release
+about uploads under load: a photograph is staged on disk while it arrives, clips get upload slots of their own,
+photographs are processed two at a time whatever the number of uploads, and the queue behind them is bounded. No
+migration; three optional settings, each with a default that needs no change.
+
+### Guests
+
+- **A clip being sent no longer blocks the photographs of the event** (#744). A phone clip takes two to five minutes to
+  arrive on venue Wi-Fi and held an upload slot for all of it, so the other guests' photographs were answered "A lot of
+  uploads are in progress. Try again in a moment." for as long. Clips now have slots of their own: a clip in flight
+  never takes a photograph's slot and a photograph never takes a clip's. Voice messages stay with the photographs.
+
+### The room
+
+- **The wall keeps reading its pictures while photographs pour in** (#745). Processing a photograph used the same four
+  threads the server reads files with, so from four photographs processed at once a stored picture waited. Measured on
+  the hosted box (2 vCPU), 95th percentile: 1.7 s with four uploads at once and up to 10.9 s beyond, on 09/12/2026;
+  100 ms at most with four to twenty-four at once, on 11/12/2026, now that two are processed at a time.
+
+### Operators
+
+- **Photograph uploads are staged on disk, not held in memory** (#743). A photograph streams to a file under
+  `MEDIA_ROOT/.uploads` while its request arrives and is read back one file at a time when its turn comes, so a slow
+  body on venue Wi-Fi holds disk for the minutes it takes, not RAM. A request removes what it staged on every way it can
+  end while the process lives (answer, refusal, error, hang-up, body deadline), and the directory is emptied at boot.
+  The limits and the answers are unchanged (`413 upload.tooLarge` past 150 MB per request).
+- **Clips have upload slots of their own** (#744). `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS` and
+  `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS_PER_EVENT` are optional; left blank, the clip pair is the photo pair as it
+  resolves (4 and 3 by default). A per-event figure above the clip total refuses the boot.
+- **Photographs are read and rendered two at a time, process-wide** (#745). `MAX_CONCURRENT_PHOTO_PROCESSING` (1 to 16,
+  2 by default) is a first-come-first-served gate, per file, shared by the web route and the Telegram worker. A
+  photograph that waits holds its file on disk and nothing in memory, and its request keeps its upload slot, so a guest
+  sees a slower answer, not a refusal. Memory for photographs is now the gate times one decode, no longer the upload
+  slots times one decode: with eight unshrunk 48-megapixel uploads at once the hosted box peaked at 1 324 MB, against
+  1 879 MB before. The cost is throughput: 60 to 61 photographs a minute instead of 64 on that box.
+- **The upload slots can be raised without freezing the wall** (#745). `MAX_CONCURRENT_UPLOAD_REQUESTS` now bounds what
+  arrives, not what is decoded. Measured on the hosted box with 12 slots and 10 per event: ten uploads at once on one
+  event, no refusal, a stored picture read in 100 ms. More slots turn refusals into waiting; they do not process more
+  photographs a minute.
+- **The queue at the gate is bounded** (#746). A request whose client hangs up after sending its body frees its slot
+  while its work goes on, so the slots did not bound those. A photograph upload is now refused at admission, before its
+  body is read, with `429 upload.busy` and `Retry-After: 20`, while twice `MAX_CONCURRENT_UPLOAD_REQUESTS` requests are
+  waiting at the gate (8 by default; derived, nothing to set). The unit is a request, whatever its number of files.
+  Clips, voice messages and the Telegram worker are never refused by it. The web app waits and sends again by itself
+  for about two minutes, then shows the refusal with a retry button.
+- **A forced shutdown says what it cut** (#746). When the grace period ends with photograph requests still waiting at
+  the gate, the server logs a `warn`, `photo requests were still waiting at the gate, cut by the forced exit`, with
+  their number.
+
+### Under the hood
+
+- A contract suite holds the gate and its test double to the same promises, and guards keep the documents of the new
+  settings agreeing with the code (#745, #746). `docs/SECURITY.md`, `docs/API.md` and `compose.yaml` carry the memory
+  arithmetic and the measurements of 09/12 and 11/12/2026 (#743 to #746).
+
+### Behaviour changes to check before upgrading
+
+- No migration (the last is still 049). Nothing has to be set in `.env`: the three new settings are optional.
+- Photographs in flight now take disk under `MEDIA_ROOT/.uploads` (up to 150 MB per request) instead of memory.
+- Clips no longer share the photographs' upload slots, so photographs and clips can now fill their slots at the same
+  time. At the defaults the arithmetic of `compose.yaml` gives about 970 MB: 2 x 200 MB of photographs being decoded,
+  4 x 80 MB of clips, the process and one clip transcode. That is an estimate for ordinary photographs: unshrunk
+  48-megapixel photographs measured 1 324 MB on their own. On a container with less memory than the 2 GB of
+  `compose.yaml`, lower `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS`, and `MAX_CONCURRENT_PHOTO_PROCESSING` to 1.
+- Photographs are processed two at a time. On a box with more than two cores that lowers the throughput under load
+  (file reads stay fast): raise `MAX_CONCURRENT_PHOTO_PROCESSING`, and `UV_THREADPOOL_SIZE` with it, if you have the
+  cores and the memory.
+- A photograph upload can now be answered `429 upload.busy` with `Retry-After: 20` (the queue at the gate is full), as
+  well as with `Retry-After: 2` (no upload slot free), as before.
+
 ## [3.23.0] - 2026-12-09
 
 Everything merged to `main` after the tag `v3.22.1`: pull requests #739 and #740. This is a minor release: four festive
