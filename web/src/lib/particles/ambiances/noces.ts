@@ -4,8 +4,9 @@
  * wall. The arrival is a petal shower kept off the photo centre, eight petals that lift from the
  * foot of the photo area, a gold ring, a crown of gold glints and a spray of gold grains.
  *
- * NOT DONE: the thin gold corner ornament (version B) and the white carton frames of the mock-up are
- * not drawn on the wall yet (they need the frame's own CSS); no static garland to hide.
+ * The thin gold corner ornament (version B, no roses) and the white carton frames are not particles:
+ * they are the frames' own paint, in features/wall/components/fx/AmbianceFrames.module.css (hooked on the
+ * wall root, only while this decor is mounted). No static garland to hide.
  * Mock-up (the approved design): C:/src/eventslide-suivi/maquettes/ambiances-soiree-wahou-2026-12-11
  */
 import { between, pickOf } from '../particles'

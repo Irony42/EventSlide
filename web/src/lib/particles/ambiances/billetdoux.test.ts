@@ -80,3 +80,36 @@ describe('the Billet doux wall', () => {
     expect(live([])).toBe(0)
   })
 })
+
+describe('the Billet doux top rule and foot rule', () => {
+  const animations = useFakeAnimate()
+  const strips = (root: HTMLElement): SVGSVGElement[] => [...root.querySelectorAll('svg')]
+
+  it('draws a line along the top with 3 small hearts per 96 px (14 tiles), and 11 seals on the foot rule', () => {
+    const root = layer()
+    createAmbientScene('billetdoux', root, { level: 'full', rnd: seeded(4) })
+    const [top, foot] = strips(root)
+    expect(strips(root)).toHaveLength(2)
+    const hearts = [...top!.querySelectorAll('path')].filter((p) =>
+      p.style.fill.startsWith('var(--fx-billetdoux-heart'),
+    )
+    expect(hearts).toHaveLength(14 * 3)
+    expect(foot!.querySelectorAll('circle')).toHaveLength(22)
+    for (const node of root.querySelectorAll<SVGElement>('svg *')) {
+      expect(node.style.fill).toMatch(/^(none|var\(--fx-billetdoux-[a-z-]+\))$/)
+      if (node.style.stroke !== '') expect(node.style.stroke).toMatch(/^var\(--fx-billetdoux-/)
+    }
+  })
+
+  it('keeps both strips at half and static, still, and removes them at stop', () => {
+    const before = animations.started.length
+    for (const level of ['half', 'static'] as const) {
+      const root = layer()
+      const scene = createAmbientScene('billetdoux', root, { level, rnd: seeded(4) })
+      expect(strips(root)).toHaveLength(2)
+      scene.stop()
+      expect(root.children).toHaveLength(0)
+    }
+    expect(animations.started.length).toBeGreaterThanOrEqual(before)
+  })
+})

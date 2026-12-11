@@ -66,8 +66,8 @@ export const FX_AMBIANCES = [
 export type FxAmbiance = (typeof FX_AMBIANCES)[number]
 
 /**
- * The ambiances that also draw on a guest's phone (`GuestFx`): the festive four only. The nine others
- * decorate the wall alone, until a phone decor is designed for them.
+ * The festive four, whose phone decor is the shared `FxLayer` scene (`GuestFx`). The nine « wahou »
+ * ambiances have their own phone decor, in `guest/index.ts` (`hasGuestWahou`).
  */
 export const GUEST_FX_AMBIANCES = [
   'veillee',

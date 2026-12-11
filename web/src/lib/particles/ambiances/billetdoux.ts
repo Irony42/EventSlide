@@ -6,14 +6,104 @@
  * Faithful to the approved mock-up:
  * C:/src/eventslide-suivi/maquettes/ambiances-nuit-wahou-2026-12-11 (« Ce qui bouge », Billet doux).
  *
- * NOT DONE: the mock-up's thread of little hearts and its top and foot rules are wall ornaments that
- * the wall does not draw; the hung hearts hang from their own threads, and there is no garland to hide. Level ladder: `half` keeps half of each family and
- * drops the bokeh; `static` is hearts and petals set in the decor and hearts hanging straight.
+ * The mock-up's top rule with its thread of little hearts (a line, three short threads each carrying
+ * a small heart, every 96 px) and its foot rule (a line broken by a wax seal, every 120 px) are drawn
+ * as two SVG strips removed at stop. The real wall carries no static strip (base.css keeps the
+ * ornaments off the wall), so there is no second garland to hide and nothing opts in. The seven
+ * swinging hearts hang from that same line. Level ladder: `half` keeps half of each family and drops
+ * the bokeh; `static` is hearts and petals set in the decor, hearts hanging straight and the two strips.
  */
 import { between, pickOf } from '../particles'
 import { at, frame, rise, type Stage } from '../effects'
 import { bokeh, heart, petal, ring, star4, beam } from '../sprites'
 import type { AmbianceFx, BurstContext } from './types'
+
+const svgNs = 'http://www.w3.org/2000/svg'
+
+/** One SVG shape painted by tokens (a presentation attribute cannot read a custom property). */
+const shape = (
+  tag: string,
+  attrs: Readonly<Record<string, string | number>>,
+  paint: { readonly fill?: string; readonly stroke?: string; readonly opacity?: number },
+): SVGElement => {
+  const node = document.createElementNS(svgNs, tag)
+  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, String(value))
+  node.style.fill = paint.fill ?? 'none'
+  if (paint.stroke !== undefined) node.style.stroke = paint.stroke
+  if (paint.opacity !== undefined) node.style.opacity = String(paint.opacity)
+  return node
+}
+
+/** A strip of the mock-up's 1280 px wall, stretched over the layer: `height` mock-up pixels tall. */
+const strip = (stage: Stage, height: number, edge: 'top' | 'bottom', inset = 0): SVGSVGElement => {
+  const svg = document.createElementNS(svgNs, 'svg')
+  svg.setAttribute('viewBox', `0 0 1280 ${height}`)
+  svg.setAttribute('preserveAspectRatio', 'none')
+  svg.style.position = 'absolute'
+  svg.style.left = '0'
+  svg.style[edge] = `${(inset * stage.unit).toFixed(1)}px`
+  svg.style.width = '100%'
+  svg.style.height = `${(height * stage.unit).toFixed(1)}px`
+  svg.style.pointerEvents = 'none'
+  return svg
+}
+
+/** A heart whose point is at (x, tip) and whose lobes reach `size` either side. */
+const heartPath = (x: number, tip: number, size: number): string => {
+  const k = size / 7.5
+  const p = (dx: number, dy: number): string =>
+    `${(x + dx * k).toFixed(2)} ${(tip + dy * k).toFixed(2)}`
+  return `M${p(0, 0)}C${p(-7.5, -5)} ${p(-3.5, -10.5)} ${p(0, -6.2)}C${p(3.5, -10.5)} ${p(7.5, -5)} ${p(0, 0)}Z`
+}
+
+const TOP_TILE = 96
+const FOOT_TILE = 120
+
+/** The top rule: a line along the top and, every 96 px, three threads each with a small heart on it. */
+const heartThread = (stage: Stage): SVGSVGElement => {
+  const svg = strip(stage, 40, 'top')
+  const rule = 'var(--fx-billetdoux-rose-gold)'
+  const hearts = [
+    { dx: 16, tip: 24.5, thread: 16, colour: 'var(--fx-billetdoux-heart)' },
+    { dx: 48, tip: 34.9, thread: 24, colour: 'var(--fx-billetdoux-heart-light)' },
+    { dx: 80, tip: 27.5, thread: 19, colour: 'var(--fx-billetdoux-heart)' },
+  ]
+  svg.append(shape('path', { d: 'M0 5H1280', 'stroke-width': 1.2 }, { stroke: rule, opacity: 0.8 }))
+  for (let x0 = 0; x0 < 1280; x0 += TOP_TILE)
+    for (const { dx, tip, thread, colour } of hearts)
+      svg.append(
+        shape(
+          'path',
+          { d: `M${x0 + dx} 5V${thread}`, 'stroke-width': 0.9 },
+          { stroke: rule, opacity: 0.8 },
+        ),
+        shape('path', { d: heartPath(x0 + dx, tip, 7.5) }, { fill: colour }),
+      )
+  return svg
+}
+
+/** The foot rule: a line broken by a wax seal (a disc, a pale ring, a small dark heart) every 120 px. */
+const footRule = (stage: Stage): SVGSVGElement => {
+  const svg = strip(stage, 22, 'bottom', 4)
+  for (let x0 = 0; x0 < 1280; x0 += FOOT_TILE) {
+    const c = x0 + 60
+    svg.append(
+      shape(
+        'path',
+        { d: `M${x0} 11H${x0 + 48}M${x0 + 72} 11H${x0 + 120}` },
+        { stroke: 'var(--fx-billetdoux-rose-gold)', opacity: 0.75 },
+      ),
+      shape('circle', { cx: c, cy: 11, r: 7.5 }, { fill: 'var(--fx-billetdoux-seal)' }),
+      shape(
+        'circle',
+        { cx: c, cy: 11, r: 5.3, 'stroke-width': 0.8 },
+        { stroke: 'var(--fx-billetdoux-heart-light)', opacity: 0.6 },
+      ),
+      shape('path', { d: heartPath(c, 13.2, 3.6) }, { fill: 'var(--fx-billetdoux-seal-deep)' }),
+    )
+  }
+  return svg
+}
 
 const HEARTS = [
   'var(--fx-billetdoux-heart)',
@@ -168,10 +258,19 @@ export const billetdouxFx = {
     '--fx-billetdoux-seal',
     '--fx-billetdoux-seal-deep',
     '--fx-billetdoux-cream',
+    '--fx-billetdoux-envelope',
+    '--fx-billetdoux-envelope-deep',
+    '--fx-billetdoux-envelope-front',
+    '--fx-billetdoux-envelope-flap',
   ],
   burst: 64,
-  createAmbient: ({ stage, level, moving, rnd, pool }) => {
+  createAmbient: ({ layer, stage, level, moving, rnd, pool, adopt }) => {
     const { unit, width, height } = stage
+    // The top rule with its thread of hearts, and the foot rule: still decor at every level.
+    for (const svg of [heartThread(stage), footRule(stage)]) {
+      layer.appendChild(svg)
+      adopt(svg)
+    }
     const hearts = pool('hearts')
     const petals = pool('petals')
     const hung = pool('hung')

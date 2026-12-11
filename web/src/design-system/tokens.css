@@ -375,6 +375,15 @@
   --fx-billetdoux-seal: oklch(53% 0.201 22);
   --fx-billetdoux-seal-deep: oklch(38% 0.143 20);
   --fx-billetdoux-cream: oklch(96% 0.019 60);
+  --fx-billetdoux-envelope: oklch(87% 0.06 80);
+  --fx-billetdoux-envelope-deep: oklch(80% 0.07 76);
+  --fx-billetdoux-envelope-front: oklch(83% 0.07 78);
+  --fx-billetdoux-envelope-flap: oklch(81% 0.07 77);
+  /* The moments' veils (WallMoment.module.css): a dark room, a sunset sky, an ivory carton. */
+  --fx-moment-ink: oklch(12% 0.01 60);
+  --fx-moment-dusk: oklch(27% 0.06 305);
+  --fx-moment-ember: oklch(53% 0.12 38);
+  --fx-moment-glow: oklch(69% 0.12 45);
 
   /* Sortilège: mist, fireflies, lanterns, bats, the spider and its thread. */
   --fx-sortilege-mist: oklch(76% 0.07 300);

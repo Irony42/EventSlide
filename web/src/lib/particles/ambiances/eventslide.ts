@@ -5,6 +5,8 @@
  * opens two rings and a circle of big stars round the photo area, and sprays brand-coloured sparks
  * and confetti.
  *
+ * Each card hangs from the string by a small peg (a pinched clothes-peg: a pale body, a notch), one
+ * child of the card so it swings with it and costs no node of the pool.
  * The real wall carries no static ornament for this look, so nothing opts in to hiding one.
  * Mock-up (the approved design): C:/src/eventslide-suivi/maquettes/ambiances-soiree-wahou-2026-12-11
  */
@@ -114,6 +116,32 @@ const wire = (stage: Stage): SVGSVGElement => {
   return svg
 }
 
+/** The peg that pinches a card to the string: 7 x 15 px of the mock-up, its top 9 px above the card. */
+const pinch = (unit: number): HTMLElement => {
+  const body = document.createElement('i')
+  const style = body.style
+  style.position = 'absolute'
+  style.left = `calc(50% - ${(3.5 * unit).toFixed(2)}px)`
+  style.top = `${(-9 * unit).toFixed(2)}px`
+  style.width = `${(7 * unit).toFixed(2)}px`
+  style.height = `${(15 * unit).toFixed(2)}px`
+  style.borderRadius = `${(2.5 * unit).toFixed(2)}px ${(2.5 * unit).toFixed(2)}px ${(3 * unit).toFixed(2)}px ${(3 * unit).toFixed(2)}px`
+  style.zIndex = '2'
+  style.background =
+    'linear-gradient(90deg, var(--fx-white), var(--fx-eventslide-lavender) 45%, var(--fx-eventslide-mauve))'
+  style.boxShadow = `0 ${(2 * unit).toFixed(2)}px ${(3 * unit).toFixed(2)}px color-mix(in oklch, var(--fx-eventslide-night) 80%, transparent)`
+  const notch = document.createElement('b')
+  notch.style.position = 'absolute'
+  notch.style.left = `${unit.toFixed(2)}px`
+  notch.style.right = `${unit.toFixed(2)}px`
+  notch.style.top = `${(8 * unit).toFixed(2)}px`
+  notch.style.height = `${Math.max(1, unit).toFixed(2)}px`
+  notch.style.background = 'var(--fx-eventslide-plum)'
+  notch.style.opacity = '0.7'
+  body.appendChild(notch)
+  return body
+}
+
 export const eventslideFx = {
   ambient: { veils: 3, sparkles: 18, dust: 8, cards: CARDS },
   /** The `--fx-eventslide-*` tokens of `tokens.css` this ambiance draws with (guarded: none orphaned, none missing). */
@@ -210,6 +238,7 @@ export const eventslideFx = {
       // Hung by the top edge: it swings about its peg.
       node.style.margin = `0 0 0 ${(-peg.wide / 2).toFixed(1)}px`
       node.style.transformOrigin = '50% 0'
+      node.appendChild(pinch(unit))
       if (moving) {
         const dur = 5600 + (i % 3) * 700
         const swing = 3

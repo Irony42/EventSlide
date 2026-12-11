@@ -81,3 +81,48 @@ describe('the Sortilège wall', () => {
     expect('hidesStaticGarland' in sortilegeFx).toBe(false)
   })
 })
+
+describe('the Sortilège top string and foot rule', () => {
+  const animations = useFakeAnimate()
+  const strips = (root: HTMLElement): SVGSVGElement[] => [...root.querySelectorAll('svg')]
+
+  it('hangs one string of 14 lanterns and 7 bats, and a foot rule of 11 crescents, painted by tokens', () => {
+    const root = layer()
+    createAmbientScene('sortilege', root, { level: 'full', rnd: seeded(4) })
+    const [top, foot] = strips(root)
+    expect(strips(root)).toHaveLength(2)
+    const lanterns = [...top!.querySelectorAll('rect')].filter(
+      (r) => r.style.fill === 'var(--fx-sortilege-lantern)',
+    )
+    expect(lanterns).toHaveLength(14)
+    expect(top!.querySelectorAll('circle')).toHaveLength(14)
+    expect(
+      [...top!.querySelectorAll('path')].filter((p) => p.style.fill === 'var(--fx-sortilege-mist)'),
+    ).toHaveLength(7)
+    expect(foot!.querySelectorAll('path')).toHaveLength(22)
+    for (const node of root.querySelectorAll<SVGElement>('svg *')) {
+      expect(node.style.fill).toMatch(/^(none|var\(--fx-sortilege-[a-z-]+\))$/)
+      if (node.style.stroke !== '') expect(node.style.stroke).toMatch(/^var\(--fx-sortilege-/)
+    }
+  })
+
+  it('keeps the strips at half and at static, without the lanterns glow at half, and animates nothing in them', () => {
+    const half = layer()
+    createAmbientScene('sortilege', half, { level: 'half', rnd: seeded(4) })
+    expect(strips(half)).toHaveLength(2)
+    expect(strips(half)[0]!.querySelectorAll('circle')).toHaveLength(0)
+    const before = animations.started.length
+    const still = layer()
+    createAmbientScene('sortilege', still, { level: 'static', rnd: seeded(4) })
+    expect(strips(still)).toHaveLength(2)
+    expect(strips(still)[0]!.querySelectorAll('circle')).toHaveLength(14)
+    expect(animations.started).toHaveLength(before)
+  })
+
+  it('takes the strips away at stop', () => {
+    const root = layer()
+    const scene = createAmbientScene('sortilege', root, { level: 'full', rnd: seeded(4) })
+    scene.stop()
+    expect(root.children).toHaveLength(0)
+  })
+})

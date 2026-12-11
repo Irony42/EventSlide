@@ -12,6 +12,7 @@ const raw = import.meta.glob<string>(
     '../features/wall/components/WallFeaturedPhoto.module.css',
     '../features/wall/components/WallFx.module.css',
     '../features/wall/components/WallMidnightMoment.module.css',
+    '../features/wall/components/WallMoment.module.css',
   ],
   { query: '?raw', import: 'default', eager: true },
 )
@@ -66,6 +67,10 @@ describe('the wall stacking order', () => {
   it('draws the midnight moment over the guestbook card, the challenge and the featured photograph, under the announcement card and the owner’s controls', () => {
     const momentCss = raw['../features/wall/components/WallMidnightMoment.module.css'] ?? ''
     expect(zIndexOf(momentCss)).toBe('var(--z-wall-moment)')
+    // The script moments (« wahou » pass: Tournée, Santé, Halloween...) share the rung.
+    expect(zIndexOf(raw['../features/wall/components/WallMoment.module.css'] ?? '')).toBe(
+      'var(--z-wall-moment)',
+    )
     expect(token('--z-wall-moment')).toBeGreaterThan(token('--z-wall-caption'))
     expect(token('--z-wall-moment')).toBeGreaterThan(token('--z-wall-challenge'))
     expect(token('--z-wall-moment')).toBeGreaterThan(token('--z-wall-featured'))

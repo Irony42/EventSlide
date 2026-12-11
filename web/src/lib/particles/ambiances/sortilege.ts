@@ -7,9 +7,12 @@
  * back. Faithful to the approved mock-up:
  * C:/src/eventslide-suivi/maquettes/ambiances-nuit-wahou-2026-12-11 (« Ce qui bouge », Sortilège).
  *
- * NOT DONE: the mock-up's lantern string with bats and its foot rule are not drawn on the wall yet;
- * there is no static garland to hide. Level ladder: `half` keeps half the fireflies
- * and drops the mist, the glows and the halo; `static` is lit fireflies, and nothing else.
+ * The mock-up's top string (swags carrying a lantern, a lantern and a hanging bat, every 200 px) and
+ * its foot rule (a line broken by a crescent moon) are drawn as two SVG strips, one string each,
+ * removed at stop. The real wall carries no static strip (base.css keeps the ornaments off the wall),
+ * so there is no second garland to hide and nothing opts in. Level ladder: `half` keeps half the
+ * fireflies and drops the mist, the glows, the halo and the lanterns' glow; `static` is lit
+ * fireflies and the two strips.
  */
 import { between, jitterMs, pickOf } from '../particles'
 import { at, frame, type Stage } from '../effects'
@@ -30,6 +33,111 @@ const SWIRL = [
 const FLAPS = 44
 
 const svgNs = 'http://www.w3.org/2000/svg'
+
+/** One SVG shape painted by tokens (a presentation attribute cannot read a custom property). */
+const shape = (
+  tag: string,
+  attrs: Readonly<Record<string, string | number>>,
+  paint: { readonly fill?: string; readonly stroke?: string; readonly opacity?: number },
+): SVGElement => {
+  const node = document.createElementNS(svgNs, tag)
+  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, String(value))
+  node.style.fill = paint.fill ?? 'none'
+  if (paint.stroke !== undefined) node.style.stroke = paint.stroke
+  if (paint.opacity !== undefined) node.style.opacity = String(paint.opacity)
+  return node
+}
+
+/** A strip of the mock-up's 1280 px wall, stretched over the layer: `height` mock-up pixels tall. */
+const strip = (stage: Stage, height: number, edge: 'top' | 'bottom', inset = 0): SVGSVGElement => {
+  const svg = document.createElementNS(svgNs, 'svg')
+  svg.setAttribute('viewBox', `0 0 1280 ${height}`)
+  svg.setAttribute('preserveAspectRatio', 'none')
+  svg.style.position = 'absolute'
+  svg.style.left = '0'
+  svg.style[edge] = `${(inset * stage.unit).toFixed(1)}px`
+  svg.style.width = '100%'
+  svg.style.height = `${(height * stage.unit).toFixed(1)}px`
+  svg.style.pointerEvents = 'none'
+  return svg
+}
+
+const LANTERN_TILE = 200
+const FOOT_TILE = 120
+
+/**
+ * The top string: per 200 px tile two swags of one string, a lantern at the 50 and 150 marks (cap,
+ * body, foot, and a soft glow when the machine can afford it) and a bat hanging at the 100 mark.
+ */
+const lanternString = (stage: Stage, glows: boolean): SVGSVGElement => {
+  const svg = strip(stage, 46, 'top')
+  const lavender = 'var(--fx-sortilege-lavender)'
+  for (let x0 = 0; x0 < 1280; x0 += LANTERN_TILE) {
+    svg.append(
+      shape(
+        'path',
+        {
+          d: `M${x0} 4Q${x0 + 50} 24 ${x0 + 100} 4Q${x0 + 150} 24 ${x0 + 200} 4`,
+          'stroke-width': 1.3,
+        },
+        { stroke: lavender, opacity: 0.85 },
+      ),
+    )
+    for (const x of [x0 + 50, x0 + 150]) {
+      svg.append(shape('path', { d: `M${x} 8V14`, 'stroke-width': 0.9 }, { stroke: lavender }))
+      if (glows)
+        svg.append(
+          shape(
+            'circle',
+            { cx: x, cy: 21, r: 11 },
+            { fill: 'var(--fx-sortilege-glow)', opacity: 0.2 },
+          ),
+        )
+      const cap = 'var(--fx-sortilege-bat)'
+      svg.append(
+        shape('rect', { x: x - 4, y: 14, width: 8, height: 2, rx: 0.8 }, { fill: cap }),
+        shape(
+          'rect',
+          { x: x - 4, y: 16, width: 8, height: 10, rx: 2.6 },
+          { fill: 'var(--fx-sortilege-lantern)' },
+        ),
+        shape('rect', { x: x - 4, y: 26, width: 8, height: 1.6, rx: 0.8 }, { fill: cap }),
+      )
+    }
+    const x = x0 + 100
+    svg.append(
+      shape('path', { d: `M${x} 4V9`, 'stroke-width': 0.9 }, { stroke: lavender }),
+      shape(
+        'path',
+        {
+          d: `M${x} 11q-3 -5 -10 -3q2 2 3 5q2 -1 4 1q1 -1 3 -1q2 -2 4 -1q2 -1 3 1q1 -3 3 -5q-7 -2 -10 3z`,
+        },
+        { fill: 'var(--fx-sortilege-mist)' },
+      ),
+    )
+  }
+  return svg
+}
+
+/** The foot rule: a line broken by a crescent moon every 120 px, 4 px above the foot. */
+const footRule = (stage: Stage): SVGSVGElement => {
+  const svg = strip(stage, 20, 'bottom', 4)
+  for (let x0 = 0; x0 < 1280; x0 += FOOT_TILE) {
+    svg.append(
+      shape(
+        'path',
+        { d: `M${x0} 10H${x0 + 46}M${x0 + 74} 10H${x0 + 120}` },
+        { stroke: 'var(--fx-sortilege-ember)', opacity: 0.7 },
+      ),
+      shape(
+        'path',
+        { d: `M${x0 + 63} 3.5A7 7 0 1 0 ${x0 + 63} 16.5A5.4 5.4 0 1 1 ${x0 + 63} 3.5Z` },
+        { fill: 'var(--fx-sortilege-firefly)' },
+      ),
+    )
+  }
+  return svg
+}
 
 /** A bat's path, with its wings beating (a scaleY) along it. `point(t)` is the position at t in 0..1. */
 const flight = (point: (t: number) => { x: number; y: number }, opacity: number): Keyframe[] =>
@@ -233,8 +341,13 @@ export const sortilegeFx = {
     '--fx-sortilege-web',
   ],
   burst: 56,
-  createAmbient: ({ stage, level, moving, rnd, pool, scheduler }) => {
+  createAmbient: ({ layer, stage, level, moving, rnd, pool, scheduler, adopt }) => {
     const { unit, width, height } = stage
+    // The top string and the foot rule: still decor at every level (the glow of the lanterns aside).
+    for (const svg of [lanternString(stage, level !== 'half'), footRule(stage)]) {
+      layer.appendChild(svg)
+      adopt(svg)
+    }
     const flies = pool('fireflies')
 
     // Fireflies: amber and pale green, wandering on a loop and blinking along the way.
