@@ -159,3 +159,96 @@ export const sheen = (width: number, height: number, colour: string): HTMLElemen
   node.style.background = `linear-gradient(100deg, transparent, color-mix(in oklch, ${colour} 70%, transparent), transparent)`
   return node
 }
+
+/* ------------------------------------------------------------------ shared sprites of the « wahou » ambiances
+   Each is one small element, styled through the CSSOM like the rest: a builder takes the shape and
+   passes its own `--fx-<key>-*` colour. Anchored at their centre, except `beam` (apex) and `streak`. */
+
+/** A petal: a leaf-shaped blade, one corner sharp. Rotate it as it falls. */
+export const petal = (size: number, colour: string): HTMLElement => {
+  const node = base(size * 0.7, size)
+  node.style.borderRadius = '100% 0 100% 0'
+  node.style.background = `linear-gradient(135deg, var(--fx-white) 0%, ${colour} 55%, color-mix(in oklch, ${colour} 70%, transparent))`
+  return node
+}
+
+/** A heart. */
+export const heart = (size: number, colour: string): HTMLElement => {
+  const node = base(size, size * 0.92)
+  node.style.clipPath =
+    'polygon(50% 100%, 12% 62%, 2% 40%, 4% 20%, 18% 6%, 34% 4%, 50% 20%, 66% 4%, 82% 6%, 96% 20%, 98% 40%, 88% 62%)'
+  node.style.background = `radial-gradient(circle at 32% 28%, var(--fx-white) 0 10%, ${colour} 42%, color-mix(in oklch, ${colour} 70%, black))`
+  return node
+}
+
+/** A bat with its wings spread, seen from the front. Wider than high. */
+export const bat = (size: number, colour: string): HTMLElement => {
+  const node = base(size, size * 0.46)
+  node.style.clipPath =
+    'polygon(50% 30%, 56% 8%, 60% 28%, 76% 6%, 100% 14%, 90% 34%, 96% 62%, 78% 50%, 66% 100%, 56% 58%, 50% 70%, 44% 58%, 34% 100%, 22% 50%, 4% 62%, 10% 34%, 0 14%, 24% 6%, 40% 28%, 44% 8%)'
+  node.style.background = colour
+  return node
+}
+
+/** An ember: a hot core in an orange halo, smaller and sharper than `glow`. */
+export const ember = (size: number, colour: string): HTMLElement => {
+  const node = base(size, size)
+  node.style.borderRadius = '50%'
+  node.style.background = `radial-gradient(circle, var(--fx-white) 0 16%, ${colour} 34%, color-mix(in oklch, ${colour} 35%, transparent) 58%, transparent 70%)`
+  return node
+}
+
+/** A seed or a grain: a thin ellipse (a dandelion seed turns as it drifts). */
+export const seed = (size: number, colour: string): HTMLElement => {
+  const node = base(size * 0.36, size)
+  node.style.borderRadius = '50%'
+  node.style.background = `radial-gradient(ellipse at 50% 30%, var(--fx-white) 0 20%, ${colour} 60%, color-mix(in oklch, ${colour} 40%, transparent))`
+  return node
+}
+
+/** A leaf or a blade of grass: a pointed lens. */
+export const leaf = (size: number, colour: string): HTMLElement => {
+  const node = base(size * 0.45, size)
+  node.style.borderRadius = '0 100% 0 100%'
+  node.style.background = `linear-gradient(160deg, ${colour}, color-mix(in oklch, ${colour} 55%, black))`
+  return node
+}
+
+/**
+ * A beam of light (a spotlight, a sun ray): a triangle whose apex is the node's anchor (top centre)
+ * and whose base is `height` below it, `width` wide. Rotate it about the anchor to sweep.
+ */
+export const beam = (width: number, height: number, colour: string): HTMLElement => {
+  const node = base(width, height)
+  node.style.margin = `0 0 0 ${px(-width / 2)}`
+  node.style.transformOrigin = '50% 0'
+  node.style.clipPath = 'polygon(46% 0, 54% 0, 100% 100%, 0 100%)'
+  node.style.background = `linear-gradient(180deg, color-mix(in oklch, ${colour} 80%, transparent), color-mix(in oklch, ${colour} 12%, transparent) 70%, transparent)`
+  return node
+}
+
+/** A glint on water: a thin lens, wide and flat, bright at the middle. */
+export const waveGlint = (width: number, colour: string): HTMLElement => {
+  const node = base(width, Math.max(2, width * 0.1))
+  node.style.borderRadius = '50%'
+  node.style.background = `radial-gradient(ellipse, var(--fx-white) 0 12%, ${colour} 45%, transparent 72%)`
+  return node
+}
+
+/** A card of a garland (a pinched print on its string): a small rounded rectangle with a pale rim. */
+export const card = (width: number, colour: string): HTMLElement => {
+  const node = base(width, width * 1.3)
+  node.style.borderRadius = `${px(width * 0.12)}`
+  node.style.border = '1px solid color-mix(in oklch, var(--fx-white) 55%, transparent)'
+  node.style.boxSizing = 'border-box'
+  node.style.background = `linear-gradient(160deg, color-mix(in oklch, ${colour} 70%, var(--fx-white)), ${colour})`
+  return node
+}
+
+/** A pennant (a bunting flag): a triangle hanging point down. */
+export const pennant = (width: number, colour: string): HTMLElement => {
+  const node = base(width, width * 1.15)
+  node.style.clipPath = 'polygon(0 0, 100% 0, 50% 100%)'
+  node.style.background = colour
+  return node
+}

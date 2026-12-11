@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { cx } from '../classNames'
 import { animates, gateAt, type FxAmbiance, type FxLevel } from '../../lib/particles/particles'
 import {
@@ -30,6 +30,9 @@ export interface FxLayerProps {
 /** At most one burst every this long: a hundred photographs landing together are one celebration. */
 export const BURST_MIN_GAP_MS = 4000
 
+/** How long the layer's size must hold still before the scene is rebuilt to fit it. */
+export const RESIZE_SETTLE_MS = 400
+
 /**
  * Mounts a scene of `lib/particles` on a div and wires the rules every surface shares: nothing at
  * level `off`, a still decor under `static`, a pause while the tab is hidden, the cleanup on
@@ -52,6 +55,34 @@ export function FxLayer({
   const seen = useRef(pulse)
   const lastBurst = useRef<number | null>(null)
   const mounted = kind === 'ambient' ? level !== 'off' : animates(level)
+  // Sprites are placed in pixels when the scene is built: a window that grows (F11, a projector
+  // plugged in after load) rebuilds the scene once its size has settled.
+  const [fit, setFit] = useState(0)
+
+  useEffect(() => {
+    const layer = ref.current
+    if (layer === null || !mounted || typeof ResizeObserver === 'undefined') return undefined
+    let width = layer.clientWidth
+    let height = layer.clientHeight
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const watcher = new ResizeObserver(() => {
+      if (timer !== null) clearTimeout(timer)
+      timer = setTimeout(() => {
+        timer = null
+        const w = layer.clientWidth
+        const h = layer.clientHeight
+        if (Math.abs(w - width) <= width * 0.05 && Math.abs(h - height) <= height * 0.05) return
+        width = w
+        height = h
+        setFit((n) => n + 1)
+      }, RESIZE_SETTLE_MS)
+    })
+    watcher.observe(layer)
+    return () => {
+      watcher.disconnect()
+      if (timer !== null) clearTimeout(timer)
+    }
+  }, [mounted])
 
   useEffect(() => {
     const layer = ref.current
@@ -69,7 +100,7 @@ export function FxLayer({
       made.stop()
       scene.current = null
     }
-  }, [ambiance, kind, level, share, mounted])
+  }, [ambiance, kind, level, share, mounted, fit])
 
   useEffect(() => {
     if (kind !== 'burst' || pulse === seen.current) return

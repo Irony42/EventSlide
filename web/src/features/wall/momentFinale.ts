@@ -51,7 +51,9 @@ export const playFinale = (
   level: FxLevel,
   rnd: () => number = Math.random,
 ): Finale => {
-  const cap = level === 'full' || level === 'half' ? scaledCap(FINALE_CAPS[ambiance], level) : 0
+  // Only the four festive ambiances have a moment (`momentKindOf`); any other key gets an inert finale.
+  const ceiling = ambiance in FINALE_CAPS ? FINALE_CAPS[ambiance as keyof typeof FINALE_CAPS] : 0
+  const cap = level === 'full' || level === 'half' ? scaledCap(ceiling, level) : 0
   const pool = createPool(layer, cap)
   const scheduler = createScheduler()
   const finale: Finale = {

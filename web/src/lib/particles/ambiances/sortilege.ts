@@ -1,0 +1,337 @@
+/**
+ * Sortilège: a Halloween night, pale moon and mist. Behind the photographs: banks of mist drifting
+ * slowly, fireflies wandering and blinking, candle glows of pumpkins at the foot, the moon's halo
+ * breathing, and every 13 to 21 s a bat flapping across the wall. The arrival is two spiral arms of
+ * embers around the frame, an orange ring, three bats leaving the frame's corner, two puffs of mist
+ * and a spider lowering on its thread over the corner of the photo, looking around, and climbing
+ * back. Faithful to the approved mock-up:
+ * C:/src/eventslide-suivi/maquettes/ambiances-nuit-wahou-2026-12-11 (« Ce qui bouge », Sortilège).
+ *
+ * NOT DONE: the mock-up's lantern string with bats and its foot rule are not drawn on the wall yet;
+ * there is no static garland to hide. Level ladder: `half` keeps half the fireflies
+ * and drops the mist, the glows and the halo; `static` is lit fireflies, and nothing else.
+ */
+import { between, jitterMs, pickOf } from '../particles'
+import { at, frame, type Stage } from '../effects'
+import { bat, ember, glow, ring } from '../sprites'
+import type { Pool } from '../particles'
+import type { AmbianceFx, BurstContext } from './types'
+
+const MIST_TOPS = [120, 330, 520, 640] as const
+const MIST_OPACITY = [0.16, 0.2, 0.26, 0.34] as const
+const PUMPKINS = [180, 410, 640, 920, 1100] as const
+const SWIRL = [
+  'var(--fx-sortilege-lantern)',
+  'var(--fx-sortilege-ember)',
+  'var(--fx-sortilege-firefly)',
+  'var(--fx-sortilege-lavender)',
+  'var(--fx-sortilege-web)',
+] as const
+const FLAPS = 44
+
+const svgNs = 'http://www.w3.org/2000/svg'
+
+/** A bat's path, with its wings beating (a scaleY) along it. `point(t)` is the position at t in 0..1. */
+const flight = (point: (t: number) => { x: number; y: number }, opacity: number): Keyframe[] =>
+  Array.from({ length: FLAPS + 1 }, (_, i) => {
+    const t = i / FLAPS
+    const { x, y } = point(t)
+    const edge = i === 0 || i === FLAPS ? 0 : opacity
+    return {
+      transform: `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(1, ${i % 2 === 0 ? 1 : 0.45})`,
+      opacity: edge,
+      offset: t,
+    }
+  })
+
+const crossing = (pool: Pool, stage: Stage): void => {
+  const { rnd, unit, width, height } = stage
+  const y0 = between(rnd, 110, 270) * (height / 720)
+  const phase = between(rnd, 0, 6)
+  const amp = between(rnd, 24, 60) * unit
+  const dir = rnd() < 0.8 ? -1 : 1
+  pool.add(
+    bat(between(rnd, 34, 48) * unit, 'var(--fx-sortilege-bat)'),
+    flight(
+      (t) => ({
+        x: (dir < 0 ? width + 80 * unit : -80 * unit) + dir * (width + 160 * unit) * t,
+        y: y0 + Math.sin(phase + t * 9) * amp - t * 40 * unit,
+      }),
+      1,
+    ),
+    { duration: between(rnd, 5200, 6800), easing: 'linear' },
+  )
+}
+
+/** The spider: one node (a wrapper whose body is an SVG and whose thread reaches above the stage). */
+const spider = (stage: Stage): HTMLElement => {
+  const { unit, height } = stage
+  const node = document.createElement('i')
+  const style = node.style
+  style.position = 'absolute'
+  style.left = '0'
+  style.top = '0'
+  style.width = '0'
+  style.height = '0'
+  style.display = 'block'
+  style.pointerEvents = 'none'
+  style.opacity = '0'
+  const thread = document.createElement('b')
+  thread.style.position = 'absolute'
+  thread.style.left = `${(-0.5 * unit).toFixed(1)}px`
+  thread.style.width = `${Math.max(1, unit).toFixed(1)}px`
+  thread.style.bottom = '8px'
+  thread.style.height = `${(height + 80 * unit).toFixed(0)}px`
+  thread.style.background = 'var(--fx-sortilege-web)'
+  thread.style.opacity = '0.7'
+  const body = document.createElementNS(svgNs, 'svg')
+  body.setAttribute('viewBox', '0 0 34 26')
+  body.setAttribute('width', (34 * unit).toFixed(0))
+  body.setAttribute('height', (26 * unit).toFixed(0))
+  body.style.position = 'absolute'
+  body.style.left = `${(-17 * unit).toFixed(1)}px`
+  body.style.top = `${(-8 * unit).toFixed(1)}px`
+  const legs = document.createElementNS(svgNs, 'path')
+  legs.setAttribute('d', 'M13 14L4 8L1 14M13 16L3 18L2 24M21 14L30 8L33 14M21 16L31 18L32 24')
+  legs.setAttribute('fill', 'none')
+  legs.setAttribute('stroke-width', '1.4')
+  legs.setAttribute('stroke-linecap', 'round')
+  legs.style.stroke = 'var(--fx-sortilege-web)'
+  const abdomen = document.createElementNS(svgNs, 'ellipse')
+  abdomen.setAttribute('cx', '17')
+  abdomen.setAttribute('cy', '17')
+  abdomen.setAttribute('rx', '6.5')
+  abdomen.setAttribute('ry', '6')
+  abdomen.style.fill = 'var(--fx-sortilege-web)'
+  body.append(legs, abdomen)
+  node.append(thread, body)
+  return node
+}
+
+const burst = ({ front, stage, level, area, centre }: BurstContext): number => {
+  const { rnd, unit, width, height } = stage
+  const k = level === 'full' ? 1 : 0.5
+  const n = (count: number): number => Math.ceil(count * k)
+  const cx = centre.x
+  const cy = centre.y
+  let drawn = 0
+
+  // Two spiral arms of embers, pumpkin orange and moon lavender, turning around the frame.
+  const perArm = n(22)
+  for (let arm = 0; arm < 2; arm += 1) {
+    for (let i = 0; i < perArm; i += 1) {
+      const a0 = arm * Math.PI + between(rnd, -0.2, 0.2)
+      const reach = between(rnd, 190, 330) * unit
+      const turns = between(rnd, 0.9, 1.3)
+      const up = between(rnd, 60, 160) * unit
+      const point = (t: number): string => {
+        const r = reach * (1 - (1 - t) ** 2)
+        const a = a0 + turns * Math.PI * 2 * t
+        return at(
+          cx + Math.cos(a) * r * 1.2,
+          cy - 60 * unit + Math.sin(a) * r * 0.55 - up * t,
+          0.4 + 0.6 * Math.min(1, t * 3),
+        )
+      }
+      const added = front.add(
+        ember(between(rnd, 8, 15) * 2.6 * unit, pickOf(rnd, SWIRL)),
+        [0, 0.12, 0.35, 0.65, 1].map((t, index) =>
+          frame(point(t), index === 0 || index === 4 ? 0 : 0.95, t),
+        ),
+        {
+          duration: between(rnd, 1800, 2800),
+          delay: i * 38 + between(rnd, 0, 90),
+          easing: 'ease-out',
+        },
+      )
+      if (added !== null) drawn += 1
+    }
+  }
+  if (
+    front.add(
+      ring(260 * unit, 'var(--fx-sortilege-glow)'),
+      [frame(at(cx, cy, 0.15), 0.9), frame(at(cx, cy, 2.6), 0)],
+      { duration: 1500, easing: 'cubic-bezier(.2,.7,.3,1)' },
+    ) !== null
+  )
+    drawn += 1
+
+  // Three bats leave the frame's top corner.
+  const corner = { x: area.x1 * width, y: area.y0 * height + 40 * unit }
+  for (let i = 0; i < n(3); i += 1) {
+    const phase = between(rnd, 0, 6)
+    const pace = 0.8 + i * 0.25
+    const added = front.add(
+      bat(between(rnd, 34, 44) * unit, 'var(--fx-sortilege-bat)'),
+      flight(
+        (t) => ({
+          x: corner.x - 640 * unit * t * pace + Math.sin(phase + t * 9) * 24 * unit,
+          y: corner.y - 150 * unit * t - Math.sin(t * 3.1) * 40 * unit + i * 30 * unit,
+        }),
+        1,
+      ),
+      { duration: 2800, delay: 200 + i * 320, easing: 'linear' },
+    )
+    if (added !== null) drawn += 1
+  }
+
+  // Two puffs of mist roll off the frame's foot (glows: full only).
+  if (level === 'full') {
+    const foot = area.y1 * height
+    for (let i = 0; i < 2; i += 1) {
+      const x = cx + (i === 0 ? -150 : 150) * unit
+      const added = front.add(
+        glow(340 * unit, 'var(--fx-sortilege-mist)'),
+        [
+          frame(at(x, foot, 0.3), 0),
+          frame(at(x + (i ? 80 : -80) * unit, foot - 15 * unit, 0.9), 0.5, 0.4),
+          frame(at(x + (i ? 160 : -160) * unit, foot - 30 * unit, 1.4), 0),
+        ],
+        { duration: 3000, delay: i * 250, easing: 'ease-out' },
+      )
+      if (added !== null) drawn += 1
+    }
+  }
+
+  // The spider lowers on its thread over the photo's corner, looks around, and climbs back.
+  const x = area.x1 * width - 14 * unit
+  const low = area.y0 * height + 80 * unit
+  const at3 = (dx: number, y: number): string =>
+    `translate3d(${(x + dx).toFixed(1)}px, ${y.toFixed(1)}px, 0)`
+  if (
+    front.add(
+      spider(stage),
+      [
+        frame(at3(0, -60 * unit), 0, 0),
+        frame(at3(0, 20 * unit), 1, 0.12),
+        frame(at3(0, low), 1, 0.38),
+        frame(at3(6 * unit, low - 10 * unit), 1, 0.5),
+        frame(at3(-4 * unit, low), 1, 0.62),
+        frame(at3(0, 20 * unit), 1, 0.9),
+        frame(at3(0, -60 * unit), 0, 1),
+      ],
+      { duration: 3200, delay: 500, easing: 'ease-in-out' },
+    ) !== null
+  )
+    drawn += 1
+  return drawn
+}
+
+export const sortilegeFx = {
+  // The mock-up's caps: 4 mists, 16 fireflies, 5 pumpkin glows, 1 moon halo; one bat at a time.
+  ambient: { mist: 4, fireflies: 16, glows: 5, moon: 1, bats: 1 },
+  palette: [
+    '--fx-sortilege-mist',
+    '--fx-sortilege-lavender',
+    '--fx-sortilege-lantern',
+    '--fx-sortilege-lantern-hot',
+    '--fx-sortilege-ember',
+    '--fx-sortilege-glow',
+    '--fx-sortilege-firefly',
+    '--fx-sortilege-firefly-pale',
+    '--fx-sortilege-bat',
+    '--fx-sortilege-web',
+  ],
+  burst: 56,
+  createAmbient: ({ stage, level, moving, rnd, pool, scheduler }) => {
+    const { unit, width, height } = stage
+    const flies = pool('fireflies')
+
+    // Fireflies: amber and pale green, wandering on a loop and blinking along the way.
+    for (let i = 0; i < flies.cap; i += 1) {
+      const size = between(rnd, 3.5, 6) * 3 * unit
+      const node = glow(
+        size,
+        i % 3 === 0 ? 'var(--fx-sortilege-firefly-pale)' : 'var(--fx-sortilege-firefly)',
+      )
+      const x = between(rnd, 0.03, 0.97) * width
+      const y = between(rnd, 0.17, 0.96) * height
+      if (moving) {
+        const dur = between(rnd, 14000, 26000)
+        const spot = (): string =>
+          at(x + between(rnd, -110, 110) * unit, y + between(rnd, -110, 110) * unit)
+        const home = at(x, y)
+        const keys = [home, spot(), spot(), spot(), home].map((transform, index, all) =>
+          frame(transform, index % 2 === 0 ? 0.15 : between(rnd, 0.7, 1), index / (all.length - 1)),
+        )
+        flies.add(node, keys, {
+          duration: dur,
+          delay: -rnd() * dur,
+          iterations: Infinity,
+          easing: 'ease-in-out',
+        })
+      } else {
+        node.style.transform = at(x, y)
+        node.style.opacity = '0.85'
+        flies.place(node)
+      }
+    }
+
+    // Everything below is a glow, a wash or a moving shape: full only.
+    if (level !== 'full') return
+
+    // The moon breathes (a halo where the painted moon is).
+    const moon = pool('moon')
+    const mx = (1024 / 1280) * width
+    const my = (223 / 720) * height
+    moon.add(
+      glow(380 * unit, 'var(--fx-sortilege-lavender)'),
+      [frame(at(mx, my, 1), 0.3), frame(at(mx, my, 1.1), 0.5, 0.5), frame(at(mx, my, 1), 0.3)],
+      { duration: 7000, iterations: Infinity, easing: 'ease-in-out' },
+    )
+
+    // Four banks of mist drifting slowly one way, then the other.
+    const mist = pool('mist')
+    for (let i = 0; i < mist.cap; i += 1) {
+      const top = ((MIST_TOPS[i % MIST_TOPS.length] ?? 300) / 720) * height
+      const dir = i % 2 === 0 ? -1 : 1
+      const drift = 220 * unit
+      const scale = `scale(${((1760 * unit) / (190 * unit)).toFixed(2)}, 1)`
+      const place = (dx: number): string =>
+        `translate3d(${(width / 2 + dx).toFixed(1)}px, ${top.toFixed(1)}px, 0) ${scale}`
+      const dur = (38 + i * 11) * 2000
+      const opacity = MIST_OPACITY[i % MIST_OPACITY.length] ?? 0.2
+      mist.add(
+        glow(190 * unit, 'var(--fx-sortilege-mist)'),
+        [
+          frame(place(-dir * drift), opacity, 0),
+          frame(place(dir * drift), opacity, 0.5),
+          frame(place(-dir * drift), opacity, 1),
+        ],
+        { duration: dur, delay: -i * 9000, iterations: Infinity, easing: 'ease-in-out' },
+      )
+    }
+
+    // Pumpkin glows at the foot, flickering like candles.
+    const glows = pool('glows')
+    for (let i = 0; i < glows.cap; i += 1) {
+      const x = ((PUMPKINS[i % PUMPKINS.length] ?? 640) / 1280) * width
+      const y = height - (i % 2 === 0 ? 16 : 4) * unit
+      const flat = (s: number): string =>
+        `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${(2.6 * s).toFixed(2)}, ${(1 * s).toFixed(2)})`
+      const dur = (3.1 + i * 0.6) * 1000
+      glows.add(
+        glow(
+          68 * unit,
+          i % 2 === 0 ? 'var(--fx-sortilege-glow)' : 'var(--fx-sortilege-lantern-hot)',
+        ),
+        [
+          frame(flat(1), 0.45),
+          frame(flat(1.15), 0.8, 0.3),
+          frame(flat(0.95), 0.5, 0.55),
+          frame(flat(1.1), 0.75, 0.8),
+          frame(flat(1), 0.45),
+        ],
+        { duration: dur, delay: -i * 900, iterations: Infinity, easing: 'ease-in-out' },
+      )
+    }
+
+    // Every 13 to 21 s a bat crosses the wall.
+    const bats = pool('bats')
+    scheduler.every(
+      () => jitterMs(13000, 21000, rnd),
+      () => crossing(bats, stage),
+    )
+  },
+  fire: burst,
+} as const satisfies AmbianceFx

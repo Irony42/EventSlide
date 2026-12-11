@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { ThemeAmbiance } from '../../lib/api/dto'
-import { fxLevel, GUEST_SHARE, isFxAmbiance } from '../../lib/particles/particles'
+import { fxLevel, GUEST_SHARE, hasGuestFx } from '../../lib/particles/particles'
 import { FxLayer } from './FxLayer'
 import styles from './GuestFx.module.css'
 
@@ -33,7 +33,7 @@ export interface GuestFxProps {
  */
 export function GuestFx({ ambiance, pulse }: GuestFxProps) {
   const reducedMotion = useSyncExternalStore(subscribe, reducedNow, () => false)
-  if (!isFxAmbiance(ambiance)) return null
+  if (!hasGuestFx(ambiance)) return null
   const level = fxLevel({ reducedMotion, budget: 0, frozen: false })
   return (
     <>

@@ -23,6 +23,7 @@ import { useTranslations } from '../../lib/i18n/useTranslations'
 import { AMBIANCE_LAYOUT } from './ambianceLayout'
 import { FxLayer } from '../../design-system/components/FxLayer'
 import { fxLevel, isFxAmbiance } from '../../lib/particles/particles'
+import { hidesStaticGarland } from '../../lib/particles/ambiances'
 import fx from './components/WallFx.module.css'
 import { ReactionBurst } from './components/ReactionBurst'
 import { WallEmptyState } from './components/WallEmptyState'
@@ -382,7 +383,7 @@ export function WallPage() {
   const eventTheme = readEventTheme(wall?.theme ?? null)
   const ambianceLayout = eventTheme === null ? null : AMBIANCE_LAYOUT[eventTheme.ambiance]
   useRootGroundHue(eventTheme?.ambiance, eventTheme?.custom)
-  // The festive effects: only for their four ambiances, and off while the slideshow is frozen
+  // The wall's effects (the festive four and the nine « wahou » ambiances), and off while the slideshow is frozen
   // (`intervalMs` 0), so a still frame stays still (visual baselines, the frame-rate spec).
   const fxAmbiance =
     eventTheme !== null && isFxAmbiance(eventTheme.ambiance) ? eventTheme.ambiance : null
@@ -391,6 +392,7 @@ export function WallPage() {
     budget,
     frozen: (intervalOverrideMs ?? wall?.slideIntervalMs ?? 0) <= 0,
   })
+  const ambientMounted = wall !== null && fxAmbiance !== null && fxState !== 'off'
   // The midnight moment (31/12, 24/12): the wall machine's local midnight on the server's clock; never while frozen or paused.
   const [searchParams] = useSearchParams()
   const momentFrame = useMidnightMoment({
@@ -629,8 +631,13 @@ export function WallPage() {
       {...wallBudgetProps(budget)}
       className={styles['wall']}
       // The ambient effects sit between the wall's ground and the tiles: the layouts let the ground show through.
-      data-fx-ambient={
-        wall !== null && fxAmbiance !== null && fxState !== 'off' ? 'true' : undefined
+      data-fx-ambient={ambientMounted ? 'true' : undefined}
+      // « Never two garlands »: an ambiance that opted in (`hidesStaticGarland` in its registry entry)
+      // hides its static garland while the animated decor is mounted; frozen (`off`), it comes back.
+      data-fx-garland={
+        ambientMounted && fxAmbiance !== null && hidesStaticGarland(fxAmbiance)
+          ? 'hidden'
+          : undefined
       }
       data-wall-layout={layout ?? undefined}
       // Absent when the wall is not alternating, and when this screen left the alternation.

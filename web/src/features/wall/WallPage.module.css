@@ -370,3 +370,20 @@
 .wall[data-fx-ambient='true'] {
   --wall-layer-ground: transparent;
 }
+
+/* « Never two garlands »: the painted grounds of the Veillée and the Guinguette carry a string of bulbs
+   or rows of bokeh across their top third, right where the animated string hangs. While that string is
+   mounted (`data-fx-garland`, the registry's `hidesStaticGarland`), the top band of the ground is veiled
+   with the ground's own base colour, whatever the screen's ratio; frozen (`off`) the attribute is gone and
+   the wall is as it was. A host's own photograph is left alone. */
+.wall[data-fx-garland='hidden'][data-event-ambiance='veillee']:not([data-venue-ground]),
+.wall[data-fx-garland='hidden'][data-event-ambiance='guinguette']:not([data-venue-ground]) {
+  --wall-ground:
+    linear-gradient(
+      to bottom,
+      color-mix(in oklch, var(--surface-base) 96%, transparent) 0%,
+      color-mix(in oklch, var(--surface-base) 88%, transparent) 26%,
+      transparent 42%
+    ),
+    var(--ambiance-grade), var(--ambiance-ground) center / cover no-repeat, var(--surface-base);
+}

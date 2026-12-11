@@ -24,8 +24,21 @@ const burst = (c: HTMLElement) => c.querySelector<HTMLElement>('[data-fx-layer="
 describe('GuestFx', () => {
   useFakeAnimate()
 
-  it('draws nothing for the ambiances that have no effects, or none yet', () => {
-    for (const ambiance of ['guinguette', 'noces', 'custom', null, undefined] as const) {
+  it('draws nothing on a phone for the nine « wahou » ambiances (wall only), nor for a custom look', () => {
+    for (const ambiance of [
+      'eventslide',
+      'guinguette',
+      'riviera',
+      'champs',
+      'bivouac',
+      'cabaret',
+      'noces',
+      'billetdoux',
+      'sortilege',
+      'custom',
+      null,
+      undefined,
+    ] as const) {
       const { container, unmount } = render(<GuestFx ambiance={ambiance} pulse={0} />)
       expect(container.querySelector('[data-fx-layer]')).toBeNull()
       unmount()

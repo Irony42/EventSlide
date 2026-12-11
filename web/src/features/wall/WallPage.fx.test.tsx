@@ -22,11 +22,23 @@ const wallOf = (ambiance: string, extra = {}) =>
 const ambientLayer = (): HTMLElement | null => theWall().querySelector('[data-fx-layer="ambient"]')
 const burstLayer = (): HTMLElement | null => theWall().querySelector('[data-fx-layer="burst"]')
 
-describe('WallPage, the festive effects (minuit, champagne, veillee, flocons)', () => {
+const NINE = [
+  'eventslide',
+  'guinguette',
+  'riviera',
+  'champs',
+  'bivouac',
+  'cabaret',
+  'noces',
+  'billetdoux',
+  'sortilege',
+] as const
+
+describe('WallPage, the wall effects (the festive four and the nine « wahou » ambiances)', () => {
   useWallPageEnvironment()
   const animations = useFakeAnimate()
 
-  it.each(['veillee', 'flocons', 'minuit', 'champagne'])(
+  it.each(['veillee', 'flocons', 'minuit', 'champagne', ...NINE])(
     'draws the ambient layer of %s behind the photographs',
     async (ambiance) => {
       const api = fakeApi({ wall: wallSequence(wallOf(ambiance)) })
@@ -36,15 +48,15 @@ describe('WallPage, the festive effects (minuit, champagne, veillee, flocons)', 
       const layer = ambientLayer()
       expect(layer).toHaveAttribute('data-fx-ambiance', ambiance)
       expect(layer).toHaveAttribute('data-fx-level', 'full')
-      expect(layer!.children.length).toBeGreaterThan(0)
+      await waitFor(() => expect(ambientLayer()!.children.length).toBeGreaterThan(0))
       // It comes before the layouts in the DOM, so it paints under the photographs.
       const slide = screen.getByTestId('wall-slide')
       expect(layer!.compareDocumentPosition(slide) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     },
   )
 
-  it('draws nothing for the other ambiances, nor for an unthemed event', async () => {
-    const api = fakeApi({ wall: wallSequence(wallOf('guinguette')) })
+  it('draws nothing for a custom look; an unthemed event wears the EventSlide decor', async () => {
+    const api = fakeApi({ wall: wallSequence(wallOf('custom')) })
     const { unmount } = renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
     await screen.findByTestId('wall-slide')
     expect(ambientLayer()).toBeNull()
@@ -57,7 +69,7 @@ describe('WallPage, the festive effects (minuit, champagne, veillee, flocons)', 
       path: PATH,
     })
     await screen.findByTestId('wall-slide')
-    expect(ambientLayer()).toBeNull()
+    expect(ambientLayer()).toHaveAttribute('data-fx-ambiance', 'eventslide')
   })
 
   it('draws nothing while the slideshow is frozen, so a still frame stays still', async () => {
@@ -99,6 +111,55 @@ describe('WallPage, the festive effects (minuit, champagne, veillee, flocons)', 
     await waitFor(() => expect(burstLayer()).toHaveAttribute('data-fx-bursts', '1'))
     expect(burstLayer()!.children.length).toBeGreaterThan(0)
   })
+})
+
+describe('WallPage, « never two garlands »', () => {
+  useWallPageEnvironment()
+  useFakeAnimate()
+
+  const garland = (): string | null => theWall().getAttribute('data-fx-garland')
+
+  it.each(['veillee', 'guinguette'])(
+    'hides the static garland of %s while its animated string is mounted',
+    async (ambiance) => {
+      renderWithProviders(<WallPage />, {
+        api: fakeApi({ wall: wallSequence(wallOf(ambiance)) }),
+        route: ROUTE,
+        path: PATH,
+      })
+      await screen.findByTestId('wall-slide')
+
+      expect(theWall()).toHaveAttribute('data-fx-ambient', 'true')
+      expect(garland()).toBe('hidden')
+    },
+  )
+
+  it('brings it back when the wall is frozen (fx off), so the wall is never bare', async () => {
+    renderWithProviders(<WallPage />, {
+      api: fakeApi({ wall: wallSequence(wallOf('veillee', { slideIntervalMs: 0 })) }),
+      route: ROUTE,
+      path: PATH,
+    })
+    await screen.findByTestId('wall-slide')
+
+    expect(theWall()).not.toHaveAttribute('data-fx-ambient')
+    expect(garland()).toBeNull()
+  })
+
+  it.each(['flocons', 'minuit', 'champagne', ...NINE.filter((key) => key !== 'guinguette')])(
+    'leaves the static garland of %s alone: it has not opted in',
+    async (ambiance) => {
+      renderWithProviders(<WallPage />, {
+        api: fakeApi({ wall: wallSequence(wallOf(ambiance)) }),
+        route: ROUTE,
+        path: PATH,
+      })
+      await screen.findByTestId('wall-slide')
+
+      expect(theWall()).toHaveAttribute('data-fx-ambient', 'true')
+      expect(garland()).toBeNull()
+    },
+  )
 })
 
 describe('WallPage, the midnight moment rehearsal (?moment=essai)', () => {

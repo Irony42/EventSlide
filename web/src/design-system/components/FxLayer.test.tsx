@@ -91,3 +91,56 @@ describe('FxLayer', () => {
     hidden.mockRestore()
   })
 })
+
+describe('FxLayer geometry and visibility', () => {
+  const animations = useFakeAnimate()
+
+  it('builds again once its size has settled, and not for a small change', () => {
+    vi.useFakeTimers()
+    let notify: () => void = () => undefined
+    class FakeObserver {
+      constructor(cb: () => void) {
+        notify = cb
+      }
+      observe(): void {}
+      disconnect(): void {}
+    }
+    vi.stubGlobal('ResizeObserver', FakeObserver)
+    let width = 1280
+    const spy = vi
+      .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+      .mockImplementation(() => width)
+    try {
+      const { container } = render(<FxLayer ambiance="guinguette" kind="ambient" level="full" />)
+      const first = layerOf(container)!.firstElementChild
+      width = 1300
+      act(() => {
+        notify()
+        vi.advanceTimersByTime(500)
+      })
+      expect(layerOf(container)!.firstElementChild).toBe(first)
+      width = 1920
+      act(() => {
+        notify()
+        vi.advanceTimersByTime(500)
+      })
+      expect(layerOf(container)!.firstElementChild).not.toBe(first)
+    } finally {
+      spy.mockRestore()
+      vi.unstubAllGlobals()
+      vi.useRealTimers()
+    }
+  })
+
+  it('starts paused when the tab is already hidden', () => {
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    try {
+      render(<FxLayer ambiance="guinguette" kind="ambient" level="full" />)
+      const started = animations.started
+      expect(started.length).toBeGreaterThan(0)
+      started.forEach((a) => expect(a.paused).toBe(true))
+    } finally {
+      hidden.mockRestore()
+    }
+  })
+})

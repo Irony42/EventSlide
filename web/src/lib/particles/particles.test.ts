@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { useFakeAnimate } from '../../testing/fakeAnimate'
 import {
   FX_AMBIANCES,
+  GUEST_FX_AMBIANCES,
+  hasGuestFx,
   Pool,
   Scheduler,
   fxLevel,
@@ -41,11 +43,46 @@ describe('scaledCap', () => {
 })
 
 describe('the ambiances', () => {
-  it('knows exactly the four festive ones', () => {
-    expect(FX_AMBIANCES).toEqual(['veillee', 'flocons', 'minuit', 'champagne'])
+  it('knows the four festive ones and the nine « wahou » ones, and nothing else', () => {
+    expect([...FX_AMBIANCES].sort()).toEqual(
+      [
+        'veillee',
+        'flocons',
+        'minuit',
+        'champagne',
+        'eventslide',
+        'guinguette',
+        'riviera',
+        'champs',
+        'bivouac',
+        'cabaret',
+        'noces',
+        'billetdoux',
+        'sortilege',
+      ].sort(),
+    )
     expect(isFxAmbiance('minuit')).toBe(true)
-    expect(isFxAmbiance('guinguette')).toBe(false)
+    expect(isFxAmbiance('guinguette')).toBe(true)
+    expect(isFxAmbiance('custom')).toBe(false)
     expect(isFxAmbiance(null)).toBe(false)
+  })
+
+  it("gives a guest's phone a decor for the festive four only", () => {
+    expect([...GUEST_FX_AMBIANCES]).toEqual(['veillee', 'flocons', 'minuit', 'champagne'])
+    for (const key of [
+      'eventslide',
+      'guinguette',
+      'riviera',
+      'champs',
+      'bivouac',
+      'cabaret',
+      'noces',
+      'billetdoux',
+      'sortilege',
+    ])
+      expect(hasGuestFx(key)).toBe(false)
+    expect(hasGuestFx('veillee')).toBe(true)
+    expect(hasGuestFx(undefined)).toBe(false)
   })
 })
 

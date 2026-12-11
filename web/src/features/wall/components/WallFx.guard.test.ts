@@ -18,6 +18,11 @@ describe('the festive layers are not hidden by a ground', () => {
     expect(page).toMatch(/\[data-fx-ambient='true'\]\s*\{\s*--wall-layer-ground:\s*transparent/)
   })
 
+  it('the wall hides a static garland through the registry attribute, only while the decor is mounted', () => {
+    for (const key of ['veillee', 'guinguette'])
+      expect(page).toContain(`.wall[data-fx-garland='hidden'][data-event-ambiance='${key}']`)
+  })
+
   it('the midnight veil mixes a colour, not the --wall-ground shorthand', () => {
     expect(moment).not.toMatch(/color-mix\([^)]*--wall-ground/)
   })

@@ -127,6 +127,19 @@ describe('frameAtOffset and momentKindOf', () => {
   })
 
   it('gives each festive ambiance its moment and no other any', () => {
+    // The nine « wahou » ambiances have no moment (the moments of their mock-ups are a later pass).
+    for (const key of [
+      'eventslide',
+      'guinguette',
+      'riviera',
+      'champs',
+      'bivouac',
+      'cabaret',
+      'noces',
+      'billetdoux',
+      'sortilege',
+    ])
+      expect(momentKindOf(key)).toBeNull()
     expect(momentKindOf('minuit')).toBe('newYear')
     expect(momentKindOf('champagne')).toBe('newYear')
     expect(momentKindOf('veillee')).toBe('christmas')
