@@ -1081,6 +1081,8 @@ export const pt: UiText = {
       flocons: 'Flocos de neve',
       minuit: 'Meia-noite',
       champagne: 'Champanhe',
+      billetdoux: 'Carta de amor',
+      sortilege: 'Feitiço',
       custom: 'Sob medida',
     },
 
@@ -1114,6 +1116,8 @@ export const pt: UiText = {
         flocons: 'Neve, abetos e tricô vermelho, um Natal branco.',
         minuit: 'Azul meia-noite e dourado, fogos de artifício sobre os telhados.',
         champagne: 'Creme e dourado pálido, bolhas de champanhe.',
+        billetdoux: 'Bordeaux e creme, uma carta de amor lacrada de vermelho sobre veludo.',
+        sortilege: 'Noite índigo e laranja abóbora, uma grande lua e abóboras acesas.',
         custom: 'Seu fundo, claro ou escuro, com o tom que você quiser.',
       },
       audiences: {
@@ -1128,6 +1132,8 @@ export const pt: UiText = {
         flocons: 'Natal, festa de inverno',
         minuit: 'Réveillon de Ano-Novo',
         champagne: 'Ano-Novo, festa a rigor',
+        billetdoux: 'Dia dos Namorados',
+        sortilege: 'Halloween',
       },
       audience: (audience: string) => `Para: ${audience}`,
       customCardAction: 'Abrir o editor',

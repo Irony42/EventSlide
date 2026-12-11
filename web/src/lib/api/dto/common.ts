@@ -80,6 +80,8 @@ export type ThemeAmbiance =
   | 'flocons'
   | 'minuit'
   | 'champagne'
+  | 'billetdoux'
+  | 'sortilege'
   | 'custom'
 /** The designed ambiances a custom one may borrow its faces from (ADR 0011). */
 export type ThemeFaces = Exclude<ThemeAmbiance, 'custom'>

@@ -55,6 +55,8 @@ export const defaultBookStyle = (ambiance: ThemeAmbiance): BookStyle => {
     case 'guinguette':
     case 'bivouac':
     case 'veillee':
+    case 'billetdoux':
+    case 'sortilege':
       return 'souvenir'
     case 'eventslide':
     case 'champs':

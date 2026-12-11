@@ -249,7 +249,9 @@ html::before {
     body:has([data-event-ambiance='veillee']:not([data-template-preview])),
     body:has([data-event-ambiance='flocons']:not([data-template-preview])),
     body:has([data-event-ambiance='minuit']:not([data-template-preview])),
-    body:has([data-event-ambiance='champagne']:not([data-template-preview]))
+    body:has([data-event-ambiance='champagne']:not([data-template-preview])),
+    body:has([data-event-ambiance='billetdoux']:not([data-template-preview])),
+    body:has([data-event-ambiance='sortilege']:not([data-template-preview]))
   ):not(:has([data-wall-layout], [data-ornament-free]))::before,
 :is(
     body:has([data-event-ambiance='guinguette']:not([data-template-preview])),
@@ -261,7 +263,9 @@ html::before {
     body:has([data-event-ambiance='veillee']:not([data-template-preview])),
     body:has([data-event-ambiance='flocons']:not([data-template-preview])),
     body:has([data-event-ambiance='minuit']:not([data-template-preview])),
-    body:has([data-event-ambiance='champagne']:not([data-template-preview]))
+    body:has([data-event-ambiance='champagne']:not([data-template-preview])),
+    body:has([data-event-ambiance='billetdoux']:not([data-template-preview])),
+    body:has([data-event-ambiance='sortilege']:not([data-template-preview]))
   ):not(:has([data-wall-layout], [data-ornament-free]))::after {
   /* Not fixed: a fixed strip stayed on the glass while the page scrolled under it and cut through
      headings and links (carton audit, 03/12/2026). It belongs to the page, at its top and at its
@@ -284,7 +288,9 @@ html::before {
   body:has([data-event-ambiance='veillee']:not([data-template-preview])),
   body:has([data-event-ambiance='flocons']:not([data-template-preview])),
   body:has([data-event-ambiance='minuit']:not([data-template-preview])),
-  body:has([data-event-ambiance='champagne']:not([data-template-preview]))
+  body:has([data-event-ambiance='champagne']:not([data-template-preview])),
+  body:has([data-event-ambiance='billetdoux']:not([data-template-preview])),
+  body:has([data-event-ambiance='sortilege']:not([data-template-preview]))
 ):not(:has([data-wall-layout], [data-ornament-free])) {
   position: relative;
 }
@@ -575,6 +581,58 @@ body:has([data-event-ambiance='champagne']:not([data-template-preview])):not(
   --body-pad-block: calc(var(--space-8) + var(--space-8));
 }
 
+/* ---- Billet doux: a thread of small hearts on top, a thin rule with a wax seal below. ---- */
+body:has([data-event-ambiance='billetdoux']:not([data-template-preview])):not(
+    :has([data-wall-layout], [data-ornament-free])
+  )::before {
+  content: '';
+  inset-block-start: 0;
+  block-size: 40px;
+  background: var(--decor-top) 0 0 / 96px 40px repeat-x;
+}
+
+body:has([data-event-ambiance='billetdoux']:not([data-template-preview])):not(
+    :has([data-wall-layout], [data-ornament-free])
+  )::after {
+  content: '';
+  inset-block-end: 0;
+  block-size: 22px;
+  background: var(--decor-bottom) 0 0 / 120px 22px repeat-x;
+}
+
+body:has([data-event-ambiance='billetdoux']:not([data-template-preview])):not(
+    :has([data-wall-layout], [data-ornament-free])
+  ) {
+  padding-block: var(--space-8) var(--space-5);
+  --body-pad-block: calc(var(--space-8) + var(--space-5));
+}
+
+/* ---- Sortilège: a swag of tiny lanterns and a bat on top, a thin rule with a crescent moon below. ---- */
+body:has([data-event-ambiance='sortilege']:not([data-template-preview])):not(
+    :has([data-wall-layout], [data-ornament-free])
+  )::before {
+  content: '';
+  inset-block-start: 0;
+  block-size: 46px;
+  background: var(--decor-top) 0 0 / 200px 46px repeat-x;
+}
+
+body:has([data-event-ambiance='sortilege']:not([data-template-preview])):not(
+    :has([data-wall-layout], [data-ornament-free])
+  )::after {
+  content: '';
+  inset-block-end: 0;
+  block-size: 20px;
+  background: var(--decor-bottom) 0 0 / 120px 20px repeat-x;
+}
+
+body:has([data-event-ambiance='sortilege']:not([data-template-preview])):not(
+    :has([data-wall-layout], [data-ornament-free])
+  ) {
+  padding-block: var(--space-10) var(--space-5);
+  --body-pad-block: calc(var(--space-10) + var(--space-5));
+}
+
 /*
  * Paper wears no ornament. A strip and the room the ambiance keeps for it were printed with the
  * page: on top of an A4 poster that fills its sheet edge to edge, they pushed a blank second page
@@ -592,7 +650,9 @@ body:has([data-event-ambiance='champagne']:not([data-template-preview])):not(
     body:has([data-event-ambiance='veillee']:not([data-template-preview])),
     body:has([data-event-ambiance='flocons']:not([data-template-preview])),
     body:has([data-event-ambiance='minuit']:not([data-template-preview])),
-    body:has([data-event-ambiance='champagne']:not([data-template-preview]))
+    body:has([data-event-ambiance='champagne']:not([data-template-preview])),
+    body:has([data-event-ambiance='billetdoux']:not([data-template-preview])),
+    body:has([data-event-ambiance='sortilege']:not([data-template-preview]))
   ):not(:has([data-wall-layout], [data-ornament-free])) {
     padding-block: 0;
     --body-pad-block: 0px;
@@ -608,7 +668,9 @@ body:has([data-event-ambiance='champagne']:not([data-template-preview])):not(
       body:has([data-event-ambiance='veillee']:not([data-template-preview])),
       body:has([data-event-ambiance='flocons']:not([data-template-preview])),
       body:has([data-event-ambiance='minuit']:not([data-template-preview])),
-      body:has([data-event-ambiance='champagne']:not([data-template-preview]))
+      body:has([data-event-ambiance='champagne']:not([data-template-preview])),
+      body:has([data-event-ambiance='billetdoux']:not([data-template-preview])),
+      body:has([data-event-ambiance='sortilege']:not([data-template-preview]))
     ):not(:has([data-wall-layout], [data-ornament-free]))::before,
   :is(
       body:has([data-event-ambiance='guinguette']:not([data-template-preview])),
@@ -620,7 +682,9 @@ body:has([data-event-ambiance='champagne']:not([data-template-preview])):not(
       body:has([data-event-ambiance='veillee']:not([data-template-preview])),
       body:has([data-event-ambiance='flocons']:not([data-template-preview])),
       body:has([data-event-ambiance='minuit']:not([data-template-preview])),
-      body:has([data-event-ambiance='champagne']:not([data-template-preview]))
+      body:has([data-event-ambiance='champagne']:not([data-template-preview])),
+      body:has([data-event-ambiance='billetdoux']:not([data-template-preview])),
+      body:has([data-event-ambiance='sortilege']:not([data-template-preview]))
     ):not(:has([data-wall-layout], [data-ornament-free]))::after {
     display: none;
   }

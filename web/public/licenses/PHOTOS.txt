@@ -24,5 +24,7 @@ web/src/design-system/ambiances/veillee-ground-1600.webp
 web/src/design-system/ambiances/flocons-ground-1600.webp
 web/src/design-system/ambiances/minuit-ground-1600.webp
 web/src/design-system/ambiances/champagne-ground-1600.webp
+web/src/design-system/ambiances/billetdoux-ground-1600.webp
+web/src/design-system/ambiances/sortilege-ground-1600.webp
   Not photographs: original artwork painted for EventSlide by a script (fir, bokeh, snow,
-  fireworks, bubbles), released with the rest of the project under AGPL-3.0-only.
+  fireworks, bubbles, a velvet table and a love letter, a moon and lit pumpkins), released with the rest of the project under AGPL-3.0-only.

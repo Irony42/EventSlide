@@ -102,6 +102,8 @@ export const THEME_AMBIANCES: readonly ThemeAmbiance[] = [
   'flocons',
   'minuit',
   'champagne',
+  'billetdoux',
+  'sortilege',
   'custom',
 ]
 export const THEME_FACES: readonly ThemeFaces[] = [
@@ -116,6 +118,8 @@ export const THEME_FACES: readonly ThemeFaces[] = [
   'flocons',
   'minuit',
   'champagne',
+  'billetdoux',
+  'sortilege',
 ]
 export const THEME_GROUNDS: readonly ThemeGround[] = ['light', 'dark']
 

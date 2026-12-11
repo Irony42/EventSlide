@@ -1616,6 +1616,8 @@ export const it: UiText = {
       flocons: 'Fiocchi di neve',
       minuit: 'Mezzanotte',
       champagne: 'Champagne',
+      billetdoux: 'Lettera d’amore',
+      sortilege: 'Incantesimo',
       custom: 'Su misura',
     },
 
@@ -1652,6 +1654,8 @@ export const it: UiText = {
         flocons: 'Neve, abeti e maglia rossa, un Natale bianco.',
         minuit: 'Blu notte e oro, fuochi d’artificio sui tetti.',
         champagne: 'Crema e oro pallido, bollicine di champagne.',
+        billetdoux: 'Bordeaux e crema, una lettera d’amore sigillata di rosso su velluto.',
+        sortilege: 'Notte indaco e arancio zucca, una grande luna e zucche accese.',
         custom: 'Il vostro sfondo, chiaro o scuro, sfumato a vostro gusto.',
       },
       /** Who it is for, after the label: `Pour : …`. « Sur mesure » has none. */
@@ -1667,6 +1671,8 @@ export const it: UiText = {
         flocons: 'Natale, festa d’inverno',
         minuit: 'Capodanno',
         champagne: 'Capodanno, serata elegante',
+        billetdoux: 'San Valentino',
+        sortilege: 'Halloween',
       },
       audience: (audience: string) => `Per: ${audience}`,
       customCardAction: 'Apri l’editor',
