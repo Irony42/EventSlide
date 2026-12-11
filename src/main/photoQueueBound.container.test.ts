@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events'
 import http from 'node:http'
 import { readdirSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -99,14 +100,17 @@ const aJpeg = (red: number): Promise<Buffer> =>
     .jpeg()
     .toBuffer()
 
-const multipart = (photo: Buffer, name: string): Buffer =>
+const multipart = (photos: readonly Buffer[], name: string): Buffer =>
   Buffer.concat([
-    Buffer.from(
-      `--${BOUNDARY}\r\nContent-Disposition: form-data; name="photos"; filename="${name}"\r\n` +
-        `Content-Type: image/jpeg\r\n\r\n`,
-    ),
-    photo,
-    Buffer.from(`\r\n--${BOUNDARY}--\r\n`),
+    ...photos.flatMap((photo, index) => [
+      Buffer.from(
+        `--${BOUNDARY}\r\nContent-Disposition: form-data; name="photos"; filename="${index}-${name}"\r\n` +
+          `Content-Type: image/jpeg\r\n\r\n`,
+      ),
+      photo,
+      Buffer.from('\r\n'),
+    ]),
+    Buffer.from(`--${BOUNDARY}--\r\n`),
   ])
 
 const count = (booted: Container, sql: string): number =>
@@ -119,15 +123,19 @@ interface Scene {
   readonly joinCode: string
   /** What is staged on disk now (every request's files stay there until its handler is done). */
   readonly staged: () => string[]
-  /** A whole photograph upload whose client leaves right after its last byte. Resolves once sent. */
-  readonly sendAndHangUp: (red: number) => Promise<void>
+  /**
+   * A whole upload of `files` photographs whose client leaves **once the server says the request is
+   * parked** (`parked` turns true: the processor holds its first photograph, or the gate counts it
+   * among the waiters), and resolves once the server has seen the connection close, which is when the
+   * slot is free. No timer: the next request may only be sent after that, or it would meet the slot.
+   */
+  readonly sendAndHangUp: (red: number, parked: () => boolean, files?: number) => Promise<void>
+  /** A complete upload to `route`, answered by whatever that route answers. Status only. */
+  readonly sendWhole: (route: string) => Promise<number>
   /** A photograph upload that waits for its answer, as a phone that stays does. */
   readonly send: (red: number) => Promise<request.Response>
   /** Starts an upload and answers with the head of the response alone: no byte of its body is ever sent. */
-  readonly sendNoBody: (
-    path?: string,
-    giveUpMs?: number,
-  ) => Promise<{
+  readonly sendNoBody: () => Promise<{
     readonly status: number
     readonly headers: http.IncomingHttpHeaders
     readonly body: { readonly error: { readonly code: string } }
@@ -211,6 +219,22 @@ const scene = async (extra: Record<string, string> = {}): Promise<Scene> => {
   const port = (live.address() as AddressInfo).port
   const path = `/api/events/${slug}/photos`
 
+  // The server's own word that a response is over: the slot limiter frees its slot from the same event.
+  // Listeners run in turn, and whoever waits on this continues after all of them have run.
+  const closes = new EventEmitter()
+  live.on('request', (_req, res) => {
+    res.once('close', () => closes.emit('closed'))
+  })
+  /** Resolves when the server has closed the next response to end: listen before it can happen. */
+  const nextClose = (): Promise<void> => new Promise((resolve) => closes.once('closed', resolve))
+  const hangUp = async (
+    call: http.ClientRequest,
+    closed: Promise<void> = nextClose(),
+  ): Promise<void> => {
+    call.destroy()
+    await closed
+  }
+
   const open = (route: string, length: number): http.ClientRequest => {
     const call = http.request({
       host: '127.0.0.1',
@@ -244,19 +268,27 @@ const scene = async (extra: Record<string, string> = {}): Promise<Scene> => {
         return []
       }
     },
-    sendAndHangUp: async (red) => {
-      const body = multipart(await aJpeg(red), `p${red}.jpg`)
-      await new Promise<void>((resolve) => {
-        const call = open(path, body.length)
-        call.end(body, () => {
-          // Let the last bytes leave before the connection does.
-          setTimeout(() => {
-            call.destroy()
-            resolve()
-          }, 50)
-        })
-      })
+    sendAndHangUp: async (red, parked, files = 1) => {
+      const photos = await Promise.all(
+        Array.from({ length: files }, (_, index) => aJpeg(red + index)),
+      )
+      const body = multipart(photos, `p${red}.jpg`)
+      const call = open(path, body.length)
+      call.end(body)
+      await expect.poll(parked, { timeout: 20_000 }).toBe(true)
+      await hangUp(call)
     },
+    sendWhole: (route) =>
+      new Promise((resolve, reject) => {
+        const body = multipart([Buffer.from('not a clip')], 'x.bin')
+        const call = open(route, body.length)
+        call.on('response', (response) => {
+          response.resume()
+          response.on('end', () => resolve(response.statusCode ?? 0))
+        })
+        call.on('error', reject)
+        call.end(body)
+      }),
     send: async (red) => {
       const photo = await aJpeg(red)
       return request(booted.app)
@@ -265,44 +297,43 @@ const scene = async (extra: Record<string, string> = {}): Promise<Scene> => {
         .set(CSRF_HEADER, csrf)
         .attach('photos', photo, `p${red}.jpg`)
     },
-    sendNoBody: (route = path, giveUpMs = 10_000) =>
+    sendNoBody: () =>
       new Promise((resolve, reject) => {
         // A body of a megabyte is announced and not one byte of it is sent.
-        const call = open(route, 1_000_000)
+        const call = open(path, 1_000_000)
+        // A refusal closes its response as soon as it is sent, before the client has read it.
+        const closed = nextClose()
         call.on('response', (response) => {
           let text = ''
           response.on('data', (chunk: Buffer) => (text += chunk.toString()))
           response.on('end', () => {
-            call.destroy()
-            resolve({
-              status: response.statusCode ?? 0,
-              headers: response.headers,
-              body: text === '' ? { error: { code: '' } } : JSON.parse(text),
-            })
+            void hangUp(call, closed).then(() =>
+              resolve({
+                status: response.statusCode ?? 0,
+                headers: response.headers,
+                body: text === '' ? { error: { code: '' } } : JSON.parse(text),
+              }),
+            )
           })
         })
         call.on('error', reject)
-        // A route that is waiting for the body it was promised has not refused: status 0.
-        setTimeout(() => {
-          call.destroy()
-          resolve({ status: 0, headers: {}, body: { error: { code: '' } } })
-        }, giveUpMs)
         call.flushHeaders()
       }),
   }
 }
 
 /** Fills the queue: one photograph held at the gate and `waiters` hung-up requests behind it. */
-const fill = async (s: Scene, waiters: number): Promise<void> => {
-  await s.sendAndHangUp(10)
+const fill = async (s: Scene, waiters: number, files = 1): Promise<void> => {
+  await s.sendAndHangUp(10, () => s.tap.held === 1, files)
   await expect.poll(() => [s.tap.held, s.gate().waiting()]).toEqual([1, 0])
   for (let k = 1; k <= waiters; k += 1) {
-    await s.sendAndHangUp(10 + k * 20)
+    await s.sendAndHangUp(10 + k * 20, () => s.gate().waiting() === k, files)
     await expect.poll(() => [s.tap.held, s.gate().waiting()]).toEqual([1, k])
   }
 }
 
-describe('a full photograph queue in the composition root', () => {
+// Nothing here is decided by a timer; the ceiling is only for a machine under heavy load.
+describe('a full photograph queue in the composition root', { timeout: 60_000 }, () => {
   it('piles up hung-up requests past the slots, then refuses the next upload before its body is read', async () => {
     const s = await scene()
 
@@ -356,7 +387,7 @@ describe('a full photograph queue in the composition root', () => {
     await fill(s, 3)
 
     // Below the bound: the next request is let in (and, its client leaving, waits too).
-    await s.sendAndHangUp(150)
+    await s.sendAndHangUp(150, () => s.gate().waiting() === 4)
     await expect.poll(() => s.gate().waiting()).toBe(4)
     expect((await s.sendNoBody()).status).toBe(429)
   })
@@ -366,12 +397,35 @@ describe('a full photograph queue in the composition root', () => {
     await fill(s, 4)
     const base = '/api/events/mariage-de-camille'
 
-    const clip = await s.sendNoBody(`${base}/clips`, 1_500)
-    const voice = await s.sendNoBody(`${base}/guestbook/voice`, 1_500)
+    const clip = await s.sendWhole(`${base}/clips`)
+    const voice = await s.sendWhole(`${base}/guestbook/voice`)
 
-    // Neither was refused at admission (they wait for the body they were promised). A refusal
-    // (`429 upload.busy`) would have come back at once.
-    expect([clip.status, voice.status]).not.toContain(429)
+    // Complete requests, answered by the routes themselves, whatever they say to a file that is not a
+    // clip: neither is the photograph queue's refusal, and both routes exist. Nothing here waits on a timer.
+    expect([clip, voice]).not.toContain(429)
+    expect([clip, voice]).not.toContain(404)
+  })
+
+  it('counts a request once while it waits, however many files it carries', async () => {
+    const s = await scene()
+
+    // Five requests of three photographs each: nine files are staged behind the one the processor holds,
+    // and the queue holds four requests, not twelve photographs.
+    await fill(s, 4, 3)
+
+    expect(s.gate().waiting()).toBe(4)
+    expect(s.booted.photoQueueDepth()).toBe(4)
+    expect((await s.sendNoBody()).status).toBe(429)
+  })
+
+  it('admits a request that carries many files while the queue is below its bound', async () => {
+    const s = await scene()
+    await fill(s, 3, 3)
+
+    // Three waiting requests of three files: the bound is 4 requests, so the next one is let in.
+    await s.sendAndHangUp(150, () => s.gate().waiting() === 4, 3)
+
+    expect(s.gate().waiting()).toBe(4)
   })
 
   it('counts the Telegram worker in the queue, and never refuses it', async () => {
@@ -397,7 +451,7 @@ describe('a full photograph queue in the composition root', () => {
       )
       .toBe(1)
 
-    await s.sendAndHangUp(20)
+    await s.sendAndHangUp(20, () => s.tap.held === 1)
     await expect.poll(() => [s.tap.held, s.gate().waiting()]).toEqual([1, 0])
     server.push({
       message: {
@@ -408,7 +462,7 @@ describe('a full photograph queue in the composition root', () => {
       },
     })
     await expect.poll(() => s.gate().waiting()).toBe(1)
-    await s.sendAndHangUp(60)
+    await s.sendAndHangUp(60, () => s.gate().waiting() === 2)
     await expect.poll(() => s.gate().waiting()).toBe(2)
 
     // The queue holds one photograph of the group and one of the web: the web is now refused...
