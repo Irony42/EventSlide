@@ -64,6 +64,43 @@ describe('SqliteWallRemoteRepository schema behaviour', () => {
     closeDatabase(db)
   })
 
+  it('reads a moment whose kind the catalogue no longer knows, or half written, as no moment', async () => {
+    const db = migratedDatabase()
+    const repo = new SqliteWallRemoteRepository(db)
+    await repo.save(WEDDING, { ...EMPTY_WALL_REMOTE, pausedAtMs: 7 }, AT)
+    const set = db.prepare(
+      `UPDATE event_wall_remote SET moment_kind = ?, moment_started_at = ?, moment_until = ?`,
+    )
+    set.run('retired', AT.toISOString(), AT.toISOString())
+    expect((await repo.find(WEDDING)).moment).toBeNull()
+    set.run('maries', AT.toISOString(), null)
+    expect((await repo.find(WEDDING)).moment).toBeNull()
+    expect((await repo.find(WEDDING)).pausedAtMs).toBe(7)
+    closeDatabase(db)
+  })
+
+  it('keeps a playing moment when the featured photograph is erased', async () => {
+    const db = migratedDatabase()
+    const repo = new SqliteWallRemoteRepository(db)
+    const moment = {
+      kind: 'feu' as const,
+      startedAtMs: AT.getTime(),
+      untilMs: AT.getTime() + 14_000,
+    }
+    await repo.save(
+      WEDDING,
+      {
+        ...EMPTY_WALL_REMOTE,
+        featured: { photoId: asPhotoId('p-1'), untilMs: AT.getTime() + 5000 },
+        moment,
+      },
+      AT,
+    )
+    db.prepare(`DELETE FROM photos WHERE id = 'p-1'`).run()
+    expect((await repo.find(WEDDING)).moment).toEqual(moment)
+    closeDatabase(db)
+  })
+
   it('stops featuring a photograph that is erased (ON DELETE SET NULL), keeping the rest', async () => {
     const db = migratedDatabase()
     const repo = new SqliteWallRemoteRepository(db)
@@ -73,6 +110,7 @@ describe('SqliteWallRemoteRepository schema behaviour', () => {
         pausedAtMs: 7,
         featured: { photoId: asPhotoId('p-1'), untilMs: AT.getTime() + 5000 },
         qrHiddenUntilMs: null,
+        moment: null,
       },
       AT,
     )

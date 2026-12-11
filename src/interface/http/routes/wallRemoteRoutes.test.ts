@@ -12,6 +12,7 @@ import { FakeWallScreens } from '../../../application/testing/fakeWallScreens'
 import { FakeWallRemoteRepository } from '../../../application/testing/fakeWallRemoteRepository'
 import { makeWallRemoteCommands } from '../../../application/usecases/wallRemote/changeWallRemote'
 import { makeGetWallRemote } from '../../../application/usecases/wallRemote/getWallRemote'
+import { DEFAULT_EVENT_THEME } from '../../../domain/events/eventTheme'
 import { asEventId, asUserId } from '../../../domain/shared/ids'
 import { buildHarness, signInAs } from '../testing/middlewareHarness'
 import type { HttpDeps } from '../types'
@@ -25,6 +26,8 @@ import { wallRemoteRoutes } from './wallRemoteRoutes'
 const LIVE = asEventId('evt-live')
 const GALA = asEventId('evt-gala')
 const DRAFT = asEventId('evt-draft')
+const NOCES = asEventId('evt-noces')
+const MUTED = asEventId('evt-muted')
 const OWNER = '11111111-1111-4111-8111-111111111111'
 const MODERATOR = '22222222-2222-4222-8222-222222222222'
 const GALA_OWNER = '33333333-3333-4333-8333-333333333333'
@@ -97,12 +100,32 @@ const buildWorld = (): World => {
     anEvent({ id: LIVE, ownerId: OWNER, slug: 'live', joinCode: 'H7K2QM', status: 'live' }),
     anEvent({ id: GALA, ownerId: GALA_OWNER, slug: 'gala', joinCode: 'Z3N9PT', status: 'live' }),
     anEvent({ id: DRAFT, ownerId: OWNER, slug: 'draft', joinCode: 'B4N9PT', status: 'draft' }),
+    anEvent({
+      id: NOCES,
+      ownerId: OWNER,
+      slug: 'noces',
+      joinCode: 'C5M8QR',
+      settings: { theme: { ...DEFAULT_EVENT_THEME, ambiance: 'noces' } },
+    }),
+    anEvent({
+      id: MUTED,
+      ownerId: OWNER,
+      slug: 'muted',
+      joinCode: 'D6P3RS',
+      settings: {
+        theme: { ...DEFAULT_EVENT_THEME, ambiance: 'noces' },
+        wall: { momentEnabled: false },
+      },
+    }),
   )
   memberships.seed(
     { eventId: LIVE, userId: asUserId(OWNER), role: 'owner', grantedAt: AT },
     { eventId: LIVE, userId: asUserId(MODERATOR), role: 'moderator', grantedAt: AT },
     { eventId: GALA, userId: asUserId(GALA_OWNER), role: 'owner', grantedAt: AT },
     { eventId: DRAFT, userId: asUserId(OWNER), role: 'owner', grantedAt: AT },
+    { eventId: NOCES, userId: asUserId(OWNER), role: 'owner', grantedAt: AT },
+    { eventId: NOCES, userId: asUserId(MODERATOR), role: 'moderator', grantedAt: AT },
+    { eventId: MUTED, userId: asUserId(OWNER), role: 'owner', grantedAt: AT },
   )
   photos.seed(
     aPhoto({ id: P1, eventId: 'evt-live', status: 'published' }),
@@ -126,6 +149,8 @@ const idle = {
   pausedAt: null,
   featured: null,
   qrHiddenUntil: null,
+  moment: null,
+  momentOffer: null,
   serverNowMs: AT.getTime(),
   screens: 0,
 }
@@ -229,6 +254,53 @@ describe('the wall remote control routes', () => {
 
     expect((await agent.put(`${BASE}/qr`)).body.qrHiddenUntil).toBe(iso(600))
     expect((await agent.delete(`${BASE}/qr`)).body.qrHiddenUntil).toBeNull()
+  })
+
+  describe('the host moment', () => {
+    const NOCES_BASE = '/api/events/noces/wall-remote'
+
+    it('offers the button on the read, launches it with PUT and no body, and cuts it with DELETE', async () => {
+      const agent = await signedIn(world, 'moderator')
+      expect((await agent.get(NOCES_BASE)).body.momentOffer).toEqual({
+        kind: 'maries',
+        lengthSeconds: 18,
+      })
+
+      const launched = await agent.put(`${NOCES_BASE}/moment`)
+      expect(launched.status).toBe(200)
+      expect(launched.body.moment).toEqual({ kind: 'maries', startedAt: iso(0), until: iso(18) })
+      expect(world.published()).toContain('wall.remoteChanged')
+
+      const ended = await agent.delete(`${NOCES_BASE}/moment`)
+      expect(ended.body.moment).toBeNull()
+    })
+
+    it('answers 409 wallRemote.momentDisabled when the setting is off, and no offer on the read', async () => {
+      const agent = await signedIn(world, 'owner')
+      const refused = await agent.put('/api/events/muted/wall-remote/moment')
+      expect(refused.status).toBe(409)
+      expect(refused.body.error.code).toBe('wallRemote.momentDisabled')
+      expect((await agent.get('/api/events/muted/wall-remote')).body.momentOffer).toBeNull()
+    })
+
+    it('answers 409 wallRemote.noMoment for an ambiance with none', async () => {
+      const refused = await (await signedIn(world, 'owner')).put(`${BASE}/moment`)
+      expect(refused.status).toBe(409)
+      expect(refused.body.error.code).toBe('wallRemote.noMoment')
+    })
+
+    it("answers 409 wallRemote.eventNotOpen on a draft, 401 without a session, 404 to another event's owner", async () => {
+      const owner = await signedIn(world, 'owner')
+      expect((await owner.put('/api/events/draft/wall-remote/moment')).body.error.code).toBe(
+        'wallRemote.eventNotOpen',
+      )
+      expect((await request(world.app).put(`${NOCES_BASE}/moment`)).status).toBe(401)
+      expect((await request(world.app).delete(`${NOCES_BASE}/moment`)).status).toBe(401)
+      const stranger = await signedIn(world, 'gala-owner')
+      expect((await stranger.put(`${NOCES_BASE}/moment`)).status).toBe(404)
+      expect((await stranger.delete(`${NOCES_BASE}/moment`)).status).toBe(404)
+      expect(world.wallRemote.has(NOCES)).toBe(false)
+    })
   })
 
   it('refuses a draft with 409 wallRemote.eventNotOpen, on the read and on every order', async () => {

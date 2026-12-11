@@ -25,6 +25,7 @@ const QR = {
   showTime: false,
   souvenirCounter: false,
   newPhotoSignal: false,
+  momentEnabled: true,
 } as const
 
 describe('the wall settings group (spec 13)', () => {
@@ -253,5 +254,27 @@ describe('the mixed wall keys (spec 09)', () => {
         mixedAnchorMs: Number.NaN,
       }),
     ).toEqual(DEFAULT_WALL_SETTINGS)
+  })
+})
+
+describe('the moment switch (wall.momentEnabled)', () => {
+  it('is on by default, and an event stored before the key existed reads on', () => {
+    expect(DEFAULT_WALL_SETTINGS.momentEnabled).toBe(true)
+    expect(restoreWallSettings({}).momentEnabled).toBe(true)
+    expect(restoreWallSettings(null).momentEnabled).toBe(true)
+    expect(restoreWallSettings({ momentEnabled: 'no' }).momentEnabled).toBe(true)
+  })
+
+  it('reads a stored false as off, and a stored true as on', () => {
+    expect(restoreWallSettings({ momentEnabled: false }).momentEnabled).toBe(false)
+    expect(restoreWallSettings({ momentEnabled: true }).momentEnabled).toBe(true)
+  })
+
+  it('merges on its own: a patch naming it changes only it, another patch leaves it', () => {
+    const off = mergeWallSettings(DEFAULT_WALL_SETTINGS, { momentEnabled: false })
+    expect(off.momentEnabled).toBe(false)
+    expect(off.tilt).toBe(DEFAULT_WALL_SETTINGS.tilt)
+    expect(mergeWallSettings(off, { tilt: false }).momentEnabled).toBe(false)
+    expect(mergeWallSettings(off, { momentEnabled: true }).momentEnabled).toBe(true)
   })
 })

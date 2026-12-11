@@ -273,6 +273,8 @@ const usecasesFor = (
     resumeWall: notWired,
     featurePhoto: notWired,
     unfeaturePhoto: notWired,
+    launchHostMoment: notWired,
+    endHostMoment: notWired,
     hideQr: notWired,
     showQr: notWired,
     deleteAnnouncement: notWired,

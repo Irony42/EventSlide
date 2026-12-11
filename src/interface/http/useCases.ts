@@ -498,6 +498,8 @@ export interface HttpUseCases {
   readonly unfeaturePhoto: WallRemoteCommand
   readonly hideQr: WallRemoteCommand
   readonly showQr: WallRemoteCommand
+  readonly launchHostMoment: WallRemoteCommand
+  readonly endHostMoment: WallRemoteCommand
   readonly deleteAnnouncement: DeleteAnnouncement
   readonly getGuestChecklist: GetGuestChecklist
   // messaging channels (spec 27): the host's panel

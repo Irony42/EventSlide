@@ -352,6 +352,9 @@ export const eventRoutes = ({
                   ...(body.wall.soundVolume === undefined
                     ? {}
                     : { soundVolume: body.wall.soundVolume }),
+                  ...(body.wall.momentEnabled === undefined
+                    ? {}
+                    : { momentEnabled: body.wall.momentEnabled }),
                 },
               }),
           // Only the keys the body names: the domain merges them into the stored group.

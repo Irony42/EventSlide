@@ -3,6 +3,7 @@ import { visibleStatuses } from '../../../domain/events/eventRevealSettings'
 import { DomainError } from '../../../domain/shared/errors'
 import type { EventId, PhotoId, UserId } from '../../../domain/shared/ids'
 import { err, ok, type Result } from '../../../domain/shared/result'
+import { momentOfferOf, type MomentOffer } from '../../../domain/slideshow/wallMoment'
 import {
   wallRemoteAt,
   type WallRemoteState,
@@ -57,6 +58,8 @@ export interface WallRemoteReading {
   readonly serverNowMs: number
   /** How many walls of the event are open now (spec 40, 2.8): an indication, nothing stored. */
   readonly screens: number
+  /** The remote's moment button (kind, seconds), or `null`: moments off, or no moment of the host's here. */
+  readonly momentOffer: MomentOffer | null
 }
 
 /**
@@ -98,9 +101,16 @@ export const readingOf = async (
   const view = wallRemoteAt(state, now.getTime())
   const stillOnWall =
     view.featured !== null && (await isOnWall(photos, event, view.featured.photoId, now))
+  const momentsOn = event.settings.wall.momentEnabled
   return {
-    view: stillOnWall ? view : { ...view, featured: null },
+    // A moment the host has since switched off is not playing any more, on any wall.
+    view: {
+      ...view,
+      featured: stillOnWall ? view.featured : null,
+      moment: momentsOn ? view.moment : null,
+    },
     serverNowMs: now.getTime(),
     screens: screens.count(event.id),
+    momentOffer: momentsOn ? momentOfferOf(event.settings.theme.ambiance) : null,
   }
 }

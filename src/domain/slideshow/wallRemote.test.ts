@@ -5,7 +5,9 @@ import {
   FEATURE_SECONDS,
   QR_HIDDEN_MS,
   featureFor,
+  endMoment,
   hideQrFor,
+  launchMoment,
   pause,
   resume,
   showQr,
@@ -28,6 +30,7 @@ describe('wallRemoteAt: an empty state', () => {
     expect(wallRemoteAt(EMPTY_WALL_REMOTE, NOW)).toEqual({
       paused: false,
       featured: null,
+      moment: null,
       qrHidden: false,
     })
   })
@@ -119,7 +122,12 @@ describe('the QR card', () => {
     const until = NOW + QR_HIDDEN_MS
     expect(QR_HIDDEN_MS).toBe(600_000)
     expect(wallRemoteAt(state, until - 1)).toMatchObject({ qrHidden: true, qrHiddenUntilMs: until })
-    expect(wallRemoteAt(state, until)).toEqual({ paused: false, featured: null, qrHidden: false })
+    expect(wallRemoteAt(state, until)).toEqual({
+      paused: false,
+      featured: null,
+      qrHidden: false,
+      moment: null,
+    })
   })
 
   it('is not hidden again while it is hidden: the ten minutes are not extended by a double tap', () => {
@@ -137,5 +145,54 @@ describe('the QR card', () => {
     const state = showQr(hideQrFor(EMPTY_WALL_REMOTE, NOW))
     expect(wallRemoteAt(state, NOW).qrHidden).toBe(false)
     expect(showQr(EMPTY_WALL_REMOTE)).toEqual(EMPTY_WALL_REMOTE)
+  })
+})
+
+describe('the host moment', () => {
+  it('starts on a host ambiance, for its catalogue length, and reads back until then', () => {
+    const result = launchMoment(EMPTY_WALL_REMOTE, 'noces', true, NOW)
+    if (!result.ok) throw new Error('expected ok')
+    expect(result.value.moment).toEqual({ kind: 'maries', startedAtMs: NOW, untilMs: NOW + 18_000 })
+    expect(wallRemoteAt(result.value, NOW + 17_999).moment?.kind).toBe('maries')
+  })
+
+  it('is over at its deadline itself', () => {
+    const result = launchMoment(EMPTY_WALL_REMOTE, 'noces', true, NOW)
+    if (!result.ok) throw new Error('expected ok')
+    expect(wallRemoteAt(result.value, NOW + 18_000).moment).toBeNull()
+  })
+
+  it('is refused with wallRemote.momentDisabled when the setting is off, before anything else', () => {
+    const off = launchMoment(EMPTY_WALL_REMOTE, 'noces', false, NOW)
+    expect(!off.ok && off.error.code).toBe('wallRemote.momentDisabled')
+    const offAndNone = launchMoment(EMPTY_WALL_REMOTE, 'champs', false, NOW)
+    expect(!offAndNone.ok && offAndNone.error.code).toBe('wallRemote.momentDisabled')
+  })
+
+  it.each(['eventslide', 'champs', 'custom', 'minuit', 'sortilege'])(
+    'is refused with wallRemote.noMoment for %s',
+    (ambiance) => {
+      const result = launchMoment(EMPTY_WALL_REMOTE, ambiance, true, NOW)
+      expect(!result.ok && result.error.code).toBe('wallRemote.noMoment')
+    },
+  )
+
+  it('has no effect while one plays: no restart, no stretch; at the deadline it may start again', () => {
+    const first = launchMoment(EMPTY_WALL_REMOTE, 'noces', true, NOW)
+    if (!first.ok) throw new Error('expected ok')
+    const again = launchMoment(first.value, 'noces', true, NOW + 5_000)
+    expect(again.ok && again.value).toBe(first.value)
+    const later = launchMoment(first.value, 'noces', true, NOW + 18_000)
+    expect(later.ok && later.value.moment?.startedAtMs).toBe(NOW + 18_000)
+  })
+
+  it('ends at once, leaves the rest alone, and ending nothing changes nothing', () => {
+    const paused = pause(EMPTY_WALL_REMOTE, NOW)
+    const started = launchMoment(paused, 'cabaret', true, NOW)
+    if (!started.ok) throw new Error('expected ok')
+    const ended = endMoment(started.value)
+    expect(ended.moment).toBeNull()
+    expect(ended.pausedAtMs).toBe(NOW)
+    expect(endMoment(EMPTY_WALL_REMOTE)).toEqual(EMPTY_WALL_REMOTE)
   })
 })

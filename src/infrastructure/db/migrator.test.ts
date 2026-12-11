@@ -5130,6 +5130,10 @@ describe('migration 046: the wall remote control (spec 40, ADR 0023)', () => {
       'featured_until',
       'qr_hidden_until',
       'updated_at',
+      // migration 050: the host's moment
+      'moment_kind',
+      'moment_started_at',
+      'moment_until',
     ])
     closeDatabase(db)
   })

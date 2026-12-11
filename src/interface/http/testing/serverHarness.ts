@@ -229,6 +229,8 @@ export const notWiredUseCases = (): HttpUseCases => ({
   resumeWall: notWired('resumeWall'),
   featurePhoto: notWired('featurePhoto'),
   unfeaturePhoto: notWired('unfeaturePhoto'),
+  launchHostMoment: notWired('launchHostMoment'),
+  endHostMoment: notWired('endHostMoment'),
   hideQr: notWired('hideQr'),
   showQr: notWired('showQr'),
   deleteAnnouncement: notWired('deleteAnnouncement'),

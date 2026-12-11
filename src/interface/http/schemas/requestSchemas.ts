@@ -595,6 +595,8 @@ export const updateSettingsBody = z.strictObject({
       soundEnabled: z.boolean().optional(),
       soundTone: z.enum(WALL_SOUND_TONES).optional(),
       soundVolume: z.number().optional(),
+      // The ambiance's moment on or off (default on).
+      momentEnabled: z.boolean().optional(),
     })
     .optional(),
   /**

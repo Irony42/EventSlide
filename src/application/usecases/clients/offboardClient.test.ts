@@ -93,7 +93,7 @@ describe('offboardClient', () => {
 
   it('erases the wall remote control of the live events it closes, and of no other (spec 40)', async () => {
     const wallRemote = new FakeWallRemoteRepository()
-    const held = { pausedAtMs: AT.getTime(), featured: null, qrHiddenUntilMs: null }
+    const held = { pausedAtMs: AT.getTime(), featured: null, qrHiddenUntilMs: null, moment: null }
     wallRemote.seed(asEventId('live'), held)
     wallRemote.seed(asEventId('closed'), held)
     const withErase = makeOffboardClient({

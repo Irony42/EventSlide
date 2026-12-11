@@ -444,6 +444,8 @@ describe('a suspended client, through the real composition root', () => {
     { method: 'delete', path: '/api/events/:eventSlug/wall-remote/featured', body: {} },
     { method: 'put', path: '/api/events/:eventSlug/wall-remote/qr', body: {} },
     { method: 'delete', path: '/api/events/:eventSlug/wall-remote/qr', body: {} },
+    { method: 'put', path: '/api/events/:eventSlug/wall-remote/moment', body: {} },
+    { method: 'delete', path: '/api/events/:eventSlug/wall-remote/moment', body: {} },
     // The guest invitation (spec 29): a frozen event's owner reads it and cannot change it.
     { method: 'put', path: '/api/events/:eventSlug/guest-invite', body: { title: 'Fête' } },
     { method: 'post', path: '/api/events/:eventSlug/guest-invite/enable', body: {} },

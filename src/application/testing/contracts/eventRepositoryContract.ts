@@ -225,6 +225,7 @@ export const eventRepositoryContract = (
               soundEnabled: true,
               soundTone: 'drop',
               soundVolume: 80,
+              momentEnabled: false,
             },
             // Off the default on all three keys, the hour an instant: a store that dropped the group,
             // or wrote the hour as something it cannot read back, is caught (spec 23).
@@ -277,6 +278,7 @@ export const eventRepositoryContract = (
           soundEnabled: true,
           soundTone: 'drop',
           soundVolume: 80,
+          momentEnabled: false,
         },
         guestbookVoice: { enabled: true, sealed: true, opensAtMs: 1_800_000_000_000 },
       })

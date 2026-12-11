@@ -391,9 +391,10 @@ const readRemote = async (
   const state =
     event.allowsWallRemote() && !rehearsalWall ? await wallRemote.find(event.id) : EMPTY_WALL_REMOTE
   const view = wallRemoteAt(state, now.getTime())
+  const moment = event.settings.wall.momentEnabled ? view.moment : null
   return view.featured !== null && !inPlaylist.has(view.featured.photoId)
-    ? { ...view, featured: null }
-    : view
+    ? { ...view, featured: null, moment }
+    : { ...view, moment }
 }
 
 /**

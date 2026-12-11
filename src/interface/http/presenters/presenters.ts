@@ -481,6 +481,7 @@ export const toEventSettingsDto = (settings: EventSettings, slug: string): Event
     soundEnabled: settings.wall.soundEnabled,
     soundTone: settings.wall.soundTone,
     soundVolume: settings.wall.soundVolume,
+    momentEnabled: settings.wall.momentEnabled,
   },
   reveal: {
     enabled: settings.reveal.enabled,
@@ -1097,6 +1098,7 @@ export const toWallResponseDto = (
       tone: view.event.settings.wall.soundTone,
       volume: view.event.settings.wall.soundVolume,
     },
+    momentEnabled: view.event.settings.wall.momentEnabled,
     reactionsEnabled: view.event.settings.allowReactions,
     guestSaveEnabled: view.event.settings.allowGuestSave,
     missions: view.missions.map(toWallMissionDto),
@@ -1275,6 +1277,14 @@ export const toWallRemoteDto = (view: WallRemoteView): WallRemoteDto => ({
       : { photoId: view.featured.photoId, until: new Date(view.featured.untilMs).toISOString() },
   qrHiddenUntil:
     view.qrHiddenUntilMs === undefined ? null : new Date(view.qrHiddenUntilMs).toISOString(),
+  moment:
+    view.moment === null
+      ? null
+      : {
+          kind: view.moment.kind,
+          startedAt: new Date(view.moment.startedAtMs).toISOString(),
+          until: new Date(view.moment.untilMs).toISOString(),
+        },
 })
 
 /** The remote control's state as the host's remote reads it, with since when the pause holds. */
@@ -1282,11 +1292,13 @@ export const toWallRemoteResponseDto = ({
   view,
   serverNowMs,
   screens,
+  momentOffer,
 }: WallRemoteReading): WallRemoteResponseDto => ({
   ...toWallRemoteDto(view),
   pausedAt: view.pausedSinceMs === undefined ? null : new Date(view.pausedSinceMs).toISOString(),
   serverNowMs,
   screens,
+  momentOffer,
 })
 
 /** An announcement as the public wall reads it: no author, no creation time, no state. */
