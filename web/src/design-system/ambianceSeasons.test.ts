@@ -32,9 +32,10 @@ describe('isAmbianceInSeason', () => {
     },
   )
 
-  it('has a window for exactly the five seasonal ambiances', () => {
+  it('has a window for exactly the six seasonal ambiances', () => {
     expect(Object.keys(AMBIANCE_SEASONS).sort()).toEqual([
       'billetdoux',
+      'champagne',
       'flocons',
       'minuit',
       'sortilege',
@@ -56,9 +57,11 @@ describe('isAmbianceInSeason', () => {
     expect(isAmbianceInSeason('flocons', day(2027, 3, 1))).toBe(false)
   })
 
-  it('keeps every other ambiance, Champagne and Sur mesure included, in season all year', () => {
-    const yearRound = THEME_AMBIANCES.filter((ambiance) => !(ambiance in AMBIANCE_SEASONS))
-    expect(yearRound).toContain('champagne')
+  it('keeps every other ambiance, Sur mesure included, and Champagne in season all year', () => {
+    const yearRound = [
+      ...THEME_AMBIANCES.filter((ambiance) => !(ambiance in AMBIANCE_SEASONS)),
+      'champagne' as const,
+    ]
     expect(yearRound).toContain('custom')
     for (let month = 1; month <= 12; month++) {
       for (const ambiance of yearRound) {
@@ -71,17 +74,62 @@ describe('isAmbianceInSeason', () => {
 })
 
 describe('splitBySeason', () => {
-  it('splits a list in two and keeps the given order in each half', () => {
-    const { inSeason, outOfSeason } = splitBySeason(THEME_AMBIANCES, day(2026, 12, 11))
+  it('splits a list in three and keeps the given order in each part', () => {
+    const { seasonal, yearRound, outOfSeason } = splitBySeason(THEME_AMBIANCES, day(2026, 12, 11))
 
+    expect(seasonal).toEqual(['veillee', 'flocons', 'minuit', 'champagne'])
     expect(outOfSeason).toEqual(['billetdoux', 'sortilege'])
-    expect(inSeason).toEqual(THEME_AMBIANCES.filter((ambiance) => !outOfSeason.includes(ambiance)))
-    expect(inSeason).toContain('veillee')
-    expect(inSeason.indexOf('veillee')).toBeLessThan(inSeason.indexOf('champagne'))
+    expect(yearRound).toEqual([
+      'eventslide',
+      'guinguette',
+      'riviera',
+      'champs',
+      'bivouac',
+      'cabaret',
+      'noces',
+      'custom',
+    ])
   })
 
-  it('leaves the second list empty when it holds no seasonal ambiance', () => {
-    expect(splitBySeason(['eventslide', 'champagne'], day(2026, 6, 1)).outOfSeason).toEqual([])
+  it('puts Champagne first at New Year and among the year-round ones the rest of the year, never folded', () => {
+    const where = (month: number, date: number) => {
+      const split = splitBySeason(['champagne'], day(2026, month, date))
+      return split.seasonal.length
+        ? 'seasonal'
+        : split.yearRound.length
+          ? 'yearRound'
+          : 'outOfSeason'
+    }
+    expect(where(11, 30)).toBe('yearRound')
+    expect(where(12, 1)).toBe('seasonal')
+    expect(where(1, 31)).toBe('seasonal')
+    expect(where(2, 1)).toBe('yearRound')
+    expect(where(7, 14)).toBe('yearRound')
+  })
+
+  it('moves the ambiances of the season to the front on their own day', () => {
+    expect(splitBySeason(THEME_AMBIANCES, day(2026, 10, 31)).seasonal).toEqual(['sortilege'])
+    expect(splitBySeason(THEME_AMBIANCES, day(2027, 2, 14)).seasonal).toEqual([
+      'flocons',
+      'billetdoux',
+    ])
+  })
+
+  it('has nothing seasonal in the summer, which is when the « De saison » group is not shown', () => {
+    const { seasonal, outOfSeason } = splitBySeason(THEME_AMBIANCES, day(2026, 7, 14))
+
+    expect(seasonal).toEqual([])
+    expect(outOfSeason).toHaveLength(5)
+  })
+
+  it('never calls the ambiances without a season seasonal, nor « custom »', () => {
+    const { seasonal, outOfSeason } = splitBySeason(
+      ['eventslide', 'champagne', 'custom'],
+      day(2026, 6, 1),
+    )
+
+    expect(seasonal).toEqual([])
+    expect(outOfSeason).toEqual([])
   })
 
   it('always has an ambiance out of season on any day of the year, so the pickers always show the group', () => {

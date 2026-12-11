@@ -57,6 +57,14 @@
   gap: var(--space-2);
 }
 
+/* « De saison » and « Toute l'année »: a heading over the swatches that follow it. */
+.groupTitle {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: 650;
+  color: var(--text-secondary);
+}
+
 .tile {
   position: relative;
   display: flex;

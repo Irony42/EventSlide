@@ -827,6 +827,19 @@ const INVALID_INPUTS: readonly InputCase[] = [
       client.post('/api/events').send({ name: 'Un mariage', template: 'graduation' }),
   },
   {
+    name: 'POST /events with an ambiance outside the vocabulary',
+    call: (client) => client.post('/api/events').send({ name: 'Un Noël', ambiance: 'plage' }),
+  },
+  {
+    // `custom` needs its object, which only its own page makes: refused at the boundary.
+    name: 'POST /events with the custom ambiance',
+    call: (client) => client.post('/api/events').send({ name: 'Un Noël', ambiance: 'custom' }),
+  },
+  {
+    name: 'POST /events with a null ambiance',
+    call: (client) => client.post('/api/events').send({ name: 'Un Noël', ambiance: null }),
+  },
+  {
     name: 'PATCH /events/:slug with an empty name',
     call: (client) => client.patch(`/api/events/${SLUG}`).send({ name: '' }),
   },
@@ -1362,6 +1375,35 @@ describe('the host event routes', () => {
         ambiance: 'champs',
         groundUrl: null,
       })
+    })
+
+    it('creates the event in the chosen ambiance, over the template\u2019s own', async () => {
+      const agent = await signedIn(world, 'owner')
+
+      const response = await agent
+        .post('/api/events')
+        .send({ name: 'Un mariage en décembre', template: 'wedding', ambiance: 'veillee' })
+
+      expect(response.status).toBe(201)
+      // Only the ambiance moves: the colour, fonts and frame are the wedding's.
+      expect(response.body.settings.theme).toEqual({
+        accentHue: 345,
+        fonts: 'serif',
+        frame: 'round',
+        ambiance: 'veillee',
+        groundUrl: null,
+      })
+    })
+
+    it('creates an event in a chosen ambiance with no template', async () => {
+      const agent = await signedIn(world, 'owner')
+
+      const response = await agent
+        .post('/api/events')
+        .send({ name: 'Le Nouvel An', ambiance: 'minuit' })
+
+      expect(response.status).toBe(201)
+      expect(response.body.settings.theme.ambiance).toBe('minuit')
     })
 
     it('answers with no trace of the template, because nothing stores one', async () => {

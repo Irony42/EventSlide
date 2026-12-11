@@ -1720,6 +1720,8 @@ export const de: UiText = {
       customCardAction: 'Editor öffnen',
       outOfSeasonSummary: (count: number) => `Außerhalb der Saison (${count})`,
       outOfSeasonHint: 'Für ein Fest zu einer anderen Jahreszeit.',
+      seasonalTitle: 'Zur Jahreszeit',
+      yearRoundTitle: 'Das ganze Jahr',
       currentAmbiance: '(aktuelles Ambiente)',
       colourTitle: 'Farbe',
       colourHelp:
@@ -1747,6 +1749,11 @@ export const de: UiText = {
       rowWithoutLogo: 'ohne Logo',
     },
 
+    /** The optional row under the templates: the in-season ambiances, offered first at creation. */
+    seasonalAmbianceTitle: 'Ein Ambiente für die Jahreszeit?',
+    seasonalAmbianceHint:
+      'Optional. Es ersetzt nur das Ambiente der Vorlage, alles andere an der Vorlage bleibt, wie es ist. Sie lässt sich jederzeit ändern.',
+    seasonalAmbianceNone: 'Das gewohnte Ambiente behalten',
     template: 'Art der Veranstaltung',
     templateHint:
       'Ein Ausgangspunkt, passend zur Art des Abends. Alle diese Einstellungen bleiben jederzeit änderbar, vor wie während der Veranstaltung.',

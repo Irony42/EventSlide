@@ -10,6 +10,7 @@ import type {
   EventStatus,
   EventSummaryDto,
   EventTemplateKey,
+  ThemeAmbiance,
   EventStatsResponse,
   GuestListResponse,
   AnnouncementKind,
@@ -95,6 +96,11 @@ export interface CreateEventInput {
    * to say "no template", and it is what the server's schema accepts.
    */
   readonly template?: EventTemplateKey
+  /**
+   * The ambiance the event starts in, over the template's own (the in-season row of the create form).
+   * Optional and never `null`, like `template`; never `custom`, which needs its own page.
+   */
+  readonly ambiance?: Exclude<ThemeAmbiance, 'custom'>
   /**
    * The language the event's projected wall will speak (roadmap 1.5).
    *

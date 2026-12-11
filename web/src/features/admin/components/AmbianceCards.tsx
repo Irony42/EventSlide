@@ -47,8 +47,10 @@ const PLAIN: readonly PlainAmbiance[] = THEME_AMBIANCES.filter(
  * only its page makes (the server refuses `custom` without one), so it can be neither a radio nor a
  * silent `PATCH`.
  *
- * An ambiance of a time of year that is not the event's (Halloween in December) is folded into a
- * « Hors saison » group after the others, so the grid shows what suits the date. The group is in
+ * The ambiances of the event's own time of year (Noël in December) come first under a « De saison »
+ * heading, then the year-round ones, then « Sur mesure ». An ambiance of a time of year that is not the
+ * event's (Halloween in December) is folded into a « Hors saison » group after the others, so the grid
+ * shows what suits the date. The group is in
  * the same fieldset, so it stays one radio group, and it starts open when the event already wears
  * one of its ambiances: the current choice is never hidden.
  */
@@ -61,10 +63,12 @@ export function AmbianceCards({
 }: AmbianceCardsProps) {
   const t = useTranslations()
   const group = useId()
+  const seasonalId = `${group}-seasonal`
+  const yearRoundId = `${group}-year-round`
   const names = t.admin.themeAmbianceNames
   const copy = t.admin.appearance
   const isCustom = value === 'custom'
-  const { inSeason, outOfSeason } = splitBySeason(PLAIN, on)
+  const { seasonal, yearRound, outOfSeason } = splitBySeason(PLAIN, on)
   const fold = useOutOfSeasonOpen(!isAmbianceInSeason(value, on))
 
   const card = (ambiance: PlainAmbiance) => {
@@ -110,7 +114,26 @@ export function AmbianceCards({
   return (
     <fieldset className={styles['cards']}>
       <legend className="visually-hidden">{copy.ambianceTitle}</legend>
-      {inSeason.map(card)}
+      {/* The ambiances of the time of year first, so a host in December meets Noël before the rest;
+          the year-round ones follow under their own heading, which exists only to tell them apart. */}
+      {seasonal.length === 0 ? (
+        yearRound.map(card)
+      ) : (
+        <>
+          <div role="group" aria-labelledby={seasonalId} className={styles['run']}>
+            <p id={seasonalId} className={styles['groupTitle']}>
+              {copy.seasonalTitle}
+            </p>
+            {seasonal.map(card)}
+          </div>
+          <div role="group" aria-labelledby={yearRoundId} className={styles['run']}>
+            <p id={yearRoundId} className={styles['groupTitle']}>
+              {copy.yearRoundTitle}
+            </p>
+            {yearRound.map(card)}
+          </div>
+        </>
+      )}
 
       {/* Not an option of the group: it leads to the page that makes the host's own ambiance. */}
       {disabled ? (

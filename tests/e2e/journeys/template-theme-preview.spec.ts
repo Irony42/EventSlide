@@ -76,6 +76,8 @@ test('each template card shows its own colour, typography and photo corners', as
 
 test('the miniatures are decorative and do not join the radio group', async ({ app, surfaces }) => {
   const { host } = surfaces
+  // June: no ambiance is in season, so the in-season row (its own radios and pictures) is absent.
+  await host.clock.install({ time: new Date(2026, 5, 20, 12) })
   await host.goto(app.url('/admin/events/new'))
 
   await expect(host.getByRole('radio')).toHaveCount(6)
