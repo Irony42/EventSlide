@@ -354,7 +354,7 @@ that renders guest-supplied content. The short version:
   Only the host's print page used them until the festive ambiances (amendment of 09/12 to ADR 0010): Minuit
   draws Outfit and Champagne Cormorant Garamond (its italic as the display, through the upright alias
   `'Cormorant Garamond Italic'`, as Veillée does with `'Fraunces Italic'`), so a guest or a wall of those two
-  ambiances downloads that one family and no other. Their tokens
+  ambiances downloads that one family and no other (Billet doux, of 11/12, draws Cormorant Garamond the same way). Their tokens
   (`--pd-font-*`) and the cards' colours (`--pd-*`) sit in `tokens.css` on `[data-print-card]`, not
   `:root`: they are drawn from the card's own colour, set inline on the sheet.
 

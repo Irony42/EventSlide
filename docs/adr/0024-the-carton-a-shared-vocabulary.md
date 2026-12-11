@@ -45,7 +45,8 @@ changed. Two facts make a straight reuse wrong:
    Playfair Display's italic (Poiret One has none), Champs d'or Fraunces', Guinguette, Noces, Bivouac and Minuit Instrument
    Serif's (Bivouac's 800 would be synthesised into a heavier italic by hand). Veillée and Champagne, whose carton is
    already an italic (Fraunces', Cormorant Garamond's), take the roman of the same family as their contrast, and Flocons
-   Playfair Display's italic (amendment of 09/12 to ADR 0010). Instrument Serif's italic has a single weight.
+   Playfair Display's italic (amendment of 09/12 to ADR 0010). Billet doux takes the same Cormorant Garamond roman as
+   Champagne, and Sortilège Fraunces' roman (Fraunces' italic is declared upright, as Veillée does), amendment of 11/12. Instrument Serif's italic has a single weight.
 5. **No Poiret One under `--text-lg`.** A guard (`carton.guard.test.ts`) requires every rule that sets `--font-carton` to
    set a size of `--text-lg` or more.
 6. **`cqi` needs a container.** The carton's two sizes, `--text-carton-title` and `--text-carton-date` (the invitation's
