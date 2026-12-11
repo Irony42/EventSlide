@@ -1116,8 +1116,8 @@ export const pt: UiText = {
         flocons: 'Neve, abetos e tricô vermelho, um Natal branco.',
         minuit: 'Azul meia-noite e dourado, fogos de artifício sobre os telhados.',
         champagne: 'Creme e dourado pálido, bolhas de champanhe.',
-        billetdoux: 'Bordeaux e creme, uma carta de amor lacrada de vermelho sobre veludo.',
-        sortilege: 'Noite índigo e laranja abóbora, uma grande lua e abóboras acesas.',
+        billetdoux: 'Bordeaux e creme, um envelope lacrado de vermelho, pétalas e luzes suaves.',
+        sortilege: 'Noite índigo e laranja abóbora, uma grande lua, ramos nus e abóboras acesas.',
         custom: 'Seu fundo, claro ou escuro, com o tom que você quiser.',
       },
       audiences: {

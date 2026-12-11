@@ -1694,8 +1694,10 @@ export const de: UiText = {
         flocons: 'Schnee, Tannen und rotes Strickmuster, weiße Weihnachten.',
         minuit: 'Mitternachtsblau und Gold, Feuerwerk über den Dächern.',
         champagne: 'Creme und Blassgold, Champagnerperlen.',
-        billetdoux: 'Bordeaux und Creme, ein Liebesbrief mit rotem Siegel auf Samt.',
-        sortilege: 'Indigonacht und Kürbisorange, ein großer Mond und leuchtende Kürbislaternen.',
+        billetdoux:
+          'Bordeaux und Creme, ein Umschlag mit rotem Siegel, Blütenblätter und weiches Licht.',
+        sortilege:
+          'Indigonacht und Kürbisorange, ein großer Mond, kahle Äste und leuchtende Kürbislaternen.',
         custom: 'Ihr eigener Hintergrund, hell oder dunkel, ganz nach Ihrem Geschmack getönt.',
       },
       /** Who it is for, after the label: `Pour : …`. « Sur mesure » has none. */

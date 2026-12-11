@@ -1586,8 +1586,10 @@ export const fr = {
         flocons: 'Neige, sapins et tricot rouge, un Noël tout blanc.',
         minuit: 'Bleu de minuit et or, des feux d’artifice sur les toits.',
         champagne: 'Crème et or pâle, des bulles de champagne.',
-        billetdoux: 'Bordeaux et crème, une lettre d’amour cachetée de rouge sur du velours.',
-        sortilege: 'Nuit indigo et orange citrouille, une grande lune et des citrouilles allumées.',
+        billetdoux:
+          'Bordeaux et crème, une enveloppe cachetée de rouge, des pétales et des lumières douces.',
+        sortilege:
+          'Nuit indigo et orange citrouille, une grande lune, des branches nues et des citrouilles allumées.',
         custom: 'Votre fond, clair ou foncé, teinté à votre goût.',
       } satisfies Record<ThemeAmbiance, string>,
       /** Who it is for, after the label: `Pour : …`. « Sur mesure » has none. */

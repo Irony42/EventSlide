@@ -1127,8 +1127,10 @@ export const nl: UiText = {
         flocons: 'Sneeuw, dennen en rood breiwerk, een witte kerst.',
         minuit: 'Middernachtblauw en goud, vuurwerk boven de daken.',
         champagne: 'Crème en bleekgoud, champagnebubbels.',
-        billetdoux: 'Bordeaux en crème, een liefdesbrief met rode lakzegel op fluweel.',
-        sortilege: 'Indigonacht en pompoenoranje, een grote maan en gloeiende pompoenlantaarns.',
+        billetdoux:
+          'Bordeaux en crème, een envelop met rode lakzegel, bloemblaadjes en zachte lichtjes.',
+        sortilege:
+          'Indigonacht en pompoenoranje, een grote maan, kale takken en gloeiende pompoenlantaarns.',
         custom: 'Jouw achtergrond, licht of donker, naar eigen smaak getint.',
       },
       audiences: {

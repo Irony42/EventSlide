@@ -1607,8 +1607,9 @@ export const en: UiText = {
         flocons: 'Snow, firs and red knitwear, a white Christmas.',
         minuit: 'Midnight blue and gold, fireworks over the rooftops.',
         champagne: 'Cream and pale gold, champagne bubbles.',
-        billetdoux: 'Burgundy and cream, a love letter sealed in red wax on velvet.',
-        sortilege: 'Indigo night and pumpkin orange, a big moon and glowing jack-o’-lanterns.',
+        billetdoux: 'Burgundy and cream, an envelope sealed in red wax, petals and soft lights.',
+        sortilege:
+          'Indigo night and pumpkin orange, a big moon, bare branches and glowing jack-o’-lanterns.',
         custom: 'Your own background, light or dark, tinted to your taste.',
       },
       /** Who it is for, after the label: `Pour : …`. « Sur mesure » has none. */
