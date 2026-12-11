@@ -1,0 +1,13 @@
+/**
+ * The festive effects' layer (lib/particles). Static: every motion is drawn by the Web Animations
+ * API from `lib/particles`, so no keyframe lives here. The surface that mounts it sets its stacking
+ * (the wall: `WallFx.module.css`).
+ */
+.layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* Decoration: it never takes a tap or a click. */
+  pointer-events: none;
+  contain: layout paint style;
+}

@@ -1,0 +1,78 @@
+/**
+ * The gold shine that crosses an event's name now and then (minuit, champagne, veillee).
+ *
+ * Put `styles.shine` on the element that holds the name; `styles.fast` for the quick pass of the
+ * midnight moment. Only the three ambiances that wear gold have it, and only for a viewer who did not
+ * ask for less motion: the rule exists only under `no-preference`. `transform` and `opacity` only.
+ * The band is a pseudo-element, so the name's own box and text are untouched.
+ */
+.shine {
+  position: relative;
+}
+
+.shine::after {
+  content: '';
+  position: absolute;
+  inset-block: -20% -20%;
+  inset-inline-start: 0;
+  inline-size: 24%;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    color-mix(in oklch, var(--fx-ivory) 85%, transparent) 50%,
+    transparent
+  );
+  mix-blend-mode: overlay;
+  transform: translateX(-170%) skewX(-18deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(
+      [data-event-ambiance='minuit'],
+      [data-event-ambiance='champagne'],
+      [data-event-ambiance='veillee']
+    )
+    .shine {
+    /* Clips the band at the name's sides only: the lines keep their ascenders and descenders. */
+    clip-path: inset(-20% 0);
+  }
+
+  :is(
+      [data-event-ambiance='minuit'],
+      [data-event-ambiance='champagne'],
+      [data-event-ambiance='veillee']
+    )
+    .shine::after {
+    animation: shine-sweep calc(var(--duration-slow) * 18) var(--ease-in-out)
+      calc(var(--duration-slow) * 3) infinite;
+  }
+
+  :is(
+      [data-event-ambiance='minuit'],
+      [data-event-ambiance='champagne'],
+      [data-event-ambiance='veillee']
+    )
+    .shine.fast::after {
+    animation-duration: calc(var(--duration-slow) * 7);
+  }
+
+  /* A continuous loop: given up at the bottom rung (and at the one above it, which has nothing else to give up here). */
+  [data-wall-budget='still'] .shine::after,
+  [data-wall-budget='cut'] .shine::after {
+    animation: none;
+  }
+}
+
+@keyframes shine-sweep {
+  0% {
+    opacity: 1;
+    transform: translateX(-170%) skewX(-18deg);
+  }
+  16%,
+  100% {
+    opacity: 1;
+    transform: translateX(450%) skewX(-18deg);
+  }
+}

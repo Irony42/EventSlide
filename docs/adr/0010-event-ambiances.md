@@ -368,3 +368,45 @@ d'amore; Sortilège, Spellbound, Betoverd, Feitiço, Zauberbann, Hechizo, Incant
   around a crescent moon. Red and orange are decoration, and the accent is the only colour that marks a control.
 - Both ambiances take the generic accent derivation for a host's chosen hue: they are dark, so the
   pastel it produces holds, and `tokens.contrast.test.ts` measures it like Veillée's.
+
+## Amendment of 11/12/2026: the festive ambiances move (wahou effects)
+
+Veillée, Flocons, Minuit and Champagne keep their keys, palettes, faces, grounds and ornaments. What is
+added is motion and shine, drawn by one shared module, `web/src/lib/particles/` (the API is documented at
+the top of `particles.ts`), and mounted by `design-system/components/FxLayer.tsx`.
+
+- **On the projected wall**, behind the photographs: twinkling stars, a shooting star and a back firework
+  every 8 to 14 s (Minuit, two alive at most); slow bubbles and gold glints (Champagne); a string of fairy
+  lights along the top twinkling in a slow wave, bokeh and gold dust (Veillée, the first ornament the wall
+  draws: the body ornaments stay off it); snow in three depths (Flocons; the knitted frames and the jacquard
+  band are not drawn, snow only). In front, when new photographs arrive: a ~3 s salvo, a rush of bubbles and a
+  sheen, a light chase and a gold star burst on the photo area, a gust of flakes. The input is its own
+  `detectArrivals` (`useArrivalBurst`), independent of the host's new-photo switch, behind the reveal gate and the
+  challenge hold, and at most one burst every 4 s.
+- **A gold shine** crosses the event's name (`GoldShine.module.css`) where the wall prints it: the welcome and
+  end screens. The running wall prints no name.
+- **Rules.** Only `transform` and `opacity` animate, through the Web Animations API (durations live in
+  TypeScript, colours are the `--fx-*` tokens). Every live node belongs to a capped `Pool`. The level comes from
+  `fxLevel`: `still` budget rung halves the caps, `cut` and reduced motion draw a still decor and spawn nothing,
+  a frozen slideshow (`intervalMs` 0) draws nothing at all, and a hidden tab pauses everything. A phone takes
+  a third of the wall's caps (`GUEST_SHARE`). No canvas, no sound.
+- **The midnight moment** (`web/src/features/wall/midnightMoment.ts`, `useMidnightMoment`, `WallMidnightMoment`).
+  On a Minuit or Champagne wall, at 23:59:50 on 31/12 a 10 to 1 countdown, then « Bonne année » and the new year
+  for 20 s (30 s in all); on a Veillée or Flocons wall, a clock from 23:59:57 on 24/12, then « Joyeux Noël » for
+  15 s from 00:00 on 25/12. The instant is the wall machine's **local** time (the projector is in the room, the
+  event has no time zone), read through an injected reader so the schedule is DST-independent and unit-tested on
+  fixed instants. A wall opened inside the window joins it mid-way; after it, nothing. It never plays while the
+  slideshow is frozen or paused, nor for another ambiance, and at level `static` the words show without
+  animation or finale. A veil dims the photographs (a lighter ivory one for Champagne); a `role="status"` line
+  tells a screen reader once, the visible text is `aria-hidden`. Its layer is `--z-wall-moment` (17): above the
+  guestbook card, the challenge and the featured photograph, under an announcement card (18) and the controls
+  (20). **Rehearsal:** open the wall with `?moment=essai` to play the whole moment once, now, wishing the next
+  year; display only, nothing is sent to the server.
+- **Guest phones.** The join welcome and the upload page (with « my photos ») wear a lighter ambient layer,
+  `GuestFx`, at a third of the wall's caps, and the upload page plays a small burst when a photograph has been
+  sent. Never on the gallery or on an admin page.
+- **Stacking on the wall.** The ambient layer is painted over the wall's own ground and under the tiles. The
+  scenes therefore read `--wall-layer-ground`, which the wall root sets to `transparent` while an ambient layer
+  is mounted (`data-fx-ambient`): the same ground shows through, and the effects are not hidden by a layout's
+  opaque background. At budget rung `still` the glows (full-layer wash, sheen bands, light halos) are dropped
+  along with half the caps.

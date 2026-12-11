@@ -177,7 +177,12 @@ And the parts that only show up on the night:
   draw one), and the guests' phones the colour. The colour is checked against the
   accessibility contract server-side — the text on it must read at ten metres, and in a
   designed ambiance it must not pass for the colours that mean success, warning or error
-  — and one that fails is refused rather than rendered.
+  — and one that fails is refused rather than rendered. The four festive ambiances (Veillée, Flocons,
+  Minuit, Champagne) also move on the projected wall: stars, bubbles, fairy lights or snow behind the photographs,
+  a burst when new photographs arrive, a gold shine on the event name; all of it stops under reduced motion,
+  on a machine too slow for it, and while the slideshow is frozen. At local midnight on 31/12 (New Year
+  ambiances) or on Christmas Eve (Christmas ones) the wall counts down and wishes the room « Bonne année » or
+  « Joyeux Noël »; opening the wall with `?moment=essai` rehearses it.
 - **Or one you make yourself.** The Custom ambiance lets the host choose a light or dark
   ground, its tint, the accent and the faces, on a simulation page that shows the
   guest's phone and the wall live before anything is saved. Every combination it offers

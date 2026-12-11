@@ -324,6 +324,8 @@ const REDUCED_MOTION_ANSWERS: Readonly<Record<string, string>> = {
   // The muted-speaker icon (spec 12): a fade-in under the collapsed duration, still usable.
   'features/wall/components/WallSoundButton.module.css': 'survives-collapsed',
   'features/wall/components/ReactionBurst.module.css': 'declined-in-javascript',
+  // The gold shine over an event's name: declared only under no-preference, in the three gold ambiances.
+  'features/wall/components/GoldShine.module.css': 'no-preference',
   'features/wall/components/SlideLayer.module.css': 'declined-in-javascript',
   // The challenge banner's 250 ms entrance (spec 10): `WallChallenge.tsx` does not apply the class
   // under the preference, so the banner appears and goes net.
@@ -465,6 +467,8 @@ describe('every animation states what it does under prefers-reduced-motion', () 
 const WALL_BUDGET_ANSWERS: Readonly<Record<string, 'still' | 'cut'>> = {
   'features/wall/WallPage.module.css': 'cut',
   'features/wall/components/NewPhotoSignal.module.css': 'cut',
+  // The gold shine loops while the name is up, but is not timed by the slide: the bottom rung.
+  'features/wall/components/GoldShine.module.css': 'cut',
   'features/wall/components/ReactionBurst.module.css': 'cut',
   'features/wall/components/SlideLayer.module.css': 'still',
   // Chrome: its fade-in is given up at the bottom rung (spec 12).

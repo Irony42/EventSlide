@@ -10,6 +10,8 @@ const raw = import.meta.glob<string>(
     '../features/wall/components/WallAnnouncementPill.module.css',
     '../features/wall/components/WallControls.module.css',
     '../features/wall/components/WallFeaturedPhoto.module.css',
+    '../features/wall/components/WallFx.module.css',
+    '../features/wall/components/WallMidnightMoment.module.css',
   ],
   { query: '?raw', import: 'default', eager: true },
 )
@@ -41,12 +43,34 @@ const zIndexOf = (css: string): string => {
 }
 
 describe('the wall stacking order', () => {
+  it('draws the festive ambient layer under the photographs and the arrival burst on the caption rung, under every card', () => {
+    const fxCss = raw['../features/wall/components/WallFx.module.css'] ?? ''
+    const back = /\.back\s*\{[^}]*z-index:\s*([^;]+);/.exec(fxCss)?.[1]?.trim()
+    const front = /\.front\s*\{[^}]*z-index:\s*([^;]+);/.exec(fxCss)?.[1]?.trim()
+
+    // Tiles sit at z-index 1 (WallLayouts.module.css): the ambient layer is under them.
+    expect(back).toBe('0')
+    expect(front).toBe('var(--z-wall-caption)')
+    expect(token('--z-wall-challenge')).toBeGreaterThan(token('--z-wall-caption'))
+    expect(token('--z-wall-announcement')).toBeGreaterThan(token('--z-wall-caption'))
+  })
+
   it('draws the featured photograph over the challenge banner and under the announcement card and the owner’s controls (spec 40)', () => {
     const featuredCss = raw['../features/wall/components/WallFeaturedPhoto.module.css'] ?? ''
     expect(zIndexOf(featuredCss)).toBe('var(--z-wall-featured)')
     expect(token('--z-wall-featured')).toBeGreaterThan(token('--z-wall-challenge'))
     expect(token('--z-wall-featured')).toBeLessThan(token('--z-wall-announcement'))
     expect(token('--z-wall-featured')).toBeLessThan(token('--z-wall-caption') + 10)
+  })
+
+  it('draws the midnight moment over the guestbook card, the challenge and the featured photograph, under the announcement card and the owner’s controls', () => {
+    const momentCss = raw['../features/wall/components/WallMidnightMoment.module.css'] ?? ''
+    expect(zIndexOf(momentCss)).toBe('var(--z-wall-moment)')
+    expect(token('--z-wall-moment')).toBeGreaterThan(token('--z-wall-caption'))
+    expect(token('--z-wall-moment')).toBeGreaterThan(token('--z-wall-challenge'))
+    expect(token('--z-wall-moment')).toBeGreaterThan(token('--z-wall-featured'))
+    expect(token('--z-wall-moment')).toBeLessThan(token('--z-wall-announcement'))
+    expect(token('--z-wall-moment')).toBeLessThan(token('--z-wall-caption') + 10)
   })
 
   it('draws the challenge banner on its own rung, above the guestbook card', () => {

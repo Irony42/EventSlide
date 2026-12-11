@@ -11,7 +11,9 @@ import { Ornament } from '../../../design-system/components/Ornament'
 import { JoinQr } from './JoinQr'
 import { WallEndScreen } from './WallEndScreen'
 import { WallRevealWait, type WallRevealWaitProps } from './WallRevealWait'
+import { cx } from '../../../design-system/classNames'
 import styles from './WallEmptyState.module.css'
+import shine from './GoldShine.module.css'
 
 export interface WallEmptyStateProps {
   readonly eventName: string
@@ -102,7 +104,7 @@ export function WallEmptyState({
           <Medallion initials={initialsOf(eventName)} />
         )}
         <Eyebrow size="xl">{text.carton.eyebrowWelcome}</Eyebrow>
-        <h1 className={styles['name']}>{eventName}</h1>
+        <h1 className={cx(styles['name'], shine['shine'])}>{eventName}</h1>
         <Ornament />
         {day === null ? null : (
           <p className={styles['date']} data-testid="wall-empty-date">

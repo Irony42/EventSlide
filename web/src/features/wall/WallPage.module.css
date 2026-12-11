@@ -365,3 +365,8 @@
     --wall-ambient: block;
   }
 }
+
+/* The festive ambient layer paints over this root's ground and under the tiles: the scenes lay no ground of their own then (the same ground, one box), or it would hide the effects. */
+.wall[data-fx-ambient='true'] {
+  --wall-layer-ground: transparent;
+}

@@ -11,7 +11,7 @@
   place-items: center;
   padding: var(--wall-safe);
   /* ADR 0010: the ambiance's ground, which is the base colour unless it photographs one. */
-  background: var(--wall-ground);
+  background: var(--wall-layer-ground, var(--wall-ground));
 }
 
 .carton {

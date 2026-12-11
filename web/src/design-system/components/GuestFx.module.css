@@ -1,0 +1,22 @@
+/**
+ * The stacking of the festive effects on a guest's phone (lib/particles, `FxLayer`). Static: every
+ * motion is drawn by the Web Animations API, so no keyframe lives here.
+ *
+ * Behind: on the first rung over the page's ground (`html::before` is at -2) and under all the
+ * content. In front: under the tab bar and the dialogs, over the page. Both are fixed to the
+ * screen, so the effects do not scroll away with a long list of photographs.
+ */
+.back,
+.front {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.back {
+  z-index: -1;
+}
+
+.front {
+  z-index: var(--z-nav);
+}
