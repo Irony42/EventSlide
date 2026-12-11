@@ -8,6 +8,7 @@ import { seasonReferenceDate } from '../../design-system/ambianceSeasons'
 import { LoadFailure, Pending } from '../../design-system/components/Async'
 import { Button } from '../../design-system/components/Button'
 import { Dialog } from '../../design-system/components/Dialog'
+import { MomentSetting } from '../../design-system/components/MomentSetting'
 import { Notice } from '../../design-system/components/Notice'
 import { isMutable } from '../../lib/eventLifecycle'
 import { messageForError } from '../../lib/i18n/translations'
@@ -194,6 +195,13 @@ function AppearanceSections({ event, error, replace }: AppearanceSectionsProps) 
                 const { custom: _dropped, ...rest } = theme
                 update({ theme: { ...rest, ambiance } })
               }}
+            />
+            <MomentSetting
+              slug={slug}
+              ambiance={theme.ambiance}
+              enabled={settings.wall.momentEnabled}
+              disabled={readOnly}
+              onChange={(momentEnabled) => update({ wall: { ...settings.wall, momentEnabled } })}
             />
           </section>
 

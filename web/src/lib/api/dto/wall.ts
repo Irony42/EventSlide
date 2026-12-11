@@ -182,6 +182,8 @@ export interface WallResponse {
    * challenge rather than crashing it.
    */
   readonly serverNowMs?: number
+  /** Whether the ambiance's moment may play on this wall (`wall.momentEnabled`, default true). */
+  readonly momentEnabled: boolean
   /** The running challenge, or the one that just ended; `null` or absent otherwise (spec 10). */
   readonly challenge?: WallChallengeDto | null
   /**
@@ -254,6 +256,12 @@ export interface WallRemoteDto {
   readonly featured: { readonly photoId: string; readonly until: string } | null
   /** The instant the hidden QR card comes back (ISO), or `null` when it is shown. */
   readonly qrHiddenUntil: string | null
+  /** The host's moment while it plays ('tournee', 'maries'...): kind and its instants (ISO, the server's clock). */
+  readonly moment: {
+    readonly kind: string
+    readonly startedAt: string
+    readonly until: string
+  } | null
 }
 /**
  * What every `wall-remote` route answers (spec 40): the state as the server holds it, for the host’s
@@ -264,6 +272,11 @@ export interface WallRemoteResponseDto extends WallRemoteDto {
   readonly serverNowMs: number
   /** Open walls of the event now (spec 40, 2.8): a count of live wall streams, not a record. */
   readonly screens: number
+  /**
+   * The button the remote may show: the host's moment of this event's ambiance and its length in seconds;
+   * `null` when moments are off for the event or the ambiance has no moment of the host's to launch.
+   */
+  readonly momentOffer: { readonly kind: string; readonly lengthSeconds: number } | null
 }
 /** The announcements whose text the wall may be given, and the server instant to read again at. */
 export interface WallAnnouncementsDto {

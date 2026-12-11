@@ -1,0 +1,274 @@
+/**
+ * Frame ornaments of the wall (« wahou » pass, 11/12): what a photograph's frame wears when the
+ * ambiance's decor is mounted. Nothing here draws unless the root says so (`data-fx-ambient`, the
+ * same attribute that lets the ground through), so a frozen wall (fx `off`) keeps the plain frames.
+ * Only static paint: no animation, no transition, nothing the motion budget has to answer for.
+ *
+ * Noces, version B of the approved mock-up (css/walls.css, css/amb.css in
+ * eventslide-suivi/maquettes/ambiances-soiree-wahou-2026-12-11): the frame becomes a white carton
+ * with a thin inner line, and each corner of a tile wears a thin gold ornament (a double fillet, a
+ * small curl, a diamond), no roses. The mock-up's 1280 px wall is the unit: `--frames-u` is one of its
+ * pixels at the width of this screen.
+ *
+ * The hook is `frames['frames']` on the wall root (WallPage.tsx). A tile is any `[data-photo-id]`
+ * that is not the spotlight's slide (that one carries `data-motion`): its own box takes the carton and
+ * the corners as pseudo-elements. The spotlight's slide is the whole screen, so the carton hugs the
+ * photograph itself (a shadow ring on the `img` / `video`); the corners need a wrapper box that
+ * only exists on the photograph (see the report: a hook in SlideLayer).
+ */
+.frames[data-fx-ambient='true'][data-event-ambiance='noces'] {
+  --frames-u: calc(100vw / 1280);
+  --frames-gold: var(--fx-noces-gold);
+  --frames-carton: var(--fx-noces-petal);
+  --frames-line: color-mix(in oklch, var(--fx-noces-carmine) 55%, transparent);
+  --frames-shade: color-mix(in oklch, var(--fx-noces-carmine) 28%, transparent);
+}
+
+/* A tile: the carton mat (7 + 1 + 5 px of the mock-up, over the photograph's edge) and the corners. */
+.frames[data-fx-ambient='true'][data-event-ambiance='noces'] [data-photo-id]:not([data-motion]) {
+  position: relative;
+  box-shadow: 0 calc(var(--frames-u) * 18) calc(var(--frames-u) * 38) var(--frames-shade);
+}
+
+.frames[data-fx-ambient='true'][data-event-ambiance='noces']
+  [data-photo-id]:not([data-motion])::before,
+.frames[data-fx-ambient='true'][data-event-ambiance='noces']
+  [data-photo-id]:not([data-motion])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.frames[data-fx-ambient='true'][data-event-ambiance='noces']
+  [data-photo-id]:not([data-motion])::before {
+  box-shadow:
+    inset 0 0 0 calc(var(--frames-u) * 7) var(--frames-carton),
+    inset 0 0 0 calc(var(--frames-u) * 8) var(--frames-line),
+    inset 0 0 0 calc(var(--frames-u) * 13) var(--frames-carton);
+}
+
+/* Thin gold ornament, version B: one pseudo-element, four corners of nine gradients each. */
+.frames[data-fx-ambient='true'][data-event-ambiance='noces']
+  [data-photo-id]:not([data-motion])::after {
+  background:
+    linear-gradient(var(--frames-gold), var(--frames-gold)) left calc(var(--frames-u) * 6) top
+      calc(var(--frames-u) * 19) / calc(var(--frames-u) * 2) calc(var(--frames-u) * 43) no-repeat,
+    linear-gradient(var(--frames-gold), var(--frames-gold)) left calc(var(--frames-u) * 19) top
+      calc(var(--frames-u) * 6) / calc(var(--frames-u) * 43) calc(var(--frames-u) * 2) no-repeat,
+    radial-gradient(
+        circle at 100% 100%,
+        transparent calc(var(--frames-u) * 11),
+        var(--frames-gold) calc(var(--frames-u) * 11),
+        var(--frames-gold) calc(var(--frames-u) * 13),
+        transparent calc(var(--frames-u) * 13)
+      )
+      left calc(var(--frames-u) * 6) top calc(var(--frames-u) * 6) / calc(var(--frames-u) * 13)
+      calc(var(--frames-u) * 13) no-repeat,
+    linear-gradient(var(--frames-gold), var(--frames-gold)) left calc(var(--frames-u) * 12.4) top
+      calc(var(--frames-u) * 23) / calc(var(--frames-u) * 1.2) calc(var(--frames-u) * 33) no-repeat,
+    linear-gradient(var(--frames-gold), var(--frames-gold)) left calc(var(--frames-u) * 23) top
+      calc(var(--frames-u) * 12.4) / calc(var(--frames-u) * 33) calc(var(--frames-u) * 1.2)
+      no-repeat,
+    radial-gradient(
+        circle at 100% 100%,
+        transparent calc(var(--frames-u) * 9.4),
+        var(--frames-gold) calc(var(--frames-u) * 9.4),
+        var(--frames-gold) calc(var(--frames-u) * 10.6),
+        transparent calc(var(--frames-u) * 10.6)
+      )
+      left calc(var(--frames-u) * 12.4) top calc(var(--frames-u) * 12.4) /
+      calc(var(--frames-u) * 10.6) calc(var(--frames-u) * 10.6) no-repeat,
+    radial-gradient(
+        circle,
+        var(--frames-gold) 0,
+        var(--frames-gold) calc(var(--frames-u) * 1.4),
+        transparent calc(var(--frames-u) * 1.7)
+      )
+      left calc(var(--frames-u) * 5.4) top calc(var(--frames-u) * 60.4) /
+      calc(var(--frames-u) * 3.2) calc(var(--frames-u) * 3.2) no-repeat,
+    radial-gradient(
+        circle,
+        var(--frames-gold) 0,
+        var(--frames-gold) calc(var(--frames-u) * 1.4),
+        transparent calc(var(--frames-u) * 1.7)
+      )
+      left calc(var(--frames-u) * 60.4) top calc(var(--frames-u) * 5.4) /
+      calc(var(--frames-u) * 3.2) calc(var(--frames-u) * 3.2) no-repeat,
+    radial-gradient(
+        circle,
+        var(--frames-gold) 0,
+        var(--frames-gold) calc(var(--frames-u) * 2.6),
+        transparent calc(var(--frames-u) * 3)
+      )
+      left calc(var(--frames-u) * 4) top calc(var(--frames-u) * 4) / calc(var(--frames-u) * 6)
+      calc(var(--frames-u) * 6) no-repeat,
+    linear-gradient(var(--frames-gold), var(--frames-gold)) right calc(var(--frames-u) * 6) top
+      calc(var(--frames-u) * 19) / calc(var(--frames-u) * 2) calc(var(--frames-u) * 43) no-repeat,
+    linear-gradient(var(--frames-gold), var(--frames-gold)) right calc(var(--frames-u) * 19) top
+      calc(var(--frames-u) * 6) / calc(var(--frames-u) * 43) calc(var(--frames-u) * 2) no-repeat,
+    radial-gradient(
+        circle at 0% 100%,
+        transparent calc(var(--frames-u) * 11),
+        var(--frames-gold) calc(var(--frames-u) * 11),
+        var(--frames-gold) calc(var(--frames-u) * 13),
+        transparent calc(var(--frames-u) * 13)
+      )
+      right calc(var(--frames-u) * 6) top calc(var(--frames-u) * 6) / calc(var(--frames-u) * 13)
+      calc(var(--frames-u) * 13) no-repeat,
+    linear-gradient(var(--frames-gold), var(--frames-gold)) right calc(var(--frames-u) * 12.4) top
+      calc(var(--frames-u) * 23) / calc(var(--frames-u) * 1.2) calc(var(--frames-u) * 33) no-repeat,
+    linear-gradient(var(--frames-gold), var(--frames-gold)) right calc(var(--frames-u) * 23) top
+      calc(var(--frames-u) * 12.4) / calc(var(--frames-u) * 33) calc(var(--frames-u) * 1.2)
+      no-repeat,
+    radial-gradient(
+        circle at 0% 100%,
+        transparent calc(var(--frames-u) * 9.4),
+        var(--frames-gold) calc(var(--frames-u) * 9.4),
+        var(--frames-gold) calc(var(--frames-u) * 10.6),
+        transparent calc(var(--frames-u) * 10.6)
+      )
+      right calc(var(--frames-u) * 12.4) top calc(var(--frames-u) * 12.4) /
+      calc(var(--frames-u) * 10.6) calc(var(--frames-u) * 10.6) no-repeat,
+    radial-gradient(
+        circle,
+        var(--frames-gold) 0,
+        var(--frames-gold) calc(var(--frames-u) * 1.4),
+        transparent calc(var(--frames-u) * 1.7)
+      )
+      right calc(var(--frames-u) * 5.4) top calc(var(--frames-u) * 60.4) /
+      calc(var(--frames-u) * 3.2) calc(var(--frames-u) * 3.2) no-repeat,
+    radial-gradient(
+        circle,
+        var(--frames-gold) 0,
+        var(--frames-gold) calc(var(--frames-u) * 1.4),
+        transparent calc(var(--frames-u) * 1.7)
+      )
+      right calc(var(--frames-u) * 60.4) top calc(var(--frames-u) * 5.4) /
+      calc(var(--frames-u) * 3.2) calc(var(--frames-u) * 3.2) no-repeat,
+    radial-gradient(
+        circle,
+        var(--frames-gold) 0,
+        var(--frames-gold) calc(var(--frames-u) * 2.6),
+        transparent calc(var(--frames-u) * 3)
+      )
+      right calc(var(--frames-u) * 4) top calc(var(--frames-u) * 4) / calc(var(--frames-u) * 6)
+      calc(var(--frames-u) * 6) no-repeat,
+    linear-gradient(var(--frames-gold), var(--frames-gold)) left calc(var(--frames-u) * 6) bottom
+      calc(var(--frames-u) * 19) / calc(var(--frames-u) * 2) calc(var(--frames-u) * 43) no-repeat,
+    linear-gradient(var(--frames-gold), var(--frames-gold)) left calc(var(--frames-u) * 19) bottom
+      calc(var(--frames-u) * 6) / calc(var(--frames-u) * 43) calc(var(--frames-u) * 2) no-repeat,
+    radial-gradient(
+        circle at 100% 0%,
+        transparent calc(var(--frames-u) * 11),
+        var(--frames-gold) calc(var(--frames-u) * 11),
+        var(--frames-gold) calc(var(--frames-u) * 13),
+        transparent calc(var(--frames-u) * 13)
+      )
+      left calc(var(--frames-u) * 6) bottom calc(var(--frames-u) * 6) / calc(var(--frames-u) * 13)
+      calc(var(--frames-u) * 13) no-repeat,
+    linear-gradient(var(--frames-gold), var(--frames-gold)) left calc(var(--frames-u) * 12.4) bottom
+      calc(var(--frames-u) * 23) / calc(var(--frames-u) * 1.2) calc(var(--frames-u) * 33) no-repeat,
+    linear-gradient(var(--frames-gold), var(--frames-gold)) left calc(var(--frames-u) * 23) bottom
+      calc(var(--frames-u) * 12.4) / calc(var(--frames-u) * 33) calc(var(--frames-u) * 1.2)
+      no-repeat,
+    radial-gradient(
+        circle at 100% 0%,
+        transparent calc(var(--frames-u) * 9.4),
+        var(--frames-gold) calc(var(--frames-u) * 9.4),
+        var(--frames-gold) calc(var(--frames-u) * 10.6),
+        transparent calc(var(--frames-u) * 10.6)
+      )
+      left calc(var(--frames-u) * 12.4) bottom calc(var(--frames-u) * 12.4) /
+      calc(var(--frames-u) * 10.6) calc(var(--frames-u) * 10.6) no-repeat,
+    radial-gradient(
+        circle,
+        var(--frames-gold) 0,
+        var(--frames-gold) calc(var(--frames-u) * 1.4),
+        transparent calc(var(--frames-u) * 1.7)
+      )
+      left calc(var(--frames-u) * 5.4) bottom calc(var(--frames-u) * 60.4) /
+      calc(var(--frames-u) * 3.2) calc(var(--frames-u) * 3.2) no-repeat,
+    radial-gradient(
+        circle,
+        var(--frames-gold) 0,
+        var(--frames-gold) calc(var(--frames-u) * 1.4),
+        transparent calc(var(--frames-u) * 1.7)
+      )
+      left calc(var(--frames-u) * 60.4) bottom calc(var(--frames-u) * 5.4) /
+      calc(var(--frames-u) * 3.2) calc(var(--frames-u) * 3.2) no-repeat,
+    radial-gradient(
+        circle,
+        var(--frames-gold) 0,
+        var(--frames-gold) calc(var(--frames-u) * 2.6),
+        transparent calc(var(--frames-u) * 3)
+      )
+      left calc(var(--frames-u) * 4) bottom calc(var(--frames-u) * 4) / calc(var(--frames-u) * 6)
+      calc(var(--frames-u) * 6) no-repeat,
+    linear-gradient(var(--frames-gold), var(--frames-gold)) right calc(var(--frames-u) * 6) bottom
+      calc(var(--frames-u) * 19) / calc(var(--frames-u) * 2) calc(var(--frames-u) * 43) no-repeat,
+    linear-gradient(var(--frames-gold), var(--frames-gold)) right calc(var(--frames-u) * 19) bottom
+      calc(var(--frames-u) * 6) / calc(var(--frames-u) * 43) calc(var(--frames-u) * 2) no-repeat,
+    radial-gradient(
+        circle at 0% 0%,
+        transparent calc(var(--frames-u) * 11),
+        var(--frames-gold) calc(var(--frames-u) * 11),
+        var(--frames-gold) calc(var(--frames-u) * 13),
+        transparent calc(var(--frames-u) * 13)
+      )
+      right calc(var(--frames-u) * 6) bottom calc(var(--frames-u) * 6) / calc(var(--frames-u) * 13)
+      calc(var(--frames-u) * 13) no-repeat,
+    linear-gradient(var(--frames-gold), var(--frames-gold)) right calc(var(--frames-u) * 12.4)
+      bottom calc(var(--frames-u) * 23) / calc(var(--frames-u) * 1.2) calc(var(--frames-u) * 33)
+      no-repeat,
+    linear-gradient(var(--frames-gold), var(--frames-gold)) right calc(var(--frames-u) * 23) bottom
+      calc(var(--frames-u) * 12.4) / calc(var(--frames-u) * 33) calc(var(--frames-u) * 1.2)
+      no-repeat,
+    radial-gradient(
+        circle at 0% 0%,
+        transparent calc(var(--frames-u) * 9.4),
+        var(--frames-gold) calc(var(--frames-u) * 9.4),
+        var(--frames-gold) calc(var(--frames-u) * 10.6),
+        transparent calc(var(--frames-u) * 10.6)
+      )
+      right calc(var(--frames-u) * 12.4) bottom calc(var(--frames-u) * 12.4) /
+      calc(var(--frames-u) * 10.6) calc(var(--frames-u) * 10.6) no-repeat,
+    radial-gradient(
+        circle,
+        var(--frames-gold) 0,
+        var(--frames-gold) calc(var(--frames-u) * 1.4),
+        transparent calc(var(--frames-u) * 1.7)
+      )
+      right calc(var(--frames-u) * 5.4) bottom calc(var(--frames-u) * 60.4) /
+      calc(var(--frames-u) * 3.2) calc(var(--frames-u) * 3.2) no-repeat,
+    radial-gradient(
+        circle,
+        var(--frames-gold) 0,
+        var(--frames-gold) calc(var(--frames-u) * 1.4),
+        transparent calc(var(--frames-u) * 1.7)
+      )
+      right calc(var(--frames-u) * 60.4) bottom calc(var(--frames-u) * 5.4) /
+      calc(var(--frames-u) * 3.2) calc(var(--frames-u) * 3.2) no-repeat,
+    radial-gradient(
+        circle,
+        var(--frames-gold) 0,
+        var(--frames-gold) calc(var(--frames-u) * 2.6),
+        transparent calc(var(--frames-u) * 3)
+      )
+      right calc(var(--frames-u) * 4) bottom calc(var(--frames-u) * 4) / calc(var(--frames-u) * 6)
+      calc(var(--frames-u) * 6) no-repeat;
+}
+
+/* The spotlight: the carton hugs the photograph (a ring of shadow, so the box keeps its own size). */
+.frames[data-fx-ambient='true'][data-event-ambiance='noces']
+  [data-photo-id][data-motion]
+  > :is(img, video) {
+  box-shadow:
+    0 0 0 calc(var(--frames-u) * 7) var(--frames-carton),
+    0 0 0 calc(var(--frames-u) * 8) var(--frames-line),
+    0 0 0 calc(var(--frames-u) * 13) var(--frames-carton),
+    0 calc(var(--frames-u) * 18) calc(var(--frames-u) * 38) calc(var(--frames-u) * 13)
+      var(--frames-shade);
+}

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AppearancePage } from './AppearancePage'
@@ -12,7 +12,7 @@ import {
   renderWithProviders,
 } from '../../testing/renderWithProviders'
 import type { Api } from '../../lib/api/client'
-import type { EventDto, EventThemeDto } from '../../lib/api/dto'
+import type { EventDto, EventThemeDto, ThemeAmbiance } from '../../lib/api/dto'
 
 /**
  * « Apparence » (spec of 25/11, mock-up B1): the look of an event in one page, with its preview.
@@ -724,6 +724,65 @@ describe('AppearancePage', () => {
       )
 
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    })
+  })
+
+  describe('the moment setting', () => {
+    // The « on a phone » group above leaves the matchMedia it found (none) behind it.
+    beforeEach(() => {
+      window.matchMedia = ((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      })) as unknown as typeof window.matchMedia
+    })
+
+    const moment = fr.admin.appearance.moment
+    const withAmbiance = (ambiance: ThemeAmbiance, momentEnabled = true) =>
+      anEventDto({
+        settings: eventSettings({
+          theme: { ...DEFAULT_EVENT_THEME, ambiance },
+          wall: { momentEnabled },
+        }),
+      })
+
+    it('sits right under the ambiance cards, with the sentence of the ambiance chosen', async () => {
+      renderPage(apiFor(withAmbiance('noces')))
+      await page()
+
+      const setting = await screen.findByRole('checkbox', { name: moment.title })
+      const cards = radio(fr.admin.themeAmbianceNames.noces)
+      expect(cards.compareDocumentPosition(setting) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(screen.getByText(moment.sentences.maries(18))).toBeVisible()
+    })
+
+    it.each(['eventslide', 'champs'] as const)(
+      'is not offered for %s, which has no moment',
+      async (ambiance) => {
+        renderPage(apiFor(withAmbiance(ambiance)))
+        await page()
+        expect(screen.queryByRole('checkbox', { name: moment.title })).toBeNull()
+      },
+    )
+
+    it('saves the switch alone', async () => {
+      const api = neverAnswers(withAmbiance('noces'))
+      renderPage(api)
+      await page()
+
+      await userEvent.click(await screen.findByRole('checkbox', { name: moment.title }))
+
+      expect(await firstSave(api)).toEqual({ wall: { momentEnabled: false } })
+    })
+
+    it('shows it off when the event has it off, and changes its sentence with the ambiance chosen', async () => {
+      renderPage(neverAnswers(withAmbiance('noces', false)))
+      await page()
+      expect(await screen.findByRole('checkbox', { name: moment.title })).not.toBeChecked()
+
+      await userEvent.click(radio(fr.admin.themeAmbianceNames.riviera))
+      expect(await screen.findByText(moment.sentences.sante(17))).toBeVisible()
     })
   })
 })

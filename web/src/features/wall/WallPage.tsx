@@ -25,6 +25,7 @@ import { FxLayer } from '../../design-system/components/FxLayer'
 import { fxLevel, isFxAmbiance } from '../../lib/particles/particles'
 import { hidesStaticGarland } from '../../lib/particles/ambiances'
 import fx from './components/WallFx.module.css'
+import frames from './components/fx/AmbianceFrames.module.css'
 import { ReactionBurst } from './components/ReactionBurst'
 import { WallEmptyState } from './components/WallEmptyState'
 import { WallControls } from './components/WallControls'
@@ -71,6 +72,8 @@ import { useArrivalBurst } from './hooks/useArrivalBurst'
 import { useMidnightMoment } from './hooks/useMidnightMoment'
 import { momentKindOf } from './midnightMoment'
 import { WallMidnightMoment } from './components/WallMidnightMoment'
+import { WallMoment } from './components/WallMoment'
+import { useScriptMoment } from './hooks/useScriptMoment'
 import { useRevealSwitch } from './hooks/useRevealSwitch'
 import { awaitsReveal } from './revealGate'
 import { useWallChrome } from './hooks/useWallChrome'
@@ -393,13 +396,27 @@ export function WallPage() {
     frozen: (intervalOverrideMs ?? wall?.slideIntervalMs ?? 0) <= 0,
   })
   const ambientMounted = wall !== null && fxAmbiance !== null && fxState !== 'off'
-  // The midnight moment (31/12, 24/12): the wall machine's local midnight on the server's clock; never while frozen or paused.
+  // The moments. The festive two (31/12, 24/12) are the wall machine's local midnight on the server's clock, never
+  // while frozen or paused. Halloween and Saint-Valentin are the same, from a script; the host's five start from the
+  // remote's instant and play on a paused wall too (the host asked), never on a frozen one. The setting (Appearance)
+  // off: nothing by itself, nothing from the remote; `?moment=essai` still rehearses, it is the host's own test.
   const [searchParams] = useSearchParams()
+  const momentsOn = wall?.momentEnabled !== false
+  const rehearse = searchParams.get('moment') === 'essai'
+  const wallRuns = wall !== null && fxState !== 'off'
   const momentFrame = useMidnightMoment({
     kind: fxAmbiance === null ? null : momentKindOf(fxAmbiance),
     now: serverNow,
-    enabled: wall !== null && fxState !== 'off' && !slideshow.paused,
-    rehearse: searchParams.get('moment') === 'essai',
+    enabled: wallRuns && !slideshow.paused && (momentsOn || rehearse),
+    rehearse,
+  })
+  const scriptMoment = useScriptMoment({
+    ambiance: fxAmbiance,
+    now: serverNow,
+    remoteMoment: wall?.remote?.moment,
+    byDate: wallRuns && !slideshow.paused && momentsOn,
+    fromHost: wallRuns && momentsOn,
+    rehearse: rehearse && wallRuns && !slideshow.paused,
   })
   const closeHelp = useCallback(() => setHelpOpen(false), [])
   // `R` is listed only for the owner, who is the only one it does anything for (spec 13, rule 13).
@@ -629,7 +646,7 @@ export function WallPage() {
       // everything inside in the same paint, and no component below learns that a budget
       // exists. A wall that is coping spreads nothing at all.
       {...wallBudgetProps(budget)}
-      className={styles['wall']}
+      className={cx(styles['wall'], frames['frames'])}
       // The ambient effects sit between the wall's ground and the tiles: the layouts let the ground show through.
       data-fx-ambient={ambientMounted ? 'true' : undefined}
       // « Never two garlands »: an ambiance that opted in (`hidesStaticGarland` in its registry entry)
@@ -892,6 +909,15 @@ export function WallPage() {
 
       {momentFrame !== null && fxAmbiance !== null ? (
         <WallMidnightMoment frame={momentFrame} ambiance={fxAmbiance} level={fxState} />
+      ) : null}
+      {scriptMoment !== null && fxAmbiance !== null ? (
+        <WallMoment
+          key={`${scriptMoment.kind}-${scriptMoment.startMs}`}
+          window={scriptMoment}
+          now={serverNow}
+          ambiance={fxAmbiance}
+          level={fxState}
+        />
       ) : null}
 
       {owner === null || wall === null ? null : (

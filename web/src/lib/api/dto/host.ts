@@ -285,6 +285,7 @@ export interface EventSettingsDto {
     readonly soundEnabled: boolean
     readonly soundTone: 'bell' | 'chime' | 'drop' | 'pop'
     readonly soundVolume: number
+    readonly momentEnabled: boolean
   }
   /** The disposable-camera mode (spec 23), as stored; `at` is an instant. Absent from an older server. */
   readonly reveal?: {

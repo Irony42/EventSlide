@@ -79,7 +79,7 @@ test.describe('the festive wall', () => {
     await expect(projector.getByTestId('wall-slide').first()).toBeVisible()
   })
 
-  test('the same wall plays no moment without the rehearsal parameter, nor on another ambiance', async ({
+  test('the same wall plays no moment without the rehearsal parameter, nor on an ambiance that has none', async ({
     app,
     surfaces,
   }) => {
@@ -89,7 +89,7 @@ test.describe('the festive wall', () => {
     await expect(projector.getByTestId('wall-slide').first()).toBeVisible()
     await expect(projector.locator(MOMENT)).toHaveCount(0)
 
-    const other = await arrange(app, 'guinguette', 1)
+    const other = await arrange(app, 'champs', 1)
     await projector.goto(`${wallUrl(app, other.slug)}&moment=essai`)
     await expect(projector.getByTestId('wall-slide').first()).toBeVisible()
     await expect(projector.locator(MOMENT)).toHaveCount(0)

@@ -437,6 +437,8 @@ export const aWallRemote = (
   pausedAt: null,
   featured: null,
   qrHiddenUntil: null,
+  moment: null,
+  momentOffer: null,
   serverNowMs: Date.now(),
   screens: 0,
   ...overrides,
@@ -565,6 +567,7 @@ export const aWallResponse = (overrides: Partial<WallResponse> = {}): WallRespon
   showTime: false,
   joinCard: { visible: true, scale: 1, placement: 'bottom-end' },
   sound: { enabled: false, tone: 'chime', volume: 50 },
+  momentEnabled: true,
   reactionsEnabled: true,
   guestSaveEnabled: true,
   // The product's own look, which spreads no attribute at all — so a wall built from this
@@ -694,6 +697,7 @@ export const eventSettings = (
       qrScale: 1,
       qrPlacement: 'bottom-end',
       soundEnabled: false,
+      momentEnabled: true,
       soundTone: 'chime',
       soundVolume: 50,
       // Spec 11: both off until the host asks.
@@ -1274,6 +1278,7 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   clearWallFeatured: vi.fn(async () => aWallRemote()),
   hideWallQr: vi.fn(async () => aWallRemote()),
   showWallQr: vi.fn(async () => aWallRemote()),
+  launchWallMoment: vi.fn(async () => aWallRemote()),
   endAnnouncement: vi.fn(async () => ({ announcement: anAnnouncement() })),
 
   // No bot by default (spec 27): the messaging section and panel stay out of every other page's way.

@@ -780,6 +780,9 @@ export const de: UiText = {
     'wallRemote.notOnWall':
       'Dieses Foto ist auf der Wand nicht sichtbar und kann nicht hervorgehoben werden.',
     'wallRemote.durationInvalid': 'Diese Dauer ist nicht gültig.',
+    'wallRemote.momentDisabled':
+      'Der besondere Moment ist ausgeschaltet: Stellen Sie ihn unter Erscheinungsbild ein.',
+    'wallRemote.noMoment': 'Dieses Ambiente hat keinen Moment zum Starten.',
     'announcement.notShowing': 'Diese Ansage ist nicht mehr auf dem Bildschirm.',
 
     'eventTheme.accentHueInvalid': 'Diese Farbe ist unbekannt. Wählen Sie eine aus der Liste.',
@@ -1292,6 +1295,46 @@ export const de: UiText = {
     momentClock: 'Gleich ist Mitternacht',
     momentNewYearSay: (year: number) => `Mitternacht: Frohes neues Jahr ${year}!`,
     momentChristmasSay: 'Mitternacht: Frohe Weihnachten!',
+    /* The other moments (Halloween, Saint-Valentin and the host's five): the words on the wall and the line a screen reader gets. */
+    moments: {
+      /** The host's moments by name: the remote's button and the settings' sentence say them as written here. */
+      names: {
+        tournee: 'Runde für alle',
+        sante: 'Prost!',
+        maries: 'Es lebe das Brautpaar',
+        rideau: 'Vorhang auf',
+        feu: 'Das Feuer lodert auf',
+      },
+      title: {
+        halloween: 'Fröhliches Halloween',
+        valentine: 'Frohen Valentinstag',
+        tournee: 'Runde für alle',
+        sante: 'Prost!',
+        maries: 'Es lebe das Brautpaar!',
+        rideau: 'Meine Damen und Herren',
+        feu: 'Unter den Sternen',
+      },
+      sub: {
+        halloween: 'Mitternacht hat geschlagen · Süßes oder Saures!',
+        valentine: 'Von Herzen',
+        tournee: 'Der Tanz ist eröffnet, stoßen wir unter den Lampions an',
+        sante: 'Die Sonne geht über der Bucht unter',
+        maries: 'Auf ihr Glück',
+        rideau: 'Die Vorstellung beginnt gleich',
+        feu: 'Das Feuer lodert auf · gute Nacht allerseits',
+      },
+      /** The small line above the clock (the date) and above the letter. */
+      caption: { halloween: '31. Oktober', valentine: 'Von Herzen' },
+      say: {
+        halloween: 'Mitternacht: Fröhliches Halloween!',
+        valentine: 'Mitternacht: Frohen Valentinstag!',
+        tournee: 'Runde für alle!',
+        sante: 'Prost!',
+        maries: 'Es lebe das Brautpaar!',
+        rideau: 'Vorhang auf: Meine Damen und Herren, die Vorstellung beginnt gleich.',
+        feu: 'Das Feuer lodert auf.',
+      },
+    },
     announcementIn: (time: string) => `in ${time}`,
     announcementImminent: (time: string) => `gleich · ${time}`,
     /* A discreet announcement's pill (spec 21): rounded up to the minute, two minutes and over; the last minute has its own words. */
@@ -1687,6 +1730,34 @@ export const de: UiText = {
       ambianceTitle: 'Ambiente',
       ambianceHelp:
         'Der Rahmen des Abends: Hintergrundfoto, Schrift des Namens, Farben. Ein Klick, und die Vorschau ändert sich sofort.',
+      /**
+       * « Moment spécial » (right under the ambiances, only for an ambiance that has one): one switch and one
+       * sentence that says what happens, when and for how long. `seconds` is the greeting's length.
+       */
+      moment: {
+        title: 'Besonderer Moment',
+        tryLink: 'Probelauf ansehen',
+        sentences: {
+          newYear: (seconds: number) =>
+            `Um Mitternacht am 31. Dezember füllen ein Countdown und dann „Frohes neues Jahr“ den ganzen Bildschirm, ${seconds} Sekunden lang.`,
+          christmas: (seconds: number) =>
+            `Um Mitternacht am 24. Dezember füllen ein paar Sekunden Uhr und dann „Frohe Weihnachten“ den ganzen Bildschirm, ${seconds} Sekunden lang.`,
+          halloween: (seconds: number) =>
+            `Um Mitternacht am 31. Oktober schlägt die Uhr, dann füllt „Fröhliches Halloween“ den ganzen Bildschirm, ${seconds} Sekunden lang, mit Fledermäusen.`,
+          valentine: (seconds: number) =>
+            `Um Mitternacht am 14. Februar öffnet sich ein Umschlag mit „Frohen Valentinstag“, ${seconds} Sekunden lang.`,
+          tournee: (seconds: number) =>
+            `Ein Knopf „Runde für alle“ auf der Fernbedienung der Leinwand startet Wimpel, Konfetti und die Botschaft, ${seconds} Sekunden lang.`,
+          sante: (seconds: number) =>
+            `Ein Knopf „Prost!“ auf der Fernbedienung der Leinwand startet den Sonnenuntergang über dem Meer und die Botschaft, ${seconds} Sekunden lang.`,
+          maries: (seconds: number) =>
+            `Ein Knopf „Es lebe das Brautpaar“ auf der Fernbedienung der Leinwand startet einen Blütenblätterregen und die Botschaft, ${seconds} Sekunden lang.`,
+          rideau: (seconds: number) =>
+            `Ein Knopf „Vorhang auf“ auf der Fernbedienung der Leinwand schließt den Vorhang und öffnet ihn dann auf einen Goldregen, ${seconds} Sekunden lang.`,
+          feu: (seconds: number) =>
+            `Ein Knopf „Das Feuer lodert auf“ auf der Fernbedienung der Leinwand lässt die Glut anwachsen, schickt Sternschnuppen los und zeigt die Botschaft, ${seconds} Sekunden lang.`,
+        },
+      },
       /** One sentence per ambiance, under its picture: what it looks like. */
       sentences: {
         eventslide: 'Tiefes Violett und weiches Licht, die Handschrift des Hauses.',
@@ -5034,6 +5105,14 @@ export const de: UiText = {
     putOnScreen: 'Auf die Leinwand',
     cancel: 'Abbrechen',
     clearFeatured: 'Nicht mehr hervorheben',
+    /** The host's moment (Guinguette, Riviera, Noces, Cabaret, Bivouac): a button only while the setting is on. */
+    moment: {
+      title: 'Besonderer Moment',
+      /** `name` is the moment's own name (`wall.moments.names`). */
+      launch: (name: string) => `„${name}“ starten`,
+      hint: (seconds: number) => `Dauert etwa ${seconds} Sekunden, auf allen Leinwänden.`,
+      playing: (left: string) => `Läuft bereits · noch ${left}`,
+    },
     qrTitle: 'QR-Karte',
     hideQr: 'QR-Karte ausblenden',
     showQr: 'QR-Karte einblenden',

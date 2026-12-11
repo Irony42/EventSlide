@@ -250,7 +250,11 @@ const sameRemote = (kept: WallResponse, fresh: WallResponse): boolean => {
     before.paused === after.paused &&
     before.featured?.photoId === after.featured?.photoId &&
     before.featured?.until === after.featured?.until &&
-    before.qrHiddenUntil === after.qrHiddenUntil
+    before.qrHiddenUntil === after.qrHiddenUntil &&
+    // The host's moment (kind and both instants): a launch or a cut moves no photograph either.
+    before.moment?.kind === after.moment?.kind &&
+    before.moment?.startedAt === after.moment?.startedAt &&
+    before.moment?.until === after.moment?.until
   )
 }
 
@@ -353,6 +357,8 @@ export const sameSettings = (kept: WallResponse, fresh: WallResponse): boolean =
   kept.sound?.enabled === fresh.sound?.enabled &&
   kept.sound?.tone === fresh.sound?.tone &&
   kept.sound?.volume === fresh.sound?.volume &&
+  // The moment's switch (the Appearance page): off, the wall plays none by itself and none from the remote.
+  kept.momentEnabled === fresh.momentEnabled &&
   kept.reactionsEnabled === fresh.reactionsEnabled &&
   kept.guestSaveEnabled === fresh.guestSaveEnabled &&
   kept.event.name === fresh.event.name &&

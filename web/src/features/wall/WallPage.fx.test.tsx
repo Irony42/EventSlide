@@ -1,6 +1,12 @@
 import { screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { aWallItem, fakeApi, renderWithProviders } from '../../testing/renderWithProviders'
+import { fr } from '../../lib/i18n/fr'
+import {
+  aWallItem,
+  aWallRemote,
+  fakeApi,
+  renderWithProviders,
+} from '../../testing/renderWithProviders'
 import { useFakeAnimate } from '../../testing/fakeAnimate'
 import { WallPage } from './WallPage'
 import {
@@ -190,7 +196,7 @@ describe('WallPage, the midnight moment rehearsal (?moment=essai)', () => {
   })
 
   it('plays nothing for another ambiance, nor while the slideshow is frozen', async () => {
-    const other = fakeApi({ wall: wallSequence(wallOf('guinguette')) })
+    const other = fakeApi({ wall: wallSequence(wallOf('champs')) })
     const first = renderWithProviders(<WallPage />, { api: other, route: rehearsal, path: PATH })
     await screen.findByTestId('wall-slide')
     expect(moment()).toBeNull()
@@ -210,5 +216,127 @@ describe('WallPage, the midnight moment rehearsal (?moment=essai)', () => {
 
     await waitFor(() => expect(moment()).toHaveAttribute('data-fx-level', 'static'))
     expect(moment()!.querySelector('[data-fx-layer="moment"]')!.children).toHaveLength(0)
+  })
+})
+
+describe('WallPage, the moments of the nine ambiances', () => {
+  useWallPageEnvironment()
+  useFakeAnimate()
+
+  const moment = (): HTMLElement | null => theWall().querySelector('[data-wall-moment]')
+  const rehearsal = `${ROUTE}?moment=essai`
+  const playing = (kind: string, ambiance = 'noces') =>
+    wallOf(ambiance, {
+      momentEnabled: true,
+      remote: aWallRemote({
+        moment: {
+          kind,
+          startedAt: new Date(Date.now() - 1_000).toISOString(),
+          until: new Date(Date.now() + 15_000).toISOString(),
+        },
+      }),
+    })
+
+  it.each([
+    ['guinguette', 'tournee'],
+    ['riviera', 'sante'],
+    ['noces', 'maries'],
+    ['cabaret', 'rideau'],
+    ['bivouac', 'feu'],
+    ['sortilege', 'halloween'],
+    ['billetdoux', 'valentine'],
+  ])('rehearses the moment of %s with ?moment=essai', async (ambiance, kind) => {
+    renderWithProviders(<WallPage />, {
+      api: fakeApi({ wall: wallSequence(wallOf(ambiance)) }),
+      route: rehearsal,
+      path: PATH,
+    })
+    await screen.findByTestId('wall-slide')
+    await waitFor(() => expect(moment()).toHaveAttribute('data-wall-moment', kind))
+  })
+
+  it('rehearses even with the setting off, but plays nothing by itself', async () => {
+    renderWithProviders(<WallPage />, {
+      api: fakeApi({ wall: wallSequence(wallOf('noces', { momentEnabled: false })) }),
+      route: rehearsal,
+      path: PATH,
+    })
+    await screen.findByTestId('wall-slide')
+    await waitFor(() => expect(moment()).toHaveAttribute('data-wall-moment', 'maries'))
+  })
+
+  it('plays what the remote launched, from its instant, with no parameter', async () => {
+    renderWithProviders(<WallPage />, {
+      api: fakeApi({ wall: wallSequence(playing('maries')) }),
+      route: ROUTE,
+      path: PATH,
+    })
+    await screen.findByTestId('wall-slide')
+    await waitFor(() => expect(moment()).toHaveAttribute('data-wall-moment', 'maries'))
+  })
+
+  it('plays nothing the remote launched when the setting is off', async () => {
+    renderWithProviders(<WallPage />, {
+      api: fakeApi({ wall: wallSequence({ ...playing('maries'), momentEnabled: false }) }),
+      route: ROUTE,
+      path: PATH,
+    })
+    await screen.findByTestId('wall-slide')
+    expect(moment()).toBeNull()
+  })
+
+  it('ignores a moment of another ambiance than the wall’s', async () => {
+    renderWithProviders(<WallPage />, {
+      api: fakeApi({ wall: wallSequence(playing('feu', 'noces')) }),
+      route: ROUTE,
+      path: PATH,
+    })
+    await screen.findByTestId('wall-slide')
+    expect(moment()).toBeNull()
+  })
+
+  it('plays nothing on a frozen wall, even one the remote launched', async () => {
+    renderWithProviders(<WallPage />, {
+      api: fakeApi({ wall: wallSequence({ ...playing('maries'), slideIntervalMs: 0 }) }),
+      route: ROUTE,
+      path: PATH,
+    })
+    await screen.findByTestId('wall-slide')
+    expect(moment()).toBeNull()
+  })
+
+  it('plays the host’s moment on a wall the host paused, as he asked for it', async () => {
+    renderWithProviders(<WallPage />, {
+      api: fakeApi({
+        wall: wallSequence(
+          wallOf('noces', {
+            remote: aWallRemote({
+              paused: true,
+              moment: {
+                kind: 'maries',
+                startedAt: new Date(Date.now() - 1_000).toISOString(),
+                until: new Date(Date.now() + 15_000).toISOString(),
+              },
+            }),
+          }),
+        ),
+      }),
+      route: ROUTE,
+      path: PATH,
+    })
+    await screen.findByTestId('wall-slide')
+    await waitFor(() => expect(moment()).toHaveAttribute('data-wall-moment', 'maries'))
+  })
+
+  it('moves nothing under reduced motion: the words alone', async () => {
+    prefersReducedMotion()
+    renderWithProviders(<WallPage />, {
+      api: fakeApi({ wall: wallSequence(wallOf('noces')) }),
+      route: rehearsal,
+      path: PATH,
+    })
+    await screen.findByTestId('wall-slide')
+    await waitFor(() => expect(moment()).toHaveAttribute('data-fx-level', 'static'))
+    expect(moment()).toHaveTextContent(fr.wall.moments.title.maries)
   })
 })

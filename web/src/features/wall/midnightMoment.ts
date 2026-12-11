@@ -28,14 +28,15 @@
  */
 
 import type { FxAmbiance } from '../../lib/particles/particles'
+import { FESTIVE_TIMING } from '../../lib/wallMoments'
 
 export type MomentKind = 'newYear' | 'christmas'
 
 /** What a moment lasts: the lead before midnight and the greeting after it. */
-export const MOMENT_TIMING = {
-  newYear: { leadMs: 10_000, greetingMs: 20_000 },
-  christmas: { leadMs: 3_000, greetingMs: 15_000 },
-} as const satisfies Record<MomentKind, { leadMs: number; greetingMs: number }>
+export const MOMENT_TIMING = FESTIVE_TIMING satisfies Record<
+  MomentKind,
+  { leadMs: number; greetingMs: number }
+>
 
 /** The length of the whole moment, lead included. */
 export const momentLengthMs = (kind: MomentKind): number =>
@@ -154,14 +155,30 @@ export interface MomentSchedule {
   readonly wakeInMs: number
 }
 
-/** The offset of `nowMs` from the midnight that ends `eve`'s day, and the year to wish. */
-const offsetOf = (
-  kind: MomentKind,
+/**
+ * The four dates a moment is played on: the day it is named after (`eve`) and the day that follows it
+ * (`after`), whose midnight is the moment. 31/10 and 14/02 are the evenings of Halloween and Saint-Valentin:
+ * the clock runs to the midnight that ends them, as the New Year's does (and as the mock-ups say).
+ */
+export const DATE_RULES = {
+  newYear: { eve: { month: 12, day: 31 }, after: { month: 1, day: 1 } },
+  christmas: { eve: { month: 12, day: 24 }, after: { month: 12, day: 25 } },
+  halloween: { eve: { month: 10, day: 31 }, after: { month: 11, day: 1 } },
+  valentine: { eve: { month: 2, day: 14 }, after: { month: 2, day: 15 } },
+} as const
+
+export type DateRuleKind = keyof typeof DATE_RULES
+
+/**
+ * The offset of `nowMs` from the midnight that ends the rule's eve (negative before it), or `null` when
+ * the local date is neither the eve nor the day after. `year` is the one to wish (the new year's is the one that begins).
+ */
+export const offsetAround = (
+  kind: DateRuleKind,
   parts: LocalParts,
   nowMs: number,
 ): { offsetMs: number; year: number } | null => {
-  const eve = kind === 'newYear' ? { month: 12, day: 31 } : { month: 12, day: 24 }
-  const after = kind === 'newYear' ? { month: 1, day: 1 } : { month: 12, day: 25 }
+  const { eve, after } = DATE_RULES[kind]
   const sinceMidnight =
     ((parts.hour * 60 + parts.minute) * 60 + parts.second) * 1000 + (((nowMs % 1000) + 1000) % 1000)
   if (parts.month === eve.month && parts.day === eve.day) {
@@ -175,6 +192,9 @@ const offsetOf = (
   }
   return null
 }
+
+const offsetOf = (kind: MomentKind, parts: LocalParts, nowMs: number) =>
+  offsetAround(kind, parts, nowMs)
 
 /**
  * What the wall shows at `nowMs` for an ambiance's moment, and when to look again.

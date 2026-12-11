@@ -43,6 +43,8 @@ export interface WallRemoteConsole {
   readonly clearError: () => void
   readonly hideQr: () => void
   readonly showQr: () => void
+  /** Launches the ambiance's moment on every screen (its button exists only while the server offers it). */
+  readonly launchMoment: () => void
   readonly endAnnouncement: (id: string) => void
   readonly launchAnnouncement: (id: string) => void
 }
@@ -217,6 +219,7 @@ export const useWallRemoteConsole = (slug: string): WallRemoteConsole => {
     clearError: () => setCommandError(null),
     hideQr: () => void wallCommand(() => api.hideWallQr(slug)),
     showQr: () => void wallCommand(() => api.showWallQr(slug)),
+    launchMoment: () => void wallCommand(() => api.launchWallMoment(slug)),
     endAnnouncement: (id) => void announcementCommand(() => api.endAnnouncement(slug, id)),
     launchAnnouncement: (id) => void announcementCommand(() => api.launchAnnouncement(slug, id)),
   }

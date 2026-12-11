@@ -1,0 +1,113 @@
+/**
+ * The scripted moments (Halloween, Saint-Valentin and the host's five): a veil over the photographs, a layer
+ * the script draws its props and particles on, and the words in the ambiance's display face. On the
+ * rung of the midnight moment: above the guestbook card, the challenge and the featured photograph, under an
+ * announcement card and the owner's controls (`--z-wall-moment`). Static: every motion is drawn from
+ * `WallMoment.tsx` and `moments/<key>.ts` with the Web Animations API, and nothing here animates.
+ */
+.moment {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-wall-moment);
+  display: grid;
+  place-items: center;
+  padding: var(--wall-safe);
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.veil {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklch, var(--surface-base) 62%, transparent);
+}
+
+/* The curtain of the Cabaret and the night skies keep their own light: words are pale on them. */
+.moment[data-moment-kind='rideau'] .body,
+.moment[data-moment-kind='feu'] .body,
+.moment[data-moment-kind='halloween'] .body {
+  color: var(--fx-ivory);
+}
+
+.moment[data-moment-kind='feu'] .veil,
+.moment[data-moment-kind='halloween'] .veil {
+  background: color-mix(in oklch, var(--surface-base) 78%, transparent);
+}
+
+/* Each moment has its own room, as in the approved mock-ups. */
+.moment[data-moment-kind='sante'] .veil {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--fx-moment-dusk) 80%, transparent) 0%,
+    color-mix(in oklch, var(--fx-moment-ember) 72%, transparent) 58%,
+    color-mix(in oklch, var(--fx-moment-glow) 60%, transparent) 82%,
+    transparent 92%
+  );
+}
+
+.moment[data-moment-kind='sante'] .body {
+  color: var(--fx-ivory);
+}
+
+.moment[data-moment-kind='tournee'] .veil,
+.moment[data-moment-kind='rideau'] .veil {
+  background: radial-gradient(
+    ellipse at 50% 55%,
+    color-mix(in oklch, var(--fx-moment-ink) 80%, transparent),
+    color-mix(in oklch, var(--fx-moment-ink) 93%, transparent) 80%
+  );
+}
+
+.moment[data-moment-kind='tournee'] .body {
+  color: var(--fx-ivory);
+}
+
+.moment[data-moment-kind='maries'] .veil {
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    color-mix(in oklch, var(--fx-noces-blush) 93%, transparent),
+    color-mix(in oklch, var(--fx-noces-blush-deep) 95%, transparent) 85%
+  );
+}
+
+.moment[data-moment-kind='maries'] .body {
+  color: var(--fx-noces-carmine);
+  font-family: var(--font-carton-italic);
+  font-style: italic;
+  text-shadow: 0 var(--space-1) var(--space-4)
+    color-mix(in oklch, var(--fx-noces-burgundy) 25%, transparent);
+}
+
+.extra,
+.fx {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.body {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  font-family: var(--font-carton);
+  font-size: var(--text-xl);
+  font-weight: var(--font-carton-weight);
+  text-shadow: 0 var(--space-1) var(--space-4)
+    color-mix(in oklch, var(--surface-base) 70%, transparent);
+}
+
+.big {
+  margin: 0;
+  font-size: calc(var(--wall-announcement-size) * 1.5);
+  line-height: var(--leading-tight);
+  text-wrap: balance;
+}
+
+.sub {
+  margin: 0;
+  font-size: var(--text-xl);
+  text-wrap: balance;
+}

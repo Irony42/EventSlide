@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../lib/http'
+import { DEFAULT_EVENT_THEME } from '../../design-system/eventTheme'
 import { fr } from '../../lib/i18n/fr'
 import {
   aWallItem,
@@ -823,7 +824,7 @@ describe('the wall remote’s pause, from the projector (spec 40)', () => {
   const paused = () =>
     aWallResponse({
       items: [aWallItem()],
-      remote: { paused: true, featured: null, qrHiddenUntil: null },
+      remote: { paused: true, featured: null, qrHiddenUntil: null, moment: null },
     })
 
   it('tells the owner the pause comes from the remote, and lifts it for every screen', async () => {
@@ -897,5 +898,38 @@ describe('the wall remote’s pause, from the projector (spec 40)', () => {
     expect(
       within(help).queryByRole('button', { name: fr.wall.panel.resumeAll }),
     ).not.toBeInTheDocument()
+  })
+})
+
+describe('WallPanel, the moment setting of the ambiance section', () => {
+  const open = async () => {
+    await userEvent.click(await barButton(fr.wall.panel.open))
+    await screen.findByRole('dialog', { name: panelLabel })
+  }
+
+  it('offers it for an ambiance with a moment and saves the switch alone', async () => {
+    const api = renderWall({
+      getEvent: vi.fn(async () =>
+        anEventDto({
+          role: 'owner',
+          settings: eventSettings({ theme: { ...DEFAULT_EVENT_THEME, ambiance: 'sortilege' } }),
+        }),
+      ),
+    })
+    await open()
+
+    expect(screen.getByText(fr.admin.appearance.moment.sentences.halloween(13))).toBeVisible()
+    await userEvent.click(screen.getByRole('checkbox', { name: fr.admin.appearance.moment.title }))
+
+    await waitFor(() => expect(api.updateSettings).toHaveBeenCalledTimes(1))
+    expect(api.updateSettings).toHaveBeenCalledWith('camille-et-sacha', {
+      wall: { momentEnabled: false },
+    })
+  })
+
+  it('offers nothing for the EventSlide ambiance', async () => {
+    renderWall({ getEvent: vi.fn(async () => asOwner()) })
+    await open()
+    expect(screen.queryByRole('checkbox', { name: fr.admin.appearance.moment.title })).toBeNull()
   })
 })

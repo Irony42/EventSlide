@@ -749,6 +749,46 @@ export const nl: UiText = {
     momentNewYearSay: (year: number) => `Middernacht: gelukkig nieuwjaar ${year}.`,
 
     momentChristmasSay: 'Middernacht: vrolijk kerstfeest.',
+    /* The other moments (Halloween, Saint-Valentin and the host's five): the words on the wall and the line a screen reader gets. */
+    moments: {
+      /** The host's moments by name: the remote's button and the settings' sentence say them as written here. */
+      names: {
+        tournee: 'Rondje van het huis',
+        sante: 'Proost!',
+        maries: 'Leve het bruidspaar',
+        rideau: 'Gordijn open',
+        feu: 'Het vuur laait op',
+      },
+      title: {
+        halloween: 'Fijne Halloween',
+        valentine: 'Fijne Valentijnsdag',
+        tournee: 'Rondje van het huis',
+        sante: 'Proost!',
+        maries: 'Leve het bruidspaar!',
+        rideau: 'Dames en heren',
+        feu: 'Onder de sterren',
+      },
+      sub: {
+        halloween: 'Het is middernacht · trick or treat!',
+        valentine: 'Voor u beiden',
+        tournee: 'Het bal is geopend, laten we klinken onder de lampionnen',
+        sante: 'De zon zakt weg boven de baai',
+        maries: 'Op hun geluk',
+        rideau: 'De voorstelling gaat beginnen',
+        feu: 'Het vuur laait op · welterusten allemaal',
+      },
+      /** The small line above the clock (the date) and above the letter. */
+      caption: { halloween: '31 oktober', valentine: 'Voor u beiden' },
+      say: {
+        halloween: 'Middernacht: fijne Halloween!',
+        valentine: 'Middernacht: fijne Valentijnsdag!',
+        tournee: 'Rondje van het huis!',
+        sante: 'Proost!',
+        maries: 'Leve het bruidspaar!',
+        rideau: 'Gordijn open: dames en heren, de voorstelling gaat beginnen.',
+        feu: 'Het vuur laait op.',
+      },
+    },
     announcementIn: (time: string) => `over ${time}`,
     announcementImminent: (time: string) => `zo meteen · ${time}`,
     announcementMinutesLeft: (minutes: number) => `nog ${minutes} min`,
@@ -1127,6 +1167,34 @@ export const nl: UiText = {
       ambianceTitle: 'Sfeer',
       ambianceHelp:
         'Het decor van het feest: achtergrondfoto, lettertype van de naam, kleuren. Klik: het voorbeeld verandert meteen.',
+      /**
+       * « Moment spécial » (right under the ambiances, only for an ambiance that has one): one switch and one
+       * sentence that says what happens, when and for how long. `seconds` is the greeting's length.
+       */
+      moment: {
+        title: 'Speciaal moment',
+        tryLink: 'Bekijk een proefrun',
+        sentences: {
+          newYear: (seconds: number) =>
+            `Om middernacht op 31 december vullen een aftelling en daarna “Gelukkig nieuwjaar” het hele scherm, ${seconds} seconden lang.`,
+          christmas: (seconds: number) =>
+            `Om middernacht op 24 december vullen een paar seconden klok en daarna “Vrolijk kerstfeest” het hele scherm, ${seconds} seconden lang.`,
+          halloween: (seconds: number) =>
+            `Om middernacht op 31 oktober slaat de klok en vult “Fijne Halloween” het hele scherm, ${seconds} seconden lang, met vleermuizen.`,
+          valentine: (seconds: number) =>
+            `Om middernacht op 14 februari gaat een envelop open op “Fijne Valentijnsdag”, ${seconds} seconden lang.`,
+          tournee: (seconds: number) =>
+            `Een knop “Rondje van het huis” op de afstandsbediening van het scherm start vlaggetjes, confetti en de boodschap, ${seconds} seconden lang.`,
+          sante: (seconds: number) =>
+            `Een knop “Proost!” op de afstandsbediening van het scherm start de zonsondergang boven zee en de boodschap, ${seconds} seconden lang.`,
+          maries: (seconds: number) =>
+            `Een knop “Leve het bruidspaar” op de afstandsbediening van het scherm start een regen van bloemblaadjes en de boodschap, ${seconds} seconden lang.`,
+          rideau: (seconds: number) =>
+            `Een knop “Gordijn open” op de afstandsbediening van het scherm sluit het gordijn en opent het daarna op een goudregen, ${seconds} seconden lang.`,
+          feu: (seconds: number) =>
+            `Een knop “Het vuur laait op” op de afstandsbediening van het scherm laat de gloed aanwakkeren, stuurt vallende sterren langs en toont de boodschap, ${seconds} seconden lang.`,
+        },
+      },
       sentences: {
         eventslide: 'Diep paars en zacht licht, het eigen kleed van het huis.',
         guinguette: 'Hout, crème en lichtslingers: een feest in de tuin.',
@@ -2450,6 +2518,8 @@ export const nl: UiText = {
     'wallRemote.notOnWall':
       'Deze foto is niet zichtbaar op het scherm, dus je kunt hem niet naar voren halen.',
     'wallRemote.durationInvalid': 'Deze duur is niet geldig.',
+    'wallRemote.momentDisabled': 'Het speciale moment staat uit: stel het in onder Uiterlijk.',
+    'wallRemote.noMoment': 'Deze sfeer heeft geen moment om te starten.',
     'announcement.notShowing': 'Deze mededeling staat niet meer op het scherm.',
     'gallery.notAvailable': 'Deze link is niet meer beschikbaar.',
     'gallery.passwordRequired': 'Dit album is beveiligd met een wachtwoord.',
@@ -4848,6 +4918,14 @@ export const nl: UiText = {
     putOnScreen: 'Op het scherm zetten',
     cancel: 'Annuleren',
     clearFeatured: 'Niet meer uitlichten',
+    /** The host's moment (Guinguette, Riviera, Noces, Cabaret, Bivouac): a button only while the setting is on. */
+    moment: {
+      title: 'Speciaal moment',
+      /** `name` is the moment's own name (`wall.moments.names`). */
+      launch: (name: string) => `“${name}” starten`,
+      hint: (seconds: number) => `Duurt ongeveer ${seconds} seconden, op alle schermen.`,
+      playing: (left: string) => `Al bezig · nog ${left}`,
+    },
     qrTitle: 'QR-kaart',
     hideQr: 'De QR-kaart verbergen',
     showQr: 'De QR-kaart tonen',

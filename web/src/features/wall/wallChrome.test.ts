@@ -13,6 +13,7 @@ const wallOf = (overrides: Partial<WallResponse> = {}): WallResponse => ({
   slideIntervalMs: 8000,
   kenBurnsDurationMs: 8000,
   layout: 'spotlight',
+  momentEnabled: true,
   reactionsEnabled: false,
   guestSaveEnabled: false,
   ...overrides,

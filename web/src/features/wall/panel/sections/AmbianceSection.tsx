@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { MomentSetting } from '../../../../design-system/components/MomentSetting'
 import { AmbianceSwatches } from '../controls/AmbianceSwatches'
 import { useTranslations } from '../../../../lib/i18n/useTranslations'
 import type { WallPanelContext, WallPanelSection } from '../panelTypes'
@@ -30,6 +31,12 @@ function AmbianceSection({ slug, settings, seasonDay, save }: WallPanelContext) 
             },
           })
         }}
+      />
+      <MomentSetting
+        slug={slug}
+        ambiance={theme.ambiance}
+        enabled={settings.wall.momentEnabled}
+        onChange={(momentEnabled) => save({ wall: { momentEnabled } })}
       />
       <p>
         <Link to={`/admin/events/${encodeURIComponent(slug)}/settings/ambiance`}>
