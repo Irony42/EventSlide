@@ -268,7 +268,9 @@ services:
           # not rise past two at once (58 photographs a minute with 2, 64 with 24): the processor
           # is the limit, and every photograph in process takes one of libuv's four pool threads
           # that file reads share, so a stored picture waited 1.7 s from four at once and 8.9 s
-          # from 24 (p95). The gate itself has not been measured on the box yet.
+          # from 24 (p95). **With the gate at 2 (measured 11/12/2026, same box):** 60 to 61
+          # photographs a minute from 4 to 24 uploads at once, a stored picture read in 100 ms at
+          # most (p95), and 1 324 MB with 8 unshrunk 48-megapixel uploads at once.
           # More than 2 at once also needs UV_THREADPOOL_SIZE raised (2 leaves two of the four
           # threads to file reads). Photograph bodies and clip bodies are on disk while they
           # arrive: what a slot costs on disk is up to 4 x 150 MB of photographs under

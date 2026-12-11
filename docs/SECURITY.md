@@ -1256,7 +1256,9 @@ bucket and the key, and sweeps the route table so that a sixth guest write with 
   libuv's four pool threads, which file reads share, so a stored picture (and `GET /api/ready`) waited seconds from four
   at once (p95 1.7 s with 4, 8.9 s with 24); 2 leaves two threads to file reads. More than 2 needs `UV_THREADPOOL_SIZE`
   raised too and memory for that many decodes (unshrunk 48-megapixel photographs peaked at 1 215 MB with 2 at once).
-  The gate itself has not been measured on the box yet; the logo, the venue photo and the book are not behind it.
+  With the gate at 2 (measured 11/12/2026, same box, 4 to 24 uploads at once): 60 to 61 photographs a minute, a stored
+  picture read in 100 ms at most and `GET /api/ready` answered in 47 ms at most (p95), and 1 324 MB with 8 unshrunk
+  48-megapixel uploads at once. The logo, the venue photo and the book are not behind the gate.
   **The queue at the gate is bounded too, at admission, in requests.** A request whose client hangs up after its body
   keeps its place in the queue (the work goes on, its files stay on disk) while its slot is free, so the slots do not
   bound those. A new photograph upload is refused `429 upload.busy` (`Retry-After: 20`), before its body is read, while

@@ -1391,7 +1391,9 @@ applies **no migration** (the last is still 049) and adds no setting. Take the s
   at once a stored picture (what the projected wall reads) waited 1.7 s at the 95th percentile, 8.9 s with 24, and
   `GET /api/ready` exceeded the container healthcheck's 5 s from six. Peak memory followed the number of uploads
   (unshrunk 48-megapixel photographs: 937 MB with 1 at once, 1 215 MB with 2, 1 826 MB with 4). Those figures were taken
-  before the gate below, which has not been measured on the box yet.
+  before the gate below. With it (11/12/2026, same box, 4 to 24 uploads at once): 60 to 61 photographs a minute, a stored
+  picture read in 100 ms at most and `GET /api/ready` answered in 47 ms at most (95th percentile), and 1 324 MB with 8
+  unshrunk 48-megapixel uploads at once.
 - A process-wide gate now lets at most `MAX_CONCURRENT_PHOTO_PROCESSING` photographs be read and rendered at a time, first
   come first served, **per file**: a request of twenty photographs takes its turn twenty times and other requests
   interleave. The web route and the Telegram worker share the one gate. A request still holds its upload slot while it
