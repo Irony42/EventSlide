@@ -17,14 +17,112 @@ import type { Api } from '../../lib/api/client'
 
 const WELCOME_PAGE = 'Écran de bienvenue'
 
-const renderPage = (api: Api) =>
+const DECEMBER = new Date(2026, 11, 11, 12)
+
+const renderPage = (api: Api, today: Date = DECEMBER) =>
   renderWithProviders(
     <Routes>
-      <Route path="/admin/events/new" element={<NewEventPage />} />
+      <Route path="/admin/events/new" element={<NewEventPage today={today} />} />
       <Route path="/admin/events/:slug/welcome" element={<p>{WELCOME_PAGE}</p>} />
     </Routes>,
     { api, route: '/admin/events/new' },
   )
+
+describe('NewEventPage, the in-season ambiances', () => {
+  const row = () => screen.queryByRole('group', { name: fr.admin.seasonalAmbianceTitle })
+
+  it('offers the ambiances in season today, under the templates', () => {
+    renderPage(fakeApi())
+
+    expect(row()).toBeVisible()
+    for (const name of ['veillee', 'flocons', 'minuit'] as const) {
+      expect(
+        screen.getByRole('radio', { name: fr.admin.themeAmbianceNames[name] }),
+      ).toBeInTheDocument()
+    }
+    expect(screen.queryByRole('radio', { name: fr.admin.themeAmbianceNames.sortilege })).toBeNull()
+    const templates = screen.getByRole('group', { name: fr.admin.template })
+    expect(templates.compareDocumentPosition(row() as HTMLElement)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+  })
+
+  it('is not shown when nothing is in season', () => {
+    renderPage(fakeApi(), new Date(2026, 5, 20, 12))
+
+    expect(row()).toBeNull()
+  })
+
+  it('sends the ambiance picked, over the template, and nothing else of it', async () => {
+    const api = fakeApi()
+
+    renderPage(api)
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Réveillon')
+    await userEvent.click(
+      screen.getByRole('radio', { name: new RegExp(fr.admin.templateNames.party) }),
+    )
+    await userEvent.click(screen.getByRole('radio', { name: fr.admin.themeAmbianceNames.minuit }))
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.create }))
+
+    expect(api.createEvent).toHaveBeenCalledWith({
+      name: 'Réveillon',
+      template: 'party',
+      ambiance: 'minuit',
+      wallLanguage: 'fr',
+    })
+  })
+
+  it('sends none once the host went back to the usual one', async () => {
+    const api = fakeApi()
+
+    renderPage(api)
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Réveillon')
+    await userEvent.click(screen.getByRole('radio', { name: fr.admin.themeAmbianceNames.minuit }))
+    await userEvent.click(screen.getByRole('radio', { name: fr.admin.seasonalAmbianceNone }))
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.create }))
+
+    expect(api.createEvent).toHaveBeenCalledWith({ name: 'Réveillon', wallLanguage: 'fr' })
+  })
+
+  it('judges the season on the start date typed, and drops a choice that falls out of it', async () => {
+    const api = fakeApi()
+
+    renderPage(api)
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Fête')
+    await userEvent.click(screen.getByRole('radio', { name: fr.admin.themeAmbianceNames.minuit }))
+
+    // 20 June: nothing is in season, so the row is gone and the choice with it.
+    const date = screen.getByLabelText(fr.admin.startsAtLabel)
+    await userEvent.type(date, '2027-06-20')
+    expect(row()).toBeNull()
+
+    // Back to a winter date: the row is back and nothing is chosen.
+    await userEvent.clear(date)
+    await userEvent.type(date, '2026-12-20')
+    expect(screen.getByRole('radio', { name: fr.admin.seasonalAmbianceNone })).toBeChecked()
+
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.create }))
+    expect(api.createEvent).toHaveBeenCalledWith(
+      expect.not.objectContaining({ ambiance: expect.anything() }),
+    )
+  })
+
+  it('offers Sortilège for a party on 31 October, though it is December today', async () => {
+    const api = fakeApi()
+
+    renderPage(api)
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Halloween')
+    await userEvent.type(screen.getByLabelText(fr.admin.startsAtLabel), '2027-10-31')
+    await userEvent.click(
+      screen.getByRole('radio', { name: fr.admin.themeAmbianceNames.sortilege }),
+    )
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.create }))
+
+    expect(api.createEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ ambiance: 'sortilege', startsAt: expect.any(String) }),
+    )
+  })
+})
 
 describe('NewEventPage', () => {
   it('previews the address as the host types the name', async () => {

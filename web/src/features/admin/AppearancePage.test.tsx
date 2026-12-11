@@ -126,11 +126,18 @@ describe('AppearancePage', () => {
     })
 
     it('draw each card through its own ambiance, never the console’s', async () => {
-      renderPage(apiFor(eventWith({ ambiance: 'riviera' })))
+      // A dated event, so the order (the season's ambiances first) does not depend on today.
+      renderPage(
+        apiFor(eventWith({ ambiance: 'riviera' }, { startsAt: '2026-12-12T18:00:00.000Z' })),
+      )
       await page()
 
       const pictures = [...document.querySelectorAll('[data-template-preview="ambiance-card"]')]
       expect(pictures.map((picture) => picture.getAttribute('data-event-ambiance'))).toEqual([
+        'veillee',
+        'flocons',
+        'minuit',
+        'champagne',
         'eventslide',
         'guinguette',
         'riviera',
@@ -138,10 +145,6 @@ describe('AppearancePage', () => {
         'bivouac',
         'cabaret',
         'noces',
-        'veillee',
-        'flocons',
-        'minuit',
-        'champagne',
         'billetdoux',
         'sortilege',
       ])

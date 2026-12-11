@@ -1612,6 +1612,8 @@ export const fr = {
       customCardAction: 'Ouvrir l’éditeur',
       outOfSeasonSummary: (count: number) => `Hors saison (${count})`,
       outOfSeasonHint: 'Pour une fête à une autre période de l’année.',
+      seasonalTitle: 'De saison',
+      yearRoundTitle: 'Toute l’année',
       currentAmbiance: '(ambiance actuelle)',
       colourTitle: 'Couleur',
       colourHelp: 'Celle des boutons et de la carte QR. Les quatre restent lisibles à dix mètres.',
@@ -1637,6 +1639,12 @@ export const fr = {
       rowWithLogo: 'avec logo',
       rowWithoutLogo: 'sans logo',
     },
+
+    /** The optional row under the templates: the in-season ambiances, offered first at creation. */
+    seasonalAmbianceTitle: 'Une ambiance de saison ?',
+    seasonalAmbianceHint:
+      'Facultatif. Elle remplace l’ambiance du modèle et rien d’autre : le reste du modèle ne change pas. Vous pourrez en changer à tout moment.',
+    seasonalAmbianceNone: 'Garder l’ambiance habituelle',
 
     /* ---- Event templates (roadmap 3.5). The names of the four evenings, plus the two
             sentences that carry the whole feature: a template is a starting point, and

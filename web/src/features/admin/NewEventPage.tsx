@@ -1,15 +1,21 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '../../design-system/components/Button'
 import { Field } from '../../design-system/components/Field'
 import { Notice } from '../../design-system/components/Notice'
 import { TextInput } from '../../design-system/components/TextInput'
+import {
+  isAmbianceInSeason,
+  seasonReferenceDate,
+  type PlainAmbiance,
+} from '../../design-system/ambianceSeasons'
 import { useLocale, useTranslations } from '../../lib/i18n/useTranslations'
 import { SLUG_MAX_LENGTH, SLUG_SUFFIX_WIDTH, slugify } from '../../lib/slugify'
 import { eventCreationBlocked } from '../../lib/ceilingLevels'
 import { useAbout } from '../../lib/useAbout'
 import { CeilingBanner } from './components/CeilingBanner'
 import { EventTemplatePicker } from './components/EventTemplatePicker'
+import { SeasonalAmbiancePicker } from './components/SeasonalAmbiancePicker'
 import { SuspensionScreen } from './components/SuspensionScreen'
 import { useClientLimits } from '../../lib/useClientLimits'
 import { useCreateEvent } from './hooks/useEventActions'
@@ -27,8 +33,13 @@ const startsAtOf = (day: string): string | null => {
   return Number.isNaN(noon.getTime()) ? null : noon.toISOString()
 }
 
+export interface NewEventPageProps {
+  /** Today, for the season the ambiances are judged on when no day is typed. Tests inject it. */
+  readonly today?: Date
+}
+
 /** Surface: the host's laptop, usually the day before the event. */
-export function NewEventPage() {
+export function NewEventPage({ today }: NewEventPageProps = {}) {
   const t = useTranslations()
   const { locale } = useLocale()
   const create = useCreateEvent()
@@ -48,6 +59,8 @@ export function NewEventPage() {
   const [day, setDay] = useState('')
   /** `null` is "Sans modèle", which is what a host who does not choose one gets. */
   const [template, setTemplate] = useState<EventTemplateKey | null>(null)
+  /** The in-season ambiance picked under the templates; `null` keeps the template's own. */
+  const [ambiance, setAmbiance] = useState<PlainAmbiance | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
 
   /**
@@ -74,6 +87,21 @@ export function NewEventPage() {
     ? slugify(slug)
     : slugify(name, randomEnding ? SLUG_MAX_LENGTH - SLUG_SUFFIX_WIDTH : SLUG_MAX_LENGTH)
 
+  // Read once per visit, so a form left open over midnight does not re-theme under the host's hand.
+  const opened = useMemo(() => today ?? new Date(), [today])
+  const seasonDay = seasonReferenceDate(startsAtOf(day), opened)
+  const changeDay = (next: string) => {
+    setDay(next)
+    // A choice that falls out of season with the new date is dropped, for good: it does not come
+    // back if the host types the first date again.
+    if (
+      ambiance !== null &&
+      !isAmbianceInSeason(ambiance, seasonReferenceDate(startsAtOf(next), opened))
+    ) {
+      setAmbiance(null)
+    }
+  }
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setFailure(null)
@@ -91,6 +119,8 @@ export function NewEventPage() {
         // Same shape and the same reason. There is no "no template" value on the wire —
         // absence is what says it — so nothing is sent when the host picked none.
         ...(template === null ? {} : { template }),
+        // Over the template's own ambiance, and only that. Absent when the host kept the usual one.
+        ...(ambiance === null ? {} : { ambiance }),
         // The language this host is reading, right now, which becomes the language of the
         // projector in the room (roadmap 1.5). Read once here and stored on the event —
         // nothing consults the preference again, so a host who later switches their own
@@ -144,7 +174,7 @@ export function NewEventPage() {
                   name="startsAt"
                   type="date"
                   value={day}
-                  onChange={(event) => setDay(event.target.value)}
+                  onChange={(event) => changeDay(event.target.value)}
                 />
               )}
             </Field>
@@ -207,6 +237,14 @@ export function NewEventPage() {
           about — comes last.
         */}
             <EventTemplatePicker value={template} disabled={create.busy} onChange={setTemplate} />
+
+            {/* Under the templates, since it comes on top of one: the ambiances of the date, if any. */}
+            <SeasonalAmbiancePicker
+              value={ambiance}
+              disabled={create.busy}
+              on={seasonDay}
+              onChange={setAmbiance}
+            />
 
             {failure === null ? null : (
               <Notice tone="danger" role="alert" variant="boxed">

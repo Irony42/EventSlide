@@ -126,3 +126,54 @@ describe('AmbianceCards, by season', () => {
     expect(document.activeElement).toBe(summary)
   })
 })
+
+describe('AmbianceCards, the « De saison » group', () => {
+  const radios = () =>
+    screen.getAllByRole('radio', { hidden: true }).map((radio) => radio.getAttribute('value'))
+
+  it('puts the in-season ambiances first, then the year-round ones, then the folded group', () => {
+    renderCards({ on: DECEMBER })
+
+    expect(radios()).toEqual([
+      'veillee',
+      'flocons',
+      'minuit',
+      'champagne',
+      'eventslide',
+      'guinguette',
+      'riviera',
+      'champs',
+      'bivouac',
+      'cabaret',
+      'noces',
+      'billetdoux',
+      'sortilege',
+    ])
+    expect(screen.getByText(fr.admin.appearance.seasonalTitle)).toBeVisible()
+    expect(screen.getByText(fr.admin.appearance.yearRoundTitle)).toBeVisible()
+  })
+
+  it('keeps one radio group, in the same fieldset', () => {
+    renderCards({ on: DECEMBER })
+
+    expect(document.querySelectorAll('fieldset')).toHaveLength(1)
+    const groupNames = new Set(
+      screen.getAllByRole('radio', { hidden: true }).map((radio) => radio.getAttribute('name')),
+    )
+    expect(groupNames.size).toBe(1)
+  })
+
+  it('leads with the ambiance of the season it is judged on', () => {
+    renderCards({ on: OCTOBER })
+
+    expect(radios().slice(0, 2)).toEqual(['sortilege', 'eventslide'])
+  })
+
+  it('shows neither heading when nothing is in season', () => {
+    renderCards({ on: JUNE })
+
+    expect(screen.queryByText(fr.admin.appearance.seasonalTitle)).toBeNull()
+    expect(screen.queryByText(fr.admin.appearance.yearRoundTitle)).toBeNull()
+    expect(radios()[0]).toBe('eventslide')
+  })
+})

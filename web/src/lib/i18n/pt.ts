@@ -1139,6 +1139,8 @@ export const pt: UiText = {
       customCardAction: 'Abrir o editor',
       outOfSeasonSummary: (count: number) => `Fora de época (${count})`,
       outOfSeasonHint: 'Para uma festa em outra época do ano.',
+      seasonalTitle: 'Da estação',
+      yearRoundTitle: 'O ano todo',
       currentAmbiance: '(ambiente atual)',
       colourTitle: 'Cor',
       colourHelp: 'A dos botões e do cartão do QR code. As quatro continuam legíveis a dez metros.',
@@ -1163,6 +1165,11 @@ export const pt: UiText = {
       rowWithoutLogo: 'sem logo',
     },
 
+    /** The optional row under the templates: the in-season ambiances, offered first at creation. */
+    seasonalAmbianceTitle: 'Um ambiente da estação?',
+    seasonalAmbianceHint:
+      'Opcional. Substitui só o ambiente do modelo; o resto do modelo fica como está. Pode mudá-lo a qualquer momento.',
+    seasonalAmbianceNone: 'Manter o ambiente habitual',
     template: 'Tipo de evento',
     templateHint:
       'Um ponto de partida, adaptado ao tipo de festa. Todas estas configurações podem ser alteradas a qualquer momento, antes e durante o evento.',
