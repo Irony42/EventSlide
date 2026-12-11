@@ -453,6 +453,13 @@ export const createEventBody = z.strictObject({
    */
   template: z.enum(EVENT_TEMPLATE_KEYS).optional(),
   /**
+   * The ambiance the event starts in, on top of the template's own (the in-season row of the create
+   * form). `.optional()` like `template`: absent is the absence of a choice. The drawn ambiances
+   * only: `custom` needs its object, which only its own page makes, so it is `400 request.invalid`
+   * here rather than an error code of its own.
+   */
+  ambiance: z.enum(THEME_AMBIANCES).exclude(['custom']).optional(),
+  /**
    * The language the room's screen will speak, read from the creator's browser at the
    * moment they create the event (roadmap 1.5).
    *
