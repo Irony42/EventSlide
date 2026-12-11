@@ -182,7 +182,7 @@ And the parts that only show up on the night:
   a burst when new photographs arrive, a gold shine on the event name; all of it stops under reduced motion,
   on a machine too slow for it, and while the slideshow is frozen. At local midnight on 31/12 (New Year
   ambiances) or on Christmas Eve (Christmas ones) the wall counts down and wishes the room « Bonne année » or
-  « Joyeux Noël »; opening the wall with `?moment=essai` rehearses it.
+  « Joyeux Noël »; opening the wall with `?moment=essai` rehearses it. The nine other ambiances (EventSlide, Guinguette, Riviera, Champs d'or, Bivouac, Cabaret, Noces, Billet doux, Sortilège) move on the wall as well, each with its own decor and arrival burst (never on a guest's phone); where an animated garland replaces a static one, only the animated one shows.
 - **Or one you make yourself.** The Custom ambiance lets the host choose a light or dark
   ground, its tint, the accent and the faces, on a simulation page that shows the
   guest's phone and the wall live before anything is saved. Every combination it offers

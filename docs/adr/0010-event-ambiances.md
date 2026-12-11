@@ -410,3 +410,23 @@ the top of `particles.ts`), and mounted by `design-system/components/FxLayer.tsx
   is mounted (`data-fx-ambient`): the same ground shows through, and the effects are not hidden by a layout's
   opaque background. At budget rung `still` the glows (full-layer wash, sheen bands, light halos) are dropped
   along with half the caps.
+
+## Amendment of 11/12/2026 (evening): the nine other ambiances move too
+
+**Decision (maintainer, 11/12/2026):** the wall decor approved as mock-ups (`ambiances-jardin-wahou`,
+`-soiree-wahou`, `-nuit-wahou`) is built for the nine other ambiances: EventSlide, Guinguette, Riviera, Champs
+d'or, Bivouac, Cabaret, Noces, Billet doux and Sortilège. The unthemed default look therefore moves too.
+
+- **A registry.** `web/src/lib/particles/ambiances/` holds one file per ambiance (`index.ts` is the registry,
+  `types.ts` the contract): its caps per family (the mock-up's "Ce qui bouge" ceilings, which the engine halves
+  at `half`), its palette (`--fx-<key>-*` tokens), the burst cap, `createAmbient` and `fire`. `scenes.ts` names
+  no ambiance; the shared effects live in `effects.ts` and the shared sprites in `sprites.ts`. A pool of a
+  family the ambiance did not declare is refused.
+- **Never two garlands.** An ambiance whose animated garland replaces a static one opts in with
+  `hidesStaticGarland: true` (Veillée, Guinguette). While its ambient layer is mounted the wall carries
+  `data-fx-garland="hidden"` and the static look is dropped (the Veillée's painted ground is anchored to its
+  foot so its rows of bokeh leave); when fx is `off` (frozen wall) the attribute is gone and the static look
+  returns, so the wall is never bare. The body ornaments stay off the wall in every case.
+- **Not in scope.** Guest phones keep the decor of the festive four only (`GUEST_FX_AMBIANCES`, `hasGuestFx`),
+  and the nine have no midnight-style moment. Frame-level effects of the mock-ups that need the photo frame
+  (halo, sheen, name shine variants, arrival swells) are not drawn by the layer.
