@@ -174,6 +174,8 @@ const AMBIANCES = [
   'flocons',
   'minuit',
   'champagne',
+  'billetdoux',
+  'sortilege',
 ] as const
 
 /** The ambiances whose surfaces are light and whose inks are dark (ADR 0010, "light is a polarity"). */

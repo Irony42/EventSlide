@@ -39,6 +39,8 @@ it('makes the body the strips’ containing block, in every ambiance that has th
     'flocons',
     'minuit',
     'champagne',
+    'billetdoux',
+    'sortilege',
   ])
     expect(holder?.selector).toContain(`data-event-ambiance='${name}'`)
 })

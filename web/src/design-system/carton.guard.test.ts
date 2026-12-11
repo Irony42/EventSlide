@@ -88,7 +88,7 @@ describe('the carton’s face in tokens.css', () => {
     const faces = [...TOKENS.matchAll(/\n\[data-ambiance-faces='[a-z]+'\][^{]*\{([^}]*)\}/g)]
 
     expect(custom.length).toBeGreaterThanOrEqual(2)
-    expect(faces).toHaveLength(11)
+    expect(faces).toHaveLength(13)
     for (const [, body = ''] of [...custom, ...faces]) expect(body).not.toMatch(/--font-carton/)
   })
 

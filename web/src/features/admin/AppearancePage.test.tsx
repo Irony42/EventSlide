@@ -117,7 +117,7 @@ describe('AppearancePage', () => {
       await page()
 
       const group = within(screen.getByRole('group', { name: fr.admin.appearance.ambianceTitle }))
-      expect(group.getAllByRole('radio')).toHaveLength(11)
+      expect(group.getAllByRole('radio')).toHaveLength(13)
       expect(radio(fr.admin.themeAmbianceNames.champs)).toBeChecked()
       expect(radio(fr.admin.themeAmbianceNames.champs)).toHaveAccessibleDescription(
         `${fr.admin.appearance.sentences.champs} ${fr.admin.appearance.audience(fr.admin.appearance.audiences.champs)}`,
@@ -142,6 +142,8 @@ describe('AppearancePage', () => {
         'flocons',
         'minuit',
         'champagne',
+        'billetdoux',
+        'sortilege',
       ])
     })
 

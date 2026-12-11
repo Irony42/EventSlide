@@ -45,6 +45,8 @@ const AMBIANCES = [
   'flocons',
   'minuit',
   'champagne',
+  'billetdoux',
+  'sortilege',
 ] as const
 
 /** Every ambiance a host's own venue photograph can sit under: the root look included. */
@@ -58,6 +60,10 @@ const VENUE_AMBIANCES = ['eventslide', ...AMBIANCES] as const
  */
 const FLOORED: Readonly<Record<string, string>> = {
   bivouac: 'a night sky is dark already (0.05 would hold), and a flame sits in the wall’s centre',
+  billetdoux:
+    'a burgundy velvet is dark already (0.05 would hold), and the letter and its seal sit in the lower half, near the wall’s centre',
+  sortilege:
+    'an indigo night is dark already (0.05 would hold), and the moon and the lit pumpkins sit where the wall prints its title',
   champagne:
     'a pale gold blur holds the dark inks with no grade at all, and the veil keeps it quiet behind the page',
 }
