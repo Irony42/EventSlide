@@ -340,7 +340,9 @@ const buildSchema = ({ secretsRequiredInProduction }: SchemaOptions) =>
        * use of, the photograph gate below. Since 3.24 the slots bound what *arrives*: how many
        * photographs are decoded at once (~200 MB each, an upper bound) is
        * `MAX_CONCURRENT_PHOTO_PROCESSING`, so raising the slots lengthens the queue and not the
-       * memory. See `compose.yaml`'s own budget comment for the rest of it.
+       * memory. See `compose.yaml`'s own budget comment for the rest of it. Twice this number is
+       * also the bound on requests waiting at that gate (`uploads.maxQueuedPhotoRequests`, derived
+       * in `load.ts`, no setting of its own): past it a new photograph upload is refused at admission.
        */
       MAX_CONCURRENT_UPLOAD_REQUESTS: positiveInt(4, 1_000),
       /**

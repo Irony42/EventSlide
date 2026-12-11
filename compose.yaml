@@ -286,7 +286,9 @@ services:
           # declared acceptable — so it raises what one request may stage on disk, and the
           # bytes of the largest file held in memory with it. Raising
           # MAX_CONCURRENT_UPLOAD_REQUESTS lengthens the queue and the staged bytes on disk
-          # (up to 150 MB a request) but, since 3.24, no longer the decodes in memory.
+          # (up to 150 MB a request) but, since 3.24, no longer the decodes in memory. Twice
+          # it is also the most requests that may wait at the photograph gate (a new photo upload
+          # is refused 429 upload.busy past that, before its body is read): staged files on disk.
           # Raising MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS multiplies the clip line directly, and
           # raising MAX_CONCURRENT_PHOTO_PROCESSING the decode line (with UV_THREADPOOL_SIZE
           # beyond 2), so redo this arithmetic before raising any of them rather than after.

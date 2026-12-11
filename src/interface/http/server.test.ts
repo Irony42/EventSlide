@@ -660,6 +660,7 @@ describe('buildServer: which client a rate limit is counting', () => {
         uploads: {
           maxBytes: 25_000_000,
           maxFiles: 20,
+          maxQueuedPhotoRequests: 1_000,
           maxConcurrentRequests: 1,
           maxConcurrentRequestsPerEvent: 1_000,
           maxConcurrentClipRequests: 1,
@@ -784,6 +785,7 @@ describe('buildServer: which client a rate limit is counting', () => {
           uploads: {
             maxBytes: 25_000_000,
             maxFiles: 20,
+            maxQueuedPhotoRequests: 1_000,
             bodyTimeoutMs: 600_000,
             maxConcurrentClipRequests: uploads.maxConcurrentRequests,
             maxConcurrentClipRequestsPerEvent: uploads.maxConcurrentRequestsPerEvent,

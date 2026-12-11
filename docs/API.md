@@ -1013,6 +1013,15 @@ nor the reverse. The refusal is the same `429 upload.busy`; the per-minute rate 
 the web route and the Telegram worker sharing it. A photograph that waits its turn makes its request answer later (the request keeps its slot
 while it waits; the web app waits up to 3 minutes for the answer once the last byte has left); the logo, the venue photo and the book are not behind it. A slot is taken only by a request
 that carries a valid guest token, after that token is checked and before the body is read.
+**A second 429 `upload.busy`, for the photograph route only**: while twice `MAX_CONCURRENT_UPLOAD_REQUESTS` requests (8 by
+default, no setting of its own) are already waiting for their turn at the gate, a new photograph upload is refused before
+its body is read, with `Retry-After: 20` (a queue that long drains in tens of seconds, not the two of a slot). A slot is
+freed when a response closes, but a request whose client hung up after sending its body keeps waiting at the gate, so the
+slots alone do not bound them. **The unit is a request, not a photograph**: it counts once while it waits, whatever its
+number of files, and takes its place again after each file. Requests admitted and not finished are at most the bound plus
+the slots plus the gate (8 + 4 + 2 = 14 at the defaults). The Telegram worker's photographs count in the queue and are
+never refused. Clips and voice messages are not refused by it. The web app waits and sends again on its own (about two
+minutes of patience), then shows the refusal with a retry button.
 A slot is held while the body arrives, which must be complete within
 `UPLOAD_BODY_TIMEOUT_SECONDS` (default 600): past it the request is answered **408**
 `upload.timedOut` with `Connection: close`, its slot is freed and the client may send

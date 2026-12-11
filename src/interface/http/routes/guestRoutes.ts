@@ -9,6 +9,7 @@ import { asChallengeId, asGuestId, asMissionId, asPhotoId } from '../../../domai
 import { withGuest } from '../middleware/scope'
 import { GUEST_COOKIE, deferToHostSurface, requireGuest } from '../middleware/authz'
 import { createDiskSpaceGuard } from '../middleware/diskSpaceGuard'
+import { createPhotoQueueGuard } from '../middleware/photoQueueGuard'
 import { createSpool } from '../middleware/spoolStorage'
 import {
   guestWriteLimiter,
@@ -163,6 +164,11 @@ export interface GuestRouteDeps {
   readonly saveAddressRateLimiter?: RequestHandler
   readonly saveGuestRateLimiter?: RequestHandler
   readonly saveConcurrencyLimiter?: RequestHandler
+  /**
+   * The refusal when too many photograph requests wait at the processing gate. Built from `deps`
+   * when absent: it holds no state, the depth it reads is the gate's.
+   */
+  readonly photoQueueGuard?: RequestHandler
   /** The deadline for the body to arrive (review S2). Built from `deps` when absent. */
   readonly bodyDeadline?: RequestHandler
   /**
@@ -240,6 +246,10 @@ export const guestRoutes = ({
   saveAddressRateLimiter = saveAddressLimiter(SAVES_PER_ADDRESS_PER_MINUTE),
   saveGuestRateLimiter = saveGuestLimiter(SAVES_PER_GUEST_PER_MINUTE),
   saveConcurrencyLimiter: saveOpenLimiter = saveConcurrencyLimiter(),
+  photoQueueGuard = createPhotoQueueGuard({
+    depth: deps.photoQueueDepth,
+    max: deps.config.uploads.maxQueuedPhotoRequests,
+  }),
   bodyDeadline = uploadBodyDeadline(deps.config.uploads.bodyTimeoutMs),
   diskSpaceGuard = createDiskSpaceGuard({
     checker: deps.diskSpaceChecker,
@@ -323,6 +333,7 @@ export const guestRoutes = ({
     requireGuest(deps, { allowTest: true }),
     uploadGuestRateLimiter,
     concurrencyLimiter,
+    photoQueueGuard,
     bodyDeadline,
     diskSpaceGuard,
     uploads.array(PHOTOS_FIELD),

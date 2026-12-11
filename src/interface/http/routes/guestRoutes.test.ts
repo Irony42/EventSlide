@@ -445,6 +445,7 @@ describe('POST /api/events/:eventSlug/photos', () => {
         uploads: {
           maxBytes: 25_000_000,
           maxFiles: 20,
+          maxQueuedPhotoRequests: 1_000,
           maxConcurrentRequests: 0,
           maxConcurrentRequestsPerEvent: 1_000,
           maxConcurrentClipRequests: 0,
@@ -473,6 +474,7 @@ describe('POST /api/events/:eventSlug/photos', () => {
         uploads: {
           maxBytes: 25_000_000,
           maxFiles: 20,
+          maxQueuedPhotoRequests: 1_000,
           maxConcurrentRequests: 0,
           maxConcurrentRequestsPerEvent: 1_000,
           maxConcurrentClipRequests: 0,
@@ -625,6 +627,7 @@ describe('POST /api/events/:eventSlug/photos', () => {
         uploads: {
           maxBytes: 8,
           maxFiles: 20,
+          maxQueuedPhotoRequests: 1_000,
           maxConcurrentRequests: 1000,
           maxConcurrentRequestsPerEvent: 1_000,
           maxConcurrentClipRequests: 1000,
@@ -653,6 +656,7 @@ describe('POST /api/events/:eventSlug/photos', () => {
         uploads: {
           maxBytes: 64,
           maxFiles: 20,
+          maxQueuedPhotoRequests: 1_000,
           maxConcurrentRequests: 1000,
           maxConcurrentRequestsPerEvent: 1_000,
           maxConcurrentClipRequests: 1000,
@@ -684,6 +688,7 @@ describe('POST /api/events/:eventSlug/photos', () => {
         uploads: {
           maxBytes: 64,
           maxFiles: 20,
+          maxQueuedPhotoRequests: 1_000,
           maxConcurrentRequests: 1000,
           maxConcurrentRequestsPerEvent: 1_000,
           maxConcurrentClipRequests: 1000,
@@ -714,6 +719,7 @@ describe('POST /api/events/:eventSlug/photos', () => {
         uploads: {
           maxBytes: 64,
           maxFiles: 20,
+          maxQueuedPhotoRequests: 1_000,
           maxConcurrentRequests: 1000,
           maxConcurrentRequestsPerEvent: 1_000,
           maxConcurrentClipRequests: 1000,
@@ -739,6 +745,7 @@ describe('POST /api/events/:eventSlug/photos', () => {
         uploads: {
           maxBytes: 25_000_000,
           maxFiles: 1,
+          maxQueuedPhotoRequests: 1_000,
           maxConcurrentRequests: 1000,
           maxConcurrentRequestsPerEvent: 1_000,
           maxConcurrentClipRequests: 1000,
@@ -914,6 +921,7 @@ describe('POST /api/events/:slug/photos: the two rate stages (review S1)', () =>
         uploads: {
           maxBytes: 64,
           maxFiles: 20,
+          maxQueuedPhotoRequests: 1_000,
           maxConcurrentRequests: 1000,
           maxConcurrentRequestsPerEvent: 1000,
           maxConcurrentClipRequests: 1000,

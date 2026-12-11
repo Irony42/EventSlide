@@ -945,7 +945,7 @@ export const hostExportLimiter = ({
  * is seconds, not the queue's "about a minute". A longer value would have a guest's
  * client wait out time nobody needed.
  */
-const UPLOAD_BUSY_RETRY_AFTER_SECONDS = 2
+export const UPLOAD_BUSY_RETRY_AFTER_SECONDS = 2
 
 /**
  * How many upload requests of one kind may be in flight at once, **process-wide**, and how

@@ -121,6 +121,7 @@ describe('loadConfig', () => {
           maxConcurrentClipRequests: 4,
           maxConcurrentClipRequestsPerEvent: 3,
           maxConcurrentPhotoProcessing: 2,
+          maxQueuedPhotoRequests: 8,
           bodyTimeoutMs: 600_000,
         },
         reel: {
@@ -486,6 +487,7 @@ describe('loadConfig', () => {
           maxConcurrentClipRequests: 8,
           maxConcurrentClipRequestsPerEvent: 5,
           maxConcurrentPhotoProcessing: 3,
+          maxQueuedPhotoRequests: 16,
           bodyTimeoutMs: 123_000,
         },
         storage: { minFreeDiskBytes: 4444 },

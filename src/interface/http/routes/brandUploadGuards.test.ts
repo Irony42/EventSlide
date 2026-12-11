@@ -46,6 +46,7 @@ const buildWorld = (bodyTimeoutMs = 600_000): World => {
       uploads: {
         maxBytes: 25_000_000,
         maxFiles: 20,
+        maxQueuedPhotoRequests: 1_000,
         maxConcurrentRequests: 4,
         maxConcurrentRequestsPerEvent: 3,
         maxConcurrentClipRequests: 4,

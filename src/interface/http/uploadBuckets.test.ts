@@ -105,6 +105,7 @@ describe('the upload buckets of buildServer', () => {
         uploads: {
           maxBytes: 25_000_000,
           maxFiles: 20,
+          maxQueuedPhotoRequests: 1_000,
           maxConcurrentRequests: pairs.photos.max,
           maxConcurrentRequestsPerEvent: pairs.photos.perEvent,
           maxConcurrentClipRequests: pairs.clips.max,

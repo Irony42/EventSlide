@@ -1257,6 +1257,20 @@ bucket and the key, and sweeps the route table so that a sixth guest write with 
   at once (p95 1.7 s with 4, 8.9 s with 24); 2 leaves two threads to file reads. More than 2 needs `UV_THREADPOOL_SIZE`
   raised too and memory for that many decodes (unshrunk 48-megapixel photographs peaked at 1 215 MB with 2 at once).
   The gate itself has not been measured on the box yet; the logo, the venue photo and the book are not behind it.
+  **The queue at the gate is bounded too, at admission, in requests.** A request whose client hangs up after its body
+  keeps its place in the queue (the work goes on, its files stay on disk) while its slot is free, so the slots do not
+  bound those. A new photograph upload is refused `429 upload.busy` (`Retry-After: 20`), before its body is read, while
+  twice `MAX_CONCURRENT_UPLOAD_REQUESTS` requests wait (8 by default, derived, no setting; the 2x and the 20 s are
+  reasoned, not measured). **The unit is a request, not a photograph:** it counts once for as long as it waits, whatever
+  its number of files (up to `MAX_FILES_PER_UPLOAD`, 20 by default, within the 150 MB a request may stage), and it takes
+  its place again behind the others after each file. The requests admitted and not finished are therefore at most the
+  bound plus the upload slots plus the gate, 8 + 4 + 2 = 14 at the defaults; as an arithmetic bound, not a measurement,
+  that is 14 requests of 20 files, and up to 14 x 150 MB = 2.1 GB staged, for which the disk-space guard at admission
+  remains the brake. A guest whose phone stays connected holds a slot, so at most the slot count of them wait; the bound
+  is reached when abandoned requests, the Telegram worker (never refused, it has no client to answer) or multi-file
+  requests add to that. A guest then gets `429 upload.busy` with a 20 s wait, which the web app retries on its own
+  (waits of 2 s doubling to at most 30 s, about two minutes of patience in all); after that the row shows the refusal
+  with a retry button, and the photo stays in the row (a `429` is not stored in the outbox).
   **The slot is taken after `requireGuest`, and counted per
   event (review S2):** it used to sit before authentication and be one counter for the whole
   box, so a request with no token, a free token from `/join`, or a handful of phones on a

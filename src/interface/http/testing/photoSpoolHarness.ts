@@ -244,5 +244,6 @@ export const UPLOADS = {
   maxConcurrentRequestsPerEvent: 1_000,
   maxConcurrentClipRequests: 1_000,
   maxConcurrentClipRequestsPerEvent: 1_000,
+  maxQueuedPhotoRequests: 1_000,
   bodyTimeoutMs: 600_000,
 } as const
