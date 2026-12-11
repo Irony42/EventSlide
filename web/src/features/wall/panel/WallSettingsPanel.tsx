@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { seasonReferenceDate } from '../../../design-system/ambianceSeasons'
 import { Icon } from '../../../design-system/components/Icon'
 import { IconButton } from '../../../design-system/components/IconButton'
 import { Notice } from '../../../design-system/components/Notice'
@@ -45,6 +46,10 @@ export default function WallSettingsPanel({
   const t = useTranslations()
   const text = t.wall.panel
   const { settings, save, state } = useSettingsAutosave(slug, owner.event, owner.replace)
+  const seasonDay = useMemo(
+    () => seasonReferenceDate(owner.event.startsAt, new Date()),
+    [owner.event.startsAt],
+  )
   const rootRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const [touched, setTouched] = useState(0)
@@ -139,7 +144,13 @@ export default function WallSettingsPanel({
                 <Icon name="chevron" size="sm" className={styles['chevron']} />
               </summary>
               <div className={styles['sectionBody']}>
-                <Component slug={slug} settings={settings} save={save} screen={screen} />
+                <Component
+                  slug={slug}
+                  settings={settings}
+                  seasonDay={seasonDay}
+                  save={save}
+                  screen={screen}
+                />
               </div>
             </details>
           )

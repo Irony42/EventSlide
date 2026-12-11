@@ -1695,6 +1695,8 @@ export const es: UiText = {
       },
       audience: (audience: string) => `Para: ${audience}`,
       customCardAction: 'Abrir el editor',
+      outOfSeasonSummary: (count: number) => `Fuera de temporada (${count})`,
+      outOfSeasonHint: 'Para una fiesta en otra época del año.',
       currentAmbiance: '(ambiente actual)',
       colourTitle: 'Color',
       colourHelp:

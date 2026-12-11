@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { AmbiancePreview } from '../../app/AmbiancePreview'
 import { HostBreadcrumb } from '../../app/HostBreadcrumb'
 import { HostEventsLink } from '../../app/HostEventsLink'
 import { useSharedReplace } from '../../app/eventChrome'
+import { seasonReferenceDate } from '../../design-system/ambianceSeasons'
 import { LoadFailure, Pending } from '../../design-system/components/Async'
 import { Button } from '../../design-system/components/Button'
 import { Dialog } from '../../design-system/components/Dialog'
@@ -84,6 +85,8 @@ function AppearanceSections({ event, error, replace }: AppearanceSectionsProps) 
   const slug = event.slug
   const autosave = useSettingsAutosave(slug, event, replace)
   const narrow = useMediaQuery(NARROW)
+  // Which ambiances suit the date: the event's own, or today when it has none.
+  const seasonDay = useMemo(() => seasonReferenceDate(event.startsAt, new Date()), [event.startsAt])
   const [large, setLarge] = useState(false)
   // Widened past the phone's layout the dialog has nothing to show: it is forgotten, not reopened the
   // next time the window narrows.
@@ -185,6 +188,7 @@ function AppearanceSections({ event, error, replace }: AppearanceSectionsProps) 
               value={theme.ambiance}
               disabled={readOnly}
               customAmbiancePath={`/admin/events/${encodeURIComponent(slug)}/settings/ambiance`}
+              on={seasonDay}
               onChange={(ambiance) => {
                 // Leaving `custom` drops its object: the server refuses one beside another ambiance.
                 const { custom: _dropped, ...rest } = theme
