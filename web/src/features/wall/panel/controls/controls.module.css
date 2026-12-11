@@ -154,6 +154,45 @@
   background: var(--accent);
 }
 
+/* « Hors saison »: the swatches of another time of year, folded after the others. */
+
+.offSeason {
+  margin-block-start: var(--space-3);
+}
+
+.offSeasonSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-block-size: var(--touch-min);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  list-style: none;
+}
+
+.offSeasonSummary::-webkit-details-marker {
+  display: none;
+}
+
+.offSeasonChevron {
+  color: var(--text-secondary);
+}
+
+.offSeason[open] > .offSeasonSummary .offSeasonChevron {
+  transform: rotate(180deg);
+}
+
+.offSeasonHint {
+  margin: var(--space-2) 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
 /* ------------------------------------------------------------------ steps -- */
 
 .steps {

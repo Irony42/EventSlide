@@ -1162,6 +1162,8 @@ export const nl: UiText = {
       },
       audience: (audience: string) => `Voor: ${audience}`,
       customCardAction: 'Editor openen',
+      outOfSeasonSummary: (count: number) => `Buiten het seizoen (${count})`,
+      outOfSeasonHint: 'Voor een feest op een ander moment van het jaar.',
       currentAmbiance: '(huidige sfeer)',
       colourTitle: 'Kleur',
       colourHelp: 'Die van de knoppen en de QR-kaart. Alle vier blijven leesbaar op tien meter.',

@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../lib/http'
@@ -286,6 +286,25 @@ describe('what the panel writes', () => {
     expect(sent?.theme?.ambiance).toBe('guinguette')
     expect(sent).not.toHaveProperty('wallLanguage')
     expect(screen.getByRole('link', { name: fr.admin.customAmbianceCreate })).toBeVisible()
+  })
+
+  it('judges the seasons on the event date: Halloween is folded in December, not on 31 October', async () => {
+    const folded = async (startsAt: string) => {
+      renderWall({ getEvent: vi.fn(async () => ({ ...asOwner(), startsAt })) })
+      await open()
+      const radio = screen.getByRole('radio', {
+        name: fr.admin.themeAmbianceNames.sortilege,
+        hidden: true,
+      })
+      const group = Array.from(document.querySelectorAll('details')).find((details) =>
+        /Hors saison/.test(details.querySelector('summary')?.textContent ?? ''),
+      )
+      return group?.contains(radio) ?? false
+    }
+
+    expect(await folded('2026-12-12T12:00:00.000Z')).toBe(true)
+    cleanup()
+    expect(await folded('2026-10-31T12:00:00.000Z')).toBe(false)
   })
 
   it('never offers moderation, retention or guest rights', async () => {

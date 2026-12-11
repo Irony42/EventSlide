@@ -1616,6 +1616,8 @@ export const fr = {
       } satisfies Record<Exclude<ThemeAmbiance, 'custom'>, string>,
       audience: (audience: string) => `Pour\u00a0: ${audience}`,
       customCardAction: 'Ouvrir l’éditeur',
+      outOfSeasonSummary: (count: number) => `Hors saison (${count})`,
+      outOfSeasonHint: 'Pour une fête à une autre période de l’année.',
       currentAmbiance: '(ambiance actuelle)',
       colourTitle: 'Couleur',
       colourHelp: 'Celle des boutons et de la carte QR. Les quatre restent lisibles à dix mètres.',
