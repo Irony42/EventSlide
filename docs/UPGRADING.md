@@ -1396,8 +1396,9 @@ change: `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS`, `MAX_CONCURRENT_CLIP_UPLOAD_REQUE
   times one photograph being decoded (the ~200 MB `compose.yaml` already carried) plus the clip slots times
   `MAX_CLIP_BYTES`: at the defaults 2 x 200 MB + 4 x 80 MB = 720 MB, and about 970 MB with the process (~100 MB) and one
   clip transcode (~150 MB), under the 2 GB `compose.yaml` gives the container. Before, the same four slots were shared, so
-  only one kind could fill them. These are upper bounds, not measurements. If your container has less memory, lower
-  `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS`.
+  only one kind could fill them. These are estimates for ordinary photographs, not measurements: unshrunk 48-megapixel
+  photographs measured 1 324 MB on their own with the gate at 2 (see below). If your container has less memory, lower
+  `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS`, and `MAX_CONCURRENT_PHOTO_PROCESSING` to 1.
 
 ### Photographs are processed two at a time, whatever the number of uploads
 
@@ -1424,8 +1425,10 @@ change: `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS`, `MAX_CONCURRENT_CLIP_UPLOAD_REQUE
   absent is 2. Why 2: it leaves two of the four threads to file reads. A larger value needs `UV_THREADPOOL_SIZE` raised
   too and memory for that many decodes (the ~200 MB each of `compose.yaml` is a bound, and 48-megapixel photographs
   measured above it); 1 is the safest on a box with little memory. Every other default is unchanged.
-- **Raising the upload slots is now safe for the wall and for memory**, and optional. Measured on the hosted box on
-  11/12/2026 with `MAX_CONCURRENT_UPLOAD_REQUESTS=12` and `..._PER_EVENT=10`: ten uploads at once on one event, no
-  refusal, a stored picture read in 100 ms (95th percentile); sixteen at once, ten in flight and the others answered
-  `429 upload.busy` until a slot frees. More slots do not process more photographs a minute (the processor is the
-  limit): they turn refusals into waiting, about 10 s per photograph with ten at once on that box.
+- **Raising the upload slots no longer freezes the wall or multiplies decodes in memory**, and stays optional.
+  Measured on the hosted box on 11/12/2026, up to `MAX_CONCURRENT_UPLOAD_REQUESTS=12` and `..._PER_EVENT=10` and no
+  further: ten uploads at once on one event, no refusal, a stored picture read in 100 ms (95th percentile); sixteen at
+  once, ten in flight and the others answered `429 upload.busy` until a slot frees. More slots do not process more
+  photographs a minute (the processor is the limit): they turn refusals into waiting, about 10 s per photograph with
+  ten at once on that box. The queue's bound and the disk the staged files may take grow with the slots (24 requests
+  waiting at 12 slots).

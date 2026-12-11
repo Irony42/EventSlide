@@ -82,11 +82,13 @@ migration; three optional settings, each with a default that needs no change.
 - No migration (the last is still 049). Nothing has to be set in `.env`: the three new settings are optional.
 - Photographs in flight now take disk under `MEDIA_ROOT/.uploads` (up to 150 MB per request) instead of memory.
 - Clips no longer share the photographs' upload slots, so photographs and clips can now fill their slots at the same
-  time: at the defaults the upper bound is 2 x 200 MB of photographs being decoded plus 4 x 80 MB of clips, about
-  970 MB with the process and one clip transcode. On a container with less memory than the 2 GB of `compose.yaml`,
-  lower `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS`.
-- Photographs are processed two at a time. On a box with more than two cores this is slower than before under load:
-  raise `MAX_CONCURRENT_PHOTO_PROCESSING`, and `UV_THREADPOOL_SIZE` with it, if you have the cores and the memory.
+  time. At the defaults the arithmetic of `compose.yaml` gives about 970 MB: 2 x 200 MB of photographs being decoded,
+  4 x 80 MB of clips, the process and one clip transcode. That is an estimate for ordinary photographs: unshrunk
+  48-megapixel photographs measured 1 324 MB on their own. On a container with less memory than the 2 GB of
+  `compose.yaml`, lower `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS`, and `MAX_CONCURRENT_PHOTO_PROCESSING` to 1.
+- Photographs are processed two at a time. On a box with more than two cores that lowers the throughput under load
+  (file reads stay fast): raise `MAX_CONCURRENT_PHOTO_PROCESSING`, and `UV_THREADPOOL_SIZE` with it, if you have the
+  cores and the memory.
 - A photograph upload can now be answered `429 upload.busy` with `Retry-After: 20` (the queue at the gate is full), as
   well as with `Retry-After: 2` (no upload slot free), as before.
 
