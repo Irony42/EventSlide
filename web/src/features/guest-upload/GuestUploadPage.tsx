@@ -28,6 +28,8 @@ import { GuestRoll } from './components/GuestRoll'
 import { MyMessages } from './components/MyMessages'
 import { saveRecordingToPhone } from './saveRecording'
 import { HostGreeting } from '../../design-system/components/HostGreeting'
+import { GuestFx } from '../../design-system/components/GuestFx'
+import { useSentPulse } from './hooks/useSentPulse'
 import { HostLogo } from '../../design-system/components/HostLogo'
 import { MyPhotos } from './components/MyPhotos'
 import { Notice } from '../../design-system/components/Notice'
@@ -197,6 +199,8 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
     pickHeavy,
     highlighted,
   } = useUploadScreen({ slug, event, privacyNotice })
+  // The festive burst's input; a hook, so it sits above the early returns.
+  const sentPulse = useSentPulse(queue.items)
   // Before the signed-out branch: the erased guest is signed out too, and the sentence for that
   // is not "scan again" but "it is done".
   if (erasure.done) return <Erased />
@@ -299,6 +303,8 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
      */
     <div {...themeSurfaceProps(mine.theme ?? event.theme, 'guest')} className={styles['page']}>
       <RootGroundHue theme={mine.theme ?? event.theme} />
+      {/* The four festive ambiances: a light layer behind the page, a small burst per photograph sent. */}
+      <GuestFx ambiance={(mine.theme ?? event.theme).ambiance} pulse={sentPulse} />
       <header className={styles['header']}>
         {/* The event name, on the screen the guest actually uploads from. 1.0 read the
             event from a query parameter the QR page never set, so every photo went to

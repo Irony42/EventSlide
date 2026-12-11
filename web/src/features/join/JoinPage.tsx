@@ -26,6 +26,7 @@ import styles from './JoinPage.module.css'
 import { TestArrival } from './TestArrival'
 import { HostGreeting } from '../../design-system/components/HostGreeting'
 import { AmbianceMarker } from '../../design-system/components/AmbianceMarker'
+import { GuestFx } from '../../design-system/components/GuestFx'
 
 /**
  * The front door, on a phone. `/join/:code` and `/join`.
@@ -206,6 +207,8 @@ function JoinScreen() {
           custom={event.theme.custom}
           groundUrl={event.theme.groundUrl}
         />
+        {/* The festive ambiances' light layer, no burst: nothing is sent from here. */}
+        <GuestFx ambiance={event.theme.ambiance} />
         {/* No frame (spec 42, the light touch): the carton's vocabulary only. The title read stays
             "Bienvenue à …"; what is drawn is the eyebrow and the name, hidden from assistive technology. */}
         <div
