@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import source from './base.css?raw'
+import tokens from './tokens.css?raw'
 
 /**
  * The ambiances' edge strips belong to the page (carton audit, 03/12/2026): a `position: fixed` strip
@@ -43,4 +44,15 @@ it('makes the body the strips’ containing block, in every ambiance that has th
     'sortilege',
   ])
     expect(holder?.selector).toContain(`data-event-ambiance='${name}'`)
+})
+
+it('gives the Billet doux and Sortilège ambiances their top and bottom ornaments', () => {
+  for (const name of ['billetdoux', 'sortilege']) {
+    const start = tokens.indexOf(`[data-event-ambiance='${name}'],`)
+    expect(start).toBeGreaterThan(-1)
+    const end = tokens.indexOf('\n}', start)
+    const block = tokens.slice(start, end)
+    expect(block).toMatch(/--decor-top:\s*url\(/)
+    expect(block).toMatch(/--decor-bottom:\s*url\(/)
+  }
 })
