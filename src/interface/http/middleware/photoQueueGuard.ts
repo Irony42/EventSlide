@@ -39,9 +39,12 @@ export interface PhotoQueueGuardOptions {
  * refused request costs no byte of the body, no staged file and no disk probe. Same answer as the
  * slot limiter (`429 upload.busy`), only the `Retry-After` is the truth about this queue.
  *
- * Racing requests may overshoot `max`: the depth moves when a body has been read, not when a
- * request is admitted, so a burst admitted in the same instant can pass it by at most the number
- * of slots. A bound with slack, not a lock.
+ * **The unit is a request.** It counts once for as long as it waits at the gate, whatever its number of files
+ * (they are processed one at a time, and it takes its place again behind the others after each), so the
+ * bound says nothing about photographs or bytes. Requests admitted and not finished are at most `max` plus
+ * the upload slots plus the gate (8 + 4 + 2 = 14 by default): a burst admitted in the same instant can pass
+ * `max`, because the depth moves when a body has been read, not when a request is admitted. A bound with
+ * slack, not a lock; the disk-space guard remains the brake on bytes.
  */
 export const createPhotoQueueGuard =
   ({ depth, max }: PhotoQueueGuardOptions): RequestHandler =>

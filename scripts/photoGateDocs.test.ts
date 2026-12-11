@@ -63,4 +63,21 @@ describe('MAX_CONCURRENT_PHOTO_PROCESSING in the documents', () => {
     }
     expect(flat(upgrading324())).not.toContain('4 x 200 MB + 4 x 80 MB')
   })
+
+  it('states the queue bound in requests, with the ceiling the defaults give: bound + slots + gate', () => {
+    const { uploads } = loadConfig(dev)
+    const ceiling =
+      uploads.maxQueuedPhotoRequests +
+      uploads.maxConcurrentRequests +
+      uploads.maxConcurrentPhotoProcessing
+    const security = flat(read('docs/SECURITY.md'))
+
+    expect(security).toContain('The unit is a request, not a photograph')
+    expect(security).toContain(
+      `${uploads.maxQueuedPhotoRequests} + ${uploads.maxConcurrentRequests} + ${uploads.maxConcurrentPhotoProcessing} = ${ceiling}`,
+    )
+    expect(security).toContain(`${ceiling} requests of 20 files`)
+    expect(flat(read('docs/API.md'))).toContain('The unit is a request, not a photograph')
+    expect(flat(upgrading324())).toContain('The unit is a request')
+  })
 })

@@ -1017,8 +1017,11 @@ that carries a valid guest token, after that token is checked and before the bod
 default, no setting of its own) are already waiting for their turn at the gate, a new photograph upload is refused before
 its body is read, with `Retry-After: 20` (a queue that long drains in tens of seconds, not the two of a slot). A slot is
 freed when a response closes, but a request whose client hung up after sending its body keeps waiting at the gate, so the
-slots alone do not bound them. The Telegram worker's photographs count in the queue and are never refused. Clips and voice
-messages are not refused by it. A burst admitted at the same instant may pass the bound by at most the number of slots.
+slots alone do not bound them. **The unit is a request, not a photograph**: it counts once while it waits, whatever its
+number of files, and takes its place again after each file. Requests admitted and not finished are at most the bound plus
+the slots plus the gate (8 + 4 + 2 = 14 at the defaults). The Telegram worker's photographs count in the queue and are
+never refused. Clips and voice messages are not refused by it. The web app waits and sends again on its own (about two
+minutes of patience), then shows the refusal with a retry button.
 A slot is held while the body arrives, which must be complete within
 `UPLOAD_BODY_TIMEOUT_SECONDS` (default 600): past it the request is answered **408**
 `upload.timedOut` with `Connection: close`, its slot is freed and the client may send

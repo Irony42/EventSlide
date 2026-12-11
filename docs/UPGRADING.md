@@ -1400,7 +1400,7 @@ applies **no migration** (the last is still 049) and adds no setting. Take the s
   decode, no longer the slots times one decode. The logo, the venue photograph and the book are not behind the gate.
 - A photograph upload is refused at admission, `429 upload.busy` with `Retry-After: 20`, while twice
   `MAX_CONCURRENT_UPLOAD_REQUESTS` requests are already waiting at the gate (8 by default; the web app waits and sends
-  again). It bounds the requests whose client hung up after sending its body: their slot is free, their work goes on.
+  again). The unit is a request, whatever its number of files. It bounds the requests whose client hung up after sending its body: their slot is free, their work goes on.
   Nothing to set: the bound follows `MAX_CONCURRENT_UPLOAD_REQUESTS`.
 - **Nothing to set, and no migration.** `MAX_CONCURRENT_PHOTO_PROCESSING` is an optional whole number, 1 to 16; blank or
   absent is 2. Why 2: it leaves two of the four threads to file reads. A larger value needs `UV_THREADPOOL_SIZE` raised
