@@ -147,6 +147,21 @@ describe('AppearancePage', () => {
       ])
     })
 
+    it('judge the seasons on the event’s own date: Halloween is folded away in December, not on 31 October', async () => {
+      const folded = () => document.querySelector<HTMLDetailsElement>('details[class*="offSeason"]')
+      const sortilege = fr.admin.themeAmbianceNames.sortilege
+
+      const december = renderPage(apiFor(eventWith({}, { startsAt: '2026-12-12T18:00:00.000Z' })))
+      await page()
+      expect(folded()?.contains(radio(sortilege))).toBe(true)
+      december.unmount()
+
+      renderPage(apiFor(eventWith({}, { startsAt: '2026-10-31T18:00:00.000Z' })))
+      await page()
+      expect(folded()?.contains(radio(sortilege))).toBe(false)
+      expect(folded()?.contains(radio(fr.admin.themeAmbianceNames.billetdoux))).toBe(true)
+    })
+
     it('saves the ambiance a card is chosen for, and draws it in the preview before the answer', async () => {
       const api = neverAnswers(eventWith())
       renderPage(api)
