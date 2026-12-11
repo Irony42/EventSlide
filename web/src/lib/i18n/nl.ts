@@ -1164,6 +1164,8 @@ export const nl: UiText = {
       customCardAction: 'Editor openen',
       outOfSeasonSummary: (count: number) => `Buiten het seizoen (${count})`,
       outOfSeasonHint: 'Voor een feest op een ander moment van het jaar.',
+      seasonalTitle: 'Van het seizoen',
+      yearRoundTitle: 'Het hele jaar',
       currentAmbiance: '(huidige sfeer)',
       colourTitle: 'Kleur',
       colourHelp: 'Die van de knoppen en de QR-kaart. Alle vier blijven leesbaar op tien meter.',
@@ -1188,6 +1190,11 @@ export const nl: UiText = {
       rowWithoutLogo: 'zonder logo',
     },
 
+    /** The optional row under the templates: the in-season ambiances, offered first at creation. */
+    seasonalAmbianceTitle: 'Een sfeer voor het seizoen?',
+    seasonalAmbianceHint:
+      'Optioneel. Ze vervangt alleen de sfeer van het sjabloon; de rest van het sjabloon blijft zoals het is. Je kunt haar altijd nog wijzigen.',
+    seasonalAmbianceNone: 'De gebruikelijke sfeer houden',
     template: 'Soort evenement',
     templateHint:
       'Een startpunt, afgestemd op het soort feest. Al deze instellingen blijven altijd aanpasbaar, voor en tijdens het evenement.',

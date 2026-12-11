@@ -200,6 +200,8 @@ export const eventRoutes = ({
         // Same conditional spread and the same reason: absent means "the product
         // defaults", which is a different thing from any template name.
         ...(body.template === undefined ? {} : { template: body.template }),
+        // The in-season ambiance the host picked on the form, applied over the template's own.
+        ...(body.ambiance === undefined ? {} : { ambiance: body.ambiance }),
         // The creator's own language, read once in their browser and stored on the
         // event. Absent means the product default, which is a different thing from any
         // tag — and it is what an event created through the API gets.

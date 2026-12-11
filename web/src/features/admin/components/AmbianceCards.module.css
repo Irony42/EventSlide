@@ -121,6 +121,20 @@
   color: var(--text-muted);
 }
 
+/* A heading over the cards that follow it, across the whole grid: « De saison », « Toute l'année ». */
+.groupTitle {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  color: var(--text-secondary);
+}
+
+/* A labelled run of cards: it takes no box of its own, so its cards stay on the fieldset's grid. */
+.run {
+  display: contents;
+}
+
 /* « Sur mesure »: striped like an empty picture, with the palette glyph, and a link. */
 .stripes {
   align-items: center;

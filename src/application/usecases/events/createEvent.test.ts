@@ -616,6 +616,62 @@ describe('createEvent', () => {
     expect(unwrap(result).settings.toProps()).toEqual(eventTemplateSettings('wedding').toProps())
   })
 
+  describe('an ambiance chosen on the form', () => {
+    it('keeps the template\u2019s settings and replaces only its ambiance', async () => {
+      const template = eventTemplateSettings('wedding')
+      expect(template.theme.ambiance).not.toBe('minuit')
+
+      const created = unwrap(
+        await createEvent({
+          ownerId: OWNER,
+          name: 'Camille & Sacha',
+          template: 'wedding',
+          ambiance: 'minuit',
+        }),
+      )
+
+      expect(created.settings.theme).toEqual({ ...template.theme, ambiance: 'minuit' })
+      expect(created.settings.retentionDays).toBe(template.retentionDays)
+      expect(created.settings.moderation).toBe(template.moderation)
+    })
+
+    it('applies to the product defaults when no template was picked', async () => {
+      const created = unwrap(
+        await createEvent({ ownerId: OWNER, name: 'Nouvel An', ambiance: 'flocons' }),
+      )
+
+      expect(created.settings.theme).toEqual({
+        ...EventSettings.default().theme,
+        ambiance: 'flocons',
+      })
+    })
+
+    it('changes nothing when none is given', async () => {
+      const created = unwrap(await createEvent({ ownerId: OWNER, name: 'Sans choix' }))
+
+      expect(created.settings.toProps()).toEqual(EventSettings.default().toProps())
+    })
+
+    it('refuses `custom`, whose object only its own page makes', async () => {
+      const result = await createEvent({ ownerId: OWNER, name: 'Sur mesure', ambiance: 'custom' })
+
+      expect(result.ok).toBe(false)
+      expect(!result.ok && result.error.code).toBe('eventTheme.customRequired')
+      expect(await events.findBySlug(slug('sur-mesure'))).toBeNull()
+    })
+
+    it('refuses an ambiance outside the vocabulary', async () => {
+      const result = await createEvent({
+        ownerId: OWNER,
+        name: 'Inconnue',
+        ambiance: 'plage' as unknown as 'minuit',
+      })
+
+      expect(!result.ok && result.error.code).toBe('eventTheme.ambianceUnknown')
+      expect(await events.findBySlug(slug('inconnue'))).toBeNull()
+    })
+  })
+
   it('copies the template rather than attaching the event to it', async () => {
     // The whole design in one assertion. Nothing on the saved event names a template, so
     // there is nothing a later edit to the catalogue could reach — and nothing that could

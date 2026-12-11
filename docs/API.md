@@ -3957,6 +3957,7 @@ the reason below:
   "startsAt": null,
   "quotaBytes": null,
   "template": "wedding",
+  "ambiance": "veillee",
   "wallLanguage": "fr"
 }
 ```
@@ -4065,6 +4066,17 @@ rate limit table.
 `400 request.invalid` for a language outside the seven or a `clientId` that is not a uuid.
 A quota above a **client's** `max_event_quota_bytes` is the same `400 event.quotaAboveCeiling`, with
 `maxBytes` naming the smaller bound.
+
+#### `ambiance` — the look the event starts in
+
+One of the drawn ambiances (`THEME_AMBIANCES` without `custom`), optional. The create form offers the ones
+that are in season (Noël, Nouvel An, Saint-Valentin, Halloween) under the templates. It is applied **after**
+`template` and replaces nothing of it but its `theme.ambiance`: the template's accent hue, fonts and frame
+stay, so the event is made in one request with the right theme. Absent keeps the template's ambiance, or the
+product's. Like `template` it is **not nullable** (`"ambiance": null` is `400 request.invalid`), a name
+outside the vocabulary is the same refusal, and so is `custom`: that ambiance needs its own object, which
+only its page makes (`PATCH /settings`). Nothing stores that it was chosen at creation, and the response has
+no `ambiance` key beside `settings.theme.ambiance`.
 
 #### `template` — what the settings start from
 

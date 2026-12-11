@@ -3,6 +3,7 @@ import { Event } from '../../../domain/events/event'
 import { EventName } from '../../../domain/events/eventName'
 import { EventSettings, type EventSettingsPatch } from '../../../domain/events/eventSettings'
 import type { EventLanguage } from '../../../domain/events/eventLanguage'
+import { isThemeAmbiance, type ThemeAmbiance } from '../../../domain/events/eventTheme'
 import { eventTemplateSettings, type EventTemplateKey } from '../../../domain/events/eventTemplate'
 import { DomainError } from '../../../domain/shared/errors'
 import type { ClientId, UserId } from '../../../domain/shared/ids'
@@ -63,6 +64,15 @@ export interface CreateEventInput {
    * event that stays attached to a living template — is a worse product.
    */
   readonly template?: EventTemplateKey
+  /**
+   * The ambiance the event starts in, when the host chose one on the create form (an in-season
+   * one offered under the templates). Applied **after** the template and replacing nothing of it
+   * but its ambiance: the template's accent, fonts and frame stay. Absent keeps the template's own
+   * ambiance, or the product's. `custom` is refused (`eventTheme.customRequired`): that one needs
+   * its own object, which only its page makes, and an unknown name is refused by the same theme
+   * check. Read once, like `template`: nothing stores that it was chosen here.
+   */
+  readonly ambiance?: ThemeAmbiance
   /**
    * The language the projected wall will speak (roadmap 1.5).
    *
@@ -291,6 +301,11 @@ export const makeCreateEvent =
     const name = EventName.create(input.name)
     if (!name.ok) return name
 
+    // The boundary's schema already narrows the name; this is for a caller that is not the route.
+    if (input.ambiance !== undefined && !isThemeAmbiance(input.ambiance)) {
+      return err(DomainError.invalid('eventTheme.ambianceUnknown'))
+    }
+
     // One slugifier for the whole product: the host-facing form previews the slug with
     // the same function, so "the slug I saw is not the slug I got" cannot happen.
     const slug = await resolveSlug(
@@ -320,6 +335,9 @@ export const makeCreateEvent =
     // are `ClientCeilings.unlimited()` — an empty patch, so the template's own settings object
     // comes back untouched.
     const patch: EventSettingsPatch = {
+      ...(input.ambiance === undefined
+        ? {}
+        : { theme: { ...preset.theme, ambiance: input.ambiance } }),
       ...(input.wallLanguage === undefined ? {} : { wallLanguage: input.wallLanguage }),
       ...resolved.value.ceilings.settingsPatchFor(preset),
     }

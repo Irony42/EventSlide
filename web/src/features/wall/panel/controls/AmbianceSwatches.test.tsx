@@ -91,3 +91,47 @@ describe('AmbianceSwatches, by season', () => {
     expect(radios.length).toBe(13)
   })
 })
+
+describe('AmbianceSwatches, the « De saison » group', () => {
+  const labels = () =>
+    screen
+      .getAllByRole('radio', { hidden: true })
+      .map((radio) => radio.closest('label')?.textContent?.replace('Aa', '') ?? '')
+
+  it('puts the in-season swatches first, then the year-round ones, then the folded group', () => {
+    renderSwatches({ on: DECEMBER })
+
+    expect(labels()).toEqual([
+      names.veillee,
+      names.flocons,
+      names.minuit,
+      names.champagne,
+      names.eventslide,
+      names.guinguette,
+      names.riviera,
+      names.champs,
+      names.bivouac,
+      names.cabaret,
+      names.noces,
+      names.billetdoux,
+      names.sortilege,
+    ])
+    expect(screen.getByText(fr.admin.appearance.seasonalTitle)).toBeVisible()
+    expect(screen.getByText(fr.admin.appearance.yearRoundTitle)).toBeVisible()
+  })
+
+  it('lists « Sur mesure » after the year-round ones while it is the current one', () => {
+    renderSwatches({ value: 'custom', on: DECEMBER })
+
+    const all = labels()
+    expect(all.indexOf(names.custom)).toBeGreaterThan(all.indexOf(names.champagne))
+    expect(all.indexOf(names.custom)).toBeLessThan(all.indexOf(names.billetdoux))
+  })
+
+  it('shows no heading when nothing is in season', () => {
+    renderSwatches({ on: JUNE })
+
+    expect(screen.queryByText(fr.admin.appearance.seasonalTitle)).toBeNull()
+    expect(labels()[0]).toBe(names.eventslide)
+  })
+})

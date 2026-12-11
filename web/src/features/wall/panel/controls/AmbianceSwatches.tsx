@@ -24,15 +24,18 @@ export interface AmbianceSwatchesProps {
  * The drawn ambiances as swatches: a "Aa" on the ambiance's own ground with its accent. The swatch
  * wears the ambiance through `data-event-ambiance`, the way a template preview does, so its colours
  * are the real tokens and `data-template-preview` keeps the page around it on the event's own look.
- * « Sur mesure » is listed only while it is the current one. The ambiances of another time of year
+ * « Sur mesure » is listed only while it is the current one. The ambiances of the event's own time of
+ * year come first under a « De saison » heading, then the year-round ones. The ambiances of another time of year
  * are folded after the others in a « Hors saison » group, open while the event wears one of them.
  */
 export function AmbianceSwatches({ value, on, onChange }: AmbianceSwatchesProps) {
   const t = useTranslations()
   const name = useId()
+  const seasonalId = `${name}-seasonal`
+  const yearRoundId = `${name}-year-round`
   const copy = t.admin.appearance
   const shown = THEME_AMBIANCES.filter((ambiance) => ambiance !== 'custom' || value === 'custom')
-  const { inSeason, outOfSeason } = splitBySeason(shown, on)
+  const { seasonal, yearRound, outOfSeason } = splitBySeason(shown, on)
   const fold = useOutOfSeasonOpen(!isAmbianceInSeason(value, on))
 
   const swatch = (ambiance: Ambiance) => (
@@ -70,7 +73,24 @@ export function AmbianceSwatches({ value, on, onChange }: AmbianceSwatchesProps)
   return (
     <fieldset className={styles['field']}>
       <legend className={styles['legend']}>{t.admin.themeAmbiance}</legend>
-      <div className={styles['swatches']}>{inSeason.map(swatch)}</div>
+      {seasonal.length === 0 ? null : (
+        <div role="group" aria-labelledby={seasonalId}>
+          <p id={seasonalId} className={styles['groupTitle']}>
+            {copy.seasonalTitle}
+          </p>
+          <div className={styles['swatches']}>{seasonal.map(swatch)}</div>
+        </div>
+      )}
+      {seasonal.length === 0 ? (
+        <div className={styles['swatches']}>{yearRound.map(swatch)}</div>
+      ) : (
+        <div role="group" aria-labelledby={yearRoundId}>
+          <p id={yearRoundId} className={styles['groupTitle']}>
+            {copy.yearRoundTitle}
+          </p>
+          <div className={styles['swatches']}>{yearRound.map(swatch)}</div>
+        </div>
+      )}
       {outOfSeason.length === 0 ? null : (
         <details
           className={styles['offSeason']}

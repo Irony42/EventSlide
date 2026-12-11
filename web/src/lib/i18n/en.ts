@@ -1638,6 +1638,8 @@ export const en: UiText = {
       customCardAction: 'Open the editor',
       outOfSeasonSummary: (count: number) => `Out of season (${count})`,
       outOfSeasonHint: 'For a party at another time of year.',
+      seasonalTitle: 'In season',
+      yearRoundTitle: 'All year round',
       currentAmbiance: '(current ambiance)',
       colourTitle: 'Colour',
       colourHelp: 'The one on the buttons and the QR card. All four stay readable at ten metres.',
@@ -1664,6 +1666,11 @@ export const en: UiText = {
       rowWithoutLogo: 'no logo',
     },
 
+    /** The optional row under the templates: the in-season ambiances, offered first at creation. */
+    seasonalAmbianceTitle: 'An ambiance for the season?',
+    seasonalAmbianceHint:
+      'Optional. It replaces the template’s ambiance and nothing else: the rest of the template stays as it is. You can change it at any time.',
+    seasonalAmbianceNone: 'Keep the usual ambiance',
     template: 'Type of event',
     templateHint:
       'A starting point, suited to the kind of evening. All these settings can still be changed at any time, before the event and during it.',
