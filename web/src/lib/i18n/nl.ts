@@ -1091,6 +1091,8 @@ export const nl: UiText = {
       flocons: 'Sneeuwvlokken',
       minuit: 'Middernacht',
       champagne: 'Champagne',
+      billetdoux: 'Liefdesbrief',
+      sortilege: 'Betoverd',
       custom: 'Op maat',
     },
 
@@ -1125,6 +1127,10 @@ export const nl: UiText = {
         flocons: 'Sneeuw, dennen en rood breiwerk, een witte kerst.',
         minuit: 'Middernachtblauw en goud, vuurwerk boven de daken.',
         champagne: 'Crème en bleekgoud, champagnebubbels.',
+        billetdoux:
+          'Bordeaux en crème, een envelop met rode lakzegel, bloemblaadjes en zachte lichtjes.',
+        sortilege:
+          'Indigonacht en pompoenoranje, een grote maan, kale takken en gloeiende pompoenlantaarns.',
         custom: 'Jouw achtergrond, licht of donker, naar eigen smaak getint.',
       },
       audiences: {
@@ -1139,6 +1145,8 @@ export const nl: UiText = {
         flocons: 'Kerst, winterfeest',
         minuit: 'Oudejaarsavond',
         champagne: 'Oudejaarsavond, gekleed feest',
+        billetdoux: 'Valentijnsdag',
+        sortilege: 'Halloween',
       },
       audience: (audience: string) => `Voor: ${audience}`,
       customCardAction: 'Editor openen',

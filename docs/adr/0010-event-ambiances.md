@@ -3,7 +3,7 @@
 ## Status
 
 Accepted, shipped in 3.1.0 (#254). The field, its storage, its wire shape, the picker, the root
-look, six ambiances (ten since 09/12/2026), the clothesline layout and the host's venue photograph are built and tested.
+look, six ambiances (ten since 09/12/2026, twelve since 11/12/2026), the clothesline layout and the host's venue photograph are built and tested.
 **Not built**, and said so: ambiance-specific wall layouts (every ambiance has no opinion, and the
 clothesline is one `L` away), the ornaments on the wall's join card, the marker strokes in the
 moderation console, and a measurement of text over the photographs at the **wall**'s centre (the
@@ -106,7 +106,7 @@ Pierre picked four of them to sit beside the Guinguette.
       colour (`--ambiance-scrim`, declared in each block: 0.30, and 0.70 for the Bivouac, whose
       bundled photograph is dark and whose grade is therefore thin), and
       `scripts/ambianceGround.test.ts` proves all three inks keep 4.5:1 over a **pure white**
-      photograph, the brightest a photograph can be, in each of the six (each of the ten since 09/12/2026). Any real photograph is
+      photograph, the brightest a photograph can be, in each of the six (each of the twelve since 11/12/2026). Any real photograph is
       darker than that bound. What it does not promise is that a venue photograph looks good under
       the grade, only that it cannot make the text unreadable.
     - _Painting without a flash._ `html::before` can only read the root's custom properties, so the
@@ -125,18 +125,20 @@ Pierre picked four of them to sit beside the Guinguette.
 
 ### What each ambiance is
 
-| Ambiance (fr) | Palette and ground                                                                                | Faces                                           | Ornament                                   | Control      |
-| ------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------ | ------------ |
-| Guinguette    | wood-brown, cream, kraft; a garden's string lights                                                | Instrument Serif, Bricolage Grotesque           | filament bulbs on top, gingham below       | rounded      |
-| Riviera       | navy, a sail's white; a sea at sunset                                                             | Playfair Display                                | breton stripe top and bottom               | pill         |
-| Champs d'or   | earth, honey; tall grass in golden light                                                          | Fraunces                                        | linen strip below                          | pill         |
-| Bivouac       | night blue, ember; a campfire under stars                                                         | Bricolage Grotesque (800)                       | tartan strip below                         | small radius |
-| Cabaret       | ebony, champagne gold; a velvet curtain                                                           | Poiret One, Playfair Display for headings       | art-deco fan line, double rule             | square       |
-| Noces         | **light**: white and ivory, wine-grey inks, crimson; red roses on white paper under an ivory veil | Instrument Serif, Playfair Display for headings | thin red double rule, a line of red petals | pill         |
-| Veillée       | fir green, warm gold; a lit fir in the dark, bokeh of string lights                               | Fraunces, its italic for the display            | fir garland, bulbs, a bauble; gold ribbon  | pill         |
-| Flocons       | **light**: snow white, fir-green inks; snowy firs in a pale mist                                  | Playfair Display (500)                          | snowflakes on top, knitted jacquard below  | rounded      |
-| Minuit        | midnight blue, gold; fireworks over a city skyline                                                | Outfit (300)                                    | streamers and confetti, a dotted rule      | pill         |
-| Champagne     | **light**: cream, black ink, pale gold; a gold bubble blur                                        | Cormorant Garamond, its italic for the display  | gold fringe on top, bubbles below          | pill         |
+| Ambiance (fr) | Palette and ground                                                                                | Faces                                           | Ornament                                           | Control      |
+| ------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------- | ------------ |
+| Guinguette    | wood-brown, cream, kraft; a garden's string lights                                                | Instrument Serif, Bricolage Grotesque           | filament bulbs on top, gingham below               | rounded      |
+| Riviera       | navy, a sail's white; a sea at sunset                                                             | Playfair Display                                | breton stripe top and bottom                       | pill         |
+| Champs d'or   | earth, honey; tall grass in golden light                                                          | Fraunces                                        | linen strip below                                  | pill         |
+| Bivouac       | night blue, ember; a campfire under stars                                                         | Bricolage Grotesque (800)                       | tartan strip below                                 | small radius |
+| Cabaret       | ebony, champagne gold; a velvet curtain                                                           | Poiret One, Playfair Display for headings       | art-deco fan line, double rule                     | square       |
+| Noces         | **light**: white and ivory, wine-grey inks, crimson; red roses on white paper under an ivory veil | Instrument Serif, Playfair Display for headings | thin red double rule, a line of red petals         | pill         |
+| Veillée       | fir green, warm gold; a lit fir in the dark, bokeh of string lights                               | Fraunces, its italic for the display            | fir garland, bulbs, a bauble; gold ribbon          | pill         |
+| Flocons       | **light**: snow white, fir-green inks; snowy firs in a pale mist                                  | Playfair Display (500)                          | snowflakes on top, knitted jacquard below          | rounded      |
+| Minuit        | midnight blue, gold; fireworks over a city skyline                                                | Outfit (300)                                    | streamers and confetti, a dotted rule              | pill         |
+| Champagne     | **light**: cream, black ink, pale gold; a gold bubble blur                                        | Cormorant Garamond, its italic for the display  | gold fringe on top, bubbles below                  | pill         |
+| Billet doux   | burgundy and plum, cream and blush inks, rose-red; a love letter under a red wax seal on velvet   | Cormorant Garamond, its italic for the display  | a thread of small hearts, a rule with a seal       | pill         |
+| Sortilège     | indigo night, bone-white inks, pumpkin orange; a large moon, bare branches, lit jack-o'-lanterns  | Fraunces (700 for the display)                  | swag of lanterns and a bat, a rule with a crescent | rounded      |
 
 The Noces is the one **light** ambiance (Pierre, 28/10: "des menus dans les tons blancs et des
 highlights rouges"). Light is a **polarity**, and the tests treat it as one rather than as an
@@ -340,3 +342,29 @@ above has their rows.
 - **The ornaments are SVG data URIs held in `tokens.css`** (`--decor-top`, `--decor-bottom`),
   because their colours are raw values and `tokens.css` is the only file allowed to hold one; the
   strips in `base.css` only size and repeat them. Never on the wall, never on paper, as before.
+
+## Amendment of 11/12/2026: Valentine's Day and Halloween
+
+**Decision (maintainer, 11/12/2026):** two more ambiances, so that the site's Valentine and Halloween
+guides can name them: **Billet doux** (`billetdoux`, a love letter) and **Sortilège** (`sortilege`,
+Halloween), both **dark**, after Champagne in `THEME_AMBIANCES` and `THEME_FACES`. Names in the seven
+languages: Billet doux, Love letter, Liefdesbrief, Carta de amor (pt and es), Liebesbrief, Lettera
+d'amore; Sortilège, Spellbound, Betoverd, Feitiço, Zauberbann, Hechizo, Incantesimo.
+
+- **Painted grounds**, as the four festive ones, by the script of
+  `eventslide-suivi/maquettes/ambiances-vh-2026-12-11/grounds/`: a velvet table with warm lights out of
+  focus, a sealed letter and petals low on the right (14 KB), and an indigo night with a large moon,
+  bare branches, a few bats, lit jack-o'-lanterns and ground mist (22 KB). Original artwork, AGPL-3.0.
+- **The grade is a floor, not a derivation, in both** (`FLOORED` in `scripts/ambianceGround.test.ts`):
+  both grounds are dark already and the inks hold with almost no veil (0.05 would hold on the phone), but
+  the letter and the moon sit near what the wall prints its title over, so the top alpha is 0.40. The coat
+  over a host's own photograph is derived: 56 % (Billet doux), 57 % (Sortilège), the lowest that keeps the
+  three inks at 4.5:1 over pure white.
+- **No new face.** Billet doux reuses Cormorant Garamond and its italic alias (the display, as Champagne);
+  Sortilège sets Fraunces upright at 700, soft and a little wonky, and keeps the italic alias for the
+  carton's italic, as Veillée does the other way round.
+- **Ornaments** (SVG data URIs in `tokens.css`, never on the wall or on paper): a thread of small hearts
+  and, at the foot, a thin rule around a red wax seal; a swag of tiny lanterns with a bat, and a rule
+  around a crescent moon. Red and orange are decoration, and the accent is the only colour that marks a control.
+- Both ambiances take the generic accent derivation for a host's chosen hue: they are dark, so the
+  pastel it produces holds, and `tokens.contrast.test.ts` measures it like Veillée's.

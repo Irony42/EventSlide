@@ -1203,6 +1203,106 @@
   --wall-card-ink-2: var(--accent-contrast);
 }
 
+/* Billet doux: a love letter on a velvet table. Burgundy and plum surfaces, cream inks, a rose-red
+   accent to press, a folded letter under a red wax seal and a few petals behind, warm lights out of
+   focus; a thread of small hearts along the top, a thin rule with a wax seal at the foot. Dark, and
+   nothing like the Noces (no paper, no bouquet). Its ground is painted, not photographed. */
+[data-event-ambiance='billetdoux'],
+:root:has(:where([data-event-ambiance='billetdoux']:not([data-template-preview]))) {
+  --surface-base: oklch(16% 0.045 5);
+  --surface-raised: oklch(21% 0.05 5);
+  --surface-overlay: oklch(25% 0.055 5);
+  --border-subtle: oklch(33% 0.06 5);
+  --border-strong: oklch(64% 0.09 10);
+  --text-primary: oklch(96% 0.02 60);
+  --text-secondary: oklch(88% 0.045 15);
+  --text-muted: oklch(81% 0.05 12);
+  --accent: oklch(74% 0.16 12);
+  --accent-strong: oklch(67% 0.18 12);
+  --accent-contrast: oklch(18% 0.045 5);
+  --accent-texture: none;
+  --focus-ring: 0 0 0 3px oklch(85% 0.1 20 / 0.8);
+  --font-heading: 'Cormorant Garamond', ui-serif, Georgia, serif;
+  --font-display: 'Cormorant Garamond Italic', 'Cormorant Garamond', ui-serif, Georgia, serif;
+  --font-display-weight: 600;
+  --font-carton: 'Cormorant Garamond Italic', 'Cormorant Garamond', ui-serif, Georgia, serif;
+  --font-carton-weight: 600;
+  --font-carton-italic: 'Cormorant Garamond', ui-serif, Georgia, serif;
+  --button-radius: var(--radius-full);
+  --ambiance-ground: url('./ambiances/billetdoux-ground-1600.webp');
+  /* Derived, not chosen: the lowest top alpha that holds the three inks at 4.5:1 over the photograph. */
+  --ambiance-grade: linear-gradient(
+    180deg,
+    oklch(16% 0.045 5 / 0.4),
+    oklch(16% 0.045 5 / 0.38) 30%,
+    oklch(16% 0.045 5 / 0.46) 65%,
+    oklch(16% 0.045 5 / 0.96)
+  );
+  /* The coat a host's own photograph gets on top of this grade (ADR 0010, 8a). */
+  --ambiance-scrim: color-mix(in oklch, var(--surface-base) 56%, transparent);
+  --wall-ground:
+    var(--ambiance-grade), var(--ambiance-ground) center / cover no-repeat, var(--surface-base);
+  --wall-card-bg: var(--accent);
+  --wall-card-texture: var(--accent-texture);
+  --wall-card-ink: var(--accent-contrast);
+  --wall-card-ink-2: var(--accent-contrast);
+  --decor-top: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='40'><path d='M0 5H96' stroke='%23e7b7a8' stroke-width='1.2' opacity='.8'/><path d='M16 5V16M48 5V24M80 5V19' stroke='%23e7b7a8' stroke-width='.9' opacity='.8'/><path d='M16 24.5C8.5 19.5 12.5 14 16 18.3C19.5 14 23.5 19.5 16 24.5Z' fill='%23d2405c'/><path d='M48 34.9C38.3 28.4 43.5 21.2 48 26.7C52.5 21.2 57.8 28.4 48 34.9Z' fill='%23f4b6c2'/><path d='M80 27.5C72.5 22.5 76.5 17 80 21.3C83.5 17 87.5 22.5 80 27.5Z' fill='%23d2405c'/></svg>");
+  --decor-bottom: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='22'><path d='M0 11H48M72 11H120' stroke='%23e7b7a8' opacity='.75'/><circle cx='60' cy='11' r='7.5' fill='%23b8182c'/><circle cx='60' cy='11' r='5.3' fill='none' stroke='%23f4b6c2' stroke-width='.8' opacity='.6'/><path d='M60 13.2C56.4 10.8 58.3 8.1 60 10.2C61.7 8.1 63.6 10.8 60 13.2Z' fill='%234a0610'/></svg>");
+  --pane-border: oklch(96% 0.02 60 / 0.16);
+  --pane-highlight: oklch(96% 0.02 60 / 0.1);
+  --sheet-rim: oklch(96% 0.02 60 / 0.45);
+}
+
+/* Sortilège: Halloween. Indigo night surfaces, bone-white inks, pumpkin orange to press, a large pale
+   moon, bare branches and lit jack-o'-lanterns behind; a swag of tiny lanterns with a bat along the
+   top, a thin rule with a crescent moon at the foot. Not gory: fit for a children's party. Its
+   ground is painted, not photographed. */
+[data-event-ambiance='sortilege'],
+:root:has(:where([data-event-ambiance='sortilege']:not([data-template-preview]))) {
+  --surface-base: oklch(15% 0.05 280);
+  --surface-raised: oklch(20% 0.055 280);
+  --surface-overlay: oklch(24% 0.06 280);
+  --border-subtle: oklch(32% 0.06 280);
+  --border-strong: oklch(64% 0.07 285);
+  --text-primary: oklch(96% 0.015 85);
+  --text-secondary: oklch(88% 0.03 80);
+  --text-muted: oklch(79% 0.04 75);
+  --accent: oklch(76% 0.17 55);
+  --accent-strong: oklch(69% 0.18 50);
+  --accent-contrast: oklch(17% 0.05 280);
+  --accent-texture: none;
+  --focus-ring: 0 0 0 3px oklch(84% 0.15 70 / 0.8);
+  --font-heading: 'Fraunces', ui-serif, Georgia, serif;
+  --font-display: 'Fraunces', ui-serif, Georgia, serif;
+  --font-display-weight: 700;
+  --font-carton: 'Fraunces', ui-serif, Georgia, serif;
+  --font-carton-weight: 600;
+  --font-carton-italic: 'Fraunces Italic', 'Fraunces', ui-serif, Georgia, serif;
+  --button-radius: var(--radius-lg);
+  --ambiance-ground: url('./ambiances/sortilege-ground-1600.webp');
+  /* Derived, not chosen: the lowest top alpha that holds the three inks at 4.5:1 over the photograph. */
+  --ambiance-grade: linear-gradient(
+    180deg,
+    oklch(15% 0.05 280 / 0.4),
+    oklch(15% 0.05 280 / 0.38) 30%,
+    oklch(15% 0.05 280 / 0.46) 65%,
+    oklch(15% 0.05 280 / 0.96)
+  );
+  /* The coat a host's own photograph gets on top of this grade (ADR 0010, 8a). */
+  --ambiance-scrim: color-mix(in oklch, var(--surface-base) 57%, transparent);
+  --wall-ground:
+    var(--ambiance-grade), var(--ambiance-ground) center / cover no-repeat, var(--surface-base);
+  --wall-card-bg: var(--accent);
+  --wall-card-texture: var(--accent-texture);
+  --wall-card-ink: var(--accent-contrast);
+  --wall-card-ink-2: var(--accent-contrast);
+  --decor-top: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='46'><path d='M0 4Q50 24 100 4Q150 24 200 4' stroke='%23b9a9d9' stroke-width='1.3' fill='none' opacity='.85'/><path d='M50 8V14' stroke='%23b9a9d9' stroke-width='.9'/><circle cx='50' cy='21' r='11' fill='%23f28a22' opacity='.2'/><rect x='46' y='14' width='8' height='2' rx='.8' fill='%232a1a3a'/><rect x='46' y='16' width='8' height='10' rx='2.6' fill='%23f7a23a'/><rect x='46' y='26' width='8' height='1.6' rx='.8' fill='%232a1a3a'/><path d='M150 8V14' stroke='%23b9a9d9' stroke-width='.9'/><circle cx='150' cy='21' r='11' fill='%23f28a22' opacity='.2'/><rect x='146' y='14' width='8' height='2' rx='.8' fill='%232a1a3a'/><rect x='146' y='16' width='8' height='10' rx='2.6' fill='%23f7a23a'/><rect x='146' y='26' width='8' height='1.6' rx='.8' fill='%232a1a3a'/><path d='M100 4V9' stroke='%23b9a9d9' stroke-width='.9'/><path d='M100 11q-3 -5 -10 -3q2 2 3 5q2 -1 4 1q1 -1 3 -1q2 -2 4 -1q2 -1 3 1q1 -3 3 -5q-7 -2 -10 3z' fill='%23cfc6e8' transform='translate(0 0)'/></svg>");
+  --decor-bottom: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='20'><path d='M0 10H46M74 10H120' stroke='%23f2a64e' opacity='.7'/><path d='M63 3.5A7 7 0 1 0 63 16.5A5.4 5.4 0 1 1 63 3.5Z' fill='%23f6c98a'/></svg>");
+  --pane-border: oklch(96% 0.015 85 / 0.16);
+  --pane-highlight: oklch(96% 0.015 85 / 0.1);
+  --sheet-rim: oklch(96% 0.015 85 / 0.45);
+}
+
 /* ---- Sur mesure, a host's own ambiance (ADR 0011). Two polarities, one angle each.
    Every colour below is `oklch(L C var(--ground-hue))` at a FIXED lightness and chroma: the
    host moves an angle and nothing else, so what is legible at one hue is legible at all of them,
@@ -1403,6 +1503,22 @@
   --font-display: 'Cormorant Garamond Italic', 'Cormorant Garamond', ui-serif, Georgia, serif;
   --font-display-weight: 600;
   --button-radius: var(--radius-full);
+}
+
+[data-ambiance-faces='billetdoux'],
+:root:has(:where([data-ambiance-faces='billetdoux']:not([data-template-preview]))) {
+  --font-heading: 'Cormorant Garamond', ui-serif, Georgia, serif;
+  --font-display: 'Cormorant Garamond Italic', 'Cormorant Garamond', ui-serif, Georgia, serif;
+  --font-display-weight: 600;
+  --button-radius: var(--radius-full);
+}
+
+[data-ambiance-faces='sortilege'],
+:root:has(:where([data-ambiance-faces='sortilege']:not([data-template-preview]))) {
+  --font-heading: 'Fraunces', ui-serif, Georgia, serif;
+  --font-display: 'Fraunces', ui-serif, Georgia, serif;
+  --font-display-weight: 700;
+  --button-radius: var(--radius-lg);
 }
 
 /**

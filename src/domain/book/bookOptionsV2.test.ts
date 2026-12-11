@@ -22,6 +22,8 @@ describe('defaultBookStyle', () => {
       guinguette: 'souvenir',
       bivouac: 'souvenir',
       veillee: 'souvenir',
+      billetdoux: 'souvenir',
+      sortilege: 'souvenir',
     })
   })
 })

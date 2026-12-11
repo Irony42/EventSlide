@@ -143,6 +143,8 @@ export const THEME_AMBIANCES = [
   'flocons',
   'minuit',
   'champagne',
+  'billetdoux',
+  'sortilege',
   'custom',
 ] as const
 export type ThemeAmbiance = (typeof THEME_AMBIANCES)[number]
@@ -164,6 +166,8 @@ export const THEME_FACES = [
   'flocons',
   'minuit',
   'champagne',
+  'billetdoux',
+  'sortilege',
 ] as const satisfies readonly ThemeAmbiance[]
 export type ThemeFaces = (typeof THEME_FACES)[number]
 

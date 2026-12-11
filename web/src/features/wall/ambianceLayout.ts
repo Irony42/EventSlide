@@ -27,5 +27,7 @@ export const AMBIANCE_LAYOUT: Readonly<Record<ThemeAmbiance, WallLayout | null>>
   flocons: null,
   minuit: null,
   champagne: null,
+  billetdoux: null,
+  sortilege: null,
   custom: null,
 }
