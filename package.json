@@ -79,7 +79,7 @@
     "html-to-image": "^1.11.13",
     "mp4box": "^2.6.0",
     "multer": "^2.5.0",
-    "nodemailer": "^10.6.1",
+    "nodemailer": "^10.6.4",
     "pdfkit": "^0.21.0",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
@@ -137,7 +137,7 @@
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
-    "vite": "^8.4.0",
+    "vite": "^8.4.1",
     "vitest": "^5.1.0"
   }
 }
