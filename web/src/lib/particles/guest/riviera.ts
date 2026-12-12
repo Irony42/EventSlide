@@ -12,8 +12,8 @@ import { disc, glow, star4, waveGlint } from '../sprites'
 import type { AmbianceFx } from '../ambiances/types'
 import { hang, starRing } from './kit'
 
-/** The sea's height: a band, never more than a tenth of the screen. */
-export const SEA_HEIGHT = 68
+/** The sea's height: a thin band under the page's footer links (art review 12/12: at 68 px the waves ran through them), never more than a tenth of the screen. */
+export const SEA_HEIGHT = 30
 export const seaShare = (stage: Stage): number => Math.min(SEA_HEIGHT, stage.height * 0.12)
 
 const GLINTS = [
@@ -34,7 +34,7 @@ const waveRow = (tile: number, height: number, amp: number, fill: string, crest:
   svg.setAttribute('width', String(tile * 2))
   svg.setAttribute('height', String(height))
   svg.setAttribute('viewBox', `0 0 ${tile * 2} ${height}`)
-  const y = 10
+  const y = 6
   const d = `M0 ${y} Q${tile / 4} ${y - amp} ${tile / 2} ${y} T${tile} ${y} T${tile * 1.5} ${y} T${tile * 2} ${y}`
   const body = document.createElementNS(SVG_NS, 'path')
   body.setAttribute('d', `${d} V${height} H0Z`)
@@ -110,7 +110,7 @@ export const rivieraGuestFx = {
     const rows = [
       {
         tile: width * 0.62,
-        y: top + 8,
+        y: top + h * 0.2,
         hh: 60,
         amp: 6,
         fill: 'var(--fx-riviera-sea)',
@@ -120,7 +120,7 @@ export const rivieraGuestFx = {
       },
       {
         tile: width,
-        y: top + 26,
+        y: top + h * 0.5,
         hh: 42,
         amp: 7,
         fill: 'var(--fx-riviera-navy)',
@@ -134,7 +134,7 @@ export const rivieraGuestFx = {
       const to = row.dir === 1 ? 0 : -row.tile
       hang(
         waves,
-        waveRow(row.tile, Math.min(row.hh, h - 8), row.amp, row.fill, row.crest),
+        waveRow(row.tile, Math.min(row.hh, h - 4), row.amp, row.fill, row.crest),
         moving,
         { x: -row.tile / 2, y: row.y, opacity: 0.9 },
         {

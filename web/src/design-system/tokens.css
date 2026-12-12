@@ -93,6 +93,15 @@
      coat alone holds the three inks over pure white: the lowest share that does (scripts/
      ambianceGround.test.ts). Dim inks on a slate ground ask for more of it than a warm one. */
   --ambiance-scrim: color-mix(in oklch, var(--surface-base) 90%, transparent);
+  /* Where the guest's and the console's ground (`html::before`, base.css) is anchored when the screen
+     crops it. A phone held upright keeps about a third of a landscape ground's width, the middle
+     third unless an ambiance says otherwise: one whose art sits where a phone would cut it in half
+     moves the window (Billet doux, its envelope). The wall keeps its own `center`. */
+  --ambiance-ground-position: center;
+  /* A coat over the ground on a phone only (base.css, under 48rem), between the photograph and the
+     grade: an ambiance whose art runs across the text column there calms that band with it
+     (Sortilège, its branches). Nothing by default. */
+  --ambiance-phone-veil: none;
   --wall-ground:
     var(--ambiance-grade), var(--ambiance-ground) center / cover no-repeat, var(--surface-base);
   /* A blurred copy of the photograph on screen in the wall's letterbox. Switched off: every
@@ -1366,6 +1375,11 @@
   --font-carton-italic: 'Cormorant Garamond', ui-serif, Georgia, serif;
   --button-radius: var(--radius-full);
   --ambiance-ground: url('./ambiances/billetdoux-ground-1600.webp');
+  /* The envelope lies in the right third of the ground: a phone's middle third cut it in half at the
+     screen's edge, a beige slab with no seal (art review 12/12). Anchored left, an upright phone or
+     tablet shows the bokeh and the petals and none of it; from a squarish screen up the whole
+     envelope is back. Held by tokens.ground.test.ts. */
+  --ambiance-ground-position: 15% center;
   /* Derived, not chosen: the lowest top alpha that holds the three inks at 4.5:1 over the photograph. */
   --ambiance-grade: linear-gradient(
     180deg,
@@ -1416,6 +1430,16 @@
   --font-carton-italic: 'Fraunces Italic', 'Fraunces', ui-serif, Georgia, serif;
   --button-radius: var(--radius-lg);
   --ambiance-ground: url('./ambiances/sortilege-ground-1600.webp');
+  /* On a phone the middle of the ground is all branches, and they ran dark across the name field and
+     its hint (art review 12/12). A coat of the night itself over the band the text column holds: the
+     lanterns' sky above it and the pumpkins below it stay as painted. Held by tokens.ground.test.ts. */
+  --ambiance-phone-veil: linear-gradient(
+    180deg,
+    oklch(15% 0.05 280 / 0) 10%,
+    oklch(15% 0.05 280 / 0.82) 24%,
+    oklch(15% 0.05 280 / 0.82) 76%,
+    oklch(15% 0.05 280 / 0) 90%
+  );
   /* Derived, not chosen: the lowest top alpha that holds the three inks at 4.5:1 over the photograph. */
   --ambiance-grade: linear-gradient(
     180deg,

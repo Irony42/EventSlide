@@ -1,7 +1,7 @@
 /**
  * Sortilège on a guest's phone: two low banks of violet mist drifting, a warm halo flickering behind
- * each lantern of the page's own string, six fireflies. The send: a swirl of twelve embers turns in
- * the middle of the screen.
+ * each lantern of the page's own string, six fireflies in the side margins. The send: a swirl of
+ * twelve embers turns in the middle of the screen.
  *
  * Mock-up: ambiances-telephones-wahou-2026-12-11 (decor/sortilege.js). Caps: 2 + 4 + 6 ambient,
  * 14 in a burst.
@@ -10,7 +10,7 @@ import { between, pickOf } from '../particles'
 import { at, frame, type Stage } from '../effects'
 import { disc, ember, glow } from '../sprites'
 import type { AmbianceFx } from '../ambiances/types'
-import { hang, wanderLoop } from './kit'
+import { hang, laneX, wanderLoop } from './kit'
 
 const LANTERNS = 4
 const EMBERS = [
@@ -27,11 +27,17 @@ export const lanternPoint = (stage: Stage, i: number, of = LANTERNS): { x: numbe
   y: 21,
 })
 
-/** A halo wider than high, for a lantern or a bank of mist. */
-const oval = (width: number, height: number, colour: string): HTMLElement => {
+/**
+ * A halo wider than high, for a lantern or a bank of mist. Its light is an ellipse fitted to the box
+ * and gone before the box's edge: the round glow it was cut from is still strong where a box five
+ * times wider than high stops, and each bank of mist drew a hard curved rim across the phone, a
+ * band over the medallion and another under the buttons (art review 12/12).
+ */
+export const oval = (width: number, height: number, colour: string): HTMLElement => {
   const node = glow(width, colour)
   node.style.height = `${height}px`
   node.style.margin = `${-height / 2}px 0 0 ${-width / 2}px`
+  node.style.background = `radial-gradient(closest-side, ${colour} 0%, color-mix(in oklch, ${colour} 45%, transparent) 40%, transparent 100%)`
   return node
 }
 
@@ -43,10 +49,10 @@ export const sortilegeGuestFx = {
     const { width, height } = stage
     const mist = pool('mist')
     for (let i = 0; i < mist.cap; i += 1) {
-      const y = i === 0 ? height * 0.36 : height * 0.82
+      const y = i === 0 ? height * 0.36 : height * 0.7
       const dir = i === 0 ? -1 : 1
       const x = width / 2
-      const peak = i === 0 ? 0.2 : 0.3
+      const peak = i === 0 ? 0.2 : 0.22
       hang(
         mist,
         oval(1000, 190, 'var(--fx-sortilege-mist)'),
@@ -91,20 +97,17 @@ export const sortilegeGuestFx = {
     }
     const flies = pool('fireflies')
     for (let i = 0; i < flies.cap; i += 1) {
-      const x = between(rnd, 30, width - 30)
-      const y = between(rnd, 120, height - 60)
-      const loop = wanderLoop(
-        x,
-        y,
-        between(rnd, -70, 70),
-        between(rnd, -70, 70),
-        1,
-        between(rnd, 14, 24),
-      )
+      // They wander up and down the side margins: on the column they sat on « Bienvenue », on a field
+      // and on the button.
+      const size = between(rnd, 7, 10)
+      const dx = between(rnd, -1.5, 1.5)
+      const x = laneX(stage, size * 0.6 + Math.abs(dx), i)
+      const y = between(rnd, 160, height - 140)
+      const loop = wanderLoop(x, y, dx, between(rnd, -70, 70), 1, between(rnd, 14, 24))
       hang(
         flies,
         disc(
-          between(rnd, 7, 11),
+          size,
           i % 3 === 0 ? 'var(--fx-sortilege-firefly-pale)' : 'var(--fx-sortilege-firefly)',
         ),
         moving,

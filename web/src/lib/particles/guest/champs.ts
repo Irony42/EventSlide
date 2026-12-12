@@ -1,6 +1,6 @@
 /**
  * Champs d'or on a guest's phone: a slow ray of light in the top-left corner, five grains of pollen
- * rising, two dandelion seeds crossing the page, two rows of wheat grass at the foot (under 7 % of
+ * rising in the side margins, two dandelion seeds crossing the band at the top, two rows of wheat grass at the foot (under 5 % of
  * the height) leaning in the wind. The send: a gust of seeds and pollen crosses the screen and a
  * crown of honey stars opens.
  *
@@ -9,9 +9,10 @@
  */
 import { between, pickOf } from '../particles'
 import { at, frame, type Stage } from '../effects'
-import { beam, disc, seed } from '../sprites'
+import { disc } from '../sprites'
+import { dandelion, sunRay } from '../ambiances/champs'
 import type { AmbianceFx } from '../ambiances/types'
-import { hang, riseLoop, starRing } from './kit'
+import { hang, laneX, riseLoop, starRing } from './kit'
 
 const HONEY = [
   'var(--fx-champs-honey)',
@@ -40,7 +41,7 @@ const grassRow = (
   let d = ''
   for (let i = 0; i < blades; i += 1) {
     const x = (i + rnd() * 0.8) * (width / blades)
-    const h = between(rnd, reach[0], reach[1])
+    const h = Math.min(height, between(rnd, reach[0], reach[1]))
     const bend = between(rnd, -22, 22)
     d += `M${x.toFixed(1)} ${height} Q${(x + bend * 0.25).toFixed(1)} ${(height - h * 0.55).toFixed(1)} ${(x + bend).toFixed(1)} ${(height - h).toFixed(1)} Q${(x + bend * 0.25 + 5).toFixed(1)} ${(height - h * 0.5).toFixed(1)} ${(x + 7).toFixed(1)} ${height}Z`
   }
@@ -61,7 +62,12 @@ const grassRow = (
   return node
 }
 
-export const GRASS_HEIGHT = 52
+/**
+ * The tallest blade, in CSS pixels above the foot: the page's footer links sit just over it on a short page
+ * (the welcome), and at 48 px the pale blades ran up behind their words (art review 12/12).
+ */
+export const GRASS_REACH = 34
+export const GRASS_HEIGHT = 40
 export const grassShare = (stage: Stage): number => Math.min(GRASS_HEIGHT, stage.height * 0.1)
 
 export const champsGuestFx = {
@@ -70,65 +76,64 @@ export const champsGuestFx = {
   burst: 26,
   createAmbient: ({ stage, level, moving, rnd, pool }) => {
     const { width, height } = stage
-    // The ray: a soft triangle of light pivoting at the top-left corner. Dropped at half.
+    // The ray: a soft feathered band of light pivoting at the top-left corner. Dropped at half.
     if (level !== 'half') {
       const ray = pool('ray')
       hang(
         ray,
-        beam(170, 640, 'var(--fx-champs-ray)'),
+        sunRay(150, 600),
         moving,
-        { x: 10, y: -40, opacity: 0.6, rotate: -26 },
+        { x: 20, y: -40, opacity: 0.14, rotate: -26 },
         {
           frames: [
-            frame(at(10, -40, 1, -28), 0.35, 0),
-            frame(at(10, -40, 1, -24), 0.95, 0.5),
-            frame(at(10, -40, 1, -28), 0.35, 1),
+            frame(at(20, -40, 1, -28), 0.08, 0),
+            frame(at(20, -40, 1, -24), 0.2, 0.5),
+            frame(at(20, -40, 1, -28), 0.08, 1),
           ],
           duration: 15000,
         },
       )
     }
+    // The pollen rises in the side margins, never across the column (art review 12/12: a grain right
+    // after « Soirée champs » read as a stray bullet, others sat on the help text and the divider).
     const pollen = pool('pollen')
     for (let i = 0; i < pollen.cap; i += 1) {
-      const x = between(rnd, 20, width - 20)
-      const size = between(rnd, 4, 8) * 2
-      const loop = riseLoop(
-        stage,
-        x,
-        size,
-        between(rnd, -60, 60),
-        0.95,
-        between(rnd, 16, 30),
-        height - 20,
-      )
+      const size = between(rnd, 7, 11)
+      const sway = between(rnd, -2, 2)
+      const x = laneX(stage, size / 2 + Math.abs(sway), i)
+      const loop = riseLoop(stage, x, size, sway, 0.95, between(rnd, 16, 30), height - 20)
       hang(
         pollen,
         disc(size, 'var(--fx-champs-pollen)'),
         moving,
-        { x, y: between(rnd, 520, height - 20), opacity: 0.7 },
+        { x, y: between(rnd, 120, height - 60), opacity: 0.7 },
         { ...loop, delay: -rnd() * loop.duration },
       )
     }
-    // Dandelion seeds only drift: none on a still page.
+    // Dandelion seeds only drift: none on a still page. They cross the band at the very top of the screen,
+    // over no line of any page (art review 12/12: a seed over a form's help text read as a stray mark),
+    // passing behind the language picker, one each way, half transparent.
     const seeds = pool('seeds')
     if (moving) {
       for (let i = 0; i < seeds.cap; i += 1) {
-        const x0 = between(rnd, -20, 120)
-        const y0 = between(rnd, 520, height - 40)
-        const dx = between(rnd, 260, 380)
-        const dy = between(rnd, -300, -180)
+        const ltr = i % 2 === 0
+        const size = between(rnd, 26, 32)
+        const x0 = ltr ? -30 : width + 30
+        const y0 = between(rnd, 16, 21)
+        const dx = (ltr ? 1 : -1) * (width + 60)
+        const dy = between(rnd, -4, 4)
         const d = between(rnd, 30, 44) * 1000
         hang(
           seeds,
-          seed(between(rnd, 20, 30), 'var(--fx-champs-seed)'),
+          dandelion(size),
           true,
           { x: x0, y: y0, opacity: 0 },
           {
             frames: [
               frame(at(x0, y0, 1, -20), 0, 0),
-              frame(at(x0 + dx * 0.08, y0 + dy * 0.08, 1, -15), 0.85, 0.08),
-              frame(at(x0 + dx * 0.5, y0 + dy * 0.5 - 30, 1, 18), 0.85, 0.5),
-              frame(at(x0 + dx * 0.92, y0 + dy * 0.92, 1, -8), 0.85, 0.92),
+              frame(at(x0 + dx * 0.08, y0 + dy * 0.08, 1, -15), 0.5, 0.08),
+              frame(at(x0 + dx * 0.5, y0 + dy * 0.5 - 3, 1, 18), 0.5, 0.5),
+              frame(at(x0 + dx * 0.92, y0 + dy * 0.92, 1, -8), 0.5, 0.92),
               frame(at(x0 + dx, y0 + dy, 1, -12), 0, 1),
             ],
             duration: d,
@@ -145,7 +150,7 @@ export const champsGuestFx = {
       {
         h: room,
         blades: 28,
-        reach: [20, 48],
+        reach: [18, GRASS_REACH],
         fill: 'var(--fx-champs-grass-light)',
         op: 0.55,
         ms: 7500,
@@ -153,7 +158,7 @@ export const champsGuestFx = {
       {
         h: Math.round(room * 0.55),
         blades: 26,
-        reach: [10, 26],
+        reach: [10, 22],
         fill: 'var(--fx-champs-earth)',
         op: 1,
         ms: 4200,
@@ -185,7 +190,7 @@ export const champsGuestFx = {
     // A gust that crosses the page from left to right, seeds and pollen on its back.
     for (let i = 0; i < Math.round(10 * k); i += 1) {
       const size = between(rnd, 14, 26)
-      const node = i % 2 === 0 ? seed(size, pickOf(rnd, HONEY)) : disc(size, pickOf(rnd, HONEY))
+      const node = i % 2 === 0 ? dandelion(size * 1.8) : disc(size, pickOf(rnd, HONEY))
       const y0 = between(rnd, 260, height - 200)
       const amp = between(rnd, 24, 80)
       const ph = between(rnd, 0, 6.28)

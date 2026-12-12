@@ -1,16 +1,18 @@
 /**
- * Cabaret on a guest's phone: two slow spotlight beams from the top corners, seven gold motes rising,
- * three twinkles, and a row of marquee bulbs down each edge that lights in turn. The send: the
- * bulbs race, gold confetti falls along the edges and a few stars open in the middle.
+ * Cabaret on a guest's phone: two slow spotlight beams from the top corners, seven gold motes rising
+ * and three twinkles in the side margins, a row of marquee bulbs down each edge that lights in
+ * turn. The send: the bulbs race, gold confetti falls along the edges and a few stars open in the
+ * middle.
  *
  * Mock-up: ambiances-telephones-wahou-2026-12-11 (decor/cabaret.js). Caps: 2 + 7 + 3 + 12 ambient,
  * 16 + 8 in a burst.
  */
 import { between, pickOf } from '../particles'
 import { at, frame, sparkBurst, type Stage } from '../effects'
-import { beam, bulb, confettiPiece, glow, star4 } from '../sprites'
+import { confettiPiece, glow, star4 } from '../sprites'
+import { cone, lamp } from '../ambiances/cabaret'
 import type { AmbianceFx } from '../ambiances/types'
-import { edgeShower, hang, riseLoop, twinkleLoop } from './kit'
+import { edgeShower, hang, laneX, riseLoop, twinkleLoop } from './kit'
 
 const GOLDS = [
   'var(--fx-cabaret-gold)',
@@ -33,7 +35,7 @@ export const cabaretGuestFx = {
   ambient: { beams: 2, dust: 7, twinkles: 3, bulbs: BULBS },
   palette: [],
   burst: 24,
-  createAmbient: ({ stage, moving, rnd, pool }) => {
+  createAmbient: ({ stage, level, moving, rnd, pool }) => {
     const { width, height } = stage
     const beams = pool('beams')
     const aims = [
@@ -44,14 +46,14 @@ export const cabaretGuestFx = {
       const x = aim.x * width
       hang(
         beams,
-        beam(260, 560, 'var(--fx-cabaret-beam)'),
+        cone(300, 620, 15),
         moving,
-        { x, y: -30, opacity: 0.22, rotate: aim.a0 },
+        { x, y: -60, opacity: 0.3, rotate: aim.a0 },
         {
           frames: [
-            frame(at(x, -30, 1, aim.a0), 0.14, 0),
-            frame(at(x, -30, 1, aim.a1), 0.36, 0.5),
-            frame(at(x, -30, 1, aim.a0), 0.14, 1),
+            frame(at(x, -60, 1, aim.a0), 0.2, 0),
+            frame(at(x, -60, 1, aim.a1), 0.5, 0.5),
+            frame(at(x, -60, 1, aim.a0), 0.2, 1),
           ],
           duration: aim.d * 2000,
           delay: -rnd() * aim.d * 1000,
@@ -60,9 +62,11 @@ export const cabaretGuestFx = {
     }
     const dust = pool('dust')
     for (let i = 0; i < dust.cap; i += 1) {
-      const x = between(rnd, 20, width - 20)
-      const size = between(rnd, 4, 9) * 1.6
-      const loop = riseLoop(stage, x, size, between(rnd, -70, 70), 0.85, between(rnd, 18, 32))
+      // The motes rise up the side margins, past the bulbs: on the column they sat on the words.
+      const size = between(rnd, 8, 12)
+      const sway = between(rnd, -1.5, 1.5)
+      const x = laneX(stage, size / 2 + Math.abs(sway), i)
+      const loop = riseLoop(stage, x, size, sway, 0.85, between(rnd, 18, 32))
       hang(
         dust,
         glow(size, pickOf(rnd, GOLDS)),
@@ -73,12 +77,14 @@ export const cabaretGuestFx = {
     }
     const twinkles = pool('twinkles')
     for (let i = 0; i < twinkles.cap; i += 1) {
-      const x = between(rnd, 30, width - 30)
-      const y = between(rnd, 40, height - 40)
+      // The twinkles open in the side margins too, above the first bulb or under the last.
+      const size = between(rnd, 9, 12)
+      const x = laneX(stage, size * 0.72, i)
+      const y = i % 2 === 0 ? between(rnd, 56, 100) : between(rnd, height - 100, height - 56)
       const loop = twinkleLoop(x, y, 0.9, between(rnd, 5, 11))
       hang(
         twinkles,
-        star4(between(rnd, 14, 24), pickOf(rnd, GOLDS)),
+        star4(size, pickOf(rnd, GOLDS)),
         moving,
         { x, y, opacity: 0.85 },
         { ...loop, delay: -rnd() * loop.duration },
@@ -91,7 +97,7 @@ export const cabaretGuestFx = {
       const lit = i % 2 === 0
       hang(
         bulbs,
-        bulb(9, 'var(--fx-cabaret-bulb)'),
+        lamp(9, level === 'full'),
         moving,
         { x, y, opacity: 0.8 },
         {

@@ -17,6 +17,63 @@ export const phoneStage = (layer: HTMLElement, rnd: () => number): Stage => ({
   rnd,
 })
 
+/* ------------------------------------------------------------------ the margins
+   The decor sits behind a page whose column is transparent: a small bright mark (a grain of pollen, a
+   firefly, a twinkle, a petal) that crosses the column ends up on a word, a field, a button or a
+   divider, and reads as a stray bullet (art review 12/12: a pollen disc right after « Soirée champs »).
+   So a mark keeps to the margins, the places no page of the guest's draws in: the two side margins
+   outside the column, the band at the very top where the garlands hang, and the fringe at the foot
+   (grass, sea, embers). Only the broad soft washes (veils, glows, mist, beams, a ray) pass behind the
+   column, and they are faint there. The margins hold when the page scrolls, since they are the
+   screen's and not the page's (the band at the top excepted: a long page slides under it). */
+
+/** The guest pages' column (`AppShell.module.css` `.guest`): `--container-guest` (30rem) at most. */
+export const GUEST_COLUMN = 480
+/** The column's own inline padding (`--space-4`, 1rem): nothing of the page is drawn in it. */
+export const GUEST_PADDING = 16
+/** The band at the top of the screen above every page's first line, where the garlands hang. */
+export const TOP_FRINGE = 44
+/** The fringe at the foot, under every page's last line (the footer links end above it). */
+export const FOOT_FRINGE = 30
+/** A node wider or taller than this is a wash (a veil, a glow, a beam), not a mark. */
+export const MARK_MAX = 48
+
+/** How wide each side margin is on this stage: the padding, plus what a wide screen leaves of the column. */
+export const laneWidth = (stage: Pick<Stage, 'width'>): number =>
+  GUEST_PADDING + Math.max(0, (stage.width - GUEST_COLUMN) / 2)
+
+export interface Box {
+  readonly left: number
+  readonly right: number
+  readonly top: number
+  readonly bottom: number
+}
+
+export type Margin = 'left' | 'right' | 'top' | 'foot'
+
+/** The margins a box lies wholly in (none: it crosses the column). */
+export const marginsOf = (stage: Pick<Stage, 'width' | 'height'>, box: Box): Margin[] => {
+  const lane = laneWidth(stage)
+  const out: Margin[] = []
+  if (box.right <= lane) out.push('left')
+  if (box.left >= stage.width - lane) out.push('right')
+  if (box.bottom <= TOP_FRINGE) out.push('top')
+  if (box.top >= stage.height - FOOT_FRINGE) out.push('foot')
+  return out
+}
+
+/**
+ * The centre x of a mark in a side margin (`side` 0 left, 1 right), `reach` being how far it spreads
+ * from its centre (half its size, plus its sway): clear of the column inside, at most half cut by the
+ * screen's edge outside.
+ */
+export const laneX = (stage: Stage, reach: number, side: number): number => {
+  const lane = laneWidth(stage)
+  const inner = lane - reach
+  const x = between(stage.rnd, Math.min(inner, Math.max(0, reach * 0.15)), inner)
+  return side % 2 === 0 ? x : stage.width - x
+}
+
 /** Where a still decor rests when nothing moves. */
 export interface Rest {
   readonly x: number

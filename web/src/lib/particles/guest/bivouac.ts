@@ -1,6 +1,6 @@
 /**
- * Bivouac on a guest's phone: ten stars twinkling over the page's own, the firelight breathing in
- * the bottom-left corner, six embers rising along the page. The send: a small salvo of sparks and
+ * Bivouac on a guest's phone: ten stars twinkling in the margins, the firelight breathing in
+ * the bottom-left corner, six embers rising along the sides. The send: a small salvo of sparks and
  * streaks leaps from the middle of the screen.
  *
  * Mock-up: ambiances-telephones-wahou-2026-12-11 (decor/bivouac.js). Caps: 10 + 6 + 1 ambient (the
@@ -10,7 +10,7 @@ import { between, pickOf } from '../particles'
 import { at, frame, type Stage } from '../effects'
 import { disc, ember, glow, star4, streak } from '../sprites'
 import type { AmbianceFx } from '../ambiances/types'
-import { hang, riseLoop } from './kit'
+import { TOP_FRINGE, hang, laneX, riseLoop } from './kit'
 
 const HOT = [
   'var(--fx-bivouac-hot)',
@@ -39,15 +39,21 @@ export const bivouacGuestFx = {
     const { width, height } = stage
     const stars = pool('stars')
     for (let i = 0; i < stars.cap; i += 1) {
-      // The last two are the big four-point ones, the rest small round points.
+      // The last two are the big four-point ones, the rest small round points. All keep to the margins
+      // (art review 12/12: a star on the column sat on the title like a speck): the first four and the
+      // big ones in the band at the top, left of the language picker, the others down the sides.
       const big = i >= stars.cap - 2
-      const x = big ? between(rnd, 40, width - 40) : between(rnd, 10, width - 10)
-      const y = big ? between(rnd, 30, 200) : between(rnd, 10, i < 5 ? height * 0.28 : height * 0.5)
+      const top = big || i < 4
+      const size = big ? 11 : between(rnd, 3, 6)
+      const x = top ? between(rnd, 20, width - 160) : laneX(stage, size * 0.6, i)
+      const y = top
+        ? between(rnd, 10, TOP_FRINGE - size * 0.6 - 2)
+        : between(rnd, 60, height * 0.55)
       const peak = between(rnd, 0.45, 0.95)
       const d = between(rnd, 2.5, 6) * 1000
       const node = big
-        ? star4(11, 'var(--fx-bivouac-star-blue)')
-        : disc(between(rnd, 3, 6), 'var(--fx-bivouac-star)')
+        ? star4(size, 'var(--fx-bivouac-star-blue)')
+        : disc(size, 'var(--fx-bivouac-star)')
       hang(
         stars,
         node,
@@ -88,13 +94,15 @@ export const bivouacGuestFx = {
     }
     const embers = pool('embers')
     for (let i = 0; i < embers.cap; i += 1) {
-      const x = between(rnd, 10, width - 10)
+      // Embers climb the side margins, from the fire at the foot.
       const size = between(rnd, 5, 9)
+      const sway = between(rnd, -2, 2)
+      const x = laneX(stage, size / 2 + Math.abs(sway), i)
       const loop = riseLoop(
         stage,
         x,
         size,
-        between(rnd, -50, 50),
+        sway,
         between(rnd, 0.5, 0.95),
         between(rnd, 7, 13),
         height,

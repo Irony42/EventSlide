@@ -56,3 +56,26 @@ it('gives the Billet doux and Sortilège ambiances their top and bottom ornament
     expect(block).toMatch(/--decor-bottom:\s*url\(/)
   }
 })
+
+it('ends a Champs phone page on the meadow, not on the linen, while its decor draws the wheat', () => {
+  // Art review 12/12: the linen strip sat under the phone's two rows of wheat as a cream band.
+  const hidden = rules.find(
+    ({ selector, body }) =>
+      selector.includes("data-event-ambiance='champs'") &&
+      selector.includes(
+        "[data-fx-surface='phone'][data-fx-layer='ambient'][data-fx-ambiance='champs']",
+      ) &&
+      selector.endsWith('::after') &&
+      /content:\s*none/.test(body),
+  )
+  expect(hidden).toBeDefined()
+  // With no decor mounted the linen is still the page's foot.
+  const linen = rules.find(
+    ({ selector, body }) =>
+      selector.includes("data-event-ambiance='champs'") &&
+      !selector.includes('data-fx-surface') &&
+      selector.endsWith('::after') &&
+      body.includes('--decor-weave'),
+  )
+  expect(linen).toBeDefined()
+})

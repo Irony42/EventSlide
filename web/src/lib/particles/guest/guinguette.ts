@@ -10,7 +10,7 @@ import { between, pickOf } from '../particles'
 import { at, frame, sparkBurst, type Stage } from '../effects'
 import { confettiPiece, glow } from '../sprites'
 import type { AmbianceFx } from '../ambiances/types'
-import { hang, wanderLoop } from './kit'
+import { hang, laneX, wanderLoop } from './kit'
 
 const HALOS = 6
 const WARM = [
@@ -39,7 +39,7 @@ export const guinguetteGuestFx = {
   palette: [],
   burst: 30,
   createAmbient: ({ stage, moving, rnd, pool }) => {
-    const { width, height } = stage
+    const { height } = stage
     const halos = pool('halos')
     for (let i = 0; i < halos.cap; i += 1) {
       const { x, y } = haloPoint(stage, i, halos.cap)
@@ -66,21 +66,17 @@ export const guinguetteGuestFx = {
     const flies = pool('fireflies')
     // Fireflies only wander: a still page has none.
     if (!moving) return
+    // They wander up and down the side margins: a firefly on the column sat beside the title, on a
+    // button's edge or at the end of a link.
     for (let i = 0; i < flies.cap; i += 1) {
-      const left = i % 2 === 0
-      const x = left ? between(rnd, 6, 48) : between(rnd, width - 48, width - 6)
-      const y = between(rnd, 150, height - 60)
-      const loop = wanderLoop(
-        x,
-        y,
-        between(rnd, -30, 30),
-        between(rnd, -60, 60),
-        0.95,
-        between(rnd, 14, 26),
-      )
+      const size = between(rnd, 12, 14)
+      const dx = between(rnd, -1.5, 1.5)
+      const x = laneX(stage, size * 0.6 + Math.abs(dx), i)
+      const y = between(rnd, 150, height - 120)
+      const loop = wanderLoop(x, y, dx, between(rnd, -60, 60), 0.95, between(rnd, 14, 26))
       hang(
         flies,
-        glow(18, 'var(--fx-guinguette-firefly)'),
+        glow(size, 'var(--fx-guinguette-firefly)'),
         true,
         { x, y, opacity: 0 },
         { ...loop, delay: -rnd() * loop.duration },

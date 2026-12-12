@@ -5,6 +5,7 @@ import { Icon } from './Icon'
 import buttonStyles from './Button.module.css'
 import spinnerStyles from './Spinner.module.css'
 import { cls } from '../../testing/classesOf'
+import BUTTON_CSS from './Button.module.css?raw'
 
 /**
  * The seal variant: the guest's send action. What a caller observes is the button's name, its
@@ -142,5 +143,28 @@ describe('SealFace', () => {
     expect(screen.getByRole('link', { name: 'Rejoindre le mur photo' })).toBeInTheDocument()
     expect(seal(container)).toHaveAttribute('aria-hidden', 'true')
     expect(seal(container)?.querySelector('svg')).not.toBeNull()
+  })
+})
+
+/**
+ * On the arrival the seal sits on the ambiance's ground itself, not on a card, and a see-through fill
+ * showed the photograph behind its label: Riviera's parasols, the Noces' roses (art review 12/12).
+ * Every fill the seal paints while it can be read is a tint over the raised surface, opaque.
+ */
+describe('the seal’s fill', () => {
+  const fillOf = (selector: string): string => {
+    const escaped = selector.replace(/[.*+?^$()|[\]\\]/g, '\\$&')
+    const body = new RegExp(`(?:^|\\n)${escaped} \\{([^}]*)\\}`).exec(BUTTON_CSS)?.[1] ?? ''
+    return /\bbackground:\s*([^;]*);/.exec(body)?.[1] ?? ''
+  }
+
+  it.each([
+    ['at rest', '.button.seal'],
+    ['under the finger', '.seal:hover:not(:disabled)'],
+    ['waiting for something to send', ".seal:disabled:not([aria-busy='true'])"],
+  ])('is opaque %s', (_state, selector) => {
+    const fill = fillOf(selector)
+    expect(fill).toContain('var(--surface-raised)')
+    expect(fill).not.toContain('transparent')
   })
 })

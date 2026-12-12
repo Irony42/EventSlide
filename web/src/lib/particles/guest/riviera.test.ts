@@ -22,6 +22,11 @@ describe('the Riviera phone', () => {
     )
   })
 
+  it('keeps the sea below the footer links of a phone: 4 % of the height at most (art review 12/12)', () => {
+    const tall = phoneStage(document.createElement('div'), seeded(1))
+    expect(seaShare({ ...tall, height: 844 }) / 844).toBeLessThanOrEqual(0.04)
+  })
+
   it('draws two rows of waves and nine glints, and drops the sun glow at half', () => {
     const full = createGuestAmbient('riviera', document.createElement('div'), {
       level: 'full',

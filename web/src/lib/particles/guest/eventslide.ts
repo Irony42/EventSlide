@@ -1,7 +1,7 @@
 /**
- * EventSlide on a guest's phone: two violet veils drifting behind the page, six twinkles, three
- * motes of dust rising, and a string of four bulbs along the very top (two swags, kept off the
- * title). The send: a crown of stars and a small spray from the middle, and the four bulbs flare.
+ * EventSlide on a guest's phone: two violet veils drifting behind the page, six twinkles and three
+ * motes of dust rising in the side margins, a string of four bulbs along the very top (two swags,
+ * kept off the title). The send: a crown of stars and a small spray from the middle, and the four bulbs flare.
  *
  * Mock-up: C:/src/eventslide-suivi/maquettes/ambiances-telephones-wahou-2026-12-11 (decor/eventslide.js).
  * Caps are the note's: 2 + 6 + 3 + 4 ambient, 22 in a burst.
@@ -10,7 +10,7 @@ import { between, pickOf } from '../particles'
 import { at, frame, sparkBurst, type Stage } from '../effects'
 import { bulb, glow, star4 } from '../sprites'
 import type { AmbianceFx } from '../ambiances/types'
-import { hang, riseLoop, starRing, twinkleLoop, wanderLoop } from './kit'
+import { hang, laneX, riseLoop, starRing, twinkleLoop, wanderLoop } from './kit'
 
 const LILAC = [
   'var(--fx-eventslide-lilac)',
@@ -71,15 +71,17 @@ export const eventslideGuestFx = {
         },
       )
     }
+    // Twinkles and dust keep to the side margins: on the column they sat on the title and the buttons.
     const sparkles = pool('sparkles')
     for (let i = 0; i < sparkles.cap; i += 1) {
-      const x = between(rnd, 30, width - 30)
-      const y = between(rnd, 40, height - 40)
+      const size = between(rnd, 9, 13)
+      const x = laneX(stage, size * 0.72, i)
+      const y = between(rnd, 60, height - 60)
       const peak = between(rnd, 0.7, 0.95)
       const loop = twinkleLoop(x, y, peak, between(rnd, 5, 11))
       hang(
         sparkles,
-        star4(between(rnd, 16, 28), pickOf(rnd, LILAC)),
+        star4(size, pickOf(rnd, LILAC)),
         moving,
         { x, y, opacity: peak },
         { ...loop, delay: -rnd() * loop.duration },
@@ -87,12 +89,13 @@ export const eventslideGuestFx = {
     }
     const dust = pool('dust')
     for (let i = 0; i < dust.cap; i += 1) {
-      const x = between(rnd, 20, width - 20)
-      const size = between(rnd, 8, 14)
-      const loop = riseLoop(stage, x, size, between(rnd, -70, 70), 0.8, between(rnd, 34, 60))
+      const size = between(rnd, 9, 13)
+      const sway = between(rnd, -1.5, 1.5)
+      const x = laneX(stage, size / 2 + Math.abs(sway), i + 1)
+      const loop = riseLoop(stage, x, size, sway, 0.8, between(rnd, 34, 60))
       hang(
         dust,
-        glow(size * 1.6, pickOf(rnd, LILAC)),
+        glow(size, pickOf(rnd, LILAC)),
         moving,
         { x, y: between(rnd, 60, height - 60), opacity: 0.6 },
         { ...loop, delay: -rnd() * loop.duration },
