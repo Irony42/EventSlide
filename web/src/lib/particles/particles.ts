@@ -85,22 +85,42 @@ export const hasGuestFx = (value: unknown): value is GuestFxAmbiance =>
 export const isFxAmbiance = (value: unknown): value is FxAmbiance =>
   typeof value === 'string' && (FX_AMBIANCES as readonly string[]).includes(value)
 
-/** How much a surface may spend; see the file header. */
+/**
+ * How much a surface may spend; see the file header. `half` is no longer produced by `fxLevel` or
+ * `momentLevel` since the decor became the budget's first rung (12/12): the ambiances still honour it,
+ * and removing it is a cleanup of its own.
+ */
 export type FxLevel = 'full' | 'half' | 'static' | 'off'
 
 export interface FxLevelInput {
   /** The viewer asked for no motion: nothing is spawned, a still decor may be drawn. */
   readonly reducedMotion: boolean
-  /** The wall's budget rung: 0 everything on, 1 `still`, 2 `cut` (`design-system/budget.ts`). Phones pass 0. */
+  /**
+   * The wall's budget rung (`design-system/budget.ts`): 0 everything on, 1 the decor given up, 2 `still`, 3 `cut`.
+   * Phones pass 0.
+   */
   readonly budget: number
   /** The slideshow is frozen (`intervalMs` 0): nothing at all, so a still frame stays still. */
   readonly frozen: boolean
 }
 
+/**
+ * The decor's level: the ambient layer and the arrival burst. Gone (`off`) from the first budget rung, which is the
+ * decor itself: a machine that cannot hold it loses it whole rather than a half that still costs the layers under it.
+ */
 export const fxLevel = ({ reducedMotion, budget, frozen }: FxLevelInput): FxLevel => {
+  if (frozen || budget >= 1) return 'off'
+  return reducedMotion ? 'static' : 'full'
+}
+
+/**
+ * A moment's level (the midnight countdown, the host's five, the scripted dates). A moment is not decor: it is a few
+ * seconds the room is told about, so a wall that gave its decor up still shows its words, without the particles
+ * (`static`); only a frozen wall shows none.
+ */
+export const momentLevel = ({ reducedMotion, budget, frozen }: FxLevelInput): FxLevel => {
   if (frozen) return 'off'
-  if (reducedMotion || budget >= 2) return 'static'
-  return budget === 1 ? 'half' : 'full'
+  return reducedMotion || budget >= 1 ? 'static' : 'full'
 }
 
 /** Whether the level lets a particle move. */

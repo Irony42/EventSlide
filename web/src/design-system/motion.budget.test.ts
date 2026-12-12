@@ -569,7 +569,7 @@ describe('every wall animation says what it gives up when the machine runs out',
  * loop is the one kind of wall animation whose mistakes accumulate for eight hours, so
  * what is pinned here is what makes this one safe to leave running: it is declared only
  * under the attribute the component withholds, its duration is a token and never a
- * literal, its keyframes move nothing but a rotation, and both rungs of the ladder stop it.
+ * literal, its keyframes move nothing but a rotation, and both of the photographs' rungs (`still`, `cut`) stop it.
  */
 describe('the clothesline sways within its budget', () => {
   const css =
@@ -604,7 +604,7 @@ describe('the clothesline sways within its budget', () => {
     ])
   })
 
-  it('is stopped by both rungs of the ladder', () => {
+  it('is stopped by both of the photographs’ rungs', () => {
     const rule = /data-wall-budget='cut'] .clothesline[^{]*{([^}]*)}/.exec(css)
     expect(css).toContain("[data-wall-budget='still'] .clothesline[data-motion='swaying'] .hung")
     expect(css).toContain("[data-wall-budget='cut'] .clothesline[data-motion='swaying'] .hung")
@@ -614,7 +614,7 @@ describe('the clothesline sways within its budget', () => {
 })
 
 /**
- * The filmstrip's drift, which outlives the first rung.
+ * The filmstrip's drift, which outlives the `still` rung.
  *
  * It was switched off at `still` beside Ken Burns, and the room saw the result as a frozen
  * wall: a band standing motionless for a whole slide and then jumping one frame. The budget is
@@ -626,8 +626,8 @@ describe('the filmstrip drifts until the wall gives up its slide changes', () =>
     entries.find(([path]) => path === 'features/wall/components/WallLayouts.module.css')?.[1] ?? ''
   const drift = ".track[data-motion='drift']"
 
-  it('is not stopped by the first rung', () => {
-    // Any rule whose selector reaches the track from the first rung, however it is spelled.
+  it('is not stopped by the `still` rung', () => {
+    // Any rule whose selector reaches the track from the `still` rung, however it is spelled.
     const rules = css.replace(/\/\*[\s\S]*?\*\//g, '')
     const selectors = [...rules.matchAll(/([^{}]+)\{/g)].flatMap(([, list]) =>
       (list ?? '').split(','),

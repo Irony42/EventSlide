@@ -22,7 +22,7 @@ import { messageForCode } from '../../lib/i18n/translations'
 import { useTranslations } from '../../lib/i18n/useTranslations'
 import { AMBIANCE_LAYOUT } from './ambianceLayout'
 import { FxLayer } from '../../design-system/components/FxLayer'
-import { fxLevel, isFxAmbiance } from '../../lib/particles/particles'
+import { fxLevel, isFxAmbiance, momentLevel } from '../../lib/particles/particles'
 import { PHOTO_AREA, type FxArea } from '../../lib/particles/effects'
 import { readBurstArea } from './burstArea'
 import { hidesStaticGarland } from '../../lib/particles/loadAmbiance'
@@ -288,7 +288,21 @@ export function WallPage() {
 
   const { transitionMs, phaseMs, intervalMs: intervalOverrideMs } = useTimingOverrides()
   const urlLayout = useLayoutParam()
-  const budget = useFrameBudget()
+  // `?e2e_fx=off` (useTimingOverrides' kin): a visual baseline that is about something else than the decor (the
+  // reduced-motion shots, whose wall must advance) pins the decor off, as a frozen wall does, so it compares the
+  // composition it is about. On a real projector it takes the decor away and, like a frozen wall, the moments with it.
+  const [searchParams] = useSearchParams()
+  const decorPinnedOff = searchParams.get('e2e_fx') === 'off'
+  // The wall's effects (the festive four and the nine « wahou » ambiances) are off while the slideshow is frozen
+  // (`intervalMs` 0), so a still frame stays still (visual baselines, the frame-rate spec).
+  const fxFrozen = decorPinnedOff || (intervalOverrideMs ?? wall?.slideIntervalMs ?? 0) <= 0
+  /**
+   * The event's own look, narrowed. Read once, here, because three things want it: the
+   * surface that wears it below, the layout its ambiance suggests and the frame budget.
+   */
+  const eventTheme = readEventTheme(wall?.theme ?? null)
+  // The budget's first rung is the decor, for a wall that wears one (`budget.ts`).
+  const budget = useFrameBudget(!fxFrozen && isFxAmbiance(eventTheme?.ambiance))
 
   const items = wall?.items ?? NO_ITEMS
   // `Date.now` is read only when the phase is asked for, never while rendering a value of its own.
@@ -381,27 +395,12 @@ export function WallPage() {
    */
   const serverLayout = wall?.layout
 
-  /**
-   * The event's own look, narrowed. Read once, here, because two things want it: the
-   * surface that wears it below and the layout its ambiance suggests.
-   */
-  const eventTheme = readEventTheme(wall?.theme ?? null)
   const ambianceLayout = eventTheme === null ? null : AMBIANCE_LAYOUT[eventTheme.ambiance]
   useRootGroundHue(eventTheme?.ambiance, eventTheme?.custom)
-  // The wall's effects (the festive four and the nine « wahou » ambiances), and off while the slideshow is frozen
-  // (`intervalMs` 0), so a still frame stays still (visual baselines, the frame-rate spec).
   const fxAmbiance =
     eventTheme !== null && isFxAmbiance(eventTheme.ambiance) ? eventTheme.ambiance : null
-  // `?e2e_fx=off` (useTimingOverrides' kin): a visual baseline that is about something else than the decor (the
-  // reduced-motion shots, whose wall must advance) pins the decor off, as a frozen wall does, so it compares the
-  // composition it is about. On a real projector it takes the decor away and, like a frozen wall, the moments with it.
-  const [searchParams] = useSearchParams()
-  const decorPinnedOff = searchParams.get('e2e_fx') === 'off'
-  const fxState = fxLevel({
-    reducedMotion,
-    budget,
-    frozen: decorPinnedOff || (intervalOverrideMs ?? wall?.slideIntervalMs ?? 0) <= 0,
-  })
+  const fxState = fxLevel({ reducedMotion, budget, frozen: fxFrozen })
+  const momentState = momentLevel({ reducedMotion, budget, frozen: fxFrozen })
   const ambientMounted = wall !== null && fxAmbiance !== null && fxState !== 'off'
   // The moments. The festive two (31/12, 24/12) are the wall machine's local midnight on the server's clock, never
   // while frozen or paused. Halloween and Saint-Valentin are the same, from a script; the host's five start from the
@@ -409,7 +408,7 @@ export function WallPage() {
   // off: nothing by itself, nothing from the remote; `?moment=essai` still rehearses, it is the host's own test.
   const momentsOn = wall?.momentEnabled !== false
   const rehearse = searchParams.get('moment') === 'essai'
-  const wallRuns = wall !== null && fxState !== 'off'
+  const wallRuns = wall !== null && momentState !== 'off'
   const momentFrame = useMidnightMoment({
     kind: fxAmbiance === null ? null : momentKindOf(fxAmbiance),
     now: serverNow,
@@ -940,7 +939,7 @@ export function WallPage() {
       ) : null}
 
       {momentFrame !== null && fxAmbiance !== null ? (
-        <WallMidnightMoment frame={momentFrame} ambiance={fxAmbiance} level={fxState} />
+        <WallMidnightMoment frame={momentFrame} ambiance={fxAmbiance} level={momentState} />
       ) : null}
       {scriptMoment !== null && fxAmbiance !== null ? (
         <WallMoment
@@ -948,7 +947,7 @@ export function WallPage() {
           window={scriptMoment}
           now={serverNow}
           ambiance={fxAmbiance}
-          level={fxState}
+          level={momentState}
         />
       ) : null}
 

@@ -1,5 +1,6 @@
-import { act, screen } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useFakeAnimate } from '../../testing/fakeAnimate'
 import { fakeApi, renderWithProviders } from '../../testing/renderWithProviders'
 import { WallPage } from './WallPage'
 import {
@@ -189,14 +190,54 @@ describe('WallPage', () => {
       expect(theWall()).not.toHaveAttribute('data-wall-budget')
     })
 
-    it('holds the zoom still once two windows of frames have come in late', async () => {
+    it('takes the decor away first, and leaves the photographs their motion', async () => {
+      // The default ambiance wears a decor (`DEFAULT_EVENT_THEME`). Sixteen frames a second,
+      // sustained, which is under the cadence anything in a room reads as motion — a mini-PC
+      // that has run out, not a mini-PC that hiccuped. Two windows of it cost the decor.
+      const api = fakeApi({ wall: wallSequence(aPopulatedWall()) })
+      renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
+      await screen.findByTestId('wall-slide')
+      expect(theWall()).toHaveAttribute('data-fx-ambient', 'true')
+
+      paintFrames(182, 60)
+
+      expect(theWall()).not.toHaveAttribute('data-fx-ambient')
+      expect(theWall().querySelector('[data-fx-layer]')).toBeNull()
+      expect(theWall()).not.toHaveAttribute('data-wall-budget')
+    })
+
+    describe('a moment on a wall that gave its decor up', () => {
+      useFakeAnimate()
+
+      it('still shows its words, without the particles: a moment is not decor', async () => {
+        const noces = aPopulatedWall({
+          theme: { accentHue: 80, fonts: 'sans', frame: 'soft', ambiance: 'noces' } as never,
+        })
+        renderWithProviders(<WallPage />, {
+          api: fakeApi({ wall: wallSequence(noces) }),
+          route: `${ROUTE}?moment=essai`,
+          path: PATH,
+        })
+        await screen.findByTestId('wall-slide')
+
+        paintFrames(182, 60)
+
+        expect(theWall()).not.toHaveAttribute('data-fx-ambient')
+        await waitFor(() =>
+          expect(theWall().querySelector('[data-wall-moment]')).toHaveAttribute(
+            'data-fx-level',
+            'static',
+          ),
+        )
+      })
+    })
+
+    it('holds the zoom still once two more windows of frames have come in late', async () => {
       const api = fakeApi({ wall: wallSequence(aPopulatedWall()) })
       renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
       await screen.findByTestId('wall-slide')
 
-      // Sixteen frames a second, sustained, which is under the cadence anything in a room
-      // reads as motion — a mini-PC that has run out, not a mini-PC that hiccuped.
-      paintFrames(182, 60)
+      paintFrames(364, 60)
 
       expect(theWall()).toHaveAttribute('data-wall-budget', 'still')
     })
@@ -206,7 +247,7 @@ describe('WallPage', () => {
       renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
       await screen.findByTestId('wall-slide')
 
-      paintFrames(364, 60)
+      paintFrames(546, 60)
 
       expect(theWall()).toHaveAttribute('data-wall-budget', 'cut')
     })
@@ -220,7 +261,7 @@ describe('WallPage', () => {
       renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
       await screen.findByTestId('wall-slide')
 
-      paintFrames(364, 60)
+      paintFrames(546, 60)
 
       expect(theWall()).not.toHaveAttribute('data-wall-budget')
     })

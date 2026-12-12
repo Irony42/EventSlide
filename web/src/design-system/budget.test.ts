@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   afterVerdict,
   affords,
+  DECOR_MIN_FRAMES_PER_SECOND,
+  floorAt,
   frameRateOf,
   FRAME_WINDOW,
   frameIntervalOf,
@@ -21,11 +23,11 @@ import {
  * the tests below are what fails when somebody reorders it.
  */
 describe('the order things are given up in', () => {
-  it('is the zoom, then the fade — and nothing else is in it', () => {
+  it('is the decor, then the zoom, then the fade — and nothing else is in it', () => {
     // The whole rule as one assertion. Reordering it is a decision about what a room sees
     // when the machine driving it runs out, and it should cost a red test. The blur that used
-    // to head the ladder is retired (ADR 0012).
-    expect(SHED_ORDER).toEqual(['ken-burns', 'crossfade'])
+    // to head the ladder is retired (ADR 0012); the ambiance's decor heads it now (12/12).
+    expect(SHED_ORDER).toEqual(['decor', 'ken-burns', 'crossfade'])
   })
 
   it('affords every cost at the top of the ladder, where nothing has been given up', () => {
@@ -33,22 +35,31 @@ describe('the order things are given up in', () => {
   })
 
   it('affords none of them at the bottom, where everything has', () => {
-    for (const cost of SHED_ORDER) expect(affords(2, cost)).toBe(false)
+    for (const cost of SHED_ORDER) expect(affords(3, cost)).toBe(false)
+  })
+
+  it('gives up the decor before anything that moves the photographs', () => {
+    // The decor is the one cost on the wall that is not the photographs: on a machine without
+    // a GPU it halved the frame rate, and losing it leaves the ambiance's still look.
+    expect(affords(1, 'decor')).toBe(false)
+    expect(affords(1, 'ken-burns')).toBe(true)
+    expect(affords(1, 'crossfade')).toBe(true)
   })
 
   it('gives up the zoom before it gives up the fade', () => {
     // Ken Burns runs on every frame of every slide; the crossfade runs for one second in
     // eight. Giving up the continuous one first buys more and costs less to look at.
-    expect(affords(1, 'ken-burns')).toBe(false)
-    expect(affords(1, 'crossfade')).toBe(true)
+    expect(affords(2, 'ken-burns')).toBe(false)
+    expect(affords(2, 'crossfade')).toBe(true)
   })
 
   it('sheds one rung at a time and stops at the bottom', () => {
-    expect(afterVerdict({ level: 0, strikes: 1 }, false).level).toBe(1)
-    expect(afterVerdict({ level: 1, strikes: 1 }, false).level).toBe(2)
+    expect(afterVerdict({ level: 0, strikes: 1 }, false, true).level).toBe(1)
+    expect(afterVerdict({ level: 1, strikes: 1 }, false, true).level).toBe(2)
+    expect(afterVerdict({ level: 2, strikes: 1 }, false, true).level).toBe(3)
     // There is nothing under the last rung: what is left is the photograph, which is the
     // product. A ladder that ran off its own end would be one that could switch the wall off.
-    expect(afterVerdict({ level: 2, strikes: 1 }, false).level).toBe(2)
+    expect(afterVerdict({ level: 3, strikes: 1 }, false, true).level).toBe(3)
   })
 })
 
@@ -59,9 +70,15 @@ describe('the marker the wall renders its rungs as', () => {
     expect(wallBudgetProps(0)).toEqual({})
   })
 
+  it('spreads nothing either on a wall that gave up only its decor, whose photographs still move', () => {
+    // The decor's own layers say it is gone (`data-fx-ambient`); the stylesheets that read this
+    // marker are the ones that hold the photographs' motion, and that motion is all still there.
+    expect(wallBudgetProps(1)).toEqual({})
+  })
+
   it('marks a wall that has given up the zoom, and then the fade', () => {
-    expect(wallBudgetProps(1)).toEqual({ 'data-wall-budget': 'still' })
-    expect(wallBudgetProps(2)).toEqual({ 'data-wall-budget': 'cut' })
+    expect(wallBudgetProps(2)).toEqual({ 'data-wall-budget': 'still' })
+    expect(wallBudgetProps(3)).toEqual({ 'data-wall-budget': 'cut' })
   })
 })
 
@@ -77,17 +94,17 @@ describe('how a verdict turns into a rung', () => {
   const start: { level: BudgetLevel; strikes: number } = { level: 0, strikes: 0 }
 
   it('gives nothing up for a single bad window', () => {
-    expect(afterVerdict(start, false)).toEqual({ level: 0, strikes: 1 })
+    expect(afterVerdict(start, false, true)).toEqual({ level: 0, strikes: 1 })
   })
 
   it('gives one thing up for two in a row', () => {
-    expect(afterVerdict({ level: 0, strikes: 1 }, false)).toEqual({ level: 1, strikes: 0 })
+    expect(afterVerdict({ level: 0, strikes: 1 }, false, true)).toEqual({ level: 1, strikes: 0 })
   })
 
   it('forgets a bad window as soon as a good one follows it', () => {
     // Consecutive, not cumulative. A wall that drops one frame an hour for eight hours is a
     // wall that is working, and a counter that only went up would strip it bare by midnight.
-    expect(afterVerdict({ level: 0, strikes: 1 }, true)).toEqual({ level: 0, strikes: 0 })
+    expect(afterVerdict({ level: 0, strikes: 1 }, true, true)).toEqual({ level: 0, strikes: 0 })
   })
 
   it('never climbs back, whatever the machine does afterwards', () => {
@@ -96,22 +113,32 @@ describe('how a verdict turns into a rung', () => {
     // may well be the effect being off. An evening is short and a reload is free.
     const degraded = { level: 1 as BudgetLevel, strikes: 0 }
 
-    expect(afterVerdict(degraded, true)).toEqual(degraded)
-    expect(afterVerdict(afterVerdict(degraded, true), true)).toEqual(degraded)
+    expect(afterVerdict(degraded, true, true)).toEqual(degraded)
+    expect(afterVerdict(afterVerdict(degraded, true, true), true, true)).toEqual(degraded)
   })
 
   it('stops counting once there is nothing left to give up', () => {
     // The monitor stops sampling at the bottom of the ladder, and this is what makes that
     // safe rather than a behaviour of the hook: a strike recorded there would be a strike
     // that can never be spent.
-    expect(afterVerdict({ level: 2, strikes: 0 }, false)).toEqual({ level: 2, strikes: 0 })
+    expect(afterVerdict({ level: 3, strikes: 0 }, false, true)).toEqual({ level: 3, strikes: 0 })
+  })
+
+  it('skips the decor rung on a wall that wears no decor, so it loses its zoom as soon as before', () => {
+    // Two bad windows on a wall with nothing to shed first must not be two windows spent shedding
+    // nothing: a plain wall (no ambiance with a decor, or a frozen one) gives up its zoom on the
+    // same verdict it always did.
+    expect(afterVerdict({ level: 0, strikes: 1 }, false, false)).toEqual({ level: 2, strikes: 0 })
+    // Past the decor rung the flag decides nothing.
+    expect(afterVerdict({ level: 1, strikes: 1 }, false, false)).toEqual({ level: 2, strikes: 0 })
+    expect(afterVerdict({ level: 0, strikes: 0 }, false, false)).toEqual({ level: 0, strikes: 1 })
   })
 
   it('takes two strikes before it gives anything up', () => {
-    const once = afterVerdict({ level: 0, strikes: 0 }, false)
+    const once = afterVerdict({ level: 0, strikes: 0 }, false, true)
 
     expect(once).toEqual({ level: 0, strikes: 1 })
-    expect(afterVerdict(once, false)).toEqual({ level: 1, strikes: 0 })
+    expect(afterVerdict(once, false, true)).toEqual({ level: 1, strikes: 0 })
   })
 })
 
@@ -213,5 +240,36 @@ describe('whether a window of frames held', () => {
 
   it('is cinema’s floor and not a number somebody liked', () => {
     expect(MIN_FRAMES_PER_SECOND).toBe(24)
+  })
+})
+
+/**
+ * The decor's own floor (12/12): the decor is the first thing given up, and it is judged against a
+ * higher rate than the photographs' motion, so that a decor which brings a wall near 24 goes before
+ * the zoom has to.
+ */
+describe('the floor a wall must hold to keep its decor', () => {
+  const steady = (ms: number, count = FRAME_WINDOW): number[] =>
+    Array.from({ length: count }, () => ms)
+
+  it('is higher than the room’s floor, and only while the decor is still worn', () => {
+    expect(DECOR_MIN_FRAMES_PER_SECOND).toBe(28)
+    expect(floorAt(0, true)).toBe(DECOR_MIN_FRAMES_PER_SECOND)
+    expect(floorAt(1, true)).toBe(MIN_FRAMES_PER_SECOND)
+    expect(floorAt(0, false)).toBe(MIN_FRAMES_PER_SECOND)
+  })
+
+  it('takes the decor from a wall near the room’s floor, which would keep its zoom', () => {
+    // 26 frames a second: the zoom is safe, but one decode from the floor. The decor goes.
+    const close = steady(1_000 / 26)
+    expect(windowHolds(close)).toBe(true)
+    expect(windowHolds(close, floorAt(0, true))).toBe(false)
+  })
+
+  it('keeps the decor on a 30 Hz projector and on the slowest healthy wall measured', () => {
+    // A display doing exactly what its cable negotiated is not a machine in trouble, with or
+    // without a garland on it.
+    expect(windowHolds(steady(33.4), floorAt(0, true))).toBe(true)
+    expect(windowHolds(steady(1_000 / 35.7), floorAt(0, true))).toBe(true)
   })
 })

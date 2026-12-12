@@ -7,6 +7,7 @@ import {
   Pool,
   Scheduler,
   fxLevel,
+  momentLevel,
   gateAt,
   isFxAmbiance,
   ringSparks,
@@ -17,13 +18,29 @@ import {
 describe('fxLevel', () => {
   it.each([
     [{ reducedMotion: false, budget: 0, frozen: false }, 'full'],
-    [{ reducedMotion: false, budget: 1, frozen: false }, 'half'],
-    [{ reducedMotion: false, budget: 2, frozen: false }, 'static'],
+    [{ reducedMotion: false, budget: 1, frozen: false }, 'off'],
+    [{ reducedMotion: false, budget: 2, frozen: false }, 'off'],
+    [{ reducedMotion: true, budget: 1, frozen: false }, 'off'],
     [{ reducedMotion: true, budget: 0, frozen: false }, 'static'],
     [{ reducedMotion: false, budget: 0, frozen: true }, 'off'],
     [{ reducedMotion: true, budget: 2, frozen: true }, 'off'],
   ] as const)('%j is %s', (input, expected) => {
     expect(fxLevel(input)).toBe(expected)
+  })
+})
+
+describe('momentLevel', () => {
+  // A moment is words the room is told about, not decor: a wall that gave its decor up keeps them,
+  // still; only a frozen wall shows none.
+  it.each([
+    [{ reducedMotion: false, budget: 0, frozen: false }, 'full'],
+    [{ reducedMotion: false, budget: 1, frozen: false }, 'static'],
+    [{ reducedMotion: false, budget: 3, frozen: false }, 'static'],
+    [{ reducedMotion: true, budget: 0, frozen: false }, 'static'],
+    [{ reducedMotion: false, budget: 0, frozen: true }, 'off'],
+    [{ reducedMotion: false, budget: 1, frozen: true }, 'off'],
+  ] as const)('%j is %s', (input, expected) => {
+    expect(momentLevel(input)).toBe(expected)
   })
 })
 

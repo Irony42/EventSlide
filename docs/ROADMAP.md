@@ -302,7 +302,7 @@ a CSS filter on screen, never a re-encode: the originals stay clean. The wall we
 function, `WallMedia.module.css`) because the measurement of 11.3's budget found the shared recipe costs the spotlight, and
 only the spotlight, about 60 % of its frame rate on a software-rendered machine (46 to 19 frames a second, floor 24; one
 function: 27; every other layout unchanged; zoom off, free): see `tests/e2e/perf/film-look.spec.ts`. The wall's own ladder
-(`budget.ts`) is the net under it, since its first rung removes the zoom the filter is expensive under. **Not built:** the
+(`budget.ts`) is the net under it, since its zoom rung (the second, after the decor since 12/12) removes the zoom the filter is expensive under. **Not built:** the
 "first developing screen" on the wall (the same filter animated for 1.5 s), which the spec allowed only if the budget did,
 and which the measurement says it does not on the busiest layout; and the inset vignette, which does not paint on an
 `<img>` and would need a wrapper element around every layout's image.

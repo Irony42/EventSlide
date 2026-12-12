@@ -94,7 +94,7 @@ const STRUGGLING_MS = Math.ceil(1_000 / MIN_FRAMES_PER_SECOND) + 20
 describe('the wall watching its own frame rate', () => {
   it('starts with nothing given up, before it has measured anything', () => {
     const frames = driveFrames()
-    const { result } = renderHook(() => useFrameBudget())
+    const { result } = renderHook(() => useFrameBudget(true))
 
     // Nothing given up: the wall starts with its zoom and its fade.
     expect(result.current).toBe(0)
@@ -103,7 +103,7 @@ describe('the wall watching its own frame rate', () => {
 
   it('gives nothing up while the machine is holding its frames', () => {
     const frames = driveFrames()
-    const { result } = renderHook(() => useFrameBudget())
+    const { result } = renderHook(() => useFrameBudget(true))
 
     frames.paint(A_WINDOW * 4, SMOOTH_MS)
 
@@ -112,29 +112,83 @@ describe('the wall watching its own frame rate', () => {
 
   it('gives nothing up for one bad window, because one bad window is a decode', () => {
     const frames = driveFrames()
-    const { result } = renderHook(() => useFrameBudget())
+    const { result } = renderHook(() => useFrameBudget(true))
 
     frames.paint(A_WINDOW, STRUGGLING_MS)
 
     expect(result.current).toBe(0)
   })
 
-  it('gives up the zoom after two bad windows in a row', () => {
+  it('gives up the decor after two bad windows in a row', () => {
     // The first thing the wall has to give.
     const frames = driveFrames()
-    const { result } = renderHook(() => useFrameBudget())
+    const { result } = renderHook(() => useFrameBudget(true))
 
     frames.paint(A_WINDOW * 2, STRUGGLING_MS)
 
     expect(result.current).toBe(1)
   })
 
+  it('gives up the zoom on the same two windows when the wall wears no decor', () => {
+    const frames = driveFrames()
+    const { result } = renderHook(() => useFrameBudget(false))
+
+    frames.paint(A_WINDOW * 2, STRUGGLING_MS)
+
+    expect(result.current).toBe(2)
+  })
+
+  it('takes the decor from a wall that holds 26 frames a second, and leaves it its zoom', () => {
+    // Above the room's floor and under the decor's: the decor goes, and the zoom is judged
+    // against the room's floor from then on, which 26 holds for the rest of the evening.
+    const frames = driveFrames()
+    const { result } = renderHook(() => useFrameBudget(true))
+
+    frames.paint(A_WINDOW * 6, 1_000 / 26)
+
+    expect(result.current).toBe(1)
+  })
+
+  it('judges a wall that wears no decor against the room’s floor alone', () => {
+    // 26 frames a second costs a decor its place, and nothing else: a plain wall keeps its zoom.
+    const frames = driveFrames()
+    const { result } = renderHook(() => useFrameBudget(false))
+
+    frames.paint(A_WINDOW * 6, 1_000 / 26)
+
+    expect(result.current).toBe(0)
+  })
+
+  it('keeps the decor on a projector running cleanly at 30 Hz', () => {
+    const frames = driveFrames()
+    const { result } = renderHook(() => useFrameBudget(true))
+
+    frames.paint(A_WINDOW * 4, 33.4)
+
+    expect(result.current).toBe(0)
+  })
+
+  it('reads whether the wall wears a decor on every window, without starting over', () => {
+    // The host can change the ambiance in the evening: the strike already counted stays, and
+    // the next verdict sees the wall as it is now.
+    const frames = driveFrames()
+    const { result, rerender } = renderHook(({ decor }) => useFrameBudget(decor), {
+      initialProps: { decor: true },
+    })
+
+    frames.paint(A_WINDOW, STRUGGLING_MS)
+    rerender({ decor: false })
+    frames.paint(A_WINDOW, STRUGGLING_MS)
+
+    expect(result.current).toBe(2)
+  })
+
   it('then gives up the crossfade, and then has nothing left to give', () => {
     const frames = driveFrames()
-    const { result } = renderHook(() => useFrameBudget())
+    const { result } = renderHook(() => useFrameBudget(true))
 
-    frames.paint(A_WINDOW * 4, STRUGGLING_MS)
-    expect(result.current).toBe(2)
+    frames.paint(A_WINDOW * 6, STRUGGLING_MS)
+    expect(result.current).toBe(3)
 
     // And the loop is gone. A monitor that kept sampling for the remaining seven hours
     // would be a cost with nothing left to buy — on the machine it exists to protect.
@@ -143,7 +197,7 @@ describe('the wall watching its own frame rate', () => {
 
   it('forgets a bad window once a good one follows it', () => {
     const frames = driveFrames()
-    const { result } = renderHook(() => useFrameBudget())
+    const { result } = renderHook(() => useFrameBudget(true))
 
     frames.paint(A_WINDOW, STRUGGLING_MS)
     frames.paint(A_WINDOW, SMOOTH_MS)
@@ -161,7 +215,7 @@ describe('the wall watching its own frame rate', () => {
     // with it, which meant a wall that stalled often enough never finished a window and so
     // never degraded at all.
     const frames = driveFrames()
-    const { result } = renderHook(() => useFrameBudget())
+    const { result } = renderHook(() => useFrameBudget(true))
 
     for (let round = 0; round < 6; round += 1) {
       frames.paint(A_WINDOW - 1, SMOOTH_MS)
@@ -176,7 +230,7 @@ describe('the wall watching its own frame rate', () => {
     // machine freezing for a second and a half every few frames, which is exactly the wall
     // this whole item exists for, and it must not be invisible.
     const frames = driveFrames()
-    const { result } = renderHook(() => useFrameBudget())
+    const { result } = renderHook(() => useFrameBudget(true))
 
     for (let window = 0; window < 4; window += 1) {
       for (let frame = 0; frame < A_WINDOW; frame += 1) {
@@ -193,7 +247,7 @@ describe('the wall watching its own frame rate', () => {
     // take something away from a wall that was not spending it.
     asksForNoMotion()
     const frames = driveFrames()
-    const { result } = renderHook(() => useFrameBudget())
+    const { result } = renderHook(() => useFrameBudget(true))
 
     expect(frames.pending()).toBe(0)
     expect(result.current).toBe(0)
@@ -201,7 +255,7 @@ describe('the wall watching its own frame rate', () => {
 
   it('stops sampling when the wall goes away', () => {
     const frames = driveFrames()
-    const { unmount } = renderHook(() => useFrameBudget())
+    const { unmount } = renderHook(() => useFrameBudget(true))
 
     frames.paint(10, SMOOTH_MS)
     expect(frames.pending()).toBe(1)
@@ -218,7 +272,7 @@ describe('the wall watching its own frame rate', () => {
     let renders = 0
     renderHook(() => {
       renders += 1
-      return useFrameBudget()
+      return useFrameBudget(true)
     })
 
     const mounted = renders
