@@ -394,7 +394,7 @@ export function WallPage() {
     eventTheme !== null && isFxAmbiance(eventTheme.ambiance) ? eventTheme.ambiance : null
   // `?e2e_fx=off` (useTimingOverrides' kin): a visual baseline that is about something else than the decor (the
   // reduced-motion shots, whose wall must advance) pins the decor off, as a frozen wall does, so it compares the
-  // composition it is about. Harmless on a real projector: it only takes the decor away.
+  // composition it is about. On a real projector it takes the decor away and, like a frozen wall, the moments with it.
   const [searchParams] = useSearchParams()
   const decorPinnedOff = searchParams.get('e2e_fx') === 'off'
   const fxState = fxLevel({

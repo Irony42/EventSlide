@@ -24,20 +24,20 @@ const backgroundOf = (page: Page, selector: string, pseudo: string | null): Prom
     .evaluate((element, which) => getComputedStyle(element, which).backgroundImage, pseudo)
 
 /**
- * The ground painted behind an element: its own background, or the first ancestor's that paints one.
- * The empty wall paints the ground itself on a still wall; while the ambiance's animated decor is
- * mounted it is transparent and the wall's root paints the same ground under the decor.
+ * The ground painted behind an element: its own background, or else the wall root's. The empty wall
+ * paints the ground itself on a still wall; while the ambiance's animated decor is mounted it is
+ * transparent and the wall's root (`[data-fx-ambient]`) paints the same ground under the decor. Only
+ * those two are read, so a wrapper that paints a gradient of its own cannot answer in their place.
  */
 const groundBehind = (page: Page, selector: string): Promise<string> =>
   page
     .locator(selector)
     .first()
     .evaluate((element) => {
-      for (let node: Element | null = element; node !== null; node = node.parentElement) {
-        const image = getComputedStyle(node).backgroundImage
-        if (image !== 'none') return image
-      }
-      return 'none'
+      const own = getComputedStyle(element).backgroundImage
+      if (own !== 'none') return own
+      const root = element.closest('[data-fx-ambient]')
+      return root === null ? 'none' : getComputedStyle(root).backgroundImage
     })
 
 const chooseAmbiance = async (host: Page, slug: string, ambiance: string): Promise<void> => {
