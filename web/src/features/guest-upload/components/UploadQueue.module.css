@@ -171,6 +171,17 @@
   }
 }
 
+/**
+ * A row's state may wrap. "Will go as soon as the network is back" (and its German, Dutch and Spanish)
+ * is wider than the room beside the thumbnail on a 360 px phone: on one line the words ran past the
+ * pill's border and under the cross. Here, as in `MyPhotos`, the room is the row's. Two classes, so the rule
+ * wins over the badge's own whatever order the stylesheets land in.
+ */
+.detail > .status {
+  white-space: normal;
+  text-wrap: balance;
+}
+
 .controls {
   display: flex;
   align-items: center;

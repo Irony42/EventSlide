@@ -9,7 +9,8 @@
   font-weight: 600;
   line-height: var(--leading-snug);
   white-space: nowrap;
-  /* Never wider than the box it sits in: a status beside a narrow row wraps instead. */
+  /* Never wider than the box it sits in. It stays on one line, so a place where a long status meets a
+     narrow row lets it wrap (`white-space: normal`, as the upload queue and `MyPhotos` do). */
   max-inline-size: 100%;
   /* Counts sit in badges next to labels; without this the digits reflow as a pending
      count ticks up over SSE. */

@@ -225,7 +225,9 @@ export function UploadQueue({
                 />
 
                 <div className={styles['detail']}>
-                  <Badge tone={TONES[item.state]}>{labels[item.state]}</Badge>
+                  <Badge tone={TONES[item.state]} className={styles['status']}>
+                    {labels[item.state]}
+                  </Badge>
                   {item.state === 'uploading' ? (
                     <Progress value={item.progress} label={t.upload.itemProgress(position)} />
                   ) : null}
