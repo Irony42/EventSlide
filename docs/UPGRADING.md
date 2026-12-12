@@ -1432,3 +1432,35 @@ change: `MAX_CONCURRENT_CLIP_UPLOAD_REQUESTS`, `MAX_CONCURRENT_CLIP_UPLOAD_REQUE
   photographs a minute (the processor is the limit): they turn refusals into waiting, about 10 s per photograph with
   ten at once on that box. The queue's bound and the disk the staged files may take grow with the slots (24 requests
   waiting at 12 slots).
+
+## Upgrading to 3.25
+
+3.25.0 is a minor release: it breaks nothing the policy above promises to keep, so there is no `BREAKING` section. It
+applies **one migration**, 050 (`wall_moment`: three nullable columns on `event_wall_remote`, where the host's moment
+is kept), and adds no setting. Take the steps of [Upgrading with Docker](#upgrading-with-docker), or
+[without](#without-docker), with `vX.Y.Z` as `v3.25.0`; the image is `ghcr.io/irony42/eventslide:3.25.0`.
+
+### The QR alone in the full-screen layout, by default
+
+- A new wall setting, "In full screen, the QR alone without the text", is **on for every event, existing ones
+  included**: an event stored before it reads on, and only a host who unticks it turns it off. In the "Full screen"
+  layout, the one an event uses until it picks another, the corner card then shows its QR and nothing beside it. The other layouts and the empty wall keep their words.
+- **Nothing to set.** Tell the hosts who project the "Full screen" layout: the box is in the wall settings and in the
+  QR part of the wall's panel.
+
+### Special moments are on by default
+
+- "Special moment" (under the ambiances, in "Appearance") is on for every event. A wall in "Midnight" or "Champagne"
+  counts down at midnight on 31 December, "Christmas Eve" and "Snowflakes" greet Christmas at midnight on 24
+  December, "Spellbound" strikes midnight on 31 October and "Love letter" plays at midnight on 14 February, by the
+  clock of the machine that shows the wall, while its slideshow runs (not while it is paused from the remote). Five other ambiances add a button to the screen remote.
+- **Nothing to set.** An event whose host does not want it unticks "Special moment"; the remote then offers no moment.
+
+### An animated decor on walls and phones
+
+- Every ambiance but "Custom" now draws a moving decor behind the wall's photographs and, lighter, on the guests' join
+  and upload pages. When the projecting machine cannot keep up, the wall gives the moving decor up first and keeps the
+  ambiance's still ornaments; a machine set to reduce motion keeps a still decor. "Christmas Eve" keeps one garland
+  instead of two, and "Wedding" has a fine double frame instead of its corner ornaments.
+  Guests download each ambiance's decor only when their event uses it.
+- **Nothing to set.** There is no switch to turn the decor off: a weak projecting machine sheds it by itself.

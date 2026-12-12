@@ -20,6 +20,98 @@ In an entry:
   you set it, a new warning at boot, a default that is opt-in for now.
 - `### Deprecated` lists what a later major will remove.
 
+## [3.25.0] - 2026-12-12
+
+Everything merged to `main` after the tag `v3.24.0`: pull requests #748, #752, #754, #755, #756, #757, #758, #759, #760,
+#761, #762, #763, #764 and #765. This is a minor release about ambiances: two new ones for Valentine's Day and
+Halloween, a moving decor for all thirteen drawn looks on the wall and on the guests' phones, special moments on the
+wall (a countdown at New Year, a host's button for a toast), seasonal ambiances offered first, and the QR alone in the
+corner of the full-screen layout. One migration, 050 (`wall_moment`, where the host's moment is kept), applied at
+start-up; nothing to set.
+
+### Hosts and moderators
+
+- **Two new ambiances, "Love letter" and "Spellbound"** (#752). "Love letter" is for Valentine's Day: a burgundy night,
+  warm lights, a sealed envelope and rose petals. "Spellbound" is for Halloween: an indigo night, a pale moon, bats and
+  lit jack-o'-lanterns in the mist, nothing gory, fine for a children's party. Both are dark, with original painted
+  grounds, faces the image already ships, and their names and sentences in all seven languages. "Appearance" now offers
+  fourteen choices: the EventSlide look, twelve ambiances and "Custom".
+- **The ambiances of the season come first** (#754, #755). "Appearance" and the wall's panel group the ambiances: "In
+  season" first, then "All year round", "Custom", and a folded "Out of season (n)" group with the ambiances that belong
+  to another time of year ("For a party at another time of year."). The season is read on the event's date, or today
+  when it has none, so a Halloween party prepared in August sees "Spellbound" in season. The ambiance an event wears is
+  never folded away. "Champagne" is put first around New Year and stays among the year-round ones the rest of the year.
+- **An ambiance for the season at creation** (#755). The new event form offers, under the templates, an optional row
+  "An ambiance for the season?" with the ambiances in season on the typed date, and "Keep the usual ambiance" first. It
+  replaces the template's ambiance and nothing else. The row is not shown when no ambiance is in season.
+- **"Special moment"** (#756, #757). For an ambiance that has one, "Appearance" and the wall's panel show a "Special
+  moment" switch under the ambiances, on by default, with a sentence that says what happens and when, and a "See a
+  trial" link that opens the wall in a new tab and plays it once. Six ambiances have a moment on a date, at midnight by
+  the clock of the machine that shows the wall: on 31 December "Midnight" and "Champagne" count down to "Happy New Year"
+  and the year; on 24 December "Christmas Eve" and "Snowflakes" show the clock, then "Merry Christmas"; "Spellbound"
+  strikes midnight on 31 October and "Love letter" opens an envelope on 14 February. Five have a moment the host starts
+  from the screen remote, which shows a "Start “…”" button while the switch is on: "Round on the house" (Guinguette),
+  "Cheers!" (Riviera), "To the happy couple" (Wedding), "Curtain up" (Cabaret) and "Stoke the fire" (Bivouac). A
+  moment fills the whole screen for 11 to 30 seconds (30 for New Year). The host's moments play on every screen of the
+  event together, even on a paused wall; the date ones play only while the slideshow runs.
+- **The QR alone in full screen** (#763). A new wall setting, "In full screen, the QR alone without the text", on by
+  default: in the "Full screen" layout, the one an event uses until it picks another, the corner card shows its QR and
+  nothing beside it. The other layouts and the empty wall keep the code and the address beside the QR, which is the way
+  in for a phone that cannot read one. The box is in the wall settings and in the QR part of the wall's panel.
+- **The photo book's style cards keep long words inside** (#765). In German and Dutch a style's hint ran past its card
+  on the book page; the words now break with a hyphen.
+
+### The room
+
+- **Every drawn look has a decor that moves** (#756, #757). Behind the photographs, a scene per ambiance: stars and
+  distant fireworks for "Midnight", bubbles and glints for "Champagne", string lights for "Christmas Eve", snow in three
+  depths for "Snowflakes", and a scene of its own for each of the others, the EventSlide look included. When a
+  photograph arrives, a short flourish plays on it, at most one every four seconds, and never on a caption, the join
+  card, the QR or a mission. In "Midnight", "Champagne" and "Christmas Eve" a gold shine crosses the event's name on the
+  welcome and end screens. "Christmas Eve" keeps only its lit garland (the second one is gone), and "Wedding" trades
+  its corner ornaments for a fine double frame.
+- **The decor gives way first** (#756, #757, #760). When the projecting machine cannot keep up, the moving decor is the
+  first thing the wall gives up, and the ambiance's still ornaments stay. A machine set to reduce motion keeps a still
+  decor and no flourish. A wall whose slides do not advance on their own (interval 0) draws none; a pause from the remote
+  does not stop it. A tab in the background pauses it. The festive ambiances' join card is now solid, and the arriving
+  slide covers the leaving one while they cross, so the ground no longer shows through.
+
+### Guests
+
+- **The phone pages wear their ambiance's decor** (#756, #757). The join and upload pages draw a lighter version of the
+  wall's decor, only in the margins and never on text, fields or buttons, and a small flourish when a photograph is
+  sent. The decor is downloaded on demand, one piece per ambiance, so a guest downloads no more than before overall.
+- **The queued photograph's status fits its pill** (#762). Sent with the network cut, a photograph showed "Will go as
+  soon as the network is back", and on a narrow phone the words ran past the pill and under the remove cross, in all
+  seven languages. The status now wraps inside it.
+
+### Under the hood
+
+- The unused half level of the decor is removed, and a moment that is already playing restarts only when its tab comes
+  back, not when the machine's load changes (#760).
+- The README's nine screenshots are retaken with the current design, its text counts the new ambiances and the two new
+  languages, and `scripts/showcase.mts --readme` reproduces how they were taken (#761, #764).
+- New end-to-end specs hold the queued status and the book's style cards inside their boxes in every language (#762,
+  #765).
+
+### Dependencies and security
+
+- Playwright 1.65.2 (and its CI image), Prettier 3.10.2 and other development tools (#758); nodemailer 10.6.4 and vite
+  8.4.1 (#759); actions/setup-node 7.2.0 (#748).
+
+### Behaviour changes to check before upgrading
+
+- One migration, 050 (`wall_moment`), applied at start-up: three empty columns that keep the host's moment. Nothing has
+  to be set in `.env`.
+- Events shown in the "Full screen" layout, which includes every event that never chose a layout, lose the text beside
+  the corner QR at the upgrade: "In full screen, the QR alone without the text" is on unless the host unticks it.
+- "Special moment" is on for every event, existing ones included. A wall in "Midnight" or "Champagne" whose slideshow
+  is running at midnight on 31 December shows the countdown on its own; untick "Special moment" to keep it off.
+- Walls and guest phones draw a moving decor in every ambiance but "Custom", the default EventSlide look included.
+  "Christmas Eve" loses its second garland and "Wedding" its corner ornaments (a double frame instead).
+- `POST /api/events` takes an optional `ambiance`; `PUT` and `DELETE` `…/wall-remote/moment` start and end the host's
+  moment; the wall response carries the moment and `joinCard.qrOnly` (see `docs/API.md`).
+
 ## [3.24.0] - 2026-12-11
 
 Everything merged to `main` after the tag `v3.23.0`: pull requests #743, #744, #745 and #746. This is a minor release
