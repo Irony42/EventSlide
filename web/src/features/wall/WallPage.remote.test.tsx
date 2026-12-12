@@ -45,6 +45,7 @@ describe('WallPage', () => {
       paused: false,
       featured: null,
       qrHiddenUntil: null,
+      moment: null,
       ...overrides,
     })
 

@@ -1,10 +1,12 @@
 import { announcementWindowPhaseAt } from '../../features/wall/announcementPhase'
 import { wallRemoteAt } from '../../features/wall/wallRemote'
+import { isHostMoment, isWallMomentKind, MOMENTS, type HostMomentKind } from '../../lib/wallMoments'
 import type {
   AnnouncementDto,
   AnnouncementKind,
   HostChallengeResponse,
   WallRemoteDto,
+  WallRemoteResponseDto,
 } from '../../lib/api/dto'
 
 /**
@@ -83,6 +85,44 @@ export const qrBlockOf = (input: {
     return { kind: 'hidden' }
   }
   return { kind: 'shown' }
+}
+
+/**
+ * The moment block of the remote: the button of the ambiance's host moment, or nothing.
+ *
+ * `null` (no block at all) when the server offers none: the setting is off, or the ambiance has no
+ * moment for the host to launch. While it plays the button stays and is disabled, with the time left
+ * as its short reason (the server answers a second launch with no restart, so a touch would do nothing).
+ */
+export interface MomentBlock {
+  readonly kind: HostMomentKind
+  readonly lengthSeconds: number
+  /** The server instant it ends at while it plays, else `null`. */
+  readonly playingUntilMs: number | null
+}
+
+export const momentBlockOf = (
+  remote: Pick<WallRemoteResponseDto, 'momentOffer' | 'moment'> | null,
+  nowMs: number,
+): MomentBlock | null => {
+  const offer = remote?.momentOffer ?? null
+  if (
+    remote === null ||
+    offer === null ||
+    !isWallMomentKind(offer.kind) ||
+    !isHostMoment(offer.kind)
+  )
+    return null
+  const until =
+    remote.moment !== null && remote.moment.kind === offer.kind
+      ? Date.parse(remote.moment.until)
+      : Number.NaN
+  const playing = !Number.isNaN(until) && nowMs < until
+  return {
+    kind: offer.kind,
+    lengthSeconds: offer.lengthSeconds > 0 ? offer.lengthSeconds : MOMENTS[offer.kind].shownSeconds,
+    playingUntilMs: playing ? until : null,
+  }
 }
 
 export interface RunningAnnouncement {

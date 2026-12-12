@@ -75,6 +75,7 @@ export function WallChallenge({ challenge, offsetMs, onElapsed, onLeave }: WallC
         urgent && styles['urgent'],
       )}
       data-wall-challenge={over ? 'ended' : 'running'}
+      data-wall-keep-clear=""
     >
       {/* Said once at each end, never every second: the digits below are `aria-hidden`. */}
       <div role="status">

@@ -84,8 +84,10 @@
 /*
   The guest's send action (« liseré au sceau »). No slab of colour: a gradient edge in the
   event's colour, a seal at the start (the carton's seal, the ring of the picker's tiles filled
-  in), the label in the colour, a glow under it. The fill is a tint and not a surface, so the
-  button sits on whatever card holds it.
+  in), the label in the colour, a glow under it. The fill is a tint of the colour over the raised
+  surface, the cards' own, and opaque: on the arrival it sits on the ambiance's ground itself, and
+  a see-through fill showed the photograph behind the label (Riviera's parasols, the Noces' roses,
+  art review 12/12).
 
   The edge is a pseudo-element masked to its border, rather than a border-image, because
   border-image ignores border-radius and the ambiances choose the corner (`--button-radius`).
@@ -100,7 +102,7 @@
   grid-template-columns: var(--space-6) minmax(0, 1fr);
   gap: var(--space-2);
   padding-inline: var(--space-2);
-  background: color-mix(in oklch, var(--accent) 6%, transparent);
+  background: color-mix(in oklch, var(--accent) 6%, var(--surface-raised));
   /* Mostly the ink, tinted: on a light ground with a light accent, more of the accent would sink below 4.5:1. */
   color: color-mix(in oklch, var(--accent) 40%, var(--text-primary));
   box-shadow: 0 var(--space-4) var(--space-6) calc(var(--space-4) * -1)
@@ -142,7 +144,7 @@
 }
 
 .seal:hover:not(:disabled) {
-  background: color-mix(in oklch, var(--accent) 12%, transparent);
+  background: color-mix(in oklch, var(--accent) 12%, var(--surface-raised));
 }
 
 .sealDisc {
@@ -195,7 +197,7 @@
 /* Nothing to send yet: waiting, not broken. A neutral edge and a dotted seal. A button that is
    disabled because it is working is `aria-busy`, and is drawn as working. */
 .seal:disabled:not([aria-busy='true']) {
-  background: transparent;
+  background: var(--surface-raised);
   color: var(--text-secondary);
   box-shadow: none;
 }

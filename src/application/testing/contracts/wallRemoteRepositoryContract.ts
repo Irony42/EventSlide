@@ -35,6 +35,7 @@ const full: WallRemoteState = {
   pausedAtMs: NOW - 5000,
   featured: { photoId: P1, untilMs: NOW + 30_000 },
   qrHiddenUntilMs: NOW + 600_000,
+  moment: null,
 }
 
 export const wallRemoteRepositoryContract = (
@@ -58,6 +59,20 @@ export const wallRemoteRepositoryContract = (
     it('reads back exactly what was saved, to the millisecond', async () => {
       await repo.save(WEDDING, full, AT)
       expect(await repo.find(WEDDING)).toEqual(full)
+    })
+
+    it('reads back a host moment, to the millisecond, and clears it at the next save', async () => {
+      const playing = {
+        ...full,
+        moment: { kind: 'maries' as const, startedAtMs: NOW, untilMs: NOW + 18_000 },
+      }
+      await repo.save(WEDDING, playing, AT)
+      expect(await repo.find(WEDDING)).toEqual(playing)
+      const next = { kind: 'feu' as const, startedAtMs: NOW + 99_000, untilMs: NOW + 113_000 }
+      await repo.save(WEDDING, { ...playing, moment: next }, AT)
+      expect((await repo.find(WEDDING)).moment).toEqual(next)
+      await repo.save(WEDDING, { ...playing, moment: null }, AT)
+      expect((await repo.find(WEDDING)).moment).toBeNull()
     })
 
     it('replaces the whole state at each save', async () => {

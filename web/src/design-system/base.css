@@ -185,7 +185,18 @@ html::before {
   pointer-events: none;
   background:
     var(--ambiance-grade),
-    var(--ambiance-ground) center / cover no-repeat;
+    var(--ambiance-ground) var(--ambiance-ground-position) / cover no-repeat;
+}
+
+/* On a phone the text column is the whole width of the screen: an ambiance can coat the band it holds
+   (`--ambiance-phone-veil`, nothing by default), under the grade and over the photograph. */
+@media (max-width: 47.99rem) {
+  html::before {
+    background:
+      var(--ambiance-grade),
+      var(--ambiance-phone-veil),
+      var(--ambiance-ground) var(--ambiance-ground-position) / cover no-repeat;
+  }
 }
 
 /**
@@ -382,6 +393,15 @@ body:has([data-event-ambiance='champs']:not([data-template-preview])):not(
   background:
     var(--grain),
     repeating-linear-gradient(90deg, var(--decor-cloth) 0 2px, var(--decor-weave) 2px 4px);
+}
+
+/* On a guest's phone the decor draws its own foot: two rows of wheat on the dark earth of the meadow. The pale
+   linen under them read as a cream band cut across the bottom of the screen (art review 12/12), so while
+   that decor is mounted the page ends on the ground instead; with no decor the linen is back. */
+body:has([data-event-ambiance='champs']:not([data-template-preview])):has(
+    [data-fx-surface='phone'][data-fx-layer='ambient'][data-fx-ambiance='champs']
+  ):not(:has([data-wall-layout], [data-ornament-free]))::after {
+  content: none;
 }
 
 body:has([data-event-ambiance='champs']:not([data-template-preview])):not(

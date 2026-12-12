@@ -10,7 +10,7 @@ import {
 
 const NOW = Date.parse('2026-06-20T21:00:00.000Z')
 const iso = (offsetSeconds: number): string => new Date(NOW + offsetSeconds * 1000).toISOString()
-const NOTHING = { paused: false, featured: null, qrHiddenUntil: null }
+const NOTHING = { paused: false, featured: null, qrHiddenUntil: null, moment: null }
 
 describe('the remote’s status banner', () => {
   it('says the wall is playing when nothing is set', () => {
@@ -58,6 +58,7 @@ describe('the remote’s status banner', () => {
         pausedAt: iso(-10),
         featured: { photoId: 'a', until: iso(30) },
         qrHiddenUntil: iso(60),
+        moment: null,
       },
       NOW,
     )

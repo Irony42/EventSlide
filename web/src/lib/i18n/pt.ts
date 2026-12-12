@@ -740,6 +740,46 @@ export const pt: UiText = {
     momentNewYearSay: (year: number) => `Meia-noite: feliz ano novo ${year}.`,
 
     momentChristmasSay: 'Meia-noite: feliz Natal.',
+    /* The other moments (Halloween, Saint-Valentin and the host's five): the words on the wall and the line a screen reader gets. */
+    moments: {
+      /** The host's moments by name: the remote's button and the settings' sentence say them as written here. */
+      names: {
+        tournee: 'Rodada geral',
+        sante: 'Saúde!',
+        maries: 'Vivam os noivos',
+        rideau: 'Abre a cortina',
+        feu: 'O fogo se aviva',
+      },
+      title: {
+        halloween: 'Feliz Halloween',
+        valentine: 'Feliz Dia de São Valentim',
+        tournee: 'Rodada geral',
+        sante: 'Saúde!',
+        maries: 'Vivam os noivos!',
+        rideau: 'Senhoras e senhores',
+        feu: 'Sob as estrelas',
+      },
+      sub: {
+        halloween: 'Deu meia-noite · doces ou travessuras!',
+        valentine: 'Para vocês dois',
+        tournee: 'O baile está aberto, vamos brindar sob as lanternas',
+        sante: 'O sol se põe sobre a baía',
+        maries: 'À felicidade deles',
+        rideau: 'O espetáculo vai começar',
+        feu: 'O fogo se aviva · boa noite a todos',
+      },
+      /** The small line above the clock (the date) and above the letter. */
+      caption: { halloween: '31 de outubro', valentine: 'Para vocês dois' },
+      say: {
+        halloween: 'Meia-noite: feliz Halloween!',
+        valentine: 'Meia-noite: feliz Dia de São Valentim!',
+        tournee: 'Rodada geral!',
+        sante: 'Saúde!',
+        maries: 'Vivam os noivos!',
+        rideau: 'Abre a cortina: senhoras e senhores, o espetáculo vai começar.',
+        feu: 'O fogo se aviva.',
+      },
+    },
     announcementIn: (time: string) => `em ${time}`,
     announcementImminent: (time: string) => `daqui a pouco · ${time}`,
     announcementMinutesLeft: (minutes: number) => `faltam ${minutes} min`,
@@ -1116,6 +1156,34 @@ export const pt: UiText = {
       ambianceTitle: 'Ambiente',
       ambianceHelp:
         'O cenário da festa: foto de fundo, fonte do nome, cores. Clique: a prévia muda na hora.',
+      /**
+       * « Moment spécial » (right under the ambiances, only for an ambiance that has one): one switch and one
+       * sentence that says what happens, when and for how long. `seconds` is the greeting's length.
+       */
+      moment: {
+        title: 'Momento especial',
+        tryLink: 'Ver uma prévia',
+        sentences: {
+          newYear: (seconds: number) =>
+            `À meia-noite de 31 de dezembro, uma contagem regressiva e depois “Feliz Ano Novo” ocupam todo o telão por ${seconds} segundos.`,
+          christmas: (seconds: number) =>
+            `À meia-noite de 24 de dezembro, alguns segundos de relógio e depois “Feliz Natal” ocupam todo o telão por ${seconds} segundos.`,
+          halloween: (seconds: number) =>
+            `À meia-noite de 31 de outubro, o relógio bate e “Feliz Halloween” ocupa todo o telão por ${seconds} segundos, com morcegos.`,
+          valentine: (seconds: number) =>
+            `À meia-noite de 14 de fevereiro, um envelope se abre sobre “Feliz Dia de São Valentim” por ${seconds} segundos.`,
+          tournee: (seconds: number) =>
+            `Um botão “Rodada geral” no controle remoto do telão lança bandeirinhas, confete e a mensagem por ${seconds} segundos.`,
+          sante: (seconds: number) =>
+            `Um botão “Saúde!” no controle remoto do telão lança o pôr do sol sobre o mar e a mensagem por ${seconds} segundos.`,
+          maries: (seconds: number) =>
+            `Um botão “Vivam os noivos” no controle remoto do telão lança uma chuva de pétalas e a mensagem por ${seconds} segundos.`,
+          rideau: (seconds: number) =>
+            `Um botão “Abre a cortina” no controle remoto do telão fecha a cortina e depois a abre sobre uma chuva de ouro, por ${seconds} segundos.`,
+          feu: (seconds: number) =>
+            `Um botão “O fogo se aviva” no controle remoto do telão aviva as brasas, faz passar estrelas cadentes e mostra a mensagem por ${seconds} segundos.`,
+        },
+      },
       sentences: {
         eventslide: 'Roxo profundo e luz suave, o visual da casa.',
         guinguette: 'Madeira, creme e fios de lâmpadas: uma festa no jardim.',
@@ -2404,6 +2472,8 @@ export const pt: UiText = {
     'wallRemote.eventNotOpen': 'O controle remoto funciona durante o evento.',
     'wallRemote.notOnWall': 'Esta foto não está visível no telão, não dá para destacá-la.',
     'wallRemote.durationInvalid': 'Esta duração não é válida.',
+    'wallRemote.momentDisabled': 'O momento especial está desativado: ajuste-o em Aparência.',
+    'wallRemote.noMoment': 'Esta ambientação não tem momento para iniciar.',
     'announcement.notShowing': 'Este aviso não está mais no telão.',
     'gallery.notAvailable': 'Este link não está mais disponível.',
     'gallery.passwordRequired': 'Este álbum é protegido por senha.',
@@ -4750,6 +4820,14 @@ export const pt: UiText = {
     putOnScreen: 'Colocar no telão',
     cancel: 'Cancelar',
     clearFeatured: 'Tirar do destaque',
+    /** The host's moment (Guinguette, Riviera, Noces, Cabaret, Bivouac): a button only while the setting is on. */
+    moment: {
+      title: 'Momento especial',
+      /** `name` is the moment's own name (`wall.moments.names`). */
+      launch: (name: string) => `Iniciar “${name}”`,
+      hint: (seconds: number) => `Dura cerca de ${seconds} segundos, em todos os telões.`,
+      playing: (left: string) => `Já em andamento · mais ${left}`,
+    },
     qrTitle: 'Cartão QR',
     hideQr: 'Ocultar o cartão QR',
     showQr: 'Mostrar o cartão QR',

@@ -45,10 +45,13 @@
   padding: var(--space-4);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
+  /* The guest's phone ground as base.css draws it below 48rem (always, here: the preview is a phone):
+     the ambiance's window on its photograph and its veil over the text column. */
   background:
     var(--venue-scrim-layer, linear-gradient(transparent, transparent)),
     var(--ambiance-grade),
-    var(--ambiance-ground) center / cover no-repeat,
+    var(--ambiance-phone-veil),
+    var(--ambiance-ground) var(--ambiance-ground-position) / cover no-repeat,
     var(--surface-base);
   color: var(--text-primary);
   font-family: var(--font-sans);

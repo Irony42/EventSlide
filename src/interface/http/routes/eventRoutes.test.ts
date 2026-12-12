@@ -472,6 +472,8 @@ const buildWorld = ({
         resumeWall: absent('resumeWall'),
         featurePhoto: absent('featurePhoto'),
         unfeaturePhoto: absent('unfeaturePhoto'),
+        launchHostMoment: absent('launchHostMoment'),
+        endHostMoment: absent('endHostMoment'),
         hideQr: absent('hideQr'),
         showQr: absent('showQr'),
         deleteAnnouncement: absent('deleteAnnouncement'),
@@ -1947,6 +1949,7 @@ describe('the host event routes', () => {
         soundEnabled: false,
         soundTone: 'chime',
         soundVolume: 50,
+        momentEnabled: true,
       })
     })
 
@@ -2049,6 +2052,22 @@ describe('the host event routes', () => {
       expect(refused.status).toBe(403)
     })
 
+    it('switches the moment off and on, keeps it across other wall patches, refuses a non-boolean and a moderator', async () => {
+      const agent = await signedIn(world, 'owner')
+      const patch = (wall: unknown) => agent.patch(`/api/events/${SLUG}/settings`).send({ wall })
+
+      expect((await patch({ tilt: false })).body.settings.wall.momentEnabled).toBe(true)
+      expect((await patch({ momentEnabled: false })).body.settings.wall.momentEnabled).toBe(false)
+      expect((await patch({ tilt: true })).body.settings.wall.momentEnabled).toBe(false)
+      expect((await patch({ momentEnabled: true })).body.settings.wall.momentEnabled).toBe(true)
+      expect((await patch({ momentEnabled: 'no' })).status).toBe(400)
+      const moderator = await signedIn(world, 'moderator')
+      const refused = await moderator
+        .patch(`/api/events/${SLUG}/settings`)
+        .send({ wall: { momentEnabled: false } })
+      expect(refused.status).toBe(403)
+    })
+
     it('clears retention when the host sends null', async () => {
       const agent = await signedIn(world, 'owner')
 
@@ -2128,6 +2147,7 @@ describe('the host event routes', () => {
           soundEnabled: false,
           soundTone: 'chime',
           soundVolume: 50,
+          momentEnabled: true,
         },
       })
     })

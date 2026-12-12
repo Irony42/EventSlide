@@ -16,9 +16,9 @@ describe('wallChanges', () => {
   const loaded = eventSettings().wall
   const keys = Object.keys(loaded) as (keyof Wall)[]
 
-  it('compares at least the sixteen settings of the wall group', () => {
+  it('compares at least the seventeen settings of the wall group', () => {
     // A fixture that lost keys would turn the table below into a smaller promise.
-    expect(keys).toHaveLength(16)
+    expect(keys).toHaveLength(17)
   })
 
   it.each(keys)('sends exactly %s when it is the only setting that moved (WEB-HOST-07)', (key) => {

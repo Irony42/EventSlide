@@ -24,12 +24,14 @@ import type { HttpUseCases, RouteDeps } from '../useCases'
  * DELETE /events/:slug/wall-remote/featured   take it off
  * PUT    /events/:slug/wall-remote/qr         hide the QR card for ten minutes (idempotent)
  * DELETE /events/:slug/wall-remote/qr         show it again
+ * PUT    /events/:slug/wall-remote/moment     launch the ambiance's moment (no body; idempotent while it plays)
+ * DELETE /events/:slug/wall-remote/moment     cut it short
  * ```
  *
  * **A moderator's, not the owner's**, like the announcements: the person at the evening with a phone is
  * usually the moderator. A guest's token never reaches these routes (`requireRole` reads a session).
  * Every one answers the state as the remote is shown it, and refuses an event that is not `live`
- * (`409 wallRemote.eventNotOpen`). The six writes are behind an account-keyed limiter (a constant: the
+ * (`409 wallRemote.eventNotOpen`). The writes are behind an account-keyed limiter (a constant: the
  * feature adds no environment variable) and, like every host write, the CSRF gate.
  */
 
@@ -43,6 +45,8 @@ export interface WallRemoteRouteDeps extends Omit<RouteDeps, 'usecases'> {
     | 'unfeaturePhoto'
     | 'hideQr'
     | 'showQr'
+    | 'launchHostMoment'
+    | 'endHostMoment'
   >
 }
 
@@ -69,7 +73,16 @@ export const wallRemoteRoutes = ({ deps, usecases }: WallRemoteRouteDeps): Route
   )
 
   /** One route per verb and order, all the same shape: authorize, run the command, answer the state. */
-  const order = (command: 'pauseWall' | 'resumeWall' | 'unfeaturePhoto' | 'hideQr' | 'showQr') =>
+  const order = (
+    command:
+      | 'pauseWall'
+      | 'resumeWall'
+      | 'unfeaturePhoto'
+      | 'hideQr'
+      | 'showQr'
+      | 'launchHostMoment'
+      | 'endHostMoment',
+  ) =>
     [
       requireRole('moderator', deps),
       writeLimiter,
@@ -93,6 +106,8 @@ export const wallRemoteRoutes = ({ deps, usecases }: WallRemoteRouteDeps): Route
   router.delete('/events/:eventSlug/wall-remote/featured', ...order('unfeaturePhoto'))
   router.put('/events/:eventSlug/wall-remote/qr', ...order('hideQr'))
   router.delete('/events/:eventSlug/wall-remote/qr', ...order('showQr'))
+  router.put('/events/:eventSlug/wall-remote/moment', ...order('launchHostMoment'))
+  router.delete('/events/:eventSlug/wall-remote/moment', ...order('endHostMoment'))
 
   router.put(
     '/events/:eventSlug/wall-remote/featured',

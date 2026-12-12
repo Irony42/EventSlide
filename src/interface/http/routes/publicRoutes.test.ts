@@ -1077,6 +1077,19 @@ describe('GET /api/events/:eventSlug/wall', () => {
     )
     const chosen = await request(subject.app).get('/api/events/mariage/wall')
     expect(chosen.body.sound).toEqual({ enabled: true, tone: 'bell', volume: 20 })
+
+    // The ambiance's moment: on until the host switches it off.
+    expect(chosen.body.momentEnabled).toBe(true)
+    subject.events.seed(
+      anEvent({
+        id: 'evt-muted',
+        slug: 'muet',
+        joinCode: 'F8G2HJ',
+        status: 'live',
+        settings: { wall: { momentEnabled: false } },
+      }),
+    )
+    expect((await request(subject.app).get('/api/events/muet/wall')).body.momentEnabled).toBe(false)
   })
 
   it('presents the timings the domain derived, not two independent settings', async () => {
@@ -1650,7 +1663,12 @@ describe('GET /api/events/:eventSlug/wall, the remote control (spec 40)', () => 
     const response = await get(w)
 
     expect(response.status).toBe(200)
-    expect(response.body.remote).toEqual({ paused: false, featured: null, qrHiddenUntil: null })
+    expect(response.body.remote).toEqual({
+      paused: false,
+      featured: null,
+      qrHiddenUntil: null,
+      moment: null,
+    })
   })
 
   it('serves the pause, the featured photograph and the QR deadline, as ISO instants, and nothing else', async () => {
@@ -1660,6 +1678,7 @@ describe('GET /api/events/:eventSlug/wall, the remote control (spec 40)', () => 
       pausedAtMs: AT.getTime(),
       featured: { photoId: asPhotoId('photo-1'), untilMs: AT.getTime() + 30_000 },
       qrHiddenUntilMs: AT.getTime() + 600_000,
+      moment: null,
     })
 
     const response = await get(w)
@@ -1668,10 +1687,14 @@ describe('GET /api/events/:eventSlug/wall, the remote control (spec 40)', () => 
       paused: true,
       featured: { photoId: 'photo-1', until: new Date(AT.getTime() + 30_000).toISOString() },
       qrHiddenUntil: new Date(AT.getTime() + 600_000).toISOString(),
+      moment: null,
     })
+    // The wall is told whether the ambiance's moment may play (on by default).
+    expect(response.body.momentEnabled).toBe(true)
     // The room is told no moment a moderator acted, nor who.
     expect(Object.keys(response.body.remote).sort()).toEqual([
       'featured',
+      'moment',
       'paused',
       'qrHiddenUntil',
     ])
@@ -1686,6 +1709,7 @@ describe('GET /api/events/:eventSlug/wall, the remote control (spec 40)', () => 
         pausedAtMs: null,
         featured: { photoId: asPhotoId(id), untilMs: AT.getTime() + 30_000 },
         qrHiddenUntilMs: null,
+        moment: null,
       })
 
       expect((await get(w)).body.remote.featured).toBeNull()
@@ -1708,6 +1732,7 @@ describe('GET /api/events/:eventSlug/wall, the remote control (spec 40)', () => 
       pausedAtMs: null,
       featured: { photoId: asPhotoId('photo-1'), untilMs: AT.getTime() + 2 * HOUR },
       qrHiddenUntilMs: null,
+      moment: null,
     })
 
     expect((await get(w)).body.remote.featured).toBeNull()
@@ -1719,11 +1744,17 @@ describe('GET /api/events/:eventSlug/wall, the remote control (spec 40)', () => 
       pausedAtMs: AT.getTime(),
       featured: null,
       qrHiddenUntilMs: null,
+      moment: null,
     })
 
     const response = await get(w, 'termine')
 
-    expect(response.body.remote).toEqual({ paused: false, featured: null, qrHiddenUntil: null })
+    expect(response.body.remote).toEqual({
+      paused: false,
+      featured: null,
+      qrHiddenUntil: null,
+      moment: null,
+    })
   })
 })
 
@@ -1752,7 +1783,7 @@ describe('toWallResponseDto', () => {
       guestbook: null,
       challenge: null,
       announcements: null,
-      remote: { paused: false, featured: null, qrHidden: false },
+      remote: { paused: false, featured: null, qrHidden: false, moment: null },
       serverNowMs: 0,
       souvenirCount: null,
       readyCount: null,
@@ -1790,7 +1821,7 @@ describe('toWallResponseDto', () => {
       guestbook: null,
       challenge: null,
       announcements: null,
-      remote: { paused: false, featured: null, qrHidden: false },
+      remote: { paused: false, featured: null, qrHidden: false, moment: null },
       serverNowMs: 0,
       souvenirCount: null,
       readyCount: null,

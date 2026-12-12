@@ -2,7 +2,11 @@ import { expect, signInAsHost } from '../fixtures/app'
 import { joinAndUpload } from '../fixtures/guest'
 import { aClip, aPhoto } from '../fixtures/media'
 import { fr } from '../../../web/src/lib/i18n/fr'
-import { frameRateOf, MIN_FRAMES_PER_SECOND } from '../../../web/src/design-system/budget'
+import {
+  FRAME_WINDOW,
+  frameRateOf,
+  MIN_FRAMES_PER_SECOND,
+} from '../../../web/src/design-system/budget'
 import type { Page, TestInfo } from '@playwright/test'
 import type { TestApp } from '../fixtures/startTestApp'
 
@@ -52,6 +56,49 @@ export const sampleCadence = async (page: Page, durationMs: number): Promise<Cad
     framesPerSecond: Number(frameRateOf(intervals).toFixed(1)),
     worstMs: Number(Math.max(...intervals, 0).toFixed(2)),
   }
+}
+
+/**
+ * Lets the wall take its decor's verdict before anything is measured (12/12).
+ *
+ * The decor is the first rung of `budget.ts`: a machine that cannot hold
+ * `DECOR_MIN_FRAMES_PER_SECOND` with it gives it up after two windows of `FRAME_WINDOW` frames, and
+ * keeps everything else. A measurement that started at once would average the seconds before the
+ * verdict (the decor's raw cost, which the wall exists to stop paying) with the evening after it. So
+ * this paints two windows and a few frames more (counted in frames, as the monitor counts, so a fast
+ * machine waits three seconds and a slow one as long as its verdict takes), records them and whether
+ * the decor stayed, and only then lets the spec measure what the room sees for the rest of the night.
+ */
+export const awaitDecorVerdict = async (
+  page: Page,
+  testInfo: TestInfo,
+  what: string,
+): Promise<void> => {
+  const frames = 2 * FRAME_WINDOW + 4
+  const intervals = await page.evaluate(async (count: number): Promise<number[]> => {
+    const measured: number[] = []
+    await new Promise<void>((done) => {
+      let previous: number | null = null
+      const onPaint = (now: number): void => {
+        if (previous !== null) measured.push(now - previous)
+        previous = now
+        if (measured.length >= count) done()
+        else requestAnimationFrame(onPaint)
+      }
+      requestAnimationFrame(onPaint)
+    })
+    return measured
+  }, frames)
+  record(testInfo, `${what}, before the decor's verdict`, {
+    frames: intervals.length,
+    framesPerSecond: Number(frameRateOf(intervals).toFixed(1)),
+    worstMs: Number(Math.max(...intervals, 0).toFixed(2)),
+  })
+  const worn = (await page.locator('[data-fx-ambient]').count()) > 0
+  testInfo.annotations.push({
+    type: 'measured',
+    description: `${what}: decor ${worn ? 'kept' : 'absent (given up, budget rung 1, or never worn)'}`,
+  })
 }
 
 /** Numbers go in the report, so a run that scraped through does not read as a clean pass. */

@@ -14,10 +14,21 @@
  *
  * ## The order, and the reason for each step
  *
- * 1. **`ken-burns`.** The wall's slow zoom runs on every frame of every slide. Giving it up
+ * 1. **`decor`.** The ambiance's animated decor (the particles, the garlands, the halos and the
+ *    ground painted under them, `lib/particles`). It is the one thing on the wall that is not the
+ *    photographs, so it goes first (Pierre, 12/12: « on enlève le décor si la machine peine trop »):
+ *    on the CI runner, which has no GPU, the default ambiance's decor halved the wall's frame rate
+ *    (49 to 24 frames a second). It is judged against a higher floor than the two below
+ *    (`DECOR_MIN_FRAMES_PER_SECOND`), so that its own cost never pushes the photographs to the
+ *    edge, and a wall that wears no decor skips the rung instead of spending two windows on it.
+ *    What remains is no animated decor: the ambiance's printed garland and ground, the ones a frozen
+ *    wall shows. The margin over a 30 Hz projector is thin on purpose (a window there still holds
+ *    with a 200 ms stall in it, not with two in a row past 250 ms): such a wall is one the decor
+ *    is costing, and the shed is one-way.
+ * 2. **`ken-burns`.** The wall's slow zoom runs on every frame of every slide. Giving it up
  *    is the largest saving left, and what remains is a photograph held still — which is
  *    what a guest who asked for reduced motion already sees.
- * 2. **`crossfade`.** A second of compositing in every eight. Last, because it is the
+ * 3. **`crossfade`.** A second of compositing in every eight. Last, because it is the
  *    cheapest and because a cut is the most noticeable of the three losses.
  *
  * ## What is *not* on the ladder, and will not be
@@ -29,7 +40,8 @@
  *
  * ## Every rung is a rendering this product already ships
  *
- * That is the argument for doing this automatically at all. Shedding `ken-burns` and `crossfade` lands on exactly what `prefers-reduced-motion`
+ * That is the argument for doing this automatically at all. Shedding `decor` lands on the ambiance without its animated decor, which a frozen
+ * wall already shows. Shedding `ken-burns` and `crossfade` lands on exactly what `prefers-reduced-motion`
  * renders, which has committed visual baselines of its own. So a degraded wall is not an
  * unreviewed look — it is a reviewed one, arrived at for a second reason.
  */
@@ -38,7 +50,7 @@
  * The order, and the whole of the rule. Everything below is derived from it. Exported as a
  * deliberate test seam: the ladder tests walk the real list and pin its order.
  */
-export const SHED_ORDER = ['ken-burns', 'crossfade'] as const
+export const SHED_ORDER = ['decor', 'ken-burns', 'crossfade'] as const
 
 export type Cost = (typeof SHED_ORDER)[number]
 
@@ -49,7 +61,7 @@ export type Cost = (typeof SHED_ORDER)[number]
  * it a cost falls on, and a count is the only spelling of that which cannot disagree with
  * the order above.
  */
-export type BudgetLevel = 0 | 1 | 2
+export type BudgetLevel = 0 | 1 | 2 | 3
 
 /** Whether a surface at this level still pays for a given cost. */
 export const affords = (level: BudgetLevel, cost: Cost): boolean =>
@@ -101,13 +113,19 @@ export interface BudgetState {
  * off, so restoring it invites a wall that oscillates — zoom on, zoom off, zoom on — in
  * front of a room. An evening is a few hours and a reload costs a keystroke.
  */
-export const afterVerdict = ({ level, strikes }: BudgetState, held: boolean): BudgetState => {
+export const afterVerdict = (
+  { level, strikes }: BudgetState,
+  held: boolean,
+  decor: boolean,
+): BudgetState => {
   if (held) return { level, strikes: 0 }
   if (level >= SHED_ORDER.length) return { level, strikes: 0 }
   const next = strikes + 1
-  return next >= STRIKES_BEFORE_SHEDDING
-    ? { level: shedOne(level), strikes: 0 }
-    : { level, strikes: next }
+  if (next < STRIKES_BEFORE_SHEDDING) return { level, strikes: next }
+  // A wall that wears no decor has nothing to give up on the first rung: it goes straight to the
+  // zoom, as fast as it did before the decor existed.
+  const shed = shedOne(level)
+  return { level: affords(level, 'decor') && !decor ? shedOne(shed) : shed, strikes: 0 }
 }
 
 /**
@@ -151,6 +169,22 @@ export const FRAME_WINDOW = 90
  * mistaken for a machine that cannot cope.
  */
 export const MIN_FRAMES_PER_SECOND = 24
+
+/**
+ * The frame rate a wall must hold to keep its decor: the floor plus a sixth.
+ *
+ * The decor is the one cost on the wall that is not the photographs, so it is not allowed to bring
+ * them to the edge of the floor before it goes: a wall that holds 26 frames a second with its
+ * garland and its sparkles is a wall one decode away from losing its zoom for the evening. 28 keeps
+ * the decor on every display a venue plugs in (a 30 Hz projector holds 30) and on the busy healthy
+ * walls `frame-budget.spec.ts` measured (35.7 and up), and takes it away from the CI runner
+ * without a GPU, which held 22 to 25 with it and 46 to 60 without.
+ */
+export const DECOR_MIN_FRAMES_PER_SECOND = 28
+
+/** The floor a window is judged against on this rung: the decor's while it is still worn, the room's after. */
+export const floorAt = (level: BudgetLevel, decor: boolean): number =>
+  decor && affords(level, 'decor') ? DECOR_MIN_FRAMES_PER_SECOND : MIN_FRAMES_PER_SECOND
 
 /**
  * The most a single interval may contribute to a window.
@@ -201,5 +235,7 @@ export const frameRateOf = (intervals: readonly number[]): number => {
  * Degrading on the three intervals React's first paint produces is the failure mode a short
  * window would have, and it would fire on every machine there is.
  */
-export const windowHolds = (intervals: readonly number[]): boolean =>
-  intervals.length < FRAME_WINDOW || frameRateOf(intervals) >= MIN_FRAMES_PER_SECOND
+export const windowHolds = (
+  intervals: readonly number[],
+  floor: number = MIN_FRAMES_PER_SECOND,
+): boolean => intervals.length < FRAME_WINDOW || frameRateOf(intervals) >= floor

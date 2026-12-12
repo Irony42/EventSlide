@@ -72,6 +72,13 @@ export interface EventWallSettings {
   readonly soundTone: WallSoundTone
   /** A whole number, 0 to 100. */
   readonly soundVolume: number
+  /**
+   * The ambiance's moment (a full-wall greeting: midnight, Halloween, « Vive les mariés »...). **On by
+   * default**, for a new event and for one saved before the key existed (an absent key reads `true`):
+   * the festive moments already played. Off: no automatic moment, no launch from the remote.
+   * `?moment=essai` (the host's rehearsal) is not governed by it.
+   */
+  readonly momentEnabled: boolean
 }
 
 /**
@@ -101,6 +108,7 @@ export const DEFAULT_WALL_SETTINGS: EventWallSettings = {
   soundEnabled: DEFAULT_WALL_SOUND.enabled,
   soundTone: DEFAULT_WALL_SOUND.tone,
   soundVolume: DEFAULT_WALL_SOUND.volume,
+  momentEnabled: true,
 }
 
 export const isWallLayout = (value: unknown): value is WallLayout =>
@@ -133,6 +141,7 @@ export const mergeWallSettings = (
   soundEnabled: patch?.soundEnabled === undefined ? base.soundEnabled : patch.soundEnabled,
   soundTone: patch?.soundTone === undefined ? base.soundTone : patch.soundTone,
   soundVolume: patch?.soundVolume === undefined ? base.soundVolume : patch.soundVolume,
+  momentEnabled: patch?.momentEnabled === undefined ? base.momentEnabled : patch.momentEnabled,
 })
 
 const outside = (value: number, bounds: { min: number; max: number }): 'short' | 'long' | null =>
@@ -229,6 +238,11 @@ export const restoreWallSettings = (raw: unknown): EventWallSettings => {
     qrPlacement: isWallQrPlacement(record['qrPlacement'])
       ? record['qrPlacement']
       : DEFAULT_WALL_SETTINGS.qrPlacement,
+    // Unlike the switches of spec 11, absent reads ON: moments played before they had a switch.
+    momentEnabled:
+      typeof record['momentEnabled'] === 'boolean'
+        ? record['momentEnabled']
+        : DEFAULT_WALL_SETTINGS.momentEnabled,
     ...restoreSound(record),
   }
 }

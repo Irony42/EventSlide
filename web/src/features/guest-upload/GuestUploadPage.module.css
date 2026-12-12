@@ -91,6 +91,22 @@
   --sheet-lift: var(--elevation-sheet);
 }
 
+/**
+ * The guestbook card's place above the composer. At rest the pinned pane must not cut through the
+ * card's heading (`useBookClearance`): when it would, the card is moved down by
+ * `--book-clearance`, measured and set inline, until its heading starts under the pane.
+ *
+ * `scroll-margin-block-end` is how far above the pane its fade still dims a line of text enough to
+ * show (`--elevation-sheet`: a shadow 32px up, pulled in 14px and blurred 28px, so its last 8px are
+ * a breath), read by the hook as the room the heading's words need above the pane. It also keeps the
+ * card clear of that fade when it is scrolled into view.
+ */
+.bookSlot {
+  min-width: 0;
+  margin-block-start: var(--book-clearance, 0);
+  scroll-margin-block-end: var(--space-5);
+}
+
 /* A link, not a button: it navigates. Sized to the touch floor all the same. */
 .rejoin,
 .feedLink {

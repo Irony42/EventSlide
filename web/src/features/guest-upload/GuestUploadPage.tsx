@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useRef, type CSSProperties } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { LeaveEventButton } from '../../app/LeaveEventButton'
 import { Button } from '../../design-system/components/Button'
@@ -41,6 +41,7 @@ import { sendPlan } from './sendLabel'
 import type { useEraseEverything } from './hooks/useEraseEverything'
 import type { PrivacyNoticeState, PublicEventDto } from '../../lib/api/dto'
 import { useUploadScreen } from './hooks/useUploadScreen'
+import { useBookClearance } from './hooks/useBookClearance'
 import styles from './GuestUploadPage.module.css'
 
 /**
@@ -201,6 +202,14 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
   } = useUploadScreen({ slug, event, privacyNotice })
   // The festive burst's input; a hook, so it sits above the early returns.
   const sentPulse = useSentPulse(queue.items)
+  // At rest the pinned pane must not cut through the guestbook card's heading (art review 12/12).
+  const bookSlot = useRef<HTMLDivElement | null>(null)
+  const bookShown =
+    !messages.unavailable &&
+    messages.accepting &&
+    !mine.unavailable &&
+    !(gated && notice.state !== null)
+  const bookClearance = useBookClearance(bookSlot, composer, !gated && !oversized, bookShown)
   // Before the signed-out branch: the erased guest is signed out too, and the sentence for that
   // is not "scan again" but "it is done".
   if (erasure.done) return <Erased />
@@ -476,19 +485,29 @@ function UploadScreen({ slug, event, displayName, privacyNotice }: UploadScreenP
           the pane's height is a one-thumb budget (e2e guest-upload-pane), and a written word is not
           what a guest opens the page for. Locked behind the notice like the picker, and only while the
           server says the page is served. */}
-      {bookOpen && !mine.unavailable && !(gated && notice.state !== null) ? (
-        <GuestbookCard
-          eventName={event.name}
-          writer={writer}
-          maxLength={event.guestbookMaxLength}
-          publication={publication ?? 'afterReview'}
-          voice={{
-            offered: messages.voiceAvailable,
-            maxSeconds: messages.voiceMaxSeconds,
-            outbox: voice,
-            openRequest: voiceRetry,
-          }}
-        />
+      {bookShown ? (
+        <div
+          ref={bookSlot}
+          className={styles['bookSlot']}
+          style={
+            bookClearance > 0
+              ? ({ '--book-clearance': `${bookClearance}px` } as CSSProperties)
+              : undefined
+          }
+        >
+          <GuestbookCard
+            eventName={event.name}
+            writer={writer}
+            maxLength={event.guestbookMaxLength}
+            publication={publication ?? 'afterReview'}
+            voice={{
+              offered: messages.voiceAvailable,
+              maxSeconds: messages.voiceMaxSeconds,
+              outbox: voice,
+              openRequest: voiceRetry,
+            }}
+          />
+        </div>
       ) : null}
 
       {/* Everything to press, kept together at the bottom of the screen: a control in

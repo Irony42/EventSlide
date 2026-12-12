@@ -43,7 +43,12 @@ export const makeEraseWallRemote =
     const before = await wallRemote.find(eventId)
     await wallRemote.clear(eventId)
     // Only when there was something to lift: a wall that was running is not told to read again.
-    if (before.pausedAtMs !== null || before.featured !== null || before.qrHiddenUntilMs !== null) {
+    if (
+      before.pausedAtMs !== null ||
+      before.featured !== null ||
+      before.qrHiddenUntilMs !== null ||
+      before.moment !== null
+    ) {
       bus.publish({ type: 'wall.remoteChanged', eventId })
     }
   }

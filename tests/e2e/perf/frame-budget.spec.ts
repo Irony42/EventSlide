@@ -1,7 +1,7 @@
 import { expect, test, wallUrl } from '../fixtures/app'
 import { hasEncoder } from '../fixtures/media'
 import { MIN_FRAMES_PER_SECOND } from '../../../web/src/design-system/budget'
-import { record, sampleCadence, seedPlaylist } from './cadence'
+import { awaitDecorVerdict, record, sampleCadence, seedPlaylist } from './cadence'
 import type { Page } from '@playwright/test'
 
 /**
@@ -125,6 +125,7 @@ test.describe('the wall, while it is running', () => {
     // moment and measuring the wall with it switched off would be measuring a still.
     await projector.goto(wallUrl(app, event.slug, { intervalMs: 1_200, transitionMs: 600 }))
     await expect(projector.getByTestId('wall-slide').first()).toBeVisible()
+    await awaitDecorVerdict(projector, testInfo, 'the wall as shipped')
 
     // Twelve seconds at 1.2 s a slide: ten changes, which is the number §13's human check
     // asks a person to sit through with the frame counter open.
@@ -132,8 +133,10 @@ test.describe('the wall, while it is running', () => {
     record(testInfo, 'the wall as shipped', cadence)
 
     // The wall's own verdict, which is the only frame-rate floor that means the same thing
-    // on a venue mini-PC and on a CI runner. Nothing shed means the monitor watched ten
-    // crossfades on this machine and found nothing it had to take away.
+    // on a venue mini-PC and on a CI runner. No marker means the monitor watched ten
+    // crossfades on this machine and took nothing from the photographs: the decor may have
+    // gone first (its own rung, which sets no marker; the report says which), the zoom and
+    // the dissolve did not.
     await expect(projector.locator('[data-wall-budget]')).toHaveCount(0)
 
     // And the instrument agrees, at the two bounds the rule is written in. These are the
@@ -163,6 +166,7 @@ test.describe('the wall, while it is running', () => {
       wallUrl(app, event.slug, { layout: 'spotlight', intervalMs: 1_200, transitionMs: 600 }),
     )
     await expect(projector.getByTestId('wall-slide').first()).toBeVisible()
+    await awaitDecorVerdict(projector, testInfo, 'the wall with a clip in the playlist')
 
     const cadence = await sampleCadence(projector, 12_000)
     record(testInfo, 'the wall with a clip in the playlist', cadence)
@@ -171,7 +175,7 @@ test.describe('the wall, while it is running', () => {
     expect(cadence.framesPerSecond).toBeGreaterThanOrEqual(MIN_FRAMES_PER_SECOND)
   })
 
-  test('gives up the zoom, and then the fade, on a machine that cannot keep up', async ({
+  test('gives up the decor, the zoom, and then the fade, on a machine that cannot keep up', async ({
     app,
     surfaces,
   }) => {
@@ -182,7 +186,7 @@ test.describe('the wall, while it is running', () => {
     //
     // Slow because the arithmetic makes it slow, and the timeouts are generous for the same
     // reason. A window is `FRAME_WINDOW` frames and a rung is two of them, so reaching the
-    // second rung means four windows — and a window can only miss its floor by wasting most
+    // last rung means six windows (the decor, then the zoom, then the fade) — and a window can only miss its floor by wasting most
     // of its time, which is what makes each one take three or four times as long as ninety
     // frames should. Under a full suite it measured past thirty seconds.
     test.slow()
@@ -203,9 +207,17 @@ test.describe('the wall, while it is running', () => {
       'ken-burns',
     )
 
+    // The default ambiance wears a decor, so the first rung has something to take.
+    await expect(projector.locator('[data-fx-ambient]')).toHaveCount(1)
+
     await makeFramesLate(projector)
 
-    // The zoom first: it runs on every frame of every slide, so it is the biggest saving
+    // The decor first: it is the one thing on the wall that is not the photographs. It sets no
+    // marker, and the zoom is still running when it goes.
+    await expect(projector.locator('[data-fx-ambient]')).toHaveCount(0, { timeout: 60_000 })
+    await expect(projector.locator('[data-wall-budget]')).toHaveCount(0)
+
+    // Then the zoom: it runs on every frame of every slide, so it is the biggest saving
     // and the smallest loss. The order is `SHED_ORDER`'s, and this is it happening.
     await expect(projector.locator('[data-wall-budget]')).toHaveAttribute(
       'data-wall-budget',

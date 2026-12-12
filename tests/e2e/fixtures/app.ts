@@ -450,10 +450,12 @@ export const joinAsGuest = async (
 export const wallUrl = (
   app: TestApp,
   slug: string,
-  options: { layout?: string; intervalMs?: number; transitionMs?: number } = {},
+  options: { layout?: string; intervalMs?: number; transitionMs?: number; decor?: 'off' } = {},
 ): string => {
   const query = new URLSearchParams()
   if (options.layout !== undefined) query.set('layout', options.layout)
+  // The wall's decor, pinned off for a baseline that is about something else and whose wall must advance.
+  if (options.decor === 'off') query.set('e2e_fx', 'off')
   query.set('e2e_interval', String(options.intervalMs ?? 250))
   query.set('e2e_transition', String(options.transitionMs ?? 0))
   return app.url(`/e/${slug}/display?${query.toString()}`)

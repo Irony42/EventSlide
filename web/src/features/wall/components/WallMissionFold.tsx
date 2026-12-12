@@ -43,6 +43,7 @@ export function WallMissionFold({ missions, place, probeRef }: WallMissionFoldPr
     <div
       className={styles['fold']}
       data-testid="wall-mission-fold"
+      data-wall-keep-clear=""
       data-mission-place={place}
       data-motion={moves ? 'on' : undefined}
     >

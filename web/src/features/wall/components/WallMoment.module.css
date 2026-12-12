@@ -1,0 +1,230 @@
+/**
+ * The scripted moments (Halloween, Saint-Valentin and the host's five): a veil over the photographs, a layer
+ * the script draws its props and particles on, and the words in the ambiance's display face. On the
+ * rung of the midnight moment: above the guestbook card, the challenge and the featured photograph, under an
+ * announcement card and the owner's controls (`--z-wall-moment`). Static: every motion is drawn from
+ * `WallMoment.tsx` and `moments/<key>.ts` with the Web Animations API, and nothing here animates.
+ */
+.moment {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-wall-moment);
+  display: grid;
+  place-items: center;
+  padding: var(--wall-safe);
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.veil {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklch, var(--surface-base) 62%, transparent);
+}
+
+/* The curtain of the Cabaret and the night skies keep their own light: words are pale on them. */
+.moment[data-moment-kind='rideau'] .body,
+.moment[data-moment-kind='feu'] .body,
+.moment[data-moment-kind='halloween'] .body {
+  color: var(--fx-ivory);
+}
+
+/* Each moment has its own room, as in the approved mock-ups. */
+/* Santé !: a full-screen sunset, opaque (no photograph may show through and tint it), the sea drawn in
+   the same veil from the horizon (90 %) to the foot, a thin warm line on the horizon. The sea's ripples
+   are the striped layer; the sky has none. */
+.moment[data-moment-kind='sante'] .veil {
+  background:
+    repeating-linear-gradient(
+        180deg,
+        transparent 0 0.5vh,
+        color-mix(in oklch, var(--fx-riviera-foam) 7%, transparent) 0.5vh 0.62vh
+      )
+      /* Anchored at the foot: a 10 % tall layer at `90 %` would sit at 81 % (a percentage position
+         aligns the layer's own 90 % with the box's), and streak the sky above the horizon. */
+      0 100% / 100% 10% no-repeat,
+    /* Mixed in Oklab, with few stops, so the long sky has no visible seam between two of them. */
+    linear-gradient(
+        in oklab 180deg,
+        var(--fx-moment-dusk) 0%,
+        var(--fx-moment-ember) 64%,
+        var(--fx-moment-glow) 86%,
+        color-mix(in oklch, var(--fx-moment-glow) 55%, var(--fx-riviera-peach)) 88.4%,
+        var(--fx-riviera-peach) 89.6%,
+        var(--fx-riviera-sunset) 90%,
+        var(--fx-riviera-sea) 91.5%,
+        var(--fx-riviera-deep) 96%,
+        var(--fx-riviera-navy) 100%
+      );
+}
+
+.moment[data-moment-kind='sante'] .body {
+  color: var(--fx-ivory);
+}
+
+/* Tournée générale: the room goes dark behind the words (no tile, no card reads through them), with a
+   warm lamp glow in the middle. */
+.moment[data-moment-kind='tournee'] .veil {
+  background: radial-gradient(
+    ellipse at 50% 55%,
+    color-mix(in oklch, var(--fx-guinguette-glow) 16%, var(--fx-moment-ink)),
+    var(--fx-moment-ink) 75%
+  );
+}
+
+.moment[data-moment-kind='tournee'] .body {
+  color: var(--fx-ivory);
+}
+
+/* Opaque to the corners: even a 0.4 % see-through centre let the tiles and the QR card ghost through. */
+.moment[data-moment-kind='maries'] .veil {
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    var(--fx-noces-blush),
+    var(--fx-noces-blush-deep) 85%
+  );
+}
+
+.moment[data-moment-kind='maries'] .body {
+  color: var(--fx-noces-carmine);
+  font-family: var(--font-carton-italic);
+  font-style: italic;
+  text-shadow: 0 var(--space-1) var(--space-4)
+    color-mix(in oklch, var(--fx-noces-burgundy) 25%, transparent);
+}
+
+/* The title is the loudest thing in the room, outlined in white like the mock-up's. */
+.moment[data-moment-kind='maries'] .big {
+  font-size: calc(var(--wall-announcement-size) * 2.1);
+  -webkit-text-stroke: var(--space-2) var(--fx-noces-petal);
+  paint-order: stroke fill;
+}
+
+.moment[data-moment-kind='maries'] .sub {
+  color: color-mix(in oklch, var(--fx-noces-carmine) 70%, var(--fx-noces-burgundy));
+  letter-spacing: 0.06em;
+}
+
+/* Lever de rideau (Cabaret): the veil is the dark room behind the curtain, opaque like every moment's,
+   and the script lifts it when the curtain opens (a veil left on would hide the wall to the end). Words in
+   pale gold with a warm glow. */
+.moment[data-moment-kind='rideau'] .veil {
+  background: radial-gradient(
+    ellipse at 50% 55%,
+    var(--fx-cabaret-curtain),
+    color-mix(in oklch, var(--fx-cabaret-curtain) 90%, var(--fx-moment-ink)) 80%
+  );
+}
+
+.moment[data-moment-kind='rideau'] .body {
+  color: var(--fx-cabaret-beam);
+  text-shadow:
+    0 0 var(--space-8) color-mix(in oklch, var(--fx-cabaret-amber) 80%, transparent),
+    0 var(--space-1) 0
+      color-mix(in oklch, var(--fx-cabaret-gold-deep) 60%, var(--fx-cabaret-curtain)),
+    0 var(--space-3) var(--space-8) var(--fx-cabaret-curtain);
+}
+
+.moment[data-moment-kind='rideau'] .sub {
+  color: var(--fx-cabaret-gold);
+  font-style: italic;
+  letter-spacing: 0.06em;
+}
+
+.extra,
+.fx {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.body {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  font-family: var(--font-carton);
+  font-size: var(--text-xl);
+  font-weight: var(--font-carton-weight);
+  text-shadow: 0 var(--space-1) var(--space-4)
+    color-mix(in oklch, var(--surface-base) 70%, transparent);
+}
+
+.big {
+  margin: 0;
+  font-size: calc(var(--wall-announcement-size) * 1.5);
+  line-height: var(--leading-tight);
+  text-wrap: balance;
+}
+
+/* The line under the words keeps its room while it is still empty: the title, centred with it, is typed
+   where it will stay (it once rose by half a line when the line came, mid-typing). */
+.sub {
+  margin: 0;
+  min-block-size: 1lh;
+  font-size: var(--text-xl);
+  text-wrap: balance;
+}
+
+/*
+ * The night veils of Bivouac (« Le feu s'avive »), Sortilège (Halloween) and Billet doux (Saint-Valentin):
+ * opaque to the corners (a 0.4 % see-through base still let the tiles ghost on the dark flat areas), tinted
+ * by the ambiance, so the photographs and the QR card behind never read through the words
+ * (code review of 11/12: tiles showed through, the title sat on the QR card). The words and the props are
+ * the only things in the room while they play; the photographs come back when the veil goes.
+ */
+.moment[data-moment-kind='feu'] .veil {
+  /* Two offset glows low in the room (the fire's two flames) over a night nothing shows through. */
+  background:
+    radial-gradient(
+      ellipse 34% 26% at 30% 104%,
+      color-mix(in oklch, var(--fx-bivouac-glow) 34%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 44% 30% at 66% 108%,
+      color-mix(in oklch, var(--fx-bivouac-flame) 24%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(ellipse at 50% 58%, var(--surface-base), var(--surface-base) 88%);
+}
+
+/* Halloween: an opaque night sky, darkest at the top, warmed at the foot by the jack-o'-lanterns, with
+   the moon's light in the upper middle. No layer has any transparency left: no tile reads through. */
+.moment[data-moment-kind='halloween'] .veil {
+  background:
+    radial-gradient(
+      ellipse 46% 52% at 50% 22%,
+      color-mix(in oklch, var(--fx-sortilege-lavender) 16%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 70% 30% at 50% 104%,
+      color-mix(in oklch, var(--fx-sortilege-glow) 22%, transparent),
+      transparent 75%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--fx-sortilege-bat) 80%, var(--fx-moment-ink)) 0%,
+      var(--fx-sortilege-bat) 40%,
+      color-mix(in oklch, var(--fx-sortilege-bat) 86%, var(--fx-sortilege-lavender)) 100%
+    );
+}
+
+/* The line under the words in lantern orange, bright enough to read across the room. */
+.moment[data-moment-kind='halloween'] .sub {
+  color: var(--fx-sortilege-lantern);
+  letter-spacing: 0.04em;
+}
+
+.moment[data-moment-kind='valentine'] .veil {
+  --valentine-core: color-mix(in oklch, var(--fx-billetdoux-seal-deep) 52%, var(--fx-moment-ink));
+  --valentine-edge: color-mix(in oklch, var(--fx-billetdoux-seal-deep) 36%, var(--fx-moment-ink));
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    var(--valentine-core) 0%,
+    var(--valentine-edge) 100%
+  );
+}

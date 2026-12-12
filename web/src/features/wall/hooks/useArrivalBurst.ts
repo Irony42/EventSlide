@@ -16,6 +16,8 @@ export interface ArrivalBurst {
   readonly observe: (response: WallResponse) => void
   /** The challenge banner is up: arrivals wait (they are not dropped) and play together after. Stable. */
   readonly hold: (held: boolean) => void
+  /** The id of the newest photograph seen arriving, or null: what the burst may aim at. Stable. */
+  readonly newestId: () => string | null
 }
 
 /**
@@ -51,6 +53,7 @@ export const useArrivalBurst = (): ArrivalBurst => {
   const snapshot = useRef<WallSnapshot | null>(null)
   const held = useRef(false)
   const waiting = useRef(false)
+  const newest = useRef<string | null>(null)
 
   const observe = useCallback((response: WallResponse) => {
     // Before the reveal nothing is a souvenir yet: stay silent and start again from the reveal.
@@ -64,9 +67,12 @@ export const useArrivalBurst = (): ArrivalBurst => {
       total: response.souvenirCount ?? null,
       at: Date.now(),
     }
-    const arrivals = arrivalsBetween(snapshot.current, taken)
+    const previous = snapshot.current
+    const arrivals = arrivalsBetween(previous, taken)
     snapshot.current = taken
     if (arrivals.photos + arrivals.clips === 0) return
+    const known = new Set((previous?.items ?? []).map((item) => item.id))
+    newest.current = taken.items.find((item) => !known.has(item.id))?.id ?? null
     if (held.current) waiting.current = true
     else setPulse((count) => count + 1)
   }, [])
@@ -79,5 +85,7 @@ export const useArrivalBurst = (): ArrivalBurst => {
     }
   }, [])
 
-  return { pulse, observe, hold }
+  const newestId = useCallback(() => newest.current, [])
+
+  return { pulse, observe, hold, newestId }
 }

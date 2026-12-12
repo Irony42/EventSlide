@@ -18,6 +18,19 @@ describe('the festive layers are not hidden by a ground', () => {
     expect(page).toMatch(/\[data-fx-ambient='true'\]\s*\{\s*--wall-layer-ground:\s*transparent/)
   })
 
+  it('the wall hides a static garland through the registry attribute, only while the decor is mounted', () => {
+    for (const key of ['veillee', 'guinguette'])
+      expect(page).toContain(`.wall[data-fx-garland='hidden'][data-event-ambiance='${key}']`)
+  })
+
+  it('the leaving slide stays whole under the arriving one, so the ground never shows through a crossfade', () => {
+    // Art review 12/12: two layers fading against each other let the garland and the ground art through.
+    expect(slide).toMatch(/\.front\s*\{[^}]*z-index:\s*1/)
+    expect(slide).toMatch(
+      /\.slide:not\(\.front\)\s*\{\s*transition-delay:\s*calc\(var\(--wall-transition/,
+    )
+  })
+
   it('the midnight veil mixes a colour, not the --wall-ground shorthand', () => {
     expect(moment).not.toMatch(/color-mix\([^)]*--wall-ground/)
   })

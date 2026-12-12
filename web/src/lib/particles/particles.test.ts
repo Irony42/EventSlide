@@ -2,9 +2,12 @@ import { describe, expect, it, vi } from 'vitest'
 import { useFakeAnimate } from '../../testing/fakeAnimate'
 import {
   FX_AMBIANCES,
+  GUEST_FX_AMBIANCES,
+  hasGuestFx,
   Pool,
   Scheduler,
   fxLevel,
+  momentLevel,
   gateAt,
   isFxAmbiance,
   ringSparks,
@@ -15,13 +18,29 @@ import {
 describe('fxLevel', () => {
   it.each([
     [{ reducedMotion: false, budget: 0, frozen: false }, 'full'],
-    [{ reducedMotion: false, budget: 1, frozen: false }, 'half'],
-    [{ reducedMotion: false, budget: 2, frozen: false }, 'static'],
+    [{ reducedMotion: false, budget: 1, frozen: false }, 'off'],
+    [{ reducedMotion: false, budget: 2, frozen: false }, 'off'],
+    [{ reducedMotion: true, budget: 1, frozen: false }, 'off'],
     [{ reducedMotion: true, budget: 0, frozen: false }, 'static'],
     [{ reducedMotion: false, budget: 0, frozen: true }, 'off'],
     [{ reducedMotion: true, budget: 2, frozen: true }, 'off'],
   ] as const)('%j is %s', (input, expected) => {
     expect(fxLevel(input)).toBe(expected)
+  })
+})
+
+describe('momentLevel', () => {
+  // A moment is words the room is told about, not decor: a wall that gave its decor up keeps them,
+  // still; only a frozen wall shows none.
+  it.each([
+    [{ reducedMotion: false, budget: 0, frozen: false }, 'full'],
+    [{ reducedMotion: false, budget: 1, frozen: false }, 'static'],
+    [{ reducedMotion: false, budget: 3, frozen: false }, 'static'],
+    [{ reducedMotion: true, budget: 0, frozen: false }, 'static'],
+    [{ reducedMotion: false, budget: 0, frozen: true }, 'off'],
+    [{ reducedMotion: false, budget: 1, frozen: true }, 'off'],
+  ] as const)('%j is %s', (input, expected) => {
+    expect(momentLevel(input)).toBe(expected)
   })
 })
 
@@ -41,11 +60,46 @@ describe('scaledCap', () => {
 })
 
 describe('the ambiances', () => {
-  it('knows exactly the four festive ones', () => {
-    expect(FX_AMBIANCES).toEqual(['veillee', 'flocons', 'minuit', 'champagne'])
+  it('knows the four festive ones and the nine « wahou » ones, and nothing else', () => {
+    expect([...FX_AMBIANCES].sort()).toEqual(
+      [
+        'veillee',
+        'flocons',
+        'minuit',
+        'champagne',
+        'eventslide',
+        'guinguette',
+        'riviera',
+        'champs',
+        'bivouac',
+        'cabaret',
+        'noces',
+        'billetdoux',
+        'sortilege',
+      ].sort(),
+    )
     expect(isFxAmbiance('minuit')).toBe(true)
-    expect(isFxAmbiance('guinguette')).toBe(false)
+    expect(isFxAmbiance('guinguette')).toBe(true)
+    expect(isFxAmbiance('custom')).toBe(false)
     expect(isFxAmbiance(null)).toBe(false)
+  })
+
+  it("gives a guest's phone a decor for the festive four only", () => {
+    expect([...GUEST_FX_AMBIANCES]).toEqual(['veillee', 'flocons', 'minuit', 'champagne'])
+    for (const key of [
+      'eventslide',
+      'guinguette',
+      'riviera',
+      'champs',
+      'bivouac',
+      'cabaret',
+      'noces',
+      'billetdoux',
+      'sortilege',
+    ])
+      expect(hasGuestFx(key)).toBe(false)
+    expect(hasGuestFx('veillee')).toBe(true)
+    expect(hasGuestFx(undefined)).toBe(false)
   })
 })
 

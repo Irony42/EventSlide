@@ -1,18 +1,22 @@
 /**
- * Particles: the shared core of the festive effects (ambiances veillee, flocons, minuit, champagne).
+ * Particles: the shared core of the wall's effects (the festive four and the nine « wahou » ambiances).
  *
  * One place for what the projected wall, the Christmas Eve / New Year moment and the guests' phones
- * all draw with. Three files, one import each:
+ * all draw with. Four files, one import each:
  *
  * - `particles.ts` (this file): pure maths and the pool. No React, no CSS. Everything here runs in
  *   a unit test without a browser, except `Pool`, which needs an element that can `animate`.
  * - `sprites.ts`: DOM nodes for one particle (spark, star, bubble, flake, confetti, bulb...). Styled
  *   through the CSSOM with the `--fx-*` tokens of `tokens.css`, never a raw colour, so no stylesheet
  *   is needed and the CSP never sees an inline style attribute.
- * - `scenes.ts`: the effects themselves (`firework`, `bubbleRush`, `confetti`, `gust`, `lightChase`,
- *   `sheenSweep`...) and the two scenes a layer plays: `createAmbientScene` (behind the photos, on its
- *   own clock) and `createBurstScene` (in front, fired by an arrival). Reuse the effects for any
- *   other moment: they take a `Pool` and a `Stage`, and never create a timer of their own.
+ * - `effects.ts`: the effects (`firework`, `bubbleRush`, `confetti`, `gust`, `lightChase`,
+ *   `sheenSweep`...). They take a `Pool` and a `Stage` and never create a timer of their own.
+ * - `buildScene.ts`: the two scenes a layer plays, `buildAmbientScene` (behind the photos, on its own
+ *   clock) and `buildBurstScene` (in front, fired by an arrival), built from one loaded ambiance. Each
+ *   ambiance's scenes live in `ambiances/<key>.ts` and are fetched on demand by `loadAmbiance.ts`, one
+ *   `import()` per key, so a page downloads only the decor it wears (contract: `ambiances/types.ts`).
+ *   `scenes.ts` keeps the eager registry and `createAmbientScene` / `createBurstScene` for the tests;
+ *   no page may import it (`lazyRegistry.test.ts`).
  *
  * React shell: `design-system/components/FxLayer.tsx` mounts a scene on a div and wires reduced
  * motion, the budget level, a hidden tab and the burst throttle. A surface that cannot use it (the
@@ -33,7 +37,7 @@
  *
  * - `fxLevel({ reducedMotion, budget, frozen })` -> `FxLevel`
  * - `scaledCap(cap, level, share = 1)` -> the cap a surface may use (`share` 1 for the wall, `GUEST_SHARE` on a phone)
- * - `isFxAmbiance(value)`, `FX_AMBIANCES`
+ * - `isFxAmbiance(value)`, `FX_AMBIANCES`; `hasGuestFx(value)`, `GUEST_FX_AMBIANCES` (the phone's decor)
  * - `seeded(seed)` -> `() => number` in [0, 1); `jitterMs(min, max, rnd)`
  * - `ringSparks(count, radius, rnd)` -> `Spark[]` (geometry of a ring of sparks, pure)
  * - `gateAt(lastMs, nowMs, minGapMs)` -> whether a throttled effect may fire now
@@ -41,29 +45,82 @@
  * - `createScheduler()` -> `Scheduler` with `after`, `every`, `pause`, `resume`, `stop`
  */
 
-/** The ambiances that wear the festive effects. */
-export const FX_AMBIANCES = ['veillee', 'flocons', 'minuit', 'champagne'] as const
+/**
+ * The ambiances that wear the wall's effects: the four festive ones (veillee, flocons, minuit,
+ * champagne) and the nine « wahou » ones (11/12 evening). Each key has a file in `ambiances/` and an
+ * entry in its registry; the registry's type fails the build if one is missing.
+ */
+export const FX_AMBIANCES = [
+  'veillee',
+  'flocons',
+  'minuit',
+  'champagne',
+  'eventslide',
+  'guinguette',
+  'riviera',
+  'champs',
+  'bivouac',
+  'cabaret',
+  'noces',
+  'billetdoux',
+  'sortilege',
+] as const
 export type FxAmbiance = (typeof FX_AMBIANCES)[number]
+
+/**
+ * The festive four, whose phone decor is the shared `FxLayer` scene (`GuestFx`). The nine « wahou »
+ * ambiances have their own phone decor, in `guest/index.ts` (`hasGuestWahou`).
+ */
+export const GUEST_FX_AMBIANCES = [
+  'veillee',
+  'flocons',
+  'minuit',
+  'champagne',
+] as const satisfies readonly FxAmbiance[]
+export type GuestFxAmbiance = (typeof GUEST_FX_AMBIANCES)[number]
+
+export const hasGuestFx = (value: unknown): value is GuestFxAmbiance =>
+  typeof value === 'string' && (GUEST_FX_AMBIANCES as readonly string[]).includes(value)
 
 export const isFxAmbiance = (value: unknown): value is FxAmbiance =>
   typeof value === 'string' && (FX_AMBIANCES as readonly string[]).includes(value)
 
-/** How much a surface may spend; see the file header. */
+/**
+ * How much a surface may spend; see the file header. `half` is no longer produced by `fxLevel` or
+ * `momentLevel` since the decor became the budget's first rung (12/12): the ambiances still honour it,
+ * and removing it is a cleanup of its own.
+ */
 export type FxLevel = 'full' | 'half' | 'static' | 'off'
 
 export interface FxLevelInput {
   /** The viewer asked for no motion: nothing is spawned, a still decor may be drawn. */
   readonly reducedMotion: boolean
-  /** The wall's budget rung: 0 everything on, 1 `still`, 2 `cut` (`design-system/budget.ts`). Phones pass 0. */
+  /**
+   * The wall's budget rung (`design-system/budget.ts`): 0 everything on, 1 the decor given up, 2 `still`, 3 `cut`.
+   * Phones pass 0.
+   */
   readonly budget: number
   /** The slideshow is frozen (`intervalMs` 0): nothing at all, so a still frame stays still. */
   readonly frozen: boolean
 }
 
+/**
+ * The decor's level: the ambient layer and the arrival burst. Gone (`off`) from the first budget rung, which is the
+ * decor itself: a machine that cannot hold it loses it whole rather than a half that still costs the layers under it.
+ */
 export const fxLevel = ({ reducedMotion, budget, frozen }: FxLevelInput): FxLevel => {
+  if (frozen || budget >= 1) return 'off'
+  return reducedMotion ? 'static' : 'full'
+}
+
+/**
+ * A moment's level (the midnight countdown, the host's five, the scripted dates). A moment is not decor: it is a few
+ * seconds the room is told about, so a wall that gave its decor up still shows its words, without the particles
+ * (`static`); only a frozen wall shows none.
+ */
+export const momentLevel = ({ reducedMotion, budget, frozen }: FxLevelInput): FxLevel => {
   if (frozen) return 'off'
-  if (reducedMotion || budget >= 2) return 'static'
-  return budget === 1 ? 'half' : 'full'
+  return reducedMotion || budget >= 1 ? 'static' : 'full'
 }
 
 /** Whether the level lets a particle move. */

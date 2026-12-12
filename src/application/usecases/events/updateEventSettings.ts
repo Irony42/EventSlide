@@ -6,12 +6,14 @@ import { mergeWallSettings } from '../../../domain/events/eventWallSettings'
 import { DomainError } from '../../../domain/shared/errors'
 import type { EventId, UserId } from '../../../domain/shared/ids'
 import { err, ok, type Result } from '../../../domain/shared/result'
+import { endMoment, wallRemoteAt } from '../../../domain/slideshow/wallRemote'
 import type { Clock } from '../../ports/clock'
 import type { ClientRepository } from '../../ports/clientRepository'
 import type { EventBus } from '../../ports/eventBus'
 import type { EventRepository } from '../../ports/eventRepository'
 import type { PreparationRepository } from '../../ports/preparationRepository'
 import type { MembershipRepository } from '../../ports/userRepository'
+import type { WallRemoteRepository } from '../../ports/wallRemoteRepository'
 import { ceilingsOf } from '../clients/clientContextOf'
 import { requireEventRole, requireWritable } from '../shared/eventRole'
 
@@ -47,6 +49,12 @@ export interface UpdateEventSettingsDeps {
    * "who sees the photographs first", and ticks that line. Absent in a composition with no checklist.
    */
   readonly preparation?: Pick<PreparationRepository, 'acknowledge'>
+  /**
+   * The wall remote's state (spec 40): switching `wall.momentEnabled` off, or changing the ambiance
+   * away from the playing moment's, **ends** the host's moment stored there, so switching back within
+   * the moment's window does not bring it back halfway through. Absent in a composition with no wall remote.
+   */
+  readonly wallRemote?: Pick<WallRemoteRepository, 'find' | 'save'>
 }
 
 export type UpdateEventSettings = (
@@ -128,6 +136,7 @@ export const makeUpdateEventSettings =
     memberships,
     bus,
     preparation,
+    wallRemote,
   }: UpdateEventSettingsDeps): UpdateEventSettings =>
   async ({ eventId, actorId, patch }) => {
     const event = await events.findById(eventId)
@@ -171,6 +180,22 @@ export const makeUpdateEventSettings =
       JSON.stringify(after.reveal) !== JSON.stringify(before.reveal)
     ) {
       await preparation?.acknowledge(eventId, 'moderation', clock.now())
+    }
+    // Moments switched off or on, or another ambiance worn: the host's moment stored by the remote is
+    // over, not merely hidden. The readers hide it meanwhile (`momentShownFor`); ending it keeps it
+    // from coming back halfway through when the host switches back within its window. Switched on,
+    // nothing can be playing (a launch is refused while off), except a row stored before this rule.
+    if (
+      wallRemote !== undefined &&
+      (before.wall.momentEnabled !== after.wall.momentEnabled ||
+        before.theme.ambiance !== after.theme.ambiance)
+    ) {
+      const remote = await wallRemote.find(eventId)
+      const playing = wallRemoteAt(remote, nowMs).moment
+      if (playing !== null) {
+        await wallRemote.save(eventId, endMoment(remote), clock.now())
+        bus.publish({ type: 'wall.remoteChanged', eventId })
+      }
     }
     bus.publish({ type: 'event.settingsChanged', eventId: updated.value.id })
 

@@ -1093,6 +1093,46 @@ export const fr = {
     momentClock: 'Minuit approche',
     momentNewYearSay: (year: number) => `Minuit\u00a0: bonne année ${year}\u00a0!`,
     momentChristmasSay: 'Minuit\u00a0: joyeux Noël\u00a0!',
+    /* The other moments (Halloween, Saint-Valentin and the host's five): the words on the wall and the line a screen reader gets. */
+    moments: {
+      /** The host's moments by name: the remote's button and the settings' sentence say them as written here. */
+      names: {
+        tournee: 'Tournée générale',
+        sante: 'Santé !',
+        maries: 'Vive les mariés',
+        rideau: 'Lever de rideau',
+        feu: 'Le feu s’avive',
+      },
+      title: {
+        halloween: 'Joyeux Halloween',
+        valentine: 'Joyeuse Saint-Valentin',
+        tournee: 'Tournée générale',
+        sante: 'Santé !',
+        maries: 'Vive les mariés !',
+        rideau: 'Mesdames et messieurs',
+        feu: 'Sous les étoiles',
+      },
+      sub: {
+        halloween: 'Minuit a sonné · bonbons ou sort !',
+        valentine: 'Pour vous deux',
+        tournee: 'Le bal est ouvert, trinquons sous les lampions',
+        sante: 'Le soleil se couche sur la baie',
+        maries: 'À leur bonheur',
+        rideau: 'Le spectacle va commencer',
+        feu: 'Le feu s’avive · bonne nuit à tous',
+      },
+      /** The small line above the clock (the date) and above the letter. */
+      caption: { halloween: '31 octobre', valentine: 'Pour vous deux' },
+      say: {
+        halloween: 'Minuit : joyeux Halloween !',
+        valentine: 'Minuit : joyeuse Saint-Valentin !',
+        tournee: 'Tournée générale !',
+        sante: 'Santé !',
+        maries: 'Vive les mariés !',
+        rideau: 'Lever de rideau : mesdames et messieurs, le spectacle va commencer.',
+        feu: 'Le feu s’avive.',
+      },
+    },
     announcementIn: (time: string) => `dans ${time}`,
     announcementImminent: (time: string) => `dans un instant · ${time}`,
     /* A discreet announcement's pill (spec 21): rounded up to the minute, two minutes and over; the last minute has its own words. */
@@ -1579,6 +1619,34 @@ export const fr = {
       ambianceTitle: 'Ambiance',
       ambianceHelp:
         'Le décor de la soirée : photo de fond, police du nom, couleurs. Cliquez : l’aperçu change tout de suite.',
+      /**
+       * « Moment spécial » (right under the ambiances, only for an ambiance that has one): one switch and one
+       * sentence that says what happens, when and for how long. `seconds` is the greeting's length.
+       */
+      moment: {
+        title: 'Moment spécial',
+        tryLink: 'Voir un essai',
+        sentences: {
+          newYear: (seconds: number) =>
+            `À minuit le 31 décembre, un compte à rebours puis «\u00a0Bonne année\u00a0» s’affichent sur tout l’écran pendant ${seconds} secondes.`,
+          christmas: (seconds: number) =>
+            `À minuit le 24 décembre, quelques secondes d’horloge puis «\u00a0Joyeux Noël\u00a0» sur tout l’écran pendant ${seconds} secondes.`,
+          halloween: (seconds: number) =>
+            `À minuit le 31 octobre, l’horloge sonne puis «\u00a0Joyeux Halloween\u00a0» s’affiche sur tout l’écran pendant ${seconds} secondes, avec des chauves-souris.`,
+          valentine: (seconds: number) =>
+            `À minuit le 14 février, une enveloppe s’ouvre sur «\u00a0Joyeuse Saint-Valentin\u00a0» pendant ${seconds} secondes.`,
+          tournee: (seconds: number) =>
+            `Un bouton «\u00a0Tournée générale\u00a0» sur la télécommande du mur lance des fanions, des confettis et le message pendant ${seconds} secondes.`,
+          sante: (seconds: number) =>
+            `Un bouton «\u00a0Santé\u00a0!\u00a0» sur la télécommande du mur lance le coucher de soleil sur la mer et le message pendant ${seconds} secondes.`,
+          maries: (seconds: number) =>
+            `Un bouton «\u00a0Vive les mariés\u00a0» sur la télécommande du mur lance une pluie de pétales et le message pendant ${seconds} secondes.`,
+          rideau: (seconds: number) =>
+            `Un bouton «\u00a0Lever de rideau\u00a0» sur la télécommande du mur ferme le rideau, puis l’ouvre sur une pluie d’or, pendant ${seconds} secondes.`,
+          feu: (seconds: number) =>
+            `Un bouton «\u00a0Le feu s’avive\u00a0» sur la télécommande du mur gonfle les braises, fait filer des étoiles et affiche le message pendant ${seconds} secondes.`,
+        },
+      },
       /** One sentence per ambiance, under its picture: what it looks like. */
       sentences: {
         eventslide: 'Violet profond et lumière douce, la tenue de la maison.',
@@ -3089,6 +3157,8 @@ export const fr = {
     'wallRemote.notOnWall':
       'Cette photo n’est pas visible sur le mur, on ne peut pas la mettre en avant.',
     'wallRemote.durationInvalid': 'Cette durée n’est pas valide.',
+    'wallRemote.momentDisabled': 'Le moment spécial est désactivé : réglez-le dans Apparence.',
+    'wallRemote.noMoment': 'Cette ambiance n’a pas de moment à lancer.',
     'announcement.notShowing': 'Cette annonce n’est plus à l’écran.',
     /* ---- Added by the shared gallery (ROADMAP 4.1). ---- */
     'gallery.notAvailable': 'Ce lien n’est plus disponible.',
@@ -5693,6 +5763,14 @@ export const fr = {
     putOnScreen: 'Mettre à l’écran',
     cancel: 'Annuler',
     clearFeatured: 'Retirer de l’avant',
+    /** The host's moment (Guinguette, Riviera, Noces, Cabaret, Bivouac): a button only while the setting is on. */
+    moment: {
+      title: 'Moment spécial',
+      /** `name` is the moment's own name (`wall.moments.names`). */
+      launch: (name: string) => `Lancer «\u00a0${name}\u00a0»`,
+      hint: (seconds: number) => `Dure environ ${seconds} secondes, sur tous les écrans.`,
+      playing: (left: string) => `Déjà en cours · encore ${left}`,
+    },
     qrTitle: 'Carte QR',
     hideQr: 'Masquer la carte QR',
     showQr: 'Montrer la carte QR',

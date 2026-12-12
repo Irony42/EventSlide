@@ -1,0 +1,195 @@
+/**
+ * Frame ornaments of the wall (« wahou » pass, 11/12): what a photograph's frame wears when the
+ * ambiance's decor is mounted. Nothing here draws unless the root says so (`data-fx-ambient`, the
+ * same attribute that lets the ground through), so a frozen wall (fx `off`) keeps the plain frames.
+ * Only static paint: no animation, no transition, nothing the motion budget has to answer for.
+ *
+ * Noces, version B of the approved mock-up (css/walls.css, css/amb.css in
+ * eventslide-suivi/maquettes/ambiances-soiree-wahou-2026-12-11): the frame becomes a white carton
+ * with a thin inner line, and each corner of a tile wears a thin gold ornament (a double fillet, a
+ * small curl, a diamond), no roses. The mock-up's 1280 px wall is the unit: `--frames-u` is one of its
+ * pixels at the width of this screen.
+ *
+ * The hook is `frames['frames']` on the wall root (WallPage.tsx). A tile is any `[data-photo-id]`
+ * that is not the spotlight's slide (that one carries `data-motion`): its own box takes the carton and
+ * the corners as pseudo-elements. The spotlight's slide is the whole screen, so the carton hugs the
+ * photograph itself (a shadow ring on the `img` / `video`); the corners need a wrapper box that
+ * only exists on the photograph (see the report: a hook in SlideLayer).
+ */
+.frames[data-fx-ambient='true'][data-event-ambiance='noces'] {
+  --frames-u: calc(100vw / 1280);
+  --frames-gold: var(--fx-noces-gold);
+  --frames-carton: var(--fx-noces-petal);
+  --frames-line: color-mix(in oklch, var(--fx-noces-carmine) 55%, transparent);
+  --frames-shade: color-mix(in oklch, var(--fx-noces-carmine) 28%, transparent);
+  /* The four gold corners (three gradients each), shared by a tile's ::after and the spotlight photograph's padding. */
+  --frames-corners:
+    linear-gradient(
+        90deg,
+        var(--frames-gold),
+        color-mix(in oklch, var(--frames-gold) 0%, transparent)
+      )
+      left calc(var(--frames-u) * 3) top calc(var(--frames-u) * 3) / calc(var(--frames-u) * 44)
+      calc(var(--frames-u) * 1.4) no-repeat,
+    linear-gradient(
+        180deg,
+        var(--frames-gold),
+        color-mix(in oklch, var(--frames-gold) 0%, transparent)
+      )
+      left calc(var(--frames-u) * 3) top calc(var(--frames-u) * 3) / calc(var(--frames-u) * 1.4)
+      calc(var(--frames-u) * 44) no-repeat,
+    radial-gradient(circle closest-side, var(--frames-gold) 68%, transparent 76%) left
+      calc(var(--frames-u) * 1.5) top calc(var(--frames-u) * 1.5) / calc(var(--frames-u) * 4.4)
+      calc(var(--frames-u) * 4.4) no-repeat,
+    linear-gradient(
+        270deg,
+        var(--frames-gold),
+        color-mix(in oklch, var(--frames-gold) 0%, transparent)
+      )
+      right calc(var(--frames-u) * 3) top calc(var(--frames-u) * 3) / calc(var(--frames-u) * 44)
+      calc(var(--frames-u) * 1.4) no-repeat,
+    linear-gradient(
+        180deg,
+        var(--frames-gold),
+        color-mix(in oklch, var(--frames-gold) 0%, transparent)
+      )
+      right calc(var(--frames-u) * 3) top calc(var(--frames-u) * 3) / calc(var(--frames-u) * 1.4)
+      calc(var(--frames-u) * 44) no-repeat,
+    radial-gradient(circle closest-side, var(--frames-gold) 68%, transparent 76%) right
+      calc(var(--frames-u) * 1.5) top calc(var(--frames-u) * 1.5) / calc(var(--frames-u) * 4.4)
+      calc(var(--frames-u) * 4.4) no-repeat,
+    linear-gradient(
+        90deg,
+        var(--frames-gold),
+        color-mix(in oklch, var(--frames-gold) 0%, transparent)
+      )
+      left calc(var(--frames-u) * 3) bottom calc(var(--frames-u) * 3) / calc(var(--frames-u) * 44)
+      calc(var(--frames-u) * 1.4) no-repeat,
+    linear-gradient(
+        0deg,
+        var(--frames-gold),
+        color-mix(in oklch, var(--frames-gold) 0%, transparent)
+      )
+      left calc(var(--frames-u) * 3) bottom calc(var(--frames-u) * 3) / calc(var(--frames-u) * 1.4)
+      calc(var(--frames-u) * 44) no-repeat,
+    radial-gradient(circle closest-side, var(--frames-gold) 68%, transparent 76%) left
+      calc(var(--frames-u) * 1.5) bottom calc(var(--frames-u) * 1.5) / calc(var(--frames-u) * 4.4)
+      calc(var(--frames-u) * 4.4) no-repeat,
+    linear-gradient(
+        270deg,
+        var(--frames-gold),
+        color-mix(in oklch, var(--frames-gold) 0%, transparent)
+      )
+      right calc(var(--frames-u) * 3) bottom calc(var(--frames-u) * 3) / calc(var(--frames-u) * 44)
+      calc(var(--frames-u) * 1.4) no-repeat,
+    linear-gradient(
+        0deg,
+        var(--frames-gold),
+        color-mix(in oklch, var(--frames-gold) 0%, transparent)
+      )
+      right calc(var(--frames-u) * 3) bottom calc(var(--frames-u) * 3) / calc(var(--frames-u) * 1.4)
+      calc(var(--frames-u) * 44) no-repeat,
+    radial-gradient(circle closest-side, var(--frames-gold) 68%, transparent 76%) right
+      calc(var(--frames-u) * 1.5) bottom calc(var(--frames-u) * 1.5) / calc(var(--frames-u) * 4.4)
+      calc(var(--frames-u) * 4.4) no-repeat;
+}
+
+/* A tile: the carton mat (7 + 1 + 5 px of the mock-up, over the photograph's edge) and the corners. */
+.frames[data-fx-ambient='true'][data-event-ambiance='noces'] [data-photo-id]:not([data-motion]) {
+  position: relative;
+  box-shadow: 0 calc(var(--frames-u) * 18) calc(var(--frames-u) * 38) var(--frames-shade);
+}
+
+.frames[data-fx-ambient='true'][data-event-ambiance='noces']
+  [data-photo-id]:not([data-motion])::before,
+.frames[data-fx-ambient='true'][data-event-ambiance='noces']
+  [data-photo-id]:not([data-motion])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.frames[data-fx-ambient='true'][data-event-ambiance='noces']
+  [data-photo-id]:not([data-motion])::before {
+  box-shadow:
+    inset 0 0 0 calc(var(--frames-u) * 7) var(--frames-carton),
+    inset 0 0 0 calc(var(--frames-u) * 8) var(--frames-line),
+    inset 0 0 0 calc(var(--frames-u) * 13) var(--frames-carton);
+}
+
+/* Thin gold ornament, version B, kept light: one corner per corner, inside the carton's outer strip (the
+   mat is 7 units wide, the line at 8), never crossing the line or the photograph. Each corner is two fillets
+   that fade out along the edge and a small round pearl at the vertex: three gradients, twelve in all. */
+.frames[data-fx-ambient='true'][data-event-ambiance='noces']
+  [data-photo-id]:not([data-motion])::after {
+  background: var(--frames-corners);
+}
+
+/* The spotlight: the carton is the photograph's own padding (a white mat inside its box, the gold corners
+   painted in it, the line inset), so the whole frame shows on the screen and the box keeps the photo's
+   aspect. No wrapper is needed: an `img` paints its background in its padding. */
+.frames[data-fx-ambient='true'][data-event-ambiance='noces']
+  [data-photo-id][data-motion]
+  > :is(img, video) {
+  box-sizing: border-box;
+  padding: calc(var(--frames-u) * 13);
+  background: var(--frames-corners), var(--frames-carton);
+  box-shadow:
+    inset 0 0 0 calc(var(--frames-u) * 7) var(--frames-carton),
+    inset 0 0 0 calc(var(--frames-u) * 8) var(--frames-line),
+    inset 0 0 0 calc(var(--frames-u) * 10.5) var(--frames-gold),
+    0 calc(var(--frames-u) * 18) calc(var(--frames-u) * 38) var(--frames-shade);
+}
+
+/* Cabaret: ebony and gold. Each tile wears a fine gold line and a warm glow; the spotlight's photograph a
+   double gold frame (a deep band under a bright one, an ebony fillet between) and an amber glow, the
+   look of the mock-up's framed picture on its stage. */
+.frames[data-fx-ambient='true'][data-event-ambiance='cabaret'] {
+  --frames-u: calc(100vw / 1280);
+  --frames-gold: var(--fx-cabaret-gold);
+  --frames-gold-deep: var(--fx-cabaret-gold-deep);
+  --frames-ebony: var(--fx-cabaret-curtain);
+  --frames-glow: color-mix(in oklch, var(--fx-cabaret-amber) 42%, transparent);
+}
+
+.frames[data-fx-ambient='true'][data-event-ambiance='cabaret'] [data-photo-id]:not([data-motion]) {
+  box-shadow:
+    0 0 0 calc(var(--frames-u) * 1.5) var(--frames-gold),
+    0 0 calc(var(--frames-u) * 26) calc(var(--frames-u) * 2) var(--frames-glow);
+}
+
+.frames[data-fx-ambient='true'][data-event-ambiance='cabaret']
+  [data-photo-id][data-motion]
+  > :is(img, video) {
+  box-shadow:
+    0 0 0 calc(var(--frames-u) * 2) var(--frames-ebony),
+    0 0 0 calc(var(--frames-u) * 6) var(--frames-gold),
+    0 0 0 calc(var(--frames-u) * 8) var(--frames-gold-deep),
+    0 0 0 calc(var(--frames-u) * 9) var(--frames-ebony),
+    0 0 calc(var(--frames-u) * 70) calc(var(--frames-u) * 8) var(--frames-glow);
+}
+
+/* EventSlide: the lavender halo of the mock-up round the photographs. The house look is the root look, so it
+   carries no `data-event-ambiance` (AmbianceMarker): it is the mounted decor with no other ambiance named. */
+.frames[data-fx-ambient='true']:not([data-event-ambiance]) {
+  --frames-u: calc(100vw / 1280);
+  --frames-lilac: color-mix(in oklch, var(--fx-eventslide-lilac) 55%, transparent);
+  --frames-halo: color-mix(in oklch, var(--fx-eventslide-violet) 62%, transparent);
+}
+
+.frames[data-fx-ambient='true']:not([data-event-ambiance]) [data-photo-id]:not([data-motion]) {
+  box-shadow:
+    0 0 0 calc(var(--frames-u) * 1.5) var(--frames-lilac),
+    0 0 calc(var(--frames-u) * 34) calc(var(--frames-u) * 3) var(--frames-halo);
+}
+
+.frames[data-fx-ambient='true']:not([data-event-ambiance])
+  [data-photo-id][data-motion]
+  > :is(img, video) {
+  box-shadow:
+    0 0 0 calc(var(--frames-u) * 2) var(--frames-lilac),
+    0 0 calc(var(--frames-u) * 80) calc(var(--frames-u) * 10) var(--frames-halo);
+}

@@ -1,6 +1,7 @@
 import { DomainError } from '../shared/errors'
 import type { PhotoId } from '../shared/ids'
 import { err, ok, type Result } from '../shared/result'
+import { hostMomentKindOf, startMoment, type PlayingMoment } from './wallMoment'
 
 /**
  * What the remote control holds of an event's wall (spec 40, ADR 0023): a pause, one featured
@@ -12,7 +13,7 @@ import { err, ok, type Result } from '../shared/result'
  * - **The pause has no expiry.** A wall that was paused stays paused until someone resumes it (Pierre,
  *   02/12): an oblivious timer that restarted the slideshow in the middle of the speeches would be the
  *   worse surprise. `wallRemoteAt` says since when, so a forgotten pause shows.
- * - **The featured photograph and the hidden QR card are "until" instants.** They put themselves out
+ * - **The featured photograph, the hidden QR card and the host's moment are "until" instants.** They put themselves out
  *   and a restart changes nothing. Like the phases of an announcement, **a deadline belongs to the
  *   next state**: at `untilMs` itself the photograph is no longer featured and the card is back.
  */
@@ -29,6 +30,8 @@ export interface WallRemoteState {
   readonly pausedAtMs: number | null
   readonly featured: FeaturedPhoto | null
   readonly qrHiddenUntilMs: number | null
+  /** The moment the host launched ('Vive les mariés'...) and the instant it is over; `null` when none. */
+  readonly moment: PlayingMoment | null
 }
 
 /** What a reader at one instant is told: expired parts are gone. */
@@ -40,12 +43,15 @@ export interface WallRemoteView {
   readonly qrHidden: boolean
   /** Present while `qrHidden`. */
   readonly qrHiddenUntilMs?: number
+  /** The host's moment, while it plays (`nowMs < untilMs`); `null` otherwise. */
+  readonly moment: PlayingMoment | null
 }
 
 export const EMPTY_WALL_REMOTE: WallRemoteState = {
   pausedAtMs: null,
   featured: null,
   qrHiddenUntilMs: null,
+  moment: null,
 }
 
 /** The durations a photograph may be featured for, in seconds: 15 s, 30 s, 1 min and the 10 min ceiling. */
@@ -61,12 +67,14 @@ export const QR_HIDDEN_MS = 10 * 60_000
 export const wallRemoteAt = (state: WallRemoteState, nowMs: number): WallRemoteView => {
   const featured = state.featured !== null && nowMs < state.featured.untilMs ? state.featured : null
   const qrHidden = state.qrHiddenUntilMs !== null && nowMs < state.qrHiddenUntilMs
+  const moment = state.moment !== null && nowMs < state.moment.untilMs ? state.moment : null
 
   return {
     paused: state.pausedAtMs !== null,
     ...(state.pausedAtMs === null ? {} : { pausedSinceMs: state.pausedAtMs }),
     featured,
     qrHidden,
+    moment,
     ...(qrHidden && state.qrHiddenUntilMs !== null
       ? { qrHiddenUntilMs: state.qrHiddenUntilMs }
       : {}),
@@ -115,3 +123,44 @@ export const showQr = (state: WallRemoteState): WallRemoteState => ({
   ...state,
   qrHiddenUntilMs: null,
 })
+
+/**
+ * Launches the host's moment of `ambiance` on every wall (« Vive les mariés », « Tournée générale »...).
+ * Refused, in this order, with `409 wallRemote.momentDisabled` when the host switched moments off for
+ * the event, then `409 wallRemote.noMoment` when the ambiance has no moment of the host's to launch
+ * (`eventslide`, `champs`, `custom`, and the date-driven ones: Minuit, Veillée, Sortilège, Billet doux).
+ * **No effect while the same moment is playing**: a double tap neither restarts it nor stretches it;
+ * the deadline is the next state, so at `untilMs` itself it may be launched again. A stored moment of
+ * another kind (the host changed the ambiance while it played) is not playing any more: the new one
+ * starts at once, in its place.
+ */
+export const launchMoment = (
+  state: WallRemoteState,
+  ambiance: string,
+  enabled: boolean,
+  nowMs: number,
+): Result<WallRemoteState, DomainError> => {
+  if (!enabled) return err(DomainError.conflict('wallRemote.momentDisabled'))
+  const kind = hostMomentKindOf(ambiance)
+  if (kind === null) return err(DomainError.conflict('wallRemote.noMoment', { ambiance }))
+  if (state.moment !== null && state.moment.kind === kind && nowMs < state.moment.untilMs) {
+    return ok(state)
+  }
+  return ok({ ...state, moment: startMoment(kind, nowMs) })
+}
+
+/** Ends the moment at once (the host's « Arrêter »). */
+export const endMoment = (state: WallRemoteState): WallRemoteState => ({ ...state, moment: null })
+
+/**
+ * The moment a reader is told plays, from the one `wallRemoteAt` kept: **none while the host has
+ * moments off** (switching them off ends the stored one, see `updateEventSettings`), and **none of
+ * another ambiance's** (the host changed the ambiance while it played: the walls wear the new one, and
+ * a stranger's greeting under it is not what anybody launched).
+ */
+export const momentShownFor = (
+  moment: PlayingMoment | null,
+  ambiance: string,
+  enabled: boolean,
+): PlayingMoment | null =>
+  enabled && moment !== null && moment.kind === hostMomentKindOf(ambiance) ? moment : null

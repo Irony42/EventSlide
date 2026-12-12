@@ -5,6 +5,8 @@ import { err, ok, type Result } from '../../../domain/shared/result'
 import {
   featureFor,
   hideQrFor,
+  endMoment,
+  launchMoment,
   pause,
   resume,
   showQr,
@@ -21,8 +23,9 @@ import type { WallRemoteRepository } from '../../ports/wallRemoteRepository'
 import { isOnWall, openWallRemote, readingOf, type WallRemoteReading } from './wallRemoteAccess'
 
 /**
- * The six orders of the wall remote control (spec 40): pause and resume every wall, put one photograph
- * on every wall for a while or take it off, hide the QR card for ten minutes or show it again.
+ * The orders of the wall remote control (spec 40): pause and resume every wall, put one photograph
+ * on every wall for a while or take it off, hide the QR card for ten minutes or show it again, and
+ * launch the ambiance's moment (or cut it short).
  *
  * Every rule is the domain's (`wallRemote.ts`): this authorizes, reads the clock once, asks the
  * photograph the one question only it can answer (is it on the wall now?), persists and announces.
@@ -68,7 +71,9 @@ const sameState = (a: WallRemoteState, b: WallRemoteState): boolean =>
   a.pausedAtMs === b.pausedAtMs &&
   a.qrHiddenUntilMs === b.qrHiddenUntilMs &&
   a.featured?.photoId === b.featured?.photoId &&
-  a.featured?.untilMs === b.featured?.untilMs
+  a.featured?.untilMs === b.featured?.untilMs &&
+  a.moment?.kind === b.moment?.kind &&
+  a.moment?.startedAtMs === b.moment?.startedAtMs
 
 export const makeWallRemoteCommands = ({
   events,
@@ -121,7 +126,20 @@ export const makeWallRemoteCommands = ({
       return featured
     })
 
+  /** The host's moment: refused when moments are off or the ambiance has none; idempotent while it plays. */
+  const launchHostMoment: WallRemoteCommand = (input) =>
+    run(input, async (state, now, event) =>
+      launchMoment(
+        state,
+        event.settings.theme.ambiance,
+        event.settings.wall.momentEnabled,
+        now.getTime(),
+      ),
+    )
+
   return {
+    launchHostMoment,
+    endHostMoment: total((state) => endMoment(state)),
     pauseWall: total(pause),
     resumeWall: total((state) => resume(state)),
     featurePhoto,

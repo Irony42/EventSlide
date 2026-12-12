@@ -234,6 +234,7 @@ describe('what ends the wall remote control’s hold', () => {
       pausedAtMs: AT.getTime(),
       featured: FEATURED.featured,
       qrHiddenUntilMs: AT.getTime() + 1000,
+      moment: null,
     }
     const erase = () => makeEraseWallRemote({ wallRemote, bus })
 

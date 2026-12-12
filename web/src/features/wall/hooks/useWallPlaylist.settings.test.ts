@@ -142,6 +142,7 @@ describe('every field of the wall response is accounted for', () => {
       paused: false,
       featured: { photoId: 'p1', until },
       qrHiddenUntil: until,
+      moment: null,
     }
     const withRemote = (value: WallRemoteDto) => ({ ...aWallResponse(), remote: value })
 
@@ -152,9 +153,46 @@ describe('every field of the wall response is accounted for', () => {
       ['featuring taken away', { ...remote, featured: null }],
       ['hidden card deadline', { ...remote, qrHiddenUntil: later }],
       ['card shown again', { ...remote, qrHiddenUntil: null }],
+      [
+        'moment launched',
+        { ...remote, moment: { kind: 'maries', startedAt: until, until: later } },
+      ],
+      [
+        'moment relaunched',
+        { ...remote, moment: { kind: 'maries', startedAt: later, until: later } },
+      ],
+      [
+        'moment of another kind',
+        { ...remote, moment: { kind: 'feu', startedAt: until, until: later } },
+      ],
     ] as const)('notices a change to the remote’s %s', (_field, moved) => {
       expect(sameSettings(withRemote(remote), withRemote(moved))).toBe(false)
       expect(sameSettings(withRemote(remote), withRemote({ ...remote }))).toBe(true)
+    })
+
+    it('notices a moment that ends (the host cut it)', () => {
+      const playing = { ...remote, moment: { kind: 'maries', startedAt: until, until: later } }
+      expect(sameSettings(withRemote(playing), withRemote(remote))).toBe(false)
+      expect(
+        sameSettings(
+          withRemote(playing),
+          withRemote({ ...playing, moment: { ...playing.moment } }),
+        ),
+      ).toBe(true)
+      const shortened = {
+        ...playing,
+        moment: { ...playing.moment, until: '2026-12-02T21:00:00.500Z' },
+      }
+      expect(sameSettings(withRemote(playing), withRemote(shortened))).toBe(false)
+    })
+
+    it('notices the host turning the moment setting on or off', () => {
+      expect(
+        sameSettings(
+          { ...aWallResponse(), momentEnabled: true },
+          { ...aWallResponse(), momentEnabled: false },
+        ),
+      ).toBe(false)
     })
 
     it('notices a remote that appears or goes', () => {

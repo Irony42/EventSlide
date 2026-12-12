@@ -31,7 +31,7 @@
  * on, so the compositor filters a full-screen image on every frame. On a software-rendered machine
  * that took the spotlight from about 46 frames a second to about 19, under the 24 the wall's own
  * monitor treats as trouble; one function costs about 27. The filter is free again once the zoom is
- * off (the wall's first rung, `data-wall-budget='still'`), so a machine that cannot even afford this
+ * off (the wall's zoom rung, `data-wall-budget='still'`), so a machine that cannot even afford this
  * is already handled by the ladder. The phone, the feed and the gallery keep the full recipe: nothing
  * animates under it there.
  *

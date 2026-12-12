@@ -17,6 +17,7 @@ import {
   announcementsViewOf,
   bannerLinesOf,
   gridPhotosOf,
+  momentBlockOf,
   qrBlockOf,
   type BannerLine,
 } from './remoteView'
@@ -112,6 +113,7 @@ function WallRemoteConsole({ slug }: { readonly slug: string }) {
   })
   const lines = bannerLinesOf(state, nowMs, qr.kind === 'challenge')
   const featured = lines.find((line) => line.kind === 'featured')
+  const moment = momentBlockOf(state, nowMs)
   const announcements = announcementsViewOf(remote.announcements.data?.announcements ?? [], nowMs)
   const facts = {
     ...removerFacts({
@@ -173,6 +175,32 @@ function WallRemoteConsole({ slug }: { readonly slug: string }) {
         </Button>
         <p className={styles['hint']}>{paused ? copy.resumeHint : copy.pauseHint}</p>
       </section>
+
+      {moment === null ? null : (
+        <section
+          className={styles['block']}
+          aria-labelledby="remote-moment"
+          data-remote-moment={moment.kind}
+        >
+          <h2 id="remote-moment" className={styles['heading']}>
+            {copy.moment.title}
+          </h2>
+          <Button
+            variant="secondary"
+            className={styles['big']}
+            disabled={remote.busy || moment.playingUntilMs !== null}
+            aria-describedby="remote-moment-hint"
+            onClick={remote.launchMoment}
+          >
+            {copy.moment.launch(t.wall.moments.names[moment.kind])}
+          </Button>
+          <p id="remote-moment-hint" className={styles['hint']}>
+            {moment.playingUntilMs === null
+              ? copy.moment.hint(moment.lengthSeconds)
+              : copy.moment.playing(left(moment.playingUntilMs))}
+          </p>
+        </section>
+      )}
 
       <section className={styles['block']} aria-labelledby="remote-featured">
         <h2 id="remote-featured" className={styles['heading']}>

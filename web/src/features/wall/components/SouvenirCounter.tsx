@@ -16,7 +16,7 @@ export function SouvenirCounter({ count }: SouvenirCounterProps) {
   if (count <= 0) return null
 
   return (
-    <p className={styles['counter']} data-testid="souvenir-counter">
+    <p className={styles['counter']} data-testid="souvenir-counter" data-wall-keep-clear="">
       {text.wall.souvenirCount(count)}
     </p>
   )

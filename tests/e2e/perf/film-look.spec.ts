@@ -2,7 +2,7 @@ import { csrfHeaders, expect, signInAsHost, test, wallUrl } from '../fixtures/ap
 import { joinAndUpload } from '../fixtures/guest'
 import { aPhoto } from '../fixtures/media'
 import { MIN_FRAMES_PER_SECOND } from '../../../web/src/design-system/budget'
-import { record, sampleCadence } from './cadence'
+import { awaitDecorVerdict, record, sampleCadence } from './cadence'
 
 /**
  * The film look's measured budget — spec 23 section 8, roadmap 11.3 and 2.12.
@@ -25,7 +25,7 @@ import { record, sampleCadence } from './cadence'
  * Frames a second, over 6 to 9 seconds each. One layout pays and it is the one where the animated
  * element is the filtered one: the Ken Burns zoom scales the image, so the compositor filters a
  * full-screen picture on every frame. With the zoom off the same filter costs nothing (57 against 57),
- * which is what the wall's first rung already does for a machine in trouble. The wall therefore wears
+ * which is what the wall's zoom rung (after the decor's) already does for a machine in trouble. The wall therefore wears
  * the **light** look (`WallMedia.module.css`, one function: the spec's own first fallback), and the
  * ladder of `budget.ts` stays the safety net under it.
  *
@@ -97,6 +97,12 @@ test.describe('the film look on the projector', () => {
       const filter = await image.evaluate((element) => getComputedStyle(element).filter)
       if (film) expect(filter).not.toBe('none')
       else expect(filter).toBe('none')
+      // The decor is the ladder's first rung and not what this file measures: let its verdict land.
+      await awaitDecorVerdict(
+        projector,
+        testInfo,
+        `${layout} ${film ? 'with' : 'without'} the look`,
+      )
     }
 
     for (const layout of OTHER_LAYOUTS) {

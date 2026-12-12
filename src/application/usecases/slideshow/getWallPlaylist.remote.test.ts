@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { EventStatus } from '../../../domain/events/eventStatus'
+import { DEFAULT_EVENT_THEME } from '../../../domain/events/eventTheme'
 import { asEventId, asPhotoId } from '../../../domain/shared/ids'
 import { EMPTY_WALL_REMOTE, type WallRemoteState } from '../../../domain/slideshow/wallRemote'
 import { AT, anEvent, aPhoto, atPlus } from '../../testing/builders'
@@ -80,7 +81,57 @@ describe('getWallPlaylist: the remote control', () => {
 
   it('says nothing is held for an event that has no row', async () => {
     open()
-    expect(await remoteOf()).toEqual({ paused: false, featured: null, qrHidden: false })
+    expect(await remoteOf()).toEqual({
+      paused: false,
+      featured: null,
+      qrHidden: false,
+      moment: null,
+    })
+  })
+
+  it('serves the host moment while it plays, and none once over or once the host switched moments off', async () => {
+    const moment = {
+      kind: 'maries' as const,
+      startedAtMs: AT.getTime(),
+      untilMs: AT.getTime() + 18_000,
+    }
+    const noces = { ...DEFAULT_EVENT_THEME, ambiance: 'noces' as const }
+    open('live', { theme: noces })
+    wallRemote.seed(EVENT, { ...EMPTY_WALL_REMOTE, moment })
+    expect((await remoteOf()).moment).toEqual(moment)
+
+    clock.advance(18_000)
+    expect((await remoteOf()).moment).toBeNull()
+
+    events.seed(
+      anEvent({
+        id: 'event-2',
+        slug: 'muted',
+        joinCode: 'B4N9PT',
+        settings: { theme: noces, wall: { momentEnabled: false } },
+      }),
+    )
+    wallRemote.seed(asEventId('event-2'), {
+      ...EMPTY_WALL_REMOTE,
+      moment: { ...moment, untilMs: clock.now().getTime() + 5000 },
+    })
+    const muted = await wall({
+      slug: anEvent({ slug: 'muted' }).slug,
+      layout: null,
+      slideIntervalMs: null,
+      windowSize: null,
+    })
+    expect(muted.ok && muted.value.remote.moment).toBeNull()
+  })
+
+  it('serves no host moment of another ambiance than the one the event wears', async () => {
+    // « Vive les mariés » stored, then the host switched the ambiance from Noces to Cabaret.
+    open('live', { theme: { ...DEFAULT_EVENT_THEME, ambiance: 'cabaret' } })
+    wallRemote.seed(EVENT, {
+      ...EMPTY_WALL_REMOTE,
+      moment: { kind: 'maries', startedAtMs: AT.getTime(), untilMs: AT.getTime() + 18_000 },
+    })
+    expect((await remoteOf()).moment).toBeNull()
   })
 
   it('serves the pause and the hidden QR card with their deadline', async () => {
@@ -89,6 +140,7 @@ describe('getWallPlaylist: the remote control', () => {
       pausedAtMs: AT.getTime(),
       featured: null,
       qrHiddenUntilMs: AT.getTime() + 1000,
+      moment: null,
     })
 
     expect(await remoteOf()).toEqual({
@@ -97,6 +149,7 @@ describe('getWallPlaylist: the remote control', () => {
       featured: null,
       qrHidden: true,
       qrHiddenUntilMs: AT.getTime() + 1000,
+      moment: null,
     })
   })
 
@@ -145,8 +198,14 @@ describe('getWallPlaylist: the remote control', () => {
       ...featured('p-1'),
       pausedAtMs: AT.getTime(),
       qrHiddenUntilMs: AT.getTime() + 1000,
+      moment: null,
     })
 
-    expect(await remoteOf()).toEqual({ paused: false, featured: null, qrHidden: false })
+    expect(await remoteOf()).toEqual({
+      paused: false,
+      featured: null,
+      qrHidden: false,
+      moment: null,
+    })
   })
 })

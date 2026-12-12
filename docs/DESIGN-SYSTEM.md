@@ -454,7 +454,7 @@ Rules:
   a transitioned or keyframed `color`, `background`, `border-color` or `box-shadow`.
 - Decode and preload the next slide before the crossfade starts, or the fade shows a
   blank frame.
-- Nothing loops on the wall except Ken Burns and the clothesline's sway — no confetti, no pulsing "live" dot. The sway is ±`--sway-angle` over `--duration-sway`, rotation only, declined in JavaScript under reduced motion and on a wall that is not advancing, and shed by both budget rungs.
+- Nothing loops on the wall except Ken Burns and the clothesline's sway — no confetti, no pulsing "live" dot. The sway is ±`--sway-angle` over `--duration-sway`, rotation only, declined in JavaScript under reduced motion and on a wall that is not advancing, and shed by both of the photographs' budget rungs.
 - While an upload is in flight, `Progress` is the only moving thing on the phone.
 - `will-change` is spent on the wall's own layers and nowhere else, **and that is
   mechanical**. It pins a compositing layer for the lifetime of an element, not for the
@@ -544,7 +544,7 @@ Slides cut instead of crossfading and Ken Burns does not run, but the slideshow 
 advances — content never depends on motion. This is the only permitted `!important`.
 
 **There is now a second reason the wall withholds those two.** Roadmap 11.3 gives the wall a
-monitor that watches its own frames and gives up Ken Burns, and then the crossfade, on a
+monitor that watches its own frames and gives up the ambiance's decor, then Ken Burns, and then the crossfade, on a
 machine that cannot hold them — §13 has the ladder and the reason for its order. The bottom
 rung arrives at the screen this query already produces: at `data-wall-budget='cut'` every
 animation the wall declares is switched off, so a preference and an exhausted mini-PC end up
@@ -933,19 +933,20 @@ reduced-transparency fallback and the per-event "material" setting are gone. The
 ### The wall's motion budget
 
 What a wall gives up when its machine cannot keep up is a list in `design-system/budget.ts`, in
-order (the glass blur used to be the first rung and is gone):
+order (the glass blur used to be the first rung and is gone; the decor heads it since 12/12):
 
-| Rung | What goes         | Why it is there                                                                                                            |
-| ---- | ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| 1    | **Ken Burns**     | Runs on every frame of every slide, so it is the largest saving. What remains is the photograph, held still.               |
-| 2    | **the crossfade** | A second of compositing in every eight: the cheapest thing here and the most noticeable loss, so it goes last. Slides cut. |
+| Rung | What goes         | Why it is there                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ---- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | **the decor**     | The ambiance's animated decor (particles, garlands, halos, the ground under them): the one thing that is not the photographs. Without a GPU it halved the frame rate (49 to 24 on CI). Judged against a higher floor, 28 (`DECOR_MIN_FRAMES_PER_SECOND`), so it goes before the photographs are near 24; skipped on a wall that wears none. What remains is the ambiance without its animated decor (its printed garland and ground, as on a frozen wall); the moments keep their words, without particles. |
+| 2    | **Ken Burns**     | Runs on every frame of every slide, so it is the largest saving. What remains is the photograph, held still.                                                                                                                                                                                                                                                                                                                                                                                                |
+| 3    | **the crossfade** | A second of compositing in every eight: the cheapest thing here and the most noticeable loss, so it goes last. Slides cut.                                                                                                                                                                                                                                                                                                                                                                                  |
 
 The wall watches its own frames (`features/wall/hooks/useFrameBudget.ts`) and the rule is one-way:
 two consecutive bad windows give up one rung, and a machine that recovers does not get the effect
 back, because a wall that oscillates in front of a room is worse than one that is plainly simpler.
 Each rung lands on a rendering the product already ships (§7). The verdict reaches the DOM as one
-attribute, `data-wall-budget` (`still` then `cut`), on the wall's root, absent while the wall is
-coping. The guest and host surfaces have nothing left to shed since the blur went, so they run no
+attribute, `data-wall-budget` (`still` then `cut`), on the wall's root, absent while the photographs
+keep their motion; the decor's rung shows as the decor's own layers going (`data-fx-ambient` absent). The guest and host surfaces have nothing left to shed since the blur went, so they run no
 budget.
 
 **The human check.** On the venue mini-PC, open `/e/:slug/display?layout=spotlight` on an event whose

@@ -576,3 +576,68 @@ describe('the remote page: reader and double-touch rules', () => {
     expect(within(sheet).queryByRole('alert')).toBeNull()
   })
 })
+
+describe('the remote page: the moment button', () => {
+  const offer = { kind: 'maries', lengthSeconds: 18 }
+  const button = () =>
+    screen.findByRole('button', { name: copy.moment.launch(fr.wall.moments.names.maries) })
+
+  it('has no moment block when the server offers none (setting off, or an ambiance without a host moment)', async () => {
+    renderRemote({ remote: remoteAt({ momentOffer: null }) })
+    await screen.findByRole('button', { name: copy.hideQr })
+    expect(screen.queryByRole('button', { name: /^Lancer/u })).toBeNull()
+    expect(screen.queryByRole('heading', { name: copy.moment.title })).toBeNull()
+  })
+
+  it('has no button for an offer that is not a host moment', async () => {
+    renderRemote({ remote: remoteAt({ momentOffer: { kind: 'halloween', lengthSeconds: 13 } }) })
+    await screen.findByRole('button', { name: copy.hideQr })
+    expect(screen.queryByRole('heading', { name: copy.moment.title })).toBeNull()
+  })
+
+  it('names the ambiance’s moment on its button and says how long it lasts', async () => {
+    renderRemote({ remote: remoteAt({ momentOffer: offer }) })
+    expect(await button()).toBeEnabled()
+    expect(screen.getByText(copy.moment.hint(18))).toBeVisible()
+  })
+
+  it('launches it with one touch', async () => {
+    const api = renderRemote({ remote: remoteAt({ momentOffer: offer }) })
+    await userEvent.setup().click(await button())
+    await waitFor(() => expect(api.launchWallMoment).toHaveBeenCalledWith('camille-et-sacha'))
+  })
+
+  it('disables the button, with the time left, while the moment plays', async () => {
+    renderRemote({
+      remote: remoteAt({
+        momentOffer: offer,
+        moment: { kind: 'maries', startedAt: iso(-3), until: iso(15) },
+      }),
+    })
+    expect(await button()).toBeDisabled()
+    expect(screen.getByText(/Déjà en cours/u)).toBeVisible()
+  })
+
+  it('enables it again once the moment is over', async () => {
+    renderRemote({
+      remote: remoteAt({
+        momentOffer: offer,
+        moment: { kind: 'maries', startedAt: iso(-30), until: iso(-12) },
+      }),
+    })
+    expect(await button()).toBeEnabled()
+  })
+
+  it('shows what the server refused, in words', async () => {
+    renderRemote({
+      remote: remoteAt({ momentOffer: offer }),
+      api: {
+        launchWallMoment: vi.fn(async () => {
+          throw new ApiError(409, 'wallRemote.momentDisabled')
+        }),
+      },
+    })
+    await userEvent.setup().click(await button())
+    expect(await screen.findByText(fr.errors['wallRemote.momentDisabled'])).toBeVisible()
+  })
+})

@@ -22,8 +22,12 @@ import { messageForCode } from '../../lib/i18n/translations'
 import { useTranslations } from '../../lib/i18n/useTranslations'
 import { AMBIANCE_LAYOUT } from './ambianceLayout'
 import { FxLayer } from '../../design-system/components/FxLayer'
-import { fxLevel, isFxAmbiance } from '../../lib/particles/particles'
+import { fxLevel, isFxAmbiance, momentLevel } from '../../lib/particles/particles'
+import { PHOTO_AREA, type FxArea } from '../../lib/particles/effects'
+import { readBurstArea } from './burstArea'
+import { hidesStaticGarland } from '../../lib/particles/loadAmbiance'
 import fx from './components/WallFx.module.css'
+import frames from './components/fx/AmbianceFrames.module.css'
 import { ReactionBurst } from './components/ReactionBurst'
 import { WallEmptyState } from './components/WallEmptyState'
 import { WallControls } from './components/WallControls'
@@ -70,6 +74,8 @@ import { useArrivalBurst } from './hooks/useArrivalBurst'
 import { useMidnightMoment } from './hooks/useMidnightMoment'
 import { momentKindOf } from './midnightMoment'
 import { WallMidnightMoment } from './components/WallMidnightMoment'
+import { WallMoment } from './components/WallMoment'
+import { useScriptMoment } from './hooks/useScriptMoment'
 import { useRevealSwitch } from './hooks/useRevealSwitch'
 import { awaitsReveal } from './revealGate'
 import { useWallChrome } from './hooks/useWallChrome'
@@ -135,7 +141,7 @@ interface WallNoticeProps {
  */
 function WallNotice({ tone, text }: WallNoticeProps) {
   return (
-    <p className={cx(styles['notice'], styles[tone])}>
+    <p className={cx(styles['notice'], styles[tone])} data-wall-keep-clear="">
       <StatusIcon tone={tone} className={styles['noticeIcon']} />
       {text}
     </p>
@@ -282,7 +288,21 @@ export function WallPage() {
 
   const { transitionMs, phaseMs, intervalMs: intervalOverrideMs } = useTimingOverrides()
   const urlLayout = useLayoutParam()
-  const budget = useFrameBudget()
+  // `?e2e_fx=off` (useTimingOverrides' kin): a visual baseline that is about something else than the decor (the
+  // reduced-motion shots, whose wall must advance) pins the decor off, as a frozen wall does, so it compares the
+  // composition it is about. On a real projector it takes the decor away and, like a frozen wall, the moments with it.
+  const [searchParams] = useSearchParams()
+  const decorPinnedOff = searchParams.get('e2e_fx') === 'off'
+  // The wall's effects (the festive four and the nine « wahou » ambiances) are off while the slideshow is frozen
+  // (`intervalMs` 0), so a still frame stays still (visual baselines, the frame-rate spec).
+  const fxFrozen = decorPinnedOff || (intervalOverrideMs ?? wall?.slideIntervalMs ?? 0) <= 0
+  /**
+   * The event's own look, narrowed. Read once, here, because three things want it: the
+   * surface that wears it below, the layout its ambiance suggests and the frame budget.
+   */
+  const eventTheme = readEventTheme(wall?.theme ?? null)
+  // The budget's first rung is the decor, for a wall that wears one (`budget.ts`).
+  const budget = useFrameBudget(!fxFrozen && isFxAmbiance(eventTheme?.ambiance))
 
   const items = wall?.items ?? NO_ITEMS
   // `Date.now` is read only when the phase is asked for, never while rendering a value of its own.
@@ -375,29 +395,33 @@ export function WallPage() {
    */
   const serverLayout = wall?.layout
 
-  /**
-   * The event's own look, narrowed. Read once, here, because two things want it: the
-   * surface that wears it below and the layout its ambiance suggests.
-   */
-  const eventTheme = readEventTheme(wall?.theme ?? null)
   const ambianceLayout = eventTheme === null ? null : AMBIANCE_LAYOUT[eventTheme.ambiance]
   useRootGroundHue(eventTheme?.ambiance, eventTheme?.custom)
-  // The festive effects: only for their four ambiances, and off while the slideshow is frozen
-  // (`intervalMs` 0), so a still frame stays still (visual baselines, the frame-rate spec).
   const fxAmbiance =
     eventTheme !== null && isFxAmbiance(eventTheme.ambiance) ? eventTheme.ambiance : null
-  const fxState = fxLevel({
-    reducedMotion,
-    budget,
-    frozen: (intervalOverrideMs ?? wall?.slideIntervalMs ?? 0) <= 0,
-  })
-  // The midnight moment (31/12, 24/12): the wall machine's local midnight on the server's clock; never while frozen or paused.
-  const [searchParams] = useSearchParams()
+  const fxState = fxLevel({ reducedMotion, budget, frozen: fxFrozen })
+  const momentState = momentLevel({ reducedMotion, budget, frozen: fxFrozen })
+  const ambientMounted = wall !== null && fxAmbiance !== null && fxState !== 'off'
+  // The moments. The festive two (31/12, 24/12) are the wall machine's local midnight on the server's clock, never
+  // while frozen or paused. Halloween and Saint-Valentin are the same, from a script; the host's five start from the
+  // remote's instant and play on a paused wall too (the host asked), never on a frozen one. The setting (Appearance)
+  // off: nothing by itself, nothing from the remote; `?moment=essai` still rehearses, it is the host's own test.
+  const momentsOn = wall?.momentEnabled !== false
+  const rehearse = searchParams.get('moment') === 'essai'
+  const wallRuns = wall !== null && momentState !== 'off'
   const momentFrame = useMidnightMoment({
     kind: fxAmbiance === null ? null : momentKindOf(fxAmbiance),
     now: serverNow,
-    enabled: wall !== null && fxState !== 'off' && !slideshow.paused,
-    rehearse: searchParams.get('moment') === 'essai',
+    enabled: wallRuns && !slideshow.paused && (momentsOn || rehearse),
+    rehearse,
+  })
+  const scriptMoment = useScriptMoment({
+    ambiance: fxAmbiance,
+    now: serverNow,
+    remoteMoment: wall?.remote?.moment,
+    byDate: wallRuns && !slideshow.paused && momentsOn,
+    fromHost: wallRuns && momentsOn,
+    rehearse: rehearse && wallRuns && !slideshow.paused,
   })
   const closeHelp = useCallback(() => setHelpOpen(false), [])
   // `R` is listed only for the owner, who is the only one it does anything for (spec 13, rule 13).
@@ -437,6 +461,21 @@ export function WallPage() {
   // what was left of the overview's last one. Adjusted while rendering, like `cardUp` above, so the
   // slide timer is re-armed in the same commit as the layout it is for.
   if (clockLayout !== layout) setClockLayout(layout)
+
+  // The arrival burst lands on the photograph that just arrived, clear of its caption, of the join
+  // card and of the other tiles, or in the free ground around them (`burstArea.ts`, art review 12/12).
+  // The spotlight keeps it near the middle of its photograph, as the default area did.
+  const { newestId } = arrivalBurst
+  const burstArea = useCallback(
+    (layer: DOMRect): FxArea | undefined =>
+      readBurstArea(
+        document,
+        layer,
+        newestId(),
+        layout === null || layout === 'spotlight' ? PHOTO_AREA : undefined,
+      ),
+    [layout, newestId],
+  )
 
   // The chrome rules are `wallChrome.ts`'s; this page draws what they say.
   // The layout on screen decides where the invitation lives (`joinSlot.ts`): only a corner slot
@@ -489,7 +528,12 @@ export function WallPage() {
         still carries its text, visually hidden, for the laptop a host sets up from.
       */}
       {outage === 'dot' ? (
-        <span className={styles['outageDot']} role="status" data-testid="wall-outage-dot">
+        <span
+          className={styles['outageDot']}
+          role="status"
+          data-testid="wall-outage-dot"
+          data-wall-keep-clear=""
+        >
           <VisuallyHidden>{text.wall.offline}</VisuallyHidden>
         </span>
       ) : null}
@@ -627,10 +671,15 @@ export function WallPage() {
       // everything inside in the same paint, and no component below learns that a budget
       // exists. A wall that is coping spreads nothing at all.
       {...wallBudgetProps(budget)}
-      className={styles['wall']}
+      className={cx(styles['wall'], frames['frames'])}
       // The ambient effects sit between the wall's ground and the tiles: the layouts let the ground show through.
-      data-fx-ambient={
-        wall !== null && fxAmbiance !== null && fxState !== 'off' ? 'true' : undefined
+      data-fx-ambient={ambientMounted ? 'true' : undefined}
+      // « Never two garlands »: an ambiance that opted in (`hidesStaticGarland` in its registry entry)
+      // hides its static garland while the animated decor is mounted; frozen (`off`), it comes back.
+      data-fx-garland={
+        ambientMounted && fxAmbiance !== null && hidesStaticGarland(fxAmbiance)
+          ? 'hidden'
+          : undefined
       }
       data-wall-layout={layout ?? undefined}
       // Absent when the wall is not alternating, and when this screen left the alternation.
@@ -660,6 +709,7 @@ export function WallPage() {
           className={styles['preparationBanner']}
           role="status"
           data-testid="wall-preparation-banner"
+          data-wall-keep-clear=""
         >
           {text.preparation.wallBanner}
         </p>
@@ -757,7 +807,11 @@ export function WallPage() {
         <WallMissions missions={missions} />
       ) : null}
       {missionColumn ? (
-        <div className={styles['missionColumn']} data-testid="wall-mission-column">
+        <div
+          className={styles['missionColumn']}
+          data-testid="wall-mission-column"
+          data-wall-keep-clear=""
+        >
           {startCard && placement === 'top-start' && invitation !== null ? (
             <WallOverlay join={invitation} placement={placement} stacked onDismiss={hideQr} />
           ) : null}
@@ -816,6 +870,7 @@ export function WallPage() {
           kind="burst"
           level={fxState}
           pulse={arrivalBurst.pulse}
+          area={burstArea}
           className={fx['front']}
         />
       ) : null}
@@ -884,7 +939,16 @@ export function WallPage() {
       ) : null}
 
       {momentFrame !== null && fxAmbiance !== null ? (
-        <WallMidnightMoment frame={momentFrame} ambiance={fxAmbiance} level={fxState} />
+        <WallMidnightMoment frame={momentFrame} ambiance={fxAmbiance} level={momentState} />
+      ) : null}
+      {scriptMoment !== null && fxAmbiance !== null ? (
+        <WallMoment
+          key={`${scriptMoment.kind}-${scriptMoment.startMs}`}
+          window={scriptMoment}
+          now={serverNow}
+          ambiance={fxAmbiance}
+          level={momentState}
+        />
       ) : null}
 
       {owner === null || wall === null ? null : (

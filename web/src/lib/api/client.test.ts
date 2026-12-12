@@ -871,6 +871,12 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.hideWallQr(SLUG),
   },
   {
+    name: 'launchWallMoment',
+    verb: 'put',
+    path: `/api/events/${SLUG}/wall-remote/moment`,
+    invoke: (client) => client.launchWallMoment(SLUG),
+  },
+  {
     name: 'showWallQr',
     verb: 'del',
     path: `/api/events/${SLUG}/wall-remote/qr`,

@@ -563,6 +563,14 @@ export const hostApi = (transport: Transport) => ({
   clearWallFeatured: (slug: string): Promise<WallRemoteResponseDto> =>
     transport.del(`/api/events/${encode(slug)}/wall-remote/featured`),
 
+  /**
+   * Launches the moment of the event's ambiance on every screen at once (« Vive les mariés »...).
+   * No body: the kind comes from the ambiance. Idempotent while it plays; `409 wallRemote.momentDisabled`
+   * when the host switched moments off, `wallRemote.noMoment` when the ambiance has none to launch.
+   */
+  launchWallMoment: (slug: string): Promise<WallRemoteResponseDto> =>
+    transport.put(`/api/events/${encode(slug)}/wall-remote/moment`),
+
   /** Hides the join card on every screen for ten minutes. */
   hideWallQr: (slug: string): Promise<WallRemoteResponseDto> =>
     transport.put(`/api/events/${encode(slug)}/wall-remote/qr`),

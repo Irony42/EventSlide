@@ -173,7 +173,7 @@ describe('firework', () => {
   })
 })
 
-describe('every scene is typed for the four ambiances', () => {
+describe('every scene is typed for the thirteen ambiances', () => {
   it('has a cap row for each', () => {
     const rows: readonly FxAmbiance[] = Object.keys(AMBIENT_CAPS) as FxAmbiance[]
     expect([...rows].sort()).toEqual([...FX_AMBIANCES].sort())

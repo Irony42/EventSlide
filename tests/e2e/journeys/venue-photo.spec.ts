@@ -23,6 +23,23 @@ const backgroundOf = (page: Page, selector: string, pseudo: string | null): Prom
     .first()
     .evaluate((element, which) => getComputedStyle(element, which).backgroundImage, pseudo)
 
+/**
+ * The ground painted behind an element: its own background, or else the wall root's. The empty wall
+ * paints the ground itself on a still wall; while the ambiance's animated decor is mounted it is
+ * transparent and the wall's root (`[data-fx-ambient]`) paints the same ground under the decor. Only
+ * those two are read, so a wrapper that paints a gradient of its own cannot answer in their place.
+ */
+const groundBehind = (page: Page, selector: string): Promise<string> =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((element) => {
+      const own = getComputedStyle(element).backgroundImage
+      if (own !== 'none') return own
+      const root = element.closest('[data-fx-ambient]')
+      return root === null ? 'none' : getComputedStyle(root).backgroundImage
+    })
+
 const chooseAmbiance = async (host: Page, slug: string, ambiance: string): Promise<void> => {
   await openAppearance(host, `/admin/events/${slug}/appearance`)
   await saved(host, () => chooseAmbianceCard(host, ambiance))
@@ -45,9 +62,7 @@ test('a host puts up a photograph of their venue and the room and a guest wear i
   // Before: the bundled photograph, on the wall and on the guest's welcome.
   await projector.goto(`/e/${event.slug}/display`)
   await expect(projector.getByTestId('wall-empty')).toBeVisible()
-  expect(await backgroundOf(projector, '[data-testid="wall-empty"]', null)).not.toContain(
-    '/venue-photo/',
-  )
+  expect(await groundBehind(projector, '[data-testid="wall-empty"]')).not.toContain('/venue-photo/')
 
   // A phone photograph with a device name and a GPS block, sideways.
   await photoInput(host).setInputFiles(await jpegWithOrientation(6, { label: 'lieu' }))
@@ -62,9 +77,7 @@ test('a host puts up a photograph of their venue and the room and a guest wear i
   // the wall's own folder and is the follow-up recorded in the pull request.)
   await projector.reload()
   await expect(projector.getByTestId('wall-empty')).toBeVisible()
-  expect(await backgroundOf(projector, '[data-testid="wall-empty"]', null)).toContain(
-    '/venue-photo/',
-  )
+  expect(await groundBehind(projector, '[data-testid="wall-empty"]')).toContain('/venue-photo/')
 
   // The guest's welcome wears it on a fixed layer of its own, and the root's bundled one is off.
   await guest.goto(`/join/${event.joinCode}`)
@@ -93,9 +106,7 @@ test('a host puts up a photograph of their venue and the room and a guest wear i
   await expect(host.getByText('Aucune photo de votre lieu', { exact: false })).toBeVisible()
   await projector.reload()
   await expect(projector.getByTestId('wall-empty')).toBeVisible()
-  expect(await backgroundOf(projector, '[data-testid="wall-empty"]', null)).not.toContain(
-    '/venue-photo/',
-  )
+  expect(await groundBehind(projector, '[data-testid="wall-empty"]')).not.toContain('/venue-photo/')
   await guest.reload()
   await expect(guest.locator('[data-venue-ground]')).toHaveCount(0)
   expect(await backgroundOf(guest, 'html', '::before')).not.toContain('/venue-photo/')
@@ -141,7 +152,7 @@ test('it follows the host through another ambiance, on the wall and on the phone
 
   await projector.goto(`/e/${event.slug}/display`)
   await expect(projector.getByTestId('wall-empty')).toBeVisible()
-  const wall = await backgroundOf(projector, '[data-testid="wall-empty"]', null)
+  const wall = await groundBehind(projector, '[data-testid="wall-empty"]')
   expect(wall).toContain('/venue-photo/')
   expect(wall).not.toContain('riviera-ground')
 

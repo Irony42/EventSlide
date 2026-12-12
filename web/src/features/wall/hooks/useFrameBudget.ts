@@ -3,6 +3,7 @@ import {
   afterVerdict,
   affords,
   FRAME_WINDOW,
+  floorAt,
   frameIntervalOf,
   windowHolds,
   type BudgetLevel,
@@ -42,7 +43,7 @@ import { usePrefersReducedMotion } from './usePrefersReducedMotion'
  *
  * One `requestAnimationFrame` callback pushing a number into an array, on a surface that
  * is already painting every frame; the window is evaluated once per ninety frames, and a
- * React render happens **only when a rung changes** — at most twice in an evening — rather
+ * React render happens **only when a rung changes** — at most three times in an evening — rather
  * than once per window, which over eight hours would be twenty thousand reconciliations of
  * the wall on the machine this is supposed to protect. The loop is torn down for good at
  * the bottom of the ladder, because a measurement that can no longer change anything is
@@ -55,15 +56,24 @@ import { usePrefersReducedMotion } from './usePrefersReducedMotion'
  * wall that oscillates in front of a room.
  *
  * And it does not run at all for a viewer who asked for no motion. Ken Burns is never
- * declared for them and `base.css` has already collapsed the crossfade, so both rungs below
- * the room's floor are already spent: a loop there could only take something away from a
- * wall that was not spending it. The preference is read here rather than passed in so that
+ * declared for them and `base.css` has already collapsed the crossfade, so both of the photographs' rungs
+ * are already spent, and the decor is drawn still (`fxLevel` `static`), which costs one paint: a
+ * loop there could only take something away from a wall that was not spending it. The preference is read here rather than passed in so that
  * `WallPage` stays a component that does not know the query exists — which is what
  * `motion.budget.test.ts` records about it.
+ *
+ * `decor`: whether the wall wears an animated decor it could give up (an ambiance with one, on a wall that
+ * advances). While it does, the first rung is the decor and a window is judged against its higher floor
+ * (`floorAt`); a wall without one skips that rung. Read through a ref, so the host changing the ambiance
+ * in the evening neither restarts the loop nor loses its strikes.
  */
-export const useFrameBudget = (): BudgetLevel => {
+export const useFrameBudget = (decor: boolean): BudgetLevel => {
   const reducedMotion = usePrefersReducedMotion()
   const [level, setLevel] = useState<BudgetLevel>(0)
+  const wearsDecor = useRef(decor)
+  useEffect(() => {
+    wearsDecor.current = decor
+  }, [decor])
 
   /**
    * Strikes live outside React on purpose.
@@ -98,11 +108,11 @@ export const useFrameBudget = (): BudgetLevel => {
 
       if (intervals.length < FRAME_WINDOW) return
 
-      const held = windowHolds(intervals)
+      const before = state.current.level
+      const held = windowHolds(intervals, floorAt(before, wearsDecor.current))
       intervals = []
 
-      const before = state.current.level
-      state.current = afterVerdict(state.current, held)
+      state.current = afterVerdict(state.current, held, wearsDecor.current)
       if (state.current.level !== before) setLevel(state.current.level)
     }
 

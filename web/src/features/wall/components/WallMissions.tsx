@@ -68,7 +68,7 @@ export function WallMissions({ missions, stacked = false }: WallMissionsProps) {
   if (missions.length === 0) return null
 
   return (
-    <Card className={cx(styles['panel'], stacked && styles['stacked'])}>
+    <Card className={cx(styles['panel'], stacked && styles['stacked'])} data-wall-keep-clear="">
       <h2 className={styles['title']}>
         {text.wall.missionsTitle}
         {pages > 1 ? (

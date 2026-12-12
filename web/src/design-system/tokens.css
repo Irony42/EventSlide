@@ -93,6 +93,15 @@
      coat alone holds the three inks over pure white: the lowest share that does (scripts/
      ambianceGround.test.ts). Dim inks on a slate ground ask for more of it than a warm one. */
   --ambiance-scrim: color-mix(in oklch, var(--surface-base) 90%, transparent);
+  /* Where the guest's and the console's ground (`html::before`, base.css) is anchored when the screen
+     crops it. A phone held upright keeps about a third of a landscape ground's width, the middle
+     third unless an ambiance says otherwise: one whose art sits where a phone would cut it in half
+     moves the window (Billet doux, its envelope). The wall keeps its own `center`. */
+  --ambiance-ground-position: center;
+  /* A coat over the ground on a phone only (base.css, under 48rem), between the photograph and the
+     grade: an ambiance whose art runs across the text column there calms that band with it
+     (Sortilège, its branches). Nothing by default. */
+  --ambiance-phone-veil: none;
   --wall-ground:
     var(--ambiance-grade), var(--ambiance-ground) center / cover no-repeat, var(--surface-base);
   /* A blurred copy of the photograph on screen in the wall's letterbox. Switched off: every
@@ -279,6 +288,123 @@
   --fx-sky: oklch(86% 0.07 250);
   --fx-frost: oklch(66% 0.06 245);
   --fx-wire: oklch(14% 0.02 165);
+
+  /* ---- Wall decor of the nine other ambiances (lib/particles/ambiances/<key>.ts) ----
+     Taken from the approved mock-ups of 11/12 (eventslide-suivi/maquettes/ambiances-*-wahou-2026-12-11,
+     css/walls.css), converted to oklch. One group per ambiance, named --fx-<key>-<colour>: a builder
+     reads these and adds none (ask the scaffold's owner for a missing shade). The shared lights above
+     (--fx-white, --fx-gold...) stay available to every ambiance. */
+
+  /* Soirée: the brand violets (aurora veils, sparkles, lilac dust, the pinched cards of the garland). */
+  --fx-eventslide-violet: oklch(75% 0.144 309);
+  --fx-eventslide-lilac: oklch(86% 0.086 307);
+  --fx-eventslide-lavender: oklch(85% 0.066 304);
+  --fx-eventslide-indigo: oklch(61% 0.231 291);
+  --fx-eventslide-orchid: oklch(72% 0.155 303);
+  --fx-eventslide-mauve: oklch(60% 0.107 299);
+  --fx-eventslide-plum: oklch(38% 0.1 298);
+  --fx-eventslide-night: oklch(25% 0.063 293);
+  --fx-eventslide-spark: oklch(96% 0.085 98);
+
+  /* Guinguette: warm filament bulbs, kraft, gingham red, paper confetti. */
+  --fx-guinguette-bulb: oklch(93% 0.084 92);
+  --fx-guinguette-bulb-hot: oklch(89% 0.121 87);
+  --fx-guinguette-glow: oklch(83% 0.145 74);
+  --fx-guinguette-firefly: oklch(96% 0.161 118);
+  --fx-guinguette-firefly-halo: oklch(90% 0.191 122);
+  --fx-guinguette-kraft: oklch(75% 0.091 71);
+  --fx-guinguette-gingham: oklch(57% 0.137 35);
+  --fx-guinguette-cloth: oklch(93% 0.028 87);
+  --fx-guinguette-mustard: oklch(85% 0.087 85);
+  --fx-guinguette-wire: oklch(24% 0.031 61);
+  --fx-guinguette-spark: oklch(92% 0.088 85);
+
+  /* Riviera: the sea band, glints, the far sail, the gull, sunset peach. */
+  --fx-riviera-sea: oklch(47% 0.116 256);
+  --fx-riviera-deep: oklch(33% 0.103 261);
+  --fx-riviera-navy: oklch(30% 0.082 266);
+  --fx-riviera-glint: oklch(90% 0.054 243);
+  --fx-riviera-foam: oklch(100% 0 0);
+  --fx-riviera-sail: oklch(96% 0.02 88);
+  --fx-riviera-sunset: oklch(72% 0.135 44);
+  --fx-riviera-peach: oklch(85% 0.099 60);
+  --fx-riviera-gull: oklch(98% 0.023 82);
+
+  /* Champs d’or: pollen, seeds, sun rays, the grass rows. */
+  --fx-champs-pollen: oklch(93% 0.094 92);
+  --fx-champs-seed: oklch(98% 0.026 88);
+  --fx-champs-ray: oklch(89% 0.128 86);
+  --fx-champs-honey: oklch(87% 0.113 91);
+  --fx-champs-linen: oklch(92% 0.038 87);
+  --fx-champs-grass: oklch(65% 0.087 85);
+  --fx-champs-grass-light: oklch(78% 0.064 89);
+  --fx-champs-earth: oklch(40% 0.059 72);
+  --fx-champs-glow: oklch(95% 0.073 95);
+
+  /* Cabaret: gold dust, the two spotlight beams, marquee bulbs, footlights. */
+  --fx-cabaret-gold: oklch(83% 0.098 86);
+  --fx-cabaret-gold-deep: oklch(68% 0.11 83);
+  --fx-cabaret-gold-hot: oklch(88% 0.131 84);
+  --fx-cabaret-beam: oklch(96% 0.064 93);
+  --fx-cabaret-bulb: oklch(94% 0.086 92);
+  --fx-cabaret-amber: oklch(77% 0.139 79);
+  --fx-cabaret-footlight: oklch(90% 0.106 85);
+  --fx-cabaret-curtain: oklch(18% 0.009 75);
+  --fx-cabaret-confetti: oklch(89% 0.097 92);
+
+  /* Noces: petals, white bokeh, gold glints (the thin gold ornament, no roses). */
+  --fx-noces-petal: oklch(99% 0.007 89);
+  --fx-noces-petal-rose: oklch(92% 0.043 23);
+  --fx-noces-blush: oklch(96% 0.016 47);
+  --fx-noces-blush-deep: oklch(94% 0.029 34);
+  --fx-noces-gold: oklch(81% 0.137 85);
+  --fx-noces-bokeh: oklch(99% 0.006 85);
+  --fx-noces-burgundy: oklch(47% 0.179 25);
+  --fx-noces-carmine: oklch(37% 0.139 23);
+
+  /* Bivouac: twinkling stars, the ember bed, the fire glow, the shooting star. */
+  --fx-bivouac-star: oklch(95% 0.017 88);
+  --fx-bivouac-star-blue: oklch(82% 0.031 256);
+  --fx-bivouac-ember: oklch(75% 0.167 51);
+  --fx-bivouac-flame: oklch(83% 0.128 68);
+  --fx-bivouac-glow: oklch(70% 0.196 41);
+  --fx-bivouac-spark: oklch(85% 0.108 76);
+  --fx-bivouac-hot: oklch(94% 0.054 81);
+  --fx-bivouac-cinder: oklch(77% 0.133 69);
+  --fx-bivouac-smoke: oklch(82% 0.031 256);
+
+  /* Billet doux: hearts, rose petals, the wax seal, blush bokeh. */
+  --fx-billetdoux-heart: oklch(59% 0.182 14);
+  --fx-billetdoux-heart-light: oklch(84% 0.073 6);
+  --fx-billetdoux-pink: oklch(73% 0.138 13);
+  --fx-billetdoux-rose-gold: oklch(82% 0.06 38);
+  --fx-billetdoux-blush: oklch(90% 0.054 38);
+  --fx-billetdoux-petal: oklch(70% 0.152 12);
+  --fx-billetdoux-petal-light: oklch(80% 0.104 10);
+  --fx-billetdoux-seal: oklch(53% 0.201 22);
+  --fx-billetdoux-seal-deep: oklch(38% 0.143 20);
+  --fx-billetdoux-cream: oklch(96% 0.019 60);
+  --fx-billetdoux-envelope: oklch(87% 0.06 80);
+  --fx-billetdoux-envelope-deep: oklch(80% 0.07 76);
+  --fx-billetdoux-envelope-front: oklch(83% 0.07 78);
+  --fx-billetdoux-envelope-flap: oklch(81% 0.07 77);
+  /* The moments' veils (WallMoment.module.css): a dark room, a sunset sky, an ivory carton. */
+  --fx-moment-ink: oklch(12% 0.01 60);
+  --fx-moment-dusk: oklch(27% 0.06 305);
+  --fx-moment-ember: oklch(53% 0.12 38);
+  --fx-moment-glow: oklch(69% 0.12 45);
+
+  /* Sortilège: mist, fireflies, lanterns, bats, the spider and its thread. */
+  --fx-sortilege-mist: oklch(76% 0.07 300);
+  --fx-sortilege-lavender: oklch(82% 0.1 295);
+  --fx-sortilege-lantern: oklch(78% 0.136 67);
+  --fx-sortilege-lantern-hot: oklch(81% 0.129 70);
+  --fx-sortilege-ember: oklch(73% 0.159 59);
+  --fx-sortilege-glow: oklch(73% 0.164 59);
+  --fx-sortilege-firefly: oklch(88% 0.102 76);
+  --fx-sortilege-firefly-pale: oklch(92% 0.092 128);
+  --fx-sortilege-bat: oklch(20% 0.073 297);
+  --fx-sortilege-web: oklch(97% 0.029 81);
 
   /* ---- Layout ---- */
   --container-guest: 30rem; /* single column, phone-first */
@@ -1249,6 +1375,11 @@
   --font-carton-italic: 'Cormorant Garamond', ui-serif, Georgia, serif;
   --button-radius: var(--radius-full);
   --ambiance-ground: url('./ambiances/billetdoux-ground-1600.webp');
+  /* The envelope lies in the right third of the ground: a phone's middle third cut it in half at the
+     screen's edge, a beige slab with no seal (art review 12/12). Anchored left, an upright phone or
+     tablet shows the bokeh and the petals and none of it; from a squarish screen up the whole
+     envelope is back. Held by tokens.ground.test.ts. */
+  --ambiance-ground-position: 15% center;
   /* Derived, not chosen: the lowest top alpha that holds the three inks at 4.5:1 over the photograph. */
   --ambiance-grade: linear-gradient(
     180deg,
@@ -1299,6 +1430,16 @@
   --font-carton-italic: 'Fraunces Italic', 'Fraunces', ui-serif, Georgia, serif;
   --button-radius: var(--radius-lg);
   --ambiance-ground: url('./ambiances/sortilege-ground-1600.webp');
+  /* On a phone the middle of the ground is all branches, and they ran dark across the name field and
+     its hint (art review 12/12). A coat of the night itself over the band the text column holds: the
+     lanterns' sky above it and the pumpkins below it stay as painted. Held by tokens.ground.test.ts. */
+  --ambiance-phone-veil: linear-gradient(
+    180deg,
+    oklch(15% 0.05 280 / 0) 10%,
+    oklch(15% 0.05 280 / 0.82) 24%,
+    oklch(15% 0.05 280 / 0.82) 76%,
+    oklch(15% 0.05 280 / 0) 90%
+  );
   /* Derived, not chosen: the lowest top alpha that holds the three inks at 4.5:1 over the photograph. */
   --ambiance-grade: linear-gradient(
     180deg,
