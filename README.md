@@ -5,16 +5,16 @@ phone, with no account and no app. You approve them, and they appear on the proj
 within seconds.
 
 <p align="center">
-  <img src="docs/images/wall-spotlight.jpg" width="49%" alt="The wall on a projector: one photograph at a time, whole, with the sender's name and a QR code in the corner">
-  <img src="docs/images/wall-clothesline.jpg" width="49%" alt="The same wall in its clothesline layout: polaroids pegged along a line, each with its sender's name, in the Guinguette ambiance">
+  <img src="docs/images/wall-spotlight.jpg" width="49%" alt="The wall on a projector: one photograph at a time, whole, with its caption and sender's name, a QR code in the corner, and a garland of pegged cards across the top">
+  <img src="docs/images/wall-clothesline.jpg" width="49%" alt="The same wall in its clothesline layout: polaroids pegged along a line, each with its caption and sender's name, under the string lights of the Guinguette ambiance">
 </p>
 <p align="center">
-  <img src="docs/images/guest-upload.jpg" width="19%" alt="A guest's phone: one photo ready, buttons to add a caption or a video, and a Send button">
-  <img src="docs/images/guest-feed.jpg" width="19%" alt="The guests' feed, Photos from the evening: the pictures published so far, with the sender's name">
+  <img src="docs/images/guest-upload.jpg" width="19%" alt="A guest's phone: one photo ready, buttons to choose photos and videos or take one, a caption field and a Send button">
+  <img src="docs/images/guest-feed.jpg" width="19%" alt="The guests' feed, Photos from the evening: the pictures published so far, each with its sender, caption, reactions and a Download button">
   <img src="docs/images/moderation-phone.jpg" width="19%" alt="Moderation on a phone: one photograph at a time, with Reject and Publish buttons">
 </p>
 <p align="center">
-  <img src="docs/images/ambiances.jpg" width="70%" alt="The same guest screen in three ambiances: the violet EventSlide look, Guinguette with its string lights, and Wedding in red and white">
+  <img src="docs/images/ambiances.jpg" width="70%" alt="The same guest screen in three ambiances: Guinguette under its string lights, Riviera in navy stripes at sunset, and Love letter with its garland of hearts">
 </p>
 
 Self-hosted, so the photos stay on your machine. Or, if you would rather not run a server,
@@ -119,7 +119,7 @@ captions and names, a QR code and a join code in the corner for whoever arrives 
 keeps playing if the network drops.
 
 <p align="center">
-  <img src="docs/images/wall-mosaic.jpg" width="60%" alt="The wall in its mosaic layout: several photographs at once, each with its sender's name">
+  <img src="docs/images/wall-mosaic.jpg" width="60%" alt="The wall in its mosaic layout: six photographs at once, each with its sender's name, framed by the marquee bulbs of the Cabaret ambiance">
 </p>
 
 Every feature, in full: [docs/FEATURES.md](docs/FEATURES.md). Running the evening
