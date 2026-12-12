@@ -169,9 +169,9 @@ And the parts that only show up on the night:
   from.
 
 - **It looks like the evening it is running.** Each event wears an ambiance: the
-  product's own violet by default, or one of six designed worlds — Guinguette, Riviera,
-  Golden fields, Bivouac, Cabaret and Wedding, in red and white — each with its own
-  surfaces, inks, display face and background photograph. A venue photograph of your own
+  product's own violet by default, or one of twelve designed worlds — Guinguette, Riviera,
+  Golden fields, Bivouac, Cabaret, Wedding in red and white, Love letter, Spellbound and the
+  four festive ones below — each with its own surfaces, inks, display face and background. A venue photograph of your own
   can replace that background. On top of the ambiance the host picks an accent colour, a
   font pairing and a frame style; the wall takes all three (the frame in the layouts that
   draw one), and the guests' phones the colour. The colour is checked against the
