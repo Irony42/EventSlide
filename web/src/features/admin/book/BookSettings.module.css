@@ -81,6 +81,17 @@
   color: var(--text-secondary);
 }
 
+/**
+ * A card is about 100 px wide, and German and Dutch write a hint in one long word ("elfenbeinfarbenes",
+ * "handgeschreven") that ran past its border. Break it, with a hyphen where the browser knows the
+ * language (<html lang> follows the reader's), anywhere rather than overflow.
+ */
+.styleName,
+.styleHint {
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
 .choices {
   display: flex;
   flex-direction: column;
