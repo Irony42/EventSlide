@@ -22,8 +22,6 @@ export interface LayoutInvite {
    */
   readonly join: WallInvitation | null
   readonly onDismiss: () => void
-  /** The QR without the words beside it (the host's « QR seul »). Absent: the words stay. */
-  readonly qrOnly?: boolean
   /** The host's prompts, carried one at a time at the top of the invitation (the missions' place, 03/12). */
   readonly missions?: readonly WallMissionDto[]
 }

@@ -25,8 +25,8 @@ export interface JoinInviteProps {
    */
   readonly missions?: readonly WallMissionDto[] | undefined
   /**
-   * The host's « QR seul »: the QR and nothing beside it, no prompt, no code, no address. The dress
-   * stays, so the layout keeps its place; the host's prompts (missions) are theirs and stay too.
+   * The host's « QR seul »: the QR and nothing beside it, no prompt, no code, no address. Only the
+   * spotlight's corner card is given it (`WallPage`); the host's prompts (missions) stay.
    */
   readonly qrOnly?: boolean | undefined
 }
@@ -39,8 +39,8 @@ export interface JoinInviteProps {
  * Only the dress does — a cartel, a tile, a print, a tag, a ticket, a medallion — so the room
  * reads it as part of the picture rather than as a box laid over it.
  *
- * The host may ask for the QR alone (`qrOnly`): the dress keeps the QR and drops the words, and
- * the phone that cannot read a QR then has the empty wall's card and the printed ones to go by.
+ * In the spotlight's corner the host may have the QR alone (`qrOnly`, on by default): the cartel drops
+ * the words, and the phone that cannot read a QR has the empty wall's card and the printed ones.
  *
  * The close button is for a host who walked up with a mouse: it shows only while the pointer is over
  * the invitation (or the keyboard is on it), since a projector nobody touches has no use for a

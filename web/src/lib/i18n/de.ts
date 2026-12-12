@@ -1643,9 +1643,9 @@ export const de: UiText = {
       qrVisible: 'QR-Code auf der Wand zeigen',
       qrVisibleHint:
         'Spät ankommende Gäste haben dann keinen QR-Code mehr. Die leere Wand behält ihre Einladung.',
-      qrOnly: 'Nur der QR-Code, ohne den Text daneben',
+      qrOnly: 'Im Vollbild nur der QR-Code ohne Text',
       qrOnlyHint:
-        'Code und Adresse werden nicht mehr angezeigt: Ein Handy, das keine QR-Codes liest, kommt über die Wand nicht mehr hinein. Die leere Wand behält ihre vollständige Einladung.',
+        'Die anderen Anordnungen zeigen Code und Adresse weiter neben dem QR-Code, wie die leere Wand.',
       qrSize: 'Größe des QR-Codes',
       qrSizeValue: (n: number) => `× ${String(Math.round(n * 100) / 100).replace('.', ',')}`,
       qrSizeSmall: 'Klein',

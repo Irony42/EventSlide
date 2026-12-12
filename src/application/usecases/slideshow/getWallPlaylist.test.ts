@@ -415,14 +415,14 @@ describe('getWallPlaylist', () => {
       visible: true,
       scale: 1,
       placement: 'bottom-end',
-      qrOnly: false,
+      qrOnly: true,
     })
 
     events.seed(
       anEvent({
         id: 'event-1',
         settings: {
-          wall: { qrVisible: false, qrScale: 1.3, qrPlacement: 'top-start', qrOnly: true },
+          wall: { qrVisible: false, qrScale: 1.3, qrPlacement: 'top-start', qrOnly: false },
         },
       }),
     )
@@ -431,7 +431,7 @@ describe('getWallPlaylist', () => {
       visible: false,
       scale: 1.3,
       placement: 'top-start',
-      qrOnly: true,
+      qrOnly: false,
     })
   })
 

@@ -13,7 +13,7 @@ export interface WallOverlayProps {
   readonly placement?: 'bottom-end' | 'bottom-start' | 'top-end' | 'top-start'
   /** Taken out of the corner and into the flow of the column that stacks it. */
   readonly stacked?: boolean
-  /** The QR without the words beside it (the host's « QR seul »). */
+  /** The QR without the words beside it (the host's « QR seul », the spotlight's card only). */
   readonly qrOnly?: boolean
 }
 

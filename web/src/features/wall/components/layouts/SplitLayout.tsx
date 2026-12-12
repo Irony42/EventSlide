@@ -37,7 +37,6 @@ export function SplitLayout({
         join={invite.join}
         slot="seam"
         onDismiss={invite.onDismiss}
-        qrOnly={invite.qrOnly}
         missions={invite.missions}
         className={styles['splitInvite']}
       />

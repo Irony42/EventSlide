@@ -88,7 +88,6 @@ export function CollageLayout({
           join={invite.join}
           slot="cell"
           onDismiss={invite.onDismiss}
-          qrOnly={invite.qrOnly}
           missions={invite.missions}
           className={styles['collageInvite']}
         />

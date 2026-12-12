@@ -382,14 +382,14 @@ describe('the invitation card settings on the wall (spec 14)', () => {
     })
 
     it.each(['mosaic', 'collage', 'polaroid', 'clothesline', 'filmstrip', 'split'])(
-      'draws the QR alone in the %s’s own place when the host asks for it',
+      'keeps the words in the %s’s own place, the QR alone being the spotlight’s',
       async (layout) => {
         await showOn(layout, wallWith({ qrOnly: true }))
 
         const invite = screen.getByTestId('wall-invite')
-        expect(invite).toHaveAttribute('data-qr-only')
+        expect(invite).not.toHaveAttribute('data-qr-only')
         expect(invite).toContainElement(screen.getByTitle(fr.wall.qrTitle))
-        expect(screen.queryByText('H7K2QM')).toBeNull()
+        expect(screen.getByText('H7K2QM')).toBeVisible()
       },
     )
 

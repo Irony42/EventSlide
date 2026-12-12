@@ -68,8 +68,10 @@ export interface EventWallSettings {
   readonly qrScale: number
   readonly qrPlacement: WallQrPlacement
   /**
-   * The populated wall's invitation draws its QR and nothing beside it: no prompt, no code, no address.
-   * Off by default (an absent key reads off): the words are how a phone with no QR reader gets in.
+   * The spotlight's corner card draws its QR and nothing beside it: no prompt, no code, no address. The
+   * other layouts give the invitation a place of their own, where the words belong to the picture, and
+   * keep them; so does the empty wall. **On by default**, for an event stored before the key too (Pierre,
+   * 12/12): the full-screen photograph is the one the words crowd.
    */
   readonly qrOnly: boolean
   /** Spec 12. Off by default, always: the wall plays nothing unless the host turned it on. */
@@ -110,7 +112,7 @@ export const DEFAULT_WALL_SETTINGS: EventWallSettings = {
   qrVisible: true,
   qrScale: DEFAULT_WALL_QR_SCALE,
   qrPlacement: DEFAULT_WALL_QR_PLACEMENT,
-  qrOnly: false,
+  qrOnly: true,
   soundEnabled: DEFAULT_WALL_SOUND.enabled,
   soundTone: DEFAULT_WALL_SOUND.tone,
   soundVolume: DEFAULT_WALL_SOUND.volume,
@@ -245,8 +247,8 @@ export const restoreWallSettings = (raw: unknown): EventWallSettings => {
     qrPlacement: isWallQrPlacement(record['qrPlacement'])
       ? record['qrPlacement']
       : DEFAULT_WALL_SETTINGS.qrPlacement,
-    // Only a stored `true` turns it on: an event saved before the key keeps its words.
-    qrOnly: record['qrOnly'] === true,
+    // Only a stored `false` turns it off: absent or unreadable reads on, the default.
+    qrOnly: record['qrOnly'] !== false,
     // Unlike the switches of spec 11, absent reads ON: moments played before they had a switch.
     momentEnabled:
       typeof record['momentEnabled'] === 'boolean'

@@ -696,7 +696,7 @@ export const eventSettings = (
       qrVisible: true,
       qrScale: 1,
       qrPlacement: 'bottom-end',
-      qrOnly: false,
+      qrOnly: true,
       soundEnabled: false,
       momentEnabled: true,
       soundTone: 'chime',

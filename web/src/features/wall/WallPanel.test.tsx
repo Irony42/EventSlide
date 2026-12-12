@@ -562,7 +562,7 @@ describe('the QR code section (spec 14)', () => {
 
     await waitFor(() => expect(api.updateSettings).toHaveBeenCalledTimes(1))
     expect(api.updateSettings).toHaveBeenCalledWith('camille-et-sacha', {
-      wall: { qrOnly: true },
+      wall: { qrOnly: false },
     })
   })
 })

@@ -85,7 +85,6 @@ export function MosaicLayout({
           join={invite.join}
           slot="tile"
           onDismiss={invite.onDismiss}
-          qrOnly={invite.qrOnly}
           missions={invite.missions}
           className={styles[`slot${MOSAIC_SLOTS - 1}`]}
         />

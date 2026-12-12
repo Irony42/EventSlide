@@ -1946,7 +1946,7 @@ describe('the host event routes', () => {
         newPhotoSignal: false,
         qrScale: 1,
         qrPlacement: 'bottom-end',
-        qrOnly: false,
+        qrOnly: true,
         soundEnabled: false,
         soundTone: 'chime',
         soundVolume: 50,
@@ -2146,7 +2146,7 @@ describe('the host event routes', () => {
           newPhotoSignal: false,
           qrScale: 1,
           qrPlacement: 'bottom-end',
-          qrOnly: false,
+          qrOnly: true,
           soundEnabled: false,
           soundTone: 'chime',
           soundVolume: 50,
@@ -2161,7 +2161,7 @@ describe('the host event routes', () => {
       await agent.patch(`/api/events/${SLUG}/settings`).send({ wall: { qrScale: 1.35 } })
       const response = await agent
         .patch(`/api/events/${SLUG}/settings`)
-        .send({ wall: { qrPlacement: 'top-start', qrVisible: false, qrOnly: true } })
+        .send({ wall: { qrPlacement: 'top-start', qrVisible: false, qrOnly: false } })
 
       expect(response.status).toBe(200)
       expect(response.body.settings.wall).toMatchObject({
@@ -2173,7 +2173,7 @@ describe('the host event routes', () => {
         newPhotoSignal: false,
         qrScale: 1.35,
         qrPlacement: 'top-start',
-        qrOnly: true,
+        qrOnly: false,
       })
     })
 

@@ -59,7 +59,7 @@ export interface WallChrome {
   readonly shownChallenge: WallChallengeDto | null
   readonly challengeRunning: boolean
   readonly placement: JoinCardSettings['placement']
-  /** The host asked for the QR alone: the populated wall's invitation draws no words beside it. */
+  /** The host's « QR seul »: the spotlight's corner card draws no words beside its QR. */
   readonly qrOnly: boolean
   /** Whether a corner card may exist at all: invited, switched on by the host, wall populated. */
   readonly cardEnabled: boolean

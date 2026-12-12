@@ -340,7 +340,7 @@
   border-inline-start: none;
 }
 
-/* ---- the QR alone (the host's « QR seul »): the dress closes around the QR ---- */
+/* ---- the QR alone (the host's « QR seul », the spotlight's corner only) ---- */
 
 /* The corner cartel's wider start padding was room for the words: with none, the same on all four sides. */
 .corner.qrOnly {
@@ -349,14 +349,4 @@
      it (the spotlight's mission column), the QR stands in its middle. */
   inline-size: fit-content;
   justify-content: center;
-}
-
-/* The ticket's tear divided the stub from the words: with no words after it, only a mission keeps it. */
-.band.qrOnly:not(.withMission) .qr {
-  border-inline-end: none;
-}
-
-/* With a mission, the stub's tear already rules it off: the mission draws no second one. */
-.band.qrOnly > .mission {
-  border-inline-start: none;
 }

@@ -619,7 +619,6 @@ export function WallPage() {
           // that stood in for it lay over the photographs of every layout (front audit, leftovers).
           join: showsOverlay ? invitation : null,
           onDismiss: hideQr,
-          qrOnly,
           missions: showsMissions ? missions : [],
         }
   const missionsInInvite = showsMissions && layoutInvite !== null
