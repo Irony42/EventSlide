@@ -58,4 +58,42 @@ describe('the Noces wall', () => {
       ),
     ).toHaveLength(8)
   })
+
+  it('draws a dotted red line along the foot, a static strip removed with the scene', () => {
+    const host = layer()
+    const scene = createAmbientScene('noces', host, { level: 'full', rnd: seeded(8) })
+    const strips = [...host.querySelectorAll('i')].filter((n) =>
+      n.style.background.includes('repeat-x'),
+    )
+    expect(strips).toHaveLength(1)
+    expect(strips[0]!.style.background).toContain('var(--fx-noces-carmine)')
+    expect(strips[0]!.style.animation).toBe('')
+    scene.stop()
+    expect(host.querySelectorAll('i')).toHaveLength(0)
+  })
+
+  it('lets two petals in five fall along the side margins, where no tile hides them', () => {
+    createAmbientScene('noces', layer(), { level: 'full', rnd: seeded(8) })
+    const xs = animations.started
+      .filter((a) => a.timing.iterations === Infinity && (a.timing.duration as number) >= 13000)
+      .slice(0, 14)
+      .map((a) =>
+        Number(/translate3d\((-?[\d.]+)px/.exec(String(a.keyframes[0]!['transform']))![1]),
+      )
+    const edge = xs.filter((x) => x <= 0.04 * 1280 || x >= 0.96 * 1280)
+    expect(edge.length).toBeGreaterThanOrEqual(5)
+  })
+
+  it('opens the arrival as a soft filled bloom, never a ring: no hairline, no hollow halo', () => {
+    const host = layer()
+    createBurstScene('noces', host, { level: 'full', rnd: seeded(2) }).fire()
+    const nodes = [...host.querySelectorAll('i')]
+    expect(nodes.some((n) => n.style.border.includes('solid'))).toBe(false)
+    expect(nodes.some((n) => n.style.background.includes('transparent 38%'))).toBe(false)
+    const bloom = nodes.filter((n) => Number.parseFloat(n.style.width) === 400)
+    expect(bloom).toHaveLength(1)
+    expect(bloom[0]!.style.background).toMatch(
+      /^radial-gradient\(circle, var\(--fx-noces-gold\) 0%/,
+    )
+  })
 })

@@ -24,7 +24,7 @@ describe('the Champs d’or wall', () => {
     })
     expect(
       rows.map((n) => parseFloat((n as HTMLElement).style.height)).sort((a, b) => a - b),
-    ).toEqual([44, 58, 72])
+    ).toEqual([42, 56, 72])
   })
 
   it('sways the three rows on three different rhythms', () => {
@@ -89,17 +89,28 @@ describe('the Champs d’or wall', () => {
     const drawn = scene.fire()
     expect(drawn).toBe(22 + 24 + 1 + 14)
     expect(scene.pools[0]!.peak).toBeLessThanOrEqual(80)
-    // The gust carries from left to right: every path starts and ends off the wall.
+    // The gust carries from left to right across the photograph that arrived (the default area,
+    // 15 % to 85 % of the width), not across the wall: it crossed the neighbouring tiles and the caption.
     const paths = animations.started.filter((a) => a.keyframes.length === 11)
     expect(paths).toHaveLength(46)
     paths.forEach((a) => {
-      const x0 = Number(/translate3d\((-?[\d.]+)px/.exec(String(a.keyframes[0]!['transform']))?.[1])
-      const x1 = Number(
-        /translate3d\((-?[\d.]+)px/.exec(String(a.keyframes[10]!['transform']))?.[1],
-      )
-      expect(x0).toBeLessThan(0)
-      expect(x1).toBeGreaterThan(1280)
+      const x = (k: Keyframe): number =>
+        Number(/translate3d\((-?[\d.]+)px/.exec(String(k['transform']))?.[1])
+      const [x0, x1] = [x(a.keyframes[0]!), x(a.keyframes[10]!)]
+      expect(x0).toBeGreaterThanOrEqual(0.15 * 1280)
+      expect(x1).toBeLessThanOrEqual(0.85 * 1280)
+      expect(x1 - x0).toBeGreaterThan(0.4 * 0.7 * 1280 - 1)
     })
+  })
+
+  it('lights the arrival with a round pool of light, never a straight-edged band (art review 12/12)', () => {
+    const root = layer()
+    createBurstScene('champs', root, { level: 'full', rnd: seeded(5) }).fire()
+    // A band with a straight edge crossed the first tiles as a hard wedge: whatever is wider than a
+    // tenth of the wall in the burst must be a disc.
+    const broad = [...root.children].filter((n) => parseFloat((n as HTMLElement).style.width) > 128)
+    expect(broad.length).toBeGreaterThan(0)
+    broad.forEach((n) => expect((n as HTMLElement).style.borderRadius).toBe('50%'))
   })
 
   it('halves the gust at half', () => {

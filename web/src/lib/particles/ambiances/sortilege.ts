@@ -2,7 +2,7 @@
  * Sortilège: a Halloween night, pale moon and mist. Behind the photographs: banks of mist drifting
  * slowly, fireflies wandering and blinking, candle glows of pumpkins at the foot, the moon's halo
  * breathing, and every 13 to 21 s a bat flapping across the wall. The arrival is two spiral arms of
- * embers around the frame, an orange ring, three bats leaving the frame's corner, two puffs of mist
+ * embers around the frame, will-o'-the-wisps flaring round its edge, three bats leaving the frame's corner, two puffs of mist
  * and a spider lowering on its thread over the corner of the photo, looking around, and climbing
  * back. Faithful to the approved mock-up:
  * C:/src/eventslide-suivi/maquettes/ambiances-nuit-wahou-2026-12-11 (« Ce qui bouge », Sortilège).
@@ -16,12 +16,13 @@
  */
 import { between, jitterMs, pickOf } from '../particles'
 import { at, frame, type Stage } from '../effects'
-import { bat, ember, glow, ring } from '../sprites'
+import { bat, ember, glow } from '../sprites'
 import type { Pool } from '../particles'
 import type { AmbianceFx, BurstContext } from './types'
 
-const MIST_TOPS = [120, 330, 520, 640] as const
-const MIST_OPACITY = [0.16, 0.2, 0.26, 0.34] as const
+// Two banks sit in the free bands of a mosaic wall (under the string, along the foot), two between.
+const MIST_TOPS = [36, 330, 640, 700] as const
+const MIST_OPACITY = [0.22, 0.2, 0.3, 0.36] as const
 const PUMPKINS = [180, 410, 640, 920, 1100] as const
 const SWIRL = [
   'var(--fx-sortilege-lantern)',
@@ -31,6 +32,8 @@ const SWIRL = [
   'var(--fx-sortilege-web)',
 ] as const
 const FLAPS = 44
+/** The will-o'-the-wisps that flare round the frame at an arrival. */
+const WISPS = 8
 
 const svgNs = 'http://www.w3.org/2000/svg'
 
@@ -62,6 +65,7 @@ const strip = (stage: Stage, height: number, edge: 'top' | 'bottom', inset = 0):
   return svg
 }
 
+const PUMPKIN_AT = [410, 920, 1100] as const
 const LANTERN_TILE = 200
 const FOOT_TILE = 120
 
@@ -72,6 +76,25 @@ const FOOT_TILE = 120
 const lanternString = (stage: Stage, glows: boolean): SVGSVGElement => {
   const svg = strip(stage, 46, 'top')
   const lavender = 'var(--fx-sortilege-lavender)'
+  if (glows) {
+    // One soft radial gradient shared by every lantern glow: a flat disc would show a hard edge.
+    const defs = document.createElementNS(svgNs, 'defs')
+    const gradient = document.createElementNS(svgNs, 'radialGradient')
+    gradient.setAttribute('id', 'sortilege-lantern-glow')
+    for (const [offset, opacity] of [
+      ['0', '0.55'],
+      ['0.45', '0.2'],
+      ['1', '0'],
+    ] as const) {
+      const stop = document.createElementNS(svgNs, 'stop')
+      stop.setAttribute('offset', offset)
+      stop.style.stopColor = 'var(--fx-sortilege-glow)'
+      stop.style.stopOpacity = opacity
+      gradient.append(stop)
+    }
+    defs.append(gradient)
+    svg.append(defs)
+  }
   for (let x0 = 0; x0 < 1280; x0 += LANTERN_TILE) {
     svg.append(
       shape(
@@ -87,11 +110,7 @@ const lanternString = (stage: Stage, glows: boolean): SVGSVGElement => {
       svg.append(shape('path', { d: `M${x} 8V14`, 'stroke-width': 0.9 }, { stroke: lavender }))
       if (glows)
         svg.append(
-          shape(
-            'circle',
-            { cx: x, cy: 21, r: 11 },
-            { fill: 'var(--fx-sortilege-glow)', opacity: 0.2 },
-          ),
+          shape('circle', { cx: x, cy: 21, r: 17 }, { fill: 'url(#sortilege-lantern-glow)' }),
         )
       const cap = 'var(--fx-sortilege-bat)'
       svg.append(
@@ -139,6 +158,54 @@ const footRule = (stage: Stage): SVGSVGElement => {
   return svg
 }
 
+/**
+ * Three jack-o'-lanterns on the foot rule, dark against the mist with their faces lit (the mock-up's
+ * pumpkins): a ribbed body, a stem, two eyes and a toothy mouth cut in the lantern colour.
+ */
+const pumpkins = (stage: Stage): SVGSVGElement => {
+  const svg = strip(stage, 34, 'bottom', 16)
+  for (const [index, cx] of PUMPKIN_AT.entries()) {
+    const k = 1.05 + (index % 2) * 0.18
+    const p = (dx: number, dy: number): string =>
+      `${(cx + dx * k).toFixed(1)} ${(34 - dy * k).toFixed(1)}`
+    svg.append(
+      shape(
+        'path',
+        { d: `M${p(-2, 22)}L${p(-1, 27)}L${p(3, 27)}L${p(2, 22)}Z` },
+        { fill: 'var(--fx-sortilege-bat)' },
+      ),
+      shape(
+        'ellipse',
+        { cx, cy: 34 - 10 * k, rx: 17 * k, ry: 11 * k, 'stroke-width': 1.1 },
+        { fill: 'var(--fx-sortilege-bat)', stroke: 'var(--fx-sortilege-ember)' },
+      ),
+      shape(
+        'path',
+        {
+          d: `M${p(-6, 0)}Q${p(-9, 10)} ${p(-6, 20)}M${p(6, 0)}Q${p(9, 10)} ${p(6, 20)}`,
+          'stroke-width': 0.9,
+        },
+        { stroke: 'var(--fx-sortilege-glow)', opacity: 0.45 },
+      ),
+      shape(
+        'path',
+        {
+          d: `M${p(-9, 13)}L${p(-4, 13)}L${p(-6.5, 8.5)}ZM${p(4, 13)}L${p(9, 13)}L${p(6.5, 8.5)}Z`,
+        },
+        { fill: 'var(--fx-sortilege-lantern)' },
+      ),
+      shape(
+        'path',
+        {
+          d: `M${p(-8, 6)}L${p(-4, 4.5)}L${p(-2, 6.5)}L${p(0, 4.5)}L${p(2, 6.5)}L${p(4, 4.5)}L${p(8, 6)}L${p(5, 2.5)}L${p(-5, 2.5)}Z`,
+        },
+        { fill: 'var(--fx-sortilege-lantern-hot)' },
+      ),
+    )
+  }
+  return svg
+}
+
 /** A bat's path, with its wings beating (a scaleY) along it. `point(t)` is the position at t in 0..1. */
 const flight = (point: (t: number) => { x: number; y: number }, opacity: number): Keyframe[] =>
   Array.from({ length: FLAPS + 1 }, (_, i) => {
@@ -171,34 +238,56 @@ const crossing = (pool: Pool, stage: Stage): void => {
   )
 }
 
-/** The spider: one node (a wrapper whose body is an SVG and whose thread reaches above the stage). */
-const spider = (stage: Stage): HTMLElement => {
-  const { unit, height } = stage
+/**
+ * The spider's thread: a hair `length` px long hanging from its anchor (`transform-origin` at its top), so
+ * a `scale(1, s)` pays it out as the spider lowers and reels it in as it climbs. A node of its own, so the
+ * box the burst's area must hold is the thread's (`confine.ts`): from the top of the wall it ran as a line
+ * down the tile above the photograph (art review 12/12).
+ */
+const thread = (stage: Stage, length: number): HTMLElement => {
+  const width = Math.max(1, stage.unit)
   const node = document.createElement('i')
   const style = node.style
   style.position = 'absolute'
   style.left = '0'
   style.top = '0'
-  style.width = '0'
-  style.height = '0'
+  style.width = `${width.toFixed(1)}px`
+  style.height = `${length.toFixed(1)}px`
+  style.margin = `0 0 0 ${(-width / 2).toFixed(1)}px`
+  style.transformOrigin = '50% 0'
   style.display = 'block'
   style.pointerEvents = 'none'
   style.opacity = '0'
-  const thread = document.createElement('b')
-  thread.style.position = 'absolute'
-  thread.style.left = `${(-0.5 * unit).toFixed(1)}px`
-  thread.style.width = `${Math.max(1, unit).toFixed(1)}px`
-  thread.style.bottom = '8px'
-  thread.style.height = `${(height + 80 * unit).toFixed(0)}px`
-  thread.style.background = 'var(--fx-sortilege-web)'
-  thread.style.opacity = '0.7'
+  style.background = 'var(--fx-sortilege-web)'
+  return node
+}
+
+/** The spider's body: an SVG centred on its anchor, where the thread ends. */
+const spider = (stage: Stage): HTMLElement => {
+  const { unit } = stage
+  const node = document.createElement('i')
+  const style = node.style
+  style.position = 'absolute'
+  style.left = '0'
+  style.top = '0'
+  style.width = `${(34 * unit).toFixed(1)}px`
+  style.height = `${(26 * unit).toFixed(1)}px`
+  style.margin = `${(-8 * unit).toFixed(1)}px 0 0 ${(-17 * unit).toFixed(1)}px`
+  style.transformOrigin = `50% ${(8 * unit).toFixed(1)}px`
+  style.display = 'block'
+  style.pointerEvents = 'none'
+  style.opacity = '0'
   const body = document.createElementNS(svgNs, 'svg')
   body.setAttribute('viewBox', '0 0 34 26')
   body.setAttribute('width', (34 * unit).toFixed(0))
   body.setAttribute('height', (26 * unit).toFixed(0))
   body.style.position = 'absolute'
-  body.style.left = `${(-17 * unit).toFixed(1)}px`
-  body.style.top = `${(-8 * unit).toFixed(1)}px`
+  // The page's reset caps an svg at the width of its parent (0 here): the body sets its own size.
+  body.style.maxWidth = 'none'
+  body.style.width = `${(34 * unit).toFixed(0)}px`
+  body.style.height = `${(26 * unit).toFixed(0)}px`
+  body.style.left = '0'
+  body.style.top = '0'
   const legs = document.createElementNS(svgNs, 'path')
   legs.setAttribute('d', 'M13 14L4 8L1 14M13 16L3 18L2 24M21 14L30 8L33 14M21 16L31 18L32 24')
   legs.setAttribute('fill', 'none')
@@ -212,7 +301,7 @@ const spider = (stage: Stage): HTMLElement => {
   abdomen.setAttribute('ry', '6')
   abdomen.style.fill = 'var(--fx-sortilege-web)'
   body.append(legs, abdomen)
-  node.append(thread, body)
+  node.append(body)
   return node
 }
 
@@ -225,11 +314,12 @@ const burst = ({ front, stage, level, area, centre }: BurstContext): number => {
   let drawn = 0
 
   // Two spiral arms of embers, pumpkin orange and moon lavender, turning around the frame.
-  const perArm = n(22)
+  // Small unlit orbs, no white heart, strung out over three seconds so about ten are alive at once.
+  const perArm = n(12)
   for (let arm = 0; arm < 2; arm += 1) {
     for (let i = 0; i < perArm; i += 1) {
       const a0 = arm * Math.PI + between(rnd, -0.2, 0.2)
-      const reach = between(rnd, 190, 330) * unit
+      const reach = between(rnd, 260, 470) * unit
       const turns = between(rnd, 0.9, 1.3)
       const up = between(rnd, 60, 160) * unit
       const point = (t: number): string => {
@@ -242,27 +332,42 @@ const burst = ({ front, stage, level, area, centre }: BurstContext): number => {
         )
       }
       const added = front.add(
-        ember(between(rnd, 8, 15) * 2.6 * unit, pickOf(rnd, SWIRL)),
+        glow(between(rnd, 8, 14) * 1.7 * unit, pickOf(rnd, SWIRL)),
         [0, 0.12, 0.35, 0.65, 1].map((t, index) =>
           frame(point(t), index === 0 || index === 4 ? 0 : 0.95, t),
         ),
         {
-          duration: between(rnd, 1800, 2800),
-          delay: i * 38 + between(rnd, 0, 90),
+          duration: between(rnd, 1400, 2000),
+          delay: i * 260 + between(rnd, 0, 90),
           easing: 'ease-out',
         },
       )
       if (added !== null) drawn += 1
     }
   }
-  if (
-    front.add(
-      ring(260 * unit, 'var(--fx-sortilege-glow)'),
-      [frame(at(cx, cy, 0.15), 0.9), frame(at(cx, cy, 2.6), 0)],
-      { duration: 1500, easing: 'cubic-bezier(.2,.7,.3,1)' },
-    ) !== null
-  )
-    drawn += 1
+  // Will-o'-the-wisps flare one after the other round the frame's edge and drift up as they fade. Small
+  // filled lights, never an outline: the orange ring they replace scaled into a thin arc across the photo
+  // (art review 12/12).
+  const wisps = n(WISPS)
+  const rx = ((area.x1 - area.x0) / 2) * width * 0.94
+  const ry = ((area.y1 - area.y0) / 2) * height * 0.9
+  for (let i = 0; i < wisps; i += 1) {
+    const a = -Math.PI / 2 + (i / wisps) * Math.PI * 2 + between(rnd, -0.15, 0.15)
+    const x = cx + Math.cos(a) * rx
+    const y = cy + Math.sin(a) * ry
+    const lift = between(rnd, 24, 48) * unit
+    const added = front.add(
+      ember(between(rnd, 20, 30) * unit, pickOf(rnd, SWIRL)),
+      [
+        frame(at(x, y, 0.2), 0),
+        frame(at(x, y - lift * 0.3, 1.15), 1, 0.25),
+        frame(at(x, y - lift * 0.7, 0.9), 0.8, 0.7),
+        frame(at(x, y - lift, 0.4), 0),
+      ],
+      { duration: between(rnd, 1800, 2400), delay: 150 + i * 110, easing: 'ease-out' },
+    )
+    if (added !== null) drawn += 1
+  }
 
   // Three bats leave the frame's top corner.
   const corner = { x: area.x1 * width, y: area.y0 * height + 40 * unit }
@@ -301,27 +406,46 @@ const burst = ({ front, stage, level, area, centre }: BurstContext): number => {
     }
   }
 
-  // The spider lowers on its thread over the photo's corner, looks around, and climbs back.
-  const x = area.x1 * width - 14 * unit
-  const low = area.y0 * height + 80 * unit
-  const at3 = (dx: number, y: number): string =>
-    `translate3d(${(x + dx).toFixed(1)}px, ${y.toFixed(1)}px, 0)`
-  if (
-    front.add(
-      spider(stage),
-      [
-        frame(at3(0, -60 * unit), 0, 0),
-        frame(at3(0, 20 * unit), 1, 0.12),
-        frame(at3(0, low), 1, 0.38),
-        frame(at3(6 * unit, low - 10 * unit), 1, 0.5),
-        frame(at3(-4 * unit, low), 1, 0.62),
-        frame(at3(0, 20 * unit), 1, 0.9),
-        frame(at3(0, -60 * unit), 0, 1),
-      ],
-      { duration: 3200, delay: 500, easing: 'ease-in-out' },
-    ) !== null
+  // The spider lowers on its thread from the photo's top edge, near its corner, looks around, and climbs
+  // back: the thread hangs from that edge and never above it.
+  const x = area.x1 * width - 40 * unit
+  const top = area.y0 * height
+  const drop = Math.min(140 * unit, (area.y1 - area.y0) * height * 0.45)
+  const path: readonly (readonly [number, number, number, number])[] = [
+    // offset, depth (share of the drop), sway (px), opacity
+    [0, 0.05, 0, 0],
+    [0.12, 0.3, 0, 1],
+    [0.38, 1, 0, 1],
+    [0.5, 0.93, 6, 1],
+    [0.62, 1, -4, 1],
+    [0.9, 0.3, 0, 1],
+    [1, 0.05, 0, 0],
+  ]
+  const hung = front.add(
+    thread(stage, drop),
+    path.map(([offset, depth, sway, opacity]) =>
+      frame(
+        // Leaning to where the body sways, so the hair always ends on it.
+        `translate3d(${x.toFixed(1)}px, ${top.toFixed(1)}px, 0) rotate(${(-Math.atan2(sway * unit, depth * drop) * (180 / Math.PI)).toFixed(2)}deg) scale(1, ${depth.toFixed(3)})`,
+        opacity * 0.7,
+        offset,
+      ),
+    ),
+    { duration: 3200, delay: 500, easing: 'ease-in-out' },
   )
-    drawn += 1
+  if (hung !== null) drawn += 1
+  const body = front.add(
+    spider(stage),
+    path.map(([offset, depth, sway, opacity]) =>
+      frame(
+        `translate3d(${(x + sway * unit).toFixed(1)}px, ${(top + depth * drop).toFixed(1)}px, 0)`,
+        opacity,
+        offset,
+      ),
+    ),
+    { duration: 3200, delay: 500, easing: 'ease-in-out' },
+  )
+  if (body !== null) drawn += 1
   return drawn
 }
 
@@ -344,7 +468,7 @@ export const sortilegeFx = {
   createAmbient: ({ layer, stage, level, moving, rnd, pool, scheduler, adopt }) => {
     const { unit, width, height } = stage
     // The top string and the foot rule: still decor at every level (the glow of the lanterns aside).
-    for (const svg of [lanternString(stage, level !== 'half'), footRule(stage)]) {
+    for (const svg of [lanternString(stage, level !== 'half'), footRule(stage), pumpkins(stage)]) {
       layer.appendChild(svg)
       adopt(svg)
     }

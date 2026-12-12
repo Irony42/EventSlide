@@ -1,22 +1,25 @@
 /**
  * Cabaret. Behind the photographs: two slow spotlight beams, 22 specks of gold dust, 8 star glints,
- * 48 marquee bulbs round the photo area in two alternating phases, and 16 footlights breathing along
- * the foot of the wall. Every 14 to 24 s a spotlight sweeps the wall. The arrival drops a spotlight
- * on the photo, races the bulbs, flashes amber applause and throws gold confetti and corner glints.
+ * 48 marquee bulbs in two alternating phases, and 16 footlights breathing along the foot of the
+ * wall. Every 14 to 24 s a spotlight sweeps the wall. The arrival drops a spotlight on the photo,
+ * races the bulbs, flashes amber applause and throws gold confetti and corner glints.
  *
+ * The beams are feathered cones (a conic gradient faded along its length), never a clipped wedge, so
+ * no edge shows. The marquee is a U along the left, top and right edges of the wall (the foot row is
+ * the footlights): the photographs of every layout leave that margin free, so the bulbs are never
+ * cut by a tile; in the spotlight layout the photo covers the top run and the side columns stay lit.
  * The real wall carries no static garland for this look, so nothing opts in to hiding one.
- * The marquee rides a rectangle round `PHOTO_AREA`, a stand-in for the main frame's box.
  * Mock-up (the approved design): C:/src/eventslide-suivi/maquettes/ambiances-soiree-wahou-2026-12-11
  */
 import { between, pickOf } from '../particles'
-import { at, confetti, edgeFlash, frame, rise } from '../effects'
+import { at, frame, rise } from '../effects'
+import { rainOver } from './rain'
 import type { Stage } from '../effects'
-import { beam, bulb, disc, glow, star4 } from '../sprites'
+import { disc, glow, star4 } from '../sprites'
 import type { AmbianceFx } from './types'
 
 const BULBS = 48
 const FOOTLIGHTS = 16
-const MARQUEE = { x0: 0.1, x1: 0.9, y0: 0.1, y1: 0.62 } as const
 
 const DUST = [
   'var(--fx-cabaret-gold-hot)',
@@ -33,20 +36,94 @@ const CONFETTI = [
   'var(--fx-cabaret-amber)',
 ] as const
 
-/** The 48 bulbs, evenly spaced along the perimeter of the marquee rectangle. */
+/**
+ * The 48 bulbs, evenly spaced along a U: up the left edge, across the top, down the right edge. The
+ * runs sit 26 mock-up pixels in from the edge, in the margin every layout leaves round the photos,
+ * and stop above the footlights.
+ */
 const marquee = (stage: Stage): readonly { readonly x: number; readonly y: number }[] => {
-  const x0 = MARQUEE.x0 * stage.width
-  const y0 = MARQUEE.y0 * stage.height
-  const w = (MARQUEE.x1 - MARQUEE.x0) * stage.width
-  const h = (MARQUEE.y1 - MARQUEE.y0) * stage.height
-  const perimeter = 2 * (w + h)
+  const { unit, width, height } = stage
+  const inset = 26 * unit
+  const foot = height - 46 * unit
+  const up = foot - inset
+  const across = width - 2 * inset
+  const length = 2 * up + across
   return Array.from({ length: BULBS }, (_, i) => {
-    const d = (i / BULBS) * perimeter
-    if (d < w) return { x: x0 + d, y: y0 }
-    if (d < w + h) return { x: x0 + w, y: y0 + d - w }
-    if (d < 2 * w + h) return { x: x0 + w - (d - w - h), y: y0 + h }
-    return { x: x0, y: y0 + h - (d - 2 * w - h) }
+    const d = (i / (BULBS - 1)) * length
+    if (d < up) return { x: inset, y: foot - d }
+    if (d < up + across) return { x: inset + (d - up), y: inset }
+    return { x: width - inset, y: inset + (d - up - across) }
   })
+}
+
+/**
+ * A feathered cone of light, apex at the top centre of the node (its anchor): a conic gradient whose
+ * brightness falls off smoothly to both sides, faded along its length by a mask. No clip-path, so no
+ * hard edge; only the node's transform and opacity ever animate. `spread` is the half angle in degrees.
+ */
+export const cone = (width: number, height: number, spread: number): HTMLElement => {
+  const node = document.createElement('i')
+  const style = node.style
+  style.position = 'absolute'
+  style.left = '0'
+  style.top = '0'
+  style.display = 'block'
+  style.pointerEvents = 'none'
+  style.width = `${width.toFixed(1)}px`
+  style.height = `${height.toFixed(1)}px`
+  style.margin = `0 0 0 ${(-width / 2).toFixed(1)}px`
+  style.transformOrigin = '50% 0'
+  style.opacity = '0'
+  const light = (share: number): string =>
+    `color-mix(in oklch, var(--fx-cabaret-beam) ${share}%, transparent)`
+  const deg = (k: number): string => `${(spread * 2 * k).toFixed(1)}deg`
+  style.background = `conic-gradient(from ${(180 - spread).toFixed(1)}deg at 50% 0, transparent 0deg, ${light(6)} ${deg(0.12)}, ${light(26)} ${deg(0.28)}, ${light(62)} ${deg(0.42)}, ${light(84)} ${deg(0.5)}, ${light(62)} ${deg(0.58)}, ${light(26)} ${deg(0.72)}, ${light(6)} ${deg(0.88)}, transparent ${deg(1)}, transparent 360deg)`
+  const fade = `linear-gradient(180deg, var(--fx-cabaret-beam) 0, ${light(70)} 30%, ${light(24)} 68%, transparent 100%)`
+  style.maskImage = fade
+  style.setProperty('-webkit-mask-image', fade)
+  return node
+}
+
+/** A round marquee lamp: a bright heart, a warm rim, and (full only) a halo. */
+export const lamp = (size: number, halo: boolean): HTMLElement => {
+  const node = document.createElement('i')
+  const style = node.style
+  style.position = 'absolute'
+  style.left = '0'
+  style.top = '0'
+  style.display = 'block'
+  style.pointerEvents = 'none'
+  style.width = `${size.toFixed(1)}px`
+  style.height = `${size.toFixed(1)}px`
+  style.margin = `${(-size / 2).toFixed(1)}px 0 0 ${(-size / 2).toFixed(1)}px`
+  style.borderRadius = '50%'
+  style.opacity = '0'
+  style.background =
+    'radial-gradient(circle at 35% 30%, var(--fx-white), var(--fx-cabaret-bulb) 55%, var(--fx-cabaret-gold-deep))'
+  style.boxShadow = halo
+    ? `0 0 ${(size * 1.1).toFixed(1)}px ${(size * 0.35).toFixed(1)}px color-mix(in oklch, var(--fx-cabaret-amber) 75%, transparent)`
+    : 'none'
+  return node
+}
+
+/** A footlight: a gold half-dome on the stage edge, hottest at its foot, anchored on that foot. */
+const dome = (width: number): HTMLElement => {
+  const node = document.createElement('i')
+  const style = node.style
+  style.position = 'absolute'
+  style.left = '0'
+  style.top = '0'
+  style.display = 'block'
+  style.pointerEvents = 'none'
+  style.width = `${width.toFixed(1)}px`
+  style.height = `${(width * 0.5).toFixed(1)}px`
+  style.margin = `${(-width * 0.5).toFixed(1)}px 0 0 ${(-width / 2).toFixed(1)}px`
+  style.transformOrigin = '50% 100%'
+  style.borderRadius = '100% 100% 0 0 / 100% 100% 0 0'
+  style.opacity = '0'
+  style.background =
+    'radial-gradient(ellipse at 50% 100%, var(--fx-cabaret-footlight) 0 22%, var(--fx-cabaret-gold-hot) 42%, color-mix(in oklch, var(--fx-cabaret-amber) 55%, transparent) 68%, transparent 80%)'
+  return node
 }
 
 export const cabaretFx = {
@@ -73,16 +150,16 @@ export const cabaretFx = {
       { x: 0.86, a0: 22, a1: -20, seconds: 15, phase: -9 },
     ] as const
     specs.slice(0, beams.cap).forEach((spec) => {
-      const node = beam(360 * unit, 860 * unit, 'var(--fx-cabaret-beam)')
+      const node = cone(620 * unit, 1000 * unit, 15)
       const x = spec.x * width
-      const top = -30 * unit
+      const top = -70 * unit
       if (moving)
         beams.add(
           node,
           [
-            frame(at(x, top, 1, spec.a0), 0.3),
-            frame(at(x, top, 1, spec.a1), 0.42),
-            frame(at(x, top, 1, spec.a0), 0.3),
+            frame(at(x, top, 1, spec.a0), 0.5),
+            frame(at(x, top, 1, spec.a1), 0.7),
+            frame(at(x, top, 1, spec.a0), 0.5),
           ],
           {
             duration: spec.seconds * 1000,
@@ -93,7 +170,7 @@ export const cabaretFx = {
         )
       else {
         node.style.transform = at(x, top, 1, (spec.a0 + spec.a1) / 2)
-        node.style.opacity = '0.3'
+        node.style.opacity = '0.5'
         beams.place(node)
       }
     })
@@ -149,8 +226,7 @@ export const cabaretFx = {
     const every = Math.max(1, Math.ceil(BULBS / Math.max(1, bulbs.cap)))
     marquee(stage).forEach((point, i) => {
       if (i % every !== 0) return
-      const node = bulb(14 * unit, 'var(--fx-cabaret-bulb)')
-      if (level !== 'full') node.style.boxShadow = 'none'
+      const node = lamp(15 * unit, level === 'full')
       if (moving)
         bulbs.add(
           node,
@@ -178,13 +254,13 @@ export const cabaretFx = {
       const foot = pool('foot')
       const run = (1160 / FOOTLIGHTS) * unit
       for (let i = 0; i < Math.min(FOOTLIGHTS, foot.cap); i += 1) {
-        const node = glow(40 * unit, 'var(--fx-cabaret-footlight)')
+        const node = dome(44 * unit)
         const x = 60 * unit + (i + 0.5) * run
         const y = height - 22 * unit
         const lit = (s: number): string =>
           `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(1, ${s})`
         if (moving)
-          foot.add(node, [frame(lit(0.7), 0.4), frame(lit(1.6), 1, 0.5), frame(lit(0.7), 0.4)], {
+          foot.add(node, [frame(lit(0.7), 0.4), frame(lit(1.15), 1, 0.5), frame(lit(0.7), 0.4)], {
             duration: 5400,
             delay: -i * 300,
             iterations: Infinity,
@@ -192,7 +268,7 @@ export const cabaretFx = {
           })
         else {
           node.style.transform = lit(1)
-          node.style.opacity = '0.7'
+          node.style.opacity = '0.85'
           foot.place(node)
         }
       }
@@ -204,9 +280,9 @@ export const cabaretFx = {
         () => between(rnd, 14000, 24000),
         () => {
           const x = between(rnd, 0.25, 0.8) * width
-          const top = -30 * unit
+          const top = -70 * unit
           spot.add(
-            beam(520 * unit, 760 * unit, 'var(--fx-cabaret-beam)'),
+            cone(700 * unit, 900 * unit, 17),
             [
               frame(at(x, top, 1, -36), 0),
               frame(at(x, top, 1, -6), 0.12, 0.25),
@@ -219,7 +295,8 @@ export const cabaretFx = {
       )
     }
   },
-  fire: ({ front, stage, level, area }) => {
+  fire: (ctx) => {
+    const { front, stage, level, area } = ctx
     const { unit, width, height } = stage
     const full = level === 'full'
     const k = full ? 1 : 0.5
@@ -229,21 +306,48 @@ export const cabaretFx = {
     }
     // A spotlight comes to rest on the photo.
     const cx = ((area.x0 + area.x1) / 2) * width
-    const top = -30 * unit
+    const top = -70 * unit
     note(
       front.add(
-        beam(520 * unit, 860 * unit, 'var(--fx-cabaret-beam)'),
+        cone(560 * unit, 1200 * unit, 11),
         [
-          frame(at(cx, top, 1, -36), 0),
-          frame(at(cx, top, 1, -6), 0.5, 0.25),
-          frame(at(cx, top, 1, 6), 0.45, 0.75),
-          frame(at(cx, top, 1, 34), 0),
+          frame(at(cx, top, 1, -30), 0),
+          frame(at(cx, top, 1, -3), 1, 0.2),
+          frame(at(cx, top, 1, 3), 0.95, 0.75),
+          frame(at(cx, top, 1, 28), 0),
         ],
         { duration: 3000, easing: 'ease-in-out' },
       ),
     )
     if (full) {
-      drawn += edgeFlash(front, 'var(--fx-cabaret-amber)')
+      // The pool of light the spotlight leaves on the photo.
+      const cy = ((area.y0 + area.y1) / 2) * height
+      const pool = (s: number): string =>
+        `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) scale(${s.toFixed(2)}, ${(s * 0.5).toFixed(2)})`
+      const lit = glow(560 * unit, 'var(--fx-cabaret-gold-hot)')
+      lit.style.mixBlendMode = 'screen'
+      note(
+        front.add(
+          lit,
+          [
+            frame(pool(0.6), 0),
+            frame(pool(1.2), 0.95, 0.2),
+            frame(pool(1.25), 0.7, 0.75),
+            frame(pool(1.3), 0),
+          ],
+          { duration: 3000, easing: 'ease-in-out' },
+        ),
+      )
+      // An amber flash on the photograph, not over the wall: a full-layer wash tinted every other tile
+      // (art review 12/12). A filled glow, as wide as the photograph allows.
+      const span = Math.min((area.x1 - area.x0) * width, (area.y1 - area.y0) * height) / 1.3
+      note(
+        front.add(
+          glow(span, 'var(--fx-cabaret-amber)'),
+          [frame(at(cx, cy, 0.7), 0), frame(at(cx, cy, 1.2), 0.85, 0.1), frame(at(cx, cy, 1.3), 0)],
+          { duration: 1400, easing: 'ease-out' },
+        ),
+      )
       // The marquee bulbs race: a flash on every third bulb in turn.
       marquee(stage).forEach((point, i) => {
         if (i % 3 !== 0) return
@@ -260,7 +364,7 @@ export const cabaretFx = {
         )
       })
     }
-    drawn += confetti(front, stage, Math.round(32 * k), CONFETTI, 900)
+    drawn += rainOver(ctx, Math.round(32 * k), CONFETTI, 900)
     // Glints at the four corners of the photo area.
     const corners: readonly (readonly [number, number])[] = [
       [area.x0, area.y0],

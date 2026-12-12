@@ -23,6 +23,8 @@ import { useTranslations } from '../../lib/i18n/useTranslations'
 import { AMBIANCE_LAYOUT } from './ambianceLayout'
 import { FxLayer } from '../../design-system/components/FxLayer'
 import { fxLevel, isFxAmbiance } from '../../lib/particles/particles'
+import { PHOTO_AREA, type FxArea } from '../../lib/particles/effects'
+import { readBurstArea } from './burstArea'
 import { hidesStaticGarland } from '../../lib/particles/ambiances'
 import fx from './components/WallFx.module.css'
 import frames from './components/fx/AmbianceFrames.module.css'
@@ -457,6 +459,21 @@ export function WallPage() {
   // slide timer is re-armed in the same commit as the layout it is for.
   if (clockLayout !== layout) setClockLayout(layout)
 
+  // The arrival burst lands on the photograph that just arrived, clear of its caption, of the join
+  // card and of the other tiles, or in the free ground around them (`burstArea.ts`, art review 12/12).
+  // The spotlight keeps it near the middle of its photograph, as the default area did.
+  const { newestId } = arrivalBurst
+  const burstArea = useCallback(
+    (layer: DOMRect): FxArea | undefined =>
+      readBurstArea(
+        document,
+        layer,
+        newestId(),
+        layout === null || layout === 'spotlight' ? PHOTO_AREA : undefined,
+      ),
+    [layout, newestId],
+  )
+
   // The chrome rules are `wallChrome.ts`'s; this page draws what they say.
   // The layout on screen decides where the invitation lives (`joinSlot.ts`): only a corner slot
   // is reserved around, stacked in a top corner, and moved by the host’s corner choice.
@@ -840,6 +857,7 @@ export function WallPage() {
           kind="burst"
           level={fxState}
           pulse={arrivalBurst.pulse}
+          area={burstArea}
           className={fx['front']}
         />
       ) : null}

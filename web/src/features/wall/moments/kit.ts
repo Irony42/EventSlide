@@ -9,15 +9,15 @@
  * Animations API (the particle `Pool` for the swarm, `animate` for the words), so a stylesheet carries no
  * keyframe and no duration. Colours are the `--fx-*` tokens, never a raw value.
  */
+import { between, pickOf, scaledCap, type FxLevel } from '../../../lib/particles/particles'
 import {
-  between,
-  createPool,
-  pickOf,
-  scaledCap,
-  type FxLevel,
-  type Pool,
-} from '../../../lib/particles/particles'
-import { at, frame, stageOf, type Stage } from '../../../lib/particles/effects'
+  at,
+  frame,
+  KeepClearPool,
+  stageOf,
+  type Rect,
+  type Stage,
+} from '../../../lib/particles/effects'
 
 /** The sentences a script writes on its stage, already in the room's language. */
 export interface MomentWords {
@@ -52,20 +52,106 @@ export interface MomentRun {
 
 export type MomentScript = (stage: MomentStage, offsetMs: number) => MomentRun
 
-/** The 1280 px wide mock-up scale of the stage, and its size. */
-export interface Ground extends Stage {
-  readonly pool: Pool
-}
-
-export const groundOf = (stage: MomentStage, ceiling: number): Ground => {
-  const base = stageOf(stage.layer, stage.rnd)
-  return { ...base, pool: createPool(stage.layer, scaledCap(ceiling, stage.level)) }
-}
-
 export interface Timeline {
   /** Runs `step` when the moment reaches `ms`; at once, wound forward, when it is already past. */
   readonly at: (ms: number, step: () => void) => void
+  /** The time of the moment the step being run is due at (0 before the first). */
+  readonly now: () => number
   readonly stop: () => void
+}
+
+/**
+ * Something on the stage the particles keep clear of, while the moment is between `fromMs` (0 by
+ * default) and `untilMs` (its end by default): an element, measured where it is laid out (`text` is
+ * written into it for the measure while it is still empty, so the words' room is kept before the first
+ * letter is typed), or a box of the stage.
+ */
+export type ClearSource = {
+  readonly fromMs?: number
+  readonly untilMs?: number
+} & ({ readonly element: HTMLElement; readonly text?: string } | { readonly rect: Rect })
+
+/** The 1280 px wide mock-up scale of the stage, and its size. */
+export interface Ground extends Stage {
+  /** Draws nothing over what `keepClear` names (`KeepClearPool`). */
+  readonly pool: KeepClearPool
+  readonly keepClear: (source: ClearSource) => void
+}
+
+/** The margin kept around a measured element: a little of the stage, and a share of its type. */
+const MARGIN_UNITS = 14
+const MARGIN_EM = 0.14
+
+/** Where `source` is now, in pixels of the layer, with its margin; null when it is not laid out. */
+const boxOf = (source: ClearSource, layer: HTMLElement, unit: number): Rect | null => {
+  if ('rect' in source) return source.rect
+  const { element, text } = source
+  const empty = element.childNodes.length === 0 && text !== undefined && text !== ''
+  if (empty) element.textContent = text
+  const box = element.getBoundingClientRect()
+  if (empty) element.replaceChildren()
+  if (box.width <= 0 || box.height <= 0) return null
+  const origin = layer.getBoundingClientRect()
+  const em = Number.parseFloat(getComputedStyle(element).fontSize) || 0
+  const margin = MARGIN_UNITS * unit + MARGIN_EM * em
+  return {
+    x0: box.left - origin.left - margin,
+    y0: box.top - origin.top - margin,
+    x1: box.right - origin.left + margin,
+    y1: box.bottom - origin.top + margin,
+  }
+}
+
+/**
+ * The stage of a script and its pool. Its particles keep clear of the words (`big` and `sub`, unless
+ * `words` is false: a script whose words are not there says what to keep clear itself), measured again at
+ * each step of the timeline so a face that loads late moves the room with it.
+ */
+export const groundOf = (
+  stage: MomentStage,
+  ceiling: number,
+  timeline: Timeline,
+  options: {
+    readonly words?: boolean
+    readonly wordsUntilMs?: number
+    /** How far a particle must have gone to fade out before the words rather than move aside (`clearPath`). */
+    readonly fadeAfter?: number
+  } = {},
+): Ground => {
+  const base = stageOf(stage.layer, stage.rnd)
+  const sources: ClearSource[] = []
+  let measuredAt = Number.NaN
+  let boxes: Rect[] = []
+  const keepOut = (): readonly Rect[] => {
+    const now = timeline.now()
+    if (now === measuredAt) return boxes
+    measuredAt = now
+    boxes = sources
+      .filter((source) => (source.fromMs ?? 0) <= now && now < (source.untilMs ?? Infinity))
+      .map((source) => boxOf(source, stage.layer, base.unit))
+      .filter((box): box is Rect => box !== null)
+    return boxes
+  }
+  const keepClear = (source: ClearSource): void => {
+    sources.push(source)
+    measuredAt = Number.NaN
+  }
+  if (options.words !== false) {
+    const until = options.wordsUntilMs === undefined ? {} : { untilMs: options.wordsUntilMs }
+    keepClear({ element: stage.big, text: stage.words.title, ...until })
+    keepClear({ element: stage.sub, text: stage.words.sub, ...until })
+  }
+  const ground = { ...base, keepOut }
+  return {
+    ...ground,
+    keepClear,
+    pool: new KeepClearPool(
+      stage.layer,
+      scaledCap(ceiling, stage.level),
+      ground,
+      options.fadeAfter,
+    ),
+  }
 }
 
 /** The animations running under `root`, or none where the browser (jsdom) cannot list them. */
@@ -75,18 +161,23 @@ const runningUnder = (root: HTMLElement): Animation[] =>
 export const createTimeline = (stage: MomentStage, offsetMs: number): Timeline => {
   const timers = new Set<ReturnType<typeof setTimeout>>()
   let stopped = false
+  let current = 0
   return {
+    now: () => current,
     at: (ms, step) => {
       if (stopped) return
       if (ms > offsetMs) {
         const timer = setTimeout(() => {
           timers.delete(timer)
-          if (!stopped) step()
+          if (stopped) return
+          current = ms
+          step()
         }, ms - offsetMs)
         timers.add(timer)
         return
       }
       const known = new Set(runningUnder(stage.root))
+      current = ms
       step()
       const missed = offsetMs - ms
       if (missed <= 0) return
@@ -119,7 +210,15 @@ export const runOf = (
 
 const NB = String.fromCharCode(160)
 
-/** Writes `text` letter by letter into `box`; each letter pops in `step` ms after the one before. */
+/** The most a letter is moved while it pops in, in pixels: it appears where it stands. */
+export const LETTER_DRIFT = 0
+
+/**
+ * Writes `text` letter by letter into `box`; each letter pops in `step` ms after the one before, in its
+ * own place: it grows from its foot and fades in on the line, never travels to it. Letters once rose 70 px
+ * from below, tilted: mid-typing, one sat under the line and a faint one floated apart from the word
+ * (art review of 12/12, Cabaret). No keyframe moves a letter more than `LETTER_DRIFT` px.
+ */
 export const letters = (
   box: HTMLElement,
   text: string,
@@ -131,12 +230,13 @@ export const letters = (
     const span = document.createElement('span')
     span.textContent = character === ' ' ? NB : character
     span.style.display = 'inline-block'
+    span.style.transformOrigin = '50% 78%'
     box.appendChild(span)
     if (typeof span.animate !== 'function') return
     span.animate(
       flicker
         ? [
-            { opacity: 0, transform: 'translateY(40px) scale(.6)' },
+            { opacity: 0, transform: 'scale(.82)' },
             { opacity: 1, transform: 'none', offset: 0.4 },
             { opacity: 0.45, transform: 'none', offset: 0.55 },
             { opacity: 1, transform: 'none', offset: 0.7 },
@@ -144,12 +244,8 @@ export const letters = (
             { opacity: 1, transform: 'none' },
           ]
         : [
-            { opacity: 0, transform: 'translateY(70px) scale(.5) rotate(-10deg)' },
-            {
-              opacity: 1,
-              transform: 'translateY(-12px) scale(1.1) rotate(3deg)',
-              offset: 0.6,
-            },
+            { opacity: 0, transform: 'scale(.6)' },
+            { opacity: 1, transform: 'scale(1.08)', offset: 0.6 },
             { opacity: 1, transform: 'none' },
           ],
       {

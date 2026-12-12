@@ -12,10 +12,12 @@
  */
 import { between, jitterMs, pickOf } from '../particles'
 import { at, frame, rise, type Stage } from '../effects'
-import { disc, ember, glow, star4, streak, waveGlint } from '../sprites'
+import { disc, ember, glow, star4, streak } from '../sprites'
 import type { Pool } from '../particles'
 import type { AmbianceFx, BurstContext } from './types'
 
+const svgNs = 'http://www.w3.org/2000/svg'
+const px = (n: number): string => n.toFixed(1) + 'px'
 const STARS = 54
 const BIG_STAR_EVERY = 7
 
@@ -32,6 +34,23 @@ const HOT = [
   'var(--fx-bivouac-glow)',
   'var(--fx-bivouac-ember)',
 ] as const
+
+const COALS = [
+  'var(--fx-bivouac-flame)',
+  'var(--fx-bivouac-ember)',
+  'var(--fx-bivouac-spark)',
+  'var(--fx-bivouac-hot)',
+] as const
+
+/** One coal: a soft ellipse of light, `w` by `h` px, with a hotter heart (the glow sprite resized). */
+const coal = (w: number, h: number, colour: string): HTMLElement => {
+  const node = glow(w, colour)
+  node.style.width = `${w.toFixed(1)}px`
+  node.style.height = `${h.toFixed(1)}px`
+  node.style.margin = `${(-h / 2).toFixed(1)}px 0 0 ${(-w / 2).toFixed(1)}px`
+  node.style.background = `radial-gradient(ellipse at 50% 55%, var(--fx-bivouac-hot) 0 10%, ${colour} 24%, color-mix(in oklch, ${colour} 45%, transparent) 50%, transparent 72%)`
+  return node
+}
 
 interface Crackle {
   readonly spreadX: number
@@ -91,10 +110,10 @@ const shoot = (pool: Pool, stage: Stage): void => {
   const x = between(rnd, 520, 1180) * (width / 1280)
   const y = between(rnd, 20, 150) * (height / 720)
   const dx = -between(rnd, 380, 520) * unit
-  const dy = between(rnd, 120, 190) * unit
+  const dy = between(rnd, 80, 130) * unit
   const heading = Math.round(Math.atan2(dy, dx) * (180 / Math.PI))
   pool.add(
-    streak(150 * unit, 2.4 * unit, 'var(--fx-bivouac-star-blue)'),
+    streak(260 * unit, 4.2 * unit, 'var(--fx-bivouac-star-blue)'),
     [
       frame(at(x, y, 1, heading), 0),
       frame(at(x + dx * 0.2, y + dy * 0.2, 1, heading), 1, 0.15),
@@ -220,7 +239,7 @@ export const bivouacFx = {
     '--fx-bivouac-smoke',
   ],
   burst: 76,
-  createAmbient: ({ stage, level, moving, rnd, pool, scheduler }) => {
+  createAmbient: ({ layer, stage, level, moving, rnd, pool, scheduler, adopt }) => {
     const { unit, width, height } = stage
     const full = level === 'full'
     const stars = pool('stars')
@@ -251,27 +270,164 @@ export const bivouacFx = {
       }
     }
 
-    // Coals: a row of flat embers on the ground that pulse.
+    // The fire's body, full only, drawn first so everything of the bed sits on it: a vertical gradient
+    // (warm at the foot, gone 190 px up), full width and brightest at the centre, that breathes.
+    if (full) {
+      const fire = pool('glow')
+      const bed = document.createElement('i')
+      const bs = bed.style
+      bs.position = 'absolute'
+      bs.left = '0'
+      bs.top = '0'
+      bs.display = 'block'
+      bs.pointerEvents = 'none'
+      bs.width = px(width)
+      bs.height = px(190 * unit)
+      bs.margin = '0'
+      bs.transformOrigin = '50% 100%'
+      bs.background = [
+        'radial-gradient(ellipse 55% 100% at 50% 100%, color-mix(in oklch, var(--fx-bivouac-glow) 62%, transparent), transparent 78%)',
+        'linear-gradient(0deg, color-mix(in oklch, var(--fx-bivouac-glow) 46%, transparent), transparent)',
+      ].join(', ')
+      const base = height - 190 * unit
+      const put = (scaleY: number): string =>
+        'translate3d(0, ' + base.toFixed(1) + 'px, 0) scale(1, ' + scaleY + ')'
+      fire.add(
+        bed,
+        [
+          { opacity: 0.72, transform: put(1) },
+          { opacity: 1, transform: put(1.14) },
+          { opacity: 0.78, transform: put(0.96) },
+          { opacity: 0.72, transform: put(1) },
+        ],
+        { duration: 4100, iterations: Infinity, easing: 'ease-in-out' },
+      )
+    }
+
+    // The coal mass: low, dark, irregular lumps at the foot with a hot rim; the washes and cores below
+    // are drawn over it, so the lumps glow from within. Still decor.
+    const lumps = document.createElementNS(svgNs, 'svg')
+    lumps.setAttribute('viewBox', '0 0 1280 30')
+    lumps.setAttribute('preserveAspectRatio', 'none')
+    lumps.style.position = 'absolute'
+    lumps.style.left = '0'
+    lumps.style.bottom = px(6 * unit)
+    lumps.style.width = '100%'
+    lumps.style.height = px(30 * unit)
+    lumps.style.pointerEvents = 'none'
+    let edge = 'M0 30 L0 20'
+    for (let x = 0; x < 1280; x += 26)
+      edge +=
+        ' Q' +
+        (x + 13) +
+        ' ' +
+        between(rnd, 8, 15).toFixed(1) +
+        ' ' +
+        (x + 26) +
+        ' ' +
+        between(rnd, 12, 22).toFixed(1)
+    const body = document.createElementNS(svgNs, 'path')
+    body.setAttribute('d', edge + ' L1280 30 Z')
+    body.style.fill = 'color-mix(in oklch, var(--decor-weft-dark) 92%, transparent)'
+    const rim = document.createElementNS(svgNs, 'path')
+    rim.setAttribute('d', edge.replace('M0 30 L0 20', 'M0 20'))
+    rim.setAttribute('fill', 'none')
+    rim.setAttribute('stroke-width', '1.4')
+    rim.setAttribute('vector-effect', 'non-scaling-stroke')
+    rim.style.stroke = 'var(--fx-bivouac-glow)'
+    rim.style.opacity = '0.55'
+    lumps.append(body, rim)
+    layer.appendChild(lumps)
+    adopt(lumps)
+
+    // Coals: a low bed of glowing embers at the foot, 14 in all: four wide washes of very different widths
+    // laid in a row that overlaps (the body of the bed), four hot cores that flicker on their own
+    // rhythm, and six pin-sized sparks at different heights. Nothing repeats, so it never reads as a row.
+    const WASH_AT = [0.16, 0.4, 0.62, 0.86] as const
     for (let i = 0; i < coals.cap; i += 1) {
-      const node = waveGlint(between(rnd, 70, 150) * unit, 'var(--fx-bivouac-flame)')
-      node.style.left = `${(((i + 0.5) / coals.cap) * 100 + between(rnd, -1.2, 1.2)).toFixed(1)}%`
-      node.style.top = `${(between(rnd, 680, 698) / 7.2).toFixed(1)}%`
+      const kind = i < 4 ? 'wash' : i < 8 ? 'core' : 'spark'
+      let node: HTMLElement
+      let top: number
+      let left: number
+      let peak: number
+      if (kind === 'wash') {
+        const w = (240 + ((i * 97) % 4) * 90 + between(rnd, 0, 40)) * unit
+        node = coal(w, w * between(rnd, 0.22, 0.3), 'var(--fx-bivouac-glow)')
+        left = (WASH_AT[i] ?? 0.5) * 100 + between(rnd, -3, 3)
+        top = between(rnd, 98.8, 100.4)
+        peak = between(rnd, 0.5, 0.7)
+      } else if (kind === 'core') {
+        const w = between(rnd, 50, 96) * unit
+        node = coal(w, w * between(rnd, 0.4, 0.55), pickOf(rnd, COALS))
+        left = 8 + (i - 4) * 27 + between(rnd, -5, 5)
+        top = between(rnd, 98.2, 99.6)
+        peak = between(rnd, 0.8, 1)
+      } else {
+        node = disc(between(rnd, 4, 6) * unit * 1.6, pickOf(rnd, HOT))
+        left = between(rnd, 3, 97)
+        top = between(rnd, 90.5, 99)
+        peak = between(rnd, 0.7, 1)
+      }
+      node.style.left = left.toFixed(1) + '%'
+      node.style.top = top.toFixed(1) + '%'
       if (moving) {
-        const dur = between(rnd, 1800, 4000)
+        const dur = kind === 'wash' ? between(rnd, 3600, 6200) : between(rnd, 700, 2400)
+        const lo = peak * (kind === 'wash' ? 0.6 : 0.2)
+        const grow = kind === 'wash' ? 1.06 : kind === 'core' ? 1.25 : 1.4
         coals.add(
           node,
           [
-            { opacity: 0.4, transform: 'scale(1, 1)' },
-            { opacity: 0.95, transform: 'scale(1.12, 1.7)' },
-            { opacity: 0.4, transform: 'scale(1, 1)' },
+            { opacity: lo, transform: 'scale(1, 1)', offset: 0 },
+            {
+              opacity: peak,
+              transform: 'scale(' + grow + ', ' + grow * 1.1 + ')',
+              offset: between(rnd, 0.25, 0.4),
+            },
+            {
+              opacity: peak * between(rnd, 0.45, 0.8),
+              transform: 'scale(1.02, 1.05)',
+              offset: between(rnd, 0.55, 0.7),
+            },
+            {
+              opacity: peak * between(rnd, 0.7, 1),
+              transform: 'scale(' + (grow - 0.08) + ', ' + grow + ')',
+              offset: 0.85,
+            },
+            { opacity: lo, transform: 'scale(1, 1)', offset: 1 },
           ],
           { duration: dur, delay: -rnd() * dur, iterations: Infinity, easing: 'ease-in-out' },
         )
       } else {
-        node.style.opacity = '0.8'
+        node.style.opacity = (peak * 0.85).toFixed(2)
         coals.place(node)
       }
     }
+
+    // The wool strip of the phone's page (same tokens) along the very foot: the wall and the phones share it.
+    const tartan = document.createElement('i')
+    const ts = tartan.style
+    ts.position = 'absolute'
+    ts.left = '0'
+    ts.bottom = '0'
+    ts.width = '100%'
+    ts.height = px(8 * unit)
+    ts.pointerEvents = 'none'
+    ts.background =
+      'repeating-linear-gradient(90deg, var(--decor-warp) 0 ' +
+      px(6 * unit) +
+      ', transparent ' +
+      px(6 * unit) +
+      ' ' +
+      px(12 * unit) +
+      '), repeating-linear-gradient(0deg, var(--decor-weft) 0 ' +
+      px(4 * unit) +
+      ', var(--decor-weft-dark) ' +
+      px(4 * unit) +
+      ' ' +
+      px(8 * unit) +
+      ')'
+    layer.appendChild(tartan)
+    adopt(tartan)
 
     // Embers: small bright cinders drifting up from the bed, swaying; fixed at mid-height when still.
     for (let i = 0; i < embers.cap; i += 1) {
@@ -298,22 +454,6 @@ export const bivouacFx = {
     }
 
     if (!full) return
-
-    // The fire glow: one wide halo at the foot of the wall that flickers (never over a photo's text:
-    // it sits behind everything).
-    const fire = pool('glow')
-    const halo = glow(900 * unit, 'var(--fx-bivouac-glow)')
-    halo.style.left = '50%'
-    halo.style.top = '100%'
-    fire.add(
-      halo,
-      [
-        { opacity: 0.45, transform: 'scale(1, 0.55)' },
-        { opacity: 0.7, transform: 'scale(1.06, 0.6)' },
-        { opacity: 0.45, transform: 'scale(1, 0.55)' },
-      ],
-      { duration: 4100, iterations: Infinity, easing: 'ease-in-out' },
-    )
 
     // Two pale columns of smoke rising and thinning above the bed.
     const smoke = pool('smoke')

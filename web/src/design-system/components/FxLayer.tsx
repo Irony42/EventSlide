@@ -19,8 +19,11 @@ export interface FxLayerProps {
   readonly share?: number
   /** Burst only: a burst plays each time this number goes up (the count of arrivals seen so far). */
   readonly pulse?: number
-  /** Burst only: where the effects may land, as fractions of the layer. */
-  readonly area?: FxArea | undefined
+  /**
+   * Burst only: where the effects may land, as fractions of the layer. A function is asked at the
+   * moment of the burst, with the layer's rectangle (the wall aims it at the tile that just arrived).
+   */
+  readonly area?: FxArea | ((layer: DOMRect) => FxArea | undefined) | undefined
   /** Burst only: the least time between two bursts, however many photographs land. */
   readonly minGapMs?: number
   /** The stacking of the surface (the layer itself only fills its parent). */
@@ -110,7 +113,8 @@ export function FxLayer({
     if (layer === null || current === null) return
     const now = Date.now()
     if (!gateAt(lastBurst.current, now, minGapMs)) return
-    if (current.fire(area) === 0) return
+    const where = typeof area === 'function' ? area(layer.getBoundingClientRect()) : area
+    if (current.fire(where) === 0) return
     lastBurst.current = now
     layer.dataset['fxBursts'] = String(Number(layer.dataset['fxBursts'] ?? '0') + 1)
   }, [kind, pulse, area, minGapMs])

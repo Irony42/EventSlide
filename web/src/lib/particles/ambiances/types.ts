@@ -32,6 +32,16 @@ export interface AmbientContext {
   adopt(node: Element): void
 }
 
+/**
+ * Where a burst may draw, as the wall gives it (fractions of the layer): the arriving photograph clear of
+ * its caption and of the join card (the rectangle itself), and the other places a node may live whole:
+ * the free ground around the tiles, the photograph's other clear parts (`also`). The wall computes it
+ * (`features/wall/burstArea.ts`); `confine.ts` keeps every node of the burst inside one of them.
+ */
+export interface BurstArea extends FxArea {
+  readonly also?: readonly FxArea[]
+}
+
 /** What `fire` is given: the front layer's pool, sized for exactly one burst of the ambiance. */
 export interface BurstContext {
   readonly front: Pool
@@ -39,7 +49,7 @@ export interface BurstContext {
   /** `full` or `half`: a burst never plays at `static` or `off`. Test `level === 'full'` for glows. */
   readonly level: FxLevel
   /** Where an arrival may land (fractions); keep a burst off the photo centre if it must. */
-  readonly area: FxArea
+  readonly area: BurstArea
   /** A random point of `area`, in stage pixels. */
   spot(): { readonly x: number; readonly y: number }
   /** The middle of `area`, in stage pixels. */

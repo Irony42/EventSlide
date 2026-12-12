@@ -19,7 +19,8 @@ describe('the Guinguette wall', () => {
     expect(bulbs.cap).toBe(22)
     expect(bulbs.live).toBe(22)
     expect(root.querySelectorAll('svg')).toHaveLength(1)
-    expect(root.querySelectorAll('svg path')).toHaveLength(1)
+    // The wire, plus a short stub from it to the cap of each bulb.
+    expect(root.querySelectorAll('svg path')).toHaveLength(1 + 22)
     // Evenly spaced: lay the bulbs out at static, where the transform holds their place.
     const still = layer()
     createAmbientScene('guinguette', still, { level: 'static', rnd: seeded(3) })
@@ -62,6 +63,24 @@ describe('the Guinguette wall', () => {
     expect(full.pools.map((p) => p.cap)).toContain(1)
   })
 
+  it('hangs seven large soft halos behind the bulbs at full, and none at half or static (art review 12/12)', () => {
+    const root = layer()
+    const full = createAmbientScene('guinguette', root, { level: 'full', rnd: seeded(3) })
+    const halos = full.pools[3]!
+    expect([halos.cap, halos.live]).toEqual([7, 7])
+    const discs = [...root.querySelectorAll('i')].filter((n) => n.style.borderRadius === '50%')
+    const big = discs.filter((n) => parseFloat(n.style.width) >= 80 * 0.8)
+    expect(big.length).toBeGreaterThanOrEqual(7)
+    expect(
+      createAmbientScene('guinguette', layer(), { level: 'half', rnd: seeded(3) }).pools,
+    ).toHaveLength(2)
+    expect(
+      createAmbientScene('guinguette', layer(), { level: 'static', rnd: seeded(3) }).pools.map(
+        (p) => p.live,
+      ),
+    ).not.toContain(7)
+  })
+
   it('runs a wave of light along the 22 bulbs every 14 to 22 s, at full only', () => {
     vi.useFakeTimers()
     const full = createAmbientScene('guinguette', layer(), { level: 'full', rnd: seeded(3) })
@@ -79,21 +98,35 @@ describe('the Guinguette wall', () => {
     expect(half.pools).toHaveLength(2)
   })
 
-  it('arrives with a wave, two cannons from the bottom corners and a rain from the top', () => {
+  it("arrives with a wave, two cannons from the photograph's foot corners and a rain from its top", () => {
     const root = layer()
     const scene = createBurstScene('guinguette', root, { level: 'full', rnd: seeded(5) })
+    // The default area: 15 % to 85 % of the width, 14 % to 55 % of the height (192 to 1088, 100.8 to 396).
     const drawn = scene.fire()
     expect(drawn).toBeGreaterThan(60)
     expect(drawn).toBeLessThanOrEqual(80)
     const firsts = animations.started
-      .filter((a) => typeof a.timing.delay === 'number' && a.keyframes.length === 4)
+      .filter((a) => typeof a.timing.delay === 'number' && a.keyframes.length === 7)
       .map((a) => String(a.keyframes[0]!['transform']))
-    const lefts = firsts.filter((t) => /translate3d\(20\.0px, 7[0-9.]+px/.test(t))
-    const rights = firsts.filter((t) => /translate3d\(1260\.0px, 7[0-9.]+px/.test(t))
+    const xy = (t: string): [number, number] => {
+      const m = /translate3d\((-?[\d.]+)px, (-?[\d.]+)px/.exec(t)
+      return [Number(m?.[1]), Number(m?.[2])]
+    }
+    // From just inside each foot corner (20 px in, a paper's own size above the foot).
+    const footed = (t: string, x: number): boolean => {
+      const [px, py] = xy(t)
+      return Math.abs(px - x) < 1 && py > 396 - 40 && py <= 396
+    }
+    const lefts = firsts.filter((t) => footed(t, 192 + 20))
+    const rights = firsts.filter((t) => footed(t, 1088 - 20))
     expect(lefts).toHaveLength(12)
     expect(rights).toHaveLength(12)
     const rain = animations.started.filter(
-      (a) => a.keyframes.length === 3 && String(a.keyframes[0]!['transform']).includes(', -30.0px'),
+      (a) =>
+        a.keyframes.length === 4 &&
+        String(a.keyframes[0]!['transform']).includes('scale(1.00)') &&
+        xy(String(a.keyframes[0]!['transform']))[1] >= 100.8 &&
+        xy(String(a.keyframes[0]!['transform']))[1] < 100.8 + 20,
     )
     expect(rain).toHaveLength(12)
   })

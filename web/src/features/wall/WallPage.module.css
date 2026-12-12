@@ -371,6 +371,108 @@
   --wall-layer-ground: transparent;
 }
 
+/* The three garden ambiances' ground (art review 12/12), through the same --wall-ground the wall paints, only while
+   their ambient layer is mounted and the host has no photograph of their own. Frozen (`off`) or on a venue
+   photograph the attribute or the exclusion is gone and the ground is the ambiance's own. */
+.wall[data-fx-ambient='true'][data-event-ambiance='champs']:not([data-venue-ground]) {
+  /* A soft warm veil on the top-left of the photographed meadow: its pale leaf silhouettes read as smudges
+     behind the first tiles, so they are brought down toward the earth colour (and no further: they are the
+     mock-up's own depth). */
+  --wall-ground:
+    radial-gradient(
+      70% 55% at 12% 6%,
+      color-mix(in oklch, var(--surface-base) 62%, transparent),
+      color-mix(in oklch, var(--surface-base) 30%, transparent) 55%,
+      transparent 100%
+    ),
+    var(--ambiance-grade), var(--ambiance-ground) center / cover no-repeat, var(--surface-base);
+}
+
+.wall[data-fx-ambient='true'][data-event-ambiance='riviera']:not([data-venue-ground]) {
+  /* The mock-up's sky: a lighter grade over the terrace, slate at the top, warming to the ember of the
+     horizon just above the sea band. The first layer shades the left edge, where the photograph's roof
+     and terrace are cut by the screen: between a spotlight photograph and the edge they read as a dark
+     smudge against the ember sky (art review 12/12), so that strip fades into the slate instead. */
+  --wall-ground:
+    linear-gradient(
+      90deg,
+      color-mix(in oklch, var(--surface-base) 80%, transparent),
+      color-mix(in oklch, var(--surface-base) 62%, transparent) 4%,
+      color-mix(in oklch, var(--surface-base) 24%, transparent) 8%,
+      transparent 12%
+    ),
+    linear-gradient(
+      180deg,
+      transparent 40%,
+      color-mix(in oklch, var(--fx-riviera-sunset) 14%, transparent) 70%,
+      color-mix(in oklch, var(--fx-riviera-sunset) 30%, transparent) 86%,
+      color-mix(in oklch, var(--fx-riviera-peach) 26%, transparent) 92%,
+      transparent 96%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--surface-base) 52%, transparent),
+      color-mix(in oklch, var(--surface-base) 60%, transparent) 60%,
+      color-mix(in oklch, var(--surface-base) 82%, transparent)
+    ),
+    var(--ambiance-ground) center / cover no-repeat, var(--surface-base);
+}
+
+/* The mosaic's empty cell: a hairline in a warm tone and the tiles' own corners instead of the dashed
+   frame left over from the grid. Mosaic captions: a name on a fade instead of a black bar over the
+   foot of every photograph. */
+.wall[data-fx-ambient='true']:is(
+    [data-event-ambiance='guinguette'],
+    [data-event-ambiance='riviera'],
+    [data-event-ambiance='champs']
+  )[data-wall-layout='mosaic']
+  [data-slot='tile'] {
+  outline: 1px solid color-mix(in oklch, var(--text-primary) 20%, transparent);
+  outline-offset: calc(-1 * var(--space-2));
+}
+
+/* The join tile is solid while the festive decor is mounted, like the photographs beside it: through its
+   glass the decor read as stray marks behind the QR (art review 12/12): Riviera's far sail as a small
+   triangle, Sortilège's branches and cracks as dark lines, Billet doux's sealed envelope, the Noces' roses.
+   Ground art never shows inside it (the collage's cell is the same glass). */
+.wall[data-fx-ambient='true'] :is([data-slot='tile'], [data-slot='cell']) {
+  background: var(--surface-raised);
+}
+
+/* The spotlight's corner card and its caption stand on the sea band, where the sail and the gulls pass:
+   their veil keeps its tone but is laid on the ground colour, so neither shows through it. */
+.wall[data-fx-ambient='true'][data-event-ambiance='riviera'] [data-slot='corner'],
+.wall[data-fx-ambient='true'][data-event-ambiance='riviera'][data-wall-layout='spotlight']
+  figcaption {
+  background: linear-gradient(var(--surface-scrim), var(--surface-scrim)), var(--surface-base);
+}
+
+.wall[data-fx-ambient='true']:is(
+    [data-event-ambiance='guinguette'],
+    [data-event-ambiance='riviera'],
+    [data-event-ambiance='champs']
+  )[data-wall-layout='mosaic']
+  figcaption {
+  inset-inline: 0;
+  inset-block-end: 0;
+  padding: var(--space-5) var(--space-3) var(--space-2);
+  border-radius: 0 0 var(--wall-frame-radius) var(--wall-frame-radius);
+  background: linear-gradient(
+    0deg,
+    color-mix(in oklch, var(--surface-base) 78%, transparent),
+    transparent
+  );
+}
+
+/* The festoon hangs in a band of its own over the spotlight: the photograph starts under it, so the
+   string reads as hung over the picture and not as two bulbs left in the corners. */
+.wall[data-fx-garland='hidden'][data-event-ambiance='guinguette'][data-wall-layout='spotlight']:not(
+    [data-wall-chrome~='top']
+  )
+  figure[data-motion] {
+  inset-block-start: 6vh;
+}
+
 /* « Never two garlands »: the painted grounds of the Veillée and the Guinguette carry a string of bulbs
    or rows of bokeh across their top third, right where the animated string hangs. While that string is
    mounted (`data-fx-garland`, the registry's `hidesStaticGarland`), the top band of the ground is veiled
@@ -384,6 +486,70 @@
       color-mix(in oklch, var(--surface-base) 96%, transparent) 0%,
       color-mix(in oklch, var(--surface-base) 88%, transparent) 26%,
       transparent 42%
+    ),
+    var(--ambiance-grade), var(--ambiance-ground) center / cover no-repeat, var(--surface-base);
+}
+
+/* The Guinguette at dusk and not in a dark box (art review 12/12): the top veil above takes a warm brown from
+   the kraft of the bulbs, a lamp-lit pool sits under the string, and the rest of the ground is graded lighter,
+   so the photographed room shows a little more between the tiles. The veil stays opaque enough to hide the
+   ground's own bulbs. */
+.wall[data-fx-garland='hidden'][data-event-ambiance='guinguette']:not([data-venue-ground]) {
+  --guinguette-veil-top: color-mix(in oklch, var(--surface-base) 80%, var(--fx-guinguette-kraft));
+  --guinguette-veil-mid: color-mix(in oklch, var(--surface-base) 84%, var(--fx-guinguette-kraft));
+  --wall-ground:
+    linear-gradient(
+      to bottom,
+      color-mix(in oklch, var(--guinguette-veil-top) 96%, transparent) 0%,
+      color-mix(in oklch, var(--guinguette-veil-mid) 88%, transparent) 26%,
+      transparent 42%
+    ),
+    radial-gradient(
+      60% 38% at 50% 0%,
+      color-mix(in oklch, var(--fx-guinguette-glow) 26%, transparent),
+      transparent 100%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--surface-base) 62%, transparent),
+      color-mix(in oklch, var(--surface-base) 70%, transparent) 65%,
+      color-mix(in oklch, var(--surface-base) 92%, transparent)
+    ),
+    var(--ambiance-ground) center / cover no-repeat, var(--surface-base);
+}
+
+/* Noces: the ivory grade of the wall ground is a contrast floor for text laid straight on it (0.72 to 0.96
+   white). While the decor is mounted the photographs and the cartons carry the words, so the roses and the
+   warm light of the ground may show through: a lighter veil, still thickest at the foot. Frozen (`off`) the
+   attribute is gone and the wall keeps the full grade. A host's own photograph is left alone. */
+.wall[data-fx-ambient='true'][data-event-ambiance='noces']:not([data-venue-ground]) {
+  --wall-ground:
+    radial-gradient(
+      70% 60% at 50% 40%,
+      color-mix(in oklch, var(--fx-noces-petal-rose) 38%, transparent),
+      transparent 100%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--surface-base) 52%, transparent),
+      color-mix(in oklch, var(--surface-base) 50%, transparent) 40%,
+      color-mix(in oklch, var(--surface-base) 62%, transparent) 75%,
+      color-mix(in oklch, var(--surface-base) 84%, transparent)
+    ),
+    var(--ambiance-ground) center / cover no-repeat, var(--surface-base);
+}
+
+/* Cabaret: the photographed ground (a panelled bar, its glass globes lit) puts two pale discs in the top band
+   of the wall, right where the marquee bulbs run; darkened by the grade they read as dull grey blobs. While the
+   decor is mounted the top band is veiled with the ebony base (the marquee is the light there), and the rest
+   of the ground is untouched. Frozen (`off`) the attribute is gone and the ground is as it was. */
+.wall[data-fx-ambient='true'][data-event-ambiance='cabaret']:not([data-venue-ground]) {
+  --wall-ground:
+    linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--surface-base) 97%, transparent) 0%,
+      color-mix(in oklch, var(--surface-base) 94%, transparent) 17%,
+      transparent 36%
     ),
     var(--ambiance-grade), var(--ambiance-ground) center / cover no-repeat, var(--surface-base);
 }

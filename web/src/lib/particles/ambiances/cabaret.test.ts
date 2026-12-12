@@ -74,4 +74,52 @@ describe('the Cabaret wall', () => {
     expect(glow('half').every((v) => v === 'none')).toBe(true)
     expect(glow('static').every((v) => v === 'none')).toBe(true)
   })
+
+  it('draws its beams as feathered cones, never a clipped wedge', () => {
+    const root = layer()
+    createAmbientScene('cabaret', root, { level: 'full', rnd: seeded(4) })
+    const cones = [...root.querySelectorAll<HTMLElement>('*')].filter((n) =>
+      n.style.background.includes('conic-gradient'),
+    )
+    expect(cones).toHaveLength(2)
+    for (const node of cones) expect(node.style.clipPath).toBe('')
+  })
+
+  it('hangs the marquee in the margin of the wall (left, top, right), never over the tiles or the foot', () => {
+    const root = layer()
+    createAmbientScene('cabaret', root, { level: 'full', rnd: seeded(4) })
+    const bulbs = animations.started.filter((a) => a.timing.duration === 1600)
+    const points = bulbs.map((a) => {
+      const first = (a.keyframes as { transform: string }[])[0]!.transform
+      const m = /translate3d\((-?[\d.]+)px, (-?[\d.]+)px/.exec(first)!
+      return { x: Number(m[1]), y: Number(m[2]) }
+    })
+    expect(points).toHaveLength(48)
+    // 1280 x 720 layer (jsdom): bulbs stay within 40 px of the left, top or right edge, above the foot row.
+    for (const p of points) {
+      expect(Math.min(p.x, 1280 - p.x, p.y)).toBeLessThanOrEqual(26)
+      expect(p.y).toBeLessThan(720 - 40)
+    }
+  })
+
+  it('lands a bright, narrow spotlight and a hot pool of light on the photo on arrival', () => {
+    createBurstScene('cabaret', layer(), { level: 'full', rnd: seeded(6) }).fire()
+    const landing = animations.started.find(
+      (a) => a.timing.duration === 3000 && a.keyframes.length === 4,
+    )!
+    const peaks = landing.keyframes.map((k) => Number(k['opacity']))
+    expect(Math.max(...peaks)).toBe(1)
+    const pool = animations.started.filter((a) => a.timing.duration === 3000)[1]!
+    expect(Math.max(...pool.keyframes.map((k) => Number(k['opacity'])))).toBeGreaterThanOrEqual(0.9)
+  })
+
+  it('keeps the footlights off the foot margin of the wall', () => {
+    createAmbientScene('cabaret', layer(), { level: 'full', rnd: seeded(4) })
+    const foot = animations.started.filter((a) => a.timing.duration === 5400)
+    expect(foot).toHaveLength(16)
+    const y = Number(
+      /translate3d\([-\d.]+px, ([-\d.]+)px/.exec(String(foot[0]!.keyframes[0]!['transform']))![1],
+    )
+    expect(y).toBeLessThanOrEqual(720 - 20)
+  })
 })

@@ -19,6 +19,8 @@ import {
 import type { MomentScript } from './kit'
 
 export const FEU_CAP = 120
+/** An ember that has risen this share of its way fades out under the words. */
+export const FEU_FADE_AFTER = 0.2
 /** The shooting stars of the whole moment. */
 export const SHOOTING_STARS = 8
 const HOT = [
@@ -30,7 +32,9 @@ const HOT = [
 
 export const playFeu: MomentScript = (stage, offsetMs) => {
   const timeline = createTimeline(stage, offsetMs)
-  const ground = groundOf(stage, FEU_CAP)
+  // Embers rising from the fire under the words burn out before them (they rose a fifth of their way at
+  // least): the middle of the foot stays alive instead of every ember being moved to the sides.
+  const ground = groundOf(stage, FEU_CAP, timeline, { fadeAfter: FEU_FADE_AFTER })
   const { pool, width, height, unit, rnd } = ground
 
   timeline.at(0, () => {
@@ -76,14 +80,14 @@ export const playFeu: MomentScript = (stage, offsetMs) => {
       if (k % 3 === 1 && shots < SHOOTING_STARS) {
         shots += 1
         const x = between(rnd, 0.5, 0.97) * width
-        const y = between(rnd, 0.03, 0.28) * height
-        const angle = Math.atan2(between(rnd, 140, 240), -between(rnd, 420, 620))
+        const y = between(rnd, 0.03, 0.14) * height
+        const angle = Math.atan2(between(rnd, 100, 160), -between(rnd, 420, 620))
         pool.add(
-          streak(160 * unit, 3 * unit, 'var(--fx-bivouac-star-blue)'),
+          streak(300 * unit, 5.5 * unit, 'var(--fx-bivouac-star-blue)'),
           [
             key(x, y, 1, (angle * 180) / Math.PI, 0),
-            key(x - 300 * unit, y + 150 * unit, 1, (angle * 180) / Math.PI, 1, 0.3),
-            key(x - 560 * unit, y + 260 * unit, 0.9, (angle * 180) / Math.PI, 0),
+            key(x - 300 * unit, y + 90 * unit, 1, (angle * 180) / Math.PI, 1, 0.3),
+            key(x - 560 * unit, y + 160 * unit, 0.9, (angle * 180) / Math.PI, 0),
           ],
           { duration: between(rnd, 900, 1200), easing: 'ease-in' },
         )

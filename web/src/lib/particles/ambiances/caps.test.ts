@@ -7,7 +7,7 @@ import { AMBIANCES } from '.'
 /** The ceilings of the approved mock-ups (« Ce qui bouge »): a change here is a decision, not a drift. */
 const CEILINGS: Record<string, { ambient: Record<string, number>; burst: number }> = {
   eventslide: { ambient: { veils: 3, sparkles: 18, dust: 8, cards: 18 }, burst: 64 },
-  guinguette: { ambient: { bulbs: 22, fireflies: 14, glow: 1, wave: 22 }, burst: 80 },
+  guinguette: { ambient: { bulbs: 22, fireflies: 14, glow: 1, bokeh: 7, wave: 22 }, burst: 80 },
   riviera: { ambient: { waves: 3, glints: 18, boats: 1, gulls: 3, clouds: 3, glow: 1 }, burst: 70 },
   champs: { ambient: { grass: 3, pollen: 16, seeds: 8, rays: 3, glow: 1 }, burst: 80 },
   bivouac: {

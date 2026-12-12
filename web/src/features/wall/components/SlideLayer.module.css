@@ -30,6 +30,25 @@
 
 .front {
   opacity: 1;
+  z-index: 1;
+}
+
+/**
+ * The arriving photograph fades in over the leaving one, which stays whole until it is covered and only
+ * then goes. Two layers fading against each other let a quarter of the ground through at mid-fade, and
+ * on a festive ambiance that ground is a decor: its garland and its ground art showed through the photo
+ * (art review 12/12). The leaving layer waits half a crossfade, then fades out behind the front one:
+ * the two together never let more than a trace of the ground through, and the leaving photograph's edges
+ * (a wider picture's) do not outstay the arrival by a whole crossfade.
+ */
+.slide:not(.front) {
+  transition-delay: calc(var(--wall-transition, var(--duration-slow)) / 2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide:not(.front) {
+    transition-delay: 0s;
+  }
 }
 
 /**
@@ -170,5 +189,6 @@
 
 [data-wall-budget='cut'] .slide {
   transition-duration: 0s;
+  transition-delay: 0s;
   will-change: auto;
 }

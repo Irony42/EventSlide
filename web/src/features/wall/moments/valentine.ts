@@ -12,6 +12,38 @@ import type { MomentScript } from './kit'
 export const VALENTINE_CAP = 90
 /** The midnight, from the start of the window: the seal cracks then. */
 export const VALENTINE_MIDNIGHT_MS = 3500
+/** The words come out on the letter from this time on (the paper rises, they fade in over its second half). */
+export const VALENTINE_WORDS_MS = VALENTINE_MIDNIGHT_MS + 900
+/**
+ * The envelope and its letter, in mock-up pixels: the envelope's width and height and its top as a share of the
+ * stage's height; the letter's inset in it, its top and height, and how far it rises out of it.
+ */
+export const VALENTINE_ENVELOPE = {
+  width: 360,
+  height: 230,
+  top: 0.46,
+  inset: 26,
+  letterTop: 20,
+  letterHeight: 196,
+  rise: 175,
+} as const
+
+/**
+ * The room of the letter, risen, and of its envelope, in pixels of the stage: the card's words are the
+ * moment's words, and no heart or petal crosses the card or the envelope under it (art review of 12/12: a
+ * heart sat on « Saint-Valentin », a petal next to « Joyeuse »).
+ */
+export const valentineRoom = (width: number, height: number, unit: number) => {
+  const e = VALENTINE_ENVELOPE
+  const margin = 14 * unit
+  const top = height * e.top
+  return {
+    x0: (width - e.width * unit) / 2 - margin,
+    x1: (width + e.width * unit) / 2 + margin,
+    y0: top + (e.letterTop - e.rise) * unit - margin,
+    y1: top + e.height * unit + margin,
+  }
+}
 const HEARTS = [
   'var(--fx-billetdoux-heart)',
   'var(--fx-billetdoux-pink)',
@@ -26,19 +58,22 @@ const PETALS = [
 
 export const playValentine: MomentScript = (stage, offsetMs) => {
   const timeline = createTimeline(stage, offsetMs)
-  const ground = groundOf(stage, VALENTINE_CAP)
+  const ground = groundOf(stage, VALENTINE_CAP, timeline, { words: false })
   const { pool, width, height, unit, rnd } = ground
-  const w = 360 * unit
-  const h = 230 * unit
+  const w = VALENTINE_ENVELOPE.width * unit
+  const h = VALENTINE_ENVELOPE.height * unit
+  ground.keepClear({ rect: valentineRoom(width, height, unit), fromMs: VALENTINE_WORDS_MS })
   let envelope: HTMLElement | null = null
   let letter: HTMLElement | null = null
   let flap: HTMLElement | null = null
   let seal: HTMLElement | null = null
+  let words: HTMLElement[] = []
+  let shade: HTMLElement | null = null
 
   timeline.at(300, () => {
     envelope = prop(stage.extra, {
       left: `${(width - w) / 2}px`,
-      top: `${height * 0.46}px`,
+      top: `${height * VALENTINE_ENVELOPE.top}px`,
       width: `${w}px`,
       height: `${h}px`,
     })
@@ -52,10 +87,10 @@ export const playValentine: MomentScript = (stage, offsetMs) => {
       boxShadow: '0 24px 50px var(--fx-billetdoux-seal-deep)',
     })
     letter = part({
-      left: `${26 * unit}px`,
-      right: `${26 * unit}px`,
-      top: `${20 * unit}px`,
-      height: `${196 * unit}px`,
+      left: `${VALENTINE_ENVELOPE.inset * unit}px`,
+      right: `${VALENTINE_ENVELOPE.inset * unit}px`,
+      top: `${VALENTINE_ENVELOPE.letterTop * unit}px`,
+      height: `${VALENTINE_ENVELOPE.letterHeight * unit}px`,
       zIndex: '1',
       background: 'var(--fx-billetdoux-cream)',
       borderRadius: '4px',
@@ -72,7 +107,14 @@ export const playValentine: MomentScript = (stage, offsetMs) => {
     small.style.letterSpacing = '0.24em'
     small.style.textTransform = 'uppercase'
     const title = document.createElement('span')
-    title.textContent = stage.words.title
+    // Each word stays whole: « Saint-Valentin » never breaks at its hyphen.
+    stage.words.title.split(' ').forEach((word, index) => {
+      if (index > 0) title.append(' ')
+      const whole = document.createElement('span')
+      whole.textContent = word
+      whole.style.whiteSpace = 'nowrap'
+      title.append(whole)
+    })
     Object.assign(title.style, {
       display: 'block',
       marginTop: `${8 * unit}px`,
@@ -91,6 +133,9 @@ export const playValentine: MomentScript = (stage, offsetMs) => {
       color: 'var(--fx-billetdoux-heart)',
     })
     letter.append(small, title, mark)
+    // The words only appear once the paper has risen above the pocket (they would be cut by its V).
+    words = [small, title, mark]
+    for (const node of words) node.style.opacity = '0'
     part({
       inset: '0',
       zIndex: '2',
@@ -99,13 +144,22 @@ export const playValentine: MomentScript = (stage, offsetMs) => {
       background:
         'linear-gradient(180deg, var(--fx-billetdoux-envelope-front), var(--fx-billetdoux-envelope-deep))',
     })
+    // The flap's shadow on the pocket, a hand's breadth under its edge, and a darker fold at its foot.
+    shade = part({
+      inset: '0',
+      zIndex: '2',
+      top: `${7 * unit}px`,
+      clipPath: 'polygon(0 0, 100% 0, 50% 62%)',
+      background: 'var(--fx-billetdoux-seal-deep)',
+      opacity: '0.38',
+    })
     flap = part({
       inset: '0',
       zIndex: '3',
       transformOrigin: '50% 0',
       clipPath: 'polygon(0 0, 100% 0, 50% 62%)',
       background:
-        'linear-gradient(180deg, var(--fx-billetdoux-envelope-flap), var(--fx-billetdoux-envelope-deep))',
+        'linear-gradient(180deg, var(--fx-billetdoux-envelope-flap) 0%, var(--fx-billetdoux-envelope-flap) 55%, var(--fx-billetdoux-envelope-deep) 100%)',
     })
     seal = part({
       left: `${(w - 54 * unit) / 2}px`,
@@ -162,9 +216,11 @@ export const playValentine: MomentScript = (stage, offsetMs) => {
             0,
           ),
         ],
-        { duration: between(rnd, 1200, 1900), easing: 'cubic-bezier(.12,.7,.3,1)' },
+        // Gone before the words come out on the letter (they are not kept clear of it: they burst from the seal).
+        { duration: between(rnd, 1000, 1400), easing: 'cubic-bezier(.12,.7,.3,1)' },
       )
     }
+    shade?.animate?.([{ opacity: 0.38 }, { opacity: 0 }], { duration: 400, fill: 'forwards' })
     flap?.animate?.([{ transform: 'scaleY(1)' }, { transform: 'scaleY(-1)' }], {
       duration: 800,
       fill: 'forwards',
@@ -174,9 +230,20 @@ export const playValentine: MomentScript = (stage, offsetMs) => {
   timeline.at(VALENTINE_MIDNIGHT_MS + 380, () => {
     if (flap !== null) flap.style.zIndex = '0'
   })
-  timeline.at(VALENTINE_MIDNIGHT_MS + 900, () => {
+  timeline.at(VALENTINE_WORDS_MS, () => {
+    for (const node of words) {
+      if (typeof node.animate === 'function')
+        node.animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }], {
+          duration: 1300,
+          fill: 'forwards',
+        })
+      else node.style.opacity = '1'
+    }
     letter?.animate?.(
-      [{ transform: 'translateY(0)' }, { transform: `translateY(${-175 * unit}px)` }],
+      [
+        { transform: 'translateY(0)' },
+        { transform: `translateY(${-VALENTINE_ENVELOPE.rise * unit}px)` },
+      ],
       {
         duration: 1300,
         fill: 'forwards',
@@ -185,7 +252,7 @@ export const playValentine: MomentScript = (stage, offsetMs) => {
     )
   })
   for (let k = 0; k < 22; k += 1) {
-    timeline.at(VALENTINE_MIDNIGHT_MS + 900 + k * 520, () => {
+    timeline.at(VALENTINE_WORDS_MS + k * 520, () => {
       for (let i = 0; i < (stage.level === 'full' ? 3 : 1); i += 1) {
         const x = between(rnd, 0.06, 0.94) * width
         pool.add(
@@ -215,13 +282,16 @@ export const playValentine: MomentScript = (stage, offsetMs) => {
       }
     })
   }
-  timeline.at(VALENTINE_MIDNIGHT_MS + 900, () => {
-    sparkBurst(pool, ground, width / 2, height * 0.5, 14, {
-      colours: HEARTS,
-      speed: [100, 240],
-      gravity: 80,
-      star: 0.2,
-    })
+  timeline.at(VALENTINE_WORDS_MS, () => {
+    // Two sprays of light on either side of the envelope as the letter comes out (the middle is the card's).
+    for (const side of [-1, 1] as const) {
+      sparkBurst(pool, ground, width / 2 + side * (w / 2 + 70 * unit), height * 0.5, 8, {
+        colours: HEARTS,
+        speed: [100, 240],
+        gravity: 80,
+        star: 0.2,
+      })
+    }
   })
   timeline.at(14_400, () => {
     envelope?.animate?.(

@@ -52,10 +52,16 @@ describe('the Bivouac wall', () => {
     const drawn = scene.fire(area)
     expect(drawn).toBeGreaterThan(60)
     expect(scene.pools[0]!.peak).toBeLessThanOrEqual(bivouacFx.burst)
+    // From the foot: each spark of the first wave starts in the lowest third of the area (inside it, so
+    // a streak's tail does not hang under the photograph onto its caption) and rises.
     const firstLifts = animations.started.slice(0, 22)
-    firstLifts.forEach((a) =>
-      expect(String(a.keyframes[0]!['transform'])).toContain(`${(0.6 * 720).toFixed(1)}px`),
-    )
+    firstLifts.forEach((a) => {
+      const y = (k: Keyframe): number =>
+        Number(/, (-?[\d.]+)px, 0\)/.exec(String(k['transform']))?.[1])
+      expect(y(a.keyframes[0]!)).toBeGreaterThanOrEqual((0.6 - 0.4 / 3) * 720)
+      expect(y(a.keyframes[0]!)).toBeLessThanOrEqual(0.6 * 720)
+      expect(y(a.keyframes[a.keyframes.length - 1]!)).toBeLessThan(y(a.keyframes[0]!))
+    })
   })
 
   it('halves the burst at half and draws the two flares at full only', () => {

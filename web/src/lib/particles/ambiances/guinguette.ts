@@ -10,8 +10,9 @@
  * It draws an animated garland, so it opts in to hiding the static one.
  */
 import { between, jitterMs, pickOf, type Pool } from '../particles'
-import { at, confetti, frame, glint, sparkBurst, type Stage } from '../effects'
-import { bulb, confettiPiece, disc, glow, star4 } from '../sprites'
+import { at, frame, glint, sparkBurst, type Stage } from '../effects'
+import { bokeh, bulb, confettiPiece, disc, glow, star4 } from '../sprites'
+import { rainOver } from './rain'
 import type { AmbianceFx, BurstContext } from './types'
 
 const BULBS = 22
@@ -24,59 +25,89 @@ const BULB_TONES = [
   'var(--fx-guinguette-glow)',
 ] as const
 
-/** Paper (crêpe) confetti: gingham red, kraft, cream, mustard, firefly green. */
+/** Paper (crêpe) confetti: gingham red, kraft, cream, mustard and the amber of the bulbs. */
 const PAPER = [
   'var(--fx-guinguette-gingham)',
   'var(--fx-guinguette-kraft)',
   'var(--fx-guinguette-cloth)',
   'var(--fx-guinguette-mustard)',
-  'var(--fx-guinguette-firefly)',
+  'var(--fx-guinguette-bulb-hot)',
 ] as const
+
+/**
+ * The festoon hangs in the band the wall keeps free above the photographs (the wall's own safe inset,
+ * 4 % of the width = 51 mock-up pixels): the wire dips from 7 to 25 and a bulb hangs 10 below it, so the
+ * lowest bulb ends at 44 and no part of the string sinks behind a tile.
+ */
+const WIRE_EDGE = 7
+const WIRE_SAG = 18
+const BULB_DROP = 10
+
+/** Height of the wire at `t` (0 to 1), in mock-up pixels: the quadratic of the SVG path below. */
+const wireY = (t: number): number => WIRE_EDGE + 4 * WIRE_SAG * t * (1 - t)
 
 /** Where bulb `k` (1-based) of `of` hangs: an even spacing on one sagging wire, in stage pixels. */
 export const festoonPoint = (stage: Stage, k: number, of = BULBS): { x: number; y: number } => {
   const t = k / (of + 1)
-  return {
-    x: t * stage.width,
-    y: (16 + 4 * 36 * t * (1 - t)) * stage.unit + 8 * stage.unit,
-  }
+  return { x: t * stage.width, y: (wireY(t) + BULB_DROP) * stage.unit }
 }
 
-const wireOf = (stage: Stage): SVGSVGElement => {
+const wireOf = (stage: Stage, hung: number): SVGSVGElement => {
   const ns = 'http://www.w3.org/2000/svg'
   const svg = document.createElementNS(ns, 'svg')
-  svg.setAttribute('viewBox', '0 0 1280 120')
+  svg.setAttribute('viewBox', '0 0 1280 60')
   svg.setAttribute('preserveAspectRatio', 'none')
   svg.style.position = 'absolute'
   svg.style.left = '0'
   svg.style.top = '0'
   svg.style.width = '100%'
-  svg.style.height = `${(120 * stage.unit).toFixed(0)}px`
+  svg.style.height = `${(60 * stage.unit).toFixed(0)}px`
   svg.style.pointerEvents = 'none'
-  const path = document.createElementNS(ns, 'path')
-  path.setAttribute('d', 'M0 16 Q640 88 1280 16')
-  path.setAttribute('fill', 'none')
-  path.setAttribute('stroke-width', '2.4')
-  path.setAttribute('stroke-linecap', 'round')
-  path.style.stroke = 'var(--fx-guinguette-wire)'
-  svg.appendChild(path)
+  svg.style.overflow = 'visible'
+  const stroke = 'color-mix(in oklch, var(--fx-guinguette-wire) 45%, var(--fx-guinguette-kraft))'
+  const line = (d: string, width: string): void => {
+    const path = document.createElementNS(ns, 'path')
+    path.setAttribute('d', d)
+    path.setAttribute('fill', 'none')
+    path.setAttribute('stroke-width', width)
+    path.setAttribute('stroke-linecap', 'round')
+    path.style.stroke = stroke
+    path.style.opacity = '0.7'
+    svg.appendChild(path)
+  }
+  line(`M0 ${WIRE_EDGE} Q640 ${WIRE_EDGE + 2 * WIRE_SAG} 1280 ${WIRE_EDGE}`, '1.6')
+  // A short stub from the wire to the cap of each bulb, so the lights hang from it instead of floating.
+  for (let k = 1; k <= hung; k += 1) {
+    const t = k / (hung + 1)
+    line(`M${(t * 1280).toFixed(1)} ${wireY(t).toFixed(1)} v${BULB_DROP - 4}`, '1.4')
+  }
   return svg
 }
 
+/** A piece of paper in the air: it tumbles, so its height swings between flat and edge-on. */
+const paper = (x: number, y: number, rotate: number, flip: number): string =>
+  `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${rotate.toFixed(0)}deg) scale(1, ${flip.toFixed(2)})`
+
 /** A volley of paper from a corner: thrown up and across, slowed by the air, fluttering down. */
 const cannon = (
-  { front, stage, level }: BurstContext,
+  { front, stage, area }: BurstContext,
   fromX: number,
   towards: 1 | -1,
   count: number,
 ): number => {
-  const { rnd, unit, height } = stage
+  const { rnd, unit, width } = stage
+  // The cannons stand at the foot corners of the photograph that arrived and their paper lands back on
+  // it: fired from the wall's corners it rained on the neighbouring tiles and the QR (art review 12/12).
+  const top = area.y0 * stage.height
+  const height = area.y1 * stage.height
+  const tall = height - top
+  const wide = (area.x1 - area.x0) * width
   const fromY = height - 16 * unit
   let added = 0
   for (let i = 0; i < count; i += 1) {
-    const apexX = fromX + towards * between(rnd, 120, 520) * unit
-    const apexY = height * between(rnd, 0.18, 0.5)
-    const endX = apexX + towards * between(rnd, 20, 160) * unit
+    const apexX = fromX + towards * between(rnd, 0.15, 0.6) * wide
+    const apexY = top + tall * between(rnd, 0.1, 0.45)
+    const endX = apexX + towards * between(rnd, 0.02, 0.2) * wide
     const turn = between(rnd, -720, 720)
     const dur = between(rnd, 2800, 4000)
     const node = confettiPiece(between(rnd, 6, 12) * unit, pickOf(rnd, PAPER))
@@ -84,10 +115,25 @@ const cannon = (
       front.add(
         node,
         [
-          frame(at(fromX, fromY, 1, 0), 0),
-          frame(at(fromX + (apexX - fromX) * 0.7, apexY + 30 * unit, 1, turn * 0.3), 1, 0.12),
-          frame(at(apexX, apexY, 1, turn * 0.5), 1, 0.3),
-          frame(at(endX, height + 30 * unit, 1, turn), level === 'full' ? 0.9 : 0.7),
+          frame(paper(fromX, fromY, 0, 1), 0),
+          frame(paper(fromX + (apexX - fromX) * 0.7, apexY + 30 * unit, turn * 0.3, 0.3), 1, 0.12),
+          frame(paper(apexX, apexY, turn * 0.5, 1), 1, 0.3),
+          frame(
+            paper(apexX + (endX - apexX) * 0.25, apexY + (height - apexY) * 0.2, turn * 0.6, 0.25),
+            1,
+            0.42,
+          ),
+          frame(
+            paper(apexX + (endX - apexX) * 0.5, apexY + (height - apexY) * 0.45, turn * 0.75, 1),
+            0.95,
+            0.58,
+          ),
+          frame(
+            paper(apexX + (endX - apexX) * 0.75, apexY + (height - apexY) * 0.75, turn * 0.9, 0.3),
+            0.9,
+            0.78,
+          ),
+          frame(paper(endX, height, turn, 1), 0),
         ],
         {
           duration: dur,
@@ -108,11 +154,11 @@ const wave = (pool: Pool, stage: Stage, direction: 1 | -1, delayMs = 0): void =>
     const { x, y } = festoonPoint(stage, i + 1)
     const tone = BULB_TONES[i % BULB_TONES.length] ?? 'var(--fx-guinguette-bulb)'
     pool.add(
-      glow(46 * stage.unit, tone),
+      glow(34 * stage.unit, tone),
       [
         frame(at(x, y, 0.8), 0.4),
-        frame(at(x, y, 2.4), 1, 0.3),
-        frame(at(x, y, 1.35), 1, 0.6),
+        frame(at(x, y, 1.9), 1, 0.3),
+        frame(at(x, y, 1.3), 1, 0.6),
         frame(at(x, y, 0.95), 0),
       ],
       { duration: 820, delay: delayMs + index * 55, easing: 'ease-out' },
@@ -121,7 +167,7 @@ const wave = (pool: Pool, stage: Stage, direction: 1 | -1, delayMs = 0): void =>
 }
 
 export const guinguetteFx = {
-  ambient: { bulbs: BULBS, fireflies: 14, glow: 1, wave: BULBS },
+  ambient: { bulbs: BULBS, fireflies: 14, glow: 1, bokeh: 7, wave: BULBS },
   /** The `--fx-guinguette-*` tokens of `tokens.css` this ambiance draws with (guarded: none orphaned, none missing). */
   palette: [
     '--fx-guinguette-bulb',
@@ -142,7 +188,8 @@ export const guinguetteFx = {
     const { unit, width, height } = stage
     const bulbs = pool('bulbs')
     const flies = pool('fireflies')
-    const wire = wireOf(stage)
+    const hung = Math.min(BULBS, bulbs.cap)
+    const wire = wireOf(stage, hung)
     layer.appendChild(wire)
     adopt(wire)
 
@@ -161,13 +208,39 @@ export const guinguetteFx = {
       )
     }
 
+    // Seven large out-of-focus halos behind the bulbs, drifting very slowly (the mock-up's bokeh; art review
+    // 12/12: without them the stage was a dark empty box). Halos are drawn at the full level only.
+    if (level === 'full') {
+      const halos = pool('bokeh')
+      for (let i = 0; i < halos.cap; i += 1) {
+        const { x, y } = festoonPoint(stage, 2 + i * 3, hung)
+        const size = between(rnd, 80, 140) * unit
+        const peak = between(rnd, 0.09, 0.16)
+        const hy = y + between(rnd, 10, 60) * unit
+        const drift = between(rnd, 24, 60) * unit
+        const dur = between(rnd, 14000, 24000)
+        halos.add(
+          bokeh(size, i % 2 === 0 ? 'var(--fx-guinguette-glow)' : 'var(--fx-guinguette-bulb)'),
+          [
+            frame(at(x - drift, hy, 1), peak * 0.5),
+            frame(at(x + drift, hy + 12 * unit, 1.08), peak, 0.5),
+            frame(at(x - drift, hy, 1), peak * 0.5),
+          ],
+          { duration: dur, delay: -rnd() * dur, iterations: Infinity, easing: 'ease-in-out' },
+        )
+      }
+    }
+
     // Twenty-two bulbs, one size, one wire. They sway together, each a little behind the last.
     // A lighter level hangs fewer bulbs, still spread over the whole wire.
-    const hung = Math.min(BULBS, bulbs.cap)
     for (let k = 1; k <= hung; k += 1) {
       const { x, y } = festoonPoint(stage, k, hung)
-      const node = bulb(15 * unit, BULB_TONES[k % BULB_TONES.length] ?? 'var(--fx-guinguette-bulb)')
-      if (level !== 'full') node.style.boxShadow = 'none'
+      const tone = BULB_TONES[k % BULB_TONES.length] ?? 'var(--fx-guinguette-bulb)'
+      const node = bulb(17 * unit, tone)
+      node.style.boxShadow =
+        level === 'full'
+          ? `0 0 ${(20 * unit).toFixed(1)}px ${(6 * unit).toFixed(1)}px color-mix(in oklch, ${tone} 55%, transparent), 0 0 ${(56 * unit).toFixed(1)}px ${(14 * unit).toFixed(1)}px color-mix(in oklch, ${tone} 22%, transparent)`
+          : 'none'
       if (moving) {
         const sway = 2.4 * unit
         const flicker = between(rnd, 3600, 8400)
@@ -229,7 +302,7 @@ export const guinguetteFx = {
     }
   },
   fire: (ctx) => {
-    const { front, stage, level, centre } = ctx
+    const { front, stage, level, centre, area } = ctx
     const { unit, width, height, rnd } = stage
     const k = level === 'full' ? 1 : 0.5
     let drawn = sparkBurst(front, stage, centre.x, centre.y, Math.round(10 * k), {
@@ -238,10 +311,15 @@ export const guinguetteFx = {
       size: [3, 7],
       gravity: 120,
     })
+    // The crown of stars rings the photograph that arrived and stays on it: on a mosaic tile a 380 px crown
+    // spilled onto the neighbours and dropped a star on the join tile's QR (art review 12/12).
+    const rx = Math.min(380 * unit, ((area.x1 - area.x0) / 2) * width * 0.86)
+    const ry = Math.min(380 * unit * 0.62, ((area.y1 - area.y0) / 2) * height * 0.86)
+    const low = Math.min(150 * unit, Math.max(0, ((area.y1 - area.y0) / 2) * height * 0.92 - ry))
     for (let i = 0; i < Math.round(10 * k); i += 1) {
       const a = (i / Math.round(10 * k)) * Math.PI * 2
-      const x = centre.x + Math.cos(a) * 380 * unit * between(rnd, 0.92, 1.08)
-      const y = centre.y + 150 * unit + Math.sin(a) * 380 * unit * 0.62 * between(rnd, 0.92, 1.08)
+      const x = centre.x + Math.cos(a) * rx * between(rnd, 0.92, 1.07)
+      const y = centre.y + low + Math.sin(a) * ry * between(rnd, 0.92, 1.07)
       const size = between(rnd, 28, 46) * unit
       if (
         front.add(
@@ -257,10 +335,11 @@ export const guinguetteFx = {
       wave(front, stage, rnd() < 0.5 ? 1 : -1)
       drawn += front.live - before
     }
-    drawn += cannon(ctx, 20 * unit, 1, Math.round(12 * k))
-    drawn += cannon(ctx, width - 20 * unit, -1, Math.round(12 * k))
-    drawn += confetti(front, stage, Math.round(12 * k), PAPER, 900)
-    if (level === 'full') drawn += glint(front, stage, centre.x, height * 0.1, 300)
+    drawn += cannon(ctx, area.x0 * width + 20 * unit, 1, Math.round(12 * k))
+    drawn += cannon(ctx, area.x1 * width - 20 * unit, -1, Math.round(12 * k))
+    drawn += rainOver(ctx, Math.round(12 * k), PAPER, 900)
+    if (level === 'full')
+      drawn += glint(front, stage, centre.x, (area.y0 + (area.y1 - area.y0) * 0.12) * height, 300)
     return drawn
   },
 } as const satisfies AmbianceFx

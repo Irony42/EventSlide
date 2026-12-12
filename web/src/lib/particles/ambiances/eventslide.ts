@@ -2,7 +2,7 @@
  * EventSlide, the house look. Behind the photographs: three slow aurora veils, 18 star twinkles, 8
  * lilac dust motes drifting up, and the reworked brand garland, one string in three even swags of 18
  * pinched cards in six violets that sway in a wave. The arrival lights the garland card after card,
- * opens two rings and a circle of big stars round the photo area, and sprays brand-coloured sparks
+ * opens two soft blooms and a circle of big stars round the photo area, and sprays brand-coloured sparks
  * and confetti.
  *
  * Each card hangs from the string by a small peg (a pinched clothes-peg: a pale body, a notch), one
@@ -11,9 +11,10 @@
  * Mock-up (the approved design): C:/src/eventslide-suivi/maquettes/ambiances-soiree-wahou-2026-12-11
  */
 import { between, pickOf } from '../particles'
-import { at, confetti, frame, rise, sparkBurst } from '../effects'
+import { at, frame, rise, sparkBurst } from '../effects'
 import type { Stage } from '../effects'
-import { card, disc, glow, ring, star4 } from '../sprites'
+import { card, disc, glow, star4 } from '../sprites'
+import { rainOver } from './rain'
 import type { AmbianceFx } from './types'
 
 const SWAGS = 3
@@ -73,16 +74,16 @@ interface Peg {
 /** Where the 18 cards hang: three even swags (they run past both edges), six cards each. */
 const pegs = (stage: Stage): readonly Peg[] => {
   const span = 1280 / SWAGS
-  const sag = 30
+  const sag = 24
   const list: Peg[] = []
   for (let s = 0; s < SWAGS; s += 1) {
     for (let k = 0; k < PER_SWAG; k += 1) {
       const t = (k + 0.5) / PER_SWAG
       list.push({
         x: (s * span + span * t) * stage.unit,
-        y: (11 + 2 * sag * t * (1 - t)) * stage.unit,
+        y: (8 + 2 * sag * t * (1 - t)) * stage.unit,
         slope: ((Math.atan2(4 * sag * (1 - 2 * t), span) * 180) / Math.PI) * 0.55,
-        wide: (k % 3 === 1 ? 26 : 23) * stage.unit,
+        wide: (k % 3 === 1 ? 23 : 21) * stage.unit,
       })
     }
   }
@@ -103,9 +104,9 @@ const wire = (stage: Stage): SVGSVGElement => {
   svg.style.height = `${(90 * stage.unit).toFixed(0)}px`
   svg.style.pointerEvents = 'none'
   const span = 1280 / SWAGS
-  let d = 'M-14 10'
-  for (let s = 0; s < SWAGS; s += 1) d += ` Q${s * span + span / 2} 71 ${(s + 1) * span} 11`
-  d += ' L1294 10'
+  let d = 'M-14 7'
+  for (let s = 0; s < SWAGS; s += 1) d += ` Q${s * span + span / 2} 56 ${(s + 1) * span} 8`
+  d += ' L1294 7'
   const path = document.createElementNS(svgNs, 'path')
   path.setAttribute('d', d)
   path.setAttribute('fill', 'none')
@@ -172,9 +173,9 @@ export const eventslideFx = {
         veils.add(
           glow(size, veil.colour),
           [
-            frame(there(-60, 30, 0.9, 0), 0.32),
-            frame(there(10, -5, 1.02, 7), 0.62, 0.5),
-            frame(there(-60, 30, 0.9, 0), 0.32),
+            frame(there(-60, 30, 0.9, 0), 0.6),
+            frame(there(10, -5, 1.02, 7), 0.95, 0.5),
+            frame(there(-60, 30, 0.9, 0), 0.6),
           ],
           { duration: dur, delay: veil.phase * 1000, iterations: Infinity, easing: 'ease-in-out' },
         )
@@ -258,7 +259,8 @@ export const eventslideFx = {
       }
     })
   },
-  fire: ({ front, stage, level, area, centre }) => {
+  fire: (ctx) => {
+    const { front, stage, level, area, centre } = ctx
     const { rnd, unit, width, height } = stage
     const k = level === 'full' ? 1 : 0.5
     let drawn = 0
@@ -282,19 +284,28 @@ export const eventslideFx = {
         )
       })
     }
-    // Two rings, lavender then rose, from the middle of the photo area.
+    // Two soft blooms, orchid then rose, open from the middle of the photo area: filled glows, never an
+    // outline. The feathered rings they replace still read as a big circle across the photo (art review 12/12).
     note(
       front.add(
-        ring(300 * unit, 'var(--fx-eventslide-orchid)'),
-        [frame(at(centre.x, centre.y, 0.15), 0.9), frame(at(centre.x, centre.y, 2.9), 0)],
-        { duration: 1800, easing: 'cubic-bezier(.2,.7,.3,1)' },
+        glow(400 * unit, 'var(--fx-eventslide-orchid)'),
+        [
+          frame(at(centre.x, centre.y, 0.2), 0),
+          frame(at(centre.x, centre.y, 1.1), 0.4, 0.3),
+          frame(at(centre.x, centre.y, 1.7), 0),
+        ],
+        { duration: 1700, easing: 'ease-out' },
       ),
     )
     note(
       front.add(
-        ring(300 * unit, 'var(--fx-rose)'),
-        [frame(at(centre.x, centre.y, 0.15), 0.9), frame(at(centre.x, centre.y, 2.2), 0)],
-        { duration: 1700, delay: 260, easing: 'cubic-bezier(.2,.7,.3,1)' },
+        glow(300 * unit, 'var(--fx-rose)'),
+        [
+          frame(at(centre.x, centre.y, 0.2), 0),
+          frame(at(centre.x, centre.y, 1), 0.35, 0.3),
+          frame(at(centre.x, centre.y, 1.5), 0),
+        ],
+        { duration: 1600, delay: 260, easing: 'ease-out' },
       ),
     )
     // A circle of big stars leaves the outline of the photo area, one in three in a logo colour.
@@ -332,7 +343,7 @@ export const eventslideFx = {
       life: [1200, 2200],
       delayMs: 200,
     })
-    drawn += confetti(front, stage, count(8), BRAND, 900)
+    drawn += rainOver(ctx, count(8), BRAND, 900)
     // Four glints on the edges of the photo area.
     const edges: readonly (readonly [number, number])[] = [
       [area.x0, area.y0],

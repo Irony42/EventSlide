@@ -2,7 +2,7 @@
  * Billet doux: rose velvet and love letters. Behind the photographs: hearts rising very slowly,
  * rose petals falling and turning, soft pink bokeh that breathes, and seven hearts hanging from the
  * thread at the top, each swinging at its own pace. The arrival presses the wax seal (a stamp that
- * lands with a pink ring), then hearts rise and petals fall, with a few rose glints on the frame.
+ * lands in a soft pink glow), then hearts rise and petals fall, with a few rose glints on the frame.
  * Faithful to the approved mock-up:
  * C:/src/eventslide-suivi/maquettes/ambiances-nuit-wahou-2026-12-11 (« Ce qui bouge », Billet doux).
  *
@@ -15,7 +15,7 @@
  */
 import { between, pickOf } from '../particles'
 import { at, frame, rise, type Stage } from '../effects'
-import { bokeh, heart, petal, ring, star4, beam } from '../sprites'
+import { bokeh, glow, heart, petal, star4, beam } from '../sprites'
 import type { AmbianceFx, BurstContext } from './types'
 
 const svgNs = 'http://www.w3.org/2000/svg'
@@ -59,14 +59,16 @@ const heartPath = (x: number, tip: number, size: number): string => {
 const TOP_TILE = 96
 const FOOT_TILE = 120
 
-/** The top rule: a line along the top and, every 96 px, three threads each with a small heart on it. */
+/**
+ * The top rule: a line along the top and, every 96 px, two threads each with a small heart on it (the mock-up
+ * has three; on a real wall the row reads busy over the photographs, so it is thinned).
+ */
 const heartThread = (stage: Stage): SVGSVGElement => {
   const svg = strip(stage, 40, 'top')
   const rule = 'var(--fx-billetdoux-rose-gold)'
   const hearts = [
-    { dx: 16, tip: 24.5, thread: 16, colour: 'var(--fx-billetdoux-heart)' },
-    { dx: 48, tip: 34.9, thread: 24, colour: 'var(--fx-billetdoux-heart-light)' },
-    { dx: 80, tip: 27.5, thread: 19, colour: 'var(--fx-billetdoux-heart)' },
+    { dx: 24, tip: 22.5, thread: 14, colour: 'var(--fx-billetdoux-heart)' },
+    { dx: 72, tip: 31, thread: 22, colour: 'var(--fx-billetdoux-heart-light)' },
   ]
   svg.append(shape('path', { d: 'M0 5H1280', 'stroke-width': 1.2 }, { stroke: rule, opacity: 0.8 }))
   for (let x0 = 0; x0 < 1280; x0 += TOP_TILE)
@@ -122,7 +124,8 @@ const BOKEHS = [
   'var(--fx-billetdoux-pink)',
   'var(--fx-billetdoux-blush)',
 ] as const
-const HANG_X = [150, 330, 500, 690, 880, 1060, 1210] as const
+// Spotlight frames end near 875 (mock-up units): no heart on that edge, it would sit half under the photo.
+const HANG_X = [150, 330, 500, 690, 910, 1060, 1210] as const
 
 /** A petal falling the height of the stage, swaying and turning; loops when `loop`. */
 const fall = (
@@ -132,10 +135,11 @@ const fall = (
   sway: number,
   turn: number,
   phase: number,
+  top = -size,
+  bottom = stage.height + size,
 ): Keyframe[] => {
-  const { height } = stage
   const point = (t: number): string =>
-    at(x + Math.sin(phase + t * 5) * sway, -size + (height + size * 2) * t, 1, Math.round(turn * t))
+    at(x + Math.sin(phase + t * 5) * sway, top + (bottom - top) * t, 1, Math.round(turn * t))
   return [0, 0.25, 0.5, 0.75, 1].map((t) => ({ transform: point(t), offset: t }))
 }
 
@@ -163,11 +167,16 @@ const burst = ({ front, stage, level, area }: BurstContext): number => {
     ) !== null
   )
     drawn += 1
-  // The ring that spreads from the seal.
+  // A soft pink glow puffs out from under the seal: filled, never an outline (the thin ring it replaces
+  // read as a stray circle on the photo; art review 12/12).
   if (
     front.add(
-      ring(110 * unit, 'var(--fx-billetdoux-heart-light)'),
-      [frame(at(corner.x, corner.y, 0.2), 0.8), frame(at(corner.x, corner.y, 1.15), 0)],
+      glow(120 * unit, 'var(--fx-billetdoux-heart-light)'),
+      [
+        frame(at(corner.x, corner.y, 0.2), 0),
+        frame(at(corner.x, corner.y, 1), 0.75, 0.3),
+        frame(at(corner.x, corner.y, 1.3), 0),
+      ],
       { duration: 1100, delay: 640, easing: 'cubic-bezier(.2,.7,.3,1)' },
     ) !== null
   )
@@ -197,7 +206,8 @@ const burst = ({ front, stage, level, area }: BurstContext): number => {
     if (added !== null) drawn += 1
   }
 
-  // Petals fall from the top, over the whole width, in three seconds.
+  // Petals fall over the photograph that arrived, from its top to its foot, in three seconds: from the
+  // top of the wall they crossed the neighbouring tiles and piled up in the corners of this one.
   for (let i = 0; i < n(26); i += 1) {
     const size = between(rnd, 14, 24) * unit
     const added = front.add(
@@ -205,10 +215,13 @@ const burst = ({ front, stage, level, area }: BurstContext): number => {
       fall(
         stage,
         size,
-        between(rnd, 0.05, 0.95) * width,
-        between(rnd, 30, 80) * unit,
+        between(rnd, area.x0 + (area.x1 - area.x0) * 0.1, area.x1 - (area.x1 - area.x0) * 0.1) *
+          width,
+        between(rnd, 12, 30) * unit,
         between(rnd, 240, 640),
         between(rnd, 0, Math.PI * 2),
+        area.y0 * height + size,
+        foot - size,
       ).map((key, index, all) => ({
         ...key,
         opacity: index === 0 || index === all.length - 1 ? 0 : 0.9,
@@ -340,7 +353,8 @@ export const billetdouxFx = {
     // Seven hearts hang from the thread at the top, each swinging at its own pace; straight when still.
     for (let i = 0; i < hung.cap; i += 1) {
       const x = ((HANG_X[i % HANG_X.length] ?? 640) / 1280) * width
-      const length = between(rnd, 34, 78) * unit
+      // The free band above a mosaic is 51 units: a heart must end above it, never touch a tile's top edge.
+      const length = between(rnd, 16, 23) * unit
       const top = 5 * unit
       const colour = pickOf(rnd, HEARTS.slice(0, 3))
       const thread = beam(1.8 * unit, length, 'var(--fx-billetdoux-rose-gold)')
@@ -389,10 +403,13 @@ export const billetdouxFx = {
       const size = between(rnd, 60, 170) * unit
       const x = between(rnd, 0.03, 0.97) * width
       const y = between(rnd, 0.08, 0.94) * height
-      const peak = between(rnd, 0.14, 0.3)
+      const peak = between(rnd, 0.1, 0.22)
       const dur = between(rnd, 7000, 13000)
+      const soft = bokeh(size, pickOf(rnd, BOKEHS))
+      // A bokeh is out of focus: its rim is softened (a static blur, never animated).
+      soft.style.filter = `blur(${(3 * unit).toFixed(1)}px)`
       lights.add(
-        bokeh(size, pickOf(rnd, BOKEHS)),
+        soft,
         [
           frame(at(x, y, 0.9), peak * 0.4),
           frame(at(x, y, 1.12), peak, 0.5),

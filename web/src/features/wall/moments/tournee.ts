@@ -34,10 +34,50 @@ const SPARKS = [
   'var(--fx-guinguette-spark)',
 ] as const
 
+/** The string the pennants hang from: a thin wire along the same sag, through the top of every flag. */
+const stringOf = (width: number, height: number, unit: number): SVGSVGElement => {
+  const ns = 'http://www.w3.org/2000/svg'
+  const svg = document.createElementNS(ns, 'svg')
+  svg.setAttribute('viewBox', `0 0 ${width.toFixed(0)} ${height.toFixed(0)}`)
+  svg.setAttribute('aria-hidden', 'true')
+  svg.style.position = 'absolute'
+  svg.style.inset = '0'
+  svg.style.width = '100%'
+  svg.style.height = '100%'
+  svg.style.pointerEvents = 'none'
+  svg.style.overflow = 'visible'
+  svg.style.opacity = '0'
+  const top = 12.6 * unit
+  const points = Array.from({ length: 24 }, (_, i) => {
+    const t = i / 23
+    return `${(width * t).toFixed(1)} ${((16 + 4 * 36 * t * (1 - t)) * unit - top).toFixed(1)}`
+  })
+  const path = document.createElementNS(ns, 'path')
+  path.setAttribute('d', `M${points.join(' L')}`)
+  path.setAttribute('fill', 'none')
+  path.setAttribute('stroke-width', (1.6 * unit).toFixed(1))
+  path.setAttribute('stroke-linecap', 'round')
+  path.style.stroke =
+    'color-mix(in oklch, var(--fx-guinguette-kraft) 70%, var(--fx-guinguette-cloth))'
+  svg.appendChild(path)
+  return svg
+}
+
 export const playTournee: MomentScript = (stage, offsetMs) => {
   const timeline = createTimeline(stage, offsetMs)
-  const ground = groundOf(stage, TOURNEE_CAP)
+  const ground = groundOf(stage, TOURNEE_CAP, timeline)
   const { pool, width, height, unit, rnd } = ground
+  const wire = stringOf(width, height, unit)
+  stage.extra.appendChild(wire)
+  wire.animate?.(
+    [
+      { opacity: 0 },
+      { opacity: 0.75, offset: 0.05 },
+      { opacity: 0.75, offset: 0.93 },
+      { opacity: 0 },
+    ],
+    { duration: 12_500, fill: 'forwards' },
+  )
 
   timeline.at(0, () => {
     for (let i = 0; i < PENNANTS; i += 1) {
@@ -81,5 +121,12 @@ export const playTournee: MomentScript = (stage, offsetMs) => {
     })
   }
   timeline.at(12_400, () => wordsOut(stage, 900))
-  return runOf(timeline, ground, stage)
+  const run = runOf(timeline, ground, stage)
+  return {
+    ...run,
+    stop: () => {
+      run.stop()
+      wire.remove()
+    },
+  }
 }

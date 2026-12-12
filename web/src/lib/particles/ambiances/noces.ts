@@ -2,7 +2,7 @@
  * Noces. Behind the photographs: 14 rose petals that tumble down in 13 to 22 s, 10 white and
  * champagne bokehs drifting up, and 12 gold glints; every 14 to 24 s eight more petals cross the
  * wall. The arrival is a petal shower kept off the photo centre, eight petals that lift from the
- * foot of the photo area, a gold ring, a crown of gold glints and a spray of gold grains.
+ * foot of the photo area, a soft gold bloom, a crown of gold glints and a spray of gold grains.
  *
  * The thin gold corner ornament (version B, no roses) and the white carton frames are not particles:
  * they are the frames' own paint, in features/wall/components/fx/AmbianceFrames.module.css (hooked on the
@@ -12,7 +12,7 @@
 import { between, pickOf } from '../particles'
 import { at, frame, rise, sparkBurst } from '../effects'
 import type { Stage } from '../effects'
-import { bokeh, petal, ring, star4 } from '../sprites'
+import { bokeh, glow, petal, star4 } from '../sprites'
 import type { Pool } from '../particles'
 import type { AmbianceFx } from './types'
 
@@ -23,12 +23,39 @@ const PETALS = [
   'var(--fx-noces-petal-rose)',
 ] as const
 const BOKEHS = [
-  'var(--fx-noces-bokeh)',
+  'var(--fx-noces-petal-rose)',
   'var(--fx-noces-blush-deep)',
-  'var(--fx-noces-gold)',
+  'var(--fx-noces-petal-rose)',
   'var(--fx-noces-bokeh)',
 ] as const
 const GOLDS = ['var(--fx-noces-gold)', 'var(--fx-gold)', 'var(--fx-amber)'] as const
+
+/**
+ * A soft ring of light: a wide feathered band, not a hairline. The sprite `ring` is a 3 px border that
+ * scales into a thin circle a projector draws crudely; this is a radial gradient whose band widens with it.
+ * The « mariés » moment uses it; the arrival burst draws no ring at all (`ambiances.test.ts`).
+ */
+export const halo = (size: number, colour: string): HTMLElement => {
+  const node = glow(size, colour)
+  node.style.background = `radial-gradient(circle closest-side, transparent 38%, color-mix(in oklch, ${colour} 55%, transparent) 60%, color-mix(in oklch, ${colour} 18%, transparent) 78%, transparent 100%)`
+  return node
+}
+
+/** The dotted red line along the foot of the wall (the mock-up's `dots`): a static strip, no node of a pool. */
+const dotted = (stage: Stage): HTMLElement => {
+  const { unit, width, height } = stage
+  const node = document.createElement('i')
+  const style = node.style
+  style.position = 'absolute'
+  style.left = `${(14 * unit).toFixed(1)}px`
+  style.width = `${(width - 28 * unit).toFixed(1)}px`
+  style.top = `${(height - 22 * unit).toFixed(1)}px`
+  style.height = `${(6 * unit).toFixed(1)}px`
+  style.pointerEvents = 'none'
+  style.opacity = '0.85'
+  style.background = `radial-gradient(circle closest-side, var(--fx-noces-carmine) 0 62%, transparent 70%) 0 0 / ${(14 * unit).toFixed(1)}px 100% repeat-x`
+  return node
+}
 
 /** A petal turning over as it goes: a 3D flip plus a spin, about its centre. */
 const tumble = (x: number, y: number, flip: number, spin: number, scale = 1): string =>
@@ -79,15 +106,28 @@ export const nocesFx = {
     '--fx-noces-carmine',
   ],
   burst: 64,
-  createAmbient: ({ stage, level, moving, rnd, pool, scheduler }) => {
+  createAmbient: ({ layer, stage, level, moving, rnd, pool, scheduler, adopt }) => {
     const { unit, width, height } = stage
     const petals = pool('petals')
     for (let i = 0; i < petals.cap; i += 1) {
-      const size = between(rnd, 14, 26) * unit
-      const x = between(rnd, 0, 1) * width
+      const size = between(rnd, 16, 28) * unit
+      // Two petals in five fall along the side margins, where no tile covers them: the roses stay in view.
+      const margin = i % 5 < 2
+      const x = margin
+        ? (rnd() < 0.5 ? between(rnd, 0.004, 0.036) : between(rnd, 0.964, 0.996)) * width
+        : between(rnd, 0, 1) * width
       if (moving) {
         const dur = between(rnd, 13000, 22000)
-        fall(petals, stage, x, size, dur, between(rnd, -90, 90) * unit, -rnd() * dur, true)
+        fall(
+          petals,
+          stage,
+          x,
+          size,
+          dur,
+          between(rnd, -90, 90) * unit * (margin ? 0.15 : 1),
+          -rnd() * dur,
+          true,
+        )
       } else {
         const node = petal(size, pickOf(rnd, PETALS))
         node.style.transform = tumble(
@@ -104,10 +144,10 @@ export const nocesFx = {
     if (level !== 'half') {
       const bokehs = pool('bokeh')
       for (let i = 0; i < bokehs.cap; i += 1) {
-        const size = between(rnd, 50, 150) * unit
+        const size = between(rnd, 70, 170) * unit
         const node = bokeh(size, pickOf(rnd, BOKEHS))
         const x = between(rnd, 0.03, 0.97) * width
-        const opacity = between(rnd, 0.45, 0.8)
+        const opacity = between(rnd, 0.7, 1)
         if (moving)
           rise(
             bokehs,
@@ -148,6 +188,10 @@ export const nocesFx = {
         }
       }
     }
+    // The dotted line along the foot of the wall, still whatever the level.
+    const dots = dotted(stage)
+    layer.appendChild(dots)
+    adopt(dots)
     // Every 14 to 24 s, eight more petals cross the wall.
     if (moving) {
       const drift = pool('drift')
@@ -216,11 +260,17 @@ export const nocesFx = {
         ),
       )
     }
+    // A soft gold bloom from the middle of the photo area: a filled glow, never an outline (the feathered
+    // ring it replaces still read as a big circle across the photo; art review 12/12).
     note(
       front.add(
-        ring(300 * unit, 'var(--fx-noces-gold)'),
-        [frame(at(centre.x, centre.y, 0.15), 0.9), frame(at(centre.x, centre.y, 2.6), 0)],
-        { duration: 1900, easing: 'cubic-bezier(.2,.7,.3,1)' },
+        glow(400 * unit, 'var(--fx-noces-gold)'),
+        [
+          frame(at(centre.x, centre.y, 0.2), 0),
+          frame(at(centre.x, centre.y, 1.1), 0.4, 0.3),
+          frame(at(centre.x, centre.y, 1.7), 0),
+        ],
+        { duration: 1900, easing: 'ease-out' },
       ),
     )
     // A crown of gold glints round the photo area.

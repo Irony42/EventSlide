@@ -1,10 +1,11 @@
 /**
  * Riviera: the photos keep their room, the sea is a thin band at the very foot (three low waves
  * scrolling at three speeds, at most 12 % of the height), 18 glints twinkling on the water (a third
- * of them sunset-coloured), one small far sail crossing the horizon in 110 s, three pink clouds
+ * of them sunset-coloured), one small sailing boat (hull, mast, two sails, a wake) crossing the sea in 110 s, three pink clouds
  * drifting very slowly, a sunset glow breathing behind, and now and then a gull along the horizon.
- * The arrival: a foam band crosses the foot, a spray of white and gold glints fountains from the
- * sea and falls back as drops, a flare opens on the horizon, a ripple widens, a crown of glints.
+ * The arrival: a feathered band of foam crosses the foot, a spray of small white and gold glints leaps from
+ * the sea and falls back, never above the last row of tiles, a warm flare and a puff of foam spread on the
+ * water with foam glints running out of it, and a crown of glints sparkles round the photograph.
  *
  * Mock-up (the approved design, with its « Ce qui bouge » caps):
  * C:/src/eventslide-suivi/maquettes/ambiances-jardin-wahou-2026-12-11
@@ -12,7 +13,7 @@
  */
 import { between, jitterMs, pickOf, type Pool } from '../particles'
 import { at, frame, type Stage } from '../effects'
-import { disc, glow, ring, star4, streak, waveGlint } from '../sprites'
+import { disc, glow, star4, waveGlint } from '../sprites'
 import type { AmbianceFx, BurstContext } from './types'
 
 const SEA_SPARKS = [
@@ -26,6 +27,45 @@ const WARM_SPARKS = [
   'var(--fx-riviera-foam)',
   'var(--fx-riviera-sunset)',
 ] as const
+
+/**
+ * The sail, in mock-up pixels: its waterline rides this far above the foot and its drawing is this tall, so
+ * the whole boat stays in the strip of sea under the mosaic's last row (which ends 7 % above the foot).
+ * Higher, on the horizon, it sailed behind the tiles and showed only through the glass of the join tile, as
+ * a small triangle under the QR (art review 12/12).
+ */
+export const SAIL = { keel: 14, size: 30 } as const
+
+/**
+ * The ceiling of the arrival's sea, in mock-up pixels above the foot: no glint, drop or foam of the spray
+ * reaches above it. The mosaic's last row of tiles ends 7 % (50.4 px) above the foot; a spray that rose
+ * 190 px fountained over the tiles and read as stray stars on the photographs (art review 12/12).
+ */
+export const SEA_CEILING = 50
+
+/**
+ * The stretch of the foot (fractions of the width) the spray, the flare and the ripple keep to: between the
+ * caption at the bottom left of a spotlight and the invitation card at the bottom right (the spotlight's
+ * corner, the mosaic's last tile). Spread over the whole foot, glints crossed the card's QR and the caption's
+ * words (art review 12/12).
+ */
+export const SEA_ZONE = { x0: 0.3, x1: 0.56 } as const
+
+/** How far a glint of the spray drifts sideways, at most, in mock-up pixels. */
+const SPRAY_DRIFT = 60
+
+/**
+ * The spray, in mock-up pixels: it leaves the water `from` above the foot, leaps `rise` and its glints are
+ * `size` wide (1.2 times that at the top of the leap). Its highest edge, 14 + 24 + 7.2, stays under
+ * `SEA_CEILING`.
+ */
+const SPRAY = { from: 14, rise: [8, 24], size: [5, 12] } as const
+
+/**
+ * How long each star of the arrival's crown twinkles; they light one after another, 110 ms apart, so the
+ * crown still sparkles round the photograph once a spotlight's crossfade is over (art review 12/12).
+ */
+export const CROWN_MS = 1100
 
 /** Height of each wave layer in mock-up pixels (1280 x 720): the three together reach 80, 11 % of the wall. */
 const WAVES = [
@@ -71,14 +111,96 @@ const waveStrip = (
   return node
 }
 
-/** A small sailing boat: sail and hull in one cut-out. */
+const svgNs = 'http://www.w3.org/2000/svg'
+
+/** One filled SVG shape of the boat (no stroke: every part is a filled outline, so it scales cleanly). */
+const part = (d: string, fill: string, opacity = 1): SVGPathElement => {
+  const path = document.createElementNS(svgNs, 'path')
+  path.setAttribute('d', d)
+  path.style.fill = fill
+  if (opacity < 1) path.style.opacity = String(opacity)
+  return path
+}
+
+/** The boat's drawing box, in its own units: its waterline is `BOAT_BOX.water` from the top. */
+const BOAT_BOX = { w: 46, h: 34, water: 29 } as const
+
+/**
+ * A small sailing boat heading right: a brick hull with a pale gunwale, a mast, a mainsail and a jib lit by
+ * the sunset on one side, and a short feathered wake trailing behind. Anchored on its waterline, at the
+ * middle of the hull. A lone cut-out triangle read as a « back to top » button (art review 12/12).
+ */
 const boat = (size: number): HTMLElement => {
-  const node = box(size, size)
-  node.style.margin = `${-size}px 0 0 ${-size / 2}px`
-  node.style.clipPath =
-    'polygon(50% 0, 94% 64%, 54% 64%, 54% 70%, 88% 70%, 76% 100%, 24% 100%, 12% 70%, 46% 70%, 46% 64%, 8% 64%)'
-  node.style.background =
-    'linear-gradient(180deg, var(--fx-riviera-sail) 0 64%, var(--fx-riviera-navy) 64%)'
+  const k = size / BOAT_BOX.h
+  const width = BOAT_BOX.w * k
+  const node = box(width, size)
+  node.style.margin = `${(-BOAT_BOX.water * k).toFixed(1)}px 0 0 ${(-width / 2).toFixed(1)}px`
+  node.style.overflow = 'visible'
+  const wake = document.createElement('b')
+  const ws = wake.style
+  ws.position = 'absolute'
+  ws.display = 'block'
+  ws.width = `${(size * 2.2).toFixed(1)}px`
+  ws.height = `${Math.max(3, size * 0.16).toFixed(1)}px`
+  ws.left = `${(-size * 1.75).toFixed(1)}px`
+  ws.top = `${((BOAT_BOX.water - 1.5) * k).toFixed(1)}px`
+  ws.borderRadius = '50%'
+  ws.background = [
+    'radial-gradient(ellipse 50% 50% at 78% 50%,',
+    'color-mix(in oklch, var(--fx-riviera-foam) 75%, transparent),',
+    'color-mix(in oklch, var(--fx-riviera-foam) 25%, transparent) 55%, transparent)',
+  ].join(' ')
+  const svg = document.createElementNS(svgNs, 'svg')
+  svg.setAttribute('viewBox', `0 0 ${BOAT_BOX.w} ${BOAT_BOX.h}`)
+  svg.setAttribute('width', width.toFixed(1))
+  svg.setAttribute('height', size.toFixed(1))
+  svg.style.position = 'absolute'
+  svg.style.left = '0'
+  svg.style.top = '0'
+  // The page's reset caps an svg at the width of its parent: the drawing sets its own size.
+  svg.style.maxWidth = 'none'
+  svg.style.width = `${width.toFixed(1)}px`
+  svg.style.height = `${size.toFixed(1)}px`
+  svg.style.overflow = 'visible'
+  const sail = 'var(--fx-riviera-sail)'
+  const shade = 'color-mix(in oklch, var(--fx-riviera-sail) 72%, var(--fx-riviera-sea))'
+  const lit = 'color-mix(in oklch, var(--fx-riviera-sail) 80%, var(--fx-riviera-peach))'
+  svg.append(
+    // The mainsail, aft of the mast: a curved leech, its foot on the boom, shaded towards the mast.
+    part('M21 2.5 Q14 11 6.5 24 L21 24 Z', lit),
+    part('M21 2.5 Q19 13 17 24 L21 24 Z', shade, 0.55),
+    // The jib, forward: smaller, its belly towards the bow.
+    part('M23 6 Q31 14 36 23.5 L23 23.5 Z', sail),
+    part('M23 6 Q25.5 15 26 23.5 L23 23.5 Z', shade, 0.45),
+    // The mast and the boom.
+    part('M21.3 1.5 h1.3 V25.5 h-1.3 Z', 'var(--fx-riviera-navy)'),
+    part('M6 24 H22 v1 H6 Z', 'var(--fx-riviera-navy)', 0.8),
+    // The hull: a brick sheer line rising to the bow, a pale gunwale, its keel just under the water.
+    part(
+      'M3 26 H43 Q41 31.5 35 32 H11 Q5.5 31.5 3 26 Z',
+      'color-mix(in oklch, var(--fx-riviera-sunset) 70%, var(--fx-riviera-navy))',
+    ),
+    part('M3 26 H43 L42.4 27.4 H3.6 Z', 'var(--fx-riviera-sail)', 0.9),
+  )
+  node.append(wake, svg)
+  return node
+}
+
+/** How far above the foot the arrival's foam runs, in mock-up pixels: below the corner card's lower edge. */
+export const FOAM_LINE = 16
+
+/**
+ * The arrival's foam: a long band feathered at both ends and at its edges. The comet streak it replaced had
+ * a hard bright head and read as a progress bar across the foot (art review 12/12).
+ */
+const foamBand = (length: number, thickness: number): HTMLElement => {
+  const node = box(length, thickness)
+  node.style.margin = `${-thickness / 2}px 0 0 ${-length / 2}px`
+  node.style.borderRadius = '50%'
+  node.style.background = [
+    'radial-gradient(closest-side, color-mix(in oklch, var(--fx-riviera-foam) 85%, transparent),',
+    'color-mix(in oklch, var(--fx-riviera-foam) 35%, transparent) 60%, transparent)',
+  ].join(' ')
   return node
 }
 
@@ -125,13 +247,13 @@ const spray = (
   delayMs = 0,
 ): number => {
   const { rnd, unit, height, width } = stage
-  const seaY = height - 68 * unit
+  const seaY = height - SPRAY.from * unit
   let added = 0
   for (let i = 0; i < count; i += 1) {
     const x = between(rnd, from, to) * width
-    const rise = between(rnd, 70, 190) * unit
-    const dx = between(rnd, -110, 110) * unit
-    const size = between(rnd, 9, 24) * unit
+    const rise = between(rnd, SPRAY.rise[0], SPRAY.rise[1]) * unit
+    const dx = between(rnd, -SPRAY_DRIFT, SPRAY_DRIFT) * unit
+    const size = between(rnd, SPRAY.size[0], SPRAY.size[1]) * unit
     const node = rnd() < 0.4 ? star4(size, pickOf(rnd, colours)) : disc(size, pickOf(rnd, colours))
     if (
       front.add(
@@ -221,20 +343,21 @@ export const rivieraFx = {
       }
     }
 
-    // The sail: small, far, above the sea, under the main frame. Stopped when nothing moves.
-    const sail = boat(34 * unit)
-    const sailY = height - 82 * unit
+    // The sail: small and far, on the strip of sea under the last row of tiles (`SAIL`). Stopped when
+    // nothing moves.
+    const sail = boat(SAIL.size * unit)
+    const sailY = height - SAIL.keel * unit
     if (moving) {
       const crossing = 110000
       boats.add(
         sail,
         [
-          frame(at(-30 * unit, sailY, 1, -2), 0),
+          frame(at(-60 * unit, sailY, 1, -1), 0),
           frame(at(width * 0.05, sailY, 1, 2), 0.9, 0.03),
           frame(at(width * 0.3, sailY - unit, 1, -2), 0.9, 0.3),
           frame(at(width * 0.6, sailY, 1, 2), 0.9, 0.6),
           frame(at(width * 0.95, sailY - unit, 1, -2), 0.9, 0.97),
-          frame(at(width + 30 * unit, sailY, 1, 2), 0),
+          frame(at(width + 60 * unit, sailY, 1, 1), 0),
         ],
         { duration: crossing, delay: -rnd() * crossing, iterations: Infinity, easing: 'linear' },
       )
@@ -288,62 +411,89 @@ export const rivieraFx = {
     }
   },
   fire: (ctx) => {
-    const { front, stage, level, centre } = ctx
+    const { front, stage, level, centre, area } = ctx
     const { unit, width, height, rnd } = stage
     const k = level === 'full' ? 1 : 0.5
-    const seaY = height - 56 * unit
+    const foamY = height - FOAM_LINE * unit
     let drawn = 0
-    // Foam crossing the foot.
+    // Foam crossing the foot, low in the strip of sea: under the invitation card, never across it.
     if (
       front.add(
-        streak(700 * unit, 6 * unit, 'var(--fx-riviera-foam)'),
+        foamBand(700 * unit, 10 * unit),
         [
-          frame(`translate3d(${-300 * unit}px, ${seaY}px, 0) scaleX(.8)`, 0),
-          frame(`translate3d(${width * 0.55}px, ${seaY - 6 * unit}px, 0) scaleX(1.3)`, 0.95, 0.5),
-          frame(`translate3d(${width + 400 * unit}px, ${seaY}px, 0) scaleX(1.6)`, 0),
+          frame(`translate3d(${-400 * unit}px, ${foamY}px, 0) scaleX(.8)`, 0),
+          frame(`translate3d(${width * 0.45}px, ${foamY - 3 * unit}px, 0) scaleX(1.3)`, 0.85, 0.5),
+          frame(`translate3d(${width + 600 * unit}px, ${foamY}px, 0) scaleX(1.6)`, 0),
         ],
         { duration: 1700, easing: 'cubic-bezier(.3,.5,.4,1)' },
       ) !== null
     )
       drawn += 1
-    // A flare opens on the horizon (a halo: full level only), a ripple widens under the photo.
+    // A warm flare spreads on the water, flat and low under `SEA_CEILING`, and a puff of foam opens with foam
+    // glints running out from it on both sides: all in the middle of `SEA_ZONE`, so nothing tints the card
+    // or the caption. Filled and feathered, never an outline: the thin ellipse of a ring read as a stray
+    // line on the sea (art review 12/12).
+    const midX = ((SEA_ZONE.x0 + SEA_ZONE.x1) / 2) * width
+    const flare = (scale: number): string =>
+      `translate3d(${midX.toFixed(1)}px, ${(height - 22 * unit).toFixed(1)}px, 0) scale(${scale.toFixed(2)}, ${(scale * 0.12).toFixed(2)})`
     if (
       level === 'full' &&
       front.add(
         glow(380 * unit, 'var(--fx-riviera-sunset)'),
-        [
-          frame(at(width * 0.8, height - 80 * unit, 0.3), 0),
-          frame(at(width * 0.8, height - 80 * unit, 1.2), 0.9, 0.35),
-          frame(at(width * 0.8, height - 80 * unit, 1.7), 0),
-        ],
+        [frame(flare(0.3), 0), frame(flare(0.95), 0.75, 0.35), frame(flare(1.2), 0)],
         { duration: 2200, easing: 'ease-out' },
       ) !== null
     )
       drawn += 1
+    const puffY = height - 18 * unit
     if (
       front.add(
-        ring(400 * unit, 'var(--fx-riviera-foam)'),
+        foamBand(150 * unit, 8 * unit),
         [
-          frame(`translate3d(${centre.x}px, ${height - 48 * unit}px, 0) scale(.2, .05)`, 0.9),
-          frame(`translate3d(${centre.x}px, ${height - 48 * unit}px, 0) scale(2.2, .32)`, 0),
+          frame(`translate3d(${midX.toFixed(1)}px, ${puffY.toFixed(1)}px, 0) scaleX(.3)`, 0),
+          frame(`translate3d(${midX.toFixed(1)}px, ${puffY.toFixed(1)}px, 0) scaleX(1)`, 0.9, 0.3),
+          frame(`translate3d(${midX.toFixed(1)}px, ${puffY.toFixed(1)}px, 0) scaleX(1.6)`, 0),
         ],
-        { duration: 1800, easing: 'cubic-bezier(.2,.7,.3,1)' },
+        { duration: 1500, easing: 'cubic-bezier(.2,.7,.3,1)' },
       ) !== null
     )
       drawn += 1
-    drawn += spray(ctx, Math.round(38 * k), 0.06, 0.94, SEA_SPARKS)
-    drawn += spray(ctx, Math.round(12 * k), 0.44, 0.7, WARM_SPARKS, 200)
+    for (let i = 0; i < Math.round(6 * k); i += 1) {
+      const side = i % 2 === 0 ? -1 : 1
+      const rank = Math.floor(i / 2)
+      const x0 = midX + side * (12 + rank * 22) * unit
+      const x1 = x0 + side * between(rnd, 60, 90 + rank * 25) * unit
+      const y = height - between(rnd, 10, 24) * unit
+      if (
+        front.add(
+          waveGlint(between(rnd, 36, 62) * unit, pickOf(rnd, SEA_SPARKS)),
+          [
+            frame(at(x0, y, 0.5), 0),
+            frame(at((x0 + x1) / 2, y, 1.1), 0.95, 0.35),
+            frame(at(x1, y, 0.8), 0),
+          ],
+          { duration: between(rnd, 1300, 1700), delay: 120 + rank * 110, easing: 'ease-out' },
+        ) !== null
+      )
+        drawn += 1
+    }
+    drawn += spray(ctx, Math.round(30 * k), SEA_ZONE.x0, SEA_ZONE.x1, SEA_SPARKS)
+    drawn += spray(ctx, Math.round(8 * k), SEA_ZONE.x0 + 0.06, SEA_ZONE.x1 - 0.06, WARM_SPARKS, 200)
+    // The crown rings the photograph that arrived and stays on it: on a mosaic tile it no longer spills onto
+    // its neighbours (the join tile among them).
     const crown = Math.round(12 * k)
+    const rx = Math.min(380 * unit, ((area.x1 - area.x0) / 2) * width * 0.92)
+    const ry = Math.min(380 * unit * 0.62, ((area.y1 - area.y0) / 2) * height * 0.92)
     for (let i = 0; i < crown; i += 1) {
       const a = (i / crown) * Math.PI * 2
-      const x = centre.x + Math.cos(a) * 380 * unit * between(rnd, 0.92, 1.08)
-      const y = centre.y + Math.sin(a) * 380 * unit * 0.62 * between(rnd, 0.92, 1.08)
+      const x = centre.x + Math.cos(a) * rx * between(rnd, 0.92, 1.0)
+      const y = centre.y + Math.sin(a) * ry * between(rnd, 0.92, 1.0)
       const size = between(rnd, 24, 40) * unit
       if (
         front.add(
           star4(size, pickOf(rnd, SEA_SPARKS)),
           [frame(at(x, y, 0), 0), frame(at(x, y, 1.1, 45), 1, 0.45), frame(at(x, y, 0, 90), 0)],
-          { duration: 720, delay: 250 + i * 70 },
+          { duration: CROWN_MS, delay: 250 + i * 110 },
         ) !== null
       )
         drawn += 1

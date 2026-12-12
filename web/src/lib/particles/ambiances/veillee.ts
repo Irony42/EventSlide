@@ -4,11 +4,15 @@
  * animated string is the only one on the wall.
  */
 import { between, pickOf } from '../particles'
-import { at, frame, glint, lightChase, lightString, rise, sparkBurst } from '../effects'
-import { BULB_COLOURS, GOLD_SPARKS, bokeh, bulb, disc, ring, star4 } from '../sprites'
+import { at, frame, glint, lightString, rise, sparkBurst } from '../effects'
+import { BULB_COLOURS, GOLD_SPARKS, bokeh, bulb, disc, glow, star4 } from '../sprites'
 import type { AmbianceFx } from './types'
 
 const LIGHTS = 30
+
+/** Where the star shines, as a fraction of the burst area: its upper right corner, off the subject. */
+export const STAR_AT = { x: 0.86, y: 0.18 } as const
+const STAR_SIZE = 96
 
 export const veilleeFx = {
   ambient: { lights: LIGHTS, bokeh: 10, dust: 16 },
@@ -102,30 +106,45 @@ export const veilleeFx = {
       }
     }
   },
-  fire: ({ front, stage, level, centre, spot }) => {
-    let drawn = level === 'full' ? lightChase(front, stage) : 0
+  fire: ({ front, stage, level, area, centre, spot }) => {
+    // The star shines in the photograph's upper corner, never on its middle: at the centre it sat on the
+    // subject's face for three seconds (art review 12/12).
+    const star = {
+      x: (area.x0 + (area.x1 - area.x0) * STAR_AT.x) * stage.width,
+      y: (area.y0 + (area.y1 - area.y0) * STAR_AT.y) * stage.height,
+    }
+    // No chase along the string of lights: its blooms hang over the top edge of the tiles and read as a
+    // blurred band across them (art review 12/12). The arrival stays on the photograph.
+    let drawn = 0
+    // A soft gold bloom opens behind the star: a filled glow, never an outline. The gold ring it replaces
+    // scaled into a thin circle across the photo (art review 12/12). A glow: `full` only.
     if (
+      level === 'full' &&
       front.add(
-        ring(300 * stage.unit, 'var(--fx-gold)'),
-        [frame(at(centre.x, centre.y, 0.15), 0.9), frame(at(centre.x, centre.y, 2.9), 0)],
-        { duration: 1500, easing: 'cubic-bezier(.2,.7,.3,1)' },
+        glow(300 * stage.unit, 'var(--fx-gold)'),
+        [
+          frame(at(centre.x, centre.y, 0.2), 0),
+          frame(at(centre.x, centre.y, 1.2), 0.5, 0.25),
+          frame(at(centre.x, centre.y, 1.8), 0),
+        ],
+        { duration: 1600, easing: 'ease-out' },
       ) !== null
     )
       drawn += 1
     if (
       front.add(
-        star4(130 * stage.unit, 'var(--fx-gold)'),
+        star4(STAR_SIZE * stage.unit, 'var(--fx-gold)'),
         [
-          frame(at(centre.x, centre.y, 0, -140), 0),
-          frame(at(centre.x, centre.y, 1.35, 12), 1, 0.16),
-          frame(at(centre.x, centre.y, 1, 0), 1, 0.5),
-          frame(at(centre.x, centre.y, 0.5, 40), 0),
+          frame(at(star.x, star.y, 0, -140), 0),
+          frame(at(star.x, star.y, 1.35, 12), 1, 0.16),
+          frame(at(star.x, star.y, 1, 0), 1, 0.5),
+          frame(at(star.x, star.y, 0.5, 40), 0),
         ],
         { duration: 3000, easing: 'ease-in-out' },
       ) !== null
     )
       drawn += 1
-    drawn += sparkBurst(front, stage, centre.x, centre.y, 30, { colours: GOLD_SPARKS })
+    drawn += sparkBurst(front, stage, star.x, star.y, 30, { colours: GOLD_SPARKS })
     for (let i = 0; i < 6; i += 1) {
       const { x, y } = spot()
       drawn += glint(front, stage, x, y, 200 + i * 150)

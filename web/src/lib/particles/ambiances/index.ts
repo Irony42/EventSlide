@@ -20,22 +20,32 @@ import { nocesFx } from './noces'
 import { rivieraFx } from './riviera'
 import { sortilegeFx } from './sortilege'
 import { veilleeFx } from './veillee'
+import { confineBurst } from './confine'
 import type { AmbianceFx } from './types'
 
+/**
+ * The ambiance with its burst kept inside the area it is given (`confine.ts`): the one place the rule
+ * is applied, so no ambiance can forget it.
+ */
+const confined = <T extends AmbianceFx>(fx: T): T => ({
+  ...fx,
+  fire: (ctx) => fx.fire(confineBurst(ctx)),
+})
+
 export const AMBIANCES = {
-  veillee: veilleeFx,
-  flocons: floconsFx,
-  minuit: minuitFx,
-  champagne: champagneFx,
-  eventslide: eventslideFx,
-  guinguette: guinguetteFx,
-  riviera: rivieraFx,
-  champs: champsFx,
-  bivouac: bivouacFx,
-  cabaret: cabaretFx,
-  noces: nocesFx,
-  billetdoux: billetdouxFx,
-  sortilege: sortilegeFx,
+  veillee: confined(veilleeFx),
+  flocons: confined(floconsFx),
+  minuit: confined(minuitFx),
+  champagne: confined(champagneFx),
+  eventslide: confined(eventslideFx),
+  guinguette: confined(guinguetteFx),
+  riviera: confined(rivieraFx),
+  champs: confined(champsFx),
+  bivouac: confined(bivouacFx),
+  cabaret: confined(cabaretFx),
+  noces: confined(nocesFx),
+  billetdoux: confined(billetdouxFx),
+  sortilege: confined(sortilegeFx),
 } as const satisfies Record<FxAmbiance, AmbianceFx>
 
 /** Whether the ambiance's static ornament garland hides while its ambient decor is mounted. */
@@ -44,4 +54,4 @@ export const hidesStaticGarland = (ambiance: FxAmbiance): boolean => {
   return entry.hidesStaticGarland === true
 }
 
-export type { AmbianceFx, AmbientContext, BurstContext } from './types'
+export type { AmbianceFx, AmbientContext, BurstArea, BurstContext } from './types'

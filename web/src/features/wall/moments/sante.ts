@@ -4,7 +4,7 @@
  * Faithful to the « Moments » tab of `ambiances-jardin-wahou-2026-12-11`.
  */
 import { sparkBurst } from '../../../lib/particles/effects'
-import { glow, ring, waveGlint } from '../../../lib/particles/sprites'
+import { glow, waveGlint } from '../../../lib/particles/sprites'
 import {
   between,
   createTimeline,
@@ -30,12 +30,20 @@ const SUNSET = [
 
 export const playSante: MomentScript = (stage, offsetMs) => {
   const timeline = createTimeline(stage, offsetMs)
-  const ground = groundOf(stage, SANTE_CAP)
+  const ground = groundOf(stage, SANTE_CAP, timeline)
   const { pool, width, height, unit, rnd } = ground
   const horizon = height * 0.9
 
   timeline.at(0, () => {
-    const sun = prop(stage.extra, {
+    // The sun sets behind the horizon: it lives in a box that ends there, so the sea cuts it.
+    const sky = prop(stage.extra, {
+      left: '0',
+      top: '0',
+      width: '100%',
+      height: `${horizon.toFixed(1)}px`,
+      overflow: 'hidden',
+    })
+    const sun = prop(sky, {
       left: '0',
       top: '0',
       width: `${190 * unit}px`,
@@ -43,7 +51,7 @@ export const playSante: MomentScript = (stage, offsetMs) => {
       margin: `${-95 * unit}px 0 0 ${-95 * unit}px`,
       borderRadius: '50%',
       background:
-        'radial-gradient(circle, var(--fx-riviera-gull) 0 40%, var(--fx-riviera-peach) 62%, var(--fx-riviera-sunset) 100%)',
+        'radial-gradient(circle, var(--fx-riviera-gull) 0 30%, var(--fx-riviera-peach) 56%, var(--fx-riviera-sunset) 100%)',
       opacity: '0',
     })
     const startY = height * 0.34
@@ -108,17 +116,6 @@ export const playSante: MomentScript = (stage, offsetMs) => {
       speed: [140, 300],
       gravity: 240,
     })
-    if (stage.level === 'full') {
-      pool.add(
-        ring(420 * unit, 'var(--fx-riviera-glint)'),
-        [
-          key(width / 2, height * 0.42, 0.1, 0, 0),
-          key(width / 2, height * 0.42, 1.1, 0, 0.9, 0.3),
-          key(width / 2, height * 0.42, 1.5, 0, 0),
-        ],
-        { duration: 2600, delay: 200, easing: 'ease-out' },
-      )
-    }
   })
   timeline.at(7900, () => subIn(stage.sub, stage.words.sub))
   timeline.at(12_500, () => {

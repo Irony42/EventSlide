@@ -51,11 +51,21 @@ const base = (width: number, height: number): HTMLElement => {
   return node
 }
 
-/** A soft round light: white heart, coloured halo. The default spark. */
+/** The most white mixed into a disc's core, in per cent; and where its colour is full, in per cent of the radius. */
+export const DISC_CORE_WHITE = 12
+export const DISC_SOLID_AT = 28
+
+/**
+ * A soft round light, the default spark: a solid core of its own colour, barely warmed to white at the
+ * very middle, feathering out. The core was once pure white to 22 % of the radius: on a pale ground
+ * (the Noces blush) that white vanished and every spark read as a small hollow gold ring (art review of
+ * 12/12). No stop is lighter than `DISC_CORE_WHITE` per cent white now, and the colour is full by
+ * `DISC_SOLID_AT` per cent of the radius.
+ */
 export const disc = (size: number, colour: string): HTMLElement => {
   const node = base(size, size)
   node.style.borderRadius = '50%'
-  node.style.background = `radial-gradient(circle, var(--fx-white) 0 22%, ${colour} 40%, color-mix(in oklch, ${colour} 40%, transparent) 62%, transparent 72%)`
+  node.style.background = `radial-gradient(circle, color-mix(in oklch, ${colour} ${100 - DISC_CORE_WHITE}%, var(--fx-white)) 0 12%, ${colour} ${DISC_SOLID_AT}%, color-mix(in oklch, ${colour} 55%, transparent) 54%, transparent 70%)`
   return node
 }
 
@@ -67,13 +77,21 @@ export const glow = (size: number, colour: string): HTMLElement => {
   return node
 }
 
-/** Bokeh: a disc with a brighter rim. */
+/**
+ * Bokeh: a disc whose light swells gently towards its edge, then feathers out. The rim was once a
+ * bright band (55 % to 85 % in four hundredths of the radius) that read as a thin circle outline on the
+ * join tile and the pale grounds (art review 12/12): no step of the gradient climbs more than
+ * `BOKEH_RIM_STEP` points now.
+ */
 export const bokeh = (size: number, colour: string): HTMLElement => {
   const node = base(size, size)
   node.style.borderRadius = '50%'
-  node.style.background = `radial-gradient(circle, color-mix(in oklch, ${colour} 55%, transparent) 0 58%, color-mix(in oklch, ${colour} 85%, transparent) 62%, color-mix(in oklch, ${colour} 18%, transparent) 70%, transparent 72%)`
+  node.style.background = `radial-gradient(circle, color-mix(in oklch, ${colour} 50%, transparent) 0 36%, color-mix(in oklch, ${colour} 58%, transparent) 56%, color-mix(in oklch, ${colour} 40%, transparent) 64%, color-mix(in oklch, ${colour} 14%, transparent) 70%, transparent 74%)`
   return node
 }
+
+/** The most a bokeh's light may climb from one stop of its gradient to the next, in mix points. */
+export const BOKEH_RIM_STEP = 10
 
 /** A four-pointed star, for twinkles and glints. */
 export const star4 = (size: number, colour: string): HTMLElement => {
@@ -128,15 +146,6 @@ export const bulb = (size: number, colour: string): HTMLElement => {
   node.style.borderRadius = '50% 50% 50% 50% / 58% 58% 42% 42%'
   node.style.background = colour
   node.style.boxShadow = `0 0 ${px(size * 1.1)} ${px(size * 0.45)} color-mix(in oklch, ${colour} 60%, transparent)`
-  return node
-}
-
-/** A ring that grows and fades. */
-export const ring = (size: number, colour: string): HTMLElement => {
-  const node = base(size, size)
-  node.style.borderRadius = '50%'
-  node.style.border = `3px solid ${colour}`
-  node.style.boxSizing = 'border-box'
   return node
 }
 
