@@ -204,13 +204,16 @@ test.describe('the projected wall @visual', () => {
     })
   }
 
+  // The ambiance's decor (the particles and the ground it paints while mounted) is pinned off (`decor: 'off'`) in
+  // every shot whose wall advances: it is drawn from a script loaded on demand, so whether it is on screen at the
+  // shutter is a race, and none of these shots is about it. A frozen wall (`intervalMs: 0`) mounts none anyway.
   test('the empty state, which is what the room sees first', async ({ app, surfaces }) => {
     // Twenty minutes of an evening are spent looking at this screen. It is the most
     // seen view in the product and the one with no data to hide behind.
     const event = await app.seedEvent({ slug: 'vide', name: 'Camille & Sacha' })
     const { projector } = surfaces
 
-    await projector.goto(wallUrl(app, event.slug, { transitionMs: 0 }))
+    await projector.goto(wallUrl(app, event.slug, { transitionMs: 0, decor: 'off' }))
     await expect(projector.getByTestId('wall-empty')).toBeVisible()
 
     // Snapshotting the copy, not the page — and the reason has changed, so it is restated
@@ -657,9 +660,15 @@ test.describe('the projected wall @visual', () => {
     // ignored entirely. With the wall genuinely advancing, `still` can only have come from
     // the preference, which is the one thing this test is about. It is not an unpinned
     // input: under `prefers-reduced-motion` no interval-timed animation is mounted at all,
-    // and the line below asserts that before the shutter.
+    // and the line below asserts that before the shutter. The ambiance's decor is pinned off (`decor`): an advancing
+    // wall mounts it, still under the preference, and this shot is about the band, not the decor.
     await page.goto(
-      wallUrl(app, event.slug, { layout: 'filmstrip', intervalMs: 600_000, transitionMs: 0 }),
+      wallUrl(app, event.slug, {
+        layout: 'filmstrip',
+        intervalMs: 600_000,
+        transitionMs: 0,
+        decor: 'off',
+      }),
     )
     await expect(page.getByTestId('wall-slide')).toHaveCount(6)
     await expect(page.locator('[data-motion]')).toHaveAttribute('data-motion', 'still')
@@ -692,7 +701,9 @@ test.describe('the projected wall @visual', () => {
     // stopped wall is still on its own, so pinning `0` here would let this baseline pass
     // with the preference ignored. The wall is advancing and the frame is at rest anyway,
     // which is the whole claim.
-    await page.goto(wallUrl(app, event.slug, { intervalMs: 600_000, transitionMs: 0 }))
+    await page.goto(
+      wallUrl(app, event.slug, { intervalMs: 600_000, transitionMs: 0, decor: 'off' }),
+    )
     await expect(page.getByTestId('wall-slide')).toHaveCount(1)
     await expect(page.getByTestId('wall-slide')).toHaveAttribute('data-motion', 'still')
 
@@ -727,7 +738,7 @@ test.describe('the projected wall @visual', () => {
     // draws no frame, so varying it here would be a change the baseline cannot see.
     await applyTheme(host, app, event.slug, { colour: 'Rose', fonts: 'Classique' })
 
-    await projector.goto(wallUrl(app, event.slug, { transitionMs: 0 }))
+    await projector.goto(wallUrl(app, event.slug, { transitionMs: 0, decor: 'off' }))
     await expect(projector.getByTestId('wall-empty')).toBeVisible()
 
     // The same element the unthemed baseline photographs, for the same reason it gives: the
@@ -787,7 +798,7 @@ test.describe('the projected wall @visual', () => {
     await signInAsHost(host, app)
     await applyTheme(host, app, event.slug, { ambiance: 'Guinguette' })
 
-    await projector.goto(wallUrl(app, event.slug, { transitionMs: 0 }))
+    await projector.goto(wallUrl(app, event.slug, { transitionMs: 0, decor: 'off' }))
     await expect(projector.getByTestId('wall-empty')).toBeVisible()
     // An ordinary ambiance since 29/10: it is named on the surface, and what dresses the wall is
     // its own block, not the root's violet.
@@ -826,7 +837,7 @@ test.describe('the projected wall @visual', () => {
     )
     expect(published.ok()).toBe(true)
 
-    await openWallFrozen(projector, wallUrl(app, event.slug))
+    await openWallFrozen(projector, wallUrl(app, event.slug, { decor: 'off' }))
     const card = projector.locator('[data-wall-message]')
     await changeUntil(projector, 'the guestbook card', () => card.isVisible(), 8)
 
@@ -852,7 +863,7 @@ test.describe('the projected wall @visual', () => {
     })
     expect(written.ok()).toBe(true)
 
-    await projector.goto(wallUrl(app, event.slug, { transitionMs: 0 }))
+    await projector.goto(wallUrl(app, event.slug, { transitionMs: 0, decor: 'off' }))
     await expect(projector.getByTestId('wall-empty')).toBeVisible()
     await expect(projector.getByTestId('wall-empty-date')).toBeVisible()
     await expect(projector.getByTestId('wall-welcome')).toBeVisible()
@@ -922,7 +933,7 @@ test.describe('the projected wall @visual', () => {
     await signInAsHost(host, app)
     await applyTheme(host, app, event.slug, { ambiance: 'Noces' })
 
-    await projector.goto(wallUrl(app, event.slug, { transitionMs: 0 }))
+    await projector.goto(wallUrl(app, event.slug, { transitionMs: 0, decor: 'off' }))
     await expect(projector.getByTestId('wall-empty')).toBeVisible()
     await expect(projector.locator('[data-event-ambiance]')).toHaveAttribute(
       'data-event-ambiance',

@@ -392,17 +392,21 @@ export function WallPage() {
   // (`intervalMs` 0), so a still frame stays still (visual baselines, the frame-rate spec).
   const fxAmbiance =
     eventTheme !== null && isFxAmbiance(eventTheme.ambiance) ? eventTheme.ambiance : null
+  // `?e2e_fx=off` (useTimingOverrides' kin): a visual baseline that is about something else than the decor (the
+  // reduced-motion shots, whose wall must advance) pins the decor off, as a frozen wall does, so it compares the
+  // composition it is about. Harmless on a real projector: it only takes the decor away.
+  const [searchParams] = useSearchParams()
+  const decorPinnedOff = searchParams.get('e2e_fx') === 'off'
   const fxState = fxLevel({
     reducedMotion,
     budget,
-    frozen: (intervalOverrideMs ?? wall?.slideIntervalMs ?? 0) <= 0,
+    frozen: decorPinnedOff || (intervalOverrideMs ?? wall?.slideIntervalMs ?? 0) <= 0,
   })
   const ambientMounted = wall !== null && fxAmbiance !== null && fxState !== 'off'
   // The moments. The festive two (31/12, 24/12) are the wall machine's local midnight on the server's clock, never
   // while frozen or paused. Halloween and Saint-Valentin are the same, from a script; the host's five start from the
   // remote's instant and play on a paused wall too (the host asked), never on a frozen one. The setting (Appearance)
   // off: nothing by itself, nothing from the remote; `?moment=essai` still rehearses, it is the host's own test.
-  const [searchParams] = useSearchParams()
   const momentsOn = wall?.momentEnabled !== false
   const rehearse = searchParams.get('moment') === 'essai'
   const wallRuns = wall !== null && fxState !== 'off'

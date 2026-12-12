@@ -89,6 +89,16 @@ describe('WallPage, the wall effects (the festive four and the nine « wahou » 
     expect(animations.started).toHaveLength(0)
   })
 
+  it('draws nothing on a wall opened with ?e2e_fx=off, though it advances', async () => {
+    const api = fakeApi({ wall: wallSequence(wallOf('minuit')) })
+    renderWithProviders(<WallPage />, { api, route: `${ROUTE}?e2e_fx=off`, path: PATH })
+    await screen.findByTestId('wall-slide')
+
+    expect(ambientLayer()).toBeNull()
+    expect(burstLayer()).toBeNull()
+    expect(document.querySelector('[data-fx-ambient]')).toBeNull()
+  })
+
   it('moves nothing under reduced motion: a still decor, no burst layer', async () => {
     prefersReducedMotion()
     const api = fakeApi({ wall: wallSequence(wallOf('flocons')) })
