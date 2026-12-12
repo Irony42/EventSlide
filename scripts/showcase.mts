@@ -14,8 +14,11 @@
  * Run it against a fresh build, because the server it boots is `dist/`:
  *
  *   npm run build && npx tsx scripts/showcase.mts --out <dir>
+ *
+ * `--readme` takes the README's images instead: see `readmeMain` below.
  */
 
+import { existsSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium, type Browser, type Locator, type Page } from 'playwright'
@@ -24,10 +27,14 @@ import { sessionOn } from '../tests/e2e/fixtures/session'
 import { startTestApp } from '../tests/e2e/fixtures/startTestApp'
 import { FakeBotApiServer } from '../src/infrastructure/channels/telegram/testing/fakeBotApiServer'
 
-/** `--out <dir>` picks the folder; the environment is read by `env.ts` and nothing else. */
-const outFlag = process.argv.indexOf('--out')
-const OUT =
-  (outFlag >= 0 ? process.argv[outFlag + 1] : undefined) ?? join(process.cwd(), 'showcase')
+/** The value after `name` on the command line: the environment is read by `env.ts` and nothing else. */
+const flag = (name: string): string | undefined => {
+  const at = process.argv.indexOf(name)
+  return at >= 0 ? process.argv[at + 1] : undefined
+}
+
+/** `--out <dir>` picks the folder. */
+const OUT = flag('--out') ?? join(process.cwd(), 'showcase')
 
 /** A photograph that reads as one at a glance: a two-stop gradient under a soft vignette. */
 const aPicture = async (name: string, from: string, to: string): Promise<string> => {
@@ -519,58 +526,192 @@ const main = async (): Promise<void> => {
 }
 
 /**
- * `--readme`: the handful of JPEGs the README and docs/ use, written to `--out`.
+ * The photographs behind the README's images, as they were taken on 12/12/2026.
  *
- * Photographs are the six ambiance backgrounds (Unsplash licence, credited in
- * `web/public/licenses/PHOTOS.txt`), cropped several ways: no person is in them.
+ * Unsplash photographs (Unsplash licence, https://unsplash.com/license): free to use, but
+ * not in the repository, because four megabytes of JPEG is a lot to carry for nine
+ * screenshots. `--photos <dir>` names a folder holding them as `<name>.jpg`, downloaded from
+ * the pages below. None of them shows a logo or a monogram, which is why they were picked
+ * over others of the same evening.
  */
-const readmeMain = async (): Promise<void> => {
-  // Twelve photographs, three guests, four each. Crops of the six Unsplash ambiance photographs;
-  // `zoom` takes a part of the frame (left and top as a share of what is left over).
-  const CROPS = [
-    { ground: 'guinguette', caption: 'Under the fairy lights', by: 'Mia' },
-    { ground: 'riviera', caption: 'The last sunset', by: 'Jack' },
-    { ground: 'noces', caption: 'The bouquet', by: 'Ava' },
-    { ground: 'bivouac', caption: 'Bonfire after the party', by: 'Mia' },
-    { ground: 'cabaret', caption: 'Backstage, before the show', by: 'Jack', portrait: true },
-    { ground: 'champs', caption: 'The field behind the barn', by: 'Ava' },
-    { ground: 'riviera', caption: 'Golden hour on the terrace', by: 'Mia', portrait: true },
-    { ground: 'guinguette', caption: 'The path to the dance floor', by: 'Jack', portrait: true },
-    { ground: 'noces', caption: 'Roses for the tables', by: 'Ava', zoom: [0.5, 0.2] },
-    { ground: 'champs', caption: 'Tall grass, low sun', by: 'Mia', zoom: [0.8, 0.5] },
-    { ground: 'guinguette', caption: 'The first slow dance', by: 'Jack', zoom: [0.1, 0.1] },
-    { ground: 'bivouac', caption: 'Stars over the camp', by: 'Ava', zoom: [0.5, 0.0] },
-  ] as { ground: string; caption: string; by: string; portrait?: boolean; zoom?: number[] }[]
-  const dir = join(OUT, '.fixtures')
-  await mkdir(dir, { recursive: true })
-  const pictures: { path: string; caption: string; by: string }[] = []
-  for (const [i, c] of CROPS.entries()) {
-    const src = join(process.cwd(), `web/src/design-system/ambiances/${c.ground}-ground-1600.webp`)
+const UNSPLASH: Record<string, { readonly page: string; readonly by: string }> = {
+  'ballons-serpentins': {
+    page: 'https://unsplash.com/photos/SYfH2bqf1yk',
+    by: 'Shamblen Studios',
+  },
+  'champagne-service': {
+    page: 'https://unsplash.com/photos/xzKtOI1Cnxo',
+    by: 'Alexander Naglestad',
+  },
+  'confettis-ciel': {
+    page: 'https://unsplash.com/photos/uW_oj3jOPRg',
+    by: 'Damiano Lingauri',
+  },
+  'danse-silhouette': {
+    page: 'https://unsplash.com/photos/dkTldxHj6_s',
+    by: 'Dima Pechurin',
+  },
+  'feu-artifice': {
+    page: 'https://unsplash.com/photos/L3FwT4qMeT0',
+    by: 'Myriam Zilles',
+  },
+  'gateau-fraises': {
+    page: 'https://unsplash.com/photos/Xb5c2x6wJPc',
+    by: 'Mads Eneqvist',
+  },
+  'guirlande-fanions': {
+    page: 'https://unsplash.com/photos/gG6yehL64fo',
+    by: 'Andrew Knechel',
+  },
+  'salle-reception': {
+    page: 'https://unsplash.com/photos/iZit-SCQAdA',
+    by: 'Wedding Dreamz',
+  },
+  'table-bougies': {
+    page: 'https://unsplash.com/photos/0hAdietsUrE',
+    by: 'Nadia Valko',
+  },
+  'table-centre-fleurs': {
+    page: 'https://unsplash.com/photos/aEnH4hJ_Mrs',
+    by: 'CHUTTERSNAP',
+  },
+  'verres-table': {
+    page: 'https://unsplash.com/photos/O38Id_cyV4M',
+    by: 'Photos by Lanty',
+  },
+}
+
+/**
+ * Without `--photos`, a stand-in for each: a crop of one of the six photographed ambiance
+ * backgrounds (Unsplash licence, credited in `web/public/licenses/PHOTOS.txt`), with no person
+ * in them. The run then works anywhere, but its images are not the README's: those were taken
+ * with the photographs above. `portrait` is where a 3:4 crop sits across the frame; `zoom`
+ * takes 60% of it, left and top as a share of what is left over.
+ */
+const STAND_INS: Record<
+  string,
+  {
+    readonly ground: string
+    readonly portrait?: number
+    readonly zoom?: readonly [number, number]
+  }
+> = {
+  'ballons-serpentins': { ground: 'guinguette' },
+  'champagne-service': { ground: 'riviera' },
+  'confettis-ciel': { ground: 'riviera', portrait: 0.8 },
+  'danse-silhouette': { ground: 'guinguette', zoom: [0.1, 0.1] },
+  'feu-artifice': { ground: 'bivouac' },
+  'gateau-fraises': { ground: 'noces' },
+  'guirlande-fanions': { ground: 'guinguette', portrait: 0.2 },
+  'salle-reception': { ground: 'champs' },
+  'table-bougies': { ground: 'cabaret', portrait: 0.8 },
+  'table-centre-fleurs': { ground: 'noces', zoom: [0.5, 0.2] },
+  'verres-table': { ground: 'bivouac', zoom: [0.5, 0] },
+}
+
+/** On the first guest's phone, picked and never sent: the upload screen as a guest first sees it. */
+const READY = 'ballons-serpentins'
+/** Sent in this order, so the queue and the wall mix their senders. */
+const SENT = [
+  { photo: 'champagne-service', caption: 'Champagne!', by: 'Jack' },
+  { photo: 'gateau-fraises', caption: 'The cake', by: 'Ava' },
+  { photo: 'table-centre-fleurs', caption: 'Table flowers', by: 'Sam' },
+  { photo: 'feu-artifice', caption: 'Sparklers at midnight', by: 'Mia' },
+  { photo: 'salle-reception', caption: 'The garden tables', by: 'Jack' },
+  { photo: 'guirlande-fanions', caption: 'Bunting and bulbs', by: 'Ava' },
+  { photo: 'confettis-ciel', caption: 'Confetti!', by: 'Mia' },
+  { photo: 'danse-silhouette', caption: 'The first dance', by: 'Jack' },
+  { photo: 'table-bougies', caption: 'Candlelit dinner', by: 'Ava' },
+  { photo: 'verres-table', caption: 'All set for dinner', by: 'Sam' },
+]
+/** Published from the top of the queue: the rest stay pending, so the console has some to show. */
+const PUBLISHED = 6
+/** Posted in the Telegram group, last, so it lands in no other image. */
+const POSTED = 'champagne-service'
+
+/** The path of each photograph the run sends, from `--photos` or made from a stand-in. */
+const readmePhotos = async (): Promise<Record<string, string>> => {
+  const dir = flag('--photos')
+  const paths: Record<string, string> = {}
+  if (dir !== undefined) {
+    const missing: string[] = []
+    for (const [name, { page }] of Object.entries(UNSPLASH)) {
+      paths[name] = join(dir, `${name}.jpg`)
+      if (!existsSync(paths[name])) missing.push(`${name}.jpg (${page})`)
+    }
+    if (missing.length > 0) throw new Error(`--photos ${dir} lacks ${missing.join(', ')}`)
+    return paths
+  }
+  console.log('no --photos: ambiance crops stand in, so the images will not be the README’s')
+  const fixtures = join(OUT, '.fixtures')
+  await mkdir(fixtures, { recursive: true })
+  for (const [name, { ground, portrait, zoom }] of Object.entries(STAND_INS)) {
+    const src = join(process.cwd(), `web/src/design-system/ambiances/${ground}-ground-1600.webp`)
     const meta = await sharp(src).metadata()
     const w = meta.width!
     const h = meta.height!
     let box = { left: 0, top: 0, width: w, height: h }
-    if (c.portrait) {
+    if (portrait !== undefined) {
       const cw = Math.min(w, Math.round(h * 0.75))
-      box = { left: Math.round((w - cw) * (i % 2 === 0 ? 0.2 : 0.8)), top: 0, width: cw, height: h }
-    } else if (c.zoom) {
+      box = {
+        left: Math.round((w - cw) * portrait),
+        top: 0,
+        width: cw,
+        height: h,
+      }
+    } else if (zoom !== undefined) {
       const zw = Math.round(w * 0.6)
       const zh = Math.round(h * 0.6)
       box = {
-        left: Math.round((w - zw) * c.zoom[0]!),
-        top: Math.round((h - zh) * c.zoom[1]!),
+        left: Math.round((w - zw) * zoom[0]),
+        top: Math.round((h - zh) * zoom[1]),
         width: zw,
         height: zh,
       }
     }
-    const path = join(dir, `p${i}.jpg`)
-    await sharp(src).extract(box).jpeg({ quality: 88 }).toFile(path)
-    pictures.push({ path, caption: c.caption, by: c.by })
+    paths[name] = join(fixtures, `${name}.jpg`)
+    await sharp(src).extract(box).jpeg({ quality: 88 }).toFile(paths[name])
   }
+  return paths
+}
+
+/**
+ * Waits for the phone decor of the event's ambiance, then for its fade-in.
+ *
+ * `GuestFxLayer` mounts on the join and upload pages only, never on the feed: that is why the
+ * ambiances strip is three upload screens and not three feeds.
+ */
+const phoneDecorSettled = async (page: Page): Promise<void> => {
+  await page
+    .locator('[data-fx-surface="phone"]')
+    .first()
+    .waitFor({ state: 'attached', timeout: 15_000 })
+    .catch(() => console.log('  ! the phone decor never mounted'))
+  await page.waitForTimeout(4000)
+}
+
+/**
+ * `--readme`: the nine JPEGs the README and docs/ use, written to `--out`.
+ *
+ *   npm run build && npx tsx scripts/showcase.mts --readme --out <dir> --photos <dir>
+ *
+ * `--browser <path>` launches that Chromium instead of the one Playwright expects, for a
+ * machine where only an older build is installed (a `chromium_headless_shell`, say).
+ *
+ * One event throughout, in the ambiance each image wears: the upload screen in Guinguette,
+ * Riviera and Love letter side by side, the spotlight in the EventSlide look, the mosaic in
+ * Cabaret, the clothesline in Guinguette. Its Telegram group is linked last.
+ */
+const readmeMain = async (): Promise<void> => {
+  await mkdir(OUT, { recursive: true })
+  const photos = await readmePhotos()
 
   // A fake Bot API in this process, for the Telegram shot: real Telegram is never contacted.
   const TOKEN = '123456789:AAEhBP0av28dHx_2TaQ-9mPzK3l0QbCdEfG'
-  const bot = new FakeBotApiServer({ token: TOKEN, username: 'MyEventSlideBot' })
+  const bot = new FakeBotApiServer({
+    token: TOKEN,
+    username: 'MyEventSlideBot',
+  })
   const botUrl = await bot.start()
   const app = await startTestApp({
     worker: 42,
@@ -594,13 +735,39 @@ const readmeMain = async (): Promise<void> => {
     })
     // The guestbook card would sit half-hidden behind the upload sheet on a phone-sized shot.
     const api = await sessionOn(app.baseUrl)
-    await api.post('/api/auth/login', { email: app.owner.email, password: app.owner.password })
-    const off = await api.patch(`/api/events/${event.slug}/settings`, { allowGuestbook: false })
+    await api.post('/api/auth/login', {
+      email: app.owner.email,
+      password: app.owner.password,
+    })
+    const off = await api.patch(`/api/events/${event.slug}/settings`, {
+      allowGuestbook: false,
+    })
     if (off.status !== 200) console.log('  ! guestbook not switched off', off.status)
 
-    browser = await chromium.launch()
+    // Through the API rather than the Appearance page: the shots are of the guest's phone and the
+    // wall, and the host's picker lives on a page of its own. The theme is required whole, so the
+    // current one is read back and only its ambiance changed.
+    const choose = async (ambiance: string): Promise<void> => {
+      const current = await api.get(`/api/events/${event.slug}`)
+      const settings = current.body['settings'] as
+        { theme?: { accentHue: number; fonts: string; frame: string } } | undefined
+      const theme = settings?.theme
+      if (theme === undefined) throw new Error(`no theme on the event (${current.status})`)
+      const { accentHue, fonts, frame } = theme
+      const set = await api.patch(`/api/events/${event.slug}/settings`, {
+        theme: { accentHue, fonts, frame, ambiance },
+      })
+      if (set.status !== 200) throw new Error(`ambiance ${ambiance} not set (${set.status})`)
+    }
+
+    const executablePath = flag('--browser')
+    browser = await chromium.launch(executablePath === undefined ? {} : { executablePath })
     const ctx = (width: number, height: number, dsf: number) =>
-      browser!.newContext({ viewport: { width, height }, deviceScaleFactor: dsf, locale: 'en-GB' })
+      browser!.newContext({
+        viewport: { width, height },
+        deviceScaleFactor: dsf,
+        locale: 'en-GB',
+      })
 
     const joinAs = async (name: string): Promise<Page> => {
       const page = await (await ctx(390, 844, 2)).newPage()
@@ -625,18 +792,15 @@ const readmeMain = async (): Promise<void> => {
 
     // A guest who has sent nothing yet: the screen as it first looks, one photo ready.
     const lea = await joinAs('Lea')
-    await lea.getByTestId('photo-input').setInputFiles(pictures[0]!.path)
+    await lea.getByTestId('photo-input').setInputFiles(photos[READY]!)
     await lea.waitForTimeout(800)
+    await phoneDecorSettled(lea)
     await jpg(await lea.screenshot(), 'guest-upload', 390)
 
-    const names = ['Mia', 'Jack', 'Ava']
-    const mia = await joinAs('Mia')
-    const guests: Page[] = [mia, await joinAs('Jack'), await joinAs('Ava')]
-    for (const [g, page] of guests.entries()) {
-      for (const p of pictures.filter((x) => x.by === names[g])) {
-        await sendOne(page, p.path, p.caption)
-      }
-    }
+    const guests = new Map<string, Page>()
+    for (const { by } of SENT) if (!guests.has(by)) guests.set(by, await joinAs(by))
+    for (const { photo, caption, by } of SENT)
+      await sendOne(guests.get(by)!, photos[photo]!, caption)
 
     const signIn = async (page: Page): Promise<void> => {
       await page.goto(`${app.baseUrl}/login`)
@@ -650,7 +814,7 @@ const readmeMain = async (): Promise<void> => {
     await signIn(host)
     await host.goto(`${app.baseUrl}/admin/events/${event.slug}/moderation`)
     await host.waitForTimeout(1500)
-    for (let n = 0; n < 7; n += 1) {
+    for (let n = 0; n < PUBLISHED; n += 1) {
       const card = host.getByTestId('moderation-card').first()
       if (!(await card.isVisible().catch(() => false))) break
       await card.getByRole('button', { name: /Publish/i }).click()
@@ -664,6 +828,7 @@ const readmeMain = async (): Promise<void> => {
       .catch(() => undefined)
     // The toolbar is sticky: a shot taken after the clicks above would start mid-page.
     await host.evaluate(() => window.scrollTo(0, 0))
+    await visibleImagesDecoded(host)
     await host.waitForTimeout(1000)
     await jpg(await host.screenshot(), 'moderation', 1440)
 
@@ -675,49 +840,22 @@ const readmeMain = async (): Promise<void> => {
     await mh.waitForTimeout(1000)
     await jpg(await mh.screenshot(), 'moderation-phone', 390)
 
+    // The feed in the EventSlide look, the event's ambiance until now.
+    const mia = guests.get('Mia')!
     await mia.goto(`${app.baseUrl}/e/${event.slug}/photos`)
     await visibleImagesDecoded(mia)
-    await mia.waitForTimeout(800)
+    await mia.waitForTimeout(1500)
     await jpg(await mia.screenshot(), 'guest-feed', 390)
 
-    const projector = await ctx(1920, 1080, 1)
-    const wall = await projector.newPage()
-    const showWall = async (layout: string, name: string): Promise<void> => {
-      await wall.goto(
-        `${app.baseUrl}/e/${event.slug}/display?layout=${layout}&e2e_interval=350&e2e_transition=0`,
-      )
-      await wall.waitForTimeout(9000)
-      if (layout !== 'spotlight') await wall.keyboard.press('q')
-      await wall.waitForTimeout(600)
-      await jpg(await wall.screenshot(), name, 1600)
-    }
-    await showWall('spotlight', 'wall-spotlight')
-    await showWall('mosaic', 'wall-mosaic')
-
-    // The same event, seen from the same guest's phone, in three ambiances side by side.
-    // Through the API rather than the Appearance page: the shot is of the guest's phone, and the
-    // host's picker now lives on a page of its own. The theme is required whole, so the current one is
-    // read back and only its ambiance changed.
-    const choose = async (ambiance: string): Promise<void> => {
-      const current = await api.get(`/api/events/${event.slug}`)
-      const settings = current.body['settings'] as
-        { theme?: { accentHue: number; fonts: string; frame: string } } | undefined
-      const theme = settings?.theme
-      if (theme === undefined) throw new Error(`no theme on the event (${current.status})`)
-      const { accentHue, fonts, frame } = theme
-      const set = await api.patch(`/api/events/${event.slug}/settings`, {
-        theme: { accentHue, fonts, frame, ambiance },
-      })
-      if (set.status !== 200) throw new Error(`ambiance ${ambiance} not set (${set.status})`)
-    }
+    // The same upload screen, on the same phone, in three ambiances side by side.
     const looks: Buffer[] = []
-    for (const ambiance of ['eventslide', 'guinguette', 'noces']) {
+    for (const ambiance of ['guinguette', 'riviera', 'billetdoux']) {
       await choose(ambiance)
-      await mia.goto(`${app.baseUrl}/e/${event.slug}/photos`)
-      await visibleImagesDecoded(mia)
-      await mia.waitForTimeout(1500)
+      await lea.goto(`${app.baseUrl}/e/${event.slug}/upload`)
+      await lea.getByTestId('upload-composer').waitFor({ state: 'visible' })
+      await phoneDecorSettled(lea)
       looks.push(
-        await sharp(await mia.screenshot())
+        await sharp(await lea.screenshot())
           .resize({ width: 390 })
           .png()
           .toBuffer(),
@@ -736,19 +874,46 @@ const readmeMain = async (): Promise<void> => {
       .png()
       .toBuffer()
     await jpg(strip, 'ambiances', 1212)
-    // Back to the Guinguette for the clothesline.
-    await choose('guinguette')
-    await showWall('clothesline', 'wall-clothesline')
 
-    // The Telegram channel: a second event, its group connected and one photograph waiting.
-    const tg = await app.seedEvent({
-      slug: 'garden-party-telegram',
-      name: 'Grace & Noah',
-      wallLanguage: 'en',
+    const projector = await browser.newContext({
+      viewport: { width: 1920, height: 1080 },
+      deviceScaleFactor: 1,
+      locale: 'en-GB',
+      reducedMotion: 'no-preference',
     })
-    await host.goto(`${app.baseUrl}/admin/events/${tg.slug}/settings#messaging`)
+    const wall = await projector.newPage()
+    const showWall = async (ambiance: string, layout: string, name: string): Promise<void> => {
+      await choose(ambiance)
+      await wall.goto(
+        `${app.baseUrl}/e/${event.slug}/display?layout=${layout}&e2e_interval=350&e2e_transition=0`,
+      )
+      // The ambiance's animated decor: the shot is of the wall as a room sees it.
+      await wall
+        .locator('[data-fx-ambient="true"]')
+        .waitFor({ state: 'attached', timeout: 15_000 })
+        .catch(() => console.log(`  ! ${name}: the ambient decor never mounted`))
+      await wall.waitForTimeout(9000)
+      if (layout !== 'spotlight') await wall.keyboard.press('q')
+      await wall.waitForTimeout(600)
+      // A slow machine drops the decor once its frame budget falls a rung: say so, since the
+      // image is then not the README's.
+      if ((await wall.locator('[data-fx-ambient="true"]').count()) === 0) {
+        console.log(`  ! ${name}: the ambient decor was switched off before the shot`)
+      }
+      await jpg(await wall.screenshot(), name, 1600)
+    }
+    await showWall('eventslide', 'spotlight', 'wall-spotlight')
+    await showWall('cabaret', 'mosaic', 'wall-mosaic')
+    await showWall('guinguette', 'clothesline', 'wall-clothesline')
+
+    // The Telegram group, linked to the same event, with one photograph waiting.
+    await choose('eventslide')
+    await host.goto(`${app.baseUrl}/admin/events/${event.slug}/settings#messaging`)
     await host.waitForLoadState('networkidle')
-    const messaging = host.getByRole('button', { name: 'Messaging', exact: true })
+    const messaging = host.getByRole('button', {
+      name: 'Messaging',
+      exact: true,
+    })
     if ((await messaging.getAttribute('aria-expanded')) !== 'true') await messaging.click()
     const switched = host.waitForResponse(
       (r) => r.url().endsWith('/settings') && r.request().method() === 'PATCH',
@@ -757,10 +922,26 @@ const readmeMain = async (): Promise<void> => {
     await switched
     await host.locator('[data-state="saved"]').waitFor({ state: 'visible' })
 
-    bot.hold('big', await sharp(pictures[0]!.path).resize({ width: 1200 }).jpeg().toBuffer())
-    const GROUP = { id: -1001, type: 'supergroup', title: 'Grace & Noah, the party' }
-    const LEA = { id: 42, is_bot: false, first_name: 'Lea', last_name: 'Martin' }
-    bot.push({ message: { message_id: 1, chat: GROUP, from: LEA, text: `/event ${tg.joinCode}` } })
+    bot.hold('big', await sharp(photos[POSTED]!).resize({ width: 1200 }).jpeg().toBuffer())
+    const GROUP = {
+      id: -1001,
+      type: 'supergroup',
+      title: 'Grace & Noah, the party',
+    }
+    const LEA = {
+      id: 42,
+      is_bot: false,
+      first_name: 'Lea',
+      last_name: 'Martin',
+    }
+    bot.push({
+      message: {
+        message_id: 1,
+        chat: GROUP,
+        from: LEA,
+        text: `/event ${event.joinCode}`,
+      },
+    })
     bot.push({
       message: {
         message_id: 2,
@@ -774,7 +955,7 @@ const readmeMain = async (): Promise<void> => {
     }
     if (bot.reactions().length < 1) console.log('  ! the bot never took the Telegram photograph')
     // The panel is a page of its own in the event's menu, no longer a card on the event page.
-    await host.goto(`${app.baseUrl}/admin/events/${tg.slug}/telegram`)
+    await host.goto(`${app.baseUrl}/admin/events/${event.slug}/telegram`)
     await host.waitForLoadState('networkidle')
     const panel = host
       .locator('section')

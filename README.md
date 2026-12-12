@@ -87,8 +87,8 @@ Without Docker, behind a venue with no domain name, or to look around with demo 
 **For your guests**: scan, type a first name if they like, send. No account, no download,
 no email. Photos and short video clips, a caption, a checklist of photo missions if you set
 some, a reaction under someone else's photo, and a feed of the evening's photos. Uploads
-queue on the phone when the Wi-Fi drops. It speaks French, English, Spanish, German and
-Italian.
+queue on the phone when the Wi-Fi drops. It speaks French, English, Spanish, German,
+Italian, Dutch and Brazilian Portuguese.
 
 A guest can also post photos and short videos in a Telegram group the host has connected
 to the event. They follow the event's moderation like any other photo. It needs a bot token from the
@@ -109,7 +109,7 @@ The event's settings page saves as you go, with no Save button. The morning afte
 photo book turns the evening into a PDF in one of three styles, with an optional guest
 book and a printer version.
 
-Each event wears an ambiance, the violet EventSlide look by default, one of six designed
+Each event wears an ambiance, the violet EventSlide look by default, one of twelve designed
 worlds, or one you make yourself, with an accent colour, a typeface and a frame for the
 photos. One link shares the album with everyone, optionally behind a password.
 
@@ -200,5 +200,6 @@ network, ship them its source. What that asks of someone who runs, changes or fo
 for an instance run for other people, and how dependencies are held to the same standard:
 [docs/LICENCE.md](docs/LICENCE.md).
 
-The screenshots above use the Unsplash photographs credited in
-[web/public/licenses/PHOTOS.txt](web/public/licenses/PHOTOS.txt).
+The screenshots above use Unsplash photographs: the ambiance backgrounds credited in
+[web/public/licenses/PHOTOS.txt](web/public/licenses/PHOTOS.txt), and the guests' photographs
+listed with their authors in [scripts/showcase.mts](scripts/showcase.mts).
