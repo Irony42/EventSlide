@@ -4,11 +4,53 @@ import { useFakeAnimate } from '../../../testing/fakeAnimate'
 import { FX_AMBIANCES, seeded } from '../particles'
 import { createAmbientScene, createBurstScene } from '../scenes'
 import { AMBIANCES, hidesStaticGarland } from '.'
-import { drawnBoxes } from './confine'
+import { drawnBoxes, fitInto } from './confine'
 import type { BurstArea } from './types'
 import type { FxArea } from '../effects'
 
 const layer = (): HTMLElement => document.createElement('div')
+
+/**
+ * The transform functions whose geometry the confinement is pinned on (the `drawnBoxes` cases below).
+ * Kept here, apart from `confine.ts`'s own parser: a burst that animates any other function fails the
+ * guard even if that parser learns to read it as nothing, which is how a `scaleX` once went unseen.
+ */
+const PLACED_TRANSFORMS = new Set([
+  'translate',
+  'translate3d',
+  'translateX',
+  'translateY',
+  'scale',
+  'scaleX',
+  'scaleY',
+  'rotate',
+  'rotate3d',
+  'skewX',
+  'skewY',
+])
+
+/** The transform functions of a keyframe list that the guard does not know the geometry of. */
+const unplacedTransforms = (keyframes: readonly Keyframe[]): string[] =>
+  keyframes.flatMap((key) =>
+    [...String(key['transform'] ?? '').matchAll(/([a-zA-Z0-9]+)\(/g)]
+      .map(([, name]) => name ?? '')
+      .filter((name) => !PLACED_TRANSFORMS.has(name)),
+  )
+
+/** A node of the burst layer, laid out the way the ambiances lay theirs (origin at its centre). */
+const band = (width: number, height: number): HTMLElement => {
+  const node = document.createElement('i')
+  Object.assign(node.style, {
+    position: 'absolute',
+    left: '0px',
+    top: '0px',
+    width: `${width}px`,
+    height: `${height}px`,
+    marginLeft: `${-width / 2}px`,
+    marginTop: `${-height / 2}px`,
+  })
+  return node
+}
 
 /** A spotlight's photograph: nearly the whole wall, the case where a growing ring crosses the most of it. */
 const BIG_PHOTO = { x0: 0.05, x1: 0.93, y0: 0.01, y1: 0.99 }
@@ -170,6 +212,11 @@ describe('the ambiance registry', () => {
           createBurstScene(key, layer(), { level, rnd: seeded(seed) }).fire(area)
           animate.mock.calls.forEach(([keyframes], i) => {
             const node = animate.mock.contexts[i] as HTMLElement
+            const unplaced = unplacedTransforms(keyframes as Keyframe[])
+            if (unplaced.length > 0) {
+              escapes.push(`a transform the guard cannot place: ${unplaced.join(', ')}`)
+              return
+            }
             const boxes = drawnBoxes(node, keyframes as Keyframe[])
             if (boxes === null) {
               escapes.push('a node not sized in pixels (a full-layer wash)')
@@ -198,6 +245,62 @@ describe('the ambiance registry', () => {
       expect(escapes.slice(0, 5)).toEqual([])
     },
   )
+
+  it('flags a transform function it has no geometry for, whatever confine.ts makes of it', () => {
+    expect(unplacedTransforms([{ transform: 'translate3d(1px, 2px, 0) scaleX(1.6)' }])).toEqual([])
+    expect(
+      unplacedTransforms([{ transform: 'perspective(400px) matrix(1, 0, 0, 1, 0, 0) scale(2)' }]),
+    ).toEqual(['perspective', 'matrix'])
+  })
+
+  it.each([
+    // Riviera's foam band: stretched to 1.6 times its width, its height untouched.
+    ['translate3d(500px, 300px, 0) scaleX(1.6)', { left: 340, right: 660, top: 295, bottom: 305 }],
+    ['translate3d(500px, 300px, 0) scaleY(3)', { left: 400, right: 600, top: 285, bottom: 315 }],
+    // Champs' sway: a 45° skew moves the top and bottom edges 5 px each way.
+    ['translate3d(500px, 300px, 0) skewX(45deg)', { left: 395, right: 605, top: 295, bottom: 305 }],
+    // Noces' petals tumble in 3D: turned 60° about the vertical, a box shows half its width.
+    [
+      'translate3d(500px, 300px, 0) rotate3d(0, 1, 0, 60deg)',
+      { left: 450, right: 550, top: 295, bottom: 305 },
+    ],
+    ['translate(500px, 300px) rotate(90deg)', { left: 495, right: 505, top: 200, bottom: 400 }],
+    ['translateX(500px) translateY(300px)', { left: 400, right: 600, top: 295, bottom: 305 }],
+  ])('measures a 200 x 10 band drawn with %s where a browser draws it', (transform, box) => {
+    const [drawn] = drawnBoxes(band(200, 10), [{ transform }])!
+    expect(drawn!.left).toBeCloseTo(box.left, 3)
+    expect(drawn!.right).toBeCloseTo(box.right, 3)
+    expect(drawn!.top).toBeCloseTo(box.top, 3)
+    expect(drawn!.bottom).toBeCloseTo(box.bottom, 3)
+  })
+
+  it('fits a band stretched by a scaleX by its stretched width, and keeps it in its place', () => {
+    // 200 px wide, stretched to 320, in a place 300 px wide: it has to be shrunk to fit.
+    const place = { x0: 350, x1: 650, y0: 250, y1: 350 }
+    const node = band(200, 10)
+    const fitted = fitInto(
+      node,
+      [{ transform: 'translate3d(500px, 300px, 0) scaleX(1.6)' }],
+      [place],
+    )
+    expect(fitted).not.toBeNull()
+    for (const box of drawnBoxes(node, fitted!)!) {
+      expect(box.left).toBeGreaterThanOrEqual(place.x0 - 0.5)
+      expect(box.right).toBeLessThanOrEqual(place.x1 + 0.5)
+    }
+  })
+
+  it('does not draw a node whose transform it cannot place, rather than guess its size', () => {
+    const place = { x0: 0, x1: 1280, y0: 0, y1: 720 }
+    for (const transform of [
+      'translate3d(500px, 300px, 0) perspective(200px)',
+      'matrix(1, 0, 0, 1, 500, 300)',
+      'translate(50%, 50%)',
+    ]) {
+      expect(fitInto(band(20, 20), [{ transform }], [place])).toBeNull()
+      expect(drawnBoxes(band(20, 20), [{ transform }])).toBeNull()
+    }
+  })
 
   it('sees a ring, a hollow halo and a stroked circle as outlines, and a glow as none', () => {
     const ring = document.createElement('i')

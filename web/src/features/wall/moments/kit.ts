@@ -194,6 +194,12 @@ export const createTimeline = (stage: MomentStage, offsetMs: number): Timeline =
   }
 }
 
+/**
+ * A script's run. Stopping it leaves the stage as it found it, empty: the props, the words and the particles
+ * go with their animations. A run is stopped mid-moment when the budget changes rung or the tab is hidden,
+ * and the next one starts again at the right second on the same layers: props left behind would sit there
+ * frozen, under a second set.
+ */
 export const runOf = (
   timeline: Timeline,
   ground: Ground | null,
@@ -205,6 +211,7 @@ export const runOf = (
     timeline.stop()
     ground?.pool.clear()
     stage.root.getAnimations?.({ subtree: true }).forEach((animation) => animation.cancel())
+    for (const layer of [stage.extra, stage.big, stage.sub]) layer.replaceChildren()
   },
 })
 

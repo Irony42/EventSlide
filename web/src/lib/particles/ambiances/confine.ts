@@ -21,12 +21,17 @@ export interface Reach {
   readonly bottom: number
 }
 
+/**
+ * A keyframe's transform as the affine map it composes to, the way a browser without perspective draws
+ * it: `m` turns, skews and scales (a 3 x 3 matrix, by rows) around the node's origin, and `x, y, z` is
+ * where it moves that origin (its anchor). The node is flat, so only the first two columns of `m` ever
+ * reach the screen, and only its first two rows.
+ */
 interface Pose {
+  readonly m: readonly number[]
   readonly x: number
   readonly y: number
-  readonly sx: number
-  readonly sy: number
-  readonly deg: number
+  readonly z: number
 }
 
 interface Shape {
@@ -41,9 +46,13 @@ interface Shape {
 }
 
 const NUMBER = String.raw`-?\d*\.?\d+(?:e-?\d+)?`
-const TRANSLATE = new RegExp(String.raw`translate(?:3d)?\(\s*(${NUMBER})px\s*,\s*(${NUMBER})px`)
+/** The translate a transform starts with, its two lengths in pixels (or a bare `0`). */
+const LEADING_TRANSLATE = new RegExp(
+  String.raw`^\s*translate(?:3d)?\(\s*(${NUMBER})(?:px)?\s*,\s*(${NUMBER})(?:px)?`,
+)
 const SCALE = new RegExp(String.raw`scale\(\s*(${NUMBER})(?:\s*,\s*(${NUMBER}))?\s*\)`)
-const ROTATE = new RegExp(String.raw`rotate\(\s*(${NUMBER})deg\s*\)`)
+const FUNCTION = /([a-zA-Z0-9]+)\(([^()]*)\)/y
+const IDENTITY: Pose = { m: [1, 0, 0, 0, 1, 0, 0, 0, 1], x: 0, y: 0, z: 0 }
 
 const pixels = (value: string): number | null => {
   if (value === '' || value === '0') return 0
@@ -78,36 +87,228 @@ export const shapeOf = (node: HTMLElement): Shape | null => {
   return { x0: left, y0: top, w, h, ox: left + fx * w, oy: top + fy * h }
 }
 
-const poseOf = (transform: string): Pose => {
-  const t = TRANSLATE.exec(transform)
-  const s = SCALE.exec(transform)
-  const r = ROTATE.exec(transform)
-  const sx = s === null ? 1 : Number(s[1])
-  return {
-    x: t === null ? 0 : Number(t[1]),
-    y: t === null ? 0 : Number(t[2]),
-    sx,
-    sy: s === null ? 1 : Number(s[2] ?? s[1]),
-    deg: r === null ? 0 : Number(r[1]),
+/** `p` then `q`, as CSS composes a transform list: `p q` is the product p·q. */
+const compose = (p: Pose, q: Pose): Pose => {
+  const at = (pose: Pose, row: number, column: number): number => pose.m[row * 3 + column] ?? 0
+  const m = [0, 1, 2].flatMap((row) =>
+    [0, 1, 2].map((column) =>
+      [0, 1, 2].reduce((sum, k) => sum + at(p, row, k) * at(q, k, column), 0),
+    ),
+  )
+  const t = [q.x, q.y, q.z]
+  const moved = [0, 1, 2].map((row) =>
+    [0, 1, 2].reduce((sum, k) => sum + at(p, row, k) * (t[k] ?? 0), 0),
+  )
+  return { m, x: (moved[0] ?? 0) + p.x, y: (moved[1] ?? 0) + p.y, z: (moved[2] ?? 0) + p.z }
+}
+
+const exact = (text: string, unit: RegExp): number | null => {
+  const match = new RegExp(String.raw`^(${NUMBER})(${unit.source})$`).exec(text.trim())
+  return match === null ? null : Number(match[1])
+}
+
+/** A length in pixels: `12px`, or a bare `0`; null for any other unit (a percentage, an em). */
+const lengthOf = (text: string): number | null => (text.trim() === '0' ? 0 : exact(text, /px/))
+
+/** An angle in radians: `deg`, `rad`, `turn`, or a bare `0`. */
+const angleOf = (text: string): number | null => {
+  if (text.trim() === '0') return 0
+  const deg = exact(text, /deg/)
+  if (deg !== null) return (deg * Math.PI) / 180
+  const turn = exact(text, /turn/)
+  if (turn !== null) return turn * 2 * Math.PI
+  return exact(text, /rad/)
+}
+
+/** A bare number (a scale factor, an axis). */
+const factorOf = (text: string): number | null => exact(text, /(?:)/)
+
+const linear = (m: readonly number[]): Pose => ({ m, x: 0, y: 0, z: 0 })
+
+/** A turn by `angle` around the axis `(ax, ay, az)` (Rodrigues; the CSS `rotate3d` matrix). */
+const turnAround = (ax: number, ay: number, az: number, angle: number): Pose | null => {
+  const length = Math.hypot(ax, ay, az)
+  if (length === 0) return null
+  const [x, y, z] = [ax / length, ay / length, az / length]
+  const c = Math.cos(angle)
+  const s = Math.sin(angle)
+  const v = 1 - c
+  return linear([
+    c + x * x * v,
+    x * y * v - z * s,
+    x * z * v + y * s,
+    y * x * v + z * s,
+    c + y * y * v,
+    y * z * v - x * s,
+    z * x * v - y * s,
+    z * y * v + x * s,
+    c + z * z * v,
+  ])
+}
+
+/** The map of one transform function, or null for a function or an argument it cannot place. */
+const stepOf = (name: string, args: readonly string[]): Pose | null => {
+  const read = (
+    low: number,
+    high: number,
+    as: (text: string) => number | null,
+  ): number[] | null => {
+    if (args.length < low || args.length > high) return null
+    const values = args.map(as)
+    return values.every((value) => value !== null) ? (values as number[]) : null
   }
+  const move = (x: number, y: number, z: number): Pose => ({ ...IDENTITY, x, y, z })
+  const stretch = (sx: number, sy: number, sz: number): Pose =>
+    linear([sx, 0, 0, 0, sy, 0, 0, 0, sz])
+  const shear = (tx: number, ty: number): Pose => linear([1, tx, 0, ty, 1, 0, 0, 0, 1])
+  switch (name) {
+    case 'translate': {
+      const v = read(1, 2, lengthOf)
+      return v === null ? null : move(v[0] ?? 0, v[1] ?? 0, 0)
+    }
+    case 'translate3d': {
+      const v = read(3, 3, lengthOf)
+      return v === null ? null : move(v[0] ?? 0, v[1] ?? 0, v[2] ?? 0)
+    }
+    case 'translateX':
+    case 'translateY':
+    case 'translateZ': {
+      const v = read(1, 1, lengthOf)
+      if (v === null) return null
+      const d = v[0] ?? 0
+      return name === 'translateX'
+        ? move(d, 0, 0)
+        : name === 'translateY'
+          ? move(0, d, 0)
+          : move(0, 0, d)
+    }
+    case 'scale': {
+      const v = read(1, 2, factorOf)
+      return v === null ? null : stretch(v[0] ?? 1, v[1] ?? v[0] ?? 1, 1)
+    }
+    case 'scale3d': {
+      const v = read(3, 3, factorOf)
+      return v === null ? null : stretch(v[0] ?? 1, v[1] ?? 1, v[2] ?? 1)
+    }
+    case 'scaleX':
+    case 'scaleY':
+    case 'scaleZ': {
+      const v = read(1, 1, factorOf)
+      if (v === null) return null
+      const f = v[0] ?? 1
+      return name === 'scaleX'
+        ? stretch(f, 1, 1)
+        : name === 'scaleY'
+          ? stretch(1, f, 1)
+          : stretch(1, 1, f)
+    }
+    case 'rotate':
+    case 'rotateZ':
+    case 'rotateX':
+    case 'rotateY': {
+      const v = read(1, 1, angleOf)
+      if (v === null) return null
+      const a = v[0] ?? 0
+      return name === 'rotateX'
+        ? turnAround(1, 0, 0, a)
+        : name === 'rotateY'
+          ? turnAround(0, 1, 0, a)
+          : turnAround(0, 0, 1, a)
+    }
+    case 'rotate3d': {
+      if (args.length !== 4) return null
+      const axis = args.slice(0, 3).map(factorOf)
+      const angle = angleOf(args[3] ?? '')
+      if (angle === null || axis.some((value) => value === null)) return null
+      const [ax = 0, ay = 0, az = 0] = axis as number[]
+      return turnAround(ax, ay, az, angle)
+    }
+    case 'skew': {
+      const v = read(1, 2, angleOf)
+      return v === null ? null : shear(Math.tan(v[0] ?? 0), Math.tan(v[1] ?? 0))
+    }
+    case 'skewX':
+    case 'skewY': {
+      const v = read(1, 1, angleOf)
+      if (v === null) return null
+      const t = Math.tan(v[0] ?? 0)
+      return name === 'skewX' ? shear(t, 0) : shear(0, t)
+    }
+    default:
+      return null
+  }
+}
+
+/**
+ * The map a keyframe's transform composes to, or null when it holds a function (or a unit) this cannot
+ * place (`perspective`, `matrix`, a percentage): a node it would size wrong is not drawn rather than let
+ * out of its area. It once read only `translate`, `scale` and `rotate` and took the rest for nothing, so
+ * Riviera's foam band, stretched by a `scaleX`, was fitted at its unstretched width and ran over the
+ * caption.
+ */
+const poseOf = (transform: string): Pose | null => {
+  const text = transform.trim()
+  if (text === '' || text === 'none') return IDENTITY
+  let pose = IDENTITY
+  let at = 0
+  while (at < text.length) {
+    while (at < text.length && /\s/.test(text.charAt(at))) at += 1
+    if (at >= text.length) break
+    FUNCTION.lastIndex = at
+    const match = FUNCTION.exec(text)
+    if (match === null) return null
+    const step = stepOf(match[1] ?? '', (match[2] ?? '').split(','))
+    if (step === null) return null
+    pose = compose(pose, step)
+    at = FUNCTION.lastIndex
+  }
+  return pose
+}
+
+/**
+ * The functions that may follow a uniform `scale(k)` without the order mattering: linear maps of the
+ * plane, which commute with it. After one of them, shrinking the first `scale()` is the same as shrinking
+ * the whole node; after a translate or a 3D turn it is not, and the shrink goes at the end instead.
+ */
+const COMMUTES_WITH_SCALE = new Set([
+  'scale',
+  'scaleX',
+  'scaleY',
+  'rotate',
+  'rotateZ',
+  'skew',
+  'skewX',
+  'skewY',
+])
+
+/** `transform` with its drawn size multiplied by `k` around its anchor. */
+const shrunk = (transform: string, k: number): string => {
+  const match = SCALE.exec(transform)
+  const after =
+    match === null
+      ? []
+      : [...transform.slice(match.index + match[0].length).matchAll(/([a-zA-Z0-9]+)\(/g)]
+  if (match === null || !after.every(([, name]) => COMMUTES_WITH_SCALE.has(name ?? '')))
+    return `${transform} scale(${k.toFixed(3)})`.trim()
+  return transform.replace(
+    SCALE,
+    (_whole, a: string, c: string | undefined) =>
+      `scale(${(Number(a) * k).toFixed(3)}${c === undefined ? '' : `, ${(Number(c) * k).toFixed(3)}`})`,
+  )
 }
 
 /** Where the drawn box of `shape` reaches from the anchor of `pose`, its scale multiplied by `k`. */
 const reachOf = (shape: Shape, pose: Pose, k: number): Reach => {
-  const rad = (pose.deg * Math.PI) / 180
-  const cos = Math.cos(rad)
-  const sin = Math.sin(rad)
-  const sx = Math.abs(pose.sx * k)
-  const sy = Math.abs(pose.sy * k)
   const xs: number[] = []
   const ys: number[] = []
   for (const cx of [shape.x0, shape.x0 + shape.w]) {
     for (const cy of [shape.y0, shape.y0 + shape.h]) {
-      // `translate scale rotate` applies the rotation first, then the scale, around the origin.
+      // The matrix turns, skews and scales the box around its origin; `k` scales the result.
       const vx = cx - shape.ox
       const vy = cy - shape.oy
-      xs.push(shape.ox + sx * (vx * cos - vy * sin))
-      ys.push(shape.oy + sy * (vx * sin + vy * cos))
+      const [a = 1, c = 0, , b = 0, d = 1] = pose.m
+      xs.push(shape.ox + k * (a * vx + c * vy))
+      ys.push(shape.oy + k * (b * vx + d * vy))
     }
   }
   return {
@@ -122,8 +323,9 @@ const reachOf = (shape: Shape, pose: Pose, k: number): Reach => {
 export const drawnBoxes = (node: HTMLElement, keyframes: readonly Keyframe[]): Reach[] | null => {
   const shape = shapeOf(node)
   if (shape === null) return null
-  return keyframes.map((key) => {
-    const pose = poseOf(String(key['transform'] ?? ''))
+  const poses = keyframes.map((key) => poseOf(String(key['transform'] ?? '')))
+  if (poses.some((pose) => pose === null)) return null
+  return (poses as Pose[]).map((pose) => {
     const reach = reachOf(shape, pose, 1)
     return {
       left: pose.x + reach.left,
@@ -174,9 +376,12 @@ export const fitKeyframes = (
   const shape = shapeOf(node)
   if (shape === null || b.x1 <= b.x0 || b.y1 <= b.y0) return null
   const moving = keyframes.filter((key) => typeof key['transform'] === 'string')
-  const poses = (moving.length > 0 ? moving : [{ transform: '' }]).map((key) =>
+  const read = (moving.length > 0 ? moving : [{ transform: '' }]).map((key) =>
     poseOf(String(key['transform'] ?? '')),
   )
+  // A transform it cannot place: not drawn, rather than drawn at a size it does not know.
+  if (read.some((pose) => pose === null)) return null
+  const poses = read as Pose[]
   const xs = poses.map((p) => p.x)
   const ys = poses.map((p) => p.y)
   for (let k = 1; k > 0.05; k *= 0.85) {
@@ -209,26 +414,20 @@ export const fitKeyframes = (
     return keyframes.map((key) => {
       if (typeof key['transform'] !== 'string' && moving.length > 0) return { ...key }
       const transform = String(key['transform'] ?? '')
-      const pose = poseOf(transform)
-      const nx = (sx + (pose.x - x0) * f).toFixed(1)
-      const ny = (sy + (pose.y - y0) * f).toFixed(1)
-      let next = TRANSLATE.test(transform)
-        ? transform.replace(TRANSLATE, (whole) =>
-            whole.replace(
-              new RegExp(String.raw`\(\s*${NUMBER}px\s*,\s*${NUMBER}px`),
-              `(${nx}px, ${ny}px`,
-            ),
-          )
-        : `translate3d(${nx}px, ${ny}px, 0) ${transform}`.trim()
-      if (k < 1) {
-        next = SCALE.test(next)
-          ? next.replace(
-              SCALE,
-              (_whole, a: string, c: string | undefined) =>
-                `scale(${(Number(a) * k).toFixed(3)}${c === undefined ? '' : `, ${(Number(c) * k).toFixed(3)}`})`,
+      const pose = poseOf(transform) ?? IDENTITY
+      // How far the anchor moves; a leading translate takes it, anything else is moved by one put first.
+      const dx = sx + (pose.x - x0) * f - pose.x
+      const dy = sy + (pose.y - y0) * f - pose.y
+      const lead = LEADING_TRANSLATE.exec(transform)
+      let next =
+        lead === null
+          ? `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) ${transform}`.trim()
+          : transform.replace(
+              LEADING_TRANSLATE,
+              (whole) =>
+                `${whole.slice(0, whole.indexOf('('))}(${(Number(lead[1]) + dx).toFixed(1)}px, ${(Number(lead[2]) + dy).toFixed(1)}px`,
             )
-          : `${next} scale(${k.toFixed(3)})`
-      }
+      if (k < 1) next = shrunk(next, k)
       return { ...key, transform: next }
     })
   }
@@ -270,6 +469,7 @@ export const fitInto = (
   const anchors = keyframes
     .filter((key) => typeof key['transform'] === 'string')
     .map((key) => poseOf(String(key['transform'])))
+    .filter((pose): pose is Pose => pose !== null)
   const home = places[homeOf(anchors, places)]
   const order = home === undefined ? places : [home, ...places.filter((p) => p !== home)]
   for (const place of order) {

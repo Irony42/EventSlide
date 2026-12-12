@@ -25,7 +25,7 @@ import { FxLayer } from '../../design-system/components/FxLayer'
 import { fxLevel, isFxAmbiance } from '../../lib/particles/particles'
 import { PHOTO_AREA, type FxArea } from '../../lib/particles/effects'
 import { readBurstArea } from './burstArea'
-import { hidesStaticGarland } from '../../lib/particles/ambiances'
+import { hidesStaticGarland } from '../../lib/particles/loadAmbiance'
 import fx from './components/WallFx.module.css'
 import frames from './components/fx/AmbianceFrames.module.css'
 import { ReactionBurst } from './components/ReactionBurst'
@@ -141,7 +141,7 @@ interface WallNoticeProps {
  */
 function WallNotice({ tone, text }: WallNoticeProps) {
   return (
-    <p className={cx(styles['notice'], styles[tone])}>
+    <p className={cx(styles['notice'], styles[tone])} data-wall-keep-clear="">
       <StatusIcon tone={tone} className={styles['noticeIcon']} />
       {text}
     </p>
@@ -525,7 +525,12 @@ export function WallPage() {
         still carries its text, visually hidden, for the laptop a host sets up from.
       */}
       {outage === 'dot' ? (
-        <span className={styles['outageDot']} role="status" data-testid="wall-outage-dot">
+        <span
+          className={styles['outageDot']}
+          role="status"
+          data-testid="wall-outage-dot"
+          data-wall-keep-clear=""
+        >
           <VisuallyHidden>{text.wall.offline}</VisuallyHidden>
         </span>
       ) : null}
@@ -701,6 +706,7 @@ export function WallPage() {
           className={styles['preparationBanner']}
           role="status"
           data-testid="wall-preparation-banner"
+          data-wall-keep-clear=""
         >
           {text.preparation.wallBanner}
         </p>
@@ -798,7 +804,11 @@ export function WallPage() {
         <WallMissions missions={missions} />
       ) : null}
       {missionColumn ? (
-        <div className={styles['missionColumn']} data-testid="wall-mission-column">
+        <div
+          className={styles['missionColumn']}
+          data-testid="wall-mission-column"
+          data-wall-keep-clear=""
+        >
           {startCard && placement === 'top-start' && invitation !== null ? (
             <WallOverlay join={invitation} placement={placement} stacked onDismiss={hideQr} />
           ) : null}

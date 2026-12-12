@@ -1,6 +1,22 @@
+import { createRef } from 'react'
 import { describe, expect, it } from 'vitest'
 import { PHOTO_AREA, type FxArea } from '../../lib/particles/effects'
+import { aWallMission, renderWithProviders } from '../../testing/renderWithProviders'
 import { burstAreaOf, readBurstArea, type Rect } from './burstArea'
+import { WallMissionFold } from './components/WallMissionFold'
+import { WallMissions } from './components/WallMissions'
+
+/** Lays `node` out at `r`, as the wall's stylesheet would (jsdom lays out nothing). */
+const box = (node: Element, r: Rect): void => {
+  node.getBoundingClientRect = () =>
+    ({
+      ...r,
+      x: r.left,
+      y: r.top,
+      width: r.right - r.left,
+      height: r.bottom - r.top,
+    }) as DOMRect
+}
 
 const LAYER: Rect = { left: 0, top: 0, right: 1920, bottom: 1080 }
 const px = (a: FxArea): Rect => ({
@@ -87,16 +103,6 @@ describe('the arrival burst area', () => {
 
   it('reads the arriving tile, the captions and the join card from the wall on screen', () => {
     const root = document.createElement('div')
-    const box = (node: Element, r: Rect): void => {
-      node.getBoundingClientRect = () =>
-        ({
-          ...r,
-          x: r.left,
-          y: r.top,
-          width: r.right - r.left,
-          height: r.bottom - r.top,
-        }) as DOMRect
-    }
     TILES.forEach((r, i) => {
       const figure = document.createElement('figure')
       figure.dataset['photoId'] = `p${i}`
@@ -108,6 +114,8 @@ describe('the arrival burst area', () => {
     })
     const invite = document.createElement('section')
     invite.dataset['testid'] = 'wall-invite'
+    // As `JoinInvite` marks itself (`WallPage.keepClear.guard.test.ts`).
+    invite.dataset['wallKeepClear'] = ''
     box(invite, JOIN_TILE)
     root.append(invite)
     const area = readBurstArea(root, LAYER, 'p1')!
@@ -115,5 +123,90 @@ describe('the arrival burst area', () => {
     expect(main.left).toBeGreaterThanOrEqual(TILES[1]!.left)
     expect(main.bottom).toBeLessThanOrEqual(captionOf(TILES[1]!).top)
     ;[area, ...(area.also ?? [])].map(px).forEach((p) => expect(overlaps(p, JOIN_TILE)).toBe(false))
+  })
+
+  /** The mosaic's tiles on screen, each with its caption bar. */
+  const mosaicOn = (root: Element): void => {
+    TILES.forEach((r, i) => {
+      const figure = document.createElement('figure')
+      figure.dataset['photoId'] = `p${i}`
+      box(figure, r)
+      const caption = document.createElement('figcaption')
+      box(caption, captionOf(r))
+      figure.append(caption)
+      root.append(figure)
+    })
+  }
+
+  it.each([
+    ['panel', () => <WallMissions missions={[aWallMission({ id: 'm-1' })]} />],
+    [
+      'fold',
+      () => (
+        <WallMissionFold
+          missions={[aWallMission({ id: 'm-1' })]}
+          place="wings"
+          probeRef={createRef()}
+        />
+      ),
+    ],
+  ] as const)('keeps off the missions (%s) the wall draws over a tile', (_shape, missions) => {
+    // Art review 12/12: the burst painted over the missions, which nothing marked to keep clear of.
+    const { container } = renderWithProviders(missions())
+    const panel: Rect = { left: 700, right: 1100, top: 120, bottom: 420 }
+    const marked = container.querySelector('[data-wall-keep-clear]')
+    expect(marked).not.toBeNull()
+    box(marked!, panel)
+    mosaicOn(container)
+    const area = readBurstArea(container, LAYER, 'p1')!
+    ;[area, ...(area.also ?? [])].map(px).forEach((p) => expect(overlaps(p, panel)).toBe(false))
+  })
+
+  it('while the filmstrip drifts, keeps to the ground above and under the strip, where no tile passes', () => {
+    // Measured once, at fire time: on a drifting strip the arriving frame's rectangle is true for one
+    // frame only, and the next tile, its caption, slides under the burst a second later.
+    const root = document.createElement('div')
+    const strip: Rect = { left: -400, right: 2800, top: 300, bottom: 780 }
+    const track = document.createElement('div')
+    track.dataset['motion'] = 'drift'
+    box(track, strip)
+    root.append(track)
+    ;[0, 1, 2, 3].forEach((i) => {
+      const frame: Rect = {
+        left: -400 + i * 800,
+        right: -400 + i * 800 + 780,
+        top: 300,
+        bottom: 780,
+      }
+      const figure = document.createElement('figure')
+      figure.dataset['photoId'] = `f${i}`
+      box(figure, frame)
+      track.append(figure)
+    })
+    const area = readBurstArea(root, LAYER, 'f1')!
+    expect(area).toBeDefined()
+    const band: Rect = {
+      left: LAYER.left,
+      right: LAYER.right,
+      top: strip.top,
+      bottom: strip.bottom,
+    }
+    ;[area, ...(area.also ?? [])].map(px).forEach((p) => expect(overlaps(p, band)).toBe(false))
+  })
+
+  it('a still filmstrip lands on its arriving frame as any layout does', () => {
+    const root = document.createElement('div')
+    const track = document.createElement('div')
+    track.dataset['motion'] = 'still'
+    box(track, { left: 0, right: 1920, top: 300, bottom: 780 })
+    root.append(track)
+    const frame: Rect = { left: 600, right: 1380, top: 300, bottom: 780 }
+    const figure = document.createElement('figure')
+    figure.dataset['photoId'] = 'f1'
+    box(figure, frame)
+    track.append(figure)
+    const main = px(readBurstArea(root, LAYER, 'f1')!)
+    expect(main.left).toBeGreaterThanOrEqual(frame.left)
+    expect(main.right).toBeLessThanOrEqual(frame.right)
   })
 })

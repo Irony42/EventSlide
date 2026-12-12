@@ -18,10 +18,8 @@ import {
   sheenSweep,
   sparkBurst,
   stageOf,
-  GOLD_SPARKS,
-  NEW_YEAR_SPARKS,
-  CONFETTI_COLOURS,
-} from '../../lib/particles/scenes'
+} from '../../lib/particles/effects'
+import { CONFETTI_COLOURS, GOLD_SPARKS, NEW_YEAR_SPARKS } from '../../lib/particles/sprites'
 
 /**
  * Live nodes the finale may hold at once, on the wall at level `full` (`half` takes half). Lower than

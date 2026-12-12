@@ -63,6 +63,7 @@ export function WallAnnouncementPill({ announcement, now }: WallAnnouncementPill
     <section
       className={cx(styles['pill'], !reducedMotion && styles['enters'])}
       data-wall-announcement-pill={announcement.id}
+      data-wall-keep-clear=""
     >
       <div role="status">
         <VisuallyHidden>{text.wall.announcementSay(announcement.text)}</VisuallyHidden>

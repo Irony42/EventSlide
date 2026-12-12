@@ -67,6 +67,7 @@ export function JoinInvite({
         className,
       )}
       data-testid="wall-invite"
+      data-wall-keep-clear=""
       data-slot={slot}
       data-placement={placement}
     >

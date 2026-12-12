@@ -5,7 +5,7 @@ import { MOMENTS, type ScriptMomentKind } from '../../../lib/wallMoments'
 import { SCRIPTS } from '.'
 import type { MomentStage } from './kit'
 import { RIDEAU_WORDS_GONE_MS } from './rideau'
-import { valentineRoom, VALENTINE_WORDS_MS } from './valentine'
+import { VALENTINE_WORDS_MS } from './valentine'
 
 /**
  * Art review of 12/12: no particle of a moment (petal, heart, ember, confetti, spark, bat) is ever seen
@@ -113,6 +113,32 @@ const stageFor = (kind: ScriptMomentKind, width: number, height: number, seed: n
   return { stage, boxes, layer, root }
 }
 
+const pixels = (value: string): number => Number.parseFloat(value) || 0
+
+/**
+ * Where the Saint-Valentin's words are, read off the stage the script built, not off the room the script
+ * keeps clear (`valentineRoom`, which the test would then only be comparing with itself): the card that
+ * carries them, as its inline style places it in its envelope, over the whole of its rise out of it.
+ */
+const letterOf = (extra: HTMLElement, rises: ReadonlyMap<Element, number>): Box => {
+  const card = extra.querySelector('small')?.parentElement
+  const envelope = card?.parentElement
+  expect(card, 'the card that carries the words').toBeInstanceOf(HTMLElement)
+  expect(envelope, 'its envelope').toBeInstanceOf(HTMLElement)
+  const e = (envelope as HTMLElement).style
+  const c = (card as HTMLElement).style
+  const left = pixels(e.left)
+  const top = pixels(e.top) + pixels(c.top)
+  const rise = rises.get(card as HTMLElement) ?? 0
+  expect(rise, 'the card rises out of its envelope').toBeGreaterThan(0)
+  return {
+    x0: left + pixels(c.left),
+    x1: left + pixels(e.width) - pixels(c.right),
+    y0: top - rise,
+    y1: top + pixels(c.height),
+  }
+}
+
 const placeOf = (keyframe: Keyframe) => {
   const transform = String(keyframe['transform'] ?? '')
   const m = /translate3d\(([-\d.e]+)px, ([-\d.e]+)px/.exec(transform)
@@ -150,6 +176,8 @@ const seenOver = (keyframes: readonly Keyframe[], radius: number, box: Box): str
 
 describe('no particle of a moment is ever seen on its words', () => {
   let drawn: Drawn[] = []
+  /** How far a node rises by its `translateY` keyframes (the Saint-Valentin's card), by node. */
+  let rises = new Map<Element, number>()
   let boxes = new Map<Element, Box>()
   let pool: HTMLElement | null = null
 
@@ -157,6 +185,7 @@ describe('no particle of a moment is ever seen on its words', () => {
     vi.useFakeTimers()
     vi.setSystemTime(NOW)
     drawn = []
+    rises = new Map()
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: HTMLElement,
     ) {
@@ -167,6 +196,11 @@ describe('no particle of a moment is ever seen on its words', () => {
       writable: true,
       value(this: HTMLElement, keyframes: Keyframe[], timing: KeyframeAnimationOptions) {
         const atMs = Date.now() - NOW
+        const lifts = keyframes.flatMap((key) => {
+          const m = /translateY\(([-\d.e]+)px\)/.exec(String(key['transform'] ?? ''))
+          return m === null ? [] : [-Number(m[1])]
+        })
+        if (lifts.length > 0) rises.set(this, Math.max(rises.get(this) ?? 0, ...lifts))
         if (this.parentElement === pool) {
           const delay = Number(timing.delay ?? 0)
           const duration = Number(timing.duration ?? 0)
@@ -201,6 +235,11 @@ describe('no particle of a moment is ever seen on its words', () => {
     pool = built.layer
     const run = SCRIPTS[kind](built.stage, 0)
     vi.advanceTimersByTime(MOMENTS[kind].lengthMs)
+    // Read before the run stops: a stopped run empties its stage.
+    const words: Box[] =
+      kind === 'valentine'
+        ? [letterOf(built.stage.extra, rises)]
+        : [titleOf(width, height), subOf(width, height)]
     run.stop()
     const unit = width / 1280
     const particles = drawn.filter((d) => {
@@ -209,10 +248,6 @@ describe('no particle of a moment is ever seen on its words', () => {
       return Number.isFinite(w) && Number.isFinite(h) && Math.max(w, h) <= LIGHT * unit
     })
     expect(particles.length).toBeGreaterThan(10)
-    const words: Box[] =
-      kind === 'valentine'
-        ? [valentineRoom(width, height, unit)]
-        : [titleOf(width, height), subOf(width, height)]
     const faults: string[] = []
     for (const particle of particles) {
       // The Cabaret's words leave when the curtain opens: the room is the wall's again once they are gone.

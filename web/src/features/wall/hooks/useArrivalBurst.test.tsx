@@ -25,6 +25,20 @@ describe('useArrivalBurst', () => {
     expect(result.current.pulse).toBe(1)
   })
 
+  it('names the photograph that just arrived, wherever the read puts it, for the burst to aim at', () => {
+    const { result } = renderHook(() => useArrivalBurst())
+
+    expect(result.current.newestId()).toBeNull()
+    act(() => result.current.observe(read(['a', 'b'], 2)))
+    // The first read is what was already there: nothing arrived.
+    expect(result.current.newestId()).toBeNull()
+    act(() => result.current.observe(read(['a', 'c', 'b'], 3)))
+    expect(result.current.newestId()).toBe('c')
+    // A read that brings nothing keeps the last arrival in sight.
+    act(() => result.current.observe(read(['a', 'c', 'b'], 3)))
+    expect(result.current.newestId()).toBe('c')
+  })
+
   it('does not need the host’s new-photo switch', () => {
     const { result } = renderHook(() => useArrivalBurst())
 

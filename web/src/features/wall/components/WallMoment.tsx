@@ -19,6 +19,14 @@ export interface WallMomentProps {
 
 /** The whole moment leaves over this long, ending exactly with the window. */
 export const LEAVE_MS = 900
+/** The moment comes in over this long, from its first millisecond: a run started later joins it already in. */
+export const ENTER_MS = 600
+/**
+ * The sentence is put in the live region this long after the region is mounted, at the earliest: a live
+ * region inserted already filled, or filled in the same frame, is often not announced (the host's moments
+ * have no lead, so their words are due as they mount).
+ */
+export const ANNOUNCE_AFTER_MS = 250
 
 /**
  * A scripted moment, over the whole wall (see `moments/schedule.ts` for when it plays and
@@ -49,6 +57,13 @@ export function WallMoment({ window: moment, now, ambiance, level }: WallMomentP
   const [hidden, setHidden] = useState(() => document.hidden)
   // The words are due from `leadMs` on (the date moments show a clock or an envelope before midnight).
   const [due, setDue] = useState(false)
+  // The live region has been in the page long enough for its first sentence to be announced.
+  const [settled, setSettled] = useState(false)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(true), ANNOUNCE_AFTER_MS)
+    return () => clearTimeout(timer)
+  }, [])
 
   useEffect(() => {
     const onVisibility = (): void => setHidden(document.hidden)
@@ -95,7 +110,13 @@ export function WallMoment({ window: moment, now, ambiance, level }: WallMomentP
     const offset = Math.max(0, now() - moment.startMs)
     const remaining = Math.max(0, moment.lengthMs - offset)
     if (typeof host.animate === 'function') {
-      host.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, fill: 'backwards' })
+      // A run started again mid-moment (a budget rung, a tab shown again) finds the moment already in.
+      if (offset < ENTER_MS)
+        host.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: ENTER_MS,
+          delay: -offset,
+          fill: 'backwards',
+        })
       host.animate([{ opacity: 1 }, { opacity: 0 }], {
         duration: Math.min(LEAVE_MS, remaining),
         delay: Math.max(0, remaining - LEAVE_MS),
@@ -103,18 +124,19 @@ export function WallMoment({ window: moment, now, ambiance, level }: WallMomentP
       })
     }
     const run = SCRIPTS[moment.kind](stage, offset)
+    // A stopped run leaves its stage empty (`runOf`): the next one draws on bare layers.
     return () => run.stop()
     // `words` is rebuilt every render from the same strings: the script is played once per window.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moving, hidden, moment.kind, moment.startMs, moment.lengthMs, level])
 
-  const say = due ? copy.say[moment.kind] : ''
+  const say = due && settled ? copy.say[moment.kind] : ''
   // Without motion there is nothing to see before the words are due: no veil over the photographs yet.
   const visible = moving || due
 
   return (
     <>
-      {/* Mounted from the first render, empty until the words are due: a live region inserted already filled is often not announced. */}
+      {/* Mounted from the first render, empty until the words are due and `ANNOUNCE_AFTER_MS` has passed: a live region inserted already filled is often not announced. */}
       <div role="status">
         <VisuallyHidden>{say}</VisuallyHidden>
       </div>
@@ -130,7 +152,11 @@ export function WallMoment({ window: moment, now, ambiance, level }: WallMomentP
           <div className={styles['veil']} aria-hidden="true" />
           <div ref={extra} className={styles['extra']} aria-hidden="true" data-moment-props="" />
           <div ref={layer} className={styles['fx']} aria-hidden="true" data-fx-layer="moment" />
-          <div className={styles['body']} aria-hidden="true">
+          {/*
+            Keyed on who writes the words: a stopped script empties them (`runOf`), so the still words
+            React writes must be on elements no script ever ran on, or that clean-up would wipe them.
+          */}
+          <div key={moving ? 'script' : 'still'} className={styles['body']} aria-hidden="true">
             <h2 ref={big} className={styles['big']}>
               {moving || !due ? null : words.title}
             </h2>

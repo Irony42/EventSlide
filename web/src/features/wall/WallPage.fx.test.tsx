@@ -1,5 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { drawnBoxes, type Reach } from '../../lib/particles/ambiances/confine'
 import { fr } from '../../lib/i18n/fr'
 import {
   aWallItem,
@@ -116,6 +117,76 @@ describe('WallPage, the wall effects (the festive four and the nine « wahou » 
 
     await waitFor(() => expect(burstLayer()).toHaveAttribute('data-fx-bursts', '1'))
     expect(burstLayer()!.children.length).toBeGreaterThan(0)
+  })
+
+  it('aims the burst of a mosaic at the tile of the photograph that just arrived, not the first one', async () => {
+    // Two tiles on a 1280 x 720 wall (jsdom lays out nothing: the rectangles are the stylesheet's job).
+    const tiles: Record<string, Reach> = {
+      'photo-1': { left: 40, top: 40, right: 420, bottom: 340 },
+      'photo-2': { left: 450, top: 40, right: 830, bottom: 340 },
+    }
+    const rect = (r: Reach): DOMRect =>
+      ({ ...r, x: r.left, y: r.top, width: r.right - r.left, height: r.bottom - r.top }) as DOMRect
+    const layout = vi.spyOn(Element.prototype, 'getBoundingClientRect')
+    layout.mockImplementation(function (this: Element) {
+      if (this.matches('[data-fx-layer="burst"]'))
+        return rect({ left: 0, top: 0, right: 1280, bottom: 720 })
+      // A tile and its picture fill the tile’s place; anything else in it (a caption) is not laid out.
+      const painted = this.matches('[data-photo-id], [data-photo-id] img, [data-photo-id] video')
+      const id = this.closest<HTMLElement>('[data-photo-id]')?.dataset['photoId']
+      const tile = !painted || id === undefined ? undefined : tiles[id]
+      return rect(tile ?? { left: 0, top: 0, right: 0, bottom: 0 })
+    })
+    try {
+      const first = aWallItem({ id: 'photo-1' })
+      const second = aWallItem({ id: 'photo-2' })
+      const mosaic = { layout: 'mosaic' as const, layoutChosen: true }
+      const api = fakeApi({
+        wall: wallSequence(
+          wallOf('minuit', { ...mosaic, souvenirCount: 1, items: [first] }),
+          // The newcomer is the second tile: the first one in the page is the photograph already there.
+          wallOf('minuit', {
+            ...mosaic,
+            revision: 'rev-2',
+            souvenirCount: 2,
+            items: [first, second],
+          }),
+        ),
+      })
+      renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
+      await screen.findByTestId('wall-slide')
+      const animate = vi.spyOn(HTMLElement.prototype, 'animate')
+
+      await streamSignals('photo.moderated')
+      await waitFor(() => expect(burstLayer()).toHaveAttribute('data-fx-bursts', '1'))
+      expect(document.querySelector('[data-photo-id="photo-2"]')).not.toBeNull()
+      expect(document.querySelector('[data-wall-layout]')).toHaveAttribute(
+        'data-wall-layout',
+        'mosaic',
+      )
+
+      const drawn = animate.mock.calls.flatMap(([keyframes], i) => {
+        const node = animate.mock.contexts[i] as HTMLElement
+        if (!burstLayer()!.contains(node)) return []
+        return [drawnBoxes(node, keyframes as Keyframe[]) ?? []]
+      })
+      const within = (box: Reach, tile: Reach): boolean =>
+        box.left >= tile.left &&
+        box.right <= tile.right &&
+        box.top >= tile.top &&
+        box.bottom <= tile.bottom
+      const overlaps = (box: Reach, tile: Reach): boolean =>
+        Math.min(box.right, tile.right) > Math.max(box.left, tile.left) &&
+        Math.min(box.bottom, tile.bottom) > Math.max(box.top, tile.top)
+      expect(drawn.length).toBeGreaterThan(0)
+      expect(
+        drawn.some((boxes) => boxes.length > 0 && boxes.every((b) => within(b, tiles['photo-2']!))),
+      ).toBe(true)
+      expect(drawn.flat().filter((b) => overlaps(b, tiles['photo-1']!))).toEqual([])
+      animate.mockRestore()
+    } finally {
+      layout.mockRestore()
+    }
   })
 })
 

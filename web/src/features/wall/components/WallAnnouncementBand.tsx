@@ -52,6 +52,7 @@ export function WallAnnouncementBand({ announcement, offsetMs }: WallAnnouncemen
         urgent && styles['urgent'],
       )}
       data-wall-announcement-band={announcement.id}
+      data-wall-keep-clear=""
       aria-hidden="true"
     >
       <p className={styles['head']}>{announcement.text}</p>

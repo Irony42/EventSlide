@@ -112,6 +112,42 @@ export const burstAreaOf = ({
   return { ...fraction(main), also: [...clear, ...ground].map(fraction) }
 }
 
+/**
+ * Where the arrival burst may draw while the photographs drift sideways (the filmstrip): only the free
+ * ground above and under the band they drift in, since anywhere along it a tile or a caption will
+ * pass. The largest stretch of ground is the main place; undefined when the band leaves none.
+ */
+export const groundAreaOf = ({
+  layer,
+  bands,
+  keepOuts,
+}: {
+  readonly layer: Rect
+  /** What drifts, each widened to the whole width of the layer (`across`). */
+  readonly bands: readonly Rect[]
+  readonly keepOuts: readonly Rect[]
+}): BurstArea | undefined => {
+  const w = widthOf(layer)
+  const h = heightOf(layer)
+  if (w <= 0 || h <= 0) return undefined
+  const gap = CLEARANCE * h
+  const smallest = SMALLEST * h
+  const usable = (r: Rect): boolean => widthOf(r) >= smallest && heightOf(r) >= smallest
+  const cuts = [...bands, ...keepOuts].filter((r) => !isEmpty(r)).map((r) => grow(r, gap))
+  const ground = without([layer], cuts)
+    .filter(usable)
+    .sort((a, b) => sizeOf(b) - sizeOf(a))
+  const [main, ...rest] = ground
+  if (main === undefined) return undefined
+  const fraction = (r: Rect): FxArea => ({
+    x0: (r.left - layer.left) / w,
+    x1: (r.right - layer.left) / w,
+    y0: (r.top - layer.top) / h,
+    y1: (r.bottom - layer.top) / h,
+  })
+  return { ...fraction(main), also: rest.map(fraction) }
+}
+
 const rectOf = (node: Element): Rect => {
   const box = node.getBoundingClientRect()
   return { left: box.left, top: box.top, right: box.right, bottom: box.bottom }
@@ -126,13 +162,27 @@ const paintedOf = (frame: Element): Rect => {
   return isEmpty(inner) ? outer : inner
 }
 
-/** What a burst must never cover, as the wall marks it. */
-export const KEEP_OUT_SELECTOR =
-  'figcaption, [data-testid="wall-invite"], [data-wall-top-centre] > *, [data-wall-announcement-band], [data-wall-announcement-pill]'
+/**
+ * What a burst must never cover, as the wall marks it: every caption (a `figcaption`, in every layout),
+ * and every piece of chrome drawn under the burst layer at the caption's rung, which carries
+ * `data-wall-keep-clear`: the join card, the missions (panel, column and fold), the top-centre column's
+ * banners, counter and pill, the notices and the rehearsal banner (`WallPage.keepClear.guard.test.ts`).
+ */
+export const KEEP_OUT_SELECTOR = 'figcaption, [data-wall-keep-clear]'
+
+/** A layout whose photographs are moving sideways now (the filmstrip's drift). */
+const DRIFT_SELECTOR = '[data-motion="drift"]'
+
+/** `r` across the whole width of `layer`: everywhere it may drift to. */
+const across = (r: Rect, layer: Rect): Rect => ({ ...r, left: layer.left, right: layer.right })
 
 /**
  * Reads the wall on screen for `burstAreaOf`: the arriving photograph (`newestId`, else the
  * spotlight's front slide), every photograph, and what is marked to keep out.
+ *
+ * The area is measured once, when the burst fires, and holds for its whole life. While the filmstrip
+ * drifts that measure is true for one frame only, so the burst keeps to the ground above and under the
+ * strip (`groundAreaOf`), which no drift ever reaches.
  */
 export const readBurstArea = (
   root: ParentNode,
@@ -141,6 +191,20 @@ export const readBurstArea = (
   middle?: FxArea,
 ): BurstArea | undefined => {
   const frames = Array.from(root.querySelectorAll<HTMLElement>('[data-photo-id]'))
+  const keepOuts = Array.from(root.querySelectorAll(KEEP_OUT_SELECTOR))
+  const drifting = Array.from(root.querySelectorAll(DRIFT_SELECTOR))
+  if (drifting.length > 0) {
+    const moves = (node: Element): boolean => drifting.some((track) => track.contains(node))
+    return groundAreaOf({
+      layer,
+      bands: [
+        ...drifting.map(rectOf),
+        ...frames.filter(moves).map(paintedOf),
+        ...keepOuts.filter(moves).map(rectOf),
+      ].map((r) => across(r, layer)),
+      keepOuts: keepOuts.filter((node) => !moves(node)).map(rectOf),
+    })
+  }
   const arriving =
     frames.find((node) => newestId !== null && node.dataset['photoId'] === newestId) ??
     root.querySelector<HTMLElement>('[data-testid="wall-slide"]') ??
@@ -150,7 +214,7 @@ export const readBurstArea = (
     layer,
     photo: paintedOf(arriving),
     photos: frames.map(paintedOf),
-    keepOuts: Array.from(root.querySelectorAll(KEEP_OUT_SELECTOR)).map(rectOf),
+    keepOuts: keepOuts.map(rectOf),
     middle,
   })
 }

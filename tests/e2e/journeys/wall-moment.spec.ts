@@ -1,4 +1,4 @@
-import { expect, signInAsHost, test, wallUrl } from '../fixtures/app'
+import { csrfHeaders, expect, test, wallUrl } from '../fixtures/app'
 import { aGuestOf, bytesOfFile, uploadPhoto } from '../fixtures/clients'
 import { aPhoto } from '../fixtures/media'
 import { sessionOn, succeeded } from '../fixtures/session'
@@ -10,7 +10,10 @@ import { fr } from '../../../web/src/lib/i18n/fr'
  * he launches « Vive les mariés » from his phone and the wall plays it.
  *
  * Asserted through what the wall declares (`data-wall-moment`) and what it writes, never through pixels. The
- * moment is timed on the server's clock, so the spec waits for the stream rather than for a timer.
+ * moment is timed on the server's clock, so the spec waits for the stream rather than for a timer, and it
+ * does not sit through the moment's 18 seconds either: the host cuts it short from his phone
+ * (`DELETE …/wall-remote/moment`), and the wall is what it was. That it leaves by itself at its end is
+ * `useScriptMoment`'s, one ring down.
  */
 
 const SLUG = 'noces-moment'
@@ -40,8 +43,8 @@ test('the host turns the moment off (no button), then on, and « Vive les marié
   const sent = await uploadPhoto(guest, SLUG, await bytesOfFile(await aPhoto('moment', 1200, 900)))
   expect(sent.status).toBe(201)
 
+  // The host's surface is already signed in (`surfaces`): the sign-in form is other journeys' subject.
   await phone.setViewportSize(PHONE)
-  await signInAsHost(phone, app)
 
   // --- The setting sits under the ambiances, says what happens, and switching it off removes the button.
   await phone.goto(app.url(`/admin/events/${SLUG}/appearance`))
@@ -92,7 +95,11 @@ test('the host turns the moment off (no button), then on, and « Vive les marié
   await expect(phone.getByRole('button', { name: LAUNCH })).toBeDisabled()
   await expect(phone.getByText(/Déjà en cours/u)).toBeVisible()
 
-  // It leaves by itself, and the wall is what it was.
-  await expect(projector.locator('[data-wall-moment]')).toHaveCount(0, { timeout: 30_000 })
+  // The host cuts it short from his phone, and the wall is what it was.
+  const cut = await phone.request.delete(app.url(`/api/events/${SLUG}/wall-remote/moment`), {
+    headers: await csrfHeaders(phone.request, app),
+  })
+  expect(cut.ok(), await cut.text()).toBe(true)
+  await expect(projector.locator('[data-wall-moment]')).toHaveCount(0)
   await expect(projector.getByTestId('wall-slide').first()).toBeVisible()
 })

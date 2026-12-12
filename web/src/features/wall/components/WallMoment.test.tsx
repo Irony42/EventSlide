@@ -12,7 +12,7 @@ import { RIDEAU_CAP } from '../moments/rideau'
 import { SANTE_CAP } from '../moments/sante'
 import { TOURNEE_CAP } from '../moments/tournee'
 import { VALENTINE_CAP } from '../moments/valentine'
-import { WallMoment } from './WallMoment'
+import { ANNOUNCE_AFTER_MS, ENTER_MS, WallMoment } from './WallMoment'
 import css from './WallMoment.module.css?raw'
 
 const CASES: readonly [ScriptMomentKind, FxAmbiance, number][] = [
@@ -26,22 +26,32 @@ const CASES: readonly [ScriptMomentKind, FxAmbiance, number][] = [
 ]
 const NOW = 1_800_000_000_000
 
+const moment = (
+  kind: ScriptMomentKind,
+  ambiance: FxAmbiance,
+  level: FxLevel = 'full',
+  elapsedMs = 0,
+) => (
+  <LocaleProvider initialLocale="fr">
+    <WallMoment
+      window={{ kind, startMs: NOW - elapsedMs, lengthMs: MOMENTS[kind].lengthMs }}
+      now={() => Date.now()}
+      ambiance={ambiance}
+      level={level}
+    />
+  </LocaleProvider>
+)
+
 const show = (
   kind: ScriptMomentKind,
   ambiance: FxAmbiance,
   level: FxLevel = 'full',
   elapsedMs = 0,
-) =>
-  render(
-    <LocaleProvider initialLocale="fr">
-      <WallMoment
-        window={{ kind, startMs: NOW - elapsedMs, lengthMs: MOMENTS[kind].lengthMs }}
-        now={() => Date.now()}
-        ambiance={ambiance}
-        level={level}
-      />
-    </LocaleProvider>,
-  )
+) => render(moment(kind, ambiance, level, elapsedMs))
+
+/** The props a script has on its stage now. */
+const propsOn = (container: HTMLElement): number =>
+  container.querySelector('[data-moment-props]')!.children.length
 
 describe('WallMoment', () => {
   const animations = useFakeAnimate()
@@ -69,8 +79,9 @@ describe('WallMoment', () => {
 
     it('writes its words and tells a screen reader once they are due', () => {
       const { container } = show(kind, ambiance)
-      // The date moments keep quiet through their lead (a clock, an envelope); the host's speak at once.
-      if (MOMENTS[kind].leadMs > 0) expect(screen.getByRole('status')).toHaveTextContent('')
+      // The region is there, empty, as the moment mounts: even the host's moments, whose words are due
+      // at once, fill it a little later, or the sentence would often not be announced.
+      expect(screen.getByRole('status')).toHaveTextContent('')
       act(() => vi.advanceTimersByTime(MOMENTS[kind].lengthMs - 2_000))
       expect(screen.getByRole('status')).toHaveTextContent(fr.wall.moments.say[kind])
       expect(container.querySelector('[aria-hidden="true"]')).not.toBeNull()
@@ -113,6 +124,51 @@ describe('WallMoment', () => {
       }
       expect(most).toBeLessThanOrEqual(Math.ceil(cap / 2))
     })
+  })
+
+  it('fills the live region of a host moment once it has been in the page a moment (maries)', () => {
+    show('maries', 'noces')
+    const region = screen.getByRole('status')
+    expect(region).toHaveTextContent('')
+    act(() => vi.advanceTimersByTime(ANNOUNCE_AFTER_MS))
+    expect(screen.getByRole('status')).toBe(region)
+    expect(region).toHaveTextContent(fr.wall.moments.say.maries)
+  })
+
+  it.each(['maries', 'rideau', 'halloween'] as const)(
+    'a run started again mid-moment (%s, budget rung) draws one set of props and does not fade in again',
+    (kind) => {
+      const ambiance = CASES.find(([key]) => key === kind)![1]
+      const into = 6_000
+      // What one run alone has on its stage at that second, on the half budget.
+      const alone = show(kind, ambiance, 'half', into)
+      const expected = propsOn(alone.container)
+      alone.unmount()
+      expect(expected).toBeGreaterThan(0)
+
+      const fadesIn = (): number =>
+        animations.started.filter(
+          ({ keyframes, timing }) =>
+            timing.duration === ENTER_MS &&
+            keyframes.length === 2 &&
+            keyframes[0]?.['opacity'] === 0 &&
+            keyframes[1]?.['opacity'] === 1,
+        ).length
+      const { container, rerender } = show(kind, ambiance, 'full')
+      expect(fadesIn()).toBe(1)
+      act(() => vi.advanceTimersByTime(into))
+      rerender(moment(kind, ambiance, 'half'))
+      expect(propsOn(container)).toBe(expected)
+      expect(fadesIn()).toBe(1)
+    },
+  )
+
+  it('keeps the still words when the budget falls to its last rung mid-moment', () => {
+    const { container, rerender } = show('maries', 'noces', 'full')
+    act(() => vi.advanceTimersByTime(6_000))
+    rerender(moment('maries', 'noces', 'static'))
+    expect(container.querySelector('h2')).toHaveTextContent(fr.wall.moments.title.maries)
+    expect(propsOn(container)).toBe(0)
   })
 
   it.each(['sante', 'tournee', 'rideau', 'maries', 'feu', 'halloween'])(
