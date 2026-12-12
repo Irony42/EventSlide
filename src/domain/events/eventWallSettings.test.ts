@@ -13,6 +13,7 @@ const QR = {
   qrVisible: true,
   qrScale: DEFAULT_WALL_QR_SCALE,
   qrPlacement: 'bottom-end',
+  qrOnly: false,
   mixedEnabled: false,
   mixedWallSeconds: 180,
   mixedSlideshowSeconds: 60,
@@ -276,5 +277,33 @@ describe('the moment switch (wall.momentEnabled)', () => {
     expect(off.tilt).toBe(DEFAULT_WALL_SETTINGS.tilt)
     expect(mergeWallSettings(off, { tilt: false }).momentEnabled).toBe(false)
     expect(mergeWallSettings(off, { momentEnabled: true }).momentEnabled).toBe(true)
+  })
+})
+
+describe('the QR alone (wall.qrOnly)', () => {
+  it('is off by default, and an event stored before the key existed keeps its words', () => {
+    expect(DEFAULT_WALL_SETTINGS.qrOnly).toBe(false)
+    expect(restoreWallSettings({}).qrOnly).toBe(false)
+    expect(restoreWallSettings(null).qrOnly).toBe(false)
+    expect(restoreWallSettings({ qrOnly: 'yes' }).qrOnly).toBe(false)
+    expect(restoreWallSettings({ qrOnly: 1 }).qrOnly).toBe(false)
+  })
+
+  it('reads a stored true as on, and a stored false as off', () => {
+    expect(restoreWallSettings({ qrOnly: true }).qrOnly).toBe(true)
+    expect(restoreWallSettings({ qrOnly: false }).qrOnly).toBe(false)
+  })
+
+  it('merges on its own: a patch naming it changes only it, another patch leaves it', () => {
+    const on = mergeWallSettings(DEFAULT_WALL_SETTINGS, { qrOnly: true })
+    expect(on).toEqual({ ...DEFAULT_WALL_SETTINGS, qrOnly: true })
+    expect(mergeWallSettings(on, { qrScale: 1.25 }).qrOnly).toBe(true)
+    expect(mergeWallSettings(on, { qrOnly: false }).qrOnly).toBe(false)
+  })
+
+  it('goes through the settings and back', () => {
+    const created = EventSettings.create({ wall: { qrOnly: true } })
+    if (!created.ok) throw new Error('expected ok')
+    expect(created.value.wall.qrOnly).toBe(true)
   })
 })

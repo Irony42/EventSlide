@@ -130,11 +130,13 @@ export interface WallResponse {
   /**
    * The invitation card (spec 14): shown on a populated wall, its scale (0.8 to 1.5, 1 = as it
    * always was) and corner. Optional: an older server sends none and the wall takes the defaults.
+   * `qrOnly`: the QR without the words beside it (the host's « QR seul »).
    */
   readonly joinCard?: {
     readonly visible: boolean
     readonly scale: number
     readonly placement: 'bottom-end' | 'bottom-start' | 'top-end' | 'top-start'
+    readonly qrOnly: boolean
   }
   /**
    * The sound the wall may play for a new photo (spec 12). Optional: an older server sends none

@@ -64,6 +64,18 @@ describe('chromeOf: the invitation', () => {
     expect(c.cardEnabled).toBe(false)
   })
 
+  it('passes the host’s « QR seul » to the invitation, and keeps the words by default', () => {
+    expect(chrome({ wall: wallOf({}) }).qrOnly).toBe(false)
+    expect(DEFAULT_JOIN_CARD.qrOnly).toBe(false)
+    expect(
+      chrome({
+        wall: wallOf({
+          joinCard: { visible: true, scale: 1, placement: 'bottom-end', qrOnly: true },
+        }),
+      }).qrOnly,
+    ).toBe(true)
+  })
+
   it('assumes guests are accepted when an older server says nothing', () => {
     expect(chrome({ wall: wallOf() }).acceptsGuests).toBe(true)
   })
@@ -88,7 +100,9 @@ describe('chromeOf: the join card', () => {
 
   it('is off for good when the host switched it off', () => {
     const c = chrome({
-      wall: wallOf({ joinCard: { visible: false, scale: 1, placement: 'bottom-end' } }),
+      wall: wallOf({
+        joinCard: { visible: false, scale: 1, placement: 'bottom-end', qrOnly: false },
+      }),
     })
 
     expect(c.cardEnabled).toBe(false)
@@ -126,7 +140,9 @@ describe('chromeOf: the join card', () => {
     ['bottom-start', false, false],
     ['bottom-end', false, false],
   ] as const)('stacks %s: start %s, end %s', (placement, stackStart, stackEnd) => {
-    const c = chrome({ wall: wallOf({ joinCard: { visible: true, scale: 1, placement } }) })
+    const c = chrome({
+      wall: wallOf({ joinCard: { visible: true, scale: 1, placement, qrOnly: false } }),
+    })
 
     expect(c.placement).toBe(placement)
     expect(c.stackStart).toBe(stackStart)
@@ -136,7 +152,7 @@ describe('chromeOf: the join card', () => {
   it('does not stack a card that is not enabled', () => {
     const c = chrome({
       itemCount: 0,
-      wall: wallOf({ joinCard: { visible: true, scale: 1, placement: 'top-end' } }),
+      wall: wallOf({ joinCard: { visible: true, scale: 1, placement: 'top-end', qrOnly: false } }),
     })
 
     expect(c.stackEnd).toBe(false)
@@ -144,7 +160,7 @@ describe('chromeOf: the join card', () => {
 
   it('draws the host scale, lifted to the readability floor of a long link', () => {
     const long = `https://example.org/${'x'.repeat(80)}`
-    const small = { visible: true, scale: 0.8, placement: 'bottom-end' } as const
+    const small = { visible: true, scale: 0.8, placement: 'bottom-end', qrOnly: false } as const
 
     expect(chrome({ wall: wallOf({ joinCard: small }) }).cardScale).toBe(0.8)
     expect(chrome({ wall: wallOf({ joinCard: small, joinUrl: long }) }).cardScale).toBeGreaterThan(
@@ -178,7 +194,7 @@ describe('chromeOf: a layout that keeps the invitation in its own flow', () => {
     (placement) => {
       const c = chrome({
         cornerCard: false,
-        wall: wallOf({ joinCard: { visible: true, scale: 1, placement } }),
+        wall: wallOf({ joinCard: { visible: true, scale: 1, placement, qrOnly: false } }),
       })
 
       expect(c.stackStart).toBe(false)
@@ -187,7 +203,7 @@ describe('chromeOf: a layout that keeps the invitation in its own flow', () => {
   )
 
   it('keeps the host’s scale: the QR is the same size wherever it is drawn', () => {
-    const joinCard = { visible: true, scale: 1.3, placement: 'bottom-end' } as const
+    const joinCard = { visible: true, scale: 1.3, placement: 'bottom-end', qrOnly: false } as const
 
     expect(chrome({ cornerCard: false, wall: wallOf({ joinCard }) }).cardScale).toBe(1.3)
   })

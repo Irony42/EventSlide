@@ -1621,6 +1621,9 @@ export const es: UiText = {
       qrVisible: 'Mostrar el QR en el muro',
       qrVisibleHint:
         'Los invitados que lleguen tarde ya no tendrán el QR. El muro vacío conserva su invitación.',
+      qrOnly: 'Solo el QR, sin el texto al lado',
+      qrOnlyHint:
+        'El código y la dirección ya no se muestran: un teléfono que no lee códigos QR no podrá entrar desde el muro. El muro vacío conserva su invitación completa.',
       qrSize: 'Tamaño del QR',
       qrSizeValue: (n: number) => `× ${String(Math.round(n * 100) / 100).replace('.', ',')}`,
       qrSizeSmall: 'Pequeño',

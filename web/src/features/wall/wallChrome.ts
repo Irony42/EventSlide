@@ -18,6 +18,7 @@ export const DEFAULT_JOIN_CARD: JoinCardSettings = {
   visible: true,
   scale: 1,
   placement: 'bottom-end',
+  qrOnly: false,
 }
 
 export interface WallInvitation {
@@ -58,6 +59,8 @@ export interface WallChrome {
   readonly shownChallenge: WallChallengeDto | null
   readonly challengeRunning: boolean
   readonly placement: JoinCardSettings['placement']
+  /** The host asked for the QR alone: the populated wall's invitation draws no words beside it. */
+  readonly qrOnly: boolean
   /** Whether a corner card may exist at all: invited, switched on by the host, wall populated. */
   readonly cardEnabled: boolean
   /** Whether it is drawn now: enabled and not put away, or held on screen by a running challenge. */
@@ -123,6 +126,7 @@ export const chromeOf = ({
     shownChallenge: showsChallenge ? challenge : null,
     challengeRunning,
     placement,
+    qrOnly: joinCard.qrOnly,
     cardEnabled,
     showsOverlay,
     showsCorner: showsOverlay && cornerCard,

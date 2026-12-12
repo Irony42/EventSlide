@@ -235,9 +235,10 @@ describe('every field of the wall response is accounted for', () => {
   })
 
   it.each([
-    ['visible', { visible: false, scale: 1, placement: 'bottom-end' }],
-    ['scale', { visible: true, scale: 1.05, placement: 'bottom-end' }],
-    ['placement', { visible: true, scale: 1, placement: 'top-start' }],
+    ['visible', { visible: false, scale: 1, placement: 'bottom-end', qrOnly: false }],
+    ['scale', { visible: true, scale: 1.05, placement: 'bottom-end', qrOnly: false }],
+    ['placement', { visible: true, scale: 1, placement: 'top-start', qrOnly: false }],
+    ['qrOnly', { visible: true, scale: 1, placement: 'bottom-end', qrOnly: true }],
   ] as const)('notices a change to joinCard.%s (spec 14)', (_key, moved) => {
     const kept = aWallResponse()
 

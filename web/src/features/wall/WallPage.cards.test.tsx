@@ -131,7 +131,7 @@ describe('WallPage', () => {
         wall: wallSequence(
           aPopulatedWall({
             layout: 'polaroid',
-            joinCard: { visible: false, scale: 1, placement: 'bottom-end' },
+            joinCard: { visible: false, scale: 1, placement: 'bottom-end', qrOnly: false },
             missions: [aWallMission({ prompt: 'un selfie' })],
           }),
         ),

@@ -342,6 +342,7 @@ export const eventRoutes = ({
                   ...(body.wall.showTime === undefined ? {} : { showTime: body.wall.showTime }),
                   ...(body.wall.qrVisible === undefined ? {} : { qrVisible: body.wall.qrVisible }),
                   ...(body.wall.qrScale === undefined ? {} : { qrScale: body.wall.qrScale }),
+                  ...(body.wall.qrOnly === undefined ? {} : { qrOnly: body.wall.qrOnly }),
                   ...(body.wall.qrPlacement === undefined
                     ? {}
                     : { qrPlacement: body.wall.qrPlacement }),

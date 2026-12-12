@@ -101,6 +101,7 @@ export function PolaroidLayout({
             join={invite.join}
             slot="print"
             onDismiss={invite.onDismiss}
+            qrOnly={invite.qrOnly}
             missions={invite.missions}
           />
         </div>

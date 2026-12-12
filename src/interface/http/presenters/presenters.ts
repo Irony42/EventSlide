@@ -478,6 +478,7 @@ export const toEventSettingsDto = (settings: EventSettings, slug: string): Event
     qrVisible: settings.wall.qrVisible,
     qrScale: settings.wall.qrScale,
     qrPlacement: settings.wall.qrPlacement,
+    qrOnly: settings.wall.qrOnly,
     soundEnabled: settings.wall.soundEnabled,
     soundTone: settings.wall.soundTone,
     soundVolume: settings.wall.soundVolume,

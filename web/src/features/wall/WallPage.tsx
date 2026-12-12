@@ -488,6 +488,7 @@ export function WallPage() {
     shownChallenge,
     showsChallenge,
     placement,
+    qrOnly,
     cardEnabled,
     showsOverlay,
     showsCorner,
@@ -618,6 +619,7 @@ export function WallPage() {
           // that stood in for it lay over the photographs of every layout (front audit, leftovers).
           join: showsOverlay ? invitation : null,
           onDismiss: hideQr,
+          qrOnly,
           missions: showsMissions ? missions : [],
         }
   const missionsInInvite = showsMissions && layoutInvite !== null
@@ -813,12 +815,24 @@ export function WallPage() {
           data-wall-keep-clear=""
         >
           {startCard && placement === 'top-start' && invitation !== null ? (
-            <WallOverlay join={invitation} placement={placement} stacked onDismiss={hideQr} />
+            <WallOverlay
+              join={invitation}
+              placement={placement}
+              qrOnly={qrOnly}
+              stacked
+              onDismiss={hideQr}
+            />
           ) : null}
           <WallMissionFold missions={missions} place={missionPlace} probeRef={missionProbe} />
           {startCard && placement === 'bottom-start' && invitation !== null ? (
             <div className={styles['missionColumnFoot']}>
-              <WallOverlay join={invitation} placement={placement} stacked onDismiss={hideQr} />
+              <WallOverlay
+                join={invitation}
+                placement={placement}
+                qrOnly={qrOnly}
+                stacked
+                onDismiss={hideQr}
+              />
             </div>
           ) : null}
         </div>
@@ -894,12 +908,18 @@ export function WallPage() {
       !stackStart &&
       !stackEnd &&
       !(missionColumn && startCard) ? (
-        <WallOverlay join={invitation} placement={placement} onDismiss={hideQr} />
+        <WallOverlay join={invitation} placement={placement} qrOnly={qrOnly} onDismiss={hideQr} />
       ) : null}
       {stackStart && !missionColumn ? (
         <div className={cx(styles['cornerStack'], styles['cornerStart'])}>
           {cornerCardShown && invitation !== null ? (
-            <WallOverlay join={invitation} placement={placement} stacked onDismiss={hideQr} />
+            <WallOverlay
+              join={invitation}
+              placement={placement}
+              qrOnly={qrOnly}
+              stacked
+              onDismiss={hideQr}
+            />
           ) : null}
           {showsMissionPanel ? <WallMissions missions={missions} stacked /> : null}
         </div>
@@ -907,7 +927,13 @@ export function WallPage() {
       {stackEnd ? (
         <div className={cx(styles['cornerStack'], styles['cornerEnd'])}>
           {cornerCardShown && invitation !== null ? (
-            <WallOverlay join={invitation} placement={placement} stacked onDismiss={hideQr} />
+            <WallOverlay
+              join={invitation}
+              placement={placement}
+              qrOnly={qrOnly}
+              stacked
+              onDismiss={hideQr}
+            />
           ) : null}
           {noticesRegion}
         </div>

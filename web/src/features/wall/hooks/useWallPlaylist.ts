@@ -353,6 +353,7 @@ export const sameSettings = (kept: WallResponse, fresh: WallResponse): boolean =
   kept.joinCard?.visible === fresh.joinCard?.visible &&
   kept.joinCard?.scale === fresh.joinCard?.scale &&
   kept.joinCard?.placement === fresh.joinCard?.placement &&
+  kept.joinCard?.qrOnly === fresh.joinCard?.qrOnly &&
   // The sound (spec 12): the host switching it off must silence every wall without a reload.
   kept.sound?.enabled === fresh.sound?.enabled &&
   kept.sound?.tone === fresh.sound?.tone &&

@@ -97,6 +97,7 @@ export function ClotheslineLayout({
               join={invite.join}
               slot="tag"
               onDismiss={invite.onDismiss}
+              qrOnly={invite.qrOnly}
               missions={invite.missions}
             />
           </div>

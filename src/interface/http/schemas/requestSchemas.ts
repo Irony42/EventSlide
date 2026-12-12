@@ -591,6 +591,8 @@ export const updateSettingsBody = z.strictObject({
       qrVisible: z.boolean().optional(),
       qrScale: z.number().optional(),
       qrPlacement: z.enum(WALL_QR_PLACEMENTS).optional(),
+      // The QR alone on the populated wall, without its words.
+      qrOnly: z.boolean().optional(),
       // Spec 12. The volume's bounds (a whole 0..100) are the domain's.
       soundEnabled: z.boolean().optional(),
       soundTone: z.enum(WALL_SOUND_TONES).optional(),

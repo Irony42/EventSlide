@@ -26,7 +26,7 @@ type Card = NonNullable<WallResponse['joinCard']>
 const wallWith = (card: Partial<Card>, overrides: Partial<WallResponse> = {}): WallResponse =>
   aWallResponse({
     items: [aWallItem()],
-    joinCard: { visible: true, scale: 1, placement: 'bottom-end', ...card },
+    joinCard: { visible: true, scale: 1, placement: 'bottom-end', qrOnly: false, ...card },
     ...overrides,
   })
 
@@ -90,6 +90,26 @@ describe('the invitation card settings on the wall (spec 14)', () => {
   it('keeps the large invitation of the empty wall whatever the switch says', async () => {
     const api = fakeApi({
       wall: vi.fn(async () => wallWith({ visible: false }, { items: [] })),
+    })
+    renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
+
+    expect(await screen.findByTitle(fr.wall.qrTitle)).toBeInTheDocument()
+    expect(screen.getByText('H7K2QM')).toBeVisible()
+  })
+
+  it('draws the corner card as the QR alone when the host asks for it', async () => {
+    await show(wallWith({ qrOnly: true }))
+
+    const invite = screen.getByTestId('wall-invite')
+    expect(invite).toHaveAttribute('data-slot', 'corner')
+    expect(invite).toHaveAttribute('data-qr-only')
+    expect(screen.getByTitle(fr.wall.qrTitle)).toBeInTheDocument()
+    expect(screen.queryByText('H7K2QM')).toBeNull()
+  })
+
+  it('keeps the words of the empty wall’s invitation, the QR alone or not', async () => {
+    const api = fakeApi({
+      wall: vi.fn(async () => wallWith({ qrOnly: true }, { items: [] })),
     })
     renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
 
@@ -360,6 +380,18 @@ describe('the invitation card settings on the wall (spec 14)', () => {
 
       expect(Number(wall.style.getPropertyValue('--wall-join-scale'))).toBe(1.3)
     })
+
+    it.each(['mosaic', 'collage', 'polaroid', 'clothesline', 'filmstrip', 'split'])(
+      'draws the QR alone in the %s’s own place when the host asks for it',
+      async (layout) => {
+        await showOn(layout, wallWith({ qrOnly: true }))
+
+        const invite = screen.getByTestId('wall-invite')
+        expect(invite).toHaveAttribute('data-qr-only')
+        expect(invite).toContainElement(screen.getByTitle(fr.wall.qrTitle))
+        expect(screen.queryByText('H7K2QM')).toBeNull()
+      },
+    )
 
     it('is put away by Q like the corner card', async () => {
       await showOn('clothesline', wallWith({}))

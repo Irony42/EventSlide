@@ -511,11 +511,13 @@ export interface WallResponseDto {
   /**
    * The invitation card (spec 14): whether it shows on a populated wall, its scale (0.8 to 1.5, 1
    * is the card as it always was) and its corner. Public like the rest; carries no secret.
+   * `qrOnly`: the QR without the prompt, the code and the address beside it.
    */
   readonly joinCard: {
     readonly visible: boolean
     readonly scale: number
     readonly placement: 'bottom-end' | 'bottom-start' | 'top-end' | 'top-start'
+    readonly qrOnly: boolean
   }
   /**
    * The sound the wall may play for a new photo (spec 12). Optional, like `theme`, so an older
@@ -768,6 +770,7 @@ export interface EventSettingsDto {
     readonly qrVisible: boolean
     readonly qrScale: number
     readonly qrPlacement: 'bottom-end' | 'bottom-start' | 'top-end' | 'top-start'
+    readonly qrOnly: boolean
     readonly soundEnabled: boolean
     readonly soundTone: 'bell' | 'chime' | 'drop' | 'pop'
     readonly soundVolume: number
