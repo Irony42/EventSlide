@@ -9,46 +9,35 @@
  * control. The festive four keep drawing from `ambiances/` at `GUEST_SHARE` of the wall (see
  * `design-system/components/GuestFx.tsx`, which mounts both).
  *
- * - `GUEST_WAHOU_AMBIANCES`, `hasGuestWahou(value)`
+ * This file holds all nine at once (`GUEST_DECOR`, the caps tables, `createGuestAmbient(key, ...)` /
+ * `createGuestBurst(key, ...)`): it is for the tests. **A page never imports it**: `GuestFx` goes
+ * through `./scene.ts` (keys, one `import()` per key, `buildGuestAmbient` / `buildGuestBurst`), which
+ * this file re-exports.
+ *
+ * - `GUEST_WAHOU_AMBIANCES`, `hasGuestWahou(value)`, `GUEST_AREA`, `loadGuestDecor` (from `./scene`)
  * - `createGuestAmbient(key, layer, { level, rnd })`, `createGuestBurst(key, layer, { level, rnd })`:
  *   same shape as `createAmbientScene` / `createBurstScene` (`FxScene`), the caps are the phone's own
  *   (`GUEST_AMBIENT_CAPS`, `GUEST_BURST_CAPS`): `half` halves them, `static` keeps a still decor.
  */
+import type { FxScene } from '../buildScene'
+import type { AmbianceFx } from '../ambiances/types'
 import {
-  animates,
-  between,
-  createPool,
-  createScheduler,
-  scaledCap,
-  type FxLevel,
-  type Pool,
-} from '../particles'
-import type { FxArea } from '../effects'
-import type { FxScene } from '../scenes'
-import type { AmbianceFx, AmbientContext, BurstContext } from '../ambiances/types'
+  buildGuestAmbient,
+  buildGuestBurst,
+  type GuestSceneOptions,
+  type GuestWahouAmbiance,
+} from './scene'
 import { billetdouxGuestFx } from './billetdoux'
 import { bivouacGuestFx } from './bivouac'
 import { cabaretGuestFx } from './cabaret'
 import { champsGuestFx } from './champs'
 import { eventslideGuestFx } from './eventslide'
 import { guinguetteGuestFx } from './guinguette'
-import { phoneStage } from './kit'
 import { nocesGuestFx } from './noces'
 import { rivieraGuestFx } from './riviera'
 import { sortilegeGuestFx } from './sortilege'
 
-export const GUEST_WAHOU_AMBIANCES = [
-  'eventslide',
-  'guinguette',
-  'riviera',
-  'champs',
-  'bivouac',
-  'cabaret',
-  'noces',
-  'billetdoux',
-  'sortilege',
-] as const
-export type GuestWahouAmbiance = (typeof GUEST_WAHOU_AMBIANCES)[number]
+export * from './scene'
 
 export const GUEST_DECOR = {
   eventslide: eventslideGuestFx,
@@ -61,9 +50,6 @@ export const GUEST_DECOR = {
   billetdoux: billetdouxGuestFx,
   sortilege: sortilegeGuestFx,
 } as const satisfies Record<GuestWahouAmbiance, AmbianceFx>
-
-export const hasGuestWahou = (value: unknown): value is GuestWahouAmbiance =>
-  typeof value === 'string' && (GUEST_WAHOU_AMBIANCES as readonly string[]).includes(value)
 
 /** Live nodes each family may hold on a phone at `full` (`half` halves them). */
 export const GUEST_AMBIENT_CAPS: {
@@ -95,100 +81,16 @@ export const GUEST_BURST_CAPS: {
   sortilege: GUEST_DECOR.sortilege.burst,
 }
 
-/** Where a send burst may land on a phone: the middle, between the header and the buttons. */
-export const GUEST_AREA: FxArea = { x0: 0.2, x1: 0.8, y0: 0.3, y1: 0.6 }
-
-export interface GuestSceneOptions {
-  readonly level: FxLevel
-  readonly rnd?: () => number
-}
-
-const NO_FIRE = (): number => 0
-
-const makeScene = (
-  pools: Pool[],
-  scheduler: ReturnType<typeof createScheduler>,
-  extra: Element[],
-  fire: (area?: FxArea) => number,
-): FxScene => ({
-  pools,
-  fire,
-  pause: () => {
-    scheduler.pause()
-    pools.forEach((pool) => pool.pause())
-  },
-  resume: () => {
-    scheduler.resume()
-    pools.forEach((pool) => pool.resume())
-  },
-  stop: () => {
-    scheduler.stop()
-    pools.forEach((pool) => pool.clear())
-    extra.forEach((node) => node.remove())
-  },
-})
-
-/** The phone's decor behind the page. Nothing at `off`; a still decor at `static`. */
+/** The phone's decor behind the page, by key. Nothing at `off`; a still decor at `static`. */
 export const createGuestAmbient = (
   ambiance: GuestWahouAmbiance,
   layer: HTMLElement,
-  { level, rnd = Math.random }: GuestSceneOptions,
-): FxScene => {
-  const stage = phoneStage(layer, rnd)
-  const scheduler = createScheduler()
-  const pools: Pool[] = []
-  const extra: Element[] = []
-  const entry: AmbianceFx = GUEST_DECOR[ambiance]
-  const scene = (): FxScene => makeScene(pools, scheduler, extra, NO_FIRE)
-  if (level === 'off') return scene()
-  const context: AmbientContext = {
-    layer,
-    stage,
-    level,
-    moving: animates(level),
-    rnd,
-    scheduler,
-    pool: (family) => {
-      const cap = entry.ambient[family]
-      if (cap === undefined)
-        throw new RangeError(`${ambiance} (phone) declares no ambient family "${family}"`)
-      const made = createPool(layer, scaledCap(cap, level))
-      pools.push(made)
-      return made
-    },
-    adopt: (node) => {
-      extra.push(node)
-    },
-  }
-  entry.createAmbient(context)
-  return scene()
-}
+  options: GuestSceneOptions,
+): FxScene => buildGuestAmbient(ambiance, GUEST_DECOR[ambiance], layer, options)
 
-/** The send burst, in front of the page. Draws nothing unless the level lets particles move. */
+/** The send burst, by key, in front of the page. Draws nothing unless the level lets particles move. */
 export const createGuestBurst = (
   ambiance: GuestWahouAmbiance,
   layer: HTMLElement,
-  { level, rnd = Math.random }: GuestSceneOptions,
-): FxScene => {
-  const stage = phoneStage(layer, rnd)
-  const scheduler = createScheduler()
-  const entry: AmbianceFx = GUEST_DECOR[ambiance]
-  const front = createPool(layer, animates(level) ? scaledCap(entry.burst, level) : 0)
-  const fire = (area: FxArea = GUEST_AREA): number => {
-    if (!animates(level) || scheduler.isPaused) return 0
-    const { width, height } = stage
-    const context: BurstContext = {
-      front,
-      stage,
-      level,
-      area,
-      spot: () => ({
-        x: between(rnd, area.x0, area.x1) * width,
-        y: between(rnd, area.y0, area.y1) * height,
-      }),
-      centre: { x: ((area.x0 + area.x1) / 2) * width, y: ((area.y0 + area.y1) / 2) * height },
-    }
-    return entry.fire(context)
-  }
-  return makeScene([front], scheduler, [], fire)
-}
+  options: GuestSceneOptions,
+): FxScene => buildGuestBurst(GUEST_DECOR[ambiance], layer, options)

@@ -61,6 +61,10 @@ const geometry = {
   paneHeight: 0,
 }
 
+const scrollTo = (y: number): void => {
+  Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
+}
+
 const setViewport = (width: number, height: number): void => {
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: width })
   Object.defineProperty(window, 'innerHeight', { configurable: true, value: height })
@@ -82,6 +86,7 @@ function Page({ pinned = true, shown = true }: { pinned?: boolean; shown?: boole
             <p data-testid="eyebrow">Livre d’or</p>
             <p data-testid="words">Un petit mot pour Soirée billetdoux ?</p>
           </div>
+          <textarea data-testid="note" aria-label="Un petit mot" />
         </div>
       ) : null}
       <div ref={pane} data-testid="pane" />
@@ -127,6 +132,7 @@ describe('useBookClearance', () => {
       } as CSSStyleDeclaration
     })
     setViewport(390, 844)
+    scrollTo(0)
     Object.assign(geometry, {
       cardTop: 468,
       headTop: 493,
@@ -138,6 +144,7 @@ describe('useBookClearance', () => {
   })
 
   afterEach(() => {
+    scrollTo(0)
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
@@ -205,6 +212,52 @@ describe('useBookClearance', () => {
     changed()
 
     expect(moved()).toBe(69)
+  })
+
+  it('does not move the card while the guest is down the page, and settles it back at the top', () => {
+    render(<Page />)
+    expect(moved()).toBe(69)
+
+    // Scrolled down, the pane folds and the page above grows: the card stays under the guest's eyes.
+    scrollTo(300)
+    geometry.paneHeight = 60
+    changed()
+    setViewport(430, 932)
+    act(() => {
+      window.dispatchEvent(new Event('resize'))
+    })
+    expect(moved()).toBe(69)
+
+    // Back at the top: the change seen meanwhile is applied.
+    scrollTo(0)
+    act(() => {
+      window.dispatchEvent(new Event('scroll'))
+    })
+    expect(moved()).toBe(0)
+  })
+
+  it('does not move the card while the guest is writing in it, and settles it once they leave the field', () => {
+    vi.useFakeTimers()
+    try {
+      render(<Page />)
+      expect(moved()).toBe(69)
+      const note = screen.getByTestId('note')
+      act(() => {
+        note.focus()
+      })
+
+      geometry.paneHeight = 60
+      changed()
+      expect(moved()).toBe(69)
+
+      act(() => {
+        note.blur()
+        vi.runAllTimers()
+      })
+      expect(moved()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('leaves the card in place while the pane is in the flow rather than pinned', () => {

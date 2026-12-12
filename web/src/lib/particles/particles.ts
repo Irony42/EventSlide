@@ -11,10 +11,12 @@
  *   is needed and the CSP never sees an inline style attribute.
  * - `effects.ts`: the effects (`firework`, `bubbleRush`, `confetti`, `gust`, `lightChase`,
  *   `sheenSweep`...). They take a `Pool` and a `Stage` and never create a timer of their own.
- * - `scenes.ts`: the two scenes a layer plays, `createAmbientScene` (behind the photos, on its own
- *   clock) and `createBurstScene` (in front, fired by an arrival). They name no ambiance: each
- *   ambiance's scenes live in `ambiances/<key>.ts`, behind the registry `ambiances/index.ts`
- *   (contract: `ambiances/types.ts`).
+ * - `buildScene.ts`: the two scenes a layer plays, `buildAmbientScene` (behind the photos, on its own
+ *   clock) and `buildBurstScene` (in front, fired by an arrival), built from one loaded ambiance. Each
+ *   ambiance's scenes live in `ambiances/<key>.ts` and are fetched on demand by `loadAmbiance.ts`, one
+ *   `import()` per key, so a page downloads only the decor it wears (contract: `ambiances/types.ts`).
+ *   `scenes.ts` keeps the eager registry and `createAmbientScene` / `createBurstScene` for the tests;
+ *   no page may import it (`lazyRegistry.test.ts`).
  *
  * React shell: `design-system/components/FxLayer.tsx` mounts a scene on a div and wires reduced
  * motion, the budget level, a hidden tab and the burst throttle. A surface that cannot use it (the

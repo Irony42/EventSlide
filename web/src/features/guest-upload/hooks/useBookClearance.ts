@@ -13,6 +13,11 @@ import { useLayoutEffect, useState, type RefObject } from 'react'
  *
  * A view fact and not a business rule: it only moves the card down, never hides it, and the page
  * scrolls to it as before.
+ *
+ * It moves the card only while the page is at its top and the guest is not writing in it: anywhere
+ * else, a pane that folds or a page that grows would slide the card under the guest's eyes or thumb
+ * (iOS has no scroll anchoring to hold what they were reading). A change seen meanwhile is applied
+ * once the page is back at its top and the card's field has let go of the focus.
  */
 
 /** Where things would sit with the page at its top and the card not moved, in page pixels. */
@@ -79,8 +84,15 @@ export const useBookClearance = (
     // the card must not jump under the thumb that is typing.
     let viewportHeight = window.innerHeight
     let width = window.innerWidth
+    // A measure skipped while the guest was elsewhere on the page or typing in the card.
+    let stale = false
 
     const measure = () => {
+      if (window.scrollY !== 0 || card.contains(document.activeElement)) {
+        stale = true
+        return
+      }
+      stale = false
       const head = card.querySelector('h2')?.parentElement ?? card
       // Where the card would be unmoved: the clearance on screen now is the slot's own top margin.
       const moved = px(getComputedStyle(card).marginTop)
@@ -115,10 +127,25 @@ export const useBookClearance = (
     }
     window.addEventListener('resize', onResize)
 
+    const retry = () => {
+      if (stale) measure()
+    }
+    // Back at the top of the page, or out of the card's field (once the focus has moved on).
+    window.addEventListener('scroll', retry, { passive: true })
+    let later: ReturnType<typeof setTimeout> | null = null
+    const onFocusOut = () => {
+      if (later !== null) clearTimeout(later)
+      later = setTimeout(retry, 0)
+    }
+    card.addEventListener('focusout', onFocusOut)
+
     measure()
     return () => {
       observer.disconnect()
       window.removeEventListener('resize', onResize)
+      window.removeEventListener('scroll', retry)
+      card.removeEventListener('focusout', onFocusOut)
+      if (later !== null) clearTimeout(later)
     }
   }, [slot, pane, pinned, shown])
 

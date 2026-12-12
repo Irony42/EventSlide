@@ -9,13 +9,27 @@ import { between, pickOf, type Pool } from '../particles'
 import { at, frame, type Stage } from '../effects'
 import { star4 } from '../sprites'
 
+/** The root font size in pixels (`1rem`): 16 unless the guest's browser or the page raised it. */
+export const rootRem = (): number => {
+  if (typeof document === 'undefined') return 16
+  const size = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+  return Number.isFinite(size) && size > 0 ? size : 16
+}
+
+/** The root font size each phone stage was measured with (`phoneStage`), read by the margins. */
+const remOfStage = new WeakMap<object, number>()
+
 /** The phone's stage: what the layer measures, else a common handset (390 x 844), one unit per pixel. */
-export const phoneStage = (layer: HTMLElement, rnd: () => number): Stage => ({
-  width: layer.clientWidth > 0 ? layer.clientWidth : 390,
-  height: layer.clientHeight > 0 ? layer.clientHeight : 844,
-  unit: 1,
-  rnd,
-})
+export const phoneStage = (layer: HTMLElement, rnd: () => number): Stage => {
+  const stage: Stage = {
+    width: layer.clientWidth > 0 ? layer.clientWidth : 390,
+    height: layer.clientHeight > 0 ? layer.clientHeight : 844,
+    unit: 1,
+    rnd,
+  }
+  remOfStage.set(stage, rootRem())
+  return stage
+}
 
 /* ------------------------------------------------------------------ the margins
    The decor sits behind a page whose column is transparent: a small bright mark (a grain of pollen, a
@@ -27,10 +41,14 @@ export const phoneStage = (layer: HTMLElement, rnd: () => number): Stage => ({
    column, and they are faint there. The margins hold when the page scrolls, since they are the
    screen's and not the page's (the band at the top excepted: a long page slides under it). */
 
-/** The guest pages' column (`AppShell.module.css` `.guest`): `--container-guest` (30rem) at most. */
-export const GUEST_COLUMN = 480
+/**
+ * The guest pages' column (`AppShell.module.css` `.guest`): `--container-guest` (30rem) at most, in
+ * rem. In pixels it follows the root font size, so a guest who raised their text size gets a wider
+ * column and narrower margins: `laneWidth` measures it, never a constant 480 px.
+ */
+export const GUEST_COLUMN_REM = 30
 /** The column's own inline padding (`--space-4`, 1rem): nothing of the page is drawn in it. */
-export const GUEST_PADDING = 16
+export const GUEST_PADDING_REM = 1
 /** The band at the top of the screen above every page's first line, where the garlands hang. */
 export const TOP_FRINGE = 44
 /** The fringe at the foot, under every page's last line (the footer links end above it). */
@@ -38,9 +56,14 @@ export const FOOT_FRINGE = 30
 /** A node wider or taller than this is a wash (a veil, a glow, a beam), not a mark. */
 export const MARK_MAX = 48
 
-/** How wide each side margin is on this stage: the padding, plus what a wide screen leaves of the column. */
-export const laneWidth = (stage: Pick<Stage, 'width'>): number =>
-  GUEST_PADDING + Math.max(0, (stage.width - GUEST_COLUMN) / 2)
+/**
+ * How wide each side margin is on this stage: the padding, plus what a wide screen leaves of the
+ * column, at the root font size the stage was measured with (`phoneStage`; else read now).
+ */
+export const laneWidth = (stage: Pick<Stage, 'width'>): number => {
+  const rem = remOfStage.get(stage) ?? rootRem()
+  return GUEST_PADDING_REM * rem + Math.max(0, (stage.width - GUEST_COLUMN_REM * rem) / 2)
+}
 
 export interface Box {
   readonly left: number

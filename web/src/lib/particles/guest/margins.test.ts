@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useFakeAnimate } from '../../../testing/fakeAnimate'
 import { seeded, type FxLevel } from '../particles'
 import { createGuestAmbient, GUEST_WAHOU_AMBIANCES } from '.'
 import {
-  GUEST_COLUMN,
-  GUEST_PADDING,
+  GUEST_COLUMN_REM,
+  GUEST_PADDING_REM,
   laneWidth,
   MARK_MAX,
   marginsOf,
@@ -74,6 +74,33 @@ const SCREENS = [
   [768, 1024],
 ] as const
 
+/** The marks a scene left still in its layer (placed, never animated). */
+const stillMarks = (root: HTMLElement, recorded: readonly Recorded[]): HTMLElement[] =>
+  [...root.children].filter(
+    (n): n is HTMLElement =>
+      n instanceof HTMLElement &&
+      isMark(n) &&
+      n.style.transform !== '' &&
+      !recorded.some((r) => r.node === n),
+  )
+
+/**
+ * How many still marks each ambiance leaves under reduced motion (`static`), per screen: none for
+ * the Guinguette, whose only marks are its fireflies, which only wander (a still page has none; its
+ * halos are 76px washes round the bulbs, not marks), and at least one for every other.
+ */
+const STILL_MARKS: { readonly [K in (typeof GUEST_WAHOU_AMBIANCES)[number]]: 'none' | 'some' } = {
+  eventslide: 'some',
+  guinguette: 'none',
+  riviera: 'some',
+  champs: 'some',
+  bivouac: 'some',
+  cabaret: 'some',
+  noces: 'some',
+  billetdoux: 'some',
+  sortilege: 'some',
+}
+
 describe('the phone decor keeps its marks in the margins', () => {
   useFakeAnimate()
   const recorded: Recorded[] = []
@@ -98,28 +125,72 @@ describe('the phone decor keeps its marks in the margins', () => {
     expect(shell).toMatch(
       /\.guest \{\s*max-inline-size: var\(--container-guest\);\s*padding-inline: var\(--space-4\);/,
     )
-    expect(GUEST_COLUMN).toBe(30 * 16)
-    expect(GUEST_PADDING).toBe(16)
-    expect(laneWidth({ width: 390 })).toBe(16)
-    expect(laneWidth({ width: 768 })).toBe(160)
+    expect(GUEST_COLUMN_REM).toBe(30)
+    expect(GUEST_PADDING_REM).toBe(1)
+    expect(laneWidth(phoneStage(sized(390, 844), seeded(1)))).toBe(16)
+    expect(laneWidth(phoneStage(sized(768, 1024), seeded(1)))).toBe(160)
+  })
+
+  describe('with the root font size raised to 20px (the guest asked for larger text)', () => {
+    beforeEach(() => {
+      document.documentElement.style.fontSize = '20px'
+    })
+    afterEach(() => {
+      document.documentElement.style.fontSize = ''
+    })
+
+    it('measures the column in rem: a wider column, narrower margins', () => {
+      // 30rem is 600px and 1rem of padding is 20px.
+      expect(laneWidth(phoneStage(sized(390, 844), seeded(1)))).toBe(20)
+      expect(laneWidth(phoneStage(sized(768, 1024), seeded(1)))).toBe(104)
+    })
+
+    it.each(GUEST_WAHOU_AMBIANCES)(
+      '%s: every moving mark stays in a margin of that column',
+      (key) => {
+        for (const [width, height] of [
+          [390, 844],
+          [768, 1024],
+        ] as const) {
+          recorded.length = 0
+          const root = sized(width, height)
+          createGuestAmbient(key, root, { level: 'full', rnd: seeded(3) })
+          const stage = phoneStage(root, seeded(3))
+          const marks = recorded.filter((r) => isMark(r.node))
+          expect(marks.length, `${key} at ${width}`).toBeGreaterThan(0)
+          for (const { node, keyframes } of marks) {
+            for (const k of keyframes) {
+              expect(
+                marginsOf(stage, boxOf(node, String(k['transform']))),
+                `${key} at ${width}: ${String(k['transform'])}`,
+              ).not.toEqual([])
+            }
+          }
+        }
+      },
+    )
   })
 
   describe.each(SCREENS)('on a %i x %i screen', (width, height) => {
     it.each(GUEST_WAHOU_AMBIANCES)(
-      '%s: every moving mark stays in one margin from keyframe to keyframe',
+      '%s: every moving mark stays in one margin from keyframe to keyframe, at full and at half',
       (key) => {
-        for (const seed of [1, 2, 3, 5, 8]) {
+        for (const [level, seed] of (['full', 'half'] as const).flatMap((l) =>
+          [1, 2, 3, 5, 8].map((n) => [l, n] as const),
+        )) {
           recorded.length = 0
           const root = sized(width, height)
-          createGuestAmbient(key, root, { level: 'full', rnd: seeded(seed) })
+          createGuestAmbient(key, root, { level, rnd: seeded(seed) })
           const stage = phoneStage(root, seeded(seed))
           const marks = recorded.filter((r) => isMark(r.node))
+          // A loop over nothing proves nothing: each ambiance moves marks at both levels.
+          expect(marks.length, `${key} ${level} seed ${seed}`).toBeGreaterThan(0)
           for (const { node, keyframes } of marks) {
             const zones = keyframes.map((k) =>
               marginsOf(stage, boxOf(node, String(k['transform']))),
             )
             zones.forEach((z, i) => {
-              const where = `${key} seed ${seed}, keyframe ${i}: ${String(keyframes[i]!['transform'])} (${node.style.width})`
+              const where = `${key} ${level} seed ${seed}, keyframe ${i}: ${String(keyframes[i]!['transform'])} (${node.style.width})`
               expect(z, where).not.toEqual([])
               if (i > 0) {
                 const shared = z.filter((m: Margin) => zones[i - 1]!.includes(m))
@@ -131,25 +202,26 @@ describe('the phone decor keeps its marks in the margins', () => {
       },
     )
 
-    it.each(GUEST_WAHOU_AMBIANCES)('%s: every still mark rests in a margin', (key) => {
-      for (const level of ['static', 'half'] as FxLevel[]) {
+    it.each(GUEST_WAHOU_AMBIANCES)(
+      '%s: every still mark rests in a margin (reduced motion)',
+      (key) => {
+        // `static` is the level that places marks still; at `half` they move (the test above).
+        const level: FxLevel = 'static'
         recorded.length = 0
         const root = sized(width, height)
         createGuestAmbient(key, root, { level, rnd: seeded(4) })
         const stage = phoneStage(root, seeded(4))
-        const still = [...root.children].filter(
-          (n): n is HTMLElement =>
-            n instanceof HTMLElement && isMark(n) && n.style.transform !== '',
-        )
+        const still = stillMarks(root, recorded)
+        if (STILL_MARKS[key] === 'none') expect(still).toHaveLength(0)
+        else expect(still.length).toBeGreaterThan(0)
         for (const node of still) {
-          if (recorded.some((r) => r.node === node)) continue
           expect(
             marginsOf(stage, boxOf(node, node.style.transform)),
             `${key} ${level}: ${node.style.transform}`,
           ).not.toEqual([])
         }
-      }
-    })
+      },
+    )
   })
 
   it.each(GUEST_WAHOU_AMBIANCES)(

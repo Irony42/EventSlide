@@ -1,10 +1,17 @@
-import { act, render } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { act, render, waitFor } from '@testing-library/react'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { useFakeAnimate } from '../../testing/fakeAnimate'
-import { GUEST_SHARE } from '../../lib/particles/particles'
+import { GUEST_FX_AMBIANCES, GUEST_SHARE } from '../../lib/particles/particles'
 import { AMBIENT_CAPS } from '../../lib/particles/scenes'
-import { GUEST_AMBIENT_CAPS, GUEST_BURST_CAPS } from '../../lib/particles/guest'
+import { loadAmbiance } from '../../lib/particles/loadAmbiance'
+import {
+  GUEST_AMBIENT_CAPS,
+  GUEST_BURST_CAPS,
+  GUEST_WAHOU_AMBIANCES,
+  loadGuestDecor,
+} from '../../lib/particles/guest'
 import { GuestFx } from './GuestFx'
+import { loadGuestFxLayer, peekGuestFxLayer } from './guestFxLoader'
 import css from './GuestFx.module.css?raw'
 import tokens from '../tokens.css?raw'
 
@@ -34,9 +41,34 @@ const NINE = [
   'sortilege',
 ] as const
 
+// First, before anything is loaded: the decor is not part of the page's first download.
+describe('GuestFx before its decor has arrived', () => {
+  useFakeAnimate()
+
+  it('draws nothing at first, then the decor once its layer and its scenes have been downloaded', async () => {
+    reduce(false)
+    expect(peekGuestFxLayer()).toBeUndefined()
+    const { container } = render(<GuestFx ambiance="bivouac" pulse={0} />)
+    expect(container.querySelector('[data-fx-layer]')).toBeNull()
+
+    await waitFor(() => expect(ambient(container)?.children.length).toBeGreaterThan(0))
+    expect(ambient(container)).toHaveAttribute('data-fx-surface', 'phone')
+    expect(burst(container)).not.toBeNull()
+  })
+})
+
+const preload = async (): Promise<void> => {
+  await loadGuestFxLayer()
+  await Promise.all([
+    ...GUEST_WAHOU_AMBIANCES.map(loadGuestDecor),
+    ...GUEST_FX_AMBIANCES.map(loadAmbiance),
+  ])
+}
+
 describe('GuestFx', () => {
   const animations = useFakeAnimate()
   const started = (): readonly unknown[] => animations.started
+  beforeAll(preload)
 
   it('keeps its decor while a phone URL bar changes the height, and rebuilds when the width changes', () => {
     reduce(false)
@@ -171,6 +203,47 @@ describe('GuestFx', () => {
       expect(burst(container)).toBeNull()
     },
   )
+
+  it('keeps a festive decor while a phone URL bar changes the height by 7 %, and rebuilds when the width changes', () => {
+    reduce(false)
+    vi.useFakeTimers()
+    let notify: () => void = () => undefined
+    class FakeObserver {
+      constructor(cb: () => void) {
+        notify = cb
+      }
+      observe(): void {}
+      disconnect(): void {}
+    }
+    vi.stubGlobal('ResizeObserver', FakeObserver)
+    let width = 390
+    let height = 780
+    const w = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => width)
+    const h = vi
+      .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+      .mockImplementation(() => height)
+    try {
+      const { container } = render(<GuestFx ambiance="minuit" />)
+      const first = ambient(container)!.firstElementChild
+      height = 835
+      act(() => {
+        notify()
+        vi.advanceTimersByTime(500)
+      })
+      expect(ambient(container)!.firstElementChild).toBe(first)
+      width = 844
+      act(() => {
+        notify()
+        vi.advanceTimersByTime(500)
+      })
+      expect(ambient(container)!.firstElementChild).not.toBe(first)
+    } finally {
+      w.mockRestore()
+      h.mockRestore()
+      vi.unstubAllGlobals()
+      vi.useRealTimers()
+    }
+  })
 
   it('plays a small burst when the pulse goes up, not when it mounts', () => {
     reduce(false)

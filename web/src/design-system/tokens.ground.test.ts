@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 // Vite's `?raw`, as tokens.contrast.test.ts does: the same files the bundle reads.
 import TOKENS from './tokens.css?raw'
 import BASE from './base.css?raw'
+import PREVIEW from '../app/AmbiancePreview.module.css?raw'
 import { ambianceBlock } from './testing/srgb'
 
 /**
@@ -115,5 +116,45 @@ describe("Sortilège's veil on a phone", () => {
     expect(first?.[1]).toBeGreaterThan(0)
     expect(last?.[0]).toBe(0)
     expect(last?.[1]).toBeLessThan(100)
+  })
+})
+
+/**
+ * The host's preview of the guest's page (`app/AmbiancePreview`) is a phone: it draws the ground as
+ * `html::before` does below 48rem, or it shows the host a window and a veil the guests never see.
+ */
+describe("the host's phone preview", () => {
+  /** The layers of a `background` shorthand, split on the commas outside parentheses. */
+  const layersOf = (block: string): string[] => {
+    const value = /background:\s*([^;]*);/.exec(block)?.[1] ?? ''
+    const out: string[] = []
+    let depth = 0
+    let current = ''
+    for (const char of value) {
+      if (char === '(') depth += 1
+      if (char === ')') depth -= 1
+      if (char === ',' && depth === 0) {
+        out.push(current.trim().replace(/\s+/g, ' '))
+        current = ''
+      } else current += char
+    }
+    out.push(current.trim().replace(/\s+/g, ' '))
+    return out.filter((layer) => layer !== '')
+  }
+
+  it("paints the guest phone's layers, in their order, between the venue scrim and the base colour", () => {
+    const phone = /@media \(max-width: 47\.99rem\) {\s*html::before {([^}]*)}/.exec(BASE)?.[1] ?? ''
+    const preview = /\.phone {([^}]*)}/.exec(PREVIEW)?.[1] ?? ''
+    const guest = layersOf(phone)
+    expect(guest).toEqual([
+      'var(--ambiance-grade)',
+      'var(--ambiance-phone-veil)',
+      'var(--ambiance-ground) var(--ambiance-ground-position) / cover no-repeat',
+    ])
+    expect(layersOf(preview)).toEqual([
+      'var(--venue-scrim-layer, linear-gradient(transparent, transparent))',
+      ...guest,
+      'var(--surface-base)',
+    ])
   })
 })

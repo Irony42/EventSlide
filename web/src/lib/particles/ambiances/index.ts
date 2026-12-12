@@ -2,9 +2,14 @@
  * The registry: ambiance key -> its scenes. The one place that names every `ambiances/<key>.ts`.
  *
  * A builder never edits this file once their key is here: they replace the body of
- * `ambiances/<key>.ts`. `scenes.ts` (`createAmbientScene`, `createBurstScene`), `AMBIENT_CAPS`,
- * `BURST_CAPS` and the wall's garland rule all read this object, so a key added to `FX_AMBIANCES`
- * without an entry here fails the build (`satisfies Record<FxAmbiance, AmbianceFx>`).
+ * `ambiances/<key>.ts`. `scenes.ts` (`createAmbientScene`, `createBurstScene`), `AMBIENT_CAPS` and
+ * `BURST_CAPS` read this object, so a key added to `FX_AMBIANCES` without an entry here fails the
+ * build (`satisfies Record<FxAmbiance, AmbianceFx>`).
+ *
+ * `AMBIANCES` holds all thirteen at once: it is for the tests and the caps tables. **A page never
+ * imports this file**: it would download every ambiance's code. A page loads the one it wears through
+ * `../loadAmbiance.ts` (one `import()` per key; it also answers `hidesStaticGarland`, re-exported
+ * here, and applies the same `confined` rule). `lazyRegistry.test.ts` pins both.
  */
 import type { FxAmbiance } from '../particles'
 import { bivouacFx } from './bivouac'
@@ -20,17 +25,8 @@ import { nocesFx } from './noces'
 import { rivieraFx } from './riviera'
 import { sortilegeFx } from './sortilege'
 import { veilleeFx } from './veillee'
-import { confineBurst } from './confine'
+import { confined } from '../loadAmbiance'
 import type { AmbianceFx } from './types'
-
-/**
- * The ambiance with its burst kept inside the area it is given (`confine.ts`): the one place the rule
- * is applied, so no ambiance can forget it.
- */
-const confined = <T extends AmbianceFx>(fx: T): T => ({
-  ...fx,
-  fire: (ctx) => fx.fire(confineBurst(ctx)),
-})
 
 export const AMBIANCES = {
   veillee: confined(veilleeFx),
@@ -48,10 +44,6 @@ export const AMBIANCES = {
   sortilege: confined(sortilegeFx),
 } as const satisfies Record<FxAmbiance, AmbianceFx>
 
-/** Whether the ambiance's static ornament garland hides while its ambient decor is mounted. */
-export const hidesStaticGarland = (ambiance: FxAmbiance): boolean => {
-  const entry: AmbianceFx = AMBIANCES[ambiance]
-  return entry.hidesStaticGarland === true
-}
+export { hidesStaticGarland } from '../loadAmbiance'
 
 export type { AmbianceFx, AmbientContext, BurstArea, BurstContext } from './types'

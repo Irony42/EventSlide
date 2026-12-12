@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { cx } from '../classNames'
 import { animates, gateAt, type FxAmbiance, type FxLevel } from '../../lib/particles/particles'
-import {
-  createAmbientScene,
-  createBurstScene,
-  type FxArea,
-  type FxScene,
-} from '../../lib/particles/scenes'
+import type { FxArea } from '../../lib/particles/effects'
+// Never `scenes.ts` here: it carries every ambiance (`lib/particles/loadAmbiance.ts`).
+import { buildAmbientScene, buildBurstScene, type FxScene } from '../../lib/particles/buildScene'
+import { loadAmbiance, peekAmbiance } from '../../lib/particles/loadAmbiance'
+import { useLastingResize, useLoaded, WALL_RESIZE, type ResizeTolerance } from './fxLayerHooks'
 import styles from './FxLayer.module.css'
 
 export interface FxLayerProps {
@@ -26,6 +25,11 @@ export interface FxLayerProps {
   readonly area?: FxArea | ((layer: DOMRect) => FxArea | undefined) | undefined
   /** Burst only: the least time between two bursts, however many photographs land. */
   readonly minGapMs?: number
+  /**
+   * How much the layer's size must change before the scene is rebuilt: `WALL_RESIZE` (the default),
+   * or `PHONE_RESIZE` on a guest's phone, whose URL bar makes the height jitter.
+   */
+  readonly resize?: ResizeTolerance
   /** The stacking of the surface (the layer itself only fills its parent). */
   readonly className?: string | undefined
 }
@@ -33,13 +37,14 @@ export interface FxLayerProps {
 /** At most one burst every this long: a hundred photographs landing together are one celebration. */
 export const BURST_MIN_GAP_MS = 4000
 
-/** How long the layer's size must hold still before the scene is rebuilt to fit it. */
-export const RESIZE_SETTLE_MS = 400
-
 /**
  * Mounts a scene of `lib/particles` on a div and wires the rules every surface shares: nothing at
  * level `off`, a still decor under `static`, a pause while the tab is hidden, the cleanup on
  * unmount, and the throttle of the burst.
+ *
+ * The ambiance's scenes are downloaded when the layer mounts (`loadAmbiance`, one chunk per
+ * ambiance), so the layer is empty for a moment the first time; a pulse that comes before them
+ * plays nothing.
  *
  * `data-fx-bursts` counts the bursts played, which is what an end-to-end test asserts: not pixels.
  */
@@ -51,6 +56,7 @@ export function FxLayer({
   pulse = 0,
   area,
   minGapMs = BURST_MIN_GAP_MS,
+  resize = WALL_RESIZE,
   className,
 }: FxLayerProps) {
   const ref = useRef<HTMLDivElement>(null)
@@ -58,42 +64,18 @@ export function FxLayer({
   const seen = useRef(pulse)
   const lastBurst = useRef<number | null>(null)
   const mounted = kind === 'ambient' ? level !== 'off' : animates(level)
+  const entry = useLoaded(ambiance, mounted, peekAmbiance, loadAmbiance)
   // Sprites are placed in pixels when the scene is built: a window that grows (F11, a projector
   // plugged in after load) rebuilds the scene once its size has settled.
-  const [fit, setFit] = useState(0)
+  const fit = useLastingResize(ref, mounted, resize)
 
   useEffect(() => {
     const layer = ref.current
-    if (layer === null || !mounted || typeof ResizeObserver === 'undefined') return undefined
-    let width = layer.clientWidth
-    let height = layer.clientHeight
-    let timer: ReturnType<typeof setTimeout> | null = null
-    const watcher = new ResizeObserver(() => {
-      if (timer !== null) clearTimeout(timer)
-      timer = setTimeout(() => {
-        timer = null
-        const w = layer.clientWidth
-        const h = layer.clientHeight
-        if (Math.abs(w - width) <= width * 0.05 && Math.abs(h - height) <= height * 0.05) return
-        width = w
-        height = h
-        setFit((n) => n + 1)
-      }, RESIZE_SETTLE_MS)
-    })
-    watcher.observe(layer)
-    return () => {
-      watcher.disconnect()
-      if (timer !== null) clearTimeout(timer)
-    }
-  }, [mounted])
-
-  useEffect(() => {
-    const layer = ref.current
-    if (layer === null || !mounted) return undefined
+    if (layer === null || !mounted || entry === undefined) return undefined
     const made =
       kind === 'ambient'
-        ? createAmbientScene(ambiance, layer, { level, share })
-        : createBurstScene(ambiance, layer, { level, share })
+        ? buildAmbientScene(ambiance, entry, layer, { level, share })
+        : buildBurstScene(entry, layer, { level, share })
     scene.current = made
     if (document.hidden) made.pause()
     const onVisibility = (): void => (document.hidden ? made.pause() : made.resume())
@@ -103,7 +85,7 @@ export function FxLayer({
       made.stop()
       scene.current = null
     }
-  }, [ambiance, kind, level, share, mounted, fit])
+  }, [ambiance, entry, kind, level, share, mounted, fit])
 
   useEffect(() => {
     if (kind !== 'burst' || pulse === seen.current) return

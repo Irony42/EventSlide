@@ -1,32 +1,28 @@
 /**
- * The two scenes a layer plays, built from the registry of ambiances (see `particles.ts` for the
- * module as a whole, its rules and the API list; `effects.ts` for the effects; `ambiances/` for what
- * each ambiance draws and `ambiances/types.ts` for the contract).
+ * The scenes of every ambiance at once, by key (see `particles.ts` for the module as a whole, its
+ * rules and the API list; `effects.ts` for the effects; `ambiances/` for what each ambiance draws
+ * and `ambiances/types.ts` for the contract).
  *
- * - `createAmbientScene`: behind the photos, on its own clock.
- * - `createBurstScene`: in front. `fire()` plays the arrival burst of the ambiance. The throttle is
- *   the caller's (`gateAt`).
+ * - `createAmbientScene(key, layer, options)`: behind the photos, on its own clock.
+ * - `createBurstScene(key, layer, options)`: in front. `fire()` plays the arrival burst of the
+ *   ambiance. The throttle is the caller's (`gateAt`).
+ * - `AMBIENT_CAPS`, `BURST_CAPS`: the wall's caps of every ambiance.
  *
- * This file owns what is the same for every ambiance: the level ladder, the caps, the timers and
- * the cleanup. It names no ambiance.
+ * They read the eager registry (`AMBIANCES`), so this file is for the tests and for code that is
+ * already on the wall. **A guest's page never imports it**: `FxLayer` builds from
+ * `buildScene.ts` with the one ambiance `loadAmbiance.ts` downloads (`lazyRegistry.test.ts`).
+ * The engine itself (level ladder, caps, timers, cleanup) is `buildScene.ts`.
  */
-import {
-  animates,
-  between,
-  createPool,
-  createScheduler,
-  scaledCap,
-  type FxAmbiance,
-  type FxLevel,
-  type Pool,
-} from './particles'
-import { PHOTO_AREA, stageOf, type FxArea } from './effects'
+import type { FxAmbiance } from './particles'
 import { AMBIANCES } from './ambiances'
-import type { AmbianceFx, AmbientContext, BurstContext } from './ambiances'
+import { buildAmbientScene, buildBurstScene, type FxScene, type SceneOptions } from './buildScene'
 
 export * from './effects'
 export { CONFETTI_COLOURS, GOLD_SPARKS, NEW_YEAR_SPARKS, BULB_COLOURS } from './sprites'
 export { AMBIANCES, hidesStaticGarland } from './ambiances'
+export { buildAmbientScene, buildBurstScene } from './buildScene'
+export type { FxScene, SceneOptions } from './buildScene'
+export { loadAmbiance, peekAmbiance } from './loadAmbiance'
 
 /** Live nodes each family may hold on the wall, at `full`. A phone takes `GUEST_SHARE` of them. */
 export const AMBIENT_CAPS: { readonly [K in FxAmbiance]: (typeof AMBIANCES)[K]['ambient'] } = {
@@ -62,108 +58,16 @@ export const BURST_CAPS: { readonly [K in FxAmbiance]: (typeof AMBIANCES)[K]['bu
   sortilege: AMBIANCES.sortilege.burst,
 }
 
-export interface FxScene {
-  readonly pools: readonly Pool[]
-  /** Plays the arrival burst; returns how many effects were drawn (0 when nothing could be). */
-  readonly fire: (area?: FxArea) => number
-  readonly pause: () => void
-  readonly resume: () => void
-  readonly stop: () => void
-}
-
-export interface SceneOptions {
-  readonly level: FxLevel
-  /** The share of the wall's caps: 1 on the wall, `GUEST_SHARE` on a phone. */
-  readonly share?: number
-  readonly rnd?: () => number
-}
-
-const NO_FIRE = (): number => 0
-
-const makeScene = (
-  pools: Pool[],
-  scheduler: ReturnType<typeof createScheduler>,
-  extra: Element[],
-  fire: (area?: FxArea) => number,
-): FxScene => ({
-  pools,
-  fire,
-  pause: () => {
-    scheduler.pause()
-    pools.forEach((pool) => pool.pause())
-  },
-  resume: () => {
-    scheduler.resume()
-    pools.forEach((pool) => pool.resume())
-  },
-  stop: () => {
-    scheduler.stop()
-    pools.forEach((pool) => pool.clear())
-    extra.forEach((node) => node.remove())
-  },
-})
-
-/** The scene behind the photographs. Draws nothing at level `off`. */
+/** The scene behind the photographs, by key. Draws nothing at level `off`. */
 export const createAmbientScene = (
   ambiance: FxAmbiance,
   layer: HTMLElement,
-  { level, share = 1, rnd = Math.random }: SceneOptions,
-): FxScene => {
-  const stage = stageOf(layer, rnd)
-  const scheduler = createScheduler()
-  const pools: Pool[] = []
-  const extra: Element[] = []
-  const entry: AmbianceFx = AMBIANCES[ambiance]
-  const scene = (): FxScene => makeScene(pools, scheduler, extra, NO_FIRE)
-  if (level === 'off') return scene()
-  const context: AmbientContext = {
-    layer,
-    stage,
-    level,
-    moving: animates(level),
-    rnd,
-    scheduler,
-    pool: (family) => {
-      const cap = entry.ambient[family]
-      if (cap === undefined)
-        throw new RangeError(`${ambiance} declares no ambient family "${family}"`)
-      const made = createPool(layer, scaledCap(cap, level, share))
-      pools.push(made)
-      return made
-    },
-    adopt: (node) => {
-      extra.push(node)
-    },
-  }
-  entry.createAmbient(context)
-  return scene()
-}
+  options: SceneOptions,
+): FxScene => buildAmbientScene(ambiance, AMBIANCES[ambiance], layer, options)
 
-/** The scene in front, fired by an arrival. Draws nothing unless the level lets particles move. */
+/** The scene in front, by key, fired by an arrival. Draws nothing unless the level lets particles move. */
 export const createBurstScene = (
   ambiance: FxAmbiance,
   layer: HTMLElement,
-  { level, share = 1, rnd = Math.random }: SceneOptions,
-): FxScene => {
-  const stage = stageOf(layer, rnd)
-  const scheduler = createScheduler()
-  const entry: AmbianceFx = AMBIANCES[ambiance]
-  const front = createPool(layer, animates(level) ? scaledCap(entry.burst, level, share) : 0)
-  const fire = (area: FxArea = PHOTO_AREA): number => {
-    if (!animates(level) || scheduler.isPaused) return 0
-    const { width, height } = stage
-    const context: BurstContext = {
-      front,
-      stage,
-      level,
-      area,
-      spot: () => ({
-        x: between(rnd, area.x0, area.x1) * width,
-        y: between(rnd, area.y0, area.y1) * height,
-      }),
-      centre: { x: ((area.x0 + area.x1) / 2) * width, y: ((area.y0 + area.y1) / 2) * height },
-    }
-    return entry.fire(context)
-  }
-  return makeScene([front], scheduler, [], fire)
-}
+  options: SceneOptions,
+): FxScene => buildBurstScene(AMBIANCES[ambiance], layer, options)
