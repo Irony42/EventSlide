@@ -1104,7 +1104,7 @@ export const fr = {
         feu: 'Le feu s’avive',
       },
       title: {
-        halloween: 'Joyeuse Halloween',
+        halloween: 'Joyeux Halloween',
         valentine: 'Joyeuse Saint-Valentin',
         tournee: 'Tournée générale',
         sante: 'Santé !',
@@ -1124,7 +1124,7 @@ export const fr = {
       /** The small line above the clock (the date) and above the letter. */
       caption: { halloween: '31 octobre', valentine: 'Pour vous deux' },
       say: {
-        halloween: 'Minuit : joyeuse Halloween !',
+        halloween: 'Minuit : joyeux Halloween !',
         valentine: 'Minuit : joyeuse Saint-Valentin !',
         tournee: 'Tournée générale !',
         sante: 'Santé !',
@@ -1632,7 +1632,7 @@ export const fr = {
           christmas: (seconds: number) =>
             `À minuit le 24 décembre, quelques secondes d’horloge puis «\u00a0Joyeux Noël\u00a0» sur tout l’écran pendant ${seconds} secondes.`,
           halloween: (seconds: number) =>
-            `À minuit le 31 octobre, l’horloge sonne puis «\u00a0Joyeuse Halloween\u00a0» s’affiche sur tout l’écran pendant ${seconds} secondes, avec des chauves-souris.`,
+            `À minuit le 31 octobre, l’horloge sonne puis «\u00a0Joyeux Halloween\u00a0» s’affiche sur tout l’écran pendant ${seconds} secondes, avec des chauves-souris.`,
           valentine: (seconds: number) =>
             `À minuit le 14 février, une enveloppe s’ouvre sur «\u00a0Joyeuse Saint-Valentin\u00a0» pendant ${seconds} secondes.`,
           tournee: (seconds: number) =>
