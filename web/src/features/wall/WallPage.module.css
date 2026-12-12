@@ -371,6 +371,36 @@
   --wall-layer-ground: transparent;
 }
 
+/* The house look's three aurora veils (indigo, violet, orchid), painted into the ground while its decor is mounted
+   rather than drawn in the ambient layer: there they were blended again on every frame and cost the wall 13 frames a
+   second on a machine without a GPU (perf, 12/12); in the ground they cost one paint. The same discs as the decor's
+   (864 units across at 1280 units a screen width). The root look wears no data-event-ambiance on the wall. */
+.wall[data-fx-ambient='true']:is(
+    :not([data-event-ambiance]),
+    [data-event-ambiance='eventslide']
+  ):not([data-venue-ground]) {
+  --wall-ground:
+    radial-gradient(
+      circle 47.7vw at calc(22% - 1.95vw) calc(30% + 0.94vw),
+      color-mix(in oklch, var(--fx-eventslide-indigo) 80%, transparent),
+      color-mix(in oklch, var(--fx-eventslide-indigo) 36%, transparent) 28%,
+      transparent 68%
+    ),
+    radial-gradient(
+      circle 47.7vw at calc(80% - 1.95vw) calc(50% + 0.94vw),
+      color-mix(in oklch, var(--fx-eventslide-violet) 80%, transparent),
+      color-mix(in oklch, var(--fx-eventslide-violet) 36%, transparent) 28%,
+      transparent 68%
+    ),
+    radial-gradient(
+      circle 47.7vw at calc(45% - 1.95vw) calc(98% + 0.94vw),
+      color-mix(in oklch, var(--fx-eventslide-orchid) 80%, transparent),
+      color-mix(in oklch, var(--fx-eventslide-orchid) 36%, transparent) 28%,
+      transparent 68%
+    ),
+    var(--ambiance-grade), var(--ambiance-ground) center / cover no-repeat, var(--surface-base);
+}
+
 /* The three garden ambiances' ground (art review 12/12), through the same --wall-ground the wall paints, only while
    their ambient layer is mounted and the host has no photograph of their own. Frozen (`off`) or on a venue
    photograph the attribute or the exclusion is gone and the ground is the ambiance's own. */

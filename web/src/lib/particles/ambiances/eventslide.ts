@@ -1,5 +1,5 @@
 /**
- * EventSlide, the house look. Behind the photographs: three slow aurora veils, 18 star twinkles, 8
+ * EventSlide, the house look. Behind the photographs: 18 star twinkles, 8
  * lilac dust motes drifting up, and the reworked brand garland, one string in three even swags of 18
  * pinched cards in six violets that sway in a wave. The arrival lights the garland card after card,
  * opens two soft blooms and a circle of big stars round the photo area, and sprays brand-coloured sparks
@@ -8,6 +8,9 @@
  * Each card hangs from the string by a small peg (a pinched clothes-peg: a pale body, a notch), one
  * child of the card so it swings with it and costs no node of the pool.
  * The real wall carries no static ornament for this look, so nothing opts in to hiding one.
+ * Its three aurora veils are painted into the wall's ground (WallPage.module.css), not drawn here: three
+ * 900-unit translucent discs in the layer were blended again on every frame, and took the wall from 47 to
+ * 34 frames a second on a machine without a GPU (perf, 12/12); in the ground they cost one paint.
  * Mock-up (the approved design): C:/src/eventslide-suivi/maquettes/ambiances-soiree-wahou-2026-12-11
  */
 import { between, pickOf } from '../particles'
@@ -54,12 +57,6 @@ const LAVENDERS = [
   'var(--fx-white)',
   'var(--fx-sky)',
   'var(--fx-rose)',
-] as const
-
-const VEILS = [
-  { colour: 'var(--fx-eventslide-indigo)', x: 0.22, y: 0.3, seconds: 41, phase: -6 },
-  { colour: 'var(--fx-eventslide-violet)', x: 0.8, y: 0.5, seconds: 53, phase: -21 },
-  { colour: 'var(--fx-eventslide-orchid)', x: 0.45, y: 0.98, seconds: 47, phase: -34 },
 ] as const
 
 interface Peg {
@@ -144,7 +141,7 @@ const pinch = (unit: number): HTMLElement => {
 }
 
 export const eventslideFx = {
-  ambient: { veils: 3, sparkles: 18, dust: 8, cards: CARDS },
+  ambient: { sparkles: 18, dust: 8, cards: CARDS },
   /** The `--fx-eventslide-*` tokens of `tokens.css` this ambiance draws with (guarded: none orphaned, none missing). */
   palette: [
     '--fx-eventslide-violet',
@@ -158,29 +155,8 @@ export const eventslideFx = {
     '--fx-eventslide-spark',
   ],
   burst: 64,
-  createAmbient: ({ layer, stage, level, moving, rnd, pool, adopt }) => {
+  createAmbient: ({ layer, stage, moving, rnd, pool, adopt }) => {
     const { unit, width, height } = stage
-    // Veils: soft glows, so only at full (a low machine keeps the plain ground).
-    if (level === 'full') {
-      const veils = pool('veils')
-      VEILS.forEach((veil) => {
-        const size = 900 * unit
-        const x = veil.x * width
-        const y = veil.y * height
-        const dur = veil.seconds * 1000
-        const there = (dx: number, dy: number, scale: number, turn: number): string =>
-          at(x + dx * unit, y + dy * unit, scale, turn)
-        veils.add(
-          glow(size, veil.colour),
-          [
-            frame(there(-60, 30, 0.9, 0), 0.6),
-            frame(there(10, -5, 1.02, 7), 0.95, 0.5),
-            frame(there(-60, 30, 0.9, 0), 0.6),
-          ],
-          { duration: dur, delay: veil.phase * 1000, iterations: Infinity, easing: 'ease-in-out' },
-        )
-      })
-    }
     const sparkles = pool('sparkles')
     for (let i = 0; i < sparkles.cap; i += 1) {
       const size = between(rnd, 18, 34) * unit

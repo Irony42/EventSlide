@@ -21,14 +21,11 @@ describe('the EventSlide wall', () => {
     expect(root.children).toHaveLength(0)
   })
 
-  it('shows every other card at half, with no aurora veils', () => {
+  it('shows every other card at half, and lays no aurora veil in the layer (they are in the ground)', () => {
     const full = createAmbientScene('eventslide', layer(), { level: 'full', rnd: seeded(3) })
     const half = createAmbientScene('eventslide', layer(), { level: 'half', rnd: seeded(3) })
-    expect(full.pools[0]!.cap).toBe(3)
-    expect(full.pools[0]!.live).toBe(3)
-    // At half the first pool is already the sparkles: no veil pool was asked for.
-    expect(AMBIANCES.eventslide.ambient.veils).toBe(3)
-    expect(half.pools.map((p) => p.cap)).not.toContain(2)
+    expect(Object.keys(AMBIANCES.eventslide.ambient)).not.toContain('veils')
+    expect(full.pools[0]!.cap).toBe(18)
     expect(half.pools[0]!.cap).toBe(9)
     expect(half.pools[half.pools.length - 1]!.live).toBe(9)
   })
