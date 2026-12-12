@@ -445,7 +445,8 @@ that has a « moment » plays it, with one setting per event to switch it off.
   burst plays only when a photograph has been sent (never on the welcome). Nothing is downloaded beyond the
   bundled code. `GUEST_FX_AMBIANCES` / `hasGuestFx` still name the festive four; `hasGuestWahou` names the nine.
 - **Moments.** The catalogue lives in `src/domain/slideshow/wallMoment.ts` and is mirrored in
-  `web/src/lib/wallMoments.ts` (a test pins both to the same table). Date-driven moments play by themselves
+  `web/src/lib/wallMoments.ts` (`web/src/lib/wallMoments.test.ts` reads the server's source and holds
+  both to the same table, the dates included). Date-driven moments play by themselves
   at the wall machine's local midnight: New Year (Minuit, Champagne), Christmas (Veillée, Flocons), Halloween
   (Sortilège, midnight ending 31/10) and Saint-Valentin (Billet doux, midnight ending 14/02). Host moments are
   launched from the wall remote and held by the server (ADR 0023): « Tournée générale » (Guinguette), « Santé ! »

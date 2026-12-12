@@ -6,10 +6,12 @@
  *
  * Two kinds of start:
  *
- * - `date`: automatic, at **the wall machine's local midnight** of a calendar day (like the midnight
- *   moment of PR 756): `month`/`day` is the day that ENDS at that midnight for Halloween and Saint-Valentin (00:00 on 1 Nov and 15 Feb, as the wall does) and the day that starts it for the New Year ones; the server stores nothing for them. `leadMs` is how long
- *   before it the moment begins (the countdown or the clock). Nothing server-side: the wall reads the
- *   clock; the server only says whether the host allows it (`wall.momentEnabled`).
+ * - `date`: automatic, at **the wall machine's local midnight** (like the midnight moment of PR 756).
+ *   `month`/`day` is always **the day that midnight starts**: 1 Jan, 25 Dec, and 1 Nov and 15 Feb for
+ *   Halloween and Saint-Valentin, whose midnight is the one that ends 31 Oct and 14 Feb (the wall's
+ *   `DATE_RULES[kind].after`). `leadMs` is how long before it the moment begins (the countdown or the
+ *   clock). Nothing server-side: the wall reads the clock and the server stores nothing for them; it
+ *   only says whether the host allows it (`wall.momentEnabled`).
  * - `host`: launched from the wall remote. The server holds an `until` instant, like the featured
  *   photograph, so every projector plays it together.
  *
@@ -33,7 +35,10 @@ export type MomentKind = (typeof MOMENT_KINDS)[number]
 export interface DateMoment {
   readonly start: 'date'
   readonly lengthMs: number
-  /** 1 to 12: the day that starts at the local midnight the moment is built around. */
+  /**
+   * The calendar day that **starts** at the local midnight the moment is built around (`month` 1 to
+   * 12): Halloween's is 1 Nov, the midnight that ends 31 Oct; Saint-Valentin's is 15 Feb.
+   */
   readonly month: number
   readonly day: number
   /** How long before that midnight the moment begins. */
@@ -50,15 +55,16 @@ export type MomentSpec = DateMoment | HostMoment
 /**
  * The catalogue. Lengths: newYear 10 s countdown + 20 s « Bonne année »; christmas 3 s clock + 15 s;
  * halloween 3.5 s clock + about 12 s + 1 s back (16.5 s); valentine 3.5 s opening + about 11 s + 1 s
- * (15.5 s), at midnight like Sortilège (the mock-up says « minuit le 14 février »); then the host's:
+ * (15.5 s), at midnight like Sortilège (the mock-up's « minuit le 14 février » is the one that ends
+ * it); then the host's:
  * Tournée générale and Santé ! (« 16 à 18 s » in the garden mock-up: 17 s), Vive les mariés about 18 s,
  * Lever de rideau about 11 s, Le feu s'avive about 14 s.
  */
 export const MOMENTS: Readonly<Record<MomentKind, MomentSpec>> = {
   newYear: { start: 'date', lengthMs: 30_000, month: 1, day: 1, leadMs: 10_000 },
   christmas: { start: 'date', lengthMs: 18_000, month: 12, day: 25, leadMs: 3_000 },
-  halloween: { start: 'date', lengthMs: 16_500, month: 10, day: 31, leadMs: 3_500 },
-  valentine: { start: 'date', lengthMs: 15_500, month: 2, day: 14, leadMs: 3_500 },
+  halloween: { start: 'date', lengthMs: 16_500, month: 11, day: 1, leadMs: 3_500 },
+  valentine: { start: 'date', lengthMs: 15_500, month: 2, day: 15, leadMs: 3_500 },
   tournee: { start: 'host', lengthMs: 17_000 },
   sante: { start: 'host', lengthMs: 17_000 },
   maries: { start: 'host', lengthMs: 18_000 },

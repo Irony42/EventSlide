@@ -44,6 +44,7 @@ import type { PreparationRepository } from '../../ports/preparationRepository'
 import type { WallRemoteRepository } from '../../ports/wallRemoteRepository'
 import {
   EMPTY_WALL_REMOTE,
+  momentShownFor,
   wallRemoteAt,
   type WallRemoteView,
 } from '../../../domain/slideshow/wallRemote'
@@ -379,7 +380,7 @@ const readAnnouncements = async (
 /**
  * The remote control's state for one read (spec 40). Nothing for an event that is not `live` and for the
  * rehearsal's wall; otherwise the state at `now`, with the featured photograph dropped unless it is in the
- * playlist this read returns.
+ * playlist this read returns, and the host's moment only while moments are on and it is the ambiance's own.
  */
 const readRemote = async (
   wallRemote: WallRemoteRepository,
@@ -391,7 +392,11 @@ const readRemote = async (
   const state =
     event.allowsWallRemote() && !rehearsalWall ? await wallRemote.find(event.id) : EMPTY_WALL_REMOTE
   const view = wallRemoteAt(state, now.getTime())
-  const moment = event.settings.wall.momentEnabled ? view.moment : null
+  const moment = momentShownFor(
+    view.moment,
+    event.settings.theme.ambiance,
+    event.settings.wall.momentEnabled,
+  )
   return view.featured !== null && !inPlaylist.has(view.featured.photoId)
     ? { ...view, featured: null, moment }
     : { ...view, moment }

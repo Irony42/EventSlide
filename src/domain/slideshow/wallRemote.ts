@@ -129,8 +129,10 @@ export const showQr = (state: WallRemoteState): WallRemoteState => ({
  * Refused, in this order, with `409 wallRemote.momentDisabled` when the host switched moments off for
  * the event, then `409 wallRemote.noMoment` when the ambiance has no moment of the host's to launch
  * (`eventslide`, `champs`, `custom`, and the date-driven ones: Minuit, Veillée, Sortilège, Billet doux).
- * **No effect while one is playing**: a double tap neither restarts it nor stretches it; the deadline
- * is the next state, so at `untilMs` itself it may be launched again.
+ * **No effect while the same moment is playing**: a double tap neither restarts it nor stretches it;
+ * the deadline is the next state, so at `untilMs` itself it may be launched again. A stored moment of
+ * another kind (the host changed the ambiance while it played) is not playing any more: the new one
+ * starts at once, in its place.
  */
 export const launchMoment = (
   state: WallRemoteState,
@@ -141,9 +143,24 @@ export const launchMoment = (
   if (!enabled) return err(DomainError.conflict('wallRemote.momentDisabled'))
   const kind = hostMomentKindOf(ambiance)
   if (kind === null) return err(DomainError.conflict('wallRemote.noMoment', { ambiance }))
-  if (state.moment !== null && nowMs < state.moment.untilMs) return ok(state)
+  if (state.moment !== null && state.moment.kind === kind && nowMs < state.moment.untilMs) {
+    return ok(state)
+  }
   return ok({ ...state, moment: startMoment(kind, nowMs) })
 }
 
 /** Ends the moment at once (the host's « Arrêter »). */
 export const endMoment = (state: WallRemoteState): WallRemoteState => ({ ...state, moment: null })
+
+/**
+ * The moment a reader is told plays, from the one `wallRemoteAt` kept: **none while the host has
+ * moments off** (switching them off ends the stored one, see `updateEventSettings`), and **none of
+ * another ambiance's** (the host changed the ambiance while it played: the walls wear the new one, and
+ * a stranger's greeting under it is not what anybody launched).
+ */
+export const momentShownFor = (
+  moment: PlayingMoment | null,
+  ambiance: string,
+  enabled: boolean,
+): PlayingMoment | null =>
+  enabled && moment !== null && moment.kind === hostMomentKindOf(ambiance) ? moment : null

@@ -61,11 +61,12 @@ describe('the moment catalogue', () => {
     })
   })
 
-  it("pins which are the date's and which the host's, with the dates", () => {
+  it("pins which are the date's and which the host's, with the day each midnight starts", () => {
     expect(MOMENTS.newYear).toMatchObject({ start: 'date', month: 1, day: 1, leadMs: 10_000 })
     expect(MOMENTS.christmas).toMatchObject({ start: 'date', month: 12, day: 25, leadMs: 3_000 })
-    expect(MOMENTS.halloween).toMatchObject({ start: 'date', month: 10, day: 31, leadMs: 3_500 })
-    expect(MOMENTS.valentine).toMatchObject({ start: 'date', month: 2, day: 14, leadMs: 3_500 })
+    // Halloween and Saint-Valentin play at the midnight that ENDS 31/10 and 14/02: the day it starts.
+    expect(MOMENTS.halloween).toMatchObject({ start: 'date', month: 11, day: 1, leadMs: 3_500 })
+    expect(MOMENTS.valentine).toMatchObject({ start: 'date', month: 2, day: 15, leadMs: 3_500 })
     for (const kind of ['tournee', 'sante', 'maries', 'rideau', 'feu'] as const) {
       expect(MOMENTS[kind].start).toBe('host')
     }

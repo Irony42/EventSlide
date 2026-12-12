@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_EVENT_THEME, type ThemeAmbiance } from '../../../domain/events/eventTheme'
 import { asEventId, asUserId } from '../../../domain/shared/ids'
 import { AT, anEvent } from '../../testing/builders'
+import { FakeClientRepository } from '../../testing/fakeClientRepository'
 import { FakeClock } from '../../testing/fakeClock'
 import { FakeEventRepository } from '../../testing/fakeEventRepository'
 import { FakeMembershipRepository } from '../../testing/fakeMembershipRepository'
@@ -9,6 +10,7 @@ import { FakePhotoRepository } from '../../testing/fakePhotoRepository'
 import { FakeWallRemoteRepository } from '../../testing/fakeWallRemoteRepository'
 import { FakeWallScreens } from '../../testing/fakeWallScreens'
 import { RecordingEventBus } from '../../testing/recordingEventBus'
+import { makeUpdateEventSettings } from '../events/updateEventSettings'
 import { makeWallRemoteCommands } from './changeWallRemote'
 import { makeGetWallRemote } from './getWallRemote'
 import { makeEraseWallRemote } from './releaseWallRemote'
@@ -55,6 +57,7 @@ describe('the host moment on the remote', () => {
   let remote: ReturnType<typeof makeWallRemoteCommands>
   let read: ReturnType<typeof makeGetWallRemote>
   let erase: ReturnType<typeof makeEraseWallRemote>
+  let settings: ReturnType<typeof makeUpdateEventSettings>
 
   beforeEach(async () => {
     events = new FakeEventRepository()
@@ -86,7 +89,35 @@ describe('the host moment on the remote', () => {
     remote = makeWallRemoteCommands(deps)
     read = makeGetWallRemote(deps)
     erase = makeEraseWallRemote({ wallRemote, bus })
+    settings = makeUpdateEventSettings({
+      clock,
+      events,
+      clients: new FakeClientRepository(),
+      memberships,
+      bus,
+      wallRemote,
+    })
   })
+
+  const remoteSignals = () => bus.published.filter((e) => e.type === 'wall.remoteChanged')
+
+  const wear = async (id: string, ambiance: ThemeAmbiance) => {
+    const changed = await settings({
+      eventId: asEventId(id),
+      actorId: OWNER,
+      patch: { theme: { ...DEFAULT_EVENT_THEME, ambiance } },
+    })
+    if (!changed.ok) throw new Error(changed.error.code)
+  }
+
+  const switchMoments = async (id: string, momentEnabled: boolean) => {
+    const changed = await settings({
+      eventId: asEventId(id),
+      actorId: OWNER,
+      patch: { wall: { momentEnabled } },
+    })
+    if (!changed.ok) throw new Error(changed.error.code)
+  }
 
   const as = (id: string, actorId = MODERATOR) => ({ eventId: asEventId(id), actorId })
 
@@ -182,6 +213,68 @@ describe('the host moment on the remote', () => {
     const got = await read(as('noces'))
     expect(got.ok && got.value.view.moment).toBeNull()
     expect(got.ok && got.value.momentOffer).toBeNull()
+  })
+
+  it('starts the new ambiance’s moment when the host changed the ambiance while one played', async () => {
+    await remote.launchHostMoment(as('noces'))
+    await wear('noces', 'cabaret')
+    // The stored « Vive les mariés » is of an ambiance the event no longer wears: ended, read as none.
+    const between = await read(as('noces'))
+    expect(between.ok && between.value.view.moment).toBeNull()
+    expect((await wallRemote.find(asEventId('noces'))).moment).toBeNull()
+    clock.advance(5 * SECOND)
+    const rideau = await remote.launchHostMoment(as('noces'))
+    expect(rideau.ok && rideau.value.view.moment).toEqual({
+      kind: 'rideau',
+      startedAtMs: AT.getTime() + 5 * SECOND,
+      untilMs: AT.getTime() + 16 * SECOND,
+    })
+    expect((await wallRemote.find(asEventId('noces'))).moment?.kind).toBe('rideau')
+    // Launched, ended by the change of ambiance, launched: three signals.
+    expect(remoteSignals()).toHaveLength(3)
+  })
+
+  it('does not bring a moment back halfway when the host switches the ambiance back within its window', async () => {
+    await remote.launchHostMoment(as('noces'))
+    await wear('noces', 'cabaret')
+    clock.advance(3 * SECOND)
+    await wear('noces', 'noces')
+    const got = await read(as('noces'))
+    expect(got.ok && got.value.view.moment).toBeNull()
+  })
+
+  it('ends the stored moment when the host switches moments off: back on, it does not resume', async () => {
+    await remote.launchHostMoment(as('noces'))
+    clock.advance(2 * SECOND)
+    await switchMoments('noces', false)
+    expect((await wallRemote.find(asEventId('noces'))).moment).toBeNull()
+    expect(remoteSignals()).toHaveLength(2)
+    clock.advance(2 * SECOND)
+    await switchMoments('noces', true)
+    const got = await read(as('noces'))
+    expect(got.ok && got.value.view.moment).toBeNull()
+    expect(got.ok && got.value.momentOffer).toEqual({ kind: 'maries', lengthSeconds: 18 })
+  })
+
+  it('ends a moment stored while moments were off (a row from before the rule) when they are switched on', async () => {
+    wallRemote.seed(asEventId('off'), {
+      pausedAtMs: null,
+      featured: null,
+      qrHiddenUntilMs: null,
+      moment: { kind: 'maries', startedAtMs: AT.getTime(), untilMs: AT.getTime() + 18 * SECOND },
+    })
+    clock.advance(2 * SECOND)
+    await switchMoments('off', true)
+    const got = await read(as('off'))
+    expect(got.ok && got.value.view.moment).toBeNull()
+  })
+
+  it('leaves the stored moment alone on a save that neither switches moments off nor the ambiance', async () => {
+    await remote.launchHostMoment(as('noces'))
+    await switchMoments('noces', true)
+    await wear('noces', 'noces')
+    expect((await wallRemote.find(asEventId('noces'))).moment?.kind).toBe('maries')
+    expect(remoteSignals()).toHaveLength(1)
   })
 
   it('cuts it short, announcing once, and cutting nothing says nothing', async () => {

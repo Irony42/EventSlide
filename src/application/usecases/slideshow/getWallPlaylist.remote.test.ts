@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { EventStatus } from '../../../domain/events/eventStatus'
+import { DEFAULT_EVENT_THEME } from '../../../domain/events/eventTheme'
 import { asEventId, asPhotoId } from '../../../domain/shared/ids'
 import { EMPTY_WALL_REMOTE, type WallRemoteState } from '../../../domain/slideshow/wallRemote'
 import { AT, anEvent, aPhoto, atPlus } from '../../testing/builders'
@@ -94,7 +95,8 @@ describe('getWallPlaylist: the remote control', () => {
       startedAtMs: AT.getTime(),
       untilMs: AT.getTime() + 18_000,
     }
-    open()
+    const noces = { ...DEFAULT_EVENT_THEME, ambiance: 'noces' as const }
+    open('live', { theme: noces })
     wallRemote.seed(EVENT, { ...EMPTY_WALL_REMOTE, moment })
     expect((await remoteOf()).moment).toEqual(moment)
 
@@ -106,7 +108,7 @@ describe('getWallPlaylist: the remote control', () => {
         id: 'event-2',
         slug: 'muted',
         joinCode: 'B4N9PT',
-        settings: { wall: { momentEnabled: false } },
+        settings: { theme: noces, wall: { momentEnabled: false } },
       }),
     )
     wallRemote.seed(asEventId('event-2'), {
@@ -120,6 +122,16 @@ describe('getWallPlaylist: the remote control', () => {
       windowSize: null,
     })
     expect(muted.ok && muted.value.remote.moment).toBeNull()
+  })
+
+  it('serves no host moment of another ambiance than the one the event wears', async () => {
+    // « Vive les mariés » stored, then the host switched the ambiance from Noces to Cabaret.
+    open('live', { theme: { ...DEFAULT_EVENT_THEME, ambiance: 'cabaret' } })
+    wallRemote.seed(EVENT, {
+      ...EMPTY_WALL_REMOTE,
+      moment: { kind: 'maries', startedAtMs: AT.getTime(), untilMs: AT.getTime() + 18_000 },
+    })
+    expect((await remoteOf()).moment).toBeNull()
   })
 
   it('serves the pause and the hidden QR card with their deadline', async () => {

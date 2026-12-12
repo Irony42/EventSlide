@@ -5,6 +5,7 @@ import type { EventId, PhotoId, UserId } from '../../../domain/shared/ids'
 import { err, ok, type Result } from '../../../domain/shared/result'
 import { momentOfferOf, type MomentOffer } from '../../../domain/slideshow/wallMoment'
 import {
+  momentShownFor,
   wallRemoteAt,
   type WallRemoteState,
   type WallRemoteView,
@@ -103,11 +104,12 @@ export const readingOf = async (
     view.featured !== null && (await isOnWall(photos, event, view.featured.photoId, now))
   const momentsOn = event.settings.wall.momentEnabled
   return {
-    // A moment the host has since switched off is not playing any more, on any wall.
+    // A moment the host has since switched off, or of an ambiance the event no longer wears, is not
+    // playing any more, on any wall.
     view: {
       ...view,
       featured: stillOnWall ? view.featured : null,
-      moment: momentsOn ? view.moment : null,
+      moment: momentShownFor(view.moment, event.settings.theme.ambiance, momentsOn),
     },
     serverNowMs: now.getTime(),
     screens: screens.count(event.id),

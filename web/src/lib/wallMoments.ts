@@ -3,7 +3,7 @@
  * asks for it.
  *
  * The nine keys and their lengths are the server's (`src/domain/slideshow/wallMoment.ts`, which this
- * mirrors; `moments.catalogue.test.ts` pins the table). Two of them (`newYear`, `christmas`) are
+ * mirrors; `wallMoments.test.ts` reads that file and holds both to the same table). Two of them (`newYear`, `christmas`) are
  * the midnight moments of PR 756, drawn by `WallMidnightMoment` from a countdown; the other seven are
  * drawn by `WallMoment` from a script in this folder (`<key>.ts`).
  *

@@ -180,6 +180,7 @@ export const eventsUseCases = (
     memberships: adapters.memberships,
     bus: adapters.bus,
     preparation: adapters.preparation,
+    wallRemote: adapters.wallRemote,
   }),
   // The preparation checklist (spec 38)
   getPreparation: makeGetPreparation({

@@ -8,6 +8,7 @@ import {
   endMoment,
   hideQrFor,
   launchMoment,
+  momentShownFor,
   pause,
   resume,
   showQr,
@@ -184,6 +185,28 @@ describe('the host moment', () => {
     expect(again.ok && again.value).toBe(first.value)
     const later = launchMoment(first.value, 'noces', true, NOW + 18_000)
     expect(later.ok && later.value.moment?.startedAtMs).toBe(NOW + 18_000)
+  })
+
+  it('starts the new ambiance’s moment at once while another kind is stored and unexpired', () => {
+    // Noces launched « Vive les mariés », then the host switched the ambiance to Cabaret: the stored
+    // maries plays nowhere any more, so « Lever de rideau » must start, not be answered as playing.
+    const maries = launchMoment(EMPTY_WALL_REMOTE, 'noces', true, NOW)
+    if (!maries.ok) throw new Error('expected ok')
+    const rideau = launchMoment(maries.value, 'cabaret', true, NOW + 5_000)
+    expect(rideau.ok && rideau.value.moment).toEqual({
+      kind: 'rideau',
+      startedAtMs: NOW + 5_000,
+      untilMs: NOW + 5_000 + 11_000,
+    })
+  })
+
+  it('is shown to a reader only while moments are on and when it is the ambiance’s own', () => {
+    const maries = { kind: 'maries' as const, startedAtMs: NOW, untilMs: NOW + 18_000 }
+    expect(momentShownFor(maries, 'noces', true)).toBe(maries)
+    expect(momentShownFor(maries, 'noces', false)).toBeNull()
+    expect(momentShownFor(maries, 'cabaret', true)).toBeNull()
+    expect(momentShownFor(maries, 'champs', true)).toBeNull()
+    expect(momentShownFor(null, 'noces', true)).toBeNull()
   })
 
   it('ends at once, leaves the rest alone, and ending nothing changes nothing', () => {
