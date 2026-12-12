@@ -302,7 +302,3 @@ export const edgeShower = (
   }
   return added
 }
-
-/** How many of `n` a burst draws: all at `full`, half at `half` (the pool would refuse the rest anyway). */
-export const share = (n: number, level: string): number =>
-  level === 'full' ? n : Math.max(1, Math.ceil(n / 2))

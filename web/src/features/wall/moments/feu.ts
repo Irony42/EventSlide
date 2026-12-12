@@ -38,7 +38,6 @@ export const playFeu: MomentScript = (stage, offsetMs) => {
   const { pool, width, height, unit, rnd } = ground
 
   timeline.at(0, () => {
-    if (stage.level !== 'full') return
     pool.add(
       glow(width * 0.9, 'var(--fx-bivouac-glow)'),
       [
@@ -55,7 +54,7 @@ export const playFeu: MomentScript = (stage, offsetMs) => {
   let shots = 0
   for (let k = 0; k < 28; k += 1) {
     timeline.at(k * 420, () => {
-      const count = stage.level === 'full' ? 7 : 4
+      const count = 7
       for (let i = 0; i < count; i += 1) {
         const x = between(rnd, 0.02, 0.98) * width
         const sway = between(rnd, -90, 90) * unit

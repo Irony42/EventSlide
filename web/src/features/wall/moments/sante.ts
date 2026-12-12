@@ -65,19 +65,17 @@ export const playSante: MomentScript = (stage, offsetMs) => {
       ],
       { duration: 11_800, easing: 'cubic-bezier(.45,.05,.55,.95)', fill: 'both' },
     )
-    if (stage.level === 'full') {
-      const halo = glow(560 * unit, 'var(--fx-riviera-sunset)')
-      pool.add(
-        halo,
-        [
-          key(width / 2, startY, 0.8, 0, 0),
-          key(width / 2, startY + 80 * unit, 1, 0, 0.8, 0.15),
-          key(width / 2, horizon - 20 * unit, 1.35, 0, 1, 0.75),
-          key(width / 2, horizon + 70 * unit, 1.5, 0, 0),
-        ],
-        { duration: 12_600, easing: 'ease-in-out' },
-      )
-    }
+    const halo = glow(560 * unit, 'var(--fx-riviera-sunset)')
+    pool.add(
+      halo,
+      [
+        key(width / 2, startY, 0.8, 0, 0),
+        key(width / 2, startY + 80 * unit, 1, 0, 0.8, 0.15),
+        key(width / 2, horizon - 20 * unit, 1.35, 0, 1, 0.75),
+        key(width / 2, horizon + 70 * unit, 1.5, 0, 0),
+      ],
+      { duration: 12_600, easing: 'ease-in-out' },
+    )
   })
   timeline.at(4800, () => {
     for (let i = 0; i < ROAD_STREAKS; i += 1) {

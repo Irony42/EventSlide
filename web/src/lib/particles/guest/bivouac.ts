@@ -4,7 +4,7 @@
  * streaks leaps from the middle of the screen.
  *
  * Mock-up: ambiances-telephones-wahou-2026-12-11 (decor/bivouac.js). Caps: 10 + 6 + 1 ambient (the
- * fire glow is dropped at half), 14 in a burst.
+ * fire glow), 14 in a burst.
  */
 import { between, pickOf } from '../particles'
 import { at, frame, type Stage } from '../effects'
@@ -35,7 +35,7 @@ export const bivouacGuestFx = {
   ambient: { stars: 10, embers: 6, fire: 1 },
   palette: [],
   burst: 14,
-  createAmbient: ({ stage, level, moving, rnd, pool }) => {
+  createAmbient: ({ stage, moving, rnd, pool }) => {
     const { width, height } = stage
     const stars = pool('stars')
     for (let i = 0; i < stars.cap; i += 1) {
@@ -70,28 +70,26 @@ export const bivouacGuestFx = {
         },
       )
     }
-    if (level !== 'half') {
-      const fire = pool('fire')
-      const spot = fireSpot(stage)
-      hang(
-        fire,
-        glow(spot.size, 'var(--fx-bivouac-glow)'),
-        moving,
-        { x: spot.x, y: spot.y, opacity: 0.75 },
-        {
-          frames: [
-            frame(at(spot.x, spot.y, 1), 0.7, 0),
-            frame(at(spot.x, spot.y, 1.07), 0.95, 0.12),
-            frame(at(spot.x, spot.y, 0.95), 0.6, 0.27),
-            frame(at(spot.x, spot.y, 1.05), 0.9, 0.41),
-            frame(at(spot.x, spot.y, 0.97), 0.66, 0.58),
-            frame(at(spot.x, spot.y, 1.1), 1, 0.73),
-            frame(at(spot.x, spot.y, 1), 0.7, 1),
-          ],
-          duration: 4100,
-        },
-      )
-    }
+    const fire = pool('fire')
+    const spot = fireSpot(stage)
+    hang(
+      fire,
+      glow(spot.size, 'var(--fx-bivouac-glow)'),
+      moving,
+      { x: spot.x, y: spot.y, opacity: 0.75 },
+      {
+        frames: [
+          frame(at(spot.x, spot.y, 1), 0.7, 0),
+          frame(at(spot.x, spot.y, 1.07), 0.95, 0.12),
+          frame(at(spot.x, spot.y, 0.95), 0.6, 0.27),
+          frame(at(spot.x, spot.y, 1.05), 0.9, 0.41),
+          frame(at(spot.x, spot.y, 0.97), 0.66, 0.58),
+          frame(at(spot.x, spot.y, 1.1), 1, 0.73),
+          frame(at(spot.x, spot.y, 1), 0.7, 1),
+        ],
+        duration: 4100,
+      },
+    )
     const embers = pool('embers')
     for (let i = 0; i < embers.cap; i += 1) {
       // Embers climb the side margins, from the fire at the foot.
@@ -116,9 +114,8 @@ export const bivouacGuestFx = {
       )
     }
   },
-  fire: ({ front, stage, level, centre }) => {
+  fire: ({ front, stage, centre }) => {
     const { rnd } = stage
-    const k = level === 'full' ? 1 : 0.5
     let drawn = 0
     const lob = (
       count: number,
@@ -158,13 +155,8 @@ export const bivouacGuestFx = {
           drawn += 1
       }
     }
-    lob(
-      Math.round(8 * k),
-      () => streak(between(rnd, 44, 76), 4, pickOf(rnd, HOT)),
-      [200, 380],
-      true,
-    )
-    lob(Math.round(4 * k), () => ember(between(rnd, 8, 14), pickOf(rnd, HOT)), [60, 160], false)
+    lob(8, () => streak(between(rnd, 44, 76), 4, pickOf(rnd, HOT)), [200, 380], true)
+    lob(4, () => ember(between(rnd, 8, 14), pickOf(rnd, HOT)), [60, 160], false)
     return drawn
   },
 } as const satisfies AmbianceFx

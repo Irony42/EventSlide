@@ -13,7 +13,7 @@ export interface WallMomentProps {
   /** The server's time now: the moment joins where the room is, whatever this screen's own clock says. */
   readonly now: () => number
   readonly ambiance: FxAmbiance
-  /** What the wall may spend (`fxLevel`): `static` (reduced motion, last budget rung) shows the words and moves nothing. */
+  /** What the wall may spend (`fxLevel`): `static` (`momentLevel`: reduced motion, or a wall that gave its decor up) shows the words and moves nothing. */
   readonly level: FxLevel
 }
 
@@ -39,8 +39,8 @@ export const ANNOUNCE_AFTER_MS = 250
  *
  * ## Motion
  *
- * Only `transform` and `opacity`, through the Web Animations API. Under reduced motion or the last rung of
- * the frame budget (`level` `static`) no script runs: the words are simply there, for the length of the
+ * Only `transform` and `opacity`, through the Web Animations API. Under reduced motion or from the first rung
+ * of the frame budget (`level` `static`) no script runs: the words are simply there, for the length of the
  * window. A hidden tab stops the script, and the moment starts again at the right offset when it is
  * visible again, so every screen of a room stays on the same second.
  */
@@ -104,13 +104,12 @@ export function WallMoment({ window: moment, now, ambiance, level }: WallMomentP
       big: big.current as HTMLElement,
       sub: sub.current as HTMLElement,
       words,
-      level,
       rnd: Math.random,
     }
     const offset = Math.max(0, now() - moment.startMs)
     const remaining = Math.max(0, moment.lengthMs - offset)
     if (typeof host.animate === 'function') {
-      // A run started again mid-moment (a budget rung, a tab shown again) finds the moment already in.
+      // A run started again mid-moment (a tab shown again) finds the moment already in.
       if (offset < ENTER_MS)
         host.animate([{ opacity: 0 }, { opacity: 1 }], {
           duration: ENTER_MS,
@@ -128,7 +127,7 @@ export function WallMoment({ window: moment, now, ambiance, level }: WallMomentP
     return () => run.stop()
     // `words` is rebuilt every render from the same strings: the script is played once per window.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [moving, hidden, moment.kind, moment.startMs, moment.lengthMs, level])
+  }, [moving, hidden, moment.kind, moment.startMs, moment.lengthMs])
 
   const say = due && settled ? copy.say[moment.kind] : ''
   // Without motion there is nothing to see before the words are due: no veil over the photographs yet.

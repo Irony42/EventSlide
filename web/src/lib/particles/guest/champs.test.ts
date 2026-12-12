@@ -62,12 +62,7 @@ describe("the Champs d'or phone", () => {
     })
   })
 
-  it('has no ray at half and no drifting seed on a still page', () => {
-    const half = createGuestAmbient('champs', document.createElement('div'), {
-      level: 'half',
-      rnd: seeded(1),
-    })
-    expect(half.pools.map((p) => p.cap)).toEqual([3, 1, 1])
+  it('has no drifting seed on a still page', () => {
     const still = createGuestAmbient('champs', document.createElement('div'), {
       level: 'static',
       rnd: seeded(1),

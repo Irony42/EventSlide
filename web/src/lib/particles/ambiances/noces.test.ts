@@ -18,11 +18,9 @@ describe('the Noces wall', () => {
     falls.slice(0, 14).forEach((a) => expect(a.timing.duration).toBeLessThanOrEqual(22000))
   })
 
-  it('draws no bokeh and no gold glints at half', () => {
+  it('draws the bokeh and the gold glints at full', () => {
     const full = createAmbientScene('noces', layer(), { level: 'full', rnd: seeded(8) })
-    const half = createAmbientScene('noces', layer(), { level: 'half', rnd: seeded(8) })
     expect(full.pools.map((p) => p.cap)).toEqual(expect.arrayContaining([10, 12]))
-    expect(half.pools).toHaveLength(full.pools.length - 2)
   })
 
   it('sends eight more petals across the wall every 14 to 24 s', () => {

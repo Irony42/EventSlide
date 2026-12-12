@@ -6,9 +6,9 @@
  * glints on the frame's edge. Faithful to the approved mock-up:
  * C:/src/eventslide-suivi/maquettes/ambiances-nuit-wahou-2026-12-11 (« Ce qui bouge », Bivouac).
  *
- * No static garland to hide: the mock-up draws none. Level ladder: `half` keeps half of each family
- * and drops the glow, the smoke and the flares; `static` is a fixed starry sky, lit coals and embers
- * frozen at mid-height.
+ * No static garland to hide: the mock-up draws none. Level ladder: the glow, the smoke and
+ * the flares are `full` only; `static` is a fixed starry sky, lit coals and embers frozen at
+ * mid-height.
  */
 import { between, jitterMs, pickOf } from '../particles'
 import { at, frame, rise, type Stage } from '../effects'
@@ -123,17 +123,14 @@ const shoot = (pool: Pool, stage: Stage): void => {
   )
 }
 
-const burst = ({ front, stage, level, area, centre }: BurstContext): number => {
+const burst = ({ front, stage, area, centre }: BurstContext): number => {
   const { rnd, unit, width, height } = stage
-  // `half` keeps every kind of effect but draws half of each, so the burst still reads as a fire.
-  const k = level === 'full' ? 1 : 0.5
-  const n = (count: number): number => Math.ceil(count * k)
   const base = area.y1 * height
   const cx = centre.x
   const reach = ((area.x1 - area.x0) * width) / (2 * unit)
   let drawn = 0
   // The crackle: streaks and sparks from the foot of the frame, in two quick waves.
-  drawn += crackle(front, stage, cx, base, n(22), {
+  drawn += crackle(front, stage, cx, base, 22, {
     spreadX: reach * 0.8,
     speed: [420, 820],
     size: [50, 100],
@@ -144,7 +141,7 @@ const burst = ({ front, stage, level, area, centre }: BurstContext): number => {
     jitter: 220,
     kind: 'streak',
   })
-  drawn += crackle(front, stage, cx, base - 6 * unit, n(16), {
+  drawn += crackle(front, stage, cx, base - 6 * unit, 16, {
     spreadX: reach * 0.8,
     speed: [120, 340],
     size: [14, 24],
@@ -155,7 +152,7 @@ const burst = ({ front, stage, level, area, centre }: BurstContext): number => {
     jitter: 600,
     kind: 'ember',
   })
-  drawn += crackle(front, stage, cx, base, n(14), {
+  drawn += crackle(front, stage, cx, base, 14, {
     spreadX: reach * 0.85,
     speed: [320, 640],
     size: [44, 80],
@@ -167,23 +164,21 @@ const burst = ({ front, stage, level, area, centre }: BurstContext): number => {
     kind: 'streak',
   })
   // Two warm flares wash up from the fire bed.
-  if (level === 'full') {
-    const y = Math.min(height, base + 40 * unit)
-    for (let i = 0; i < 2; i += 1) {
-      const added = front.add(
-        glow(820 * unit, 'var(--fx-bivouac-glow)'),
-        [
-          frame(at(cx, y, 0.35), 0),
-          frame(at(cx, y - 30 * unit, 0.9), 0.62, 0.45),
-          frame(at(cx, y - 60 * unit, 1.25), 0),
-        ],
-        { duration: 1900, delay: i * 350, easing: 'ease-out' },
-      )
-      if (added !== null) drawn += 1
-    }
+  const y = Math.min(height, base + 40 * unit)
+  for (let i = 0; i < 2; i += 1) {
+    const added = front.add(
+      glow(820 * unit, 'var(--fx-bivouac-glow)'),
+      [
+        frame(at(cx, y, 0.35), 0),
+        frame(at(cx, y - 30 * unit, 0.9), 0.62, 0.45),
+        frame(at(cx, y - 60 * unit, 1.25), 0),
+      ],
+      { duration: 1900, delay: i * 350, easing: 'ease-out' },
+    )
+    if (added !== null) drawn += 1
   }
   // Big embers float up from the frame's foot, slowly, in front: the slow tail of the arrival.
-  for (let i = 0; i < n(14); i += 1) {
+  for (let i = 0; i < 14; i += 1) {
     const x0 = between(rnd, area.x0, area.x1) * width
     const sway = between(rnd, -50, 50) * unit
     const phase = between(rnd, 0, Math.PI * 2)
@@ -206,7 +201,7 @@ const burst = ({ front, stage, level, area, centre }: BurstContext): number => {
     if (added !== null) drawn += 1
   }
   // Star glints on the frame's edge.
-  for (let i = 0; i < n(6); i += 1) {
+  for (let i = 0; i < 6; i += 1) {
     const y = (rnd() < 0.5 ? area.y0 : area.y1) * height
     const x = between(rnd, area.x0, area.x1) * width
     const added = front.add(

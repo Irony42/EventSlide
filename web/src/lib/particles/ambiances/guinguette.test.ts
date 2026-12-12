@@ -5,7 +5,6 @@ import { createAmbientScene, createBurstScene } from '../scenes'
 import { AMBIANCES, hidesStaticGarland } from '.'
 
 const layer = (): HTMLElement => document.createElement('div')
-const live = (pools: readonly { live: number }[]): number => pools.reduce((a, p) => a + p.live, 0)
 const px = (node: Element): number =>
   Number(/translate3d\((-?[\d.]+)px/.exec((node as HTMLElement).style.transform)?.[1] ?? NaN)
 
@@ -50,20 +49,15 @@ describe('the Guinguette wall', () => {
     expect(still.pools[1]!.live).toBe(0)
   })
 
-  it('drops the glow, the halos of the bulbs and half the fireflies at half', () => {
-    const half = createAmbientScene('guinguette', layer(), { level: 'half', rnd: seeded(3) })
-    expect(half.pools[1]!.cap).toBe(7)
-    expect(half.pools).toHaveLength(2)
+  it('draws the bulbs without halos at static', () => {
     const root = layer()
-    createAmbientScene('guinguette', root, { level: 'half', rnd: seeded(3) })
+    createAmbientScene('guinguette', root, { level: 'static', rnd: seeded(3) })
     const halos = [...root.querySelectorAll('i')].filter((n) => n.style.boxShadow !== 'none')
     // No bulb keeps its halo; the only boxShadow left would be a bulb that forgot to drop it.
     expect(halos.filter((n) => n.style.boxShadow !== '')).toHaveLength(0)
-    const full = createAmbientScene('guinguette', layer(), { level: 'full', rnd: seeded(3) })
-    expect(full.pools.map((p) => p.cap)).toContain(1)
   })
 
-  it('hangs seven large soft halos behind the bulbs at full, and none at half or static (art review 12/12)', () => {
+  it('hangs seven large soft halos behind the bulbs at full, and none at static (art review 12/12)', () => {
     const root = layer()
     const full = createAmbientScene('guinguette', root, { level: 'full', rnd: seeded(3) })
     const halos = full.pools[3]!
@@ -72,13 +66,15 @@ describe('the Guinguette wall', () => {
     const big = discs.filter((n) => parseFloat(n.style.width) >= 80 * 0.8)
     expect(big.length).toBeGreaterThanOrEqual(7)
     expect(
-      createAmbientScene('guinguette', layer(), { level: 'half', rnd: seeded(3) }).pools,
-    ).toHaveLength(2)
-    expect(
       createAmbientScene('guinguette', layer(), { level: 'static', rnd: seeded(3) }).pools.map(
         (p) => p.live,
       ),
     ).not.toContain(7)
+  })
+
+  it('draws the glow and the bokeh at full', () => {
+    const full = createAmbientScene('guinguette', layer(), { level: 'full', rnd: seeded(3) })
+    expect(full.pools.map((p) => p.cap)).toEqual(expect.arrayContaining([1, 7]))
   })
 
   it('runs a wave of light along the 22 bulbs every 14 to 22 s, at full only', () => {
@@ -92,10 +88,6 @@ describe('the Guinguette wall', () => {
     vi.advanceTimersByTime(8200)
     expect(waves.live).toBe(22)
     full.stop()
-    const half = createAmbientScene('guinguette', layer(), { level: 'half', rnd: seeded(3) })
-    vi.advanceTimersByTime(60000)
-    expect(live(half.pools.slice(2))).toBe(0)
-    expect(half.pools).toHaveLength(2)
   })
 
   it("arrives with a wave, two cannons from the photograph's foot corners and a rain from its top", () => {
@@ -130,12 +122,14 @@ describe('the Guinguette wall', () => {
     )
     expect(rain).toHaveLength(12)
   })
+})
 
-  it('halves its burst at half and skips the wave of light', () => {
-    const scene = createBurstScene('guinguette', layer(), { level: 'half', rnd: seeded(5) })
-    expect(scene.fire()).toBeGreaterThan(0)
-    expect(scene.pools[0]!.peak).toBeLessThanOrEqual(40)
-    expect(animations.started.filter((a) => a.timing.duration === 820)).toHaveLength(0)
+describe('the Guinguette arrival, at full', () => {
+  const animations = useFakeAnimate()
+
+  it('plays the 820 ms wave of light', () => {
+    createBurstScene('guinguette', layer(), { level: 'full', rnd: seeded(5) }).fire()
+    expect(animations.started.filter((a) => a.timing.duration === 820)).toHaveLength(22)
   })
 })
 
@@ -143,13 +137,11 @@ describe('the guinguette wall, on every level', () => {
   useFakeAnimate()
   const total = (c: Record<string, number>): number => Object.values(c).reduce((a, b) => a + b, 0)
 
-  it.each(['full', 'half'] as const)('stays within its caps at %s', (level) => {
-    const scene = createAmbientScene('guinguette', layer(), { level, rnd: seeded(9) })
+  it('stays within its caps at full', () => {
+    const scene = createAmbientScene('guinguette', layer(), { level: 'full', rnd: seeded(9) })
     scene.pools.forEach((p) => expect(p.live).toBeLessThanOrEqual(p.cap))
     const declared = total(AMBIANCES['guinguette'].ambient)
-    expect(scene.pools.reduce((a, p) => a + p.cap, 0)).toBeLessThanOrEqual(
-      level === 'full' ? declared : Math.ceil(declared / 2) + scene.pools.length,
-    )
+    expect(scene.pools.reduce((a, p) => a + p.cap, 0)).toBeLessThanOrEqual(declared)
     scene.stop()
   })
 
@@ -163,8 +155,8 @@ describe('the guinguette wall, on every level', () => {
     expect(burst.fire()).toBe(0)
   })
 
-  it.each(['full', 'half'] as const)('plays a burst inside its cap at %s', (level) => {
-    const scene = createBurstScene('guinguette', layer(), { level, rnd: seeded(9) })
+  it('plays a burst inside its cap at full', () => {
+    const scene = createBurstScene('guinguette', layer(), { level: 'full', rnd: seeded(9) })
     expect(scene.fire()).toBeGreaterThan(0)
     expect(scene.pools[0]!.peak).toBeLessThanOrEqual(scene.pools[0]!.cap)
   })

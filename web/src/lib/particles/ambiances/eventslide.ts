@@ -203,7 +203,7 @@ export const eventslideFx = {
         dust.place(node)
       }
     }
-    // The brand garland: the string, then the cards (every other card on a half-cap machine).
+    // The brand garland: the string, then the cards (every other card at a halved cap).
     const cards = pool('cards')
     const svg = wire(stage)
     layer.appendChild(svg)
@@ -236,30 +236,26 @@ export const eventslideFx = {
     })
   },
   fire: (ctx) => {
-    const { front, stage, level, area, centre } = ctx
+    const { front, stage, area, centre } = ctx
     const { rnd, unit, width, height } = stage
-    const k = level === 'full' ? 1 : 0.5
     let drawn = 0
-    const count = (n: number): number => Math.max(1, Math.round(n * k))
     const note = (added: unknown): void => {
       if (added !== null) drawn += 1
     }
-    // The garland lights up card after card, left to right (a glow behind each card). Full only.
-    if (level === 'full') {
-      pegs(stage).forEach((peg, i) => {
-        note(
-          front.add(
-            glow(60 * unit, VIOLETS[i % VIOLETS.length] ?? VIOLETS[0]),
-            [
-              frame(at(peg.x, peg.y + 14 * unit, 0.7), 0),
-              frame(at(peg.x, peg.y + 14 * unit, 1.5), 0.9, 0.3),
-              frame(at(peg.x, peg.y + 14 * unit, 1.1), 0),
-            ],
-            { duration: 900, delay: i * 42, easing: 'ease-out' },
-          ),
-        )
-      })
-    }
+    // The garland lights up card after card, left to right (a glow behind each card).
+    pegs(stage).forEach((peg, i) => {
+      note(
+        front.add(
+          glow(60 * unit, VIOLETS[i % VIOLETS.length] ?? VIOLETS[0]),
+          [
+            frame(at(peg.x, peg.y + 14 * unit, 0.7), 0),
+            frame(at(peg.x, peg.y + 14 * unit, 1.5), 0.9, 0.3),
+            frame(at(peg.x, peg.y + 14 * unit, 1.1), 0),
+          ],
+          { duration: 900, delay: i * 42, easing: 'ease-out' },
+        ),
+      )
+    })
     // Two soft blooms, orchid then rose, open from the middle of the photo area: filled glows, never an
     // outline. The feathered rings they replace still read as a big circle across the photo (art review 12/12).
     note(
@@ -287,7 +283,7 @@ export const eventslideFx = {
     // A circle of big stars leaves the outline of the photo area, one in three in a logo colour.
     const rx = ((area.x1 - area.x0) / 2) * width
     const ry = ((area.y1 - area.y0) / 2) * height
-    const stars = count(14)
+    const stars = 14
     for (let i = 0; i < stars; i += 1) {
       const a = (i / stars) * Math.PI * 2
       const x0 = centre.x + Math.cos(a) * rx
@@ -310,7 +306,7 @@ export const eventslideFx = {
         ),
       )
     }
-    drawn += sparkBurst(front, stage, centre.x, centre.y, count(12), {
+    drawn += sparkBurst(front, stage, centre.x, centre.y, 12, {
       speed: [90, 260],
       gravity: 90,
       colours: [...BRAND, ...LAVENDERS],
@@ -319,7 +315,7 @@ export const eventslideFx = {
       life: [1200, 2200],
       delayMs: 200,
     })
-    drawn += rainOver(ctx, count(8), BRAND, 900)
+    drawn += rainOver(ctx, 8, BRAND, 900)
     // Four glints on the edges of the photo area.
     const edges: readonly (readonly [number, number])[] = [
       [area.x0, area.y0],
@@ -327,7 +323,7 @@ export const eventslideFx = {
       [area.x0, area.y1],
       [area.x1, area.y1],
     ]
-    edges.slice(0, count(4)).forEach(([fx, fy], i) => {
+    edges.slice(0, 4).forEach(([fx, fy], i) => {
       const x = fx * width
       const y = fy * height
       note(

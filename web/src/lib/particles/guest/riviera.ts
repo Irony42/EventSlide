@@ -4,7 +4,7 @@
  * horizon. The send: a spray of light glints leaps from the water and a crown of stars opens.
  *
  * Mock-up: ambiances-telephones-wahou-2026-12-11 (decor/riviera.js). Caps: 2 waves + 9 glints (+ the
- * sun glow, dropped at half), 24 + 8 in a burst.
+ * sun glow), 24 + 8 in a burst.
  */
 import { between, pickOf } from '../particles'
 import { at, frame, type Stage } from '../effects'
@@ -76,7 +76,7 @@ export const rivieraGuestFx = {
   ambient: { waves: 2, glints: 9, sun: 1 },
   palette: [],
   burst: 32,
-  createAmbient: ({ layer, stage, level, moving, rnd, pool, adopt }) => {
+  createAmbient: ({ layer, stage, moving, rnd, pool, adopt }) => {
     const { width, height } = stage
     const h = seaShare(stage)
     const top = height - h
@@ -84,26 +84,24 @@ export const rivieraGuestFx = {
     layer.appendChild(band)
     adopt(band)
 
-    // The sun's glow at the horizon, breathing. Dropped at half.
-    if (level !== 'half') {
-      const sun = pool('sun')
-      const x = width / 2
-      const y = top - 20
-      hang(
-        sun,
-        glow(width * 1.1, 'var(--fx-riviera-sunset)'),
-        moving,
-        { x, y, opacity: 0.5 },
-        {
-          frames: [
-            frame(at(x, y, 1), 0.3, 0),
-            frame(at(x, y, 1.05), 0.7, 0.5),
-            frame(at(x, y, 1), 0.3, 1),
-          ],
-          duration: 9000,
-        },
-      )
-    }
+    // The sun's glow at the horizon, breathing.
+    const sun = pool('sun')
+    const x = width / 2
+    const y = top - 20
+    hang(
+      sun,
+      glow(width * 1.1, 'var(--fx-riviera-sunset)'),
+      moving,
+      { x, y, opacity: 0.5 },
+      {
+        frames: [
+          frame(at(x, y, 1), 0.3, 0),
+          frame(at(x, y, 1.05), 0.7, 0.5),
+          frame(at(x, y, 1), 0.3, 1),
+        ],
+        duration: 9000,
+      },
+    )
 
     // Two rows of waves, the far one slower and paler, the near one darker and quicker.
     const waves = pool('waves')
@@ -173,13 +171,12 @@ export const rivieraGuestFx = {
       )
     }
   },
-  fire: ({ front, stage, level, centre }) => {
+  fire: ({ front, stage, centre }) => {
     const { rnd, width, height } = stage
-    const k = level === 'full' ? 1 : 0.5
     let drawn = 0
     // A spray of light off the water, up and over, one arc each.
     const y = Math.round(height * 0.6)
-    for (let i = 0; i < Math.round(14 * k); i += 1) {
+    for (let i = 0; i < 14; i += 1) {
       const x = between(rnd, 30, width - 40)
       const rise = between(rnd, 120, 260)
       const dx = between(rnd, -60, 60)
@@ -210,7 +207,7 @@ export const rivieraGuestFx = {
       )
         drawn += 1
     }
-    drawn += starRing(front, stage, centre.x, Math.round(height * 0.58), Math.round(8 * k), 140, [
+    drawn += starRing(front, stage, centre.x, Math.round(height * 0.58), 8, 140, [
       'var(--fx-white)',
       'var(--fx-riviera-peach)',
       'var(--fx-riviera-glint)',

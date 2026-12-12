@@ -21,13 +21,13 @@ describe('the EventSlide wall', () => {
     expect(root.children).toHaveLength(0)
   })
 
-  it('shows every other card at half, and lays no aurora veil in the layer (they are in the ground)', () => {
+  it('shows every other card at static, and lays no aurora veil in the layer (they are in the ground)', () => {
     const full = createAmbientScene('eventslide', layer(), { level: 'full', rnd: seeded(3) })
-    const half = createAmbientScene('eventslide', layer(), { level: 'half', rnd: seeded(3) })
+    const still = createAmbientScene('eventslide', layer(), { level: 'static', rnd: seeded(3) })
     expect(Object.keys(AMBIANCES.eventslide.ambient)).not.toContain('veils')
     expect(full.pools[0]!.cap).toBe(18)
-    expect(half.pools[0]!.cap).toBe(9)
-    expect(half.pools[half.pools.length - 1]!.live).toBe(9)
+    expect(still.pools[0]!.cap).toBe(9)
+    expect(still.pools[still.pools.length - 1]!.live).toBe(9)
   })
 
   it('swings each card about its peg by 3 degrees', () => {
@@ -41,15 +41,12 @@ describe('the EventSlide wall', () => {
     expect(String(swings[0]!.keyframes[0]!['transform'])).toMatch(/rotate\(-?\d+deg\)/)
   })
 
-  it('lights the garland card after card on arrival, at full only', () => {
+  it('lights the garland card after card on arrival', () => {
     const full = createBurstScene('eventslide', layer(), { level: 'full', rnd: seeded(5) })
     full.fire()
     const chase = animations.started.filter((a) => a.timing.duration === 900)
     expect(chase).toHaveLength(18)
     expect(chase.map((a) => a.timing.delay)).toEqual(chase.map((_, i) => i * 42))
-    animations.started.length = 0
-    createBurstScene('eventslide', layer(), { level: 'half', rnd: seeded(5) }).fire()
-    expect(animations.started.filter((a) => a.timing.duration === 900)).toHaveLength(0)
   })
 
   it('holds a still decor of cards at static', () => {
@@ -76,13 +73,7 @@ describe('the garland pegs', () => {
     })
   })
 
-  it('pegs every other card at half, and keeps the pegs on a still decor', () => {
-    const half = createAmbientScene('eventslide', layer(), { level: 'half', rnd: seeded(3) })
-    expect(
-      [...half.pools[half.pools.length - 1]!.layer.children].filter(
-        (n) => n.querySelector('i') !== null,
-      ),
-    ).toHaveLength(9)
+  it('keeps the pegs on a still decor', () => {
     const still = createAmbientScene('eventslide', layer(), { level: 'static', rnd: seeded(3) })
     expect(
       [...still.pools[still.pools.length - 1]!.layer.children].filter(

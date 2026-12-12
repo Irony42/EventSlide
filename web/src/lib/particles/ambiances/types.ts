@@ -5,7 +5,7 @@
  *
  * What the engine does for you: the level ladder (`createAmbientScene` / `createBurstScene` return
  * an empty scene at `off`; a burst draws nothing unless the level moves), the caps (`pool()` hands
- * out a `Pool` capped at `scaledCap(declared cap, level, share)`: `half` halves, a phone takes a
+ * out a `Pool` capped at `scaledCap(declared cap, level, share)`: `static` halves, a phone takes a
  * third), the timers (one `Scheduler`, stopped with the scene, skipping ticks while paused) and the
  * cleanup (every pool is cleared and every `adopt`ed node removed at `stop`).
  *
@@ -19,9 +19,9 @@ import type { FxArea, Stage } from '../effects'
 export interface AmbientContext {
   readonly layer: HTMLElement
   readonly stage: Stage
-  /** `full`, `half` (budget rung `still`: drop glows, cheaper sprites) or `static` (a still decor). Never `off`. */
+  /** `full` or `static` (a still decor). Never `off`. */
   readonly level: FxLevel
-  /** `full` or `half`: the decor may animate. At `static`, `place` a still decor instead of `add`. */
+  /** `true` at `full`: the decor may animate. At `static`, `place` a still decor instead of `add`. */
   readonly moving: boolean
   readonly rnd: () => number
   /** Use it for every `every` / `after`; it is stopped with the scene and paused with a hidden tab. */
@@ -46,7 +46,7 @@ export interface BurstArea extends FxArea {
 export interface BurstContext {
   readonly front: Pool
   readonly stage: Stage
-  /** `full` or `half`: a burst never plays at `static` or `off`. Test `level === 'full'` for glows. */
+  /** Always `full`: a burst never plays at `static` or `off`. */
   readonly level: FxLevel
   /** Where an arrival may land (fractions); keep a burst off the photo centre if it must. */
   readonly area: BurstArea

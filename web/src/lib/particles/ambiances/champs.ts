@@ -428,24 +428,13 @@ export const champsFx = {
       )
     }
   },
-  fire: ({ front, stage, level, centre, area }) => {
+  fire: ({ front, stage, centre, area }) => {
     const { unit, width, height, rnd } = stage
-    const k = level === 'full' ? 1 : 0.5
-    let drawn = carry(
-      front,
-      stage,
-      Math.round(22 * k),
-      (s) => dandelion(s),
-      [26, 54],
-      [3000, 4800],
-      0,
-      0.95,
-      area,
-    )
+    let drawn = carry(front, stage, 22, (s) => dandelion(s), [26, 54], [3000, 4800], 0, 0.95, area)
     drawn += carry(
       front,
       stage,
-      Math.round(24 * k),
+      24,
       (s) => disc(s, pickOf(rnd, POLLEN)),
       [6, 14],
       [2400, 4200],
@@ -469,7 +458,7 @@ export const champsFx = {
       drawn += 1
     // The crown of pollen stars rings the photograph that arrived and stays on it: on a mosaic tile a 380 px
     // crown spilled onto the neighbours and the join tile (art review 12/12).
-    const crown = Math.round(14 * k)
+    const crown = 14
     const rx = Math.min(380 * unit, ((area.x1 - area.x0) / 2) * width * 0.86)
     const ry = Math.min(380 * unit * 0.62, ((area.y1 - area.y0) / 2) * height * 0.86)
     for (let i = 0; i < crown; i += 1) {

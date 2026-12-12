@@ -13,8 +13,3 @@
 .front {
   z-index: var(--z-wall-caption);
 }
-
-/* The bottom rung: the particles are gone (the layer is mounted at level `static`), nothing is left in front. */
-[data-wall-budget='cut'] .front {
-  display: none;
-}

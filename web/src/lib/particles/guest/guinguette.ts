@@ -83,12 +83,11 @@ export const guinguetteGuestFx = {
       )
     }
   },
-  fire: ({ front, stage, level, centre }) => {
+  fire: ({ front, stage, centre }) => {
     const { rnd, height } = stage
-    const k = level === 'full' ? 1 : 0.5
     let drawn = 0
     // The halos race along the string.
-    const n = Math.round(HALOS * k)
+    const n = HALOS
     for (let i = 0; i < n; i += 1) {
       const { x, y } = haloPoint(stage, i, n)
       if (
@@ -107,7 +106,7 @@ export const guinguetteGuestFx = {
     }
     // A jet of paper from the middle of the screen, thrown up and falling back.
     const fromY = Math.round(height * 0.36) + 40
-    for (let i = 0; i < Math.round(14 * k); i += 1) {
+    for (let i = 0; i < 14; i += 1) {
       const ang = between(rnd, -120, -60) * (Math.PI / 180)
       const power = between(rnd, 320, 620)
       const life = between(rnd, 2000, 2800)
@@ -141,7 +140,7 @@ export const guinguetteGuestFx = {
       )
         drawn += 1
     }
-    drawn += sparkBurst(front, stage, centre.x, Math.round(height * 0.36), Math.round(8 * k), {
+    drawn += sparkBurst(front, stage, centre.x, Math.round(height * 0.36), 8, {
       colours: WARM,
       speed: [70, 190],
       size: [3, 7],

@@ -79,12 +79,9 @@ describe('the Riviera wall', () => {
     expect(scales.size).toBe(2)
   })
 
-  it('leaves clouds, the sunset glow and the back wave out at half', () => {
+  it('draws clouds, the sunset glow and the back wave at full: six pools', () => {
     const full = createAmbientScene('riviera', layer(), { level: 'full', rnd: seeded(3) })
-    const half = createAmbientScene('riviera', layer(), { level: 'half', rnd: seeded(3) })
     expect(full.pools).toHaveLength(6)
-    expect(half.pools).toHaveLength(4)
-    expect(half.pools[0]!.live).toBe(2)
   })
 
   it('freezes the sea at static: boat at rest, no gull, no animation', () => {
@@ -253,14 +250,18 @@ describe('the Riviera wall', () => {
       expect(y).toBeLessThanOrEqual(tile.y1 * 720)
     })
   })
+})
 
-  it('draws no flare at half and halves the spray', () => {
-    const scene = createBurstScene('riviera', layer(), { level: 'half', rnd: seeded(5) })
+describe('the Riviera arrival, at full', () => {
+  const animations = useFakeAnimate()
+
+  it('plays the 2200 ms flare and the spray', () => {
+    const scene = createBurstScene('riviera', layer(), { level: 'full', rnd: seeded(5) })
     scene.fire()
-    expect(animations.started.filter((a) => a.timing.duration === 2200)).toHaveLength(0)
+    expect(animations.started.filter((a) => a.timing.duration === 2200)).toHaveLength(1)
     expect(
       animations.started.filter((a) => a.keyframes.length === 4 && a.keyframes[1]?.offset === 0.3),
-    ).toHaveLength(19)
+    ).toHaveLength(38)
   })
 })
 
@@ -268,13 +269,11 @@ describe('the riviera wall, on every level', () => {
   useFakeAnimate()
   const total = (c: Record<string, number>): number => Object.values(c).reduce((a, b) => a + b, 0)
 
-  it.each(['full', 'half'] as const)('stays within its caps at %s', (level) => {
-    const scene = createAmbientScene('riviera', layer(), { level, rnd: seeded(9) })
+  it('stays within its caps at full', () => {
+    const scene = createAmbientScene('riviera', layer(), { level: 'full', rnd: seeded(9) })
     scene.pools.forEach((p) => expect(p.live).toBeLessThanOrEqual(p.cap))
     const declared = total(AMBIANCES['riviera'].ambient)
-    expect(scene.pools.reduce((a, p) => a + p.cap, 0)).toBeLessThanOrEqual(
-      level === 'full' ? declared : Math.ceil(declared / 2) + scene.pools.length,
-    )
+    expect(scene.pools.reduce((a, p) => a + p.cap, 0)).toBeLessThanOrEqual(declared)
     scene.stop()
   })
 
@@ -288,8 +287,8 @@ describe('the riviera wall, on every level', () => {
     expect(burst.fire()).toBe(0)
   })
 
-  it.each(['full', 'half'] as const)('plays a burst inside its cap at %s', (level) => {
-    const scene = createBurstScene('riviera', layer(), { level, rnd: seeded(9) })
+  it('plays a burst inside its cap at full', () => {
+    const scene = createBurstScene('riviera', layer(), { level: 'full', rnd: seeded(9) })
     expect(scene.fire()).toBeGreaterThan(0)
     expect(scene.pools[0]!.peak).toBeLessThanOrEqual(scene.pools[0]!.cap)
   })
