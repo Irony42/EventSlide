@@ -1412,10 +1412,26 @@ describe('the invitation card block (spec 14)', () => {
     })
   })
 
+  it('ticks the QR alone in full screen by default, and sends its unticking', async () => {
+    const api = fakeApi()
+
+    renderPage(api)
+    const box = await screen.findByLabelText(fr.admin.wallDisplay.qrOnly)
+    expect(box).toBeChecked()
+    expect(screen.getByText(fr.admin.wallDisplay.qrOnlyHint)).toBeVisible()
+
+    await userEvent.click(box)
+    await firstSave(api)
+
+    expect(vi.mocked(api.updateSettings).mock.calls[0]?.[1]?.wall).toEqual({ qrOnly: false })
+  })
+
   it('greys the size and the corner while the card is off', async () => {
     renderPage(fakeApi())
 
     await userEvent.click(await screen.findByLabelText(fr.admin.wallDisplay.qrVisible))
+
+    expect(screen.getByLabelText(fr.admin.wallDisplay.qrOnly)).toBeDisabled()
 
     expect(screen.getByRole('button', { name: fr.admin.wallDisplay.qrSizeSmall })).toBeDisabled()
     expect(screen.getByLabelText(fr.admin.wallDisplay.qrCorners['top-start'])).toBeDisabled()

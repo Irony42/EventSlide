@@ -339,3 +339,14 @@
   padding-block: var(--space-5);
   border-inline-start: none;
 }
+
+/* ---- the QR alone (the host's « QR seul », the spotlight's corner only) ---- */
+
+/* The corner cartel's wider start padding was room for the words: with none, the same on all four sides. */
+.corner.qrOnly {
+  padding: var(--space-4);
+  /* The cartel's set width was for the words: the veil closes around the QR. Where a column stretches
+     it (the spotlight's mission column), the QR stands in its middle. */
+  inline-size: fit-content;
+  justify-content: center;
+}

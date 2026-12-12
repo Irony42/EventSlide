@@ -1530,6 +1530,9 @@ export const fr = {
       qrVisible: 'Afficher le QR sur le mur',
       qrVisibleHint:
         'Les invités qui arrivent tard n’auront plus le QR. Le mur vide garde son invitation.',
+      qrOnly: 'En plein écran, le QR seul sans le texte',
+      qrOnlyHint:
+        'Les autres dispositions gardent le code et l’adresse à côté du QR, comme le mur vide.',
       qrSize: 'Taille du QR',
       qrSizeValue: (n: number) => `× ${String(Math.round(n * 100) / 100).replace('.', ',')}`,
       qrSizeSmall: 'Petit',

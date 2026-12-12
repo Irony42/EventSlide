@@ -1072,6 +1072,9 @@ export const pt: UiText = {
       qrVisible: 'Exibir o QR no telão',
       qrVisibleHint:
         'Os convidados que chegarem tarde não terão mais o QR. O telão vazio mantém o convite.',
+      qrOnly: 'Em tela cheia, só o QR sem o texto',
+      qrOnlyHint:
+        'Os outros layouts mantêm o código e o endereço ao lado do QR, como o telão vazio.',
       qrSize: 'Tamanho do QR',
       qrSizeValue: (n: number) => `× ${String(Math.round(n * 100) / 100).replace('.', ',')}`,
       qrSizeSmall: 'Pequeno',

@@ -1946,6 +1946,7 @@ describe('the host event routes', () => {
         newPhotoSignal: false,
         qrScale: 1,
         qrPlacement: 'bottom-end',
+        qrOnly: true,
         soundEnabled: false,
         soundTone: 'chime',
         soundVolume: 50,
@@ -2000,6 +2001,7 @@ describe('the host event routes', () => {
       expect((await patch({ qrSize: 'large' })).status).toBe(400)
       expect((await patch({ qrPlacement: 'center' })).status).toBe(400)
       expect((await patch({ qrVisible: 'yes' })).status).toBe(400)
+      expect((await patch({ qrOnly: 'yes' })).status).toBe(400)
       const offGrid = await patch({ qrScale: 1.02 })
       expect(offGrid.status).toBe(400)
       expect(offGrid.body.error.code).toBe('eventSettings.wallQrScaleInvalid')
@@ -2144,6 +2146,7 @@ describe('the host event routes', () => {
           newPhotoSignal: false,
           qrScale: 1,
           qrPlacement: 'bottom-end',
+          qrOnly: true,
           soundEnabled: false,
           soundTone: 'chime',
           soundVolume: 50,
@@ -2158,7 +2161,7 @@ describe('the host event routes', () => {
       await agent.patch(`/api/events/${SLUG}/settings`).send({ wall: { qrScale: 1.35 } })
       const response = await agent
         .patch(`/api/events/${SLUG}/settings`)
-        .send({ wall: { qrPlacement: 'top-start', qrVisible: false } })
+        .send({ wall: { qrPlacement: 'top-start', qrVisible: false, qrOnly: false } })
 
       expect(response.status).toBe(200)
       expect(response.body.settings.wall).toMatchObject({
@@ -2170,6 +2173,7 @@ describe('the host event routes', () => {
         newPhotoSignal: false,
         qrScale: 1.35,
         qrPlacement: 'top-start',
+        qrOnly: false,
       })
     })
 

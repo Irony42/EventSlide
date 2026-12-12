@@ -553,6 +553,18 @@ describe('the QR code section (spec 14)', () => {
       wall: { qrPlacement: 'top-start', qrVisible: false },
     })
   })
+
+  it('writes the QR alone', async () => {
+    const api = renderWall({ getEvent: vi.fn(async () => asOwner()) })
+    await open()
+
+    await userEvent.click(screen.getByLabelText(fr.admin.wallDisplay.qrOnly))
+
+    await waitFor(() => expect(api.updateSettings).toHaveBeenCalledTimes(1))
+    expect(api.updateSettings).toHaveBeenCalledWith('camille-et-sacha', {
+      wall: { qrOnly: false },
+    })
+  })
 })
 
 describe('the photo challenge, from the panel (spec 10, PR 5)', () => {

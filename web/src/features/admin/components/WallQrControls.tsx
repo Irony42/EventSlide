@@ -14,15 +14,15 @@ import styles from './WallQrControls.module.css'
 type WallSettings = EventSettingsDto['wall']
 
 export interface WallQrControlsProps {
-  readonly wall: Pick<WallSettings, 'qrVisible' | 'qrScale' | 'qrPlacement'>
+  readonly wall: Pick<WallSettings, 'qrVisible' | 'qrScale' | 'qrPlacement' | 'qrOnly'>
   readonly onChange: (
-    patch: Partial<Pick<WallSettings, 'qrVisible' | 'qrScale' | 'qrPlacement'>>,
+    patch: Partial<Pick<WallSettings, 'qrVisible' | 'qrScale' | 'qrPlacement' | 'qrOnly'>>,
   ) => void
   readonly disabled?: boolean
 }
 
 /**
- * The invitation card's three settings, one control set for the settings page and the wall's
+ * The invitation card's four settings, one control set for the settings page and the wall's
  * panel (spec 14): a vocabulary, not two. The size is a slider with marks, never three sizes only.
  */
 export function WallQrControls({ wall, onChange, disabled = false }: WallQrControlsProps) {
@@ -44,6 +44,13 @@ export function WallQrControls({ wall, onChange, disabled = false }: WallQrContr
         checked={wall.qrVisible}
         disabled={disabled}
         onChange={(qrVisible) => onChange({ qrVisible })}
+      />
+      <CheckboxField
+        label={text.qrOnly}
+        hint={text.qrOnlyHint}
+        checked={wall.qrOnly}
+        disabled={disabled || !wall.qrVisible}
+        onChange={(qrOnly) => onChange({ qrOnly })}
       />
       <div className={styles['group']}>
         <label htmlFor={`${id}-scale`} className={styles['legend']}>

@@ -12,7 +12,7 @@ import { useTranslations } from '../../../../lib/i18n/useTranslations'
 import styles from './controls.module.css'
 
 type WallSettings = EventSettingsDto['wall']
-type QrSettings = Pick<WallSettings, 'qrVisible' | 'qrScale' | 'qrPlacement'>
+type QrSettings = Pick<WallSettings, 'qrVisible' | 'qrScale' | 'qrPlacement' | 'qrOnly'>
 
 export interface QrPickerProps {
   readonly wall: QrSettings
@@ -24,7 +24,7 @@ const scaleKey = (scale: number): string =>
   scale >= QR_SCALE_MIN && scale <= QR_SCALE_MAX ? String(Math.round(scale * 100)) : '100'
 
 /**
- * The invitation card's three settings (spec 14), drawn on a miniature of the wall: the card sits
+ * The invitation card's four settings (spec 14), drawn on a miniature of the wall: the card sits
  * in the chosen corner at the chosen size, and the four corners are the radios. Same keys and same
  * words as `WallQrControls`, which the settings page keeps.
  */
@@ -46,6 +46,13 @@ export function QrPicker({ wall, onChange }: QrPickerProps) {
         hint={text.qrVisibleHint}
         checked={wall.qrVisible}
         onChange={(qrVisible) => onChange({ qrVisible })}
+      />
+      <CheckboxField
+        label={text.qrOnly}
+        hint={text.qrOnlyHint}
+        checked={wall.qrOnly}
+        disabled={off}
+        onChange={(qrOnly) => onChange({ qrOnly })}
       />
       <fieldset className={styles['field']} disabled={off}>
         <legend className={styles['legend']}>{text.qrPlacement}</legend>

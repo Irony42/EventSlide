@@ -24,6 +24,11 @@ export interface JoinInviteProps {
    * invitation as it always was.
    */
   readonly missions?: readonly WallMissionDto[] | undefined
+  /**
+   * The host's « QR seul »: the QR and nothing beside it, no prompt, no code, no address. Only the
+   * spotlight's corner card is given it (`WallPage`); the host's prompts (missions) stay.
+   */
+  readonly qrOnly?: boolean | undefined
 }
 
 /**
@@ -33,6 +38,9 @@ export interface JoinInviteProps {
  * do, the code in characters, and where to type it for the phone that cannot read a QR (MUR-7).
  * Only the dress does — a cartel, a tile, a print, a tag, a ticket, a medallion — so the room
  * reads it as part of the picture rather than as a box laid over it.
+ *
+ * In the spotlight's corner the host may have the QR alone (`qrOnly`, on by default): the cartel drops
+ * the words, and the phone that cannot read a QR has the empty wall's card and the printed ones.
  *
  * The close button is for a host who walked up with a mouse: it shows only while the pointer is over
  * the invitation (or the keyboard is on it), since a projector nobody touches has no use for a
@@ -45,6 +53,7 @@ export function JoinInvite({
   className,
   placement,
   missions = [],
+  qrOnly = false,
 }: JoinInviteProps) {
   const text = useTranslations()
   const host = join === null ? null : joinHost(join.url)
@@ -64,12 +73,16 @@ export function JoinInvite({
         styles[slot],
         missions.length > 0 && styles['withMission'],
         join === null && styles['promptOnly'],
+        join !== null && qrOnly && styles['qrOnly'],
         className,
       )}
       data-testid="wall-invite"
       data-wall-keep-clear=""
       data-slot={slot}
       data-placement={placement}
+      data-qr-only={join !== null && qrOnly ? '' : undefined}
+      // The QR alone has no heading left to name the region: its prompt names it instead.
+      aria-label={join !== null && qrOnly ? prompt : undefined}
     >
       {join === null ? null : (
         <IconButton
@@ -87,13 +100,15 @@ export function JoinInvite({
           <div className={styles['qr']}>
             <JoinQr url={join.url} />
           </div>
-          <div className={styles['body']}>
-            <h2 className={styles['prompt']}>{prompt}</h2>
-            <p className={styles['code']}>{join.code}</p>
-            {host === null ? null : (
-              <p className={styles['address']}>{text.wall.typeCodeAt(host)}</p>
-            )}
-          </div>
+          {qrOnly ? null : (
+            <div className={styles['body']}>
+              <h2 className={styles['prompt']}>{prompt}</h2>
+              <p className={styles['code']}>{join.code}</p>
+              {host === null ? null : (
+                <p className={styles['address']}>{text.wall.typeCodeAt(host)}</p>
+              )}
+            </div>
+          )}
         </>
       )}
     </section>

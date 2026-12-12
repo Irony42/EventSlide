@@ -1081,6 +1081,9 @@ export const nl: UiText = {
       qrVisible: 'QR tonen op de wand',
       qrVisibleHint:
         'Gasten die laat binnenkomen hebben de QR dan niet meer. De lege wand houdt zijn uitnodiging.',
+      qrOnly: 'Op volledig scherm alleen de QR, zonder tekst',
+      qrOnlyHint:
+        'De andere indelingen houden de code en het adres naast de QR, net als de lege wand.',
       qrSize: 'Grootte van de QR',
       qrSizeValue: (n: number) => `× ${String(Math.round(n * 100) / 100).replace('.', ',')}`,
       qrSizeSmall: 'Klein',

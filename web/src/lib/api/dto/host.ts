@@ -282,6 +282,7 @@ export interface EventSettingsDto {
     readonly qrVisible: boolean
     readonly qrScale: number
     readonly qrPlacement: 'bottom-end' | 'bottom-start' | 'top-end' | 'top-start'
+    readonly qrOnly: boolean
     readonly soundEnabled: boolean
     readonly soundTone: 'bell' | 'chime' | 'drop' | 'pop'
     readonly soundVolume: number

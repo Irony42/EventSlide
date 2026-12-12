@@ -227,6 +227,8 @@ export interface WallPlaylistView {
     readonly visible: boolean
     readonly scale: number
     readonly placement: WallQrPlacement
+    /** The QR alone, without the words beside it. */
+    readonly qrOnly: boolean
   }
   readonly layoutSpec: WallLayoutSpec
   /** The mixed wall's schedule; `null` when the host has not turned it on. */
@@ -501,6 +503,7 @@ const joinCardOf = (wall: EventWallSettings): WallPlaylistView['joinCard'] => ({
   visible: wall.qrVisible,
   scale: wall.qrScale,
   placement: wall.qrPlacement,
+  qrOnly: wall.qrOnly,
 })
 
 export const makeGetWallPlaylist =
