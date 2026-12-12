@@ -118,11 +118,10 @@ export const eventslideGuestFx = {
       )
     }
   },
-  fire: ({ front, stage, level, centre }) => {
+  fire: ({ front, stage, centre }) => {
     const { rnd } = stage
-    const k = level === 'full' ? 1 : 0.5
-    let drawn = starRing(front, stage, centre.x, centre.y, Math.round(8 * k), 150, LILAC)
-    drawn += sparkBurst(front, stage, centre.x, centre.y, Math.round(6 * k), {
+    let drawn = starRing(front, stage, centre.x, centre.y, 8, 150, LILAC)
+    drawn += sparkBurst(front, stage, centre.x, centre.y, 6, {
       colours: [...BRAND, 'var(--fx-eventslide-spark)'],
       speed: [80, 200],
       size: [3, 7],

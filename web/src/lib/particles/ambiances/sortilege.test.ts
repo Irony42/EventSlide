@@ -18,12 +18,6 @@ describe('the Sortilège wall', () => {
     expect(by).toEqual({ fireflies: 16, moon: 1, mist: 4, glows: 5, bats: 0 })
   })
 
-  it('drops mist, glows and the moon at half and keeps half the fireflies', () => {
-    const scene = createAmbientScene('sortilege', layer(), { level: 'half', rnd: seeded(4) })
-    expect(scene.pools).toHaveLength(1)
-    expect(scene.pools[0]!.live).toBe(8)
-  })
-
   it('lights the fireflies still at static, with no animation and no bat', () => {
     vi.useFakeTimers()
     const before = animations.started.length
@@ -73,11 +67,6 @@ describe('the Sortilège wall', () => {
       Number(String(k['transform']).match(/scale\(1, ([\d.]+)\)/)?.[1])
     expect(Math.max(...hair!.keyframes.map(depth))).toBe(depth(hair!.keyframes[2]!))
     expect(root.querySelector('svg')).not.toBeNull()
-  })
-
-  it('skips the mist puffs at half', () => {
-    const half = createBurstScene('sortilege', layer(), { level: 'half', rnd: seeded(3) })
-    expect(half.fire()).toBe(12 + 4 + 2 + 2)
   })
 
   it('flares its wisps on the edge of the photograph that arrived, small and filled', () => {
@@ -142,11 +131,7 @@ describe('the Sortilège top string and foot rule', () => {
     }
   })
 
-  it('keeps the strips at half and at static, without the lanterns glow at half, and animates nothing in them', () => {
-    const half = layer()
-    createAmbientScene('sortilege', half, { level: 'half', rnd: seeded(4) })
-    expect(strips(half)).toHaveLength(3)
-    expect(strips(half)[0]!.querySelectorAll('circle')).toHaveLength(0)
+  it('keeps the strips at static, and animates nothing in them', () => {
     const before = animations.started.length
     const still = layer()
     createAmbientScene('sortilege', still, { level: 'static', rnd: seeded(4) })

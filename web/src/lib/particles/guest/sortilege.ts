@@ -116,10 +116,9 @@ export const sortilegeGuestFx = {
       )
     }
   },
-  fire: ({ front, stage, level, centre }) => {
+  fire: ({ front, stage, centre }) => {
     const { rnd, height } = stage
-    const k = level === 'full' ? 1 : 0.5
-    const n = Math.round(12 * k)
+    const n = 12
     const cy = height * 0.6
     let drawn = 0
     for (let i = 0; i < n; i += 1) {

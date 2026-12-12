@@ -49,6 +49,14 @@ const show = (
   elapsedMs = 0,
 ) => render(moment(kind, ambiance, level, elapsedMs))
 
+/** Hides or shows the tab the way a browser does: `document.hidden`, then `visibilitychange`. */
+const setTabHidden = (hidden: boolean): void => {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+}
+
 /** The props a script has on its stage now. */
 const propsOn = (container: HTMLElement): number =>
   container.querySelector('[data-moment-props]')!.children.length
@@ -59,7 +67,11 @@ describe('WallMoment', () => {
     vi.useFakeTimers()
     vi.setSystemTime(NOW)
   })
-  afterEach(() => vi.useRealTimers())
+  afterEach(() => {
+    vi.useRealTimers()
+    // `setTabHidden` shadows jsdom's getter on the instance; dropping it gives the prototype's back.
+    Reflect.deleteProperty(document, 'hidden')
+  })
 
   describe.each(CASES)('%s', (kind, ambiance, cap) => {
     it('draws on its own layers, never more nodes than its cap, whatever the second', () => {
@@ -114,16 +126,6 @@ describe('WallMoment', () => {
       expect(container.querySelector('[data-fx-layer="moment"]')!.children).toHaveLength(0)
       expect(container.querySelector('h2')).toHaveTextContent(fr.wall.moments.title[kind])
     })
-
-    it('halves its cap on the half budget', () => {
-      const { container } = show(kind, ambiance, 'half')
-      let most = 0
-      for (let ms = 0; ms <= MOMENTS[kind].lengthMs; ms += 250) {
-        act(() => vi.advanceTimersByTime(250))
-        most = Math.max(most, container.querySelector('[data-fx-layer="moment"]')!.children.length)
-      }
-      expect(most).toBeLessThanOrEqual(Math.ceil(cap / 2))
-    })
   })
 
   it('fills the live region of a host moment once it has been in the page a moment (maries)', () => {
@@ -136,12 +138,12 @@ describe('WallMoment', () => {
   })
 
   it.each(['maries', 'rideau', 'halloween'] as const)(
-    'a run started again mid-moment (%s, budget rung) draws one set of props and does not fade in again',
+    'a run started again mid-moment (%s, tab shown again) draws one set of props and does not fade in again',
     (kind) => {
       const ambiance = CASES.find(([key]) => key === kind)![1]
       const into = 6_000
-      // What one run alone has on its stage at that second, on the half budget.
-      const alone = show(kind, ambiance, 'half', into)
+      // What one run alone has on its stage at that second.
+      const alone = show(kind, ambiance, 'full', into)
       const expected = propsOn(alone.container)
       alone.unmount()
       expect(expected).toBeGreaterThan(0)
@@ -157,7 +159,9 @@ describe('WallMoment', () => {
       const { container, rerender } = show(kind, ambiance, 'full')
       expect(fadesIn()).toBe(1)
       act(() => vi.advanceTimersByTime(into))
-      rerender(moment(kind, ambiance, 'half'))
+      setTabHidden(true)
+      setTabHidden(false)
+      rerender(moment(kind, ambiance, 'full'))
       expect(propsOn(container)).toBe(expected)
       expect(fadesIn()).toBe(1)
     },

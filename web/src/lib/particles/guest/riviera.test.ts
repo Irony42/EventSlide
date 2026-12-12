@@ -27,18 +27,13 @@ describe('the Riviera phone', () => {
     expect(seaShare({ ...tall, height: 844 }) / 844).toBeLessThanOrEqual(0.04)
   })
 
-  it('draws two rows of waves and nine glints, and drops the sun glow at half', () => {
+  it('draws two rows of waves and nine glints', () => {
     const full = createGuestAmbient('riviera', document.createElement('div'), {
       level: 'full',
       rnd: seeded(1),
     })
     expect(full.pools.map((p) => p.cap)).toEqual([1, 2, 9])
     expect(full.pools.map((p) => p.live)).toEqual([1, 2, 9])
-    const half = createGuestAmbient('riviera', document.createElement('div'), {
-      level: 'half',
-      rnd: seeded(1),
-    })
-    expect(half.pools.map((p) => p.cap)).toEqual([1, 5])
   })
 
   it('sprays glints and a crown of stars when a photo is sent', () => {

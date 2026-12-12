@@ -12,14 +12,6 @@ describe('the Bivouac phone', () => {
     expect(scene.pools.map((p) => p.live)).toEqual([10, 1, 6])
   })
 
-  it('drops the fire glow at half', () => {
-    const half = createGuestAmbient('bivouac', document.createElement('div'), {
-      level: 'half',
-      rnd: seeded(1),
-    })
-    expect(half.pools.map((p) => p.cap)).toEqual([5, 3])
-  })
-
   it('throws a small salvo of streaks and sparks when a photo is sent', () => {
     const drawn = createGuestBurst('bivouac', document.createElement('div'), {
       level: 'full',

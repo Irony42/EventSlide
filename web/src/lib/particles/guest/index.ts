@@ -17,7 +17,7 @@
  * - `GUEST_WAHOU_AMBIANCES`, `hasGuestWahou(value)`, `GUEST_AREA`, `loadGuestDecor` (from `./scene`)
  * - `createGuestAmbient(key, layer, { level, rnd })`, `createGuestBurst(key, layer, { level, rnd })`:
  *   same shape as `createAmbientScene` / `createBurstScene` (`FxScene`), the caps are the phone's own
- *   (`GUEST_AMBIENT_CAPS`, `GUEST_BURST_CAPS`): `half` halves them, `static` keeps a still decor.
+ *   (`GUEST_AMBIENT_CAPS`, `GUEST_BURST_CAPS`): `static` keeps half of them for a still decor.
  */
 import type { FxScene } from '../buildScene'
 import type { AmbianceFx } from '../ambiances/types'
@@ -51,7 +51,7 @@ export const GUEST_DECOR = {
   sortilege: sortilegeGuestFx,
 } as const satisfies Record<GuestWahouAmbiance, AmbianceFx>
 
-/** Live nodes each family may hold on a phone at `full` (`half` halves them). */
+/** Live nodes each family may hold on a phone at `full`. */
 export const GUEST_AMBIENT_CAPS: {
   readonly [K in GuestWahouAmbiance]: (typeof GUEST_DECOR)[K]['ambient']
 } = {

@@ -48,9 +48,9 @@ export const champagneFx = {
       )
     }
   },
-  fire: ({ front, stage, level, area, spot }) =>
+  fire: ({ front, stage, area, spot }) =>
     bubbleRush(front, stage, 22, area.x0 - 0.1, area.x1 + 0.1) +
-    (level === 'full' ? sheenSweep(front, stage, 'var(--fx-ivory)', 200) : 0) +
+    sheenSweep(front, stage, 'var(--fx-ivory)', 200) +
     Array.from({ length: 6 }, (_unused, i) => {
       const { x, y } = spot()
       return glint(front, stage, x, y, 400 + i * 220)

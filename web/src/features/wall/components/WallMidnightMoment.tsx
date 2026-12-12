@@ -9,7 +9,7 @@ import styles from './WallMidnightMoment.module.css'
 export interface WallMidnightMomentProps {
   readonly frame: MomentFrame
   readonly ambiance: FxAmbiance
-  /** What the wall may spend (`fxLevel`): `static` (reduced motion, last budget rung) shows the words and moves nothing. */
+  /** What the wall may spend (`fxLevel`): `static` (`momentLevel`: reduced motion, or a wall that gave its decor up) shows the words and moves nothing. */
   readonly level: FxLevel
 }
 
@@ -29,8 +29,8 @@ const canAnimate = (node: HTMLElement | null): node is HTMLElement =>
  *
  * ## Motion
  *
- * Only `transform` and `opacity`, through the Web Animations API. Under reduced motion or the last rung
- * of the frame budget (`level` `static`) nothing is animated and no finale is drawn: the words are
+ * Only `transform` and `opacity`, through the Web Animations API. Under reduced motion or from the first
+ * rung of the frame budget (`level` `static`) nothing is animated and no finale is drawn: the words are
  * simply there, and change with the frame.
  */
 export function WallMidnightMoment({ frame, ambiance, level }: WallMidnightMomentProps) {

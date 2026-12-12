@@ -10,6 +10,10 @@ import {
   stageOf,
 } from './scenes'
 import { createPool } from './particles'
+import { buildBurstScene } from './buildScene'
+import { AMBIANCES } from './ambiances'
+import { minuitFx } from './ambiances/minuit'
+import type { AmbianceFx } from './ambiances/types'
 
 const layer = (): HTMLElement => document.createElement('div')
 
@@ -46,16 +50,15 @@ describe('the ambient scenes', () => {
     expect([...properties].sort()).toEqual(['opacity', 'transform'])
   })
 
-  it('halves its caps at the still rung and gives a phone a third', () => {
+  it('gives a phone a third of the caps', () => {
     const full = createAmbientScene('flocons', layer(), { level: 'full', rnd: seeded(1) })
-    const half = createAmbientScene('flocons', layer(), { level: 'half', rnd: seeded(1) })
     const phone = createAmbientScene('flocons', layer(), {
       level: 'full',
       share: GUEST_SHARE,
       rnd: seeded(1),
     })
 
-    expect(half.pools[0]!.cap).toBe(AMBIENT_CAPS.flocons.snow / 2)
+    expect(full.pools[0]!.cap).toBe(AMBIENT_CAPS.flocons.snow)
     expect(phone.pools[0]!.cap).toBeLessThanOrEqual(Math.ceil(full.pools[0]!.cap / 3))
   })
 
@@ -109,7 +112,7 @@ describe('the ambient scenes', () => {
 })
 
 describe('the arrival bursts', () => {
-  useFakeAnimate()
+  const animations = useFakeAnimate()
 
   it.each(FX_AMBIANCES)('%s draws a burst and stays within its front cap', (ambiance) => {
     const root = layer()
@@ -131,23 +134,20 @@ describe('the arrival bursts', () => {
     expect(root.children).toHaveLength(0)
   })
 
-  it('shrinks to half at the still rung', () => {
-    const half = createBurstScene('minuit', layer(), { level: 'half', rnd: seeded(1) })
-    half.fire()
+  it('draws the wash, the sheen band and the light bloom at full', () => {
+    const lengths = (fx: AmbianceFx, duration: number): number => {
+      animations.started.length = 0
+      buildBurstScene(fx, layer(), { level: 'full', rnd: seeded(5) }).fire()
+      return animations.started.filter((a) => a.timing.duration === duration).length
+    }
 
-    expect(half.pools[0]!.peak).toBeLessThanOrEqual(Math.ceil(BURST_CAPS.minuit / 2))
-  })
-
-  it('drops the glows at the still rung: no wash, no sheen band, no light chase', () => {
-    const drawn = (ambiance: 'minuit' | 'champagne' | 'veillee', level: FxLevel): number =>
-      createBurstScene(ambiance, layer(), { level, rnd: seeded(5) }).fire()
-
-    // minuit: the wash goes (and the halved pool refuses some sparks too).
-    expect(drawn('minuit', 'full') - drawn('minuit', 'half')).toBeGreaterThan(0)
+    // minuit: the full-layer wash of gold. Read on the bare burst: the registry's confinement
+    // refuses a wash (it has no pixel size), so only the unwrapped entry shows it.
+    expect(lengths(minuitFx, 1400)).toBe(1)
     // champagne: the sheen band is one node of the rush.
-    expect(drawn('champagne', 'full') - drawn('champagne', 'half')).toBeGreaterThan(0)
-    // veillee: the string's halos are the chase.
-    expect(drawn('veillee', 'full') - drawn('veillee', 'half')).toBeGreaterThan(0)
+    expect(lengths(AMBIANCES.champagne, 1500)).toBe(1)
+    // veillee: the gold bloom that opens behind the star.
+    expect(lengths(AMBIANCES.veillee, 1600)).toBe(1)
   })
 
   it('places a Veillée burst on the photo area, away from the top strip', () => {

@@ -74,26 +74,24 @@ export const champsGuestFx = {
   ambient: { ray: 1, pollen: 5, seeds: 2, grass: 2 },
   palette: [],
   burst: 26,
-  createAmbient: ({ stage, level, moving, rnd, pool }) => {
+  createAmbient: ({ stage, moving, rnd, pool }) => {
     const { width, height } = stage
-    // The ray: a soft feathered band of light pivoting at the top-left corner. Dropped at half.
-    if (level !== 'half') {
-      const ray = pool('ray')
-      hang(
-        ray,
-        sunRay(150, 600),
-        moving,
-        { x: 20, y: -40, opacity: 0.14, rotate: -26 },
-        {
-          frames: [
-            frame(at(20, -40, 1, -28), 0.08, 0),
-            frame(at(20, -40, 1, -24), 0.2, 0.5),
-            frame(at(20, -40, 1, -28), 0.08, 1),
-          ],
-          duration: 15000,
-        },
-      )
-    }
+    // The ray: a soft feathered band of light pivoting at the top-left corner.
+    const ray = pool('ray')
+    hang(
+      ray,
+      sunRay(150, 600),
+      moving,
+      { x: 20, y: -40, opacity: 0.14, rotate: -26 },
+      {
+        frames: [
+          frame(at(20, -40, 1, -28), 0.08, 0),
+          frame(at(20, -40, 1, -24), 0.2, 0.5),
+          frame(at(20, -40, 1, -28), 0.08, 1),
+        ],
+        duration: 15000,
+      },
+    )
     // The pollen rises in the side margins, never across the column (art review 12/12: a grain right
     // after « Soirée champs » read as a stray bullet, others sat on the help text and the divider).
     const pollen = pool('pollen')
@@ -183,12 +181,11 @@ export const champsGuestFx = {
       )
     }
   },
-  fire: ({ front, stage, level, centre }) => {
+  fire: ({ front, stage, centre }) => {
     const { rnd, width, height } = stage
-    const k = level === 'full' ? 1 : 0.5
     let drawn = 0
     // A gust that crosses the page from left to right, seeds and pollen on its back.
-    for (let i = 0; i < Math.round(10 * k); i += 1) {
+    for (let i = 0; i < 10; i += 1) {
       const size = between(rnd, 14, 26)
       const node = i % 2 === 0 ? dandelion(size * 1.8) : disc(size, pickOf(rnd, HONEY))
       const y0 = between(rnd, 260, height - 200)
@@ -221,15 +218,7 @@ export const champsGuestFx = {
       )
         drawn += 1
     }
-    drawn += starRing(
-      front,
-      stage,
-      centre.x,
-      Math.round(height * 0.6),
-      Math.round(8 * k),
-      140,
-      HONEY,
-    )
+    drawn += starRing(front, stage, centre.x, Math.round(height * 0.6), 8, 140, HONEY)
     return drawn
   },
 } as const satisfies AmbianceFx

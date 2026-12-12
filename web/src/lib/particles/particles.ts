@@ -28,9 +28,10 @@
  *   API, so a stylesheet never carries a keyframe and a duration lives here, in TypeScript.
  * - Every live node belongs to a `Pool` with a hard cap. `Pool.add` refuses (returns `null`) when the
  *   pool is full: an effect that cannot be drawn is not drawn, it never queues.
- * - `FxLevel` says how much the surface may spend: `full`; `half` (budget rung `still`: half the
- *   caps, no glows); `static` (reduced motion or budget rung `cut`: nothing moves, a still decor
- *   may stay); `off` (a frozen slideshow, visual-regression shots: nothing at all).
+ * - `FxLevel` says how much the surface may spend: `full`; `static` (reduced motion, or a moment on a
+ *   wall that gave its decor up: nothing moves, a still decor may stay); `off` (a frozen slideshow, a
+ *   wall past the budget's first rung, visual-regression shots: nothing at all). There is no level in
+ *   between: a machine that cannot hold the decor loses it whole (`design-system/budget.ts`).
  * - A hidden tab pauses every animation of the pool (`Pool.pause`) and spawns nothing.
  *
  * ## API
@@ -85,12 +86,8 @@ export const hasGuestFx = (value: unknown): value is GuestFxAmbiance =>
 export const isFxAmbiance = (value: unknown): value is FxAmbiance =>
   typeof value === 'string' && (FX_AMBIANCES as readonly string[]).includes(value)
 
-/**
- * How much a surface may spend; see the file header. `half` is no longer produced by `fxLevel` or
- * `momentLevel` since the decor became the budget's first rung (12/12): the ambiances still honour it,
- * and removing it is a cleanup of its own.
- */
-export type FxLevel = 'full' | 'half' | 'static' | 'off'
+/** How much a surface may spend; see the file header. */
+export type FxLevel = 'full' | 'static' | 'off'
 
 export interface FxLevelInput {
   /** The viewer asked for no motion: nothing is spawned, a still decor may be drawn. */
@@ -124,14 +121,13 @@ export const momentLevel = ({ reducedMotion, budget, frozen }: FxLevelInput): Fx
 }
 
 /** Whether the level lets a particle move. */
-export const animates = (level: FxLevel): boolean => level === 'full' || level === 'half'
+export const animates = (level: FxLevel): boolean => level === 'full'
 
 /** The share of the wall's caps a guest's phone gets: a lighter layer, a third of the wall's. */
 export const GUEST_SHARE = 1 / 3
 
 /**
- * The cap a surface may use. `half` halves it (budget rung `still`), `static` keeps half of it for
- * a decor that does not move, `off` is zero. A surface that may draw anything draws at least one.
+ * The cap a surface may use. `static` keeps half of it for a decor that does not move, `off` is zero. A surface that may draw anything draws at least one.
  */
 export const scaledCap = (cap: number, level: FxLevel, share = 1): number => {
   if (level === 'off' || cap <= 0 || share <= 0) return 0

@@ -71,9 +71,8 @@ export const minuitFx = {
       )
     }
   },
-  fire: ({ front, stage, level, spot }) => {
-    // The glows (full-layer wash, sheen band, light halos) are the paint-heavy sprites: the `still` rung drops them.
-    let drawn = level === 'full' ? edgeFlash(front, 'var(--fx-gold)') : 0
+  fire: ({ front, stage, spot }) => {
+    let drawn = edgeFlash(front, 'var(--fx-gold)')
     ;[0, 450, 900, 1500, 2200].forEach((delayMs) => {
       const { x, y } = spot()
       drawn +=

@@ -387,8 +387,8 @@ the top of `particles.ts`), and mounted by `design-system/components/FxLayer.tsx
   end screens. The running wall prints no name.
 - **Rules.** Only `transform` and `opacity` animate, through the Web Animations API (durations live in
   TypeScript, colours are the `--fx-*` tokens). Every live node belongs to a capped `Pool`. The level comes from
-  `fxLevel`: `still` budget rung halves the caps, `cut` and reduced motion draw a still decor and spawn nothing,
-  a frozen slideshow (`intervalMs` 0) draws nothing at all, and a hidden tab pauses everything. A phone takes
+  `fxLevel`: the budget's first rung gives the decor up whole (nothing drawn), reduced motion draws a still decor
+  and spawns nothing, a frozen slideshow (`intervalMs` 0) draws nothing at all, and a hidden tab pauses everything. A phone takes
   a third of the wall's caps (`GUEST_SHARE`). No canvas, no sound.
 - **The midnight moment** (`web/src/features/wall/midnightMoment.ts`, `useMidnightMoment`, `WallMidnightMoment`).
   On a Minuit or Champagne wall, at 23:59:50 on 31/12 a 10 to 1 countdown, then « Bonne année » and the new year
@@ -408,8 +408,8 @@ the top of `particles.ts`), and mounted by `design-system/components/FxLayer.tsx
 - **Stacking on the wall.** The ambient layer is painted over the wall's own ground and under the tiles. The
   scenes therefore read `--wall-layer-ground`, which the wall root sets to `transparent` while an ambient layer
   is mounted (`data-fx-ambient`): the same ground shows through, and the effects are not hidden by a layout's
-  opaque background. At budget rung `still` the glows (full-layer wash, sheen bands, light halos) are dropped
-  along with half the caps.
+  opaque background. A wall that cannot hold the decor gives it up whole at the budget's first rung, glows
+  included; there is no lighter running decor in between.
 
 ## Amendment of 11/12/2026 (evening): the nine other ambiances move too
 
@@ -418,8 +418,8 @@ the top of `particles.ts`), and mounted by `design-system/components/FxLayer.tsx
 d'or, Bivouac, Cabaret, Noces, Billet doux and Sortilège. The unthemed default look therefore moves too.
 
 - **A registry.** `web/src/lib/particles/ambiances/` holds one file per ambiance (`index.ts` is the registry,
-  `types.ts` the contract): its caps per family (the mock-up's "Ce qui bouge" ceilings, which the engine halves
-  at `half`), its palette (`--fx-<key>-*` tokens), the burst cap, `createAmbient` and `fire`. `scenes.ts` names
+  `types.ts` the contract): its caps per family (the mock-up's "Ce qui bouge" ceilings, halved for a still
+  decor), its palette (`--fx-<key>-*` tokens), the burst cap, `createAmbient` and `fire`. `scenes.ts` names
   no ambiance; the shared effects live in `effects.ts` and the shared sprites in `sprites.ts`. A pool of a
   family the ambiance did not declare is refused.
 - **Never two garlands.** An ambiance whose animated garland replaces a static one opts in with
@@ -440,7 +440,7 @@ that has a « moment » plays it, with one setting per event to switch it off.
 - **Phone decor for the nine.** `GuestFx` draws the festive four with the shared `FxLayer` and the nine with
   `web/src/lib/particles/guest/` (same `AmbianceFx` contract, same pool, sprites and tokens, `unit` 1 on a
   390 x 844 stage). Ambient caps are about a third of the wall's, a send burst is at most half the wall's. The
-  layer sits behind the content, `half` halves the caps and drops the big glows, `static` and reduced motion
+  layer sits behind the content, `static` and reduced motion
   leave a still decor with no timer, `off` and a custom look draw nothing, a hidden tab pauses it, and the
   burst plays only when a photograph has been sent (never on the welcome). Nothing is downloaded beyond the
   bundled code. `GUEST_FX_AMBIANCES` / `hasGuestFx` still name the festive four; `hasGuestWahou` names the nine.

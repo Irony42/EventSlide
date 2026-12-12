@@ -193,7 +193,7 @@ export const guinguetteFx = {
     layer.appendChild(wire)
     adopt(wire)
 
-    // A warm glow that breathes under the wire (dropped at `half`).
+    // A warm glow that breathes under the wire (full only).
     if (level === 'full') {
       const warm = pool('glow')
       const node = glow(width * 0.7, 'var(--fx-guinguette-glow)')
@@ -302,10 +302,9 @@ export const guinguetteFx = {
     }
   },
   fire: (ctx) => {
-    const { front, stage, level, centre, area } = ctx
+    const { front, stage, centre, area } = ctx
     const { unit, width, height, rnd } = stage
-    const k = level === 'full' ? 1 : 0.5
-    let drawn = sparkBurst(front, stage, centre.x, centre.y, Math.round(10 * k), {
+    let drawn = sparkBurst(front, stage, centre.x, centre.y, 10, {
       colours: BULB_TONES,
       speed: [100, 260],
       size: [3, 7],
@@ -316,8 +315,8 @@ export const guinguetteFx = {
     const rx = Math.min(380 * unit, ((area.x1 - area.x0) / 2) * width * 0.86)
     const ry = Math.min(380 * unit * 0.62, ((area.y1 - area.y0) / 2) * height * 0.86)
     const low = Math.min(150 * unit, Math.max(0, ((area.y1 - area.y0) / 2) * height * 0.92 - ry))
-    for (let i = 0; i < Math.round(10 * k); i += 1) {
-      const a = (i / Math.round(10 * k)) * Math.PI * 2
+    for (let i = 0; i < 10; i += 1) {
+      const a = (i / 10) * Math.PI * 2
       const x = centre.x + Math.cos(a) * rx * between(rnd, 0.92, 1.07)
       const y = centre.y + low + Math.sin(a) * ry * between(rnd, 0.92, 1.07)
       const size = between(rnd, 28, 46) * unit
@@ -330,16 +329,13 @@ export const guinguetteFx = {
       )
         drawn += 1
     }
-    if (level === 'full') {
-      const before = front.live
-      wave(front, stage, rnd() < 0.5 ? 1 : -1)
-      drawn += front.live - before
-    }
-    drawn += cannon(ctx, area.x0 * width + 20 * unit, 1, Math.round(12 * k))
-    drawn += cannon(ctx, area.x1 * width - 20 * unit, -1, Math.round(12 * k))
-    drawn += rainOver(ctx, Math.round(12 * k), PAPER, 900)
-    if (level === 'full')
-      drawn += glint(front, stage, centre.x, (area.y0 + (area.y1 - area.y0) * 0.12) * height, 300)
+    const before = front.live
+    wave(front, stage, rnd() < 0.5 ? 1 : -1)
+    drawn += front.live - before
+    drawn += cannon(ctx, area.x0 * width + 20 * unit, 1, 12)
+    drawn += cannon(ctx, area.x1 * width - 20 * unit, -1, 12)
+    drawn += rainOver(ctx, 12, PAPER, 900)
+    drawn += glint(front, stage, centre.x, (area.y0 + (area.y1 - area.y0) * 0.12) * height, 300)
     return drawn
   },
 } as const satisfies AmbianceFx

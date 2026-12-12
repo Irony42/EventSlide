@@ -9,7 +9,7 @@
  * Animations API (the particle `Pool` for the swarm, `animate` for the words), so a stylesheet carries no
  * keyframe and no duration. Colours are the `--fx-*` tokens, never a raw value.
  */
-import { between, pickOf, scaledCap, type FxLevel } from '../../../lib/particles/particles'
+import { between, pickOf, scaledCap } from '../../../lib/particles/particles'
 import {
   at,
   frame,
@@ -38,8 +38,6 @@ export interface MomentStage {
   readonly big: HTMLElement
   readonly sub: HTMLElement
   readonly words: MomentWords
-  /** `full` or `half` here: the still levels never reach a script. */
-  readonly level: FxLevel
   readonly rnd: () => number
 }
 
@@ -145,12 +143,7 @@ export const groundOf = (
   return {
     ...ground,
     keepClear,
-    pool: new KeepClearPool(
-      stage.layer,
-      scaledCap(ceiling, stage.level),
-      ground,
-      options.fadeAfter,
-    ),
+    pool: new KeepClearPool(stage.layer, scaledCap(ceiling, 'full'), ground, options.fadeAfter),
   }
 }
 
