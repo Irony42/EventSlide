@@ -104,10 +104,7 @@ describe('playFinale', () => {
     },
   )
 
-  it('halves its cap at level half and draws nothing at static', () => {
-    expect(playFinale('minuit', document.createElement('div'), 'half').cap).toBe(
-      Math.ceil(FINALE_CAPS.minuit / 2),
-    )
+  it('draws nothing at static', () => {
     const layer = document.createElement('div')
     expect(playFinale('minuit', layer, 'static').cap).toBe(0)
     expect(layer.children).toHaveLength(0)

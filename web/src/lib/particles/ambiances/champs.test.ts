@@ -70,13 +70,9 @@ describe('the Champs d’or wall', () => {
     expect(scene.pools[2]!.live).toBe(0)
   })
 
-  it('drops the warm glow at half, and loses the back row of grass', () => {
+  it('draws the warm glow at full: five pools', () => {
     const full = createAmbientScene('champs', layer(), { level: 'full', rnd: seeded(3) })
-    const half = createAmbientScene('champs', layer(), { level: 'half', rnd: seeded(3) })
     expect(full.pools).toHaveLength(5)
-    expect(half.pools).toHaveLength(4)
-    expect(half.pools[0]!.live).toBe(2)
-    expect(half.pools[3]!.cap).toBe(2)
   })
 
   it('does not hide the static garland: it draws none', () => {
@@ -112,24 +108,17 @@ describe('the Champs d’or wall', () => {
     expect(broad.length).toBeGreaterThan(0)
     broad.forEach((n) => expect((n as HTMLElement).style.borderRadius).toBe('50%'))
   })
-
-  it('halves the gust at half', () => {
-    const scene = createBurstScene('champs', layer(), { level: 'half', rnd: seeded(5) })
-    expect(scene.fire()).toBe(11 + 12 + 1 + 7)
-  })
 })
 
 describe('the champs wall, on every level', () => {
   useFakeAnimate()
   const total = (c: Record<string, number>): number => Object.values(c).reduce((a, b) => a + b, 0)
 
-  it.each(['full', 'half'] as const)('stays within its caps at %s', (level) => {
-    const scene = createAmbientScene('champs', layer(), { level, rnd: seeded(9) })
+  it('stays within its caps at full', () => {
+    const scene = createAmbientScene('champs', layer(), { level: 'full', rnd: seeded(9) })
     scene.pools.forEach((p) => expect(p.live).toBeLessThanOrEqual(p.cap))
     const declared = total(AMBIANCES['champs'].ambient)
-    expect(scene.pools.reduce((a, p) => a + p.cap, 0)).toBeLessThanOrEqual(
-      level === 'full' ? declared : Math.ceil(declared / 2) + scene.pools.length,
-    )
+    expect(scene.pools.reduce((a, p) => a + p.cap, 0)).toBeLessThanOrEqual(declared)
     scene.stop()
   })
 
@@ -143,8 +132,8 @@ describe('the champs wall, on every level', () => {
     expect(burst.fire()).toBe(0)
   })
 
-  it.each(['full', 'half'] as const)('plays a burst inside its cap at %s', (level) => {
-    const scene = createBurstScene('champs', layer(), { level, rnd: seeded(9) })
+  it('plays a burst inside its cap at full', () => {
+    const scene = createBurstScene('champs', layer(), { level: 'full', rnd: seeded(9) })
     expect(scene.fire()).toBeGreaterThan(0)
     expect(scene.pools[0]!.peak).toBeLessThanOrEqual(scene.pools[0]!.cap)
   })

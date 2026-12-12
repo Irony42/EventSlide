@@ -376,7 +376,7 @@ export const rivieraFx = {
       () => flyGull(gulls, stage),
     )
 
-    // Pink clouds and the sunset glow breathe behind: dropped at `half`.
+    // Pink clouds and the sunset glow breathe behind: full only.
     if (level === 'full') {
       const clouds = pool('clouds')
       const halo = pool('glow')
@@ -411,9 +411,8 @@ export const rivieraFx = {
     }
   },
   fire: (ctx) => {
-    const { front, stage, level, centre, area } = ctx
+    const { front, stage, centre, area } = ctx
     const { unit, width, height, rnd } = stage
-    const k = level === 'full' ? 1 : 0.5
     const foamY = height - FOAM_LINE * unit
     let drawn = 0
     // Foam crossing the foot, low in the strip of sea: under the invitation card, never across it.
@@ -437,7 +436,6 @@ export const rivieraFx = {
     const flare = (scale: number): string =>
       `translate3d(${midX.toFixed(1)}px, ${(height - 22 * unit).toFixed(1)}px, 0) scale(${scale.toFixed(2)}, ${(scale * 0.12).toFixed(2)})`
     if (
-      level === 'full' &&
       front.add(
         glow(380 * unit, 'var(--fx-riviera-sunset)'),
         [frame(flare(0.3), 0), frame(flare(0.95), 0.75, 0.35), frame(flare(1.2), 0)],
@@ -458,7 +456,7 @@ export const rivieraFx = {
       ) !== null
     )
       drawn += 1
-    for (let i = 0; i < Math.round(6 * k); i += 1) {
+    for (let i = 0; i < 6; i += 1) {
       const side = i % 2 === 0 ? -1 : 1
       const rank = Math.floor(i / 2)
       const x0 = midX + side * (12 + rank * 22) * unit
@@ -477,11 +475,11 @@ export const rivieraFx = {
       )
         drawn += 1
     }
-    drawn += spray(ctx, Math.round(30 * k), SEA_ZONE.x0, SEA_ZONE.x1, SEA_SPARKS)
-    drawn += spray(ctx, Math.round(8 * k), SEA_ZONE.x0 + 0.06, SEA_ZONE.x1 - 0.06, WARM_SPARKS, 200)
+    drawn += spray(ctx, 30, SEA_ZONE.x0, SEA_ZONE.x1, SEA_SPARKS)
+    drawn += spray(ctx, 8, SEA_ZONE.x0 + 0.06, SEA_ZONE.x1 - 0.06, WARM_SPARKS, 200)
     // The crown rings the photograph that arrived and stays on it: on a mosaic tile it no longer spills onto
     // its neighbours (the join tile among them).
-    const crown = Math.round(12 * k)
+    const crown = 12
     const rx = Math.min(380 * unit, ((area.x1 - area.x0) / 2) * width * 0.92)
     const ry = Math.min(380 * unit * 0.62, ((area.y1 - area.y0) / 2) * height * 0.92)
     for (let i = 0; i < crown; i += 1) {

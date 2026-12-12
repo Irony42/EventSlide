@@ -142,7 +142,7 @@ export const playRideau: MomentScript = (stage, offsetMs) => {
         { duration: 3600, delay: x < 0.5 ? 400 : 900, easing: 'ease-in-out' },
       )
     }
-    if (stage.level === 'full') edgeFlash(pool, 'var(--fx-cabaret-amber)', 300)
+    edgeFlash(pool, 'var(--fx-cabaret-amber)', 300)
   })
   for (let k = 0; k < 4; k += 1) {
     timeline.at(RIDEAU_WORDS_GONE_MS + k * 900, () => {
@@ -154,7 +154,7 @@ export const playRideau: MomentScript = (stage, offsetMs) => {
           gravity: 190,
         })
       }
-      confetti(pool, ground, stage.level === 'full' ? 10 : 5, GOLDS, 500)
+      confetti(pool, ground, 10, GOLDS, 500)
     })
   }
   return runOf(timeline, ground, stage)

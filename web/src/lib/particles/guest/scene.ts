@@ -12,7 +12,7 @@
  * - `loadGuestDecor(key)` -> `Promise<AmbianceFx>`, once per page; `peekGuestDecor(key)` once loaded
  * - `buildGuestAmbient(key, entry, layer, { level, rnd })`, `buildGuestBurst(entry, layer, { level, rnd })`:
  *   same shape as `buildAmbientScene` / `buildBurstScene` (`FxScene`), with the phone's own caps
- *   (the entry's): `half` halves them, `static` keeps a still decor.
+ *   (the entry's): `static` keeps half of them for a still decor.
  */
 import {
   animates,

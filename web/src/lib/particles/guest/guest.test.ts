@@ -63,15 +63,15 @@ describe('the phone decor of the nine « wahou » ambiances', () => {
     expect(root.children).toHaveLength(0)
   })
 
-  it.each(GUEST_WAHOU_AMBIANCES)('%s: half halves every family and drops the glows', (key) => {
+  it.each(GUEST_WAHOU_AMBIANCES)('%s: draws every family at full, the glows included', (key) => {
     const full = createGuestAmbient(key, layer(), { level: 'full', rnd: seeded(5) })
-    const half = createGuestAmbient(key, layer(), { level: 'half', rnd: seeded(5) })
-    const caps = (pools: readonly { cap: number }[]): number[] => pools.map((p) => p.cap)
-    for (const cap of caps(half.pools)) expect(cap).toBeGreaterThanOrEqual(1)
-    expect(live(half.pools)).toBeLessThan(live(full.pools))
     const names = Object.keys(NOTES[key].ambient)
-    for (const glowFamily of ['sun', 'fire']) {
-      if (names.includes(glowFamily)) expect(half.pools.length).toBeLessThan(full.pools.length)
+    expect(full.pools).toHaveLength(names.length)
+    // The glows (the sun of the Riviera, the fire of the Bivouac, the ray of the Champs) are one node each.
+    for (const glowFamily of ['sun', 'fire', 'ray']) {
+      if (names.includes(glowFamily)) {
+        expect(full.pools.filter((p) => p.cap === 1 && p.live === 1)).not.toHaveLength(0)
+      }
     }
   })
 
@@ -98,31 +98,21 @@ describe('the phone decor of the nine « wahou » ambiances', () => {
     expect(root.children).toHaveLength(0)
   })
 
-  it.each(GUEST_WAHOU_AMBIANCES)(
-    '%s: a send burst stays within its cap at full and at half',
-    (key) => {
-      const cap = NOTES[key].burst
-      const fullRoot = layer()
-      const full = createGuestBurst(key, fullRoot, { level: 'full', rnd: seeded(9) })
-      const drawn = full.fire()
-      expect(drawn).toBeGreaterThan(cap * 0.3)
-      expect(drawn).toBeLessThanOrEqual(cap)
-      expect(full.pools[0]!.peak).toBeLessThanOrEqual(cap)
-      const half = createGuestBurst(key, layer(), { level: 'half', rnd: seeded(9) })
-      const smaller = half.fire()
-      expect(smaller).toBeGreaterThan(0)
-      expect(smaller).toBeLessThanOrEqual(Math.ceil(cap / 2))
-    },
-  )
+  it.each(GUEST_WAHOU_AMBIANCES)('%s: a send burst stays within its cap', (key) => {
+    const cap = NOTES[key].burst
+    const fullRoot = layer()
+    const full = createGuestBurst(key, fullRoot, { level: 'full', rnd: seeded(9) })
+    const drawn = full.fire()
+    expect(drawn).toBeGreaterThan(cap * 0.3)
+    expect(drawn).toBeLessThanOrEqual(cap)
+    expect(full.pools[0]!.peak).toBeLessThanOrEqual(cap)
+  })
 
   it.each(GUEST_WAHOU_AMBIANCES)(
-    '%s: the burst layer holds one burst: cap at full, half at half, none at static',
+    '%s: the burst layer holds one burst: cap at full, none at static',
     (key) => {
       const cap = NOTES[key].burst
       expect(createGuestBurst(key, layer(), { level: 'full' }).pools[0]!.cap).toBe(cap)
-      expect(createGuestBurst(key, layer(), { level: 'half' }).pools[0]!.cap).toBe(
-        Math.ceil(cap / 2),
-      )
       expect(createGuestBurst(key, layer(), { level: 'static' }).pools[0]!.cap).toBe(0)
     },
   )

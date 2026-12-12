@@ -45,5 +45,5 @@ export const floconsFx = {
       }
     })
   },
-  fire: ({ front, stage, level }) => gust(front, stage, 36, level === 'full'),
+  fire: ({ front, stage }) => gust(front, stage, 36, true),
 } as const satisfies AmbianceFx

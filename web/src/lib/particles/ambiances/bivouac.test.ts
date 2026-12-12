@@ -11,19 +11,15 @@ describe('the Bivouac wall', () => {
   const animations = useFakeAnimate()
   afterEach(() => vi.useRealTimers())
 
-  it('fills every family up to its cap at full and half the caps at half', () => {
+  it('fills every family up to its cap at full', () => {
     const full = createAmbientScene('bivouac', layer(), { level: 'full', rnd: seeded(4) })
     full.pools.slice(0, -1).forEach((pool) => expect(pool.live).toBe(pool.cap))
-    const half = createAmbientScene('bivouac', layer(), { level: 'half', rnd: seeded(4) })
-    half.pools.forEach((pool) => expect(pool.live).toBeLessThanOrEqual(pool.cap))
-    expect(live(half.pools)).toBeLessThan(live(full.pools) / 1.7)
   })
 
-  it('draws the fire glow and the smoke at full only, never at half or static', () => {
-    const count = (level: 'full' | 'half' | 'static'): number =>
+  it('draws the fire glow and the smoke at full only, never at static', () => {
+    const count = (level: 'full' | 'static'): number =>
       createAmbientScene('bivouac', layer(), { level, rnd: seeded(2) }).pools.length
-    expect(count('full')).toBeGreaterThan(count('half'))
-    expect(count('half')).toBe(count('static'))
+    expect(count('full')).toBeGreaterThan(count('static'))
   })
 
   it('sets a still sky, lit coals and embers at static, with nothing animating', () => {
@@ -64,19 +60,9 @@ describe('the Bivouac wall', () => {
     })
   })
 
-  it('halves the burst at half and draws the two flares at full only', () => {
-    const full = createBurstScene('bivouac', layer(), { level: 'full', rnd: seeded(3) })
-    const half = createBurstScene('bivouac', layer(), { level: 'half', rnd: seeded(3) })
-    const f = full.fire()
-    const seen = animations.started.length
-    const h = half.fire()
-    expect(h).toBeLessThanOrEqual(half.pools[0]!.cap)
-    expect(h).toBeLessThan(f)
-    expect(h).toBeGreaterThan(20)
-    // Every kind survives at half (the second wave of streaks and the glints), not just the first draws.
-    expect(
-      animations.started.slice(seen).filter((a) => a.timing.duration === 800).length,
-    ).toBeGreaterThan(0)
+  it('draws every kind of effect: the second wave of streaks and the glints, not just the first draws', () => {
+    createBurstScene('bivouac', layer(), { level: 'full', rnd: seeded(3) }).fire()
+    expect(animations.started.filter((a) => a.timing.duration === 800).length).toBeGreaterThan(0)
   })
 
   it('draws nothing at off, and no burst at static', () => {

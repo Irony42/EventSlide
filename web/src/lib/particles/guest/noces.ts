@@ -79,25 +79,16 @@ export const nocesGuestFx = {
       )
     }
   },
-  fire: ({ front, stage, level, centre }) => {
+  fire: ({ front, stage, centre }) => {
     const { rnd } = stage
-    const k = level === 'full' ? 1 : 0.5
     let drawn = edgeShower(
       front,
       stage,
-      Math.round(10 * k),
+      10,
       (i) => petal(between(rnd, 14, 20), PETALS[i % PETALS.length]!),
       { durationMs: [3000, 4400], sway: [20, 60], turns: [300, 700], delayMs: 500 },
     )
-    drawn += starRing(
-      front,
-      stage,
-      centre.x,
-      Math.round(stage.height * 0.42),
-      Math.round(6 * k),
-      140,
-      GOLD,
-    )
+    drawn += starRing(front, stage, centre.x, Math.round(stage.height * 0.42), 6, 140, GOLD)
     return drawn
   },
 } as const satisfies AmbianceFx

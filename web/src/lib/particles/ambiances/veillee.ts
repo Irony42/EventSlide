@@ -106,7 +106,7 @@ export const veilleeFx = {
       }
     }
   },
-  fire: ({ front, stage, level, area, centre, spot }) => {
+  fire: ({ front, stage, area, centre, spot }) => {
     // The star shines in the photograph's upper corner, never on its middle: at the centre it sat on the
     // subject's face for three seconds (art review 12/12).
     const star = {
@@ -117,9 +117,8 @@ export const veilleeFx = {
     // blurred band across them (art review 12/12). The arrival stays on the photograph.
     let drawn = 0
     // A soft gold bloom opens behind the star: a filled glow, never an outline. The gold ring it replaces
-    // scaled into a thin circle across the photo (art review 12/12). A glow: `full` only.
+    // scaled into a thin circle across the photo (art review 12/12).
     if (
-      level === 'full' &&
       front.add(
         glow(300 * stage.unit, 'var(--fx-gold)'),
         [

@@ -88,12 +88,11 @@ export const billetdouxGuestFx = {
       )
     }
   },
-  fire: ({ front, stage, level, centre }) => {
+  fire: ({ front, stage, centre }) => {
     const { rnd, height } = stage
-    const k = level === 'full' ? 1 : 0.5
     let drawn = 0
     const y0 = height * 0.66
-    for (let i = 0; i < Math.round(9 * k); i += 1) {
+    for (let i = 0; i < 9; i += 1) {
       const x0 = centre.x + between(rnd, -90, 90)
       const phase = between(rnd, 0, 6)
       const amp = between(rnd, 14, 30)

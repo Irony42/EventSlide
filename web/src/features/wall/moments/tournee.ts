@@ -99,7 +99,7 @@ export const playTournee: MomentScript = (stage, offsetMs) => {
   timeline.at(2100, () => subIn(stage.sub, stage.words.sub))
   for (const [index, ms] of [1600, 5200, 8800].entries()) {
     timeline.at(ms, () => {
-      const paper = stage.level === 'full' ? 22 : 12
+      const paper = 22
       confetti(pool, ground, paper, undefined, 900)
       for (const x of [0.02, 0.98]) {
         sparkBurst(pool, ground, width * x, height * 0.96, 12, {

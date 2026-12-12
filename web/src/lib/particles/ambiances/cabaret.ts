@@ -143,7 +143,7 @@ export const cabaretFx = {
   burst: 64,
   createAmbient: ({ stage, level, moving, rnd, pool, scheduler }) => {
     const { unit, width, height } = stage
-    // Two beams (one on a low machine: the pool is halved), swinging about the top edge.
+    // Two beams (one when the pool is halved), swinging about the top edge.
     const beams = pool('beams')
     const specs = [
       { x: 0.14, a0: -22, a1: 20, seconds: 13, phase: -3 },
@@ -196,32 +196,26 @@ export const cabaretFx = {
         dust.place(node)
       }
     }
-    // Star glints: dropped on a low machine.
-    if (level !== 'half') {
-      const sparks = pool('sparks')
-      for (let i = 0; i < sparks.cap; i += 1) {
-        const node = star4(between(rnd, 16, 30) * unit, pickOf(rnd, DUST))
-        const x = between(rnd, 0.04, 0.96) * width
-        const y = between(rnd, 0.05, 0.9) * height
-        if (moving) {
-          const dur = between(rnd, 5000, 10000)
-          sparks.add(
-            node,
-            [
-              frame(at(x, y, 0.4, 0), 0),
-              frame(at(x, y, 1, 45), 1, 0.5),
-              frame(at(x, y, 0.4, 90), 0),
-            ],
-            { duration: dur, delay: -rnd() * dur, iterations: Infinity, easing: 'ease-in-out' },
-          )
-        } else {
-          node.style.transform = at(x, y, 0.8, 20)
-          node.style.opacity = '0.7'
-          sparks.place(node)
-        }
+    // Star glints.
+    const sparks = pool('sparks')
+    for (let i = 0; i < sparks.cap; i += 1) {
+      const node = star4(between(rnd, 16, 30) * unit, pickOf(rnd, DUST))
+      const x = between(rnd, 0.04, 0.96) * width
+      const y = between(rnd, 0.05, 0.9) * height
+      if (moving) {
+        const dur = between(rnd, 5000, 10000)
+        sparks.add(
+          node,
+          [frame(at(x, y, 0.4, 0), 0), frame(at(x, y, 1, 45), 1, 0.5), frame(at(x, y, 0.4, 90), 0)],
+          { duration: dur, delay: -rnd() * dur, iterations: Infinity, easing: 'ease-in-out' },
+        )
+      } else {
+        node.style.transform = at(x, y, 0.8, 20)
+        node.style.opacity = '0.7'
+        sparks.place(node)
       }
     }
-    // The marquee: two phases that alternate every 0.8 s (every other bulb out at half cap).
+    // The marquee: two phases that alternate every 0.8 s (every other bulb out on a lower cap).
     const bulbs = pool('bulbs')
     const every = Math.max(1, Math.ceil(BULBS / Math.max(1, bulbs.cap)))
     marquee(stage).forEach((point, i) => {
@@ -249,28 +243,26 @@ export const cabaretFx = {
         bulbs.place(node)
       }
     })
-    // Footlights: a glow of light, softer than the wall, breathing in a wave. Not on a low machine.
-    if (level !== 'half') {
-      const foot = pool('foot')
-      const run = (1160 / FOOTLIGHTS) * unit
-      for (let i = 0; i < Math.min(FOOTLIGHTS, foot.cap); i += 1) {
-        const node = dome(44 * unit)
-        const x = 60 * unit + (i + 0.5) * run
-        const y = height - 22 * unit
-        const lit = (s: number): string =>
-          `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(1, ${s})`
-        if (moving)
-          foot.add(node, [frame(lit(0.7), 0.4), frame(lit(1.15), 1, 0.5), frame(lit(0.7), 0.4)], {
-            duration: 5400,
-            delay: -i * 300,
-            iterations: Infinity,
-            easing: 'ease-in-out',
-          })
-        else {
-          node.style.transform = lit(1)
-          node.style.opacity = '0.85'
-          foot.place(node)
-        }
+    // Footlights: a glow of light, softer than the wall, breathing in a wave.
+    const foot = pool('foot')
+    const run = (1160 / FOOTLIGHTS) * unit
+    for (let i = 0; i < Math.min(FOOTLIGHTS, foot.cap); i += 1) {
+      const node = dome(44 * unit)
+      const x = 60 * unit + (i + 0.5) * run
+      const y = height - 22 * unit
+      const lit = (s: number): string =>
+        `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(1, ${s})`
+      if (moving)
+        foot.add(node, [frame(lit(0.7), 0.4), frame(lit(1.15), 1, 0.5), frame(lit(0.7), 0.4)], {
+          duration: 5400,
+          delay: -i * 300,
+          iterations: Infinity,
+          easing: 'ease-in-out',
+        })
+      else {
+        node.style.transform = lit(1)
+        node.style.opacity = '0.85'
+        foot.place(node)
       }
     }
     // Every 14 to 24 s a spotlight sweeps the wall.
@@ -296,10 +288,8 @@ export const cabaretFx = {
     }
   },
   fire: (ctx) => {
-    const { front, stage, level, area } = ctx
+    const { front, stage, area } = ctx
     const { unit, width, height } = stage
-    const full = level === 'full'
-    const k = full ? 1 : 0.5
     let drawn = 0
     const note = (added: unknown): void => {
       if (added !== null) drawn += 1
@@ -319,52 +309,50 @@ export const cabaretFx = {
         { duration: 3000, easing: 'ease-in-out' },
       ),
     )
-    if (full) {
-      // The pool of light the spotlight leaves on the photo.
-      const cy = ((area.y0 + area.y1) / 2) * height
-      const pool = (s: number): string =>
-        `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) scale(${s.toFixed(2)}, ${(s * 0.5).toFixed(2)})`
-      const lit = glow(560 * unit, 'var(--fx-cabaret-gold-hot)')
-      lit.style.mixBlendMode = 'screen'
+    // The pool of light the spotlight leaves on the photo.
+    const cy = ((area.y0 + area.y1) / 2) * height
+    const pool = (s: number): string =>
+      `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) scale(${s.toFixed(2)}, ${(s * 0.5).toFixed(2)})`
+    const lit = glow(560 * unit, 'var(--fx-cabaret-gold-hot)')
+    lit.style.mixBlendMode = 'screen'
+    note(
+      front.add(
+        lit,
+        [
+          frame(pool(0.6), 0),
+          frame(pool(1.2), 0.95, 0.2),
+          frame(pool(1.25), 0.7, 0.75),
+          frame(pool(1.3), 0),
+        ],
+        { duration: 3000, easing: 'ease-in-out' },
+      ),
+    )
+    // An amber flash on the photograph, not over the wall: a full-layer wash tinted every other tile
+    // (art review 12/12). A filled glow, as wide as the photograph allows.
+    const span = Math.min((area.x1 - area.x0) * width, (area.y1 - area.y0) * height) / 1.3
+    note(
+      front.add(
+        glow(span, 'var(--fx-cabaret-amber)'),
+        [frame(at(cx, cy, 0.7), 0), frame(at(cx, cy, 1.2), 0.85, 0.1), frame(at(cx, cy, 1.3), 0)],
+        { duration: 1400, easing: 'ease-out' },
+      ),
+    )
+    // The marquee bulbs race: a flash on every third bulb in turn.
+    marquee(stage).forEach((point, i) => {
+      if (i % 3 !== 0) return
       note(
         front.add(
-          lit,
+          glow(44 * unit, 'var(--fx-cabaret-gold-hot)'),
           [
-            frame(pool(0.6), 0),
-            frame(pool(1.2), 0.95, 0.2),
-            frame(pool(1.25), 0.7, 0.75),
-            frame(pool(1.3), 0),
+            frame(at(point.x, point.y, 0.6), 0),
+            frame(at(point.x, point.y, 1.6), 1, 0.3),
+            frame(at(point.x, point.y, 0.9), 0),
           ],
-          { duration: 3000, easing: 'ease-in-out' },
+          { duration: 700, delay: i * 45, easing: 'ease-out' },
         ),
       )
-      // An amber flash on the photograph, not over the wall: a full-layer wash tinted every other tile
-      // (art review 12/12). A filled glow, as wide as the photograph allows.
-      const span = Math.min((area.x1 - area.x0) * width, (area.y1 - area.y0) * height) / 1.3
-      note(
-        front.add(
-          glow(span, 'var(--fx-cabaret-amber)'),
-          [frame(at(cx, cy, 0.7), 0), frame(at(cx, cy, 1.2), 0.85, 0.1), frame(at(cx, cy, 1.3), 0)],
-          { duration: 1400, easing: 'ease-out' },
-        ),
-      )
-      // The marquee bulbs race: a flash on every third bulb in turn.
-      marquee(stage).forEach((point, i) => {
-        if (i % 3 !== 0) return
-        note(
-          front.add(
-            glow(44 * unit, 'var(--fx-cabaret-gold-hot)'),
-            [
-              frame(at(point.x, point.y, 0.6), 0),
-              frame(at(point.x, point.y, 1.6), 1, 0.3),
-              frame(at(point.x, point.y, 0.9), 0),
-            ],
-            { duration: 700, delay: i * 45, easing: 'ease-out' },
-          ),
-        )
-      })
-    }
-    drawn += rainOver(ctx, Math.round(32 * k), CONFETTI, 900)
+    })
+    drawn += rainOver(ctx, 32, CONFETTI, 900)
     // Glints at the four corners of the photo area.
     const corners: readonly (readonly [number, number])[] = [
       [area.x0, area.y0],
@@ -375,7 +363,7 @@ export const cabaretFx = {
     corners.forEach(([fx, fy], c) => {
       const x = fx * width
       const y = fy * height
-      for (let i = 0; i < Math.max(1, Math.round(2 * k)); i += 1) {
+      for (let i = 0; i < 2; i += 1) {
         note(
           front.add(
             star4(between(stage.rnd, 8, 13) * 2.4 * unit, pickOf(stage.rnd, DUST)),

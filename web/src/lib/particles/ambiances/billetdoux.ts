@@ -10,8 +10,8 @@
  * a small heart, every 96 px) and its foot rule (a line broken by a wax seal, every 120 px) are drawn
  * as two SVG strips removed at stop. The real wall carries no static strip (base.css keeps the
  * ornaments off the wall), so there is no second garland to hide and nothing opts in. The seven
- * swinging hearts hang from that same line. Level ladder: `half` keeps half of each family and drops
- * the bokeh; `static` is hearts and petals set in the decor, hearts hanging straight and the two strips.
+ * swinging hearts hang from that same line. Level ladder: the bokeh is
+ * `full` only; `static` is hearts and petals set in the decor, hearts hanging straight and the two strips.
  */
 import { between, pickOf } from '../particles'
 import { at, frame, rise, type Stage } from '../effects'
@@ -143,10 +143,8 @@ const fall = (
   return [0, 0.25, 0.5, 0.75, 1].map((t) => ({ transform: point(t), offset: t }))
 }
 
-const burst = ({ front, stage, level, area }: BurstContext): number => {
+const burst = ({ front, stage, area }: BurstContext): number => {
   const { rnd, unit, width, height } = stage
-  const k = level === 'full' ? 1 : 0.5
-  const n = (count: number): number => Math.ceil(count * k)
   const foot = area.y1 * height
   let drawn = 0
   const corner = { x: area.x1 * width - 14 * unit, y: foot - 20 * unit }
@@ -183,7 +181,7 @@ const burst = ({ front, stage, level, area }: BurstContext): number => {
     drawn += 1
 
   // Hearts rise from the frame's foot, wobbling.
-  for (let i = 0; i < n(22); i += 1) {
+  for (let i = 0; i < 22; i += 1) {
     const x0 = between(rnd, area.x0, area.x1) * width
     const phase = between(rnd, 0, Math.PI * 2)
     const lift = between(rnd, 300, 560) * unit
@@ -208,7 +206,7 @@ const burst = ({ front, stage, level, area }: BurstContext): number => {
 
   // Petals fall over the photograph that arrived, from its top to its foot, in three seconds: from the
   // top of the wall they crossed the neighbouring tiles and piled up in the corners of this one.
-  for (let i = 0; i < n(26); i += 1) {
+  for (let i = 0; i < 26; i += 1) {
     const size = between(rnd, 14, 24) * unit
     const added = front.add(
       petal(size, pickOf(rnd, PETALS)),
@@ -232,7 +230,7 @@ const burst = ({ front, stage, level, area }: BurstContext): number => {
   }
 
   // Rose glints on the paper's edge.
-  for (let i = 0; i < n(8); i += 1) {
+  for (let i = 0; i < 8; i += 1) {
     const onEdge = rnd() < 0.5
     const x = onEdge
       ? between(rnd, area.x0, area.x1) * width
@@ -396,7 +394,7 @@ export const billetdouxFx = {
       }
     }
 
-    // Soft rosy bokeh that breathes (dropped at half: they are the glow of the decor).
+    // Soft rosy bokeh that breathes (full only: they are the glow of the decor).
     if (level !== 'full') return
     const lights = pool('bokeh')
     for (let i = 0; i < lights.cap; i += 1) {

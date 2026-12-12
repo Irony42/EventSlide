@@ -114,17 +114,16 @@ export const cabaretGuestFx = {
       )
     }
   },
-  fire: ({ front, stage, level, centre }) => {
+  fire: ({ front, stage, centre }) => {
     const { rnd } = stage
-    const k = level === 'full' ? 1 : 0.5
     let drawn = edgeShower(
       front,
       stage,
-      Math.round(11 * k),
+      11,
       (i) => confettiPiece(between(rnd, 6, 9), GOLDS[i % GOLDS.length]!),
       { durationMs: [2200, 3400], sway: [14, 40], turns: [500, 1000], delayMs: 400 },
     )
-    drawn += sparkBurst(front, stage, centre.x, centre.y, Math.round(5 * k), {
+    drawn += sparkBurst(front, stage, centre.x, centre.y, 5, {
       colours: GOLDS,
       speed: [60, 140],
       size: [3, 5],
@@ -133,7 +132,7 @@ export const cabaretGuestFx = {
       star: 1,
     })
     // The bulbs race: every other one flares.
-    for (let i = 0; i < BULBS; i += level === 'full' ? 2 : 4) {
+    for (let i = 0; i < BULBS; i += 2) {
       const { x, y } = marqueePoint(stage, i)
       if (
         front.add(

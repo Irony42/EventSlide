@@ -172,13 +172,9 @@ describe('the ambiance registry', () => {
     },
   )
 
-  it.each(
-    FX_AMBIANCES.flatMap((key) =>
-      (['full', 'half'] as const).map((level) => [key, level] as const),
-    ),
-  )(
-    '%s arrival burst (%s) draws nothing outside its area: no caption bar, join card or neighbouring tile',
-    (key, level) => {
+  it.each(FX_AMBIANCES)(
+    '%s arrival burst draws nothing outside its area: no caption bar, join card or neighbouring tile',
+    (key) => {
       // Art review 12/12: seeds fell on the spotlight's caption, a star sat on a tile's caption bar, a
       // gold confetto on the QR, a fire flare tinted the next tile. The wall gives the burst the
       // arriving photograph clear of all of those (`burstArea.ts`); every node, at every keyframe,
@@ -209,7 +205,7 @@ describe('the ambiance registry', () => {
         for (const seed of [1, 2, 3, 4]) {
           const animate = vi.spyOn(HTMLElement.prototype, 'animate')
           animate.mockClear()
-          createBurstScene(key, layer(), { level, rnd: seeded(seed) }).fire(area)
+          createBurstScene(key, layer(), { level: 'full', rnd: seeded(seed) }).fire(area)
           animate.mock.calls.forEach(([keyframes], i) => {
             const node = animate.mock.contexts[i] as HTMLElement
             const unplaced = unplacedTransforms(keyframes as Keyframe[])

@@ -15,14 +15,6 @@ describe('the Billet doux wall', () => {
     expect(scene.pools.map((p) => p.live)).toEqual([12, 16, 7, 7, 9])
   })
 
-  it('drops the bokeh at half and halves the others', () => {
-    const scene = createAmbientScene('billetdoux', layer(), { level: 'half', rnd: seeded(4) })
-    expect(scene.pools).toHaveLength(4)
-    scene.pools.forEach((pool) => expect(pool.live).toBe(pool.cap))
-    expect(scene.pools[0]!.cap).toBe(6)
-    expect(scene.pools[1]!.cap).toBe(8)
-  })
-
   it('hangs the hearts straight and sets everything still at static', () => {
     const before = animations.started.length
     const scene = createAmbientScene('billetdoux', layer(), { level: 'static', rnd: seeded(2) })
@@ -65,13 +57,6 @@ describe('the Billet doux wall', () => {
     expect(animations.started[1]!.timing.delay).toBe(640)
   })
 
-  it('halves the burst at half', () => {
-    const half = createBurstScene('billetdoux', layer(), { level: 'half', rnd: seeded(3) })
-    const drawn = half.fire()
-    expect(drawn).toBeLessThanOrEqual(32)
-    expect(drawn).toBeGreaterThan(20)
-  })
-
   it('draws nothing at off and keeps the static garland (no opt-in)', () => {
     const root = layer()
     createAmbientScene('billetdoux', root, { level: 'off' })
@@ -101,15 +86,13 @@ describe('the Billet doux top rule and foot rule', () => {
     }
   })
 
-  it('keeps both strips at half and static, still, and removes them at stop', () => {
+  it('keeps both strips at static, still, and removes them at stop', () => {
     const before = animations.started.length
-    for (const level of ['half', 'static'] as const) {
-      const root = layer()
-      const scene = createAmbientScene('billetdoux', root, { level, rnd: seeded(4) })
-      expect(strips(root)).toHaveLength(2)
-      scene.stop()
-      expect(root.children).toHaveLength(0)
-    }
+    const root = layer()
+    const scene = createAmbientScene('billetdoux', root, { level: 'static', rnd: seeded(4) })
+    expect(strips(root)).toHaveLength(2)
+    scene.stop()
+    expect(root.children).toHaveLength(0)
     expect(animations.started.length).toBeGreaterThanOrEqual(before)
   })
 })

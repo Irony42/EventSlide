@@ -107,7 +107,6 @@ const stageFor = (kind: ScriptMomentKind, width: number, height: number, seed: n
             ? copy.caption.valentine
             : '',
     },
-    level: 'full',
     rnd: seeded(seed),
   }
   return { stage, boxes, layer, root }

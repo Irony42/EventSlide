@@ -106,7 +106,7 @@ export const nocesFx = {
     '--fx-noces-carmine',
   ],
   burst: 64,
-  createAmbient: ({ layer, stage, level, moving, rnd, pool, scheduler, adopt }) => {
+  createAmbient: ({ layer, stage, moving, rnd, pool, scheduler, adopt }) => {
     const { unit, width, height } = stage
     const petals = pool('petals')
     for (let i = 0; i < petals.cap; i += 1) {
@@ -140,52 +140,46 @@ export const nocesFx = {
         petals.place(node)
       }
     }
-    // Bokehs: soft discs, so not on a low machine.
-    if (level !== 'half') {
-      const bokehs = pool('bokeh')
-      for (let i = 0; i < bokehs.cap; i += 1) {
-        const size = between(rnd, 70, 170) * unit
-        const node = bokeh(size, pickOf(rnd, BOKEHS))
-        const x = between(rnd, 0.03, 0.97) * width
-        const opacity = between(rnd, 0.7, 1)
-        if (moving)
-          rise(
-            bokehs,
-            stage,
-            node,
-            x,
-            size,
-            between(rnd, 16000, 30000),
-            opacity,
-            between(rnd, -40, 40) * unit,
-          )
-        else {
-          node.style.transform = at(x, between(rnd, 0.1, 0.9) * height)
-          node.style.opacity = (opacity * 0.6).toFixed(2)
-          bokehs.place(node)
-        }
+    // Bokehs: soft discs.
+    const bokehs = pool('bokeh')
+    for (let i = 0; i < bokehs.cap; i += 1) {
+      const size = between(rnd, 70, 170) * unit
+      const node = bokeh(size, pickOf(rnd, BOKEHS))
+      const x = between(rnd, 0.03, 0.97) * width
+      const opacity = between(rnd, 0.7, 1)
+      if (moving)
+        rise(
+          bokehs,
+          stage,
+          node,
+          x,
+          size,
+          between(rnd, 16000, 30000),
+          opacity,
+          between(rnd, -40, 40) * unit,
+        )
+      else {
+        node.style.transform = at(x, between(rnd, 0.1, 0.9) * height)
+        node.style.opacity = (opacity * 0.6).toFixed(2)
+        bokehs.place(node)
       }
-      const glints = pool('glints')
-      for (let i = 0; i < glints.cap; i += 1) {
-        const node = star4(between(rnd, 18, 32) * unit, pickOf(rnd, GOLDS))
-        const x = between(rnd, 0.04, 0.96) * width
-        const y = between(rnd, 0.05, 0.92) * height
-        if (moving) {
-          const dur = between(rnd, 5000, 11000)
-          glints.add(
-            node,
-            [
-              frame(at(x, y, 0.4, 0), 0),
-              frame(at(x, y, 1, 45), 1, 0.5),
-              frame(at(x, y, 0.4, 90), 0),
-            ],
-            { duration: dur, delay: -rnd() * dur, iterations: Infinity, easing: 'ease-in-out' },
-          )
-        } else {
-          node.style.transform = at(x, y, 0.8, 20)
-          node.style.opacity = '0.8'
-          glints.place(node)
-        }
+    }
+    const glints = pool('glints')
+    for (let i = 0; i < glints.cap; i += 1) {
+      const node = star4(between(rnd, 18, 32) * unit, pickOf(rnd, GOLDS))
+      const x = between(rnd, 0.04, 0.96) * width
+      const y = between(rnd, 0.05, 0.92) * height
+      if (moving) {
+        const dur = between(rnd, 5000, 11000)
+        glints.add(
+          node,
+          [frame(at(x, y, 0.4, 0), 0), frame(at(x, y, 1, 45), 1, 0.5), frame(at(x, y, 0.4, 90), 0)],
+          { duration: dur, delay: -rnd() * dur, iterations: Infinity, easing: 'ease-in-out' },
+        )
+      } else {
+        node.style.transform = at(x, y, 0.8, 20)
+        node.style.opacity = '0.8'
+        glints.place(node)
       }
     }
     // The dotted line along the foot of the wall, still whatever the level.
@@ -213,9 +207,8 @@ export const nocesFx = {
       )
     }
   },
-  fire: ({ front, stage, level, area, centre }) => {
+  fire: ({ front, stage, area, centre }) => {
     const { rnd, unit, width, height } = stage
-    const k = level === 'full' ? 1 : 0.5
     let drawn = 0
     const note = (added: unknown): void => {
       if (added !== null) drawn += 1
@@ -223,7 +216,7 @@ export const nocesFx = {
     const clearX0 = (area.x0 + (area.x1 - area.x0) * 0.3) * width
     const clearX1 = (area.x0 + (area.x1 - area.x0) * 0.7) * width
     // A shower of petals across the wall, none through the middle of the photo area.
-    const showers = Math.round(22 * k)
+    const showers = 22
     for (let i = 0; i < showers; i += 1) {
       let x = between(rnd, 0, 1) * width
       if (x > clearX0 && x < clearX1) x = x < centre.x ? clearX0 : clearX1
@@ -244,7 +237,7 @@ export const nocesFx = {
       )
     }
     // Eight petals lift out of the foot of the photo area, turn over and settle.
-    for (let i = 0; i < Math.round(8 * k); i += 1) {
+    for (let i = 0; i < 8; i += 1) {
       const x = centre.x + between(rnd, -0.4, 0.4) * (area.x1 - area.x0) * width
       const y = area.y1 * height
       const dx = between(rnd, -120, 120) * unit
@@ -276,7 +269,7 @@ export const nocesFx = {
     // A crown of gold glints round the photo area.
     const rx = ((area.x1 - area.x0) / 2) * width
     const ry = ((area.y1 - area.y0) / 2) * height
-    const crown = Math.round(14 * k)
+    const crown = 14
     for (let i = 0; i < crown; i += 1) {
       const a = (i / crown) * Math.PI * 2
       const x0 = centre.x + Math.cos(a) * rx
@@ -293,7 +286,7 @@ export const nocesFx = {
         ),
       )
     }
-    drawn += sparkBurst(front, stage, centre.x, centre.y, Math.round(10 * k), {
+    drawn += sparkBurst(front, stage, centre.x, centre.y, 10, {
       speed: [60, 190],
       gravity: 60,
       colours: GOLDS,

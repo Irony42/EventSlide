@@ -86,10 +86,7 @@ export const playMaries: MomentScript = (stage, offsetMs) => {
         borderRadius: '50%',
         background: metal,
         maskImage: cut,
-        filter:
-          stage.level === 'full'
-            ? `drop-shadow(0 ${6 * unit}px ${10 * unit}px color-mix(in oklch, var(--fx-noces-burgundy) 30%, transparent))`
-            : '',
+        filter: `drop-shadow(0 ${6 * unit}px ${10 * unit}px color-mix(in oklch, var(--fx-noces-burgundy) 30%, transparent))`,
       })
       node.style.setProperty('-webkit-mask-image', cut)
       rings.push(node)
@@ -126,7 +123,7 @@ export const playMaries: MomentScript = (stage, offsetMs) => {
   for (let k = 0; k < 26; k += 1) {
     timeline.at(3000 + k * 520, () => {
       for (const [from, to] of PETAL_BANDS) {
-        const count = stage.level === 'full' ? 4 : 2
+        const count = 4
         for (let i = 0; i < count; i += 1) {
           const x = width * between(rnd, from, to)
           const size = between(rnd, 14, 26) * unit

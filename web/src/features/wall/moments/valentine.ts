@@ -253,7 +253,7 @@ export const playValentine: MomentScript = (stage, offsetMs) => {
   })
   for (let k = 0; k < 22; k += 1) {
     timeline.at(VALENTINE_WORDS_MS + k * 520, () => {
-      for (let i = 0; i < (stage.level === 'full' ? 3 : 1); i += 1) {
+      for (let i = 0; i < 3; i += 1) {
         const x = between(rnd, 0.06, 0.94) * width
         pool.add(
           heart(between(rnd, 16, 42) * unit, pickOf(rnd, HEARTS)),

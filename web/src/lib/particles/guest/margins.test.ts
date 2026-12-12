@@ -173,9 +173,9 @@ describe('the phone decor keeps its marks in the margins', () => {
 
   describe.each(SCREENS)('on a %i x %i screen', (width, height) => {
     it.each(GUEST_WAHOU_AMBIANCES)(
-      '%s: every moving mark stays in one margin from keyframe to keyframe, at full and at half',
+      '%s: every moving mark stays in one margin from keyframe to keyframe',
       (key) => {
-        for (const [level, seed] of (['full', 'half'] as const).flatMap((l) =>
+        for (const [level, seed] of (['full'] as const).flatMap((l) =>
           [1, 2, 3, 5, 8].map((n) => [l, n] as const),
         )) {
           recorded.length = 0
@@ -205,7 +205,7 @@ describe('the phone decor keeps its marks in the margins', () => {
     it.each(GUEST_WAHOU_AMBIANCES)(
       '%s: every still mark rests in a margin (reduced motion)',
       (key) => {
-        // `static` is the level that places marks still; at `half` they move (the test above).
+        // `static` is the level that places marks still; at `full` they move (the test above).
         const level: FxLevel = 'static'
         recorded.length = 0
         const root = sized(width, height)

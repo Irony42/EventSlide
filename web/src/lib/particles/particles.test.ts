@@ -45,9 +45,8 @@ describe('momentLevel', () => {
 })
 
 describe('scaledCap', () => {
-  it('halves at the still rung, keeps half for a static decor and is nothing when off', () => {
+  it('keeps the whole cap at full, half for a static decor and is nothing when off', () => {
     expect(scaledCap(40, 'full')).toBe(40)
-    expect(scaledCap(40, 'half')).toBe(20)
     expect(scaledCap(40, 'static')).toBe(20)
     expect(scaledCap(40, 'off')).toBe(0)
   })

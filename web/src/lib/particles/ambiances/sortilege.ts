@@ -10,9 +10,8 @@
  * The mock-up's top string (swags carrying a lantern, a lantern and a hanging bat, every 200 px) and
  * its foot rule (a line broken by a crescent moon) are drawn as two SVG strips, one string each,
  * removed at stop. The real wall carries no static strip (base.css keeps the ornaments off the wall),
- * so there is no second garland to hide and nothing opts in. Level ladder: `half` keeps half the
- * fireflies and drops the mist, the glows, the halo and the lanterns' glow; `static` is lit
- * fireflies and the two strips.
+ * so there is no second garland to hide and nothing opts in. Level ladder: the mist, the glows and
+ * the halo are `full` only; `static` is lit fireflies and the two strips.
  */
 import { between, jitterMs, pickOf } from '../particles'
 import { at, frame, type Stage } from '../effects'
@@ -71,30 +70,28 @@ const FOOT_TILE = 120
 
 /**
  * The top string: per 200 px tile two swags of one string, a lantern at the 50 and 150 marks (cap,
- * body, foot, and a soft glow when the machine can afford it) and a bat hanging at the 100 mark.
+ * body, foot and a soft glow) and a bat hanging at the 100 mark.
  */
-const lanternString = (stage: Stage, glows: boolean): SVGSVGElement => {
+const lanternString = (stage: Stage): SVGSVGElement => {
   const svg = strip(stage, 46, 'top')
   const lavender = 'var(--fx-sortilege-lavender)'
-  if (glows) {
-    // One soft radial gradient shared by every lantern glow: a flat disc would show a hard edge.
-    const defs = document.createElementNS(svgNs, 'defs')
-    const gradient = document.createElementNS(svgNs, 'radialGradient')
-    gradient.setAttribute('id', 'sortilege-lantern-glow')
-    for (const [offset, opacity] of [
-      ['0', '0.55'],
-      ['0.45', '0.2'],
-      ['1', '0'],
-    ] as const) {
-      const stop = document.createElementNS(svgNs, 'stop')
-      stop.setAttribute('offset', offset)
-      stop.style.stopColor = 'var(--fx-sortilege-glow)'
-      stop.style.stopOpacity = opacity
-      gradient.append(stop)
-    }
-    defs.append(gradient)
-    svg.append(defs)
+  // One soft radial gradient shared by every lantern glow: a flat disc would show a hard edge.
+  const defs = document.createElementNS(svgNs, 'defs')
+  const gradient = document.createElementNS(svgNs, 'radialGradient')
+  gradient.setAttribute('id', 'sortilege-lantern-glow')
+  for (const [offset, opacity] of [
+    ['0', '0.55'],
+    ['0.45', '0.2'],
+    ['1', '0'],
+  ] as const) {
+    const stop = document.createElementNS(svgNs, 'stop')
+    stop.setAttribute('offset', offset)
+    stop.style.stopColor = 'var(--fx-sortilege-glow)'
+    stop.style.stopOpacity = opacity
+    gradient.append(stop)
   }
+  defs.append(gradient)
+  svg.append(defs)
   for (let x0 = 0; x0 < 1280; x0 += LANTERN_TILE) {
     svg.append(
       shape(
@@ -108,10 +105,9 @@ const lanternString = (stage: Stage, glows: boolean): SVGSVGElement => {
     )
     for (const x of [x0 + 50, x0 + 150]) {
       svg.append(shape('path', { d: `M${x} 8V14`, 'stroke-width': 0.9 }, { stroke: lavender }))
-      if (glows)
-        svg.append(
-          shape('circle', { cx: x, cy: 21, r: 17 }, { fill: 'url(#sortilege-lantern-glow)' }),
-        )
+      svg.append(
+        shape('circle', { cx: x, cy: 21, r: 17 }, { fill: 'url(#sortilege-lantern-glow)' }),
+      )
       const cap = 'var(--fx-sortilege-bat)'
       svg.append(
         shape('rect', { x: x - 4, y: 14, width: 8, height: 2, rx: 0.8 }, { fill: cap }),
@@ -305,17 +301,15 @@ const spider = (stage: Stage): HTMLElement => {
   return node
 }
 
-const burst = ({ front, stage, level, area, centre }: BurstContext): number => {
+const burst = ({ front, stage, area, centre }: BurstContext): number => {
   const { rnd, unit, width, height } = stage
-  const k = level === 'full' ? 1 : 0.5
-  const n = (count: number): number => Math.ceil(count * k)
   const cx = centre.x
   const cy = centre.y
   let drawn = 0
 
   // Two spiral arms of embers, pumpkin orange and moon lavender, turning around the frame.
   // Small unlit orbs, no white heart, strung out over three seconds so about ten are alive at once.
-  const perArm = n(12)
+  const perArm = 12
   for (let arm = 0; arm < 2; arm += 1) {
     for (let i = 0; i < perArm; i += 1) {
       const a0 = arm * Math.PI + between(rnd, -0.2, 0.2)
@@ -348,7 +342,7 @@ const burst = ({ front, stage, level, area, centre }: BurstContext): number => {
   // Will-o'-the-wisps flare one after the other round the frame's edge and drift up as they fade. Small
   // filled lights, never an outline: the orange ring they replace scaled into a thin arc across the photo
   // (art review 12/12).
-  const wisps = n(WISPS)
+  const wisps = WISPS
   const rx = ((area.x1 - area.x0) / 2) * width * 0.94
   const ry = ((area.y1 - area.y0) / 2) * height * 0.9
   for (let i = 0; i < wisps; i += 1) {
@@ -371,7 +365,7 @@ const burst = ({ front, stage, level, area, centre }: BurstContext): number => {
 
   // Three bats leave the frame's top corner.
   const corner = { x: area.x1 * width, y: area.y0 * height + 40 * unit }
-  for (let i = 0; i < n(3); i += 1) {
+  for (let i = 0; i < 3; i += 1) {
     const phase = between(rnd, 0, 6)
     const pace = 0.8 + i * 0.25
     const added = front.add(
@@ -388,22 +382,20 @@ const burst = ({ front, stage, level, area, centre }: BurstContext): number => {
     if (added !== null) drawn += 1
   }
 
-  // Two puffs of mist roll off the frame's foot (glows: full only).
-  if (level === 'full') {
-    const foot = area.y1 * height
-    for (let i = 0; i < 2; i += 1) {
-      const x = cx + (i === 0 ? -150 : 150) * unit
-      const added = front.add(
-        glow(340 * unit, 'var(--fx-sortilege-mist)'),
-        [
-          frame(at(x, foot, 0.3), 0),
-          frame(at(x + (i ? 80 : -80) * unit, foot - 15 * unit, 0.9), 0.5, 0.4),
-          frame(at(x + (i ? 160 : -160) * unit, foot - 30 * unit, 1.4), 0),
-        ],
-        { duration: 3000, delay: i * 250, easing: 'ease-out' },
-      )
-      if (added !== null) drawn += 1
-    }
+  // Two puffs of mist roll off the frame's foot.
+  const foot = area.y1 * height
+  for (let i = 0; i < 2; i += 1) {
+    const x = cx + (i === 0 ? -150 : 150) * unit
+    const added = front.add(
+      glow(340 * unit, 'var(--fx-sortilege-mist)'),
+      [
+        frame(at(x, foot, 0.3), 0),
+        frame(at(x + (i ? 80 : -80) * unit, foot - 15 * unit, 0.9), 0.5, 0.4),
+        frame(at(x + (i ? 160 : -160) * unit, foot - 30 * unit, 1.4), 0),
+      ],
+      { duration: 3000, delay: i * 250, easing: 'ease-out' },
+    )
+    if (added !== null) drawn += 1
   }
 
   // The spider lowers on its thread from the photo's top edge, near its corner, looks around, and climbs
@@ -468,7 +460,7 @@ export const sortilegeFx = {
   createAmbient: ({ layer, stage, level, moving, rnd, pool, scheduler, adopt }) => {
     const { unit, width, height } = stage
     // The top string and the foot rule: still decor at every level (the glow of the lanterns aside).
-    for (const svg of [lanternString(stage, level !== 'half'), footRule(stage), pumpkins(stage)]) {
+    for (const svg of [lanternString(stage), footRule(stage), pumpkins(stage)]) {
       layer.appendChild(svg)
       adopt(svg)
     }

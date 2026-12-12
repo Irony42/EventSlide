@@ -228,7 +228,6 @@ export const playHalloween: MomentScript = (stage, offsetMs) => {
   const timeline = createTimeline(stage, offsetMs)
   const ground = groundOf(stage, HALLOWEEN_CAP, timeline)
   const { pool, width, height, unit, rnd } = ground
-  const full = stage.level === 'full'
   let digits: HTMLElement | null = null
   let box: HTMLElement | null = null
   const faces: SVGElement[] = []
@@ -245,48 +244,40 @@ export const playHalloween: MomentScript = (stage, offsetMs) => {
       shape('path', { d: hillPath(ridge) }, { fill: HILL }),
     )
     for (const { x, k } of HALLOWEEN_PUMPKINS) {
-      if (full) {
-        const size = 150 * k * unit
-        const node = prop(stage.extra, {
-          left: `${(x * unit - size / 2).toFixed(1)}px`,
-          top: `${(height - (HILLS_TALL - ridge(x) + 16 * k) * unit - size / 2).toFixed(1)}px`,
-          width: `${size.toFixed(1)}px`,
-          height: `${size.toFixed(1)}px`,
-          borderRadius: '50%',
-          background:
-            'radial-gradient(closest-side, color-mix(in oklch, var(--fx-sortilege-glow) 70%, transparent), color-mix(in oklch, var(--fx-sortilege-glow) 22%, transparent) 50%, transparent)',
-          opacity: '0',
-        })
-        glows.push(node)
-      }
+      const size = 150 * k * unit
+      const node = prop(stage.extra, {
+        left: `${(x * unit - size / 2).toFixed(1)}px`,
+        top: `${(height - (HILLS_TALL - ridge(x) + 16 * k) * unit - size / 2).toFixed(1)}px`,
+        width: `${size.toFixed(1)}px`,
+        height: `${size.toFixed(1)}px`,
+        borderRadius: '50%',
+        background:
+          'radial-gradient(closest-side, color-mix(in oklch, var(--fx-sortilege-glow) 70%, transparent), color-mix(in oklch, var(--fx-sortilege-glow) 22%, transparent) 50%, transparent)',
+        opacity: '0',
+      })
+      glows.push(node)
     }
     const pumpkins = strip(stage, unit, HILLS_TALL, 'bottom')
     for (const { x, k } of HALLOWEEN_PUMPKINS) faces.push(pumpkin(pumpkins, x, k))
-    if (full) {
-      // Two banks of mist drifting over the hills.
-      for (let i = 0; i < 2; i += 1) {
-        const node = prop(stage.extra, {
-          left: '0',
-          top: '0',
-          width: `${(900 * unit).toFixed(1)}px`,
-          height: `${(110 * unit).toFixed(1)}px`,
-          margin: `${(-55 * unit).toFixed(1)}px 0 0 ${(-450 * unit).toFixed(1)}px`,
-          borderRadius: '50%',
-          background:
-            'radial-gradient(closest-side, color-mix(in oklch, var(--fx-sortilege-mist) 45%, transparent), transparent)',
-        })
-        const y = height - (i === 0 ? 70 : 30) * unit
-        const from = (i === 0 ? 0.3 : 0.75) * width
-        const drift = (i === 0 ? 1 : -1) * 140 * unit
-        node.animate?.(
-          [
-            key(from, y, 1, 0, 0.55),
-            key(from + drift, y, 1, 0, 0.75, 0.5),
-            key(from, y, 1, 0, 0.55),
-          ],
-          { duration: 16_000, iterations: Infinity, easing: 'ease-in-out' },
-        )
-      }
+    // Two banks of mist drifting over the hills.
+    for (let i = 0; i < 2; i += 1) {
+      const node = prop(stage.extra, {
+        left: '0',
+        top: '0',
+        width: `${(900 * unit).toFixed(1)}px`,
+        height: `${(110 * unit).toFixed(1)}px`,
+        margin: `${(-55 * unit).toFixed(1)}px 0 0 ${(-450 * unit).toFixed(1)}px`,
+        borderRadius: '50%',
+        background:
+          'radial-gradient(closest-side, color-mix(in oklch, var(--fx-sortilege-mist) 45%, transparent), transparent)',
+      })
+      const y = height - (i === 0 ? 70 : 30) * unit
+      const from = (i === 0 ? 0.3 : 0.75) * width
+      const drift = (i === 0 ? 1 : -1) * 140 * unit
+      node.animate?.(
+        [key(from, y, 1, 0, 0.55), key(from + drift, y, 1, 0, 0.75, 0.5), key(from, y, 1, 0, 0.55)],
+        { duration: 16_000, iterations: Infinity, easing: 'ease-in-out' },
+      )
     }
 
     box = prop(stage.extra, {
@@ -327,7 +318,7 @@ export const playHalloween: MomentScript = (stage, offsetMs) => {
         ],
         { duration: 420, easing: 'ease-out' },
       )
-      if (face.atMs === HALLOWEEN_MIDNIGHT_MS && full) {
+      if (face.atMs === HALLOWEEN_MIDNIGHT_MS) {
         // A soft wave of orange light behind the clock (no hard line), gone before the words come.
         const wave = glow(420 * unit, 'var(--fx-sortilege-ember)')
         stage.extra.insertBefore(wave, box)
@@ -379,18 +370,13 @@ export const playHalloween: MomentScript = (stage, offsetMs) => {
       moon.y = top - margin - moon.d / 2
     }
     const { x: mx, y: my, d } = moon
-    if (full) {
-      const halo = glow(
-        d * 2.4,
-        'color-mix(in oklch, var(--fx-sortilege-lavender) 55%, transparent)',
-      )
-      stage.extra.appendChild(halo)
-      halo.animate?.([key(mx, my, 0.8, 0, 0), key(mx, my, 1, 0, 0.9)], {
-        duration: 1800,
-        easing: 'ease-out',
-        fill: 'forwards',
-      })
-    }
+    const halo = glow(d * 2.4, 'color-mix(in oklch, var(--fx-sortilege-lavender) 55%, transparent)')
+    stage.extra.appendChild(halo)
+    halo.animate?.([key(mx, my, 0.8, 0, 0), key(mx, my, 1, 0, 0.9)], {
+      duration: 1800,
+      easing: 'ease-out',
+      fill: 'forwards',
+    })
     const disc = prop(stage.extra, {
       left: `${(mx - d / 2).toFixed(1)}px`,
       top: `${(my - d / 2).toFixed(1)}px`,
@@ -421,7 +407,7 @@ export const playHalloween: MomentScript = (stage, offsetMs) => {
       },
     )
     // A colony bursts out of the moon, the bats growing as they fly at the room.
-    const colony = full ? 7 : 4
+    const colony = 7
     for (let i = 0; i < colony; i += 1) {
       const angle = -Math.PI * 0.95 + (Math.PI * 0.9 * i) / (colony - 1) + between(rnd, -0.1, 0.1)
       const reach = between(rnd, 0.62, 0.8) * width
@@ -445,7 +431,7 @@ export const playHalloween: MomentScript = (stage, offsetMs) => {
   // across the words (about 39 % to 63 % of the height).
   for (let k = 0; k < 8; k += 1) {
     timeline.at(CLOCK_OFF_MS + 1500 + k * 1000, () => {
-      for (let j = 0; j < (full ? 2 : 1); j += 1) {
+      for (let j = 0; j < 2; j += 1) {
         const dir = (k + j) % 2 === 0 ? 1 : -1
         const high = (k + j) % 3 !== 2
         const y = high
@@ -475,7 +461,7 @@ export const playHalloween: MomentScript = (stage, offsetMs) => {
       const pick = HALLOWEEN_PUMPKINS[k % HALLOWEEN_PUMPKINS.length]!
       const cx = pick.x * unit
       const cy = height - (HILLS_TALL - ridge(pick.x) + 20 * pick.k) * unit
-      const count = full ? 8 : 4
+      const count = 8
       for (let i = 0; i < count; i += 1) {
         const a0 = between(rnd, 0, Math.PI * 2)
         const radius = between(rnd, 30, 80) * unit

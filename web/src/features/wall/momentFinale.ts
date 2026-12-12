@@ -1,4 +1,5 @@
 import {
+  animates,
   between,
   createPool,
   createScheduler,
@@ -22,7 +23,7 @@ import {
 import { CONFETTI_COLOURS, GOLD_SPARKS, NEW_YEAR_SPARKS } from '../../lib/particles/sprites'
 
 /**
- * Live nodes the finale may hold at once, on the wall at level `full` (`half` takes half). Lower than
+ * Live nodes the finale may hold at once, on the wall. Lower than
  * the mock-ups' peaks (110 and 130): the moment draws over a wall that is still running.
  */
 export const FINALE_CAPS = { minuit: 110, champagne: 100, veillee: 120, flocons: 100 } as const
@@ -51,7 +52,7 @@ export const playFinale = (
 ): Finale => {
   // Only the four festive ambiances have a moment (`momentKindOf`); any other key gets an inert finale.
   const ceiling = ambiance in FINALE_CAPS ? FINALE_CAPS[ambiance as keyof typeof FINALE_CAPS] : 0
-  const cap = level === 'full' || level === 'half' ? scaledCap(ceiling, level) : 0
+  const cap = animates(level) ? scaledCap(ceiling, level) : 0
   const pool = createPool(layer, cap)
   const scheduler = createScheduler()
   const finale: Finale = {
@@ -73,15 +74,13 @@ export const playFinale = (
   if (cap === 0) return finale
   const stage = stageOf(layer, rnd)
   const { width, height } = stage
-  // The paint-heavy sprites (washes, sheen bands, light halos) are for level `full`; `half` keeps the sparks.
-  const glows = level === 'full'
   const spot = (): { x: number; y: number } => ({
     x: between(rnd, 0.12, 0.88) * width,
     y: between(rnd, 0.12, 0.5) * height,
   })
 
   if (ambiance === 'minuit') {
-    if (glows) edgeFlash(pool, 'var(--fx-gold)')
+    edgeFlash(pool, 'var(--fx-gold)')
     for (let i = 0; i < 3; i += 1) {
       const { x, y } = spot()
       firework(pool, stage, { x, y, colours: NEW_YEAR_SPARKS, delayMs: i * 450 })
@@ -94,7 +93,7 @@ export const playFinale = (
       },
     )
   } else if (ambiance === 'champagne') {
-    if (glows) sheenSweep(pool, stage, 'var(--fx-ivory)')
+    sheenSweep(pool, stage, 'var(--fx-ivory)')
     bubbleRush(pool, stage, 40)
     confetti(pool, stage, 28, CONFETTI_COLOURS, 2500)
     scheduler.every(
@@ -112,7 +111,7 @@ export const playFinale = (
       },
     )
   } else if (ambiance === 'veillee') {
-    if (glows) lightChase(pool, stage, 1)
+    lightChase(pool, stage, 1)
     sparkBurst(pool, stage, width / 2, height * 0.3, 36, {
       colours: GOLD_SPARKS,
       speed: [80, 190],
@@ -122,7 +121,7 @@ export const playFinale = (
     scheduler.every(
       () => jitterMs(1800, 2200, rnd),
       () => {
-        if (glows) lightChase(pool, stage, 1)
+        lightChase(pool, stage, 1)
       },
     )
     scheduler.every(
@@ -150,11 +149,11 @@ export const playFinale = (
       },
     )
   } else {
-    gust(pool, stage, 16, glows)
+    gust(pool, stage, 16, true)
     scheduler.every(
       () => jitterMs(2400, 3000, rnd),
       () => {
-        gust(pool, stage, 12, glows && rnd() < 0.5)
+        gust(pool, stage, 12, rnd() < 0.5)
       },
     )
     scheduler.every(

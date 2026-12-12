@@ -29,20 +29,14 @@ describe('the caps of the nine « wahou » ambiances', () => {
     expect(entry.burst).toBe(CEILINGS[key]!.burst)
   })
 
-  it.each(Object.keys(CEILINGS))('%s burst draws within its cap, at full and at half', (key) => {
+  it.each(Object.keys(CEILINGS))('%s burst draws within its cap, at full', (key) => {
     const ambiance = key as (typeof FX_AMBIANCES)[number]
     const cap = CEILINGS[key]!.burst
     const full = createBurstScene(ambiance, document.createElement('div'), {
       level: 'full',
       rnd: seeded(5),
     }).fire()
-    const half = createBurstScene(ambiance, document.createElement('div'), {
-      level: 'half',
-      rnd: seeded(5),
-    }).fire()
     expect(full).toBeLessThanOrEqual(cap)
     expect(full).toBeGreaterThan(cap * 0.5)
-    expect(half).toBeLessThanOrEqual(Math.ceil(cap / 2))
-    expect(half).toBeGreaterThan(0)
   })
 })
