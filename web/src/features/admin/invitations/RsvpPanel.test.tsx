@@ -453,6 +453,9 @@ describe('the replies settings panel: closing by hand', () => {
         enabled: true,
         state: 'closed',
         closedAt: '2026-11-23T10:00:00.000Z',
+        // A date still ahead whatever day the suite runs: the fixture's own (12/12/2026) went by,
+        // and a window whose date has passed offers to move it instead of the button under test.
+        closesAt: '2099-12-12T18:00:00.000Z',
       }),
     }))
     const reopenRsvps = vi.fn(async () => ({
