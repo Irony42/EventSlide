@@ -981,7 +981,7 @@ export const signupRepositoryContract = (
         expect(await repo.countPending(T0)).toBe(1)
       })
 
-      it('erases an approved request once its invitation was accepted, and not before', async () => {
+      it('keeps an approved request 30 days after the account opened, even once its invitation was accepted', async () => {
         const id = await toPending()
         await repo.claim(id, at(HOUR))
         const invitation = anAccountToken({
@@ -1001,14 +1001,15 @@ export const signupRepositoryContract = (
           now: at(HOUR),
           claimedAt: at(HOUR),
         })
+        await tokens.consume(invitation.id, at(2 * HOUR))
 
-        expect((await repo.sweep(at(2 * HOUR))).erased).toBe(0)
-        await tokens.consume(invitation.id, at(3 * HOUR))
-        expect((await repo.sweep(at(4 * HOUR))).erased).toBe(1)
+        expect((await repo.sweep(at(HOUR + 30 * DAY - 1))).erased).toBe(0)
+        expect(await repo.findById(id)).toMatchObject({ status: 'approved' })
+        expect((await repo.sweep(at(HOUR + 30 * DAY))).erased).toBe(1)
         expect(await repo.findById(id)).toBeNull()
       })
 
-      it('erases an approved request whose invitation was never taken 24 hours after it expired', async () => {
+      it('erases an approved request whose invitation was never taken 30 days after the account opened', async () => {
         const id = await toPending()
         await repo.claim(id, at(HOUR))
         await repo.finalize(id, {
@@ -1019,8 +1020,8 @@ export const signupRepositoryContract = (
           claimedAt: at(HOUR),
         })
 
-        expect((await repo.sweep(at(HOUR + 8 * DAY - 1))).erased).toBe(0)
-        expect((await repo.sweep(at(HOUR + 8 * DAY))).erased).toBe(1)
+        expect((await repo.sweep(at(HOUR + 30 * DAY - 1))).erased).toBe(0)
+        expect((await repo.sweep(at(HOUR + 30 * DAY))).erased).toBe(1)
       })
 
       it('sweeps every row of a mixed table in one pass', async () => {

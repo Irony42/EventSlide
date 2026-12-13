@@ -417,14 +417,12 @@ export class SqliteSignupRepository implements SignupRepository {
     return this.db
       .transaction((): SignupSweepResult => {
         const rows = this.db
-          .prepare<[], SignupRow & { accepted: number; last_link_expires_at: string | null }>(
+          .prepare<[], SignupRow & { last_link_expires_at: string | null }>(
             `SELECT ${QUALIFIED_COLUMNS},
-                    COALESCE(t.consumed_at IS NOT NULL, 0) AS accepted,
                     (SELECT MAX(c.expires_at) FROM account_tokens c
                       WHERE c.purpose = 'emailVerification' AND c.user_id IS NULL
                         AND c.email = s.email) AS last_link_expires_at
-               FROM signup_requests s
-               LEFT JOIN account_tokens t ON t.id = s.invitation_token_id`,
+               FROM signup_requests s`,
           )
           .all()
         const expiredIds: string[] = []
@@ -438,7 +436,6 @@ export class SqliteSignupRepository implements SignupRepository {
               claimedAt: fromNullableIsoText(row.claimed_at),
               decidedAt: fromNullableIsoText(row.decided_at),
               lastConfirmationExpiresAt: fromNullableIsoText(row.last_link_expires_at),
-              invitationAccepted: row.accepted === 1,
             },
             now,
           )

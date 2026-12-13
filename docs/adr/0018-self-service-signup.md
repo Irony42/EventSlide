@@ -81,7 +81,9 @@ addresses that never asked for it, and to learn which addresses already use the 
    resend counts as a new submission). An unconfirmed request is erased 24 h after its last confirmation link expired;
    a pending one with no decision expires 30 days after the request was made, and from that instant can no longer be
    claimed or refused, whether or not the sweep has run; a refused one 30 days after the refusal (that row is what
-   keeps the same address quiet for 30 days); an approved one when its invitation is accepted, or at the invitation's expiry (7 days) plus 24 h (from
+   keeps the same address quiet for 30 days); an approved one 30 days after the account opened, whether or not its invitation was accepted (amended 13/12/2026:
+   it was erased once the invitation was accepted, so the console's "accounts opened these last 30 days" lost every
+   account within the hour; it is opened by day 30 at the latest, so the 60 days hold) (from
    then on the client and its audit entries are the record); a claim (`approving`) older than an hour is given back to
    `pending`, so a provisioning that never finished waits for the operator instead of for ever. The operator's decisions (`signup.approved`, `signup.refused`,
    `signup.expired`) go to the audit log under the subject type `access_request`, reserved in the CHECK list since

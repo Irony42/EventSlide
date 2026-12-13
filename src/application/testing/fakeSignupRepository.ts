@@ -272,8 +272,6 @@ export class FakeSignupRepository implements SignupRepository {
     const releasedIds: string[] = []
     const erase: string[] = []
     for (const row of this.rows.values()) {
-      const invitation =
-        row.invitationTokenId === null ? null : await this.tokens.findById(row.invitationTokenId)
       const action = signupSweepAction(
         {
           status: row.status,
@@ -284,7 +282,6 @@ export class FakeSignupRepository implements SignupRepository {
             (best, held) => (best === null || held.expiresAt > best ? held.expiresAt : best),
             null,
           ),
-          invitationAccepted: invitation?.consumedAt != null,
         },
         now,
       )

@@ -365,7 +365,8 @@ only: no name, no address).
 
 **Switching modes.** Change `SIGNUP` and restart. `open` to `review` and back needs nothing else: requests already waiting stay
 in the page. `off` hides the form and the console page, keeps the requests until they expire, and the sweep still erases them.
-A request that nobody decides is erased after 30 days, an unconfirmed one after 48 hours, and none is kept beyond 60 days.
+A request that nobody decides is erased after 30 days, an unconfirmed one after 48 hours, an opened or refused one 30 days
+after the decision, and none is kept beyond 60 days.
 
 ### When an account opens and the invitation does not arrive
 

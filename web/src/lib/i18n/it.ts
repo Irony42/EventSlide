@@ -2527,7 +2527,7 @@ export const it: UiText = {
     eventDateOutOfRange: 'Indichi una data tra ieri e tra due anni.',
     submit: 'Creare il mio account',
     notice:
-      'Il suo indirizzo serve solo a scriverle per questo account. La richiesta viene cancellata appena conclusa, e al più tardi 60 giorni dopo l’invio.',
+      'Il suo indirizzo serve solo a scriverle per questo account. La richiesta viene cancellata al più tardi 60 giorni dopo l’invio.',
     unavailable: 'La registrazione non è aperta su questo server.',
     haveAccount: 'Ha già un account?',
     loginPrompt: 'Non ha ancora un account?',

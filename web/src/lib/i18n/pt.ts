@@ -1969,7 +1969,7 @@ export const pt: UiText = {
     eventDateOutOfRange: 'Informe uma data entre ontem e daqui a dois anos.',
     submit: 'Criar minha conta',
     notice:
-      'Seu e-mail serve só para escrever a você sobre esta conta. O pedido é apagado assim que é concluído e, no máximo, 60 dias depois do envio.',
+      'Seu e-mail serve só para escrever a você sobre esta conta. O pedido é apagado, no máximo, 60 dias depois do envio.',
     unavailable: 'O cadastro não está aberto neste servidor.',
     haveAccount: 'Você já tem uma conta?',
     loginPrompt: 'Ainda não tem conta?',

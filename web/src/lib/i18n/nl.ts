@@ -1982,7 +1982,7 @@ export const nl: UiText = {
     eventDateOutOfRange: 'Geef een datum tussen gisteren en over twee jaar.',
     submit: 'Mijn account aanmaken',
     notice:
-      'Je e-mailadres wordt alleen gebruikt om je over dit account te mailen. De aanvraag wordt gewist zodra ze is afgerond, en uiterlijk 60 dagen na verzending.',
+      'Je e-mailadres wordt alleen gebruikt om je over dit account te mailen. De aanvraag wordt uiterlijk 60 dagen na verzending gewist.',
     unavailable: 'Een account aanmaken kan op deze server niet.',
     haveAccount: 'Heb je al een account?',
     loginPrompt: 'Nog geen account?',

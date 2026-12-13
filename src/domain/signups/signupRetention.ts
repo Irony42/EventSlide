@@ -12,8 +12,10 @@ import type { SignupStatus } from './signupRequest'
  *   not after its confirmation, or the bound below would not hold). From then on it cannot be claimed
  *   or refused, whether or not the sweep has run, and the sweep audits it, then erases it.
  * - `refused`: erased 30 days after the refusal; that row is what keeps the address quiet meanwhile.
- * - `approved`: erased when its invitation is accepted, or 24 hours after the invitation expired
- *   (7 days). The client and its audit line keep the trace.
+ * - `approved`: erased 30 days after the account was opened, whether or not its invitation was
+ *   accepted, so the operator's "opened these last 30 days" tab shows every account it promises (and
+ *   the clients list the occasion the person gave). Opened by day 30 at the latest, so still within
+ *   the 60 days. The client and its audit line keep the trace after that.
  * - `expired`: erased by the sweep pass that made it, so it is due at once.
  * - `approving`: a claim in flight. One that is more than an hour old is given back to `pending`
  *   (a provisioning that never finished), where an operator sees it and the 30 days still run.
@@ -24,9 +26,7 @@ export const SIGNUP_UNCONFIRMED_GRACE_HOURS = 24
 export const SIGNUP_CONFIRMATION_LIFETIME_HOURS = 24
 export const SIGNUP_PENDING_EXPIRES_AFTER_DAYS = 30
 export const SIGNUP_REFUSED_KEPT_DAYS = 30
-export const SIGNUP_APPROVED_GRACE_HOURS = 24
-/** The invitation's own life (`ACCOUNT_TOKEN_LIFETIME_MS.invitation`), as days. */
-export const SIGNUP_INVITATION_LIFETIME_DAYS = 7
+export const SIGNUP_APPROVED_KEPT_DAYS = 30
 /** A claim older than this is released. */
 export const SIGNUP_CLAIM_STALE_MINUTES = 60
 
@@ -48,8 +48,6 @@ export interface SweepView {
    * none is held: the request then counts from its creation, as if its one link had been issued then.
    */
   readonly lastConfirmationExpiresAt: Date | null
-  /** Whether the invitation of an `approved` request was accepted. */
-  readonly invitationAccepted: boolean
 }
 
 /**
@@ -71,12 +69,7 @@ export const signupDueAt = (view: SweepView): Date | null => {
     case 'refused':
       return view.decidedAt === null ? null : addDays(view.decidedAt, SIGNUP_REFUSED_KEPT_DAYS)
     case 'approved':
-      return view.decidedAt === null
-        ? null
-        : new Date(
-            addDays(view.decidedAt, SIGNUP_INVITATION_LIFETIME_DAYS).getTime() +
-              SIGNUP_APPROVED_GRACE_HOURS * HOUR_MS,
-          )
+      return view.decidedAt === null ? null : addDays(view.decidedAt, SIGNUP_APPROVED_KEPT_DAYS)
     case 'expired':
       return view.decidedAt ?? view.createdAt
     case 'approving':
@@ -88,7 +81,6 @@ export const signupDueAt = (view: SweepView): Date | null => {
 
 /** `expire` a `pending` request past its date, `release` a stale claim, `erase` anything else past its date. */
 export const signupSweepAction = (view: SweepView, now: Date): SignupSweepAction => {
-  if (view.status === 'approved' && view.invitationAccepted) return 'erase'
   const due = signupDueAt(view)
   if (due === null || due.getTime() > now.getTime()) return 'keep'
   if (view.status === 'pending') return 'expire'
