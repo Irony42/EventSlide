@@ -8,6 +8,7 @@ import { SqliteEventRepository } from '../sqliteEventRepository'
 import { SqliteGuestRepository } from '../sqliteGuestRepository'
 import { SqliteMissionRepository } from '../sqliteMissionRepository'
 import { SqlitePhotoRepository } from '../sqlitePhotoRepository'
+import { SqliteSignupRepository } from '../sqliteSignupRepository'
 import { SqliteUserRepository } from '../sqliteUserRepository'
 
 /** A migrated in-memory database. */
@@ -51,6 +52,7 @@ export const sqliteWorld = (db: Db): SiteWorld => {
   const missions = new SqliteMissionRepository(db)
   const photos = new SqlitePhotoRepository(db)
   const clipJobs = new SqliteClipJobRepository(db)
+  const signups = new SqliteSignupRepository(db)
 
   return {
     addAccount: (user) => users.save(user),
@@ -68,6 +70,33 @@ export const sqliteWorld = (db: Db): SiteWorld => {
         maxQueuedClips: Number.MAX_SAFE_INTEGER,
         maxQueuedClipsPerEvent: Number.MAX_SAFE_INTEGER,
       })
+    },
+    // The road the product takes: admitted with its token, confirmed with that token, then, for a
+    // request that opened a client, claimed by the confirmation and finalised (mode `open`).
+    addSignup: async ({ request, token, confirmedAt, opened }) => {
+      const admitted = await signups.admit({
+        request,
+        token,
+        now: request.createdAt,
+        maxPerDay: Number.MAX_SAFE_INTEGER,
+      })
+      if (admitted.outcome !== 'created')
+        throw new Error(`signup not admitted: ${admitted.outcome}`)
+      const confirmed = await signups.confirm({
+        tokenDigest: token.tokenDigest,
+        now: confirmedAt,
+        outcome: opened === null ? 'pending' : 'approving',
+      })
+      if (confirmed.kind !== 'confirmed') throw new Error(`signup not confirmed: ${confirmed.kind}`)
+      if (opened === null) return
+      const finalized = await signups.finalize(request.id, {
+        decidedBy: null,
+        clientId: opened,
+        invitationTokenId: null,
+        now: confirmedAt,
+        claimedAt: confirmedAt,
+      })
+      if (!finalized) throw new Error('signup not finalized')
     },
   }
 }

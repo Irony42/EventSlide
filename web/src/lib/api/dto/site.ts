@@ -77,8 +77,14 @@ export interface PendingInvitationsDto {
 /** One client as the operator reads it: its name, its ceilings and what it uses. */
 export interface SiteClientDto {
   readonly id: string
-  /** One of the two free texts the console prints: the name the operator gave the client. */
+  /** One of the free texts the console prints: the name the operator gave the client. */
   readonly name: string
+  /**
+   * The occasion the person gave on the signup form that opened this client, while that request is
+   * kept (30 days after the account opened); `null` for a client an operator created, after that, or
+   * when the field was left empty.
+   */
+  readonly signupNote: string | null
   readonly createdAt: string
   readonly suspendedAt: string | null
   /** Set by offboarding: the day the retention sweep purges this client's albums. */

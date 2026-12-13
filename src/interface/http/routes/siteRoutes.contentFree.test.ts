@@ -518,6 +518,8 @@ const KEYS = new Set([
   'next',
   'id',
   'name',
+  // The occasion of the signup request that opened a client: its value is the signup's own label below.
+  'signupNote',
   'createdAt',
   'suspendedAt',
   'takenDownAt',

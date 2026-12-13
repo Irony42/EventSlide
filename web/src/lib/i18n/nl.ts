@@ -2994,6 +2994,7 @@ export const nl: UiText = {
       'Open een klant: de eigenaar ontvangt een uitnodiging en kiest zelf zijn wachtwoord.',
     clientsTableLabel: 'De klanten van de instantie',
     clientColumn: 'Klant',
+    occasionColumn: 'Gelegenheid',
     statusColumn: 'Status',
     eventsColumn: 'Evenementen',
     membersColumn: 'Leden',

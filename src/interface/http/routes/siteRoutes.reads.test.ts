@@ -34,6 +34,7 @@ describe('GET /api/site/clients', () => {
     expect(camille).toEqual({
       id: ID.clientK,
       name: 'Camille et Sacha',
+      signupNote: null,
       createdAt: AT.toISOString(),
       suspendedAt: null,
       purgeAfter: null,

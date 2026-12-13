@@ -3094,6 +3094,7 @@ export const es: UiText = {
       'Abra un cliente: su propietario recibe una invitación y elige él mismo su contraseña.',
     clientsTableLabel: 'Los clientes de la instancia',
     clientColumn: 'Cliente',
+    occasionColumn: 'Ocasión',
     statusColumn: 'Estado',
     eventsColumn: 'Eventos',
     membersColumn: 'Miembros',

@@ -34,11 +34,12 @@ import { fromIsoText, fromNullableIsoText, fromSqliteBoolean } from './rowMappin
  * content-bearing columns — `events.name`, `events.slug`, `events.join_code`,
  * `events.settings`, `photos.caption`, `users.display_name`, every digest and hash — fails
  * whichever list it is found in, and any table outside `clients`, `client_members`, `events`,
- * `photos`, `clip_jobs`, `highlight_reels` (its size only), `guestbook_voices` (sizes and state only) and `users` (`guests` and
+ * `photos`, `clip_jobs`, `highlight_reels` (its size only), `guestbook_voices` (sizes and state only),
+ * `signup_requests` (the occasion of the request that opened a client, nothing else) and `users` (`guests` and
  * `event_missions` among them) fails whether
  * or not a list mentions it, as does a `*` that is not `COUNT(*)`. The columns
- * that carry free text *and are allowed* are exactly two: `clients.name` and `users.email`
- * (the labels declared in `domain/site/siteOverviewRows.ts`).
+ * that carry free text *and are allowed* are `clients.name`, `signup_requests.note`, `users.email` and
+ * `users.terms_version` (the labels declared in `domain/site/siteOverviewRows.ts`).
  *
  * That is a second line behind the contract's content sweep, not a substitute for it: the
  * list says what the SQL reads, the sweep says what comes out.
@@ -77,7 +78,10 @@ const CLIENT_SELECT = `SELECT c.id, c.name, c.created_at, c.suspended_at, c.purg
        (SELECT COUNT(*) FROM client_members m WHERE m.client_id = c.id)          AS member_count,
        ${clientHoldingBytesSum('c.id')}                                          AS used_bytes,
        (SELECT MAX(p.created_at) FROM photos p JOIN events ev ON ev.id = p.event_id
-         WHERE ev.client_id = c.id AND p.is_test = 0)                            AS last_photo_at
+         WHERE ev.client_id = c.id AND p.is_test = 0)                            AS last_photo_at,
+       (SELECT sr.note FROM signup_requests sr
+         WHERE sr.client_id = c.id
+         ORDER BY sr.decided_at DESC, sr.id DESC LIMIT 1)                        AS signup_note
   FROM clients c`
 
 const EVENT_SELECT = `SELECT e.id, e.status, e.created_at, e.starts_at, e.opened_at, e.closed_at,
@@ -135,6 +139,13 @@ const CLIENT_READS = [
   'client_members.client_id',
   // When the newest photograph arrived: an instant, never what it shows or who sent it.
   'photos.created_at',
+  // The occasion of the signup request that opened the client, while the request is kept (30 days
+  // after the account opened): never its address, nor the name it asked for. Only a request that
+  // opened a client carries its `client_id`, so no status needs reading.
+  'signup_requests.id',
+  'signup_requests.note',
+  'signup_requests.client_id',
+  'signup_requests.decided_at',
   ...EVENT_BYTES_READS,
 ] as const
 
@@ -275,6 +286,7 @@ interface ClientSqlRow {
   readonly member_count: number
   readonly used_bytes: number
   readonly last_photo_at: string | null
+  readonly signup_note: string | null
 }
 
 interface EventSqlRow {
@@ -319,6 +331,7 @@ const corrupt = (column: string, detail: string): Error =>
 const toClientRow = (row: ClientSqlRow): SiteClientRow => ({
   id: asClientId(row.id),
   name: row.name,
+  signupNote: row.signup_note,
   createdAt: fromIsoText(row.created_at),
   suspendedAt: fromNullableIsoText(row.suspended_at),
   purgeAfter: fromNullableIsoText(row.purge_after),

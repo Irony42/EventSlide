@@ -3128,6 +3128,7 @@ export const de: UiText = {
       'Eröffnen Sie einen Kunden: Der Inhaber erhält eine Einladung und wählt sein Passwort selbst.',
     clientsTableLabel: 'Die Kunden der Instanz',
     clientColumn: 'Kunde',
+    occasionColumn: 'Anlass',
     statusColumn: 'Status',
     eventsColumn: 'Veranstaltungen',
     membersColumn: 'Mitglieder',

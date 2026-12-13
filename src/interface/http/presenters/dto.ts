@@ -1816,6 +1816,11 @@ export interface PendingInvitationsDto {
 export interface SiteClientDto {
   readonly id: string
   readonly name: string
+  /**
+   * The occasion the person gave on the signup form that opened this client, while that request is
+   * kept (30 days after the account opened); `null` otherwise.
+   */
+  readonly signupNote: string | null
   readonly createdAt: string
   readonly suspendedAt: string | null
   readonly purgeAfter: string | null

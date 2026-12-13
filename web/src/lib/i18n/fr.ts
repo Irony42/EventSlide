@@ -3772,6 +3772,7 @@ export const fr = {
       'Ouvrez un client : son propriétaire reçoit une invitation et choisit lui-même son mot de passe.',
     clientsTableLabel: 'Les clients de l’instance',
     clientColumn: 'Client',
+    occasionColumn: 'Occasion',
     statusColumn: 'État',
     eventsColumn: 'Évènements',
     membersColumn: 'Membres',

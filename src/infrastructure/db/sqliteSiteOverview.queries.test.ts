@@ -41,6 +41,9 @@ const READABLE_TABLES = new Set([
   // Sizes and states only: the voice term of the byte sum (spec 25). The CONTENT net below holds
   // its caption-bearing neighbours out, and `looksLikeASecret` the digests.
   'guestbook_voices',
+  // The occasion of the request that opened a client (its `note`), and what finds it. The CONTENT
+  // net below holds its address and the name it asked for out.
+  'signup_requests',
   'users',
 ])
 
@@ -69,6 +72,9 @@ const CONTENT_COLUMNS = new Set([
   'guestbook_voices.entry_id',
   'clients.contact_email',
   'users.display_name',
+  'signup_requests.email',
+  'signup_requests.client_name',
+  'signup_requests.event_date',
 ])
 
 const looksLikeASecret = (column: string): boolean => /hash|digest|token/.test(column)

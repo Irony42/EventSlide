@@ -326,6 +326,7 @@ query does not have is `400 request.invalid`.
     {
       "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       "name": "Camille et Sacha",
+      "signupNote": "Notre mariage en juin",
       "createdAt": "2026-06-20T21:00:00.000Z",
       "suspendedAt": null,
       "purgeAfter": null,
@@ -364,6 +365,11 @@ the number a guest is refused against.
 status, the rehearsal's (spec 38) aside; `null` when there is none. A clip counts once it is transcoded:
 one still waiting in the queue has no photograph row yet. It is an instant, never what the photograph shows
 or who sent it, and a photograph deleted since is not counted.
+
+`signupNote` is the occasion the person gave on the signup form that opened the client ("Pour quelle occasion ?",
+spec 31), read from that request while it is kept: 30 days after the account opened. `null` for a client an
+operator created, once the request is erased, or when the field was left empty. Never the request's address or
+the name it asked for.
 
 #### `GET /api/site/clients/:clientId/events`
 

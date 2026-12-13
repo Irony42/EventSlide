@@ -3066,6 +3066,7 @@ export const it: UiText = {
       'Apra un cliente: il suo proprietario riceve un invito e sceglie da sé la propria password.',
     clientsTableLabel: 'I clienti dell’istanza',
     clientColumn: 'Cliente',
+    occasionColumn: 'Occasione',
     statusColumn: 'Stato',
     eventsColumn: 'Eventi',
     membersColumn: 'Membri',

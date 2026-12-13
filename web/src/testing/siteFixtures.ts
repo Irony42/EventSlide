@@ -44,6 +44,7 @@ export const noCeilings = (): CeilingsDto => ({
 export const aSiteClient = (overrides: Partial<SiteClientDto> = {}): SiteClientDto => ({
   id: CLIENT_ID,
   name: 'Atelier Alpha',
+  signupNote: null,
   createdAt: '2026-06-20T21:00:00.000Z',
   suspendedAt: null,
   purgeAfter: null,

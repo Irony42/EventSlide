@@ -29,3 +29,14 @@
 .link {
   color: var(--accent);
 }
+
+/* The occasion given on the signup form: up to 300 characters, so two lines at most, the rest on hover. */
+.occasion {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  max-inline-size: 28ch;
+  overflow-wrap: anywhere;
+}

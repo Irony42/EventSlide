@@ -88,6 +88,7 @@ const CONTENT_SOUNDING_KEY =
 const aClientRow = (): SiteClientRow => ({
   id: asClientId('client-1'),
   name: 'Atelier Photo Camille',
+  signupNote: null,
   createdAt: new Date('2026-06-20T21:00:00.000Z'),
   suspendedAt: null,
   purgeAfter: null,
@@ -141,15 +142,20 @@ const anAccountRow = (): SiteAccountRow => ({
 })
 
 describe('the shapes of the operator overview', () => {
-  it('declares exactly three free-text fields in all: the client name, the account address and the version of the terms it accepted', () => {
+  it('declares exactly four free-text fields in all: the client name, its signup occasion, the account address and the version of the terms it accepted', () => {
     // The whole privacy argument is that this list is short and a diff must touch it. A
-    // third entry is not wrong by itself, but it is a decision, and this is where it is
+    // new entry is not wrong by itself, but it is a decision, and this is where it is
     // made — not a column that rode along on a query.
     const labels = Object.entries(SITE_OVERVIEW_SHAPES).flatMap(([row, shape]) =>
       pathsOfKind(shape, 'label').map((path) => `${row}.${path}`),
     )
 
-    expect(labels).toEqual(['client.name', 'account.email', 'account.termsVersion'])
+    expect(labels).toEqual([
+      'client.name',
+      'client.signupNote',
+      'account.email',
+      'account.termsVersion',
+    ])
   })
 
   it('names every identifier a row carries, and none of them is a photograph or a guest', () => {

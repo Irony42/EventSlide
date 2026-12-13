@@ -55,6 +55,7 @@ const isoOrNull = (date: Date | null): string | null => (date === null ? null : 
 const toSiteClientDto = (row: SiteClientRow): SiteClientDto => ({
   id: row.id,
   name: row.name,
+  signupNote: row.signupNote,
   createdAt: iso(row.createdAt),
   suspendedAt: isoOrNull(row.suspendedAt),
   purgeAfter: isoOrNull(row.purgeAfter),
