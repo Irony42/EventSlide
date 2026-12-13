@@ -2559,7 +2559,7 @@ export const fr = {
     eventDateOutOfRange: 'Indiquez une date comprise entre hier et dans deux ans.',
     submit: 'Créer mon compte',
     notice:
-      'Votre adresse sert seulement à vous écrire pour ce compte. La demande est effacée dès qu’elle aboutit, et au plus tard 60\u00a0jours après l’envoi.',
+      'Votre adresse sert seulement à vous écrire pour ce compte. La demande est effacée au plus tard 60\u00a0jours après l’envoi.',
     unavailable: 'L’inscription n’est pas ouverte sur ce serveur.',
     haveAccount: 'Vous avez déjà un compte\u00a0?',
     loginPrompt: 'Pas encore de compte\u00a0?',
@@ -3772,6 +3772,7 @@ export const fr = {
       'Ouvrez un client : son propriétaire reçoit une invitation et choisit lui-même son mot de passe.',
     clientsTableLabel: 'Les clients de l’instance',
     clientColumn: 'Client',
+    occasionColumn: 'Occasion',
     statusColumn: 'État',
     eventsColumn: 'Évènements',
     membersColumn: 'Membres',

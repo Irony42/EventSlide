@@ -121,6 +121,7 @@ function ClientsTable({ clients }: { readonly clients: readonly SiteClientDto[] 
         <thead>
           <tr>
             <th scope="col">{t.site.clientColumn}</th>
+            <th scope="col">{t.site.occasionColumn}</th>
             <th scope="col">{t.site.statusColumn}</th>
             <th scope="col">{t.site.eventsColumn}</th>
             <th scope="col">{t.site.membersColumn}</th>
@@ -135,6 +136,7 @@ function ClientsTable({ clients }: { readonly clients: readonly SiteClientDto[] 
             const { maxTotalBytes } = client.ceilings
             const used = formatBytes(client.usage.usedBytes, locale)
             const { lastPhotoAt } = client.usage
+            const { signupNote } = client
             return (
               <tr key={client.id}>
                 <th scope="row" className={tables['name']}>
@@ -142,6 +144,17 @@ function ClientsTable({ clients }: { readonly clients: readonly SiteClientDto[] 
                     {client.name}
                   </Link>
                 </th>
+                {signupNote === null ? (
+                  <td className={tables['muted']}>{t.siteSignups.none}</td>
+                ) : (
+                  <td>
+                    {/* What the person typed, up to 300 characters: two lines here, the whole of it
+                        on hover and in the signups page. */}
+                    <span className={styles['occasion']} title={signupNote}>
+                      {signupNote}
+                    </span>
+                  </td>
+                )}
                 <td>
                   <Badge tone={standingTone(standing)}>{standingLabel(standing, t)}</Badge>
                 </td>

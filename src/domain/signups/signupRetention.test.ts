@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addDays } from '../shared/time'
 import {
+  SIGNUP_APPROVED_KEPT_DAYS,
   SIGNUP_MAX_KEPT_DAYS,
   SIGNUP_REFUSED_KEPT_DAYS,
   signupDueAt,
@@ -18,7 +19,6 @@ const view = (over: Partial<SweepView>): SweepView => ({
   claimedAt: null,
   decidedAt: null,
   lastConfirmationExpiresAt: null,
-  invitationAccepted: false,
   ...over,
 })
 
@@ -48,10 +48,9 @@ describe('signupDueAt', () => {
     expect(signupDueAt(view({ status: 'refused' }))).toBeNull()
   })
 
-  it('erases an approved request 24 hours after its invitation expired, 7 days + 24 h', () => {
-    expect(signupDueAt(view({ status: 'approved', decidedAt: T0 }))).toEqual(
-      new Date(addDays(T0, 7).getTime() + 24 * HOUR),
-    )
+  it('erases an approved request 30 days after the account was opened', () => {
+    expect(SIGNUP_APPROVED_KEPT_DAYS).toBe(30)
+    expect(signupDueAt(view({ status: 'approved', decidedAt: T0 }))).toEqual(addDays(T0, 30))
   })
 
   it('has no date for an approval that carries none', () => {
@@ -94,8 +93,8 @@ describe('the 60-day bound', () => {
     pending: { view: {}, offset: 30 * DAY },
     // Refused at the last instant it could be, kept 30 days.
     refused: { view: { decidedAt: lastDecision }, offset: 60 * DAY - 1 },
-    // Approved at the last instant: the invitation's 7 days, then 24 hours.
-    approved: { view: { decidedAt: lastDecision }, offset: 30 * DAY - 1 + 7 * DAY + 24 * HOUR },
+    // Approved at the last instant, kept 30 days.
+    approved: { view: { decidedAt: lastDecision }, offset: 60 * DAY - 1 },
     // The sweep that expires it erases it.
     expired: { view: { decidedAt: addDays(T0, 30) }, offset: 30 * DAY },
     // Claimed at the last instant: given back an hour later, then expired for good.
@@ -140,16 +139,10 @@ describe('signupSweepAction', () => {
     expect(signupSweepAction(view({ status: 'pending' }), due)).toBe('expire')
   })
 
-  it('erases an approved request as soon as its invitation is accepted', () => {
-    expect(
-      signupSweepAction(view({ status: 'approved', decidedAt: T0, invitationAccepted: true }), T0),
-    ).toBe('erase')
-  })
-
-  it('keeps an approved request whose invitation is still open', () => {
-    expect(signupSweepAction(view({ status: 'approved', decidedAt: T0 }), addDays(T0, 7))).toBe(
-      'keep',
-    )
+  it('keeps an approved request for 30 days, so the operator still sees an account opened days ago', () => {
+    const opened = view({ status: 'approved', decidedAt: T0 })
+    expect(signupSweepAction(opened, new Date(addDays(T0, 30).getTime() - 1))).toBe('keep')
+    expect(signupSweepAction(opened, addDays(T0, 30))).toBe('erase')
   })
 
   it('erases a refused request 30 days after the refusal', () => {

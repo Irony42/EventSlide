@@ -17,9 +17,21 @@ import {
   type SiteEventRow,
   type SiteOverviewRowKind,
 } from '../../../domain/site/siteOverviewRows'
+import { createSignupRequest } from '../../../domain/signups/signupRequest'
+import { EmailAddress } from '../../../domain/users/emailAddress'
 import { SITE_ROLES } from '../../../domain/users/siteRole'
 import type { SiteOverview, SitePage, SitePageRequest } from '../../ports/siteOverview'
-import { aClient, aClipJob, aGuest, aMission, aPhoto, aUser, anEvent, atPlus } from '../builders'
+import {
+  aClient,
+  aClipJob,
+  aGuest,
+  aMission,
+  aPhoto,
+  aUser,
+  anAccountToken,
+  anEvent,
+  atPlus,
+} from '../builders'
 import type { SiteWorld } from '../fakeSiteOverview'
 
 /**
@@ -141,6 +153,11 @@ export const SITE_PLANTS = {
   guestIds: ['guest-canary-w', 'guest-canary-g'],
   clipJobIds: ['clipjob-canary-reserved', 'clipjob-canary-queued', 'clipjob-canary-gala'],
   missionIds: ['mission-canary-1'],
+  /** A signup request's address and the name it asked for: never shown, even for the client it opened. */
+  signupEmails: ['signup-canary@example.test', 'pending-canary@example.test'],
+  signupClientNames: ['Espace CANARY-SIGNUP-NAME', 'Espace CANARY-SIGNUP-NAME-2'],
+  /** The occasion of a request that opened no client (still waiting): it belongs to no row. */
+  pendingNotes: ['Occasion CANARY-PENDING-NOTE'],
 } as const
 
 const ALL_PLANTS: readonly string[] = Object.values(SITE_PLANTS).flat()
@@ -156,6 +173,8 @@ export const SITE_LABELS = {
   ],
   /** The version of the terms the account `ownerA` accepted: the third label the operator sees. */
   termsVersions: ['2026-11'],
+  /** The occasion given on the signup form that opened `atelier`: the fourth label. */
+  signupNotes: ['Mariage en juin, 120 invités'],
 } as const
 
 const THIRTY_MEGA = 30_000_000
@@ -442,6 +461,49 @@ export const plantSiteWorld = async (world: SiteWorld): Promise<void> => {
       SITE_BYTES.galaClip,
     ),
   )
+
+  // ---- signups: the request that opened Atelier, and one that still waits for an operator --
+  const signup = async (
+    id: string,
+    email: string,
+    clientName: string,
+    note: string,
+    opened: ClientId | null,
+  ) => {
+    const address = EmailAddress.create(email)
+    if (!address.ok) throw new Error(`invalid fixture: ${email}`)
+    const request = createSignupRequest(
+      { id, email: address.value, clientName, note, locale: 'fr' },
+      atPlus(900),
+    )
+    if (!request.ok) throw new Error(`invalid fixture: ${id}`)
+    await world.addSignup({
+      request: request.value,
+      token: anAccountToken({
+        id: `tok-${id}`,
+        purpose: 'emailVerification',
+        email,
+        userId: null,
+        createdAt: atPlus(900),
+      }),
+      confirmedAt: atPlus(950),
+      opened,
+    })
+  }
+  await signup(
+    'signup-atelier',
+    SITE_PLANTS.signupEmails[0],
+    SITE_PLANTS.signupClientNames[0],
+    SITE_LABELS.signupNotes[0],
+    SITE_CLIENTS.atelier,
+  )
+  await signup(
+    'signup-waiting',
+    SITE_PLANTS.signupEmails[1],
+    SITE_PLANTS.signupClientNames[1],
+    SITE_PLANTS.pendingNotes[0],
+    null,
+  )
 }
 
 // ------------------------------------------------------------ the sweep helpers --
@@ -628,6 +690,7 @@ export const siteOverviewContract = (
         expect(atelier).toEqual({
           id: SITE_CLIENTS.atelier,
           name: 'Atelier Camille',
+          signupNote: 'Mariage en juin, 120 invités',
           createdAt: atPlus(1_000),
           suspendedAt: null,
           purgeAfter: null,
@@ -654,6 +717,17 @@ export const siteOverviewContract = (
             lastPhotoAt: atPlus(22_000),
           },
         })
+      })
+
+      it('shows the occasion given on the signup form that opened a client, and none for a client no request opened', async () => {
+        const page = await overview.listClients({ limit: 10 })
+        const noteOf = (id: ClientId) => page.items.find((row) => row.id === id)?.signupNote
+
+        expect(noteOf(SITE_CLIENTS.atelier)).toBe(SITE_LABELS.signupNotes[0])
+        // Bleu and Vert were made by an operator; the waiting request opened nothing, so its
+        // occasion is nobody's (the content sweep below holds it out of every row).
+        expect(noteOf(SITE_CLIENTS.bleu)).toBeNull()
+        expect(noteOf(SITE_CLIENTS.vert)).toBeNull()
       })
 
       it('reports a suspended client being offboarded by its two instants', async () => {
@@ -1036,8 +1110,11 @@ export const siteOverviewContract = (
             'joinCodes',
             'missionIds',
             'passwordHashes',
+            'pendingNotes',
             'photoIds',
             'prompts',
+            'signupClientNames',
+            'signupEmails',
             'slugs',
           ].sort(),
         )
@@ -1083,6 +1160,7 @@ export const siteOverviewContract = (
           ...SITE_LABELS.clientNames,
           ...SITE_LABELS.accountEmails,
           ...SITE_LABELS.termsVersions,
+          ...SITE_LABELS.signupNotes,
           ...EVENT_STATUSES,
           ...SITE_ROLES,
           ...CLIENT_ROLES,
@@ -1121,6 +1199,7 @@ export const siteOverviewContract = (
             ...SITE_LABELS.clientNames,
             ...SITE_LABELS.accountEmails,
             ...SITE_LABELS.termsVersions,
+            ...SITE_LABELS.signupNotes,
           ]),
         )
       })

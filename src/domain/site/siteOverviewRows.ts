@@ -30,8 +30,11 @@ import { field, type FieldShape } from './overviewShape'
  * - **A hash or a token of any kind**, an account's display name, a client's contact
  *   address. An account is identified by its address and nothing else a person typed.
  *
- * The two `label` fields are the only free text. They are named in the test, not here, so
- * that adding a third is a change to a list somebody has to approve.
+ * The `label` fields are the only free text. They are named in the test, not here, so that
+ * adding one is a change to a list somebody has to approve. The fourth, `signupNote` (13/12/2026),
+ * is what the person wrote **to the operator** on the signup form ("for which occasion?"), which
+ * the signups page already shows; it is read from the request while the request is kept (30 days
+ * after the account opened, spec 31), never copied onto the client.
  */
 
 /** A client's footprint on the box. Counts and bytes only. */
@@ -60,6 +63,12 @@ export interface SiteClientRow {
   readonly id: ClientId
   /** The client's own name for itself: `clients.name`, the one thing the console must print. */
   readonly name: string
+  /**
+   * The occasion the person gave on the signup form that opened this client (its `note`), while
+   * that request is still kept: 30 days after the account opened. `null` for a client an operator
+   * created, once the request is erased, or when the person left the field empty.
+   */
+  readonly signupNote: string | null
   readonly createdAt: Date
   /** Set while the client is suspended (§10.7). */
   readonly suspendedAt: Date | null
@@ -140,6 +149,11 @@ const CEILINGS_FIELDS = {
 const CLIENT_FIELDS = {
   id: field.id,
   name: field.label("the client's own name, which the console must print to be usable"),
+  signupNote: field.nullable(
+    field.label(
+      'the occasion the person wrote to the operator on the signup form, which the signups page already shows, while the request is kept (30 days after the account opened)',
+    ),
+  ),
   createdAt: field.instant,
   suspendedAt: field.nullable(field.instant),
   purgeAfter: field.nullable(field.instant),

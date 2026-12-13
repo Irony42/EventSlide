@@ -2580,7 +2580,7 @@ export const de: UiText = {
     eventDateOutOfRange: 'Geben Sie ein Datum zwischen gestern und in zwei Jahren an.',
     submit: 'Mein Konto erstellen',
     notice:
-      'Ihre Adresse dient nur dazu, Ihnen zu diesem Konto zu schreiben. Die Anfrage wird gelöscht, sobald sie abgeschlossen ist, spätestens 60 Tage nach dem Absenden.',
+      'Ihre Adresse dient nur dazu, Ihnen zu diesem Konto zu schreiben. Die Anfrage wird spätestens 60 Tage nach dem Absenden gelöscht.',
     unavailable: 'Die Registrierung ist auf diesem Server nicht geöffnet.',
     haveAccount: 'Sie haben schon ein Konto?',
     loginPrompt: 'Noch kein Konto?',
@@ -3128,6 +3128,7 @@ export const de: UiText = {
       'Eröffnen Sie einen Kunden: Der Inhaber erhält eine Einladung und wählt sein Passwort selbst.',
     clientsTableLabel: 'Die Kunden der Instanz',
     clientColumn: 'Kunde',
+    occasionColumn: 'Anlass',
     statusColumn: 'Status',
     eventsColumn: 'Veranstaltungen',
     membersColumn: 'Mitglieder',

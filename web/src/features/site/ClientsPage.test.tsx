@@ -154,6 +154,28 @@ describe('the console’s clients', () => {
     expect(link).toHaveAttribute('href', `/admin/site/clients/${CLIENT_ID}`)
   })
 
+  it('shows the occasion given at signup, whole on hover, and a dash for a client that has none', async () => {
+    const occasion =
+      `Mariage de Léa et Hugo, 120 invités, ${'une soirée qui dure '.repeat(10)}`.trim()
+    openConsole(
+      '/admin/site',
+      withClients(
+        aSiteClient({ signupNote: occasion }),
+        aSiteClient({ id: OTHER_CLIENT_ID, name: 'Bureau Beta', signupNote: null }),
+      ),
+    )
+
+    const table = await screen.findByRole('table', { name: fr.site.clientsTableLabel })
+    expect(within(table).getByRole('columnheader', { name: fr.site.occasionColumn })).toBeVisible()
+
+    // Two lines in the cell (the stylesheet clamps it); the whole of it in the tooltip.
+    const alpha = within(within(table).getByRole('row', { name: /Atelier Alpha/ }))
+    expect(alpha.getByText(occasion)).toHaveAttribute('title', occasion)
+
+    const beta = within(within(table).getByRole('row', { name: /Bureau Beta/ }))
+    expect(beta.getByText(fr.siteSignups.none)).toBeVisible()
+  })
+
   it('reads the next page with the cursor the server gave, and keeps the rows already read', async () => {
     const siteClients = vi
       .fn<Api['siteClients']>()

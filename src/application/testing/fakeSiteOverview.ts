@@ -6,11 +6,13 @@ import type { Guest } from '../../domain/guests/guest'
 import type { Mission } from '../../domain/missions/mission'
 import type { Photo } from '../../domain/photos/photo'
 import type { ClientId, EventId, UserId } from '../../domain/shared/ids'
+import type { SignupRequest } from '../../domain/signups/signupRequest'
 import type {
   SiteAccountRow,
   SiteClientRow,
   SiteEventRow,
 } from '../../domain/site/siteOverviewRows'
+import type { AccountToken } from '../../domain/users/accountToken'
 import type { User } from '../../domain/users/user'
 import type { ClientMembership } from '../ports/clientRepository'
 import type {
@@ -26,9 +28,9 @@ import { compareIds } from './ordering'
 /**
  * Everything a world is built from, written the way the real tables are written.
  *
- * The operator's overview reads across six tables (clients, events, photographs, clip jobs,
- * accounts, memberships) and is *tested* by planting content in two more (guests and
- * missions) to prove it does not come out. So a subject of `siteOverviewContract` has to
+ * The operator's overview reads across seven tables (clients, events, photographs, clip jobs,
+ * accounts, memberships, and the occasion of a signup request) and is *tested* by planting
+ * content in two more (guests and missions) to prove it does not come out. So a subject of `siteOverviewContract` has to
  * accept all of them, in whatever storage it has: the SQLite subject writes through the real
  * repositories, and {@link FakeSiteOverview} keeps them in memory. Order matters only to the
  * real one — accounts, then clients, then everything that names them.
@@ -42,6 +44,19 @@ export interface SiteWorld {
   addMission(mission: Mission): Promise<void>
   addPhoto(photo: Photo): Promise<void>
   addClipJob(job: ClipJob): Promise<void>
+  addSignup(signup: PlantedSignup): Promise<void>
+}
+
+/**
+ * A signup request as the form and its confirmation leave it: made `unconfirmed` with its
+ * confirmation token, confirmed at `confirmedAt`, then either the client it opened (`approved`,
+ * as mode `open` does) or, with `opened: null`, still waiting for an operator (`pending`).
+ */
+export interface PlantedSignup {
+  readonly request: SignupRequest
+  readonly token: AccountToken
+  readonly confirmedAt: Date
+  readonly opened: ClientId | null
 }
 
 /** `ORDER BY created_at DESC, id DESC`, which is the adapter's order for all three listings. */
@@ -99,6 +114,7 @@ export class FakeSiteOverview implements SiteOverview, SiteWorld {
   private readonly missions: Mission[] = []
   private readonly photos: Photo[] = []
   private readonly clipJobs: ClipJob[] = []
+  private readonly signups: SignupRequest[] = []
 
   // ---------------------------------------------------------------- the world --
 
@@ -134,6 +150,16 @@ export class FakeSiteOverview implements SiteOverview, SiteWorld {
     this.clipJobs.push(job)
   }
 
+  async addSignup({ request, confirmedAt, opened }: PlantedSignup): Promise<void> {
+    this.signups.push({
+      ...request,
+      status: opened === null ? 'pending' : 'approved',
+      confirmedAt,
+      decidedAt: opened === null ? null : confirmedAt,
+      clientId: opened,
+    })
+  }
+
   /**
    * Everything the world holds, content included, as one string — what a subject of the
    * contract reveals so the plants can be proven to be in the storage the sweep reads.
@@ -150,6 +176,7 @@ export class FakeSiteOverview implements SiteOverview, SiteWorld {
       missions: this.missions,
       photos: this.photos,
       clipJobs: this.clipJobs,
+      signups: this.signups,
     })
   }
 
@@ -185,6 +212,18 @@ export class FakeSiteOverview implements SiteOverview, SiteWorld {
       )
   }
 
+  /** The note of the newest request that opened the client, as the adapter's subquery orders it. */
+  private signupNote(clientId: ClientId): string | null {
+    const opened = this.signups
+      .filter((request) => request.clientId === clientId)
+      .sort(
+        (left, right) =>
+          (right.decidedAt?.getTime() ?? 0) - (left.decidedAt?.getTime() ?? 0) ||
+          compareIds(right.id, left.id),
+      )
+    return opened[0]?.note ?? null
+  }
+
   // -------------------------------------------------------------------- rows --
 
   private clientRow(client: Client): SiteClientRow {
@@ -192,6 +231,7 @@ export class FakeSiteOverview implements SiteOverview, SiteWorld {
     return {
       id: client.id,
       name: client.name.value,
+      signupNote: this.signupNote(client.id),
       createdAt: client.createdAt,
       suspendedAt: client.suspendedAt,
       purgeAfter: client.purgeAfter,

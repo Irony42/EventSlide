@@ -187,8 +187,8 @@ export const makeRetentionFollowUp = ({
 
   /**
    * The signup requests whose time has come (spec 31, section 4.3): unconfirmed ones after 48 hours, pending
-   * ones after 30 days (with their `signup.expired` line), refused ones after 30 days, and approved ones once
-   * their invitation is spent or dead. They hold an address, so they are erased on time and the box keeps
+   * ones after 30 days (with their `signup.expired` line), refused ones after 30 days, and approved ones 30
+   * days after the account opened. They hold an address, so they are erased on time and the box keeps
    * no stranger's address past 60 days. Never throws, for the reason `pruneAudit` gives.
    */
   const sweepSignupRequests = async (): Promise<void> => {

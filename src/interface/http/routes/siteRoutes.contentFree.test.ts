@@ -42,14 +42,14 @@ import { seedSignup } from '../testing/siteSignups'
  *
  * 1. **by value** — no plant appears anywhere in any answer, whatever key it comes under;
  * 2. **by shape** — every string in every answer is an id, an instant, a member of a closed set
- *    (a status, a role, an action, a delivery), the code or sentence of an error, one of the two
- *    labels the operator is allowed to read (a client's name, an account's address), the
+ *    (a status, a role, an action, a delivery), the code or sentence of an error, one of the
+ *    labels the operator is allowed to read (a client's name, its signup occasion, an account's address), the
  *    operator's own reason, or — only where no mail went out — the link the operator is to pass
  *    on; and every key is a key the contract declares.
  *
  * The first alone would miss a leak that was transformed (lower-cased, truncated); the second
  * alone would pass a plant that happened to look like an id. Together they leave a leak nowhere
- * to hide but one of the labels, which the label list pins to two.
+ * to hide but one of the labels, which the label list pins.
  *
  * It also holds the other half of R2: **where a mailer delivers, no answer of any route carries a
  * token or a link**, which is asserted with the tokens the mailer was actually handed.
@@ -518,6 +518,8 @@ const KEYS = new Set([
   'next',
   'id',
   'name',
+  // The occasion of the signup request that opened a client: its value is the signup's own label below.
+  'signupNote',
   'createdAt',
   'suspendedAt',
   'takenDownAt',
@@ -763,7 +765,7 @@ describe.each(['delivers', 'none'] as const)(
       expect(versions.filter((version: string | null) => version !== null)).toEqual([TERMS_VERSION])
     })
 
-    it('carries nothing but ids, instants, closed sets, codes, three labels, the operator’s reason and a link where none was mailed', async () => {
+    it('carries nothing but ids, instants, closed sets, codes, the declared labels, the operator’s reason and a link where none was mailed', async () => {
       const { answers } = await run()
 
       for (const { call, body } of answers) {

@@ -2547,7 +2547,7 @@ export const es: UiText = {
     eventDateOutOfRange: 'Indique una fecha entre ayer y dentro de dos años.',
     submit: 'Crear mi cuenta',
     notice:
-      'Su dirección solo sirve para escribirle sobre esta cuenta. La solicitud se borra en cuanto se completa, y 60 días después del envío como máximo.',
+      'Su dirección solo sirve para escribirle sobre esta cuenta. La solicitud se borra 60 días después del envío como máximo.',
     unavailable: 'El registro no está abierto en este servidor.',
     haveAccount: '¿Ya tiene una cuenta?',
     loginPrompt: '¿Aún no tiene cuenta?',
@@ -3094,6 +3094,7 @@ export const es: UiText = {
       'Abra un cliente: su propietario recibe una invitación y elige él mismo su contraseña.',
     clientsTableLabel: 'Los clientes de la instancia',
     clientColumn: 'Cliente',
+    occasionColumn: 'Ocasión',
     statusColumn: 'Estado',
     eventsColumn: 'Eventos',
     membersColumn: 'Miembros',

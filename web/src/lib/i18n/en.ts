@@ -2474,7 +2474,7 @@ export const en: UiText = {
     eventDateOutOfRange: 'Enter a date between yesterday and two years from now.',
     submit: 'Create my account',
     notice:
-      'Your address is only used to write to you about this account. The request is erased as soon as it is done, and 60 days after it was sent at the latest.',
+      'Your address is only used to write to you about this account. The request is erased 60 days after it was sent at the latest.',
     unavailable: 'Sign-up is not open on this server.',
     haveAccount: 'Already have an account?',
     loginPrompt: 'No account yet?',
@@ -3013,6 +3013,7 @@ export const en: UiText = {
       'Open a client: its owner receives an invitation and chooses their own password.',
     clientsTableLabel: 'The instance’s clients',
     clientColumn: 'Client',
+    occasionColumn: 'Occasion',
     statusColumn: 'Status',
     eventsColumn: 'Events',
     membersColumn: 'Members',
