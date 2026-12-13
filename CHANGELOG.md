@@ -20,6 +20,34 @@ In an entry:
   you set it, a new warning at boot, a default that is opt-in for now.
 - `### Deprecated` lists what a later major will remove.
 
+## [3.25.1] - 2026-12-13
+
+Everything merged to `main` after the tag `v3.25.0`: pull request #768. This is a patch release for operators of a
+box with self-service signup: the accounts it opened stay listed for 30 days, and the clients list shows the occasion
+each person gave. No migration, no new environment variable, no dependency change.
+
+### Operators
+
+- **Accounts opened by signup stay in "Accounts opened" for 30 days** (#768). The "Signups" page promised "Accounts
+  opened in the last 30 days", but a request was erased by the next hourly sweep as soon as its invitation was
+  accepted, which with `SIGNUP=open` happens on the confirmation page itself: an account left the list within the
+  hour. A request that opened an account is now erased 30 days after it opened, accepted or not. Every request is
+  still erased 60 days after it was sent at the latest, and the signup form's notice now says only that.
+- **The clients list shows the occasion given at signup** (#768). A new "Occasion" column shows what the person wrote
+  in the signup form's occasion field, on two lines at most, with the whole text on hover, and "—" for a client you
+  created yourself. It is read from the signup request while that request is kept, so it disappears with it, 30 days
+  after the account opened; it is never copied onto the client. `GET /api/site/clients` carries it as `signupNote`.
+
+### Under the hood
+
+- **A replies-panel test no longer depends on today's date** (#768). Its fixture closed the window on 12 December
+  2026, so from the 13th the test met the "move the date" case instead of the button it checks.
+
+### Behaviour changes to check before upgrading
+
+- None: no migration, no new environment variable, nothing to change before upgrading. Requests whose account opened
+  before the upgrade were already erased and do not come back.
+
 ## [3.25.0] - 2026-12-12
 
 Everything merged to `main` after the tag `v3.24.0`: pull requests #748, #752, #754, #755, #756, #757, #758, #759, #760,
