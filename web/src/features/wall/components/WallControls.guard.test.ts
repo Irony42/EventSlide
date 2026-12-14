@@ -22,14 +22,11 @@ it('keeps clear of the start side the invitation card reserves', () => {
 })
 
 /**
- * UX pass 07/12, H19: at 1366x768 the bar, centred in what the invitation leaves, sat on the caption
- * card and its help bubble hid the name. It stands above the caption's row: its bottom is the inset
- * plus a lift, never the inset alone.
+ * The bar sits on the bottom edge of the safe area. The 07/12 lift above the caption row (H19) left
+ * the buttons floating in the middle of the photo and Pierre asked for them back at the bottom
+ * (14/12): the bottom is the inset alone, with no lift added. The e2e
+ * `tests/e2e/journeys/wall-owner-bar.spec.ts` measures it on a real wall.
  */
-it('stands above the bottom caption row, not on it', () => {
-  // The lift is the sum of these four steps (9.75rem), the room three caption rows need: a smaller
-  // sum puts the bar back on the name at 1366x768.
-  expect(bar).toMatch(
-    /inset-block-end:\s*calc\(\s*var\(--wall-safe\)\s*\+\s*var\(--space-10\)\s*\+\s*var\(--space-8\)\s*\+\s*var\(--space-6\)/,
-  )
+it('sits on the bottom edge of the safe area, not lifted', () => {
+  expect(bar).toMatch(/inset-block-end:\s*var\(--wall-safe\)\s*;/)
 })
