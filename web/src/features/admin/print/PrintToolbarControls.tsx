@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { Icon } from '../../../design-system/components/Icon'
 import { LOCALE_NAMES, SUPPORTED_LOCALES, parseLocale, type Locale } from '../../../lib/i18n/locale'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
@@ -65,8 +66,13 @@ export function LanguageSelect({
   readonly compact?: boolean
 }) {
   const t = useTranslations()
+  const hintId = useId()
   return (
     <label className={styles['language']} title={t.admin.printKitLanguageHint}>
+      {/* The tooltip is for a mouse; the select carries the same sentence for everyone else. */}
+      <span id={hintId} className="visually-hidden">
+        {t.admin.printKitLanguageHint}
+      </span>
       <Icon name="globe" size="sm" />
       {compact ? null : (
         <span className={styles['languageLabel']} aria-hidden="true">
@@ -80,6 +86,7 @@ export function LanguageSelect({
       <select
         className={styles['select']}
         aria-label={t.admin.printKitLanguage}
+        aria-describedby={hintId}
         value={language}
         onChange={(event) => {
           const chosen = parseLocale(event.target.value)

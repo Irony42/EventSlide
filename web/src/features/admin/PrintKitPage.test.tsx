@@ -746,6 +746,8 @@ describe('PrintKitPage', () => {
       const chip = picker.closest('label')
       expect(chip).toHaveTextContent('Italiano')
       expect(chip).toHaveAttribute('title', en.admin.printKitLanguageHint)
+      // The tooltip is a mouse's; the keyboard and the screen reader get the sentence too.
+      expect(picker).toHaveAccessibleDescription(en.admin.printKitLanguageHint)
       // First control of the toolbar, before the format.
       const first = toolbar.querySelector('select, input')
       expect(first).toBe(picker)

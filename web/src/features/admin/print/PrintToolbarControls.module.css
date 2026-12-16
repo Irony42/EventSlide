@@ -87,7 +87,10 @@
   box-shadow: var(--focus-ring);
 }
 
-/* The words "Language of the sheet" only where the toolbar has room for them on one line. */
+/*
+ * The words "Language of the sheet" only where the toolbar keeps one line with them: measured at
+ * 1440px (rail, panel, chip with the words, formats, view, Print) it wraps, at 1600px it does not.
+ */
 .languageLabel {
   display: none;
   color: var(--text-secondary);
@@ -114,6 +117,9 @@
   block-size: 100%;
   margin: 0;
   opacity: 0;
+  /* Invisible here, but the list it opens inherits these: keep it readable on every look. */
+  background: var(--surface-raised);
+  color: var(--text-primary);
   font: inherit;
   cursor: pointer;
 }

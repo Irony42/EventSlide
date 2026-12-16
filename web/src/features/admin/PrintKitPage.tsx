@@ -478,7 +478,7 @@ function EventPrintKit({ slug }: { readonly slug: string }) {
               </div>
               {/* A phone has no room for the four on one line: the view goes on a row of its own. */}
               {phone ? (
-                <div className={styles['toolGroup']}>
+                <div className={cx(styles['toolGroup'], styles['toolRow'])}>
                   <ViewToggle view={view} onView={setView} />
                 </div>
               ) : null}
