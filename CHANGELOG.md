@@ -20,6 +20,38 @@ In an entry:
   you set it, a new warning at boot, a default that is opt-in for now.
 - `### Deprecated` lists what a later major will remove.
 
+## [3.25.2] - 2026-12-16
+
+Everything merged to `main` after the tag `v3.25.1`: pull requests #770 and #771. This is a patch release for hosts:
+the owner's bar on the wall is back on the bottom edge, and the language printed on cards and posters is now a visible
+control at the head of the print workshop. No migration, no new environment variable, no dependency change.
+
+### The room
+
+- **The owner's bar on the wall sits on the bottom edge again** (#770). The bar a signed-in owner sees on the wall
+  (settings, pause, full screen) had been lifted about 10rem so it would not cover a caption at 1366x768; in practice
+  it floated in the middle of the photograph. It is back on the bottom edge of the wall's safe area. A long caption
+  can meet it at 1280 or 1366 pixels wide, only for the few seconds the bar shows while the pointer moves.
+
+### Hosts and moderators
+
+- **The print language is a chip at the head of the print toolbar** (#771). Cards and posters are printed in the
+  event's language, not the console's, and a host reading the console in another language did not see where to change
+  it: on a laptop it was a plain list after the format, on a phone it sat in the last panel. It is now a chip tinted
+  with the accent colour, first in the toolbar on both layouts, with a globe, the language named in itself (its code
+  on a phone) and the platform's own list. Its tooltip, and a line in the printing panel, say "This is the language of
+  the evening, not of your screen." The words "Language of the sheet" show beside it from 1600 pixels wide. On a phone
+  the toolbar now has two rows (language, big view and "Print", then the view toggle), so it no longer overflows a
+  375-pixel screen.
+
+### Under the hood
+
+- **An end-to-end test measures the owner's bar** (#770) at 1280x720, 1366x768 and 1920x1080.
+
+### Behaviour changes to check before upgrading
+
+- None: no migration, no new environment variable, nothing to change before upgrading.
+
 ## [3.25.1] - 2026-12-13
 
 Everything merged to `main` after the tag `v3.25.0`: pull request #768. This is a patch release for operators of a
