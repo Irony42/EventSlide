@@ -292,14 +292,20 @@
     gap: var(--space-1);
   }
 
+  /* Two rows, always: the language, the big view and Print; then the view toggle. */
+  .toolEnd,
+  .toolRow {
+    flex: 1 1 100%;
+  }
+
   .toolEnd {
-    flex: 1;
     flex-wrap: nowrap;
     gap: var(--space-1);
   }
 
-  .toolEnd > :last-child {
-    margin-inline-start: auto;
+  /* The language at the start, the big view and Print together at the end. */
+  .toolEnd > :first-child {
+    margin-inline-end: auto;
   }
 
   .fit {

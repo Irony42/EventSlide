@@ -55,25 +55,66 @@
   clip-path: inset(50%);
 }
 
+/*
+ * The language of the sheet: a chip tinted with the accent, like a chosen segment, so it reads as
+ * "this is set to something" at a glance. The select covers it, invisible: the chip is its face.
+ */
 .language {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  min-block-size: var(--touch-min);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-full);
+  background: color-mix(in oklch, var(--accent) var(--selected-tint), var(--surface-raised));
+  color: var(--text-primary);
   font-size: var(--text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.language:hover .languageChevron {
+  color: var(--text-primary);
+}
+
+.language:focus-within {
+  box-shadow: var(--focus-ring);
+}
+
+/*
+ * The words "Language of the sheet" only where the toolbar keeps one line with them: measured at
+ * 1440px (rail, panel, chip with the words, formats, view, Print) it wraps, at 1600px it does not.
+ */
+.languageLabel {
+  display: none;
   color: var(--text-secondary);
 }
 
-.languageLabel {
-  white-space: nowrap;
+@media (min-width: 100rem) {
+  .languageLabel {
+    display: inline;
+  }
+}
+
+.languageValue {
+  font-weight: 650;
+}
+
+.languageChevron {
+  color: var(--text-secondary);
 }
 
 .select {
-  min-block-size: var(--touch-min);
-  max-inline-size: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-base);
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  /* Invisible here, but the list it opens inherits these: keep it readable on every look. */
+  background: var(--surface-raised);
   color: var(--text-primary);
   font: inherit;
   cursor: pointer;

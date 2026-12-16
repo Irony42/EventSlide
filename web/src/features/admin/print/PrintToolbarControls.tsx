@@ -1,3 +1,5 @@
+import { useId } from 'react'
+import { Icon } from '../../../design-system/components/Icon'
 import { LOCALE_NAMES, SUPPORTED_LOCALES, parseLocale, type Locale } from '../../../lib/i18n/locale'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import type { UiText } from '../../../lib/i18n/translations'
@@ -45,20 +47,46 @@ export function FormatSegment({
   )
 }
 
-/** Each language named in itself: the host picks the word the room reads, not the console's. */
+/**
+ * The language printed on the cards, as a chip at the head of the toolbar: a globe, the name of the
+ * language, a chevron. It is the one setting of the sheet a host reading the console in another
+ * language does not think to look for, so it sits where the eye lands, on a phone too.
+ *
+ * The native select is laid over the chip, invisible, so the platform's own list opens (and a screen
+ * reader hears a combobox named by `printKitLanguage`); the chip only draws the choice. Compact
+ * (a phone's toolbar) shows the language's code; the list still names each language in itself.
+ */
 export function LanguageSelect({
   language,
   onLanguage,
+  compact = false,
 }: {
   readonly language: Locale
   readonly onLanguage: (language: Locale) => void
+  readonly compact?: boolean
 }) {
   const t = useTranslations()
+  const hintId = useId()
   return (
-    <label className={styles['language']}>
-      <span className={styles['languageLabel']}>{t.admin.printKitLanguage}</span>
+    <label className={styles['language']} title={t.admin.printKitLanguageHint}>
+      {/* The tooltip is for a mouse; the select carries the same sentence for everyone else. */}
+      <span id={hintId} className="visually-hidden">
+        {t.admin.printKitLanguageHint}
+      </span>
+      <Icon name="globe" size="sm" />
+      {compact ? null : (
+        <span className={styles['languageLabel']} aria-hidden="true">
+          {t.admin.printKitLanguage}
+        </span>
+      )}
+      <span className={styles['languageValue']} aria-hidden="true">
+        {compact ? language.toUpperCase() : LOCALE_NAMES[language]}
+      </span>
+      <Icon name="chevron" size="sm" className={styles['languageChevron']} />
       <select
         className={styles['select']}
+        aria-label={t.admin.printKitLanguage}
+        aria-describedby={hintId}
         value={language}
         onChange={(event) => {
           const chosen = parseLocale(event.target.value)
