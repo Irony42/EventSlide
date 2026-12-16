@@ -75,12 +75,8 @@
   cursor: pointer;
 }
 
-.language:hover {
-  background: color-mix(
-    in oklch,
-    var(--accent) calc(var(--selected-tint) * 1.5),
-    var(--surface-raised)
-  );
+.language:hover .languageChevron {
+  color: var(--text-primary);
 }
 
 .language:focus-within {
