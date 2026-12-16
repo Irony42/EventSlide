@@ -7,9 +7,8 @@ import { Button } from '../../design-system/components/Button'
 import { Icon } from '../../design-system/components/Icon'
 import { IconButton } from '../../design-system/components/IconButton'
 import { Notice } from '../../design-system/components/Notice'
-import { SelectField, type SelectOption } from '../../design-system/components/SelectField'
 import { cx } from '../../design-system/classNames'
-import { LOCALE_NAMES, SUPPORTED_LOCALES, parseLocale } from '../../lib/i18n/locale'
+import { LOCALE_NAMES, parseLocale } from '../../lib/i18n/locale'
 import { useTranslations } from '../../lib/i18n/useTranslations'
 import { canManageEvent } from '../../lib/eventLifecycle'
 import { useApi } from '../../lib/useApi'
@@ -59,12 +58,6 @@ import {
   type PrintPreferences,
 } from './print/printPreferences'
 import styles from './PrintKitPage.module.css'
-
-/** Each language named in itself, as on the settings page: the host picks the word the room reads. */
-const LANGUAGE_OPTIONS: readonly SelectOption[] = SUPPORTED_LOCALES.map((locale) => ({
-  value: locale,
-  label: LOCALE_NAMES[locale],
-}))
 
 /** A phone: the canvas is pinned on top, the rail is a bar at the bottom, the settings sit between. */
 const PHONE = '(max-width: 47.99rem)'
@@ -269,6 +262,16 @@ function EventPrintKit({ slug }: { readonly slug: string }) {
     <FormatSegment format={format} onFormat={(chosen) => update({ format: chosen })} />
   )
 
+  // One control in the toolbar on both layouts, never tucked into a panel: the language printed
+  // on the cards is the setting a host reading the console in another language misses.
+  const languageControl = (
+    <LanguageSelect
+      language={language}
+      onLanguage={(chosen) => update({ language: chosen })}
+      compact={phone}
+    />
+  )
+
   const heavyInkNotice = heavyInk ? (
     <Notice tone="neutral" role="status" variant="boxed">
       {t.admin.printKitInkHeavy}
@@ -344,22 +347,10 @@ function EventPrintKit({ slug }: { readonly slug: string }) {
       <>
         <p className={styles['help']}>{t.admin.printPanelPrintLead}</p>
         {phone ? (
-          <>
-            <div className={styles['group']}>
-              <span className={styles['legend']}>{t.admin.printKitFormat}</span>
-              {formatControls}
-            </div>
-            <SelectField
-              label={t.admin.printKitLanguage}
-              hint={t.admin.printKitLanguageHint}
-              value={language}
-              options={LANGUAGE_OPTIONS}
-              onChange={(value) => {
-                const chosen = parseLocale(value)
-                if (chosen !== null) update({ language: chosen })
-              }}
-            />
-          </>
+          <div className={styles['group']}>
+            <span className={styles['legend']}>{t.admin.printKitFormat}</span>
+            {formatControls}
+          </div>
         ) : null}
         <dl className={styles['summary']}>
           <dt>{t.admin.printKitDesign}</dt>
@@ -369,6 +360,7 @@ function EventPrintKit({ slug }: { readonly slug: string }) {
           <dt>{t.admin.printKitLanguage}</dt>
           <dd>{LOCALE_NAMES[language]}</dd>
         </dl>
+        <p className={styles['help']}>{t.admin.printKitLanguageHint}</p>
         {heavyInkNotice}
         <p className={styles['help']}>{t.admin.printKitHelp}</p>
       </>
@@ -453,15 +445,12 @@ function EventPrintKit({ slug }: { readonly slug: string }) {
             <div className={styles['toolbar']} role="group" aria-label={t.admin.printToolbarLabel}>
               {phone ? null : (
                 <div className={styles['toolGroup']}>
+                  {languageControl}
                   {formatControls}
-                  <LanguageSelect
-                    language={language}
-                    onLanguage={(chosen) => update({ language: chosen })}
-                  />
                 </div>
               )}
               <div className={cx(styles['toolGroup'], styles['toolEnd'])}>
-                <ViewToggle view={view} onView={setView} />
+                {phone ? languageControl : <ViewToggle view={view} onView={setView} />}
                 {phone ? (
                   showingBig ? (
                     <IconButton
@@ -487,6 +476,12 @@ function EventPrintKit({ slug }: { readonly slug: string }) {
                   {loading ? t.admin.printKitPrinting : t.admin.printKitPrint}
                 </Button>
               </div>
+              {/* A phone has no room for the four on one line: the view goes on a row of its own. */}
+              {phone ? (
+                <div className={styles['toolGroup']}>
+                  <ViewToggle view={view} onView={setView} />
+                </div>
+              ) : null}
             </div>
 
             <section

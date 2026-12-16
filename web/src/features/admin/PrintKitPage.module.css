@@ -298,8 +298,9 @@
     gap: var(--space-1);
   }
 
-  .toolEnd > :last-child {
-    margin-inline-start: auto;
+  /* The language at the start, the big view and Print together at the end. */
+  .toolEnd > :first-child {
+    margin-inline-end: auto;
   }
 
   .fit {

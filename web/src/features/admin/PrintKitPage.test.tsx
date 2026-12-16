@@ -7,7 +7,9 @@ import { PrintKitPage } from './PrintKitPage'
 import { ApiError } from '../../lib/http'
 import { de } from '../../lib/i18n/de'
 import { DEFAULT_EVENT_THEME } from '../../design-system/eventTheme'
+import { en } from '../../lib/i18n/en'
 import { fr } from '../../lib/i18n/fr'
+import type { Locale } from '../../lib/i18n/locale'
 import { qrPatternOf } from '../../testing/qrPattern'
 import {
   anEventDto,
@@ -21,11 +23,12 @@ import { flushPromises } from '../../testing/flushPromises'
 
 const JOIN_URL = 'https://app.eventslide.fr/join/H7K2QM'
 
-const renderPage = (api: Api) =>
+const renderPage = (api: Api, locale?: Locale) =>
   renderWithProviders(<PrintKitPage />, {
     api,
     route: '/admin/events/camille-et-sacha/print',
     path: '/admin/events/:slug/print',
+    ...(locale === undefined ? {} : { locale }),
   })
 
 const apiFor = (overrides: Partial<EventDto> = {}) =>
@@ -731,6 +734,23 @@ describe('PrintKitPage', () => {
       expect(toolbar.getByRole('button', { name: fr.admin.printKitPrint })).toBeInTheDocument()
     })
 
+    it('shows the language of the cards first in the toolbar, named in itself, with why it may differ from the screen', async () => {
+      // The console reads English, the evening is Italian: the chip says « Italiano », and its
+      // tooltip says this is the evening's language, not the screen's.
+      renderPage(apiFor({ settings: eventSettings({ wallLanguage: 'it' }) }), 'en')
+      await screen.findByRole('heading', { name: en.admin.printKitTitle })
+
+      const toolbar = screen.getByRole('group', { name: en.admin.printToolbarLabel })
+      const picker = within(toolbar).getByRole('combobox', { name: en.admin.printKitLanguage })
+      expect(picker).toHaveValue('it')
+      const chip = picker.closest('label')
+      expect(chip).toHaveTextContent('Italiano')
+      expect(chip).toHaveAttribute('title', en.admin.printKitLanguageHint)
+      // First control of the toolbar, before the format.
+      const first = toolbar.querySelector('select, input')
+      expect(first).toBe(picker)
+    })
+
     it('says what is wrong in a slim notice above the canvas, not among the controls', async () => {
       renderPage(apiFor({ status: 'closed' }))
 
@@ -757,7 +777,7 @@ describe('PrintKitPage', () => {
       expect(screen.getByText(fr.admin.printKitInkHeavy)).toBeInTheDocument()
     })
 
-    it('on a phone, moves the format and the language into the printing entry and offers the big view', async () => {
+    it('on a phone, moves the format into the printing entry, keeps the language in the toolbar and offers the big view', async () => {
       stubPhone()
       const user = userEvent.setup()
       renderPage(apiFor())
@@ -765,11 +785,15 @@ describe('PrintKitPage', () => {
       const toolbar = within(screen.getByRole('group', { name: fr.admin.printToolbarLabel }))
       expect(toolbar.queryAllByRole('radio')).toHaveLength(0)
       expect(toolbar.getByRole('button', { name: fr.admin.printKitPrint })).toBeInTheDocument()
+      // The language printed on the cards is never tucked into the last entry: it stays in sight.
+      expect(toolbar.getByRole('combobox', { name: fr.admin.printKitLanguage })).toHaveValue('fr')
+      expect(toolbar.getByText('FR')).toBeInTheDocument()
 
       await openPanel(user, fr.admin.printPanelPrint)
       const panel = within(screen.getByRole('tabpanel'))
       expect(panel.getAllByRole('radio')).toHaveLength(3)
-      expect(panel.getByRole('combobox', { name: fr.admin.printKitLanguage })).toBeInTheDocument()
+      expect(panel.queryByRole('combobox')).toBeNull()
+      expect(panel.getByText(fr.admin.printKitLanguageHint)).toBeInTheDocument()
 
       await user.click(screen.getByRole('button', { name: fr.admin.printSeeBig }))
       expect(screen.getByRole('dialog', { name: fr.admin.printKitPreview })).toBeInTheDocument()
