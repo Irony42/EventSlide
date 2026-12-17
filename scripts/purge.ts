@@ -70,6 +70,7 @@ import { makePurgeExpiredRsvps } from '../src/application/usecases/guestRsvps/pu
 import { SqliteGuestHouseholdRepository } from '../src/infrastructure/db/sqliteGuestHouseholdRepository'
 import { SqliteGuestRsvpRepository } from '../src/infrastructure/db/sqliteGuestRsvpRepository'
 import { SqliteGuestbookRepository } from '../src/infrastructure/db/sqliteGuestbookRepository'
+import { SqliteShareLinkRepository } from '../src/infrastructure/db/sqliteShareLinkRepository'
 import { makeRetentionFollowUp } from '../src/main/retentionSweeper'
 import { makeNotifySignupOperator } from '../src/application/usecases/signups/notifySignupOperator'
 import { makeSweepSignups } from '../src/application/usecases/signups/sweepSignups'
@@ -296,6 +297,7 @@ const execute = async (
           invites: new SqliteGuestInviteRepository(db),
           photos: new SqlitePhotoRepository(db),
           guestbook: new SqliteGuestbookRepository(db),
+          shareLinks: new SqliteShareLinkRepository(db),
           memberships: new SqliteMembershipRepository(db),
           notices: new SqliteEventMailNoticeLedger(db),
           budget: new SqliteMailBudget(db, config.hostMail.followUpMaxPerDay),
