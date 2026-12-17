@@ -96,6 +96,16 @@ token exactly.
   --success: oklch(76% 0.16 155);
   --danger: oklch(68% 0.19 22);
   --warning: oklch(82% 0.15 85);
+  /* ---- Charts (spec 44, the operator's Statistics page). Two categorical series validated on the
+         dark surface, and a five-step blue ramp for the heatmap. A chart of one series uses --accent. ---- */
+  --chart-1: oklch(63.6% 0.168 254); /* #338ced, the first series: photos */
+  --chart-2: oklch(66.1% 0.177 44); /* #e76624, the second series: clips */
+  --chart-seq-0: oklch(26% 0.03 265); /* an empty heatmap cell */
+  --chart-seq-1: oklch(46.8% 0.15 258); /* ... up to --chart-seq-5, the most */
+  --chart-seq-2: oklch(55% 0.162 256);
+  --chart-seq-3: oklch(63.6% 0.168 254);
+  --chart-seq-4: oklch(68.1% 0.142 252);
+  --chart-seq-5: oklch(77.1% 0.101 251);
 
   /* ---- Space. 4 px base. No in-between values. ---- */
   --space-1: 0.25rem;

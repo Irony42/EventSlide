@@ -162,6 +162,18 @@
   --brand-pink: oklch(77.5% 0.136 9);
   --brand-mint: oklch(79% 0.118 171);
 
+  /* ---- Charts (spec 44). Two categorical series validated on the dark surface (colour-vision
+         deficiency distance 27.5), and a five-step blue ramp for the heatmap; `--chart-empty` is the cell
+         with no value. A chart of a single series takes `--accent`, not these. ---- */
+  --chart-1: oklch(63.6% 0.168 254);
+  --chart-2: oklch(66.1% 0.177 44);
+  --chart-seq-0: oklch(26% 0.03 265);
+  --chart-seq-1: oklch(46.8% 0.15 258);
+  --chart-seq-2: oklch(55% 0.162 256);
+  --chart-seq-3: oklch(63.6% 0.168 254);
+  --chart-seq-4: oklch(68.1% 0.142 252);
+  --chart-seq-5: oklch(77.1% 0.101 251);
+
   /* ---- Space. 4 px base. No in-between values. ---- */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
