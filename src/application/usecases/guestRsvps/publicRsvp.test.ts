@@ -144,6 +144,7 @@ describe('the guests replies, on the guest’s side (spec 30)', () => {
 
       expect(code(refused)).toBe('rsvp.emailTooManyChanges')
       expect(!refused.ok && refused.error.kind).toBe('rateLimited')
+      expect(!refused.ok && refused.error.details['retryAfterSeconds']).toBeGreaterThan(0)
       expect(signals()).toEqual([])
     })
 

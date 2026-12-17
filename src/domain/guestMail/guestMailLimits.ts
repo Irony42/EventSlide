@@ -41,6 +41,15 @@ export const RECOVER_LINKS_MAX = 5
 /** The longest line of the host's own words a guest mail repeats. */
 export const SAFE_LINE_MAX_CHARS = 80
 
+/**
+ * How long a guest who reached a per-day limit is asked to wait (`Retry-After`): until the UTC day the counters are
+ * kept by ends, which is when they start again. At least one second.
+ */
+export const secondsUntilNextUtcDay = (now: Date): number => {
+  const startOfDay = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+  return Math.max(1, Math.ceil((startOfDay + 86_400_000 - now.getTime()) / 1000))
+}
+
 /** The throttle counters are kept this many days: the day's and yesterday's, no more. */
 export const GUEST_THROTTLE_KEPT_DAYS = 2
 
