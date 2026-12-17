@@ -1,5 +1,3 @@
-import type { DiagnosticCheckId, DiagnosticState } from '../../../domain/site/diagnostic'
-import type { ServerHealthState } from '../../../domain/site/serverHealth'
 import type { ServerStatus } from '../../../domain/site/serverStatus'
 import type { SiteServerDto } from './dto'
 
