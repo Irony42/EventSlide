@@ -4323,6 +4323,17 @@ named test (`confirmSignupPassword.test.ts`, `signupRoutes.test.ts`, `issueInvit
 `signup.expired` and `signup.dailyCeilingReached`, subject `access_request`, no detail (and `signup.opened`, spec 37, whose one detail is the switch `withPassword`) (the vocabulary of `AUDIT_ACTIONS` has no free text, and the address is
 never a subject id). The operator's decisions (`signup.approved`, `signup.refused`) arrive with the operator's console.
 
+### The "Create your wall" line and the origin of a request (17/12)
+
+- **The origin is a closed enum** (`gallery`, `invitation`, `feed`), validated in the schema and again in the domain; anything else is dropped, so the field can carry
+  neither a token nor an event. It is never a free string stored or echoed (`signupRoutes.test.ts`, `signupRequest.test.ts`).
+- **No identifier crosses to `/signup`.** The link is built from a constant (`/signup?from=gallery`), never from the slug, a token or a join code, and the origin is read once
+  and held in memory (no `localStorage`, `sessionStorage` or cookie). The album and invitation links open a tab of their own with `noopener noreferrer`: both pages
+  already send `Referrer-Policy: no-referrer`, and a gallery address is a capability. The feed follows in the same tab, as the site footer does.
+- **The counters hold no personal data** (`signup_origin_counts`: a day, an origin, two integers) and are **not** erased by `eraseClient` or the 60-day sweep: that is
+  why they exist apart from the requests. They cannot be joined back to a person.
+- **The line is never on the wall, the upload page or the join screen**, and a payload carrying `signupInvite` does not make them render it (`WallPage.signupLine.test.tsx`).
+
 ## 31. The rehearsal: "Tester mon événement" (spec 38, ADR 0022)
 
 The host's rehearsal puts a **real photograph, sent by the real path, into the evening's own tables for at most twenty minutes**. It is the one place where
