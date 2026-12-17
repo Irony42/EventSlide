@@ -1,6 +1,8 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test'
 import { SUITE_LOCALE } from '../fixtures/suiteLocale'
 import { currentStep, enrolOperator, totp, type OperatorFactor } from '../fixtures/operatorFactor'
+import { sessionOn, succeeded } from '../fixtures/session'
+import { OWNER_SETTLED_PASSWORD } from '../fixtures/startTestApp'
 import { CONTACT, linkIn, mailsTo, startSignupBox, TERMS_VERSION } from '../fixtures/signupBox'
 import type { SmtpSink } from '../../../src/infrastructure/mail/testing/smtpSink'
 import type { TestApp } from '../fixtures/startTestApp'
@@ -464,6 +466,141 @@ test('mode open with too little free disk: the address is confirmed, nothing ope
     )
   } finally {
     await Promise.all([guest.close(), operator.close()])
+    await box.close()
+  }
+})
+
+/** An event on the box, with a shared-album link made as the host does, before the owner enrols a factor. */
+const eventWithAnAlbum = async (
+  app: TestApp,
+  slug: string,
+): Promise<{ readonly slug: string; readonly album: string }> => {
+  const event = await app.seedEvent({ slug, name: 'Camille & Sacha' })
+  const host = await sessionOn(app.baseUrl)
+  const login = await host.post('/api/auth/login', {
+    email: app.owner.email,
+    password: OWNER_SETTLED_PASSWORD,
+  })
+  expect(succeeded(login)).toBe(true)
+  const made = await host.post(`/api/events/${event.slug}/share-link`, {})
+  expect(succeeded(made), `the share link answered ${made.status}`).toBe(true)
+  const url = made.body['url']
+  if (typeof url !== 'string') throw new Error('the share link carried no url')
+  return { slug: event.slug, album: url }
+}
+
+test('"Create your wall": a guest follows the album line, signs up, and the operator counts it under the album', async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(180_000)
+  const box = await startSignupBox(testInfo, { mode: 'open' })
+  const { app, sink } = box
+  const { slug, album } = await eventWithAnAlbum(app, 'mariage-ligne')
+  const factor = await enrolOperator(app)
+  const guest = await visitor(browser, app)
+  const operator = await visitor(browser, app)
+  const email = 'invitee@visiteur.example'
+  const space = 'Anniversaire de Nina'
+
+  try {
+    // The shared album carries the line, towards a signup that names only the kind of page.
+    await guest.page.goto(album)
+    await expect(
+      guest.page.getByRole('heading', { level: 1, name: 'Camille & Sacha' }),
+    ).toBeVisible()
+    const line = guest.page.locator('[data-create-wall-line="gallery"]')
+    await expect(line).toBeVisible()
+    const link = line.getByRole('link', { name: new RegExp(fr.signupInvite.action) })
+    await expect(link).toHaveAttribute('href', '/signup?from=gallery')
+    await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+
+    // It opens in a tab of its own: the album stays where it was.
+    const [signupTab] = await Promise.all([guest.page.context().waitForEvent('page'), link.click()])
+    await signupTab.waitForLoadState()
+    expect(new URL(signupTab.url()).pathname + new URL(signupTab.url()).search).toBe(
+      '/signup?from=gallery',
+    )
+    await expect(guest.page).toHaveURL(album)
+
+    // The form sends the origin; the box confirms by mail and opens the account (mode open).
+    await signupTab.getByLabel(fr.auth.email).fill(email)
+    await signupTab.getByLabel(fr.signup.clientName).fill(space)
+    const posted = signupTab.waitForRequest(
+      (request) => request.url().endsWith('/api/signup') && request.method() === 'POST',
+    )
+    await signupTab.getByRole('button', { name: fr.signup.submit }).click()
+    expect((await posted).postDataJSON()).toMatchObject({ from: 'gallery' })
+    await confirmAddress(signupTab, sink, email)
+    await signupTab.getByLabel(fr.auth.invitationName).fill('Nina')
+    await signupTab.getByLabel(fr.auth.password, { exact: true }).fill(PASSWORD)
+    await signupTab.getByLabel(fr.auth.invitationConfirmPassword, { exact: true }).fill(PASSWORD)
+    await signupTab.getByRole('button', { name: fr.signup.confirmPasswordSubmit }).click()
+    await expect(signupTab).toHaveURL(/\/admin/)
+
+    // The operator reads one request and one opened account under « Album partagé ».
+    await signInOperator(operator.page, app, factor)
+    await operator.page.goto(app.url('/admin/site/signups'))
+    const gallery = operator.page.getByRole('row', {
+      name: new RegExp(fr.siteSignups.originGallery),
+    })
+    await expect(gallery.getByRole('cell').allTextContents()).resolves.toEqual(['1', '1', '1', '1'])
+    const direct = operator.page.getByRole('row', { name: new RegExp(fr.siteSignups.originDirect) })
+    await expect(direct.getByRole('cell').allTextContents()).resolves.toEqual(['0', '0', '0', '0'])
+
+    // The projected wall never carries the line, whatever the host chose.
+    const wall = await guest.page.context().newPage()
+    await wall.goto(app.url(`/e/${slug}/display`))
+    await expect(wall.getByTestId('wall-slide').or(wall.locator('main'))).toBeVisible()
+    await expect(wall.locator('a[href*="/signup"]')).toHaveCount(0)
+  } finally {
+    await Promise.all([guest.close(), operator.close()])
+    await box.close()
+  }
+})
+
+test('"Create your wall": the host turns the line off, and the album and the feed lose it', async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(150_000)
+  const box = await startSignupBox(testInfo, { mode: 'open' })
+  const { app } = box
+  const { slug, album } = await eventWithAnAlbum(app, 'mariage-sans-ligne')
+  const guest = await visitor(browser, app)
+  const host = await visitor(browser, app)
+
+  try {
+    // On by default, as for events that existed before the switch.
+    await guest.page.goto(album)
+    await expect(guest.page.locator('[data-create-wall-line="gallery"]')).toBeVisible()
+
+    // The host switches it off on the settings page; the change is saved by itself.
+    await host.page.goto(app.url('/login'))
+    await host.page.getByLabel(fr.auth.email).fill(app.owner.email)
+    await host.page.getByLabel(fr.auth.password).fill(OWNER_SETTLED_PASSWORD)
+    await host.page.getByRole('button', { name: fr.auth.submit }).click()
+    await host.page.waitForURL(/\/admin/)
+    await host.page.goto(app.url(`/admin/events/${slug}/settings#guests`))
+    const switchOff = host.page.getByLabel(fr.admin.guestSignupInvite)
+    await expect(switchOff).toBeChecked()
+    const saved = host.page.waitForResponse(
+      (response) =>
+        response.url().endsWith(`/api/events/${slug}/settings`) &&
+        response.request().method() === 'PATCH',
+    )
+    await switchOff.uncheck()
+    expect((await saved).ok()).toBe(true)
+
+    await guest.page.reload()
+    await expect(
+      guest.page.getByRole('heading', { level: 1, name: 'Camille & Sacha' }),
+    ).toBeVisible()
+    await expect(guest.page.locator('[data-create-wall-line]')).toHaveCount(0)
+
+    // The feed of the evening, for a guest who joined, says nothing either.
+    await guest.page.goto(app.url(`/e/${slug}/photos`))
+    await expect(guest.page.locator('[data-create-wall-line]')).toHaveCount(0)
+  } finally {
+    await Promise.all([guest.close(), host.close()])
     await box.close()
   }
 })
