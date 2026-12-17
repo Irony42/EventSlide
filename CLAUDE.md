@@ -147,7 +147,7 @@ src/
     realtime/      The in-memory event bus (the SSE channels live with their route, interface/http/routes/streamRoutes.ts)
     logging/       pino
     security/      In-memory sign-in attempt counter (the per-sign-in cap on second-factor guesses)
-    system/        The free-disk-space probe (`statfs`) behind the upload guard
+    system/        The free-disk-space probe (`statfs`) behind the upload guard, and the operator's server monitor (spec 44): the system probe (disks, cgroup memory, load, event-loop delay), the in-memory HTTP counters and the live-load registry
     time/          System clock, background timers
   interface/http/  server.ts (pure builder), middleware/, routes/, schemas/
   main/            container.ts, index.ts
