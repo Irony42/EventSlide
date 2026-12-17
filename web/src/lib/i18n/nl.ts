@@ -3033,6 +3033,189 @@ export const nl: UiText = {
       resetNote:
         'De curven houden 24\u00a0u in het geheugen, één meting per minuut: ze beginnen opnieuw bij nul als de app herstart.',
     },
+    instance: {
+      periodLegend: 'Periode',
+      period: { '7d': '7 dagen', '30d': '30 dagen', '90d': '90 dagen', all: 'Sinds het begin' },
+      scope:
+        'Cijfers voor de hele instantie: je eigen evenementen en de proeffoto’s zijn uitgesloten.',
+      range: (from: string, to: string) => `Van ${from} tot ${to}.`,
+      rangeAll: (to: string) => `Sinds het begin, tot ${to}.`,
+      loadFailed: 'De statistieken konden niet worden geladen.',
+      notCounted: 'Nog niet geteld',
+      noData: 'Niets om te tonen in deze periode.',
+      changeUp: (percent: string) => `+${percent} ten opzichte van de vorige periode`,
+      changeDown: (percent: string) => `−${percent} ten opzichte van de vorige periode`,
+      changeSame: 'stabiel ten opzichte van de vorige periode',
+      changeNew: 'niets in de vorige periode',
+      activity: {
+        title: 'Activiteit',
+        intro: 'Wat de instantie heeft ontvangen.',
+        photos: 'Ontvangen foto’s',
+        clips: 'Clips',
+        clipsHint: (hours: number, minutes: number) => `${hours} u ${minutes} min video`,
+        guests: 'Gekomen gasten',
+        guestsHint: (channel: string) => `waarvan ${channel} via Telegram`,
+        senders: 'Gasten die versturen',
+        sendersHint: (count: string, perSender: string | null) =>
+          `${count} afzenders${perSender === null ? '' : ` · ${perSender} foto’s per persoon`}`,
+        reactions: 'Reacties',
+        reactionsHint: (perPhoto: string) => `${perPhoto} per foto`,
+        events: 'Gehouden avonden',
+        eventsHint: (minPhotos: number, median: string | null) =>
+          median === null
+            ? `minstens ${minPhotos} gastenfoto’s`
+            : `minstens ${minPhotos} foto’s · mediaan ${median}`,
+        data: 'Ontvangen gegevens',
+        dataHint: (photo: string | null, clip: string | null) =>
+          [photo === null ? null : `${photo} per foto`, clip === null ? null : `${clip} per clip`]
+            .filter((part) => part !== null)
+            .join(' · '),
+        highlighted: 'Uitgelichte foto’s',
+        highlightedHint: 'door de gastheren, op de muur',
+      },
+      daily: {
+        title: 'Wat er binnenkomt, dag na dag',
+        intro: 'Elke dag ontvangen foto’s en clips. Ga over een balk voor de details.',
+        photos: 'Foto’s',
+        clips: 'Clips',
+        label: (days: number, photos: string, clips: string, busiest: string | null) =>
+          `Per dag ontvangen foto’s en clips, over ${days} dagen: ${photos} foto’s en ${clips} clips${busiest === null ? '' : `. Drukste dag: ${busiest}`}.`,
+      },
+      heat: {
+        title: 'Wanneer de foto’s binnenkomen',
+        intro: 'Gemiddelde per uur en per dag van de week, in de tijdzone van de instantie.',
+        label: 'Ontvangen foto’s en clips, per dag van de week en uur',
+        less: 'minder',
+        more: 'meer',
+        tip: (weekday: string, hour: number, average: string) =>
+          `${weekday}, ${hour} uur: gemiddeld ${average} per uur`,
+      },
+      load: {
+        title: 'Belasting door uploads',
+        intro: 'Om te weten of de uploadgrenzen standhouden.',
+        peak: 'Uploadpiek',
+        peakUnit: '/min',
+        peakNone: 'geen uploads',
+        busy: 'Weigeringen “bezet”',
+        busyHint: 'de instantie zat op haar uploadmaximum',
+        tooLarge: 'Te grote uploads',
+        tooLargeHint: 'geweigerd boven de toegestane grootte',
+        quota: 'Bereikte quota',
+        quotaHint: 'bestanden geweigerd door gebrek aan ruimte',
+      },
+      origin: {
+        title: 'Waar de foto’s vandaan komen',
+        intro: 'Het kanaal waarlangs elke upload binnenkwam.',
+        app: 'App (browser)',
+        channel: 'Telegram',
+        host: 'Gastheer, via de console',
+      },
+      fate: {
+        title: 'Wat er van de foto’s wordt',
+        published: 'Gepubliceerd',
+        pending: 'In afwachting',
+        rejected: 'Geweigerd door de gastheer',
+        hidden: 'Verborgen door de gastheer',
+        takenDown: 'Verwijderd door de operator',
+        moderation: (manual: string, auto: string) =>
+          `Moderatie van de in de periode aangemaakte avonden: ${manual} keuren elke foto goed, ${auto} publiceren meteen.`,
+      },
+      sizes: {
+        title: 'Grootte van de avonden',
+        intro: 'Avonden met gastenfoto’s, volgens het aantal ontvangen foto’s.',
+        byGuests: 'En volgens het aantal gasten',
+        range: (from: string, to: string) => `${from} tot ${to}`,
+        atLeast: (from: string) => `${from} en meer`,
+        small: (share: string) => `${share} van de avonden blijft onder 10 GB.`,
+      },
+      languages: {
+        title: 'Talen',
+        intro: 'Drie manieren van tellen: wie organiseert, wat gasten krijgen, wat gasten lezen.',
+        hosts: {
+          title: 'Gastheren',
+          hint: 'Taal van de e-mails, per in de periode aangemaakte klant.',
+        },
+        invitations: {
+          title: 'Uitnodigingen',
+          hint: 'Taal van de uitnodiging, per evenement dat er een heeft.',
+        },
+        guests: {
+          title: 'Gasten',
+          hint: 'Taal van de pagina bij aankomst, per gekomen gast.',
+          notCounted:
+            'Gearceerd: nog niet geteld. De teller start met deze versie; de eerste cijfers komen met de volgende avonden.',
+        },
+        callout: (guestShare: string, language: string, hosts: number, total: number) =>
+          `Samen te lezen: ${guestShare} van de gasten leest ${language}, terwijl ${hosts} van de ${total} klanten het schrijft.`,
+      },
+      evenings: {
+        title: 'Wat gasten doen',
+        intro: 'In de periode, alle avonden samen.',
+        reactions: 'Reacties',
+        missions: 'Missies',
+        withMissions: 'Avonden met missies',
+        withoutMissions: 'Avonden zonder',
+        missionsHint: (photos: string) => `${photos} missiefoto’s.`,
+        guestbook: 'Gastenboek',
+        words: 'Geschreven berichten',
+        voices: 'Spraakberichten',
+        guestbookHint: (events: string) => `${events} avonden kregen minstens één bericht.`,
+        invitations: 'Open uitnodigingen',
+        invitationsHint: 'evenementen aangemaakt met een uitnodigingspagina',
+        replies: 'Antwoorden',
+        repliesHint: (yes: string, no: string, households: string) =>
+          `${yes} ja · ${no} nee · ${households} huishoudens`,
+        announcements: 'Mededelingen op de muur',
+        announcementsHint: 'verstuurd door de gastheren',
+        remote: 'Afstandsbediening',
+        remoteHint: 'avonden bediend vanaf een telefoon',
+      },
+      albums: {
+        title: 'Na de avond',
+        intro: 'Wat er van de albums wordt.',
+        shared: 'Gedeelde albums',
+        sharedHint: (opens: string) =>
+          `deellink actief aan het eind van de periode · ${opens} keer geopend`,
+        archives: 'Gedownloade archieven',
+        archivesHint: 'downloads in de periode',
+        books: 'Fotoboeken',
+        booksHint: (ready: string) => `aangevraagd · ${ready} klaar`,
+        reels: 'Herinneringsfilms',
+        reelsHint: 'gemaakt',
+        purgeHeld: 'Vastgehouden opruimingen',
+        purgeHeldHint: 'evenementen die de operator bewaart, op dit moment',
+      },
+      accounts: {
+        title: 'Klanten en accounts',
+        intro: 'Wie de instantie gebruikt.',
+        clients: 'Klanten',
+        clientsHint: (created: string, suspended: string) =>
+          `${created} aangemaakt in de periode · ${suspended} geschorst`,
+        accounts: 'Accounts',
+        accountsHint: (seen: string) => `${seen} aangemeld in de periode`,
+        events: 'Evenementen',
+        eventsHint: (created: string, live: string) =>
+          `${created} aangemaakt in de periode · ${live} live`,
+        rating: 'Beoordelingen van gastheren',
+        ratingOutOf: '/ 5',
+        ratingNone: 'geen beoordeling',
+        ratingHint: (count: string, fresh: string) => `${count} beoordelingen · ${fresh} te lezen`,
+        secondFactor: 'Verificatie in 2 stappen',
+        secondFactorHint: 'accounts die haar hebben ingeschakeld',
+        storage: 'Toegewezen opslag',
+        storageHint: (used: string) => `beloofd aan klanten · ${used} gebruikt`,
+        signups: 'Aanmeldverzoeken',
+        signupStatus: {
+          approved: 'Goedgekeurd',
+          pending: 'In afwachting',
+          refused: 'Geweigerd',
+          expired: 'Verlopen',
+          unconfirmed: 'Nooit bevestigd',
+          approving: 'In goedkeuring',
+        },
+        signupLanguages: 'Per taal van het verzoek',
+      },
+    },
   },
   site: {
     /** The operator's activation card: where the signups stop (counts only, GET /api/site/activation). */
@@ -3041,6 +3224,7 @@ export const nl: UiText = {
       intro:
         'Waar mensen die zich aanmelden afhaken. Cijfers uit de database, zonder analysetool en zonder cookie.',
       periodLegend: 'Periode',
+      period7d: 'Laatste 7 dagen',
       period30d: 'Laatste 30 dagen',
       period90d: 'Laatste 90 dagen',
       periodAll: 'Altijd',

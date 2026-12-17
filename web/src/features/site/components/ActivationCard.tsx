@@ -20,10 +20,12 @@ import styles from './ActivationCard.module.css'
  * address, so there is none on screen. The two blocks count different things (accounts, events), so
  * each line is a share of its own block's first line and never of the other's.
  */
-export function ActivationCard() {
+export function ActivationCard({ period: chosen }: { readonly period?: ActivationPeriod } = {}) {
   const t = useTranslations()
   const api = useApi()
-  const [period, setPeriod] = useState<ActivationPeriod>('30d')
+  const [own, setPeriod] = useState<ActivationPeriod>('30d')
+  // On the Statistics page the period is the page's: one choice for every part, so no chips of its own.
+  const period = chosen ?? own
   const load = useCallback(
     (signal: AbortSignal) => api.siteActivation(period, signal),
     [api, period],
@@ -32,6 +34,7 @@ export function ActivationCard() {
   const a = t.site.activation
 
   const options = [
+    { value: '7d', label: a.period7d },
     { value: '30d', label: a.period30d },
     { value: '90d', label: a.period90d },
     { value: 'all', label: a.periodAll },
@@ -40,12 +43,14 @@ export function ActivationCard() {
   return (
     <Card as="h2" title={a.title} subtitle={a.intro}>
       <div className={styles['body']}>
-        <ChoiceChips
-          legend={a.periodLegend}
-          options={options}
-          value={period}
-          onChange={(value) => setPeriod(value as ActivationPeriod)}
-        />
+        {chosen !== undefined ? null : (
+          <ChoiceChips
+            legend={a.periodLegend}
+            options={options}
+            value={period}
+            onChange={(value) => setPeriod(value as ActivationPeriod)}
+          />
+        )}
         {funnel.loading && funnel.data === null ? <Pending label={t.app.loading} /> : null}
         {!funnel.loading && funnel.error !== null ? (
           <LoadFailure message={funnel.error} onRetry={funnel.reload} as="h3" />
