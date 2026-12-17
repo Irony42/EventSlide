@@ -8,7 +8,7 @@
  * **the public channel is the default**: a type that is not named is public, and a new private
  * type has to be added to this list to stay private (the test pins every member).
  */
-export type SignalAudience = 'public' | 'moderation'
+export type SignalAudience = 'public' | 'moderation' | 'guest'
 
 export const MODERATION_ONLY_SIGNALS: readonly string[] = [
   'book.changed',
@@ -30,9 +30,28 @@ export const MODERATION_ONLY_SIGNALS: readonly string[] = [
 ]
 
 /**
+ * What a guest's phone is told on the feed's own stream (docs/adr/0026-guest-feed-stream.md). The
+ * opposite default to the public channel: **closed**. A type that is not named here is not heard by
+ * a guest, so a fact added to the bus tomorrow stays silent for the room until someone lists it.
+ * `photo.uploaded` and `reaction.added` are left out on purpose: the first would tell a guest that
+ * something waits in moderation (an upload never shows by itself, `photo.moderated` does), the
+ * second is the wall's business and would wake every phone for each tap.
+ */
+export const GUEST_FEED_SIGNALS: readonly string[] = [
+  'photo.moderated',
+  'photo.deleted',
+  'photo.captionChanged',
+  'guest.erased',
+  'event.statusChanged',
+  'event.settingsChanged',
+]
+
+/**
  * `preparation.testChanged` (spec 38) is deliberately **not** in the list above: the wall and the
  * moderation console both read again on it, and it is the only way they learn that the rehearsal's
  * photograph came, was decided or went. It carries no data.
  */
-export const canReceiveSignal = (type: string, audience: SignalAudience): boolean =>
-  audience === 'moderation' || !MODERATION_ONLY_SIGNALS.includes(type)
+export const canReceiveSignal = (type: string, audience: SignalAudience): boolean => {
+  if (audience === 'guest') return GUEST_FEED_SIGNALS.includes(type)
+  return audience === 'moderation' || !MODERATION_ONLY_SIGNALS.includes(type)
+}
