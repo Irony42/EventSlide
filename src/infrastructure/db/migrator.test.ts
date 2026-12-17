@@ -682,6 +682,11 @@ describe('migration 003, short video clips', () => {
       ),
     ).toContain('idx_clip_jobs_ended')
 
+    // Spec 44's instance statistics read photos by instant across every event.
+    expect(
+      planOf(`SELECT COUNT(*) FROM photos WHERE created_at >= '2026-06-20T21:00:00.000Z'`),
+    ).toContain('idx_photos_created_at')
+
     // Backpressure, on a guest's upload.
     expect(
       planOf(`SELECT COUNT(*) FROM clip_jobs WHERE status IN ('reserved', 'queued', 'running')`),

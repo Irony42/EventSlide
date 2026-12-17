@@ -9,7 +9,8 @@ import type { Migration } from '../migrator'
  * day with an upsert and forgets the days older than 400.
  *
  * The second statement is for the same page: its clip queue counts the clips that ended in the last
- * day, which would otherwise scan every clip the box has ever received.
+ * day, which would otherwise scan every clip the box has ever received. The third is for spec 44's
+ * instance statistics (`/api/site/stats`), which filter `photos` by `created_at` across every event.
  */
 export const migration051: Migration = {
   id: 51,
@@ -27,5 +28,7 @@ export const migration051: Migration = {
       CREATE INDEX IF NOT EXISTS idx_clip_jobs_ended
         ON clip_jobs (updated_at)
         WHERE status IN ('done', 'failed');
+
+      CREATE INDEX IF NOT EXISTS idx_photos_created_at ON photos (created_at);
   `,
 }
