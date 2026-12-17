@@ -10,9 +10,9 @@ import {
   type SiteClientTotals,
   type SiteEventStats,
 } from '../../domain/site/clientStats'
+import type Database from 'better-sqlite3'
 import type { Db } from './connection'
 import { fromIsoText } from './rowMapping'
-import { STATS_SQL } from './sqliteEventStatsRepository'
 
 /**
  * `SiteClientStatsReader` over SQLite (spec 44, track C): aggregate statements that select **counts
@@ -39,13 +39,22 @@ const EVENT_PAGE_AFTER = `SELECT e.id FROM events e
 
 const EVENT_CURSOR = `SELECT e.created_at, e.id FROM events e WHERE e.id = :id AND e.client_id = :clientId`
 
-const TOTAL_MEDIA = `SELECT COALESCE(SUM(p.media_kind = 'photo'), 0)                                  AS photos,
-       COALESCE(SUM(p.media_kind = 'photo' AND p.author_user_id IS NOT NULL), 0)      AS host_photos,
-       COALESCE(SUM(p.media_kind = 'clip'), 0)                                        AS clips,
-       COALESCE(SUM(CASE WHEN p.media_kind = 'clip' THEN p.duration_ms END), 0)       AS clip_duration_ms,
-       COUNT(DISTINCT p.author_guest_id)                                              AS senders
+// Senders are counted among the guests who came (`via_rsvp = 0`, not the rehearsal's), the very
+// population `guests` counts, so the share of senders can never pass 100 %.
+const TOTAL_MEDIA = `SELECT COALESCE(SUM(p.media_kind = 'photo'), 0)                               AS photos,
+       COALESCE(SUM(p.media_kind = 'photo' AND p.author_user_id IS NOT NULL), 0)   AS host_photos,
+       COALESCE(SUM(p.media_kind = 'clip'), 0)                                     AS clips,
+       COALESCE(SUM(p.media_kind = 'clip' AND p.author_user_id IS NOT NULL), 0)    AS host_clips,
+       COALESCE(SUM(CASE WHEN p.media_kind = 'clip' THEN p.duration_ms END), 0)    AS clip_duration_ms
   FROM photos p JOIN events e ON e.id = p.event_id
  WHERE e.client_id = :clientId AND p.taken_down_at IS NULL AND p.is_test = 0`
+
+const TOTAL_SENDERS = `SELECT COUNT(DISTINCT p.author_guest_id) AS senders
+  FROM photos p
+  JOIN guests g ON g.id = p.author_guest_id
+  JOIN events e ON e.id = p.event_id
+ WHERE e.client_id = :clientId AND p.taken_down_at IS NULL AND p.is_test = 0
+   AND g.via_rsvp = 0 AND g.is_test = 0`
 
 const TOTAL_GUESTS = `SELECT COUNT(*) AS guests,
        COALESCE(SUM(g.channel = 'telegram'), 0) AS telegram_guests
@@ -63,22 +72,55 @@ const TOTAL_LOCALES = `SELECT c.metric AS metric, SUM(c.value) AS total
  WHERE e.client_id = :clientId AND c.metric IN (SELECT value FROM json_each(:metrics))
  GROUP BY c.metric`
 
-const EVENT_CLIPS = `SELECT COUNT(*) AS total FROM photos
- WHERE event_id = ? AND media_kind = 'clip' AND taken_down_at IS NULL AND is_test = 0`
+// The per-event figures of a whole page, **one statement each**, grouped by event over the ids of the
+// page (`json_each`), so a page of two hundred events costs eight statements and not fourteen hundred.
+// Every one is bounded by `event_id`, which the photo, guest and reaction indexes lead with.
+const PAGE_IDS = `event_id IN (SELECT value FROM json_each(:ids))`
 
-const EVENT_PEAK = `SELECT COALESCE(MAX(per_minute), 0) AS peak FROM (
-  SELECT COUNT(*) AS per_minute FROM photos
-   WHERE event_id = ? AND taken_down_at IS NULL AND is_test = 0
-   GROUP BY substr(created_at, 1, 16))`
+const PAGE_CLIPS = `SELECT event_id, COUNT(*) AS total FROM photos
+ WHERE ${PAGE_IDS} AND media_kind = 'clip' AND taken_down_at IS NULL AND is_test = 0
+ GROUP BY event_id`
 
-const EVENT_INVITE_LANGUAGE = `SELECT language FROM guest_invites WHERE event_id = ?`
+const PAGE_PEAK = `SELECT event_id, MAX(per_minute) AS peak FROM (
+  SELECT event_id, COUNT(*) AS per_minute FROM photos
+   WHERE ${PAGE_IDS} AND taken_down_at IS NULL AND is_test = 0
+   GROUP BY event_id, substr(created_at, 1, 16))
+ GROUP BY event_id`
+
+// The host statistics page's own `byQuarter` (`STATS_SQL`), grouped by event.
+const PAGE_QUARTERS = `SELECT event_id,
+       substr(created_at, 1, 14) ||
+         printf('%02d', (CAST(substr(created_at, 15, 2) AS INTEGER) / 15) * 15) ||
+         ':00.000Z' AS start,
+       COUNT(*) AS total
+  FROM photos
+ WHERE ${PAGE_IDS} AND taken_down_at IS NULL AND is_test = 0
+ GROUP BY event_id, start
+ ORDER BY event_id, start`
+
+const PAGE_GUESTS = `SELECT event_id, COUNT(*) AS total FROM guests
+ WHERE ${PAGE_IDS} AND via_rsvp = 0 AND is_test = 0
+ GROUP BY event_id`
+
+const PAGE_SENDERS = `SELECT p.event_id AS event_id, COUNT(DISTINCT p.author_guest_id) AS total
+  FROM photos p JOIN guests g ON g.id = p.author_guest_id
+ WHERE p.${PAGE_IDS} AND p.taken_down_at IS NULL AND p.is_test = 0
+   AND g.via_rsvp = 0 AND g.is_test = 0
+ GROUP BY p.event_id`
+
+const PAGE_REACTIONS = `SELECT r.event_id AS event_id, COUNT(*) AS total
+  FROM reactions r JOIN photos p ON p.id = r.photo_id AND p.event_id = r.event_id
+ WHERE r.${PAGE_IDS} AND p.taken_down_at IS NULL AND p.is_test = 0
+ GROUP BY r.event_id`
+
+const PAGE_INVITES = `SELECT event_id, language FROM guest_invites WHERE ${PAGE_IDS}`
 
 interface MediaRow {
   readonly photos: number
   readonly host_photos: number
   readonly clips: number
+  readonly host_clips: number
   readonly clip_duration_ms: number
-  readonly senders: number
 }
 
 interface GuestRow {
@@ -91,8 +133,53 @@ interface CursorRow {
   readonly id: string
 }
 
+type Stmt<Params extends object, Row> = Database.Statement<Params, Row>
+type ById = { readonly ids: string }
+type Counted = { readonly event_id: string; readonly total: number }
+
 export class SqliteSiteClientStats implements SiteClientStatsReader {
-  constructor(private readonly db: Db) {}
+  // Prepared once: a statement is compiled when the adapter is built, not on every request.
+  private readonly clientExists: Stmt<{ clientId: string }, { id: string }>
+  private readonly pageFirst: Stmt<{ clientId: string; limit: number }, { id: string }>
+  private readonly pageAfter: Stmt<
+    { clientId: string; cursorAt: string; cursorId: string; limit: number },
+    { id: string }
+  >
+  private readonly cursor: Stmt<{ id: string; clientId: string }, CursorRow>
+  private readonly totalMedia: Stmt<{ clientId: string }, MediaRow>
+  private readonly totalSenders: Stmt<{ clientId: string }, { senders: number }>
+  private readonly totalGuests: Stmt<{ clientId: string }, GuestRow>
+  private readonly totalReactions: Stmt<{ clientId: string }, { reactions: number }>
+  private readonly totalLocales: Stmt<
+    { clientId: string; metrics: string },
+    { metric: string; total: number }
+  >
+  private readonly pageClips: Stmt<ById, Counted>
+  private readonly pagePeak: Stmt<ById, { event_id: string; peak: number }>
+  private readonly pageQuarters: Stmt<ById, { event_id: string; start: string; total: number }>
+  private readonly pageGuests: Stmt<ById, Counted>
+  private readonly pageSenders: Stmt<ById, Counted>
+  private readonly pageReactions: Stmt<ById, Counted>
+  private readonly pageInvites: Stmt<ById, { event_id: string; language: string }>
+
+  constructor(db: Db) {
+    this.clientExists = db.prepare(CLIENT_EXISTS)
+    this.pageFirst = db.prepare(EVENT_PAGE_FIRST)
+    this.pageAfter = db.prepare(EVENT_PAGE_AFTER)
+    this.cursor = db.prepare(EVENT_CURSOR)
+    this.totalMedia = db.prepare(TOTAL_MEDIA)
+    this.totalSenders = db.prepare(TOTAL_SENDERS)
+    this.totalGuests = db.prepare(TOTAL_GUESTS)
+    this.totalReactions = db.prepare(TOTAL_REACTIONS)
+    this.totalLocales = db.prepare(TOTAL_LOCALES)
+    this.pageClips = db.prepare(PAGE_CLIPS)
+    this.pagePeak = db.prepare(PAGE_PEAK)
+    this.pageQuarters = db.prepare(PAGE_QUARTERS)
+    this.pageGuests = db.prepare(PAGE_GUESTS)
+    this.pageSenders = db.prepare(PAGE_SENDERS)
+    this.pageReactions = db.prepare(PAGE_REACTIONS)
+    this.pageInvites = db.prepare(PAGE_INVITES)
+  }
 
   async read(clientId: ClientId, page: SitePageRequest<EventId>): Promise<SiteClientStats | null> {
     if (!Number.isSafeInteger(page.limit) || page.limit < 1) {
@@ -100,20 +187,15 @@ export class SqliteSiteClientStats implements SiteClientStatsReader {
         `SiteClientStatsReader requires a positive integer limit, got ${page.limit}`,
       )
     }
-    const { db } = this
-    if (db.prepare(CLIENT_EXISTS).get({ clientId }) === undefined) return null
+    if (this.clientExists.get({ clientId }) === undefined) return null
 
-    const media = db.prepare<{ clientId: string }, MediaRow>(TOTAL_MEDIA).get({ clientId })
-    const guests = db.prepare<{ clientId: string }, GuestRow>(TOTAL_GUESTS).get({ clientId })
-    const reactions = db
-      .prepare<{ clientId: string }, { reactions: number }>(TOTAL_REACTIONS)
-      .get({ clientId })
+    const media = this.totalMedia.get({ clientId })
+    const guests = this.totalGuests.get({ clientId })
     const counted = new Map<string, number>()
-    for (const row of db
-      .prepare<{ clientId: string; metrics: string }, { metric: string; total: number }>(
-        TOTAL_LOCALES,
-      )
-      .all({ clientId, metrics: JSON.stringify(GUEST_LOCALE_METRICS) })) {
+    for (const row of this.totalLocales.all({
+      clientId,
+      metrics: JSON.stringify(GUEST_LOCALE_METRICS),
+    })) {
       counted.set(row.metric, row.total)
     }
 
@@ -121,69 +203,76 @@ export class SqliteSiteClientStats implements SiteClientStatsReader {
       photos: media?.photos ?? 0,
       hostPhotos: media?.host_photos ?? 0,
       clips: media?.clips ?? 0,
+      hostClips: media?.host_clips ?? 0,
       clipDurationMs: media?.clip_duration_ms ?? 0,
       guests: guests?.guests ?? 0,
       telegramGuests: guests?.telegram_guests ?? 0,
-      senders: media?.senders ?? 0,
-      reactions: reactions?.reactions ?? 0,
+      senders: this.totalSenders.get({ clientId })?.senders ?? 0,
+      reactions: this.totalReactions.get({ clientId })?.reactions ?? 0,
       guestLocales: guestLocaleCounts(counted),
     }
 
-    return { totals, events: this.pageIds(clientId, page).map((id) => this.eventStats(id)) }
+    return { totals, events: this.eventsOfPage(this.pageIds(clientId, page)) }
   }
 
   private pageIds(clientId: string, page: SitePageRequest<EventId>): readonly string[] {
-    const { db } = this
     if (page.after === undefined) {
-      return db
-        .prepare<{ clientId: string; limit: number }, { id: string }>(EVENT_PAGE_FIRST)
-        .all({ clientId, limit: page.limit })
-        .map((row) => row.id)
+      return this.pageFirst.all({ clientId, limit: page.limit }).map((row) => row.id)
     }
-    const cursor = db
-      .prepare<{ id: string; clientId: string }, CursorRow>(EVENT_CURSOR)
-      .get({ id: page.after, clientId })
+    const cursor = this.cursor.get({ id: page.after, clientId })
     if (cursor === undefined) return []
-    return db
-      .prepare<
-        { clientId: string; cursorAt: string; cursorId: string; limit: number },
-        { id: string }
-      >(EVENT_PAGE_AFTER)
+    return this.pageAfter
       .all({ clientId, cursorAt: cursor.created_at, cursorId: cursor.id, limit: page.limit })
       .map((row) => row.id)
   }
 
-  private eventStats(eventId: string): SiteEventStats {
-    const { db } = this
-    const clips = db.prepare<[string], { total: number }>(EVENT_CLIPS).get(eventId)
-    const peak = db.prepare<[string], { peak: number }>(EVENT_PEAK).get(eventId)
-    const guests = db.prepare<[string], { joined: number }>(STATS_SQL.guests).get(eventId)
-    const senders = db.prepare<[string], { total: number }>(STATS_SQL.senders).get(eventId)
-    let reactions = 0
-    for (const row of db
-      .prepare<[string, string], { total: number }>(STATS_SQL.reactions)
-      .all(eventId, eventId)) {
-      reactions += row.total
-    }
-    const quarters = db
-      .prepare<[string], { start: string; total: number }>(STATS_SQL.byQuarter)
-      .all(eventId)
-      .map((row) => ({ start: fromIsoText(row.start), count: row.total }))
-    const language = db
-      .prepare<[string], { language: string }>(EVENT_INVITE_LANGUAGE)
-      .get(eventId)?.language
-    const rhythm = rhythmWindow(quarters)
+  /** The figures of every event of the page, from one grouped statement per figure. */
+  private eventsOfPage(ids: readonly string[]): readonly SiteEventStats[] {
+    if (ids.length === 0) return []
+    const params = { ids: JSON.stringify(ids) }
+    const counts = (rows: readonly Counted[]): ReadonlyMap<string, number> =>
+      new Map(rows.map((row) => [row.event_id, row.total]))
 
-    return {
-      eventId: asEventId(eventId),
-      clips: clips?.total ?? 0,
-      guests: guests?.joined ?? 0,
-      senders: senders?.total ?? 0,
-      reactions,
-      peakPerMinute: peak?.peak ?? 0,
-      invitationLanguage: language !== undefined && isClientLocale(language) ? language : null,
-      rhythmStart: rhythm.start,
-      rhythm: rhythm.counts,
+    const clips = counts(this.pageClips.all(params))
+    const guests = counts(this.pageGuests.all(params))
+    const senders = counts(this.pageSenders.all(params))
+    const reactions = counts(this.pageReactions.all(params))
+    const peaks = new Map(this.pagePeak.all(params).map((row) => [row.event_id, row.peak]))
+    const languages = new Map(
+      this.pageInvites.all(params).map((row) => [row.event_id, row.language]),
+    )
+    const quarters = new Map<string, { start: Date; count: number }[]>()
+    for (const row of this.pageQuarters.all(params)) {
+      const list = quarters.get(row.event_id) ?? []
+      list.push({ start: fromIsoText(row.start), count: row.total })
+      quarters.set(row.event_id, list)
     }
+
+    return ids.map((id) => {
+      const rhythm = rhythmWindow(quarters.get(id) ?? [])
+      const language = languages.get(id)
+      return {
+        eventId: asEventId(id),
+        clips: clips.get(id) ?? 0,
+        guests: guests.get(id) ?? 0,
+        senders: senders.get(id) ?? 0,
+        reactions: reactions.get(id) ?? 0,
+        peakPerMinute: peaks.get(id) ?? 0,
+        invitationLanguage: language !== undefined && isClientLocale(language) ? language : null,
+        rhythmStart: rhythm.start,
+        rhythm: rhythm.counts,
+      }
+    })
   }
 }
+
+/** The grouped per-page statements, exported for the test that reads their query plans. */
+export const SITE_CLIENT_STATS_PAGE_SQL = {
+  clips: PAGE_CLIPS,
+  peak: PAGE_PEAK,
+  quarters: PAGE_QUARTERS,
+  guests: PAGE_GUESTS,
+  senders: PAGE_SENDERS,
+  reactions: PAGE_REACTIONS,
+  invites: PAGE_INVITES,
+} as const

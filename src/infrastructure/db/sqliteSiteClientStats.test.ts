@@ -11,11 +11,12 @@ import {
 import type { SiteWorld } from '../../application/testing/fakeSiteOverview'
 import { CLIENT_LOCALES } from '../../domain/clients/clientLocale'
 import { asClientId, asEventId } from '../../domain/shared/ids'
-import { RHYTHM_MAX_POINTS } from '../../domain/site/clientStats'
+import { RHYTHM_MAX_POINTS, rhythmWindow } from '../../domain/site/clientStats'
+import { SqliteEventStatsRepository } from './sqliteEventStatsRepository'
 import { pathsOfKind, shapeViolations } from '../../domain/site/overviewShape'
 import { SITE_CLIENT_STATS_SHAPE } from '../../domain/site/clientStats'
 import { closeDatabase, type Db } from './connection'
-import { SqliteSiteClientStats } from './sqliteSiteClientStats'
+import { SITE_CLIENT_STATS_PAGE_SQL, SqliteSiteClientStats } from './sqliteSiteClientStats'
 import { migratedDb, revealDatabase, sqliteWorld } from './testing/sqliteSiteWorld'
 
 /**
@@ -160,13 +161,20 @@ describe('SqliteSiteClientStats', () => {
     await photo(e) // the host's
     await photo(e, { clipMs: 8_000, author: { kind: 'guest', id: g } })
     await photo(e, { clipMs: 5_000, author: { kind: 'guest', id: g } })
+    await photo(e, { clipMs: 3_000 }) // the host's clip
     await photo(e, { author: { kind: 'guest', id: g }, test: true })
     await photo(e, { author: { kind: 'guest', id: g }, takenDown: true })
 
     const { totals, events } = await read()
 
-    expect(totals).toMatchObject({ photos: 2, hostPhotos: 1, clips: 2, clipDurationMs: 13_000 })
-    expect(events[0]).toMatchObject({ clips: 2 })
+    expect(totals).toMatchObject({
+      photos: 2,
+      hostPhotos: 1,
+      clips: 3,
+      hostClips: 1,
+      clipDurationMs: 16_000,
+    })
+    expect(events[0]).toMatchObject({ clips: 3 })
   })
 
   it('counts the guests who came, Telegram ones apart, and not an RSVP’s or the rehearsal’s', async () => {
@@ -201,6 +209,20 @@ describe('SqliteSiteClientStats', () => {
     expect(events[0]).toMatchObject({ senders: 1, reactions: 3 })
   })
 
+  it('counts as senders only the guests who came, so the share of senders cannot pass the guests', async () => {
+    const e = await event('ev-1')
+    const g = await guest(e)
+    const rsvp = next('guest')
+    await world.addGuest(aGuest({ id: rsvp, eventId: e, viaRsvp: true }))
+    await photo(e, { author: { kind: 'guest', id: g } })
+    await photo(e, { author: { kind: 'guest', id: rsvp } })
+
+    const { totals, events } = await read()
+
+    expect(totals).toMatchObject({ guests: 1, senders: 1 })
+    expect(events[0]).toMatchObject({ guests: 1, senders: 1 })
+  })
+
   it('reads another client’s evenings in no figure', async () => {
     const mine = await event('ev-1')
     const theirs = await event('ev-2', OTHER)
@@ -223,13 +245,37 @@ describe('SqliteSiteClientStats', () => {
     await photo(e, { at: at(1) })
     await photo(e, { at: at(2) })
     await photo(e, { at: at(40) })
+    // Inside the peak minute, and in no figure: the rehearsal's photograph and a taken-down one.
+    await photo(e, { at: at(1), test: true })
+    await photo(e, { at: at(1), takenDown: true })
+    await photo(e, { at: at(1), test: true })
+    // Another evening of the same page, so the grouped statements cannot mix the two.
+    const other = await event('ev-2', CLIENT, atPlus(5_000))
+    for (let i = 0; i < 7; i += 1) await photo(other, { at: at(300) })
+    await photo(e, { at: at(300) }) // the same minute as the other evening's seven
 
-    const [stats] = (await read()).events
+    const events = (await read()).events
+    const stats = events.find((x) => x.eventId === e)
 
     expect(stats?.peakPerMinute).toBe(3)
-    expect(stats?.rhythm.reduce((a, b) => a + b, 0)).toBe(5)
+    expect(events.find((x) => x.eventId === other)?.peakPerMinute).toBe(7)
+    expect(stats?.rhythm.reduce((a, b) => a + b, 0)).toBe(6)
     expect(stats?.rhythm.length).toBeGreaterThanOrEqual(3)
     expect(stats?.rhythmStart).toBeInstanceOf(Date)
+  })
+
+  it('draws the rhythm of the host statistics page’s own quarter-hour query', async () => {
+    const e = await event('ev-1')
+    for (const minutes of [0, 7, 16, 16, 44, 200]) {
+      await photo(e, { at: new Date(AT.getTime() + minutes * 60_000) })
+    }
+
+    const derived = await new SqliteEventStatsRepository(db).readDerived(asEventId(e))
+    const [stats] = (await read()).events
+
+    const expected = rhythmWindow(derived.byQuarter)
+    expect(stats?.rhythm).toEqual(expected.counts)
+    expect(stats?.rhythmStart).toEqual(expected.start)
   })
 
   it('is empty for an evening with no send, and bounded for a very long one', async () => {
@@ -289,6 +335,20 @@ describe('SqliteSiteClientStats', () => {
   it('refuses a limit that SQLite would read as no limit', async () => {
     await expect(reader.read(asClientId(CLIENT), { limit: 0 })).rejects.toThrow(RangeError)
   })
+
+  it.each(Object.entries(SITE_CLIENT_STATS_PAGE_SQL))(
+    'reads the %s of a page through an index on the event, never a scan of the table',
+    (_name, sql) => {
+      const plan = db
+        .prepare<{ ids: string }, { detail: string }>(`EXPLAIN QUERY PLAN ${sql}`)
+        .all({ ids: JSON.stringify(['ev-1']) })
+        .map((row) => row.detail)
+
+      expect(
+        plan.filter((line) => /SCAN (photos|guests|reactions|guest_invites)\b/.test(line)),
+      ).toEqual([])
+    },
+  )
 
   it('answers in the declared shape, with no free text field and none of the planted content', async () => {
     const e = await event('ev-1')
