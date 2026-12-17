@@ -790,6 +790,21 @@ describe('SqliteEventRepository', () => {
       expect(settings?.guestbookOnWall).toBe(false)
     })
 
+    it('reads an event written before the signup line as inviting its guests, and keeps a host who turned it off', async () => {
+      await repo.save(anEvent({ id: 'evt-1' }))
+      db.prepare(`UPDATE events SET settings = ? WHERE id = ?`).run(
+        json({ guestSignupInvite: undefined }),
+        'evt-1',
+      )
+      expect((await repo.findById(asEventId('evt-1')))?.settings.guestSignupInvite).toBe(true)
+
+      db.prepare(`UPDATE events SET settings = ? WHERE id = ?`).run(
+        json({ guestSignupInvite: false }),
+        'evt-1',
+      )
+      expect((await repo.findById(asEventId('evt-1')))?.settings.guestSignupInvite).toBe(false)
+    })
+
     it('reads an event written before guests could save a photograph as closed to saving (spec 24)', async () => {
       // The absent key is "a host never asked", and an upgrade does not let guests carry each
       // other's photographs away. `settingsOf` would otherwise throw `Corrupt events.settings` on

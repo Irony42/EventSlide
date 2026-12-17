@@ -127,6 +127,14 @@ export interface EventSettingsProps {
    * been asked to turn the wall on as well. It only matters once `allowGuestbook` has been on.
    */
   readonly guestbookOnWall: boolean
+  /**
+   * Whether the guest pages that sit after the party (the shared album, the invitation, the feed of the
+   * evening's photographs) carry the discreet line that invites a guest to open a wall of their own. It
+   * only shows where the box takes signups (`SIGNUP` is not `off`): the web reads that from `/api/about`.
+   * **On for an event that exists too** (the reverse concession, as `guestbookOnWall`): decision of Pierre
+   * of 17/12, called out in the release notes. The projected wall never carries it.
+   */
+  readonly guestSignupInvite: boolean
   readonly allowGuestSelfDelete: boolean
   readonly guestSelfDeleteGraceSeconds: number
   /** `null` keeps the album forever. */
@@ -232,6 +240,7 @@ const DEFAULTS: EventSettingsProps = {
   // On for a **new** event (spec 24); an event that already exists reads back as off.
   allowGuestSave: true,
   guestbookOnWall: true,
+  guestSignupInvite: true,
   allowGuestSelfDelete: true,
   guestSelfDeleteGraceSeconds: 900,
   retentionDays: null,
@@ -361,6 +370,7 @@ export class EventSettings {
       allowGuestbook: pick(patch.allowGuestbook, base.allowGuestbook),
       allowGuestSave: pick(patch.allowGuestSave, base.allowGuestSave),
       guestbookOnWall: pick(patch.guestbookOnWall, base.guestbookOnWall),
+      guestSignupInvite: pick(patch.guestSignupInvite, base.guestSignupInvite),
       allowGuestSelfDelete: pick(patch.allowGuestSelfDelete, base.allowGuestSelfDelete),
       guestSelfDeleteGraceSeconds: pick(
         patch.guestSelfDeleteGraceSeconds,
@@ -447,6 +457,10 @@ export class EventSettings {
 
   get guestbookOnWall(): boolean {
     return this.props.guestbookOnWall
+  }
+
+  get guestSignupInvite(): boolean {
+    return this.props.guestSignupInvite
   }
 
   get allowGuestSelfDelete(): boolean {

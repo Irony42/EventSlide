@@ -477,6 +477,16 @@ const settingsOf = (raw: string): EventSettings => {
      * host who did has agreed to what it shows.
      */
     guestbookOnWall: settingsBooleanAddedLater(decoded['guestbookOnWall'], 'guestbookOnWall', true),
+    /**
+     * Added by the "Create your wall" line (17/12), and **on** when absent: the maintainer's decision, called
+     * out in the release notes. It is the reverse concession (as `guestbookOnWall`), and it only shows on a
+     * box that takes signups, so a self-hosted install with `SIGNUP=off` sees no change at all.
+     */
+    guestSignupInvite: settingsBooleanAddedLater(
+      decoded['guestSignupInvite'],
+      'guestSignupInvite',
+      true,
+    ),
     allowGuestSelfDelete: settingsBoolean(decoded['allowGuestSelfDelete'], 'allowGuestSelfDelete'),
     guestSelfDeleteGraceSeconds: settingsInteger(
       decoded['guestSelfDeleteGraceSeconds'],

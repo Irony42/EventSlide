@@ -48,6 +48,19 @@ describe('EventSettings defaults', () => {
     expect([settings.allowGuestbook, settings.guestbookOnWall]).toEqual([true, true])
   })
 
+  it('invites the guests of a new event to open a wall of their own', () => {
+    expect(EventSettings.default().guestSignupInvite).toBe(true)
+  })
+
+  it('patches the signup invitation alone and leaves the other settings alone', () => {
+    const before = EventSettings.default()
+    const off = unwrap(before.with({ guestSignupInvite: false }))
+
+    expect(off.guestSignupInvite).toBe(false)
+    expect({ ...off.toProps(), guestSignupInvite: true }).toEqual(before.toProps())
+    expect(unwrap(off.with({ moderation: 'auto' })).guestSignupInvite).toBe(false)
+  })
+
   it('lets guests save a photograph on a new event (spec 24)', () => {
     expect(EventSettings.default().allowGuestSave).toBe(true)
   })
@@ -136,6 +149,7 @@ describe('EventSettings.create', () => {
         allowGuestbook: true,
         allowGuestSave: false,
         guestbookOnWall: false,
+        guestSignupInvite: false,
         allowGuestSelfDelete: false,
         guestSelfDeleteGraceSeconds: 60,
         retentionDays: 30,
@@ -162,6 +176,7 @@ describe('EventSettings.create', () => {
       allowGuestbook: true,
       allowGuestSave: false,
       guestbookOnWall: false,
+      guestSignupInvite: false,
       allowGuestSelfDelete: false,
       guestSelfDeleteGraceSeconds: 60,
       retentionDays: 30,
