@@ -106,6 +106,33 @@ describe('the guest feed stream (channel)', () => {
     expect(changes(sink)).toBe(2)
   })
 
+  it('a fact that follows a flush waits a window of its own, not what is left of the previous one', async () => {
+    const sink = open()
+    world.bus.publish(moderated())
+    await settle(100)
+    world.bus.publish(moderated())
+    await settle(COALESCE_MS - 100)
+    expect(changes(sink)).toBe(1)
+
+    world.bus.publish(moderated())
+    await settle(COALESCE_MS - 1)
+    expect(changes(sink)).toBe(1)
+    await settle(1)
+    expect(changes(sink)).toBe(2)
+  })
+
+  it('a settings fact alone goes out once the evening is open, under its own id', async () => {
+    const sink = open()
+    world.bus.publish(moderated())
+    world.bus.publish(settingsChanged())
+    await settle()
+    world.bus.publish(settingsChanged())
+    await settle()
+
+    const ids = [...sink.text.matchAll(/^id: (\d+)$/gm)].map(([, id]) => Number(id))
+    expect(ids).toEqual([2, 3])
+  })
+
   it('holds the frame back for the whole window, not less', async () => {
     const sink = open()
     world.bus.publish(moderated())
