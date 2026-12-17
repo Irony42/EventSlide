@@ -282,6 +282,7 @@ describe('SqliteSiteClientStats', () => {
     const quiet = await event('ev-quiet', CLIENT, atPlus(1_000))
     const long = await event('ev-long', CLIENT, atPlus(2_000))
     await photo(long, { at: AT })
+    await photo(long, { at: atPlus((RHYTHM_MAX_POINTS - 1) * 15 * 60_000) })
     await photo(long, { at: atPlus(40 * 24 * 3_600_000) })
 
     const events = (await read()).events
@@ -289,6 +290,8 @@ describe('SqliteSiteClientStats', () => {
     const l = events.find((x) => x.eventId === long)
 
     expect(q).toMatchObject({ peakPerMinute: 0, rhythm: [], rhythmStart: null })
+    // The window is cut around the peak (the first quarter, on a tie) and the stray one, forty
+    // days on, is outside it; the ends of what is left are busy.
     expect(l?.rhythm).toHaveLength(RHYTHM_MAX_POINTS)
   })
 
