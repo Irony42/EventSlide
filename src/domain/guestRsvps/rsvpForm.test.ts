@@ -4,6 +4,7 @@ import {
   DEFAULT_RSVP_FORM,
   defaultRsvpForm,
   restoreRsvpForm,
+  rsvpFormEquals,
   type RsvpForm,
 } from './rsvpForm'
 
@@ -223,5 +224,33 @@ describe('the capacity in a patch', () => {
     const result = patched({ capacity })
 
     expect(!result.ok && result.error.code).toBe('rsvp.capacityInvalid')
+  })
+})
+
+describe('rsvpFormEquals', () => {
+  it('says the default form equals itself, whatever order its keys were built in', () => {
+    const reordered = restoreRsvpForm(JSON.parse(JSON.stringify(DEFAULT_RSVP_FORM)))
+    const shuffled: RsvpForm = Object.fromEntries(
+      Object.entries(DEFAULT_RSVP_FORM).reverse(),
+    ) as unknown as RsvpForm
+
+    expect(rsvpFormEquals(reordered, DEFAULT_RSVP_FORM)).toBe(true)
+    expect(rsvpFormEquals(shuffled, DEFAULT_RSVP_FORM)).toBe(true)
+  })
+
+  it('tells a form the host edited from the default, at any depth', () => {
+    expect(rsvpFormEquals({ ...DEFAULT_RSVP_FORM, diet: false }, DEFAULT_RSVP_FORM)).toBe(false)
+    expect(
+      rsvpFormEquals(
+        { ...DEFAULT_RSVP_FORM, partySize: { enabled: true, max: 9 } },
+        DEFAULT_RSVP_FORM,
+      ),
+    ).toBe(false)
+    expect(
+      rsvpFormEquals(
+        { ...DEFAULT_RSVP_FORM, questions: [{ id: 'q1', label: 'Allergies', kind: 'text' }] },
+        DEFAULT_RSVP_FORM,
+      ),
+    ).toBe(false)
   })
 })

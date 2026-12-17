@@ -65,6 +65,18 @@ export interface CreateEventInput {
    */
   readonly template?: EventTemplateKey
   /**
+   * The settings this event starts from **in place of** a template or the defaults: the
+   * configuration of another of the host's events (`duplicateEvent` builds it with
+   * `carriedOverSettings`). A copy like a template, with the same rule: read once, stored as the
+   * event's own settings, no reference kept. Everything else runs as for any creation, so the
+   * client's retention cap and clips ban clamp it exactly as they clamp a template.
+   *
+   * Mutually exclusive with `template` (`400 event.startFromAndTemplate`; unreachable from HTTP,
+   * which has no such field, but a caller that is not the route gets the refusal). It does not
+   * tick the preparation checklist: a copied moderation mode is not a choice made on this event.
+   */
+  readonly startFrom?: EventSettings
+  /**
    * The ambiance the event starts in, when the host chose one on the create form (an in-season
    * one offered under the templates). Applied **after** the template and replacing nothing of it
    * but its ambiance: the template's accent, fonts and frame stay. Absent keeps the template's own
@@ -298,6 +310,10 @@ export const makeCreateEvent =
     )
     if (!resolved.ok) return resolved
 
+    if (input.startFrom !== undefined && input.template !== undefined) {
+      return err(DomainError.invalid('event.startFromAndTemplate'))
+    }
+
     const name = EventName.create(input.name)
     if (!name.ok) return name
 
@@ -325,7 +341,10 @@ export const makeCreateEvent =
     // total — the catalogue is validated at import, so a preset can never reach a host
     // as a 400 on a form with no field to correct.
     const preset =
-      input.template === undefined ? EventSettings.default() : eventTemplateSettings(input.template)
+      input.startFrom ??
+      (input.template === undefined
+        ? EventSettings.default()
+        : eventTemplateSettings(input.template))
 
     // The creator's language on top, because no template has an opinion about it. This
     // is the one place the value is read from anybody's preference; from here on it is

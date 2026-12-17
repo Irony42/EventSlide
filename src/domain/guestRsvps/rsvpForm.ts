@@ -256,3 +256,19 @@ export const restoreRsvpForm = (raw: unknown): RsvpForm => {
     absentNote: bool(raw['absentNote'], DEFAULT_RSVP_FORM.absentNote),
   }
 }
+
+/** The same value with every object's keys in one order, so two forms compare by content. */
+const canonicalJson = (value: unknown): string =>
+  JSON.stringify(value, (_key, inner: unknown) =>
+    isPlainObject(inner)
+      ? Object.fromEntries(Object.entries(inner).sort(([a], [b]) => a.localeCompare(b)))
+      : inner,
+  )
+
+/**
+ * Whether two forms ask the same thing: by content, not by the order a restore happened to build
+ * its keys in. What `duplicateEvent` asks to tell a form the host edited from the one every event
+ * starts with.
+ */
+export const rsvpFormEquals = (a: RsvpForm, b: RsvpForm): boolean =>
+  canonicalJson(a) === canonicalJson(b)

@@ -1,6 +1,7 @@
 import type { Event } from '../../../domain/events/event'
 import {
   canDeleteEvent,
+  canDuplicateEvent,
   canInviteModerators,
   canManageEvent,
   canModerate,
@@ -40,7 +41,7 @@ import type { MembershipRepository } from '../../ports/userRepository'
  * confirm the event exists, which is the oracle the first choice above closes.
  */
 
-export type RoleRequirement = 'moderate' | 'manage' | 'delete' | 'inviteModerators'
+export type RoleRequirement = 'moderate' | 'manage' | 'delete' | 'inviteModerators' | 'duplicate'
 
 const notFound = (): DomainError => DomainError.notFound('event.notFound')
 
@@ -56,6 +57,7 @@ const REQUIREMENTS: Readonly<
   manage: { allows: canManageEvent, refusal: forbidden },
   delete: { allows: canDeleteEvent, refusal: forbidden },
   inviteModerators: { allows: canInviteModerators, refusal: forbidden },
+  duplicate: { allows: canDuplicateEvent, refusal: forbidden },
 }
 
 export const requireEventRole = async (
