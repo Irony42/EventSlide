@@ -71,6 +71,41 @@ describe('createSignupRequest', () => {
     expect(made.ok && made.value.clientName.value).toBe('Mariage de Léa et Hugo')
   })
 
+  describe('the origin', () => {
+    it('keeps one of the three origins', () => {
+      for (const origin of ['gallery', 'invitation', 'feed'] as const) {
+        const made = createSignupRequest(form({ origin }), NOW)
+        expect(made.ok && made.value.origin).toBe(origin)
+      }
+    })
+
+    it('stores a request made with an unknown origin with none', () => {
+      for (const origin of ['wall', 'gallery&x=1', 'evt-1', 'x'.repeat(300), 4, null, undefined]) {
+        const made = createSignupRequest(form({ origin }), NOW)
+        expect(made.ok && made.value.origin, String(origin)).toBeNull()
+      }
+    })
+
+    it('keeps its origin through confirm, claim and approve', () => {
+      const made = createSignupRequest(form({ origin: 'invitation' }), NOW)
+      if (!made.ok) throw new Error('invalid fixture')
+      const pending = confirmSignupRequest(made.value, LATER, 'pending')
+      if (!pending.ok) throw new Error('invalid fixture')
+      const claimed = claimSignupRequest(pending.value, LATER)
+      if (!claimed.ok) throw new Error('invalid fixture')
+      const done = finalizeSignupRequest(claimed.value, LATER, {
+        decidedBy: null,
+        clientId: asClientId('c-1'),
+        invitationTokenId: null,
+      })
+      expect([pending.value, claimed.value].map((r) => r.origin)).toEqual([
+        'invitation',
+        'invitation',
+      ])
+      expect(done.ok && done.value.origin).toBe('invitation')
+    })
+  })
+
   describe('the space name', () => {
     it('is folded to one line', () => {
       const made = createSignupRequest(form({ clientName: ' Les   Pieds\nAgiles ' }), NOW)

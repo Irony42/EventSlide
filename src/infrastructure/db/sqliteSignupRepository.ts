@@ -32,6 +32,15 @@ import {
   SIGNUP_PENDING_EXPIRES_AFTER_DAYS,
   signupSweepAction,
 } from '../../domain/signups/signupRetention'
+import {
+  SIGNUP_ORIGIN_BUCKETS,
+  bucketOf,
+  isSignupOrigin,
+  signupCountDay,
+  signupRecentCutoffDay,
+  type SignupOriginBucket,
+  type SignupOriginCount,
+} from '../../domain/signups/signupOrigin'
 import { EmailAddress } from '../../domain/users/emailAddress'
 import type { Db } from './connection'
 import { fromIsoText, fromNullableIsoText, toIsoText } from './rowMapping'
@@ -57,7 +66,7 @@ const pendingCutoff = (now: Date): string =>
   toIsoText(new Date(now.getTime() - SIGNUP_PENDING_EXPIRES_AFTER_DAYS * DAY_MS))
 
 const COLUMNS = `id, email, client_name, note, event_date, locale, status, created_at, confirmed_at,
-                 claimed_at, decided_at, decided_by, client_id, invitation_token_id`
+                 claimed_at, decided_at, decided_by, client_id, invitation_token_id, origin`
 
 const QUALIFIED_COLUMNS = COLUMNS.split(',')
   .map((column) => `s.${column.trim()}`)
@@ -78,6 +87,7 @@ interface SignupRow {
   readonly decided_by: string | null
   readonly client_id: string | null
   readonly invitation_token_id: string | null
+  readonly origin: string | null
 }
 
 const corrupt = (column: string, value: string): Error =>
@@ -90,6 +100,7 @@ const toRequest = (row: SignupRow): SignupRequest => {
   if (!clientName.ok) throw corrupt('client_name', clientName.error.code)
   if (!isClientLocale(row.locale)) throw corrupt('locale', row.locale)
   if (!isSignupStatus(row.status)) throw corrupt('status', row.status)
+  if (row.origin !== null && !isSignupOrigin(row.origin)) throw corrupt('origin', row.origin)
   return {
     id: row.id,
     email: email.value,
@@ -97,6 +108,7 @@ const toRequest = (row: SignupRow): SignupRequest => {
     note: row.note,
     eventDate: row.event_date,
     locale: row.locale,
+    origin: row.origin,
     status: row.status,
     createdAt: fromIsoText(row.created_at),
     confirmedAt: fromNullableIsoText(row.confirmed_at),
@@ -187,7 +199,7 @@ export class SqliteSignupRepository implements SignupRepository {
             .prepare(
               `INSERT INTO signup_requests (${COLUMNS})
                     VALUES (@id, @email, @client_name, @note, @event_date, @locale, @status,
-                            @created_at, NULL, NULL, NULL, NULL, NULL, NULL)`,
+                            @created_at, NULL, NULL, NULL, NULL, NULL, NULL, @origin)`,
             )
             .run({
               id: request.id,
@@ -198,7 +210,10 @@ export class SqliteSignupRepository implements SignupRepository {
               locale: request.locale,
               status: 'unconfirmed',
               created_at: toIsoText(request.createdAt),
+              origin: request.origin,
             })
+          // Counted once, for the request that was made: a resend is the same person asking again.
+          this.countFor(now, bucketOf(request.origin), 'requested')
         } else {
           // `resend`: the request takes what was typed last, and counts from now (a resend is a new
           // submission of the form: its 30 days, and the 60-day bound, run from it).
@@ -238,6 +253,16 @@ export class SqliteSignupRepository implements SignupRepository {
         }
       })
       .immediate()
+  }
+
+  /** One more request or opened account for an origin on a UTC day: an anonymous counter, nothing else. */
+  private countFor(at: Date, origin: SignupOriginBucket, field: 'requested' | 'opened'): void {
+    this.db
+      .prepare<[string, string]>(
+        `INSERT INTO signup_origin_counts (day, origin, ${field}) VALUES (?, ?, 1)
+         ON CONFLICT (day, origin) DO UPDATE SET ${field} = ${field} + 1`,
+      )
+      .run(signupCountDay(at), origin)
   }
 
   async findById(id: string): Promise<SignupRequest | null> {
@@ -340,23 +365,40 @@ export class SqliteSignupRepository implements SignupRepository {
   }
 
   async finalize(id: string, finalization: SignupFinalization): Promise<boolean> {
-    return (
-      this.db
-        .prepare(
-          `UPDATE signup_requests
-              SET status = 'approved', claimed_at = NULL, decided_at = @decided_at, decided_by = @decided_by,
-                  client_id = @client_id, invitation_token_id = @invitation_token_id
-            WHERE id = @id AND status = 'approving' AND claimed_at = @claimed_at`,
-        )
-        .run({
-          id,
-          claimed_at: toIsoText(finalization.claimedAt),
-          decided_at: toIsoText(finalization.now),
-          decided_by: finalization.decidedBy,
-          client_id: finalization.clientId,
-          invitation_token_id: finalization.invitationTokenId,
-        }).changes === 1
-    )
+    return this.db
+      .transaction((): boolean => {
+        const origin = this.db
+          .prepare<[string], { origin: string | null }>(
+            `SELECT origin FROM signup_requests WHERE id = ?`,
+          )
+          .get(id)?.origin
+        const moved =
+          this.db
+            .prepare(
+              `UPDATE signup_requests
+                  SET status = 'approved', claimed_at = NULL, decided_at = @decided_at, decided_by = @decided_by,
+                      client_id = @client_id, invitation_token_id = @invitation_token_id
+                WHERE id = @id AND status = 'approving' AND claimed_at = @claimed_at`,
+            )
+            .run({
+              id,
+              claimed_at: toIsoText(finalization.claimedAt),
+              decided_at: toIsoText(finalization.now),
+              decided_by: finalization.decidedBy,
+              client_id: finalization.clientId,
+              invitation_token_id: finalization.invitationTokenId,
+            }).changes === 1
+        // The account is counted only by the caller that moved the row, with the move: a lost claim counts nothing.
+        if (moved) {
+          this.countFor(
+            finalization.now,
+            bucketOf(isSignupOrigin(origin) ? origin : null),
+            'opened',
+          )
+        }
+        return moved
+      })
+      .immediate()
   }
 
   async refuse(id: string, by: UserId, now: Date): Promise<boolean> {
@@ -457,6 +499,37 @@ export class SqliteSignupRepository implements SignupRepository {
         return { expiredIds, releasedIds, erased: erase.length }
       })
       .immediate()
+  }
+
+  async originCounts(now: Date): Promise<readonly SignupOriginCount[]> {
+    const rows = this.db
+      .prepare<
+        [string, string],
+        {
+          origin: string
+          recent_requested: number
+          recent_opened: number
+          requested: number
+          opened: number
+        }
+      >(
+        `SELECT origin,
+                COALESCE(SUM(CASE WHEN day > ? THEN requested END), 0) AS recent_requested,
+                COALESCE(SUM(CASE WHEN day > ? THEN opened END), 0) AS recent_opened,
+                COALESCE(SUM(requested), 0) AS requested,
+                COALESCE(SUM(opened), 0) AS opened
+           FROM signup_origin_counts
+          GROUP BY origin`,
+      )
+      .all(signupRecentCutoffDay(now), signupRecentCutoffDay(now))
+    return SIGNUP_ORIGIN_BUCKETS.map((origin) => {
+      const row = rows.find((held) => held.origin === origin)
+      return {
+        origin,
+        last30: { requested: row?.recent_requested ?? 0, opened: row?.recent_opened ?? 0 },
+        allTime: { requested: row?.requested ?? 0, opened: row?.opened ?? 0 },
+      }
+    })
   }
 
   async eraseForClient(clientId: ClientId): Promise<number> {

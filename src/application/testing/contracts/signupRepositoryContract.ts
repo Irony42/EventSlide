@@ -7,6 +7,7 @@ import {
   type SignupStatus,
 } from '../../../domain/signups/signupRequest'
 import { EmailAddress } from '../../../domain/users/emailAddress'
+import type { SignupOrigin } from '../../../domain/signups/signupOrigin'
 import type { AccountTokenRepository } from '../../ports/accountTokenRepository'
 import type { SignupRepository } from '../../ports/signupRepository'
 import { anAccountToken } from '../builders'
@@ -48,9 +49,10 @@ const request = (
   email = 'camille@example.test',
   now: Date = T0,
   clientName = 'Mariage de Léa et Hugo',
+  origin: SignupOrigin | null = null,
 ): SignupRequest => {
   const made = createSignupRequest(
-    { id, email: address(email), clientName, locale: 'fr', note: 'un mariage' },
+    { id, email: address(email), clientName, locale: 'fr', note: 'un mariage', origin },
     now,
   )
   if (!made.ok) throw new Error('invalid fixture')
@@ -1035,6 +1037,179 @@ export const signupRepositoryContract = (
         expect(await repo.findById(stale.made.id)).toBeNull()
         expect(await repo.findById(waiting)).not.toBeNull()
         expect(await repo.findById(fresh.made.id)).not.toBeNull()
+      })
+    })
+
+    describe('the origin counters (the "Create your wall" line)', () => {
+      const figures = async (now: Date = T0) => {
+        const counts = await repo.originCounts(now)
+        return Object.fromEntries(
+          counts.map((c) => [
+            c.origin,
+            [c.last30.requested, c.last30.opened, c.allTime.requested, c.allTime.opened],
+          ]),
+        )
+      }
+
+      /** Admits a request that came from `origin`, confirms it into the claim, and returns its id and stamp. */
+      const claimed = async (origin: SignupOrigin | null, email: string, now: Date = T0) => {
+        const n = nextId()
+        const made = request(`req-${n}`, email, now, 'Mariage de Léa et Hugo', origin)
+        const token = confirmationToken(`tok-${n}`, email, now)
+        await repo.admit({ request: made, token, now, maxPerDay: BIG })
+        await repo.confirm({
+          tokenDigest: token.tokenDigest,
+          now: at(now.getTime() - T0.getTime() + 1000),
+          outcome: 'approving',
+        })
+        const stored = await repo.findById(made.id)
+        if (stored?.claimedAt == null) throw new Error('invalid fixture')
+        return { id: made.id, claimedAt: stored.claimedAt }
+      }
+
+      const open = (id: string, claimedAt: Date, now: Date = at(HOUR)) =>
+        repo.finalize(id, {
+          decidedBy: null,
+          clientId: asClientId('client-1'),
+          invitationTokenId: null,
+          now,
+          claimedAt,
+        })
+
+      it('always answers the four buckets in a fixed order, zeros included', async () => {
+        const counts = await repo.originCounts(T0)
+
+        expect(counts.map((c) => c.origin)).toEqual(['gallery', 'invitation', 'feed', 'direct'])
+        for (const count of counts) {
+          expect(count).toMatchObject({
+            last30: { requested: 0, opened: 0 },
+            allTime: { requested: 0, opened: 0 },
+          })
+        }
+      })
+
+      it('stores the origin of a created request and reads it back', async () => {
+        const n = nextId()
+        const made = request(`req-${n}`, 'camille@example.test', T0, 'Mariage', 'gallery')
+        await repo.admit({
+          request: made,
+          token: confirmationToken(`tok-${n}`),
+          now: T0,
+          maxPerDay: BIG,
+        })
+
+        expect((await repo.findById(made.id))?.origin).toBe('gallery')
+      })
+
+      it('counts a created request once, for its origin, and a request without one as direct', async () => {
+        await claimed('feed', 'a@example.test')
+        await claimed(null, 'b@example.test')
+
+        expect(await figures()).toEqual({
+          gallery: [0, 0, 0, 0],
+          invitation: [0, 0, 0, 0],
+          feed: [1, 0, 1, 0],
+          direct: [1, 0, 1, 0],
+        })
+      })
+
+      it('does not count a resend again, and keeps the origin the request was made with', async () => {
+        const first = request('req-a', 'camille@example.test', T0, 'Mariage', 'invitation')
+        await repo.admit({
+          request: first,
+          token: confirmationToken('tok-a'),
+          now: T0,
+          maxPerDay: BIG,
+        })
+        const again = request('req-b', 'camille@example.test', at(2 * HOUR), 'Mariage', 'feed')
+        const resent = await repo.admit({
+          request: again,
+          token: confirmationToken('tok-b', 'camille@example.test', at(2 * HOUR)),
+          now: at(2 * HOUR),
+          maxPerDay: BIG,
+        })
+
+        expect(resent.outcome).toBe('resent')
+        expect((await repo.findById('req-a'))?.origin).toBe('invitation')
+        expect(await figures(at(2 * HOUR))).toMatchObject({
+          invitation: [1, 0, 1, 0],
+          feed: [0, 0, 0, 0],
+        })
+      })
+
+      it('counts nothing for a silent admission or a busy one', async () => {
+        await toPending('camille@example.test')
+        const before = await figures()
+
+        const silent = request('req-s', 'camille@example.test', at(2 * HOUR), 'Mariage', 'gallery')
+        expect(
+          (
+            await repo.admit({
+              request: silent,
+              token: confirmationToken('tok-s'),
+              now: at(2 * HOUR),
+              maxPerDay: BIG,
+            })
+          ).outcome,
+        ).toBe('silent')
+        const busy = request('req-y', 'autre@example.test', at(2 * HOUR), 'Mariage', 'gallery')
+        expect(
+          (
+            await repo.admit({
+              request: busy,
+              token: confirmationToken('tok-y', 'autre@example.test'),
+              now: at(2 * HOUR),
+              maxPerDay: 1,
+            })
+          ).outcome,
+        ).toBe('busy')
+
+        expect(await figures()).toEqual(before)
+      })
+
+      it("counts an opened account once, for the request's origin, and a lost claim counts nothing", async () => {
+        const mine = await claimed('gallery', 'a@example.test')
+
+        expect(await open(mine.id, at(2 * HOUR))).toBe(false)
+        expect(await figures()).toMatchObject({ gallery: [1, 0, 1, 0] })
+        expect(await open(mine.id, mine.claimedAt)).toBe(true)
+        expect(await open(mine.id, mine.claimedAt)).toBe(false)
+        expect(await figures()).toMatchObject({ gallery: [1, 1, 1, 1] })
+      })
+
+      it('counts an account opened for a request with no origin as direct', async () => {
+        const mine = await claimed(null, 'a@example.test')
+        await open(mine.id, mine.claimedAt)
+
+        expect(await figures()).toMatchObject({ direct: [1, 1, 1, 1] })
+      })
+
+      it('reads the last 30 days as the 30 UTC days ending today, and all time as everything', async () => {
+        await claimed('feed', 'a@example.test', at(-30 * DAY))
+        await claimed('feed', 'b@example.test', at(-29 * DAY))
+
+        // On T0 the 30th day back (31st counting today) is out of the recent period, the 29th is in.
+        expect((await figures(T0)).feed).toEqual([1, 0, 2, 0])
+        // A day later the 29th day back sits on the cutoff and is out too.
+        expect((await figures(at(DAY))).feed).toEqual([0, 0, 2, 0])
+      })
+
+      it('keeps the counts after the sweep erased the request they came from', async () => {
+        const mine = await claimed('invitation', 'a@example.test')
+        await open(mine.id, mine.claimedAt, at(HOUR))
+        expect((await repo.sweep(at(HOUR + 30 * DAY))).erased).toBe(1)
+        expect(await repo.findById(mine.id)).toBeNull()
+
+        expect(await figures(at(HOUR + 30 * DAY))).toMatchObject({ invitation: [0, 0, 1, 1] })
+      })
+
+      it('leaves the counters alone when a client is erased', async () => {
+        const mine = await claimed('feed', 'a@example.test')
+        await open(mine.id, mine.claimedAt)
+
+        expect(await repo.eraseForClient(asClientId('client-1'))).toBe(1)
+
+        expect(await figures()).toMatchObject({ feed: [1, 1, 1, 1] })
       })
     })
   })

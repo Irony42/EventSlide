@@ -6,6 +6,7 @@ import type {
   SignupRequest,
   SignupStatus,
 } from '../../domain/signups/signupRequest'
+import type { SignupOriginCount } from '../../domain/signups/signupOrigin'
 
 /**
  * The signup requests of a box (spec 31, ADR 0018) and, in the same transactions, the
@@ -143,7 +144,11 @@ export interface SignupRepository {
    */
   release(id: string, claimedAt: Date): Promise<boolean>
 
-  /** `approving` to `approved`, with the client and invitation it produced, for the claim stamped `finalization.claimedAt` only. */
+  /**
+   * `approving` to `approved`, with the client and invitation it produced, for the claim stamped `finalization.claimedAt` only.
+   * The account being opened is counted for the request's origin, **once**, in the same transaction and only
+   * when this call is the one that moved the row (`originCounts`).
+   */
   finalize(id: string, finalization: SignupFinalization): Promise<boolean>
 
   /** `pending` to `refused`; `false` too for a request made 30 days ago or more. */
@@ -157,6 +162,15 @@ export interface SignupRepository {
 
   /** Expires and erases what the retention rules say is due, and releases stale claims (`signupSweepAction`). */
   sweep(now: Date): Promise<SignupSweepResult>
+
+  /**
+   * The four buckets of the operator's card (the three origins, then `direct`), always all four, zeros included:
+   * requests made and accounts opened over the last 30 UTC days and since the start. Read from
+   * `signup_origin_counts`, written by `admit` (a request `created`, never a `resent`, `silent` or `busy` one) and by
+   * `finalize`, because the requests themselves are erased after at most 60 days. The counters hold no address, no id
+   * and no event: `sweep` and `eraseForClient` leave them alone.
+   */
+  originCounts(now: Date): Promise<readonly SignupOriginCount[]>
 
   /**
    * Erases the requests that opened this client (`eraseClient`): they hold the address, the space's name and the note,
