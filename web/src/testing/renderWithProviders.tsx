@@ -24,6 +24,7 @@ import type {
   ModeratorInviteResponse,
   WallRemoteResponseDto,
 } from '../lib/api/dto'
+import { aSiteServer } from './aSiteServer'
 import type { Locale } from '../lib/i18n/locale'
 import type {
   About,
@@ -1137,6 +1138,7 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
     events: { created: 0, withGuestPhoto: 0, finished: 0, shared: 0 },
   })),
   siteDiagnostic: vi.fn(async () => ({ checks: [] })),
+  siteServer: vi.fn(async () => aSiteServer()),
   siteAudit: vi.fn(async () => ({ items: [], next: null })),
   siteClientDefaults: vi.fn(async () => aSiteClientDefaults()),
   siteLookupEvents: vi.fn(async () => ({ items: [] })),
