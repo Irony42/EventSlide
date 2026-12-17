@@ -810,7 +810,7 @@ export interface EventSummaryDto {
   /**
    * What the caller is **in this event**: the one fact the dashboard needs to leave out the
    * lifecycle buttons a moderator's request would be refused (`403`). Whether a role may do a
-   * thing stays the domain's call (`canManageEvent`); the console holds a hand-kept transcription of
+   * thing stays the domain's call (`can(role, capability)`; `owner`, `cohost` or `moderator`); the console holds a hand-kept transcription of
    * that rule (`web/src/lib/eventLifecycle.ts`), which states the domain test's facts.
    */
   readonly role: EventRole
@@ -947,6 +947,8 @@ export interface ModeratorInvitationDto {
   readonly id: string
   readonly email: string
   readonly delivery: 'mail' | 'link'
+  /** What accepting grants. Only an owner writes or withdraws a `cohost` one. */
+  readonly role: 'moderator' | 'cohost'
   readonly createdAt: string
   readonly expiresAt: string
 }
@@ -958,7 +960,7 @@ export interface ModeratorInvitationDto {
  */
 export interface InvitationPreviewDto {
   readonly kind: 'event' | 'client'
-  readonly role: 'moderator' | 'owner' | 'member'
+  readonly role: 'moderator' | 'cohost' | 'owner' | 'member'
   readonly targetName: string
   readonly expiresAt: string
   /**
@@ -977,7 +979,7 @@ export interface InvitationPreviewDto {
 export interface InvitationAcceptedDto {
   readonly status: 'accepted'
   readonly kind: 'event' | 'client'
-  readonly role: 'moderator' | 'owner' | 'member'
+  readonly role: 'moderator' | 'cohost' | 'owner' | 'member'
   readonly targetName: string
   readonly eventSlug: string | null
 }

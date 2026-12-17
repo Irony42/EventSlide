@@ -993,6 +993,17 @@ export const topPhotosQuery = z.strictObject({
 export const moderatorInvitationBody = z.strictObject({
   ...inviteModeratorBody.shape,
   locale: z.enum(CLIENT_LOCALES).default(DEFAULT_CLIENT_LOCALE),
+  /**
+   * What accepting grants. Absent means `moderator`, which is what every client written before the
+   * co-host role meant; `cohost` is the owner's alone (the use case refuses it to anybody else).
+   * `owner` is not a value: an event has the owner it was created with.
+   */
+  role: z.enum(['moderator', 'cohost']).default('moderator'),
+})
+
+/** The owner re-roles a member: between moderator and co-host, and nothing else. */
+export const changeMemberRoleBody = z.strictObject({
+  role: z.enum(['moderator', 'cohost']),
 })
 
 /**

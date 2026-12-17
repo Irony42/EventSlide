@@ -1,6 +1,6 @@
 import { Router, type Response } from 'express'
 import { asPhotoId } from '../../../domain/shared/ids'
-import { requireRole } from '../middleware/authz'
+import { requireCapability } from '../middleware/authz'
 import { withModerator } from '../middleware/scope'
 import type {
   BulkModerationResponseDto,
@@ -28,7 +28,7 @@ import type { RouteDeps } from '../useCases'
  * The host's console: the queue, one decision, a batch of decisions, deletion, and the
  * photo of the night.
  *
- * Every route here is `requireRole('moderator', deps)` — "a moderator **of this
+ * Every route here is `requireCapability('moderate', deps)` — "a moderator **of this
  * event**", resolved against `:eventSlug`, never "is logged in". 1.0 had a single
  * shared admin password and one `isAuthenticated` check, so lending the moderation
  * screen to a friend for one wedding handed them every other event on the box.
@@ -65,7 +65,7 @@ export const moderationRoutes = ({ deps, usecases }: RouteDeps): Router => {
    */
   router.get(
     '/events/:eventSlug/moderation',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     withModerator(async ({ eventId, slug, actor }, req, res) => {
       const query = moderationQueueQuery.parse(req.query)
 
@@ -102,7 +102,7 @@ export const moderationRoutes = ({ deps, usecases }: RouteDeps): Router => {
    */
   router.get(
     '/events/:eventSlug/photos',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     withModerator(async ({ eventId, slug }, req, res) => {
       const query = photoListQuery.parse(req.query)
 
@@ -140,7 +140,7 @@ export const moderationRoutes = ({ deps, usecases }: RouteDeps): Router => {
    */
   router.patch(
     '/events/:eventSlug/photos/:photoId/status',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     withModerator(async ({ eventId, actor }, req, res) => {
       const params = photoParams.parse(req.params)
       const body = moderationDecisionBody.parse(req.body)
@@ -170,7 +170,7 @@ export const moderationRoutes = ({ deps, usecases }: RouteDeps): Router => {
    */
   router.post(
     '/events/:eventSlug/moderation/bulk',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     withModerator(async ({ eventId, actor }, req, res) => {
       const body = bulkModerationBody.parse(req.body)
 
@@ -201,7 +201,7 @@ export const moderationRoutes = ({ deps, usecases }: RouteDeps): Router => {
    */
   router.delete(
     '/events/:eventSlug/photos/:photoId',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     withModerator(async ({ eventId, actor }, req, res) => {
       const params = photoParams.parse(req.params)
 
@@ -220,12 +220,12 @@ export const moderationRoutes = ({ deps, usecases }: RouteDeps): Router => {
    *
    * The ranking, its tie-break and the rule that a photo the host has since taken off
    * the wall is not crowned all belong to the use case. Authorization is this route's
-   * alone: `getTopPhotos` takes no actor, so `requireRole` is the only thing standing
+   * alone: `getTopPhotos` takes no actor, so `requireCapability` is the only thing standing
    * between another host's event and this panel.
    */
   router.get(
     '/events/:eventSlug/top-photos',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     withModerator(async ({ eventId, slug }, req, res) => {
       const query = topPhotosQuery.parse(req.query)
 

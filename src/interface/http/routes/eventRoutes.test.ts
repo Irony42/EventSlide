@@ -24,7 +24,8 @@ import { makeListEventsForHost } from '../../../application/usecases/events/list
 import { makeListModerators } from '../../../application/usecases/events/listModerators'
 import { makePurgeEvent } from '../../../application/usecases/events/purgeEvent'
 import { makeRenameEvent } from '../../../application/usecases/events/renameEvent'
-import { makeRevokeModerator } from '../../../application/usecases/events/revokeModerator'
+import { makeRemoveMember } from '../../../application/usecases/events/removeMember'
+import { makeChangeMemberRole } from '../../../application/usecases/events/changeMemberRole'
 import {
   makeListModeratorInvitations,
   makeRevokeModeratorInvitation,
@@ -368,10 +369,19 @@ const buildWorld = ({
         removeEventLogo: absent('removeEventLogo'),
         getEventLogoMedia: absent('getEventLogoMedia'),
         listModerators: makeListModerators({ memberships }),
-        revokeModerator: makeRevokeModerator({
+        removeMember: makeRemoveMember({
           events,
           memberships,
           pushSubscriptions: new FakePushSubscriptionRepository(),
+          audit,
+          clock: deps.clock,
+        }),
+        changeMemberRole: makeChangeMemberRole({
+          events,
+          memberships,
+          pushSubscriptions: new FakePushSubscriptionRepository(),
+          audit,
+          clock: deps.clock,
         }),
         listModeratorInvitations: makeListModeratorInvitations({
           memberships,

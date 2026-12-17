@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { DomainError } from '../../../domain/shared/errors'
-import { requireRole } from '../middleware/authz'
+import { requireCapability } from '../middleware/authz'
 import { EXPORT_REQUESTS_PER_ACCOUNT_PER_HOUR, exportRequestLimiter } from '../middleware/rateLimit'
 import type { StreamLimiter } from '../middleware/rateLimit'
 import { hostScopeOf, withModerator } from '../middleware/scope'
@@ -54,7 +54,7 @@ export const exportRoutes = ({
 
   router.post(
     '/events/:eventSlug/export',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     requestLimiter,
     withModerator(async ({ eventId }, req, res) => {
       requestExportBody.parse(req.body)
@@ -75,7 +75,7 @@ export const exportRoutes = ({
 
   router.get(
     '/events/:eventSlug/export',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     withModerator(async ({ eventId }, _req, res) => {
       const result = await usecases.getAlbumExport({ eventId })
       res.setHeader('Cache-Control', 'no-store')
@@ -93,7 +93,7 @@ export const exportRoutes = ({
 
   router.get(
     '/events/:eventSlug/export.zip',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     // A `HEAD` is the browser link asking whether this `GET` would start (see `answerHead`):
     // answered here, with no slot taken and no use case run.
     exportLimiter.answerHead,

@@ -160,6 +160,16 @@ export const AUDIT_ACTIONS = {
    */
   'event.voicesKept': { subject: 'event', details: { kept: detail.integer } },
   /**
+   * A member of the event was made co-host or moderator (`changeMemberRole`). The roles are the whole
+   * detail: the person is not named, the event is the subject and the owner who did it is the actor.
+   */
+  'event.memberRoleChanged': {
+    subject: 'event',
+    details: { from: detail.eventRole, to: detail.eventRole },
+  },
+  /** A member left the event or was removed from it (`removeMember`), with the role they held. */
+  'event.memberRemoved': { subject: 'event', details: { role: detail.eventRole } },
+  /**
    * The owner saved the event's guest invitation (`saveGuestInvite`, spec 29). Says that it was
    * written, **never what**: the title, the address and the word are the host's own text, and the
    * log has no word for one. Named for its subject (the event, whose opaque id is the subject),

@@ -62,8 +62,9 @@ describe('AUDIT_ACTIONS', () => {
 
   it('declares no detail that can carry text a person typed: only numbers, switches, instants and the name of a document', () => {
     // `termsVersion` is the one string kind: at most 32 characters of a fixed alphabet, written
-    // from the box's configuration and never from a request (`auditDetails.ts` says why).
-    const allowed = new Set(['integer', 'boolean', 'instant', 'termsVersion'])
+    // from the box's configuration and never from a request (`auditDetails.ts` says why). `eventRole` is one of
+    // three fixed words.
+    const allowed = new Set(['integer', 'boolean', 'instant', 'termsVersion', 'eventRole'])
 
     for (const action of ACTIONS) {
       const kinds = Object.values(AUDIT_ACTIONS[action].details).flatMap(leafKinds)

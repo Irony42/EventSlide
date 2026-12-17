@@ -13,6 +13,7 @@ const WEDDING = asEventId('evt-wedding')
 const GALA = asEventId('evt-gala')
 const OWNER = asUserId('user-host')
 const MODERATOR = asUserId('user-mod')
+const COHOST = asUserId('user-cohost')
 const STRANGER = asUserId('user-stranger')
 
 /** What the printed cards on the tables say before the host reaches for the lever. */
@@ -44,6 +45,7 @@ describe('rotateJoinCode', () => {
   const seedRoles = async (repo: FakeMembershipRepository): Promise<void> => {
     await repo.grant({ eventId: WEDDING, userId: OWNER, role: 'owner', grantedAt: AT })
     await repo.grant({ eventId: WEDDING, userId: MODERATOR, role: 'moderator', grantedAt: AT })
+    await repo.grant({ eventId: WEDDING, userId: COHOST, role: 'cohost', grantedAt: AT })
     await repo.grant({ eventId: GALA, userId: STRANGER, role: 'owner', grantedAt: AT })
   }
 
@@ -209,6 +211,16 @@ describe('rotateJoinCode', () => {
    * A moderator who could rotate would invalidate the cards on every table
    * mid-reception. Lending out the console must not include that.
    */
+  it('refuses a co-host: rotating kills every printed card, which only the owner decides', async () => {
+    const result = await rotateJoinCode({ eventId: WEDDING, actorId: COHOST })
+
+    expect(!result.ok && [result.error.kind, result.error.details]).toEqual([
+      'forbidden',
+      { required: 'owner' },
+    ])
+    expect((await events.findById(WEDDING))?.joinCode.value).toBe(PRINTED_CODE)
+  })
+
   it('refuses a moderator of the event', async () => {
     const result = await rotateJoinCode({ eventId: WEDDING, actorId: MODERATOR })
 

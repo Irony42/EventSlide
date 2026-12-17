@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { asyncHandler } from '../middleware/asyncHandler'
-import { requireRole } from '../middleware/authz'
+import { requireCapability } from '../middleware/authz'
 import { toShareLinkCreatedDto, toShareLinkDto } from '../presenters/presenters'
 import type { ShareLinkResponseDto } from '../presenters/dto'
 import { sendJson, sendResult, sendResultNoContent } from '../presenters/send'
@@ -15,7 +15,7 @@ import type { HttpUseCases, RouteDeps } from '../useCases'
  * **Owner only, on all three.** Publishing the album beyond the room is a decision about
  * the whole event, the same grant as its settings; and the view is owner-only as well, so
  * a moderator is never shown a panel whose every button would come back 403. A stranger
- * gets the 404 `requireRole` gives every non-member, never a 403 that would confirm the
+ * gets the 404 `requireCapability` gives every non-member, never a 403 that would confirm the
  * event exists.
  *
  * **`Cache-Control: no-store` on both reads.** The create response carries the address —
@@ -32,7 +32,7 @@ export const shareLinkRoutes = ({ deps, usecases, presenter }: ShareLinkRouteDep
 
   router.get(
     '/events/:eventSlug/share-link',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
 
@@ -51,7 +51,7 @@ export const shareLinkRoutes = ({ deps, usecases, presenter }: ShareLinkRouteDep
 
   router.post(
     '/events/:eventSlug/share-link',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       const body = shareLinkBody.parse(req.body)
@@ -72,7 +72,7 @@ export const shareLinkRoutes = ({ deps, usecases, presenter }: ShareLinkRouteDep
 
   router.delete(
     '/events/:eventSlug/share-link',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
 

@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { asChannelBindingId } from '../../../domain/shared/ids'
 import { asyncHandler } from '../middleware/asyncHandler'
-import { requireRole } from '../middleware/authz'
+import { requireCapability } from '../middleware/authz'
 import { hostScopeOf } from '../middleware/scope'
 import { toChannelsResponseDto } from '../presenters/presenters'
 import { sendJson, sendNoContent, sendResult } from '../presenters/send'
@@ -27,7 +27,7 @@ export const channelRoutes = ({ deps, usecases }: ChannelRouteDeps): Router => {
   /** `GET /events/:eventSlug/channels`. */
   router.get(
     '/events/:eventSlug/channels',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       eventSlugParams.parse(req.params)
@@ -47,7 +47,7 @@ export const channelRoutes = ({ deps, usecases }: ChannelRouteDeps): Router => {
   /** `DELETE /events/:eventSlug/channels/:bindingId`: the group stops sending its photos here. */
   router.delete(
     '/events/:eventSlug/channels/:bindingId',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       const params = channelBindingParams.parse(req.params)

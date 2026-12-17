@@ -41,9 +41,21 @@ import {
  * secret itself never reaches this file.
  */
 
-const COLUMNS = `id, purpose, token_digest, email, user_id, event_id, event_role, client_id,
+/**
+ * What a read selects. `event_role` is the role the invitation **grants**, read as
+ * `COALESCE(granted_event_role, event_role)` (migration 051): a co-host invitation stores `moderator` in
+ * the old column (whose `CHECK` could not be widened) and `cohost` in the new one, so a reader that
+ * forgot the new column would grant a moderator, never a co-host.
+ */
+const COLUMNS = `id, purpose, token_digest, email, user_id, event_id,
+                 COALESCE(granted_event_role, event_role) AS event_role, client_id,
                  client_role, delivery, requires_approval, approved_by, approved_at, created_by,
                  created_at, expires_at, consumed_at, revoked_at`
+
+/** What an insert writes: the old column with what its `CHECK` allows, and the real role beside it. */
+const INSERT_COLUMNS = `id, purpose, token_digest, email, user_id, event_id, event_role, client_id,
+                 client_role, delivery, requires_approval, approved_by, approved_at, created_by,
+                 created_at, expires_at, consumed_at, revoked_at, granted_event_role`
 
 interface AccountTokenRow {
   readonly id: string
@@ -92,7 +104,7 @@ const deliveryOf = (raw: string): AccountTokenDelivery => {
 
 const eventRoleOf = (raw: string | null): AccountTokenEventRole | null => {
   if (raw === null) return null
-  if (raw !== 'moderator') {
+  if (raw !== 'moderator' && raw !== 'cohost') {
     throw new Error(`account_tokens.event_role holds a value the domain rejects (${raw})`)
   }
   return raw
@@ -154,8 +166,8 @@ export class SqliteAccountTokenRepository implements AccountTokenRepository {
     // must fail loudly instead of replacing somebody's link.
     this.db
       .prepare(
-        `INSERT INTO account_tokens (${COLUMNS})
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO account_tokens (${INSERT_COLUMNS})
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         token.id,
@@ -164,7 +176,7 @@ export class SqliteAccountTokenRepository implements AccountTokenRepository {
         token.email.value,
         token.userId,
         token.eventId,
-        token.eventRole,
+        token.eventRole === 'cohost' ? 'moderator' : token.eventRole,
         token.clientId,
         token.clientRole,
         token.delivery,
@@ -176,6 +188,7 @@ export class SqliteAccountTokenRepository implements AccountTokenRepository {
         toIsoText(token.expiresAt),
         isoOrNull(token.consumedAt),
         isoOrNull(token.revokedAt),
+        token.eventRole,
       )
   }
 

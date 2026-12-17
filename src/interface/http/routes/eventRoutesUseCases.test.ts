@@ -12,7 +12,7 @@ import type { HttpUseCases } from '../useCases'
  * The three event routes that used to build their own use case (HTTP-M-05) answer from the bag the
  * composition root hands the router, like every other route.
  *
- * `renameEvent`, `listModerators` and `revokeModerator` were composed inside `eventRoutes.ts` from
+ * `renameEvent`, `listModerators` and `removeMember` were composed inside `eventRoutes.ts` from
  * `deps.events`, `deps.memberships` and `deps.bus`, so they were in neither `HttpUseCases` nor
  * `src/main/usecases.ts`: a logger, an audit line or a clock added to the others in `main` never
  * reached them, and a test could not hand the route a stub. A stub is the proof here: each route
@@ -62,7 +62,7 @@ describe('the event routes that used to compose their own use case', () => {
   })
 
   it('revokes a moderator through the bag', async () => {
-    const { agent, csrf } = await ownerOfMariage({ revokeModerator: STUBBED('revoke') })
+    const { agent, csrf } = await ownerOfMariage({ removeMember: STUBBED('revoke') })
 
     const response = await agent
       .delete(`/api/events/mariage/moderators/${A_MODERATOR}`)

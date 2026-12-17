@@ -60,7 +60,7 @@ export interface NotifyJobDone {
 export interface NotifyJobDoneDeps {
   readonly events: Pick<EventRepository, 'findById'>
   readonly clients: Pick<ClientRepository, 'findById'>
-  readonly memberships: Pick<MembershipRepository, 'ownersToNotify'>
+  readonly memberships: Pick<MembershipRepository, 'hostsToNotify'>
   readonly notices: EventMailNoticeLedger
   readonly budget: Pick<MailBudget, 'take' | 'count'>
   readonly mailer: Mailer
@@ -91,7 +91,7 @@ export const makeNotifyJobDone = (deps: NotifyJobDoneDeps): NotifyJobDone => {
     const client = await clientToWriteAbout(clients, event)
     if (client === undefined) return
 
-    const owners = await memberships.ownersToNotify(finished.eventId)
+    const owners = await memberships.hostsToNotify(finished.eventId)
     const asker = owners.filter((owner) => owner.userId === finished.requestedBy)
     const recipients = finished.job === 'archive' && asker.length > 0 ? asker : owners
     const now = clock.now()

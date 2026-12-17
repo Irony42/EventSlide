@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import type { BookFileKind } from '../../../application/ports/bookFileStore'
-import { requireRole } from '../middleware/authz'
+import { requireCapability } from '../middleware/authz'
 import {
   BOOK_DOWNLOADS_PER_ACCOUNT_PER_MINUTE,
   bookDownloadLimiter,
@@ -41,7 +41,7 @@ export const bookRoutes = ({ deps, usecases }: RouteDeps): Router => {
 
   router.post(
     '/events/:eventSlug/book',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     requestLimiter,
     withModerator(async ({ eventId }, req, res) => {
       const body = requestBookBody.parse(req.body)
@@ -80,7 +80,7 @@ export const bookRoutes = ({ deps, usecases }: RouteDeps): Router => {
 
   router.get(
     '/events/:eventSlug/book',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     withModerator(async ({ eventId }, _req, res) => {
       const result = await usecases.getAlbumBook({ eventId })
       res.setHeader('Cache-Control', 'no-store')
@@ -97,7 +97,7 @@ export const bookRoutes = ({ deps, usecases }: RouteDeps): Router => {
    */
   router.get(
     '/events/:eventSlug/book/preview',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     withModerator(async ({ eventId, slug }, req, res) => {
       const query = previewBookQuery.parse(req.query)
       const result = await usecases.previewAlbumBook({
@@ -156,26 +156,26 @@ export const bookRoutes = ({ deps, usecases }: RouteDeps): Router => {
 
   router.get(
     '/events/:eventSlug/book.pdf',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     downloadLimiter,
     serve('screen', 'livre'),
   )
   router.get(
     '/events/:eventSlug/book-print.pdf',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     downloadLimiter,
     serve('printInterior', 'livre-imprimeur-interieur'),
   )
   router.get(
     '/events/:eventSlug/book-cover.pdf',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     downloadLimiter,
     serve('printCover', 'livre-imprimeur-couverture'),
   )
 
   router.delete(
     '/events/:eventSlug/book',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     withModerator(async ({ eventId }, _req, res) => {
       sendResultNoContent(res, await usecases.deleteAlbumBook({ eventId }))
     }),

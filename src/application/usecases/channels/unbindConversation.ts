@@ -52,7 +52,7 @@ export const makeUnbindConversation =
     bus,
   }: UnbindConversationDeps): UnbindConversation =>
   async ({ eventId, actorId, bindingId }) => {
-    const allowed = await requireEventRole(memberships, eventId, actorId, 'manage')
+    const allowed = await requireEventRole(memberships, eventId, actorId, 'manageEvent')
     if (!allowed.ok) return allowed
 
     const event = await events.findById(eventId)

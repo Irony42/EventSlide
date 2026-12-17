@@ -73,4 +73,18 @@ describe('listModerators', () => {
 
     expect(!result.ok && result.error.code).toBe('auth.forbidden')
   })
+
+  it("shows a co-host every member, the owner's address included", async () => {
+    const COHOST = asUserId('user-cohost')
+    users.seed(aUser({ id: COHOST, email: 'cohost@example.test' }))
+    memberships.seed({ eventId: WEDDING, userId: COHOST, role: 'cohost', grantedAt: AT })
+
+    const result = await listModerators({ eventId: WEDDING, actorId: COHOST })
+
+    expect(result.ok && result.value.map((member) => [member.role, member.email]).sort()).toEqual([
+      ['cohost', 'cohost@example.test'],
+      ['moderator', 'moderateur@example.test'],
+      ['owner', 'hote@example.test'],
+    ])
+  })
 })

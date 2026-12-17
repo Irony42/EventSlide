@@ -15,12 +15,18 @@ const TO = parsed.value
 
 const LINK = 'https://photos.example.test/invite/AbC-123_xyz'
 
-const EVENT: InvitationMailTarget = { kind: 'event', name: 'Mariage de Camille' }
+const EVENT: InvitationMailTarget = {
+  kind: 'event',
+  name: 'Mariage de Camille',
+  role: 'moderator',
+}
+const COHOST: InvitationMailTarget = { ...EVENT, role: 'cohost' }
 const OWNER: InvitationMailTarget = { kind: 'client', name: 'Camille et Sacha', role: 'owner' }
 const MEMBER: InvitationMailTarget = { kind: 'client', name: 'Camille et Sacha', role: 'member' }
 
 const TARGETS = [
   ['an event', EVENT],
+  ['an event, as co-host', COHOST],
   ['a client owner', OWNER],
   ['a client member', MEMBER],
 ] as const
@@ -82,9 +88,29 @@ describe('invitationMail', () => {
     const zeroWidthSpace = String.fromCharCode(0x200b)
     const name = `Camille
 ${bidiOverride}& Sacha${zeroWidthSpace}  2026`
-    const mail = mailIn('fr', { kind: 'event', name })
+    const mail = mailIn('fr', { ...EVENT, name })
 
     expect(mail.text).toContain('Camille & Sacha 2026')
+  })
+
+  it.each(CLIENT_LOCALES)(
+    'offers to co-host, not to moderate, a co-host invitation, in %s',
+    (locale) => {
+      const moderator = mailIn(locale, EVENT)
+      const cohost = mailIn(locale, COHOST)
+
+      expect(cohost.text).not.toBe(moderator.text)
+      expect(cohost.subject).not.toBe(moderator.subject)
+    },
+  )
+
+  it('says co-organiser in French and keeps the French spacing', () => {
+    const { subject, text } = mailIn('fr', COHOST)
+
+    expect(subject).toContain('co-organiser')
+    expect(text).toContain(
+      `co-organiser «\u00a0Mariage de Camille\u00a0» sur EventSlide\u00a0: réglages, invitations, photos et album.`,
+    )
   })
 
   it('addresses the recipient it was given', () => {
@@ -247,7 +273,7 @@ ${bidiOverride}& Sacha${zeroWidthSpace}  2026`
   })
 
   it('prints a name on one line, so a name cannot lay out the message', () => {
-    const { text } = mailIn('en', { kind: 'event', name: 'Line one\r\n\r\nBcc: x\t  Line two' })
+    const { text } = mailIn('en', { ...EVENT, name: 'Line one\r\n\r\nBcc: x\t  Line two' })
 
     expect(text).toContain('"Line one Bcc: x Line two"')
   })

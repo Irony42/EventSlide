@@ -21,6 +21,7 @@ import type {
   GuestRsvpRepository,
 } from '../../application/ports/guestRsvpRepository'
 import type { Db } from './connection'
+import { rolesHolding } from './eventRoleSql'
 import { fromIsoText, fromNullableIsoText, toIsoText } from './rowMapping'
 
 /**
@@ -87,6 +88,9 @@ const contentParams = (rsvp: GuestRsvp) => ({
   message: rsvp.message,
   updated_at: toIsoText(rsvp.updatedAt),
 })
+
+/** Who the replies summary may go to: every role that holds `receiveHostNotices`, from the domain table. */
+const HOST_ROLES = rolesHolding('receiveHostNotices')
 
 export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
   constructor(private readonly db: Db) {}
@@ -390,7 +394,7 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
   async digestCandidates(): Promise<readonly DigestCandidate[]> {
     return this.db
       .prepare<
-        [],
+        string[],
         {
           readonly event_id: string
           readonly user_id: string
@@ -402,12 +406,12 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
         `SELECT m.event_id, m.user_id, m.rsvp_seen_at, m.rsvp_digest_at, MAX(r.updated_at) AS last_change
            FROM event_memberships m
            JOIN guest_rsvps r ON r.event_id = m.event_id
-          WHERE m.rsvp_digest = 1 AND m.role = 'owner'
+          WHERE m.rsvp_digest = 1 AND m.role IN ${HOST_ROLES.sql}
           GROUP BY m.event_id, m.user_id
          HAVING MAX(r.updated_at) > MAX(COALESCE(m.rsvp_seen_at, ''), COALESCE(m.rsvp_digest_at, ''))
           ORDER BY m.event_id, m.user_id`,
       )
-      .all()
+      .all(...HOST_ROLES.params)
       .map((row) => ({
         eventId: asEventId(row.event_id),
         userId: asUserId(row.user_id),

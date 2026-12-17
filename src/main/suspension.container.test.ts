@@ -6,7 +6,7 @@ import request from '../interface/http/testing/request'
 import { afterEach, describe, expect, it } from 'vitest'
 import { loadConfig } from '../infrastructure/config/env'
 import { generateVapidKeys } from '../infrastructure/push/webPushCrypto'
-import { asUserId } from '../domain/shared/ids'
+import { asEventId, asUserId } from '../domain/shared/ids'
 import { CSRF_COOKIE, CSRF_HEADER } from '../interface/http/middleware/csrf'
 import { mountedRoutes } from '../interface/http/testing/routeTable'
 import { buildServerHarness } from '../interface/http/testing/serverHarness'
@@ -361,7 +361,7 @@ describe('a suspended client, through the real composition root', () => {
   /**
    * **Every write a host can make on a frozen event is refused, and the sweep reads the list off
    * the router.** The rule is the use cases' (`requireWritable`), no longer a test on the verb in
-   * `requireRole`, so what makes it complete is that each of these routes reaches a use case
+   * `requireCapability`, so what makes it complete is that each of these routes reaches a use case
    * that asks it. A write route mounted tomorrow is in neither list below, and the completeness
    * case fails until somebody decides which it is. A body that is not valid is a 400 from the
    * handler's own parse, ahead of the use case, so each body here is one the route accepts.
@@ -401,6 +401,11 @@ describe('a suspended client, through the real composition root', () => {
       body: { email: 'lea@example.org' },
     },
     { method: 'delete', path: '/api/events/:eventSlug/moderators/:userId', body: {} },
+    {
+      method: 'patch',
+      path: '/api/events/:eventSlug/moderators/:userId',
+      body: { role: 'cohost' },
+    },
     {
       method: 'delete',
       path: '/api/events/:eventSlug/moderators/invitations/:invitationId',
@@ -702,6 +707,37 @@ describe('a suspended client, through the real composition root', () => {
 
     expect(mounted.filter((route) => !named.has(route))).toEqual([])
     expect([...named].filter((route) => !mounted.includes(route))).toEqual([])
+  })
+
+  it('a suspended client freezes its co-hosts too', async () => {
+    const s = await scene()
+    s.booted.db
+      .prepare(
+        `INSERT INTO users (id, email, password_hash, created_at, site_role)
+                VALUES ('user-cohost', 'coorga@example.test', 'hash:x', ?, 'none')`,
+      )
+      .run(new Date().toISOString())
+    const event = s.booted.db
+      .prepare<[string], { readonly id: string }>('SELECT id FROM events WHERE slug = ?')
+      .get(SLUG)
+    s.booted.db
+      .prepare(
+        `INSERT INTO event_memberships (event_id, user_id, role, granted_at)
+                VALUES (?, 'user-cohost', 'cohost', ?)`,
+      )
+      .run(event?.id ?? '', new Date().toISOString())
+    await suspend(s)
+
+    const result = await s.booted.usecases.updateEventSettings({
+      eventId: asEventId(event?.id ?? ''),
+      actorId: asUserId('user-cohost'),
+      patch: { moderation: 'auto' },
+    })
+
+    expect(!result.ok && [result.error.kind, result.error.code]).toEqual([
+      'forbidden',
+      'client.suspended',
+    ])
   })
 
   it('refuses a new event to a member of the client, which is a write no event route can see', async () => {

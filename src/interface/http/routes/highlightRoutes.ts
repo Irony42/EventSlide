@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { asPhotoId } from '../../../domain/shared/ids'
-import { requireRole } from '../middleware/authz'
+import { requireCapability } from '../middleware/authz'
 import type { StreamLimiter } from '../middleware/rateLimit'
 import { withModerator } from '../middleware/scope'
 import type { HighlightsDto, PreselectHighlightsResponseDto } from '../presenters/dto'
@@ -55,18 +55,18 @@ export const highlightRoutes = ({
 
   router.put(
     '/events/:eventSlug/photos/:photoId/highlight',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     setStar(true),
   )
   router.delete(
     '/events/:eventSlug/photos/:photoId/highlight',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     setStar(false),
   )
 
   router.post(
     '/events/:eventSlug/highlights/preselect',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     withModerator(async ({ eventId }, req, res) => {
       const body = preselectHighlightsBody.parse(req.body)
       const result = await usecases.preselectHighlights({ eventId, limit: body.limit })
@@ -78,7 +78,7 @@ export const highlightRoutes = ({
 
   router.get(
     '/events/:eventSlug/highlights',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     withModerator(async ({ eventId }, _req, res) => {
       const result = await usecases.getHighlights({ eventId })
       res.setHeader('Cache-Control', 'no-store')
@@ -99,7 +99,7 @@ export const highlightRoutes = ({
    */
   router.post(
     '/events/:eventSlug/highlights/reel',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     withModerator(async ({ eventId }, _req, res) => {
       const result = await usecases.requestReel({ eventId })
       res.setHeader('Cache-Control', 'no-store')
@@ -127,7 +127,7 @@ export const highlightRoutes = ({
    */
   router.get(
     '/events/:eventSlug/highlights/reel.mp4',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     withModerator(async ({ eventId, slug }, req, res) => {
       const result = await usecases.getReelMedia({ eventId })
       res.setHeader('X-Content-Type-Options', 'nosniff')
@@ -154,7 +154,7 @@ export const highlightRoutes = ({
   /** The favourites as a ZIP, streamed like the album's and named from the validated slug. */
   router.get(
     '/events/:eventSlug/best-of.zip',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     // A `HEAD` is the link asking whether this `GET` would start: answered here, no slot, no use case
     // (`409 highlight.empty` stays the `GET`'s to say; the console disables the link at zero).
     exportLimiter.answerHead,

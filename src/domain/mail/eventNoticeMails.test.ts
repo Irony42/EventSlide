@@ -124,6 +124,20 @@ describe('invitationAcceptedMail (A6)', () => {
     )
     expect(mail.subject).toBe(`Une invitation a été acceptée pour «${NBSP}Camille et Sacha${NBSP}»`)
   })
+
+  it('names who accepted to co-host the event, in every language', () => {
+    for (const locale of CLIENT_LOCALES) {
+      const cohost = invitationAcceptedMail({ ...base(locale), who: 'Marie', role: 'cohost' })
+      const moderator = invitationAcceptedMail({ ...base(locale), who: 'Marie', role: 'moderator' })
+
+      expect(cohost.text).not.toBe(moderator.text)
+    }
+
+    const fr = invitationAcceptedMail({ ...base('fr'), who: 'Marie Dupont', role: 'cohost' })
+    expect(fr.text).toContain(
+      `Marie Dupont a accepté de co-organiser «${NBSP}Camille et Sacha${NBSP}».`,
+    )
+  })
 })
 
 describe('every event mail', () => {

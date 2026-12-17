@@ -8,7 +8,7 @@ import type { EventMailNoticeLedger } from '../../ports/eventMailNoticeLedger'
 import type { Logger } from '../../ports/logger'
 import type { MailBudget } from '../../ports/mailBudget'
 import type { Mailer } from '../../ports/mailer'
-import type { NoticeOwner } from '../../ports/userRepository'
+import type { NoticeHost } from '../../ports/userRepository'
 
 /**
  * **The order every notice of an event follows** (spec 32, section 5), in one place so no notice invents its own:
@@ -43,7 +43,7 @@ export interface DeliveryInput {
   /** The family an owner's switch turns off, or `null` for a notice nothing switches off (R1). */
   readonly family: keyof MailPreferences | null
   /** The owners, read at the moment of sending. */
-  readonly owners: readonly NoticeOwner[]
+  readonly owners: readonly NoticeHost[]
   readonly fresh: boolean
   readonly quiet: boolean
   readonly now: Date

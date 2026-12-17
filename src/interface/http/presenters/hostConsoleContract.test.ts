@@ -11,7 +11,7 @@ import {
   servesWall,
   type EventStatus,
 } from '../../../domain/events/eventStatus'
-import { canManageEvent, EVENT_ROLES } from '../../../domain/events/eventRole'
+import { can, EVENT_ROLES, type EventRole } from '../../../domain/events/eventRole'
 import {
   inverseOf,
   MODERATION_DECISIONS,
@@ -46,7 +46,12 @@ interface LifecycleModule {
   readonly allowsModeration: (status: EventStatus) => boolean
   readonly servesWall: (status: EventStatus) => boolean
   readonly isMutable: (status: EventStatus) => boolean
-  readonly canManageEvent: (role: 'owner' | 'moderator') => boolean
+  readonly canManageEvent: (role: EventRole) => boolean
+  readonly canSetRetention: (role: EventRole) => boolean
+  readonly canArchiveEvent: (role: EventRole) => boolean
+  readonly canManageCohosts: (role: EventRole) => boolean
+  readonly canRotateJoinCode: (role: EventRole) => boolean
+  readonly canDeleteEvent: (role: EventRole) => boolean
   readonly lifecycleActions: (
     from: EventStatus,
     text: unknown,
@@ -97,8 +102,15 @@ describe('the event lifecycle the console draws its buttons from', () => {
     expect(lifecycle.isMutable(status)).toBe(isMutable(status))
   })
 
-  it.each(EVENT_ROLES)('answers canManageEvent of the domain for %s', (role) => {
-    expect(lifecycle.canManageEvent(role)).toBe(canManageEvent(role))
+  // The console's helpers are hand-kept transcriptions of the domain's capability table (the console
+  // may not import the domain), so each is pinned to the cell it copies, for every role.
+  it.each(EVENT_ROLES)("the console's capability helpers match the domain table for %s", (role) => {
+    expect(lifecycle.canManageEvent(role)).toBe(can(role, 'manageEvent'))
+    expect(lifecycle.canSetRetention(role)).toBe(can(role, 'setRetention'))
+    expect(lifecycle.canArchiveEvent(role)).toBe(can(role, 'archiveEvent'))
+    expect(lifecycle.canManageCohosts(role)).toBe(can(role, 'manageCohosts'))
+    expect(lifecycle.canRotateJoinCode(role)).toBe(can(role, 'rotateJoinCode'))
+    expect(lifecycle.canDeleteEvent(role)).toBe(can(role, 'deleteEvent'))
   })
 
   it.each(EVENT_STATUSES)('offers from %s only moves the domain allows', (from) => {

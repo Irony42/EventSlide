@@ -111,7 +111,7 @@ export interface SweepRsvpNoticesDeps {
     'count' | 'listByEvent' | 'eventsWithRepliesExpiringBefore'
   >
   readonly households: Pick<GuestHouseholdRepository, 'listByEvent'>
-  readonly memberships: Pick<MembershipRepository, 'ownersToNotify'>
+  readonly memberships: Pick<MembershipRepository, 'hostsToNotify'>
   readonly notices: EventMailNoticeLedger
   readonly budget: Pick<MailBudget, 'take' | 'count'>
   readonly mailer: Mailer
@@ -219,7 +219,7 @@ export const makeSweepRsvpNotices = (deps: SweepRsvpNoticesDeps): SweepRsvpNotic
         const locale = client?.locale ?? event.settings.wallLanguage
         const eventName = event.name.value
         const slug = event.slug.value
-        const owners = async () => memberships.ownersToNotify(eventId)
+        const owners = async () => memberships.hostsToNotify(eventId)
 
         // ---- R1: the warning before the replies are erased ------------------------------------------------
         const erasure = rsvpErasureDate(

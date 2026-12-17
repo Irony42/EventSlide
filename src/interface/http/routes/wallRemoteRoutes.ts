@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { asPhotoId } from '../../../domain/shared/ids'
 import { asyncHandler } from '../middleware/asyncHandler'
-import { requireRole } from '../middleware/authz'
+import { requireCapability } from '../middleware/authz'
 import {
   WALL_REMOTE_WRITES_PER_ACCOUNT_PER_MINUTE,
   wallRemoteWriteLimiter,
@@ -29,7 +29,7 @@ import type { HttpUseCases, RouteDeps } from '../useCases'
  * ```
  *
  * **A moderator's, not the owner's**, like the announcements: the person at the evening with a phone is
- * usually the moderator. A guest's token never reaches these routes (`requireRole` reads a session).
+ * usually the moderator. A guest's token never reaches these routes (`requireCapability` reads a session).
  * Every one answers the state as the remote is shown it, and refuses an event that is not `live`
  * (`409 wallRemote.eventNotOpen`). The writes are behind an account-keyed limiter (a constant: the
  * feature adds no environment variable) and, like every host write, the CSRF gate.
@@ -56,7 +56,7 @@ export const wallRemoteRoutes = ({ deps, usecases }: WallRemoteRouteDeps): Route
   // Every route below carries its address as a literal: `requestContract.test.ts` reads them from the source.
   router.get(
     '/events/:eventSlug/wall-remote',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       eventSlugParams.parse(req.params)
@@ -84,7 +84,7 @@ export const wallRemoteRoutes = ({ deps, usecases }: WallRemoteRouteDeps): Route
       | 'endHostMoment',
   ) =>
     [
-      requireRole('moderator', deps),
+      requireCapability('moderate', deps),
       writeLimiter,
       asyncHandler(async (req, res) => {
         const scope = hostScopeOf(req)
@@ -111,7 +111,7 @@ export const wallRemoteRoutes = ({ deps, usecases }: WallRemoteRouteDeps): Route
 
   router.put(
     '/events/:eventSlug/wall-remote/featured',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     writeLimiter,
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)

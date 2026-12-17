@@ -77,7 +77,7 @@ export interface SweepEventNoticesDeps {
   readonly invites: Pick<GuestInviteRepository, 'findByEvent'>
   readonly photos: Pick<PhotoRepository, 'countsByStatus' | 'countPublishedPhotos'>
   readonly guestbook: Pick<GuestbookRepository, 'countPublished'>
-  readonly memberships: Pick<MembershipRepository, 'ownersToNotify'>
+  readonly memberships: Pick<MembershipRepository, 'hostsToNotify'>
   readonly notices: EventMailNoticeLedger
   readonly budget: Pick<MailBudget, 'take' | 'count'>
   readonly mailer: Mailer
@@ -183,7 +183,7 @@ export const makeSweepEventNotices = (deps: SweepEventNoticesDeps): SweepEventNo
           kind: 'eventClosed',
           key: EVENT_CLOSED_KEY,
           family: 'event',
-          owners: await memberships.ownersToNotify(event.id),
+          owners: await memberships.hostsToNotify(event.id),
           // `closedAt` is there: the event is due only with one.
           fresh: isFresh('eventClosed', event.closedAt as Date, now),
           quiet: false,
@@ -224,7 +224,7 @@ export const makeSweepEventNotices = (deps: SweepEventNoticesDeps): SweepEventNo
           kind: 'windowEnding',
           key,
           family: 'event',
-          owners: await memberships.ownersToNotify(event.id),
+          owners: await memberships.hostsToNotify(event.id),
           fresh: isFresh('windowEnding', windowEnd, now),
           quiet: inQuietHours(now, usableTimeZone(zone, DEFAULT_NOTICE_TIME_ZONE)),
           now,

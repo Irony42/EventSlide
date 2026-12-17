@@ -22,7 +22,8 @@ import { makeUpdateAnnouncement } from '../announcements/updateAnnouncement'
 import { makeChangeEventStatus } from '../events/changeEventStatus'
 import { makePurgeEvent } from '../events/purgeEvent'
 import { makeRenameEvent } from '../events/renameEvent'
-import { makeRevokeModerator } from '../events/revokeModerator'
+import { makeChangeMemberRole } from '../events/changeMemberRole'
+import { makeRemoveMember } from '../events/removeMember'
 import { makeRotateJoinCode } from '../events/rotateJoinCode'
 import { makeScheduleEvent } from '../events/scheduleEvent'
 import { makeRevealEvent } from '../events/revealEvent'
@@ -50,7 +51,7 @@ import { asGuestId } from '../../../domain/shared/ids'
  * **A suspended client's members read and may not write** (roadmap §10.7; G2-14), asked of every
  * host-side write use case, one by one.
  *
- * The rule was a test on the HTTP verb in `requireRole` and no use case knew it, so it could not
+ * The rule was a test on the HTTP verb in `requireCapability` and no use case knew it, so it could not
  * be exercised below ring 4 and a write that was not a non-GET would have walked through it. Each
  * case here builds one use case over a **frozen** event with every dependency except the two the
  * rule needs (`events`, `memberships`) replaced by one that throws on any use: the refusal has to
@@ -320,17 +321,36 @@ const CASES: readonly Case[] = [
       }),
   },
   {
-    name: 'revokeModerator',
+    name: 'removeMember',
     member: 'owner',
     ask: ({ events, memberships }, actorId) =>
-      makeRevokeModerator({
+      makeRemoveMember({
         events,
         memberships,
         pushSubscriptions: new FakePushSubscriptionRepository(),
+        audit: gone(),
+        clock: new FakeClock(),
       })({
         eventId: EVENT,
         actorId,
         userId: MODERATOR,
+      }),
+  },
+  {
+    name: 'changeMemberRole',
+    member: 'owner',
+    ask: ({ events, memberships }, actorId) =>
+      makeChangeMemberRole({
+        events,
+        memberships,
+        pushSubscriptions: new FakePushSubscriptionRepository(),
+        audit: gone(),
+        clock: new FakeClock(),
+      })({
+        eventId: EVENT,
+        actorId,
+        userId: MODERATOR,
+        role: 'cohost',
       }),
   },
   {

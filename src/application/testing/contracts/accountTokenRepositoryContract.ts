@@ -80,6 +80,25 @@ export const accountTokenRepositoryContract = (
       expect(found).toEqual(token)
     })
 
+    it('a co-host invitation round-trips, and is listed as the role it grants', async () => {
+      const token = anAccountToken({
+        id: 'tok-cohost',
+        purpose: 'invitation',
+        email: 'nouveau@example.test',
+        userId: null,
+        eventId: 'event-1',
+        eventRole: 'cohost',
+        delivery: 'link',
+        createdBy: 'user-1',
+      })
+      await repo.save(token)
+
+      expect(await repo.findUsable(token.tokenDigest, 'invitation', atPlus(1_000))).toEqual(token)
+      expect((await repo.findById(token.id))?.eventRole).toBe('cohost')
+      const listed = await repo.listOutstandingForEvent(asEventId('event-1'), atPlus(1_000), 10)
+      expect(listed.map((entry) => entry.eventRole)).toEqual(['cohost'])
+    })
+
     it('stores an invitation to a client with its role, and finds it again intact', async () => {
       const token = anAccountToken({
         id: 'tok-client',

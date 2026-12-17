@@ -15,7 +15,8 @@ import { makeListEventsForHost } from '../application/usecases/events/listEvents
 import { makeListModerators } from '../application/usecases/events/listModerators'
 import { makePurgeEvent } from '../application/usecases/events/purgeEvent'
 import { makeRenameEvent } from '../application/usecases/events/renameEvent'
-import { makeRevokeModerator } from '../application/usecases/events/revokeModerator'
+import { makeRemoveMember } from '../application/usecases/events/removeMember'
+import { makeChangeMemberRole } from '../application/usecases/events/changeMemberRole'
 import {
   makeListModeratorInvitations,
   makeRevokeModeratorInvitation,
@@ -560,10 +561,19 @@ export const eventsUseCases = (
     bus: adapters.bus,
   }),
   listModerators: makeListModerators({ memberships: adapters.memberships }),
-  revokeModerator: makeRevokeModerator({
+  removeMember: makeRemoveMember({
     events: adapters.events,
     memberships: adapters.memberships,
     pushSubscriptions: adapters.pushSubscriptions,
+    audit: adapters.audit,
+    clock: adapters.clock,
+  }),
+  changeMemberRole: makeChangeMemberRole({
+    events: adapters.events,
+    memberships: adapters.memberships,
+    pushSubscriptions: adapters.pushSubscriptions,
+    audit: adapters.audit,
+    clock: adapters.clock,
   }),
   listModeratorInvitations: makeListModeratorInvitations({
     memberships: adapters.memberships,

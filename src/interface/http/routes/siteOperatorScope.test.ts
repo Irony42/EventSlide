@@ -1130,7 +1130,7 @@ describe.each(MODES)('with SITE_ADMIN=%s', (mode) => {
    * listens once per app, so a side costs one port however many requests it makes.
    *
    * The standing is read for the account **the login signed in**, on that same server, from
-   * the storage `requireOperator` and `requireRole` ask, before the request goes out. A
+   * the storage `requireOperator` and `requireCapability` ask, before the request goes out. A
    * comparison whose two sides were secretly one account would pass on every route, and a
    * check run on some other server than the two compared would not notice.
    */
@@ -1193,7 +1193,7 @@ describe.each(MODES)('with SITE_ADMIN=%s', (mode) => {
       // regenerates the session, so a token read from a GET issued *before* the login is
       // stale the instant the login succeeds. `requireCsrfToken` is mounted on `/api`
       // ahead of every router, so a request echoing the stale value is answered
-      // `403 request.csrfMismatch` by middleware that runs before `requireRole` — and 403
+      // `403 request.csrfMismatch` by middleware that runs before `requireCapability` — and 403
       // is a 4xx, so every mutating case below would pass while asserting nothing at all
       // about authorization. Measured: 18 of the sweep's cases died there.
       //
@@ -1424,13 +1424,13 @@ describe.each(MODES)('with SITE_ADMIN=%s', (mode) => {
 
         // The refusal has to come from authorization, not from the CSRF gate mounted
         // ahead of every router. A sweep whose token has gone stale is answered 403 on
-        // every unsafe method before `requireRole` runs, and 403 satisfies the range
+        // every unsafe method before `requireCapability` runs, and 403 satisfies the range
         // below — which is exactly how this sweep once reported green on 18 routes it was
         // not exercising. Asserted per case rather than once, because the failure is
         // per-method: the GETs stay genuine while the mutating half goes blind.
         expect(refusedByTheCsrfGate(response)).toBe(false)
 
-        // 4xx: which one is each route's own business — `requireRole` answers 404 so that
+        // 4xx: which one is each route's own business — `requireCapability` answers 404 so that
         // the operator cannot even confirm the event exists, `requireGuest` answers 401 for
         // a caller with no device token. What this asserts is the part that is the same
         // everywhere: never a 2xx, and never a 5xx, which is what a request that reached a
@@ -1523,7 +1523,7 @@ describe.each(MODES)('with SITE_ADMIN=%s', (mode) => {
     })
 
     it('reaches a photograph’s bytes as a member of the public, never as a moderator', async () => {
-      // The media path resolves its own viewer rather than sitting behind `requireRole`,
+      // The media path resolves its own viewer rather than sitting behind `requireCapability`,
       // because a projector with no credential has to be able to read the wall. So it is
       // the second place a site role could be mistaken for standing inside an event, and
       // the assertion is on what the use case was actually handed: `public`, which is what

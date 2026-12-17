@@ -3,7 +3,7 @@ import request from '../testing/request'
 import { describe, expect, it } from 'vitest'
 import { asUserId } from '../../../domain/shared/ids'
 import { anEvent, aGuest, AT } from '../../../application/testing/builders'
-import { resolvePublicEvent, requireRole } from './authz'
+import { resolvePublicEvent, requireCapability } from './authz'
 import {
   guestScopeOf,
   hostScopeOf,
@@ -49,7 +49,7 @@ describe('the scope helpers', () => {
       () => userOf(carrier(bare)),
       () => hostScopeOf(carrier(bare)),
       () => hostScopeOf(carrier({ ...bare, user })),
-      // An event but no role: `requireRole` sets both, so one without the other is not a state
+      // An event but no role: `requireCapability` sets both, so one without the other is not a state
       () => hostScopeOf(carrier({ ...bare, user, event: anEvent({}) })),
       () => guestScopeOf(carrier(bare)),
       () => moderatorScopeOf(carrier(bare)),
@@ -125,7 +125,7 @@ describe('the wrappers in front of a handler', () => {
         )
         app.get(
           '/events/:eventSlug/ok',
-          requireRole('moderator', deps),
+          requireCapability('moderate', deps),
           withModerator(async (_scope, _req, res) => sendNoContent(res)),
         )
       },

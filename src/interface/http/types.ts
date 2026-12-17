@@ -48,7 +48,7 @@ export interface GuestPrincipal {
 /**
  * Everything the authorization middleware resolved, attached to the request.
  *
- * `event` and `role` are populated by `requireRole`/`requireGuest` after they have
+ * `event` and `role` are populated by `requireCapability`/`requireGuest` after they have
  * looked the event up — so a handler never repeats the lookup, and never has to
  * remember to scope a query by an id it read from the path itself.
  *

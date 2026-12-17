@@ -27,7 +27,7 @@ import { clientToWriteAbout } from './noticeAudience'
  * (`mail_rsvp = 0` beats the tick). `HOST_MAIL_NOTICES=off` stops it; without a relay nothing is sent.
  *
  * - **Who and when are decided by `rsvpDigestDue`** (the pure rule), from the candidates read (`digestCandidates`: one row per
- *   ticked owner with a reply newer than their visit and their last summary) and the owner as read now (`ownersToNotify`: an
+ *   ticked owner with a reply newer than their visit and their last summary) and the owner as read now (`hostsToNotify`: an
  *   owner whose account was disabled, or who is no longer an owner, is not written to).
  * - **Order**: due, then the day's budget (`take`, refused: neither claimed nor sent, it comes back on the next pass), then
  *   the **compare-and-set claim** of `rsvp_digest_at` (the winner sends, so the timer and `npm run purge` running together
@@ -58,7 +58,7 @@ export interface SweepRsvpDigestsDeps {
   readonly events: Pick<EventRepository, 'findById'>
   readonly clients: Pick<ClientRepository, 'findById'>
   readonly invites: Pick<GuestInviteRepository, 'findByEvent' | 'findRsvpSettings'>
-  readonly memberships: Pick<MembershipRepository, 'ownersToNotify'>
+  readonly memberships: Pick<MembershipRepository, 'hostsToNotify'>
   readonly preferences: Pick<MailPreferenceRepository, 'claimDigest'>
   readonly budget: Pick<MailBudget, 'take'>
   readonly mailer: Mailer
@@ -127,7 +127,7 @@ export const makeSweepRsvpDigests =
         const client = await clientToWriteAbout(clients, event)
         if (client === undefined) continue
 
-        const owner = (await memberships.ownersToNotify(eventId)).find(
+        const owner = (await memberships.hostsToNotify(eventId)).find(
           (candidateOwner) => candidateOwner.userId === userId,
         )
         if (owner === undefined) continue

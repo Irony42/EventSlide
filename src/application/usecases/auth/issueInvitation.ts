@@ -234,7 +234,7 @@ export const makeIssueInvitation = ({
               link,
               target:
                 place.kind === 'event'
-                  ? { kind: 'event', name: place.name }
+                  ? { kind: 'event', name: place.name, role: place.role }
                   : { kind: 'client', name: place.name, role: place.role },
               lifetimeDays: ACCOUNT_TOKEN_LIFETIME_MS.invitation / MS_PER_DAY,
             }),

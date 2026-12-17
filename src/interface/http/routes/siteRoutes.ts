@@ -85,7 +85,7 @@ import type { HttpUseCases, RouteDeps } from '../useCases'
  * **The gate belongs to the namespace, not to a route.** `requireOperator` is applied
  * with `router.use`, ahead of anything this router will ever carry, so a route added here
  * is behind it the day it is written, whether or not its author remembered the gate
- * exists. The alternative — one `requireOperator` per route, the way `requireRole` is
+ * exists. The alternative — one `requireOperator` per route, the way `requireCapability` is
  * written on the event routes — is a rule every future author has to restate, and the
  * route that forgets it is the one that hands a client list to anybody signed in.
  *

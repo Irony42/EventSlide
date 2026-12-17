@@ -60,7 +60,7 @@ export const makeCreateMission =
     const event = await events.findById(eventId)
     if (event === null) return err(DomainError.notFound('event.notFound'))
 
-    const allowed = await requireEventRole(memberships, eventId, actorId, 'manage')
+    const allowed = await requireEventRole(memberships, eventId, actorId, 'manageEvent')
     if (!allowed.ok) return allowed
 
     const writable = requireWritable(event)

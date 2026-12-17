@@ -24,7 +24,7 @@ const NBSP = String.fromCharCode(160)
 
 export type JobKind = 'archive' | 'book' | 'reel'
 export type JobOutcome = 'done' | 'failed'
-export type InvitedRole = 'moderator'
+export type InvitedRole = 'moderator' | 'cohost'
 
 interface Words {
   readonly greeting: string
@@ -81,6 +81,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
       `Le mur de «${NBSP}${name}${NBSP}» se fermera le ${date} (fin de la durée d’ouverture de votre espace). Les invités ne pourront plus envoyer de photos${NBSP}; l’album reste.`,
     accepted: {
       moderator: (who, name) => `${who} a accepté de modérer «${NBSP}${name}${NBSP}».`,
+      cohost: (who, name) => `${who} a accepté de co-organiser «${NBSP}${name}${NBSP}».`,
     },
     acceptedSubject: (name) => `Une invitation a été acceptée pour «${NBSP}${name}${NBSP}»`,
     open: `La console${NBSP}:`,
@@ -114,6 +115,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
       `The wall of "${name}" will close on ${date} (the end of your space's opening time). Guests will no longer be able to send photos; the album stays.`,
     accepted: {
       moderator: (who, name) => `${who} accepted to moderate "${name}".`,
+      cohost: (who, name) => `${who} accepted to co-host "${name}".`,
     },
     acceptedSubject: (name) => `An invitation was accepted for "${name}"`,
     open: 'The console:',
@@ -149,6 +151,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
       `Die Wand von „${name}“ schließt am ${date} (Ende der Öffnungsdauer Ihres Bereichs). Gäste können dann keine Fotos mehr senden; das Album bleibt.`,
     accepted: {
       moderator: (who, name) => `${who} hat zugesagt, „${name}“ zu moderieren.`,
+      cohost: (who, name) => `${who} hat zugesagt, „${name}“ mitzuorganisieren.`,
     },
     acceptedSubject: (name) => `Eine Einladung zu „${name}“ wurde angenommen`,
     open: 'Die Konsole:',
@@ -184,6 +187,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
       `El muro de «${name}» se cerrará el ${date} (fin de la duración de apertura de su espacio). Los invitados ya no podrán enviar fotos; el álbum se conserva.`,
     accepted: {
       moderator: (who, name) => `${who} aceptó moderar «${name}».`,
+      cohost: (who, name) => `${who} aceptó coorganizar «${name}».`,
     },
     acceptedSubject: (name) => `Se aceptó una invitación para «${name}»`,
     open: 'La consola:',
@@ -219,6 +223,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
       `Il muro di «${name}» chiuderà il ${date} (fine della durata di apertura del suo spazio). Gli ospiti non potranno più inviare foto; l’album resta.`,
     accepted: {
       moderator: (who, name) => `${who} ha accettato di moderare «${name}».`,
+      cohost: (who, name) => `${who} ha accettato di co-organizzare «${name}».`,
     },
     acceptedSubject: (name) => `Un invito per «${name}» è stato accettato`,
     open: 'La console:',
@@ -255,6 +260,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     accepted: {
       moderator: (who, name) =>
         `${who} heeft de uitnodiging om “${name}” te modereren geaccepteerd.`,
+      cohost: (who, name) =>
+        `${who} heeft de uitnodiging om “${name}” mee te organiseren geaccepteerd.`,
     },
     acceptedSubject: (name) => `Een uitnodiging voor “${name}” is geaccepteerd`,
     open: 'De console:',
@@ -290,6 +297,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
       `O telão de “${name}” fechará em ${date} (fim do período de abertura do seu espaço). Os convidados não poderão mais enviar fotos; o álbum continua.`,
     accepted: {
       moderator: (who, name) => `${who} aceitou moderar “${name}”.`,
+      cohost: (who, name) => `${who} aceitou coorganizar “${name}”.`,
     },
     acceptedSubject: (name) => `Um convite para “${name}” foi aceito`,
     open: 'O console:',

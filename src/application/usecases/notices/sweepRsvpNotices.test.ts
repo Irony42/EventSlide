@@ -424,7 +424,7 @@ describe('sweepRsvpNotices', () => {
           listByEvent: async () => [],
           eventsWithRepliesExpiringBefore: async () => [WEDDING],
         },
-        memberships: { ownersToNotify: async () => [] },
+        memberships: { hostsToNotify: async () => [] },
         notices: world.ledger,
         budget: world.budget,
         mailer: world.mailer,
@@ -660,7 +660,7 @@ describe('sweepRsvpNotices', () => {
       households: world.households,
       rsvps: world.rsvps,
       memberships: {
-        ownersToNotify: async () => [
+        hostsToNotify: async () => [
           {
             userId: HOST,
             email: 'not an address',
@@ -697,7 +697,7 @@ describe('sweepRsvpNotices', () => {
       invites: world.invites,
       households: world.households,
       rsvps: world.rsvps,
-      memberships: { ownersToNotify: async () => [] },
+      memberships: { hostsToNotify: async () => [] },
       notices: world.ledger,
       budget: world.budget,
       mailer: world.mailer,
@@ -724,7 +724,7 @@ describe('sweepRsvpNotices', () => {
       invites: world.invites,
       households: world.households,
       rsvps: world.rsvps,
-      memberships: { ownersToNotify: async () => [] },
+      memberships: { hostsToNotify: async () => [] },
       notices: world.ledger,
       budget: world.budget,
       mailer: world.mailer,
@@ -756,7 +756,7 @@ describe('sweepRsvpNotices', () => {
         listByEvent: async () => [],
         eventsWithRepliesExpiringBefore: async () => [WEDDING],
       },
-      memberships: { ownersToNotify: async () => [] },
+      memberships: { hostsToNotify: async () => [] },
       notices: world.ledger,
       budget: world.budget,
       mailer: world.mailer,
@@ -778,7 +778,7 @@ describe('sweepRsvpNotices', () => {
         listByEvent: async () => [],
         eventsWithRepliesExpiringBefore: async () => [WEDDING],
       },
-      memberships: { ownersToNotify: async () => [] },
+      memberships: { hostsToNotify: async () => [] },
       notices: world.ledger,
       budget: world.budget,
       mailer: world.mailer,

@@ -140,7 +140,7 @@ describe('listGuests', () => {
     },
   )
 
-  /** 403 would confirm the event exists; `requireRole` answers 404 for the same reason. */
+  /** 403 would confirm the event exists; `requireCapability` answers 404 for the same reason. */
   it('refuses a host of another event, and says nothing about this one', async () => {
     const result = await list(GALA_HOST)
 

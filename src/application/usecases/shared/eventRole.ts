@@ -1,9 +1,8 @@
 import type { Event } from '../../../domain/events/event'
 import {
-  canDeleteEvent,
-  canInviteModerators,
-  canManageEvent,
-  canModerate,
+  can,
+  minimumRoleFor,
+  type EventCapability,
   type EventRole,
 } from '../../../domain/events/eventRole'
 import { DomainError } from '../../../domain/shared/errors'
@@ -20,11 +19,11 @@ import type { MembershipRepository } from '../../ports/userRepository'
  *
  * - **No membership is the same answer as an event that does not exist** (`event.notFound`).
  *   Confirming that an event exists to someone with no part in it turns the endpoint into an
- *   enumeration oracle for other people's weddings; `requireRole` makes the same choice at the
+ *   enumeration oracle for other people's weddings; `requireCapability` makes the same choice at the
  *   HTTP boundary. It is also why the role is read by `(eventId, actorId)` and nothing wider:
  *   an owner of the corporate gala is nobody on this wedding.
- * - **A member who is not enough is told so** (`403 auth.forbidden`, `required: 'owner'`) for
- *   what only the host may do. A moderator of this event is genuinely in scope, so `forbidden`
+ * - **A member who is not enough is told so** (`403 auth.forbidden`, `required` naming the lowest role
+ *   that holds the capability) for what only a host may do. A member of this event is genuinely in scope, so `forbidden`
  *   is honest and reveals nothing they did not already know. Moderating is the exception: a
  *   role that cannot moderate is answered `notFound` too, because there is nothing it is
  *   entitled to know about the queue.
@@ -40,35 +39,26 @@ import type { MembershipRepository } from '../../ports/userRepository'
  * confirm the event exists, which is the oracle the first choice above closes.
  */
 
-export type RoleRequirement = 'moderate' | 'manage' | 'delete' | 'inviteModerators'
+export type { EventCapability }
 
 const notFound = (): DomainError => DomainError.notFound('event.notFound')
 
-const forbidden = (): DomainError => DomainError.forbidden('auth.forbidden', { required: 'owner' })
-
-const REQUIREMENTS: Readonly<
-  Record<
-    RoleRequirement,
-    { readonly allows: (role: EventRole) => boolean; readonly refusal: () => DomainError }
-  >
-> = {
-  moderate: { allows: canModerate, refusal: notFound },
-  manage: { allows: canManageEvent, refusal: forbidden },
-  delete: { allows: canDeleteEvent, refusal: forbidden },
-  inviteModerators: { allows: canInviteModerators, refusal: forbidden },
-}
+/** The one refusal shape for a member who is not enough: it names the lowest role that is. */
+const forbidden = (capability: EventCapability): DomainError =>
+  DomainError.forbidden('auth.forbidden', { required: minimumRoleFor(capability) })
 
 export const requireEventRole = async (
   memberships: Pick<MembershipRepository, 'roleFor'>,
   eventId: EventId,
   actorId: UserId,
-  requirement: RoleRequirement,
+  capability: EventCapability,
 ): Promise<Result<EventRole, DomainError>> => {
   const role = await memberships.roleFor(eventId, actorId)
   if (role === null) return err(notFound())
 
-  const { allows, refusal } = REQUIREMENTS[requirement]
-  return allows(role) ? ok(role) : err(refusal())
+  if (can(role, capability)) return ok(role)
+  // Moderating is the exception: a role that cannot moderate has nothing it may know about the queue.
+  return err(capability === 'moderate' ? notFound() : forbidden(capability))
 }
 
 /**
@@ -85,9 +75,9 @@ export const requireEditable = (event: Event): Result<Event, DomainError> =>
  * changes an event on a host's behalf asks this, **after** the role (so a stranger is still told
  * what a stranger is told, and only somebody in scope learns that the client is frozen) and
  * **before** anything else about the request. `deletePhoto` has no role of its own: its host's
- * role is the route's `requireRole`, which has already answered a stranger.
+ * role is the route's `requireCapability`, which has already answered a stranger.
  *
- * It used to be a test on the HTTP verb in `requireRole` (a `GET` passed, anything else was
+ * It used to be a test on the HTTP verb in `requireCapability` (a `GET` passed, anything else was
  * refused), which made it a rule no use case knew: a future read that has to be a `POST` would be
  * frozen, a write sent as `GET` would not be, and it could not be exercised below ring 4. The
  * entity answers (`isClientSuspended`); this says how the refusal is shaped, once, with the code

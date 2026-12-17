@@ -2828,8 +2828,13 @@ describe('migration 012, the client an invitation is for', () => {
     const db = freshDb()
     migrate(db, migrations)
 
-    expect(columnNames(db, 'account_tokens').slice(-2)).toEqual(['client_id', 'client_role'])
-    expect(columnNames(db, 'account_tokens')).toHaveLength(18)
+    // 051 appended `granted_event_role` after them (the co-host role).
+    expect(columnNames(db, 'account_tokens').slice(-3)).toEqual([
+      'client_id',
+      'client_role',
+      'granted_event_role',
+    ])
+    expect(columnNames(db, 'account_tokens')).toHaveLength(19)
     closeDatabase(db)
   })
 
@@ -5333,6 +5338,158 @@ describe('migration 048: Dutch and Brazilian Portuguese (seven languages)', () =
     expect(() => db.prepare("UPDATE guest_invites SET language = 'xx'").run()).toThrow(/CHECK/)
     expect(() => db.prepare("UPDATE signup_requests SET locale = 'xx'").run()).toThrow(/CHECK/)
     expect(() => db.prepare("UPDATE clients SET mail_locale = 'xx'").run()).toThrow(/CHECK/)
+    closeDatabase(db)
+  })
+})
+
+describe('migration 051: the co-host role', () => {
+  const AT = '2026-12-17T12:00:00.000Z'
+  const LATER = '2027-01-01T00:00:00.000Z'
+
+  /** A 3.25 database: an owner, a moderator, an event, two invitations and a signup that points at one. */
+  const seededAt50 = (): Db => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 51),
+    )
+    for (const id of ['owner', 'mod']) {
+      db.prepare(
+        `INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, 'x', ?)`,
+      ).run(id, `${id}@example.test`, AT)
+    }
+    db.prepare(
+      `INSERT INTO events (id, owner_id, name, slug, join_code, status, settings, quota_bytes, created_at)
+       VALUES ('e', 'owner', 'e', 'e', 'JOINCODE', 'draft', '{}', 1, ?)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO event_memberships (event_id, user_id, role, granted_at, rsvp_seen_at, rsvp_digest, rsvp_digest_at)
+       VALUES ('e', 'owner', 'owner', ?, ?, 1, ?)`,
+    ).run(AT, '2026-12-16T09:00:00.000Z', '2026-12-16T10:00:00.000Z')
+    db.prepare(
+      `INSERT INTO event_memberships (event_id, user_id, role, granted_at) VALUES ('e', 'mod', 'moderator', ?)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO account_tokens (id, purpose, token_digest, email, event_id, event_role, delivery,
+                                   created_by, created_at, expires_at)
+       VALUES ('t1', 'invitation', ?, 'a@example.test', 'e', 'moderator', 'link', 'owner', ?, ?)`,
+    ).run('a'.repeat(64), AT, LATER)
+    db.prepare(
+      `INSERT INTO account_tokens (id, purpose, token_digest, email, delivery, created_at, expires_at)
+       VALUES ('t2', 'passwordReset', ?, 'b@example.test', 'link', ?, ?)`,
+    ).run('b'.repeat(64), AT, LATER)
+    db.prepare(
+      `INSERT INTO signup_requests (id, email, client_name, locale, status, created_at, invitation_token_id)
+       VALUES ('s', 'new@example.test', 'Les Martin', 'fr', 'pending', ?, 't1')`,
+    ).run(AT)
+    return db
+  }
+
+  it('051 keeps every membership row and its replies columns', () => {
+    const db = seededAt50()
+    const before = db.prepare('SELECT * FROM event_memberships ORDER BY user_id').all()
+
+    migrate(db, migrations)
+
+    expect(db.prepare('SELECT * FROM event_memberships ORDER BY user_id').all()).toEqual(before)
+    expect(
+      db
+        .prepare(`SELECT rsvp_digest, rsvp_seen_at FROM event_memberships WHERE user_id = 'owner'`)
+        .get(),
+    ).toEqual({ rsvp_digest: 1, rsvp_seen_at: '2026-12-16T09:00:00.000Z' })
+    closeDatabase(db)
+  })
+
+  it('051 keeps the columns in the same order, the primary key and the user index', () => {
+    const db = seededAt50()
+    const columns = (): unknown[] =>
+      (
+        db.prepare(`PRAGMA table_info(event_memberships)`).all() as {
+          name: string
+          pk: number
+          notnull: number
+          dflt_value: string | null
+        }[]
+      ).map(({ name, pk, notnull, dflt_value }) => ({ name, pk, notnull, dflt_value }))
+    const before = columns()
+
+    migrate(db, migrations)
+
+    expect(columns()).toEqual(before)
+    expect(indexNames(db)).toContain('idx_memberships_user')
+    expect(
+      (db.prepare(`PRAGMA index_info(idx_memberships_user)`).all() as { name: string }[]).map(
+        (column) => column.name,
+      ),
+    ).toEqual(['user_id', 'event_id'])
+    expect(db.pragma('foreign_key_check')).toEqual([])
+    closeDatabase(db)
+  })
+
+  it('051 accepts cohost and still refuses an unknown role', () => {
+    const db = seededAt50()
+    migrate(db, migrations)
+
+    db.prepare(`UPDATE event_memberships SET role = 'cohost' WHERE user_id = 'mod'`).run()
+
+    expect(db.prepare(`SELECT role FROM event_memberships WHERE user_id = 'mod'`).get()).toEqual({
+      role: 'cohost',
+    })
+    expect(() =>
+      db.prepare(`UPDATE event_memberships SET role = 'admin' WHERE user_id = 'mod'`).run(),
+    ).toThrow(/CHECK/)
+    closeDatabase(db)
+  })
+
+  it('051 keeps the cascade of a deleted event and of a deleted account', () => {
+    const db = seededAt50()
+    migrate(db, migrations)
+
+    db.prepare(`DELETE FROM users WHERE id = 'mod'`).run()
+    expect(db.prepare('SELECT COUNT(*) AS n FROM event_memberships').get()).toEqual({ n: 1 })
+    db.prepare(`DELETE FROM events WHERE id = 'e'`).run()
+    expect(db.prepare('SELECT COUNT(*) AS n FROM event_memberships').get()).toEqual({ n: 0 })
+    closeDatabase(db)
+  })
+
+  it('051 leaves signup_requests.invitation_token_id intact', () => {
+    const db = seededAt50()
+
+    migrate(db, migrations)
+
+    expect(db.prepare(`SELECT invitation_token_id FROM signup_requests`).all()).toEqual([
+      { invitation_token_id: 't1' },
+    ])
+    expect(db.prepare('SELECT COUNT(*) AS n FROM account_tokens').get()).toEqual({ n: 2 })
+    closeDatabase(db)
+  })
+
+  it('051 backfills granted_event_role from event_role, and leaves other tokens null', () => {
+    const db = seededAt50()
+
+    migrate(db, migrations)
+
+    expect(
+      db.prepare(`SELECT id, event_role, granted_event_role FROM account_tokens ORDER BY id`).all(),
+    ).toEqual([
+      { id: 't1', event_role: 'moderator', granted_event_role: 'moderator' },
+      { id: 't2', event_role: null, granted_event_role: null },
+    ])
+    closeDatabase(db)
+  })
+
+  it('051 accepts cohost in granted_event_role, refuses an unknown one, and event_role keeps its old list', () => {
+    const db = seededAt50()
+    migrate(db, migrations)
+
+    db.prepare(`UPDATE account_tokens SET granted_event_role = 'cohost' WHERE id = 't1'`).run()
+
+    expect(() =>
+      db.prepare(`UPDATE account_tokens SET granted_event_role = 'owner' WHERE id = 't1'`).run(),
+    ).toThrow(/CHECK/)
+    expect(() =>
+      db.prepare(`UPDATE account_tokens SET event_role = 'cohost' WHERE id = 't1'`).run(),
+    ).toThrow(/CHECK/)
     closeDatabase(db)
   })
 })

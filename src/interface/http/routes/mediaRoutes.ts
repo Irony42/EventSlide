@@ -5,7 +5,7 @@ import { ContentHash } from '../../../domain/photos/contentHash'
 import { asPhotoId } from '../../../domain/shared/ids'
 import { Slug } from '../../../domain/shared/slug'
 import { asyncHandler } from '../middleware/asyncHandler'
-import { guestTokenOf, requireRole, resolvePublicEvent } from '../middleware/authz'
+import { guestTokenOf, requireCapability, resolvePublicEvent } from '../middleware/authz'
 import { publicEventOf } from '../middleware/scope'
 import type { StreamLimiter } from '../middleware/rateLimit'
 import { sendError } from '../presenters/send'
@@ -28,7 +28,7 @@ import type { HttpUseCases, RouteDeps } from '../useCases'
  * confirms that a photo id sits inside an event the caller cannot see, which turns a
  * media URL into an enumeration oracle for a wedding's photo count. That rule is in
  * docs/API.md, and it is why `getPhotoMedia` answers `photo.notFound` for a variant the
- * caller merely lacks the standing to read, and why `requireRole` answers the album with
+ * caller merely lacks the standing to read, and why `requireCapability` answers the album with
  * `event.notFound` for a caller who is not a member of that event.
  *
  * The album is the one route here that also answers **401**: refusing a caller with no
@@ -227,7 +227,7 @@ export const mediaRoutes = ({
   /** The whole album as a ZIP. Moderator or above, and streamed. */
   router.get(
     '/events/:eventSlug/album.zip',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     // A `HEAD` is the browser link asking whether this `GET` would start (see `answerHead`): answered
     // here, with no slot taken and no use case run. Express hands a `HEAD` to the `GET` route, which
     // is also why no sweep of the mounted routes needs to know about a second method.

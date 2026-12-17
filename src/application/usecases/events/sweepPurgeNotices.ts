@@ -1,3 +1,4 @@
+import { can } from '../../../domain/events/eventRole'
 import { purgeDeadline } from '../../../domain/clients/purgeDeadline'
 import {
   daysLeftUntil,
@@ -122,8 +123,10 @@ export const makeSweepPurgeNotices =
         await notices.note(event.id, level, now)
         noticed.push({ eventId: event.id, level })
 
-        const owners = (await memberships.listForEvent(event.id)).filter(
-          (member) => member.role === 'owner',
+        // Owners and co-hosts: a co-host can download the album, so the warning is theirs too, even
+        // though only the owner can extend the retention.
+        const owners = (await memberships.listForEvent(event.id)).filter((member) =>
+          can(member.role, 'receiveHostNotices'),
         )
         for (const owner of owners) {
           const to = EmailAddress.fromStored(owner.email)

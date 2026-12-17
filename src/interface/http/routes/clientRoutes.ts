@@ -29,7 +29,7 @@ import type { HttpUseCases, RouteDeps } from '../useCases'
  * `404 client.notFound` for any client the caller is not in, so there is no client id a caller
  * can try to read another's log with.
  *
- * **There is no `requireRole` here, because there is no event.** A client is not an event, and
+ * **There is no `requireCapability` here, because there is no event.** A client is not an event, and
  * the event routes' question ("what is this account in *this event*") is not this one ("what is
  * this account in *this client*, and does it operate the box"). `requireUser` establishes that
  * there is an active signed-in account; the use case reads everything else from storage, on

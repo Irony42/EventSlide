@@ -29,7 +29,9 @@ describe('routeTable, imported more than once in one process', () => {
     site.get('/clients', answer)
     app.use('/api/site', site)
 
-    const expected = [{ method: 'get', path: '/api/site/clients', mount: '/api/site' }]
+    const expected = [
+      { method: 'get', path: '/api/site/clients', mount: '/api/site', capability: null },
+    ]
     expect(first.mountedRoutes(app)).toEqual(expected)
     expect(second.mountedRoutes(app)).toEqual(expected)
   })

@@ -1,6 +1,6 @@
 import type { Event } from '../../../domain/events/event'
 import { visibleStatuses } from '../../../domain/events/eventRevealSettings'
-import { canManageEvent } from '../../../domain/events/eventRole'
+import { can } from '../../../domain/events/eventRole'
 import { isInSharedGallery, unlockExpiresAt } from '../../../domain/gallery/galleryMedia'
 import type { ShareLink } from '../../../domain/gallery/shareLink'
 import type { ServedVariant } from '../../../domain/photos/mediaVariant'
@@ -59,10 +59,10 @@ export const notAvailable = (): DomainError => DomainError.notFound('gallery.not
  * Three questions, in the order that asks storage least:
  *
  * 1. Is the link itself open — not revoked, not expired? The entity answers that.
- * 2. **Does the account that minted it still own the event?** Read from storage on this
- *    request, exactly as `requireRole` reads a session's role (AGENTS.md #16). A link is
- *    an owner's authority handed out, so it cannot outlive that authority: an account the
- *    operator switches off, or an owner demoted to moderator, stops publishing the album
+ * 2. **Is the account that minted it still an owner or a co-host of the event?** Read from storage on this
+ *    request, exactly as `requireCapability` reads a session's role (AGENTS.md #16). A link is
+ *    a host's authority handed out, so it cannot outlive that authority: an account the
+ *    operator switches off, or an owner or co-host demoted to moderator, stops publishing the album
  *    on the next request. `roleFor` already answers `null` for a disabled account, which is
  *    what makes the first case hold without a second read.
  * 3. Does the event still exist? A purge cascades the link away, so this is a backstop for
@@ -76,7 +76,7 @@ export const eventBehind = async (
   if (!link.isOpenAt(now)) return null
 
   const role = await deps.memberships.roleFor(link.eventId, link.createdBy)
-  if (role === null || !canManageEvent(role)) return null
+  if (role === null || !can(role, 'manageEvent')) return null
 
   // A suspended client's links are inert (roadmap §10.7; G2-14): the same dead link, to the byte,
   // as one that was revoked, so a holder learns nothing about why. The link itself is untouched,

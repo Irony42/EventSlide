@@ -1,14 +1,14 @@
 import { Router, type RequestHandler, type Response } from 'express'
 import multer from 'multer'
 import type { Event } from '../../../domain/events/event'
-import type { EventRole } from '../../../domain/events/eventRole'
+import { can, type EventRole } from '../../../domain/events/eventRole'
 import { DomainError } from '../../../domain/shared/errors'
 import type { UserId } from '../../../domain/shared/ids'
 import { asAccountTokenId, asClientId, asGuestId, asUserId } from '../../../domain/shared/ids'
 import type { Result } from '../../../domain/shared/result'
 import { asyncHandler } from '../middleware/asyncHandler'
 import { createDiskSpaceGuard } from '../middleware/diskSpaceGuard'
-import { requireRole, requireUser } from '../middleware/authz'
+import { requireCapability, requireUser } from '../middleware/authz'
 import { hostScopeOf, userOf } from '../middleware/scope'
 import {
   invitationIssueLimiter,
@@ -36,6 +36,7 @@ import {
   eventStatsQuery,
   guestListQuery,
   guestParams,
+  changeMemberRoleBody,
   moderatorInvitationBody,
   moderatorInvitationParams,
   moderatorParams,
@@ -79,7 +80,7 @@ const BRAND_UPLOAD_SLOTS = { max: 4, perEvent: 2 } as const
  * and its moderators.
  *
  * Every route carries an explicit decision from `middleware/authz`. `requireUser` for
- * the two that are not event-scoped; `requireRole(…, deps)` for the rest, which means
+ * the two that are not event-scoped; `requireCapability(…, deps)` for the rest, which means
  * "of **this** event" and never "is logged in" — 1.0 had one `isAuthenticated` check
  * and a `partyId` column, so every authenticated user was implicitly authorized for
  * their one party.
@@ -88,9 +89,9 @@ const BRAND_UPLOAD_SLOTS = { max: 4, perEvent: 2 } as const
  *
  * - A caller with a session but no part in the event gets **404**, not 403. A 403
  *   would confirm the event exists and turn this surface into an enumeration oracle
- *   for other people's weddings. `requireRole` makes that choice, and so does every
+ *   for other people's weddings. `requireCapability` makes that choice, and so does every
  *   use case below, so it holds even if one of them is ever called from elsewhere.
- * - The slug is parsed and resolved by `requireRole` before a handler runs, so
+ * - The slug is parsed and resolved by `requireCapability` before a handler runs, so
  *   handlers read the resolved `Event` off the request context instead of re-reading
  *   the raw parameter. `req.params` is parsed where something else is read out of it —
  *   a guest id, a user id — and `req.body` and `req.query` always.
@@ -128,13 +129,12 @@ export const eventRoutes = ({
     const { event, counts, limits, purge, now, readyCount } = await usecases.getEventView({
       event: result.value,
     })
-    // The badge of the replies page: the owner's own, read per account; nobody else is told. One
-    // extra count per owner answer on purpose: the figure is per member (`rsvp_seen_at`), so it cannot
+    // The badge of the replies page: the host's own (owner or co-host), read per account; a moderator is
+    // not told. One extra count per host answer on purpose: the figure is per member (`rsvp_seen_at`), so it cannot
     // ride the shared event view.
-    const unseenRsvps =
-      actor.role === 'owner'
-        ? await usecases.countUnseenRsvps({ eventId: event.id, actorId: actor.userId })
-        : undefined
+    const unseenRsvps = can(actor.role, 'manageEvent')
+      ? await usecases.countUnseenRsvps({ eventId: event.id, actorId: actor.userId })
+      : undefined
     sendJson(
       res,
       toEventDto(
@@ -223,7 +223,7 @@ export const eventRoutes = ({
 
   router.get(
     '/events/:eventSlug',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       const params = eventSlugParams.parse(req.params)
@@ -236,7 +236,7 @@ export const eventRoutes = ({
 
   router.patch(
     '/events/:eventSlug',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       const body = renameEventBody.parse(req.body)
@@ -253,7 +253,7 @@ export const eventRoutes = ({
 
   router.patch(
     '/events/:eventSlug/settings',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       const body = updateSettingsBody.parse(req.body)
@@ -404,11 +404,11 @@ export const eventRoutes = ({
    * ("14 photos attendent encore une décision") is the console's; the act is audited and cannot be
    * taken back. **Idempotent**: an evening already revealed answers `200` with the event as it is.
    * A guest's token is a `401` (no session), a non-member a `404`, a frozen client a
-   * `403 client.suspended`, all by the use case and `requireRole`.
+   * `403 client.suspended`, all by the use case and `requireCapability`.
    */
   router.post(
     '/events/:eventSlug/reveal',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       eventSlugParams.parse(req.params)
@@ -424,7 +424,7 @@ export const eventRoutes = ({
 
   router.post(
     '/events/:eventSlug/status',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       const body = eventStatusBody.parse(req.body)
@@ -443,7 +443,7 @@ export const eventRoutes = ({
 
   router.patch(
     '/events/:eventSlug/schedule',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       const body = eventScheduleBody.parse(req.body)
@@ -465,7 +465,7 @@ export const eventRoutes = ({
 
   router.post(
     '/events/:eventSlug/join-code',
-    requireRole('owner', deps),
+    requireCapability('rotateJoinCode', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
 
@@ -516,7 +516,7 @@ export const eventRoutes = ({
    */
   router.put(
     '/events/:eventSlug/venue-photo',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     venuePhotoRateLimiter,
     // Rate limit, then slot: the guest routes' order. A `429 upload.busy` therefore spends one unit
     // of the hourly budget (accepted), and a refused caller never takes a slot.
@@ -549,7 +549,7 @@ export const eventRoutes = ({
   /** Take it down: the ambiance shows its bundled ground again. Owner only, and idempotent. */
   router.delete(
     '/events/:eventSlug/venue-photo',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
 
@@ -591,7 +591,7 @@ export const eventRoutes = ({
    */
   router.put(
     '/events/:eventSlug/logo',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     logoRateLimiter,
     brandConcurrencyLimiter,
     bodyDeadline,
@@ -619,7 +619,7 @@ export const eventRoutes = ({
   /** Take the logo down. Owner only, and idempotent. */
   router.delete(
     '/events/:eventSlug/logo',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
 
@@ -634,7 +634,7 @@ export const eventRoutes = ({
 
   router.delete(
     '/events/:eventSlug',
-    requireRole('owner', deps),
+    requireCapability('deleteEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
 
@@ -653,7 +653,7 @@ export const eventRoutes = ({
 
   router.get(
     '/events/:eventSlug/guests',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       // This endpoint takes no parameter, and the empty schema is parsed anyway so that
@@ -684,7 +684,7 @@ export const eventRoutes = ({
 
   router.get(
     '/events/:eventSlug/stats',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       eventStatsQuery.parse(req.query)
@@ -704,7 +704,7 @@ export const eventRoutes = ({
 
   router.post(
     '/events/:eventSlug/guests/:guestId/revoke',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       const params = guestParams.parse(req.params)
@@ -725,7 +725,7 @@ export const eventRoutes = ({
 
   router.get(
     '/events/:eventSlug/moderators',
-    requireRole('owner', deps),
+    requireCapability('inviteModerators', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
 
@@ -748,7 +748,7 @@ export const eventRoutes = ({
 
   router.post(
     '/events/:eventSlug/moderators',
-    requireRole('owner', deps),
+    requireCapability('inviteModerators', deps),
     // After the role, which is what puts an account on the request to key on, and before the
     // body is read: a refused caller costs a counter and nothing else.
     inviteLimiter,
@@ -761,6 +761,7 @@ export const eventRoutes = ({
         actorId: scope.user.userId,
         email: body.email,
         locale: body.locale,
+        role: body.role,
       })
 
       // 201: an invitation now exists. **Nothing else does** — no account, no role — until
@@ -778,7 +779,7 @@ export const eventRoutes = ({
   // Registered before `/moderators/:userId` for readability only: the paths differ in depth.
   router.get(
     '/events/:eventSlug/moderators/invitations',
-    requireRole('owner', deps),
+    requireCapability('inviteModerators', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
 
@@ -797,7 +798,7 @@ export const eventRoutes = ({
 
   router.delete(
     '/events/:eventSlug/moderators/invitations/:invitationId',
-    requireRole('owner', deps),
+    requireCapability('inviteModerators', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       const params = moderatorInvitationParams.parse(req.params)
@@ -814,20 +815,41 @@ export const eventRoutes = ({
 
   router.delete(
     '/events/:eventSlug/moderators/:userId',
-    requireRole('owner', deps),
+    requireCapability('inviteModerators', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       const params = moderatorParams.parse(req.params)
 
       // The last owner is refused by the use case, not here: an event left unowned has
       // no route back, since inviting is itself an owner's action.
-      const result = await usecases.revokeModerator({
+      const result = await usecases.removeMember({
         eventId: scope.event.id,
         actorId: scope.user.userId,
         userId: asUserId(params.userId),
       })
 
       return sendResultNoContent(res, result)
+    }),
+  )
+
+  // The owner makes a member co-host, or moderator again. The path stays under `/moderators` for URL
+  // stability (the docs call the collection 'members'); the rules are the use case's.
+  router.patch(
+    '/events/:eventSlug/moderators/:userId',
+    requireCapability('manageCohosts', deps),
+    asyncHandler(async (req, res) => {
+      const scope = hostScopeOf(req)
+      const params = moderatorParams.parse(req.params)
+      const body = changeMemberRoleBody.parse(req.body)
+
+      const result = await usecases.changeMemberRole({
+        eventId: scope.event.id,
+        actorId: scope.user.userId,
+        userId: asUserId(params.userId),
+        role: body.role,
+      })
+
+      return sendResult(res, result, (response, changed) => sendJson(response, changed))
     }),
   )
 

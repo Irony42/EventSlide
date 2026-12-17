@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { asMissionId } from '../../../domain/shared/ids'
 import { asyncHandler } from '../middleware/asyncHandler'
-import { requireRole } from '../middleware/authz'
+import { requireCapability } from '../middleware/authz'
 import { hostScopeOf } from '../middleware/scope'
 import { toHostChallengeResponseDto, toStartedChallengeDto } from '../presenters/presenters'
 import { sendJson, sendNoContent, sendResult } from '../presenters/send'
@@ -13,7 +13,7 @@ import type { HttpUseCases, RouteDeps } from '../useCases'
  *
  * **A moderator's, not the owner's.** The person at the evening with a laptop is usually the
  * moderator, and a challenge writes no sentence: it only says when a mission the owner already
- * wrote is asked of the room. A guest's token never reaches these routes (`requireRole` reads a
+ * wrote is asked of the room. A guest's token never reaches these routes (`requireCapability` reads a
  * session), so nobody who opens the wall's URL can start or stop anything.
  *
  * Both routes are writes, so the CSRF gate and the no-store default apply to them like to every
@@ -33,7 +33,7 @@ export const challengeRoutes = ({ deps, usecases }: ChallengeRouteDeps): Router 
   /** `GET /events/:eventSlug/challenge`: what the console draws "Lancer" or "Arrêter" from. */
   router.get(
     '/events/:eventSlug/challenge',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
 
@@ -50,7 +50,7 @@ export const challengeRoutes = ({ deps, usecases }: ChallengeRouteDeps): Router 
 
   router.post(
     '/events/:eventSlug/challenge',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       const body = challengeBody.parse(req.body)
@@ -72,7 +72,7 @@ export const challengeRoutes = ({ deps, usecases }: ChallengeRouteDeps): Router 
   /** Idempotent: with nothing running it answers `204` all the same. */
   router.delete(
     '/events/:eventSlug/challenge',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       challengeParams.parse(req.params)

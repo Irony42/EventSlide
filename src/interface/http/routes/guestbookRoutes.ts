@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import type { RequestHandler } from 'express'
 import { asGuestbookEntryId } from '../../../domain/shared/ids'
-import { requireGuest, requireRole } from '../middleware/authz'
+import { requireGuest, requireCapability } from '../middleware/authz'
 import {
   GUESTBOOK_WRITES_PER_GUEST_PER_MINUTE,
   guestWriteLimiter,
@@ -180,7 +180,7 @@ export const guestbookRoutes = ({
    */
   router.get(
     '/events/:eventSlug/guestbook',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     withModerator(async ({ eventId, actor }, req, res) => {
       const query = guestbookQueueQuery.parse(req.query)
 
@@ -212,7 +212,7 @@ export const guestbookRoutes = ({
    */
   router.patch(
     '/events/:eventSlug/guestbook/:entryId/status',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     withModerator(async ({ eventId, actor }, req, res) => {
       const params = guestbookEntryParams.parse(req.params)
       const body = moderationDecisionBody.parse(req.body)

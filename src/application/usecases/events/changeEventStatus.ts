@@ -1,5 +1,6 @@
 import type { Event } from '../../../domain/events/event'
 import type { EventStatus } from '../../../domain/events/eventStatus'
+import { can, minimumRoleFor } from '../../../domain/events/eventRole'
 import { DomainError } from '../../../domain/shared/errors'
 import type { EventId, UserId } from '../../../domain/shared/ids'
 import { err, ok, type Result } from '../../../domain/shared/result'
@@ -81,8 +82,16 @@ export const makeChangeEventStatus =
     const event = await events.findById(eventId)
     if (event === null) return err(DomainError.notFound('event.notFound'))
 
-    const allowed = await requireEventRole(memberships, eventId, actorId, 'manage')
+    const allowed = await requireEventRole(memberships, eventId, actorId, 'manageEvent')
     if (!allowed.ok) return allowed
+
+    // Open and close are the evening's work, a co-host's too. Archiving is terminal and tiers the
+    // media off, so it is the owner's (`archiveEvent`): asked on the target, not on the route.
+    if (status === 'archived' && !can(allowed.value, 'archiveEvent')) {
+      return err(
+        DomainError.forbidden('auth.forbidden', { required: minimumRoleFor('archiveEvent') }),
+      )
+    }
 
     const writable = requireWritable(event)
     if (!writable.ok) return writable

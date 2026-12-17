@@ -5,7 +5,7 @@ import type { Express } from 'express'
 import request from '../testing/request'
 import { afterAll, describe, expect, it } from 'vitest'
 import { guestRoutes } from './guestRoutes'
-import { GUEST_COOKIE, requireRole } from '../middleware/authz'
+import { GUEST_COOKIE, requireCapability } from '../middleware/authz'
 import { sendNoContent } from '../presenters/send'
 import { buildHarness, signInAs, type Harness } from '../testing/middlewareHarness'
 import type { HttpConfig } from '../types'
@@ -304,12 +304,12 @@ const buildSubject = (options: SubjectOptions = {}): Subject => {
       )
 
       // Stands in for `moderationRoutes`, which owns the same `DELETE` for a moderator
-      // and which `server.ts` mounts after this router. Real `requireRole`, so what a
+      // and which `server.ts` mounts after this router. Real `requireCapability`, so what a
       // deferred request meets here is what it meets in production; the handler only
       // records that it was reached, since deleting is the other module's test.
       app.delete(
         '/api/events/:eventSlug/photos/:photoId',
-        requireRole('moderator', deps),
+        requireCapability('moderate', deps),
         (req, res) => {
           hostHandlerReached.push(req.path)
           sendNoContent(res)
@@ -2148,7 +2148,7 @@ describe('the guest surface requires a guest token on every route', () => {
  * `server.ts` mounts this router before `moderationRoutes`, so a session-only request
  * would be swallowed by `requireGuest`'s 401 and section 6's "delete any photo" would be
  * a dead endpoint. The guest route declines instead, and the handler standing in for
- * `moderationRoutes` — behind the real `requireRole` — is what answers.
+ * `moderationRoutes` — behind the real `requireCapability` — is what answers.
  */
 describe('DELETE /api/events/:eventSlug/photos/:photoId is shared with the host surface', () => {
   it('defers to the moderator handler when no guest token is presented', async () => {
@@ -2209,7 +2209,7 @@ describe('DELETE /api/events/:eventSlug/photos/:photoId is shared with the host 
 
   it('keeps a signed-in account with no role here on the guest handler when it holds a guest cookie', async () => {
     // The direction the dispatch was written for, and still true: a guest at somebody else's
-    // event, who happens to have an account, must not be sent into `requireRole` and told 404.
+    // event, who happens to have an account, must not be sent into `requireCapability` and told 404.
     const subject = buildSubject()
     const agent = request.agent(subject.app)
     await agent.post('/sign-in/outsider').expect(204)

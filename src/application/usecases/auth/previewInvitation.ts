@@ -1,6 +1,6 @@
 import type { ClientRole } from '../../../domain/clients/clientRole'
 import { clientInvitationStillHonourable } from '../../../domain/clients/operatorGuard'
-import { canInviteModerators } from '../../../domain/events/eventRole'
+import { canGrant } from '../../../domain/events/eventRole'
 import type { TermsOfUse } from '../../../domain/legal/termsOfUse'
 import { DomainError } from '../../../domain/shared/errors'
 import type { ClientId } from '../../../domain/shared/ids'
@@ -8,6 +8,7 @@ import { err, ok, type Result } from '../../../domain/shared/result'
 import {
   invitationTargetOf,
   type AccountToken,
+  type AccountTokenEventRole,
   type InvitationTarget,
 } from '../../../domain/users/accountToken'
 import type { AccountTokenRepository } from '../../ports/accountTokenRepository'
@@ -84,7 +85,9 @@ export type ResolveInvitation = (
  *    storage on the request that uses it (CLAUDE.md §8), and an invitation is a request
  *    answered a week later. An owner who was removed, or whose account was switched off, or
  *    deleted, no longer has invitations that open anything — the moderator they meant to add
- *    is not added by a person who can no longer add one.
+ *    is not added by a person who can no longer add one. The question is **`canGrant(inviter, this
+ *    role)`**, not "may the inviter invite": a co-host invitation written by an owner who has since
+ *    been demoted to co-host (or removed) must die, or the demotion would not take its pen away.
  * 4. **For a client, R1 of the operator guard is held again** (`clientInvitationStillHonourable`,
  *    G2-12 / P3-14). An invitation that waited for nobody was written for a client with no
  *    event, and the week it lives is long enough for the client to grow one: so unless an owner
@@ -159,7 +162,7 @@ export const makeResolveInvitation = ({
 
     const inviterRole =
       record.createdBy === null ? null : await memberships.roleFor(event.id, record.createdBy)
-    if (inviterRole === null || !canInviteModerators(inviterRole)) {
+    if (inviterRole === null || !canGrant(inviterRole, target.role)) {
       return err(invitationNotFound())
     }
 
@@ -174,8 +177,8 @@ export const makeResolveInvitation = ({
 
 export interface InvitationPreview {
   readonly kind: 'event' | 'client'
-  /** What accepting grants: `moderator` of an event, or the role in the client. */
-  readonly role: 'moderator' | ClientRole
+  /** What accepting grants: `moderator` or `cohost` of an event, or the role in the client. */
+  readonly role: AccountTokenEventRole | ClientRole
   /** The event's or the client's name, as its owner wrote it. */
   readonly targetName: string
   readonly expiresAt: Date

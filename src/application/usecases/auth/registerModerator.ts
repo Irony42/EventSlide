@@ -1,4 +1,5 @@
 import type { ClientLocale } from '../../../domain/clients/clientLocale'
+import { canGrant, minimumRoleFor, type EventRole } from '../../../domain/events/eventRole'
 import { DomainError } from '../../../domain/shared/errors'
 import type { EventId, UserId } from '../../../domain/shared/ids'
 import { err, type Result } from '../../../domain/shared/result'
@@ -13,6 +14,8 @@ export interface RegisterModeratorInput {
   /** The signed-in host doing the inviting. Their role is checked on this event only. */
   readonly actorId: UserId
   readonly email: string
+  /** The role the invitation grants. Absent means moderator, which every existing caller meant. */
+  readonly role?: Extract<EventRole, 'moderator' | 'cohost'>
   /** The language of the host's page: the language the invitation is written in. */
   readonly locale: ClientLocale
 }
@@ -30,7 +33,7 @@ export type RegisterModerator = (
 ) => Promise<Result<IssuedInvitation, DomainError>>
 
 /**
- * An owner invites one person to moderate one event — **by a link they will accept**, not by
+ * An owner or co-host invites one person to moderate one event (an owner may also ask for the co-host role) — **by a link they will accept**, not by
  * an account made for them (docs/ROADMAP.md §10.3; free plan G2-09, paid plan P3-10).
  *
  * What used to happen here, and why it stopped: the host typed a password, the box created
@@ -46,20 +49,28 @@ export type RegisterModerator = (
  * admin password, so lending the moderation screen for one wedding handed over every other
  * event on the box.
  *
- * **Authority is read here, from storage, on this request**, and only an owner of this event
- * may invite: `canInviteModerators` is asked rather than the qualifying roles being listed,
+ * **Authority is read here, from storage, on this request**, and what the actor may hand out comes
+ * from the capability tables: `inviteModerators` opens the door, `canGrant(actorRole, role)` decides the role,
  * so a role added later is refused by default. It is read **again** when the invitation is
  * accepted, a week later at the latest (`makeResolveInvitation`).
  */
 export const makeRegisterModerator =
   ({ events, users, memberships, issueInvitation }: RegisterModeratorDeps): RegisterModerator =>
-  async ({ eventId, actorId, email, locale }) => {
+  async ({ eventId, actorId, email, locale, role = 'moderator' }) => {
     const event = await events.findById(eventId)
     if (event === null || event.isTakenDown()) return err(DomainError.notFound('event.notFound'))
 
     // Scoped read: an owner of the corporate gala is nobody on this wedding.
     const allowed = await requireEventRole(memberships, eventId, actorId, 'inviteModerators')
     if (!allowed.ok) return allowed
+
+    // What this actor may hand out, read from the table: an owner both roles, a co-host moderators
+    // only. A co-host asking for 'cohost' is the escalation this door exists to refuse.
+    if (!canGrant(allowed.value, role)) {
+      return err(
+        DomainError.forbidden('auth.forbidden', { required: minimumRoleFor('manageCohosts') }),
+      )
+    }
 
     const writable = requireWritable(event)
     if (!writable.ok) return writable
@@ -91,7 +102,7 @@ export const makeRegisterModerator =
     return issueInvitation({
       email: address.value.value,
       locale,
-      place: { kind: 'event', eventId, role: 'moderator', name: event.name.value },
+      place: { kind: 'event', eventId, role, name: event.name.value },
       createdBy: actorId,
     })
   }

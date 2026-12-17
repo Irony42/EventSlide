@@ -1485,7 +1485,7 @@ describe('openStream', () => {
 
 describe('streamHandler', () => {
   it('fails closed when no middleware resolved the event', async () => {
-    // Unreachable behind `resolvePublicEvent` or `requireRole`, and that is why it is
+    // Unreachable behind `resolvePublicEvent` or `requireCapability`, and that is why it is
     // asserted: a route that ever loses its authorization decision is a wiring bug and
     // answers the one opaque 500 every scope helper answers (`middleware/scope.ts`), not a
     // 404 with no body and not a `TypeError` on a projector at 22:00.

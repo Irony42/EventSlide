@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { EVENT_CAPABILITIES } from '../../../domain/events/eventRole'
 import { asEventId, asUserId } from '../../../domain/shared/ids'
 import { anEvent } from '../../testing/builders'
 import { FakeMembershipRepository } from '../../testing/fakeMembershipRepository'
-import { requireEditable, requireEventRole, type RoleRequirement } from './eventRole'
+import { requireEditable, requireEventRole, type EventCapability } from './eventRole'
 
 /**
  * The preludes of twenty-one use cases, tested once. Each use case keeps one test of its own
@@ -14,14 +15,10 @@ const EVENT = asEventId('event-1')
 const OTHER_EVENT = asEventId('event-2')
 const OWNER = asUserId('user-owner')
 const MODERATOR = asUserId('user-moderator')
+const COHOST = asUserId('user-cohost')
 const STRANGER = asUserId('user-stranger')
 
-const REQUIREMENTS: readonly RoleRequirement[] = [
-  'moderate',
-  'manage',
-  'delete',
-  'inviteModerators',
-]
+const REQUIREMENTS: readonly EventCapability[] = [...EVENT_CAPABILITIES]
 
 describe('requireEventRole', () => {
   let memberships: FakeMembershipRepository
@@ -31,11 +28,12 @@ describe('requireEventRole', () => {
     memberships.seed(
       { eventId: EVENT, userId: OWNER, role: 'owner', grantedAt: new Date(0) },
       { eventId: EVENT, userId: MODERATOR, role: 'moderator', grantedAt: new Date(0) },
+      { eventId: EVENT, userId: COHOST, role: 'cohost', grantedAt: new Date(0) },
       { eventId: OTHER_EVENT, userId: STRANGER, role: 'owner', grantedAt: new Date(0) },
     )
   })
 
-  const ask = (actor: typeof OWNER, requirement: RoleRequirement) =>
+  const ask = (actor: typeof OWNER, requirement: EventCapability) =>
     requireEventRole(memberships, EVENT, actor, requirement)
 
   it.each(REQUIREMENTS)(
@@ -52,7 +50,7 @@ describe('requireEventRole', () => {
   )
 
   it('answers an account with no membership anywhere in the same words', async () => {
-    const result = await ask(asUserId('user-nobody'), 'manage')
+    const result = await ask(asUserId('user-nobody'), 'manageEvent')
 
     expect(!result.ok && result.error.code).toBe('event.notFound')
   })
@@ -72,18 +70,52 @@ describe('requireEventRole', () => {
     expect(result.ok && result.value).toBe('moderator')
   })
 
-  it.each(['manage', 'delete', 'inviteModerators'] as const)(
+  it.each(['manageEvent', 'deleteEvent', 'inviteModerators', 'rotateJoinCode'] as const)(
     'tells a moderator that %s is the host’s, which they may know as a member',
     async (requirement) => {
       const result = await ask(MODERATOR, requirement)
 
-      expect(!result.ok && [result.error.kind, result.error.code, result.error.details]).toEqual([
+      expect(!result.ok && [result.error.kind, result.error.code]).toEqual([
         'forbidden',
         'auth.forbidden',
-        { required: 'owner' },
       ])
     },
   )
+
+  it.each([
+    ['manageEvent', 'cohost'],
+    ['inviteModerators', 'cohost'],
+    ['deleteEvent', 'owner'],
+    ['setRetention', 'owner'],
+    ['archiveEvent', 'owner'],
+    ['rotateJoinCode', 'owner'],
+    ['manageCohosts', 'owner'],
+  ] as const)(
+    'names the lowest role holding %s in the refusal: %s',
+    async (capability, required) => {
+      const result = await ask(MODERATOR, capability)
+
+      expect(!result.ok && result.error.details).toEqual({ required })
+    },
+  )
+
+  it('lets a co-host manage the event and refuses what is the owner’s', async () => {
+    const manage = await ask(COHOST, 'manageEvent')
+    const del = await ask(COHOST, 'deleteEvent')
+
+    expect(manage.ok && manage.value).toBe('cohost')
+    expect(!del.ok && [del.error.kind, del.error.details]).toEqual([
+      'forbidden',
+      { required: 'owner' },
+    ])
+  })
+
+  it('answers a role that cannot moderate as an event that does not exist, the moderation exception', async () => {
+    // No such role exists today (all three moderate); pin the shape through a stranger instead.
+    const result = await ask(STRANGER, 'moderate')
+
+    expect(!result.ok && result.error.code).toBe('event.notFound')
+  })
 })
 
 describe('requireEditable', () => {

@@ -14,6 +14,7 @@ const WEDDING = asEventId('evt-wedding')
 const GALA = asEventId('evt-gala')
 const OWNER = asUserId('user-host')
 const MODERATOR = asUserId('user-mod')
+const COHOST = asUserId('user-cohost')
 const STRANGER = asUserId('user-stranger')
 
 /** The speeches ran late: the host closes the party two hours after it was created. */
@@ -56,6 +57,7 @@ describe('changeEventStatus', () => {
       role: 'moderator',
       grantedAt: AT,
     })
+    await memberships.grant({ eventId: WEDDING, userId: COHOST, role: 'cohost', grantedAt: AT })
     await memberships.grant({ eventId: GALA, userId: STRANGER, role: 'owner', grantedAt: AT })
   })
 
@@ -148,6 +150,40 @@ describe('changeEventStatus', () => {
     const result = await changeEventStatus({ eventId: WEDDING, actorId: MODERATOR, status: 'live' })
 
     expect(!result.ok && result.error.kind).toBe('forbidden')
+  })
+
+  it('a co-host opens and closes', async () => {
+    const opened = await changeEventStatus({ eventId: WEDDING, actorId: COHOST, status: 'live' })
+    const closed = await changeEventStatus({ eventId: WEDDING, actorId: COHOST, status: 'closed' })
+    const reopened = await changeEventStatus({ eventId: WEDDING, actorId: COHOST, status: 'live' })
+
+    expect(opened.ok && closed.ok && reopened.ok).toBe(true)
+    expect((await events.findById(WEDDING))?.status).toBe('live')
+  })
+
+  it('a co-host cannot archive', async () => {
+    seedWedding('closed')
+
+    const result = await changeEventStatus({
+      eventId: WEDDING,
+      actorId: COHOST,
+      status: 'archived',
+    })
+
+    expect(!result.ok && [result.error.kind, result.error.details]).toEqual([
+      'forbidden',
+      { required: 'owner' },
+    ])
+    expect((await events.findById(WEDDING))?.status).toBe('closed')
+    expect(bus.published).toEqual([])
+  })
+
+  it('the owner archives', async () => {
+    seedWedding('closed')
+
+    const result = await changeEventStatus({ eventId: WEDDING, actorId: OWNER, status: 'archived' })
+
+    expect(result.ok && result.value.status).toBe('archived')
   })
 
   it('announces nothing when a moderator tries', async () => {

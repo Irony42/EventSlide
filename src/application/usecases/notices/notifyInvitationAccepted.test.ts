@@ -260,7 +260,7 @@ describe('notifyInvitationAccepted (A6)', () => {
     const hook = makeNotifyInvitationAccepted({
       ...world.deps,
       memberships: {
-        ownersToNotify: async () => [
+        hostsToNotify: async () => [
           {
             userId: HOST,
             email: 'not an address',
@@ -297,7 +297,7 @@ describe('notifyInvitationAccepted (A6)', () => {
     const broken = makeNotifyInvitationAccepted({
       ...world.deps,
       memberships: {
-        ownersToNotify: async () => {
+        hostsToNotify: async () => {
           throw new TypeError('secret hote@example.test')
         },
       },

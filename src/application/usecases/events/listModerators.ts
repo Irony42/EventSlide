@@ -7,9 +7,10 @@ import { requireEventRole } from '../shared/eventRole'
 /**
  * Who has the console for this event.
  *
- * Owner only. A moderator is someone handed a laptop for the evening; the list of who
- * else holds that laptop, with their addresses, is the host's own view of their event
- * and not part of moderating photos.
+ * Owners and co-hosts (`inviteModerators`). A moderator is someone handed a laptop for the evening;
+ * the list of who else holds it, with their addresses, is the hosts' own view of their event and
+ * not part of moderating photos. A co-host reads every member's address, the owner's included: it
+ * is the screen they use to manage moderators, and host-level information the owner sees too.
  *
  * Scoped to one event by the port itself, so an owner of the corporate gala cannot read
  * the wedding's memberships even by guessing its id.
@@ -31,7 +32,7 @@ export type ListModerators = (
 export const makeListModerators =
   ({ memberships }: ListModeratorsDeps): ListModerators =>
   async ({ eventId, actorId }) => {
-    const allowed = await requireEventRole(memberships, eventId, actorId, 'manage')
+    const allowed = await requireEventRole(memberships, eventId, actorId, 'inviteModerators')
     if (!allowed.ok) return allowed
 
     return ok(await memberships.listForEvent(eventId))

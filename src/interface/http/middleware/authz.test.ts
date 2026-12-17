@@ -9,7 +9,7 @@ import {
   PASSWORD_CHANGE_REQUIRED_CODE,
   requireGuest,
   requireOperator,
-  requireRole,
+  requireCapability,
   requireUser,
   resolvePublicEvent,
 } from './authz'
@@ -86,18 +86,26 @@ const buildSubject = (): Harness =>
         res.json({ hasSession: session !== undefined, userId: session?.userId ?? null })
       })
 
-      app.get('/events/:eventSlug/moderate', requireRole('moderator', deps), (req, res) => {
+      app.get('/events/:eventSlug/moderate', requireCapability('moderate', deps), (req, res) => {
         res.json({ slug: req.context.event?.slug.value, role: req.context.role })
       })
 
       // Every verb on one path: what the middleware lets a member of a suspended client through to.
-      app.all('/events/:eventSlug/anything', requireRole('moderator', deps), (_req, res) => {
+      app.all('/events/:eventSlug/anything', requireCapability('moderate', deps), (_req, res) => {
         res.status(204).end()
       })
 
-      app.get('/events/:eventSlug/manage', requireRole('owner', deps), (req, res) => {
+      app.get('/events/:eventSlug/manage', requireCapability('manageEvent', deps), (req, res) => {
         res.json({ role: req.context.role })
       })
+
+      app.get(
+        '/events/:eventSlug/owner-only',
+        requireCapability('deleteEvent', deps),
+        (req, res) => {
+          res.json({ role: req.context.role })
+        },
+      )
 
       app.get('/events/:eventSlug/upload', requireGuest(deps), (req, res) => {
         res.json({ guestId: req.context.guest?.guest.id })
@@ -462,7 +470,7 @@ describe('enforceSessionAge: the credentials epoch (G2-08 / P3-09)', () => {
   })
 })
 
-describe('requireRole', () => {
+describe('requireCapability', () => {
   it('resolves the event and the role for a member', async () => {
     const subject = harness()
     seedWedding(subject)
@@ -490,6 +498,50 @@ describe('requireRole', () => {
    * second check in this middleware to forget: the sixteen use cases that ask an actor's
    * role for themselves are covered by the same answer.
    */
+  it('tags the handler with the capability it asks, which the route sweep reads', () => {
+    const subject = harness()
+    const deps = { events: subject.events, memberships: subject.memberships } as unknown as HttpDeps
+
+    expect(requireCapability('moderate', deps).capability).toBe('moderate')
+    expect(requireCapability('rotateJoinCode', deps).capability).toBe('rotateJoinCode')
+  })
+
+  it('a moderator is refused every manageEvent route', async () => {
+    const subject = harness()
+    subject.events.seed(anEvent({ id: WEDDING, slug: 'mariage', ownerId: OTHER_HOST }))
+    subject.memberships.seed({
+      eventId: asEventId(WEDDING),
+      userId: asUserId(HOST),
+      role: 'moderator',
+      grantedAt: AT,
+    })
+    const agent = await signedIn(subject, 'host')
+
+    expect((await agent.get('/events/mariage/manage')).status).toBe(403)
+    expect((await agent.get('/events/mariage/owner-only')).status).toBe(403)
+    expect((await agent.get('/events/mariage/moderate')).status).toBe(200)
+  })
+
+  it('a co-host passes manageEvent and is refused an owner-only capability, naming the owner', async () => {
+    const subject = harness()
+    subject.events.seed(anEvent({ id: WEDDING, slug: 'mariage', ownerId: OTHER_HOST }))
+    subject.memberships.seed({
+      eventId: asEventId(WEDDING),
+      userId: asUserId(HOST),
+      role: 'cohost',
+      grantedAt: AT,
+    })
+    const agent = await signedIn(subject, 'host')
+
+    const allowed = await agent.get('/events/mariage/manage')
+    const refused = await agent.get('/events/mariage/owner-only')
+
+    expect(allowed.status).toBe(200)
+    expect(allowed.body).toEqual({ role: 'cohost' })
+    expect(refused.status).toBe(403)
+    expect(refused.body.error.details.required).toBe('owner')
+  })
+
   it('answers 404 for an owner whose account has been disabled', async () => {
     const subject = harness()
     seedWedding(subject)
@@ -610,7 +662,7 @@ describe('requireRole', () => {
     expect(response.status).toBe(404)
   })
 
-  it('answers 403 when the caller is in scope but lacks the role', async () => {
+  it('answers 403 when the caller is in scope but lacks the capability, naming the lowest role that has it', async () => {
     // Here 403 is honest: the caller already knows the event exists, so revealing
     // nothing new.
     const subject = harness()
@@ -627,7 +679,7 @@ describe('requireRole', () => {
 
     expect(response.status).toBe(403)
     expect(response.body.error.code).toBe('auth.forbidden')
-    expect(response.body.error.details.required).toBe('owner')
+    expect(response.body.error.details.required).toBe('cohost')
   })
 
   it('lets an owner through a moderator-level route', async () => {
@@ -714,7 +766,7 @@ describe('an operator is nobody inside an event', () => {
    * The half of §10.1 that is dangerous, and the reason the item is risk: medium.
    *
    * A second, higher authority now exists on the box, and every one of these assertions
-   * says that `requireRole` went on meaning exactly what it meant before it did. An
+   * says that `requireCapability` went on meaning exactly what it meant before it did. An
    * operator who could quietly moderate a client's photographs is worse than one who
    * cannot help at all — support access is §10.6, time-boxed, announced and logged, and
    * it is not this.
@@ -773,11 +825,11 @@ describe('an operator is nobody inside an event', () => {
     const response = await agent.get('/events/mariage/manage')
 
     expect(response.status).toBe(403)
-    expect(response.body.error.details.required).toBe('owner')
+    expect(response.body.error.details.required).toBe('cohost')
   })
 
   /**
-   * `requireRole`, with the two repositories it could possibly consult under a call log.
+   * `requireCapability`, with the two repositories it could possibly consult under a call log.
    *
    * The rule — that the membership table is the only authority — is stated in `authz.ts`,
    * and a rule stated only in a comment is a rule with no guard. This is what records
@@ -794,9 +846,13 @@ describe('an operator is nobody inside an event', () => {
           memberships: calls.watch('memberships', deps.memberships),
         }
         app.post('/sign-in/host', signInAs({ userId: HOST, email: 'host@example.com' }))
-        app.get('/events/:eventSlug/moderate', requireRole('moderator', watched), (_req, res) => {
-          res.status(204).end()
-        })
+        app.get(
+          '/events/:eventSlug/moderate',
+          requireCapability('moderate', watched),
+          (_req, res) => {
+            res.status(204).end()
+          },
+        )
       },
     })
     subject.users.seed(aUser({ id: HOST, email: 'host@example.com', siteRole: 'operator' }))
@@ -1043,7 +1099,7 @@ describe('requireGuest', () => {
  *
  * Membership first, then the cookie. Walked here at the middleware, with a stand-in for each
  * router, because the one thing that matters is which of the two was reached: the same
- * sentence at the route level is in `guestRoutes.test.ts`, behind the real `requireRole`.
+ * sentence at the route level is in `guestRoutes.test.ts`, behind the real `requireCapability`.
  */
 describe('deferToHostSurface', () => {
   const COOKIE = `${GUEST_COOKIE}=any-value-the-guest-router-would-verify`

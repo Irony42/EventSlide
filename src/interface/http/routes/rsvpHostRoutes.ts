@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { asGuestHouseholdId, asGuestRsvpId } from '../../../domain/shared/ids'
 import { asyncHandler } from '../middleware/asyncHandler'
-import { requireRole } from '../middleware/authz'
+import { requireCapability } from '../middleware/authz'
 import type { StreamLimiter } from '../middleware/rateLimit'
 import { hostScopeOf } from '../middleware/scope'
 import {
@@ -32,7 +32,7 @@ import type { HttpUseCases, RouteDeps } from '../useCases'
  * The host's side of the guests' replies (spec 30): the form and its switch, the manual closing,
  * the replies themselves, the badge's "seen" note and the spreadsheet.
  *
- * **The owner's**, like the invitation they hang on (`requireRole('owner')`, and the use cases ask
+ * **The owner's**, like the invitation they hang on (`requireCapability('manageEvent')`, and the use cases ask
  * the same right): the replies hold names and diets. Writes are the CSRF-gated, no-store host
  * routes of every other surface; bodies are strict, every value is judged by the domain.
  *
@@ -87,7 +87,7 @@ export const rsvpHostRoutes = ({
   /** `GET /events/:eventSlug/rsvp-form`. */
   router.get(
     '/events/:eventSlug/rsvp-form',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       eventSlugParams.parse(req.params)
@@ -104,7 +104,7 @@ export const rsvpHostRoutes = ({
   /** `PUT /events/:eventSlug/rsvp-form`: an absent field is left as it was, `null` clears the deadline. */
   router.put(
     '/events/:eventSlug/rsvp-form',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       eventSlugParams.parse(req.params)
@@ -128,7 +128,7 @@ export const rsvpHostRoutes = ({
    */
   router.put(
     '/events/:eventSlug/rsvp-digest',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       eventSlugParams.parse(req.params)
@@ -148,7 +148,7 @@ export const rsvpHostRoutes = ({
   /** "Fermer les réponses": the host's hand on the window, whatever the deadline says. */
   router.post(
     '/events/:eventSlug/rsvp-form/close',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       eventSlugParams.parse(req.params)
@@ -166,7 +166,7 @@ export const rsvpHostRoutes = ({
   /** "Rouvrir". */
   router.post(
     '/events/:eventSlug/rsvp-form/reopen',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       eventSlugParams.parse(req.params)
@@ -184,7 +184,7 @@ export const rsvpHostRoutes = ({
   /** `GET /events/:eventSlug/rsvps`: every reply, the figures, the badge's count. Marks nothing seen. */
   router.get(
     '/events/:eventSlug/rsvps',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       eventSlugParams.parse(req.params)
@@ -202,7 +202,7 @@ export const rsvpHostRoutes = ({
   /** "Ajouter une réponse". */
   router.post(
     '/events/:eventSlug/rsvps',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       eventSlugParams.parse(req.params)
@@ -224,7 +224,7 @@ export const rsvpHostRoutes = ({
    */
   router.post(
     '/events/:eventSlug/rsvps/seen',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       eventSlugParams.parse(req.params)
@@ -242,7 +242,7 @@ export const rsvpHostRoutes = ({
   /** `GET /events/:eventSlug/rsvps/export?view=all|caterer`: the replies as a CSV file. */
   router.get(
     '/events/:eventSlug/rsvps/export',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     // A `HEAD` asks whether this `GET` would start: answered with no slot and no use case.
     exportLimiter.answerHead,
     exportLimiter,
@@ -272,7 +272,7 @@ export const rsvpHostRoutes = ({
   /** The guest list: every household with the reply that answers for it. `no-store`: it carries links. */
   router.get(
     '/events/:eventSlug/households',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       eventSlugParams.parse(req.params)
@@ -292,7 +292,7 @@ export const rsvpHostRoutes = ({
   /** A household joins the list, with a link of its own. */
   router.post(
     '/events/:eventSlug/households',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       eventSlugParams.parse(req.params)
@@ -314,7 +314,7 @@ export const rsvpHostRoutes = ({
   /** "Coller une liste": declared before `households/:householdId`, which would read `import` as an id. */
   router.post(
     '/events/:eventSlug/households/import',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       eventSlugParams.parse(req.params)
@@ -335,7 +335,7 @@ export const rsvpHostRoutes = ({
 
   router.put(
     '/events/:eventSlug/households/:householdId',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       const params = householdParams.parse(req.params)
@@ -356,7 +356,7 @@ export const rsvpHostRoutes = ({
   /** The household leaves the list; its reply stays, filed under nobody: `204`. */
   router.delete(
     '/events/:eventSlug/households/:householdId',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       const params = householdParams.parse(req.params)
@@ -374,7 +374,7 @@ export const rsvpHostRoutes = ({
   /** "Changer le lien": the old link stops at once. */
   router.post(
     '/events/:eventSlug/households/:householdId/rotate',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       const params = householdParams.parse(req.params)
@@ -394,7 +394,7 @@ export const rsvpHostRoutes = ({
   /** "Relancé le": the host's own note. */
   router.post(
     '/events/:eventSlug/households/:householdId/reminded',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       const params = householdParams.parse(req.params)
@@ -414,7 +414,7 @@ export const rsvpHostRoutes = ({
   /** "Associer à un foyer": `{ householdId }` files the reply, `{ householdId: null }` detaches it. */
   router.post(
     '/events/:eventSlug/rsvps/:rsvpId/household',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       const params = rsvpParams.parse(req.params)
@@ -434,7 +434,7 @@ export const rsvpHostRoutes = ({
   /** The host corrects a reply: the whole reply is sent again. */
   router.put(
     '/events/:eventSlug/rsvps/:rsvpId',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       const params = rsvpParams.parse(req.params)
@@ -454,7 +454,7 @@ export const rsvpHostRoutes = ({
   /** The host deletes a reply: `204`. */
   router.delete(
     '/events/:eventSlug/rsvps/:rsvpId',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       const params = rsvpParams.parse(req.params)

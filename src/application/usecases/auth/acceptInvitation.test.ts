@@ -112,6 +112,27 @@ describe('acceptInvitation', () => {
       })
     })
 
+    it('grants the co-host role of a co-host invitation, and says so', async () => {
+      const { token } = await world.invite({ eventRole: 'cohost' })
+
+      const result = await accept({ token, credentials })
+
+      const account = await accountAt(NEWCOMER)
+      expect((await world.memberships.membershipFor(asEventId(EVENT_ID), account!.id))?.role).toBe(
+        'cohost',
+      )
+      expect(result.ok && result.value.target).toMatchObject({ kind: 'event', role: 'cohost' })
+    })
+
+    it('accepting never grants a client membership', async () => {
+      const { token } = await world.invite({ eventRole: 'cohost' })
+
+      await accept({ token, credentials })
+
+      const account = await accountAt(NEWCOMER)
+      expect(await world.clients.memberRole(asClientId(CLIENT_ID), account!.id)).toBeNull()
+    })
+
     it.each([
       ['owner', 'client-owner'],
       ['member', 'client-member'],
@@ -466,6 +487,22 @@ describe('acceptInvitation', () => {
   })
 
   // ------------------------------------------------------------ dead links --
+
+  describe('an invitation can never downgrade a member', () => {
+    it.each(['moderator', 'cohost'] as const)(
+      'an existing owner who accepts a %s invitation stays owner',
+      async (eventRole) => {
+        const email = 'hote@example.test'
+        const { token } = await world.invite({ email, eventRole, createdBy: HOST_ID })
+
+        await accept({ token, signedInUserId: asUserId(HOST_ID) })
+
+        expect(
+          (await world.memberships.membershipFor(asEventId(EVENT_ID), asUserId(HOST_ID)))?.role,
+        ).toBe('owner')
+      },
+    )
+  })
 
   describe('a link that cannot be used', () => {
     it.each([

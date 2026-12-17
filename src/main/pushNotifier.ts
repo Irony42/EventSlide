@@ -1,3 +1,4 @@
+import { can } from '../domain/events/eventRole'
 import type { EventBus, Unsubscribe } from '../application/ports/eventBus'
 import type { EventRepository } from '../application/ports/eventRepository'
 import type { Clock } from '../application/ports/clock'
@@ -31,8 +32,8 @@ import { setBackgroundTimeout } from '../infrastructure/time/backgroundTimers'
  * "something changed", never a name or an answer.
  *
  * - **State is in memory** (a restart forgets a pending count, which is fine for "something came in").
- * - **Only the owner's browsers are told, read on each send**: the subscriptions of an account that is no
- *   longer a member, or no longer an owner, are removed; an owner whose account is switched off is
+ * - **Only the hosts' browsers (owner or co-host) are told, read on each send**: the subscriptions of an account that is no
+ *   longer a member, or no longer a host, are removed; a host whose account is switched off is
  *   skipped and kept; the event taken down is not told at all.
  * - **At most 50 browsers per message**, shared out round-robin between the owners (newest first).
  * - **A subscription the push service says is gone is removed**; one that merely failed is kept until it
@@ -90,18 +91,18 @@ export const createPushNotifier = ({
   let unsubscribe: Unsubscribe | null = null
 
   /**
-   * What an account holding subscriptions is to the event now: `owner` (told), `disabled` (an owner
+   * What an account holding subscriptions is to the event now: `owner` (a host, told), `disabled` (a host
    * whose account is switched off: kept, and skipped, because switching it back on gives back what it
-   * had) or `gone` (no membership, or not an owner any more: its subscriptions are removed).
+   * had) or `gone` (no membership, or not a host any more: its subscriptions are removed).
    */
   const standingOf = async (
     eventId: EventId,
     userId: UserId,
   ): Promise<'owner' | 'disabled' | 'gone'> => {
-    const role = await requireEventRole(memberships, eventId, userId, 'manage')
+    const role = await requireEventRole(memberships, eventId, userId, 'receiveHostNotices')
     if (role.ok) return 'owner'
     const row = await memberships.membershipFor(eventId, userId)
-    return row?.role === 'owner' ? 'disabled' : 'gone'
+    return row !== null && can(row.role, 'receiveHostNotices') ? 'disabled' : 'gone'
   }
 
   const deliver = async (eventId: EventId, count: number): Promise<void> => {
@@ -110,7 +111,7 @@ export const createPushNotifier = ({
     const held = await subscriptions.listByEvent(eventId)
     if (held.length === 0) return
 
-    // Read now, not at subscription time: an owner who was demoted or removed is not told, and the
+    // Read now, not at subscription time: a host who was demoted or removed is not told, and the
     // browsers they left behind are forgotten.
     const standings = new Map<UserId, 'owner' | 'disabled' | 'gone'>()
     for (const subscription of held) {

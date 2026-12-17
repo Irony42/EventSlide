@@ -97,4 +97,63 @@ describe('SqliteAccountTokenRepository', () => {
       consumed_at: atPlus(1_234).toISOString(),
     })
   })
+
+  describe('the co-host role of an invitation (migration 051)', () => {
+    it('an invitation written before 051 reads as moderator', async () => {
+      // As an older build wrote it: the old column only, `granted_event_role` never set.
+      const token = anAccountToken({
+        id: 'tok-old',
+        purpose: 'invitation',
+        email: 'ancien@example.test',
+        userId: null,
+        eventId: 'event-1',
+        eventRole: 'moderator',
+        delivery: 'link',
+        createdBy: 'user-1',
+      })
+      await repo.save(token)
+      db.prepare('UPDATE account_tokens SET granted_event_role = NULL WHERE id = ?').run('tok-old')
+
+      expect((await repo.findById(token.id))?.eventRole).toBe('moderator')
+    })
+
+    it('a co-host invitation stores moderator in the old column and cohost in the new one', async () => {
+      await repo.save(
+        anAccountToken({
+          id: 'tok-co',
+          purpose: 'invitation',
+          email: 'co@example.test',
+          userId: null,
+          eventId: 'event-1',
+          eventRole: 'cohost',
+          delivery: 'link',
+          createdBy: 'user-1',
+        }),
+      )
+
+      expect(storedRow('tok-co')).toMatchObject({
+        event_role: 'moderator',
+        granted_event_role: 'cohost',
+      })
+    })
+
+    it('a reader that ignores the new column would grant a moderator, never a co-host', async () => {
+      await repo.save(
+        anAccountToken({
+          id: 'tok-co',
+          purpose: 'invitation',
+          email: 'co@example.test',
+          userId: null,
+          eventId: 'event-1',
+          eventRole: 'cohost',
+          delivery: 'link',
+          createdBy: 'user-1',
+        }),
+      )
+
+      const legacy = db.prepare('SELECT event_role FROM account_tokens WHERE id = ?').get('tok-co')
+
+      expect(legacy).toEqual({ event_role: 'moderator' })
+    })
+  })
 })

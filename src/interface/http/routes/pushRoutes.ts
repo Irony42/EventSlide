@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { asyncHandler } from '../middleware/asyncHandler'
-import { requireRole, requireUser } from '../middleware/authz'
+import { requireCapability, requireUser } from '../middleware/authz'
 import { hostScopeOf, userOf } from '../middleware/scope'
 import type { PushKeyResponseDto } from '../presenters/dto'
 import { sendJson, sendResult, sendResultNoContent } from '../presenters/send'
@@ -51,7 +51,7 @@ export const pushRoutes = ({ deps, usecases }: PushRouteDeps): Router => {
 
   router.post(
     '/events/:eventSlug/push-subscription',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       eventSlugParams.parse(req.params)
@@ -71,7 +71,7 @@ export const pushRoutes = ({ deps, usecases }: PushRouteDeps): Router => {
 
   router.delete(
     '/events/:eventSlug/push-subscription',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       eventSlugParams.parse(req.params)

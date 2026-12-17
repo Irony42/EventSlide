@@ -45,7 +45,7 @@ export const makePurgeEvent =
     const event = await events.findById(eventId)
     if (event === null) return err(DomainError.notFound('event.notFound'))
 
-    const allowed = await requireEventRole(memberships, eventId, actorId, 'delete')
+    const allowed = await requireEventRole(memberships, eventId, actorId, 'deleteEvent')
     if (!allowed.ok) return allowed
 
     const writable = requireWritable(event)
