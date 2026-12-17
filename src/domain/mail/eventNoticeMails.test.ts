@@ -95,6 +95,64 @@ describe('eventClosedMail (A3)', () => {
   })
 })
 
+describe('eventClosedMail (A3), the album to send', () => {
+  const figures = { photos: 5, videos: 0, messages: 0 }
+  const ALBUM_LINE: Readonly<Record<(typeof CLIENT_LOCALES)[number], string>> = {
+    fr: 'Vous pouvez envoyer l’album à vos invités depuis cette page.',
+    en: 'You can send the album to your guests from this page.',
+    de: 'Sie können das Album von dieser Seite aus an Ihre Gäste schicken.',
+    es: 'Puedes enviar el álbum a tus invitados desde esta página.',
+    it: 'Puoi inviare l’album ai tuoi ospiti da questa pagina.',
+    nl: 'Je kunt het album vanaf deze pagina naar je gasten sturen.',
+    pt: 'Você pode enviar o álbum aos seus convidados a partir desta página.',
+  }
+
+  it('A3 points to the card when the event has no gallery link, in the seven languages', () => {
+    for (const locale of CLIENT_LOCALES) {
+      const mail = eventClosedMail({
+        ...base(locale),
+        ...figures,
+        deleteAt: null,
+        galleryLink: false,
+      })
+
+      expect(mail.text.split('\n'), locale).toContain(ALBUM_LINE[locale])
+    }
+  })
+
+  it('A3 adds nothing when a gallery link is open, or when the caller does not say', () => {
+    for (const locale of CLIENT_LOCALES) {
+      const open = eventClosedMail({
+        ...base(locale),
+        ...figures,
+        deleteAt: null,
+        galleryLink: true,
+      })
+      const unsaid = eventClosedMail({ ...base(locale), ...figures, deleteAt: null })
+
+      expect(open.text, locale).not.toContain(ALBUM_LINE[locale])
+      expect(unsaid.text, locale).toBe(open.text)
+    }
+  })
+
+  it('A3 puts the sentence between the console line and the deletion date, with still one link and a one-line subject', () => {
+    const mail = eventClosedMail({
+      ...base('fr'),
+      ...figures,
+      deleteAt: new Date('2027-03-01T10:00:00.000Z'),
+      galleryLink: false,
+    })
+
+    const lines = mail.text.split('\n')
+    const tail = lines.indexOf('L’album, le livre photo et le film sont dans la console.')
+    expect(lines[tail + 1]).toBe(ALBUM_LINE.fr)
+    expect(lines[tail + 2]).toBe('L’album sera supprimé le 1er mars 2027.')
+    expect(links(mail.text)).toEqual([PAGE])
+    expect(mail.subject).not.toMatch(/[\r\n]/)
+    expect(checkOutgoingMail(mail).ok).toBe(true)
+  })
+})
+
 describe('windowEndingMail (A5)', () => {
   it('says the day the wall closes, read in the invitation’s zone, without an hour', () => {
     const endsAt = new Date('2026-11-28T23:30:00.000Z')

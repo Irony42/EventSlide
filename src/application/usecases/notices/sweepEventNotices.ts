@@ -30,6 +30,7 @@ import type { Logger } from '../../ports/logger'
 import type { MailBudget } from '../../ports/mailBudget'
 import type { Mailer } from '../../ports/mailer'
 import type { PhotoRepository } from '../../ports/photoRepository'
+import type { ShareLinkRepository } from '../../ports/shareLinkRepository'
 import type { MembershipRepository } from '../../ports/userRepository'
 import { ceilingsOf } from '../clients/clientContextOf'
 import { clientToWriteAbout } from './noticeAudience'
@@ -77,6 +78,8 @@ export interface SweepEventNoticesDeps {
   readonly invites: Pick<GuestInviteRepository, 'findByEvent'>
   readonly photos: Pick<PhotoRepository, 'countsByStatus' | 'countPublishedPhotos'>
   readonly guestbook: Pick<GuestbookRepository, 'countPublished'>
+  /** A3 says the album can be sent when the event has no open gallery link. */
+  readonly shareLinks: Pick<ShareLinkRepository, 'findCurrent'>
   readonly memberships: Pick<MembershipRepository, 'ownersToNotify'>
   readonly notices: EventMailNoticeLedger
   readonly budget: Pick<MailBudget, 'take' | 'count'>
@@ -105,7 +108,7 @@ const NOTHING: SweepEventNoticesReport = {
 export const EVENT_CLOSED_KEY = 'first'
 
 export const makeSweepEventNotices = (deps: SweepEventNoticesDeps): SweepEventNotices => {
-  const { events, clients, invites, photos, guestbook, memberships, notices } = deps
+  const { events, clients, invites, photos, guestbook, shareLinks, memberships, notices } = deps
   const { mailer, clock, logger, capNoticeDays, publicUrl, hostMailNotices } = deps
 
   return async () => {
@@ -177,6 +180,10 @@ export const makeSweepEventNotices = (deps: SweepEventNoticesDeps): SweepEventNo
           }
           continue
         }
+        // The cheap question: is there a link that opens now. It ignores whether the account that made it still
+        // owns the event (the console's card asks the exact question); wrong, the line is merely absent or redundant.
+        const link = await shareLinks.findCurrent(event.id)
+        const galleryLink = link !== null && link.isOpenAt(now)
         const locale = localeOf(event, client)
         const result = await deliverNotice(deps, {
           eventId: event.id,
@@ -198,6 +205,7 @@ export const makeSweepEventNotices = (deps: SweepEventNoticesDeps): SweepEventNo
               videos: published - photoCount,
               messages,
               deleteAt,
+              galleryLink,
             }),
         })
         tally(event.id, 'eventClosed', result)

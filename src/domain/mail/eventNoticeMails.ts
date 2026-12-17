@@ -39,6 +39,8 @@ interface Words {
   readonly videos: (n: number) => string
   readonly messages: (n: number) => string
   readonly closedTail: string
+  /** Said when the event has no open gallery link: the album can be sent from the event page. */
+  readonly albumTail: string
   readonly deleteOn: (date: string) => string
   readonly windowSubject: (name: string) => string
   readonly windowBody: (name: string, date: string) => string
@@ -75,6 +77,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     videos: (n) => `${n} ${plural(n, 'vidéo', 'vidéos')}`,
     messages: (n) => `${n} ${plural(n, 'message', 'messages')} au livre d’or`,
     closedTail: 'L’album, le livre photo et le film sont dans la console.',
+    albumTail: 'Vous pouvez envoyer l’album à vos invités depuis cette page.',
     deleteOn: (date) => `L’album sera supprimé le ${date}.`,
     windowSubject: (name) => `Le mur de «${NBSP}${name}${NBSP}» se ferme bientôt`,
     windowBody: (name, date) =>
@@ -108,6 +111,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     videos: (n) => `${n} ${plural(n, 'video', 'videos')}`,
     messages: (n) => `${n} ${plural(n, 'message', 'messages')} in the guestbook`,
     closedTail: 'The album, the photo book and the film are in the console.',
+    albumTail: 'You can send the album to your guests from this page.',
     deleteOn: (date) => `The album will be deleted on ${date}.`,
     windowSubject: (name) => `The wall of "${name}" closes soon`,
     windowBody: (name, date) =>
@@ -143,6 +147,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     videos: (n) => `${n} ${plural(n, 'Video', 'Videos')}`,
     messages: (n) => `${n} ${plural(n, 'Nachricht', 'Nachrichten')} im Gästebuch`,
     closedTail: 'Album, Fotobuch und Film finden Sie in der Konsole.',
+    albumTail: 'Sie können das Album von dieser Seite aus an Ihre Gäste schicken.',
     deleteOn: (date) => `Das Album wird am ${date} gelöscht.`,
     windowSubject: (name) => `Die Wand von „${name}“ schließt bald`,
     windowBody: (name, date) =>
@@ -178,6 +183,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     videos: (n) => `${n} ${plural(n, 'vídeo', 'vídeos')}`,
     messages: (n) => `${n} ${plural(n, 'mensaje', 'mensajes')} en el libro de visitas`,
     closedTail: 'El álbum, el libro de fotos y la película están en la consola.',
+    albumTail: 'Puedes enviar el álbum a tus invitados desde esta página.',
     deleteOn: (date) => `El álbum se eliminará el ${date}.`,
     windowSubject: (name) => `El muro de «${name}» se cierra pronto`,
     windowBody: (name, date) =>
@@ -213,6 +219,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     videos: (n) => `${n} ${plural(n, 'video', 'video')}`,
     messages: (n) => `${n} ${plural(n, 'messaggio', 'messaggi')} nel libro degli ospiti`,
     closedTail: 'L’album, il libro fotografico e il film sono nella console.',
+    albumTail: 'Puoi inviare l’album ai tuoi ospiti da questa pagina.',
     deleteOn: (date) => `L’album verrà eliminato il ${date}.`,
     windowSubject: (name) => `Il muro di «${name}» chiude presto`,
     windowBody: (name, date) =>
@@ -248,6 +255,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     videos: (n) => `${n} ${plural(n, 'video', 'video’s')}`,
     messages: (n) => `${n} ${plural(n, 'bericht', 'berichten')} in het gastenboek`,
     closedTail: 'Het album, het fotoboek en de videomontage staan in de console.',
+    albumTail: 'Je kunt het album vanaf deze pagina naar je gasten sturen.',
     deleteOn: (date) => `Het album wordt op ${date} verwijderd.`,
     windowSubject: (name) => `Het scherm van “${name}” sluit binnenkort`,
     windowBody: (name, date) =>
@@ -284,6 +292,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     videos: (n) => `${n} ${plural(n, 'vídeo', 'vídeos')}`,
     messages: (n) => `${n} ${plural(n, 'mensagem', 'mensagens')} no livro de recados`,
     closedTail: 'O álbum, o fotolivro e o vídeo estão no console.',
+    albumTail: 'Você pode enviar o álbum aos seus convidados a partir desta página.',
     deleteOn: (date) => `O álbum será excluído em ${date}.`,
     windowSubject: (name) => `O telão de “${name}” fecha em breve`,
     windowBody: (name, date) =>
@@ -355,7 +364,13 @@ export const jobDoneMail = ({
   return mailOf(to, sentence, [sentence], pageUrl, words)
 }
 
-/** A3: the party is over; what was published, and when the album goes (`null` when no deletion is planned). */
+/**
+ * A3: the party is over; what was published, and when the album goes (`null` when no deletion is planned).
+ *
+ * `galleryLink` is whether the event already has an open gallery link; `false` adds one sentence saying the
+ * album can be sent from the event page (the same page the mail links to, so still one link). Left out, it
+ * says nothing, as it always did.
+ */
 export const eventClosedMail = ({
   to,
   locale,
@@ -365,11 +380,13 @@ export const eventClosedMail = ({
   videos,
   messages,
   deleteAt,
+  galleryLink = true,
 }: EventMailBase & {
   readonly photos: number
   readonly videos: number
   readonly messages: number
   readonly deleteAt: Date | null
+  readonly galleryLink?: boolean
 }): OutgoingMail => {
   const words = WORDS[locale]
   const name = toSingleLine(eventName)
@@ -380,6 +397,7 @@ export const eventClosedMail = ({
   ].filter((part): part is string => part !== null)
   const lead = `${words.closedLead(name)}${locale === 'fr' ? NBSP : ''}: ${parts.join(', ')}.`
   const lines = [lead, words.closedTail]
+  if (!galleryLink) lines.push(words.albumTail)
   if (deleteAt !== null) lines.push(words.deleteOn(dayIn(locale, deleteAt, 'UTC')))
   return mailOf(to, words.closedLead(name), lines, pageUrl, words)
 }

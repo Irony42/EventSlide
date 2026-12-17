@@ -64,6 +64,7 @@ export const noticeUseCases = (
     invites: adapters.guestInvites,
     photos: adapters.photos,
     guestbook: adapters.guestbook,
+    shareLinks: adapters.shareLinks,
     memberships: adapters.memberships,
     notices: adapters.eventMailNotices,
     budget: adapters.mailBudget,
