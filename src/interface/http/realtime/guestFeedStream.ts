@@ -108,8 +108,10 @@ const buildChannel = (
 
   const live = (): Response[] => [...connections].filter((res) => !res.writableEnded)
 
+  // Called once, by the last connection to leave: the timers it clears are the only ones that could
+  // reach `flush` or `beat` afterwards, so neither starts with a `closed` check (the checks after an
+  // `await` are the ones that can still meet a channel that went in the meantime).
   const teardown = (): void => {
-    if (closed) return
     closed = true
     clearInterval(heartbeat)
     if (flushTimer !== undefined) clearTimeout(flushTimer)
@@ -128,7 +130,6 @@ const buildChannel = (
   }
 
   const flush = async (): Promise<void> => {
-    if (closed) return
     const gathered = pending
     pending = emptyPending()
     let current
@@ -165,7 +166,6 @@ const buildChannel = (
   }
 
   const subscription = deps.bus.subscribe(eventId, (domainEvent, delivery) => {
-    if (closed) return
     if (!canReceiveSignal(domainEvent.type, 'guest')) return
     if (PHOTO_FACTS.includes(domainEvent.type)) pending.photoSequence = delivery.sequence
     else pending.openSequence = delivery.sequence
@@ -184,7 +184,6 @@ const buildChannel = (
   heartbeat.unref()
 
   const beat = async (): Promise<void> => {
-    if (closed) return
     const served = await (async () => {
       try {
         const current = await servedEventOf(deps, eventId)

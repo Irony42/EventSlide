@@ -356,6 +356,148 @@ describe('the guest feed stream (channel)', () => {
     expect(sink.text).toContain('event: ping')
   })
 
+  it.each(['abc', '-3', ''])(
+    'reads a Last-Event-ID that is not a cursor (%j) as no cursor at all',
+    async (cursor) => {
+      const first = open()
+      world.bus.publish(moderated())
+      await settle()
+      expect(changes(first)).toBe(1)
+
+      expect(changes(open(cursor))).toBe(1)
+    },
+  )
+
+  it('keeps a ring of 64 frames and replays the newest one', async () => {
+    open()
+    for (let i = 0; i < 70; i += 1) {
+      world.bus.publish(moderated())
+      await settle()
+    }
+
+    const back = open('0')
+    expect(changes(back)).toBe(1)
+    expect(back.text).toMatch(/^id: 70\n/)
+  })
+
+  it('writes nothing for an event the operator took down, at the flush and at the beat', async () => {
+    const sink = open()
+    await world.events.setTakenDown(asEventId(WEDDING), AT)
+    world.bus.publish(moderated())
+    await settle()
+    expect(changes(sink)).toBe(0)
+
+    await settle(15_000)
+    expect(sink.writableEnded).toBe(true)
+    expect(sink.text).toContain('retry: 60000')
+  })
+
+  it('an event that is gone ends the stream at the beat', async () => {
+    const sink = open()
+    await world.events.delete(asEventId(WEDDING))
+    await settle(15_000)
+
+    expect(sink.writableEnded).toBe(true)
+  })
+
+  it('serves the stream of a draft while a rehearsal is open, and ends it when none is', async () => {
+    const draft = anEvent({
+      id: 'draft-id',
+      slug: 'brouillon',
+      status: 'draft',
+      joinCode: 'Z9Z9Z8',
+    })
+    world.events.seed(draft)
+    world.preparation.withEvents(asEventId('draft-id'))
+    await world.preparation.startTestSession(
+      asEventId('draft-id'),
+      'digest',
+      new Date(AT.getTime() + 20 * 60_000),
+    )
+    const sink = open(undefined, 'draft-id')
+    await settle(15_000)
+    expect(sink.writableEnded).toBe(false)
+
+    world.clock.advance(30 * 60_000)
+    await settle(15_000)
+    expect(sink.writableEnded).toBe(true)
+  })
+
+  it('a read that fails with something that is not an Error is retried all the same', async () => {
+    const sink = open()
+    vi.spyOn(world.events, 'findById').mockRejectedValueOnce('db busy')
+    world.bus.publish(moderated())
+    await settle()
+    await settle(1_000)
+
+    expect(changes(sink)).toBe(1)
+  })
+
+  it('a failing check at the beat that is not an Error leaves the room connected', async () => {
+    const sink = open()
+    vi.spyOn(world.events, 'findById').mockRejectedValueOnce('db busy')
+    await settle(15_000)
+
+    expect(sink.writableEnded).toBe(false)
+  })
+
+  it('writes nothing when the last phone left while a flush was waiting', async () => {
+    const gone = open()
+    world.bus.publish(moderated())
+    gone.end()
+    await settle(2_000)
+
+    const next = open()
+    await settle(2_000)
+    expect(changes(next)).toBe(0)
+    expect(changes(gone)).toBe(0)
+  })
+
+  it('a connection that errors then closes is released once', () => {
+    const a = open()
+    const b = open()
+    a.emit('error', 'boom')
+    a.emit('error', new Error('boom'))
+    a.end()
+
+    expect(world.bus.subscriberCount(asEventId(WEDDING))).toBe(1)
+    b.end()
+    expect(world.bus.subscriberCount(asEventId(WEDDING))).toBe(0)
+  })
+
+  it('a flush that finds its channel gone does nothing', async () => {
+    const sink = open()
+    const event = await world.events.findById(asEventId(WEDDING))
+    let answer: (value: typeof event) => void = () => undefined
+    vi.spyOn(world.events, 'findById').mockImplementationOnce(
+      () => new Promise((resolve) => (answer = resolve)),
+    )
+    world.bus.publish(moderated())
+    // the flush starts, its read is in the air, and the last phone leaves before it answers
+    await vi.advanceTimersByTimeAsync(COALESCE_MS)
+    sink.end()
+    answer(event)
+    await settle(1_000)
+
+    expect(changes(sink)).toBe(0)
+    expect(world.bus.subscriberCount(asEventId(WEDDING))).toBe(0)
+  })
+
+  it('a beat whose check was in the air when the last phone left writes nothing', async () => {
+    const sink = open()
+    const event = await world.events.findById(asEventId(WEDDING))
+    let answer: (value: typeof event) => void = () => undefined
+    vi.spyOn(world.events, 'findById').mockImplementationOnce(
+      () => new Promise((resolve) => (answer = resolve)),
+    )
+    await vi.advanceTimersByTimeAsync(15_000)
+    sink.end()
+    answer(event)
+    await settle(1)
+
+    expect(sink.text).not.toContain('event: ping')
+  })
+
   it('drain ends guest streams with a retry of two seconds', () => {
     const sink = open()
     hub.drain()
