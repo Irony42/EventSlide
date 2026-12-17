@@ -433,6 +433,7 @@ rehearsal or one the operator took down is not a received photograph (`fate.take
 **What is not here, because the database cannot answer it reliably:** the bytes an archive download served, the events purged in a period and the bytes that
 freed (nothing journals a purge), and the evenings due to be purged within a week (the retention is a client ceiling and an event setting, not a column).
 No migration: the refusals and the guests' languages are counters in `event_stats_counters`, per event and UTC day, and **go with the event** when it is purged.
+**Granularity:** a counter cannot be cut inside a day, so a window covers the whole UTC days it ends in and the first day is left out when the window starts part-way through it (the figures are then slightly short of the media figures, never longer). `albums.usedBytes` deliberately includes taken-down media: it is disk use, not what was received. The answer is kept for 60 seconds per period, so a reload inside that minute shows the same figures and `asOf`.
 
 #### `GET /api/site/diagnostic`
 
@@ -1282,8 +1283,8 @@ The front door. Resolves a join code, creates a guest, and sets the `es_guest` c
 gets in. `displayName` is optional — absent, `null` or blank means an anonymous guest,
 which is allowed.
 
-`locale` (optional, one of `fr en de es it nl pt`, spec 44) is the language the phone shows. The box counts it **once, for a new guest**
-(never a re-join), as an integer per event and UTC day (`guestLocale:<code>` in `event_stats_counters`), and stores it nowhere on the guest. An absent or
+`locale` (optional, one of `fr en de es it nl pt`, spec 44) is the language the phone shows. The box counts it **once per arrival of a new guest**
+(a re-join on the same phone counts nothing; a phone that lost its cookie arrives as a new guest and counts again, so this is arrivals, not people), as an integer per event and UTC day (`guestLocale:<code>` in `event_stats_counters`), and stores it nowhere on the guest. An absent or
 unknown value counts nothing and never fails the join.
 
 **200**

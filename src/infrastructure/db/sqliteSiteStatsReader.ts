@@ -56,6 +56,22 @@ const MEDIA = `p.is_test = 0 AND p.taken_down_at IS NULL AND ${within('p.created
 
 const FROM_MEDIA = `FROM ev CROSS JOIN photos p ON p.event_id = ev.id AND p.is_test = 0`
 
+/**
+ * The UTC days the counters of a window cover. A counter is kept per UTC day, so it cannot be cut inside a day:
+ * the first day is left out when the window starts part-way through it (the figure is then a little short, never
+ * longer than the media figures), and the last day is the one the window ends in, the whole of which has passed.
+ */
+const counterDays = (window: StatsWindow): { sinceDay: string | null; untilDay: string } => {
+  const dayOf = (at: Date): string => toIsoText(at).slice(0, 10)
+  const midnight = (at: Date): boolean => at.getTime() % 86_400_000 === 0
+  const first =
+    window.since === null
+      ? null
+      : dayOf(midnight(window.since) ? window.since : new Date(window.since.getTime() + 86_400_000))
+  const last = midnight(window.until) ? new Date(window.until.getTime() - 86_400_000) : window.until
+  return { sinceDay: first, untilDay: dayOf(last) }
+}
+
 const STATEMENTS = {
   media: `SELECT COALESCE(SUM(p.media_kind = 'photo'), 0) AS photos,
                  COALESCE(SUM(p.media_kind = 'clip'), 0) AS clips,
@@ -170,6 +186,7 @@ const STATEMENTS = {
                        COALESCE(SUM(ev.status = 'live'), 0) AS live,
                        COALESCE(SUM(ev.quota_bytes), 0) AS promised
                   FROM ev`,
+  // Deliberately includes taken-down media: this is disk use, not what was received.
   used: `SELECT COALESCE(SUM(p.byte_size), 0) AS total ${FROM_MEDIA}`,
   feedback: `SELECT COUNT(*) AS ratings, COALESCE(SUM(f.rating), 0) AS rating_sum
                FROM host_feedback f LEFT JOIN users u ON u.id = f.user_id
@@ -204,7 +221,11 @@ export class SqliteSiteStatsReader implements SiteStatsReader {
     until: toIsoText(window.until),
   })
 
-  private totals(window: StatsWindow, finishedMinPhotos: number): MediaTotals {
+  /** The totals of a window, and its reactions by kind (read once, the total being their sum). */
+  private totals(
+    window: StatsWindow,
+    finishedMinPhotos: number,
+  ): { totals: MediaTotals; reactionRows: { kind: string; total: number }[] } {
     const params = this.windowParams(window)
     const media = this.one<{
       photos: number
@@ -220,8 +241,8 @@ export class SqliteSiteStatsReader implements SiteStatsReader {
       SITE_STATS_SQL.arrivals,
       params,
     )
-    const reactions = this.all<{ kind: string; total: number }>(SITE_STATS_SQL.reactions, params)
-    return {
+    const reactionRows = this.all<{ kind: string; total: number }>(SITE_STATS_SQL.reactions, params)
+    const totals: MediaTotals = {
       photos: media.photos,
       clips: media.clips,
       clipMs: media.clip_ms,
@@ -231,9 +252,10 @@ export class SqliteSiteStatsReader implements SiteStatsReader {
       highlighted: media.highlighted,
       guestsArrived: arrivals.arrived,
       guestsChannel: arrivals.via_channel,
-      reactions: reactions.reduce((sum, row) => sum + row.total, 0),
+      reactions: reactionRows.reduce((sum, row) => sum + row.total, 0),
       eventsHeld: held.held,
     }
+    return { totals, reactionRows }
   }
 
   async read({ window, previousWindow, finishedMinPhotos }: SiteStatsQuery): Promise<SiteStatsRaw> {
@@ -242,8 +264,9 @@ export class SqliteSiteStatsReader implements SiteStatsReader {
     }
     const params = this.windowParams(window)
 
-    const totals = this.totals(window, finishedMinPhotos)
-    const previous = previousWindow === null ? null : this.totals(previousWindow, finishedMinPhotos)
+    const { totals, reactionRows } = this.totals(window, finishedMinPhotos)
+    const previous =
+      previousWindow === null ? null : this.totals(previousWindow, finishedMinPhotos).totals
 
     const events: EventSizeRow[] = this.all<{
       guest_photos: number
@@ -280,10 +303,10 @@ export class SqliteSiteStatsReader implements SiteStatsReader {
     }>(SITE_STATS_SQL.fate, params)
     const moderation = this.one<{ manual: number; auto: number }>(SITE_STATS_SQL.moderation, params)
 
-    const counterRows = this.all<{ metric: string; total: number }>(SITE_STATS_SQL.counters, {
-      sinceDay: window.since === null ? null : toIsoText(window.since).slice(0, 10),
-      untilDay: toIsoText(window.until).slice(0, 10),
-    })
+    const counterRows = this.all<{ metric: string; total: number }>(
+      SITE_STATS_SQL.counters,
+      counterDays(window),
+    )
     const counted = (metric: string): number =>
       counterRows.find((row) => row.metric === metric)?.total ?? 0
     const anyLocale =
@@ -301,7 +324,6 @@ export class SqliteSiteStatsReader implements SiteStatsReader {
         ]),
       ) as LocaleCounts
 
-    const reactionRows = this.all<{ kind: string; total: number }>(SITE_STATS_SQL.reactions, params)
     const reactionsByKind = Object.fromEntries(
       REACTION_KINDS.map((kind) => [
         kind,

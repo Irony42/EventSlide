@@ -5,7 +5,7 @@ import { shapeViolations } from '../../../domain/site/overviewShape'
 import { SITE_STATS_SHAPE } from '../../../domain/site/instanceStats'
 import { FakeClock } from '../../testing/fakeClock'
 import { EMPTY_SITE_STATS_RAW, FakeSiteStatsReader } from '../../testing/fakeSiteStatsReader'
-import { makeGetSiteStats } from './getSiteStats'
+import { makeGetSiteStats, SITE_STATS_CACHE_MS } from './getSiteStats'
 
 const setup = () => {
   const reader = new FakeSiteStatsReader(EMPTY_SITE_STATS_RAW)
@@ -46,5 +46,32 @@ describe('getSiteStats', () => {
 
     expect(result.ok && shapeViolations(SITE_STATS_SHAPE, result.value)).toEqual([])
     expect(result.ok && result.value.activity.changes?.photos.direction).toBe('same')
+  })
+
+  describe('the cache', () => {
+    it('answers a reload within a minute without reading again, per period', async () => {
+      const { reader, clock, run } = setup()
+
+      await run({ period: '7d' })
+      clock.advance(SITE_STATS_CACHE_MS - 1)
+      await run({ period: '7d' })
+      expect(reader.asked).toHaveLength(1)
+
+      await run({ period: '90d' })
+      expect(reader.asked).toHaveLength(2)
+    })
+
+    it('reads again once a minute has passed, and answers for the clock of that moment', async () => {
+      const { reader, clock, run } = setup()
+
+      const first = await run({})
+      clock.advance(SITE_STATS_CACHE_MS)
+      const second = await run({})
+
+      expect(reader.asked).toHaveLength(2)
+      expect(
+        first.ok && second.ok && second.value.asOf.getTime() - first.value.asOf.getTime(),
+      ).toBe(SITE_STATS_CACHE_MS)
+    })
   })
 })

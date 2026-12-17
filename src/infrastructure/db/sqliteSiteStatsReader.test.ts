@@ -236,6 +236,32 @@ describe('SqliteSiteStatsReader', () => {
     })
   })
 
+  it('cuts the counters at whole UTC days: the day a window starts in part-way is left out', async () => {
+    const bump = (day: string, value: number): void => {
+      db.prepare(
+        "INSERT INTO event_stats_counters (event_id, metric, day, value) VALUES ('e1', 'uploadBusy', ?, ?)",
+      ).run(day, value)
+    }
+    db.prepare("DELETE FROM event_stats_counters WHERE metric = 'uploadBusy'").run()
+    bump('2031-03-09', 1000)
+    bump('2031-03-10', 1)
+    bump('2031-03-11', 10)
+    bump('2031-03-12', 100)
+    const busy = async (since: string, until: string): Promise<number> =>
+      (
+        await new SqliteSiteStatsReader(db).read({
+          window: { since: new Date(since), until: new Date(until) },
+          previousWindow: null,
+          finishedMinPhotos: 3,
+        })
+      ).refusals.busy
+
+    // Starts at noon on the 9th: the 9th is only half in. Ends at noon on the 12th: the 12th has passed.
+    expect(await busy('2031-03-09T12:00:00.000Z', '2031-03-12T12:00:00.000Z')).toBe(111)
+    // Starts at midnight: that day is whole. Ends at midnight: the day that begins there is not in.
+    expect(await busy('2031-03-10T00:00:00.000Z', '2031-03-12T00:00:00.000Z')).toBe(11)
+  })
+
   it('says the guests’ languages are not counted yet while no arrival was counted', async () => {
     db.prepare("DELETE FROM event_stats_counters WHERE metric LIKE 'guestLocale:%'").run()
 
