@@ -3041,3 +3041,54 @@ describe('createContainer: PRAGMA optimize (review finding S3)', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 })
+
+describe("createContainer: the operator's server monitor (spec 44)", () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('reads the real box: its version, its disks, the upload gates bound by the server and one sample', async () => {
+    const booted = await boot({})
+    await booted.serverSampler.runOnce()
+
+    const result = await booted.usecases.getServerStatus({ requestSecure: false })
+
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    const status = result.value
+    expect(status.identity.appVersion).toBe(appVersion())
+    expect(status.identity.nodeVersion).toBe(process.version)
+    expect(status.disk.media).not.toBeNull()
+    expect(status.disk.database?.sameDiskAsMedia).toBe(true)
+    expect(status.now.uploads.photosMax).toBeGreaterThan(0)
+    expect(status.now.uploads.clipsMax).toBeGreaterThan(0)
+    expect(status.now.photoProcessing.limit).toBeGreaterThan(0)
+    expect(status.history).toHaveLength(1)
+    expect(status.diskTrend.days).toHaveLength(1)
+  })
+
+  it('counts the requests the server answers', async () => {
+    const booted = await boot({})
+    const read = async () => {
+      const result = await booted.usecases.getServerStatus({ requestSecure: false })
+      if (!result.ok) throw new Error('status failed')
+      return result.value.http
+    }
+    expect((await read()).medianMs).toBe(0)
+
+    await request(booted.app).get('/api/ready')
+
+    expect((await read()).medianMs).toBeGreaterThan(0)
+  })
+
+  it('stops the minute timer on dispose, so none outlives the database', async () => {
+    const booted = await boot({})
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+
+    booted.serverSampler.start()
+    expect(vi.getTimerCount()).toBe(1)
+    await booted.dispose()
+
+    expect(vi.getTimerCount()).toBe(0)
+  })
+})
