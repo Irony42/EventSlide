@@ -104,7 +104,12 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   the event page and send it to everybody: the photographs that were on the wall, in full
   resolution and without their location data, to download one by one or as a ZIP. It
   expires when you say (a month unless you choose otherwise), it can ask for a password,
-  and you can switch it off at any moment — from then on it opens nothing.
+  and you can switch it off at any moment — from then on it opens nothing. The day after, the
+  event page offers it itself: once the evening is closed or archived, with at least one
+  published photograph and no open link, a card makes the link in one click (thirty days, no
+  password) and hands you a message to copy or share, in your own language, with the address
+  and the closing day in it. "Plus tard" hides it for the tab, "Non merci" for good on that
+  device. The mail after the party adds one line pointing at it while no link is open.
 
 And the parts that only show up on the night:
 

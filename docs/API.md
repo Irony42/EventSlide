@@ -4948,7 +4948,9 @@ unowned has no route back, since inviting is itself an owner's action.
 ### `GET /api/events/:slug/share-link`
 
 The event's shared gallery link (roadmap §4.1). **`owner`**, like the two below:
-publishing the album beyond the room is a decision about the whole event. **200**,
+publishing the album beyond the room is a decision about the whole event. The console's
+"send the album to your guests" card is a consumer of these routes and adds none: it reads
+this one, then `POST`s with an empty body (the defaults) once the host presses the button. **200**,
 `Cache-Control: no-store`:
 
 ```json
