@@ -385,7 +385,7 @@ returns for the same query (so the two are laid side by side by `eventId`), `tot
 **200**, `Cache-Control: no-store`:
 
 ```
-{ "totals": { "photos", "hostPhotos", "clips", "clipDurationMs", "guests", "telegramGuests", "senders", "reactions",
+{ "totals": { "photos", "hostPhotos", "clips", "hostClips", "clipDurationMs", "guests", "telegramGuests", "senders", "reactions",
               "guestLocales": { "fr", "en", "de", "es", "it", "nl", "pt" } | null },
   "events": [ { "eventId", "clips", "guests", "senders", "reactions", "peakPerMinute",
                 "invitationLanguage": "fr" | … | null, "rhythmStart": <instant> | null, "rhythm": [ <count> ] } ] }
@@ -393,7 +393,7 @@ returns for the same query (so the two are laid side by side by `eventId`), `tot
 
 Counts only, and the rehearsal's photographs and what the operator took down are in none. `photos` and `clips` are
 separate (`photoCount` of `/events` counts both); `hostPhotos` are the photographs the host sent; `guests` came by the
-link or a channel (an RSVP's guest does not count), `telegramGuests` of them through Telegram; `senders` are guests with
+link or a channel (an RSVP's guest does not count), `telegramGuests` of them through Telegram; `senders` are guests who came (the same population as `guests`) with
 a send. `peakPerMinute` is the most sends in one minute. `rhythm` is the sends per 15-minute UTC slot from
 `rhythmStart`, empty slots as `0`, at most 96 values (a longer evening is cut around its busiest slot). `guestLocales` is
 `null` while no `guestLocale:<code>` counter exists for the client. **404 `client.notFound`**; **400** for a bad id, cursor,

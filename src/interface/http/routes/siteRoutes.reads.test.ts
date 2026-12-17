@@ -238,6 +238,7 @@ describe('GET /api/site/clients/:clientId/stats', () => {
       photos: 0,
       hostPhotos: 0,
       clips: 0,
+      hostClips: 0,
       clipDurationMs: 0,
       guests: 0,
       telegramGuests: 0,

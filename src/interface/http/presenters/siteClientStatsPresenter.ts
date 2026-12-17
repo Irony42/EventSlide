@@ -6,6 +6,7 @@ export const toSiteClientStatsDto = (stats: SiteClientStats): SiteClientStatsDto
     photos: stats.totals.photos,
     hostPhotos: stats.totals.hostPhotos,
     clips: stats.totals.clips,
+    hostClips: stats.totals.hostClips,
     clipDurationMs: stats.totals.clipDurationMs,
     guests: stats.totals.guests,
     telegramGuests: stats.totals.telegramGuests,
