@@ -1561,6 +1561,10 @@ export const it: UiText = {
     guestbookOnWall: 'Mostra i messaggi sullo schermo della sala',
     guestbookOnWallHint:
       'Se deselezionata: i messaggi pubblicati restano nel libro ma non compaiono sullo schermo.',
+    /** The "Create your wall" line on the guest pages: shown only on a box that takes signups. */
+    guestSignupInvite: 'Proponga ai suoi invitati di creare il proprio muro',
+    guestSignupInviteHint:
+      'Una riga discreta in fondo all’album condiviso, all’invito e alle foto della serata, con un link all’iscrizione di questo sito. Mai sullo schermo della sala, mai durante l’invio di una foto. Il link non dice nulla del suo evento.',
     allowGuestSelfDelete: 'Consenti agli invitati di eliminare le proprie foto',
     wallLanguage: 'Lingua dello schermo in sala',
     wallLanguageHint:
@@ -1967,6 +1971,8 @@ export const it: UiText = {
       clipsOff: 'niente video',
       guestSaveOn: 'foto salvabili',
       guestSaveOff: 'foto non salvabili',
+      /** Said only when the host turned the "Create your wall" line off, on a box that takes signups. */
+      signupInviteOff: 'senza invito a creare un muro',
       open: 'Aperto',
       closed: 'Chiuso',
       onWall: 'messaggi sullo schermo',
@@ -2907,6 +2913,18 @@ export const it: UiText = {
       }),
   },
 
+  /**
+   * The "Create your wall" line at the foot of the shared album, the invitation and the feed of the evening's photos:
+   * a guest who liked the evening may open a wall of their own. Never on the wall, the upload page or the join screen.
+   */
+  signupInvite: {
+    /** The shared album and the feed: a wall like this one exists. */
+    line: 'Un muro fotografico come questo per la sua festa?',
+    /** The invitation: no wall exists yet. */
+    lineInvitation: 'Una festa in vista? Crei il suo muro fotografico.',
+    action: 'Crei il mio',
+  },
+
   siteSignups: {
     nav: 'Iscrizioni',
     navPending: (count: number) => `Iscrizioni (${count})`,
@@ -2927,6 +2945,21 @@ export const it: UiText = {
     emptyOpened: 'Nessun account aperto negli ultimi 30 giorni.',
     emptyPending: 'Nessuna richiesta da approvare.',
     emptyProcessed: 'Nessuna richiesta rifiutata.',
+    /** The operator's card: where the requests come from (anonymous counters). */
+    originsTitle: 'Da dove arrivano le richieste',
+    originsHint:
+      'Contatori anonimi, senza indirizzo né evento, conservati oltre i 60 giorni delle richieste.',
+    originColumn: 'Origine',
+    requestsColumn: 'Richieste',
+    openedAccountsColumn: 'Account aperti',
+    last30Column: 'Ultimi 30 giorni',
+    allTimeColumn: 'Dall’inizio',
+    originGallery: 'Album condiviso',
+    originInvitation: 'Invito',
+    originFeed: 'Foto della serata',
+    originDirect: 'Accesso diretto',
+    originsError: 'Impossibile leggere i contatori.',
+    originsRetry: 'Riprova',
     tableLabel: 'Richieste di iscrizione',
     emailColumn: 'Indirizzo',
     spaceColumn: 'Spazio',

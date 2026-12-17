@@ -1477,6 +1477,10 @@ export const fr = {
     guestbookOnWall: 'Afficher les messages sur l’écran de la salle',
     guestbookOnWallHint:
       'Décoché : les messages publiés restent dans le livre d’or mais n’apparaissent pas à l’écran.',
+    /** The "Create your wall" line on the guest pages: shown only on a box that takes signups. */
+    guestSignupInvite: 'Proposer à vos invités de créer leur propre mur',
+    guestSignupInviteHint:
+      'Une ligne discrète en bas de l’album partagé, de l’invitation et des photos de la soirée, avec un lien vers l’inscription de ce site. Jamais sur l’écran de la salle, jamais pendant l’envoi d’une photo. Le lien ne dit rien de votre évènement.',
     allowGuestSelfDelete: 'Autoriser les invités à supprimer leurs photos',
 
     /* ---- The language the room's screen speaks (roadmap 1.5). ---- */
@@ -1947,6 +1951,8 @@ export const fr = {
       clipsOff: 'pas de vidéos',
       guestSaveOn: 'photos enregistrables',
       guestSaveOff: 'photos non enregistrables',
+      /** Said only when the host turned the "Create your wall" line off, on a box that takes signups. */
+      signupInviteOff: 'sans invitation à créer un mur',
       open: 'Ouvert',
       closed: 'Fermé',
       onWall: 'messages à l’écran',
@@ -3612,6 +3618,18 @@ export const fr = {
       }),
   },
 
+  /**
+   * The "Create your wall" line at the foot of the shared album, the invitation and the feed of the evening's photos:
+   * a guest who liked the evening may open a wall of their own. Never on the wall, the upload page or the join screen.
+   */
+  signupInvite: {
+    /** The shared album and the feed: a wall like this one exists. */
+    line: 'Un mur photo comme celui-ci pour votre fête ?',
+    /** The invitation: no wall exists yet. */
+    lineInvitation: 'Une fête en vue ? Lancez votre propre mur photo.',
+    action: 'Créer le mien',
+  },
+
   siteSignups: {
     nav: 'Inscriptions',
     navPending: (count: number) => `Inscriptions (${count})`,
@@ -3632,6 +3650,21 @@ export const fr = {
     emptyOpened: 'Aucun compte ouvert ces 30 derniers jours.',
     emptyPending: 'Aucune demande à valider.',
     emptyProcessed: 'Aucune demande refusée.',
+    /** The operator's card: where the requests come from (anonymous counters). */
+    originsTitle: 'D’où viennent les demandes',
+    originsHint:
+      'Compteurs anonymes, sans adresse ni évènement, conservés au-delà des 60 jours des demandes.',
+    originColumn: 'Origine',
+    requestsColumn: 'Demandes',
+    openedAccountsColumn: 'Comptes ouverts',
+    last30Column: '30 derniers jours',
+    allTimeColumn: 'Depuis le début',
+    originGallery: 'Album partagé',
+    originInvitation: 'Invitation',
+    originFeed: 'Photos de la soirée',
+    originDirect: 'Accès direct',
+    originsError: 'Les compteurs n’ont pas pu être lus.',
+    originsRetry: 'Réessayer',
     tableLabel: 'Demandes d’inscription',
     emailColumn: 'Adresse',
     spaceColumn: 'Espace',

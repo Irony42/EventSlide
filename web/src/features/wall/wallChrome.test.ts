@@ -16,6 +16,7 @@ const wallOf = (overrides: Partial<WallResponse> = {}): WallResponse => ({
   momentEnabled: true,
   reactionsEnabled: false,
   guestSaveEnabled: false,
+  signupInvite: false,
   ...overrides,
 })
 

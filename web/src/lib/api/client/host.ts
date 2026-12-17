@@ -62,6 +62,7 @@ export interface EventSettingsPatch {
   readonly allowGuestSave?: boolean
   readonly allowGuestbook?: boolean
   readonly guestbookOnWall?: boolean
+  readonly guestSignupInvite?: boolean
   /** Only the keys changed (spec 25): the server merges the group per key. */
   readonly guestbookVoice?: Partial<EventSettingsDto['guestbookVoice']>
   readonly allowGuestSelfDelete?: boolean

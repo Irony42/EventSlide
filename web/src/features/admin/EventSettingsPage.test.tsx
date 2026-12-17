@@ -14,6 +14,7 @@ import {
   renderWithProviders,
 } from '../../testing/renderWithProviders'
 import type { Api } from '../../lib/api/client'
+import { onABoxWith } from '../../testing/signupBox'
 import type { EventDto } from '../../lib/api/dto'
 
 /** The body of the first rule that opens with this selector, so a test reads what the stylesheet says. */
@@ -544,6 +545,46 @@ describe('EventSettingsPage', () => {
       'camille-et-sacha',
       expect.objectContaining({ allowClips: true }),
     )
+  })
+
+  it('shows the "Create your wall" switch only on a box that takes signups, and saves it', async () => {
+    const off = fakeApi({ getEvent: vi.fn(async () => anEventDto()) })
+    const closedBox = onABoxWith(off, 'off')
+    const closed = renderPage(closedBox)
+    await screen.findByLabelText(fr.admin.allowGuestSave)
+    await waitFor(() => expect(closedBox.about).toHaveBeenCalled())
+    expect(screen.queryByLabelText(fr.admin.guestSignupInvite)).toBeNull()
+    closed.unmount()
+
+    const api = fakeApi({ getEvent: vi.fn(async () => anEventDto()) })
+    renderPage(onABoxWith(api, 'open'))
+    const control = await screen.findByLabelText(fr.admin.guestSignupInvite)
+    expect(control).toBeChecked()
+
+    await userEvent.click(control)
+    await firstSave(api)
+
+    expect(api.updateSettings).toHaveBeenCalledWith(
+      'camille-et-sacha',
+      expect.objectContaining({ guestSignupInvite: false }),
+    )
+  })
+
+  it('says in the guests section’s summary that the line is off, only when it is and the box takes signups', async () => {
+    const turnedOff = fakeApi({
+      getEvent: vi.fn(async () =>
+        anEventDto({ settings: eventSettings({ guestSignupInvite: false }) }),
+      ),
+    })
+    const view = renderPage(onABoxWith(turnedOff, 'open'), undefined)
+    await screen.findByRole('button', { name: new RegExp(fr.admin.settingsPage.guests) })
+    expect(await screen.findByText(new RegExp(fr.admin.settingsPage.signupInviteOff))).toBeVisible()
+    view.unmount()
+
+    const left = fakeApi({ getEvent: vi.fn(async () => anEventDto()) })
+    renderPage(onABoxWith(left, 'open'), undefined)
+    await screen.findByRole('button', { name: new RegExp(fr.admin.settingsPage.guests) })
+    expect(screen.queryByText(new RegExp(fr.admin.settingsPage.signupInviteOff))).toBeNull()
   })
 
   it('saves the guestbook switches, and shows the wall one only while the book is open', async () => {

@@ -1600,6 +1600,10 @@ export const de: UiText = {
     guestbookOnWall: 'Nachrichten auf dem Bildschirm im Saal zeigen',
     guestbookOnWallHint:
       'Ohne Haken: veröffentlichte Nachrichten bleiben im Gästebuch, erscheinen aber nicht auf dem Bildschirm.',
+    /** The "Create your wall" line on the guest pages: shown only on a box that takes signups. */
+    guestSignupInvite: 'Ihre Gäste einladen, eine eigene Fotowand zu erstellen',
+    guestSignupInviteHint:
+      'Eine dezente Zeile am Ende des geteilten Albums, der Einladung und der Fotos des Abends, mit einem Link zur Registrierung dieser Seite. Nie auf dem Bildschirm im Saal, nie während ein Foto gesendet wird. Der Link verrät nichts über Ihre Veranstaltung.',
     allowGuestSelfDelete: 'Gästen erlauben, ihre Fotos zu löschen',
 
     wallLanguage: 'Sprache der Leinwand im Saal',
@@ -2013,6 +2017,8 @@ export const de: UiText = {
       clipsOff: 'keine Videos',
       guestSaveOn: 'Fotos speicherbar',
       guestSaveOff: 'Fotos nicht speicherbar',
+      /** Said only when the host turned the "Create your wall" line off, on a box that takes signups. */
+      signupInviteOff: 'ohne Einladung zur eigenen Fotowand',
       open: 'Offen',
       closed: 'Geschlossen',
       onWall: 'Nachrichten auf dem Bildschirm',
@@ -2970,6 +2976,18 @@ export const de: UiText = {
       }),
   },
 
+  /**
+   * The "Create your wall" line at the foot of the shared album, the invitation and the feed of the evening's photos:
+   * a guest who liked the evening may open a wall of their own. Never on the wall, the upload page or the join screen.
+   */
+  signupInvite: {
+    /** The shared album and the feed: a wall like this one exists. */
+    line: 'Eine Fotowand wie diese für Ihre Feier?',
+    /** The invitation: no wall exists yet. */
+    lineInvitation: 'Eine Feier in Sicht? Starten Sie Ihre eigene Fotowand.',
+    action: 'Meine erstellen',
+  },
+
   siteSignups: {
     nav: 'Anmeldungen',
     navPending: (count: number) => `Anmeldungen (${count})`,
@@ -2990,6 +3008,21 @@ export const de: UiText = {
     emptyOpened: 'In den letzten 30 Tagen wurde kein Konto eröffnet.',
     emptyPending: 'Keine Anfrage freizugeben.',
     emptyProcessed: 'Keine abgelehnte Anfrage.',
+    /** The operator's card: where the requests come from (anonymous counters). */
+    originsTitle: 'Woher die Anfragen kommen',
+    originsHint:
+      'Anonyme Zähler, ohne Adresse und ohne Veranstaltung, über die 60 Tage der Anfragen hinaus aufbewahrt.',
+    originColumn: 'Herkunft',
+    requestsColumn: 'Anfragen',
+    openedAccountsColumn: 'Eröffnete Konten',
+    last30Column: 'Letzte 30 Tage',
+    allTimeColumn: 'Seit Beginn',
+    originGallery: 'Geteiltes Album',
+    originInvitation: 'Einladung',
+    originFeed: 'Fotos des Abends',
+    originDirect: 'Direkter Zugang',
+    originsError: 'Die Zähler konnten nicht gelesen werden.',
+    originsRetry: 'Erneut versuchen',
     tableLabel: 'Anmeldeanfragen',
     emailColumn: 'Adresse',
     spaceColumn: 'Bereich',

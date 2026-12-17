@@ -27,6 +27,7 @@ import {
   wallRhythmOptions,
 } from '../../lib/wallDisplayOptions'
 import { useSettingsAutosave } from '../../lib/useSettingsAutosave'
+import { useAbout } from '../../lib/useAbout'
 import { SettingsSection } from './components/SettingsSection'
 import { isMutable } from '../../lib/eventLifecycle'
 import { settingsChanges } from './settingsPayload'
@@ -133,6 +134,7 @@ const sectionSummary = (
   settings: EventSettingsDto,
   event: EventDto,
   text: UiText,
+  signupOn: boolean,
 ): string => {
   const s = text.admin.settingsPage
   const parts = ((): readonly string[] => {
@@ -142,6 +144,9 @@ const sectionSummary = (
           settings.moderation === 'manual' ? s.manual : s.auto,
           settings.allowClips ? s.clipsOn : s.clipsOff,
           settings.allowGuestSave ? s.guestSaveOn : s.guestSaveOff,
+          // Only when the box takes signups and the host turned the line off: a self-hosted box with signup
+          // off has no such line to talk about.
+          ...(signupOn && !settings.guestSignupInvite ? [s.signupInviteOff] : []),
         ]
       case 'guestbook':
         return settings.allowGuestbook
@@ -240,6 +245,8 @@ interface SettingsSectionsProps {
  */
 function SettingsSections({ event, error, reload, replace }: SettingsSectionsProps) {
   const t = useTranslations()
+  // The box's own answer: the "Create your wall" switch means something only where signups are taken.
+  const signupOn = useAbout().features.signup !== 'off'
   // A date is read differently in each of the seven: 20/06/26 and 6/20/26 are the same
   // instant and opposite readings, and this page is where a host confirms a schedule.
   const { locale } = useLocale()
@@ -438,7 +445,7 @@ function SettingsSections({ event, error, reload, replace }: SettingsSectionsPro
   const section = (id: SectionId, title: string) => ({
     id,
     title,
-    summary: sectionSummary(id, settings, event, t),
+    summary: sectionSummary(id, settings, event, t, signupOn),
     open: openSection === id,
     onToggle: () => toggleSection(id),
   })
@@ -563,6 +570,21 @@ function SettingsSections({ event, error, reload, replace }: SettingsSectionsPro
             disabled={readOnly}
             onChange={(allowGuestSave) => update({ allowGuestSave })}
           />
+
+          {/*
+            "Create your wall" (17/12): a discreet line at the foot of the shared album, the invitation and the
+            feed, with a link to this site's signup. Shown only on a box that takes signups: on one with
+            `SIGNUP=off` there is nothing to switch, so a self-hosted host is not offered a switch that does nothing.
+          */}
+          {signupOn ? (
+            <CheckboxField
+              label={t.admin.guestSignupInvite}
+              hint={t.admin.guestSignupInviteHint}
+              checked={settings.guestSignupInvite}
+              disabled={readOnly}
+              onChange={(guestSignupInvite) => update({ guestSignupInvite })}
+            />
+          ) : null}
 
           {/*
             The host's switch over video, with a hint because **it reads off on every gallery that

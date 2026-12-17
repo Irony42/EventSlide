@@ -2,6 +2,7 @@ import type { Transport } from '../../http'
 import type {
   ProvisionedClientDto,
   SiteSignupApproveInput,
+  SiteSignupOriginsDto,
   SiteSignupPageDto,
   SiteSignupStatus,
 } from '../dto'
@@ -23,6 +24,10 @@ export const siteSignupsApi = (transport: Transport) => ({
       { status, limit: query.limit, before: query.before },
       signal,
     ),
+
+  /** Where the requests come from: counters only, last 30 days and since the start. */
+  siteSignupOrigins: (signal?: AbortSignal): Promise<SiteSignupOriginsDto> =>
+    transport.get('/api/site/signups/origins', undefined, signal),
 
   /** Opens the client and sends the owner's invitation: answers like `POST /api/site/clients`. */
   siteApproveSignup: (

@@ -1515,6 +1515,10 @@ export const en: UiText = {
     guestbookOnWall: 'Show messages on the room screen',
     guestbookOnWallHint:
       'Unticked: published messages stay in the guestbook but do not appear on the screen.',
+    /** The "Create your wall" line on the guest pages: shown only on a box that takes signups. */
+    guestSignupInvite: 'Invite your guests to create their own wall',
+    guestSignupInviteHint:
+      'A discreet line at the bottom of the shared album, the invitation and the evening’s photos, with a link to this site’s sign-up. Never on the room’s screen, never while a photo is being sent. The link says nothing about your event.',
     allowGuestSelfDelete: 'Allow guests to delete their photos',
 
     wallLanguage: 'Language of the screen in the room',
@@ -1918,6 +1922,8 @@ export const en: UiText = {
       clipsOff: 'no videos',
       guestSaveOn: 'photos can be saved',
       guestSaveOff: 'photos cannot be saved',
+      /** Said only when the host turned the "Create your wall" line off, on a box that takes signups. */
+      signupInviteOff: 'no invitation to create a wall',
       open: 'Open',
       closed: 'Closed',
       onWall: 'messages on screen',
@@ -2855,6 +2861,18 @@ export const en: UiText = {
       }),
   },
 
+  /**
+   * The "Create your wall" line at the foot of the shared album, the invitation and the feed of the evening's photos:
+   * a guest who liked the evening may open a wall of their own. Never on the wall, the upload page or the join screen.
+   */
+  signupInvite: {
+    /** The shared album and the feed: a wall like this one exists. */
+    line: 'A photo wall like this one for your party?',
+    /** The invitation: no wall exists yet. */
+    lineInvitation: 'A party coming up? Start your own photo wall.',
+    action: 'Create mine',
+  },
+
   siteSignups: {
     nav: 'Signups',
     navPending: (count: number) => `Signups (${count})`,
@@ -2875,6 +2893,21 @@ export const en: UiText = {
     emptyOpened: 'No account opened in the last 30 days.',
     emptyPending: 'No request to approve.',
     emptyProcessed: 'No refused request.',
+    /** The operator's card: where the requests come from (anonymous counters). */
+    originsTitle: 'Where requests come from',
+    originsHint:
+      'Anonymous counters, with no address or event, kept beyond the 60 days the requests are kept.',
+    originColumn: 'Origin',
+    requestsColumn: 'Requests',
+    openedAccountsColumn: 'Accounts opened',
+    last30Column: 'Last 30 days',
+    allTimeColumn: 'Since the start',
+    originGallery: 'Shared album',
+    originInvitation: 'Invitation',
+    originFeed: 'Photos of the evening',
+    originDirect: 'Direct',
+    originsError: 'The counters could not be read.',
+    originsRetry: 'Try again',
     tableLabel: 'Signup requests',
     emailColumn: 'Address',
     spaceColumn: 'Space',

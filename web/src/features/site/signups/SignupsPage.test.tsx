@@ -632,3 +632,91 @@ describe('the signups page: what it may ask', () => {
     expect(callsOutsideTheConsole(api)).toEqual([])
   })
 })
+
+describe('the signups page: the origins card', () => {
+  const origins = (
+    over: Record<string, { last30: [number, number]; allTime: [number, number] }> = {},
+  ) => ({
+    origins: (['gallery', 'invitation', 'feed', 'direct'] as const).map((origin) => {
+      const row = over[origin] ?? { last30: [0, 0], allTime: [0, 0] }
+      return {
+        origin,
+        last30: { requested: row.last30[0], opened: row.last30[1] },
+        allTime: { requested: row.allTime[0], opened: row.allTime[1] },
+      }
+    }),
+  })
+
+  it('shows both periods, requests and opened accounts, for the four origins', async () => {
+    open(
+      withSignups(
+        'open',
+        {},
+        {
+          siteSignupOrigins: vi.fn(async () =>
+            origins({
+              gallery: { last30: [3, 2], allTime: [7, 5] },
+              direct: { last30: [1, 0], allTime: [4, 3] },
+            }),
+          ),
+        },
+      ),
+    )
+
+    const gallery = await screen.findByRole('row', {
+      name: new RegExp(fr.siteSignups.originGallery),
+    })
+    expect(
+      within(gallery)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(['3', '2', '7', '5'])
+    const direct = screen.getByRole('row', { name: new RegExp(fr.siteSignups.originDirect) })
+    expect(
+      within(direct)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(['1', '0', '4', '3'])
+    expect(
+      screen.getByRole('row', { name: new RegExp(fr.siteSignups.originInvitation) }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('row', { name: new RegExp(fr.siteSignups.originFeed) }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('columnheader', { name: fr.siteSignups.last30Column }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('columnheader', { name: fr.siteSignups.allTimeColumn }),
+    ).toBeInTheDocument()
+  })
+
+  it('says it could not read, with a retry, and keeps the requests list', async () => {
+    const siteSignupOrigins = vi
+      .fn<Api['siteSignupOrigins']>()
+      .mockRejectedValueOnce(new ApiError(500, 'server.unexpected'))
+      .mockResolvedValue(origins())
+    open(withSignups('review', { pending: [aSignup()] }, { siteSignupOrigins }))
+
+    expect(await screen.findByText(fr.siteSignups.originsError)).toBeInTheDocument()
+    expect(await screen.findByRole('row', { name: /lea@example\.org/ })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: fr.siteSignups.originsRetry }))
+
+    expect(
+      await screen.findByRole('row', { name: new RegExp(fr.siteSignups.originGallery) }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(fr.siteSignups.originsError)).toBeNull()
+  })
+
+  it('does not hide the card when the requests list fails', async () => {
+    const siteSignups = vi
+      .fn<Api['siteSignups']>()
+      .mockRejectedValue(new ApiError(500, 'server.unexpected'))
+    open(withSignups('review', {}, { siteSignups }))
+
+    expect(
+      await screen.findByRole('row', { name: new RegExp(fr.siteSignups.originGallery) }),
+    ).toBeInTheDocument()
+  })
+})

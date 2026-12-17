@@ -36,6 +36,8 @@ export type GuestInviteThemeDto = Omit<EventThemeDto, 'groundUrl'>
  * event has a logo.
  */
 export interface GuestInvitePageDto {
+  /** The host's `guestSignupInvite`; the page adds the box's own condition (signup on) before it shows the line. */
+  readonly signupInvite: boolean
   /** Whether and how the guest may answer (spec 30); with `state: 'off'` the page shows no block. */
   readonly rsvp: GuestRsvpPageDto
   readonly state: 'upcoming' | 'joinable' | 'over'

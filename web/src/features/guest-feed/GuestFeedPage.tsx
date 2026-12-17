@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { CreateWallLine } from '../../app/CreateWallLine'
 import { LeaveEventButton } from '../../app/LeaveEventButton'
 import { Badge } from '../../design-system/components/Badge'
 import { Button } from '../../design-system/components/Button'
@@ -283,6 +284,15 @@ function FeedScreen({ slug, event }: FeedScreenProps) {
           {t.feed.more}
         </Button>
       ) : null}
+
+      {/* After the list, never between photographs nor in the reaction or save controls. The feed holds nothing
+          a guest would lose by following it, so it stays in this tab. */}
+      <CreateWallLine
+        from="feed"
+        enabled={feed.signupInvite && !feed.unavailable}
+        text={t.signupInvite.line}
+        sameTab
+      />
     </div>
   )
 }

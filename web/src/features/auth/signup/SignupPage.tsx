@@ -9,6 +9,7 @@ import { useAbout, useAboutHeard } from '../../../lib/useAbout'
 import { AuthForm } from '../components/AuthForm'
 import { AuthActions, AuthPage } from '../components/AuthPage'
 import { useLangParam } from './hooks/useLangParam'
+import { useOriginParam } from './hooks/useOriginParam'
 import { useRequestSignup } from './hooks/useSignup'
 import styles from './SignupPage.module.css'
 
@@ -56,6 +57,7 @@ const LOOKS_LIKE_AN_ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export function SignupPage() {
   const { locale, text: t } = useLocale()
   useLangParam()
+  const origin = useOriginParam()
   const { submit, submitting, error } = useRequestSignup()
   const navigate = useNavigate()
   const { features, links } = useAbout()
@@ -107,6 +109,7 @@ export function SignupPage() {
       ...(eventDate === '' ? {} : { eventDate }),
       locale,
       website,
+      ...(origin === null ? {} : { from: origin }),
     }).then((status) => {
       if (status !== null) navigate('/signup/sent', { state: { status } })
     })

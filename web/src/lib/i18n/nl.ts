@@ -1040,6 +1040,10 @@ export const nl: UiText = {
     guestbookOnWall: 'Berichten tonen op het scherm in de zaal',
     guestbookOnWallHint:
       'Uit: goedgekeurde berichten blijven in het gastenboek staan maar verschijnen niet op het scherm.',
+    /** The "Create your wall" line on the guest pages: shown only on a box that takes signups. */
+    guestSignupInvite: 'Je gasten voorstellen hun eigen fotowand te maken',
+    guestSignupInviteHint:
+      'Een discrete regel onderaan het gedeelde album, de uitnodiging en de foto’s van het feest, met een link naar de aanmelding van deze site. Nooit op het scherm in de zaal, nooit terwijl een foto wordt verstuurd. De link vertelt niets over je evenement.',
     allowGuestSelfDelete: 'Gasten mogen hun eigen foto’s verwijderen',
 
     wallLanguage: 'Taal van het scherm in de zaal',
@@ -1442,6 +1446,8 @@ export const nl: UiText = {
       clipsOff: 'geen video’s',
       guestSaveOn: 'foto’s te bewaren',
       guestSaveOff: 'foto’s niet te bewaren',
+      /** Said only when the host turned the "Create your wall" line off, on a box that takes signups. */
+      signupInviteOff: 'zonder uitnodiging voor een eigen fotowand',
       open: 'Open',
       closed: 'Gesloten',
       onWall: 'berichten op het scherm',
@@ -2836,6 +2842,18 @@ export const nl: UiText = {
       }),
   },
 
+  /**
+   * The "Create your wall" line at the foot of the shared album, the invitation and the feed of the evening's photos:
+   * a guest who liked the evening may open a wall of their own. Never on the wall, the upload page or the join screen.
+   */
+  signupInvite: {
+    /** The shared album and the feed: a wall like this one exists. */
+    line: 'Zo’n fotowand voor jouw feest?',
+    /** The invitation: no wall exists yet. */
+    lineInvitation: 'Een feest op komst? Maak je eigen fotowand.',
+    action: 'Maak de mijne',
+  },
+
   siteSignups: {
     nav: 'Aanmeldingen',
     navPending: (count: number) => `Aanmeldingen (${count})`,
@@ -2856,6 +2874,21 @@ export const nl: UiText = {
     emptyOpened: 'Geen account geopend in de afgelopen 30 dagen.',
     emptyPending: 'Geen verzoek om te beoordelen.',
     emptyProcessed: 'Geen geweigerd verzoek.',
+    /** The operator's card: where the requests come from (anonymous counters). */
+    originsTitle: 'Waar de aanvragen vandaan komen',
+    originsHint:
+      'Anonieme tellers, zonder adres of evenement, langer bewaard dan de 60 dagen van de aanvragen.',
+    originColumn: 'Herkomst',
+    requestsColumn: 'Aanvragen',
+    openedAccountsColumn: 'Geopende accounts',
+    last30Column: 'Laatste 30 dagen',
+    allTimeColumn: 'Sinds het begin',
+    originGallery: 'Gedeeld album',
+    originInvitation: 'Uitnodiging',
+    originFeed: 'Foto’s van het feest',
+    originDirect: 'Rechtstreeks',
+    originsError: 'De tellers konden niet worden gelezen.',
+    originsRetry: 'Opnieuw proberen',
     tableLabel: 'Aanmeldverzoeken',
     emailColumn: 'Adres',
     spaceColumn: 'Ruimte',

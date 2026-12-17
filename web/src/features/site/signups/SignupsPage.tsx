@@ -16,6 +16,7 @@ import tables from '../components/Table.module.css'
 import { ApproveSignupDialog } from './ApproveSignupDialog'
 import { usePendingSignups } from './pendingSignupsContext'
 import { RefuseSignupDialog } from './RefuseSignupDialog'
+import { SignupOriginsCard } from './SignupOriginsCard'
 import styles from './SignupsPage.module.css'
 
 interface Opened {
@@ -87,6 +88,8 @@ export function SignupsPage() {
       <p className={styles['hint']}>
         {mode === 'open' ? t.siteSignups.hintOpen : t.siteSignups.hintReview}
       </p>
+
+      <SignupOriginsCard />
 
       <div className={styles['tabs']} role="group" aria-label={t.siteSignups.tabsLabel}>
         <Button

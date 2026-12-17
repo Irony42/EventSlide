@@ -30,6 +30,26 @@ export interface SiteSignupDto {
   readonly existingAccount: boolean
 }
 
+/** What one origin collected over one period: requests made and accounts opened. */
+export interface SiteSignupOriginFiguresDto {
+  readonly requested: number
+  readonly opened: number
+}
+
+/** The kinds of page a signup link sits on, and `direct` for a request that came from none of them. */
+export type SiteSignupOriginKey = 'gallery' | 'invitation' | 'feed' | 'direct'
+
+export interface SiteSignupOriginDto {
+  readonly origin: SiteSignupOriginKey
+  readonly last30: SiteSignupOriginFiguresDto
+  readonly allTime: SiteSignupOriginFiguresDto
+}
+
+/** `GET /api/site/signups/origins`: always the four buckets, in this order, zeros included. */
+export interface SiteSignupOriginsDto {
+  readonly origins: readonly SiteSignupOriginDto[]
+}
+
 export interface SiteSignupPageDto {
   readonly items: readonly SiteSignupDto[]
   /** Requests waiting for an operator, whatever `status` was asked: the badge reads it. */

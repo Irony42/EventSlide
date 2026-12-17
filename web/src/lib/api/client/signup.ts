@@ -1,6 +1,7 @@
 import type { Transport } from '../../http'
 import type { Locale } from '../../i18n/locale'
 import type { SignupAnswerDto, SignupConfirmedDto, SignupPreviewDto } from '../dto'
+import type { SignupOrigin } from '../../signupOrigin'
 import { encode } from './shared'
 
 /** What the signup form sends (`POST /api/signup`). */
@@ -14,6 +15,8 @@ export interface SignupInput {
   readonly locale: Locale
   /** The honeypot: always `''` from a person, since nobody can see the box. */
   readonly website: string
+  /** Which kind of page the visitor came from (`?from=`): one of three constants, sent only when valid. */
+  readonly from?: SignupOrigin
 }
 
 /**

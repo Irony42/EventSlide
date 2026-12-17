@@ -76,6 +76,8 @@ export interface PhotoFeedState {
    * door, and its `403 save.disabled` is how a switch thrown meanwhile is found.
    */
   readonly guestSaveEnabled: boolean
+  /** The host's `guestSignupInvite`, as the wall says it now: whether the page may carry the "Create your wall" line. */
+  readonly signupInvite: boolean
   /** The evening still takes photographs (live); false once the host ended it. Reads as open when unsaid. */
   readonly acceptsGuests: boolean
   /**
@@ -185,6 +187,7 @@ export const usePhotoFeed = (slug: string): PhotoFeedState => {
     reveal: served?.reveal ?? null,
     offsetMs: offsetMs ?? 0,
     guestSaveEnabled: served?.guestSaveEnabled ?? false,
+    signupInvite: served?.signupInvite ?? false,
     acceptsGuests: served?.acceptsGuests ?? true,
     theme,
     ownIds,

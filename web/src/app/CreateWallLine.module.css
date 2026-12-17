@@ -1,0 +1,32 @@
+/*
+ * The "Create your wall" line at the foot of three guest pages. Muted and small on purpose: it is an invitation,
+ * not the page's business. Tokens only, so every ambiance carries it in its own muted ink.
+ */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: var(--space-2);
+  margin-block-start: var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.link {
+  /* A tap target of 44 px, not the height of a line of small print. */
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch-min);
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Nothing of the page's business belongs on a sheet of paper. */
+@media print {
+  .line {
+    display: none;
+  }
+}

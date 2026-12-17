@@ -1,4 +1,5 @@
 import { useParams } from 'react-router-dom'
+import { CreateWallLine } from '../../app/CreateWallLine'
 import { GuestInvitation } from '../../app/GuestInvitation'
 import styles from '../../app/GuestInvitation.module.css'
 import { Button } from '../../design-system/components/Button'
@@ -29,7 +30,8 @@ import { useGuestInvite } from './hooks/useGuestInvite'
 const Robots = () => <meta name="robots" content="noindex,nofollow" />
 
 export function GuestInvitePage() {
-  const t = useTranslations().guestInvite.page
+  const text = useTranslations()
+  const t = text.guestInvite.page
   const { token = '' } = useParams()
   const state = useGuestInvite(token)
 
@@ -81,6 +83,13 @@ export function GuestInvitePage() {
         token={token}
         readAt={state.readAt}
         onRefresh={state.refresh}
+      />
+      {/* Here and not in `GuestInvitation`: that component is also the host's preview and the card's print, which
+          must not carry it. No wall exists yet, so the sentence is the invitation's own. */}
+      <CreateWallLine
+        from="invitation"
+        enabled={state.page.signupInvite}
+        text={text.signupInvite.lineInvitation}
       />
     </>
   )

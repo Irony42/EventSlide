@@ -1034,6 +1034,10 @@ export const pt: UiText = {
     guestbookOnWall: 'Exibir as mensagens no telão do salão',
     guestbookOnWallHint:
       'Desmarcado: as mensagens publicadas ficam no livro de recados, mas não aparecem no telão.',
+    /** The "Create your wall" line on the guest pages: shown only on a box that takes signups. */
+    guestSignupInvite: 'Convidar os seus convidados a criar o próprio telão',
+    guestSignupInviteHint:
+      'Uma linha discreta no fim do álbum compartilhado, do convite e das fotos da festa, com um link para o cadastro deste site. Nunca no telão da sala, nunca durante o envio de uma foto. O link não diz nada sobre o seu evento.',
     allowGuestSelfDelete: 'Permitir que os convidados excluam as próprias fotos',
 
     wallLanguage: 'Idioma do telão do salão',
@@ -1428,6 +1432,8 @@ export const pt: UiText = {
       clipsOff: 'sem vídeos',
       guestSaveOn: 'fotos podem ser salvas',
       guestSaveOff: 'fotos não podem ser salvas',
+      /** Said only when the host turned the "Create your wall" line off, on a box that takes signups. */
+      signupInviteOff: 'sem convite para criar um telão',
       open: 'Aberto',
       closed: 'Fechado',
       onWall: 'mensagens no telão',
@@ -2775,6 +2781,18 @@ export const pt: UiText = {
         other: `Concluído em ${date}: ${t.number(n)} enviados`,
       }),
   },
+  /**
+   * The "Create your wall" line at the foot of the shared album, the invitation and the feed of the evening's photos:
+   * a guest who liked the evening may open a wall of their own. Never on the wall, the upload page or the join screen.
+   */
+  signupInvite: {
+    /** The shared album and the feed: a wall like this one exists. */
+    line: 'Um telão de fotos como este para a sua festa?',
+    /** The invitation: no wall exists yet. */
+    lineInvitation: 'Uma festa a caminho? Crie o seu próprio telão de fotos.',
+    action: 'Criar o meu',
+  },
+
   siteSignups: {
     nav: 'Cadastros',
     navPending: (count: number) => `Cadastros (${count})`,
@@ -2795,6 +2813,21 @@ export const pt: UiText = {
     emptyOpened: 'Nenhuma conta aberta nos últimos 30 dias.',
     emptyPending: 'Nenhum pedido a validar.',
     emptyProcessed: 'Nenhum pedido recusado.',
+    /** The operator's card: where the requests come from (anonymous counters). */
+    originsTitle: 'De onde vêm os pedidos',
+    originsHint:
+      'Contadores anônimos, sem endereço nem evento, mantidos além dos 60 dias dos pedidos.',
+    originColumn: 'Origem',
+    requestsColumn: 'Pedidos',
+    openedAccountsColumn: 'Contas abertas',
+    last30Column: 'Últimos 30 dias',
+    allTimeColumn: 'Desde o início',
+    originGallery: 'Álbum compartilhado',
+    originInvitation: 'Convite',
+    originFeed: 'Fotos da festa',
+    originDirect: 'Acesso direto',
+    originsError: 'Não foi possível ler os contadores.',
+    originsRetry: 'Tentar de novo',
     tableLabel: 'Pedidos de cadastro',
     emailColumn: 'E-mail',
     spaceColumn: 'Espaço',
