@@ -170,6 +170,20 @@ test.describe('the operator’s console', () => {
     // The client's public wall answers while the client is in good standing.
     expect((await request.get(box().url(`/api/events/${EVENT_SLUG}/wall`))).status()).toBe(200)
 
+    // ---- the statistics page: the box's own figures, and still no content (spec 44) ----
+
+    await page.getByRole('link', { name: fr.siteStats.nav }).click()
+    await expect(page.getByRole('heading', { level: 1, name: fr.siteStats.title })).toBeVisible()
+    await expect(page.getByText(fr.siteStats.server.health.ok)).toBeVisible()
+    // The two 24-hour charts are drawn (an `<svg role="img">`, not an `<img>`), and the disk is read.
+    await expect(
+      page.getByRole('img', { name: fr.siteStats.server.memory.curveLabel }),
+    ).toBeVisible()
+    await expect(page.getByRole('meter', { name: fr.siteStats.server.disk.title })).toBeVisible()
+    await noContentOnScreen(page)
+    await page.getByRole('link', { name: fr.site.navClients, exact: true }).click()
+    await expect(page.getByRole('heading', { level: 1, name: fr.site.clientsTitle })).toBeVisible()
+
     // ---- the client's own page: its event as a shape ---------------------------------
 
     await row.getByRole('link', { name: clientName }).click()
