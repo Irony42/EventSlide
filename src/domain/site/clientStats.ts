@@ -22,6 +22,8 @@ export interface SiteClientTotals {
   /** Of those, the ones the host sent (`author_user_id`). */
   readonly hostPhotos: number
   readonly clips: number
+  /** Of those, the ones the host sent: what a guest sent is `photos - hostPhotos + clips - hostClips`. */
+  readonly hostClips: number
   /** The summed length of every clip, in milliseconds. */
   readonly clipDurationMs: number
   /** Guests who came by the link or a channel (not the ones an RSVP made). */
@@ -153,6 +155,7 @@ const TOTALS_FIELDS = {
   photos: field.count,
   hostPhotos: field.count,
   clips: field.count,
+  hostClips: field.count,
   clipDurationMs: field.count,
   guests: field.count,
   telegramGuests: field.count,

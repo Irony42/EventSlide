@@ -653,6 +653,7 @@ const KEYS = new Set([
   'totals',
   'photos',
   'hostPhotos',
+  'hostClips',
   'clips',
   'clipDurationMs',
   'guests',

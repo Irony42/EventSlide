@@ -96,6 +96,7 @@ describe('SITE_CLIENT_STATS_SHAPE', () => {
         photos: 1,
         hostPhotos: 0,
         clips: 0,
+        hostClips: 0,
         clipDurationMs: 0,
         guests: 1,
         telegramGuests: 0,
