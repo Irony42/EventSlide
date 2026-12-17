@@ -1,0 +1,199 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { fr } from '../../../lib/i18n/fr'
+import { ApiError } from '../../../lib/http'
+import { aSiteServer } from '../../../testing/aSiteServer'
+import { consoleApi, openConsole } from '../../../testing/siteConsole'
+
+/** The Statistics page of the operator's console: its sub-navigation, its Server card and how it is read again. Ring 5. */
+
+const text = fr.siteStats
+
+const setVisibility = (state: 'visible' | 'hidden') =>
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state })
+
+afterEach(() => {
+  vi.useRealTimers()
+  setVisibility('visible')
+})
+
+describe('the Statistics page', () => {
+  it('is reached from the console’s menu and carries a sub-navigation to its seven parts', async () => {
+    openConsole('/admin/site', consoleApi())
+    await userEvent.click(await screen.findByRole('link', { name: text.nav }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: text.title })).toBeVisible()
+    const subnav = screen.getByRole('navigation', { name: text.subnavLabel })
+    const links = within(subnav).getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toEqual(Object.values(text.sections))
+    for (const link of links) {
+      const target = document.getElementById(link.getAttribute('href')!.slice(1))
+      expect(target, link.textContent ?? '').not.toBeNull()
+    }
+  })
+
+  it('holds the box checks and the activation funnel that used to sit under the clients', async () => {
+    openConsole('/admin/site/stats', consoleApi())
+
+    expect(await screen.findByRole('heading', { name: fr.site.diagnostic.title })).toBeVisible()
+    expect(screen.getByRole('heading', { name: fr.site.activation.title })).toBeVisible()
+  })
+
+  it('says, in the parts that are not filled yet, that they arrive later', async () => {
+    openConsole('/admin/site/stats', consoleApi())
+
+    await screen.findByRole('heading', { name: text.server.title })
+    expect(screen.getAllByText(text.placeholder)).toHaveLength(5)
+  })
+})
+
+describe('the Server card', () => {
+  it('says how the box is, what room is left, what memory is used and when it was read', async () => {
+    openConsole('/admin/site/stats', consoleApi())
+
+    expect(await screen.findByText(text.server.health.ok)).toBeVisible()
+    expect(screen.getByText('EventSlide 3.26.0')).toBeVisible()
+    expect(screen.getByText('v22.11.0')).toBeVisible()
+    expect(screen.getByText(text.server.disk.title)).toBeVisible()
+    expect(screen.getByRole('meter', { name: text.server.disk.title })).toHaveAttribute(
+      'aria-valuenow',
+      String(88 * 1_000_000_000),
+    )
+    expect(screen.getAllByText(/312/).length).toBeGreaterThan(0)
+    expect(await screen.findByText(/Serveur relu il y a/)).toBeVisible()
+  })
+
+  it('shows two separate 24-hour charts, memory and load, and a mini-curve in each gauge', async () => {
+    openConsole('/admin/site/stats', consoleApi())
+
+    expect(await screen.findByRole('heading', { name: /Mémoire de l’appli, 24/ })).toBeVisible()
+    expect(screen.getByRole('heading', { name: /Charge du processeur, 24/ })).toBeVisible()
+    expect(screen.getByRole('img', { name: /Mémoire de l’appli, 24/ })).toBeVisible()
+    expect(screen.getByRole('img', { name: text.server.memory.curveLabel })).toBeVisible()
+    expect(screen.getByRole('img', { name: text.server.cpu.curveLabel })).toBeVisible()
+    expect(screen.getByText(text.server.resetNote)).toBeVisible()
+  })
+
+  it.each(['watch', 'alert'] as const)('says %s in words, not in colour alone', async (health) => {
+    openConsole(
+      '/admin/site/stats',
+      consoleApi({ siteServer: vi.fn(async () => aSiteServer({ health })) }),
+    )
+
+    expect(await screen.findByText(text.server.health[health])).toBeVisible()
+  })
+
+  it('says a disk it cannot read is unreadable, rather than showing zero free', async () => {
+    const server = aSiteServer()
+    openConsole(
+      '/admin/site/stats',
+      consoleApi({
+        siteServer: vi.fn(async () => ({
+          ...server,
+          disk: { media: null, database: null },
+        })),
+      }),
+    )
+
+    await screen.findByText(text.server.disk.title)
+    expect(screen.getAllByText(text.server.unreadable).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('meter', { name: text.server.disk.title })).toBeNull()
+  })
+
+  it('shows the process memory with no ceiling when there is no container, and no meter for it', async () => {
+    const server = aSiteServer()
+    openConsole(
+      '/admin/site/stats',
+      consoleApi({
+        siteServer: vi.fn(async () => ({
+          ...server,
+          memory: { ...server.memory, appLimitBytes: null },
+        })),
+      }),
+    )
+
+    await screen.findByText(text.server.memory.title)
+    expect(screen.getByText(text.server.memory.noLimit)).toBeVisible()
+    expect(screen.queryByRole('meter', { name: text.server.memory.title })).toBeNull()
+  })
+
+  it('waits, then says it could not read the server, with a retry', async () => {
+    const siteServer = vi
+      .fn()
+      .mockRejectedValueOnce(new ApiError(500, 'internal', 'boom'))
+      .mockResolvedValue(aSiteServer())
+    openConsole('/admin/site/stats', consoleApi({ siteServer }))
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.app.retry }))
+
+    expect(await screen.findByText(text.server.health.ok)).toBeVisible()
+    expect(siteServer).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('reading the server again', () => {
+  const open = async (siteServer = vi.fn(async () => aSiteServer())) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    openConsole('/admin/site/stats', consoleApi({ siteServer }))
+    await screen.findByText(text.server.health.ok)
+    return siteServer
+  }
+  const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
+
+  it('reads again every ten seconds while the tab is visible', async () => {
+    const siteServer = await open()
+    expect(siteServer).toHaveBeenCalledTimes(1)
+
+    await wait(10_000)
+    expect(siteServer).toHaveBeenCalledTimes(2)
+    await wait(10_000)
+    expect(siteServer).toHaveBeenCalledTimes(3)
+  })
+
+  it('stops while paused, and reads at once again when resumed', async () => {
+    const siteServer = await open()
+
+    await userEvent.click(screen.getByRole('button', { name: text.server.pause }))
+    expect(screen.getByText(text.server.paused)).toBeVisible()
+    await wait(30_000)
+    expect(siteServer).toHaveBeenCalledTimes(1)
+
+    await userEvent.click(screen.getByRole('button', { name: text.server.resume }))
+    await wait(10_000)
+    expect(siteServer).toHaveBeenCalledTimes(2)
+  })
+
+  it('asks nothing while the tab is hidden, and asks as soon as it is back', async () => {
+    const siteServer = await open()
+
+    setVisibility('hidden')
+    await wait(30_000)
+    expect(siteServer).toHaveBeenCalledTimes(1)
+
+    setVisibility('visible')
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(siteServer).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps the last figures and says they are stale when a later read fails', async () => {
+    const siteServer = vi
+      .fn()
+      .mockResolvedValueOnce(aSiteServer())
+      .mockRejectedValue(new ApiError(500, 'internal', 'boom'))
+    await open(siteServer)
+
+    await wait(10_000)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(text.server.refreshFailed)
+    expect(screen.getByText(text.server.health.ok)).toBeVisible()
+  })
+
+  it('counts the seconds since the last reading', async () => {
+    await open()
+    await wait(3000)
+    expect(screen.getByText(/Serveur relu il y a [34]\s?s/)).toBeVisible()
+  })
+})

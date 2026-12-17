@@ -2963,6 +2963,149 @@ export const it: UiText = {
     },
   },
 
+  siteStats: {
+    nav: 'Statistiche',
+    title: 'Statistiche',
+    subnavLabel: 'Parti della pagina',
+    sections: {
+      server: 'Server',
+      activity: 'Attività',
+      languages: 'Lingue',
+      evenings: 'Eventi',
+      albums: 'Album',
+      accounts: 'Clienti e account',
+      journey: 'Percorso',
+    },
+    placeholder: 'Questa parte arriva con il prossimo aggiornamento delle statistiche.',
+    server: {
+      title: 'Il server',
+      intro:
+        'Quello che la macchina vede di sé, in diretta. Nessun percorso, nessun indirizzo: solo dimensioni e durate.',
+      health: { ok: 'Tutto bene', watch: 'Da tenere d’occhio', alert: 'Allarme' },
+      refreshed: (seconds: number) => `Server letto ${seconds}\u00a0s fa · ogni 10\u00a0s`,
+      pause: 'Pausa',
+      resume: 'Riprendi',
+      paused: 'In pausa: le cifre non si aggiornano più.',
+      refreshFailed: 'L’aggiornamento è fallito: le cifre mostrate non sono aggiornate.',
+      version: 'Versione',
+      node: 'Node',
+      started: 'App avviata',
+      startedAgo: (since: string) => `${since} fa`,
+      machineUp: 'Macchina accesa',
+      machineUpSince: (since: string) => `da ${since}`,
+      cores: 'Core',
+      daysHours: (days: number, hours: number) => `${days}\u00a0g ${hours}\u00a0h`,
+      hoursMinutes: (hours: number, minutes: number) => `${hours}\u00a0h ${minutes}\u00a0min`,
+      minutes: (minutes: number) => `${minutes}\u00a0min`,
+      unreadable: 'Illeggibile',
+      disk: {
+        title: 'Disco delle foto',
+        free: 'liberi',
+        used: (used: string, total: string) => `${used} usati su ${total}`,
+        growth: (perDay: string) => `+${perDay}/giorno`,
+        full: (days: number) => `pieno tra ≈\u00a0${days}\u00a0giorni`,
+        noTrend: 'La tendenza compare dopo 7 giorni di rilevazioni.',
+        trendLabel: 'Spazio usato in 30 giorni',
+      },
+      memory: {
+        title: 'Memoria dell’app',
+        container: 'container',
+        process: 'processo',
+        of: (limit: string) => `su ${limit}`,
+        noLimit: 'senza tetto',
+        detail: (heap: string) => `heap JS ${heap}`,
+        curveLabel: 'Memoria dell’app, ultime 24\u00a0ore',
+      },
+      cpu: {
+        title: 'Processore',
+        unit: (cores: number) => `carico su ${cores}\u00a0core`,
+        averages: (five: string, fifteen: string) => `5\u00a0min ${five} · 15\u00a0min ${fifteen}`,
+        curveLabel: 'Carico del processore, ultime 24\u00a0ore',
+      },
+      machine: {
+        title: 'Memoria della macchina',
+        free: (total: string) => `liberi su ${total}`,
+        hint: 'l’app, il server web, il sistema e la cache del disco',
+      },
+      loop: {
+        title: 'Reattività',
+        hint: (max: string) => `ritardo del ciclo di Node (p99) · picco 24\u00a0h ${max}`,
+        curveLabel: 'Ritardo del ciclo di Node, ultime 24\u00a0ore',
+      },
+      database: {
+        title: 'Database SQLite',
+        hint: (wal: string) => `giornale WAL ${wal}`,
+        sameDisk: 'stesso disco delle foto',
+        otherDisk: 'disco separato',
+      },
+      temp: {
+        title: 'File temporanei',
+        hint: (total: string) => `su ${total} (contati nella memoria del container)`,
+      },
+      errors: {
+        title: 'Errori del server',
+        hint: (last: string | null) =>
+          last === null
+            ? 'risposte 5xx in 24\u00a0h · nessuna'
+            : `risposte 5xx in 24\u00a0h · ultima ${last}`,
+      },
+      response: {
+        title: 'Tempo di risposta',
+        hint: (p95: string) => `mediana · p95 ${p95} (invii esclusi)`,
+      },
+      reserve: {
+        title: 'Riserva per le iscrizioni',
+        allows: (required: string, free: string) => `${required} richiesti, ${free} liberi`,
+        blocks: (required: string, free: string) =>
+          `${required} richiesti, ${free} liberi: le iscrizioni sono trattenute`,
+      },
+      nowTitle: 'In questo momento',
+      uploads: {
+        title: 'Invii in corso',
+        places: (max: number) => `/ ${max} posti`,
+        hint: (clips: number, clipPlaces: number) => `clip: ${clips} / ${clipPlaces}`,
+      },
+      processing: {
+        title: 'Foto in elaborazione',
+        hint: (waiting: number) => `ridimensionamento e miniature · in attesa: ${waiting}`,
+      },
+      clips: {
+        title: 'Clip in conversione',
+        idle: 'coda vuota',
+        hint: (queued: number, average: string | null, failed: number) =>
+          `in attesa: ${queued}${average === null ? '' : ` · ${average} in media`} · errori 24\u00a0h: ${failed}`,
+      },
+      walls: { title: 'Muri aperti', hint: 'schermi collegati in diretta' },
+      phones: { title: 'Telefoni collegati', hint: 'pagine degli ospiti aperte' },
+      live: { title: 'Eventi in diretta', hint: 'aperti agli invii' },
+      servicesTitle: 'Servizi',
+      mails: {
+        title: 'Mail oggi',
+        cap: (cap: number) => `/ ${cap}`,
+        hint: 'tetto giornaliero dell’istanza',
+      },
+      push: { title: 'Notifiche push', hint: 'telefoni iscritti' },
+      telegram: {
+        title: 'Telegram',
+        hint: (late: number) => `gruppi collegati · invii in ritardo: ${late}`,
+      },
+      backups: {
+        title: 'Backup',
+        value: 'sorvegliati dall’host',
+        hint: 'non leggibili dall’app: se ne occupa l’allarme Telegram dell’host',
+      },
+      memoryChart: {
+        title: 'Memoria dell’app, 24\u00a0h',
+        hint: 'Una misura ogni quarto d’ora, il tetto del container in alto.',
+      },
+      loadChart: {
+        title: 'Carico del processore, 24\u00a0h',
+        hint: 'Carico su 1\u00a0minuto; 4 = quattro core pieni.',
+      },
+      resetNote:
+        'Le curve tengono 24\u00a0h in memoria, una misura al minuto: ripartono da zero quando l’app si riavvia.',
+    },
+  },
   site: {
     /** The operator's activation card: where the signups stop (counts only, GET /api/site/activation). */
     activation: {
@@ -4957,6 +5100,7 @@ export const it: UiText = {
     siteClient: 'Cliente',
     siteAccounts: 'Account dell’istanza',
     siteAudit: 'Registro dell’istanza',
+    siteStats: 'Statistiche dell’istanza',
     siteTakedown: 'Rimozione di contenuti',
     siteSignups: 'Iscrizioni',
     siteAnnouncements: 'Annunci agli ospitanti',

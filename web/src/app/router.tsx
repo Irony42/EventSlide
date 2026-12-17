@@ -205,6 +205,9 @@ const SiteSignupsPage = lazy(async () => ({
 const SiteAuditPage = lazy(async () => ({
   default: (await import('../features/site/AuditPage')).AuditPage,
 }))
+const SiteStatsPage = lazy(async () => ({
+  default: (await import('../features/site/stats/StatsPage')).StatsPage,
+}))
 const SiteTakedownPage = lazy(async () => ({
   default: (await import('../features/site/TakedownPage')).TakedownPage,
 }))
@@ -740,6 +743,11 @@ export function AppRoutes() {
                     <Route
                       path="/admin/site/feedback"
                       element={titled('siteFeedback', <SiteFeedbackPage />)}
+                    />
+                    {/* The operator's statistics (spec 44): the server monitor first. */}
+                    <Route
+                      path="/admin/site/stats"
+                      element={titled('siteStats', <SiteStatsPage />)}
                     />
                     <Route
                       path="/admin/site/audit"
