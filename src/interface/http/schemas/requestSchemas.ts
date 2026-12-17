@@ -487,6 +487,17 @@ export const createEventBody = z.strictObject({
   clientId: uuid.optional(),
 })
 
+/**
+ * Starting a new event from one of the host's own (`POST /events/:eventSlug/duplicate`): the three
+ * things only the host can say, taken from the create form's own fields so the two cannot drift.
+ * **Strict**, and that is the design: the language and look come from the source, the quota is the
+ * box's default and the client is the source's, so `template`, `ambiance`, `wallLanguage`,
+ * `clientId` and `quotaBytes` are `400 request.invalid` here rather than ignored.
+ */
+export const duplicateEventBody = createEventBody
+  .pick({ name: true, slug: true, startsAt: true })
+  .strict()
+
 export const renameEventBody = z.strictObject({ name: z.string().min(1).max(200) })
 
 /**

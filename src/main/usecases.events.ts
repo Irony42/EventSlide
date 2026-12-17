@@ -10,6 +10,7 @@ import { makeSetPreparationDismissed } from '../application/usecases/preparation
 import { makeApplyEventSchedules } from '../application/usecases/events/applyEventSchedules'
 import { makeChangeEventStatus } from '../application/usecases/events/changeEventStatus'
 import { makeCreateEvent } from '../application/usecases/events/createEvent'
+import { makeDuplicateEvent } from '../application/usecases/events/duplicateEvent'
 import { makeGetEventBySlug } from '../application/usecases/events/getEventBySlug'
 import { makeListEventsForHost } from '../application/usecases/events/listEventsForHost'
 import { makeListModerators } from '../application/usecases/events/listModerators'
@@ -113,14 +114,12 @@ const eraseTestSessionOf = (adapters: Adapters) =>
     clock: adapters.clock,
   })
 
-/** The events slice of the use-case bag: composition only, built by `buildUseCases`. */
-export const eventsUseCases = (
-  adapters: Adapters,
-  policy: UseCasePolicy,
-  { invalidateBook, invalidateExport, eraseWallRemote }: SharedHooks,
-) => ({
-  // events
-  createEvent: makeCreateEvent({
+/**
+ * The creation use case, built from the adapters and the policy. A stateless factory: the route's
+ * `createEvent` and the one `duplicateEvent` calls are two instances of the same rules.
+ */
+const createEventOf = (adapters: Adapters, policy: UseCasePolicy) =>
+  makeCreateEvent({
     events: adapters.events,
     clients: adapters.clients,
     users: adapters.users,
@@ -133,6 +132,27 @@ export const eventsUseCases = (
     allowCustomSlugs: policy.events.allowCustomSlugs,
     joinCodeLength: policy.events.joinCodeLength,
     preparation: adapters.preparation,
+  })
+
+/** The events slice of the use-case bag: composition only, built by `buildUseCases`. */
+export const eventsUseCases = (
+  adapters: Adapters,
+  policy: UseCasePolicy,
+  { invalidateBook, invalidateExport, eraseWallRemote }: SharedHooks,
+) => ({
+  // events
+  createEvent: createEventOf(adapters, policy),
+  /** "Repartir d'une de vos soirées": the owner's draft copy of an event (`POST /events/:slug/duplicate`). */
+  duplicateEvent: makeDuplicateEvent({
+    events: adapters.events,
+    memberships: adapters.memberships,
+    createEvent: createEventOf(adapters, policy),
+    media: adapters.media,
+    missions: adapters.missions,
+    guestInvites: adapters.guestInvites,
+    ids: adapters.ids,
+    clock: adapters.clock,
+    logger: adapters.logger,
   }),
   getEventBySlug: makeGetEventBySlug({ events: adapters.events }),
   getEventView: makeGetEventView({

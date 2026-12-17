@@ -117,6 +117,7 @@ export const notWiredUseCases = (): HttpUseCases => ({
   issuePasswordResetForAccount: notWired('issuePasswordResetForAccount'),
 
   createEvent: notWired('createEvent'),
+  duplicateEvent: notWired('duplicateEvent'),
   getEventBySlug: notWired('getEventBySlug'),
   getEventView: notWired('getEventView'),
   listEventsForHost: notWired('listEventsForHost'),

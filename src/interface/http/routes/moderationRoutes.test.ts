@@ -167,6 +167,7 @@ const usecasesFor = (
     previewInvitation: notWired,
     acceptInvitation: notWired,
     createEvent: notWired,
+    duplicateEvent: notWired,
     getEventBySlug: notWired,
     getEventView: async () => Promise.reject(new Error('test.useCaseNotWired')),
     listEventsForHost: notWired,

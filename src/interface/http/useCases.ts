@@ -73,6 +73,7 @@ import type { GetEventView } from '../../application/usecases/events/getEventVie
 
 import type { ChangeEventStatus } from '../../application/usecases/events/changeEventStatus'
 import type { CreateEvent } from '../../application/usecases/events/createEvent'
+import type { DuplicateEvent } from '../../application/usecases/events/duplicateEvent'
 import type { GetEventBySlug } from '../../application/usecases/events/getEventBySlug'
 import type { ListEventsForHost } from '../../application/usecases/events/listEventsForHost'
 import type { ListModerators } from '../../application/usecases/events/listModerators'
@@ -337,6 +338,7 @@ export interface HttpUseCases {
 
   // events
   readonly createEvent: CreateEvent
+  readonly duplicateEvent: DuplicateEvent
   readonly getEventBySlug: GetEventBySlug
   readonly getEventView: GetEventView
   readonly listEventsForHost: ListEventsForHost
