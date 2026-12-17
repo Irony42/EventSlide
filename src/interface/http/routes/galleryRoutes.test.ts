@@ -60,6 +60,29 @@ describe('the shared gallery over HTTP', () => {
     await subject.seedPhoto(aPhoto({ id: PENDING, eventId: WEDDING, status: 'pending' }))
   })
 
+  describe('the "Create your wall" flag', () => {
+    it('answers signupInvite from the host’s setting, and carries nothing that names a signup link', async () => {
+      const { token } = subject.seedLink()
+      const on = await request(subject.app).get(`/api/gallery/${token}`)
+
+      subject.events.seed(
+        anEvent({
+          id: WEDDING,
+          ownerId: OWNER,
+          slug: WEDDING_SLUG,
+          status: 'closed',
+          settings: { guestSignupInvite: false },
+        }),
+      )
+      const off = await request(subject.app).get(`/api/gallery/${token}`)
+
+      expect(on.body.signupInvite).toBe(true)
+      expect(off.body.signupInvite).toBe(false)
+      expect(JSON.stringify(off.body)).not.toMatch(/\/signup/)
+      expect(JSON.stringify(on.body)).not.toContain(WEDDING_SLUG)
+    })
+  })
+
   const galleryPage = async (token: string, agent = request.agent(subject.app)) => {
     const response = await agent.get(`/api/gallery/${token}/photos`).expect(200)
     return response.body as {

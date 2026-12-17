@@ -176,6 +176,7 @@ describe('GET /api/i/:token', () => {
       practicalInfo: [],
       language: 'de',
       accentHue: 305,
+      signupInvite: true,
       theme: { accentHue: 305, fonts: 'sans', frame: 'soft', ambiance: 'eventslide' },
       joinUrl: '/join/H7K2QM',
     })
@@ -242,6 +243,28 @@ describe('GET /api/i/:token', () => {
       expect(response.text).not.toContain('venuePhoto')
       expect(response.text).not.toContain('groundUrl')
     })
+  })
+
+  it('answers signupInvite from the host’s setting, and nothing that names a signup link', async () => {
+    const on = await request(world.app).get(`/api/i/${LIVE_TOKEN}`)
+    world.events.seed(
+      anEvent({
+        id: LIVE,
+        slug: 'vive',
+        joinCode: 'H7K2QM',
+        status: 'live',
+        settings: { guestSignupInvite: false },
+      }),
+    )
+    const off = await request(world.app).get(`/api/i/${LIVE_TOKEN}`)
+    const over = await request(world.app).get(`/api/i/${CLOSED_TOKEN}`)
+
+    expect([on.body.signupInvite, off.body.signupInvite, over.body.signupInvite]).toEqual([
+      true,
+      false,
+      true,
+    ])
+    expect(JSON.stringify(on.body)).not.toMatch(/\/signup/)
   })
 
   it('has no join url before the party is open: the code does not leave early', async () => {

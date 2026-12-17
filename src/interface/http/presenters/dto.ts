@@ -534,6 +534,11 @@ export interface WallResponseDto {
   /** Guests may save a photograph from the feed (spec 24); read at the time of the request. */
   readonly guestSaveEnabled: boolean
   /**
+   * The host's `guestSignupInvite`, for the guest feed (the projector reads this payload too and **never** renders
+   * it). A boolean about the host's own preference: the web adds the box's condition (signup on).
+   */
+  readonly signupInvite: boolean
+  /**
    * The host's prompts and how the room is answering them (roadmap §2.1).
    *
    * On this response rather than on a second request, for the same reason the theme is:
@@ -728,6 +733,8 @@ export interface EventSettingsDto {
   readonly allowGuestSave: boolean
   /** Whether published messages appear on the projected wall (spec 01). */
   readonly guestbookOnWall: boolean
+  /** Whether the guest pages invite a guest to open a wall of their own ("Create your wall" line). */
+  readonly guestSignupInvite: boolean
   /**
    * What the host decides about voice messages (spec 25), as stored: off, not sealed and no opening
    * time on an event that predates them. `enabled` only has an effect while `allowGuestbook` is on.
@@ -1408,6 +1415,8 @@ export type GuestInviteThemeDto = Omit<EventThemeDto, 'groundUrl'>
  * (a path) only when the event has a logo.
  */
 export interface GuestInvitePageDto {
+  /** The host's `guestSignupInvite`; the web adds the box's own condition (signup on). */
+  readonly signupInvite: boolean
   /** Whether and how the guest may answer (spec 30); with `state: 'off'` the page shows no block. */
   readonly rsvp: GuestRsvpPageDto
   readonly state: 'upcoming' | 'joinable' | 'over'
@@ -1546,6 +1555,8 @@ export interface GalleryDto {
   readonly archiveUrl: string
   /** Before the reveal the link opens and the grid is empty: the page says when (spec 23). */
   readonly reveal: RevealDto
+  /** The host's `guestSignupInvite`; the web adds the box's own condition (signup on). */
+  readonly signupInvite: boolean
 }
 
 /** One tile of the gallery's grid, with the three signed URLs a viewer needs. */
@@ -2620,6 +2631,23 @@ export interface SiteAnnouncementListDto {
 export interface SiteAnnouncementSentDto {
   readonly id: string
   readonly recipients: number
+}
+
+/** What one origin collected over one period. Counters only. */
+export interface SiteSignupOriginFiguresDto {
+  readonly requested: number
+  readonly opened: number
+}
+
+export interface SiteSignupOriginDto {
+  readonly origin: 'gallery' | 'invitation' | 'feed' | 'direct'
+  readonly last30: SiteSignupOriginFiguresDto
+  readonly allTime: SiteSignupOriginFiguresDto
+}
+
+export interface SiteSignupOriginsDto {
+  /** Always the four buckets, in a fixed order, zeros included. */
+  readonly origins: readonly SiteSignupOriginDto[]
 }
 
 export interface SiteSignupPageDto {

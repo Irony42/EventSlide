@@ -34,7 +34,7 @@ import {
 } from '../presenters/siteOverviewPresenter'
 import type { SiteFeedbackListDto, SiteFeedbackStatusPatch } from '../presenters/dto'
 import { toSiteFeedbackDto } from '../presenters/feedbackPresenter'
-import { toSiteSignupPageDto } from '../presenters/signupOperatorPresenter'
+import { toSiteSignupOriginsDto, toSiteSignupPageDto } from '../presenters/signupOperatorPresenter'
 import {
   toSiteAnnouncementListDto,
   toSiteAnnouncementSentDto,
@@ -159,6 +159,7 @@ export interface SiteRouteDeps extends Pick<RouteDeps, 'deps'> {
     | 'inviteToClientAsOperator'
     | 'issuePasswordResetForAccount'
     | 'listSignupsForOperator'
+    | 'getSignupOrigins'
     | 'sendHostAnnouncement'
     | 'listHostAnnouncements'
     | 'listSiteFeedback'
@@ -344,6 +345,23 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
 
       res.setHeader('Cache-Control', 'no-store')
       sendResult(res, result, (response, page) => sendJson(response, toSiteSignupPageDto(page)))
+    }),
+  )
+
+  /**
+   * Where the signups come from (the "Create your wall" line): per origin, the requests and the accounts opened over
+   * the last 30 days and since the start. Numbers only, from anonymous counters that outlive the requests.
+   */
+  router.get(
+    '/signups/origins',
+    siteLookupAccountLimiter(SITE_LOOKUPS_PER_ACCOUNT_PER_MINUTE),
+    asyncHandler(async (_req, res) => {
+      const result = await usecases.getSignupOrigins()
+
+      res.setHeader('Cache-Control', 'no-store')
+      sendResult(res, result, (response, counts) =>
+        sendJson(response, toSiteSignupOriginsDto(counts)),
+      )
     }),
   )
 

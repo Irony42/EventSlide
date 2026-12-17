@@ -31,6 +31,7 @@ import {
 import { SqliteHostFeedbackRepository } from '../../../infrastructure/db/sqliteHostFeedbackRepository'
 import { makeListHostAnnouncements } from '../../../application/usecases/site/listHostAnnouncements'
 import { makeSendHostAnnouncement } from '../../../application/usecases/site/sendHostAnnouncement'
+import { makeGetSignupOrigins } from '../../../application/usecases/signups/getSignupOrigins'
 import { makeListSignupsForOperator } from '../../../application/usecases/signups/listSignupsForOperator'
 import { makeRefuseSignup } from '../../../application/usecases/signups/refuseSignup'
 import { makeRenameClient } from '../../../application/usecases/clients/renameClient'
@@ -317,6 +318,7 @@ export const buildSiteHarness = (options: SiteHarnessOptions = {}): SiteHarness 
 
       provisionClientOwner,
       listSignupsForOperator: makeListSignupsForOperator({ signups, users, clock }),
+      getSignupOrigins: makeGetSignupOrigins({ signups, clock }),
       approveSignup: makeApproveSignup({ signups, provisionClientOwner, audit, clock, logger }),
       sendHostAnnouncement: makeSendHostAnnouncement({
         announcements: hostAnnouncements,

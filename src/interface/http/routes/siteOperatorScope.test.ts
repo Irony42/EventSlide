@@ -332,6 +332,9 @@ const OPERATOR_ROUTES: Readonly<Record<string, string>> = {
     'the confirmed signup requests of one state, newest first (`listSignupsForOperator`, spec 31): what a stranger ' +
     'typed in the form (an address, the space’s name, a note) and whether the address already has an account, never ' +
     'an event, a photograph or a guest; an unconfirmed request is never listed',
+  'get /api/site/signups/origins':
+    'the anonymous counters of where signups come from (`getSignupOrigins`): per origin, requests made and accounts ' +
+    'opened, as numbers only; the counters hold no address, id or event, and no event is read',
   'post /api/site/signups/:signupId/approve':
     'opens the client a signup asked for and invites its owner (`approveSignup`, spec 31): the signup_requests ' +
     'and clients tables, one account token and three audit lines, and reads no event',

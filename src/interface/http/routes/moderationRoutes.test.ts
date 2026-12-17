@@ -129,6 +129,7 @@ const usecasesFor = (
     listSiteAudit: notWired,
     provisionClientOwner: notWired,
     listSignupsForOperator: notWired,
+    getSignupOrigins: notWired,
     approveSignup: notWired,
     refuseSignup: notWired,
     sendHostAnnouncement: notWired,

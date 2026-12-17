@@ -275,6 +275,9 @@ export const eventRoutes = ({
           ...(body.allowGuestbook === undefined ? {} : { allowGuestbook: body.allowGuestbook }),
           ...(body.allowGuestSave === undefined ? {} : { allowGuestSave: body.allowGuestSave }),
           ...(body.guestbookOnWall === undefined ? {} : { guestbookOnWall: body.guestbookOnWall }),
+          ...(body.guestSignupInvite === undefined
+            ? {}
+            : { guestSignupInvite: body.guestSignupInvite }),
           ...(body.allowGuestSelfDelete === undefined
             ? {}
             : { allowGuestSelfDelete: body.allowGuestSelfDelete }),

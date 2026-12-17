@@ -84,6 +84,7 @@ export const notWiredUseCases = (): HttpUseCases => ({
   listSiteAudit: notWired('listSiteAudit'),
   provisionClientOwner: notWired('provisionClientOwner'),
   listSignupsForOperator: notWired('listSignupsForOperator'),
+  getSignupOrigins: notWired('getSignupOrigins'),
   approveSignup: notWired('approveSignup'),
   refuseSignup: notWired('refuseSignup'),
   sendHostAnnouncement: notWired('sendHostAnnouncement'),

@@ -41,6 +41,7 @@ import type {
 } from '../../application/usecases/feedback/siteFeedback'
 import type { ListHostAnnouncements } from '../../application/usecases/site/listHostAnnouncements'
 import type { SendHostAnnouncement } from '../../application/usecases/site/sendHostAnnouncement'
+import type { GetSignupOrigins } from '../../application/usecases/signups/getSignupOrigins'
 import type { ListSignupsForOperator } from '../../application/usecases/signups/listSignupsForOperator'
 import type { RefuseSignup } from '../../application/usecases/signups/refuseSignup'
 import type { RenameClient } from '../../application/usecases/clients/renameClient'
@@ -299,6 +300,7 @@ export interface HttpUseCases {
   readonly provisionClientOwner: ProvisionClientOwner
   // ... and the operator side of the self-service signup (spec 31, ADR 0018)
   readonly listSignupsForOperator: ListSignupsForOperator
+  readonly getSignupOrigins: GetSignupOrigins
   readonly approveSignup: ApproveSignup
   readonly refuseSignup: RefuseSignup
   // ... and the operator's announcements to the hosts (spec 32, lot 2, A8)

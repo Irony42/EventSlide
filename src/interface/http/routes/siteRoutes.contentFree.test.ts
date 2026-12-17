@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { AUDIT_ACTIONS } from '../../../domain/audit/auditAction'
 import { AUDIT_ACTOR_KINDS } from '../../../domain/audit/auditActor'
 import { AUDIT_SUBJECT_TYPES } from '../../../domain/audit/auditSubjectType'
+import { SIGNUP_ORIGIN_BUCKETS } from '../../../domain/signups/signupOrigin'
 import { SIGNUP_STATUSES } from '../../../domain/signups/signupRequest'
 import { CLIENT_ROLES } from '../../../domain/clients/clientRole'
 import { EVENT_STATUSES } from '../../../domain/events/eventStatus'
@@ -307,6 +308,7 @@ const CALLS: readonly Call[] = [
   },
   { name: 'get /api/site/signups', method: 'get', path: '/api/site/signups?limit=1' },
   { name: 'get /api/site/signups', method: 'get', path: '/api/site/signups' },
+  { name: 'get /api/site/signups/origins', method: 'get', path: '/api/site/signups/origins' },
   {
     name: 'post /api/site/signups/:signupId/approve',
     method: 'post',
@@ -501,6 +503,8 @@ const CLOSED_SET = new Set<string>([
   ...AUDIT_ACTOR_KINDS,
   ...AUDIT_SUBJECT_TYPES,
   ...SIGNUP_STATUSES,
+  // The buckets of the origin counters: three constant strings and `direct`.
+  ...SIGNUP_ORIGIN_BUCKETS,
   ...Object.keys(AUDIT_ACTIONS),
   'mail',
   'link',
@@ -512,6 +516,13 @@ const CLOSED_SET = new Set<string>([
 
 /** What every key of every answer may be called. */
 const KEYS = new Set([
+  // The origin counters: numbers per bucket, nothing that identifies a request.
+  'origins',
+  'origin',
+  'last30',
+  'allTime',
+  'requested',
+  'opened',
   'published',
   'setAside',
   'items',

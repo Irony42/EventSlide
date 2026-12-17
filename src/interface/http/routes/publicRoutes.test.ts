@@ -1154,6 +1154,29 @@ describe('GET /api/events/:eventSlug/wall', () => {
     expect(off.body.guestSaveEnabled).toBe(false)
   })
 
+  it('tells the wall payload whether the host invites guests to open a wall of their own', async () => {
+    const { subject, photos } = world()
+    seedWall(photos)
+
+    const on = await request(subject.app).get('/api/events/mariage/wall')
+    expect(on.body.signupInvite).toBe(true)
+
+    subject.events.seed(
+      anEvent({
+        id: WEDDING,
+        slug: 'mariage',
+        joinCode: 'H7K2QM',
+        status: 'live',
+        settings: { guestSignupInvite: false },
+      }),
+    )
+    const off = await request(subject.app).get('/api/events/mariage/wall')
+
+    expect(off.body.signupInvite).toBe(false)
+    // A boolean about the host's preference, and nothing that could name a signup link.
+    expect(JSON.stringify(off.body)).not.toMatch(/\/signup/)
+  })
+
   it('carries the event’s own look to the projector', async () => {
     // Populated, not merely declared. `dtoContract.test.ts` compares the two declarations
     // of this response and says in its own header that it cannot see a presenter that

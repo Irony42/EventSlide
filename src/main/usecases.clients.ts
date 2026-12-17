@@ -35,6 +35,7 @@ import { makeListSiteAudit } from '../application/usecases/site/listSiteAudit'
 import { makeListSiteClientEvents } from '../application/usecases/site/listSiteClientEvents'
 import { makeListSiteClients } from '../application/usecases/site/listSiteClients'
 import { makeApproveSignup } from '../application/usecases/signups/approveSignup'
+import { makeGetSignupOrigins } from '../application/usecases/signups/getSignupOrigins'
 import { makeListSignupsForOperator } from '../application/usecases/signups/listSignupsForOperator'
 import { makeRefuseSignup } from '../application/usecases/signups/refuseSignup'
 import { UPSTREAM_REPOSITORY } from '../infrastructure/config/linkFields'
@@ -144,6 +145,8 @@ export const clientsUseCases = (
       users: adapters.users,
       clock: adapters.clock,
     }),
+    // Where the signups come from: anonymous counters, numbers only (the "Create your wall" line).
+    getSignupOrigins: makeGetSignupOrigins({ signups: adapters.signups, clock: adapters.clock }),
     approveSignup: makeApproveSignup({
       signups: adapters.signups,
       provisionClientOwner,

@@ -105,6 +105,87 @@ describe('POST /api/signup', () => {
     expect(scene.signups.all).toHaveLength(2)
   })
 
+  describe('the origin of the link (from)', () => {
+    it('accepts from=gallery and stores it', async () => {
+      const { app, scene } = build()
+      const { post } = await visitor(app)
+
+      const response = await post('/api/signup', { ...FORM, from: 'gallery' })
+      await Promise.resolve()
+
+      expect(response.status).toBe(202)
+      expect(scene.signups.all[0]?.origin).toBe('gallery')
+    })
+
+    it('accepts each of the three origins and nothing else', async () => {
+      for (const from of ['invitation', 'feed']) {
+        const { app, scene } = build()
+        const { post } = await visitor(app)
+
+        await post('/api/signup', { ...FORM, from })
+
+        expect(scene.signups.all[0]?.origin).toBe(from)
+      }
+    })
+
+    it('drops a from with extra characters, an event id or a token, and still answers 202 sent', async () => {
+      const hostile = [
+        'gallery&x=1',
+        'gallery ',
+        'Gallery',
+        'direct',
+        '8d1f3c52-6a0e-4c1c-9a53-0c2f2f3f4a5b',
+        'x'.repeat(300),
+        '',
+        7,
+        null,
+        ['gallery'],
+        { origin: 'gallery' },
+      ]
+      for (const from of hostile) {
+        const { app, scene } = build()
+        const { post } = await visitor(app)
+
+        const response = await post('/api/signup', { ...FORM, from })
+
+        expect([response.status, response.body], String(from)).toEqual([202, { status: 'sent' }])
+        expect(scene.signups.all[0]?.origin, String(from)).toBeNull()
+      }
+    })
+
+    it('does not change the answer for a known address (no oracle)', async () => {
+      const { app } = build()
+      const { post } = await visitor(app)
+
+      const without = await post('/api/signup', FORM)
+      const withOrigin = await post('/api/signup', { ...FORM, from: 'feed' })
+      const stranger = await post('/api/signup', {
+        ...FORM,
+        email: 'other@example.test',
+        from: 'feed',
+      })
+
+      for (const response of [withOrigin, stranger]) {
+        expect([response.status, response.body]).toEqual([without.status, without.body])
+        expect(response.headers['cache-control']).toBe(without.headers['cache-control'])
+      }
+    })
+
+    it('stores nothing with a filled honeypot, from included', async () => {
+      const { app, scene } = build()
+      const { post } = await visitor(app)
+
+      const response = await post('/api/signup', {
+        ...FORM,
+        from: 'feed',
+        website: 'http://spam.example',
+      })
+
+      expect(response.status).toBe(202)
+      expect(scene.signups.all).toHaveLength(0)
+    })
+  })
+
   it('answers 202 sent and stores nothing when the honeypot is filled', async () => {
     const { app, scene } = build()
     const { post } = await visitor(app)

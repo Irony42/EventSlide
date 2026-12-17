@@ -256,6 +256,7 @@ const buildWorld = ({
         listSiteAudit: absent('listSiteAudit'),
         provisionClientOwner: absent('provisionClientOwner'),
         listSignupsForOperator: absent('listSignupsForOperator'),
+        getSignupOrigins: absent('getSignupOrigins'),
         approveSignup: absent('approveSignup'),
         refuseSignup: absent('refuseSignup'),
         sendHostAnnouncement: absent('sendHostAnnouncement'),
@@ -1851,6 +1852,38 @@ describe('the host event routes', () => {
       expect(response.status).toBe(400)
     })
 
+    it('persists guestSignupInvite alone, which the route forwards field by field (the "Create your wall" line)', async () => {
+      const agent = await signedIn(world, 'owner')
+      const before = await agent.get(`/api/events/${SLUG}`)
+
+      const patched = await agent
+        .patch(`/api/events/${SLUG}/settings`)
+        .send({ guestSignupInvite: false })
+      const read = await agent.get(`/api/events/${SLUG}`)
+
+      expect(before.body.settings.guestSignupInvite).toBe(true)
+      expect(patched.status).toBe(200)
+      expect(patched.body.settings.guestSignupInvite).toBe(false)
+      expect(read.body.settings).toEqual({ ...before.body.settings, guestSignupInvite: false })
+    })
+
+    it('refuses a non-boolean guestSignupInvite, and a moderator’s patch of it (the role gate of allowGuestSave)', async () => {
+      const owner = await signedIn(world, 'owner')
+      const moderator = await signedIn(world, 'moderator')
+
+      const wrong = await owner
+        .patch(`/api/events/${SLUG}/settings`)
+        .send({ guestSignupInvite: 'oui' })
+      const refused = await moderator
+        .patch(`/api/events/${SLUG}/settings`)
+        .send({ guestSignupInvite: false })
+
+      expect(wrong.status).toBe(400)
+      expect(refused.status).toBe(403)
+      const read = await owner.get(`/api/events/${SLUG}`)
+      expect(read.body.settings.guestSignupInvite).toBe(true)
+    })
+
     describe('guestbookVoice (spec 25)', () => {
       const patch = (agent: Agent, guestbookVoice: unknown) =>
         agent.patch(`/api/events/${SLUG}/settings`).send({ guestbookVoice })
@@ -2093,6 +2126,7 @@ describe('the host event routes', () => {
         allowGuestbook: true,
         allowGuestSave: false,
         guestbookOnWall: false,
+        guestSignupInvite: false,
         guestbookVoice: { enabled: true, sealed: true, opensAtMs: 1_900_000_000_000 },
         allowGuestSelfDelete: false,
         guestSelfDeleteGraceSeconds: 60,
@@ -2118,6 +2152,7 @@ describe('the host event routes', () => {
         allowGuestbook: true,
         allowGuestSave: false,
         guestbookOnWall: false,
+        guestSignupInvite: false,
         guestbookVoice: { enabled: true, sealed: true, opensAtMs: 1_900_000_000_000 },
         allowGuestSelfDelete: false,
         guestSelfDeleteGraceSeconds: 60,

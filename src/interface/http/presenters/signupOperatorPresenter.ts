@@ -2,7 +2,13 @@ import type {
   OperatorSignup,
   OperatorSignupPage,
 } from '../../../application/usecases/signups/listSignupsForOperator'
-import type { SiteSignupDto, SiteSignupPageDto, SiteSignupStatus } from './dto'
+import type {
+  SiteSignupDto,
+  SiteSignupOriginsDto,
+  SiteSignupPageDto,
+  SiteSignupStatus,
+} from './dto'
+import type { SignupOriginCount } from '../../../domain/signups/signupOrigin'
 import type { SignupStatus } from '../../../domain/signups/signupRequest'
 import { encodeSignupCursor } from '../signupCursor'
 
@@ -46,4 +52,15 @@ export const toSiteSignupPageDto = (page: OperatorSignupPage): SiteSignupPageDto
   items: page.items.map(toSiteSignupDto),
   pendingCount: page.pendingCount,
   next: page.next === null ? null : encodeSignupCursor(page.next),
+})
+
+/** Four lines of numbers: no address, no id, no event (the counters hold none). */
+export const toSiteSignupOriginsDto = (
+  counts: readonly SignupOriginCount[],
+): SiteSignupOriginsDto => ({
+  origins: counts.map((count) => ({
+    origin: count.origin,
+    last30: { requested: count.last30.requested, opened: count.last30.opened },
+    allTime: { requested: count.allTime.requested, opened: count.allTime.opened },
+  })),
 })
