@@ -493,9 +493,9 @@ export const median = (values: readonly number[]): number | null => {
   if (values.length === 0) return null
   const sorted = [...values].sort((a, b) => a - b)
   const middle = Math.floor(sorted.length / 2)
-  const upper = sorted[middle] ?? 0
+  const upper = Number(sorted[middle])
   if (sorted.length % 2 === 1) return upper
-  return Math.round(((sorted[middle - 1] ?? 0) + upper) / 2)
+  return Math.round((Number(sorted[middle - 1]) + upper) / 2)
 }
 
 /** Which bucket a value falls in, by the lower bounds; `null` below the first one. */
@@ -516,9 +516,9 @@ export const histogram = <B extends string>(
   const events = names.map(() => 0)
   for (const value of values) {
     const index = bucketIndex(value, floors)
-    if (index !== null) events[index] = (events[index] ?? 0) + 1
+    if (index !== null) events[index] = Number(events[index]) + 1
   }
-  return names.map((bucket, index) => ({ bucket, events: events[index] ?? 0 }))
+  return names.map((bucket, index) => ({ bucket, events: Number(events[index]) }))
 }
 
 /** How a figure moved against the previous period (see {@link Change}). */
@@ -549,6 +549,13 @@ interface LocalHour {
 }
 
 /** Reads the local calendar day, weekday and hour of an instant in a time zone (daylight saving included). */
+interface DayBucket {
+  day: Date
+  weekday: number
+  photos: number
+  clips: number
+}
+
 const localReader = (timeZone: string): ((at: number) => LocalHour) => {
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone,
@@ -564,7 +571,7 @@ const localReader = (timeZone: string): ((at: number) => LocalHour) => {
     for (const part of parts.formatToParts(new Date(at))) read[part.type] = part.value
     return {
       day: `${read['year']}-${read['month']}-${read['day']}`,
-      weekday: WEEKDAYS[read['weekday'] ?? ''] ?? 0,
+      weekday: Number(WEEKDAYS[String(read['weekday'])]),
       hour: Number(read['hour']),
     }
   }
@@ -604,22 +611,25 @@ export const localSeries = (
   const start = Math.max(wanted, capped)
 
   const localOf = localReader(timeZone)
-  const days = new Map<string, { day: Date; weekday: number; photos: number; clips: number }>()
-  const hours = new Map<number, LocalHour>()
+  const days = new Map<string, DayBucket>()
+  const hours = new Map<number, { local: LocalHour; bucket: DayBucket }>()
   for (let at = start; at <= end; at += MS_PER_HOUR) {
     const local = localOf(at)
-    hours.set(at, local)
-    if (!days.has(local.day)) {
-      days.set(local.day, { day: new Date(at), weekday: local.weekday, photos: 0, clips: 0 })
+    const bucket = days.get(local.day) ?? {
+      day: new Date(at),
+      weekday: local.weekday,
+      photos: 0,
+      clips: 0,
     }
+    days.set(local.day, bucket)
+    hours.set(at, { local, bucket })
   }
 
   const heat = new Map<number, number>()
   for (const entry of hourly) {
-    const local = hours.get(floorToHour(entry.hour))
-    if (local === undefined) continue
-    const day = days.get(local.day)
-    if (day === undefined) continue
+    const found = hours.get(floorToHour(entry.hour))
+    if (found === undefined) continue
+    const { local, bucket: day } = found
     day.photos += entry.photos
     day.clips += entry.clips
     const cell = local.weekday * 24 + local.hour
@@ -627,10 +637,10 @@ export const localSeries = (
   }
 
   const occurrences = new Array<number>(7).fill(0)
-  for (const day of days.values()) occurrences[day.weekday] = (occurrences[day.weekday] ?? 0) + 1
+  for (const day of days.values()) occurrences[day.weekday] = Number(occurrences[day.weekday]) + 1
 
   const heatmap = empty().map((cell) => {
-    const seen = occurrences[cell.weekday] ?? 0
+    const seen = Number(occurrences[cell.weekday])
     const total = heat.get(cell.weekday * 24 + cell.hour) ?? 0
     return { ...cell, average100: seen === 0 ? 0 : Math.round((total * 100) / seen) }
   })
