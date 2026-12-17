@@ -24,6 +24,7 @@ const aSummary = (overrides: Partial<EventSummaryDto> = {}): EventSummaryDto => 
   status: 'live',
   photoCount: 42,
   pendingCount: 0,
+  publishedCount: 0,
   guestCount: 18,
   usedBytes: 2_400_000,
   createdAt: '2026-06-20T21:04:11.031Z',

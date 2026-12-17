@@ -156,6 +156,7 @@ describe('FakeEventRepository dashboard summary', () => {
     expect(await events.countsOf(WEDDING)).toEqual({
       photoCount: 1,
       pendingCount: 1,
+      publishedCount: 0,
       guestCount: 1,
       usedBytes: 1_000,
     })
@@ -170,6 +171,7 @@ describe('FakeEventRepository dashboard summary', () => {
     expect(await events.countsOf(asEventId('evt-nowhere'))).toEqual({
       photoCount: 0,
       pendingCount: 0,
+      publishedCount: 0,
       guestCount: 0,
       usedBytes: 0,
     })

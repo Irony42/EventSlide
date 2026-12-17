@@ -16,6 +16,11 @@ import type { Slug } from '../../domain/shared/slug'
 export interface EventCounts {
   readonly photoCount: number
   readonly pendingCount: number
+  /**
+   * The photographs a shared gallery shows (`published`). Not `photoCount - pendingCount`: a
+   * rejected or hidden photograph is counted in `photoCount` and is in no gallery.
+   */
+  readonly publishedCount: number
   readonly guestCount: number
   readonly usedBytes: number
 }

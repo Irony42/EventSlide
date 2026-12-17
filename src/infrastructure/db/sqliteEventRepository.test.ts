@@ -423,6 +423,14 @@ describe('SqliteEventRepository', () => {
         status: 'pending',
         byteSize: 1_000,
       })
+      // Counted in photoCount, never in publishedCount: a rejected photo is not in the shared gallery.
+      insertPhoto(db, {
+        id: 'photo-mine-3',
+        eventId: 'evt-mine',
+        guestId: 'guest-mine',
+        status: 'rejected',
+        byteSize: 500,
+      })
 
       insertGuest(db, 'guest-other-1', 'evt-other')
       insertGuest(db, 'guest-other-2', 'evt-other')
@@ -436,10 +444,11 @@ describe('SqliteEventRepository', () => {
     })
 
     const counts: readonly { field: keyof EventSummary; expected: number }[] = [
-      { field: 'photoCount', expected: 2 },
+      { field: 'photoCount', expected: 3 },
       { field: 'pendingCount', expected: 1 },
+      { field: 'publishedCount', expected: 1 },
       { field: 'guestCount', expected: 1 },
-      { field: 'usedBytes', expected: 3_000 },
+      { field: 'usedBytes', expected: 3_500 },
     ]
 
     it.each(counts)('reports $field for that event alone', async ({ field, expected }) => {
@@ -459,6 +468,7 @@ describe('SqliteEventRepository', () => {
       expect(await repo.countsOf(asEventId('evt-other'))).toEqual({
         photoCount: 1,
         pendingCount: 1,
+        publishedCount: 0,
         guestCount: 2,
         usedBytes: 9_000,
       })

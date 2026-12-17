@@ -104,6 +104,7 @@ describe('listEventsForHost', () => {
     expect(result.ok && result.value[0]).toMatchObject({
       photoCount: 2,
       pendingCount: 1,
+      publishedCount: 1,
       guestCount: 1,
       usedBytes: 5_000,
     })

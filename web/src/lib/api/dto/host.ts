@@ -302,6 +302,8 @@ export interface EventSummaryDto {
   readonly status: EventStatus
   readonly photoCount: number
   readonly pendingCount: number
+  /** The photographs a shared gallery shows: `published` ones only. */
+  readonly publishedCount: number
   readonly guestCount: number
   readonly usedBytes: number
   readonly createdAt: string

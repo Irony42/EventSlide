@@ -3916,6 +3916,7 @@ like a broken page on a host's first login.
       "status": "live",
       "photoCount": 312,
       "pendingCount": 12,
+      "publishedCount": 300,
       "guestCount": 74,
       "usedBytes": 1840293012,
       "createdAt": "2026-06-20T17:00:00.000Z",
@@ -4160,6 +4161,7 @@ The shape every route in the table that answers `200` returns.
   "status": "live",
   "photoCount": 312,
   "pendingCount": 12,
+  "publishedCount": 300,
   "guestCount": 74,
   "usedBytes": 1840293012,
   "createdAt": "2026-06-20T17:00:00.000Z",
@@ -4216,6 +4218,9 @@ and counts down against `serverNowMs`, never the laptop's. `readyCount` is the p
 read **only** while the evening is held (mode on, not yet revealed) and `null` otherwise; the photographs waiting for a
 decision are `pendingCount`, which stay hidden after the reveal. Every answer that carries an event carries it, so
 `POST .../reveal` and `PATCH .../settings` hand the console the new state.
+
+`publishedCount` is the photographs a shared gallery shows (status `published`, not taken down, no rehearsal photo): `photoCount`
+also counts the pending, rejected and hidden ones. The console's "send the album" card reads it.
 
 `startsAt` and `scheduledOpenAt` are **not** the same field and neither is derived from
 the other. `startsAt` is the printed start of the party, set when the event is created,
