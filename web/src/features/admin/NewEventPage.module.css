@@ -75,3 +75,10 @@
   align-items: center;
   gap: var(--space-3);
 }
+
+/** Said in place of the list of evenings to start from, when none of them is the host's. */
+.noSource {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}

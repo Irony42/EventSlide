@@ -112,7 +112,20 @@ export interface CreateEventInput {
    * Optional, like `template`, and absent means the product default rather than any tag.
    */
   readonly wallLanguage?: EventLanguage
-} /**
+}
+
+/**
+ * `POST /api/events/:slug/duplicate`: the three things only the host can say about the new
+ * evening. Look, language, client and quota come from the source, and the server refuses a body that
+ * names them, so this type has no field for them.
+ */
+export interface DuplicateEventInput {
+  readonly name: string
+  readonly slug?: string
+  readonly startsAt?: string | null
+}
+
+/**
  * The scheduled opening and closing, as ISO-8601 instants with an offset.
  *
  * Both halves travel every time, `null` meaning "the host does this one by hand".
@@ -211,6 +224,10 @@ export const hostApi = (transport: Transport) => ({
     transport.get('/api/events', undefined, signal),
 
   createEvent: (input: CreateEventInput): Promise<EventDto> => transport.post('/api/events', input),
+
+  /** "Repartir d'une de vos soirées": a draft copy of this event's configuration, owned by the caller. */
+  duplicateEvent: (slug: string, input: DuplicateEventInput): Promise<EventDto> =>
+    transport.post(`/api/events/${encode(slug)}/duplicate`, input),
 
   getEvent: (slug: string, signal?: AbortSignal): Promise<EventDto> =>
     transport.get(`/api/events/${encode(slug)}`, undefined, signal),

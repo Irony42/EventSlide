@@ -540,6 +540,8 @@ export const it: UiText = {
     'event.customSlugNotAllowed': 'Questa istanza non consente di scegliere il proprio indirizzo.',
     'event.creationRateLimited': 'Hai creato troppi eventi di recente. Riprova più tardi.',
     'event.quotaAboveCeiling': 'Questa quota supera il limite consentito da questo server.',
+    'event.duplicateFailed':
+      'La copia non ha potuto essere completata. Non è stato creato nulla, può riprovare.',
     'event.creationNotAllowed': 'Il tuo account non può creare eventi su questo server.',
     'client.notFound': 'Questo account cliente non è stato trovato.',
     'client.ownerRequired': 'Solo un proprietario dell’account può consultarlo.',
@@ -1829,6 +1831,21 @@ export const it: UiText = {
     eventLoading: 'Caricamento dell’evento…',
     eventsEmpty: 'Nessun evento al momento.',
     create: 'Crea l’evento',
+    duplicate: {
+      link: 'Duplica',
+      fromLabel: 'Partire da uno dei suoi eventi',
+      fromScratch: 'Partire da zero',
+      heading: (eventName: string) => `Partire dall’evento «${eventName}»`,
+      copyName: (eventName: string) => `${eventName} (copia)`,
+      intro: 'Riprende le impostazioni dell’evento, non ciò che gli invitati vi hanno caricato.',
+      carried:
+        'Cosa viene ripreso: l’aspetto, la moderazione, le missioni, il libro degli ospiti e i messaggi vocali, la fotocamera usa e getta (senza l’ora della rivelazione), il messaggio di benvenuto, il logo, la foto del luogo, le informazioni pratiche dell’invito e le domande della risposta.',
+      notCarried:
+        'Cosa non viene ripreso: le foto, gli invitati, le loro risposte, i link di condivisione, i moderatori e i collegamenti Telegram. Le date vanno scelte di nuovo, e l’indirizzo e il codice della serata sono nuovi.',
+      submit: 'Crea a partire da questo evento',
+      none: 'Non ha ancora un evento da cui ripartire.',
+      unknownSource: 'Questo evento non esiste o non è suo.',
+    },
     slugHint: 'Facoltativo. Lo lasci vuoto per ricavarlo dal nome.',
     slugPreviewLabel: 'Link dell’evento',
     slugPreviewEmpty: 'Inserisca un nome per vedere il link.',

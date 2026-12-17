@@ -19,6 +19,7 @@ import { StorageMeter } from './components/StorageMeter'
 import { SuspensionScreen } from './components/SuspensionScreen'
 import {
   allowsModeration,
+  canDuplicateEvent,
   canManageEvent,
   lifecycleActions,
   linksToWall,
@@ -155,6 +156,17 @@ export function DashboardPage() {
                               {t.about.opensInNewTab}
                             </VisuallyHidden>
                           </>
+                        ) : null}
+                        {/* Starting the next evening from this one: the owner's, and not offered to a frozen
+                          account, whose new-event page would only tell it so. The server decides. */}
+                        {canDuplicateEvent(event.role) && !suspended ? (
+                          <Link
+                            className={styles['actionLink']}
+                            to={`${NEW_EVENT_PATH}?from=${encodeURIComponent(event.slug)}`}
+                            aria-describedby={`event-name-${event.id}`}
+                          >
+                            {t.admin.duplicate.link}
+                          </Link>
                         ) : null}
                         {/* Last, and after the ways in: the thumb that aims at "Moderate" must not land on
                           a button that closes the evening (revue UX 30/10, NAV-1). The owner's: a

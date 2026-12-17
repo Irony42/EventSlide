@@ -546,6 +546,8 @@ export const de: UiText = {
       'Sie haben zuletzt zu viele Veranstaltungen erstellt. Versuchen Sie es später erneut.',
     'event.quotaAboveCeiling':
       'Dieses Kontingent überschreitet das von diesem Server erlaubte Limit.',
+    'event.duplicateFailed':
+      'Die Kopie konnte nicht abgeschlossen werden. Es wurde nichts angelegt, Sie können es erneut versuchen.',
     'event.creationNotAllowed':
       'Mit Ihrem Konto können auf diesem Server keine Veranstaltungen erstellt werden.',
     'client.notFound': 'Dieses Kundenkonto wurde nicht gefunden.',
@@ -1873,6 +1875,22 @@ export const de: UiText = {
     eventLoading: 'Die Veranstaltung wird geladen…',
     eventsEmpty: 'Noch keine Veranstaltungen.',
     create: 'Veranstaltung anlegen',
+    duplicate: {
+      link: 'Duplizieren',
+      fromLabel: 'Von einer Ihrer Veranstaltungen ausgehen',
+      fromScratch: 'Von null beginnen',
+      heading: (eventName: string) => `Ausgehend von „${eventName}“`,
+      copyName: (eventName: string) => `${eventName} (Kopie)`,
+      intro:
+        'Übernimmt die Einstellungen der Veranstaltung, nicht das, was die Gäste dort hinterlassen haben.',
+      carried:
+        'Was übernommen wird: das Erscheinungsbild, die Moderation, die Missionen, das Gästebuch und die Sprachnachrichten, die Einwegkamera (ohne den Zeitpunkt der Enthüllung), die Willkommensnachricht, das Logo, das Foto des Ortes, die praktischen Infos der Einladung und die Fragen der Zusage.',
+      notCarried:
+        'Was nicht übernommen wird: die Fotos, die Gäste, ihre Antworten, die Freigabelinks, die Moderatoren und die Telegram-Verbindungen. Die Daten wählen Sie neu aus, und die Adresse und der Code der Feier sind neu.',
+      submit: 'Aus dieser Veranstaltung erstellen',
+      none: 'Sie haben noch keine Veranstaltung, von der Sie ausgehen können.',
+      unknownSource: 'Diese Veranstaltung existiert nicht oder gehört Ihnen nicht.',
+    },
     slugHint: 'Optional. Leer lassen, dann wird es aus dem Namen abgeleitet.',
     slugPreviewLabel: 'Link der Veranstaltung',
     slugPreviewEmpty: 'Geben Sie einen Namen ein, um den Link zu sehen.',

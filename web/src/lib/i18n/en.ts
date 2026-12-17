@@ -508,6 +508,8 @@ export const en: UiText = {
     'event.customSlugNotAllowed': 'This instance does not allow choosing your own address.',
     'event.creationRateLimited': 'You created too many events recently. Try again later.',
     'event.quotaAboveCeiling': 'This quota exceeds the limit this server allows.',
+    'event.duplicateFailed':
+      'The copy could not be completed. Nothing was created, you can try again.',
     'event.creationNotAllowed': 'Your account cannot create events on this server.',
     'client.notFound': 'This client account could not be found.',
     'client.ownerRequired': 'Only an owner of the account can read this.',
@@ -1783,6 +1785,21 @@ export const en: UiText = {
     eventLoading: 'Loading the event…',
     eventsEmpty: 'No events yet.',
     create: 'Create the event',
+    duplicate: {
+      link: 'Duplicate',
+      fromLabel: 'Start from one of your events',
+      fromScratch: 'Start from scratch',
+      heading: (eventName: string) => `Starting from “${eventName}”`,
+      copyName: (eventName: string) => `${eventName} (copy)`,
+      intro: 'Reuses the event’s settings, not what the guests left there.',
+      carried:
+        'What is reused: the look, moderation, missions, the guestbook and voice messages, the disposable camera (without the reveal time), the welcome message, the logo, the venue photo, the practical info of the invitation and the RSVP questions.',
+      notCarried:
+        'What is not: the photos, the guests, their replies, the share links, the moderators and the Telegram connections. You pick the dates again, and the address and the event code are new.',
+      submit: 'Create from this event',
+      none: 'You have no event to start from yet.',
+      unknownSource: 'This event does not exist or is not yours.',
+    },
     slugHint: 'Optional. Leave it empty to derive it from the name.',
     slugPreviewLabel: 'Event link',
     slugPreviewEmpty: 'Type a name to see the link.',

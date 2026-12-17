@@ -583,4 +583,24 @@ describe('DashboardPage: a client’s limits', () => {
       expect(card).toHaveAttribute('data-event-ambiance', 'riviera')
     })
   })
+
+  describe('starting the next evening from one of them', () => {
+    it('links the owner to the new-event form with the evening named', async () => {
+      renderDashboard(
+        fakeApi({ listEvents: vi.fn(async () => ({ items: [aSummary({ role: 'owner' })] })) }),
+      )
+
+      const link = await screen.findByRole('link', { name: fr.admin.duplicate.link })
+      expect(link).toHaveAttribute('href', '/admin/events/new?from=camille-et-sacha')
+    })
+
+    it('does not offer it on an evening the host only moderates', async () => {
+      renderDashboard(
+        fakeApi({ listEvents: vi.fn(async () => ({ items: [aSummary({ role: 'moderator' })] })) }),
+      )
+
+      await screen.findByText('Camille & Sacha')
+      expect(screen.queryByRole('link', { name: fr.admin.duplicate.link })).toBeNull()
+    })
+  })
 })

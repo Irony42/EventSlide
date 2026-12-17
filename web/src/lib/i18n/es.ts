@@ -531,6 +531,8 @@ export const es: UiText = {
     'event.creationRateLimited':
       'Ha creado demasiados eventos recientemente. Inténtelo de nuevo más tarde.',
     'event.quotaAboveCeiling': 'Esta cuota supera el límite que permite este servidor.',
+    'event.duplicateFailed':
+      'No se pudo terminar la copia. No se ha creado nada, puede volver a intentarlo.',
     'event.creationNotAllowed': 'Su cuenta no puede crear eventos en este servidor.',
     'client.notFound': 'No se encuentra esta cuenta de cliente.',
     'client.ownerRequired': 'Solo un propietario de la cuenta puede consultar esto.',
@@ -1850,6 +1852,21 @@ export const es: UiText = {
     eventLoading: 'Cargando el evento…',
     eventsEmpty: 'Todavía no hay ningún evento.',
     create: 'Crear el evento',
+    duplicate: {
+      link: 'Duplicar',
+      fromLabel: 'Partir de uno de sus eventos',
+      fromScratch: 'Empezar de cero',
+      heading: (eventName: string) => `Partir del evento «${eventName}»`,
+      copyName: (eventName: string) => `${eventName} (copia)`,
+      intro: 'Retoma los ajustes del evento, no lo que los invitados han subido.',
+      carried:
+        'Lo que se retoma: el aspecto, la moderación, las misiones, el libro de visitas y los mensajes de voz, la cámara desechable (sin la hora de revelación), el mensaje de bienvenida, el logotipo, la foto del lugar, la información práctica de la invitación y las preguntas de respuesta.',
+      notCarried:
+        'Lo que no se retoma: las fotos, los invitados, sus respuestas, los enlaces para compartir, los moderadores y las conexiones de Telegram. Las fechas se eligen de nuevo, y la dirección y el código de la fiesta son nuevos.',
+      submit: 'Crear a partir de este evento',
+      none: 'Todavía no tiene ningún evento del que partir.',
+      unknownSource: 'Este evento no existe o no es suyo.',
+    },
     slugHint: 'Opcional. Déjelo en blanco para deducirlo del nombre.',
     slugPreviewLabel: 'Enlace del evento',
     slugPreviewEmpty: 'Escriba un nombre para ver el enlace.',

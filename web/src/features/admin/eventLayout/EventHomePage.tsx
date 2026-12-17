@@ -17,6 +17,7 @@ import { daysUntil } from '../preparation/preparationView'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import {
   allowsModeration,
+  canDuplicateEvent,
   canManageEvent,
   isAfterEvening,
   lifecycleActions,
@@ -171,6 +172,15 @@ export function EventHomePage() {
           <span>{t.admin.guests(event.guestCount)}</span>
           {event.pendingCount > 0 ? (
             <Badge tone="warning">{t.moderation.pending(event.pendingCount)}</Badge>
+          ) : null}
+          {/* The next evening from this one ("Repartir d'une de vos soirées"): the owner's. */}
+          {canDuplicateEvent(event.role) ? (
+            <Link
+              className={styles['duplicateLink']}
+              to={`/admin/events/new?from=${encodeURIComponent(event.slug)}`}
+            >
+              {t.admin.duplicate.link}
+            </Link>
           ) : null}
           <Button
             ref={tourButton}

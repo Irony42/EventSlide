@@ -1186,6 +1186,7 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
 
   listEvents: vi.fn(async () => ({ items: [] })),
   createEvent: vi.fn(async () => anEventDto()),
+  duplicateEvent: vi.fn(async () => anEventDto()),
   getEvent: vi.fn(async () => anEventDto()),
   updateSettings: vi.fn(async () => anEventDto()),
   putVenuePhoto: vi.fn(async () => anEventDto()),

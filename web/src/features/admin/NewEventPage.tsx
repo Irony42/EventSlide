@@ -1,8 +1,9 @@
 import { useId, useMemo, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '../../design-system/components/Button'
 import { Field } from '../../design-system/components/Field'
 import { Notice } from '../../design-system/components/Notice'
+import { SelectField } from '../../design-system/components/SelectField'
 import { TextInput } from '../../design-system/components/TextInput'
 import {
   isAmbianceInSeason,
@@ -12,13 +13,16 @@ import {
 import { useLocale, useTranslations } from '../../lib/i18n/useTranslations'
 import { SLUG_MAX_LENGTH, SLUG_SUFFIX_WIDTH, slugify } from '../../lib/slugify'
 import { eventCreationBlocked } from '../../lib/ceilingLevels'
+import { canDuplicateEvent } from '../../lib/eventLifecycle'
 import { useAbout } from '../../lib/useAbout'
 import { CeilingBanner } from './components/CeilingBanner'
+import { DuplicateSummary } from './components/DuplicateSummary'
 import { EventTemplatePicker } from './components/EventTemplatePicker'
 import { SeasonalAmbiancePicker } from './components/SeasonalAmbiancePicker'
 import { SuspensionScreen } from './components/SuspensionScreen'
 import { useClientLimits } from '../../lib/useClientLimits'
-import { useCreateEvent } from './hooks/useEventActions'
+import { useEventList } from './hooks/useEventData'
+import { useCreateEvent, useDuplicateEvent } from './hooks/useEventActions'
 import styles from './NewEventPage.module.css'
 import type { EventTemplateKey } from '../../lib/api/dto'
 
@@ -33,6 +37,12 @@ const startsAtOf = (day: string): string | null => {
   return Number.isNaN(noon.getTime()) ? null : noon.toISOString()
 }
 
+/** `EventName.maxLength`: a prefilled copy name is cut here, so the first press cannot be refused for length. */
+const NAME_MAX_LENGTH = 80
+
+/** The select's value for "start from nothing". An address cannot be empty, so the two cannot meet. */
+const FROM_SCRATCH = ''
+
 export interface NewEventPageProps {
   /** Today, for the season the ambiances are judged on when no day is typed. Tests inject it. */
   readonly today?: Date
@@ -43,6 +53,7 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
   const t = useTranslations()
   const { locale } = useLocale()
   const create = useCreateEvent()
+  const duplicate = useDuplicateEvent()
   const { clients, contact } = useClientLimits()
   // `ALLOW_CUSTOM_SLUGS` and `EVENT_SLUG_SUFFIX`, as the box states them: a box that refuses an address
   // the host typed (`400 event.customSlugNotAllowed`) is not offered the field to type it in.
@@ -54,7 +65,11 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
   const blockedReason = useId()
   const navigate = useNavigate()
 
-  const [name, setName] = useState('')
+  /**
+   * What the host typed in the name box, or `null` while they have not touched it: an untouched
+   * box follows the evening they start from (`<name> (copie)`), a touched one is theirs.
+   */
+  const [typedName, setTypedName] = useState<string | null>(null)
   const [slug, setSlug] = useState('')
   const [day, setDay] = useState('')
   /** `null` is "Sans modèle", which is what a host who does not choose one gets. */
@@ -62,6 +77,29 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
   /** The in-season ambiance picked under the templates; `null` keeps the template's own. */
   const [ambiance, setAmbiance] = useState<PlainAmbiance | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
+
+  // Starting from one of the host's own evenings ("Repartir d'une de vos soirées"). The list is the
+  // dashboard's: only the evenings they own are offered, since a copy is the owner's act.
+  const mine = useEventList()
+  const owned = useMemo(
+    () => (mine.data ?? []).filter((candidate) => canDuplicateEvent(candidate.role)),
+    [mine.data],
+  )
+  const requested = useSearchParams()[0].get('from')
+  /** `undefined`: follow `?from=`; `FROM_SCRATCH`: the host chose to start from nothing; else a slug. */
+  const [choice, setChoice] = useState<string | undefined>(undefined)
+  const wanted = choice === undefined ? requested : choice === FROM_SCRATCH ? null : choice
+  const source = wanted === null ? undefined : owned.find((candidate) => candidate.slug === wanted)
+  // A `?from=` that names nothing of theirs: said once the list is in, and the form stays a plain one.
+  const unknownSource =
+    choice === undefined && requested !== null && mine.data !== null && source === undefined
+  /** Either write is running: the one form stays still for both. */
+  const busy = create.busy || duplicate.busy
+  const name =
+    typedName ??
+    (source === undefined
+      ? ''
+      : Array.from(t.admin.duplicate.copyName(source.name)).slice(0, NAME_MAX_LENGTH).join(''))
 
   /**
    * Whether the host wrote an address of their own. A box holding only spaces did not: the
@@ -108,34 +146,43 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
 
     const startsAt = startsAtOf(day)
 
-    void create
-      .run('create', {
-        name: name.trim(),
-        // Absent, not empty: the server derives the slug from the name when the field
-        // is omitted, and an empty string would be a validation failure instead.
-        ...(ownSlug ? { slug: slugify(slug) } : {}),
-        // Absent when the host gave no day: the API takes none as "no printed start".
-        ...(startsAt === null ? {} : { startsAt }),
-        // Same shape and the same reason. There is no "no template" value on the wire —
-        // absence is what says it — so nothing is sent when the host picked none.
-        ...(template === null ? {} : { template }),
-        // Over the template's own ambiance, and only that. Absent when the host kept the usual one.
-        ...(ambiance === null ? {} : { ambiance }),
-        // The language this host is reading, right now, which becomes the language of the
-        // projector in the room (roadmap 1.5). Read once here and stored on the event —
-        // nothing consults the preference again, so a host who later switches their own
-        // browser has not moved a screen two hundred people are looking at. The settings
-        // page is where they change it deliberately.
-        wallLanguage: locale,
-      })
-      .then((result) => {
-        if (!result.ok) {
-          setFailure(result.message)
-          return
-        }
-        // Not the event's page: the logo is asked for first, once, while it is still easy to say.
-        navigate(`/admin/events/${result.value.slug}/welcome`, { replace: true })
-      })
+    // The three things only the host can say, for a new event and for a copy alike. Absent, not
+    // empty: the server derives the slug from the name when the field is omitted (an empty string
+    // would be a validation failure), and takes no day as "no printed start".
+    const typed = {
+      name: name.trim(),
+      ...(ownSlug ? { slug: slugify(slug) } : {}),
+      ...(startsAt === null ? {} : { startsAt }),
+    }
+
+    // A copy takes its look, language and rules from the evening it starts from: no template, season
+    // or language is sent, and the server refuses a body that names them.
+    const answer =
+      source === undefined
+        ? create.run('create', {
+            ...typed,
+            // Same shape and the same reason. There is no "no template" value on the wire —
+            // absence is what says it — so nothing is sent when the host picked none.
+            ...(template === null ? {} : { template }),
+            // Over the template's own ambiance, and only that. Absent when the host kept the usual one.
+            ...(ambiance === null ? {} : { ambiance }),
+            // The language this host is reading, right now, which becomes the language of the
+            // projector in the room (roadmap 1.5). Read once here and stored on the event —
+            // nothing consults the preference again, so a host who later switches their own
+            // browser has not moved a screen two hundred people are looking at. The settings
+            // page is where they change it deliberately.
+            wallLanguage: locale,
+          })
+        : duplicate.run('duplicate', source.slug, typed)
+
+    void answer.then((result) => {
+      if (!result.ok) {
+        setFailure(result.message)
+        return
+      }
+      // Not the event's page: the logo is asked for first, once, while it is still easy to say.
+      navigate(`/admin/events/${result.value.slug}/welcome`, { replace: true })
+    })
   }
 
   return (
@@ -162,7 +209,7 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
                   autoComplete="off"
                   required
                   value={name}
-                  onChange={(event) => setName(event.target.value)}
+                  onChange={(event) => setTypedName(event.target.value)}
                 />
               )}
             </Field>
@@ -236,15 +283,46 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
           policy decision — which is optional, and which the host may not have an opinion
           about — comes last.
         */}
-            <EventTemplatePicker value={template} disabled={create.busy} onChange={setTemplate} />
+            {/* "Repartir d'une de vos soirées", next to the templates it stands in for: offered once the
+                host's list is in and holds an evening of theirs to start from. */}
+            {owned.length > 0 ? (
+              <SelectField
+                label={t.admin.duplicate.fromLabel}
+                value={source === undefined ? FROM_SCRATCH : source.slug}
+                disabled={busy}
+                options={[
+                  { value: FROM_SCRATCH, label: t.admin.duplicate.fromScratch },
+                  ...owned.map((candidate) => ({ value: candidate.slug, label: candidate.name })),
+                ]}
+                onChange={setChoice}
+              />
+            ) : mine.data !== null && mine.data.length > 0 ? (
+              // Evenings on the list, none of them theirs: a moderator's account.
+              <p className={styles['noSource']}>{t.admin.duplicate.none}</p>
+            ) : null}
 
-            {/* Under the templates, since it comes on top of one: the ambiances of the date, if any. */}
-            <SeasonalAmbiancePicker
-              value={ambiance}
-              disabled={create.busy}
-              on={seasonDay}
-              onChange={setAmbiance}
-            />
+            {unknownSource ? (
+              <Notice tone="warning" role="status" variant="boxed">
+                {t.admin.duplicate.unknownSource}
+              </Notice>
+            ) : null}
+
+            {source === undefined ? (
+              <>
+                <EventTemplatePicker value={template} disabled={busy} onChange={setTemplate} />
+
+                {/* Under the templates, since it comes on top of one: the ambiances of the date, if any. */}
+                <SeasonalAmbiancePicker
+                  value={ambiance}
+                  disabled={busy}
+                  on={seasonDay}
+                  onChange={setAmbiance}
+                />
+              </>
+            ) : (
+              // A copy has the look of its source: what is and is not carried is said, not asked.
+              <DuplicateSummary sourceName={source.name} />
+            )}
 
             {failure === null ? null : (
               <Notice tone="danger" role="alert" variant="boxed">
@@ -262,11 +340,11 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
               <Button
                 type="submit"
                 variant="primary"
-                loading={create.busy}
+                loading={busy}
                 disabled={blocked}
                 {...(blocked ? { 'aria-describedby': blockedReason } : {})}
               >
-                {t.admin.create}
+                {source === undefined ? t.admin.create : t.admin.duplicate.submit}
               </Button>
               <Link to="/admin">{t.app.cancel}</Link>
             </div>

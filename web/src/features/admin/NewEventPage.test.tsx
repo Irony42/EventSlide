@@ -9,11 +9,14 @@ import { fr } from '../../lib/i18n/fr'
 import {
   aClientLimits,
   anAbout,
+  anEventDto,
   fakeApi,
   renderWithProviders,
 } from '../../testing/renderWithProviders'
 import { flushPromises } from '../../testing/flushPromises'
 import type { Api } from '../../lib/api/client'
+import type { EventSummaryDto } from '../../lib/api/dto'
+import { DEFAULT_EVENT_THEME } from '../../design-system/eventTheme'
 
 const WELCOME_PAGE = 'Écran de bienvenue'
 
@@ -534,5 +537,179 @@ describe('NewEventPage: a client’s limits', () => {
 
     expect(screen.getByLabelText(fr.admin.eventName)).toBeVisible()
     expect(api.myLimits).not.toHaveBeenCalled()
+  })
+})
+
+const aSummary = (overrides: Partial<EventSummaryDto> = {}): EventSummaryDto => ({
+  id: 'event-1',
+  slug: 'camille-et-sacha',
+  name: 'Camille & Sacha',
+  status: 'closed',
+  photoCount: 42,
+  pendingCount: 0,
+  guestCount: 18,
+  usedBytes: 2_400_000,
+  createdAt: '2026-06-20T21:04:11.031Z',
+  theme: DEFAULT_EVENT_THEME,
+  role: 'owner',
+  ...overrides,
+})
+
+const renderFrom = (api: Api, from?: string) =>
+  renderWithProviders(
+    <Routes>
+      <Route path="/admin/events/new" element={<NewEventPage today={DECEMBER} />} />
+      <Route path="/admin/events/:slug/welcome" element={<p>{WELCOME_PAGE}</p>} />
+    </Routes>,
+    { api, route: from === undefined ? '/admin/events/new' : `/admin/events/new?from=${from}` },
+  )
+
+const withEvents = (items: readonly EventSummaryDto[], extra: Partial<Api> = {}) =>
+  fakeApi({ listEvents: vi.fn(async () => ({ items })), ...extra })
+
+describe('NewEventPage, starting from one of the host’s own evenings', () => {
+  it('offers the evenings they own, and not those they only moderate', async () => {
+    renderFrom(
+      withEvents([
+        aSummary(),
+        aSummary({ id: 'e2', slug: 'autre', name: 'Autre', role: 'moderator' }),
+      ]),
+    )
+
+    const select = await screen.findByLabelText(fr.admin.duplicate.fromLabel)
+    const options = Array.from((select as HTMLSelectElement).options).map((o) => o.textContent)
+    expect(options).toEqual([fr.admin.duplicate.fromScratch, 'Camille & Sacha'])
+  })
+
+  it('offers nothing when they have no evening yet', async () => {
+    const api = withEvents([])
+    renderFrom(api)
+
+    await waitFor(() => expect(api.listEvents).toHaveBeenCalled())
+    await flushPromises()
+    expect(screen.queryByLabelText(fr.admin.duplicate.fromLabel)).toBeNull()
+  })
+
+  it('says there is nothing to start from when every evening is a moderator’s', async () => {
+    renderFrom(withEvents([aSummary({ role: 'moderator' })]))
+
+    expect(await screen.findByText(fr.admin.duplicate.none)).toBeVisible()
+    expect(screen.queryByLabelText(fr.admin.duplicate.fromLabel)).toBeNull()
+  })
+
+  it('preselects the evening named in the address, prefills the name and shows what is carried', async () => {
+    renderFrom(withEvents([aSummary()]), 'camille-et-sacha')
+
+    expect(await screen.findByLabelText(fr.admin.eventName)).toHaveValue(
+      fr.admin.duplicate.copyName('Camille & Sacha'),
+    )
+    expect(screen.getByLabelText(fr.admin.duplicate.fromLabel)).toHaveValue('camille-et-sacha')
+    expect(screen.getByText(fr.admin.duplicate.carried)).toBeVisible()
+    expect(screen.getByText(fr.admin.duplicate.notCarried)).toBeVisible()
+    // The look comes from the source: no template and no season to choose.
+    expect(screen.queryByRole('group', { name: fr.admin.template })).toBeNull()
+    expect(screen.getByRole('button', { name: fr.admin.duplicate.submit })).toBeVisible()
+  })
+
+  it('cuts a prefilled name at the length the server accepts', async () => {
+    renderFrom(withEvents([aSummary({ name: 'x'.repeat(80) })]), 'camille-et-sacha')
+
+    const box = (await screen.findByLabelText(fr.admin.eventName)) as HTMLInputElement
+    expect(Array.from(box.value)).toHaveLength(80)
+  })
+
+  it('sends the name and the day only, and opens the welcome screen of the copy', async () => {
+    const duplicateEvent = vi.fn(async () => anEventDto({ slug: 'la-copie' }))
+    const api = withEvents([aSummary()], { duplicateEvent })
+    renderFrom(api, 'camille-et-sacha')
+
+    const box = await screen.findByLabelText(fr.admin.eventName)
+    await userEvent.clear(box)
+    await userEvent.type(box, 'Noces, la suite')
+    await userEvent.type(screen.getByLabelText(fr.admin.startsAtLabel), '2026-12-21')
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.duplicate.submit }))
+
+    expect(duplicateEvent).toHaveBeenCalledWith('camille-et-sacha', {
+      name: 'Noces, la suite',
+      startsAt: expect.any(String),
+    })
+    expect(api.createEvent).not.toHaveBeenCalled()
+    expect(await screen.findByText(WELCOME_PAGE)).toBeVisible()
+  })
+
+  it('keeps the form and says so when the copy could not be finished', async () => {
+    const duplicateEvent = vi.fn(async () => {
+      throw new ApiError(500, 'event.duplicateFailed')
+    })
+    renderFrom(withEvents([aSummary()], { duplicateEvent }), 'camille-et-sacha')
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.admin.duplicate.submit }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(fr.errors['event.duplicateFailed'])
+    expect(screen.getByLabelText(fr.admin.eventName)).toHaveValue(
+      fr.admin.duplicate.copyName('Camille & Sacha'),
+    )
+  })
+
+  it('says so, and stays a plain form, when the address names an evening that is not theirs', async () => {
+    renderFrom(withEvents([aSummary()]), 'inconnue')
+
+    expect(await screen.findByText(fr.admin.duplicate.unknownSource)).toBeVisible()
+    expect(screen.getByRole('group', { name: fr.admin.template })).toBeVisible()
+    expect(screen.getByLabelText(fr.admin.eventName)).toHaveValue('')
+  })
+
+  it('goes back to a plain form when the host picks “from scratch”', async () => {
+    renderFrom(withEvents([aSummary()]), 'camille-et-sacha')
+
+    await userEvent.selectOptions(
+      await screen.findByLabelText(fr.admin.duplicate.fromLabel),
+      fr.admin.duplicate.fromScratch,
+    )
+
+    expect(screen.getByRole('group', { name: fr.admin.template })).toBeVisible()
+    expect(screen.getByRole('button', { name: fr.admin.create })).toBeVisible()
+  })
+
+  it('keeps a name the host typed when they change the evening to start from', async () => {
+    renderFrom(
+      withEvents([aSummary(), aSummary({ id: 'e2', slug: 'autre', name: 'Autre' })]),
+      'camille-et-sacha',
+    )
+
+    const box = await screen.findByLabelText(fr.admin.eventName)
+    await userEvent.clear(box)
+    await userEvent.type(box, 'Mon nom')
+    await userEvent.selectOptions(screen.getByLabelText(fr.admin.duplicate.fromLabel), 'autre')
+
+    expect(screen.getByLabelText(fr.admin.eventName)).toHaveValue('Mon nom')
+  })
+
+  it('follows the evening picked while the name is untouched', async () => {
+    renderFrom(withEvents([aSummary(), aSummary({ id: 'e2', slug: 'autre', name: 'Autre' })]))
+
+    await userEvent.selectOptions(
+      await screen.findByLabelText(fr.admin.duplicate.fromLabel),
+      'autre',
+    )
+
+    expect(screen.getByLabelText(fr.admin.eventName)).toHaveValue(
+      fr.admin.duplicate.copyName('Autre'),
+    )
+  })
+
+  it('reads in German', async () => {
+    renderWithProviders(
+      <Routes>
+        <Route path="/admin/events/new" element={<NewEventPage today={DECEMBER} />} />
+      </Routes>,
+      {
+        api: withEvents([aSummary()]),
+        route: '/admin/events/new?from=camille-et-sacha',
+        locale: 'de',
+      },
+    )
+
+    expect(await screen.findByRole('button', { name: de.admin.duplicate.submit })).toBeVisible()
   })
 })

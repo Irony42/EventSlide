@@ -1808,6 +1808,21 @@ export const fr = {
     eventLoading: 'Chargement de l’évènement…',
     eventsEmpty: 'Aucun évènement pour le moment.',
     create: 'Créer l’évènement',
+    duplicate: {
+      link: 'Dupliquer',
+      fromLabel: 'Repartir d’une de vos soirées',
+      fromScratch: 'Partir de zéro',
+      heading: (eventName: string) => `Repartir de la soirée «\u00a0${eventName}\u00a0»`,
+      copyName: (eventName: string) => `${eventName} (copie)`,
+      intro: 'Reprend les réglages de la soirée, pas ce que les invités y ont déposé.',
+      carried:
+        'Ce qui est repris\u00a0: l’apparence, la modération, les missions, le livre d’or et les messages vocaux, l’appareil jetable (sans l’heure de révélation), le message d’accueil, le logo, la photo du lieu, les infos pratiques de l’invitation et les questions de réponse.',
+      notCarried:
+        'Ce qui ne l’est pas\u00a0: les photos, les invités, leurs réponses, les liens de partage, les modérateurs et les connexions Telegram. Les dates sont à choisir de nouveau, et l’adresse et le code de la soirée sont nouveaux.',
+      submit: 'Créer à partir de cette soirée',
+      none: 'Vous n’avez pas encore de soirée à reprendre.',
+      unknownSource: 'Cette soirée n’existe pas ou n’est pas à vous.',
+    },
     slugHint: 'Facultatif. Laissez vide pour la déduire du nom.',
     slugPreviewLabel: 'Lien de la soirée',
     slugPreviewEmpty: 'Saisissez un nom pour voir le lien.',
@@ -2897,6 +2912,8 @@ export const fr = {
     'event.customSlugNotAllowed': 'Cette instance ne permet pas de choisir sa propre adresse.',
     'event.creationRateLimited': 'Vous avez créé trop d’évènements récemment. Réessayez plus tard.',
     'event.quotaAboveCeiling': 'Ce quota dépasse la limite que ce serveur autorise.',
+    'event.duplicateFailed':
+      'La copie n’a pas pu être terminée. Rien n’a été créé, vous pouvez réessayer.',
     'event.creationNotAllowed': 'Votre compte ne peut pas créer d’évènement sur ce serveur.',
     'client.notFound': 'Ce compte client est introuvable.',
     'client.ownerRequired': 'Seul un propriétaire du compte peut consulter cette page.',
