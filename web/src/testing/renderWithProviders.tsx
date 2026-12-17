@@ -1127,6 +1127,20 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   // answers it is about. Nothing here is a photograph or an event's name, because none is sent.
   siteClients: vi.fn(async () => ({ items: [], next: null })),
   siteClientEvents: vi.fn(async () => ({ items: [], next: null })),
+  siteClientStats: vi.fn(async () => ({
+    totals: {
+      photos: 0,
+      hostPhotos: 0,
+      clips: 0,
+      clipDurationMs: 0,
+      guests: 0,
+      telegramGuests: 0,
+      senders: 0,
+      reactions: 0,
+      guestLocales: null,
+    },
+    events: [],
+  })),
   siteAccounts: vi.fn(async () => ({ items: [], next: null })),
   siteActivation: vi.fn(async (period: ActivationPeriod) => ({
     period,
