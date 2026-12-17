@@ -20,7 +20,7 @@ const WINDOW_MS = 24 * 60 * 60 * 1000
 const HOUR_MS = 60 * 60 * 1000
 
 interface Slot {
-  readonly counts: number[]
+  counts: readonly number[]
   errors: number
 }
 
@@ -45,15 +45,19 @@ const bucketOf = (durationMs: number): number => {
   return index === -1 ? RESPONSE_BUCKETS_MS.length : index
 }
 
+/** One bucket's count, or 0 past the end: `slice` answers an empty list rather than `undefined`. */
+const countAt = (counts: readonly number[], index: number): number =>
+  counts.slice(index, index + 1).reduce((sum, count) => sum + count, 0)
+
 const percentile = (counts: readonly number[], total: number, share: number): number => {
   if (total === 0) return 0
   const rank = Math.ceil(total * share)
-  let seen = 0
-  for (const [index, count] of counts.entries()) {
-    seen += count
-    if (seen >= rank) return RESPONSE_BUCKETS_MS[index] ?? RESPONSE_OVERFLOW_MS
-  }
-  return RESPONSE_OVERFLOW_MS
+  const cumulative = counts.reduce<number[]>(
+    (all, count) => [...all, (all.at(-1) ?? 0) + count],
+    [],
+  )
+  // The first bucket whose running total reaches the rank; the last one holds the overflow.
+  return RESPONSE_BUCKETS_MS[cumulative.findIndex((seen) => seen >= rank)] ?? RESPONSE_OVERFLOW_MS
 }
 
 export const createHttpWindow = (): HttpWindow => {
@@ -76,7 +80,7 @@ export const createHttpWindow = (): HttpWindow => {
         slots.set(index, slot)
       }
       const bucket = bucketOf(durationMs)
-      slot.counts[bucket] = (slot.counts[bucket] ?? 0) + 1
+      slot.counts = slot.counts.map((count, index) => (index === bucket ? count + 1 : count))
       if (status >= 500) {
         slot.errors += 1
         lastError = nowMs
@@ -85,17 +89,16 @@ export const createHttpWindow = (): HttpWindow => {
 
     summary: (nowMs) => {
       prune(nowMs)
-      const counts = new Array<number>(RESPONSE_BUCKETS_MS.length + 1).fill(0)
       let errors24h = 0
       let errorsLastHour = 0
       const hourStart = slotIndex(nowMs - HOUR_MS)
       for (const [index, slot] of slots) {
-        slot.counts.forEach((count, bucket) => {
-          counts[bucket] = (counts[bucket] ?? 0) + count
-        })
         errors24h += slot.errors
         if (index > hourStart) errorsLastHour += slot.errors
       }
+      const counts = Array.from({ length: RESPONSE_BUCKETS_MS.length + 1 }, (_, bucket) =>
+        [...slots.values()].reduce((sum, slot) => sum + countAt(slot.counts, bucket), 0),
+      )
       const total = counts.reduce((sum, count) => sum + count, 0)
       return {
         requests24h: total,
