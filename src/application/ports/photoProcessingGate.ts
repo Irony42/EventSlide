@@ -29,4 +29,10 @@ export interface PhotoProcessingGate {
 
   /** How many callers are waiting for a permit at this instant (not counting the ones running). */
   waiting(): number
+
+  /**
+   * How many pieces of work hold a permit at this instant. A plain read for the operator's server
+   * monitor (spec 44): it changes no behaviour and takes no permit.
+   */
+  inUse(): number
 }
