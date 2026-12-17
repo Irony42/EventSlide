@@ -1416,6 +1416,7 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   albumBookCoverUrl: vi.fn((slug: string) => `/api/events/${slug}/book-cover.pdf`),
   streamUrl: vi.fn((slug: string) => `/api/events/${slug}/stream`),
   moderationStreamUrl: vi.fn((slug: string) => `/api/events/${slug}/moderation/stream`),
+  guestFeedStreamUrl: vi.fn((slug: string) => `/api/events/${slug}/feed/stream`),
 
   ...overrides,
 })

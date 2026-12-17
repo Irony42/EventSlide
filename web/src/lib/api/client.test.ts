@@ -1556,6 +1556,7 @@ describe('every endpoint addresses the documented method and path', () => {
       'albumExportUrl',
       'albumUrl',
       'bestOfUrl',
+      'guestFeedStreamUrl',
       'guestbookVoiceUrl',
       'moderationStreamUrl',
       'reelUrl',
@@ -2246,6 +2247,11 @@ describe('links the app builds rather than requests', () => {
     expect(subject().moderationStreamUrl(SLUG)).not.toBe(subject().streamUrl(SLUG))
   })
 
+  it('points the guests’ feed at its own channel, not at the wall’s', () => {
+    expect(subject().guestFeedStreamUrl(SLUG)).toBe(`/api/events/${SLUG}/feed/stream`)
+    expect(subject().guestFeedStreamUrl(SLUG)).not.toBe(subject().streamUrl(SLUG))
+  })
+
   it('reads a voice message from its own route, scoped by event and escaped', () => {
     expect(subject().guestbookVoiceUrl(SLUG, 'entry-1')).toBe(
       `/api/events/${SLUG}/guestbook/entry-1/voice`,
@@ -2266,6 +2272,7 @@ describe('links the app builds rather than requests', () => {
     'rsvpExportUrl',
     'streamUrl',
     'moderationStreamUrl',
+    'guestFeedStreamUrl',
   ] as const)('escapes a slug in %s too', (method) => {
     expect(subject()[method]('gala/autre')).toContain('gala%2Fautre')
   })

@@ -207,6 +207,13 @@ export const guestApi = (transport: Transport) => ({
   myPhotos: (slug: string, signal?: AbortSignal): Promise<MyPhotosDto> =>
     transport.get(`/api/events/${encode(slug)}/photos/mine`, undefined, signal),
 
+  /**
+   * The guests' feed channel (ADR 0026): `feed.changed` frames, behind the guest cookie. **Not**
+   * `streamUrl`: the wall's channel is capped per address, which a room behind one Wi-Fi shares, and
+   * would take the projector's places.
+   */
+  guestFeedStreamUrl: (slug: string): string => `/api/events/${encode(slug)}/feed/stream`,
+
   deleteMyPhoto: (slug: string, photoId: string): Promise<void> =>
     transport.del(`/api/events/${encode(slug)}/photos/${encode(photoId)}`),
 
