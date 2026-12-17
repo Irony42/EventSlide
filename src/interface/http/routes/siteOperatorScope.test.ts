@@ -576,6 +576,7 @@ const GUEST_SESSION_ROUTES: ReadonlySet<string> = new Set([
   'delete /api/events/:eventSlug/guests/me',
   'delete /api/events/:eventSlug/photos/:photoId/reactions/:kind',
   'get /api/events/:eventSlug/clips/:clipJobId',
+  'get /api/events/:eventSlug/feed/stream',
   'get /api/events/:eventSlug/guestbook/mine',
   'get /api/events/:eventSlug/missions/mine',
   'get /api/events/:eventSlug/photos/:photoId/reactions',

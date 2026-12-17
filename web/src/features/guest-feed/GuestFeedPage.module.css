@@ -178,26 +178,23 @@
   cursor: pointer;
 }
 
-/* A photograph that came in while the guest was at the top. Worn for a moment (useLiveFeed). */
-.arrived {
-  animation: arrive var(--duration-base) var(--ease-out) both;
-}
-
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: translateY(calc(-1 * var(--space-2)));
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
+/* A photograph that came in while the guest was at the top. Worn for a moment (useLiveFeed), and only
+   for whoever wants motion: under reduced motion the rule does not exist. */
+@media (prefers-reduced-motion: no-preference) {
   .arrived {
-    animation: none;
+    animation: arrive var(--duration-base) var(--ease-out) both;
+  }
+
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(calc(-1 * var(--space-2)));
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 }
 

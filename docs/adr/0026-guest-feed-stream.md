@@ -59,19 +59,35 @@ until the hour. A stream that signalled each approval would tell the room, by it
 
 ## Consequences
 
+### Positive
+
 - A guest sees a photo approved by the host within about a second at the top of the feed, and a pill when scrolled.
-- A revoked guest keeps an open stream until it ends; the wall it re-reads is public, so nothing is lost. It is refused at the
-  next connection (`403 guest.revoked`) and falls back to the poll and the manual refresh.
 - The wall's channel, the console's and their limits are unchanged.
 - A new bus type is not heard by guests until it is listed. That is the point, and it costs one line to change.
-- Open questions: the numbers (2 / 1 000 / 600) are not measured on the hosted box; the behaviour of `EventSource` in a
-  background tab of iOS Safari needs a real-phone check (the dirty flag, the 60 s close and the read on return are the
-  answer on paper).
 
-## Rejected
+### Negative
+
+- A revoked guest keeps an open stream until it ends; the wall it re-reads is public, so nothing is lost. It is refused at the
+  next connection (`403 guest.revoked`) and falls back to the poll and the manual refresh.
+- The numbers (2 / 1 000 / 600) are not measured on the hosted box: the container's file-descriptor limit and the proxy's
+  connection limit are to be checked before they ship.
+- The 250 ms window and the client's 500 ms debounce delay an update by about a second.
+
+### Neutral
+
+- The behaviour of `EventSource` in a background tab of iOS Safari needs a real-phone check (the dirty flag, the 60 s close
+  and the read on return are the answer on paper).
+- No migration, no environment variable.
+
+## Alternatives considered
 
 - **Reusing `/events/:slug/stream` for guests**: the three reasons above.
 - **A per-address cap raised for guests**: a number that is right for a room is wrong for a person.
 - **Pushing the photos**: two code paths for one state, and an authorisation decision on the push side.
 - **Caching the reveal state in the channel**: a host moving the hour would open a window in which a stale cache leaks.
 - **An "En direct" indicator**: not asked for; the "Actualiser" button stays the one visible control.
+
+## Related
+
+- ADR 0013 (the reveal gate, point 7: signals carry no photo id), ADR 0023 (the wall remote).
+- docs/API.md §7, docs/SECURITY.md §5.
