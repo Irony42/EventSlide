@@ -56,6 +56,8 @@ import { makeSetEventTakedown } from '../../../application/usecases/site/setEven
 import { makeSetGuestbookTakedown } from '../../../application/usecases/site/setGuestbookTakedown'
 import { makeSetPhotoTakedown } from '../../../application/usecases/site/setPhotoTakedown'
 import { makeGetActivationFunnel } from '../../../application/usecases/site/getActivationFunnel'
+import { makeGetSiteStats } from '../../../application/usecases/site/getSiteStats'
+import { SqliteSiteStatsReader } from '../../../infrastructure/db/sqliteSiteStatsReader'
 import { makeGetDiagnostic } from '../../../application/usecases/site/getDiagnostic'
 import { staticBoxFacts } from '../../../infrastructure/diagnostic/staticBoxFacts'
 import type { BoxFacts } from '../../../domain/site/diagnostic'
@@ -313,6 +315,12 @@ export const buildSiteHarness = (options: SiteHarnessOptions = {}): SiteHarness 
       getActivationFunnel: makeGetActivationFunnel({
         funnel: new SqliteActivationFunnel(db),
         clock,
+      }),
+
+      getSiteStats: makeGetSiteStats({
+        stats: new SqliteSiteStatsReader(db),
+        clock,
+        timeZone: 'UTC',
       }),
 
       provisionClientOwner,

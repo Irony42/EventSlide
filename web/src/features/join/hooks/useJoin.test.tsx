@@ -8,6 +8,7 @@ import { destinationAfterJoin, useJoin } from './useJoin'
 import type { ReactNode } from 'react'
 import type { Api } from '../../../lib/api/client'
 import type { JoinResponse } from '../../../lib/api/dto'
+import { LocaleProvider } from '../../../lib/i18n/LocaleProvider'
 import { deferred } from '../../../testing/deferred'
 
 /**
@@ -28,6 +29,22 @@ const mount = (api: Api) => {
 }
 
 describe('useJoin', () => {
+  it('tells the box the language on the screen, for its count of arrivals (spec 44)', async () => {
+    const api = fakeApi({ join: vi.fn(async () => aJoinResponse()) })
+    const wrapper = ({ children }: { readonly children: ReactNode }) => (
+      <MemoryRouter initialEntries={['/join/H7K2QM']}>
+        <LocaleProvider initialLocale="pt">
+          <ApiProvider api={api}>{children}</ApiProvider>
+        </LocaleProvider>
+      </MemoryRouter>
+    )
+    const { result } = renderHook(() => useJoin(), { wrapper })
+
+    act(() => result.current.join({ code: 'H7K2QM', displayName: null, advance: false }))
+
+    await waitFor(() => expect(api.join).toHaveBeenCalledWith('H7K2QM', null, undefined, 'pt'))
+  })
+
   it('creates one guest when a thumb presses “Rejoindre” twice', async () => {
     // Two guests for one person is not a cosmetic problem: the second device cookie
     // replaces the first, and the photos already sent under it stop being theirs to
@@ -67,7 +84,7 @@ describe('useJoin', () => {
     })
 
     await waitFor(() => expect(api.join).toHaveBeenCalledTimes(2))
-    expect(api.join).toHaveBeenLastCalledWith('H7K2QM', 'Léa')
+    expect(api.join).toHaveBeenLastCalledWith('H7K2QM', 'Léa', undefined, 'fr')
   })
 
   it('does not replay a repeat of the request already in flight', async () => {

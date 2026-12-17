@@ -49,3 +49,22 @@ export type UploadRefusalMetric = (typeof UPLOAD_REFUSAL_METRICS)[number]
 
 export const isGuestLocale = (value: unknown): value is GuestLocale =>
   typeof value === 'string' && (GUEST_LOCALES as readonly string[]).includes(value)
+
+/**
+ * The refusals that mean "a quota was full": the event's own, or its client's total. The photograph's
+ * own ceilings (pixels, per guest) are the guest's, not the box's, and are not counted.
+ */
+const QUOTA_REFUSAL_CODES: readonly string[] = ['event.quotaExceeded', 'client.storageFull']
+
+export const isQuotaRefusal = (code: string): boolean => QUOTA_REFUSAL_CODES.includes(code)
+
+/**
+ * The refusal an HTTP answer carries, as the metric that counts it (`upload.busy` and a full clip queue
+ * are the box being busy, `upload.tooLarge` a file past the limit); `null` for any other code. A quota is
+ * not here: it is counted where it is decided, per file, by the use cases.
+ */
+export const refusalMetricOfCode = (code: string): UploadRefusalMetric | null => {
+  if (code === 'upload.busy' || code === 'clip.queueFull') return 'uploadBusy'
+  if (code === 'upload.tooLarge') return 'uploadTooLarge'
+  return null
+}

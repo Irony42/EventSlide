@@ -9,6 +9,7 @@ import { asChallengeId, asGuestId, asMissionId, asPhotoId } from '../../../domai
 import { withGuest } from '../middleware/scope'
 import { GUEST_COOKIE, deferToHostSurface, requireGuest } from '../middleware/authz'
 import { createDiskSpaceGuard } from '../middleware/diskSpaceGuard'
+import { countUploadRefusals } from '../middleware/uploadRefusalCounter'
 import { createPhotoQueueGuard } from '../middleware/photoQueueGuard'
 import { createSpool } from '../middleware/spoolStorage'
 import {
@@ -92,6 +93,7 @@ export interface GuestRouteDeps {
   readonly usecases: Pick<
     HttpUseCases,
     | 'uploadPhotos'
+    | 'recordEngagement'
     | 'listGuestPhotos'
     | 'deletePhoto'
     | 'setPhotoCaption'
@@ -331,6 +333,10 @@ export const guestRoutes = ({
     uploadRateLimiter,
     // The one route the rehearsal's guest may stand for itself on (spec 38).
     requireGuest(deps, { allowTest: true }),
+    // The refusals the box answers with, counted (spec 44): after the guest is known, before anything can refuse.
+    countUploadRefusals((eventId, metric) => {
+      void usecases.recordEngagement({ eventId, metric, delta: 1 })
+    }),
     uploadGuestRateLimiter,
     concurrencyLimiter,
     photoQueueGuard,

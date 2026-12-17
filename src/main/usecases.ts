@@ -38,6 +38,7 @@ import type { GuestTokenService } from '../application/ports/guestTokenService'
 import type { ShareLinkRepository } from '../application/ports/shareLinkRepository'
 import type { ClientRepository } from '../application/ports/clientRepository'
 import type { AuditLog } from '../application/ports/auditLog'
+import type { SiteStatsReader } from '../application/ports/siteStatsReader'
 import type { ActivationFunnelReader } from '../application/ports/activationFunnelReader'
 import type { BoxFactsReader } from '../application/ports/boxFactsReader'
 import type { SiteOverview } from '../application/ports/siteOverview'
@@ -173,6 +174,8 @@ export interface Adapters {
   /** What the operator may see of the box: ids, statuses, instants and sizes, no content (§10.4). */
   readonly siteOverview: SiteOverview
   readonly activationFunnel: ActivationFunnelReader
+  /** The operator's instance statistics, aggregates only (spec 44). */
+  readonly siteStats: SiteStatsReader
   /** What the box knows of its optional capabilities, as booleans (the operator's diagnostic). */
   readonly boxFacts: BoxFactsReader
   /** What an account holds that deleting it would destroy: counts only (G2-14 part 3). */

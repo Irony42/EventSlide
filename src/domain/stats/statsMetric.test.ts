@@ -6,6 +6,8 @@ import {
   STATS_METRICS,
   guestLocaleMetric,
   isGuestLocale,
+  isQuotaRefusal,
+  refusalMetricOfCode,
 } from './statsMetric'
 
 describe('STATS_METRICS', () => {
@@ -49,5 +51,22 @@ describe('guest locales', () => {
     expect(isGuestLocale('xx')).toBe(false)
     expect(isGuestLocale(undefined)).toBe(false)
     expect(isGuestLocale('guestLocale:fr')).toBe(false)
+  })
+})
+
+describe('refusals', () => {
+  it('names the quota refusals of the event and of its client, and no other', () => {
+    expect(isQuotaRefusal('event.quotaExceeded')).toBe(true)
+    expect(isQuotaRefusal('client.storageFull')).toBe(true)
+    expect(isQuotaRefusal('event.photoLimitReached')).toBe(false)
+    expect(isQuotaRefusal('photo.pixelBudgetExceeded')).toBe(false)
+  })
+
+  it('maps a busy answer and a too-large one to their counters, and nothing else', () => {
+    expect(refusalMetricOfCode('upload.busy')).toBe('uploadBusy')
+    expect(refusalMetricOfCode('clip.queueFull')).toBe('uploadBusy')
+    expect(refusalMetricOfCode('upload.tooLarge')).toBe('uploadTooLarge')
+    expect(refusalMetricOfCode('event.quotaExceeded')).toBeNull()
+    expect(refusalMetricOfCode('upload.timedOut')).toBeNull()
   })
 })
