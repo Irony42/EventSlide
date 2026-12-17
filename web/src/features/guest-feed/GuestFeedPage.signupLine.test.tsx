@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { ApiError } from '../../lib/http'
 import { rememberGuestSession } from '../../lib/guestSession'
 import { fr } from '../../lib/i18n/fr'
 import {
@@ -76,5 +78,31 @@ describe('GuestFeedPage, the "Create your wall" line', () => {
     const text = await screen.findByText(fr.signupInvite.line)
 
     expect(text.closest('li')).toBeNull()
+  })
+
+  it('carries nothing once the server says the event is gone, whatever the last read said', async () => {
+    let reads = 0
+    const api = onABoxWith(
+      fakeApi({
+        wall: vi.fn(async () => {
+          reads += 1
+          if (reads > 1) throw new ApiError(404, 'event.notFound')
+          return aWallResponse({ items: [aWallItem()], signupInvite: true })
+        }),
+        myPhotos: vi.fn(async () => ({ items: [] })),
+      }),
+      'open',
+    )
+    renderWithProviders(<GuestFeedPage />, {
+      api,
+      route: `/e/${SLUG}/photos`,
+      path: '/e/:slug/photos',
+    })
+    await screen.findByText(fr.signupInvite.line)
+
+    await userEvent.click(screen.getByRole('button', { name: fr.feed.refresh }))
+
+    expect(await screen.findByRole('heading', { name: fr.feed.unavailable })).toBeVisible()
+    expect(screen.queryByText(fr.signupInvite.line)).toBeNull()
   })
 })

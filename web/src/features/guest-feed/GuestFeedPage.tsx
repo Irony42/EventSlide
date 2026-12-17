@@ -287,12 +287,7 @@ function FeedScreen({ slug, event }: FeedScreenProps) {
 
       {/* After the list, never between photographs nor in the reaction or save controls. The feed holds nothing
           a guest would lose by following it, so it stays in this tab. */}
-      <CreateWallLine
-        from="feed"
-        enabled={feed.signupInvite && !feed.unavailable}
-        text={t.signupInvite.line}
-        sameTab
-      />
+      <CreateWallLine from="feed" enabled={feed.signupInvite} text={t.signupInvite.line} sameTab />
     </div>
   )
 }
