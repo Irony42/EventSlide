@@ -97,6 +97,11 @@ export interface PhotoFeedState {
    */
   readonly error: string | null
   readonly refresh: () => void
+  /**
+   * Reads the wall alone, not the guest's own list: what a signal of the live feed asks for
+   * (ADR 0026). The list of one's own photographs does not change under a signal.
+   */
+  readonly refreshWall: () => void
 }
 
 export const usePhotoFeed = (slug: string): PhotoFeedState => {
@@ -192,5 +197,6 @@ export const usePhotoFeed = (slug: string): PhotoFeedState => {
     refreshing: wall.data !== null && wall.loading,
     error: wall.error,
     refresh,
+    refreshWall: reloadWall,
   }
 }

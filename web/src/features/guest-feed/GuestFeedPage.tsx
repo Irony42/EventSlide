@@ -23,6 +23,9 @@ import { FeedWait } from './components/FeedWait'
 import type { UiText } from '../../lib/i18n/translations'
 import { ReactionBar } from './components/ReactionBar'
 import { SaveButton } from './components/SaveButton'
+import { useFeedSignals } from './hooks/useFeedSignals'
+import { useLiveFeed } from './hooks/useLiveFeed'
+import { usePageActivity } from './hooks/usePageActivity'
 import { usePhotoFeed } from './hooks/usePhotoFeed'
 import { useSaveGate, type SaveAccess } from './hooks/useSaveGate'
 import type { PublicEventDto } from '../../lib/api/dto'
@@ -111,7 +114,12 @@ function FeedScreen({ slug, event }: FeedScreenProps) {
   const held = awaitsReveal(reveal ?? undefined)
   useRevealSwitch(reveal ?? undefined, feed.refresh)
 
-  const items = feed.items ?? []
+  // The feed is live (ADR 0026): the guests' stream says "read again", the wall read stays the only
+  // source of data, and what it changes under the thumb is decided by `useLiveFeed`.
+  const activity = usePageActivity()
+  useFeedSignals({ slug, visible: activity.visible, read: feed.refreshWall })
+  const live = useLiveFeed(feed.items, activity)
+  const items = live.rows
   const visible = items.slice(0, shown)
 
   /**
@@ -123,12 +131,21 @@ function FeedScreen({ slug, event }: FeedScreenProps) {
    */
   const list = useRef<HTMLUListElement | null>(null)
   const focusIndex = useRef<number | null>(null)
+  /** The pill was tapped: focus goes to the first card once the held photographs are drawn. */
+  const focusFirst = useRef(false)
   useEffect(() => {
     if (focusIndex.current === null) return
     const target = list.current?.children.item(focusIndex.current)
     focusIndex.current = null
     if (target instanceof HTMLElement) target.focus()
   }, [shown])
+  useEffect(() => {
+    if (!focusFirst.current) return
+    focusFirst.current = false
+    const target = list.current?.children.item(0)
+    // The scroll to the top is the pill's own, smooth when the guest allows it.
+    if (target instanceof HTMLElement) target.focus({ preventScroll: true })
+  }, [live.rows])
 
   return (
     // The wall's answer once it has one, the join's stored copy until then: a host's later change
@@ -148,7 +165,16 @@ function FeedScreen({ slug, event }: FeedScreenProps) {
             </Link>
           ) : null}
           {feed.unavailable ? null : (
-            <Button variant="ghost" size="sm" loading={feed.refreshing} onClick={gate.refresh}>
+            <Button
+              variant="ghost"
+              size="sm"
+              loading={feed.refreshing}
+              onClick={() => {
+                // The next answer is adopted whatever the scroll: the guest asked for the news.
+                live.adoptNext()
+                gate.refresh()
+              }}
+            >
               {t.feed.refresh}
             </Button>
           )}
@@ -219,55 +245,93 @@ function FeedScreen({ slug, event }: FeedScreenProps) {
         <EmptyState as="h2" title={t.feed.empty} description={t.feed.emptyHint} />
       ) : null}
 
+      {/* The live region (`aria-live`, with no `status` role: the page's one status is the save notice) exists from the start, so that the pill is announced when it comes. It is a
+          sticky strip of no height with the pill hung from it, and it takes back the flex gap it
+          would add (a sticky item sticks within its parent, so no wrapper of the list can hold it). */}
+      <div className={styles['pillZone']} aria-live="polite">
+        {live.incoming > 0 && !held ? (
+          <button
+            type="button"
+            className={styles['pill']}
+            aria-label={t.feed.newPhotosShow(live.incoming)}
+            onClick={() => {
+              focusFirst.current = true
+              live.adopt()
+            }}
+          >
+            {t.feed.newPhotos(live.incoming)}
+          </button>
+        ) : null}
+      </div>
+
       {!feed.settling && visible.length > 0 ? (
         <ul ref={list} className={styles['list']}>
-          {visible.map((item, index) => (
-            <li key={item.id} tabIndex={-1} className={styles['card']}>
-              <img
-                className={cx(styles['photo'], filmLook(reveal?.film))}
-                src={item.thumbUrl}
-                width={item.width}
-                height={item.height}
-                alt={photoAlt(item, t)}
-                loading="lazy"
-                decoding="async"
-              />
-              <div className={styles['meta']}>
-                {item.kind === 'clip' ? (
-                  <Badge tone="neutral">{t.upload.mineClipBadge}</Badge>
-                ) : null}
-                {feed.ownIds.has(item.id) ? (
-                  /* The guest's own photograph: the seal, and the word beside it (said once: the seal is
+          {visible.map(({ item, retired }, index) =>
+            retired ? (
+              <li key={item.id} tabIndex={-1} className={styles['card']}>
+                {/* A photograph the host took off while the guest was scrolled: the box stays, so nothing
+                    moves under the thumb, but the image, the words and the buttons are gone at once. */}
+                <div
+                  className={styles['retired']}
+                  role="img"
+                  aria-label={t.feed.retiredHint}
+                  style={{ aspectRatio: `${item.width} / ${item.height}` }}
+                >
+                  <span aria-hidden="true">{t.feed.retired}</span>
+                </div>
+              </li>
+            ) : (
+              <li
+                key={item.id}
+                tabIndex={-1}
+                className={cx(styles['card'], live.fresh.has(item.id) && styles['arrived'])}
+              >
+                <img
+                  className={cx(styles['photo'], filmLook(reveal?.film))}
+                  src={item.thumbUrl}
+                  width={item.width}
+                  height={item.height}
+                  alt={photoAlt(item, t)}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <div className={styles['meta']}>
+                  {item.kind === 'clip' ? (
+                    <Badge tone="neutral">{t.upload.mineClipBadge}</Badge>
+                  ) : null}
+                  {feed.ownIds.has(item.id) ? (
+                    /* The guest's own photograph: the seal, and the word beside it (said once: the seal is
                      named by it and the word is drawn only). */
-                  <span className={styles['own']}>
-                    <Seal size="sm" name={t.feed.own} />
-                    <span aria-hidden="true">{t.feed.own}</span>
-                  </span>
-                ) : null}
-                {item.authorName === null ? null : (
-                  <span className={styles['author']}>{item.authorName}</span>
+                    <span className={styles['own']}>
+                      <Seal size="sm" name={t.feed.own} />
+                      <span aria-hidden="true">{t.feed.own}</span>
+                    </span>
+                  ) : null}
+                  {item.authorName === null ? null : (
+                    <span className={styles['author']}>{item.authorName}</span>
+                  )}
+                </div>
+                {item.caption === null || item.caption === '' ? null : (
+                  <p className={styles['caption']}>{item.caption}</p>
                 )}
-              </div>
-              {item.caption === null || item.caption === '' ? null : (
-                <p className={styles['caption']}>{item.caption}</p>
-              )}
-              {feed.reactionsEnabled && !feed.ownIds.has(item.id) ? (
-                <ReactionBar slug={slug} photoId={item.id} position={index + 1} />
-              ) : null}
-              {/* A photograph of somebody else's: one's own is already on one's phone, in better
+                {feed.reactionsEnabled && !feed.ownIds.has(item.id) ? (
+                  <ReactionBar slug={slug} photoId={item.id} position={index + 1} />
+                ) : null}
+                {/* A photograph of somebody else's: one's own is already on one's phone, in better
                   quality, and a clip is not saved in this version. Nothing is offered while the evening is held
                   back (spec 24, section 5.7): the server refuses it too, this is the screen not offering what the
                   route would refuse. */}
-              {gate.offered && !held && item.kind === 'photo' && !feed.ownIds.has(item.id) ? (
-                <SaveButton
-                  slug={slug}
-                  item={item}
-                  onRefused={gate.onRefused}
-                  claimHelp={gate.claimHelp}
-                />
-              ) : null}
-            </li>
-          ))}
+                {gate.offered && !held && item.kind === 'photo' && !feed.ownIds.has(item.id) ? (
+                  <SaveButton
+                    slug={slug}
+                    item={item}
+                    onRefused={gate.onRefused}
+                    claimHelp={gate.claimHelp}
+                  />
+                ) : null}
+              </li>
+            ),
+          )}
         </ul>
       ) : null}
 

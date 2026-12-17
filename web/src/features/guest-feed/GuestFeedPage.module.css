@@ -147,3 +147,69 @@
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
+
+/* The strip the "new photos" pill hangs from. Sticky, and of no height: a sticky item sticks within
+   its parent (the page), and a wrapper around the list would end with the list. Its flex gap is taken
+   back, so an empty strip changes nothing on the page. Not `fixed`: it stays in the
+   flow of the page and under the safe area of a phone. */
+.pillZone {
+  position: sticky;
+  inset-block-start: calc(env(safe-area-inset-top) + var(--space-2));
+  z-index: 1;
+  block-size: 0;
+  margin-block-end: calc(-1 * var(--space-5));
+  display: flex;
+  justify-content: center;
+  overflow: visible;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  padding-inline: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font: inherit;
+  font-weight: 600;
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+}
+
+/* A photograph that came in while the guest was at the top. Worn for a moment (useLiveFeed). */
+.arrived {
+  animation: arrive var(--duration-base) var(--ease-out) both;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--space-2)));
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrived {
+    animation: none;
+  }
+}
+
+/* The box of a photograph the host removed: the same shape, nothing in it but a quiet line. */
+.retired {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  max-block-size: 80dvh;
+  border-radius: var(--radius-md);
+  background: var(--surface-overlay);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}

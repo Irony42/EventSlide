@@ -6,10 +6,10 @@ import type { PhotoFeedState } from './usePhotoFeed'
  * Whether the feed offers "Enregistrer" at all, and the one thing to say when it does not
  * (spec 24, sections 3.1 and 3.1 bis).
  *
- * **The route is the door, the buttons are a courtesy.** The feed has no live channel (guests do
- * not hold a stream: that is what the server's limits assume), so the host's switch is read with
- * the wall and a feed left open keeps what it read. A switch thrown meanwhile is found the way the
- * server tells it, `403 save.disabled`, and that is not an exception but the ordinary course of a
+ * **The route is the door, the buttons are a courtesy.** The host's switch is read with the wall,
+ * and the live feed (ADR 0026) reads the wall again on `event.settingsChanged`, so a switch thrown
+ * meanwhile reaches every card at once; a phone whose stream is down finds it the way the server
+ * tells it, `403 save.disabled`, and that is not an exception but the ordinary course of a
  * cut: every button goes, once, with one sentence, instead of eleven refusals one tap at a time.
  * The same holds for a withdrawn or expired access.
  *
