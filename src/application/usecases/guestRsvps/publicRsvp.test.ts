@@ -137,6 +137,16 @@ describe('the guests replies, on the guest’s side (spec 30)', () => {
       expect(code(await submit())).toBe('rsvp.tooMany')
     })
 
+    it('answers an address refused for too many changes as a rate limit, and announces nothing (spec 45)', async () => {
+      scene.rsvps.admit = async () => ({ kind: 'addressRefused' })
+
+      const refused = await submit()
+
+      expect(code(refused)).toBe('rsvp.emailTooManyChanges')
+      expect(!refused.ok && refused.error.kind).toBe('rateLimited')
+      expect(signals()).toEqual([])
+    })
+
     it('says rsvp.full when the repository refuses a growth beyond the places', async () => {
       scene.rsvps.admit = async () => ({ kind: 'refused', refusal: 'full' })
 
@@ -413,6 +423,22 @@ describe('the guests replies, on the guest’s side (spec 30)', () => {
       const many = await change()
 
       expect(code(many)).toBe('rsvp.tooMany')
+    })
+
+    it('says rsvp.emailTooManyChanges when the repository refuses the address (spec 45)', async () => {
+      const sent = await submit()
+      const editToken = sent.ok ? sent.value.editToken : ''
+
+      scene.rsvps.admit = async () => ({ kind: 'addressRefused' })
+      const refused = await scene.updateOwn({
+        token,
+        editToken,
+        name: 'A',
+        answer: 'yes',
+        adults: 1,
+      })
+
+      expect(code(refused)).toBe('rsvp.emailTooManyChanges')
     })
   })
 

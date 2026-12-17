@@ -1,0 +1,61 @@
+import type { GuestMailKind } from '../../domain/guestMail/guestMailKind'
+import type { EventId, GuestRsvpId } from '../../domain/shared/ids'
+
+/** A mail that waits to be sent: noted by `enqueue`, replayed by the sweep until `dueUntil`. */
+export interface PendingGuestMail {
+  readonly rsvpId: GuestRsvpId
+  readonly eventId: EventId
+  readonly kind: GuestMailKind
+  readonly key: string
+  /** The last instant the mail is still worth sending. */
+  readonly dueUntil: Date
+}
+
+/**
+ * Which mails to guests the box has served, one row per `(reply, kind, key)` (spec 45, ADR 0030): the key makes one
+ * mail of its kind unique (`once` for a receipt of a reply, `eve@2027-05-13` for the evening before, `freed@2/3` ...).
+ *
+ * **`note` is the decision, not a record of it**, as `EventMailNoticeLedger.note` is: conditional, `true` to the one
+ * call that placed (or settled) the row, called **before** the mail is handed to the relay, so a crash in between loses
+ * a mail and never sends two. A mail that is stale, or whose reply is no longer a recipient, is noted without being
+ * sent. A row that waits (`enqueue`) has no `sent_at`; the sweep takes what is still worth sending (`pending`) and
+ * `note` settles it.
+ *
+ * Nothing personal: a reply id, a kind, a key. It goes with its reply and its event (`ON DELETE CASCADE`), and
+ * nothing here is an authority.
+ */
+export interface GuestMailLedger {
+  /**
+   * Settles the mail: `true` when **this call** moved it from "to send" (or from nothing) to "sent"; `false` when it
+   * was already sent, or when the reply does not exist (nothing is recorded for one). Rejects a `kind` the domain
+   * does not know: the table has no `CHECK` on it.
+   */
+  note(
+    rsvpId: GuestRsvpId,
+    eventId: EventId,
+    kind: GuestMailKind,
+    key: string,
+    at: Date,
+  ): Promise<boolean>
+
+  /**
+   * Queues the mail until `dueUntil`: `true` when a row was placed, `false` when one already stands (queued or sent:
+   * a mail is queued once) or the reply does not exist.
+   */
+  enqueue(
+    rsvpId: GuestRsvpId,
+    eventId: EventId,
+    kind: GuestMailKind,
+    key: string,
+    dueUntil: Date,
+  ): Promise<boolean>
+
+  /** Whether the mail was sent. A queued one has not been. */
+  hasSent(rsvpId: GuestRsvpId, kind: GuestMailKind, key: string): Promise<boolean>
+
+  /** The queued mails still worth sending at `now`, the nearest deadline first, at most `limit`. */
+  pending(now: Date, limit: number): Promise<readonly PendingGuestMail[]>
+
+  /** Settles, unsent, the queued mails whose deadline passed before `now`: they are not looked at again. How many. */
+  closeExpired(now: Date): Promise<number>
+}

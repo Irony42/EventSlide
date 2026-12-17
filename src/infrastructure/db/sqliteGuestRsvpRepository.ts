@@ -5,6 +5,7 @@ import {
   type RsvpSource,
 } from '../../domain/guestRsvps/rsvp'
 import { rsvpCutoffs } from '../../domain/guestRsvps/rsvpExpiry'
+import { decideContactChange } from '../../domain/guestMail/guestContactChange'
 import { rsvpAdmissionFor } from '../../domain/guestRsvps/rsvpLimits'
 import {
   asEventId,
@@ -196,6 +197,33 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
         WHERE event_id = @event_id AND id = @id`,
     )
 
+    const heldContact = this.db.prepare<
+      [string],
+      {
+        readonly email: string
+        readonly stop_token: string
+        readonly address_changes: number
+        readonly address_changes_day: string | null
+      }
+    >(
+      `SELECT email, stop_token, address_changes, address_changes_day
+         FROM guest_rsvp_contacts WHERE rsvp_id = ?`,
+    )
+    const writeContact = this.db.prepare(
+      `INSERT INTO guest_rsvp_contacts (rsvp_id, event_id, email, stop_token, address_changes,
+                                        address_changes_day, created_at)
+            VALUES (@rsvp_id, @event_id, @email, @stop_token, @address_changes,
+                    @address_changes_day, @created_at)
+       ON CONFLICT (rsvp_id) DO UPDATE SET email = excluded.email,
+              stop_token = excluded.stop_token,
+              address_changes = excluded.address_changes,
+              address_changes_day = excluded.address_changes_day,
+              recover_token_hash = NULL, recover_expires_at = NULL`,
+    )
+    const dropContact = this.db.prepare<[string]>(
+      `DELETE FROM guest_rsvp_contacts WHERE rsvp_id = ?`,
+    )
+
     // One write transaction, taken up front (`immediate`): the counts below are the last
     // committed state and nothing can commit between them and the write, which is what makes the
     // ceilings hold when requests overlap. better-sqlite3 is synchronous: no `await` inside.
@@ -224,8 +252,45 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
         // A yes the places cannot hold is stored as a waiting-list entry: it takes no place.
         const stored = decision === 'waitlist' ? rsvp.withAnswer('waitlist') : rsvp
 
+        // The address (spec 45), judged **after** the ceilings and before any write: a refused or gone admission
+        // writes none, and an address refused writes nothing, not even the reply. Same transaction, same rule as the
+        // fake (`decideContactChange`).
+        const contactId = existing?.id ?? rsvp.id
+        const contactDay = toIsoText(rsvp.updatedAt).slice(0, 10)
+        const contact = decideContactChange(
+          (() => {
+            const row = heldContact.get(contactId)
+            return row === undefined
+              ? null
+              : {
+                  email: row.email,
+                  stopToken: row.stop_token,
+                  addressChanges: row.address_changes,
+                  addressChangesDay: row.address_changes_day,
+                }
+          })(),
+          limits.contact,
+          contactDay,
+        )
+        if (contact.kind === 'refused') return { kind: 'addressRefused' }
+        const applyContact = (): void => {
+          if (contact.kind === 'remove') dropContact.run(contactId)
+          if (contact.kind === 'write') {
+            writeContact.run({
+              rsvp_id: contactId,
+              event_id: rsvp.eventId,
+              email: contact.email,
+              stop_token: contact.stopToken,
+              address_changes: contact.addressChanges,
+              address_changes_day: contact.addressChangesDay,
+              created_at: toIsoText(rsvp.updatedAt),
+            })
+          }
+        }
+
         if (existing !== undefined) {
           change.run({ event_id: existing.eventId, id: existing.id, ...contentParams(stored) })
+          applyContact()
           return { kind: 'updated', rsvp: existing.withContentOf(stored) }
         }
         insert.run({
@@ -237,6 +302,7 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
           created_at: toIsoText(rsvp.createdAt),
           ...contentParams(stored),
         })
+        applyContact()
         return { kind: 'added', rsvp: stored }
       })
       .immediate()

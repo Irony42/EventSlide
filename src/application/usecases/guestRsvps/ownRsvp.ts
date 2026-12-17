@@ -163,6 +163,10 @@ export const makeUpdateOwnRsvp =
       changeOnly: true,
     })
     if (admission.kind === 'gone') return err(DomainError.notFound('rsvp.notFound'))
+    // Only answered to a call that carries an address, which this one does not yet (spec 45, PR 2).
+    if (admission.kind === 'addressRefused') {
+      return err(DomainError.rateLimited('rsvp.emailTooManyChanges'))
+    }
     if (admission.kind === 'refused') {
       return err(DomainError.conflict(admission.refusal === 'full' ? 'rsvp.full' : 'rsvp.tooMany'))
     }
