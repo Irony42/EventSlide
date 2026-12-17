@@ -1,14 +1,17 @@
+import type { SiteClientDto } from '../../lib/api/dto'
 import { Link, useParams } from 'react-router-dom'
 import { EmptyState } from '../../design-system/components/EmptyState'
 import { useTranslations } from '../../lib/i18n/useTranslations'
 import { LoadFailure, Pending } from '../../design-system/components/Async'
 import { CeilingsEditor } from './components/CeilingsEditor'
 import { ClientEvents } from './components/ClientEvents'
+import { ClientStatsCard } from './components/ClientStatsCard'
 import { ClientSummary } from './components/ClientSummary'
 import { InviteForm } from './components/InviteForm'
 import { OffboardCard } from './components/OffboardCard'
 import { EraseClientCard } from './components/EraseClientCard'
 import { useSiteClient } from './hooks/useSiteClient'
+import { useSiteClientStats } from './hooks/useSiteClientStats'
 import styles from './ClientPage.module.css'
 
 /**
@@ -48,31 +51,45 @@ export function ClientPage() {
         />
       ) : null}
 
-      {client === null ? null : (
-        <>
-          <ClientSummary client={client} onChanged={reload} />
-          <CeilingsEditor
-            // Keyed by what it shows, so a saved change reads back into the form.
-            key={JSON.stringify(client.ceilings)}
-            client={client}
-            onChanged={reload}
-          />
-          <InviteForm clientId={client.id} />
-          <OffboardCard client={client} onChanged={reload} />
-          <EraseClientCard client={client} />
-          <ClientEvents clientId={client.id} />
-          <p className={styles['more']}>
-            <Link className={styles['back']} to={`/admin/site/audit?clientId=${client.id}`}>
-              {t.site.auditLink}
-            </Link>
-            {/* The accounts that sign in to this client are in the accounts listing, where each
-                one names the clients it belongs to: Clients and Comptes lead to one another. */}
-            <Link className={styles['back']} to="/admin/site/accounts">
-              {t.site.accountsLink}
-            </Link>
-          </p>
-        </>
-      )}
+      {client === null ? null : <ClientBody client={client} onChanged={reload} />}
     </div>
+  )
+}
+
+/** The client once it is read: its figures are asked for here, so nothing is asked for an id that names nobody. */
+function ClientBody({
+  client,
+  onChanged,
+}: {
+  readonly client: SiteClientDto
+  readonly onChanged: () => void
+}) {
+  const t = useTranslations()
+  const stats = useSiteClientStats(client.id)
+  return (
+    <>
+      <ClientSummary client={client} onChanged={onChanged} />
+      <ClientStatsCard stats={stats} />
+      <CeilingsEditor
+        // Keyed by what it shows, so a saved change reads back into the form.
+        key={JSON.stringify(client.ceilings)}
+        client={client}
+        onChanged={onChanged}
+      />
+      <InviteForm clientId={client.id} />
+      <OffboardCard client={client} onChanged={onChanged} />
+      <EraseClientCard client={client} />
+      <ClientEvents clientId={client.id} stats={stats.data} />
+      <p className={styles['more']}>
+        <Link className={styles['back']} to={`/admin/site/audit?clientId=${client.id}`}>
+          {t.site.auditLink}
+        </Link>
+        {/* The accounts that sign in to this client are in the accounts listing, where each
+                one names the clients it belongs to: Clients and Comptes lead to one another. */}
+        <Link className={styles['back']} to="/admin/site/accounts">
+          {t.site.accountsLink}
+        </Link>
+      </p>
+    </>
   )
 }

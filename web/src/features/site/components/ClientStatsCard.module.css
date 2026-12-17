@@ -1,0 +1,59 @@
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  padding: var(--space-4);
+  background: var(--surface-overlay);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.key {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.value {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-tight);
+}
+
+.sub {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-base);
+  white-space: nowrap;
+}
+
+/* Not counted yet: a bar of diagonal hatching where the shares would be, and the words under it. */
+.hatched {
+  display: block;
+  block-size: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: repeating-linear-gradient(135deg, var(--text-muted) 0 3px, transparent 3px 7px);
+  opacity: 0.6;
+}
+
+.notCounted {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
