@@ -41,6 +41,8 @@ import { EventAccessCard } from './EventAccessCard'
 import { sectionHref } from './eventSections'
 import { useEventPage } from './useEventPage'
 import { FeedbackCard } from '../feedback/FeedbackCard'
+import { AlbumCard } from '../albumCard/AlbumCard'
+import { isAlbumCardCandidate } from '../albumCard/albumCardRule'
 import styles from './EventHomePage.module.css'
 
 /** Where each tile of the "Maintenant" card that used to scroll to a panel now leads. */
@@ -200,6 +202,14 @@ export function EventHomePage() {
           </Notice>
         )}
       </header>
+
+      {/* The day after: send the album to the guests, before the favour asked of the host below. Only for
+          an owner of a finished event with something to show, so the link is read for no one else. */}
+      {isAlbumCardCandidate(event) ? (
+        <div className={styles['screenOnly']}>
+          <AlbumCard event={event} />
+        </div>
+      ) : null}
 
       {/* After the party (spec 43): only when this is the event the account is asked about. */}
       {isOwner ? (

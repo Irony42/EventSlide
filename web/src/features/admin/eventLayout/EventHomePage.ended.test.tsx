@@ -19,6 +19,46 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('EventHomePage once the evening is over', () => {
+  it('shows the album card above the feedback card on a closed event with published photos', async () => {
+    const api = fakeApi({
+      getEvent: vi.fn(async () =>
+        anEventDto({ status: 'closed', photoCount: 3, publishedCount: 3 }),
+      ),
+      myFeedback: vi.fn(async () => ({
+        enabled: true as const,
+        ask: { eventSlug: 'camille-et-sacha', eventName: 'Camille & Sacha', photoCount: 3 },
+      })),
+    })
+    renderWithProviders(<EventRoutes />, { api, route: '/admin/events/camille-et-sacha' })
+
+    const album = await screen.findByRole('heading', { name: fr.albumCard.title })
+    const feedback = await screen.findByRole('heading', { name: fr.feedback.cardTitle })
+    expect(album.compareDocumentPosition(feedback) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('does not show it for a closed event with only pending photos, and never reads the link', async () => {
+    const api = fakeApi({
+      getEvent: vi.fn(async () =>
+        anEventDto({ status: 'closed', photoCount: 3, pendingCount: 3, publishedCount: 0 }),
+      ),
+    })
+    renderWithProviders(<EventRoutes />, { api, route: '/admin/events/camille-et-sacha' })
+
+    expect(await screen.findByText(fr.admin.accessEndedHint)).toBeVisible()
+    expect(screen.queryByText(fr.albumCard.title)).toBeNull()
+    expect(api.shareLink).not.toHaveBeenCalled()
+  })
+
+  it('does not read the link of a live event', async () => {
+    const api = fakeApi({
+      getEvent: vi.fn(async () => anEventDto({ status: 'live', publishedCount: 3, photoCount: 3 })),
+    })
+    renderWithProviders(<EventRoutes />, { api, route: '/admin/events/camille-et-sacha' })
+
+    expect(await screen.findByRole('link', { name: fr.admin.printCards })).toBeVisible()
+    expect(api.shareLink).not.toHaveBeenCalled()
+  })
+
   it('offers the photo book beside the album, and demotes the join card', async () => {
     renderHome({ status: 'closed', pendingCount: 0 })
 
