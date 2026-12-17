@@ -378,7 +378,7 @@ describe('deliverGuestMail', () => {
     it('counts a refusal, logs its code only, and has noted the mail already', async () => {
       const w = world()
       await w.reply('r-1')
-      w.mailerFake.failNextWith('unreachable')
+      w.mailerFake.failNextWith('transient')
 
       const outcome = await w.deliver()
 
@@ -390,7 +390,7 @@ describe('deliverGuestMail', () => {
           message: 'a guest mail was not sent',
           context: expect.objectContaining({
             kind: 'promoted',
-            code: mailFailure('unreachable').code,
+            code: mailFailure('transient').code,
           }),
         }),
       ])

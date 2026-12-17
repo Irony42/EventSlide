@@ -41,6 +41,9 @@ export const RECOVER_LINKS_MAX = 5
 /** The longest line of the host's own words a guest mail repeats. */
 export const SAFE_LINE_MAX_CHARS = 80
 
+/** The throttle counters are kept this many days: the day's and yesterday's, no more. */
+export const GUEST_THROTTLE_KEPT_DAYS = 2
+
 /** The throttle's two scopes and its kinds (`guest_mail_throttle`). */
 export const throttleScopeOfAddress = (key: string): string => `addr:${key}`
 export const throttleScopeOfEvent = (eventId: string): string => `event:${eventId}`

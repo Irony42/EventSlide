@@ -1615,6 +1615,12 @@ export interface AboutFeaturesDto {
    */
   readonly hostMail: boolean
   /**
+   * The box writes to the guests who gave an address (spec 45, ADR 0030): it can deliver mail (`SMTP_URL` and
+   * `MAIL_FROM`) **and** `GUEST_MAILS` is `on`. The invitation's page offers its optional address field only when this
+   * is `true`. Always present; a client that cannot read it treats it as `false`.
+   */
+  readonly guestMail: boolean
+  /**
    * `ALLOW_CUSTOM_SLUGS` (P4-09 / D-14): a host may type the event's address. When `false`, a create
    * that sends a `slug` is refused with `400 event.customSlugNotAllowed`, so the creation form does not
    * offer the field at all. Always present.

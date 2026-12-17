@@ -161,6 +161,8 @@ export const buildServer = ({
       signup: config.signup.mode,
       // Spec 32: the mails to the host exist on this box only with a relay and the switch left on.
       hostMail: deps.mailer.canDeliver && config.hostMailNotices,
+      // Spec 45: the mails to the guests exist on this box only with a relay and the switch turned on.
+      guestMail: deps.mailer.canDeliver && config.guestMails,
       // P4-09 / D-14: the creation form offers its address field only when the box takes one, and
       // previews the random ending the box will add.
       customSlugs: config.eventSlugs.custom,

@@ -235,6 +235,7 @@ describe('loadConfig', () => {
         mail: { smtp: null },
         hostFeedback: { enabled: false, site: null, notifyEmail: null },
         hostMail: { notices: 'on', followUpMaxPerDay: null },
+        guestMail: { mails: 'off', maxPerDay: null },
         signup: {
           mode: 'off',
           maxPerDay: 50,
@@ -4242,6 +4243,52 @@ describe('mail to the host (HOST_MAIL_NOTICES and MAIL_FOLLOWUP_MAX_PER_DAY, spe
 
   it('needs no relay to be set: it only matters once there is one', () => {
     expect(loadConfig({ ...DEV, HOST_MAIL_NOTICES: 'off' }).mail.smtp).toBeNull()
+  })
+})
+
+describe('mail to the guests (GUEST_MAILS and GUEST_MAIL_MAX_PER_DAY, spec 45)', () => {
+  it('is off, with no ceiling of its own, when nothing is set: a new personal datum is opted into', () => {
+    expect(loadConfig(DEV).guestMail).toEqual({ mails: 'off', maxPerDay: null })
+  })
+
+  it('reads a blank value as absent, as compose passes it', () => {
+    expect(loadConfig({ ...DEV, GUEST_MAILS: '', GUEST_MAIL_MAX_PER_DAY: '' }).guestMail).toEqual({
+      mails: 'off',
+      maxPerDay: null,
+    })
+  })
+
+  it('reads on and a number, or off', () => {
+    expect(
+      loadConfig({ ...DEV, GUEST_MAILS: 'on', GUEST_MAIL_MAX_PER_DAY: ' 80 ' }).guestMail,
+    ).toEqual({ mails: 'on', maxPerDay: 80 })
+    expect(loadConfig({ ...DEV, GUEST_MAIL_MAX_PER_DAY: 'off' }).guestMail.maxPerDay).toBeNull()
+    expect(loadConfig({ ...DEV, GUEST_MAIL_MAX_PER_DAY: '1' }).guestMail.maxPerDay).toBe(1)
+    expect(loadConfig({ ...DEV, GUEST_MAIL_MAX_PER_DAY: '100000' }).guestMail.maxPerDay).toBe(
+      100000,
+    )
+  })
+
+  it.each([
+    ['GUEST_MAILS', 'true'],
+    ['GUEST_MAILS', 'ON'],
+    ['GUEST_MAIL_MAX_PER_DAY', '0'],
+    ['GUEST_MAIL_MAX_PER_DAY', '-5'],
+    ['GUEST_MAIL_MAX_PER_DAY', '100001'],
+    ['GUEST_MAIL_MAX_PER_DAY', '12.5'],
+    ['GUEST_MAIL_MAX_PER_DAY', '1e3'],
+    ['GUEST_MAIL_MAX_PER_DAY', 'lots'],
+    ['GUEST_MAIL_MAX_PER_DAY', 'OFF'],
+  ])('refuses %s=%s, naming the variable and not repeating the value', (name, value) => {
+    const issues = refusalIssues({ ...DEV, [name]: value })
+
+    expect(issues).toHaveLength(1)
+    expect(issues[0]).toMatch(new RegExp(`^${name}: `))
+    expect(issues[0]).not.toContain(`'${value}'`)
+  })
+
+  it('needs no relay to be set: it only matters once there is one', () => {
+    expect(loadConfig({ ...DEV, GUEST_MAILS: 'on' }).mail.smtp).toBeNull()
   })
 })
 

@@ -1139,6 +1139,7 @@ when the session store is unusable.
     "forgotPassword": false,
     "signup": "off",
     "hostMail": false,
+    "guestMail": false,
     "customSlugs": true,
     "slugSuffix": "none"
   }
@@ -1186,6 +1187,7 @@ for example (the other fields are as above):
 | `features.siteAdmin` | `true` when `SITE_ADMIN=on`, that is, when the operator's namespace `/api/site` is mounted (see above). Derived from the same setting as the mount, so it cannot disagree with it.                                                                                                                                                                                                                                                                                                                             |
 
 | `features.signup` | `SIGNUP` (spec 31): `off` (the default), `review` or `open`. The sign-in page offers "Create an account" unless it is `off`; while it is `off` the three signup routes answer `404 feature.unavailable`. Always present; a client that cannot read it treats it as `off`. |
+| `features.guestMail` | `true` when the box writes to the guests who gave an address (spec 45, ADR 0030): its mailer can deliver (`SMTP_URL` and `MAIL_FROM`) **and** `GUEST_MAILS` is `on` (default `off`). The invitation's page offers its optional address field only then. Always present; a client that cannot read it treats it as `false`. |
 | `features.hostMail` | `true` when the box writes the follow-up mails to its hosts (spec 32): its mailer can deliver (`SMTP_URL` and `MAIL_FROM`) **and** `HOST_MAIL_NOTICES` is not `off`. The account's "E-mails" switches are offered only then. Always present; a client that cannot read it treats it as `false`. |
 | `features.forgotPassword` | `true` when the box can mail (`SMTP_URL` is set), that is, when `POST /api/auth/password-reset/request` is not `404 feature.unavailable`. Derived from the mailer's own `canDeliver`, so it cannot disagree with the route. A client that cannot read it treats it as `false`. |
 | `features.customSlugs` | `ALLOW_CUSTOM_SLUGS` (P4-09 / D-14): `true` when a host may type the event's address. While it is `false`, a create that sends a `slug` is refused with `400 event.customSlugNotAllowed`, and the creation form does not offer the field. Always present; a client that cannot read it treats it as `false` and sends no slug. |

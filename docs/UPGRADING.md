@@ -1464,3 +1464,28 @@ is kept), and adds no setting. Take the steps of [Upgrading with Docker](#upgrad
   instead of two, and "Wedding" has a fine double frame instead of its corner ornaments.
   Guests download each ambiance's decor only when their event uses it.
 - **Nothing to set.** There is no switch to turn the decor off: a weak projecting machine sheds it by itself.
+
+## Upgrading to 3.26
+
+3.26.0 is a minor release: it breaks nothing the policy above promises to keep, so there is no `BREAKING` section. It
+applies **one migration**, 051 (`guest_mails`: three new tables, six columns on `guest_invites` and one on
+`mail_daily_counts`, nothing existing is rewritten), and adds **two optional settings**. Back up before upgrading, as for
+any release. Take the steps of [Upgrading with Docker](#upgrading-with-docker), or [without](#without-docker), with `vX.Y.Z`
+as `v3.26.0`; the image is `ghcr.io/irony42/eventslide:3.26.0`.
+
+### Mails to the guests (spec 45, ADR 0030): off until you turn them on
+
+- **`GUEST_MAILS`** (`off` by default, or `on`) and **`GUEST_MAIL_MAX_PER_DAY`** (`off` by default, meaning no ceiling of its
+  own, or a whole number of mails to guests per UTC day, 1 to 100000) are read and checked at boot; a malformed value
+  refuses the boot and a blank one counts as absent. **A box that sets neither changes nothing**: no field, no route, no mail.
+- **Migration 051** adds the tables that hold, per reply, an optional e-mail address a guest may give (`guest_rsvp_contacts`),
+  the ledger of the mails written to guests (`guest_mail_notices`) and the counters that bound them
+  (`guest_mail_throttle`), and the columns where an invitation keeps its switch, the details last mailed and its
+  cancellation. In this version **nothing reads or writes them yet**: the settings, the tables and `features.guestMail` of
+  `GET /api/about` are the groundwork.
+- **Before you turn it on, from a later version:** an address per reply is **a new personal datum**, kept in clear and erased
+  with the reply, never shown to the host. Say so in your privacy policy first. It needs a working relay (`SMTP_URL`,
+  `MAIL_FROM`); without one nothing is offered. **`GUEST_MAIL_MAX_PER_DAY` is the guests' own daily ceiling**: set it
+  **lower** than `MAIL_FOLLOWUP_MAX_PER_DAY` so the hosts' mails keep their place under your relay's quota.
+- The `/api/about` answer gains `features.guestMail` (`true` when the box can deliver mail **and** `GUEST_MAILS` is `on`).
+  The daily counters of guest mails are erased with the daily counts, after seven days.

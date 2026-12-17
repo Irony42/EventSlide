@@ -58,6 +58,8 @@ import {
   siteAdmin,
   hostMailNotices,
   mailFollowUpMaxPerDay,
+  guestMails,
+  guestMailMaxPerDay,
   signupMode,
   signupNotifyEmail,
   hostFeedback,
@@ -691,6 +693,10 @@ const buildSchema = ({ secretsRequiredInProduction }: SchemaOptions) =>
       HOST_MAIL_NOTICES: hostMailNotices,
       /** See {@link mailFollowUpMaxPerDay}. `off` (no ceiling) unless the box says otherwise. */
       MAIL_FOLLOWUP_MAX_PER_DAY: mailFollowUpMaxPerDay,
+      /** See {@link guestMails}. `off` unless the box says otherwise (spec 45). */
+      GUEST_MAILS: guestMails,
+      /** See {@link guestMailMaxPerDay}. `off` (no ceiling of its own) unless the box says otherwise. */
+      GUEST_MAIL_MAX_PER_DAY: guestMailMaxPerDay,
 
       /** See {@link sourceCodeUrl}. Absent means the tag of the running version upstream. */
       SOURCE_CODE_URL: sourceCodeUrl,
