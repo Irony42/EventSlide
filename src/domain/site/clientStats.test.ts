@@ -40,11 +40,31 @@ describe('rhythmWindow', () => {
   })
 
   it('cuts a long evening to the window centred on its busiest slot', () => {
-    const rhythm = rhythmWindow([slot(0, 1), slot(200, 9), slot(400, 2)])
+    const rhythm = rhythmWindow([
+      slot(0, 1),
+      slot(200 - RHYTHM_MAX_POINTS / 2, 1),
+      slot(200, 9),
+      slot(200 + RHYTHM_MAX_POINTS / 2 - 1, 1),
+      slot(400, 2),
+    ])
 
     expect(rhythm.counts).toHaveLength(RHYTHM_MAX_POINTS)
     expect(rhythm.counts).toContain(9)
     expect(rhythm.start).toEqual(new Date((200 - RHYTHM_MAX_POINTS / 2) * RHYTHM_SLOT_MS))
+  })
+
+  it('trims the window to its first and last busy slot when a stray one is far away', () => {
+    const rhythm = rhythmWindow([slot(100, 2), slot(103, 9), slot(104, 1), slot(900, 1)])
+
+    expect(rhythm.counts).toEqual([2, 0, 0, 9, 1])
+    expect(rhythm.start).toEqual(new Date(100 * RHYTHM_SLOT_MS))
+  })
+
+  it('trims the empty slots before the peak as well', () => {
+    const rhythm = rhythmWindow([slot(0, 1), slot(500, 9), slot(502, 4)])
+
+    expect(rhythm.counts).toEqual([9, 0, 4])
+    expect(rhythm.start).toEqual(new Date(500 * RHYTHM_SLOT_MS))
   })
 
   it('clamps the window to the start of the evening when the peak is early', () => {
@@ -55,7 +75,7 @@ describe('rhythmWindow', () => {
   })
 
   it('clamps the window to the end of the evening when the peak is late', () => {
-    const rhythm = rhythmWindow([slot(0, 1), slot(300, 9)])
+    const rhythm = rhythmWindow([slot(0, 1), slot(300 - RHYTHM_MAX_POINTS + 1, 1), slot(300, 9)])
 
     expect(rhythm.counts).toHaveLength(RHYTHM_MAX_POINTS)
     expect(rhythm.counts[RHYTHM_MAX_POINTS - 1]).toBe(9)

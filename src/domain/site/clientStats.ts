@@ -86,7 +86,8 @@ export interface Rhythm {
  * The sparse slots of an evening as a dense list of at most {@link RHYTHM_MAX_POINTS} counts, empty
  * slots as zeros so the line has the shape of the evening. A longer evening is cut to the window
  * of that many slots centred on its busiest one (the first, on a tie), clamped to the evening's
- * own ends: the operator reads the peak, and the peak is always in.
+ * own ends and then trimmed to its first and last busy slot: the operator reads the peak, and the
+ * peak is always in.
  */
 export const rhythmWindow = (
   quarters: readonly RhythmQuarter[],
@@ -120,8 +121,18 @@ export const rhythmWindow = (
     length = maxPoints
   }
 
-  const counts = Array.from({ length: length }, (_, index) => bySlot.get(from + index) ?? 0)
-  return { start: new Date(from * RHYTHM_SLOT_MS), counts }
+  // A window cut around the peak can still hold empty quarters at either end (a stray late photo
+  // far from the evening leaves them): the curve starts at the first busy quarter and ends at the last.
+  let head = from
+  let tail = from + length - 1
+  while (head < tail && (bySlot.get(head) ?? 0) === 0) head += 1
+  while (tail > head && (bySlot.get(tail) ?? 0) === 0) tail -= 1
+
+  const counts = Array.from(
+    { length: tail - head + 1 },
+    (_, index) => bySlot.get(head + index) ?? 0,
+  )
+  return { start: new Date(head * RHYTHM_SLOT_MS), counts }
 }
 
 /** The metric a guest's arrival is counted under, per language: `guestLocale:fr`. */
