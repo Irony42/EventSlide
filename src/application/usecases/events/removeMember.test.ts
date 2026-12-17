@@ -52,6 +52,21 @@ describe('removeMember', () => {
     )
   })
 
+  it('removes nothing when its audit line cannot be written', async () => {
+    const broken = makeRemoveMember({
+      events,
+      memberships,
+      pushSubscriptions,
+      audit,
+      clock: { now: () => new Date(Number.NaN) },
+    })
+
+    const result = await broken({ eventId: WEDDING, actorId: OWNER, userId: MODERATOR })
+
+    expect(result.ok).toBe(false)
+    expect(await memberships.roleFor(WEDDING, MODERATOR)).toBe('moderator')
+  })
+
   it('removes the membership for the host', async () => {
     const result = await removeMember({
       eventId: WEDDING,

@@ -120,6 +120,25 @@ describe('makeSweepPurgeNotices', () => {
     ])
   })
 
+  it('writes to a co-host too: the warning is about their album as much as the owner’s', async () => {
+    const world = build()
+    world.events.seed(closedGoingIn('evt-wedding', 3))
+    world.owns('evt-wedding', HOST)
+    world.memberships.seed({
+      eventId: WEDDING,
+      userId: CO_HOST,
+      role: 'cohost',
+      grantedAt: AT,
+    })
+
+    await world.sweep()
+
+    expect(world.mailer.sent.map((mail) => mail.to).sort()).toEqual([
+      'cohote@example.test',
+      'hote@example.test',
+    ])
+  })
+
   it('does not write again on the next tick for a threshold already sent', async () => {
     const world = build()
     world.events.seed(closedGoingIn('evt-wedding', 14))

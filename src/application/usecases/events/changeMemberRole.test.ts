@@ -93,6 +93,38 @@ describe('changeMemberRole', () => {
     expect(await memberships.roleFor(WEDDING, COHOST)).toBe('cohost')
   })
 
+  it('never makes anybody an owner, whatever the caller asks', async () => {
+    const result = await change({
+      eventId: WEDDING,
+      actorId: OWNER,
+      userId: MODERATOR,
+      role: 'owner' as never,
+    })
+
+    expect(!result.ok && result.error.code).toBe('membership.notChangeable')
+    expect(await memberships.roleFor(WEDDING, MODERATOR)).toBe('moderator')
+  })
+
+  it('writes nothing when its audit line cannot be written', async () => {
+    const broken = makeChangeMemberRole({
+      events,
+      memberships,
+      pushSubscriptions,
+      audit,
+      clock: { now: () => new Date(Number.NaN) },
+    })
+
+    const result = await broken({
+      eventId: WEDDING,
+      actorId: OWNER,
+      userId: MODERATOR,
+      role: 'cohost',
+    })
+
+    expect(result.ok).toBe(false)
+    expect(await memberships.roleFor(WEDDING, MODERATOR)).toBe('moderator')
+  })
+
   it('an owner is never re-roled', async () => {
     memberships.seed({
       eventId: WEDDING,

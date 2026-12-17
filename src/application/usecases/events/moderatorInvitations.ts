@@ -67,7 +67,7 @@ export const makeListModeratorInvitations =
         id: token.id,
         email: token.email.value,
         delivery: token.delivery,
-        role: token.eventRole ?? 'moderator',
+        role: token.eventRole === 'cohost' ? 'cohost' : 'moderator',
         createdAt: token.createdAt,
         expiresAt: token.expiresAt,
       })),

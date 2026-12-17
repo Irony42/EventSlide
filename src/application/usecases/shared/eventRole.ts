@@ -57,8 +57,7 @@ export const requireEventRole = async (
   if (role === null) return err(notFound())
 
   if (can(role, capability)) return ok(role)
-  // Moderating is the exception: a role that cannot moderate has nothing it may know about the queue.
-  return err(capability === 'moderate' ? notFound() : forbidden(capability))
+  return err(forbidden(capability))
 }
 
 /**

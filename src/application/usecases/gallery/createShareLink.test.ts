@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { anEvent, AT } from '../../testing/builders'
 import {
   buildGalleryWorld,
+  CO_OWNER,
   GALA,
   MODERATOR,
   OWNER,
@@ -124,6 +125,19 @@ describe('createShareLink', () => {
     })
 
     const result = await create({ eventId: asEventId('evt-archived') })
+
+    expect(result.ok).toBe(true)
+  })
+
+  it('lets a co-host publish the album, which is a host decision and not the owner’s alone', async () => {
+    await world.memberships.grant({
+      eventId: WEDDING,
+      userId: CO_OWNER,
+      role: 'cohost',
+      grantedAt: AT,
+    })
+
+    const result = await create({ actorId: CO_OWNER })
 
     expect(result.ok).toBe(true)
   })

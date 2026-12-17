@@ -71,10 +71,11 @@ export const rolesWith = (capability: EventCapability): readonly EventRole[] =>
  * enough (`details.required`). `manageEvent` says `cohost`; the owner-only ones say `owner`.
  */
 export const minimumRoleFor = (capability: EventCapability): EventRole => {
-  const holders = rolesWith(capability)
-  // Smaller capability set = lower privilege; the owner holds everything, so a holder exists.
-  const lowest = [...holders].sort((a, b) => CAPABILITIES[a].size - CAPABILITIES[b].size)[0]
-  return lowest ?? 'owner'
+  let lowest: EventRole = 'owner'
+  for (const role of rolesWith(capability)) {
+    if (CAPABILITIES[role].size < CAPABILITIES[lowest].size) lowest = role
+  }
+  return lowest
 }
 
 /** Approve, hide and reject photos. All three roles moderate. */
