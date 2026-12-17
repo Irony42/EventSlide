@@ -834,7 +834,7 @@ describe('the stack walk', () => {
     app.use('/api/site', site)
 
     expect(mountedRoutes(app)).toEqual([
-      { method: 'get', path: '/api/site/clients', mount: '/api/site' },
+      { method: 'get', path: '/api/site/clients', mount: '/api/site', capability: null },
     ])
   })
 
@@ -854,8 +854,13 @@ describe('the stack walk', () => {
     app.use('/api', api)
 
     expect(mountedRoutes(app)).toEqual([
-      { method: 'get', path: '/api/site/clients/invitations', mount: '/api/site' },
-      { method: 'get', path: '/api/events', mount: '/api' },
+      {
+        method: 'get',
+        path: '/api/site/clients/invitations',
+        mount: '/api/site',
+        capability: null,
+      },
+      { method: 'get', path: '/api/events', mount: '/api', capability: null },
     ])
   })
 
@@ -988,7 +993,7 @@ describe('the stack walk', () => {
     app.use('/api', api)
 
     expect(mountedRoutes(app)).toEqual([
-      { method: 'get', path: '/api/gallery/:token', mount: '/api' },
+      { method: 'get', path: '/api/gallery/:token', mount: '/api', capability: null },
     ])
   })
 
@@ -1002,7 +1007,7 @@ describe('the stack walk', () => {
     app.use('/api/site', site)
 
     expect(mountedRoutes(app)).toEqual([
-      { method: 'get', path: '/api/site/clients', mount: '/api/site' },
+      { method: 'get', path: '/api/site/clients', mount: '/api/site', capability: null },
     ])
   })
 
@@ -1017,7 +1022,7 @@ describe('the stack walk', () => {
     app.use('/api/site', site)
 
     expect(mountedRoutes(app)).toEqual([
-      { method: 'get', path: '/api/site/clients', mount: '/api/site' },
+      { method: 'get', path: '/api/site/clients', mount: '/api/site', capability: null },
     ])
   })
 
