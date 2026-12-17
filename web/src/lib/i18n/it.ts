@@ -3014,13 +3014,13 @@ export const it: UiText = {
         of: (limit: string) => `su ${limit}`,
         noLimit: 'senza tetto',
         detail: (heap: string) => `heap JS ${heap}`,
-        curveLabel: 'Memoria dell’app, ultime 24\u00a0ore',
+        curveLabel: 'Memoria dell’app, ultime 24 ore',
       },
       cpu: {
         title: 'Processore',
         unit: (cores: number) => `carico su ${cores}\u00a0core`,
         averages: (five: string, fifteen: string) => `5\u00a0min ${five} · 15\u00a0min ${fifteen}`,
-        curveLabel: 'Carico del processore, ultime 24\u00a0ore',
+        curveLabel: 'Carico del processore, ultime 24 ore',
       },
       machine: {
         title: 'Memoria della macchina',
@@ -3030,7 +3030,7 @@ export const it: UiText = {
       loop: {
         title: 'Reattività',
         hint: (max: string) => `ritardo del ciclo di Node (p99) · picco 24\u00a0h ${max}`,
-        curveLabel: 'Ritardo del ciclo di Node, ultime 24\u00a0ore',
+        curveLabel: 'Ritardo del ciclo di Node, ultime 24 ore',
       },
       database: {
         title: 'Database SQLite',
@@ -3046,7 +3046,7 @@ export const it: UiText = {
         title: 'Errori del server',
         hint: (last: string | null) =>
           last === null
-            ? 'risposte 5xx in 24\u00a0h · nessuna'
+            ? 'risposte 5xx in 24 h · nessuna'
             : `risposte 5xx in 24\u00a0h · ultima ${last}`,
       },
       response: {
@@ -3095,15 +3095,15 @@ export const it: UiText = {
         hint: 'non leggibili dall’app: se ne occupa l’allarme Telegram dell’host',
       },
       memoryChart: {
-        title: 'Memoria dell’app, 24\u00a0h',
+        title: 'Memoria dell’app, 24 h',
         hint: 'Una misura ogni quarto d’ora, il tetto del container in alto.',
       },
       loadChart: {
-        title: 'Carico del processore, 24\u00a0h',
-        hint: 'Carico su 1\u00a0minuto; 4 = quattro core pieni.',
+        title: 'Carico del processore, 24 h',
+        hint: 'Carico su 1 minuto; 4 = quattro core pieni.',
       },
       resetNote:
-        'Le curve tengono 24\u00a0h in memoria, una misura al minuto: ripartono da zero quando l’app si riavvia.',
+        'Le curve tengono 24 h in memoria, una misura al minuto: ripartono da zero quando l’app si riavvia.',
     },
   },
   site: {

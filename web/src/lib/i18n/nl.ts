@@ -2942,13 +2942,13 @@ export const nl: UiText = {
         of: (limit: string) => `van ${limit}`,
         noLimit: 'zonder plafond',
         detail: (heap: string) => `JS-heap ${heap}`,
-        curveLabel: 'Geheugen van de app, laatste 24\u00a0uur',
+        curveLabel: 'Geheugen van de app, laatste 24 uur',
       },
       cpu: {
         title: 'Processor',
         unit: (cores: number) => `belasting op ${cores}\u00a0kernen`,
         averages: (five: string, fifteen: string) => `5\u00a0min ${five} · 15\u00a0min ${fifteen}`,
-        curveLabel: 'Processorbelasting, laatste 24\u00a0uur',
+        curveLabel: 'Processorbelasting, laatste 24 uur',
       },
       machine: {
         title: 'Geheugen van de machine',
@@ -2958,7 +2958,7 @@ export const nl: UiText = {
       loop: {
         title: 'Reactiesnelheid',
         hint: (max: string) => `vertraging van de Node-lus (p99) · piek 24\u00a0u ${max}`,
-        curveLabel: 'Vertraging van de Node-lus, laatste 24\u00a0uur',
+        curveLabel: 'Vertraging van de Node-lus, laatste 24 uur',
       },
       database: {
         title: 'SQLite-database',
@@ -2974,7 +2974,7 @@ export const nl: UiText = {
         title: 'Serverfouten',
         hint: (last: string | null) =>
           last === null
-            ? '5xx-antwoorden in 24\u00a0u · geen'
+            ? '5xx-antwoorden in 24 u · geen'
             : `5xx-antwoorden in 24\u00a0u · laatste ${last}`,
       },
       response: {
@@ -3023,15 +3023,15 @@ export const nl: UiText = {
         hint: 'niet leesbaar vanuit de app: de Telegram-melding van de host regelt dat',
       },
       memoryChart: {
-        title: 'Geheugen van de app, 24\u00a0u',
+        title: 'Geheugen van de app, 24 u',
         hint: 'Eén meting per kwartier, het plafond van de container bovenaan.',
       },
       loadChart: {
-        title: 'Processorbelasting, 24\u00a0u',
-        hint: 'Belasting over 1\u00a0minuut; 4 = vier volle kernen.',
+        title: 'Processorbelasting, 24 u',
+        hint: 'Belasting over 1 minuut; 4 = vier volle kernen.',
       },
       resetNote:
-        'De curven houden 24\u00a0u in het geheugen, één meting per minuut: ze beginnen opnieuw bij nul als de app herstart.',
+        'De curven houden 24 u in het geheugen, één meting per minuut: ze beginnen opnieuw bij nul als de app herstart.',
     },
   },
   site: {

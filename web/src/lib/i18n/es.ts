@@ -3042,13 +3042,13 @@ export const es: UiText = {
         of: (limit: string) => `de ${limit}`,
         noLimit: 'sin tope',
         detail: (heap: string) => `heap JS ${heap}`,
-        curveLabel: 'Memoria de la app, últimas 24\u00a0horas',
+        curveLabel: 'Memoria de la app, últimas 24 horas',
       },
       cpu: {
         title: 'Procesador',
         unit: (cores: number) => `carga en ${cores}\u00a0núcleos`,
         averages: (five: string, fifteen: string) => `5\u00a0min ${five} · 15\u00a0min ${fifteen}`,
-        curveLabel: 'Carga del procesador, últimas 24\u00a0horas',
+        curveLabel: 'Carga del procesador, últimas 24 horas',
       },
       machine: {
         title: 'Memoria de la máquina',
@@ -3058,7 +3058,7 @@ export const es: UiText = {
       loop: {
         title: 'Reactividad',
         hint: (max: string) => `retraso del bucle de Node (p99) · pico 24\u00a0h ${max}`,
-        curveLabel: 'Retraso del bucle de Node, últimas 24\u00a0horas',
+        curveLabel: 'Retraso del bucle de Node, últimas 24 horas',
       },
       database: {
         title: 'Base SQLite',
@@ -3074,7 +3074,7 @@ export const es: UiText = {
         title: 'Errores del servidor',
         hint: (last: string | null) =>
           last === null
-            ? 'respuestas 5xx en 24\u00a0h · ninguna'
+            ? 'respuestas 5xx en 24 h · ninguna'
             : `respuestas 5xx en 24\u00a0h · última ${last}`,
       },
       response: {
@@ -3123,15 +3123,15 @@ export const es: UiText = {
         hint: 'no se leen desde la app: la alerta de Telegram del anfitrión se ocupa de ellas',
       },
       memoryChart: {
-        title: 'Memoria de la app, 24\u00a0h',
+        title: 'Memoria de la app, 24 h',
         hint: 'Una lectura cada cuarto de hora, el tope del contenedor arriba.',
       },
       loadChart: {
-        title: 'Carga del procesador, 24\u00a0h',
-        hint: 'Carga en 1\u00a0minuto; 4 = cuatro núcleos llenos.',
+        title: 'Carga del procesador, 24 h',
+        hint: 'Carga en 1 minuto; 4 = cuatro núcleos llenos.',
       },
       resetNote:
-        'Las curvas guardan 24\u00a0h en memoria, una lectura por minuto: vuelven a cero cuando la app se reinicia.',
+        'Las curvas guardan 24 h en memoria, una lectura por minuto: vuelven a cero cuando la app se reinicia.',
     },
   },
   site: {
