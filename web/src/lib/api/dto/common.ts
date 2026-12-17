@@ -44,7 +44,7 @@ export type WallLayout =
  * dropped a table. `parseLocale` is the join, and the only place either knows the other.
  */
 export type EventLanguage = 'fr' | 'de' | 'en' | 'es' | 'it' | 'nl' | 'pt'
-export type EventRole = 'owner' | 'moderator'
+export type EventRole = 'owner' | 'cohost' | 'moderator'
 /**
  * What a row on the wall actually is.
  *

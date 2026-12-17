@@ -695,6 +695,7 @@ export const it: UiText = {
     'event.notModeratable': 'Questo evento è archiviato: le decisioni non si applicano più.',
     'membership.lastOwner': 'Un evento deve mantenere almeno un proprietario.',
     'membership.notFound': 'Questa persona non modera questo evento.',
+    'membership.notChangeable': 'Il ruolo di questa persona non può essere modificato qui.',
     'guest.notFound': 'Questo invitato non è più nell’elenco. Aggiorni la pagina.',
 
     'event.scheduleOutOfOrder': 'La fine deve venire dopo l’apertura.',
@@ -2049,6 +2050,24 @@ export const it: UiText = {
     invitationCancelled: 'L’invito è stato annullato.',
     roleOwner: 'Organizzatore',
     roleModerator: 'Moderatore',
+    roleCohost: 'Co-organizzatore',
+    moderatorsPanelTitle: 'Organizzatori e moderatori',
+    inviteRole: 'Ruolo della persona invitata',
+    inviteRoleModerator: 'Moderatore',
+    inviteRoleCohost: 'Co-organizzatore',
+    inviteRoleModeratorHint: 'Moderatore: approva le foto e gestisce lo schermo durante la serata.',
+    inviteRoleCohostHint:
+      'Co-organizzatore: gestisce l’evento con lei (impostazioni, inviti, risposte, album). Non può eliminarlo, cambiare la durata di conservazione né invitare altri co-organizzatori.',
+    makeCohost: 'Rendi co-organizzatore',
+    makeModerator: 'Rendi moderatore',
+    makeCohostTitle: (name: string) => `Rendere ${name} co-organizzatore?`,
+    makeCohostHint:
+      'Potrà modificare le impostazioni, gli inviti e le risposte, e invitare dei moderatori. Non potrà eliminare l’evento.',
+    makeModeratorTitle: (name: string) => `Rendere ${name} moderatore?`,
+    makeModeratorHint:
+      'Non potrà più modificare le impostazioni né gli inviti. I link all’album che ha creato smetteranno di funzionare.',
+    memberRoleChanged: 'Il ruolo è stato modificato.',
+    retentionOwnerOnly: 'La durata di conservazione è decisa dall’organizzatore.',
     lastOwnerHint: 'L’ultimo organizzatore non può essere rimosso.',
     purge: 'Elimina l’evento',
     purgeTitle: 'Eliminare definitivamente questo evento?',
@@ -2659,6 +2678,8 @@ export const it: UiText = {
 
     /* ---- Added by G2-10: the invitation page, the reset by e-mail and the account menu. ---- */
     invitationTitle: 'Invito',
+    invitationToCohost: (name: string) =>
+      `È stato invitato(a) come co-organizzatore dell’evento «${name}».`,
     invitationToModerate: (name: string) => `Ha ricevuto un invito a moderare l’evento «${name}».`,
     invitationToOwn: (name: string) =>
       `Ha ricevuto un invito a creare e gestire gli eventi di «${name}».`,

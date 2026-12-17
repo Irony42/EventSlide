@@ -29,7 +29,7 @@ const A_MODERATOR = aModerator({
 })
 
 const renderPanel = (api: Api) =>
-  renderWithProviders(<ModeratorsPanel slug="camille-et-sacha" />, {
+  renderWithProviders(<ModeratorsPanel slug="camille-et-sacha" role="owner" />, {
     api,
     route: '/admin/events/camille-et-sacha',
   })
@@ -95,7 +95,9 @@ describe('ModeratorsPanel', () => {
     expect(await screen.findByText('camille@example.com')).toBeVisible()
     expect(screen.getByText('moderateur@example.com')).toBeVisible()
     expect(screen.getByText(fr.admin.roleOwner)).toBeVisible()
-    expect(screen.getByText(fr.admin.roleModerator)).toBeVisible()
+    // The role choice of the invitation form carries the same word, so the badge is read in its row.
+    const row = screen.getByText('moderateur@example.com').closest('li')
+    expect(row).toHaveTextContent(fr.admin.roleModerator)
   })
 
   it('never offers to revoke the last owner', async () => {
@@ -132,6 +134,7 @@ describe('ModeratorsPanel', () => {
     expect(api.inviteModerator).toHaveBeenCalledWith('camille-et-sacha', {
       email: 'sacha@example.com',
       locale: 'fr',
+      role: 'moderator',
     })
     expect(await screen.findByText(fr.admin.moderatorInviteSent('sacha@example.com'))).toBeVisible()
     expect(screen.getByLabelText(fr.admin.moderatorEmail)).toHaveValue('')
@@ -139,7 +142,7 @@ describe('ModeratorsPanel', () => {
 
   it('writes to the invitee in the language of the page it was sent from', async () => {
     const api = fakeApi({ listModerators: listOf(aModerator()) })
-    renderWithProviders(<ModeratorsPanel slug="camille-et-sacha" />, {
+    renderWithProviders(<ModeratorsPanel slug="camille-et-sacha" role="owner" />, {
       api,
       route: '/admin/events/camille-et-sacha',
       locale: 'de',
@@ -151,6 +154,7 @@ describe('ModeratorsPanel', () => {
     expect(api.inviteModerator).toHaveBeenCalledWith('camille-et-sacha', {
       email: 'sacha@example.com',
       locale: 'de',
+      role: 'moderator',
     })
   })
 
@@ -267,7 +271,7 @@ describe('ModeratorsPanel', () => {
         const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
         renderWithProviders(
           <>
-            <ModeratorsPanel slug="camille-et-sacha" />
+            <ModeratorsPanel slug="camille-et-sacha" role="owner" />
             <Link to="/admin">Vos évènements</Link>
           </>,
           { api: noMail(), route: '/', path: '/' },
@@ -404,6 +408,7 @@ describe('ModeratorsPanel, pending invitations', () => {
     id: 'inv-1',
     email: 'lea@example.com',
     delivery: 'link',
+    role: 'moderator',
     createdAt: '2026-06-20T10:00:00.000Z',
     expiresAt: '2026-06-27T10:00:00.000Z',
     ...overrides,
@@ -476,7 +481,126 @@ describe('ModeratorsPanel, pending invitations', () => {
     expect(api.inviteModerator).toHaveBeenCalledWith('camille-et-sacha', {
       email: 'lea@example.com',
       locale: 'fr',
+      role: 'moderator',
     })
     expect(await screen.findByDisplayValue('https://photos.example.test/invite/new')).toBeVisible()
+  })
+})
+
+const A_COHOST = aModerator({
+  userId: 'user-4',
+  email: 'coorga@example.com',
+  displayName: 'Noa',
+  role: 'cohost',
+})
+
+describe('ModeratorsPanel, the co-organiser role', () => {
+  const renderAs = (role: 'owner' | 'cohost', api: Api) =>
+    renderWithProviders(<ModeratorsPanel slug="camille-et-sacha" role={role} />, {
+      api,
+      route: '/admin/events/camille-et-sacha',
+    })
+
+  it('labels a co-host with its own word', async () => {
+    renderAs('owner', fakeApi({ listModerators: listOf(aModerator(), A_COHOST) }))
+
+    expect(await screen.findByText(fr.admin.roleCohost)).toBeVisible()
+  })
+
+  it('lets the owner choose the role of an invitation, and sends it', async () => {
+    const api = fakeApi({ listModerators: listOf(aModerator()) })
+
+    renderAs('owner', api)
+    await fillInvitation('max@example.com')
+    await userEvent.selectOptions(screen.getByLabelText(fr.admin.inviteRole), 'cohost')
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.inviteSubmit }))
+
+    expect(api.inviteModerator).toHaveBeenCalledWith('camille-et-sacha', {
+      email: 'max@example.com',
+      locale: 'fr',
+      role: 'cohost',
+    })
+  })
+
+  it('offers a co-host no role choice and invites a moderator', async () => {
+    const api = fakeApi({ listModerators: listOf(aModerator(), A_COHOST) })
+
+    renderAs('cohost', api)
+    await fillInvitation('max@example.com')
+
+    expect(screen.queryByLabelText(fr.admin.inviteRole)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: fr.admin.inviteSubmit }))
+    expect(api.inviteModerator).toHaveBeenCalledWith('camille-et-sacha', {
+      email: 'max@example.com',
+      locale: 'fr',
+      role: 'moderator',
+    })
+  })
+
+  it('asks before making a moderator a co-host, then sends the new role', async () => {
+    const api = fakeApi({ listModerators: listOf(aModerator(), A_MODERATOR) })
+
+    renderAs('owner', api)
+    await userEvent.click(await screen.findByRole('button', { name: fr.admin.makeCohost }))
+
+    expect(screen.getByText(fr.admin.makeCohostTitle('moderateur@example.com'))).toBeVisible()
+    expect(api.changeMemberRole).not.toHaveBeenCalled()
+    const confirm = screen.getAllByRole('button', { name: fr.admin.makeCohost }).at(-1)
+    await userEvent.click(confirm as HTMLElement)
+
+    expect(api.changeMemberRole).toHaveBeenCalledWith('camille-et-sacha', 'user-2', 'cohost')
+    expect(await screen.findByText(fr.admin.memberRoleChanged)).toBeVisible()
+  })
+
+  it('offers the way back from co-host to moderator', async () => {
+    const api = fakeApi({ listModerators: listOf(aModerator(), A_COHOST) })
+
+    renderAs('owner', api)
+    await userEvent.click(await screen.findByRole('button', { name: fr.admin.makeModerator }))
+    const confirm = screen.getAllByRole('button', { name: fr.admin.makeModerator }).at(-1)
+    await userEvent.click(confirm as HTMLElement)
+
+    expect(api.changeMemberRole).toHaveBeenCalledWith('camille-et-sacha', 'user-4', 'moderator')
+  })
+
+  it('shows a co-host no role move, and a remove button for moderators only', async () => {
+    renderAs('cohost', fakeApi({ listModerators: listOf(aModerator(), A_COHOST, A_MODERATOR) }))
+
+    await screen.findByText('moderateur@example.com')
+
+    expect(screen.queryByRole('button', { name: fr.admin.makeCohost })).toBeNull()
+    expect(screen.queryByRole('button', { name: fr.admin.makeModerator })).toBeNull()
+    expect(screen.getAllByRole('button', { name: fr.admin.revokeModerator })).toHaveLength(1)
+  })
+
+  it('leaves a co-host the invitations of moderators and not those of co-hosts', async () => {
+    const api = fakeApi({
+      listModerators: listOf(aModerator()),
+      listModeratorInvitations: vi.fn(async () => ({
+        items: [
+          {
+            id: 'inv-1',
+            email: 'lea@example.com',
+            delivery: 'link' as const,
+            role: 'moderator' as const,
+            createdAt: '2026-06-20T10:00:00.000Z',
+            expiresAt: '2026-06-27T10:00:00.000Z',
+          },
+          {
+            id: 'inv-2',
+            email: 'max@example.com',
+            delivery: 'link' as const,
+            role: 'cohost' as const,
+            createdAt: '2026-06-20T10:00:00.000Z',
+            expiresAt: '2026-06-27T10:00:00.000Z',
+          },
+        ],
+      })),
+    })
+
+    renderAs('cohost', api)
+    await screen.findByText('max@example.com')
+
+    expect(screen.getAllByRole('button', { name: fr.admin.invitationCancel })).toHaveLength(1)
   })
 })

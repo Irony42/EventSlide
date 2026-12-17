@@ -78,8 +78,14 @@ const TRANSITIONS: Readonly<Record<EventStatus, (text: UiText) => readonly Lifec
   archived: () => [],
 }
 
-export const lifecycleActions = (from: EventStatus, text: UiText): readonly LifecycleAction[] =>
-  TRANSITIONS[from](text)
+export const lifecycleActions = (
+  from: EventStatus,
+  text: UiText,
+  role: EventRole = 'owner',
+): readonly LifecycleAction[] =>
+  // Archiving is the owner's alone (ADR 0028): a co-host is offered the other moves, never a button
+  // whose every press is refused.
+  TRANSITIONS[from](text).filter((action) => action.to !== 'archived' || canArchiveEvent(role))
 
 /**
  * Which transitions ask first, and how heavily.
@@ -164,14 +170,21 @@ export const isAfterEvening = (status: EventStatus): boolean =>
 export const isMutable = (status: EventStatus): boolean => status !== 'archived'
 
 /**
- * Mirrors `canManageEvent` (`src/domain/events/eventRole.ts`): the host's own decisions, the
- * lifecycle among them, are the owner's. A moderator is handed a laptop to approve photographs,
- * and every lifecycle request they sent would be answered `403 auth.forbidden`, so the console
- * leaves those buttons out rather than offer a control whose every press is refused.
+ * Mirrors `can(role, 'manageEvent')` (`src/domain/events/eventRole.ts`): the host's own decisions, the
+ * lifecycle among them, belong to the owner **and the co-host**. A moderator is handed a laptop to
+ * approve photographs, and every lifecycle request they sent would be answered `403 auth.forbidden`,
+ * so the console leaves those buttons out rather than offer a control whose every press is refused.
  *
  * **A presentation of the rule, not the rule.** The server still refuses the request
- * (`changeEventStatus` asks `requireEventRole(…, 'manage')`); this only keeps the console from
- * offering what it knows will be refused. `eventLifecycle.test.ts` states the same facts as the
- * domain's own test (`eventRole.test.ts`); the two are kept alike by hand, as for the transitions.
+ * (`changeEventStatus` asks `requireEventRole(…, 'manageEvent')`); this only keeps the console from
+ * offering what it knows will be refused. `hostConsoleContract.test.ts` runs this module against the
+ * domain's capability table for every role, so the two cannot drift.
  */
-export const canManageEvent = (role: EventRole): boolean => role === 'owner'
+export const canManageEvent = (role: EventRole): boolean => role !== 'moderator'
+
+/** The five doors the co-host does not get (ADR 0028): each mirrors one cell of the domain table. */
+export const canSetRetention = (role: EventRole): boolean => role === 'owner'
+export const canArchiveEvent = (role: EventRole): boolean => role === 'owner'
+export const canManageCohosts = (role: EventRole): boolean => role === 'owner'
+export const canRotateJoinCode = (role: EventRole): boolean => role === 'owner'
+export const canDeleteEvent = (role: EventRole): boolean => role === 'owner'

@@ -82,7 +82,7 @@ export interface LandingFacts {
    * The account's role in the event, **read only when there is exactly one** (`GET
    * /api/events/:slug`): with none or several the rules below never ask it.
    */
-  readonly soleEventRole: 'owner' | 'moderator' | null
+  readonly soleEventRole: 'owner' | 'cohost' | 'moderator' | null
   /** How many clients the account belongs to (`GET /api/me/limits`), read only when it has no event. */
   readonly clientCount: number
   /** The account operates the box **and** the box has a console to open. */
@@ -111,7 +111,7 @@ export const landingPath = (facts: LandingFacts): string => {
 /** The slice of `InvitationAcceptedDto` the rule reads. */
 export interface AcceptedInvitation {
   readonly kind: 'event' | 'client'
-  readonly role: 'moderator' | 'owner' | 'member'
+  readonly role: 'moderator' | 'cohost' | 'owner' | 'member'
   readonly eventSlug: string | null
 }
 

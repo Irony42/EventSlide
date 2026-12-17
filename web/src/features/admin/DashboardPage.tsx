@@ -160,28 +160,29 @@ export function DashboardPage() {
                           a button that closes the evening (revue UX 30/10, NAV-1). The owner's: a
                           moderator's request to change the lifecycle is answered 403, so the buttons
                           are not offered to them. The server still decides. */}
-                        {(canManageEvent(event.role) ? lifecycleActions(event.status, t) : []).map(
-                          (action) => (
-                            <Button
-                              key={action.to}
-                              variant={action.primary ? 'primary' : 'secondary'}
-                              size="sm"
-                              loading={transition.isPending(`${event.slug}:${action.to}`)}
-                              disabled={transition.busy}
-                              onClick={() =>
-                                transition.request({
-                                  slug: event.slug,
-                                  eventName: event.name,
-                                  from: event.status,
-                                  to: action.to,
-                                  pendingCount: event.pendingCount,
-                                })
-                              }
-                            >
-                              {action.label}
-                            </Button>
-                          ),
-                        )}
+                        {(canManageEvent(event.role)
+                          ? lifecycleActions(event.status, t, event.role)
+                          : []
+                        ).map((action) => (
+                          <Button
+                            key={action.to}
+                            variant={action.primary ? 'primary' : 'secondary'}
+                            size="sm"
+                            loading={transition.isPending(`${event.slug}:${action.to}`)}
+                            disabled={transition.busy}
+                            onClick={() =>
+                              transition.request({
+                                slug: event.slug,
+                                eventName: event.name,
+                                from: event.status,
+                                to: action.to,
+                                pendingCount: event.pendingCount,
+                              })
+                            }
+                          >
+                            {action.label}
+                          </Button>
+                        ))}
                       </>
                     }
                   >

@@ -683,6 +683,7 @@ export const es: UiText = {
     'event.notModeratable': 'Este evento está archivado: las decisiones ya no se aplican.',
     'membership.lastOwner': 'Un evento debe conservar al menos un propietario.',
     'membership.notFound': 'Esta persona no modera este evento.',
+    'membership.notChangeable': 'La función de esta persona no se puede cambiar aquí.',
     'guest.notFound': 'Este invitado ya no aparece en la lista. Actualice la página.',
 
     'event.scheduleOutOfOrder': 'El final debe ser posterior a la apertura.',
@@ -2071,6 +2072,24 @@ export const es: UiText = {
     invitationCancelled: 'La invitación se ha cancelado.',
     roleOwner: 'Organizador',
     roleModerator: 'Moderador',
+    roleCohost: 'Coorganizador',
+    moderatorsPanelTitle: 'Organizadores y moderadores',
+    inviteRole: 'Función de la persona invitada',
+    inviteRoleModerator: 'Moderador',
+    inviteRoleCohost: 'Coorganizador',
+    inviteRoleModeratorHint: 'Moderador: aprueba las fotos y maneja la pantalla durante la velada.',
+    inviteRoleCohostHint:
+      'Coorganizador: gestiona el evento con usted (ajustes, invitaciones, respuestas, álbum). No puede eliminarlo, cambiar el plazo de conservación ni invitar a otros coorganizadores.',
+    makeCohost: 'Hacer coorganizador',
+    makeModerator: 'Hacer moderador',
+    makeCohostTitle: (name: string) => `¿Hacer a ${name} coorganizador?`,
+    makeCohostHint:
+      'Podrá modificar los ajustes, las invitaciones y las respuestas, e invitar a moderadores. No podrá eliminar el evento.',
+    makeModeratorTitle: (name: string) => `¿Hacer a ${name} moderador?`,
+    makeModeratorHint:
+      'Ya no podrá modificar los ajustes ni las invitaciones. Los enlaces de álbum que creó dejarán de funcionar.',
+    memberRoleChanged: 'Se ha cambiado la función.',
+    retentionOwnerOnly: 'El plazo de conservación lo decide el organizador.',
     lastOwnerHint: 'No se puede retirar al último organizador.',
     purge: 'Eliminar el evento',
     purgeTitle: '¿Eliminar definitivamente este evento?',
@@ -2681,6 +2700,8 @@ export const es: UiText = {
 
     /* ---- Added by G2-10: the invitation page, the reset by e-mail and the account menu. ---- */
     invitationTitle: 'Invitación',
+    invitationToCohost: (name: string) =>
+      `Ha sido invitado(a) como coorganizador del evento «${name}».`,
     invitationToModerate: (name: string) =>
       `Ha recibido una invitación para moderar el evento «${name}».`,
     invitationToOwn: (name: string) =>

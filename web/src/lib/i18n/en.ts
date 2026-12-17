@@ -657,6 +657,7 @@ export const en: UiText = {
     'event.notModeratable': 'This event is archived: decisions no longer apply.',
     'membership.lastOwner': 'An event must keep at least one owner.',
     'membership.notFound': 'This person does not moderate this event.',
+    'membership.notChangeable': 'This person’s role cannot be changed here.',
     'guest.notFound': 'This guest is no longer in the list. Refresh the page.',
 
     'event.scheduleOutOfOrder': 'The end must come after the opening.',
@@ -2002,6 +2003,24 @@ export const en: UiText = {
     invitationCancelled: 'The invitation has been cancelled.',
     roleOwner: 'Organiser',
     roleModerator: 'Moderator',
+    roleCohost: 'Co-organiser',
+    moderatorsPanelTitle: 'Organisers and moderators',
+    inviteRole: 'Role of the person invited',
+    inviteRoleModerator: 'Moderator',
+    inviteRoleCohost: 'Co-organiser',
+    inviteRoleModeratorHint: 'Moderator: approves photos and runs the screen during the evening.',
+    inviteRoleCohostHint:
+      'Co-organiser: runs the event with you (settings, invitations, replies, album). They cannot delete it, change how long photos are kept, or invite other co-organisers.',
+    makeCohost: 'Make co-organiser',
+    makeModerator: 'Make moderator',
+    makeCohostTitle: (name: string) => `Make ${name} a co-organiser?`,
+    makeCohostHint:
+      'They will be able to change the settings, the invitations and the replies, and to invite moderators. They will not be able to delete the event.',
+    makeModeratorTitle: (name: string) => `Make ${name} a moderator?`,
+    makeModeratorHint:
+      'They will no longer be able to change the settings or the invitations. The album links they created will stop working.',
+    memberRoleChanged: 'The role has been changed.',
+    retentionOwnerOnly: 'How long photos are kept is for the organiser to decide.',
     lastOwnerHint: 'The last organiser cannot be removed.',
     purge: 'Delete the event',
     purgeTitle: 'Permanently delete this event?',
@@ -2606,6 +2625,7 @@ export const en: UiText = {
 
     /* ---- Added by G2-10: the invitation page, the reset by e-mail and the account menu. ---- */
     invitationTitle: 'Invitation',
+    invitationToCohost: (name: string) => `You have been invited as a co-organiser of “${name}”.`,
     invitationToModerate: (name: string) =>
       `You have been invited to moderate the event “${name}”.`,
     invitationToOwn: (name: string) =>

@@ -59,6 +59,7 @@ import type {
   GuestMissionDto,
   JoinResponse,
   MissionDto,
+  ModeratorDto,
   ModerationDecision,
   ModerationPhotoDto,
   PhotoStatus,
@@ -1250,6 +1251,15 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
     expiresAt: '2026-06-27T21:00:00.000Z',
   })),
   revokeModerator: vi.fn(async () => undefined),
+  changeMemberRole: vi.fn(
+    async (_slug: string, userId: string, role: 'moderator' | 'cohost'): Promise<ModeratorDto> => ({
+      userId,
+      email: 'membre@example.com',
+      displayName: null,
+      role,
+      grantedAt: '2026-06-20T10:00:00.000Z',
+    }),
+  ),
   listModeratorInvitations: vi.fn(async () => ({ items: [] })),
   revokeModeratorInvitation: vi.fn(async () => undefined),
 

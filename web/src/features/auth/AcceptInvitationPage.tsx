@@ -24,7 +24,11 @@ import type { UiText } from '../../lib/i18n/translations'
 
 /** What the link is for, in a sentence. The name is content: printed as written. */
 const describe = (preview: InvitationPreviewDto, text: UiText): string => {
-  if (preview.kind === 'event') return text.auth.invitationToModerate(preview.targetName)
+  if (preview.kind === 'event') {
+    return preview.role === 'cohost'
+      ? text.auth.invitationToCohost(preview.targetName)
+      : text.auth.invitationToModerate(preview.targetName)
+  }
   return preview.role === 'owner'
     ? text.auth.invitationToOwn(preview.targetName)
     : text.auth.invitationToJoin(preview.targetName)

@@ -5,7 +5,12 @@ import { Card } from '../../../design-system/components/Card'
 import { ConfirmDialog } from '../../../design-system/components/ConfirmDialog'
 import { useToast } from '../../../design-system/components/useToast'
 import type { EventDto } from '../../../lib/api/dto'
-import { canManageEvent, isAfterEvening, isMutable } from '../../../lib/eventLifecycle'
+import {
+  canManageEvent,
+  canRotateJoinCode,
+  isAfterEvening,
+  isMutable,
+} from '../../../lib/eventLifecycle'
 import { formatDateTime } from '../../../lib/format'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { EventQrCard } from '../components/EventQrCard'
@@ -98,7 +103,7 @@ export function EventAccessCard({
                 <Link to={`${eventBase(event.slug)}/test`}>{t.preparation.testLink}</Link>
               ) : null}
               <Link to={sectionHref(event.slug, 'invitations')}>{t.guestInvite.host.title}</Link>
-              {isMutable(event.status) ? (
+              {isMutable(event.status) && canRotateJoinCode(event.role) ? (
                 <Button
                   size="sm"
                   variant="ghost"

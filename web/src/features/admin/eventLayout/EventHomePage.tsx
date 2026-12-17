@@ -102,7 +102,7 @@ export function EventHomePage() {
     event.scheduleDiscardedAt === null
       ? null
       : (formatDateTime(event.scheduleDiscardedAt, locale) ?? event.scheduleDiscardedAt)
-  const actions = lifecycleActions(event.status, t)
+  const actions = lifecycleActions(event.status, t, event.role)
   // The printed start, when the host gave one (spec 42): the carton says the day, never the place.
   const startDay = event.startsAt === null ? null : (formatDay(event.startsAt, locale) ?? null)
 

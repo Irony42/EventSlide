@@ -712,6 +712,7 @@ export const de: UiText = {
     'event.notModeratable': 'Diese Veranstaltung ist archiviert: Entscheidungen gelten nicht mehr.',
     'membership.lastOwner': 'Eine Veranstaltung muss mindestens einen Eigentümer behalten.',
     'membership.notFound': 'Diese Person moderiert diese Veranstaltung nicht.',
+    'membership.notChangeable': 'Die Rolle dieser Person lässt sich hier nicht ändern.',
     'guest.notFound': 'Dieser Gast steht nicht mehr in der Liste. Aktualisieren Sie die Seite.',
 
     'event.scheduleOutOfOrder': 'Das Ende muss nach der Öffnung liegen.',
@@ -2098,6 +2099,25 @@ export const de: UiText = {
     invitationCancelled: 'Die Einladung wurde zurückgezogen.',
     roleOwner: 'Veranstalter',
     roleModerator: 'Moderator',
+    roleCohost: 'Mitveranstalter',
+    moderatorsPanelTitle: 'Veranstalter und Moderatoren',
+    inviteRole: 'Rolle der eingeladenen Person',
+    inviteRoleModerator: 'Moderator',
+    inviteRoleCohost: 'Mitveranstalter',
+    inviteRoleModeratorHint:
+      'Moderator: gibt Fotos frei und steuert die Leinwand während des Abends.',
+    inviteRoleCohostHint:
+      'Mitveranstalter: führt die Veranstaltung gemeinsam mit Ihnen (Einstellungen, Einladungen, Antworten, Album). Er kann sie weder löschen noch die Aufbewahrungsdauer ändern noch weitere Mitveranstalter einladen.',
+    makeCohost: 'Zum Mitveranstalter machen',
+    makeModerator: 'Zum Moderator machen',
+    makeCohostTitle: (name: string) => `${name} zum Mitveranstalter machen?`,
+    makeCohostHint:
+      'Die Person kann Einstellungen, Einladungen und Antworten ändern und Moderatoren einladen. Die Veranstaltung löschen kann sie nicht.',
+    makeModeratorTitle: (name: string) => `${name} zum Moderator machen?`,
+    makeModeratorHint:
+      'Die Person kann Einstellungen und Einladungen nicht mehr ändern. Von ihr erstellte Albumlinks funktionieren nicht mehr.',
+    memberRoleChanged: 'Die Rolle wurde geändert.',
+    retentionOwnerOnly: 'Die Aufbewahrungsdauer legt der Veranstalter fest.',
     lastOwnerHint: 'Der letzte Veranstalter kann nicht entfernt werden.',
     purge: 'Veranstaltung löschen',
     purgeTitle: 'Diese Veranstaltung endgültig löschen?',
@@ -2716,6 +2736,8 @@ export const de: UiText = {
 
     /* ---- Added by G2-10: the invitation page, the reset by e-mail and the account menu. ---- */
     invitationTitle: 'Einladung',
+    invitationToCohost: (name: string) =>
+      `Sie wurden als Mitveranstalter der Veranstaltung „${name}“ eingeladen.`,
     invitationToModerate: (name: string) =>
       `Sie wurden eingeladen, die Veranstaltung „${name}“ zu moderieren.`,
     invitationToOwn: (name: string) =>

@@ -17,7 +17,7 @@ import { useTranslations } from '../../lib/i18n/useTranslations'
 import { AmbiancePreview } from '../../app/AmbiancePreview'
 import { VenuePhotoField } from './components/VenuePhotoField'
 import { draftIdentity, draftTheme, HUE_MAX, HUE_MIN, initialCustom } from './customAmbianceDraft'
-import { isMutable } from '../../lib/eventLifecycle'
+import { canManageEvent, isMutable } from '../../lib/eventLifecycle'
 import { useSaveSettings } from './hooks/useEventActions'
 import { useEvent } from './hooks/useEventData'
 import { toSettingsPatch } from './settingsPayload'
@@ -82,7 +82,7 @@ export function CustomAmbiancePage() {
   }
 
   const archived = !isMutable(event.status)
-  const ownerOnly = event.role !== 'owner'
+  const ownerOnly = !canManageEvent(event.role)
   const readOnly = archived || ownerOnly
   // Back to the page that offers it: the appearance page, where « Sur mesure » is a card.
   const appearancePath = `/admin/events/${encodeURIComponent(slug)}/appearance`

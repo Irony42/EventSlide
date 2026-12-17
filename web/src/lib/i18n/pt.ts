@@ -1510,6 +1510,24 @@ export const pt: UiText = {
     invitationCancelled: 'O convite foi cancelado.',
     roleOwner: 'Anfitrião',
     roleModerator: 'Moderador',
+    roleCohost: 'Coanfitrião',
+    moderatorsPanelTitle: 'Anfitriões e moderadores',
+    inviteRole: 'Função da pessoa convidada',
+    inviteRoleModerator: 'Moderador',
+    inviteRoleCohost: 'Coanfitrião',
+    inviteRoleModeratorHint: 'Moderador: aprova as fotos e controla a tela durante a festa.',
+    inviteRoleCohostHint:
+      'Coanfitrião: cuida do evento com você (configurações, convites, respostas, álbum). Não pode excluí-lo, mudar o prazo de conservação nem convidar outros coanfitriões.',
+    makeCohost: 'Tornar coanfitrião',
+    makeModerator: 'Tornar moderador',
+    makeCohostTitle: (name: string) => `Tornar ${name} coanfitrião?`,
+    makeCohostHint:
+      'A pessoa poderá alterar as configurações, os convites e as respostas, e convidar moderadores. Não poderá excluir o evento.',
+    makeModeratorTitle: (name: string) => `Tornar ${name} moderador?`,
+    makeModeratorHint:
+      'A pessoa não poderá mais alterar as configurações nem os convites. Os links de álbum que ela criou deixarão de funcionar.',
+    memberRoleChanged: 'A função foi alterada.',
+    retentionOwnerOnly: 'O prazo de conservação é definido pelo anfitrião.',
     lastOwnerHint: 'O último anfitrião não pode ser removido.',
     purge: 'Excluir o evento',
     purgeTitle: 'Excluir este evento definitivamente?',
@@ -2099,6 +2117,8 @@ export const pt: UiText = {
     secondFactorDisabled: 'Verificação em duas etapas desativada.',
 
     invitationTitle: 'Convite',
+    invitationToCohost: (name: string) =>
+      `Você foi convidado(a) como coanfitrião do evento “${name}”.`,
     invitationToModerate: (name: string) =>
       `Você recebeu um convite para moderar o evento “${name}”.`,
     invitationToOwn: (name: string) =>
@@ -2415,6 +2435,7 @@ export const pt: UiText = {
     'event.notModeratable': 'Este evento está arquivado: as decisões não se aplicam mais.',
     'membership.lastOwner': 'Um evento deve manter pelo menos um anfitrião.',
     'membership.notFound': 'Esta pessoa não modera este evento.',
+    'membership.notChangeable': 'A função desta pessoa não pode ser alterada aqui.',
     'guest.notFound': 'Este convidado não aparece mais na lista. Atualize a página.',
     'event.scheduleOutOfOrder': 'O fim deve vir depois da abertura.',
     'event.scheduleInPast':

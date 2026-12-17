@@ -8,7 +8,7 @@
  */
 export interface InvitationPreviewDto {
   readonly kind: 'event' | 'client'
-  readonly role: 'moderator' | 'owner' | 'member'
+  readonly role: 'moderator' | 'cohost' | 'owner' | 'member'
   readonly targetName: string
   readonly expiresAt: string
   /**
@@ -25,7 +25,7 @@ export interface InvitationPreviewDto {
 export interface InvitationAcceptedDto {
   readonly status: 'accepted'
   readonly kind: 'event' | 'client'
-  readonly role: 'moderator' | 'owner' | 'member'
+  readonly role: 'moderator' | 'cohost' | 'owner' | 'member'
   readonly targetName: string
   readonly eventSlug: string | null
 }

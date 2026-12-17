@@ -195,6 +195,37 @@ describe('EventSettingsPage', () => {
     })
   })
 
+  describe('for a co-host', () => {
+    const asCohost = () =>
+      fakeApi({
+        getEvent: vi.fn(async () =>
+          anEventDto({ role: 'cohost', settings: eventSettings({ retentionDays: 30 }) }),
+        ),
+        updateSettings: vi.fn(async () => anEventDto({ role: 'cohost' })),
+      })
+
+    it('can change the settings, but not how long photos are kept, and says who decides', async () => {
+      const api = asCohost()
+
+      renderPage(api)
+
+      expect(await screen.findByLabelText(fr.admin.allowCaptions)).toBeEnabled()
+      expect(screen.queryByText(fr.admin.settingsOwnerOnly)).toBeNull()
+      expect(screen.getByLabelText(fr.admin.retention)).toBeDisabled()
+      expect(screen.getByText(fr.admin.retentionOwnerOnly)).toBeInTheDocument()
+    })
+
+    it('never sends the retention with another change', async () => {
+      const api = asCohost()
+
+      renderPage(api)
+      await userEvent.click(await screen.findByLabelText(fr.admin.allowCaptions))
+
+      await waitFor(() => expect(api.updateSettings).toHaveBeenCalled())
+      expect(vi.mocked(api.updateSettings).mock.calls[0]?.[1]).not.toHaveProperty('retentionDays')
+    })
+  })
+
   describe('for a moderator, whose every save the server refuses', () => {
     const asModerator = () =>
       fakeApi({

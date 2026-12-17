@@ -204,6 +204,8 @@ export interface AlbumBookPreviewInput {
 export interface ModeratorInvitationInput {
   readonly email: string
   readonly locale: Locale
+  /** Absent means a moderator. Only the owner may ask for `cohost`. */
+  readonly role?: 'moderator' | 'cohost'
 }
 
 export const hostApi = (transport: Transport) => ({
@@ -476,6 +478,14 @@ export const hostApi = (transport: Transport) => ({
 
   revokeModerator: (slug: string, userId: string): Promise<void> =>
     transport.del(`/api/events/${encode(slug)}/moderators/${encode(userId)}`),
+
+  /** The owner makes a member co-host, or moderator again. */
+  changeMemberRole: (
+    slug: string,
+    userId: string,
+    role: 'moderator' | 'cohost',
+  ): Promise<ModeratorDto> =>
+    transport.patch(`/api/events/${encode(slug)}/moderators/${encode(userId)}`, { role }),
 
   /**
    * The host's list, with how the room is answering it (roadmap §2.1).

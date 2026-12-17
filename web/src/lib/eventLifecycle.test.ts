@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   allowsModeration,
+  canArchiveEvent,
+  canDeleteEvent,
+  canManageCohosts,
   canManageEvent,
+  canRotateJoinCode,
+  canSetRetention,
   confirmationFor,
   isAfterEvening,
   isMutable,
@@ -181,8 +186,29 @@ describe('what the page leads with, and what it links to', () => {
 describe('who may change the lifecycle', () => {
   // The same fact as `capabilities by role` in `src/domain/events/eventRole.test.ts`: the host's
   // own decisions are the owner's, and a moderator exists to approve photographs and nothing else.
-  it('is the owner’s alone, as the domain says', () => {
+  it('is the owner’s and the co-host’s, and not a moderator’s, as the domain says', () => {
     expect(canManageEvent('owner')).toBe(true)
+    expect(canManageEvent('cohost')).toBe(true)
     expect(canManageEvent('moderator')).toBe(false)
+  })
+
+  it('keeps five doors for the owner: retention, archive, co-hosts, join code, deletion', () => {
+    for (const door of [
+      canSetRetention,
+      canArchiveEvent,
+      canManageCohosts,
+      canRotateJoinCode,
+      canDeleteEvent,
+    ]) {
+      expect([door('owner'), door('cohost'), door('moderator')]).toEqual([true, false, false])
+    }
+  })
+
+  it('offers a co-host every move but archiving, and the owner all of them', () => {
+    const moves = (role: 'owner' | 'cohost') =>
+      lifecycleActions('closed', fr, role).map((action) => action.to)
+
+    expect(moves('owner')).toEqual(['live', 'archived'])
+    expect(moves('cohost')).toEqual(['live'])
   })
 })

@@ -28,7 +28,7 @@ import {
 } from '../../lib/wallDisplayOptions'
 import { useSettingsAutosave } from '../../lib/useSettingsAutosave'
 import { SettingsSection } from './components/SettingsSection'
-import { isMutable } from '../../lib/eventLifecycle'
+import { canManageEvent, canSetRetention, isMutable } from '../../lib/eventLifecycle'
 import { settingsChanges } from './settingsPayload'
 import { toInstant, toLocalInput } from './eventSchedule'
 // Shared with the create form's template card, so the two screens cannot word the same
@@ -320,7 +320,7 @@ function SettingsSections({ event, error, reload, replace }: SettingsSectionsPro
   // viewer is a moderator, for whom the server refuses every settings route (`403`, owner only). A
   // page whose every change fails is worse than none, so the controls are there to read and not to press.
   const archived = !isMutable(event.status)
-  const ownerOnly = event.role !== 'owner'
+  const ownerOnly = !canManageEvent(event.role)
   const readOnly = archived || ownerOnly
 
   // Every control is disabled while the page is read-only, so nothing calls this then.
@@ -342,7 +342,7 @@ function SettingsSections({ event, error, reload, replace }: SettingsSectionsPro
   const voice = settings.guestbookVoice
   const voiceOn = settings.allowGuestbook && voice.enabled
   const canOpenVoice =
-    event.role === 'owner' &&
+    canManageEvent(event.role) &&
     event.status === 'live' &&
     voiceOn &&
     event.settings.guestbookVoice.sealed &&
@@ -969,10 +969,10 @@ function SettingsSections({ event, error, reload, replace }: SettingsSectionsPro
 
           <SelectField
             label={t.admin.retention}
-            hint={t.admin.retentionHint}
+            hint={canSetRetention(event.role) ? t.admin.retentionHint : t.admin.retentionOwnerOnly}
             value={retention}
             options={withCurrent(retentionOptions(t), retention, t.admin.retentionDays)}
-            disabled={readOnly}
+            disabled={readOnly || !canSetRetention(event.role)}
             onChange={(value) => update({ retentionDays: numberOrNull(value) })}
           />
         </SettingsSection>

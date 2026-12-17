@@ -1524,6 +1524,24 @@ export const nl: UiText = {
     invitationCancelled: 'De uitnodiging is ingetrokken.',
     roleOwner: 'Organisator',
     roleModerator: 'Moderator',
+    roleCohost: 'Medeorganisator',
+    moderatorsPanelTitle: 'Organisatoren en moderatoren',
+    inviteRole: 'Rol van de uitgenodigde persoon',
+    inviteRoleModerator: 'Moderator',
+    inviteRoleCohost: 'Medeorganisator',
+    inviteRoleModeratorHint: 'Moderator: keurt foto’s goed en bedient het scherm tijdens de avond.',
+    inviteRoleCohostHint:
+      'Medeorganisator: beheert het evenement samen met jou (instellingen, uitnodigingen, antwoorden, album). Die kan het niet verwijderen, de bewaartermijn niet wijzigen en geen andere medeorganisatoren uitnodigen.',
+    makeCohost: 'Medeorganisator maken',
+    makeModerator: 'Moderator maken',
+    makeCohostTitle: (name: string) => `${name} medeorganisator maken?`,
+    makeCohostHint:
+      'Deze persoon kan de instellingen, uitnodigingen en antwoorden wijzigen en moderatoren uitnodigen. Het evenement verwijderen kan niet.',
+    makeModeratorTitle: (name: string) => `${name} moderator maken?`,
+    makeModeratorHint:
+      'Deze persoon kan de instellingen en uitnodigingen niet meer wijzigen. Albumlinks die zij heeft gemaakt, werken niet meer.',
+    memberRoleChanged: 'De rol is gewijzigd.',
+    retentionOwnerOnly: 'De bewaartermijn bepaalt de organisator.',
     lastOwnerHint: 'De laatste organisator kan niet worden verwijderd.',
     purge: 'Evenement verwijderen',
     purgeTitle: 'Dit evenement definitief verwijderen?',
@@ -2111,6 +2129,8 @@ export const nl: UiText = {
     secondFactorDisabled: 'Verificatie in twee stappen uitgezet.',
 
     invitationTitle: 'Uitnodiging',
+    invitationToCohost: (name: string) =>
+      `Je bent uitgenodigd als medeorganisator van het evenement “${name}”.`,
     invitationToModerate: (name: string) =>
       `Je bent uitgenodigd om het evenement “${name}” te modereren.`,
     invitationToOwn: (name: string) =>
@@ -2454,6 +2474,7 @@ export const nl: UiText = {
       'Dit evenement is gearchiveerd: beslissingen worden niet meer toegepast.',
     'membership.lastOwner': 'Een evenement moet minstens één organisator houden.',
     'membership.notFound': 'Deze persoon modereert dit evenement niet.',
+    'membership.notChangeable': 'De rol van deze persoon kan hier niet worden gewijzigd.',
     'guest.notFound': 'Deze gast staat niet meer in de lijst. Vernieuw de pagina.',
 
     'event.scheduleOutOfOrder': 'Het einde moet na de opening komen.',
