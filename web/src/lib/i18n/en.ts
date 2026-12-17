@@ -2947,17 +2947,17 @@ export const en: UiText = {
       unreadable: 'Unreadable',
       disk: {
         title: 'Photo disk',
-        free: 'free',
+        free: 'available',
         used: (used: string, total: string) => `${used} used of ${total}`,
         growth: (perDay: string) => `+${perDay}/day`,
-        full: (days: number) => `full in ≈\u00a0${days}\u00a0days`,
+        full: (days: number) => `full in about ${days}\u00a0days`,
         noTrend: 'A trend shows after 7 days of readings.',
         trendLabel: 'Space used over 30 days',
       },
       memory: {
         title: 'App memory',
-        container: 'container',
-        process: 'process',
+        container: 'in a container',
+        process: 'single process',
         of: (limit: string) => `of ${limit}`,
         noLimit: 'no ceiling',
         detail: (heap: string) => `JS heap ${heap}`,
@@ -2992,7 +2992,9 @@ export const en: UiText = {
       errors: {
         title: 'Server errors',
         hint: (last: string | null) =>
-          last === null ? '5xx responses in 24\u00a0h · none' : `5xx responses in 24\u00a0h · last ${last}`,
+          last === null
+            ? '5xx responses in 24\u00a0h · none'
+            : `5xx responses in 24\u00a0h · last ${last}`,
       },
       response: {
         title: 'Response time',

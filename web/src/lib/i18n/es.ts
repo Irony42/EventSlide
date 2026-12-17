@@ -3031,7 +3031,7 @@ export const es: UiText = {
         free: 'libres',
         used: (used: string, total: string) => `${used} usados de ${total}`,
         growth: (perDay: string) => `+${perDay}/día`,
-        full: (days: number) => `lleno en ≈\u00a0${days}\u00a0días`,
+        full: (days: number) => `lleno en unos ${days}\u00a0días`,
         noTrend: 'La tendencia aparece tras 7 días de lecturas.',
         trendLabel: 'Espacio usado en 30 días',
       },

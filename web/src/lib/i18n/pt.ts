@@ -2870,7 +2870,7 @@ export const pt: UiText = {
         free: 'livres',
         used: (used: string, total: string) => `${used} usados de ${total}`,
         growth: (perDay: string) => `+${perDay}/dia`,
-        full: (days: number) => `cheio em ≈\u00a0${days}\u00a0dias`,
+        full: (days: number) => `cheio em cerca de ${days}\u00a0dias`,
         noTrend: 'A tendência aparece após 7 dias de leituras.',
         trendLabel: 'Espaço usado em 30 dias',
       },

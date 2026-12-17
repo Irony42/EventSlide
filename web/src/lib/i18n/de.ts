@@ -3067,7 +3067,7 @@ export const de: UiText = {
         free: 'frei',
         used: (used: string, total: string) => `${used} belegt von ${total}`,
         growth: (perDay: string) => `+${perDay}/Tag`,
-        full: (days: number) => `voll in ≈\u00a0${days}\u00a0Tagen`,
+        full: (days: number) => `voll in etwa ${days}\u00a0Tagen`,
         noTrend: 'Ein Trend erscheint nach 7 Tagen Messwerten.',
         trendLabel: 'Belegter Speicher über 30 Tage',
       },
@@ -3083,7 +3083,8 @@ export const de: UiText = {
       cpu: {
         title: 'Prozessor',
         unit: (cores: number) => `Last auf ${cores}\u00a0Kernen`,
-        averages: (five: string, fifteen: string) => `5\u00a0Min. ${five} · 15\u00a0Min. ${fifteen}`,
+        averages: (five: string, fifteen: string) =>
+          `5\u00a0Min. ${five} · 15\u00a0Min. ${fifteen}`,
         curveLabel: 'Prozessorlast, letzte 24\u00a0Stunden',
       },
       machine: {

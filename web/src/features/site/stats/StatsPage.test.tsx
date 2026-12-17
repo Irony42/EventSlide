@@ -33,6 +33,18 @@ describe('the Statistics page', () => {
     }
   })
 
+  it('marks Statistiques as the open section of the console, and Clients as not', async () => {
+    openConsole('/admin/site/stats', consoleApi())
+
+    expect(await screen.findByRole('link', { name: text.nav })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(screen.getByRole('link', { name: fr.site.navClients })).not.toHaveAttribute(
+      'aria-current',
+    )
+  })
+
   it('holds the box checks and the activation funnel that used to sit under the clients', async () => {
     openConsole('/admin/site/stats', consoleApi())
 
@@ -121,7 +133,7 @@ describe('the Server card', () => {
   it('waits, then says it could not read the server, with a retry', async () => {
     const siteServer = vi
       .fn()
-      .mockRejectedValueOnce(new ApiError(500, 'internal', 'boom'))
+      .mockRejectedValueOnce(new ApiError(500, 'server.unexpected'))
       .mockResolvedValue(aSiteServer())
     openConsole('/admin/site/stats', consoleApi({ siteServer }))
 
@@ -182,7 +194,7 @@ describe('reading the server again', () => {
     const siteServer = vi
       .fn()
       .mockResolvedValueOnce(aSiteServer())
-      .mockRejectedValue(new ApiError(500, 'internal', 'boom'))
+      .mockRejectedValue(new ApiError(500, 'server.unexpected'))
     await open(siteServer)
 
     await wait(10_000)

@@ -601,7 +601,8 @@ export const fr = {
      */
     noticeRemovalOtherwise:
       'Sinon, demandez à l’organisateur\u00a0: il peut supprimer n’importe quelle photo.',
-    noticeRemovalAskHost: 'Demandez à l’organisateur\u00a0: il peut supprimer n’importe quelle photo.',
+    noticeRemovalAskHost:
+      'Demandez à l’organisateur\u00a0: il peut supprimer n’importe quelle photo.',
     noticeErasure: (action: string, section: string) =>
       `Vous pouvez aussi tout supprimer depuis votre téléphone\u00a0: «\u00a0${action}\u00a0», sous «\u00a0${section}\u00a0».`,
     /** `clipDone` for an event that publishes on arrival, for `introImmediate`'s reason. */
@@ -1235,7 +1236,8 @@ export const fr = {
       openHint: 'R ouvre les réglages du mur.',
       remotePaused: 'En pause depuis la télécommande',
       resumeAll: 'Reprendre pour tous les écrans',
-      remotePausedHint: 'Le mur est en pause depuis la télécommande\u00a0: Espace ne le relance pas.',
+      remotePausedHint:
+        'Le mur est en pause depuis la télécommande\u00a0: Espace ne le relance pas.',
       /* Spec 12: the state of this screen's speakers, in the "Son" section. */
       soundScreenOn: 'Cet écran\u00a0: son activé.',
       soundScreenOff: 'Cet écran\u00a0: son désactivé.',
@@ -1928,7 +1930,8 @@ export const fr = {
     storage: (used: string) => `${used} utilisés`,
     rotateJoinCodeTitle: 'Changer le code de la soirée\u00a0?',
     codeRotated: 'Nouveau code actif. L’ancien ne fonctionne plus.',
-    settingsReadOnly: 'Cet évènement est archivé\u00a0: ses réglages ne peuvent plus être modifiés.',
+    settingsReadOnly:
+      'Cet évènement est archivé\u00a0: ses réglages ne peuvent plus être modifiés.',
     // What a moderator is shown in place of a form every save of which the server would refuse.
     settingsOwnerOnly: 'Seul l’organisateur de l’évènement peut modifier ses réglages.',
     /* The settings page in sections, saved as the host changes it. */
@@ -2015,7 +2018,8 @@ export const fr = {
     inviteLinkCopy: 'Copier le lien',
     inviteLinkCopied: 'Lien copié.',
     /** No clipboard (an address that is not secure) or a refusal: the field is selectable. */
-    inviteLinkCopyFailed: 'Copie impossible ici\u00a0: sélectionnez le lien et copiez-le vous-même.',
+    inviteLinkCopyFailed:
+      'Copie impossible ici\u00a0: sélectionnez le lien et copiez-le vous-même.',
     revokeModerator: 'Retirer',
     revokeModeratorTitle: 'Retirer ce modérateur\u00a0?',
     revokeModeratorHint:
@@ -2053,7 +2057,8 @@ export const fr = {
       'Laissez vide pour ouvrir et terminer la soirée vous-même. Les heures sont celles de votre ordinateur, donc celles du lieu de la fête.',
     scheduleOpenAt: 'Ouvrir aux invités le',
     scheduleCloseAt: 'Terminer la soirée le',
-    scheduleCloseAtHint: 'Les photos et l’album sont conservés\u00a0: terminer la soirée n’efface rien.',
+    scheduleCloseAtHint:
+      'Les photos et l’album sont conservés\u00a0: terminer la soirée n’efface rien.',
     scheduleSaved: 'L’horaire a été enregistré.',
     scheduleNone: 'Aucun horaire\u00a0: vous ouvrez et vous terminez la soirée vous-même.',
     /** Rendered as a reminder under the fields once a schedule is armed. */
@@ -2766,7 +2771,8 @@ export const fr = {
       'Ces codes ne s’affichent qu’une fois\u00a0: en quittant cette page, vous ne pourrez plus les relire. Pour en obtenir de nouveaux, il faudra confirmer de nouveau votre identité.',
     recoveryCodesLeaveStay: 'Rester et noter mes codes',
     recoveryCodesLeaveGo: 'Quitter quand même',
-    deadInvitationSignIn: 'Si vous l’avez déjà acceptée, votre compte existe\u00a0: connectez-vous.',
+    deadInvitationSignIn:
+      'Si vous l’avez déjà acceptée, votre compte existe\u00a0: connectez-vous.',
     deadInvitationSignedIn:
       'Vous êtes déjà connecté\u00a0: si vous l’aviez acceptée avec ce compte, vos évènements s’y trouvent.',
   },
@@ -2838,7 +2844,8 @@ export const fr = {
       'Cette adresse a déjà reçu plusieurs réinitialisations. Réessayez dans une heure.',
     'account.disabled': 'Ce compte est désactivé.',
     'account.operatorProtected': 'Le compte d’un opérateur ne peut être ni désactivé ni supprimé.',
-    'account.holdsEvents': 'Ce compte possède un évènement\u00a0: transférez-le ou purgez-le d’abord.',
+    'account.holdsEvents':
+      'Ce compte possède un évènement\u00a0: transférez-le ou purgez-le d’abord.',
     'account.holdsMedia':
       'Ce compte a déposé des photos ou des vidéos, dont les fichiers resteraient sur le disque.',
     'account.holdsReviews': 'Ce compte a modéré des photos, dont les lignes portent son nom.',
@@ -3107,7 +3114,8 @@ export const fr = {
     'clip.queueFull': 'Beaucoup de vidéos sont en cours de traitement. Réessayez dans une minute.',
     'clip.transcoderUnavailable':
       'Ce serveur ne peut pas traiter les vidéos. Prévenez l’organisateur.',
-    'clip.unsupportedFormat': 'Ce fichier n’est pas une vidéo. Formats acceptés\u00a0: MP4, MOV, WebM.',
+    'clip.unsupportedFormat':
+      'Ce fichier n’est pas une vidéo. Formats acceptés\u00a0: MP4, MOV, WebM.',
     'clip.corrupt': 'Cette vidéo semble abîmée. Essayez-en une autre.',
     'clip.noVideoStream': 'Ce fichier ne contient pas d’image. Essayez-en un autre.',
     'clip.durationUnknown': 'La durée de cette vidéo est illisible. Essayez-en une autre.',
@@ -3146,7 +3154,8 @@ export const fr = {
     'challenge.eventNotOpen': 'Un défi ne peut se lancer que pendant que l’évènement est ouvert.',
     'challenge.durationInvalid': 'Cette durée n’est pas valide.',
     'announcement.textInvalid': 'Écrivez le texte de l’annonce (80 caractères au plus).',
-    'announcement.atInvalid': 'Cette heure est déjà passée. Utilisez «\u00a0Lancer maintenant\u00a0».',
+    'announcement.atInvalid':
+      'Cette heure est déjà passée. Utilisez «\u00a0Lancer maintenant\u00a0».',
     'announcement.kindInvalid': 'Ce type d’annonce n’est pas valide.',
     'announcement.durationInvalid': 'Cette durée n’est pas valide pour ce type d’annonce.',
     'announcement.countdownInvalid': 'Ce compte à rebours n’est pas valide pour ce type d’annonce.',
@@ -3155,7 +3164,8 @@ export const fr = {
     'announcement.showing': 'Une annonce est déjà à l’écran.',
     'announcement.locked': 'Cette annonce est à l’écran\u00a0: retirez-la pour la corriger.',
     'announcement.limit': 'Vous avez atteint 50 annonces. Supprimez-en.',
-    'announcement.eventNotOpen': 'L’évènement n’est pas ouvert\u00a0: l’annonce ne sera pas montrée.',
+    'announcement.eventNotOpen':
+      'L’évènement n’est pas ouvert\u00a0: l’annonce ne sera pas montrée.',
     'wallRemote.eventNotOpen': 'La télécommande sert pendant l’évènement.',
     'wallRemote.notOnWall':
       'Cette photo n’est pas visible sur le mur, on ne peut pas la mettre en avant.',
@@ -3468,7 +3478,8 @@ export const fr = {
      * badge, no priority, no longer retention. Said wherever the link is offered, so nobody
      * gives expecting a favour and nobody withholds expecting to be penalised.
      */
-    supportNoCounterpart: 'Un don ne débloque rien\u00a0: le service est le même pour tout le monde.',
+    supportNoCounterpart:
+      'Un don ne débloque rien\u00a0: le service est le même pour tout le monde.',
     /** `BUDGET_URL`: the public ledger the donations are accounted in. */
     budgetLink: 'Voir le budget public',
     /** The close control on the card; the choice is remembered for that event on this device. */
@@ -3688,7 +3699,8 @@ export const fr = {
       intro:
         'Ce que la boîte voit d’elle-même, en direct. Aucun chemin, aucune adresse\u00a0: des tailles et des durées.',
       health: { ok: 'Tout va bien', watch: 'À surveiller', alert: 'Alerte' },
-      refreshed: (seconds: number) => `Serveur relu il y a ${seconds}\u00a0s · toutes les 10\u00a0s`,
+      refreshed: (seconds: number) =>
+        `Serveur relu il y a ${seconds}\u00a0s · toutes les 10\u00a0s`,
       pause: 'Pause',
       resume: 'Reprendre',
       paused: 'En pause\u00a0: les chiffres ne se mettent plus à jour.',
@@ -3709,7 +3721,7 @@ export const fr = {
         free: 'libres',
         used: (used: string, total: string) => `${used} utilisés sur ${total}`,
         growth: (perDay: string) => `+${perDay}/jour`,
-        full: (days: number) => `plein dans ≈\u00a0${days}\u00a0jours`,
+        full: (days: number) => `plein dans environ ${days}\u00a0jours`,
         noTrend: 'Tendance disponible après 7 jours de relevés.',
         trendLabel: 'Espace utilisé sur 30 jours',
       },
@@ -4114,7 +4126,8 @@ export const fr = {
       'account.recoveryCodeUsed': 'Un code de secours a servi.',
       'account.mailPreferencesChanged': 'Choix d’e-mails modifié.',
     },
-    actionInvitationIssuedPending: 'Invitation émise\u00a0; elle attend l’accord d’un propriétaire.',
+    actionInvitationIssuedPending:
+      'Invitation émise\u00a0; elle attend l’accord d’un propriétaire.',
     actionOther: 'Une action a été enregistrée.',
     accountActionsColumn: 'Actions sur le compte',
     disableAccount: 'Désactiver',
