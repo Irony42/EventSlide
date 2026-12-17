@@ -651,6 +651,41 @@ describe('NewEventPage, starting from one of the host’s own evenings', () => {
     )
   })
 
+  it('does not let the form be sent while a ?from= link waits for the list, so no blank event is made', async () => {
+    let arrive: (items: { items: readonly EventSummaryDto[] }) => void = () => undefined
+    const listEvents = vi.fn(
+      () => new Promise<{ items: readonly EventSummaryDto[] }>((resolve) => (arrive = resolve)),
+    )
+    const api = fakeApi({ listEvents })
+    renderFrom(api, 'camille-et-sacha')
+
+    await waitFor(() => expect(listEvents).toHaveBeenCalled())
+    await userEvent.type(screen.getByLabelText(fr.admin.eventName), 'Trop vite')
+    const press = screen.getByRole('button', { name: fr.admin.create })
+    expect(press).toBeDisabled()
+    await userEvent.click(press)
+    expect(api.createEvent).not.toHaveBeenCalled()
+
+    arrive({ items: [aSummary()] })
+    expect(await screen.findByRole('button', { name: fr.admin.duplicate.submit })).toBeEnabled()
+  })
+
+  it('takes the copy failure off the screen once the host picks another source', async () => {
+    const duplicateEvent = vi.fn(async () => {
+      throw new ApiError(500, 'event.duplicateFailed')
+    })
+    renderFrom(withEvents([aSummary()], { duplicateEvent }), 'camille-et-sacha')
+    await userEvent.click(await screen.findByRole('button', { name: fr.admin.duplicate.submit }))
+    expect(await screen.findByRole('alert')).toBeVisible()
+
+    await userEvent.selectOptions(
+      screen.getByLabelText(fr.admin.duplicate.fromLabel),
+      fr.admin.duplicate.fromScratch,
+    )
+
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
   it('says so, and stays a plain form, when the address names an evening that is not theirs', async () => {
     renderFrom(withEvents([aSummary()]), 'inconnue')
 

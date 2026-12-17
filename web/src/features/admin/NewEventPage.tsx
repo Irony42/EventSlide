@@ -93,6 +93,13 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
   // A `?from=` that names nothing of theirs: said once the list is in, and the form stays a plain one.
   const unknownSource =
     choice === undefined && requested !== null && mine.data !== null && source === undefined
+  /**
+   * A `?from=` link whose list has not come in yet: the form cannot say whether it is a copy or a new
+   * evening, so it is not submittable. Pressed now, it would create a blank event the host takes for
+   * the copy. A list that failed to load ends the wait (the form is then a plain one).
+   */
+  const awaitingSource =
+    choice === undefined && requested !== null && mine.data === null && mine.error === null
   /** Either write is running: the one form stays still for both. */
   const busy = create.busy || duplicate.busy
   const name =
@@ -294,7 +301,11 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
                   { value: FROM_SCRATCH, label: t.admin.duplicate.fromScratch },
                   ...owned.map((candidate) => ({ value: candidate.slug, label: candidate.name })),
                 ]}
-                onChange={setChoice}
+                onChange={(next) => {
+                  // The refusal belonged to the source it came from, not to the one picked now.
+                  setFailure(null)
+                  setChoice(next)
+                }}
               />
             ) : mine.data !== null && mine.data.length > 0 ? (
               // Evenings on the list, none of them theirs: a moderator's account.
@@ -341,7 +352,7 @@ export function NewEventPage({ today }: NewEventPageProps = {}) {
                 type="submit"
                 variant="primary"
                 loading={busy}
-                disabled={blocked}
+                disabled={blocked || awaitingSource}
                 {...(blocked ? { 'aria-describedby': blockedReason } : {})}
               >
                 {source === undefined ? t.admin.create : t.admin.duplicate.submit}

@@ -4179,7 +4179,8 @@ route is no oracle), `403 forbidden` for a moderator, `404` for a taken-down eve
 client (as any write), `409 client.ceilingReached`, `409 event.slugUnavailable`, `400 event.customSlugNotAllowed`,
 `400 eventName.*` / `slug.*`, `429 event.creationRateLimited` (the create bucket), and `500 event.duplicateFailed` when
 the copy of a file or of a row failed: whatever was made is then removed (the event row and its media directory) and nothing
-is left, but the attempt has spent one creation of the hour.
+is left, but the attempt has spent one creation of the hour. The removal is best effort: if it fails too (it is
+logged), a half-copied draft stays in the host's list and can be deleted like any event.
 
 ### `GET /api/events/:slug` — the event
 
