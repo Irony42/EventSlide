@@ -41,8 +41,6 @@ function Tiles({ totals }: { readonly totals: SiteClientStatsDto['totals'] }) {
   const t = useTranslations()
   const c = t.site.clientStats
   const { locale } = useLocale()
-  const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
-  const whole = new Intl.NumberFormat(locale)
   const format = formattersFor(locale)
   const shares = localeShares(totals.guestLocales)
   const share = senderShare(totals)
@@ -50,7 +48,7 @@ function Tiles({ totals }: { readonly totals: SiteClientStatsDto['totals'] }) {
   const perPhoto = reactionsPerPhoto(totals)
   const length = clipLength(totals.clipDurationMs)
 
-  const tile = (key: string, label: string, value: ReactNode, sub: React.ReactNode) => (
+  const tile = (key: string, label: string, value: ReactNode, sub: ReactNode) => (
     <div className={styles['tile']} key={key}>
       <dt className={styles['key']}>{label}</dt>
       <dd className={styles['value']}>{value}</dd>
@@ -60,11 +58,11 @@ function Tiles({ totals }: { readonly totals: SiteClientStatsDto['totals'] }) {
 
   return (
     <dl className={styles['tiles']}>
-      {tile('photos', c.photos, whole.format(totals.photos), c.photosOfHost(totals.hostPhotos))}
+      {tile('photos', c.photos, format.number(totals.photos), c.photosOfHost(totals.hostPhotos))}
       {tile(
         'clips',
         c.clips,
-        whole.format(totals.clips),
+        format.number(totals.clips),
         totals.clips === 0
           ? null
           : length.unit === 'minutes'
@@ -74,20 +72,20 @@ function Tiles({ totals }: { readonly totals: SiteClientStatsDto['totals'] }) {
       {tile(
         'guests',
         c.guests,
-        whole.format(totals.guests),
+        format.number(totals.guests),
         c.guestsOfTelegram(totals.telegramGuests),
       )}
       {tile(
         'senders',
         c.senders,
         share === null ? c.none : format.percent(share),
-        perSender === null ? null : c.sendsEach(decimal.format(perSender)),
+        perSender === null ? null : c.sendsEach(format.decimal(perSender)),
       )}
       {tile(
         'reactions',
         c.reactions,
-        whole.format(totals.reactions),
-        perPhoto === null ? null : c.reactionsPerPhoto(decimal.format(perPhoto)),
+        format.number(totals.reactions),
+        perPhoto === null ? null : c.reactionsPerPhoto(format.decimal(perPhoto)),
       )}
       {tile(
         'languages',

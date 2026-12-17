@@ -18,7 +18,8 @@ export function RhythmSparkline({
 }) {
   const peak = Math.max(1, rhythmPeak(rhythm))
   const step = WIDTH / rhythm.length
-  const barWidth = Math.max(1.5, step - 2)
+  // A fifth of each slot is the gap, so 96 bars never touch; never wider than the slot itself.
+  const barWidth = Math.min(step, Math.max(1, step * 0.8))
 
   return (
     <svg

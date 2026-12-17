@@ -1189,6 +1189,7 @@ describe('a client’s page: its figures', () => {
     photos: 1284,
     hostPhotos: 97,
     clips: 42,
+    hostClips: 2,
     clipDurationMs: 12 * 60_000,
     guests: 186,
     telegramGuests: 22,
@@ -1300,13 +1301,39 @@ describe('a client’s page: its figures', () => {
     expect(await screen.findByText(fr.app.loadFailed)).toBeVisible()
   })
 
+  it('asks for the figures of the next page, under the cursor of the events, when the table loads more', async () => {
+    const ids = Array.from({ length: 50 }, (_, index) => `first-${String(index).padStart(2, '0')}`)
+    const last = ids[49] ?? ''
+    const second = 'second-01'
+    const siteClientEvents = vi
+      .fn<Api['siteClientEvents']>()
+      .mockResolvedValueOnce({ items: ids.map((id) => aSiteEvent({ id })), next: last })
+      .mockResolvedValueOnce({ items: [aSiteEvent({ id: second })], next: null })
+    const siteClientStats = vi.fn<Api['siteClientStats']>(async (_client, query) => ({
+      totals: TOTALS,
+      events:
+        query?.after === last
+          ? [{ ...EVENT_STATS, eventId: second, reactions: 7777 }]
+          : [{ ...EVENT_STATS, eventId: 'first-00', reactions: 1111 }],
+    }))
+    open(withClient(aSiteClient(), { siteClientEvents, siteClientStats }))
+
+    expect(await screen.findByText('1 111')).toBeVisible()
+    expect(screen.queryByText('7 777')).toBeNull()
+    await userEvent.click(await screen.findByRole('button', { name: fr.site.more }))
+
+    expect(await screen.findByText('7 777')).toBeVisible()
+    expect(siteClientStats).toHaveBeenCalledWith(CLIENT_ID, { after: last, limit: 50 })
+    expect(siteClientStats).toHaveBeenCalledTimes(2)
+  })
+
   it('asks for the figures of the client it shows, and only that', async () => {
     const api = withStats()
     open(api)
 
     await screen.findByRole('table', { name: fr.site.eventsTableLabel })
 
-    expect(api.siteClientStats).toHaveBeenCalledWith(CLIENT_ID, { limit: 200 }, expect.anything())
+    expect(api.siteClientStats).toHaveBeenCalledWith(CLIENT_ID, { limit: 50 }, expect.anything())
     expect(callsOutsideTheConsole(api)).toEqual([])
   })
 })

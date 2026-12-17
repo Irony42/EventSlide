@@ -171,6 +171,8 @@ export interface SiteClientStatsDto {
     readonly photos: number
     readonly hostPhotos: number
     readonly clips: number
+    /** Of those, the host's own. */
+    readonly hostClips: number
     readonly clipDurationMs: number
     readonly guests: number
     readonly telegramGuests: number

@@ -15,13 +15,22 @@ export const sharePercent = (part: number, whole: number): number | null =>
 export const average = (total: number, count: number): number | null =>
   count <= 0 ? null : total / count
 
-/** The part of the guests who sent at least one photograph or clip, 0-100. */
-export const senderShare = (totals: ClientTotals): number | null =>
-  sharePercent(totals.senders, totals.guests)
+/**
+ * The part of the guests who sent at least one photograph or clip, 0-100. The server counts both
+ * over the same guests, so it cannot pass 100; it is clamped here as well, so a figure that did
+ * could never be printed.
+ */
+export const senderShareOf = (senders: number, guests: number): number | null => {
+  const share = sharePercent(senders, guests)
+  return share === null ? null : Math.min(100, share)
+}
 
-/** Photographs and clips each sender sent (a host's own are not a guest's). */
+export const senderShare = (totals: ClientTotals): number | null =>
+  senderShareOf(totals.senders, totals.guests)
+
+/** Photographs and clips each sender sent: the host's own photographs and clips are not a guest's. */
 export const sendsPerSender = (totals: ClientTotals): number | null =>
-  average(totals.photos - totals.hostPhotos + totals.clips, totals.senders)
+  average(totals.photos - totals.hostPhotos + (totals.clips - totals.hostClips), totals.senders)
 
 export const reactionsPerPhoto = (totals: ClientTotals): number | null =>
   average(totals.reactions, totals.photos + totals.clips)
@@ -59,3 +68,11 @@ export const statsByEvent = (
 
 /** The busiest 15-minute slot of a rhythm. */
 export const rhythmPeak = (rhythm: readonly number[]): number => Math.max(0, ...rhythm)
+
+/** An event's share of senders among its guests, 0-100, `null` for an event nobody came to. */
+export const eventSenderShare = (figures: SiteEventStatsDto): number | null =>
+  senderShareOf(figures.senders, figures.guests)
+
+/** The code an event's invitation language is shown as (`FR`), `null` when there is no invitation. */
+export const invitationCode = (figures: SiteEventStatsDto): string | null =>
+  figures.invitationLanguage === null ? null : figures.invitationLanguage.toUpperCase()

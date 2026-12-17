@@ -9,7 +9,8 @@ import { LoadFailure, Pending } from '../../../design-system/components/Async'
 import { usePagedList } from '../../../lib/usePagedList'
 import type { SiteClientStatsDto } from '../../../lib/api/dto'
 import { formattersFor } from '../../../lib/i18n/formatters'
-import { rhythmPeak, sharePercent, statsByEvent } from '../clientStatsFigures'
+import { eventSenderShare, invitationCode, rhythmPeak } from '../clientStatsFigures'
+import { useEventFigures } from '../hooks/useSiteClientStats'
 import { RhythmSparkline } from './RhythmSparkline'
 import { eventStatusLabel, eventStatusTone, shortId } from '../siteLabels'
 import tables from './Table.module.css'
@@ -40,7 +41,11 @@ export function ClientEvents({
     [api, clientId],
   )
   const list = usePagedList(fetchPage)
-  const figures = statsByEvent(stats)
+  const figures = useEventFigures(
+    clientId,
+    list.items.map((event) => event.id),
+    stats,
+  )
   const format = formattersFor(locale)
   const c = t.site.clientStats
 
@@ -136,7 +141,8 @@ function FigureCells({
     )
   }
 
-  const share = sharePercent(figures.senders, figures.guests)
+  const share = eventSenderShare(figures)
+  const language = invitationCode(figures)
   const peak = rhythmPeak(figures.rhythm)
   return (
     <>
@@ -152,11 +158,7 @@ function FigureCells({
         )}
       </td>
       <td>
-        {figures.invitationLanguage === null ? (
-          <span className={tables['muted']}>{c.invitationNone}</span>
-        ) : (
-          figures.invitationLanguage.toUpperCase()
-        )}
+        {language === null ? <span className={tables['muted']}>{c.invitationNone}</span> : language}
       </td>
       <td>
         {figures.rhythm.length === 0 ? (
