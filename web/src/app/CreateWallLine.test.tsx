@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { fr } from '../lib/i18n/fr'
 import { fakeApi, renderWithProviders } from '../testing/renderWithProviders'
-import { onABoxWith } from '../testing/signupBox'
+import { aboutApplied, onABoxWith } from '../testing/signupBox'
 import type { Api } from '../lib/api/client'
 import type { SignupMode } from '../lib/api/dto'
 import type { SignupOrigin } from '../lib/signupOrigin'
@@ -44,7 +44,7 @@ describe('CreateWallLine', () => {
     })
 
     renderLine(failing)
-    await vi.waitFor(() => expect(failing.about).toHaveBeenCalled())
+    await aboutApplied(failing)
 
     expect(screen.queryByText(TEXT)).toBeNull()
   })
@@ -53,15 +53,17 @@ describe('CreateWallLine', () => {
     const api = onABoxWith(fakeApi(), 'off')
 
     renderLine(api)
-    await vi.waitFor(() => expect(api.about).toHaveBeenCalled())
+    await aboutApplied(api)
 
     expect(screen.queryByText(TEXT)).toBeNull()
   })
 
   it('shows nothing when the host turned it off, on a box that takes signups', async () => {
-    renderLine(onABoxWith(fakeApi(), 'open'), { enabled: false })
+    const api = onABoxWith(fakeApi(), 'open')
+    renderLine(api, { enabled: false })
+    await aboutApplied(api)
 
-    await vi.waitFor(() => expect(screen.queryByText(TEXT)).toBeNull())
+    expect(screen.queryByText(TEXT)).toBeNull()
     expect(screen.queryByRole('link')).toBeNull()
   })
 

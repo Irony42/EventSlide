@@ -14,7 +14,7 @@ import {
   renderWithProviders,
 } from '../../testing/renderWithProviders'
 import type { Api } from '../../lib/api/client'
-import { onABoxWith } from '../../testing/signupBox'
+import { aboutApplied, onABoxWith } from '../../testing/signupBox'
 import type { EventDto } from '../../lib/api/dto'
 
 /** The body of the first rule that opens with this selector, so a test reads what the stylesheet says. */
@@ -552,7 +552,7 @@ describe('EventSettingsPage', () => {
     const closedBox = onABoxWith(off, 'off')
     const closed = renderPage(closedBox)
     await screen.findByLabelText(fr.admin.allowGuestSave)
-    await waitFor(() => expect(closedBox.about).toHaveBeenCalled())
+    await aboutApplied(closedBox)
     expect(screen.queryByLabelText(fr.admin.guestSignupInvite)).toBeNull()
     closed.unmount()
 

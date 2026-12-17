@@ -8,7 +8,7 @@ import {
   fakeApi,
   renderWithProviders,
 } from '../../testing/renderWithProviders'
-import { onABoxWith } from '../../testing/signupBox'
+import { aboutApplied, onABoxWith } from '../../testing/signupBox'
 import { installDialogStub } from '../../testing/dialogStub'
 import { JoinPage } from './JoinPage'
 
@@ -29,7 +29,7 @@ describe('JoinPage, the "Create your wall" line', () => {
       { route: '/join/H7K2QM', api },
     )
     await screen.findByRole('heading', { name: fr.join.welcome('Kermesse') })
-    await vi.waitFor(() => expect(api.about).toHaveBeenCalled())
+    await aboutApplied(api)
 
     expect(screen.queryByText(fr.signupInvite.line)).toBeNull()
     expect(document.querySelector('a[href*="/signup"]')).toBeNull()

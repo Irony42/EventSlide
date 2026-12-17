@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { fr } from '../../lib/i18n/fr'
 import { aGuestInvitePage, fakeApi, renderWithProviders } from '../../testing/renderWithProviders'
-import { onABoxWith } from '../../testing/signupBox'
+import { aboutApplied, onABoxWith } from '../../testing/signupBox'
 import type { GuestInvitePageDto } from '../../lib/api/dto'
 import { GuestInvitePage } from './GuestInvitePage'
 
@@ -11,12 +11,18 @@ const TOKEN = '7QX0M4TZ2KD9WB3H'
 const renderInvitation = (
   page: Partial<GuestInvitePageDto>,
   mode: 'off' | 'review' | 'open' = 'open',
-) =>
-  renderWithProviders(<GuestInvitePage />, {
-    api: onABoxWith(fakeApi({ guestInvitePage: vi.fn(async () => aGuestInvitePage(page)) }), mode),
+) => {
+  const api = onABoxWith(
+    fakeApi({ guestInvitePage: vi.fn(async () => aGuestInvitePage(page)) }),
+    mode,
+  )
+  const view = renderWithProviders(<GuestInvitePage />, {
+    api,
     route: `/i/${TOKEN}`,
     path: '/i/:token',
   })
+  return { api, unmount: view.unmount }
+}
 
 describe('GuestInvitePage, the "Create your wall" line', () => {
   it('carries the invitation’s own sentence (no wall exists yet), towards /signup?from=invitation', async () => {
@@ -38,11 +44,13 @@ describe('GuestInvitePage, the "Create your wall" line', () => {
   it('carries nothing when the host turned it off, nor on a box with signup off', async () => {
     const off = renderInvitation({ signupInvite: false })
     await screen.findByRole('heading', { level: 1 })
+    await aboutApplied(off.api)
     expect(screen.queryByText(fr.signupInvite.lineInvitation)).toBeNull()
     off.unmount()
 
-    renderInvitation({ signupInvite: true }, 'off')
+    const closed = renderInvitation({ signupInvite: true }, 'off')
     await screen.findByRole('heading', { level: 1 })
+    await aboutApplied(closed.api)
     expect(screen.queryByText(fr.signupInvite.lineInvitation)).toBeNull()
   })
 

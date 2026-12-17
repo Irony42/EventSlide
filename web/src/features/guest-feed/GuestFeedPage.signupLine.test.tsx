@@ -10,24 +10,27 @@ import {
   fakeApi,
   renderWithProviders,
 } from '../../testing/renderWithProviders'
-import { onABoxWith } from '../../testing/signupBox'
+import { aboutApplied, onABoxWith } from '../../testing/signupBox'
 import type { WallResponse } from '../../lib/api/dto'
 import { GuestFeedPage } from './GuestFeedPage'
 
 const SLUG = 'camille-et-sacha'
 
-const renderFeed = (wall: Partial<WallResponse>, mode: 'off' | 'open' = 'open') =>
+const renderFeed = (wall: Partial<WallResponse>, mode: 'off' | 'open' = 'open') => {
+  const api = onABoxWith(
+    fakeApi({
+      wall: vi.fn(async () => aWallResponse({ items: [aWallItem()], ...wall })),
+      myPhotos: vi.fn(async () => ({ items: [] })),
+    }),
+    mode,
+  )
   renderWithProviders(<GuestFeedPage />, {
-    api: onABoxWith(
-      fakeApi({
-        wall: vi.fn(async () => aWallResponse({ items: [aWallItem()], ...wall })),
-        myPhotos: vi.fn(async () => ({ items: [] })),
-      }),
-      mode,
-    ),
+    api,
     route: `/e/${SLUG}/photos`,
     path: '/e/:slug/photos',
   })
+  return api
+}
 
 describe('GuestFeedPage, the "Create your wall" line', () => {
   beforeEach(() => {
@@ -52,15 +55,17 @@ describe('GuestFeedPage, the "Create your wall" line', () => {
   })
 
   it('carries nothing when the host turned it off', async () => {
-    renderFeed({ signupInvite: false })
+    const api = renderFeed({ signupInvite: false })
     await screen.findByRole('heading', { level: 1, name: fr.feed.title })
+    await aboutApplied(api)
 
     expect(screen.queryByText(fr.signupInvite.line)).toBeNull()
   })
 
   it('carries nothing on a box with signup off', async () => {
-    renderFeed({ signupInvite: true }, 'off')
+    const api = renderFeed({ signupInvite: true }, 'off')
     await screen.findByRole('heading', { level: 1, name: fr.feed.title })
+    await aboutApplied(api)
 
     expect(screen.queryByText(fr.signupInvite.line)).toBeNull()
   })

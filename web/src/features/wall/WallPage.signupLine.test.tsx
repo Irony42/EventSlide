@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { screen } from '@testing-library/react'
 import { fr } from '../../lib/i18n/fr'
 import { fakeApi, renderWithProviders } from '../../testing/renderWithProviders'
-import { onABoxWith } from '../../testing/signupBox'
+import { aboutApplied, onABoxWith } from '../../testing/signupBox'
 import { WallPage } from './WallPage'
 import {
   PATH,
@@ -26,7 +26,7 @@ describe('WallPage, the "Create your wall" line', () => {
     )
     renderWithProviders(<WallPage />, { api, route: ROUTE, path: PATH })
     await screen.findByTestId('wall-slide')
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await aboutApplied(api)
 
     expect(screen.queryByText(fr.signupInvite.line)).toBeNull()
     expect(screen.queryByText(fr.signupInvite.lineInvitation)).toBeNull()

@@ -3,17 +3,16 @@ import { screen } from '@testing-library/react'
 import { ApiError } from '../../lib/http'
 import { fr } from '../../lib/i18n/fr'
 import { aGallery, fakeApi, renderWithProviders } from '../../testing/renderWithProviders'
-import { onABoxWith } from '../../testing/signupBox'
+import { aboutApplied, onABoxWith } from '../../testing/signupBox'
 import { GalleryPage } from './GalleryPage'
 
 const TOKEN = 'Q'.repeat(43)
 
-const renderAlbum = (signupInvite: boolean, mode: 'off' | 'open' = 'open') =>
-  renderWithProviders(<GalleryPage />, {
-    api: onABoxWith(fakeApi({ gallery: vi.fn(async () => aGallery({ signupInvite })) }), mode),
-    route: `/g/${TOKEN}`,
-    path: '/g/:token',
-  })
+const renderAlbum = (signupInvite: boolean, mode: 'off' | 'open' = 'open') => {
+  const api = onABoxWith(fakeApi({ gallery: vi.fn(async () => aGallery({ signupInvite })) }), mode)
+  renderWithProviders(<GalleryPage />, { api, route: `/g/${TOKEN}`, path: '/g/:token' })
+  return api
+}
 
 describe('GalleryPage, the "Create your wall" line', () => {
   it('carries the line, towards /signup?from=gallery, when the host left it on and the box takes signups', async () => {
@@ -26,15 +25,17 @@ describe('GalleryPage, the "Create your wall" line', () => {
   })
 
   it('carries nothing when the host turned it off', async () => {
-    renderAlbum(false)
+    const api = renderAlbum(false)
     await screen.findByRole('heading', { level: 1, name: 'Camille & Sacha' })
+    await aboutApplied(api)
 
     expect(screen.queryByText(fr.signupInvite.line)).toBeNull()
   })
 
   it('carries nothing on a box with signup off', async () => {
-    renderAlbum(true, 'off')
+    const api = renderAlbum(true, 'off')
     await screen.findByRole('heading', { level: 1, name: 'Camille & Sacha' })
+    await aboutApplied(api)
 
     expect(screen.queryByText(fr.signupInvite.line)).toBeNull()
   })

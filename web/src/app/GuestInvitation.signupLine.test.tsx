@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { fr } from '../lib/i18n/fr'
 import { aGuestInvitePage, fakeApi, renderWithProviders } from '../testing/renderWithProviders'
-import { onABoxWith } from '../testing/signupBox'
+import { aboutApplied, onABoxWith } from '../testing/signupBox'
 import { GuestInvitation } from './GuestInvitation'
 
 /**
@@ -22,7 +22,7 @@ describe('GuestInvitation (the shared component)', () => {
       />,
       { api },
     )
-    await vi.waitFor(() => expect(api.about).toHaveBeenCalled())
+    await aboutApplied(api)
 
     expect(screen.queryByText(fr.signupInvite.lineInvitation)).toBeNull()
     expect(screen.queryByText(fr.signupInvite.line)).toBeNull()
