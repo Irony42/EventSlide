@@ -37,6 +37,9 @@ import {
   SAVES_OPEN_TOTAL,
   SAVES_PER_ADDRESS_PER_MINUTE,
   SAVES_PER_GUEST_PER_MINUTE,
+  GUEST_STREAMS_PER_GUEST,
+  GUEST_STREAMS_TOTAL,
+  guestFeedStreamLimiter,
   saveAddressLimiter,
   saveConcurrencyLimiter,
   saveGuestLimiter,
@@ -494,6 +497,123 @@ describe('the limits of saving from the feed (spec 24, section 5.4)', () => {
 
       expect((await get(second, 'guest-a')).status).toBe(200)
     })
+  })
+})
+
+describe('the guest feed stream limiter', () => {
+  const servers: http.Server[] = []
+  const open: http.ClientRequest[] = []
+
+  afterEach(async () => {
+    for (const outgoing of open.splice(0)) outgoing.destroy()
+    for (const server of servers.splice(0)) {
+      await new Promise<void>((resolve) => server.close(() => resolve()))
+    }
+  })
+
+  const listening = async (limits: { perGuest?: number; total?: number }): Promise<number> => {
+    const held: Response[] = []
+    const app = express()
+    app.set('trust proxy', 1)
+    app.get(
+      '/events/:eventSlug/feed/stream',
+      (req, _res, next) => {
+        const guest = req.header('x-test-guest') ?? 'nobody'
+        req.context = {
+          requestId: 'test',
+          logger: noopLogger,
+          guest: {
+            kind: 'guest',
+            guest: { id: guest },
+            eventId: 'event-1',
+          } as unknown as GuestPrincipal,
+        }
+        next()
+      },
+      guestFeedStreamLimiter(limits),
+      (_req, res) => {
+        res.writeHead(200)
+        res.write('x')
+        held.push(res)
+      },
+    )
+    const server = http.createServer(app)
+    server.on('close', () => {
+      for (const response of held.splice(0)) response.end()
+    })
+    servers.push(server)
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    return (server.address() as AddressInfo).port
+  }
+
+  const get = (
+    port: number,
+    guest: string,
+    address = '203.0.113.7',
+  ): Promise<{ status: number; retryAfter: string | undefined }> =>
+    new Promise((resolve, reject) => {
+      const outgoing = http.get(
+        {
+          port,
+          path: '/events/mariage/feed/stream',
+          headers: { 'X-Forwarded-For': address, 'x-test-guest': guest },
+        },
+        (incoming) => {
+          incoming.resume()
+          resolve({
+            status: incoming.statusCode ?? 0,
+            retryAfter: incoming.headers['retry-after'],
+          })
+        },
+      )
+      open.push(outgoing)
+      outgoing.on('error', reject)
+    })
+
+  it('pins the figures of the ADR: two per guest, a thousand on the box', () => {
+    expect(GUEST_STREAMS_PER_GUEST).toBe(2)
+    expect(GUEST_STREAMS_TOTAL).toBe(1000)
+  })
+
+  it('refuses the third stream of one guest with a 429 and a Retry-After of 30', async () => {
+    const port = await listening({})
+    expect((await get(port, 'guest-a')).status).toBe(200)
+    expect((await get(port, 'guest-a')).status).toBe(200)
+
+    const third = await get(port, 'guest-a')
+
+    expect(third.status).toBe(429)
+    expect(third.retryAfter).toBe('30')
+  })
+
+  it('does not make the guests of one venue address wait for each other', async () => {
+    const port = await listening({})
+    await get(port, 'guest-a')
+    await get(port, 'guest-a')
+    await get(port, 'guest-a')
+
+    for (const guest of ['guest-b', 'guest-c', 'guest-d']) {
+      expect((await get(port, guest)).status).toBe(200)
+    }
+  })
+
+  it('answers 503 with a Retry-After once the box is full', async () => {
+    const port = await listening({ perGuest: 5, total: 2 })
+    await get(port, 'guest-a')
+    await get(port, 'guest-b')
+
+    const refused = await get(port, 'guest-c')
+
+    expect(refused.status).toBe(503)
+    expect(refused.retryAfter).toBe('30')
+  })
+
+  it('keeps its own counters, apart from the save route', async () => {
+    const first = await listening({ perGuest: 1 })
+    const second = await listening({ perGuest: 1 })
+    await get(first, 'guest-a')
+
+    expect((await get(second, 'guest-a')).status).toBe(200)
   })
 })
 

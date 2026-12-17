@@ -403,6 +403,33 @@ export const saveConcurrencyLimiter = ({
 }: { readonly perGuest?: number; readonly total?: number } = {}): StreamLimiter =>
   streamConnectionLimiter({ perClient: perGuest, total, key: guestKey })
 
+/**
+ * How many guest feed streams (`GET /events/:slug/feed/stream`) one guest holds open. Two covers a
+ * reload whose old socket is still closing; a third is a phone that forgot to close one.
+ */
+export const GUEST_STREAMS_PER_GUEST = 2
+
+/**
+ * How many guest feed streams the box holds open, all events together. A constant and not an
+ * environment variable (ADR 0026): it must be checked against the box's file-descriptor limit and the
+ * reverse proxy's before it moves, and a knob nobody sets would only be a second place to forget.
+ */
+export const GUEST_STREAMS_TOTAL = 1000
+
+/**
+ * The concurrency bound of the guest feed's stream: {@link GUEST_STREAMS_PER_GUEST} per **guest**, not
+ * per address (a room behind one venue Wi-Fi shares one), {@link GUEST_STREAMS_TOTAL} on the box, with
+ * **counters of its own** so that guests cannot fill the places of the wall's stream or of the
+ * moderation console's (`MAX_STREAMS_PER_CLIENT`, `MAX_STREAMS_TOTAL`), nor the reverse. Mount it
+ * **after `requireGuest`**, which is what puts the guest on the request. The refusals are the stream
+ * limiter's own: `429` for the guest, `503` for the box, both with a `Retry-After`.
+ */
+export const guestFeedStreamLimiter = ({
+  perGuest = GUEST_STREAMS_PER_GUEST,
+  total = GUEST_STREAMS_TOTAL,
+}: { readonly perGuest?: number; readonly total?: number } = {}): StreamLimiter =>
+  streamConnectionLimiter({ perClient: perGuest, total, key: guestKey })
+
 // -------------------------------------------------------------- event creation --
 
 /**
