@@ -44,3 +44,11 @@ export const canInviteModerators = (role: EventRole): boolean => isAtLeast(role,
 
 /** Deletion cascades to every photo of the event and is not undoable. */
 export const canDeleteEvent = (role: EventRole): boolean => isAtLeast(role, 'owner')
+
+/**
+ * Starting a new event from this one. Its own predicate and not `canManageEvent`: duplicating
+ * makes the caller the **owner of a brand-new event**, so it is a grant of its own. If managing
+ * an event is ever widened to a role that is not a host, duplicating stays with the owner until
+ * somebody decides otherwise on purpose.
+ */
+export const canDuplicateEvent = (role: EventRole): boolean => role === 'owner'

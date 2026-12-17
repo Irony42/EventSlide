@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   EVENT_ROLES,
   canDeleteEvent,
+  canDuplicateEvent,
   canInviteModerators,
   canManageEvent,
   canModerate,
@@ -64,6 +65,13 @@ describe('capabilities by role', () => {
     ['moderator', false],
   ])('only the owner invites another moderator (%s: %s)', (role, expected) => {
     expect(canInviteModerators(role)).toBe(expected)
+  })
+
+  it.each<[EventRole, boolean]>([
+    ['owner', true],
+    ['moderator', false],
+  ])('only an owner may duplicate an event (%s: %s)', (role, expected) => {
+    expect(canDuplicateEvent(role)).toBe(expected)
   })
 
   it.each<[EventRole, boolean]>([
