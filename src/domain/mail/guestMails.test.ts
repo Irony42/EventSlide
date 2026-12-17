@@ -169,6 +169,22 @@ describe('G1, the receipt', () => {
   })
 })
 
+describe('the number of people', () => {
+  it.each(CLIENT_LOCALES)('in %s, one person and two people are not written alike', (locale) => {
+    const text = (adults: number): string =>
+      guestMail(to, {
+        ...base({ language: locale }),
+        kind: 'receipt',
+        ...receiptDetails(aRsvp({ answer: 'yes', adults })),
+        editUrl: `${PAGE}#r=T`,
+      }).text
+
+    expect(text(1)).toMatch(/\(1 \S+\)/)
+    expect(text(2)).toMatch(/\(2 \S+\)/)
+    expect(text(1)).not.toEqual(text(2).replace('2', '1'))
+  })
+})
+
 describe('G2, the recovery link', () => {
   const recover = (links: readonly string[]) => guestMail(to, { ...base(), kind: 'recover', links })
 
