@@ -25,6 +25,12 @@ export interface OutgoingMail {
    * Optional, one mailbox, held to the same rule as the recipient.
    */
   readonly replyTo?: EmailAddress
+  /**
+   * The one-click way to stop a mail (RFC 8058, spec 45): `smtpMailer` writes `List-Unsubscribe: <url>` and
+   * `List-Unsubscribe-Post: List-Unsubscribe=One-Click`. **Only over https**: a mail client posts to it, and a plain
+   * http address would let a network observer stop a guest's mails. Guest mails carry it; no other mail does.
+   */
+  readonly listUnsubscribe?: { readonly url: string }
 }
 
 /**
@@ -61,6 +67,11 @@ export const isSingleMailbox = (address: string): boolean => SINGLE_MAILBOX.test
 /** Anything a header cannot carry on one line: CR, LF, NUL and the rest of the C0/C1 range. */
 const CONTROL_CHARACTER = /\p{Cc}/u
 
+/** A single https URL a header can carry: no blank, control character, angle bracket or quote. */
+const ONE_CLICK_URL = /^https:\/\/[^\s<>"'\p{Cc}]+$/u
+
+const isOneClickUrl = (url: string): boolean => ONE_CLICK_URL.test(url)
+
 /**
  * The rules a message must satisfy before any mailer looks at it. Every implementation
  * runs this first and returns its failure unchanged, which is what makes "the fake accepts
@@ -72,6 +83,7 @@ const CONTROL_CHARACTER = /\p{Cc}/u
  *   caller-supplied string becomes `Bcc: someone@else.example`. A well-behaved SMTP client
  *   flattens it; this refuses it, because a subject with a line break in it is a bug in the
  *   caller and sending a quietly altered mail would hide it.
+ * - **A `List-Unsubscribe` URL that is one https address on one line** (`mail.listUnsubscribeInvalid`), when there is one.
  * - **A non-empty body**, plain text always and HTML when it is given: a message that
  *   renders as nothing is a template that failed to fill.
  *
@@ -92,6 +104,10 @@ export const checkOutgoingMail = (mail: OutgoingMail): Result<OutgoingMail, Doma
 
   if (mail.replyTo !== undefined && !isSingleMailbox(mail.replyTo.value)) {
     return err(DomainError.invalid('mail.replyToInvalid'))
+  }
+
+  if (mail.listUnsubscribe !== undefined && !isOneClickUrl(mail.listUnsubscribe.url)) {
+    return err(DomainError.invalid('mail.listUnsubscribeInvalid'))
   }
 
   if (mail.text.trim().length === 0) return err(DomainError.invalid('mail.bodyInvalid'))
