@@ -425,11 +425,12 @@ What is measured, and what is not:
 
 - **Disks**: the folder of the photographs and the one of the database, free and total, and whether they share a disk. The
   _free_ figure is what the application may use (`statfs` `bavail`), the figure the upload guard reads.
-- **Memory**: in a container, the cgroup's (`memory.current` against `memory.max`), which is what the container is killed on
-  and which includes the temporary files in tmpfs. This needs **cgroup v2** (Docker 20.10 and later on a recent distribution).
+- **Memory**: in a container, the cgroup's (`memory.current` minus the reclaimable page cache of `memory.stat`, against `memory.max`), the figure
+  `docker stats` shows, which includes the temporary files in tmpfs. This needs **cgroup v2** (Docker 20.10 and later on a recent distribution).
   Without it (cgroup v1, macOS, Windows, running from a checkout) the card shows the process's resident memory and no ceiling.
 - **Responses**: a median and a 95th percentile of the last 24 hours, and the 5xx count, from a counter in memory.
-  Uploads and the live streams are left out, as they last as long as a phone's connection.
+  Uploads, the live streams, the long downloads (media, archives, books), the health probes and the client's static files
+  are left out, as they last as long as a connection and are not the server's own work.
 - **Services**: mails sent today against `MAIL_FOLLOWUP_MAX_PER_DAY`, the push subscriptions, the Telegram groups and late
   Telegram media, and the diagnostic's pills.
 - **Not measured**: the backups, the reverse proxy, its certificates and the container restarts. The application does not
