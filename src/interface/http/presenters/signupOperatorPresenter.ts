@@ -4,6 +4,8 @@ import type {
 } from '../../../application/usecases/signups/listSignupsForOperator'
 import type {
   SiteSignupDto,
+  SiteSignupOriginDto,
+  SiteSignupOriginFiguresDto,
   SiteSignupOriginsDto,
   SiteSignupPageDto,
   SiteSignupStatus,
@@ -54,13 +56,19 @@ export const toSiteSignupPageDto = (page: OperatorSignupPage): SiteSignupPageDto
   next: page.next === null ? null : encodeSignupCursor(page.next),
 })
 
+/** One period of one origin: two integers, copied field by field so nothing else the domain adds can reach the wire. */
+const toFiguresDto = (figures: SiteSignupOriginFiguresDto): SiteSignupOriginFiguresDto => ({
+  requested: figures.requested,
+  opened: figures.opened,
+})
+
+const toOriginDto = (count: SignupOriginCount): SiteSignupOriginDto => ({
+  origin: count.origin,
+  last30: toFiguresDto(count.last30),
+  allTime: toFiguresDto(count.allTime),
+})
+
 /** Four lines of numbers: no address, no id, no event (the counters hold none). */
 export const toSiteSignupOriginsDto = (
   counts: readonly SignupOriginCount[],
-): SiteSignupOriginsDto => ({
-  origins: counts.map((count) => ({
-    origin: count.origin,
-    last30: { requested: count.last30.requested, opened: count.last30.opened },
-    allTime: { requested: count.allTime.requested, opened: count.allTime.opened },
-  })),
-})
+): SiteSignupOriginsDto => ({ origins: counts.map(toOriginDto) })

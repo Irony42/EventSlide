@@ -5272,7 +5272,7 @@ describe('migration 048: Dutch and Brazilian Portuguese (seven languages)', () =
     migrate(db, migrations)
 
     expect(db.prepare('SELECT * FROM guest_invites').all()).toEqual(invites)
-    // Migration 052 adds `origin`, null on every request that existed: compare the columns 048 copied.
+    // Migration 051 adds `origin`, null on every request that existed: compare the columns 048 copied.
     const withoutOrigin = (
       db.prepare('SELECT * FROM signup_requests').all() as { origin: null }[]
     ).map(({ origin, ...rest }) => (origin === null ? rest : { origin, ...rest }))
@@ -5342,7 +5342,7 @@ describe('migration 048: Dutch and Brazilian Portuguese (seven languages)', () =
   })
 })
 
-describe('migration 052: where a signup came from (the "Create your wall" line)', () => {
+describe('migration 051: where a signup came from (the "Create your wall" line)', () => {
   const AT = '2026-12-17T10:00:00.000Z'
 
   const insertRequest = (db: Db, id: string, origin: string | null): void => {
@@ -5377,7 +5377,7 @@ describe('migration 052: where a signup came from (the "Create your wall" line)'
     const db = freshDb()
     migrate(
       db,
-      migrations.filter((migration) => migration.id < 52),
+      migrations.filter((migration) => migration.id < 51),
     )
     db.prepare(
       `INSERT INTO signup_requests (id, email, client_name, locale, status, created_at)

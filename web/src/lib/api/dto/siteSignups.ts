@@ -40,7 +40,7 @@ export interface SiteSignupOriginFiguresDto {
 export type SiteSignupOriginKey = 'gallery' | 'invitation' | 'feed' | 'direct'
 
 export interface SiteSignupOriginDto {
-  readonly origin: SiteSignupOriginKey
+  readonly origin: 'gallery' | 'invitation' | 'feed' | 'direct'
   readonly last30: SiteSignupOriginFiguresDto
   readonly allTime: SiteSignupOriginFiguresDto
 }
