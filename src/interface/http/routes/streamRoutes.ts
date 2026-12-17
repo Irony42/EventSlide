@@ -6,11 +6,28 @@ import { canReceiveSignal, type SignalAudience } from '../../../domain/shared/si
 import type { DomainError } from '../../../domain/shared/errors'
 import { err, ok, type Result } from '../../../domain/shared/result'
 import type { EventId, UserId } from '../../../domain/shared/ids'
-import { requireRole, resolvePublicEvent, rehearsalIsOpen } from '../middleware/authz'
-import { publicEventOf } from '../middleware/scope'
-import { STREAM_RETRY_AFTER_SECONDS, streamConnectionLimiter } from '../middleware/rateLimit'
+import { requireGuest, requireRole, resolvePublicEvent, rehearsalIsOpen } from '../middleware/authz'
+import { guestScopeOf, publicEventOf } from '../middleware/scope'
+import {
+  STREAM_RETRY_AFTER_SECONDS,
+  guestFeedStreamLimiter,
+  streamConnectionLimiter,
+} from '../middleware/rateLimit'
 import { sendErrorAt } from '../presenters/send'
 import type { HttpDeps } from '../types'
+import {
+  GUEST_STREAMS_PER_EVENT,
+  createGuestFeedState,
+  openGuestFeedIn,
+  type GuestFeedState,
+  type GuestStreamOptions,
+} from '../realtime/guestFeedStream'
+import {
+  HEARTBEAT_EVENT,
+  HEARTBEAT_MS,
+  REPLAY_BUFFER,
+  UNSERVED_RETRY_MS,
+} from '../realtime/streamTiming'
 
 /**
  * Server-sent events, one channel per event.
@@ -43,38 +60,6 @@ import type { HttpDeps } from '../types'
  *   authorization decision on the push side where there is no request to authorize
  *   against.
  */
-
-/** Comment frames keep proxies from closing an idle connection. */
-const HEARTBEAT_MS = 15_000
-
-/**
- * The heartbeat's visible half.
- *
- * A comment frame reaches no client handler at all, which is what makes it safe for
- * keeping a proxy awake — and also means a client cannot tell a quiet wedding from a
- * proxy that has stopped forwarding. So the heartbeat carries a named frame as well: no
- * `id:`, so it never moves a client's `Last-Event-ID` cursor, and no consumer listens
- * to it except the watchdog in `web/src/lib/realtime/useEventStream.ts`, which closes
- * and reconnects a stream that has gone silent.
- */
-const HEARTBEAT_EVENT = 'ping'
-
-/**
- * How many recent signals to keep per event for `Last-Event-ID` replay.
- *
- * Small on purpose: a signal carries no data, so replaying "something changed" a few
- * extra times is harmless and the client refetches once. The buffer closes the gap
- * during a reconnect; it is not a durable log.
- *
- * Note what that implies: the log is appended when a signal is **delivered**, so
- * nothing is recorded for an event with no connected client. A projector that
- * disconnects while it is the only client therefore gets no replay when it comes back.
- * That is deliberate and harmless — the client refetches the wall on every (re)connect,
- * so replay is an optimisation that saves a redundant fetch during a brief drop, never
- * the mechanism by which state stays correct. Appending regardless of subscribers
- * would mean holding a buffer for every event the process has ever seen, for no gain.
- */
-const REPLAY_BUFFER = 64
 
 interface Signal {
   readonly id: number
@@ -149,6 +134,8 @@ interface HubState {
    * An entry exists only while its count is above zero.
    */
   readonly wallScreens: Map<EventId, number>
+  /** The guests' feed channels (`guestFeedStream.ts`): one per event, however many phones. */
+  readonly guestFeeds: GuestFeedState
 }
 
 const acquireChannel = (state: HubState, eventId: EventId): Channel => {
@@ -378,13 +365,6 @@ const openStreamIn = (
   return ok(cleanup)
 }
 
-/**
- * What a stream that is no longer served tells its client to wait: long, because what it will find
- * on reconnecting is the same 404 an unknown event answers, and a projector retrying every two
- * seconds against it would be a small flood from every wall of a frozen client.
- */
-const UNSERVED_RETRY_MS = 60_000
-
 /** What a drained connection tells the client to wait before its next reconnect. */
 const DRAIN_RETRY_MS = 2000
 
@@ -422,18 +402,28 @@ export interface StreamHub extends WallScreens {
    * nothing at all** in that case, so the caller can still choose a status.
    */
   openStream(options: StreamOptions): Result<Unsubscribe, DomainError>
+  /**
+   * Opens a guest's feed stream (ADR 0026): one bus subscription per event shared by every phone.
+   * Same contract as {@link openStream}: the reason on failure, **having written nothing**.
+   */
+  openGuestStream(options: GuestStreamOptions): Result<Unsubscribe, DomainError>
   /** Ends every open connection of this hub, for a graceful shutdown. */
   drain(): void
 }
 
-export const createStreamHub = (): StreamHub => {
+export const createStreamHub = ({
+  guestStreamsPerEvent = GUEST_STREAMS_PER_EVENT,
+}: { readonly guestStreamsPerEvent?: number } = {}): StreamHub => {
   const state: HubState = {
     channels: new Map(),
     openConnections: new Set(),
     wallScreens: new Map(),
+    guestFeeds: createGuestFeedState(),
   }
   return {
     openStream: (options) => openStreamIn(state, options),
+    openGuestStream: (options) =>
+      openGuestFeedIn(state.guestFeeds, state.openConnections, guestStreamsPerEvent, options),
     drain: () => drainIn(state),
     count: (eventId) => state.wallScreens.get(eventId) ?? 0,
   }
@@ -506,6 +496,26 @@ export const streamHandler =
     sendErrorAt(res, 503, opened.error)
   }
 
+/**
+ * The guests' feed channel (ADR 0026), for the event and the guest the middleware in front resolved.
+ * The refusal is the stream's: `503` with a `Retry-After`, **before any header**.
+ */
+export const guestFeedStreamHandler =
+  (deps: HttpDeps, hub: StreamHub): RequestHandler =>
+  (req, res) => {
+    const { event } = guestScopeOf(req)
+    const opened = hub.openGuestStream({
+      deps,
+      logger: req.context.logger,
+      eventId: event.id,
+      lastEventId: req.get('last-event-id'),
+      res,
+    })
+    if (opened.ok) return
+    res.setHeader('Retry-After', RETRY_AFTER_SECONDS)
+    sendErrorAt(res, 503, opened.error)
+  }
+
 export const streamRoutes = (
   deps: HttpDeps,
   hub: StreamHub,
@@ -525,6 +535,8 @@ export const streamRoutes = (
     total: deps.config.realtime.maxStreamsTotal,
   })
 
+  const guestFeedLimiter = guestFeedStreamLimiter()
+
   /** The wall's channel. Public, for an event that serves its wall. */
   router.get(
     '/events/:eventSlug/stream',
@@ -539,6 +551,20 @@ export const streamRoutes = (
     connections,
     requireRole('moderator', deps),
     streamHandler(deps, hub, 'moderation'),
+  )
+
+  /**
+   * The guests' feed channel (ADR 0026). Behind the guest cookie, so a stranger holding the join code
+   * cannot keep sockets open, and limited per **guest**, not per address: a room shares one. Its
+   * counters are its own, so the phones cannot fill the wall's places. A revoked guest is refused
+   * (the manual refresh stays).
+   */
+  router.get(
+    '/events/:eventSlug/feed/stream',
+    resolvePublicEvent(deps, { suspended: 'hidden' }),
+    requireGuest(deps),
+    guestFeedLimiter,
+    guestFeedStreamHandler(deps, hub),
   )
 
   return router
