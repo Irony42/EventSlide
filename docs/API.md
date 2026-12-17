@@ -3088,7 +3088,7 @@ start, or exactly the refusal the `GET` would give (`429 rate.limited` / `503 se
 operator took down, `409 highlight.empty`) is still the `GET`'s to say. It is check-then-act: a slot can be taken
 between the `204` and the `GET`, which is then refused as before.
 
-Unlike the media route above, this one is behind `requireRole('moderator')` and so
+Unlike the media route above, this one is behind `requireCapability('moderate')` and so
 **does** serve an archived event: `401 auth.required` with no session,
 `404 event.notFound` for a caller with no membership, `403 auth.forbidden` never
 (both roles may export). A failure part-way through the stream destroys the socket
@@ -3739,7 +3739,7 @@ caller); **409** `auth.noEnrolmentInProgress` when nothing was begun.
 or `{ "recoveryCode": "K7QM-2XTR-9PHD-4VNB" }` — **exactly one** of the two (a body naming both, or
 neither, is `400 request.invalid`). Finishes the sign-in that `POST /api/auth/login` began. Until it
 does, the caller holds a half-finished sign-in in the session, **with no `userId`**: every gate keys
-on that, so the session is anonymous to `requireUser`, `requireRole` and `requireOperator` alike and
+on that, so the session is anonymous to `requireUser`, `requireCapability` and `requireOperator` alike and
 reaches nothing else. It lives **five minutes**, allows **five wrong codes**, and is void if the
 account's credentials changed (a reset, a password change, a switch-off) after the password was typed.
 The five are counted as the codes are **tried**, not as the answers come back: codes sent at the same
@@ -3809,8 +3809,15 @@ The account budget is what bounds a distributed guesser against six digits.
 
 ## 6. Host and moderator
 
-`:slug` scopes the role check: `requireRole('moderator')` means _moderator of this
-event_, never "is logged in".
+`:slug` scopes the role check: `requireCapability('moderate')` means _a member of this event who
+may moderate_, never "is logged in".
+
+**Roles (ADR 0028).** An event has three: `owner`, `cohost` and `moderator`. In the table below the
+column **Role** names the lowest role a route accepts: `moderator` means any of the three, `owner`
+means **owner or co-host** (the capability `manageEvent`), except for the five owner-only doors listed
+after the table. A refusal is `403 auth.forbidden` with `details.required` naming the lowest role
+that holds the capability: `cohost` for the host console, `owner` for an owner-only door. **`required`
+used to say `owner` for every host route; a client that read it now gets `cohost` there.**
 
 | Method   | Path                                          | Role      | OK  |                                                 |
 | -------- | --------------------------------------------- | --------- | --- | ----------------------------------------------- |
@@ -3835,8 +3842,9 @@ event_, never "is logged in".
 | `GET`    | `/api/events/:slug/guests`                    | moderator | 200 | Guest list + active count                       |
 | `POST`   | `/api/events/:slug/guests/:guestId/revoke`    | moderator | 204 | Remove a disruptive guest; idempotent           |
 | `GET`    | `/api/events/:slug/moderators`                | owner     | 200 | Memberships                                     |
-| `POST`   | `/api/events/:slug/moderators`                | owner     | 201 | Invite **by link**; `{ "email" }`, no password  |
-| `DELETE` | `/api/events/:slug/moderators/:userId`        | owner     | 204 | Revoke; never the last owner                    |
+| `POST`   | `/api/events/:slug/moderators`                | owner     | 201 | Invite **by link**; `{ "email", "role"? }`      |
+| `PATCH`  | `/api/events/:slug/moderators/:userId`        | **owner** | 200 | `{ "role": "cohost" \| "moderator" }`           |
+| `DELETE` | `/api/events/:slug/moderators/:userId`        | owner     | 204 | Remove a member; see the rules below            |
 | `GET`    | `/api/events/:slug/top-photos`                | moderator | 200 | Photo of the night                              |
 | `PUT`    | `/api/events/:slug/photos/:photoId/highlight` | moderator | 204 | Star a published photo (best-of); idempotent    |
 | `DELETE` | `/api/events/:slug/photos/:photoId/highlight` | moderator | 204 | Take the star off; idempotent                   |
@@ -4837,7 +4845,7 @@ the table — so pair it with a join-code rotation against somebody determined.
 
 ### `GET /api/events/:slug/moderators`
 
-**200** `{ "items": [ … ] }`, owner only.
+**200** `{ "items": [ … ] }`, owner or co-host. `role` is `owner`, `cohost` or `moderator`.
 
 ```json
 {
@@ -4854,12 +4862,12 @@ the table — so pair it with a join-code rotation against somebody determined.
 ```
 
 The address is here because it is how a host recognises the person they invited, and it
-is only ever shown to an owner of that same event. Note what is absent: no password
+is only ever shown to an owner or a co-host of that same event. Note what is absent: no password
 state, no last login, and nothing about the other events that account may run.
 
 ### `GET /api/events/:slug/moderators/invitations`
 
-**200** `{ "items": [ … ] }`, owner only, `Cache-Control: no-store`. The invitations nobody has accepted yet, newest first.
+**200** `{ "items": [ … ] }`, owner or co-host, `Cache-Control: no-store`. The invitations nobody has accepted yet, newest first. Each carries the `role` it grants (`moderator` or `cohost`).
 
 ```json
 {
@@ -4868,6 +4876,7 @@ state, no last login, and nothing about the other events that account may run.
       "id": "…",
       "email": "lea@example.test",
       "delivery": "link",
+      "role": "moderator",
       "createdAt": "…",
       "expiresAt": "…"
     }
@@ -4879,13 +4888,17 @@ state, no last login, and nothing about the other events that account may run.
 
 ### `DELETE /api/events/:slug/moderators/invitations/:id`
 
-**204**, owner only. Withdraws one outstanding invitation of this event. **404** `invitation.notFound` when it is unknown, belongs to another event, or is already accepted, withdrawn or expired.
+**204**, owner or co-host (**a co-host invitation is withdrawn by the owner only**, `403` with `required: "owner"`). Withdraws one outstanding invitation of this event. **404** `invitation.notFound` when it is unknown, belongs to another event, or is already accepted, withdrawn or expired.
 
 ### `POST /api/events/:slug/moderators`
 
 ```json
-{ "email": "lea@example.test", "locale": "fr" }
+{ "email": "lea@example.test", "locale": "fr", "role": "moderator" }
 ```
+
+`role` is `moderator` (the default, which is what every client written before the co-host did) or `cohost`.
+A co-host may invite moderators; **only the owner may invite a co-host** (`403 auth.forbidden`, `required: "owner"`).
+The role is granted when the invitation is accepted, and the inviter must still be allowed to grant **that** role then.
 
 An **invitation by link** (roadmap §10.3). `locale` is optional (`fr`, `en`, `de`, `es`, `it`;
 default `fr`): the language of the host's page, and the language the invitation is written in.
@@ -4939,6 +4952,25 @@ now gets `400 request.invalid`** for either field, and the response has none of 
 **204**. The last owner is refused by the use case rather than the handler: an event left
 unowned has no route back, since inviting is itself an owner's action.
 **Errors** — `409 membership.lastOwner`, `404 membership.notFound`.
+
+Owner or co-host. A co-host may remove a **moderator**; removing an owner or another co-host is the
+owner's alone (`403`, `required: "owner"`). Every removal is audited (`event.memberRemoved`).
+
+### `PATCH /api/events/:slug/moderators/:userId`
+
+```json
+{ "role": "cohost" }
+```
+
+**Owner only** (`manageCohosts`). Makes a member a co-host, or a moderator again; the answer is the member as
+`GET …/moderators` lists them. Asking for the role the member already holds changes nothing and writes nothing.
+Demoting a co-host ends the shared-gallery links they made (the link reads its author's standing on every request,
+SECURITY §15) and their push subscriptions for this event. **Errors** — `409 membership.notChangeable` (the owner,
+or yourself), `404 membership.notFound`, `400 request.invalid` (a role that is neither value; `owner` is not one).
+
+The five doors that stay the owner's: **deleting** the event, **archiving** it (`POST …/status` with `archived`),
+**changing the retention** (`retentionDays` in `PATCH …/settings`, when it differs from the stored value),
+**rotating the join code**, and **making or removing co-hosts**.
 
 ### `GET /api/events/:slug/share-link`
 
@@ -6068,7 +6100,7 @@ straight back. The client key is the one every other limiter uses, IPv6 collapse
 
 ### `GET /api/events/:slug/moderation/stream`
 
-The same frames, on the same per-event channel, behind `requireRole('moderator')`.
+The same frames, on the same per-event channel, behind `requireCapability('moderate')`.
 
 Authorization matches the resource: the wall stream is public for an event that serves
 its wall — a projector is a machine nobody will sign in to at 22:00 — while this one

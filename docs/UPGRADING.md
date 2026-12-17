@@ -111,6 +111,9 @@ A schema change is a numbered migration in `src/infrastructure/db/migrations/`.
   can compute. Where a feature needs a value those rows cannot be given, they keep a default
   or `NULL` and the feature treats that as "not set": photographs uploaded before missions
   existed are filed under no mission, for example.
+- **Migration 051 (co-organiser role) only goes forward too.** It rebuilds `event_memberships` to accept the
+  `cohost` role and adds a column to `account_tokens`; an older image cannot read a database that holds a co-organiser,
+  so going back means restoring the backup taken before the upgrade.
 - **They only go forward.** There is no `down`. Undoing a schema change on a live album is a
   data-loss operation, so the way back is a backup ([Going back](#going-back)).
 

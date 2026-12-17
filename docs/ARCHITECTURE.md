@@ -697,7 +697,7 @@ string, so a stranger could subscribe to another party's updates.
 
 | Topic        | Frames                                                                | Who may subscribe                                  |
 | ------------ | --------------------------------------------------------------------- | -------------------------------------------------- |
-| `moderation` | `photo.submitted`, `photo.deleted`, queue counts                      | `requireRole('moderator')` on that event           |
+| `moderation` | `photo.submitted`, `photo.deleted`, queue counts                      | `requireCapability('moderate')` on that event      |
 | `wall`       | `photo.published`, `photo.hidden`, `photo.rejected`, settings changes | public read of that event while `live` or `closed` |
 | `guest`      | the guest's own photo changing status                                 | `requireGuest()` for that event                    |
 
