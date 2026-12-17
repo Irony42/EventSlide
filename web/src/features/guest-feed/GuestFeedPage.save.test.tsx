@@ -221,7 +221,7 @@ describe('a guest the host has removed', () => {
 
 describe('a cut made while the feed was open', () => {
   it('takes every button away once, with one sentence, not one refusal per tap', async () => {
-    // The nominal course of a cut: the feed has no live channel, so the route is the door.
+    // The nominal course of a cut: a phone whose stream is down has no live channel, so the route is the door.
     const api = feedOf([photo('a'), photo('b'), photo('c')], {}, refusing(403, 'save.disabled'))
     renderFeed(api)
     await screen.findAllByRole('img')

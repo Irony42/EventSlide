@@ -145,24 +145,20 @@ test('a guest saves another guestâ€™s photo as a clean, smaller file; the hostâ€
     const savesBefore = await savesNow()
     expect(savesBefore).toBe(1)
 
-    // --- The host cuts it while the feed is open. The buttons stay (the feed has no live
-    // channel) until the next tap, and then they go once, with one sentence: the route is
-    // the door, and the page learns it there.
+    // --- The host cuts it while the feed is open. The feed is live (ADR 0026): the switch reaches the
+    // open phone by itself and the buttons go, with no tap and no sentence. The route stays the door
+    // (`403 save.disabled`), which a phone whose stream is down finds out the old way.
     const cut = await host.request.patch(app.url(`/api/events/${event.slug}/settings`), {
       data: { allowGuestSave: false },
       headers: await csrfHeaders(host.request, app),
     })
     expect(cut.status()).toBe(200)
-    await expect(button).toBeVisible()
+    await expect(saveButton(reader)).toHaveCount(0)
 
     const refused = await reader.request.get(app.url(savePath(event.slug, photoId)))
     expect(refused.status()).toBe(403)
     expect(await refused.json()).toMatchObject({ error: { code: 'save.disabled' } })
     expect(await savesNow()).toBe(savesBefore)
-
-    await button.click()
-    await expect(reader.getByText(fr.feed.saveDisabled)).toBeVisible()
-    await expect(saveButton(reader)).toHaveCount(0)
 
     // --- A reload reads the wall again: still no button, and nothing to explain.
     await reader.reload()
