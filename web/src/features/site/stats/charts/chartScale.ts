@@ -30,3 +30,10 @@ export const heatStep = (value: number, max: number): HeatStep => {
   const raw = 1 + Math.floor(Math.sqrt(value / max) * (HEAT_STEPS - 0.001))
   return Math.min(HEAT_STEPS, raw) as HeatStep
 }
+
+/**
+ * The share of a ceiling from which a gauge turns to the warning colour. **The same number as the server's
+ * `GAUGE_WARNING_RATIO`** (`src/domain/site/serverHealth.ts`): `gaugeRatio.contract.test.ts` reads both and
+ * fails if they differ, because `web` may not import the domain.
+ */
+export const GAUGE_WARNING_RATIO = 0.8

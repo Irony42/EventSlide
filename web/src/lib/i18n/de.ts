@@ -3030,6 +3030,8 @@ export const de: UiText = {
     nav: 'Statistiken',
     title: 'Statistiken',
     subnavLabel: 'Teile der Seite',
+    chartSummary: (label: string, min: string, max: string, last: string) =>
+      `${label}: Minimum ${min}, Maximum ${max}, letzter Wert ${last}`,
     sections: {
       server: 'Server',
       activity: 'Aktivität',

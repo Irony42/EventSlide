@@ -177,7 +177,7 @@ test.describe('the operator’s console', () => {
     await expect(page.getByText(fr.siteStats.server.health.ok)).toBeVisible()
     // The two 24-hour charts are drawn (an `<svg role="img">`, not an `<img>`), and the disk is read.
     await expect(
-      page.getByRole('img', { name: fr.siteStats.server.memory.curveLabel }),
+      page.getByRole('img', { name: new RegExp(`^${fr.siteStats.server.memory.curveLabel}`) }),
     ).toBeVisible()
     await expect(page.getByRole('meter', { name: fr.siteStats.server.disk.title })).toBeVisible()
     await noContentOnScreen(page)

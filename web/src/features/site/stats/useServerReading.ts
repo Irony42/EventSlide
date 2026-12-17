@@ -9,10 +9,8 @@ export interface ServerReading {
   readonly server: LoaderState<SiteServerDto>
   readonly paused: boolean
   readonly setPaused: (paused: boolean) => void
-  /** Whole seconds since the last answer arrived, or `null` before the first one. */
-  readonly secondsAgo: number | null
-  /** The clock of the page, advanced every second (for "started 2 days ago"). */
-  readonly nowMs: number
+  /** When the last answer arrived (a clock reading), or `null` before the first one. */
+  readonly readAt: number | null
 }
 
 /**
@@ -23,7 +21,6 @@ export interface ServerReading {
 export const useServerReading = (): ServerReading => {
   const api = useApi()
   const [readAt, setReadAt] = useState<number | null>(null)
-  const [now, setNow] = useState(() => Date.now())
   const [paused, setPaused] = useState(false)
 
   const load = useCallback(
@@ -36,11 +33,6 @@ export const useServerReading = (): ServerReading => {
   )
   const server = useLoader(load)
   const reload = server.reload
-
-  useEffect(() => {
-    const tick = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(tick)
-  }, [])
 
   useEffect(() => {
     if (paused) return undefined
@@ -59,9 +51,8 @@ export const useServerReading = (): ServerReading => {
 
   return {
     server,
-    nowMs: now,
     paused,
     setPaused,
-    secondsAgo: readAt === null ? null : Math.max(0, Math.floor((now - readAt) / 1000)),
+    readAt,
   }
 }

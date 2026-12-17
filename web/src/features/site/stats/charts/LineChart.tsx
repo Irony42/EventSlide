@@ -1,3 +1,4 @@
+import { useTranslations } from '../../../../lib/i18n/useTranslations'
 import { colorOf, type ChartColor } from './chartColors'
 import { niceCeiling, ticksUpTo } from './chartScale'
 import styles from './charts.module.css'
@@ -51,13 +52,24 @@ export function LineChart({
   color = 'accent',
   compact = false,
 }: LineChartProps) {
+  const t = useTranslations()
+  const first = points.at(0)
+  const last = points.at(-1)
+  const ys = points.map((point) => point.y)
+  const summary =
+    last === undefined
+      ? label
+      : t.siteStats.chartSummary(
+          label,
+          formatY(Math.min(...ys)),
+          formatY(Math.max(...ys)),
+          formatY(last.y),
+        )
   const height = compact ? COMPACT_HEIGHT : FULL_HEIGHT
   const left = compact ? COMPACT_LEFT : LEFT
   const bottom = compact ? 2 : BOTTOM
   const ceiling = max ?? niceCeiling(Math.max(0, ...points.map((point) => point.y)))
   const gridlines = compact ? [] : (ticks ?? ticksUpTo(ceiling, 4))
-  const first = points.at(0)
-  const last = points.at(-1)
   const span = first === undefined || last === undefined ? 1 : Math.max(1, last.x - first.x)
   const x = (value: number): number =>
     left + (((value - (first?.x ?? 0)) / span) * (WIDTH - left - RIGHT) || 0)
@@ -79,7 +91,7 @@ export function LineChart({
       className={styles['chart']}
       viewBox={`0 0 ${WIDTH} ${height}`}
       role="img"
-      aria-label={label}
+      aria-label={summary}
     >
       <g className={styles['axis']}>
         {gridlines.map((tick) => (
@@ -112,15 +124,9 @@ export function LineChart({
           <polygon
             points={`${x(first.x)},${height - bottom} ${line} ${x(last.x)},${height - bottom}`}
             fill={stroke}
-            opacity="0.12"
+            className={styles['area']}
           />
-          <polyline
-            points={line}
-            fill="none"
-            stroke={stroke}
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
+          <polyline points={line} className={styles['line']} stroke={stroke} />
         </>
       )}
       {points.map((point) => (

@@ -43,21 +43,22 @@ describe('BarList', () => {
 
 describe('Meter', () => {
   it('is a meter with its bounds, and turns to the warning colour from 80 %', () => {
-    const { rerender } = render(<Meter used={79} total={100} label="Disque" />)
+    const { rerender } = render(<Meter used={79} total={100} label="Disque" valueText="texte" />)
     const meter = screen.getByRole('meter', { name: 'Disque' })
     expect(meter).toHaveAttribute('aria-valuenow', '79')
     expect(meter).toHaveAttribute('aria-valuemax', '100')
+    expect(meter).toHaveAttribute('aria-valuetext', 'texte')
     expect(meter.firstElementChild!.className).not.toMatch(/Warning/i)
 
-    rerender(<Meter used={80} total={100} label="Disque" />)
+    rerender(<Meter used={80} total={100} label="Disque" valueText="texte" />)
     expect(screen.getByRole('meter').firstElementChild!.className).toMatch(/Warning/i)
   })
 
   it('never fills past the ceiling, and is empty without one', () => {
-    const { rerender } = render(<Meter used={150} total={100} label="Plein" />)
+    const { rerender } = render(<Meter used={150} total={100} label="Plein" valueText="texte" />)
     expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '100')
     expect(screen.getByRole('meter').firstElementChild).toHaveStyle({ width: '100.0%' })
-    rerender(<Meter used={5} total={0} label="Plein" />)
+    rerender(<Meter used={5} total={0} label="Plein" valueText="texte" />)
     expect(screen.getByRole('meter').firstElementChild).toHaveStyle({ width: '0.0%' })
   })
 })
@@ -77,7 +78,7 @@ describe('LineChart', () => {
 
   it('is one image with a label, and a tooltip per point', () => {
     const { container } = render(<LineChart {...props} />)
-    expect(screen.getByRole('img', { name: 'Mémoire sur 24 h' })).toBeVisible()
+    expect(screen.getByRole('img', { name: /^Mémoire sur 24 h/ })).toBeVisible()
     expect([...container.querySelectorAll('title')].map((node) => node.textContent)).toContain(
       't2000\n30 Mo',
     )

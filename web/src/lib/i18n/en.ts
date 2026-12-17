@@ -2915,6 +2915,8 @@ export const en: UiText = {
     nav: 'Statistics',
     title: 'Statistics',
     subnavLabel: 'Parts of the page',
+    chartSummary: (label: string, min: string, max: string, last: string) =>
+      `${label}: minimum ${min}, maximum ${max}, latest ${last}`,
     sections: {
       server: 'Server',
       activity: 'Activity',

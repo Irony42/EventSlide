@@ -2896,6 +2896,8 @@ export const nl: UiText = {
     nav: 'Statistieken',
     title: 'Statistieken',
     subnavLabel: 'Onderdelen van de pagina',
+    chartSummary: (label: string, min: string, max: string, last: string) =>
+      `${label}: minimum ${min}, maximum ${max}, laatste waarde ${last}`,
     sections: {
       server: 'Server',
       activity: 'Activiteit',
