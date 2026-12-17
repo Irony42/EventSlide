@@ -250,6 +250,7 @@ const buildWorld = ({
         approvePasswordReset: absent('approvePasswordReset'),
         listSiteClients: absent('listSiteClients'),
         listSiteClientEvents: absent('listSiteClientEvents'),
+        getSiteClientStats: absent('getSiteClientStats'),
         listSiteAccounts: absent('listSiteAccounts'),
         getActivationFunnel: absent('getActivationFunnel'),
         getDiagnostic: absent('getDiagnostic'),

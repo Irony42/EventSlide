@@ -123,6 +123,7 @@ const usecasesFor = (
     approvePasswordReset: notWired,
     listSiteClients: notWired,
     listSiteClientEvents: notWired,
+    getSiteClientStats: notWired,
     listSiteAccounts: notWired,
     getActivationFunnel: notWired,
     getDiagnostic: notWired,

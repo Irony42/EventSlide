@@ -20,6 +20,7 @@ import {
 } from '../middleware/rateLimit'
 import { userOf } from '../middleware/scope'
 import { toSiteActivationDto } from '../presenters/activationPresenter'
+import { toSiteClientStatsDto } from '../presenters/siteClientStatsPresenter'
 import { toClientDefaultsDto } from '../presenters/clientDefaultsPresenter'
 import { toSiteDiagnosticDto } from '../presenters/diagnosticPresenter'
 import {
@@ -134,6 +135,7 @@ export interface SiteRouteDeps extends Pick<RouteDeps, 'deps'> {
     HttpUseCases,
     | 'listSiteClients'
     | 'listSiteClientEvents'
+    | 'getSiteClientStats'
     | 'listSiteAccounts'
     | 'listSiteAudit'
     | 'getActivationFunnel'
@@ -259,6 +261,27 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
 
       res.setHeader('Cache-Control', 'no-store')
       sendResult(res, result, (response, page) => sendJson(response, toSiteEventPageDto(page)))
+    }),
+  )
+
+  /**
+   * One client's figures (spec 44, track C): totals over its events and one entry per event of the page
+   * `/events` would answer for the same `after` and `limit`. Counts only.
+   */
+  router.get(
+    '/clients/:clientId/stats',
+    asyncHandler(async (req, res) => {
+      const params = clientIdParams.parse(req.params)
+      const query = siteClientEventsQuery.parse(req.query)
+
+      const result = await usecases.getSiteClientStats({
+        clientId: asClientId(params.clientId),
+        ...(query.after === undefined ? {} : { after: asEventId(query.after) }),
+        ...(query.limit === undefined ? {} : { limit: query.limit }),
+      })
+
+      res.setHeader('Cache-Control', 'no-store')
+      sendResult(res, result, (response, stats) => sendJson(response, toSiteClientStatsDto(stats)))
     }),
   )
 
