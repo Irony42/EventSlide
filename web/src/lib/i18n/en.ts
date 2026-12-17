@@ -5094,6 +5094,28 @@ export const en: UiText = {
       'It will be erased. If it was published on the website, it will be taken down by hand in the coming days.',
     accountDeleted: 'Your feedback has been deleted.',
   },
+  /** The "send the album to your guests" card on the home page of a finished event. */
+  albumCard: {
+    title: 'Send the album to your guests',
+    body: 'The evening is over and the photos are ready. One link is all your guests need to find and download them, with no account and no app.',
+    lifetimeHint: 'The link stays open for 30 days. Anyone who receives it can see the album.',
+    create: 'Create the link',
+    creating: 'Creating the link…',
+    created:
+      'Here is the link, and a message ready to send. Copy it now: the link will not be shown again.',
+    messageLabel: 'Your message',
+    message: (eventName: string, url: string, until: string) =>
+      `Thank you for making “${eventName}” such a lovely evening!\nAll the photos are here: ${url}\nThe link stays open until ${until}.`,
+    copyMessage: 'Copy the message',
+    copied: 'Message copied.',
+    copyFailed: 'Your browser would not copy. The message is selected: copy it by hand.',
+    share: 'Share',
+    later: 'Later',
+    never: 'No thanks',
+    leaveWarning:
+      'The link has not been copied and will not be shown again. Leave this page anyway?',
+    options: 'Choose a duration or a password',
+  },
   siteFeedback: {
     title: 'Hosts’ feedback',
     intro:

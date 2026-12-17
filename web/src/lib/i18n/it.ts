@@ -5158,6 +5158,28 @@ export const it: UiText = {
       'Sarà cancellata. Se era pubblicata sul sito, verrà tolta a mano nei prossimi giorni.',
     accountDeleted: 'La sua opinione è stata eliminata.',
   },
+  /** The "send the album to your guests" card on the home page of a finished event. */
+  albumCard: {
+    title: 'Invii l’album ai suoi ospiti',
+    body: 'La serata è finita e le foto sono pronte. Basta un link perché i suoi ospiti le ritrovino e le scarichino, senza account e senza app.',
+    lifetimeHint: 'Il link resta aperto 30 giorni. Chiunque lo riceva può vedere l’album.',
+    create: 'Crea il link',
+    creating: 'Creazione del link…',
+    created:
+      'Ecco il link, con un messaggio pronto da inviare. Lo copi adesso: il link non verrà più mostrato.',
+    messageLabel: 'Il suo messaggio',
+    message: (eventName: string, url: string, until: string) =>
+      `Grazie per aver reso «${eventName}» una serata così bella.\nTutte le foto sono qui: ${url}\nIl link resta aperto fino al ${until}.`,
+    copyMessage: 'Copia il messaggio',
+    copied: 'Messaggio copiato.',
+    copyFailed: 'Il suo browser non ha voluto copiare. Il messaggio è selezionato: lo copi a mano.',
+    share: 'Condividi',
+    later: 'Più tardi',
+    never: 'No, grazie',
+    leaveWarning:
+      'Il link non è stato copiato e non verrà più mostrato. Lasciare comunque questa pagina?',
+    options: 'Scegliere una durata o una password',
+  },
   siteFeedback: {
     title: 'Opinioni degli organizzatori',
     intro:

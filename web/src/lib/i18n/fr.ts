@@ -5912,6 +5912,29 @@ export const fr = {
       'Il sera effacé. S’il était publié sur le site, il en sera retiré à la main dans les jours qui viennent.',
     accountDeleted: 'Votre avis est supprimé.',
   },
+  /** The "send the album to your guests" card on the home page of a finished event. */
+  albumCard: {
+    title: 'Envoyez l’album à vos invités',
+    body: 'La soirée est finie, les photos sont prêtes. Un lien suffit pour que vos invités les retrouvent et les téléchargent, sans compte et sans appli.',
+    lifetimeHint: 'Le lien reste ouvert 30 jours. Toute personne qui le reçoit voit l’album.',
+    create: 'Créer le lien',
+    creating: 'Création du lien…',
+    created:
+      'Voici le lien, et un message prêt à envoyer. Copiez-le maintenant : le lien ne sera plus affiché.',
+    messageLabel: 'Votre message',
+    message: (eventName: string, url: string, until: string) =>
+      `Merci d’avoir fait de « ${eventName} » une si belle soirée !\nToutes les photos sont ici : ${url}\nLe lien reste ouvert jusqu’au ${until}.`,
+    copyMessage: 'Copier le message',
+    copied: 'Message copié.',
+    copyFailed:
+      'Votre navigateur n’a pas voulu copier. Le message est sélectionné : copiez-le à la main.',
+    share: 'Partager',
+    later: 'Plus tard',
+    never: 'Non merci',
+    leaveWarning:
+      'Le lien n’a pas été copié et ne sera plus affiché. Quitter cette page quand même ?',
+    options: 'Choisir une durée ou un mot de passe',
+  },
   /** The operator's page: every feedback, its agreement to publish, and what the operator did with it. */
   siteFeedback: {
     title: 'Avis des hôtes',

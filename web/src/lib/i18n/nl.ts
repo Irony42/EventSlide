@@ -5061,6 +5061,29 @@ export const nl: UiText = {
       'Hij wordt gewist. Als hij op de website stond, wordt hij de komende dagen met de hand verwijderd.',
     accountDeleted: 'Uw mening is verwijderd.',
   },
+  /** The "send the album to your guests" card on the home page of a finished event. */
+  albumCard: {
+    title: 'Stuur het album naar uw gasten',
+    body: 'De avond is voorbij en de foto’s staan klaar. Eén link is genoeg om uw gasten ze te laten terugvinden en downloaden, zonder account en zonder app.',
+    lifetimeHint: 'De link blijft 30 dagen open. Iedereen die hem ontvangt, ziet het album.',
+    create: 'Link maken',
+    creating: 'Link wordt gemaakt…',
+    created:
+      'Hier is de link, met een bericht dat klaarstaat om te versturen. Kopieer het nu: de link wordt niet opnieuw getoond.',
+    messageLabel: 'Uw bericht',
+    message: (eventName: string, url: string, until: string) =>
+      `Bedankt dat u van ‘${eventName}’ zo’n mooie avond hebt gemaakt.\nAlle foto’s staan hier: ${url}\nDe link blijft open tot ${until}.`,
+    copyMessage: 'Bericht kopiëren',
+    copied: 'Bericht gekopieerd.',
+    copyFailed:
+      'Uw browser wilde niet kopiëren. Het bericht is geselecteerd: kopieer het met de hand.',
+    share: 'Delen',
+    later: 'Later',
+    never: 'Nee, bedankt',
+    leaveWarning:
+      'De link is niet gekopieerd en wordt niet opnieuw getoond. Deze pagina toch verlaten?',
+    options: 'Een duur of een wachtwoord kiezen',
+  },
   siteFeedback: {
     title: 'Meningen van organisatoren',
     intro:
