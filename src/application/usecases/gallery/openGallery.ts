@@ -31,6 +31,8 @@ export interface GalleryView {
   readonly archive: ArchiveGrant
   /** The server's clock at this read: what the reveal block is computed with (spec 23). */
   readonly now: Date
+  /** The host's `guestSignupInvite`: whether the page may carry the "Create your wall" line (the web adds the box's own condition). */
+  readonly signupInvite: boolean
 }
 
 export interface OpenGalleryInput {
@@ -72,5 +74,6 @@ export const makeOpenGallery =
       photoCount,
       archive: grantArchive(deps.signer, link.id, grantExpiresAt(now, link)),
       now,
+      signupInvite: event.settings.guestSignupInvite,
     })
   }

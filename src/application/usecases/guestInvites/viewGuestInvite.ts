@@ -102,6 +102,11 @@ export interface GuestInviteView {
   readonly theme: EventThemeProps
   /** Whether the event has a logo; the page then asks for it by token. */
   readonly hasLogo: boolean
+  /**
+   * The host's `guestSignupInvite`: whether the page may carry the "Create your wall" line (the web adds the
+   * box's own condition, signup on). Nothing but a boolean about the host's preference.
+   */
+  readonly signupInvite: boolean
   /** Only while `joinable`. */
   readonly joinCode?: string
 }
@@ -182,6 +187,7 @@ export const makeViewGuestInvite =
       accentHue: event.settings.theme.accentHue,
       theme: event.settings.theme,
       hasLogo: event.settings.logo !== null,
+      signupInvite: event.settings.guestSignupInvite,
     }
     if (served.state === 'over') return ok(base)
 

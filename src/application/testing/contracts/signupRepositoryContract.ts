@@ -1189,9 +1189,9 @@ export const signupRepositoryContract = (
         await claimed('feed', 'b@example.test', at(-29 * DAY))
 
         // On T0 the 30th day back (31st counting today) is out of the recent period, the 29th is in.
-        expect((await figures(T0)).feed).toEqual([1, 0, 2, 0])
+        expect((await figures(T0))['feed']).toEqual([1, 0, 2, 0])
         // A day later the 29th day back sits on the cutoff and is out too.
-        expect((await figures(at(DAY))).feed).toEqual([0, 0, 2, 0])
+        expect((await figures(at(DAY)))['feed']).toEqual([0, 0, 2, 0])
       })
 
       it('keeps the counts after the sweep erased the request they came from', async () => {

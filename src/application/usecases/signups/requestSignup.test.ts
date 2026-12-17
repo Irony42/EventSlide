@@ -23,6 +23,54 @@ const rebuild = (scene: Scene, mailer: Mailer, audit: AuditRecorder, maxPerDay: 
     maxPerDay,
   })
 
+describe('requestSignup, the origin of the link', () => {
+  it('passes the origin of a valid link to the admission', async () => {
+    const scene = buildSignupScene()
+
+    await scene.submit(aForm({ origin: 'gallery' }))
+
+    expect(scene.signups.all[0]?.origin).toBe('gallery')
+    expect((await scene.signups.originCounts(scene.clock.now()))[0]).toMatchObject({
+      origin: 'gallery',
+      allTime: { requested: 1, opened: 0 },
+    })
+  })
+
+  it('drops an origin that is not one of the three, and still signs the person up', async () => {
+    for (const origin of ['wall', 'gallery&x=1', 'evt-1', 'x'.repeat(500), 12]) {
+      const scene = buildSignupScene()
+
+      const result = await scene.submit(aForm({ origin }))
+
+      expect(result, String(origin)).toMatchObject({ ok: true, value: { status: 'sent' } })
+      expect(scene.signups.all[0]?.origin, String(origin)).toBeNull()
+      expect((await scene.signups.originCounts(scene.clock.now()))[3]).toMatchObject({
+        origin: 'direct',
+        allTime: { requested: 1 },
+      })
+    }
+  })
+
+  it('stores nothing for a filled honeypot, origin included', async () => {
+    const scene = buildSignupScene()
+
+    await scene.submit(aForm({ origin: 'feed', website: 'http://spam.example' }))
+
+    expect(scene.signups.all).toHaveLength(0)
+    const counts = await scene.signups.originCounts(scene.clock.now())
+    expect(counts.every((c) => c.allTime.requested === 0)).toBe(true)
+  })
+
+  it('answers feature.unavailable while SIGNUP is off, whatever the origin', async () => {
+    const scene = buildSignupScene({ mode: 'off' })
+
+    const result = await scene.submit(aForm({ origin: 'gallery' }))
+
+    expect(result).toMatchObject({ ok: false, error: { code: 'feature.unavailable' } })
+    expect(scene.signups.all).toHaveLength(0)
+  })
+})
+
 describe('requestSignup', () => {
   it('mentions choosing a password on the page only in mode open (spec 37)', async () => {
     const open = buildSignupScene({ mode: 'open' })
