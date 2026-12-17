@@ -54,7 +54,7 @@ const within = (column: string): string =>
 
 const MEDIA = `p.is_test = 0 AND p.taken_down_at IS NULL AND ${within('p.created_at')}`
 
-const FROM_MEDIA = `FROM ev CROSS JOIN photos p ON p.event_id = ev.id`
+const FROM_MEDIA = `FROM ev CROSS JOIN photos p ON p.event_id = ev.id AND p.is_test = 0`
 
 const STATEMENTS = {
   media: `SELECT COALESCE(SUM(p.media_kind = 'photo'), 0) AS photos,
@@ -91,6 +91,7 @@ const STATEMENTS = {
   origin: `SELECT COALESCE(SUM(p.author_user_id IS NOT NULL), 0) AS host,
                   COALESCE(SUM(g.channel IS NOT NULL), 0) AS channel,
                   COALESCE(SUM(g.id IS NOT NULL AND g.channel IS NULL), 0) AS app
+             -- is_test = 0 comes with FROM_MEDIA
              ${FROM_MEDIA} LEFT JOIN guests g ON g.id = p.author_guest_id WHERE ${MEDIA}`,
   // The one statement that reads what the operator took down: it counts it, and nothing else.
   fate: `SELECT COALESCE(SUM(p.taken_down_at IS NULL AND p.status = 'published'), 0) AS published,
