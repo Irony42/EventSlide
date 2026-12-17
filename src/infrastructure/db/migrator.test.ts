@@ -318,6 +318,7 @@ describe('the real schema', () => {
       'sessions',
       'share_links',
       'signup_requests',
+      'site_metrics_daily',
       'sqlite_sequence',
       'user_recovery_codes',
       'user_totp',
@@ -672,6 +673,14 @@ describe('migration 003, short video clips', () => {
           LIMIT 1`,
       ),
     ).toContain('idx_clip_jobs_due')
+
+    // The operator's server monitor (spec 44, migration 051): the clips that ended in the last day.
+    expect(
+      planOf(
+        `SELECT COUNT(*) FROM clip_jobs
+          WHERE status IN ('done', 'failed') AND updated_at >= '2026-06-20T21:00:00.000Z'`,
+      ),
+    ).toContain('idx_clip_jobs_ended')
 
     // Backpressure, on a guest's upload.
     expect(
