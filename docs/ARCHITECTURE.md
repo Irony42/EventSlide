@@ -691,6 +691,10 @@ WebSockets would buy bidirectionality this product does not need — every write
 an authorized HTTP request — at the cost of a second protocol, a second auth path, and
 proxy configuration at every venue.
 
+The guests' feed has its own stream, `GET /api/events/:slug/feed/stream` (`interface/http/realtime/guestFeedStream.ts`, ADR 0026): one bus
+subscription per event shared by every phone, a closed allow-list of facts, one collapsed `feed.changed` frame, and the
+reveal gate applied to the signal. It is counted per guest, not per address, so a room cannot take the projector's places.
+
 The stream route keys subscribers by `eventId` **and topic**, and never broadcasts across events.
 1.0 used one process-wide `EventEmitter` consulted with a partyId defaulted from a query
 string, so a stranger could subscribe to another party's updates.

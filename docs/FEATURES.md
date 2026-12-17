@@ -87,6 +87,11 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   setting "Guests can save the photos of the evening" (on by default) governs it, and the notice the guests read
   says so. Nothing records who saved what; the event page's statistics only count "photos saved by guests". A
   copy already saved stays on the guest's phone.
+- **The guests' feed is live.** "Photos from the evening" updates by itself: a photograph the host approves slides in at the
+  top, and a guest who has scrolled down is not moved: a "N new photos" button appears, and a photograph the host
+  removes turns into a quiet "Photo removed" box of the same height. Nothing shows before the reveal hour of a
+  disposable-camera evening, and the "Refresh" button stays. The phone stops listening a minute after the tab is hidden,
+  and falls back to a read every 30 seconds if the live channel is refused. See [ADR 0026](adr/0026-guest-feed-stream.md).
 - **Your favourites, in one ZIP.** Star the best photos in the moderation console (or pre-select the
   most liked), then download just those from the event page.
 - **A photo book as a PDF.** From the event page, in one of three styles (Classique, Magazine,
