@@ -15,6 +15,12 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   spreadsheet. Replies update live, and a badge in the menu counts the ones not seen yet. A guest changes or erases
   their own reply from a private link, with no account; the diet is seen by the host alone, and everything is erased
   within two months of the party.
+- **The next evening starts from the last.** On the dashboard card and on the event page, the owner's **Duplicate** link opens
+  the new-event form with that evening chosen (or pick it under "Start from one of your events"). The copy is a new draft with
+  its own address and join code and carries the look, the moderation and retention, the missions, the guestbook and voice
+  settings, the disposable camera (not its reveal time), the welcome message, the logo, the venue photo, and the invitation's
+  practical information and reply questions. It carries no photograph, guest, reply, share link, moderator or Telegram
+  connection, and the dates are chosen again.
 - **The box writes to the host, never to a guest.** On a box with a mail relay, the owners of an event are told by e-mail what
   they would otherwise have to come and look at: the security changes of their account, the warning before the replies are
   erased, a reminder before the replies' deadline, the daily summary of the replies (ticked event by event), a notice when every

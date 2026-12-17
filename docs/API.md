@@ -902,7 +902,7 @@ other limiters' bodies carry the header only.
 | `POST /api/auth/login/2fa`, `step-up`, `2fa/enroll`, `2fa/confirm`                                                         | 10            | client IP, own bucket each          | `rate.limited`                      |
 | `POST /api/auth/password`, `POST /api/auth/account/delete`                                                                 | 10            | client IP, own bucket each          | `rate.limited`                      |
 | the same four, and those two ◊                                                                                             | 10 / 15 min   | **account**, failures only          | `auth.tooManySecondFactorAttempts`  |
-| `POST /api/events` (create)                                                                                                | 20 / **hour** | account                             | `event.creationRateLimited`         |
+| `POST /api/events` (create) and `POST /api/events/:slug/duplicate`, **one bucket**                                         | 20 / **hour** | account                             | `event.creationRateLimited`         |
 | `POST /api/events/:slug/moderators` (invite)                                                                               | 30 / **hour** | account                             | `rate.limited`                      |
 | `GET /api/i/:token`, `GET …/logo`, `GET …/rsvp`, `GET …/household`, `GET …/address` (spec 29, 30, 33)                      | 200           | client IP, one bucket for all       | `rate.limited`                      |
 | `POST`, `PUT`, `DELETE /api/i/:token/rsvp` and `POST /api/i/:token/absent-note` (guest replies and a household's, spec 30) | 30            | client IP, one bucket for the three | `rate.limited`                      |
@@ -4147,6 +4147,39 @@ uses when a host selects `auto` there.
 
 There is no `layout` in this table although the roadmap entry names one: no event stores a
 wall layout at all, here or anywhere (§8).
+
+### `POST /api/events/:slug/duplicate` — start a new event from one of your own
+
+**`owner`** of the source. The new event is an ordinary draft, made as `POST /api/events` makes one (its own slug, its own
+join code, the caller as owner, the same client, ceilings, per-hour limit and `EVENT_CREATION` policy), but its settings start
+from the source's instead of a template's.
+
+```json
+{
+  "name": "Noces de Jade, la suite",
+  "slug": "noces-2",
+  "startsAt": "2027-06-12T00:00:00.000Z"
+}
+```
+
+Only `name` is required; `slug` and `startsAt` mean what they mean on create. Anything else is **400 `request.invalid`**
+(the body is strict: no `template`, `ambiance`, `clientId` or language, the copy takes the source's). **201** answers the new event as
+create does, with `role: "owner"`.
+
+**What is carried**: the look (theme, custom ambiance included), moderation and retention, the wall's layout and rules, the
+missions, the guestbook and voice messages, the disposable camera (without its reveal instant), the welcome message, the
+logo and the venue photo (the bytes are copied under the new event), the invitation's practical information and its RSVP
+questions (switched off, with a new token).
+
+**What is not**: photographs, guests, replies, share links and tokens, moderators, the Telegram connection (`allowTelegram`
+starts off), and every instant (`reveal.at`, `guestbookVoice.opensAtMs`, `wall.mixedAnchorMs`, the dates).
+
+**Errors** — `404 event.notFound` for an unknown event **and** for one the caller has no role on (the same answer, so the
+route is no oracle), `403 forbidden` for a moderator, `404` for a taken-down event and `403 client.suspended` for a suspended
+client (as any write), `409 client.ceilingReached`, `409 event.slugUnavailable`, `400 event.customSlugNotAllowed`,
+`400 eventName.*` / `slug.*`, `429 event.creationRateLimited` (the create bucket), and `500 event.duplicateFailed` when
+the copy of a file or of a row failed: whatever was made is then removed (the event row and its media directory) and nothing
+is left, but the attempt has spent one creation of the hour.
 
 ### `GET /api/events/:slug` — the event
 
