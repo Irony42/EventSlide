@@ -537,6 +537,8 @@ describe('a suspended client, through the real composition root', () => {
     { method: 'delete', path: '/api/events/:eventSlug/venue-photo', body: {} },
     // The host's logo (spec 03): the removal here, the upload below.
     { method: 'delete', path: '/api/events/:eventSlug/logo', body: {} },
+    // Starting a new event from this one: a frozen client's owner may not repeat the evening.
+    { method: 'post', path: '/api/events/:eventSlug/duplicate', body: { name: 'Une copie' } },
   ]
 
   /** The one host write that is a file, so it needs a body this loop cannot send. */
