@@ -1,0 +1,200 @@
+/* The shared SVG charts of the operator's Statistics page. Colours are tokens, never a literal. */
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.axis text,
+.axisText {
+  fill: var(--text-muted);
+  font-size: var(--text-xs);
+  font-family: var(--font-sans);
+}
+
+.grid {
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+}
+
+.hit {
+  fill: transparent;
+}
+
+.column:hover rect:not(.hit) {
+  filter: brightness(1.18);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-inline-end: var(--space-2);
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+
+/* ---- Bar list ---- */
+.bars {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.bar {
+  display: contents;
+}
+
+.barLabel {
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.barTrack {
+  height: 0.6rem;
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-start-end-radius: var(--radius-sm);
+  border-end-end-radius: var(--radius-sm);
+  background: var(--accent);
+}
+
+.hatched .barFill {
+  background: repeating-linear-gradient(135deg, var(--text-muted) 0 3px, transparent 3px 7px);
+}
+
+.barValue {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.barShare {
+  margin-inline-start: var(--space-2);
+  color: var(--text-muted);
+}
+
+/* ---- Heatmap ---- */
+.heat {
+  display: grid;
+  grid-template-columns: 2.5rem repeat(var(--heat-columns), minmax(0, 1fr));
+  gap: 2px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.heatCell {
+  aspect-ratio: 1.6;
+  border-radius: 3px;
+}
+
+.heatCell:hover {
+  outline: 2px solid var(--text-primary);
+  outline-offset: -1px;
+}
+
+.heatColumn {
+  white-space: nowrap;
+  overflow: visible;
+}
+
+.scale {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.scaleStep {
+  display: inline-block;
+  width: 1.4rem;
+  height: 0.6rem;
+  border-radius: 2px;
+}
+
+/* ---- Meter ---- */
+.meter {
+  height: 0.5rem;
+  margin-block: var(--space-1);
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--surface-overlay);
+}
+
+.meterFill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+}
+
+.meterWarning {
+  background: var(--warning);
+}
+
+/* ---- Stat tile ---- */
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-overlay);
+}
+
+.tileLabel {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.tileValue {
+  font-size: var(--text-xl);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-tight);
+}
+
+.tileUnit {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.tileHint {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  gap: var(--space-3);
+}
+
+.tilesWide {
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+}
