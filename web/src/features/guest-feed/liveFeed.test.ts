@@ -60,6 +60,20 @@ describe('reconcileFeed', () => {
     expect(again.incoming).toBe(0)
   })
 
+  it('counts an arrival and a removal of one answer separately', () => {
+    const out = reconcileFeed({
+      shown: [row('b'), row('a')],
+      fresh: [item('c'), item('a')],
+      follow: false,
+    })
+
+    expect(out.incoming).toBe(1)
+    expect(out.rows.map((r) => [r.item.id, r.retired])).toEqual([
+      ['b', true],
+      ['a', false],
+    ])
+  })
+
   it('a removed photo becomes a retired row when scrolled and is dropped at the top', () => {
     const scrolled = reconcileFeed({
       shown: [row('b'), row('a')],

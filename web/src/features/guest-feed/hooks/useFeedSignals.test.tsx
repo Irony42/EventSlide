@@ -7,7 +7,6 @@ import { FakeEventSource } from '../../../testing/fakeEventSource'
 import { fakeApi } from '../../../testing/renderWithProviders'
 import {
   DEGRADED_AFTER_MS,
-  HIDDEN_CLOSE_MS,
   POLL_EVERY_MS,
   SIGNAL_DEBOUNCE_MS,
   useFeedSignals,
@@ -130,7 +129,7 @@ describe('useFeedSignals', () => {
     act(() => stream.emitOpen())
 
     view.rerender({ visible: false })
-    await quiet(HIDDEN_CLOSE_MS - 1_000)
+    await quiet(59_000)
     expect(stream.closed).toBe(false)
     await advance(1_000)
     expect(stream.closed).toBe(true)
@@ -187,7 +186,7 @@ describe('useFeedSignals', () => {
     const view = mount(read)
     view.rerender({ visible: false })
 
-    await advance(HIDDEN_CLOSE_MS - 1_000)
+    await advance(59_000)
 
     expect(read).not.toHaveBeenCalled()
   })
