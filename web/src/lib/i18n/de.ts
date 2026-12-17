@@ -1268,6 +1268,20 @@ export const de: UiText = {
     saveHelpSheet: 'Wählen Sie im geöffneten Menü „Bild sichern“, um es in Fotos abzulegen.',
     saveHelpFiles:
       'Das Foto liegt in der App „Dateien“, im Ordner „Downloads“. Damit es in Fotos landet, öffnen Sie die Feier in Safari: Tippen Sie in der Messenger-App auf Teilen und dann auf „In Safari öffnen“.',
+    /* The live feed (ADR 0026): the pill that counts what arrived while the guest was scrolled, and the placeholder of a removed photo. */
+    newPhotos: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} neues Foto`,
+        other: `${t.number(count)} neue Fotos`,
+      }),
+    /** The accessible name of that pill. */
+    newPhotosShow: (count: number) =>
+      t.count(count, {
+        one: 'Das neue Foto anzeigen',
+        other: `Die ${t.number(count)} neuen Fotos anzeigen`,
+      }),
+    retired: 'Foto entfernt',
+    retiredHint: 'Dieses Foto wurde aus der Feier entfernt.',
   },
 
   wall: {

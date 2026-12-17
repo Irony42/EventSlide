@@ -1188,6 +1188,20 @@ export const en: UiText = {
     saveHelpSheet: 'In the sheet that opens, choose “Save Image” to put it in Photos.',
     saveHelpFiles:
       'The photo is in the Files app, in the Downloads folder. To have it go to Photos, open the evening in Safari: in your messaging app, tap Share, then “Open in Safari”.',
+    /* The live feed (ADR 0026): the pill that counts what arrived while the guest was scrolled, and the placeholder of a removed photo. */
+    newPhotos: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} new photo`,
+        other: `${t.number(count)} new photos`,
+      }),
+    /** The accessible name of that pill. */
+    newPhotosShow: (count: number) =>
+      t.count(count, {
+        one: 'Show the new photo',
+        other: `Show the ${t.number(count)} new photos`,
+      }),
+    retired: 'Photo removed',
+    retiredHint: 'This photo was removed from the evening.',
   },
 
   wall: {

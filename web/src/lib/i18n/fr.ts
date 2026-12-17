@@ -1066,6 +1066,20 @@ export const fr = {
       'Dans la feuille qui s’ouvre, choisissez « Enregistrer l’image » pour la mettre dans Photos.',
     saveHelpFiles:
       'La photo est dans l’app Fichiers, dossier Téléchargements. Pour qu’elle aille dans Photos, ouvrez la soirée dans Safari : dans la messagerie, touchez Partager, puis « Ouvrir dans Safari ».',
+    /* The live feed (ADR 0026): the pill that counts what arrived while the guest was scrolled, and the placeholder of a removed photo. */
+    newPhotos: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} nouvelle photo`,
+        other: `${t.number(count)} nouvelles photos`,
+      }),
+    /** The accessible name of that pill. */
+    newPhotosShow: (count: number) =>
+      t.count(count, {
+        one: 'Afficher la nouvelle photo',
+        other: `Afficher les ${t.number(count)} nouvelles photos`,
+      }),
+    retired: 'Photo retirée',
+    retiredHint: 'Cette photo a été retirée de la soirée.',
   },
 
   wall: {
