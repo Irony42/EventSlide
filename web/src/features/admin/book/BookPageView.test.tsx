@@ -4,6 +4,7 @@ import { render, screen, within } from '@testing-library/react'
 import type { BookPreviewDto } from '../../../lib/api/dto'
 import { aBookPreview, aPreviewPage, aPreviewPhoto } from '../../../testing/renderWithProviders'
 import { BookPageView } from './BookPageView'
+import { BAND_LEFT_SHARE, GLYPH_EM } from './BookGazette'
 import type { Sheet } from './bookSpreads'
 
 const page = (preview: BookPreviewDto, template: string): Sheet => {
@@ -655,9 +656,20 @@ describe('BookPageView, La Gazette (spec 46, B4)', () => {
       )
       const band = container.querySelector('[data-band]')!
       const note = [...band.children].find((el) => el.textContent === subtitle)!
-      const widthPt = ((num(band, '--w') * num(note, '--share')) / 100 / 100) * 595.28 - 17
+      const name = band.children[0]!
+      const bandPt = (num(band, '--w') / 100) * 595.28
+      const widthPt = (num(note, '--share') / 100) * bandPt - 17
+      // The note keeps the half the band gives it (a literal: a band that gives it less would clip it), and the
+      // two estimated texts together fit the band with their padding.
+      expect(BAND_LEFT_SHARE).toBe(0.55)
+      expect(num(note, '--share')).toBeCloseTo(45, 5)
       expect(num(note, '--fs')).toBeGreaterThanOrEqual(7)
-      expect(subtitle.length * num(note, '--fs') * 0.68).toBeLessThanOrEqual(widthPt)
+      expect(subtitle.length * num(note, '--fs') * GLYPH_EM).toBeLessThanOrEqual(widthPt)
+      const total =
+        (name.textContent ?? '').length * num(name, '--fs') * GLYPH_EM +
+        subtitle.length * num(note, '--fs') * GLYPH_EM +
+        2 * 17
+      expect(total).toBeLessThanOrEqual(bandPt)
       unmount()
     }
   })

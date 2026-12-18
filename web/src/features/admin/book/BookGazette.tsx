@@ -38,7 +38,7 @@ const urlOf = (quality: 'thumb' | 'display', photo: BookPreviewPhotoDto): string
  * sans for digits and capitals, as on a machine without the web faces). An estimate too narrow clips the last word of a
  * band note, one too wide only shrinks it a half point.
  */
-const GLYPH_EM = 0.68
+export const GLYPH_EM = 0.68
 
 /** The size a one-line text keeps, shrunk until it fits the width (a browser cannot, as the PDF does, so the loop runs on an estimate). */
 const lineSize = (text: string, widthPct: number, size: number, min: number): number => {
@@ -53,7 +53,7 @@ const DoubleRule = ({ box }: { readonly box: Box }) => (
 )
 
 /** The share of a band the section name keeps when a note sits on its right: the note is the longer text (hours, a count). */
-const BAND_LEFT_SHARE = 0.55
+export const BAND_LEFT_SHARE = 0.55
 
 /** A section band: the event's colour, the name of the section on the left and a note on the right. */
 function Band({

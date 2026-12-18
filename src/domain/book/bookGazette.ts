@@ -8,9 +8,24 @@ import { formatClock, localParts } from './bookTime'
  * the style's. Shared by the PDF drawing and by the host's preview, so both print the same lines.
  */
 
+const capitalise = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
+
 const clock = (ms: number, timeZone: string, language: EventLanguage): string => {
   const parts = localParts(ms, timeZone)
   return formatClock(parts.hour, parts.minute, language)
+}
+
+/** The hours a span reads in: "from 18:02 to 23:40", or "at 18:02" when it starts and ends on the same minute. */
+const span = (
+  startMs: number,
+  endMs: number,
+  timeZone: string,
+  language: EventLanguage,
+): string => {
+  const start = clock(startMs, timeZone, language)
+  const end = clock(endMs, timeZone, language)
+  const texts = BOOK_TEXTS[language]
+  return start === end ? texts.timeAt(start) : texts.timeRange(start, end)
 }
 
 /** The most hearts a photograph of each chapter received (0 when none did): the pages between a chapter's opening and the next. */
@@ -43,8 +58,7 @@ export const chapterBrief = (
   const lines = [
     words.briefArrived(
       chapter.photoCount,
-      clock(chapter.startMs, timeZone, language),
-      clock(chapter.endMs, timeZone, language),
+      capitalise(span(chapter.startMs, chapter.endMs, timeZone, language)),
     ),
   ]
   const hearts = chapterTopHearts(plan)[index]!
@@ -64,8 +78,7 @@ export const editionsLine = (
   if (first === undefined || last === undefined) return null
   return BOOK_TEXTS[language].gazette.editions(
     plan.chapters.length,
-    clock(first.startMs, timeZone, language),
-    clock(last.endMs, timeZone, language),
+    span(first.startMs, last.endMs, timeZone, language),
   )
 }
 
