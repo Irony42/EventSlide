@@ -48,6 +48,8 @@ const sampleOf = (kind: DetailKind): AuditDetailValue => {
       return '2026-06-20T21:00:00.000Z'
     case 'reason':
       return REASON
+    case 'eventRole':
+      return 'cohost'
     case 'termsVersion':
       return '2027-01'
     case 'nullable':

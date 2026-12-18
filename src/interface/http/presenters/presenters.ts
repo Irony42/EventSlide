@@ -1157,6 +1157,7 @@ export const toModeratorInvitationDto = (
   id: invitation.id,
   email: invitation.email,
   delivery: invitation.delivery,
+  role: invitation.role,
   createdAt: iso(invitation.createdAt),
   expiresAt: iso(invitation.expiresAt),
 })

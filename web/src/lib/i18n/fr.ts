@@ -2040,6 +2040,9 @@ export const fr = {
     moderatorEmail: 'Adresse e-mail du modérateur',
     moderatorEmailHint:
       'Il recevra une invitation, valable sept jours, pour modérer cet évènement uniquement.',
+    moderatorEmailCohost: 'Adresse e-mail du co-organisateur',
+    moderatorEmailCohostHint:
+      'Il recevra une invitation, valable sept jours, pour gérer cet évènement avec vous.',
     inviteSubmit: 'Inviter',
     /** An invitation went out by e-mail: nothing to copy. */
     moderatorInviteSent: (email: string) => `Une invitation a été envoyée à ${email}.`,
@@ -2067,6 +2070,25 @@ export const fr = {
     invitationCancelled: 'L’invitation a été annulée.',
     roleOwner: 'Organisateur',
     roleModerator: 'Modérateur',
+    roleCohost: 'Co-organisateur',
+    moderatorsPanelTitle: 'Organisateurs et modérateurs',
+    inviteRole: 'Rôle de la personne invitée',
+    inviteRoleModerator: 'Modérateur',
+    inviteRoleCohost: 'Co-organisateur',
+    inviteRoleModeratorHint:
+      'Modérateur\u00a0: valide les photos et pilote l’écran pendant la soirée.',
+    inviteRoleCohostHint:
+      'Co-organisateur\u00a0: gère l’évènement avec vous (réglages, invitations, réponses, album). Il ne peut ni le supprimer, ni changer la durée de conservation, ni inviter d’autres co-organisateurs.',
+    makeCohost: 'Passer en co-organisateur',
+    makeModerator: 'Passer en modérateur',
+    makeCohostTitle: (name: string) => `Passer ${name} en co-organisateur\u00a0?`,
+    makeCohostHint:
+      'Cette personne pourra modifier les réglages, les invitations et les réponses, et inviter des modérateurs. Elle ne pourra pas supprimer l’évènement.',
+    makeModeratorTitle: (name: string) => `Passer ${name} en modérateur\u00a0?`,
+    makeModeratorHint:
+      'Elle ne pourra plus modifier les réglages ni les invitations. Les liens d’album qu’elle a créés cesseront de fonctionner.',
+    memberRoleChanged: 'Le rôle a été modifié.',
+    retentionOwnerOnly: 'La durée de conservation est réservée à l’organisateur.',
     lastOwnerHint: 'Le dernier organisateur ne peut pas être retiré.',
     purge: 'Supprimer l’évènement',
     purgeGuestsNotice: (count: number) =>
@@ -2741,6 +2763,8 @@ export const fr = {
 
     /* ---- Added by G2-10: the invitation page, the reset by e-mail and the account menu. ---- */
     invitationTitle: 'Invitation',
+    invitationToCohost: (name: string) =>
+      `Vous êtes invité(e) comme co-organisateur de «\u00a0${name}\u00a0».`,
     invitationToModerate: (name: string) =>
       `Vous avez reçu une invitation à modérer l’évènement «\u00a0${name}\u00a0».`,
     invitationToOwn: (name: string) =>
@@ -3111,6 +3135,7 @@ export const fr = {
     'event.notModeratable': 'Cet évènement est archivé : les décisions ne s’appliquent plus.',
     'membership.lastOwner': 'Un évènement doit garder au moins un organisateur.',
     'membership.notFound': 'Cette personne ne modère pas cet évènement.',
+    'membership.notChangeable': 'Le rôle de cette personne ne peut pas être modifié ici.',
     'guest.notFound': 'Cet invité n’apparaît plus dans la liste. Actualisez la page.',
 
     /* ---- Added by the scheduled open and close (docs/ROADMAP.md §3.4). These live

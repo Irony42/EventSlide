@@ -130,7 +130,7 @@ export interface SweepRsvpNoticesDeps {
     'count' | 'listByEvent' | 'eventsWithRepliesExpiringBefore' | 'eventsWithGuestRepliesSince'
   >
   readonly households: Pick<GuestHouseholdRepository, 'listByEvent'>
-  readonly memberships: Pick<MembershipRepository, 'ownersToNotify'>
+  readonly memberships: Pick<MembershipRepository, 'hostsToNotify'>
   readonly notices: Pick<EventMailNoticeLedger, 'note' | 'has' | 'countOf'>
   readonly budget: Pick<MailBudget, 'take' | 'count'>
   readonly mailer: Mailer

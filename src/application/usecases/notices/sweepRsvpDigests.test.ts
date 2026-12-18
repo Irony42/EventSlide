@@ -293,7 +293,7 @@ describe('sweepRsvpDigests', () => {
 
   it('writes only to an owner of an active account: a disabled owner and a moderator are not written to', async () => {
     const world = await build({ ticked: [HOST, CO_HOST, MODERATOR] })
-    world.deps.memberships.ownersToNotify = async () => []
+    world.deps.memberships.hostsToNotify = async () => []
 
     expect(await world.sweep()).toMatchObject({ claimed: 0 })
 
@@ -346,7 +346,7 @@ describe('sweepRsvpDigests', () => {
 
   it('counts an owner whose stored address is not an address as unsent', async () => {
     const world = await build()
-    world.deps.memberships.ownersToNotify = async () => [
+    world.deps.memberships.hostsToNotify = async () => [
       {
         userId: HOST,
         email: 'not an address',

@@ -113,6 +113,25 @@ describe('SqliteGuestRsvpRepository storage', () => {
     closeDatabase(db)
   })
 
+  it('names a co-host who ticked the digest, and never a moderator who did', async () => {
+    const db = migratedDatabase()
+    const [cohost, moderator] = ['user-host', 'user-other']
+    const repo = new SqliteGuestRsvpRepository(db)
+    await repo.admit(aRsvp({ eventId: 'evt-wedding' }), NONE)
+    for (const [userId, role] of [
+      [cohost, 'cohost'],
+      [moderator, 'moderator'],
+    ] as const) {
+      db.prepare(
+        `INSERT INTO event_memberships (event_id, user_id, role, granted_at, rsvp_digest)
+              VALUES ('evt-wedding', ?, ?, ?, 1)`,
+      ).run(userId, role, ISO_AT)
+    }
+
+    expect((await repo.digestCandidates()).map((candidate) => candidate.userId)).toEqual([cohost])
+    closeDatabase(db)
+  })
+
   it('goes with its event: deleting the event deletes its replies', async () => {
     const db = migratedDatabase()
     await new SqliteGuestRsvpRepository(db).admit(aRsvp({ eventId: 'evt-wedding' }), NONE)

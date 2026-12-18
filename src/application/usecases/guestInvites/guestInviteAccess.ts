@@ -42,7 +42,7 @@ export const openGuestInvite = async (
   const event = await events.findById(eventId)
   if (event === null) return err(DomainError.notFound('event.notFound'))
 
-  const allowed = await requireEventRole(memberships, eventId, actorId, 'manage')
+  const allowed = await requireEventRole(memberships, eventId, actorId, 'manageEvent')
   if (!allowed.ok) return allowed
 
   const reachable = mode === 'write' ? requireWritable(event) : requireReadable(event)

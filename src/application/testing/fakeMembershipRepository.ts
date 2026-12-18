@@ -1,10 +1,10 @@
-import type { EventRole } from '../../domain/events/eventRole'
+import { can, type EventRole } from '../../domain/events/eventRole'
 import type { EventId, UserId } from '../../domain/shared/ids'
 import type {
   Membership,
   MembershipRepository,
   MembershipWithUser,
-  NoticeOwner,
+  NoticeHost,
   UserRepository,
 } from '../ports/userRepository'
 import type { MailPreferenceRepository } from '../ports/mailPreferenceRepository'
@@ -15,7 +15,7 @@ import { compareIds } from './ordering'
  * In-memory `MembershipRepository`.
  *
  * A role is per event, never global. This is the double behind every
- * `requireRole('moderator')` test, so the composite key matters as much as it does for
+ * `requireCapability('moderate')` test, so the composite key matters as much as it does for
  * photos: 1.0 kept a single `partyId` on the user row, and a moderator of one event was
  * therefore a moderator of the box. A membership read for the wrong event must miss.
  */
@@ -36,7 +36,7 @@ const key = (eventId: EventId, userId: UserId): string => `${eventId}:${userId}`
  */
 export interface FakeMembershipRepositoryLinks {
   readonly users?: UserRepository
-  /** The switches and digest state `ownersToNotify` reads; without it every owner has the defaults. */
+  /** The switches and digest state `hostsToNotify` reads; without it every owner has the defaults. */
   readonly mailPreferences?: MailPreferenceRepository
 }
 
@@ -98,18 +98,21 @@ export class FakeMembershipRepository implements MembershipRepository {
   }
 
   /**
-   * The owners whose account is active (a disabled one is not written to), with the linked preferences.
+   * The hosts (owners and co-hosts) whose account is active (a disabled one is not written to), with the linked preferences.
    * An owner with no linked account reports the placeholder address, as `listForEvent` does.
    */
-  async ownersToNotify(eventId: EventId): Promise<readonly NoticeOwner[]> {
+  async hostsToNotify(eventId: EventId): Promise<readonly NoticeHost[]> {
     const owners = [...this.rows.values()]
-      .filter((membership) => membership.eventId === eventId && membership.role === 'owner')
+      .filter(
+        (membership) =>
+          membership.eventId === eventId && can(membership.role, 'receiveHostNotices'),
+      )
       .sort(
         (left, right) =>
           left.grantedAt.getTime() - right.grantedAt.getTime() ||
           compareIds(left.userId, right.userId),
       )
-    const notice: NoticeOwner[] = []
+    const notice: NoticeHost[] = []
     for (const owner of owners) {
       const user = (await this.links.users?.findById(owner.userId)) ?? null
       if (user?.isDisabled() === true) continue
