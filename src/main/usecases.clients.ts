@@ -18,6 +18,7 @@ import { makeRenameClient } from '../application/usecases/clients/renameClient'
 import { makeResumeClient } from '../application/usecases/clients/resumeClient'
 import { makeSetClientCeilings } from '../application/usecases/clients/setClientCeilings'
 import { makeSuspendClient } from '../application/usecases/clients/suspendClient'
+import { makeGetSiteStats } from '../application/usecases/site/getSiteStats'
 import { makeGetSiteEventState } from '../application/usecases/site/getSiteEventState'
 import { makeGetSiteGuestbookState } from '../application/usecases/site/getSiteGuestbookState'
 import { makeGetSitePhotoState } from '../application/usecases/site/getSitePhotoState'
@@ -171,6 +172,12 @@ export const clientsUseCases = (
     getActivationFunnel: makeGetActivationFunnel({
       funnel: adapters.activationFunnel,
       clock: adapters.clock,
+    }),
+    // The instance statistics (spec 44): the zone is the box's own (`TZ`), where a day begins.
+    getSiteStats: makeGetSiteStats({
+      stats: adapters.siteStats,
+      clock: adapters.clock,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     }),
     renameClient: makeRenameClient({
       clients: adapters.clients,

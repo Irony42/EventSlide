@@ -38,6 +38,7 @@ import { SqliteActivationFunnel } from '../infrastructure/db/sqliteActivationFun
 import { SqliteSiteClientStats } from '../infrastructure/db/sqliteSiteClientStats'
 import { staticBoxFacts } from '../infrastructure/diagnostic/staticBoxFacts'
 import { microphoneOpenOn } from '../interface/http/middleware/securityHeaders'
+import { SqliteSiteStatsReader } from '../infrastructure/db/sqliteSiteStatsReader'
 import { SqliteSiteOverview } from '../infrastructure/db/sqliteSiteOverview'
 import { SqliteAccountTokenRepository } from '../infrastructure/db/sqliteAccountTokenRepository'
 import { SqliteSecondFactorRepository } from '../infrastructure/db/sqliteSecondFactorRepository'
@@ -684,6 +685,7 @@ export const createContainer = async (
     activationFunnel: new SqliteActivationFunnel(db),
     siteClientStats: new SqliteSiteClientStats(db),
     serverMonitor,
+    siteStats: new SqliteSiteStatsReader(db),
     boxFacts: staticBoxFacts({
       ffmpeg: capability.available,
       voiceEnabled: config.voice.enabled,

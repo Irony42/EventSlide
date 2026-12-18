@@ -21,6 +21,7 @@ import {
 import { userOf } from '../middleware/scope'
 import { toSiteActivationDto } from '../presenters/activationPresenter'
 import { toSiteClientStatsDto } from '../presenters/siteClientStatsPresenter'
+import { toSiteStatsDto } from '../presenters/siteStatsPresenter'
 import { toClientDefaultsDto } from '../presenters/clientDefaultsPresenter'
 import { toSiteDiagnosticDto } from '../presenters/diagnosticPresenter'
 import { toSiteServerDto } from '../presenters/serverStatusPresenter'
@@ -71,6 +72,7 @@ import {
   siteAccountsQuery,
   siteActivationQuery,
   siteServerQuery,
+  siteStatsQuery,
   siteAuditQuery,
   siteClientEventsQuery,
   siteClientsQuery,
@@ -141,6 +143,7 @@ export interface SiteRouteDeps extends Pick<RouteDeps, 'deps'> {
     | 'listSiteAccounts'
     | 'listSiteAudit'
     | 'getActivationFunnel'
+    | 'getSiteStats'
     | 'getDiagnostic'
     | 'getServerStatus'
     | 'provisionClientOwner'
@@ -316,6 +319,24 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
 
       res.setHeader('Cache-Control', 'no-store')
       sendResult(res, result, (response, funnel) => sendJson(response, toSiteActivationDto(funnel)))
+    }),
+  )
+
+  /**
+   * The instance statistics (spec 44): what the box received, in which language, how big its evenings were,
+   * how its albums and accounts stand. Counts, sizes and instants only.
+   */
+  router.get(
+    '/stats',
+    asyncHandler(async (req, res) => {
+      const query = siteStatsQuery.parse(req.query)
+
+      const result = await usecases.getSiteStats(
+        query.period === undefined ? {} : { period: query.period },
+      )
+
+      res.setHeader('Cache-Control', 'no-store')
+      sendResult(res, result, (response, stats) => sendJson(response, toSiteStatsDto(stats)))
     }),
   )
 

@@ -322,6 +322,10 @@ const OPERATOR_ROUTES: Readonly<Record<string, string>> = {
   'get /api/site/activation':
     'counts of accounts and events over a period (how many reached each step), read through ' +
     'aggregate statements that select nothing but COUNTs: no row, id, name or photograph',
+  'get /api/site/stats':
+    'counts, sizes and instants over a period (what was received, in which language, how big the evenings were), ' +
+    'read through aggregate statements that select nothing but COUNTs and SUMs of tables the box already writes: ' +
+    'no row, id, name, caption or photograph is in it, and its shape declares no free-text field',
   'get /api/site/diagnostic':
     'a closed id and a closed state for each optional capability, from booleans the box keeps ' +
     'about itself: no host, address, key or token, and no event is read',
