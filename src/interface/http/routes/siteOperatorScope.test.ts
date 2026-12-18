@@ -313,6 +313,9 @@ const OPERATOR_ROUTES: Readonly<Record<string, string>> = {
   'get /api/site/clients/:clientId/events':
     'one client’s events as ids, statuses, dates and sizes, through the same read model: ' +
     'there is no name, slug, join code or photograph in the row type for it to hand out',
+  'get /api/site/clients/:clientId/stats':
+    'one client’s figures as counts (photos, clips, guests, reactions, a rhythm per quarter hour) and one ' +
+    'closed language code, read through aggregate statements that select nothing else: no photograph, caption or guest',
   'get /api/site/accounts':
     'every account by address, with its clients, through the read model: never a hash, ' +
     'never a display name, and no event is read',
