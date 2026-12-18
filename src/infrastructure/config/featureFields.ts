@@ -340,6 +340,40 @@ export const mailFollowUpMaxPerDay = z.preprocess(
     .default(null),
 )
 
+/**
+ * `GUEST_MAILS` (spec 45, ADR 0030): `off` (the default) or `on`. `on` lets a guest give an address with a reply and
+ * writes the nine mails of the spec to those who did, **on a box with a working relay only**. It is **off by default**
+ * on a self-hosted box: it is a new personal datum (an address per reply), and the operator must have said so in their
+ * privacy policy first. The hosted instance sets it `on`. Same convention as {@link hostMailNotices}: exact lower-case
+ * words, blank or absent is the default.
+ */
+export const guestMails = z.preprocess(blankAsAbsent, choice(['on', 'off']).default('off'))
+
+/**
+ * `GUEST_MAIL_MAX_PER_DAY` (spec 45): `off` (the default, no ceiling of its own) or a whole number of mails to guests per
+ * UTC day, 1 to 100000. The guests' own ceiling, to be set **lower** than `MAIL_FOLLOWUP_MAX_PER_DAY` so that the
+ * hosts' mails keep their place under the relay's quota: a mail to a guest must fit under both. Held as `null` for `off`.
+ * Blank is absent, which is `off`; anything else is refused without being repeated.
+ */
+export const guestMailMaxPerDay = z.preprocess(
+  blankAsAbsent,
+  z
+    .string()
+    .transform((value, ctx) => {
+      const text = value.trim()
+      if (text === 'off') return null
+      const count = /^[0-9]+$/.test(text) ? Number(text) : Number.NaN
+      if (!Number.isSafeInteger(count) || count < 1 || count > MAIL_FOLLOWUP_MAX_PER_DAY_LIMIT) {
+        return refuse(
+          ctx,
+          `GUEST_MAIL_MAX_PER_DAY must be 'off' or a whole number from 1 to ${MAIL_FOLLOWUP_MAX_PER_DAY_LIMIT}`,
+        )
+      }
+      return count
+    })
+    .default(null),
+)
+
 const MFA_KEY_MIN_BYTES = 32
 
 const decodeMfaKey = (value: string): Uint8Array | null => {

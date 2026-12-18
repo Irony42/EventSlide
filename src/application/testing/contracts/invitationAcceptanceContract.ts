@@ -153,6 +153,14 @@ export const invitationAcceptanceContract = (
         )
       })
 
+      it('grants the co-host role when the link says co-host, and never more', async () => {
+        const id = await issue('tok-1', { ...EVENT_TARGET, role: 'cohost' })
+
+        expect(await accept(id, { kind: 'new', user: newAccount() })).toBe('accepted')
+
+        expect((await roleIn('user-new'))?.role).toBe('cohost')
+      })
+
       it('makes the account a member of the client when the link was to a client', async () => {
         const id = await issue('tok-1', CLIENT_OWNER)
 

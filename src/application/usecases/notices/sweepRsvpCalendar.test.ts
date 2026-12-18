@@ -421,7 +421,7 @@ describe('the calendar notices, in the cases that go wrong', () => {
     settings({ deadline: null, form: { ...DEFAULT_RSVP_FORM, capacity } })
 
   it('sends nothing for R3, R4 and R5 when another sweep noted the notice first: the lost note', async () => {
-    const lost = { note: async () => false, has: async () => false }
+    const lost = { note: async () => false, has: async () => false, countOf: async () => 0 }
     const r3 = await build({ households: 3, answered: 1 })
     expect(await makeSweepRsvpNotices({ ...r3.deps, notices: lost })()).toMatchObject({
       noticed: [],

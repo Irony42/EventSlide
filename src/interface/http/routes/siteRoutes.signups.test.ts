@@ -7,6 +7,8 @@ import { ADDRESS, ID, aBox } from '../testing/siteBox'
 import { SELF_HOST_LINK, type SiteHarnessOptions } from '../testing/siteHarness'
 import { A_SIGNUP, SIGNUPPER, SIGNUP_SPACE, seedSignup } from '../testing/siteSignups'
 import { encodeSignupCursor } from '../signupCursor'
+import { SITE_LOOKUPS_PER_ACCOUNT_PER_MINUTE } from '../middleware/rateLimit'
+import { anonymousCaller } from '../testing/signIn'
 
 /**
  * Ring 4. The operator's side of the self-service signup over the wire (spec 31, PR 4): the list with its
@@ -157,6 +159,63 @@ describe('GET /api/site/signups', () => {
     const response = await get(`/api/site/signups?before=${before}`)
 
     expect(response.status).toBe(200)
+  })
+})
+
+describe('GET /api/site/signups/origins', () => {
+  const FOUR = ['gallery', 'invitation', 'feed', 'direct']
+
+  it('is for the operator only: 401 to nobody, 403 to a host', async () => {
+    const { site } = await aBox()
+    const host = await site.signIn(ADDRESS.owner)
+
+    expect(
+      (await (await anonymousCaller(site.app)).agent.get('/api/site/signups/origins')).status,
+    ).toBe(401)
+    const refused = await host.agent.get('/api/site/signups/origins')
+    expect(refused.status).toBe(403)
+    expect(refused.body).not.toHaveProperty('origins')
+  })
+
+  it('answers the four buckets with zeros before anyone signed up, uncached', async () => {
+    const { get } = await operator()
+
+    const response = await get('/api/site/signups/origins')
+
+    expect(response.status).toBe(200)
+    expect(response.headers['cache-control']).toBe('no-store')
+    expect(response.body).toEqual({
+      origins: FOUR.map((origin) => ({
+        origin,
+        last30: { requested: 0, opened: 0 },
+        allTime: { requested: 0, opened: 0 },
+      })),
+    })
+  })
+
+  it('counts a request for its origin and one with none as direct, and carries numbers only', async () => {
+    const { site, get } = await operator()
+    await seedSignup(site, { origin: 'gallery' })
+    await seedSignup(site, { id: SECOND, email: 'autre@example.test' })
+
+    const response = await get('/api/site/signups/origins')
+
+    expect(response.body.origins.map((line: { origin: string }) => line.origin)).toEqual(FOUR)
+    expect(response.body.origins[0]).toMatchObject({ origin: 'gallery', allTime: { requested: 1 } })
+    expect(response.body.origins[3]).toMatchObject({ origin: 'direct', allTime: { requested: 1 } })
+    expect(response.text).not.toContain(SIGNUPPER)
+    expect(response.text).not.toContain(A_SIGNUP)
+    expect(response.text).not.toContain(SIGNUP_SPACE)
+  })
+
+  it('is limited like the other operator reads: past the account budget the answer is 429', async () => {
+    const { get } = await operator()
+
+    for (let n = 0; n < SITE_LOOKUPS_PER_ACCOUNT_PER_MINUTE; n += 1) {
+      expect((await get('/api/site/signups/origins')).status).toBe(200)
+    }
+
+    expect((await get('/api/site/signups/origins')).status).toBe(429)
   })
 })
 

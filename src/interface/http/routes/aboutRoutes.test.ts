@@ -135,6 +135,7 @@ describe('GET /api/about', () => {
         siteAdmin: false,
         forgotPassword: false,
         hostMail: false,
+        guestMail: false,
         signup: 'off',
         customSlugs: true,
         slugSuffix: 'none',
@@ -419,6 +420,27 @@ describe('GET /api/about', () => {
    * `HOST_MAIL_NOTICES` not off. The account's "E-mails" switches are offered only then, so the flag
    * cannot say more than the box can do.
    */
+  describe('features.guestMail (spec 45)', () => {
+    const aboutWith = async (canDeliver: boolean, guestMails: boolean) =>
+      (
+        await request(
+          buildServerHarness({ about, mailer: { canDeliver }, config: { guestMails } }).app,
+        ).get('/api/about')
+      ).body.features.guestMail
+
+    it.each([
+      [true, true, true],
+      [true, false, false],
+      [false, true, false],
+      [false, false, false],
+    ])(
+      'with a relay that delivers=%s and GUEST_MAILS on=%s says %s',
+      async (canDeliver, mails, expected) => {
+        expect(await aboutWith(canDeliver, mails)).toBe(expected)
+      },
+    )
+  })
+
   describe('features.hostMail', () => {
     const aboutWith = async (canDeliver: boolean, hostMailNotices: boolean) =>
       (
@@ -483,6 +505,7 @@ describe('GET /api/about', () => {
         siteAdmin: false,
         forgotPassword: false,
         hostMail: false,
+        guestMail: false,
         signup: 'off',
         customSlugs: true,
         slugSuffix: 'none',
@@ -498,6 +521,7 @@ describe('GET /api/about', () => {
         siteAdmin: true,
         forgotPassword: false,
         hostMail: false,
+        guestMail: false,
         signup: 'off',
         customSlugs: true,
         slugSuffix: 'none',

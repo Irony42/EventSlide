@@ -179,6 +179,7 @@ export const eventRepositoryContract = (
             allowGuestbook: true,
             allowGuestSave: false,
             guestbookOnWall: false,
+            guestSignupInvite: false,
             allowGuestSelfDelete: false,
             guestSelfDeleteGraceSeconds: 60,
             retentionDays: 30,
@@ -246,6 +247,7 @@ export const eventRepositoryContract = (
         allowGuestbook: true,
         allowGuestSave: false,
         guestbookOnWall: false,
+        guestSignupInvite: false,
         allowGuestSelfDelete: false,
         guestSelfDeleteGraceSeconds: 60,
         retentionDays: 30,
@@ -503,6 +505,7 @@ export const eventRepositoryContract = (
           status: 'live',
           photoCount: 0,
           pendingCount: 0,
+          publishedCount: 0,
           guestCount: 0,
           usedBytes: 0,
           createdAt: atPlus(1_000),
@@ -546,6 +549,7 @@ export const eventRepositoryContract = (
       expect(await repo.countsOf(asEventId('evt-1'))).toEqual({
         photoCount: 0,
         pendingCount: 0,
+        publishedCount: 0,
         guestCount: 0,
         usedBytes: 0,
       })
@@ -555,6 +559,7 @@ export const eventRepositoryContract = (
       expect(await repo.countsOf(asEventId('evt-nowhere'))).toEqual({
         photoCount: 0,
         pendingCount: 0,
+        publishedCount: 0,
         guestCount: 0,
         usedBytes: 0,
       })
@@ -568,6 +573,7 @@ export const eventRepositoryContract = (
       expect(await repo.countsOf(asEventId('evt-1'))).toEqual({
         photoCount: row?.photoCount,
         pendingCount: row?.pendingCount,
+        publishedCount: row?.publishedCount,
         guestCount: row?.guestCount,
         usedBytes: row?.usedBytes,
       })

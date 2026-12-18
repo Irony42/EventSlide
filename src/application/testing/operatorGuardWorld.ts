@@ -185,7 +185,14 @@ export const makeOperatorGuardWorld = (options: OperatorGuardWorldOptions = {}) 
       clock,
     }),
     resetPassword: makeResetPassword({ users, tokens, secrets, hasher, clock }),
-    registerModerator: makeRegisterModerator({ events, users, memberships, issueInvitation }),
+    registerModerator: makeRegisterModerator({
+      events,
+      users,
+      memberships,
+      tokens,
+      clock,
+      issueInvitation,
+    }),
   }
 
   return {

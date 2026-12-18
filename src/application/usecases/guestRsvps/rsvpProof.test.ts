@@ -178,9 +178,9 @@ describe('who comes (spec 30)', () => {
       showName: true,
     })
 
-    expect(corrected.ok && corrected.value.details.showName).toBe(true)
+    expect(corrected.ok && corrected.value.rsvp.details.showName).toBe(true)
     // The host changing the name changes what was agreed to be shown: the tick goes.
-    expect(renamed.ok && renamed.value.details.showName).toBe(false)
+    expect(renamed.ok && renamed.value.rsvp.details.showName).toBe(false)
     expect(added.ok && added.value.details.showName).toBe(false)
     expect(await proof()).toEqual({ count: 3, names: [] })
   })
@@ -203,7 +203,7 @@ describe('who comes (spec 30)', () => {
       adults: 1,
     })
 
-    expect(corrected.ok && corrected.value.details.showName).toBe(false)
+    expect(corrected.ok && corrected.value.rsvp.details.showName).toBe(false)
   })
 
   it('takes the name back when the host turns a yes into a no', async () => {
@@ -219,7 +219,7 @@ describe('who comes (spec 30)', () => {
       answer: 'no',
     })
 
-    expect(declined.ok && declined.value.details.showName).toBe(false)
+    expect(declined.ok && declined.value.rsvp.details.showName).toBe(false)
   })
 
   it('tells the page the choice, and the guest’s own reply whether it was ticked', async () => {

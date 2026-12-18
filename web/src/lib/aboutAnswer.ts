@@ -23,6 +23,7 @@ export const BUILD_ABOUT: About = {
     forgotPassword: false,
     signup: 'off',
     hostMail: false,
+    guestMail: false,
     // No address field until the server says it takes one: a form that sends no slug always works.
     customSlugs: false,
     slugSuffix: 'none',
@@ -205,6 +206,7 @@ export const laidOver = (answer: unknown): About => {
       signup: signupMode(flag('signup')),
       // Absent from a server that predates spec 32: no mail to offer a switch for.
       hostMail: flag('hostMail') === true,
+      guestMail: flag('guestMail') === true,
       // Absent from a server that predates them: no field to offer, and a bare preview.
       customSlugs: flag('customSlugs') === true,
       slugSuffix: flag('slugSuffix') === 'random' ? 'random' : 'none',

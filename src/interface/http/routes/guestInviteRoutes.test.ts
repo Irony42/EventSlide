@@ -2,6 +2,11 @@ import type { Express } from 'express'
 import request from '../testing/request'
 import type { Agent } from 'supertest'
 import { beforeEach, describe, expect, it } from 'vitest'
+import {
+  makeCancelGuestInvite,
+  makePreviewGuestInviteCancellation,
+  makeRestoreGuestInvite,
+} from '../../../application/usecases/guestInvites/cancelGuestInvite'
 import { makeDisableGuestInvite } from '../../../application/usecases/guestInvites/disableGuestInvite'
 import { makeEnableGuestInvite } from '../../../application/usecases/guestInvites/enableGuestInvite'
 import { makeGetGuestInvite } from '../../../application/usecases/guestInvites/getGuestInvite'
@@ -31,10 +36,12 @@ import { guestInviteRoutes } from './guestInviteRoutes'
 const WEDDING = asEventId('evt-wedding')
 const GALA = asEventId('evt-gala')
 const ARCHIVED = asEventId('evt-archived')
+const CLOSED = asEventId('evt-closed')
 
 const OWNER = '11111111-1111-4111-8111-111111111111'
 const MODERATOR = '22222222-2222-4222-8222-222222222222'
 const GALA_OWNER = '33333333-3333-4333-8333-333333333333'
+const COHOST = '44444444-4444-4444-8444-444444444444'
 
 const SLUG = 'camille-et-sacha'
 const BASE = `/api/events/${SLUG}/guest-invite`
@@ -56,6 +63,7 @@ const buildWorld = (): World => {
     asUserId(OWNER),
     asUserId(MODERATOR),
     asUserId(GALA_OWNER),
+    asUserId(COHOST),
   )
   const ids = new SequentialIdGenerator()
 
@@ -68,7 +76,22 @@ const buildWorld = (): World => {
         '/sign-in/moderator',
         signInAs({ userId: MODERATOR, email: 'moderateur@example.test' }),
       )
+      app.post('/sign-in/cohost', signInAs({ userId: COHOST, email: 'coorga@example.test' }))
       app.post('/sign-in/gala-owner', signInAs({ userId: GALA_OWNER, email: 'gala@example.test' }))
+
+      // The mails themselves are the application tests': here the route, its guard and what the dialog is told.
+      const cancellation = {
+        events,
+        memberships,
+        invites,
+        audit,
+        clock: deps.clock,
+        mails: {
+          willMail: async () => ({ count: 7, reason: null }),
+          announce: async () => 7,
+          lift: async () => 5,
+        },
+      }
 
       app.use(
         '/api',
@@ -115,6 +138,9 @@ const buildWorld = (): World => {
               ids,
               clock: deps.clock,
             }),
+            cancelGuestInvite: makeCancelGuestInvite(cancellation),
+            restoreGuestInvite: makeRestoreGuestInvite(cancellation),
+            previewGuestInviteCancellation: makePreviewGuestInviteCancellation(cancellation),
           },
         }),
       )
@@ -144,18 +170,27 @@ const buildWorld = (): World => {
       joinCode: 'D6P7RS',
       status: 'archived',
     }),
+    anEvent({
+      id: CLOSED,
+      ownerId: OWNER,
+      slug: 'termine',
+      joinCode: 'C5M8QR',
+      status: 'closed',
+    }),
   )
   memberships.seed(
     { eventId: WEDDING, userId: asUserId(OWNER), role: 'owner', grantedAt: AT },
     { eventId: WEDDING, userId: asUserId(MODERATOR), role: 'moderator', grantedAt: AT },
+    { eventId: WEDDING, userId: asUserId(COHOST), role: 'cohost', grantedAt: AT },
     { eventId: GALA, userId: asUserId(GALA_OWNER), role: 'owner', grantedAt: AT },
     { eventId: ARCHIVED, userId: asUserId(OWNER), role: 'owner', grantedAt: AT },
+    { eventId: CLOSED, userId: asUserId(OWNER), role: 'owner', grantedAt: AT },
   )
 
   return { app: harness.app, invites, audit }
 }
 
-type Who = 'owner' | 'moderator' | 'gala-owner'
+type Who = 'owner' | 'moderator' | 'cohost' | 'gala-owner'
 
 const signedIn = async (world: World, who: Who): Promise<Agent> => {
   const agent = request.agent(world.app)
@@ -474,4 +509,119 @@ describe('POST /api/events/:eventSlug/guest-invite/{enable,disable,rotate}', () 
       expect(response.body.error.code).toBe('request.invalid')
     },
   )
+})
+
+describe('POST /api/events/:eventSlug/guest-invite/{cancel,restore} and GET …/cancellation (spec 45)', () => {
+  let world: World
+
+  beforeEach(() => {
+    world = buildWorld()
+  })
+
+  const saved = async () => {
+    const agent = await signedIn(world, 'owner')
+    await agent.put(BASE).send(PARTY)
+    return agent
+  }
+
+  it('tells the dialog how many guests the act writes to, before and after', async () => {
+    const agent = await saved()
+
+    const before = await agent.get(`${BASE}/cancellation`)
+    const cancelled = await agent.post(`${BASE}/cancel`).send({})
+    const after = await agent.get(`${BASE}/cancellation`)
+
+    expect(before.body).toEqual({ cancelled: false, cancellable: true, willMail: 7, reason: null })
+    expect(cancelled.status).toBe(204)
+    expect(cancelled.text).toBe('')
+    expect(after.body).toEqual({ cancelled: true, cancellable: true, willMail: 7, reason: null })
+  })
+
+  it('cancels, restores, and keeps the replies closed on restoring', async () => {
+    const agent = await saved()
+
+    await agent.post(`${BASE}/cancel`).send({})
+    const closed = await world.invites.findRsvpSettings(WEDDING)
+    const restored = await agent.post(`${BASE}/restore`).send({})
+    const settings = await world.invites.findRsvpSettings(WEDDING)
+
+    expect(closed?.closedAt).not.toBeNull()
+    expect(restored.status).toBe(204)
+    expect((await world.invites.findByEvent(WEDDING))?.cancelledAt).toBeNull()
+    expect(settings?.closedAt).not.toBeNull()
+    expect(world.audit.all().map((entry) => entry.action)).toEqual(
+      expect.arrayContaining(['event.guestInviteCancelled', 'event.guestInviteRestored']),
+    )
+  })
+
+  it('cancelling a closed event is 409 guestInvite.eventClosed, and the dialog says it cannot', async () => {
+    const agent = await signedIn(world, 'owner')
+    const closed = `/api/events/termine/guest-invite`
+    await agent.put(closed).send(PARTY)
+
+    const refused = await agent.post(`${closed}/cancel`).send({})
+    const dialog = await agent.get(`${closed}/cancellation`)
+
+    expect([refused.status, refused.body.error.code]).toEqual([409, 'guestInvite.eventClosed'])
+    expect(dialog.body).toMatchObject({ cancelled: false, cancellable: false })
+  })
+
+  it.each(['cancel', 'restore'])(
+    '%s: 404 guestInvite.notFound before anything is saved',
+    async (act) => {
+      const response = await (await signedIn(world, 'owner')).post(`${BASE}/${act}`).send({})
+
+      expect(response.status).toBe(404)
+      expect(response.body.error.code).toBe('guestInvite.notFound')
+    },
+  )
+
+  it("the dialog's read: 404 before anything is saved", async () => {
+    const response = await (await signedIn(world, 'owner')).get(`${BASE}/cancellation`)
+
+    expect(response.status).toBe(404)
+  })
+
+  it.each([
+    ['post', 'cancel'],
+    ['post', 'restore'],
+    ['get', 'cancellation'],
+  ] as const)(
+    '%s %s: a moderator is 403, the owner of another event 404, nobody 401',
+    async (verb, act) => {
+      const call = async (who: 'moderator' | 'gala-owner') =>
+        (await signedIn(world, who))[verb](`${BASE}/${act}`).send({})
+
+      expect((await call('moderator')).status).toBe(403)
+      expect((await call('gala-owner')).status).toBe(404)
+      expect((await request(world.app)[verb](`${BASE}/${act}`).send({})).status).toBe(401)
+    },
+  )
+
+  it('a co-host reads the dialog, cancels and restores like the owner, and the audit names them', async () => {
+    await (await saved()).get(BASE)
+    const cohost = await signedIn(world, 'cohost')
+
+    const dialog = await cohost.get(`${BASE}/cancellation`)
+    const cancelled = await cohost.post(`${BASE}/cancel`).send({})
+    const restored = await cohost.post(`${BASE}/restore`).send({})
+
+    expect([dialog.status, cancelled.status, restored.status]).toEqual([200, 204, 204])
+    const acts = world.audit
+      .all()
+      .filter(
+        (entry) => entry.action.startsWith('event.guestInvite') && entry.actor.kind === 'member',
+      )
+      .filter((entry) => entry.actor.kind === 'member' && entry.actor.userId === COHOST)
+    expect(acts.map((entry) => entry.action)).toEqual([
+      'event.guestInviteCancelled',
+      'event.guestInviteRestored',
+    ])
+  })
+
+  it.each(['cancel', 'restore'])('%s: a body with a key is a 400', async (act) => {
+    const response = await (await saved()).post(`${BASE}/${act}`).send({ token: 'x' })
+
+    expect(response.status).toBe(400)
+  })
 })

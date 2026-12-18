@@ -44,7 +44,7 @@ export type WallLayout =
  * dropped a table. `parseLocale` is the join, and the only place either knows the other.
  */
 export type EventLanguage = 'fr' | 'de' | 'en' | 'es' | 'it' | 'nl' | 'pt'
-export type EventRole = 'owner' | 'moderator'
+export type EventRole = 'owner' | 'cohost' | 'moderator'
 /**
  * What a row on the wall actually is.
  *
@@ -181,6 +181,8 @@ export interface AboutFeatures {
    * when this is `true`. Read as `false` for a server that does not say.
    */
   readonly hostMail: boolean
+  /** The box sends mail to guests (spec 45): `MAIL_FROM`, an SMTP host and `GUEST_MAILS=on`. Read as `false` for a server that does not say. */
+  readonly guestMail?: boolean
   /**
    * `ALLOW_CUSTOM_SLUGS`: a host may type the event's address. When `false` the server refuses a create
    * that sends one (`400 event.customSlugNotAllowed`), so the creation form does not offer the field.

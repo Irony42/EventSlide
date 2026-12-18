@@ -18,7 +18,7 @@ import type { SiteHarness } from '../testing/siteHarness'
  * that forgets one**, or a rule that is right and a route that hands the operator what the rule
  * withheld: it drives the operator through `/api/site` as an operator would, and after **every
  * step** asks every event route of the box what the operator and the accounts it brought in are
- * told. The answer has to be the one a stranger gets, route by route: a `404` where `requireRole`
+ * told. The answer has to be the one a stranger gets, route by route: a `404` where `requireCapability`
  * hides the event, a `401` where a guest's token is asked for. Never a `2xx`, and never anything
  * that differs from what an account with no part in the client is told.
  *

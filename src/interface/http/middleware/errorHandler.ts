@@ -25,6 +25,13 @@ import { sendError, sendErrorAt, statusForKind } from '../presenters/send'
 const TOKEN_IN_PATH =
   /^(\/api\/gallery|\/g|\/password\/reset|\/invite|\/api\/invitations|\/api\/join|\/i|\/api\/i|\/signup\/confirm|\/api\/signup\/confirm)\/[^/]+/i
 
+/**
+ * A guest's stop token is the one credential that sits in the **second** segment of a path, after a fixed word:
+ * `/api/i/mail-stop/<token>` (spec 45). `TOKEN_IN_PATH` would take `mail-stop` for the token and log the real one,
+ * so this pattern is tried first.
+ */
+const MAIL_STOP_IN_PATH = /^(\/api\/i\/mail-stop)\/[^/]+/i
+
 /** A letter, a digit or one of `-._~`: the characters RFC 3986 section 2.3 calls unreserved. */
 const UNRESERVED = /^[A-Za-z0-9\-._~]$/
 
@@ -105,6 +112,7 @@ const readingsOf = (path: string): readonly string[] => {
  */
 export const loggablePath = (path: string): string => {
   for (const reading of readingsOf(path)) {
+    if (MAIL_STOP_IN_PATH.test(reading)) return reading.replace(MAIL_STOP_IN_PATH, '$1/:token')
     if (TOKEN_IN_PATH.test(reading)) return reading.replace(TOKEN_IN_PATH, '$1/:token')
   }
   return path

@@ -378,7 +378,9 @@ describe('EventPage', () => {
 
     await userEvent.click(await screen.findByRole('link', { name: fr.preparation.lines.moderator }))
 
-    expect(await screen.findByRole('heading', { name: fr.admin.moderators })).toBeVisible()
+    expect(
+      await screen.findByRole('heading', { name: fr.admin.moderatorsPanelTitle }),
+    ).toBeVisible()
   })
 
   it('puts the evening date and how far it is in the header of the home page', async () => {
@@ -661,7 +663,7 @@ describe('EventPage', () => {
     expect(await screen.findByRole('heading', { name: 'Camille & Sacha' })).toBeVisible()
     // Every moderator endpoint requires an owner, so the panel is not rendered at all
     // rather than shown with every request coming back 403.
-    expect(screen.queryByRole('heading', { name: fr.admin.moderators })).toBeNull()
+    expect(screen.queryByRole('heading', { name: fr.admin.moderatorsPanelTitle })).toBeNull()
     // Sending the album beyond the room is the owner's decision (roadmap §4.1), and every
     // share-link endpoint says so; a moderator is not shown a panel of 403s.
     expect(screen.queryByRole('heading', { name: fr.admin.shareLink })).toBeNull()
@@ -676,6 +678,25 @@ describe('EventPage', () => {
     expect(within(menu).queryByRole('link', { name: fr.eventMenu.sections.moderators })).toBeNull()
     expect(within(menu).queryByRole('link', { name: fr.eventMenu.sections.share })).toBeNull()
     expect(within(menu).getByRole('link', { name: fr.eventMenu.sections.moderation })).toBeVisible()
+  })
+
+  it('gives a co-host the host console minus the owner-only doors', async () => {
+    const api = fakeApi({
+      getEvent: vi.fn(async () => anEventDto({ role: 'cohost', status: 'closed' })),
+    })
+
+    renderPage(api)
+
+    expect(await screen.findByRole('heading', { name: 'Camille & Sacha' })).toBeVisible()
+    const menu = screen.getByRole('navigation', { name: fr.eventMenu.label })
+    // The people, the replies and the settings are theirs too.
+    expect(within(menu).getByRole('link', { name: fr.eventMenu.sections.moderators })).toBeVisible()
+    // Archiving, deleting and changing the join code are not.
+    expect(screen.queryByRole('button', { name: fr.admin.archiveEvent })).toBeNull()
+    expect(screen.queryByRole('button', { name: fr.admin.purge })).toBeNull()
+    expect(screen.queryByRole('button', { name: fr.admin.rotateJoinCode })).toBeNull()
+    // Reopening the evening is theirs.
+    expect(screen.getByRole('button', { name: fr.admin.reopenEvent })).toBeVisible()
   })
 
   it('tells a moderator who reaches an owner’s page by its address that it is not theirs', async () => {
