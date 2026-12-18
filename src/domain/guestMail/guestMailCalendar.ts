@@ -31,6 +31,14 @@ export const eveKey = (startsAt: Date, timeZone: string): string =>
   `eve@${eveReferenceDay(startsAt, timeZone)}`
 
 /**
+ * The ledger key of the **marker** a held G5 leaves: "this reply's eve mail was tried inside the window and the day's
+ * budget or a ceiling held it". The closing pass counts for the host only the replies that carry it (a mail nobody
+ * tried to send could not "not leave in time").
+ */
+export const eveHeldKey = (startsAt: Date, timeZone: string): string =>
+  `held@${eveReferenceDay(startsAt, timeZone)}`
+
+/**
  * Whether it is G5's time: **the day before the reference day, from 10:00 to 21:00** where the party is (daylight saving
  * included, the zone reads the wall clock). The sweep is hourly: it may be up to an hour late.
  */

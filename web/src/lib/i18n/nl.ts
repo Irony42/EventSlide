@@ -4448,9 +4448,9 @@ export const nl: UiText = {
       mailCountNone: 'Geen enkele gast wil nieuws per e-mail ontvangen.',
       mailCountOne: '1 gast ontvangt nieuws per e-mail.',
       mailCount: (count: number) => `${count} gasten ontvangen nieuws per e-mail.`,
-      mailUnsentOne: '1 e-mail aan een gast kon niet worden verstuurd (daglimiet).',
+      mailUnsentOne: '1 e-mail aan een gast kon niet op tijd worden verstuurd.',
       mailUnsent: (count: number) =>
-        `${count} e-mails aan gasten konden niet worden verstuurd (daglimiet).`,
+        `${count} e-mails aan gasten konden niet op tijd worden verstuurd.`,
       mailIcon: 'Ontvangt e-mails',
       mailFailed: 'De keuze kon niet worden opgeslagen. Probeer het zo opnieuw.',
       catererTitle: 'Catering',

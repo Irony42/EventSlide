@@ -35,6 +35,8 @@ export interface GuestMailStoresSubject {
   readonly throttle: GuestMailThrottle
   /** What the foreign keys know in SQLite and a fake has to be told: a reply exists. */
   readonly onReply: (eventId: EventId, rsvpId: GuestRsvpId) => void
+  /** The invitation's count of mails that could not leave (`unsentGuestMails`), which `settleSkipped` writes. */
+  readonly unsent: (eventId: EventId) => Promise<number>
   /** Erases the event as the database does, with everything that hangs on it. Only SQLite can. */
   readonly deleteEvent?: (eventId: EventId) => Promise<void>
   readonly dispose?: () => Promise<void>
@@ -630,8 +632,15 @@ export const guestMailStoresContract = (
         )
 
         expect((await subject.ledger.pending(T0, 10)).map((m) => m.key)).toEqual(['edge'])
-        expect(await subject.ledger.closeExpired(T0)).toEqual([{ eventId: WEDDING, closed: 1 }])
-        expect(await subject.ledger.closeExpired(T0)).toEqual([])
+        const [edge] = await subject.ledger.expired(T0, 10)
+        expect(edge).toEqual({
+          rsvpId: rid('r-1'),
+          eventId: WEDDING,
+          kind: 'cancelled',
+          key: 'old',
+        })
+        expect(await subject.ledger.settleSkipped([{ ...edge!, counted: false }], T0)).toBe(1)
+        expect(await subject.ledger.expired(T0, 10)).toEqual([])
         expect(await subject.ledger.hasSent(rid('r-1'), 'cancelled', 'old')).toBe(false)
         expect(await subject.ledger.note(rid('r-1'), WEDDING, 'cancelled', 'old', AT, 'sent')).toBe(
           false,
@@ -669,13 +678,24 @@ export const guestMailStoresContract = (
         expect(await subject.ledger.note(rid('r-2'), WEDDING, 'eve', 'e', AT, 'skipped')).toBe(true)
       })
 
-      it('counts the expired queued mails per event, and only the events that had some', async () => {
+      it('lists the expired queued mails, the oldest first and bounded, with their event', async () => {
         await admit('r-1')
         await admit('r-2')
         await admit('r-3', undefined, T0, 'evt-gala')
-        const past = new Date('2027-04-30T00:00:00.000Z')
-        await subject.ledger.enqueue(rid('r-1'), WEDDING, 'promoted', 'a', past)
-        await subject.ledger.enqueue(rid('r-2'), WEDDING, 'promoted', 'b', past)
+        await subject.ledger.enqueue(
+          rid('r-1'),
+          WEDDING,
+          'promoted',
+          'a',
+          new Date('2027-04-30T00:00:00.000Z'),
+        )
+        await subject.ledger.enqueue(
+          rid('r-2'),
+          WEDDING,
+          'promoted',
+          'b',
+          new Date('2027-04-29T00:00:00.000Z'),
+        )
         await subject.ledger.enqueue(
           rid('r-3'),
           GALA,
@@ -684,7 +704,101 @@ export const guestMailStoresContract = (
           new Date('2027-06-01T00:00:00.000Z'),
         )
 
-        expect(await subject.ledger.closeExpired(T0)).toEqual([{ eventId: WEDDING, closed: 2 }])
+        expect((await subject.ledger.expired(T0, 10)).map((m) => [m.eventId, m.key])).toEqual([
+          [WEDDING, 'b'],
+          [WEDDING, 'a'],
+        ])
+        expect(await subject.ledger.expired(T0, 1)).toHaveLength(1)
+      })
+
+      it('settles mails as skipped and counts, in the same step, only those that were wanted and newly settled', async () => {
+        await admit('r-1')
+        await admit('r-2')
+        await admit('r-3', undefined, T0, 'evt-gala')
+        await subject.ledger.enqueue(
+          rid('r-1'),
+          WEDDING,
+          'promoted',
+          'a',
+          new Date('2027-04-30T00:00:00.000Z'),
+        )
+        await subject.ledger.note(rid('r-2'), WEDDING, 'maybeNudge', 'nudge', T0, 'sent')
+
+        const settled = await subject.ledger.settleSkipped(
+          [
+            { rsvpId: rid('r-1'), eventId: WEDDING, kind: 'promoted', key: 'a', counted: true },
+            // Never noted before: noted settled. Counted for the other event.
+            {
+              rsvpId: rid('r-1'),
+              eventId: WEDDING,
+              kind: 'maybeNudge',
+              key: 'nudge',
+              counted: false,
+            },
+            { rsvpId: rid('r-3'), eventId: GALA, kind: 'maybeNudge', key: 'nudge', counted: true },
+            // Already sent: left alone, not counted.
+            {
+              rsvpId: rid('r-2'),
+              eventId: WEDDING,
+              kind: 'maybeNudge',
+              key: 'nudge',
+              counted: true,
+            },
+          ],
+          T0,
+        )
+
+        expect(settled).toBe(3)
+        expect(await subject.unsent(WEDDING)).toBe(1)
+        expect(await subject.unsent(GALA)).toBe(1)
+        expect(await subject.ledger.hasSent(rid('r-2'), 'maybeNudge', 'nudge')).toBe(true)
+        expect(await subject.ledger.hasSent(rid('r-1'), 'promoted', 'a')).toBe(false)
+        expect(await subject.ledger.isSettled(rid('r-1'), 'promoted', 'a')).toBe(true)
+        expect(await subject.ledger.isSettled(rid('r-1'), 'maybeNudge', 'nudge')).toBe(true)
+        // A second time: nothing new, nothing counted again.
+        expect(
+          await subject.ledger.settleSkipped(
+            [{ rsvpId: rid('r-1'), eventId: WEDDING, kind: 'promoted', key: 'a', counted: true }],
+            T0,
+          ),
+        ).toBe(0)
+        expect(await subject.unsent(WEDDING)).toBe(1)
+        // A reply that does not exist is refused: nothing noted, nothing counted.
+        expect(
+          await subject.ledger.settleSkipped(
+            [
+              {
+                rsvpId: rid('ghost'),
+                eventId: WEDDING,
+                kind: 'maybeNudge',
+                key: 'nudge',
+                counted: true,
+              },
+            ],
+            T0,
+          ),
+        ).toBe(0)
+        expect(await subject.unsent(WEDDING)).toBe(1)
+      })
+
+      it('refuses a kind it does not know, before writing anything', async () => {
+        await admit('r-1')
+
+        await expect(
+          subject.ledger.settleSkipped(
+            [
+              {
+                rsvpId: rid('r-1'),
+                eventId: WEDDING,
+                kind: 'nope' as never,
+                key: 'k',
+                counted: true,
+              },
+            ],
+            T0,
+          ),
+        ).rejects.toThrow(/unknown guest mail kind/)
+        expect(await subject.unsent(WEDDING)).toBe(0)
       })
 
       it('says a mail is settled once it was sent, refused or skipped, and not while it is queued or unknown', async () => {
@@ -710,7 +824,11 @@ export const guestMailStoresContract = (
           new Date('2027-04-30T00:00:00.000Z'),
         )
 
-        await subject.ledger.closeExpired(T0)
+        const mails = await subject.ledger.expired(T0, 10)
+        await subject.ledger.settleSkipped(
+          mails.map((mail) => ({ ...mail, counted: false })),
+          T0,
+        )
 
         expect(await subject.ledger.hasSent(rid('r-1'), 'cancelled', 'old')).toBe(false)
       })

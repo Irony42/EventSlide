@@ -24,6 +24,7 @@ export interface RsvpFixture {
   readonly source?: RsvpSource
   readonly createdAt?: Date
   readonly updatedAt?: Date
+  readonly guestUpdatedAt?: Date | null
 }
 
 /** A stored reply: a `yes` of one adult unless the fixture says otherwise (a `no` brings nobody). */
@@ -45,5 +46,6 @@ export const aRsvp = (input: RsvpFixture = {}): GuestRsvp => {
     source: input.source ?? 'open',
     createdAt,
     updatedAt: input.updatedAt ?? createdAt,
+    guestUpdatedAt: input.guestUpdatedAt ?? null,
   })
 }

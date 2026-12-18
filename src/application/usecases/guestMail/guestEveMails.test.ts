@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GuestInvite } from '../../../domain/guestInvites/guestInvite'
 import { aHousehold } from '../../../domain/guestRsvps/testing/householdFixtures'
 import { trackedDetails } from '../../../domain/guestMail/trackedDetails'
@@ -185,6 +185,20 @@ describe('G5, the eve of the party (spec 45)', () => {
       expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0 })
     })
 
+    it('does not write again when the date moves from A to B and back to A', async () => {
+      await reply('Lea', 'yes')
+      scene.clock.set(EVE)
+      await scene.sweepGuestMails()
+
+      await edit({ startsAt: '2026-12-14T19:00:00Z' })
+      scene.clock.advance(HOUR)
+      await edit({ startsAt: '2026-12-13T18:00:00Z' })
+      scene.clock.advance(3 * HOUR)
+      await scene.sweepGuestMails()
+
+      expect(eveMails()).toHaveLength(1)
+    })
+
     it('is never sent once the party has started', async () => {
       await reply('Lea', 'yes')
       scene.clock.set(new Date('2026-12-13T18:30:00.000Z'))
@@ -276,13 +290,8 @@ describe('G5, the eve of the party (spec 45)', () => {
       const changedAt = new Date(EVE.getTime() - 3 * HOUR)
       const details = trackedDetails((await scene.invites.findByEvent(WEDDING))!.content)
       await scene.invites.setChangeTracking(WEDDING, { mailed: details, changedAt })
-      await scene.invites.completeChange(
-        WEDDING,
-        changedAt,
-        details,
-        true,
-        new Date(EVE.getTime() - 2 * HOUR),
-      )
+      await scene.invites.markChangeRound(WEDDING, changedAt, new Date(EVE.getTime() - 2 * HOUR))
+      await scene.invites.completeChange(WEDDING, changedAt, details, 0)
       scene.clock.set(EVE)
 
       expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0 })
@@ -404,6 +413,236 @@ describe('G5, the eve of the party (spec 45)', () => {
       expect(await scene.sweepGuestMails()).toMatchObject({ stale: 0 })
 
       expect(await unsent()).toBe(0)
+    })
+  })
+
+  describe('the closing pass counts only what was tried and held', () => {
+    const refuseAll = (): void => {
+      scene.mailBudget.take = async () => false
+    }
+    const afterWindow = (): void => void scene.clock.set(new Date(CLOSED.getTime() + HOUR))
+    /** The invitation as it stands is the baseline: no G4 pending. */
+    const settleChanges = async (): Promise<void> =>
+      scene.invites.setChangeTracking(WEDDING, {
+        mailed: trackedDetails((await scene.invites.findByEvent(WEDDING))!.content),
+        changedAt: null,
+      })
+
+    it('counts the replies the budget held inside the window', async () => {
+      await reply('Lea', 'yes')
+      await reply('Hugo', 'yes')
+      scene.clock.set(EVE)
+      refuseAll()
+      await scene.sweepGuestMails()
+      afterWindow()
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ stale: 2 })
+
+      expect(await unsent()).toBe(2)
+    })
+
+    it('counts nobody when the sweep never ran inside the window, and settles them', async () => {
+      await reply('Lea', 'yes')
+      refuseAll()
+      afterWindow()
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ stale: 0, sent: 0 })
+      scene.mailBudget.take = async () => true
+      scene.clock.advance(HOUR)
+      await scene.sweepGuestMails()
+
+      expect(await unsent()).toBe(0)
+      expect(eveMails()).toEqual([])
+    })
+
+    it('counts nobody when the mails were switched on only after the window', async () => {
+      await reply('Lea', 'yes')
+      await scene.invites.setGuestMails(WEDDING, false)
+      scene.clock.set(EVE)
+      refuseAll()
+      await scene.sweepGuestMails()
+      afterWindow()
+      await scene.invites.setGuestMails(WEDDING, true)
+
+      await scene.sweepGuestMails()
+
+      expect(await unsent()).toBe(0)
+    })
+
+    it('counts nobody when the gate is closed at the close, and they never count afterwards', async () => {
+      await reply('Lea', 'yes')
+      scene.clock.set(EVE)
+      refuseAll()
+      await scene.sweepGuestMails()
+      afterWindow()
+      await scene.invites.setGuestMails(WEDDING, false)
+      await scene.sweepGuestMails()
+      await scene.invites.setGuestMails(WEDDING, true)
+
+      await scene.sweepGuestMails()
+
+      expect(await unsent()).toBe(0)
+    })
+
+    it('counts nobody when an earlier part spent the budget, so G5 was never tried', async () => {
+      await scene.saveForm({
+        eventId: WEDDING,
+        actorId: OWNER,
+        enabled: true,
+        deadline: '2026-12-13',
+      })
+      await reply('Lea', 'yes')
+      await reply('Hugo', 'maybe')
+      await reply('Paul', 'maybe')
+      const used = new Set<string>()
+      scene.mailBudget.take = async (day, n) => {
+        if (used.has(day) || n > 1) return false
+        used.add(day)
+        return true
+      }
+      scene.clock.set(EVE)
+      await scene.sweepGuestMails()
+      afterWindow()
+
+      await scene.sweepGuestMails()
+
+      expect(await unsent()).toBe(0)
+    })
+
+    it('counts a reply given inside the window and held at a later pass, with the first', async () => {
+      await reply('Lea', 'yes')
+      scene.clock.set(EVE)
+      refuseAll()
+      await scene.sweepGuestMails()
+      scene.clock.advance(HOUR)
+      await reply('Paul', 'yes')
+      scene.clock.set(new Date(CLOSED.getTime() - 1))
+      await scene.sweepGuestMails()
+      afterWindow()
+      await scene.sweepGuestMails()
+      expect(await unsent()).toBe(2)
+    })
+
+    it('does not count a reply that came between the last pass and the close', async () => {
+      await reply('Lea', 'yes')
+      scene.clock.set(EVE)
+      refuseAll()
+      await scene.sweepGuestMails()
+      scene.clock.set(new Date(CLOSED.getTime() - 1000))
+      await reply('Paul', 'yes')
+      afterWindow()
+
+      await scene.sweepGuestMails()
+
+      expect(await unsent()).toBe(1)
+    })
+
+    it('counts nobody when the start moved to a date whose window had closed', async () => {
+      await reply('Lea', 'yes')
+      scene.clock.set(EVE)
+      refuseAll()
+      await scene.sweepGuestMails()
+      // 05:00 in Paris on the 13th: a start before 06:00 belongs to the 12th, whose eve is the 11th: long closed.
+      await edit({ startsAt: '2026-12-13T04:00:00Z' })
+      await settleChanges()
+      scene.clock.advance(HOUR)
+
+      await scene.sweepGuestMails()
+
+      expect(await unsent()).toBe(0)
+    })
+
+    it('does not count again once settled', async () => {
+      await reply('Lea', 'yes')
+      scene.clock.set(EVE)
+      refuseAll()
+      await scene.sweepGuestMails()
+      afterWindow()
+      await scene.sweepGuestMails()
+
+      scene.clock.advance(HOUR)
+      expect(await scene.sweepGuestMails()).toMatchObject({ stale: 0 })
+
+      expect(await unsent()).toBe(1)
+    })
+  })
+
+  describe('a G4 of the same event in the way', () => {
+    it('waits, notes nothing and sends once the change is told or put back', async () => {
+      await reply('Lea', 'yes')
+      scene.clock.set(EVE)
+      await edit({ venueName: 'Le Moulin' })
+      scene.clock.advance(30 * 60 * 1000)
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0 })
+      expect(eveMails()).toEqual([])
+
+      await edit({ venueName: 'Salle des fêtes' })
+      scene.clock.advance(30 * 60 * 1000)
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 1 })
+      expect(eveMails()).toHaveLength(1)
+    })
+
+    it('counts nobody when the window closes while G5 waits for the change', async () => {
+      await reply('Lea', 'yes')
+      scene.clock.set(EVE)
+      scene.mailBudget.take = async () => false
+      await scene.sweepGuestMails()
+      scene.clock.set(new Date(CLOSED.getTime() - 30 * 60 * 1000))
+      await edit({ venueName: 'Le Moulin' })
+      scene.clock.set(new Date(CLOSED.getTime() + HOUR))
+
+      await scene.sweepGuestMails()
+
+      expect(await unsent()).toBe(0)
+    })
+
+    it('keeps quiet while a change round is half sent, whatever the date of its first mail', async () => {
+      await reply('Lea', 'yes')
+      const roundAt = new Date(EVE.getTime() - 3 * DAY)
+      await scene.invites.markChangeRound(WEDDING, roundAt, roundAt)
+      scene.clock.set(EVE)
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0 })
+
+      expect(eveMails()).toEqual([])
+    })
+
+    it('keeps quiet after a round half sent that then settled, for 24 hours from its first mail', async () => {
+      await reply('Lea', 'yes')
+      const details = trackedDetails((await scene.invites.findByEvent(WEDDING))!.content)
+      const changedAt = new Date(EVE.getTime() - 5 * HOUR)
+      await scene.invites.setChangeTracking(WEDDING, { mailed: details, changedAt })
+      await scene.invites.markChangeRound(WEDDING, changedAt, new Date(EVE.getTime() - 4 * HOUR))
+      scene.clock.set(EVE)
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0 })
+
+      await scene.invites.completeChange(WEDDING, changedAt, details, 0)
+      scene.clock.advance(HOUR)
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0 })
+      expect(eveMails()).toEqual([])
+    })
+  })
+
+  describe('an early exit once everyone is settled', () => {
+    it('reads no address and asks no gate on later passes', async () => {
+      await reply('Lea', 'yes')
+      scene.clock.set(EVE)
+      await scene.sweepGuestMails()
+      expect(eveMails()).toHaveLength(1)
+      let addressReads = 0
+      const read = scene.contacts.findByRsvps.bind(scene.contacts)
+      scene.contacts.findByRsvps = async (...args) => {
+        addressReads += 1
+        return read(...args)
+      }
+      const state = vi.spyOn(scene.invites, 'findChangeState')
+
+      scene.clock.advance(HOUR)
+      await scene.sweepGuestMails()
+
+      expect(addressReads).toBe(0)
+      expect(state).not.toHaveBeenCalled()
     })
   })
 

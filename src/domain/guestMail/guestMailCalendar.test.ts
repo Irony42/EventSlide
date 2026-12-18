@@ -3,6 +3,7 @@ import type { InviteSchedule } from '../guestInvites/inviteStateOf'
 import { DEFAULT_RSVP_SETTINGS, type RsvpSettings } from '../guestRsvps/rsvpSettings'
 import {
   eveDue,
+  eveHeldKey,
   eveKey,
   eveSkippedAfterChange,
   eveWindowEnd,
@@ -38,6 +39,16 @@ describe('eveKey', () => {
   it('is one key per reference day, so a start moved by an hour owes no second mail', () => {
     expect(eveKey(at('2027-05-14T17:30:00.000Z'), PARIS)).toBe('eve@2027-05-14')
     expect(eveKey(at('2027-05-14T18:30:00.000Z'), PARIS)).toBe('eve@2027-05-14')
+  })
+})
+
+describe('eveHeldKey', () => {
+  it('is one marker per reference day, and not the key of the mail itself', () => {
+    expect(eveHeldKey(at('2027-05-14T17:30:00.000Z'), PARIS)).toBe('held@2027-05-14')
+    expect(eveHeldKey(at('2027-05-14T22:30:00.000Z'), PARIS)).toBe('held@2027-05-14')
+    expect(eveHeldKey(at('2027-05-14T17:30:00.000Z'), PARIS)).not.toBe(
+      eveKey(at('2027-05-14T17:30:00.000Z'), PARIS),
+    )
   })
 })
 

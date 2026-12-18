@@ -245,6 +245,55 @@ export const guestRsvpRepositoryContract = (
       })
     })
 
+    describe('the guest-side timestamp (spec 45, G4)', () => {
+      it('stores the one a guest write carries, on an add and on a change', async () => {
+        await add({ id: 'rsvp-1', createdAt: T0, guestUpdatedAt: T0 })
+        expect((await repo.findById(WEDDING, asGuestRsvpId('rsvp-1')))?.guestUpdatedAt).toEqual(T0)
+
+        await repo.admit(
+          aRsvp({
+            id: 'rsvp-1',
+            eventId: 'evt-wedding',
+            createdAt: T0,
+            updatedAt: T2,
+            guestUpdatedAt: T2,
+          }),
+          NONE,
+        )
+
+        const read = await repo.findById(WEDDING, asGuestRsvpId('rsvp-1'))
+        expect(read?.guestUpdatedAt).toEqual(T2)
+        expect(read?.guestWordAt).toEqual(T2)
+      })
+
+      it('reads back null for a reply no guest wrote, and then as its creation', async () => {
+        await add({ id: 'rsvp-1', source: 'host', createdAt: T0 })
+
+        const read = await repo.findById(WEDDING, asGuestRsvpId('rsvp-1'))
+        expect(read?.guestUpdatedAt).toBeNull()
+        expect(read?.guestWordAt).toEqual(T0)
+      })
+
+      it('is not moved by a host update, which moves updatedAt', async () => {
+        await add({ id: 'rsvp-1', createdAt: T0, guestUpdatedAt: T0 })
+
+        await repo.update(
+          aRsvp({
+            id: 'rsvp-1',
+            eventId: 'evt-wedding',
+            createdAt: T0,
+            updatedAt: T2,
+            guestUpdatedAt: T2,
+            name: 'Par l’hôte',
+          }),
+        )
+
+        const read = await repo.findById(WEDDING, asGuestRsvpId('rsvp-1'))
+        expect(read).toMatchObject({ name: 'Par l’hôte', updatedAt: T2 })
+        expect(read?.guestUpdatedAt).toEqual(T0)
+      })
+    })
+
     describe('admit: a change only', () => {
       it('changes a reply that is there, like any change', async () => {
         await add({ id: 'rsvp-1', name: 'Avant' })

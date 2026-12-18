@@ -5,6 +5,7 @@ import type { EventId } from '../../../domain/shared/ids'
 import type { Clock } from '../../ports/clock'
 import type { EventRepository } from '../../ports/eventRepository'
 import type { GuestInviteRepository } from '../../ports/guestInviteRepository'
+import type { ExpiredGuestMail, UnsentGuestMail } from '../../ports/guestMailLedger'
 import { deliverQueuedMail } from './queuedGuestMail'
 import { EVE_CANDIDATES_AHEAD_MS, sweepEveGuestMail } from './sweepEveGuestMails'
 import {
@@ -16,25 +17,28 @@ import {
 import { sweepMaybeGuestMail, type SweepMaybeDeps } from './sweepMaybeGuestMails'
 
 /**
- * The guests' mails that the retention sweep and \`npm run purge\` send (spec 45, section 5), in the order of the budget:
+ * The guests' mails that the retention sweep and `npm run purge` send (spec 45, section 5), in the order of the budget:
  *
  * 1. **the queue**: the mails noted "to send" in a request (G3 today, G8 and G8b later) and not yet sent are replayed while
  *    they are valid, in the order of their deadline. The queued mails past their deadline are settled without being sent,
- *    and counted for the host when they never left (\`unsentGuestMails\`);
- * 2. **G4**, the invitation changed (\`sweepChangedGuestMail\`);
- * 3. **G6**, the nudge to the \`maybe\` replies (\`sweepMaybeGuestMail\`).
+ *    and counted for the host when they never left (`unsentGuestMails`);
+ * 2. **G4**, the invitation changed (`sweepChangedGuestMail`);
+ * 3. **G6**, the nudge to the `maybe` replies (`sweepMaybeGuestMail`).
  *
  * 4. **G5**, the eve of the party (`sweepEveGuestMail`), **last** in the day's budget.
  *
  * Everything leaves **from 08:00 to 21:00** in the invitation's zone, and a part
- * that meets the day's budget spent stops the next ones. Run **before** \`purgeExpiredRsvps\` in the same pass.
+ * that meets the day's budget spent stops the next ones. Run **before** `purgeExpiredRsvps` in the same pass.
  *
  * Without a relay **nothing is sent and nothing is noted**. A mail the day's budget or a ceiling refuses stays queued, or
- * stays to do (the next pass takes it again while it is valid). It never throws: a mail that cannot be examined is \`failed\`.
+ * stays to do (the next pass takes it again while it is valid). It never throws: a mail that cannot be examined is `failed`.
  */
 
 /** How many queued mails one pass looks at. */
 export const SWEEP_GUEST_MAILS_BATCH = 100
+
+/** How many expired queued mails one pass settles at most (the rest comes next pass). */
+export const SWEEP_GUEST_MAILS_EXPIRED = 500
 
 /** How many pages one pass reads at most: a bound, so a queue of rows that cannot go now is not read for ever. */
 export const SWEEP_GUEST_MAILS_PAGES = 20
@@ -102,9 +106,28 @@ export const makeSweepGuestMails = (deps: SweepGuestMailsDeps): SweepGuestMails 
 
     // 1. The queue.
     try {
-      for (const { eventId, closed } of await deps.ledger.closeExpired(now)) {
-        tally.stale += closed
-        await deps.invites.addUnsentGuestMails(eventId, closed)
+      // The queued mails past their deadline are settled, and counted for the host when they were still wanted (the gate
+      // open, an address still there): the settling and the count are one transaction. One event at a time, so one that
+      // cannot be settled costs the replay of the others nothing.
+      const expired = new Map<EventId, ExpiredGuestMail[]>()
+      for (const mail of await deps.ledger.expired(now, SWEEP_GUEST_MAILS_EXPIRED)) {
+        expired.set(mail.eventId, [...(expired.get(mail.eventId) ?? []), mail])
+      }
+      for (const [eventId, mails] of expired) {
+        try {
+          const counted: UnsentGuestMail[] = []
+          for (const mail of mails) {
+            counted.push({
+              ...mail,
+              counted:
+                (await deps.gate(eventId, mail.kind)) &&
+                (await deps.contacts.findByRsvp(eventId, mail.rsvpId)) !== null,
+            })
+          }
+          tally.stale += await deps.ledger.settleSkipped(counted, now)
+        } catch {
+          failed += 1
+        }
       }
       // What this pass leaves queued (quiet hours, an unknown kind, a missing event, a refusal) would come back at the head of
       // every page: the next page starts after those, so a hundred rows that wait never hold back the ones behind them.

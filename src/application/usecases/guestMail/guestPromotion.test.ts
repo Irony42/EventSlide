@@ -200,6 +200,121 @@ describe('G3, the promotion from the waiting list (spec 45)', () => {
     expect(placeMails()).toEqual([])
   })
 
+  it('counts a held mail the start of the party made stale, once, as an expired one is', async () => {
+    scene.clock.set(new Date(START.getTime() - 2 * HOUR))
+    scene.mailBudget.take = async () => false
+    await promote()
+    scene.mailBudget.take = async () => true
+    scene.clock.advance(3 * HOUR)
+
+    expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0, stale: 1 })
+    expect((await scene.invites.findMailSettings(WEDDING))?.unsentGuestMails).toBe(1)
+    await scene.sweepGuestMails()
+    expect((await scene.invites.findMailSettings(WEDDING))?.unsentGuestMails).toBe(1)
+  })
+
+  it('counts nothing for a mail that expired while the mails were switched off, or whose guest stopped them', async () => {
+    const other = await reply('Paula', 'paula@example.test')
+    scene.mailBudget.take = async () => false
+    await promote()
+    await promote(other)
+    await scene.invites.setGuestMails(WEDDING, false)
+    scene.clock.advance(72 * HOUR + 1)
+
+    expect(await scene.sweepGuestMails()).toMatchObject({ stale: 2 })
+    expect((await scene.invites.findMailSettings(WEDDING))?.unsentGuestMails).toBe(0)
+
+    // Switched on again, a guest who stopped the mails: the row went stale, there is nobody to tell.
+    await scene.invites.setGuestMails(WEDDING, true)
+    scene.clock.set(new Date(START.getTime() - 2 * HOUR))
+    const third = await reply('Zoe', 'zoe@example.test')
+    await promote(third)
+    await scene.contacts.remove(WEDDING, asGuestRsvpId(third))
+    scene.clock.advance(3 * HOUR)
+
+    expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0, stale: 1 })
+    expect((await scene.invites.findMailSettings(WEDDING))?.unsentGuestMails).toBe(0)
+  })
+
+  describe('a held mail the sweep finds no longer worth sending before its deadline', () => {
+    /** The host moves the start before now: the queued mail is stale, its deadline not yet reached. */
+    const startMovedBack = async (): Promise<void> => {
+      scene.clock.advance(9 * HOUR)
+      const held = await scene.invites.findByEvent(WEDDING)
+      if (held === null) throw new Error('no invitation')
+      const moved = held.withContent({ startsAt: '2026-06-20T20:00:00Z' }, scene.clock.now())
+      if (!moved.ok) throw new Error('not moved')
+      await scene.invites.saveContent(moved.value)
+    }
+    const unsent = async () => (await scene.invites.findMailSettings(WEDDING))?.unsentGuestMails
+
+    it('is counted when it was wanted', async () => {
+      scene.mailBudget.take = async () => false
+      await promote()
+      await startMovedBack()
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ stale: 1 })
+
+      expect(await unsent()).toBe(1)
+    })
+
+    it('is not counted when the guest stopped the mails since', async () => {
+      scene.mailBudget.take = async () => false
+      await promote()
+      await scene.contacts.remove(WEDDING, asGuestRsvpId(waiting))
+      await startMovedBack()
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ stale: 1 })
+
+      expect(await unsent()).toBe(0)
+    })
+
+    it('is counted when the page lost its start date and the mails are on', async () => {
+      scene.mailBudget.take = async () => false
+      await promote()
+      await scene.invites.saveContent(aGuestInvite({ eventId: WEDDING }))
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ stale: 1 })
+
+      expect(await unsent()).toBe(1)
+    })
+
+    it('is not counted when the page lost its start date and the mails are switched off', async () => {
+      scene.mailBudget.take = async () => false
+      await promote()
+      await scene.invites.setGuestMails(WEDDING, false)
+      await scene.invites.saveContent(aGuestInvite({ eventId: WEDDING }))
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ stale: 1 })
+
+      expect(await unsent()).toBe(0)
+    })
+  })
+
+  it('goes on replaying the queue when the expired mails of an event cannot be settled', async () => {
+    scene.clock.set(new Date('2026-12-05T22:00:00.000Z'))
+    scene.mailBudget.take = async () => false
+    await promote()
+    scene.clock.advance(81 * HOUR)
+    const fresh = await reply('Paula', 'paula@example.test')
+    await promote(fresh)
+    scene.mailBudget.take = async () => true
+    const settle = scene.mailLedger.settleSkipped.bind(scene.mailLedger)
+    let failures = 1
+    scene.mailLedger.settleSkipped = async (...args) => {
+      if (failures-- > 0) throw new Error('disk')
+      return settle(...args)
+    }
+
+    const report = await scene.sweepGuestMails()
+
+    expect(report).toMatchObject({ failed: 1, sent: 1 })
+    expect(placeMails()).toHaveLength(1)
+    // Back on the next pass: the expired mail is settled and counted.
+    expect(await scene.sweepGuestMails()).toMatchObject({ failed: 0, stale: 1 })
+    expect((await scene.invites.findMailSettings(WEDDING))?.unsentGuestMails).toBe(1)
+  })
+
   it('does not send a mail the start of the party made stale between the sweep and the send', async () => {
     scene.clock.set(new Date(START.getTime() - 1000))
     // A mail queued with a deadline the party's start is beyond: the start still ends it.

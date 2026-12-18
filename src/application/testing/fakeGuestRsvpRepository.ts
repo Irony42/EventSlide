@@ -180,11 +180,11 @@ export class FakeGuestRsvpRepository implements GuestRsvpRepository {
     ) {
       throw new Error('UNIQUE constraint failed: guest_rsvps.event_id, guest_rsvps.household_id')
     }
-    // Everything a host may change: the content, and the household. Identity stays.
-    this.rows.set(
-      key(rsvp.eventId, rsvp.id),
-      stored.withContentOf(rsvp).withHousehold(rsvp.householdId),
-    )
+    // Everything a host may change: the content, and the household. Identity stays, and so does the guest's own
+    // timestamp (`guest_updated_at`: only a guest's write moves it, as the SQLite statement does not name it).
+    const kept = stored.guestUpdatedAt
+    const changed = stored.withContentOf(rsvp).withHousehold(rsvp.householdId)
+    this.rows.set(key(rsvp.eventId, rsvp.id), changed.withGuestUpdatedAt(kept))
     return true
   }
 

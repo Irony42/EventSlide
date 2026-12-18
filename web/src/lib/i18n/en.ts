@@ -4476,9 +4476,8 @@ export const en: UiText = {
       mailCountNone: 'No guest asked to receive news by e-mail.',
       mailCountOne: '1 guest will receive news by e-mail.',
       mailCount: (count: number) => `${count} guests will receive news by e-mail.`,
-      mailUnsentOne: '1 e-mail to a guest could not be sent (daily sending limit).',
-      mailUnsent: (count: number) =>
-        `${count} e-mails to guests could not be sent (daily sending limit).`,
+      mailUnsentOne: '1 e-mail to a guest could not be sent in time.',
+      mailUnsent: (count: number) => `${count} e-mails to guests could not be sent in time.`,
       mailIcon: 'Will receive e-mails',
       mailFailed: 'The choice could not be saved. Try again in a moment.',
       catererTitle: 'Caterer',

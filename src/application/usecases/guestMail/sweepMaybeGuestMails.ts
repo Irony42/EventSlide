@@ -8,7 +8,6 @@ import {
   inQuietHours,
   usableTimeZone,
 } from '../../../domain/notices/quietHours'
-import type { GuestInviteRepository } from '../../ports/guestInviteRepository'
 import { groupRecipients, sendGroup } from './groupedGuestMail'
 import { guestMailLinks } from './guestReceipts'
 import type { SweepChangedDeps, PartTally, SweepFlow, SweepSubject } from './sweepChangedGuestMails'
@@ -22,9 +21,7 @@ import type { SweepChangedDeps, PartTally, SweepFlow, SweepSubject } from './swe
  * (`unsentGuestMails`) and settled, so the host's page says how many mails could not leave.
  */
 
-export interface SweepMaybeDeps extends SweepChangedDeps {
-  readonly invites: SweepChangedDeps['invites'] & Pick<GuestInviteRepository, 'findRsvpSettings'>
-}
+export type SweepMaybeDeps = SweepChangedDeps
 
 export const sweepMaybeGuestMail = async (
   deps: SweepMaybeDeps,
@@ -41,19 +38,28 @@ export const sweepMaybeGuestMail = async (
   const open = await deps.gate(event.id, 'maybeNudge')
 
   if (now.getTime() >= closesAt.getTime()) {
-    // The replies stopped on their own at the deadline: whoever was not nudged now never will be.
+    // The replies stopped on their own at the deadline: whoever was not nudged now never will be. Only the nudges that
+    // were due are counted: not when the replies were full at the deadline, nor off, nor closed by hand, nor with the
+    // gate closed, nor a reply that came after the deadline (nobody could have been nudged).
     if (!open || settings.deadline === null || settings.closedAt !== null) return
-    const missed = await groupRecipients(deps, event.id, 'maybeNudge')
-    let unsent = 0
-    for (const { rsvp } of missed) {
-      if (
-        await deps.ledger.note(rsvp.id, event.id, 'maybeNudge', MAYBE_NUDGE_KEY, now, 'skipped')
-      ) {
-        unsent += 1
-      }
-    }
-    await deps.invites.addUnsentGuestMails(event.id, unsent)
-    tally.stale += unsent
+    const stateAtDeadline = rsvpStateOf(settings, invite, event, new Date(closesAt.getTime() - 1), {
+      yesPeople: await deps.rsvps.yesPeople(event.id),
+    })
+    if (stateAtDeadline !== 'open') return
+    const missed = (await groupRecipients(deps, event.id, 'maybeNudge')).filter(
+      ({ rsvp }) => rsvp.createdAt.getTime() < closesAt.getTime(),
+    )
+    // One transaction: the nudges are settled and counted together, so a crash loses nor doubles the count.
+    tally.stale += await deps.ledger.settleSkipped(
+      missed.map(({ rsvp }) => ({
+        rsvpId: rsvp.id,
+        eventId: event.id,
+        kind: 'maybeNudge' as const,
+        key: MAYBE_NUDGE_KEY,
+        counted: true,
+      })),
+      now,
+    )
     return
   }
 

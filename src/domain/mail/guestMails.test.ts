@@ -3,6 +3,7 @@ import { CLIENT_LOCALES, type ClientLocale } from '../clients/clientLocale'
 import type { GuestInviteContent } from '../guestInvites/guestInviteContent'
 import { aRsvp } from '../guestRsvps/testing/rsvpFixtures'
 import { GUEST_MAIL_KINDS, type GuestMailKind } from '../guestMail/guestMailKind'
+import { startsInTheEvening } from '../guestMail/guestMailCalendar'
 import { EmailAddress } from '../users/emailAddress'
 import {
   guestMail,
@@ -278,6 +279,34 @@ describe('G4, the change', () => {
     },
   )
 
+  it('says a venue or an address that was cleared is no longer announced, not that it is on the page', () => {
+    const mail = changed(
+      { venueChanged: true, venueRemoved: true, addressChanged: true, addressRemoved: true },
+      { venueName: null },
+    )
+
+    expect(mail.text).toContain('Le lieu n’est plus annoncé.')
+    expect(mail.text).toContain('L’adresse n’est plus annoncée.')
+    expect(mail.text).not.toContain('sur la page')
+    expect(mail.text).not.toContain('ouvrez votre invitation')
+  })
+
+  it.each(CLIENT_LOCALES)('in %s, a cleared venue and address have their own lines', (locale) => {
+    const cleared = changed(
+      { venueChanged: true, venueRemoved: true, addressChanged: true, addressRemoved: true },
+      { language: locale, venueName: null },
+    )
+    const moved = changed({ venueChanged: true, addressChanged: true }, { language: locale })
+
+    expect(cleared.text).not.toBe(moved.text)
+    expect(cleared.text).toContain(PAGE)
+    const lines = cleared.text.split('\n')
+    // Two lines of their own, and neither is the "changed" sentence of the same locale.
+    expect(
+      lines.filter((line) => moved.text.includes(line) === false).length,
+    ).toBeGreaterThanOrEqual(2)
+  })
+
   it('says nothing about the party when only the address changed', () => {
     const mail = changed({ addressChanged: true })
 
@@ -296,6 +325,31 @@ describe('G5, G6, G7 and G8', () => {
     expect(evening.text).toContain(`Quand${NBSP}: vendredi 14 mai 2027, 19:30.`)
     expect(evening.text).toContain('le lien pour rejoindre le mur')
   })
+
+  it.each([
+    ['fr', 'C’est demain soir', `Quand${NBSP}: samedi 15 mai 2027, 00:30.`],
+    ['en', 'It is tomorrow evening', 'When: Saturday, May 15, 2027, 00:30.'],
+  ] as const)(
+    'G5 for a party at 00:30 says tomorrow evening and the hour after midnight (%s)',
+    (language, subject, when) => {
+      // 00:30 on Saturday 15 May in Paris: the Friday's evening, announced on the Thursday.
+      const startsAt = new Date('2027-05-14T22:30:00.000Z')
+      const mail = guestMail(to, {
+        ...guestMailBase({
+          content: content({ language, startsAt }),
+          eventName: 'Nom interne',
+          startsAt,
+          links: LINKS,
+        }),
+        kind: 'eve',
+        evening: startsInTheEvening(startsAt, 'Europe/Paris'),
+      })
+
+      expect(mail.subject).toBe(subject)
+      expect(mail.text).toContain(when)
+      expect(mail.text).toContain(`${subject}.`)
+    },
+  )
 
   it('G6 asks to confirm before the deadline, which the subject says too', () => {
     const mail = guestMail(to, {

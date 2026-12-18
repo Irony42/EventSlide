@@ -1,6 +1,12 @@
 import { isGuestMailKind, type GuestMailKind } from '../../domain/guestMail/guestMailKind'
 import type { EventId, GuestRsvpId } from '../../domain/shared/ids'
-import type { GuestMailLedger, GuestMailOutcome, PendingGuestMail } from '../ports/guestMailLedger'
+import type {
+  ExpiredGuestMail,
+  GuestMailLedger,
+  GuestMailOutcome,
+  PendingGuestMail,
+  UnsentGuestMail,
+} from '../ports/guestMailLedger'
 import type { FakeGuestContactRepository } from './fakeGuestContactRepository'
 
 interface Row {
@@ -29,6 +35,7 @@ export class FakeGuestMailLedger implements GuestMailLedger {
   private readonly rows = new Map<string, Row>()
   private readonly replies = new Map<GuestRsvpId, EventId>()
   private contacts: Pick<FakeGuestContactRepository, 'has'> | undefined
+  private unsentSink: ((eventId: EventId, n: number) => void) | undefined
   /** Every `note` that settled a row, in order, so a test reads what was sent when. */
   readonly noted: {
     readonly rsvpId: GuestRsvpId
@@ -47,6 +54,12 @@ export class FakeGuestMailLedger implements GuestMailLedger {
   /** The store of the addresses, which `claim` reads as the adapter's `EXISTS` does. */
   withContacts(contacts: Pick<FakeGuestContactRepository, 'has'>): this {
     this.contacts = contacts
+    return this
+  }
+
+  /** Where `settleSkipped` adds the mails that could not leave: the adapter's `guest_invites` counter, in its transaction. */
+  withUnsentSink(sink: (eventId: EventId, n: number) => void): this {
+    this.unsentSink = sink
     return this
   }
 
@@ -200,16 +213,25 @@ export class FakeGuestMailLedger implements GuestMailLedger {
     )
   }
 
-  async closeExpired(
-    now: Date,
-  ): Promise<readonly { readonly eventId: EventId; readonly closed: number }[]> {
+  async expired(now: Date, limit: number): Promise<readonly ExpiredGuestMail[]> {
+    return [...this.rows.values()]
+      .filter((row) => row.sentAt === null && row.dueUntil !== null && row.dueUntil < now)
+      .sort((a, b) => a.dueUntil!.getTime() - b.dueUntil!.getTime())
+      .slice(0, limit)
+      .map(({ rsvpId, eventId, kind, key }) => ({ rsvpId, eventId, kind, key }))
+  }
+
+  async settleSkipped(mails: readonly UnsentGuestMail[], now: Date): Promise<number> {
     const counts = new Map<EventId, number>()
-    for (const [id, row] of this.rows) {
-      if (row.sentAt === null && row.dueUntil !== null && row.dueUntil < now) {
-        this.rows.set(id, { ...row, sentAt: now, outcome: 'skipped' })
-        counts.set(row.eventId, (counts.get(row.eventId) ?? 0) + 1)
-      }
+    let settled = 0
+    for (const mail of mails) {
+      assertKnown(mail.kind)
+      if (!this.settle(mail.rsvpId, mail.eventId, mail.kind, mail.key, now, 'skipped', false))
+        continue
+      settled += 1
+      if (mail.counted) counts.set(mail.eventId, (counts.get(mail.eventId) ?? 0) + 1)
     }
-    return [...counts].map(([eventId, closed]) => ({ eventId, closed }))
+    for (const [eventId, n] of counts) this.unsentSink?.(eventId, n)
+    return settled
   }
 }

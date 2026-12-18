@@ -54,9 +54,21 @@ export class FakeGuestInviteRepository implements GuestInviteRepository {
     this.rows.set(invite.eventId, invite)
   }
 
-  async saveContent(invite: GuestInvite): Promise<void> {
+  async saveContent(
+    invite: GuestInvite,
+    track?: (state: ChangeState) => ChangeTracking,
+  ): Promise<void> {
     const held = this.rows.get(invite.eventId)
     if (held === undefined) return
+    if (track !== undefined) {
+      const tracking = track(this.changeOf(invite.eventId))
+      this.changes.set(invite.eventId, {
+        ...this.changeOf(invite.eventId),
+        mailedDetails: tracking.mailed,
+        detailsChangedAt: tracking.changedAt,
+      })
+      if (tracking.resetUnsent === true) this.unsent.set(invite.eventId, 0)
+    }
     this.rows.set(
       invite.eventId,
       GuestInvite.restore({
@@ -96,7 +108,11 @@ export class FakeGuestInviteRepository implements GuestInviteRepository {
           settings.deadline <= toDay
         )
       })
-      .sort() as EventId[]
+      .sort((a, b) => {
+        const da = (this.rsvp.get(a) ?? DEFAULT_RSVP_SETTINGS).deadline ?? ''
+        const db = (this.rsvp.get(b) ?? DEFAULT_RSVP_SETTINGS).deadline ?? ''
+        return da < db ? -1 : da > db ? 1 : a < b ? -1 : 1
+      }) as EventId[]
   }
 
   async eventsWithRsvpCapacity(startingAfter: Date): Promise<readonly EventId[]> {
@@ -152,6 +168,7 @@ export class FakeGuestInviteRepository implements GuestInviteRepository {
         detailsChangedAt: null,
         changeMailsSent: 0,
         lastChangeMailAt: null,
+        changeRoundAt: null,
       }
     )
   }
@@ -169,12 +186,23 @@ export class FakeGuestInviteRepository implements GuestInviteRepository {
     })
   }
 
+  async markChangeRound(eventId: EventId, roundAt: Date, at: Date): Promise<boolean> {
+    const held = this.changeOf(eventId)
+    if (!this.rows.has(eventId) || held.changeRoundAt !== null) return false
+    this.changes.set(eventId, {
+      ...held,
+      changeRoundAt: roundAt,
+      changeMailsSent: held.changeMailsSent + 1,
+      lastChangeMailAt: at,
+    })
+    return true
+  }
+
   async completeChange(
     eventId: EventId,
     expectedChangedAt: Date,
     mailed: TrackedDetails,
-    mailSent: boolean,
-    at: Date,
+    unsent: number,
   ): Promise<boolean> {
     const held = this.changeOf(eventId)
     if (
@@ -185,32 +213,41 @@ export class FakeGuestInviteRepository implements GuestInviteRepository {
       return false
     }
     this.changes.set(eventId, {
+      ...held,
       mailedDetails: mailed,
       detailsChangedAt: null,
-      changeMailsSent: held.changeMailsSent + (mailSent ? 1 : 0),
-      lastChangeMailAt: mailSent ? at : held.lastChangeMailAt,
+      changeRoundAt: null,
     })
+    await this.addUnsentGuestMails(eventId, unsent)
     return true
   }
 
   async eventsWithPendingChange(): Promise<readonly EventId[]> {
-    return [...this.rows.keys()]
-      .filter((id) => this.changes.get(id)?.detailsChangedAt != null)
-      .sort() as EventId[]
+    const pending = [...this.rows.keys()].flatMap((id) => {
+      const at = this.changes.get(id)?.detailsChangedAt
+      return at == null ? [] : [{ id, at }]
+    })
+    return pending
+      .sort((a, b) => a.at.getTime() - b.at.getTime() || (a.id < b.id ? -1 : 1))
+      .map((entry) => entry.id as EventId)
   }
 
   async eventsStartingBetween(after: Date, until: Date): Promise<readonly EventId[]> {
-    return [...this.rows.entries()]
-      .filter(([, invite]) => {
-        const startsAt = invite.content.startsAt
-        return (
-          startsAt !== null &&
-          startsAt.getTime() > after.getTime() &&
-          startsAt.getTime() <= until.getTime()
-        )
-      })
-      .map(([id]) => id)
-      .sort() as EventId[]
+    const startOf = (invite: GuestInvite): number => invite.content.startsAt?.getTime() ?? 0
+    return (
+      [...this.rows.entries()]
+        .filter(([, invite]) => {
+          const startsAt = invite.content.startsAt
+          return (
+            startsAt !== null &&
+            startsAt.getTime() > after.getTime() &&
+            startsAt.getTime() <= until.getTime()
+          )
+        })
+        // The soonest party first, then by id: the day's budget goes to the most pressed.
+        .sort(([a, x], [b, y]) => startOf(x) - startOf(y) || (a < b ? -1 : a > b ? 1 : 0))
+        .map(([id]) => id as EventId)
+    )
   }
 
   async addUnsentGuestMails(eventId: EventId, n: number): Promise<void> {
