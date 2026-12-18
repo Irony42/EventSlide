@@ -48,13 +48,66 @@ export const INVITATION_DESIGNS = [
   'guirlande',
 ] as const satisfies readonly PrintDesign[]
 
-export type InvitationDesign = (typeof INVITATION_DESIGNS)[number]
+/** The six designs of the first lot that wear an invitation layout: table cards that also invite. */
+export type TableInvitationDesign = (typeof INVITATION_DESIGNS)[number]
+
+/**
+ * The designs of spec 46 that exist **only as invitations** (paper, A6 and A5, and the images to
+ * share): they are never a design of the table card, so `PrintDesign` does not name them and
+ * `printPreferences` never reads one. They are drawn from `INVITATION_LAYOUTS`, not from `DESIGNS`.
+ */
+export const INVITATION_ONLY_DESIGNS = ['seyes', 'roneo', 'carnet', 'bocal', 'cuvee'] as const
+
+export type InvitationOnlyDesign = (typeof INVITATION_ONLY_DESIGNS)[number]
+
+export type InvitationDesign = TableInvitationDesign | InvitationOnlyDesign
+
+/** Every design an invitation can wear: the six of the first lot, then the five of spec 46. */
+export const ALL_INVITATION_DESIGNS: readonly InvitationDesign[] = [
+  ...INVITATION_DESIGNS,
+  ...INVITATION_ONLY_DESIGNS,
+]
+
+export const isInvitationOnlyDesign = (value: unknown): value is InvitationOnlyDesign =>
+  typeof value === 'string' && (INVITATION_ONLY_DESIGNS as readonly string[]).includes(value)
 
 export const isInvitationDesign = (value: unknown): value is InvitationDesign =>
-  typeof value === 'string' && (INVITATION_DESIGNS as readonly string[]).includes(value)
+  typeof value === 'string' && (ALL_INVITATION_DESIGNS as readonly string[]).includes(value)
+
+/**
+ * The invitation-only designs whose layout a later PR draws (P8 to P10): typed, priced and named,
+ * but **not offered**, and a card handed one still draws the Essentiel layout. Each PR empties its
+ * part of this list.
+ */
+export type UndrawnInvitationDesign = 'roneo' | 'carnet' | 'bocal' | 'cuvee'
+export const UNDRAWN_INVITATION_DESIGNS: readonly UndrawnInvitationDesign[] = [
+  'roneo',
+  'carnet',
+  'bocal',
+  'cuvee',
+]
+
+export const isUndrawnInvitationDesign = (
+  design: InvitationDesign,
+): design is UndrawnInvitationDesign =>
+  (UNDRAWN_INVITATION_DESIGNS as readonly string[]).includes(design)
+
+/** The invitation designs the workshop offers, in order. */
+export const OFFERED_INVITATION_DESIGNS: readonly InvitationDesign[] =
+  ALL_INVITATION_DESIGNS.filter((design) => !isUndrawnInvitationDesign(design))
+
+/**
+ * What a design does with the host's photograph on an invitation: Essentiel has none on purpose,
+ * Ronéo's is the picture itself (central), and the other designs show one only if the host chose it
+ * (and are complete without).
+ */
+export type InvitationPhoto = 'none' | 'optional' | 'central'
+export const invitationPhotoOf = (design: InvitationDesign): InvitationPhoto =>
+  design === 'essentiel' ? 'none' : design === 'roneo' ? 'central' : 'optional'
 
 /** Designs that print the host's photograph on an invitation (Essentiel is photo-free on purpose). */
-export const invitationUsesPhoto = (design: InvitationDesign): boolean => design !== 'essentiel'
+export const invitationUsesPhoto = (design: InvitationDesign): boolean =>
+  invitationPhotoOf(design) !== 'none'
 
 /** The card that was the only one before spec 28, improved: a host who chooses nothing gets it. */
 export const DEFAULT_PRINT_DESIGN: PrintDesign = 'essentiel'
@@ -105,14 +158,29 @@ export const qrShareOf = (design: PrintDesign): number => SPECS[design].qrShare
  * place, address, word, link), so a design that is short of room draws a smaller code. Still
  * judged by `printKit.isQrTooSmall`, from this very number.
  */
-const INVITATION_QR_SHARE: Partial<Record<InvitationDesign, number>> = {
+const INVITATION_QR_SHARE: Partial<Record<TableInvitationDesign, number>> = {
   essentiel: 0.42,
   guirlande: 0.286,
 }
 
+/** The five invitation-only designs: share and ink (spec 46 §6, §4.3). All are 39 mm or more on an A6. */
+const INVITATION_ONLY_SPECS: Readonly<Record<InvitationOnlyDesign, DesignSpec>> = {
+  seyes: { qrShare: 0.41, ink: 'low' },
+  roneo: { qrShare: 0.4, ink: 'low' },
+  carnet: { qrShare: 0.39, ink: 'medium' },
+  bocal: { qrShare: 0.4, ink: 'medium' },
+  cuvee: { qrShare: 0.39, ink: 'medium' },
+}
+
 export const invitationQrShareOf = (design: InvitationDesign): number =>
-  INVITATION_QR_SHARE[design] ?? SPECS[design].qrShare
+  isInvitationOnlyDesign(design)
+    ? INVITATION_ONLY_SPECS[design].qrShare
+    : (INVITATION_QR_SHARE[design] ?? SPECS[design].qrShare)
 export const inkLoadOf = (design: PrintDesign): InkLoad => SPECS[design].ink
+
+/** The ink an invitation lays down (Bocal in eco mode and Cuvée's full collar come with P10). */
+export const invitationInkLoadOf = (design: InvitationDesign): InkLoad =>
+  isInvitationOnlyDesign(design) ? INVITATION_ONLY_SPECS[design].ink : SPECS[design].ink
 
 /**
  * What stands in for the photograph when the host gave none: the two initials of a couple

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Button } from '../../../../design-system/components/Button'
 import { Field } from '../../../../design-system/components/Field'
 import { Notice } from '../../../../design-system/components/Notice'
@@ -11,6 +11,8 @@ import { graphemesOf } from '../../../../lib/invite/cardTexts'
 import { SHARE_TEXT_MAX, shareTextOf, withoutAddress } from '../../../../lib/invite/shareText'
 import { renderCardPng, type RenderPng } from './imageRender'
 import { DEFAULT_INVITE_SHOT, INVITE_SHOTS, type InviteShot } from './invitePreferences'
+import type { DroppedBlock } from '../../../../lib/print/degradeInvitation'
+import { DegradeNotice } from './DegradeNotice'
 import { PreviewBox } from './PreviewBox'
 import { ShotCard } from './ShotCard'
 import { SHOT_SIZE } from './shotSize'
@@ -41,6 +43,7 @@ export function ImageTab({
   preferences,
   onPreferences,
   photoUrl: chosenPhoto,
+  rsvp,
   renderPng = renderCardPng,
   children,
 }: ImageTabProps) {
@@ -56,6 +59,7 @@ export function ImageTab({
     photoUrl: chosenPhoto,
     fileName: `${text.fileName}-${shot}.png`,
     renderPng,
+    rsvp,
   })
   const { view, photoUrl, backdropUrl, node, image, file } = picture
 
@@ -110,6 +114,20 @@ export function ImageTab({
   const [sharing, setSharing] = useState(false)
 
   const [said, setSaid] = useState<Said>(null)
+  // What the card gave up to keep every text at 7 pt (spec 46 §4.2.3).
+  const [gaveUp, setGaveUp] = useState<{
+    readonly dropped: readonly DroppedBlock[]
+    readonly stuck: boolean
+  }>({ dropped: [], stuck: false })
+  const onDegraded = useCallback((dropped: readonly DroppedBlock[], stuck: boolean) => {
+    setGaveUp((before) =>
+      before.stuck === stuck &&
+      before.dropped.length === dropped.length &&
+      before.dropped.every((block, at) => block === dropped[at])
+        ? before
+        : { dropped, stuck },
+    )
+  }, [])
 
   // The preview is the picture itself, shrunk to the room there is.
   const [frame, scale] = useFitScale(SHOT_SIZE[shot].width)
@@ -161,6 +179,7 @@ export function ImageTab({
   const options = (
     <div className={styles['controls']}>
       <p className={styles['help']}>{text.sameLook}</p>
+      <DegradeNotice dropped={gaveUp.dropped} stuck={gaveUp.stuck} />
 
       <fieldset className={styles['group']}>
         <legend className={styles['legend']}>{text.formatLegend}</legend>
@@ -276,6 +295,7 @@ export function ImageTab({
             photoUrl={photoUrl}
             backdropUrl={backdropUrl}
             nodeRef={node}
+            onDegraded={onDegraded}
           />
         </div>
       </div>

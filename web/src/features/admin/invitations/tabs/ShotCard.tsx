@@ -5,7 +5,11 @@ import { readableLink } from '../../../../lib/invite/cardTexts'
 import { dayMonthLabel } from '../../../../lib/invite/inviteTexts'
 import { PrintCard } from '../../print/PrintCard'
 import { SheetQr } from '../../print/PrintSheet'
-import { useFitText } from '../../print/useFitText'
+import { isInvitationOnlyDesign } from '../../../../lib/print/printDesigns'
+import type { DroppedBlock } from '../../../../lib/print/degradeInvitation'
+import { designAndInvitation } from '../../print/PrintCard'
+import { useDegradedInvitation } from './useDegradedInvitation'
+import { useEffect } from 'react'
 import type { InviteCardView } from './inviteCard'
 import type { InviteShot } from './invitePreferences'
 import { SHOT_SIZE } from './shotSize'
@@ -26,6 +30,8 @@ export interface ShotCardProps {
   readonly backdropUrl: string | null
   /** The element the image is made from. */
   readonly nodeRef: RefObject<HTMLDivElement | null>
+  /** Told what the card gave up to keep every text at 7 pt (the tab says it to the host). */
+  readonly onDegraded?: ((dropped: readonly DroppedBlock[], stuck: boolean) => void) | undefined
 }
 
 /**
@@ -47,12 +53,22 @@ export function ShotCard({
   photoUrl,
   backdropUrl,
   nodeRef,
+  onDegraded,
 }: ShotCardProps) {
   const { width, height } = SHOT_SIZE[shot]
-  useFitText(
+  // The five designs of spec 46 are drawn **full bleed**: the card is the image, in its own proportions.
+  const fullBleed = isInvitationOnlyDesign(view.design)
+  const degraded = useDegradedInvitation(
     nodeRef,
-    `${shot}|${view.design}|${JSON.stringify(view.invitation)}|${photoUrl === null}`,
+    view.invitation,
+    `${shot}|${view.design}|${photoUrl === null}`,
+    { keepProgramme: view.design === 'carnet' },
   )
+  const { dropped, stuck } = degraded
+  useEffect(() => {
+    onDegraded?.(dropped, stuck)
+  }, [onDegraded, dropped, stuck])
+  const invitation = degraded.invitation
   const card = translationsFor(view.lang).guestInvite.card
   const style = {
     inlineSize: `${width}px`,
@@ -60,6 +76,37 @@ export function ShotCard({
     '--accent-hue': String(view.hue),
     '--pd-color': view.colour,
   } as CSSProperties
+
+  const qr = <SheetQr eventName={eventName} joinUrl={url} logoUrl={null} />
+  const shotCard = (
+    <PrintCard
+      {...designAndInvitation(view.design, invitation)}
+      surface={fullBleed ? shot : 'paper'}
+      texts={view.texts}
+      steps={false}
+      photoUrl={photoUrl}
+      focusX={view.focusX}
+      focusY={view.focusY}
+      joinCode=""
+      address={null}
+      qr={qr}
+    />
+  )
+
+  if (fullBleed) {
+    return (
+      <div
+        ref={nodeRef}
+        className={styles['shot']}
+        data-invite-shot={shot}
+        data-ink="black"
+        lang={view.lang}
+        style={style}
+      >
+        <LocaleOverride locale={view.lang}>{shotCard}</LocaleOverride>
+      </div>
+    )
+  }
 
   return (
     <div
@@ -85,20 +132,7 @@ export function ShotCard({
           </header>
         ) : null}
         <div className={styles['card']} style={{ inlineSize: `${CARD_WIDTH[shot]}px` }}>
-          <LocaleOverride locale={view.lang}>
-            <PrintCard
-              design={view.design}
-              texts={view.texts}
-              steps={false}
-              photoUrl={photoUrl}
-              focusX={view.focusX}
-              focusY={view.focusY}
-              invitation={view.invitation}
-              joinCode=""
-              address={null}
-              qr={<SheetQr eventName={eventName} joinUrl={url} logoUrl={null} />}
-            />
-          </LocaleOverride>
+          <LocaleOverride locale={view.lang}>{shotCard}</LocaleOverride>
         </div>
         {shot === 'story' ? (
           <footer className={styles['bottom']}>

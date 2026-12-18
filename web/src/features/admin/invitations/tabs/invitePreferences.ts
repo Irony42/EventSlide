@@ -1,5 +1,9 @@
 import { isHexColour } from '../../print/printKit'
-import { isInvitationDesign, type InvitationDesign } from '../../../../lib/print/printDesigns'
+import {
+  isInvitationDesign,
+  isUndrawnInvitationDesign,
+  type InvitationDesign,
+} from '../../../../lib/print/printDesigns'
 import { SHORT_MESSAGE_MAX, graphemeCount } from '../../../../lib/invite/cardTexts'
 
 /**
@@ -40,7 +44,16 @@ export interface InvitePreferences {
   /** Where the photograph is framed, in percent of its width and height. */
   readonly focusX?: number
   readonly focusY?: number
+  /** Cahier Seyès: the word circled by hand (a word of the short word); absent is the automatic one. */
+  readonly circled?: string
+  /** Print the programme from the replies' moments (the host's choice; Carnet de bal always does). */
+  readonly programme?: boolean
+  /** Print the « tenue » line from the practical block, when the host wrote one. */
+  readonly dress?: boolean
 }
+
+/** The longest word the host can circle: a word of the short word, never a sentence. */
+const CIRCLED_MAX = 40
 
 const keyFor = (slug: string): string => `eventslide.invite.${slug}`
 
@@ -56,12 +69,30 @@ export const readInvitePreferences = (slug: string): InvitePreferences => {
     if (raw === null) return {}
     const parsed: unknown = JSON.parse(raw)
     if (typeof parsed !== 'object' || parsed === null) return {}
-    const { design, colour, format, short, focusX, focusY, shot, showAddress } = parsed as Record<
-      string,
-      unknown
-    >
+    const {
+      design,
+      colour,
+      format,
+      short,
+      focusX,
+      focusY,
+      shot,
+      showAddress,
+      circled,
+      programme,
+      dress,
+    } = parsed as Record<string, unknown>
     return {
-      ...(isInvitationDesign(design) ? { design } : {}),
+      // A design whose layout a later PR draws is not offered: a stored one falls back to the default.
+      ...(isInvitationDesign(design) && !isUndrawnInvitationDesign(design) ? { design } : {}),
+      ...(typeof circled === 'string' &&
+      circled !== '' &&
+      circled.length <= CIRCLED_MAX &&
+      !/\s/.test(circled)
+        ? { circled }
+        : {}),
+      ...(typeof programme === 'boolean' ? { programme } : {}),
+      ...(typeof dress === 'boolean' ? { dress } : {}),
       ...(isHexColour(colour) ? { colour: colour.toLowerCase() } : {}),
       ...(isFormat(format) ? { format } : {}),
       ...(typeof short === 'string' && graphemeCount(short) <= SHORT_MESSAGE_MAX ? { short } : {}),

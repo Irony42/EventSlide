@@ -1,0 +1,330 @@
+/*
+ * The invitation-only designs of spec 46 (so far Cahier Seyès). Each is a page drawn in `cqw`, the
+ * card's own width: 1 mm is 0.952cqw on the A6 paper, and on the square and story images the same
+ * numbers hold because `cqw` is a hundredth of the image's width. The geometry is the mock-up's
+ * (`invitations.html`), widened where the 7 pt floor needs room. Colours are tokens of `tokens.css`
+ * (`[data-print-card='seyes']`) and the host's `--pd-color` / `--pd-tone`.
+ *
+ * The QR is built by `PrintCard` and sized by its own rule (`--qr-share`): nothing here names it,
+ * `printKit.contract.test.ts` fails on a rule of this file that does (a design only places it).
+ *
+ * Every text is a box of a whole number of ruled lines (`data-text`, `data-fit`, `data-fit-floor`,
+ * `data-fit-strict`): `useFitText` shrinks it to 2.35cqw and then reports it, never cuts it.
+ */
+
+article[data-print-card='seyes'] {
+  background: var(--pd-seyes-paper);
+  color: var(--pd-seyes-ink);
+}
+
+/* The image keeps its own proportions: no A6 ratio on a square or a story (spec 46 §6.0). */
+article[data-surface='square'] {
+  aspect-ratio: 1;
+}
+
+article[data-surface='story'] {
+  aspect-ratio: 9 / 16;
+}
+
+.page {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--pd-seyes-paper);
+  color: var(--pd-seyes-ink);
+  font-family: var(--pd-font-playwrite);
+  font-weight: 400;
+  --p: 7.619cqw;
+}
+
+.rule {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.ruleMajor {
+  fill: none;
+  stroke: var(--pd-seyes-rule);
+  stroke-width: 0.3;
+}
+
+.ruleMinor {
+  fill: none;
+  stroke: var(--pd-seyes-rule);
+  stroke-width: 0.25;
+  opacity: 0.55;
+}
+
+.ruleGrid {
+  fill: none;
+  stroke: var(--pd-seyes-rule);
+  stroke-width: 0.25;
+}
+
+.ruleMargin {
+  fill: none;
+  stroke: var(--pd-color);
+  stroke-width: 0.32;
+}
+
+/* The lines of text: from the left of the margin to the printer's edge. */
+.flow {
+  position: absolute;
+  inset-inline: 18.5cqw 4.8cqw;
+  inset-block-start: var(--y0);
+  z-index: 2;
+}
+
+.gap {
+  block-size: var(--p);
+}
+
+/* One text: a whole number of ruled lines, resting on the rule (the shift is the baseline of the face). */
+.row {
+  box-sizing: border-box;
+  block-size: calc(var(--p) * var(--n));
+  padding-inline-end: 1cqw;
+  font-size: var(--size);
+  line-height: var(--p);
+  overflow-wrap: normal;
+  overflow: hidden;
+  transform: translateY(calc(4.93cqw - 0.64em));
+}
+
+.one {
+  white-space: nowrap;
+}
+
+.link {
+  font-family: var(--pd-font-mono);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: calc(var(--p) * 0.9);
+}
+
+.title {
+  text-wrap: balance;
+}
+
+.storyTitle {
+  line-height: calc(var(--p) * 2);
+}
+
+.word {
+  text-wrap: pretty;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* The date on the highlighter: a flat yellow, no blending (it must survive the image capture). */
+.highlight {
+  position: relative;
+  isolation: isolate;
+  white-space: nowrap;
+}
+
+.highlight::before {
+  content: '';
+  position: absolute;
+  inset: 0.12em -0.35em -0.08em -0.5em;
+  z-index: -1;
+  background: var(--pd-seyes-highlight);
+  transform: rotate(-0.7deg);
+  border-radius: 0.2em 0.55em 0.25em 0.45em;
+}
+
+/* The word the host's pen goes round. */
+.circled {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+  line-height: 1.5;
+}
+
+.circled svg {
+  position: absolute;
+  inset-inline-start: -14%;
+  inset-block-start: -18%;
+  inline-size: 128%;
+  block-size: 136%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.circled path {
+  fill: none;
+  stroke: var(--pd-tone);
+  stroke-width: 0.42cqw;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The paper card's left column: the programme, or the photograph, then the link. */
+.side {
+  position: absolute;
+  inset-inline-start: 18.5cqw;
+  inline-size: 33.5cqw;
+  inset-block-start: calc(13.33cqw + var(--p) * var(--row));
+  z-index: 2;
+}
+
+.sideHead {
+  padding-inline-end: 0;
+}
+
+.moment {
+  white-space: nowrap;
+}
+
+.moment b {
+  font-weight: 400;
+  background: var(--pd-seyes-highlight);
+  padding: 0 0.2em;
+  margin-inline-end: 0.3em;
+  border-radius: 0.2em;
+}
+
+.sideLink {
+  position: absolute;
+  inset-inline-start: 18.5cqw;
+  inline-size: 33.5cqw;
+  inset-block-start: calc(13.33cqw + var(--p) * 14);
+  z-index: 2;
+}
+
+.replyLine {
+  margin-block-start: var(--p);
+}
+
+.photo {
+  position: absolute;
+  inset-inline-start: 19cqw;
+  inset-block-start: calc(13.33cqw + var(--p) * 10.45);
+  inline-size: 31cqw;
+  block-size: 26cqw;
+  z-index: 2;
+  transform: rotate(-2.2deg);
+  background: #fff;
+  outline: 0.25cqw solid color-mix(in srgb, var(--pd-seyes-ink) 13%, transparent);
+}
+
+.photo > div {
+  position: absolute;
+  inset: 1.3cqw;
+}
+
+.tape {
+  position: absolute;
+  inline-size: 7.6cqw;
+  block-size: 3.2cqw;
+  background: color-mix(in srgb, var(--pd-seyes-tape) 67%, transparent);
+  border-inline: 0.2cqw dotted var(--pd-seyes-tape-edge);
+  z-index: 6;
+}
+
+.tapePhoto {
+  inset-inline-start: 28cqw;
+  inset-block-start: calc(13.33cqw + var(--p) * 10.45 - 1.6cqw);
+  transform: rotate(-4deg);
+}
+
+.tapeQrA {
+  inset-inline-start: 50.2cqw;
+  inset-block-start: 93.5cqw;
+  transform: rotate(-38deg);
+}
+
+.tapeQrB {
+  inset-inline-start: 91.2cqw;
+  inset-block-start: 134.5cqw;
+  transform: rotate(-38deg);
+}
+
+.qrSpot {
+  position: absolute;
+  inset-inline-end: 5cqw;
+  inset-block-end: 5.3cqw;
+  z-index: 5;
+}
+
+/* The stamp: the host's colour, never over the QR. */
+.stamp {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  inline-size: 40cqw;
+  padding: 0.9cqw 1.2cqw 0.6cqw;
+  border: 0.55cqw solid var(--pd-tone);
+  outline: 0.2cqw solid var(--pd-tone);
+  outline-offset: 0.45cqw;
+  color: var(--pd-tone);
+  font-family: var(--pd-font-poster);
+  font-size: 4.1cqw;
+  text-align: center;
+  text-transform: uppercase;
+  transform: rotate(-5deg);
+  border-radius: 0.4cqw;
+}
+
+.stampLine {
+  block-size: 5.3cqw;
+  line-height: 5.3cqw;
+  font-size: 4.1cqw;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.stampPaper,
+.stampSquare {
+  inset-inline-end: 5.4cqw;
+  inset-block-start: 4.2cqw;
+}
+
+.stampStory {
+  inset-inline-end: 6cqw;
+  inset-block-start: 22cqw;
+  transform: rotate(-6deg);
+}
+
+.spiral {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: 12cqw;
+  inline-size: 100%;
+  z-index: 4;
+}
+
+.ring {
+  fill: var(--pd-seyes-ring);
+}
+
+.ringEye {
+  fill: var(--pd-seyes-hole);
+  stroke: var(--pd-seyes-rule);
+  stroke-width: 0.25;
+}
+
+.holes {
+  position: absolute;
+  inset-inline-start: 3.4cqw;
+  inset-block: 0;
+  inline-size: 4cqw;
+  z-index: 3;
+}
+
+.hole {
+  position: absolute;
+  inset-inline-start: 0;
+  inline-size: 4cqw;
+  block-size: 4cqw;
+  border-radius: 50%;
+  background: var(--pd-seyes-hole);
+  border: 0.25cqw solid var(--pd-seyes-rule);
+  box-sizing: border-box;
+}

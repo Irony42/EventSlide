@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { SHORT_MESSAGE_MAX, graphemeCount, readableLink, shortMessageOf } from './cardTexts'
+import {
+  SHORT_MESSAGE_MAX,
+  circleCandidates,
+  circledWordOf,
+  defaultCircledWord,
+  graphemeCount,
+  readableLink,
+  shortMessageOf,
+} from './cardTexts'
 
 describe('shortMessageOf', () => {
   it('has nothing to print for no word, or a blank one', () => {
@@ -95,5 +103,35 @@ describe('readableLink', () => {
 
   it('returns what is not a URL as it came', () => {
     expect(readableLink('pas un lien')).toBe('pas un lien')
+  })
+})
+
+describe('the word circled on a Seyès card', () => {
+  it('offers the words of three letters or more, each once, punctuation off', () => {
+    expect(circleCandidates('Apportez un plat, on fournit les verres. Un plat !')).toEqual([
+      'Apportez',
+      'plat',
+      'fournit',
+      'les',
+      'verres',
+    ])
+    expect(circleCandidates(null)).toEqual([])
+  })
+
+  it('circles by default the last word of four letters or more of the first sentence', () => {
+    expect(defaultCircledWord('Apportez un plat, on fournit les verres.')).toBe('verres')
+    expect(defaultCircledWord('Venez avec un dessert. Et un sourire.')).toBe('dessert')
+    expect(defaultCircledWord('Oui !')).toBeNull()
+    expect(defaultCircledWord(null)).toBeNull()
+  })
+
+  it('keeps the host’s word if the printed word still holds it, else falls back to the default', () => {
+    const word = 'Apportez un plat, on fournit les verres.'
+    expect(circledWordOf(word, 'plat')).toBe('plat')
+    expect(circledWordOf(word, 'PLAT')).toBe('PLAT')
+    expect(circledWordOf(word, 'gâteau')).toBe('verres')
+    expect(circledWordOf(word, undefined)).toBe('verres')
+    expect(circledWordOf('Oui !', 'plat')).toBeNull()
+    expect(circledWordOf(null, 'plat')).toBeNull()
   })
 })

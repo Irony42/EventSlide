@@ -10,7 +10,13 @@ import { LocaleOverride } from '../../../lib/i18n/LocaleProvider'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import type { Locale } from '../../../lib/i18n/locale'
 import type { UiText } from '../../../lib/i18n/translations'
-import { PrintCard, type PrintCardInvitation, type PrintCardTexts } from './PrintCard'
+import {
+  PrintCard,
+  designAndInvitation,
+  type CardDesign,
+  type PrintCardInvitation,
+  type PrintCardTexts,
+} from './PrintCard'
 import { PRINT_SWATCHES, PRINT_SWATCH_IDS } from '../../../lib/print/printColours'
 import {
   GRILLE_DISCS,
@@ -117,8 +123,6 @@ export function TextControls(props: TextControlsProps) {
 /** What a design picker needs; the table-card page gives it the whole of its props. */
 export type DesignPickerProps = Pick<
   PrintCardControlsProps,
-  | 'design'
-  | 'onDesign'
   | 'previewTexts'
   | 'steps'
   | 'photoUrl'
@@ -129,8 +133,11 @@ export type DesignPickerProps = Pick<
   | 'eventColour'
   | 'locale'
 > & {
+  /** The design chosen: a table design, or an invitation-only one on the invitation page. */
+  readonly design: CardDesign
+  readonly onDesign: (design: CardDesign) => void
   /** The designs offered, in order: all that are drawn by default. */
-  readonly designs?: readonly PrintDesign[]
+  readonly designs?: readonly CardDesign[]
   /** Set for an invitation: the thumbnails then show the invitation layouts. */
   readonly invitation?: PrintCardInvitation | undefined
   readonly name?: string
@@ -182,7 +189,7 @@ export function DesignPicker({
               />
               <span className={styles['thumb']} aria-hidden="true">
                 <PrintCard
-                  design={choice}
+                  {...designAndInvitation(choice, invitation)}
                   texts={previewTexts}
                   steps={steps}
                   photoUrl={photoUrl}
@@ -190,7 +197,6 @@ export function DesignPicker({
                   focusY={focusY}
                   joinCode="ABC123"
                   address={null}
-                  invitation={invitation}
                   qr={<span className={styles['qrStandIn']} />}
                 />
               </span>
