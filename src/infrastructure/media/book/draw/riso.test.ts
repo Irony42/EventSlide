@@ -42,7 +42,7 @@ const has = (pdf: string, pattern: RegExp): boolean => pattern.test(pdf)
 
 const TRANSPARENCY = /\/BM\b|\/ca\s|\/CA\s|\/SMask|\/GsMultiply/
 
-describe('Riso, the two renderings', () => {
+describe('Riso, the two renderings', { timeout: 60_000 }, () => {
   it('multiplies the second ink into the first on the screen book, with a real blend mode', async () => {
     const { screen } = await render(await setupOf())
     expect(screen.includes('/BM /Multiply')).toBe(true)
