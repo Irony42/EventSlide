@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { PrintCard, type PrintCardInvitation, type PrintCardTexts } from './PrintCard'
 import type { PrintSurface } from './PrintCard'
 import { renderWithProviders } from '../../../testing/renderWithProviders'
@@ -235,4 +235,21 @@ describe('Ronéo', () => {
       expect(auditFit(cardOf(container))).toEqual([])
     },
   )
+
+  it('allows a break after each slash of the link and nowhere else', () => {
+    const { container } = draw()
+    const line = [...container.querySelectorAll('p')].find((p) =>
+      (p.textContent ?? '').includes('app.example.test'),
+    ) as HTMLElement
+    expect(line.querySelectorAll('wbr')).toHaveLength(2)
+    expect(line.innerHTML).toContain('app.example.test/<wbr>i/<wbr>ABC')
+  })
+
+  it('marks the photograph as pending, then as a fallback where no canvas can make it', async () => {
+    const { container } = draw(INVITATION, { photoUrl: PHOTO })
+    const box = container.querySelector('[data-duotone]') as HTMLElement
+    expect(['pending', 'fallback']).toContain(box.getAttribute('data-duotone'))
+    await waitFor(() => expect(box.getAttribute('data-duotone')).toBe('fallback'))
+    expect(box.querySelector('img')?.className).toContain('plain')
+  })
 })

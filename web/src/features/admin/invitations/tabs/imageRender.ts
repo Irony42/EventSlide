@@ -7,6 +7,8 @@
  * the CSP already allows; no CDN is opened.
  */
 
+import { whenDuotoneReady } from '../../../../lib/print/duotoneReady'
+
 export interface ShotSize {
   readonly width: number
   readonly height: number
@@ -133,6 +135,8 @@ export const inlineSvgPaint = (root: HTMLElement): (() => void) => {
 }
 
 export const renderCardPng: RenderPng = async (node, size) => {
+  // A Ronéo photograph is made after the card mounts: the picture waits for it.
+  await whenDuotoneReady(node)
   const faces = await loadFacesOf(node)
   const { toBlob } = await import('html-to-image')
   const fontEmbedCSS = await fontEmbedCssOf(node, faces)

@@ -3915,7 +3915,7 @@ export const it: UiText = {
       /* Spec 46 (Ronéo): the stamp's choice. */
       stampLegend: 'Timbro',
       stampHint:
-        'Il timbro della carta Ronéo. «Gratis» è un’affermazione: sceglilo solo se l’ingresso lo è.',
+        'Il timbro della carta Ciclostile. «Gratis» è un’affermazione: sceglilo solo se l’ingresso lo è.',
       degradedDress:
         'Perché tutto stia a 7 pt almeno in questo disegno, la riga dell’abbigliamento viene tolta.',
       degradedProgramme:

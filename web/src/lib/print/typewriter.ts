@@ -1,7 +1,8 @@
 /**
  * The typed lines of a Ronéo invitation sit a little askew, as a worn typewriter sets them (spec 46
- * §6.2): a rotation of at most 0.4 degree and a shift of at most 0.3 mm, from a seed, so the same
- * line is askew the same way on the screen, on paper and in the image. Pure.
+ * §6.2): a rotation of at most 0.4 degree and a shift of at most 0.3 mm on an A6 (a shift in cqw, so it
+ * scales with the card: 0.4 mm on an A5), from a seed, so the same paragraph is askew the same way
+ * (in proportion) on the screen, on paper and in the image. The tilt is per paragraph, not per line. Pure.
  */
 
 /** The mulberry32 generator of the mock-up: a stream of numbers in [0, 1) from an integer seed. */

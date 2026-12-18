@@ -1,5 +1,6 @@
 import { csrfHeaders, expect, test } from '../fixtures/app'
 import { fitViolations } from '../fixtures/textFit'
+import { orangePhoto } from '../fixtures/invitationImage'
 import { invitedHost } from '../fixtures/invitation'
 import { fr } from '../../../web/src/lib/i18n/fr'
 
@@ -190,4 +191,70 @@ for (const design of ['seyes', 'roneo'] as const) {
     for (const name of names) expect(lines).toContain(`Pour : ${name}`)
     expect(await fitViolations(page)).toEqual([])
   })
+}
+
+// Most printers cannot print within 3 to 4 mm of the trim: nothing of a Ronéo sheet comes closer than 3 mm.
+for (const withPhoto of [false, true]) {
+  for (const format of ['card', 'a5'] as const) {
+    test(`roneo: on paper (${format}${withPhoto ? ', with a photo' : ''}) no text or ornament is within 3 mm of the trim`, async ({
+      app,
+      surfaces,
+    }) => {
+      const { host: page } = surfaces
+      const { event } = await invitedHost(page, app, `roneo-marge-${format}-${withPhoto}`)
+      await page.goto(app.url(`/admin/events/${event.slug}/invitations`))
+      await page.evaluate(
+        ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
+        [
+          event.slug,
+          JSON.stringify({
+            design: 'roneo',
+            showAddress: true,
+            ...(format === 'a5' ? { format: 'a5' } : {}),
+          }),
+        ] as const,
+      )
+      await page.goto(app.url(`/admin/events/${event.slug}/invitations`))
+      if (withPhoto) {
+        await page
+          .getByTestId('print-photo-input')
+          .setInputFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: await orangePhoto() })
+      }
+      const card = page.locator('[data-print-card="roneo"]').first()
+      await expect(card).toBeVisible()
+      await page.evaluate(() => document.fonts.ready)
+      await page.evaluate(
+        () => new Promise((done) => setTimeout(() => requestAnimationFrame(done), 400)),
+      )
+      const tight = await card.evaluate((article) => {
+        const frame = article.getBoundingClientRect()
+        const mm = frame.width / 105
+        const found: string[] = []
+        for (const element of article.querySelectorAll<HTMLElement | SVGElement>(
+          '[data-text], [data-ornament], svg',
+        )) {
+          if (element.closest('[data-text]') !== element && element.hasAttribute('data-text'))
+            continue
+          const box = element.getBoundingClientRect()
+          if (box.width === 0 || box.height === 0) continue
+          // The stamp's double frame has an outline 0.75 mm outside its box.
+          const grow = String(element.getAttribute('class')).includes('stamp') ? 0.75 * mm : 0
+          const gaps = {
+            top: box.top - grow - frame.top,
+            left: box.left - grow - frame.left,
+            bottom: frame.bottom - (box.bottom + grow),
+            right: frame.right - (box.right + grow),
+          }
+          for (const [side, gap] of Object.entries(gaps)) {
+            if (gap < 3 * mm)
+              found.push(
+                `${element.tagName} ${String(element.getAttribute('class'))} ${side} ${(gap / mm).toFixed(1)} mm`,
+              )
+          }
+        }
+        return found
+      })
+      expect(tight).toEqual([])
+    })
+  }
 }

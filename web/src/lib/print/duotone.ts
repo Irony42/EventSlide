@@ -148,10 +148,19 @@ export interface DuotoneRequest {
 const cache = new Map<string, Promise<string>>()
 const CACHE_MAX = 12
 
+/** A short hash of a string (FNV-1a), so a cache key names the whole picture and not only its tail. */
+export const hashOf = (text: string): string => {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i)
+    hash = Math.imul(hash, 0x01000193)
+  }
+  return `${text.length}-${(hash >>> 0).toString(36)}`
+}
+
 const keyOf = (request: DuotoneRequest): string =>
   [
-    request.url.length,
-    request.url.slice(-48),
+    hashOf(request.url),
     request.ratio.toFixed(3),
     request.focusX,
     request.focusY,

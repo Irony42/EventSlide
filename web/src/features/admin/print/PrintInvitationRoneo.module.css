@@ -196,7 +196,7 @@ article[data-print-card='roneo'] {
 
 .linkLine {
   margin-block-start: 0.4em;
-  word-break: break-all;
+  /* Breaks after a slash (a <wbr>); anywhere only as the last resort. */
   overflow-wrap: anywhere;
 }
 
@@ -234,7 +234,7 @@ article[data-print-card='roneo'] {
 .handPaper {
   position: absolute;
   inset-inline-start: 34cqw;
-  inset-block-start: 122.5cqw;
+  inset-block-start: 118cqw;
   inline-size: 17cqw;
   z-index: 3;
 }
@@ -255,7 +255,7 @@ article[data-print-card='roneo'] {
 
 .clipPaper {
   inset-inline-start: 86cqw;
-  inset-block-start: 2.2cqw;
+  inset-block-start: 5.4cqw;
   inline-size: 7cqw;
   block-size: 16cqw;
   transform: rotate(6deg);
@@ -307,7 +307,7 @@ article[data-print-card='roneo'] {
   inset-inline-start: 8cqw;
   inset-block-start: 97cqw;
   inline-size: 42cqw;
-  block-size: 30cqw;
+  block-size: 27cqw;
 }
 
 .programmeSquare {
@@ -357,15 +357,16 @@ article[data-print-card='roneo'] {
 
 /* While the duotone is made, or with no canvas: the photograph in grey on the wash. */
 .plain {
-  filter: grayscale(1) contrast(1.6);
-  mix-blend-mode: multiply;
+  /* No blend mode: WebKit's foreignObject capture does not keep it. */
+  filter: grayscale(1) contrast(1.6) brightness(1.08);
+  opacity: 0.85;
 }
 
 .photoPaper {
   inset-inline-start: 8cqw;
   inset-block-start: 97cqw;
   inline-size: 42cqw;
-  block-size: 30cqw;
+  block-size: 27cqw;
 }
 
 .photoSquare {
@@ -414,7 +415,8 @@ article[data-print-card='roneo'] {
 
 .stampPaperLow {
   inset-inline-start: 9cqw;
-  inset-block-start: 130.6cqw;
+  /* Ends at 137cqw at most (3 mm clear of the trim on an A6, which is 141cqw tall), rotation included. */
+  inset-block-start: 126.2cqw;
   inline-size: 40cqw;
   transform: rotate(-3deg);
 }
@@ -456,7 +458,7 @@ article[data-print-card='roneo'] {
 }
 
 .stampStoryPhoto {
-  inset-block-start: 72.5cqw;
+  inset-block-start: 74cqw;
 }
 
 /* The pinned sheets of an image. */

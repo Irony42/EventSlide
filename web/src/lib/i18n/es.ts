@@ -3943,7 +3943,7 @@ export const es: UiText = {
       /* Spec 46 (Ronéo): the stamp's choice. */
       stampLegend: 'Sello',
       stampHint:
-        'El sello de la tarjeta Ronéo. «Gratis» es una afirmación: elígelo solo si la entrada lo es.',
+        'El sello de la tarjeta Ciclostil. «Gratis» es una afirmación: elígelo solo si la entrada lo es.',
       degradedDress:
         'Para que todo quepa en 7 pt como mínimo en este diseño, se quita la línea de vestimenta.',
       degradedProgramme:

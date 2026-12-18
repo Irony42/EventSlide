@@ -3988,7 +3988,7 @@ export const de: UiText = {
       /* Spec 46 (Ronéo): the stamp's choice. */
       stampLegend: 'Stempel',
       stampHint:
-        'Der Stempel der Roneo-Karte. „Gratis“ ist eine Aussage: Wählen Sie ihn nur, wenn der Eintritt frei ist.',
+        'Der Stempel der Matrizendruck-Karte. „Gratis“ ist eine Aussage: Wählen Sie ihn nur, wenn der Eintritt frei ist.',
       degradedDress:
         'Damit alles mit mindestens 7 pt auf dieses Design passt, entfällt die Zeile „Kleidung“.',
       degradedProgramme:

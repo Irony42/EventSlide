@@ -3823,7 +3823,7 @@ export const nl: UiText = {
       /* Spec 46 (Ronéo): the stamp's choice. */
       stampLegend: 'Stempel',
       stampHint:
-        'De stempel van de Ronéo-kaart. “Gratis” is een bewering: kies hem alleen als de toegang gratis is.',
+        'De stempel van de Stencil-kaart. “Gratis” is een bewering: kies hem alleen als de toegang gratis is.',
       degradedDress: 'Zodat alles minstens 7 pt past op dit ontwerp, vervalt de kledinglijn.',
       degradedProgramme: 'Zodat alles minstens 7 pt past op dit ontwerp, vervalt het programma.',
       degradedWord: 'Zodat alles minstens 7 pt past op dit ontwerp, wordt het berichtje ingekort.',

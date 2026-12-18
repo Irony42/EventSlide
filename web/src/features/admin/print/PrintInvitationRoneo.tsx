@@ -1,14 +1,16 @@
 import {
+  Fragment,
   useEffect,
   useLayoutEffect,
   useRef,
+  useMemo,
   useState,
   type CSSProperties,
   type ReactNode,
 } from 'react'
 import { cx } from '../../../design-system/classNames'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
-import { duotoneOf, duotoneWidth, rgbOfCss, type Rgb } from '../../../lib/print/duotone'
+import { duotoneOf, duotoneWidth, hashOf, rgbOfCss, type Rgb } from '../../../lib/print/duotone'
 import { tiltOf } from '../../../lib/print/typewriter'
 import type { DesignProps, PrintCardInvitation, PrintSurface } from './PrintCard'
 import { TEXT, useSetText } from './PrintCardNewDesigns'
@@ -169,7 +171,7 @@ const readTone = (host: HTMLElement): Rgb | null => {
 /**
  * The host's photograph thresholded into the ink and its wash (`duotoneOf`, drawn at the size it is
  * printed at). Until it is made, or where there is no canvas (a test, an old browser), the plain
- * photograph shows in grey, multiplied on the wash: never nothing, never a coloured photo.
+ * photograph shows in grey, thinned on the wash: never nothing, never a coloured photo.
  */
 function DuotonePhoto({
   url,
@@ -187,30 +189,40 @@ function DuotonePhoto({
   readonly className: string | undefined
 }) {
   const host = useRef<HTMLDivElement>(null)
-  const [ink, setInk] = useState<Rgb | null>(null)
+  /** `undefined` until the ink is read, `null` where it cannot be. */
+  const [ink, setInk] = useState<Rgb | null | undefined>(undefined)
   const [made, setMade] = useState<{ readonly key: string; readonly src: string } | null>(null)
+  const [failed, setFailed] = useState<string | null>(null)
+  const seen = useRef<string | null>(null)
   const width = duotoneWidth(surface, box.share)
-  const key = `${url.length}|${url.slice(-32)}|${box.ratio}|${focusX}|${focusY}|${width}|${ink?.join(',')}`
+  const pictureKey = useMemo(() => hashOf(url), [url])
+  const key = `${pictureKey}|${box.ratio}|${focusX}|${focusY}|${width}|${ink?.join(',')}`
 
-  // The ink is the card's `--pd-tone`, which changes with the host's colour: read after every layout, set only on a change.
+  // The ink is the card's `--pd-tone`, which changes with the host's colour. Its text is compared after
+  // every layout (one style read); the canvas that turns it into sRGB is only made when it changed.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const element = host.current
     if (element === null) return
+    const raw = getComputedStyle(element).getPropertyValue('--pd-tone').trim()
+    if (raw === seen.current && ink !== undefined) return
+    seen.current = raw
     const next = readTone(element)
     const same =
-      next === ink || (next !== null && ink !== null && next.every((c, i) => c === ink[i]))
+      next === ink || (next !== null && ink != null && next.every((c, i) => c === ink[i]))
     if (!same) setInk(next)
   })
 
   useEffect(() => {
-    if (ink === null) return
+    if (ink == null) return
     let cancelled = false
     duotoneOf({ url, ratio: box.ratio, focusX, focusY, width, ink }).then(
       (src) => {
         if (!cancelled) setMade({ key, src })
       },
-      () => undefined,
+      () => {
+        if (!cancelled) setFailed(key)
+      },
     )
     return () => {
       cancelled = true
@@ -218,8 +230,15 @@ function DuotonePhoto({
   }, [ink, url, box.ratio, focusX, focusY, width, key])
 
   const src = made !== null && made.key === key ? made.src : null
+  // What a capture or a print waits for: `pending` until the two inks are made, then `ready`; `fallback` where they cannot be.
+  const state = src !== null ? 'ready' : ink === null || failed === key ? 'fallback' : 'pending'
   return (
-    <div ref={host} className={cx(styles['photo'], className)} data-ornament="">
+    <div
+      ref={host}
+      className={cx(styles['photo'], className)}
+      data-ornament=""
+      data-duotone={state}
+    >
       <img
         src={src ?? url}
         alt=""
@@ -245,6 +264,25 @@ const placeOf = (invitation: PrintCardInvitation): string => {
 /** The readable link without the sentence the other designs wrap it in. */
 const bareLink = (invitation: PrintCardInvitation): string =>
   invitation.link.trim().split(/\s+/u).pop() ?? invitation.link
+
+/** The link with a break allowed after each slash, and nowhere else: a broken id is hard to type. */
+function Link({ text }: { readonly text: string }) {
+  const parts = text.split('/')
+  return (
+    <>
+      {parts.map((part, index) => (
+        <Fragment key={`${index}|${part}`}>
+          {index === 0 ? null : (
+            <>
+              /<wbr />
+            </>
+          )}
+          {part}
+        </Fragment>
+      ))}
+    </>
+  )
+}
 
 type BodyMode = 'paper' | 'square' | 'story' | 'withProgramme' | 'afterProgramme'
 
@@ -310,7 +348,7 @@ function BodyText({
       {(after || full) && linkLine ? (
         <Typed text={link} line={6} className={styles['linkLine']}>
           {invitation.replyOn ? t.replyLink : t.detailsLink}
-          {link}
+          <Link text={link} />
         </Typed>
       ) : null}
     </>
@@ -362,7 +400,7 @@ function Household({
   )
 }
 
-const PAPER_PHOTO: PhotoBox = { ratio: 42 / 30, share: 42 }
+const PAPER_PHOTO: PhotoBox = { ratio: 42 / 27, share: 42 }
 const SQUARE_PHOTO: PhotoBox = { ratio: 74 / 17, share: 74 * 0.86 }
 const STORY_PHOTO: PhotoBox = { ratio: 70 / 20, share: 70 * 0.84 }
 
