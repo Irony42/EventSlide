@@ -117,6 +117,25 @@ describe('the Server card', () => {
     expect(screen.queryByRole('meter', { name: text.server.disk.title })).toBeNull()
   })
 
+  it('gives the temporary files a figure only when they have a tmpfs of their own', async () => {
+    const server = aSiteServer()
+    const { unmount } = openConsole(
+      '/admin/site/stats',
+      consoleApi({ siteServer: vi.fn(async () => server) }),
+    )
+    await screen.findByText(text.server.temp.title)
+    expect(screen.getByText(text.server.temp.hint('256 Mo'.replace(' ', '\u00a0')))).toBeVisible()
+    expect(screen.queryByText(text.server.temp.shared)).toBeNull()
+    unmount()
+
+    openConsole(
+      '/admin/site/stats',
+      consoleApi({ siteServer: vi.fn(async () => ({ ...server, temp: null })) }),
+    )
+    await screen.findByText(text.server.temp.shared)
+    expect(screen.getByText(text.server.temp.sharedHint)).toBeVisible()
+  })
+
   it('shows the process memory with no ceiling when there is no container, and no meter for it', async () => {
     const server = aSiteServer()
     openConsole(

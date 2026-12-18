@@ -536,8 +536,7 @@ Where each figure comes from: the disks are `statfs` (`bavail`, what the applica
 `sameDiskAsMedia` compares the two folders' device ids); `memory.appBytes` and `appLimitBytes` are cgroup v2
 `memory.current` minus the `inactive_file` line of `memory.stat` (the reclaimable page cache, as `docker stats` shows it) and `memory.max` when the process runs in a container (`max` means no ceiling and is `null`), the resident set and
 `null` otherwise; `cpu` is `os.loadavg()` times 100; `loop` is `monitorEventLoopDelay()` over the last minute, in ms;
-`database` is the size of the SQLite file and of its `-wal`; `temp` is `statfs` of the temporary folder (a tmpfs in the
-container); `http` is a counter in memory over the last 24 hours that **leaves out the three upload routes, the event
+`database` is the size of the SQLite file and of its `-wal`; `temp` is `statfs` of the temporary folder when it is a tmpfs mount of its own (read from `/proc/mounts`; `null` otherwise, the folder then being on a disk the other figures already count); `http` is a counter in memory over the last 24 hours that **leaves out the three upload routes, the event
 streams, the long downloads (photograph and video reads, archives, books, the reel, voice messages), the health probes and
 the client's static files** (they last as long as a connection, or are not the server's own work); `now` reads the existing gates without taking a permit
 (`photosInFlight`/`clipsInFlight` the two upload limiters, `photoProcessing` the photograph gate, `streams` the SSE hub, `clips`

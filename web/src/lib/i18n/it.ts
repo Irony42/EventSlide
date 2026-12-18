@@ -3043,6 +3043,8 @@ export const it: UiText = {
       temp: {
         title: 'File temporanei',
         hint: (total: string) => `su ${total} (contati nella memoria del container)`,
+        shared: 'Stesso disco',
+        sharedHint: 'delle foto, nessuna cifra a parte',
       },
       errors: {
         title: 'Errori del server',

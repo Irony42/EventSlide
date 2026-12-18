@@ -3071,6 +3071,8 @@ export const es: UiText = {
       temp: {
         title: 'Archivos temporales',
         hint: (total: string) => `de ${total} (contados en la memoria del contenedor)`,
+        shared: 'Mismo disco',
+        sharedHint: 'que las fotos, sin cifra propia',
       },
       errors: {
         title: 'Errores del servidor',

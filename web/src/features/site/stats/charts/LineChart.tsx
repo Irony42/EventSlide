@@ -36,6 +36,9 @@ const COMPACT_LEFT = 2
 const BOTTOM = 20
 const TOP = 6
 const RIGHT = 4
+/** The width of one character of an axis label, in the chart's own units (12 px text), and the room kept between two labels. */
+const CHAR_WIDTH = 7
+const LABEL_GAP = 12
 
 /**
  * A filled line over time, drawn in SVG with no library (spec 44). One series, one axis: two measures
@@ -81,10 +84,24 @@ export function LineChart({
   const stroke = colorOf(color)
   const step = points.length > 1 ? (WIDTH - left - RIGHT) / (points.length - 1) : WIDTH - left
 
-  const axisLabels =
+  const axisLabels = compact || first === undefined || last === undefined ? [] : [first, last]
+  // The middle label is the point nearest to the middle of the span, and only when it has room: a short
+  // span of a few points would otherwise print the middle and the end labels on top of each other.
+  const middle =
     compact || first === undefined || last === undefined
-      ? []
-      : [first, points[Math.floor(points.length / 2)] ?? first, last]
+      ? undefined
+      : points.reduce((nearest, point) =>
+          Math.abs(point.x - (first.x + last.x) / 2) < Math.abs(nearest.x - (first.x + last.x) / 2)
+            ? point
+            : nearest,
+        )
+  const widthOf = (point: LinePoint): number => formatX(point.x).length * CHAR_WIDTH
+  if (middle !== undefined && first !== undefined && last !== undefined) {
+    const room =
+      x(middle.x) - widthOf(middle) / 2 - (x(first.x) + widthOf(first)) >= LABEL_GAP &&
+      x(last.x) - widthOf(last) - (x(middle.x) + widthOf(middle) / 2) >= LABEL_GAP
+    if (room) axisLabels.splice(1, 0, middle)
+  }
 
   return (
     <svg
@@ -113,7 +130,7 @@ export function LineChart({
             key={point.x}
             x={x(point.x)}
             y={height - 4}
-            textAnchor={index === 0 ? 'start' : index === 2 ? 'end' : 'middle'}
+            textAnchor={index === 0 ? 'start' : index === axisLabels.length - 1 ? 'end' : 'middle'}
           >
             {formatX(point.x)}
           </text>

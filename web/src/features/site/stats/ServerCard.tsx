@@ -291,10 +291,10 @@ function Details({ server }: { readonly server: SiteServerDto }) {
       />
       <StatTile
         label={text.temp.title}
-        value={server.temp === null ? text.unreadable : formatBytes(server.temp.usedBytes, locale)}
+        value={server.temp === null ? text.temp.shared : formatBytes(server.temp.usedBytes, locale)}
         hint={
           server.temp === null
-            ? undefined
+            ? text.temp.sharedHint
             : text.temp.hint(formatBytes(server.temp.totalBytes, locale))
         }
       />

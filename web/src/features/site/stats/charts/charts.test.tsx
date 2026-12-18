@@ -98,6 +98,36 @@ describe('LineChart', () => {
     )
   })
 
+  it('keeps its axis labels apart: a 15-minute span of three points has no middle label to collide with the last', () => {
+    const minute = 60_000
+    const quarter = [0, 14, 15].map((m) => ({ x: m * minute, y: m }))
+    const { container } = render(
+      <LineChart
+        {...props}
+        points={quarter}
+        formatX={(x) => `ven. 01:${String(30 + x / minute).padStart(2, '0')}`}
+      />,
+    )
+    const labels = [...container.querySelectorAll('text')]
+      .map((node) => node.textContent ?? '')
+      .filter((text) => text.startsWith('ven.'))
+    // Left to right, each label starts after the previous one ends.
+    const boxes = [...container.querySelectorAll('text')]
+      .filter((node) => (node.textContent ?? '').startsWith('ven.'))
+      .map((node) => {
+        const at = Number(node.getAttribute('x'))
+        const width = (node.textContent ?? '').length * 7
+        const anchor = node.getAttribute('text-anchor')
+        const from = anchor === 'end' ? at - width : anchor === 'middle' ? at - width / 2 : at
+        return [from, from + width] as const
+      })
+    expect(labels).toContain('ven. 01:30')
+    expect(labels).toContain('ven. 01:45')
+    for (let i = 1; i < boxes.length; i++) {
+      expect(boxes[i]![0]).toBeGreaterThan(boxes[i - 1]![1])
+    }
+  })
+
   it('has no axis in its compact form, but keeps the tooltips', () => {
     const { container } = render(<LineChart {...props} compact />)
     expect(container.querySelectorAll('text')).toHaveLength(0)

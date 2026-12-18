@@ -2971,6 +2971,8 @@ export const nl: UiText = {
       temp: {
         title: 'Tijdelijke bestanden',
         hint: (total: string) => `van ${total} (meegeteld in het geheugen van de container)`,
+        shared: 'Zelfde schijf',
+        sharedHint: 'als de foto’s, geen eigen cijfer',
       },
       errors: {
         title: 'Serverfouten',
