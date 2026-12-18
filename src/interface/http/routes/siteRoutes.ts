@@ -23,6 +23,7 @@ import { toSiteActivationDto } from '../presenters/activationPresenter'
 import { toSiteStatsDto } from '../presenters/siteStatsPresenter'
 import { toClientDefaultsDto } from '../presenters/clientDefaultsPresenter'
 import { toSiteDiagnosticDto } from '../presenters/diagnosticPresenter'
+import { toSiteServerDto } from '../presenters/serverStatusPresenter'
 import {
   toClientCeilingsChangedDto,
   toOperatorInvitationDto,
@@ -69,6 +70,7 @@ import {
   setCeilingsBody,
   siteAccountsQuery,
   siteActivationQuery,
+  siteServerQuery,
   siteStatsQuery,
   siteAuditQuery,
   siteClientEventsQuery,
@@ -141,6 +143,7 @@ export interface SiteRouteDeps extends Pick<RouteDeps, 'deps'> {
     | 'getActivationFunnel'
     | 'getSiteStats'
     | 'getDiagnostic'
+    | 'getServerStatus'
     | 'provisionClientOwner'
     | 'renameClient'
     | 'setClientCeilings'
@@ -327,6 +330,23 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
       sendResult(res, result, (response, diagnostic) =>
         sendJson(response, toSiteDiagnosticDto(diagnostic)),
       )
+    }),
+  )
+
+  /**
+   * The server monitor (spec 44): the room on the disks, the memory, the load, the gates, the services
+   * and a day of curves. Closed vocabulary only, see `SERVER_STATUS_SHAPE`: no path, host or address.
+   * `req.secure` feeds the HTTPS pill, as it does for the diagnostic.
+   */
+  router.get(
+    '/server',
+    asyncHandler(async (req, res) => {
+      siteServerQuery.parse(req.query)
+
+      const result = await usecases.getServerStatus({ requestSecure: req.secure })
+
+      res.setHeader('Cache-Control', 'no-store')
+      sendResult(res, result, (response, status) => sendJson(response, toSiteServerDto(status)))
     }),
   )
 

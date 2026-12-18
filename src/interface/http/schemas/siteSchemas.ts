@@ -105,6 +105,8 @@ export const siteClientEventsQuery = pageQuery
 /** `GET /api/site/activation`: the period the funnel is counted over. Absent is the last thirty days. */
 export const siteActivationQuery = z.strictObject({ period: z.enum(ACTIVATION_PERIODS).optional() })
 
+/** `GET /api/site/server`: no parameter, and sending one is a 400 (spec 44). */
+export const siteServerQuery = z.strictObject({})
 /** `GET /api/site/stats`: the period the figures are taken over (spec 44). Absent is the last thirty days. */
 export const siteStatsQuery = z.strictObject({ period: z.enum(ACTIVATION_PERIODS).optional() })
 

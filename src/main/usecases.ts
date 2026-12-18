@@ -41,6 +41,12 @@ import type { AuditLog } from '../application/ports/auditLog'
 import type { SiteStatsReader } from '../application/ports/siteStatsReader'
 import type { ActivationFunnelReader } from '../application/ports/activationFunnelReader'
 import type { BoxFactsReader } from '../application/ports/boxFactsReader'
+import type { HttpMetrics } from '../application/ports/httpMetrics'
+import type { LiveLoadReader } from '../application/ports/liveLoad'
+import type { ServerFactsReader } from '../application/ports/serverFacts'
+import type { ServerProbe } from '../application/ports/serverProbe'
+import type { SiteMetricsDaily } from '../application/ports/siteMetricsDaily'
+import type { HistoryBuffer } from '../domain/site/serverHistory'
 import type { SiteOverview } from '../application/ports/siteOverview'
 import type { AccountTokenRepository } from '../application/ports/accountTokenRepository'
 import type { MfaVault } from '../application/ports/mfaVault'
@@ -85,6 +91,7 @@ import { clipsUseCases } from './usecases.clips'
 import { wallUseCases } from './usecases.wall'
 import { galleryUseCases } from './usecases.gallery'
 import { clientsUseCases } from './usecases.clients'
+import { serverMonitorUseCases } from './usecases.serverMonitor'
 import type { DiskSpaceChecker } from '../application/ports/diskSpace'
 import { noticeUseCases } from './usecases.notices'
 import { feedbackUseCases } from './usecases.feedback'
@@ -96,6 +103,16 @@ import { buildSharedHooks } from './usecases.shared'
  * Assembled in `container.ts`; this file only knows the interfaces, which is what
  * keeps the wiring readable and lets a test build the whole bag out of fakes.
  */
+/** The server monitor's collaborators (spec 44, track S), built once by the composition root. */
+export interface ServerMonitorAdapters {
+  readonly probe: ServerProbe
+  readonly http: HttpMetrics
+  readonly load: LiveLoadReader
+  readonly facts: ServerFactsReader
+  readonly history: HistoryBuffer
+  readonly daily: SiteMetricsDaily
+}
+
 export interface Adapters {
   readonly clock: Clock
   readonly ids: IdGenerator
@@ -174,6 +191,8 @@ export interface Adapters {
   /** What the operator may see of the box: ids, statuses, instants and sizes, no content (§10.4). */
   readonly siteOverview: SiteOverview
   readonly activationFunnel: ActivationFunnelReader
+  /** What the operator's server monitor reads (spec 44, track S): probes, counters, history. */
+  readonly serverMonitor: ServerMonitorAdapters
   /** The operator's instance statistics, aggregates only (spec 44). */
   readonly siteStats: SiteStatsReader
   /** What the box knows of its optional capabilities, as booleans (the operator's diagnostic). */
@@ -273,6 +292,12 @@ export interface UseCasePolicy {
     readonly otherDiskPaths: readonly string[]
     /** What the welcome mail names (`null` when the operator's contact or support page is not set: no mail). */
     readonly welcome: { readonly contact: EmailAddress; readonly guidesLink: string } | null
+  }
+  /** What the server monitor prints that no adapter knows (spec 44). */
+  readonly serverMonitor: {
+    readonly appVersion: string
+    /** `MAIL_FOLLOWUP_MAX_PER_DAY`, or `null` for no ceiling. */
+    readonly mailDailyCap: number | null
   }
   /** `RETENTION_CAP_NOTICE_DAYS`, read by the purge. */
   readonly retention: { readonly capNoticeDays: number }
@@ -382,6 +407,7 @@ export const buildUseCases = (adapters: Adapters, policy: UseCasePolicy) => {
     ...wallUseCases(adapters, policy, hooks),
     ...galleryUseCases(adapters, hooks),
     ...clientsUseCases(adapters, policy, hooks),
+    ...serverMonitorUseCases(adapters, policy),
     ...signupUseCases(adapters, policy, hooks),
     ...noticeUseCases(adapters, policy, hooks),
     ...feedbackUseCases(adapters, policy, hooks),

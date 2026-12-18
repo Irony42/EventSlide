@@ -59,6 +59,16 @@ import { makeGetActivationFunnel } from '../../../application/usecases/site/getA
 import { makeGetSiteStats } from '../../../application/usecases/site/getSiteStats'
 import { SqliteSiteStatsReader } from '../../../infrastructure/db/sqliteSiteStatsReader'
 import { makeGetDiagnostic } from '../../../application/usecases/site/getDiagnostic'
+import { makeGetServerStatus } from '../../../application/usecases/site/getServerStatus'
+import { createHistoryBuffer } from '../../../domain/site/serverHistory'
+import { FakeMailBudget } from '../../../application/testing/fakeMailBudget'
+import {
+  FakeHttpMetrics,
+  FakeLiveLoad,
+  FakeServerProbe,
+} from '../../../application/testing/fakeServerMonitor'
+import { SqliteServerFacts } from '../../../infrastructure/db/sqliteServerFacts'
+import { SqliteSiteMetricsDaily } from '../../../infrastructure/db/sqliteSiteMetricsDaily'
 import { staticBoxFacts } from '../../../infrastructure/diagnostic/staticBoxFacts'
 import type { BoxFacts } from '../../../domain/site/diagnostic'
 import { makeListSiteAccounts } from '../../../application/usecases/site/listSiteAccounts'
@@ -143,6 +153,8 @@ export const HARNESS_BOX_FACTS: BoxFacts = {
   smtp: true,
   telegram: true,
 }
+/** The version the harness's server monitor reports for the application. */
+export const HARNESS_APP_VERSION = '3.26.0-test'
 export const OPERATOR_ADDRESS = 'operateur@example.test'
 export const SELF_HOST_LINK = 'https://docs.example.test/self-host'
 export const OPERATOR_ID = '11111111-1111-4111-8111-111111111111'
@@ -192,6 +204,12 @@ export interface SiteHarness {
   /** Plant clients, events, photographs, guests and the rest, through the real repositories. */
   readonly world: SiteWorld
   readonly clock: FakeClock
+  /** What the harness's server monitor reads: change a field to describe another box. */
+  readonly serverMonitor: {
+    readonly probe: FakeServerProbe
+    readonly http: FakeHttpMetrics
+    readonly load: FakeLiveLoad
+  }
   /** The recorder behind a box that mails; `null` on a box with no relay. */
   readonly mailer: FakeMailer | null
   /** Every row of every table, as one string: what a sweep proves its plants were written to. */
@@ -234,6 +252,9 @@ export const buildSiteHarness = (options: SiteHarnessOptions = {}): SiteHarness 
   const db = migratedDb()
   const world = sqliteWorld(db)
   const clock = new FakeClock(AT)
+  const serverProbe = new FakeServerProbe()
+  const serverHttp = new FakeHttpMetrics(() => clock.now().getTime())
+  const serverLoad = new FakeLiveLoad()
   /** The notice to the host, only when a case asks for it (spec 32, A4): `{}` spreads nothing in. */
   const noticeOf = options.notice === undefined ? {} : { notice: options.notice }
   const bus = new RecordingEventBus()
@@ -312,6 +333,22 @@ export const buildSiteHarness = (options: SiteHarnessOptions = {}): SiteHarness 
       listSiteAccounts: makeListSiteAccounts({ overview }),
       listSiteAudit: makeListSiteAudit({ audit }),
       getDiagnostic: makeGetDiagnostic({ facts: staticBoxFacts(HARNESS_BOX_FACTS) }),
+      getServerStatus: makeGetServerStatus({
+        probe: serverProbe,
+        http: serverHttp,
+        load: serverLoad,
+        facts: new SqliteServerFacts(db),
+        history: createHistoryBuffer(),
+        daily: new SqliteSiteMetricsDaily(db),
+        mailBudget: new FakeMailBudget(100),
+        boxFacts: staticBoxFacts(HARNESS_BOX_FACTS),
+        signupGuard: async () => true,
+        clock,
+        appVersion: HARNESS_APP_VERSION,
+        minFreeDiskBytes: 2_000_000_000,
+        signupRequiredBytes: 22_000_000_000,
+        mailDailyCap: 100,
+      }),
       getActivationFunnel: makeGetActivationFunnel({
         funnel: new SqliteActivationFunnel(db),
         clock,
@@ -499,6 +536,7 @@ export const buildSiteHarness = (options: SiteHarnessOptions = {}): SiteHarness 
     db,
     world,
     clock,
+    serverMonitor: { probe: serverProbe, http: serverHttp, load: serverLoad },
     mailer: recorder,
     reveal: () => revealDatabase(db),
     sessions,

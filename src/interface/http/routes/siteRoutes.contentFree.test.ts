@@ -25,8 +25,9 @@ import { anonymousCaller, type Caller } from '../testing/signIn'
 import { GUEST_SIZE_BUCKETS, PHOTO_SIZE_BUCKETS } from '../../../domain/site/instanceStats'
 import { ACTIVATION_PERIODS } from '../../../domain/site/activationFunnel'
 import { DIAGNOSTIC_CHECKS, DIAGNOSTIC_STATES } from '../../../domain/site/diagnostic'
+import { SERVER_HEALTH_STATES } from '../../../domain/site/serverHealth'
 import { ADDRESS, CONTENT, ID, NEWCOMER, aBox } from '../testing/siteBox'
-import { PUBLIC_URL, type SiteHarness } from '../testing/siteHarness'
+import { HARNESS_APP_VERSION, PUBLIC_URL, type SiteHarness } from '../testing/siteHarness'
 import { seedSignup } from '../testing/siteSignups'
 
 /**
@@ -177,6 +178,7 @@ const CALLS: readonly Call[] = [
   { name: 'get /api/site/activation', method: 'get', path: '/api/site/activation?period=all' },
   { name: 'get /api/site/stats', method: 'get', path: '/api/site/stats?period=all' },
   { name: 'get /api/site/diagnostic', method: 'get', path: '/api/site/diagnostic' },
+  { name: 'get /api/site/server', method: 'get', path: '/api/site/server' },
   {
     name: 'post /api/site/clients',
     method: 'post',
@@ -475,6 +477,9 @@ const LINK = new RegExp(`^${PUBLIC_URL}/(?:invite|password/reset)/[A-Za-z0-9_-]{
  */
 const LABELS = new Set([
   TERMS_VERSION,
+  // The two the server monitor declares (spec 44): what runs, written by the build and the runtime.
+  HARNESS_APP_VERSION,
+  'v22.11.0',
   'Camille et Sacha',
   'Camille et Sacha, mariés',
   'Fondation Bleue',
@@ -509,6 +514,7 @@ const CLOSED_SET = new Set<string>([
   'pendingApproval',
   ...ACTIVATION_PERIODS,
   ...DIAGNOSTIC_CHECKS,
+  ...SERVER_HEALTH_STATES,
   ...DIAGNOSTIC_STATES,
   // The histogram buckets and the direction of a change (spec 44): closed words.
   ...PHOTO_SIZE_BUCKETS,
@@ -520,6 +526,79 @@ const CLOSED_SET = new Set<string>([
 
 /** What every key of every answer may be called. */
 const KEYS = new Set([
+  // The server monitor's answer (spec 44, section 3): counts, instants, flags and closed words.
+  'health',
+  'identity',
+  'appVersion',
+  'nodeVersion',
+  'appStartedAt',
+  'machineUptimeSeconds',
+  'cores',
+  'disk',
+  'media',
+  'database',
+  'freeBytes',
+  'totalBytes',
+  'sameDiskAsMedia',
+  'memory',
+  'appBytes',
+  'appLimitBytes',
+  'heapBytes',
+  'rssBytes',
+  'machineTotalBytes',
+  'machineFreeBytes',
+  'cpu',
+  'load1x100',
+  'load5x100',
+  'load15x100',
+  'loop',
+  'p99Ms',
+  'maxMs',
+  'fileBytes',
+  'walBytes',
+  'temp',
+  'usedBytes',
+  'http',
+  'serverErrors24h',
+  'lastServerErrorAt',
+  'medianMs',
+  'p95Ms',
+  'signupReserve',
+  'requiredBytes',
+  'allows',
+  'now',
+  'uploads',
+  'photosInFlight',
+  'photosMax',
+  'clipsInFlight',
+  'clipsMax',
+  'photoProcessing',
+  'running',
+  'limit',
+  'waiting',
+  'clips',
+  'converting',
+  'queued',
+  'averageSeconds',
+  'failed24h',
+  'streams',
+  'open',
+  'wallScreens',
+  'liveEvents',
+  'services',
+  'mailsToday',
+  'mailDailyCap',
+  'pushSubscriptions',
+  'telegramGroups',
+  'telegramLate',
+  'history',
+  'at',
+  'memoryBytes',
+  'loopP99Ms',
+  'diskTrend',
+  'days',
+  'growthBytesPerDay',
+  'daysToFull',
   'published',
   'setAside',
   'items',

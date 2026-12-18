@@ -128,6 +128,7 @@ const usecasesFor = (
     getSiteStats: notWired,
     recordEngagement: async () => {},
     getDiagnostic: notWired,
+    getServerStatus: notWired,
     listSiteAudit: notWired,
     provisionClientOwner: notWired,
     listSignupsForOperator: notWired,

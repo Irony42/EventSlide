@@ -34,6 +34,10 @@ export class FakePhotoProcessingGate implements PhotoProcessingGate {
     return this.queue.length
   }
 
+  inUse(): number {
+    return this.active
+  }
+
   async run<T>(work: () => Promise<T>): Promise<T> {
     await this.acquire()
     try {

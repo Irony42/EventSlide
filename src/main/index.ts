@@ -130,6 +130,8 @@ const bootstrap = async (): Promise<void> => {
   container.reservationReaper.start()
   // One interval away, like the sweeps: the statistics the last close wrote are fresh.
   container.dbOptimizer.start()
+  // The first sample is taken now, then one a minute: the curves of the operator's server monitor.
+  container.serverSampler.start()
 }
 
 void bootstrap().catch((error: unknown) => {
