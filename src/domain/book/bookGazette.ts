@@ -77,7 +77,10 @@ export const editionsLine = (
 export const standfirst = (plan: BookPlan, language: EventLanguage): string => {
   const texts = BOOK_TEXTS[language]
   const n = (value: number): string => value.toLocaleString(language)
-  const items = [texts.photoCount(plan.counts.photos), texts.gazette.guests(plan.counts.photographers)]
+  const items = [
+    texts.photoCount(plan.counts.photos),
+    texts.gazette.guests(plan.counts.photographers),
+  ]
   if (plan.counts.hearts > 1) items.push(`${n(plan.counts.hearts)} ${texts.statHearts}`)
   if (plan.includedMessages > 1) items.push(`${n(plan.includedMessages)} ${texts.statMessages}`)
   return items.join(', ').replace(/'/g, '\u2019') + '.'
