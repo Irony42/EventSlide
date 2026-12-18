@@ -4,6 +4,7 @@ import { makeEnableGuestInvite } from '../usecases/guestInvites/enableGuestInvit
 import { makeGetGuestInvite } from '../usecases/guestInvites/getGuestInvite'
 import { makeRotateGuestInviteToken } from '../usecases/guestInvites/rotateGuestInviteToken'
 import { makeSaveGuestInvite } from '../usecases/guestInvites/saveGuestInvite'
+import { makeGuestMailGateReader } from '../usecases/guestMail/guestMailGateReader'
 import { makeViewGuestInvite } from '../usecases/guestInvites/viewGuestInvite'
 import { AT, aClient, anEvent } from './builders'
 import { FakeAuditLog } from './fakeAuditLog'
@@ -94,6 +95,12 @@ export const guestInviteScene = async (): Promise<GuestInviteScene> => {
     enable: makeEnableGuestInvite({ events, memberships, invites, audit, clock }),
     disable: makeDisableGuestInvite({ events, memberships, invites, audit, clock }),
     rotate: makeRotateGuestInviteToken({ events, memberships, invites, audit, ids, clock }),
-    view: makeViewGuestInvite({ events, invites, rsvps: new FakeGuestRsvpRepository(), clock }),
+    view: makeViewGuestInvite({
+      events,
+      invites,
+      rsvps: new FakeGuestRsvpRepository(),
+      clock,
+      gateReader: makeGuestMailGateReader({ events, invites, clients }),
+    }),
   }
 }

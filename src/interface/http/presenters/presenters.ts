@@ -72,6 +72,7 @@ import type {
   GuestInviteDto,
   GuestInvitePageDto,
   PracticalInfoDto,
+  GuestInviteCancellationDto,
   GuestInviteResponseDto,
   ChallengeDto,
   GuestChallengeDto,
@@ -159,6 +160,7 @@ import { toGuestRsvpPageDto } from './rsvpPresenters'
 import type { GuestInviteView } from '../../../application/usecases/guestInvites/viewGuestInvite'
 import type { PracticalInfoItem } from '../../../domain/guestInvites/practicalInfo'
 import type { HostGuestInvite } from '../../../application/usecases/guestInvites/getGuestInvite'
+import type { GuestInviteCancellationPreview } from '../../../application/usecases/guestInvites/cancelGuestInvite'
 import type { HostAnnouncementList } from '../../../application/usecases/announcements/listAnnouncements'
 import type { ChannelsView } from '../../../application/usecases/channels/listBindings'
 import type { WallAnnouncements } from '../../../application/usecases/slideshow/getWallPlaylist'
@@ -452,6 +454,7 @@ export const toEventSettingsDto = (settings: EventSettings, slug: string): Event
   allowGuestbook: settings.allowGuestbook,
   allowGuestSave: settings.allowGuestSave,
   guestbookOnWall: settings.guestbookOnWall,
+  guestSignupInvite: settings.guestSignupInvite,
   guestbookVoice: {
     enabled: settings.guestbookVoice.enabled,
     sealed: settings.guestbookVoice.sealed,
@@ -580,6 +583,7 @@ export const toEventSummaryDto = (summary: HostEventSummary): EventSummaryDto =>
   status: summary.status,
   photoCount: summary.photoCount,
   pendingCount: summary.pendingCount,
+  publishedCount: summary.publishedCount,
   guestCount: summary.guestCount,
   usedBytes: summary.usedBytes,
   createdAt: iso(summary.createdAt),
@@ -629,6 +633,7 @@ export const toEventDto = (
   status: event.status,
   photoCount: counts.photoCount,
   pendingCount: counts.pendingCount,
+  publishedCount: counts.publishedCount,
   guestCount: counts.guestCount,
   usedBytes: counts.usedBytes,
   createdAt: iso(event.createdAt),
@@ -1102,6 +1107,7 @@ export const toWallResponseDto = (
     momentEnabled: view.event.settings.wall.momentEnabled,
     reactionsEnabled: view.event.settings.allowReactions,
     guestSaveEnabled: view.event.settings.allowGuestSave,
+    signupInvite: view.event.settings.guestSignupInvite,
     missions: view.missions.map(toWallMissionDto),
     // Absent rather than empty: an older wall and a room with nothing to read look alike.
     ...(view.guestbook === null ? {} : { guestbook: toWallGuestbookDto(view.guestbook) }),
@@ -1151,6 +1157,7 @@ export const toModeratorInvitationDto = (
   id: invitation.id,
   email: invitation.email,
   delivery: invitation.delivery,
+  role: invitation.role,
   createdAt: iso(invitation.createdAt),
   expiresAt: iso(invitation.expiresAt),
 })
@@ -1424,10 +1431,20 @@ export const toGuestInvitePageDto = (view: GuestInviteView, token: string): Gues
     : { practicalInfo: view.practicalInfo.map(toPracticalInfoDto) }),
   language: view.language,
   accentHue: view.accentHue,
+  signupInvite: view.signupInvite,
   // No `groundUrl`: the venue photograph's path holds the slug (spec 42, 2.8).
   theme: toThemeFieldsDto(view.theme),
   ...(view.hasLogo ? { logoUrl: `/api/i/${encodeURIComponent(token)}/logo` } : {}),
   ...(view.joinCode === undefined ? {} : { joinUrl: `/join/${encodeURIComponent(view.joinCode)}` }),
+})
+
+export const toGuestInviteCancellationDto = (
+  view: GuestInviteCancellationPreview,
+): GuestInviteCancellationDto => ({
+  cancelled: view.cancelled,
+  cancellable: view.cancellable,
+  willMail: view.willMail,
+  reason: view.reason,
 })
 
 export const toGuestInviteResponseDto = (
@@ -1532,6 +1549,7 @@ export const toGalleryDto = (view: GalleryView): GalleryDto => ({
   expiresAt: view.link.expiresAt.toISOString(),
   archiveUrl: galleryArchiveUrl(view.archive),
   reveal: revealView(view.event, view.now),
+  signupInvite: view.signupInvite,
 })
 
 /**

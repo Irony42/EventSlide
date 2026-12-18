@@ -1,0 +1,8 @@
+.spark {
+  display: block;
+  max-inline-size: 100%;
+}
+
+.bar {
+  fill: var(--accent);
+}

@@ -8,6 +8,7 @@ import { copyToClipboard } from '../../../lib/clipboard'
 import { messageForError } from '../../../lib/i18n/translations'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { useApi } from '../../../lib/useApi'
+import { InvitationCancel } from './InvitationCancel'
 import styles from './InvitationsPage.module.css'
 
 export interface InvitationLinkProps {
@@ -182,6 +183,10 @@ export function InvitationLink({
           </div>
         </>
       )}
+
+      {invite.configured && invite.url !== null ? (
+        <InvitationCancel slug={slug} disabled={disabled} />
+      ) : null}
 
       {problem === null ? null : (
         <Notice tone="danger" variant="boxed" role="alert">

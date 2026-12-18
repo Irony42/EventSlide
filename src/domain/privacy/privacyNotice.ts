@@ -58,7 +58,7 @@ export type NoticePublication = (typeof NOTICE_PUBLICATIONS)[number]
  *   cannot vary.
  * - `organisers` — the host and their moderators, who see **everything** a guest sends,
  *   including what never reaches the screen, and who may download the album
- *   (`GET /album.zip` is `requireRole('moderator')`).
+ *   (`GET /album.zip` is `requireCapability('moderate')`).
  * - `sharedGallery` — whoever the host sends the album's private link to (roadmap §4.1),
  *   and whoever it is forwarded to: a link is a capability, not a list of people. They see
  *   what the wall shows, `published` and nothing else, and download it in full

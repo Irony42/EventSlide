@@ -24,6 +24,7 @@ const aSummary = (overrides: Partial<EventSummaryDto> = {}): EventSummaryDto => 
   status: 'live',
   photoCount: 42,
   pendingCount: 0,
+  publishedCount: 0,
   guestCount: 18,
   usedBytes: 2_400_000,
   createdAt: '2026-06-20T21:04:11.031Z',
@@ -581,6 +582,26 @@ describe('DashboardPage: a client’s limits', () => {
       const card = await screen.findByRole('region', { name: 'Camille & Sacha' })
       await waitFor(() => expect(pageWears('riviera')).toBe(true))
       expect(card).toHaveAttribute('data-event-ambiance', 'riviera')
+    })
+  })
+
+  describe('starting the next evening from one of them', () => {
+    it('links the owner to the new-event form with the evening named', async () => {
+      renderDashboard(
+        fakeApi({ listEvents: vi.fn(async () => ({ items: [aSummary({ role: 'owner' })] })) }),
+      )
+
+      const link = await screen.findByRole('link', { name: fr.admin.duplicate.link })
+      expect(link).toHaveAttribute('href', '/admin/events/new?from=camille-et-sacha')
+    })
+
+    it('does not offer it on an evening the host only moderates', async () => {
+      renderDashboard(
+        fakeApi({ listEvents: vi.fn(async () => ({ items: [aSummary({ role: 'moderator' })] })) }),
+      )
+
+      await screen.findByText('Camille & Sacha')
+      expect(screen.queryByRole('link', { name: fr.admin.duplicate.link })).toBeNull()
     })
   })
 })

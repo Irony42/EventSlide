@@ -33,6 +33,28 @@ describe('openGallery', () => {
     expect(result.ok && result.value.link.id).toBe(link.id)
   })
 
+  it('opens a link a co-host made, and stops opening it the day they are made a moderator', async () => {
+    const { token } = world.seedLink({ createdBy: CO_OWNER })
+    await world.memberships.grant({
+      eventId: WEDDING,
+      userId: CO_OWNER,
+      role: 'cohost',
+      grantedAt: AT,
+    })
+
+    expect((await open(token)).ok).toBe(true)
+
+    await world.memberships.grant({
+      eventId: WEDDING,
+      userId: CO_OWNER,
+      role: 'moderator',
+      grantedAt: AT,
+    })
+
+    const demoted = await open(token)
+    expect(!demoted.ok && demoted.error.code).toBe('gallery.notAvailable')
+  })
+
   it('counts one open, on the day it was served, and nothing about who opened it', async () => {
     const { token } = world.seedLink()
 

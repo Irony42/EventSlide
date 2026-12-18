@@ -109,6 +109,29 @@ describe('SqliteMembershipRepository', () => {
     closeDatabase(db)
   })
 
+  it('changing a role keeps the replies-digest settings of the membership', async () => {
+    await repo.grant({ eventId: WEDDING, userId: MOD, role: 'moderator', grantedAt: AT })
+    db.prepare(
+      `UPDATE event_memberships SET rsvp_digest = 1, rsvp_seen_at = ?, rsvp_digest_at = ?
+        WHERE event_id = ? AND user_id = ?`,
+    ).run('2026-12-16T09:00:00.000Z', '2026-12-16T10:00:00.000Z', WEDDING, MOD)
+
+    await repo.grant({ eventId: WEDDING, userId: MOD, role: 'cohost', grantedAt: AT })
+    await repo.grant({ eventId: WEDDING, userId: MOD, role: 'moderator', grantedAt: AT })
+
+    expect(
+      db
+        .prepare(
+          'SELECT rsvp_digest, rsvp_seen_at, rsvp_digest_at FROM event_memberships WHERE user_id = ?',
+        )
+        .get(MOD),
+    ).toEqual({
+      rsvp_digest: 1,
+      rsvp_seen_at: '2026-12-16T09:00:00.000Z',
+      rsvp_digest_at: '2026-12-16T10:00:00.000Z',
+    })
+  })
+
   // ------------------------------------------------------------------- join --
 
   it('carries the email of each listed member, so the host list names real accounts', async () => {
@@ -136,7 +159,7 @@ describe('SqliteMembershipRepository', () => {
     expect(members.map((member) => member.displayName)).toEqual(['Léa'])
   })
 
-  // ------------------------------------------------------------ ownersToNotify --
+  // ------------------------------------------------------------ hostsToNotify --
 
   it('carries the address, both switches and the digest state of each owner it lists', async () => {
     await repo.grant({ eventId: WEDDING, userId: HOST, role: 'owner', grantedAt: AT })
@@ -145,7 +168,7 @@ describe('SqliteMembershipRepository', () => {
       `UPDATE event_memberships SET rsvp_digest = 1, rsvp_digest_at = ? WHERE event_id = ? AND user_id = ?`,
     ).run(AT.toISOString(), WEDDING, HOST)
 
-    expect(await repo.ownersToNotify(WEDDING)).toEqual([
+    expect(await repo.hostsToNotify(WEDDING)).toEqual([
       {
         userId: HOST,
         email: 'user-host@example.test',
