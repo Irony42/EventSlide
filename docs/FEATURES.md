@@ -49,6 +49,14 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   e-mail three days before the reply deadline ("Pouvez-vous confirmer avant le ... ?"), once per reply, while the replies are open. Both go
   out in batches of ten through the retention sweep and `npm run purge`, behind the same gate as every guest mail. When the day's limit
   kept mails from leaving until they stopped being worth sending, the Réponses page says how many (a number only).
+  **The eve of the party** (spec 45, PR 6): the guests who answered yes and gave an address get one e-mail "C'est demain" (or "C'est demain
+  soir", for a party that starts at 17:00 or later, or in the small hours) the day before, between 10:00 and 21:00 where the party is; a
+  party that starts before 06:00 counts for the evening before. It gives the title, the hour, the venue's name (left out when it holds a web
+  address) and the link to the invitation, where the address, the programme and the link to join the wall are: **no postal address, no
+  word of the host, nothing a guest typed**. Once per reply (a start moved by an hour owes no second mail), only while the party is on
+  (not cancelled, taken down, nor for a suspended or closing client), **never when a change mail left in the last 24 hours** (the new
+  hour has just been told), never from two hours before the start, and last in the day's budget. A reply moved to no, maybe or the
+  waiting list since is not written to. The guests the day's limit kept from being written to by 21:00 are counted in the Réponses page's number.
   The address is erased with the reply, and on request. See [SECURITY.md](SECURITY.md#32-the-mail-to-the-guests-spec-45-adr-0030).
 - **By default, nothing reaches the screen without you.** In the **Moderation** setting,
   "Approve every photo" is the default: every upload waits in a moderation queue until you
