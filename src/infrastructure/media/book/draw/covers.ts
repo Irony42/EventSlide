@@ -9,6 +9,7 @@ import { drawCloth, drawCoverMount, giltRule } from './noir'
 import { drawPolaroid } from './photos'
 import { drawSticker } from './collection'
 import { drawMastheadBack, drawMastheadCover } from './gazette'
+import { drawDuotoneBack, drawDuotoneCover } from './riso'
 
 /** The front cover (and the screen book's first page): the cover photograph and the title. */
 export const drawFrontCover = async (ctx: DrawContext): Promise<void> => {
@@ -30,6 +31,10 @@ export const drawFrontCover = async (ctx: DrawContext): Promise<void> => {
   }
   if (input.style.cover === 'masthead') {
     await drawMastheadCover(ctx, hasPhoto ? id : null)
+    return
+  }
+  if (input.style.cover === 'duotone') {
+    await drawDuotoneCover(ctx, hasPhoto ? id : null)
     return
   }
   const title = (rect: Rect, color: string, size: number, align: 'left' | 'center' = 'center'): number =>
@@ -211,6 +216,10 @@ export const drawBackCover = async (ctx: DrawContext): Promise<void> => {
   await drawPaper(ctx)
   if (input.style.cover === 'masthead') {
     drawMastheadBack(ctx)
+    return
+  }
+  if (input.style.cover === 'duotone') {
+    await drawDuotoneBack(ctx)
     return
   }
   const cloth = input.style.cover === 'cloth'

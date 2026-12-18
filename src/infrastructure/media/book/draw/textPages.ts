@@ -1,13 +1,15 @@
 import { contentsEntries } from '../../../../domain/book/bookContents'
-import { MM, TRIM_PT, body, drawText, faceFor, loud, type DrawContext, type Rect } from './context'
+import { MM, TRIM_PT, body, drawText, faceFor, inkAt, loud, type DrawContext, type Rect } from './context'
 import { drawCompletion } from './collection'
 import { drawOurs, drawSignoff } from './gazette'
 import { rule, sheetBox, textBox } from './furniture'
 import { putImage } from './images'
+import { drawDuotoneEnd, drawDuotoneThanks, drawDuotoneTitlePage } from './riso'
 import { pixelsFor, prepareContain } from '../bookImages'
 
 export const drawTitlePage = async (ctx: DrawContext): Promise<void> => {
   const { input } = ctx
+  if (input.style.mount === 'duotone') return drawDuotoneTitlePage(ctx)
   const box = textBox(ctx, 'title', 0)
   if (input.logo !== null) {
     const slot = sheetBox(ctx, 38, 12, 24, 20)
@@ -62,16 +64,16 @@ export const drawContents = (ctx: DrawContext): void => {
     const labelEnd = row.x + Math.min(doc.widthOfString(line.label), row.w - numberWidth - 12)
     const numberX = row.x + row.w - numberWidth
     // The dotted leader between the title and its number, on the baseline.
+    const leader = inkAt(ctx, input.colours.ink, 0.45)
     doc
       .save()
       .moveTo(labelEnd + 6, row.y + 10.5)
       .lineTo(numberX - 5, row.y + 10.5)
       .dash(0.5, { space: 2.6 })
       .lineWidth(0.7)
-      .strokeColor(input.colours.ink)
-      .opacity(0.45)
-      .stroke()
-      .restore()
+      .strokeColor(leader.color)
+    if (leader.opacity < 1) doc.opacity(leader.opacity)
+    doc.stroke().restore()
     drawText(ctx, String(line.page), { ...row, x: numberX, w: numberWidth }, {
       role: 'authors',
       size: body(ctx, 10),
@@ -117,6 +119,7 @@ export const drawStats = (ctx: DrawContext): void => {
 
 export const drawThanks = (ctx: DrawContext): void => {
   const { input, texts } = ctx
+  if (input.style.mount === 'duotone') return drawDuotoneThanks(ctx)
   if (input.style.completionPage) return drawCompletion(ctx)
   if (input.style.ours) return drawOurs(ctx)
   const heading = textBox(ctx, 'thanks', 0)
@@ -144,6 +147,7 @@ export const drawThanks = (ctx: DrawContext): void => {
 
 export const drawEnd = (ctx: DrawContext): void => {
   const { input } = ctx
+  if (input.style.mount === 'duotone') return drawDuotoneEnd(ctx)
   if (input.style.ours) drawSignoff(ctx)
   const notes = [input.closing.videosNote, input.closing.voicesNote, input.closing.extraMessagesNote]
     .filter((note): note is string => note !== null)

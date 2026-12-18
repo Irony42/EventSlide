@@ -15,7 +15,7 @@ describe('facesOf', () => {
   })
 
   it('uses the designed faces of the spec, and keeps the Noto family of the style as the fallback', () => {
-    const names = (style: 'classique' | 'magazine' | 'souvenir' | 'noir'): string[] => {
+    const names = (style: 'classique' | 'magazine' | 'souvenir' | 'noir' | 'riso'): string[] => {
       const { caption, ...roles } = facesOf(BOOK_STYLE_DEFS[style]).paths
       return [...Object.values(roles), caption].map((path) => basename(path))
     }
@@ -43,6 +43,13 @@ describe('facesOf', () => {
       'LibreCaslonText-Regular.ttf',
       'LibreCaslonText-Italic.ttf',
       'LaBelleAurore-Regular.ttf',
+    ])
+    // The Riso book: Bricolage Grotesque, the static 400 (opsz 12) body and 800 (opsz 96) title cuts of its variable font.
+    expect(names('riso')).toEqual([
+      'BricolageGrotesque-ExtraBold.ttf',
+      'BricolageGrotesque-Regular.ttf',
+      'BricolageGrotesque-ExtraBold.ttf',
+      'BricolageGrotesque-Regular.ttf',
     ])
     for (const style of BOOK_STYLES) {
       const faces = facesOf(BOOK_STYLE_DEFS[style])

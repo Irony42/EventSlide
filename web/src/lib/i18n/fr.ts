@@ -2381,6 +2381,7 @@ export const fr = {
       planche: 'Planche-contact',
       collection: 'Collection',
       gazette: 'La Gazette',
+      riso: 'Riso',
     } satisfies Record<AlbumBookStyle, string>,
     bookStyleHints: {
       classique: 'Sobre, papier ivoire',
@@ -2390,6 +2391,7 @@ export const fr = {
       planche: 'Planche de vues, cercles au crayon',
       collection: 'Vignettes numérotées à coller',
       gazette: 'Un journal de la soirée, en colonnes',
+      riso: 'Deux encres, photos en une teinte',
     } satisfies Record<AlbumBookStyle, string>,
     bookStyleFromWall: 'Choisi d’après l’ambiance de votre mur.',
     bookNoirInkNote:
@@ -2400,6 +2402,8 @@ export const fr = {
       'Encre moyenne : fond bleu pâle, couverture en aplat de la couleur de la soirée.',
     bookGazetteInkNote:
       'Encre moyenne : papier journal clair, bandeaux de la couleur de la soirée. La couverture est une une de journal.',
+    bookRisoInkNote:
+      'Encre moyenne à forte (aplats) : deux encres seulement, le bleu et la couleur de la soirée. Si cette couleur est claire, le disque n’est plus imprimé en surimpression sur le bleu. Une version sans transparence est préparée pour l’imprimeur.',
     bookTitle: 'Titre',
     bookSubtitle: 'Sous-titre',
     bookSubtitleHint: 'Vide : la date de la soirée.',

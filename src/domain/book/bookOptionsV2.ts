@@ -15,6 +15,7 @@ export const BOOK_STYLES = [
   'planche',
   'gazette',
   'collection',
+  'riso',
 ] as const
 export type BookStyle = (typeof BOOK_STYLES)[number]
 
@@ -130,9 +131,10 @@ export const defaultBookStyle = (ambiance: ThemeAmbiance): BookStyle => {
     case 'flocons':
       return 'noir'
     case 'guinguette':
+    case 'billetdoux':
+      return 'riso'
     case 'bivouac':
     case 'veillee':
-    case 'billetdoux':
       return 'souvenir'
     case 'eventslide':
     case 'champs':

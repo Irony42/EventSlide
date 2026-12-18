@@ -58,13 +58,15 @@ export interface BookStyleDef {
   readonly minBodySize: number
 }
 
-export type BookMount = 'none' | 'polaroid' | 'corners' | 'frame' | 'whiteFrame' | 'sticker'
+export type BookMount =
+  'none' | 'polaroid' | 'corners' | 'frame' | 'whiteFrame' | 'sticker' | 'duotone'
 export type BookPaperKind =
-  'plain' | 'kraft' | 'darkMatte' | 'barytaMatte' | 'newsprint' | 'coatedMatte'
+  'plain' | 'kraft' | 'darkMatte' | 'barytaMatte' | 'newsprint' | 'coatedMatte' | 'uncoated'
 export type BookCaptionStyle = 'plain' | 'gel' | 'frameNo' | 'byline' | 'stickerNo'
-export type BookChapterOpener = 'centered' | 'glassine' | 'contact' | 'bandeau' | 'series'
+export type BookChapterOpener = 'centered' | 'glassine' | 'contact' | 'bandeau' | 'series' | 'flat'
 export type BookFullTemplate = 'page' | 'single' | 'inset'
-export type BookCover = 'plain' | 'photoFull' | 'cloth' | 'roll' | 'masthead' | 'flatColour'
+export type BookCover =
+  'plain' | 'photoFull' | 'cloth' | 'roll' | 'masthead' | 'flatColour' | 'duotone'
 
 export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
   classique: {
@@ -233,6 +235,30 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     captionStyle: 'stickerNo',
     chapterOpener: 'series',
     completionPage: true,
+    columns: false,
+    ours: false,
+    minBodySize: 9,
+  },
+  riso: {
+    id: 'riso',
+    paper: '#efeee8',
+    ink: '#2f4bb8',
+    titleFont: 'Bricolage Grotesque',
+    bodyFont: 'Bricolage Grotesque',
+    fallbackFont: 'Noto Sans',
+    photoMarginPct: 7,
+    fullBleed: true,
+    wide: true,
+    mount: 'duotone',
+    paperKind: 'uncoated',
+    fullTemplate: 'page',
+    cover: 'duotone',
+    loud: false,
+    heartsBadge: false,
+    missionOverlay: false,
+    captionStyle: 'plain',
+    chapterOpener: 'flat',
+    completionPage: false,
     columns: false,
     ours: false,
     minBodySize: 9,

@@ -69,13 +69,14 @@ describe('resolveBookColours', () => {
 })
 
 describe('styles as data', () => {
-  it('allow full bleed only in Magazine and polaroids only in Souvenir', () => {
-    expect(BOOK_STYLES.filter((s) => BOOK_STYLE_DEFS[s].fullBleed)).toEqual(['magazine'])
+  it('allow full bleed only in Magazine and Riso, and polaroids only in Souvenir', () => {
+    expect(BOOK_STYLES.filter((s) => BOOK_STYLE_DEFS[s].fullBleed)).toEqual(['magazine', 'riso'])
     expect(BOOK_STYLES.filter((s) => BOOK_STYLE_DEFS[s].mount === 'polaroid')).toEqual(['souvenir'])
     expect(BOOK_STYLES.filter((s) => BOOK_STYLE_DEFS[s].wide)).toEqual([
       'magazine',
       'souvenir',
       'planche',
+      'riso',
     ])
   })
 })
@@ -150,6 +151,7 @@ describe('the minimum size of story text', () => {
         planche: 9,
         gazette: 9,
         collection: 9,
+        riso: 9,
       },
     )
   })

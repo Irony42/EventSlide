@@ -6,6 +6,7 @@ import { rule, textBox } from './furniture'
 import { drawGlassine } from './noir'
 import { drawSeries } from './collection'
 import { drawBandeau } from './gazette'
+import { drawFlatOpener } from './riso'
 
 export const drawChapter = async (ctx: DrawContext, page: PlanPage, overPhoto: boolean): Promise<void> => {
   const { input } = ctx
@@ -24,14 +25,22 @@ export const drawChapter = async (ctx: DrawContext, page: PlanPage, overPhoto: b
     await drawBandeau(ctx, page)
     return
   }
+  if (input.style.chapterOpener === 'flat' && !overPhoto) {
+    drawFlatOpener(ctx, chapter)
+    return
+  }
   if (input.style.chapterOpener === 'series' && !overPhoto) {
     drawSeries(ctx, chapter)
     return
   }
   const box = textBox(ctx, 'chapter', 0)
-  const ink = overPhoto ? '#ffffff' : input.colours.ink
-  const accent = overPhoto ? '#ffffff' : input.colours.accentText
-  if (overPhoto) {
+  const onPaper = input.style.mount === 'duotone'
+  const ink = overPhoto && !onPaper ? '#ffffff' : input.colours.ink
+  const accent = overPhoto && !onPaper ? '#ffffff' : input.colours.accentText
+  if (overPhoto && input.style.mount === 'duotone') {
+    // Riso has no transparency in its printer version: an opaque sheet of paper, the title in the blue.
+    ctx.doc.save().rect(box.x - 10, box.y - 10, box.w + 20, box.h + 20).fill(input.colours.paper).restore()
+  } else if (overPhoto) {
     ctx.doc.save().opacity(0.35).rect(box.x - 10, box.y - 10, box.w + 20, box.h + 20).fill('#000000').restore()
   }
   let y = box.y

@@ -2382,6 +2382,7 @@ export const es: UiText = {
       planche: 'Hoja de contactos',
       collection: 'Colección',
       gazette: 'La Gaceta',
+      riso: 'Riso',
     },
     bookStyleHints: {
       classique: 'Sobrio, papel marfil',
@@ -2391,6 +2392,7 @@ export const es: UiText = {
       planche: 'Hojas de contactos, rodeadas a lápiz',
       collection: 'Cromos numerados para pegar',
       gazette: 'Un periódico de la fiesta, en columnas',
+      riso: 'Dos tintas, fotos en un solo tono',
     },
     bookStyleFromWall: 'Elegido según el ambiente de su pantalla.',
     bookNoirInkNote:
@@ -2401,6 +2403,8 @@ export const es: UiText = {
       'Tinta media: fondo azul pálido, cubierta en el color liso de la fiesta.',
     bookGazetteInkNote:
       'Tinta media: papel de periódico claro, bandas del color de la fiesta. La cubierta es una portada.',
+    bookRisoInkNote:
+      'Tinta media a fuerte (planos): solo dos tintas, el azul y el color de la fiesta. Si ese color es claro, el disco ya no se imprime superpuesto al azul. Se prepara una versión sin transparencia para la imprenta.',
     bookTitle: 'Título',
     bookSubtitle: 'Subtítulo',
     bookSubtitleHint: 'Vacío: la fecha de la fiesta.',

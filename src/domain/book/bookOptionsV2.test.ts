@@ -24,17 +24,17 @@ describe('defaultBookStyle', () => {
       riviera: 'magazine',
       cabaret: 'magazine',
       minuit: 'noir',
-      guinguette: 'souvenir',
+      guinguette: 'riso',
       bivouac: 'souvenir',
       veillee: 'souvenir',
-      billetdoux: 'souvenir',
+      billetdoux: 'riso',
       sortilege: 'noir',
     })
   })
 })
 
 describe('closed lists', () => {
-  it('name seven styles and three lengths', () => {
+  it('name eight styles and three lengths', () => {
     expect([...BOOK_STYLES]).toEqual([
       'classique',
       'magazine',
@@ -43,6 +43,7 @@ describe('closed lists', () => {
       'planche',
       'gazette',
       'collection',
+      'riso',
     ])
     expect([...BOOK_SELECTION_TARGETS]).toEqual([60, 120, 200])
   })

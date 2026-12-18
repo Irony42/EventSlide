@@ -16,12 +16,22 @@ import collection from '../bookStyles/collection.svg'
 import gazette from '../bookStyles/gazette.svg'
 import noir from '../bookStyles/noir.svg'
 import planche from '../bookStyles/planche.svg'
+import riso from '../bookStyles/riso.svg'
 import souvenir from '../bookStyles/souvenir.svg'
 import type { BookChoices, BookLimits, LookAt } from './bookOptions'
 import styles from './BookSettings.module.css'
 
 /** The pictograms of the styles: the preview beside them is the real thing. */
-const THUMBNAILS = { classique, magazine, souvenir, noir, planche, gazette, collection } as const
+const THUMBNAILS = {
+  classique,
+  magazine,
+  souvenir,
+  noir,
+  planche,
+  gazette,
+  collection,
+  riso,
+} as const
 
 export interface BookSettingsProps {
   readonly choices: BookChoices
@@ -74,6 +84,9 @@ export function BookSettings({ choices, limits, fromWall, onChange }: BookSettin
         ) : null}
         {choices.style === 'gazette' ? (
           <p className={styles['hint']}>{t.admin.bookGazetteInkNote}</p>
+        ) : null}
+        {choices.style === 'riso' ? (
+          <p className={styles['hint']}>{t.admin.bookRisoInkNote}</p>
         ) : null}
         {fromWall ? <p className={styles['hint']}>{t.admin.bookStyleFromWall}</p> : null}
       </fieldset>
