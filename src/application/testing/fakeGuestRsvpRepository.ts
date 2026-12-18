@@ -4,6 +4,8 @@ import { rsvpAdmissionFor } from '../../domain/guestRsvps/rsvpLimits'
 import { namesToShow } from '../../domain/guestRsvps/rsvpStats'
 import type { EventId, GuestRsvpId, UserId } from '../../domain/shared/ids'
 import type { MailPreferenceRepository } from '../ports/mailPreferenceRepository'
+import type { FakeGuestContactRepository } from './fakeGuestContactRepository'
+import type { FakeGuestMailLedger } from './fakeGuestMailLedger'
 import type {
   DigestCandidate,
   GuestRsvpAdmission,
@@ -45,8 +47,19 @@ export class FakeGuestRsvpRepository implements GuestRsvpRepository {
    * that {@link FakeGuestRsvpRepository.digestCandidates} reads what the adapter joins.
    */
   constructor(
-    private readonly links: { readonly mailPreferences?: MailPreferenceRepository } = {},
+    private readonly links: {
+      readonly mailPreferences?: MailPreferenceRepository
+      /** Where an address given with `admit` is kept, and erased with its reply (spec 45). */
+      readonly contacts?: FakeGuestContactRepository
+      /** Erased with a reply, as `ON DELETE CASCADE` does. */
+      readonly mailLedger?: FakeGuestMailLedger
+    } = {},
   ) {}
+
+  private cascade(id: GuestRsvpId): void {
+    this.links.contacts?.cascade(id)
+    this.links.mailLedger?.cascade(id)
+  }
 
   /** Puts rows in without any check, for a test that needs a state the rules would refuse. */
   seed(...rsvps: readonly GuestRsvp[]): this {
@@ -114,7 +127,30 @@ export class FakeGuestRsvpRepository implements GuestRsvpRepository {
     // A yes the places cannot hold is stored as a waiting-list entry: it takes no place.
     const stored = decision === 'waitlist' ? rsvp.withAnswer('waitlist') : rsvp
 
+    // The address is judged **after** the ceilings and **before** anything is written: a refused or gone admission
+    // writes none, and an address refused writes nothing, not even the reply.
+    const contactId = existing?.id ?? rsvp.id
+    const contactDay = rsvp.updatedAt.toISOString().slice(0, 10)
+    if (limits.contact !== undefined) {
+      if (this.links.contacts === undefined) throw new Error('no contact store linked')
+      if (this.links.contacts.judge(contactId, limits.contact, contactDay) === 'refused') {
+        return { kind: 'addressRefused' }
+      }
+    }
+    const writeContact = (): void => {
+      if (limits.contact !== undefined) {
+        this.links.contacts?.write(
+          rsvp.eventId,
+          contactId,
+          limits.contact,
+          contactDay,
+          rsvp.updatedAt,
+        )
+      }
+    }
+
     if (existing !== undefined) {
+      writeContact()
       const changed = existing.withContentOf(stored)
       this.rows.set(key(changed.eventId, changed.id), changed)
       return { kind: 'updated', rsvp: changed }
@@ -127,6 +163,7 @@ export class FakeGuestRsvpRepository implements GuestRsvpRepository {
       throw new Error('UNIQUE constraint failed: guest_rsvps.edit_token_hash')
     }
     this.rows.set(key(stored.eventId, stored.id), stored)
+    writeContact()
     return { kind: 'added', rsvp: stored }
   }
 
@@ -209,7 +246,9 @@ export class FakeGuestRsvpRepository implements GuestRsvpRepository {
   async delete(eventId: EventId, id: GuestRsvpId): Promise<boolean> {
     const held = this.rows.get(key(eventId, id))
     if (held?.absentNoteGuestId != null) this.deletedNoteGuests.push(held.absentNoteGuestId)
-    return this.rows.delete(key(eventId, id))
+    const deleted = this.rows.delete(key(eventId, id))
+    if (deleted) this.cascade(id)
+    return deleted
   }
 
   async claimAbsentNote(eventId: EventId, id: GuestRsvpId, guestId: string): Promise<boolean> {
@@ -270,6 +309,7 @@ export class FakeGuestRsvpRepository implements GuestRsvpRepository {
       if (isRsvpExpired(dates, now)) {
         if (row.absentNoteGuestId !== null) this.deletedNoteGuests.push(row.absentNoteGuestId)
         this.rows.delete(rowKey)
+        this.cascade(row.id)
         deleted += 1
       }
     }

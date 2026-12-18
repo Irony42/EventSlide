@@ -302,6 +302,15 @@ export const createSmtpMailer = ({
           ...(mail.replyTo === undefined
             ? {}
             : { replyTo: { name: '', address: mail.replyTo.value } }),
+          // RFC 8058 one-click: the two headers go together (spec 45).
+          ...(mail.listUnsubscribe === undefined
+            ? {}
+            : {
+                headers: {
+                  'List-Unsubscribe': `<${mail.listUnsubscribe.url}>`,
+                  'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+                },
+              }),
         }),
         timeouts.totalMs,
       )
