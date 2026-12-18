@@ -20,6 +20,9 @@ import { deliverQueuedMail, type QueuedMailDeps } from './queuedGuestMail'
 /** How many queued mails one pass looks at. */
 export const SWEEP_GUEST_MAILS_BATCH = 100
 
+/** How many pages one pass reads at most: a bound, so a queue of rows that cannot go now is not read for ever. */
+export const SWEEP_GUEST_MAILS_PAGES = 20
+
 export interface SweepGuestMailsReport {
   /** Queued mails this pass looked at and settled one way or the other. */
   readonly noticed: number
@@ -64,33 +67,62 @@ export const makeSweepGuestMails = (deps: SweepGuestMailsDeps): SweepGuestMails 
     let stale = 0
     try {
       stale += await deps.ledger.closeExpired(now)
-      const rows = await deps.ledger.pending(now, SWEEP_GUEST_MAILS_BATCH)
       const seen = new Map<EventId, { event: Event; invite: GuestInvite } | null>()
-      for (const row of rows) {
-        try {
-          if (!seen.has(row.eventId)) {
-            const event = await deps.events.findById(row.eventId)
-            const invite = event === null ? null : await deps.invites.findByEvent(row.eventId)
-            seen.set(row.eventId, event === null || invite === null ? null : { event, invite })
+      // What this pass leaves queued (quiet hours, an unknown kind, a missing event, a refusal) would come back at the head of
+      // every page: the next page starts after those, so a hundred rows that wait never hold back the ones behind them.
+      let offset = 0
+      let stopped = false
+      for (let page = 0; page < SWEEP_GUEST_MAILS_PAGES && !stopped; page += 1) {
+        const rows = await deps.ledger.pending(now, SWEEP_GUEST_MAILS_BATCH, offset)
+        for (const row of rows) {
+          try {
+            if (!seen.has(row.eventId)) {
+              const event = await deps.events.findById(row.eventId)
+              const invite = event === null ? null : await deps.invites.findByEvent(row.eventId)
+              seen.set(row.eventId, event === null || invite === null ? null : { event, invite })
+            }
+            const found = seen.get(row.eventId) ?? null
+            if (found === null) {
+              offset += 1
+              continue
+            }
+            const quiet = inQuietHours(
+              now,
+              found.invite.content.timeZone ?? DEFAULT_NOTICE_TIME_ZONE,
+            )
+            const outcome = await deliverQueuedMail(
+              deps,
+              found.event,
+              found.invite,
+              row,
+              now,
+              quiet,
+            )
+            if (outcome === null || outcome === 'quiet') {
+              offset += 1
+              continue
+            }
+            if (outcome === 'budget' || outcome === 'throttled' || outcome === 'unclaimed') {
+              offset += 1
+              if (outcome === 'unclaimed') failed += 1
+              else skippedBudget += 1
+              // The day's budget is the box's: the next mails would meet the same refusal.
+              if (outcome === 'budget') {
+                stopped = true
+                break
+              }
+              continue
+            }
+            noticed += 1
+            if (outcome === 'sent') sent += 1
+            else if (outcome === 'refused' || outcome === 'failed') unsent += 1
+            else if (outcome === 'stale') stale += 1
+          } catch {
+            offset += 1
+            failed += 1
           }
-          const found = seen.get(row.eventId) ?? null
-          if (found === null) continue
-          const quiet = inQuietHours(now, found.invite.content.timeZone ?? DEFAULT_NOTICE_TIME_ZONE)
-          const outcome = await deliverQueuedMail(deps, found.event, found.invite, row, now, quiet)
-          if (outcome === null || outcome === 'quiet') continue
-          if (outcome === 'budget' || outcome === 'throttled') {
-            skippedBudget += 1
-            // The day's budget is the box's: the next mails would meet the same refusal.
-            if (outcome === 'budget') break
-            continue
-          }
-          noticed += 1
-          if (outcome === 'sent') sent += 1
-          else if (outcome === 'refused' || outcome === 'failed') unsent += 1
-          else if (outcome === 'stale') stale += 1
-        } catch {
-          failed += 1
         }
+        if (rows.length < SWEEP_GUEST_MAILS_BATCH) break
       }
     } catch {
       failed += 1

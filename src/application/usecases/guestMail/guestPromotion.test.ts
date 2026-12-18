@@ -262,6 +262,94 @@ describe('G3, the promotion from the waiting list (spec 45)', () => {
     expect(await bare.sweepGuestMails()).toMatchObject({ noticed: 0, sent: 0, failed: 0 })
   })
 
+  describe('a promotion, a demotion and a promotion again', () => {
+    it('settles the mail still waiting for the first round: one "place confirmed" per reply', async () => {
+      scene.mailBudget.take = async () => false
+      await promote()
+      await send(waiting, 'no')
+      scene.clock.advance(1000)
+      await promote()
+      scene.mailBudget.take = async () => true
+      scene.clock.advance(9 * HOUR)
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 1 })
+      expect(placeMails()).toHaveLength(1)
+    })
+
+    it('queues no second mail once one was sent for this reply', async () => {
+      await promote()
+      await send(waiting, 'no')
+      scene.clock.advance(1000)
+
+      const again = await promote()
+
+      expect(again.ok && again.value.guestMail).toBe('none')
+      expect(placeMails()).toHaveLength(1)
+      scene.clock.advance(9 * HOUR)
+      expect(await scene.sweepGuestMails()).toMatchObject({ noticed: 0, sent: 0 })
+    })
+  })
+
+  describe('a store that fails before the claim', () => {
+    it('answers held, not unsent, and the sweep sends the mail once', async () => {
+      const take = scene.mailThrottle.take.bind(scene.mailThrottle)
+      let thrown = false
+      scene.mailThrottle.take = async (...args: Parameters<typeof take>) => {
+        if (!thrown) {
+          thrown = true
+          throw new TypeError('database is locked')
+        }
+        return take(...args)
+      }
+
+      const promoted = await promote()
+
+      expect(promoted.ok && promoted.value.guestMail).toBe('held')
+      expect(placeMails()).toEqual([])
+      scene.clock.advance(9 * HOUR)
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 1 })
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0 })
+      expect(placeMails()).toHaveLength(1)
+    })
+
+    it('counts it as failed in the sweep and keeps the row queued', async () => {
+      scene.mailBudget.take = async () => false
+      await promote()
+      scene.mailBudget.take = async () => true
+      scene.clock.advance(9 * HOUR)
+      const take = scene.mailThrottle.take.bind(scene.mailThrottle)
+      scene.mailThrottle.take = async () => {
+        throw new TypeError('database is locked')
+      }
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ failed: 1, sent: 0, noticed: 0 })
+      scene.mailThrottle.take = take
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 1 })
+    })
+  })
+
+  describe('a queue longer than a page', () => {
+    it('sends a mail that stands behind a hundred rows that cannot go', async () => {
+      scene.mailBudget.take = async () => false
+      await promote()
+      scene.mailBudget.take = async () => true
+      // A hundred rows of a kind the queue cannot write yet, due earlier: they stay at the head of every page.
+      for (let i = 0; i < 100; i += 1) {
+        await scene.mailLedger.enqueue(
+          asGuestRsvpId(waiting),
+          WEDDING,
+          'changed',
+          `changed@${i}`,
+          new Date(START.getTime() - 1000 + i),
+        )
+      }
+      scene.clock.advance(9 * HOUR)
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 1, failed: 0 })
+      expect(placeMails()).toHaveLength(1)
+    })
+  })
+
   describe('the queue and its failures', () => {
     const hold = async (): Promise<void> => {
       scene.mailBudget.take = async () => false

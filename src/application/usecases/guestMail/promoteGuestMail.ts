@@ -13,12 +13,15 @@ import { deliverQueuedMail, type QueuedMailDeps } from './queuedGuestMail'
  * `sweepGuestMails` while it is valid. The host's answer says what became of it:
  *
  * - `sent`: the relay took it;
- * - `held`: it did not leave now (the day's budget, a ceiling) and waits in the queue;
- * - `unsent`: the relay refused it or something failed: it is not retried, the page remains;
+ * - `held`: it did not leave now (the day's budget, a ceiling, a store that failed before the claim) and waits in the queue: the
+ *   sweep tries it again, so the host is never told "unsent" for a mail that may still leave;
+ * - `unsent`: the relay refused it, or it could not be queued at all: nothing will send it, the page remains;
  * - `none`: nothing was written to this guest (no address, no relay, the box or the invitation does not mail, the guest stopped).
  *
  * It never throws.
  */
+
+const PROMOTED_PREFIX = 'promoted@'
 
 export type PromotionMail = 'sent' | 'held' | 'unsent' | 'none'
 
@@ -33,13 +36,19 @@ export interface PromoteGuestMail {
 
 export const makePromoteGuestMail = (deps: QueuedMailDeps): PromoteGuestMail => ({
   async announce({ event, invite, rsvp, now }) {
+    let queued = false
     try {
       const { startsAt } = invite.content
       if (!deps.mailer.canDeliver || startsAt === null) return 'none'
       if ((await deps.contacts.findByRsvp(event.id, rsvp.id)) === null) return 'none'
-      const key = `promoted@${rsvp.updatedAt.toISOString()}`
+      const key = `${PROMOTED_PREFIX}${rsvp.updatedAt.toISOString()}`
       const dueUntil = guestMailFreshUntil('promoted', now, startsAt)
+      // A reply promoted, demoted and promoted again gets one "place confirmed", not one per round: what still waits for an
+      // earlier round is settled, and a mail that already left makes the later rounds silent.
+      await deps.ledger.settleQueued(rsvp.id, 'promoted', PROMOTED_PREFIX, key, now)
+      if (await deps.ledger.hasSentWithPrefix(rsvp.id, 'promoted', PROMOTED_PREFIX)) return 'none'
       await deps.ledger.enqueue(rsvp.id, event.id, 'promoted', key, dueUntil)
+      queued = true
       const outcome = await deliverQueuedMail(
         deps,
         event,
@@ -54,6 +63,7 @@ export const makePromoteGuestMail = (deps: QueuedMailDeps): PromoteGuestMail => 
           return 'sent'
         case 'budget':
         case 'throttled':
+        case 'unclaimed':
           return 'held'
         case 'refused':
         case 'failed':
@@ -65,7 +75,8 @@ export const makePromoteGuestMail = (deps: QueuedMailDeps): PromoteGuestMail => 
       deps.logger.error('a promotion mail failed', {
         error: error instanceof Error ? error.name : 'unknown',
       })
-      return 'unsent'
+      // Queued, the row stays pending and the sweep tries it again; not queued, nothing will send it.
+      return queued ? 'held' : 'unsent'
     }
   },
 })

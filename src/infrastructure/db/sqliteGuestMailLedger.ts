@@ -109,10 +109,10 @@ export class SqliteGuestMailLedger implements GuestMailLedger {
     return row !== undefined
   }
 
-  async pending(now: Date, limit: number): Promise<readonly PendingGuestMail[]> {
+  async pending(now: Date, limit: number, offset = 0): Promise<readonly PendingGuestMail[]> {
     return this.db
       .prepare<
-        [string, number],
+        [string, number, number],
         {
           readonly rsvp_id: string
           readonly event_id: string
@@ -124,9 +124,9 @@ export class SqliteGuestMailLedger implements GuestMailLedger {
         `SELECT rsvp_id, event_id, kind, key, due_until FROM guest_mail_notices
           WHERE sent_at IS NULL AND due_until IS NOT NULL AND due_until >= ?
           ORDER BY due_until, rsvp_id, kind, key
-          LIMIT ?`,
+          LIMIT ? OFFSET ?`,
       )
-      .all(toIsoText(now), Math.max(0, limit))
+      .all(toIsoText(now), Math.max(0, limit), Math.max(0, offset))
       .flatMap((row) =>
         isGuestMailKind(row.kind)
           ? [
@@ -140,6 +140,37 @@ export class SqliteGuestMailLedger implements GuestMailLedger {
             ]
           : [],
       )
+  }
+
+  async settleQueued(
+    rsvpId: GuestRsvpId,
+    kind: GuestMailKind,
+    keyPrefix: string,
+    exceptKey: string,
+    at: Date,
+  ): Promise<number> {
+    return this.db
+      .prepare(
+        `UPDATE guest_mail_notices SET sent_at = ?, outcome = 'skipped'
+          WHERE rsvp_id = ? AND kind = ? AND sent_at IS NULL AND key <> ?
+            AND substr(key, 1, length(?)) = ?`,
+      )
+      .run(toIsoText(at), rsvpId, kind, exceptKey, keyPrefix, keyPrefix).changes
+  }
+
+  async hasSentWithPrefix(
+    rsvpId: GuestRsvpId,
+    kind: GuestMailKind,
+    keyPrefix: string,
+  ): Promise<boolean> {
+    const row = this.db
+      .prepare(
+        `SELECT 1 AS found FROM guest_mail_notices
+          WHERE rsvp_id = ? AND kind = ? AND sent_at IS NOT NULL AND outcome = 'sent'
+            AND substr(key, 1, length(?)) = ? LIMIT 1`,
+      )
+      .get(rsvpId, kind, keyPrefix, keyPrefix)
+    return row !== undefined
   }
 
   async closeExpired(now: Date): Promise<number> {

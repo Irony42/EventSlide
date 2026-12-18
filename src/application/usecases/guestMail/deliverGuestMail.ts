@@ -49,7 +49,7 @@ import type { Mailer } from '../../ports/mailer'
  *
  * Steps 5 and 6 spend a place that a lost race (7) or a refusal (8) does not give back: an over-count of one, accepted,
  * which only ever holds mail back a little sooner. A refusal at step 5 or 6 gives back what the steps before it took. It **never throws**: whatever a store or the mailer throws becomes
- * `failed`, logged by code only.
+ * `failed` (after the claim: the row is settled) or `unclaimed` (before it: the row still waits), logged by code only.
  */
 
 export type GuestDeliveryOutcome =
@@ -62,6 +62,7 @@ export type GuestDeliveryOutcome =
   | 'throttled'
   | 'budget'
   | 'lost'
+  | 'unclaimed'
   | 'sent'
   | 'refused'
   | 'failed'
@@ -121,6 +122,7 @@ export const deliverGuestMail = async (
   input: GuestMailInput,
 ): Promise<GuestDeliveryOutcome> => {
   const { eventId, rsvpId, kind, key, now } = input
+  let claimed = false
   try {
     if (!deps.mailer.canDeliver) return 'noRelay'
     const settle = (): Promise<boolean> =>
@@ -185,6 +187,7 @@ export const deliverGuestMail = async (
     // Claimed first, whatever follows (and whoever else is sweeping), and only while the address is still there.
     // The row says `skipped` until the relay has accepted the mail.
     if (!(await deps.ledger.claim(rsvpId, eventId, kind, key, now))) return 'lost'
+    claimed = true
 
     let result: Awaited<ReturnType<Mailer['send']>>
     try {
@@ -208,6 +211,7 @@ export const deliverGuestMail = async (
       kind,
       error: error instanceof Error ? error.name : 'unknown',
     })
-    return 'failed'
+    // Before the claim the row still waits (the sweep tries again); after it, the row is settled.
+    return claimed ? 'failed' : 'unclaimed'
   }
 }
