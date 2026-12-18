@@ -1,0 +1,165 @@
+import type { Event } from '../../../domain/events/event'
+import type { GuestInvite } from '../../../domain/guestInvites/guestInvite'
+import { guestMailFreshUntil } from '../../../domain/guestMail/guestMailFreshness'
+import type { GuestMailKind } from '../../../domain/guestMail/guestMailKind'
+import type { PendingGuestMail } from '../../ports/guestMailLedger'
+import { groupRecipients, type GroupedMailDeps } from './groupedGuestMail'
+import { deliverQueuedMail } from './queuedGuestMail'
+
+/**
+ * G8, "the party is cancelled", and G8b, "the party is back" (spec 45, sections 3.1 and 5): what the host's two acts
+ * write to the guests who gave an address.
+ *
+ * Both go through **the queue** (`enqueue`, `due_until`), like G3: noted in the host's request, tried at once in the
+ * background (the host's answer never waits for a relay) and replayed by `sweepGuestMails` while valid, so a day's budget
+ * that refuses them is only a delay.
+ *
+ * - **{@link GuestCancelMails.announce}**: one G8 to each reply that is a recipient of `cancelled` (yes, maybe, waitlist),
+ *   key `cancelled@<the instant of the cancellation>`, valid a week. A G8b still waiting from an earlier round is settled:
+ *   the party is cancelled again, "it is back" must never leave.
+ * - **{@link GuestCancelMails.lift}**: a G8b only to the guests **who got G8** of the round being lifted, key
+ *   `restored@<the instant of the restoration>`, valid a week and never past the start. A guest whose G8 never left (it is
+ *   still queued, or was refused) gets **no** G8b and the pending G8 is settled: they never heard of the cancellation.
+ *
+ * The mails carry no word of the host (`guestMails.ts`). Nothing here is logged with an address.
+ */
+
+/** The ledger key of a round: one G8 per reply and per cancellation. */
+export const cancelledKey = (cancelledAt: Date): string => `cancelled@${cancelledAt.toISOString()}`
+
+export const restoredKey = (restoredAt: Date): string => `restored@${restoredAt.toISOString()}`
+
+const CANCELLED_PREFIX = 'cancelled@'
+const RESTORED_PREFIX = 'restored@'
+/** No key starts with the empty string's exception: this settles every queued mail of the prefix. */
+const NO_EXCEPTION = ''
+
+export interface CancelMailsDeps extends GroupedMailDeps {
+  /** The configured origin, without a trailing slash. */
+  readonly publicUrl: string
+}
+
+export interface GuestCancelMails {
+  /**
+   * How many guests the host's next act would write to: the recipients with an address when the party is not cancelled
+   * (G8), those who got the cancellation when it is (G8b). The confirmation dialog says it.
+   */
+  willMail(event: Event, invite: GuestInvite): Promise<number>
+
+  /** Queues G8 for the cancellation made at `at` and tries them in the background. How many were queued. */
+  announce(input: {
+    readonly event: Event
+    readonly invite: GuestInvite
+    readonly at: Date
+  }): Promise<number>
+
+  /**
+   * Queues G8b for the guests who got the G8 of the cancellation made at `cancelledAt`, and settles the G8 that never
+   * left. How many G8b were queued.
+   */
+  lift(input: {
+    readonly event: Event
+    readonly invite: GuestInvite
+    readonly cancelledAt: Date
+    readonly at: Date
+  }): Promise<number>
+
+  /** Resolves when every attempt started has finished (tests, shutdown). */
+  idle(): Promise<void>
+}
+
+export const makeGuestCancelMails = (deps: CancelMailsDeps): GuestCancelMails => {
+  const inFlight = new Set<Promise<void>>()
+
+  /** Tries the rows in the order they were queued; the day's budget spent stops the rest (the sweep replays them). */
+  const attempt = (
+    event: Event,
+    invite: GuestInvite,
+    rows: readonly PendingGuestMail[],
+    now: Date,
+  ): void => {
+    const run = async (): Promise<void> => {
+      for (const row of rows) {
+        try {
+          // The host's own act: the quiet hours are for what the sweep sends on its own.
+          if ((await deliverQueuedMail(deps, event, invite, row, now, false)) === 'budget') return
+        } catch {
+          // Never throws out of the background: the row stays queued and the sweep tries it again.
+          deps.logger.error('a cancellation mail failed', { error: 'unknown' })
+        }
+      }
+    }
+    const started = run().finally(() => inFlight.delete(started))
+    inFlight.add(started)
+  }
+
+  const canWrite = async (event: Event, invite: GuestInvite, kind: GuestMailKind) =>
+    deps.mailer.canDeliver &&
+    invite.enabled &&
+    invite.content.startsAt !== null &&
+    (await deps.gate(event.id, kind))
+
+  return {
+    async willMail(event, invite) {
+      try {
+        if (!(await canWrite(event, invite, 'cancelled'))) return 0
+        const cancelledAt = invite.cancelledAt
+        if (cancelledAt === null) {
+          return (await groupRecipients(deps, event.id, 'cancelled')).length
+        }
+        const key = cancelledKey(cancelledAt)
+        let told = 0
+        for (const { rsvp } of await groupRecipients(deps, event.id, 'restored')) {
+          if (await deps.ledger.hasSent(rsvp.id, 'cancelled', key)) told += 1
+        }
+        return told
+      } catch {
+        return 0
+      }
+    },
+
+    async announce({ event, invite, at }) {
+      if (!(await canWrite(event, invite, 'cancelled'))) return 0
+      const key = cancelledKey(at)
+      const dueUntil = guestMailFreshUntil('cancelled', at, null)
+      const queued: PendingGuestMail[] = []
+      for (const { rsvp } of await groupRecipients(deps, event.id, 'cancelled')) {
+        await deps.ledger.settleQueued(rsvp.id, 'restored', RESTORED_PREFIX, NO_EXCEPTION, at)
+        if (await deps.ledger.enqueue(rsvp.id, event.id, 'cancelled', key, dueUntil)) {
+          queued.push({ rsvpId: rsvp.id, eventId: event.id, kind: 'cancelled', key, dueUntil })
+        }
+      }
+      attempt(event, invite, queued, at)
+      return queued.length
+    },
+
+    async lift({ event, invite, cancelledAt, at }) {
+      const { startsAt } = invite.content
+      if (!(await canWrite(event, invite, 'restored')) || startsAt === null) return 0
+      const wasKey = cancelledKey(cancelledAt)
+      const key = restoredKey(at)
+      const dueUntil = guestMailFreshUntil('restored', at, startsAt)
+      const queued: PendingGuestMail[] = []
+      // G8 and G8b are written to the same replies (yes, maybe, waitlist) that gave an address.
+      for (const { rsvp } of await groupRecipients(deps, event.id, 'restored')) {
+        if (await deps.ledger.hasSent(rsvp.id, 'cancelled', wasKey)) {
+          if (
+            at < dueUntil &&
+            (await deps.ledger.enqueue(rsvp.id, event.id, 'restored', key, dueUntil))
+          ) {
+            queued.push({ rsvpId: rsvp.id, eventId: event.id, kind: 'restored', key, dueUntil })
+          }
+        } else {
+          // They never heard of the cancellation: nothing to take back, and the pending G8 must not leave now.
+          await deps.ledger.settleQueued(rsvp.id, 'cancelled', CANCELLED_PREFIX, NO_EXCEPTION, at)
+        }
+      }
+      attempt(event, invite, queued, at)
+      return queued.length
+    },
+
+    async idle() {
+      await Promise.all([...inFlight])
+    },
+  }
+}

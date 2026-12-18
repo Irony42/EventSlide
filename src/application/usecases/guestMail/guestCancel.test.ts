@@ -1,0 +1,443 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { asGuestRsvpId } from '../../../domain/shared/ids'
+import { OWNER, WEDDING, rsvpScene, type RsvpScene } from '../../testing/rsvpScene'
+import { cancelledKey } from './cancelGuestMails'
+
+/**
+ * G8, "the party is cancelled", and G8b, "the party is back" (spec 45, PR 7): the host's two acts, the state they put the
+ * invitation in, and the mails that follow, which go through the queue like G3's.
+ */
+
+const HOUR = 60 * 60 * 1000
+const DAY = 24 * HOUR
+
+describe('G8 and G8b, cancelling and restoring the party (spec 45)', () => {
+  let scene: RsvpScene
+  let token: string
+
+  const address = (name: string): string => `${name}@example.test`
+
+  /** A reply with its address; the receipt it sends is out of the way. */
+  const reply = async (
+    name: string,
+    answer: 'yes' | 'maybe' | 'no',
+    email: string | null = address(name.toLowerCase()),
+  ): Promise<string> => {
+    const sent = await scene.submit({
+      token,
+      name,
+      answer,
+      adults: 1,
+      ...(email === null ? {} : { email }),
+    })
+    if (!sent.ok) throw new Error('no reply made')
+    await scene.guestMail.idle()
+    return sent.value.rsvp.id
+  }
+  const cancel = async () => {
+    const done = await scene.cancel({ eventId: WEDDING, actorId: OWNER })
+    await scene.cancelMails.idle()
+    return done
+  }
+  const restore = async () => {
+    const done = await scene.restore({ eventId: WEDDING, actorId: OWNER })
+    await scene.cancelMails.idle()
+    return done
+  }
+  const mailsOf = (word: string) =>
+    scene.mailer.sent.filter((mail) => mail.subject.includes(word)).map((mail) => mail.to)
+  const cancelledMails = () => mailsOf('annulée')
+  const restoredMails = () => mailsOf('a bien lieu')
+
+  beforeEach(async () => {
+    scene = await rsvpScene()
+    await scene.enable({ eventId: WEDDING, actorId: OWNER })
+    await scene.saveForm({ eventId: WEDDING, actorId: OWNER, enabled: true, form: { maybe: true } })
+    token = await scene.token()
+  })
+
+  describe('cancelling', () => {
+    it('writes to the yes, maybe and waitlist replies that gave an address, and to nobody else', async () => {
+      await reply('Léa', 'yes')
+      await reply('Hugo', 'maybe')
+      await reply('Inès', 'no')
+      await reply('Zoé', 'yes', null)
+
+      const done = await cancel()
+
+      expect(done.ok && done.value.mailed).toBe(2)
+      expect(cancelledMails().sort()).toEqual([address('hugo'), address('léa')])
+    })
+
+    it('says only that the party is cancelled, with the page and the stop links, and no word of the host or the guest', async () => {
+      await scene.save({ eventId: WEDDING, actorId: OWNER, message: 'Apportez des gâteaux' })
+      await reply('Léa', 'yes')
+
+      await cancel()
+
+      const [mail, ...others] = scene.mailer.sent.filter((m) => m.subject.includes('annulée'))
+      expect(others).toEqual([])
+      expect(mail?.subject).toBe('La fête du dimanche 13 décembre 2026 est annulée')
+      expect(mail?.text).toContain(`https://app.example.test/i/${token}`)
+      expect(mail?.text).toContain(`https://app.example.test/i/${token}/stop#s=`)
+      expect(mail?.text).not.toContain('gâteaux')
+      expect(mail?.text).not.toContain('Léa')
+    })
+
+    it('puts the page in the cancelled state, closes the replies and refuses a new one', async () => {
+      await cancel()
+
+      const page = await scene.view({ token })
+      expect(page.ok && page.value.state).toBe('cancelled')
+      expect(page.ok && page.value.rsvp.state).toBe('off')
+      // The page stays online but serves no address, no word, no way into the wall.
+      expect(page.ok && 'address' in page.value).toBe(false)
+      expect(page.ok && 'message' in page.value).toBe(false)
+      expect(page.ok && 'joinCode' in page.value).toBe(false)
+      expect((await scene.invites.findRsvpSettings(WEDDING))?.closedAt).not.toBeNull()
+      const refused = await scene.submit({ token, name: 'Tard', answer: 'yes', adults: 1 })
+      expect(!refused.ok && refused.error.code).toBe('rsvp.off')
+    })
+
+    it('keeps a closing the host had already made, instead of moving it', async () => {
+      await scene.close({ eventId: WEDDING, actorId: OWNER })
+      const closedAt = (await scene.invites.findRsvpSettings(WEDDING))?.closedAt
+      scene.clock.advance(HOUR)
+
+      await cancel()
+
+      expect((await scene.invites.findRsvpSettings(WEDDING))?.closedAt).toEqual(closedAt)
+    })
+
+    it('lets a guest read and erase their own reply, and refuses the address of the party', async () => {
+      const sent = await scene.submit({ token, name: 'Léa', answer: 'yes', adults: 1 })
+      if (!sent.ok) throw new Error('no reply')
+      const edit = sent.value.editToken
+      await cancel()
+
+      const own = await scene.getOwn({ token, editToken: edit })
+      expect(own.ok).toBe(true)
+      const address = await scene.viewAddress({ token, editToken: edit })
+      expect(!address.ok && address.error.code).toBe('guestInvite.notAvailable')
+      const erased = await scene.deleteOwn({ token, editToken: edit })
+      expect(erased.ok).toBe(true)
+    })
+
+    it('audits the act once, without an address', async () => {
+      await reply('Léa', 'yes')
+
+      await cancel()
+      await cancel()
+
+      const lines = scene.audit.all().filter((line) => line.action === 'event.guestInviteCancelled')
+      expect(lines).toHaveLength(1)
+      expect(JSON.stringify(lines)).not.toContain('example.test')
+    })
+
+    it('does nothing the second time: no new mail', async () => {
+      await reply('Léa', 'yes')
+      await cancel()
+
+      const again = await cancel()
+
+      expect(again.ok && again.value.mailed).toBe(0)
+      expect(cancelledMails()).toHaveLength(1)
+    })
+
+    it('answers 404 guestInvite.notFound when nothing was ever saved', async () => {
+      const blank = await rsvpScene({ invited: false })
+
+      const done = await blank.cancel({ eventId: WEDDING, actorId: OWNER })
+
+      expect(!done.ok && done.error.code).toBe('guestInvite.notFound')
+    })
+
+    it('writes nothing, and queues nothing, when the box has no relay or the invitation does not mail', async () => {
+      await reply('Léa', 'yes')
+      await scene.invites.setGuestMails(WEDDING, false)
+
+      const done = await cancel()
+
+      expect(done.ok && done.value.mailed).toBe(0)
+      expect(cancelledMails()).toEqual([])
+      expect((await scene.invites.findByEvent(WEDDING))?.cancelledAt).not.toBeNull()
+    })
+
+    it('writes nothing for an invitation that is switched off', async () => {
+      await reply('Léa', 'yes')
+      await scene.disable({ eventId: WEDDING, actorId: OWNER })
+
+      const done = await cancel()
+
+      expect(done.ok && done.value.mailed).toBe(0)
+      expect(cancelledMails()).toEqual([])
+    })
+
+    it('is a mail only for a reply that is still a recipient when it leaves', async () => {
+      const id = await reply('Léa', 'yes')
+      scene.mailBudget.take = async () => false
+      await cancel()
+      scene.mailBudget.take = async () => true
+      const moved = await scene.hostUpdate({
+        eventId: WEDDING,
+        actorId: OWNER,
+        rsvpId: asGuestRsvpId(id),
+        name: 'Léa',
+        answer: 'no',
+        adults: 1,
+      })
+      expect(moved.ok).toBe(true)
+      scene.clock.advance(9 * HOUR)
+
+      await scene.sweepGuestMails()
+
+      expect(cancelledMails()).toEqual([])
+    })
+  })
+
+  describe('the queue', () => {
+    it('holds what the day budget refuses and the sweep sends it once the budget lets it, by day', async () => {
+      await reply('Léa', 'yes')
+      scene.mailBudget.take = async () => false
+
+      const done = await cancel()
+
+      expect(done.ok && done.value.mailed).toBe(1)
+      expect(cancelledMails()).toEqual([])
+      // At night the sweep stays quiet even with a budget.
+      scene.mailBudget.take = async () => true
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0 })
+      scene.clock.advance(9 * HOUR)
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ noticed: 1, sent: 1 })
+      expect(cancelledMails()).toEqual([address('léa')])
+      expect(await scene.sweepGuestMails()).toMatchObject({ noticed: 0, sent: 0 })
+    })
+
+    it('stays worth sending a week, even past the start of the party', async () => {
+      await reply('Léa', 'yes')
+      scene.mailBudget.take = async () => false
+      await cancel()
+      scene.mailBudget.take = async () => true
+      // 6 days later at 10:00 Paris: the party (13/12) is long gone by then, the week is not over.
+      scene.clock.advance(6 * DAY + 13 * HOUR)
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 1 })
+    })
+
+    it('is not worth sending a week after the cancellation', async () => {
+      await reply('Léa', 'yes')
+      scene.mailBudget.take = async () => false
+      await cancel()
+      scene.mailBudget.take = async () => true
+      scene.clock.advance(7 * DAY + 13 * HOUR)
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0, stale: 1 })
+      expect(cancelledMails()).toEqual([])
+    })
+
+    it('counts the cancellation the budget held until it went stale, for the host, once', async () => {
+      await reply('Léa', 'yes')
+      scene.mailBudget.take = async () => false
+      await cancel()
+      scene.clock.advance(7 * DAY + 1)
+
+      await scene.sweepGuestMails()
+      await scene.sweepGuestMails()
+
+      expect((await scene.invites.findMailSettings(WEDDING))?.unsentGuestMails).toBe(1)
+    })
+
+    it('does not queue a second G8 for the same cancellation when the sweep runs', async () => {
+      await reply('Léa', 'yes')
+      await cancel()
+      scene.clock.advance(9 * HOUR)
+
+      await scene.sweepGuestMails()
+
+      expect(cancelledMails()).toHaveLength(1)
+    })
+  })
+
+  describe('restoring', () => {
+    it('writes G8b only to the guests who got the cancellation', async () => {
+      await reply('Léa', 'yes')
+      await reply('Hugo', 'maybe')
+      // Léa is told; Hugo's G8 is held by the budget and never leaves.
+      let calls = 0
+      scene.mailBudget.take = async () => calls++ === 0
+      await cancel()
+      scene.mailBudget.take = async () => true
+      expect(cancelledMails()).toHaveLength(1)
+
+      const done = await restore()
+
+      expect(done.ok && done.value.mailed).toBe(1)
+      expect(restoredMails()).toEqual([cancelledMails()[0]])
+    })
+
+    it('never lets a G8 that did not leave go once the party is back, and writes no G8b', async () => {
+      await reply('Léa', 'yes')
+      scene.mailBudget.take = async () => false
+      await cancel()
+      scene.mailBudget.take = async () => true
+
+      const done = await restore()
+      scene.clock.advance(9 * HOUR)
+      await scene.sweepGuestMails()
+
+      expect(done.ok && done.value.mailed).toBe(0)
+      expect(cancelledMails()).toEqual([])
+      expect(restoredMails()).toEqual([])
+      expect((await scene.invites.findMailSettings(WEDDING))?.unsentGuestMails).toBe(0)
+    })
+
+    it('says the party is on, with the page link and nothing of the host', async () => {
+      await reply('Léa', 'yes')
+      await cancel()
+
+      await restore()
+
+      const [mail] = scene.mailer.sent.filter((m) => m.subject.includes('a bien lieu'))
+      expect(mail?.subject).toBe('Finalement, la fête du dimanche 13 décembre 2026 a bien lieu')
+      expect(mail?.text).toContain(`https://app.example.test/i/${token}`)
+    })
+
+    it('puts the page back but leaves the replies closed', async () => {
+      await cancel()
+
+      await restore()
+
+      const page = await scene.view({ token })
+      // The scene's party is live, so the way into the wall is back with the page.
+      expect(page.ok && page.value.state).toBe('joinable')
+      expect(page.ok && page.value.rsvp.state).toBe('closed')
+      expect((await scene.invites.findByEvent(WEDDING))?.cancelledAt).toBeNull()
+    })
+
+    it('audits the act once, and does nothing for an invitation that is not cancelled', async () => {
+      await reply('Léa', 'yes')
+      const idle = await restore()
+      expect(idle.ok && idle.value.mailed).toBe(0)
+      await cancel()
+
+      await restore()
+      await restore()
+
+      expect(
+        scene.audit.all().filter((l) => l.action === 'event.guestInviteRestored'),
+      ).toHaveLength(1)
+      expect(restoredMails()).toHaveLength(1)
+    })
+
+    it('is not sent once the party has begun', async () => {
+      await reply('Léa', 'yes')
+      scene.clock.set(new Date('2026-12-12T10:00:00Z'))
+      await cancel()
+      scene.clock.set(new Date('2026-12-13T19:00:00Z'))
+
+      const done = await restore()
+
+      expect(done.ok && done.value.mailed).toBe(0)
+      expect(restoredMails()).toEqual([])
+    })
+
+    it('is held by the budget like any queued mail, and the sweep sends it', async () => {
+      await reply('Léa', 'yes')
+      await cancel()
+      scene.mailBudget.take = async () => false
+      await restore()
+      expect(restoredMails()).toEqual([])
+      scene.mailBudget.take = async () => true
+      scene.clock.advance(9 * HOUR)
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 1 })
+      expect(restoredMails()).toHaveLength(1)
+    })
+
+    it('cancelling again settles a G8b still waiting: "it is back" never leaves while it is cancelled', async () => {
+      await reply('Léa', 'yes')
+      await cancel()
+      scene.mailBudget.take = async () => false
+      await restore()
+      scene.mailBudget.take = async () => true
+      scene.clock.advance(HOUR)
+      await cancel()
+      scene.clock.advance(9 * HOUR)
+
+      await scene.sweepGuestMails()
+
+      expect(restoredMails()).toEqual([])
+    })
+
+    it('is told round by round: a second cancellation is a second G8, a second restoration a second G8b', async () => {
+      await reply('Léa', 'yes')
+      await cancel()
+      await restore()
+      scene.clock.advance(HOUR)
+
+      await cancel()
+      await restore()
+
+      expect(cancelledMails()).toHaveLength(2)
+      expect(restoredMails()).toHaveLength(2)
+    })
+  })
+
+  describe('the dialog', () => {
+    it('counts the guests the cancellation will write to, then those the restoration will', async () => {
+      await reply('Léa', 'yes')
+      await reply('Hugo', 'maybe')
+      await reply('Inès', 'no')
+      await reply('Zoé', 'yes', null)
+
+      const before = await scene.previewCancel({ eventId: WEDDING, actorId: OWNER })
+      await cancel()
+      const after = await scene.previewCancel({ eventId: WEDDING, actorId: OWNER })
+
+      expect(before.ok && before.value).toEqual({ cancelled: false, willMail: 2 })
+      expect(after.ok && after.value).toEqual({ cancelled: true, willMail: 2 })
+    })
+
+    it('counts only those who got the cancellation once it is cancelled', async () => {
+      await reply('Léa', 'yes')
+      scene.mailBudget.take = async () => false
+      await cancel()
+
+      const held = await scene.previewCancel({ eventId: WEDDING, actorId: OWNER })
+
+      expect(held.ok && held.value).toEqual({ cancelled: true, willMail: 0 })
+    })
+
+    it('counts nobody when the box would write to nobody, and fails soft on a broken store', async () => {
+      await reply('Léa', 'yes')
+      await scene.invites.setGuestMails(WEDDING, false)
+
+      const off = await scene.previewCancel({ eventId: WEDDING, actorId: OWNER })
+
+      expect(off.ok && off.value.willMail).toBe(0)
+      const failing = scene.rsvps.listByEvent.bind(scene.rsvps)
+      await scene.invites.setGuestMails(WEDDING, true)
+      scene.rsvps.listByEvent = async () => {
+        throw new Error('down')
+      }
+      const broken = await scene.previewCancel({ eventId: WEDDING, actorId: OWNER })
+      scene.rsvps.listByEvent = failing
+      expect(broken.ok && broken.value.willMail).toBe(0)
+    })
+
+    it('answers 404 guestInvite.notFound before anything is saved', async () => {
+      const blank = await rsvpScene({ invited: false })
+
+      const done = await blank.previewCancel({ eventId: WEDDING, actorId: OWNER })
+
+      expect(!done.ok && done.error.code).toBe('guestInvite.notFound')
+    })
+  })
+
+  it('names a round by the instant of the cancellation', () => {
+    expect(cancelledKey(new Date('2026-06-20T21:00:00.000Z'))).toBe(
+      'cancelled@2026-06-20T21:00:00.000Z',
+    )
+  })
+})

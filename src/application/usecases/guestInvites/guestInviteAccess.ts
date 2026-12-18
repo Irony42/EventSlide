@@ -74,6 +74,8 @@ export const recordGuestInviteAct = async (
     | 'event.guestInviteDisabled'
     | 'event.guestInviteRotated'
     | 'event.guestMailsSwitched'
+    | 'event.guestInviteCancelled'
+    | 'event.guestInviteRestored'
   >,
   at: Date,
 ): Promise<Result<void, DomainError>> => {

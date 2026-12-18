@@ -42,6 +42,11 @@ import { makeGetGuestInviteLogoMedia } from '../application/usecases/guestInvite
 import { makeGetGuestInvite } from '../application/usecases/guestInvites/getGuestInvite'
 import { makeSaveGuestInvite } from '../application/usecases/guestInvites/saveGuestInvite'
 import { makeEnableGuestInvite } from '../application/usecases/guestInvites/enableGuestInvite'
+import {
+  makeCancelGuestInvite,
+  makePreviewGuestInviteCancellation,
+  makeRestoreGuestInvite,
+} from '../application/usecases/guestInvites/cancelGuestInvite'
 import { makeDisableGuestInvite } from '../application/usecases/guestInvites/disableGuestInvite'
 import { makeRotateGuestInviteToken } from '../application/usecases/guestInvites/rotateGuestInviteToken'
 import { makeViewOwnMail } from '../application/usecases/guestRsvps/viewOwnMail'
@@ -118,6 +123,16 @@ const eraseTestSessionOf = (adapters: Adapters) =>
     clock: adapters.clock,
   })
 
+/** What the guest invitation's cancel, restore and preview share (spec 45). */
+const guestCancellation = (adapters: Adapters, mails: SharedHooks['guestCancel']) => ({
+  events: adapters.events,
+  memberships: adapters.memberships,
+  invites: adapters.guestInvites,
+  audit: adapters.audit,
+  clock: adapters.clock,
+  mails,
+})
+
 /** The events slice of the use-case bag: composition only, built by `buildUseCases`. */
 export const eventsUseCases = (
   adapters: Adapters,
@@ -129,6 +144,7 @@ export const eventsUseCases = (
     guestMail,
     guestRecover,
     guestPromotion,
+    guestCancel,
   }: SharedHooks,
 ) => ({
   // events
@@ -349,6 +365,11 @@ export const eventsUseCases = (
     audit: adapters.audit,
     clock: adapters.clock,
   }),
+  cancelGuestInvite: makeCancelGuestInvite({ ...guestCancellation(adapters, guestCancel) }),
+  restoreGuestInvite: makeRestoreGuestInvite({ ...guestCancellation(adapters, guestCancel) }),
+  previewGuestInviteCancellation: makePreviewGuestInviteCancellation(
+    guestCancellation(adapters, guestCancel),
+  ),
   rotateGuestInviteToken: makeRotateGuestInviteToken({
     events: adapters.events,
     memberships: adapters.memberships,

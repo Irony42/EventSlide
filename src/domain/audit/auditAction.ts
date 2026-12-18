@@ -173,6 +173,10 @@ export const AUDIT_ACTIONS = {
   'event.guestInviteDisabled': { subject: 'event', details: {} },
   /** The owner switched the mails to the guests on or off for the invitation (`saveGuestInvite`, spec 45). Never an address. */
   'event.guestMailsSwitched': { subject: 'event', details: {} },
+  /** The owner cancelled the party (`cancelGuestInvite`, spec 45): the replies close and G8 is queued. Never an address. */
+  'event.guestInviteCancelled': { subject: 'event', details: {} },
+  /** The owner reinstated a cancelled party (`restoreGuestInvite`, spec 45): G8b is queued for those who got G8. */
+  'event.guestInviteRestored': { subject: 'event', details: {} },
   /** The owner changed the link (`rotateGuestInviteToken`): the old one and its printed QR are dead. */
   'event.guestInviteRotated': { subject: 'event', details: {} },
   /**

@@ -6,6 +6,12 @@ import { makeGetRsvpForm } from '../usecases/guestRsvps/getRsvpForm'
 import { makeHostAddRsvp } from '../usecases/guestRsvps/hostAddRsvp'
 import { makeHostDeleteRsvp } from '../usecases/guestRsvps/hostDeleteRsvp'
 import { makePromoteGuestMail, type PromotionTimer } from '../usecases/guestMail/promoteGuestMail'
+import { makeGuestCancelMails, type GuestCancelMails } from '../usecases/guestMail/cancelGuestMails'
+import {
+  makeCancelGuestInvite,
+  makePreviewGuestInviteCancellation,
+  makeRestoreGuestInvite,
+} from '../usecases/guestInvites/cancelGuestInvite'
 import { makeSweepGuestMails } from '../usecases/guestMail/sweepGuestMails'
 import { makeHostUpdateRsvp } from '../usecases/guestRsvps/hostUpdateRsvp'
 import { makeListRsvps } from '../usecases/guestRsvps/listRsvps'
@@ -136,6 +142,11 @@ export interface RsvpScene extends GuestInviteScene {
   /** G3 (spec 45): the queue the retention sweep replays. */
   readonly sweepGuestMails: ReturnType<typeof makeSweepGuestMails>
   readonly gate: ReturnType<typeof createGuestMailGate>
+  /** G8 and G8b (spec 45): the host's cancel, restore and the dialog's count; `cancelMails.idle()` waits for the attempts. */
+  readonly cancelMails: GuestCancelMails
+  readonly cancel: ReturnType<typeof makeCancelGuestInvite>
+  readonly restore: ReturnType<typeof makeRestoreGuestInvite>
+  readonly previewCancel: ReturnType<typeof makePreviewGuestInviteCancellation>
   readonly viewOwnMail: ReturnType<typeof makeViewOwnMail>
   readonly stopMails: ReturnType<typeof makeStopGuestMails>
   readonly preferences: FakeMailPreferenceRepository
@@ -198,6 +209,8 @@ export const rsvpScene = async (
   const guestMail = makeGuestMailReceipts(mailDeps)
   const promotion = makePromoteGuestMail(mailDeps, options.promotionTimer)
   const sweepGuestMails = makeSweepGuestMails({ ...mailDeps, events, invites, clock })
+  const cancelMails = makeGuestCancelMails(mailDeps)
+  const cancelDeps = { ...access, audit, clock, mails: cancelMails }
   const recover = makeGuestRecover({ ...mailDeps, events, invites, households, clock })
   const retired: string[] = []
   const invalidateBook = async (eventId: string, reason: string): Promise<void> =>
@@ -288,6 +301,10 @@ export const rsvpScene = async (
     recover,
     sweepGuestMails,
     gate,
+    cancelMails,
+    cancel: makeCancelGuestInvite(cancelDeps),
+    restore: makeRestoreGuestInvite(cancelDeps),
+    previewCancel: makePreviewGuestInviteCancellation(cancelDeps),
     submit: makeSubmitRsvp({
       ...publicAccess,
       rsvps,

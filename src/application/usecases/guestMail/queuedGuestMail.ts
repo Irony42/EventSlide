@@ -7,7 +7,7 @@ import { deliverGuestMail, type GuestDeliveryOutcome, type GuestMailDeps } from 
 import { guestMailLinks } from './guestReceipts'
 
 /**
- * **Sending one mail of the queue** (spec 45, section 5: G3 now, G8 and G8b later): what the request that queued it and the
+ * **Sending one mail of the queue** (spec 45, section 5: G3, G8 and G8b): what the request that queued it and the
  * sweep that replays it both do, so the two cannot differ. It builds the mail from the invitation and goes through
  * `deliverGuestMail` (gate, ceilings, budget, claim: one mail only, whoever gets there first).
  *
@@ -35,10 +35,13 @@ export const deliverQueuedMail = async (
   now: Date,
   quiet: boolean,
 ): Promise<GuestDeliveryOutcome | null> => {
-  if (row.kind !== 'promoted') return null
+  const { kind } = row
+  if (kind !== 'promoted' && kind !== 'cancelled' && kind !== 'restored') return null
   const { startsAt } = invite.content
-  // The page is served only with a start; a party that has begun is no news.
-  const fresh = startsAt !== null && now < row.dueUntil && now < startsAt
+  // The page is served only with a start. A party that has begun is no news, except that it was cancelled: G8 is bound
+  // by its week only (spec 45, section 3.1).
+  const fresh =
+    startsAt !== null && now < row.dueUntil && (kind === 'cancelled' || now < startsAt)
   if (startsAt === null) {
     await deps.ledger.note(row.rsvpId, event.id, row.kind, row.key, now, 'skipped')
     return 'stale'
@@ -59,7 +62,7 @@ export const deliverQueuedMail = async (
           startsAt,
           links: guestMailLinks(deps.publicUrl, invite.token.value, contact.stopToken),
         }),
-        kind: 'promoted',
+        kind,
       }),
   })
 }

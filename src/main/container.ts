@@ -1346,7 +1346,11 @@ export const createContainer = async (
     streamHub,
     photoQueueDepth,
     mailIdle: async () => {
-      await Promise.all([usecases.guestMail.idle(), usecases.guestRecover.idle()])
+      await Promise.all([
+        usecases.guestMail.idle(),
+        usecases.guestRecover.idle(),
+        usecases.guestCancel.idle(),
+      ])
     },
     dispose: async () => {
       // First: a sweep that started after the database was closed would log a failure
