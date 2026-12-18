@@ -67,6 +67,7 @@ import type { GetDiagnostic } from '../../application/usecases/site/getDiagnosti
 import type { GetServerStatus } from '../../application/usecases/site/getServerStatus'
 import type { ListSiteAccounts } from '../../application/usecases/site/listSiteAccounts'
 import type { ListSiteAudit } from '../../application/usecases/site/listSiteAudit'
+import type { GetSiteClientStats } from '../../application/usecases/site/getSiteClientStats'
 import type { ListSiteClientEvents } from '../../application/usecases/site/listSiteClientEvents'
 import type { ListSiteClients } from '../../application/usecases/site/listSiteClients'
 import type { GetClientLimits } from '../../application/usecases/clients/getClientLimits'
@@ -293,6 +294,7 @@ export interface HttpUseCases {
   // the box, content-free (`SiteOverview`) ...
   readonly listSiteClients: ListSiteClients
   readonly listSiteClientEvents: ListSiteClientEvents
+  readonly getSiteClientStats: GetSiteClientStats
   readonly listSiteAccounts: ListSiteAccounts
   readonly getActivationFunnel: GetActivationFunnel
   /** The instance statistics (spec 44). */
