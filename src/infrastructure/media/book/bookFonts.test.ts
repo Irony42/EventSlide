@@ -93,14 +93,27 @@ describe('the glyphs of the seven languages', () => {
   /** What the table of the book's words and the guests' names need beyond ASCII: fr, de, en, es, it, nl, pt. */
   const SEVEN_LANGUAGES = 'àâäçéèêëîïôöùûüÿœæÀÉÈÇ ßÄÖÜ ñáíóúÑ ãõÃÕ ĳĲ ìòÌ'
 
-  /** La Belle Aurore (the Album noir's handwritten captions) has no ĳ/Ĳ: a caption with one goes whole to the Noto fallback. */
-  const LACKS_IJ = new Set(['LaBelleAurore-Regular.ttf'])
+  /**
+   * What a face cannot draw among the seven languages: a text with one goes whole to the Noto fallback.
+   * La Belle Aurore (the Album noir's handwritten captions) has neither ĳ nor Ĳ; Barlow and Barlow Condensed
+   * (the Collection) have the ĳ but no Ĳ; Source Serif 4 (the Gazette's body, bylines and captions) has neither.
+   */
+  const LACKS: Readonly<Record<string, string>> = {
+    'LaBelleAurore-Regular.ttf': 'ĳĲ',
+    'Barlow-Regular.ttf': 'Ĳ',
+    'Barlow-SemiBold.ttf': 'Ĳ',
+    'BarlowCondensed-ExtraBoldItalic.ttf': 'Ĳ',
+    'SourceSerif4-Regular.ttf': 'ĳĲ',
+    'SourceSerif4-Italic.ttf': 'ĳĲ',
+  }
 
   it.each(shippedFaces())('%s draws accents, ß, ñ, ã, õ and ĳ', (file) => {
     const path = join(FONT_DIRECTORY, file)
-    if (LACKS_IJ.has(file)) {
-      expect(covers(path, SEVEN_LANGUAGES.replace('ĳĲ', '')), file).toBe(true)
-      expect(covers(path, 'ĳ'), file).toBe(false)
+    const lacks = LACKS[file]
+    if (lacks !== undefined) {
+      const rest = [...lacks].reduce((text, char) => text.replaceAll(char, ''), SEVEN_LANGUAGES)
+      expect(covers(path, rest), file).toBe(true)
+      for (const char of lacks) expect(covers(path, char), file + ' ' + char).toBe(false)
       return
     }
     expect(covers(path, SEVEN_LANGUAGES), file).toBe(true)

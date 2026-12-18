@@ -362,6 +362,22 @@ that renders guest-supplied content. The short version:
   `src/infrastructure/media/fonts/` for the PDF (Libre Caslon Text is a static 400 cut of google/fonts' variable font,
   made with `fonttools varLib.instancer`: fontkit cannot instance). La Belle Aurore has no `ĳ`: such a caption goes
   whole to Noto Serif.
+  **Two more draw the Planche-contact and Collection book styles (spec 46)**: Archivo Narrow (one variable-range
+  woff2 per subset, `font-weight: 400 700`: Google serves the same file for both weights) and Barlow (400 and 600),
+  about 100 kB of woff2 for the host's book preview only; the PDF reads static `.ttf` in
+  `src/infrastructure/media/fonts/`: Archivo Narrow Regular and Bold (static cuts of google/fonts' variable font,
+  `fonttools varLib.instancer`), Barlow Regular and SemiBold, and Barlow Condensed ExtraBold Italic. Barlow Condensed
+  (the Collection's title) has no web woff2 of its own here: the print-card track ships it, with Libre Franklin and
+  Playfair Display 900 (PR #790), and the book preview draws them once that is in. Barlow and Barlow Condensed have the
+  `ĳ` but no capital `Ĳ`: such a text goes whole to Noto Sans.
+  **Three more draw the Gazette book style (spec 46)**: Source Serif 4 (one variable-range woff2 per subset for the
+  upright, `font-weight: 400 600`, and one for the italic 400), about 130 kB of woff2 for the host's book preview
+  only. The PDF reads static `.ttf` in `src/infrastructure/media/fonts/`: Playfair Display Black (the masthead and
+  headlines), Source Serif 4 Regular and Italic (body, bylines, captions; the wght 400 / opsz 20 default instances of
+  google/fonts' variable fonts) and Libre Franklin Bold (the authors line), all cut with `fonttools varLib.instancer`.
+  Playfair Display 900 and Libre Franklin have no web woff2 of their own here: the print-card track ships them
+  (PR #790), and the book preview draws them once that is in (Playfair 500 to 700 are already on main). Source
+  Serif 4 has neither `ĳ` nor `Ĳ`: such a text, in the two-column guest-book letters too, goes whole to Noto Serif.
 
 ---
 

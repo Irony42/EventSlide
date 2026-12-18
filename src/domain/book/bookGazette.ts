@@ -47,7 +47,7 @@ export const chapterBrief = (
       clock(chapter.endMs, timeZone, language),
     ),
   ]
-  const hearts = chapterTopHearts(plan)[index] ?? 0
+  const hearts = chapterTopHearts(plan)[index]!
   if (hearts > 0) lines.push(words.briefLoved(hearts))
   lines.push(words.briefOrder)
   return lines

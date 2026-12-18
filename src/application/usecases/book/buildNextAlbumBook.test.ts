@@ -305,6 +305,29 @@ describe('buildNextAlbumBook', () => {
       expect(pulled().authors.every((a) => a === null)).toBe(true)
     })
 
+    it('signs the cover photograph with its guest only when the host asked for names', async () => {
+      world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Zoë 🎉' }))
+      await seedPhoto({ id: 'p1', author: { kind: 'guest', id: 'guest-1' } })
+      await askForBook()
+      await world.build()
+      expect(world.renderer.books[0]?.input.cover.photoAuthor).toBe('Zoë')
+    })
+
+    it('leaves the cover photograph unsigned when the host turned names off', async () => {
+      world.guests.seed(aGuest({ id: 'guest-1', eventId: 'event-1', displayName: 'Zoë' }))
+      await seedPhoto({ id: 'p1', author: { kind: 'guest', id: 'guest-1' } })
+      await askForBook({ showAuthors: false })
+      await world.build()
+      expect(world.renderer.books[0]?.input.cover.photoAuthor).toBeNull()
+    })
+
+    it('leaves the cover photograph unsigned when the host took it', async () => {
+      await seedPhoto({ id: 'p1', author: { kind: 'host', id: 'user-1' } })
+      await askForBook()
+      await world.build()
+      expect(world.renderer.books[0]?.input.cover.photoAuthor).toBeNull()
+    })
+
     it('draws a caption that is only emoji as no caption at all', async () => {
       await seedPhoto({ id: 'p1', caption: '🎉🎉' })
       await askForBook()

@@ -1,6 +1,11 @@
 import type { CSSProperties } from 'react'
 import { cx } from '../../../design-system/classNames'
-import type { BookPreviewDto, BookPreviewPageDto, BookPreviewPhotoDto } from '../../../lib/api/dto'
+import type {
+  BookPreviewDto,
+  BookPreviewGazetteDto,
+  BookPreviewPageDto,
+  BookPreviewPhotoDto,
+} from '../../../lib/api/dto'
 import { containBox, fitSize, ptPct, TRIM_PT } from './bookGeometry'
 import styles from './BookPageView.module.css'
 
@@ -338,14 +343,12 @@ export function Bandeau({
 
 /** The readers' letters: a band, then the guest book flowing in two columns, each message followed by its author. */
 export function Letters({
-  preview,
+  gazette,
   page,
 }: {
-  readonly preview: BookPreviewDto
+  readonly gazette: BookPreviewGazetteDto
   readonly page: BookPreviewPageDto
 }) {
-  const { gazette } = preview
-  if (gazette === null) return null
   return (
     <>
       <Band
@@ -379,9 +382,14 @@ export function Letters({
 }
 
 /** The page before the last: the thanks, then the masthead box ("l'ours") in two columns. */
-export function Ours({ preview }: { readonly preview: BookPreviewDto }) {
-  const { gazette, thanks } = preview
-  if (gazette === null) return null
+export function Ours({
+  gazette,
+  preview,
+}: {
+  readonly gazette: BookPreviewGazetteDto
+  readonly preview: BookPreviewDto
+}) {
+  const { thanks } = preview
   const joined = thanks.names.map((p) => `${p.name} (${p.photoCount})`).join('  ·  ')
   const heading = mm(12.6, 30, 184.8, 30)
   const list = mm(12.6, 64, 184.8, 84)
@@ -422,9 +430,7 @@ export function Ours({ preview }: { readonly preview: BookPreviewDto }) {
 }
 
 /** The closing page's sign-off, in the headline face, under a double rule. */
-export function Signoff({ preview }: { readonly preview: BookPreviewDto }) {
-  const { gazette } = preview
-  if (gazette === null) return null
+export function Signoff({ gazette }: { readonly gazette: BookPreviewGazetteDto }) {
   const box = mm(15, 30, 180, 24)
   return (
     <>

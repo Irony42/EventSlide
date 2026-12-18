@@ -71,6 +71,53 @@ describe('noir, a handwritten caption its face cannot draw', () => {
   })
 })
 
+describe('collection, an Ĳ its Barlow faces cannot draw', () => {
+  it('draws the title and the caption whole in the fallback, inside their boxes, without cutting them', async () => {
+    // Barlow and Barlow Condensed have the ĳ but no capital Ĳ: the whole text goes to Noto Sans, which is wider.
+    const caption = ('Ĳsselmeer au petit matin, ' + words(60)).slice(0, 60).trim()
+    const pages = await drawAll(
+      await renderInputOf({
+        photos: album(12),
+        options: { style: 'collection', includeGuestbook: false },
+        captions: () => caption,
+        title: 'Ĳsselmeer, la grande fête de famille',
+      }),
+      { strict: true },
+    )
+
+    const traces = pages.flatMap((page) => page.trace)
+    const drawn = traces.filter((t) => t.text.startsWith('Ĳsselmeer'))
+    expect(drawn.length).toBeGreaterThan(1)
+    expect(drawn.every((t) => !t.ellipsized && t.h <= t.boxH + 0.5)).toBe(true)
+  })
+})
+
+describe('gazette, an Ĳ its Source Serif faces cannot draw', () => {
+  it('draws the captions and a 500-character guest-book message whole in the fallback, in their boxes, without cutting them', async () => {
+    // Source Serif 4 has neither ĳ nor Ĳ: the whole text goes to Noto Serif, which is wider. The guest-book letters
+    // flow in two columns, whose fit is simulated: a long message in the wider fallback must still fit its columns.
+    const caption = ('Ĳsselmeer au petit matin, ' + words(60)).slice(0, 60).trim()
+    const messages = [makeMessage({ n: 1, length: 500 }), makeMessage({ n: 2, length: 100 })]
+    const message = ('Ĳsselmeer, ' + words(500)).slice(0, 500)
+    const pages = await drawAll(
+      await renderInputOf({
+        photos: album(12),
+        messages,
+        options: { style: 'gazette', includeGuestbook: true },
+        captions: () => caption,
+        messageTexts: { [messages[0]!.id]: message },
+      }),
+      { strict: true },
+    )
+
+    const traces = pages.flatMap((page) => page.trace)
+    const drawn = traces.filter((t) => t.text.startsWith('Ĳsselmeer'))
+    expect(drawn.some((t) => t.text.length > 200)).toBe(true)
+    expect(drawn.length).toBeGreaterThan(1)
+    expect(drawn.every((t) => !t.ellipsized && t.h <= t.boxH + 0.5)).toBe(true)
+  })
+})
+
 describe.each(BOOK_STYLES)('%s, strict, at the limits of the texts', (style) => {
   it('draws every page without cutting a text', async () => {
     const pages = await drawAll(await SETUP(style), { strict: true })
