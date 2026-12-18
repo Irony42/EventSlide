@@ -74,9 +74,10 @@ export const changedFields = (
  * What the sweep does about a change (spec 45, G4):
  *
  * - `none`: nothing changed since the last mail;
- * - `wait`: it changed less than two hours ago, so a second correction can still join the first;
+ * - `wait`: it changed less than two hours ago, so a second correction can still join the first, **or** the last change
+ *   mail left less than a day ago (one G4 a day): the change stays pending and goes in the next mail, it is not lost;
  * - `send`: due;
- * - `advance`: due, but the limits (one G4 a day, three per event) forbid a mail: **the sent state moves on without one**,
+ * - `advance`: due, but the cap of three per event is reached: **the sent state moves on without one**,
  *   the page alone says it.
  */
 export type ChangeMailDecision = 'none' | 'wait' | 'send' | 'advance'
@@ -94,7 +95,7 @@ export const changeMailDue = (
     lastChangeMailAt !== null &&
     now.getTime() - lastChangeMailAt.getTime() < CHANGE_MAIL_MIN_GAP_MS
   ) {
-    return 'advance'
+    return 'wait'
   }
   return 'send'
 }

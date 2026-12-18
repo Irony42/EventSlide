@@ -123,10 +123,14 @@ describe('changeMailDue', () => {
     expect(changeMailDue(CHANGED, 3, null, after(3 * HOUR))).toBe('advance')
   })
 
-  it('sends at most one a day', () => {
+  it('still advances without a mail once three were sent, even inside the day', () => {
+    expect(changeMailDue(CHANGED, 3, after(3 * HOUR - 1), after(3 * HOUR))).toBe('advance')
+  })
+
+  it('sends at most one a day: inside the day the change waits, it is not dropped', () => {
     const last = new Date(after(3 * HOUR).getTime() - 24 * HOUR + 1)
 
-    expect(changeMailDue(CHANGED, 1, last, after(3 * HOUR))).toBe('advance')
+    expect(changeMailDue(CHANGED, 1, last, after(3 * HOUR))).toBe('wait')
     expect(changeMailDue(CHANGED, 1, new Date(last.getTime() - 1), after(3 * HOUR))).toBe('send')
   })
 })
