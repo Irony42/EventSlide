@@ -160,7 +160,7 @@ describe('H1, a place was freed', () => {
         .sort(),
     ).toEqual(['cohote@example.test', 'hote@example.test'])
     const text = freed(world)[0]?.text ?? ''
-    expect(text).toContain('2 places libres, 2 réponses en attente dont 1 tient dans ces places.')
+    expect(text).toContain('2 places libres. 1 réponse en attente pourrait prendre une de ces places.')
     expect(text).toContain(
       'https://photos.example.test/admin/events/camille-et-sacha/rsvps?tab=waitlist',
     )

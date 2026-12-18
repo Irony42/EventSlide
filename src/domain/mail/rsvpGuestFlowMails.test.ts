@@ -25,7 +25,7 @@ describe('H1, a place was freed', () => {
 
     expect(mail.subject).toBe(`Une place s’est libérée pour «${NBSP}Camille et Sacha${NBSP}»`)
     expect(mail.text).toContain(
-      '2 places libres, 3 réponses en attente dont 1 tient dans ces places.',
+      '2 places libres. 1 réponse en attente pourrait prendre une de ces places.',
     )
     expect(mail.text).toContain(`Les réponses en attente${NBSP}:\n${PAGE}`)
     expect(mail.text).toContain(`Pour ne plus recevoir ces e-mails${NBSP}: menu du compte`)
@@ -48,8 +48,8 @@ describe('H1, a place was freed', () => {
       found: { free: 3, waiting: 4, fitting: 2 },
     })
 
-    expect(one.text).toContain('1 place libre, 1 réponse en attente dont 1 tient dans cette place.')
-    expect(many.text).toContain('3 places free, 4 replies waiting, 2 of which fit in those places.')
+    expect(one.text).toContain('1 place libre. 1 réponse en attente pourrait prendre cette place.')
+    expect(many.text).toContain('3 places free. 2 waiting replies could take one of those places.')
   })
 
   it('folds the event name to one line', () => {

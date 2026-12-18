@@ -21,7 +21,7 @@ interface Words {
   readonly greeting: string
   readonly freedSubject: (name: string) => string
   /** `free` places, `waiting` replies waiting, `fitting` of them that fit in those places. */
-  readonly freedBody: (free: number, waiting: number, fitting: number) => string
+  readonly freedBody: (free: number, fitting: number) => string
   readonly freedOpen: string
   readonly firstSubject: (name: string) => string
   readonly firstBody: (name: string) => string
@@ -36,8 +36,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
   fr: {
     greeting: 'Bonjour,',
     freedSubject: (name) => `Une place s’est libérée pour «${NBSP}${name}${NBSP}»`,
-    freedBody: (free, waiting, fitting) =>
-      `${free} ${one(free, 'place libre', 'places libres')}, ${waiting} ${one(waiting, 'réponse en attente', 'réponses en attente')} dont ${fitting} ${one(fitting, 'tient', 'tiennent')} dans ${one(free, 'cette place', 'ces places')}.`,
+    freedBody: (free, fitting) =>
+      `${free} ${one(free, 'place libre', 'places libres')}. ${fitting} ${one(fitting, 'réponse en attente pourrait', 'réponses en attente pourraient')} prendre ${one(free, 'cette place', 'une de ces places')}.`,
     freedOpen: `Les réponses en attente${NBSP}:`,
     firstSubject: (name) => `Première réponse à «${NBSP}${name}${NBSP}»`,
     firstBody: (name) => `Votre première réponse est arrivée pour «${NBSP}${name}${NBSP}».`,
@@ -48,8 +48,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
   en: {
     greeting: 'Hello,',
     freedSubject: (name) => `A place has opened up for "${name}"`,
-    freedBody: (free, waiting, fitting) =>
-      `${free} ${one(free, 'place free', 'places free')}, ${waiting} ${one(waiting, 'reply waiting', 'replies waiting')}, ${fitting} of which ${one(fitting, 'fits', 'fit')} in ${one(free, 'that place', 'those places')}.`,
+    freedBody: (free, fitting) =>
+      `${free} ${one(free, 'place free', 'places free')}. ${fitting} ${one(fitting, 'waiting reply could', 'waiting replies could')} take ${one(free, 'that place', 'one of those places')}.`,
     freedOpen: 'The replies on the waiting list:',
     firstSubject: (name) => `First reply to "${name}"`,
     firstBody: (name) => `Your first reply has arrived for "${name}".`,
@@ -60,8 +60,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
   de: {
     greeting: 'Guten Tag,',
     freedSubject: (name) => `Ein Platz ist frei geworden für „${name}“`,
-    freedBody: (free, waiting, fitting) =>
-      `${free} ${one(free, 'Platz frei', 'Plätze frei')}, ${waiting} ${one(waiting, 'Antwort wartet', 'Antworten warten')}, davon ${one(fitting, 'passt', 'passen')} ${fitting} in ${one(free, 'diesen Platz', 'diese Plätze')}.`,
+    freedBody: (free, fitting) =>
+      `${free} ${one(free, 'Platz frei', 'Plätze frei')}. ${fitting} ${one(fitting, 'wartende Antwort könnte', 'wartende Antworten könnten')} ${one(free, 'diesen Platz', 'einen dieser Plätze')} bekommen.`,
     freedOpen: 'Die wartenden Antworten:',
     firstSubject: (name) => `Erste Antwort auf „${name}“`,
     firstBody: (name) => `Ihre erste Antwort für „${name}“ ist eingetroffen.`,
@@ -73,8 +73,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
   es: {
     greeting: 'Hola,',
     freedSubject: (name) => `Se ha liberado una plaza para «${name}»`,
-    freedBody: (free, waiting, fitting) =>
-      `${free} ${one(free, 'plaza libre', 'plazas libres')}, ${waiting} ${one(waiting, 'respuesta en espera', 'respuestas en espera')}, de las cuales ${fitting} ${one(fitting, 'cabe', 'caben')} en ${one(free, 'esa plaza', 'esas plazas')}.`,
+    freedBody: (free, fitting) =>
+      `${free} ${one(free, 'plaza libre', 'plazas libres')}. ${fitting} ${one(fitting, 'respuesta en espera podría', 'respuestas en espera podrían')} ocupar ${one(free, 'esa plaza', 'una de esas plazas')}.`,
     freedOpen: 'Las respuestas en espera:',
     firstSubject: (name) => `Primera respuesta a «${name}»`,
     firstBody: (name) => `Ha llegado su primera respuesta para «${name}».`,
@@ -86,8 +86,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
   it: {
     greeting: 'Buongiorno,',
     freedSubject: (name) => `Si è liberato un posto per «${name}»`,
-    freedBody: (free, waiting, fitting) =>
-      `${free} ${one(free, 'posto libero', 'posti liberi')}, ${waiting} ${one(waiting, 'risposta in attesa', 'risposte in attesa')}, di cui ${fitting} ${one(fitting, 'ci sta', 'ci stanno')} in ${one(free, 'quel posto', 'quei posti')}.`,
+    freedBody: (free, fitting) =>
+      `${free} ${one(free, 'posto libero', 'posti liberi')}. ${fitting} ${one(fitting, 'risposta in attesa potrebbe', 'risposte in attesa potrebbero')} occupare ${one(free, 'quel posto', 'uno di quei posti')}.`,
     freedOpen: 'Le risposte in attesa:',
     firstSubject: (name) => `Prima risposta a «${name}»`,
     firstBody: (name) => `È arrivata la sua prima risposta per «${name}».`,
@@ -99,8 +99,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
   nl: {
     greeting: 'Goedendag,',
     freedSubject: (name) => `Er is een plek vrijgekomen voor “${name}”`,
-    freedBody: (free, waiting, fitting) =>
-      `${free} ${one(free, 'plek vrij', 'plekken vrij')}, ${waiting} ${one(waiting, 'antwoord wacht', 'antwoorden wachten')}, waarvan ${fitting} in ${one(free, 'die plek', 'die plekken')} ${one(fitting, 'past', 'passen')}.`,
+    freedBody: (free, fitting) =>
+      `${free} ${one(free, 'plek vrij', 'plekken vrij')}. ${fitting} ${one(fitting, 'wachtend antwoord zou', 'wachtende antwoorden zouden')} ${one(free, 'die plek', 'een van die plekken')} kunnen innemen.`,
     freedOpen: 'De wachtende antwoorden:',
     firstSubject: (name) => `Eerste antwoord op “${name}”`,
     firstBody: (name) => `Uw eerste antwoord voor “${name}” is binnen.`,
@@ -112,8 +112,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
   pt: {
     greeting: 'Olá,',
     freedSubject: (name) => `Libertou-se uma vaga para “${name}”`,
-    freedBody: (free, waiting, fitting) =>
-      `${free} ${one(free, 'vaga livre', 'vagas livres')}, ${waiting} ${one(waiting, 'resposta em espera', 'respostas em espera')}, das quais ${fitting} ${one(fitting, 'cabe', 'cabem')} em ${one(free, 'essa vaga', 'essas vagas')}.`,
+    freedBody: (free, fitting) =>
+      `${free} ${one(free, 'vaga livre', 'vagas livres')}. ${fitting} ${one(fitting, 'resposta em espera poderia', 'respostas em espera poderiam')} ocupar ${one(free, 'essa vaga', 'uma dessas vagas')}.`,
     freedOpen: 'As respostas em espera:',
     firstSubject: (name) => `Primeira resposta a “${name}”`,
     firstBody: (name) => `Chegou a sua primeira resposta para “${name}”.`,
@@ -155,7 +155,7 @@ export const rsvpFreedMail = ({
   return mailOf(
     to,
     words.freedSubject(toSingleLine(eventName)),
-    [words.freedBody(found.free, found.waiting, found.fitting), '', words.freedOpen, pageUrl],
+    [words.freedBody(found.free, found.fitting), '', words.freedOpen, pageUrl],
     words,
   )
 }
