@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { Button } from '../../../design-system/components/Button'
 import { Card } from '../../../design-system/components/Card'
 import { useToast } from '../../../design-system/components/useToast'
+import type { GuestInviteCancellationDto } from '../../../lib/api/dto'
 import { formatDateTime } from '../../../lib/format'
+import { ApiError } from '../../../lib/http'
 import { canManageEvent } from '../../../lib/eventLifecycle'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { useApi } from '../../../lib/useApi'
@@ -28,6 +30,8 @@ import styles from './EventSectionPage.module.css'
  * download is the first thing on this page. The button stays reachable while it waits, pointing at
  * the sentence that says what is missing (a disabled button would leave the tab order silently).
  */
+const NOBODY_TO_WARN: GuestInviteCancellationDto = { cancelled: false, willMail: 0 }
+
 export function EventAlbumSection() {
   const t = useTranslations()
   const { locale } = useLocale()
@@ -39,17 +43,24 @@ export function EventAlbumSection() {
   const blockedHintId = useId()
   const api = useApi()
   // How many guests a cancellation would tell (spec 45), for the deletion dialog. Only the owner may cancel: the others read
-  // nothing. An event with no invitation answers 404, which reads as nobody to warn.
+  // nothing. An event with no invitation answers 404, which reads as nobody to warn: that is an answer, not a failure.
   const owner = canManageEvent(event.role)
   const readGuests = useCallback(
-    async (signal: AbortSignal) =>
-      owner
-        ? await api.guestInviteCancellation(event.slug, signal)
-        : { cancelled: false, willMail: 0 },
+    async (signal: AbortSignal): Promise<GuestInviteCancellationDto> => {
+      if (!owner) return NOBODY_TO_WARN
+      try {
+        return await api.guestInviteCancellation(event.slug, signal)
+      } catch (cause) {
+        if (cause instanceof ApiError && cause.status === 404) return NOBODY_TO_WARN
+        throw cause
+      }
+    },
     [api, owner, event.slug],
   )
   const guests = useLoader(readGuests).data
-  const guestsToWarn = guests === null || guests.cancelled ? 0 : guests.willMail
+  // A closed event (the party is over) cannot be cancelled any more: there is no one to tell first.
+  const guestsToWarn =
+    guests === null || guests.cancelled || guests.cancellable === false ? 0 : guests.willMail
 
   const nowMs = useServerNow(offsetMs)
   const purgeAt = event.purge?.at ?? null
