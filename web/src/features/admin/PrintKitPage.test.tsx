@@ -337,8 +337,8 @@ describe('PrintKitPage', () => {
     renderPage(apiFor())
     await screen.findByRole('heading', { name: fr.admin.printKitTitle })
 
-    // The open entry (Modèle) holds fifteen designs; the toolbar holds the three formats.
-    expect(screen.getAllByRole('radio')).toHaveLength(18)
+    // The open entry (Modèle) holds the seventeen designs that are drawn; the toolbar holds the three formats.
+    expect(screen.getAllByRole('radio')).toHaveLength(20)
     expect(screen.getByRole('radio', { name: fr.admin.printFormatShortCard })).toBeChecked()
     expect(screen.getByRole('combobox', { name: fr.admin.printKitLanguage })).toBeInTheDocument()
     expect(firstQr()).toHaveAccessibleName(fr.admin.qrAlt('Camille & Sacha'))
@@ -373,6 +373,29 @@ describe('PrintKitPage', () => {
       expect(window.localStorage.getItem('eventslide.print.camille-et-sacha')).toContain(
         '"design":"billet"',
       )
+    })
+
+    it('offers only the designs that are drawn, and Grille’s disc only on Grille', async () => {
+      const user = userEvent.setup()
+      renderPage(apiFor())
+      await screen.findByRole('heading', { name: fr.admin.printKitTitle })
+      const paper = () => [...document.querySelectorAll('[data-format]')].at(-1) as HTMLElement
+
+      expect(screen.queryByRole('radio', { name: fr.admin.printDesignNames.carreau })).toBeNull()
+      expect(screen.queryByRole('radio', { name: fr.admin.printDiscOutline })).toBeNull()
+      expect(
+        screen.getByRole('radio', { name: fr.admin.printDesignNames.quine }),
+      ).toBeInTheDocument()
+
+      await user.click(screen.getByRole('radio', { name: fr.admin.printDesignNames.grille }))
+      await user.click(screen.getByRole('radio', { name: fr.admin.printDiscOutline }))
+
+      expect(paper().querySelectorAll('circle[data-disc="outline"]')).toHaveLength(4)
+      expect(window.localStorage.getItem('eventslide.print.camille-et-sacha')).toContain(
+        '"disc":"outline"',
+      )
+      await user.click(screen.getByRole('radio', { name: fr.admin.printDesignNames.quine }))
+      expect(screen.queryByRole('radio', { name: fr.admin.printDiscOutline })).toBeNull()
     })
 
     it('prints the name of the event until the host types a title, and the title after', async () => {

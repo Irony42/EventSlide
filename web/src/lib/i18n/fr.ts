@@ -1868,6 +1868,11 @@ export const fr = {
       seventies: 'Années 70',
       nuit: 'Nuit',
       guirlande: 'Guirlande',
+      quine: 'Quine',
+      carreau: 'Carreau',
+      conserve: 'Conserve',
+      fanzine: 'Fanzine',
+      grille: 'Grille',
     } satisfies Record<PrintDesign, string>,
     printSwatchNames: {
       coral: 'Corail',
@@ -1906,6 +1911,9 @@ export const fr = {
     printKitColourEvent: 'Couleur de la soirée',
     printKitColourCustom: 'Autre couleur',
     printKitInkHeavy: 'Fond plein : ce modèle utilise beaucoup d’encre.',
+    printKitDisc: 'Disque de la Grille',
+    printDiscFill: 'Disque plein',
+    printDiscOutline: 'Disque en contour',
     printWorkshopLabel: 'Réglages de la carte',
     printPanelTexts: 'Textes',
     printPanelColours: 'Couleurs',
@@ -4177,6 +4185,10 @@ export const fr = {
     boom: 'Scannez !',
     meanwhileTable: (table: string) => `Pendant ce temps, à la table ${table}…`,
     meanwhile: 'Pendant ce temps, sur l’écran…',
+    /* Spec 46: the fixed words of the designs, one block per design. */
+    designs: {
+      quine: { sticker: 'BINGO\n!', free: 'Libre' },
+    },
   },
   /** The timed photo challenge (spec 10): the console's panel. The prompt inside it is content, never translated. */
   challenge: {

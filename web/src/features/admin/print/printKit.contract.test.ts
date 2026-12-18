@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import TOKENS from '../../../design-system/tokens.css?raw'
 import CARD_CSS from './PrintCard.module.css?raw'
+import NEW_CSS from './PrintCardNew.module.css?raw'
+import { PRINT_DESIGNS, qrShareOf } from '../../../lib/print/printDesigns'
 import {
   INK_CHROMA,
   INK_LIGHTNESS,
@@ -52,6 +54,29 @@ describe('printKit against tokens.css', () => {
         /(inline-size|width)\s*:/.test(body ?? ''),
     )
     expect(resized.map(([, selector]) => selector?.trim())).toEqual([])
+  })
+
+  it('never sizes, never styles the QR from the stylesheet of the designs of spec 46: a design only places it', () => {
+    const css = NEW_CSS.replace(/\/\*[\s\S]*?\*\//g, '')
+    const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+    const naming = rules.filter(([, selector]) => /\.qr(?![\w-])/.test(selector ?? ''))
+    expect(naming.map(([, selector]) => selector?.trim())).toEqual([])
+  })
+
+  it('leaves --pd-paper alone in the designs of spec 46, so the QR keeps its true white square', () => {
+    expect(NEW_CSS.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/--pd-paper\s*:/)
+    expect(CARD_CSS).toMatch(/\.qr \{[^}]*background: var\(--pd-paper\)/)
+    expect(TOKENS).toMatch(/--pd-paper: oklch\(100% 0 0\);/)
+  })
+
+  it('draws the QR square of Quine as wide as the share the design declares', () => {
+    const zone = /\.qZone \{[^}]*inline-size:\s*([\d.]+)cqw/.exec(NEW_CSS)?.[1]
+    expect(Number(zone)).toBeGreaterThanOrEqual(qrShareOf('quine') * 100)
+    expect(Number(zone)).toBeLessThan(qrShareOf('quine') * 100 + 0.1)
+  })
+
+  it('gives every design a QR of 40 mm or more on the A6 card (share of 0.39 and above)', () => {
+    for (const design of PRINT_DESIGNS) expect(qrShareOf(design)).toBeGreaterThanOrEqual(0.39)
   })
 
   it('inks the event colour at the lightness and chroma printKit measures', () => {

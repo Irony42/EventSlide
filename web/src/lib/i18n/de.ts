@@ -1933,6 +1933,11 @@ export const de: UiText = {
       seventies: 'Siebziger',
       nuit: 'Nacht',
       guirlande: 'Girlande',
+      quine: 'Bingo',
+      carreau: 'Fliese',
+      conserve: 'Konserve',
+      fanzine: 'Fanzine',
+      grille: 'Raster',
     },
     printSwatchNames: {
       coral: 'Koralle',
@@ -1972,6 +1977,9 @@ export const de: UiText = {
     printKitColourEvent: 'Farbe der Veranstaltung',
     printKitColourCustom: 'Andere Farbe',
     printKitInkHeavy: 'Vollflächiger Hintergrund: Diese Vorlage braucht viel Tinte.',
+    printKitDisc: 'Scheibe der Raster-Vorlage',
+    printDiscFill: 'Voll',
+    printDiscOutline: 'Nur Kontur',
     printWorkshopLabel: 'Karteneinstellungen',
     printPanelTexts: 'Texte',
     printPanelColours: 'Farben',
@@ -3526,6 +3534,10 @@ export const de: UiText = {
     boom: 'Scannen!',
     meanwhileTable: (table: string) => `Währenddessen, an Tisch ${table}…`,
     meanwhile: 'Währenddessen, auf dem Bildschirm…',
+    /* Spec 46: the fixed words of the designs, one block per design. */
+    designs: {
+      quine: { sticker: 'BINGO\n!', free: 'Frei' },
+    },
   },
   /** The timed photo challenge (spec 10): the console's panel. The prompt inside it is content, never translated. */
   challenge: {

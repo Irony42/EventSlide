@@ -1364,6 +1364,11 @@ export const nl: UiText = {
       seventies: 'Jaren 70',
       nuit: 'Nacht',
       guirlande: 'Slinger',
+      quine: 'Bingo',
+      carreau: 'Tegel',
+      conserve: 'Blik',
+      fanzine: 'Fanzine',
+      grille: 'Raster',
     },
     printSwatchNames: {
       coral: 'Koraal',
@@ -1402,6 +1407,9 @@ export const nl: UiText = {
     printKitColourEvent: 'Kleur van het feest',
     printKitColourCustom: 'Andere kleur',
     printKitInkHeavy: 'Vol vlak: dit ontwerp gebruikt veel inkt.',
+    printKitDisc: 'Schijf van het raster',
+    printDiscFill: 'Gevulde schijf',
+    printDiscOutline: 'Alleen de contour',
     printWorkshopLabel: 'Instellingen van de kaart',
     printPanelTexts: 'Teksten',
     printPanelColours: 'Kleuren',
@@ -3387,6 +3395,10 @@ export const nl: UiText = {
     boom: 'Scan!',
     meanwhileTable: (table: string) => `Ondertussen, aan tafel ${table}…`,
     meanwhile: 'Ondertussen, op het scherm…',
+    /* Spec 46: the fixed words of the designs, one block per design. */
+    designs: {
+      quine: { sticker: 'BINGO\n!', free: 'Vrij' },
+    },
   },
   challenge: {
     title: 'Fotochallenge',

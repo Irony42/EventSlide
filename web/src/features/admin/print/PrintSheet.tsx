@@ -14,7 +14,7 @@ import {
   type PrintFormat,
   type PrintInk,
 } from './printKit'
-import type { PrintDesign } from '../../../lib/print/printDesigns'
+import type { GrilleDisc, PrintDesign } from '../../../lib/print/printDesigns'
 import { useFitText } from './useFitText'
 import { useIsPrinting } from './useIsPrinting'
 import styles from './PrintSheet.module.css'
@@ -49,6 +49,8 @@ export interface PrintSheetProps {
   /** The event's logo, drawn at the centre of the QR (level H); `null` for the plain code. */
   readonly logoUrl?: string | null
   readonly design: PrintDesign
+  /** Grille's disc (spec 46). */
+  readonly disc?: GrilleDisc | undefined
   /** The host's words with the defaults already filled in (spec 28). */
   readonly texts: PrintCardTexts
   readonly steps: boolean
@@ -86,6 +88,7 @@ export function PrintSheet({
   colour,
   logoUrl = null,
   design,
+  disc,
   texts,
   steps,
   photoUrl,
@@ -108,7 +111,7 @@ export function PrintSheet({
 
   useFitText(
     root,
-    `${format}|${single}|${design}|${locale}|${JSON.stringify(texts)}|${steps}|${photoUrl === null}|${JSON.stringify(invitation ?? null)}|${JSON.stringify(households ?? null)}|${printing}`,
+    `${format}|${single}|${design}|${disc ?? ''}|${locale}|${JSON.stringify(texts)}|${steps}|${photoUrl === null}|${JSON.stringify(invitation ?? null)}|${JSON.stringify(households ?? null)}|${printing}`,
   )
 
   // A card for each household: the sheets are laid one after the other, one page each on paper.
@@ -135,6 +138,7 @@ export function PrintSheet({
                 <div key={card.id} className={styles['cell']}>
                   <PrintCard
                     design={design}
+                    disc={disc}
                     texts={texts}
                     steps={steps}
                     photoUrl={photoUrl}
@@ -178,6 +182,7 @@ export function PrintSheet({
             <div key={index} className={styles['cell']}>
               <PrintCard
                 design={design}
+                disc={disc}
                 texts={texts}
                 steps={steps}
                 photoUrl={photoUrl}

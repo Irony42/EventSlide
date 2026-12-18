@@ -19,6 +19,7 @@ import { PrintSheet } from './print/PrintSheet'
 import {
   ColourPicker,
   DesignPicker,
+  DiscControl,
   InkControls,
   PhotoControls,
   TextControls,
@@ -34,6 +35,7 @@ import {
   type PrintView,
 } from './print/printWorkshop'
 import {
+  DEFAULT_GRILLE_DISC,
   DEFAULT_PRINT_DESIGN,
   inkLoadOf,
   qrShareOf,
@@ -229,6 +231,7 @@ function EventPrintKit({ slug }: { readonly slug: string }) {
     date: blankToNull(typed.date),
     table: blankToNull(typed.table),
   }
+  const disc = preferences.disc ?? DEFAULT_GRILLE_DISC
   const steps = preferences.steps ?? true
   const focusX = preferences.focusX ?? 50
   const focusY = preferences.focusY ?? 50
@@ -248,6 +251,7 @@ function EventPrintKit({ slug }: { readonly slug: string }) {
       colour={chosenColour ?? eventColour}
       logoUrl={wantsLogo && logoState === 'ready' ? availableLogo : null}
       design={design}
+      disc={disc}
       texts={texts}
       steps={steps}
       photoUrl={photoUrl}
@@ -294,6 +298,9 @@ function EventPrintKit({ slug }: { readonly slug: string }) {
           eventColour={eventColour}
           locale={language}
         />
+        {design === 'grille' ? (
+          <DiscControl disc={disc} onDisc={(chosen) => update({ disc: chosen })} />
+        ) : null}
         {heavyInkNotice}
       </>
     ),
