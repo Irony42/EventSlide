@@ -1479,3 +1479,12 @@ or [without](#without-docker), with `vX.Y.Z` as `v3.26.0`.
   The curves are kept in memory and start again at every restart; the only history kept is the disk's, one reading a day.
 - **Nothing to set.** Memory against its ceiling needs cgroup v2 in a container; without it the card shows the process's
   memory and no ceiling. The diagnostic and the activation funnel moved from the Clients page to the Statistics page.
+
+### Statistics of the instance for the operator (spec 44, API)
+
+- On a box with `SITE_ADMIN=on`, `GET /api/site/stats?period=7d|30d|90d|all` answers counts, sizes and instants (what was received, in which language, how big
+  the evenings were, how albums and accounts stand), and `GET /api/site/activation` accepts `7d` too. **No migration, no setting.**
+- Three refusals are now counted per event and day: the box busy, a file too large, a quota full. So is the language a guest's phone showed when they
+  arrived (a new guest only, nothing stored on the guest). These figures **start at zero on the day you upgrade**, so the language of the guests reads
+  "not counted yet" until the first arrival, and a period that reaches back before it is short. They go with the event when it is purged.
+- The day and the hour of the charts are those of the box's time zone (`TZ` of the container; UTC when it sets none).
