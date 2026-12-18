@@ -38,7 +38,7 @@ const faces: Face[] = [...TOKENS.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) 
 })
 
 // Google ships one file for these (no latin-ext split): it carries the French, German, Spanish... letters.
-const LATIN_ONLY = new Set(['Bowlby One', 'Playwrite FR Moderne'])
+const LATIN_ONLY = new Set(['Bowlby One', 'Playwrite FR Moderne', 'Stardos Stencil'])
 
 const slug = (family: string): string => family.replace(/\s+/g, '')
 /** The family a licence and the NOTICE name: a print alias (`Inter Print`) is the same typeface. */
@@ -126,5 +126,13 @@ describe('web font faces', () => {
     expect(has('Bricolage Print', '700')).toBe(true)
     expect(has('Inter Tight', '700 800')).toBe(true)
     expect(has('Inter Print', '400 600')).toBe(true)
+  })
+
+  it('declares the faces of the Ronéo invitation (spec 46, P8)', () => {
+    const has = (family: string, weight: string): boolean =>
+      faces.some((f) => f.family === family && f.style === 'normal' && f.weight === weight)
+    expect(has('Stardos Stencil', '700')).toBe(true)
+    expect(has('Courier Prime', '400')).toBe(true)
+    expect(has('Courier Prime', '700')).toBe(true)
   })
 })
