@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { changedFields, changeMailDue, trackedDetails, type TrackedDetails } from './trackedDetails'
+import {
+  changedFields,
+  changeMailDue,
+  changeMailKey,
+  MAYBE_NUDGE_KEY,
+  parseTrackedDetails,
+  trackDetailsChange,
+  trackedDetails,
+  type TrackedDetails,
+} from './trackedDetails'
 
 const at = (iso: string): Date => new Date(iso)
 const HOUR = 3_600_000
@@ -132,5 +141,95 @@ describe('changeMailDue', () => {
 
     expect(changeMailDue(CHANGED, 1, last, after(3 * HOUR))).toBe('wait')
     expect(changeMailDue(CHANGED, 1, new Date(last.getTime() - 1), after(3 * HOUR))).toBe('send')
+  })
+})
+
+describe('changeMailKey and MAYBE_NUDGE_KEY', () => {
+  it('keys a round of changes by the instant of its last change, a nudge once per reply', () => {
+    expect(changeMailKey(at('2027-05-01T10:00:00.000Z'))).toBe('changed@2027-05-01T10:00:00.000Z')
+    expect(changeMailKey(at('2027-05-01T11:00:00.000Z'))).not.toBe(
+      changeMailKey(at('2027-05-01T10:00:00.000Z')),
+    )
+    expect(MAYBE_NUDGE_KEY).toBe('nudge')
+  })
+})
+
+describe('parseTrackedDetails', () => {
+  it('reads back what was stored', () => {
+    const stored = { startsLocal: '2027-05-14T19:30', venueName: null, address: 'Quai 3' }
+    expect(parseTrackedDetails(stored)).toEqual(stored)
+  })
+
+  it.each([
+    ['null', null],
+    ['a text', 'x'],
+    ['a missing field', { startsLocal: null, venueName: null }],
+    ['a number', { startsLocal: 3, venueName: null, address: null }],
+    ['a bad venue', { startsLocal: null, venueName: 4, address: null }],
+    ['a bad address', { startsLocal: null, venueName: null, address: false }],
+  ])('takes %s for "no baseline"', (_name, raw) => {
+    expect(parseTrackedDetails(raw)).toBeNull()
+  })
+})
+
+describe('trackDetailsChange', () => {
+  const NOW = at('2027-05-01T10:00:00.000Z')
+  const EARLIER = at('2027-04-30T10:00:00.000Z')
+  const base = trackedDetails(content())
+  const moved = trackedDetails(content({ startsAt: at('2027-05-14T18:30:00.000Z') }))
+  const venue = trackedDetails(content({ venueName: 'Le Moulin' }))
+
+  it('seeds the baseline from the content before the save when none exists, and dates the change', () => {
+    expect(
+      trackDetailsChange({ mailed: null, before: base, after: moved, changedAt: null, now: NOW }),
+    ).toEqual({ mailed: base, changedAt: NOW })
+  })
+
+  it('seeds the baseline without a change when the save moved no tracked detail', () => {
+    expect(
+      trackDetailsChange({ mailed: null, before: base, after: base, changedAt: null, now: NOW }),
+    ).toEqual({ mailed: base, changedAt: null })
+  })
+
+  it('dates every save that moves a detail: the mail waits after the LAST change', () => {
+    expect(
+      trackDetailsChange({
+        mailed: base,
+        before: moved,
+        after: venue,
+        changedAt: EARLIER,
+        now: NOW,
+      }),
+    ).toEqual({ mailed: base, changedAt: NOW })
+  })
+
+  it('keeps the earlier date when the save touched no tracked detail', () => {
+    expect(
+      trackDetailsChange({
+        mailed: base,
+        before: moved,
+        after: moved,
+        changedAt: EARLIER,
+        now: NOW,
+      }),
+    ).toEqual({ mailed: base, changedAt: EARLIER })
+  })
+
+  it('dates a pending change that has no date (a hand-edited row) from now', () => {
+    expect(
+      trackDetailsChange({ mailed: base, before: moved, after: moved, changedAt: null, now: NOW }),
+    ).toEqual({ mailed: base, changedAt: NOW })
+  })
+
+  it('clears the change when the details are back to what was mailed', () => {
+    expect(
+      trackDetailsChange({
+        mailed: base,
+        before: moved,
+        after: base,
+        changedAt: EARLIER,
+        now: NOW,
+      }),
+    ).toEqual({ mailed: base, changedAt: null })
   })
 })

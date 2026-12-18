@@ -1,4 +1,5 @@
 import type { GuestInvite } from '../../domain/guestInvites/guestInvite'
+import type { ChangeTracking, TrackedDetails } from '../../domain/guestMail/trackedDetails'
 import type { GuestInviteToken } from '../../domain/guestInvites/guestInviteToken'
 import type { RsvpSettings } from '../../domain/guestRsvps/rsvpSettings'
 import type { EventId } from '../../domain/shared/ids'
@@ -19,6 +20,17 @@ import type { EventId } from '../../domain/shared/ids'
 export interface GuestMailSettings {
   readonly guestMails: boolean
   readonly cancelled: boolean
+  /** Mails to guests that could not leave before they stopped being worth sending (the day's limit, a ceiling): a count, nothing more. */
+  readonly unsentGuestMails: number
+}
+
+/** What G4 reads about an invitation (spec 45): the details last mailed, when they last changed, and what was already mailed. */
+export interface ChangeState {
+  /** `null` until the first save after the feature: the next save seeds it from the content it replaces. */
+  readonly mailedDetails: TrackedDetails | null
+  readonly detailsChangedAt: Date | null
+  readonly changeMailsSent: number
+  readonly lastChangeMailAt: Date | null
 }
 
 export interface GuestInviteRepository {
@@ -85,6 +97,32 @@ export interface GuestInviteRepository {
 
   /** Turns the mails to the guests on or off for this invitation. Nothing else is touched. No row is a no-op. */
   setGuestMails(eventId: EventId, on: boolean): Promise<void>
+
+  /** The change tracking of the invitation, or `null` when the event has none. */
+  findChangeState(eventId: EventId): Promise<ChangeState | null>
+
+  /** Writes the baseline and the moment of the last change (`null` clears it). Nothing else is touched. No row is a no-op. */
+  setChangeTracking(eventId: EventId, tracking: ChangeTracking): Promise<void>
+
+  /**
+   * Settles a round of changes **only if it is still the one the sweep read** (`details_changed_at` equals
+   * `expectedChangedAt`; a host who saved again in the meantime keeps their newer change): the baseline becomes
+   * `mailed`, the change is cleared and, when `mailSent`, the count of change mails grows and `at` is kept as the last one.
+   * `true` when the round was settled.
+   */
+  completeChange(
+    eventId: EventId,
+    expectedChangedAt: Date,
+    mailed: TrackedDetails,
+    mailSent: boolean,
+    at: Date,
+  ): Promise<boolean>
+
+  /** The events with a change not yet mailed or settled: the candidates of the sweep's G4. One bounded read. */
+  eventsWithPendingChange(): Promise<readonly EventId[]>
+
+  /** Adds `n` to the mails that could not leave in time (`unsentGuestMails`). No row is a no-op. */
+  addUnsentGuestMails(eventId: EventId, n: number): Promise<void>
 
   /** Closes the replies at `closedAt`, or reopens them with `null`. Nothing else is touched. No row is a no-op. */
   setRsvpClosedAt(eventId: EventId, closedAt: Date | null): Promise<void>

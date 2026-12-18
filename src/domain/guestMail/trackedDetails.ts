@@ -99,3 +99,54 @@ export const changeMailDue = (
   }
   return 'send'
 }
+
+/** The ledger key of the G4 of one round of changes: the instant of the last change, so a later round owes its own mail. */
+export const changeMailKey = (changedAt: Date): string => `changed@${changedAt.toISOString()}`
+
+/** G6's ledger key: **one nudge per reply**, whatever happens to the deadline afterwards. */
+export const MAYBE_NUDGE_KEY = 'nudge'
+
+const textOrNull = (raw: unknown): string | null | undefined =>
+  raw === null || typeof raw === 'string' ? raw : undefined
+
+/**
+ * The details last mailed, read back from the column (JSON): `null` for anything that is not three texts-or-nulls, so
+ * a damaged cell is the same as "no baseline yet" and never a false change.
+ */
+export const parseTrackedDetails = (raw: unknown): TrackedDetails | null => {
+  if (typeof raw !== 'object' || raw === null) return null
+  const record = raw as Record<string, unknown>
+  const startsLocal = textOrNull(record['startsLocal'])
+  const venueName = textOrNull(record['venueName'])
+  const address = textOrNull(record['address'])
+  if (startsLocal === undefined || venueName === undefined || address === undefined) return null
+  return { startsLocal, venueName, address }
+}
+
+/** What the invitation keeps between two sweeps: the details last mailed and the last moment they changed since. */
+export interface ChangeTracking {
+  readonly mailed: TrackedDetails
+  readonly changedAt: Date | null
+}
+
+/**
+ * The change tracking after the host saved the invitation (spec 45, G4).
+ *
+ * - **No baseline yet** (an invitation from before the feature, or the first save): the baseline is the content **as it
+ *   was before this save**, which is what the guests were told; the migration cannot fill it (it needs the IANA zones);
+ * - the details are back to the baseline: nothing to say, `changedAt` is cleared (a change reverted before the mail left);
+ * - this save moved a tracked detail: `changedAt` is `now` (**the last change**, the mail waits two hours after it);
+ * - this save touched none of them (the programme, the host's word): the moment of the earlier change stands.
+ */
+export const trackDetailsChange = (input: {
+  readonly mailed: TrackedDetails | null
+  readonly before: TrackedDetails
+  readonly after: TrackedDetails
+  readonly changedAt: Date | null
+  readonly now: Date
+}): ChangeTracking => {
+  const mailed = input.mailed ?? input.before
+  if (changedFields(mailed, input.after) === null) return { mailed, changedAt: null }
+  const movedNow = changedFields(input.before, input.after) !== null
+  return { mailed, changedAt: movedNow ? input.now : (input.changedAt ?? input.now) }
+}

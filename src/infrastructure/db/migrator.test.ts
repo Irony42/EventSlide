@@ -5622,7 +5622,7 @@ describe('migration 052: mails to the guests who ask for them (spec 45)', () => 
     expect(
       (db.prepare(`PRAGMA table_info(guest_invites)`).all() as { name: string }[])
         .map((column) => column.name)
-        .slice(-6),
+        .slice(-7, -1),
     ).toEqual([
       'guest_mails',
       'mailed_details',
@@ -5721,6 +5721,34 @@ describe('migration 053: the recovery links of a reply (spec 45, G2)', () => {
 
     expect(indexNames(db)).toEqual(
       expect.arrayContaining(['idx_guest_recover_links_rsvp', 'idx_guest_recover_links_event']),
+    )
+    closeDatabase(db)
+  })
+})
+
+describe('migration 054: the mails that could not leave in time (spec 45)', () => {
+  it('adds one counter per invitation, zero for the invitations that exist', () => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 54),
+    )
+    db.prepare(
+      `INSERT INTO users (id, email, password_hash, created_at) VALUES ('u', 'u@example.test', 'x', '2026-12-18T12:00:00.000Z')`,
+    ).run()
+    db.prepare(
+      `INSERT INTO events (id, owner_id, name, slug, join_code, status, settings, quota_bytes, created_at)
+       VALUES ('e', 'u', 'e', 'e', 'JOINCODE', 'draft', '{}', 1, '2026-12-18T12:00:00.000Z')`,
+    ).run()
+    db.prepare(
+      `INSERT INTO guest_invites (event_id, token, enabled, updated_at) VALUES ('e', 'tok', 0, '2026-12-18T12:00:00.000Z')`,
+    ).run()
+
+    migrate(db, migrations)
+
+    expect(db.prepare(`SELECT unsent_guest_mails AS n FROM guest_invites`).get()).toEqual({ n: 0 })
+    expect(() => db.prepare(`UPDATE guest_invites SET unsent_guest_mails = -1`).run()).toThrow(
+      /CHECK/,
     )
     closeDatabase(db)
   })
