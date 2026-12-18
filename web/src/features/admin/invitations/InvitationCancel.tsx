@@ -104,7 +104,11 @@ export function InvitationCancel({ slug, disabled }: InvitationCancelProps) {
           size="sm"
           disabled={disabled}
           aria-haspopup="dialog"
-          onClick={() => setAsking(true)}
+          onClick={() => {
+            // The count was read before the mails left (a cancellation's G8 is written in the background): read it again.
+            state.reload()
+            setAsking(true)
+          }}
         >
           {info.cancelled ? text.restoreParty : text.cancelParty}
         </Button>
@@ -120,7 +124,7 @@ export function InvitationCancel({ slug, disabled }: InvitationCancelProps) {
         description={`${info.cancelled ? text.restoreBody : text.cancelBody} ${mailLine(info.willMail, info.reason)}`}
         confirmLabel={info.cancelled ? text.restoreConfirm : text.cancelConfirm}
         confirmVariant={info.cancelled ? 'primary' : 'danger'}
-        busy={busy}
+        busy={busy || state.loading}
         onConfirm={() => void confirm()}
         onCancel={() => setAsking(false)}
       />

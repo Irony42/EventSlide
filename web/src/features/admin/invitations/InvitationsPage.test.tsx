@@ -1299,6 +1299,7 @@ describe('cancelling the party (spec 45)', () => {
     const read = vi
       .fn()
       .mockResolvedValueOnce({ cancelled: false, willMail: 12 })
+      .mockResolvedValueOnce({ cancelled: false, willMail: 12 })
       .mockResolvedValue({ cancelled: true, willMail: 12 })
     render(answering(ON, { guestInviteCancellation: read, cancelGuestInvite: cancel }))
 
@@ -1387,10 +1388,24 @@ describe('cancelling the party (spec 45)', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('reads the count again when the dialog opens: the mails of a cancellation leave after the page loaded', async () => {
+    const read = vi
+      .fn()
+      .mockResolvedValueOnce({ cancelled: true, willMail: 0, reason: 'noneTold' })
+      .mockResolvedValue({ cancelled: true, willMail: 1 })
+    render(answering(ON, { guestInviteCancellation: read }))
+
+    await userEvent.click(await screen.findByRole('button', { name: text.restoreParty }))
+
+    expect(await dialogOf(text.restoreTitle)).toHaveTextContent(text.restoreMailOne)
+    expect(read).toHaveBeenCalledTimes(2)
+  })
+
   it('restores: says the replies stay closed and how many who were told will hear it is back', async () => {
     const restore = vi.fn(async () => undefined)
     const read = vi
       .fn()
+      .mockResolvedValueOnce({ cancelled: true, willMail: 3 })
       .mockResolvedValueOnce({ cancelled: true, willMail: 3 })
       .mockResolvedValue({ cancelled: false, willMail: 3 })
     render(answering(ON, { guestInviteCancellation: read, restoreGuestInvite: restore }))
