@@ -3030,6 +3030,7 @@ export const de: UiText = {
     nav: 'Statistiken',
     title: 'Statistiken',
     subnavLabel: 'Teile der Seite',
+    firstMeasures: 'Erste Messwerte, die Kurve zeichnet sich in einigen Minuten.',
     chartSummary: (label: string, min: string, max: string, last: string) =>
       `${label}: Minimum ${min}, Maximum ${max}, letzter Wert ${last}`,
     sections: {

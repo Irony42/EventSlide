@@ -2834,6 +2834,7 @@ export const pt: UiText = {
     nav: 'Estatísticas',
     title: 'Estatísticas',
     subnavLabel: 'Partes da página',
+    firstMeasures: 'Primeiras medições, a curva será desenhada em alguns minutos.',
     chartSummary: (label: string, min: string, max: string, last: string) =>
       `${label}: mínimo ${min}, máximo ${max}, último valor ${last}`,
     sections: {

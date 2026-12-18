@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
+import { fr } from '../../../../lib/i18n/fr'
 import { BarList, Heatmap, LineChart, Meter, StackedColumns, StatTile } from './index'
 
 /** The shared charts of the Statistics page, each on its own: what they draw and what they say. Ring 5. */
@@ -126,6 +127,32 @@ describe('LineChart', () => {
     for (let i = 1; i < boxes.length; i++) {
       expect(boxes[i]![0]).toBeGreaterThan(boxes[i - 1]![1])
     }
+  })
+
+  it('draws one label, a dot and a note for a single point, as right after a restart', () => {
+    const { container } = render(<LineChart {...props} points={[{ x: 1000, y: 10 }]} />)
+    const labels = [...container.querySelectorAll('text')].map((node) => node.textContent)
+    expect(labels.filter((text) => text === 't1000')).toHaveLength(1)
+    expect(container.querySelectorAll('circle')).toHaveLength(1)
+    expect(screen.getByText(fr.siteStats.firstMeasures)).toBeVisible()
+  })
+
+  it('draws one label, and no note, for two points in the same minute', () => {
+    const { container } = render(
+      <LineChart
+        {...props}
+        points={[
+          { x: 1000, y: 10 },
+          { x: 1500, y: 20 },
+        ]}
+        formatX={() => 'ven. 02:00'}
+      />,
+    )
+    const labels = [...container.querySelectorAll('text')].map((node) => node.textContent)
+    expect(labels.filter((text) => text === 'ven. 02:00')).toHaveLength(1)
+    expect(container.querySelectorAll('circle')).toHaveLength(0)
+    expect(container.querySelector('polyline')).not.toBeNull()
+    expect(screen.queryByText(fr.siteStats.firstMeasures)).toBeNull()
   })
 
   it('has no axis in its compact form, but keeps the tooltips', () => {
