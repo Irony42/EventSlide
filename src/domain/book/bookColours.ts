@@ -51,16 +51,25 @@ export const contrastOfHex = (a: string, b: string): number => {
 /** The least contrast text may have against its paper (WCAG AA for body text). */
 export const MIN_TEXT_CONTRAST = 4.5
 
+/** The relative luminance at which white and black read equally well: darker than this is a dark paper. */
+const DARK_PAPER_LUMINANCE = 0.179
+
 /**
- * The theme's accent as **text** on a paper: the hue and the chroma of the accent, darkened from a
- * lightness of 0.55 until it reads at 4.5:1 (about 0.5 on ivory, darker on kraft). The light tone
- * stays for what is not read: rules, tape, badges.
+ * The theme's accent as **text** on a paper: the hue and the chroma of the accent, moved from a
+ * lightness of 0.55 until it reads at 4.5:1. On a light paper it is **darkened** (about 0.5 on ivory,
+ * darker on kraft); on a dark paper (Album noir, spec 46) it is **lightened**. The light tone stays for
+ * what is not read: rules, tape, badges.
  */
 export const legibleAccent = (hue: number, paperHex: string, chroma: number): string => {
+  const darkPaper = luminanceOfHex(paperHex) < DARK_PAPER_LUMINANCE
+  const step = darkPaper ? 0.01 : -0.01
   let lightness = 0.55
   let hex = oklchToHex({ l: lightness, c: chroma, h: hue })
-  while (contrastOfHex(hex, paperHex) < MIN_TEXT_CONTRAST && lightness > 0.1) {
-    lightness -= 0.01
+  while (
+    contrastOfHex(hex, paperHex) < MIN_TEXT_CONTRAST &&
+    (darkPaper ? lightness < 0.99 : lightness > 0.1)
+  ) {
+    lightness += step
     hex = oklchToHex({ l: lightness, c: chroma, h: hue })
   }
   return hex

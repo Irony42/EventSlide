@@ -593,6 +593,60 @@ describe('the request body, 3.14 and 3.15', () => {
     })
   })
 
+  it('keeps the design choices of spec 46 the body carries, and none when it carries none', async () => {
+    const agent = await signedIn(subject, 'owner')
+    const plain = await agent.post('/api/events/mariage/book').send(V2)
+    for (const key of [
+      'cover',
+      'opener',
+      'endpapers',
+      'guestbook',
+      'timeline',
+      'hourFooter',
+      'emptyCases',
+    ]) {
+      expect(plain.body.options, key).not.toHaveProperty(key)
+    }
+    await subject.books.delete(asEventId(WEDDING))
+
+    const chosen = await agent.post('/api/events/mariage/book').send({
+      ...V2,
+      cover: 'masthead',
+      opener: 'contact',
+      endpapers: 'mosaic',
+      guestbook: 'letters',
+      timeline: true,
+      hourFooter: false,
+      emptyCases: true,
+    })
+
+    expect(chosen.status).toBe(202)
+    expect(chosen.body.options).toMatchObject({
+      cover: 'masthead',
+      opener: 'contact',
+      endpapers: 'mosaic',
+      guestbook: 'letters',
+      timeline: true,
+      hourFooter: false,
+      emptyCases: true,
+    })
+  })
+
+  it.each([
+    ['an unknown cover', { cover: 'gold' }],
+    ['an unknown opener', { opener: 'slide' }],
+    ['endpapers that are not one', { endpapers: 'marble' }],
+    ['an unknown guest book object', { guestbook: 'scroll' }],
+    ['a flag sent as a word', { timeline: 'yes' }],
+  ])('refuses %s in the v2 body', async (_name, extra) => {
+    const agent = await signedIn(subject, 'owner')
+
+    const response = await agent.post('/api/events/mariage/book').send({ ...V2, ...extra })
+
+    expect(response.status).toBe(400)
+    expect(response.body.error.code).toBe('request.invalid')
+  })
+
   it('answers the printer version off when the box does not offer it', async () => {
     subject.state.printEnabled = false
     const agent = await signedIn(subject, 'owner')
@@ -751,8 +805,22 @@ describe('GET /api/events/:eventSlug/book/preview', () => {
     expect(implicit.status).toBe(200)
   })
 
+  it('takes the design choices as a query: names for the enumerations, 0 or 1 for the flags', async () => {
+    const agent = await signedIn(subject, 'moderator')
+    const design =
+      '&cover=cloth&opener=glassine&endpapers=pattern&guestbook=back&timeline=1&hourFooter=0&emptyCases=1'
+
+    const response = await agent.get(url(PREVIEW_QUERY + design))
+
+    expect(response.status).toBe(200)
+  })
+
   it.each([
     ['an unknown style', PREVIEW_QUERY.replace('classique', 'neon')],
+    ['an unknown cover', PREVIEW_QUERY + '&cover=gold'],
+    ['a design flag spelled true', PREVIEW_QUERY + '&timeline=true'],
+    ['a design flag of 2', PREVIEW_QUERY + '&hourFooter=2'],
+    ['an unknown guest book object', PREVIEW_QUERY + '&guestbook=scroll'],
     ['an unknown key', PREVIEW_QUERY + '&layout=four'],
     ['a flag that is not a boolean', PREVIEW_QUERY.replace('showCaptions=true', 'showCaptions=1')],
     [

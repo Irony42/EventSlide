@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { THEME_AMBIANCES } from '../events/eventTheme'
 import {
+  BOOK_COVERS,
+  BOOK_ENDPAPERS,
+  BOOK_GUESTBOOKS,
+  BOOK_OPENERS,
   BOOK_SELECTION_TARGETS,
   BOOK_STYLES,
   defaultBookStyle,
+  designOptionsOf,
   legacyBookOptions,
 } from './bookOptionsV2'
 
@@ -11,26 +16,35 @@ describe('defaultBookStyle', () => {
   it('suggests the style that looks like the wall', () => {
     expect(Object.fromEntries(THEME_AMBIANCES.map((a) => [a, defaultBookStyle(a)]))).toEqual({
       noces: 'classique',
-      flocons: 'classique',
+      flocons: 'noir',
       champagne: 'classique',
       champs: 'classique',
       eventslide: 'classique',
       custom: 'classique',
       riviera: 'magazine',
       cabaret: 'magazine',
-      minuit: 'magazine',
-      guinguette: 'souvenir',
+      minuit: 'noir',
+      guinguette: 'riso',
       bivouac: 'souvenir',
       veillee: 'souvenir',
-      billetdoux: 'souvenir',
-      sortilege: 'souvenir',
+      billetdoux: 'riso',
+      sortilege: 'noir',
     })
   })
 })
 
 describe('closed lists', () => {
-  it('name three styles and three lengths', () => {
-    expect([...BOOK_STYLES]).toEqual(['classique', 'magazine', 'souvenir'])
+  it('name eight styles and three lengths', () => {
+    expect([...BOOK_STYLES]).toEqual([
+      'classique',
+      'magazine',
+      'souvenir',
+      'noir',
+      'planche',
+      'gazette',
+      'collection',
+      'riso',
+    ])
     expect([...BOOK_SELECTION_TARGETS]).toEqual([60, 120, 200])
   })
 })
@@ -58,5 +72,53 @@ describe('legacyBookOptions', () => {
       printVersion: false,
       timeZone: 'Europe/Paris',
     })
+  })
+})
+
+describe('designOptionsOf (spec 46)', () => {
+  it('keeps the choices that were made and leaves the others out, so a stored object stays small', () => {
+    expect(designOptionsOf({ cover: undefined, opener: 'hour', timeline: false })).toEqual({
+      opener: 'hour',
+      timeline: false,
+    })
+    expect(Object.keys(designOptionsOf({ cover: undefined }))).toEqual([])
+  })
+
+  it('carries all seven', () => {
+    const all = {
+      cover: 'roll',
+      opener: 'tab',
+      endpapers: 'colour',
+      guestbook: 'cards',
+      timeline: true,
+      hourFooter: true,
+      emptyCases: true,
+    } as const
+
+    expect(designOptionsOf(all)).toEqual(all)
+  })
+
+  it('lists the values of section 8.3 of the spec', () => {
+    expect(BOOK_COVERS).toEqual([
+      'auto',
+      'plain',
+      'photoFull',
+      'cloth',
+      'masthead',
+      'typeBig',
+      'cahier',
+      'roll',
+    ])
+    expect(BOOK_OPENERS).toEqual(['auto', 'hour', 'contact', 'bandeau', 'glassine', 'tab', 'flat'])
+    expect(BOOK_ENDPAPERS).toEqual(['none', 'colour', 'mosaic', 'pattern'])
+    expect(BOOK_GUESTBOOKS).toEqual([
+      'auto',
+      'postcards',
+      'letters',
+      'columns',
+      'cards',
+      'pencil',
+      'back',
+    ])
   })
 })

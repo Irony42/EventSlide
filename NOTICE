@@ -15,14 +15,23 @@ licences. Notably:
     installed with apt in the runtime stage of the Dockerfile and run as a
     separate process, never linked into EventSlide.
   - pdfkit (MIT), which writes the photo book's PDF, and fontkit (MIT), which reads its fonts. The
-    book embeds subsets of Cormorant Garamond, Fraunces, Caveat, Inter, Noto Sans and Noto Serif
-    (all SIL Open Font Licence 1.1; the licence texts ship beside the fonts in
-    src/infrastructure/media/fonts/: OFL-Cormorant.txt, OFL-Fraunces.txt, OFL-Caveat.txt,
-    OFL-Inter.txt, OFL-Noto.txt).
+    book embeds subsets of Cormorant Garamond, Fraunces, Caveat, Inter, Noto Sans, Noto Serif,
+    Libre Caslon Display, Libre Caslon Text, La Belle Aurore, Archivo Narrow, Barlow, Barlow
+    Condensed, Playfair Display, Source Serif 4, Libre Franklin and Bricolage Grotesque (all SIL Open Font Licence 1.1;
+    the licence texts ship beside the fonts in src/infrastructure/media/fonts/: OFL-Cormorant.txt,
+    OFL-Fraunces.txt, OFL-Caveat.txt, OFL-Inter.txt, OFL-Noto.txt, OFL-LibreCaslonDisplay.txt,
+    OFL-LibreCaslonText.txt, OFL-LaBelleAurore.txt, OFL-ArchivoNarrow.txt, OFL-Barlow.txt,
+    OFL-BarlowCondensed.txt, OFL-PlayfairDisplay.txt, OFL-SourceSerif4.txt,
+    OFL-LibreFranklin.txt, OFL-BricolageGrotesque.txt). Libre Caslon Text, the Regular and Bold of
+    Archivo Narrow, Playfair Display Black, Source Serif 4, Libre Franklin Bold and the Regular and
+    ExtraBold of Bricolage Grotesque are static instances of the variable fonts of google/fonts,
+    cut with fontTools varLib.instancer.
   - the web application bundles self-hosted woff2 faces, all SIL Open Font Licence 1.1, for the ambiances
-    and for the printed cards, invitations and photo book preview: Anton, Bangers, Barlow Condensed,
-    Bowlby One, Bricolage Grotesque, Caveat, Cormorant Garamond, Courier Prime, Fraunces, Fredoka, IBM Plex Mono, Instrument Serif,
-    Inter, Inter Tight, Libre Franklin, Outfit, Parisienne, Playfair Display, Playwrite FR Moderne, Poiret One, Rubik, Shrikhand and Stardos Stencil. The licence texts ship
+    and for the printed cards, invitations and photo book preview: Anton, Archivo Narrow, Bangers, Barlow,
+    Barlow Condensed, Bowlby One, Bricolage Grotesque, Caveat, Cormorant Garamond, Courier Prime, Fraunces,
+    Fredoka, IBM Plex Mono, Instrument Serif, Inter, Inter Tight, La Belle Aurore, Libre Caslon Display,
+    Libre Caslon Text, Libre Franklin, Outfit, Parisienne, Playfair Display, Playwrite FR Moderne, Poiret One,
+    Rubik, Shrikhand, Source Serif 4 and Stardos Stencil. The licence texts ship
     beside them in web/public/licenses/ (OFL-<Family>.txt); more families join them with spec 46.
   - the JavaScript libraries the web application bundles (React and others, under MIT
     and ISC licences). Their notices are written by the build to

@@ -6,7 +6,7 @@ import type { BookRenderInput, PageTexts } from '../../application/ports/bookRen
 import { pickCoverPhoto } from '../../domain/book/bookCover'
 import type { BookMessage, BookPhoto } from '../../domain/book/bookInput'
 import { BOOK_STYLES, type BookOptionsV2, type BookStyle } from '../../domain/book/bookOptionsV2'
-import { composeBook, type PlanPage } from '../../domain/book/bookPlan'
+import { bookNumbers, composeBook, type PlanPage } from '../../domain/book/bookPlan'
 import { planForPrint } from '../../domain/book/bookPrint'
 import { BOOK_STYLE_DEFS, resolveBookColours } from '../../domain/book/bookStyles'
 import { pageCountOf } from '../../domain/book/bookTemplates'
@@ -14,6 +14,7 @@ import { BOOK_TEXTS } from '../../domain/book/bookTexts'
 import { COUNTS, OPTIONS, guest, makeMessage, makePhoto } from '../../domain/book/testing/bookFixtures'
 import { TRIM_PT, drawPage, type TextTrace } from './book/drawBook'
 import { messageFits } from './book/testing/messageFits'
+import { facesShipped } from './book/testing/renderFixtures'
 import { facesOf } from './book/bookFonts'
 import { createPdfBookRenderer } from './pdfBookRenderer'
 
@@ -59,6 +60,7 @@ const inputOf = async (setup: Setup): Promise<BookRenderInput> => {
     captions: page.slots.map((s) => setup.captions?.[s.photoId] ?? null),
     authors: page.slots.map((s) => setup.authors?.[s.photoId] ?? null),
     missions: page.slots.map((s) => setup.missions?.[s.photoId] ?? null),
+    times: page.slots.map(() => '21:47'),
     messages: (page.messageIds ?? []).map((id) => ({
       text: setup.messageTexts?.[id] ?? 'Merci',
       author: 'Zoë',
@@ -70,6 +72,7 @@ const inputOf = async (setup: Setup): Promise<BookRenderInput> => {
   })
   return {
     plan,
+    numbers: bookNumbers(plan, setup.photos),
     printPages: print !== null && print.kind === 'ready' ? print.pages : null,
     style: BOOK_STYLE_DEFS[options.style],
     colours: resolveBookColours(options.style, 345),
@@ -493,7 +496,7 @@ describe('createPdfBookRenderer', () => {
     }
   })
 
-  it.each(BOOK_STYLES)('has the room for a 500-character message in its box, %s', (style: BookStyle) => {
+  it.each(BOOK_STYLES.filter((style) => facesShipped(BOOK_STYLE_DEFS[style])))('has the room for a 500-character message in its box, %s', (style: BookStyle) => {
     const doc = new PDFDocument({ size: [100, 100], margin: 0 })
     const faces = facesOf(BOOK_STYLE_DEFS[style])
     const text = 'Une phrase assez longue pour remplir la place. '.repeat(11).slice(0, 500)
@@ -581,7 +584,12 @@ describe('the text of the story pages', () => {
           withPrint: false,
           input,
           faces: facesOf(input.style),
-          bytes: new Map(),
+          // A section opening of the Gazette carries its lead photograph: the image is real, the words are what is read.
+          bytes: new Map(
+            await Promise.all(
+              page.slots.map(async (slot) => [slot.photoId, await input.photo(slot.photoId)] as const),
+            ),
+          ),
           prepared: new Map(),
           texts: await input.pageTexts(page),
           trace,
@@ -599,7 +607,7 @@ describe('the text of the story pages', () => {
     const { pages } = await traced(style)
 
     expect(pages.map((p) => p.template)).toEqual(
-      expect.arrayContaining(['title', 'contents', 'stats', 'chapter', 'messages', 'thanks', 'end']),
+      expect.arrayContaining(['title', 'contents', 'stats', ...(style === 'planche' ? [] : ['chapter']), 'messages', 'thanks', 'end']),
     )
     for (const { template, trace } of pages) {
       trace.forEach((a, i) =>
