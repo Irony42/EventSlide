@@ -216,6 +216,24 @@ export class FakeGuestInviteRepository implements GuestInviteRepository {
       .map((entry) => entry.id as EventId)
   }
 
+  async eventsStartingBetween(after: Date, until: Date): Promise<readonly EventId[]> {
+    const startOf = (invite: GuestInvite): number => invite.content.startsAt?.getTime() ?? 0
+    return (
+      [...this.rows.entries()]
+        .filter(([, invite]) => {
+          const startsAt = invite.content.startsAt
+          return (
+            startsAt !== null &&
+            startsAt.getTime() > after.getTime() &&
+            startsAt.getTime() <= until.getTime()
+          )
+        })
+        // The soonest party first, then by id: the day's budget goes to the most pressed.
+        .sort(([a, x], [b, y]) => startOf(x) - startOf(y) || (a < b ? -1 : a > b ? 1 : 0))
+        .map(([id]) => id as EventId)
+    )
+  }
+
   async addUnsentGuestMails(eventId: EventId, n: number): Promise<void> {
     if (n < 1 || !this.rows.has(eventId)) return
     this.unsent.set(eventId, (this.unsent.get(eventId) ?? 0) + n)

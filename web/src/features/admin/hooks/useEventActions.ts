@@ -6,6 +6,7 @@ import type {
   AnnouncementPatchInput,
   ChallengeInput,
   CreateEventInput,
+  DuplicateEventInput,
   EventScheduleInput,
   MissionInput,
   EventSettingsPatch,
@@ -33,6 +34,17 @@ import type {
 export const useCreateEvent = (): ActionState<[CreateEventInput], EventDto> => {
   const api = useApi()
   return useAction(useCallback((input: CreateEventInput) => api.createEvent(input), [api]))
+}
+
+/** "Repartir d'une de vos soirées": the new draft, from the slug of the evening it starts from. */
+export const useDuplicateEvent = (): ActionState<[string, DuplicateEventInput], EventDto> => {
+  const api = useApi()
+  return useAction(
+    useCallback(
+      (slug: string, input: DuplicateEventInput) => api.duplicateEvent(slug, input),
+      [api],
+    ),
+  )
 }
 
 export const useStatusChange = (): ActionState<[string, EventStatus], EventDto> => {

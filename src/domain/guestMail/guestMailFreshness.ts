@@ -11,17 +11,14 @@ const PROMOTED_VALID_MS = 3 * MS_PER_DAY
 /** G8 and G8b stay worth sending a week. */
 const CANCEL_VALID_MS = 7 * MS_PER_DAY
 
-/** G5 stops being worth sending two hours before the start. */
-const EVE_STOPS_BEFORE_START_MS = 2 * 60 * 60 * 1000
-
 /**
  * The first instant a guest mail is no longer worth sending (spec 45, section 3.1, column "Valide"). Past it, the mail is
  * **noted without being sent**: a box back after an outage, a relay down for a week or a ceiling reached for days never
  * mails a reminder for a party that is over.
  *
  * `trigger` is the instant the mail is about (the reply, the promotion, the cancellation, the last change). `notAfter` is
- * the instant the party itself puts an end to the mail, for the kinds that have one: the **start** for `changed`, `eve`
- * (two hours before it), `promoted` and `restored`, the **deadline** for `maybeNudge`. A kind that needs it and gets
+ * the instant the party itself puts an end to the mail, for the kinds that have one: the **start** for `changed`, `eve`,
+ * `promoted` and `restored`, the **deadline** for `maybeNudge`. A kind that needs it and gets
  * none is stale at once: a mail whose bound is unknown is not sent.
  */
 export const guestMailFreshUntil = (
@@ -41,10 +38,9 @@ export const guestMailFreshUntil = (
     case 'promoted':
       return new Date(Math.min(t + PROMOTED_VALID_MS, bound))
     case 'changed':
+    case 'eve':
     case 'maybeNudge':
       return new Date(bound)
-    case 'eve':
-      return new Date(bound - EVE_STOPS_BEFORE_START_MS)
     case 'cancelled':
       return new Date(t + CANCEL_VALID_MS)
     case 'restored':
