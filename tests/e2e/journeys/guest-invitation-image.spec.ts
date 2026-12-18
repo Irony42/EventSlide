@@ -114,21 +114,25 @@ test('the card’s own typeface is in the picture: refuse its font files and the
   await imageDependsOnItsFonts(host, withFonts, open, imageTab)
 })
 
-test('every design is drawn in the picture as it is in the preview, square and story: no black shape, no missing photograph', async ({
-  app,
-  surfaces,
-}) => {
-  const { host } = surfaces
-  const { event } = await invitedHost(host, app, 'image-fidelite')
-  await host.goto(app.url(`/admin/events/${event.slug}/invitations`))
-  await chooseDesign(host, 'Billet')
-  await host
-    .getByTestId('print-photo-input')
-    .setInputFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: await orangePhoto() })
-  await expect(host.locator('[data-format] [data-print-card] img').first()).toBeVisible()
+/**
+ * One test per (shape, design): each draws one design in one shape and compares it with the preview.
+ * A single test looped over every design twice and ran into its default 60 s timeout under load.
+ */
+for (const shape of [fr.guestInvite.image.formatSquare, fr.guestInvite.image.formatStory]) {
+  for (const name of DESIGN_NAMES) {
+    test(`every design is drawn in the picture as it is in the preview, no black shape, no missing photograph: ${name}, ${shape}`, async ({
+      app,
+      surfaces,
+    }) => {
+      const { host } = surfaces
+      const { event } = await invitedHost(host, app, 'image-fidelite')
+      await host.goto(app.url(`/admin/events/${event.slug}/invitations`))
+      await chooseDesign(host, 'Billet')
+      await host
+        .getByTestId('print-photo-input')
+        .setInputFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: await orangePhoto() })
+      await expect(host.locator('[data-format] [data-print-card] img').first()).toBeVisible()
 
-  for (const shape of [fr.guestInvite.image.formatSquare, fr.guestInvite.image.formatStory]) {
-    for (const name of DESIGN_NAMES) {
       await backToCard(host)
       await chooseDesign(host, name)
       await openShare(host)
@@ -151,9 +155,9 @@ test('every design is drawn in the picture as it is in the preview, square and s
         expect(report.photoFromOrange, label + ' photograph').toBeLessThan(40)
         expect(report.blackShare, label + ' black in the banner').toBeLessThan(0.005)
       }
-    }
+    })
   }
-})
+}
 
 test('the words field shows all of the text, the link included, without a scroll', async ({
   app,
