@@ -5747,7 +5747,14 @@ describe('migration 054: the mails that could not leave in time (spec 45)', () =
 
     migrate(db, migrations)
 
-    expect(db.prepare(`SELECT unsent_guest_mails AS n FROM guest_invites`).get()).toEqual({ n: 0 })
+    expect(
+      db
+        .prepare(`SELECT unsent_guest_mails AS n, change_round_at AS round FROM guest_invites`)
+        .get(),
+    ).toEqual({
+      n: 0,
+      round: null,
+    })
     expect(() => db.prepare(`UPDATE guest_invites SET unsent_guest_mails = -1`).run()).toThrow(
       /CHECK/,
     )

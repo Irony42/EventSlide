@@ -31,6 +31,12 @@ export interface ChangeState {
   readonly detailsChangedAt: Date | null
   readonly changeMailsSent: number
   readonly lastChangeMailAt: Date | null
+  /**
+   * When the first change mail of the round in progress left: the **instant that keys the round's ledger rows**, set once
+   * (and counted once in `changeMailsSent`) at the first mail, and cleared when the round is settled. A host who saves
+   * again while a round is half sent continues that round: whoever was told is settled, the rest is told, nothing is counted twice.
+   */
+  readonly changeRoundAt: Date | null
 }
 
 export interface GuestInviteRepository {
@@ -49,8 +55,12 @@ export interface GuestInviteRepository {
   /**
    * Writes the **content and `updatedAt`** of the event's invitation and nothing else: the token
    * and the switch of `invite` are ignored, whatever it read. No row is a no-op.
+   *
+   * With `track`, the change tracking (spec 45, G4) is written **in the same transaction**, from the state read in it: a
+   * sweep that settled a round a moment ago cannot be overwritten by a save that read the state before. `resetUnsent`
+   * clears the count of mails that could not leave (the day or the hour moved: that count was about another date).
    */
-  saveContent(invite: GuestInvite): Promise<void>
+  saveContent(invite: GuestInvite, track?: (state: ChangeState) => ChangeTracking): Promise<void>
 
   /** Switches the link on or off. The text and the token are not touched. No row is a no-op. */
   setEnabled(eventId: EventId, enabled: boolean, at: Date): Promise<void>
@@ -78,7 +88,8 @@ export interface GuestInviteRepository {
   /**
    * The events whose replies are asked and **not closed by hand**, with a deadline day between `fromDay` and `toDay`
    * (both included, `YYYY-MM-DD`): the candidates of the deadline reminder (R3) and of the summary after the stop (R4),
-   * which judge the exact instant themselves (a day is read in the invitation's zone). One bounded read.
+   * which judge the exact instant themselves (a day is read in the invitation's zone). **The earliest deadline first**, so the
+   * day's budget goes to the most pressed party. One bounded read.
    */
   eventsWithRsvpDeadlineBetween(fromDay: string, toDay: string): Promise<readonly EventId[]>
 
@@ -105,20 +116,26 @@ export interface GuestInviteRepository {
   setChangeTracking(eventId: EventId, tracking: ChangeTracking): Promise<void>
 
   /**
+   * A change mail of this round left: the count of change mails grows by one and `at` is kept as the last one, **once per
+   * round** (`changeRoundAt` says it, and keys the round's ledger rows from now on). `false` when the round was already
+   * counted. Written even when some guests are still held back, and whatever a host saved meanwhile.
+   */
+  markChangeRound(eventId: EventId, roundAt: Date, at: Date): Promise<boolean>
+
+  /**
    * Settles a round of changes **only if it is still the one the sweep read** (`details_changed_at` equals
    * `expectedChangedAt`; a host who saved again in the meantime keeps their newer change): the baseline becomes
-   * `mailed`, the change is cleared and, when `mailSent`, the count of change mails grows and `at` is kept as the last one.
-   * `true` when the round was settled.
+   * `mailed`, the change and the round are cleared and `unsent` mails that could not leave are added to the count, **in
+   * the same statement**. `true` when the round was settled.
    */
   completeChange(
     eventId: EventId,
     expectedChangedAt: Date,
     mailed: TrackedDetails,
-    mailSent: boolean,
-    at: Date,
+    unsent: number,
   ): Promise<boolean>
 
-  /** The events with a change not yet mailed or settled: the candidates of the sweep's G4. One bounded read. */
+  /** The events with a change not yet mailed or settled, **the oldest change first**: the candidates of the sweep's G4. One bounded read. */
   eventsWithPendingChange(): Promise<readonly EventId[]>
 
   /** Adds `n` to the mails that could not leave in time (`unsentGuestMails`). No row is a no-op. */

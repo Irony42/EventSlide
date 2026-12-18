@@ -89,8 +89,18 @@ export const makeSaveGuestInvite =
       if (!recorded.ok) return recorded
       if (held === null) await invites.create(saved.value)
       else {
-        await invites.saveContent(saved.value)
-        await trackDetailsOfGuestMails(invites, held, saved.value, now)
+        // One transaction for the content and its trace: a sweep cannot settle a round between the two.
+        const before = trackedDetails(held.content)
+        const after = trackedDetails(saved.value.content)
+        await invites.saveContent(saved.value, (state) =>
+          trackDetailsChange({
+            mailed: state.mailedDetails,
+            before,
+            after,
+            changedAt: state.detailsChangedAt,
+            now,
+          }),
+        )
       }
     }
 
@@ -100,27 +110,6 @@ export const makeSaveGuestInvite =
     }
     return ok({ event, invite: saved.value })
   }
-
-/** Writes the change tracking after a save of the content (spec 45, G4): nothing is mailed from here, the sweep reads it. */
-const trackDetailsOfGuestMails = async (
-  invites: Pick<GuestInviteRepository, 'findChangeState' | 'setChangeTracking'>,
-  before: GuestInvite,
-  after: GuestInvite,
-  now: Date,
-): Promise<void> => {
-  const state = await invites.findChangeState(after.eventId)
-  if (state === null) return
-  await invites.setChangeTracking(
-    after.eventId,
-    trackDetailsChange({
-      mailed: state.mailedDetails,
-      before: trackedDetails(before.content),
-      after: trackedDetails(after.content),
-      changedAt: state.detailsChangedAt,
-      now,
-    }),
-  )
-}
 
 /**
  * Turns the mails to guests on or off (spec 45): audited once per real change, never with an address.
