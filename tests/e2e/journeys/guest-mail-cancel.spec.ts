@@ -91,15 +91,17 @@ test('the host cancels, the guest page says so and the mail reaches the sink; re
 
     // ---- the host cancels: the dialog says one guest will be told ----------------------------------
     await admin.goto(app.url(`/admin/events/${event.slug}/invitations`))
-    await admin.getByRole('button', { name: host.cancelParty }).click()
+    await admin.getByRole('button', { name: host.cancelParty, exact: true }).click()
     const dialog = admin.getByRole('dialog', { name: host.cancelTitle })
     await expect(dialog).toContainText(host.cancelMailOne)
     await dialog.getByRole('button', { name: host.cancelConfirm }).click()
-    await expect(admin.getByText(host.cancelledStatus)).toBeVisible()
+    // Exact, and the status line only: the toast says another sentence (`cancelDone`), which must not satisfy it.
+    const statusLine = admin.getByText(host.cancelledStatus, { exact: true })
+    await expect(statusLine).toBeVisible()
 
     // ---- the guest's page says the party is cancelled; the mail is in the sink -----------------------
     await guestPage.reload()
-    await expect(guestPage.getByText(fr.guestInvite.page.cancelled)).toBeVisible()
+    await expect(guestPage.getByText(fr.guestInvite.page.cancelled, { exact: true })).toBeVisible()
     await expect(guestPage.getByRole('link', { name: fr.guestInvite.page.join })).toHaveCount(0)
     await settledAt(sink, 2)
     const cancelled = sink.messages[1]
@@ -114,16 +116,16 @@ test('the host cancels, the guest page says so and the mail reaches the sink; re
     expect(cancelled?.raw ?? '').toContain('List-Unsubscribe')
 
     // ---- the host reinstates: the guest who was told hears it is back, the replies stay closed ------
-    await admin.getByRole('button', { name: host.restoreParty }).click()
+    await admin.getByRole('button', { name: host.restoreParty, exact: true }).click()
     const restore = admin.getByRole('dialog', { name: host.restoreTitle })
     await expect(restore).toContainText(host.restoreMailOne)
     await restore.getByRole('button', { name: host.restoreConfirm }).click()
-    await expect(admin.getByText(host.cancelledStatus)).toHaveCount(0)
+    await expect(statusLine).toHaveCount(0)
     await settledAt(sink, 3)
     expect(sink.messages[2]?.envelopeTo).toEqual([ADDRESS])
     expect(parseMessage(sink.messages[2]?.raw ?? '').subject).toContain('a bien lieu')
     await guestPage.reload()
-    await expect(guestPage.getByText(fr.guestInvite.page.cancelled)).toHaveCount(0)
+    await expect(guestPage.getByText(fr.guestInvite.page.cancelled, { exact: true })).toHaveCount(0)
   } finally {
     await hostContext.close()
     await app.dispose()

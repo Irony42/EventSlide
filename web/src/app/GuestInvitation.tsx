@@ -307,11 +307,7 @@ export function GuestInvitation({
         ) : null}
 
         {/* The server's word, said once: the replies are closed, the page stays for what it still holds. */}
-        {page.state === 'cancelled' ? (
-          <p className={styles['cancelled']} role="status">
-            {t.cancelled}
-          </p>
-        ) : null}
+        {page.state === 'cancelled' ? <p className={styles['cancelled']}>{t.cancelled}</p> : null}
 
         <Ornament />
 
