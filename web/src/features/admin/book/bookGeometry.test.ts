@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { TRIM_PT, containBox, fitSize, polaroidFrame, polaroidRotation } from './bookGeometry'
+import {
+  TRIM_PT,
+  containBox,
+  cornerSizePt,
+  cornersRotation,
+  fitSize,
+  polaroidFrame,
+  polaroidRotation,
+} from './bookGeometry'
 
 describe('polaroidRotation', () => {
   it('tilts a photograph the same way every time, within four degrees', () => {
@@ -48,5 +56,18 @@ describe('fitSize', () => {
     expect(long).toBeLessThan(34)
     expect(long).toBeGreaterThanOrEqual(16)
     expect(fitSize('x'.repeat(4000), box, 34, 16)).toBe(16)
+  })
+})
+
+describe('cornersRotation', () => {
+  it('is a quarter of the polaroid tilt, so within one degree, and the same as the PDF', () => {
+    expect(cornersRotation('photo-1')).toBeCloseTo(polaroidRotation('photo-1') / 4, 9)
+    expect(cornersRotation('photo-1')).toBeCloseTo(-1.54 / 4, 2)
+    expect(Math.abs(cornersRotation('photo-77'))).toBeLessThanOrEqual(1)
+  })
+
+  it('makes a corner 7.5 mm on a large photograph and smaller on a small one', () => {
+    expect(cornerSizePt({ x: 0, y: 0, w: 40, h: 30 })).toBeCloseTo(7.5 * (72 / 25.4), 6)
+    expect(cornerSizePt({ x: 0, y: 0, w: 10, h: 8 })).toBeLessThan(7.5 * (72 / 25.4))
   })
 })

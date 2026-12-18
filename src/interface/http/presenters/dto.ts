@@ -2298,7 +2298,15 @@ export type AlbumBookDto =
         readonly title: string
         readonly subtitle: string
         readonly language: string
-        readonly style: 'classique' | 'magazine' | 'souvenir'
+        readonly style:
+          | 'classique'
+          | 'magazine'
+          | 'souvenir'
+          | 'noir'
+          | 'planche'
+          | 'gazette'
+          | 'collection'
+          | 'riso'
         readonly selection:
           { readonly kind: 'all' } | { readonly kind: 'best'; readonly target: 60 | 120 | 200 }
         readonly showAuthors: boolean
@@ -2306,6 +2314,25 @@ export type AlbumBookDto =
         readonly includeGuestbook: boolean
         readonly printVersion: boolean
         readonly timeZone: string
+        /** Spec 46: the design choices, present only once the host made one. */
+        readonly cover?:
+          | 'auto'
+          | 'plain'
+          | 'photoFull'
+          | 'cloth'
+          | 'masthead'
+          | 'typeBig'
+          | 'cahier'
+          | 'roll'
+          | undefined
+        readonly opener?:
+          'auto' | 'hour' | 'contact' | 'bandeau' | 'glassine' | 'tab' | 'flat' | undefined
+        readonly endpapers?: 'none' | 'colour' | 'mosaic' | 'pattern' | undefined
+        readonly guestbook?:
+          'auto' | 'postcards' | 'letters' | 'columns' | 'cards' | 'pencil' | 'back' | undefined
+        readonly timeline?: boolean | undefined
+        readonly hourFooter?: boolean | undefined
+        readonly emptyCases?: boolean | undefined
       }
       /** The photographs the plan kept, once the render has begun. */
       readonly selectedCount: number | null
@@ -2457,7 +2484,13 @@ export interface BookPreviewPhotoDto {
   readonly mission: string | null
   /** The mission as the book prints it, in the book's language. */
   readonly missionLabel: string | null
+  readonly authorLabel: string | null
+  readonly byline: string
   readonly hearts: number
+  /** The hour in the book's zone, the real number among the evening's photographs, and the rank among the book's. */
+  readonly time: string
+  readonly photoNumber: number
+  readonly selectionNumber: number
 }
 
 /** One page of the plan; a `wide` one has `span: 2` and runs over a double page. */
@@ -2484,6 +2517,50 @@ export interface BookPreviewPageDto {
   }[]
   readonly messages: readonly { readonly text: string; readonly author: string | null }[]
   readonly firstMessages: boolean
+  /** A contact sheet: the circled views (photograph ids) and its header words. */
+  readonly circled: readonly string[]
+  readonly sheet: { readonly plate: string; readonly views: string; readonly hours: string } | null
+  /** A page of stickers: its empty cases and the range of numbers it covers. */
+  readonly empties: readonly {
+    readonly x: number
+    readonly y: number
+    readonly w: number
+    readonly h: number
+    readonly number: number
+  }[]
+  readonly stickerRange: string | null
+}
+
+/** What Riso prints and the inks it is printed in (`BookPreviewRiso` of the use case). */
+export interface BookPreviewRisoDto {
+  readonly thanks: string
+  readonly bye: string
+  readonly proof: string
+  /** A light theme colour (yellow, amber): its disc is not overprinted on the blue, its shadow is darker. */
+  readonly light: boolean
+  readonly shadow: string
+  readonly overlap: string
+}
+
+/** What La Gazette prints around the plan's figures (`BookPreviewGazette` of the use case). */
+export interface BookPreviewGazetteDto {
+  readonly name: string
+  readonly issue: string
+  readonly edition: string
+  readonly photos: string
+  readonly guests: string
+  readonly editions: string | null
+  readonly front: string
+  readonly standfirst: string
+  readonly inIssue: string
+  readonly letters: string
+  readonly lettersCount: string
+  readonly classifieds: string
+  readonly ads: readonly string[]
+  readonly ours: string
+  readonly made: string
+  readonly circulation: string
+  readonly signoff: string
 }
 
 /**
@@ -2492,7 +2569,8 @@ export interface BookPreviewPageDto {
  * the book's content, shown to the people who may ask for the book.
  */
 export interface BookPreviewDto {
-  readonly style: 'classique' | 'magazine' | 'souvenir'
+  readonly style:
+    'classique' | 'magazine' | 'souvenir' | 'noir' | 'planche' | 'gazette' | 'collection' | 'riso'
   readonly colours: {
     readonly paper: string
     readonly ink: string
@@ -2500,11 +2578,18 @@ export interface BookPreviewDto {
     readonly accentText: string
     readonly accentStrong: string
     readonly accentInk: string
+    readonly accentOnGlass: string
+    readonly accentOnFilm: string
   }
   /** What the style does to the page. */
   readonly look: {
     readonly fullBleed: boolean
     readonly polaroid: boolean
+    readonly mount: 'none' | 'polaroid' | 'corners' | 'frame' | 'whiteFrame' | 'sticker' | 'duotone'
+    readonly cover: 'plain' | 'photoFull' | 'cloth' | 'roll' | 'masthead' | 'flatColour' | 'duotone'
+    readonly captionStyle: 'plain' | 'gel' | 'frameNo' | 'byline' | 'stickerNo'
+    readonly chapterOpener: 'centered' | 'glassine' | 'contact' | 'bandeau' | 'series' | 'flat'
+    readonly completionPage: boolean
     readonly minBodySize: number
   }
   readonly language: string
@@ -2523,6 +2608,9 @@ export interface BookPreviewDto {
     readonly title: string
     readonly subtitle: string
     readonly firstPage: number
+    readonly brief: readonly string[]
+    readonly series: string
+    readonly stickers: string
   }[]
   readonly contents: readonly { readonly label: string; readonly page: number }[]
   readonly stats: {
@@ -2541,7 +2629,13 @@ export interface BookPreviewDto {
     readonly favourites: string
     readonly guestbook: string
     readonly createdWith: string
+    readonly circledNote: string
+    readonly emptyCase: string
+    readonly collectionComplete: string
   }
+  readonly gazette: BookPreviewGazetteDto | null
+  readonly riso: BookPreviewRisoDto | null
+  readonly completion: { readonly kept: number; readonly total: number; readonly holes: boolean }
   readonly thanks: {
     readonly heading: string
     readonly names: readonly { readonly name: string; readonly photoCount: number }[]

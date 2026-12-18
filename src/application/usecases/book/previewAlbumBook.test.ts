@@ -20,6 +20,7 @@ import { FakeEventRepository } from '../../testing/fakeEventRepository'
 import { FakeGuestRepository } from '../../testing/fakeGuestRepository'
 import { FakeGuestbookRepository } from '../../testing/fakeGuestbookRepository'
 import { FakeMissionRepository } from '../../testing/fakeMissionRepository'
+import { DEFAULT_EVENT_THEME } from '../../../domain/events/eventTheme'
 import { FakePhotoRepository } from '../../testing/fakePhotoRepository'
 import { FakeReactionRepository } from '../../testing/fakeReactionRepository'
 import {
@@ -289,14 +290,23 @@ describe('previewAlbumBook', () => {
       expect(photos.find((p) => p.id === 'p1')).toMatchObject({
         caption: 'Le gâteau',
         author: 'Zoë',
+        authorLabel: 'photo Zoë',
       })
-      expect(photos.find((p) => p.id === 'p2')).toMatchObject({ caption: null, author: null })
+      expect(photos.find((p) => p.id === 'p2')).toMatchObject({
+        caption: null,
+        author: null,
+        authorLabel: null,
+      })
 
       const off = await preview({ showAuthors: false, showCaptions: false })
       expect(off.pages.flatMap((p) => p.photos)).toEqual(
         expect.arrayContaining([expect.objectContaining({ caption: null, author: null })]),
       )
-      expect(off.pages.flatMap((p) => p.photos).every((p) => p.author === null)).toBe(true)
+      expect(
+        off.pages
+          .flatMap((p) => p.photos)
+          .every((p) => p.author === null && p.authorLabel === null),
+      ).toBe(true)
       expect(off.thanks.names).toEqual([])
     })
 
@@ -425,6 +435,24 @@ describe('previewAlbumBook', () => {
   })
 })
 
+describe('La Gazette', () => {
+  it('carries the gazette texts and each chapter brief only in a style set in columns', async () => {
+    for (let i = 0; i < 14; i += 1) seed({ id: `a-${i}`, createdAt: atPlus(i * 60_000) })
+    for (let i = 0; i < 14; i += 1) {
+      seed({ id: `b-${i}`, createdAt: atPlus(5 * 3_600_000 + i * 60_000) })
+    }
+    const gazette = await preview({ style: 'gazette' })
+    expect(gazette.gazette).not.toBeNull()
+    expect(gazette.gazette!.editions).toEqual(expect.any(String))
+    expect(gazette.chapters.length).toBe(2)
+    for (const chapter of gazette.chapters) expect(chapter.brief.length).toBeGreaterThan(0)
+
+    const classique = await preview({ style: 'classique' })
+    expect(classique.gazette).toBeNull()
+    for (const chapter of classique.chapters) expect(chapter.brief).toEqual([])
+  })
+})
+
 describe('where things sit on the page', () => {
   it('gives each photograph the slot its style gives it, and says whether it is contained', async () => {
     seed({ id: 'p1' })
@@ -432,13 +460,71 @@ describe('where things sit on the page', () => {
     const single = classique.pages.find((p) => p.photos.length > 0)!
     expect(single.slots).toHaveLength(single.photos.length)
     expect(single.slots[0]).toMatchObject({ contain: true })
-    expect(classique.look).toEqual({ fullBleed: false, polaroid: false, minBodySize: 9 })
+    expect(classique.look).toEqual({
+      fullBleed: false,
+      polaroid: false,
+      mount: 'none',
+      cover: 'plain',
+      captionStyle: 'plain',
+      chapterOpener: 'centered',
+      completionPage: false,
+      minBodySize: 9,
+    })
 
     const souvenir = await preview({ style: 'souvenir' })
-    expect(souvenir.look).toEqual({ fullBleed: false, polaroid: true, minBodySize: 11 })
+    expect(souvenir.look).toMatchObject({
+      fullBleed: false,
+      polaroid: true,
+      mount: 'polaroid',
+      minBodySize: 11,
+    })
+    const noir = await preview({ style: 'noir' })
+    expect(noir.look).toEqual({
+      fullBleed: false,
+      polaroid: false,
+      mount: 'corners',
+      cover: 'cloth',
+      captionStyle: 'gel',
+      chapterOpener: 'glassine',
+      completionPage: false,
+      minBodySize: 10.5,
+    })
+    expect(noir.colours.paper).toBe('#16151a')
+    expect(noir.colours.accentOnGlass).toMatch(/^#[0-9a-f]{6}$/)
     const magazine = await preview({ style: 'magazine' })
     expect(magazine.look.fullBleed).toBe(true)
     expect(magazine.colours.paper).toBe('#ffffff')
+  })
+
+  it('never crops a photograph on a frame or a sticker, and gives each one its hour and its numbers', async () => {
+    seedMany(40)
+    const planche = await preview({ style: 'planche' })
+    expect(planche.look).toMatchObject({ mount: 'frame', cover: 'roll' })
+    expect(planche.colours.accentOnFilm).toMatch(/^#[0-9a-f]{6}$/)
+    const sheet = planche.pages.find((p) => p.template === 'contactSheet')!
+    expect(sheet.slots.every((slot) => slot.contain)).toBe(true)
+    expect(sheet.sheet).toMatchObject({ plate: expect.stringContaining('1') })
+    expect(sheet.photos[0]).toMatchObject({
+      time: expect.stringMatching(/^\d{1,2}(:| h )\d{2}/),
+      selectionNumber: 1,
+    })
+
+    for (let i = 0; i < 60; i += 1) seed({ id: `q-${i}`, createdAt: atPlus(100_000 + i * 1000) })
+    const collection = await preview({
+      style: 'collection',
+      selection: { kind: 'best', target: 60 },
+      emptyCases: true,
+    })
+    expect(collection.look).toMatchObject({ mount: 'sticker', completionPage: true })
+    const shownEmpties = collection.pages.reduce((n, p) => n + p.empties.length, 0)
+    expect(collection.completion).toMatchObject({ holes: true })
+    expect(collection.completion.total).toBe(collection.completion.kept + shownEmpties)
+    expect(collection.completion.kept).toBeLessThan(100)
+    const stickers = collection.pages.filter((p) => p.template === 'sticker6')
+    expect(stickers.length).toBeGreaterThan(0)
+    expect(stickers.flatMap((p) => p.empties).length).toBeGreaterThan(0)
+    expect(stickers[0]!.stickerRange).toMatch(/\d{3}/)
+    expect(stickers[0]!.photos[0]!.photoNumber).toBeGreaterThan(0)
   })
 
   it('carries the boxes of the texts of a story page, and the mission as the book prints it', async () => {
@@ -448,5 +534,43 @@ describe('where things sit on the page', () => {
     expect(book.pages[0]!.boxes).toEqual([{ x: 20, y: 36, w: 60, h: 22 }])
     const photo = book.pages.flatMap((p) => p.photos)[0]!
     expect(photo.missionLabel).toBe('Mission : Les mariés')
+  })
+
+  it('carries what Riso prints and the inks it prints in, and nothing in the other styles', async () => {
+    seedMany(6)
+    const riso = await preview({ style: 'riso' })
+    expect(riso.look).toMatchObject({ mount: 'duotone', cover: 'duotone', chapterOpener: 'flat' })
+    expect(riso.riso).toMatchObject({
+      thanks: 'Merci',
+      light: false,
+      overlap: expect.stringMatching(/^#[0-9a-f]{6}$/),
+      shadow: expect.stringMatching(/^#[0-9a-f]{6}$/),
+    })
+    expect((await preview({ style: 'classique' })).riso).toBeNull()
+    expect((await preview({ style: 'riso', language: 'en' })).riso!.thanks).toBe('Thank you')
+  })
+
+  it('tells a light colour from a dark one, so the disc is not overprinted on the blue', async () => {
+    seedMany(6)
+    world.events.seed(
+      anEvent({
+        id: 'event-2',
+        slug: 'jaune',
+        joinCode: 'H7K2QN',
+        settings: { theme: { ...DEFAULT_EVENT_THEME, accentHue: 200 } },
+      }),
+    )
+    for (let i = 0; i < 3; i += 1)
+      world.photos.seed(
+        aPhoto({
+          id: `y-${i}`,
+          eventId: 'event-2',
+          status: 'published',
+          createdAt: atPlus(i * 1000),
+        }),
+      )
+    const light = await world.preview({ ...INPUT, eventId: OTHER, style: 'riso' })
+    expect(light.ok && light.value.riso!.light).toBe(true)
+    expect((await preview({ style: 'riso' })).riso!.light).toBe(false)
   })
 })

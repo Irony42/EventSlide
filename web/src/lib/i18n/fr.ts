@@ -2390,13 +2390,33 @@ export const fr = {
       classique: 'Classique',
       magazine: 'Magazine',
       souvenir: 'Souvenir',
+      noir: 'Album noir',
+      planche: 'Planche-contact',
+      collection: 'Collection',
+      gazette: 'La Gazette',
+      riso: 'Riso',
     } satisfies Record<AlbumBookStyle, string>,
     bookStyleHints: {
       classique: 'Sobre, papier ivoire',
       magazine: 'Grandes photos, grands titres',
       souvenir: 'Polaroïds et mots manuscrits',
+      noir: 'Pages noires, photos tenues par des coins',
+      planche: 'Planche de vues, cercles au crayon',
+      collection: 'Vignettes numérotées à coller',
+      gazette: 'Un journal de la soirée, en colonnes',
+      riso: 'Deux encres, photos en une teinte',
     } satisfies Record<AlbumBookStyle, string>,
     bookStyleFromWall: 'Choisi d’après l’ambiance de votre mur.',
+    bookNoirInkNote:
+      'Encre forte : pages noires pleines, à demander à l’imprimeur en noir riche. La couverture est en toile noire.',
+    bookPlancheInkNote:
+      'Encre moyenne à forte : fond baryté clair, bandes de film noires pleines. La couverture est un rouleau de pellicule.',
+    bookCollectionInkNote:
+      'Encre moyenne : fond bleu pâle, couverture en aplat de la couleur de la soirée.',
+    bookGazetteInkNote:
+      'Encre moyenne : papier journal clair, bandeaux de la couleur de la soirée. La couverture est une une de journal.',
+    bookRisoInkNote:
+      'Encre moyenne à forte (aplats) : deux encres seulement, le bleu et la couleur de la soirée. Si cette couleur est claire, le disque n’est plus imprimé en surimpression sur le bleu. Une version sans transparence est préparée pour l’imprimeur.',
     bookTitle: 'Titre',
     bookSubtitle: 'Sous-titre',
     bookSubtitleHint: 'Vide : la date de la soirée.',
@@ -6227,7 +6247,7 @@ export const fr = {
     previewLabel: 'Aperçu du livre',
     previewNote: 'Aperçu\u00a0: la mise en page finale est faite à la création.',
     summary: (pages: number, photos: number, style: string) =>
-      `${t.number(pages)} pages · ${t.number(photos)} photos · style ${style}`,
+      `${t.count(pages, { one: `${t.number(pages)} page`, other: `${t.number(pages)} pages` })} · ${t.count(photos, { one: `${t.number(photos)} photo`, other: `${t.number(photos)} photos` })} · style ${style}`,
     refreshing: 'Mise à jour de l’aperçu…',
     failed: 'L’aperçu n’a pas pu être chargé.',
     retry: 'Réessayer',
