@@ -1,3 +1,4 @@
+import type { Event } from '../../../domain/events/event'
 import { GuestInvite } from '../../../domain/guestInvites/guestInvite'
 import type { GuestInviteContentPatch } from '../../../domain/guestInvites/guestInviteContent'
 import type { DomainError } from '../../../domain/shared/errors'
@@ -27,6 +28,8 @@ import type { HostGuestInvite } from './getGuestInvite'
  */
 
 export interface SaveGuestInviteInput extends GuestInviteContentPatch {
+  /** Spec 45: the invitation's own switch for the mails to guests. Absent leaves it as it was. */
+  readonly guestMails?: boolean
   readonly eventId: EventId
   readonly actorId: UserId
 }
@@ -46,7 +49,7 @@ export type SaveGuestInvite = (
 
 export const makeSaveGuestInvite =
   ({ events, memberships, invites, audit, ids, clock }: SaveGuestInviteDeps): SaveGuestInvite =>
-  async ({ eventId, actorId, ...patch }) => {
+  async ({ eventId, actorId, guestMails, ...patch }) => {
     const opened = await openGuestInvite({ events, memberships }, eventId, actorId, 'write')
     if (!opened.ok) return opened
     const event = opened.value
@@ -64,17 +67,53 @@ export const makeSaveGuestInvite =
     if (!saved.ok) return saved
     // A save that changes nothing is not an edit: nothing is written, dated or audited, and a
     // `PUT {}` before anything was written creates no row, it answers what a read would.
-    if (saved.value === current) return ok({ event, invite: held })
+    const contentUnchanged = saved.value === current
+    // Only the mails' switch asked for, on an invitation that exists: nothing else is written.
+    if (contentUnchanged && (guestMails === undefined || held === null)) {
+      return ok({ event, invite: held })
+    }
 
-    const recorded = await recordGuestInviteAct(
-      audit,
-      event,
-      actorId,
-      'event.guestInviteSaved',
-      now,
-    )
-    if (!recorded.ok) return recorded
-    if (held === null) await invites.create(saved.value)
-    else await invites.saveContent(saved.value)
+    if (!contentUnchanged) {
+      const recorded = await recordGuestInviteAct(
+        audit,
+        event,
+        actorId,
+        'event.guestInviteSaved',
+        now,
+      )
+      if (!recorded.ok) return recorded
+      if (held === null) await invites.create(saved.value)
+      else await invites.saveContent(saved.value)
+    }
+
+    if (guestMails !== undefined) {
+      const switched = await switchGuestMails({ audit, invites }, event, actorId, guestMails, now)
+      if (!switched.ok) return switched
+    }
     return ok({ event, invite: saved.value })
   }
+
+/**
+ * Turns the mails to guests on or off (spec 45): audited once per real change, never with an address.
+ * The invitation row exists by now.
+ */
+const switchGuestMails = async (
+  { audit, invites }: Pick<SaveGuestInviteDeps, 'audit' | 'invites'>,
+  event: Event,
+  actorId: UserId,
+  on: boolean,
+  now: Date,
+): Promise<Result<void, DomainError>> => {
+  const held = await invites.findMailSettings(event.id)
+  if (held === null || held.guestMails === on) return ok(undefined)
+  const recorded = await recordGuestInviteAct(
+    audit,
+    event,
+    actorId,
+    'event.guestMailsSwitched',
+    now,
+  )
+  if (!recorded.ok) return recorded
+  await invites.setGuestMails(event.id, on)
+  return ok(undefined)
+}

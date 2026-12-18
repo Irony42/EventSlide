@@ -791,6 +791,10 @@ export const es: UiText = {
     'rsvp.closed': 'Las respuestas están cerradas.',
     'rsvp.off': 'El anfitrión no pide respuestas por ahora.',
     'rsvp.tooMany': 'Esta invitación ha alcanzado su número máximo de respuestas.',
+    'rsvp.emailInvalid': 'Esta dirección de correo no es válida.',
+    'rsvp.emailOff': 'Esta invitación no envía correos por ahora.',
+    'rsvp.emailTooManyChanges':
+      'Has cambiado de dirección demasiadas veces hoy. Inténtalo de nuevo mañana.',
     'rsvp.inviteRequired': 'Guarda primero la invitación.',
     'rsvp.nameEmpty': 'Indica tu nombre y apellido.',
     'rsvp.nameInvalid': 'Este nombre no es válido.',
@@ -4201,6 +4205,16 @@ export const es: UiText = {
     wordLabel: 'Palabra de confirmación',
   },
   /* Added by spec 29 (guest invitations): the page a guest opens from an invitation. */
+  /** The page a mail's "stop" link opens (spec 45). */
+  guestMailStop: {
+    title: 'Dejar de recibir correos',
+    sub: 'No se enviará ningún correo más a tu dirección para esta fiesta. Tu respuesta sigue guardada.',
+    button: 'Dejar de recibir correos',
+    done: 'Hecho. No recibirás más correos de esta fiesta.',
+    failed: 'No se ha podido hacer. Inténtalo de nuevo en un momento.',
+    missing: 'Este enlace está incompleto. Ábrelo desde el correo que recibiste.',
+  },
+
   guestInvite: {
     page: {
       eyebrow: 'Invitación',
@@ -4507,6 +4521,14 @@ export const es: UiText = {
       notice:
         'Tu respuesta solo la ve el anfitrión. Se borra como máximo dos meses después de la fiesta. Puedes cambiarla o borrarla con tu enlace.',
       showNameLabel: 'Mostrar mi nombre de pila a los demás invitados',
+      mailLabel: 'Recibir mi enlace y las novedades de la fiesta por correo',
+      mailAddressLabel: 'Tu dirección de correo',
+      mailHint:
+        'Te enviamos enseguida un correo con tu enlace. El anfitrión nunca ve tu dirección, y cada correo permite no recibir más con un clic.',
+      mailHeld: (masked: string) => `Los correos de esta fiesta van a ${masked}.`,
+      mailChangeLabel: 'Otra dirección',
+      mailStopLabel: 'No recibir más correos de esta fiesta',
+      mailSent: (masked: string) => `Un correo con tu enlace va de camino a ${masked}.`,
       noticeNames:
         'Tu respuesta la ve el anfitrión. Solo tu nombre de pila (la primera palabra de tu nombre) puede mostrarse a cualquiera que tenga el enlace de la invitación, si marcas la casilla. Se borra como máximo dos meses después de la fiesta. Puedes cambiarla o borrarla con tu enlace.',
       noticeCount:
@@ -4879,6 +4901,14 @@ export const es: UiText = {
       notifyLive: 'Tabla en directo',
       notifyLiveHint: 'Mientras está abierta, se actualiza sola con cada respuesta.',
       notifyNoEmail: 'La instancia no envía correos a los invitados.',
+      mailToggleLabel: 'Ofrecer a los invitados recibir correos',
+      mailToggleHint:
+        'Aparece una casilla en el formulario de respuesta. Nunca ves las direcciones, solo cuántos invitados han dado una.',
+      mailCountNone: 'Ningún invitado ha pedido recibir las novedades por correo.',
+      mailCountOne: '1 invitado recibirá las novedades por correo.',
+      mailCount: (count: number) => `${count} invitados recibirán las novedades por correo.`,
+      mailIcon: 'Recibirá correos',
+      mailFailed: 'No se ha podido guardar la elección. Inténtalo de nuevo en un momento.',
       catererTitle: 'Catering',
       catererHint: 'Lo que hay que decirle: quienes vienen, sin los «quizás».',
       catererAdults: 'Adultos',
@@ -5329,6 +5359,7 @@ export const es: UiText = {
     wall: 'Pantalla del evento',
     gallery: 'Álbum compartido',
     guestInvite: 'Invitación',
+    guestMailStop: 'Dejar de recibir correos',
     guestInviteHost: 'Invitaciones',
     rsvps: 'Respuestas',
     rsvpGuests: 'Lista de invitados',

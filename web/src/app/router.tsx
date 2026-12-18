@@ -154,6 +154,10 @@ const CustomAmbiancePage = lazy(async () => ({
 const GuestInvitePage = lazy(async () => ({
   default: (await import('../features/guest-invite/GuestInvitePage')).GuestInvitePage,
 }))
+/** The page a mail's "stop" link opens (spec 45). */
+const GuestMailStopPage = lazy(async () => ({
+  default: (await import('../features/guest-invite/GuestMailStopPage')).GuestMailStopPage,
+}))
 
 const GalleryPage = lazy(async () => ({
   default: (await import('../features/gallery/GalleryPage')).GalleryPage,
@@ -539,6 +543,7 @@ export function AppRoutes() {
         {/* An invitation, opened from a link or a QR code. The token is the whole credential. */}
         <Route element={<InvitationLayout />}>
           <Route path="/i/:token" element={titled('guestInvite', <GuestInvitePage />)} />
+          <Route path="/i/:token/stop" element={titled('guestMailStop', <GuestMailStopPage />)} />
         </Route>
 
         {/* Public, and behind no session: a projector has nobody to log it in. */}

@@ -805,6 +805,9 @@ export const it: UiText = {
     'rsvp.closed': 'Le risposte sono chiuse.',
     'rsvp.off': 'Chi organizza per ora non chiede risposte.',
     'rsvp.tooMany': 'Questo invito ha raggiunto il numero massimo di risposte.',
+    'rsvp.emailInvalid': 'Questo indirizzo e-mail non è valido.',
+    'rsvp.emailOff': 'Questo invito per ora non invia e-mail.',
+    'rsvp.emailTooManyChanges': 'Oggi hai cambiato indirizzo troppe volte. Riprova domani.',
     'rsvp.inviteRequired': 'Salva prima l’invito.',
     'rsvp.nameEmpty': 'Indica il tuo nome e cognome.',
     'rsvp.nameInvalid': 'Questo nome non è valido.',
@@ -4171,6 +4174,16 @@ export const it: UiText = {
     wordLabel: 'Parola di conferma',
   },
   /* Added by spec 29 (guest invitations): the page a guest opens from an invitation. */
+  /** The page a mail's "stop" link opens (spec 45). */
+  guestMailStop: {
+    title: 'Non ricevere più e-mail',
+    sub: 'Non verrà più inviata nessuna e-mail al tuo indirizzo per questa festa. La tua risposta resta salvata.',
+    button: 'Non ricevere più e-mail',
+    done: 'Fatto. Non riceverai più e-mail per questa festa.',
+    failed: 'Non è stato possibile. Riprova tra un momento.',
+    missing: 'Questo link è incompleto. Aprilo dall’e-mail che hai ricevuto.',
+  },
+
   guestInvite: {
     page: {
       eyebrow: 'Invito',
@@ -4474,6 +4487,14 @@ export const it: UiText = {
       notice:
         'La tua risposta la vede solo chi organizza. Viene cancellata al più tardi due mesi dopo la festa. Puoi modificarla o eliminarla con il tuo link.',
       showNameLabel: 'Mostra il mio nome agli altri invitati',
+      mailLabel: 'Ricevere il mio link e le novità della festa per e-mail',
+      mailAddressLabel: 'Il tuo indirizzo e-mail',
+      mailHint:
+        'Ti mandiamo subito un’e-mail con il tuo link. Chi organizza non vede mai il tuo indirizzo, e ogni e-mail permette di non riceverne più con un clic.',
+      mailHeld: (masked: string) => `Le e-mail di questa festa vanno a ${masked}.`,
+      mailChangeLabel: 'Un altro indirizzo',
+      mailStopLabel: 'Non ricevere più e-mail per questa festa',
+      mailSent: (masked: string) => `Un’e-mail con il tuo link sta arrivando a ${masked}.`,
       noticeNames:
         'La tua risposta la vede chi organizza. Solo il tuo nome (la prima parola del tuo nome) può essere mostrato a chiunque abbia il link dell’invito, se spunti la casella. Viene cancellata al più tardi due mesi dopo la festa. Puoi modificarla o eliminarla con il tuo link.',
       noticeCount:
@@ -4843,6 +4864,14 @@ export const it: UiText = {
       notifyLive: 'Tabella in diretta',
       notifyLiveHint: 'Finché è aperta, si aggiorna da sola a ogni risposta.',
       notifyNoEmail: 'L’istanza non invia e-mail agli invitati.',
+      mailToggleLabel: 'Proponi agli invitati di ricevere e-mail',
+      mailToggleHint:
+        'Nel modulo di risposta compare una casella. Non vedi mai gli indirizzi, solo quanti invitati ne hanno indicato uno.',
+      mailCountNone: 'Nessun invitato ha chiesto di ricevere le novità per e-mail.',
+      mailCountOne: '1 invitato riceverà le novità per e-mail.',
+      mailCount: (count: number) => `${count} invitati riceveranno le novità per e-mail.`,
+      mailIcon: 'Riceverà e-mail',
+      mailFailed: 'La scelta non è stata salvata. Riprova tra un momento.',
       catererTitle: 'Catering',
       catererHint: 'Cosa dirgli: chi viene, senza i «forse».',
       catererAdults: 'Adulti',
@@ -5294,6 +5323,7 @@ export const it: UiText = {
     wall: 'Schermo dell’evento',
     gallery: 'Album condiviso',
     guestInvite: 'Invito',
+    guestMailStop: 'Non ricevere più e-mail',
     guestInviteHost: 'Inviti',
     rsvps: 'Risposte',
     rsvpGuests: 'Lista degli invitati',

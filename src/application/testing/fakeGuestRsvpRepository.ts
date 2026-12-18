@@ -151,6 +151,7 @@ export class FakeGuestRsvpRepository implements GuestRsvpRepository {
 
     if (existing !== undefined) {
       writeContact()
+      this.links.mailLedger?.withReplies({ rsvpId: existing.id, eventId: existing.eventId })
       const changed = existing.withContentOf(stored)
       this.rows.set(key(changed.eventId, changed.id), changed)
       return { kind: 'updated', rsvp: changed }
@@ -164,6 +165,7 @@ export class FakeGuestRsvpRepository implements GuestRsvpRepository {
     }
     this.rows.set(key(stored.eventId, stored.id), stored)
     writeContact()
+    this.links.mailLedger?.withReplies({ rsvpId: stored.id, eventId: stored.eventId })
     return { kind: 'added', rsvp: stored }
   }
 

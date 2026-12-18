@@ -7,6 +7,7 @@ import { FakeAuditLog } from '../../../application/testing/fakeAuditLog'
 import { FakeEventRepository } from '../../../application/testing/fakeEventRepository'
 import { FakeGuestInviteRepository } from '../../../application/testing/fakeGuestInviteRepository'
 import { FakeGuestHouseholdRepository } from '../../../application/testing/fakeGuestHouseholdRepository'
+import { FakeGuestContactRepository } from '../../../application/testing/fakeGuestContactRepository'
 import { FakeGuestRsvpRepository } from '../../../application/testing/fakeGuestRsvpRepository'
 import { FakeMembershipRepository } from '../../../application/testing/fakeMembershipRepository'
 import { FakePhotoRepository } from '../../../application/testing/fakePhotoRepository'
@@ -92,7 +93,8 @@ const buildWorld = async (exportSlots: { readonly perAccount?: number } = {}): P
   const memberships = new FakeMembershipRepository({ users })
   const events = new FakeEventRepository({ memberships, photos })
   const invites = new FakeGuestInviteRepository()
-  const rsvps = new FakeGuestRsvpRepository()
+  const contacts = new FakeGuestContactRepository()
+  const rsvps = new FakeGuestRsvpRepository({ contacts })
   const households = new FakeGuestHouseholdRepository(rsvps)
   const preferences = new FakeMailPreferenceRepository().withMembers(
     { eventId: WEDDING, userId: asUserId(OWNER) },
@@ -163,7 +165,14 @@ const buildWorld = async (exportSlots: { readonly perAccount?: number } = {}): P
             saveRsvpForm: makeSaveRsvpForm({ ...access, rsvps, audit, bus, clock, ids }),
             closeRsvps: makeCloseRsvps({ ...access, rsvps, audit, bus, clock }),
             reopenRsvps: makeReopenRsvps({ ...access, rsvps, audit, bus, clock }),
-            listRsvps: makeListRsvps({ ...access, rsvps, households, preferences, clock }),
+            listRsvps: makeListRsvps({
+              ...access,
+              rsvps,
+              households,
+              preferences,
+              contacts,
+              clock,
+            }),
             setRsvpDigest: makeSetRsvpDigest({ ...access, preferences }),
             hostAddRsvp: makeHostAddRsvp({ ...access, rsvps, audit, bus, ids, clock }),
             hostUpdateRsvp: makeHostUpdateRsvp({ ...access, rsvps, households, audit, bus, clock }),

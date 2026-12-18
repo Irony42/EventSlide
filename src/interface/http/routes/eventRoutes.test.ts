@@ -435,6 +435,8 @@ const buildWorld = ({
         disableGuestInvite: absent('disableGuestInvite'),
         rotateGuestInviteToken: absent('rotateGuestInviteToken'),
         submitRsvp: absent('submitRsvp'),
+        viewOwnMail: absent('viewOwnMail'),
+        stopGuestMails: absent('stopGuestMails'),
         getOwnRsvp: absent('getOwnRsvp'),
         updateOwnRsvp: absent('updateOwnRsvp'),
         deleteOwnRsvp: absent('deleteOwnRsvp'),
