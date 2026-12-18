@@ -557,6 +557,22 @@ export const guestMailDay = (day: string, locale: ClientLocale): string =>
     locale,
   )
 
+/**
+ * The day an instant falls on **in the invitation's zone**, as a mail writes a deadline (no weekday): a link that closes at
+ * 23:30 in Paris on the 17th is the 17th for the guest, not the 18th that UTC says.
+ */
+export const guestMailDayIn = (at: Date, timeZone: string | null, locale: ClientLocale): string => {
+  const zone = usableTimeZone(timeZone, DEFAULT_NOTICE_TIME_ZONE)
+  // `en-CA` writes the date as YYYY-MM-DD.
+  const day = new Intl.DateTimeFormat('en-CA', {
+    timeZone: zone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(at)
+  return guestMailDay(day, locale)
+}
+
 /** The links a guest mail carries. */
 export interface GuestMailLinks {
   readonly pageUrl: string

@@ -1357,6 +1357,7 @@ export const createContainer = async (
         usecases.guestMail.idle(),
         usecases.guestRecover.idle(),
         usecases.guestCancel.idle(),
+        usecases.guestAlbum.idle(),
       ])
     },
     dispose: async () => {
