@@ -4829,7 +4829,8 @@ export const fr = {
       eveningProgramme: 'Au programme de la soirée',
       dance: 'Votre danse\u00a0:',
       /* Spec 46 (Bocal and Cuvée): the jar's and the bottle's mentions. */
-      jarOccasions: 'Crémaillère, Anniversaire, Fête, Soirée, Réunion, Pot, Repas, Brunch, Barbecue, Cuvée',
+      jarOccasions:
+        'Crémaillère, Anniversaire, Fête, Soirée, Réunion, Pot, Repas, Brunch, Barbecue, Cuvée',
       jarDefault: 'Fête maison',
       jarMadeOn: 'Mis en fête le',
       jarEatAt: 'À consommer sans modération chez',

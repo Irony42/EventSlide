@@ -56,8 +56,8 @@ const PLACES: Readonly<Record<PrintSurface, Place>> = {
     top: 6,
     collar: { y: 4, h: 8 },
     oval: { cy: 33.5, rx: 35, ry: 20.5 },
-    date: { y: 55, h: 19 },
-    back: { y: 74.5, h: 10, qr: false },
+    date: { y: 55, h: 17.5 },
+    back: { y: 73, h: 14.5, qr: false },
   },
   story: {
     w: 80,
@@ -67,7 +67,7 @@ const PLACES: Readonly<Record<PrintSurface, Place>> = {
     collar: { y: 5, h: 9 },
     oval: { cy: 42, rx: 35, ry: 23 },
     date: { y: 66.5, h: 19.5 },
-    back: { y: 87.5, h: 11.5, qr: false },
+    back: { y: 88, h: 14, qr: false },
   },
 }
 
@@ -121,13 +121,13 @@ export function Cuvee({
   const [open, close] = quotesOf(locale)
 
   // The title, the vintage and the appellation (or the photograph) live inside the oval.
-  const titleW = rx * 1.18
+  const titleW = rx * 1.08
   const titleSize = rx * (photo ? 0.17 : 0.205)
-  const titleH = ry * (photo ? 0.52 : 0.7)
-  const titleY = cy - ry * 0.7
+  const titleH = ry * (photo ? 0.46 : 0.6)
+  const titleY = cy - ry * 0.6
   const vintageY = titleY + titleH + ry * 0.02
   const vintageSize = rx * 0.145
-  const appellationY = cy + ry * (paper ? 0.5 : 0.47)
+  const appellationY = cy + ry * (paper ? 0.42 : 0.32)
 
   const date =
     capital(invitation.day) +
@@ -188,8 +188,10 @@ export function Cuvee({
                 <p>
                   <b>{t.cuveeContent}</b>
                 </p>
-                {message === null ? null : <p className={styles['soft']}>{message}</p>}
-                <p className={styles['soft']}>{t.cuveeClean}</p>
+                {message === null || hasHousehold ? null : (
+                  <p className={styles['soft']}>{message}</p>
+                )}
+                {hasHousehold ? null : <p className={styles['soft']}>{t.cuveeClean}</p>}
               </>
             )}
           </div>
@@ -204,22 +206,35 @@ export function Cuvee({
           </div>
         </div>
       ) : (
-        <div
-          className={styles['backRow']}
-          style={at(5, b.y + 2.2, l.w - 10, b.h - 4.4, 3.4)}
-          {...TEXT}
-          data-address
-          {...(hasHousehold ? { 'data-household-name': true } : {})}
-        >
+        <div className={styles['backText']} style={at(5, b.y + 2.2, l.w - 10, b.h - 4.4)}>
           {hasHousehold ? (
-            <>
+            <div
+              className={styles['household']}
+              {...TEXT}
+              data-household-name
+              style={{ '--size': '3.4cqw' } as CSSProperties}
+            >
               {t.forHousehold}
               {set(household)}
-            </>
+            </div>
           ) : (
-            <>
-              <b>{t.cuveeContent}</b> <span className={styles['soft']}>{short ? '' : link}</span>
-            </>
+            <div
+              className={styles['household']}
+              {...TEXT}
+              style={{ '--size': '3.4cqw' } as CSSProperties}
+            >
+              {t.cuveeContent}
+            </div>
+          )}
+          {short ? null : (
+            <div
+              className={styles['linkLine']}
+              {...TEXT}
+              data-address
+              style={{ '--size': '3.4cqw' } as CSSProperties}
+            >
+              {link}
+            </div>
           )}
         </div>
       )}
@@ -308,7 +323,7 @@ export function Cuvee({
       ) : (
         <div
           className={styles['appellation']}
-          style={at(cx0 - rx * 0.65, appellationY, rx * 1.3, 5, 3.2)}
+          style={at(cx0 - rx * 0.55, appellationY, rx * 1.1, 4.6, 3.2)}
           {...TEXT}
         >
           {t.cuveeAppellation}

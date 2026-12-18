@@ -103,10 +103,13 @@ function Lid({ eco }: { readonly eco: boolean }) {
       <path d={PLEATS} className={styles['pleats']} />
       <path d={STRING} className={styles['twine']} />
       <path d={STRING} className={styles['twineStitch']} />
-      <g transform={`translate(44 ${b - 14.5})`}>
-        <g transform="scale(0.5)">
-          <Bow />
-        </g>
+      <g className={styles['lidBow']}>
+        <path
+          d={`M64 ${b + 5.9}C56 ${b + 0.5} 52 ${b + 6} 60 ${b + 7.5}C66 ${b + 8.2} 66 ${b + 5.9} 64 ${b + 5.9}C72 ${b + 0.5} 76 ${b + 6} 68 ${b + 7.5}C62 ${b + 8.2} 62 ${b + 5.9} 64 ${b + 5.9}`}
+        />
+        <path
+          d={`M63 ${b + 7}C60 ${b + 11} 58 ${b + 14} 56 ${b + 12.5}M65 ${b + 7}C68 ${b + 11} 70 ${b + 13.5} 72 ${b + 12.2}`}
+        />
       </g>
     </svg>
   )

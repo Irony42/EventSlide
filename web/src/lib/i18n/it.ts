@@ -4102,7 +4102,8 @@ export const it: UiText = {
       eveningProgramme: 'Il programma della serata',
       dance: 'Il vostro ballo:',
       /* Spec 46 (Bocal and Cuvée): the jar's and the bottle's mentions. */
-      jarOccasions: 'Inaugurazione, Compleanno, Festa, Serata, Riunione, Pranzo, Cena, Brunch, Barbecue',
+      jarOccasions:
+        'Inaugurazione, Compleanno, Festa, Serata, Riunione, Pranzo, Cena, Brunch, Barbecue',
       jarDefault: 'Festa in casa',
       jarMadeOn: 'Messo in festa il',
       jarEatAt: 'Da consumare senza moderazione da',

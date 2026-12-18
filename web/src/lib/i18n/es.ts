@@ -4130,7 +4130,8 @@ export const es: UiText = {
       eveningProgramme: 'El programa de la velada',
       dance: 'Su baile:',
       /* Spec 46 (Bocal and Cuvée): the jar's and the bottle's mentions. */
-      jarOccasions: 'Inauguración, Cumpleaños, Fiesta, Velada, Reunión, Comida, Brunch, Barbacoa, Cena',
+      jarOccasions:
+        'Inauguración, Cumpleaños, Fiesta, Velada, Reunión, Comida, Brunch, Barbacoa, Cena',
       jarDefault: 'Fiesta en casa',
       jarMadeOn: 'Puesto en fiesta el',
       jarEatAt: 'Para consumir sin moderación en',
@@ -4144,7 +4145,7 @@ export const es: UiText = {
       jarOpen: 'Para abrir sin esperar:',
       cuveeCollar: 'Celebrado en la finca',
       cuveeVintage: 'Añada',
-      cuveeAppellation: 'Denominación de Fiesta Controlada',
+      cuveeAppellation: 'D. O. Fiesta Controlada',
       cuveeContent: 'Contenido en buenos momentos: 100\u00a0%',
       cuveeClean: 'Sin conservantes. Contiene ataques de risa.',
       cuveeTasting: 'Notas de cata:',

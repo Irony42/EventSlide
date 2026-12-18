@@ -3950,7 +3950,7 @@ export const pt: UiText = {
       jarOpen: 'Abrir sem esperar:',
       cuveeCollar: 'Festejado na quinta',
       cuveeVintage: 'Colheita',
-      cuveeAppellation: 'Denominação de Festa Controlada',
+      cuveeAppellation: 'D. O. Festa Controlada',
       cuveeContent: 'Teor de bons momentos: 100\u00a0%',
       cuveeClean: 'Sem conservantes. Contém gargalhadas.',
       cuveeTasting: 'Notas de prova:',

@@ -73,6 +73,14 @@ article[data-print-card='bocal'] {
   stroke-linejoin: round;
 }
 
+.lidBow {
+  fill: none;
+  stroke: var(--pd-bocal-string);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .ground {
   position: absolute;
   inset: 0;
@@ -193,7 +201,9 @@ article[data-print-card='bocal'] {
 
 .title {
   flex: none;
-  max-block-size: 14.5cqw;
+  block-size: 14.5cqw;
+  display: grid;
+  align-content: center;
   font-size: 6.2cqw;
   line-height: 1.12;
   text-align: center;
@@ -203,6 +213,7 @@ article[data-print-card='bocal'] {
 
 .contains {
   flex: none;
+  block-size: 4.6cqw;
   margin-block: 1.4cqw 2.2cqw;
   font-family: var(--pd-font-jar-print);
   font-style: italic;

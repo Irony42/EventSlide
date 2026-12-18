@@ -114,7 +114,11 @@ const SURFACES = ['paper-card', 'paper-a5', 'square', 'story'] as const
 
 const host = fr.guestInvite.host
 
-for (const design of ['seyes', 'roneo', 'carnet'] as const) {
+/** Carnet de bal, Bocal and Cuvée read the replies' moments (the others never print a programme here). */
+const withMoments = (design: string): boolean =>
+  design === 'carnet' || design === 'bocal' || design === 'cuvee'
+
+for (const design of ['seyes', 'roneo', 'carnet', 'bocal', 'cuvee'] as const) {
   test(`${design}: no text is cut, whatever the colour, the language, the words and the surface`, async ({
     app,
     surfaces,
@@ -127,7 +131,7 @@ for (const design of ['seyes', 'roneo', 'carnet'] as const) {
 
     for (const language of LANGUAGES) {
       for (const vector of VECTORS) {
-        for (const set of design === 'carnet'
+        for (const set of withMoments(design)
           ? language === 'fr'
             ? MOMENT_SETS
             : MOMENT_SETS.slice(0, 1)
@@ -173,6 +177,10 @@ for (const design of ['seyes', 'roneo', 'carnet'] as const) {
                     showAddress: true,
                     shot: surface === 'story' ? 'story' : 'square',
                     ...(surface === 'paper-a5' ? { format: 'a5' } : {}),
+                    // Bocal and Cuvée print the programme when the host asks; Carnet always does.
+                    ...(design === 'bocal' || design === 'cuvee'
+                      ? { programme: set !== null }
+                      : {}),
                   }),
                 ] as const,
               )
@@ -212,7 +220,7 @@ for (const design of ['seyes', 'roneo', 'carnet'] as const) {
   })
 }
 
-for (const design of ['seyes', 'roneo', 'carnet'] as const) {
+for (const design of ['seyes', 'roneo', 'carnet', 'bocal', 'cuvee'] as const) {
   test(`${design}: a household’s name goes on its card after « Pour : », hyphenated or not, and is not cut`, async ({
     app,
     surfaces,
@@ -220,7 +228,7 @@ for (const design of ['seyes', 'roneo', 'carnet'] as const) {
     const { host: page } = surfaces
     const { event } = await invitedHost(page, app, `${design}-foyers`)
     const headers = await csrfHeaders(page.request, app)
-    if (design === 'carnet') {
+    if (withMoments(design)) {
       const form = await page.request.put(app.url(`/api/events/${event.slug}/rsvp-form`), {
         headers,
         data: { enabled: true, form: { moments: MOMENT_SETS[0]?.moments, diet: false } },
@@ -238,7 +246,14 @@ for (const design of ['seyes', 'roneo', 'carnet'] as const) {
     await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
     await page.evaluate(
       ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
-      [event.slug, JSON.stringify({ design, showAddress: true })] as const,
+      [
+        event.slug,
+        JSON.stringify({
+          design,
+          showAddress: true,
+          ...(design === 'bocal' || design === 'cuvee' ? { programme: true } : {}),
+        }),
+      ] as const,
     )
     await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
     await page.getByLabel(host.printPerHousehold).check()
@@ -258,7 +273,7 @@ for (const design of ['seyes', 'roneo', 'carnet'] as const) {
 }
 
 // Most printers cannot print within 3 to 4 mm of the trim: nothing of a Ronéo sheet comes closer than 3 mm.
-for (const design of ['roneo', 'carnet'] as const)
+for (const design of ['roneo', 'carnet', 'bocal', 'cuvee'] as const)
   for (const withPhoto of [false, true]) {
     for (const format of ['card', 'a5'] as const) {
       test(`${design}: on paper (${format}${withPhoto ? ', with a photo' : ''}) no text or ornament is within 3 mm of the trim`, async ({
@@ -293,12 +308,16 @@ for (const design of ['roneo', 'carnet'] as const)
         await page.evaluate(
           () => new Promise((done) => setTimeout(() => requestAnimationFrame(done), 400)),
         )
-        const tight = await card.evaluate((article) => {
+        // Bocal's lid and Cuvée's panels are full-bleed grounds, as the cards of spec 28 are: only their texts keep the margin.
+        const bleed = design === 'bocal' || design === 'cuvee'
+        const tight = await card.evaluate((article, bleed) => {
           const frame = article.getBoundingClientRect()
           const mm = frame.width / 105
           const found: string[] = []
           for (const element of article.querySelectorAll<HTMLElement | SVGElement>(
-            '[data-text], [data-ornament], svg, [class*="cord"] path, [class*="cord"] circle',
+            bleed
+              ? '[data-text]'
+              : '[data-text], [data-ornament], svg, [class*="cord"] path, [class*="cord"] circle',
           )) {
             // The cord's svg spans the card: its strokes are what is measured, not its box.
             if (
@@ -331,7 +350,7 @@ for (const design of ['roneo', 'carnet'] as const)
             }
           }
           return found
-        })
+        }, bleed)
         expect(tight).toEqual([])
       })
     }
