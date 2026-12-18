@@ -4,6 +4,7 @@ import { chapterNumeral } from '../../../../domain/book/bookContents'
 import { body, drawText, loud, type DrawContext } from './context'
 import { rule, textBox } from './furniture'
 import { drawGlassine } from './noir'
+import { drawSeries } from './collection'
 
 export const drawChapter = (ctx: DrawContext, page: PlanPage, overPhoto: boolean): void => {
   const { input } = ctx
@@ -16,6 +17,10 @@ export const drawChapter = (ctx: DrawContext, page: PlanPage, overPhoto: boolean
       chapterTitleText(chapter.title, input.language),
       chapterSubtitleText(chapter, input.timeZone, input.language),
     )
+    return
+  }
+  if (input.style.chapterOpener === 'series' && !overPhoto) {
+    drawSeries(ctx, chapter)
     return
   }
   const box = textBox(ctx, 'chapter', 0)

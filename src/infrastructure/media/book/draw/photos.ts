@@ -8,12 +8,16 @@ import { TRIM_PT, body, drawText, loud, noteOrnament, origin, toRect, type DrawC
 import { imageBox, imageFor, putImage, sharedImage } from './images'
 import { sheetBox } from './furniture'
 import { drawCornerMount } from './noir'
+import { drawSticker } from './collection'
+import { drawFrameMount } from './planche'
 
 export interface PhotoExtras {
   readonly caption: string | null
   readonly author: string | null
   readonly mission: string | null
   readonly hearts: number
+  /** The hour of the photograph, for the styles that print one (`PageTexts.times`). */
+  readonly time?: string | null
 }
 
 export const heart = (doc: PDFKit.PDFDocument, x: number, y: number, size: number, color: string): void => {
@@ -140,6 +144,14 @@ export const drawPhoto = async (
 
   if (style.mount === 'corners' && template !== 'wide') {
     await drawCornerMount(ctx, id, rect, extras)
+    return
+  }
+  if (style.mount === 'frame' && template !== 'wide') {
+    await drawFrameMount(ctx, id, rect, extras)
+    return
+  }
+  if (style.mount === 'sticker' && template !== 'wide') {
+    await drawSticker(ctx, id, rect, extras, slot.role === 'hero' && rect.w >= 0.5 * TRIM_PT)
     return
   }
   if (style.mount === 'polaroid' && template !== 'wide') {

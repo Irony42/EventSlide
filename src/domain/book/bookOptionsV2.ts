@@ -7,7 +7,14 @@ import { DEFAULT_BOOK_TIME_ZONE } from './bookTime'
  * The look of a book (spec 26, 4.7). A closed list: adding "Nuit" later is one member here and
  * one entry in `bookStyles.ts`.
  */
-export const BOOK_STYLES = ['classique', 'magazine', 'souvenir', 'noir'] as const
+export const BOOK_STYLES = [
+  'classique',
+  'magazine',
+  'souvenir',
+  'noir',
+  'planche',
+  'collection',
+] as const
 export type BookStyle = (typeof BOOK_STYLES)[number]
 
 /** The three lengths of a selection, in photographs (the host reads "environ 60 photos"). */
@@ -66,7 +73,7 @@ export interface BookDesignOptions {
   readonly timeline?: boolean | undefined
   /** The hour of the first photograph of a page beside its folio. */
   readonly hourFooter?: boolean | undefined
-  /** Cases left empty for the photographs the selection did not keep (Collection). */
+  /** Cases left empty for the photographs the selection did not keep (Collection). Plain six-cell pages: no hero sticker, no burst. */
   readonly emptyCases?: boolean | undefined
 }
 

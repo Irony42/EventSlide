@@ -60,3 +60,24 @@ describe('story texts', () => {
     expect(BOOK_TEXTS.fr.mission('x')).toBe('Mission : x')
   })
 })
+
+describe('the words of Planche-contact and Collection (spec 46)', () => {
+  it('exist in every language, with a singular for one sticker and numbers in the sentences that carry them', () => {
+    for (const language of EVENT_LANGUAGES) {
+      const t = BOOK_TEXTS[language]
+      expect(t.plate(3)).toContain('3')
+      expect(t.views(12, 36)).toContain('12')
+      expect(t.views(12, 36)).toContain('36')
+      expect(t.views(36, 36)).toContain('36')
+      expect(t.views(36, 36)).not.toBe(t.views(12, 36))
+      expect(t.series(2)).toContain('2')
+      expect(t.numbersRange('003', '014')).toContain('003')
+      expect(t.numbersRange('003', '014')).toContain('014')
+      expect(t.stickersIn(1)).toContain('1')
+      expect(t.stickersIn(7)).toContain('7')
+      for (const text of [t.circledNote, t.collectionComplete, t.emptyCase]) {
+        expect(text.length).toBeGreaterThan(2)
+      }
+    }
+  })
+})

@@ -29,7 +29,14 @@ export const defaultBookStyle = (ambiance: ThemeAmbiance): AlbumBookStyle => {
 }
 
 /** The styles, in the order the cards are laid out. */
-export const BOOK_STYLES: readonly AlbumBookStyle[] = ['classique', 'magazine', 'souvenir', 'noir']
+export const BOOK_STYLES: readonly AlbumBookStyle[] = [
+  'classique',
+  'magazine',
+  'souvenir',
+  'noir',
+  'planche',
+  'collection',
+]
 
 /** The lengths of a selection and the photographs each aims at (`BOOK_SELECTION_TARGETS` on the server). */
 export const BOOK_LENGTHS = ['short', 'medium', 'long'] as const

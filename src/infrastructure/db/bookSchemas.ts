@@ -76,6 +76,8 @@ export const bookPlanSchema: z.ZodType<BookPlan, unknown> = z
         slots: z.array(z.strictObject({ photoId: id.transform(asPhotoId) })),
         messageIds: z.array(id.transform(asGuestbookEntryId)).optional(),
         chapter: count.optional(),
+        circled: z.array(id.transform(asPhotoId)).optional(),
+        empties: z.array(z.number().int().min(1)).optional(),
       }),
     ),
     selectedCount: count,

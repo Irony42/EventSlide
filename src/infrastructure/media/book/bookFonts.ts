@@ -43,6 +43,16 @@ export const BOOK_FACE_FILES: Readonly<
     authors: 'LibreCaslonText-Italic.ttf',
     caption: 'LaBelleAurore-Regular.ttf',
   },
+  planche: {
+    title: 'ArchivoNarrow-Bold.ttf',
+    body: 'ArchivoNarrow-Regular.ttf',
+    authors: 'ArchivoNarrow-Bold.ttf',
+  },
+  collection: {
+    title: 'BarlowCondensed-ExtraBoldItalic.ttf',
+    body: 'Barlow-Regular.ttf',
+    authors: 'Barlow-SemiBold.ttf',
+  },
 }
 
 export interface Faces {

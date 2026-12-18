@@ -145,3 +145,54 @@ test('a host chooses Album noir: the preview shows the corners and the cloth, th
   expect(pdf.status()).toBe(200)
   expect((await pdf.body()).subarray(0, 5).toString('latin1')).toBe('%PDF-')
 })
+
+for (const style of ['planche', 'collection'] as const) {
+  test(`a host chooses ${style}: the preview draws its cover, no word is clipped, the PDF is made`, async ({
+    app,
+    surfaces,
+  }) => {
+    const { guest, host } = surfaces
+    const event = await app.seedEvent({ slug: `album-${style}`, name: 'Camille & Sacha' })
+    await signInAsHost(host, app)
+    await joinAndUpload(guest, app, event.joinCode, { displayName: 'Léa' })
+    await host.goto(app.url(`/admin/events/${event.slug}/moderation`))
+    await host
+      .getByTestId('moderation-card')
+      .first()
+      .getByRole('button', { name: /Publier/i })
+      .click()
+    await host.getByRole('button', { name: fr.moderation.filterPublished }).click()
+    await expect(host.getByTestId('moderation-card')).toHaveCount(1)
+
+    await host.goto(app.url(`/admin/events/${event.slug}/book`))
+    await host.getByRole('radio', { name: new RegExp(fr.admin.bookStyleNames[style]) }).check()
+    await expect(
+      host.getByText(
+        style === 'planche' ? fr.admin.bookPlancheInkNote : fr.admin.bookCollectionInkNote,
+      ),
+    ).toBeVisible()
+    const preview = host.getByRole('group', { name: fr.bookPage.previewLabel })
+    await expect(
+      preview.locator(style === 'planche' ? 'i[class*="strip"]' : '[data-sticker]').first(),
+    ).toBeVisible()
+
+    // No text of the preview is clipped by its own box.
+    const clipped = await preview.evaluate((root) =>
+      [...root.querySelectorAll<HTMLElement>('p, span')]
+        .filter((el) => el.children.length === 0 && el.textContent !== '')
+        .filter(
+          (el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1,
+        )
+        .map((el) => el.textContent),
+    )
+    expect(clipped).toEqual([])
+
+    await host.getByRole('button', { name: fr.admin.bookCreate }).click()
+    await expect(host.getByRole('link', { name: fr.admin.bookDownload })).toBeVisible({
+      timeout: 60_000,
+    })
+    const pdf = await host.request.get(app.url(`/api/events/${event.slug}/book.pdf`))
+    expect(pdf.status()).toBe(200)
+    expect((await pdf.body()).subarray(0, 5).toString('latin1')).toBe('%PDF-')
+  })
+}
