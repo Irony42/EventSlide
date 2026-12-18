@@ -20,6 +20,187 @@ In an entry:
   you set it, a new warning at boot, a default that is opt-in for now.
 - `### Deprecated` lists what a later major will remove.
 
+## [3.26.0] - 2026-12-18
+
+Everything merged to `main` after the tag `v3.25.2`: pull requests #773, #775, #777, #778, #779, #780, #781, #782,
+#783, #785, #786, #787, #788, #789, #790, #791, #792, #793, #794, #795, #796, #797, #798, #799, #800, #801, #802,
+#803, #804, #805, #806, #807, #808, #809, #810, #811, #812, #813, #815 and #816.
+This is a minor release with four themes:
+statistics and a live server monitor for the operator of a box; e-mails to the guests around the invitation, off
+unless you turn them on; a co-organiser role, a way to start an event from an earlier one, a live feed for the guests
+and a card to send the album; and, from the photo book to the print workshop, five new book styles and ten new card
+designs. Six migrations, 051 to 056 (`site_metrics_daily`, `guest_mails`, `guest_recover_links`, `guest_mails_unsent`,
+`signup_origin`, `co_host_role`), applied at start-up; two optional settings, `GUEST_MAILS` and
+`GUEST_MAIL_MAX_PER_DAY`, both off unless you set them. See [Upgrading to 3.26](docs/UPGRADING.md#upgrading-to-326)
+before you go.
+
+### The room
+
+- **Nothing changes on the wall itself in this release.** The photographs, the ambiances and the screen remote are as
+  in 3.25; what is new is around them, for the guests and for the people who run the evening.
+
+### Guests
+
+- **The feed of the evening's photos moves by itself** (#791). The page at `/e/:slug/photos` used to be a page you
+  reloaded. Approved photographs now appear, removed ones go, and captions and the "save" switch follow, over a
+  channel of its own that tells the phone only "read again", never a photograph, a count or an author. At the very top
+  of the page the new photographs are shown at once; scrolled down, nothing moves under the thumb (a pill counts the
+  photographs held back, and a removed one leaves a placeholder of the same height). While a disposable-camera evening
+  is held back, the channel tells the guests nothing. A hidden tab closes its stream after a minute, and a stream that
+  stays down for 20 seconds falls back to a poll every 30 seconds.
+- **A guest may leave an address with a reply, and get a receipt** (#785, #794). Only when the box turns it on (see
+  "Operators"). The reply form offers an optional box, "E-mail me my link and news about the party", with an address;
+  the guest gets one mail with the link to their reply, and every mail carries a "Stop receiving e-mails" link. The
+  address is never shown to the host.
+- **"Already replied? Get my link"** (#796). A guest who lost the link to their reply types the address they gave and
+  gets one mail listing their replies; opening a link in it gives that phone a new edit token and the old one stops.
+  The answer is the same whether the address is known or not, so the form cannot be used to find out who replied.
+- **A guest taken off the waiting list is told** (#798). The mail says a place is free, with the link to the
+  invitation; it is sent within 72 hours and never after the party has started, and only in the invitation's waking
+  hours.
+- **Guests are told when the invitation changes, and the day before** (#801, #803). When the host changes the hour or
+  the venue, guests who said yes, maybe or waiting get one mail two hours after the last change, at most one a day and
+  three per party; a guest who answered "maybe" gets one nudge. The evening before, the guests who said yes get "It's
+  tomorrow", with the hour, the venue and the link, never a postal address. Neither is sent outside the invitation's
+  waking hours.
+- **Guests are told when the party is cancelled or back on** (#804). The public invitation of a cancelled party shows
+  only its title, date and venue, takes no more replies and gives no join code. The guests who gave an address get a
+  mail, and another if the host reinstates the party.
+- **The album arrives by mail if the host asks** (#810). When the host makes the gallery link and ticks the option,
+  the guests who gave an address and answered yes or maybe get it by e-mail, once each.
+- **A discreet line inviting guests to create their own wall** (#789). At the foot of the shared album, of the
+  invitation and of the feed, a short line ("A photo wall like this one for your party?" or "A party coming up? Start
+  your own photo wall.") and a "Create mine" button invite a guest to open a wall of their own. It shows only on a box that takes signups, never on the wall, the upload
+  page or the join screen, and a host can turn it off.
+
+### Hosts and moderators
+
+- **A new "Co-organiser" role** (#788). An owner can invite a co-organiser, promote a moderator to it and take it
+  back. A co-organiser runs the event with the owner (settings, invitations, replies, album, moderators) but cannot
+  delete the event, archive it, change its retention, rotate the join code or make and remove co-organisers. A
+  co-organiser also receives the host notices and digests, can invite and remove moderators and can step down.
+  Moderators keep exactly what they had. Behind it, every route of the server now asks for a capability instead of a
+  rank, and a test sweeps every route against a table written by hand. Migration 056.
+- **Start a new event from one of your own** (#786). The dashboard and the event home page offer "Duplicate", and the
+  new event page a "Start from one of your events" choice. The copy is a draft with a new join code: it carries the
+  configuration, the logo and the venue photograph, the missions, the practical information and the replies' form, and
+  nothing a guest sent. Its invitation starts switched off. Only an owner can do it.
+- **A card on the event page helps you send the album the day after** (#792). Once the evening is closed or archived,
+  has at least one published photograph and no open gallery link, the card "Send the album to your guests" makes the
+  link in one click, shows the address with an editable thank-you message in your language, and offers to copy it or
+  to share it. "Later" hides it for the tab, "No thanks" for good on this device. The mail the guests get after the
+  party says the album is on its way when there is no open link.
+- **Mail the album link to the guests who asked for it** (#810). Making the gallery link, from the card or from the
+  share panel, offers "Also send the link by e-mail to the N guests who asked for it". The panel shows the round while
+  it leaves, and what could not leave stays visible after a reload. Creating a new link while the mails of the
+  previous one are leaving is refused.
+- **Cancel the party, and reinstate it** (#804). On the invitation, "Cancel the party" turns the public page into a
+  notice and offers to mail the guests; "Reinstate" undoes it. Both are written in the audit log.
+- **Two new notices to the owners** (#798). A place was freed while a waiting reply fits (at most three per event),
+  and the first reply of a guest, for the owners who did not tick the daily summary. They belong to the replies'
+  family under "Security and e-mails", and `HOST_MAIL_NOTICES=off` stops them.
+- **A host decides whether the guests' mails are offered, and sees how many left** (#794, #810). The invitation has a
+  switch, a count of the mails sent and not sent, and an envelope; never an address.
+- **Turn the wall-creation line off** (#789). A new switch in the event settings, "Invite your guests to create
+  their own wall", on for every event; it is hidden on a box that takes no signups.
+- **The deletion notice no longer hides after "End the event"** (#812). After an evening was closed, the band that
+  says when the guests' data will be erased could stay hidden for up to a minute, because the page kept a reading of
+  the clock taken earlier. It now reads the clock at every render.
+- **Five new photo book styles and a style selector** (#793, #797, #800, #805, #807). The book form shows its styles
+  as a grid: Classic, Magazine, Souvenir and now "Black album" (black paper, photographs held by four corners,
+  tracing-paper chapters), "Contact sheet" (contact sheets of 36 views with pencil circles on the most loved, and
+  enlargements), "Collection" (numbered stickers to stick in, a hero sticker for a starred photograph, and "Collection
+  complete n / n"), "The Gazette" (a newspaper of the evening, in columns, with a lead photograph per section) and
+  "Riso" (two inks, photographs in one tint, real overprint on the screen book). The form opens on "Black album" for
+  the "Midnight", "Spellbound" and "Snowflakes" ambiances and on "Riso" for "Guinguette" and "Love letter"; a book
+  already made keeps its style. New design choices (cover, opener, endpapers, guestbook, timeline, hour footer, empty
+  cases) go with them. Every selected photograph still appears once, in every style.
+- **Ten new card designs in the print workshop** (#790, #795, #799, #806, #809, #811, #813). Print cards: "Bingo" (a
+  bingo grid seeded by the join code), "Grid" (a grid of discs, filled or outlined as you choose), "Tile" (three tile
+  motifs, full or thin border), "Tin" (a tin-can label with medals) and "Fanzine" (cut-out title words and a halftone
+  photograph, light on ink). Invitation cards, in three compositions each (paper A6/A5, square and story): "School
+  exercise book" (the circled word is yours to choose), "Mimeo" (one ink, a stamp of your choice and a duotone
+  photograph), "Dance card" (the programme of the replies' moments, with a "Your dance" line), "Jar" (gingham lid,
+  label and an eco mode) and "Vintage label" (a wine label with a collar as hairline or flat band). All of them use
+  the event's colour in one ink, hold the household's name on a card made for a household, and keep every text at 7 pt
+  or more; a card that cannot fit a text says what it dropped.
+
+### Operators
+
+- **A Statistics page with a live server monitor** (#781, #783). On a box with `SITE_ADMIN=on`, the operator console
+  has a "Statistics" page. Its first card, "The server", gives one health word ("All is well", "Keep an eye on it",
+  "Alert"), the disk with its 30-day trend and "full in about N days", the memory against its ceiling, the load, the
+  event loop, the database, the 5xx and the response times, what is busy now (uploads, photo processing, clips,
+  streams, mails, push, Telegram) and two 24-hour curves, refreshed every ten seconds. Only sizes and durations are
+  shown, never a path or an address. The curves start again at every restart; the disk is read once a day and kept.
+  The diagnostic and the activation funnel moved here from the "Clients" page. `GET /api/site/server` serves it.
+  Migration 051.
+- **Statistics of the instance** (#780, #787). The same page shows what was received and when (with the change against
+  the previous period, a heatmap of weekday by hour, the origin and fate of the photographs, size histograms), the
+  languages of hosts, invitations and guests, the events, the albums, and the clients and accounts, over 7, 30 or 90
+  days or all time (`GET /api/site/stats`). Three refusals (box busy, file too large, quota full) and the language a
+  new guest's phone showed are now counted per event and day: they start at zero on the day you upgrade, and go with
+  the event when it is purged.
+- **The figures of one client** (#779, #782). A card on each client's page shows its photographs, clips and their
+  length, guests, senders, reactions and guest languages, and each of its events gets a line with its rhythm in a
+  small chart.
+- **Where signups come from** (#789). The "Signups" page shows how many requests and opened accounts each page brought
+  (album, invitation or feed) over the last 30 days and all time. The counters hold no address and outlive the 60-day
+  erasure of the requests. Migration 055.
+- **E-mails to the guests, off unless you turn them on** (#785, #794, #796, #798, #801, #803, #804, #810). Two new
+  settings: `GUEST_MAILS` (`off` by default, or `on`) and `GUEST_MAIL_MAX_PER_DAY` (`off` by default, or a number from
+  1 to 100000 of mails to guests per UTC day). A box that sets neither sends no mail to guests. The address a guest gives is a
+  new personal datum, kept in clear and erased with the reply: say so in your privacy policy before you turn it on,
+  and the box needs a working relay (`SMTP_URL`, `MAIL_FROM`). A mail to a guest counts in `MAIL_FOLLOWUP_MAX_PER_DAY`
+  too, so set `GUEST_MAIL_MAX_PER_DAY` lower: a boot with both set and the guests' ceiling at or above the hosts' is
+  refused. The mails that wait for a better hour are replayed by the retention sweep and by `npm run purge`.
+  Migrations 052 to 054.
+- **`/api/about` tells whether the box writes to guests** (#785). A new `features.guestMail` is true when the box can
+  deliver mail and `GUEST_MAILS` is on.
+
+### Under the hood
+
+- **The photo book engine is split by surface** (#793). `drawBook.ts` (960 lines) became a folder of modules (covers,
+  furniture, photographs, text pages, chapters, guestbook, images, paper), with a seam the new styles stand on and a
+  renderer that can report what it drew and refuse to cut a text.
+- **The new fonts are shared and self-hosted** (#790). Libre Franklin, Barlow Condensed, Bricolage Grotesque, Playfair
+  Display and the other faces of the new designs ship as woff2 in the web build and as TrueType in the image, with
+  their SIL Open Font Licence files; nothing is fetched at run time.
+- **Role checks are a table of capabilities** (#788), tagged on every route and swept by a test (ADR 0028).
+- **Tests that were flaky or red are fixed** (#802, #808, #815, #816). The operator console journey no longer depends on the
+  load of the CI runner: the server probe is pinned at rest when the end-to-end hooks are on (and refused in
+  production) (#802, #808). The web coverage floor of 92 % is held again after the spec 46 designs, with new tests for
+  the duotone, the book plates and the book settings (#815). Each invitation fit test creates its event in one request, so the
+  end-to-end server no longer answers 429 to the last ones of a shard (#816).
+
+### Dependencies and security
+
+- **`helmet` 9.0.0** (#778). A major bump of the security headers: its Content-Security-Policy directive values must
+  be a string, an array or a `Set`, and a Strict-Transport-Security `max-age` of about 100 years or more is refused.
+  The server's own configuration already used arrays and the default header, and the whole suite passes with it.
+- **`express-rate-limit` 8.7.6 and `nodemailer` 10.6.7** (#773), **`vite` 8.4.2** (#777), and
+  **`googleapis/release-please-action` 5.0.2** (#775, a workflow that stays switched off).
+
+### Behaviour changes to check before upgrading
+
+- **Two new notices go to the owners by default** (#798). On a box with a mail relay, owners now get "a place was
+  freed" and "the first reply of a guest" mails, with no `GUEST_MAILS` needed. `HOST_MAIL_NOTICES=off` stops them.
+- **A new Co-organiser role exists** (#788). Nothing changes until an owner invites one.
+- **Six migrations, 051 to 056, are applied at start-up** (#779, #781, #785, #789, #788). They only go forward: going
+  back to 3.25 after a co-organiser exists, or while a photo book uses a new style, template or design choice, means
+  restoring the backup taken before the upgrade. Back up first.
+- **Two settings, off unless set** (#785). `GUEST_MAILS` and `GUEST_MAIL_MAX_PER_DAY` send no mail to guests on a box
+  that sets neither. `.env.example` documents both; a guests' ceiling at or above `MAIL_FOLLOWUP_MAX_PER_DAY` refuses the
+  boot.
+- **The line inviting guests to create their own wall is on for every event on a box that takes signups** (#789). A host turns it off per
+  event; with `SIGNUP=off` it never shows.
+- **The photo book form opens on another style for five ambiances** (#797, #807). "Black album" for "Midnight",
+  "Spellbound" and "Snowflakes", "Riso" for "Guinguette" and "Love letter". A book already made keeps its style.
+- **The statistics counters start at zero on the day you upgrade** (#780). The languages of the guests read "not
+  counted yet" until a new guest arrives.
+- **The image is larger** (#790, #797, #800, #805, #807): the new styles embed more font files in the PDFs.
+- **The guests' feed opens a stream** (#791), with its own connection limits, separate from the wall's.
+
 ## [3.25.2] - 2026-12-16
 
 Everything merged to `main` after the tag `v3.25.1`: pull requests #770 and #771. This is a patch release for hosts:
