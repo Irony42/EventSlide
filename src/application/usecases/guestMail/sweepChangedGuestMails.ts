@@ -110,6 +110,10 @@ export const sweepChangedGuestMail = async (
   const { startsAt } = invite.content
   const roundAt = state.changeRoundAt ?? changedAt
   const key = changeMailKey(roundAt)
+  // "Replied after the change" is read from `updated_at`, the only timestamp a reply has: a guest's own edit bumps it, and so
+  // does the host's edit, a household's edit and a promotion. A reply the host touched after the change is therefore left
+  // out too (a known limit: the host just looked at it, and the page shows the new details). A guest-side column would
+  // need a migration, which this PR does not add.
   const kept = (rsvp: { updatedAt: Date }): boolean => rsvp.updatedAt <= changedAt
   const open = servedInviteOf(event, invite) !== null && (await deps.gate(eventId, 'changed'))
 

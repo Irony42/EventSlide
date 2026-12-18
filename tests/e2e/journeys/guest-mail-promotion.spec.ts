@@ -21,18 +21,20 @@ const guest = fr.rsvp.guest
 const list = fr.rsvp.list
 const ADDRESS = 'hugo.durand@example.test'
 
-/** The mails are written after the answer: the count must reach `count` and stay there for longer than a send takes. */
-const settledAt = async (sink: { readonly messages: readonly unknown[] }, count: number) => {
+type Sink = { readonly messages: readonly unknown[] }
+
+/**
+ * The receipt is written after the answer, in a completion nobody awaits: the count is polled until it reaches `count`.
+ * The promotion mail needs no waiting at all: the host's request awaits its first attempt (the page says so), so once the
+ * button has answered the mail is in the sink.
+ */
+const arrived = async (sink: Sink, count: number) => {
   await expect.poll(() => sink.messages.length).toBe(count)
-  const quiet = 1_500
-  let since = Date.now()
-  while (Date.now() - since < quiet) {
-    await new Promise((resolve) => setTimeout(resolve, 100))
-    if (sink.messages.length !== count) {
-      since = Date.now()
-      expect(sink.messages.length).toBeLessThanOrEqual(count)
-    }
-  }
+}
+
+/** A mail that must NOT come can only be shown by waiting: a short stable window, and only for the negative check. */
+const staysAt = async (sink: Sink, count: number) => {
+  await new Promise((resolve) => setTimeout(resolve, 500))
   expect(sink.messages).toHaveLength(count)
 }
 
@@ -106,7 +108,7 @@ test('the host confirms a waiting guest and the mail reaches the sink', async ({
     // ---- a second guest finds it full, joins the waiting list with an address: that is the receipt only ----
     const waiting = await answer('Hugo Durand', ADDRESS, true)
     await expect(waiting.getByRole('heading', { name: guest.doneWaitlist })).toBeVisible()
-    await settledAt(sink, 1)
+    await arrived(sink, 1)
     expect(sink.messages[0]?.envelopeTo).toEqual([ADDRESS])
     expect(parseMessage(sink.messages[0]?.raw ?? '').subject).not.toContain('place')
 
@@ -122,7 +124,7 @@ test('the host confirms a waiting guest and the mail reaches the sink', async ({
     await expect(detail.getByText(list.promoteMailUnsent)).toHaveCount(0)
 
     // ---- the mail is in the sink: one, to that address, the page, the stop link, nothing they typed ----
-    await settledAt(sink, 2)
+    await arrived(sink, 2)
     const message = sink.messages[1]
     expect(message?.envelopeTo).toEqual([ADDRESS])
     const parsed = parseMessage(message?.raw ?? '')
@@ -135,7 +137,7 @@ test('the host confirms a waiting guest and the mail reaches the sink', async ({
 
     // ---- a second look changes nothing: no second mail ---------------------------------------------
     await host.reload()
-    await settledAt(sink, 2)
+    await staysAt(sink, 2)
   } finally {
     await hostContext.close()
     await app.dispose()
