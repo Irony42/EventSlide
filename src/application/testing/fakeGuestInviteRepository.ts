@@ -217,17 +217,21 @@ export class FakeGuestInviteRepository implements GuestInviteRepository {
   }
 
   async eventsStartingBetween(after: Date, until: Date): Promise<readonly EventId[]> {
-    return [...this.rows.entries()]
-      .filter(([, invite]) => {
-        const startsAt = invite.content.startsAt
-        return (
-          startsAt !== null &&
-          startsAt.getTime() > after.getTime() &&
-          startsAt.getTime() <= until.getTime()
-        )
-      })
-      .map(([id]) => id)
-      .sort() as EventId[]
+    const startOf = (invite: GuestInvite): number => invite.content.startsAt?.getTime() ?? 0
+    return (
+      [...this.rows.entries()]
+        .filter(([, invite]) => {
+          const startsAt = invite.content.startsAt
+          return (
+            startsAt !== null &&
+            startsAt.getTime() > after.getTime() &&
+            startsAt.getTime() <= until.getTime()
+          )
+        })
+        // The soonest party first, then by id: the day's budget goes to the most pressed.
+        .sort(([a, x], [b, y]) => startOf(x) - startOf(y) || (a < b ? -1 : a > b ? 1 : 0))
+        .map(([id]) => id as EventId)
+    )
   }
 
   async addUnsentGuestMails(eventId: EventId, n: number): Promise<void> {

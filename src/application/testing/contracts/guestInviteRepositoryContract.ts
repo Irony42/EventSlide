@@ -393,6 +393,62 @@ export const guestInviteRepositoryContract = (
           ).toEqual([])
         })
 
+        it('lists the soonest start first, then by id (G5 candidates, the budget goes to the most pressed)', async () => {
+          const start = (iso: string, id: string, byte: number) =>
+            repo.create(
+              aGuestInvite({
+                eventId: id,
+                startsAt: iso,
+                timeZone: 'Europe/Paris',
+                tokenByte: byte,
+              }),
+            )
+          await start('2026-12-13T20:00:00.000Z', 'evt-wedding', 1)
+          await start('2026-12-13T08:00:00.000Z', 'evt-gala', 2)
+
+          expect(
+            await repo.eventsStartingBetween(
+              new Date('2026-12-01T00:00:00.000Z'),
+              new Date('2026-12-31T00:00:00.000Z'),
+            ),
+          ).toEqual([GALA, WEDDING])
+        })
+
+        it('compares the bounds as instants across day, month and year ends (ISO text order is time order)', async () => {
+          const at = (iso: string): Date => new Date(iso)
+          await repo.create(
+            aGuestInvite({
+              eventId: 'evt-wedding',
+              startsAt: '2026-12-31T23:59:59.999Z',
+              timeZone: 'Europe/Paris',
+            }),
+          )
+          await repo.create(
+            aGuestInvite({
+              eventId: 'evt-gala',
+              startsAt: '2027-01-01T00:00:00.000Z',
+              timeZone: 'Europe/Paris',
+              tokenByte: 2,
+            }),
+          )
+
+          const between = (from: string, to: string) => repo.eventsStartingBetween(at(from), at(to))
+          expect(await between('2026-12-31T23:59:59.998Z', '2026-12-31T23:59:59.999Z')).toEqual([
+            WEDDING,
+          ])
+          expect(await between('2026-12-31T23:59:59.999Z', '2027-01-01T00:00:00.000Z')).toEqual([
+            GALA,
+          ])
+          expect(await between('2026-12-09T09:59:59.999Z', '2026-12-10T00:00:00.000Z')).toEqual([])
+          expect(await between('2026-12-31T23:59:59.999Z', '2027-01-01T00:00:00.001Z')).toEqual([
+            GALA,
+          ])
+          expect(await between('2026-01-01T00:00:00.000Z', '2027-12-31T00:00:00.000Z')).toEqual([
+            WEDDING,
+            GALA,
+          ])
+        })
+
         it('starts with no baseline, no change and nothing mailed', async () => {
           await repo.create(aGuestInvite({ eventId: 'evt-wedding' }))
 
