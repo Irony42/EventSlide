@@ -1,5 +1,7 @@
 import { checkBookSize } from '../../../domain/book/bookCaps'
 import { chapterSubtitleText, chapterTitleText } from '../../../domain/book/bookChapters'
+import { chapterBrief, editionsLine, standfirst } from '../../../domain/book/bookGazette'
+import { risoInks } from '../../../domain/book/bookRiso'
 import {
   chapterNumeral,
   contentsEntries,
@@ -7,17 +9,29 @@ import {
 } from '../../../domain/book/bookContents'
 import { pickCoverPhoto } from '../../../domain/book/bookCover'
 import type { BookMessage, BookPhoto } from '../../../domain/book/bookInput'
-import type { BookOptionsV2, BookSelection, BookStyle } from '../../../domain/book/bookOptionsV2'
-import { composeBook } from '../../../domain/book/bookPlan'
+import {
+  designOptionsOf,
+  type BookDesignOptions,
+  type BookOptionsV2,
+  type BookSelection,
+  type BookStyle,
+} from '../../../domain/book/bookOptionsV2'
+import { bookNumbers, composeBook, stickerCellsOf } from '../../../domain/book/bookPlan'
 import {
   BOOK_STYLE_DEFS,
   resolveBookColours,
   type BookColours,
+  type BookStyleDef,
 } from '../../../domain/book/bookStyles'
 import { isContained, slotForStyle } from '../../../domain/book/bookSlots'
 import { BOOK_TEMPLATES, pageCountOf, type TemplateId } from '../../../domain/book/bookTemplates'
 import { BOOK_TEXTS, videosNoteFor } from '../../../domain/book/bookTexts'
-import { formatLongDate, normalizeTimeZone } from '../../../domain/book/bookTime'
+import {
+  formatClock,
+  formatLongDate,
+  localParts,
+  normalizeTimeZone,
+} from '../../../domain/book/bookTime'
 import { pdfSafeText } from '../../../domain/book/pdfSafeText'
 import type { EventLanguage } from '../../../domain/events/eventLanguage'
 import { MAX_ENTRIES_PER_EVENT } from '../../../domain/guestbook/guestbookLimits'
@@ -68,6 +82,13 @@ export interface PreviewAlbumBookInput {
   readonly showAuthors: boolean
   readonly showCaptions: boolean
   readonly includeGuestbook: boolean
+  readonly cover?: BookDesignOptions['cover']
+  readonly opener?: BookDesignOptions['opener']
+  readonly endpapers?: BookDesignOptions['endpapers']
+  readonly guestbook?: BookDesignOptions['guestbook']
+  readonly timeline?: BookDesignOptions['timeline']
+  readonly hourFooter?: BookDesignOptions['hourFooter']
+  readonly emptyCases?: BookDesignOptions['emptyCases']
   readonly timeZone?: string | undefined
 }
 
@@ -80,7 +101,16 @@ export interface BookPreviewPhoto {
   readonly mission: string | null
   /** The mission as the book prints it ("Mission : …" in its language). */
   readonly missionLabel: string | null
+  /** The author as a credit line in the book's language ("photo Léa"), for the styles that print one. */
+  readonly authorLabel: string | null
+  /** The credit line of La Gazette ("Photo: Léa, 21:47"), in the book's language. */
+  readonly byline: string
   readonly hearts: number
+  /** The hour in the book's zone ("21:47"), for the styles that print one. */
+  readonly time: string
+  /** The real number of the photograph among the evening's (`photoNumbers`), and its rank among the book's. */
+  readonly photoNumber: number
+  readonly selectionNumber: number
 }
 
 /** A box on the page, in percent of the cut page (of a double page for a `wide` photograph). */
@@ -104,6 +134,43 @@ export interface BookPreviewPage {
   readonly messages: readonly { readonly text: string; readonly author: string | null }[]
   /** The first `messages` page carries the guest book's heading. */
   readonly firstMessages: boolean
+  /** A `contactSheet`: the views circled in pencil (ids), and the words of its header. */
+  readonly circled: readonly PhotoId[]
+  readonly sheet: { readonly plate: string; readonly views: string; readonly hours: string } | null
+  /** A `sticker6`: where its empty cases are, with the number each one stands for, and the range it covers. */
+  readonly empties: readonly (PreviewBox & { readonly number: number })[]
+  readonly stickerRange: string | null
+}
+
+/** What Riso prints, and the colours its two inks make: the shadow of a title and the overlap (`bookRiso`). */
+export interface BookPreviewRiso {
+  readonly thanks: string
+  readonly bye: string
+  readonly proof: string
+  readonly light: boolean
+  readonly shadow: string
+  readonly overlap: string
+}
+
+/** What La Gazette prints around the plan's figures, in the book's language (`bookGazette`). */
+export interface BookPreviewGazette {
+  readonly name: string
+  readonly issue: string
+  readonly edition: string
+  readonly photos: string
+  readonly guests: string
+  readonly editions: string | null
+  readonly front: string
+  readonly standfirst: string
+  readonly inIssue: string
+  readonly letters: string
+  readonly lettersCount: string
+  readonly classifieds: string
+  readonly ads: readonly string[]
+  readonly ours: string
+  readonly made: string
+  readonly circulation: string
+  readonly signoff: string
 }
 
 export interface BookPreview {
@@ -113,6 +180,11 @@ export interface BookPreview {
   readonly look: {
     readonly fullBleed: boolean
     readonly polaroid: boolean
+    readonly mount: BookStyleDef['mount']
+    readonly cover: BookStyleDef['cover']
+    readonly captionStyle: BookStyleDef['captionStyle']
+    readonly chapterOpener: BookStyleDef['chapterOpener']
+    readonly completionPage: boolean
     readonly minBodySize: number
   }
   readonly language: EventLanguage
@@ -134,6 +206,11 @@ export interface BookPreview {
     readonly title: string
     readonly subtitle: string
     readonly firstPage: number
+    /** La Gazette's brief of the section: its short paragraphs, which the page sets in three columns. */
+    readonly brief: readonly string[]
+    /** "Series 2" and "12 stickers stuck in this series" (Collection's opener). */
+    readonly series: string
+    readonly stickers: string
   }[]
   readonly contents: readonly ContentsEntry[]
   readonly stats: {
@@ -152,7 +229,16 @@ export interface BookPreview {
     readonly favourites: string
     readonly guestbook: string
     readonly createdWith: string
+    readonly circledNote: string
+    readonly emptyCase: string
+    readonly collectionComplete: string
   }
+  /** The words and figures of La Gazette's pages; `null` for every other style. */
+  readonly gazette: BookPreviewGazette | null
+  /** Riso's words and inks; `null` for every other style. */
+  readonly riso: BookPreviewRiso | null
+  /** The tally of a collection: the stickers stuck, and the numbers the evening had. */
+  readonly completion: { readonly kept: number; readonly total: number; readonly holes: boolean }
   readonly thanks: {
     readonly heading: string
     readonly names: readonly { readonly name: string; readonly photoCount: number }[]
@@ -225,6 +311,7 @@ export const makePreviewAlbumBook =
       includeGuestbook: input.includeGuestbook,
       printVersion: false,
       timeZone,
+      ...designOptionsOf(input),
     }
 
     const now = clock.now()
@@ -349,10 +436,14 @@ export const makePreviewAlbumBook =
     const nameOf = (guestId: GuestId | null): string | null =>
       guestId === null ? null : textOrNull(names.get(guestId) ?? null, DisplayName.maxLength)
 
+    const numbers = bookNumbers(plan, rows)
     const previewPhoto = (id: PhotoId): BookPreviewPhoto => {
       const row = metaOf.get(id)!
       const photo = entities.get(id)!
+      const author = nameOf(row.guestId)
       const mission = row.missionId === null ? null : (promptOfMission.get(row.missionId) ?? null)
+      const parts = localParts(row.createdAt.getTime(), timeZone)
+      const time = formatClock(parts.hour, parts.minute, language)
       return {
         id,
         width: row.width,
@@ -360,10 +451,15 @@ export const makePreviewAlbumBook =
         caption: options.showCaptions
           ? textOrNull(photo.caption === null ? null : photo.caption.toString(), Caption.maxLength)
           : null,
-        author: nameOf(row.guestId),
+        author,
         mission,
         missionLabel: mission === null ? null : texts.mission(mission),
+        authorLabel: author === null ? null : texts.photoBy(author),
+        byline: texts.gazette.byline(author, time),
         hearts: plan.hearts[id] ?? 0,
+        time,
+        photoNumber: numbers.photoNumbers[id]!,
+        selectionNumber: numbers.selectionNumbers[id]!,
       }
     }
 
@@ -372,13 +468,46 @@ export const makePreviewAlbumBook =
       const isMessages = page.template === 'messages'
       const first = isMessages && !messagesSeen
       if (isMessages) messagesSeen = true
+      // A page of stickers puts each photograph in the cell its number gives it, and leaves the empty cases their own.
+      const cells = page.template === 'sticker6' ? stickerCellsOf(page, numbers.photoNumbers) : null
+      const cellOf = (index: number): number =>
+        cells === null
+          ? index
+          : cells.findIndex((cell) => cell.kind === 'photo' && cell.index === index)
+      const chapter = page.chapter === undefined ? undefined : plan.chapters[page.chapter]
+      const boxOf = (cell: number): PreviewBox => {
+        const { x, y, w, h } = slotForStyle(style, page.template, cell)
+        return { x, y, w, h }
+      }
       return {
         template: page.template,
         span: BOOK_TEMPLATES[page.template].span,
         chapter: page.chapter ?? null,
         photos: page.slots.map((slot) => previewPhoto(slot.photoId)),
+        circled: page.circled ?? [],
+        sheet:
+          page.template === 'contactSheet' && chapter !== undefined
+            ? {
+                plate: texts.plate(chapter.index + 1),
+                views: texts.views(page.slots.length, chapter.photoCount),
+                hours: chapterSubtitleText(chapter, timeZone, language).split(' · ')[0]!,
+              }
+            : null,
+        empties:
+          cells === null
+            ? []
+            : cells.flatMap((cell, at) =>
+                cell.kind === 'empty' ? [{ ...boxOf(at), number: cell.number }] : [],
+              ),
+        stickerRange:
+          cells === null || cells.length === 0
+            ? null
+            : texts.numbersRange(
+                String(cells[0]!.number).padStart(3, '0'),
+                String(cells[cells.length - 1]!.number).padStart(3, '0'),
+              ),
         slots: page.slots.map((_, index) => {
-          const slot = slotForStyle(style, page.template, index)
+          const slot = slotForStyle(style, page.template, cellOf(index))
           const { x, y, w, h } = slot
           return {
             x,
@@ -415,7 +544,12 @@ export const makePreviewAlbumBook =
       colours: resolveBookColours(options.style, event.settings.theme.accentHue),
       look: {
         fullBleed: style.fullBleed,
-        polaroid: style.polaroid,
+        polaroid: style.mount === 'polaroid',
+        mount: style.mount,
+        cover: style.cover,
+        captionStyle: style.captionStyle,
+        chapterOpener: style.chapterOpener,
+        completionPage: style.completionPage,
         minBodySize: style.minBodySize,
       },
       language,
@@ -437,6 +571,9 @@ export const makePreviewAlbumBook =
         title: chapterTitleText(chapter.title, language),
         subtitle: chapterSubtitleText(chapter, timeZone, language),
         firstPage: chapter.firstPage,
+        series: texts.series(chapter.index + 1),
+        stickers: texts.stickersIn(chapter.photoCount),
+        brief: style.columns ? chapterBrief(plan, chapter.index, timeZone, language) : [],
       })),
       contents: contentsEntries(plan, language),
       stats: {
@@ -455,6 +592,54 @@ export const makePreviewAlbumBook =
         favourites: texts.favourites,
         guestbook: texts.guestbook,
         createdWith: texts.createdWith,
+        circledNote: texts.circledNote,
+        emptyCase: texts.emptyCase,
+        collectionComplete: texts.collectionComplete,
+      },
+      gazette: style.columns
+        ? {
+            name: texts.gazette.name,
+            issue: texts.gazette.issue,
+            edition: texts.gazette.edition,
+            photos: texts.photoCount(plan.counts.photos),
+            guests: texts.gazette.guests(plan.counts.photographers),
+            editions: editionsLine(plan, timeZone, language),
+            front: texts.gazette.front,
+            standfirst: standfirst(plan, language),
+            inIssue: texts.gazette.inIssue,
+            letters: texts.gazette.letters,
+            lettersCount: `${plan.includedMessages.toLocaleString(language)} ${texts.statMessages}`,
+            classifieds: texts.gazette.classifieds,
+            ads: texts.gazette.ads,
+            ours: texts.gazette.ours,
+            made: texts.gazette.made,
+            circulation: texts.gazette.circulation,
+            signoff: texts.gazette.signoff,
+          }
+        : null,
+      riso:
+        style.mount === 'duotone'
+          ? (() => {
+              const inks = risoInks(
+                resolveBookColours(options.style, event.settings.theme.accentHue).accent,
+                style.paper,
+              )
+              return {
+                thanks: texts.riso.thanks,
+                bye: texts.riso.bye,
+                proof: texts.riso.proof,
+                light: inks.light,
+                shadow: inks.shadow,
+                overlap: inks.overlap,
+              }
+            })()
+          : null,
+      completion: {
+        kept: plan.selectedCount,
+        total:
+          plan.selectedCount +
+          plan.pages.reduce((sum, page) => sum + (page.empties?.length ?? 0), 0),
+        holes: plan.pages.some((page) => page.empties !== undefined),
       },
       thanks: {
         heading:

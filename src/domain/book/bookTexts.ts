@@ -1,4 +1,6 @@
 import { EVENT_LANGUAGES, type EventLanguage } from '../events/eventLanguage'
+import { GAZETTE_TEXTS, type GazetteTexts } from './bookGazetteTexts'
+import { RISO_TEXTS, type RisoTexts } from './bookRisoTexts'
 import type { DayMoment } from './bookTime'
 
 /**
@@ -19,6 +21,8 @@ export interface BookTexts {
   readonly withDay: (weekday: string, inlineMoment: string) => string
   readonly continued: (title: string) => string
   readonly timeRange: (from: string, to: string) => string
+  /** One time, when a chapter starts and ends on the same minute (a lone photograph): "à 19 h 30". */
+  readonly timeAt: (time: string) => string
   readonly photoCount: (count: number) => string
   readonly contents: string
   readonly statsTitle: string
@@ -33,9 +37,28 @@ export interface BookTexts {
   readonly extraMessages: (count: number) => string
   readonly voicesNotIncluded: (count: number) => string
   readonly mission: (prompt: string) => string
+  /** The credit line of a photograph in Album noir: "photo Léa". */
+  readonly photoBy: (author: string) => string
+  /** Planche-contact: "Plate 2" and its tally of views. */
+  readonly plate: (n: number) => string
+  readonly views: (shown: number, total: number) => string
+  readonly circledNote: string
+  /** Collection: "Series 2", the numbers of a series and the tally of the last page. */
+  readonly series: (n: number) => string
+  readonly numbersRange: (from: string, to: string) => string
+  readonly collectionComplete: string
+  readonly emptyCase: string
+  readonly stickersIn: (count: number) => string
+  /** La Gazette: the nameplate, the sections, the credit line, the classifieds. */
+  readonly gazette: GazetteTexts
+  /** Riso: the thanks heading, the goodbye and the line under the control strip. */
+  readonly riso: RisoTexts
 }
 
-export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
+/** The table below, before the words of La Gazette (kept in their own file) are joined to it. */
+type BaseTexts = Omit<BookTexts, 'gazette' | 'riso'>
+
+const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
   fr: {
     createdWith: 'Album créé avec EventSlide',
     videosNotIncluded: (n) =>
@@ -52,6 +75,7 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
     withDay: (weekday, inlineMoment) => `${weekday}, ${inlineMoment}`,
     continued: (title) => `${title}, suite`,
     timeRange: (from, to) => `de ${from} à ${to}`,
+    timeAt: (t) => `à ${t}`,
     photoCount: (n) => (n === 1 ? '1 photo' : `${n} photos`),
     contents: 'Sommaire',
     statsTitle: 'La soirée en chiffres',
@@ -72,6 +96,16 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
         ? 'Un message vocal ne peut pas figurer dans un livre'
         : `${n} messages vocaux ne peuvent pas figurer dans un livre`,
     mission: (prompt) => `Mission\u00a0: ${prompt}`,
+    photoBy: (author) => `photo ${author}`,
+    plate: (n) => `Planche ${n}`,
+    views: (shown, total) => (shown === total ? `${total} vues` : `${shown} vues / ${total}`),
+    circledNote: 'Les vues cerclées au crayon sont agrandies sur les pages suivantes.',
+    series: (n) => `Série ${n}`,
+    numbersRange: (from, to) => `Numéros ${from} à ${to}`,
+    collectionComplete: 'Collection complète',
+    emptyCase: 'non retenue',
+    stickersIn: (n) =>
+      n === 1 ? `1 vignette collée dans cette série` : `${n} vignettes collées dans cette série`,
   },
   de: {
     createdWith: 'Album erstellt mit EventSlide',
@@ -89,6 +123,7 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
     withDay: (weekday, inlineMoment) => `${weekday}, ${inlineMoment}`,
     continued: (title) => `${title}, Fortsetzung`,
     timeRange: (from, to) => `von ${from} bis ${to} Uhr`,
+    timeAt: (t) => `um ${t} Uhr`,
     photoCount: (n) => (n === 1 ? '1 Foto' : `${n} Fotos`),
     contents: 'Inhalt',
     statsTitle: 'Der Abend in Zahlen',
@@ -109,6 +144,17 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
         ? 'Eine Sprachnachricht kann nicht in einem Buch stehen'
         : `${n} Sprachnachrichten können nicht in einem Buch stehen`,
     mission: (prompt) => `Mission: ${prompt}`,
+    photoBy: (author) => `Foto ${author}`,
+    plate: (n) => `Kontaktbogen ${n}`,
+    views: (shown, total) =>
+      shown === total ? `${total} Aufnahmen` : `${shown} Aufnahmen / ${total}`,
+    circledNote:
+      'Die mit Bleistift eingekreisten Aufnahmen sind auf den folgenden Seiten vergrößert.',
+    series: (n) => `Serie ${n}`,
+    numbersRange: (from, to) => `Nummern ${from} bis ${to}`,
+    collectionComplete: 'Sammlung komplett',
+    emptyCase: 'nicht ausgewählt',
+    stickersIn: (n) => (n === 1 ? `1 Sticker in dieser Serie` : `${n} Sticker in dieser Serie`),
   },
   en: {
     createdWith: 'Album created with EventSlide',
@@ -126,6 +172,7 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
     withDay: (weekday, inlineMoment) => `${weekday} ${inlineMoment}`,
     continued: (title) => `${title}, continued`,
     timeRange: (from, to) => `from ${from} to ${to}`,
+    timeAt: (t) => `at ${t}`,
     photoCount: (n) => (n === 1 ? '1 photo' : `${n} photos`),
     contents: 'Contents',
     statsTitle: 'The evening in numbers',
@@ -146,6 +193,16 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
         ? 'A voice message cannot be part of a book'
         : `${n} voice messages cannot be part of a book`,
     mission: (prompt) => `Mission: ${prompt}`,
+    photoBy: (author) => `photo ${author}`,
+    plate: (n) => `Contact sheet ${n}`,
+    views: (shown, total) => (shown === total ? `${total} views` : `${shown} views / ${total}`),
+    circledNote: 'The views circled in pencil are enlarged on the following pages.',
+    series: (n) => `Series ${n}`,
+    numbersRange: (from, to) => `Numbers ${from} to ${to}`,
+    collectionComplete: 'Collection complete',
+    emptyCase: 'not kept',
+    stickersIn: (n) =>
+      n === 1 ? `1 sticker stuck in this series` : `${n} stickers stuck in this series`,
   },
   es: {
     createdWith: 'Álbum creado con EventSlide',
@@ -163,6 +220,7 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
     withDay: (weekday, inlineMoment) => `${weekday}, ${inlineMoment}`,
     continued: (title) => `${title}, continuación`,
     timeRange: (from, to) => `de ${from} a ${to}`,
+    timeAt: (t) => (t.startsWith('1:') ? `a la ${t}` : `a las ${t}`),
     photoCount: (n) => (n === 1 ? '1 foto' : `${n} fotos`),
     contents: 'Índice',
     statsTitle: 'La fiesta en cifras',
@@ -183,6 +241,16 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
         ? 'Un mensaje de voz no puede figurar en un libro'
         : `${n} mensajes de voz no pueden figurar en un libro`,
     mission: (prompt) => `Misión: ${prompt}`,
+    photoBy: (author) => `foto ${author}`,
+    plate: (n) => `Hoja de contactos ${n}`,
+    views: (shown, total) => (shown === total ? `${total} vistas` : `${shown} vistas / ${total}`),
+    circledNote: 'Las vistas rodeadas a lápiz se amplían en las páginas siguientes.',
+    series: (n) => `Serie ${n}`,
+    numbersRange: (from, to) => `Números ${from} a ${to}`,
+    collectionComplete: 'Colección completa',
+    emptyCase: 'no elegida',
+    stickersIn: (n) =>
+      n === 1 ? `1 cromo pegado en esta serie` : `${n} cromos pegados en esta serie`,
   },
   it: {
     createdWith: 'Album creato con EventSlide',
@@ -200,6 +268,7 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
     withDay: (weekday, inlineMoment) => `${weekday}, ${inlineMoment}`,
     continued: (title) => `${title}, continua`,
     timeRange: (from, to) => `dalle ${from} alle ${to}`,
+    timeAt: (t) => (t.startsWith('1:') ? `all’${t}` : `alle ${t}`),
     photoCount: (n) => (n === 1 ? '1 foto' : `${n} foto`),
     contents: 'Indice',
     statsTitle: 'La serata in numeri',
@@ -220,6 +289,16 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
         ? 'Un messaggio vocale non può far parte di un libro'
         : `${n} messaggi vocali non possono far parte di un libro`,
     mission: (prompt) => `Missione: ${prompt}`,
+    photoBy: (author) => `foto ${author}`,
+    plate: (n) => `Provino ${n}`,
+    views: (shown, total) => (shown === total ? `${total} scatti` : `${shown} scatti / ${total}`),
+    circledNote: 'Gli scatti cerchiati a matita sono ingranditi nelle pagine seguenti.',
+    series: (n) => `Serie ${n}`,
+    numbersRange: (from, to) => `Numeri ${from} a ${to}`,
+    collectionComplete: 'Collezione completa',
+    emptyCase: 'non scelta',
+    stickersIn: (n) =>
+      n === 1 ? `1 figurina incollata in questa serie` : `${n} figurine incollate in questa serie`,
   },
   nl: {
     createdWith: 'Album gemaakt met EventSlide',
@@ -237,6 +316,7 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
     withDay: (weekday, inlineMoment) => `${weekday}, ${inlineMoment}`,
     continued: (title) => `${title}, vervolg`,
     timeRange: (from, to) => `van ${from} tot ${to}`,
+    timeAt: (t) => `om ${t}`,
     photoCount: (n) => (n === 1 ? '1 foto' : `${n} foto’s`),
     contents: 'Inhoud',
     statsTitle: 'Het feest in cijfers',
@@ -257,6 +337,16 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
         ? 'Een spraakbericht kan niet in een boek staan'
         : `${n} spraakberichten kunnen niet in een boek staan`,
     mission: (prompt) => `Opdracht: ${prompt}`,
+    photoBy: (author) => `foto ${author}`,
+    plate: (n) => `Contactblad ${n}`,
+    views: (shown, total) => (shown === total ? `${total} opnamen` : `${shown} opnamen / ${total}`),
+    circledNote: "De met potlood omcirkelde opnamen staan vergroot op de volgende pagina's.",
+    series: (n) => `Serie ${n}`,
+    numbersRange: (from, to) => `Nummers ${from} tot ${to}`,
+    collectionComplete: 'Collectie compleet',
+    emptyCase: 'niet gekozen',
+    stickersIn: (n) =>
+      n === 1 ? `1 sticker geplakt in deze serie` : `${n} stickers geplakt in deze serie`,
   },
   pt: {
     createdWith: 'Álbum criado com EventSlide',
@@ -282,6 +372,7 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
     withDay: (weekday, inlineMoment) => `${weekday}, ${inlineMoment}`,
     continued: (title) => `${title}, continuação`,
     timeRange: (from, to) => `das ${from} às ${to}`,
+    timeAt: (t) => (t.startsWith('1h') ? `à ${t}` : `às ${t}`),
     photoCount: (n) => (n === 1 ? '1 foto' : `${n} fotos`),
     contents: 'Sumário',
     statsTitle: 'A festa em números',
@@ -302,8 +393,24 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
         ? 'Uma mensagem de voz não pode fazer parte de um livro'
         : `${n} mensagens de voz não podem fazer parte de um livro`,
     mission: (prompt) => `Missão: ${prompt}`,
+    photoBy: (author) => `foto ${author}`,
+    plate: (n) => `Folha de contactos ${n}`,
+    views: (shown, total) => (shown === total ? `${total} vistas` : `${shown} vistas / ${total}`),
+    circledNote: 'As vistas circuladas a lápis são ampliadas nas páginas seguintes.',
+    series: (n) => `Série ${n}`,
+    numbersRange: (from, to) => `Números ${from} a ${to}`,
+    collectionComplete: 'Coleção completa',
+    emptyCase: 'não escolhida',
+    stickersIn: (n) => (n === 1 ? `1 cromo colado nesta série` : `${n} cromos colados nesta série`),
   },
 }
+
+export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = Object.fromEntries(
+  EVENT_LANGUAGES.map((language) => [
+    language,
+    { ...BASE_TEXTS[language], gazette: GAZETTE_TEXTS[language], riso: RISO_TEXTS[language] },
+  ]),
+) as Record<EventLanguage, BookTexts>
 
 /** Every language of an event has a table; a language added to `EVENT_LANGUAGES` fails to compile here. */
 export const BOOK_LANGUAGES: readonly EventLanguage[] = EVENT_LANGUAGES

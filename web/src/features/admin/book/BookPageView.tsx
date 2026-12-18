@@ -3,6 +3,7 @@ import { cx } from '../../../design-system/classNames'
 import type { BookPreviewDto, BookPreviewPageDto, BookPreviewPhotoDto } from '../../../lib/api/dto'
 import {
   containBox,
+  FAVOURITE_MIN_HEARTS,
   fitSize,
   polaroidFrame,
   polaroidRotation,
@@ -10,6 +11,27 @@ import {
   TRIM_PT,
   usedPct,
 } from './bookGeometry'
+import { Completion, FlatCover, Series, StickerPage, StickerPhoto } from './BookCollection'
+import {
+  Bandeau,
+  Letters,
+  MastheadBack,
+  MastheadCover,
+  Ours,
+  Signoff,
+  WhiteFramePhoto,
+} from './BookGazette'
+import {
+  FlatOpener,
+  RisoBack,
+  RisoCover,
+  RisoEnd,
+  RisoPhoto,
+  RisoThanks,
+  RisoTitle,
+} from './BookRiso'
+import { ContactSheet, FramePhoto, RollCover } from './BookPlanche'
+import { Cloth, CornerPhoto, Glassine, NoirCover } from './BookNoir'
 import type { Sheet } from './bookSpreads'
 import styles from './BookPageView.module.css'
 
@@ -71,6 +93,10 @@ export function BookPageView({ preview, sheet, quality }: BookPageViewProps) {
     '--bk-accent': preview.colours.accent,
     '--bk-accent-text': preview.colours.accentText,
     '--bk-accent-strong': preview.colours.accentStrong,
+    '--bk-accent-on-glass': preview.colours.accentOnGlass,
+    '--bk-accent-on-film': preview.colours.accentOnFilm,
+    '--bk-accent-ink': preview.colours.accentInk,
+    ...(preview.riso === null ? {} : { '--bk-overlap': preview.riso.overlap }),
   }
   return (
     <div
@@ -101,9 +127,19 @@ const content = (context: Context, sheet: Sheet): ReactNode => {
 // ------------------------------------------------------------------ covers --
 
 /** The short rule under a title: `share` of the box's width, centred, `y` percent down the page. */
-const Rule = ({ box, share, y }: { box: { x: number; w: number }; share: number; y: number }) => (
+const Rule = ({
+  box,
+  share,
+  y,
+  gilt = false,
+}: {
+  box: { x: number; w: number }
+  share: number
+  y: number
+  gilt?: boolean
+}) => (
   <i
-    className={styles['rule']}
+    className={cx(styles['rule'], gilt && styles['giltLine'])}
     style={{ '--x': box.x + (box.w * (1 - share)) / 2, '--w': box.w * share, '--y': y } as Vars}
   />
 )
@@ -112,6 +148,15 @@ function Cover({ context }: { readonly context: Context }) {
   const { preview } = context
   const { cover, look } = preview
   const photo = cover.photo
+  if (look.cover === 'cloth')
+    return <NoirCover preview={preview} photoUrl={urlOf(context, photo)} />
+  if (look.cover === 'roll') return <RollCover preview={preview} photoUrl={urlOf(context, photo)} />
+  if (look.cover === 'flatColour')
+    return <FlatCover preview={preview} photoUrl={urlOf(context, photo)} />
+  if (look.cover === 'masthead')
+    return <MastheadCover preview={preview} photoUrl={urlOf(context, photo)} />
+  if (look.cover === 'duotone')
+    return <RisoCover preview={preview} photoUrl={urlOf(context, photo)} />
   if (preview.style === 'magazine') {
     const box = { x: 8, y: 66 + ptPct(14), w: 84, h: 22 }
     const size = fitSize(cover.title, box, 60, 24)
@@ -170,15 +215,33 @@ function Cover({ context }: { readonly context: Context }) {
 
 function BackCover({ context }: { readonly context: Context }) {
   const { preview } = context
+  if (preview.look.cover === 'masthead') return <MastheadBack preview={preview} />
+  if (preview.look.cover === 'duotone') return <RisoBack preview={preview} />
   const box = { x: 15, y: 36, w: 70, h: 14 }
   const size = fitSize(preview.cover.title, box, 22, 12)
   const used = usedPct(preview.cover.title, box.w, size)
+  const cloth = preview.look.cover === 'cloth'
+  const roll = preview.look.cover === 'roll'
+  const flat = preview.look.cover === 'flatColour'
   return (
     <>
-      <p className={cx(styles['text'], styles['title'], styles['center'])} style={at(box, size)}>
+      {cloth ? <Cloth /> : null}
+      {roll ? <i className={styles['film']} /> : null}
+      {flat ? <i className={styles['flatColour']} /> : null}
+      <p
+        className={cx(
+          styles['text'],
+          styles['title'],
+          styles['center'],
+          cloth && styles['gilt'],
+          roll && styles['onFilm'],
+          flat && styles['onAccent'],
+        )}
+        style={at(box, size)}
+      >
         {preview.cover.title}
       </p>
-      <Rule box={box} share={0.2} y={box.y + used + ptPct(8)} />
+      <Rule box={box} share={0.2} y={box.y + used + ptPct(8)} gilt={cloth} />
       <p
         className={cx(styles['text'], styles['body'], styles['center'])}
         style={at(
@@ -215,6 +278,7 @@ function PlanPage({
   const { texts } = preview
   switch (page.template) {
     case 'title':
+      if (preview.riso !== null) return <RisoTitle preview={preview} />
       return <TitlePage context={context} page={page} />
     case 'contents':
       return <Contents context={context} page={page} />
@@ -302,6 +366,7 @@ function PlanPage({
       )
     }
     case 'messages':
+      if (preview.gazette !== null) return <Letters gazette={preview.gazette} page={page} />
       return (
         <>
           {page.firstMessages ? (
@@ -330,7 +395,14 @@ function PlanPage({
           ))}
         </>
       )
+    case 'contactSheet':
+      return <ContactSheet preview={preview} page={page} quality={context.quality} />
+    case 'sticker6':
+      return <StickerPage preview={preview} page={page} quality={context.quality} />
     case 'thanks': {
+      if (preview.riso !== null) return <RisoThanks preview={preview} page={page} />
+      if (preview.look.completionPage) return <Completion preview={preview} />
+      if (preview.gazette !== null) return <Ours gazette={preview.gazette} preview={preview} />
       const list = page.boxes[1]!
       const joined = preview.thanks.names.map((p) => `${p.name} (${p.photoCount})`).join('  ·  ')
       return (
@@ -351,8 +423,10 @@ function PlanPage({
       )
     }
     case 'end':
+      if (preview.riso !== null) return <RisoEnd preview={preview} />
       return (
         <>
+          {preview.gazette === null ? null : <Signoff gazette={preview.gazette} />}
           <p
             className={cx(styles['text'], styles['body'], styles['center'], styles['notes'])}
             style={at(page.boxes[0]!, body(11))}
@@ -487,6 +561,18 @@ function Chapter({
   const { preview } = context
   const chapter = preview.chapters[page.chapter ?? 0]
   if (chapter === undefined) return null
+  if (preview.look.chapterOpener === 'flat' && !overPhoto) {
+    return <FlatOpener preview={preview} chapter={chapter} />
+  }
+  if (preview.look.chapterOpener === 'bandeau' && !overPhoto) {
+    return <Bandeau preview={preview} page={page} quality={context.quality} />
+  }
+  if (preview.look.chapterOpener === 'series' && !overPhoto) {
+    return <Series preview={preview} index={page.chapter ?? 0} />
+  }
+  if (preview.look.chapterOpener === 'glassine' && !overPhoto) {
+    return <Glassine numeral={chapter.numeral} title={chapter.title} subtitle={chapter.subtitle} />
+  }
   const loud = preview.style === 'magazine'
   const box = page.boxes[0] ?? CHAPTER_BOX
   const body = Math.max(11, preview.look.minBodySize)
@@ -563,6 +649,54 @@ function Photos({
     <>
       {page.photos.map((photo, index) => {
         const slot = page.slots[index]!
+        if (preview.look.mount === 'frame') {
+          const enlarged = preview.pages.some((p) => p.circled.includes(photo.id))
+          return (
+            <FramePhoto
+              key={photo.id}
+              photo={photo}
+              slot={slot}
+              url={urlOf(context, photo)}
+              enlarged={enlarged}
+            />
+          )
+        }
+        if (preview.look.mount === 'duotone') {
+          return (
+            <RisoPhoto
+              key={photo.id}
+              preview={preview}
+              photo={photo}
+              slot={slot}
+              template={page.template}
+              hero={slot.hero}
+              contain={slot.contain}
+              quality={context.quality}
+            />
+          )
+        }
+        if (preview.look.mount === 'whiteFrame') {
+          return (
+            <WhiteFramePhoto key={photo.id} photo={photo} slot={slot} url={urlOf(context, photo)} />
+          )
+        }
+        if (preview.look.mount === 'sticker') {
+          return (
+            <StickerPhoto
+              key={photo.id}
+              photo={photo}
+              slot={slot}
+              url={urlOf(context, photo)}
+              hero={page.slots[index]!.hero}
+              loved={photo.hearts >= FAVOURITE_MIN_HEARTS}
+            />
+          )
+        }
+        if (preview.look.mount === 'corners') {
+          return (
+            <CornerPhoto key={photo.id} photo={photo} slot={slot} url={urlOf(context, photo)} />
+          )
+        }
         if (preview.look.polaroid) {
           return (
             <PolaroidPhoto

@@ -115,7 +115,10 @@ export const chapterTitleText = (title: ChapterTitle, language: EventLanguage): 
   return title.continued ? texts.continued(base) : base
 }
 
-/** "de 19 h 30 à 22 h 05 · 84 photos". */
+/**
+ * "de 19 h 30 à 22 h 05 · 84 photos". A chapter that starts and ends on the same minute (a lone photograph) says its
+ * time once, "à 19 h 30 · 1 photo", never "de 19 h 30 à 19 h 30".
+ */
 export const chapterSubtitleText = (
   chapter: Pick<PlanChapter, 'startMs' | 'endMs' | 'photoCount'>,
   timeZone: string,
@@ -124,8 +127,8 @@ export const chapterSubtitleText = (
   const texts = BOOK_TEXTS[language]
   const from = localParts(chapter.startMs, timeZone)
   const to = localParts(chapter.endMs, timeZone)
-  return `${texts.timeRange(
-    formatClock(from.hour, from.minute, language),
-    formatClock(to.hour, to.minute, language),
-  )} · ${texts.photoCount(chapter.photoCount)}`
+  const start = formatClock(from.hour, from.minute, language)
+  const end = formatClock(to.hour, to.minute, language)
+  const hours = start === end ? texts.timeAt(start) : texts.timeRange(start, end)
+  return `${hours} · ${texts.photoCount(chapter.photoCount)}`
 }
