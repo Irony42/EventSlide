@@ -71,11 +71,12 @@ export const useDegradedInvitation = (
     if (!clipped) return
     const next = degradeStep(current, { keepProgramme })
     // The measure is the DOM's (an external system): this is the one place it may set state.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    /* eslint-disable react-hooks/set-state-in-effect */
     if (next === null) {
       // Already said: setting it again would render again, for ever.
       if (!(step.key === key && step.stuck)) setStep({ key, degraded: current, stuck: true })
     } else setStep({ key, degraded: next, stuck: false })
+    /* eslint-enable react-hooks/set-state-in-effect */
   })
 
   return {
