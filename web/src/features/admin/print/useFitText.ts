@@ -78,7 +78,7 @@ const shrink = (text: HTMLElement, cardWidth: number, floor: number, strict: boo
     // A text with a legibility floor never goes under it: what does not fit is clipped below.
     if (floor > 0 && ((size * STEP) / cardWidth) * 100 < floor) {
       // A strict text takes one last step down to the floor itself, so none of its room is wasted.
-      if (!strict || (size / cardWidth) * 100 <= floor) break
+      if (!strict || (size / cardWidth) * 100 <= floor + 0.001) break
       size = (floor / 100) * cardWidth
       text.style.fontSize = `${floor.toFixed(3)}cqw`
       continue

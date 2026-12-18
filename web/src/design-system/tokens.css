@@ -2424,6 +2424,9 @@
    hue (yellow) leaves under 7 : 1 on white. `--pd-paper` is not redefined by a design: the QR's square stays white. */
 [data-print-card] {
   --pd-tone: var(--print-ink-accent);
+  /* The ink laid on the event colour itself (Quine band and free cell): dark (L 5 %) over a light colour,
+     white over a dark one, switching at 56.3 % where both reach 4.5 : 1 on grey. contrast.property.test holds it. */
+  --pd-on-color: oklch(from var(--pd-color) clamp(0.05, (0.563 - l) * 1000, 1) 0 0);
   --pd-quine-paper: #fbfaf6;
   --pd-quine-ink: #1b1b1f;
   --pd-quine-green: #2f8f5b;
