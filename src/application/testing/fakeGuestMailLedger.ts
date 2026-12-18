@@ -1,6 +1,7 @@
 import { isGuestMailKind, type GuestMailKind } from '../../domain/guestMail/guestMailKind'
 import type { EventId, GuestRsvpId } from '../../domain/shared/ids'
-import type { GuestMailLedger, PendingGuestMail } from '../ports/guestMailLedger'
+import type { GuestMailLedger, GuestMailOutcome, PendingGuestMail } from '../ports/guestMailLedger'
+import type { FakeGuestContactRepository } from './fakeGuestContactRepository'
 
 interface Row {
   readonly rsvpId: GuestRsvpId
@@ -9,6 +10,7 @@ interface Row {
   readonly key: string
   readonly dueUntil: Date | null
   readonly sentAt: Date | null
+  readonly outcome: GuestMailOutcome | null
 }
 
 const rowKey = (rsvpId: GuestRsvpId, kind: string, key: string): string =>
@@ -26,6 +28,7 @@ const assertKnown = (kind: string): void => {
 export class FakeGuestMailLedger implements GuestMailLedger {
   private readonly rows = new Map<string, Row>()
   private readonly replies = new Map<GuestRsvpId, EventId>()
+  private contacts: Pick<FakeGuestContactRepository, 'has'> | undefined
   /** Every `note` that settled a row, in order, so a test reads what was sent when. */
   readonly noted: {
     readonly rsvpId: GuestRsvpId
@@ -38,6 +41,12 @@ export class FakeGuestMailLedger implements GuestMailLedger {
     ...replies: readonly { readonly rsvpId: GuestRsvpId; readonly eventId: EventId }[]
   ): this {
     for (const reply of replies) this.replies.set(reply.rsvpId, reply.eventId)
+    return this
+  }
+
+  /** The store of the addresses, which `claim` reads as the adapter's `EXISTS` does. */
+  withContacts(contacts: Pick<FakeGuestContactRepository, 'has'>): this {
+    this.contacts = contacts
     return this
   }
 
@@ -58,13 +67,57 @@ export class FakeGuestMailLedger implements GuestMailLedger {
     kind: GuestMailKind,
     key: string,
     at: Date,
+    outcome: GuestMailOutcome,
   ): Promise<boolean> {
     assertKnown(kind)
+    return this.settle(rsvpId, eventId, kind, key, at, outcome, false)
+  }
+
+  async claim(
+    rsvpId: GuestRsvpId,
+    eventId: EventId,
+    kind: GuestMailKind,
+    key: string,
+    at: Date,
+  ): Promise<boolean> {
+    assertKnown(kind)
+    return this.settle(rsvpId, eventId, kind, key, at, 'skipped', true)
+  }
+
+  async confirmSent(rsvpId: GuestRsvpId, kind: GuestMailKind, key: string): Promise<boolean> {
+    const id = rowKey(rsvpId, kind, key)
+    const held = this.rows.get(id)
+    if (held === undefined || held.sentAt === null || held.outcome !== 'skipped') return false
+    this.rows.set(id, { ...held, outcome: 'sent' })
+    return true
+  }
+
+  private settle(
+    rsvpId: GuestRsvpId,
+    eventId: EventId,
+    kind: GuestMailKind,
+    key: string,
+    at: Date,
+    outcome: GuestMailOutcome,
+    needsAddress: boolean,
+  ): boolean {
     if (this.replies.get(rsvpId) !== eventId) return false
+    if (needsAddress) {
+      if (this.contacts === undefined) throw new Error('no contact store linked')
+      if (!this.contacts.has(rsvpId)) return false
+    }
     const id = rowKey(rsvpId, kind, key)
     const held = this.rows.get(id)
     if (held?.sentAt != null) return false
-    this.rows.set(id, { rsvpId, eventId, kind, key, dueUntil: held?.dueUntil ?? null, sentAt: at })
+    this.rows.set(id, {
+      rsvpId,
+      eventId,
+      kind,
+      key,
+      dueUntil: held?.dueUntil ?? null,
+      sentAt: at,
+      outcome,
+    })
     this.noted.push({ rsvpId, kind, key })
     return true
   }
@@ -80,12 +133,12 @@ export class FakeGuestMailLedger implements GuestMailLedger {
     if (this.replies.get(rsvpId) !== eventId) return false
     const id = rowKey(rsvpId, kind, key)
     if (this.rows.has(id)) return false
-    this.rows.set(id, { rsvpId, eventId, kind, key, dueUntil, sentAt: null })
+    this.rows.set(id, { rsvpId, eventId, kind, key, dueUntil, sentAt: null, outcome: null })
     return true
   }
 
   async hasSent(rsvpId: GuestRsvpId, kind: GuestMailKind, key: string): Promise<boolean> {
-    return this.rows.get(rowKey(rsvpId, kind, key))?.sentAt != null
+    return this.rows.get(rowKey(rsvpId, kind, key))?.outcome === 'sent'
   }
 
   async pending(now: Date, limit: number): Promise<readonly PendingGuestMail[]> {
@@ -110,7 +163,7 @@ export class FakeGuestMailLedger implements GuestMailLedger {
     let closed = 0
     for (const [id, row] of this.rows) {
       if (row.sentAt === null && row.dueUntil !== null && row.dueUntil < now) {
-        this.rows.set(id, { ...row, sentAt: now })
+        this.rows.set(id, { ...row, sentAt: now, outcome: 'skipped' })
         closed += 1
       }
     }

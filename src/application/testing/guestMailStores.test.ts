@@ -6,7 +6,7 @@ import { FakeGuestRsvpRepository } from './fakeGuestRsvpRepository'
 
 guestMailStoresContract('fake', async () => {
   const contacts = new FakeGuestContactRepository()
-  const ledger = new FakeGuestMailLedger()
+  const ledger = new FakeGuestMailLedger().withContacts(contacts)
   return {
     rsvps: new FakeGuestRsvpRepository({ contacts, mailLedger: ledger }),
     contacts,

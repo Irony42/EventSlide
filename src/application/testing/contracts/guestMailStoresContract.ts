@@ -380,8 +380,12 @@ export const guestMailStoresContract = (
       it('notes a mail once, to the one call that placed it', async () => {
         await admit('r-1')
 
-        expect(await subject.ledger.note(rid('r-1'), WEDDING, 'receipt', 'once', AT)).toBe(true)
-        expect(await subject.ledger.note(rid('r-1'), WEDDING, 'receipt', 'once', AT)).toBe(false)
+        expect(await subject.ledger.note(rid('r-1'), WEDDING, 'receipt', 'once', AT, 'sent')).toBe(
+          true,
+        )
+        expect(await subject.ledger.note(rid('r-1'), WEDDING, 'receipt', 'once', AT, 'sent')).toBe(
+          false,
+        )
         expect(await subject.ledger.hasSent(rid('r-1'), 'receipt', 'once')).toBe(true)
       })
 
@@ -389,26 +393,30 @@ export const guestMailStoresContract = (
         await admit('r-1')
         await admit('r-2')
 
-        expect(await subject.ledger.note(rid('r-1'), WEDDING, 'eve', 'eve@2027-05-13', AT)).toBe(
-          true,
-        )
-        expect(await subject.ledger.note(rid('r-1'), WEDDING, 'eve', 'eve@2027-05-14', AT)).toBe(
-          true,
-        )
-        expect(await subject.ledger.note(rid('r-1'), WEDDING, 'album', 'eve@2027-05-13', AT)).toBe(
-          true,
-        )
-        expect(await subject.ledger.note(rid('r-2'), WEDDING, 'eve', 'eve@2027-05-13', AT)).toBe(
-          true,
-        )
+        expect(
+          await subject.ledger.note(rid('r-1'), WEDDING, 'eve', 'eve@2027-05-13', AT, 'sent'),
+        ).toBe(true)
+        expect(
+          await subject.ledger.note(rid('r-1'), WEDDING, 'eve', 'eve@2027-05-14', AT, 'sent'),
+        ).toBe(true)
+        expect(
+          await subject.ledger.note(rid('r-1'), WEDDING, 'album', 'eve@2027-05-13', AT, 'sent'),
+        ).toBe(true)
+        expect(
+          await subject.ledger.note(rid('r-2'), WEDDING, 'eve', 'eve@2027-05-13', AT, 'sent'),
+        ).toBe(true)
         expect(await subject.ledger.hasSent(rid('r-2'), 'album', 'eve@2027-05-13')).toBe(false)
       })
 
       it("records nothing for a reply that does not exist, or another event's", async () => {
         await admit('r-1')
 
-        expect(await subject.ledger.note(rid('nobody'), WEDDING, 'receipt', 'once', AT)).toBe(false)
-        expect(await subject.ledger.note(rid('r-1'), GALA, 'receipt', 'once', AT)).toBe(false)
+        expect(
+          await subject.ledger.note(rid('nobody'), WEDDING, 'receipt', 'once', AT, 'sent'),
+        ).toBe(false)
+        expect(await subject.ledger.note(rid('r-1'), GALA, 'receipt', 'once', AT, 'sent')).toBe(
+          false,
+        )
         expect(await subject.ledger.enqueue(rid('nobody'), WEDDING, 'promoted', 'k', DUE)).toBe(
           false,
         )
@@ -419,7 +427,7 @@ export const guestMailStoresContract = (
         await admit('r-1')
 
         await expect(
-          subject.ledger.note(rid('r-1'), WEDDING, 'carrierPigeon' as never, 'k', AT),
+          subject.ledger.note(rid('r-1'), WEDDING, 'carrierPigeon' as never, 'k', AT, 'sent'),
         ).rejects.toThrow(/unknown guest mail kind/)
         await expect(
           subject.ledger.enqueue(rid('r-1'), WEDDING, 'carrierPigeon' as never, 'k', DUE),
@@ -432,8 +440,12 @@ export const guestMailStoresContract = (
         expect(await subject.ledger.enqueue(rid('r-1'), WEDDING, 'promoted', 'p', DUE)).toBe(true)
         expect(await subject.ledger.enqueue(rid('r-1'), WEDDING, 'promoted', 'p', DUE)).toBe(false)
         expect(await subject.ledger.hasSent(rid('r-1'), 'promoted', 'p')).toBe(false)
-        expect(await subject.ledger.note(rid('r-1'), WEDDING, 'promoted', 'p', AT)).toBe(true)
-        expect(await subject.ledger.note(rid('r-1'), WEDDING, 'promoted', 'p', AT)).toBe(false)
+        expect(await subject.ledger.note(rid('r-1'), WEDDING, 'promoted', 'p', AT, 'sent')).toBe(
+          true,
+        )
+        expect(await subject.ledger.note(rid('r-1'), WEDDING, 'promoted', 'p', AT, 'sent')).toBe(
+          false,
+        )
         expect(await subject.ledger.enqueue(rid('r-1'), WEDDING, 'promoted', 'p', DUE)).toBe(false)
         expect(await subject.ledger.hasSent(rid('r-1'), 'promoted', 'p')).toBe(true)
       })
@@ -451,7 +463,7 @@ export const guestMailStoresContract = (
         await queue('r-2', 'cancelled', 'soon', '2027-05-02T00:00:00.000Z')
         await queue('r-2', 'restored', 'gone-by', '2027-04-30T00:00:00.000Z')
         await queue('r-1', 'cancelled', 'done', '2027-05-02T12:00:00.000Z')
-        await subject.ledger.note(rid('r-1'), WEDDING, 'cancelled', 'done', AT)
+        await subject.ledger.note(rid('r-1'), WEDDING, 'cancelled', 'done', AT, 'sent')
 
         const all = await subject.ledger.pending(T0, 10)
         const one = await subject.ledger.pending(T0, 1)
@@ -482,14 +494,77 @@ export const guestMailStoresContract = (
         expect((await subject.ledger.pending(T0, 10)).map((m) => m.key)).toEqual(['edge'])
         expect(await subject.ledger.closeExpired(T0)).toBe(1)
         expect(await subject.ledger.closeExpired(T0)).toBe(0)
-        expect(await subject.ledger.hasSent(rid('r-1'), 'cancelled', 'old')).toBe(true)
-        expect(await subject.ledger.note(rid('r-1'), WEDDING, 'cancelled', 'old', AT)).toBe(false)
+        expect(await subject.ledger.hasSent(rid('r-1'), 'cancelled', 'old')).toBe(false)
+        expect(await subject.ledger.note(rid('r-1'), WEDDING, 'cancelled', 'old', AT, 'sent')).toBe(
+          false,
+        )
         expect((await subject.ledger.pending(T0, 10)).map((m) => m.key)).toEqual(['edge'])
+      })
+
+      it('counts a mail as sent only when the relay accepted it: a skipped or merely claimed row is not', async () => {
+        await give('r-1', 'a@example.test', 'S-1')
+        await admit('r-2')
+
+        expect(
+          await subject.ledger.note(rid('r-2'), WEDDING, 'receipt', 'once', AT, 'skipped'),
+        ).toBe(true)
+        expect(await subject.ledger.hasSent(rid('r-2'), 'receipt', 'once')).toBe(false)
+        expect(await subject.ledger.claim(rid('r-1'), WEDDING, 'receipt', 'once', AT)).toBe(true)
+        expect(await subject.ledger.hasSent(rid('r-1'), 'receipt', 'once')).toBe(false)
+        expect(await subject.ledger.confirmSent(rid('r-1'), 'receipt', 'once')).toBe(true)
+        expect(await subject.ledger.hasSent(rid('r-1'), 'receipt', 'once')).toBe(true)
+        expect(await subject.ledger.confirmSent(rid('r-1'), 'receipt', 'once')).toBe(false)
+      })
+
+      it('claims a mail once, and not at all for a reply that stopped between the read and the claim', async () => {
+        await give('r-1', 'a@example.test', 'S-1')
+        await give('r-2', 'b@example.test', 'S-2')
+        await admit('r-3')
+        await subject.contacts.removeByStopToken('S-2')
+
+        expect(await subject.ledger.claim(rid('r-1'), WEDDING, 'eve', 'e', AT)).toBe(true)
+        expect(await subject.ledger.claim(rid('r-1'), WEDDING, 'eve', 'e', AT)).toBe(false)
+        expect(await subject.ledger.claim(rid('r-2'), WEDDING, 'eve', 'e', AT)).toBe(false)
+        expect(await subject.ledger.claim(rid('r-3'), WEDDING, 'eve', 'e', AT)).toBe(false)
+        expect(await subject.ledger.claim(rid('r-1'), GALA, 'eve', 'g', AT)).toBe(false)
+        // Nothing was written for the one that stopped: it can still be settled, without a mail.
+        expect(await subject.ledger.note(rid('r-2'), WEDDING, 'eve', 'e', AT, 'skipped')).toBe(true)
+      })
+
+      it('settles an expired queued mail as skipped, never as sent', async () => {
+        await admit('r-1')
+        await subject.ledger.enqueue(
+          rid('r-1'),
+          WEDDING,
+          'cancelled',
+          'old',
+          new Date('2027-04-30T00:00:00.000Z'),
+        )
+
+        await subject.ledger.closeExpired(T0)
+
+        expect(await subject.ledger.hasSent(rid('r-1'), 'cancelled', 'old')).toBe(false)
+      })
+
+      it('keeps the event of the reply on every row it writes: a contact, a settled mail and a queued one', async () => {
+        await give('r-1', 'a@example.test', 'S-1')
+        await subject.ledger.enqueue(rid('r-1'), WEDDING, 'promoted', 'p', DUE)
+
+        expect((await subject.contacts.findByRsvp(WEDDING, rid('r-1')))?.eventId).toBe(
+          'evt-wedding',
+        )
+        expect((await subject.ledger.pending(T0, 10))[0]?.eventId).toBe('evt-wedding')
+        expect(await subject.ledger.enqueue(rid('r-1'), GALA, 'promoted', 'g', DUE)).toBe(false)
+        expect(await subject.ledger.claim(rid('r-1'), GALA, 'promoted', 'g', AT)).toBe(false)
+        expect(await subject.ledger.note(rid('r-1'), GALA, 'promoted', 'g', AT, 'skipped')).toBe(
+          false,
+        )
+        expect(await subject.ledger.pending(T0, 10)).toHaveLength(1)
       })
 
       it('goes with its reply: a deleted reply leaves no row', async () => {
         await admit('r-1')
-        await subject.ledger.note(rid('r-1'), WEDDING, 'receipt', 'once', AT)
+        await subject.ledger.note(rid('r-1'), WEDDING, 'receipt', 'once', AT, 'sent')
         await subject.ledger.enqueue(rid('r-1'), WEDDING, 'promoted', 'p', DUE)
 
         await subject.rsvps.delete(WEDDING, rid('r-1'))
@@ -507,6 +582,18 @@ export const guestMailStoresContract = (
         expect(await t.take('addr:abc', 'receipt', DAY, 2)).toBe(true)
         expect(await t.take('addr:abc', 'receipt', DAY, 2)).toBe(false)
         expect(await t.used('addr:abc', 'receipt', DAY)).toBe(2)
+      })
+
+      it('gives a place back, never below zero', async () => {
+        const t = subject.throttle
+        await t.take('addr:abc', 'all', DAY, 1)
+
+        await t.release('addr:abc', 'all', DAY)
+        await t.release('addr:abc', 'all', DAY)
+        await t.release('addr:none', 'all', DAY)
+
+        expect(await t.used('addr:abc', 'all', DAY)).toBe(0)
+        expect(await t.take('addr:abc', 'all', DAY, 1)).toBe(true)
       })
 
       it('counts per scope, kind and day', async () => {

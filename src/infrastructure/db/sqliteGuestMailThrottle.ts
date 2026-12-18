@@ -22,6 +22,14 @@ export class SqliteGuestMailThrottle implements GuestMailThrottle {
     return result.changes === 1
   }
 
+  async release(scope: string, kind: string, day: string): Promise<void> {
+    this.db
+      .prepare(
+        `UPDATE guest_mail_throttle SET count = count - 1 WHERE scope = ? AND kind = ? AND day = ? AND count > 0`,
+      )
+      .run(scope, kind, day)
+  }
+
   async used(scope: string, kind: string, day: string): Promise<number> {
     const row = this.db
       .prepare<[string, string, string], { readonly count: number }>(

@@ -5455,6 +5455,44 @@ describe('migration 052: mails to the guests who ask for them (spec 45)', () => 
     closeDatabase(db)
   })
 
+  it('refuses an outcome that is neither sent nor skipped, and indexes the queue by deadline, unsettled rows only', () => {
+    const db = migratedFrom50()
+    const note = (outcome: string | null) =>
+      db
+        .prepare(
+          `INSERT INTO guest_mail_notices (rsvp_id, event_id, kind, key, sent_at, outcome)
+           VALUES ('r', 'e', 'receipt', ?, ?, ?)`,
+        )
+        .run('k-' + String(outcome), AT, outcome)
+
+    expect(() => note('maybe')).toThrow(/CHECK/)
+    note('sent')
+    note('skipped')
+    note(null)
+    expect(
+      db.prepare(`SELECT sql FROM sqlite_master WHERE name = 'idx_guest_mail_notices_due'`).get(),
+    ).toEqual({
+      sql: expect.stringContaining('WHERE sent_at IS NULL'),
+    })
+    closeDatabase(db)
+  })
+
+  it('keeps the day count of address changes with the reply, not with its address', () => {
+    const db = migratedFrom50()
+    contact(db)
+    db.prepare(
+      `INSERT INTO guest_address_changes (rsvp_id, day, changes) VALUES ('r', '2026-12-17', 3)`,
+    ).run()
+
+    db.prepare(`DELETE FROM guest_rsvp_contacts WHERE rsvp_id = 'r'`).run()
+    expect(db.prepare(`SELECT changes FROM guest_address_changes`).all()).toEqual([{ changes: 3 }])
+    expect(() => db.prepare(`UPDATE guest_address_changes SET changes = -1`).run()).toThrow(/CHECK/)
+    db.prepare(`DELETE FROM guest_rsvps WHERE id = 'r'`).run()
+
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM guest_address_changes`).get()).toEqual({ n: 0 })
+    closeDatabase(db)
+  })
+
   it('holds one address per reply, and never two replies with the same stop token', () => {
     const db = migratedFrom50()
     contact(db)

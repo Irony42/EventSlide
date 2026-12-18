@@ -80,6 +80,11 @@ export class FakeGuestContactRepository implements GuestContactRepository {
     return 'written'
   }
 
+  /** Whether the reply has an address: what the ledger's claim checks as the adapter's `EXISTS` does. */
+  has(rsvpId: GuestRsvpId): boolean {
+    return this.rows.has(rsvpId)
+  }
+
   /** `ON DELETE CASCADE` from the reply. */
   cascade(rsvpId: GuestRsvpId): void {
     this.rows.delete(rsvpId)

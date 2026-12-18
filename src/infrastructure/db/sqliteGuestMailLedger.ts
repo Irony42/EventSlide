@@ -1,4 +1,8 @@
-import type { GuestMailLedger, PendingGuestMail } from '../../application/ports/guestMailLedger'
+import type {
+  GuestMailLedger,
+  GuestMailOutcome,
+  PendingGuestMail,
+} from '../../application/ports/guestMailLedger'
 import { isGuestMailKind, type GuestMailKind } from '../../domain/guestMail/guestMailKind'
 import { asEventId, asGuestRsvpId, type EventId, type GuestRsvpId } from '../../domain/shared/ids'
 import type { Db } from './connection'
@@ -28,16 +32,52 @@ export class SqliteGuestMailLedger implements GuestMailLedger {
     kind: GuestMailKind,
     key: string,
     at: Date,
+    outcome: GuestMailOutcome,
   ): Promise<boolean> {
     assertKnown(kind)
+    return this.settle(rsvpId, eventId, kind, key, at, outcome, false)
+  }
+
+  async claim(
+    rsvpId: GuestRsvpId,
+    eventId: EventId,
+    kind: GuestMailKind,
+    key: string,
+    at: Date,
+  ): Promise<boolean> {
+    assertKnown(kind)
+    return this.settle(rsvpId, eventId, kind, key, at, 'skipped', true)
+  }
+
+  async confirmSent(rsvpId: GuestRsvpId, kind: GuestMailKind, key: string): Promise<boolean> {
+    return (
+      this.db
+        .prepare(
+          `UPDATE guest_mail_notices SET outcome = 'sent'
+            WHERE rsvp_id = ? AND kind = ? AND key = ? AND sent_at IS NOT NULL AND outcome = 'skipped'`,
+        )
+        .run(rsvpId, kind, key).changes === 1
+    )
+  }
+
+  private settle(
+    rsvpId: GuestRsvpId,
+    eventId: EventId,
+    kind: GuestMailKind,
+    key: string,
+    at: Date,
+    outcome: GuestMailOutcome,
+    needsAddress: boolean,
+  ): boolean {
     const result = this.db
       .prepare(
-        `INSERT INTO guest_mail_notices (rsvp_id, event_id, kind, key, sent_at)
-              SELECT id, event_id, ?, ?, ? FROM guest_rsvps WHERE id = ? AND event_id = ?
-         ON CONFLICT (rsvp_id, kind, key) DO UPDATE SET sent_at = excluded.sent_at
+        `INSERT INTO guest_mail_notices (rsvp_id, event_id, kind, key, sent_at, outcome)
+              SELECT id, event_id, ?, ?, ?, ? FROM guest_rsvps WHERE id = ? AND event_id = ?
+                 AND (? = 0 OR EXISTS (SELECT 1 FROM guest_rsvp_contacts c WHERE c.rsvp_id = guest_rsvps.id))
+         ON CONFLICT (rsvp_id, kind, key) DO UPDATE SET sent_at = excluded.sent_at, outcome = excluded.outcome
                                                   WHERE guest_mail_notices.sent_at IS NULL`,
       )
-      .run(kind, key, toIsoText(at), rsvpId, eventId)
+      .run(kind, key, toIsoText(at), outcome, rsvpId, eventId, needsAddress ? 1 : 0)
     return result.changes === 1
   }
 
@@ -63,7 +103,7 @@ export class SqliteGuestMailLedger implements GuestMailLedger {
     const row = this.db
       .prepare(
         `SELECT 1 AS found FROM guest_mail_notices
-          WHERE rsvp_id = ? AND kind = ? AND key = ? AND sent_at IS NOT NULL`,
+          WHERE rsvp_id = ? AND kind = ? AND key = ? AND sent_at IS NOT NULL AND outcome = 'sent'`,
       )
       .get(rsvpId, kind, key)
     return row !== undefined
@@ -105,7 +145,7 @@ export class SqliteGuestMailLedger implements GuestMailLedger {
   async closeExpired(now: Date): Promise<number> {
     return this.db
       .prepare(
-        `UPDATE guest_mail_notices SET sent_at = ?
+        `UPDATE guest_mail_notices SET sent_at = ?, outcome = 'skipped'
           WHERE sent_at IS NULL AND due_until IS NOT NULL AND due_until < ?`,
       )
       .run(toIsoText(now), toIsoText(now)).changes

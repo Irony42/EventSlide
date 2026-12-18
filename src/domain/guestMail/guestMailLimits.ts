@@ -5,6 +5,9 @@ import { MS_PER_DAY } from '../shared/time'
  * **counted outside the replies** (`guest_mail_throttle`): erasing a reply and giving it again must not reset them.
  */
 
+/** Mails of **every kind** one address can be sent in a UTC day, across the whole box (the 5 and 3 below sit inside it). */
+export const GUEST_MAILS_PER_ADDRESS_PER_DAY = 10
+
 /** G1 mails one address can be sent in a UTC day, across the whole box. */
 export const RECEIPTS_PER_ADDRESS_PER_DAY = 5
 

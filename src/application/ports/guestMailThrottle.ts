@@ -14,6 +14,9 @@ export interface GuestMailThrottle {
    */
   take(scope: string, kind: string, day: string, max: number): Promise<boolean>
 
+  /** Gives back one place taken, when the mail it was for did not go (never below zero). */
+  release(scope: string, kind: string, day: string): Promise<void>
+
   /** What is counted, for a test or a figure. */
   used(scope: string, kind: string, day: string): Promise<number>
 

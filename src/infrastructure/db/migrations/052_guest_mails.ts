@@ -11,7 +11,8 @@ import type { Migration } from '../migrator'
  *   it. The day's count of address changes lives in **`guest_address_changes`**, not on this row: erasing the address
  *   and giving one again must not start the count over. The host never reads it: no DTO, no export, no audit carries an address.
  * - **`guest_mail_notices`**: one row per `(reply, kind, key)`, **noted before the mail is handed to the relay** (a crash in
- *   between loses a mail and never sends two). `due_until` is for the kinds that wait in a queue (G3, G8, G8b): the sweep
+ *   between loses a mail and never sends two). `sent_at` is when the row was settled and `outcome` how: `sent` only when the relay accepted the mail, `skipped` for
+ *   everything else (stale, reply gone, refused, expired); only `sent` counts as a mail. `due_until` is for the kinds that wait in a queue (G3, G8, G8b): the sweep
  *   replays a row with no `sent_at` until then. **No `CHECK` on `kind`**: the vocabulary is the domain's
  *   (`GUEST_MAIL_KINDS`), as for `event_mail_notices`.
  * - **`guest_mail_throttle`**: counters by address digest or by event and day. **They depend on no reply**: erasing a reply
@@ -55,10 +56,13 @@ export const migration052: Migration = {
         key       TEXT NOT NULL,
         due_until TEXT,
         sent_at   TEXT,
+        outcome   TEXT CHECK (outcome IN ('sent', 'skipped')),
         PRIMARY KEY (rsvp_id, kind, key)
       );
       CREATE INDEX IF NOT EXISTS idx_guest_mail_notices_event
         ON guest_mail_notices (event_id, sent_at);
+      CREATE INDEX IF NOT EXISTS idx_guest_mail_notices_due
+        ON guest_mail_notices (due_until) WHERE sent_at IS NULL;
 
       CREATE TABLE IF NOT EXISTS guest_mail_throttle (
         scope TEXT NOT NULL,

@@ -13,6 +13,12 @@ export class FakeGuestMailThrottle implements GuestMailThrottle {
     return true
   }
 
+  async release(scope: string, kind: string, day: string): Promise<void> {
+    const id = JSON.stringify([scope, kind, day])
+    const used = this.counts.get(id) ?? 0
+    if (used > 0) this.counts.set(id, used - 1)
+  }
+
   async used(scope: string, kind: string, day: string): Promise<number> {
     return this.counts.get(JSON.stringify([scope, kind, day])) ?? 0
   }

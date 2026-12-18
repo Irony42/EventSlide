@@ -24,11 +24,15 @@ export interface PendingGuestMail {
  * Nothing personal: a reply id, a kind, a key. It goes with its reply and its event (`ON DELETE CASCADE`), and
  * nothing here is an authority.
  */
+/** What settled a row: the relay took the mail (`sent`), or it was settled without one (`skipped`). */
+export type GuestMailOutcome = 'sent' | 'skipped'
+
 export interface GuestMailLedger {
   /**
-   * Settles the mail: `true` when **this call** moved it from "to send" (or from nothing) to "sent"; `false` when it
-   * was already sent, or when the reply does not exist (nothing is recorded for one). Rejects a `kind` the domain
-   * does not know: the table has no `CHECK` on it.
+   * Settles the mail **without sending it** (or records that it was sent, when `outcome` says so): `true` when
+   * **this call** moved it from "to send" (or from nothing) to settled; `false` when it was already settled, or when
+   * the reply does not exist (nothing is recorded for one). Rejects a `kind` the domain does not know: the table has
+   * no `CHECK` on it. Used for a stale mail, a reply gone or no longer a recipient, a relay that refused.
    */
   note(
     rsvpId: GuestRsvpId,
@@ -36,7 +40,25 @@ export interface GuestMailLedger {
     kind: GuestMailKind,
     key: string,
     at: Date,
+    outcome: GuestMailOutcome,
   ): Promise<boolean>
+
+  /**
+   * The claim **before** a mail goes to the relay: settles the row as `skipped` for now (a crash between this and the
+   * relay loses a mail and never sends two) and answers `true` to the one call that got it. `false` when the row was
+   * already settled, the reply does not exist, **or its address is gone**: a guest who stops between the read and the
+   * claim must not be written to. Followed by {@link GuestMailLedger.confirmSent} once the relay accepted.
+   */
+  claim(
+    rsvpId: GuestRsvpId,
+    eventId: EventId,
+    kind: GuestMailKind,
+    key: string,
+    at: Date,
+  ): Promise<boolean>
+
+  /** Turns a claimed row into `sent`: the relay accepted the mail. `true` when a claimed row was turned. */
+  confirmSent(rsvpId: GuestRsvpId, kind: GuestMailKind, key: string): Promise<boolean>
 
   /**
    * Queues the mail until `dueUntil`: `true` when a row was placed, `false` when one already stands (queued or sent:
@@ -50,12 +72,12 @@ export interface GuestMailLedger {
     dueUntil: Date,
   ): Promise<boolean>
 
-  /** Whether the mail was sent. A queued one has not been. */
+  /** Whether the relay **accepted** the mail. A queued, skipped, refused or merely claimed one has not been sent. */
   hasSent(rsvpId: GuestRsvpId, kind: GuestMailKind, key: string): Promise<boolean>
 
   /** The queued mails still worth sending at `now`, the nearest deadline first, at most `limit`. */
   pending(now: Date, limit: number): Promise<readonly PendingGuestMail[]>
 
-  /** Settles, unsent, the queued mails whose deadline passed before `now`: they are not looked at again. How many. */
+  /** Settles, as `skipped`, the queued mails whose deadline passed before `now`: they are not looked at again. How many. */
   closeExpired(now: Date): Promise<number>
 }

@@ -46,7 +46,7 @@ const world = (
   options: { mailer?: Mailer; budgetMax?: number | null; guestMax?: number | null } = {},
 ) => {
   const contacts = new FakeGuestContactRepository()
-  const ledger = new FakeGuestMailLedger()
+  const ledger = new FakeGuestMailLedger().withContacts(contacts)
   const rsvps = new FakeGuestRsvpRepository({ contacts, mailLedger: ledger })
   const throttle = new FakeGuestMailThrottle()
   const budget = new FakeMailBudget(options.budgetMax ?? null, options.guestMax ?? null)
@@ -108,6 +108,29 @@ describe('deliverGuestMail', () => {
       expect(w.ledger.noted).toEqual([{ rsvpId: 'r-1', kind: 'promoted', key: 'p' }])
       expect(await w.budget.usedByGuests(DAY)).toBe(1)
       expect(await w.throttle.used(throttleScopeOfEvent(EVENT), 'all', DAY)).toBe(1)
+    })
+
+    it('records the mail as sent only once the relay accepted it', async () => {
+      const w = world()
+      await w.reply('r-1')
+
+      expect(await w.deliver()).toBe('sent')
+
+      expect(await w.ledger.hasSent(RSVP, 'promoted', 'p')).toBe(true)
+    })
+
+    it('does not count a mail the relay refused, nor one that was stale, gone or skipped, as sent', async () => {
+      const w = world()
+      await w.reply('r-1')
+      w.mailerFake.failNextWith('rejected')
+
+      expect(await w.deliver()).toBe('refused')
+      expect(await w.deliver({ kind: 'eve', key: 'a', fresh: false })).toBe('stale')
+      expect(await w.deliver({ kind: 'maybeNudge', key: 'b' })).toBe('skipped')
+
+      expect(await w.ledger.hasSent(RSVP, 'promoted', 'p')).toBe(false)
+      expect(await w.ledger.hasSent(RSVP, 'eve', 'a')).toBe(false)
+      expect(await w.ledger.hasSent(RSVP, 'maybeNudge', 'b')).toBe(false)
     })
 
     it('hands the builder the address, the contact and the reply it read now', async () => {
@@ -222,6 +245,35 @@ describe('deliverGuestMail', () => {
 
       expect(await w.deliver()).toBe('skipped')
       expect(w.ledger.noted).toHaveLength(1)
+      expect(w.mailerFake.sent).toEqual([])
+    })
+
+    it('sends nothing to a guest who stops between the read and the claim', async () => {
+      const w = world()
+      await w.reply('r-1')
+      const racing = {
+        ...w,
+        contacts: {
+          findByRsvp: async (eventId: typeof EVENT, rsvpId: typeof RSVP) => {
+            const found = await w.contacts.findByRsvp(eventId, rsvpId)
+            await w.contacts.removeByStopToken('STOP-r-1')
+            return found
+          },
+        },
+      }
+
+      const outcome = await deliverGuestMail(racing, {
+        eventId: EVENT,
+        rsvpId: RSVP,
+        kind: 'promoted',
+        key: 'p',
+        fresh: true,
+        quiet: false,
+        now: NOW,
+        build: (to) => ({ to, subject: 's', text: 't' }),
+      })
+
+      expect(outcome).toBe('lost')
       expect(w.mailerFake.sent).toEqual([])
     })
 

@@ -37,7 +37,9 @@ import type { Mailer } from '../../ports/mailer'
  *    next pass while it is fresh;
  * 6. the **guests' budget** (`take(day, 1, { guest: true })`, both ceilings): refused, neither noted nor sent
  *    (`budget`). A caller that sends a group takes its places by batches of ten and says `budget: 'held'`;
- * 7. **noted before sent**: `note` answers `true` to one call only, so a sweep that lost the race sends nothing (`lost`);
+ * 7. **claimed before sent**: `claim` answers `true` to one call only, so a sweep that lost the race, or a guest who
+ *    stopped since the read, gets nothing (`lost`). The row is `skipped` until the relay accepts the mail, and then
+ *    `sent` (`confirmSent`): a refusal leaves it `skipped`, so only mails that left are ever counted;
  * 8. the mail is built from the facts the caller gives and handed to the relay. A refusal is counted and logged **by
  *    code**, never the address, the token or a link.
  *
@@ -102,7 +104,8 @@ export const deliverGuestMail = async (
   const { eventId, rsvpId, kind, key, now } = input
   try {
     if (!deps.mailer.canDeliver) return 'noRelay'
-    const settle = (): Promise<boolean> => deps.ledger.note(rsvpId, eventId, kind, key, now)
+    const settle = (): Promise<boolean> =>
+      deps.ledger.note(rsvpId, eventId, kind, key, now, 'skipped')
 
     if (!input.fresh) {
       await settle()
@@ -157,11 +160,15 @@ export const deliverGuestMail = async (
       return 'budget'
     }
 
-    // Noted first, whatever follows (and whoever else is sweeping).
-    if (!(await settle())) return 'lost'
+    // Claimed first, whatever follows (and whoever else is sweeping), and only while the address is still there.
+    // The row says `skipped` until the relay has accepted the mail.
+    if (!(await deps.ledger.claim(rsvpId, eventId, kind, key, now))) return 'lost'
 
     const result = await deps.mailer.send(input.build(to.value, contact, rsvp))
-    if (result.ok) return 'sent'
+    if (result.ok) {
+      await deps.ledger.confirmSent(rsvpId, kind, key)
+      return 'sent'
+    }
     deps.logger.warn('a guest mail was not sent', { eventId, kind, code: result.error.code })
     return 'refused'
   } catch (error) {
