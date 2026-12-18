@@ -13,10 +13,17 @@ const LOOKS_LIKE_AN_ADDRESS = /:\/\/|\bwww\.|[\p{L}\p{N}-]\.\p{L}{2,}|@/iu
  * invitation" or leaves the venue out. The public form lets anyone give an address, and a host who signed up on their
  * own must not be able to make our relay carry a link of their choosing.
  */
+/**
+ * The line as a mail client would read an address in it: compatibility forms folded (full-width letters, `＠`, `．`)
+ * and the ideographic and half-width full stops read as a dot, so `exemple。fr` is not a way round the test.
+ */
+const foldForAddressTest = (line: string): string =>
+  line.normalize('NFKC').replace(/[\u3002\uff0e\uff61]/gu, '.')
+
 export const guestMailSafeLine = (text: string | null | undefined): string | null => {
   if (text === null || text === undefined) return null
   const line = toSingleLine(text)
-  if (line.length === 0 || LOOKS_LIKE_AN_ADDRESS.test(line)) return null
+  if (line.length === 0 || LOOKS_LIKE_AN_ADDRESS.test(foldForAddressTest(line))) return null
   return characterCount(line) > SAFE_LINE_MAX_CHARS
     ? [...line].slice(0, SAFE_LINE_MAX_CHARS).join('').trimEnd()
     : line
