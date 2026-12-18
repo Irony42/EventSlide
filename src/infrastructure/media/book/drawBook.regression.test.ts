@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { BOOK_STYLES, type BookStyle } from '../../../domain/book/bookOptionsV2'
+import type { BookStyle } from '../../../domain/book/bookOptionsV2'
 import { makeMessage } from '../../../domain/book/testing/bookFixtures'
 import { drawFrontCover } from './drawBook'
 import { album, drawAll, drawOne, renderInputOf, type DrawnPage } from './testing/renderFixtures'
@@ -36,6 +36,9 @@ export const summary = (pages: readonly DrawnPage[]) =>
     texts: page.trace.map((t) => [t.text.slice(0, 40), round(t.x), round(t.y), round(t.w), round(t.h), t.size]),
   }))
 
+/** The styles that existed before spec 46: a style added since has its own tests, and its fonts are not pinned here. */
+const FIRST_THREE = ['classique', 'magazine', 'souvenir'] as const
+
 /**
  * A whole book of 28 photographs is drawn page by page in one test: a few seconds alone, more on a loaded CI runner,
  * where the default 10 s ran out (18/12). The time allowed is not what the test proves.
@@ -54,7 +57,7 @@ const SETUP = async (style: BookStyle) => {
 }
 
 describe('the three first styles draw what they drew before the seam (spec 46, B1)', () => {
-  it.each(BOOK_STYLES)('%s: every page keeps its text boxes and its drawing', async (style) => {
+  it.each(FIRST_THREE)('%s: every page keeps its text boxes and its drawing', async (style) => {
     const pages = await drawAll(await SETUP(style))
 
     expect(pages.length).toBeGreaterThan(10)

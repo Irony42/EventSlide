@@ -2307,13 +2307,17 @@ export const en: UiText = {
       classique: 'Classic',
       magazine: 'Magazine',
       souvenir: 'Souvenir',
+      noir: 'Black album',
     },
     bookStyleHints: {
       classique: 'Understated, ivory paper',
       magazine: 'Big photos, big headlines',
       souvenir: 'Polaroids and handwritten words',
+      noir: 'Black pages, photos held by corners',
     },
     bookStyleFromWall: 'Chosen from the ambiance of your wall.',
+    bookNoirInkNote:
+      'Heavy ink: solid black pages, ask your printer for rich black. The cover is black cloth.',
     bookTitle: 'Title',
     bookSubtitle: 'Subtitle',
     bookSubtitleHint: 'Left empty: the date of the evening.',
@@ -5363,7 +5367,7 @@ export const en: UiText = {
     previewLabel: 'Book preview',
     previewNote: 'Preview: the final layout is made when the book is created.',
     summary: (pages: number, photos: number, style: string) =>
-      `${t.number(pages)} pages · ${t.number(photos)} photos · ${style} style`,
+      `${t.count(pages, { one: `${t.number(pages)} page`, other: `${t.number(pages)} pages` })} · ${t.count(photos, { one: `${t.number(photos)} photo`, other: `${t.number(photos)} photos` })} · ${style} style`,
     refreshing: 'Updating the preview…',
     failed: 'The preview could not be loaded.',
     retry: 'Try again',

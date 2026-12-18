@@ -15,19 +15,38 @@ describe('facesOf', () => {
   })
 
   it('uses the designed faces of the spec, and keeps the Noto family of the style as the fallback', () => {
-    const names = (style: 'classique' | 'magazine' | 'souvenir'): string[] =>
-      Object.values(facesOf(BOOK_STYLE_DEFS[style]).paths).map((path) => basename(path))
+    const names = (style: 'classique' | 'magazine' | 'souvenir' | 'noir'): string[] => {
+      const { caption, ...roles } = facesOf(BOOK_STYLE_DEFS[style]).paths
+      return [...Object.values(roles), caption].map((path) => basename(path))
+    }
 
     expect(names('classique')).toEqual([
       'CormorantGaramond-SemiBold.ttf',
       'CormorantGaramond-Italic.ttf',
       'Inter-SemiBold.ttf',
+      'CormorantGaramond-Italic.ttf',
     ])
-    expect(names('magazine')).toEqual(['Fraunces-Black.ttf', 'Inter-Regular.ttf', 'Inter-SemiBold.ttf'])
-    expect(names('souvenir')).toEqual(['Caveat-Bold.ttf', 'Caveat-Regular.ttf', 'Caveat-Bold.ttf'])
+    expect(names('magazine')).toEqual([
+      'Fraunces-Black.ttf',
+      'Inter-Regular.ttf',
+      'Inter-SemiBold.ttf',
+      'Inter-Regular.ttf',
+    ])
+    expect(names('souvenir')).toEqual([
+      'Caveat-Bold.ttf',
+      'Caveat-Regular.ttf',
+      'Caveat-Bold.ttf',
+      'Caveat-Regular.ttf',
+    ])
+    expect(names('noir')).toEqual([
+      'LibreCaslonDisplay-Regular.ttf',
+      'LibreCaslonText-Regular.ttf',
+      'LibreCaslonText-Italic.ttf',
+      'LaBelleAurore-Regular.ttf',
+    ])
     for (const style of BOOK_STYLES) {
       const faces = facesOf(BOOK_STYLE_DEFS[style])
-      expect(Object.values(faces.designed)).toEqual([true, true, true])
+      expect(Object.values(faces.designed), style).toEqual([true, true, true, true])
     }
     expect(facesOf(BOOK_STYLE_DEFS.classique).fallback.regular).toContain('NotoSerif-Regular')
     expect(facesOf(BOOK_STYLE_DEFS.magazine).fallback.bold).toContain('NotoSans-Bold')
@@ -45,10 +64,10 @@ describe('the files the styles name (spec 46: a missing file is a failure, not a
   }
   const shipped = readdirSync(FONT_DIRECTORY)
 
-  it('has a row for every style, with all three roles', () => {
+  it('has a row for every style, with its three roles and, for a handwritten caption, a fourth', () => {
     expect(Object.keys(BOOK_FACE_FILES).sort()).toEqual([...BOOK_STYLES].sort())
     for (const files of Object.values(BOOK_FACE_FILES)) {
-      expect(Object.keys(files).sort()).toEqual(['authors', 'body', 'title'])
+      expect(Object.keys(files).filter((role) => role !== 'caption').sort()).toEqual(['authors', 'body', 'title'])
     }
   })
 
@@ -74,8 +93,17 @@ describe('the glyphs of the seven languages', () => {
   /** What the table of the book's words and the guests' names need beyond ASCII: fr, de, en, es, it, nl, pt. */
   const SEVEN_LANGUAGES = 'àâäçéèêëîïôöùûüÿœæÀÉÈÇ ßÄÖÜ ñáíóúÑ ãõÃÕ ĳĲ ìòÌ'
 
+  /** La Belle Aurore (the Album noir's handwritten captions) has no ĳ/Ĳ: a caption with one goes whole to the Noto fallback. */
+  const LACKS_IJ = new Set(['LaBelleAurore-Regular.ttf'])
+
   it.each(shippedFaces())('%s draws accents, ß, ñ, ã, õ and ĳ', (file) => {
-    expect(covers(join(FONT_DIRECTORY, file), SEVEN_LANGUAGES), file).toBe(true)
+    const path = join(FONT_DIRECTORY, file)
+    if (LACKS_IJ.has(file)) {
+      expect(covers(path, SEVEN_LANGUAGES.replace('ĳĲ', '')), file).toBe(true)
+      expect(covers(path, 'ĳ'), file).toBe(false)
+      return
+    }
+    expect(covers(path, SEVEN_LANGUAGES), file).toBe(true)
   })
 })
 

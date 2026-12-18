@@ -66,6 +66,10 @@ describe('AlbumBookPanel, the form', () => {
     ['cabaret', 'Magazine'],
     ['guinguette', 'Souvenir'],
     ['bivouac', 'Souvenir'],
+    ['minuit', 'Album noir'],
+    ['sortilege', 'Album noir'],
+    ['flocons', 'Album noir'],
+    ['veillee', 'Souvenir'],
   ] as const)('opens on the style %s suggests: %s', async (ambiance, name) => {
     render(fakeApi(), 'fr', ambiance)
 
@@ -74,19 +78,29 @@ describe('AlbumBookPanel, the form', () => {
     expect(styleRadio(name)).toBeChecked()
   })
 
-  it('lays the three styles out as one radio group, each with its own words', async () => {
+  it('lays the four styles out as one radio group, each with its own words', async () => {
     render(fakeApi())
     await screen.findByRole('button', { name: fr.admin.bookCreate })
 
     const group = screen.getByRole('group', { name: fr.admin.bookStyleLegend })
     const radios = within(group).getAllByRole('radio')
 
-    expect(radios).toHaveLength(3)
+    expect(radios).toHaveLength(4)
     expect(new Set(radios.map((radio) => radio.getAttribute('name'))).size).toBe(1)
     for (const hint of Object.values(fr.admin.bookStyleHints)) {
       expect(within(group).getByText(hint)).toBeVisible()
     }
-    expect(group.querySelectorAll('img[alt=""]')).toHaveLength(3)
+    expect(group.querySelectorAll('img[alt=""]')).toHaveLength(4)
+  })
+
+  it('says what Album noir asks of the printer once it is chosen, and only then', async () => {
+    render(fakeApi())
+    await screen.findByRole('button', { name: fr.admin.bookCreate })
+    expect(screen.queryByText(fr.admin.bookNoirInkNote)).toBeNull()
+
+    await userEvent.click(styleRadio('Album noir'))
+
+    expect(screen.getByText(fr.admin.bookNoirInkNote)).toBeVisible()
   })
 
   it('offers every photograph when the book holds them, and a selection to length when it does not', async () => {

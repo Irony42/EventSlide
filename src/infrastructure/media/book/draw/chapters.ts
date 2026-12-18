@@ -3,11 +3,21 @@ import { chapterSubtitleText, chapterTitleText } from '../../../../domain/book/b
 import { chapterNumeral } from '../../../../domain/book/bookContents'
 import { body, drawText, loud, type DrawContext } from './context'
 import { rule, textBox } from './furniture'
+import { drawGlassine } from './noir'
 
 export const drawChapter = (ctx: DrawContext, page: PlanPage, overPhoto: boolean): void => {
   const { input } = ctx
   const chapter = input.plan.chapters[page.chapter ?? 0]
   if (chapter === undefined) return
+  if (input.style.chapterOpener === 'glassine' && !overPhoto) {
+    drawGlassine(
+      ctx,
+      chapterNumeral(chapter.index),
+      chapterTitleText(chapter.title, input.language),
+      chapterSubtitleText(chapter, input.timeZone, input.language),
+    )
+    return
+  }
   const box = textBox(ctx, 'chapter', 0)
   const ink = overPhoto ? '#ffffff' : input.colours.ink
   const accent = overPhoto ? '#ffffff' : input.colours.accentText

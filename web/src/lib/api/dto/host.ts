@@ -176,7 +176,7 @@ export type AlbumBookDto =
       }
     }
 /** The three styles of the photo book (spec 26). */
-export type AlbumBookStyle = 'classique' | 'magazine' | 'souvenir'
+export type AlbumBookStyle = 'classique' | 'magazine' | 'souvenir' | 'noir'
 /** Every photograph, or the best ones, to a length (spec 26). */
 export type AlbumBookSelection =
   { readonly kind: 'all' } | { readonly kind: 'best'; readonly target: 60 | 120 | 200 }
@@ -611,6 +611,8 @@ export interface BookPreviewPhotoDto {
   readonly mission: string | null
   /** The mission as the book prints it, in the book's language. */
   readonly missionLabel: string | null
+  /** The author as the book's credit line ("photo Léa"). */
+  readonly authorLabel: string | null
   readonly hearts: number
 }
 
@@ -645,7 +647,7 @@ export interface BookPreviewPageDto {
  * makes the PDF. Transcribed from `BookPreviewDto`. Moderators only: it carries guest words.
  */
 export interface BookPreviewDto {
-  readonly style: 'classique' | 'magazine' | 'souvenir'
+  readonly style: 'classique' | 'magazine' | 'souvenir' | 'noir'
   readonly colours: {
     readonly paper: string
     readonly ink: string
@@ -653,11 +655,16 @@ export interface BookPreviewDto {
     readonly accentText: string
     readonly accentStrong: string
     readonly accentInk: string
+    readonly accentOnGlass: string
   }
   /** What the style does to the page. */
   readonly look: {
     readonly fullBleed: boolean
     readonly polaroid: boolean
+    readonly mount: 'none' | 'polaroid' | 'corners'
+    readonly cover: 'plain' | 'photoFull' | 'cloth'
+    readonly captionStyle: 'plain' | 'gel'
+    readonly chapterOpener: 'centered' | 'glassine'
     readonly minBodySize: number
   }
   readonly language: string

@@ -2377,13 +2377,17 @@ export const fr = {
       classique: 'Classique',
       magazine: 'Magazine',
       souvenir: 'Souvenir',
+      noir: 'Album noir',
     } satisfies Record<AlbumBookStyle, string>,
     bookStyleHints: {
       classique: 'Sobre, papier ivoire',
       magazine: 'Grandes photos, grands titres',
       souvenir: 'Polaroïds et mots manuscrits',
+      noir: 'Pages noires, photos tenues par des coins',
     } satisfies Record<AlbumBookStyle, string>,
     bookStyleFromWall: 'Choisi d’après l’ambiance de votre mur.',
+    bookNoirInkNote:
+      'Encre forte : pages noires pleines, à demander à l’imprimeur en noir riche. La couverture est en toile noire.',
     bookTitle: 'Titre',
     bookSubtitle: 'Sous-titre',
     bookSubtitleHint: 'Vide : la date de la soirée.',
@@ -6179,7 +6183,7 @@ export const fr = {
     previewLabel: 'Aperçu du livre',
     previewNote: 'Aperçu\u00a0: la mise en page finale est faite à la création.',
     summary: (pages: number, photos: number, style: string) =>
-      `${t.number(pages)} pages · ${t.number(photos)} photos · style ${style}`,
+      `${t.count(pages, { one: `${t.number(pages)} page`, other: `${t.number(pages)} pages` })} · ${t.count(photos, { one: `${t.number(photos)} photo`, other: `${t.number(photos)} photos` })} · style ${style}`,
     refreshing: 'Mise à jour de l’aperçu…',
     failed: 'L’aperçu n’a pas pu être chargé.',
     retry: 'Réessayer',

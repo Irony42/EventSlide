@@ -1801,13 +1801,17 @@ export const pt: UiText = {
       classique: 'Clássico',
       magazine: 'Revista',
       souvenir: 'Lembrança',
+      noir: 'Álbum preto',
     },
     bookStyleHints: {
       classique: 'Sóbrio, papel marfim',
       magazine: 'Fotos grandes, títulos grandes',
       souvenir: 'Polaroids e recados à mão',
+      noir: 'Páginas pretas, fotos presas por cantoneiras',
     },
     bookStyleFromWall: 'Escolhido de acordo com o ambiente do seu telão.',
+    bookNoirInkNote:
+      'Tinta forte: páginas pretas inteiras, peça à gráfica o preto intenso. A capa é em tecido preto.',
     bookTitle: 'Título',
     bookSubtitle: 'Subtítulo',
     bookSubtitleHint: 'Em branco: a data da festa.',
@@ -5245,7 +5249,7 @@ export const pt: UiText = {
     previewLabel: 'Pré-visualização do fotolivro',
     previewNote: 'Pré-visualização: o layout final é feito na criação.',
     summary: (pages: number, photos: number, style: string) =>
-      `${t.number(pages)} páginas · ${t.number(photos)} fotos · estilo ${style}`,
+      `${t.count(pages, { one: `${t.number(pages)} página`, other: `${t.number(pages)} páginas` })} · ${t.count(photos, { one: `${t.number(photos)} foto`, other: `${t.number(photos)} fotos` })} · estilo ${style}`,
     refreshing: 'Atualizando a pré-visualização…',
     failed: 'Não foi possível carregar a pré-visualização.',
     retry: 'Tentar novamente',

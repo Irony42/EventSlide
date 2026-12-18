@@ -2410,13 +2410,17 @@ export const de: UiText = {
       classique: 'Klassisch',
       magazine: 'Magazin',
       souvenir: 'Souvenir',
+      noir: 'Schwarzes Album',
     },
     bookStyleHints: {
       classique: 'Schlicht, elfenbeinfarbenes Papier',
       magazine: 'Große Fotos, große Titel',
       souvenir: 'Polaroids und handgeschriebene Worte',
+      noir: 'Schwarze Seiten, Fotos in Fotoecken',
     },
     bookStyleFromWall: 'Nach dem Ambiente Ihrer Leinwand gewählt.',
+    bookNoirInkNote:
+      'Hoher Farbauftrag: durchgehend schwarze Seiten, beim Druck „tiefes Schwarz“ anfragen. Der Einband ist aus schwarzem Leinen.',
     bookTitle: 'Titel',
     bookSubtitle: 'Untertitel',
     bookSubtitleHint: 'Leer gelassen: das Datum des Abends.',
@@ -5538,7 +5542,7 @@ export const de: UiText = {
     previewLabel: 'Vorschau des Buchs',
     previewNote: 'Vorschau: Das endgültige Layout entsteht bei der Erstellung.',
     summary: (pages: number, photos: number, style: string) =>
-      `${t.number(pages)} Seiten · ${t.number(photos)} Fotos · Stil ${style}`,
+      `${t.count(pages, { one: `${t.number(pages)} Seite`, other: `${t.number(pages)} Seiten` })} · ${t.count(photos, { one: `${t.number(photos)} Foto`, other: `${t.number(photos)} Fotos` })} · Stil ${style}`,
     refreshing: 'Vorschau wird aktualisiert…',
     failed: 'Die Vorschau konnte nicht geladen werden.',
     retry: 'Erneut versuchen',

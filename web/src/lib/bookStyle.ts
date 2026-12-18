@@ -9,18 +9,19 @@ export const defaultBookStyle = (ambiance: ThemeAmbiance): AlbumBookStyle => {
   switch (ambiance) {
     case 'riviera':
     case 'cabaret':
-    case 'minuit':
       return 'magazine'
+    case 'minuit':
+    case 'sortilege':
+    case 'flocons':
+      return 'noir'
     case 'guinguette':
     case 'bivouac':
     case 'veillee':
     case 'billetdoux':
-    case 'sortilege':
       return 'souvenir'
     case 'eventslide':
     case 'champs':
     case 'noces':
-    case 'flocons':
     case 'champagne':
     case 'custom':
       return 'classique'
@@ -28,7 +29,7 @@ export const defaultBookStyle = (ambiance: ThemeAmbiance): AlbumBookStyle => {
 }
 
 /** The styles, in the order the cards are laid out. */
-export const BOOK_STYLES: readonly AlbumBookStyle[] = ['classique', 'magazine', 'souvenir']
+export const BOOK_STYLES: readonly AlbumBookStyle[] = ['classique', 'magazine', 'souvenir', 'noir']
 
 /** The lengths of a selection and the photographs each aims at (`BOOK_SELECTION_TARGETS` on the server). */
 export const BOOK_LENGTHS = ['short', 'medium', 'long'] as const

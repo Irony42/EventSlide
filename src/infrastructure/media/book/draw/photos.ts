@@ -7,6 +7,7 @@ import { shadowImage, type Prepared } from '../bookImages'
 import { TRIM_PT, body, drawText, loud, noteOrnament, origin, toRect, type DrawContext, type Rect } from './context'
 import { imageBox, imageFor, putImage, sharedImage } from './images'
 import { sheetBox } from './furniture'
+import { drawCornerMount } from './noir'
 
 export interface PhotoExtras {
   readonly caption: string | null
@@ -137,6 +138,10 @@ export const drawPhoto = async (
   const rect = toRect(mode, slot, BOOK_TEMPLATES[template].span)
   const contain = isContained(style, template, slot)
 
+  if (style.mount === 'corners' && template !== 'wide') {
+    await drawCornerMount(ctx, id, rect, extras)
+    return
+  }
   if (style.mount === 'polaroid' && template !== 'wide') {
     await drawPolaroid(ctx, id, rect, extras)
     return

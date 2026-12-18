@@ -131,3 +131,29 @@ export const kraftTexture = once(async () => {
     .jpeg({ quality: 80 })
     .toBuffer()
 })
+
+/**
+ * The black book cloth of Album noir's cover: a square of woven threads (the weft lighter, the warp
+ * darker) with a little seeded noise, so it is the same every time; made once and tiled by the renderer.
+ */
+export const clothTexture = once(async () => {
+  const size = 192
+  const pitch = 3
+  const raw = Buffer.alloc(size * size * 3)
+  let state = 0x9e3779b1
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+      const noise = (state >>> 24) % 5
+      const weft = y % (2 * pitch) < 1 ? 14 : 0
+      const warp = x % (2 * pitch) < 1.4 ? -9 : 0
+      const i = (y * size + x) * 3
+      raw[i] = Math.max(0, 24 + weft + warp + noise)
+      raw[i + 1] = Math.max(0, 23 + weft + warp + noise)
+      raw[i + 2] = Math.max(0, 28 + weft + warp + noise)
+    }
+  }
+  return sharp(raw, { raw: { width: size, height: size, channels: 3 } })
+    .jpeg({ quality: 85 })
+    .toBuffer()
+})

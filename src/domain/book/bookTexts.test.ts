@@ -52,6 +52,7 @@ describe('story texts', () => {
       expect(t.withDay('X', 'y')).toMatch(/X.*y/)
       expect(t.continued('T')).toContain('T')
       expect(t.mission('boire')).toContain('boire')
+      expect(t.photoBy('Léa')).toMatch(/^\S+ Léa$/)
     }
   })
 

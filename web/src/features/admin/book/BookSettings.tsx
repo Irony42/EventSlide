@@ -12,12 +12,13 @@ import {
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import classique from '../bookStyles/classique.svg'
 import magazine from '../bookStyles/magazine.svg'
+import noir from '../bookStyles/noir.svg'
 import souvenir from '../bookStyles/souvenir.svg'
 import type { BookChoices, BookLimits, LookAt } from './bookOptions'
 import styles from './BookSettings.module.css'
 
-/** The pictograms of the three styles: the preview beside them is the real thing. */
-const THUMBNAILS = { classique, magazine, souvenir } as const
+/** The pictograms of the styles: the preview beside them is the real thing. */
+const THUMBNAILS = { classique, magazine, souvenir, noir } as const
 
 export interface BookSettingsProps {
   readonly choices: BookChoices
@@ -59,6 +60,9 @@ export function BookSettings({ choices, limits, fromWall, onChange }: BookSettin
             </label>
           ))}
         </div>
+        {choices.style === 'noir' ? (
+          <p className={styles['hint']}>{t.admin.bookNoirInkNote}</p>
+        ) : null}
         {fromWall ? <p className={styles['hint']}>{t.admin.bookStyleFromWall}</p> : null}
       </fieldset>
 

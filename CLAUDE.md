@@ -357,6 +357,11 @@ that renders guest-supplied content. The short version:
   ambiances downloads that one family and no other (Billet doux, of 11/12, draws Cormorant Garamond the same way). Their tokens
   (`--pd-font-*`) and the cards' colours (`--pd-*`) sit in `tokens.css` on `[data-print-card]`, not
   `:root`: they are drawn from the card's own colour, set inline on the sheet.
+  **Three more draw the photo book's Album noir (spec 46)**: Libre Caslon Display, Libre Caslon Text (upright and
+  italic) and La Belle Aurore, about 150 kB of woff2 for the host's book preview only, and the same faces as `.ttf` in
+  `src/infrastructure/media/fonts/` for the PDF (Libre Caslon Text is a static 400 cut of google/fonts' variable font,
+  made with `fonttools varLib.instancer`: fontkit cannot instance). La Belle Aurore has no `ĳ`: such a caption goes
+  whole to Noto Serif.
 
 ---
 

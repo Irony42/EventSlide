@@ -6,7 +6,7 @@ import { pickCoverPhoto } from '../../../../domain/book/bookCover'
 import type { BookMessage, BookPhoto } from '../../../../domain/book/bookInput'
 import type { BookOptionsV2 } from '../../../../domain/book/bookOptionsV2'
 import { composeBook, type PlanPage } from '../../../../domain/book/bookPlan'
-import { BOOK_STYLE_DEFS, resolveBookColours } from '../../../../domain/book/bookStyles'
+import { BOOK_STYLE_DEFS, resolveBookColours, type BookStyleDef } from '../../../../domain/book/bookStyles'
 import { BOOK_TEXTS } from '../../../../domain/book/bookTexts'
 import { COUNTS, OPTIONS, guest, makeMessage, makePhoto } from '../../../../domain/book/testing/bookFixtures'
 import type { PhotoId } from '../../../../domain/shared/ids'
@@ -170,3 +170,10 @@ export const drawAll = async (
 }
 
 export { makeMessage }
+
+/**
+ * Are the style's own faces in the repository? A bench that measures text at the size the style's face
+ * needs means nothing in the Noto stand-in, which is wider, so it is skipped for a style whose faces are
+ * not shipped yet (`bookFonts.test.ts` fails for that style, which is the signal that matters).
+ */
+export const facesShipped = (style: BookStyleDef): boolean => Object.values(facesOf(style).designed).every(Boolean)

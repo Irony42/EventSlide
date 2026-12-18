@@ -2378,13 +2378,17 @@ export const es: UiText = {
       classique: 'Clásico',
       magazine: 'Revista',
       souvenir: 'Recuerdo',
+      noir: 'Álbum negro',
     },
     bookStyleHints: {
       classique: 'Sobrio, papel marfil',
       magazine: 'Fotos grandes, titulares grandes',
       souvenir: 'Polaroids y palabras manuscritas',
+      noir: 'Páginas negras, fotos con esquineros',
     },
     bookStyleFromWall: 'Elegido según el ambiente de su pantalla.',
+    bookNoirInkNote:
+      'Mucha tinta: páginas negras completas, pida a la imprenta negro intenso. La cubierta es de tela negra.',
     bookTitle: 'Título',
     bookSubtitle: 'Subtítulo',
     bookSubtitleHint: 'Vacío: la fecha de la fiesta.',
@@ -5465,7 +5469,7 @@ export const es: UiText = {
     previewLabel: 'Vista previa del libro',
     previewNote: 'Vista previa: el diseño final se hace al crear el libro.',
     summary: (pages: number, photos: number, style: string) =>
-      `${t.number(pages)} páginas · ${t.number(photos)} fotos · estilo ${style}`,
+      `${t.count(pages, { one: `${t.number(pages)} página`, other: `${t.number(pages)} páginas` })} · ${t.count(photos, { one: `${t.number(photos)} foto`, other: `${t.number(photos)} fotos` })} · estilo ${style}`,
     refreshing: 'Actualizando la vista previa…',
     failed: 'No se pudo cargar la vista previa.',
     retry: 'Reintentar',

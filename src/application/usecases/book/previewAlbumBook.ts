@@ -19,6 +19,7 @@ import {
   BOOK_STYLE_DEFS,
   resolveBookColours,
   type BookColours,
+  type BookStyleDef,
 } from '../../../domain/book/bookStyles'
 import { isContained, slotForStyle } from '../../../domain/book/bookSlots'
 import { BOOK_TEMPLATES, pageCountOf, type TemplateId } from '../../../domain/book/bookTemplates'
@@ -93,6 +94,8 @@ export interface BookPreviewPhoto {
   readonly mission: string | null
   /** The mission as the book prints it ("Mission : …" in its language). */
   readonly missionLabel: string | null
+  /** The author as a credit line in the book's language ("photo Léa"), for the styles that print one. */
+  readonly authorLabel: string | null
   readonly hearts: number
 }
 
@@ -126,6 +129,10 @@ export interface BookPreview {
   readonly look: {
     readonly fullBleed: boolean
     readonly polaroid: boolean
+    readonly mount: BookStyleDef['mount']
+    readonly cover: BookStyleDef['cover']
+    readonly captionStyle: BookStyleDef['captionStyle']
+    readonly chapterOpener: BookStyleDef['chapterOpener']
     readonly minBodySize: number
   }
   readonly language: EventLanguage
@@ -366,6 +373,7 @@ export const makePreviewAlbumBook =
     const previewPhoto = (id: PhotoId): BookPreviewPhoto => {
       const row = metaOf.get(id)!
       const photo = entities.get(id)!
+      const author = nameOf(row.guestId)
       const mission = row.missionId === null ? null : (promptOfMission.get(row.missionId) ?? null)
       return {
         id,
@@ -374,9 +382,10 @@ export const makePreviewAlbumBook =
         caption: options.showCaptions
           ? textOrNull(photo.caption === null ? null : photo.caption.toString(), Caption.maxLength)
           : null,
-        author: nameOf(row.guestId),
+        author,
         mission,
         missionLabel: mission === null ? null : texts.mission(mission),
+        authorLabel: author === null ? null : texts.photoBy(author),
         hearts: plan.hearts[id] ?? 0,
       }
     }
@@ -430,6 +439,10 @@ export const makePreviewAlbumBook =
       look: {
         fullBleed: style.fullBleed,
         polaroid: style.mount === 'polaroid',
+        mount: style.mount,
+        cover: style.cover,
+        captionStyle: style.captionStyle,
+        chapterOpener: style.chapterOpener,
         minBodySize: style.minBodySize,
       },
       language,

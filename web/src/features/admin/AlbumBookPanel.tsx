@@ -34,6 +34,7 @@ import {
 } from './hooks/useAlbumBook'
 import classique from './bookStyles/classique.svg'
 import magazine from './bookStyles/magazine.svg'
+import noir from './bookStyles/noir.svg'
 import souvenir from './bookStyles/souvenir.svg'
 import styles from './AlbumBookPanel.module.css'
 
@@ -45,8 +46,13 @@ export interface AlbumBookPanelProps {
   readonly ambiance: ThemeAmbiance
 }
 
-/** The fixed thumbnails of the three styles: drawings, not a render of the host's own photographs. */
-const THUMBNAILS: Readonly<Record<AlbumBookStyle, string>> = { classique, magazine, souvenir }
+/** The fixed thumbnails of the styles: drawings, not a render of the host's own photographs. */
+const THUMBNAILS: Readonly<Record<AlbumBookStyle, string>> = {
+  classique,
+  magazine,
+  souvenir,
+  noir,
+}
 
 type Book = Exclude<AlbumBookDto, { status: 'none' }>
 type Loaded = Exclude<AlbumBookRead, 'unsupported'>
@@ -331,6 +337,7 @@ export function BookForm({ slug, book, defaultTitle, ambiance, onRequested }: Bo
             </label>
           ))}
         </div>
+        {style === 'noir' ? <p className={styles['hint']}>{t.admin.bookNoirInkNote}</p> : null}
         {last === null ? <p className={styles['hint']}>{t.admin.bookStyleFromWall}</p> : null}
       </fieldset>
 

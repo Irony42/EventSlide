@@ -23,9 +23,11 @@ export const drawTitlePage = async (ctx: DrawContext): Promise<void> => {
   })
   const middle = box.x + box.w / 2
   rule(ctx, middle, box.y + (box.h + used) / 2 + 10, box.w * 0.3)
-  drawText(ctx, input.cover.subtitle, { ...box, y: box.y + box.h + 14, h: 30 }, {
+  drawText(ctx, input.cover.subtitle, { ...box, y: box.y + box.h + 14, h: 50 }, {
     role: 'body',
     size: body(ctx, 12),
+    fit: true,
+    minSize: body(ctx, 7),
     color: input.colours.ink,
     align: 'center',
   })

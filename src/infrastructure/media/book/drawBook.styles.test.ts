@@ -3,7 +3,7 @@ import { BOOK_STYLES, type BookStyle } from '../../../domain/book/bookOptionsV2'
 import { BOOK_STYLE_DEFS } from '../../../domain/book/bookStyles'
 import { makeMessage } from '../../../domain/book/testing/bookFixtures'
 import { TRIM_PT, type OrnamentTrace } from './draw/context'
-import { album, drawAll, renderInputOf, type DrawnPage } from './testing/renderFixtures'
+import { album, drawAll, facesShipped, renderInputOf, type DrawnPage } from './testing/renderFixtures'
 
 /**
  * The bench of spec 46 (section 12): every page of a book of every style, drawn **strict**, with the
@@ -18,7 +18,10 @@ const words = (n: number): string => 'Une phrase assez longue pour remplir la pl
 
 const SETUP = async (style: BookStyle) => {
   const messages = [1, 2, 3, 4, 5].map((n) => makeMessage({ n, length: n === 1 ? 500 : 100 }))
-  const long = words(500)
+  // Every style ships its faces today. A style added before its font files would be drawn in its wider Noto
+  // stand-in, so the 500-character message is measured only in the faces it was sized for (that style's fonts
+  // test is red meanwhile).
+  const long = facesShipped(BOOK_STYLE_DEFS[style]) ? words(500) : words(100)
   return renderInputOf({
     photos: album(28, (i) => (i < 5 ? 4 : 0)),
     messages,
@@ -48,6 +51,25 @@ const crossesAnOrnament = (text: DrawnPage['trace'][number], ornaments: readonly
   if (ornaments.some((o) => inside(text, o))) return null
   return ornaments.find((o) => overlaps(text, o)) ?? null
 }
+
+describe('noir, a handwritten caption its face cannot draw', () => {
+  it('draws the caption whole in the fallback, inside its box, without cutting it', async () => {
+    // La Belle Aurore has no ĳ: the whole caption goes to Noto Serif, which is wider.
+    const caption = ('Ĳsselmeer au petit matin, ' + words(60)).slice(0, 60).trim()
+    const pages = await drawAll(
+      await renderInputOf({
+        photos: album(12),
+        options: { style: 'noir', includeGuestbook: false },
+        captions: () => caption,
+      }),
+      { strict: true },
+    )
+
+    const drawn = pages.flatMap((page) => page.trace).filter((t) => t.text.startsWith('Ĳsselmeer'))
+    expect(drawn.length).toBeGreaterThan(0)
+    expect(drawn.every((t) => !t.ellipsized && t.h <= t.boxH + 0.5)).toBe(true)
+  })
+})
 
 describe.each(BOOK_STYLES)('%s, strict, at the limits of the texts', (style) => {
   it('draws every page without cutting a text', async () => {
