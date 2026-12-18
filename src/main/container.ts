@@ -35,6 +35,7 @@ import { SqliteShareLinkRepository } from '../infrastructure/db/sqliteShareLinkR
 import { SqliteClientRepository } from '../infrastructure/db/sqliteClientRepository'
 import { SqliteAccountHoldings } from '../infrastructure/db/sqliteAccountHoldings'
 import { SqliteActivationFunnel } from '../infrastructure/db/sqliteActivationFunnel'
+import { SqliteSiteClientStats } from '../infrastructure/db/sqliteSiteClientStats'
 import { staticBoxFacts } from '../infrastructure/diagnostic/staticBoxFacts'
 import { microphoneOpenOn } from '../interface/http/middleware/securityHeaders'
 import { SqliteSiteStatsReader } from '../infrastructure/db/sqliteSiteStatsReader'
@@ -46,6 +47,9 @@ import { SqlitePurgeNoticeLedger } from '../infrastructure/db/sqlitePurgeNoticeL
 import { SqliteEventMailNoticeLedger } from '../infrastructure/db/sqliteEventMailNoticeLedger'
 import { SqliteHostFeedbackRepository } from '../infrastructure/db/sqliteHostFeedbackRepository'
 import { SqliteHostAnnouncementRepository } from '../infrastructure/db/sqliteHostAnnouncementRepository'
+import { SqliteGuestContactRepository } from '../infrastructure/db/sqliteGuestContactRepository'
+import { SqliteGuestMailLedger } from '../infrastructure/db/sqliteGuestMailLedger'
+import { SqliteGuestMailThrottle } from '../infrastructure/db/sqliteGuestMailThrottle'
 import { SqliteMailBudget } from '../infrastructure/db/sqliteMailBudget'
 import { SqliteMailPreferenceRepository } from '../infrastructure/db/sqliteMailPreferenceRepository'
 import { SqliteTourLedger } from '../infrastructure/db/sqliteTourLedger'
@@ -682,6 +686,7 @@ export const createContainer = async (
     audit: new SqliteAuditLog(db),
     siteOverview: new SqliteSiteOverview(db),
     activationFunnel: new SqliteActivationFunnel(db),
+    siteClientStats: new SqliteSiteClientStats(db),
     serverMonitor,
     siteStats: new SqliteSiteStatsReader(db),
     boxFacts: staticBoxFacts({
@@ -704,7 +709,14 @@ export const createContainer = async (
     preparation: new SqlitePreparationRepository(db),
     purgeNotices: new SqlitePurgeNoticeLedger(db),
     eventMailNotices: new SqliteEventMailNoticeLedger(db),
-    mailBudget: new SqliteMailBudget(db, config.hostMail.followUpMaxPerDay),
+    mailBudget: new SqliteMailBudget(
+      db,
+      config.hostMail.followUpMaxPerDay,
+      config.guestMail.maxPerDay,
+    ),
+    guestContacts: new SqliteGuestContactRepository(db),
+    guestMailLedger: new SqliteGuestMailLedger(db),
+    guestMailThrottle: new SqliteGuestMailThrottle(db),
     hostAnnouncements: new SqliteHostAnnouncementRepository(db),
     hostFeedback: new SqliteHostFeedbackRepository(db),
     mailPreferences: new SqliteMailPreferenceRepository(db),
@@ -1152,6 +1164,7 @@ export const createContainer = async (
     siteAdmin: config.siteAdmin,
     signup: { mode: config.signup.mode, rateLimitPerHour: config.signup.rateLimitPerHour },
     hostMailNotices: config.hostMail.notices === 'on',
+    guestMails: config.guestMail.mails === 'on',
     hostFeedback: config.hostFeedback.enabled,
     eventSlugs: { custom: config.events.allowCustomSlugs, suffix: config.events.slugSuffix },
     newClientCeilings: config.newClientCeilings,

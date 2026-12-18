@@ -214,6 +214,17 @@ test.describe('the operator’s console', () => {
         .getByRole('table', { name: fr.site.eventsTableLabel })
         .getByText(fr.site.eventStatuses.live),
     ).toBeVisible()
+    // The client's figures (spec 44): the card of totals, and the rhythm of its one evening, as counts.
+    const figures = page
+      .getByRole('heading', { name: fr.site.clientStats.title })
+      .locator('xpath=ancestor::section[1]')
+    await expect(figures).toContainText(fr.site.clientStats.photosOfHost(0))
+    await expect(figures).toContainText(fr.site.clientStats.guestsOfTelegram(0))
+    await expect(
+      page
+        .getByRole('table', { name: fr.site.eventsTableLabel })
+        .getByRole('img', { name: fr.site.clientStats.rhythmPeak(1) }),
+    ).toBeVisible()
     await noContentOnScreen(page)
 
     // ---- the first write: a confirmation is asked for, once --------------------------

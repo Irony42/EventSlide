@@ -417,6 +417,11 @@ export const load = (schema: typeof serverSchema, source: Source): AppConfig => 
       followUpMaxPerDay: raw.MAIL_FOLLOWUP_MAX_PER_DAY,
     },
 
+    guestMail: {
+      mails: raw.GUEST_MAILS,
+      maxPerDay: raw.GUEST_MAIL_MAX_PER_DAY,
+    },
+
     mail: {
       // Both halves or none: the refinement above refuses a relay with no sender, and a
       // sender with no relay has nothing to send through, so it is dropped — and warned about.

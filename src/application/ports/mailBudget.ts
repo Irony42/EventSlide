@@ -10,13 +10,28 @@
  *
  * A day is a UTC calendar day, `YYYY-MM-DD`. The rows hold a day and a number: no address, no event.
  */
+/**
+ * `{ guest: true }` is a mail to a guest (spec 45): it must fit under **both** ceilings, the day's
+ * (`MAIL_FOLLOWUP_MAX_PER_DAY`, which counts every mail) and the guests' own, lower one
+ * (`GUEST_MAIL_MAX_PER_DAY`), so that the hosts' mails keep their place. All or nothing, in one statement.
+ */
+export interface MailTakeOptions {
+  readonly guest?: boolean
+}
+
 export interface MailBudget {
   /**
    * Takes `n` mails of the day **all or nothing, atomically**: `true` and the count moved by `n` when
    * they fit under the ceiling, `false` and nothing moved when they do not. With no ceiling it is always
    * `true` (and still counts). **`n < 1` is refused** (`false`, nothing written): there is nothing to take. Two callers racing for the last places cannot both get them.
    */
-  take(day: string, n: number): Promise<boolean>
+  take(day: string, n: number, options?: MailTakeOptions): Promise<boolean>
+
+  /**
+   * The mails to guests counted on that day (spec 45): the ones `take` was given `{ guest: true }` for. They are
+   * also in `used`, which is every mail.
+   */
+  usedByGuests(day: string): Promise<number>
 
   /** Counts `n` mails with no condition. */
   count(day: string, n: number): Promise<void>

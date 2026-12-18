@@ -263,6 +263,7 @@ once before a session of writes. The reads ask for none. A state-changing reques
 | ----------------------------------------------------- | ----------------------------------------------------------------- | :-----: | -------------------------------------------------------- |
 | `GET /api/site/clients`                               | every client with its ceilings and what it uses                   |    —    | —                                                        |
 | `GET /api/site/clients/:clientId/events`              | one client's events as shapes and sizes                           |    —    | —                                                        |
+| `GET /api/site/clients/:clientId/stats`               | one client's figures: totals and one entry per event              |    —    | —                                                        |
 | `GET /api/site/accounts`                              | every account, by address                                         |    —    | —                                                        |
 | `GET /api/site/activation`                            | the activation funnel: counts over a period                       |    —    | —                                                        |
 | `GET /api/site/stats`                                 | the instance statistics: counts, sizes and instants over a period |    —    | —                                                        |
@@ -378,6 +379,27 @@ the name it asked for.
 `?after=<eventId>&limit=<1..200>`. **200** `{ "items": [ { "id", "status", "createdAt", "startsAt",
 "openedAt", "closedAt", "quotaBytes", "usedBytes", "photoCount" } ], "next" }`. **404 `client.notFound`** for
 a client that does not exist, which is **not** a client with no event (an empty page).
+
+#### `GET /api/site/clients/:clientId/stats`
+
+Spec 44. `?after=<eventId>&limit=<1..200>`, the same keyset as `/events`: `events` answers for exactly the page `/events`
+returns for the same query (so the two are laid side by side by `eventId`), `totals` for every event of the client.
+**200**, `Cache-Control: no-store`:
+
+```
+{ "totals": { "photos", "hostPhotos", "clips", "hostClips", "clipDurationMs", "guests", "telegramGuests", "senders", "reactions",
+              "guestLocales": { "fr", "en", "de", "es", "it", "nl", "pt" } | null },
+  "events": [ { "eventId", "clips", "guests", "senders", "reactions", "peakPerMinute",
+                "invitationLanguage": "fr" | … | null, "rhythmStart": <instant> | null, "rhythm": [ <count> ] } ] }
+```
+
+Counts only, and the rehearsal's photographs and what the operator took down are in none. `photos` and `clips` are
+separate (`photoCount` of `/events` counts both); `hostPhotos` are the photographs the host sent; `guests` came by the
+link or a channel (an RSVP's guest does not count), `telegramGuests` of them through Telegram; `senders` are guests who came (the same population as `guests`) with
+a send. `peakPerMinute` is the most sends in one minute. `rhythm` is the sends per 15-minute UTC slot from
+`rhythmStart`, empty slots as `0`, at most 96 values (a longer evening is cut around its busiest slot). `guestLocales` is
+`null` while no `guestLocale:<code>` counter exists for the client. **404 `client.notFound`**; **400** for a bad id, cursor,
+limit or key. Operator only, behind the second factor like the rest of `/api/site`.
 
 #### `GET /api/site/accounts`
 
@@ -1274,6 +1296,7 @@ when the session store is unusable.
     "forgotPassword": false,
     "signup": "off",
     "hostMail": false,
+    "guestMail": false,
     "customSlugs": true,
     "slugSuffix": "none"
   }
@@ -1321,6 +1344,7 @@ for example (the other fields are as above):
 | `features.siteAdmin` | `true` when `SITE_ADMIN=on`, that is, when the operator's namespace `/api/site` is mounted (see above). Derived from the same setting as the mount, so it cannot disagree with it.                                                                                                                                                                                                                                                                                                                             |
 
 | `features.signup` | `SIGNUP` (spec 31): `off` (the default), `review` or `open`. The sign-in page offers "Create an account" unless it is `off`; while it is `off` the three signup routes answer `404 feature.unavailable`. Always present; a client that cannot read it treats it as `off`. |
+| `features.guestMail` | `true` when the box writes to the guests who gave an address (spec 45, ADR 0030): its mailer can deliver (`SMTP_URL` and `MAIL_FROM`) **and** `GUEST_MAILS` is `on` (default `off`). The invitation's page offers its optional address field only then. Always present; a client that cannot read it treats it as `false`. |
 | `features.hostMail` | `true` when the box writes the follow-up mails to its hosts (spec 32): its mailer can deliver (`SMTP_URL` and `MAIL_FROM`) **and** `HOST_MAIL_NOTICES` is not `off`. The account's "E-mails" switches are offered only then. Always present; a client that cannot read it treats it as `false`. |
 | `features.forgotPassword` | `true` when the box can mail (`SMTP_URL` is set), that is, when `POST /api/auth/password-reset/request` is not `404 feature.unavailable`. Derived from the mailer's own `canDeliver`, so it cannot disagree with the route. A client that cannot read it treats it as `false`. |
 | `features.customSlugs` | `ALLOW_CUSTOM_SLUGS` (P4-09 / D-14): `true` when a host may type the event's address. While it is `false`, a create that sends a `slug` is refused with `400 event.customSlugNotAllowed`, and the creation form does not offer the field. Always present; a client that cannot read it treats it as `false` and sends no slug. |
