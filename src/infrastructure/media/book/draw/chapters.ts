@@ -1,0 +1,41 @@
+import type { PlanPage } from '../../../../domain/book/bookPlan'
+import { chapterSubtitleText, chapterTitleText } from '../../../../domain/book/bookChapters'
+import { chapterNumeral } from '../../../../domain/book/bookContents'
+import { body, drawText, loud, type DrawContext } from './context'
+import { rule, textBox } from './furniture'
+
+export const drawChapter = (ctx: DrawContext, page: PlanPage, overPhoto: boolean): void => {
+  const { input } = ctx
+  const chapter = input.plan.chapters[page.chapter ?? 0]
+  if (chapter === undefined) return
+  const box = textBox(ctx, 'chapter', 0)
+  const ink = overPhoto ? '#ffffff' : input.colours.ink
+  const accent = overPhoto ? '#ffffff' : input.colours.accentText
+  if (overPhoto) {
+    ctx.doc.save().opacity(0.35).rect(box.x - 10, box.y - 10, box.w + 20, box.h + 20).fill('#000000').restore()
+  }
+  let y = box.y
+  y += drawText(ctx, chapterNumeral(chapter.index), { ...box, y }, {
+    role: 'title',
+    size: loud(ctx) ? 72 : 40,
+    color: accent,
+    align: 'center',
+  })
+  y += 6
+  y += drawText(ctx, chapterTitleText(chapter.title, input.language), { ...box, y, h: 70 }, {
+    role: 'title',
+    size: loud(ctx) ? 36 : 26,
+    fit: true,
+    minSize: 14,
+    color: ink,
+    align: 'center',
+  })
+  rule(ctx, box.x + box.w / 2, y + 8, box.w * 0.25)
+  drawText(ctx, chapterSubtitleText(chapter, input.timeZone, input.language), { ...box, y: y + 18, h: 30 }, {
+    role: loud(ctx) ? 'authors' : 'body',
+    kicker: loud(ctx),
+    size: body(ctx, 11),
+    color: ink,
+    align: 'center',
+  })
+}

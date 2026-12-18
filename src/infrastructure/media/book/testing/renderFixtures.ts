@@ -8,6 +8,7 @@ import { composeBook, type PlanPage } from '../../../../domain/book/bookPlan'
 import { BOOK_STYLE_DEFS, resolveBookColours } from '../../../../domain/book/bookStyles'
 import { BOOK_TEXTS } from '../../../../domain/book/bookTexts'
 import { COUNTS, OPTIONS, guest, makeMessage, makePhoto } from '../../../../domain/book/testing/bookFixtures'
+import type { PhotoId } from '../../../../domain/shared/ids'
 import { facesOf } from '../bookFonts'
 import { TRIM_PT, drawBackCover, drawFrontCover, drawPage, type DrawContext, type TextTrace } from '../drawBook'
 
@@ -107,7 +108,7 @@ export const drawOne = async (
   const chunks: Buffer[] = []
   doc.on('data', (chunk: Buffer) => chunks.push(chunk))
   const done = new Promise<void>((resolve) => doc.on('end', () => resolve()))
-  const bytes = new Map<string, Uint8Array>()
+  const bytes = new Map<PhotoId, Uint8Array>()
   const wanted = [...(options.page?.slots.map((s) => s.photoId) ?? []), ...(input.cover.photoId ? [input.cover.photoId] : [])]
   for (const id of wanted) bytes.set(id, await input.photo(id))
   const trace: TextTrace[] = []

@@ -1,0 +1,285 @@
+import type { PlanPage } from '../../../../domain/book/bookPlan'
+import { polaroidRotation } from '../../../../domain/book/bookStyles'
+import { BOOK_TEMPLATES, type TemplateId, type TemplateSlot } from '../../../../domain/book/bookTemplates'
+import { isContained, slotForStyle } from '../../../../domain/book/bookSlots'
+import type { PhotoId } from '../../../../domain/shared/ids'
+import { shadowImage, type Prepared } from '../bookImages'
+import { TRIM_PT, body, drawText, loud, origin, toRect, type DrawContext, type Rect } from './context'
+import { imageBox, imageFor, putImage, sharedImage } from './images'
+import { sheetBox } from './furniture'
+
+export interface PhotoExtras {
+  readonly caption: string | null
+  readonly author: string | null
+  readonly mission: string | null
+  readonly hearts: number
+}
+
+export const heart = (doc: PDFKit.PDFDocument, x: number, y: number, size: number, color: string): void => {
+  const s = size / 20
+  doc
+    .save()
+    .translate(x, y)
+    .scale(s)
+    .path('M10 18 C-6 6 2 -4 10 4 C18 -4 26 6 10 18 Z')
+    .fill(color)
+    .restore()
+}
+
+export const slotFor = (ctx: DrawContext, template: TemplateId, index: number): TemplateSlot =>
+  slotForStyle(ctx.input.style, template, index)
+
+/**
+ * A polaroid: the white frame **follows the photograph** (whole, never cropped), so there are no white
+ * bands whatever the shape; the caption is written in the bottom band; the frame is centred in the
+ * slot and tilted about its own centre.
+ */
+/** The border and the caption band of a polaroid in a slot, and the room left for the photograph. */
+export const polaroidRoom = (slot: Rect): { pad: number; band: number; avail: Rect } => {
+  const pad = 0.04 * Math.min(slot.w, slot.h)
+  const band = Math.max(22, 0.14 * slot.h)
+  return { pad, band, avail: { x: slot.x, y: slot.y, w: slot.w - 2 * pad, h: slot.h - pad - band } }
+}
+
+/**
+ * The frame that hugs a photograph of this shape: the photograph is as large as the room allows
+ * without being cropped, the white border is the same on three sides and the band is under it, and
+ * the whole is centred in the slot, so no shape of photograph leaves a white margin inside the frame.
+ */
+export const polaroidFrame = (
+  slot: Rect,
+  image: { readonly width: number; readonly height: number },
+): { frame: Rect; photo: Rect } => {
+  const { pad, band, avail } = polaroidRoom(slot)
+  const size = imageBox(image as Prepared, avail)
+  const w = size.w + 2 * pad
+  const h = size.h + pad + band
+  const frame: Rect = { x: slot.x + (slot.w - w) / 2, y: slot.y + (slot.h - h) / 2, w, h }
+  return { frame, photo: { x: frame.x + pad, y: frame.y + pad, w: size.w, h: size.h } }
+}
+
+export const drawPolaroid = async (
+  ctx: DrawContext,
+  id: PhotoId,
+  slot: Rect,
+  extras: PhotoExtras,
+): Promise<void> => {
+  const { doc, input } = ctx
+  const { pad, band, avail } = polaroidRoom(slot)
+  const image = await imageFor(ctx, id, avail, 'contain')
+  const { frame, photo } = polaroidFrame(slot, image)
+  const cx = frame.x + frame.w / 2
+  const cy = frame.y + frame.h / 2
+  doc.save()
+  doc.rotate(polaroidRotation(id), { origin: [cx, cy] })
+  doc.image(sharedImage(doc, 'shadow', await shadowImage()) as never, frame.x - frame.w * 0.15, frame.y - frame.h * 0.1, {
+    width: frame.w * 1.3,
+    height: frame.h * 1.3,
+  })
+  doc.rect(frame.x, frame.y, frame.w, frame.h).fill('#ffffff')
+  doc.image(image.jpeg, photo.x, photo.y, { width: photo.w, height: photo.h })
+  if (extras.caption !== null) {
+    drawText(
+      ctx,
+      extras.caption,
+      { x: photo.x, y: photo.y + photo.h + band * 0.1, w: photo.w, h: band * 0.8 },
+      {
+        role: 'body',
+        size: 16,
+        minSize: 6,
+        fit: true,
+        color: input.colours.ink,
+        align: 'center',
+        valign: 'middle',
+      },
+    )
+  }
+  // The tape in the theme's colour on the top edge (it is not read, so the light tone stays) and the
+  // host's mission as a sticker on the corner.
+  doc.save()
+  doc.rotate(-4, { origin: [cx, frame.y] })
+  doc
+    .opacity(0.85)
+    .rect(cx - frame.w * 0.14, frame.y - frame.h * 0.02, frame.w * 0.28, frame.h * 0.045)
+    .fill(input.colours.accent)
+  doc.restore()
+  if (extras.mission !== null) {
+    const sticker: Rect = {
+      x: frame.x - pad,
+      y: frame.y + frame.h * 0.05,
+      w: frame.w * 0.62,
+      h: Math.max(13, frame.h * 0.08),
+    }
+    doc.rect(sticker.x, sticker.y, sticker.w, sticker.h).fill(input.colours.accentText)
+    drawText(
+      ctx,
+      input.texts.mission(extras.mission),
+      { ...sticker, x: sticker.x + 3, y: sticker.y + 2, w: sticker.w - 6, h: sticker.h - 3 },
+      { role: 'authors', size: 7, fit: true, minSize: 5, color: '#ffffff', valign: 'middle' },
+    )
+  }
+  doc.restore()
+}
+
+/** One photograph of a slot, drawn the way the style draws it. */
+export const drawPhoto = async (
+  ctx: DrawContext,
+  id: PhotoId,
+  template: TemplateId,
+  index: number,
+  extras: PhotoExtras,
+): Promise<void> => {
+  const { doc, input, mode } = ctx
+  const style = input.style
+  const slot = slotFor(ctx, template, index)
+  const rect = toRect(mode, slot, BOOK_TEMPLATES[template].span)
+  const contain = isContained(style, template, slot)
+
+  if (style.polaroid && template !== 'wide') {
+    await drawPolaroid(ctx, id, rect, extras)
+    return
+  }
+
+  // Magazine runs a full page and a double page to the edge, bleed included.
+  const bleeds = style.fullBleed && (template === 'full' || template === 'wide')
+  const target: Rect = bleeds
+    ? {
+        x: rect.x - origin(mode),
+        y: rect.y - origin(mode),
+        w: rect.w + 2 * origin(mode),
+        h: rect.h + 2 * origin(mode),
+      }
+    : rect
+  const image = await imageFor(ctx, id, target, contain ? 'contain' : 'cover')
+  putImage(ctx, image, target)
+
+  const shown = contain ? imageBox(image, target) : target
+  const below: Rect = { x: rect.x, y: shown.y + shown.h + 4, w: rect.w, h: 0.07 * TRIM_PT }
+  if (template === 'single' || (template === 'full' && style.id === 'classique')) {
+    let y = shown.y + shown.h + 6
+    if (extras.caption !== null) {
+      y += drawText(ctx, extras.caption, { ...below, y }, {
+        role: 'body',
+        size: 11,
+        fit: true,
+        minSize: 7,
+        color: input.colours.ink,
+        align: 'center',
+      })
+      y += 3
+    }
+    if (extras.author !== null) {
+      y += drawText(ctx, extras.author, { ...below, y, h: 14 }, {
+        role: 'authors',
+        size: body(ctx, 8),
+        color: input.colours.accentText,
+        align: 'center',
+      })
+    }
+    if (extras.mission !== null) {
+      drawText(ctx, input.texts.mission(extras.mission), { ...below, y: y + 3, h: 14 }, {
+        role: 'body',
+        size: 8,
+        color: input.colours.ink,
+        align: 'center',
+        opacity: 0.7,
+      })
+    }
+  } else if (bleeds && (extras.caption !== null || extras.author !== null)) {
+    const band: Rect = {
+      x: rect.x,
+      y: rect.y + rect.h - 0.12 * TRIM_PT,
+      w: template === 'wide' ? rect.w : rect.w,
+      h: 0.12 * TRIM_PT,
+    }
+    doc.save().opacity(0.45).rect(band.x, band.y, band.w, band.h).fill('#000000').restore()
+    drawText(ctx, [extras.caption, extras.author].filter(Boolean).join('  '), { ...band, x: band.x + 0.06 * TRIM_PT, w: band.w - 0.12 * TRIM_PT, y: band.y + 6 }, {
+      role: 'body',
+      size: 11,
+      fit: true,
+      minSize: 7,
+      color: '#ffffff',
+    })
+  } else if (extras.caption !== null) {
+    // Pages of several photographs have no room beneath a photograph: the line goes on a soft bar
+    // at its foot.
+    const bar: Rect = { x: shown.x, y: shown.y + shown.h - 15, w: shown.w, h: 15 }
+    doc.save().opacity(0.5).rect(bar.x, bar.y, bar.w, bar.h).fill('#000000').restore()
+    drawText(ctx, extras.caption, { ...bar, x: bar.x + 5, y: bar.y + 3.5, w: bar.w - 10, h: 10 }, {
+      role: 'body',
+      size: 7,
+      fit: true,
+      minSize: 5,
+      color: '#ffffff',
+    })
+  } else if (extras.mission !== null && style.id === 'magazine') {
+    drawText(ctx, extras.mission, { ...below, h: 12 }, {
+      role: 'authors',
+      kicker: true,
+      size: 6.5,
+      color: input.colours.accentText,
+    })
+  }
+  if (style.id === 'magazine' && extras.hearts > 0 && slot.role === 'hero') {
+    const badge: Rect = { x: rect.x + 8, y: rect.y + 8, w: 38, h: 16 }
+    doc.roundedRect(badge.x, badge.y, badge.w, badge.h, 8).fill(input.colours.accentStrong)
+    heart(doc, badge.x + 6, badge.y + 3.5, 9, '#ffffff')
+    drawText(ctx, String(extras.hearts), { x: badge.x + 18, y: badge.y + 3.5, w: 18, h: 10 }, {
+      role: 'authors',
+      size: 8,
+      color: '#ffffff',
+    })
+  }
+}
+
+export const drawFavourites = async (ctx: DrawContext, page: PlanPage): Promise<void> => {
+  const { input, texts } = ctx
+  drawText(ctx, input.texts.favourites, sheetBox(ctx, 15, 4.9, 70, 2.8), {
+    role: 'authors',
+    kicker: loud(ctx),
+    size: 8.5,
+    color: input.colours.accentText,
+    align: 'center',
+  })
+  for (const [i, slot] of page.slots.entries()) {
+    await drawPhoto(ctx, slot.photoId, 'favourites', i, {
+      caption: null,
+      author: texts.authors[i] ?? null,
+      mission: null,
+      hearts: 0,
+    })
+  }
+}
+
+/** One half of a photograph spread over two pages: the whole photograph, clipped to the page. */
+export const drawWideHalf = async (
+  ctx: DrawContext,
+  id: PhotoId,
+  half: 'left' | 'right',
+  extras: PhotoExtras,
+): Promise<void> => {
+  const { doc, mode } = ctx
+  const whole: Rect = {
+    x: origin(mode),
+    y: origin(mode),
+    w: 2 * TRIM_PT,
+    h: TRIM_PT,
+  }
+  const image = await imageFor(ctx, id, whole, 'cover')
+  const size = TRIM_PT + 2 * origin(mode)
+  doc.save()
+  doc.rect(0, 0, size, size).clip()
+  // One photograph on two pages: opened once in the document, drawn twice.
+  doc.image(sharedImage(doc, 'wide:' + id, image.jpeg) as never, half === 'left' ? whole.x : whole.x - TRIM_PT, whole.y, {
+    width: whole.w,
+    height: whole.h,
+  })
+  doc.restore()
+  if (half === 'right' && extras.caption !== null) {
+    drawText(ctx, extras.caption, { x: origin(mode) + 0.06 * TRIM_PT, y: origin(mode) + 0.9 * TRIM_PT, w: 0.88 * TRIM_PT, h: 14 }, {
+      role: 'body',
+      size: 10,
+      color: '#ffffff',
+    })
+  }
+}
