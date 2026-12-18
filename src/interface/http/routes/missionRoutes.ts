@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { asMissionId } from '../../../domain/shared/ids'
 import { asyncHandler } from '../middleware/asyncHandler'
-import { requireRole } from '../middleware/authz'
+import { requireCapability } from '../middleware/authz'
 import { toMissionDto } from '../presenters/presenters'
 import { sendJson, sendResult, sendResultNoContent } from '../presenters/send'
 import { missionBody, missionParams } from '../schemas/requestSchemas'
@@ -63,12 +63,12 @@ export const missionRoutes = ({ deps, usecases }: MissionRouteDeps): Router => {
    */
   router.get(
     '/events/:eventSlug/missions',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
 
       const result = await usecases.listMissions({
-        // The event `requireRole` already resolved, never an id re-derived from the path.
+        // The event `requireCapability` already resolved, never an id re-derived from the path.
         eventId: scope.event.id,
         actorId: scope.user.userId,
       })
@@ -82,7 +82,7 @@ export const missionRoutes = ({ deps, usecases }: MissionRouteDeps): Router => {
 
   router.post(
     '/events/:eventSlug/missions',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       const body = missionBody.parse(req.body)
@@ -110,7 +110,7 @@ export const missionRoutes = ({ deps, usecases }: MissionRouteDeps): Router => {
 
   router.patch(
     '/events/:eventSlug/missions/:missionId',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       const params = missionParams.parse(req.params)
@@ -145,7 +145,7 @@ export const missionRoutes = ({ deps, usecases }: MissionRouteDeps): Router => {
 
   router.delete(
     '/events/:eventSlug/missions/:missionId',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       const params = missionParams.parse(req.params)

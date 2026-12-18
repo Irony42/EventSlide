@@ -19,6 +19,7 @@ import { StorageMeter } from './components/StorageMeter'
 import { SuspensionScreen } from './components/SuspensionScreen'
 import {
   allowsModeration,
+  canDuplicateEvent,
   canManageEvent,
   lifecycleActions,
   linksToWall,
@@ -156,32 +157,44 @@ export function DashboardPage() {
                             </VisuallyHidden>
                           </>
                         ) : null}
+                        {/* Starting the next evening from this one: the owner's, and not offered to a frozen
+                          account, whose new-event page would only tell it so. The server decides. */}
+                        {canDuplicateEvent(event.role) && !suspended ? (
+                          <Link
+                            className={styles['actionLink']}
+                            to={`${NEW_EVENT_PATH}?from=${encodeURIComponent(event.slug)}`}
+                            aria-describedby={`event-name-${event.id}`}
+                          >
+                            {t.admin.duplicate.link}
+                          </Link>
+                        ) : null}
                         {/* Last, and after the ways in: the thumb that aims at "Moderate" must not land on
                           a button that closes the evening (revue UX 30/10, NAV-1). The owner's: a
                           moderator's request to change the lifecycle is answered 403, so the buttons
                           are not offered to them. The server still decides. */}
-                        {(canManageEvent(event.role) ? lifecycleActions(event.status, t) : []).map(
-                          (action) => (
-                            <Button
-                              key={action.to}
-                              variant={action.primary ? 'primary' : 'secondary'}
-                              size="sm"
-                              loading={transition.isPending(`${event.slug}:${action.to}`)}
-                              disabled={transition.busy}
-                              onClick={() =>
-                                transition.request({
-                                  slug: event.slug,
-                                  eventName: event.name,
-                                  from: event.status,
-                                  to: action.to,
-                                  pendingCount: event.pendingCount,
-                                })
-                              }
-                            >
-                              {action.label}
-                            </Button>
-                          ),
-                        )}
+                        {(canManageEvent(event.role)
+                          ? lifecycleActions(event.status, t, event.role)
+                          : []
+                        ).map((action) => (
+                          <Button
+                            key={action.to}
+                            variant={action.primary ? 'primary' : 'secondary'}
+                            size="sm"
+                            loading={transition.isPending(`${event.slug}:${action.to}`)}
+                            disabled={transition.busy}
+                            onClick={() =>
+                              transition.request({
+                                slug: event.slug,
+                                eventName: event.name,
+                                from: event.status,
+                                to: action.to,
+                                pendingCount: event.pendingCount,
+                              })
+                            }
+                          >
+                            {action.label}
+                          </Button>
+                        ))}
                       </>
                     }
                   >

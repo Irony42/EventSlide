@@ -20,7 +20,7 @@ import type { MembershipRepository } from '../../ports/userRepository'
  * row. A row the caller reaches by the `owner_id` column alone has no membership row to read.
  * `createWithOwner` always writes one, so on a real database that is a fixture or an account
  * that predates memberships, and it is listed as the owner's because that column is how the
- * repository admitted it. Note that `requireRole` has no such fallback: for such a row the
+ * repository admitted it. Note that `requireCapability` has no such fallback: for such a row the
  * event's own routes answer 404, whatever this says.
  */
 

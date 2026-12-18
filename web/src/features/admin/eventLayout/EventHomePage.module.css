@@ -35,6 +35,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The link to start the next evening from this one: a line of text beside the figures, with a thumb-sized target. */
+.duplicateLink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch-min);
+  font-size: var(--text-sm);
+}
+
 /* The replay sits at the end of the line on a laptop, under the figures when the line wraps. */
 .tourButton {
   margin-inline-start: auto;

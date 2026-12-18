@@ -71,3 +71,11 @@ describe('percentages', () => {
     expect(formattersFor('en').percent(100)).toBe('100%')
   })
 })
+
+describe('decimals', () => {
+  it('keeps one decimal in the language’s own separator, and none for a whole figure', () => {
+    expect(formattersFor('en').decimal(6.84)).toBe('6.8')
+    expect(formattersFor('de').decimal(6.84)).toBe('6,8')
+    expect(formattersFor('en').decimal(3)).toBe('3')
+  })
+})

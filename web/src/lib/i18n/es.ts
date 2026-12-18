@@ -531,6 +531,8 @@ export const es: UiText = {
     'event.creationRateLimited':
       'Ha creado demasiados eventos recientemente. Inténtelo de nuevo más tarde.',
     'event.quotaAboveCeiling': 'Esta cuota supera el límite que permite este servidor.',
+    'event.duplicateFailed':
+      'No se pudo terminar la copia. No se ha creado nada, puede volver a intentarlo.',
     'event.creationNotAllowed': 'Su cuenta no puede crear eventos en este servidor.',
     'client.notFound': 'No se encuentra esta cuenta de cliente.',
     'client.ownerRequired': 'Solo un propietario de la cuenta puede consultar esto.',
@@ -683,6 +685,7 @@ export const es: UiText = {
     'event.notModeratable': 'Este evento está archivado: las decisiones ya no se aplican.',
     'membership.lastOwner': 'Un evento debe conservar al menos un propietario.',
     'membership.notFound': 'Esta persona no modera este evento.',
+    'membership.notChangeable': 'La función de esta persona no se puede cambiar aquí.',
     'guest.notFound': 'Este invitado ya no aparece en la lista. Actualice la página.',
 
     'event.scheduleOutOfOrder': 'El final debe ser posterior a la apertura.',
@@ -787,10 +790,15 @@ export const es: UiText = {
     'guestInvite.languageInvalid': 'Este idioma no está disponible.',
     'guestInvite.needsDate': 'Añada la fecha de inicio antes de activar la invitación.',
     'guestInvite.eventArchived': 'El evento está archivado: la invitación ya no puede cambiar.',
+    'guestInvite.eventClosed': 'El evento ha terminado: la fiesta ya no se puede cancelar.',
     'rsvp.notFound': 'Esta respuesta ya no existe.',
     'rsvp.closed': 'Las respuestas están cerradas.',
     'rsvp.off': 'El anfitrión no pide respuestas por ahora.',
     'rsvp.tooMany': 'Esta invitación ha alcanzado su número máximo de respuestas.',
+    'rsvp.emailInvalid': 'Esta dirección de correo no es válida.',
+    'rsvp.emailOff': 'Esta invitación no envía correos por ahora.',
+    'rsvp.emailTooManyChanges':
+      'Has cambiado de dirección demasiadas veces hoy. Inténtalo de nuevo mañana.',
     'rsvp.inviteRequired': 'Guarda primero la invitación.',
     'rsvp.nameEmpty': 'Indica tu nombre y apellido.',
     'rsvp.nameInvalid': 'Este nombre no es válido.',
@@ -1229,6 +1237,20 @@ export const es: UiText = {
     saveHelpSheet: 'En la hoja que se abre, elija «Guardar imagen» para ponerla en Fotos.',
     saveHelpFiles:
       'La foto está en la app Archivos, en la carpeta Descargas. Para que vaya a Fotos, abra la fiesta en Safari: en la aplicación de mensajería, toque Compartir y luego «Abrir en Safari».',
+    /* The live feed (ADR 0026): the pill that counts what arrived while the guest was scrolled, and the placeholder of a removed photo. */
+    newPhotos: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} foto nueva`,
+        other: `${t.number(count)} fotos nuevas`,
+      }),
+    /** The accessible name of that pill. */
+    newPhotosShow: (count: number) =>
+      t.count(count, {
+        one: 'Mostrar la foto nueva',
+        other: `Mostrar las ${t.number(count)} fotos nuevas`,
+      }),
+    retired: 'Foto retirada',
+    retiredHint: 'Esta foto se ha retirado de la fiesta.',
   },
 
   wall: {
@@ -1573,6 +1595,10 @@ export const es: UiText = {
     guestbookOnWall: 'Mostrar los mensajes en la pantalla de la sala',
     guestbookOnWallHint:
       'Desmarcado: los mensajes publicados siguen en el libro pero no aparecen en la pantalla.',
+    /** The "Create your wall" line on the guest pages: shown only on a box that takes signups. */
+    guestSignupInvite: 'Proponer a sus invitados que creen su propio muro',
+    guestSignupInviteHint:
+      'Una línea discreta al pie del álbum compartido, de la invitación y de las fotos de la velada, con un enlace al registro de este sitio. Nunca en la pantalla de la sala, nunca mientras se envía una foto. El enlace no dice nada de su evento.',
     allowGuestSelfDelete: 'Permitir que los invitados eliminen sus fotos',
 
     /**
@@ -1850,6 +1876,21 @@ export const es: UiText = {
     eventLoading: 'Cargando el evento…',
     eventsEmpty: 'Todavía no hay ningún evento.',
     create: 'Crear el evento',
+    duplicate: {
+      link: 'Duplicar',
+      fromLabel: 'Partir de uno de sus eventos',
+      fromScratch: 'Empezar de cero',
+      heading: (eventName: string) => `Partir del evento «${eventName}»`,
+      copyName: (eventName: string) => `${eventName} (copia)`,
+      intro: 'Retoma los ajustes del evento, no lo que los invitados han subido.',
+      carried:
+        'Lo que se retoma: el aspecto, la moderación, las misiones, el libro de visitas y los mensajes de voz, la cámara desechable (sin la hora de revelación), el mensaje de bienvenida, el logotipo, la foto del lugar, la información práctica de la invitación y las preguntas de respuesta.',
+      notCarried:
+        'Lo que no se retoma: las fotos, los invitados, sus respuestas, los enlaces para compartir, los moderadores y las conexiones de Telegram. Las fechas se eligen de nuevo, y la dirección y el código de la fiesta son nuevos.',
+      submit: 'Crear a partir de este evento',
+      none: 'Todavía no tiene ningún evento del que partir.',
+      unknownSource: 'Este evento no existe o no es suyo.',
+    },
     slugHint: 'Opcional. Déjelo en blanco para deducirlo del nombre.',
     slugPreviewLabel: 'Enlace del evento',
     slugPreviewEmpty: 'Escriba un nombre para ver el enlace.',
@@ -2001,6 +2042,8 @@ export const es: UiText = {
       clipsOff: 'sin vídeos',
       guestSaveOn: 'fotos descargables',
       guestSaveOff: 'fotos no descargables',
+      /** Said only when the host turned the "Create your wall" line off, on a box that takes signups. */
+      signupInviteOff: 'sin invitación a crear un muro',
       open: 'Abierto',
       closed: 'Cerrado',
       onWall: 'mensajes en pantalla',
@@ -2058,6 +2101,9 @@ export const es: UiText = {
     moderatorEmail: 'Correo del moderador',
     moderatorEmailHint:
       'Recibirá una invitación, válida durante siete días, solo para este evento.',
+    moderatorEmailCohost: 'Correo del coorganizador',
+    moderatorEmailCohostHint:
+      'Recibirá una invitación, válida durante siete días, para gestionar este evento con usted.',
     inviteSubmit: 'Invitar',
     /** An invitation went out by e-mail: nothing to copy. */
     moderatorInviteSent: (email: string) => `Se ha enviado una invitación a ${email}.`,
@@ -2084,8 +2130,31 @@ export const es: UiText = {
     invitationCancelled: 'La invitación se ha cancelado.',
     roleOwner: 'Organizador',
     roleModerator: 'Moderador',
+    roleCohost: 'Coorganizador',
+    moderatorsPanelTitle: 'Organizadores y moderadores',
+    inviteRole: 'Función de la persona invitada',
+    inviteRoleModerator: 'Moderador',
+    inviteRoleCohost: 'Coorganizador',
+    inviteRoleModeratorHint: 'Moderador: aprueba las fotos y maneja la pantalla durante la velada.',
+    inviteRoleCohostHint:
+      'Coorganizador: gestiona el evento con usted (ajustes, invitaciones, respuestas, álbum). No puede eliminarlo, cambiar el plazo de conservación ni invitar a otros coorganizadores.',
+    makeCohost: 'Hacer coorganizador',
+    makeModerator: 'Hacer moderador',
+    makeCohostTitle: (name: string) => `¿Hacer a ${name} coorganizador?`,
+    makeCohostHint:
+      'Podrá modificar los ajustes, las invitaciones y las respuestas, e invitar a moderadores. No podrá eliminar el evento.',
+    makeModeratorTitle: (name: string) => `¿Hacer a ${name} moderador?`,
+    makeModeratorHint:
+      'Ya no podrá modificar los ajustes ni las invitaciones. Los enlaces de álbum que creó dejarán de funcionar.',
+    memberRoleChanged: 'Se ha cambiado la función.',
+    retentionOwnerOnly: 'El plazo de conservación lo decide el organizador.',
     lastOwnerHint: 'No se puede retirar al último organizador.',
     purge: 'Eliminar el evento',
+    purgeGuestsNotice: (count: number) =>
+      count === 1
+        ? '1 invitado dejó su dirección. Para avisarle, cancele primero la fiesta: eliminar el evento borra su dirección al instante, sin correo.'
+        : `${count} invitados dejaron su dirección. Para avisarles, cancele primero la fiesta: eliminar el evento borra sus direcciones al instante, sin correo.`,
+    purgeGuestsAction: 'Cancelar primero la fiesta',
     purgeTitle: '¿Eliminar definitivamente este evento?',
     purgeWarning:
       'Se eliminarán todas las fotos, los invitados y el álbum. Esta acción es definitiva.',
@@ -2694,6 +2763,8 @@ export const es: UiText = {
 
     /* ---- Added by G2-10: the invitation page, the reset by e-mail and the account menu. ---- */
     invitationTitle: 'Invitación',
+    invitationToCohost: (name: string) =>
+      `Ha sido invitado(a) como coorganizador del evento «${name}».`,
     invitationToModerate: (name: string) =>
       `Ha recibido una invitación para moderar el evento «${name}».`,
     invitationToOwn: (name: string) =>
@@ -2948,6 +3019,18 @@ export const es: UiText = {
       }),
   },
 
+  /**
+   * The "Create your wall" line at the foot of the shared album, the invitation and the feed of the evening's photos:
+   * a guest who liked the evening may open a wall of their own. Never on the wall, the upload page or the join screen.
+   */
+  signupInvite: {
+    /** The shared album and the feed: a wall like this one exists. */
+    line: '¿Un muro de fotos como este para su fiesta?',
+    /** The invitation: no wall exists yet. */
+    lineInvitation: '¿Una fiesta en perspectiva? Cree su propio muro de fotos.',
+    action: 'Crear el mío',
+  },
+
   siteSignups: {
     nav: 'Inscripciones',
     navPending: (count: number) => `Inscripciones (${count})`,
@@ -2968,6 +3051,21 @@ export const es: UiText = {
     emptyOpened: 'Ninguna cuenta abierta en los últimos 30 días.',
     emptyPending: 'Ninguna solicitud por validar.',
     emptyProcessed: 'Ninguna solicitud rechazada.',
+    /** The operator's card: where the requests come from (anonymous counters). */
+    originsTitle: 'De dónde vienen las solicitudes',
+    originsHint:
+      'Contadores anónimos, sin dirección ni evento, conservados más allá de los 60 días de las solicitudes.',
+    originColumn: 'Origen',
+    requestsColumn: 'Solicitudes',
+    openedAccountsColumn: 'Cuentas abiertas',
+    last30Column: 'Últimos 30 días',
+    allTimeColumn: 'Desde el inicio',
+    originGallery: 'Álbum compartido',
+    originInvitation: 'Invitación',
+    originFeed: 'Fotos de la velada',
+    originDirect: 'Acceso directo',
+    originsError: 'No se pudieron leer los contadores.',
+    originsRetry: 'Reintentar',
     tableLabel: 'Solicitudes de inscripción',
     emailColumn: 'Dirección',
     spaceColumn: 'Espacio',
@@ -3004,6 +3102,353 @@ export const es: UiText = {
     },
   },
 
+  siteStats: {
+    nav: 'Estadísticas',
+    title: 'Estadísticas',
+    subnavLabel: 'Partes de la página',
+    firstMeasures: 'Primeras mediciones, la curva se dibujará en unos minutos.',
+    chartSummary: (label: string, min: string, max: string, last: string) =>
+      `${label}: mínimo ${min}, máximo ${max}, último valor ${last}`,
+    sections: {
+      server: 'Servidor',
+      activity: 'Actividad',
+      languages: 'Idiomas',
+      evenings: 'Eventos',
+      albums: 'Álbumes',
+      accounts: 'Clientes y cuentas',
+      journey: 'Recorrido',
+    },
+    server: {
+      title: 'El servidor',
+      intro:
+        'Lo que la caja ve de sí misma, en directo. Sin rutas ni direcciones: solo tamaños y duraciones.',
+      health: { ok: 'Todo va bien', watch: 'A vigilar', alert: 'Alerta' },
+      refreshed: (seconds: number) => `Servidor leído hace ${seconds}\u00a0s · cada 10\u00a0s`,
+      pause: 'Pausa',
+      resume: 'Reanudar',
+      paused: 'En pausa: las cifras ya no se actualizan.',
+      refreshFailed: 'La actualización ha fallado: las cifras mostradas no están al día.',
+      version: 'Versión',
+      node: 'Node',
+      started: 'App iniciada',
+      startedAgo: (since: string) => `hace ${since}`,
+      machineUp: 'Máquina encendida',
+      machineUpSince: (since: string) => `desde hace ${since}`,
+      cores: 'Núcleos',
+      daysHours: (days: number, hours: number) => `${days}\u00a0d ${hours}\u00a0h`,
+      hoursMinutes: (hours: number, minutes: number) => `${hours}\u00a0h ${minutes}\u00a0min`,
+      minutes: (minutes: number) => `${minutes}\u00a0min`,
+      unreadable: 'Ilegible',
+      disk: {
+        title: 'Disco de las fotos',
+        free: 'libres',
+        used: (used: string, total: string) => `${used} usados de ${total}`,
+        growth: (perDay: string) => `+${perDay}/día`,
+        full: (days: number) => `lleno en unos ${days}\u00a0días`,
+        noTrend: 'La tendencia aparece tras 7 días de lecturas.',
+        trendLabel: 'Espacio usado en 30 días',
+      },
+      memory: {
+        title: 'Memoria de la app',
+        container: 'contenedor',
+        process: 'proceso',
+        of: (limit: string) => `de ${limit}`,
+        noLimit: 'sin tope',
+        detail: (heap: string) => `heap JS ${heap}`,
+        curveLabel: 'Memoria de la app, últimas 24 horas',
+      },
+      cpu: {
+        title: 'Procesador',
+        unit: (cores: number) => `carga en ${cores}\u00a0núcleos`,
+        averages: (five: string, fifteen: string) => `5\u00a0min ${five} · 15\u00a0min ${fifteen}`,
+        curveLabel: 'Carga del procesador, últimas 24 horas',
+      },
+      machine: {
+        title: 'Memoria de la máquina',
+        free: (total: string) => `libres de ${total}`,
+        hint: 'la app, el servidor web, el sistema y la caché de disco',
+      },
+      loop: {
+        title: 'Reactividad',
+        hint: (max: string) => `retraso del bucle de Node (p99) · pico 24\u00a0h ${max}`,
+        curveLabel: 'Retraso del bucle de Node, últimas 24 horas',
+      },
+      database: {
+        title: 'Base SQLite',
+        hint: (wal: string) => `diario WAL ${wal}`,
+        sameDisk: 'mismo disco que las fotos',
+        otherDisk: 'disco aparte',
+      },
+      temp: {
+        title: 'Archivos temporales',
+        hint: (total: string) => `de ${total} (contados en la memoria del contenedor)`,
+        shared: 'Mismo disco',
+        sharedHint: 'que las fotos, sin cifra propia',
+      },
+      errors: {
+        title: 'Errores del servidor',
+        hint: (last: string | null) =>
+          last === null
+            ? 'respuestas 5xx en 24 h · ninguna'
+            : `respuestas 5xx en 24\u00a0h · última ${last}`,
+      },
+      response: {
+        title: 'Tiempo de respuesta',
+        hint: (p95: string) => `mediana · p95 ${p95} (sin envíos)`,
+      },
+      reserve: {
+        title: 'Reserva de altas',
+        allows: (required: string, free: string) => `${required} requeridos, ${free} libres`,
+        blocks: (required: string, free: string) =>
+          `${required} requeridos, ${free} libres: las altas están retenidas`,
+      },
+      nowTitle: 'Ahora mismo',
+      uploads: {
+        title: 'Envíos en curso',
+        places: (max: number) => `/ ${max} plazas`,
+        hint: (clips: number, clipPlaces: number) => `clips: ${clips} / ${clipPlaces}`,
+      },
+      processing: {
+        title: 'Fotos en proceso',
+        hint: (waiting: number) => `redimensionado y miniaturas · en espera: ${waiting}`,
+      },
+      clips: {
+        title: 'Clips en conversión',
+        idle: 'cola vacía',
+        hint: (queued: number, average: string | null, failed: number) =>
+          `en espera: ${queued}${average === null ? '' : ` · ${average} de media`} · fallos 24\u00a0h: ${failed}`,
+      },
+      walls: { title: 'Muros abiertos', hint: 'pantallas conectadas en directo' },
+      phones: { title: 'Teléfonos conectados', hint: 'páginas de invitados abiertas' },
+      live: { title: 'Eventos en directo', hint: 'abiertos a los envíos' },
+      servicesTitle: 'Servicios',
+      mails: {
+        title: 'Correos hoy',
+        cap: (cap: number) => `/ ${cap}`,
+        hint: 'tope diario de la instancia',
+      },
+      push: { title: 'Notificaciones push', hint: 'teléfonos suscritos' },
+      telegram: {
+        title: 'Telegram',
+        hint: (late: number) => `grupos vinculados · envíos retrasados: ${late}`,
+      },
+      backups: {
+        title: 'Copias de seguridad',
+        value: 'vigiladas por el anfitrión',
+        hint: 'no se leen desde la app: la alerta de Telegram del anfitrión se ocupa de ellas',
+      },
+      memoryChart: {
+        title: 'Memoria de la app, 24 h',
+        hint: 'Una lectura cada cuarto de hora, el tope del contenedor arriba.',
+      },
+      loadChart: {
+        title: 'Carga del procesador, 24 h',
+        hint: 'Carga en 1 minuto; 4 = cuatro núcleos llenos.',
+      },
+      resetNote:
+        'Las curvas guardan 24 h en memoria, una lectura por minuto: vuelven a cero cuando la app se reinicia.',
+    },
+    instance: {
+      periodNamed: (label: string) => `Periodo: ${label}.`,
+      barTip: (label: string, value: string, share: string | null) =>
+        `${label}: ${value}${share === null ? '' : ` (${share})`}`,
+      periodLegend: 'Periodo',
+      period: { '7d': '7 días', '30d': '30 días', '90d': '90 días', all: 'Desde el principio' },
+      scope:
+        'Cifras de toda la instancia: tus propios eventos y las fotos de prueba quedan excluidos.',
+      range: (from: string, to: string) => `Del ${from} al ${to}.`,
+      rangeAll: (to: string) => `Desde el principio, hasta el ${to}.`,
+      loadFailed: 'No se pudieron cargar las estadísticas.',
+      notCounted: 'Aún sin contar',
+      noData: 'Nada que mostrar en este periodo.',
+      changeUp: (percent: string) => `+${percent} respecto al periodo anterior`,
+      changeDown: (percent: string) => `-${percent} respecto al periodo anterior`,
+      changeSame: 'estable respecto al periodo anterior',
+      changeNew: 'nada en el periodo anterior',
+      activity: {
+        title: 'Actividad',
+        intro: 'Lo que ha recibido la instancia.',
+        photos: 'Fotos recibidas',
+        clips: 'Clips',
+        clipsHint: (hours: number, minutes: number) => `${hours} h ${minutes} min de vídeo`,
+        guests: 'Invitados que vinieron',
+        guestsHint: (channel: string) => `${channel} por Telegram`,
+        senders: 'Invitados que envían',
+        sendersHint: (arrived: number, perSender: string | null) =>
+          `${t.count(arrived, { one: `${t.number(arrived)} invitado llegado`, other: `${t.number(arrived)} invitados llegados` })} en el periodo${perSender === null ? '' : ` · ${perSender} fotos cada uno`}`,
+        reactions: 'Reacciones',
+        reactionsHint: (perPhoto: string) => `${perPhoto} por foto`,
+        events: 'Veladas celebradas',
+        eventsHint: (minPhotos: number, median: string | null) =>
+          median === null
+            ? `al menos ${minPhotos} fotos de invitados`
+            : `al menos ${minPhotos} fotos · mediana ${median}`,
+        data: 'Datos recibidos',
+        dataHint: (photo: string | null, clip: string | null) =>
+          [photo === null ? null : `${photo} por foto`, clip === null ? null : `${clip} por clip`]
+            .filter((part) => part !== null)
+            .join(' · '),
+        highlighted: 'Fotos destacadas',
+        highlightedHint: 'por los anfitriones, en el muro',
+      },
+      daily: {
+        title: 'Lo que llega, día a día',
+        intro:
+          'Fotos y clips recibidos cada día. Pasa el cursor por una barra para ver el detalle.',
+        photos: 'Fotos',
+        clips: 'Clips',
+        label: (days: number, photos: string, clips: string, busiest: string | null) =>
+          `Fotos y clips recibidos por día, en ${days} días: ${photos} fotos y ${clips} clips${busiest === null ? '' : `. Día más cargado: ${busiest}`}.`,
+      },
+      heat: {
+        title: 'Cuándo llegan las fotos',
+        intro: 'Media por hora y por día de la semana, en la zona horaria de la instancia.',
+        label: 'Fotos y clips recibidos, según el día de la semana y la hora',
+        summary: (weekday: string, hour: number, average: string, perWeek: string) =>
+          `Pico: ${weekday}, ${hour} h, ${average} por hora de media; ${perWeek} por semana de media.`,
+        summaryNone: 'Ningún envío en el periodo.',
+        less: 'menos',
+        more: 'más',
+        tip: (weekday: string, hour: number, average: string) =>
+          `${weekday}, ${hour} h: ${average} por hora de media`,
+      },
+      load: {
+        title: 'Carga de los envíos',
+        intro: 'Para saber si aguantan los límites de envío.',
+        peak: 'Pico de envíos',
+        peakUnit: '/min',
+        peakNone: 'ningún envío',
+        busy: 'Rechazos «ocupado»',
+        busyHint: 'la instancia estaba al máximo de envíos',
+        tooLarge: 'Envíos demasiado grandes',
+        tooLargeHint: 'rechazados por encima del tamaño permitido',
+        quota: 'Cuotas alcanzadas',
+        quotaHint: 'archivos rechazados por falta de espacio',
+      },
+      origin: {
+        title: 'De dónde vienen las fotos',
+        intro: 'El canal por el que llegó cada envío.',
+        app: 'App (navegador)',
+        channel: 'Telegram',
+        host: 'Anfitrión, desde su espacio',
+      },
+      fate: {
+        title: 'En qué quedan las fotos',
+        published: 'Publicadas',
+        pending: 'En espera',
+        rejected: 'Rechazadas por el anfitrión',
+        hidden: 'Ocultadas por el anfitrión',
+        takenDown: 'Retiradas por el operador',
+        moderation: (manual: string, auto: string) =>
+          `Moderación de las veladas creadas en el periodo: ${manual} validan cada foto, ${auto} publican de inmediato.`,
+      },
+      sizes: {
+        title: 'Tamaño de las veladas',
+        intro: 'Veladas que recibieron fotos de invitados, según el número de fotos recibidas.',
+        byGuests: 'Y según el número de invitados',
+        range: (from: string, to: string) => `${from} a ${to}`,
+        atLeast: (from: string) => `${from} o más`,
+        small: (share: string) => `${share} de las veladas se quedan por debajo de 10 GB.`,
+      },
+      languages: {
+        title: 'Los idiomas',
+        intro:
+          'Tres formas de contar: quién organiza, lo que se envía a los invitados, lo que leen los invitados.',
+        hosts: {
+          title: 'Anfitriones',
+          hint: 'Idioma de los correos, por cliente creado en el periodo.',
+        },
+        invitations: {
+          title: 'Invitaciones',
+          hint: 'Idioma de la invitación, por evento que tiene una.',
+        },
+        guests: {
+          title: 'Invitados',
+          hint: 'Idioma de la página al llegar, por invitado que vino.',
+          notCounted:
+            'Rayado: aún sin contar. El contador empieza con esta versión; las primeras cifras llegarán con las próximas veladas.',
+        },
+        callout: (guestShare: string, language: string, hosts: number, total: number) =>
+          `Para leer juntos: el ${guestShare} de los invitados lee ${language}, mientras que ${hosts} de ${total} clientes lo escriben.`,
+      },
+      evenings: {
+        title: 'Lo que hacen los invitados',
+        intro: 'En el periodo, todas las veladas juntas.',
+        reactions: 'Reacciones',
+        missions: 'Misiones',
+        withMissions: 'Veladas con misiones',
+        withoutMissions: 'Veladas sin misiones',
+        missionsHint: (photos: number) =>
+          t.count(photos, {
+            one: `${t.number(photos)} foto de misión.`,
+            other: `${t.number(photos)} fotos de misión.`,
+          }),
+        guestbook: 'Libro de oro',
+        words: 'Mensajes escritos',
+        voices: 'Mensajes de voz',
+        guestbookHint: (events: number) =>
+          t.count(events, {
+            one: `${t.number(events)} velada recibió al menos un mensaje.`,
+            other: `${t.number(events)} veladas recibieron al menos un mensaje.`,
+          }),
+        invitations: 'Invitaciones abiertas',
+        invitationsHint: 'eventos creados con página de invitación',
+        replies: 'Respuestas',
+        repliesHint: (yes: string, no: string, households: number) =>
+          `${yes} sí · ${no} no · ${t.count(households, { one: `${t.number(households)} hogar`, other: `${t.number(households)} hogares` })}`,
+        announcements: 'Anuncios en el muro',
+        announcementsHint: 'enviados por los anfitriones',
+        remote: 'Mando a distancia',
+        remoteHint: 'veladas dirigidas desde un teléfono',
+      },
+      albums: {
+        title: 'Después de la velada',
+        intro: 'En qué quedan los álbumes.',
+        shared: 'Álbumes compartidos',
+        sharedHint: (opens: string) =>
+          `enlace de uso compartido activo al final del periodo · ${opens} aperturas`,
+        archives: 'Archivos descargados',
+        archivesHint: 'descargas en el periodo',
+        books: 'Libros de fotos',
+        booksHint: (ready: string) => `solicitados · ${ready} listos`,
+        reels: 'Películas de recuerdo',
+        reelsHint: 'generadas',
+        purgeHeld: 'Purgas retenidas',
+        purgeHeldHint: 'eventos conservados por el operador, ahora mismo',
+      },
+      accounts: {
+        title: 'Clientes y cuentas',
+        intro: 'Quién usa la instancia.',
+        clients: 'Clientes',
+        clientsHint: (created: string, suspended: string) =>
+          `${created} creados en el periodo · ${suspended} suspendidos`,
+        accounts: 'Cuentas',
+        accountsHint: (seen: string) => `${seen} conectadas en el periodo`,
+        events: 'Eventos',
+        eventsHint: (created: string, live: string) =>
+          `${created} creados en el periodo · ${live} en directo`,
+        rating: 'Valoraciones de los anfitriones',
+        ratingOutOf: '/ 5',
+        ratingNone: 'sin valoraciones',
+        ratingHint: (count: number, fresh: string) =>
+          `${t.count(count, { one: `${t.number(count)} valoración`, other: `${t.number(count)} valoraciones` })} · ${fresh} por leer`,
+        secondFactor: 'Verificación en 2 pasos',
+        secondFactorHint: 'cuentas que la activaron',
+        storage: 'Almacenamiento asignado',
+        storageHint: (used: string) => `prometido a los clientes · ${used} usados`,
+        signups: 'Solicitudes de registro',
+        signupStatus: {
+          approved: 'Aprobadas',
+          pending: 'En espera',
+          refused: 'Rechazadas',
+          expired: 'Caducadas',
+          unconfirmed: 'Nunca confirmadas',
+          approving: 'En aprobación',
+        },
+        signupLanguages: 'Por idioma de la solicitud',
+      },
+    },
+  },
   site: {
     /** The operator's activation card: where the signups stop (counts only, GET /api/site/activation). */
     activation: {
@@ -3011,6 +3456,7 @@ export const es: UiText = {
       intro:
         'Dónde se detienen quienes se registran. Cifras calculadas desde la base de datos, sin herramienta de análisis ni cookies.',
       periodLegend: 'Periodo',
+      period7d: 'Últimos 7 días',
       period30d: 'Últimos 30 días',
       period90d: 'Últimos 90 días',
       periodAll: 'Desde siempre',
@@ -3208,6 +3654,39 @@ export const es: UiText = {
     usedColumn: 'Espacio usado',
     startsColumn: 'Inicio previsto',
     eventLabel: (short: string) => `Evento ${short}`,
+    /** The client page's figures (spec 44, track C): the card of totals and the events table's added columns. */
+    clientStats: {
+      title: 'Las cifras de este cliente',
+      intro: 'Todos sus eventos, desde la apertura. Recuentos, nunca contenido.',
+      photos: 'Fotos recibidas',
+      photosOfHost: (n: number) => `${t.number(n)} del anfitrión`,
+      clips: 'Clips',
+      clipMinutes: (n: number) => `${t.number(n)} min de vídeo`,
+      clipSeconds: (n: number) => `${t.number(n)} s de vídeo`,
+      guests: 'Invitados que han venido',
+      guestsOfTelegram: (n: number) => `${t.number(n)} por Telegram`,
+      senders: 'Invitados que envían',
+      sendsEach: (a: string) => `${a} envíos cada uno`,
+      reactions: 'Reacciones',
+      reactionsPerPhoto: (a: string) => `${a} por foto`,
+      languages: 'Idiomas de los invitados',
+      notCounted: 'aún sin contar',
+      none: '–',
+      clipsColumn: 'Clips',
+      guestsColumn: 'Invitados',
+      sendersColumn: 'Remitentes',
+      reactionsColumn: 'Reacciones',
+      peakColumn: 'Pico',
+      peakValue: (n: number) => `${t.number(n)}/min`,
+      invitationColumn: 'Invitación',
+      invitationNone: 'ninguna',
+      rhythmColumn: 'Ritmo',
+      rhythmPeak: (count: number) =>
+        t.count(count, {
+          one: `Pico de ${t.number(count)} foto en un cuarto de hora`,
+          other: `Pico de ${t.number(count)} fotos en un cuarto de hora`,
+        }),
+    },
     eventStatuses: {
       draft: 'Borrador',
       live: 'En curso',
@@ -3837,6 +4316,16 @@ export const es: UiText = {
     wordLabel: 'Palabra de confirmación',
   },
   /* Added by spec 29 (guest invitations): the page a guest opens from an invitation. */
+  /** The page a mail's "stop" link opens (spec 45). */
+  guestMailStop: {
+    title: 'Dejar de recibir correos',
+    sub: 'No se enviará ningún correo más a tu dirección para esta fiesta. Tu respuesta sigue guardada.',
+    button: 'Dejar de recibir correos',
+    done: 'Hecho. No recibirás más correos de esta fiesta.',
+    failed: 'No se ha podido hacer. Inténtalo de nuevo en un momento.',
+    missing: 'Este enlace está incompleto. Ábrelo desde el correo que recibiste.',
+  },
+
   guestInvite: {
     page: {
       eyebrow: 'Invitación',
@@ -3851,6 +4340,7 @@ export const es: UiText = {
         'La noche de la fiesta, vuelva a esta página para compartir sus fotos en el muro de la fiesta.',
       notOpen: 'El muro de fotos aún no está abierto.',
       over: 'Esta fiesta ha terminado. Gracias por venir.',
+      cancelled: 'La fiesta se ha cancelado. Las respuestas están cerradas.',
       gone: 'Esta invitación ya no está disponible',
       goneSub: 'Puede que el organizador haya cambiado el enlace. Pídale el nuevo.',
       report: 'Denunciar esta invitación',
@@ -3914,6 +4404,35 @@ export const es: UiText = {
         'El enlace anterior y los códigos QR ya impresos dejarán de funcionar. Recuerde volver a imprimir y enviar el nuevo enlace. El código de la fiesta no cambia.',
       rotateConfirm: 'Cambiar el enlace',
       rotated: 'Nuevo enlace. El anterior ya no funciona.',
+      cancelParty: 'Cancelar la fiesta',
+      cancelTitle: '¿Cancelar la fiesta?',
+      cancelBody:
+        'Los invitados que abran el enlace verán «La fiesta se ha cancelado». La página sigue en línea, las respuestas se cierran y cada persona puede seguir leyendo o borrando su respuesta.',
+      cancelMailNone: 'Nadie recibirá un correo: ningún invitado dejó su dirección.',
+      cancelMailOne: '1 invitado recibirá un correo.',
+      cancelMail: (count: number) => `${count} invitados recibirán un correo.`,
+      cancelConfirm: 'Cancelar la fiesta',
+      cancelDone: 'Fiesta cancelada. Las respuestas están cerradas.',
+      cancelledStatus: 'La fiesta se ha cancelado. Las respuestas están cerradas.',
+      restoreParty: 'Restablecer',
+      restoreTitle: '¿Restablecer la fiesta?',
+      restoreBody:
+        'La página de la invitación vuelve a ser la de una fiesta que se celebra. Las respuestas siguen cerradas: reábralas desde la página Respuestas si lo desea.',
+      restoreMailNone: 'Nadie recibirá un correo.',
+      restoreMailOne: '1 invitado avisado de la cancelación recibirá un correo.',
+      restoreMail: (count: number) =>
+        `${count} invitados avisados de la cancelación recibirán un correo.`,
+      cancelMailInviteOff:
+        'La invitación está desactivada: su página responde «no disponible» y nadie recibirá un correo. La cancelación se mostrará cuando la reactive.',
+      restoreMailInviteOff: 'La invitación está desactivada: nadie recibirá un correo.',
+      mailsOff:
+        'Los correos a los invitados están desactivados para este evento: nadie recibirá un correo.',
+      mailNoRelay: 'Esta instalación no puede enviar correos: nadie recibirá un correo.',
+      mailNoStart: 'La invitación no tiene fecha: nadie recibirá un correo.',
+      restoreMailBegun: 'La fiesta ya ha empezado: nadie será avisado de que se celebra.',
+      mailUnknown: 'No se pudo comprobar cuántos invitados recibirán un correo.',
+      restoreConfirm: 'Restablecer la fiesta',
+      restoreDone: 'Fiesta restablecida.',
       disable: 'Desactivar',
       disabled:
         'Invitación desactivada. La página responde «no disponible»; al reactivarla vuelve el mismo enlace.',
@@ -4169,6 +4688,24 @@ export const es: UiText = {
       notice:
         'Tu respuesta solo la ve el anfitrión. Se borra como máximo dos meses después de la fiesta. Puedes cambiarla o borrarla con tu enlace.',
       showNameLabel: 'Mostrar mi nombre de pila a los demás invitados',
+      mailLabel: 'Recibir mi enlace y las novedades de la fiesta por correo',
+      mailAddressLabel: 'Tu dirección de correo',
+      mailHint:
+        'Te enviamos enseguida un correo con tu enlace. El anfitrión nunca ve tu dirección, y cada correo permite no recibir más con un clic.',
+      mailHeld: (masked: string) => `Los correos de esta fiesta van a ${masked}.`,
+      mailChangeLabel: 'Otra dirección',
+      mailStopLabel: 'No recibir más correos de esta fiesta',
+      recoverAsk: '¿Ya has respondido? Recibir mi enlace',
+      recoverLabel: 'La dirección de correo que diste con tu respuesta',
+      recoverSend: 'Recibir mi enlace',
+      recoverDone: 'Si esta dirección se dio con una respuesta, sale un correo.',
+      recoverBusy: 'Demasiadas solicitudes por ahora. Inténtalo más tarde.',
+      recoverFailed: 'No se pudo enviar la solicitud. Inténtalo de nuevo.',
+      recoverExpired: 'Este enlace ya no es válido. Pide uno nuevo.',
+      recoverOpenFailed: 'No se pudo abrir el enlace: falló la conexión. Inténtalo de nuevo.',
+      recoverRetry: 'Reintentar',
+      recoverEmpty: 'Escribe la dirección que diste con tu respuesta.',
+      mailSent: (masked: string) => `Un correo con tu enlace va de camino a ${masked}.`,
       noticeNames:
         'Tu respuesta la ve el anfitrión. Solo tu nombre de pila (la primera palabra de tu nombre) puede mostrarse a cualquiera que tenga el enlace de la invitación, si marcas la casilla. Se borra como máximo dos meses después de la fiesta. Puedes cambiarla o borrarla con tu enlace.',
       noticeCount:
@@ -4541,6 +5078,16 @@ export const es: UiText = {
       notifyLive: 'Tabla en directo',
       notifyLiveHint: 'Mientras está abierta, se actualiza sola con cada respuesta.',
       notifyNoEmail: 'La instancia no envía correos a los invitados.',
+      mailToggleLabel: 'Ofrecer a los invitados recibir correos',
+      mailToggleHint:
+        'Aparece una casilla en el formulario de respuesta. Nunca ves las direcciones, solo cuántos invitados han dado una.',
+      mailCountNone: 'Ningún invitado ha pedido recibir las novedades por correo.',
+      mailCountOne: '1 invitado recibirá las novedades por correo.',
+      mailCount: (count: number) => `${count} invitados recibirán las novedades por correo.`,
+      mailUnsentOne: '1 correo a un invitado no pudo enviarse a tiempo.',
+      mailUnsent: (count: number) => `${count} correos a invitados no pudieron enviarse a tiempo.`,
+      mailIcon: 'Recibirá correos',
+      mailFailed: 'No se ha podido guardar la elección. Inténtalo de nuevo en un momento.',
       catererTitle: 'Catering',
       catererHint: 'Lo que hay que decirle: quienes vienen, sin los «quizás».',
       catererAdults: 'Adultos',
@@ -4572,6 +5119,12 @@ export const es: UiText = {
       detailWaitlistHint: 'En la lista de espera: esta respuesta no cuenta en las plazas.',
       promoteOver: (capacity: number) => `Esta promoción supera la capacidad de ${capacity}.`,
       promoteAnyway: 'Promover de todos modos',
+      promoteMail: 'Confirmar y avisar por correo',
+      promoteMailAnyway: 'Confirmar de todos modos y avisar por correo',
+      promoteMailHeld:
+        'El correo al invitado saldrá en cuanto el límite de envíos del día lo permita.',
+      promoteMailUnsent:
+        'No se pudo enviar el correo al invitado. La respuesta queda confirmada igualmente.',
       overCapacity: (capacity: number) => `por encima de la capacidad de ${capacity}`,
       waitlistOrderHint: 'De la más antigua a la más reciente: promueva en este orden.',
       tileNoReply: 'Sin respuesta',
@@ -4991,6 +5544,7 @@ export const es: UiText = {
     wall: 'Pantalla del evento',
     gallery: 'Álbum compartido',
     guestInvite: 'Invitación',
+    guestMailStop: 'Dejar de recibir correos',
     guestInviteHost: 'Invitaciones',
     rsvps: 'Respuestas',
     rsvpGuests: 'Lista de invitados',
@@ -5033,6 +5587,7 @@ export const es: UiText = {
     siteClient: 'Cliente',
     siteAccounts: 'Cuentas de la instancia',
     siteAudit: 'Registro de la instancia',
+    siteStats: 'Estadísticas de la instancia',
     siteTakedown: 'Retirada de contenido',
     siteSignups: 'Inscripciones',
     siteAnnouncements: 'Anuncios a los anfitriones',
@@ -5232,6 +5787,28 @@ export const es: UiText = {
     accountDeleteBody:
       'Se borrará. Si estaba publicada en el sitio web, se retirará a mano en los próximos días.',
     accountDeleted: 'Su opinión se ha eliminado.',
+  },
+  /** The "send the album to your guests" card on the home page of a finished event. */
+  albumCard: {
+    title: 'Envíe el álbum a sus invitados',
+    body: 'La fiesta ha terminado y las fotos están listas. Un enlace basta para que sus invitados las encuentren y las descarguen, sin cuenta y sin aplicación.',
+    lifetimeHint: 'El enlace queda abierto 30 días. Cualquiera que lo reciba puede ver el álbum.',
+    create: 'Crear el enlace',
+    creating: 'Creando el enlace…',
+    created:
+      'Aquí está el enlace, con un mensaje listo para enviar. Cópielo ahora: el enlace no volverá a mostrarse.',
+    messageLabel: 'Su mensaje',
+    message: (eventName: string, url: string, until: string) =>
+      `Gracias por haber hecho de «${eventName}» una noche tan bonita.\nTodas las fotos están aquí: ${url}\nEl enlace queda abierto hasta el ${until}.`,
+    copyMessage: 'Copiar el mensaje',
+    copied: 'Mensaje copiado.',
+    copyFailed: 'Su navegador no ha querido copiar. El mensaje está seleccionado: cópielo a mano.',
+    share: 'Compartir',
+    later: 'Más tarde',
+    never: 'No, gracias',
+    leaveWarning:
+      'El enlace no se ha copiado y no volverá a mostrarse. ¿Salir de esta página de todos modos?',
+    options: 'Elegir una duración o una contraseña',
   },
   siteFeedback: {
     title: 'Opiniones de los anfitriones',

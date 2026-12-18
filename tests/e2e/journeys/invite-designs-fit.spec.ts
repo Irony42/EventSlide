@@ -75,55 +75,67 @@ const SURFACES = ['paper-card', 'paper-a5', 'square', 'story'] as const
 
 const host = fr.guestInvite.host
 
-for (const design of ['seyes', 'roneo'] as const) {
-  test(`${design}: no text is cut, whatever the colour, the language, the words and the surface`, async ({
-    app,
-    surfaces,
-  }) => {
-    test.setTimeout(600_000)
-    const { host: page } = surfaces
-    const event = await app.seedEvent({ slug: `fit-${design}`, name: 'Léa fête ses 40 ans' })
-    const headers = await csrfHeaders(page.request, app)
-    const failures: string[] = []
+const DESIGNS = ['seyes', 'roneo'] as const
 
-    for (const language of LANGUAGES) {
-      for (const vector of VECTORS) {
-        const saved = await page.request.put(app.url(`/api/events/${event.slug}/guest-invite`), {
-          headers,
-          data: {
-            title: vector.title,
-            startsAt: '2027-12-11T18:00:00Z',
-            endsAt: '2027-12-12T01:00:00Z',
-            timeZone: 'Europe/Paris',
-            venueName: vector.venueName === '' ? null : vector.venueName,
-            address: vector.address === '' ? null : vector.address,
-            message: vector.message === '' ? null : vector.message,
-            language,
-          },
-        })
-        expect(saved.status()).toBe(200)
-        await page.request.post(app.url(`/api/events/${event.slug}/guest-invite/enable`), {
-          headers,
-          data: {},
-        })
+/**
+ * One test per (design, language, colour, surface): the same matrix as one long loop, split so that each test
+ * loads six pages (one per vector) instead of two hundred, stays far under the timeout on a loaded
+ * runner and lets the shards balance. The colour and the surface are set once, in the browser's
+ * storage; each vector is then saved and the page reloaded.
+ */
+for (const design of DESIGNS) {
+  for (const language of LANGUAGES) {
+    for (const colour of language === 'fr' ? COLOURS : COLOURS.slice(1, 2)) {
+      for (const surface of SURFACES) {
+        test(`${design}, ${language} ${colour} ${surface}: no text is cut, whatever the words`, async ({
+          app,
+          surfaces,
+        }) => {
+          const { host: page } = surfaces
+          const event = await app.seedEvent({ slug: `fit-${design}`, name: 'Léa fête ses 40 ans' })
+          const headers = await csrfHeaders(page.request, app)
+          const url = app.url(`/admin/events/${event.slug}/invitations?panel=partage`)
+          const failures: string[] = []
 
-        for (const colour of language === 'fr' ? COLOURS : COLOURS.slice(1, 2)) {
-          for (const surface of SURFACES) {
-            await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
-            await page.evaluate(
-              ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
-              [
-                event.slug,
-                JSON.stringify({
-                  design,
-                  colour,
-                  showAddress: true,
-                  shot: surface === 'story' ? 'story' : 'square',
-                  ...(surface === 'paper-a5' ? { format: 'a5' } : {}),
-                }),
-              ] as const,
+          await page.goto(url)
+          await page.evaluate(
+            ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
+            [
+              event.slug,
+              JSON.stringify({
+                design,
+                colour,
+                showAddress: true,
+                shot: surface === 'story' ? 'story' : 'square',
+                ...(surface === 'paper-a5' ? { format: 'a5' } : {}),
+              }),
+            ] as const,
+          )
+
+          for (const vector of VECTORS) {
+            const saved = await page.request.put(
+              app.url(`/api/events/${event.slug}/guest-invite`),
+              {
+                headers,
+                data: {
+                  title: vector.title,
+                  startsAt: '2027-12-11T18:00:00Z',
+                  endsAt: '2027-12-12T01:00:00Z',
+                  timeZone: 'Europe/Paris',
+                  venueName: vector.venueName === '' ? null : vector.venueName,
+                  address: vector.address === '' ? null : vector.address,
+                  message: vector.message === '' ? null : vector.message,
+                  language,
+                },
+              },
             )
-            await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
+            expect(saved.status()).toBe(200)
+            await page.request.post(app.url(`/api/events/${event.slug}/guest-invite/enable`), {
+              headers,
+              data: {},
+            })
+
+            await page.goto(url)
             await expect(page.getByRole('region', { name: host.sharePanelTitle })).toBeVisible()
             if (surface === 'square' || surface === 'story') {
               await page.getByRole('tab', { name: host.tabImage }).click()
@@ -144,18 +156,18 @@ for (const design of ['seyes', 'roneo'] as const) {
               continue
             for (const violation of violations) {
               failures.push(
-                `${language} ${colour} ${surface} "${vector.title.slice(0, 20)}": ${violation.rule} — ${violation.text} — ${violation.detail}`,
+                `"${vector.title.slice(0, 20)}": ${violation.rule} — ${violation.text} — ${violation.detail}`,
               )
             }
           }
-        }
+          expect(failures).toEqual([])
+        })
       }
     }
-    expect(failures).toEqual([])
-  })
+  }
 }
 
-for (const design of ['seyes', 'roneo'] as const) {
+for (const design of DESIGNS) {
   test(`${design}: a household’s name goes on its card after « Pour : », hyphenated or not, and is not cut`, async ({
     app,
     surfaces,

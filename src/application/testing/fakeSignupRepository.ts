@@ -11,6 +11,14 @@ import {
   signupPendingExpiresAt,
 } from '../../domain/signups/signupRequest'
 import { signupSweepAction } from '../../domain/signups/signupRetention'
+import {
+  SIGNUP_ORIGIN_BUCKETS,
+  bucketOf,
+  signupCountDay,
+  signupRecentCutoffDay,
+  type SignupOriginBucket,
+  type SignupOriginCount,
+} from '../../domain/signups/signupOrigin'
 import type {
   SignupAdmitInput,
   SignupAdmitResult,
@@ -45,6 +53,11 @@ export class FakeSignupRepository implements SignupRepository {
   private readonly rows = new Map<string, SignupRequest>()
   private readonly accounts = new Set<UserId>()
   private readonly clients = new Set<ClientId>()
+  /** `signup_origin_counts`: one row per UTC day and origin, kept whatever happens to the requests. */
+  private readonly counts = new Map<
+    string,
+    { day: string; origin: SignupOriginBucket; requested: number; opened: number }
+  >()
 
   constructor(private readonly tokens: FakeAccountTokenRepository) {}
 
@@ -61,6 +74,14 @@ export class FakeSignupRepository implements SignupRepository {
   /** Every request held, in creation order. For a test to look at, not for a use case to read. */
   get all(): readonly SignupRequest[] {
     return [...this.rows.values()]
+  }
+
+  private bump(at: Date, origin: SignupOriginBucket, field: 'requested' | 'opened'): void {
+    const day = signupCountDay(at)
+    const key = `${day}|${origin}`
+    const row = this.counts.get(key) ?? { day, origin, requested: 0, opened: 0 }
+    row[field] += 1
+    this.counts.set(key, row)
   }
 
   private confirmationTokens(email: string): AccountToken[] {
@@ -119,6 +140,7 @@ export class FakeSignupRepository implements SignupRepository {
     )
     if (decision === 'create') {
       this.rows.set(request.id, request)
+      this.bump(now, bucketOf(request.origin), 'requested')
     } else {
       for (const row of mine) {
         if (row.status !== 'unconfirmed') continue
@@ -213,6 +235,7 @@ export class FakeSignupRepository implements SignupRepository {
     ) {
       throw new Error('FOREIGN KEY constraint failed: signup_requests.invitation_token_id')
     }
+    this.bump(finalization.now, bucketOf(row.origin), 'opened')
     this.rows.set(id, {
       ...row,
       status: 'approved',
@@ -299,6 +322,21 @@ export class FakeSignupRepository implements SignupRepository {
       if (row !== undefined) this.rows.set(id, { ...row, status: 'pending', claimedAt: null })
     }
     return { expiredIds, releasedIds, erased: erase.length }
+  }
+
+  async originCounts(now: Date): Promise<readonly SignupOriginCount[]> {
+    const cutoff = signupRecentCutoffDay(now)
+    return SIGNUP_ORIGIN_BUCKETS.map((origin) => {
+      const mine = [...this.counts.values()].filter((row) => row.origin === origin)
+      const sum = (rows: typeof mine, field: 'requested' | 'opened'): number =>
+        rows.reduce((total, row) => total + row[field], 0)
+      const recent = mine.filter((row) => row.day > cutoff)
+      return {
+        origin,
+        last30: { requested: sum(recent, 'requested'), opened: sum(recent, 'opened') },
+        allTime: { requested: sum(mine, 'requested'), opened: sum(mine, 'opened') },
+      }
+    })
   }
 
   async eraseForClient(clientId: ClientId): Promise<number> {

@@ -32,7 +32,7 @@ const card = async () => {
 
 describe('the console’s activation card', () => {
   it('shows each step with its count and its share of the first line of its own table', async () => {
-    openConsole('/admin/site', consoleApi({ siteActivation: vi.fn(async (p) => funnel(p)) }))
+    openConsole('/admin/site/stats', consoleApi({ siteActivation: vi.fn(async (p) => funnel(p)) }))
 
     const within_ = await card()
     const accounts = within_.getByRole('table', { name: fr.site.activation.accountsHeading })
@@ -45,14 +45,18 @@ describe('the console’s activation card', () => {
     ).toHaveTextContent(/1.*25/)
   })
 
-  it('asks for the last thirty days first and reads again for the period the operator picks', async () => {
+  it('asks for the last thirty days first and reads again for the period the operator picks on the page', async () => {
     const siteActivation = vi.fn<Api['siteActivation']>(async (p) => funnel(p))
-    openConsole('/admin/site', consoleApi({ siteActivation }))
+    const api = consoleApi({ siteActivation })
+    openConsole('/admin/site/stats', api)
     await card()
+    // The page has one choice of period for every part: the card has no chips of its own.
+    expect(screen.getAllByRole('radio', { name: fr.siteStats.instance.period.all })).toHaveLength(1)
 
-    await userEvent.click(screen.getByRole('radio', { name: fr.site.activation.periodAll }))
+    await userEvent.click(screen.getByRole('radio', { name: fr.siteStats.instance.period.all }))
 
     expect(siteActivation.mock.calls.map(([period]) => period)).toEqual(['30d', 'all'])
+    expect(vi.mocked(api.siteStats).mock.calls.map(([period]) => period)).toEqual(['30d', 'all'])
   })
 
   it('shows no share when nothing was created, rather than a division by zero', async () => {
@@ -61,7 +65,7 @@ describe('the console’s activation card', () => {
       accounts: { created: 0, withEvent: 0 },
       events: { created: 0, withGuestPhoto: 0, finished: 0, shared: 0 },
     }
-    openConsole('/admin/site', consoleApi({ siteActivation: vi.fn(async () => empty) }))
+    openConsole('/admin/site/stats', consoleApi({ siteActivation: vi.fn(async () => empty) }))
 
     const within_ = await card()
 
@@ -74,7 +78,7 @@ describe('the console’s activation card', () => {
       .fn<Api['siteActivation']>()
       .mockRejectedValueOnce(new ApiError(500, 'server.unexpected'))
       .mockResolvedValue(funnel())
-    openConsole('/admin/site', consoleApi({ siteActivation }))
+    openConsole('/admin/site/stats', consoleApi({ siteActivation }))
 
     await userEvent.click(await screen.findByRole('button', { name: fr.app.retry }))
 
