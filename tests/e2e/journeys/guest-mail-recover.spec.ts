@@ -81,11 +81,11 @@ test('a guest who lost the link asks for it, opens the mail elsewhere, and the o
     await lost.goto(app.url(invitePath))
     await lost.getByRole('button', { name: text.recoverAsk }).click()
     await lost.getByLabel(text.recoverLabel).fill(ADDRESS)
-    await lost.getByRole('button', { name: text.recoverSend }).click()
+    await lost.getByRole('button', { name: text.recoverSend, exact: true }).click()
     await expect(lost.getByText(text.recoverDone)).toBeVisible()
     // An address the event does not know gets the very same page, and no mail.
     await lost.getByLabel(text.recoverLabel).fill('nobody@example.test')
-    await lost.getByRole('button', { name: text.recoverSend }).click()
+    await lost.getByRole('button', { name: text.recoverSend, exact: true }).click()
     await expect(lost.getByText(text.recoverDone)).toBeVisible()
 
     // ---- the mail arrives: one, to that address, with a link that works an hour ---------------
@@ -121,6 +121,8 @@ test('a guest who lost the link asks for it, opens the mail elsewhere, and the o
     await phone.reload()
     await expect(phone.getByText(text.forgotten)).toBeVisible()
     await expect(phone.getByRole('heading', { name: text.doneYes('Léa') })).toHaveCount(0)
+    // The unknown address got no mail, and nothing else was sent: the receipt and the one recovery mail.
+    expect(sink.messages).toHaveLength(2)
   } finally {
     await hostContext.close()
     await phoneContext.close()

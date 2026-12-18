@@ -4396,6 +4396,14 @@ the CSRF coverage test lists it among its few exceptions). What bounds it: the c
 it can **only erase one address**, so a forged call harms nobody; it answers `204` for every token so it is no oracle; it has its own IP limiter and a 1 KB form parser of its own;
 a `GET` of the path does nothing, and the link a guest opens from the mail is a page that asks before it posts.
 
+### G2, "Recevoir mon lien": no oracle, and nobody is locked out by a stranger
+
+`POST /api/i/:token/rsvp/recover` answers `202` with the same body for every address, and the lookup, the counters and the send run in a completion nobody awaits, so the answer reveals neither
+whether an address is on file nor, by its timing, anything about it. The recovery token is 256 random bits, stored only as its SHA-256, valid an hour, opened once (the same statement disarms it,
+so two taps cannot both win), and bound to the event. **Asking never changes what the guest holds**: the reply's token is replaced only when a link is opened, and a link is armed only after the relay
+accepted the mail, so a stranger who spends the address's three daily recovery mails cannot kill a link already sent. What a stranger can do (accepted, spec 45 § 7) is use up those three mails for
+an address for a day; the guest can still ask the host. The honeypot sends nothing. A household's reply gets the household's own link: the secret its holders already share.
+
 ### Tokens stay out of logs
 
 The stop token travels in the path of the unauthenticated route (a mail client has nothing else to send), so the access log and the error handler name the route, not the path:
