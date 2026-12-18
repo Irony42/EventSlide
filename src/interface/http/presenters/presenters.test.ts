@@ -269,7 +269,13 @@ describe('toEventDto', () => {
       startsAt: AT,
     }),
     role: 'owner' as const,
-    counts: { photoCount: 42, pendingCount: 7, guestCount: 18, usedBytes: 900_000 },
+    counts: {
+      photoCount: 42,
+      pendingCount: 7,
+      publishedCount: 0,
+      guestCount: 18,
+      usedBytes: 900_000,
+    },
     limits: { quotaBytes: 5_000_000_000, liveWindowEnd: null },
     now: AT,
     readyCount: null,
@@ -289,6 +295,7 @@ describe('toEventDto', () => {
     expect(dto).toMatchObject({
       photoCount: 42,
       pendingCount: 7,
+      publishedCount: 0,
       guestCount: 18,
       usedBytes: 900_000,
       quotaBytes: 5_000_000_000,

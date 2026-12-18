@@ -718,6 +718,20 @@ export const nl: UiText = {
     saveHelpSheet: 'Kies in het venster dat opent “Bewaar afbeelding” om hem in Foto’s te zetten.',
     saveHelpFiles:
       'De foto staat in de app Bestanden, in de map Downloads. Om hem in Foto’s te krijgen open je het feest in Safari: tik in je berichtenapp op Deel en dan op “Open in Safari”.',
+    /* The live feed (ADR 0026): the pill that counts what arrived while the guest was scrolled, and the placeholder of a removed photo. */
+    newPhotos: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} nieuwe foto`,
+        other: `${t.number(count)} nieuwe foto’s`,
+      }),
+    /** The accessible name of that pill. */
+    newPhotosShow: (count: number) =>
+      t.count(count, {
+        one: 'De nieuwe foto tonen',
+        other: `De ${t.number(count)} nieuwe foto’s tonen`,
+      }),
+    retired: 'Foto verwijderd',
+    retiredHint: 'Deze foto is van het feest verwijderd.',
   },
 
   wall: {
@@ -5543,6 +5557,29 @@ export const nl: UiText = {
     accountDeleteBody:
       'Hij wordt gewist. Als hij op de website stond, wordt hij de komende dagen met de hand verwijderd.',
     accountDeleted: 'Uw mening is verwijderd.',
+  },
+  /** The "send the album to your guests" card on the home page of a finished event. */
+  albumCard: {
+    title: 'Stuur het album naar uw gasten',
+    body: 'De avond is voorbij en de foto’s staan klaar. Eén link is genoeg om uw gasten ze te laten terugvinden en downloaden, zonder account en zonder app.',
+    lifetimeHint: 'De link blijft 30 dagen open. Iedereen die hem ontvangt, ziet het album.',
+    create: 'Link maken',
+    creating: 'Link wordt gemaakt…',
+    created:
+      'Hier is de link, met een bericht dat klaarstaat om te versturen. Kopieer het nu: de link wordt niet opnieuw getoond.',
+    messageLabel: 'Uw bericht',
+    message: (eventName: string, url: string, until: string) =>
+      `Bedankt dat u van ‘${eventName}’ zo’n mooie avond hebt gemaakt.\nAlle foto’s staan hier: ${url}\nDe link blijft open tot ${until}.`,
+    copyMessage: 'Bericht kopiëren',
+    copied: 'Bericht gekopieerd.',
+    copyFailed:
+      'Uw browser wilde niet kopiëren. Het bericht is geselecteerd: kopieer het met de hand.',
+    share: 'Delen',
+    later: 'Later',
+    never: 'Nee, bedankt',
+    leaveWarning:
+      'De link is niet gekopieerd en wordt niet opnieuw getoond. Deze pagina toch verlaten?',
+    options: 'Een duur of een wachtwoord kiezen',
   },
   siteFeedback: {
     title: 'Meningen van organisatoren',

@@ -1158,9 +1158,10 @@ machine is busy for a minute. See §3.
 Uploads are additionally bounded per event by a byte quota, which closes uploads rather
 than filling the disk.
 
-The two SSE routes are bounded differently, by **how many connections are open at once**
+The SSE routes are bounded differently, by **how many connections are open at once**
 rather than how many are made per minute, because a stream holds its socket for the whole
-evening. The numbers and the codes are in §7.
+evening. The numbers and the codes are in §7 (the guests' feed stream has its own counters:
+2 per guest, 1 000 on the box, 600 per event).
 
 **Uploads carry two more guards, neither a per-minute rate** (G3-06 / P4-10). A
 process-wide semaphore, `MAX_CONCURRENT_UPLOAD_REQUESTS` (default 4), bounds how many
@@ -2435,9 +2436,10 @@ missing key. When `kind` is `"clip"`, **`thumbUrl` points at the poster frame**,
 what lets a client that has never heard of video render a still rather than a broken
 image; `videoUrl` is the mp4, and it is the URL that answers `Range` requests (§4).
 
-**Re-reading while a photo waits.** There is no stream for a guest: the public event stream is capped
-per IP, and a room behind one address would take the projector's own feed away. The upload screen
-instead re-reads this list about every nine seconds, give or take two so that a room of phones does
+**Re-reading while a photo waits.** The upload screen has no stream: the public event stream is capped
+per IP, and a room behind one address would take the projector's own feed away. (The feed of the
+evening has its own, per guest: `GET /api/events/:slug/feed/stream`, §7.) The upload screen
+re-reads this list about every nine seconds, give or take two so that a room of phones does
 not ask in step (every thirty after five minutes without a new waiting photo; a photo that starts
 waiting brings the nine seconds back), **only while at least one photo is `pending` and the tab is
 visible**, once more each time the tab comes back to the front, and not at all otherwise. A poll
@@ -3050,17 +3052,17 @@ author included**. **Nothing is kept**: no table, no file, no cache, no real-tim
 
 **Errors**
 
-| Status | Code                                    | When                                                                                                                                                                                         |
-| ------ | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 400    | `request.invalid`                       | an identifier that is not one (checked first, whatever the event's state)                                                                                                                    |
-| 401    | `auth.required`, `guestToken.malformed` | no cookie, or a token that does not verify (one older than 36 hours included)                                                                                                                |
-| 403    | `guest.revoked`                         | the host removed this guest: the host's lever against someone who abuses the feature                                                                                                         |
-| 403    | `save.disabled`                         | the host switched `allowGuestSave` off. **The one refusal that says what it is**: a feed that was open when the host switched it off has no live channel, and learns it from this answer     |
-| 404    | `event.notFound`                        | another event's token, an unknown, draft or archived event, one the operator took down, a suspended client                                                                                   |
-| 404    | `photo.notFound`                        | unknown; another event's; not `published`; **held back by the reveal gate**; a clip; taken down by the operator. **All the same answer**: the route is no oracle for which identifiers exist |
-| 404    | `photo.mediaMissing`                    | the row points at a file that is gone (a corruption the operator should see in the log)                                                                                                      |
-| 429    | `rate.limited`                          | a bound of §1 ☆, with `Retry-After`                                                                                                                                                          |
-| 503    | `service.notReady`                      | the box is serving its ceiling of saves, with `Retry-After: 30`                                                                                                                              |
+| Status | Code                                    | When                                                                                                                                                                                                                |
+| ------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | `request.invalid`                       | an identifier that is not one (checked first, whatever the event's state)                                                                                                                                           |
+| 401    | `auth.required`, `guestToken.malformed` | no cookie, or a token that does not verify (one older than 36 hours included)                                                                                                                                       |
+| 403    | `guest.revoked`                         | the host removed this guest: the host's lever against someone who abuses the feature                                                                                                                                |
+| 403    | `save.disabled`                         | the host switched `allowGuestSave` off. **The one refusal that says what it is**: a feed whose stream is down when the host switches it off (a live one has already dropped its buttons) learns it from this answer |
+| 404    | `event.notFound`                        | another event's token, an unknown, draft or archived event, one the operator took down, a suspended client                                                                                                          |
+| 404    | `photo.notFound`                        | unknown; another event's; not `published`; **held back by the reveal gate**; a clip; taken down by the operator. **All the same answer**: the route is no oracle for which identifiers exist                        |
+| 404    | `photo.mediaMissing`                    | the row points at a file that is gone (a corruption the operator should see in the log)                                                                                                                             |
+| 429    | `rate.limited`                          | a bound of §1 ☆, with `Retry-After`                                                                                                                                                                                 |
+| 503    | `service.notReady`                      | the box is serving its ceiling of saves, with `Retry-After: 30`                                                                                                                                                     |
 
 **The switch is not an access control.** `display` is already served to the public by §4, so
 `allowGuestSave` governs what the product offers and promises to guests (a button, a sentence in the
@@ -4115,6 +4117,7 @@ like a broken page on a host's first login.
       "status": "live",
       "photoCount": 312,
       "pendingCount": 12,
+      "publishedCount": 300,
       "guestCount": 74,
       "usedBytes": 1840293012,
       "createdAt": "2026-06-20T17:00:00.000Z",
@@ -4393,6 +4396,7 @@ The shape every route in the table that answers `200` returns.
   "status": "live",
   "photoCount": 312,
   "pendingCount": 12,
+  "publishedCount": 300,
   "guestCount": 74,
   "usedBytes": 1840293012,
   "createdAt": "2026-06-20T17:00:00.000Z",
@@ -4449,6 +4453,9 @@ and counts down against `serverNowMs`, never the laptop's. `readyCount` is the p
 read **only** while the evening is held (mode on, not yet revealed) and `null` otherwise; the photographs waiting for a
 decision are `pendingCount`, which stay hidden after the reveal. Every answer that carries an event carries it, so
 `POST .../reveal` and `PATCH .../settings` hand the console the new state.
+
+`publishedCount` is the photographs a shared gallery shows (status `published`, not taken down, no rehearsal photo): `photoCount`
+also counts the pending, rejected and hidden ones. The console's "send the album" card reads it.
 
 `startsAt` and `scheduledOpenAt` are **not** the same field and neither is derived from
 the other. `startsAt` is the printed start of the party, set when the event is created,
@@ -5176,7 +5183,9 @@ unowned has no route back, since inviting is itself an owner's action.
 ### `GET /api/events/:slug/share-link`
 
 The event's shared gallery link (roadmap §4.1). **`owner`**, like the two below:
-publishing the album beyond the room is a decision about the whole event. **200**,
+publishing the album beyond the room is a decision about the whole event. The console's
+"send the album to your guests" card is a consumer of these routes and adds none: it reads
+this one, then `POST`s with an empty body (the defaults) once the host presses the button. **200**,
 `Cache-Control: no-store`:
 
 ```json
@@ -6301,6 +6310,47 @@ outages the stream cannot report: a stream refused for good never delivered, so 
 A slot is returned the moment the connection closes, so a client that reloads gets it
 straight back. The client key is the one every other limiter uses, IPv6 collapsed to its
 /56 subnet.
+
+### `GET /api/events/:slug/feed/stream`
+
+The guests' feed channel (ADR 0026): what keeps "Les photos de la soirée" live on a phone. **Not** the wall's
+stream, which is capped per address (a room behind one Wi-Fi has one) and would take the projector's
+places.
+
+```
+id: 41
+event: change
+data: {"type":"feed.changed"}
+```
+
+- **Authentication:** the guest cookie (`requireGuest`): `401 auth.required` without one, `403 guest.revoked` for a
+  revoked guest (the manual "Actualiser" stays), `404 event.notFound` for an event that does not serve its
+  wall, and for a cookie of another event the same refusal as everywhere (tenant isolation).
+- **One frame, `feed.changed`, carrying nothing else**: no photo id, no count, no author, none of the
+  moderation vocabulary. The phone reads `GET /api/events/:slug/wall`, the only source of data. The heartbeat
+  (`event: ping`, every 15 s, no `id:`) is the wall's own.
+- **A closed allow-list of facts** (`GUEST_FEED_SIGNALS`): `photo.moderated`, `photo.deleted`,
+  `photo.captionChanged`, `guest.erased`, `event.statusChanged`, `event.settingsChanged`. A type that is not
+  listed is not heard, so a fact added to the bus tomorrow stays silent for the room. `photo.uploaded` is not
+  listed: a guest never learns that something waits in moderation. `reaction.added` is not either.
+- **Coalesced:** facts are gathered over 250 ms into **one** frame (twelve photos approved at once give one),
+  under the bus sequence of the last of them. `Last-Event-ID` replays, once and under the newest id, the frames
+  that went out (a ring of 64).
+- **The reveal gate, on the signal** (ADR 0013, point 7): the state of the evening is read at **every flush** (never
+  cached). While it is held, the photo facts (`photo.*`, `guest.erased`) are **dropped**: no frame, nothing in
+  the ring, so the stream tells nothing the wall would hide, and nothing to count or to time.
+  `event.settingsChanged` and `event.statusChanged` carry nothing about photos and still go (the hour moved,
+  the evening closed). After the hour nothing announces it: the phone's own reveal timer reads again.
+- **One bus subscription per event**, however many phones; one beat for the event. The beat asks again whether the
+  event is still served: archived or suspended, every connection is told `retry: 60000` and ended. A revoked
+  guest's stream that is already open is not cut (the wall is public, nothing is lost).
+- **Limits** (counted apart from the wall's and the console's): 2 open streams per **guest** (the third is
+  `429 rate.limited`, `Retry-After: 30`), 1 000 on the box and 600 per event (`503 service.notReady`,
+  `Retry-After: 30`). A refusal is written before any header of the stream.
+- `drain()` ends these streams at shutdown, with the `retry: 2000` of the others.
+
+The phone opens it only while the page is visible (and for 60 s after it is hidden), reads the wall once on
+coming back if anything was missed, and polls the wall every 30 s if the stream stays down for 20 s.
 
 ### `GET /api/events/:slug/moderation/stream`
 

@@ -709,6 +709,20 @@ export const pt: UiText = {
     saveHelpSheet: 'Na folha que se abre, escolha “Salvar imagem” para guardá-la em Fotos.',
     saveHelpFiles:
       'A foto está no app Arquivos, na pasta Downloads. Para que ela vá para Fotos, abra a festa no Safari: no aplicativo de mensagens, toque em Compartilhar e depois em “Abrir no Safari”.',
+    /* The live feed (ADR 0026): the pill that counts what arrived while the guest was scrolled, and the placeholder of a removed photo. */
+    newPhotos: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} foto nova`,
+        other: `${t.number(count)} fotos novas`,
+      }),
+    /** The accessible name of that pill. */
+    newPhotosShow: (count: number) =>
+      t.count(count, {
+        one: 'Mostrar a foto nova',
+        other: `Mostrar as ${t.number(count)} fotos novas`,
+      }),
+    retired: 'Foto removida',
+    retiredHint: 'Esta foto foi removida da festa.',
   },
 
   wall: {
@@ -5443,6 +5457,28 @@ export const pt: UiText = {
     accountDeleteBody:
       'Ela será apagada. Se estava publicada no site, será retirada manualmente nos próximos dias.',
     accountDeleted: 'Sua opinião foi excluída.',
+  },
+  /** The "send the album to your guests" card on the home page of a finished event. */
+  albumCard: {
+    title: 'Envie o álbum aos seus convidados',
+    body: 'A festa acabou e as fotos estão prontas. Um link basta para os seus convidados as encontrarem e baixarem, sem conta e sem aplicativo.',
+    lifetimeHint: 'O link fica aberto por 30 dias. Qualquer pessoa que o receba vê o álbum.',
+    create: 'Criar o link',
+    creating: 'Criando o link…',
+    created:
+      'Aqui está o link, com uma mensagem pronta para enviar. Copie agora: o link não será mostrado de novo.',
+    messageLabel: 'Sua mensagem',
+    message: (eventName: string, url: string, until: string) =>
+      `Obrigado por ter feito de “${eventName}” uma noite tão bonita.\nTodas as fotos estão aqui: ${url}\nO link fica aberto até ${until}.`,
+    copyMessage: 'Copiar a mensagem',
+    copied: 'Mensagem copiada.',
+    copyFailed: 'Seu navegador não quis copiar. A mensagem está selecionada: copie à mão.',
+    share: 'Compartilhar',
+    later: 'Mais tarde',
+    never: 'Não, obrigado',
+    leaveWarning:
+      'O link não foi copiado e não será mostrado de novo. Sair desta página mesmo assim?',
+    options: 'Escolher uma duração ou uma senha',
   },
   siteFeedback: {
     title: 'Opiniões dos anfitriões',

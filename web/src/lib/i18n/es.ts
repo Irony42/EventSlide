@@ -1236,6 +1236,20 @@ export const es: UiText = {
     saveHelpSheet: 'En la hoja que se abre, elija «Guardar imagen» para ponerla en Fotos.',
     saveHelpFiles:
       'La foto está en la app Archivos, en la carpeta Descargas. Para que vaya a Fotos, abra la fiesta en Safari: en la aplicación de mensajería, toque Compartir y luego «Abrir en Safari».',
+    /* The live feed (ADR 0026): the pill that counts what arrived while the guest was scrolled, and the placeholder of a removed photo. */
+    newPhotos: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} foto nueva`,
+        other: `${t.number(count)} fotos nuevas`,
+      }),
+    /** The accessible name of that pill. */
+    newPhotosShow: (count: number) =>
+      t.count(count, {
+        one: 'Mostrar la foto nueva',
+        other: `Mostrar las ${t.number(count)} fotos nuevas`,
+      }),
+    retired: 'Foto retirada',
+    retiredHint: 'Esta foto se ha retirado de la fiesta.',
   },
 
   wall: {
@@ -5673,6 +5687,28 @@ export const es: UiText = {
     accountDeleteBody:
       'Se borrará. Si estaba publicada en el sitio web, se retirará a mano en los próximos días.',
     accountDeleted: 'Su opinión se ha eliminado.',
+  },
+  /** The "send the album to your guests" card on the home page of a finished event. */
+  albumCard: {
+    title: 'Envíe el álbum a sus invitados',
+    body: 'La fiesta ha terminado y las fotos están listas. Un enlace basta para que sus invitados las encuentren y las descarguen, sin cuenta y sin aplicación.',
+    lifetimeHint: 'El enlace queda abierto 30 días. Cualquiera que lo reciba puede ver el álbum.',
+    create: 'Crear el enlace',
+    creating: 'Creando el enlace…',
+    created:
+      'Aquí está el enlace, con un mensaje listo para enviar. Cópielo ahora: el enlace no volverá a mostrarse.',
+    messageLabel: 'Su mensaje',
+    message: (eventName: string, url: string, until: string) =>
+      `Gracias por haber hecho de «${eventName}» una noche tan bonita.\nTodas las fotos están aquí: ${url}\nEl enlace queda abierto hasta el ${until}.`,
+    copyMessage: 'Copiar el mensaje',
+    copied: 'Mensaje copiado.',
+    copyFailed: 'Su navegador no ha querido copiar. El mensaje está seleccionado: cópielo a mano.',
+    share: 'Compartir',
+    later: 'Más tarde',
+    never: 'No, gracias',
+    leaveWarning:
+      'El enlace no se ha copiado y no volverá a mostrarse. ¿Salir de esta página de todos modos?',
+    options: 'Elegir una duración o una contraseña',
   },
   siteFeedback: {
     title: 'Opiniones de los anfitriones',

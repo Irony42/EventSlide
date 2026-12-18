@@ -186,6 +186,7 @@ export const anEventSummary = (overrides: Partial<EventSummaryDto> = {}): EventS
   status: 'live',
   photoCount: 42,
   pendingCount: 0,
+  publishedCount: 42,
   guestCount: 18,
   usedBytes: 2_400_000,
   createdAt: CREATED_AT,
@@ -726,6 +727,7 @@ export const anEventDto = (overrides: Partial<EventDto> = {}): EventDto => ({
   status: 'live',
   photoCount: 0,
   pendingCount: 0,
+  publishedCount: 0,
   guestCount: 0,
   usedBytes: 0,
   createdAt: CREATED_AT,
@@ -1445,6 +1447,7 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   albumBookCoverUrl: vi.fn((slug: string) => `/api/events/${slug}/book-cover.pdf`),
   streamUrl: vi.fn((slug: string) => `/api/events/${slug}/stream`),
   moderationStreamUrl: vi.fn((slug: string) => `/api/events/${slug}/moderation/stream`),
+  guestFeedStreamUrl: vi.fn((slug: string) => `/api/events/${slug}/feed/stream`),
 
   ...overrides,
 })
