@@ -366,6 +366,10 @@ that renders guest-supplied content. The short version:
   refuses a token nothing reads, so the first design that draws a family adds its token in its own `spec46 <PR>` block.
   The photo book's PDF needs `.ttf` too (`src/infrastructure/media/fonts/`, `bookFonts.ts`, instantiated statically from
   variable files, Reserved Font Names read first). Every other family belongs to the PR of its design.
+  **A family the app already names keeps its name for the app**: a face declared as `Inter` or as a new weight of
+  `Bricolage Grotesque` re-set the whole app (the font stack names `Inter`, themed headings pick Bricolage at 800; CI
+  caught it on the 320 px host page and the guest upload pane). The print faces of those two are declared as
+  `Inter Print` and `Bricolage Print`; `scripts/webFonts.test.ts` maps them back to their licence and NOTICE entry.
   **Three more draw the photo book's Album noir (spec 46)**: Libre Caslon Display, Libre Caslon Text (upright and
   italic) and La Belle Aurore, about 150 kB of woff2 for the host's book preview only, and the same faces as `.ttf` in
   `src/infrastructure/media/fonts/` for the PDF (Libre Caslon Text is a static 400 cut of google/fonts' variable font,
@@ -582,6 +586,8 @@ Learned the hard way. Do not rediscover them.
     typecheck had read. The file is now `AlbumDeletionPage.test.tsx`, and `scripts/caseClash.test.ts` fails
     on any tracked pair a case-blind `tsc` would merge. Name a component's test after the component and a
     module's test after the module, and when they share a stem, give the page test a distinct one.
+
+14. **A printed text that is cut is a bug, and the strict fit says so (spec 46).** The designs of spec 46 put every text in a box carrying `data-text data-fit data-fit-floor="2.35" data-fit-strict` (`TEXT_FLOOR_CQW`). `useFitText` shrinks it to that floor and then **stops**: no tolerance, no ellipsis, and `data-clipped="true"` when it still overflows. Without `data-fit-floor` the loop never signals, so `fitAudit` (jsdom) and `tests/e2e/fixtures/textFit.ts` fail a text that lacks it. The card's width is `offsetWidth`, never `getBoundingClientRect().width` (a `rotate(90deg)` swaps it). Drawn glyphs carry `data-ornament` (a text may not half-cross one), a deliberate overlap `data-overlay`. A design in `UNDRAWN_DESIGNS` is typed and priced but **not offered** (`OFFERED_PRINT_DESIGNS`) and wears Essentiel until its PR draws it; `PrintCardNew.module.css` never names `.qr` (`printKit.contract`). Bowlby One has no latin-ext subset upstream: `LATIN_ONLY` in `scripts/webFonts.test.ts`.
 
 ---
 

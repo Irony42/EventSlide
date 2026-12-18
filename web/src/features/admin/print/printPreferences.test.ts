@@ -54,6 +54,27 @@ describe('the print preferences kept on this device', () => {
     expect(readPrintPreferences('noces')).toEqual({})
   })
 
+  it('remembers Grille’s disc and falls back to none for a disc it does not know', () => {
+    writePrintPreferences('noces', { design: 'grille', disc: 'outline' })
+    expect(readPrintPreferences('noces')).toEqual({ design: 'grille', disc: 'outline' })
+
+    window.localStorage.setItem(KEY, JSON.stringify({ design: 'grille', disc: 'ring' }))
+    expect(readPrintPreferences('noces')).toEqual({ design: 'grille' })
+  })
+
+  it('reads a drawn design of spec 46 and drops one it does not know or that is not drawn yet', () => {
+    for (const design of ['quine', 'grille']) {
+      window.localStorage.setItem(KEY, JSON.stringify({ design }))
+      expect(readPrintPreferences('noces')).toEqual({ design })
+    }
+    for (const design of ['carreau', 'conserve', 'fanzine']) {
+      window.localStorage.setItem(KEY, JSON.stringify({ design }))
+      expect(readPrintPreferences('noces')).toEqual({})
+    }
+    window.localStorage.setItem(KEY, JSON.stringify({ design: 'seyes' }))
+    expect(readPrintPreferences('noces')).toEqual({})
+  })
+
   it('does not throw when the storage refuses to read or write', () => {
     const blocked = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('blocked')

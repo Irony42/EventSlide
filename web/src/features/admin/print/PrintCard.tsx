@@ -6,10 +6,15 @@ import {
   invitationQrShareOf,
   isInvitationDesign,
   monogramOf,
+  isUndrawnDesign,
   qrShareOf,
+  DEFAULT_GRILLE_DISC,
+  type GrilleDisc,
   type PrintDesign,
+  type UndrawnDesign,
 } from '../../../lib/print/printDesigns'
 import { InvitationLayout } from './PrintCardInvitations'
+import { Grille, Quine } from './PrintCardNewDesigns'
 import { GarlandBanner, Photo } from './PrintCardParts'
 import { ZIGZAG } from './printCardShapes'
 import styles from './PrintCard.module.css'
@@ -63,9 +68,17 @@ export interface PrintCardProps {
    * same for every design** (a design that has no eyebrow would otherwise lose it).
    */
   readonly forHousehold?: string | undefined
+  /** Grille's disc (spec 46): flat, or its outline only. */
+  readonly disc?: GrilleDisc | undefined
 }
 
-export interface DesignProps extends Omit<PrintCardProps, 'design' | 'qr' | 'texts'> {
+export interface DesignProps extends Omit<
+  PrintCardProps,
+  'design' | 'qr' | 'texts' | 'forHousehold' | 'disc'
+> {
+  /** The household this card is for, for the designs that place its name themselves (spec 46). */
+  readonly household: string | undefined
+  readonly disc: GrilleDisc
   readonly texts: PrintCardTexts & { readonly tagline: string }
   readonly qr: ReactNode
   readonly monogram: string
@@ -86,14 +99,17 @@ export function PrintCard({
   focusY,
   texts,
   forHousehold,
+  disc = DEFAULT_GRILLE_DISC,
   ...rest
 }: PrintCardProps) {
   const t = useTranslations()
   // An invitation has its own disposition per design; a design with none wears the Essentiel one
   // **and its stylesheet**: the card is then an Essentiel one all the way down.
   const invitation = rest.invitation !== undefined
-  const shown: PrintDesign = invitation && !isInvitationDesign(design) ? 'essentiel' : design
-  const Design = DESIGNS[design]
+  // A design of spec 46 that is not drawn yet (P2) wears the Essentiel layout, stylesheet and QR share.
+  const shown: DrawnDesign =
+    (invitation && !isInvitationDesign(design)) || isUndrawnDesign(design) ? 'essentiel' : design
+  const Design = DESIGNS[shown]
   const style = {
     '--qr-share': String(
       invitation && isInvitationDesign(shown) ? invitationQrShareOf(shown) : qrShareOf(shown),
@@ -108,11 +124,13 @@ export function PrintCard({
     texts: { ...texts, tagline: texts.tagline ?? t.printKit.title },
     qr: <div className={styles['qr']}>{qr}</div>,
     monogram: monogramOf(texts.title),
+    household: forHousehold,
+    disc,
   }
   return (
     <article className={cx(styles['card'], styles[shown])} data-print-card={shown} style={style}>
       {invitation ? <InvitationLayout design={design} {...props} /> : <Design {...props} />}
-      {forHousehold === undefined ? null : (
+      {forHousehold === undefined || PLACES_ITS_HOUSEHOLD.has(shown) ? null : (
         <p className={styles['forHousehold']} data-household-name>
           {forHousehold}
         </p>
@@ -780,7 +798,13 @@ function Guirlande({
   )
 }
 
-const DESIGNS: Readonly<Record<PrintDesign, (props: DesignProps) => ReactNode>> = {
+/** A design that is not drawn yet is drawn as Essentiel (spec 46, P2 removes the difference). */
+type DrawnDesign = Exclude<PrintDesign, UndrawnDesign>
+
+/** The designs that put the household's name where their own drawing wants it (spec 46 §4.5). */
+const PLACES_ITS_HOUSEHOLD: ReadonlySet<DrawnDesign> = new Set(['quine', 'grille'])
+
+const DESIGNS: Readonly<Record<DrawnDesign, (props: DesignProps) => ReactNode>> = {
   essentiel: Essentiel,
   classique: Classique,
   ticket: Ticket,
@@ -796,4 +820,6 @@ const DESIGNS: Readonly<Record<PrintDesign, (props: DesignProps) => ReactNode>> 
   seventies: Seventies,
   nuit: Nuit,
   guirlande: Guirlande,
+  quine: Quine,
+  grille: Grille,
 }

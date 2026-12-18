@@ -13,8 +13,10 @@ import type { UiText } from '../../../lib/i18n/translations'
 import { PrintCard, type PrintCardInvitation, type PrintCardTexts } from './PrintCard'
 import { PRINT_SWATCHES, PRINT_SWATCH_IDS } from '../../../lib/print/printColours'
 import {
-  PRINT_DESIGNS,
+  GRILLE_DISCS,
+  OFFERED_PRINT_DESIGNS,
   PRINT_TEXT_LIMITS,
+  type GrilleDisc,
   type PrintDesign,
   type PrintTextField,
 } from '../../../lib/print/printDesigns'
@@ -127,7 +129,7 @@ export type DesignPickerProps = Pick<
   | 'eventColour'
   | 'locale'
 > & {
-  /** The designs offered, in order: all fifteen by default. */
+  /** The designs offered, in order: all that are drawn by default. */
   readonly designs?: readonly PrintDesign[]
   /** Set for an invitation: the thumbnails then show the invitation layouts. */
   readonly invitation?: PrintCardInvitation | undefined
@@ -146,7 +148,7 @@ export function DesignPicker({
   colour,
   eventColour,
   locale,
-  designs = PRINT_DESIGNS,
+  designs = OFFERED_PRINT_DESIGNS,
   invitation,
   name = 'print-design',
 }: DesignPickerProps) {
@@ -393,5 +395,41 @@ export function InkControls({
       ) : null}
       {logo ? <p className={styles['help']}>{t.admin.printKitLogoHint}</p> : null}
     </>
+  )
+}
+
+const DISC_LABELS: Readonly<Record<GrilleDisc, (text: UiText) => string>> = {
+  fill: (text) => text.admin.printDiscFill,
+  outline: (text) => text.admin.printDiscOutline,
+}
+
+/**
+ * The one variant control of Grille (spec 46 §4.6): its disc is flat, or only its outline (which
+ * is also lighter on the ink). Shown under the design picker when Grille is the design.
+ */
+export function DiscControl({
+  disc,
+  onDisc,
+}: {
+  readonly disc: GrilleDisc
+  readonly onDisc: (disc: GrilleDisc) => void
+}) {
+  const t = useTranslations()
+  return (
+    <fieldset className={styles['group']}>
+      <legend className={styles['legend']}>{t.admin.printKitDisc}</legend>
+      {GRILLE_DISCS.map((choice) => (
+        <label key={choice} className={styles['radio']}>
+          <input
+            type="radio"
+            name="print-disc"
+            value={choice}
+            checked={disc === choice}
+            onChange={() => onDisc(choice)}
+          />
+          {DISC_LABELS[choice](t)}
+        </label>
+      ))}
+    </fieldset>
   )
 }
