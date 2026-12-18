@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Button } from '../../design-system/components/Button'
 import { ApiError } from '../../lib/http'
 import { useTranslations } from '../../lib/i18n/useTranslations'
@@ -20,13 +20,28 @@ export function GuestRsvpRecover({ token }: { readonly token: string }) {
   const [open, setOpen] = useState(false)
   const [address, setAddress] = useState('')
   const [website, setWebsite] = useState('')
-  const [phase, setPhase] = useState<'idle' | 'sending' | 'done' | 'busy' | 'failed'>('idle')
+  const [phase, setPhase] = useState<'idle' | 'empty' | 'sending' | 'done' | 'busy' | 'failed'>(
+    'idle',
+  )
   const panelId = useId()
   const statusId = useId()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const statusRef = useRef<HTMLParagraphElement>(null)
+
+  // Focus follows the outcome: the field when it was left empty (it is the one to fix), the status line once the
+  // answer is in, so a screen reader reads it and a keyboard user is not left on a button that has gone quiet.
+  useEffect(() => {
+    if (phase === 'empty') inputRef.current?.focus()
+    else if (phase === 'done' || phase === 'busy' || phase === 'failed') statusRef.current?.focus()
+  }, [phase])
 
   const send = (event: FormEvent) => {
     event.preventDefault()
-    if (phase === 'sending' || address.trim() === '') return
+    if (phase === 'sending') return
+    if (address.trim() === '') {
+      setPhase('empty')
+      return
+    }
     setPhase('sending')
     const asked = api.guestRecoverRequest(token, {
       email: address.trim(),
@@ -40,13 +55,15 @@ export function GuestRsvpRecover({ token }: { readonly token: string }) {
   }
 
   const message =
-    phase === 'done'
-      ? t.recoverDone
-      : phase === 'busy'
-        ? t.recoverBusy
-        : phase === 'failed'
-          ? t.recoverFailed
-          : null
+    phase === 'empty'
+      ? t.recoverEmpty
+      : phase === 'done'
+        ? t.recoverDone
+        : phase === 'busy'
+          ? t.recoverBusy
+          : phase === 'failed'
+            ? t.recoverFailed
+            : null
 
   return (
     <div className={styles['recover']}>
@@ -67,7 +84,9 @@ export function GuestRsvpRecover({ token }: { readonly token: string }) {
             name="recoverEmail"
             autoComplete="email"
             maxLength={320}
+            ref={inputRef}
             value={address}
+            aria-invalid={phase === 'empty' ? true : undefined}
             aria-describedby={statusId}
             onChange={(event) => setAddress(event.target.value)}
           />
@@ -86,10 +105,17 @@ export function GuestRsvpRecover({ token }: { readonly token: string }) {
         <Button type="submit" size="lg" block loading={phase === 'sending'}>
           {t.recoverSend}
         </Button>
-        <p id={statusId} role="status" className={styles['recoverStatus']}>
-          {message}
-        </p>
       </form>
+      {/* Outside the form, which is hidden until opened: a live region that is hidden announces nothing. */}
+      <p
+        id={statusId}
+        ref={statusRef}
+        tabIndex={-1}
+        role="status"
+        className={styles['recoverStatus']}
+      >
+        {message}
+      </p>
     </div>
   )
 }

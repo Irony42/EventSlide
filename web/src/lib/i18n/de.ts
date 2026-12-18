@@ -4205,6 +4205,7 @@ export const de: UiText = {
       recoverOpenFailed:
         'Der Link konnte nicht geöffnet werden: die Verbindung ist fehlgeschlagen. Versuchen Sie es erneut.',
       recoverRetry: 'Erneut versuchen',
+      recoverEmpty: 'Geben Sie die Adresse ein, die Sie mit Ihrer Antwort angegeben haben.',
       mailSent: (masked: string) => `Eine E-Mail mit Ihrem Link ist unterwegs an ${masked}.`,
       noticeNames:
         'Ihre Antwort sehen die Gastgeber. Nur Ihr Vorname kann jeder Person gezeigt werden, die den Einladungslink hat, wenn Sie das Kästchen ankreuzen. Sie wird spätestens zwei Monate nach der Feier gelöscht. Mit Ihrem Link können Sie sie ändern oder löschen.',

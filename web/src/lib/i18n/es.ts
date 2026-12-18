@@ -4156,6 +4156,7 @@ export const es: UiText = {
       recoverExpired: 'Este enlace ya no es válido. Pide uno nuevo.',
       recoverOpenFailed: 'No se pudo abrir el enlace: falló la conexión. Inténtalo de nuevo.',
       recoverRetry: 'Reintentar',
+      recoverEmpty: 'Escribe la dirección que diste con tu respuesta.',
       mailSent: (masked: string) => `Un correo con tu enlace va de camino a ${masked}.`,
       noticeNames:
         'Tu respuesta la ve el anfitrión. Solo tu nombre de pila (la primera palabra de tu nombre) puede mostrarse a cualquiera que tenga el enlace de la invitación, si marcas la casilla. Se borra como máximo dos meses después de la fiesta. Puedes cambiarla o borrarla con tu enlace.',

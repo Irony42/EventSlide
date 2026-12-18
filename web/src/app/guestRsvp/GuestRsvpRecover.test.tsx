@@ -275,3 +275,63 @@ describe('a recovery link that fails or succeeds (spec 45)', () => {
     expect(readStoredHouseholdToken(TOKEN)).toBeNull()
   })
 })
+
+describe('"Recevoir mon lien", for keyboard and screen readers (spec 45)', () => {
+  it('has its status region in the page before the form is opened, outside the form', async () => {
+    const { container } = render()
+    await screen.findByRole('button', { name: t.recoverAsk })
+
+    const status = screen.getByRole('status')
+
+    expect(status).toBeInTheDocument()
+    expect(container.querySelector('form')?.contains(status)).toBe(false)
+  })
+
+  it('says an empty address is wrong instead of returning silently: aria-invalid, a message, focus on the field', async () => {
+    const user = userEvent.setup()
+    const guestRecoverRequest = vi.fn(async () => ({ requested: true as const }))
+    render({ guestRecoverRequest })
+    await user.click(await screen.findByRole('button', { name: t.recoverAsk }))
+    const field = screen.getByLabelText(t.recoverLabel)
+
+    await user.click(screen.getByRole('button', { name: t.recoverSend }))
+
+    expect(guestRecoverRequest).not.toHaveBeenCalled()
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByRole('status')).toHaveTextContent(t.recoverEmpty)
+    expect(field).toHaveAttribute('aria-describedby', screen.getByRole('status').id)
+    expect(field).toHaveFocus()
+
+    await user.type(field, 'lea@example.test')
+    await user.click(screen.getByRole('button', { name: t.recoverSend }))
+    await screen.findByText(t.recoverDone)
+    expect(field).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('moves focus to the status once the answer is in, and empties it while the next ask is out', async () => {
+    const user = userEvent.setup()
+    const release: { current: (() => void) | null } = { current: null }
+    const guestRecoverRequest = vi
+      .fn<Api['guestRecoverRequest']>()
+      .mockResolvedValueOnce({ requested: true })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            release.current = () => resolve({ requested: true })
+          }),
+      )
+    render({ guestRecoverRequest })
+    await user.click(await screen.findByRole('button', { name: t.recoverAsk }))
+    await user.type(screen.getByLabelText(t.recoverLabel), 'lea@example.test')
+
+    await user.click(screen.getByRole('button', { name: t.recoverSend }))
+    await screen.findByText(t.recoverDone)
+    expect(screen.getByRole('status')).toHaveFocus()
+
+    await user.click(screen.getByRole('button', { name: t.recoverSend }))
+    await waitFor(() => expect(guestRecoverRequest).toHaveBeenCalledTimes(2))
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    release.current?.()
+    await screen.findByText(t.recoverDone)
+  })
+})

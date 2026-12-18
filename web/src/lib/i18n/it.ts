@@ -4124,6 +4124,7 @@ export const it: UiText = {
       recoverExpired: 'Questo link non è più valido. Chiedine uno nuovo.',
       recoverOpenFailed: 'Non è stato possibile aprire il link: connessione non riuscita. Riprova.',
       recoverRetry: 'Riprova',
+      recoverEmpty: 'Inserisci l’indirizzo dato con la tua risposta.',
       mailSent: (masked: string) => `Un’e-mail con il tuo link sta arrivando a ${masked}.`,
       noticeNames:
         'La tua risposta la vede chi organizza. Solo il tuo nome (la prima parola del tuo nome) può essere mostrato a chiunque abbia il link dell’invito, se spunti la casella. Viene cancellata al più tardi due mesi dopo la festa. Puoi modificarla o eliminarla con il tuo link.',
