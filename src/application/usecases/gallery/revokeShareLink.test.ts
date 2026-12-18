@@ -42,6 +42,30 @@ describe('revokeShareLink', () => {
     expect((await revoke()).ok).toBe(true)
   })
 
+  it('writes one audit line saying who took the link back, and none when there was no link', async () => {
+    expect((await revoke()).ok).toBe(true)
+    expect((await world.audit.list({ limit: 10 })).items).toEqual([])
+
+    world.seedLink()
+    await revoke()
+
+    const page = await world.audit.list({ limit: 10 })
+    expect(page.items.map((row) => [row.action, row.actor.userId])).toEqual([
+      ['event.shareLinkRevoked', OWNER],
+    ])
+  })
+
+  it('takes the link back only after its audit line is written', async () => {
+    world.seedLink()
+    const failing = { record: () => Promise.reject(new Error('disk full')) }
+
+    await expect(
+      makeRevokeShareLink({ ...world, audit: failing })({ eventId: WEDDING, actorId: OWNER }),
+    ).rejects.toThrow('disk full')
+
+    expect(await world.shareLinks.findCurrent(WEDDING)).not.toBeNull()
+  })
+
   it('leaves another event’s link alone', async () => {
     world.seedLink({ id: 'gala-link', eventId: GALA, createdBy: STRANGER })
 

@@ -167,6 +167,11 @@ export const AUDIT_ACTIONS = {
     subject: 'event',
     details: { from: detail.eventRole, to: detail.eventRole },
   },
+  /**
+   * A host took the event's shared gallery link back (`revokeShareLink`). Written only when there was a link to
+   * take back. The actor says who: a co-host may revoke the link an owner made, so the owner can read it.
+   */
+  'event.shareLinkRevoked': { subject: 'event', details: {} },
   /** A member left the event or was removed from it (`removeMember`), with the role they held. */
   'event.memberRemoved': { subject: 'event', details: { role: detail.eventRole } },
   /**

@@ -6,6 +6,7 @@ import { asEventId, asUserId, type EventId } from '../../domain/shared/ids'
 import { CapturingLogger } from './capturingLogger'
 import { AT, anEvent, aShareLink, aUser, type ShareLinkInput } from './builders'
 import { FakeArchiveWriter } from './fakeArchiveWriter'
+import { FakeAuditLog } from './fakeAuditLog'
 import { FakeClock } from './fakeClock'
 import { FakeEventRepository } from './fakeEventRepository'
 import { FakeEventStatsRepository } from './fakeEventStatsRepository'
@@ -48,6 +49,8 @@ export interface GalleryWorld {
   readonly events: FakeEventRepository
   readonly photos: FakePhotoRepository
   readonly shareLinks: FakeShareLinkRepository
+  /** Every audit line the use cases wrote. */
+  readonly audit: FakeAuditLog
   readonly signer: FakeGallerySigner
   readonly hasher: FakePasswordHasher
   readonly ids: SequentialIdGenerator
@@ -103,6 +106,7 @@ export const buildGalleryWorld = (): GalleryWorld => {
     events,
     photos,
     shareLinks,
+    audit: new FakeAuditLog().withAccounts(OWNER, CO_OWNER, MODERATOR, STRANGER),
     signer,
     hasher: new FakePasswordHasher(),
     ids: new SequentialIdGenerator(),

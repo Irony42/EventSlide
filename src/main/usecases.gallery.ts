@@ -36,6 +36,7 @@ export const galleryUseCases = (adapters: Adapters, { engagement }: SharedHooks)
     events: adapters.events,
     shareLinks: adapters.shareLinks,
     memberships: adapters.memberships,
+    audit: adapters.audit,
     clock: adapters.clock,
   }),
   openGallery: makeOpenGallery({

@@ -172,7 +172,13 @@ const CASES: readonly Case[] = [
     name: 'revokeShareLink',
     member: 'owner',
     ask: ({ events, memberships }, actorId) =>
-      makeRevokeShareLink({ events, memberships, shareLinks: gone(), clock: gone() })({
+      makeRevokeShareLink({
+        events,
+        memberships,
+        shareLinks: gone(),
+        audit: gone(),
+        clock: gone(),
+      })({
         eventId: EVENT,
         actorId,
       }),
