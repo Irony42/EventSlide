@@ -19,6 +19,13 @@ const MAX_TOLERANCE_PX = 1.5
  * Script faces draw past their line box, so an overflow of under 14 % of the size is tolerated, up
  * to a pixel and a half: a card drawn big must not cut a line of its text.
  *
+ * **Strict mode** (spec 46, `data-fit-strict`): a branch of the `data-fit-floor` path for the texts of the
+ * designs that may never be cut. Same loop, but it measures with no tolerance, and on reaching the
+ * floor it neither clamps nor ends with an ellipsis: the text stays whole, and if it still overflows
+ * the hook writes `data-clipped="true"` (what the tests read: the design has no room for it). The
+ * card's width is its layout width (`offsetWidth`): `getBoundingClientRect` of a card turned by
+ * `rotate(90deg)` (the tent, spec 46 §8.1) is its height, and every `cqw` would be about 1.41 off.
+ *
  * Measured, so it does nothing where nothing is laid out (jsdom), and runs again when the fonts
  * arrive (a fallback face measures differently) and when the sheet is resized.
  */
@@ -43,7 +50,7 @@ export function useFitText(root: RefObject<HTMLElement | null>, key: string): vo
 
 const fitAll = (root: HTMLElement): void => {
   for (const card of root.querySelectorAll<HTMLElement>('[data-print-card]')) {
-    const width = card.getBoundingClientRect().width
+    const width = card.offsetWidth
     if (width === 0) continue
     for (const text of card.querySelectorAll<HTMLElement>('[data-fit]')) fit(text, width)
   }
@@ -54,7 +61,9 @@ const fitAll = (root: HTMLElement): void => {
  * is the `max-block-size` the design gives it: a text of automatic height is as tall as its lines,
  * and comparing it with itself would read the ink of a tall face (Anton, a script) as overflow.
  */
-const overflows = (text: HTMLElement, size: number): boolean => {
+const overflows = (text: HTMLElement, size: number, strict = false): boolean => {
+  // Strict texts: the box is the box, to the pixel. The browser rounds both numbers the same way.
+  if (strict) return text.scrollHeight > text.clientHeight || text.scrollWidth > text.clientWidth
   const ceiling = parseFloat(getComputedStyle(text).maxHeight)
   const limit = Number.isFinite(ceiling) ? ceiling : text.clientHeight
   // 14 % of the size, but never more than a pixel and a half: on a card drawn big (the invitation's
@@ -63,11 +72,17 @@ const overflows = (text: HTMLElement, size: number): boolean => {
   return text.scrollHeight > limit + tolerance || text.scrollWidth > text.clientWidth + 1
 }
 
-const shrink = (text: HTMLElement, cardWidth: number, floor: number): number => {
+const shrink = (text: HTMLElement, cardWidth: number, floor: number, strict: boolean): number => {
   let size = parseFloat(getComputedStyle(text).fontSize)
-  for (let step = 0; step < MAX_STEPS && overflows(text, size); step++) {
+  for (let step = 0; step < MAX_STEPS && overflows(text, size, strict); step++) {
     // A text with a legibility floor never goes under it: what does not fit is clipped below.
-    if (floor > 0 && ((size * STEP) / cardWidth) * 100 < floor) break
+    if (floor > 0 && ((size * STEP) / cardWidth) * 100 < floor) {
+      // A strict text takes one last step down to the floor itself, so none of its room is wasted.
+      if (!strict || (size / cardWidth) * 100 <= floor) break
+      size = (floor / 100) * cardWidth
+      text.style.fontSize = `${floor.toFixed(3)}cqw`
+      continue
+    }
     size *= STEP
     text.style.fontSize = `${((size / cardWidth) * 100).toFixed(3)}cqw`
   }
@@ -101,14 +116,19 @@ const fit = (text: HTMLElement, cardWidth: number): void => {
   delete text.dataset['clamped']
   text.style.removeProperty('-webkit-box-orient')
   text.style.removeProperty('-webkit-line-clamp')
+  delete text.dataset['clipped']
+  const strict = text.dataset['fitStrict'] !== undefined
   const legible = Number(text.dataset['fitFloor'])
   const floorCqw = Number.isFinite(legible) && legible > 0 ? legible : 0
-  const found = shrink(text, cardWidth, floorCqw)
+  const found = shrink(text, cardWidth, floorCqw, strict)
   const floor = Number(text.dataset['fitMin'])
   if (Number.isFinite(floor) && floor > 0 && found < floor) {
     text.style.fontSize = ''
     text.style.whiteSpace = 'normal'
-    shrink(text, cardWidth, floorCqw)
+    shrink(text, cardWidth, floorCqw, strict)
   }
-  if (floorCqw > 0 && overflows(text, parseFloat(getComputedStyle(text).fontSize))) clamp(text)
+  if (floorCqw > 0 && overflows(text, parseFloat(getComputedStyle(text).fontSize), strict)) {
+    if (strict) text.dataset['clipped'] = 'true'
+    else clamp(text)
+  }
 }

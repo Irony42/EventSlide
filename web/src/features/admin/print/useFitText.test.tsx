@@ -11,10 +11,12 @@ function Card({
   text,
   min,
   floor,
+  strict = false,
 }: {
   readonly text: string
   readonly min?: string
   readonly floor?: string
+  readonly strict?: boolean
 }) {
   const root = useRef<HTMLDivElement>(null)
   useFitText(root, text)
@@ -25,6 +27,7 @@ function Card({
           data-fit
           {...(min === undefined ? {} : { 'data-fit-min': min })}
           {...(floor === undefined ? {} : { 'data-fit-floor': floor })}
+          {...(strict ? { 'data-fit-strict': '' } : {})}
         >
           {text}
         </h2>
@@ -33,9 +36,18 @@ function Card({
   )
 }
 
-const laidOut = (lines: (size: number, wrapped: boolean) => number, width = 200) => {
+/**
+ * `transformedWidth` is what `getBoundingClientRect` would answer for a card turned by 90 degrees: its
+ * height. The hook must not read it: `offsetWidth` is the card's layout width, the one a `cqw` is.
+ */
+const laidOut = (
+  lines: (size: number, wrapped: boolean) => number,
+  width = 200,
+  transformedWidth = width,
+) => {
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(width)
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-    width,
+    width: transformedWidth,
   } as DOMRect)
   vi.spyOn(window, 'getComputedStyle').mockImplementation(
     (element: Element) =>
@@ -139,5 +151,78 @@ describe('useFitText', () => {
 
     expect(title.style.display).toBe('')
     expect(title.dataset['clamped']).toBeUndefined()
+  })
+
+  describe('strict mode (spec 46)', () => {
+    it('stops at the floor and keeps the text whole: no clamp, no ellipsis, data-clipped instead', () => {
+      laidOut(() => 12)
+      const { container } = render(
+        <Card text="Un mot beaucoup trop long pour la carte" floor="9" strict />,
+      )
+      const title = container.querySelector('h2') as HTMLElement
+
+      expect(parseFloat(title.style.fontSize)).toBeCloseTo(9, 2)
+      expect(title.style.display).toBe('')
+      expect(title.style.overflow).toBe('')
+      expect(title.style.getPropertyValue('-webkit-line-clamp')).toBe('')
+      expect(title.dataset['clamped']).toBeUndefined()
+      expect(title.dataset['clipped']).toBe('true')
+    })
+
+    it('raises no signal for a text that fits, however far it was shrunk', () => {
+      laidOut(() => 3)
+      const { container } = render(<Card text="Anniversaire surprise" floor="2" strict />)
+      const title = container.querySelector('h2') as HTMLElement
+
+      expect(title.style.fontSize).toMatch(/cqw$/)
+      expect(title.dataset['clipped']).toBeUndefined()
+    })
+
+    it('has no tolerance: a pixel of overflow shrinks a strict text that a normal one lets be', () => {
+      // 61 px of text in a 60 px box at 40 px: inside the normal 1.5 px, outside the strict none.
+      laidOut(() => 1.525)
+      const normal = render(<Card text="Normal" floor="2" />)
+      expect((normal.container.querySelector('h2') as HTMLElement).style.fontSize).toBe('')
+      normal.unmount()
+
+      const strict = render(<Card text="Strict" floor="2" strict />)
+      expect((strict.container.querySelector('h2') as HTMLElement).style.fontSize).toMatch(/cqw$/)
+    })
+
+    it('without a floor there is nothing to stop at and nothing to report', () => {
+      laidOut(() => 12)
+      const { container } = render(<Card text="Sans plancher" strict />)
+      const title = container.querySelector('h2') as HTMLElement
+
+      expect(parseFloat(title.style.fontSize)).toBeLessThan(9)
+      expect(title.dataset['clipped']).toBeUndefined()
+    })
+
+    it('takes the signal off again when the text changes and fits', () => {
+      laidOut(() => 12)
+      const { container, rerender } = render(<Card text="Trop long" floor="9" strict />)
+      const title = container.querySelector('h2') as HTMLElement
+      expect(title.dataset['clipped']).toBe('true')
+
+      vi.restoreAllMocks()
+      laidOut(() => 1)
+      rerender(<Card text="Court" floor="9" strict />)
+
+      expect(title.dataset['clipped']).toBeUndefined()
+    })
+  })
+
+  it('measures the card by its layout width, which a rotation does not change', () => {
+    // A card turned by 90 degrees: its box says 283, its layout is 200. The size is in cqw of 200.
+    laidOut(() => 3, 200, 283)
+    const { container } = render(
+      <Card text="Une carte tournée sur son chevalet" floor="2" strict />,
+    )
+    const title = container.querySelector('h2') as HTMLElement
+
+    const written = parseFloat(title.style.fontSize)
+    // 3 lines must fit 60 px: at most 20 px = 10 cqw of 200 px (7.07 cqw if 283 were the width).
+    expect(written * 2 * 3).toBeLessThanOrEqual(60 + 1)
+    expect(written).toBeGreaterThan(8)
   })
 })
