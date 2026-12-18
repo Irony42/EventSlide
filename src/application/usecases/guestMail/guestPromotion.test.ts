@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { asGuestRsvpId } from '../../../domain/shared/ids'
+import { aGuestInvite } from '../../testing/builders'
 import { OWNER, WEDDING, rsvpScene, type RsvpScene } from '../../testing/rsvpScene'
 
 /**
@@ -234,5 +235,163 @@ describe('G3, the promotion from the waiting list (spec 45)', () => {
     expect(bare.mailer.canDeliver).toBe(true)
     // A box that never had a relay has no address to write to: the sweep has nothing to replay.
     expect(await bare.sweepGuestMails()).toMatchObject({ noticed: 0, sent: 0, failed: 0 })
+  })
+
+  describe('the queue and its failures', () => {
+    const hold = async (): Promise<void> => {
+      scene.mailBudget.take = async () => false
+      await promote()
+      scene.mailBudget.take = async () => true
+      scene.clock.advance(9 * HOUR)
+    }
+
+    it('counts a refusal of the relay as unsent and does not try again', async () => {
+      await hold()
+      scene.mailer.failNextWith('rejected')
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ noticed: 1, sent: 0, unsent: 1 })
+      expect(await scene.sweepGuestMails()).toMatchObject({ noticed: 0, unsent: 0 })
+    })
+
+    it('settles, without a mail, a queued mail whose invitation stopped mailing', async () => {
+      await hold()
+      await scene.invites.setGuestMails(WEDDING, false)
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ noticed: 1, sent: 0, unsent: 0 })
+      await scene.invites.setGuestMails(WEDDING, true)
+      expect(await scene.sweepGuestMails()).toMatchObject({ noticed: 0, sent: 0 })
+      expect(placeMails()).toEqual([])
+    })
+
+    it('does nothing, and notes nothing, without a relay', async () => {
+      await hold()
+      Object.defineProperty(scene.mailer, 'canDeliver', { value: false })
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ noticed: 0, sent: 0, stale: 0 })
+      Object.defineProperty(scene.mailer, 'canDeliver', { value: true })
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 1 })
+    })
+
+    it('does not queue a promotion without a relay, nor for a party with no start', async () => {
+      Object.defineProperty(scene.mailer, 'canDeliver', { value: false })
+      const bare = await promote()
+      expect(bare.ok && bare.value.guestMail).toBe('none')
+      Object.defineProperty(scene.mailer, 'canDeliver', { value: true })
+
+      const second = await reply('Inès Bernard', 'ines@example.test')
+      await scene.invites.saveContent(aGuestInvite({ eventId: WEDDING }))
+      const noStart = await promote(second)
+
+      expect(noStart.ok && noStart.value.guestMail).toBe('none')
+      expect(placeMails()).toEqual([])
+    })
+
+    it('leaves alone a queued mail of a kind it cannot write yet', async () => {
+      await scene.mailLedger.enqueue(
+        asGuestRsvpId(waiting),
+        WEDDING,
+        'changed',
+        'changed@x',
+        new Date(START.getTime()),
+      )
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ noticed: 0, sent: 0, failed: 0 })
+      expect(placeMails()).toEqual([])
+    })
+
+    it('holds a mail the guest ceilings refuse, like the budget, and keeps it queued', async () => {
+      await hold()
+      scene.mailThrottle.take = async () => false
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0, skippedBudget: 1 })
+      scene.mailThrottle.take = async () => true
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 1 })
+    })
+
+    it('stops asking at the first refusal of the day budget: the next mails would meet it', async () => {
+      const second = await reply('Inès Bernard', 'ines@example.test')
+      scene.mailBudget.take = async () => false
+      await promote()
+      await promote(second)
+      scene.clock.advance(9 * HOUR)
+      let asked = 0
+      scene.mailBudget.take = async () => {
+        asked += 1
+        return false
+      }
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ skippedBudget: 1 })
+      expect(asked).toBe(1)
+    })
+
+    it('does not mail a party that lost its start date: the page is not served any more', async () => {
+      await hold()
+      await scene.invites.saveContent(aGuestInvite({ eventId: WEDDING }))
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0, stale: 1 })
+      expect(placeMails()).toEqual([])
+    })
+
+    it('skips a queued mail whose event is gone', async () => {
+      await hold()
+      await scene.events.delete(WEDDING)
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ noticed: 0, sent: 0, failed: 0 })
+    })
+
+    it('skips a queued mail whose invitation is gone', async () => {
+      await hold()
+      scene.invites.findByEvent = async () => null
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ noticed: 0, sent: 0, failed: 0 })
+    })
+
+    it('counts a mail it could not examine and goes on, and never throws', async () => {
+      await hold()
+      scene.events.findById = async () => {
+        throw new TypeError('hote@example.test')
+      }
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ failed: 1, sent: 0 })
+    })
+
+    it('counts a queue it could not read, and never throws', async () => {
+      scene.mailLedger.pending = async () => {
+        throw new TypeError('database is locked')
+      }
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ failed: 1, sent: 0 })
+    })
+
+    it('answers unsent, and logs the error name and nothing else, when a store throws during the promotion', async () => {
+      scene.mailLedger.enqueue = async () => {
+        throw new TypeError('hote@example.test')
+      }
+
+      const promoted = await promote()
+
+      expect(promoted.ok && promoted.value.guestMail).toBe('unsent')
+      expect(promoted.ok && promoted.value.rsvp.answer).toBe('yes')
+      expect(
+        scene.logger.lines.filter((line) => line.message === 'a promotion mail failed'),
+      ).toEqual([
+        { level: 'error', message: 'a promotion mail failed', context: { error: 'TypeError' } },
+      ])
+      expect(JSON.stringify(scene.logger.lines)).not.toContain('hote@')
+    })
+
+    it('logs unknown for a thrown value that is not an Error', async () => {
+      scene.mailLedger.enqueue = async () => {
+        throw 'plain'
+      }
+
+      await promote()
+
+      expect(
+        scene.logger.lines.find((l) => l.message === 'a promotion mail failed')?.context,
+      ).toEqual({
+        error: 'unknown',
+      })
+    })
   })
 })

@@ -77,7 +77,7 @@ export const makeSweepGuestMails = (deps: SweepGuestMailsDeps): SweepGuestMails 
           if (found === null) continue
           const quiet = inQuietHours(now, found.invite.content.timeZone ?? DEFAULT_NOTICE_TIME_ZONE)
           const outcome = await deliverQueuedMail(deps, found.event, found.invite, row, now, quiet)
-          if (outcome === null || outcome === 'quiet' || outcome === 'noRelay') continue
+          if (outcome === null || outcome === 'quiet') continue
           if (outcome === 'budget' || outcome === 'throttled') {
             skippedBudget += 1
             // The day's budget is the box's: the next mails would meet the same refusal.
