@@ -873,6 +873,10 @@ export const streamConnectionLimiter = ({
   }
 
   const acquire: RequestHandler = (req, res, next) => {
+    // A phone that hung up during the middlewares in front (an `await` each) has already emitted
+    // its `close`: a slot taken now would never be given back, and two such aborts would lock a
+    // guest out until the process restarts. There is nobody to answer.
+    if (res.destroyed) return
     if (refused(req, res)) return
 
     const key = keyOf(req)

@@ -36,6 +36,14 @@ describe('usePageActivity', () => {
     expect(view.result.current.atTop).toBe(true)
   })
 
+  it('a guest reading the first card is not at the top: nothing may be inserted above it', () => {
+    const view = renderHook(() => usePageActivity())
+
+    act(() => setScroll(40))
+
+    expect(view.result.current.atTop).toBe(false)
+  })
+
   it('follows the visibility of the tab', () => {
     const view = renderHook(() => usePageActivity())
 
@@ -54,9 +62,9 @@ describe('usePageActivity', () => {
     })
     const after = renders
 
-    act(() => setScroll(10))
-    act(() => setScroll(50))
-    act(() => setScroll(90))
+    act(() => setScroll(2))
+    act(() => setScroll(5))
+    act(() => setScroll(AT_TOP_PX))
     expect(renders).toBe(after)
 
     expect(add).toHaveBeenCalledWith('scroll', expect.any(Function), { passive: true })

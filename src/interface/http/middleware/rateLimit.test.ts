@@ -10,7 +10,7 @@ import express, {
   type Response,
 } from 'express'
 import request from '../testing/request'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Logger } from '../../../application/ports/logger'
 import type { UserId } from '../../../domain/shared/ids'
 import { asUserId } from '../../../domain/shared/ids'
@@ -606,6 +606,25 @@ describe('the guest feed stream limiter', () => {
 
     expect(refused.status).toBe(503)
     expect(refused.retryAfter).toBe('30')
+  })
+
+  it('takes no slot for a phone that hung up before the limiter ran', () => {
+    const limiter = guestFeedStreamLimiter({ perGuest: 1 })
+    const req = {
+      context: {
+        guest: { kind: 'guest', guest: { id: 'guest-a' }, eventId: 'event-1' },
+      },
+    } as unknown as Request
+    const gone = { destroyed: true, on: vi.fn() } as unknown as Response
+    const next = vi.fn()
+
+    limiter(req, gone, next)
+
+    expect(next).not.toHaveBeenCalled()
+    // The slot is free: the same guest's live connection is admitted.
+    const live = new EventEmitter() as unknown as Response
+    limiter(req, live, next)
+    expect(next).toHaveBeenCalledTimes(1)
   })
 
   it('keeps its own counters, apart from the save route', async () => {

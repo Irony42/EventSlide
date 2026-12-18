@@ -32,6 +32,13 @@ const adopted = (fresh: readonly WallItemDto[]): Reconciled => ({
   incoming: 0,
 })
 
+/**
+ * How many photographs the wall read serves at most (`DEFAULT_WALL_WINDOW_SIZE` on the server). An
+ * answer that is this long may have cut the oldest photographs off its tail: they slid out of the
+ * window, the host did not remove them.
+ */
+export const WALL_WINDOW_SIZE = 200
+
 export const reconcileFeed = ({
   shown,
   fresh,
@@ -48,9 +55,19 @@ export const reconcileFeed = ({
 
   const freshIds = new Set(fresh.map((item) => item.id))
   const shownIds = new Set(shown.map((row) => row.item.id))
+  // A full answer may have lost its tail to the window, not to the host: a photograph older than the
+  // oldest one of the answer that is on screen is not known to be removed, so it is kept as it is.
+  const lastSeen = shown.reduce(
+    (last, row, index) => (freshIds.has(row.item.id) ? index : last),
+    -1,
+  )
+  const mayHaveSlidOut = fresh.length >= WALL_WINDOW_SIZE
   return {
     // The item itself is kept: a caption changed meanwhile waits for the adoption, so no height moves.
-    rows: shown.map((row) => ({ item: row.item, retired: !freshIds.has(row.item.id) })),
+    rows: shown.map((row, index) => ({
+      item: row.item,
+      retired: !freshIds.has(row.item.id) && !(mayHaveSlidOut && index > lastSeen),
+    })),
     incoming: fresh.filter((item) => !shownIds.has(item.id)).length,
   }
 }

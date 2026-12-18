@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { reconcileFeed, type FeedRow } from './liveFeed'
+import { reconcileFeed, WALL_WINDOW_SIZE, type FeedRow } from './liveFeed'
 import { aWallItem } from '../../testing/renderWithProviders'
 
 const item = (id: string, caption: string | null = null) => aWallItem({ id, caption })
@@ -10,6 +10,38 @@ const row = (id: string, retired = false, caption: string | null = null): FeedRo
 const ids = (rows: readonly FeedRow[]): string[] => rows.map((r) => r.item.id)
 
 describe('reconcileFeed', () => {
+  it('a photograph that slid out of a full window is not retired, one removed above it is', () => {
+    // 200 photographs, newest first: p199 ... p0 is cut to p200 ... p1 by a new approval.
+    const fresh = Array.from({ length: WALL_WINDOW_SIZE }, (_, i) =>
+      item(`p${WALL_WINDOW_SIZE - i}`),
+    )
+    const shown = ['p150', 'p100', 'p2', 'p1', 'p0'].map((id) => row(id))
+
+    const out = reconcileFeed({ shown, fresh, follow: false })
+
+    expect(out.rows.map((r) => [r.item.id, r.retired])).toEqual([
+      ['p150', false],
+      ['p100', false],
+      ['p2', false],
+      ['p1', false],
+      ['p0', false],
+    ])
+
+    // The host removed p100 meanwhile: it is above the tail, so it is a removal.
+    const without = [item('p201'), ...fresh.filter((i) => i.id !== 'p100')]
+    const removed = reconcileFeed({ shown, fresh: without, follow: false })
+    expect(removed.rows.map((r) => r.retired)).toEqual([false, true, false, false, false])
+  })
+
+  it('a short answer retires every photograph it no longer holds, tail included', () => {
+    const out = reconcileFeed({
+      shown: [row('b'), row('a')],
+      fresh: [item('b')],
+      follow: false,
+    })
+    expect(out.rows.map((r) => r.retired)).toEqual([false, true])
+  })
+
   it('at the top new photos are adopted', () => {
     const out = reconcileFeed({
       shown: [row('b'), row('a')],

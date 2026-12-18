@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 
-/** How far from the top a page still counts as "at the top": a header and a little more. */
-export const AT_TOP_PX = 96
+/**
+ * How far from the top a page still counts as "at the top". Hardly any: past it a guest is reading a
+ * card, and an adoption above it would move the card (iOS Safari has no `overflow-anchor`).
+ */
+export const AT_TOP_PX = 8
 
 export interface PageActivity {
   /** The tab is on screen (not hidden, not locked). */

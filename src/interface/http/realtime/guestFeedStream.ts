@@ -106,7 +106,8 @@ const buildChannel = (
   let flushTimer: NodeJS.Timeout | undefined
   let closed = false
 
-  const live = (): Response[] => [...connections].filter((res) => !res.writableEnded)
+  const live = (): Response[] =>
+    [...connections].filter((res) => !res.writableEnded && !res.destroyed)
 
   // Called once, by the last connection to leave: the timers it clears are the only ones that could
   // reach `flush` or `beat` afterwards, so neither starts with a `closed` check (the checks after an
@@ -228,6 +229,9 @@ export const openGuestFeedIn = (
   maxPerEvent: number,
   { deps, logger, eventId, lastEventId, res }: GuestStreamOptions,
 ): Result<Unsubscribe, DomainError> => {
+  // The phone hung up while the guest was being looked up: its `close` is already behind us, so a
+  // channel joined now would keep a dead response (and, as the last one, its timers) for ever.
+  if (res.destroyed) return ok(() => undefined)
   let channel = state.get(eventId)
   if (channel !== undefined && channel.connections.size >= maxPerEvent) {
     logger.warn('guest feed refused, the event is at its connection ceiling', { eventId })

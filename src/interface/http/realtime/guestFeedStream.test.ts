@@ -301,6 +301,33 @@ describe('the guest feed stream (channel)', () => {
     expect(sinks[2]?.frames).toEqual([])
   })
 
+  it('joins nothing for a phone that hung up before the handler ran, and leaks no subscription', () => {
+    const gone = new SseSink()
+    gone.destroyed = true
+    const opened = hub.openGuestStream({
+      deps: world.deps,
+      logger: world.deps.logger,
+      eventId: asEventId(WEDDING),
+      lastEventId: undefined,
+      res: asResponse(gone),
+    })
+
+    expect(opened.ok).toBe(true)
+    expect(gone.status).toBe(0)
+    expect(world.bus.subscriberCount(asEventId(WEDDING))).toBe(0)
+  })
+
+  it('does not write to a connection whose socket was destroyed but never closed', async () => {
+    const live = open()
+    const dying = open()
+    dying.destroyed = true
+    world.bus.publish(moderated())
+    await settle()
+
+    expect(changes(live)).toBe(1)
+    expect(changes(dying)).toBe(0)
+  })
+
   it('answers the first refusal of the bus without writing a header', () => {
     const refusing = buildTestWorld()
     refusing.events.seed(anEvent({ id: WEDDING }))

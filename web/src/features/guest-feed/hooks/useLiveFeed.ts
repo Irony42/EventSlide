@@ -28,6 +28,13 @@ interface Applied {
   readonly fresh: ReadonlySet<string>
 }
 
+/**
+ * How long a tap on "Actualiser" keeps the next answer forced. A read that failed brings no answer to
+ * clear it, and a forced adoption minutes later, with the guest scrolled down, would move the content
+ * under the thumb.
+ */
+export const ARMED_MS = 10_000
+
 const NO_IDS: ReadonlySet<string> = new Set()
 
 const prefersReducedMotion = (): boolean =>
@@ -90,6 +97,13 @@ export const useLiveFeed = (
     }, SLIDE_IN_MS)
     return () => clearTimeout(timer)
   }, [fresh])
+
+  // The tap is forgotten after a moment, whether or not an answer came.
+  useEffect(() => {
+    if (!armed) return undefined
+    const timer = setTimeout(() => setArmed(false), ARMED_MS)
+    return () => clearTimeout(timer)
+  }, [armed])
 
   const adopt = useCallback(() => {
     setNonce((count) => count + 1)

@@ -20,6 +20,8 @@ export class SseSink extends EventEmitter {
   sentHeaders: Readonly<Record<string, string>> = {}
   headersFlushed = false
   writableEnded = false
+  /** The phone has gone: the real response is `destroyed` once its socket is. */
+  destroyed = false
 
   writeHead(status: number, headers: Readonly<Record<string, string>>): this {
     this.status = status

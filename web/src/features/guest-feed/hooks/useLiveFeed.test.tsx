@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { aWallItem } from '../../../testing/renderWithProviders'
 import type { WallItemDto } from '../../../lib/api/dto'
-import { SLIDE_IN_MS, useLiveFeed } from './useLiveFeed'
+import { ARMED_MS, SLIDE_IN_MS, useLiveFeed } from './useLiveFeed'
 import type { PageActivity } from './usePageActivity'
 
 const item = (id: string): WallItemDto => aWallItem({ id })
@@ -134,6 +134,26 @@ describe('useLiveFeed', () => {
     view.rerender({ items: [item('c'), item('b'), ...first], activity: SCROLLED })
     expect(idsOf(view.result.current.rows)).toEqual(['b', 'a'])
     expect(view.result.current.incoming).toBe(1)
+  })
+
+  it('a tap whose read failed is forgotten: a later answer does not move a scrolled guest', () => {
+    vi.useFakeTimers()
+    try {
+      const first = [item('a')]
+      const view = mount({ items: first, activity: SCROLLED })
+
+      act(() => view.result.current.adoptNext())
+      // The read failed: no answer. Minutes later a signal brings one.
+      act(() => {
+        vi.advanceTimersByTime(ARMED_MS + 1)
+      })
+      view.rerender({ items: [item('b'), ...first], activity: SCROLLED })
+
+      expect(idsOf(view.result.current.rows)).toEqual(['a'])
+      expect(view.result.current.incoming).toBe(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('an evening that was held fills at the reveal with no pill', () => {
