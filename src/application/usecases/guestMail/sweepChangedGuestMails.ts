@@ -1,5 +1,7 @@
 import type { Event } from '../../../domain/events/event'
+import type { GuestRsvp } from '../../../domain/guestRsvps/rsvp'
 import type { GuestInvite } from '../../../domain/guestInvites/guestInvite'
+import { addressHeldBack, replyOpensAddress } from '../../../domain/guestInvites/addressReveal'
 import { servedInviteOf } from '../../../domain/guestInvites/inviteStateOf'
 import { isFreshGuestMail } from '../../../domain/guestMail/guestMailFreshness'
 import {
@@ -14,6 +16,7 @@ import {
   inQuietHours,
   usableTimeZone,
 } from '../../../domain/notices/quietHours'
+import { rsvpStateOf } from '../../../domain/guestRsvps/rsvpWindow'
 import type { EventId } from '../../../domain/shared/ids'
 import type { GuestInviteRepository } from '../../ports/guestInviteRepository'
 import { groupRecipients, sendGroup, type GroupedMailDeps } from './groupedGuestMail'
@@ -44,7 +47,7 @@ export interface SweepChangedDeps extends QueuedMailDeps {
   readonly contacts: GroupedMailDeps['contacts']
   readonly invites: Pick<
     GuestInviteRepository,
-    'findChangeState' | 'completeChange' | 'addUnsentGuestMails'
+    'findChangeState' | 'completeChange' | 'addUnsentGuestMails' | 'findRsvpSettings'
   >
 }
 
@@ -113,15 +116,32 @@ export const sweepChangedGuestMail = async (
   const zone = usableTimeZone(invite.content.timeZone, DEFAULT_NOTICE_TIME_ZONE)
   if (!open || flow.budgetOut || inQuietHours(now, zone)) return
 
-  const recipients = await groupRecipients(deps, eventId, 'changed', kept)
+  // The address is kept back from those who cannot read it on the page (spec 33): a waiting-list reply when the host asked
+  // to keep the address for those who come. A reply with nothing to be told, once that line is gone, is not written to.
+  const settings = await deps.invites.findRsvpSettings(eventId)
+  const held =
+    settings !== null &&
+    addressHeldBack({
+      addressAfterReply: invite.content.addressAfterReply,
+      rsvpState: rsvpStateOf(settings, invite, event, now, {
+        yesPeople: await deps.rsvps.yesPeople(eventId),
+      }),
+    })
+  const seesAddress = (rsvp: GuestRsvp): boolean => !held || replyOpensAddress(rsvp.answer)
+  const movedWhen = fields.includes('startsAt') || fields.includes('startsLocal')
+  const hasNews = (rsvp: GuestRsvp): boolean =>
+    movedWhen || fields.includes('venueName') || (fields.includes('address') && seesAddress(rsvp))
+  const recipients = (await groupRecipients(deps, eventId, 'changed', kept)).filter(({ rsvp }) =>
+    hasNews(rsvp),
+  )
   const result = await sendGroup(deps, {
     eventId,
     kind: 'changed',
     key,
     recipients,
     now,
-    recheck: kept,
-    build: (to, contact) => {
+    recheck: (rsvp) => kept(rsvp) && hasNews(rsvp),
+    build: (to, contact, rsvp) => {
       const base = guestMailBase({
         content: invite.content,
         eventName: event.name.value,
@@ -131,11 +151,14 @@ export const sweepChangedGuestMail = async (
       return guestMail(to, {
         ...base,
         kind: 'changed',
-        newWhen: fields.includes('startsAt') || fields.includes('startsLocal')
+        newWhen: movedWhen
           ? guestMailWhen(startsAt, invite.content.timeZone, invite.content.language)
           : null,
         venueChanged: fields.includes('venueName'),
-        addressChanged: fields.includes('address'),
+        venueRemoved: fields.includes('venueName') && invite.content.venueName === null,
+        addressChanged: fields.includes('address') && seesAddress(rsvp),
+        addressRemoved:
+          fields.includes('address') && invite.content.address === null && seesAddress(rsvp),
       })
     },
   })

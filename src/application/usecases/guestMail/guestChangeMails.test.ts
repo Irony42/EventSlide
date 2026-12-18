@@ -148,6 +148,71 @@ describe('G4, the invitation changed (spec 45)', () => {
     expect(mail?.text).not.toContain('Nouveau lieu')
   })
 
+  it('says a cleared venue and a cleared address are no longer announced', async () => {
+    await reply('Lea', 'yes')
+    morning()
+    await edit({ venueName: null, address: null })
+    scene.clock.advance(2 * HOUR)
+
+    await scene.sweepGuestMails()
+
+    const [mail] = changeMails()
+    expect(mail?.text).toContain('Le lieu n’est plus annoncé.')
+    expect(mail?.text).toContain('L’adresse n’est plus annoncée.')
+    expect(mail?.text).not.toContain('sur la page')
+  })
+
+  describe('the address kept for those who come', () => {
+    beforeEach(async () => {
+      await scene.saveForm({
+        eventId: WEDDING,
+        actorId: OWNER,
+        enabled: true,
+        form: { capacity: 1 },
+      })
+      await edit({ addressAfterReply: true })
+      await scene.invites.setChangeTracking(WEDDING, {
+        mailed: trackedDetails((await scene.invites.findByEvent(WEDDING))!.content),
+        changedAt: null,
+      })
+      await reply('Lea', 'yes')
+      await reply('Hugo', 'yes')
+      morning()
+    })
+
+    it('writes nothing about the address to a waiting-list reply, and so nothing at all when only the address changed', async () => {
+      await edit({ address: '99 avenue Secrète, Paris' })
+      scene.clock.advance(2 * HOUR)
+
+      await scene.sweepGuestMails()
+
+      expect(toldTo()).toEqual([ADDRESS('lea')])
+      expect(await state()).toMatchObject({ detailsChangedAt: null, changeMailsSent: 1 })
+    })
+
+    it('tells the waiting list the rest, without the address line', async () => {
+      await edit({ address: '99 avenue Secrète, Paris', venueName: 'Le Moulin' })
+      scene.clock.advance(2 * HOUR)
+
+      await scene.sweepGuestMails()
+
+      const byGuest = (name: string) => changeMails().find((mail) => mail.to === ADDRESS(name))
+      expect(byGuest('lea')?.text).toContain('L’adresse a changé')
+      expect(byGuest('hugo')?.text).toContain('Le Moulin')
+      expect(byGuest('hugo')?.text).not.toContain('adresse')
+    })
+
+    it('tells everyone once the replies are closed: the page shows the address to all', async () => {
+      await scene.close({ eventId: WEDDING, actorId: OWNER })
+      await edit({ address: '99 avenue Secrète, Paris' })
+      scene.clock.advance(2 * HOUR)
+
+      await scene.sweepGuestMails()
+
+      expect(toldTo().sort()).toEqual([ADDRESS('hugo'), ADDRESS('lea')])
+    })
+  })
+
   it('repeats a venue name only through the safe line', async () => {
     await reply('Lea', 'yes')
     morning()
