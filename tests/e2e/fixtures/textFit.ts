@@ -49,6 +49,17 @@ function measure(floorCqw: number): FitViolation[] {
     }
     return rects
   }
+  /** The angle a node is turned by, summed up its ancestors (the pinned sheets of Ronéo, a typed line): radians. */
+  const turnOf = (element: Element | null): number => {
+    let angle = 0
+    for (let e = element; e !== null; e = e.parentElement) {
+      const matrix = getComputedStyle(e).transform
+      if (matrix === 'none' || matrix === '') continue
+      const m = new DOMMatrixReadOnly(matrix)
+      angle += Math.atan2(m.b, m.a)
+    }
+    return angle
+  }
   const inside = (inner: DOMRect, outer: DOMRect) =>
     inner.left >= outer.left - eps &&
     inner.right <= outer.right + eps &&
@@ -171,7 +182,11 @@ function measure(floorCqw: number): FitViolation[] {
             range.setEnd(node, to)
             const rect = range.getClientRects()[0]
             if (rect === undefined) return null
-            return vertical ? (rect.left + rect.right) / 2 : (rect.top + rect.bottom) / 2
+            const x = (rect.left + rect.right) / 2
+            const y = (rect.top + rect.bottom) / 2
+            // On a turned sheet two letters of one line differ in y by the slope of the line: read y in the line's own frame.
+            const turn = turnOf(node.parentElement)
+            return vertical ? x : y * Math.cos(turn) - x * Math.sin(turn)
           }
           const before = centre(i - 1, i)
           const after = centre(i + 1, i + 2)

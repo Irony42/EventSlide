@@ -104,7 +104,7 @@ describe('Ronéo', () => {
     const text = textOf(draw().container)
     for (const part of [
       'Les 40 ans de Léa',
-      'samedi 13 mars 2027, 20 h',
+      'Samedi 13 mars, 20 h',
       'chez Léa, 4 rue des Lilas, Lyon',
       'Apportez un plat',
       'Répondre : app.example.test/i/ABC',
@@ -133,7 +133,7 @@ describe('Ronéo', () => {
     const text = textOf(container)
     expect(text).not.toContain('chez Léa')
     expect(text).not.toContain('Tenue')
-    expect(text).toContain('13 mars 2027')
+    expect(text).toContain('Samedi 13 mars 2027')
   })
 
   it('frames the stamp as an ornament that holds its text box', () => {

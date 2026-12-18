@@ -232,6 +232,10 @@ function DuotonePhoto({
   )
 }
 
+/** « Samedi 13 mars »: the weekday, the day and the month, as the mock-up sets the date (the year is on the page). */
+const dayOf = (invitation: PrintCardInvitation): string =>
+  invitation.dayLong.charAt(0).toUpperCase() + invitation.dayLong.slice(1)
+
 /** The place and the address, on one typed line. */
 const placeOf = (invitation: PrintCardInvitation): string => {
   const address = invitation.address?.replace(/\s*\n\s*/g, ', ') ?? null
@@ -264,8 +268,8 @@ function BodyText({
   const full = !after && mode !== 'withProgramme'
   const date =
     invitation.short && invitation.year !== null
-      ? `${invitation.day} ${invitation.year}`
-      : invitation.day +
+      ? `${dayOf(invitation)} ${invitation.year}`
+      : dayOf(invitation) +
         (invitation.hours === '' || invitation.short ? '' : `, ${invitation.hours}`)
   const place = placeOf(invitation)
   const link = bareLink(invitation)
@@ -453,7 +457,7 @@ export function Roneo({
         {!square && !withPhoto ? (
           <Box className={styles['storyDate']} size={6}>
             {set(
-              invitation.day +
+              dayOf(invitation) +
                 (invitation.short && invitation.year !== null ? ` ${invitation.year}` : ''),
             )}
           </Box>
