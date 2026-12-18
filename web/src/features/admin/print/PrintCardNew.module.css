@@ -379,3 +379,691 @@ article[data-print-card='quine'] {
 .gVertical > span {
   inline-size: auto;
 }
+
+/* ============================================================== Carreau: the cement tile */
+
+article[data-print-card='carreau'] {
+  background: var(--pd-carreau-sand);
+}
+
+.cBord {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+}
+
+/* The tiles' colours: the faience is the event's, the rest are the printer's inks. */
+.tl1 {
+  fill: var(--pd-color);
+}
+
+.tl2 {
+  fill: var(--pd-carreau-sienna);
+}
+
+.tl3 {
+  fill: var(--pd-carreau-verdigris);
+}
+
+.tlP {
+  fill: var(--pd-carreau-paper);
+}
+
+.tlG {
+  fill: none;
+  stroke: var(--pd-carreau-grout);
+  stroke-width: 5;
+}
+
+.cIron {
+  fill: none;
+  stroke: var(--pd-carreau-iron);
+  stroke-width: 5;
+}
+
+/* The opening inside the border: two tiles in from each side (one when thin). */
+.cIn {
+  --border: 2;
+  position: absolute;
+  inset-inline: calc(var(--border) * 7.533cqw);
+  inset-block: calc(var(--border) * 7.322cqw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.8cqw 0 1.6cqw;
+}
+
+.cIn[data-border='thin'] {
+  --border: 1;
+}
+
+/* A text of the opening: in the flow of the column, not placed on the face. */
+.cFlow {
+  position: relative;
+  inset: auto;
+  inline-size: 100%;
+  justify-content: center;
+  text-align: center;
+  color: var(--pd-carreau-iron);
+}
+
+.cTitle {
+  block-size: 18cqw;
+  padding-inline: 1.8cqw;
+  font: 400 9cqw/1.02 var(--pd-font-gloock);
+}
+
+.cIn[data-border='thin'] .cTitle {
+  block-size: 30cqw;
+}
+
+.cTag {
+  block-size: 6.4cqw;
+  padding-inline: 1.5cqw;
+  font: 500 3.3cqw/1.2 var(--pd-font-bricolage);
+}
+
+.cMedal {
+  position: relative;
+  inline-size: 55.6cqw;
+  block-size: 55.6cqw;
+  flex: none;
+}
+
+.cMedal > svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+}
+
+/* The white square under the QR: no tile there, the quiet zone stays white. */
+.cSquare {
+  position: absolute;
+  inset: 3.475cqw;
+  background: var(--pd-paper);
+}
+
+.cQr {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: 50%;
+  transform: translate(-50%, -50%);
+  line-height: 0;
+}
+
+.cFoot {
+  inline-size: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--pd-carreau-iron);
+}
+
+.cDateRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.2cqw;
+  inline-size: 100%;
+}
+
+.cDateRow::before,
+.cDateRow::after {
+  content: '';
+  inline-size: 5cqw;
+  block-size: 0.5cqw;
+  background: var(--pd-carreau-iron);
+  flex: none;
+}
+
+.cDate {
+  position: relative;
+  inset: auto;
+  inline-size: auto;
+  max-inline-size: 46cqw;
+  block-size: 5.6cqw;
+  justify-content: center;
+  text-align: center;
+  font: 700 3.9cqw/1.1 var(--pd-font-bricolage);
+}
+
+.cDate > span {
+  inline-size: auto;
+}
+
+.cNote {
+  block-size: 3.5cqw;
+  margin-block-start: 0.4cqw;
+  font: 500 2.8cqw/1.25 var(--pd-font-bricolage);
+}
+
+.cFallback {
+  position: relative;
+  inset: auto;
+  inset-inline: auto;
+  inline-size: 100%;
+  block-size: 8.6cqw;
+  margin-block-start: 0.4cqw;
+  justify-content: center;
+  text-align: center;
+  font: 500 2.5cqw/1.08 var(--pd-font-bricolage);
+  color: var(--pd-carreau-iron);
+}
+
+/* ============================================================== Conserve: the vintage tin */
+
+article[data-print-card='conserve'] {
+  background: var(--pd-conserve-white);
+}
+
+.csKey {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0;
+  inline-size: 100%;
+  block-size: 9cqw;
+}
+
+.csKey svg {
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+  overflow: visible;
+  fill: none;
+  stroke: var(--pd-conserve-navy);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.csBand {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 10cqw;
+  block-size: 20cqw;
+  background: var(--pd-conserve-red);
+  color: var(--pd-paper);
+}
+
+.csBand::before {
+  content: '';
+  position: absolute;
+  inset: 1.1cqw;
+  border: 0.45cqw solid currentColor;
+}
+
+.csBand::after {
+  content: '';
+  position: absolute;
+  inset: 2.1cqw;
+  border: 0.2cqw solid currentColor;
+}
+
+.csTitle {
+  inset-inline-start: 4cqw;
+  inset-block-start: 3.4cqw;
+  inline-size: 82.4cqw;
+  block-size: 13.2cqw;
+  justify-content: center;
+  text-align: center;
+  font: 400 7cqw/1.06 var(--pd-font-alfa);
+  text-transform: uppercase;
+  z-index: 1;
+}
+
+.csTag {
+  inset-inline: 0;
+  inset-block-start: 31.2cqw;
+  block-size: 4.4cqw;
+  justify-content: center;
+  text-align: center;
+  font: italic 500 3.7cqw/1.1 var(--pd-font-playfair);
+  color: var(--pd-conserve-navy);
+}
+
+.csOval {
+  position: absolute;
+  inset-inline-start: 4.2cqw;
+  inset-block-start: 36.6cqw;
+  inline-size: 82cqw;
+  block-size: 66cqw;
+}
+
+.csOval > svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.ovWhite {
+  fill: var(--pd-conserve-white);
+  stroke: var(--pd-conserve-navy);
+  stroke-width: 1.1;
+}
+
+.ovFill {
+  fill: var(--pd-color);
+}
+
+.ovFillet {
+  fill: none;
+  stroke: var(--pd-paper);
+  stroke-width: 0.4;
+}
+
+.csQr {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: 50%;
+  transform: translate(-50%, -50%);
+  line-height: 0;
+}
+
+/* The words in the oval: the vintage over the code, the year under it, in the ink laid on the event's colour. */
+.csVintage {
+  inset-inline-start: 28cqw;
+  inset-block-start: 4.6cqw;
+  inline-size: 26cqw;
+  block-size: 6cqw;
+  justify-content: center;
+  text-align: center;
+  font: italic 500 4.2cqw/1.1 var(--pd-font-playfair);
+  color: var(--pd-on-color);
+}
+
+.csYear {
+  inset-inline-start: 28cqw;
+  inset-block-start: 53.8cqw;
+  inline-size: 26cqw;
+  block-size: 6.6cqw;
+  justify-content: center;
+  text-align: center;
+  font: 400 4.9cqw/1.1 var(--pd-font-alfa);
+  color: var(--pd-on-color);
+}
+
+.csMedals {
+  position: absolute;
+  inset-inline-start: 10cqw;
+  inset-block-start: 99cqw;
+  inline-size: 70.4cqw;
+  block-size: 16.4cqw;
+  display: flex;
+  justify-content: space-between;
+  z-index: 1;
+}
+
+.csMedal {
+  position: relative;
+  inline-size: 16.4cqw;
+  block-size: 16.4cqw;
+}
+
+.csMedal svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.mdGold {
+  fill: var(--pd-conserve-gold);
+  stroke: var(--pd-conserve-navy);
+  stroke-width: 0.25;
+}
+
+.mdIn {
+  fill: var(--pd-conserve-white);
+  stroke: var(--pd-conserve-navy);
+  stroke-width: 0.3;
+}
+
+.mdLine1,
+.mdLine2 {
+  inset-inline-start: 2.9cqw;
+  inline-size: 10.6cqw;
+  justify-content: center;
+  text-align: center;
+  color: var(--pd-conserve-navy);
+  white-space: nowrap;
+}
+
+.mdLine1 {
+  inset-block-start: 4.4cqw;
+  block-size: 3.8cqw;
+  font: 400 2.8cqw/1.1 var(--pd-font-alfa);
+}
+
+.mdLine2 {
+  inset-block-start: 8.4cqw;
+  block-size: 3.4cqw;
+  font: 700 2.8cqw/1.1 var(--pd-font-barlow);
+}
+
+/* The third medal says its two lines in the condensed face, smaller: it carries a number. */
+.mdLine1.mdSmall {
+  font: 700 2.5cqw/1.1 var(--pd-font-barlow);
+}
+
+.mdLine2.mdSmall {
+  font: 600 2.5cqw/1.1 var(--pd-font-barlow);
+}
+
+.csIngredients {
+  inset-inline: 0;
+  inset-block-start: 115.6cqw;
+  block-size: 6cqw;
+  justify-content: center;
+  text-align: center;
+  font: 500 3.1cqw/1.12 var(--pd-font-barlow);
+  color: var(--pd-conserve-navy);
+}
+
+.csIngredients b {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.csFoot {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 121.7cqw;
+  block-size: 10.1cqw;
+  border-block-start: 0.4cqw solid var(--pd-conserve-navy);
+  color: var(--pd-conserve-navy);
+}
+
+/* The foot has two rows: the net weight (or the household) and the day, then the code to type across the width. */
+.csNet,
+.csHousehold {
+  inset-inline-start: 0;
+  inset-block-start: 0.8cqw;
+  inline-size: 44cqw;
+  block-size: 3.2cqw;
+}
+
+.csNet {
+  font: 600 3.2cqw/1 var(--pd-font-barlow);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.csHousehold {
+  font: 600 2.8cqw/1.1 var(--pd-font-barlow);
+}
+
+.csDate {
+  inset-inline-start: 46cqw;
+  inset-block-start: 0.8cqw;
+  inline-size: 44.4cqw;
+  block-size: 3.2cqw;
+  justify-content: flex-end;
+  text-align: end;
+  font: 500 3.2cqw/1 var(--pd-font-barlow);
+}
+
+.csFallback {
+  inset-inline: auto;
+  inset-inline-start: 0;
+  inset-block-start: 4.4cqw;
+  inline-size: 90.4cqw;
+  block-size: 5.4cqw;
+  font: 500 2.4cqw/1.08 var(--pd-font-barlow);
+  color: var(--pd-conserve-navy);
+}
+
+/* Lines only: no solid, everything in strokes (the cartridge nearly spared). */
+[data-variant='lines'] .csBand {
+  background: transparent;
+  color: var(--pd-conserve-red);
+}
+
+[data-variant='lines'] .csBand::before {
+  border-width: 0.8cqw;
+}
+
+[data-variant='lines'] .csTitle {
+  color: var(--pd-conserve-red);
+}
+
+[data-variant='lines'] .ovFill {
+  fill: none;
+  stroke: var(--pd-color);
+  stroke-width: 1.2;
+}
+
+[data-variant='lines'] .ovFillet {
+  stroke: var(--pd-color);
+  stroke-width: 0.35;
+}
+
+[data-variant='lines'] .csVintage,
+[data-variant='lines'] .csYear {
+  color: var(--pd-conserve-navy);
+}
+
+[data-variant='lines'] .mdGold {
+  fill: none;
+  stroke-width: 0.35;
+}
+
+[data-variant='lines'] .mdIn {
+  fill: none;
+}
+
+/* ============================================================== Fanzine: the office photocopy */
+
+article[data-print-card='fanzine'] {
+  background: var(--pd-fanzine-paper);
+}
+
+.fStreak {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 71cqw;
+  inline-size: 0.45cqw;
+  background: var(--pd-fanzine-toner);
+  opacity: 0.22;
+}
+
+.fTitle {
+  inset-inline: 0;
+  inset-block-start: 0;
+  inline-size: 100%;
+  block-size: 28cqw;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 0.08em 0.16em;
+  font-size: 11cqw;
+  line-height: 1;
+  padding: 0.06em 0.02em;
+  overflow: hidden;
+}
+
+/* A scrap, not a text box: the rule that makes a box's span fill it does not apply. */
+.fTitle > .fWord {
+  display: inline-block;
+  inline-size: auto;
+  max-inline-size: 100%;
+  filter: drop-shadow(0.28cqw 0.28cqw 0 var(--pd-fanzine-toner));
+  transform: rotate(var(--r)) translateY(var(--dy));
+}
+
+.fPaper {
+  display: block;
+  background: var(--pd-paper);
+  color: var(--pd-fanzine-ink);
+  padding: 0.14em 0.3em 0.1em;
+  line-height: 1.02;
+  overflow-wrap: anywhere;
+}
+
+.fSlab {
+  font: 400 1em var(--pd-font-archivo);
+}
+
+.fType {
+  font: 700 0.78em var(--pd-font-courier);
+}
+
+.fHand {
+  font: 700 1.32em var(--pd-font-hand);
+  padding-inline: 0.3em;
+}
+
+.fSolid {
+  font: 400 1em var(--pd-font-archivo);
+  background: var(--pd-fanzine-ink);
+  color: var(--pd-paper);
+}
+
+.fPhoto {
+  position: absolute;
+  inset-inline-start: 9cqw;
+  inset-block-start: 30cqw;
+  inline-size: 72cqw;
+  block-size: 42cqw;
+  transform: rotate(-1deg);
+  background: var(--pd-paper);
+  border: 0.35cqw solid var(--pd-fanzine-ink);
+}
+
+.fPhoto > svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.fDots {
+  fill: var(--pd-fanzine-ink);
+}
+
+.fMono {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+  font-family: var(--pd-font-archivo);
+  font-weight: 400;
+  line-height: 1;
+  color: var(--pd-fanzine-ink);
+}
+
+.fTape {
+  position: absolute;
+  inline-size: 16cqw;
+  block-size: 5cqw;
+  background: var(--pd-fanzine-tape);
+  clip-path: polygon(
+    0 12%,
+    4% 0,
+    8% 12%,
+    12% 0,
+    100% 0,
+    96% 25%,
+    100% 50%,
+    96% 75%,
+    100% 100%,
+    12% 100%,
+    8% 88%,
+    4% 100%,
+    0 88%,
+    3% 50%
+  );
+}
+
+.fTapeA {
+  inset-inline-start: -5cqw;
+  inset-block-start: 1.4cqw;
+  transform: rotate(-38deg);
+}
+
+.fTapeB {
+  inset-inline-end: -5cqw;
+  inset-block-end: 1.6cqw;
+  transform: rotate(-38deg);
+}
+
+.fQr {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: 0;
+  line-height: 0;
+  /* A rule round the code, outside it: the code keeps its size and its quiet zone. */
+  outline: 0.35cqw solid var(--pd-fanzine-ink);
+}
+
+.fCol {
+  position: absolute;
+  inset-inline-start: 48.6cqw;
+  inset-block-start: 72cqw;
+  inline-size: 41.8cqw;
+}
+
+/* The typed strip: a torn piece of paper that holds four small texts, one under the other. */
+/* The shadow is on the wrapper: a filter on the clipped scrap itself would be clipped with it. */
+.fMachWrap {
+  filter: drop-shadow(0.24cqw 0.24cqw 0 var(--pd-fanzine-toner));
+}
+
+.fMach {
+  display: flex;
+  flex-direction: column;
+  max-block-size: 43cqw;
+  padding: 1.4cqw 2.8cqw 1.4cqw 2.6cqw;
+  background: var(--pd-paper);
+  color: var(--pd-fanzine-ink);
+}
+
+/* The boxes of the strip share its height: when they do not all fit in it they shrink together (flex),
+   each text then shrinks to its own share, down to the floor. */
+.fMachBox {
+  position: relative;
+  inset: auto;
+  inline-size: 100%;
+  flex: 0 1 auto;
+  min-block-size: 0;
+  font: 400 3.3cqw/1.32 var(--pd-font-courier);
+}
+
+.fMachTag {
+  font-weight: 700;
+}
+
+.fMachFallback {
+  font: 400 2.5cqw/1.08 var(--pd-font-courier);
+  color: var(--pd-fanzine-toner);
+}
+
+/* The date, highlighted: the event's colour at 38 % over the paper, ink showing through. */
+.fHl {
+  background: color-mix(in srgb, var(--pd-color) 38%, var(--pd-paper));
+  padding-inline: 0.35em;
+  mix-blend-mode: multiply;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.fNote {
+  position: relative;
+  inset: auto;
+  inline-size: 97%;
+  block-size: 13cqw;
+  margin-block-start: 1.6cqw;
+  font: 700 5cqw/1.04 var(--pd-font-hand);
+  color: var(--pd-fanzine-ink);
+  transform: rotate(-2.2deg);
+}

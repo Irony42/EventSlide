@@ -11,6 +11,17 @@ interface Drag {
   readonly overflowY: number
 }
 
+/**
+ * The picture's own size: its `<img>`, or, for a frame that draws the photograph itself (Fanzine's
+ * halftone), the size the frame wrote on itself.
+ */
+const naturalSizeOf = (photo: Element): { width: number; height: number } | null => {
+  const image = photo.querySelector('img')
+  const width = image?.naturalWidth ?? Number(photo.getAttribute('data-natural-width'))
+  const height = image?.naturalHeight ?? Number(photo.getAttribute('data-natural-height'))
+  return width > 0 && height > 0 ? { width, height } : null
+}
+
 const clampPercent = (value: number): number => Math.min(100, Math.max(0, Math.round(value)))
 
 /**
@@ -49,11 +60,11 @@ export function usePhotoFraming({
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     if (event.button !== 0 || !(event.target instanceof Element)) return
     const photo = event.target.closest('[data-print-photo]')
-    const image = photo?.querySelector('img')
-    if (photo === null || photo === undefined || !image) return
+    if (photo === null || photo === undefined) return
+    const natural = naturalSizeOf(photo)
+    if (natural === null) return
     const box = photo.getBoundingClientRect()
-    if (image.naturalWidth === 0 || image.naturalHeight === 0) return
-    const scale = Math.max(box.width / image.naturalWidth, box.height / image.naturalHeight)
+    const scale = Math.max(box.width / natural.width, box.height / natural.height)
     drag.current = {
       pointer: event.pointerId,
       element: photo,
@@ -61,8 +72,8 @@ export function usePhotoFraming({
       y: event.clientY,
       focusX,
       focusY,
-      overflowX: image.naturalWidth * scale - box.width,
-      overflowY: image.naturalHeight * scale - box.height,
+      overflowX: natural.width * scale - box.width,
+      overflowY: natural.height * scale - box.height,
     }
     photo.setPointerCapture?.(event.pointerId)
     event.preventDefault()
