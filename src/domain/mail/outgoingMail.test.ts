@@ -122,6 +122,32 @@ describe('checkOutgoingMail', () => {
     expect(codeOf(result)).toBe('mail.replyToInvalid')
   })
 
+  it('passes a message with a one-click List-Unsubscribe over https', () => {
+    expect(
+      checkOutgoingMail(
+        aMail({ listUnsubscribe: { url: 'https://photos.example.org/api/i/mail-stop/abc_-1' } }),
+      ).ok,
+    ).toBe(true)
+  })
+
+  it.each([
+    ['an http address', 'http://photos.example.org/api/i/mail-stop/abc'],
+    ['a blank', 'https://photos.example.org/a b'],
+    ['a line break', `https://photos.example.org/a${CR}${LF}Bcc: x@y.z`],
+    ['an angle bracket', 'https://photos.example.org/a>'],
+    ['a quote', 'https://photos.example.org/a"'],
+    ['an apostrophe', "https://photos.example.org/a'"],
+    ['a non-ASCII letter', 'https://photos.example.org/é'],
+    ['a full-width character', 'https://photos.example.org/ａ'],
+    ['a DEL', 'https://photos.example.org/a\u007f'],
+    ['nothing after the scheme', 'https://'],
+    ['nothing', ''],
+  ])('refuses a List-Unsubscribe that is %s: a header carries one https address', (_name, url) => {
+    expect(codeOf(checkOutgoingMail(aMail({ listUnsubscribe: { url } })))).toBe(
+      'mail.listUnsubscribeInvalid',
+    )
+  })
+
   it.each([
     ['a carriage return', `Hello${CR}Bcc: someone@else.example`],
     ['a line feed', `Hello${LF}Bcc: someone@else.example`],

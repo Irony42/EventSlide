@@ -931,6 +931,25 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.guestInvitePage('7QX0M4TZ2KD9WB3H'),
   },
   {
+    name: 'guestMailStop',
+    verb: 'post',
+    path: '/api/i/mail-stop/7QX0M4TZ2KD9WB3H',
+    invoke: (client) => client.guestMailStop('7QX0M4TZ2KD9WB3H'),
+  },
+  {
+    name: 'guestRecoverRequest',
+    verb: 'post',
+    path: '/api/i/7QX0M4TZ2KD9WB3H/rsvp/recover',
+    invoke: (client) =>
+      client.guestRecoverRequest('7QX0M4TZ2KD9WB3H', { email: 'lea@example.test' }),
+  },
+  {
+    name: 'guestRecoverConfirm',
+    verb: 'post',
+    path: '/api/i/7QX0M4TZ2KD9WB3H/rsvp/recover/confirm',
+    invoke: (client) => client.guestRecoverConfirm('7QX0M4TZ2KD9WB3H', 'ABCDEFGH12345678'),
+  },
+  {
     name: 'rsvpForm',
     verb: 'get',
     path: `/api/events/${SLUG}/rsvp-form`,
@@ -1310,6 +1329,12 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.siteClientEvents(CLIENT),
   },
   {
+    name: 'siteClientStats',
+    verb: 'get',
+    path: `/api/site/clients/${CLIENT}/stats`,
+    invoke: (client) => client.siteClientStats(CLIENT),
+  },
+  {
     name: 'siteActivation',
     verb: 'get',
     path: '/api/site/activation',
@@ -1320,6 +1345,18 @@ const ENDPOINTS: readonly EndpointCase[] = [
     verb: 'get',
     path: '/api/site/diagnostic',
     invoke: (client) => client.siteDiagnostic(),
+  },
+  {
+    name: 'siteServer',
+    verb: 'get',
+    path: '/api/site/server',
+    invoke: (client) => client.siteServer(),
+  },
+  {
+    name: 'siteStats',
+    verb: 'get',
+    path: '/api/site/stats',
+    invoke: (client) => client.siteStats('all'),
   },
   {
     name: 'siteAccounts',
@@ -2364,6 +2401,14 @@ describe('the word of a guest who cannot come (spec 30, lot 4)', () => {
     await subject().guestAbsentNote('7QX0M4TZ2KD9WB3H', { household: 'LINK' }, { text: 'Merci' })
 
     expect(only().headers).toEqual({ 'X-Household-Token': 'LINK' })
+  })
+})
+
+describe('the operator’s instance statistics', () => {
+  it('asks for the period the operator chose, and for nothing else', async () => {
+    await subject().siteStats('7d')
+
+    expect(only().query).toEqual({ period: '7d' })
   })
 })
 

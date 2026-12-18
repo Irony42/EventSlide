@@ -57,7 +57,7 @@ export interface SweepFeedbackAsksDeps {
   readonly preferences: Pick<MailPreferenceRepository, 'forUser'>
   readonly clients: Pick<ClientRepository, 'findById'>
   readonly invites: Pick<GuestInviteRepository, 'findByEvent'>
-  readonly notices: EventMailNoticeLedger
+  readonly notices: Pick<EventMailNoticeLedger, 'note' | 'has'>
   readonly budget: Pick<MailBudget, 'take' | 'count'>
   readonly mailer: Mailer
   readonly clock: Clock

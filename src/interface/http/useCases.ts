@@ -170,6 +170,9 @@ import type { DisableGuestInvite } from '../../application/usecases/guestInvites
 import type { RotateGuestInviteToken } from '../../application/usecases/guestInvites/rotateGuestInviteToken'
 import type { GetRsvpForm } from '../../application/usecases/guestRsvps/getRsvpForm'
 import type { SaveRsvpForm } from '../../application/usecases/guestRsvps/saveRsvpForm'
+import type { ViewOwnMail } from '../../application/usecases/guestRsvps/viewOwnMail'
+import type { GuestRecover } from '../../application/usecases/guestMail/guestRecover'
+import type { StopGuestMails } from '../../application/usecases/guestMail/stopGuestMails'
 import type { SubmitRsvp } from '../../application/usecases/guestRsvps/submitRsvp'
 import type {
   DeleteOwnRsvp,
@@ -457,6 +460,10 @@ export interface HttpUseCases {
   readonly rotateGuestInviteToken: RotateGuestInviteToken
   readonly submitRsvp: SubmitRsvp
   readonly getOwnRsvp: GetOwnRsvp
+  readonly viewOwnMail: ViewOwnMail
+  readonly stopGuestMails: StopGuestMails
+  readonly requestRecoverLink: GuestRecover['request']
+  readonly confirmRecover: GuestRecover['confirm']
   readonly updateOwnRsvp: UpdateOwnRsvp
   readonly deleteOwnRsvp: DeleteOwnRsvp
   readonly getRsvpForm: GetRsvpForm

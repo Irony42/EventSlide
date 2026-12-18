@@ -132,6 +132,8 @@ describe('the guest’s draft, lot 2', () => {
           diet: null,
           message: null,
           source: 'host',
+          hasMail: false,
+          mailOnPromote: false,
           details: {
             companions: ['Max'],
             meals: ['Végé'],
@@ -287,6 +289,8 @@ describe('a choice the host changed since the reply was given', () => {
         diet: null,
         message: null,
         source: 'host',
+        hasMail: false,
+        mailOnPromote: false,
         details: {
           companions: [],
           meals: ['Poisson', 'Végé'],

@@ -704,7 +704,7 @@ describe('the guest list, on the host’s side (spec 30, lot 3)', () => {
       const open = await update('r-open')
       const lost = await update('r-lost')
 
-      expect(filed.ok && filed.value.adults).toBe(6)
+      expect(filed.ok && filed.value.rsvp.adults).toBe(6)
       expect(code(open)).toBe('rsvp.partyTooBig')
       expect(code(lost)).toBe('rsvp.partyTooBig')
     })

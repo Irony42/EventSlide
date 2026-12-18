@@ -20,6 +20,7 @@ import type { Clock } from '../../ports/clock'
 import type { EventBus } from '../../ports/eventBus'
 import type { GuestHouseholdRepository } from '../../ports/guestHouseholdRepository'
 import type { GuestRsvpRepository } from '../../ports/guestRsvpRepository'
+import type { PromoteGuestMail, PromotionMail } from '../guestMail/promoteGuestMail'
 import {
   announceRsvpsChanged,
   keepOwnWriteSeen,
@@ -39,6 +40,10 @@ import {
  * "how many" after guests answered must not erase what they gave by correcting a name. And a reply
  * on the waiting list stays there when the host sends `waitlist` back unchanged; sending `yes` is
  * the promotion.
+ *
+ * **A promotion tells the guest** (spec 45, G3): a reply that goes from `waitlist` to `yes` while the guest gave an address is
+ * queued and tried at once (`PromoteGuestMail`, after the reply is written and its audit line kept), and the answer carries
+ * `guestMail`, what became of that mail (`none` for any other correction).
  */
 
 export interface HostUpdateRsvpInput extends RawRsvpInput {
@@ -53,9 +58,19 @@ export interface HostUpdateRsvpDeps extends RsvpAccessDeps {
   readonly audit: AuditRecorder
   readonly bus: EventBus
   readonly clock: Clock
+  /** G3, the mail of a promotion (it answers `none` on a box that does not mail). */
+  readonly promotion: PromoteGuestMail
 }
 
-export type HostUpdateRsvp = (input: HostUpdateRsvpInput) => Promise<Result<GuestRsvp, DomainError>>
+export interface HostUpdatedRsvp {
+  readonly rsvp: GuestRsvp
+  /** What became of the guest's mail when this correction was a promotion; `none` otherwise. */
+  readonly guestMail: PromotionMail
+}
+
+export type HostUpdateRsvp = (
+  input: HostUpdateRsvpInput,
+) => Promise<Result<HostUpdatedRsvp, DomainError>>
 
 /** The judged reply, with what the form does not ask taken from what was stored. */
 const keepingWhatIsNotAsked = (form: RsvpForm, held: GuestRsvp, reply: RsvpInput): RsvpInput => {
@@ -137,5 +152,14 @@ export const makeHostUpdateRsvp =
     }
     await keepOwnWriteSeen(deps.rsvps, eventId, actorId, unseenBefore, now)
     announceRsvpsChanged(deps.bus, eventId)
-    return ok(changed)
+    const promoted = held.answer === 'waitlist' && changed.answer === 'yes'
+    const guestMail = promoted
+      ? await deps.promotion.announce({
+          event: needed.value.event,
+          invite: needed.value.invite,
+          rsvp: changed,
+          now,
+        })
+      : 'none'
+    return ok({ rsvp: changed, guestMail })
   }

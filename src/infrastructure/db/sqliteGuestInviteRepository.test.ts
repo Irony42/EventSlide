@@ -84,3 +84,22 @@ describe('SqliteGuestInviteRepository storage', () => {
     closeDatabase(db)
   })
 })
+
+describe('SqliteGuestInviteRepository change tracking', () => {
+  it.each([
+    ['not JSON', 'not json'],
+    ['a JSON of the wrong shape', '{"startsLocal":3}'],
+  ])(
+    'takes a baseline that is %s for "none yet": never an error, never a false change',
+    async (_n, raw) => {
+      const db = migratedDatabase()
+      const repo = new SqliteGuestInviteRepository(db)
+      await repo.create(aGuestInvite({ eventId: 'evt-wedding' }))
+      db.pragma('ignore_check_constraints = ON')
+      db.prepare(`UPDATE guest_invites SET mailed_details = ?`).run(raw)
+
+      expect((await repo.findChangeState(asEventId('evt-wedding')))?.mailedDetails).toBeNull()
+      closeDatabase(db)
+    },
+  )
+})

@@ -797,7 +797,15 @@ export const guestInviteBody = z.strictObject({
   // Spec 33: the blocks are judged one by one by the domain; only the size of the list is bounded here.
   practicalInfo: z.array(z.unknown()).max(20).optional(),
   addressAfterReply: z.boolean().optional(),
+  // Spec 45: the invitation's own switch for the mails to guests.
+  guestMails: z.boolean().optional(),
 })
+
+/**
+ * `POST /api/i/mail-stop/:stopToken` (spec 45): only the **shape** of the token is bounded; whether it opens
+ * anything is never told. The body is ignored (RFC 8058 posts List-Unsubscribe=One-Click as a form).
+ */
+export const mailStopParams = z.object({ stopToken: z.string().min(1).max(128) })
 
 /**
  * The token of a public invitation link. Only its **shape** is bounded here (a request cannot
@@ -1217,6 +1225,8 @@ export const guestRsvpBody = z.strictObject({
   answers: z.unknown().optional(),
   moments: z.unknown().optional(),
   showName: z.unknown().optional(),
+  // Spec 45: the address the guest gives to be written to. `null` erases it; the domain judges the address itself.
+  email: z.string().max(320).nullable().optional(),
 })
 
 /**
@@ -1225,6 +1235,19 @@ export const guestRsvpBody = z.strictObject({
  * whether it holds text.
  */
 export const guestRsvpCreateBody = guestRsvpBody.extend({ website: z.unknown().optional() })
+
+/**
+ * `POST /api/i/:token/rsvp/recover` (spec 45, G2): the address the guest gave with their reply. **Any value is accepted
+ * here** (a value that is not an address is answered like one that matches nothing: the status and the body must not
+ * tell), the use case judges it. The honeypot is the creation's.
+ */
+export const guestRecoverBody = z.strictObject({
+  email: z.unknown().optional(),
+  website: z.unknown().optional(),
+})
+
+/** `POST /api/i/:token/rsvp/recover/confirm`: the one-hour link's token, judged by the use case. */
+export const guestRecoverConfirmBody = z.strictObject({ recoverToken: z.unknown().optional() })
 
 /**
  * `POST /i/:token/absent-note` (spec 30, lot 4): the word of a guest who cannot come. The text is the

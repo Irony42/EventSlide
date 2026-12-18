@@ -24,6 +24,8 @@ import type {
   ModeratorInviteResponse,
   WallRemoteResponseDto,
 } from '../lib/api/dto'
+import { aSiteServer } from './aSiteServer'
+import { aSiteStats } from './aSiteStats'
 import type { Locale } from '../lib/i18n/locale'
 import type {
   About,
@@ -251,6 +253,8 @@ export const anRsvp = (overrides: Partial<RsvpDto> = {}): RsvpDto => ({
   diet: null,
   message: null,
   source: 'open',
+  hasMail: false,
+  mailOnPromote: false,
   details: { companions: [], meals: [], answers: [], moments: [], showName: false },
   createdAt: '2026-11-20T10:00:00.000Z',
   updatedAt: '2026-11-20T10:00:00.000Z',
@@ -302,6 +306,7 @@ export const aGuestRsvpPage = (overrides: Partial<GuestRsvpPageDto> = {}): Guest
     limited: false,
   },
   absentNoteAvailable: false,
+  mailOffered: false,
   ...overrides,
 })
 
@@ -1127,6 +1132,21 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   // answers it is about. Nothing here is a photograph or an event's name, because none is sent.
   siteClients: vi.fn(async () => ({ items: [], next: null })),
   siteClientEvents: vi.fn(async () => ({ items: [], next: null })),
+  siteClientStats: vi.fn(async () => ({
+    totals: {
+      photos: 0,
+      hostPhotos: 0,
+      clips: 0,
+      hostClips: 0,
+      clipDurationMs: 0,
+      guests: 0,
+      telegramGuests: 0,
+      senders: 0,
+      reactions: 0,
+      guestLocales: null,
+    },
+    events: [],
+  })),
   siteAccounts: vi.fn(async () => ({ items: [], next: null })),
   siteActivation: vi.fn(async (period: ActivationPeriod) => ({
     period,
@@ -1137,6 +1157,8 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
     events: { created: 0, withGuestPhoto: 0, finished: 0, shared: 0 },
   })),
   siteDiagnostic: vi.fn(async () => ({ checks: [] })),
+  siteServer: vi.fn(async () => aSiteServer()),
+  siteStats: vi.fn(async () => aSiteStats()),
   siteAudit: vi.fn(async () => ({ items: [], next: null })),
   siteClientDefaults: vi.fn(async () => aSiteClientDefaults()),
   siteLookupEvents: vi.fn(async () => ({ items: [] })),
@@ -1301,6 +1323,9 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   revokeShareLink: vi.fn(async () => undefined),
   gallery: vi.fn(async () => aGallery()),
   guestInvitePage: vi.fn(async (): Promise<GuestInvitePageDto> => aGuestInvitePage()),
+  guestMailStop: vi.fn(async (): Promise<void> => undefined),
+  guestRecoverRequest: vi.fn(async () => ({ requested: true as const })),
+  guestRecoverConfirm: vi.fn(async () => ({ editToken: 'recovered-token-123' })),
   guestRsvpCreate: vi.fn(async (): Promise<GuestRsvpCreatedDto> => ({
     rsvp: aGuestOwnRsvp(),
     editToken: 'token-1',

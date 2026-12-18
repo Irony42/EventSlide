@@ -47,6 +47,9 @@ import { SqlitePurgeNoticeLedger } from '../infrastructure/db/sqlitePurgeNoticeL
 import { SqliteEventMailNoticeLedger } from '../infrastructure/db/sqliteEventMailNoticeLedger'
 import { SqliteHostFeedbackRepository } from '../infrastructure/db/sqliteHostFeedbackRepository'
 import { SqliteHostAnnouncementRepository } from '../infrastructure/db/sqliteHostAnnouncementRepository'
+import { SqliteGuestContactRepository } from '../infrastructure/db/sqliteGuestContactRepository'
+import { SqliteGuestMailLedger } from '../infrastructure/db/sqliteGuestMailLedger'
+import { SqliteGuestMailThrottle } from '../infrastructure/db/sqliteGuestMailThrottle'
 import { SqliteMailBudget } from '../infrastructure/db/sqliteMailBudget'
 import { SqliteMailPreferenceRepository } from '../infrastructure/db/sqliteMailPreferenceRepository'
 import { SqliteTourLedger } from '../infrastructure/db/sqliteTourLedger'
@@ -257,6 +260,8 @@ export interface Container {
   readonly streamHub: StreamHub
   /** How many photograph requests wait for their turn at the processing gate now (read only). */
   readonly photoQueueDepth: () => number
+  /** Resolves once the guests' receipts in flight are settled (spec 45): the shutdown waits on it, briefly. */
+  readonly mailIdle: () => Promise<void>
   dispose(): Promise<void>
 }
 
@@ -706,7 +711,14 @@ export const createContainer = async (
     preparation: new SqlitePreparationRepository(db),
     purgeNotices: new SqlitePurgeNoticeLedger(db),
     eventMailNotices: new SqliteEventMailNoticeLedger(db),
-    mailBudget: new SqliteMailBudget(db, config.hostMail.followUpMaxPerDay),
+    mailBudget: new SqliteMailBudget(
+      db,
+      config.hostMail.followUpMaxPerDay,
+      config.guestMail.maxPerDay,
+    ),
+    guestContacts: new SqliteGuestContactRepository(db),
+    guestMailLedger: new SqliteGuestMailLedger(db),
+    guestMailThrottle: new SqliteGuestMailThrottle(db),
     hostAnnouncements: new SqliteHostAnnouncementRepository(db),
     hostFeedback: new SqliteHostFeedbackRepository(db),
     mailPreferences: new SqliteMailPreferenceRepository(db),
@@ -743,6 +755,7 @@ export const createContainer = async (
         : { publicKey: config.push.publicKey, allowedHosts: config.push.allowedHosts },
     operatorResetLinks: config.operatorResetLinks,
     hostMailNotices: config.hostMail.notices === 'on',
+    guestMails: config.guestMail.mails === 'on',
     hostFeedback: config.hostFeedback,
     defaultEventQuotaBytes: config.uploads.defaultEventQuotaBytes,
     maxEventQuotaBytes: config.uploads.maxEventQuotaBytes,
@@ -832,6 +845,7 @@ export const createContainer = async (
           purgeExpiredRsvps: usecases.purgeExpiredRsvps,
           sweepSignups: usecases.sweepSignups,
           pruneMailBudget: usecases.pruneMailBudget,
+          sweepGuestMails: usecases.sweepGuestMails,
           sweepRsvpNotices: usecases.sweepRsvpNotices,
           sweepRsvpDigests: usecases.sweepRsvpDigests,
           sweepEventNotices: usecases.sweepEventNotices,
@@ -1154,6 +1168,7 @@ export const createContainer = async (
     siteAdmin: config.siteAdmin,
     signup: { mode: config.signup.mode, rateLimitPerHour: config.signup.rateLimitPerHour },
     hostMailNotices: config.hostMail.notices === 'on',
+    guestMails: config.guestMail.mails === 'on',
     hostFeedback: config.hostFeedback.enabled,
     eventSlugs: { custom: config.events.allowCustomSlugs, suffix: config.events.slugSuffix },
     newClientCeilings: config.newClientCeilings,
@@ -1332,6 +1347,9 @@ export const createContainer = async (
     readiness,
     streamHub,
     photoQueueDepth,
+    mailIdle: async () => {
+      await Promise.all([usecases.guestMail.idle(), usecases.guestRecover.idle()])
+    },
     dispose: async () => {
       // First: a sweep that started after the database was closed would log a failure
       // for every expired event and delete none of them. An already-running one is

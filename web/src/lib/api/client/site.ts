@@ -17,6 +17,7 @@ import type {
   SiteCeilingsPatch,
   SiteClientPageDto,
   SiteEventLookupDto,
+  SiteClientStatsDto,
   SiteEventPageDto,
   SiteEventStateDto,
   SiteGuestbookStateDto,
@@ -102,6 +103,18 @@ export const siteApi = (transport: Transport) => ({
   ): Promise<SiteEventPageDto> =>
     transport.get(
       `/api/site/clients/${encode(clientId)}/events`,
+      { after: query.after, limit: query.limit },
+      signal,
+    ),
+
+  /** The figures of one client: totals, and one entry per event of the page `siteClientEvents` returns for the same query. */
+  siteClientStats: (
+    clientId: string,
+    query: { readonly after?: string; readonly limit?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<SiteClientStatsDto> =>
+    transport.get(
+      `/api/site/clients/${encode(clientId)}/stats`,
       { after: query.after, limit: query.limit },
       signal,
     ),

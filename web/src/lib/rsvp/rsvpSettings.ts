@@ -105,6 +105,7 @@ export const previewPage = (settings: RsvpSettingsDto): GuestRsvpPageDto => ({
   },
   // The host's preview shows the form to answer, not what an answer would let a guest do after.
   absentNoteAvailable: false,
+  mailOffered: false,
 })
 
 /**
