@@ -14,9 +14,9 @@ describe('the style an ambiance suggests', () => {
       expect(BOOK_STYLES).toContain(defaultBookStyle(ambiance))
   })
 
-  it('suggests the four ambiance styles, Planche-contact and Collection being chosen by hand, and Classique by default', () => {
+  it('suggests the four ambiance styles, Planche-contact, La Gazette and Collection being chosen by hand, and Classique by default', () => {
     expect(new Set(THEME_AMBIANCES.map(defaultBookStyle))).toEqual(
-      new Set(BOOK_STYLES.filter((style) => style !== 'planche' && style !== 'collection')),
+      new Set(BOOK_STYLES.filter((style) => !['planche', 'gazette', 'collection'].includes(style))),
     )
     expect(defaultBookStyle('eventslide')).toBe('classique')
   })

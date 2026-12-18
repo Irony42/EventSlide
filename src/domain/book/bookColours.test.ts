@@ -148,6 +148,7 @@ describe('the minimum size of story text', () => {
         souvenir: 11,
         noir: 10.5,
         planche: 9,
+        gazette: 9,
         collection: 9,
       },
     )

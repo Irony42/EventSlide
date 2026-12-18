@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { isContained, slotForStyle } from './bookSlots'
 import { BOOK_STYLE_DEFS } from './bookStyles'
-import { BOOK_TEMPLATES } from './bookTemplates'
+import { BANDEAU_SLOT, BOOK_TEMPLATES } from './bookTemplates'
 
 const { classique, magazine, souvenir } = BOOK_STYLE_DEFS
 
 describe('slotForStyle', () => {
+  it('gives a chapter opener the banner slot, whatever the style', () => {
+    for (const style of [classique, magazine, souvenir]) {
+      expect(slotForStyle(style, 'chapter', 0)).toBe(BANDEAU_SLOT)
+    }
+  })
+
   it('gives a full page the single slot in Classique and an inset one in Souvenir', () => {
     expect(slotForStyle(classique, 'full', 0)).toEqual(BOOK_TEMPLATES.single.slots[0])
     expect(slotForStyle(souvenir, 'full', 0)).toEqual({ x: 8, y: 8, w: 84, h: 84, role: 'hero' })
@@ -35,5 +41,13 @@ describe('isContained', () => {
     expect(isContained(classique, 'full', BOOK_TEMPLATES.single.slots[0]!)).toBe(true)
     expect(isContained(souvenir, 'full', slotForStyle(souvenir, 'full', 0))).toBe(false)
     expect(isContained(magazine, 'grid4', BOOK_TEMPLATES.grid4.slots[0]!)).toBe(false)
+  })
+
+  it('contains every slot held in a frame, a white frame or a sticker, and none held on corners or in a polaroid', () => {
+    const slot = BOOK_TEMPLATES.grid4.slots[0]!
+    for (const mount of ['frame', 'whiteFrame', 'sticker'] as const)
+      expect(isContained({ ...magazine, mount }, 'grid4', slot), mount).toBe(true)
+    for (const mount of ['none', 'corners', 'polaroid'] as const)
+      expect(isContained({ ...magazine, mount }, 'grid4', slot), mount).toBe(false)
   })
 })

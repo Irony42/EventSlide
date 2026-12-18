@@ -96,13 +96,15 @@ describe('the glyphs of the seven languages', () => {
   /**
    * What a face cannot draw among the seven languages: a text with one goes whole to the Noto fallback.
    * La Belle Aurore (the Album noir's handwritten captions) has neither ĳ nor Ĳ; Barlow and Barlow Condensed
-   * (the Collection) have the ĳ but no Ĳ.
+   * (the Collection) have the ĳ but no Ĳ; Source Serif 4 (the Gazette's body, bylines and captions) has neither.
    */
   const LACKS: Readonly<Record<string, string>> = {
     'LaBelleAurore-Regular.ttf': 'ĳĲ',
     'Barlow-Regular.ttf': 'Ĳ',
     'Barlow-SemiBold.ttf': 'Ĳ',
     'BarlowCondensed-ExtraBoldItalic.ttf': 'Ĳ',
+    'SourceSerif4-Regular.ttf': 'ĳĲ',
+    'SourceSerif4-Italic.ttf': 'ĳĲ',
   }
 
   it.each(shippedFaces())('%s draws accents, ß, ñ, ã, õ and ĳ', (file) => {

@@ -1,5 +1,5 @@
 import type { BookStyleDef } from './bookStyles'
-import { BOOK_TEMPLATES, type TemplateId, type TemplateSlot } from './bookTemplates'
+import { BANDEAU_SLOT, BOOK_TEMPLATES, type TemplateId, type TemplateSlot } from './bookTemplates'
 
 /**
  * The slot a template gives a photograph in a style: `full` is a `single` (`fullTemplate: 'single'`, Classique) or inset
@@ -13,6 +13,7 @@ export const slotForStyle = (
   template: TemplateId,
   index: number,
 ): TemplateSlot => {
+  if (template === 'chapter') return BANDEAU_SLOT
   if (template === 'full' && style.fullTemplate === 'single') return BOOK_TEMPLATES.single.slots[0]!
   if (template === 'full' && style.fullTemplate === 'inset') {
     return { x: 8, y: 8, w: 84, h: 84, role: 'hero' }
@@ -32,6 +33,7 @@ export const isContained = (
 ): boolean =>
   slot.contain === true ||
   (template === 'full' && style.fullTemplate === 'single') ||
-  // A frame and a sticker hold the print whole (spec 46): they never crop it.
+  // A frame, a white frame and a sticker hold the print whole (spec 46): they never crop it.
   style.mount === 'frame' ||
+  style.mount === 'whiteFrame' ||
   style.mount === 'sticker'

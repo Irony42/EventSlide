@@ -2381,6 +2381,7 @@ export const es: UiText = {
       noir: 'Álbum negro',
       planche: 'Hoja de contactos',
       collection: 'Colección',
+      gazette: 'La Gaceta',
     },
     bookStyleHints: {
       classique: 'Sobrio, papel marfil',
@@ -2389,6 +2390,7 @@ export const es: UiText = {
       noir: 'Páginas negras, fotos con esquineros',
       planche: 'Hojas de contactos, rodeadas a lápiz',
       collection: 'Cromos numerados para pegar',
+      gazette: 'Un periódico de la fiesta, en columnas',
     },
     bookStyleFromWall: 'Elegido según el ambiente de su pantalla.',
     bookNoirInkNote:
@@ -2397,6 +2399,8 @@ export const es: UiText = {
       'Tinta media a fuerte: papel baritado claro, tiras de película negras llenas. La cubierta es un rollo de película.',
     bookCollectionInkNote:
       'Tinta media: fondo azul pálido, cubierta en el color liso de la fiesta.',
+    bookGazetteInkNote:
+      'Tinta media: papel de periódico claro, bandas del color de la fiesta. La cubierta es una portada.',
     bookTitle: 'Título',
     bookSubtitle: 'Subtítulo',
     bookSubtitleHint: 'Vacío: la fecha de la fiesta.',

@@ -159,4 +159,24 @@ describe('chapter texts', () => {
       'from 7:30 PM to 10:05 PM · 1 photo',
     )
   })
+
+  it('says the time once when the chapter starts and ends on the same minute, in every language', () => {
+    const lone = { startMs: T0 + 90 * MINUTE, endMs: T0 + 90 * MINUTE, photoCount: 1 }
+    expect(chapterSubtitleText(lone, 'Europe/Paris', 'fr')).toBe('à 21 h 30 · 1 photo')
+    expect(chapterSubtitleText(lone, 'UTC', 'en')).toBe('at 7:30 PM · 1 photo')
+    expect(chapterSubtitleText(lone, 'UTC', 'de')).toBe('um 19:30 Uhr · 1 Foto')
+    expect(chapterSubtitleText(lone, 'UTC', 'es')).toBe('a las 19:30 · 1 foto')
+    expect(chapterSubtitleText(lone, 'UTC', 'it')).toBe('alle 19:30 · 1 foto')
+    expect(chapterSubtitleText(lone, 'UTC', 'nl')).toBe('om 19:30 · 1 foto')
+    expect(chapterSubtitleText(lone, 'UTC', 'pt')).toBe('às 19h30 · 1 foto')
+    // The one o'clock hours take the singular article.
+    const oneAm = { startMs: T0 + 420 * MINUTE, endMs: T0 + 420 * MINUTE, photoCount: 2 }
+    expect(chapterSubtitleText(oneAm, 'UTC', 'es')).toBe('a la 1:00 · 2 fotos')
+    expect(chapterSubtitleText(oneAm, 'UTC', 'it')).toBe('all’1:00 · 2 foto')
+    expect(chapterSubtitleText(oneAm, 'UTC', 'pt')).toBe('à 1h00 · 2 fotos')
+    // Two minutes apart is still a range.
+    expect(chapterSubtitleText({ ...lone, endMs: lone.endMs + MINUTE }, 'UTC', 'fr')).toBe(
+      'de 19 h 30 à 19 h 31 · 1 photo',
+    )
+  })
 })

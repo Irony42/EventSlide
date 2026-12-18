@@ -434,6 +434,24 @@ describe('previewAlbumBook', () => {
   })
 })
 
+describe('La Gazette', () => {
+  it('carries the gazette texts and each chapter brief only in a style set in columns', async () => {
+    for (let i = 0; i < 14; i += 1) seed({ id: `a-${i}`, createdAt: atPlus(i * 60_000) })
+    for (let i = 0; i < 14; i += 1) {
+      seed({ id: `b-${i}`, createdAt: atPlus(5 * 3_600_000 + i * 60_000) })
+    }
+    const gazette = await preview({ style: 'gazette' })
+    expect(gazette.gazette).not.toBeNull()
+    expect(gazette.gazette!.editions).toEqual(expect.any(String))
+    expect(gazette.chapters.length).toBe(2)
+    for (const chapter of gazette.chapters) expect(chapter.brief.length).toBeGreaterThan(0)
+
+    const classique = await preview({ style: 'classique' })
+    expect(classique.gazette).toBeNull()
+    for (const chapter of classique.chapters) expect(chapter.brief).toEqual([])
+  })
+})
+
 describe('where things sit on the page', () => {
   it('gives each photograph the slot its style gives it, and says whether it is contained', async () => {
     seed({ id: 'p1' })

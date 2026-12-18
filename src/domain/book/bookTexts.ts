@@ -1,4 +1,5 @@
 import { EVENT_LANGUAGES, type EventLanguage } from '../events/eventLanguage'
+import { GAZETTE_TEXTS, type GazetteTexts } from './bookGazetteTexts'
 import type { DayMoment } from './bookTime'
 
 /**
@@ -19,6 +20,8 @@ export interface BookTexts {
   readonly withDay: (weekday: string, inlineMoment: string) => string
   readonly continued: (title: string) => string
   readonly timeRange: (from: string, to: string) => string
+  /** One time, when a chapter starts and ends on the same minute (a lone photograph): "à 19 h 30". */
+  readonly timeAt: (time: string) => string
   readonly photoCount: (count: number) => string
   readonly contents: string
   readonly statsTitle: string
@@ -45,9 +48,14 @@ export interface BookTexts {
   readonly collectionComplete: string
   readonly emptyCase: string
   readonly stickersIn: (count: number) => string
+  /** La Gazette: the nameplate, the sections, the credit line, the classifieds. */
+  readonly gazette: GazetteTexts
 }
 
-export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
+/** The table below, before the words of La Gazette (kept in their own file) are joined to it. */
+type BaseTexts = Omit<BookTexts, 'gazette'>
+
+const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
   fr: {
     createdWith: 'Album créé avec EventSlide',
     videosNotIncluded: (n) =>
@@ -64,6 +72,7 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
     withDay: (weekday, inlineMoment) => `${weekday}, ${inlineMoment}`,
     continued: (title) => `${title}, suite`,
     timeRange: (from, to) => `de ${from} à ${to}`,
+    timeAt: (t) => `à ${t}`,
     photoCount: (n) => (n === 1 ? '1 photo' : `${n} photos`),
     contents: 'Sommaire',
     statsTitle: 'La soirée en chiffres',
@@ -111,6 +120,7 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
     withDay: (weekday, inlineMoment) => `${weekday}, ${inlineMoment}`,
     continued: (title) => `${title}, Fortsetzung`,
     timeRange: (from, to) => `von ${from} bis ${to} Uhr`,
+    timeAt: (t) => `um ${t} Uhr`,
     photoCount: (n) => (n === 1 ? '1 Foto' : `${n} Fotos`),
     contents: 'Inhalt',
     statsTitle: 'Der Abend in Zahlen',
@@ -159,6 +169,7 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
     withDay: (weekday, inlineMoment) => `${weekday} ${inlineMoment}`,
     continued: (title) => `${title}, continued`,
     timeRange: (from, to) => `from ${from} to ${to}`,
+    timeAt: (t) => `at ${t}`,
     photoCount: (n) => (n === 1 ? '1 photo' : `${n} photos`),
     contents: 'Contents',
     statsTitle: 'The evening in numbers',
@@ -206,6 +217,7 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
     withDay: (weekday, inlineMoment) => `${weekday}, ${inlineMoment}`,
     continued: (title) => `${title}, continuación`,
     timeRange: (from, to) => `de ${from} a ${to}`,
+    timeAt: (t) => (t.startsWith('1:') ? `a la ${t}` : `a las ${t}`),
     photoCount: (n) => (n === 1 ? '1 foto' : `${n} fotos`),
     contents: 'Índice',
     statsTitle: 'La fiesta en cifras',
@@ -253,6 +265,7 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
     withDay: (weekday, inlineMoment) => `${weekday}, ${inlineMoment}`,
     continued: (title) => `${title}, continua`,
     timeRange: (from, to) => `dalle ${from} alle ${to}`,
+    timeAt: (t) => (t.startsWith('1:') ? `all’${t}` : `alle ${t}`),
     photoCount: (n) => (n === 1 ? '1 foto' : `${n} foto`),
     contents: 'Indice',
     statsTitle: 'La serata in numeri',
@@ -300,6 +313,7 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
     withDay: (weekday, inlineMoment) => `${weekday}, ${inlineMoment}`,
     continued: (title) => `${title}, vervolg`,
     timeRange: (from, to) => `van ${from} tot ${to}`,
+    timeAt: (t) => `om ${t}`,
     photoCount: (n) => (n === 1 ? '1 foto' : `${n} foto’s`),
     contents: 'Inhoud',
     statsTitle: 'Het feest in cijfers',
@@ -355,6 +369,7 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
     withDay: (weekday, inlineMoment) => `${weekday}, ${inlineMoment}`,
     continued: (title) => `${title}, continuação`,
     timeRange: (from, to) => `das ${from} às ${to}`,
+    timeAt: (t) => (t.startsWith('1h') ? `à ${t}` : `às ${t}`),
     photoCount: (n) => (n === 1 ? '1 foto' : `${n} fotos`),
     contents: 'Sumário',
     statsTitle: 'A festa em números',
@@ -386,6 +401,13 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
     stickersIn: (n) => (n === 1 ? `1 cromo colado nesta série` : `${n} cromos colados nesta série`),
   },
 }
+
+export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = Object.fromEntries(
+  EVENT_LANGUAGES.map((language) => [
+    language,
+    { ...BASE_TEXTS[language], gazette: GAZETTE_TEXTS[language] },
+  ]),
+) as Record<EventLanguage, BookTexts>
 
 /** Every language of an event has a table; a language added to `EVENT_LANGUAGES` fails to compile here. */
 export const BOOK_LANGUAGES: readonly EventLanguage[] = EVENT_LANGUAGES

@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { chapterSubtitleText } from '../../../domain/book/bookChapters'
+import { EVENT_LANGUAGES } from '../../../domain/events/eventLanguage'
 import { BOOK_STYLES, type BookStyle } from '../../../domain/book/bookOptionsV2'
 import { BOOK_STYLE_DEFS } from '../../../domain/book/bookStyles'
 import { makeMessage } from '../../../domain/book/testing/bookFixtures'
-import { TRIM_PT, type OrnamentTrace } from './draw/context'
-import { album, drawAll, facesShipped, renderInputOf, type DrawnPage } from './testing/renderFixtures'
+import { MM, TRIM_PT, type OrnamentTrace } from './draw/context'
+import { sectionBand } from './draw/gazette'
+import { album, drawAll, drawOne, facesShipped, renderInputOf, type DrawnPage } from './testing/renderFixtures'
 
 /**
  * The bench of spec 46 (section 12): every page of a book of every style, drawn **strict**, with the
@@ -92,6 +95,32 @@ describe('collection, an Ĳ its Barlow faces cannot draw', () => {
   })
 })
 
+describe('gazette, an Ĳ its Source Serif faces cannot draw', () => {
+  it('draws the captions and a 500-character guest-book message whole in the fallback, in their boxes, without cutting them', async () => {
+    // Source Serif 4 has neither ĳ nor Ĳ: the whole text goes to Noto Serif, which is wider. The guest-book letters
+    // flow in two columns, whose fit is simulated: a long message in the wider fallback must still fit its columns.
+    const caption = ('Ĳsselmeer au petit matin, ' + words(60)).slice(0, 60).trim()
+    const messages = [makeMessage({ n: 1, length: 500 }), makeMessage({ n: 2, length: 100 })]
+    const message = ('Ĳsselmeer, ' + words(500)).slice(0, 500)
+    const pages = await drawAll(
+      await renderInputOf({
+        photos: album(12),
+        messages,
+        options: { style: 'gazette', includeGuestbook: true },
+        captions: () => caption,
+        messageTexts: { [messages[0]!.id]: message },
+      }),
+      { strict: true },
+    )
+
+    const traces = pages.flatMap((page) => page.trace)
+    const drawn = traces.filter((t) => t.text.startsWith('Ĳsselmeer'))
+    expect(drawn.some((t) => t.text.length > 200)).toBe(true)
+    expect(drawn.length).toBeGreaterThan(1)
+    expect(drawn.every((t) => !t.ellipsized && t.h <= t.boxH + 0.5)).toBe(true)
+  })
+})
+
 describe.each(BOOK_STYLES)('%s, strict, at the limits of the texts', (style) => {
   it('draws every page without cutting a text', async () => {
     const pages = await drawAll(await SETUP(style), { strict: true })
@@ -136,6 +165,27 @@ describe.each(BOOK_STYLES)('%s, strict, at the limits of the texts', (style) => 
 
     for (const page of pages.filter((p) => /:(stats|thanks|end|contents)$/.test(p.name))) {
       for (const t of page.trace) expect(t.fitted, `${page.name}: "${t.text.slice(0, 24)}"`).toBeGreaterThanOrEqual(floor)
+    }
+  })
+})
+
+describe('gazette, the section band note in every language', () => {
+  it('draws the longest dateline of each language whole, strict, in the right part of the band', async () => {
+    // Two-digit hours, both times, a hundred photographs: the longest note a section band carries.
+    const longest = { startMs: Date.UTC(2026, 5, 13, 22, 14), endMs: Date.UTC(2026, 5, 13, 23, 59), photoCount: 100 }
+    for (const language of EVENT_LANGUAGES) {
+      const input = await renderInputOf({ photos: album(4), options: { style: 'gazette', includeGuestbook: false, language } })
+      const dateline = chapterSubtitleText(longest, 'UTC', language)
+      const page = await drawOne(
+        input,
+        `band:${language}`,
+        async (ctx) => sectionBand(ctx, { x: 12.6 * MM, y: 12.6 * MM, w: 184.8 * MM, h: 9 * MM }, 'La Gazette · XII', dateline),
+        { strict: true },
+      )
+      const drawn = page.trace.find((t) => t.text === dateline)
+      expect(drawn, `${language}: "${dateline}"`).toBeDefined()
+      expect(drawn!.ellipsized, language).toBe(false)
+      expect(drawn!.fitted, language).toBeGreaterThanOrEqual(7)
     }
   })
 })

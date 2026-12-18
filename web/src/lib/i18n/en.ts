@@ -2310,6 +2310,7 @@ export const en: UiText = {
       noir: 'Black album',
       planche: 'Contact sheet',
       collection: 'Collection',
+      gazette: 'The Gazette',
     },
     bookStyleHints: {
       classique: 'Understated, ivory paper',
@@ -2318,6 +2319,7 @@ export const en: UiText = {
       noir: 'Black pages, photos held by corners',
       planche: 'Contact sheets, circled in pencil',
       collection: 'Numbered stickers to stick in',
+      gazette: 'A newspaper of the evening, in columns',
     },
     bookStyleFromWall: 'Chosen from the ambiance of your wall.',
     bookNoirInkNote:
@@ -2326,6 +2328,8 @@ export const en: UiText = {
       'Medium to heavy ink: light baryta paper, solid black film strips. The cover is a roll of film.',
     bookCollectionInkNote:
       'Medium ink: pale blue paper, a cover in the flat colour of the evening.',
+    bookGazetteInkNote:
+      'Medium ink: pale newsprint, bands in the colour of the evening. The cover is a front page.',
     bookTitle: 'Title',
     bookSubtitle: 'Subtitle',
     bookSubtitleHint: 'Left empty: the date of the evening.',

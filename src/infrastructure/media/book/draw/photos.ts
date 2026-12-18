@@ -10,6 +10,7 @@ import { sheetBox } from './furniture'
 import { drawCornerMount } from './noir'
 import { drawSticker } from './collection'
 import { drawFrameMount } from './planche'
+import { drawWhiteFrame } from './gazette'
 
 export interface PhotoExtras {
   readonly caption: string | null
@@ -148,6 +149,10 @@ export const drawPhoto = async (
   }
   if (style.mount === 'frame' && template !== 'wide') {
     await drawFrameMount(ctx, id, rect, extras)
+    return
+  }
+  if (style.mount === 'whiteFrame' && template !== 'wide') {
+    await drawWhiteFrame(ctx, id, rect, extras)
     return
   }
   if (style.mount === 'sticker' && template !== 'wide') {
