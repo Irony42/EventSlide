@@ -1,7 +1,9 @@
 import type { Event } from '../../../domain/events/event'
 import { GuestInvite } from '../../../domain/guestInvites/guestInvite'
+import { GUEST_MAIL_BATCH_SIZE } from '../../../domain/guestMail/guestMailLimits'
 import { guestMailFreshUntil } from '../../../domain/guestMail/guestMailFreshness'
 import type { GuestMailKind } from '../../../domain/guestMail/guestMailKind'
+import { budgetDayOf } from '../../../domain/notices/mailPreferences'
 import type { PendingGuestMail } from '../../ports/guestMailLedger'
 import { cancelledKey, restoredKey } from './cancelKeys'
 import { groupRecipients, type GroupedMailDeps } from './groupedGuestMail'
@@ -83,7 +85,11 @@ export interface GuestCancelMails {
 export const makeGuestCancelMails = (deps: CancelMailsDeps): GuestCancelMails => {
   const inFlight = new Set<Promise<void>>()
 
-  /** Tries the rows in the order they were queued; the day's budget spent stops the rest (the sweep replays them). */
+  /**
+   * Tries the rows in the order they were queued, the day's budget taken **by batches of ten** like `sendGroup`'s: ten places
+   * at once when they fit, otherwise one by one, so what fits goes. The budget spent stops the rest, which stays queued
+   * (the sweep replays it); a row held is **not** an unsent mail until its week is over.
+   */
   const attempt = (
     event: Event,
     invite: GuestInvite,
@@ -91,10 +97,26 @@ export const makeGuestCancelMails = (deps: CancelMailsDeps): GuestCancelMails =>
     now: Date,
   ): void => {
     const run = async (): Promise<void> => {
-      for (const row of rows) {
-        // The host's own act: the quiet hours are for what the sweep sends on its own. `deliverQueuedMail` never throws (a
-        // store or the relay failing is an outcome, and the row stays queued for the sweep).
-        if ((await deliverQueuedMail(deps, event, invite, row, now, false)) === 'budget') return
+      const day = budgetDayOf(now)
+      for (let from = 0; from < rows.length; from += GUEST_MAIL_BATCH_SIZE) {
+        const batch = rows.slice(from, from + GUEST_MAIL_BATCH_SIZE)
+        const placesTaken = await deps.budget
+          .take(day, batch.length, { guest: true })
+          .catch(() => false)
+        for (const row of batch) {
+          // The host's own act: the quiet hours are for what the sweep sends on its own. `deliverQueuedMail` never throws (a
+          // store or the relay failing is an outcome, and the row stays queued for the sweep).
+          const outcome = await deliverQueuedMail(
+            deps,
+            event,
+            invite,
+            row,
+            now,
+            false,
+            placesTaken ? 'held' : 'take',
+          )
+          if (outcome === 'budget') return
+        }
       }
     }
     const started = run().finally(() => inFlight.delete(started))

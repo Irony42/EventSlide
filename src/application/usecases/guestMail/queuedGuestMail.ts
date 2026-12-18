@@ -35,6 +35,8 @@ export const deliverQueuedMail = async (
   row: QueuedMail,
   now: Date,
   quiet: boolean,
+  /** `held` when the caller already took this mail's place in the day's budget (a batch of ten). */
+  budget: 'take' | 'held' = 'take',
 ): Promise<GuestDeliveryOutcome | null> => {
   const { kind } = row
   if (kind !== 'promoted' && kind !== 'cancelled' && kind !== 'restored') return null
@@ -60,6 +62,7 @@ export const deliverQueuedMail = async (
     fresh,
     quiet,
     now,
+    budget,
     build: (to, contact) =>
       guestMail(to, {
         ...guestMailBase({

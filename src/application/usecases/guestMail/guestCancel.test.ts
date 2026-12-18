@@ -14,6 +14,7 @@ import {
   rsvpScene,
   type RsvpScene,
 } from '../../testing/rsvpScene'
+import { FakeMailBudget } from '../../testing/fakeMailBudget'
 import { cancelledKey } from './cancelGuestMails'
 
 /**
@@ -227,6 +228,47 @@ describe('G8 and G8b, cancelling and restoring the party (spec 45)', () => {
       expect(await scene.sweepGuestMails()).toMatchObject({ noticed: 0, sent: 0 })
     })
 
+    it('takes the day budget by batches of ten, sends what fits, and leaves the rest queued, not unsent', async () => {
+      for (let n = 0; n < 25; n += 1) await reply('Invité' + n, 'yes')
+      const real = new FakeMailBudget(null, 12)
+      const asked: number[] = []
+      scene.mailBudget.take = async (day, n, options) => {
+        asked.push(n)
+        return real.take(day, n, options)
+      }
+
+      const done = await cancel()
+
+      expect(done.ok && done.value.mailed).toBe(25)
+      // Ten places at once; the next ten do not fit, so they go one by one until the budget runs out.
+      expect(asked).toEqual([10, 10, 1, 1, 1])
+      expect(cancelledMails()).toHaveLength(12)
+      expect((await scene.mailLedger.pending(scene.clock.now(), 100)).length).toBe(13)
+      expect((await scene.invites.findMailSettings(WEDDING))?.unsentGuestMails).toBe(0)
+
+      // The next day's budget lets the rest go (the sweep replays them in the day's hours).
+      scene.mailBudget.take = async () => true
+      scene.clock.advance(9 * HOUR)
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 13, stale: 0 })
+      expect(cancelledMails()).toHaveLength(25)
+    })
+
+    it('keeps every row queued for the sweep when the budget itself fails', async () => {
+      await reply('Léa', 'yes')
+      await reply('Hugo', 'yes')
+      scene.mailBudget.take = async () => {
+        throw new Error('down')
+      }
+
+      const done = await cancel()
+
+      expect(done.ok && done.value.mailed).toBe(2)
+      expect(cancelledMails()).toEqual([])
+      scene.mailBudget.take = async () => true
+      scene.clock.advance(9 * HOUR)
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 2 })
+    })
+
     it('stays worth sending a week, even past the start of the party', async () => {
       await reply('Léa', 'yes')
       scene.mailBudget.take = async () => false
@@ -393,9 +435,9 @@ describe('G8 and G8b, cancelling and restoring the party (spec 45)', () => {
     it('writes G8b only to the guests who got the cancellation', async () => {
       await reply('Léa', 'yes')
       await reply('Hugo', 'maybe')
-      // Léa is told; Hugo's G8 is held by the budget and never leaves.
+      // Léa is told; Hugo's G8 is held by the budget and never leaves (the batch of two is refused, then one place each).
       let calls = 0
-      scene.mailBudget.take = async () => calls++ === 0
+      scene.mailBudget.take = async () => calls++ === 1
       await cancel()
       scene.mailBudget.take = async () => true
       expect(cancelledMails()).toHaveLength(1)
