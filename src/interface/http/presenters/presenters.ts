@@ -184,6 +184,7 @@ import type {
 } from '../../../application/usecases/book/previewAlbumBook'
 import { canDeleteWithoutConfirmation, type AlbumExport } from '../../../domain/exports/albumExport'
 import { canOperateSite, type SiteRole } from '../../../domain/users/siteRole'
+import { galleryUrl } from '../../../domain/gallery/galleryUrl'
 
 /**
  * Entity to wire format.
@@ -1504,8 +1505,7 @@ export const toWallMissionDto = (row: WallMissionStanding): WallMissionDto => ({
  * `PUBLIC_URL` like the join link, so it is the address a phone can actually reach
  * rather than whatever the host's own browser happened to be pointed at.
  */
-export const galleryUrl = (publicUrl: string, token: string): string =>
-  `${publicUrl}/g/${encodeURIComponent(token)}`
+export { galleryUrl }
 
 /**
  * A signed media URL. Relative, like every other media URL here, because the page that
@@ -1534,11 +1534,14 @@ export const toShareLinkDto = ({ link, available }: ShareLinkView): ShareLinkDto
 
 /** A new link is available by construction: it was made, just now, by an owner. */
 export const toShareLinkCreatedDto = (
-  { link, token }: CreatedShareLink,
+  { link, token, guestMail }: CreatedShareLink,
   context: Pick<PresenterContext, 'publicUrl'>,
 ): ShareLinkCreatedDto => ({
   link: toShareLinkDto({ link, available: true }),
   url: galleryUrl(context.publicUrl, token),
+  ...(guestMail === null
+    ? {}
+    : { guestMail: { sending: guestMail.sending, degraded: guestMail.degraded } }),
 })
 
 export const toGalleryDto = (view: GalleryView): GalleryDto => ({

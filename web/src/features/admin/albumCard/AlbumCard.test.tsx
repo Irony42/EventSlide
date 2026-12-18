@@ -59,6 +59,102 @@ describe('AlbumCard', () => {
     expect(await screen.findByText(fr.albumCard.created)).toBeVisible()
   })
 
+  describe('the mail to the guests (spec 45, G7)', () => {
+    const link = aShareLink()
+    const withAudience = (audience: number, extra: Partial<Api> = {}) =>
+      fakeApi({
+        shareLink: vi.fn(async () => ({ link: null, guestMail: { audience, round: null } })),
+        ...extra,
+      })
+
+    it('offers the choice with the number of guests, and sends no mail unless it is ticked', async () => {
+      const api = withAudience(12)
+      render(api)
+      expect(
+        await screen.findByRole('checkbox', { name: fr.albumCard.mailTick(12) }),
+      ).not.toBeChecked()
+
+      await create()
+
+      expect(api.createShareLink).toHaveBeenCalledWith('camille-et-sacha', {})
+    })
+
+    it('asks for the mail when the box is ticked, and says how it goes', async () => {
+      const api = withAudience(2, {
+        createShareLink: vi.fn(async () => ({
+          link,
+          url: URL_SHOWN,
+          guestMail: { sending: 2, degraded: false },
+        })),
+      })
+      render(api)
+
+      await userEvent.click(await screen.findByRole('checkbox', { name: fr.albumCard.mailTick(2) }))
+      await create()
+
+      expect(api.createShareLink).toHaveBeenCalledWith('camille-et-sacha', { mailGuests: true })
+      expect(await screen.findByTestId('album-mail-status')).toHaveTextContent(
+        'Envoi du lien à 2 invités…',
+      )
+    })
+
+    it('shows how many were sent once the server has counted them, as long as it takes', async () => {
+      const albumMailRound = vi
+        .fn()
+        .mockResolvedValueOnce({ round: { planned: 2, sent: 0, unsent: 0, done: false } })
+        .mockResolvedValue({ round: { planned: 2, sent: 1, unsent: 1, done: true } })
+      const api = fakeApi({
+        shareLink: vi.fn(async () => ({ link: null, guestMail: { audience: 2, round: null } })),
+        albumMailRound,
+        createShareLink: vi.fn(async () => ({
+          link,
+          url: URL_SHOWN,
+          guestMail: { sending: 2, degraded: false },
+        })),
+      })
+      render(api)
+      await userEvent.click(await screen.findByRole('checkbox', { name: fr.albumCard.mailTick(2) }))
+      await create()
+      await screen.findByTestId('album-mail-status')
+
+      expect(
+        await screen.findByText(/1 envoyé, 1 n’a pas pu partir/, undefined, { timeout: 6000 }),
+      ).toBeVisible()
+      expect(api.albumMailRound).toHaveBeenCalledWith('camille-et-sacha', expect.anything())
+    })
+
+    it('says neutrally that the mails could not be set up when the server says so', async () => {
+      const api = withAudience(2, {
+        createShareLink: vi.fn(async () => ({
+          link,
+          url: URL_SHOWN,
+          guestMail: { sending: 0, degraded: true },
+        })),
+      })
+      render(api)
+      await userEvent.click(await screen.findByRole('checkbox', { name: fr.albumCard.mailTick(2) }))
+      await create()
+
+      expect(await screen.findByTestId('album-mail-degraded')).toBeVisible()
+      expect(screen.queryByTestId('album-mail-status')).toBeNull()
+    })
+
+    it('says nothing of the guests when the host did not ask for the mail', async () => {
+      render(withAudience(5))
+      await create()
+
+      expect(await screen.findByText(fr.albumCard.created)).toBeVisible()
+      expect(screen.queryByTestId('album-mail-status')).toBeNull()
+    })
+
+    it('offers nothing when no guest left an address', async () => {
+      render(withAudience(0))
+      await screen.findByRole('button', { name: fr.albumCard.create })
+
+      expect(screen.queryByRole('checkbox')).toBeNull()
+    })
+  })
+
   it('shows the message in the host’s language with the event name, the address and the expiry', async () => {
     const link = aShareLink({ expiresAt: '2026-07-20T10:04:11.031Z' })
     const api = fakeApi({ createShareLink: vi.fn(async () => ({ link, url: URL_SHOWN })) })

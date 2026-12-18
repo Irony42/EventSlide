@@ -919,6 +919,12 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.shareLink(SLUG),
   },
   {
+    name: 'albumMailRound',
+    verb: 'get',
+    path: `/api/events/${SLUG}/share-link/mail`,
+    invoke: (client) => client.albumMailRound(SLUG),
+  },
+  {
     name: 'createShareLink',
     verb: 'post',
     path: `/api/events/${SLUG}/share-link`,
@@ -1718,6 +1724,13 @@ describe('the shared gallery’s requests', () => {
     await subject().createShareLink(SLUG, { password: 'une phrase de passe' })
 
     expect(only().body).toEqual({ password: 'une phrase de passe' })
+  })
+
+  it('asks for the mail to the guests only when the host ticked it', async () => {
+    await subject().createShareLink(SLUG, { mailGuests: true })
+    await subject().createShareLink(SLUG, { mailGuests: false })
+
+    expect(calls.map((call) => call.body)).toEqual([{ mailGuests: true }, {}])
   })
 
   it('asks for the next page with the cursor the server sealed, and the first without one', async () => {

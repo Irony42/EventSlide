@@ -3250,6 +3250,8 @@ export const fr = {
     'gallery.tooManyAttempts': 'Trop de tentatives. Réessayez dans un quart d’heure.',
     'gallery.cursorInvalid': 'La liste des photos a changé. Rechargez la page.',
     'shareLink.lifetimeInvalid': 'Choisissez une durée entre 1 et 90 jours.',
+    'shareLink.mailing':
+      'Les e-mails du lien précédent sont encore en cours d’envoi. Réessayez dans un instant.',
 
     /* ---- Added by the upload concurrency cap and the free-disk-space guard
             (G3-06 / P4-10). `upload.busy` clears in seconds — the client may retry at
@@ -6533,6 +6535,24 @@ export const fr = {
     leaveWarning:
       'Le lien n’a pas été copié et ne sera plus affiché. Quitter cette page quand même ?',
     options: 'Choisir une durée ou un mot de passe',
+    mailTick: (count: number) =>
+      t.count(count, {
+        one: 'Envoyer aussi le lien par e-mail à l’invité qui l’a demandé',
+        other: `Envoyer aussi le lien par e-mail aux ${t.number(count)} invités qui l’ont demandé`,
+      }),
+    mailHint:
+      'Seuls les invités qui ont donné leur adresse pour cette fête reçoivent le message. Vous ne voyez jamais ces adresses.',
+    mailSending: (count: number) =>
+      t.count(count, {
+        one: 'Envoi du lien à 1 invité…',
+        other: `Envoi du lien à ${t.number(count)} invités…`,
+      }),
+    mailDone: (count: number) =>
+      t.count(count, { one: 'Envoyé à 1 invité', other: `Envoyé à ${t.number(count)} invités` }),
+    mailPartial: (sent: number, unsent: number) =>
+      `${t.count(sent, { one: '1 envoyé', other: `${t.number(sent)} envoyés` })}, ${t.count(unsent, { one: '1 n’a pas pu partir', other: `${t.number(unsent)} n’ont pas pu partir` })} (limite d’envois du jour ou refus de la messagerie). Un nouveau lien, avec la case cochée, sera envoyé à tous les invités.`,
+    mailDegraded:
+      'Le lien est créé. L’envoi aux invités n’a pas pu être préparé\u00a0: envoyez-leur le lien vous-même.',
   },
   /** The operator's page: every feedback, its agreement to publish, and what the operator did with it. */
   siteFeedback: {

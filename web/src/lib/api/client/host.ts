@@ -44,6 +44,7 @@ import type {
   TestSessionDto,
   ShareLinkCreated,
   ShareLinkResponse,
+  AlbumMailRoundResponse,
   TopPhotoDto,
 } from '../dto'
 import { encode } from './shared'
@@ -183,6 +184,8 @@ export interface ChallengeInput {
 export interface ShareLinkInput {
   readonly expiresInDays?: number
   readonly password?: string
+  /** Also mail the link to the guests who gave an address (spec 45, G7). */
+  readonly mailGuests?: boolean
 } /**
  * What the host's invitation form sends: the address, and the language of the page, which is
  * the language the invitation is mailed in. No password and no name — the person chooses
@@ -623,6 +626,10 @@ export const hostApi = (transport: Transport) => ({
   shareLink: (slug: string, signal?: AbortSignal): Promise<ShareLinkResponse> =>
     transport.get(`/api/events/${encode(slug)}/share-link`, undefined, signal),
 
+  /** The round of the guests' mail of the current link, alone: what a page polls while the mails leave. */
+  albumMailRound: (slug: string, signal?: AbortSignal): Promise<AlbumMailRoundResponse> =>
+    transport.get(`/api/events/${encode(slug)}/share-link/mail`, undefined, signal),
+
   /** A new link, replacing the current one. The answer carries the address, once. */
   createShareLink: (slug: string, input: ShareLinkInput): Promise<ShareLinkCreated> =>
     transport.post(`/api/events/${encode(slug)}/share-link`, {
@@ -630,6 +637,7 @@ export const hostApi = (transport: Transport) => ({
       ...(input.password === undefined || input.password === ''
         ? {}
         : { password: input.password }),
+      ...(input.mailGuests === true ? { mailGuests: true } : {}),
     }),
 
   revokeShareLink: (slug: string): Promise<void> =>
