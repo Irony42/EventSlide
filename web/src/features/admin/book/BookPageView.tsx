@@ -562,7 +562,7 @@ function Chapter({
   const chapter = preview.chapters[page.chapter ?? 0]
   if (chapter === undefined) return null
   if (preview.look.chapterOpener === 'flat' && !overPhoto) {
-    return <FlatOpener preview={preview} page={page} />
+    return <FlatOpener preview={preview} chapter={chapter} />
   }
   if (preview.look.chapterOpener === 'bandeau' && !overPhoto) {
     return <Bandeau preview={preview} page={page} quality={context.quality} />

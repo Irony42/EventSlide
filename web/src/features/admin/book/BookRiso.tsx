@@ -234,13 +234,11 @@ export function RisoTitle({ preview }: { readonly preview: BookPreviewDto }) {
 /** A chapter opens on the event's colour, flat, with its number hollow and its name printed twice. */
 export function FlatOpener({
   preview,
-  page,
+  chapter,
 }: {
   readonly preview: BookPreviewDto
-  readonly page: BookPreviewPageDto
+  readonly chapter: BookPreviewDto['chapters'][number]
 }) {
-  const chapter = preview.chapters[page.chapter ?? 0]
-  if (chapter === undefined) return null
   const light = preview.riso?.light ?? false
   return (
     <>

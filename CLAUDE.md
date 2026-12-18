@@ -378,6 +378,11 @@ that renders guest-supplied content. The short version:
   Playfair Display 900 and Libre Franklin have no web woff2 of their own here: the print-card track ships them
   (PR #790), and the book preview draws them once that is in (Playfair 500 to 700 are already on main). Source
   Serif 4 has neither `ĳ` nor `Ĳ`: such a text, in the two-column guest-book letters too, goes whole to Noto Serif.
+  **One more draws the Riso book style (spec 46)**: Bricolage Grotesque, **no web font added**: its woff2 is already on
+  main (the ambiances' headings), and the book preview reuses it. The PDF reads two static `.ttf` in
+  `src/infrastructure/media/fonts/`, Regular (wght 400, opsz 12: the body) and ExtraBold (wght 800, opsz 96: the titles
+  and the authors line), made with `fonttools varLib.instancer` from google/fonts' variable font. Bricolage has both
+  `ĳ` and `Ĳ`, so the Riso book never falls back to Noto for the seven languages (`bookFonts.test.ts` checks it).
 
 ---
 

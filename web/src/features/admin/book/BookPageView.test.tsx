@@ -929,4 +929,106 @@ describe('BookPageView, Riso (spec 46, B5)', () => {
     draw(preview, { kind: 'page', page: thanks, index: 0, half: null, number: 1 })
     expect(screen.getAllByText('Merci')).toHaveLength(2)
   })
+
+  const sheetOf = (planned: BookPreviewDto['pages'][number]): Sheet => ({
+    kind: 'page',
+    page: planned,
+    index: 0,
+    half: null,
+    number: 1,
+  })
+
+  it('shrinks the offset of a long title so that its two inks stay readable', () => {
+    const long = 'Le grand mariage de Camille et de Sacha, en juin'
+    const planned = aPreviewPage('title', [], [], [])
+    const { container } = draw(
+      risoPreview({ pages: [planned], cover: { ...risoPreview().cover, title: long } }),
+      sheetOf(planned),
+    )
+
+    const title = container.querySelector<HTMLElement>('[data-ornament="doubled"]')!
+    expect(title.style.getPropertyValue('--off')).toBe('0.6')
+    expect(screen.getAllByText(long)).toHaveLength(2)
+  })
+
+  it('offsets a short title by 1.2 mm', () => {
+    const planned = aPreviewPage('title', [], [], [])
+    const { container } = draw(risoPreview({ pages: [planned] }), sheetOf(planned))
+
+    expect(
+      container
+        .querySelector<HTMLElement>('[data-ornament="doubled"]')!
+        .style.getPropertyValue('--off'),
+    ).toBe('1.2')
+  })
+
+  it('bleeds a full page photograph over the paper and labels it on the strip, with the miniature in the strip of the book', () => {
+    const full = aPreviewPage(
+      'full',
+      [aPreviewPhoto('p1', { author: null, time: '22:05' })],
+      [],
+      [{ x: 0, y: 0, w: 100, h: 100, contain: false, hero: false }],
+    )
+    const { container } = draw(risoPreview({ pages: [full] }), sheetOf(full), 'thumb')
+
+    expect(container.querySelector('img')).toHaveAttribute('src', aPreviewPhoto('p1').thumbUrl)
+    expect(screen.getByText('22:05')).toBeVisible()
+  })
+
+  it('writes the caption of a lone photograph under it, and none for a photograph that has no caption', () => {
+    const slots = [{ x: 7, y: 10, w: 86, h: 70, contain: false, hero: true }]
+    const withCaption = aPreviewPage(
+      'single',
+      [aPreviewPhoto('p1', { caption: 'Le bouquet' })],
+      [],
+      slots,
+    )
+    const first = draw(risoPreview({ pages: [withCaption] }), sheetOf(withCaption))
+    expect(screen.getByText('Le bouquet')).toBeVisible()
+    first.unmount()
+
+    const bare = aPreviewPage('single', [aPreviewPhoto('p2', { caption: null })], [], slots)
+    draw(risoPreview({ pages: [bare] }), sheetOf(bare))
+    expect(screen.queryByText('Le bouquet')).toBeNull()
+  })
+
+  it('draws nothing for a chapter the plan does not have', () => {
+    const planned = aPreviewPage('chapter', [], [], [], { chapter: 9 })
+    const { container } = draw(risoPreview({ pages: [planned] }), sheetOf(planned))
+
+    expect(container.querySelector('[data-ornament="flat"]')).toBeNull()
+    expect(container.querySelector('i:not([class])')).toBeNull()
+  })
+
+  it('opens the first chapter when the page does not name one', () => {
+    const planned = aPreviewPage('chapter', [], [], [], { chapter: null })
+    const first = { ...chapter, index: 0, title: 'Le début' }
+    draw(risoPreview({ pages: [planned], chapters: [first] }), sheetOf(planned))
+
+    expect(screen.getAllByText('Le début')).toHaveLength(2)
+  })
+
+  it('draws a book without the words of the server as a plain print, never a disc over a missing colour', () => {
+    const lone = aPreviewPage(
+      'single',
+      [aPreviewPhoto('p1')],
+      [],
+      [{ x: 7, y: 10, w: 86, h: 70, contain: true, hero: true }],
+    )
+    const chapterPage = aPreviewPage('chapter', [], [], [], { chapter: 0 })
+    const preview = risoPreview({ riso: null, pages: [lone, chapterPage] })
+
+    for (const planned of preview.pages) {
+      const { container, unmount } = draw(preview, sheetOf(planned))
+      expect(container.querySelector('.rsDiscLight')).toBeNull()
+      unmount()
+    }
+    const cover = draw(preview, { kind: 'cover' })
+    expect(cover.container.querySelector('[data-ornament="disc"]')!.className).not.toMatch(
+      /rsDiscLight/,
+    )
+    cover.unmount()
+    draw(preview, { kind: 'back' })
+    expect(screen.queryByText(RISO.proof)).toBeNull()
+  })
 })
