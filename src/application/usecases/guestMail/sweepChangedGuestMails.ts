@@ -131,7 +131,7 @@ export const sweepChangedGuestMail = async (
       return guestMail(to, {
         ...base,
         kind: 'changed',
-        newWhen: fields.includes('startsLocal')
+        newWhen: fields.includes('startsAt') || fields.includes('startsLocal')
           ? guestMailWhen(startsAt, invite.content.timeZone, invite.content.language)
           : null,
         venueChanged: fields.includes('venueName'),

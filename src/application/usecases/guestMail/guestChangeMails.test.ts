@@ -94,6 +94,45 @@ describe('G4, the invitation changed (spec 45)', () => {
     expect(changeMails()).toHaveLength(3)
   })
 
+  describe('the day and hour', () => {
+    it('19:00 in Paris made 19:00 in Tokyo is a change: another instant that reads the same', async () => {
+      await reply('Lea', 'yes')
+      morning()
+      await edit({ startsAt: '2026-12-13T10:00:00Z', timeZone: 'Asia/Tokyo' })
+      scene.clock.advance(2 * HOUR)
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 1 })
+
+      expect(changeMails()[0]?.text).toContain('Nouvelle date et nouvelle heure')
+      expect(changeMails()[0]?.text).toContain('19:00')
+    })
+
+    it('a zone fixed so that the hour shown moves is a change too', async () => {
+      await reply('Lea', 'yes')
+      morning()
+      await edit({ timeZone: 'Asia/Tokyo' })
+      scene.clock.advance(2 * HOUR)
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 1 })
+
+      expect(changeMails()[0]?.text).toContain('Nouvelle date et nouvelle heure')
+      expect(changeMails()[0]?.text).toContain('lundi 14 décembre 2026, 03:00')
+    })
+
+    it('the same instant read the same way mails nothing, and daylight saving decides what "the same way" is', async () => {
+      await reply('Lea', 'yes')
+      morning()
+      // December: Tunis and Paris are both UTC+1, the hour shown is the same.
+      await edit({ timeZone: 'Africa/Tunis' })
+      scene.clock.advance(3 * HOUR)
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0 })
+
+      expect(changeMails()).toEqual([])
+      expect(await state()).toMatchObject({ detailsChangedAt: null })
+    })
+  })
+
   it('says only that the address changed, never what it is', async () => {
     await reply('Lea', 'yes')
     morning()

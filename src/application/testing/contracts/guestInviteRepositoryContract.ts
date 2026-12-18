@@ -332,6 +332,7 @@ export const guestInviteRepositoryContract = (
 
       describe('change tracking (spec 45, G4)', () => {
         const MAILED: TrackedDetails = {
+          startsAt: '2026-12-13T18:00:00.000Z',
           startsLocal: '2026-12-13T19:00',
           venueName: 'Salle',
           address: null,
