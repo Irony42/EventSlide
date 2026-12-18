@@ -1,0 +1,179 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { fr } from '../../lib/i18n/fr'
+import { ApiError } from '../../lib/http'
+import {
+  forgetEditToken,
+  forgetTakenRecoverToken,
+  readStoredEditToken,
+  storeEditToken,
+} from '../../lib/rsvp/rsvpDevice'
+import type { Api } from '../../lib/api/client'
+import {
+  aGuestOwnRsvp,
+  aGuestRsvpPage,
+  anAbout,
+  fakeApi,
+  renderWithProviders,
+} from '../../testing/renderWithProviders'
+import { GuestRsvpBlock } from './GuestRsvpBlock'
+
+/**
+ * "Vous avez déjà répondu ? Recevoir mon lien" and the recovery link (spec 45, G2): the page that offers it, the
+ * answer that tells nothing, and the `#k=` fragment that opens once.
+ */
+
+const TOKEN = '7QX0M4TZ2KD9WB3H'
+const t = fr.rsvp.guest
+const BOX_MAILS = anAbout({ features: { ...anAbout().features, guestMail: true } })
+
+const render = (api: Partial<Api> = {}, page = aGuestRsvpPage({ mailOffered: true })) =>
+  renderWithProviders(<GuestRsvpBlock rsvp={page} token={TOKEN} locale="fr" />, {
+    api: fakeApi({ about: vi.fn(async () => BOX_MAILS), ...api }),
+  })
+
+beforeEach(() => {
+  window.localStorage.clear()
+  forgetEditToken(TOKEN)
+  forgetTakenRecoverToken(TOKEN)
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  window.history.replaceState(null, '', '/')
+})
+
+describe('"Recevoir mon lien"', () => {
+  it('asks for the address, sends it, and says a mail leaves if the address was given: the same line for any address', async () => {
+    const user = userEvent.setup()
+    const guestRecoverRequest = vi.fn(async () => ({ requested: true as const }))
+    render({ guestRecoverRequest })
+
+    const toggle = await screen.findByRole('button', { name: t.recoverAsk })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await user.type(screen.getByLabelText(t.recoverLabel), '  lea@example.test ')
+    await user.click(screen.getByRole('button', { name: t.recoverSend }))
+
+    expect(await screen.findByText(t.recoverDone)).toBeInTheDocument()
+    expect(guestRecoverRequest).toHaveBeenCalledWith(TOKEN, { email: 'lea@example.test' })
+    expect(screen.getByRole('status', { name: '' })).toBeInTheDocument()
+  })
+
+  it('sends the honeypot when something fills it, and nothing for an empty address', async () => {
+    const user = userEvent.setup()
+    const guestRecoverRequest = vi.fn(async () => ({ requested: true as const }))
+    const { container } = render({ guestRecoverRequest })
+    await user.click(await screen.findByRole('button', { name: t.recoverAsk }))
+
+    await user.click(screen.getByRole('button', { name: t.recoverSend }))
+    expect(guestRecoverRequest).not.toHaveBeenCalled()
+
+    await user.type(screen.getByLabelText(t.recoverLabel), 'lea@example.test')
+    const trap = container.querySelector<HTMLInputElement>('form input[name="website"]')
+    await user.type(trap!, 'spam')
+    await user.click(screen.getByRole('button', { name: t.recoverSend }))
+
+    await waitFor(() =>
+      expect(guestRecoverRequest).toHaveBeenCalledWith(TOKEN, {
+        email: 'lea@example.test',
+        website: 'spam',
+      }),
+    )
+  })
+
+  it('says it is busy on a 429, and that it failed on any other refusal', async () => {
+    const user = userEvent.setup()
+    const guestRecoverRequest = vi
+      .fn()
+      .mockRejectedValueOnce(new ApiError(429, 'rate.limited'))
+      .mockRejectedValueOnce(new ApiError(0, 'network'))
+    render({ guestRecoverRequest })
+    await user.click(await screen.findByRole('button', { name: t.recoverAsk }))
+    await user.type(screen.getByLabelText(t.recoverLabel), 'lea@example.test')
+
+    await user.click(screen.getByRole('button', { name: t.recoverSend }))
+    expect(await screen.findByText(t.recoverBusy)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: t.recoverSend }))
+    expect(await screen.findByText(t.recoverFailed)).toBeInTheDocument()
+  })
+
+  it('is not offered when the box sends no mail to guests, or the invitation does not', async () => {
+    render({ about: vi.fn(async () => anAbout()) })
+    await screen.findByRole('button', { name: t.yes })
+    expect(screen.queryByRole('button', { name: t.recoverAsk })).not.toBeInTheDocument()
+  })
+
+  it('is not offered when this device already holds a reply', async () => {
+    storeEditToken(TOKEN, 'held-token-123')
+    render({ guestRsvp: vi.fn(async () => ({ rsvp: aGuestOwnRsvp(), mail: null })) })
+
+    await screen.findByRole('button', { name: t.delete })
+    expect(screen.queryByRole('button', { name: t.recoverAsk })).not.toBeInTheDocument()
+  })
+})
+
+describe('a recovery link (#k=)', () => {
+  it('opens once: the new token is kept, the fragment is gone, and the reply is read with it', async () => {
+    window.history.replaceState(null, '', `/i/${TOKEN}#k=ABCDEFGH12345678`)
+    const guestRecoverConfirm = vi.fn(async () => ({ editToken: 'brand-new-token-1' }))
+    const guestRsvp = vi.fn(async () => ({
+      rsvp: aGuestOwnRsvp({ name: 'Léa Martin' }),
+      mail: null,
+    }))
+    render({ guestRecoverConfirm, guestRsvp })
+
+    await screen.findByRole('button', { name: t.delete })
+
+    expect(guestRecoverConfirm).toHaveBeenCalledTimes(1)
+    expect(guestRecoverConfirm).toHaveBeenCalledWith(TOKEN, 'ABCDEFGH12345678')
+    expect(guestRsvp).toHaveBeenCalledWith(TOKEN, 'brand-new-token-1', expect.anything())
+    expect(readStoredEditToken(TOKEN)).toBe('brand-new-token-1')
+    expect(window.location.hash).toBe('')
+  })
+
+  it('says the link no longer works when it is refused, and keeps what the device held', async () => {
+    window.history.replaceState(null, '', `/i/${TOKEN}#k=ABCDEFGH12345678`)
+    const guestRecoverConfirm = vi.fn(async () => {
+      throw new ApiError(404, 'rsvp.recoverExpired')
+    })
+    render({ guestRecoverConfirm })
+
+    expect(await screen.findByText(t.recoverExpired)).toBeInTheDocument()
+    expect(readStoredEditToken(TOKEN)).toBeNull()
+    expect(screen.getByRole('button', { name: t.recoverAsk })).toBeInTheDocument()
+  })
+
+  it('keeps the reply the device held when the link is refused', async () => {
+    storeEditToken(TOKEN, 'held-token-123')
+    window.history.replaceState(null, '', `/i/${TOKEN}#k=ABCDEFGH12345678`)
+    const guestRecoverConfirm = vi.fn(async () => {
+      throw new ApiError(404, 'rsvp.recoverExpired')
+    })
+    const guestRsvp = vi.fn(async () => ({ rsvp: aGuestOwnRsvp(), mail: null }))
+    render({ guestRecoverConfirm, guestRsvp })
+
+    await screen.findByRole('button', { name: t.delete })
+    expect(guestRsvp).toHaveBeenCalledWith(TOKEN, 'held-token-123', expect.anything())
+    expect(readStoredEditToken(TOKEN)).toBe('held-token-123')
+  })
+
+  it('opens a link pasted into a tab that is already open', async () => {
+    const guestRecoverConfirm = vi.fn(async () => ({ editToken: 'pasted-new-token-1' }))
+    const guestRsvp = vi.fn(async () => ({
+      rsvp: aGuestOwnRsvp({ name: 'Tom Martin' }),
+      mail: null,
+    }))
+    render({ guestRecoverConfirm, guestRsvp })
+    await screen.findByRole('button', { name: t.recoverAsk })
+
+    window.history.replaceState(null, '', `/i/${TOKEN}#k=ZYXWVUTS87654321`)
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+
+    await screen.findByRole('button', { name: t.delete })
+    expect(guestRecoverConfirm).toHaveBeenCalledWith(TOKEN, 'ZYXWVUTS87654321')
+  })
+})

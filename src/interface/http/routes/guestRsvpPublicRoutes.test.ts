@@ -33,6 +33,10 @@ import {
 } from '../../../application/usecases/guestMail/guestReceipts'
 import { createGuestMailGate } from '../../../application/usecases/guestMail/guestMailGate'
 import { makeGuestMailGateReader } from '../../../application/usecases/guestMail/guestMailGateReader'
+import {
+  makeGuestRecover,
+  type GuestRecover,
+} from '../../../application/usecases/guestMail/guestRecover'
 import { makeStopGuestMails } from '../../../application/usecases/guestMail/stopGuestMails'
 import { makeViewOwnMail } from '../../../application/usecases/guestRsvps/viewOwnMail'
 import { makeSubmitRsvp } from '../../../application/usecases/guestRsvps/submitRsvp'
@@ -86,6 +90,7 @@ interface World {
   readonly contacts: FakeGuestContactRepository
   readonly mailer: FakeMailer
   readonly receipts: GuestMailReceipts
+  readonly recover: GuestRecover
 }
 
 const buildWorld = async (
@@ -127,7 +132,7 @@ const buildWorld = async (
     })
   }
 
-  const receipts = makeGuestMailReceipts({
+  const mailDeps = {
     ledger: mailLedger,
     contacts,
     rsvps,
@@ -135,14 +140,16 @@ const buildWorld = async (
     budget: new FakeMailBudget(null, null),
     mailer,
     logger: new CapturingLogger(),
-    digest: (text) => secrets.digestOf(text),
+    digest: (text: string) => secrets.digestOf(text),
     gate: createGuestMailGate(
       true,
       makeGuestMailGateReader({ events, invites, clients: new FakeClientRepository() }),
     ),
     secrets,
     publicUrl: 'https://app.example.test',
-  })
+  }
+  const receipts = makeGuestMailReceipts(mailDeps)
+  const recover = makeGuestRecover({ ...mailDeps, events, invites, households, clock })
   const access = { events, invites }
   const own = { ...access, rsvps, households, secrets, bus, clock, guestMail: receipts }
   const harness = buildServerHarness({
@@ -185,6 +192,8 @@ const buildWorld = async (
       submitRsvp: makeSubmitRsvp({ ...own, ids }),
       viewOwnMail: makeViewOwnMail(own),
       stopGuestMails: makeStopGuestMails({ contacts, bus }),
+      requestRecoverLink: recover.request,
+      confirmRecover: recover.confirm,
       getOwnRsvp: makeGetOwnRsvp(own),
       updateOwnRsvp: makeUpdateOwnRsvp(own),
       deleteOwnRsvp: makeDeleteOwnRsvp(own),
@@ -213,6 +222,7 @@ const buildWorld = async (
     contacts,
     mailer,
     receipts,
+    recover,
   }
 }
 
@@ -576,6 +586,93 @@ describe('GET, PUT, DELETE /api/i/:token/rsvp: a guest’s own reply', () => {
     for (const answer of answers) {
       expect([answer.status, answer.body.error.code]).toEqual([404, 'guestInvite.notAvailable'])
     }
+  })
+})
+
+describe('POST /api/i/:token/rsvp/recover and /confirm (spec 45, G2)', () => {
+  const ADDRESS = 'lea.martin@example.test'
+  const RECOVER = `${URL}/recover`
+  const CONFIRM = `${URL}/recover/confirm`
+  let world: World
+
+  beforeEach(async () => {
+    world = await buildWorld()
+  })
+
+  const keyOf = (): string => {
+    const mail = world.mailer.sent.find((sent) => sent.subject.startsWith('Retrouver'))
+    return /#k=([A-Za-z0-9_-]+)/.exec(mail?.text ?? '')?.[1] ?? ''
+  }
+
+  it('answers 202 { requested } for an address that matches, one that matches nothing and a honeypot: same status, same body', async () => {
+    const { post } = await guest(world)
+    await post({ ...ANSWER, email: ADDRESS })
+
+    const known = await post({ email: ADDRESS }, RECOVER)
+    const unknown = await post({ email: 'nobody@example.test' }, RECOVER)
+    const bad = await post({ email: 'not an address' }, RECOVER)
+    const trap = await post({ email: ADDRESS, website: 'http://spam.example' }, RECOVER)
+    await world.recover.idle()
+
+    for (const response of [known, unknown, bad, trap]) {
+      expect([response.status, response.body]).toEqual([202, { requested: true }])
+    }
+    expect(world.mailer.sent.filter((sent) => sent.subject.startsWith('Retrouver'))).toHaveLength(1)
+  })
+
+  it('opens the link in a fresh browser: a new token comes back, the old one is 404, and a second tap is 404 rsvp.recoverExpired', async () => {
+    const lost = await guest(world)
+    const created = await lost.post({ ...ANSWER, email: ADDRESS })
+    const old = created.body.editToken as string
+    await lost.post({ email: ADDRESS }, RECOVER)
+    await world.recover.idle()
+    const key = keyOf()
+
+    const fresh = await guest(world)
+    const opened = await fresh.post({ recoverToken: key }, CONFIRM)
+    const again = await fresh.post({ recoverToken: key }, CONFIRM)
+
+    expect(opened.status).toBe(200)
+    expect(Object.keys(opened.body)).toEqual(['editToken'])
+    const token = opened.body.editToken as string
+    expect(token).not.toBe(old)
+    expect((await fresh.get(token)).status).toBe(200)
+    expect((await fresh.get(old)).status).toBe(404)
+    expect([again.status, again.body.error.code]).toEqual([404, 'rsvp.recoverExpired'])
+  })
+
+  it('is refused 403 without the CSRF header, a stray key is 400, and a dead invitation is the neutral 404', async () => {
+    const { agent, post } = await guest(world)
+
+    const noCsrf = await agent.post(RECOVER).send({ email: ADDRESS })
+    const noCsrfConfirm = await agent.post(CONFIRM).send({ recoverToken: 'x' })
+    const stray = await post({ email: ADDRESS, extra: 1 }, RECOVER)
+    const dead = await post({ email: ADDRESS }, `/api/i/9999999999999999/rsvp/recover`)
+    const deadConfirm = await post(
+      { recoverToken: 'x' },
+      `/api/i/9999999999999999/rsvp/recover/confirm`,
+    )
+
+    expect(noCsrf.status).toBe(403)
+    expect(noCsrfConfirm.status).toBe(403)
+    expect(stray.status).toBe(400)
+    expect([dead.status, dead.body.error.code]).toEqual([404, 'guestInvite.notAvailable'])
+    expect([deadConfirm.status, deadConfirm.body.error.code]).toEqual([
+      404,
+      'guestInvite.notAvailable',
+    ])
+  })
+
+  it('shares the write budget of the replies', async () => {
+    const limited = await buildWorld({ write: 2 })
+    const { post } = await guest(limited)
+
+    const first = await post({ email: ADDRESS }, RECOVER)
+    const second = await post({ recoverToken: 'x' }, CONFIRM)
+    const third = await post({ email: ADDRESS }, RECOVER)
+
+    expect([first.status, second.status]).toEqual([202, 404])
+    expect([third.status, third.body.error.code]).toEqual([429, 'rate.limited'])
   })
 })
 

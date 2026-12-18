@@ -4147,6 +4147,13 @@ export const es: UiText = {
       mailHeld: (masked: string) => `Los correos de esta fiesta van a ${masked}.`,
       mailChangeLabel: 'Otra dirección',
       mailStopLabel: 'No recibir más correos de esta fiesta',
+      recoverAsk: '¿Ya has respondido? Recibir mi enlace',
+      recoverLabel: 'La dirección de correo que diste con tu respuesta',
+      recoverSend: 'Recibir mi enlace',
+      recoverDone: 'Si esta dirección se dio con una respuesta, sale un correo.',
+      recoverBusy: 'Demasiadas solicitudes por ahora. Inténtalo más tarde.',
+      recoverFailed: 'No se pudo enviar la solicitud. Inténtalo de nuevo.',
+      recoverExpired: 'Este enlace ya no es válido. Pide uno nuevo.',
       mailSent: (masked: string) => `Un correo con tu enlace va de camino a ${masked}.`,
       noticeNames:
         'Tu respuesta la ve el anfitrión. Solo tu nombre de pila (la primera palabra de tu nombre) puede mostrarse a cualquiera que tenga el enlace de la invitación, si marcas la casilla. Se borra como máximo dos meses después de la fiesta. Puedes cambiarla o borrarla con tu enlace.',

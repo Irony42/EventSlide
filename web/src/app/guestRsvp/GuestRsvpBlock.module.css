@@ -303,3 +303,35 @@ fieldset.field legend {
   font-weight: 400;
   color: var(--text-muted);
 }
+
+/* "Vous avez déjà répondu ? Recevoir mon lien" (spec 45, G2): a quiet disclosure under the form. */
+.recover {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block-start: var(--space-4);
+}
+
+.recover form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.recoverToggle {
+  min-block-size: var(--touch-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.recoverStatus {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}

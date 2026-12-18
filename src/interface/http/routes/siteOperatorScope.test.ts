@@ -162,6 +162,10 @@ const PUBLIC_ROUTES: Readonly<Record<string, string>> = {
     'a guest erases their own address (spec 45): the stop token in the mail **is** the credential, and ' +
     'all it can do is erase that one address; the answer is `204` for every token, so an operator holding ' +
     'none is a stranger to it and learns nothing',
+  'post /api/i/:token/rsvp/recover':
+    'a guest asks for their link again (spec 45, G2): the invitation’s token is the credential, the answer is `202` whatever the address, so an operator holding no token learns nothing, not even whether an address is known',
+  'post /api/i/:token/rsvp/recover/confirm':
+    'a guest opens the recovery link from their mail: the invitation’s token **and** the one-hour recovery token, bound to the event, one neutral refusal for a link that opens nothing; an operator holding neither is a stranger to it',
   'post /api/i/:token/absent-note':
     'the word of a guest who answered no (spec 30, lot 4): the invitation’s token **and** the reply’s own token, in a header, ' +
     'bound to the event, the same neutral refusals as the reply itself; an operator holding neither is a stranger to it',

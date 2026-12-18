@@ -1304,6 +1304,8 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   gallery: vi.fn(async () => aGallery()),
   guestInvitePage: vi.fn(async (): Promise<GuestInvitePageDto> => aGuestInvitePage()),
   guestMailStop: vi.fn(async (): Promise<void> => undefined),
+  guestRecoverRequest: vi.fn(async () => ({ requested: true as const })),
+  guestRecoverConfirm: vi.fn(async () => ({ editToken: 'recovered-token-123' })),
   guestRsvpCreate: vi.fn(async (): Promise<GuestRsvpCreatedDto> => ({
     rsvp: aGuestOwnRsvp(),
     editToken: 'token-1',

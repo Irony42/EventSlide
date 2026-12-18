@@ -4059,6 +4059,13 @@ export const en: UiText = {
       mailHeld: (masked: string) => `The e-mails for this party go to ${masked}.`,
       mailChangeLabel: 'A different address',
       mailStopLabel: 'Stop receiving e-mails for this party',
+      recoverAsk: 'Already replied? Get my link',
+      recoverLabel: 'The e-mail address you gave with your reply',
+      recoverSend: 'Send me my link',
+      recoverDone: 'If this address was given with a reply, an e-mail is on its way.',
+      recoverBusy: 'Too many requests right now. Try again later.',
+      recoverFailed: 'The request could not be sent. Try again.',
+      recoverExpired: 'This link is no longer valid. Ask for a new one.',
       mailSent: (masked: string) => `An e-mail with your link is on its way to ${masked}.`,
       noticeNames:
         'Your reply is seen by the host. Only your first name can be shown to anyone who has the invitation link, if you tick the box. It is erased two months after the party at the latest. You can change or delete it with your link.',

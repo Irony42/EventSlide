@@ -38,6 +38,7 @@ import {
   recapLines,
 } from '../../lib/rsvp/rsvpTexts'
 import styles from './GuestRsvpBlock.module.css'
+import { GuestRsvpRecover } from './GuestRsvpRecover'
 import { useGuestRsvp } from './useGuestRsvp'
 
 /**
@@ -424,6 +425,12 @@ export function GuestRsvpBlock({
       ))}
     </div>
   )
+
+  // The device knows no reply: a guest who lost their link can ask for it again (spec 45, G2).
+  const recover =
+    boxMails && state.own === null && state.household === null && state.older === null ? (
+      <GuestRsvpRecover token={token} />
+    ) : null
 
   const people = peopleOfDraft(draft, form)
   /** Nothing ticked after the server asked for one. */
@@ -917,6 +924,8 @@ export function GuestRsvpBlock({
           <h2>{t.closedTitle}</h2>
           <p>{t.closedSub}</p>
         </div>
+        {state.recoverExpired ? <p role="alert">{t.recoverExpired}</p> : null}
+        {recover}
       </section>
     )
   }
@@ -925,6 +934,11 @@ export function GuestRsvpBlock({
     <section className={styles['block']}>
       {deleted ? <p className={styles['deleted']}>{t.deleted}</p> : null}
       {state.forgotten && !deleted ? <p className={styles['deleted']}>{t.forgotten}</p> : null}
+      {state.recoverExpired && !deleted ? (
+        <p className={styles['deleted']} role="alert">
+          {t.recoverExpired}
+        </p>
+      ) : null}
       {deadNotice}
       {greeting}
       <h2>{t.title}</h2>
@@ -941,6 +955,7 @@ export function GuestRsvpBlock({
       {choices}
       {formFields}
       {draft.answer === null ? proof : null}
+      {recover}
     </section>
   )
 }
