@@ -20,6 +20,27 @@ In an entry:
   you set it, a new warning at boot, a default that is opt-in for now.
 - `### Deprecated` lists what a later major will remove.
 
+## [3.26.1] - 2026-12-18
+
+Everything merged to `main` after the tag `v3.26.0`: pull request #818. This is a patch release for hosts: the
+preview of a photo book in the "Riso" style no longer shows the photographs in negative. No migration, no new
+environment variable, no dependency change.
+
+### Hosts and moderators
+
+- **The "Riso" book preview shows the photographs the right way round** (#818). Since 3.26.0, the preview tinted
+  every photograph in negative: its shadows came out the colour of the paper and its highlights blue, so dark glasses
+  looked white. The printed book was never affected: the PDF always printed the shadows in blue and the highlights
+  close to the paper, and the preview now does the same.
+
+### Under the hood
+
+- **A test holds the preview's tint to the PDF's** (#818), for a black, a mid grey and a white.
+
+### Behaviour changes to check before upgrading
+
+- None: no migration, no new environment variable, nothing to change before upgrading.
+
 ## [3.26.0] - 2026-12-18
 
 Everything merged to `main` after the tag `v3.25.2`: pull requests #773, #775, #777, #778, #779, #780, #781, #782,
