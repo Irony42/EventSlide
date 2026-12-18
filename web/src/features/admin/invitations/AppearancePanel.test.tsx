@@ -62,3 +62,34 @@ describe('AppearancePanel, the stamp of the Ronéo card', () => {
     expect(kept()).not.toHaveProperty('stamp')
   })
 })
+
+describe('AppearancePanel, Bocal’s eco mode and Cuvée’s collar', () => {
+  it('offers each only on its own design', () => {
+    window.localStorage.setItem(KEY, JSON.stringify({ design: 'seyes' }))
+    renderWithProviders(<Panel />)
+    expect(screen.queryByText(text.ecoLegend)).toBeNull()
+    expect(screen.queryByText(text.collarLegend)).toBeNull()
+  })
+
+  it('writes the eco choice, and drops the key when it is unchecked', async () => {
+    window.localStorage.setItem(KEY, JSON.stringify({ design: 'bocal' }))
+    renderWithProviders(<Panel />)
+    expect(screen.queryByText(text.collarLegend)).toBeNull()
+    const eco = screen.getByRole('checkbox', { name: text.ecoLabel })
+    expect(eco).not.toBeChecked()
+    await userEvent.click(eco)
+    expect(kept()['eco']).toBe(true)
+    await userEvent.click(eco)
+    expect(kept()).not.toHaveProperty('eco')
+  })
+
+  it('writes the full collar, and drops the key for the hairline', async () => {
+    window.localStorage.setItem(KEY, JSON.stringify({ design: 'cuvee' }))
+    renderWithProviders(<Panel />)
+    expect(screen.queryByText(text.ecoLegend)).toBeNull()
+    await userEvent.click(screen.getByRole('radio', { name: text.collarFull }))
+    expect(kept()['collar']).toBe('full')
+    await userEvent.click(screen.getByRole('radio', { name: text.collarLine }))
+    expect(kept()).not.toHaveProperty('collar')
+  })
+})

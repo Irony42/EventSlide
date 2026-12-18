@@ -80,6 +80,17 @@ describe('Carnet de bal', () => {
   })
 })
 
+describe('Bocal and Cuvée', () => {
+  it('prints Bocal’s ink 7 : 1 on white, and its twine only as a line', () => {
+    expect(ratioOf(hex(token('--pd-bocal-ink')), WHITE)).toBeGreaterThanOrEqual(7)
+  })
+
+  it('prints Cuvée’s wax 7 : 1 and its grey 4.5 : 1 on white', () => {
+    expect(ratioOf(hex(token('--pd-cuvee-wax')), WHITE)).toBeGreaterThanOrEqual(7)
+    expect(ratioOf(hex(token('--pd-cuvee-grey')), WHITE)).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
 describe('--pd-tone', () => {
   it('is the event hue at a fixed lightness, not a mix', () => {
     const { l, c } = toneDefinition()

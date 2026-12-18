@@ -156,6 +156,8 @@ export const inviteCardOf = (
       dress,
       circled: circledWordOf(printed, preferences.circled),
       stamp: preferences.stamp ?? 'venez',
+      eco: preferences.eco === true,
+      collar: preferences.collar ?? 'line',
       reply,
       replyOn,
       short: false,

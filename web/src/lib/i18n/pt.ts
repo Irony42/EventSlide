@@ -4287,6 +4287,15 @@ export const pt: UiText = {
       stampLegend: 'Carimbo',
       stampHint:
         'O carimbo do cartão Mimeógrafo. «Grátis» é uma afirmação: escolha-o só se a entrada for grátis.',
+      /* Spec 46 (Bocal and Cuvée): the eco mode and the collar. */
+      ecoLegend: 'Modo económico',
+      ecoLabel: 'Imprimir o vichy em trama a 25\u00a0%',
+      ecoHint: 'A tampa de vichy continua legível e o consumo de tinta desce um nível.',
+      collarLegend: 'Gargantilha',
+      collarLine: 'Filete',
+      collarFull: 'Cheia',
+      collarHint:
+        'A gargantilha do cartão Rótulo de safra: um simples filete, ou uma mancha plana de cor (tinta alta).',
       degradedDress:
         'Para que tudo caiba em 7 pt no mínimo neste desenho, a linha de traje é retirada.',
       degradedProgramme:
@@ -4462,6 +4471,27 @@ export const pt: UiText = {
       /* Spec 46 (Carnet de bal): the programme's title and the last line of the dance card. */
       eveningProgramme: 'O programa da noite',
       dance: 'A sua dança:',
+      /* Spec 46 (Bocal and Cuvée): the jar's and the bottle's mentions. */
+      jarOccasions:
+        'Inauguração, Aniversário, Festa, Serão, Reunião, Almoço, Jantar, Brunch, Churrasco, Convívio',
+      jarDefault: 'Festa em casa',
+      jarMadeOn: 'Posto em festa a',
+      jarEatAt: 'A consumir sem moderação em',
+      jarEatSoon: 'A consumir sem moderação em breve',
+      jarAddressSoon: 'a morada segue',
+      jarContains: 'Contém: amigos',
+      jarContainsMore: 'Contém: amigos e boa disposição',
+      jarComposition: 'Composição:',
+      jarDress: 'Traje recomendado:',
+      jarAdvice: 'Conselho do frasco:',
+      jarOpen: 'Abrir sem esperar:',
+      cuveeCollar: 'Festejado na quinta',
+      cuveeVintage: 'Colheita',
+      cuveeAppellation: 'D. O. Festa Controlada',
+      cuveeContent: 'Teor de bons momentos: 100\u00a0%',
+      cuveeClean: 'Sem conservantes. Contém gargalhadas.',
+      cuveeTasting: 'Notas de prova:',
+      cuveeLater: 'O local e a hora seguem.',
       dress: 'Traje: ',
       replyLink: 'Responder: ',
       detailsLink: 'Detalhes: ',

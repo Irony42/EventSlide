@@ -4454,6 +4454,16 @@ export const it: UiText = {
       stampLegend: 'Timbro',
       stampHint:
         'Il timbro della carta Ciclostile. «Gratis» è un’affermazione: sceglilo solo se l’ingresso lo è.',
+      /* Spec 46 (Bocal and Cuvée): the eco mode and the collar. */
+      ecoLegend: 'Modalità eco',
+      ecoLabel: 'Stampare il vichy a retino al 25\u00a0%',
+      ecoHint:
+        'Il coperchio vichy resta leggibile e il consumo di inchiostro scende di un gradino.',
+      collarLegend: 'Collarino',
+      collarLine: 'Filetto',
+      collarFull: 'Pieno',
+      collarHint:
+        'Il collarino della carta Etichetta di vendemmia: un semplice filetto, o una campitura piena di colore (inchiostro alto).',
       degradedDress:
         'Perché tutto stia a 7 pt almeno in questo disegno, la riga dell’abbigliamento viene tolta.',
       degradedProgramme:
@@ -4629,6 +4639,27 @@ export const it: UiText = {
       /* Spec 46 (Carnet de bal): the programme's title and the last line of the dance card. */
       eveningProgramme: 'Il programma della serata',
       dance: 'Il vostro ballo:',
+      /* Spec 46 (Bocal and Cuvée): the jar's and the bottle's mentions. */
+      jarOccasions:
+        'Inaugurazione, Compleanno, Festa, Serata, Riunione, Pranzo, Cena, Brunch, Barbecue',
+      jarDefault: 'Festa in casa',
+      jarMadeOn: 'Messo in festa il',
+      jarEatAt: 'Da consumare senza moderazione da',
+      jarEatSoon: 'Da consumare senza moderazione presto',
+      jarAddressSoon: 'l’indirizzo segue',
+      jarContains: 'Contiene: amici',
+      jarContainsMore: 'Contiene: amici e buonumore',
+      jarComposition: 'Composizione:',
+      jarDress: 'Abbigliamento consigliato:',
+      jarAdvice: 'Consiglio del barattolo:',
+      jarOpen: 'Da aprire senza aspettare:',
+      cuveeCollar: 'Festeggiato in tenuta',
+      cuveeVintage: 'Annata',
+      cuveeAppellation: 'Denominazione Serata Controllata',
+      cuveeContent: 'Tenore di bei momenti: 100\u00a0%',
+      cuveeClean: 'Senza conservanti. Contiene risate.',
+      cuveeTasting: 'Note di degustazione:',
+      cuveeLater: 'Luogo e ora seguono.',
       dress: 'Abbigliamento: ',
       replyLink: 'Rispondere: ',
       detailsLink: 'Dettagli: ',

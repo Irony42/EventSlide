@@ -38,6 +38,10 @@ export interface PrintCardInvitation {
   readonly reply: string | null
   /** Replies are on: the image says « Répondre : <link> », else « Détails : <link> ». */
   readonly replyOn: boolean
+  /** Bocal's economy mode: the gingham is a 25 % screen (the host's choice, off by default). */
+  readonly eco: boolean
+  /** Cuvée's collar: a hairline rule (the default) or a flat band of green. */
+  readonly collar: 'line' | 'full'
   /** « Réservez la date »: title, date and a word only (`false` in the first wave). */
   readonly short: boolean
 }

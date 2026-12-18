@@ -4393,6 +4393,15 @@ export const en: UiText = {
       /* Spec 46 (Ronéo): the stamp's choice. */
       stampLegend: 'Stamp',
       stampHint: 'The stamp of the Mimeo card. “Free” is a claim: choose it only if entry is free.',
+      /* Spec 46 (Bocal and Cuvée): the eco mode and the collar. */
+      ecoLegend: 'Eco mode',
+      ecoLabel: 'Print the gingham as a 25\u00a0% screen',
+      ecoHint: 'The gingham lid stays readable and the ink load drops a notch.',
+      collarLegend: 'Collar',
+      collarLine: 'Rule',
+      collarFull: 'Solid',
+      collarHint:
+        'The collar of the Vintage label card: a hairline rule, or a flat band of colour (heavy ink).',
       degradedDress:
         'So that everything fits at 7 pt or more on this design, the dress-code line is removed.',
       degradedProgramme:
@@ -4567,6 +4576,26 @@ export const en: UiText = {
       /* Spec 46 (Carnet de bal): the programme's title and the last line of the dance card. */
       eveningProgramme: 'The programme for the evening',
       dance: 'Your dance:',
+      /* Spec 46 (Bocal and Cuvée): the jar's and the bottle's mentions. */
+      jarOccasions: 'Housewarming, Birthday, Party, Dinner, Brunch, Barbecue, Drinks, Reunion',
+      jarDefault: 'House party',
+      jarMadeOn: 'Made merry on',
+      jarEatAt: 'To be enjoyed without moderation at',
+      jarEatSoon: 'To be enjoyed without moderation soon',
+      jarAddressSoon: 'address to follow',
+      jarContains: 'Contains: friends',
+      jarContainsMore: 'Contains: friends and good cheer',
+      jarComposition: 'Ingredients:',
+      jarDress: 'Suggested dress:',
+      jarAdvice: 'Advice from the jar:',
+      jarOpen: 'Open without delay:',
+      cuveeCollar: 'Celebrated on the estate',
+      cuveeVintage: 'Vintage',
+      cuveeAppellation: 'Appellation Party Controlled',
+      cuveeContent: 'Good-times content: 100\u00a0%',
+      cuveeClean: 'No preservatives. Contains belly laughs.',
+      cuveeTasting: 'Tasting notes:',
+      cuveeLater: 'Place and time to follow.',
       dress: 'Dress code: ',
       replyLink: 'Reply: ',
       detailsLink: 'Details: ',

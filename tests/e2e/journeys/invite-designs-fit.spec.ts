@@ -114,18 +114,22 @@ const SURFACES = ['paper-card', 'paper-a5', 'square', 'story'] as const
 
 const host = fr.guestInvite.host
 
-const DESIGNS = ['seyes', 'roneo', 'carnet'] as const
+/** Carnet de bal, Bocal and Cuvée read the replies' moments (the others never print a programme here). */
+const withMoments = (design: string): boolean =>
+  design === 'carnet' || design === 'bocal' || design === 'cuvee'
+
+const DESIGNS = ['seyes', 'roneo', 'carnet', 'bocal', 'cuvee'] as const
 
 /**
  * One test per (design, language, programme, colour, surface): the same matrix as one long loop,
  * split so that each test loads six pages (one per vector) instead of hundreds, stays far under the
  * timeout on a loaded runner and lets the shards balance. The colour and the surface are set once,
- * in the browser's storage; each vector is then saved and the page reloaded. Only the Carnet de bal
- * has a programme (the moments of the replies' form); the other designs run one test per cell.
+ * in the browser's storage; each vector is then saved and the page reloaded. Only the Carnet de bal, Bocal
+ * and Cuvée have a programme (the moments of the replies' form); the other designs run one test per cell.
  */
 for (const design of DESIGNS) {
   for (const language of LANGUAGES) {
-    for (const set of design === 'carnet'
+    for (const set of withMoments(design)
       ? language === 'fr'
         ? MOMENT_SETS
         : MOMENT_SETS.slice(0, 1)
@@ -158,6 +162,8 @@ for (const design of DESIGNS) {
                   showAddress: true,
                   shot: surface === 'story' ? 'story' : 'square',
                   ...(surface === 'paper-a5' ? { format: 'a5' } : {}),
+                  // Bocal and Cuvée print the programme when the host asks; Carnet always does.
+                  ...(design === 'bocal' || design === 'cuvee' ? { programme: set !== null } : {}),
                 }),
               ] as const,
             )
@@ -228,7 +234,7 @@ for (const design of DESIGNS) {
   }
 }
 
-for (const design of DESIGNS) {
+for (const design of ['seyes', 'roneo', 'carnet', 'bocal', 'cuvee'] as const) {
   test(`${design}: a household’s name goes on its card after « Pour : », hyphenated or not, and is not cut`, async ({
     app,
     surfaces,
@@ -236,7 +242,7 @@ for (const design of DESIGNS) {
     const { host: page } = surfaces
     const { event } = await invitedHost(page, app, `${design}-foyers`)
     const headers = await csrfHeaders(page.request, app)
-    if (design === 'carnet') {
+    if (withMoments(design)) {
       const form = await page.request.put(app.url(`/api/events/${event.slug}/rsvp-form`), {
         headers,
         data: { enabled: true, form: { moments: MOMENT_SETS[0]?.moments, diet: false } },
@@ -254,7 +260,14 @@ for (const design of DESIGNS) {
     await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
     await page.evaluate(
       ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
-      [event.slug, JSON.stringify({ design, showAddress: true })] as const,
+      [
+        event.slug,
+        JSON.stringify({
+          design,
+          showAddress: true,
+          ...(design === 'bocal' || design === 'cuvee' ? { programme: true } : {}),
+        }),
+      ] as const,
     )
     await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
     await page.getByLabel(host.printPerHousehold).check()
@@ -274,7 +287,7 @@ for (const design of DESIGNS) {
 }
 
 // Most printers cannot print within 3 to 4 mm of the trim: nothing of a Ronéo sheet comes closer than 3 mm.
-for (const design of ['roneo', 'carnet'] as const)
+for (const design of ['roneo', 'carnet', 'bocal', 'cuvee'] as const)
   for (const withPhoto of [false, true]) {
     for (const format of ['card', 'a5'] as const) {
       test(`${design}: on paper (${format}${withPhoto ? ', with a photo' : ''}) no text or ornament is within 3 mm of the trim`, async ({
@@ -309,12 +322,16 @@ for (const design of ['roneo', 'carnet'] as const)
         await page.evaluate(
           () => new Promise((done) => setTimeout(() => requestAnimationFrame(done), 400)),
         )
-        const tight = await card.evaluate((article) => {
+        // Bocal's lid and Cuvée's panels are full-bleed grounds, as the cards of spec 28 are: only their texts keep the margin.
+        const bleed = design === 'bocal' || design === 'cuvee'
+        const tight = await card.evaluate((article, bleed) => {
           const frame = article.getBoundingClientRect()
           const mm = frame.width / 105
           const found: string[] = []
           for (const element of article.querySelectorAll<HTMLElement | SVGElement>(
-            '[data-text], [data-ornament], svg, [class*="cord"] path, [class*="cord"] circle',
+            bleed
+              ? '[data-text]'
+              : '[data-text], [data-ornament], svg, [class*="cord"] path, [class*="cord"] circle',
           )) {
             // The cord's svg spans the card: its strokes are what is measured, not its box.
             if (
@@ -347,8 +364,99 @@ for (const design of ['roneo', 'carnet'] as const)
             }
           }
           return found
-        })
+        }, bleed)
         expect(tight).toEqual([])
       })
     }
+  }
+
+/**
+ * A short text is not shrunk to the fit floor (spec 46 P10 review). The strict-fit audit passes a line
+ * that is shrunk and whole, so a title box too small for « chez Inès et Malo » went unseen: on the
+ * square and the story the host's names were the smallest text of the card. The title keeps at least
+ * 4 cqw (the floor is 2.35), with or without a photo medallion, and so does a long hyphenated place.
+ */
+for (const design of ['bocal', 'cuvee'] as const)
+  for (const withPhoto of [false, true]) {
+    test(`${design}: a short title and a long hyphenated place stay well above the fit floor (${withPhoto ? 'photo' : 'no photo'})`, async ({
+      app,
+      surfaces,
+    }) => {
+      test.setTimeout(120_000)
+      const { host: page } = surfaces
+      const event = await app.seedEvent({ slug: `floor-${design}-${withPhoto}`, name: 'Chez Inès' })
+      const headers = await csrfHeaders(page.request, app)
+      await page.request.put(app.url(`/api/events/${event.slug}/guest-invite`), {
+        headers,
+        data: {
+          title: design === 'bocal' ? 'Crémaillère chez Inès et Malo' : 'Cuvée des 40 ans de Léa',
+          startsAt: '2027-04-17T17:00:00Z',
+          endsAt: null,
+          timeZone: 'Europe/Paris',
+          venueName: 'Maison de Saint-Jean-de-Luz',
+          address: '8 impasse des Tilleuls, Saint-Germain-en-Laye',
+          message: 'Venez avec un sourire.',
+          language: 'fr',
+        },
+      })
+      await page.request.post(app.url(`/api/events/${event.slug}/guest-invite/enable`), {
+        headers,
+        data: {},
+      })
+      for (const surface of ['paper', 'square', 'story'] as const) {
+        await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
+        await page.evaluate(
+          ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
+          [
+            event.slug,
+            JSON.stringify({
+              design,
+              colour: '#c9323a',
+              showAddress: true,
+              shot: surface === 'story' ? 'story' : 'square',
+            }),
+          ] as const,
+        )
+        await page.goto(app.url(`/admin/events/${event.slug}/invitations`))
+        if (withPhoto) {
+          await page.getByTestId('print-photo-input').setInputFiles({
+            name: 'photo.jpg',
+            mimeType: 'image/jpeg',
+            buffer: await orangePhoto(),
+          })
+        }
+        await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
+        await expect(page.getByRole('region', { name: host.sharePanelTitle })).toBeVisible()
+        if (surface !== 'paper') await page.getByRole('tab', { name: host.tabImage }).click()
+        await expect(page.locator(`[data-print-card="${design}"]`).first()).toBeVisible()
+        await page.evaluate(() => document.fonts.ready)
+        await page.evaluate(
+          () =>
+            new Promise((done) =>
+              setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), 400),
+            ),
+        )
+        const sizes = await page.evaluate(() => {
+          const card = document.querySelector<HTMLElement>('[data-print-card]')
+          if (card === null) return null
+          const probe = document.createElement('div')
+          probe.style.cssText = 'position:absolute;visibility:hidden;inline-size:100cqw'
+          card.firstElementChild?.appendChild(probe)
+          const cqw = probe.getBoundingClientRect().width / 100
+          probe.remove()
+          const size = (selector: string): number | null => {
+            const element = card.querySelector<HTMLElement>(selector)
+            return element === null ? null : parseFloat(getComputedStyle(element).fontSize) / cqw
+          }
+          return {
+            title: size('[data-text][class*="title"]'),
+            items: size('[data-text][class*="items"]'),
+          }
+        })
+        expect(sizes?.title, `${surface} title`).toBeGreaterThan(4)
+        if (design === 'bocal' && surface !== 'paper')
+          expect(sizes?.items, `${surface} places`).toBeGreaterThan(2.9)
+        expect(await fitViolations(page), surface).toEqual([])
+      }
+    })
   }

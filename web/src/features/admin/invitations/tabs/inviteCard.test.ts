@@ -58,6 +58,14 @@ describe('inviteCardOf, for the invitation designs of spec 46', () => {
     expect(view().invitation.year).toBe('2027')
   })
 
+  it('carries Bocal’s eco mode and Cuvée’s collar, and no choice by default', () => {
+    expect(view().invitation).toMatchObject({ eco: false, collar: 'line' })
+    expect(view({ eco: true, collar: 'full' }).invitation).toMatchObject({
+      eco: true,
+      collar: 'full',
+    })
+  })
+
   it('has no programme unless the host asked for it, or the design is made of it', () => {
     const moments = [
       { id: 'aaaaaaaa', label: 'Verres', time: '19:00' },
@@ -66,6 +74,7 @@ describe('inviteCardOf, for the invitation designs of spec 46', () => {
     expect(view({}, rsvp({}, moments)).invitation.moments).toEqual([])
     expect(view({ programme: true }, rsvp({}, moments)).invitation.moments).toHaveLength(2)
     expect(view({ design: 'carnet' }, rsvp({}, moments)).invitation.moments).toHaveLength(2)
+    expect(view({ design: 'bocal' }, rsvp({}, moments)).invitation.moments).toEqual([])
   })
 
   it('keeps at most four moments, and a household’s own only', () => {

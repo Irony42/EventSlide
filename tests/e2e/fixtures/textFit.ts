@@ -18,11 +18,16 @@ import type { Page } from '@playwright/test'
  *  4. **Nothing under the floor.** The computed font size of every `[data-text]` is at least
  *     2.35 cqw of the card's width.
  *  5. **No two texts overlap.** The lines of two `[data-text]` boxes of a card never share a pixel.
+ *  7. **Nothing crosses a cartouche.** An oval drawing (`[data-oval]`, Cuvée's label, which names the width of its double rule
+ *     in `data-oval-inset`, in cqw) holds the lines of the texts that start inside it: every corner of such a line is inside
+ *     the inner rule, a corner of the content area included, so no letter touches the curve. A line only partly in the oval's
+ *     box is rule 2's.
  *  6. **A circle holds its word.** The pen's loop of a `[data-circled]` word encloses every line of
  *     the word (its path's box contains the word's text), so it is never a stroke through half of it.
  */
 export interface FitViolation {
-  readonly rule: 'clipped' | 'ornament' | 'hyphen' | 'floor' | 'attribute' | 'overlap' | 'circle'
+  readonly rule:
+    'clipped' | 'ornament' | 'hyphen' | 'floor' | 'attribute' | 'overlap' | 'circle' | 'oval'
   readonly design: string
   readonly text: string
   readonly detail: string
@@ -115,6 +120,36 @@ function measure(floorCqw: number): FitViolation[] {
           text: short(circled.textContent),
           detail: `the loop (${path.left.toFixed(1)}..${path.right.toFixed(1)}) does not hold the word (${left.toFixed(1)}..${right.toFixed(1)})`,
         })
+      }
+    }
+    // 7. The cartouche: every corner of a line that is in the oval's box is inside the inner rule.
+    for (const oval of card.querySelectorAll<Element>('[data-oval]')) {
+      const box = oval.getBoundingClientRect()
+      const unit = card.offsetWidth / 100
+      const inset = (Number(oval.getAttribute('data-oval-inset') ?? 0) + 0.3) * unit
+      const mx = (box.left + box.right) / 2
+      const my = (box.top + box.bottom) / 2
+      const rx = box.width / 2 - inset
+      const ry = box.height / 2 - inset
+      for (const text of card.querySelectorAll<HTMLElement>('[data-text]')) {
+        for (const line of lineRects(text)) {
+          if (!overlap(line, box)) continue
+          const corners: [number, number][] = [
+            [line.left, line.top],
+            [line.right, line.top],
+            [line.left, line.bottom],
+            [line.right, line.bottom],
+          ]
+          const out = corners.find(([x, y]) => ((x - mx) / rx) ** 2 + ((y - my) / ry) ** 2 > 1)
+          if (out !== undefined) {
+            found.push({
+              rule: 'oval',
+              design,
+              text: short(text.textContent),
+              detail: `a corner of a line is outside the inner rule of the cartouche (${(((out[0] - mx) / rx) ** 2 + ((out[1] - my) / ry) ** 2).toFixed(2)} of its ellipse)`,
+            })
+          }
+        }
       }
     }
     const face = card.firstElementChild as HTMLElement | null
