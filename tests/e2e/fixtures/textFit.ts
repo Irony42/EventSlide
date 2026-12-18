@@ -1,0 +1,139 @@
+import type { Page } from '@playwright/test'
+
+/**
+ * The measuring half of "no text is ever cut" (spec 46 §4.2, §12): it reads the real layout of
+ * every printed card in a page and lists what breaks the four rules. Run in the browser, so it is
+ * one `evaluate` for any number of cards, whatever the matrix around it.
+ *
+ *  1. **No clipped text.** For each `[data-text]`: `scrollWidth <= clientWidth + 0.5` and
+ *     `scrollHeight <= clientHeight + 0.5` (sub-pixel rounding only: the strict path of the hook
+ *     has no tolerance either), no `data-clipped="true"`, and every line's rectangle is inside the
+ *     card's face.
+ *  2. **Nothing crosses an ornament.** A line of text that overlaps a `[data-ornament]` must lie
+ *     entirely inside it: a line half in an oval, a tile or a band is a violation. The
+ *     `[data-overlay]` ornaments are the deliberate overlaps (the figure of Grille), named in the
+ *     design with their reason.
+ *  3. **No break at a hyphen.** The two letters either side of a hyphen between letters are on the
+ *     same line.
+ *  4. **Nothing under the floor.** The computed font size of every `[data-text]` is at least
+ *     2.35 cqw of the card's width.
+ */
+export interface FitViolation {
+  readonly rule: 'clipped' | 'ornament' | 'hyphen' | 'floor' | 'attribute'
+  readonly design: string
+  readonly text: string
+  readonly detail: string
+}
+
+export const FLOOR_CQW = 2.35
+
+/** Runs in the page: no import, no closure over the test's scope. */
+function measure(floorCqw: number): FitViolation[] {
+  const found: FitViolation[] = []
+  const eps = 0.5
+  const short = (s: string | null) => (s ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)
+
+  /** One rectangle per line of text of an element. */
+  const lineRects = (element: Element): DOMRect[] => {
+    const rects: DOMRect[] = []
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      if ((node.textContent ?? '').trim() === '') continue
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      for (const rect of range.getClientRects())
+        if (rect.width > 0 && rect.height > 0) rects.push(rect)
+    }
+    return rects
+  }
+  const inside = (inner: DOMRect, outer: DOMRect) =>
+    inner.left >= outer.left - eps &&
+    inner.right <= outer.right + eps &&
+    inner.top >= outer.top - eps &&
+    inner.bottom <= outer.bottom + eps
+  const overlap = (a: DOMRect, b: DOMRect) =>
+    Math.min(a.right, b.right) - Math.max(a.left, b.left) > eps &&
+    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > eps
+
+  for (const card of document.querySelectorAll<HTMLElement>('[data-print-card]')) {
+    const design = card.dataset['printCard'] ?? ''
+    const face = card.firstElementChild as HTMLElement | null
+    const faceRect = face?.getBoundingClientRect()
+    const cardWidth = card.offsetWidth
+    const ornaments = [
+      ...card.querySelectorAll<Element>('[data-ornament]:not([data-overlay])'),
+    ].map((element) => ({ element, rect: element.getBoundingClientRect() }))
+    for (const text of card.querySelectorAll<HTMLElement>('[data-text]')) {
+      const label = short(text.textContent)
+      const add = (rule: FitViolation['rule'], detail: string) =>
+        found.push({ rule, design, text: label, detail })
+      for (const attribute of ['data-fit', 'data-fit-floor', 'data-fit-strict']) {
+        if (!text.hasAttribute(attribute)) add('attribute', `${attribute} missing`)
+      }
+      // 1. Not clipped.
+      if (text.scrollWidth > text.clientWidth + eps) {
+        add('clipped', `scrollWidth ${text.scrollWidth} > clientWidth ${text.clientWidth}`)
+      }
+      if (text.scrollHeight > text.clientHeight + eps) {
+        add('clipped', `scrollHeight ${text.scrollHeight} > clientHeight ${text.clientHeight}`)
+      }
+      if (text.dataset['clipped'] === 'true') add('clipped', 'data-clipped')
+      const lines = lineRects(text)
+      if (faceRect !== undefined) {
+        for (const line of lines) {
+          if (!inside(line, faceRect)) {
+            add(
+              'clipped',
+              `a line leaves the face: line ${[line.left, line.top, line.right, line.bottom].map((n) => n.toFixed(1))} face ${[faceRect.left, faceRect.top, faceRect.right, faceRect.bottom].map((n) => n.toFixed(1))}`,
+            )
+          }
+        }
+      }
+      // 2. Crossing an ornament: a line that overlaps one must lie inside it.
+      for (const line of lines) {
+        for (const ornament of ornaments) {
+          if (overlap(line, ornament.rect) && !inside(line, ornament.rect)) {
+            add('ornament', `a line crosses <${ornament.element.tagName.toLowerCase()}>`)
+          }
+        }
+      }
+      // 4. The floor.
+      const size = parseFloat(getComputedStyle(text).fontSize)
+      if (cardWidth > 0 && size < (floorCqw / 100) * cardWidth - 0.05) {
+        add('floor', `${size.toFixed(2)}px < ${((floorCqw / 100) * cardWidth).toFixed(2)}px`)
+      }
+      // 3. Hyphens (a vertical text runs its lines side by side: they differ by x, not by y).
+      const vertical = getComputedStyle(text).writingMode.startsWith('vertical')
+      const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT)
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        const value = node.textContent ?? ''
+        for (let i = 1; i < value.length - 1; i++) {
+          if (
+            value[i] !== '-' ||
+            !/\p{L}/u.test(value[i - 1] ?? '') ||
+            !/\p{L}/u.test(value[i + 1] ?? '')
+          )
+            continue
+          const centre = (from: number, to: number) => {
+            const range = document.createRange()
+            range.setStart(node, from)
+            range.setEnd(node, to)
+            const rect = range.getClientRects()[0]
+            if (rect === undefined) return null
+            return vertical ? (rect.left + rect.right) / 2 : (rect.top + rect.bottom) / 2
+          }
+          const before = centre(i - 1, i)
+          const after = centre(i + 1, i + 2)
+          if (before !== null && after !== null && Math.abs(before - after) > 1) {
+            add('hyphen', `"${value.slice(Math.max(0, i - 6), i + 7)}" breaks at its hyphen`)
+          }
+        }
+      }
+    }
+  }
+  return found
+}
+
+/** Every violation of the four rules on the printed cards in the page. */
+export const fitViolations = (page: Page, floorCqw: number = FLOOR_CQW): Promise<FitViolation[]> =>
+  page.evaluate(measure, floorCqw)

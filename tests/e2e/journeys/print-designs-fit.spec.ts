@@ -1,0 +1,141 @@
+import { expect, test } from '../fixtures/app'
+import { fitViolations } from '../fixtures/textFit'
+import { fr } from '../../../web/src/lib/i18n/fr'
+import type { Page } from '@playwright/test'
+
+/**
+ * No text of the new print designs is ever cut (spec 46 §4.2, §12), measured in a real browser on
+ * the host's real print page: Quine and Grille, three event colours (very light, the yellow, very
+ * dark), French, German and English, and a loop of text vectors (the limits of
+ * `PRINT_TEXT_LIMITS`, the realistic examples of the mock-up, a title of one 60-letter word, a title
+ * in accented capitals, hyphenated names).
+ *
+ * One navigation per design, colour and language, then the vectors are typed into the fields and
+ * every printed card of the page is measured (`textFit.ts`): the cost is the loop, not a test per
+ * case. Chromium desktop only (the font metrics are the browser's own).
+ */
+
+// Playwright insists on a destructured first argument.
+// eslint-disable-next-line no-empty-pattern
+test.beforeEach(({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium-desktop', 'text metrics are a Chromium behaviour')
+})
+
+interface Vector {
+  readonly title: string
+  readonly tagline: string
+  readonly note: string
+  readonly date: string
+  readonly table: string
+}
+
+const VECTORS: readonly Vector[] = [
+  {
+    title: 'Fête de l’asso Les Joyeux Pédaleurs',
+    tagline: 'La case libre, c’est vous : envoyez vos photos',
+    note: '',
+    date: 'Samedi 14 juin, salle des fêtes de Vaux',
+    table: 'Table 4',
+  },
+  {
+    title: 'Soirée des 10 ans de l’atelier',
+    tagline: 'Envoyez vos photos, elles passent sur l’écran.',
+    note: '',
+    date: 'Vendredi 20 juin, 19 h, l’atelier, 12 rue des Forges',
+    table: 'Table 2',
+  },
+  {
+    title: 'Les 18 ans de Maël',
+    tagline: 'Entrée libre, photos obligatoires',
+    note: 'Merci d’être venus',
+    date: '12 rue de la Mairie, Saint-Aubin',
+    table: 'Au salon',
+  },
+  // The limits, in words: title 60, tagline 70, note 140, date 50, table 18.
+  {
+    title: 'Fête de la musique du quartier des Tilleuls et du Parc ok',
+    tagline: 'Envoyez vos plus belles photos de la soirée, on les passe en direct',
+    note: 'Un grand merci à tous ceux qui sont venus de loin pour fêter ça avec nous, la soirée ne fait que commencer et il y en aura pour tout le monde.',
+    date: 'Samedi 14 juin 2026, salle des fêtes, Saint-Aubin',
+    table: 'Table des amis 12',
+  },
+  // A title of one word of 60 letters, without a space.
+  { title: 'T'.repeat(60), tagline: 'Merci d’être là', note: '', date: '14 juin', table: '7' },
+  // Accented capitals.
+  {
+    title: 'ÉLODIE ÉMILIE ÉTIENNE ÉCOLE ÉTÉ ÉLÉPHANT ÉGLISE ÉCHAPPÉ',
+    tagline: 'ÉCOLE ÉTÉ ÉGLISE ÉCHAPPÉ ÉLÉPHANT ÉLODIE ÉMILIE',
+    note: '',
+    date: 'ÉTÉ 2026',
+    table: 'ÉCOLE',
+  },
+  // Hyphenated names, which must not break at the hyphen.
+  {
+    title: 'Famille Okafor-Lefèvre et Jean-Michel Dupuis',
+    tagline: 'Les Jean-Michel et Marie-Claire vous attendent',
+    note: '',
+    date: 'Saint-Aubin-sur-Mer',
+    table: 'Saint-Aubin',
+  },
+  // Nothing optional.
+  { title: 'Camille & Sacha', tagline: '', note: '', date: '', table: '' },
+]
+
+const COLOURS = ['#fff3a0', '#e8c200', '#14213d'] as const
+const LANGUAGES = ['fr', 'de', 'en'] as const
+const DESIGNS = ['quine', 'grille'] as const
+
+const text = fr.admin
+
+const fill = async (page: Page, label: string, value: string): Promise<void> => {
+  await page.getByLabel(label, { exact: true }).fill(value)
+}
+
+for (const design of DESIGNS) {
+  test(`${design}: no text is cut, whatever the colour, the language and the words`, async ({
+    app,
+    surfaces,
+  }) => {
+    test.setTimeout(240_000)
+    const { host } = surfaces
+    const event = await app.seedEvent({ slug: `fit-${design}`, name: 'Camille & Sacha' })
+    const address = app.url(`/admin/events/${event.slug}/print`)
+    const failures: string[] = []
+
+    for (const colour of COLOURS) {
+      for (const language of LANGUAGES) {
+        await host.goto(address)
+        await host.evaluate(
+          ([slug, prefs]) => window.localStorage.setItem(`eventslide.print.${slug}`, prefs),
+          [
+            event.slug,
+            JSON.stringify({ design, colour, language, panel: 'texts', steps: true }),
+          ] as const,
+        )
+        await host.reload()
+        await expect(host.getByLabel(text.printKitTitleField, { exact: true })).toBeVisible()
+        await host.evaluate(() => document.fonts.ready)
+
+        for (const vector of VECTORS) {
+          await fill(host, text.printKitTitleField, vector.title)
+          await fill(host, text.printKitTagline, vector.tagline)
+          await fill(host, text.printKitNote, vector.note)
+          await fill(host, text.printKitDate, vector.date)
+          await fill(host, text.printKitTable, vector.table)
+          // The hook re-fits on the next frame after the fonts and the text settle.
+          await host.evaluate(
+            () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+          )
+          const cards = await host.locator(`[data-print-card="${design}"]`).count()
+          expect(cards).toBeGreaterThan(0)
+          for (const violation of await fitViolations(host)) {
+            failures.push(
+              `${design} ${colour} ${language} "${vector.title.slice(0, 20)}": ${violation.rule} — ${violation.text} — ${violation.detail}`,
+            )
+          }
+        }
+      }
+    }
+    expect(failures).toEqual([])
+  })
+}
