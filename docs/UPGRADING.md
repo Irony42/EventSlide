@@ -111,9 +111,6 @@ A schema change is a numbered migration in `src/infrastructure/db/migrations/`.
   can compute. Where a feature needs a value those rows cannot be given, they keep a default
   or `NULL` and the feature treats that as "not set": photographs uploaded before missions
   existed are filed under no mission, for example.
-- **Migration 056 (co-organiser role) only goes forward too.** It rebuilds `event_memberships` to accept the
-  `cohost` role and adds a column to `account_tokens`; an older image cannot read a database that holds a co-organiser,
-  so going back means restoring the backup taken before the upgrade.
 - **They only go forward.** There is no `down`. Undoing a schema change on a live album is a
   data-loss operation, so the way back is a backup ([Going back](#going-back)).
 
@@ -1122,7 +1119,7 @@ or [without](#without-docker), with `vX.Y.Z` as `v3.15.0`; the image is `ghcr.io
 
 ### Messaging channels: photographs from a Telegram group (spec 27)
 
-- **One migration (033)**: four new tables (`channel_bindings`, `channel_media_jobs`, `channel_cursors`) and three new
+- **One migration (033)**: three new tables (`channel_bindings`, `channel_media_jobs`, `channel_cursors`) and three new
   columns with defaults (`guests.channel`, `guests.channel_sender_key`, `clients.channels_allowed`). Nothing existing is
   rewritten.
 - A binding's "photos received" counter is not decremented by `/oublier`, and the conversation title is kept until the
@@ -1468,78 +1465,130 @@ is kept), and adds no setting. Take the steps of [Upgrading with Docker](#upgrad
   Guests download each ambiance's decor only when their event uses it.
 - **Nothing to set.** There is no switch to turn the decor off: a weak projecting machine sheds it by itself.
 
-## Upgrading to 3.26 (not released yet)
+## Upgrading to 3.26
 
 3.26.0 is a minor release: it breaks nothing the policy above promises to keep, so there is no `BREAKING` section. It
-applies **four migrations**: 051 (`site_metrics_daily`: one row a day with the media disk's used and free bytes, and an index
-on `clip_jobs` for the server monitor), 052 (`guest_mails`: four new tables, six columns on `guest_invites` and one on
-`mail_daily_counts`, nothing existing is rewritten) 053 (`guest_recover_links`: one new table, the recovery links of a reply) and 054 (`guest_mails_unsent`: two columns), and adds **two optional settings**. Back up before upgrading, as for any release. Take the steps of [Upgrading with Docker](#upgrading-with-docker),
-or [without](#without-docker), with `vX.Y.Z` as `v3.26.0`.
+applies **six migrations**: 051 (`site_metrics_daily`: one row a day with the media disk's used and free bytes, and an
+index on `clip_jobs` for the server monitor), 052 (`guest_mails`: four new tables, six columns on `guest_invites` and
+one on `mail_daily_counts`; nothing existing is rewritten), 053 (`guest_recover_links`: one new table, the recovery
+links of a reply), 054 (`guest_mails_unsent`: two columns on `guest_invites`), 055 (`signup_origin`: a column on
+`signup_requests` and a small counters table) and 056 (`co_host_role`: `event_memberships` is rebuilt to accept the
+co-organiser role, and a column is added to `account_tokens`). It adds **two optional settings**, `GUEST_MAILS` and
+`GUEST_MAIL_MAX_PER_DAY`, both off unless you set them. Back up before upgrading, as for any release. Take the steps of
+[Upgrading with Docker](#upgrading-with-docker), or [without](#without-docker), with `vX.Y.Z` as `v3.26.0`; the image
+is `ghcr.io/irony42/eventslide:3.26.0`.
 
-### A Statistics page and a server monitor for the operator
+### Going back: two things stop 3.25 from reading the data
 
-- On a box with `SITE_ADMIN=on`, the operator console has a **Statistics** page. Its first card, **Server**, shows the room on the
-  disks, the memory, the load, what is busy and what the services did, refreshed every ten seconds, with two 24-hour curves.
-  The curves are kept in memory and start again at every restart; the only history kept is the disk's, one reading a day.
-- **Nothing to set.** Memory against its ceiling needs cgroup v2 in a container; without it the card shows the process's
-  memory and no ceiling. The diagnostic and the activation funnel moved from the Clients page to the Statistics page.
+- **Migration 056 only goes forward, like every migration.** It rebuilds `event_memberships` to accept the `cohost`
+  role and adds a column to `account_tokens`; an older image cannot read a database that holds a co-organiser, so going
+  back means restoring the backup taken before the upgrade.
+- **Do not roll back to 3.25 while a photo book uses a 3.26 style, template or design choice.** The stored JSON of a
+  book is read through strict schemas, so a 3.25 server refuses a row that carries a design choice, a new style or a new
+  page template, and the book (and the page that lists it) fails to load. Restore the backup taken before the upgrade,
+  or delete those books first (a host can delete a book from the book page; a book is rebuilt on request). The browser
+  side needs nothing: the list of styles only grows, so a page left open on the old list is fine; a new page talking to
+  an old server gets `400` on a style it does not know, and the server is upgraded first.
 
-### Photo book: new styles, design choices and fonts (spec 46)
+### A Statistics page and a server monitor for the operator (spec 44)
 
-- **Nothing to set, no migration.** The options and the plan of a book live in the JSON of `album_books`; 3.26 adds optional
-  design choices to the options (`cover`, `opener`, `endpapers`, `guestbook`, `timeline`, `hourFooter`, `emptyCases`). The plan
-  gains no field (the photograph ranks are computed when the PDF is drawn). A book stored by an earlier version reads as it did.
-- **Album noir** (`noir`) is the fourth book style. The form opens on it for the Minuit, Sortilège and Flocons ambiances (it opened on Magazine, Souvenir and Classique); a book already made keeps the style it has, and nothing is rewritten.
-- **Planche-contact** (`planche`) and **Collection** (`collection`) are the fifth and sixth styles, chosen by hand (no ambiance opens on them). A stored plan may now carry `contactSheet` and `sticker6` pages with `circled` and `empties` fields, and `BookPreviewDto` gains `completion`, per-photo `time`, `photoNumber` and `selectionNumber`, per-page `circled`, `sheet`, `empties` and `stickerRange`. **Rollback:** a book planned in either style cannot be read by 3.25; delete it (or re-plan it in another style) before going back. The Archivo Narrow, Barlow Condensed and Barlow font files are not shipped yet, so the PDF falls back to Noto until they are.
-- **La Gazette** (`gazette`) is the seventh style, chosen by hand. A stored plan may now carry, in this style, a `chapter` page with one photograph slot (the lead photograph of a section) and a `messages` page flowed in columns; `BookPreviewDto` gains `gazette` (null in every other style), per-photo `byline` and per-chapter `brief`, and the look gains the values `whiteFrame` (mount), `masthead` (cover), `byline` (captionStyle) and `bandeau` (opener). **Rollback:** a book planned in La Gazette cannot be read by 3.25; delete it (or re-plan it in another style) before going back. The Playfair Display, Source Serif 4 and Libre Franklin font files are not shipped yet, so the PDF falls back to Noto until they are.
-- **Riso** (`riso`) is the eighth style, chosen by hand and suggested by the Guinguette and Billet doux ambiances (they opened on Souvenir; a book already made keeps its style). A stored plan may now carry, in this style, only the existing templates; `BookPreviewDto` gains `riso` (null in every other style: the words of the thanks and the farewell, the proof line, whether the colour is light, the shadow and the overlap tones) and the look gains the values `duotone` (mount and cover) and `flat` (opener). The screen book uses a real Multiply blend (an `ExtGState`); the printer's files carry no transparency. **Rollback:** a book planned in Riso cannot be read by 3.25; delete it (or re-plan it in another style) before going back. The Bricolage Grotesque font files are not shipped yet, so the PDF falls back to Noto until they are.
-- **Going back: a book that carries a 3.26 option, style or template cannot be read by an older server.** The stored JSON is read through strict
-  schemas, so a 3.25 server refuses a row with a design choice, a new style or a new page template, and the
-  book (and the page that lists it) fails to load. **Do not roll back to 3.25 while a book uses a 3.26 style, template or design
-  choice**: restore the backup taken before the upgrade, or delete those books first (a host can delete a book from the book page; a book is
-  rebuilt on request). The browser side needs nothing: the list of styles only grows, so a page left open on the old list is fine;
-  a new page talking to an old server gets `400` on a style it does not know, and the server is upgraded first.
-- **The image grows** with the fonts the new styles embed in the PDFs (the exact size is in the release notes).
+- On a box with `SITE_ADMIN=on`, the operator console has a **Statistics** page. Its first card, **Server**, shows the
+  room on the disks, the memory, the load, what is busy and what the services did, refreshed every ten seconds, with two
+  24-hour curves. The curves are kept in memory and start again at every restart; the only history kept is the disk's,
+  one reading a day (migration 051).
+- **Nothing to set.** Memory against its ceiling needs cgroup v2 in a container; without it the card shows the
+  process's memory and no ceiling. The diagnostic and the activation funnel moved from the "Clients" page to the
+  Statistics page. The page's other parts (Activity, Languages, Events, Albums, Clients and accounts, Journey) and
+  a "client's figures" card on each client's page read what the box already holds.
+- `GET /api/site/stats?period=7d|30d|90d|all` answers counts, sizes and instants (what was received, in which
+  language, how big the evenings were, how albums and accounts stand), and `GET /api/site/activation` accepts `7d` too.
+  `GET /api/site/server` is the server monitor and `GET /api/site/clients/:clientId/stats` the figures of one client.
+  **No setting.**
+- Three refusals are now counted per event and day: the box busy, a file too large, a quota full. So is the language a
+  guest's phone showed when they arrived (a new guest only, nothing stored on the guest). These figures **start at zero
+  on the day you upgrade**, so the language of the guests reads "not counted yet" until the first arrival, and a period
+  that reaches back before it is short. They go with the event when it is purged.
+- The day and the hour of the charts are those of the box's time zone (`TZ` of the container; UTC when it sets none).
 
 ### Mails to the guests (spec 45, ADR 0030): off until you turn them on
 
-- **`GUEST_MAILS`** (`off` by default, or `on`) and **`GUEST_MAIL_MAX_PER_DAY`** (`off` by default, meaning no ceiling of its
-  own, or a whole number of mails to guests per UTC day, 1 to 100000) are read and checked at boot; a malformed value
-  refuses the boot and a blank one counts as absent. **A box that sets neither changes nothing**: no field, no route, no mail.
-- **Promotion from the waiting list writes to the guest (PR 4), and two host notices.** Nothing to set: the queue is replayed by the retention sweep (`RETENTION_SWEEP_INTERVAL_MINUTES`) and by `npm run purge`, before the replies' erasure. Two notices join the replies' family (**Security and e-mails**, "replies"; `HOST_MAIL_NOTICES=off` stops them): a place was freed while a waiting reply fits (at most three per event) and the first reply of a guest (to the owners who did not tick the daily summary). No migration.
-- **Cancelling the party (PR 7)**: "Annuler la fête" and "Rétablir" on the invitation (two owner routes and a read for the dialog), a `cancelled` state of the public page and two mails to the guests who gave an address ("the party is cancelled", "the party is on after all", queued and replayed by the sweep). **No migration** (`cancelled_at` came with 052) and nothing to set. Nothing is written unless `GUEST_MAILS` is on.
-- **Migration 054** adds two columns to `guest_invites`: `unsent_guest_mails` (how many mails to guests could not leave in time; a number) and `change_round_at` (the round of change mails in progress). **Migration 053** adds `guest_recover_links` (up to three recovery links per reply, indexed on the reply and the event; it goes with the reply and the event). The two `recover_*` columns of `guest_rsvp_contacts` (052) stay and are unused. **Migration 052** adds the tables that hold, per reply, an optional e-mail address a guest may give (`guest_rsvp_contacts`),
-  the ledger of the mails written to guests (`guest_mail_notices`) and the counters that bound them
-  (`guest_mail_throttle`), and the columns where an invitation keeps its switch, the details last mailed and its
-  cancellation. In this version **nothing reads or writes them yet**: the settings, the tables and `features.guestMail` of
-  `GET /api/about` are the groundwork.
-- **Before you turn it on, from a later version:** an address per reply is **a new personal datum**, kept in clear and erased
-  with the reply, never shown to the host. Say so in your privacy policy first. It needs a working relay (`SMTP_URL`,
-  `MAIL_FROM`); without one nothing is offered. **`GUEST_MAIL_MAX_PER_DAY` is the guests' own daily ceiling**: set it
-  **lower** than `MAIL_FOLLOWUP_MAX_PER_DAY` so the hosts' mails keep their place under your relay's quota; **a boot with both set and the
-  guests' ceiling at or above the hosts' is refused**.
-- The `/api/about` answer gains `features.guestMail` (`true` when the box can deliver mail **and** `GUEST_MAILS` is `on`).
-  The guests' day counter (`mail_daily_counts.guest_count`) is erased with the daily counts, after **seven days**; the
-  per-address and per-event throttle counters (`guest_mail_throttle`) are kept **two days**, and hold no address, only its
-  SHA-256 digest.
+- **`GUEST_MAILS`** (`off` by default, or `on`) and **`GUEST_MAIL_MAX_PER_DAY`** (`off` by default, meaning no ceiling
+  of its own, or a whole number of mails to guests per UTC day, 1 to 100000) are read and checked at boot; a malformed
+  value refuses the boot and a blank one counts as absent. **A box that sets neither changes nothing**: no field, no
+  route, no mail, and the migrations' tables stay empty.
+- **Before you turn it on:** an address per reply is **a new personal datum**, kept in clear and erased with the reply,
+  never shown to the host. Say so in your privacy policy first. It needs a working relay (`SMTP_URL`, `MAIL_FROM`);
+  without one nothing is offered. **`GUEST_MAIL_MAX_PER_DAY` is the guests' own daily ceiling**: set it **lower** than
+  `MAIL_FOLLOWUP_MAX_PER_DAY` so the hosts' mails keep their place under your relay's quota; **a boot with both set and
+  the guests' ceiling at or above the hosts' is refused**.
+- Switched on, a guest may give an optional address with a reply and receive up to nine kinds of mail about it: the
+  receipt, a link to find the reply again ("Get my link"), a place freed on the waiting list, a change of hour or venue,
+  the day before, a nudge to a "maybe", the album, a cancellation and its reversal. Every mail carries a "Stop receiving
+  e-mails" link. The host sees a switch, a count and an envelope, never an address.
+- **Migrations 052 to 054 hold it.** 052 adds the tables that keep, per reply, the optional address
+  (`guest_rsvp_contacts`), the ledger of the mails written to guests (`guest_mail_notices`) and the counters that bound
+  them (`guest_mail_throttle`), and the columns where an invitation keeps its switch, the details last mailed and its
+  cancellation. 053 adds `guest_recover_links` (up to three recovery links per reply, indexed on the reply and the
+  event; it goes with the reply and the event); the two `recover_*` columns of `guest_rsvp_contacts` (052) stay and are
+  unused. 054 adds two columns to `guest_invites`: `unsent_guest_mails` (how many mails to guests could not leave in
+  time) and `change_round_at` (the round of change mails in progress).
+- **Two host notices join the replies' family** ("Security and e-mails", "replies"; `HOST_MAIL_NOTICES=off` stops them):
+  a place was freed while a waiting reply fits (at most three per event) and the first reply of a guest (to the owners
+  who did not tick the daily summary). The mails that wait for a better hour are replayed by the retention sweep
+  (`RETENTION_SWEEP_INTERVAL_MINUTES`) and by `npm run purge`, before the replies' erasure. Nothing is written unless
+  `GUEST_MAILS` is on.
+- **A host can cancel the party** from the invitation ("Cancel the party", and "Reinstate" to undo it): two owner
+  routes and a read for the dialog, a `cancelled` state of the public page, and two mails to the guests who gave an
+  address. The share panel's album link can also be mailed to those guests. No setting, and no migration beyond 052.
+- The `/api/about` answer gains `features.guestMail` (`true` when the box can deliver mail **and** `GUEST_MAILS` is
+  `on`). The guests' day counter (`mail_daily_counts.guest_count`) is erased with the daily counts, after **seven
+  days**; the per-address and per-event throttle counters (`guest_mail_throttle`) are kept **two days**, and hold no
+  address, only its SHA-256 digest.
 
-### Statistics of the instance for the operator (spec 44, API)
+### A co-organiser role (migration 056)
 
-- On a box with `SITE_ADMIN=on`, `GET /api/site/stats?period=7d|30d|90d|all` answers counts, sizes and instants (what was received, in which language, how big
-  the evenings were, how albums and accounts stand), and `GET /api/site/activation` accepts `7d` too. **No migration, no setting.**
-- Three refusals are now counted per event and day: the box busy, a file too large, a quota full. So is the language a guest's phone showed when they
-  arrived (a new guest only, nothing stored on the guest). These figures **start at zero on the day you upgrade**, so the language of the guests reads
-  "not counted yet" until the first arrival, and a period that reaches back before it is short. They go with the event when it is purged.
-- The day and the hour of the charts are those of the box's time zone (`TZ` of the container; UTC when it sets none).
+- A third event role, "Co-organiser", runs the event with the owner but cannot delete it, archive it, change its
+  retention, rotate the join code or make and remove co-organisers. Existing owners and moderators keep exactly what
+  they had; nothing changes until an owner invites a co-organiser.
+- **Nothing to set.** Co-organisers receive the host notices and digests that owners receive; moderators still do not.
+
+### Photo book and print designs (spec 46)
+
+- **Nothing to set.** The options and the plan of a book live in the JSON of `album_books`; 3.26 adds optional design
+  choices to the options (`cover`, `opener`, `endpapers`, `guestbook`, `timeline`, `hourFooter`, `emptyCases`). The plan
+  gains no field of its own for them. A book stored by an earlier version reads as it did, and no row is rewritten.
+- **Five new book styles** join Classic, Magazine and Souvenir: **Black album** (`noir`), **Contact sheet**
+  (`planche`), **Collection** (`collection`), **The Gazette** (`gazette`) and **Riso** (`riso`). The form opens on
+  Black album for the "Midnight", "Spellbound" and "Snowflakes" ambiances and on Riso for "Guinguette" and "Love
+  letter" (they opened on Magazine, Souvenir and Classic); a book already made keeps the style it has. The other styles
+  are chosen by hand. A stored plan may now carry `contactSheet`, `sticker6` and `chapter` pages (and `messages` pages
+  flowed in columns), and the preview DTO gains fields for them; the look gains the values `whiteFrame`, `masthead`,
+  `byline`, `bandeau`, `duotone` and `flat`. The screen book of Riso uses a real Multiply blend; the printer's files
+  carry no transparency.
+- **The image grows** with the font files the new styles embed in the PDFs (about fifteen more TrueType files, all
+  under the SIL Open Font Licence, with their licences in `src/infrastructure/media/fonts/`), and the web build with the
+  faces the cards and the preview use. No font is fetched at run time.
+- **Ten new card designs** (five print cards, five invitations, with a duotone photograph and a choice of stamp) need
+  nothing: they appear in the print workshop's list.
 
 ### A "Create your wall" line for guests, and where signups come from
 
-- Migration 055 (`signup_origin`) adds a nullable `origin` column to `signup_requests` and a small `signup_origin_counts` table
-  (a day, an origin, two integers: no address, no id). The counters start at zero on deploy, and are kept after the 60-day
-  erasure of the requests.
-- **Every existing event reads as "on".** The shared album, the invitation page and the guest feed show a short line inviting
-  guests to create their own wall, with no change to a stored row. A host turns it off with the new switch in the event
-  settings ("Create your wall" line).
+- Migration 055 (`signup_origin`) adds a nullable `origin` column to `signup_requests` and a small
+  `signup_origin_counts` table (a day, an origin, two integers: no address, no id). The counters start at zero on
+  deploy, and are kept after the 60-day erasure of the requests.
+- **Every existing event reads as "on".** The shared album, the invitation page and the guest feed show a short line
+  inviting guests to create their own wall, with no change to a stored row. A host turns it off with the new switch in
+  the event settings ("Invite your guests to create their own wall").
 - **Only on a box that takes signups.** With `SIGNUP=off` the line is never shown and the switch is hidden.
-- On a box with `SITE_ADMIN=on`, the Signups page of the operator console shows how many requests and opened accounts each
-  page brought, over the last 30 days and over all time.
+- On a box with `SITE_ADMIN=on`, the "Signups" page of the operator console shows how many requests and opened accounts
+  each page brought, over the last 30 days and over all time (`GET /api/site/signups/origins`).
+
+### Smaller things
+
+- **The guests' feed moves by itself.** It follows the wall over a stream of its own, `GET /api/events/:slug/feed/stream`,
+  with its own connection limits, separate from the wall's. While a disposable-camera evening is held back, the stream
+  tells the guests nothing. **Nothing to set**; a reverse proxy that cuts idle connections falls back to a slower poll.
+- **A host can start a new event from one of their own** ("Duplicate", owner only; `POST /api/events/:slug/duplicate`).
+  It copies the configuration, the logo, the venue photograph, the missions, the practical information and the replies'
+  form; nothing a guest sent is copied, and the invitation of the copy starts switched off.
+- **A card on the event page helps send the album** to the guests the day after, once the evening is closed.
