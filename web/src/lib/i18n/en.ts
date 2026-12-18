@@ -2932,6 +2932,153 @@ export const en: UiText = {
     },
   },
 
+  siteStats: {
+    nav: 'Statistics',
+    title: 'Statistics',
+    subnavLabel: 'Parts of the page',
+    firstMeasures: 'First readings, the curve will draw itself in a few minutes.',
+    chartSummary: (label: string, min: string, max: string, last: string) =>
+      `${label}: minimum ${min}, maximum ${max}, latest ${last}`,
+    sections: {
+      server: 'Server',
+      activity: 'Activity',
+      languages: 'Languages',
+      evenings: 'Events',
+      albums: 'Albums',
+      accounts: 'Clients and accounts',
+      journey: 'Journey',
+    },
+    placeholder: 'This part arrives with the next statistics update.',
+    server: {
+      title: 'The server',
+      intro: 'What the box sees of itself, live. No path, no address: only sizes and durations.',
+      health: { ok: 'All is well', watch: 'Keep an eye on it', alert: 'Alert' },
+      refreshed: (seconds: number) => `Server read ${seconds}\u00a0s ago · every 10\u00a0s`,
+      pause: 'Pause',
+      resume: 'Resume',
+      paused: 'Paused: the figures no longer update.',
+      refreshFailed: 'The refresh failed: the figures shown are not up to date.',
+      version: 'Version',
+      node: 'Node',
+      started: 'App started',
+      startedAgo: (since: string) => `${since} ago`,
+      machineUp: 'Machine on',
+      machineUpSince: (since: string) => `for ${since}`,
+      cores: 'Cores',
+      daysHours: (days: number, hours: number) => `${days}\u00a0d ${hours}\u00a0h`,
+      hoursMinutes: (hours: number, minutes: number) => `${hours}\u00a0h ${minutes}\u00a0min`,
+      minutes: (minutes: number) => `${minutes}\u00a0min`,
+      unreadable: 'Unreadable',
+      disk: {
+        title: 'Photo disk',
+        free: 'available',
+        used: (used: string, total: string) => `${used} used of ${total}`,
+        growth: (perDay: string) => `+${perDay}/day`,
+        full: (days: number) => `full in about ${days}\u00a0days`,
+        noTrend: 'A trend shows after 7 days of readings.',
+        trendLabel: 'Space used over 30 days',
+      },
+      memory: {
+        title: 'App memory',
+        container: 'in a container',
+        process: 'single process',
+        of: (limit: string) => `of ${limit}`,
+        noLimit: 'no ceiling',
+        detail: (heap: string) => `JS heap ${heap}`,
+        curveLabel: 'App memory, last 24 hours',
+      },
+      cpu: {
+        title: 'Processor',
+        unit: (cores: number) => `load on ${cores}\u00a0cores`,
+        averages: (five: string, fifteen: string) => `5\u00a0min ${five} · 15\u00a0min ${fifteen}`,
+        curveLabel: 'Processor load, last 24 hours',
+      },
+      machine: {
+        title: 'Machine memory',
+        free: (total: string) => `free of ${total}`,
+        hint: 'the app, the web server, the system and the disk cache',
+      },
+      loop: {
+        title: 'Responsiveness',
+        hint: (max: string) => `Node loop delay (p99) · 24\u00a0h peak ${max}`,
+        curveLabel: 'Node loop delay, last 24 hours',
+      },
+      database: {
+        title: 'SQLite database',
+        hint: (wal: string) => `WAL journal ${wal}`,
+        sameDisk: 'same disk as the photos',
+        otherDisk: 'separate disk',
+      },
+      temp: {
+        title: 'Temporary files',
+        hint: (total: string) => `of ${total} (counted in the container’s memory)`,
+        shared: 'Same disk',
+        sharedHint: 'as the photos, no figure of its own',
+      },
+      errors: {
+        title: 'Server errors',
+        hint: (last: string | null) =>
+          last === null
+            ? '5xx responses in 24 h · none'
+            : `5xx responses in 24\u00a0h · last ${last}`,
+      },
+      response: {
+        title: 'Response time',
+        hint: (p95: string) => `median · p95 ${p95} (uploads excluded)`,
+      },
+      reserve: {
+        title: 'Sign-up reserve',
+        allows: (required: string, free: string) => `${required} required, ${free} free`,
+        blocks: (required: string, free: string) =>
+          `${required} required, ${free} free: sign-ups are held`,
+      },
+      nowTitle: 'Right now',
+      uploads: {
+        title: 'Uploads in progress',
+        places: (max: number) => `/ ${max} slots`,
+        hint: (clips: number, clipPlaces: number) => `clips: ${clips} / ${clipPlaces}`,
+      },
+      processing: {
+        title: 'Photos being processed',
+        hint: (waiting: number) => `resizing and thumbnails · waiting: ${waiting}`,
+      },
+      clips: {
+        title: 'Clips converting',
+        idle: 'queue empty',
+        hint: (queued: number, average: string | null, failed: number) =>
+          `waiting: ${queued}${average === null ? '' : ` · ${average} on average`} · failures 24\u00a0h: ${failed}`,
+      },
+      walls: { title: 'Open walls', hint: 'screens connected live' },
+      phones: { title: 'Connected phones', hint: 'guest pages open' },
+      live: { title: 'Events live', hint: 'open to uploads' },
+      servicesTitle: 'Services',
+      mails: {
+        title: 'Mails today',
+        cap: (cap: number) => `/ ${cap}`,
+        hint: 'the instance’s daily ceiling',
+      },
+      push: { title: 'Push notifications', hint: 'subscribed phones' },
+      telegram: {
+        title: 'Telegram',
+        hint: (late: number) => `linked groups · late sends: ${late}`,
+      },
+      backups: {
+        title: 'Backups',
+        value: 'watched by the host',
+        hint: 'not readable from the app: the host’s Telegram alert covers them',
+      },
+      memoryChart: {
+        title: 'App memory, 24 h',
+        hint: 'One reading per quarter hour, the container’s ceiling at the top.',
+      },
+      loadChart: {
+        title: 'Processor load, 24 h',
+        hint: 'Load over 1 minute; 4 = four full cores.',
+      },
+      resetNote:
+        'The curves keep 24 h in memory, one reading a minute: they start again from zero when the app restarts.',
+    },
+  },
   site: {
     /** The operator's activation card: where the signups stop (counts only, GET /api/site/activation). */
     activation: {
@@ -4976,6 +5123,7 @@ export const en: UiText = {
     siteClient: 'Client',
     siteAccounts: 'Instance accounts',
     siteAudit: 'Instance log',
+    siteStats: 'Instance statistics',
     siteTakedown: 'Content takedown',
     siteSignups: 'Signups',
     siteAnnouncements: 'Announcements to hosts',
