@@ -373,6 +373,7 @@ export const makePreviewAlbumBook =
     const previewPhoto = (id: PhotoId): BookPreviewPhoto => {
       const row = metaOf.get(id)!
       const photo = entities.get(id)!
+      const author = nameOf(row.guestId)
       const mission = row.missionId === null ? null : (promptOfMission.get(row.missionId) ?? null)
       return {
         id,
@@ -381,10 +382,10 @@ export const makePreviewAlbumBook =
         caption: options.showCaptions
           ? textOrNull(photo.caption === null ? null : photo.caption.toString(), Caption.maxLength)
           : null,
-        author: nameOf(row.guestId),
+        author,
         mission,
         missionLabel: mission === null ? null : texts.mission(mission),
-        authorLabel: nameOf(row.guestId) === null ? null : texts.photoBy(nameOf(row.guestId)!),
+        authorLabel: author === null ? null : texts.photoBy(author),
         hearts: plan.hearts[id] ?? 0,
       }
     }

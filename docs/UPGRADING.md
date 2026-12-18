@@ -1485,6 +1485,7 @@ or [without](#without-docker), with `vX.Y.Z` as `v3.26.0`.
 - **Nothing to set, no migration.** The options and the plan of a book live in the JSON of `album_books`; 3.26 adds optional
   design choices to the options (`cover`, `opener`, `endpapers`, `guestbook`, `timeline`, `hourFooter`, `emptyCases`). The plan
   gains no field (the photograph ranks are computed when the PDF is drawn). A book stored by an earlier version reads as it did.
+- **Album noir** (`noir`) is the fourth book style. The form opens on it for the Minuit, Sortilège and Flocons ambiances (it opened on Magazine, Souvenir and Classique); a book already made keeps the style it has, and nothing is rewritten.
 - **Going back: a book that carries a 3.26 option, style or template cannot be read by an older server.** The stored JSON is read through strict
   schemas, so a 3.25 server refuses a row with a design choice, a new style or a new page template, and the
   book (and the page that lists it) fails to load. **Do not roll back to 3.25 while a book uses a 3.26 style, template or design

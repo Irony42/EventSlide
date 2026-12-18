@@ -9,7 +9,7 @@ import { BOOK_LENGTH_TARGET, BOOK_LENGTHS, BOOK_STYLES, defaultBookStyle } from 
  */
 
 describe('the style an ambiance suggests', () => {
-  it('is one of the three styles, for every ambiance', () => {
+  it('is one of the styles, for every ambiance', () => {
     for (const ambiance of THEME_AMBIANCES)
       expect(BOOK_STYLES).toContain(defaultBookStyle(ambiance))
   })

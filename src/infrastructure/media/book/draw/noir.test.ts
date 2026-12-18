@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { NOIR_TOKENS } from '../../../../domain/book/bookStyles'
-import { album, drawAll, makeMessage, renderInputOf } from '../testing/renderFixtures'
-import { cornersRotation, cornerSize } from './noir'
+import { album, drawAll, drawOne, makeMessage, renderInputOf } from '../testing/renderFixtures'
+import { cornersRotation, cornerSize, drawCornerMount } from './noir'
 
 /** Does the page's content paint with this colour? pdfkit writes it as three 0 to 1 channels and `scn`. */
 const paintsWith = (pdf: Buffer, hex: string): boolean => {
@@ -76,6 +76,24 @@ describe('Album noir', () => {
 
     expect(front!.ornaments.filter((o) => o.kind === 'corner')).toHaveLength(4)
     expect(front!.trace.length).toBeGreaterThan(0)
+  })
+})
+
+describe('a compound name', () => {
+  it('stays on one line in the credit of a narrow slot, shrinking rather than breaking at its hyphen', async () => {
+    const author = 'Jean-Michel Okafor-Lefèvre'
+    const input = await renderInputOf({ photos: album(8), options: { style: 'noir' }, author })
+    const page = input.plan.pages.find((p) => p.slots.length > 0)!
+    const drawn = await drawOne(
+      input,
+      'narrow',
+      (ctx) => drawCornerMount(ctx, page.slots[0]!.photoId, { x: 40, y: 40, w: 120, h: 220 }, { caption: null, author, mission: null }),
+      { page, strict: true },
+    )
+    const credit = drawn.trace.find((t) => t.text.includes(author))!
+
+    expect(credit.h).toBeLessThanOrEqual(credit.size * 1.6)
+    expect(credit.size).toBeLessThan(8)
   })
 })
 

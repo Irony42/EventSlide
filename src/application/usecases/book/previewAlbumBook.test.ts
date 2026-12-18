@@ -289,14 +289,23 @@ describe('previewAlbumBook', () => {
       expect(photos.find((p) => p.id === 'p1')).toMatchObject({
         caption: 'Le gâteau',
         author: 'Zoë',
+        authorLabel: 'photo Zoë',
       })
-      expect(photos.find((p) => p.id === 'p2')).toMatchObject({ caption: null, author: null })
+      expect(photos.find((p) => p.id === 'p2')).toMatchObject({
+        caption: null,
+        author: null,
+        authorLabel: null,
+      })
 
       const off = await preview({ showAuthors: false, showCaptions: false })
       expect(off.pages.flatMap((p) => p.photos)).toEqual(
         expect.arrayContaining([expect.objectContaining({ caption: null, author: null })]),
       )
-      expect(off.pages.flatMap((p) => p.photos).every((p) => p.author === null)).toBe(true)
+      expect(
+        off.pages
+          .flatMap((p) => p.photos)
+          .every((p) => p.author === null && p.authorLabel === null),
+      ).toBe(true)
       expect(off.thanks.names).toEqual([])
     })
 
@@ -432,10 +441,35 @@ describe('where things sit on the page', () => {
     const single = classique.pages.find((p) => p.photos.length > 0)!
     expect(single.slots).toHaveLength(single.photos.length)
     expect(single.slots[0]).toMatchObject({ contain: true })
-    expect(classique.look).toEqual({ fullBleed: false, polaroid: false, minBodySize: 9 })
+    expect(classique.look).toEqual({
+      fullBleed: false,
+      polaroid: false,
+      mount: 'none',
+      cover: 'plain',
+      captionStyle: 'plain',
+      chapterOpener: 'centered',
+      minBodySize: 9,
+    })
 
     const souvenir = await preview({ style: 'souvenir' })
-    expect(souvenir.look).toEqual({ fullBleed: false, polaroid: true, minBodySize: 11 })
+    expect(souvenir.look).toMatchObject({
+      fullBleed: false,
+      polaroid: true,
+      mount: 'polaroid',
+      minBodySize: 11,
+    })
+    const noir = await preview({ style: 'noir' })
+    expect(noir.look).toEqual({
+      fullBleed: false,
+      polaroid: false,
+      mount: 'corners',
+      cover: 'cloth',
+      captionStyle: 'gel',
+      chapterOpener: 'glassine',
+      minBodySize: 11,
+    })
+    expect(noir.colours.paper).toBe('#16151a')
+    expect(noir.colours.accentOnGlass).toMatch(/^#[0-9a-f]{6}$/)
     const magazine = await preview({ style: 'magazine' })
     expect(magazine.look.fullBleed).toBe(true)
     expect(magazine.colours.paper).toBe('#ffffff')
