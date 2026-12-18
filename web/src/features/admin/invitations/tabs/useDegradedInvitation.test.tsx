@@ -1,0 +1,61 @@
+import { useRef } from 'react'
+import { describe, expect, it } from 'vitest'
+import { screen } from '@testing-library/react'
+import { renderWithProviders } from '../../../../testing/renderWithProviders'
+import type { PrintCardInvitation } from '../../../../lib/print/cardInvitation'
+import { useDegradedInvitation } from './useDegradedInvitation'
+
+const LONG =
+  'Apportez un plat à partager, une chaise pliante, et beaucoup de bonne humeur pour ce soir-là.'
+const INVITATION: PrintCardInvitation = {
+  eyebrow: 'Invitation',
+  day: 'samedi 13 mars 2027',
+  dayShort: '13 mars 2027',
+  hours: '20 h',
+  venue: 'chez Léa',
+  address: null,
+  message: LONG,
+  more: null,
+  link: 'app.example.test/i/ABC',
+  year: '2027',
+  moments: [{ when: '20 h', label: 'Verres' }],
+  dress: 'chemise à fleurs',
+  circled: null,
+  reply: null,
+  replyOn: false,
+  short: false,
+}
+
+/** A card whose text is reported cut until `okAfter` blocks have been given up. */
+function Probe({ okAfter }: { readonly okAfter: number }) {
+  const root = useRef<HTMLDivElement>(null)
+  const result = useDegradedInvitation(root, INVITATION, 'probe')
+  const clipped = result.dropped.length < okAfter
+  return (
+    <div ref={root}>
+      <span data-testid="text" {...(clipped ? { 'data-clipped': 'true' } : {})} />
+      <output data-testid="dropped">{result.dropped.join(',')}</output>
+      <output data-testid="stuck">{String(result.stuck)}</output>
+    </div>
+  )
+}
+
+describe('useDegradedInvitation', () => {
+  it('gives up the « tenue » line, then the programme, one block per render, until nothing is cut', async () => {
+    renderWithProviders(<Probe okAfter={2} />)
+    expect(await screen.findByTestId('dropped')).toHaveTextContent('dress,programme')
+    expect(screen.getByTestId('stuck')).toHaveTextContent('false')
+  })
+
+  it('keeps everything on a card that fits', async () => {
+    renderWithProviders(<Probe okAfter={0} />)
+    await new Promise((done) => setTimeout(done, 100))
+    expect(screen.getByTestId('dropped')).toHaveTextContent('')
+  })
+
+  it('says it is stuck, once, when everything is given up and a text is still cut (no render loop)', async () => {
+    renderWithProviders(<Probe okAfter={99} />)
+    expect(await screen.findByText('dress,programme,word')).toBeInTheDocument()
+    expect(await screen.findByText('true')).toBeInTheDocument()
+  })
+})

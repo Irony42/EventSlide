@@ -211,17 +211,19 @@ function LinkLine({
 }
 
 /** The readable link without the sentence the other designs wrap it in. */
-const bareLink = (invitation: PrintCardInvitation): string => {
-  const found = /([\p{L}\p{N}.-]+\.[\p{L}]{2,}\/\S*|[\p{L}\p{N}.-]+\.[\p{L}]{2,})$/u.exec(
-    invitation.link,
-  )
-  return found?.[1] ?? invitation.link
-}
+const bareLink = (invitation: PrintCardInvitation): string =>
+  invitation.link.trim().split(/\s+/u).pop() ?? invitation.link
 
-/** How many ruled lines the host's word may take, once the other lines have theirs. */
+/**
+ * How many ruled lines the host's word may take. `used` counts the rows of the other texts (date,
+ * place, address, household, tenue, the link of an image); the « Sujet » row, the gap and the title
+ * are fixed. `cap` is what the surface holds before something else is in the way: the
+ * photograph or the programme on paper (row 9 to 10), the margin of the bottom edge on an image.
+ */
 const wordLines = (surface: PrintSurface, used: number, programme: boolean): number => {
-  const room = surface === 'paper' ? (programme ? 9 : 10) : surface === 'square' ? 11 : 17
-  return Math.max(1, Math.min(surface === 'story' ? 4 : 3, room - used))
+  const fixed = surface === 'story' ? 6 : 4
+  const cap = surface === 'paper' ? (programme ? 9 : 10) : surface === 'square' ? 10 : 19
+  return Math.max(1, Math.min(surface === 'story' ? 4 : 3, cap - fixed - used))
 }
 
 /**
@@ -270,11 +272,11 @@ export function Seyes({
       {story ? <Binding /> : null}
       <div className={styles['flow']} style={flow}>
         <Row size={4.2}>{t.subject}</Row>
-        {story ? <div className={styles['gap']} aria-hidden="true" /> : null}
+        <div className={styles['gap']} aria-hidden="true" />
         <Row
           className={cx(styles['title'], story && styles['storyTitle'])}
           lines={story ? 4 : 2}
-          size={story ? 8.4 : surface === 'square' ? 7 : 6.6}
+          size={story ? 8.4 : 6.6}
         >
           {set(texts.title)}
         </Row>
