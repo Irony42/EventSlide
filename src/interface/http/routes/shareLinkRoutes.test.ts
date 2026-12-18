@@ -49,6 +49,7 @@ interface World {
 const buildWorld = (
   albumMails: Pick<GuestAlbumMails, 'plan' | 'forecast' | 'busy'> = noAlbumMails,
   forecastFails = false,
+  onMailRead: () => void = () => undefined,
 ): World => {
   const users = new FakeUserRepository()
   const memberships = new FakeMembershipRepository({ users })
@@ -91,7 +92,12 @@ const buildWorld = (
             }),
             getGuestAlbumMails: forecastFails
               ? async () => err(DomainError.conflict('album.forecastDown'))
-              : makeGetGuestAlbumMails({ events, shareLinks, memberships, albumMails }),
+              : async (input) => {
+                  onMailRead()
+                  return makeGetGuestAlbumMails({ events, shareLinks, memberships, albumMails })(
+                    input,
+                  )
+                },
             revokeShareLink: makeRevokeShareLink({
               events,
               shareLinks,
@@ -347,12 +353,8 @@ describe('the host’s share link over HTTP', () => {
 
     it('does not read the guests mail at all when the link cannot be read', async () => {
       let read = 0
-      world = buildWorld({
-        ...noAlbumMails,
-        forecast: async () => {
-          read += 1
-          return { audience: 4, round: null }
-        },
+      world = buildWorld(noAlbumMails, false, () => {
+        read += 1
       })
       const event = await world.events.findById(WEDDING)
       if (event === null) throw new Error('the world seeds the wedding')

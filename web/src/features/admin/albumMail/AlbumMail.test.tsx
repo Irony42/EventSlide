@@ -124,6 +124,24 @@ describe('AlbumMailStatus', () => {
     expect(albumMailRound).toHaveBeenCalledTimes(1)
   })
 
+  it('aborts the read in flight when the page goes', async () => {
+    const signals: (AbortSignal | undefined)[] = []
+    const albumMailRound = vi.fn(async (_slug: string, signal?: AbortSignal) => {
+      signals.push(signal)
+      return new Promise<never>(() => undefined)
+    })
+    const { unmount } = renderWithProviders(
+      <AlbumMailStatus slug="fete" sending={1} initial={null} />,
+      { api: fakeApi({ albumMailRound }) },
+    )
+    await tick(1000)
+    expect(signals[0]?.aborted).toBe(false)
+
+    unmount()
+
+    expect(signals[0]?.aborted).toBe(true)
+  })
+
   it('keeps asking, no faster, when a read fails', async () => {
     const albumMailRound = vi
       .fn()
