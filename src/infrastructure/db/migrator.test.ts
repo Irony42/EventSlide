@@ -298,6 +298,7 @@ describe('the real schema', () => {
       'event_stats_counters',
       'event_wall_remote',
       'events',
+      'guest_address_changes',
       'guest_households',
       'guest_invites',
       'guest_mail_notices',
@@ -5398,11 +5399,16 @@ describe('migration 052: mails to the guests who ask for them (spec 45)', () => 
     return db
   }
 
-  it('adds the three tables and leaves every existing row as it was, the day count included', () => {
+  it('adds the four tables and leaves every existing row as it was, the day count included', () => {
     const db = migratedFrom50()
 
     expect(tableNames(db)).toEqual(
-      expect.arrayContaining(['guest_rsvp_contacts', 'guest_mail_notices', 'guest_mail_throttle']),
+      expect.arrayContaining([
+        'guest_rsvp_contacts',
+        'guest_address_changes',
+        'guest_mail_notices',
+        'guest_mail_throttle',
+      ]),
     )
     expect(db.prepare(`SELECT day, count, guest_count FROM mail_daily_counts`).all()).toEqual([
       { day: '2026-12-17', count: 4, guest_count: 0 },

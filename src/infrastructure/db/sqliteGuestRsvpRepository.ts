@@ -199,26 +199,22 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
 
     const heldContact = this.db.prepare<
       [string],
-      {
-        readonly email: string
-        readonly stop_token: string
-        readonly address_changes: number
-        readonly address_changes_day: string | null
-      }
-    >(
-      `SELECT email, stop_token, address_changes, address_changes_day
-         FROM guest_rsvp_contacts WHERE rsvp_id = ?`,
-    )
+      { readonly email: string; readonly stop_token: string }
+    >(`SELECT email, stop_token FROM guest_rsvp_contacts WHERE rsvp_id = ?`)
+    const heldCounter = this.db.prepare<
+      [string],
+      { readonly day: string; readonly changes: number }
+    >(`SELECT day, changes FROM guest_address_changes WHERE rsvp_id = ?`)
     const writeContact = this.db.prepare(
-      `INSERT INTO guest_rsvp_contacts (rsvp_id, event_id, email, stop_token, address_changes,
-                                        address_changes_day, created_at)
-            VALUES (@rsvp_id, @event_id, @email, @stop_token, @address_changes,
-                    @address_changes_day, @created_at)
+      `INSERT INTO guest_rsvp_contacts (rsvp_id, event_id, email, stop_token, created_at)
+            VALUES (@rsvp_id, @event_id, @email, @stop_token, @created_at)
        ON CONFLICT (rsvp_id) DO UPDATE SET email = excluded.email,
               stop_token = excluded.stop_token,
-              address_changes = excluded.address_changes,
-              address_changes_day = excluded.address_changes_day,
               recover_token_hash = NULL, recover_expires_at = NULL`,
+    )
+    const writeCounter = this.db.prepare(
+      `INSERT INTO guest_address_changes (rsvp_id, day, changes) VALUES (@rsvp_id, @day, @changes)
+       ON CONFLICT (rsvp_id) DO UPDATE SET day = excluded.day, changes = excluded.changes`,
     )
     const dropContact = this.db.prepare<[string]>(
       `DELETE FROM guest_rsvp_contacts WHERE rsvp_id = ?`,
@@ -265,9 +261,13 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
               : {
                   email: row.email,
                   stopToken: row.stop_token,
-                  addressChanges: row.address_changes,
-                  addressChangesDay: row.address_changes_day,
                 }
+          })(),
+          (() => {
+            const row = heldCounter.get(contactId)
+            return row === undefined
+              ? null
+              : { addressChanges: row.changes, addressChangesDay: row.day }
           })(),
           limits.contact,
           contactDay,
@@ -281,9 +281,12 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
               event_id: rsvp.eventId,
               email: contact.email,
               stop_token: contact.stopToken,
-              address_changes: contact.addressChanges,
-              address_changes_day: contact.addressChangesDay,
               created_at: toIsoText(rsvp.updatedAt),
+            })
+            writeCounter.run({
+              rsvp_id: contactId,
+              day: contact.addressChangesDay,
+              changes: contact.addressChanges,
             })
           }
         }

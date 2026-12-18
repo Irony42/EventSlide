@@ -186,6 +186,20 @@ export const guestMailStoresContract = (
         expect(await subject.rsvps.findById(WEDDING, rid('r-1'))).not.toBeNull()
       })
 
+      it('does not start the count again when the address is erased: remove, add, remove, add is the third change, a fourth is refused', async () => {
+        await give('r-1', 'a@example.test', 'S-1')
+        await admit('r-1', { remove: true })
+        await give('r-1', 'b@example.test', 'S-2')
+        await admit('r-1', { remove: true })
+        await give('r-1', 'c@example.test', 'S-3')
+        await admit('r-1', { remove: true })
+
+        const refused = await give('r-1', 'd@example.test', 'S-4')
+
+        expect(refused).toEqual({ kind: 'addressRefused' })
+        expect(await subject.contacts.findByRsvp(WEDDING, rid('r-1'))).toBeNull()
+      })
+
       it('writes no address for an admission that is refused (a thousand replies) or gone (a change to nothing)', async () => {
         for (let i = 0; i < MAX_RSVPS_PER_EVENT; i += 1) {
           await subject.rsvps.admit(

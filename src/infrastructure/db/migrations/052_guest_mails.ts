@@ -8,7 +8,8 @@ import type { Migration } from '../migrator'
  * - **`guest_rsvp_contacts`**: one row per reply that gave an address, **in clear** (the box has to write to it), with the
  *   `stop_token` that goes in every mail (in clear: it can only erase this address) and the recovery link's digest and
  *   expiry (G2). It goes **with its reply** (`ON DELETE CASCADE`): erasing, expiry, purge and the client's erasure reach
- *   it. The host never reads it: no DTO, no export, no audit carries an address.
+ *   it. The day's count of address changes lives in **`guest_address_changes`**, not on this row: erasing the address
+ *   and giving one again must not start the count over. The host never reads it: no DTO, no export, no audit carries an address.
  * - **`guest_mail_notices`**: one row per `(reply, kind, key)`, **noted before the mail is handed to the relay** (a crash in
  *   between loses a mail and never sends two). `due_until` is for the kinds that wait in a queue (G3, G8, G8b): the sweep
  *   replays a row with no `sent_at` until then. **No `CHECK` on `kind`**: the vocabulary is the domain's
@@ -36,12 +37,16 @@ export const migration052: Migration = {
         stop_token          TEXT NOT NULL UNIQUE,
         recover_token_hash  TEXT UNIQUE,
         recover_expires_at  TEXT,
-        address_changes     INTEGER NOT NULL DEFAULT 0 CHECK (address_changes >= 0),
-        address_changes_day TEXT,
         created_at          TEXT NOT NULL
       );
       CREATE INDEX IF NOT EXISTS idx_guest_rsvp_contacts_event
         ON guest_rsvp_contacts (event_id, email);
+
+      CREATE TABLE IF NOT EXISTS guest_address_changes (
+        rsvp_id  TEXT PRIMARY KEY REFERENCES guest_rsvps (id) ON DELETE CASCADE,
+        day      TEXT NOT NULL,
+        changes  INTEGER NOT NULL CHECK (changes >= 0)
+      );
 
       CREATE TABLE IF NOT EXISTS guest_mail_notices (
         rsvp_id   TEXT NOT NULL REFERENCES guest_rsvps (id) ON DELETE CASCADE,

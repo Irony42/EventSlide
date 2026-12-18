@@ -4,10 +4,17 @@ import { ADDRESS_CHANGES_PER_REPLY_PER_DAY } from './guestMailLimits'
 export interface HeldContact {
   readonly email: string
   readonly stopToken: string
-  /** Changes made on {@link HeldContact.addressChangesDay}. */
+}
+
+/**
+ * The day's count of address changes of a reply. It lives **outside the contact row** (its own table): erasing the
+ * address and giving one again must not start the count over, or the cap of three a day would be a loop away.
+ */
+export interface AddressCounter {
+  /** Changes made on {@link AddressCounter.day}. */
   readonly addressChanges: number
-  /** The UTC day (`YYYY-MM-DD`) the counter is for, `null` when none was ever counted. */
-  readonly addressChangesDay: string | null
+  /** The UTC day (`YYYY-MM-DD`) the counter is for. */
+  readonly addressChangesDay: string
 }
 
 /** What a reply says about its address: set one, or erase it. Absent (`undefined`) leaves it alone. */
@@ -35,17 +42,18 @@ export type ContactDecision =
  * that decides the reply (as `rsvpAdmissionFor` is shared): a first address or a different one is a **change**,
  * counted per reply and per UTC day (`ADDRESS_CHANGES_PER_REPLY_PER_DAY`); the counter starts again on a new day.
  * The same address again costs nothing and keeps its stop token (the links already mailed still work); erasing costs
- * nothing.
+ * nothing, **and does not reset the count** ({@link AddressCounter}).
  */
 export const decideContactChange = (
   held: HeldContact | null,
+  counter: AddressCounter | null,
   change: ContactChange | undefined,
   day: string,
 ): ContactDecision => {
   if (change === undefined) return { kind: 'keep' }
   if ('remove' in change) return { kind: 'remove' }
   if (held !== null && held.email === change.email) return { kind: 'keep' }
-  const changesToday = held !== null && held.addressChangesDay === day ? held.addressChanges : 0
+  const changesToday = counter !== null && counter.addressChangesDay === day ? counter.addressChanges : 0
   if (changesToday >= ADDRESS_CHANGES_PER_REPLY_PER_DAY) return { kind: 'refused' }
   return {
     kind: 'write',

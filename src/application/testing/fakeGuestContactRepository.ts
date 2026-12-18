@@ -1,5 +1,6 @@
 import {
   decideContactChange,
+  type AddressCounter,
   type ContactChange,
   type HeldContact,
 } from '../../domain/guestMail/guestContactChange'
@@ -30,10 +31,17 @@ const toContact = (row: Row): GuestContact => ({
  */
 export class FakeGuestContactRepository implements GuestContactRepository {
   private readonly rows = new Map<GuestRsvpId, Row>()
+  /** The day's count of address changes: kept apart from the row, which erasing the address deletes. */
+  private readonly counters = new Map<GuestRsvpId, AddressCounter>()
 
   /** Whether the change would be refused (a fourth address in a day), writing nothing. */
   judge(rsvpId: GuestRsvpId, change: ContactChange | undefined, day: string): 'ok' | 'refused' {
-    return decideContactChange(this.rows.get(rsvpId) ?? null, change, day).kind === 'refused'
+    return decideContactChange(
+      this.rows.get(rsvpId) ?? null,
+      this.counters.get(rsvpId) ?? null,
+      change,
+      day,
+    ).kind === 'refused'
       ? 'refused'
       : 'ok'
   }
@@ -47,20 +55,22 @@ export class FakeGuestContactRepository implements GuestContactRepository {
     at: Date,
   ): 'written' | 'refused' {
     const held = this.rows.get(rsvpId) ?? null
-    const decision = decideContactChange(held, change, day)
+    const decision = decideContactChange(held, this.counters.get(rsvpId) ?? null, change, day)
     if (decision.kind === 'refused') return 'refused'
     if (decision.kind === 'remove') this.rows.delete(rsvpId)
     if (decision.kind === 'write') {
       if ([...this.rows.values()].some((row) => row.stopToken === decision.stopToken)) {
         throw new Error('UNIQUE constraint failed: guest_rsvp_contacts.stop_token')
       }
+      this.counters.set(rsvpId, {
+        addressChanges: decision.addressChanges,
+        addressChangesDay: decision.addressChangesDay,
+      })
       this.rows.set(rsvpId, {
         rsvpId,
         eventId,
         email: decision.email,
         stopToken: decision.stopToken,
-        addressChanges: decision.addressChanges,
-        addressChangesDay: decision.addressChangesDay,
         createdAt: held?.createdAt ?? at,
         // A link armed for the old address must not open the reply of the new one.
         recoverHash: null,
@@ -73,6 +83,7 @@ export class FakeGuestContactRepository implements GuestContactRepository {
   /** `ON DELETE CASCADE` from the reply. */
   cascade(rsvpId: GuestRsvpId): void {
     this.rows.delete(rsvpId)
+    this.counters.delete(rsvpId)
   }
 
   async findByRsvp(eventId: EventId, rsvpId: GuestRsvpId): Promise<GuestContact | null> {

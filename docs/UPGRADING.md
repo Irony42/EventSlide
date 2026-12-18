@@ -1119,7 +1119,7 @@ or [without](#without-docker), with `vX.Y.Z` as `v3.15.0`; the image is `ghcr.io
 
 ### Messaging channels: photographs from a Telegram group (spec 27)
 
-- **One migration (033)**: three new tables (`channel_bindings`, `channel_media_jobs`, `channel_cursors`) and three new
+- **One migration (033)**: four new tables (`channel_bindings`, `channel_media_jobs`, `channel_cursors`) and three new
   columns with defaults (`guests.channel`, `guests.channel_sender_key`, `clients.channels_allowed`). Nothing existing is
   rewritten.
 - A binding's "photos received" counter is not decremented by `/oublier`, and the conversation title is kept until the
@@ -1469,7 +1469,7 @@ is kept), and adds no setting. Take the steps of [Upgrading with Docker](#upgrad
 
 3.26.0 is a minor release: it breaks nothing the policy above promises to keep, so there is no `BREAKING` section. It
 applies **two migrations**: 051 (`site_metrics_daily`: one row a day with the media disk's used and free bytes, and an index
-on `clip_jobs` for the server monitor) and 052 (`guest_mails`: three new tables, six columns on `guest_invites` and one on
+on `clip_jobs` for the server monitor) and 052 (`guest_mails`: four new tables, six columns on `guest_invites` and one on
 `mail_daily_counts`, nothing existing is rewritten), and adds **two optional settings**. Back up before upgrading, as for any release. Take the steps of [Upgrading with Docker](#upgrading-with-docker),
 or [without](#without-docker), with `vX.Y.Z` as `v3.26.0`.
 
