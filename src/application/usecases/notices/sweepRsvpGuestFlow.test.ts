@@ -200,10 +200,15 @@ describe('H1, a place was freed', () => {
   it('owes nothing once the replies are closed', async () => {
     const world = await build({
       settings: settings({ closedAt: new Date('2026-12-02T12:00:00.000Z') }),
-      replies: FREED,
+      // A recent reply keeps the event among the candidates (the capacity list leaves a closed one out).
+      replies: FREED.map((reply) => ({ ...reply, ago: 2 })),
     })
 
-    expect(kinds(await world.sweep())).not.toContain('rsvpFreed')
+    const report = await world.sweep()
+
+    expect(kinds(report)).toContain('rsvpFirst')
+    expect(kinds(report)).not.toContain('rsvpFreed')
+    expect(freed(world)).toEqual([])
   })
 
   it('writes at most three a event: a fourth state is not mailed', async () => {
