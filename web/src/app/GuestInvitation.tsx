@@ -199,7 +199,7 @@ export function GuestInvitation({
   const hasPlace = page.venueName !== null || address !== null || hidden
   const programme = useMemo(
     () =>
-      page.state === 'over' || invited === undefined
+      page.state === 'over' || page.state === 'cancelled' || invited === undefined
         ? []
         : programmeOf(page.rsvp.form.moments, page.when, lang, invited),
     [page.state, page.rsvp.form.moments, page.when, lang, invited],
@@ -306,6 +306,13 @@ export function GuestInvitation({
           </>
         ) : null}
 
+        {/* The server's word, said once: the replies are closed, the page stays for what it still holds. */}
+        {page.state === 'cancelled' ? (
+          <p className={styles['cancelled']} role="status">
+            {t.cancelled}
+          </p>
+        ) : null}
+
         <Ornament />
 
         <section className={styles['details']}>
@@ -327,7 +334,7 @@ export function GuestInvitation({
                   {t.addressAfterReply(page.rsvp.form.maybe)}
                 </p>
               ) : null}
-              {directions === null || page.state === 'over' ? null : (
+              {directions === null || page.state === 'over' || page.state === 'cancelled' ? null : (
                 <NewTabLink href={directions} className={styles['directions']}>
                   {t.itinerary}
                 </NewTabLink>

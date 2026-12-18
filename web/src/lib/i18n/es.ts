@@ -2077,6 +2077,11 @@ export const es: UiText = {
     roleModerator: 'Moderador',
     lastOwnerHint: 'No se puede retirar al último organizador.',
     purge: 'Eliminar el evento',
+    purgeGuestsNotice: (count: number) =>
+      count === 1
+        ? '1 invitado dejó su dirección. Para avisarle, cancele primero la fiesta: eliminar el evento borra su dirección al instante, sin correo.'
+        : `${count} invitados dejaron su dirección. Para avisarles, cancele primero la fiesta: eliminar el evento borra sus direcciones al instante, sin correo.`,
+    purgeGuestsAction: 'Cancelar primero la fiesta',
     purgeTitle: '¿Eliminar definitivamente este evento?',
     purgeWarning:
       'Se eliminarán todas las fotos, los invitados y el álbum. Esta acción es definitiva.',
@@ -3848,6 +3853,7 @@ export const es: UiText = {
         'La noche de la fiesta, vuelva a esta página para compartir sus fotos en el muro de la fiesta.',
       notOpen: 'El muro de fotos aún no está abierto.',
       over: 'Esta fiesta ha terminado. Gracias por venir.',
+      cancelled: 'La fiesta se ha cancelado. Las respuestas están cerradas.',
       gone: 'Esta invitación ya no está disponible',
       goneSub: 'Puede que el organizador haya cambiado el enlace. Pídale el nuevo.',
       report: 'Denunciar esta invitación',
@@ -3911,6 +3917,26 @@ export const es: UiText = {
         'El enlace anterior y los códigos QR ya impresos dejarán de funcionar. Recuerde volver a imprimir y enviar el nuevo enlace. El código de la fiesta no cambia.',
       rotateConfirm: 'Cambiar el enlace',
       rotated: 'Nuevo enlace. El anterior ya no funciona.',
+      cancelParty: 'Cancelar la fiesta',
+      cancelTitle: '¿Cancelar la fiesta?',
+      cancelBody:
+        'Los invitados que abran el enlace verán «La fiesta se ha cancelado». La página sigue en línea, las respuestas se cierran y cada persona puede seguir leyendo o borrando su respuesta.',
+      cancelMailNone: 'Nadie recibirá un correo: ningún invitado dejó su dirección.',
+      cancelMailOne: '1 invitado recibirá un correo.',
+      cancelMail: (count: number) => `${count} invitados recibirán un correo.`,
+      cancelConfirm: 'Cancelar la fiesta',
+      cancelDone: 'Fiesta cancelada. Las respuestas están cerradas.',
+      cancelledStatus: 'La fiesta se ha cancelado. Las respuestas están cerradas.',
+      restoreParty: 'Restablecer',
+      restoreTitle: '¿Restablecer la fiesta?',
+      restoreBody:
+        'La página de la invitación vuelve a ser la de una fiesta que se celebra. Las respuestas siguen cerradas: reábralas desde la página Respuestas si lo desea.',
+      restoreMailNone: 'Nadie recibirá un correo.',
+      restoreMailOne: '1 invitado avisado de la cancelación recibirá un correo.',
+      restoreMail: (count: number) =>
+        `${count} invitados avisados de la cancelación recibirán un correo.`,
+      restoreConfirm: 'Restablecer la fiesta',
+      restoreDone: 'Fiesta restablecida.',
       disable: 'Desactivar',
       disabled:
         'Invitación desactivada. La página responde «no disponible»; al reactivarla vuelve el mismo enlace.',

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useCallback, useId, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../../../design-system/components/Button'
 import { Card } from '../../../design-system/components/Card'
@@ -6,6 +6,8 @@ import { useToast } from '../../../design-system/components/useToast'
 import { formatDateTime } from '../../../lib/format'
 import { canManageEvent } from '../../../lib/eventLifecycle'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
+import { useApi } from '../../../lib/useApi'
+import { useLoader } from '../../../lib/useLoader'
 import { useServerNow } from '../../../lib/useServerNow'
 import { AlbumDeletionBand } from '../AlbumDeletionBand'
 import { deleteGate, deletionMoment } from '../albumDeletion'
@@ -35,6 +37,19 @@ export function EventAlbumSection() {
   const navigate = useNavigate()
   const [purging, setPurging] = useState(false)
   const blockedHintId = useId()
+  const api = useApi()
+  // How many guests a cancellation would tell (spec 45), for the deletion dialog. Only the owner may cancel: the others read
+  // nothing. An event with no invitation answers 404, which reads as nobody to warn.
+  const owner = canManageEvent(event.role)
+  const readGuests = useCallback(
+    async (signal: AbortSignal) =>
+      owner
+        ? await api.guestInviteCancellation(event.slug, signal)
+        : { cancelled: false, willMail: 0 },
+    [api, owner, event.slug],
+  )
+  const guests = useLoader(readGuests).data
+  const guestsToWarn = guests === null || guests.cancelled ? 0 : guests.willMail
 
   const nowMs = useServerNow(offsetMs)
   const purgeAt = event.purge?.at ?? null
@@ -127,6 +142,7 @@ export function EventAlbumSection() {
         eventName={event.name}
         busy={purge.busy}
         confirmWith={gate.kind === 'word' ? 'word' : 'address'}
+        guestsToWarn={guestsToWarn}
         onConfirm={confirmPurge}
         onCancel={() => setPurging(false)}
       />

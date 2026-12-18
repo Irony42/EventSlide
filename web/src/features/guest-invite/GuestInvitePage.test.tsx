@@ -270,6 +270,42 @@ describe('GuestInvitePage', () => {
     })
   })
 
+  describe('a cancelled party (spec 45)', () => {
+    const cancelledDto = (): GuestInvitePageDto => {
+      const {
+        address: _a,
+        message: _m,
+        ...rest
+      } = aGuestInvitePage({
+        state: 'cancelled',
+        rsvp: aGuestRsvpPage({ state: 'off' }),
+      })
+      return rest
+    }
+
+    it('says the party is cancelled, with the date, and offers no address, no word, no way into the wall, no calendar', async () => {
+      render(fakeApi({ guestInvitePage: vi.fn(async () => cancelledDto()) }))
+
+      expect(await screen.findByText(fr.guestInvite.page.cancelled)).toBeVisible()
+      expect(screen.getByText('samedi 12 décembre 2026')).toBeVisible()
+      expect(screen.queryByText(/quai de la Loire/)).toBeNull()
+      expect(screen.queryByText(/Apéro/)).toBeNull()
+      expect(
+        screen.queryByRole('link', { name: new RegExp(fr.guestInvite.page.itinerary) }),
+      ).toBeNull()
+      expect(screen.queryByRole('link', { name: fr.guestInvite.page.join })).toBeNull()
+      expect(screen.queryByRole('button', { name: fr.guestInvite.page.agenda })).toBeNull()
+      expect(screen.queryByText(fr.guestInvite.page.over)).toBeNull()
+    })
+
+    it('says nothing of cancelling on a party that is on', async () => {
+      render(fakeApi(answering()))
+      await screen.findByRole('heading', { level: 1 })
+
+      expect(screen.queryByText(fr.guestInvite.page.cancelled)).toBeNull()
+    })
+  })
+
   describe('a link that no longer opens anything', () => {
     const refusing = (): Partial<Api> => ({
       guestInvitePage: vi.fn(async () => {

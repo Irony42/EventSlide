@@ -95,6 +95,15 @@ export interface GuestInviteResponse {
   readonly guestInvite: GuestInviteDto
 }
 
+/**
+ * What the cancel and restore dialog says (spec 45): whether the party is cancelled and how many guests the next act writes
+ * to by e-mail (the cancellation's recipients, or, once cancelled, those who were told of it). A number, never an address.
+ */
+export interface GuestInviteCancellationDto {
+  readonly cancelled: boolean
+  readonly willMail: number
+}
+
 /** What the invitation page says about answering (spec 30), as the guest reads it. */
 export interface GuestRsvpPageDto {
   readonly state: 'off' | 'open' | 'closed' | 'full'

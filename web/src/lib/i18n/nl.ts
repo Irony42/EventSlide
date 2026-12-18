@@ -1526,6 +1526,11 @@ export const nl: UiText = {
     roleModerator: 'Moderator',
     lastOwnerHint: 'De laatste organisator kan niet worden verwijderd.',
     purge: 'Evenement verwijderen',
+    purgeGuestsNotice: (count: number) =>
+      count === 1
+        ? '1 gast liet een adres achter. Om die gast in te lichten, last u het feest eerst af: het evenement verwijderen wist het adres meteen, zonder e-mail.'
+        : `${count} gasten lieten een adres achter. Om hen in te lichten, last u het feest eerst af: het evenement verwijderen wist hun adressen meteen, zonder e-mail.`,
+    purgeGuestsAction: 'Eerst het feest afgelasten',
     purgeTitle: 'Dit evenement definitief verwijderen?',
     purgeWarning:
       'Alle foto’s, gasten en het album worden verwijderd. Dit kan niet ongedaan worden gemaakt.',
@@ -3726,6 +3731,7 @@ export const nl: UiText = {
         'Kom op de avond zelf terug naar deze pagina om je foto’s te delen op de fotowand van het feest.',
       notOpen: 'De fotowand is nog niet open.',
       over: 'Dit feest is afgelopen. Bedankt voor je komst.',
+      cancelled: 'Het feest is afgelast. De antwoorden zijn gesloten.',
       gone: 'Deze uitnodiging is niet meer beschikbaar',
       goneSub:
         'De link is misschien gewijzigd door de organisator. Vraag de organisator om de nieuwe.',
@@ -3791,6 +3797,26 @@ export const nl: UiText = {
         'De oude link en de al afgedrukte QR-codes werken niet meer. Denk eraan opnieuw af te drukken en de nieuwe link opnieuw te versturen. De feestcode verandert niet.',
       rotateConfirm: 'Link wijzigen',
       rotated: 'Nieuwe link. De oude werkt niet meer.',
+      cancelParty: 'Feest afgelasten',
+      cancelTitle: 'Het feest afgelasten?',
+      cancelBody:
+        'Gasten die de link openen zien “Het feest is afgelast”. De pagina blijft online, de antwoorden worden gesloten en iedereen kan het eigen antwoord nog lezen of wissen.',
+      cancelMailNone: 'Niemand krijgt een e-mail: geen enkele gast liet een adres achter.',
+      cancelMailOne: '1 gast krijgt een e-mail.',
+      cancelMail: (count: number) => `${count} gasten krijgen een e-mail.`,
+      cancelConfirm: 'Feest afgelasten',
+      cancelDone: 'Feest afgelast. De antwoorden zijn gesloten.',
+      cancelledStatus: 'Het feest is afgelast. De antwoorden zijn gesloten.',
+      restoreParty: 'Herstellen',
+      restoreTitle: 'Het feest herstellen?',
+      restoreBody:
+        'De uitnodigingspagina is weer die van een feest dat doorgaat. De antwoorden blijven gesloten: heropen ze op de pagina Antwoorden als u dat wilt.',
+      restoreMailNone: 'Niemand krijgt een e-mail.',
+      restoreMailOne: '1 gast die over de afgelasting is ingelicht, krijgt een e-mail.',
+      restoreMail: (count: number) =>
+        `${count} gasten die over de afgelasting zijn ingelicht, krijgen een e-mail.`,
+      restoreConfirm: 'Feest herstellen',
+      restoreDone: 'Feest hersteld.',
       disable: 'Uitschakelen',
       disabled:
         'Uitnodiging uitgeschakeld. De pagina antwoordt “niet gevonden”; als je haar weer activeert, krijg je dezelfde link terug.',

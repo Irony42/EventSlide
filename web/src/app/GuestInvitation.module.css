@@ -331,3 +331,13 @@
 .rsvpAnchor:empty {
   display: none;
 }
+
+/* The party was cancelled (spec 45): said plainly, in the invitation's own voice. */
+.cancelled {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: color-mix(in oklch, var(--danger) 12%, transparent);
+  color: var(--text-primary);
+  font-weight: 650;
+  text-align: center;
+}

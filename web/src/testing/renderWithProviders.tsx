@@ -1406,6 +1406,9 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   saveGuestInvite: vi.fn(async () => ({ guestInvite: aGuestInviteHost() })),
   enableGuestInvite: vi.fn(async () => ({ guestInvite: aGuestInviteHost({ enabled: true }) })),
   disableGuestInvite: vi.fn(async () => ({ guestInvite: aGuestInviteHost() })),
+  guestInviteCancellation: vi.fn(async () => ({ cancelled: false, willMail: 0 })),
+  cancelGuestInvite: vi.fn(async () => undefined),
+  restoreGuestInvite: vi.fn(async () => undefined),
   rotateGuestInviteToken: vi.fn(async () => ({ guestInvite: aGuestInviteHost() })),
   unlockGallery: vi.fn(async () => undefined),
   galleryPhotos: vi.fn(async () => ({

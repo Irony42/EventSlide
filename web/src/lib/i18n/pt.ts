@@ -1512,6 +1512,11 @@ export const pt: UiText = {
     roleModerator: 'Moderador',
     lastOwnerHint: 'O último anfitrião não pode ser removido.',
     purge: 'Excluir o evento',
+    purgeGuestsNotice: (count: number) =>
+      count === 1
+        ? '1 convidado deixou um endereço. Para avisá-lo, cancele a festa primeiro: excluir o evento apaga o endereço dele na hora, sem e-mail.'
+        : `${count} convidados deixaram um endereço. Para avisá-los, cancele a festa primeiro: excluir o evento apaga os endereços deles na hora, sem e-mail.`,
+    purgeGuestsAction: 'Cancelar a festa primeiro',
     purgeTitle: 'Excluir este evento definitivamente?',
     purgeWarning:
       'Todas as fotos, os convidados e o álbum serão excluídos. Esta ação é definitiva.',
@@ -3654,6 +3659,7 @@ export const pt: UiText = {
       tonight: 'No dia da festa, volte a esta página para compartilhar suas fotos no telão.',
       notOpen: 'O telão de fotos ainda não está aberto.',
       over: 'Esta festa terminou. Obrigado por ter vindo.',
+      cancelled: 'A festa foi cancelada. As respostas estão encerradas.',
       gone: 'Este convite não está mais disponível',
       goneSub: 'O link pode ter sido trocado pelo anfitrião. Peça o novo a ele.',
       report: 'Denunciar este convite',
@@ -3717,6 +3723,26 @@ export const pt: UiText = {
         'O link antigo e os QR codes já impressos vão parar de funcionar. Lembre-se de imprimir de novo e reenviar o novo link. O código da festa não muda.',
       rotateConfirm: 'Trocar o link',
       rotated: 'Novo link. O antigo não funciona mais.',
+      cancelParty: 'Cancelar a festa',
+      cancelTitle: 'Cancelar a festa?',
+      cancelBody:
+        'Os convidados que abrirem o link verão “A festa foi cancelada”. A página continua no ar, as respostas se encerram e cada pessoa ainda pode ler ou apagar a própria resposta.',
+      cancelMailNone: 'Ninguém será avisado por e-mail: nenhum convidado deixou um endereço.',
+      cancelMailOne: '1 convidado será avisado por e-mail.',
+      cancelMail: (count: number) => `${count} convidados serão avisados por e-mail.`,
+      cancelConfirm: 'Cancelar a festa',
+      cancelDone: 'Festa cancelada. As respostas estão encerradas.',
+      cancelledStatus: 'A festa foi cancelada. As respostas estão encerradas.',
+      restoreParty: 'Restabelecer',
+      restoreTitle: 'Restabelecer a festa?',
+      restoreBody:
+        'A página do convite volta a ser a de uma festa que acontece. As respostas continuam encerradas: reabra-as pela página Respostas, se quiser.',
+      restoreMailNone: 'Ninguém será avisado por e-mail.',
+      restoreMailOne: '1 convidado avisado do cancelamento receberá um e-mail.',
+      restoreMail: (count: number) =>
+        `${count} convidados avisados do cancelamento receberão um e-mail.`,
+      restoreConfirm: 'Restabelecer a festa',
+      restoreDone: 'Festa restabelecida.',
       disable: 'Desativar',
       disabled:
         'Convite desativado. A página responde “não encontrada”; reativá-lo devolve o mesmo link.',

@@ -2034,6 +2034,11 @@ export const fr = {
     roleModerator: 'Modérateur',
     lastOwnerHint: 'Le dernier organisateur ne peut pas être retiré.',
     purge: 'Supprimer l’évènement',
+    purgeGuestsNotice: (count: number) =>
+      count === 1
+        ? '1 invité a laissé une adresse. Pour le prévenir, annulez la fête d’abord : supprimer l’évènement efface son adresse tout de suite, sans e-mail.'
+        : `${count} invités ont laissé une adresse. Pour les prévenir, annulez la fête d’abord : supprimer l’évènement efface leurs adresses tout de suite, sans e-mail.`,
+    purgeGuestsAction: 'Annuler la fête d’abord',
     purgeTitle: 'Supprimer définitivement cet évènement ?',
     purgeWarning:
       'Toutes les photos, les invités et l’album seront supprimés. Cette action est définitive.',
@@ -4540,6 +4545,7 @@ export const fr = {
         'Le soir même, revenez sur cette page pour partager vos photos sur le mur de la soirée.',
       notOpen: 'Le mur photo n’est pas encore ouvert.',
       over: 'Cette soirée est terminée. Merci d’être venu·e.',
+      cancelled: 'La fête est annulée. Les réponses sont closes.',
       gone: 'Cette invitation n’est plus disponible',
       goneSub: 'Le lien a peut-être été changé par l’organisateur. Demandez-lui le nouveau.',
       report: 'Signaler cette invitation',
@@ -4603,6 +4609,26 @@ export const fr = {
         'L’ancien lien et les QR codes déjà imprimés cesseront de marcher. Pensez à réimprimer et à renvoyer le nouveau lien. Le code de la soirée ne change pas.',
       rotateConfirm: 'Changer le lien',
       rotated: 'Nouveau lien. L’ancien ne marche plus.',
+      cancelParty: 'Annuler la fête',
+      cancelTitle: 'Annuler la fête ?',
+      cancelBody:
+        'Les invités qui ouvrent le lien voient « La fête est annulée ». La page reste en ligne, mais les réponses se ferment ; chacun peut encore lire ou effacer sa réponse.',
+      cancelMailNone: 'Personne ne sera prévenu par e-mail : aucun invité n’a laissé d’adresse.',
+      cancelMailOne: '1 invité sera prévenu par e-mail.',
+      cancelMail: (count: number) => `${count} invités seront prévenus par e-mail.`,
+      cancelConfirm: 'Annuler la fête',
+      cancelDone: 'Fête annulée. Les réponses sont closes.',
+      cancelledStatus: 'La fête est annulée. Les réponses sont closes.',
+      restoreParty: 'Rétablir',
+      restoreTitle: 'Rétablir la fête ?',
+      restoreBody:
+        'La page de l’invitation redevient celle d’une fête qui a lieu. Les réponses restent closes : rouvrez-les depuis la page Réponses si vous le souhaitez.',
+      restoreMailNone: 'Personne ne sera prévenu par e-mail.',
+      restoreMailOne: '1 invité prévenu de l’annulation recevra un e-mail.',
+      restoreMail: (count: number) =>
+        `${count} invités prévenus de l’annulation recevront un e-mail.`,
+      restoreConfirm: 'Rétablir la fête',
+      restoreDone: 'Fête rétablie.',
       disable: 'Désactiver',
       disabled:
         'Invitation désactivée. La page répond «\u00a0introuvable\u00a0»\u00a0; la réactiver redonne le même lien.',

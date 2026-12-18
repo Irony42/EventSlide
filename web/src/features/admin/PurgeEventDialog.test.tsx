@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { PurgeEventDialog } from './PurgeEventDialog'
 import { fr } from '../../lib/i18n/fr'
 import { installDialogStub } from '../../testing/dialogStub'
@@ -97,5 +98,47 @@ describe('PurgeEventDialog', () => {
     // cancelled, and came back is not a confirmation.
     expect(screen.getByLabelText(fr.admin.purgeConfirmLabel)).toHaveValue('')
     expect(confirmButton()).toBeDisabled()
+  })
+})
+
+describe('PurgeEventDialog, guests with an address (spec 45)', () => {
+  const renderWithGuests = (guestsToWarn: number, onCancel = vi.fn()) =>
+    render(
+      <MemoryRouter>
+        <PurgeEventDialog
+          open
+          slug="camille-et-sacha"
+          eventName="Camille & Sacha"
+          busy={false}
+          guestsToWarn={guestsToWarn}
+          onConfirm={vi.fn()}
+          onCancel={onCancel}
+        />
+      </MemoryRouter>,
+    )
+
+  it('says deleting erases the addresses at once, and leads to the cancellation first', async () => {
+    const onCancel = vi.fn()
+    renderWithGuests(5, onCancel)
+
+    expect(screen.getByText(new RegExp(fr.admin.purgeGuestsNotice(5)))).toBeVisible()
+    const link = screen.getByRole('link', { name: fr.admin.purgeGuestsAction })
+    expect(link).toHaveAttribute('href', '/admin/events/camille-et-sacha/invitations')
+
+    await userEvent.click(link)
+
+    expect(onCancel).toHaveBeenCalled()
+  })
+
+  it('says it for one guest', () => {
+    renderWithGuests(1)
+
+    expect(screen.getByText(new RegExp(fr.admin.purgeGuestsNotice(1)))).toBeVisible()
+  })
+
+  it('says nothing when nobody would be told', () => {
+    renderWithGuests(0)
+
+    expect(screen.queryByRole('link', { name: fr.admin.purgeGuestsAction })).toBeNull()
   })
 })

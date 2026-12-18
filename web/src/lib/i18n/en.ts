@@ -2008,6 +2008,11 @@ export const en: UiText = {
     roleModerator: 'Moderator',
     lastOwnerHint: 'The last organiser cannot be removed.',
     purge: 'Delete the event',
+    purgeGuestsNotice: (count: number) =>
+      count === 1
+        ? '1 guest left an address. To tell them, cancel the party first: deleting the event erases their address at once, with no e-mail.'
+        : `${count} guests left an address. To tell them, cancel the party first: deleting the event erases their addresses at once, with no e-mail.`,
+    purgeGuestsAction: 'Cancel the party first',
     purgeTitle: 'Permanently delete this event?',
     purgeWarning:
       'All the photos, the guests and the album will be deleted. This cannot be undone.',
@@ -3763,6 +3768,7 @@ export const en: UiText = {
       tonight: 'On the night, come back to this page to share your photos on the party’s wall.',
       notOpen: 'The photo wall is not open yet.',
       over: 'This party is over. Thank you for coming.',
+      cancelled: 'The party is cancelled. Replies are closed.',
       gone: 'This invitation is no longer available',
       goneSub: 'The host may have changed the link. Ask them for the new one.',
       report: 'Report this invitation',
@@ -3826,6 +3832,26 @@ export const en: UiText = {
         'The old link and the QR codes already printed will stop working. Remember to reprint and to send the new link. The code of the party does not change.',
       rotateConfirm: 'Change the link',
       rotated: 'New link. The old one no longer works.',
+      cancelParty: 'Cancel the party',
+      cancelTitle: 'Cancel the party?',
+      cancelBody:
+        'Guests who open the link see “The party is cancelled”. The page stays online, replies close, and everyone can still read or erase their own reply.',
+      cancelMailNone: 'Nobody will be told by e-mail: no guest left an address.',
+      cancelMailOne: '1 guest will be told by e-mail.',
+      cancelMail: (count: number) => `${count} guests will be told by e-mail.`,
+      cancelConfirm: 'Cancel the party',
+      cancelDone: 'Party cancelled. Replies are closed.',
+      cancelledStatus: 'The party is cancelled. Replies are closed.',
+      restoreParty: 'Reinstate',
+      restoreTitle: 'Reinstate the party?',
+      restoreBody:
+        'The invitation page is the page of a party that is on again. Replies stay closed: reopen them from the Replies page if you wish.',
+      restoreMailNone: 'Nobody will be told by e-mail.',
+      restoreMailOne: '1 guest who was told of the cancellation will get an e-mail.',
+      restoreMail: (count: number) =>
+        `${count} guests who were told of the cancellation will get an e-mail.`,
+      restoreConfirm: 'Reinstate the party',
+      restoreDone: 'Party reinstated.',
       disable: 'Switch off',
       disabled:
         'Invitation switched off. The page answers “not available”; switching it on again gives the same link back.',

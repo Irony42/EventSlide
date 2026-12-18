@@ -1299,6 +1299,24 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.disableGuestInvite(SLUG),
   },
   {
+    name: 'guestInviteCancellation',
+    verb: 'get',
+    path: `/api/events/${SLUG}/guest-invite/cancellation`,
+    invoke: (client) => client.guestInviteCancellation(SLUG),
+  },
+  {
+    name: 'cancelGuestInvite',
+    verb: 'post',
+    path: `/api/events/${SLUG}/guest-invite/cancel`,
+    invoke: (client) => client.cancelGuestInvite(SLUG),
+  },
+  {
+    name: 'restoreGuestInvite',
+    verb: 'post',
+    path: `/api/events/${SLUG}/guest-invite/restore`,
+    invoke: (client) => client.restoreGuestInvite(SLUG),
+  },
+  {
     name: 'rotateGuestInviteToken',
     verb: 'post',
     path: `/api/events/${SLUG}/guest-invite/rotate`,

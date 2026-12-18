@@ -4,6 +4,7 @@ import { Dialog } from '../../design-system/components/Dialog'
 import { Field } from '../../design-system/components/Field'
 import { Notice } from '../../design-system/components/Notice'
 import { TextInput } from '../../design-system/components/TextInput'
+import { Link } from 'react-router-dom'
 import { useTranslations } from '../../lib/i18n/useTranslations'
 import { wordMatches } from './albumDeletion'
 import styles from './PurgeEventDialog.module.css'
@@ -18,6 +19,11 @@ export interface PurgeEventDialogProps {
    * of the language on screen instead of the address. The default is the address, as before.
    */
   readonly confirmWith?: 'address' | 'word'
+  /**
+   * How many guests would be written to if the party were cancelled first (spec 45): above zero, the dialog says that
+   * deleting erases their addresses at once, without any e-mail, and offers the cancellation first.
+   */
+  readonly guestsToWarn?: number
   readonly onConfirm: () => void
   readonly onCancel: () => void
 }
@@ -36,6 +42,7 @@ export function PurgeEventDialog({
   eventName,
   busy,
   confirmWith = 'address',
+  guestsToWarn = 0,
   onConfirm,
   onCancel,
 }: PurgeEventDialogProps) {
@@ -91,6 +98,14 @@ export function PurgeEventDialog({
         <Notice tone="danger" variant="boxed">
           {t.admin.purgeWarning}
         </Notice>
+        {guestsToWarn > 0 ? (
+          <Notice tone="warning" variant="boxed">
+            {t.admin.purgeGuestsNotice(guestsToWarn)}{' '}
+            <Link to={`/admin/events/${slug}/invitations`} onClick={cancel}>
+              {t.admin.purgeGuestsAction}
+            </Link>
+          </Notice>
+        ) : null}
         <Field
           label={confirmWith === 'word' ? t.exportPurge.wordLabel : t.admin.purgeConfirmLabel}
           hint={
