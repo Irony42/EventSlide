@@ -71,7 +71,7 @@ export const shareLinkRoutes = ({ deps, usecases, presenter }: ShareLinkRouteDep
   // What a page polls while the mails of a new link leave: the round alone, no audience worked out.
   router.get(
     '/events/:eventSlug/share-link/mail',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
 

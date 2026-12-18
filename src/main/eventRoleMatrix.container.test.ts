@@ -134,6 +134,7 @@ const MODERATE: readonly string[] = [
 const MANAGE: readonly string[] = [
   'POST /api/events/:eventSlug/guestbook/voice/open',
   'GET /api/events/:eventSlug/share-link',
+  'GET /api/events/:eventSlug/share-link/mail',
   'POST /api/events/:eventSlug/share-link',
   'DELETE /api/events/:eventSlug/share-link',
   'POST /api/events/:eventSlug/missions',
