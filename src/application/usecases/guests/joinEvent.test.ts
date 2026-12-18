@@ -862,3 +862,78 @@ describe('joinEvent: clipsAccepted', () => {
     expect(await joinWith({ hostAllowsClips: true, client: aClient() })).toBe(true)
   })
 })
+
+describe('joinEvent: the language an arrival is counted in (spec 44, section 5.1)', () => {
+  const counted: { eventId: EventId; metric: string; delta: number }[] = []
+  let events: FakeEventRepository
+  let guests: FakeGuestRepository
+  let ids: SequentialIdGenerator
+  let clock: FakeClock
+
+  const join = (input: JoinEventInput, withCounter = true) =>
+    makeJoinEvent({
+      events,
+      clients: new FakeClientRepository(),
+      guests,
+      tokens: new FakeGuestTokenService(),
+      ids,
+      clock,
+      bus: new RecordingEventBus(),
+      operatorName: null,
+      maxGuestsPerEvent: 10_000,
+      ...(withCounter
+        ? {
+            engagement: async (entry: { eventId: EventId; metric: string; delta: number }) => {
+              counted.push(entry)
+            },
+          }
+        : {}),
+    })(input)
+
+  beforeEach(() => {
+    counted.length = 0
+    events = new FakeEventRepository().seed(aWedding())
+    guests = new FakeGuestRepository()
+    ids = new SequentialIdGenerator()
+    clock = new FakeClock()
+  })
+
+  it('counts a new guest once, under the language of the phone and the event they joined', async () => {
+    await join({ joinCode: WEDDING_CODE, locale: 'pt' })
+
+    expect(counted).toEqual([{ eventId: WEDDING, metric: 'guestLocale:pt', delta: 1 }])
+  })
+
+  it('does not count a guest coming back on the same phone', async () => {
+    await join({ joinCode: WEDDING_CODE, locale: 'fr' })
+    counted.length = 0
+
+    await join({
+      joinCode: WEDDING_CODE,
+      locale: 'fr',
+      deviceToken: deviceTokenFor(WEDDING, asGuestId('guest-1')),
+    })
+
+    expect(counted).toEqual([])
+  })
+
+  it('counts nothing when the phone did not say its language, and the join still works', async () => {
+    const result = await join({ joinCode: WEDDING_CODE })
+
+    expect(result.ok).toBe(true)
+    expect(counted).toEqual([])
+  })
+
+  it('joins all the same on a box wired without the counter', async () => {
+    const result = await join({ joinCode: WEDDING_CODE, locale: 'de' }, false)
+
+    expect(result.ok).toBe(true)
+  })
+
+  it('does not count a refused join', async () => {
+    const result = await join({ joinCode: 'ZZZZZZ', locale: 'fr' })
+
+    expect(result.ok).toBe(false)
+    expect(counted).toEqual([])
+  })
+})
