@@ -110,6 +110,13 @@ describe('Carnet de bal', () => {
     expect(auditFit(cardOf(container))).toEqual([])
   })
 
+  it('gives the start of the evening alone in the fallback, never a range ending at « 0 h »', () => {
+    const { container } = draw({ ...INVITATION, moments: [], hours: '18 h 30 – 0 h' })
+    const text = textOf(container)
+    expect(text).toContain('18 h 30')
+    expect(text).not.toContain('0 h')
+  })
+
   it.each(['paper', 'square', 'story'] as const)(
     'puts the household’s name on the last line of the %s composition, in place of « Votre danse : »',
     (surface) => {

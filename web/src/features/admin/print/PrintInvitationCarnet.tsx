@@ -253,9 +253,7 @@ export function Carnet({
         <span className={styles['soon']}>{set(invitation.moreLabel)}</span>
       ) : (
         <>
-          {invitation.hours === '' ? null : (
-            <span className={styles['hours']}>{set(invitation.hours)}</span>
-          )}
+          {start === '' ? null : <span className={styles['hours']}>{set(start)}</span>}
           {story || invitation.venue === null ? null : (
             <span className={styles['venue']}>{set(invitation.venue)}</span>
           )}
