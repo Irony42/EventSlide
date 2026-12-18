@@ -2,6 +2,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { BOOK_FACE_FILES } from '../src/infrastructure/media/book/bookFonts'
 import { copyServerAssets, runCli, SERVER_ASSET_DIRECTORIES } from './copyServerAssets'
 
 const SRC = join(__dirname, '..', 'src')
@@ -16,6 +17,10 @@ describe('copyServerAssets', () => {
       expect(copied).toEqual(await readdir(join(SRC, 'infrastructure/media/fonts')))
       for (const licence of ['Noto', 'Cormorant', 'Fraunces', 'Caveat', 'Inter']) {
         expect(copied).toContain('OFL-' + licence + '.txt')
+      }
+      // every face a style names is shipped (a new style's files included: the list is the renderer's own)
+      for (const files of Object.values(BOOK_FACE_FILES)) {
+        for (const file of Object.values(files)) expect(copied, file).toContain(file)
       }
       // every face a style names is shipped, with its licence: the styles fall back to Noto, not to nothing
       for (const face of [

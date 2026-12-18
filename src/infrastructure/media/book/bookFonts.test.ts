@@ -1,9 +1,9 @@
-import { existsSync } from 'node:fs'
-import { basename } from 'node:path'
+import { existsSync, readdirSync } from 'node:fs'
+import { basename, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { BOOK_STYLES } from '../../../domain/book/bookOptionsV2'
 import { BOOK_STYLE_DEFS } from '../../../domain/book/bookStyles'
-import { covers, facesOf } from './bookFonts'
+import { BOOK_FACE_FILES, FONT_DIRECTORY, covers, facesOf } from './bookFonts'
 
 describe('facesOf', () => {
   it.each(BOOK_STYLES)('gives %s a file for each role, all of which exist', (style) => {
@@ -31,6 +31,51 @@ describe('facesOf', () => {
     }
     expect(facesOf(BOOK_STYLE_DEFS.classique).fallback.regular).toContain('NotoSerif-Regular')
     expect(facesOf(BOOK_STYLE_DEFS.magazine).fallback.bold).toContain('NotoSans-Bold')
+  })
+})
+
+const shippedFaces = (): string[] => readdirSync(FONT_DIRECTORY).filter((name) => name.endsWith('.ttf'))
+
+describe('the files the styles name (spec 46: a missing file is a failure, not a silent Noto)', () => {
+  /** The licence file of a family is `OFL-<Family>.txt`; the one family whose file name says more than its licence does. */
+  const LICENCE_NAME: Readonly<Record<string, string>> = {
+    CormorantGaramond: 'Cormorant',
+    NotoSans: 'Noto',
+    NotoSerif: 'Noto',
+  }
+  const shipped = readdirSync(FONT_DIRECTORY)
+
+  it('has a row for every style, with all three roles', () => {
+    expect(Object.keys(BOOK_FACE_FILES).sort()).toEqual([...BOOK_STYLES].sort())
+    for (const files of Object.values(BOOK_FACE_FILES)) {
+      expect(Object.keys(files).sort()).toEqual(['authors', 'body', 'title'])
+    }
+  })
+
+  it.each(Object.entries(BOOK_FACE_FILES).flatMap(([style, files]) => Object.values(files).map((file) => [style, file])))(
+    '%s names %s, which is in the repository',
+    (_style, file) => {
+      expect(shipped).toContain(file)
+    },
+  )
+
+  it('ships the licence of every family it embeds', () => {
+    const families = new Set(
+      shipped.filter((name) => name.endsWith('.ttf')).map((name) => name.split('-')[0] as string),
+    )
+
+    for (const family of families) {
+      expect(shipped, family).toContain('OFL-' + (LICENCE_NAME[family] ?? family) + '.txt')
+    }
+  })
+})
+
+describe('the glyphs of the seven languages', () => {
+  /** What the table of the book's words and the guests' names need beyond ASCII: fr, de, en, es, it, nl, pt. */
+  const SEVEN_LANGUAGES = 'àâäçéèêëîïôöùûüÿœæÀÉÈÇ ßÄÖÜ ñáíóúÑ ãõÃÕ ĳĲ ìòÌ'
+
+  it.each(shippedFaces())('%s draws accents, ß, ñ, ã, õ and ĳ', (file) => {
+    expect(covers(join(FONT_DIRECTORY, file), SEVEN_LANGUAGES), file).toBe(true)
   })
 })
 
