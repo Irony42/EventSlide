@@ -4,9 +4,10 @@ import { guestMailRecipients } from '../../../domain/guestMail/guestMailRecipien
 import type { GuestRsvp } from '../../../domain/guestRsvps/rsvp'
 import type { OutgoingMail } from '../../../domain/mail/outgoingMail'
 import { budgetDayOf } from '../../../domain/notices/mailPreferences'
-import type { EventId } from '../../../domain/shared/ids'
+import type { EventId, GuestRsvpId } from '../../../domain/shared/ids'
 import type { EmailAddress } from '../../../domain/users/emailAddress'
 import type { GuestContact, GuestContactRepository } from '../../ports/guestContactRepository'
+import type { GuestMailLedger } from '../../ports/guestMailLedger'
 import type { GuestRsvpRepository } from '../../ports/guestRsvpRepository'
 import { deliverGuestMail, type GuestMailDeps } from './deliverGuestMail'
 
@@ -37,10 +38,19 @@ export const groupRecipients = async (
   eventId: EventId,
   kind: GuestMailKind,
   also: (rsvp: GuestRsvp) => boolean = () => true,
+  /** With a ledger and a key: the replies already **settled** under that key are left out, before any address is read. */
+  unsettled?: { readonly ledger: Pick<GuestMailLedger, 'isSettled'>; readonly key: string },
 ): Promise<readonly GroupRecipient[]> => {
-  const replies = (await deps.rsvps.listByEvent(eventId)).filter(
+  let replies = (await deps.rsvps.listByEvent(eventId)).filter(
     (rsvp) => guestMailRecipients(kind, rsvp) && also(rsvp),
   )
+  if (unsettled !== undefined) {
+    const open: GuestRsvp[] = []
+    for (const rsvp of replies) {
+      if (!(await unsettled.ledger.isSettled(rsvp.id, kind, unsettled.key))) open.push(rsvp)
+    }
+    replies = open
+  }
   if (replies.length === 0) return []
   const contacts = await deps.contacts.findByRsvps(
     eventId,
@@ -74,6 +84,8 @@ export interface GroupResult {
   readonly budgetOut: boolean
   /** Whether any mail of this group has left, in this pass or in an earlier one. */
   readonly anySent: boolean
+  /** The replies whose mail this pass **tried and the budget or a ceiling held** (not those it never reached). */
+  readonly heldRsvps: readonly GuestRsvpId[]
 }
 
 export const sendGroup = async (deps: GroupedMailDeps, group: GroupSend): Promise<GroupResult> => {
@@ -84,6 +96,7 @@ export const sendGroup = async (deps: GroupedMailDeps, group: GroupSend): Promis
   let held = 0
   let anySent = false
   let budgetOut = false
+  const heldRsvps: GuestRsvpId[] = []
 
   const waiting: GroupRecipient[] = []
   for (const recipient of group.recipients) {
@@ -119,13 +132,15 @@ export const sendGroup = async (deps: GroupedMailDeps, group: GroupSend): Promis
       } else if (outcome === 'budget') {
         // The day's budget is the box's: this mail and every one behind it wait.
         held += waiting.length - (from + index)
+        heldRsvps.push(...waiting.slice(from + index).map((w) => w.rsvp.id))
         budgetOut = true
         break
       } else if (outcome === 'throttled' || outcome === 'unclaimed') {
         held += 1
+        heldRsvps.push(rsvp.id)
       }
       // gone, skipped, lost, closed, stale: settled by `deliverGuestMail`, nothing to send.
     }
   }
-  return { sent, refused, held, budgetOut, anySent }
+  return { sent, refused, held, budgetOut, anySent, heldRsvps }
 }
