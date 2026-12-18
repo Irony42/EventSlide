@@ -35,8 +35,12 @@ for (const locale of SUPPORTED_LOCALES) {
       const cards = host.locator('label:has(input[type=radio][name$="-style"])')
       await expect(cards).toHaveCount(BOOK_STYLES.length)
       // As many cards to a row as the column holds, none narrower than 7 rem (112 px): a viewport rule gave 70 px cards.
-      const widths = await cards.evaluateAll((all) => all.map((card) => card.getBoundingClientRect().width))
-      expect.soft(Math.min(...widths), `${locale} at ${size.width} px: card width`).toBeGreaterThanOrEqual(110)
+      const widths = await cards.evaluateAll((all) =>
+        all.map((card) => card.getBoundingClientRect().width),
+      )
+      expect
+        .soft(Math.min(...widths), `${locale} at ${size.width} px: card width`)
+        .toBeGreaterThanOrEqual(110)
       for (const style of BOOK_STYLES) {
         const radio = host.getByRole('radio', { name: new RegExp(t.admin.bookStyleNames[style]) })
         const card = host.locator('label', { has: radio })

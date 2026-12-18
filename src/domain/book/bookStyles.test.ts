@@ -97,7 +97,9 @@ describe('Album noir', () => {
   it('reads the accent text (the stats kicker) on the black paper at 4.5:1, for every hue', () => {
     for (let hue = 0; hue < 360; hue += 5) {
       const { accentText, paper } = resolveBookColours('noir', hue)
-      expect(contrastOfHex(accentText, paper), String(hue)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST)
+      expect(contrastOfHex(accentText, paper), String(hue)).toBeGreaterThanOrEqual(
+        MIN_TEXT_CONTRAST,
+      )
     }
   })
 
