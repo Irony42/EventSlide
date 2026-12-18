@@ -303,6 +303,7 @@ describe('the real schema', () => {
       'guest_invites',
       'guest_mail_notices',
       'guest_mail_throttle',
+      'guest_recover_links',
       'guest_rsvp_contacts',
       'guest_rsvps',
       'guestbook_entries',
@@ -5630,6 +5631,97 @@ describe('migration 052: mails to the guests who ask for them (spec 45)', () => 
       'last_change_mail_at',
       'cancelled_at',
     ])
+    closeDatabase(db)
+  })
+})
+
+describe('migration 053: the recovery links of a reply (spec 45, G2)', () => {
+  const AT = '2026-12-18T12:00:00.000Z'
+
+  const seed = (db: Db): void => {
+    db.prepare(
+      `INSERT INTO users (id, email, password_hash, created_at) VALUES ('u', 'u@example.test', 'x', ?)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO events (id, owner_id, name, slug, join_code, status, settings, quota_bytes, created_at)
+       VALUES ('e', 'u', 'e', 'e', 'JOINCODE', 'draft', '{}', 1, ?)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO guest_rsvps (id, event_id, name, answer, adults, kids, source, created_at, updated_at)
+       VALUES ('r', 'e', 'Léa', 'yes', 1, 0, 'open', ?, ?)`,
+    ).run(AT, AT)
+  }
+  const link = (db: Db, hash: string, rsvp = 'r', event = 'e'): void => {
+    db.prepare(
+      `INSERT INTO guest_recover_links (token_hash, rsvp_id, event_id, expires_at) VALUES (?, ?, ?, ?)`,
+    ).run(hash, rsvp, event, AT)
+  }
+  const migratedFrom52 = (): Db => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 53),
+    )
+    seed(db)
+    migrate(db, migrations)
+    return db
+  }
+
+  it('adds the table and leaves the replies and the columns of 052 as they were', () => {
+    const db = migratedFrom52()
+
+    expect(tableNames(db)).toContain('guest_recover_links')
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM guest_rsvps`).get()).toEqual({ n: 1 })
+    expect(
+      db
+        .prepare(`SELECT name FROM pragma_table_info('guest_rsvp_contacts') ORDER BY cid`)
+        .all()
+        .map((row) => (row as { name: string }).name),
+    ).toEqual(expect.arrayContaining(['recover_token_hash', 'recover_expires_at']))
+    closeDatabase(db)
+  })
+
+  it('holds several links per reply, each digest once', () => {
+    const db = migratedFrom52()
+
+    link(db, 'h1')
+    link(db, 'h2')
+
+    expect(() => link(db, 'h1')).toThrow(/UNIQUE|PRIMARY KEY/)
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM guest_recover_links`).get()).toEqual({ n: 2 })
+    closeDatabase(db)
+  })
+
+  it('refuses a link of a reply or an event that does not exist', () => {
+    const db = migratedFrom52()
+
+    expect(() => link(db, 'h1', 'nobody')).toThrow(/FOREIGN KEY/)
+    expect(() => link(db, 'h1', 'r', 'nowhere')).toThrow(/FOREIGN KEY/)
+    closeDatabase(db)
+  })
+
+  it('takes the links with their reply, and with their event', () => {
+    const db = migratedFrom52()
+    link(db, 'h1')
+    db.prepare(`DELETE FROM guest_rsvps WHERE id = 'r'`).run()
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM guest_recover_links`).get()).toEqual({ n: 0 })
+
+    db.prepare(
+      `INSERT INTO guest_rsvps (id, event_id, name, answer, adults, kids, source, created_at, updated_at)
+       VALUES ('r', 'e', 'Léa', 'yes', 1, 0, 'open', ?, ?)`,
+    ).run(AT, AT)
+    link(db, 'h2')
+    db.prepare(`DELETE FROM events WHERE id = 'e'`).run()
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM guest_recover_links`).get()).toEqual({ n: 0 })
+    closeDatabase(db)
+  })
+
+  it('indexes the reply and the event of a link', () => {
+    const db = migratedFrom52()
+
+    expect(indexNames(db)).toEqual(
+      expect.arrayContaining(['idx_guest_recover_links_rsvp', 'idx_guest_recover_links_event']),
+    )
     closeDatabase(db)
   })
 })

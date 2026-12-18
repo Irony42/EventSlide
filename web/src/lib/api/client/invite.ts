@@ -80,6 +80,12 @@ export interface AbsentNoteInput {
   readonly website?: string
 }
 
+/** "Recevoir mon lien" (spec 45, G2): the address the guest gave, and the honeypot a person leaves empty. */
+export interface GuestRecoverInput {
+  readonly email: string
+  readonly website?: string
+}
+
 /** The creation adds the honeypot: a hidden field a person leaves empty and a script fills. */
 export interface GuestRsvpCreateInput extends GuestRsvpInput {
   readonly website?: string
@@ -179,6 +185,28 @@ export const guestInviteApi = (transport: Transport) => ({
    */
   guestMailStop: (stopToken: string, signal?: AbortSignal): Promise<void> =>
     transport.post(`/api/i/mail-stop/${encode(stopToken)}`, {}, signal),
+
+  /**
+   * "Recevoir mon lien" (spec 45, G2): `202` whatever the address, so nothing here says whether it was known; the
+   * mail, if any, leaves after the answer.
+   */
+  guestRecoverRequest: (
+    token: string,
+    input: GuestRecoverInput,
+    signal?: AbortSignal,
+  ): Promise<{ readonly requested: true }> =>
+    transport.post(`/api/i/${encode(token)}/rsvp/recover`, input, signal),
+
+  /**
+   * Opens the recovery link of a mail: `200` with a **new** edit token (the old one stops), or
+   * `404 rsvp.recoverExpired` for a link that is unknown, expired or already opened.
+   */
+  guestRecoverConfirm: (
+    token: string,
+    recoverToken: string,
+    signal?: AbortSignal,
+  ): Promise<{ readonly editToken: string }> =>
+    transport.post(`/api/i/${encode(token)}/rsvp/recover/confirm`, { recoverToken }, signal),
 
   /**
    * What a household's personal link opens (spec 30, lot 3): its name, its places and its reply if it

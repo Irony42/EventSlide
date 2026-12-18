@@ -4395,6 +4395,17 @@ export const nl: UiText = {
       mailHeld: (masked: string) => `De e-mails over dit feest gaan naar ${masked}.`,
       mailChangeLabel: 'Een ander adres',
       mailStopLabel: 'Geen e-mails meer ontvangen over dit feest',
+      recoverAsk: 'Al geantwoord? Mijn link ontvangen',
+      recoverLabel: 'Het e-mailadres dat je bij je antwoord hebt opgegeven',
+      recoverSend: 'Stuur me mijn link',
+      recoverDone: 'Als dit adres bij een antwoord is opgegeven, is er een e-mail onderweg.',
+      recoverBusy: 'Op dit moment te veel aanvragen. Probeer het later opnieuw.',
+      recoverFailed: 'De aanvraag kon niet worden verstuurd. Probeer het opnieuw.',
+      recoverExpired: 'Deze link is niet meer geldig. Vraag een nieuwe aan.',
+      recoverOpenFailed:
+        'De link kon niet worden geopend: de verbinding is mislukt. Probeer het opnieuw.',
+      recoverRetry: 'Opnieuw proberen',
+      recoverEmpty: 'Vul het adres in dat u bij uw antwoord hebt opgegeven.',
       mailSent: (masked: string) => `Er is een e-mail met je link onderweg naar ${masked}.`,
       noticeNames:
         'Je antwoord is zichtbaar voor de organisator. Alleen je voornaam kan worden getoond aan iedereen met de link van de uitnodiging, als je het vakje aanvinkt. Het wordt uiterlijk twee maanden na het feest gewist. Je kunt het wijzigen of verwijderen met je link.',

@@ -14,6 +14,8 @@ import {
   eventCreationLimiter,
   guestInviteLimiter,
   GUEST_MAIL_STOP_PER_IP_PER_MINUTE,
+  GUEST_RECOVER_PER_IP_PER_MINUTE,
+  guestRecoverLimiter,
   guestMailStopLimiter,
   guestRsvpWriteLimiters,
   guestWriteLimiter,
@@ -353,7 +355,12 @@ export const buildServer = ({
   const inviteReadLimiter = guestInviteLimiter(config.rateLimits.guestInvitePerMinute)
   const rsvpWriteLimiters = guestRsvpWriteLimiters(config.rateLimits.guestRsvpWritePerMinute)
   app.use('/api', guestInvitePublicRoutes({ ...routeDeps, inviteReadLimiter }))
-  app.use('/api', guestRsvpPublicRoutes({ ...routeDeps, inviteReadLimiter, rsvpWriteLimiters }))
+  // The recovery request has a budget of its own on top (10 a minute per address): one instance, built once.
+  const recoverLimiter = guestRecoverLimiter(GUEST_RECOVER_PER_IP_PER_MINUTE)
+  app.use(
+    '/api',
+    guestRsvpPublicRoutes({ ...routeDeps, inviteReadLimiter, rsvpWriteLimiters, recoverLimiter }),
+  )
   app.use('/api', authRoutes(routeDeps))
   // The invitee's side of an invitation link: what it offers, and accepting it. Public, and
   // after the auth routes because accepting with a password starts a session the same way a

@@ -194,6 +194,8 @@ export const notWiredUseCases = (): HttpUseCases => ({
   submitRsvp: notWired('submitRsvp'),
   viewOwnMail: notWired('viewOwnMail'),
   stopGuestMails: notWired('stopGuestMails'),
+  requestRecoverLink: notWired('requestRecoverLink'),
+  confirmRecover: notWired('confirmRecover'),
   getOwnRsvp: notWired('getOwnRsvp'),
   updateOwnRsvp: notWired('updateOwnRsvp'),
   deleteOwnRsvp: notWired('deleteOwnRsvp'),

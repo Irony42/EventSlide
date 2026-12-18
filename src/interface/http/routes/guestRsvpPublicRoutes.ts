@@ -12,6 +12,8 @@ import {
   guestRsvpBody,
   guestRsvpCreateBody,
   absentNoteBody,
+  guestRecoverBody,
+  guestRecoverConfirmBody,
 } from '../schemas/requestSchemas'
 import type { GuestAbsentNoteResponseDto, GuestInviteAddressDto } from '../presenters/dto'
 import type { HttpUseCases, RouteDeps } from '../useCases'
@@ -55,9 +57,13 @@ export interface GuestRsvpPublicRouteDeps extends Omit<RouteDeps, 'usecases'> {
     | 'viewHousehold'
     | 'postAbsentNote'
     | 'viewInviteAddress'
+    | 'requestRecoverLink'
+    | 'confirmRecover'
   >
   /** One instance for the three writes: built once by `server.ts`. */
   readonly rsvpWriteLimiters: readonly RequestHandler[]
+  /** The recovery request's own budget per address (10 a minute), on top of the write limiters. */
+  readonly recoverLimiter: RequestHandler
   /** The page's own read limiter, **shared** with `guestInvitePublicRoutes`: one budget for a guesser. */
   readonly inviteReadLimiter: RequestHandler
 }
@@ -81,6 +87,7 @@ const householdTokenOf = (req: Request): string | undefined => req.get(HOUSEHOLD
 export const guestRsvpPublicRoutes = ({
   usecases,
   rsvpWriteLimiters,
+  recoverLimiter,
   inviteReadLimiter: read,
 }: GuestRsvpPublicRouteDeps): Router => {
   const router = Router()
@@ -124,6 +131,42 @@ export const guestRsvpPublicRoutes = ({
               }),
           created.created ? 201 : 200,
         ),
+      )
+    }),
+  )
+
+  /**
+   * G2 (spec 45): "Recevoir mon lien". `202 { requested: true }` **always**, for an address the event knows, one it does
+   * not, and a honeypot: the lookup and the mail run after the answer. Only the invitation's own refusal differs.
+   */
+  router.post(
+    '/i/:token/rsvp/recover',
+    recoverLimiter,
+    ...rsvpWriteLimiters,
+    asyncHandler(async (req, res) => {
+      const token = tokenOf(req)
+      if (token === null) return sendError(res, notAvailable())
+      const body = guestRecoverBody.parse(req.body)
+
+      const result = await usecases.requestRecoverLink({ token, ...body })
+
+      sendResult(res, result, (response) => sendJson(response, { requested: true }, 202))
+    }),
+  )
+
+  /** Opens a recovery link: `200 { editToken }` (a new one, the old one stops) or `404 rsvp.recoverExpired`. */
+  router.post(
+    '/i/:token/rsvp/recover/confirm',
+    ...rsvpWriteLimiters,
+    asyncHandler(async (req, res) => {
+      const token = tokenOf(req)
+      if (token === null) return sendError(res, notAvailable())
+      const body = guestRecoverConfirmBody.parse(req.body)
+
+      const result = await usecases.confirmRecover({ token, recoverToken: body.recoverToken })
+
+      sendResult(res, result, (response, value) =>
+        sendJson(response, { editToken: value.editToken }),
       )
     }),
   )

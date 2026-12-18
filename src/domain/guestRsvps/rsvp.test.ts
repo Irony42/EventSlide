@@ -365,6 +365,18 @@ describe('GuestRsvp.withHousehold', () => {
   })
 })
 
+describe('GuestRsvp.withEditTokenHash', () => {
+  it('swaps the token digest and changes nothing else, not updatedAt', () => {
+    const rsvp = aRsvp({})
+
+    const renewed = rsvp.withEditTokenHash('b'.repeat(64))
+
+    expect(renewed.editTokenHash).toBe('b'.repeat(64))
+    expect(renewed.updatedAt).toEqual(rsvp.updatedAt)
+    expect(renewed.toProps()).toEqual({ ...rsvp.toProps(), editTokenHash: 'b'.repeat(64) })
+  })
+})
+
 describe('parseRsvpInput: the lot 2 extras', () => {
   const asking: RsvpForm = {
     ...DEFAULT_RSVP_FORM,

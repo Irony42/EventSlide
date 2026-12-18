@@ -304,72 +304,149 @@ export const guestMailStoresContract = (
       })
     })
 
-    describe('the recovery link', () => {
+    describe('the recovery links', () => {
       const EXPIRES = new Date('2027-05-01T11:00:00.000Z')
+      const arm = (id: string, hash: string, expires: Date = EXPIRES, now: Date = T0) =>
+        subject.contacts.armRecover(WEDDING, rid(id), hash, expires, now)
+      /** Opens a link: consumed and the reply's edit token replaced by one derived from the digest. */
+      const open = (hash: string, now: Date = T0, eventId: EventId = WEDDING) =>
+        subject.rsvps.consumeRecoverAndRotate(eventId, hash, now, `NEW-${hash}`)
 
-      it('arms a link and opens it once, in its event, before it expires', async () => {
+      it('arms a link and opens it once, in its event, before it expires, replacing the reply token', async () => {
         await give('r-1', 'a@example.test', 'S-1')
 
-        expect(await subject.contacts.startRecover(WEDDING, rid('r-1'), 'HASH-1', EXPIRES)).toBe(
-          true,
-        )
+        expect(await arm('r-1', 'HASH-1')).toBe(true)
 
-        expect(await subject.contacts.consumeRecover(GALA, 'HASH-1', T0)).toBeNull()
-        expect(await subject.contacts.consumeRecover(WEDDING, 'HASH-1', T0)).toBe('r-1')
-        expect(await subject.contacts.consumeRecover(WEDDING, 'HASH-1', T0)).toBeNull()
+        expect(await open('HASH-1', T0, GALA)).toBeNull()
+        expect(await open('HASH-1')).toBe('r-1')
+        expect((await subject.rsvps.findByEditTokenHash(WEDDING, 'NEW-HASH-1'))?.id).toBe('r-1')
+        expect(await open('HASH-1')).toBeNull()
       })
 
-      it('refuses a link at its expiry and after, and a digest nobody armed', async () => {
+      it("changes nothing but the token: not the reply's updatedAt", async () => {
         await give('r-1', 'a@example.test', 'S-1')
-        await subject.contacts.startRecover(WEDDING, rid('r-1'), 'HASH-1', EXPIRES)
+        await arm('r-1', 'HASH-1')
 
-        expect(await subject.contacts.consumeRecover(WEDDING, 'HASH-1', EXPIRES)).toBeNull()
-        expect(
-          await subject.contacts.consumeRecover(
-            WEDDING,
-            'HASH-1',
-            new Date('2027-05-02T00:00:00.000Z'),
-          ),
-        ).toBeNull()
-        expect(await subject.contacts.consumeRecover(WEDDING, 'OTHER', T0)).toBeNull()
+        await open('HASH-1')
+
+        const found = await subject.rsvps.findByEditTokenHash(WEDDING, 'NEW-HASH-1')
+        expect(found?.updatedAt).toEqual(T0)
       })
 
-      it('replaces a link not used yet with the new one', async () => {
+      it('refuses a link at its expiry and after, and a digest nobody armed, and consumes nothing', async () => {
         await give('r-1', 'a@example.test', 'S-1')
-        await subject.contacts.startRecover(WEDDING, rid('r-1'), 'HASH-1', EXPIRES)
-        await subject.contacts.startRecover(WEDDING, rid('r-1'), 'HASH-2', EXPIRES)
+        await arm('r-1', 'HASH-1')
 
-        expect(await subject.contacts.consumeRecover(WEDDING, 'HASH-1', T0)).toBeNull()
-        expect(await subject.contacts.consumeRecover(WEDDING, 'HASH-2', T0)).toBe('r-1')
+        expect(await open('HASH-1', EXPIRES)).toBeNull()
+        expect(await open('HASH-1', new Date('2027-05-02T00:00:00.000Z'))).toBeNull()
+        expect(await open('OTHER')).toBeNull()
+        expect(await open('HASH-1')).toBe('r-1')
+      })
+
+      it('keeps an earlier link valid when another is armed: a new request never kills one', async () => {
+        await give('r-1', 'a@example.test', 'S-1')
+        await arm('r-1', 'HASH-1')
+        await arm('r-1', 'HASH-2')
+
+        expect(await open('HASH-1')).toBe('r-1')
+        expect(await open('HASH-2')).toBe('r-1')
+      })
+
+      it('holds at most three live links per reply: the oldest is dropped, other replies are not touched', async () => {
+        await give('r-1', 'a@example.test', 'S-1')
+        await give('r-2', 'b@example.test', 'S-2')
+        await arm('r-2', 'OTHER-REPLY')
+        for (const hash of ['H-1', 'H-2', 'H-3', 'H-4']) await arm('r-1', hash)
+
+        expect(await open('H-1')).toBeNull()
+        expect(await open('H-2')).toBe('r-1')
+        expect(await open('H-3')).toBe('r-1')
+        expect(await open('H-4')).toBe('r-1')
+        expect(await open('OTHER-REPLY')).toBe('r-2')
+      })
+
+      it('drops the expired links of a reply when arming another, and counts only live ones against the three', async () => {
+        await give('r-1', 'a@example.test', 'S-1')
+        const soon = new Date('2027-05-01T10:30:00.000Z')
+        await arm('r-1', 'OLD-1', soon)
+        await arm('r-1', 'OLD-2', soon)
+        await arm('r-1', 'LIVE-1')
+        const later = new Date('2027-05-01T10:45:00.000Z')
+
+        await arm('r-1', 'LIVE-2', EXPIRES, later)
+        await arm('r-1', 'LIVE-3', EXPIRES, later)
+
+        expect(await open('LIVE-1', later)).toBe('r-1')
+        expect(await open('LIVE-2', later)).toBe('r-1')
+        expect(await open('LIVE-3', later)).toBe('r-1')
+      })
+
+      it('takes back one link and leaves the others', async () => {
+        await give('r-1', 'a@example.test', 'S-1')
+        await arm('r-1', 'HASH-1')
+        await arm('r-1', 'HASH-2')
+
+        await subject.contacts.disarmRecover(GALA, 'HASH-2')
+        await subject.contacts.disarmRecover(WEDDING, 'HASH-2')
+
+        expect(await open('HASH-2')).toBeNull()
+        expect(await open('HASH-1')).toBe('r-1')
       })
 
       it("arms nothing for a reply that has no address, or another event's", async () => {
         await admit('r-1')
         await give('r-2', 'a@example.test', 'S-2')
 
-        expect(await subject.contacts.startRecover(WEDDING, rid('r-1'), 'H', EXPIRES)).toBe(false)
-        expect(await subject.contacts.startRecover(GALA, rid('r-2'), 'H', EXPIRES)).toBe(false)
-        expect(await subject.contacts.startRecover(WEDDING, rid('nobody'), 'H', EXPIRES)).toBe(
-          false,
-        )
+        expect(await arm('r-1', 'H')).toBe(false)
+        expect(await subject.contacts.armRecover(GALA, rid('r-2'), 'H', EXPIRES, T0)).toBe(false)
+        expect(await arm('nobody', 'H')).toBe(false)
       })
 
-      it('disarms a link armed for an address that was changed since', async () => {
+      it('lets only one of two concurrent openings win, and rotates the token once', async () => {
         await give('r-1', 'a@example.test', 'S-1')
-        await subject.contacts.startRecover(WEDDING, rid('r-1'), 'HASH-1', EXPIRES)
+        await arm('r-1', 'HASH-1')
 
+        const results = await Promise.all([
+          subject.rsvps.consumeRecoverAndRotate(WEDDING, 'HASH-1', T0, 'TOKEN-A'),
+          subject.rsvps.consumeRecoverAndRotate(WEDDING, 'HASH-1', T0, 'TOKEN-B'),
+        ])
+
+        expect(results.filter((id) => id !== null)).toHaveLength(1)
+        const winner = results[0] !== null ? 'TOKEN-A' : 'TOKEN-B'
+        const loser = winner === 'TOKEN-A' ? 'TOKEN-B' : 'TOKEN-A'
+        expect((await subject.rsvps.findByEditTokenHash(WEDDING, winner))?.id).toBe('r-1')
+        expect(await subject.rsvps.findByEditTokenHash(WEDDING, loser)).toBeNull()
+      })
+
+      it('disarms every link of a reply whose address was changed, erased or stopped', async () => {
+        await give('r-1', 'a@example.test', 'S-1')
+        await arm('r-1', 'CHANGED')
         await give('r-1', 'b@example.test', 'S-2')
+        expect(await open('CHANGED')).toBeNull()
 
-        expect(await subject.contacts.consumeRecover(WEDDING, 'HASH-1', T0)).toBeNull()
+        await arm('r-1', 'ERASED')
+        await admit('r-1', { remove: true })
+        await give('r-1', 'c@example.test', 'S-3')
+        expect(await open('ERASED')).toBeNull()
+
+        await arm('r-1', 'STOPPED')
+        await subject.contacts.removeByStopToken('S-3')
+        await give('r-1', 'd@example.test', 'S-4')
+        expect(await open('STOPPED')).toBeNull()
+
+        await arm('r-1', 'REMOVED')
+        await subject.contacts.remove(WEDDING, rid('r-1'))
+        await give('r-1', 'e@example.test', 'S-5')
+        expect(await open('REMOVED')).toBeNull()
       })
 
       it('goes with its reply: a link of an erased reply opens nothing', async () => {
         await give('r-1', 'a@example.test', 'S-1')
-        await subject.contacts.startRecover(WEDDING, rid('r-1'), 'HASH-1', EXPIRES)
+        await arm('r-1', 'HASH-1')
 
         await subject.rsvps.delete(WEDDING, rid('r-1'))
 
-        expect(await subject.contacts.consumeRecover(WEDDING, 'HASH-1', T0)).toBeNull()
+        expect(await open('HASH-1')).toBeNull()
       })
     })
 

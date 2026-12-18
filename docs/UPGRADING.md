@@ -1468,9 +1468,9 @@ is kept), and adds no setting. Take the steps of [Upgrading with Docker](#upgrad
 ## Upgrading to 3.26 (not released yet)
 
 3.26.0 is a minor release: it breaks nothing the policy above promises to keep, so there is no `BREAKING` section. It
-applies **two migrations**: 051 (`site_metrics_daily`: one row a day with the media disk's used and free bytes, and an index
-on `clip_jobs` for the server monitor) and 052 (`guest_mails`: four new tables, six columns on `guest_invites` and one on
-`mail_daily_counts`, nothing existing is rewritten), and adds **two optional settings**. Back up before upgrading, as for any release. Take the steps of [Upgrading with Docker](#upgrading-with-docker),
+applies **three migrations**: 051 (`site_metrics_daily`: one row a day with the media disk's used and free bytes, and an index
+on `clip_jobs` for the server monitor), 052 (`guest_mails`: four new tables, six columns on `guest_invites` and one on
+`mail_daily_counts`, nothing existing is rewritten) and 053 (`guest_recover_links`: one new table, the recovery links of a reply), and adds **two optional settings**. Back up before upgrading, as for any release. Take the steps of [Upgrading with Docker](#upgrading-with-docker),
 or [without](#without-docker), with `vX.Y.Z` as `v3.26.0`.
 
 ### A Statistics page and a server monitor for the operator
@@ -1486,7 +1486,7 @@ or [without](#without-docker), with `vX.Y.Z` as `v3.26.0`.
 - **`GUEST_MAILS`** (`off` by default, or `on`) and **`GUEST_MAIL_MAX_PER_DAY`** (`off` by default, meaning no ceiling of its
   own, or a whole number of mails to guests per UTC day, 1 to 100000) are read and checked at boot; a malformed value
   refuses the boot and a blank one counts as absent. **A box that sets neither changes nothing**: no field, no route, no mail.
-- **Migration 052** adds the tables that hold, per reply, an optional e-mail address a guest may give (`guest_rsvp_contacts`),
+- **Migration 053** adds `guest_recover_links` (up to three recovery links per reply, indexed on the reply and the event; it goes with the reply and the event). The two `recover_*` columns of `guest_rsvp_contacts` (052) stay and are unused. **Migration 052** adds the tables that hold, per reply, an optional e-mail address a guest may give (`guest_rsvp_contacts`),
   the ledger of the mails written to guests (`guest_mail_notices`) and the counters that bound them
   (`guest_mail_throttle`), and the columns where an invitation keeps its switch, the details last mailed and its
   cancellation. In this version **nothing reads or writes them yet**: the settings, the tables and `features.guestMail` of

@@ -45,6 +45,7 @@ import { makeEnableGuestInvite } from '../application/usecases/guestInvites/enab
 import { makeDisableGuestInvite } from '../application/usecases/guestInvites/disableGuestInvite'
 import { makeRotateGuestInviteToken } from '../application/usecases/guestInvites/rotateGuestInviteToken'
 import { makeViewOwnMail } from '../application/usecases/guestRsvps/viewOwnMail'
+import type { GuestRecover } from '../application/usecases/guestMail/guestRecover'
 import { makeStopGuestMails } from '../application/usecases/guestMail/stopGuestMails'
 import { makeSubmitRsvp } from '../application/usecases/guestRsvps/submitRsvp'
 import {
@@ -121,7 +122,7 @@ const eraseTestSessionOf = (adapters: Adapters) =>
 export const eventsUseCases = (
   adapters: Adapters,
   policy: UseCasePolicy,
-  { invalidateBook, invalidateExport, eraseWallRemote, guestMail }: SharedHooks,
+  { invalidateBook, invalidateExport, eraseWallRemote, guestMail, guestRecover }: SharedHooks,
 ) => ({
   // events
   createEvent: makeCreateEvent({
@@ -278,6 +279,9 @@ export const eventsUseCases = (
     secrets: adapters.secretTokens,
     guestMail,
   }),
+  requestRecoverLink: (input: Parameters<GuestRecover['request']>[0]) =>
+    guestRecover.request(input),
+  confirmRecover: (input: Parameters<GuestRecover['confirm']>[0]) => guestRecover.confirm(input),
   stopGuestMails: makeStopGuestMails({ contacts: adapters.guestContacts, bus: adapters.bus }),
   getOwnRsvp: makeGetOwnRsvp(
     ownRsvpDeps(adapters, { invalidateBook, invalidateExport, guestMail }),

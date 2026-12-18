@@ -29,7 +29,10 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   (`a***@domaine.fr`) and can change it or stop the mails from their own reply; every mail carries a "ne plus recevoir" link
   (and the one-click header mail clients read) that erases the address without any sign-in. **The host never sees an address**:
   the Réponses page shows an envelope on the replies that gave one and a count, and a switch to stop offering the box on
-  that invitation. The address is erased with the reply, and on request. See [SECURITY.md](SECURITY.md#32-the-mail-to-the-guests-spec-45-adr-0030).
+  that invitation. **A guest who lost the link** opens "Vous avez déjà répondu ? Recevoir mon lien" on the invitation page, types the
+  address and is told, whatever the address, that an e-mail leaves if it was given with a reply; the mail holds one link per reply
+  on that address (five at most) that works an hour and once, and opening it gives that device a new link to the reply (the old one stops).
+  The address is erased with the reply, and on request. See [SECURITY.md](SECURITY.md#32-the-mail-to-the-guests-spec-45-adr-0030).
 - **By default, nothing reaches the screen without you.** In the **Moderation** setting,
   "Approve every photo" is the default: every upload waits in a moderation queue until you
   approve it. Two hundred people are watching that screen; that is not a setting to leave to

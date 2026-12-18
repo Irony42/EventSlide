@@ -937,6 +937,19 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.guestMailStop('7QX0M4TZ2KD9WB3H'),
   },
   {
+    name: 'guestRecoverRequest',
+    verb: 'post',
+    path: '/api/i/7QX0M4TZ2KD9WB3H/rsvp/recover',
+    invoke: (client) =>
+      client.guestRecoverRequest('7QX0M4TZ2KD9WB3H', { email: 'lea@example.test' }),
+  },
+  {
+    name: 'guestRecoverConfirm',
+    verb: 'post',
+    path: '/api/i/7QX0M4TZ2KD9WB3H/rsvp/recover/confirm',
+    invoke: (client) => client.guestRecoverConfirm('7QX0M4TZ2KD9WB3H', 'ABCDEFGH12345678'),
+  },
+  {
     name: 'rsvpForm',
     verb: 'get',
     path: `/api/events/${SLUG}/rsvp-form`,

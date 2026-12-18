@@ -188,6 +188,23 @@ export class FakeGuestRsvpRepository implements GuestRsvpRepository {
     return true
   }
 
+  async consumeRecoverAndRotate(
+    eventId: EventId,
+    tokenHash: string,
+    now: Date,
+    editTokenHash: string,
+  ): Promise<GuestRsvpId | null> {
+    const contacts = this.links.contacts
+    if (contacts === undefined) throw new Error('no contact store linked')
+    const id = contacts.linkOf(eventId, tokenHash, now)
+    if (id === null) return null
+    const stored = this.rows.get(key(eventId, id))
+    if (stored === undefined) return null
+    contacts.dropLink(tokenHash)
+    this.rows.set(key(eventId, id), stored.withEditTokenHash(editTokenHash))
+    return id
+  }
+
   async setHousehold(
     eventId: EventId,
     id: GuestRsvpId,

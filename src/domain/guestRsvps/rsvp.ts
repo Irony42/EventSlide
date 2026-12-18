@@ -571,6 +571,11 @@ export class GuestRsvp {
     return new GuestRsvp({ ...this.props, absentNoteGuestId: guestId })
   }
 
+  /** This reply under a new edit token (spec 45, G2: the old link stops). Nothing else moves, not `updatedAt`. */
+  withEditTokenHash(editTokenHash: string): GuestRsvp {
+    return new GuestRsvp({ ...this.props, editTokenHash })
+  }
+
   /** This reply attached to a household, or detached with `null` (lot 3). */
   withHousehold(householdId: string | null): GuestRsvp {
     return new GuestRsvp({ ...this.props, householdId })
