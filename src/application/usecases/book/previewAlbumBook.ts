@@ -14,7 +14,7 @@ import {
   type BookSelection,
   type BookStyle,
 } from '../../../domain/book/bookOptionsV2'
-import { composeBook } from '../../../domain/book/bookPlan'
+import { bookNumbers, composeBook, stickerCellsOf } from '../../../domain/book/bookPlan'
 import {
   BOOK_STYLE_DEFS,
   resolveBookColours,
@@ -24,7 +24,12 @@ import {
 import { isContained, slotForStyle } from '../../../domain/book/bookSlots'
 import { BOOK_TEMPLATES, pageCountOf, type TemplateId } from '../../../domain/book/bookTemplates'
 import { BOOK_TEXTS, videosNoteFor } from '../../../domain/book/bookTexts'
-import { formatLongDate, normalizeTimeZone } from '../../../domain/book/bookTime'
+import {
+  formatClock,
+  formatLongDate,
+  localParts,
+  normalizeTimeZone,
+} from '../../../domain/book/bookTime'
 import { pdfSafeText } from '../../../domain/book/pdfSafeText'
 import type { EventLanguage } from '../../../domain/events/eventLanguage'
 import { MAX_ENTRIES_PER_EVENT } from '../../../domain/guestbook/guestbookLimits'
@@ -97,6 +102,11 @@ export interface BookPreviewPhoto {
   /** The author as a credit line in the book's language ("photo Léa"), for the styles that print one. */
   readonly authorLabel: string | null
   readonly hearts: number
+  /** The hour in the book's zone ("21:47"), for the styles that print one. */
+  readonly time: string
+  /** The real number of the photograph among the evening's (`photoNumbers`), and its rank among the book's. */
+  readonly photoNumber: number
+  readonly selectionNumber: number
 }
 
 /** A box on the page, in percent of the cut page (of a double page for a `wide` photograph). */
@@ -120,6 +130,12 @@ export interface BookPreviewPage {
   readonly messages: readonly { readonly text: string; readonly author: string | null }[]
   /** The first `messages` page carries the guest book's heading. */
   readonly firstMessages: boolean
+  /** A `contactSheet`: the views circled in pencil (ids), and the words of its header. */
+  readonly circled: readonly PhotoId[]
+  readonly sheet: { readonly plate: string; readonly views: string; readonly hours: string } | null
+  /** A `sticker6`: where its empty cases are, with the number each one stands for, and the range it covers. */
+  readonly empties: readonly (PreviewBox & { readonly number: number })[]
+  readonly stickerRange: string | null
 }
 
 export interface BookPreview {
@@ -133,6 +149,7 @@ export interface BookPreview {
     readonly cover: BookStyleDef['cover']
     readonly captionStyle: BookStyleDef['captionStyle']
     readonly chapterOpener: BookStyleDef['chapterOpener']
+    readonly completionPage: boolean
     readonly minBodySize: number
   }
   readonly language: EventLanguage
@@ -154,6 +171,9 @@ export interface BookPreview {
     readonly title: string
     readonly subtitle: string
     readonly firstPage: number
+    /** "Series 2" and "12 stickers stuck in this series" (Collection's opener). */
+    readonly series: string
+    readonly stickers: string
   }[]
   readonly contents: readonly ContentsEntry[]
   readonly stats: {
@@ -172,7 +192,12 @@ export interface BookPreview {
     readonly favourites: string
     readonly guestbook: string
     readonly createdWith: string
+    readonly circledNote: string
+    readonly emptyCase: string
+    readonly collectionComplete: string
   }
+  /** The tally of a collection: the stickers stuck, and the numbers the evening had. */
+  readonly completion: { readonly kept: number; readonly total: number; readonly holes: boolean }
   readonly thanks: {
     readonly heading: string
     readonly names: readonly { readonly name: string; readonly photoCount: number }[]
@@ -370,6 +395,7 @@ export const makePreviewAlbumBook =
     const nameOf = (guestId: GuestId | null): string | null =>
       guestId === null ? null : textOrNull(names.get(guestId) ?? null, DisplayName.maxLength)
 
+    const numbers = bookNumbers(plan, rows)
     const previewPhoto = (id: PhotoId): BookPreviewPhoto => {
       const row = metaOf.get(id)!
       const photo = entities.get(id)!
@@ -387,6 +413,12 @@ export const makePreviewAlbumBook =
         missionLabel: mission === null ? null : texts.mission(mission),
         authorLabel: author === null ? null : texts.photoBy(author),
         hearts: plan.hearts[id] ?? 0,
+        time: (() => {
+          const parts = localParts(row.createdAt.getTime(), timeZone)
+          return formatClock(parts.hour, parts.minute, language)
+        })(),
+        photoNumber: numbers.photoNumbers[id]!,
+        selectionNumber: numbers.selectionNumbers[id]!,
       }
     }
 
@@ -395,13 +427,46 @@ export const makePreviewAlbumBook =
       const isMessages = page.template === 'messages'
       const first = isMessages && !messagesSeen
       if (isMessages) messagesSeen = true
+      // A page of stickers puts each photograph in the cell its number gives it, and leaves the empty cases their own.
+      const cells = page.template === 'sticker6' ? stickerCellsOf(page, numbers.photoNumbers) : null
+      const cellOf = (index: number): number =>
+        cells === null
+          ? index
+          : cells.findIndex((cell) => cell.kind === 'photo' && cell.index === index)
+      const chapter = page.chapter === undefined ? undefined : plan.chapters[page.chapter]
+      const boxOf = (cell: number): PreviewBox => {
+        const { x, y, w, h } = slotForStyle(style, page.template, cell)
+        return { x, y, w, h }
+      }
       return {
         template: page.template,
         span: BOOK_TEMPLATES[page.template].span,
         chapter: page.chapter ?? null,
         photos: page.slots.map((slot) => previewPhoto(slot.photoId)),
+        circled: page.circled ?? [],
+        sheet:
+          page.template === 'contactSheet' && chapter !== undefined
+            ? {
+                plate: texts.plate(chapter.index + 1),
+                views: texts.views(page.slots.length, chapter.photoCount),
+                hours: chapterSubtitleText(chapter, timeZone, language).split(' · ')[0]!,
+              }
+            : null,
+        empties:
+          cells === null
+            ? []
+            : cells.flatMap((cell, at) =>
+                cell.kind === 'empty' ? [{ ...boxOf(at), number: cell.number }] : [],
+              ),
+        stickerRange:
+          cells === null || cells.length === 0
+            ? null
+            : texts.numbersRange(
+                String(cells[0]!.number).padStart(3, '0'),
+                String(cells[cells.length - 1]!.number).padStart(3, '0'),
+              ),
         slots: page.slots.map((_, index) => {
-          const slot = slotForStyle(style, page.template, index)
+          const slot = slotForStyle(style, page.template, cellOf(index))
           const { x, y, w, h } = slot
           return {
             x,
@@ -443,6 +508,7 @@ export const makePreviewAlbumBook =
         cover: style.cover,
         captionStyle: style.captionStyle,
         chapterOpener: style.chapterOpener,
+        completionPage: style.completionPage,
         minBodySize: style.minBodySize,
       },
       language,
@@ -464,6 +530,8 @@ export const makePreviewAlbumBook =
         title: chapterTitleText(chapter.title, language),
         subtitle: chapterSubtitleText(chapter, timeZone, language),
         firstPage: chapter.firstPage,
+        series: texts.series(chapter.index + 1),
+        stickers: texts.stickersIn(chapter.photoCount),
       })),
       contents: contentsEntries(plan, language),
       stats: {
@@ -482,6 +550,14 @@ export const makePreviewAlbumBook =
         favourites: texts.favourites,
         guestbook: texts.guestbook,
         createdWith: texts.createdWith,
+        circledNote: texts.circledNote,
+        emptyCase: texts.emptyCase,
+        collectionComplete: texts.collectionComplete,
+      },
+      completion: {
+        kept: plan.selectedCount,
+        total: rows.length,
+        holes: plan.pages.some((page) => page.empties !== undefined),
       },
       thanks: {
         heading:

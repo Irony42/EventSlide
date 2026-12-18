@@ -2337,16 +2337,24 @@ export const de: UiText = {
       magazine: 'Magazin',
       souvenir: 'Souvenir',
       noir: 'Schwarzes Album',
+      planche: 'Kontaktbogen',
+      collection: 'Sammelalbum',
     },
     bookStyleHints: {
       classique: 'Schlicht, elfenbeinfarbenes Papier',
       magazine: 'Große Fotos, große Titel',
       souvenir: 'Polaroids und handgeschriebene Worte',
       noir: 'Schwarze Seiten, Fotos in Fotoecken',
+      planche: 'Kontaktbögen, mit Bleistift eingekreist',
+      collection: 'Nummerierte Sticker zum Einkleben',
     },
     bookStyleFromWall: 'Nach dem Ambiente Ihrer Leinwand gewählt.',
     bookNoirInkNote:
       'Hoher Farbauftrag: durchgehend schwarze Seiten, beim Druck „tiefes Schwarz“ anfragen. Der Einband ist aus schwarzem Leinen.',
+    bookPlancheInkNote:
+      'Mittlerer bis hoher Farbauftrag: helles Barytpapier, volle schwarze Filmstreifen. Der Einband ist eine Filmrolle.',
+    bookCollectionInkNote:
+      'Mittlerer Farbauftrag: hellblauer Grund, Einband in der Farbe des Abends.',
     bookTitle: 'Titel',
     bookSubtitle: 'Untertitel',
     bookSubtitleHint: 'Leer gelassen: das Datum des Abends.',

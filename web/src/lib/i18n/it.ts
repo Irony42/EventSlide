@@ -2287,16 +2287,24 @@ export const it: UiText = {
       magazine: 'Rivista',
       souvenir: 'Ricordo',
       noir: 'Album nero',
+      planche: 'Provino',
+      collection: 'Collezione',
     },
     bookStyleHints: {
       classique: 'Sobrio, carta avorio',
       magazine: 'Foto grandi, titoli grandi',
       souvenir: 'Polaroid e parole scritte a mano',
       noir: 'Pagine nere, foto con angolini',
+      planche: 'Provini cerchiati a matita',
+      collection: 'Figurine numerate da incollare',
     },
     bookStyleFromWall: 'Scelto in base all’atmosfera del tuo schermo.',
     bookNoirInkNote:
       'Inchiostro abbondante: pagine nere piene, chiedi alla tipografia il nero intenso. La copertina è in tela nera.',
+    bookPlancheInkNote:
+      'Inchiostro medio-abbondante: carta baritata chiara, strisce di pellicola nere piene. La copertina è un rullino.',
+    bookCollectionInkNote:
+      'Inchiostro medio: fondo azzurro chiaro, copertina nel colore pieno della serata.',
     bookTitle: 'Titolo',
     bookSubtitle: 'Sottotitolo',
     bookSubtitleHint: 'Vuoto: la data della serata.',

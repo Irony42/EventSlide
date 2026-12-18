@@ -602,7 +602,7 @@ describe('the text of the story pages', () => {
     const { pages } = await traced(style)
 
     expect(pages.map((p) => p.template)).toEqual(
-      expect.arrayContaining(['title', 'contents', 'stats', style === 'planche' ? 'contactSheet' : 'chapter', 'messages', 'thanks', 'end']),
+      expect.arrayContaining(['title', 'contents', 'stats', ...(style === 'planche' ? [] : ['chapter']), 'messages', 'thanks', 'end']),
     )
     for (const { template, trace } of pages) {
       trace.forEach((a, i) =>

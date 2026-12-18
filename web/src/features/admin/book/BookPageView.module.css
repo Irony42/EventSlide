@@ -539,3 +539,230 @@ p.authors {
 .glassSoft {
   color: var(--bk-noir-glass-soft);
 }
+
+/* --------------------------------------------------- Planche-contact -- */
+
+.planche {
+  --bk-title: var(--bk-font-archivo);
+  --bk-title-weight: 700;
+  --bk-body: var(--bk-font-archivo);
+  --bk-authors: var(--bk-font-archivo);
+  --bk-body-style: normal;
+}
+
+.planche .soft {
+  color: var(--bk-planche-soft);
+}
+
+.right {
+  text-align: end;
+}
+
+.pre {
+  white-space: pre-line;
+}
+
+.strip,
+.frame,
+.frameFull,
+.emptyFrame,
+.emptyCase,
+.sticker,
+.track,
+.trackFill {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+  block-size: calc(var(--h) * 1%);
+}
+
+.strip {
+  background: var(--bk-film);
+}
+
+.frame,
+.frameFull {
+  object-fit: cover;
+  box-sizing: border-box;
+}
+
+.frameFull {
+  object-fit: contain;
+  border: calc(0.5 * var(--pt)) solid var(--bk-ink);
+}
+
+.emptyFrame {
+  background: color-mix(in oklch, var(--bk-film-hole) 12%, var(--bk-film));
+}
+
+.amber {
+  color: var(--bk-amber);
+  text-align: center;
+  display: block;
+}
+
+.chip {
+  background: var(--bk-film);
+  color: var(--bk-amber);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pencil {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+  block-size: calc(var(--h) * 1%);
+  box-sizing: border-box;
+  border: calc(1.4 * var(--pt)) solid var(--bk-pencil);
+  border-radius: 50%;
+  rotate: var(--rot);
+  pointer-events: none;
+}
+
+.film {
+  position: absolute;
+  inset: 0;
+  background: var(--bk-film);
+}
+
+.onFilm {
+  color: var(--bk-accent-on-film);
+}
+
+.holeInk {
+  color: var(--bk-film-hole);
+}
+
+/* ------------------------------------------------------- Collection -- */
+
+.collection {
+  --bk-title: var(--bk-font-barlow-condensed);
+  --bk-title-weight: 800;
+  --bk-body: var(--bk-font-barlow);
+  --bk-authors: var(--bk-font-barlow);
+  --bk-body-style: normal;
+}
+
+.collection .title {
+  font-style: italic;
+  text-transform: uppercase;
+}
+
+.sticker {
+  box-sizing: border-box;
+  background: var(--bk-sticker);
+  rotate: var(--rot);
+  box-shadow: 0 calc(0.4 * var(--pt)) calc(1.2 * var(--pt))
+    color-mix(in oklch, var(--bk-navy) 25%, transparent);
+}
+
+.silver {
+  outline: calc(1 * var(--pt)) solid var(--bk-silver);
+}
+
+.stickerPhoto {
+  position: absolute;
+  inset-inline-start: calc(var(--px) * 1%);
+  inset-block-start: calc(var(--py) * 1%);
+  inline-size: calc(var(--pw) * 1%);
+  block-size: calc(var(--ph) * 1%);
+  object-fit: contain;
+}
+
+.stickerLabel {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(2 * var(--pt));
+  text-align: center;
+  font-size: calc(var(--fs) * var(--pt));
+  color: var(--bk-navy);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.pastille {
+  position: absolute;
+  inset-inline-start: calc(-2 * var(--pt));
+  inset-block-start: calc(0.5 * var(--pt));
+  inline-size: calc(var(--pw-mm) * 2.835 * var(--pt));
+  block-size: calc(var(--ph-mm) * 2.835 * var(--pt));
+  border-radius: 999px;
+  background: var(--bk-yellow);
+  color: var(--bk-navy);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(var(--fs) * var(--pt));
+  line-height: 1;
+}
+
+.emptyCase {
+  background: var(--bk-empty);
+  color: var(--bk-navy);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(3 * var(--pt));
+  font-size: calc(var(--fs, 8) * var(--pt));
+  opacity: 0.85;
+}
+
+.emptyCase .title,
+.emptyCase .body {
+  font-size: calc(var(--fs) * var(--pt));
+}
+
+.flatColour {
+  position: absolute;
+  inset: 0;
+  background: var(--bk-accent);
+}
+
+.silverEdge {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: calc(3 * var(--pt));
+  background: var(--bk-silver);
+}
+
+.navyBand {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 9%;
+  background: var(--bk-navy);
+}
+
+.band {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: calc(var(--h) * 1%);
+  background: var(--bk-accent);
+}
+
+.onAccent {
+  color: var(--bk-accent-ink, var(--bk-paper));
+}
+
+.white {
+  color: var(--bk-sticker);
+}
+
+.yellow {
+  color: var(--bk-yellow);
+}
+
+.track {
+  background: var(--bk-navy);
+}
+
+.trackFill {
+  background: var(--bk-accent);
+}

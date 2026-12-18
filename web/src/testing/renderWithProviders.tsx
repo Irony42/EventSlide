@@ -753,6 +753,9 @@ export const aPreviewPhoto = (
   missionLabel: null,
   authorLabel: null,
   hearts: 0,
+  time: '21:47',
+  photoNumber: 1,
+  selectionNumber: 1,
   ...overrides,
 })
 
@@ -772,6 +775,10 @@ export const aPreviewPage = (
   boxes,
   messages: [],
   firstMessages: false,
+  circled: [],
+  sheet: null,
+  empties: [],
+  stickerRange: null,
   ...overrides,
 })
 
@@ -788,6 +795,7 @@ export const aBookPreview = (overrides: Partial<BookPreviewDto> = {}): BookPrevi
     cover: 'plain',
     captionStyle: 'plain',
     chapterOpener: 'centered',
+    completionPage: false,
     minBodySize: 9,
   },
   colours: {
@@ -798,6 +806,7 @@ export const aBookPreview = (overrides: Partial<BookPreviewDto> = {}): BookPrevi
     accentStrong: '#8f6a2a',
     accentInk: '#ffffff',
     accentOnGlass: '#444444',
+    accentOnFilm: '#e0891f',
   },
   language: 'fr',
   cover: { title: 'Mariage', subtitle: '14 juin 2026', photo: aPreviewPhoto('p1') },
@@ -861,7 +870,11 @@ export const aBookPreview = (overrides: Partial<BookPreviewDto> = {}): BookPrevi
     favourites: 'Les coups de cœur',
     guestbook: "Le livre d'or",
     createdWith: 'Album créé avec EventSlide',
+    circledNote: 'Les vues cerclées au crayon sont agrandies sur les pages suivantes.',
+    emptyCase: 'non retenue',
+    collectionComplete: 'Collection complète',
   },
+  completion: { kept: 3, total: 3, holes: false },
   thanks: { heading: 'Merci à nos 1 photographes', names: [{ name: 'Léa', photoCount: 3 }] },
   closingNotes: [],
   ...overrides,

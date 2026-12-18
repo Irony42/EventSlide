@@ -1741,16 +1741,23 @@ export const pt: UiText = {
       magazine: 'Revista',
       souvenir: 'Lembrança',
       noir: 'Álbum preto',
+      planche: 'Folha de contactos',
+      collection: 'Coleção',
     },
     bookStyleHints: {
       classique: 'Sóbrio, papel marfim',
       magazine: 'Fotos grandes, títulos grandes',
       souvenir: 'Polaroids e recados à mão',
       noir: 'Páginas pretas, fotos presas por cantoneiras',
+      planche: 'Folhas de contactos, circuladas a lápis',
+      collection: 'Cromos numerados para colar',
     },
     bookStyleFromWall: 'Escolhido de acordo com o ambiente do seu telão.',
     bookNoirInkNote:
       'Tinta forte: páginas pretas inteiras, peça à gráfica o preto intenso. A capa é em tecido preto.',
+    bookPlancheInkNote:
+      'Tinta média a forte: papel baritado claro, tiras de filme pretas inteiras. A capa é um rolo de filme.',
+    bookCollectionInkNote: 'Tinta média: fundo azul pálido, capa na cor lisa da festa.',
     bookTitle: 'Título',
     bookSubtitle: 'Subtítulo',
     bookSubtitleHint: 'Em branco: a data da festa.',

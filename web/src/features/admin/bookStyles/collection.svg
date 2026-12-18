@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-hidden="true">
+  <defs>
+    <linearGradient id="photo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8da9b8"/>
+      <stop offset="0.6" stop-color="#c99a6a"/>
+      <stop offset="1" stop-color="#6b4a3c"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" fill="#e8ecf1"/>
+  <g>
+    <g transform="rotate(-1.2 26 30)"><rect x="12" y="12" width="28" height="34" fill="#fff"/><rect x="14" y="14" width="24" height="24" fill="url(#photo)"/></g>
+    <g transform="rotate(1 50 30)"><rect x="36" y="12" width="28" height="34" fill="#fff"/><rect x="38" y="14" width="24" height="24" fill="url(#photo)"/></g>
+    <g transform="rotate(-0.8 74 30)"><rect x="60" y="12" width="28" height="34" fill="#fff" stroke="#b4bdca" stroke-width="1.2"/><rect x="62" y="14" width="24" height="24" fill="url(#photo)"/></g>
+    <rect x="12" y="52" width="28" height="34" fill="#d0d7e0"/>
+    <g transform="rotate(1.2 50 70)"><rect x="36" y="52" width="28" height="34" fill="#fff"/><rect x="38" y="54" width="24" height="24" fill="url(#photo)"/></g>
+    <g transform="rotate(-1 74 70)"><rect x="60" y="52" width="28" height="34" fill="#fff"/><rect x="62" y="54" width="24" height="24" fill="url(#photo)"/></g>
+  </g>
+  <g fill="#ffd23f"><rect x="9" y="9" width="12" height="6" rx="3"/><rect x="33" y="9" width="12" height="6" rx="3"/><rect x="57" y="9" width="12" height="6" rx="3"/><rect x="33" y="49" width="12" height="6" rx="3"/><rect x="57" y="49" width="12" height="6" rx="3"/></g>
+  <rect x="12" y="90" width="76" height="4" fill="#14213d"/>
+</svg>

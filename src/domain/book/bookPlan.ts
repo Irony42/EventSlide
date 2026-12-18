@@ -542,7 +542,7 @@ export const composeBook = (input: BookInput, options: BookOptionsV2): BookPlan 
       if (!wantsEmpties) return layoutPages(units, previous, alone, fullCeiling, rules)
       const photos = units.flatMap((unit) => unit.photos)
       const pagesOf = emptyCasePages(photos, lastNumber)
-      lastNumber = photos.length === 0 ? lastNumber : numbers[photos[photos.length - 1]!.id]!
+      lastNumber = photos.reduce((_, photo) => numbers[photo.id]!, lastNumber)
       return pagesOf
     }
     if (!hasOpenings) {

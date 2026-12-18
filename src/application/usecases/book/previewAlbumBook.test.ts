@@ -448,6 +448,7 @@ describe('where things sit on the page', () => {
       cover: 'plain',
       captionStyle: 'plain',
       chapterOpener: 'centered',
+      completionPage: false,
       minBodySize: 9,
     })
 
@@ -466,6 +467,7 @@ describe('where things sit on the page', () => {
       cover: 'cloth',
       captionStyle: 'gel',
       chapterOpener: 'glassine',
+      completionPage: false,
       minBodySize: 11,
     })
     expect(noir.colours.paper).toBe('#16151a')
@@ -473,6 +475,35 @@ describe('where things sit on the page', () => {
     const magazine = await preview({ style: 'magazine' })
     expect(magazine.look.fullBleed).toBe(true)
     expect(magazine.colours.paper).toBe('#ffffff')
+  })
+
+  it('never crops a photograph on a frame or a sticker, and gives each one its hour and its numbers', async () => {
+    seedMany(40)
+    const planche = await preview({ style: 'planche' })
+    expect(planche.look).toMatchObject({ mount: 'frame', cover: 'roll' })
+    expect(planche.colours.accentOnFilm).toMatch(/^#[0-9a-f]{6}$/)
+    const sheet = planche.pages.find((p) => p.template === 'contactSheet')!
+    expect(sheet.slots.every((slot) => slot.contain)).toBe(true)
+    expect(sheet.sheet).toMatchObject({ plate: expect.stringContaining('1') })
+    expect(sheet.photos[0]).toMatchObject({
+      time: expect.stringMatching(/^\d{1,2}(:| h )\d{2}/),
+      selectionNumber: 1,
+    })
+
+    for (let i = 0; i < 60; i += 1) seed({ id: `q-${i}`, createdAt: atPlus(100_000 + i * 1000) })
+    const collection = await preview({
+      style: 'collection',
+      selection: { kind: 'best', target: 60 },
+      emptyCases: true,
+    })
+    expect(collection.look).toMatchObject({ mount: 'sticker', completionPage: true })
+    expect(collection.completion).toMatchObject({ total: 100, holes: true })
+    expect(collection.completion.kept).toBeLessThan(100)
+    const stickers = collection.pages.filter((p) => p.template === 'sticker6')
+    expect(stickers.length).toBeGreaterThan(0)
+    expect(stickers.flatMap((p) => p.empties).length).toBeGreaterThan(0)
+    expect(stickers[0]!.stickerRange).toMatch(/\d{3}/)
+    expect(stickers[0]!.photos[0]!.photoNumber).toBeGreaterThan(0)
   })
 
   it('carries the boxes of the texts of a story page, and the mission as the book prints it', async () => {

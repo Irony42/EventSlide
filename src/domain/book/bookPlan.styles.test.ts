@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { byArrival, type BookInput, type BookPhoto } from './bookInput'
 import { BOOK_STYLES, type BookOptionsV2 } from './bookOptionsV2'
-import { bookNumbers, composeBook, regularSample, type PlanPage } from './bookPlan'
+import { bookNumbers, composeBook, regularSample, stickerCellsOf, type PlanPage } from './bookPlan'
 import { COLLECTION_TOKENS, PLANCHE_TOKENS } from './bookStyles'
-import { BOOK_TEMPLATES, pageCountOf } from './bookTemplates'
+import { BOOK_TEMPLATES, CONTACT_STRIP, pageCountOf } from './bookTemplates'
 import { COUNTS, OPTIONS, generateAlbum, makePhoto, seeded } from './testing/bookFixtures'
 
 /** Spec 46, 7.2 and 7.4: Planche-contact and Collection (B3), and the rule every style keeps. */
@@ -229,5 +229,33 @@ describe('Collection', () => {
     expect(b).toEqual(a)
     const sorted = [...photos].sort(byArrival)
     expect(a[sorted[0]!.id]).toBe(1)
+  })
+})
+
+describe('stickerCellsOf', () => {
+  it('puts the photographs and the empty cases in number order, and a photograph with no number first', () => {
+    const page = {
+      slots: [
+        { photoId: 'a' as never, role: 'grid' as never },
+        { photoId: 'b' as never, role: 'grid' as never },
+      ],
+      empties: [4],
+    }
+    const cells = stickerCellsOf(page as never, { a: 5 })
+    expect(cells).toEqual([
+      { kind: 'photo', index: 1, number: 0 },
+      { kind: 'empty', number: 4 },
+      { kind: 'photo', index: 0, number: 5 },
+    ])
+    expect(stickerCellsOf({ slots: [] } as never, {})).toEqual([])
+  })
+})
+
+describe('the contact strips', () => {
+  it('stack down the page, one pitch apart', () => {
+    expect(CONTACT_STRIP.y(1) - CONTACT_STRIP.y(0)).toBeCloseTo(
+      CONTACT_STRIP.h + (2.2 / 210) * 100,
+      1,
+    )
   })
 })

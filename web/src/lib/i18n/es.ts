@@ -2308,16 +2308,24 @@ export const es: UiText = {
       magazine: 'Revista',
       souvenir: 'Recuerdo',
       noir: 'Álbum negro',
+      planche: 'Hoja de contactos',
+      collection: 'Colección',
     },
     bookStyleHints: {
       classique: 'Sobrio, papel marfil',
       magazine: 'Fotos grandes, titulares grandes',
       souvenir: 'Polaroids y palabras manuscritas',
       noir: 'Páginas negras, fotos con esquineros',
+      planche: 'Hojas de contactos, rodeadas a lápiz',
+      collection: 'Cromos numerados para pegar',
     },
     bookStyleFromWall: 'Elegido según el ambiente de su pantalla.',
     bookNoirInkNote:
       'Mucha tinta: páginas negras completas, pida a la imprenta negro intenso. La cubierta es de tela negra.',
+    bookPlancheInkNote:
+      'Tinta media a fuerte: papel baritado claro, tiras de película negras llenas. La cubierta es un rollo de película.',
+    bookCollectionInkNote:
+      'Tinta media: fondo azul pálido, cubierta en el color liso de la fiesta.',
     bookTitle: 'Título',
     bookSubtitle: 'Subtítulo',
     bookSubtitleHint: 'Vacío: la fecha de la fiesta.',

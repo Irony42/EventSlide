@@ -43,6 +43,7 @@ describe('BookPageView, the covers', () => {
         cover: 'photoFull',
         captionStyle: 'plain',
         chapterOpener: 'centered',
+        completionPage: false,
         minBodySize: 9,
       },
     })
@@ -62,6 +63,7 @@ describe('BookPageView, the covers', () => {
         cover: 'plain',
         captionStyle: 'plain',
         chapterOpener: 'centered',
+        completionPage: false,
         minBodySize: 11,
       },
     })
@@ -131,6 +133,7 @@ describe('BookPageView, the pages', () => {
         cover: 'photoFull',
         captionStyle: 'plain',
         chapterOpener: 'centered',
+        completionPage: false,
         minBodySize: 9,
       },
       pages: [aPreviewPage('full', hearted, [], slots)],
@@ -195,6 +198,8 @@ describe('BookPageView, the pages', () => {
           title: 'La nuit',
           subtitle: 'de 23 h à 2 h · 40 photos',
           firstPage: 20,
+          series: 'Série 1',
+          stickers: '12 vignettes',
         },
       ],
       pages: [aPreviewPage('chapter', [], [{ x: 20, y: 34, w: 60, h: 32 }], [], { chapter: 0 })],
@@ -299,6 +304,7 @@ describe('BookPageView, the pages', () => {
         cover: 'plain',
         captionStyle: 'plain',
         chapterOpener: 'centered',
+        completionPage: false,
         minBodySize: 11,
       },
       pages: [
@@ -324,6 +330,7 @@ const NOIR_LOOK = {
   cover: 'cloth',
   captionStyle: 'gel',
   chapterOpener: 'glassine',
+  completionPage: false,
   minBodySize: 11,
 } as const
 
@@ -394,6 +401,8 @@ describe('BookPageView, Album noir', () => {
           title: 'La soirée',
           subtitle: 'de 19 h à 22 h · 4 photos',
           firstPage: 3,
+          series: 'Série 1',
+          stickers: '12 vignettes',
         },
       ],
       pages: [{ ...aPreviewPage('chapter', [], [{ x: 20, y: 34, w: 60, h: 32 }]), chapter: 0 }],
@@ -403,5 +412,81 @@ describe('BookPageView, Album noir', () => {
     expect(container.querySelector('[class*="glass"]')).not.toBeNull()
     expect(screen.getByText('I')).toBeVisible()
     expect(screen.getByText('La soirée')).toBeVisible()
+  })
+})
+
+describe('BookPageView, Planche-contact and Collection (spec 46)', () => {
+  const photo = (id: string, n: number) =>
+    aPreviewPhoto(id, { photoNumber: n, selectionNumber: n, time: '21:47', author: 'Léa' })
+  const filmLook = {
+    ...aBookPreview().look,
+    mount: 'frame' as const,
+    cover: 'roll' as const,
+    captionStyle: 'frameNo' as const,
+    chapterOpener: 'contact' as const,
+  }
+  const stickerLook = {
+    ...aBookPreview().look,
+    mount: 'sticker' as const,
+    cover: 'flatColour' as const,
+    captionStyle: 'stickerNo' as const,
+    chapterOpener: 'series' as const,
+    completionPage: true,
+  }
+
+  it('draws the contact sheet: a strip per row of six, a number under each view, a circle on a circled one', () => {
+    const photos = Array.from({ length: 8 }, (_, i) => photo(`p${i}`, i + 1))
+    const slots = photos.map((_, i) => ({
+      x: 9 + (i % 6) * 13,
+      y: 17 + Math.floor(i / 6) * 13,
+      w: 12,
+      h: 8,
+      contain: true,
+      hero: false,
+    }))
+    const boxes = [0, 1, 2, 3].map((i) => ({ x: 9, y: 4 + i, w: 40, h: 3 }))
+    const page = aPreviewPage('contactSheet', photos, boxes, slots, {
+      circled: ['p1'],
+      sheet: { plate: 'Planche 1', views: '8 vues', hours: '21:00 à 23:00' },
+    })
+    const { container } = render(
+      <BookPageView
+        preview={aBookPreview({ style: 'planche', look: filmLook, pages: [page] })}
+        sheet={{ kind: 'page', page, index: 0, half: null, number: 1 }}
+        quality="thumb"
+      />,
+    )
+    expect(container.querySelectorAll('[data-strip]')).toHaveLength(2)
+    expect(screen.getByText('Planche 1')).toBeInTheDocument()
+    expect(screen.getByText('8')).toBeInTheDocument()
+  })
+
+  it('draws a sticker page with its real numbers and an empty case', () => {
+    const photos = [photo('a', 3), photo('b', 5)]
+    const slots = photos.map((_, i) => ({
+      x: 8 + i * 30,
+      y: 16,
+      w: 25,
+      h: 34,
+      contain: true,
+      hero: false,
+    }))
+    const page = aPreviewPage('sticker6', photos, [{ x: 8, y: 6, w: 84, h: 7 }], slots, {
+      empties: [{ x: 8, y: 56, w: 25, h: 34, number: 4 }],
+      stickerRange: 'Numéros 003 à 005',
+    })
+    const { container } = render(
+      <BookPageView
+        preview={aBookPreview({ style: 'collection', look: stickerLook, pages: [page] })}
+        sheet={{ kind: 'page', page, index: 0, half: null, number: 1 }}
+        quality="thumb"
+      />,
+    )
+    expect(container.querySelectorAll('[data-sticker]')).toHaveLength(2)
+    expect(container.querySelectorAll('[data-empty-case]')).toHaveLength(1)
+    expect(screen.getByText('003')).toBeInTheDocument()
+    expect(screen.getByText('005')).toBeInTheDocument()
+    expect(screen.getByText('004')).toBeInTheDocument()
+    expect(screen.getByText('Numéros 003 à 005')).toBeInTheDocument()
   })
 })

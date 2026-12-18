@@ -176,7 +176,8 @@ export type AlbumBookDto =
       }
     }
 /** The three styles of the photo book (spec 26). */
-export type AlbumBookStyle = 'classique' | 'magazine' | 'souvenir' | 'noir'
+export type AlbumBookStyle =
+  'classique' | 'magazine' | 'souvenir' | 'noir' | 'planche' | 'collection'
 /** Every photograph, or the best ones, to a length (spec 26). */
 export type AlbumBookSelection =
   { readonly kind: 'all' } | { readonly kind: 'best'; readonly target: 60 | 120 | 200 }
@@ -608,6 +609,9 @@ export interface BookPreviewPhotoDto {
   /** The author as the book's credit line ("photo Léa"). */
   readonly authorLabel: string | null
   readonly hearts: number
+  readonly time: string
+  readonly photoNumber: number
+  readonly selectionNumber: number
 }
 
 /** One page of the plan; a `wide` one has `span: 2` and runs over a double page. */
@@ -634,6 +638,16 @@ export interface BookPreviewPageDto {
   }[]
   readonly messages: readonly { readonly text: string; readonly author: string | null }[]
   readonly firstMessages: boolean
+  readonly circled: readonly string[]
+  readonly sheet: { readonly plate: string; readonly views: string; readonly hours: string } | null
+  readonly empties: readonly {
+    readonly x: number
+    readonly y: number
+    readonly w: number
+    readonly h: number
+    readonly number: number
+  }[]
+  readonly stickerRange: string | null
 }
 
 /**
@@ -641,7 +655,7 @@ export interface BookPreviewPageDto {
  * makes the PDF. Transcribed from `BookPreviewDto`. Moderators only: it carries guest words.
  */
 export interface BookPreviewDto {
-  readonly style: 'classique' | 'magazine' | 'souvenir' | 'noir'
+  readonly style: 'classique' | 'magazine' | 'souvenir' | 'noir' | 'planche' | 'collection'
   readonly colours: {
     readonly paper: string
     readonly ink: string
@@ -650,15 +664,17 @@ export interface BookPreviewDto {
     readonly accentStrong: string
     readonly accentInk: string
     readonly accentOnGlass: string
+    readonly accentOnFilm: string
   }
   /** What the style does to the page. */
   readonly look: {
     readonly fullBleed: boolean
     readonly polaroid: boolean
-    readonly mount: 'none' | 'polaroid' | 'corners'
-    readonly cover: 'plain' | 'photoFull' | 'cloth'
-    readonly captionStyle: 'plain' | 'gel'
-    readonly chapterOpener: 'centered' | 'glassine'
+    readonly mount: 'none' | 'polaroid' | 'corners' | 'frame' | 'sticker'
+    readonly cover: 'plain' | 'photoFull' | 'cloth' | 'roll' | 'flatColour'
+    readonly captionStyle: 'plain' | 'gel' | 'frameNo' | 'stickerNo'
+    readonly chapterOpener: 'centered' | 'glassine' | 'contact' | 'series'
+    readonly completionPage: boolean
     readonly minBodySize: number
   }
   readonly language: string
@@ -677,6 +693,8 @@ export interface BookPreviewDto {
     readonly title: string
     readonly subtitle: string
     readonly firstPage: number
+    readonly series: string
+    readonly stickers: string
   }[]
   readonly contents: readonly { readonly label: string; readonly page: number }[]
   readonly stats: {
@@ -695,7 +713,11 @@ export interface BookPreviewDto {
     readonly favourites: string
     readonly guestbook: string
     readonly createdWith: string
+    readonly circledNote: string
+    readonly emptyCase: string
+    readonly collectionComplete: string
   }
+  readonly completion: { readonly kept: number; readonly total: number; readonly holes: boolean }
   readonly thanks: {
     readonly heading: string
     readonly names: readonly { readonly name: string; readonly photoCount: number }[]

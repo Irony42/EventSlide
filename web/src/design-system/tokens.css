@@ -2151,6 +2151,20 @@
   --bk-noir-warp: oklch(0% 0 0 / 0.25);
   --bk-font-caslon-display: 'Libre Caslon Display', var(--pd-font-serif);
   --bk-font-caslon: 'Libre Caslon Text', var(--pd-font-serif);
+  /* spec46 B3: Planche-contact and Collection, the mock-up's hex (an ink and a film are not converted). */
+  --bk-film: #1e1e1e;
+  --bk-film-hole: #f1f0ec;
+  --bk-amber: #e0891f;
+  --bk-planche-soft: #4a4a47;
+  --bk-pencil: #d9332a;
+  --bk-navy: #14213d;
+  --bk-empty: #d0d7e0;
+  --bk-yellow: #ffd23f;
+  --bk-sticker: #ffffff;
+  --bk-silver: #b4bdca;
+  --bk-font-archivo: 'Archivo Narrow', var(--font-sans);
+  --bk-font-barlow-condensed: 'Barlow Condensed', 'Archivo Narrow', var(--font-sans);
+  --bk-font-barlow: 'Barlow', var(--font-sans);
   --bk-font-belle: 'La Belle Aurore', var(--pd-font-hand);
 
   --pd-font-serif: 'Cormorant Garamond', ui-serif, Georgia, serif;

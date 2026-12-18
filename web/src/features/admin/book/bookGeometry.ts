@@ -111,3 +111,43 @@ const MM_PT = 72 / 25.4
 /** The size of a photograph's corners, in points: 7.5 mm, or 0.22 of the short side of a small one. */
 export const cornerSizePt = (frame: Box): number =>
   Math.min(7.5 * MM_PT, 0.22 * (Math.min(frame.w, frame.h) / 100) * TRIM_PT)
+
+/** The tilt of a sticker: the Souvenir hash scaled to 1.2 degrees at most (the PDF's `stickerTilt`). */
+export const stickerTilt = (id: string): number => (polaroidRotation(id) / 4) * 1.2
+
+/** The sticker that hugs a photograph in a slot (percent), as `drawSticker` computes it in points. */
+export const stickerFrame = (
+  slot: Box,
+  aspect: number,
+  hero: boolean,
+  captioned: boolean,
+): { frame: Box; photo: Box; padPct: number; bandPt: number } => {
+  const toPt = (v: number): number => (v / 100) * TRIM_PT
+  const w = toPt(slot.w)
+  const h = toPt(slot.h)
+  const pad = Math.min(2.2 * MM_PT, 0.04 * Math.min(w, h))
+  const size = hero ? 11 : 7.5
+  const band = size * 1.25 + 6
+  const caption = hero && captioned ? 30 : 0
+  const avail = {
+    x: slot.x,
+    y: slot.y,
+    w: ((w - 2 * pad) / TRIM_PT) * 100,
+    h: Math.max(((h - pad - band - caption) / TRIM_PT) * 100, (6 / 210) * 100),
+  }
+  const photo = containBox(avail, aspect)
+  const frameW = photo.w + ptPct(2 * pad)
+  const frameH = photo.h + ptPct(pad + band)
+  const frame = {
+    x: slot.x + (slot.w - frameW) / 2,
+    y: slot.y + (slot.h - ptPct(caption) - frameH) / 2,
+    w: frameW,
+    h: frameH,
+  }
+  return {
+    frame,
+    photo: { x: frame.x + ptPct(pad), y: frame.y + ptPct(pad), w: photo.w, h: photo.h },
+    padPct: ptPct(pad),
+    bandPt: band,
+  }
+}

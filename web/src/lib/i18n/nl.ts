@@ -1753,16 +1753,24 @@ export const nl: UiText = {
       magazine: 'Magazine',
       souvenir: 'Souvenir',
       noir: 'Zwart album',
+      planche: 'Contactblad',
+      collection: 'Collectie',
     },
     bookStyleHints: {
       classique: 'Sober, ivoorkleurig papier',
       magazine: 'Grote foto’s, grote titels',
       souvenir: 'Polaroids en handgeschreven woorden',
       noir: 'Zwarte pagina’s, foto’s in fotohoekjes',
+      planche: 'Contactbladen, met potlood omcirkeld',
+      collection: 'Genummerde stickers om te plakken',
     },
     bookStyleFromWall: 'Gekozen op basis van de sfeer van je wand.',
     bookNoirInkNote:
       'Veel inkt: volledig zwarte pagina’s, vraag de drukker om dieptezwart. De kaft is van zwart linnen.',
+    bookPlancheInkNote:
+      'Gemiddelde tot veel inkt: licht barietpapier, volle zwarte filmstroken. De kaft is een filmrol.',
+    bookCollectionInkNote:
+      'Gemiddelde inkt: lichtblauw papier, een kaft in de effen kleur van de avond.',
     bookTitle: 'Titel',
     bookSubtitle: 'Ondertitel',
     bookSubtitleHint: 'Leeg: de datum van het feest.',

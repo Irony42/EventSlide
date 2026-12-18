@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-hidden="true">
+  <defs>
+    <linearGradient id="photo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8da9b8"/>
+      <stop offset="0.6" stop-color="#c99a6a"/>
+      <stop offset="1" stop-color="#6b4a3c"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" fill="#f1f0ec"/>
+  <g fill="#121212">
+    <rect x="10" y="18" width="80" height="14"/>
+    <rect x="10" y="35" width="80" height="14"/>
+    <rect x="10" y="52" width="80" height="14"/>
+  </g>
+  <g fill="url(#photo)">
+    <rect x="13" y="20" width="16" height="9"/><rect x="31" y="20" width="16" height="9"/><rect x="49" y="20" width="16" height="9"/><rect x="67" y="20" width="16" height="9"/>
+    <rect x="13" y="37" width="16" height="9"/><rect x="31" y="37" width="16" height="9"/><rect x="49" y="37" width="16" height="9"/><rect x="67" y="37" width="16" height="9"/>
+    <rect x="13" y="54" width="16" height="9"/><rect x="31" y="54" width="16" height="9"/><rect x="49" y="54" width="16" height="9"/><rect x="67" y="54" width="16" height="9"/>
+  </g>
+  <ellipse cx="57" cy="41.5" rx="12" ry="7.5" fill="none" stroke="#d9332a" stroke-width="1.6" transform="rotate(-4 57 41.5)"/>
+  <g fill="#e0891f"><rect x="13" y="30" width="3" height="1.2"/><rect x="31" y="30" width="3" height="1.2"/><rect x="49" y="47" width="3" height="1.2"/></g>
+  <rect x="10" y="76" width="34" height="4" fill="#121212"/>
+  <rect x="10" y="84" width="22" height="2" fill="#9a9a96"/>
+</svg>

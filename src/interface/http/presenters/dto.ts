@@ -2065,7 +2065,7 @@ export type AlbumBookDto =
         readonly title: string
         readonly subtitle: string
         readonly language: string
-        readonly style: 'classique' | 'magazine' | 'souvenir' | 'noir'
+        readonly style: 'classique' | 'magazine' | 'souvenir' | 'noir' | 'planche' | 'collection'
         readonly selection:
           { readonly kind: 'all' } | { readonly kind: 'best'; readonly target: 60 | 120 | 200 }
         readonly showAuthors: boolean
@@ -2245,6 +2245,10 @@ export interface BookPreviewPhotoDto {
   readonly missionLabel: string | null
   readonly authorLabel: string | null
   readonly hearts: number
+  /** The hour in the book's zone, the real number among the evening's photographs, and the rank among the book's. */
+  readonly time: string
+  readonly photoNumber: number
+  readonly selectionNumber: number
 }
 
 /** One page of the plan; a `wide` one has `span: 2` and runs over a double page. */
@@ -2271,6 +2275,18 @@ export interface BookPreviewPageDto {
   }[]
   readonly messages: readonly { readonly text: string; readonly author: string | null }[]
   readonly firstMessages: boolean
+  /** A contact sheet: the circled views (photograph ids) and its header words. */
+  readonly circled: readonly string[]
+  readonly sheet: { readonly plate: string; readonly views: string; readonly hours: string } | null
+  /** A page of stickers: its empty cases and the range of numbers it covers. */
+  readonly empties: readonly {
+    readonly x: number
+    readonly y: number
+    readonly w: number
+    readonly h: number
+    readonly number: number
+  }[]
+  readonly stickerRange: string | null
 }
 
 /**
@@ -2279,7 +2295,7 @@ export interface BookPreviewPageDto {
  * the book's content, shown to the people who may ask for the book.
  */
 export interface BookPreviewDto {
-  readonly style: 'classique' | 'magazine' | 'souvenir' | 'noir'
+  readonly style: 'classique' | 'magazine' | 'souvenir' | 'noir' | 'planche' | 'collection'
   readonly colours: {
     readonly paper: string
     readonly ink: string
@@ -2288,15 +2304,17 @@ export interface BookPreviewDto {
     readonly accentStrong: string
     readonly accentInk: string
     readonly accentOnGlass: string
+    readonly accentOnFilm: string
   }
   /** What the style does to the page. */
   readonly look: {
     readonly fullBleed: boolean
     readonly polaroid: boolean
-    readonly mount: 'none' | 'polaroid' | 'corners'
-    readonly cover: 'plain' | 'photoFull' | 'cloth'
-    readonly captionStyle: 'plain' | 'gel'
-    readonly chapterOpener: 'centered' | 'glassine'
+    readonly mount: 'none' | 'polaroid' | 'corners' | 'frame' | 'sticker'
+    readonly cover: 'plain' | 'photoFull' | 'cloth' | 'roll' | 'flatColour'
+    readonly captionStyle: 'plain' | 'gel' | 'frameNo' | 'stickerNo'
+    readonly chapterOpener: 'centered' | 'glassine' | 'contact' | 'series'
+    readonly completionPage: boolean
     readonly minBodySize: number
   }
   readonly language: string
@@ -2315,6 +2333,8 @@ export interface BookPreviewDto {
     readonly title: string
     readonly subtitle: string
     readonly firstPage: number
+    readonly series: string
+    readonly stickers: string
   }[]
   readonly contents: readonly { readonly label: string; readonly page: number }[]
   readonly stats: {
@@ -2333,7 +2353,11 @@ export interface BookPreviewDto {
     readonly favourites: string
     readonly guestbook: string
     readonly createdWith: string
+    readonly circledNote: string
+    readonly emptyCase: string
+    readonly collectionComplete: string
   }
+  readonly completion: { readonly kept: number; readonly total: number; readonly holes: boolean }
   readonly thanks: {
     readonly heading: string
     readonly names: readonly { readonly name: string; readonly photoCount: number }[]

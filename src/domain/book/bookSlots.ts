@@ -26,7 +26,12 @@ export const slotForStyle = (
 
 /** Is the photograph of this slot contained whole (never cropped) rather than filling it? */
 export const isContained = (
-  style: Pick<BookStyleDef, 'fullTemplate'>,
+  style: Pick<BookStyleDef, 'fullTemplate' | 'mount'>,
   template: TemplateId,
   slot: TemplateSlot,
-): boolean => slot.contain === true || (template === 'full' && style.fullTemplate === 'single')
+): boolean =>
+  slot.contain === true ||
+  (template === 'full' && style.fullTemplate === 'single') ||
+  // A frame and a sticker hold the print whole (spec 46): they never crop it.
+  style.mount === 'frame' ||
+  style.mount === 'sticker'

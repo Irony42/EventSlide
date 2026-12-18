@@ -2316,16 +2316,24 @@ export const fr = {
       magazine: 'Magazine',
       souvenir: 'Souvenir',
       noir: 'Album noir',
+      planche: 'Planche-contact',
+      collection: 'Collection',
     } satisfies Record<AlbumBookStyle, string>,
     bookStyleHints: {
       classique: 'Sobre, papier ivoire',
       magazine: 'Grandes photos, grands titres',
       souvenir: 'Polaroïds et mots manuscrits',
       noir: 'Pages noires, photos tenues par des coins',
+      planche: 'Planche de vues, cercles au crayon',
+      collection: 'Vignettes numérotées à coller',
     } satisfies Record<AlbumBookStyle, string>,
     bookStyleFromWall: 'Choisi d’après l’ambiance de votre mur.',
     bookNoirInkNote:
       'Encre forte : pages noires pleines, à demander à l’imprimeur en noir riche. La couverture est en toile noire.',
+    bookPlancheInkNote:
+      'Encre moyenne à forte : fond baryté clair, bandes de film noires pleines. La couverture est un rouleau de pellicule.',
+    bookCollectionInkNote:
+      'Encre moyenne : fond bleu pâle, couverture en aplat de la couleur de la soirée.',
     bookTitle: 'Titre',
     bookSubtitle: 'Sous-titre',
     bookSubtitleHint: 'Vide : la date de la soirée.',

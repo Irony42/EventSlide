@@ -21,7 +21,7 @@ import type { BookChunk } from '../src/application/ports/bookFileStore'
 import { pickCoverPhoto } from '../src/domain/book/bookCover'
 import type { BookMessage, BookPhoto } from '../src/domain/book/bookInput'
 import { BOOK_STYLES, type BookOptionsV2 } from '../src/domain/book/bookOptionsV2'
-import { composeBook, type PlanPage } from '../src/domain/book/bookPlan'
+import { bookNumbers, composeBook, type PlanPage } from '../src/domain/book/bookPlan'
 import { planForPrint } from '../src/domain/book/bookPrint'
 import { BOOK_STYLE_DEFS, resolveBookColours } from '../src/domain/book/bookStyles'
 import { BOOK_TEXTS } from '../src/domain/book/bookTexts'
@@ -157,6 +157,7 @@ const main = async (): Promise<void> => {
         nameOf(photos[photoIndex.get(slot.photoId) as number]?.guestId ?? null),
       ),
       missions: page.slots.map(() => null),
+      times: page.slots.map(() => '21:47'),
       messages: (page.messageIds ?? []).map((id) => ({
         text: messageText.get(id) as string,
         author: nameOf(messages.find((m) => m.id === id)?.guestId ?? null),
@@ -171,6 +172,7 @@ const main = async (): Promise<void> => {
     })
     const input: BookRenderInput = {
       plan,
+      numbers: bookNumbers(plan, photos),
       printPages: print.kind === 'ready' ? print.pages : null,
       style: BOOK_STYLE_DEFS[style],
       colours: resolveBookColours(style, 345),

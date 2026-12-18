@@ -2237,16 +2237,24 @@ export const en: UiText = {
       magazine: 'Magazine',
       souvenir: 'Souvenir',
       noir: 'Black album',
+      planche: 'Contact sheet',
+      collection: 'Collection',
     },
     bookStyleHints: {
       classique: 'Understated, ivory paper',
       magazine: 'Big photos, big headlines',
       souvenir: 'Polaroids and handwritten words',
       noir: 'Black pages, photos held by corners',
+      planche: 'Contact sheets, circled in pencil',
+      collection: 'Numbered stickers to stick in',
     },
     bookStyleFromWall: 'Chosen from the ambiance of your wall.',
     bookNoirInkNote:
       'Heavy ink: solid black pages, ask your printer for rich black. The cover is black cloth.',
+    bookPlancheInkNote:
+      'Medium to heavy ink: light baryta paper, solid black film strips. The cover is a roll of film.',
+    bookCollectionInkNote:
+      'Medium ink: pale blue paper, a cover in the flat colour of the evening.',
     bookTitle: 'Title',
     bookSubtitle: 'Subtitle',
     bookSubtitleHint: 'Left empty: the date of the evening.',
