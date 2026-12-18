@@ -40,8 +40,8 @@ for that data and the rules the mails follow. The mails, the routes and the page
    nothing wider; a leak test feeds every one of those texts and asserts none appears in any of the nine mails.
 4. **A third party can type an address, and there is no double opt-in** (decision 45-4: a mail to confirm would lose most
    addresses). What the victim receives is therefore limited by construction (decision 3) and by counters that **do not live with the
-   reply**: 5 receipts and 3 recovery mails per address and per day across the whole box (`guest_mail_throttle`, keyed by the
-   SHA-256 of the normalised address, no salt), 200 mails per party and per day, 3 address changes per reply and per day, the
+   reply**: 5 receipts, 3 recovery mails and 10 mails of any kind per address and per day across the whole box (`guest_mail_throttle`, keyed by the
+   SHA-256 of the normalised address, no salt), 200 mails per party and per day, 3 address changes per reply and per day (counted in their own table, so erasing the address and giving one again does not start the count over), the
    existing rate limiters, the day's budget, and "stop receiving" in every mail. Erasing a reply and giving it again resets nothing.
 5. **Every mail carries two links** (the action and "stop receiving") **and, when the box is served over https, a one-click
    `List-Unsubscribe`** (RFC 8058): the guest has no account where to switch anything off. The stop link is a page with a button, and
@@ -49,12 +49,12 @@ for that data and the rules the mails follow. The mails, the routes and the page
    and the signup's routes are, and the stop token travels in the path (masked in the logs) and in the fragment, never in a query.
 6. **Noted before sent, valid for a while, read again just before the send.** The rules of ADR 0019 (decisions 3 and 7) apply: a
    ledger row decides who sends (`guest_mail_notices`), a mail that is late is noted without being sent, and the reply, its address
-   and the mail's condition are **read again for each recipient**: a reply that became "no", was erased or lost its address receives
-   nothing. A queue (promotion, cancellation, reinstatement) is replayed by the hourly sweep until the mail stops being worth sending.
+   and the mail's condition are **read again for each recipient**, and a **gate** is asked before anything (`GUEST_MAILS`, the invitation's switch, its cancellation, the event taken down, the client suspended or closing: a cancelled invitation sends only `cancelled` and `restored`): a reply that became "no", was erased or lost its address receives
+   nothing. The ledger row says **how** it was settled (`sent` only once the relay accepted the mail, `skipped` otherwise), and only `sent` counts as a mail; the claim that precedes the relay checks the address still exists. A place taken in a counter is given back when a later step refuses the mail. A queue (promotion, cancellation, reinstatement) is replayed by the hourly sweep until the mail stops being worth sending.
 7. **A mail is never the only way to know.** Everything a mail says is on the invitation's page. Without a relay nothing exists: no
    field, no mail, no datum (`Mailer.canDeliver`).
 8. **Budget.** Guest mails take their places under `GUEST_MAIL_MAX_PER_DAY`, **lower** than `MAIL_FOLLOWUP_MAX_PER_DAY`, so the hosts'
-   mails keep their room (a second counter, `mail_daily_counts.guest_count`, in the same conditional statement). A grouped send takes
+   mails keep their room (a second counter, `mail_daily_counts.guest_count`, in the same conditional statement); a boot with the guests' ceiling at or above the hosts' is refused. A grouped send takes
    its places by batches of ten and the sweep resumes; the evening before is served last. What the budget refuses and that has become
    stale is counted and told to the host as a number.
 9. **Off by default on a self-hosted box** (`GUEST_MAILS=off`): this is a new personal datum, and the operator must have said so in
@@ -80,6 +80,7 @@ for that data and the rules the mails follow. The mails, the routes and the page
 
 ### Neutral
 
+- **`guest_invites.mailed_details` starts NULL** on the invitations that exist: the hour is read in an IANA zone, which SQL cannot do. PR 5 seeds the baseline from the invitation as it was, on the first save, **before any change mail can be written**: until then `changedFields(null, …)` finds nothing and no false change is ever mailed.
 - The household's link, shared by the host (sometimes in a group), lets whoever holds it change the address of that household's
   reply: the link already gives the right to change the reply, and the change count per day is bounded.
 - A recovery request made by a third party does not break the guest's access: the old token stops only when the link is opened.

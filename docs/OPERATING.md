@@ -438,7 +438,7 @@ What is measured, and what is not:
   and the card says so.
 
 **The curves live in memory and start again at zero after every restart**; the card says so under them. The one thing kept
-is the disk trend: one reading of the photographs' disk a day in the `site_metrics_daily` table (migration 052), kept 400
+is the disk trend: one reading of the photographs' disk a day in the `site_metrics_daily` table (migration 051), kept 400
 days, from which the card draws 30 days, the growth per day and "full in about N days" once there are seven days of readings.
 No setting is added: the thresholds of the verdict are fixed (`src/domain/site/serverHealth.ts`).
 

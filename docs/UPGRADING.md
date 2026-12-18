@@ -1494,6 +1494,9 @@ or [without](#without-docker), with `vX.Y.Z` as `v3.26.0`.
 - **Before you turn it on, from a later version:** an address per reply is **a new personal datum**, kept in clear and erased
   with the reply, never shown to the host. Say so in your privacy policy first. It needs a working relay (`SMTP_URL`,
   `MAIL_FROM`); without one nothing is offered. **`GUEST_MAIL_MAX_PER_DAY` is the guests' own daily ceiling**: set it
-  **lower** than `MAIL_FOLLOWUP_MAX_PER_DAY` so the hosts' mails keep their place under your relay's quota.
+  **lower** than `MAIL_FOLLOWUP_MAX_PER_DAY` so the hosts' mails keep their place under your relay's quota; **a boot with both set and the
+  guests' ceiling at or above the hosts' is refused**.
 - The `/api/about` answer gains `features.guestMail` (`true` when the box can deliver mail **and** `GUEST_MAILS` is `on`).
-  The daily counters of guest mails are erased with the daily counts, after seven days.
+  The guests' day counter (`mail_daily_counts.guest_count`) is erased with the daily counts, after **seven days**; the
+  per-address and per-event throttle counters (`guest_mail_throttle`) are kept **two days**, and hold no address, only its
+  SHA-256 digest.
