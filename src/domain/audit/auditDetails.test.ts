@@ -205,6 +205,7 @@ describe('validateDetails', () => {
     // of its own; it is listed here so that a second such kind is a line in a diff.
     expect(Object.keys(detail).sort()).toEqual([
       'boolean',
+      'eventRole',
       'instant',
       'integer',
       'nullable',
@@ -212,6 +213,23 @@ describe('validateDetails', () => {
       'reason',
       'termsVersion',
     ])
+  })
+
+  describe('the eventRole kind', () => {
+    const WITH_ROLE = { role: detail.eventRole }
+
+    it.each(['owner', 'cohost', 'moderator'])('accepts %s', (role) => {
+      expect(validateDetails(WITH_ROLE, { role }).ok).toBe(true)
+    })
+
+    it.each([['admin'], ['OWNER'], ['camille@example.test'], [''], [1], [null]])(
+      'refuses %p, which is not one of the three roles',
+      (value) => {
+        const result = validateDetails(WITH_ROLE, { role: value as string })
+
+        expect(!result.ok && result.error.details).toEqual({ path: 'role', problem: 'wrongType' })
+      },
+    )
   })
 
   describe('the reason kind', () => {

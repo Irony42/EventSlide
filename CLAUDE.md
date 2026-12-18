@@ -132,7 +132,7 @@ src/
     announcements/ The wall's scheduled announcements: text, kind, bounds, the derived phase, what the public wall may be told and when two collide (spec 21)
     site/          What the operator may see of the box: the closed field vocabulary and the rows of the content-free overview (roadmap §10.4; served by `/api/site`, G2-14)
     channels/      Messaging channels (spec 27, ADR 0015): the generic core a Telegram group (and later WhatsApp) feeds: the normalised inbound message and `parseCommand`, the conversation-to-event binding and its decision, a sender as a guest, the admission of a media, and the bot's replies in seven languages
-    signups/       Self-service signup (spec 31, ADR 0018): a request's states and transitions (`approving` is the claim), what the form does with an address (`create` / `resend` / `silent`, never depending on whether an account exists), how long a request is kept (60 days at most), and the mode `off` / `review` / `open`
+    signups/       Self-service signup (spec 31, ADR 0018): a request's states and transitions (`approving` is the claim), what the form does with an address (`create` / `resend` / `silent`, never depending on whether an account exists), how long a request is kept (60 days at most), where it came from (`origin`, a closed enum, counted per day in `signup_origin_counts`), and the mode `off` / `review` / `open`
     feedback/      The hosts' feedback (spec 43, ADR 0025): when an evening is finished and who is asked about it (`finishedEvent`, `feedbackAsk`), the occasions, and a feedback's rules (validation, the operator's status, the withdrawal and the tombstone)
     notices/       Host e-mail notices (spec 32, ADR 0019): the kinds and families a notice belongs to, how long each stays worth sending (`isFresh`: past it a notice is noted without being sent), quiet hours, the rules of the replies' calendar (the warning before the erasure, the daily digest, the deadline, the stop, the full house), of a long job and of the event's life, and `RsvpFigures`, the projection of the replies that carries no guest's text
   application/
@@ -315,7 +315,7 @@ that renders guest-supplied content. The short version:
   from a source checkout load with `--env-file`.
 - An account also carries a **site role** (`none` / `operator`, roadmap §10.1) saying
   whether it operates the box. It is not a rung above `owner`: it grants nothing inside
-  any event, `requireRole` never reads it, and a route that would let an operator see a
+  any event, `requireCapability` never reads it, and a route that would let an operator see a
   client's photographs is a different item (§10.6) with a time-box and an audit trail.
   There are named tests at rings 4 and 6; do not "fix" them by widening a check.
 - Public write endpoints are rate-limited per IP **and** per event, with a byte quota.
@@ -324,7 +324,7 @@ that renders guest-supplied content. The short version:
   and event scoping apply to every byte.
 - **The shared gallery link (roadmap §4.1) is the one surface that hands originals to the
   public**, and it is a capability, not a principal: a token stored only as its SHA-256,
-  granting while its creator is still an owner (read per request), showing `published`
+  granting while its creator is still an owner or co-host (read per request), showing `published`
   and nothing else. Its media goes out only by signed one-hour URLs that carry the link's
   **id**, never its token, and re-read the link on every request so revocation is
   immediate; every dead link is the same `404 gallery.notAvailable`. `galleryAccess.ts`

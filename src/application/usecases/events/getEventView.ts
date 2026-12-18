@@ -32,7 +32,7 @@ import type { EventLimits, GetEventLimits } from './getEventLimits'
  * answer a question about one event. It is one use case now, and the counts are one event's.
  *
  * It takes the `Event` and not an id: the decision to show this event to this caller was taken
- * by the use case that returned it (and by `requireRole` before that), so this one has nothing
+ * by the use case that returned it (and by `requireCapability` before that), so this one has nothing
  * to authorise and cannot be asked about an event the caller has not been handed. It cannot
  * fail, so it does not answer with a `Result`.
  *

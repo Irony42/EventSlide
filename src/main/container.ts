@@ -35,6 +35,7 @@ import { SqliteShareLinkRepository } from '../infrastructure/db/sqliteShareLinkR
 import { SqliteClientRepository } from '../infrastructure/db/sqliteClientRepository'
 import { SqliteAccountHoldings } from '../infrastructure/db/sqliteAccountHoldings'
 import { SqliteActivationFunnel } from '../infrastructure/db/sqliteActivationFunnel'
+import { SqliteSiteClientStats } from '../infrastructure/db/sqliteSiteClientStats'
 import { staticBoxFacts } from '../infrastructure/diagnostic/staticBoxFacts'
 import { microphoneOpenOn } from '../interface/http/middleware/securityHeaders'
 import { SqliteSiteStatsReader } from '../infrastructure/db/sqliteSiteStatsReader'
@@ -46,6 +47,9 @@ import { SqlitePurgeNoticeLedger } from '../infrastructure/db/sqlitePurgeNoticeL
 import { SqliteEventMailNoticeLedger } from '../infrastructure/db/sqliteEventMailNoticeLedger'
 import { SqliteHostFeedbackRepository } from '../infrastructure/db/sqliteHostFeedbackRepository'
 import { SqliteHostAnnouncementRepository } from '../infrastructure/db/sqliteHostAnnouncementRepository'
+import { SqliteGuestContactRepository } from '../infrastructure/db/sqliteGuestContactRepository'
+import { SqliteGuestMailLedger } from '../infrastructure/db/sqliteGuestMailLedger'
+import { SqliteGuestMailThrottle } from '../infrastructure/db/sqliteGuestMailThrottle'
 import { SqliteMailBudget } from '../infrastructure/db/sqliteMailBudget'
 import { SqliteMailPreferenceRepository } from '../infrastructure/db/sqliteMailPreferenceRepository'
 import { SqliteTourLedger } from '../infrastructure/db/sqliteTourLedger'
@@ -141,6 +145,7 @@ import { SqliteServerFacts } from '../infrastructure/db/sqliteServerFacts'
 import { SqliteSiteMetricsDaily } from '../infrastructure/db/sqliteSiteMetricsDaily'
 import { createInMemoryHttpMetrics } from '../infrastructure/system/inMemoryHttpMetrics'
 import { createLiveLoadRegistry } from '../infrastructure/system/liveLoadRegistry'
+import { serverProbeFor } from '../infrastructure/system/pinnedLoadServerProbe'
 import { createSystemServerProbe } from '../infrastructure/system/systemServerProbe'
 import { createReservationReaper, type ReservationReaper } from './reservationReaper'
 import { makeWarnAuditRetentionDefault } from '../application/usecases/audit/warnAuditRetentionDefault'
@@ -256,6 +261,8 @@ export interface Container {
   readonly streamHub: StreamHub
   /** How many photograph requests wait for their turn at the processing gate now (read only). */
   readonly photoQueueDepth: () => number
+  /** Resolves once the guests' receipts in flight are settled (spec 45): the shutdown waits on it, briefly. */
+  readonly mailIdle: () => Promise<void>
   dispose(): Promise<void>
 }
 
@@ -599,10 +606,14 @@ export const createContainer = async (
 
   // The operator's server monitor (spec 44): in-memory counters and the probe of the box, read by one
   // use case. The upload limiters are built by `buildServer`, which binds their gauges below.
-  const serverProbe = createSystemServerProbe({
+  const systemProbe = createSystemServerProbe({
     mediaRoot,
     databasePath: resolve(config.storage.databasePath),
   })
+  // Under `E2E_HOOKS` the load, the loop delay and the memory ceiling are the CI runner's, not the
+  // application's: they are pinned at rest so the operator journey reads the health of the server it
+  // drives (`pinnedLoadServerProbe.ts`). The disks stay real.
+  const serverProbe = serverProbeFor(config.e2eHooks, systemProbe)
   const serverMonitor: ServerMonitorAdapters = {
     probe: serverProbe,
     http: createInMemoryHttpMetrics(options.clock ?? systemClock),
@@ -682,6 +693,7 @@ export const createContainer = async (
     audit: new SqliteAuditLog(db),
     siteOverview: new SqliteSiteOverview(db),
     activationFunnel: new SqliteActivationFunnel(db),
+    siteClientStats: new SqliteSiteClientStats(db),
     serverMonitor,
     siteStats: new SqliteSiteStatsReader(db),
     boxFacts: staticBoxFacts({
@@ -704,7 +716,14 @@ export const createContainer = async (
     preparation: new SqlitePreparationRepository(db),
     purgeNotices: new SqlitePurgeNoticeLedger(db),
     eventMailNotices: new SqliteEventMailNoticeLedger(db),
-    mailBudget: new SqliteMailBudget(db, config.hostMail.followUpMaxPerDay),
+    mailBudget: new SqliteMailBudget(
+      db,
+      config.hostMail.followUpMaxPerDay,
+      config.guestMail.maxPerDay,
+    ),
+    guestContacts: new SqliteGuestContactRepository(db),
+    guestMailLedger: new SqliteGuestMailLedger(db),
+    guestMailThrottle: new SqliteGuestMailThrottle(db),
     hostAnnouncements: new SqliteHostAnnouncementRepository(db),
     hostFeedback: new SqliteHostFeedbackRepository(db),
     mailPreferences: new SqliteMailPreferenceRepository(db),
@@ -741,6 +760,7 @@ export const createContainer = async (
         : { publicKey: config.push.publicKey, allowedHosts: config.push.allowedHosts },
     operatorResetLinks: config.operatorResetLinks,
     hostMailNotices: config.hostMail.notices === 'on',
+    guestMails: config.guestMail.mails === 'on',
     hostFeedback: config.hostFeedback,
     defaultEventQuotaBytes: config.uploads.defaultEventQuotaBytes,
     maxEventQuotaBytes: config.uploads.maxEventQuotaBytes,
@@ -830,6 +850,7 @@ export const createContainer = async (
           purgeExpiredRsvps: usecases.purgeExpiredRsvps,
           sweepSignups: usecases.sweepSignups,
           pruneMailBudget: usecases.pruneMailBudget,
+          sweepGuestMails: usecases.sweepGuestMails,
           sweepRsvpNotices: usecases.sweepRsvpNotices,
           sweepRsvpDigests: usecases.sweepRsvpDigests,
           sweepEventNotices: usecases.sweepEventNotices,
@@ -1152,6 +1173,7 @@ export const createContainer = async (
     siteAdmin: config.siteAdmin,
     signup: { mode: config.signup.mode, rateLimitPerHour: config.signup.rateLimitPerHour },
     hostMailNotices: config.hostMail.notices === 'on',
+    guestMails: config.guestMail.mails === 'on',
     hostFeedback: config.hostFeedback.enabled,
     eventSlugs: { custom: config.events.allowCustomSlugs, suffix: config.events.slugSuffix },
     newClientCeilings: config.newClientCeilings,
@@ -1330,6 +1352,13 @@ export const createContainer = async (
     readiness,
     streamHub,
     photoQueueDepth,
+    mailIdle: async () => {
+      await Promise.all([
+        usecases.guestMail.idle(),
+        usecases.guestRecover.idle(),
+        usecases.guestCancel.idle(),
+      ])
+    },
     dispose: async () => {
       // First: a sweep that started after the database was closed would log a failure
       // for every expired event and delete none of them. An already-running one is

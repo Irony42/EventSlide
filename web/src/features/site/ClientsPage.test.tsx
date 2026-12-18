@@ -41,26 +41,19 @@ describe('the console’s clients', () => {
 
     // The page's own heading first: the wait before it is the route's, and not what is under test.
     await screen.findByRole('heading', { name: fr.site.clientsTitle })
-    // The cards above the list read at the same time and may already be done: the list's own wait is the one that must stay.
     const waits = screen.getAllByRole('status').map((s) => s.textContent)
     expect(waits.length).toBeGreaterThan(0)
     expect(new Set(waits)).toEqual(new Set([fr.app.loading]))
     expect(screen.queryByRole('table', { name: fr.site.clientsTableLabel })).toBeNull()
   })
 
-  it('puts the clients and the way to open one before the figures and the box checks', async () => {
+  it('no longer carries the figures and the box checks: they moved to the Statistics page (spec 44)', async () => {
     openConsole('/admin/site', withClients(aSiteClient()))
 
-    const table = await screen.findByRole('table', { name: fr.site.clientsTableLabel })
-    const newClient = screen.getByRole('button', { name: fr.site.newClient })
-    const diagnostic = await screen.findByRole('heading', { name: fr.site.diagnostic.title })
-    const follows = (earlier: Element, later: Element) =>
-      Boolean(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING)
-
-    expect(follows(newClient, table)).toBe(true)
-    expect(follows(table, diagnostic)).toBe(true)
-    const activation = screen.getByRole('heading', { name: fr.site.activation.title })
-    expect(follows(table, activation)).toBe(true)
+    await screen.findByRole('table', { name: fr.site.clientsTableLabel })
+    expect(screen.getByRole('button', { name: fr.site.newClient })).toBeVisible()
+    expect(screen.queryByRole('heading', { name: fr.site.diagnostic.title })).toBeNull()
+    expect(screen.queryByRole('heading', { name: fr.site.activation.title })).toBeNull()
   })
 
   it('says there is no client yet, and what to do about it, rather than showing an empty table', async () => {

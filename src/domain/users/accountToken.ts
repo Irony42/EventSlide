@@ -112,8 +112,8 @@ export const ACCOUNT_TOKEN_RETENTION_AFTER_EXPIRY_MS = 24 * HOUR_MS
  */
 export type AccountTokenDelivery = 'mail' | 'link'
 
-/** The only role an invitation can grant inside an event. */
-export type AccountTokenEventRole = 'moderator'
+/** The roles an invitation can grant inside an event. Never `owner`: an event has the owner it was created with. */
+export type AccountTokenEventRole = 'moderator' | 'cohost'
 
 /**
  * What an invitation grants, as exactly one of two things (docs/ROADMAP.md §10.3):

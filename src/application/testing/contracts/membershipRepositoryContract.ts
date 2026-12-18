@@ -9,7 +9,7 @@ import { AT, atPlus } from '../builders'
  *
  * This is the port authorization calls on every `/admin` request, so `roleFor`
  * answering `null` for the wrong event is the single most important case in the file:
- * it is the difference between `requireRole('moderator')` meaning "moderator of the
+ * it is the difference between `requireCapability('moderate')` meaning "moderator of the
  * event in this URL" and meaning "is logged in". 1.0 kept one `partyId` on the user
  * row, so lending the moderation screen for one wedding handed over every event on the
  * box.
@@ -75,7 +75,7 @@ export const membershipRepositoryContract = (
 
     // ----------------------------------------------------------- authorization --
 
-    const roles: readonly EventRole[] = ['owner', 'moderator']
+    const roles: readonly EventRole[] = ['owner', 'cohost', 'moderator']
 
     it.each(roles)('reports the %s role granted on an event', async (role) => {
       await repo.grant(membership(WEDDING, HOST, role))
@@ -267,12 +267,15 @@ export const membershipRepositoryContract = (
 
     // ---------------------------------------------------------------- counts --
 
-    it.each(roles)('counts the members of an event holding the %s role', async (role) => {
-      await repo.grant(membership(WEDDING, HOST, 'owner'))
-      await repo.grant(membership(WEDDING, MOD, 'moderator'))
+    it.each(['owner', 'moderator'] as const)(
+      'counts the members of an event holding the %s role',
+      async (role) => {
+        await repo.grant(membership(WEDDING, HOST, 'owner'))
+        await repo.grant(membership(WEDDING, MOD, 'moderator'))
 
-      expect(await repo.countByRole(WEDDING, role)).toBe(1)
-    })
+        expect(await repo.countByRole(WEDDING, role)).toBe(1)
+      },
+    )
 
     it('counts zero for a role nobody holds at the event', async () => {
       await repo.grant(membership(WEDDING, MOD, 'moderator'))
@@ -294,13 +297,49 @@ export const membershipRepositoryContract = (
       expect(await repo.countByRole(WEDDING, 'owner')).toBe(0)
     })
 
-    // ---------------------------------------------------------- ownersToNotify --
+    // ---------------------------------------------------------- hostsToNotify --
 
     it('lists the owners of the event a notice may be written to, and no moderator', async () => {
       await repo.grant(membership(WEDDING, HOST, 'owner'))
       await repo.grant(membership(WEDDING, MOD, 'moderator'))
 
-      expect((await repo.ownersToNotify(WEDDING)).map((owner) => owner.userId)).toEqual([HOST])
+      expect((await repo.hostsToNotify(WEDDING)).map((owner) => owner.userId)).toEqual([HOST])
+    })
+
+    it('a co-host membership round-trips and roleFor answers it', async () => {
+      await repo.grant(membership(WEDDING, MOD, 'cohost', atPlus(1_000)))
+
+      expect(await repo.roleFor(WEDDING, MOD)).toBe('cohost')
+      expect(await repo.membershipFor(WEDDING, MOD)).toEqual(
+        membership(WEDDING, MOD, 'cohost', atPlus(1_000)),
+      )
+      expect((await repo.listForEvent(WEDDING)).map((member) => member.role)).toEqual(['cohost'])
+    })
+
+    it('hostsToNotify lists co-hosts, not moderators, not disabled accounts', async () => {
+      await repo.grant(membership(WEDDING, HOST, 'owner', AT))
+      await repo.grant(membership(WEDDING, MOD, 'cohost', atPlus(1_000)))
+
+      expect((await repo.hostsToNotify(WEDDING)).map((host) => host.userId)).toEqual([HOST, MOD])
+
+      await repo.grant(membership(WEDDING, MOD, 'moderator', atPlus(2_000)))
+      expect((await repo.hostsToNotify(WEDDING)).map((host) => host.userId)).toEqual([HOST])
+
+      await repo.grant(membership(WEDDING, MOD, 'cohost', atPlus(3_000)))
+      await setDisabled(MOD, AT)
+      expect((await repo.hostsToNotify(WEDDING)).map((host) => host.userId)).toEqual([HOST])
+    })
+
+    it('a promotion or a demotion replaces the role and nothing else of the row', async () => {
+      await repo.grant(membership(WEDDING, MOD, 'moderator', AT))
+
+      await repo.grant(membership(WEDDING, MOD, 'cohost', atPlus(5_000)))
+
+      expect(await repo.membershipFor(WEDDING, MOD)).toEqual(
+        membership(WEDDING, MOD, 'cohost', atPlus(5_000)),
+      )
+      expect(await repo.countByRole(WEDDING, 'cohost')).toBe(1)
+      expect(await repo.countByRole(WEDDING, 'moderator')).toBe(0)
     })
 
     it('leaves out an owner whose account is disabled, which listForEvent does not, and brings it back on enabling', async () => {
@@ -309,23 +348,23 @@ export const membershipRepositoryContract = (
 
       await setDisabled(HOST, AT)
 
-      expect((await repo.ownersToNotify(WEDDING)).map((owner) => owner.userId)).toEqual([MOD])
+      expect((await repo.hostsToNotify(WEDDING)).map((owner) => owner.userId)).toEqual([MOD])
       expect((await repo.listForEvent(WEDDING)).map((member) => member.userId)).toContain(HOST)
 
       await setDisabled(HOST, null)
-      expect((await repo.ownersToNotify(WEDDING)).map((owner) => owner.userId)).toEqual([HOST, MOD])
+      expect((await repo.hostsToNotify(WEDDING)).map((owner) => owner.userId)).toEqual([HOST, MOD])
     })
 
     it('lists the owners of the event in the URL only', async () => {
       await repo.grant(membership(GALA, HOST, 'owner'))
 
-      expect(await repo.ownersToNotify(WEDDING)).toEqual([])
+      expect(await repo.hostsToNotify(WEDDING)).toEqual([])
     })
 
     it('has both switches on and no digest for an owner who never touched them', async () => {
       await repo.grant(membership(WEDDING, HOST, 'owner'))
 
-      expect(await repo.ownersToNotify(WEDDING)).toEqual([
+      expect(await repo.hostsToNotify(WEDDING)).toEqual([
         expect.objectContaining({
           userId: HOST,
           mail: { rsvp: true, event: true },

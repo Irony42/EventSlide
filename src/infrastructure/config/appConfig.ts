@@ -390,6 +390,16 @@ export interface AppConfig {
   }
 
   /**
+   * Mail to the guests who gave an address (spec 45, ADR 0030). `mails` is `GUEST_MAILS`: `off` (the default) offers no
+   * address field and writes nothing; `on` needs a relay to mean anything. `maxPerDay` is `GUEST_MAIL_MAX_PER_DAY`, the
+   * guests' own daily ceiling, `null` for none.
+   */
+  readonly guestMail: {
+    readonly mails: 'on' | 'off'
+    readonly maxPerDay: number | null
+  }
+
+  /**
    * Self-service signup (spec 31, ADR 0018): parsed and checked at boot, read by the signup use cases, the
    * public routes (`404 feature.unavailable` while `off`) and `/api/about`. `mode` is `off` on every box that
    * never set `SIGNUP`.

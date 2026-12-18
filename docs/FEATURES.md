@@ -15,7 +15,17 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   spreadsheet. Replies update live, and a badge in the menu counts the ones not seen yet. A guest changes or erases
   their own reply from a private link, with no account; the diet is seen by the host alone, and everything is erased
   within two months of the party.
-- **The box writes to the host, never to a guest.** On a box with a mail relay, the owners of an event are told by e-mail what
+- **A co-organiser runs the event with its owner.** The owner invites someone as co-organiser (or promotes a moderator): they
+  change the settings, the invitations, the replies and the album, invite moderators and read every member's e-mail address.
+  They cannot delete the event, archive it, change how long photos are kept, change the join code or make other
+  co-organisers. The owner can take the role back at any time. A moderator still only validates photos and drives the screen.
+- **The next evening starts from the last.** On the dashboard card and on the event page, the owner's **Duplicate** link opens
+  the new-event form with that evening chosen (or pick it under "Start from one of your events"). The copy is a new draft with
+  its own address and join code and carries the look, the moderation and retention, the missions, the guestbook and voice
+  settings, the disposable camera (not its reveal time), the welcome message, the logo, the venue photo, and the invitation's
+  practical information and reply questions. It carries no photograph, guest, reply, share link, moderator or Telegram
+  connection, and the dates are chosen again.
+- **The box writes to the host, and to a guest only when the guest asked.** On a box with a mail relay, the owners and co-organisers of an event are told by e-mail what
   they would otherwise have to come and look at: the security changes of their account, the warning before the replies are
   erased, a reminder before the replies' deadline, the daily summary of the replies (ticked event by event), a notice when every
   place is taken, a finished archive, photo book or film, the end of an event with its figures, the wall about to close and an
@@ -23,6 +33,61 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   Each family of follow-up mails can be switched off from **Security and e-mails**, the whole box with `HOST_MAIL_NOTICES=off`;
   the security mails of the account and the warning before the replies are erased cannot be switched off. See
   [OPERATING.md](OPERATING.md#mail-to-the-hosts).
+- **A guest may ask for their link by e-mail (spec 45, off by default).** With `GUEST_MAILS=on` on a box that can send mail, the
+  reply form offers an unticked box, "Recevoir mon lien et les nouvelles de la fête par e-mail", and an address field. Ticking
+  it sends one e-mail with the link to the reply, at once. The guest sees where it goes with the address masked
+  (`a***@domaine.fr`) and can change it or stop the mails from their own reply; every mail carries a "ne plus recevoir" link
+  (and the one-click header mail clients read) that erases the address without any sign-in. **The host never sees an address**:
+  the Réponses page shows an envelope on the replies that gave one and a count, and a switch to stop offering the box on
+  that invitation. **A guest who lost the link** opens "Vous avez déjà répondu ? Recevoir mon lien" on the invitation page, types the
+  address and is told, whatever the address, that an e-mail leaves if it was given with a reply; the mail holds one link per reply
+  on that address (five at most) that works an hour and once, and opening it gives that device a new link to the reply (the old one stops).
+  **A guest taken off the waiting list is told** (spec 45, PR 4): when the host promotes a reply that gave an address, the button says
+  "Confirmer et prévenir par e-mail" and the guest gets one e-mail ("Une place s'est libérée : vous êtes attendu", the day, the hour,
+  the venue's name and the link to the page). It is queued in the host's request and tried at once; what the day's budget refuses
+  is replayed by the retention sweep (and `npm run purge`) for 72 hours and never after the start, in the invitation's waking
+  hours, and the Réponses page says when it is waiting or could not leave. **The host is told too**, in the replies' mail family:
+  "une place s'est libérée" (figures only: free places, replies waiting, how many fit; at most three mails **sent** per event, and only while
+  one waiting reply fits: it fires whenever "a waiting reply now fits", a place freed by a guest or by the host's own action alike) and "première réponse" (once, to the owners who did not tick the daily summary, saying that it exists).
+  **The guests are told when the invitation changes, and nudged when they said maybe** (spec 45, PR 5): when the host changes the day or
+  the hour of the start (the instant **or** the hour shown, so 20:00 in Paris made 20:00 in Tokyo is told), the venue's name or the address, the guests who answered yes, maybe or on the
+  waiting list and gave an address get one e-mail "L'invitation a changé" **two hours after the last correction** (three corrections
+  make one mail; a change put back before it leaves sends nothing), in the invitation's waking hours. It gives the new day and hour and the
+  new venue name (a name that holds a web address is replaced by "le lieu a changé"; a venue or address taken away says it is no longer
+  announced), and for the address only that it changed: **never a postal address in a mail**, and not even that line for a reply that cannot read
+  the address on the page (kept for those who come: a waiting-list reply). A reply a guest changed after the change is not written to (it already saw it). At most one such mail a day
+  and three per party (a round is counted when its first mail leaves, and a new save while it is half sent continues it: nobody is told
+  twice); a fourth change only moves the page. A change not mailed by the start is dropped, whatever kept it waiting. A guest who said _maybe_ gets one
+  e-mail three days before the reply deadline ("Pouvez-vous confirmer avant le ... ?"), once per reply, while the replies are open. Both go
+  out in batches of ten through the retention sweep and `npm run purge`, behind the same gate as every guest mail. When the day's limit, a gap or the quiet hours
+  kept a wanted mail from leaving in time, the Réponses page says how many until the party begins (a number only; it starts over when the
+  day or the hour changes).
+  **The eve of the party** (spec 45, PR 6): the guests who answered yes and gave an address get one e-mail "C'est demain" (or "C'est demain
+  soir", for a party that starts at 17:00 or later, or in the small hours) the day before, between 10:00 and 21:00 where the party is; a
+  party that starts before 06:00 counts for the evening before. It gives the title, the hour, the venue's name (left out when it holds a web
+  address) and the link to the invitation, where the address, the programme and the link to join the wall are: **no postal address, no
+  word of the host, nothing a guest typed**. Once per reply (a start moved by an hour owes no second mail), only while the party is on
+  (not cancelled, taken down, nor for a suspended or closing client), **never when a change mail left in the last 24 hours** (the new
+  hour has just been told, a change round only partly sent included), **waiting while a change of the same event is still to be told**
+  (the change mail comes first, then the eve reads the new details), and last in the day's budget (the soonest party first). A reply
+  moved to no, maybe or the waiting list since is not written to. At 21:00 the window closes: only the guests the day's limit held back
+  **inside the window** (their mail was tried and refused) are counted in the Réponses page's number; a guest nobody tried to write to
+  (mails switched on late, a box whose sweep was off, a reply given after the last pass, a change in the way) is settled without a
+  count. A party at 00:30 is announced as "C'est demain soir" with the hour after midnight ("samedi 00:30" for the Friday's evening).
+  **A date moved from A to B and back to A does not send a second eve mail** (one mail per reply and reference day: the key does not
+  change when the date comes back).
+  **Cancelling the party** (spec 45, PR 7): "Annuler la fête", in the invitation's link bar, closes the replies, puts the page in the
+  `cancelled` state and writes one e-mail to every yes, maybe and waitlist reply that gave an address: "La fête du <jour> est annulée", the
+  link to the page and the stop link, **no word of the host and nothing a guest typed**. The dialog says what the guests will see, that the page
+  stays online and the replies close, and how many guests will be told. The page says "La fête est annulée" with the date and the venue's
+  name: no address, no word, no way into the wall, no calendar; a guest can still read and erase their own reply. The mail goes through the
+  queue like "place confirmée": tried at once, replayed by the sweep for a week (not bound by the start), and a budget that refuses it is only
+  a delay; what could not leave in the week is counted in the Réponses page's number. "Rétablir" clears the state and writes "Finalement, la fête
+  du <jour> a bien lieu" **only to the guests who got the cancellation** (never past the start, a week at most); the replies stay closed, the
+  host reopens them if they want. A guest whose cancellation never left is told nothing, and the cancellation still waiting is settled; cancelling
+  again settles a "back" still waiting. The deletion dialog says that deleting erases the addresses at once, without any e-mail, and leads to the
+  cancellation first. Audit: `event.guestInviteCancelled`, `event.guestInviteRestored` (no content, no address).
+  The address is erased with the reply, and on request. See [SECURITY.md](SECURITY.md#32-the-mail-to-the-guests-spec-45-adr-0030).
 - **By default, nothing reaches the screen without you.** In the **Moderation** setting,
   "Approve every photo" is the default: every upload waits in a moderation queue until you
   approve it. Two hundred people are watching that screen; that is not a setting to leave to
@@ -68,6 +133,7 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   books and archives, the accounts that belonged only to it, and the client, after the operator types the client's name; the
   host is told by mail unless the operator unticks it. An event under a purge hold refuses the act.
 - **Anyone can create an account, if the operator allows it.** With `SIGNUP` set, `/signup` takes an address and the name of a space, mails a link that confirms only when its button is pressed, and then either opens the account at once (`open`, the mode chosen for the hosted instance: the person chooses their name and password on that same page and arrives signed in, one mail in all) or waits for the operator's approval in the console (`review`). The answer is the same whether or not the address already has an account, a daily ceiling keeps a flood from costing disk, and the first owner of a new space gets one welcome mail. Off by default: a self-hosted box stays by invitation. See [OPERATING.md](OPERATING.md#self-service-signup).
+- **A guest who liked the evening can open a wall of their own.** On a box that takes signups, the shared album, the invitation page and the guest feed end with one discreet line and a link to `/signup`. The host turns it off with one switch in the settings (on by default, **including for events created before it existed**); the projected wall, the upload page and the join screen never carry it. The operator sees on the signups page how many requests and opened accounts each kind of page brought, over 30 days and since the start (counters only, no personal data).
 - **A Telegram group can send its photos.** An operator who sets a bot token lets a host connect a group to an event: what members post goes through the same moderation as a phone, with a badge "via Telegram" in the console, and `/oublier` erases a sender's contributions. Off unless a token is set; see [TELEGRAM.md](TELEGRAM.md).
 - **It survives the venue.** Uploads retry, the wall keeps playing when the network
   drops, and it runs unattended for an eight-hour evening — true for a box running on
@@ -87,6 +153,11 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   setting "Guests can save the photos of the evening" (on by default) governs it, and the notice the guests read
   says so. Nothing records who saved what; the event page's statistics only count "photos saved by guests". A
   copy already saved stays on the guest's phone.
+- **The guests' feed is live.** "Photos from the evening" updates by itself: a photograph the host approves slides in at the
+  top, and a guest who has scrolled down is not moved: a "N new photos" button appears, and a photograph the host
+  removes turns into a quiet "Photo removed" box of the same height. Nothing shows before the reveal hour of a
+  disposable-camera evening, and the "Refresh" button stays. The phone stops listening a minute after the tab is hidden,
+  and falls back to a read every 30 seconds if the live channel is refused. See [ADR 0026](adr/0026-guest-feed-stream.md).
 - **Your favourites, in one ZIP.** Star the best photos in the moderation console (or pre-select the
   most liked), then download just those from the event page.
 - **A photo book as a PDF.** From the event page, in one of three styles (Classique, Magazine,
@@ -104,7 +175,12 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   the event page and send it to everybody: the photographs that were on the wall, in full
   resolution and without their location data, to download one by one or as a ZIP. It
   expires when you say (a month unless you choose otherwise), it can ask for a password,
-  and you can switch it off at any moment — from then on it opens nothing.
+  and you can switch it off at any moment — from then on it opens nothing. The day after, the
+  event page offers it itself: once the evening is closed or archived, with at least one
+  published photograph and no open link, a card makes the link in one click (thirty days, no
+  password) and hands you a message to copy or share, in your own language, with the address
+  and the closing day in it. "Plus tard" hides it for the tab, "Non merci" for good on that
+  device. The mail after the party adds one line pointing at it while no link is open.
 
 And the parts that only show up on the night:
 

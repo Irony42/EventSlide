@@ -63,6 +63,8 @@ export const testHttpConfig = (overrides: Partial<HttpConfig> = {}): HttpConfig 
   signup: { mode: 'off', rateLimitPerHour: 10 },
   // On, as on a box that never set `HOST_MAIL_NOTICES`: with the default harness mailer (none) nothing is offered.
   hostMailNotices: true,
+  // Off, as on a box that never set `GUEST_MAILS`.
+  guestMails: false,
   // Off, as on a box that never set `HOST_FEEDBACK`.
   hostFeedback: false,
   // As on a box that never set `ALLOW_CUSTOM_SLUGS` nor `EVENT_SLUG_SUFFIX`: the host may type an address.
