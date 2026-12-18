@@ -20,9 +20,10 @@ licences. Notably:
     src/infrastructure/media/fonts/: OFL-Cormorant.txt, OFL-Fraunces.txt, OFL-Caveat.txt,
     OFL-Inter.txt, OFL-Noto.txt).
   - the web application bundles self-hosted woff2 faces, all SIL Open Font Licence 1.1, for the ambiances
-    and for the printed cards, invitations and photo book preview: Anton, Bangers, Barlow Condensed,
-    Bowlby One, Bricolage Grotesque, Caveat, Cormorant Garamond, Fraunces, Fredoka, IBM Plex Mono, Instrument Serif,
-    Inter, Inter Tight, Libre Franklin, Outfit, Parisienne, Playfair Display, Poiret One, Rubik and Shrikhand. The licence texts ship
+    and for the printed cards, invitations and photo book preview: Alfa Slab One, Anton, Archivo Black, Bangers,
+    Barlow Condensed, Bowlby One, Bricolage Grotesque, Caveat, Cormorant Garamond, Courier Prime, Fraunces, Fredoka,
+    Gloock, IBM Plex Mono, Instrument Serif, Inter, Inter Tight, Libre Franklin, Outfit, Parisienne, Playfair Display,
+    Poiret One, Rubik and Shrikhand. The licence texts ship
     beside them in web/public/licenses/ (OFL-<Family>.txt); more families join them with spec 46.
   - the JavaScript libraries the web application bundles (React and others, under MIT
     and ISC licences). Their notices are written by the build to
