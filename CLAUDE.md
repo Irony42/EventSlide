@@ -366,6 +366,10 @@ that renders guest-supplied content. The short version:
   refuses a token nothing reads, so the first design that draws a family adds its token in its own `spec46 <PR>` block.
   The photo book's PDF needs `.ttf` too (`src/infrastructure/media/fonts/`, `bookFonts.ts`, instantiated statically from
   variable files, Reserved Font Names read first). Every other family belongs to the PR of its design.
+  **A family the app already names keeps its name for the app**: a face declared as `Inter` or as a new weight of
+  `Bricolage Grotesque` re-set the whole app (the font stack names `Inter`, themed headings pick Bricolage at 800; CI
+  caught it on the 320 px host page and the guest upload pane). The print faces of those two are declared as
+  `Inter Print` and `Bricolage Print`; `scripts/webFonts.test.ts` maps them back to their licence and NOTICE entry.
 
 ---
 
