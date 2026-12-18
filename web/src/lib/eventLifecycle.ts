@@ -175,3 +175,13 @@ export const isMutable = (status: EventStatus): boolean => status !== 'archived'
  * domain's own test (`eventRole.test.ts`); the two are kept alike by hand, as for the transitions.
  */
 export const canManageEvent = (role: EventRole): boolean => role === 'owner'
+
+/**
+ * Mirrors `canDuplicateEvent` (`src/domain/events/eventRole.ts`): starting a new event from this
+ * one makes the caller the owner of a brand-new event, so it is the owner's alone and a grant of
+ * its own: widening who may manage an event does not widen this one.
+ *
+ * **A presentation of the rule, not the rule.** The server refuses the rest (`404` for a stranger,
+ * `403` for a moderator); this only keeps the console from offering a link it knows will fail.
+ */
+export const canDuplicateEvent = (role: EventRole): boolean => role === 'owner'
