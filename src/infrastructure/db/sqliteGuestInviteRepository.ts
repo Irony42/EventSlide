@@ -32,7 +32,11 @@ import { fromIsoText, fromNullableIsoText, toIsoText, toSqliteBoolean } from './
 const COLUMNS = `event_id, token, enabled, title, starts_at, ends_at, time_zone, venue_name,
                  address, message, language, practical_info, address_after_reply, updated_at`
 
+/** What a read selects: `cancelled_at` is the host's act (spec 45), written by `cancel`/`restore` only, so an INSERT never lists it. */
+const READ_COLUMNS = `${COLUMNS}, cancelled_at`
+
 interface GuestInviteRow {
+  readonly cancelled_at: string | null
   readonly event_id: string
   readonly token: string
   readonly enabled: number
@@ -75,6 +79,7 @@ const toGuestInvite = (row: GuestInviteRow): GuestInvite => {
       'fr',
     ),
     updatedAt: fromIsoText(row.updated_at),
+    cancelledAt: row.cancelled_at === null ? null : fromIsoText(row.cancelled_at),
   })
 }
 
@@ -106,14 +111,18 @@ export class SqliteGuestInviteRepository implements GuestInviteRepository {
 
   async findByEvent(eventId: EventId): Promise<GuestInvite | null> {
     const row = this.db
-      .prepare<[string], GuestInviteRow>(`SELECT ${COLUMNS} FROM guest_invites WHERE event_id = ?`)
+      .prepare<[string], GuestInviteRow>(
+        `SELECT ${READ_COLUMNS} FROM guest_invites WHERE event_id = ?`,
+      )
       .get(eventId)
     return row === undefined ? null : toGuestInvite(row)
   }
 
   async findByToken(token: GuestInviteToken): Promise<GuestInvite | null> {
     const row = this.db
-      .prepare<[string], GuestInviteRow>(`SELECT ${COLUMNS} FROM guest_invites WHERE token = ?`)
+      .prepare<[string], GuestInviteRow>(
+        `SELECT ${READ_COLUMNS} FROM guest_invites WHERE token = ?`,
+      )
       .get(token.value)
     return row === undefined ? null : toGuestInvite(row)
   }
@@ -334,6 +343,35 @@ export class SqliteGuestInviteRepository implements GuestInviteRepository {
         `UPDATE guest_invites SET unsent_guest_mails = unsent_guest_mails + ? WHERE event_id = ?`,
       )
       .run(n, eventId)
+  }
+
+  async cancel(eventId: EventId, at: Date): Promise<boolean> {
+    const text = toIsoText(at)
+    return (
+      this.db
+        .prepare<[string, string, string]>(
+          `UPDATE guest_invites
+              SET cancelled_at = ?, rsvp_closed_at = COALESCE(rsvp_closed_at, ?)
+            WHERE event_id = ? AND cancelled_at IS NULL`,
+        )
+        .run(text, text, eventId).changes > 0
+    )
+  }
+
+  async restore(eventId: EventId): Promise<Date | null> {
+    // Read then clear **only that value**: of two concurrent restores one gets the instant, the other `null`.
+    const row = this.db
+      .prepare<[string], { readonly cancelled_at: string | null }>(
+        `SELECT cancelled_at FROM guest_invites WHERE event_id = ?`,
+      )
+      .get(eventId)
+    if (row === undefined || row.cancelled_at === null) return null
+    const cleared = this.db
+      .prepare<[string, string]>(
+        `UPDATE guest_invites SET cancelled_at = NULL WHERE event_id = ? AND cancelled_at = ?`,
+      )
+      .run(eventId, row.cancelled_at)
+    return cleared.changes > 0 ? fromIsoText(row.cancelled_at) : null
   }
 
   async setGuestMails(eventId: EventId, on: boolean): Promise<void> {

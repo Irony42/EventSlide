@@ -330,6 +330,63 @@ export const guestInviteRepositoryContract = (
         expect((await repo.findMailSettings(WEDDING))?.guestMails).toBe(true)
       })
 
+      describe('cancelling the party (spec 45, G8)', () => {
+        const T = new Date('2026-12-02T09:00:00Z')
+
+        it('sets cancelled_at and closes the replies in one act, and touches nothing else', async () => {
+          const invite = aGuestInvite({ eventId: 'evt-wedding' })
+          await repo.create(invite)
+          await repo.saveRsvpSettings(WEDDING, SETTINGS)
+
+          expect(await repo.cancel(WEDDING, T)).toBe(true)
+
+          expect((await repo.findByEvent(WEDDING))?.cancelledAt).toEqual(T)
+          expect((await repo.findByToken(invite.token))?.cancelledAt).toEqual(T)
+          expect((await repo.findRsvpSettings(WEDDING))?.closedAt).toEqual(T)
+          expect((await repo.findMailSettings(WEDDING))?.cancelled).toBe(true)
+          const kept = await repo.findByEvent(WEDDING)
+          expect(kept?.updatedAt).toEqual(invite.updatedAt)
+          expect(kept?.enabled).toBe(invite.enabled)
+          expect(kept?.content).toEqual(invite.content)
+        })
+
+        it('answers true to the one call that cancelled, and keeps a closing that was already there', async () => {
+          await repo.create(aGuestInvite({ eventId: 'evt-wedding' }))
+          await repo.saveRsvpSettings(WEDDING, SETTINGS)
+          await repo.setRsvpClosedAt(WEDDING, LATER)
+
+          expect(await repo.cancel(WEDDING, T)).toBe(true)
+          expect(await repo.cancel(WEDDING, new Date('2026-12-03T09:00:00Z'))).toBe(false)
+
+          expect((await repo.findByEvent(WEDDING))?.cancelledAt).toEqual(T)
+          expect((await repo.findRsvpSettings(WEDDING))?.closedAt).toEqual(LATER)
+        })
+
+        it('restores: answers the instant it lifted, clears it, and leaves the replies closed', async () => {
+          await repo.create(aGuestInvite({ eventId: 'evt-wedding' }))
+          await repo.saveRsvpSettings(WEDDING, SETTINGS)
+          await repo.cancel(WEDDING, T)
+
+          expect(await repo.restore(WEDDING)).toEqual(T)
+          expect(await repo.restore(WEDDING)).toBeNull()
+
+          expect((await repo.findByEvent(WEDDING))?.cancelledAt).toBeNull()
+          expect((await repo.findMailSettings(WEDDING))?.cancelled).toBe(false)
+          expect((await repo.findRsvpSettings(WEDDING))?.closedAt).toEqual(T)
+        })
+
+        it('is a no-op for an event without an invitation, and does not reach another event', async () => {
+          expect(await repo.cancel(WEDDING, T)).toBe(false)
+          expect(await repo.restore(WEDDING)).toBeNull()
+          await repo.create(aGuestInvite({ eventId: 'evt-wedding' }))
+          await repo.create(aGuestInvite({ eventId: 'evt-gala', tokenByte: 7 }))
+
+          await repo.cancel(WEDDING, T)
+
+          expect((await repo.findByEvent(GALA))?.cancelledAt).toBeNull()
+        })
+      })
+
       describe('change tracking (spec 45, G4)', () => {
         const MAILED: TrackedDetails = {
           startsLocal: '2026-12-13T19:00',

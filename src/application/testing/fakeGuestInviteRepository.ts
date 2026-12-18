@@ -120,9 +120,25 @@ export class FakeGuestInviteRepository implements GuestInviteRepository {
     if (!this.rows.has(eventId)) return null
     return {
       guestMails: this.mails.get(eventId) ?? true,
-      cancelled: false,
+      cancelled: this.rows.get(eventId)?.cancelledAt != null,
       unsentGuestMails: this.unsent.get(eventId) ?? 0,
     }
+  }
+
+  async cancel(eventId: EventId, at: Date): Promise<boolean> {
+    const held = this.rows.get(eventId)
+    if (held === undefined || held.cancelledAt !== null) return false
+    this.rows.set(eventId, GuestInvite.restore({ ...held.toProps(), cancelledAt: at }))
+    const settings = this.rsvp.get(eventId) ?? DEFAULT_RSVP_SETTINGS
+    if (settings.closedAt === null) this.rsvp.set(eventId, { ...settings, closedAt: at })
+    return true
+  }
+
+  async restore(eventId: EventId): Promise<Date | null> {
+    const held = this.rows.get(eventId)
+    if (held === undefined || held.cancelledAt === null) return null
+    this.rows.set(eventId, GuestInvite.restore({ ...held.toProps(), cancelledAt: null }))
+    return held.cancelledAt
   }
 
   async setGuestMails(eventId: EventId, on: boolean): Promise<void> {

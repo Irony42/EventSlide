@@ -95,6 +95,19 @@ export interface GuestInviteRepository {
    */
   findMailSettings(eventId: EventId): Promise<GuestMailSettings | null>
 
+  /**
+   * Cancels the party (spec 45): `cancelled_at` is set **and the replies are closed** (`rsvp_closed_at`, unless the host had closed
+   * them already), in one statement. `true` when the invitation was not cancelled before (this call did it), `false` when it already
+   * was or has no row. The text, the token and the switch are not touched.
+   */
+  cancel(eventId: EventId, at: Date): Promise<boolean>
+
+  /**
+   * Reinstates a cancelled party: `cancelled_at` is cleared and the replies **stay closed** (the host reopens them if they want).
+   * Answers the instant of the cancellation it lifted, or `null` when the invitation was not cancelled (or has no row).
+   */
+  restore(eventId: EventId): Promise<Date | null>
+
   /** Turns the mails to the guests on or off for this invitation. Nothing else is touched. No row is a no-op. */
   setGuestMails(eventId: EventId, on: boolean): Promise<void>
 

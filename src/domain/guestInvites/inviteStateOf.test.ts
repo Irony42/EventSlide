@@ -95,6 +95,29 @@ describe('inviteStateOf', () => {
     }
   })
 
+  describe('a cancelled party (spec 45)', () => {
+    const cancelled = GuestInvite.restore({ ...ON.toProps(), cancelledAt: NOW })
+
+    it('says cancelled on a draft or a live event, ahead of joinable', () => {
+      expect(inviteStateOf(eventIn('draft'), cancelled)).toBe('cancelled')
+      expect(inviteStateOf(eventIn('live'), cancelled)).toBe('cancelled')
+    })
+
+    it('stays over once the event is closed, and unavailable where the page does not exist', () => {
+      expect(inviteStateOf(eventIn('closed'), cancelled)).toBe('over')
+      expect(inviteStateOf(eventIn('archived'), cancelled)).toBe('unavailable')
+      expect(inviteStateOf(eventIn('live', { takenDownAt: NOW }), cancelled)).toBe('unavailable')
+    })
+
+    it('reads an invitation that carries no cancellation as not cancelled', () => {
+      expect(ON.cancelledAt).toBeNull()
+      expect(cancelled.cancelledAt).toEqual(NOW)
+      expect(
+        inviteStateOf(eventIn('live'), GuestInvite.restore({ ...ON.toProps(), cancelledAt: null })),
+      ).toBe('joinable')
+    })
+  })
+
   it('does not look at the hour of the party: a draft whose date has passed is still upcoming', () => {
     const past = unwrap(ON.withContent({ startsAt: '2020-01-01T10:00:00Z', timeZone: 'UTC' }, NOW))
 

@@ -26,6 +26,8 @@ export interface GuestInviteProps {
   readonly enabled: boolean
   readonly content: GuestInviteContent
   readonly updatedAt: Date
+  /** The host cancelled the party (spec 45, `cancelled_at`); absent or `null` = not cancelled. */
+  readonly cancelledAt?: Date | null
 }
 
 export class GuestInvite {
@@ -77,6 +79,10 @@ export class GuestInvite {
   }
   get updatedAt(): Date {
     return this.props.updatedAt
+  }
+  /** When the host cancelled the party, or `null`. */
+  get cancelledAt(): Date | null {
+    return this.props.cancelledAt ?? null
   }
 
   toProps(): GuestInviteProps {

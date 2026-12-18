@@ -38,7 +38,7 @@ export type GuestInviteThemeDto = Omit<EventThemeDto, 'groundUrl'>
 export interface GuestInvitePageDto {
   /** Whether and how the guest may answer (spec 30); with `state: 'off'` the page shows no block. */
   readonly rsvp: GuestRsvpPageDto
-  readonly state: 'upcoming' | 'joinable' | 'over'
+  readonly state: 'upcoming' | 'joinable' | 'over' | 'cancelled'
   readonly title: string
   readonly when: {
     readonly startsAt: string
