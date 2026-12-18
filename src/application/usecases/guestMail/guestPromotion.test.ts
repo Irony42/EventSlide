@@ -149,6 +149,31 @@ describe('G3, the promotion from the waiting list (spec 45)', () => {
     expect(await scene.sweepGuestMails()).toMatchObject({ stale: 0 })
   })
 
+  it('is not worth sending at the very instant the 72 hours end', async () => {
+    scene.mailBudget.take = async () => false
+    await promote()
+    scene.mailBudget.take = async () => true
+    scene.clock.advance(72 * HOUR)
+
+    expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0, stale: 1 })
+    expect(placeMails()).toEqual([])
+  })
+
+  it('is not sent once the host moved the start of the party before now, whatever the deadline queued', async () => {
+    scene.mailBudget.take = async () => false
+    await promote()
+    scene.mailBudget.take = async () => true
+    scene.clock.advance(9 * HOUR)
+    const held = await scene.invites.findByEvent(WEDDING)
+    if (held === null) throw new Error('no invitation')
+    const moved = held.withContent({ startsAt: '2026-06-20T20:00:00Z' }, scene.clock.now())
+    if (!moved.ok) throw new Error('not moved')
+    await scene.invites.saveContent(moved.value)
+
+    expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0, stale: 1 })
+    expect(placeMails()).toEqual([])
+  })
+
   it('is never worth sending after the start of the party', async () => {
     scene.clock.set(new Date(START.getTime() - 2 * HOUR))
     scene.mailBudget.take = async () => false
