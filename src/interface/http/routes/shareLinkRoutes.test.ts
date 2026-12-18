@@ -3,6 +3,9 @@ import request from '../testing/request'
 import type { Agent } from 'supertest'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { makeCreateShareLink } from '../../../application/usecases/gallery/createShareLink'
+import { makeGetGuestAlbumMails } from '../../../application/usecases/gallery/getGuestAlbumMails'
+import type { GuestAlbumMails } from '../../../application/usecases/guestMail/albumGuestMails'
+import { albumMailDeps, noAlbumMails } from '../../../application/testing/albumMailsStub'
 import { makeGetShareLink } from '../../../application/usecases/gallery/getShareLink'
 import { makeRevokeShareLink } from '../../../application/usecases/gallery/revokeShareLink'
 import { AT, anEvent, aShareLink, aUser } from '../../../application/testing/builders'
@@ -13,6 +16,8 @@ import { FakePasswordHasher } from '../../../application/testing/fakePasswordHas
 import { FakeShareLinkRepository } from '../../../application/testing/fakeShareLinkRepository'
 import { FakeUserRepository } from '../../../application/testing/fakeUserRepository'
 import { SequentialIdGenerator } from '../../../application/testing/sequentialIdGenerator'
+import { DomainError } from '../../../domain/shared/errors'
+import { err } from '../../../domain/shared/result'
 import { asEventId, asUserId } from '../../../domain/shared/ids'
 import { buildHarness, signInAs } from '../testing/middlewareHarness'
 import type { HttpDeps } from '../types'
@@ -39,7 +44,10 @@ interface World {
   readonly shareLinks: FakeShareLinkRepository
 }
 
-const buildWorld = (): World => {
+const buildWorld = (
+  albumMails: Pick<GuestAlbumMails, 'plan' | 'forecast'> = noAlbumMails,
+  forecastFails = false,
+): World => {
   const users = new FakeUserRepository()
   const memberships = new FakeMembershipRepository({ users })
   const events = new FakeEventRepository({ memberships })
@@ -75,7 +83,13 @@ const buildWorld = (): World => {
               signer: new FakeGallerySigner(),
               ids: new SequentialIdGenerator(),
               clock: deps.clock,
+              ...albumMailDeps(asUserId(OWNER)),
+              albumMails,
+              publicUrl: deps.config.publicUrl,
             }),
+            getGuestAlbumMails: forecastFails
+              ? async () => err(DomainError.conflict('album.forecastDown'))
+              : makeGetGuestAlbumMails({ events, shareLinks, memberships, albumMails }),
             revokeShareLink: makeRevokeShareLink({
               events,
               shareLinks,
@@ -139,6 +153,45 @@ describe('the host’s share link over HTTP', () => {
         },
         url: 'https://photos.example.test/g/token-1',
       })
+    })
+
+    it('mails the guests when asked and says how many the mails are leaving for, in the same answer as the address', async () => {
+      const plans: string[] = []
+      world = buildWorld({
+        ...noAlbumMails,
+        plan: async (_event, round) => {
+          plans.push(round.galleryUrl)
+          return { count: 5, start: () => undefined }
+        },
+      })
+      const owner = await as('owner')
+
+      const response = await owner.post(`/api/events/${SLUG}/share-link`).send({ mailGuests: true })
+
+      expect(response.status).toBe(201)
+      expect(response.body.guestMail).toEqual({ sending: 5 })
+      expect(plans).toEqual(['https://photos.example.test/g/token-1'])
+    })
+
+    it('says nothing of the guests when the box was not asked to mail them', async () => {
+      const owner = await as('owner')
+
+      const response = await owner
+        .post(`/api/events/${SLUG}/share-link`)
+        .send({ mailGuests: false })
+
+      expect(response.body).not.toHaveProperty('guestMail')
+    })
+
+    it('refuses a mailGuests that is not a boolean', async () => {
+      const owner = await as('owner')
+
+      const response = await owner
+        .post(`/api/events/${SLUG}/share-link`)
+        .send({ mailGuests: 'yes' })
+
+      expect(response.status).toBe(400)
+      expect(world.shareLinks.all()).toEqual([])
     })
 
     it('never echoes the password it was given', async () => {
@@ -222,7 +275,10 @@ describe('the host’s share link over HTTP', () => {
       const response = await owner.get(`/api/events/${SLUG}/share-link`)
 
       expect(response.status).toBe(200)
-      expect(response.body).toEqual({ link: null })
+      expect(response.body).toEqual({
+        link: null,
+        guestMail: { audience: 0, sent: 0, unsent: 0 },
+      })
       expect(response.headers['cache-control']).toBe('no-store')
     })
 
@@ -238,6 +294,30 @@ describe('the host’s share link over HTTP', () => {
         available: true,
       })
       expect(response.body.link).not.toHaveProperty('url')
+    })
+
+    it('says how many guests the link would be mailed to and how the last round went, numbers only', async () => {
+      world = buildWorld({
+        ...noAlbumMails,
+        forecast: async () => ({ audience: 4, sent: 2, unsent: 1 }),
+      })
+      const owner = await as('owner')
+
+      const response = await owner.get(`/api/events/${SLUG}/share-link`)
+
+      expect(response.body.guestMail).toEqual({ audience: 4, sent: 2, unsent: 1 })
+    })
+
+    it('still answers the link, with nobody to mail, when the forecast cannot be made', async () => {
+      world = buildWorld(noAlbumMails, true)
+      world.shareLinks.seed(aShareLink({ id: 'link-1', eventId: WEDDING, createdBy: OWNER }))
+      const owner = await as('owner')
+
+      const response = await owner.get(`/api/events/${SLUG}/share-link`)
+
+      expect(response.status).toBe(200)
+      expect(response.body.link).toMatchObject({ id: 'link-1' })
+      expect(response.body.guestMail).toEqual({ audience: 0, sent: 0, unsent: 0 })
     })
 
     it('answers the owner of another event with 404', async () => {

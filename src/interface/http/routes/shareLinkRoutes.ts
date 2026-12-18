@@ -24,7 +24,10 @@ import type { HttpUseCases, RouteDeps } from '../useCases'
  */
 
 export interface ShareLinkRouteDeps extends Omit<RouteDeps, 'usecases'> {
-  readonly usecases: Pick<HttpUseCases, 'getShareLink' | 'createShareLink' | 'revokeShareLink'>
+  readonly usecases: Pick<
+    HttpUseCases,
+    'getShareLink' | 'getGuestAlbumMails' | 'createShareLink' | 'revokeShareLink'
+  >
 }
 
 export const shareLinkRoutes = ({ deps, usecases, presenter }: ShareLinkRouteDeps): Router => {
@@ -41,8 +44,16 @@ export const shareLinkRoutes = ({ deps, usecases, presenter }: ShareLinkRouteDep
         actorId: scope.user.userId,
       })
 
+      // The mail of the link to the guests (spec 45, G7): numbers only, read beside the link, same guard.
+      const mail = await usecases.getGuestAlbumMails({
+        eventId: scope.event.id,
+        actorId: scope.user.userId,
+      })
       sendResult(res, result, (response, view) => {
-        const dto: ShareLinkResponseDto = { link: view === null ? null : toShareLinkDto(view) }
+        const dto: ShareLinkResponseDto = {
+          link: view === null ? null : toShareLinkDto(view),
+          guestMail: mail.ok ? mail.value : { audience: 0, sent: 0, unsent: 0 },
+        }
         response.setHeader('Cache-Control', 'no-store')
         sendJson(response, dto)
       })
@@ -61,6 +72,7 @@ export const shareLinkRoutes = ({ deps, usecases, presenter }: ShareLinkRouteDep
         actorId: scope.user.userId,
         lifetimeDays: body.expiresInDays ?? null,
         password: body.password ?? null,
+        mailGuests: body.mailGuests ?? false,
       })
 
       sendResult(res, result, (response, created) => {

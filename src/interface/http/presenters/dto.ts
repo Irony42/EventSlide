@@ -1538,12 +1538,19 @@ export interface ShareLinkDto {
 /** `GET /events/:slug/share-link`: the current link, or `null` when there is none. */
 export interface ShareLinkResponseDto {
   readonly link: ShareLinkDto | null
+  /**
+   * The mail of the link to the guests (spec 45, G7), numbers only: how many guests the next link would be mailed to
+   * (`audience`, 0 when the box would write to nobody) and how the round of the current link's day went.
+   */
+  readonly guestMail: { readonly audience: number; readonly sent: number; readonly unsent: number }
 }
 
 /** `POST /events/:slug/share-link`: the new link, and its address — the only time it exists. */
 export interface ShareLinkCreatedDto {
   readonly link: ShareLinkDto
   readonly url: string
+  /** Present when the host asked to mail the guests: how many the mails are leaving for. */
+  readonly guestMail?: { readonly sending: number }
 }
 
 /**

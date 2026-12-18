@@ -311,6 +311,7 @@ const usecasesFor = (
     keepPendingGuestbookVoices: notWired,
     createShareLink: notWired,
     getShareLink: notWired,
+    getGuestAlbumMails: notWired,
     revokeShareLink: notWired,
     openGallery: notWired,
     unlockGallery: notWired,

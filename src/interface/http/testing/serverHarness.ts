@@ -269,6 +269,7 @@ export const notWiredUseCases = (): HttpUseCases => ({
 
   createShareLink: notWired('createShareLink'),
   getShareLink: notWired('getShareLink'),
+  getGuestAlbumMails: notWired('getGuestAlbumMails'),
   revokeShareLink: notWired('revokeShareLink'),
   openGallery: notWired('openGallery'),
   unlockGallery: notWired('unlockGallery'),
