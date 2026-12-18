@@ -4881,7 +4881,7 @@ export const it: UiText = {
     previewLabel: 'Anteprima del libro',
     previewNote: 'Anteprima: l’impaginazione finale si fa alla creazione.',
     summary: (pages: number, photos: number, style: string) =>
-      `${t.number(pages)} pagine · ${t.number(photos)} foto · stile ${style}`,
+      `${t.count(pages, { one: `${t.number(pages)} pagina`, other: `${t.number(pages)} pagine` })} · ${t.count(photos, { one: `${t.number(photos)} foto`, other: `${t.number(photos)} foto` })} · stile ${style}`,
     refreshing: 'Aggiornamento dell’anteprima…',
     failed: 'Impossibile caricare l’anteprima.',
     retry: 'Riprova',

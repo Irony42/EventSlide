@@ -4792,7 +4792,7 @@ export const nl: UiText = {
     previewLabel: 'Voorbeeld van het boek',
     previewNote: 'Voorbeeld: de definitieve opmaak gebeurt bij het maken.',
     summary: (pages: number, photos: number, style: string) =>
-      `${t.number(pages)} pagina’s · ${t.number(photos)} foto’s · stijl ${style}`,
+      `${t.count(pages, { one: `${t.number(pages)} pagina’s`, other: `${t.number(pages)} pagina’s` })} · ${t.count(photos, { one: `${t.number(photos)} foto`, other: `${t.number(photos)} foto’s` })} · stijl ${style}`,
     refreshing: 'Voorbeeld wordt bijgewerkt…',
     failed: 'Het voorbeeld kon niet worden geladen.',
     retry: 'Opnieuw proberen',

@@ -4914,7 +4914,7 @@ export const es: UiText = {
     previewLabel: 'Vista previa del libro',
     previewNote: 'Vista previa: el diseño final se hace al crear el libro.',
     summary: (pages: number, photos: number, style: string) =>
-      `${t.number(pages)} páginas · ${t.number(photos)} fotos · estilo ${style}`,
+      `${t.count(pages, { one: `${t.number(pages)} página`, other: `${t.number(pages)} páginas` })} · ${t.count(photos, { one: `${t.number(photos)} foto`, other: `${t.number(photos)} fotos` })} · estilo ${style}`,
     refreshing: 'Actualizando la vista previa…',
     failed: 'No se pudo cargar la vista previa.',
     retry: 'Reintentar',

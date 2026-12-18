@@ -86,7 +86,7 @@ const drawClothCover = async (ctx: DrawContext, id: PhotoId | null): Promise<voi
   const titleBox = id === null ? sheetBox(ctx, mm(52), mm(56), mm(106), mm(80)) : sheetBox(ctx, mm(20), mm(104), mm(170), mm(36))
   drawText(ctx, input.cover.title, titleBox, {
     role: 'title',
-    size: 34,
+    size: 40,
     fit: true,
     minSize: 14,
     color: NOIR_TOKENS.gilt,
@@ -98,8 +98,8 @@ const drawClothCover = async (ctx: DrawContext, id: PhotoId | null): Promise<voi
   giltRule(ctx, centre.x, centre.y, 40 * MM)
   drawText(ctx, input.cover.subtitle, sheetBox(ctx, mm(20), mm(lineY + 7), mm(170), mm(20)), {
     role: 'authors',
-    size: 12,
-    minSize: 9,
+    size: 13,
+    minSize: 10,
     fit: true,
     color: input.colours.ink,
     align: 'center',

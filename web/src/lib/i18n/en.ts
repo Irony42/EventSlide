@@ -4819,7 +4819,7 @@ export const en: UiText = {
     previewLabel: 'Book preview',
     previewNote: 'Preview: the final layout is made when the book is created.',
     summary: (pages: number, photos: number, style: string) =>
-      `${t.number(pages)} pages · ${t.number(photos)} photos · ${style} style`,
+      `${t.count(pages, { one: `${t.number(pages)} page`, other: `${t.number(pages)} pages` })} · ${t.count(photos, { one: `${t.number(photos)} photo`, other: `${t.number(photos)} photos` })} · ${style} style`,
     refreshing: 'Updating the preview…',
     failed: 'The preview could not be loaded.',
     retry: 'Try again',

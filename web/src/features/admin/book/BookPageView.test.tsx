@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import type { BookPreviewDto } from '../../../lib/api/dto'
@@ -327,6 +328,11 @@ const NOIR_LOOK = {
 } as const
 
 describe('BookPageView, Album noir', () => {
+  it('sets the stats figures in lining numerals, so a 1 is not read as an I', () => {
+    const css = readFileSync('web/src/features/admin/book/BookPageView.module.css', 'utf8')
+    expect(css).toMatch(/\.stat \{[^}]*font-variant-numeric:\s*lining-nums/)
+  })
+
   it('puts the cover photograph on four corners over the cloth, the title in gilt', () => {
     const preview = aBookPreview({ style: 'noir', look: NOIR_LOOK })
     const { container } = draw(preview, { kind: 'cover' })

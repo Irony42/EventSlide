@@ -5629,7 +5629,7 @@ export const fr = {
     previewLabel: 'Aperçu du livre',
     previewNote: 'Aperçu\u00a0: la mise en page finale est faite à la création.',
     summary: (pages: number, photos: number, style: string) =>
-      `${t.number(pages)} pages · ${t.number(photos)} photos · style ${style}`,
+      `${t.count(pages, { one: `${t.number(pages)} page`, other: `${t.number(pages)} pages` })} · ${t.count(photos, { one: `${t.number(photos)} photo`, other: `${t.number(photos)} photos` })} · style ${style}`,
     refreshing: 'Mise à jour de l’aperçu…',
     failed: 'L’aperçu n’a pas pu être chargé.',
     retry: 'Réessayer',

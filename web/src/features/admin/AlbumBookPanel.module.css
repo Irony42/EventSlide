@@ -46,17 +46,15 @@
   color: var(--text-muted);
 }
 
-/* The styles, two to a row on a phone and four on a desk (spec 46): a real radio group, the thumbnail and the two lines inside one label. */
+/*
+ * The styles: as many cards per row as the column holds, never narrower than 7 rem (spec 46). The column is
+ * about 330 px wide beside the preview, so a viewport breakpoint gave 70 px cards and names broken mid-word.
+ * A real radio group, the thumbnail and the two lines inside one label.
+ */
 .styles {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
   gap: var(--space-3);
-}
-
-@media (min-width: 64rem) {
-  .styles {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 
 .style {

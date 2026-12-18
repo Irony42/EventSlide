@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { NOIR_TOKENS } from '../../../../domain/book/bookStyles'
 import { album, drawAll, drawOne, makeMessage, renderInputOf } from '../testing/renderFixtures'
+import { BOOK_TEMPLATES } from '../../../../domain/book/bookTemplates'
+import { MM, TRIM_PT, type Rect } from './context'
 import { cornersRotation, cornerSize, drawCornerMount } from './noir'
 
 /** Does the page's content paint with this colour? pdfkit writes it as three 0 to 1 channels and `scn`. */
@@ -70,6 +72,13 @@ describe('Album noir', () => {
     expect(paintsWith(back!.pdf, NOIR_TOKENS.gilt)).toBe(true)
   })
 
+  it('draws the back cover on the cloth, the title in gilt, and notes the mount under the title', async () => {
+    const [, back] = await drawAll(await SETUP())
+
+    expect(paintsWith(back!.pdf, NOIR_TOKENS.cloth)).toBe(true)
+    expect(back!.trace.length).toBeGreaterThan(0)
+  })
+
   it('draws the empty corners, with the title inside them, when the book has no cover photograph', async () => {
     const input = await SETUP()
     const [front] = await drawAll({ ...input, cover: { ...input.cover, photoId: null } })
@@ -94,6 +103,49 @@ describe('a compound name', () => {
 
     expect(credit.h).toBeLessThanOrEqual(credit.size * 1.6)
     expect(credit.size).toBeLessThan(8)
+  })
+})
+
+describe('the smallest slots', () => {
+  const overlaps = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+
+  it('keeps a caption, a credit and a mission off the corners in the smallest slot of the 4-up and 6-up pages', async () => {
+    const author = 'Jean-Michel Okafor-Lefèvre'
+    const input = await renderInputOf({ photos: album(12), options: { style: 'noir' }, author })
+    const page = input.plan.pages.find((p) => p.slots.length > 0)!
+    const smallest = [...BOOK_TEMPLATES.strip6.slots, ...BOOK_TEMPLATES.grid4.slots, ...BOOK_TEMPLATES.grid4Portrait.slots]
+      .map((s) => ({ x: (s.x / 100) * TRIM_PT, y: (s.y / 100) * TRIM_PT, w: (s.w / 100) * TRIM_PT, h: (s.h / 100) * TRIM_PT }))
+      .sort((a, b) => a.w * a.h - b.w * b.h)[0]!
+    const drawn = await drawOne(
+      input,
+      'smallest',
+      (ctx) =>
+        drawCornerMount(ctx, page.slots[0]!.photoId, smallest, {
+          caption: 'Le gâteau, enfin tous ensemble',
+          author,
+          mission: 'Le selfie le plus drôle',
+        }),
+      { page, strict: true },
+    )
+    const corners = drawn.ornaments.filter((o) => o.kind === 'corner')
+
+    expect(corners).toHaveLength(4)
+    expect(drawn.trace.length).toBeGreaterThan(0)
+    for (const text of drawn.trace) for (const corner of corners) expect(overlaps(text, corner), text.text).toBe(false)
+  })
+
+  it('still lays a photograph, never a negative box, in a slot shorter than its own caption', async () => {
+    const input = await renderInputOf({ photos: album(4), options: { style: 'noir' }, author: 'Léa' })
+    const page = input.plan.pages.find((p) => p.slots.length > 0)!
+    const drawn = await drawOne(
+      input,
+      'tiny',
+      (ctx) =>
+        drawCornerMount(ctx, page.slots[0]!.photoId, { x: 40, y: 40, w: 90, h: 6 * MM }, { caption: 'Le bal', author: 'Léa', mission: null }),
+      { page },
+    )
+
+    expect(drawn.ornaments.filter((o) => o.kind === 'corner')).toHaveLength(4)
   })
 })
 

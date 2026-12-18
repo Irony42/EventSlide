@@ -328,6 +328,8 @@ p.authors {
 }
 
 .stat {
+  /* Lining figures: an old-style 1 reads as an I and a 0 as an O ("I photos"). */
+  font-variant-numeric: lining-nums;
   align-items: center;
   gap: calc(6 * var(--pt));
   text-align: center;

@@ -7,7 +7,7 @@ import { TRANSLATIONS } from '../../../web/src/lib/i18n/testing/allTables'
  * The photo book's style cards keep their words inside them, in every language, on a phone and
  * on a laptop.
  *
- * The cards share the settings column two or four ways (a grid since spec 46), and German writes a style's
+ * The cards fill the settings column as an auto-fit grid (since spec 46), and German writes a style's
  * hint in one long word ("elfenbeinfarbenes", "handgeschriebene") that ran past the card's border.
  * Only a real layout measures text, so this is a journey: the host's book page, in each language,
  * at both widths.
@@ -32,13 +32,11 @@ for (const locale of SUPPORTED_LOCALES) {
     for (const size of WIDTHS) {
       await host.setViewportSize(size)
       await host.goto(app.url(`/admin/events/${event.slug}/book`))
-      // Two cards to a row on a phone, four on a laptop (spec 46): a ninth card would be a ninth.
       const cards = host.locator('label:has(input[type=radio][name$="-style"])')
       await expect(cards).toHaveCount(BOOK_STYLES.length)
-      const columns = await cards.evaluateAll(
-        (cards) => new Set(cards.map((card) => Math.round(card.getBoundingClientRect().left))).size,
-      )
-      expect.soft(columns, `${locale} at ${size.width} px: columns`).toBe(size.width < 1000 ? 2 : 4)
+      // As many cards to a row as the column holds, none narrower than 7 rem (112 px): a viewport rule gave 70 px cards.
+      const widths = await cards.evaluateAll((all) => all.map((card) => card.getBoundingClientRect().width))
+      expect.soft(Math.min(...widths), `${locale} at ${size.width} px: card width`).toBeGreaterThanOrEqual(110)
       for (const style of BOOK_STYLES) {
         const radio = host.getByRole('radio', { name: new RegExp(t.admin.bookStyleNames[style]) })
         const card = host.locator('label', { has: radio })
@@ -62,6 +60,15 @@ for (const locale of SUPPORTED_LOCALES) {
           expect.soft(fit.overflow, where).toBeLessThanOrEqual(0)
           expect.soft(fit.tall, where).toBeLessThanOrEqual(0)
           expect.soft(fit.inside, where).toBe(true)
+          if (words === t.admin.bookStyleNames[style]) {
+            // A name is never broken in the middle of a word: it stays on as many lines as it has words.
+            const lines = await line.evaluate((span) => {
+              const range = document.createRange()
+              range.selectNodeContents(span)
+              return new Set(Array.from(range.getClientRects()).map((r) => Math.round(r.top))).size
+            })
+            expect.soft(lines, where + ' lines').toBeLessThanOrEqual(words.split(/\s+/).length)
+          }
         }
       }
     }

@@ -4696,7 +4696,7 @@ export const pt: UiText = {
     previewLabel: 'Pré-visualização do fotolivro',
     previewNote: 'Pré-visualização: o layout final é feito na criação.',
     summary: (pages: number, photos: number, style: string) =>
-      `${t.number(pages)} páginas · ${t.number(photos)} fotos · estilo ${style}`,
+      `${t.count(pages, { one: `${t.number(pages)} página`, other: `${t.number(pages)} páginas` })} · ${t.count(photos, { one: `${t.number(photos)} foto`, other: `${t.number(photos)} fotos` })} · estilo ${style}`,
     refreshing: 'Atualizando a pré-visualização…',
     failed: 'Não foi possível carregar a pré-visualização.',
     retry: 'Tentar novamente',

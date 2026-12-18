@@ -70,19 +70,23 @@ export const drawCornerMount = async (
   extras: NoirExtras,
 ): Promise<void> => {
   const { doc, input } = ctx
-  const credit =
-    [extras.author === null ? null : input.texts.photoBy(extras.author), extras.mission === null ? null : input.texts.mission(extras.mission)]
-      .filter((line): line is string => line !== null)
-      .join('  ·  ') || null
+  const parts = [
+    extras.author === null ? null : input.texts.photoBy(extras.author),
+    extras.mission === null ? null : input.texts.mission(extras.mission),
+  ].filter((line): line is string => line !== null)
   const large = slot.w >= 0.5 * TRIM_PT
   const captionSize = large ? 15 : 10
   const creditSize = large ? 12 : 8
-  const creditH = credit === null ? 0 : creditSize + 5
+  // One line on a large photograph; on a small one the author and the mission each take a line of their own,
+  // rather than one line shrunk or cut at the slot's width.
+  const lines = large ? (parts.length === 0 ? [] : [parts.join('  ·  ')]) : parts
+  const creditH = lines.length * (creditSize + 5)
   const captionH = extras.caption === null ? 0 : captionSize * 2.5
   const gap = captionH + creditH === 0 ? 0 : 6
   const room = captionH + creditH + gap
-  const avail: Rect = { x: slot.x, y: slot.y, w: slot.w, h: slot.h - room }
   const line = NOIR_TOKENS.mountLine * MM
+  // A slot too small for its caption and credit still holds a photograph (at least 4 mm of it): never a negative box.
+  const avail: Rect = { x: slot.x, y: slot.y, w: slot.w, h: Math.max(slot.h - room, 2 * line + 4 * MM) }
   const inner: Rect = { x: avail.x + line, y: avail.y + line, w: avail.w - 2 * line, h: avail.h - 2 * line }
   const image = await imageFor(ctx, id, inner, 'contain')
   const photo = imageBox(image, inner)
@@ -109,8 +113,8 @@ export const drawCornerMount = async (
     })
     y += captionH
   }
-  if (credit !== null) {
-    drawText(ctx, credit, { x: slot.x, y, w: slot.w, h: creditH }, {
+  for (const credit of lines) {
+    drawText(ctx, credit, { x: slot.x, y, w: slot.w, h: creditSize + 5 }, {
       role: 'authors',
       size: creditSize,
       minSize: 6,
@@ -118,6 +122,7 @@ export const drawCornerMount = async (
       align: 'center',
       noBreak: true,
     })
+    y += creditSize + 5
   }
 }
 
