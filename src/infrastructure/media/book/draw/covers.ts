@@ -14,7 +14,7 @@ export const drawFrontCover = async (ctx: DrawContext): Promise<void> => {
   const title = (rect: Rect, color: string, size: number, align: 'left' | 'center' = 'center'): number =>
     drawText(ctx, input.cover.title, rect, { role: 'title', size, fit: true, minSize: 14, color, align })
 
-  if (input.style.id === 'magazine' && hasPhoto) {
+  if (input.style.cover === 'photoFull' && hasPhoto) {
     // The photograph to the edges, the title large at the bottom left, a soft shade under it
     // (a gradient, not a band).
     const edge = origin(mode)
@@ -44,7 +44,7 @@ export const drawFrontCover = async (ctx: DrawContext): Promise<void> => {
   }
   const photoBox = sheetBox(ctx, 14, 10, 72, 56)
   if (hasPhoto) {
-    if (input.style.polaroid) {
+    if (input.style.mount === 'polaroid') {
       await drawPolaroid(ctx, id, sheetBox(ctx, 17, 8, 66, 62), {
         caption: null,
         author: null,

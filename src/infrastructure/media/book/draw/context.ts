@@ -127,4 +127,4 @@ export const drawText = (ctx: DrawContext, text: string, box: Rect, options: Tex
 export const body = (ctx: DrawContext, size: number): number => Math.max(size, ctx.input.style.minBodySize)
 
 /** Magazine speaks louder: bigger numbers and titles, uppercase kickers. */
-export const loud = (ctx: DrawContext): boolean => ctx.input.style.id === 'magazine'
+export const loud = (ctx: DrawContext): boolean => ctx.input.style.loud

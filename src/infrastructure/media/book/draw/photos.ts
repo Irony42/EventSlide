@@ -135,7 +135,7 @@ export const drawPhoto = async (
   const rect = toRect(mode, slot, BOOK_TEMPLATES[template].span)
   const contain = isContained(style, template, slot)
 
-  if (style.polaroid && template !== 'wide') {
+  if (style.mount === 'polaroid' && template !== 'wide') {
     await drawPolaroid(ctx, id, rect, extras)
     return
   }
@@ -155,7 +155,7 @@ export const drawPhoto = async (
 
   const shown = contain ? imageBox(image, target) : target
   const below: Rect = { x: rect.x, y: shown.y + shown.h + 4, w: rect.w, h: 0.07 * TRIM_PT }
-  if (template === 'single' || (template === 'full' && style.id === 'classique')) {
+  if (template === 'single' || (template === 'full' && style.fullTemplate === 'single')) {
     let y = shown.y + shown.h + 6
     if (extras.caption !== null) {
       y += drawText(ctx, extras.caption, { ...below, y }, {
@@ -212,7 +212,7 @@ export const drawPhoto = async (
       minSize: 5,
       color: '#ffffff',
     })
-  } else if (extras.mission !== null && style.id === 'magazine') {
+  } else if (extras.mission !== null && style.missionOverlay) {
     drawText(ctx, extras.mission, { ...below, h: 12 }, {
       role: 'authors',
       kicker: true,
@@ -220,7 +220,7 @@ export const drawPhoto = async (
       color: input.colours.accentText,
     })
   }
-  if (style.id === 'magazine' && extras.hearts > 0 && slot.role === 'hero') {
+  if (style.heartsBadge && extras.hearts > 0 && slot.role === 'hero') {
     const badge: Rect = { x: rect.x + 8, y: rect.y + 8, w: 38, h: 16 }
     doc.roundedRect(badge.x, badge.y, badge.w, badge.h, 8).fill(input.colours.accentStrong)
     heart(doc, badge.x + 6, badge.y + 3.5, 9, '#ffffff')

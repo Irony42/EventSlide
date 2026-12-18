@@ -20,8 +20,23 @@ export interface BookStyleDef {
   readonly fullBleed: boolean
   /** May a chapter open on a double-page photograph? */
   readonly wide: boolean
-  /** Polaroid frames, tilted by the hash of the photograph's id. */
-  readonly polaroid: boolean
+  /** How a photograph is mounted on the page: `polaroid` is a frame tilted by the hash of the photograph's id. */
+  readonly mount: BookMount
+  /** What the sheet is: `kraft` is the paper tile laid over the colour of the page. */
+  readonly paperKind: BookPaperKind
+  /**
+   * How the `full` template is laid: `page` runs the photograph to the cut, `single` is a `single`
+   * (inset, never cropped, its caption beneath), `inset` a square hero inset by 8 %.
+   */
+  readonly fullTemplate: BookFullTemplate
+  /** What the front cover is built from: `photoFull` runs the cover photograph to the edge under the title. */
+  readonly cover: BookCover
+  /** Speaks louder: bigger numbers and titles, upper-case kickers. */
+  readonly loud: boolean
+  /** The pill of hearts on a hero photograph. */
+  readonly heartsBadge: boolean
+  /** The host's mission as an upper-case kicker under a photograph that has no caption. */
+  readonly missionOverlay: boolean
   /**
    * The smallest size, in points at 21 cm, of the text of a story page (stats labels, dates, subtitles,
    * contents entries, thanks, closing notes). A handwriting face reads smaller at the same size: Caveat
@@ -29,6 +44,11 @@ export interface BookStyleDef {
    */
   readonly minBodySize: number
 }
+
+export type BookMount = 'none' | 'polaroid'
+export type BookPaperKind = 'plain' | 'kraft'
+export type BookFullTemplate = 'page' | 'single' | 'inset'
+export type BookCover = 'plain' | 'photoFull'
 
 export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
   classique: {
@@ -41,7 +61,13 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     photoMarginPct: 10,
     fullBleed: false,
     wide: false,
-    polaroid: false,
+    mount: 'none',
+    paperKind: 'plain',
+    fullTemplate: 'single',
+    cover: 'plain',
+    loud: false,
+    heartsBadge: false,
+    missionOverlay: false,
     minBodySize: 9,
   },
   magazine: {
@@ -54,7 +80,13 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     photoMarginPct: 8,
     fullBleed: true,
     wide: true,
-    polaroid: false,
+    mount: 'none',
+    paperKind: 'plain',
+    fullTemplate: 'page',
+    cover: 'photoFull',
+    loud: true,
+    heartsBadge: true,
+    missionOverlay: true,
     minBodySize: 9,
   },
   souvenir: {
@@ -67,7 +99,13 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     photoMarginPct: 8,
     fullBleed: false,
     wide: true,
-    polaroid: true,
+    mount: 'polaroid',
+    paperKind: 'kraft',
+    fullTemplate: 'inset',
+    cover: 'plain',
+    loud: false,
+    heartsBadge: false,
+    missionOverlay: false,
     minBodySize: 11,
   },
 }

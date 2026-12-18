@@ -6,7 +6,7 @@ export const drawPaper = async (ctx: DrawContext): Promise<void> => {
   const { doc, input, mode } = ctx
   const size = TRIM_PT + 2 * origin(mode)
   doc.rect(0, 0, size, size).fill(input.colours.paper)
-  if (input.style.id === 'souvenir') {
+  if (input.style.paperKind === 'kraft') {
     const tile = await kraftTexture()
     const edge = 256 * 0.6
     for (let x = 0; x < size; x += edge) {

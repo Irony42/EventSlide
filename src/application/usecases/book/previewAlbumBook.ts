@@ -415,7 +415,7 @@ export const makePreviewAlbumBook =
       colours: resolveBookColours(options.style, event.settings.theme.accentHue),
       look: {
         fullBleed: style.fullBleed,
-        polaroid: style.polaroid,
+        polaroid: style.mount === 'polaroid',
         minBodySize: style.minBodySize,
       },
       language,
