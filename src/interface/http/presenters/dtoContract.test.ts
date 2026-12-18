@@ -145,6 +145,9 @@ const UNREAD_BY_CLIENT: Readonly<Record<string, readonly string[]>> = {
   // deliberately. It stays on the server's gallery row (`ModerationPhotoDto`) because
   // `GET /events/:slug/photos` has no client consumer at all today.
   ModerationPhotoDto: ['byteSize'],
+  // Spec 45, PR 1: the box says whether it takes an address with a reply; the invitation page that reads it is
+  // PR 2, which removes this entry.
+  AboutFeaturesDto: ['guestMail'],
   // The clip facet and the host's switch over video were exempted here while only the
   // server spine of roadmap 1.4 existed. The web surfaces have since landed and read
   // every one of those fields, so the entries are gone rather than kept as a habit — an

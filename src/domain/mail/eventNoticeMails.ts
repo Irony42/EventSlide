@@ -24,7 +24,7 @@ const NBSP = String.fromCharCode(160)
 
 export type JobKind = 'archive' | 'book' | 'reel'
 export type JobOutcome = 'done' | 'failed'
-export type InvitedRole = 'moderator'
+export type InvitedRole = 'moderator' | 'cohost'
 
 interface Words {
   readonly greeting: string
@@ -39,6 +39,8 @@ interface Words {
   readonly videos: (n: number) => string
   readonly messages: (n: number) => string
   readonly closedTail: string
+  /** Said when the event has no open gallery link: the album can be sent from the event page. */
+  readonly albumTail: string
   readonly deleteOn: (date: string) => string
   readonly windowSubject: (name: string) => string
   readonly windowBody: (name: string, date: string) => string
@@ -75,12 +77,14 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     videos: (n) => `${n} ${plural(n, 'vidéo', 'vidéos')}`,
     messages: (n) => `${n} ${plural(n, 'message', 'messages')} au livre d’or`,
     closedTail: 'L’album, le livre photo et le film sont dans la console.',
+    albumTail: 'Vous pouvez envoyer l’album à vos invités depuis cette page.',
     deleteOn: (date) => `L’album sera supprimé le ${date}.`,
     windowSubject: (name) => `Le mur de «${NBSP}${name}${NBSP}» se ferme bientôt`,
     windowBody: (name, date) =>
       `Le mur de «${NBSP}${name}${NBSP}» se fermera le ${date} (fin de la durée d’ouverture de votre espace). Les invités ne pourront plus envoyer de photos${NBSP}; l’album reste.`,
     accepted: {
       moderator: (who, name) => `${who} a accepté de modérer «${NBSP}${name}${NBSP}».`,
+      cohost: (who, name) => `${who} a accepté de co-organiser «${NBSP}${name}${NBSP}».`,
     },
     acceptedSubject: (name) => `Une invitation a été acceptée pour «${NBSP}${name}${NBSP}»`,
     open: `La console${NBSP}:`,
@@ -108,12 +112,14 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     videos: (n) => `${n} ${plural(n, 'video', 'videos')}`,
     messages: (n) => `${n} ${plural(n, 'message', 'messages')} in the guestbook`,
     closedTail: 'The album, the photo book and the film are in the console.',
+    albumTail: 'You can send the album to your guests from this page.',
     deleteOn: (date) => `The album will be deleted on ${date}.`,
     windowSubject: (name) => `The wall of "${name}" closes soon`,
     windowBody: (name, date) =>
       `The wall of "${name}" will close on ${date} (the end of your space's opening time). Guests will no longer be able to send photos; the album stays.`,
     accepted: {
       moderator: (who, name) => `${who} accepted to moderate "${name}".`,
+      cohost: (who, name) => `${who} accepted to co-host "${name}".`,
     },
     acceptedSubject: (name) => `An invitation was accepted for "${name}"`,
     open: 'The console:',
@@ -143,12 +149,14 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     videos: (n) => `${n} ${plural(n, 'Video', 'Videos')}`,
     messages: (n) => `${n} ${plural(n, 'Nachricht', 'Nachrichten')} im Gästebuch`,
     closedTail: 'Album, Fotobuch und Film finden Sie in der Konsole.',
+    albumTail: 'Sie können das Album von dieser Seite aus an Ihre Gäste schicken.',
     deleteOn: (date) => `Das Album wird am ${date} gelöscht.`,
     windowSubject: (name) => `Die Wand von „${name}“ schließt bald`,
     windowBody: (name, date) =>
       `Die Wand von „${name}“ schließt am ${date} (Ende der Öffnungsdauer Ihres Bereichs). Gäste können dann keine Fotos mehr senden; das Album bleibt.`,
     accepted: {
       moderator: (who, name) => `${who} hat zugesagt, „${name}“ zu moderieren.`,
+      cohost: (who, name) => `${who} hat zugesagt, „${name}“ mitzuorganisieren.`,
     },
     acceptedSubject: (name) => `Eine Einladung zu „${name}“ wurde angenommen`,
     open: 'Die Konsole:',
@@ -178,12 +186,14 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     videos: (n) => `${n} ${plural(n, 'vídeo', 'vídeos')}`,
     messages: (n) => `${n} ${plural(n, 'mensaje', 'mensajes')} en el libro de visitas`,
     closedTail: 'El álbum, el libro de fotos y la película están en la consola.',
+    albumTail: 'Puedes enviar el álbum a tus invitados desde esta página.',
     deleteOn: (date) => `El álbum se eliminará el ${date}.`,
     windowSubject: (name) => `El muro de «${name}» se cierra pronto`,
     windowBody: (name, date) =>
       `El muro de «${name}» se cerrará el ${date} (fin de la duración de apertura de su espacio). Los invitados ya no podrán enviar fotos; el álbum se conserva.`,
     accepted: {
       moderator: (who, name) => `${who} aceptó moderar «${name}».`,
+      cohost: (who, name) => `${who} aceptó coorganizar «${name}».`,
     },
     acceptedSubject: (name) => `Se aceptó una invitación para «${name}»`,
     open: 'La consola:',
@@ -213,12 +223,14 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     videos: (n) => `${n} ${plural(n, 'video', 'video')}`,
     messages: (n) => `${n} ${plural(n, 'messaggio', 'messaggi')} nel libro degli ospiti`,
     closedTail: 'L’album, il libro fotografico e il film sono nella console.',
+    albumTail: 'Puoi inviare l’album ai tuoi ospiti da questa pagina.',
     deleteOn: (date) => `L’album verrà eliminato il ${date}.`,
     windowSubject: (name) => `Il muro di «${name}» chiude presto`,
     windowBody: (name, date) =>
       `Il muro di «${name}» chiuderà il ${date} (fine della durata di apertura del suo spazio). Gli ospiti non potranno più inviare foto; l’album resta.`,
     accepted: {
       moderator: (who, name) => `${who} ha accettato di moderare «${name}».`,
+      cohost: (who, name) => `${who} ha accettato di co-organizzare «${name}».`,
     },
     acceptedSubject: (name) => `Un invito per «${name}» è stato accettato`,
     open: 'La console:',
@@ -248,6 +260,7 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     videos: (n) => `${n} ${plural(n, 'video', 'video’s')}`,
     messages: (n) => `${n} ${plural(n, 'bericht', 'berichten')} in het gastenboek`,
     closedTail: 'Het album, het fotoboek en de videomontage staan in de console.',
+    albumTail: 'Je kunt het album vanaf deze pagina naar je gasten sturen.',
     deleteOn: (date) => `Het album wordt op ${date} verwijderd.`,
     windowSubject: (name) => `Het scherm van “${name}” sluit binnenkort`,
     windowBody: (name, date) =>
@@ -255,6 +268,8 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     accepted: {
       moderator: (who, name) =>
         `${who} heeft de uitnodiging om “${name}” te modereren geaccepteerd.`,
+      cohost: (who, name) =>
+        `${who} heeft de uitnodiging om “${name}” mee te organiseren geaccepteerd.`,
     },
     acceptedSubject: (name) => `Een uitnodiging voor “${name}” is geaccepteerd`,
     open: 'De console:',
@@ -284,12 +299,14 @@ const WORDS: Readonly<Record<ClientLocale, Words>> = {
     videos: (n) => `${n} ${plural(n, 'vídeo', 'vídeos')}`,
     messages: (n) => `${n} ${plural(n, 'mensagem', 'mensagens')} no livro de recados`,
     closedTail: 'O álbum, o fotolivro e o vídeo estão no console.',
+    albumTail: 'Você pode enviar o álbum aos seus convidados a partir desta página.',
     deleteOn: (date) => `O álbum será excluído em ${date}.`,
     windowSubject: (name) => `O telão de “${name}” fecha em breve`,
     windowBody: (name, date) =>
       `O telão de “${name}” fechará em ${date} (fim do período de abertura do seu espaço). Os convidados não poderão mais enviar fotos; o álbum continua.`,
     accepted: {
       moderator: (who, name) => `${who} aceitou moderar “${name}”.`,
+      cohost: (who, name) => `${who} aceitou coorganizar “${name}”.`,
     },
     acceptedSubject: (name) => `Um convite para “${name}” foi aceito`,
     open: 'O console:',
@@ -355,7 +372,13 @@ export const jobDoneMail = ({
   return mailOf(to, sentence, [sentence], pageUrl, words)
 }
 
-/** A3: the party is over; what was published, and when the album goes (`null` when no deletion is planned). */
+/**
+ * A3: the party is over; what was published, and when the album goes (`null` when no deletion is planned).
+ *
+ * `galleryLink` is whether the event already has an open gallery link; `false` adds one sentence saying the
+ * album can be sent from the event page (the same page the mail links to, so still one link). Left out, it
+ * says nothing, as it always did.
+ */
 export const eventClosedMail = ({
   to,
   locale,
@@ -365,11 +388,13 @@ export const eventClosedMail = ({
   videos,
   messages,
   deleteAt,
+  galleryLink = true,
 }: EventMailBase & {
   readonly photos: number
   readonly videos: number
   readonly messages: number
   readonly deleteAt: Date | null
+  readonly galleryLink?: boolean
 }): OutgoingMail => {
   const words = WORDS[locale]
   const name = toSingleLine(eventName)
@@ -380,6 +405,7 @@ export const eventClosedMail = ({
   ].filter((part): part is string => part !== null)
   const lead = `${words.closedLead(name)}${locale === 'fr' ? NBSP : ''}: ${parts.join(', ')}.`
   const lines = [lead, words.closedTail]
+  if (!galleryLink) lines.push(words.albumTail)
   if (deleteAt !== null) lines.push(words.deleteOn(dayIn(locale, deleteAt, 'UTC')))
   return mailOf(to, words.closedLead(name), lines, pageUrl, words)
 }

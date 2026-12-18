@@ -46,7 +46,7 @@ describe('JoinPage', () => {
     renderJoin('/join/H7K2QM', api)
 
     expect(await screen.findByRole('heading', { name: fr.join.welcome('Kermesse') })).toBeVisible()
-    expect(api.join).toHaveBeenCalledWith('H7K2QM', null)
+    expect(api.join).toHaveBeenCalledWith('H7K2QM', null, undefined, 'fr')
   })
 
   it('shows the host welcome message as plain text, keeping its line breaks', async () => {
@@ -124,7 +124,7 @@ describe('JoinPage', () => {
     await userEvent.type(await screen.findByLabelText(/Votre prénom/), 'Léa')
     await userEvent.click(screen.getByRole('button', { name: fr.join.submit }))
 
-    await waitFor(() => expect(api.join).toHaveBeenLastCalledWith('H7K2QM', 'Léa'))
+    await waitFor(() => expect(api.join).toHaveBeenLastCalledWith('H7K2QM', 'Léa', undefined, 'fr'))
     expect(await screen.findByRole('heading', { name: UPLOAD_SCREEN })).toBeVisible()
   })
 
@@ -148,7 +148,7 @@ describe('JoinPage', () => {
     await userEvent.type(screen.getByLabelText(fr.join.codeLabel), 'h7k-2qm')
     await userEvent.click(screen.getByRole('button', { name: fr.join.submit }))
 
-    expect(api.join).toHaveBeenCalledWith('h7k-2qm', null)
+    expect(api.join).toHaveBeenCalledWith('h7k-2qm', null, undefined, 'fr')
     expect(await screen.findByRole('heading', { name: UPLOAD_SCREEN })).toBeVisible()
   })
 
@@ -198,7 +198,7 @@ describe('JoinPage', () => {
     await userEvent.type(screen.getByLabelText(/Votre prénom/), 'Léa')
     await userEvent.click(screen.getByRole('button', { name: fr.join.anonymous }))
 
-    expect(api.join).toHaveBeenCalledWith('H7K2QM', null)
+    expect(api.join).toHaveBeenCalledWith('H7K2QM', null, undefined, 'fr')
     expect(await screen.findByRole('heading', { name: UPLOAD_SCREEN })).toBeVisible()
   })
 
@@ -313,7 +313,7 @@ describe('JoinPage', () => {
     await userEvent.type(screen.getByLabelText(fr.join.codeLabel), 'HOIK2L')
     await userEvent.click(screen.getByRole('button', { name: fr.join.submit }))
 
-    expect(api.join).toHaveBeenCalledWith('HOIK2L', null)
+    expect(api.join).toHaveBeenCalledWith('HOIK2L', null, undefined, 'fr')
     expect(await screen.findByRole('heading', { name: UPLOAD_SCREEN })).toBeVisible()
   })
 
@@ -403,7 +403,7 @@ describe('JoinPage: the installed app reopens the event (A1)', () => {
     renderJoin('/join/H7K2QM', api)
 
     expect(await screen.findByRole('heading', { name: fr.join.welcome('Gala') })).toBeVisible()
-    expect(api.join).toHaveBeenCalledWith('H7K2QM', null)
+    expect(api.join).toHaveBeenCalledWith('H7K2QM', null, undefined, 'fr')
   })
 })
 

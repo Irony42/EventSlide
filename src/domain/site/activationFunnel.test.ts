@@ -5,6 +5,10 @@ import { ACTIVATION_PERIODS, activationSince } from './activationFunnel'
 const NOW = new Date('2026-12-05T12:00:00.000Z')
 
 describe('activationSince', () => {
+  it('starts the 7 day period a week before now', () => {
+    expect(activationSince('7d', NOW)).toEqual(new Date(NOW.getTime() - 7 * MS_PER_DAY))
+  })
+
   it('starts the 30 day period thirty days before now', () => {
     expect(activationSince('30d', NOW)).toEqual(new Date(NOW.getTime() - 30 * MS_PER_DAY))
   })

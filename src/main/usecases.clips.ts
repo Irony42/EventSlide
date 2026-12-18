@@ -19,7 +19,7 @@ import type { SharedHooks } from './usecases.shared'
 export const clipsUseCases = (
   adapters: Adapters,
   policy: UseCasePolicy,
-  { invalidateExport }: SharedHooks,
+  { invalidateExport, engagement }: SharedHooks,
 ) => ({
   // clips
   uploadClip: makeUploadClip({
@@ -40,6 +40,8 @@ export const clipsUseCases = (
       maxQueuedClipsPerEvent: policy.clips.maxQueuedClipsPerEvent,
       maxDurationMs: policy.clips.maxDurationMs,
     },
+    // A clip refused for want of room, counted (spec 44).
+    engagement,
   }),
   getClipJob: makeGetClipJob({ clips: adapters.clips }),
 

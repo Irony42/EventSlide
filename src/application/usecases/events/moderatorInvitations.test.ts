@@ -16,6 +16,7 @@ const WEDDING = asEventId('evt-wedding')
 const GALA = asEventId('evt-gala')
 const OWNER = asUserId('user-host')
 const MODERATOR = asUserId('user-mod')
+const COHOST = asUserId('user-cohost')
 const GALA_OWNER = asUserId('user-gala')
 const STRANGER = asUserId('user-stranger')
 const FROZEN = asEventId('evt-frozen')
@@ -26,7 +27,11 @@ describe('moderator invitations: list and withdraw', () => {
   let list: ListModeratorInvitations
   let revoke: RevokeModeratorInvitation
 
-  const invitation = (id: string, eventId = WEDDING) =>
+  const invitation = (
+    id: string,
+    eventId = WEDDING,
+    eventRole: 'moderator' | 'cohost' = 'moderator',
+  ) =>
     anAccountToken({
       id,
       purpose: 'invitation',
@@ -35,7 +40,7 @@ describe('moderator invitations: list and withdraw', () => {
       clientId: null,
       clientRole: null,
       eventId,
-      eventRole: 'moderator',
+      eventRole,
       delivery: 'link',
       createdBy: OWNER,
     })
@@ -44,6 +49,7 @@ describe('moderator invitations: list and withdraw', () => {
     const memberships = new FakeMembershipRepository().seed(
       { eventId: WEDDING, userId: OWNER, role: 'owner', grantedAt: AT },
       { eventId: WEDDING, userId: MODERATOR, role: 'moderator', grantedAt: AT },
+      { eventId: WEDDING, userId: COHOST, role: 'cohost', grantedAt: AT },
       { eventId: GALA, userId: GALA_OWNER, role: 'owner', grantedAt: AT },
       { eventId: FROZEN, userId: OWNER, role: 'owner', grantedAt: AT },
       { eventId: GHOST, userId: OWNER, role: 'owner', grantedAt: AT },
@@ -124,5 +130,58 @@ describe('moderator invitations: list and withdraw', () => {
     })
 
     expect(!result.ok && result.error.code).toBe('event.notFound')
+  })
+
+  it('says which role each pending invitation would grant', async () => {
+    await tokens.save(invitation('inv-co', WEDDING, 'cohost'))
+
+    const result = await list({ eventId: WEDDING, actorId: OWNER })
+
+    expect(result.ok && result.value.map((entry) => [entry.id, entry.role]).sort()).toEqual([
+      ['inv-a', 'moderator'],
+      ['inv-co', 'cohost'],
+    ])
+  })
+
+  it('lets a co-host list the invitations and withdraw a moderator one', async () => {
+    const listed = await list({ eventId: WEDDING, actorId: COHOST })
+    const revoked = await revoke({
+      eventId: WEDDING,
+      actorId: COHOST,
+      invitationId: asAccountTokenId('inv-a'),
+    })
+
+    expect(listed.ok).toBe(true)
+    expect(revoked.ok).toBe(true)
+  })
+
+  it('refuses a co-host who withdraws a co-host invitation, which stays pending', async () => {
+    await tokens.save(invitation('inv-co', WEDDING, 'cohost'))
+
+    const result = await revoke({
+      eventId: WEDDING,
+      actorId: COHOST,
+      invitationId: asAccountTokenId('inv-co'),
+    })
+
+    expect(!result.ok && [result.error.code, result.error.details]).toEqual([
+      'auth.forbidden',
+      { required: 'owner' },
+    ])
+    expect((await tokens.listOutstandingForEvent(WEDDING, AT, 10)).map((t) => t.id)).toContain(
+      'inv-co',
+    )
+  })
+
+  it('lets the owner withdraw a co-host invitation', async () => {
+    await tokens.save(invitation('inv-co', WEDDING, 'cohost'))
+
+    const result = await revoke({
+      eventId: WEDDING,
+      actorId: OWNER,
+      invitationId: asAccountTokenId('inv-co'),
+    })
+
+    expect(result.ok).toBe(true)
   })
 })

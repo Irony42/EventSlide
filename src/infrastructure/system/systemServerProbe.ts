@@ -33,6 +33,8 @@ export interface SystemServerProbeOptions {
   readonly cgroupRoot?: string
   /** The temporary folder; `os.tmpdir()` unless a test says otherwise. */
   readonly tempDir?: string
+  /** The table of mounts; `/proc/mounts` unless a test says otherwise. */
+  readonly mountsFile?: string
 }
 
 export interface SystemServerProbe extends ServerProbe {
@@ -93,11 +95,41 @@ const readNumber = async (path: string): Promise<number | null> => {
   }
 }
 
+/** `/proc/mounts` writes a space, a tab or a backslash in a path as `\\040`, `\\011`, `\\134`. */
+const unescapeMount = (path: string): string =>
+  path.replace(/\\([0-7]{3})/g, (_, octal: string) => String.fromCharCode(parseInt(octal, 8)))
+
+/**
+ * Whether the folder sits on a tmpfs mount of its own: the mount point that holds it (the longest one) is a
+ * tmpfs. Anywhere else `statfs` would measure another disk, the photographs' usually, and the card would show
+ * its figure under the wrong name. Without a mount table (Windows, macOS) it is not.
+ */
+export const isOwnTmpfs = async (folder: string, mountsFile: string): Promise<boolean> => {
+  let table: string
+  try {
+    table = await readFile(mountsFile, 'utf8')
+  } catch {
+    return false
+  }
+  let best: { readonly length: number; readonly type: string } | null = null
+  for (const line of table.split('\n')) {
+    const [, rawPoint, type] = line.split(' ')
+    if (rawPoint === undefined || type === undefined) continue
+    const point = unescapeMount(rawPoint)
+    const inside = point === '/' || folder === point || folder.startsWith(point + '/')
+    if (inside && (best === null || point.length >= best.length)) {
+      best = { length: point.length, type }
+    }
+  }
+  return best?.type === 'tmpfs'
+}
+
 export const createSystemServerProbe = ({
   mediaRoot,
   databasePath,
   cgroupRoot = '/sys/fs/cgroup',
   tempDir = tmpdir(),
+  mountsFile = '/proc/mounts',
 }: SystemServerProbeOptions): SystemServerProbe => {
   const loop = monitorEventLoopDelay({ resolution: 20 })
   loop.enable()
@@ -133,7 +165,7 @@ export const createSystemServerProbe = ({
         deviceOf(databaseDir),
         sizeOf(databasePath),
         sizeOf(`${databasePath}-wal`),
-        gaugeOf(tempDir),
+        isOwnTmpfs(tempDir, mountsFile).then((own) => (own ? gaugeOf(tempDir) : null)),
         readNumber(`${cgroupRoot}/memory.current`),
         readNumber(`${cgroupRoot}/memory.max`),
         readInactiveFile(`${cgroupRoot}/memory.stat`),

@@ -26,7 +26,9 @@ import { type MediaStore } from '../../ports/mediaStore'
 import { STAGED_SOURCE } from '../../../domain/photos/mediaVariant'
 import type { PhotoRepository } from '../../ports/photoRepository'
 import type { VideoTranscoder } from '../../ports/videoTranscoder'
+import { isQuotaRefusal } from '../../../domain/stats/statsMetric'
 import { clientBytesOf, clientContextOf } from '../clients/clientContextOf'
+import type { RecordEngagement } from '../stats/recordEngagement'
 
 /**
  * Staging a clip: everything that has to happen while the guest is still holding the
@@ -104,6 +106,8 @@ export interface UploadClipDeps {
   readonly ids: IdGenerator
   readonly logger: Logger
   readonly limits: UploadClipLimits
+  /** Counts a clip refused for want of room (spec 44, section 5.2). Absent: nothing is counted. */
+  readonly engagement?: RecordEngagement
 }
 
 export interface UploadClipResult {
@@ -365,9 +369,21 @@ const handOverToQueue = async (
 }
 
 export const makeUploadClip = (deps: UploadClipDeps): UploadClip => {
-  const { events, clients, clips, photos, transcoder, hasher, bus, clock, ids, logger, limits } =
-    deps
-  return async ({ eventId, author, file, caption, trim, missionId }) => {
+  const {
+    events,
+    clients,
+    clips,
+    photos,
+    transcoder,
+    hasher,
+    bus,
+    clock,
+    ids,
+    logger,
+    limits,
+    engagement,
+  } = deps
+  const upload: UploadClip = async ({ eventId, author, file, caption, trim, missionId }) => {
     const event = await events.findById(eventId)
     if (event === null) return err(DomainError.notFound('event.notFound'))
 
@@ -495,5 +511,13 @@ export const makeUploadClip = (deps: UploadClipDeps): UploadClip => {
       photoId: ready.photoId,
       duplicate: false,
     })
+  }
+
+  return async (input) => {
+    const result = await upload(input)
+    if (!result.ok && engagement !== undefined && isQuotaRefusal(result.error.code)) {
+      await engagement({ eventId: input.eventId, metric: 'uploadQuotaReached', delta: 1 })
+    }
+    return result
   }
 }

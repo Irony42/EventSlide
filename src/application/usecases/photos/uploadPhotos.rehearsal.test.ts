@@ -3,7 +3,7 @@ import type { PhotoAuthor } from '../../../domain/photos/photo'
 import { DomainError } from '../../../domain/shared/errors'
 import { asEventId, asGuestId } from '../../../domain/shared/ids'
 import { TEST_SESSION_MS } from '../../../domain/preparation/testSession'
-import { anEvent, atPlus, type EventInput } from '../../testing/builders'
+import { anEvent, aPhoto, atPlus, type EventInput } from '../../testing/builders'
 import { CapturingLogger } from '../../testing/capturingLogger'
 import { FakeChallengeRepository } from '../../testing/fakeChallengeRepository'
 import { FakeClientRepository } from '../../testing/fakeClientRepository'
@@ -58,6 +58,8 @@ describe.each(FILE_FORMS)('uploadPhotos: the rehearsal (%s files)', (form) => {
   let upload: UploadPhotos
   const secretTokens = new FakeSecretTokens()
 
+  const counted: { eventId: string; metric: string; delta: number }[] = []
+
   const build = (prep: FakePreparationRepository = preparation): UploadPhotos =>
     makeUploadPhotos({
       events,
@@ -75,6 +77,9 @@ describe.each(FILE_FORMS)('uploadPhotos: the rehearsal (%s files)', (form) => {
       logger: new CapturingLogger(),
       limits: { maxPixels: 50_000_000 },
       rehearsal: { preparation: prep, secretTokens },
+      engagement: async (entry) => {
+        counted.push(entry)
+      },
     })
 
   beforeEach(async () => {
@@ -108,6 +113,16 @@ describe.each(FILE_FORMS)('uploadPhotos: the rehearsal (%s files)', (form) => {
 
   const code = (result: Awaited<ReturnType<typeof send>>): string | null =>
     result.ok ? null : result.error.code
+
+  it('counts no refusal for want of room when the rehearsal is the one refused (spec 44)', async () => {
+    seed({ quotaBytes: 1_000 })
+    photos.seed(aPhoto({ id: 'earlier', eventId: 'event-1', byteSize: 1_000 }))
+
+    const result = await send()
+
+    expect(result.ok && result.value.outcomes[0]?.kind).toBe('refused')
+    expect(counted).toEqual([])
+  })
 
   it('stores the photograph in a draft, marked as the rehearsal’s, and keeps it in the session', async () => {
     seed()

@@ -125,8 +125,30 @@ export const mailerContract = (
             text: 'Open the link to choose a password.',
             html: null,
             replyTo: null,
+            listUnsubscribe: null,
           },
         ])
+      })
+
+      it('carries a one-click List-Unsubscribe URL when one is given, and none otherwise', async () => {
+        const url = 'https://photos.example.org/api/i/mail-stop/abc'
+
+        const result = await subject.mailer.send(aMail({ listUnsubscribe: { url } }))
+
+        expect(result.ok).toBe(true)
+        expect((await subject.delivered())[0]?.listUnsubscribe).toBe(url)
+      })
+
+      it.each([
+        ['an http address', 'http://photos.example.org/api/i/mail-stop/abc'],
+        ['a line break', 'https://photos.example.org/a' + CR + LF + 'Bcc: x@y.z'],
+        ['an angle bracket', 'https://photos.example.org/a>'],
+        ['no address', ''],
+      ])('refuses a List-Unsubscribe that is %s', async (_name, url) => {
+        const result = await subject.mailer.send(aMail({ listUnsubscribe: { url } }))
+
+        expect(!result.ok && result.error.code).toBe('mail.listUnsubscribeInvalid')
+        expect(await subject.delivered()).toEqual([])
       })
 
       it('carries the reply address when one is given, and none otherwise', async () => {

@@ -20,7 +20,7 @@ describe('useServerNow', () => {
     expect(result.current).toBe(LOCAL - 28 * 86_400_000)
   })
 
-  it('works out the time again every minute, and not between', () => {
+  it('renders again every minute, and not between', () => {
     const { result } = renderHook(() => useServerNow(0))
 
     act(() => {
@@ -44,6 +44,22 @@ describe('useServerNow', () => {
     rerender({ offset: 5_000 })
 
     expect(result.current).toBe(LOCAL + 30_000 + 5_000)
+  })
+
+  it('meets a fresh reading on every render, so a new measurement equal to the old one is not counted against a stale clock', () => {
+    // On one machine the offset is a few milliseconds, so a read made after the host closes the evening
+    // often measures the very number the page held before: the offset did not change, but the reading
+    // taken at mount is now seconds old, and an instant the server stamped just now (the deletion date,
+    // exactly thirty days on) lies in the future of that clock and the band stays hidden until the tick.
+    const { result, rerender } = renderHook(({ offset }) => useServerNow(offset), {
+      initialProps: { offset: -2 },
+    })
+    expect(result.current).toBe(LOCAL - 2)
+
+    vi.setSystemTime(LOCAL + 1_500)
+    rerender({ offset: -2 })
+
+    expect(result.current).toBe(LOCAL + 1_500 - 2)
   })
 
   it('leaves no timer behind when the page is left', () => {

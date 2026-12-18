@@ -158,6 +158,14 @@ const PUBLIC_ROUTES: Readonly<Record<string, string>> = {
   'delete /api/i/:token/rsvp':
     'a guest deletes their own reply, behind the same two tokens: an operator holding neither ' +
     'is a stranger to it',
+  'post /api/i/mail-stop/:stopToken':
+    'a guest erases their own address (spec 45): the stop token in the mail **is** the credential, and ' +
+    'all it can do is erase that one address; the answer is `204` for every token, so an operator holding ' +
+    'none is a stranger to it and learns nothing',
+  'post /api/i/:token/rsvp/recover':
+    'a guest asks for their link again (spec 45, G2): the invitation’s token is the credential, the answer is `202` whatever the address, so an operator holding no token learns nothing, not even whether an address is known',
+  'post /api/i/:token/rsvp/recover/confirm':
+    'a guest opens the recovery link from their mail: the invitation’s token **and** the one-hour recovery token, bound to the event, one neutral refusal for a link that opens nothing; an operator holding neither is a stranger to it',
   'post /api/i/:token/absent-note':
     'the word of a guest who answered no (spec 30, lot 4): the invitation’s token **and** the reply’s own token, in a header, ' +
     'bound to the event, the same neutral refusals as the reply itself; an operator holding neither is a stranger to it',
@@ -313,12 +321,19 @@ const OPERATOR_ROUTES: Readonly<Record<string, string>> = {
   'get /api/site/clients/:clientId/events':
     'one client’s events as ids, statuses, dates and sizes, through the same read model: ' +
     'there is no name, slug, join code or photograph in the row type for it to hand out',
+  'get /api/site/clients/:clientId/stats':
+    'one client’s figures as counts (photos, clips, guests, reactions, a rhythm per quarter hour) and one ' +
+    'closed language code, read through aggregate statements that select nothing else: no photograph, caption or guest',
   'get /api/site/accounts':
     'every account by address, with its clients, through the read model: never a hash, ' +
     'never a display name, and no event is read',
   'get /api/site/activation':
     'counts of accounts and events over a period (how many reached each step), read through ' +
     'aggregate statements that select nothing but COUNTs: no row, id, name or photograph',
+  'get /api/site/stats':
+    'counts, sizes and instants over a period (what was received, in which language, how big the evenings were), ' +
+    'read through aggregate statements that select nothing but COUNTs and SUMs of tables the box already writes: ' +
+    'no row, id, name, caption or photograph is in it, and its shape declares no free-text field',
   'get /api/site/diagnostic':
     'a closed id and a closed state for each optional capability, from booleans the box keeps ' +
     'about itself: no host, address, key or token, and no event is read',
@@ -335,6 +350,9 @@ const OPERATOR_ROUTES: Readonly<Record<string, string>> = {
     'the confirmed signup requests of one state, newest first (`listSignupsForOperator`, spec 31): what a stranger ' +
     'typed in the form (an address, the space’s name, a note) and whether the address already has an account, never ' +
     'an event, a photograph or a guest; an unconfirmed request is never listed',
+  'get /api/site/signups/origins':
+    'the anonymous counters of where signups come from (`getSignupOrigins`): per origin, requests made and accounts ' +
+    'opened, as numbers only; the counters hold no address, id or event, and no event is read',
   'post /api/site/signups/:signupId/approve':
     'opens the client a signup asked for and invites its owner (`approveSignup`, spec 31): the signup_requests ' +
     'and clients tables, one account token and three audit lines, and reads no event',
@@ -579,6 +597,7 @@ const GUEST_SESSION_ROUTES: ReadonlySet<string> = new Set([
   'delete /api/events/:eventSlug/guests/me',
   'delete /api/events/:eventSlug/photos/:photoId/reactions/:kind',
   'get /api/events/:eventSlug/clips/:clipJobId',
+  'get /api/events/:eventSlug/feed/stream',
   'get /api/events/:eventSlug/guestbook/mine',
   'get /api/events/:eventSlug/missions/mine',
   'get /api/events/:eventSlug/photos/:photoId/reactions',
@@ -605,6 +624,7 @@ const PARAMETERS: Readonly<Record<string, string>> = {
   clipJobId: A_PHOTO,
   missionId: A_PHOTO,
   announcementId: A_PHOTO,
+  stopToken: A_PHOTO,
   bindingId: A_PHOTO,
   entryId: A_PHOTO,
   signupId: A_PHOTO,
@@ -837,7 +857,7 @@ describe('the stack walk', () => {
     app.use('/api/site', site)
 
     expect(mountedRoutes(app)).toEqual([
-      { method: 'get', path: '/api/site/clients', mount: '/api/site' },
+      { method: 'get', path: '/api/site/clients', mount: '/api/site', capability: null },
     ])
   })
 
@@ -857,8 +877,13 @@ describe('the stack walk', () => {
     app.use('/api', api)
 
     expect(mountedRoutes(app)).toEqual([
-      { method: 'get', path: '/api/site/clients/invitations', mount: '/api/site' },
-      { method: 'get', path: '/api/events', mount: '/api' },
+      {
+        method: 'get',
+        path: '/api/site/clients/invitations',
+        mount: '/api/site',
+        capability: null,
+      },
+      { method: 'get', path: '/api/events', mount: '/api', capability: null },
     ])
   })
 
@@ -991,7 +1016,7 @@ describe('the stack walk', () => {
     app.use('/api', api)
 
     expect(mountedRoutes(app)).toEqual([
-      { method: 'get', path: '/api/gallery/:token', mount: '/api' },
+      { method: 'get', path: '/api/gallery/:token', mount: '/api', capability: null },
     ])
   })
 
@@ -1005,7 +1030,7 @@ describe('the stack walk', () => {
     app.use('/api/site', site)
 
     expect(mountedRoutes(app)).toEqual([
-      { method: 'get', path: '/api/site/clients', mount: '/api/site' },
+      { method: 'get', path: '/api/site/clients', mount: '/api/site', capability: null },
     ])
   })
 
@@ -1020,7 +1045,7 @@ describe('the stack walk', () => {
     app.use('/api/site', site)
 
     expect(mountedRoutes(app)).toEqual([
-      { method: 'get', path: '/api/site/clients', mount: '/api/site' },
+      { method: 'get', path: '/api/site/clients', mount: '/api/site', capability: null },
     ])
   })
 
@@ -1133,7 +1158,7 @@ describe.each(MODES)('with SITE_ADMIN=%s', (mode) => {
    * listens once per app, so a side costs one port however many requests it makes.
    *
    * The standing is read for the account **the login signed in**, on that same server, from
-   * the storage `requireOperator` and `requireRole` ask, before the request goes out. A
+   * the storage `requireOperator` and `requireCapability` ask, before the request goes out. A
    * comparison whose two sides were secretly one account would pass on every route, and a
    * check run on some other server than the two compared would not notice.
    */
@@ -1196,7 +1221,7 @@ describe.each(MODES)('with SITE_ADMIN=%s', (mode) => {
       // regenerates the session, so a token read from a GET issued *before* the login is
       // stale the instant the login succeeds. `requireCsrfToken` is mounted on `/api`
       // ahead of every router, so a request echoing the stale value is answered
-      // `403 request.csrfMismatch` by middleware that runs before `requireRole` — and 403
+      // `403 request.csrfMismatch` by middleware that runs before `requireCapability` — and 403
       // is a 4xx, so every mutating case below would pass while asserting nothing at all
       // about authorization. Measured: 18 of the sweep's cases died there.
       //
@@ -1427,13 +1452,13 @@ describe.each(MODES)('with SITE_ADMIN=%s', (mode) => {
 
         // The refusal has to come from authorization, not from the CSRF gate mounted
         // ahead of every router. A sweep whose token has gone stale is answered 403 on
-        // every unsafe method before `requireRole` runs, and 403 satisfies the range
+        // every unsafe method before `requireCapability` runs, and 403 satisfies the range
         // below — which is exactly how this sweep once reported green on 18 routes it was
         // not exercising. Asserted per case rather than once, because the failure is
         // per-method: the GETs stay genuine while the mutating half goes blind.
         expect(refusedByTheCsrfGate(response)).toBe(false)
 
-        // 4xx: which one is each route's own business — `requireRole` answers 404 so that
+        // 4xx: which one is each route's own business — `requireCapability` answers 404 so that
         // the operator cannot even confirm the event exists, `requireGuest` answers 401 for
         // a caller with no device token. What this asserts is the part that is the same
         // everywhere: never a 2xx, and never a 5xx, which is what a request that reached a
@@ -1526,7 +1551,7 @@ describe.each(MODES)('with SITE_ADMIN=%s', (mode) => {
     })
 
     it('reaches a photograph’s bytes as a member of the public, never as a moderator', async () => {
-      // The media path resolves its own viewer rather than sitting behind `requireRole`,
+      // The media path resolves its own viewer rather than sitting behind `requireCapability`,
       // because a projector with no credential has to be able to read the wall. So it is
       // the second place a site role could be mistaken for standing inside an event, and
       // the assertion is on what the use case was actually handed: `public`, which is what

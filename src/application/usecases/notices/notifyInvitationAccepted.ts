@@ -56,7 +56,7 @@ export interface NotifyInvitationAccepted {
 export interface NotifyInvitationAcceptedDeps {
   readonly events: Pick<EventRepository, 'findById'>
   readonly clients: Pick<ClientRepository, 'findById'>
-  readonly memberships: Pick<MembershipRepository, 'ownersToNotify'>
+  readonly memberships: Pick<MembershipRepository, 'hostsToNotify'>
   readonly budget: Pick<MailBudget, 'take'>
   readonly mailer: Mailer
   readonly clock: Clock
@@ -81,7 +81,7 @@ export const makeNotifyInvitationAccepted = (
     const client = await clientToWriteAbout(clients, event)
     if (client === undefined) return
 
-    const inviter = (await memberships.ownersToNotify(accepted.eventId)).find(
+    const inviter = (await memberships.hostsToNotify(accepted.eventId)).find(
       (owner) => owner.userId === accepted.createdBy,
     )
     if (inviter === undefined || !inviter.mail.event) return

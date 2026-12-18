@@ -9,6 +9,7 @@ import {
   aGuestbookEntry,
   anEvent,
   aPhoto,
+  aShareLink,
   aUser,
 } from '../../testing/builders'
 import { CapturingLogger } from '../../testing/capturingLogger'
@@ -23,6 +24,7 @@ import { FakeMailPreferenceRepository } from '../../testing/fakeMailPreferenceRe
 import { FakeMailer } from '../../testing/fakeMailer'
 import { FakeMembershipRepository } from '../../testing/fakeMembershipRepository'
 import { FakePhotoRepository } from '../../testing/fakePhotoRepository'
+import { FakeShareLinkRepository } from '../../testing/fakeShareLinkRepository'
 import { FakeUserRepository } from '../../testing/fakeUserRepository'
 import { makeSweepEventNotices, type SweepEventNoticesDeps } from './sweepEventNotices'
 
@@ -52,6 +54,8 @@ const build = async (
     published?: { photos: number; clips: number; messages: number }
     hostMailNotices?: boolean
     budgetMax?: number | null
+    /** The event's gallery link: none (the default), open, one that ran out, or one the host took back. */
+    galleryLink?: 'none' | 'open' | 'expired' | 'revoked'
   } = {},
 ) => {
   const clients = new FakeClientRepository()
@@ -123,6 +127,18 @@ const build = async (
     )
   }
   guestbook.seed(aGuestbookEntry({ id: 'm-pending', eventId: WEDDING, text: 'Pas encore' }))
+  const shareLinks = new FakeShareLinkRepository()
+  const galleryLink = options.galleryLink ?? 'none'
+  if (galleryLink !== 'none') {
+    shareLinks.seed(
+      aShareLink({
+        eventId: WEDDING,
+        createdAt: galleryLink === 'expired' ? new Date('2026-11-01T10:00:00.000Z') : CLOSED_AT,
+        lifetimeDays: 7,
+        revokedAt: galleryLink === 'revoked' ? CLOSED_AT : null,
+      }),
+    )
+  }
   const ledger = new FakeEventMailNoticeLedger().withEvents(WEDDING)
   const budget = new FakeMailBudget(options.budgetMax ?? null)
   const mailer = new FakeMailer()
@@ -134,6 +150,7 @@ const build = async (
     invites,
     photos,
     guestbook,
+    shareLinks,
     memberships,
     notices: ledger,
     budget,
@@ -182,6 +199,35 @@ describe('after the party (A3)', () => {
     expect(text).toContain('3 photos, 1 vidéo, 2 messages au livre d’or.')
     expect(text).toContain('https://photos.example.test/admin/events/camille-et-sacha\n')
     expect(world.ledger.noted).toEqual([{ eventId: WEDDING, kind: 'eventClosed', key: 'first' }])
+  })
+
+  const ALBUM_LINE = 'Vous pouvez envoyer l’album à vos invités depuis cette page.'
+
+  it('A3 says the album can be sent when no link exists', async () => {
+    const world = await build()
+
+    await world.sweep()
+
+    expect(world.mailer.sent[0]?.text.split('\n')).toContain(ALBUM_LINE)
+  })
+
+  it('A3 does not say it when an open link exists', async () => {
+    const world = await build({ galleryLink: 'open' })
+
+    await world.sweep()
+
+    expect(world.mailer.sent).toHaveLength(2)
+    expect(world.mailer.sent[0]?.text).not.toContain(ALBUM_LINE)
+  })
+
+  it('A3 treats an expired or revoked link as none', async () => {
+    for (const galleryLink of ['expired', 'revoked'] as const) {
+      const world = await build({ galleryLink })
+
+      await world.sweep()
+
+      expect(world.mailer.sent[0]?.text.split('\n'), galleryLink).toContain(ALBUM_LINE)
+    }
   })
 
   it('counts only what is published: not the pending, the hidden nor the pending messages, and says nothing a guest wrote', async () => {

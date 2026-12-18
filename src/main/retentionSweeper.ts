@@ -12,6 +12,7 @@ import type { PruneHostAnnouncements } from '../application/usecases/notices/pru
 import type { SweepHostAnnouncements } from '../application/usecases/notices/sweepHostAnnouncements'
 import type { SweepFeedbackAsks } from '../application/usecases/feedback/sweepFeedbackAsks'
 import type { SweepEventNotices } from '../application/usecases/notices/sweepEventNotices'
+import type { SweepGuestMails } from '../application/usecases/guestMail/sweepGuestMails'
 import type { SweepRsvpNotices } from '../application/usecases/notices/sweepRsvpNotices'
 import type { PruneMailBudget } from '../application/usecases/notices/pruneMailBudget'
 import type { SweepSignups } from '../application/usecases/signups/sweepSignups'
@@ -67,6 +68,8 @@ export interface RetentionSweeperDeps {
   readonly sweepSignups: SweepSignups
   /** The daily mail counts older than a week (spec 32). Required, like the others. */
   readonly pruneMailBudget: PruneMailBudget
+  /** The guests' mails noted "to send" in a request, replayed while valid (spec 45, G3). Required, like the others. */
+  readonly sweepGuestMails: SweepGuestMails
   /** The warning before the guests' replies are erased (spec 32, R1). Required, like the others. */
   readonly sweepRsvpNotices: SweepRsvpNotices
   /** The daily summary of the replies (spec 32, R2). Required, like the others. */
@@ -100,6 +103,7 @@ export interface RetentionFollowUpDeps {
   readonly purgeExpiredRsvps: PurgeExpiredRsvps
   readonly sweepSignups: SweepSignups
   readonly pruneMailBudget: PruneMailBudget
+  readonly sweepGuestMails: SweepGuestMails
   readonly sweepRsvpNotices: SweepRsvpNotices
   readonly sweepRsvpDigests: SweepRsvpDigests
   readonly sweepEventNotices: SweepEventNotices
@@ -125,6 +129,7 @@ export const makeRetentionFollowUp = ({
   purgeExpiredRsvps,
   sweepSignups,
   pruneMailBudget,
+  sweepGuestMails,
   sweepRsvpNotices,
   sweepRsvpDigests,
   sweepEventNotices,
@@ -165,6 +170,32 @@ export const makeRetentionFollowUp = ({
     } catch (error) {
       logger.error('replies notices failed', {
         error: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }
+
+  /**
+   * The guests' mails that wait in the queue (spec 45, G3): replayed while they are valid. Run **before** `purgeRsvps`: a mail is about
+   * a reply, and the reply's erasure takes its queue with it. Never throws; the logs say counts, never an address.
+   */
+  const sendQueuedGuestMails = async (): Promise<void> => {
+    try {
+      const report = await sweepGuestMails()
+      if (report.noticed > 0 || report.skippedBudget > 0 || report.stale > 0) {
+        logger.info("retention sweep replayed the guests' mails", {
+          noticed: report.noticed,
+          sent: report.sent,
+          unsent: report.unsent,
+          skippedBudget: report.skippedBudget,
+          stale: report.stale,
+        })
+      }
+      if (report.failed > 0) {
+        logger.error('guest mails could not all be examined', { failed: report.failed })
+      }
+    } catch (error) {
+      logger.error('guest mails failed', {
+        error: error instanceof Error ? error.name : 'unknown',
       })
     }
   }
@@ -430,6 +461,7 @@ export const makeRetentionFollowUp = ({
 
   return async () => {
     await warnAboutReplies()
+    await sendQueuedGuestMails()
     await purgeRsvps()
     await sweepSignupRequests()
     await pruneMailCounts()
@@ -452,6 +484,7 @@ export const createRetentionSweeper = ({
   purgeExpiredRsvps,
   sweepSignups,
   pruneMailBudget,
+  sweepGuestMails,
   sweepRsvpNotices,
   sweepRsvpDigests,
   sweepEventNotices,
@@ -469,6 +502,7 @@ export const createRetentionSweeper = ({
     purgeExpiredRsvps,
     sweepSignups,
     pruneMailBudget,
+    sweepGuestMails,
     sweepRsvpNotices,
     sweepRsvpDigests,
     sweepEventNotices,

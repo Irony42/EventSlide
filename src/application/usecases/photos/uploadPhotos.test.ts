@@ -632,6 +632,32 @@ describe.each(FILE_FORMS)('uploadPhotos (%s files)', (form) => {
 
   // -------------------------------------------------------------- the byte quota --
 
+  it('counts each file refused for want of room, once, and nothing else (spec 44)', async () => {
+    const counted: { eventId: string; metric: string; delta: number }[] = []
+    const counting = build({
+      engagement: async (entry) => {
+        counted.push(entry)
+      },
+    })
+    seedEvent({ quotaBytes: 1_000_000 })
+    photos.seed(aPhoto({ id: 'earlier', eventId: 'event-1', byteSize: 1_000_000 }))
+
+    const full = await counting({
+      eventId: EVENT,
+      author: GUEST,
+      files: [aFile('sunset'), aFile('beach')],
+    })
+    expect(kinds(full)).toEqual(['refused', 'refused'])
+    expect(counted).toEqual([{ eventId: EVENT, metric: 'uploadQuotaReached', delta: 2 }])
+
+    counted.length = 0
+    seedEvent({ quotaBytes: 100_000_000 })
+    const fits = await counting({ eventId: EVENT, author: GUEST, files: [aFile('dunes')] })
+    expect(kinds(fits)).toEqual(['stored'])
+    expect(counted).toEqual([])
+  })
+
+
   it('refuses an upload once the event byte quota is reached', async () => {
     seedEvent({ quotaBytes: 1_000_000 })
     photos.seed(aPhoto({ id: 'earlier', eventId: 'event-1', byteSize: 1_000_000 }))

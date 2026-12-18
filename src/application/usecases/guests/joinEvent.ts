@@ -6,6 +6,9 @@ import { DomainError } from '../../../domain/shared/errors'
 import type { EventId, GuestId } from '../../../domain/shared/ids'
 import { JoinCode } from '../../../domain/shared/joinCode'
 import { err, flatMap, ok, type Result } from '../../../domain/shared/result'
+import type { GuestLocale } from '../../../domain/stats/statsMetric'
+import { guestLocaleMetric } from '../../../domain/stats/statsMetric'
+import type { RecordEngagement } from '../stats/recordEngagement'
 import type { ClientRepository } from '../../ports/clientRepository'
 import type { Clock } from '../../ports/clock'
 import type { EventBus } from '../../ports/eventBus'
@@ -102,6 +105,11 @@ export interface JoinEventInput {
    * rehearsal's guest**: marked, never counted, the one guest a draft lets in, once.
    */
   readonly testToken?: string
+  /**
+   * The language the guest's phone showed on arrival (spec 44, section 5.1). Counted once, for a **new** guest,
+   * as an integer per event and day; stored nowhere on the guest. Absent or unknown: nothing is counted.
+   */
+  readonly locale?: GuestLocale
 }
 
 export interface JoinEventOutput {
@@ -155,6 +163,8 @@ export interface JoinEventDeps {
   /** `MAX_GUESTS_PER_EVENT`: how many guest rows an event may hold before a new device is refused. */
   readonly maxGuestsPerEvent: number
   /** What the rehearsal's arrival needs (spec 38). Absent: a key is refused as an expired link. */
+  /** Counts the arrival's language. Absent: nothing is counted (a swallowed failure never refuses a join). */
+  readonly engagement?: RecordEngagement
   readonly rehearsal?: {
     readonly preparation: Pick<PreparationRepository, 'findTestSession'>
     readonly secretTokens: Pick<SecretTokens, 'verify'>
@@ -217,6 +227,7 @@ export const makeJoinEvent = ({
   clock,
   bus,
   rehearsal,
+  engagement,
 }: JoinEventDeps): JoinEvent => {
   /**
    * What the device token a request presented stands for at this event.
@@ -383,6 +394,10 @@ export const makeJoinEvent = ({
     // and a name added on a second join has to reach the console that is showing the
     // guest list right now.
     bus.publish({ type: 'guest.joined', eventId: event.id, guestId: guest.id })
+    // A new identity only: a re-join is the same guest, and the count is of people who arrived.
+    if (returning === null && input.locale !== undefined && engagement !== undefined) {
+      await engagement({ eventId: event.id, metric: guestLocaleMetric(input.locale), delta: 1 })
+    }
 
     const ceilings = await ceilingsOf(clients, event)
     const notice = privacyNoticeUnder(event, ceilings, operatorName)

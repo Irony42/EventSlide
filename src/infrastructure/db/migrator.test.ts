@@ -298,8 +298,13 @@ describe('the real schema', () => {
       'event_stats_counters',
       'event_wall_remote',
       'events',
+      'guest_address_changes',
       'guest_households',
       'guest_invites',
+      'guest_mail_notices',
+      'guest_mail_throttle',
+      'guest_recover_links',
+      'guest_rsvp_contacts',
       'guest_rsvps',
       'guestbook_entries',
       'guestbook_voices',
@@ -317,6 +322,7 @@ describe('the real schema', () => {
       'schema_migrations',
       'sessions',
       'share_links',
+      'signup_origin_counts',
       'signup_requests',
       'site_metrics_daily',
       'sqlite_sequence',
@@ -2842,8 +2848,13 @@ describe('migration 012, the client an invitation is for', () => {
     const db = freshDb()
     migrate(db, migrations)
 
-    expect(columnNames(db, 'account_tokens').slice(-2)).toEqual(['client_id', 'client_role'])
-    expect(columnNames(db, 'account_tokens')).toHaveLength(18)
+    // 056 appended `granted_event_role` after them (the co-host role).
+    expect(columnNames(db, 'account_tokens').slice(-3)).toEqual([
+      'client_id',
+      'client_role',
+      'granted_event_role',
+    ])
+    expect(columnNames(db, 'account_tokens')).toHaveLength(19)
     closeDatabase(db)
   })
 
@@ -4399,6 +4410,8 @@ describe('migration 036: guest replies (RSVP)', () => {
       'updated_at',
       // Migration 039 (the note of a guest who cannot come).
       'absent_note_guest_id',
+      // Migration 054 (the guest's own last write, spec 45 G4).
+      'guest_updated_at',
     ])
     closeDatabase(db)
   })
@@ -5282,7 +5295,11 @@ describe('migration 048: Dutch and Brazilian Portuguese (seven languages)', () =
     const invites = db.prepare('SELECT * FROM guest_invites').all()
     const signups = db.prepare('SELECT * FROM signup_requests').all()
 
-    migrate(db, migrations)
+    // Up to 048 only: a later migration adds columns to guest_invites, which is not what this test is about.
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id <= 48),
+    )
 
     expect(db.prepare('SELECT * FROM guest_invites').all()).toEqual(invites)
     expect(db.prepare('SELECT * FROM signup_requests').all()).toEqual(signups)
@@ -5347,6 +5364,673 @@ describe('migration 048: Dutch and Brazilian Portuguese (seven languages)', () =
     expect(() => db.prepare("UPDATE guest_invites SET language = 'xx'").run()).toThrow(/CHECK/)
     expect(() => db.prepare("UPDATE signup_requests SET locale = 'xx'").run()).toThrow(/CHECK/)
     expect(() => db.prepare("UPDATE clients SET mail_locale = 'xx'").run()).toThrow(/CHECK/)
+    closeDatabase(db)
+  })
+})
+
+describe('migration 052: mails to the guests who ask for them (spec 45)', () => {
+  const AT = '2026-12-17T12:00:00.000Z'
+
+  const seed = (db: Db): void => {
+    db.prepare(
+      `INSERT INTO users (id, email, password_hash, created_at) VALUES ('u', 'u@example.test', 'x', ?)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO events (id, owner_id, name, slug, join_code, status, settings, quota_bytes, created_at)
+       VALUES ('e', 'u', 'e', 'e', 'JOINCODE', 'draft', '{}', 1, ?)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO guest_invites (event_id, token, enabled, language, updated_at)
+       VALUES ('e', 'tok', 1, 'fr', ?)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO guest_rsvps (id, event_id, name, answer, adults, kids, source, created_at, updated_at)
+       VALUES ('r', 'e', 'Léa', 'yes', 1, 0, 'open', ?, ?)`,
+    ).run(AT, AT)
+    db.prepare(`INSERT INTO mail_daily_counts (day, count) VALUES ('2026-12-17', 4)`).run()
+  }
+
+  const contact = (db: Db, over: { stop?: string; recover?: string | null } = {}): void => {
+    db.prepare(
+      `INSERT INTO guest_rsvp_contacts (rsvp_id, event_id, email, stop_token, recover_token_hash, created_at)
+       VALUES ('r', 'e', 'lea@example.test', ?, ?, ?)`,
+    ).run(over.stop ?? 'stop-1', over.recover ?? null, AT)
+  }
+
+  const migratedFrom50 = (): Db => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 51),
+    )
+    seed(db)
+    migrate(db, migrations)
+    return db
+  }
+
+  it('adds the four tables and leaves every existing row as it was, the day count included', () => {
+    const db = migratedFrom50()
+
+    expect(tableNames(db)).toEqual(
+      expect.arrayContaining([
+        'guest_rsvp_contacts',
+        'guest_address_changes',
+        'guest_mail_notices',
+        'guest_mail_throttle',
+      ]),
+    )
+    expect(db.prepare(`SELECT day, count, guest_count FROM mail_daily_counts`).all()).toEqual([
+      { day: '2026-12-17', count: 4, guest_count: 0 },
+    ])
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM guest_rsvps`).get()).toEqual({ n: 1 })
+    closeDatabase(db)
+  })
+
+  it('gives every invitation the switch on, and no tracked details, change or cancellation yet', () => {
+    const db = migratedFrom50()
+
+    expect(
+      db
+        .prepare(
+          `SELECT guest_mails, mailed_details, details_changed_at, change_mails_sent,
+                  last_change_mail_at, cancelled_at FROM guest_invites`,
+        )
+        .all(),
+    ).toEqual([
+      {
+        guest_mails: 1,
+        mailed_details: null,
+        details_changed_at: null,
+        change_mails_sent: 0,
+        last_change_mail_at: null,
+        cancelled_at: null,
+      },
+    ])
+    closeDatabase(db)
+  })
+
+  it('refuses a switch that is not 0 or 1, details that are not JSON and a negative counter', () => {
+    const db = migratedFrom50()
+
+    expect(() => db.prepare(`UPDATE guest_invites SET guest_mails = 2`).run()).toThrow(/CHECK/)
+    expect(() => db.prepare(`UPDATE guest_invites SET mailed_details = 'nope'`).run()).toThrow(
+      /CHECK/,
+    )
+    expect(() => db.prepare(`UPDATE guest_invites SET change_mails_sent = -1`).run()).toThrow(
+      /CHECK/,
+    )
+    expect(() => db.prepare(`UPDATE mail_daily_counts SET guest_count = -1`).run()).toThrow(/CHECK/)
+    db.prepare(`UPDATE guest_invites SET mailed_details = '{"startsLocal":null}'`).run()
+    closeDatabase(db)
+  })
+
+  it('refuses an outcome that is neither sent nor skipped, and indexes the queue by deadline, unsettled rows only', () => {
+    const db = migratedFrom50()
+    const note = (outcome: string | null) =>
+      db
+        .prepare(
+          `INSERT INTO guest_mail_notices (rsvp_id, event_id, kind, key, sent_at, outcome)
+           VALUES ('r', 'e', 'receipt', ?, ?, ?)`,
+        )
+        .run('k-' + String(outcome), AT, outcome)
+
+    expect(() => note('maybe')).toThrow(/CHECK/)
+    note('sent')
+    note('skipped')
+    note(null)
+    expect(
+      db.prepare(`SELECT sql FROM sqlite_master WHERE name = 'idx_guest_mail_notices_due'`).get(),
+    ).toEqual({
+      sql: expect.stringContaining('WHERE sent_at IS NULL'),
+    })
+    closeDatabase(db)
+  })
+
+  it('keeps the day count of address changes with the reply, not with its address', () => {
+    const db = migratedFrom50()
+    contact(db)
+    db.prepare(
+      `INSERT INTO guest_address_changes (rsvp_id, day, changes) VALUES ('r', '2026-12-17', 3)`,
+    ).run()
+
+    db.prepare(`DELETE FROM guest_rsvp_contacts WHERE rsvp_id = 'r'`).run()
+    expect(db.prepare(`SELECT changes FROM guest_address_changes`).all()).toEqual([{ changes: 3 }])
+    expect(() => db.prepare(`UPDATE guest_address_changes SET changes = -1`).run()).toThrow(/CHECK/)
+    db.prepare(`DELETE FROM guest_rsvps WHERE id = 'r'`).run()
+
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM guest_address_changes`).get()).toEqual({ n: 0 })
+    closeDatabase(db)
+  })
+
+  it('holds one address per reply, and never two replies with the same stop token', () => {
+    const db = migratedFrom50()
+    contact(db)
+
+    expect(() => contact(db, { stop: 'stop-2' })).toThrow(/UNIQUE|PRIMARY KEY/)
+    db.prepare(
+      `INSERT INTO guest_rsvps (id, event_id, name, answer, adults, kids, source, created_at, updated_at)
+       VALUES ('r2', 'e', 'Sacha', 'yes', 1, 0, 'open', ?, ?)`,
+    ).run(AT, AT)
+    expect(() =>
+      db
+        .prepare(
+          `INSERT INTO guest_rsvp_contacts (rsvp_id, event_id, email, stop_token, created_at)
+           VALUES ('r2', 'e', 'sacha@example.test', 'stop-1', ?)`,
+        )
+        .run(AT),
+    ).toThrow(/UNIQUE/)
+    closeDatabase(db)
+  })
+
+  it('lets two replies share one address: a couple, a family', () => {
+    const db = migratedFrom50()
+    contact(db)
+    db.prepare(
+      `INSERT INTO guest_rsvps (id, event_id, name, answer, adults, kids, source, created_at, updated_at)
+       VALUES ('r2', 'e', 'Sacha', 'yes', 1, 0, 'open', ?, ?)`,
+    ).run(AT, AT)
+
+    db.prepare(
+      `INSERT INTO guest_rsvp_contacts (rsvp_id, event_id, email, stop_token, created_at)
+       VALUES ('r2', 'e', 'lea@example.test', 'stop-2', ?)`,
+    ).run(AT)
+
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM guest_rsvp_contacts`).get()).toEqual({ n: 2 })
+    closeDatabase(db)
+  })
+
+  it('takes the address, the notices and nothing else of a reply with it when the reply is erased', () => {
+    const db = migratedFrom50()
+    contact(db)
+    db.prepare(
+      `INSERT INTO guest_mail_notices (rsvp_id, event_id, kind, key, sent_at) VALUES ('r', 'e', 'receipt', 'once', ?)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO guest_mail_throttle (scope, kind, day, count) VALUES ('addr:abc', 'receipt', '2026-12-17', 2)`,
+    ).run()
+
+    db.prepare(`DELETE FROM guest_rsvps WHERE id = 'r'`).run()
+
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM guest_rsvp_contacts`).get()).toEqual({ n: 0 })
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM guest_mail_notices`).get()).toEqual({ n: 0 })
+    // The counters depend on no reply: erasing one and giving it again does not reset them.
+    expect(db.prepare(`SELECT count FROM guest_mail_throttle`).all()).toEqual([{ count: 2 }])
+    closeDatabase(db)
+  })
+
+  it('takes the address and the notices with the event, which is how a client erasure and the purge reach them', () => {
+    const db = migratedFrom50()
+    contact(db)
+    db.prepare(
+      `INSERT INTO guest_mail_notices (rsvp_id, event_id, kind, key) VALUES ('r', 'e', 'cancelled', 'once')`,
+    ).run()
+
+    db.prepare(`DELETE FROM events WHERE id = 'e'`).run()
+
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM guest_rsvp_contacts`).get()).toEqual({ n: 0 })
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM guest_mail_notices`).get()).toEqual({ n: 0 })
+    closeDatabase(db)
+  })
+
+  it('notes a mail once per reply, kind and key, and queues one with no sent_at and a limit', () => {
+    const db = migratedFrom50()
+    db.prepare(
+      `INSERT INTO guest_mail_notices (rsvp_id, event_id, kind, key, due_until)
+       VALUES ('r', 'e', 'promoted', 'promoted@x', ?)`,
+    ).run(AT)
+
+    expect(() =>
+      db
+        .prepare(
+          `INSERT INTO guest_mail_notices (rsvp_id, event_id, kind, key) VALUES ('r', 'e', 'promoted', 'promoted@x')`,
+        )
+        .run(),
+    ).toThrow(/UNIQUE|PRIMARY KEY/)
+    expect(db.prepare(`SELECT sent_at, due_until FROM guest_mail_notices`).all()).toEqual([
+      { sent_at: null, due_until: AT },
+    ])
+    closeDatabase(db)
+  })
+
+  it('counts a scope, kind and day once, and never a negative number', () => {
+    const db = migratedFrom50()
+    db.prepare(
+      `INSERT INTO guest_mail_throttle (scope, kind, day, count) VALUES ('event:e', 'all', '2026-12-17', 1)`,
+    ).run()
+
+    expect(() =>
+      db
+        .prepare(
+          `INSERT INTO guest_mail_throttle (scope, kind, day, count) VALUES ('event:e', 'all', '2026-12-17', 1)`,
+        )
+        .run(),
+    ).toThrow(/UNIQUE|PRIMARY KEY/)
+    expect(() =>
+      db
+        .prepare(
+          `INSERT INTO guest_mail_throttle (scope, kind, day, count) VALUES ('event:e', 'all', '2026-12-18', -1)`,
+        )
+        .run(),
+    ).toThrow(/CHECK/)
+    closeDatabase(db)
+  })
+
+  it('indexes the event of the address and of the notices, which the purge and the sweeps look up', () => {
+    const db = migratedFrom50()
+
+    expect(indexNames(db)).toEqual(
+      expect.arrayContaining(['idx_guest_rsvp_contacts_event', 'idx_guest_mail_notices_event']),
+    )
+    closeDatabase(db)
+  })
+
+  it('names the invitation columns it adds', () => {
+    const db = migratedFrom50()
+
+    const columns = (
+      db.prepare(`PRAGMA table_info(guest_invites)`).all() as { name: string }[]
+    ).map((column) => column.name)
+    expect(columns).toEqual(
+      expect.arrayContaining([
+        'guest_mails',
+        'mailed_details',
+        'details_changed_at',
+        'change_mails_sent',
+        'last_change_mail_at',
+        'cancelled_at',
+      ]),
+    )
+    closeDatabase(db)
+  })
+})
+
+describe('migration 053: the recovery links of a reply (spec 45, G2)', () => {
+  const AT = '2026-12-18T12:00:00.000Z'
+
+  const seed = (db: Db): void => {
+    db.prepare(
+      `INSERT INTO users (id, email, password_hash, created_at) VALUES ('u', 'u@example.test', 'x', ?)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO events (id, owner_id, name, slug, join_code, status, settings, quota_bytes, created_at)
+       VALUES ('e', 'u', 'e', 'e', 'JOINCODE', 'draft', '{}', 1, ?)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO guest_rsvps (id, event_id, name, answer, adults, kids, source, created_at, updated_at)
+       VALUES ('r', 'e', 'Léa', 'yes', 1, 0, 'open', ?, ?)`,
+    ).run(AT, AT)
+  }
+  const link = (db: Db, hash: string, rsvp = 'r', event = 'e'): void => {
+    db.prepare(
+      `INSERT INTO guest_recover_links (token_hash, rsvp_id, event_id, expires_at) VALUES (?, ?, ?, ?)`,
+    ).run(hash, rsvp, event, AT)
+  }
+  const migratedFrom52 = (): Db => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 53),
+    )
+    seed(db)
+    migrate(db, migrations)
+    return db
+  }
+
+  it('adds the table and leaves the replies and the columns of 052 as they were', () => {
+    const db = migratedFrom52()
+
+    expect(tableNames(db)).toContain('guest_recover_links')
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM guest_rsvps`).get()).toEqual({ n: 1 })
+    expect(
+      db
+        .prepare(`SELECT name FROM pragma_table_info('guest_rsvp_contacts') ORDER BY cid`)
+        .all()
+        .map((row) => (row as { name: string }).name),
+    ).toEqual(expect.arrayContaining(['recover_token_hash', 'recover_expires_at']))
+    closeDatabase(db)
+  })
+
+  it('holds several links per reply, each digest once', () => {
+    const db = migratedFrom52()
+
+    link(db, 'h1')
+    link(db, 'h2')
+
+    expect(() => link(db, 'h1')).toThrow(/UNIQUE|PRIMARY KEY/)
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM guest_recover_links`).get()).toEqual({ n: 2 })
+    closeDatabase(db)
+  })
+
+  it('refuses a link of a reply or an event that does not exist', () => {
+    const db = migratedFrom52()
+
+    expect(() => link(db, 'h1', 'nobody')).toThrow(/FOREIGN KEY/)
+    expect(() => link(db, 'h1', 'r', 'nowhere')).toThrow(/FOREIGN KEY/)
+    closeDatabase(db)
+  })
+
+  it('takes the links with their reply, and with their event', () => {
+    const db = migratedFrom52()
+    link(db, 'h1')
+    db.prepare(`DELETE FROM guest_rsvps WHERE id = 'r'`).run()
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM guest_recover_links`).get()).toEqual({ n: 0 })
+
+    db.prepare(
+      `INSERT INTO guest_rsvps (id, event_id, name, answer, adults, kids, source, created_at, updated_at)
+       VALUES ('r', 'e', 'Léa', 'yes', 1, 0, 'open', ?, ?)`,
+    ).run(AT, AT)
+    link(db, 'h2')
+    db.prepare(`DELETE FROM events WHERE id = 'e'`).run()
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM guest_recover_links`).get()).toEqual({ n: 0 })
+    closeDatabase(db)
+  })
+
+  it('indexes the reply and the event of a link', () => {
+    const db = migratedFrom52()
+
+    expect(indexNames(db)).toEqual(
+      expect.arrayContaining(['idx_guest_recover_links_rsvp', 'idx_guest_recover_links_event']),
+    )
+    closeDatabase(db)
+  })
+})
+
+describe('migration 054: the guest-side timestamp of a reply (spec 45, G4)', () => {
+  it('backfills it from updated_at for the replies guests wrote, and leaves the host-typed ones empty', () => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 54),
+    )
+    db.prepare(
+      `INSERT INTO users (id, email, password_hash, created_at) VALUES ('u', 'u@example.test', 'x', '2026-12-18T12:00:00.000Z')`,
+    ).run()
+    db.prepare(
+      `INSERT INTO events (id, owner_id, name, slug, join_code, status, settings, quota_bytes, created_at)
+       VALUES ('e', 'u', 'e', 'e', 'JOINCODE', 'draft', '{}', 1, '2026-12-18T12:00:00.000Z')`,
+    ).run()
+    const insert = db.prepare(
+      `INSERT INTO guest_rsvps (id, event_id, name, answer, adults, kids, source, created_at, updated_at)
+       VALUES (?, 'e', 'n', 'yes', 1, 0, ?, '2026-12-18T10:00:00.000Z', '2026-12-18T11:00:00.000Z')`,
+    )
+    insert.run('open', 'open')
+    insert.run('household', 'household')
+    insert.run('host', 'host')
+
+    migrate(db, migrations)
+
+    expect(
+      db.prepare(`SELECT id, guest_updated_at AS at FROM guest_rsvps ORDER BY id`).all(),
+    ).toEqual([
+      { id: 'host', at: null },
+      { id: 'household', at: '2026-12-18T11:00:00.000Z' },
+      { id: 'open', at: '2026-12-18T11:00:00.000Z' },
+    ])
+    closeDatabase(db)
+  })
+})
+
+describe('migration 054: the mails that could not leave in time (spec 45)', () => {
+  it('adds one counter per invitation, zero for the invitations that exist', () => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 54),
+    )
+    db.prepare(
+      `INSERT INTO users (id, email, password_hash, created_at) VALUES ('u', 'u@example.test', 'x', '2026-12-18T12:00:00.000Z')`,
+    ).run()
+    db.prepare(
+      `INSERT INTO events (id, owner_id, name, slug, join_code, status, settings, quota_bytes, created_at)
+       VALUES ('e', 'u', 'e', 'e', 'JOINCODE', 'draft', '{}', 1, '2026-12-18T12:00:00.000Z')`,
+    ).run()
+    db.prepare(
+      `INSERT INTO guest_invites (event_id, token, enabled, language, updated_at) VALUES ('e', 'tok', 0, 'fr', '2026-12-18T12:00:00.000Z')`,
+    ).run()
+
+    migrate(db, migrations)
+
+    expect(
+      db
+        .prepare(`SELECT unsent_guest_mails AS n, change_round_at AS round FROM guest_invites`)
+        .get(),
+    ).toEqual({
+      n: 0,
+      round: null,
+    })
+    expect(() => db.prepare(`UPDATE guest_invites SET unsent_guest_mails = -1`).run()).toThrow(
+      /CHECK/,
+    )
+    closeDatabase(db)
+  })
+})
+
+describe('migration 055: where a signup came from (the "Create your wall" line)', () => {
+  const AT = '2026-12-17T10:00:00.000Z'
+
+  const insertRequest = (db: Db, id: string, origin: string | null): void => {
+    db.prepare(
+      `INSERT INTO signup_requests (id, email, client_name, locale, status, created_at, origin)
+       VALUES (?, ?, 'Un espace', 'fr', 'unconfirmed', ?, ?)`,
+    ).run(id, `${id}@example.test`, AT, origin)
+  }
+
+  const count = (db: Db, origin: string, requested = 1, opened = 0, day = '2026-12-17'): void => {
+    db.prepare(
+      `INSERT INTO signup_origin_counts (day, origin, requested, opened) VALUES (?, ?, ?, ?)`,
+    ).run(day, origin, requested, opened)
+  }
+
+  it('accepts a null origin and the three origins, and refuses any other', () => {
+    const db = freshDb()
+    migrate(db, migrations)
+
+    for (const origin of [null, 'gallery', 'invitation', 'feed']) {
+      expect(() => insertRequest(db, `ok-${origin}`, origin)).not.toThrow()
+    }
+    for (const origin of ['direct', 'Gallery', 'wall', '', 'evt-1']) {
+      expect(() => insertRequest(db, `bad-${origin}`, origin), origin).toThrow(
+        /CHECK constraint failed/,
+      )
+    }
+    closeDatabase(db)
+  })
+
+  it('reads origin null on the requests that existed', () => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 55),
+    )
+    db.prepare(
+      `INSERT INTO signup_requests (id, email, client_name, locale, status, created_at)
+       VALUES ('old', 'old@example.test', 'Un espace', 'fr', 'unconfirmed', ?)`,
+    ).run(AT)
+
+    migrate(db, migrations)
+
+    expect(db.prepare('SELECT id, origin FROM signup_requests').all()).toEqual([
+      { id: 'old', origin: null },
+    ])
+    closeDatabase(db)
+  })
+
+  it('refuses a counter for an unknown origin, a malformed day and a negative count', () => {
+    const db = freshDb()
+    migrate(db, migrations)
+
+    for (const origin of ['gallery', 'invitation', 'feed', 'direct']) {
+      expect(() => count(db, origin)).not.toThrow()
+    }
+    expect(() => count(db, 'wall', 1, 0, '2026-12-18')).toThrow(/CHECK constraint failed/)
+    expect(() => count(db, 'feed', 1, 0, '17/12/2026')).toThrow(/CHECK constraint failed/)
+    expect(() => count(db, 'feed', -1, 0, '2026-12-19')).toThrow(/CHECK constraint failed/)
+    expect(() => count(db, 'feed', 0, -1, '2026-12-19')).toThrow(/CHECK constraint failed/)
+    closeDatabase(db)
+  })
+
+  it('holds one row per day and origin, and nothing that identifies anyone', () => {
+    const db = freshDb()
+    migrate(db, migrations)
+    count(db, 'feed')
+
+    expect(() => count(db, 'feed')).toThrow(/UNIQUE|PRIMARY KEY/)
+    const columns = (
+      db.prepare('PRAGMA table_info(signup_origin_counts)').all() as { name: string }[]
+    ).map((c) => c.name)
+    expect(columns).toEqual(['day', 'origin', 'requested', 'opened'])
+    closeDatabase(db)
+  })
+})
+
+describe('migration 056: the co-host role', () => {
+  const AT = '2026-12-17T12:00:00.000Z'
+  const LATER = '2027-01-01T00:00:00.000Z'
+
+  /** A 3.26 database: an owner, a moderator, an event, two invitations and a signup that points at one. */
+  const seededAt55 = (): Db => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 56),
+    )
+    for (const id of ['owner', 'mod']) {
+      db.prepare(
+        `INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, 'x', ?)`,
+      ).run(id, `${id}@example.test`, AT)
+    }
+    db.prepare(
+      `INSERT INTO events (id, owner_id, name, slug, join_code, status, settings, quota_bytes, created_at)
+       VALUES ('e', 'owner', 'e', 'e', 'JOINCODE', 'draft', '{}', 1, ?)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO event_memberships (event_id, user_id, role, granted_at, rsvp_seen_at, rsvp_digest, rsvp_digest_at)
+       VALUES ('e', 'owner', 'owner', ?, ?, 1, ?)`,
+    ).run(AT, '2026-12-16T09:00:00.000Z', '2026-12-16T10:00:00.000Z')
+    db.prepare(
+      `INSERT INTO event_memberships (event_id, user_id, role, granted_at) VALUES ('e', 'mod', 'moderator', ?)`,
+    ).run(AT)
+    db.prepare(
+      `INSERT INTO account_tokens (id, purpose, token_digest, email, event_id, event_role, delivery,
+                                   created_by, created_at, expires_at)
+       VALUES ('t1', 'invitation', ?, 'a@example.test', 'e', 'moderator', 'link', 'owner', ?, ?)`,
+    ).run('a'.repeat(64), AT, LATER)
+    db.prepare(
+      `INSERT INTO account_tokens (id, purpose, token_digest, email, delivery, created_at, expires_at)
+       VALUES ('t2', 'passwordReset', ?, 'b@example.test', 'link', ?, ?)`,
+    ).run('b'.repeat(64), AT, LATER)
+    db.prepare(
+      `INSERT INTO signup_requests (id, email, client_name, locale, status, created_at, invitation_token_id)
+       VALUES ('s', 'new@example.test', 'Les Martin', 'fr', 'pending', ?, 't1')`,
+    ).run(AT)
+    return db
+  }
+
+  it('056 keeps every membership row and its replies columns', () => {
+    const db = seededAt55()
+    const before = db.prepare('SELECT * FROM event_memberships ORDER BY user_id').all()
+
+    migrate(db, migrations)
+
+    expect(db.prepare('SELECT * FROM event_memberships ORDER BY user_id').all()).toEqual(before)
+    expect(
+      db
+        .prepare(`SELECT rsvp_digest, rsvp_seen_at FROM event_memberships WHERE user_id = 'owner'`)
+        .get(),
+    ).toEqual({ rsvp_digest: 1, rsvp_seen_at: '2026-12-16T09:00:00.000Z' })
+    closeDatabase(db)
+  })
+
+  it('056 keeps the columns in the same order, the primary key and the user index', () => {
+    const db = seededAt55()
+    const columns = (): unknown[] =>
+      (
+        db.prepare(`PRAGMA table_info(event_memberships)`).all() as {
+          name: string
+          pk: number
+          notnull: number
+          dflt_value: string | null
+        }[]
+      ).map(({ name, pk, notnull, dflt_value }) => ({ name, pk, notnull, dflt_value }))
+    const before = columns()
+
+    migrate(db, migrations)
+
+    expect(columns()).toEqual(before)
+    expect(indexNames(db)).toContain('idx_memberships_user')
+    expect(
+      (db.prepare(`PRAGMA index_info(idx_memberships_user)`).all() as { name: string }[]).map(
+        (column) => column.name,
+      ),
+    ).toEqual(['user_id', 'event_id'])
+    expect(db.pragma('foreign_key_check')).toEqual([])
+    closeDatabase(db)
+  })
+
+  it('056 accepts cohost and still refuses an unknown role', () => {
+    const db = seededAt55()
+    migrate(db, migrations)
+
+    db.prepare(`UPDATE event_memberships SET role = 'cohost' WHERE user_id = 'mod'`).run()
+
+    expect(db.prepare(`SELECT role FROM event_memberships WHERE user_id = 'mod'`).get()).toEqual({
+      role: 'cohost',
+    })
+    expect(() =>
+      db.prepare(`UPDATE event_memberships SET role = 'admin' WHERE user_id = 'mod'`).run(),
+    ).toThrow(/CHECK/)
+    closeDatabase(db)
+  })
+
+  it('056 keeps the cascade of a deleted event and of a deleted account', () => {
+    const db = seededAt55()
+    migrate(db, migrations)
+
+    db.prepare(`DELETE FROM users WHERE id = 'mod'`).run()
+    expect(db.prepare('SELECT COUNT(*) AS n FROM event_memberships').get()).toEqual({ n: 1 })
+    db.prepare(`DELETE FROM events WHERE id = 'e'`).run()
+    expect(db.prepare('SELECT COUNT(*) AS n FROM event_memberships').get()).toEqual({ n: 0 })
+    closeDatabase(db)
+  })
+
+  it('056 leaves signup_requests.invitation_token_id intact', () => {
+    const db = seededAt55()
+
+    migrate(db, migrations)
+
+    expect(db.prepare(`SELECT invitation_token_id FROM signup_requests`).all()).toEqual([
+      { invitation_token_id: 't1' },
+    ])
+    expect(db.prepare('SELECT COUNT(*) AS n FROM account_tokens').get()).toEqual({ n: 2 })
+    closeDatabase(db)
+  })
+
+  it('056 backfills granted_event_role from event_role, and leaves other tokens null', () => {
+    const db = seededAt55()
+
+    migrate(db, migrations)
+
+    expect(
+      db.prepare(`SELECT id, event_role, granted_event_role FROM account_tokens ORDER BY id`).all(),
+    ).toEqual([
+      { id: 't1', event_role: 'moderator', granted_event_role: 'moderator' },
+      { id: 't2', event_role: null, granted_event_role: null },
+    ])
+    closeDatabase(db)
+  })
+
+  it('056 accepts cohost in granted_event_role, refuses an unknown one, and event_role keeps its old list', () => {
+    const db = seededAt55()
+    migrate(db, migrations)
+
+    db.prepare(`UPDATE account_tokens SET granted_event_role = 'cohost' WHERE id = 't1'`).run()
+
+    expect(() =>
+      db.prepare(`UPDATE account_tokens SET granted_event_role = 'owner' WHERE id = 't1'`).run(),
+    ).toThrow(/CHECK/)
+    expect(() =>
+      db.prepare(`UPDATE account_tokens SET event_role = 'cohost' WHERE id = 't1'`).run(),
+    ).toThrow(/CHECK/)
     closeDatabase(db)
   })
 })

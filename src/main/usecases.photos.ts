@@ -55,6 +55,8 @@ export const photosUseCases = (
     ids: adapters.ids,
     logger: adapters.logger,
     limits: { maxPixels: policy.maxImagePixels },
+    // Files refused for want of room, counted (spec 44).
+    engagement,
     // The rehearsal's photograph (spec 38): its key and its one slot.
     rehearsal: { preparation: adapters.preparation, secretTokens: adapters.secretTokens },
   }),

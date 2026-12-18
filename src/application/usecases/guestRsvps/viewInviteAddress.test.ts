@@ -105,6 +105,15 @@ describe('viewInviteAddress (spec 33)', () => {
     expect(code(over)).toBe('guestInvite.notAvailable')
   })
 
+  it('answers the same 404 once the host has cancelled the party', async () => {
+    const editToken = await keyOf({})
+    await scene.invites.cancel(WEDDING, scene.clock.now())
+
+    const cancelled = await scene.viewAddress({ token, editToken })
+
+    expect(code(cancelled)).toBe('guestInvite.notAvailable')
+  })
+
   it('answers whether or not the address is still kept back, and `null` when there is none', async () => {
     const editToken = await keyOf({})
     await scene.save({ eventId: WEDDING, actorId: OWNER, address: null, addressAfterReply: false })

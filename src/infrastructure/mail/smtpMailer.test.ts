@@ -114,6 +114,8 @@ mailerContract('smtp, against an in-process relay', 'delivers', async () => {
           text: parsed.text ?? '',
           html: parsed.html,
           replyTo: parsed.replyTo === null ? null : bareAddress(parsed.replyTo),
+          listUnsubscribe:
+            parsed.listUnsubscribe === null ? null : parsed.listUnsubscribe.replace(/^<|>$/g, ''),
         }
       }),
     provoke: async (reason) => {
@@ -206,6 +208,36 @@ describe('createSmtpMailer: the sender and the login', () => {
     expect(message?.envelopeTo).toEqual(['camille@example.org'])
     expect(message?.raw).toMatch(/^To: .*camille@example\.org/m)
     expect(message?.raw).not.toMatch(/^(Cc|Bcc): /im)
+  })
+})
+
+describe('createSmtpMailer: the one-click unsubscribe (spec 45)', () => {
+  const mailer = async (relayPort: number) =>
+    createSmtpMailer({
+      settings: settingsFor(relayPort),
+      logger: silentLogger(),
+      timeouts: ORDINARY,
+    })
+
+  it('writes List-Unsubscribe and its one-click Post header together, RFC 8058', async () => {
+    const relay = await sink()
+    const url = 'https://photos.example.org/api/i/mail-stop/abc'
+
+    await (await mailer(relay.port)).send(aMail({ listUnsubscribe: { url } }))
+
+    const parsed = parseMessage(relay.messages[0]?.raw ?? '')
+    expect(parsed.listUnsubscribe).toBe(`<${url}>`)
+    expect(parsed.listUnsubscribePost).toBe('List-Unsubscribe=One-Click')
+  })
+
+  it('writes neither header for a mail that carries none', async () => {
+    const relay = await sink()
+
+    await (await mailer(relay.port)).send(aMail())
+
+    const parsed = parseMessage(relay.messages[0]?.raw ?? '')
+    expect(parsed.listUnsubscribe).toBeNull()
+    expect(parsed.listUnsubscribePost).toBeNull()
   })
 })
 

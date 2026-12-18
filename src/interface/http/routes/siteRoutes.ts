@@ -20,6 +20,8 @@ import {
 } from '../middleware/rateLimit'
 import { userOf } from '../middleware/scope'
 import { toSiteActivationDto } from '../presenters/activationPresenter'
+import { toSiteClientStatsDto } from '../presenters/siteClientStatsPresenter'
+import { toSiteStatsDto } from '../presenters/siteStatsPresenter'
 import { toClientDefaultsDto } from '../presenters/clientDefaultsPresenter'
 import { toSiteDiagnosticDto } from '../presenters/diagnosticPresenter'
 import { toSiteServerDto } from '../presenters/serverStatusPresenter'
@@ -35,7 +37,7 @@ import {
 } from '../presenters/siteOverviewPresenter'
 import type { SiteFeedbackListDto, SiteFeedbackStatusPatch } from '../presenters/dto'
 import { toSiteFeedbackDto } from '../presenters/feedbackPresenter'
-import { toSiteSignupPageDto } from '../presenters/signupOperatorPresenter'
+import { toSiteSignupOriginsDto, toSiteSignupPageDto } from '../presenters/signupOperatorPresenter'
 import {
   toSiteAnnouncementListDto,
   toSiteAnnouncementSentDto,
@@ -70,6 +72,7 @@ import {
   siteAccountsQuery,
   siteActivationQuery,
   siteServerQuery,
+  siteStatsQuery,
   siteAuditQuery,
   siteClientEventsQuery,
   siteClientsQuery,
@@ -87,7 +90,7 @@ import type { HttpUseCases, RouteDeps } from '../useCases'
  * **The gate belongs to the namespace, not to a route.** `requireOperator` is applied
  * with `router.use`, ahead of anything this router will ever carry, so a route added here
  * is behind it the day it is written, whether or not its author remembered the gate
- * exists. The alternative — one `requireOperator` per route, the way `requireRole` is
+ * exists. The alternative — one `requireOperator` per route, the way `requireCapability` is
  * written on the event routes — is a rule every future author has to restate, and the
  * route that forgets it is the one that hands a client list to anybody signed in.
  *
@@ -136,9 +139,11 @@ export interface SiteRouteDeps extends Pick<RouteDeps, 'deps'> {
     HttpUseCases,
     | 'listSiteClients'
     | 'listSiteClientEvents'
+    | 'getSiteClientStats'
     | 'listSiteAccounts'
     | 'listSiteAudit'
     | 'getActivationFunnel'
+    | 'getSiteStats'
     | 'getDiagnostic'
     | 'getServerStatus'
     | 'provisionClientOwner'
@@ -162,6 +167,7 @@ export interface SiteRouteDeps extends Pick<RouteDeps, 'deps'> {
     | 'inviteToClientAsOperator'
     | 'issuePasswordResetForAccount'
     | 'listSignupsForOperator'
+    | 'getSignupOrigins'
     | 'sendHostAnnouncement'
     | 'listHostAnnouncements'
     | 'listSiteFeedback'
@@ -265,6 +271,27 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
     }),
   )
 
+  /**
+   * One client's figures (spec 44, track C): totals over its events and one entry per event of the page
+   * `/events` would answer for the same `after` and `limit`. Counts only.
+   */
+  router.get(
+    '/clients/:clientId/stats',
+    asyncHandler(async (req, res) => {
+      const params = clientIdParams.parse(req.params)
+      const query = siteClientEventsQuery.parse(req.query)
+
+      const result = await usecases.getSiteClientStats({
+        clientId: asClientId(params.clientId),
+        ...(query.after === undefined ? {} : { after: asEventId(query.after) }),
+        ...(query.limit === undefined ? {} : { limit: query.limit }),
+      })
+
+      res.setHeader('Cache-Control', 'no-store')
+      sendResult(res, result, (response, stats) => sendJson(response, toSiteClientStatsDto(stats)))
+    }),
+  )
+
   /** Every account: its address, whether it may sign in, what it belongs to. Never its hash. */
   router.get(
     '/accounts',
@@ -293,6 +320,24 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
 
       res.setHeader('Cache-Control', 'no-store')
       sendResult(res, result, (response, funnel) => sendJson(response, toSiteActivationDto(funnel)))
+    }),
+  )
+
+  /**
+   * The instance statistics (spec 44): what the box received, in which language, how big its evenings were,
+   * how its albums and accounts stand. Counts, sizes and instants only.
+   */
+  router.get(
+    '/stats',
+    asyncHandler(async (req, res) => {
+      const query = siteStatsQuery.parse(req.query)
+
+      const result = await usecases.getSiteStats(
+        query.period === undefined ? {} : { period: query.period },
+      )
+
+      res.setHeader('Cache-Control', 'no-store')
+      sendResult(res, result, (response, stats) => sendJson(response, toSiteStatsDto(stats)))
     }),
   )
 
@@ -364,6 +409,23 @@ export const siteRoutes = ({ deps, usecases }: SiteRouteDeps): Router => {
 
       res.setHeader('Cache-Control', 'no-store')
       sendResult(res, result, (response, page) => sendJson(response, toSiteSignupPageDto(page)))
+    }),
+  )
+
+  /**
+   * Where the signups come from (the "Create your wall" line): per origin, the requests and the accounts opened over
+   * the last 30 days and since the start. Numbers only, from anonymous counters that outlive the requests.
+   */
+  router.get(
+    '/signups/origins',
+    siteLookupAccountLimiter(SITE_LOOKUPS_PER_ACCOUNT_PER_MINUTE),
+    asyncHandler(async (_req, res) => {
+      const result = await usecases.getSignupOrigins()
+
+      res.setHeader('Cache-Control', 'no-store')
+      sendResult(res, result, (response, counts) =>
+        sendJson(response, toSiteSignupOriginsDto(counts)),
+      )
     }),
   )
 

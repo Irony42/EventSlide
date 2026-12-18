@@ -116,6 +116,11 @@ function SiteConsole() {
   }[] = [
     { to: '/admin/site', label: t.site.navClients, current: clients },
     {
+      to: '/admin/site/stats',
+      label: t.siteStats.nav,
+      current: pathname === '/admin/site/stats',
+    },
+    {
       to: '/admin/site/accounts',
       label: t.site.navAccounts,
       current: pathname === '/admin/site/accounts',

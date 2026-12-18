@@ -7,6 +7,7 @@ import { FakeAuditLog } from '../../../application/testing/fakeAuditLog'
 import { FakeEventRepository } from '../../../application/testing/fakeEventRepository'
 import { FakeGuestInviteRepository } from '../../../application/testing/fakeGuestInviteRepository'
 import { FakeGuestHouseholdRepository } from '../../../application/testing/fakeGuestHouseholdRepository'
+import { FakeGuestContactRepository } from '../../../application/testing/fakeGuestContactRepository'
 import { FakeGuestRsvpRepository } from '../../../application/testing/fakeGuestRsvpRepository'
 import { FakeMembershipRepository } from '../../../application/testing/fakeMembershipRepository'
 import { FakePhotoRepository } from '../../../application/testing/fakePhotoRepository'
@@ -38,6 +39,7 @@ import { makeExportRsvps } from '../../../application/usecases/guestRsvps/export
 import { makeGetRsvpForm } from '../../../application/usecases/guestRsvps/getRsvpForm'
 import { makeHostAddRsvp } from '../../../application/usecases/guestRsvps/hostAddRsvp'
 import { makeHostDeleteRsvp } from '../../../application/usecases/guestRsvps/hostDeleteRsvp'
+import type { PromotionMail } from '../../../application/usecases/guestMail/promoteGuestMail'
 import { makeHostUpdateRsvp } from '../../../application/usecases/guestRsvps/hostUpdateRsvp'
 import { makeListRsvps } from '../../../application/usecases/guestRsvps/listRsvps'
 import { CSRF_HEADER } from '../middleware/csrf'
@@ -84,6 +86,8 @@ interface World {
   readonly audit: FakeAuditLog
   readonly bus: RecordingEventBus
   readonly invites: FakeGuestInviteRepository
+  /** What G3 says it did with the guest's mail (the use case is built on this stand-in of the mail queue). */
+  readonly promotion: { result: PromotionMail }
 }
 
 const buildWorld = async (exportSlots: { readonly perAccount?: number } = {}): Promise<World> => {
@@ -92,7 +96,8 @@ const buildWorld = async (exportSlots: { readonly perAccount?: number } = {}): P
   const memberships = new FakeMembershipRepository({ users })
   const events = new FakeEventRepository({ memberships, photos })
   const invites = new FakeGuestInviteRepository()
-  const rsvps = new FakeGuestRsvpRepository()
+  const contacts = new FakeGuestContactRepository()
+  const rsvps = new FakeGuestRsvpRepository({ contacts })
   const households = new FakeGuestHouseholdRepository(rsvps)
   const preferences = new FakeMailPreferenceRepository().withMembers(
     { eventId: WEDDING, userId: asUserId(OWNER) },
@@ -129,6 +134,7 @@ const buildWorld = async (exportSlots: { readonly perAccount?: number } = {}): P
       )
     }
   })()
+  const promotion: { result: PromotionMail } = { result: 'none' }
   const limiter = hostExportLimiter(exportSlots)
 
   const harness = buildHarness({
@@ -163,10 +169,26 @@ const buildWorld = async (exportSlots: { readonly perAccount?: number } = {}): P
             saveRsvpForm: makeSaveRsvpForm({ ...access, rsvps, audit, bus, clock, ids }),
             closeRsvps: makeCloseRsvps({ ...access, rsvps, audit, bus, clock }),
             reopenRsvps: makeReopenRsvps({ ...access, rsvps, audit, bus, clock }),
-            listRsvps: makeListRsvps({ ...access, rsvps, households, preferences, clock }),
+            listRsvps: makeListRsvps({
+              ...access,
+              rsvps,
+              households,
+              preferences,
+              contacts,
+              promotion: { canAnnounce: async () => true },
+              clock,
+            }),
             setRsvpDigest: makeSetRsvpDigest({ ...access, preferences }),
             hostAddRsvp: makeHostAddRsvp({ ...access, rsvps, audit, bus, ids, clock }),
-            hostUpdateRsvp: makeHostUpdateRsvp({ ...access, rsvps, households, audit, bus, clock }),
+            hostUpdateRsvp: makeHostUpdateRsvp({
+              ...access,
+              rsvps,
+              households,
+              audit,
+              bus,
+              clock,
+              promotion: { announce: async () => promotion.result, canAnnounce: async () => true },
+            }),
             hostDeleteRsvp: makeHostDeleteRsvp({ ...access, rsvps, audit, bus, clock }),
             exportRsvps: makeExportRsvps({ ...access, rsvps, households, audit, clock }),
             markRsvpsSeen: makeMarkRsvpsSeen({ ...access, rsvps, clock }),
@@ -270,7 +292,7 @@ const buildWorld = async (exportSlots: { readonly perAccount?: number } = {}): P
   })({ eventId: WEDDING, actorId: asUserId(OWNER) })
   if (!enabled.ok) throw new Error('the world could not switch its invitation on')
 
-  return { app: harness.app, rsvps, households, audit, bus, invites }
+  return { app: harness.app, rsvps, households, audit, bus, invites, promotion }
 }
 
 type Who = 'owner' | 'moderator' | 'gala-owner'
@@ -670,6 +692,32 @@ describe('the replies: GET, POST, PUT and DELETE /api/events/:eventSlug/rsvps', 
     expect(response.status).toBe(200)
     expect(response.body.rsvp).toMatchObject({ id, name: 'Léa M.', answer: 'no', source: 'host' })
     expect(actionsOf(world)).toContain('event.rsvpHostEdited')
+  })
+
+  it("tells the host what became of the guest's mail when the correction is a promotion, and says nothing otherwise (spec 45, G3)", async () => {
+    const agent = await signedIn(world, 'owner')
+    const waiting = '55555555-5555-4555-8555-555555555555'
+    world.rsvps.seed(aRsvp({ id: waiting, eventId: WEDDING, answer: 'waitlist' }))
+    world.promotion.result = 'held'
+
+    const promoted = await agent.put(`${RSVPS}/${waiting}`).send({ ...REPLY, answer: 'yes' })
+    const corrected = await agent
+      .put(`${RSVPS}/${waiting}`)
+      .send({ ...REPLY, name: 'Léa M.', answer: 'yes' })
+    const other = '66666666-6666-4666-8666-666666666666'
+    world.rsvps.seed(aRsvp({ id: other, eventId: WEDDING, answer: 'waitlist' }))
+    world.promotion.result = 'none'
+    const silent = await agent
+      .put(`${RSVPS}/${other}`)
+      .send({ ...REPLY, name: 'Hugo', answer: 'yes' })
+
+    expect(promoted.status).toBe(200)
+    expect(promoted.body.guestMail).toBe('held')
+    expect(promoted.body.rsvp.answer).toBe('yes')
+    // No longer on the waiting list: a correction is not a promotion, whatever the stand-in would say.
+    expect(corrected.body).not.toHaveProperty('guestMail')
+    expect(silent.body.rsvp.answer).toBe('yes')
+    expect(silent.body).not.toHaveProperty('guestMail')
   })
 
   it('answers 404 rsvp.notFound for a reply of another event or one that is gone', async () => {

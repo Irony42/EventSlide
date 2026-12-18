@@ -141,6 +141,7 @@ describe('AboutProvider', () => {
       forgotPassword: false,
       signup: 'off',
       hostMail: false,
+      guestMail: false,
       customSlugs: false,
       slugSuffix: 'none',
     })

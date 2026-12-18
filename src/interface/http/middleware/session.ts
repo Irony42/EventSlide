@@ -167,7 +167,7 @@ export const stampsOf = (req: Request): SessionStamps => {
  * identity is about to change, if only partly. What the session holds is
  * `pendingSecondFactor` and **no `userId`**, which is what every gate keys on — so until
  * the second step passes, this session is anonymous to `attachUser`, `requireUser`,
- * `requireRole` and `requireOperator` alike, and no route that needs a principal can be
+ * `requireCapability` and `requireOperator` alike, and no route that needs a principal can be
  * reached with it. Five wrong codes end the attempt and the password has to be typed again;
  * that count is the use case's, keyed by this session's id, and not a number in the session: a
  * session is copied into every request that carries it, so a copy cannot count what the others do.
