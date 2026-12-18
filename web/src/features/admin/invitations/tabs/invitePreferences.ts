@@ -23,6 +23,8 @@ export type InviteFormat = 'card' | 'a5'
 
 export const INVITE_STAMPS = ['venez', 'gratuit'] as const
 export type InviteStamp = (typeof INVITE_STAMPS)[number]
+export const INVITE_COLLARS = ['line', 'full'] as const
+export type InviteCollar = (typeof INVITE_COLLARS)[number]
 const isStamp = (value: unknown): value is InviteStamp =>
   INVITE_STAMPS.some((stamp) => stamp === value)
 
@@ -53,6 +55,10 @@ export interface InvitePreferences {
   readonly circled?: string
   /** Ronéo: the stamp's text (« Gratuit » is the host's own claim, never the default). */
   readonly stamp?: InviteStamp
+  /** Bocal: print the gingham as a 25 % screen (saves ink); absent is full colour. */
+  readonly eco?: boolean
+  /** Cuvée: the collar is a flat band of green; absent is the hairline rule. */
+  readonly collar?: InviteCollar
   /** Print the programme from the replies' moments (the host's choice; Carnet de bal always does). */
   readonly programme?: boolean
   /** Print the « tenue » line from the practical block, when the host wrote one. */
@@ -89,6 +95,8 @@ export const readInvitePreferences = (slug: string): InvitePreferences => {
       programme,
       dress,
       stamp,
+      eco,
+      collar,
     } = parsed as Record<string, unknown>
     return {
       // A design whose layout a later PR draws is not offered: a stored one falls back to the default.
@@ -100,6 +108,9 @@ export const readInvitePreferences = (slug: string): InvitePreferences => {
         ? { circled }
         : {}),
       ...(isStamp(stamp) ? { stamp } : {}),
+      // Only the choice that is not the default is kept: `true` and `full`.
+      ...(eco === true ? { eco } : {}),
+      ...(collar === 'full' ? { collar } : {}),
       ...(typeof programme === 'boolean' ? { programme } : {}),
       ...(typeof dress === 'boolean' ? { dress } : {}),
       ...(isHexColour(colour) ? { colour: colour.toLowerCase() } : {}),

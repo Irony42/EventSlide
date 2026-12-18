@@ -8,7 +8,9 @@ import { TEXT, useSetText } from './PrintCardNewDesigns'
 import { wordIndexIn } from '../../../lib/invite/cardTexts'
 import { quotesOf } from '../../../lib/print/quotes'
 import { Photo } from './PrintCardParts'
+import { Bocal } from './PrintInvitationBocal'
 import { Carnet } from './PrintInvitationCarnet'
+import { Cuvee } from './PrintInvitationCuvee'
 import { Roneo } from './PrintInvitationRoneo'
 import styles from './PrintInvitationNew.module.css'
 
@@ -396,4 +398,6 @@ export const INVITATION_LAYOUTS: Readonly<
   seyes: Seyes,
   roneo: Roneo,
   carnet: Carnet,
+  bocal: Bocal,
+  cuvee: Cuvee,
 }

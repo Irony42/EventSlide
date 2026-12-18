@@ -79,8 +79,8 @@ export const isInvitationDesign = (value: unknown): value is InvitationDesign =>
  * but **not offered**, and a card handed one still draws the Essentiel layout. Each PR empties its
  * part of this list.
  */
-export type UndrawnInvitationDesign = 'bocal' | 'cuvee'
-export const UNDRAWN_INVITATION_DESIGNS: readonly UndrawnInvitationDesign[] = ['bocal', 'cuvee']
+export type UndrawnInvitationDesign = never
+export const UNDRAWN_INVITATION_DESIGNS: readonly UndrawnInvitationDesign[] = []
 
 export const isUndrawnInvitationDesign = (
   design: InvitationDesign,
@@ -173,9 +173,18 @@ export const invitationQrShareOf = (design: InvitationDesign): number =>
     : (INVITATION_QR_SHARE[design] ?? SPECS[design].qrShare)
 export const inkLoadOf = (design: PrintDesign): InkLoad => SPECS[design].ink
 
-/** The ink an invitation lays down (Bocal in eco mode and Cuvée's full collar come with P10). */
-export const invitationInkLoadOf = (design: InvitationDesign): InkLoad =>
-  isInvitationOnlyDesign(design) ? INVITATION_ONLY_SPECS[design].ink : SPECS[design].ink
+/**
+ * The ink an invitation lays down (spec 46 §4.3, §4.6): Bocal in eco mode is `low` (the gingham is a 25 % screen), Cuvée
+ * with its full collar is `high` (a flat green band). The variant is the host's choice, read from the invitation.
+ */
+export const invitationInkLoadOf = (
+  design: InvitationDesign,
+  variant: { readonly eco?: boolean; readonly collar?: 'line' | 'full' } = {},
+): InkLoad => {
+  if (design === 'bocal' && variant.eco === true) return 'low'
+  if (design === 'cuvee' && variant.collar === 'full') return 'high'
+  return isInvitationOnlyDesign(design) ? INVITATION_ONLY_SPECS[design].ink : SPECS[design].ink
+}
 
 /**
  * What stands in for the photograph when the host gave none: the two initials of a couple

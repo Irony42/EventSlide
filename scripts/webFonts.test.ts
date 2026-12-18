@@ -136,6 +136,14 @@ describe('web font faces', () => {
     expect(has('Courier Prime', '700')).toBe(true)
   })
 
+  it('declares the faces of the Bocal and Cuvée invitations (spec 46, P10)', () => {
+    const has = (family: string, style: string, weight: string): boolean =>
+      faces.some((f) => f.family === family && f.style === style && f.weight === weight)
+    expect(has('Shantell Sans', 'normal', '600 700')).toBe(true)
+    expect(has('Bodoni Moda', 'normal', '700')).toBe(true)
+    expect(has('Bodoni Moda', 'italic', '500')).toBe(true)
+  })
+
   it('declares the faces of the Carnet de bal invitation (spec 46, P9)', () => {
     const has = (style: string, weight: string): boolean =>
       faces.some((f) => f.family === 'Old Standard TT' && f.style === style && f.weight === weight)

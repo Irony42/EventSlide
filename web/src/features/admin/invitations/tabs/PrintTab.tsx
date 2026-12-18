@@ -119,7 +119,7 @@ export function PrintTab({
   const options = (
     <div className={styles['controls']}>
       <DegradeNotice dropped={degraded.dropped} stuck={degraded.stuck} />
-      {invitationInkLoadOf(design) === 'high' ? (
+      {invitationInkLoadOf(design, view.invitation) === 'high' ? (
         <Notice tone="neutral" role="status" variant="boxed">
           {t.admin.printKitInkHeavy}
         </Notice>

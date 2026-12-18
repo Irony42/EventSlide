@@ -4636,6 +4636,15 @@ export const fr = {
       stampLegend: 'Tampon',
       stampHint:
         'Le tampon de la carte Ronéo. « Gratuit » est une affirmation : choisissez-le seulement si l’entrée l’est.',
+      /* Spec 46 (Bocal and Cuvée): the eco mode and the collar. */
+      ecoLegend: 'Mode éco',
+      ecoLabel: 'Imprimer le vichy en trame à 25\u00a0%',
+      ecoHint: 'Le chapeau de vichy reste lisible et l’encre baisse d’un cran.',
+      collarLegend: 'Collerette',
+      collarLine: 'Filet',
+      collarFull: 'Pleine',
+      collarHint:
+        'La collerette de la carte Cuvée\u00a0: un simple filet, ou un aplat de couleur (encre élevée).',
       degradedDress:
         'Pour que tout tienne en 7 pt au moins sur ce dessin, la ligne «\u00a0tenue\u00a0» est retirée.',
       degradedProgramme:
@@ -4819,6 +4828,26 @@ export const fr = {
       /* Spec 46 (Carnet de bal): the programme's title and the last line of the dance card. */
       eveningProgramme: 'Au programme de la soirée',
       dance: 'Votre danse\u00a0:',
+      /* Spec 46 (Bocal and Cuvée): the jar's and the bottle's mentions. */
+      jarOccasions: 'Crémaillère, Anniversaire, Fête, Soirée, Réunion, Pot, Repas, Brunch, Barbecue, Cuvée',
+      jarDefault: 'Fête maison',
+      jarMadeOn: 'Mis en fête le',
+      jarEatAt: 'À consommer sans modération chez',
+      jarEatSoon: 'À consommer sans modération bientôt',
+      jarAddressSoon: 'l’adresse suit',
+      jarContains: 'Contient\u00a0: des amis',
+      jarContainsMore: 'Contient\u00a0: des amis et de la bonne humeur',
+      jarComposition: 'Composition\u00a0:',
+      jarDress: 'Tenue conseillée\u00a0:',
+      jarAdvice: 'Conseil du pot\u00a0:',
+      jarOpen: 'À ouvrir sans attendre\u00a0:',
+      cuveeCollar: 'Mis en fête à la propriété',
+      cuveeVintage: 'Millésime',
+      cuveeAppellation: 'Appellation Soirée Contrôlée',
+      cuveeContent: 'Teneur en bons moments\u00a0: 100\u00a0%',
+      cuveeClean: 'Sans conservateur. Contient des fous rires.',
+      cuveeTasting: 'Notes de dégustation\u00a0:',
+      cuveeLater: 'Le lieu et l’heure suivent.',
       dress: 'Tenue\u00a0: ',
       replyLink: 'Répondre\u00a0: ',
       detailsLink: 'Détails\u00a0: ',

@@ -1,0 +1,341 @@
+/*
+ * Bocal (spec 46 §6.4), the jar of jam. The geometry is the mock-up's (`invitations.html`, l. 651-761), in `cqw`: the
+ * card's own width on paper, the image's on a square or a story. Colours and faces are tokens
+ * (`[data-print-card='bocal']` in `tokens.css`); the host's colour is the gingham (`--pd-color`). The QR is built and sized
+ * by `PrintCard` (`--qr-share`); nothing here names it, a design only places it.
+ */
+
+article[data-print-card='bocal'] {
+  background: var(--pd-paper);
+  color: var(--pd-bocal-ink);
+}
+
+.page {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--pd-paper);
+  color: var(--pd-bocal-ink);
+  font-family: var(--pd-font-jar);
+  font-weight: 600;
+}
+
+/* The gingham: the host's colour on bands of its own light tint, or a pale square in eco mode (25 % of the area, half tone). */
+.colour {
+  fill: var(--pd-color);
+}
+
+.rose {
+  fill: var(--pd-bocal-rose);
+}
+
+.ecoCell {
+  fill: var(--pd-color);
+  opacity: 0.5;
+}
+
+.lid {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0;
+  inline-size: 100%;
+  block-size: 33cqw;
+  overflow: visible;
+  z-index: 2;
+}
+
+.pleats {
+  fill: none;
+  stroke: var(--pd-paper);
+  stroke-width: 0.55;
+  opacity: 0.55;
+}
+
+.twine {
+  fill: none;
+  stroke: var(--pd-bocal-string);
+  stroke-width: 1.15;
+  stroke-linecap: round;
+}
+
+.twineStitch {
+  fill: none;
+  stroke: var(--pd-bocal-string-shade);
+  stroke-width: 0.5;
+  stroke-dasharray: 0.7 0.9;
+}
+
+.bow {
+  fill: none;
+  stroke: var(--pd-bocal-string);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ground {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.groundBow {
+  position: absolute;
+  inset-inline-start: 41cqw;
+  inset-block-start: 1cqw;
+  inline-size: 18cqw;
+  transform: rotate(180deg);
+  z-index: 6;
+  overflow: visible;
+}
+
+.groundBow .bow {
+  stroke-width: 1.5;
+}
+
+/* The label: white, a rule round it and a second one inside, tilted 1.5 degrees. */
+.label {
+  position: absolute;
+  box-sizing: border-box;
+  z-index: 3;
+  background: var(--pd-paper);
+  border: 0.5cqw solid var(--pd-bocal-ink);
+  border-radius: 1.2cqw;
+  transform: rotate(1.5deg);
+}
+
+.label::before {
+  content: '';
+  position: absolute;
+  inset: 1.1cqw;
+  border: 0.22cqw solid var(--pd-bocal-ink);
+  border-radius: 0.6cqw;
+  pointer-events: none;
+}
+
+.page[data-surface='paper'] .label {
+  inset-inline-start: 6cqw;
+  inset-block-start: 38cqw;
+  inline-size: 88cqw;
+  block-size: 98.4cqw;
+}
+
+.page[data-surface='square'] .label {
+  inset-inline-start: 10cqw;
+  inset-block-start: 13cqw;
+  inline-size: 80cqw;
+  block-size: 76cqw;
+  transform: rotate(-1.5deg);
+}
+
+.page[data-surface='story'] .label {
+  inset-inline-start: 9cqw;
+  inset-block-start: 52cqw;
+  inline-size: 82cqw;
+  block-size: 96cqw;
+}
+
+/* Every text: a box that only shrinks. */
+.occasion,
+.title,
+.contains,
+.items,
+.linkRow,
+.open,
+.openLink {
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* The head: the occasion between two flags of gingham. */
+.head {
+  position: absolute;
+  inset-inline: 4cqw;
+  inset-block-start: 3.2cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3.2cqw;
+  z-index: 3;
+}
+
+.flag {
+  flex: none;
+  inline-size: 12cqw;
+  block-size: 2.2cqw;
+  background: repeating-conic-gradient(var(--pd-color) 0 25%, var(--pd-bocal-rose) 0 50%) 0 0 /
+    2.2cqw 2.2cqw;
+}
+
+.occasion {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  font-family: var(--pd-font-jar-print);
+  font-weight: 500;
+  font-size: 6.6cqw;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-align: center;
+  padding-block: 0.06em;
+}
+
+/* The flow under the head: title, the « Contient » line, then the mentions. */
+.flow {
+  position: absolute;
+  inset-inline: 4.5cqw;
+  inset-block-start: 12.5cqw;
+  inset-block-end: 4.2cqw;
+  display: flex;
+  flex-direction: column;
+  z-index: 3;
+}
+
+.title {
+  flex: none;
+  max-block-size: 14.5cqw;
+  font-size: 6.2cqw;
+  line-height: 1.12;
+  text-align: center;
+  padding-block: 0.05em;
+  text-wrap: balance;
+}
+
+.contains {
+  flex: none;
+  margin-block: 1.4cqw 2.2cqw;
+  font-family: var(--pd-font-jar-print);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 3.2cqw;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.items {
+  flex: 1 1 0;
+  min-block-size: 0;
+  font-size: 3.4cqw;
+}
+
+.mention {
+  font-family: var(--pd-font-jar-print);
+  font-weight: 400;
+  line-height: 1.18;
+}
+
+.value {
+  font-size: 1.2em;
+  line-height: 1.16;
+  margin-block: 0.2cqw 1.8cqw;
+}
+
+.composition .moment {
+  display: flex;
+  gap: 1.6cqw;
+  font-size: 1.1em;
+  line-height: 1.16;
+  margin-block-end: 1.2cqw;
+}
+
+.composition .moment b {
+  flex: none;
+  min-inline-size: 8.5cqw;
+  font-weight: 700;
+}
+
+.photo {
+  position: absolute;
+  inset-inline-end: 4.5cqw;
+  inset-block-start: 12.5cqw;
+  inline-size: 20cqw;
+  block-size: 20cqw;
+  border-radius: 50%;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 0.45cqw solid var(--pd-bocal-ink);
+  background: var(--pd-paper);
+  z-index: 3;
+}
+
+.photo img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: var(--fx) var(--fy);
+}
+
+/* With a medallion the title and the line under it step left of it. */
+.page[data-photo] .title,
+.page[data-photo] .contains {
+  margin-inline-end: 22cqw;
+  text-align: start;
+}
+
+.page[data-photo] .contains {
+  margin-block-start: 1.4cqw;
+}
+
+/* The QR sits in the label's corner on paper; the mentions leave it a column. */
+.qrSpot {
+  position: absolute;
+  inset-inline-end: 3.6cqw;
+  inset-block-end: 3.8cqw;
+  z-index: 5;
+}
+
+.page[data-surface='paper'] .items {
+  margin-inline-end: 42.5cqw;
+}
+
+.page[data-surface='paper'] .contains {
+  margin-block-end: 2.2cqw;
+}
+
+/* Square: the link is written under the mentions. */
+.page[data-surface='square'] .flow {
+  inset-block-end: 11cqw;
+}
+
+.linkRow {
+  position: absolute;
+  inset-inline: 4.5cqw;
+  inset-block-end: 3.4cqw;
+  block-size: 6cqw;
+  z-index: 3;
+  font-size: 3.4cqw;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* Story: more room, so the type is a little larger, and the link under the label. */
+.page[data-surface='story'] .items {
+  font-size: 3.9cqw;
+}
+
+.page[data-surface='story'] .flow {
+  inset-block-end: 6cqw;
+}
+
+.open,
+.openLink {
+  position: absolute;
+  inset-inline: 9cqw;
+  text-align: center;
+  z-index: 3;
+  line-height: 1.25;
+}
+
+.open {
+  inset-block-start: 155cqw;
+  block-size: 8cqw;
+  font-size: 5.4cqw;
+}
+
+.openLink {
+  inset-block-start: 163.5cqw;
+  block-size: 7cqw;
+  font-size: 4.8cqw;
+  overflow-wrap: anywhere;
+}

@@ -16,6 +16,8 @@ const INVITATION: PrintCardInvitation = {
   dayShort: '11 déc. 2027',
   dayLong: 'samedi 11 décembre',
   stamp: 'venez',
+  eco: false,
+  collar: 'line',
   dayMonth: '11 déc.',
   moreLabel: 'La suite sur la page.',
   hours: '19 h – 2 h',

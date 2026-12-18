@@ -38,6 +38,8 @@ const INVITATION: PrintCardInvitation = {
   dress: null,
   circled: null,
   stamp: 'venez',
+  eco: false,
+  collar: 'line',
   reply: null,
   replyOn: true,
   short: false,

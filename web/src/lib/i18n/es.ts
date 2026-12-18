@@ -3944,6 +3944,15 @@ export const es: UiText = {
       stampLegend: 'Sello',
       stampHint:
         'El sello de la tarjeta Ciclostil. «Gratis» es una afirmación: elígelo solo si la entrada lo es.',
+      /* Spec 46 (Bocal and Cuvée): the eco mode and the collar. */
+      ecoLegend: 'Modo eco',
+      ecoLabel: 'Imprimir el vichy en trama al 25\u00a0%',
+      ecoHint: 'La tapa de vichy sigue siendo legible y el gasto de tinta baja un escalón.',
+      collarLegend: 'Collarín',
+      collarLine: 'Filete',
+      collarFull: 'Lleno',
+      collarHint:
+        'El collarín de la tarjeta Etiqueta de añada: un simple filete, o una mancha plana de color (tinta alta).',
       degradedDress:
         'Para que todo quepa en 7 pt como mínimo en este diseño, se quita la línea de vestimenta.',
       degradedProgramme:
@@ -4120,6 +4129,26 @@ export const es: UiText = {
       /* Spec 46 (Carnet de bal): the programme's title and the last line of the dance card. */
       eveningProgramme: 'El programa de la velada',
       dance: 'Su baile:',
+      /* Spec 46 (Bocal and Cuvée): the jar's and the bottle's mentions. */
+      jarOccasions: 'Inauguración, Cumpleaños, Fiesta, Velada, Reunión, Comida, Brunch, Barbacoa, Cena',
+      jarDefault: 'Fiesta en casa',
+      jarMadeOn: 'Puesto en fiesta el',
+      jarEatAt: 'Para consumir sin moderación en',
+      jarEatSoon: 'Para consumir sin moderación muy pronto',
+      jarAddressSoon: 'la dirección llegará',
+      jarContains: 'Contiene: amigos',
+      jarContainsMore: 'Contiene: amigos y buen humor',
+      jarComposition: 'Composición:',
+      jarDress: 'Vestimenta recomendada:',
+      jarAdvice: 'Consejo del bote:',
+      jarOpen: 'Para abrir sin esperar:',
+      cuveeCollar: 'Celebrado en la finca',
+      cuveeVintage: 'Añada',
+      cuveeAppellation: 'Denominación de Fiesta Controlada',
+      cuveeContent: 'Contenido en buenos momentos: 100\u00a0%',
+      cuveeClean: 'Sin conservantes. Contiene ataques de risa.',
+      cuveeTasting: 'Notas de cata:',
+      cuveeLater: 'El lugar y la hora llegarán.',
       dress: 'Vestimenta: ',
       replyLink: 'Responder: ',
       detailsLink: 'Detalles: ',

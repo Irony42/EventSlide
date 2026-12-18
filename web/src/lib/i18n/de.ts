@@ -3989,6 +3989,15 @@ export const de: UiText = {
       stampLegend: 'Stempel',
       stampHint:
         'Der Stempel der Matrizendruck-Karte. „Gratis“ ist eine Aussage: Wählen Sie ihn nur, wenn der Eintritt frei ist.',
+      /* Spec 46 (Bocal and Cuvée): the eco mode and the collar. */
+      ecoLegend: 'Sparmodus',
+      ecoLabel: 'Das Vichy als 25\u00a0%-Raster drucken',
+      ecoHint: 'Der Vichy-Deckel bleibt gut lesbar, der Tintenverbrauch sinkt eine Stufe.',
+      collarLegend: 'Banderole',
+      collarLine: 'Linie',
+      collarFull: 'Voll',
+      collarHint:
+        'Die Banderole der Weinetikett-Karte: eine feine Linie oder eine flächige Farbe (hoher Tintenverbrauch).',
       degradedDress:
         'Damit alles mit mindestens 7 pt auf dieses Design passt, entfällt die Zeile „Kleidung“.',
       degradedProgramme:
@@ -4167,6 +4176,27 @@ export const de: UiText = {
       /* Spec 46 (Carnet de bal): the programme's title and the last line of the dance card. */
       eveningProgramme: 'Das Programm des Abends',
       dance: 'Ihr Tanz:',
+      /* Spec 46 (Bocal and Cuvée): the jar's and the bottle's mentions. */
+      jarOccasions:
+        'Einweihungsfeier, Einweihung, Geburtstag, Feier, Fest, Party, Abend, Treffen, Essen, Brunch, Grillfest',
+      jarDefault: 'Hausfest',
+      jarMadeOn: 'Gefeiert am',
+      jarEatAt: 'Zu genießen ohne Maß bei',
+      jarEatSoon: 'Bald zu genießen ohne Maß',
+      jarAddressSoon: 'Adresse folgt',
+      jarContains: 'Enthält: Freunde',
+      jarContainsMore: 'Enthält: Freunde und gute Laune',
+      jarComposition: 'Zutaten:',
+      jarDress: 'Empfohlene Kleidung:',
+      jarAdvice: 'Rat vom Einmachglas:',
+      jarOpen: 'Sofort zu öffnen:',
+      cuveeCollar: 'Auf dem Gut gefeiert',
+      cuveeVintage: 'Jahrgang',
+      cuveeAppellation: 'Appellation Feier Kontrolliert',
+      cuveeContent: 'Gehalt an guten Momenten: 100\u00a0%',
+      cuveeClean: 'Ohne Konservierungsstoffe. Enthält Lachanfälle.',
+      cuveeTasting: 'Verkostungsnotizen:',
+      cuveeLater: 'Ort und Uhrzeit folgen.',
       dress: 'Kleidung: ',
       replyLink: 'Antworten: ',
       detailsLink: 'Infos: ',

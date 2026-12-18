@@ -32,6 +32,8 @@ const INVITATION: PrintCardInvitation = {
   dress: null,
   circled: null,
   stamp: 'venez',
+  eco: false,
+  collar: 'line',
   reply: '27 février',
   replyOn: true,
   short: false,

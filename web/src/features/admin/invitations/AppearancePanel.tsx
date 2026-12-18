@@ -1,6 +1,6 @@
 import type { EventDto, GuestRsvpPageDto } from '../../../lib/api/dto'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
-import { INVITE_STAMPS } from './tabs/invitePreferences'
+import { INVITE_COLLARS, INVITE_STAMPS } from './tabs/invitePreferences'
 import { circleCandidates } from '../../../lib/invite/cardTexts'
 import {
   OFFERED_INVITATION_DESIGNS,
@@ -117,6 +117,47 @@ export function AppearancePanel({ event, invite, look, rsvp }: AppearancePanelPr
                   }}
                 />
                 {stamp === 'venez' ? card.stampVenez : card.stampFree}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
+
+      {design === 'bocal' ? (
+        <fieldset className={styles['group']}>
+          <legend className={styles['legend']}>{text.ecoLegend}</legend>
+          <p className={styles['help']}>{text.ecoHint}</p>
+          <label className={styles['word']}>
+            <input
+              type="checkbox"
+              checked={preferences.eco === true}
+              onChange={(event) => {
+                const { eco: _dropped, ...rest } = preferences
+                update(event.target.checked ? { ...rest, eco: true } : rest)
+              }}
+            />
+            {text.ecoLabel}
+          </label>
+        </fieldset>
+      ) : null}
+
+      {design === 'cuvee' ? (
+        <fieldset className={styles['group']}>
+          <legend className={styles['legend']}>{text.collarLegend}</legend>
+          <p className={styles['help']}>{text.collarHint}</p>
+          <div className={styles['words']}>
+            {INVITE_COLLARS.map((collar) => (
+              <label key={collar} className={styles['word']}>
+                <input
+                  type="radio"
+                  name="invite-collar"
+                  checked={(preferences.collar ?? 'line') === collar}
+                  onChange={() => {
+                    const { collar: _dropped, ...rest } = preferences
+                    update(collar === 'line' ? rest : { ...rest, collar })
+                  }}
+                />
+                {collar === 'line' ? text.collarLine : text.collarFull}
               </label>
             ))}
           </div>

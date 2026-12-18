@@ -3824,6 +3824,15 @@ export const nl: UiText = {
       stampLegend: 'Stempel',
       stampHint:
         'De stempel van de Stencil-kaart. “Gratis” is een bewering: kies hem alleen als de toegang gratis is.',
+      /* Spec 46 (Bocal and Cuvée): the eco mode and the collar. */
+      ecoLegend: 'Ecomodus',
+      ecoLabel: 'De vichy als raster van 25\u00a0% afdrukken',
+      ecoHint: 'Het vichydeksel blijft goed leesbaar en het inktverbruik zakt een stap.',
+      collarLegend: 'Halsband',
+      collarLine: 'Lijn',
+      collarFull: 'Vol',
+      collarHint:
+        'De halsband van de Wijnetiket-kaart: een fijne lijn of een vlak van kleur (hoog inktverbruik).',
       degradedDress: 'Zodat alles minstens 7 pt past op dit ontwerp, vervalt de kledinglijn.',
       degradedProgramme: 'Zodat alles minstens 7 pt past op dit ontwerp, vervalt het programma.',
       degradedWord: 'Zodat alles minstens 7 pt past op dit ontwerp, wordt het berichtje ingekort.',
@@ -3998,6 +4007,27 @@ export const nl: UiText = {
       /* Spec 46 (Carnet de bal): the programme's title and the last line of the dance card. */
       eveningProgramme: 'Het programma van de avond',
       dance: 'Uw dans:',
+      /* Spec 46 (Bocal and Cuvée): the jar's and the bottle's mentions. */
+      jarOccasions:
+        'Housewarming, Verjaardag, Feest, Avond, Vergadering, Etentje, Maaltijd, Brunch, Barbecue, Borrel',
+      jarDefault: 'Huisfeest',
+      jarMadeOn: 'Feestelijk gemaakt op',
+      jarEatAt: 'Te nuttigen zonder mate bij',
+      jarEatSoon: 'Binnenkort te nuttigen zonder mate',
+      jarAddressSoon: 'adres volgt',
+      jarContains: 'Bevat: vrienden',
+      jarContainsMore: 'Bevat: vrienden en veel gezelligheid',
+      jarComposition: 'Samenstelling:',
+      jarDress: 'Aanbevolen kleding:',
+      jarAdvice: 'Advies van de pot:',
+      jarOpen: 'Meteen te openen:',
+      cuveeCollar: 'Gevierd op het landgoed',
+      cuveeVintage: 'Oogstjaar',
+      cuveeAppellation: 'Appellatie Feest Gecontroleerd',
+      cuveeContent: 'Gehalte aan goede momenten: 100\u00a0%',
+      cuveeClean: 'Zonder bewaarmiddelen. Bevat lachbuien.',
+      cuveeTasting: 'Proefnotities:',
+      cuveeLater: 'Plaats en tijd volgen.',
       dress: 'Kleding: ',
       replyLink: 'Reageren: ',
       detailsLink: 'Details: ',

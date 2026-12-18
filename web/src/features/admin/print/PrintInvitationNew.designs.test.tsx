@@ -28,6 +28,8 @@ const INVITATION: PrintCardInvitation = {
   dayShort: '13 mars 2027',
   dayLong: 'samedi 13 mars',
   stamp: 'venez',
+  eco: false,
+  collar: 'line',
   dayMonth: '13 mars',
   moreLabel: 'La suite sur la page.',
   hours: '20 h',
@@ -82,12 +84,10 @@ const textOf = (container: HTMLElement): string =>
   (cardOf(container).textContent ?? '').replaceAll('\u00a0', ' ')
 
 describe('the invitation-only designs', () => {
-  it('are five, and Cahier Seyès, Ronéo and Carnet de bal are drawn so far', () => {
+  it('are five, and all five are drawn since P10', () => {
     expect(INVITATION_ONLY_DESIGNS).toEqual(['seyes', 'roneo', 'carnet', 'bocal', 'cuvee'])
-    expect(Object.keys(INVITATION_LAYOUTS)).toEqual(['seyes', 'roneo', 'carnet'])
-    expect([...UNDRAWN_INVITATION_DESIGNS, 'seyes', 'roneo', 'carnet'].sort()).toEqual(
-      [...INVITATION_ONLY_DESIGNS].sort(),
-    )
+    expect(Object.keys(INVITATION_LAYOUTS)).toEqual(['seyes', 'roneo', 'carnet', 'bocal', 'cuvee'])
+    expect(UNDRAWN_INVITATION_DESIGNS).toEqual([])
   })
 
   it.each(INVITATION_ONLY_DESIGNS)('%s keeps a QR of 39 mm or more on an A6 card', (design) => {
@@ -124,9 +124,9 @@ describe('the invitation-only designs', () => {
     quiet.mockRestore()
   })
 
-  it('draws an invitation design whose layout comes later as Essentiel, never as nothing', () => {
-    const { container } = draw(INVITATION, { design: 'bocal' })
-    expect(cardOf(container).getAttribute('data-print-card')).toBe('essentiel')
+  it.each(INVITATION_ONLY_DESIGNS)('draws %s as itself, never as Essentiel', (design) => {
+    const { container } = draw(INVITATION, { design })
+    expect(cardOf(container).getAttribute('data-print-card')).toBe(design)
   })
 })
 
