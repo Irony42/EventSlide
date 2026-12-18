@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { BOOK_STYLES, type BookStyle } from '../../../domain/book/bookOptionsV2'
 import { makeMessage } from '../../../domain/book/testing/bookFixtures'
-import { album, drawAll, renderInputOf, type DrawnPage } from './testing/renderFixtures'
+import { drawFrontCover } from './drawBook'
+import { album, drawAll, drawOne, renderInputOf, type DrawnPage } from './testing/renderFixtures'
 
 /**
  * The seam of spec 46 (B1) moved every `style.id ===` of the renderer into a field of the style.
@@ -35,6 +36,12 @@ export const summary = (pages: readonly DrawnPage[]) =>
     texts: page.trace.map((t) => [t.text.slice(0, 40), round(t.x), round(t.y), round(t.w), round(t.h), t.size]),
   }))
 
+/**
+ * A whole book of 28 photographs is drawn page by page in one test: a few seconds alone, more on a loaded CI runner,
+ * where the default 10 s ran out (18/12). The time allowed is not what the test proves.
+ */
+const WHOLE_BOOK_MS = 60_000
+
 const SETUP = async (style: BookStyle) => {
   const messages = [1, 2, 3, 4, 5].map((n) => makeMessage({ n, length: n === 1 ? 500 : 100 }))
   return renderInputOf({
@@ -52,12 +59,12 @@ describe('the three first styles draw what they drew before the seam (spec 46, B
 
     expect(pages.length).toBeGreaterThan(10)
     expect(summary(pages)).toMatchSnapshot()
-  })
+  }, WHOLE_BOOK_MS)
 
   it('is not blind: a different margin gives a different digest', async () => {
-    const [first] = await drawAll(await SETUP('classique'))
-    const [other] = await drawAll(await SETUP('magazine'))
+    const first = await drawOne(await SETUP('classique'), 'front', (ctx) => drawFrontCover(ctx))
+    const other = await drawOne(await SETUP('magazine'), 'front', (ctx) => drawFrontCover(ctx))
 
-    expect(drawnDigest(first!.pdf)).not.toBe(drawnDigest(other!.pdf))
+    expect(drawnDigest(first.pdf)).not.toBe(drawnDigest(other.pdf))
   })
 })
