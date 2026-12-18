@@ -20,7 +20,7 @@ describe('useServerNow', () => {
     expect(result.current).toBe(LOCAL - 28 * 86_400_000)
   })
 
-  it('works out the time again every minute, and not between', () => {
+  it('renders again every minute, and not between', () => {
     const { result } = renderHook(() => useServerNow(0))
 
     act(() => {

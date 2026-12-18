@@ -8,9 +8,9 @@ export const SERVER_NOW_TICK_MS = 60_000
 const localNow = (): number => Date.now()
 
 /**
- * The server's clock, now, refreshed once a minute: this machine's clock plus the offset measured
- * at the last read (`serverOffsetMs`), so a phone set to the wrong day does not misstate the day an
- * album is deleted.
+ * The server's clock, now, read again on every render, and rendered again once a minute: this
+ * machine's clock plus the offset measured at the last read (`serverOffsetMs`), so a phone set to the
+ * wrong day does not misstate the day an album is deleted.
  *
  * The local reading is taken **again on every render**, not kept from the last tick. It was kept
  * until the offset changed, and "the offset changed" is a comparison of two numbers: on one machine
