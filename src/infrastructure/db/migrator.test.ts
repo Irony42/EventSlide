@@ -4404,6 +4404,8 @@ describe('migration 036: guest replies (RSVP)', () => {
       'updated_at',
       // Migration 039 (the note of a guest who cannot come).
       'absent_note_guest_id',
+      // Migration 054 (the guest's own last write, spec 45 G4).
+      'guest_updated_at',
     ])
     closeDatabase(db)
   })
@@ -5619,18 +5621,19 @@ describe('migration 052: mails to the guests who ask for them (spec 45)', () => 
   it('names the invitation columns it adds', () => {
     const db = migratedFrom50()
 
-    expect(
-      (db.prepare(`PRAGMA table_info(guest_invites)`).all() as { name: string }[])
-        .map((column) => column.name)
-        .slice(-6),
-    ).toEqual([
-      'guest_mails',
-      'mailed_details',
-      'details_changed_at',
-      'change_mails_sent',
-      'last_change_mail_at',
-      'cancelled_at',
-    ])
+    const columns = (
+      db.prepare(`PRAGMA table_info(guest_invites)`).all() as { name: string }[]
+    ).map((column) => column.name)
+    expect(columns).toEqual(
+      expect.arrayContaining([
+        'guest_mails',
+        'mailed_details',
+        'details_changed_at',
+        'change_mails_sent',
+        'last_change_mail_at',
+        'cancelled_at',
+      ]),
+    )
     closeDatabase(db)
   })
 })
@@ -5721,6 +5724,76 @@ describe('migration 053: the recovery links of a reply (spec 45, G2)', () => {
 
     expect(indexNames(db)).toEqual(
       expect.arrayContaining(['idx_guest_recover_links_rsvp', 'idx_guest_recover_links_event']),
+    )
+    closeDatabase(db)
+  })
+})
+
+describe('migration 054: the guest-side timestamp of a reply (spec 45, G4)', () => {
+  it('backfills it from updated_at for the replies guests wrote, and leaves the host-typed ones empty', () => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 54),
+    )
+    db.prepare(
+      `INSERT INTO users (id, email, password_hash, created_at) VALUES ('u', 'u@example.test', 'x', '2026-12-18T12:00:00.000Z')`,
+    ).run()
+    db.prepare(
+      `INSERT INTO events (id, owner_id, name, slug, join_code, status, settings, quota_bytes, created_at)
+       VALUES ('e', 'u', 'e', 'e', 'JOINCODE', 'draft', '{}', 1, '2026-12-18T12:00:00.000Z')`,
+    ).run()
+    const insert = db.prepare(
+      `INSERT INTO guest_rsvps (id, event_id, name, answer, adults, kids, source, created_at, updated_at)
+       VALUES (?, 'e', 'n', 'yes', 1, 0, ?, '2026-12-18T10:00:00.000Z', '2026-12-18T11:00:00.000Z')`,
+    )
+    insert.run('open', 'open')
+    insert.run('household', 'household')
+    insert.run('host', 'host')
+
+    migrate(db, migrations)
+
+    expect(
+      db.prepare(`SELECT id, guest_updated_at AS at FROM guest_rsvps ORDER BY id`).all(),
+    ).toEqual([
+      { id: 'host', at: null },
+      { id: 'household', at: '2026-12-18T11:00:00.000Z' },
+      { id: 'open', at: '2026-12-18T11:00:00.000Z' },
+    ])
+    closeDatabase(db)
+  })
+})
+
+describe('migration 054: the mails that could not leave in time (spec 45)', () => {
+  it('adds one counter per invitation, zero for the invitations that exist', () => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 54),
+    )
+    db.prepare(
+      `INSERT INTO users (id, email, password_hash, created_at) VALUES ('u', 'u@example.test', 'x', '2026-12-18T12:00:00.000Z')`,
+    ).run()
+    db.prepare(
+      `INSERT INTO events (id, owner_id, name, slug, join_code, status, settings, quota_bytes, created_at)
+       VALUES ('e', 'u', 'e', 'e', 'JOINCODE', 'draft', '{}', 1, '2026-12-18T12:00:00.000Z')`,
+    ).run()
+    db.prepare(
+      `INSERT INTO guest_invites (event_id, token, enabled, language, updated_at) VALUES ('e', 'tok', 0, 'fr', '2026-12-18T12:00:00.000Z')`,
+    ).run()
+
+    migrate(db, migrations)
+
+    expect(
+      db
+        .prepare(`SELECT unsent_guest_mails AS n, change_round_at AS round FROM guest_invites`)
+        .get(),
+    ).toEqual({
+      n: 0,
+      round: null,
+    })
+    expect(() => db.prepare(`UPDATE guest_invites SET unsent_guest_mails = -1`).run()).toThrow(
+      /CHECK/,
     )
     closeDatabase(db)
   })

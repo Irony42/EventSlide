@@ -1,7 +1,9 @@
 import type {
+  ExpiredGuestMail,
   GuestMailLedger,
   GuestMailOutcome,
   PendingGuestMail,
+  UnsentGuestMail,
 } from '../../application/ports/guestMailLedger'
 import { isGuestMailKind, type GuestMailKind } from '../../domain/guestMail/guestMailKind'
 import { asEventId, asGuestRsvpId, type EventId, type GuestRsvpId } from '../../domain/shared/ids'
@@ -99,6 +101,16 @@ export class SqliteGuestMailLedger implements GuestMailLedger {
     return result.changes === 1
   }
 
+  async isSettled(rsvpId: GuestRsvpId, kind: GuestMailKind, key: string): Promise<boolean> {
+    const row = this.db
+      .prepare(
+        `SELECT 1 AS found FROM guest_mail_notices
+          WHERE rsvp_id = ? AND kind = ? AND key = ? AND sent_at IS NOT NULL`,
+      )
+      .get(rsvpId, kind, key)
+    return row !== undefined
+  }
+
   async hasSent(rsvpId: GuestRsvpId, kind: GuestMailKind, key: string): Promise<boolean> {
     const row = this.db
       .prepare(
@@ -173,12 +185,51 @@ export class SqliteGuestMailLedger implements GuestMailLedger {
     return row !== undefined
   }
 
-  async closeExpired(now: Date): Promise<number> {
+  async expired(now: Date, limit: number): Promise<readonly ExpiredGuestMail[]> {
     return this.db
-      .prepare(
-        `UPDATE guest_mail_notices SET sent_at = ?, outcome = 'skipped'
-          WHERE sent_at IS NULL AND due_until IS NOT NULL AND due_until < ?`,
+      .prepare<
+        [string, number],
+        {
+          readonly rsvp_id: string
+          readonly event_id: string
+          readonly kind: string
+          readonly key: string
+        }
+      >(
+        `SELECT rsvp_id, event_id, kind, key FROM guest_mail_notices
+          WHERE sent_at IS NULL AND due_until IS NOT NULL AND due_until < ?
+          ORDER BY due_until, rsvp_id, kind, key LIMIT ?`,
       )
-      .run(toIsoText(now), toIsoText(now)).changes
+      .all(toIsoText(now), limit)
+      .map((row) => ({
+        rsvpId: asGuestRsvpId(row.rsvp_id),
+        eventId: asEventId(row.event_id),
+        kind: row.kind as GuestMailKind,
+        key: row.key,
+      }))
+  }
+
+  async settleSkipped(mails: readonly UnsentGuestMail[], now: Date): Promise<number> {
+    for (const mail of mails) assertKnown(mail.kind)
+    return this.db
+      .transaction(() => {
+        const counts = new Map<EventId, number>()
+        let settled = 0
+        for (const mail of mails) {
+          if (!this.settle(mail.rsvpId, mail.eventId, mail.kind, mail.key, now, 'skipped', false))
+            continue
+          settled += 1
+          if (mail.counted) counts.set(mail.eventId, (counts.get(mail.eventId) ?? 0) + 1)
+        }
+        for (const [eventId, n] of counts) {
+          this.db
+            .prepare<[number, string]>(
+              `UPDATE guest_invites SET unsent_guest_mails = unsent_guest_mails + ? WHERE event_id = ?`,
+            )
+            .run(n, eventId)
+        }
+        return settled
+      })
+      .immediate()
   }
 }

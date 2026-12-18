@@ -171,6 +171,7 @@ export const rsvpScene = async (
   const bus = new RecordingEventBus()
   const ids = new SceneIds()
   const { events, memberships, invites, audit, clock } = base
+  mailLedger.withUnsentSink((eventId, n) => void invites.addUnsentGuestMails(eventId, n))
   const access = { events, memberships, invites }
   const publicAccess = { events, invites }
   const secrets = new FakeSecretTokens()

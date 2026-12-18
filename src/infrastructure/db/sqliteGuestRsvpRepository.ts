@@ -33,7 +33,7 @@ import { fromIsoText, fromNullableIsoText, toIsoText } from './rowMapping'
 
 /** What a reply reads back. The insert names its own list: `absent_note_guest_id` is never written by an admission. */
 const COLUMNS = `id, event_id, household_id, edit_token_hash, name, answer, adults, kids, details,
-                 diet, message, source, created_at, updated_at`
+                 diet, message, source, created_at, updated_at, guest_updated_at`
 const READ_COLUMNS = `${COLUMNS}, absent_note_guest_id`
 
 interface RsvpRow {
@@ -51,6 +51,7 @@ interface RsvpRow {
   readonly source: string
   readonly created_at: string
   readonly updated_at: string
+  readonly guest_updated_at: string | null
   readonly absent_note_guest_id: string | null
 }
 
@@ -75,6 +76,7 @@ const toRsvp = (row: RsvpRow): GuestRsvp =>
     source: row.source as RsvpSource,
     createdAt: fromIsoText(row.created_at),
     updatedAt: fromIsoText(row.updated_at),
+    guestUpdatedAt: fromNullableIsoText(row.guest_updated_at),
     absentNoteGuestId: row.absent_note_guest_id,
   })
 
@@ -87,6 +89,11 @@ const contentParams = (rsvp: GuestRsvp) => ({
   diet: rsvp.diet,
   message: rsvp.message,
   updated_at: toIsoText(rsvp.updatedAt),
+})
+
+/** What only a guest's write sets: a host's `update` never names it. */
+const guestParams = (rsvp: GuestRsvp) => ({
+  guest_updated_at: rsvp.guestUpdatedAt === null ? null : toIsoText(rsvp.guestUpdatedAt),
 })
 
 export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
@@ -188,12 +195,14 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
     const insert = this.db.prepare(
       `INSERT INTO guest_rsvps (${COLUMNS})
             VALUES (@id, @event_id, @household_id, @edit_token_hash, @name, @answer, @adults, @kids,
-                    @details, @diet, @message, @source, @created_at, @updated_at)`,
+                    @details, @diet, @message, @source, @created_at, @updated_at,
+                    @guest_updated_at)`,
     )
     const change = this.db.prepare(
       `UPDATE guest_rsvps
           SET name = @name, answer = @answer, adults = @adults, kids = @kids, details = @details,
-              diet = @diet, message = @message, updated_at = @updated_at
+              diet = @diet, message = @message, updated_at = @updated_at,
+              guest_updated_at = @guest_updated_at
         WHERE event_id = @event_id AND id = @id`,
     )
 
@@ -297,7 +306,12 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
         }
 
         if (existing !== undefined) {
-          change.run({ event_id: existing.eventId, id: existing.id, ...contentParams(stored) })
+          change.run({
+            event_id: existing.eventId,
+            id: existing.id,
+            ...contentParams(stored),
+            ...guestParams(stored),
+          })
           applyContact()
           return { kind: 'updated', rsvp: existing.withContentOf(stored) }
         }
@@ -309,6 +323,7 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
           source: rsvp.source,
           created_at: toIsoText(rsvp.createdAt),
           ...contentParams(stored),
+          ...guestParams(stored),
         })
         applyContact()
         return { kind: 'added', rsvp: stored }

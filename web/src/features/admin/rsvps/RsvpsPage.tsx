@@ -657,6 +657,7 @@ function Replies({
                   slug={slug}
                   initial={data.guestMails ?? true}
                   count={data.mailCount ?? 0}
+                  unsent={data.unsentGuestMails ?? 0}
                 />
               ) : (
                 <p className={styles['note']}>{text.notifyNoEmail}</p>

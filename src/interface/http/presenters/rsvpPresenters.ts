@@ -159,6 +159,7 @@ export const toRsvpListResponseDto = (view: RsvpList): RsvpListResponseDto => ({
   rsvpDigest: view.rsvpDigest,
   mailCount: view.mailCount,
   guestMails: view.guestMails,
+  unsentGuestMails: view.unsentGuestMails,
 })
 
 /** What a guest reads of their own reply: nothing they could not already have typed. */

@@ -2,7 +2,12 @@ import { GuestInvite } from '../../domain/guestInvites/guestInvite'
 import type { GuestInviteToken } from '../../domain/guestInvites/guestInviteToken'
 import { DEFAULT_RSVP_SETTINGS, type RsvpSettings } from '../../domain/guestRsvps/rsvpSettings'
 import type { EventId } from '../../domain/shared/ids'
-import type { GuestInviteRepository, GuestMailSettings } from '../ports/guestInviteRepository'
+import type { ChangeTracking, TrackedDetails } from '../../domain/guestMail/trackedDetails'
+import type {
+  ChangeState,
+  GuestInviteRepository,
+  GuestMailSettings,
+} from '../ports/guestInviteRepository'
 
 /**
  * In-memory `GuestInviteRepository`: one row per event, a token that no two events share (the
@@ -13,6 +18,8 @@ export class FakeGuestInviteRepository implements GuestInviteRepository {
   private readonly rows = new Map<string, GuestInvite>()
   private readonly rsvp = new Map<string, RsvpSettings>()
   private readonly mails = new Map<string, boolean>()
+  private readonly changes = new Map<string, ChangeState>()
+  private readonly unsent = new Map<string, number>()
 
   /** Puts a row in without any check, for a test that needs a state the rules would refuse. */
   seed(...invites: readonly GuestInvite[]): this {
@@ -47,9 +54,21 @@ export class FakeGuestInviteRepository implements GuestInviteRepository {
     this.rows.set(invite.eventId, invite)
   }
 
-  async saveContent(invite: GuestInvite): Promise<void> {
+  async saveContent(
+    invite: GuestInvite,
+    track?: (state: ChangeState) => ChangeTracking,
+  ): Promise<void> {
     const held = this.rows.get(invite.eventId)
     if (held === undefined) return
+    if (track !== undefined) {
+      const tracking = track(this.changeOf(invite.eventId))
+      this.changes.set(invite.eventId, {
+        ...this.changeOf(invite.eventId),
+        mailedDetails: tracking.mailed,
+        detailsChangedAt: tracking.changedAt,
+      })
+      if (tracking.resetUnsent === true) this.unsent.set(invite.eventId, 0)
+    }
     this.rows.set(
       invite.eventId,
       GuestInvite.restore({
@@ -89,7 +108,11 @@ export class FakeGuestInviteRepository implements GuestInviteRepository {
           settings.deadline <= toDay
         )
       })
-      .sort() as EventId[]
+      .sort((a, b) => {
+        const da = (this.rsvp.get(a) ?? DEFAULT_RSVP_SETTINGS).deadline ?? ''
+        const db = (this.rsvp.get(b) ?? DEFAULT_RSVP_SETTINGS).deadline ?? ''
+        return da < db ? -1 : da > db ? 1 : a < b ? -1 : 1
+      }) as EventId[]
   }
 
   async eventsWithRsvpCapacity(startingAfter: Date): Promise<readonly EventId[]> {
@@ -111,11 +134,91 @@ export class FakeGuestInviteRepository implements GuestInviteRepository {
 
   async findMailSettings(eventId: EventId): Promise<GuestMailSettings | null> {
     if (!this.rows.has(eventId)) return null
-    return { guestMails: this.mails.get(eventId) ?? true, cancelled: false }
+    return {
+      guestMails: this.mails.get(eventId) ?? true,
+      cancelled: false,
+      unsentGuestMails: this.unsent.get(eventId) ?? 0,
+    }
   }
 
   async setGuestMails(eventId: EventId, on: boolean): Promise<void> {
     if (this.rows.has(eventId)) this.mails.set(eventId, on)
+  }
+
+  private changeOf(eventId: EventId): ChangeState {
+    return (
+      this.changes.get(eventId) ?? {
+        mailedDetails: null,
+        detailsChangedAt: null,
+        changeMailsSent: 0,
+        lastChangeMailAt: null,
+        changeRoundAt: null,
+      }
+    )
+  }
+
+  async findChangeState(eventId: EventId): Promise<ChangeState | null> {
+    return this.rows.has(eventId) ? this.changeOf(eventId) : null
+  }
+
+  async setChangeTracking(eventId: EventId, tracking: ChangeTracking): Promise<void> {
+    if (!this.rows.has(eventId)) return
+    this.changes.set(eventId, {
+      ...this.changeOf(eventId),
+      mailedDetails: tracking.mailed,
+      detailsChangedAt: tracking.changedAt,
+    })
+  }
+
+  async markChangeRound(eventId: EventId, roundAt: Date, at: Date): Promise<boolean> {
+    const held = this.changeOf(eventId)
+    if (!this.rows.has(eventId) || held.changeRoundAt !== null) return false
+    this.changes.set(eventId, {
+      ...held,
+      changeRoundAt: roundAt,
+      changeMailsSent: held.changeMailsSent + 1,
+      lastChangeMailAt: at,
+    })
+    return true
+  }
+
+  async completeChange(
+    eventId: EventId,
+    expectedChangedAt: Date,
+    mailed: TrackedDetails,
+    unsent: number,
+  ): Promise<boolean> {
+    const held = this.changeOf(eventId)
+    if (
+      !this.rows.has(eventId) ||
+      held.detailsChangedAt === null ||
+      held.detailsChangedAt.getTime() !== expectedChangedAt.getTime()
+    ) {
+      return false
+    }
+    this.changes.set(eventId, {
+      ...held,
+      mailedDetails: mailed,
+      detailsChangedAt: null,
+      changeRoundAt: null,
+    })
+    await this.addUnsentGuestMails(eventId, unsent)
+    return true
+  }
+
+  async eventsWithPendingChange(): Promise<readonly EventId[]> {
+    const pending = [...this.rows.keys()].flatMap((id) => {
+      const at = this.changes.get(id)?.detailsChangedAt
+      return at == null ? [] : [{ id, at }]
+    })
+    return pending
+      .sort((a, b) => a.at.getTime() - b.at.getTime() || (a.id < b.id ? -1 : 1))
+      .map((entry) => entry.id as EventId)
+  }
+
+  async addUnsentGuestMails(eventId: EventId, n: number): Promise<void> {
+    if (n < 1 || !this.rows.has(eventId)) return
+    this.unsent.set(eventId, (this.unsent.get(eventId) ?? 0) + n)
   }
 
   async setRsvpClosedAt(eventId: EventId, closedAt: Date | null): Promise<void> {

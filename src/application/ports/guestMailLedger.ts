@@ -11,6 +11,19 @@ export interface PendingGuestMail {
   readonly dueUntil: Date
 }
 
+/** A queued mail past its deadline: the sweep settles it, and tells the host when it never left. */
+export type ExpiredGuestMail = Omit<PendingGuestMail, 'dueUntil'>
+
+/** A mail settled without being sent, and whether the host is to be told it could not leave. */
+export interface UnsentGuestMail {
+  readonly rsvpId: GuestRsvpId
+  readonly eventId: EventId
+  readonly kind: GuestMailKind
+  readonly key: string
+  /** Counted in the invitation's `unsentGuestMails`: the mail was wanted and did not leave in time. */
+  readonly counted: boolean
+}
+
 /**
  * Which mails to guests the box has served, one row per `(reply, kind, key)` (spec 45, ADR 0030): the key makes one
  * mail of its kind unique (`once` for a receipt of a reply, `eve@2027-05-13` for the evening before, `freed@2/3` ...).
@@ -93,6 +106,19 @@ export interface GuestMailLedger {
   /** Whether the relay accepted a mail of this reply and kind whose key starts with `keyPrefix`. */
   hasSentWithPrefix(rsvpId: GuestRsvpId, kind: GuestMailKind, keyPrefix: string): Promise<boolean>
 
-  /** Settles, as `skipped`, the queued mails whose deadline passed before `now`: they are not looked at again. How many. */
-  closeExpired(now: Date): Promise<number>
+  /**
+   * Whether the mail was **settled one way or the other** (sent, refused, skipped): a round of a grouped mail does not
+   * ask the budget again for a guest it has already dealt with. A queued row is not settled.
+   */
+  isSettled(rsvpId: GuestRsvpId, kind: GuestMailKind, key: string): Promise<boolean>
+
+  /** The queued mails whose deadline passed before `now` and that nothing settled yet, at most `limit`, the oldest first. */
+  expired(now: Date, limit: number): Promise<readonly ExpiredGuestMail[]>
+
+  /**
+   * Settles, as `skipped`, mails that are no longer worth sending: a queued row is settled, a mail never noted is noted
+   * settled, one already settled is left alone. **Those that were wanted (`counted`) are added to their invitation's
+   * `unsentGuestMails` in the same transaction**, so a crash never loses nor doubles the count. How many were newly settled.
+   */
+  settleSkipped(mails: readonly UnsentGuestMail[], now: Date): Promise<number>
 }

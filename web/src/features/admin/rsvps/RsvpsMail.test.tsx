@@ -88,6 +88,24 @@ describe('the guests’ mails on the replies page (spec 45)', () => {
     expect(await screen.findByText(text.mailCountNone)).toBeInTheDocument()
   })
 
+  it('says how many mails to guests could not leave, and nothing when none failed', async () => {
+    // The words: "could not leave in time", never "the daily limit" (a gap or the quiet hours hold mails back too).
+    expect(text.mailUnsentOne).toBe('1 e-mail à un invité n’a pas pu partir à temps.')
+    expect(text.mailUnsent(3)).toBe('3 e-mails à des invités n’ont pas pu partir à temps.')
+    const { unmount } = render(list({ unsentGuestMails: 3 }))
+    expect(await screen.findByText(text.mailUnsent(3))).toBeInTheDocument()
+    unmount()
+
+    const one = render(list({ unsentGuestMails: 1 }))
+    expect(await screen.findByText(text.mailUnsentOne)).toBeInTheDocument()
+    one.unmount()
+
+    render(list({ unsentGuestMails: 0 }))
+    await screen.findByRole('checkbox', { name: text.mailToggleLabel })
+    expect(screen.queryByText(text.mailUnsentOne)).toBeNull()
+    expect(screen.queryByText(/n’ont pas pu partir/)).toBeNull()
+  })
+
   it('offers no switch, and keeps the old line, on a box that sends no mail to guests', async () => {
     render(list(), false)
 

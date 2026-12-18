@@ -13,17 +13,21 @@ import styles from './RsvpsPage.module.css'
  * - It saves at once through the invitation (`PUT guest-invite { guestMails }`), and says when it could not. While it
  *   saves the box stays enabled (a disabled box would drop the keyboard focus); a second press meanwhile is ignored.
  * - It follows the page: what the page reads again replaces what is shown.
+ * - Says how many mails could not leave before they stopped being worth sending (the day's limit), when there are some.
  */
 export function RsvpMailOption({
   slug,
   initial,
   count,
+  unsent = 0,
 }: {
   readonly slug: string
   /** What the replies page read (`guestMails`). */
   readonly initial: boolean
   /** How many replies gave an address (`mailCount`). */
   readonly count: number
+  /** How many mails to guests could not leave in time (`unsentGuestMails`): a number, said when it is not zero. */
+  readonly unsent?: number
 }) {
   const t = useTranslations().rsvp.list
   const api = useApi()
@@ -61,6 +65,11 @@ export function RsvpMailOption({
       <p className={styles['note']}>
         {count === 0 ? t.mailCountNone : count === 1 ? t.mailCountOne : t.mailCount(count)}
       </p>
+      {unsent === 0 ? null : (
+        <Notice tone="warning" variant="inline">
+          {unsent === 1 ? t.mailUnsentOne : t.mailUnsent(unsent)}
+        </Notice>
+      )}
       {problem === null ? null : (
         <Notice tone="danger" variant="inline" role="alert">
           {problem}

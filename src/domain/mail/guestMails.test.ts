@@ -254,7 +254,7 @@ describe('G4, the change', () => {
     const mail = changed({ venueChanged: true, addressChanged: true }, { venueName: 'Le Moulin' })
 
     expect(mail.text).toContain(`Nouveau lieu${NBSP}: Le Moulin.`)
-    expect(mail.text).toContain('L’adresse a changé, elle est sur la page.')
+    expect(mail.text).toContain('L’adresse a changé, ouvrez votre invitation pour la voir.')
     expect(mail.text).not.toContain('Tilleuls')
   })
 
@@ -263,6 +263,47 @@ describe('G4, the change', () => {
 
     expect(mail.text).toContain('Le lieu a changé, il est sur la page.')
     expect(mail.text).not.toContain('exemple.fr')
+  })
+
+  it.each(CLIENT_LOCALES)(
+    'in %s, the address line points to the invitation and gives no address',
+    (locale) => {
+      const mail = changed({ addressChanged: true }, { language: locale })
+
+      expect(mail.text).toContain(PAGE)
+      expect(mail.text).not.toContain('Tilleuls')
+      expect(mail.text.toLowerCase()).not.toMatch(
+        /on the page|sur la page|auf der seite|en la página|sulla pagina|op de pagina|na página/,
+      )
+    },
+  )
+
+  it('says a venue or an address that was cleared is no longer announced, not that it is on the page', () => {
+    const mail = changed(
+      { venueChanged: true, venueRemoved: true, addressChanged: true, addressRemoved: true },
+      { venueName: null },
+    )
+
+    expect(mail.text).toContain('Le lieu n’est plus annoncé.')
+    expect(mail.text).toContain('L’adresse n’est plus annoncée.')
+    expect(mail.text).not.toContain('sur la page')
+    expect(mail.text).not.toContain('ouvrez votre invitation')
+  })
+
+  it.each(CLIENT_LOCALES)('in %s, a cleared venue and address have their own lines', (locale) => {
+    const cleared = changed(
+      { venueChanged: true, venueRemoved: true, addressChanged: true, addressRemoved: true },
+      { language: locale, venueName: null },
+    )
+    const moved = changed({ venueChanged: true, addressChanged: true }, { language: locale })
+
+    expect(cleared.text).not.toBe(moved.text)
+    expect(cleared.text).toContain(PAGE)
+    const lines = cleared.text.split('\n')
+    // Two lines of their own, and neither is the "changed" sentence of the same locale.
+    expect(
+      lines.filter((line) => moved.text.includes(line) === false).length,
+    ).toBeGreaterThanOrEqual(2)
   })
 
   it('says nothing about the party when only the address changed', () => {

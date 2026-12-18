@@ -7,7 +7,14 @@ import { DEFAULT_RSVP_SETTINGS } from '../../../domain/guestRsvps/rsvpSettings'
 import { statsOf } from '../../../domain/guestRsvps/rsvpStats'
 import { aRsvp } from '../../../domain/guestRsvps/testing/rsvpFixtures'
 import { anEvent } from '../../../application/testing/builders'
-import { toRsvpDto, toRsvpFormResponseDto, toRsvpListResponseDto } from './rsvpPresenters'
+import {
+  toGuestHouseholdResponseDto,
+  toGuestRsvpPageDto,
+  toRsvpDto,
+  toRsvpFormResponseDto,
+  toRsvpListResponseDto,
+} from './rsvpPresenters'
+import { aHousehold } from '../../../domain/guestRsvps/testing/householdFixtures'
 
 /**
  * What the host's replies carry on the wire (spec 30). The lot 2 and 4 fields are not asked yet, so
@@ -137,6 +144,7 @@ describe('toRsvpListResponseDto', () => {
       mailOnPromote: new Set([asGuestRsvpId('r-2')]),
       mailCount: 1,
       guestMails: true,
+      unsentGuestMails: 4,
     }
 
     const dto = toRsvpListResponseDto(list)
@@ -147,10 +155,46 @@ describe('toRsvpListResponseDto', () => {
     expect(dto.rsvps.map((rsvp) => rsvp.hasMail)).toEqual([false, true])
     expect(dto.mailCount).toBe(1)
     expect(dto.guestMails).toBe(true)
+    expect(dto.unsentGuestMails).toBe(4)
     expect(dto.rsvps.map((rsvp) => rsvp.name)).toEqual(['Léa', 'Tom'])
     expect(dto.stats).toEqual(statsOf(rsvps))
     // A maybe's diet is not told to the caterer: the panel, the file and the list agree.
     expect(dto.stats.diets).toEqual([{ name: 'Léa', diet: 'sans gluten' }])
     expect(dto.stats.meals).toEqual([{ label: 'Viande', count: 1 }])
+  })
+})
+
+describe('toGuestHouseholdResponseDto and toGuestRsvpPageDto (spec 45)', () => {
+  it('carries the household’s masked address, or null when it gave none', () => {
+    const viewed = { household: aHousehold(), rsvp: null, moments: [] }
+
+    expect(toGuestHouseholdResponseDto(viewed).mail).toBeNull()
+    expect(toGuestHouseholdResponseDto(viewed, 'l***@example.test').mail).toEqual({
+      masked: 'l***@example.test',
+    })
+  })
+
+  it('carries a question’s options when it has some, and none otherwise', () => {
+    const form = {
+      ...DEFAULT_RSVP_FORM,
+      questions: [
+        { id: 'q1', label: 'Pizza ?', kind: 'choice' as const, options: ['oui', 'non'] },
+        { id: 'q2', label: 'Un mot ?', kind: 'text' as const },
+      ],
+    }
+
+    const dto = toGuestRsvpPageDto({
+      state: 'open',
+      deadline: null,
+      absentNoteAvailable: false,
+      mailOffered: false,
+      proof: null,
+      form,
+    } as unknown as Parameters<typeof toGuestRsvpPageDto>[0])
+
+    expect(dto.form.questions).toEqual([
+      { id: 'q1', label: 'Pizza ?', kind: 'choice', options: ['oui', 'non'] },
+      { id: 'q2', label: 'Un mot ?', kind: 'text' },
+    ])
   })
 })

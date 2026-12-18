@@ -1,6 +1,7 @@
 import type { Event } from '../../../domain/events/event'
 import { GuestInvite } from '../../../domain/guestInvites/guestInvite'
 import type { GuestInviteContentPatch } from '../../../domain/guestInvites/guestInviteContent'
+import { trackDetailsChange, trackedDetails } from '../../../domain/guestMail/trackedDetails'
 import type { DomainError } from '../../../domain/shared/errors'
 import type { EventId, UserId } from '../../../domain/shared/ids'
 import { ok, type Result } from '../../../domain/shared/result'
@@ -25,6 +26,10 @@ import type { HostGuestInvite } from './getGuestInvite'
  * valid: a refused save leaves no line. A save that changes nothing writes and audits nothing.
  * What is written is the **content only** (`saveContent`): an invitation read a moment ago cannot put
  * back an older switch or token over what somebody changed since.
+ *
+ * **Spec 45 (G4)**: a save that moves the day or hour of the start, the venue's name or the postal address leaves a trace for
+ * the sweep: the details last mailed (the content this save replaces, the first time) and the moment of this change.
+ * Putting the details back where they were clears the trace, so nothing is mailed for a correction reverted in time.
  */
 
 export interface SaveGuestInviteInput extends GuestInviteContentPatch {
@@ -83,7 +88,20 @@ export const makeSaveGuestInvite =
       )
       if (!recorded.ok) return recorded
       if (held === null) await invites.create(saved.value)
-      else await invites.saveContent(saved.value)
+      else {
+        // One transaction for the content and its trace: a sweep cannot settle a round between the two.
+        const before = trackedDetails(held.content)
+        const after = trackedDetails(saved.value.content)
+        await invites.saveContent(saved.value, (state) =>
+          trackDetailsChange({
+            mailed: state.mailedDetails,
+            before,
+            after,
+            changedAt: state.detailsChangedAt,
+            now,
+          }),
+        )
+      }
     }
 
     if (guestMails !== undefined) {
