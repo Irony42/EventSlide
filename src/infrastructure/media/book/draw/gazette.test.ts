@@ -6,7 +6,7 @@ import { makePhoto } from '../../../../domain/book/testing/bookFixtures'
 import { album, drawAll, drawOne, makeMessage, renderInputOf } from '../testing/renderFixtures'
 import { MM, TextOverflowError, faceFor, type DrawContext } from './context'
 import { drawLetters, drawMastheadBack, drawMastheadCover, drawOurs } from './gazette'
-import { columnsNeeded, drawColumns } from './columns'
+import { columnsNeeded, drawColumns, flowColumns } from './columns'
 
 /** La Gazette (spec 46, B4): what the renderer draws for the style, read from the traces and from the lines pdfkit emitted. */
 
@@ -37,12 +37,14 @@ const watching = (ctx: DrawContext): Fragment[] => {
   return lines
 }
 
+let sharedInput: ReturnType<typeof SETUP> | undefined
 const columnsOf = async (
   paragraphs: readonly string[],
   box: { x: number; y: number; w: number; h: number },
   options: Partial<Parameters<typeof drawColumns>[3]> & { strict?: boolean } = {},
 ) => {
-  const input = await SETUP()
+  // one input for every probe: building it is the slow part
+  const input = await (sharedInput ??= SETUP())
   let lines: Fragment[] = []
   let height = 0
   const { strict, ...rest } = options
@@ -131,9 +133,12 @@ describe('a signature never starts a column', () => {
   const COLUMN_WIDTH = (BOX.w - 4 * MM) / 2
 
   /** A message of exactly `lines` lines in a column, and the advance between two of its lines, read from pdfkit. */
-  const messageOf = async (lines: number): Promise<{ message: string; advance: number }> => {
-    for (let sentences = 1; sentences < 40; sentences += 1) {
-      const message = SENTENCE.repeat(sentences).trim()
+  const messageOf = async (
+    lines: number,
+    make: (n: number) => string = (n) => SENTENCE.repeat(n).trim(),
+  ): Promise<{ message: string; advance: number }> => {
+    for (let sentences = 1; sentences < 80; sentences += 1) {
+      const message = make(sentences)
       const probe = await columnsOf([message], { x: 0, y: 0, w: COLUMN_WIDTH, h: 2000 }, { columns: 1 })
       const drawn = probe.lines.filter((line) => line.text.trim() !== '').sort((a, b) => a.y - b.y)
       if (drawn.length === lines) return { message, advance: (drawn.at(-1)!.y - drawn[0]!.y) / (lines - 1) }
@@ -166,6 +171,95 @@ describe('a signature never starts a column', () => {
     const drawn = lines.map((line) => line.text.trim()).join(' ')
     expect(drawn.split(SIGNATURE).length - 1).toBe(1)
     for (const word of message.split(' ')) expect(drawn).toContain(word)
+  })
+
+  /** A message of unique words, so that a word lost or drawn twice shows. */
+  const uniqueWords = (n: number): string => Array.from({ length: n }, (_, i) => `mot${i + 1}`).join(' ')
+  const wordsOf = (lines: readonly Fragment[]): string[] =>
+    [...lines].sort((a, b) => Math.round(a.x) - Math.round(b.x) || a.y - b.y).flatMap((line) => line.text.split(/\s+/).filter((w) => w !== ''))
+  const pagesOf = (pdf: Buffer): number => (pdf.toString('latin1').match(/\/Type \/Page(?![s\w])/g) ?? []).length
+
+  it('loses no word of a message whose last line moves with its signature: every word is drawn once, in order', async () => {
+    const { message, advance } = await messageOf(6, uniqueWords)
+    const filler = 'Fin.'
+    const paragraphs = [message, SIGNATURE, filler, filler, filler, filler]
+    const { lines } = await columnsOf(paragraphs, { ...BOX, h: 6 * advance }, { paragraphGap: 0, keepWhole: (p) => p === SIGNATURE, keepWithPrevious: (p) => p === SIGNATURE })
+
+    expect(wordsOf(lines)).toEqual(paragraphs.join(' ').split(' '))
+  })
+
+  it('draws the lines of both columns where the simulation put them: the moved line opens the second column, which is filled to its foot', async () => {
+    const { message, advance } = await messageOf(6, uniqueWords)
+    const filler = 'Fin.'
+    const paragraphs = [message, SIGNATURE, filler, filler, filler, filler]
+    const box = { ...BOX, h: 6 * advance }
+    const { lines, page } = await columnsOf(paragraphs, box, { paragraphGap: 0, keepWhole: (p) => p === SIGNATURE, keepWithPrevious: (p) => p === SIGNATURE })
+
+    const xs = [...new Set(lines.map((line) => Math.round(line.x)))].sort((a, b) => a - b)
+    expect(xs).toHaveLength(2)
+    const first = lines.filter((line) => Math.round(line.x) === xs[0])
+    const second = lines.filter((line) => Math.round(line.x) === xs[1])
+    // five lines of the message stay in the first column, the sixth leads the second, then the signature and four short lines
+    expect(first).toHaveLength(5)
+    expect(second).toHaveLength(6)
+    expect(second[0]!.text.trim().split(' ').at(-1)).toBe(message.split(' ').at(-1))
+    expect(second[1]!.text.trim()).toBe(SIGNATURE)
+    expect(lines.every((line) => line.y <= box.y + box.h - advance / 2)).toBe(true)
+    expect(pagesOf(page.pdf)).toBe(1)
+    expect(wordsOf(lines)).toEqual(paragraphs.join(' ').split(' '))
+  })
+
+  it('never lets the moved line push the text of the second column off the box or onto a new page', async () => {
+    const { message, advance } = await messageOf(6, uniqueWords)
+    const filler = 'Fin.'
+    // one line more than the second column holds once the moved line and the signature are in it: the text must shrink
+    const paragraphs = [message, SIGNATURE, filler, filler, filler, filler, filler]
+    const box = { ...BOX, h: 6 * advance }
+    const { lines, page } = await columnsOf(paragraphs, box, { paragraphGap: 0, keepWhole: (p) => p === SIGNATURE, keepWithPrevious: (p) => p === SIGNATURE })
+
+    expect(lines.every((line) => line.y <= box.y + box.h)).toBe(true)
+    expect(pagesOf(page.pdf)).toBe(1)
+    expect(page.trace.at(-1)!.size).toBeLessThan(10)
+    expect(wordsOf(lines)).toEqual(paragraphs.join(' ').split(' '))
+  })
+
+  it('leaves a message whole, nothing lost and no empty line, when its last line is one unbreakable token', async () => {
+    const token = 'x'.repeat(100)
+    const { advance } = await messageOf(6, uniqueWords)
+    const paragraphs = [token, SIGNATURE, 'Fin.']
+    const { lines } = await columnsOf(paragraphs, { ...BOX, h: 3 * advance }, { paragraphGap: 0, keepWhole: (p) => p === SIGNATURE, keepWithPrevious: (p) => p === SIGNATURE })
+
+    expect(lines.filter((line) => line.text.trim() === '')).toHaveLength(0)
+    expect(wordsOf(lines).join('')).toBe(paragraphs.join(' ').split(' ').join(''))
+  })
+
+  it('keeps a message whole when no cut of it moves exactly one line: a short word then a token wrapped by character', async () => {
+    const message = `${uniqueWords(14)} ${'x'.repeat(100)}`
+    const probe = await columnsOf([message], { x: 40, y: 40, w: COLUMN_WIDTH, h: 2000 }, { columns: 1 })
+    const drawn = probe.lines.filter((line) => line.text.trim() !== '').sort((a, b) => a.y - b.y)
+    const advance = drawn[1]!.y - drawn[0]!.y
+    // the height the column takes, in lines (a column is as short as its text allows, to half a line)
+    const rows = Math.round(probe.height / advance)
+    const paragraphs = [message, SIGNATURE, 'Fin.', 'Fin.', 'Fin.']
+    const { lines } = await columnsOf(paragraphs, { ...BOX, h: rows * advance }, { paragraphGap: 0, keepWhole: (p) => p === SIGNATURE, keepWithPrevious: (p) => p === SIGNATURE })
+
+    const xs = [...new Set(lines.map((line) => Math.round(line.x)))].sort((a, b) => a - b)
+    expect(lines.filter((line) => Math.round(line.x) === xs[0])).toHaveLength(rows)
+    expect(lines.filter((line) => line.text.trim() === '')).toHaveLength(0)
+    expect(wordsOf(lines).join('')).toBe(paragraphs.join('').split(' ').join(''))
+  })
+
+  it('opens the third column with the moved line when two columns were filled before the break', async () => {
+    const { message, advance } = await messageOf(6, uniqueWords)
+    const filler = 'Fin.'
+    const paragraphs = [filler, filler, filler, filler, filler, filler, message, SIGNATURE, filler, filler, filler, filler]
+    const { lines } = await columnsOf(paragraphs, { ...BOX, w: 3 * COLUMN_WIDTH + 2 * 4 * MM, h: 6 * advance }, { columns: 3, paragraphGap: 0, keepWhole: (p) => p === SIGNATURE, keepWithPrevious: (p) => p === SIGNATURE })
+
+    const xs = [...new Set(lines.map((line) => Math.round(line.x)))].sort((a, b) => a - b)
+    expect(xs).toHaveLength(3)
+    const counts = xs.map((x) => lines.filter((line) => Math.round(line.x) === x).length)
+    expect(counts).toEqual([6, 5, 6])
+    expect(wordsOf(lines)).toEqual(paragraphs.join(' ').split(' '))
   })
 
   it('without the rule the same text puts the signature at the top of the second column', async () => {
@@ -207,6 +301,14 @@ describe('a signature never starts a column', () => {
       }
     }
     expect(checked).toBeGreaterThan(20)
+  })
+})
+
+describe('flowColumns, a column that holds a single line', () => {
+  it('does not force a break at the top of a column: the line already there cannot move on again', () => {
+    const { columns, breaks } = flowColumns([1, 1], [false, true], 10, 10, 0, 10)
+    expect(breaks).toEqual([])
+    expect(columns).toBe(2)
   })
 })
 

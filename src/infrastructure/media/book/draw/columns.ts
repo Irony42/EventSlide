@@ -112,7 +112,11 @@ const layoutAt = (
 const linesOf = (ctx: DrawContext, paragraph: string, width: number, lineGap: number, lineAdvance: number): number =>
   Math.max(1, Math.round(ctx.doc.heightOfString(paragraph, { width, lineGap }) / lineAdvance))
 
-/** A paragraph cut before its last line: what comes before (one line fewer) and that last line. */
+/**
+ * A paragraph cut before its last line: what comes before (exactly one line fewer) and that last line. `null` when no cut
+ * moves exactly one line (a last line that is one long token wrapped by character, say): the paragraph is then left whole,
+ * never given an empty line to draw.
+ */
 const splitLastLine = (
   ctx: DrawContext,
   paragraph: string,
@@ -120,13 +124,14 @@ const splitLastLine = (
   width: number,
   lineGap: number,
   lineAdvance: number,
-): [string, string] => {
+): [string, string] | null => {
   const words = paragraph.split(' ')
   for (let cut = words.length - 1; cut > 0; cut -= 1) {
     const head = words.slice(0, cut).join(' ')
-    if (linesOf(ctx, head, width, lineGap, lineAdvance) < lines) return [head, words.slice(cut).join(' ')]
+    const headLines = linesOf(ctx, head, width, lineGap, lineAdvance)
+    if (headLines < lines) return headLines === lines - 1 ? [head, words.slice(cut).join(' ')] : null
   }
-  return [paragraph, '']
+  return null
 }
 
 /** Draws the paragraphs in columns in the box; answers the height of the columns (the tallest). */
@@ -148,7 +153,16 @@ export const drawColumns = (
   const wholeBroken = (): boolean =>
     options.keepWhole !== undefined &&
     paragraphs.some((p, i) => options.keepWhole!(p) && laid.counts[i]! > 1)
-  const tails = (): boolean[] => paragraphs.map((p, i) => i > 0 && options.keepWithPrevious?.(p) === true)
+  // A signature is held with the paragraph before it only when that one can give up its last line.
+  const movable = (i: number): boolean =>
+    laid.counts[i]! === 1 || splitLastLine(ctx, paragraphs[i]!, laid.counts[i]!, columnWidth, lineGap, laid.lineAdvance) !== null
+  let tailsOf: { laid: typeof laid; value: boolean[] } | null = null
+  const tails = (): boolean[] => {
+    if (tailsOf === null || tailsOf.laid !== laid) {
+      tailsOf = { laid, value: paragraphs.map((p, i) => i > 0 && options.keepWithPrevious?.(p) === true && movable(i - 1)) }
+    }
+    return tailsOf.value
+  }
   const flowAt = (height: number): ReturnType<typeof flowColumns> =>
     flowColumns(laid.counts, tails(), laid.lineHeight, laid.lineAdvance, gap, height)
   const outruns = (): boolean => flowAt(box.h).columns > options.columns || wholeBroken()
@@ -184,7 +198,7 @@ export const drawColumns = (
     }
     const [before, after] =
       forced.line > 0
-        ? splitLastLine(ctx, paragraph, laid.counts[i]!, columnWidth, lineGap, laid.lineAdvance)
+        ? splitLastLine(ctx, paragraph, laid.counts[i]!, columnWidth, lineGap, laid.lineAdvance)!
         : [null, paragraph]
     if (before !== null) current.push(before)
     segments.push({ paragraphs: current, from, to: forced.column - 1 })
