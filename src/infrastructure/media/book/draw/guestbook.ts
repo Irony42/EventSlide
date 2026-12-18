@@ -6,7 +6,7 @@ export const drawQuote = (ctx: DrawContext): void => {
   const message = texts.messages[0]
   if (message === undefined) return
   const box = textBox(ctx, 'quote', 0)
-  drawText(ctx, '“', { ...box, y: box.y - 34, h: 40 }, {
+  drawText(ctx, '“', { ...box, y: box.y - 34, h: 60 }, {
     role: 'title',
     size: 44,
     color: input.colours.accentText,

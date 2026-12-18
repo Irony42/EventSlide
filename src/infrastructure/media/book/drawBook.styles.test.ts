@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest'
+import { BOOK_STYLES, type BookStyle } from '../../../domain/book/bookOptionsV2'
+import { BOOK_STYLE_DEFS } from '../../../domain/book/bookStyles'
+import { makeMessage } from '../../../domain/book/testing/bookFixtures'
+import type { OrnamentTrace } from './draw/context'
+import { album, drawAll, renderInputOf, type DrawnPage } from './testing/renderFixtures'
+
+/**
+ * The bench of spec 46 (section 12): every page of a book of every style, drawn **strict**, with the
+ * longest texts the product lets a person write. In strict mode a text that does not fit its box at its
+ * final size makes `drawText` throw, so a book that would have been printed with an ellipsis fails here.
+ */
+
+const words = (n: number): string => 'Une phrase assez longue pour remplir la place. '.repeat(20).slice(0, n)
+
+const SETUP = async (style: BookStyle) => {
+  const messages = [1, 2, 3, 4, 5].map((n) => makeMessage({ n, length: n === 1 ? 500 : 100 }))
+  const long = words(500)
+  return renderInputOf({
+    photos: album(28, (i) => (i < 5 ? 4 : 0)),
+    messages,
+    options: { style, includeGuestbook: true },
+    title: words(80).trim(),
+    subtitle: words(80).trim(),
+    author: 'Jean-Michel Okafor-Lefèvre',
+    photographerName: () => 'Jean-Michel Okafor-Lefèvre',
+    captions: (i) => (i % 2 === 0 ? words(60).trim() : null),
+    missions: (i) => (i % 3 === 0 ? 'Le selfie le plus drôle' : null),
+    messageTexts: { [messages[0]!.id]: long, [messages[4]!.id]: 'Longue vie aux mariés dans la lumière du soir qui descend, et merci.' },
+  })
+}
+
+const inside = (text: DrawnPage['trace'][number], o: OrnamentTrace): boolean =>
+  text.x >= o.x - 0.5 && text.x + text.w <= o.x + o.w + 0.5 && text.y >= o.y - 0.5 && text.y + text.h <= o.y + o.h + 0.5
+
+const overlaps = (text: DrawnPage['trace'][number], o: OrnamentTrace): boolean =>
+  Math.min(text.x + text.w, o.x + o.w) - Math.max(text.x, o.x) > 0.5 &&
+  Math.min(text.y + text.h, o.y + o.h) - Math.max(text.y, o.y) > 0.5
+
+/**
+ * A text is fine when it sits wholly on one ornament (the mission sticker straddles the edge of its
+ * polaroid: its text is on the sticker, which is on the frame), or touches none.
+ */
+const crossesAnOrnament = (text: DrawnPage['trace'][number], ornaments: readonly OrnamentTrace[]): OrnamentTrace | null => {
+  if (ornaments.some((o) => inside(text, o))) return null
+  return ornaments.find((o) => overlaps(text, o)) ?? null
+}
+
+describe.each(BOOK_STYLES)('%s, strict, at the limits of the texts', (style) => {
+  it('draws every page without cutting a text', async () => {
+    const ornaments: OrnamentTrace[][] = []
+    const pages = await drawAll(await SETUP(style), { strict: true, ornaments })
+
+    expect(pages.length).toBeGreaterThan(10)
+    for (const page of pages) {
+      for (const t of page.trace) {
+        expect(t.ellipsized, `${page.name}: "${t.text.slice(0, 30)}"`).toBe(false)
+        expect(t.h, `${page.name}: "${t.text.slice(0, 30)}"`).toBeLessThanOrEqual(t.boxH + 0.01)
+        expect(t.fitted, `${page.name}: "${t.text.slice(0, 30)}"`).toBeGreaterThan(0)
+      }
+    }
+  })
+
+  it('lets no text cross an ornament: it sits wholly on it or wholly off it', async () => {
+    const pages = await drawAll(await SETUP(style), { strict: true })
+
+    for (const page of pages) {
+      for (const t of page.trace) {
+        const crossed = crossesAnOrnament(t, page.ornaments)
+        expect(crossed?.kind ?? null, `${page.name}: "${t.text.slice(0, 30)}" crosses an ornament`).toBeNull()
+      }
+    }
+  })
+
+  it('draws a story text at the style minimum or more', async () => {
+    const floor = BOOK_STYLE_DEFS[style].minBodySize
+    const pages = await drawAll(await SETUP(style), { strict: true })
+
+    for (const page of pages.filter((p) => /:(stats|thanks|end|contents)$/.test(p.name))) {
+      for (const t of page.trace) expect(t.fitted, `${page.name}: "${t.text.slice(0, 24)}"`).toBeGreaterThanOrEqual(floor)
+    }
+  })
+})

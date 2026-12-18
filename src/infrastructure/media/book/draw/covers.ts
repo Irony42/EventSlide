@@ -33,7 +33,7 @@ export const drawFrontCover = async (ctx: DrawContext): Promise<void> => {
       color: '#ffffff',
       align: 'left',
     })
-    drawText(ctx, input.cover.subtitle, { ...box, y: box.y + 14 + used + 10, h: 14 }, {
+    drawText(ctx, input.cover.subtitle, { ...box, y: box.y + 14 + used + 10, h: 30 }, {
       role: 'authors',
       kicker: true,
       size: body(ctx, 9),

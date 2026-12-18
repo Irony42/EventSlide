@@ -1,3 +1,4 @@
+import type { OrnamentTrace } from '../draw/context'
 import PDFDocument from 'pdfkit'
 import sharp from 'sharp'
 import type { BookRenderInput, PageTexts } from '../../../../application/ports/bookRenderer'
@@ -10,7 +11,14 @@ import { BOOK_TEXTS } from '../../../../domain/book/bookTexts'
 import { COUNTS, OPTIONS, guest, makeMessage, makePhoto } from '../../../../domain/book/testing/bookFixtures'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { facesOf } from '../bookFonts'
-import { TRIM_PT, drawBackCover, drawFrontCover, drawPage, type DrawContext, type TextTrace } from '../drawBook'
+import {
+  TRIM_PT,
+  drawBackCover,
+  drawFrontCover,
+  drawPage,
+  type DrawContext,
+  type TextTrace,
+} from '../drawBook'
 
 /** A real JPEG of a flat colour: the renderer decodes, crops and embeds it like a guest's photograph. */
 export const jpeg = async (width: number, height: number, shade = 120): Promise<Uint8Array> =>
@@ -42,6 +50,8 @@ export interface FixtureSetup {
   readonly captions?: (i: number) => string | null
   readonly missions?: (i: number) => string | null
   readonly messageTexts?: Record<string, string>
+  readonly author?: string
+  readonly photographerName?: (i: number) => string
   readonly title?: string
   readonly subtitle?: string
 }
@@ -59,15 +69,15 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
   const texts = BOOK_TEXTS[options.language]
   const pageTexts = async (page: PlanPage): Promise<PageTexts> => ({
     captions: page.slots.map((_, i) => setup.captions?.(i) ?? null),
-    authors: page.slots.map(() => 'Zoë'),
+    authors: page.slots.map(() => setup.author ?? 'Zoë'),
     missions: page.slots.map((_, i) => setup.missions?.(i) ?? null),
     messages: (page.messageIds ?? []).map((id) => ({
       text: setup.messageTexts?.[id] ?? 'Merci',
-      author: 'Zoë',
+      author: setup.author ?? 'Zoë',
     })),
     photographers:
       page.template === 'thanks'
-        ? plan.photographers.map((p, i) => ({ name: `Invité ${i + 1}`, photoCount: p.photoCount }))
+        ? plan.photographers.map((p, i) => ({ name: setup.photographerName?.(i) ?? `Invité ${i + 1}`, photoCount: p.photoCount }))
         : [],
   })
   return {
@@ -93,6 +103,7 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
 export interface DrawnPage {
   readonly name: string
   readonly trace: TextTrace[]
+  readonly ornaments: OrnamentTrace[]
   /** The bytes of the PDF the page was drawn into (uncompressed). */
   readonly pdf: Buffer
 }
@@ -102,7 +113,7 @@ export const drawOne = async (
   input: BookRenderInput,
   name: string,
   draw: (ctx: DrawContext) => Promise<void>,
-  options: { readonly strict?: boolean; readonly page?: PlanPage } = {},
+  options: { readonly strict?: boolean; readonly page?: PlanPage; readonly ornaments?: OrnamentTrace[][] } = {},
 ): Promise<DrawnPage> => {
   const doc = new PDFDocument({ size: [TRIM_PT, TRIM_PT], margin: 0, autoFirstPage: true, compress: false })
   const chunks: Buffer[] = []
@@ -112,6 +123,7 @@ export const drawOne = async (
   const wanted = [...(options.page?.slots.map((s) => s.photoId) ?? []), ...(input.cover.photoId ? [input.cover.photoId] : [])]
   for (const id of wanted) bytes.set(id, await input.photo(id))
   const trace: TextTrace[] = []
+  const ornaments: OrnamentTrace[] = []
   await draw({
     doc,
     mode: 'screen',
@@ -122,17 +134,18 @@ export const drawOne = async (
     prepared: new Map(),
     texts: options.page !== undefined ? await input.pageTexts(options.page) : await input.pageTexts({ template: 'blank', slots: [] } as unknown as PlanPage),
     trace,
+    ornaments,
     ...(options.strict === true ? { strict: true } : {}),
   } as DrawContext)
   doc.end()
   await done
-  return { name, trace, pdf: Buffer.concat(chunks) }
+  return { name, trace, ornaments, pdf: Buffer.concat(chunks) }
 }
 
 /** Every page of the plan, and the covers, drawn one by one. */
 export const drawAll = async (
   input: BookRenderInput,
-  options: { readonly strict?: boolean } = {},
+  options: { readonly strict?: boolean; readonly ornaments?: OrnamentTrace[][] } = {},
 ): Promise<DrawnPage[]> => {
   const out: DrawnPage[] = [
     await drawOne(input, 'front', (ctx) => drawFrontCover(ctx), options),

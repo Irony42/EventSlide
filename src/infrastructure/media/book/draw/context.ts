@@ -28,6 +28,23 @@ export interface DrawContext {
   readonly texts: PageTexts
   /** Test seam: every text drawn is recorded here, with the box it really took. */
   readonly trace?: TextTrace[]
+  /** Test seam: every shape a text must not cross (a frame, a badge, a bar) is recorded here. */
+  readonly ornaments?: OrnamentTrace[]
+  /**
+   * Strict mode (the tests turn it on, a book never does): a text that does not fit its box at its
+   * final size throws instead of being ellipsized, so a clipped text is a failure, not a surprise.
+   */
+  readonly strict?: boolean
+}
+
+/** A shape drawn on a page, in points. A text drawn `on` it sits wholly inside; any other must stay wholly outside. */
+export interface OrnamentTrace extends Rect {
+  readonly kind: string
+}
+
+/** Records the shape of an ornament for the tests; draws nothing. */
+export const noteOrnament = (ctx: DrawContext, kind: string, rect: Rect): void => {
+  ctx.ornaments?.push({ kind, x: rect.x, y: rect.y, w: rect.w, h: rect.h })
 }
 
 /** The rectangle a text took on a page, in points. */
@@ -36,8 +53,15 @@ export interface TextTrace {
   readonly x: number
   readonly y: number
   readonly w: number
+  /** The height the text measured at its final size. */
   readonly h: number
   readonly size: number
+  /** The height of the box it was given. */
+  readonly boxH: number
+  /** The size it was finally drawn at, after the fit (what `size` already says; this is the name the specs use). */
+  readonly fitted: number
+  /** Did it overflow its box, so that the renderer drew an ellipsis (or, strict, would have thrown)? */
+  readonly ellipsized: boolean
 }
 
 export const origin = (mode: Mode): number => (mode === 'print' ? BLEED_PT : 0)
@@ -84,7 +108,22 @@ export interface TextOptions {
   readonly opacity?: number
   /** A kicker: upper case, letter-spaced (Magazine). */
   readonly kicker?: boolean
+  /**
+   * Never break the line (a proper name, a compound like Saint-Aubin): the text is one line whose
+   * width is measured, and strict mode refuses one wider than its box. Nothing is injected in the text.
+   */
+  readonly noBreak?: boolean
 }
+
+/** A text that does not fit the box it was given, in strict mode. */
+export class TextOverflowError extends Error {
+  constructor(text: string, needed: number, box: number, size: number) {
+    super(`text does not fit its box at ${size} pt (needs ${needed.toFixed(1)}, box ${box.toFixed(1)}): "${text.slice(0, 60)}"`)
+    this.name = 'TextOverflowError'
+  }
+}
+
+const EPSILON = 0.01
 
 /** Draws text in a box; answers the height it took. */
 export const drawText = (ctx: DrawContext, text: string, box: Rect, options: TextOptions): number => {
@@ -95,17 +134,31 @@ export const drawText = (ctx: DrawContext, text: string, box: Rect, options: Tex
   doc.font(faceFor(ctx, options.role, shown))
   let size = options.size
   const lineGap = options.lineGap ?? 0
+  const noBreak = options.noBreak === true
   const measure = (): number => {
     doc.fontSize(size)
+    if (noBreak) {
+      // One line, whatever its width: an over-wide name is what strict mode reports, below.
+      return doc.currentLineHeight(true) + lineGap
+    }
     return doc.heightOfString(shown, { width: box.w, lineGap, characterSpacing: spacing })
+  }
+  const tooWide = (): boolean => {
+    if (!noBreak) return false
+    doc.fontSize(size)
+    return doc.widthOfString(shown, { characterSpacing: spacing }) > box.w + EPSILON
   }
   let height = measure()
   if (options.fit === true) {
     const floor = options.minSize ?? 6
-    while (height > box.h && size > floor) {
+    while ((height > box.h + EPSILON || tooWide()) && size > floor) {
       size -= 0.5
       height = measure()
     }
+  }
+  const ellipsized = height > box.h + EPSILON || tooWide()
+  if (ellipsized && ctx.strict === true) {
+    throw new TextOverflowError(shown, tooWide() ? doc.widthOfString(shown) : height, tooWide() ? box.w : box.h, size)
   }
   const y = options.valign === 'middle' ? box.y + Math.max(0, (box.h - height) / 2) : box.y
   doc.save()
@@ -116,10 +169,11 @@ export const drawText = (ctx: DrawContext, text: string, box: Rect, options: Tex
     height: box.h,
     align: options.align ?? 'left',
     lineGap,
-    ellipsis: true,
+    ...(noBreak ? { lineBreak: false } : {}),
+    ellipsis: ctx.strict !== true,
   })
   doc.restore()
-  ctx.trace?.push({ text, x: box.x, y, w: box.w, h: height, size })
+  ctx.trace?.push({ text, x: box.x, y, w: box.w, h: height, size, boxH: box.h, fitted: size, ellipsized })
   return height
 }
 

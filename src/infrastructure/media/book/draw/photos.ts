@@ -4,7 +4,7 @@ import { BOOK_TEMPLATES, type TemplateId, type TemplateSlot } from '../../../../
 import { isContained, slotForStyle } from '../../../../domain/book/bookSlots'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { shadowImage, type Prepared } from '../bookImages'
-import { TRIM_PT, body, drawText, loud, origin, toRect, type DrawContext, type Rect } from './context'
+import { TRIM_PT, body, drawText, loud, noteOrnament, origin, toRect, type DrawContext, type Rect } from './context'
 import { imageBox, imageFor, putImage, sharedImage } from './images'
 import { sheetBox } from './furniture'
 
@@ -77,6 +77,7 @@ export const drawPolaroid = async (
     height: frame.h * 1.3,
   })
   doc.rect(frame.x, frame.y, frame.w, frame.h).fill('#ffffff')
+  noteOrnament(ctx, 'polaroid', frame)
   doc.image(image.jpeg, photo.x, photo.y, { width: photo.w, height: photo.h })
   if (extras.caption !== null) {
     drawText(
@@ -111,6 +112,7 @@ export const drawPolaroid = async (
       h: Math.max(13, frame.h * 0.08),
     }
     doc.rect(sticker.x, sticker.y, sticker.w, sticker.h).fill(input.colours.accentText)
+    noteOrnament(ctx, 'sticker', sticker)
     drawText(
       ctx,
       input.texts.mission(extras.mission),
@@ -193,6 +195,7 @@ export const drawPhoto = async (
       h: 0.12 * TRIM_PT,
     }
     doc.save().opacity(0.45).rect(band.x, band.y, band.w, band.h).fill('#000000').restore()
+    noteOrnament(ctx, 'band', band)
     drawText(ctx, [extras.caption, extras.author].filter(Boolean).join('  '), { ...band, x: band.x + 0.06 * TRIM_PT, w: band.w - 0.12 * TRIM_PT, y: band.y + 6 }, {
       role: 'body',
       size: 11,
@@ -205,6 +208,7 @@ export const drawPhoto = async (
     // at its foot.
     const bar: Rect = { x: shown.x, y: shown.y + shown.h - 15, w: shown.w, h: 15 }
     doc.save().opacity(0.5).rect(bar.x, bar.y, bar.w, bar.h).fill('#000000').restore()
+    noteOrnament(ctx, 'bar', bar)
     drawText(ctx, extras.caption, { ...bar, x: bar.x + 5, y: bar.y + 3.5, w: bar.w - 10, h: 10 }, {
       role: 'body',
       size: 7,
@@ -223,6 +227,7 @@ export const drawPhoto = async (
   if (style.heartsBadge && extras.hearts > 0 && slot.role === 'hero') {
     const badge: Rect = { x: rect.x + 8, y: rect.y + 8, w: 38, h: 16 }
     doc.roundedRect(badge.x, badge.y, badge.w, badge.h, 8).fill(input.colours.accentStrong)
+    noteOrnament(ctx, 'badge', badge)
     heart(doc, badge.x + 6, badge.y + 3.5, 9, '#ffffff')
     drawText(ctx, String(extras.hearts), { x: badge.x + 18, y: badge.y + 3.5, w: 18, h: 10 }, {
       role: 'authors',
