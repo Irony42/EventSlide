@@ -101,6 +101,7 @@ describe('the scope', () => {
         'guestbookVoice',
         'guestbookVoiceHost',
         'guestInvite',
+        'guestMailStop',
         'join',
         'mobileModeration',
         'moderation',

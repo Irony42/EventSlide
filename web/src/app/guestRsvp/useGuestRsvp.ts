@@ -43,6 +43,8 @@ export type RsvpPhase = 'reading' | 'ready'
 export interface OwnReply {
   readonly reply: GuestOwnRsvpDto
   readonly editToken: string | null
+  /** Where the mails go, masked (spec 45), or `null` when the reply holds no address. */
+  readonly mail: string | null
 }
 
 /** What a household's link says of itself. */
@@ -82,6 +84,8 @@ export interface GuestRsvpState {
   readonly failure: string | null
   /** The device's token was refused and dropped: the page may say so once. */
   readonly forgotten: boolean
+  /** A mail with the link was just asked for (spec 45): the page says where it goes. */
+  readonly receipt: boolean
   readonly submit: (input: GuestRsvpInput, website: string) => Promise<boolean>
   readonly update: (own: OwnReply, input: GuestRsvpInput) => Promise<boolean>
   readonly remove: (own: OwnReply) => Promise<boolean>
@@ -173,6 +177,7 @@ export const useGuestRsvp = (
   const [sending, setSending] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const [forgotten, setForgotten] = useState(false)
+  const [receipt, setReceipt] = useState(false)
   const busy = useRef(false)
 
   const held = initial.edit
@@ -182,9 +187,9 @@ export const useGuestRsvp = (
     if (held === null) return
     const stop = new AbortController()
     api.guestRsvp(token, held, stop.signal).then(
-      ({ rsvp }) => {
+      ({ rsvp, mail }) => {
         if (stop.signal.aborted) return
-        const found = { reply: rsvp, editToken: held }
+        const found = { reply: rsvp, editToken: held, mail: mail?.masked ?? null }
         // With a household link in hand the device's own reply is the older one: shown aside.
         if (withHouseholdLink) setOlder(found)
         else {
@@ -211,10 +216,14 @@ export const useGuestRsvp = (
     if (householdToken === null) return
     const stop = new AbortController()
     api.guestHousehold(token, householdToken, stop.signal).then(
-      ({ household: opened }) => {
+      ({ household: opened, mail }) => {
         if (stop.signal.aborted) return
         setHousehold({ name: opened.name, places: opened.places, moments: opened.moments })
-        setOwn(opened.rsvp === undefined ? null : { reply: opened.rsvp, editToken: null })
+        setOwn(
+          opened.rsvp === undefined
+            ? null
+            : { reply: opened.rsvp, editToken: null, mail: mail?.masked ?? null },
+        )
         setHouseholdUnread(false)
         setPhase('ready')
       },
@@ -378,12 +387,18 @@ export const useGuestRsvp = (
               ...input,
               website,
             })
-            setOwn({ reply: sent.rsvp, editToken: null })
+            setOwn({ reply: sent.rsvp, editToken: null, mail: sent.mail?.masked ?? null })
+            if (typeof input.email === 'string') setReceipt(true)
             return
           }
           const created = await api.guestRsvpCreate(token, { ...input, website })
           storeEditToken(token, created.editToken)
-          setOwn({ reply: created.rsvp, editToken: created.editToken })
+          setOwn({
+            reply: created.rsvp,
+            editToken: created.editToken,
+            mail: created.mail?.masked ?? null,
+          })
+          setReceipt(created.receipt === 'sending')
           setForgotten(false)
         })
         if (ok) onChanged?.()
@@ -398,11 +413,17 @@ export const useGuestRsvp = (
         const ok = await write(async () => {
           if (current.editToken === null) {
             const changed = await api.guestHouseholdRsvpUpdate(token, householdToken ?? '', input)
-            setOwn({ reply: changed.rsvp, editToken: null })
+            setOwn({ reply: changed.rsvp, editToken: null, mail: changed.mail?.masked ?? null })
+            setReceipt(typeof input.email === 'string')
             return
           }
           const changed = await api.guestRsvpUpdate(token, current.editToken, input)
-          setOwn({ reply: changed.rsvp, editToken: current.editToken })
+          setOwn({
+            reply: changed.rsvp,
+            editToken: current.editToken,
+            mail: changed.mail?.masked ?? null,
+          })
+          setReceipt(typeof input.email === 'string')
         }, current.editToken === null)
         if (ok) onChanged?.()
         return ok
@@ -442,7 +463,11 @@ export const useGuestRsvp = (
             : { editToken: current.editToken }
         await api.guestAbsentNote(token, key, note)
         // One word per reply: the page stops offering it, without asking the server again.
-        setOwn({ reply: { ...current.reply, absentNoteSent: true }, editToken: current.editToken })
+        setOwn({
+          reply: { ...current.reply, absentNoteSent: true },
+          editToken: current.editToken,
+          mail: current.mail,
+        })
       }, current.editToken === null),
     [api, token, write, householdToken],
   )
@@ -481,6 +506,7 @@ export const useGuestRsvp = (
     sending,
     failure,
     forgotten,
+    receipt,
     submit,
     update,
     remove,

@@ -1303,6 +1303,7 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   revokeShareLink: vi.fn(async () => undefined),
   gallery: vi.fn(async () => aGallery()),
   guestInvitePage: vi.fn(async (): Promise<GuestInvitePageDto> => aGuestInvitePage()),
+  guestMailStop: vi.fn(async (): Promise<void> => undefined),
   guestRsvpCreate: vi.fn(async (): Promise<GuestRsvpCreatedDto> => ({
     rsvp: aGuestOwnRsvp(),
     editToken: 'token-1',
