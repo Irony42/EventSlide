@@ -362,6 +362,8 @@ export const sameSettings = (kept: WallResponse, fresh: WallResponse): boolean =
   kept.momentEnabled === fresh.momentEnabled &&
   kept.reactionsEnabled === fresh.reactionsEnabled &&
   kept.guestSaveEnabled === fresh.guestSaveEnabled &&
+  // The host's "Create your wall" switch: read by the guest's feed from this same payload, and it moves no photograph.
+  kept.signupInvite === fresh.signupInvite &&
   kept.event.name === fresh.event.name &&
   kept.theme?.accentHue === fresh.theme?.accentHue &&
   kept.theme?.fonts === fresh.theme?.fonts &&

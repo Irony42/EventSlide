@@ -43,6 +43,8 @@ export function GuestTab({ event, invite, rsvp, children }: OutputProps) {
   const language = parseLocale(invite.language) ?? DEFAULT_LOCALE
 
   const page: GuestInvitePageDto = {
+    // The preview is the card, not the page: the "Create your wall" line is not part of it.
+    signupInvite: false,
     state: moment,
     title: invite.title ?? event.name,
     when: {
