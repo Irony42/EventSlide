@@ -12,8 +12,8 @@ import type { Migration } from '../migrator'
  *    event, so there is nothing to erase for `eraseClient` or the sweep, and it is kept. The counters start at
  *    zero on deploy: the rows that exist carry no origin to backfill from.
  */
-export const migration051: Migration = {
-  id: 51,
+export const migration053: Migration = {
+  id: 53,
   name: 'signup_origin',
   sql: `
       ALTER TABLE signup_requests ADD COLUMN origin TEXT

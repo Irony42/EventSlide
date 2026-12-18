@@ -3,6 +3,8 @@ import { asClientId } from '../../../domain/shared/ids'
 import { AT, aClient, aGuest, aPhoto, atPlus } from '../../../application/testing/builders'
 import { CSRF_HEADER } from '../middleware/csrf'
 import { ADDRESS, CONTENT, ID, aBox } from '../testing/siteBox'
+import { aServerReading } from '../../../application/testing/fakeServerMonitor'
+import { HARNESS_APP_VERSION } from '../testing/siteHarness'
 
 /**
  * Ring 4. What an operator reads of the box (`GET /api/site/clients`, `/clients/:clientId/events`,
@@ -499,5 +501,51 @@ describe('GET /api/site/diagnostic', () => {
         { id: 'telegram', state: 'ok' },
       ],
     })
+  })
+})
+
+describe('GET /api/site/server', () => {
+  it('answers the box in the closed shape, uncached, with the two versions and nothing like a path', async () => {
+    const { site, response } = await operatorGets('/api/site/server')
+
+    expect(response.status).toBe(200)
+    expect(response.headers['cache-control']).toBe('no-store')
+    expect(response.body.health).toBe('ok')
+    expect(response.body.identity).toMatchObject({
+      appVersion: HARNESS_APP_VERSION,
+      nodeVersion: 'v22.11.0',
+      cores: 4,
+    })
+    expect(response.body.disk.media).toEqual({
+      freeBytes: 50_000_000_000,
+      totalBytes: 100_000_000_000,
+    })
+    expect(response.body.now.photoProcessing).toEqual({ running: 1, limit: 2, waiting: 0 })
+    expect(response.body.services.checks).toHaveLength(8)
+    expect(response.body.diskTrend).toEqual({ days: [], growthBytesPerDay: 0, daysToFull: null })
+    expect(Date.parse(response.body.identity.appStartedAt)).not.toBeNaN()
+    expect(JSON.stringify(response.body)).not.toMatch(/[\\/]\w+[\\/]\w+/)
+    expect(site.clock.now()).toEqual(AT)
+  })
+
+  it('says alert when the photographs disk is under the floor, and carries the server errors seen', async () => {
+    const { site } = await aBox()
+    site.serverMonitor.probe.reading = aServerReading({
+      media: { freeBytes: 1_000_000_000, totalBytes: 100_000_000_000 },
+    })
+    site.serverMonitor.http.record(503, 40)
+    const caller = await site.signInAsOperator()
+
+    const response = await caller.agent.get('/api/site/server')
+
+    expect(response.body.health).toBe('alert')
+    expect(response.body.http.serverErrors24h).toBe(1)
+    expect(response.body.http.lastServerErrorAt).toBe(AT.toISOString())
+  })
+
+  it('refuses a parameter it does not know', async () => {
+    const { response } = await operatorGets('/api/site/server?path=/data')
+
+    expect(response.status).toBe(400)
   })
 })

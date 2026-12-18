@@ -319,6 +319,7 @@ describe('the real schema', () => {
       'share_links',
       'signup_origin_counts',
       'signup_requests',
+      'site_metrics_daily',
       'sqlite_sequence',
       'user_recovery_codes',
       'user_totp',
@@ -673,6 +674,19 @@ describe('migration 003, short video clips', () => {
           LIMIT 1`,
       ),
     ).toContain('idx_clip_jobs_due')
+
+    // The operator's server monitor (spec 44, migration 051): the clips that ended in the last day.
+    expect(
+      planOf(
+        `SELECT COUNT(*) FROM clip_jobs
+          WHERE status IN ('done', 'failed') AND updated_at >= '2026-06-20T21:00:00.000Z'`,
+      ),
+    ).toContain('idx_clip_jobs_ended')
+
+    // Spec 44's instance statistics read photos by instant across every event.
+    expect(
+      planOf(`SELECT COUNT(*) FROM photos WHERE created_at >= '2026-06-20T21:00:00.000Z'`),
+    ).toContain('idx_photos_created_at')
 
     // Backpressure, on a guest's upload.
     expect(
@@ -5272,7 +5286,7 @@ describe('migration 048: Dutch and Brazilian Portuguese (seven languages)', () =
     migrate(db, migrations)
 
     expect(db.prepare('SELECT * FROM guest_invites').all()).toEqual(invites)
-    // Migration 051 adds `origin`, null on every request that existed: compare the columns 048 copied.
+    // Migration 053 adds `origin`, null on every request that existed: compare the columns 048 copied.
     const withoutOrigin = (
       db.prepare('SELECT * FROM signup_requests').all() as { origin: null }[]
     ).map(({ origin, ...rest }) => (origin === null ? rest : { origin, ...rest }))
@@ -5342,7 +5356,7 @@ describe('migration 048: Dutch and Brazilian Portuguese (seven languages)', () =
   })
 })
 
-describe('migration 051: where a signup came from (the "Create your wall" line)', () => {
+describe('migration 053: where a signup came from (the "Create your wall" line)', () => {
   const AT = '2026-12-17T10:00:00.000Z'
 
   const insertRequest = (db: Db, id: string, origin: string | null): void => {

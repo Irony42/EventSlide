@@ -266,6 +266,7 @@ once before a session of writes. The reads ask for none. A state-changing reques
 | `GET /api/site/accounts`                              | every account, by address                                  |    —    | —                                                        |
 | `GET /api/site/activation`                            | the activation funnel: counts over a period                |    —    | —                                                        |
 | `GET /api/site/diagnostic`                            | which optional capabilities work: a state each             |    —    | —                                                        |
+| `GET /api/site/server`                                | the box's room, pulse, load and services (server monitor)  |    —    | —                                                        |
 | `GET /api/site/audit`                                 | the audit log                                              |    —    | —                                                        |
 | `GET /api/site/client-defaults`                       | the ceilings a new client starts with                      |    —    | —                                                        |
 | `POST /api/site/clients`                              | open a client and invite its owner                         |   yes   | `client.created`, `invitation.issued`                    |
@@ -438,6 +439,116 @@ guest pages' `Permissions-Policy` granting `microphone=(self)`, what the app its
 three `VAPID_*` settings; `mail` is `SMTP_URL` with `MAIL_FROM` (no mail is sent to find out); `telegram` is `TELEGRAM_BOT_TOKEN`
 being set (not that Telegram accepts it).
 
+#### `GET /api/site/server`
+
+No parameter (one is a `400`). **200**, `Cache-Control: no-store`. What the operator's **server monitor** reads (spec 44). The
+console asks again every ten seconds while the page is visible; each answer is one reading of the box.
+
+```json
+{
+  "health": "ok",
+  "identity": {
+    "appVersion": "3.26.0",
+    "nodeVersion": "v22.11.0",
+    "appStartedAt": "2026-12-17T09:07:00.000Z",
+    "machineUptimeSeconds": 864000,
+    "cores": 4
+  },
+  "disk": {
+    "media": { "freeBytes": 41000000000, "totalBytes": 100000000000 },
+    "database": {
+      "freeBytes": 41000000000,
+      "totalBytes": 100000000000,
+      "sameDiskAsMedia": true
+    }
+  },
+  "memory": {
+    "appBytes": 734003200,
+    "appLimitBytes": 1073741824,
+    "heapBytes": 90000000,
+    "rssBytes": 420000000,
+    "machineTotalBytes": 8000000000,
+    "machineFreeBytes": 3000000000
+  },
+  "cpu": { "load1x100": 20, "load5x100": 30, "load15x100": 40 },
+  "loop": { "p99Ms": 12, "maxMs": 40 },
+  "database": { "fileBytes": 50000000, "walBytes": 4000000 },
+  "temp": { "usedBytes": 1000, "totalBytes": 64000000 },
+  "http": {
+    "serverErrors24h": 0,
+    "lastServerErrorAt": null,
+    "medianMs": 10,
+    "p95Ms": 100
+  },
+  "signupReserve": { "requiredBytes": 22000000000, "allows": true },
+  "now": {
+    "uploads": {
+      "photosInFlight": 1,
+      "photosMax": 12,
+      "clipsInFlight": 0,
+      "clipsMax": 3
+    },
+    "photoProcessing": { "running": 1, "limit": 2, "waiting": 0 },
+    "clips": { "converting": 1, "queued": 2, "averageSeconds": 45, "failed24h": 0 },
+    "streams": { "open": 5, "wallScreens": 2 },
+    "liveEvents": 3
+  },
+  "services": {
+    "mailsToday": 4,
+    "mailDailyCap": 100,
+    "pushSubscriptions": 7,
+    "telegramGroups": 2,
+    "telegramLate": 0,
+    "checks": [{ "id": "ffmpeg", "state": "ok" }]
+  },
+  "history": [
+    {
+      "at": "2026-12-17T09:00:00.000Z",
+      "memoryBytes": 700000000,
+      "load1x100": 20,
+      "loopP99Ms": 12
+    }
+  ],
+  "diskTrend": {
+    "days": [
+      {
+        "at": "2026-12-16T00:00:00.000Z",
+        "usedBytes": 59000000000,
+        "freeBytes": 41000000000
+      }
+    ],
+    "growthBytesPerDay": 1000000000,
+    "daysToFull": 41
+  }
+}
+```
+
+**The closed vocabulary of the overview** (`overviewShape.ts`): counts, instants, flags and closed words, plus **two** free
+texts, `identity.appVersion` and `identity.nodeVersion`, written by the build and the runtime. No path (the media folder, the
+database file), no host name, no address, no event, slug, code or guest is in the answer, and
+`serverStatusShape.test.ts` pins the two labels by name. `health` is `ok`, `watch` or `alert`, computed from fixed
+thresholds in the domain: `alert` when the photographs' disk is below `MIN_FREE_DISK_BYTES` or the application's memory is at
+or above 90 % of its ceiling; `watch` below twice that floor, from 75 % of the memory ceiling, with a 1-minute load at or above
+the number of cores, an event-loop 99th percentile of 200 ms or more, or a 5xx in the last hour. A disk the box could not read
+is `null` (and `watch`).
+
+Where each figure comes from: the disks are `statfs` (`bavail`, what the application can use, and `blocks` for the total;
+`sameDiskAsMedia` compares the two folders' device ids); `memory.appBytes` and `appLimitBytes` are cgroup v2
+`memory.current` minus the `inactive_file` line of `memory.stat` (the reclaimable page cache, as `docker stats` shows it) and `memory.max` when the process runs in a container (`max` means no ceiling and is `null`), the resident set and
+`null` otherwise; `cpu` is `os.loadavg()` times 100; `loop` is `monitorEventLoopDelay()` over the last minute, in ms;
+`database` is the size of the SQLite file and of its `-wal`; `temp` is `statfs` of the temporary folder (a tmpfs in the
+container); `http` is a counter in memory over the last 24 hours that **leaves out the three upload routes, the event
+streams, the long downloads (photograph and video reads, archives, books, the reel, voice messages), the health probes and
+the client's static files** (they last as long as a connection, or are not the server's own work); `now` reads the existing gates without taking a permit
+(`photosInFlight`/`clipsInFlight` the two upload limiters, `photoProcessing` the photograph gate, `streams` the SSE hub, `clips`
+the `clip_jobs` table, `liveEvents` the live events whose owner is not the operator); `services` counts the mails sent today
+against `MAIL_FOLLOWUP_MAX_PER_DAY`, the push subscriptions, the bound Telegram groups and the Telegram media queued for more than
+five minutes, and carries the eight pills of the diagnostic (the same states as `GET /api/site/diagnostic`, whose route stays).
+`history` is the last 24 hours of one-minute samples (application memory, 1-minute load, loop 99th percentile) averaged per
+quarter of an hour, at most 96 points, **kept in memory and lost at every restart**; `diskTrend` is the last 30 daily readings
+of `site_metrics_daily`, the growth in bytes per day (never negative) and `daysToFull`, `null` with a flat or shrinking disk or
+fewer than seven readings.
+
 #### `GET /api/site/audit`
 
 `?before=<seq>&limit=<1..200>&clientId=<clientId>`. The **whole log** when no `clientId` is named, which is
@@ -582,7 +693,7 @@ Where signup requests come from, for the operator's card on the signups page. Sa
 
 Always the four buckets, in this order, zeros included: `gallery`, `invitation`, `feed`, `direct` (a request that came from none of the three). **Numbers
 only**: no address, no name, no id. `requested` counts a request once, when it is first admitted (a resend does not count); `opened` counts an account once,
-when the request moves to `approved`. `last30` is the 30 UTC days ending today. The counters live in their own table (`signup_origin_counts`, migration 051),
+when the request moves to `approved`. `last30` is the 30 UTC days ending today. The counters live in their own table (`signup_origin_counts`, migration 053),
 keyed by day and origin, because the requests are erased after 60 days at most and a client's erasure removes its request: erasing either leaves the counts.
 
 #### `PATCH /api/site/clients/:clientId`
@@ -4419,7 +4530,7 @@ domain. `retentionDays: null` clears retention; `retentionDays` absent does not 
 | `allowReactions`              | boolean                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `allowClips`                  | boolean — see below                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `allowTelegram`               | boolean — the host's switch over a Telegram group sending its photographs and films to the event (spec 27); **off** for every event, new or existing. Switching it **on** for a client whose plan does not include messaging channels (`channels_allowed = 0`) is `400 client.channelsNotAllowed`. It does nothing on a box with no bot token                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `guestSignupInvite`           | boolean — the host's switch over the "Create your wall" line on the shared album, the invitation page and the guest feed; **on** for a new event and for every event that predates it (migration 051 changes no row: an absent key reads as on). It has an effect only on a box whose `SIGNUP` is not `off`; the web hides the switch there                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `guestSignupInvite`           | boolean — the host's switch over the "Create your wall" line on the shared album, the invitation page and the guest feed; **on** for a new event and for every event that predates it (migration 053 changes no row: an absent key reads as on). It has an effect only on a box whose `SIGNUP` is not `off`; the web hides the switch there                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `allowGuestSave`              | boolean — the host's switch over guests saving another guest's photograph from the feed (spec 24); on for a new event, off for an event that predates it; the Conference template sets it off                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `allowGuestbook`              | boolean — the host's switch over written guestbook messages (spec 01); off for an event that predates it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `guestbookOnWall`             | boolean — whether published messages appear on the projected wall (spec 01)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
