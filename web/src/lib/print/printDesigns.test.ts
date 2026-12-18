@@ -4,15 +4,18 @@ import {
   PRINT_DESIGNS,
   datePartOf,
   inkLoadOf,
+  isGrilleDisc,
   isPrintDesign,
+  OFFERED_PRINT_DESIGNS,
+  UNDRAWN_DESIGNS,
   monogramOf,
   qrShareOf,
 } from './printDesigns'
 
 describe('the designs of the printed card', () => {
-  it('offers fifteen, and opens on the plain one', () => {
-    expect(PRINT_DESIGNS).toHaveLength(15)
-    expect(new Set(PRINT_DESIGNS).size).toBe(15)
+  it('knows twenty, and opens on the plain one', () => {
+    expect(PRINT_DESIGNS).toHaveLength(20)
+    expect(new Set(PRINT_DESIGNS).size).toBe(20)
     expect(DEFAULT_PRINT_DESIGN).toBe('essentiel')
   })
 
@@ -28,7 +31,31 @@ describe('the designs of the printed card', () => {
 
   it('names the designs that lay down a full background as heavy on ink', () => {
     const heavy = PRINT_DESIGNS.filter((design) => inkLoadOf(design) === 'high')
-    expect(heavy).toEqual(['magazine', 'souvenir', 'affiche', 'nuit'])
+    expect(heavy).toEqual(['magazine', 'souvenir', 'affiche', 'nuit', 'conserve'])
+  })
+
+  it('gives the five designs of spec 46 their spec: the code share and the ink', () => {
+    expect(qrShareOf('quine')).toBe(0.44)
+    expect(qrShareOf('carreau')).toBe(0.441)
+    expect(qrShareOf('conserve')).toBe(0.42)
+    expect(qrShareOf('fanzine')).toBe(0.452)
+    expect(qrShareOf('grille')).toBe(0.4)
+    expect(
+      ['quine', 'carreau', 'conserve', 'fanzine', 'grille'].map((d) => inkLoadOf(d as never)),
+    ).toEqual(['medium', 'medium', 'high', 'low', 'low'])
+  })
+
+  it('offers only the designs that are drawn', () => {
+    expect(OFFERED_PRINT_DESIGNS).toContain('quine')
+    expect(OFFERED_PRINT_DESIGNS).toContain('grille')
+    for (const design of UNDRAWN_DESIGNS) expect(OFFERED_PRINT_DESIGNS).not.toContain(design)
+    expect(OFFERED_PRINT_DESIGNS.length + UNDRAWN_DESIGNS.length).toBe(PRINT_DESIGNS.length)
+  })
+
+  it('reads back only a disc it knows', () => {
+    expect(isGrilleDisc('fill')).toBe(true)
+    expect(isGrilleDisc('outline')).toBe(true)
+    expect(isGrilleDisc('ring')).toBe(false)
   })
 
   it('reads back only a design it knows', () => {
