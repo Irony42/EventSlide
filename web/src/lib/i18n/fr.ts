@@ -5923,7 +5923,7 @@ export const fr = {
       'Voici le lien, et un message prêt à envoyer. Copiez-le maintenant : le lien ne sera plus affiché.',
     messageLabel: 'Votre message',
     message: (eventName: string, url: string, until: string) =>
-      `Merci d’avoir fait de « ${eventName} » une si belle soirée !\nToutes les photos sont ici : ${url}\nLe lien reste ouvert jusqu’au ${until}.`,
+      `Merci d’avoir fait de «\u00a0${eventName}\u00a0» une si belle soirée\u00a0!\nToutes les photos sont ici\u00a0: ${url}\nLe lien reste ouvert jusqu’au ${until}.`,
     copyMessage: 'Copier le message',
     copied: 'Message copié.',
     copyFailed:
