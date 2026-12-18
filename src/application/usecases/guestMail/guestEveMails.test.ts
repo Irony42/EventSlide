@@ -185,6 +185,20 @@ describe('G5, the eve of the party (spec 45)', () => {
       expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0 })
     })
 
+    it('does not write again when the date moves from A to B and back to A', async () => {
+      await reply('Lea', 'yes')
+      scene.clock.set(EVE)
+      await scene.sweepGuestMails()
+
+      await edit({ startsAt: '2026-12-14T19:00:00Z' })
+      scene.clock.advance(HOUR)
+      await edit({ startsAt: '2026-12-13T18:00:00Z' })
+      scene.clock.advance(3 * HOUR)
+      await scene.sweepGuestMails()
+
+      expect(eveMails()).toHaveLength(1)
+    })
+
     it('is never sent once the party has started', async () => {
       await reply('Lea', 'yes')
       scene.clock.set(new Date('2026-12-13T18:30:00.000Z'))
@@ -406,7 +420,7 @@ describe('G5, the eve of the party (spec 45)', () => {
     const refuseAll = (): void => {
       scene.mailBudget.take = async () => false
     }
-    const afterWindow = (): void => scene.clock.set(new Date(CLOSED.getTime() + HOUR))
+    const afterWindow = (): void => void scene.clock.set(new Date(CLOSED.getTime() + HOUR))
     /** The invitation as it stands is the baseline: no G4 pending. */
     const settleChanges = async (): Promise<void> =>
       scene.invites.setChangeTracking(WEDDING, {
