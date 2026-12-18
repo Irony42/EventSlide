@@ -7,6 +7,7 @@
  * uploader's raw EXIF. Note what is absent from every DTO below.
  */
 
+import type { SiteStats } from '../../../domain/site/instanceStats'
 import type { AnnouncementKind } from '../../../domain/announcements/announcementRules'
 import type { AnnouncementState } from '../../../domain/announcements/announcementSchedule'
 import type { ClipJobStatus } from '../../../domain/clips/clipJobStatus'
@@ -1940,6 +1941,21 @@ export interface SiteActivationDto {
     readonly shared: number
   }
 }
+
+/** A response object as it goes on the wire: every instant an ISO string. */
+export type Wire<T> = T extends Date
+  ? string
+  : T extends readonly (infer U)[]
+    ? readonly Wire<U>[]
+    : T extends object
+      ? { readonly [K in keyof T]: Wire<T[K]> }
+      : T
+
+/**
+ * `GET /api/site/stats`: the operator's statistics of the instance over a period (spec 44, section 4). Counts,
+ * sizes and instants only, in the closed vocabulary of `SITE_STATS_SHAPE`: no label, no id, no name.
+ */
+export type SiteStatsDto = Wire<SiteStats>
 
 /**
  * One line of the log as the **operator** reads it. Unlike the client's view it names the account

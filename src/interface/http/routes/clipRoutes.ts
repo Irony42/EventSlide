@@ -1,3 +1,4 @@
+import { countUploadRefusals } from '../middleware/uploadRefusalCounter'
 import { Router, type Request, type RequestHandler } from 'express'
 import multer from 'multer'
 import { resolve } from 'node:path'
@@ -38,7 +39,7 @@ import type { HttpUseCases } from '../useCases'
 
 export interface ClipRouteDeps {
   readonly deps: HttpDeps
-  readonly usecases: Pick<HttpUseCases, 'uploadClip' | 'getClipJob'>
+  readonly usecases: Pick<HttpUseCases, 'uploadClip' | 'getClipJob' | 'recordEngagement'>
   /** Where multer writes the upload before it is staged. Under `MEDIA_ROOT`. */
   readonly uploadTempDir: string
   readonly maxClipBytes: number
@@ -146,6 +147,10 @@ export const clipRoutes = ({
     '/events/:eventSlug/clips',
     uploadRateLimiter,
     requireGuest(deps),
+    // The refusals the box answers with, counted (spec 44): after the guest is known, before anything can refuse.
+    countUploadRefusals((eventId, metric) => {
+      void usecases.recordEngagement({ eventId, metric, delta: 1 })
+    }),
     uploadGuestRateLimiter,
     concurrencyLimiter,
     bodyDeadline,
