@@ -1,0 +1,119 @@
+import { describe, expect, it, vi } from 'vitest'
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { fr } from '../../../lib/i18n/fr'
+import { renderWithProviders } from '../../../testing/renderWithProviders'
+import type { BookChoices, BookLimits } from './bookOptions'
+import { BookSettings } from './BookSettings'
+
+const CHOICES: BookChoices = {
+  title: 'Mariage',
+  subtitle: '',
+  style: 'classique',
+  all: true,
+  length: 'medium',
+  showAuthors: false,
+  showCaptions: false,
+  guestbook: false,
+  print: false,
+}
+const LIMITS: BookLimits = {
+  photos: 40,
+  messages: 0,
+  maxPhotos: 200,
+  maxMessages: 50,
+  printOffered: false,
+}
+
+const draw = (
+  over: { choices?: Partial<BookChoices>; limits?: Partial<BookLimits>; fromWall?: boolean } = {},
+) => {
+  const onChange = vi.fn()
+  renderWithProviders(
+    <BookSettings
+      choices={{ ...CHOICES, ...over.choices }}
+      limits={{ ...LIMITS, ...over.limits }}
+      fromWall={over.fromWall ?? false}
+      onChange={onChange}
+    />,
+  )
+  return onChange
+}
+
+describe('BookSettings, the note under the chosen style', () => {
+  it.each([
+    ['noir', fr.admin.bookNoirInkNote],
+    ['planche', fr.admin.bookPlancheInkNote],
+    ['collection', fr.admin.bookCollectionInkNote],
+    ['gazette', fr.admin.bookGazetteInkNote],
+    ['riso', fr.admin.bookRisoInkNote],
+  ] as const)('tells the ink of the %s style, and no other style’s', (style, note) => {
+    draw({ choices: { style } })
+    expect(screen.getByText(note)).toBeInTheDocument()
+  })
+
+  it('says nothing about ink for the classic style', () => {
+    draw()
+    expect(screen.queryByText(fr.admin.bookNoirInkNote)).toBeNull()
+    expect(screen.queryByText(fr.admin.bookRisoInkNote)).toBeNull()
+  })
+
+  it('says the style was chosen from the wall when it was', () => {
+    draw({ fromWall: true })
+    expect(screen.getByText(fr.admin.bookStyleFromWall)).toBeInTheDocument()
+  })
+})
+
+describe('BookSettings, the photographs', () => {
+  it('forces the selection when the album outgrew the book, and says why', () => {
+    draw({ limits: { photos: 500 } })
+    expect(screen.getByText(fr.admin.bookSelectionAllTooMany(200))).toBeInTheDocument()
+    expect(
+      screen.getByRole('radio', { name: new RegExp(fr.admin.bookSelectionBest) }),
+    ).toBeChecked()
+  })
+
+  it('offers the length of the selection only when the book is not every photograph', () => {
+    draw({ choices: { all: false } })
+    expect(screen.getByRole('group', { name: fr.admin.bookLengthLegend })).toBeInTheDocument()
+  })
+
+  it('sends the length the host picks', async () => {
+    const onChange = draw({ choices: { all: false } })
+    await userEvent.click(
+      screen.getByRole('radio', { name: new RegExp(fr.admin.bookLengthNames.short) }),
+    )
+    expect(onChange).toHaveBeenCalledWith({ length: 'short' })
+  })
+})
+
+describe('BookSettings, the content', () => {
+  it('offers the guest book only when the album has messages', () => {
+    draw()
+    expect(screen.queryByLabelText(fr.admin.bookGuestbook)).toBeNull()
+  })
+
+  it('shows the guest book and the print version when they are offered, and sends their change', async () => {
+    const onChange = draw({ limits: { messages: 3, printOffered: true } })
+    await userEvent.click(screen.getByLabelText(fr.admin.bookGuestbook))
+    expect(onChange).toHaveBeenCalledWith({ guestbook: true }, 'messages')
+    await userEvent.click(screen.getByLabelText(fr.admin.bookPrintVersion))
+    expect(onChange).toHaveBeenCalledWith({ print: true })
+  })
+
+  it('shows the authors and the captions in the preview only when they are switched on', async () => {
+    const onChange = draw({ choices: { showAuthors: true, showCaptions: true } })
+    await userEvent.click(screen.getByLabelText(fr.admin.bookShowAuthors))
+    expect(onChange).toHaveBeenCalledWith({ showAuthors: false }, undefined)
+    await userEvent.click(screen.getByLabelText(fr.admin.bookShowCaptions))
+    expect(onChange).toHaveBeenCalledWith({ showCaptions: false }, undefined)
+  })
+
+  it('points the preview at the authors and the captions when they are switched on', async () => {
+    const onChange = draw()
+    await userEvent.click(screen.getByLabelText(fr.admin.bookShowAuthors))
+    expect(onChange).toHaveBeenCalledWith({ showAuthors: true }, 'authors')
+    await userEvent.click(screen.getByLabelText(fr.admin.bookShowCaptions))
+    expect(onChange).toHaveBeenCalledWith({ showCaptions: true }, 'captions')
+  })
+})
