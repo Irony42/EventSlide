@@ -59,12 +59,16 @@ export const eveWindowEnd = (startsAt: Date, timeZone: string): Date => {
 
 /** Whether a G4 left in the 24 hours before `now`: G5 then keeps quiet (the page says the rest). */
 export const eveSkippedAfterChange = (lastChangeMailAt: Date | null, now: Date): boolean =>
-  lastChangeMailAt !== null &&
-  now.getTime() - lastChangeMailAt.getTime() < EVE_AFTER_CHANGE_MAIL_MS
+  lastChangeMailAt !== null && now.getTime() - lastChangeMailAt.getTime() < EVE_AFTER_CHANGE_MAIL_MS
 
-/** "C'est demain soir" rather than "C'est demain": the party starts at 17:00 or later. */
-export const startsInTheEvening = (startsAt: Date, timeZone: string): boolean =>
-  localHourOf(startsAt, timeZone) >= EVENING_FROM_HOUR
+/**
+ * "C'est demain soir" rather than "C'est demain": the party starts at 17:00 or later, or in the small hours (before 06:00:
+ * it is the night of the reference day, whose eve is this one).
+ */
+export const startsInTheEvening = (startsAt: Date, timeZone: string): boolean => {
+  const hour = localHourOf(startsAt, timeZone)
+  return hour >= EVENING_FROM_HOUR || hour < EVE_NIGHT_ENDS_AT_HOUR
+}
 
 /**
  * G6's ledger key: **the rule of R3 (`rsvpDeadlineNotice`) without the condition on households**, the deadline day the

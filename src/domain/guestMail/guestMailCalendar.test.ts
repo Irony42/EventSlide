@@ -86,6 +86,13 @@ describe('startsInTheEvening', () => {
     expect(startsInTheEvening(at('2027-05-14T14:59:00.000Z'), PARIS)).toBe(false)
     expect(startsInTheEvening(at('2027-05-14T15:00:00.000Z'), PARIS)).toBe(true)
   })
+
+  it('says it too for a party in the small hours, which belongs to the evening before', () => {
+    // 00:30 and 05:59 on the 15th, 06:00 is the morning.
+    expect(startsInTheEvening(at('2027-05-14T22:30:00.000Z'), PARIS)).toBe(true)
+    expect(startsInTheEvening(at('2027-05-15T03:59:00.000Z'), PARIS)).toBe(true)
+    expect(startsInTheEvening(at('2027-05-15T04:00:00.000Z'), PARIS)).toBe(false)
+  })
 })
 
 describe('maybeNudgeDue', () => {
