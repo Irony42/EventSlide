@@ -2896,6 +2896,153 @@ export const nl: UiText = {
     },
   },
 
+  siteStats: {
+    nav: 'Statistieken',
+    title: 'Statistieken',
+    subnavLabel: 'Onderdelen van de pagina',
+    firstMeasures: 'Eerste metingen, de curve verschijnt over enkele minuten.',
+    chartSummary: (label: string, min: string, max: string, last: string) =>
+      `${label}: minimum ${min}, maximum ${max}, laatste waarde ${last}`,
+    sections: {
+      server: 'Server',
+      activity: 'Activiteit',
+      languages: 'Talen',
+      evenings: 'Evenementen',
+      albums: 'Albums',
+      accounts: 'Klanten en accounts',
+      journey: 'Traject',
+    },
+    placeholder: 'Dit onderdeel komt met de volgende update van de statistieken.',
+    server: {
+      title: 'De server',
+      intro: 'Wat de doos van zichzelf ziet, live. Geen pad, geen adres: alleen groottes en duren.',
+      health: { ok: 'Alles in orde', watch: 'In de gaten houden', alert: 'Alarm' },
+      refreshed: (seconds: number) => `Server ${seconds}\u00a0s geleden gelezen · elke 10\u00a0s`,
+      pause: 'Pauze',
+      resume: 'Hervatten',
+      paused: 'Gepauzeerd: de cijfers worden niet meer bijgewerkt.',
+      refreshFailed: 'Verversen mislukt: de getoonde cijfers zijn niet actueel.',
+      version: 'Versie',
+      node: 'Node',
+      started: 'App gestart',
+      startedAgo: (since: string) => `${since} geleden`,
+      machineUp: 'Machine aan',
+      machineUpSince: (since: string) => `sinds ${since}`,
+      cores: 'Kernen',
+      daysHours: (days: number, hours: number) => `${days}\u00a0d ${hours}\u00a0u`,
+      hoursMinutes: (hours: number, minutes: number) => `${hours}\u00a0u ${minutes}\u00a0min`,
+      minutes: (minutes: number) => `${minutes}\u00a0min`,
+      unreadable: 'Onleesbaar',
+      disk: {
+        title: 'Fotoschijf',
+        free: 'vrij',
+        used: (used: string, total: string) => `${used} gebruikt van ${total}`,
+        growth: (perDay: string) => `+${perDay}/dag`,
+        full: (days: number) => `vol over ongeveer ${days}\u00a0dagen`,
+        noTrend: 'Een trend verschijnt na 7 dagen metingen.',
+        trendLabel: 'Gebruikte ruimte over 30 dagen',
+      },
+      memory: {
+        title: 'Geheugen van de app',
+        container: 'in container',
+        process: 'proces',
+        of: (limit: string) => `van ${limit}`,
+        noLimit: 'zonder plafond',
+        detail: (heap: string) => `JS-heap ${heap}`,
+        curveLabel: 'Geheugen van de app, laatste 24 uur',
+      },
+      cpu: {
+        title: 'Processor',
+        unit: (cores: number) => `belasting op ${cores}\u00a0kernen`,
+        averages: (five: string, fifteen: string) => `5\u00a0min ${five} · 15\u00a0min ${fifteen}`,
+        curveLabel: 'Processorbelasting, laatste 24 uur',
+      },
+      machine: {
+        title: 'Geheugen van de machine',
+        free: (total: string) => `vrij van ${total}`,
+        hint: 'de app, de webserver, het systeem en de schijfcache',
+      },
+      loop: {
+        title: 'Reactiesnelheid',
+        hint: (max: string) => `vertraging van de Node-lus (p99) · piek 24\u00a0u ${max}`,
+        curveLabel: 'Vertraging van de Node-lus, laatste 24 uur',
+      },
+      database: {
+        title: 'SQLite-database',
+        hint: (wal: string) => `WAL-journaal ${wal}`,
+        sameDisk: 'zelfde schijf als de foto’s',
+        otherDisk: 'aparte schijf',
+      },
+      temp: {
+        title: 'Tijdelijke bestanden',
+        hint: (total: string) => `van ${total} (meegeteld in het geheugen van de container)`,
+        shared: 'Zelfde schijf',
+        sharedHint: 'als de foto’s, geen eigen cijfer',
+      },
+      errors: {
+        title: 'Serverfouten',
+        hint: (last: string | null) =>
+          last === null
+            ? '5xx-antwoorden in 24 u · geen'
+            : `5xx-antwoorden in 24\u00a0u · laatste ${last}`,
+      },
+      response: {
+        title: 'Reactietijd',
+        hint: (p95: string) => `mediaan · p95 ${p95} (uploads uitgezonderd)`,
+      },
+      reserve: {
+        title: 'Reserve voor aanmeldingen',
+        allows: (required: string, free: string) => `${required} gevraagd, ${free} vrij`,
+        blocks: (required: string, free: string) =>
+          `${required} gevraagd, ${free} vrij: aanmeldingen worden vastgehouden`,
+      },
+      nowTitle: 'Op dit moment',
+      uploads: {
+        title: 'Lopende uploads',
+        places: (max: number) => `/ ${max} plaatsen`,
+        hint: (clips: number, clipPlaces: number) => `clips: ${clips} / ${clipPlaces}`,
+      },
+      processing: {
+        title: 'Foto’s in verwerking',
+        hint: (waiting: number) => `verkleinen en miniaturen · wachtend: ${waiting}`,
+      },
+      clips: {
+        title: 'Clips in conversie',
+        idle: 'wachtrij leeg',
+        hint: (queued: number, average: string | null, failed: number) =>
+          `wachtend: ${queued}${average === null ? '' : ` · gemiddeld ${average}`} · mislukt 24\u00a0u: ${failed}`,
+      },
+      walls: { title: 'Open muren', hint: 'live verbonden schermen' },
+      phones: { title: 'Verbonden telefoons', hint: 'geopende gastenpagina’s' },
+      live: { title: 'Evenementen live', hint: 'open voor uploads' },
+      servicesTitle: 'Diensten',
+      mails: {
+        title: 'Mails vandaag',
+        cap: (cap: number) => `/ ${cap}`,
+        hint: 'daglimiet van de instantie',
+      },
+      push: { title: 'Pushmeldingen', hint: 'geabonneerde telefoons' },
+      telegram: {
+        title: 'Telegram',
+        hint: (late: number) => `gekoppelde groepen · vertraagde verzendingen: ${late}`,
+      },
+      backups: {
+        title: 'Back-ups',
+        value: 'bewaakt door de host',
+        hint: 'niet leesbaar vanuit de app: de Telegram-melding van de host regelt dat',
+      },
+      memoryChart: {
+        title: 'Geheugen van de app, 24 u',
+        hint: 'Eén meting per kwartier, het plafond van de container bovenaan.',
+      },
+      loadChart: {
+        title: 'Processorbelasting, 24 u',
+        hint: 'Belasting over 1 minuut; 4 = vier volle kernen.',
+      },
+      resetNote:
+        'De curven houden 24 u in het geheugen, één meting per minuut: ze beginnen opnieuw bij nul als de app herstart.',
+    },
+  },
   site: {
     /** The operator's activation card: where the signups stop (counts only, GET /api/site/activation). */
     activation: {
@@ -4932,6 +5079,7 @@ export const nl: UiText = {
     siteClient: 'Klant',
     siteAccounts: 'Accounts van de instantie',
     siteAudit: 'Logboek van de instantie',
+    siteStats: 'Statistieken van de instantie',
     siteTakedown: 'Verwijdering van inhoud',
     siteSignups: 'Aanmeldingen',
     siteAnnouncements: 'Mededelingen aan organisatoren',

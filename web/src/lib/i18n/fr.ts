@@ -3673,6 +3673,155 @@ export const fr = {
   },
 
   /* ---- Added by features/site: the operator’s console (G2-15 / P3-16). ---- */
+  siteStats: {
+    nav: 'Statistiques',
+    title: 'Statistiques',
+    subnavLabel: 'Parties de la page',
+    firstMeasures: 'Premières mesures, la courbe se dessine dans quelques minutes.',
+    chartSummary: (label: string, min: string, max: string, last: string) =>
+      `${label}\u00a0: minimum ${min}, maximum ${max}, dernière valeur ${last}`,
+    sections: {
+      server: 'Serveur',
+      activity: 'Activité',
+      languages: 'Langues',
+      evenings: 'Soirées',
+      albums: 'Albums',
+      accounts: 'Clients et comptes',
+      journey: 'Parcours',
+    },
+    placeholder: 'Cette partie arrive avec la prochaine mise à jour des statistiques.',
+    server: {
+      title: 'Le serveur',
+      intro:
+        'Ce que la boîte voit d’elle-même, en direct. Aucun chemin, aucune adresse : des tailles et des durées.',
+      health: { ok: 'Tout va bien', watch: 'À surveiller', alert: 'Alerte' },
+      refreshed: (seconds: number) =>
+        `Serveur relu il y a ${seconds}\u00a0s · toutes les 10\u00a0s`,
+      pause: 'Pause',
+      resume: 'Reprendre',
+      paused: 'En pause : les chiffres ne se mettent plus à jour.',
+      refreshFailed: 'La relecture a échoué : les chiffres affichés ne sont pas à jour.',
+      version: 'Version',
+      node: 'Node',
+      started: 'Appli démarrée',
+      startedAgo: (since: string) => `il y a ${since}`,
+      machineUp: 'Machine allumée',
+      machineUpSince: (since: string) => `depuis ${since}`,
+      cores: 'Cœurs',
+      daysHours: (days: number, hours: number) => `${days}\u00a0j ${hours}\u00a0h`,
+      hoursMinutes: (hours: number, minutes: number) => `${hours}\u00a0h ${minutes}\u00a0min`,
+      minutes: (minutes: number) => `${minutes}\u00a0min`,
+      unreadable: 'Illisible',
+      disk: {
+        title: 'Disque des photos',
+        free: 'libres',
+        used: (used: string, total: string) => `${used} utilisés sur ${total}`,
+        growth: (perDay: string) => `+${perDay}/jour`,
+        full: (days: number) => `plein dans environ ${days}\u00a0jours`,
+        noTrend: 'Tendance disponible après 7 jours de relevés.',
+        trendLabel: 'Espace utilisé sur 30 jours',
+      },
+      memory: {
+        title: 'Mémoire de l’appli',
+        container: 'conteneur',
+        process: 'processus',
+        of: (limit: string) => `sur ${limit}`,
+        noLimit: 'sans plafond',
+        detail: (heap: string) => `tas JS ${heap}`,
+        curveLabel: 'Mémoire de l’appli, dernières 24 heures',
+      },
+      cpu: {
+        title: 'Processeur',
+        unit: (cores: number) => `charge sur ${cores}\u00a0cœurs`,
+        averages: (five: string, fifteen: string) => `5\u00a0min ${five} · 15\u00a0min ${fifteen}`,
+        curveLabel: 'Charge du processeur, dernières 24 heures',
+      },
+      machine: {
+        title: 'Mémoire de la machine',
+        free: (total: string) => `libres sur ${total}`,
+        hint: 'l’appli, le serveur web, le système et le cache disque',
+      },
+      loop: {
+        title: 'Réactivité',
+        hint: (max: string) => `retard de la boucle Node (p99) · pic 24\u00a0h ${max}`,
+        curveLabel: 'Retard de la boucle Node, dernières 24 heures',
+      },
+      database: {
+        title: 'Base SQLite',
+        hint: (wal: string) => `journal WAL ${wal}`,
+        sameDisk: 'même disque que les photos',
+        otherDisk: 'disque à part',
+      },
+      temp: {
+        title: 'Fichiers temporaires',
+        hint: (total: string) => `sur ${total} (compté dans la mémoire du conteneur)`,
+        shared: 'Même disque',
+        sharedHint: 'que les photos, pas de chiffre à part',
+      },
+      errors: {
+        title: 'Erreurs serveur',
+        hint: (last: string | null) =>
+          last === null
+            ? 'réponses 5xx en 24 h · aucune'
+            : `réponses 5xx en 24\u00a0h · dernière ${last}`,
+      },
+      response: {
+        title: 'Temps de réponse',
+        hint: (p95: string) => `médiane · p95 ${p95} (envois exclus)`,
+      },
+      reserve: {
+        title: 'Réserve des inscriptions',
+        allows: (required: string, free: string) => `${required} demandés, ${free} libres`,
+        blocks: (required: string, free: string) =>
+          `${required} demandés, ${free} libres\u00a0: les inscriptions sont retenues`,
+      },
+      nowTitle: 'En ce moment',
+      uploads: {
+        title: 'Envois en cours',
+        places: (max: number) => `/ ${max} places`,
+        hint: (clips: number, clipPlaces: number) => `clips\u00a0: ${clips} / ${clipPlaces}`,
+      },
+      processing: {
+        title: 'Photos en traitement',
+        hint: (waiting: number) => `redimension et vignettes · en attente\u00a0: ${waiting}`,
+      },
+      clips: {
+        title: 'Clips en conversion',
+        idle: 'file vide',
+        hint: (queued: number, average: string | null, failed: number) =>
+          `en attente\u00a0: ${queued}${average === null ? '' : ` · ${average} en moyenne`} · échecs 24\u00a0h\u00a0: ${failed}`,
+      },
+      walls: { title: 'Murs ouverts', hint: 'écrans connectés en direct' },
+      phones: { title: 'Téléphones connectés', hint: 'pages d’invités ouvertes' },
+      live: { title: 'Soirées en direct', hint: 'ouvertes aux envois' },
+      servicesTitle: 'Services',
+      mails: {
+        title: 'Mails aujourd’hui',
+        cap: (cap: number) => `/ ${cap}`,
+        hint: 'plafond du jour de l’instance',
+      },
+      push: { title: 'Notifications push', hint: 'téléphones abonnés' },
+      telegram: {
+        title: 'Telegram',
+        hint: (late: number) => `groupes reliés · envois en retard\u00a0: ${late}`,
+      },
+      backups: {
+        title: 'Sauvegardes',
+        value: 'vues par l’hôte',
+        hint: 'pas lisibles depuis l’appli : l’alerte Telegram de l’hôte s’en charge',
+      },
+      memoryChart: {
+        title: 'Mémoire de l’appli, 24 h',
+        hint: 'Une mesure par quart d’heure, plafond du conteneur en haut.',
+      },
+      loadChart: {
+        title: 'Charge du processeur, 24 h',
+        hint: 'Charge sur 1 minute ; 4 = quatre cœurs pleins.',
+      },
+      resetNote:
+        'Les courbes gardent 24 h en mémoire, une mesure par minute : elles repartent de zéro quand l’appli redémarre.',
+    },
+  },
   site: {
     /** The operator's activation card: where the signups stop (counts only, GET /api/site/activation). */
     activation: {
@@ -5769,6 +5918,7 @@ export const fr = {
     siteClient: 'Client',
     siteAccounts: 'Comptes de l’instance',
     siteAudit: 'Journal de l’instance',
+    siteStats: 'Statistiques de l’instance',
     siteTakedown: 'Retrait de contenu',
     siteSignups: 'Inscriptions',
     siteAnnouncements: 'Annonces aux hôtes',
