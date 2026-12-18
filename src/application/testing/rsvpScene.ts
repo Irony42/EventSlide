@@ -40,6 +40,7 @@ import { CapturingLogger } from './capturingLogger'
 import { makeGuestMailReceipts, type GuestMailReceipts } from '../usecases/guestMail/guestReceipts'
 import { createGuestMailGate } from '../usecases/guestMail/guestMailGate'
 import { makeGuestMailGateReader } from '../usecases/guestMail/guestMailGateReader'
+import { makeGuestRecover, type GuestRecover } from '../usecases/guestMail/guestRecover'
 import { makeViewOwnMail } from '../usecases/guestRsvps/viewOwnMail'
 import { makeStopGuestMails } from '../usecases/guestMail/stopGuestMails'
 import { FakeGuestRepository } from './fakeGuestRepository'
@@ -128,6 +129,8 @@ export interface RsvpScene extends GuestInviteScene {
   readonly mailBudget: FakeMailBudget
   readonly mailThrottle: FakeGuestMailThrottle
   readonly guestMail: GuestMailReceipts
+  /** G2 (spec 45): the recovery of a lost link. */
+  readonly recover: GuestRecover
   readonly gate: ReturnType<typeof createGuestMailGate>
   readonly viewOwnMail: ReturnType<typeof makeViewOwnMail>
   readonly stopMails: ReturnType<typeof makeStopGuestMails>
@@ -171,7 +174,7 @@ export const rsvpScene = async (
     options.guestMails ?? true,
     makeGuestMailGateReader({ events, invites, clients: new FakeClientRepository() }),
   )
-  const guestMail = makeGuestMailReceipts({
+  const mailDeps = {
     ledger: mailLedger,
     contacts,
     rsvps,
@@ -179,11 +182,13 @@ export const rsvpScene = async (
     budget: mailBudget,
     mailer,
     logger,
-    digest: (text) => secrets.digestOf(text),
+    digest: (text: string) => secrets.digestOf(text),
     gate,
     secrets,
     publicUrl: 'https://app.example.test',
-  })
+  }
+  const guestMail = makeGuestMailReceipts(mailDeps)
+  const recover = makeGuestRecover({ ...mailDeps, events, invites, households, clock })
   const retired: string[] = []
   const invalidateBook = async (eventId: string, reason: string): Promise<void> =>
     void retired.push(`book:${eventId}:${reason}`)
@@ -254,6 +259,7 @@ export const rsvpScene = async (
     mailBudget,
     mailThrottle,
     guestMail,
+    recover,
     gate,
     submit: makeSubmitRsvp({
       ...publicAccess,

@@ -237,6 +237,8 @@ const usecasesFor = (
     submitRsvp: notWired,
     viewOwnMail: notWired,
     stopGuestMails: notWired,
+    requestRecoverLink: notWired,
+    confirmRecover: notWired,
     getOwnRsvp: notWired,
     updateOwnRsvp: notWired,
     deleteOwnRsvp: notWired,

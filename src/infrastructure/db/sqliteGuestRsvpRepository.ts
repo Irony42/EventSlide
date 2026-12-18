@@ -330,6 +330,20 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
     return result.changes > 0
   }
 
+  async replaceEditToken(
+    eventId: EventId,
+    id: GuestRsvpId,
+    editTokenHash: string,
+  ): Promise<boolean> {
+    return (
+      this.db
+        .prepare<[string, string, string]>(
+          `UPDATE guest_rsvps SET edit_token_hash = ? WHERE event_id = ? AND id = ?`,
+        )
+        .run(editTokenHash, eventId, id).changes > 0
+    )
+  }
+
   async setHousehold(
     eventId: EventId,
     id: GuestRsvpId,

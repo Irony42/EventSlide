@@ -436,6 +436,8 @@ const buildWorld = ({
         submitRsvp: absent('submitRsvp'),
         viewOwnMail: absent('viewOwnMail'),
         stopGuestMails: absent('stopGuestMails'),
+        requestRecoverLink: absent('requestRecoverLink'),
+        confirmRecover: absent('confirmRecover'),
         getOwnRsvp: absent('getOwnRsvp'),
         updateOwnRsvp: absent('updateOwnRsvp'),
         deleteOwnRsvp: absent('deleteOwnRsvp'),

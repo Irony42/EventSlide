@@ -42,8 +42,11 @@ import {
 } from '../application/usecases/wallRemote/releaseWallRemote'
 import {
   makeGuestMailReceipts,
+  type GuestMailReceiptDeps,
   type GuestMailReceipts,
 } from '../application/usecases/guestMail/guestReceipts'
+import { makeGuestRecover } from '../application/usecases/guestMail/guestRecover'
+import type { GuestRecover } from '../application/usecases/guestMail/guestRecover'
 import { createGuestMailGate } from '../application/usecases/guestMail/guestMailGate'
 import { makeGuestMailGateReader } from '../application/usecases/guestMail/guestMailGateReader'
 import type { Adapters, UseCasePolicy } from './usecases'
@@ -173,6 +176,8 @@ export interface SharedHooks {
   readonly feedbackErasure: FeedbackErasure
   /** The address a guest gives with a reply and G1, the receipt (spec 45): one for the box, so tests and shutdown can wait on it. */
   readonly guestMail: GuestMailReceipts
+  /** G2, the recovery of a lost link (spec 45): one for the box, so tests and shutdown can wait on it. */
+  readonly guestRecover: GuestRecover
 }
 
 /**
@@ -210,29 +215,39 @@ export const buildSharedHooks = (adapters: Adapters, policy: UseCasePolicy): Sha
     notice: feedbackNotice,
     clock: adapters.clock,
   })
+  const guestMailDeps: GuestMailReceiptDeps = {
+    ledger: adapters.guestMailLedger,
+    contacts: adapters.guestContacts,
+    rsvps: adapters.guestRsvps,
+    throttle: adapters.guestMailThrottle,
+    budget: adapters.mailBudget,
+    mailer: adapters.mailer,
+    logger: adapters.logger,
+    digest: (text) => adapters.secretTokens.digestOf(text),
+    // Read at every send: GUEST_MAILS, the invitation's switch, the event and its client.
+    gate: createGuestMailGate(
+      policy.guestMails,
+      makeGuestMailGateReader({
+        events: adapters.events,
+        invites: adapters.guestInvites,
+        clients: adapters.clients,
+      }),
+    ),
+    secrets: adapters.secretTokens,
+    publicUrl: policy.publicUrl,
+  }
   return {
     feedbackNotice,
     feedbackErasure,
-    guestMail: makeGuestMailReceipts({
-      ledger: adapters.guestMailLedger,
-      contacts: adapters.guestContacts,
+    guestMail: makeGuestMailReceipts(guestMailDeps),
+    guestRecover: makeGuestRecover({
+      ...guestMailDeps,
       rsvps: adapters.guestRsvps,
-      throttle: adapters.guestMailThrottle,
-      budget: adapters.mailBudget,
-      mailer: adapters.mailer,
-      logger: adapters.logger,
-      digest: (text) => adapters.secretTokens.digestOf(text),
-      // Read at every send: GUEST_MAILS, the invitation's switch, the event and its client.
-      gate: createGuestMailGate(
-        policy.guestMails,
-        makeGuestMailGateReader({
-          events: adapters.events,
-          invites: adapters.guestInvites,
-          clients: adapters.clients,
-        }),
-      ),
-      secrets: adapters.secretTokens,
-      publicUrl: policy.publicUrl,
+      contacts: adapters.guestContacts,
+      events: adapters.events,
+      invites: adapters.guestInvites,
+      households: adapters.guestHouseholds,
+      clock: adapters.clock,
     }),
     issueInvitation: invitationIssuer(adapters, policy),
     accountNotice: makeAccountNotice({

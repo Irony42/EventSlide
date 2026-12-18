@@ -4,7 +4,12 @@ import type { GuestInvite } from '../../../domain/guestInvites/guestInvite'
 import { DomainError } from '../../../domain/shared/errors'
 import type { GuestRsvpId } from '../../../domain/shared/ids'
 import { err, ok, type Result } from '../../../domain/shared/result'
-import { guestMail, guestMailBase, receiptDetails } from '../../../domain/mail/guestMails'
+import {
+  guestMail,
+  guestMailBase,
+  receiptDetails,
+  type GuestMailLinks,
+} from '../../../domain/mail/guestMails'
 import type { SecretTokens } from '../../ports/secretTokens'
 import { deliverGuestMail, type GuestMailDeps } from './deliverGuestMail'
 
@@ -23,6 +28,22 @@ import { deliverGuestMail, type GuestMailDeps } from './deliverGuestMail'
  *
  * Nothing here is logged with an address, a link or a token.
  */
+
+/**
+ * The page, the stop page and the one-click URL of a guest mail. `List-Unsubscribe` needs https: on a box served over
+ * http the mail goes out with its stop link in the text and without the header.
+ */
+export const guestMailLinks = (
+  publicUrl: string,
+  inviteToken: string,
+  stopToken: string,
+): GuestMailLinks => ({
+  pageUrl: `${publicUrl}/i/${inviteToken}`,
+  stopUrl: `${publicUrl}/i/${inviteToken}/stop#s=${stopToken}`,
+  unsubscribeUrl: publicUrl.startsWith('https://')
+    ? `${publicUrl}/api/i/mail-stop/${stopToken}`
+    : null,
+})
 
 export interface GuestMailReceiptDeps extends GuestMailDeps {
   readonly secrets: SecretTokens
@@ -70,13 +91,7 @@ export const makeGuestMailReceipts = (deps: GuestMailReceiptDeps): GuestMailRece
         content: invite.content,
         eventName: event.name.value,
         startsAt,
-        links: {
-          pageUrl: `${deps.publicUrl}/i/${request.inviteToken}`,
-          stopUrl: `${deps.publicUrl}/i/${request.inviteToken}/stop#s=${contact.stopToken}`,
-          unsubscribeUrl: deps.publicUrl.startsWith('https://')
-            ? `${deps.publicUrl}/api/i/mail-stop/${contact.stopToken}`
-            : null,
-        },
+        links: guestMailLinks(deps.publicUrl, request.inviteToken, contact.stopToken),
       })
       const editUrl =
         request.secret.kind === 'household'

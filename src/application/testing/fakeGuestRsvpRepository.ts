@@ -188,6 +188,17 @@ export class FakeGuestRsvpRepository implements GuestRsvpRepository {
     return true
   }
 
+  async replaceEditToken(
+    eventId: EventId,
+    id: GuestRsvpId,
+    editTokenHash: string,
+  ): Promise<boolean> {
+    const stored = this.rows.get(key(eventId, id))
+    if (stored === undefined) return false
+    this.rows.set(key(eventId, id), stored.withEditTokenHash(editTokenHash))
+    return true
+  }
+
   async setHousehold(
     eventId: EventId,
     id: GuestRsvpId,
