@@ -1119,7 +1119,7 @@ or [without](#without-docker), with `vX.Y.Z` as `v3.15.0`; the image is `ghcr.io
 
 ### Messaging channels: photographs from a Telegram group (spec 27)
 
-- **One migration (033)**: three new tables (`channel_bindings`, `channel_media_jobs`, `channel_cursors`) and three new
+- **One migration (033)**: four new tables (`channel_bindings`, `channel_media_jobs`, `channel_cursors`) and three new
   columns with defaults (`guests.channel`, `guests.channel_sender_key`, `clients.channels_allowed`). Nothing existing is
   rewritten.
 - A binding's "photos received" counter is not decremented by `/oublier`, and the conversation title is kept until the
@@ -1468,8 +1468,9 @@ is kept), and adds no setting. Take the steps of [Upgrading with Docker](#upgrad
 ## Upgrading to 3.26 (not released yet)
 
 3.26.0 is a minor release: it breaks nothing the policy above promises to keep, so there is no `BREAKING` section. It
-applies **one migration**, 051 (`site_metrics_daily`: one row a day with the media disk's used and free bytes, and an index
-on `clip_jobs` for the server monitor), and adds no setting. Take the steps of [Upgrading with Docker](#upgrading-with-docker),
+applies **two migrations**: 051 (`site_metrics_daily`: one row a day with the media disk's used and free bytes, and an index
+on `clip_jobs` for the server monitor) and 052 (`guest_mails`: four new tables, six columns on `guest_invites` and one on
+`mail_daily_counts`, nothing existing is rewritten), and adds **two optional settings**. Back up before upgrading, as for any release. Take the steps of [Upgrading with Docker](#upgrading-with-docker),
 or [without](#without-docker), with `vX.Y.Z` as `v3.26.0`.
 
 ### A Statistics page and a server monitor for the operator
@@ -1480,9 +1481,38 @@ or [without](#without-docker), with `vX.Y.Z` as `v3.26.0`.
 - **Nothing to set.** Memory against its ceiling needs cgroup v2 in a container; without it the card shows the process's
   memory and no ceiling. The diagnostic and the activation funnel moved from the Clients page to the Statistics page.
 
+### Mails to the guests (spec 45, ADR 0030): off until you turn them on
+
+- **`GUEST_MAILS`** (`off` by default, or `on`) and **`GUEST_MAIL_MAX_PER_DAY`** (`off` by default, meaning no ceiling of its
+  own, or a whole number of mails to guests per UTC day, 1 to 100000) are read and checked at boot; a malformed value
+  refuses the boot and a blank one counts as absent. **A box that sets neither changes nothing**: no field, no route, no mail.
+- **Migration 052** adds the tables that hold, per reply, an optional e-mail address a guest may give (`guest_rsvp_contacts`),
+  the ledger of the mails written to guests (`guest_mail_notices`) and the counters that bound them
+  (`guest_mail_throttle`), and the columns where an invitation keeps its switch, the details last mailed and its
+  cancellation. In this version **nothing reads or writes them yet**: the settings, the tables and `features.guestMail` of
+  `GET /api/about` are the groundwork.
+- **Before you turn it on, from a later version:** an address per reply is **a new personal datum**, kept in clear and erased
+  with the reply, never shown to the host. Say so in your privacy policy first. It needs a working relay (`SMTP_URL`,
+  `MAIL_FROM`); without one nothing is offered. **`GUEST_MAIL_MAX_PER_DAY` is the guests' own daily ceiling**: set it
+  **lower** than `MAIL_FOLLOWUP_MAX_PER_DAY` so the hosts' mails keep their place under your relay's quota; **a boot with both set and the
+  guests' ceiling at or above the hosts' is refused**.
+- The `/api/about` answer gains `features.guestMail` (`true` when the box can deliver mail **and** `GUEST_MAILS` is `on`).
+  The guests' day counter (`mail_daily_counts.guest_count`) is erased with the daily counts, after **seven days**; the
+  per-address and per-event throttle counters (`guest_mail_throttle`) are kept **two days**, and hold no address, only its
+  SHA-256 digest.
+
+### Statistics of the instance for the operator (spec 44, API)
+
+- On a box with `SITE_ADMIN=on`, `GET /api/site/stats?period=7d|30d|90d|all` answers counts, sizes and instants (what was received, in which language, how big
+  the evenings were, how albums and accounts stand), and `GET /api/site/activation` accepts `7d` too. **No migration, no setting.**
+- Three refusals are now counted per event and day: the box busy, a file too large, a quota full. So is the language a guest's phone showed when they
+  arrived (a new guest only, nothing stored on the guest). These figures **start at zero on the day you upgrade**, so the language of the guests reads
+  "not counted yet" until the first arrival, and a period that reaches back before it is short. They go with the event when it is purged.
+- The day and the hour of the charts are those of the box's time zone (`TZ` of the container; UTC when it sets none).
+
 ### A "Create your wall" line for guests, and where signups come from
 
-- Migration 052 (`signup_origin`) adds a nullable `origin` column to `signup_requests` and a small `signup_origin_counts` table
+- Migration 053 (`signup_origin`) adds a nullable `origin` column to `signup_requests` and a small `signup_origin_counts` table
   (a day, an origin, two integers: no address, no id). The counters start at zero on deploy, and are kept after the 60-day
   erasure of the requests.
 - **Every existing event reads as "on".** The shared album, the invitation page and the guest feed show a short line inviting

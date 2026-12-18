@@ -18,6 +18,7 @@ import { InMemoryMediaStore } from '../../testing/inMemoryMediaStore'
 import { RecordingEventBus } from '../../testing/recordingEventBus'
 import { SequentialIdGenerator } from '../../testing/sequentialIdGenerator'
 import { makeUploadClip, type UploadClip } from './uploadClip'
+import type { RecordEngagement } from '../stats/recordEngagement'
 import { CapturingLogger } from '../../testing/capturingLogger'
 import { CountingClientRepository } from '../../testing/countingClientRepository'
 
@@ -76,7 +77,11 @@ describe('uploadClip', () => {
     events.seed(anEvent({ id: 'event-1', ...input }))
   }
 
-  const build = (maxQueuedClips = 20, maxQueuedClipsPerEvent = maxQueuedClips): void => {
+  const build = (
+    maxQueuedClips = 20,
+    maxQueuedClipsPerEvent = maxQueuedClips,
+    engagement?: RecordEngagement,
+  ): void => {
     uploadClip = makeUploadClip({
       events,
       clients,
@@ -91,6 +96,7 @@ describe('uploadClip', () => {
       ids,
       logger,
       limits: { maxQueuedClips, maxQueuedClipsPerEvent, maxDurationMs: 15_000 },
+      ...(engagement === undefined ? {} : { engagement }),
     })
   }
 
@@ -664,6 +670,27 @@ describe('uploadClip', () => {
   })
 
   describe('the quota', () => {
+    it('counts a clip refused for want of room, and a clip that fits or a full queue is not one (spec 44)', async () => {
+      const counted: { eventId: string; metric: string; delta: number }[] = []
+      build(1, 1, async (entry) => {
+        counted.push(entry)
+      })
+      seedEvent({ quotaBytes: 10_000 })
+
+      await upload(aClipFile('fits', 4_000))
+      const queueFull = await upload(aClipFile('queue', 1_000))
+      expect(!queueFull.ok && queueFull.error.code).toBe('clip.queueFull')
+      expect(counted).toEqual([])
+
+      build(20, 20, async (entry) => {
+        counted.push(entry)
+      })
+      const refused = await upload(aClipFile('huge', 40_000))
+
+      expect(!refused.ok && refused.error.code).toBe('event.quotaExceeded')
+      expect(counted).toEqual([{ eventId: 'event-1', metric: 'uploadQuotaReached', delta: 1 }])
+    })
+
     it('refuses a clip the event has no room for', async () => {
       seedEvent({ quotaBytes: 1_000 })
 

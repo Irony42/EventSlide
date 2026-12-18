@@ -61,11 +61,14 @@ import type { SetEventPurgeHold } from '../../application/usecases/site/setEvent
 import type { SetEventTakedown } from '../../application/usecases/site/setEventTakedown'
 import type { SetGuestbookTakedown } from '../../application/usecases/site/setGuestbookTakedown'
 import type { SetPhotoTakedown } from '../../application/usecases/site/setPhotoTakedown'
+import type { GetSiteStats } from '../../application/usecases/site/getSiteStats'
+import type { RecordEngagement } from '../../application/usecases/stats/recordEngagement'
 import type { GetActivationFunnel } from '../../application/usecases/site/getActivationFunnel'
 import type { GetDiagnostic } from '../../application/usecases/site/getDiagnostic'
 import type { GetServerStatus } from '../../application/usecases/site/getServerStatus'
 import type { ListSiteAccounts } from '../../application/usecases/site/listSiteAccounts'
 import type { ListSiteAudit } from '../../application/usecases/site/listSiteAudit'
+import type { GetSiteClientStats } from '../../application/usecases/site/getSiteClientStats'
 import type { ListSiteClientEvents } from '../../application/usecases/site/listSiteClientEvents'
 import type { ListSiteClients } from '../../application/usecases/site/listSiteClients'
 import type { GetClientLimits } from '../../application/usecases/clients/getClientLimits'
@@ -292,11 +295,16 @@ export interface HttpUseCases {
   // the box, content-free (`SiteOverview`) ...
   readonly listSiteClients: ListSiteClients
   readonly listSiteClientEvents: ListSiteClientEvents
+  readonly getSiteClientStats: GetSiteClientStats
   readonly listSiteAccounts: ListSiteAccounts
   readonly getActivationFunnel: GetActivationFunnel
+  /** The instance statistics (spec 44). */
+  readonly getSiteStats: GetSiteStats
   readonly getDiagnostic: GetDiagnostic
   /** The server monitor: the box's room, pulse, load and services (spec 44). */
   readonly getServerStatus: GetServerStatus
+  /** Counts an event of the box for the statistics (spec 44): the refusals the HTTP layer answers with. */
+  readonly recordEngagement: RecordEngagement
   readonly listSiteAudit: ListSiteAudit
   // ... and what it does to a client and its owner, each audited and each reading the caller's site
   // role again for itself where the operator guard (R1, R2) is concerned

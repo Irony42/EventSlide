@@ -1,3 +1,4 @@
+import { secondsUntilNextUtcDay } from '../../../domain/guestMail/guestMailLimits'
 import { formForHousehold, householdReply } from '../../../domain/guestRsvps/household'
 import {
   GuestRsvp,
@@ -164,6 +165,14 @@ export const makeSubmitRsvp =
     // the refusal rather than a branch nothing can reach.
     if (admission.kind === 'refused') return err(refused(admission.refusal))
     if (admission.kind === 'gone') return err(refused('tooMany'))
+    // Only answered to a call that carries an address, which this one does not yet (spec 45, PR 2).
+    if (admission.kind === 'addressRefused') {
+      return err(
+        DomainError.rateLimited('rsvp.emailTooManyChanges', {
+          retryAfterSeconds: secondsUntilNextUtcDay(now),
+        }),
+      )
+    }
     announceRsvpsChanged(deps.bus, event.id)
     // What was stored: a yes the places could not hold is a waiting-list entry.
     return ok({ rsvp: admission.rsvp, editToken, created: admission.kind === 'added' })

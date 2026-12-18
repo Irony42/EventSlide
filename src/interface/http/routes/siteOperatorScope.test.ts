@@ -313,12 +313,19 @@ const OPERATOR_ROUTES: Readonly<Record<string, string>> = {
   'get /api/site/clients/:clientId/events':
     'one client’s events as ids, statuses, dates and sizes, through the same read model: ' +
     'there is no name, slug, join code or photograph in the row type for it to hand out',
+  'get /api/site/clients/:clientId/stats':
+    'one client’s figures as counts (photos, clips, guests, reactions, a rhythm per quarter hour) and one ' +
+    'closed language code, read through aggregate statements that select nothing else: no photograph, caption or guest',
   'get /api/site/accounts':
     'every account by address, with its clients, through the read model: never a hash, ' +
     'never a display name, and no event is read',
   'get /api/site/activation':
     'counts of accounts and events over a period (how many reached each step), read through ' +
     'aggregate statements that select nothing but COUNTs: no row, id, name or photograph',
+  'get /api/site/stats':
+    'counts, sizes and instants over a period (what was received, in which language, how big the evenings were), ' +
+    'read through aggregate statements that select nothing but COUNTs and SUMs of tables the box already writes: ' +
+    'no row, id, name, caption or photograph is in it, and its shape declares no free-text field',
   'get /api/site/diagnostic':
     'a closed id and a closed state for each optional capability, from booleans the box keeps ' +
     'about itself: no host, address, key or token, and no event is read',

@@ -143,7 +143,7 @@ addresses that never asked for it, and to learn which addresses already use the 
 ## Amendment, 17/12/2026: where requests come from
 
 The "Create your wall" line (a link on the shared album, the invitation page and the guest feed) adds an optional `from` to the form: a closed enum of the three kinds
-of page. The operator reads how many requests and opened accounts each brought. The figures live in their own table, `signup_origin_counts` (migration 052), keyed
+of page. The operator reads how many requests and opened accounts each brought. The figures live in their own table, `signup_origin_counts` (migration 053), keyed
 by UTC day and origin, **not** in a count over `signup_requests`: requests are erased after 60 days at most and with their client, so a count over them would shrink
 with every sweep and every erasure, and "since the start" would be false. A request is counted once when first admitted (not on a resend, which keeps the first
 origin) and an account once, in the transaction that moves the request to `approved`. Nothing personal is stored in the counters, so erasure leaves them.

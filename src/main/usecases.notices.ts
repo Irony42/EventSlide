@@ -93,5 +93,9 @@ export const noticeUseCases = (
     audit: adapters.audit,
     clock: adapters.clock,
   }),
-  pruneMailBudget: makePruneMailBudget({ budget: adapters.mailBudget, clock: adapters.clock }),
+  pruneMailBudget: makePruneMailBudget({
+    budget: adapters.mailBudget,
+    throttle: adapters.guestMailThrottle,
+    clock: adapters.clock,
+  }),
 })

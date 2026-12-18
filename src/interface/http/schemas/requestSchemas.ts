@@ -17,6 +17,7 @@ import { PHOTO_STATUSES } from '../../../domain/photos/photoStatus'
 import { REACTION_KINDS } from '../../../domain/reactions/reactionKind'
 import { SIGNUP_ORIGINS } from '../../../domain/signups/signupOrigin'
 import { EmailAddress } from '../../../domain/users/emailAddress'
+import { GUEST_LOCALES } from '../../../domain/stats/statsMetric'
 import { GUIDED_TOURS } from '../../../domain/users/guidedTour'
 import {
   accentHueRange,
@@ -219,6 +220,9 @@ export const joinBody = z.strictObject({
   displayName: z.string().max(120).nullish(),
   // The rehearsal's key (spec 38). Absent for every real guest.
   testToken: z.string().min(1).max(128).optional(),
+  // The language the phone shows (spec 44): counted for a new guest, stored nowhere. An unknown tag is
+  // dropped, not refused (a statistic never fails an arrival), and an old client that sends none is the ordinary case.
+  locale: z.enum(GUEST_LOCALES).optional().catch(undefined),
 })
 
 // -------------------------------------------------------------------- guest --

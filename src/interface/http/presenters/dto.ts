@@ -7,6 +7,7 @@
  * uploader's raw EXIF. Note what is absent from every DTO below.
  */
 
+import type { SiteStats } from '../../../domain/site/instanceStats'
 import type { AnnouncementKind } from '../../../domain/announcements/announcementRules'
 import type { AnnouncementState } from '../../../domain/announcements/announcementSchedule'
 import type { ClipJobStatus } from '../../../domain/clips/clipJobStatus'
@@ -1626,6 +1627,12 @@ export interface AboutFeaturesDto {
    */
   readonly hostMail: boolean
   /**
+   * The box writes to the guests who gave an address (spec 45, ADR 0030): it can deliver mail (`SMTP_URL` and
+   * `MAIL_FROM`) **and** `GUEST_MAILS` is `on`. The invitation's page offers its optional address field only when this
+   * is `true`. Always present; a client that cannot read it treats it as `false`.
+   */
+  readonly guestMail: boolean
+  /**
    * `ALLOW_CUSTOM_SLUGS` (P4-09 / D-14): a host may type the event's address. When `false`, a create
    * that sends a `slug` is refused with `400 event.customSlugNotAllowed`, so the creation form does not
    * offer the field at all. Always present.
@@ -1899,6 +1906,39 @@ export interface SiteEventDto {
   readonly photoCount: number
 }
 
+/**
+ * `GET /api/site/clients/:clientId/stats`: one client's figures, counts only (docs/API.md §1, spec 44).
+ * `guestLocales` is `null` while no guest language is counted; `rhythm` is sends per 15-minute slot
+ * from `rhythmStart`.
+ */
+export interface SiteClientStatsDto {
+  readonly totals: {
+    readonly photos: number
+    readonly hostPhotos: number
+    readonly clips: number
+    readonly hostClips: number
+    readonly clipDurationMs: number
+    readonly guests: number
+    readonly telegramGuests: number
+    readonly senders: number
+    readonly reactions: number
+    readonly guestLocales: Readonly<
+      Record<'fr' | 'en' | 'de' | 'es' | 'it' | 'nl' | 'pt', number>
+    > | null
+  }
+  readonly events: readonly {
+    readonly eventId: string
+    readonly clips: number
+    readonly guests: number
+    readonly senders: number
+    readonly reactions: number
+    readonly peakPerMinute: number
+    readonly invitationLanguage: 'fr' | 'en' | 'de' | 'es' | 'it' | 'nl' | 'pt' | null
+    readonly rhythmStart: string | null
+    readonly rhythm: readonly number[]
+  }[]
+}
+
 export interface SiteEventPageDto {
   readonly items: readonly SiteEventDto[]
   readonly next: string | null
@@ -1945,6 +1985,21 @@ export interface SiteActivationDto {
     readonly shared: number
   }
 }
+
+/** A response object as it goes on the wire: every instant an ISO string. */
+export type Wire<T> = T extends Date
+  ? string
+  : T extends readonly (infer U)[]
+    ? readonly Wire<U>[]
+    : T extends object
+      ? { readonly [K in keyof T]: Wire<T[K]> }
+      : T
+
+/**
+ * `GET /api/site/stats`: the operator's statistics of the instance over a period (spec 44, section 4). Counts,
+ * sizes and instants only, in the closed vocabulary of `SITE_STATS_SHAPE`: no label, no id, no name.
+ */
+export type SiteStatsDto = Wire<SiteStats>
 
 /**
  * One line of the log as the **operator** reads it. Unlike the client's view it names the account

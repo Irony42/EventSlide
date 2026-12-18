@@ -18,6 +18,7 @@ import { makeRenameClient } from '../application/usecases/clients/renameClient'
 import { makeResumeClient } from '../application/usecases/clients/resumeClient'
 import { makeSetClientCeilings } from '../application/usecases/clients/setClientCeilings'
 import { makeSuspendClient } from '../application/usecases/clients/suspendClient'
+import { makeGetSiteStats } from '../application/usecases/site/getSiteStats'
 import { makeGetSiteEventState } from '../application/usecases/site/getSiteEventState'
 import { makeGetSiteGuestbookState } from '../application/usecases/site/getSiteGuestbookState'
 import { makeGetSitePhotoState } from '../application/usecases/site/getSitePhotoState'
@@ -32,6 +33,7 @@ import { makeGetActivationFunnel } from '../application/usecases/site/getActivat
 import { makeGetDiagnostic } from '../application/usecases/site/getDiagnostic'
 import { makeListSiteAccounts } from '../application/usecases/site/listSiteAccounts'
 import { makeListSiteAudit } from '../application/usecases/site/listSiteAudit'
+import { makeGetSiteClientStats } from '../application/usecases/site/getSiteClientStats'
 import { makeListSiteClientEvents } from '../application/usecases/site/listSiteClientEvents'
 import { makeListSiteClients } from '../application/usecases/site/listSiteClients'
 import { makeApproveSignup } from '../application/usecases/signups/approveSignup'
@@ -166,12 +168,19 @@ export const clientsUseCases = (
     // The operator's reads (G2-14): the read model and the log, and nothing else.
     listSiteClients: makeListSiteClients({ overview: adapters.siteOverview }),
     listSiteClientEvents: makeListSiteClientEvents({ overview: adapters.siteOverview }),
+    getSiteClientStats: makeGetSiteClientStats({ stats: adapters.siteClientStats }),
     listSiteAccounts: makeListSiteAccounts({ overview: adapters.siteOverview }),
     listSiteAudit: makeListSiteAudit({ audit: adapters.audit }),
     getDiagnostic: makeGetDiagnostic({ facts: adapters.boxFacts }),
     getActivationFunnel: makeGetActivationFunnel({
       funnel: adapters.activationFunnel,
       clock: adapters.clock,
+    }),
+    // The instance statistics (spec 44): the zone is the box's own (`TZ`), where a day begins.
+    getSiteStats: makeGetSiteStats({
+      stats: adapters.siteStats,
+      clock: adapters.clock,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     }),
     renameClient: makeRenameClient({
       clients: adapters.clients,

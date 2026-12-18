@@ -14,9 +14,11 @@ import { type SharedHooks } from './usecases.shared'
 export const guestsUseCases = (
   adapters: Adapters,
   policy: UseCasePolicy,
-  { invalidateReel, invalidateBook, invalidateExport, clearFeatured }: SharedHooks,
+  { invalidateReel, invalidateBook, invalidateExport, clearFeatured, engagement }: SharedHooks,
 ) => ({
   // guests
+  // Counts an event of the box for the statistics: the HTTP layer's own refusals (spec 44).
+  recordEngagement: engagement,
   joinEvent: makeJoinEvent({
     events: adapters.events,
     clients: adapters.clients,
@@ -27,6 +29,8 @@ export const guestsUseCases = (
     bus: adapters.bus,
     operatorName: policy.operatorName,
     maxGuestsPerEvent: policy.events.maxGuestsPerEvent,
+    // The language of an arrival, counted (spec 44).
+    engagement,
     // The rehearsal's arrival (spec 38): its key.
     rehearsal: { preparation: adapters.preparation, secretTokens: adapters.secretTokens },
   }),
