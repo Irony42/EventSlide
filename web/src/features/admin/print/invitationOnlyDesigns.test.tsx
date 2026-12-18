@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ComponentType } from 'react'
 import { renderWithProviders } from '../../../testing/renderWithProviders'
+import { DEFAULT_CONSERVE_VARIANT } from '../../../lib/print/printDesigns'
+import { DEFAULT_CARREAU_BORDER, DEFAULT_CARREAU_MOTIF } from '../../../lib/print/tiles'
 import { PrintCard, type DesignProps } from './PrintCard'
 import { Bocal } from './PrintInvitationBocal'
 import { Carnet } from './PrintInvitationCarnet'
@@ -12,6 +14,9 @@ const WITHOUT_INVITATION: DesignProps = {
   surface: 'paper',
   household: undefined,
   disc: 'fill',
+  motif: DEFAULT_CARREAU_MOTIF,
+  border: DEFAULT_CARREAU_BORDER,
+  variant: DEFAULT_CONSERVE_VARIANT,
   texts: { title: 'Les 40 ans de Léa', tagline: '', note: null, date: null, table: null },
   qr: null,
   monogram: 'L',
