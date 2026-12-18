@@ -641,7 +641,10 @@ tests/e2e/
 --retries=0` on `chromium-desktop`, `webkit-mobile` and, for `offline/` specs, `chromium-offline`
   (`scripts/changedSpecs.ts` picks the files; `perf/` and `visual/` specs are left to their own jobs;
   no changed spec means the job passes after a note). It diffs against the pull request's own base,
-  so a stacked pull request is compared with its parent. One failure in five is the finding.
+  so a stacked pull request is compared with its parent. One failure in five is the finding. A spec
+  that is a matrix of its own (`HEAVY_SPECS` in `scripts/changedSpecs.ts`, today
+  `invite-designs-fit`) is too large to run five times in the step: it runs once, still with
+  `--retries=0`.
 - **The browsers run in the Playwright container.** The `e2e-shard`, `quarantine`, `repeat-changed-specs`
   and `visual` jobs run in `mcr.microsoft.com/playwright:v<version>-noble`, where `<version>` is the exact
   `@playwright/test` of `package-lock.json` (1.65.2 today). The image holds the browsers, their system
