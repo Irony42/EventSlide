@@ -47,6 +47,9 @@ import { SqlitePurgeNoticeLedger } from '../infrastructure/db/sqlitePurgeNoticeL
 import { SqliteEventMailNoticeLedger } from '../infrastructure/db/sqliteEventMailNoticeLedger'
 import { SqliteHostFeedbackRepository } from '../infrastructure/db/sqliteHostFeedbackRepository'
 import { SqliteHostAnnouncementRepository } from '../infrastructure/db/sqliteHostAnnouncementRepository'
+import { SqliteGuestContactRepository } from '../infrastructure/db/sqliteGuestContactRepository'
+import { SqliteGuestMailLedger } from '../infrastructure/db/sqliteGuestMailLedger'
+import { SqliteGuestMailThrottle } from '../infrastructure/db/sqliteGuestMailThrottle'
 import { SqliteMailBudget } from '../infrastructure/db/sqliteMailBudget'
 import { SqliteMailPreferenceRepository } from '../infrastructure/db/sqliteMailPreferenceRepository'
 import { SqliteTourLedger } from '../infrastructure/db/sqliteTourLedger'
@@ -706,7 +709,14 @@ export const createContainer = async (
     preparation: new SqlitePreparationRepository(db),
     purgeNotices: new SqlitePurgeNoticeLedger(db),
     eventMailNotices: new SqliteEventMailNoticeLedger(db),
-    mailBudget: new SqliteMailBudget(db, config.hostMail.followUpMaxPerDay),
+    mailBudget: new SqliteMailBudget(
+      db,
+      config.hostMail.followUpMaxPerDay,
+      config.guestMail.maxPerDay,
+    ),
+    guestContacts: new SqliteGuestContactRepository(db),
+    guestMailLedger: new SqliteGuestMailLedger(db),
+    guestMailThrottle: new SqliteGuestMailThrottle(db),
     hostAnnouncements: new SqliteHostAnnouncementRepository(db),
     hostFeedback: new SqliteHostFeedbackRepository(db),
     mailPreferences: new SqliteMailPreferenceRepository(db),
@@ -1154,6 +1164,7 @@ export const createContainer = async (
     siteAdmin: config.siteAdmin,
     signup: { mode: config.signup.mode, rateLimitPerHour: config.signup.rateLimitPerHour },
     hostMailNotices: config.hostMail.notices === 'on',
+    guestMails: config.guestMail.mails === 'on',
     hostFeedback: config.hostFeedback.enabled,
     eventSlugs: { custom: config.events.allowCustomSlugs, suffix: config.events.slugSuffix },
     newClientCeilings: config.newClientCeilings,

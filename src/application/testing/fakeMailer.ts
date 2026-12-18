@@ -17,6 +17,8 @@ export interface SentMail {
   readonly html: string | null
   /** `null` when the message named no reply address. */
   readonly replyTo: string | null
+  /** The one-click `List-Unsubscribe` URL, or `null` when the message carried none. */
+  readonly listUnsubscribe: string | null
 }
 
 /**
@@ -58,6 +60,7 @@ export class FakeMailer implements Mailer {
       text: mail.text,
       html: mail.html ?? null,
       replyTo: mail.replyTo?.value ?? null,
+      listUnsubscribe: mail.listUnsubscribe?.url ?? null,
     })
     return ok(undefined)
   }

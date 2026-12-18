@@ -87,6 +87,7 @@ import { SqliteEventMailNoticeLedger } from '../src/infrastructure/db/sqliteEven
 import { SqliteGuestInviteRepository } from '../src/infrastructure/db/sqliteGuestInviteRepository'
 import { makePruneMailBudget } from '../src/application/usecases/notices/pruneMailBudget'
 import { SqliteHostAnnouncementRepository } from '../src/infrastructure/db/sqliteHostAnnouncementRepository'
+import { SqliteGuestMailThrottle } from '../src/infrastructure/db/sqliteGuestMailThrottle'
 import { SqliteMailBudget } from '../src/infrastructure/db/sqliteMailBudget'
 import { SqliteSignupRepository } from '../src/infrastructure/db/sqliteSignupRepository'
 import { EmailAddress } from '../src/domain/users/emailAddress'
@@ -338,6 +339,7 @@ const execute = async (
         // The daily mail counts older than a week (spec 32): the same use case as the timer's.
         pruneMailBudget: makePruneMailBudget({
           budget: new SqliteMailBudget(db, config.hostMail.followUpMaxPerDay),
+          throttle: new SqliteGuestMailThrottle(db),
           clock: systemClock,
         }),
         pruneAuditLog: makePruneAuditLog({

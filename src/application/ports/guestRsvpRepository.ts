@@ -23,6 +23,11 @@ export type GuestRsvpAdmission =
   | { readonly kind: 'refused'; readonly refusal: RsvpRefusal }
   /** `changeOnly` was asked and the reply is not there (deleted meanwhile): nothing was written. */
   | { readonly kind: 'gone' }
+  /**
+   * The address would change a fourth time today (`ADDRESS_CHANGES_PER_REPLY_PER_DAY`, spec 45): **nothing was
+   * written**, neither the reply nor the address. Only answered to a call that carried a `contact`.
+   */
+  | { readonly kind: 'addressRefused' }
 
 /** What `admit` judges against, besides the thousand-reply ceiling it always applies. */
 /** An owner who ticked the daily summary and has something new to be told (spec 32, R2). */
@@ -37,7 +42,23 @@ export interface DigestCandidate {
   readonly lastChangeAt: Date
 }
 
+/**
+ * What a reply says about its address (spec 45), written by `admit` **in its own `.immediate()` transaction**, with the
+ * reply: a refused or gone admission writes no address, and the cap on changes is decided where the row is.
+ *
+ * - `{ email, stopToken }` sets the address (`email` already normalised by `parseGuestAddress`). The same address as the
+ *   one held changes nothing (and costs no change). A different one, or the first, **counts as a change** (three a day
+ *   and per reply, `addressRefused` beyond), takes the new `stopToken` (the old link stops with the old address) and
+ *   disarms a recovery link armed for the old one.
+ * - `{ remove: true }` erases the address and keeps the reply; it counts for nothing.
+ * - absent: the address is left as it is.
+ */
+export type GuestContactChange =
+  { readonly email: string; readonly stopToken: string } | { readonly remove: true }
+
 export interface GuestRsvpAdmitLimits {
+  /** What the reply says about its address, written in the same transaction (spec 45). */
+  readonly contact?: GuestContactChange
   /** Places in people, or `null` for none (lot 4). */
   readonly capacity: number | null
   /**
@@ -78,7 +99,7 @@ export interface GuestRsvpRepository {
   findByHousehold(eventId: EventId, householdId: string): Promise<GuestRsvp | null>
 
   /**
-   * Stores a reply, or changes one, or says why not, deciding **inside one write transaction**
+   * Stores a reply (and, with `limits.contact`, its address), or changes one, or says why not, deciding **inside one write transaction**
    * (`rsvpAdmissionFor`, the same function the fake runs):
    *
    * - a reply whose id the event already holds, or whose household already has one, is a **change**:

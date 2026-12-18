@@ -58,6 +58,9 @@ import type { PurgeNoticeLedger } from '../application/ports/purgeNoticeLedger'
 import type { EventMailNoticeLedger } from '../application/ports/eventMailNoticeLedger'
 import type { HostFeedbackRepository } from '../application/ports/hostFeedbackRepository'
 import type { HostAnnouncementRepository } from '../application/ports/hostAnnouncementRepository'
+import type { GuestContactRepository } from '../application/ports/guestContactRepository'
+import type { GuestMailLedger } from '../application/ports/guestMailLedger'
+import type { GuestMailThrottle } from '../application/ports/guestMailThrottle'
 import type { MailBudget } from '../application/ports/mailBudget'
 import type { MailPreferenceRepository } from '../application/ports/mailPreferenceRepository'
 import type { TourLedger } from '../application/ports/tourLedger'
@@ -222,6 +225,12 @@ export interface Adapters {
   readonly eventMailNotices: EventMailNoticeLedger
   /** How many mails the box sent today, against `MAIL_FOLLOWUP_MAX_PER_DAY` (spec 32). */
   readonly mailBudget: MailBudget
+  /** The address a guest gave with a reply (spec 45, ADR 0030). Nothing reads it while `GUEST_MAILS` is off. */
+  readonly guestContacts: GuestContactRepository
+  /** Which mails to guests were served, one row per reply, kind and key (spec 45). */
+  readonly guestMailLedger: GuestMailLedger
+  /** The per-address and per-event counters that bound the mails to guests (spec 45). */
+  readonly guestMailThrottle: GuestMailThrottle
   /** The operator's announcements to the hosts and who they reached (spec 32, lot 2, A8). */
   readonly hostAnnouncements: HostAnnouncementRepository
   /** The hosts' feedback, the answers to the ask and who was already mailed about it (spec 43). */
