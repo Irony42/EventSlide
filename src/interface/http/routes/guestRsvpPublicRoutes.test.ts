@@ -171,7 +171,17 @@ const buildWorld = async (
       },
     },
     usecases: {
-      viewGuestInvite: makeViewGuestInvite({ events, invites, rsvps, clock }),
+      viewGuestInvite: makeViewGuestInvite({
+        events,
+        invites,
+        rsvps,
+        clock,
+        gateReader: makeGuestMailGateReader({
+          events,
+          invites,
+          clients: new FakeClientRepository(),
+        }),
+      }),
       submitRsvp: makeSubmitRsvp({ ...own, ids }),
       viewOwnMail: makeViewOwnMail(own),
       stopGuestMails: makeStopGuestMails({ contacts, bus }),

@@ -102,7 +102,17 @@ const journey = async (): Promise<{ editToken: string }> => {
     logger,
     config: { accessLog: { enabled: true, level: 'trace', pretty: false, ...INSTANCE } },
     usecases: {
-      viewGuestInvite: makeViewGuestInvite({ events, invites, rsvps, clock: own.clock }),
+      viewGuestInvite: makeViewGuestInvite({
+        events,
+        invites,
+        rsvps,
+        clock: own.clock,
+        gateReader: makeGuestMailGateReader({
+          events,
+          invites,
+          clients: new FakeClientRepository(),
+        }),
+      }),
       submitRsvp: makeSubmitRsvp({ ...own, ids: new SequentialIdGenerator() }),
       getOwnRsvp: makeGetOwnRsvp(own),
       updateOwnRsvp: makeUpdateOwnRsvp(own),
@@ -256,7 +266,17 @@ const mailJourney = async (): Promise<{ stopToken: string; editToken: string }> 
     logger,
     config: { accessLog: { enabled: true, level: 'trace', pretty: false, ...INSTANCE } },
     usecases: {
-      viewGuestInvite: makeViewGuestInvite({ events, invites, rsvps, clock: own.clock }),
+      viewGuestInvite: makeViewGuestInvite({
+        events,
+        invites,
+        rsvps,
+        clock: own.clock,
+        gateReader: makeGuestMailGateReader({
+          events,
+          invites,
+          clients: new FakeClientRepository(),
+        }),
+      }),
       submitRsvp: makeSubmitRsvp({ ...own, ids: new SequentialIdGenerator() }),
       getOwnRsvp: makeGetOwnRsvp(own),
       updateOwnRsvp: makeUpdateOwnRsvp(own),

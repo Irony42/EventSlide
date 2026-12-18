@@ -15,6 +15,8 @@ import type { Clock } from '../../ports/clock'
 import type { EventRepository } from '../../ports/eventRepository'
 import type { GuestInviteRepository } from '../../ports/guestInviteRepository'
 import type { GuestRsvpRepository } from '../../ports/guestRsvpRepository'
+import { guestMailGateOpen } from '../../../domain/guestMail/guestMailGate'
+import type { GuestMailGateReader } from '../guestMail/guestMailGate'
 import { stateOfOpened } from '../guestRsvps/publicRsvpAccess'
 
 /**
@@ -72,8 +74,9 @@ export interface GuestRsvpPageView {
    */
   readonly absentNoteAvailable: boolean
   /**
-   * The invitation's own switch for the mails to guests (spec 45). The box's own `GUEST_MAILS` is read by the
-   * page from `/api/about`; the field shows only with both.
+   * Whether the server would take an address for this invitation now (spec 45): the **same predicate as the send
+   * gate** (the host's switch, a cancelled or taken-down invitation, a suspended or closing client). The box's own
+   * `GUEST_MAILS` and the relay are read by the page from `/api/about`; the field shows only with both.
    */
   readonly mailOffered: boolean
 }
@@ -116,6 +119,8 @@ export interface ViewGuestInviteDeps {
   readonly invites: GuestInviteRepository
   readonly rsvps: Pick<GuestRsvpRepository, 'yesPeople' | 'showNames'>
   readonly clock: Clock
+  /** The facts of the mail gate (spec 45): `mailOffered` applies `guestMailGateOpen` to them. */
+  readonly gateReader: GuestMailGateReader
 }
 
 export type ViewGuestInvite = (input: {
@@ -125,7 +130,7 @@ export type ViewGuestInvite = (input: {
 const notAvailable = (): DomainError => DomainError.notFound('guestInvite.notAvailable')
 
 export const makeViewGuestInvite =
-  ({ events, invites, rsvps, clock }: ViewGuestInviteDeps): ViewGuestInvite =>
+  ({ events, invites, rsvps, clock, gateReader }: ViewGuestInviteDeps): ViewGuestInvite =>
   async ({ token: raw }) => {
     const token = GuestInviteToken.create(raw)
     if (!token.ok) return err(notAvailable())
@@ -140,7 +145,7 @@ export const makeViewGuestInvite =
 
     const settings = (await invites.findRsvpSettings(event.id)) ?? DEFAULT_RSVP_SETTINGS
     const { form } = settings
-    const mail = await invites.findMailSettings(event.id)
+    const mailFacts = await gateReader(event.id)
     const state = await stateOfOpened({ event, invite, served, settings }, rsvps, clock.now())
     // The proof reads the replies only when the host asked for it, and never once nothing is asked.
     const proof =
@@ -175,7 +180,9 @@ export const makeViewGuestInvite =
         form.absentNote &&
         event.settings.allowGuestbook &&
         acceptsGuestbookEntries(event, clock.now()),
-      mailOffered: mail?.guestMails ?? true,
+      // `featureOn` is the box's: the page reads it from `/api/about`.
+      mailOffered:
+        mailFacts !== null && guestMailGateOpen({ ...mailFacts, featureOn: true }, 'receipt'),
     }
 
     const { content } = invite

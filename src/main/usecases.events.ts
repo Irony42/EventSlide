@@ -36,6 +36,7 @@ import { makeUpdateEventSettings } from '../application/usecases/events/updateEv
 import { makeGetEventLimits } from '../application/usecases/events/getEventLimits'
 import { makeSweepPurgeNotices } from '../application/usecases/events/sweepPurgeNotices'
 import { makeGetEventView } from '../application/usecases/events/getEventView'
+import { makeGuestMailGateReader } from '../application/usecases/guestMail/guestMailGateReader'
 import { makeViewGuestInvite } from '../application/usecases/guestInvites/viewGuestInvite'
 import { makeGetGuestInviteLogoMedia } from '../application/usecases/guestInvites/getGuestInviteLogoMedia'
 import { makeGetGuestInvite } from '../application/usecases/guestInvites/getGuestInvite'
@@ -251,6 +252,11 @@ export const eventsUseCases = (
     invites: adapters.guestInvites,
     rsvps: adapters.guestRsvps,
     clock: adapters.clock,
+    gateReader: makeGuestMailGateReader({
+      events: adapters.events,
+      invites: adapters.guestInvites,
+      clients: adapters.clients,
+    }),
   }),
   // The guests' replies, the guests' side (spec 30): public, one refusal, the token bound to the event.
   submitRsvp: makeSubmitRsvp({

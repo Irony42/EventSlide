@@ -80,21 +80,41 @@ describe('viewGuestInvite (spec 29)', () => {
     expect(after.ok && after.value.rsvp.mailOffered).toBe(false)
   })
 
-  it('offers the mails when the invitation has no settings row to say otherwise', async () => {
-    publish(WEDDING)
-    const silent = Object.assign(Object.create(scene.invites) as typeof scene.invites, {
-      findMailSettings: async () => null,
-    })
-    const run = makeViewGuestInvite({
-      events: scene.events,
-      invites: silent,
-      rsvps: new FakeGuestRsvpRepository(),
-      clock: scene.clock,
+  describe('mailOffered follows the send gate', () => {
+    const open = {
+      invitationSwitchOn: true,
+      invitationCancelled: false,
+      eventTakenDown: false,
+      clientSuspended: false,
+      clientClosing: false,
+    }
+    const offered = async (facts: typeof open | null): Promise<boolean | undefined> => {
+      publish(WEDDING)
+      const run = makeViewGuestInvite({
+        events: scene.events,
+        invites: scene.invites,
+        rsvps: new FakeGuestRsvpRepository(),
+        clock: scene.clock,
+        gateReader: async () => facts,
+      })
+      const seen = await run({ token: tokenOfSeven })
+      return seen.ok ? seen.value.rsvp.mailOffered : undefined
+    }
+
+    it('is on when every fact of the gate is open', async () => {
+      expect(await offered(open)).toBe(true)
     })
 
-    const seen = await run({ token: tokenOfSeven })
-
-    expect(seen.ok && seen.value.rsvp.mailOffered).toBe(true)
+    it.each([
+      ['the invitation switch is off', { ...open, invitationSwitchOn: false }],
+      ['the invitation is cancelled', { ...open, invitationCancelled: true }],
+      ['the event is taken down', { ...open, eventTakenDown: true }],
+      ['the client is suspended', { ...open, clientSuspended: true }],
+      ['the client is closing', { ...open, clientClosing: true }],
+      ['the gate reads nothing', null],
+    ])('is off when %s', async (_label, facts) => {
+      expect(await offered(facts)).toBe(false)
+    })
   })
 
   it('hands the current join code over only while the evening is on', async () => {

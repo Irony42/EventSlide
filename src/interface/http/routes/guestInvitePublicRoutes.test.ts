@@ -2,6 +2,8 @@ import request from '../testing/request'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { makeGetGuestInviteLogoMedia } from '../../../application/usecases/guestInvites/getGuestInviteLogoMedia'
 import { makeViewGuestInvite } from '../../../application/usecases/guestInvites/viewGuestInvite'
+import { makeGuestMailGateReader } from '../../../application/usecases/guestMail/guestMailGateReader'
+import { FakeClientRepository } from '../../../application/testing/fakeClientRepository'
 import { AT, aGuestInvite, anEvent } from '../../../application/testing/builders'
 import { FakeEventRepository } from '../../../application/testing/fakeEventRepository'
 import { FakeClock } from '../../../application/testing/fakeClock'
@@ -120,6 +122,11 @@ const buildWorld = async (perMinute = 200): Promise<World> => {
         invites,
         rsvps: new FakeGuestRsvpRepository(),
         clock: new FakeClock(AT),
+        gateReader: makeGuestMailGateReader({
+          events,
+          invites,
+          clients: new FakeClientRepository(),
+        }),
       }),
       getGuestInviteLogoMedia: makeGetGuestInviteLogoMedia({ events, invites, media }),
     },

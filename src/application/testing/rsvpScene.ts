@@ -296,7 +296,13 @@ export const rsvpScene = async (
       ids,
       clock,
     }),
-    view: makeViewGuestInvite({ events, invites, rsvps, clock }),
+    view: makeViewGuestInvite({
+      events,
+      invites,
+      rsvps,
+      clock,
+      gateReader: makeGuestMailGateReader({ events, invites, clients: new FakeClientRepository() }),
+    }),
     token: async () => (await invites.findByEvent(WEDDING))?.token.value ?? 'absent',
   }
 }
