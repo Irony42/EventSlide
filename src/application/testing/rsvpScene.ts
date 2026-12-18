@@ -124,6 +124,7 @@ export interface RsvpScene extends GuestInviteScene {
   readonly contacts: FakeGuestContactRepository
   readonly mailLedger: FakeGuestMailLedger
   readonly mailer: FakeMailer
+  readonly logger: CapturingLogger
   readonly mailBudget: FakeMailBudget
   readonly mailThrottle: FakeGuestMailThrottle
   readonly guestMail: GuestMailReceipts
@@ -163,6 +164,7 @@ export const rsvpScene = async (
   const publicAccess = { events, invites }
   const secrets = new FakeSecretTokens()
   const mailer = new FakeMailer()
+  const logger = new CapturingLogger()
   const mailBudget = new FakeMailBudget(null, null)
   const mailThrottle = new FakeGuestMailThrottle()
   const gate = createGuestMailGate(
@@ -176,7 +178,7 @@ export const rsvpScene = async (
     throttle: mailThrottle,
     budget: mailBudget,
     mailer,
-    logger: new CapturingLogger(),
+    logger,
     digest: (text) => secrets.digestOf(text),
     gate,
     secrets,
@@ -248,6 +250,7 @@ export const rsvpScene = async (
     contacts,
     mailLedger,
     mailer,
+    logger,
     mailBudget,
     mailThrottle,
     guestMail,
