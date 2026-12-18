@@ -176,9 +176,10 @@ test.describe('the operator’s console', () => {
     await expect(page.getByRole('heading', { level: 1, name: fr.siteStats.title })).toBeVisible()
     await expect(page.getByText(fr.siteStats.server.health.ok)).toBeVisible()
     // The two 24-hour charts are drawn (an `<svg role="img">`, not an `<img>`), and the disk is read.
-    await expect(
-      page.getByRole('img', { name: fr.siteStats.server.memory.curveLabel }),
-    ).toBeVisible()
+    // The label is matched up to its first comma: the accessible name is whitespace-normalised, so a
+    // no-break space inside the label would never match, and the chart appends its figures.
+    const curveName = fr.siteStats.server.memory.curveLabel.split(',')[0] ?? ''
+    await expect(page.getByRole('img', { name: new RegExp(`^${curveName}`) }).first()).toBeVisible()
     await expect(page.getByRole('meter', { name: fr.siteStats.server.disk.title })).toBeVisible()
     await noContentOnScreen(page)
     await page.getByRole('link', { name: fr.site.navClients, exact: true }).click()

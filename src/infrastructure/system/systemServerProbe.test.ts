@@ -77,6 +77,30 @@ describe('the system server probe', () => {
     expect(memory.appLimitBytes).toBe(1_073_741_824)
   })
 
+  it('leaves out the reclaimable page cache, as docker stats does', async () => {
+    await writeFile(join(cgroup, 'memory.current'), '734003200\n')
+    await writeFile(join(cgroup, 'memory.max'), '1073741824\n')
+    await writeFile(
+      join(cgroup, 'memory.stat'),
+      'anon 100\nfile 300000000\ninactive_anon 5\ninactive_file 234003200\nactive_file 1\n',
+    )
+    const { memory } = await probe().read()
+    expect(memory.appBytes).toBe(500_000_000)
+  })
+
+  it('uses the whole of memory.current when memory.stat is absent or holds no inactive_file', async () => {
+    await writeFile(join(cgroup, 'memory.current'), '700')
+    expect((await probe().read()).memory.appBytes).toBe(700)
+    await writeFile(join(cgroup, 'memory.stat'), 'anon 1\ninactive_file nonsense\n')
+    expect((await probe().read()).memory.appBytes).toBe(700)
+  })
+
+  it('never goes below zero when the page cache is larger than the counter', async () => {
+    await writeFile(join(cgroup, 'memory.current'), '100')
+    await writeFile(join(cgroup, 'memory.stat'), 'inactive_file 500\n')
+    expect((await probe().read()).memory.appBytes).toBe(0)
+  })
+
   it('has no ceiling when the cgroup says max', async () => {
     await writeFile(join(cgroup, 'memory.current'), '500')
     await writeFile(join(cgroup, 'memory.max'), 'max\n')

@@ -39,10 +39,10 @@
 
 .swatch {
   display: inline-block;
-  width: 0.7rem;
-  height: 0.7rem;
+  width: var(--chart-swatch-size);
+  height: var(--chart-swatch-size);
   margin-inline-end: var(--space-2);
-  border-radius: 2px;
+  border-radius: var(--chart-cell-radius);
   vertical-align: -1px;
 }
 
@@ -68,20 +68,24 @@
 }
 
 .barTrack {
-  height: 0.6rem;
+  height: var(--chart-bar-height);
 }
 
 .barFill {
   display: block;
   height: 100%;
-  min-width: 2px;
+  min-width: var(--chart-bar-min);
   border-start-end-radius: var(--radius-sm);
   border-end-end-radius: var(--radius-sm);
   background: var(--accent);
 }
 
 .hatched .barFill {
-  background: repeating-linear-gradient(135deg, var(--text-muted) 0 3px, transparent 3px 7px);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--text-muted) 0 var(--chart-hatch-stripe),
+    transparent var(--chart-hatch-stripe) var(--chart-hatch-period)
+  );
 }
 
 .barValue {
@@ -98,20 +102,20 @@
 /* ---- Heatmap ---- */
 .heat {
   display: grid;
-  grid-template-columns: 2.5rem repeat(var(--heat-columns), minmax(0, 1fr));
-  gap: 2px;
+  grid-template-columns: var(--chart-heat-gutter) repeat(var(--heat-columns), minmax(0, 1fr));
+  gap: var(--chart-cell-gap);
   font-size: var(--text-xs);
   color: var(--text-muted);
 }
 
 .heatCell {
   aspect-ratio: 1.6;
-  border-radius: 3px;
+  border-radius: var(--chart-cell-radius);
 }
 
 .heatCell:hover {
-  outline: 2px solid var(--text-primary);
-  outline-offset: -1px;
+  outline: var(--chart-line-width) solid var(--text-primary);
+  outline-offset: calc(var(--chart-line-width) / -2);
 }
 
 .heatColumn {
@@ -129,14 +133,14 @@
 
 .scaleStep {
   display: inline-block;
-  width: 1.4rem;
-  height: 0.6rem;
-  border-radius: 2px;
+  width: var(--chart-step-width);
+  height: var(--chart-swatch-size);
+  border-radius: var(--chart-cell-radius);
 }
 
 /* ---- Meter ---- */
 .meter {
-  height: 0.5rem;
+  height: var(--chart-meter-height);
   margin-block: var(--space-1);
   overflow: hidden;
   border-radius: var(--radius-full);
@@ -197,4 +201,15 @@
 
 .tilesWide {
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+}
+
+/* ---- Line chart marks ---- */
+.line {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-width: var(--chart-line-width);
+}
+
+.area {
+  opacity: var(--chart-area-opacity);
 }

@@ -15,9 +15,11 @@ import { setBackgroundInterval } from '../time/backgroundTimers'
  *
  * - Disks: `bavail` (what the unprivileged process can use, as the upload guard reads it) for the free
  *   space, `blocks` for the total. A `statfs` that fails is `null` for that disk, not an exception.
- * - Memory of the application: cgroup v2 `memory.current` and `memory.max` (`max` is no ceiling), which
- *   is what the container is killed on and counts the tmpfs; without them (macOS, Windows, a host
- *   without cgroup v2) the resident set and no ceiling.
+ * - Memory of the application: cgroup v2 `memory.current` minus the `inactive_file` line of `memory.stat`
+ *   (what `docker stats` shows: `memory.current` counts the page cache, which the kernel gives back
+ *   under pressure and which would otherwise read as a full box), against `memory.max` (`max` is no
+ *   ceiling). It counts the tmpfs. Without `memory.stat` the whole of `memory.current` is used;
+ *   without cgroup v2 (macOS, Windows, a host without it) the resident set and no ceiling.
  * - Event-loop delay: a histogram that is reset every minute. A read answers the worse of the last full
  *   minute and the one running, so a stall that ended seconds ago is still on the screen.
  */
@@ -69,6 +71,19 @@ const sizeOf = async (path: string): Promise<number | null> => {
   }
 }
 
+/** The `inactive_file` line of a cgroup v2 `memory.stat`: reclaimable page cache, in bytes; 0 when absent. */
+const readInactiveFile = async (path: string): Promise<number> => {
+  try {
+    const line = (await readFile(path, 'utf8'))
+      .split('\n')
+      .find((l) => l.startsWith('inactive_file '))
+    const value = line === undefined ? '' : line.slice('inactive_file '.length).trim()
+    return /^\d+$/.test(value) ? Number(value) : 0
+  } catch {
+    return 0
+  }
+}
+
 const readNumber = async (path: string): Promise<number | null> => {
   try {
     const text = (await readFile(path, 'utf8')).trim()
@@ -110,6 +125,7 @@ export const createSystemServerProbe = ({
         temp,
         current,
         max,
+        inactiveFile,
       ] = await Promise.all([
         gaugeOf(mediaRoot),
         gaugeOf(databaseDir),
@@ -120,6 +136,7 @@ export const createSystemServerProbe = ({
         gaugeOf(tempDir),
         readNumber(`${cgroupRoot}/memory.current`),
         readNumber(`${cgroupRoot}/memory.max`),
+        readInactiveFile(`${cgroupRoot}/memory.stat`),
       ])
 
       const usage = process.memoryUsage()
@@ -142,7 +159,7 @@ export const createSystemServerProbe = ({
                 sameDiskAsMedia: mediaDevice !== null && mediaDevice === databaseDevice,
               },
         memory: {
-          appBytes: whole(inCgroup ? current : usage.rss),
+          appBytes: whole(inCgroup ? Math.max(0, current - inactiveFile) : usage.rss),
           appLimitBytes: inCgroup && max !== null ? whole(max) : null,
           heapBytes: whole(usage.heapUsed),
           rssBytes: whole(usage.rss),

@@ -3030,6 +3030,8 @@ export const de: UiText = {
     nav: 'Statistiken',
     title: 'Statistiken',
     subnavLabel: 'Teile der Seite',
+    chartSummary: (label: string, min: string, max: string, last: string) =>
+      `${label}: Minimum ${min}, Maximum ${max}, letzter Wert ${last}`,
     sections: {
       server: 'Server',
       activity: 'Aktivität',
@@ -3078,14 +3080,14 @@ export const de: UiText = {
         of: (limit: string) => `von ${limit}`,
         noLimit: 'ohne Obergrenze',
         detail: (heap: string) => `JS-Heap ${heap}`,
-        curveLabel: 'Speicher der App, letzte 24\u00a0Stunden',
+        curveLabel: 'Speicher der App, letzte 24 Stunden',
       },
       cpu: {
         title: 'Prozessor',
         unit: (cores: number) => `Last auf ${cores}\u00a0Kernen`,
         averages: (five: string, fifteen: string) =>
           `5\u00a0Min. ${five} · 15\u00a0Min. ${fifteen}`,
-        curveLabel: 'Prozessorlast, letzte 24\u00a0Stunden',
+        curveLabel: 'Prozessorlast, letzte 24 Stunden',
       },
       machine: {
         title: 'Speicher der Maschine',
@@ -3095,7 +3097,7 @@ export const de: UiText = {
       loop: {
         title: 'Reaktionsfähigkeit',
         hint: (max: string) => `Verzögerung der Node-Schleife (p99) · Spitze 24\u00a0Std. ${max}`,
-        curveLabel: 'Verzögerung der Node-Schleife, letzte 24\u00a0Stunden',
+        curveLabel: 'Verzögerung der Node-Schleife, letzte 24 Stunden',
       },
       database: {
         title: 'SQLite-Datenbank',
@@ -3111,7 +3113,7 @@ export const de: UiText = {
         title: 'Serverfehler',
         hint: (last: string | null) =>
           last === null
-            ? '5xx-Antworten in 24\u00a0Std. · keine'
+            ? '5xx-Antworten in 24 Std. · keine'
             : `5xx-Antworten in 24\u00a0Std. · letzte ${last}`,
       },
       response: {
@@ -3160,15 +3162,15 @@ export const de: UiText = {
         hint: 'aus der App nicht lesbar: der Telegram-Alarm des Betreibers kümmert sich darum',
       },
       memoryChart: {
-        title: 'Speicher der App, 24\u00a0Std.',
+        title: 'Speicher der App, 24 Std.',
         hint: 'Ein Messwert pro Viertelstunde, die Obergrenze des Containers oben.',
       },
       loadChart: {
-        title: 'Prozessorlast, 24\u00a0Std.',
-        hint: 'Last über 1\u00a0Minute; 4 = vier volle Kerne.',
+        title: 'Prozessorlast, 24 Std.',
+        hint: 'Last über 1 Minute; 4 = vier volle Kerne.',
       },
       resetNote:
-        'Die Kurven behalten 24\u00a0Std. im Speicher, ein Messwert pro Minute: Beim Neustart der App beginnen sie wieder bei null.',
+        'Die Kurven behalten 24 Std. im Speicher, ein Messwert pro Minute: Beim Neustart der App beginnen sie wieder bei null.',
     },
     instance: {
       periodLegend: 'Zeitraum',

@@ -15,8 +15,8 @@ import {
   momentText,
   NBSP,
   percentOf,
-  secondsBetween,
 } from './serverFigures'
+import { StartedAgo } from './Ticking'
 import type { ServerReading } from './useServerReading'
 import styles from './ServerCard.module.css'
 
@@ -50,7 +50,7 @@ export function ServerCard({ reading }: { readonly reading: ServerReading }) {
           <div className={styles['body']}>
             {server.error === null ? null : <p role="alert">{text.refreshFailed}</p>}
             {paused ? <p role="status">{text.paused}</p> : null}
-            <Overview server={server.data} nowMs={reading.nowMs} />
+            <Overview server={server.data} />
             <Gauges server={server.data} />
             <Details server={server.data} />
             <Now server={server.data} />
@@ -71,12 +71,11 @@ export function ServerCard({ reading }: { readonly reading: ServerReading }) {
   )
 }
 
-function Overview({ server, nowMs }: { readonly server: SiteServerDto; readonly nowMs: number }) {
+function Overview({ server }: { readonly server: SiteServerDto }) {
   const t = useTranslations()
   const text = t.siteStats.server
   const { locale } = useLocale()
   const started = formatDateTime(server.identity.appStartedAt, locale)
-  const sinceStart = secondsBetween(Date.parse(server.identity.appStartedAt), nowMs)
   return (
     <div className={styles['overview']}>
       <Badge tone={HEALTH_TONE[server.health]}>{text.health[server.health]}</Badge>
@@ -92,7 +91,7 @@ function Overview({ server, nowMs }: { readonly server: SiteServerDto; readonly 
         <div>
           <dt>{text.started}</dt>
           <dd>
-            {text.startedAgo(durationText(sinceStart, text))}
+            <StartedAgo startedAt={server.identity.appStartedAt} />
             {started === null ? null : <span className={styles['muted']}> ({started})</span>}
           </dd>
         </div>
@@ -152,6 +151,10 @@ function Gauges({ server }: { readonly server: SiteServerDto }) {
             used={media.totalBytes - media.freeBytes}
             total={media.totalBytes}
             label={text.disk.title}
+            valueText={text.disk.used(
+              formatBytes(media.totalBytes - media.freeBytes, locale),
+              formatBytes(media.totalBytes, locale),
+            )}
             title={`${percentOf(media.totalBytes - media.freeBytes, media.totalBytes)}${NBSP}%`}
           />
         )}
@@ -175,7 +178,12 @@ function Gauges({ server }: { readonly server: SiteServerDto }) {
         hint={`${limit === null ? text.memory.process : text.memory.container} · ${text.memory.detail(formatBytes(server.memory.heapBytes, locale))}`}
       >
         {limit === null ? null : (
-          <Meter used={server.memory.appBytes} total={limit} label={text.memory.title} />
+          <Meter
+            used={server.memory.appBytes}
+            total={limit}
+            label={text.memory.title}
+            valueText={`${formatBytes(server.memory.appBytes, locale)} ${text.memory.of(formatBytes(limit, locale))}`}
+          />
         )}
         <LineChart
           compact
@@ -201,6 +209,7 @@ function Gauges({ server }: { readonly server: SiteServerDto }) {
           used={server.cpu.load1x100}
           total={server.identity.cores * 100}
           label={text.cpu.title}
+          valueText={`${loadText(server.cpu.load1x100, locale)} ${text.cpu.unit(server.identity.cores)}`}
         />
         <LineChart
           compact
@@ -226,6 +235,7 @@ function Gauges({ server }: { readonly server: SiteServerDto }) {
           used={server.memory.machineTotalBytes - server.memory.machineFreeBytes}
           total={server.memory.machineTotalBytes}
           label={text.machine.title}
+          valueText={`${formatBytes(server.memory.machineFreeBytes, locale)} ${text.machine.free(formatBytes(server.memory.machineTotalBytes, locale))}`}
         />
       </StatTile>
     </StatTiles>
@@ -333,6 +343,7 @@ function Now({ server }: { readonly server: SiteServerDto }) {
             used={now.uploads.photosInFlight}
             total={now.uploads.photosMax}
             label={text.uploads.title}
+            valueText={`${now.uploads.photosInFlight} ${text.uploads.places(now.uploads.photosMax)}`}
           />
         </StatTile>
         <StatTile
@@ -345,6 +356,7 @@ function Now({ server }: { readonly server: SiteServerDto }) {
             used={now.photoProcessing.running}
             total={now.photoProcessing.limit}
             label={text.processing.title}
+            valueText={`${now.photoProcessing.running} / ${now.photoProcessing.limit}`}
             warnAt={1.1}
           />
         </StatTile>
@@ -394,6 +406,7 @@ function Services({ server }: { readonly server: SiteServerDto }) {
               used={services.mailsToday}
               total={services.mailDailyCap}
               label={text.mails.title}
+              valueText={`${services.mailsToday} ${text.mails.cap(services.mailDailyCap)}`}
             />
           )}
         </StatTile>

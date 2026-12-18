@@ -3076,7 +3076,7 @@ describe("createContainer: the operator's server monitor (spec 44)", () => {
     }
     expect((await read()).medianMs).toBe(0)
 
-    await request(booted.app).get('/api/ready')
+    await request(booted.app).get('/api/about')
 
     expect((await read()).medianMs).toBeGreaterThan(0)
   })

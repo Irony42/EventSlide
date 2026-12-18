@@ -75,8 +75,12 @@ describe('the Server card', () => {
     expect(await screen.findByRole('heading', { name: /Mémoire de l’appli, 24/ })).toBeVisible()
     expect(screen.getByRole('heading', { name: /Charge du processeur, 24/ })).toBeVisible()
     expect(screen.getByRole('img', { name: /Mémoire de l’appli, 24/ })).toBeVisible()
-    expect(screen.getByRole('img', { name: text.server.memory.curveLabel })).toBeVisible()
-    expect(screen.getByRole('img', { name: text.server.cpu.curveLabel })).toBeVisible()
+    expect(
+      screen.getByRole('img', { name: new RegExp(`^${text.server.memory.curveLabel}`) }),
+    ).toBeVisible()
+    expect(
+      screen.getByRole('img', { name: new RegExp(`^${text.server.cpu.curveLabel}`) }),
+    ).toBeVisible()
     expect(screen.getByText(text.server.resetNote)).toBeVisible()
   })
 

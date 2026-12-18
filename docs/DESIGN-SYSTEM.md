@@ -106,6 +106,18 @@ token exactly.
   --chart-seq-3: oklch(63.6% 0.168 254);
   --chart-seq-4: oklch(68.1% 0.142 252);
   --chart-seq-5: oklch(77.1% 0.101 251);
+  --chart-bar-height: 0.625rem; /* a bar of a bar list */
+  --chart-bar-min: 0.125rem; /* the shortest bar that is still seen */
+  --chart-meter-height: 0.5rem; /* a gauge */
+  --chart-swatch-size: 0.75rem; /* a legend key and a ramp step */
+  --chart-step-width: 1.5rem; /* a step of the heatmap's legend */
+  --chart-cell-radius: 0.1875rem; /* a heatmap cell, a swatch */
+  --chart-cell-gap: 0.125rem; /* between heatmap cells */
+  --chart-heat-gutter: 2.5rem; /* the row labels' column of a heatmap */
+  --chart-hatch-stripe: 0.1875rem; /* a figure not counted yet is hatched: stripe and period */
+  --chart-hatch-period: 0.4375rem;
+  --chart-line-width: 2px; /* the stroke of a line chart */
+  --chart-area-opacity: 0.12; /* the fill under a line */
 
   /* ---- Space. 4 px base. No in-between values. ---- */
   --space-1: 0.25rem;

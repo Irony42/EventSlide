@@ -4,6 +4,7 @@ import { Button } from '../../../design-system/components/Button'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { ActivationCard } from '../components/ActivationCard'
 import { InstanceSections } from './InstanceSections'
+import { RefreshedAgo } from './Ticking'
 import { ServerCard } from './ServerCard'
 import { useServerReading } from './useServerReading'
 import styles from './StatsPage.module.css'
@@ -40,7 +41,7 @@ export function StatsPage() {
       <header className={styles['header']}>
         <h1 className={styles['title']}>{text.title}</h1>
         <p className={styles['live']}>
-          {reading.secondsAgo === null ? null : text.server.refreshed(reading.secondsAgo)}
+          {reading.readAt === null ? null : <RefreshedAgo readAt={reading.readAt} />}
           <Button
             variant="secondary"
             aria-pressed={reading.paused}

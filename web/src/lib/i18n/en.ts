@@ -2915,6 +2915,8 @@ export const en: UiText = {
     nav: 'Statistics',
     title: 'Statistics',
     subnavLabel: 'Parts of the page',
+    chartSummary: (label: string, min: string, max: string, last: string) =>
+      `${label}: minimum ${min}, maximum ${max}, latest ${last}`,
     sections: {
       server: 'Server',
       activity: 'Activity',
@@ -2961,13 +2963,13 @@ export const en: UiText = {
         of: (limit: string) => `of ${limit}`,
         noLimit: 'no ceiling',
         detail: (heap: string) => `JS heap ${heap}`,
-        curveLabel: 'App memory, last 24\u00a0hours',
+        curveLabel: 'App memory, last 24 hours',
       },
       cpu: {
         title: 'Processor',
         unit: (cores: number) => `load on ${cores}\u00a0cores`,
         averages: (five: string, fifteen: string) => `5\u00a0min ${five} · 15\u00a0min ${fifteen}`,
-        curveLabel: 'Processor load, last 24\u00a0hours',
+        curveLabel: 'Processor load, last 24 hours',
       },
       machine: {
         title: 'Machine memory',
@@ -2977,7 +2979,7 @@ export const en: UiText = {
       loop: {
         title: 'Responsiveness',
         hint: (max: string) => `Node loop delay (p99) · 24\u00a0h peak ${max}`,
-        curveLabel: 'Node loop delay, last 24\u00a0hours',
+        curveLabel: 'Node loop delay, last 24 hours',
       },
       database: {
         title: 'SQLite database',
@@ -2993,7 +2995,7 @@ export const en: UiText = {
         title: 'Server errors',
         hint: (last: string | null) =>
           last === null
-            ? '5xx responses in 24\u00a0h · none'
+            ? '5xx responses in 24 h · none'
             : `5xx responses in 24\u00a0h · last ${last}`,
       },
       response: {
@@ -3042,15 +3044,15 @@ export const en: UiText = {
         hint: 'not readable from the app: the host’s Telegram alert covers them',
       },
       memoryChart: {
-        title: 'App memory, 24\u00a0h',
+        title: 'App memory, 24 h',
         hint: 'One reading per quarter hour, the container’s ceiling at the top.',
       },
       loadChart: {
-        title: 'Processor load, 24\u00a0h',
-        hint: 'Load over 1\u00a0minute; 4 = four full cores.',
+        title: 'Processor load, 24 h',
+        hint: 'Load over 1 minute; 4 = four full cores.',
       },
       resetNote:
-        'The curves keep 24\u00a0h in memory, one reading a minute: they start again from zero when the app restarts.',
+        'The curves keep 24 h in memory, one reading a minute: they start again from zero when the app restarts.',
     },
     instance: {
       periodLegend: 'Period',

@@ -163,8 +163,9 @@
   --brand-mint: oklch(79% 0.118 171);
 
   /* ---- Charts (spec 44). Two categorical series validated on the dark surface (colour-vision
-         deficiency distance 27.5), and a five-step blue ramp for the heatmap; `--chart-empty` is the cell
-         with no value. A chart of a single series takes `--accent`, not these. ---- */
+         deficiency distance 27.5), and a five-step blue ramp for the heatmap; `--chart-seq-0` is the cell
+         with no value. A chart of a single series takes `--accent`, not these. The sizes are the
+         marks' own: a bar, a gauge, a swatch, a heatmap cell, the stroke of a line. ---- */
   --chart-1: oklch(63.6% 0.168 254);
   --chart-2: oklch(66.1% 0.177 44);
   --chart-seq-0: oklch(26% 0.03 265);
@@ -173,6 +174,18 @@
   --chart-seq-3: oklch(63.6% 0.168 254);
   --chart-seq-4: oklch(68.1% 0.142 252);
   --chart-seq-5: oklch(77.1% 0.101 251);
+  --chart-bar-height: 0.625rem;
+  --chart-bar-min: 0.125rem;
+  --chart-meter-height: 0.5rem;
+  --chart-swatch-size: 0.75rem;
+  --chart-step-width: 1.5rem;
+  --chart-cell-radius: 0.1875rem;
+  --chart-cell-gap: 0.125rem;
+  --chart-heat-gutter: 2.5rem;
+  --chart-hatch-stripe: 0.1875rem;
+  --chart-hatch-period: 0.4375rem;
+  --chart-line-width: 2px;
+  --chart-area-opacity: 0.12;
 
   /* ---- Space. 4 px base. No in-between values. ---- */
   --space-1: 0.25rem;

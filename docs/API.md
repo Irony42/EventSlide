@@ -559,11 +559,12 @@ is `null` (and `watch`).
 
 Where each figure comes from: the disks are `statfs` (`bavail`, what the application can use, and `blocks` for the total;
 `sameDiskAsMedia` compares the two folders' device ids); `memory.appBytes` and `appLimitBytes` are cgroup v2
-`memory.current` and `memory.max` when the process runs in a container (`max` means no ceiling and is `null`), the resident set and
+`memory.current` minus the `inactive_file` line of `memory.stat` (the reclaimable page cache, as `docker stats` shows it) and `memory.max` when the process runs in a container (`max` means no ceiling and is `null`), the resident set and
 `null` otherwise; `cpu` is `os.loadavg()` times 100; `loop` is `monitorEventLoopDelay()` over the last minute, in ms;
 `database` is the size of the SQLite file and of its `-wal`; `temp` is `statfs` of the temporary folder (a tmpfs in the
-container); `http` is a counter in memory over the last 24 hours that **leaves out the three upload routes and the event
-streams** (they last as long as a phone's connection); `now` reads the existing gates without taking a permit
+container); `http` is a counter in memory over the last 24 hours that **leaves out the three upload routes, the event
+streams, the long downloads (photograph and video reads, archives, books, the reel, voice messages), the health probes and
+the client's static files** (they last as long as a connection, or are not the server's own work); `now` reads the existing gates without taking a permit
 (`photosInFlight`/`clipsInFlight` the two upload limiters, `photoProcessing` the photograph gate, `streams` the SSE hub, `clips`
 the `clip_jobs` table, `liveEvents` the live events whose owner is not the operator); `services` counts the mails sent today
 against `MAIL_FOLLOWUP_MAX_PER_DAY`, the push subscriptions, the bound Telegram groups and the Telegram media queued for more than
