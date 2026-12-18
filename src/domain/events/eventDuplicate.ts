@@ -47,6 +47,7 @@ export const SETTINGS_DECISIONS: Readonly<
   allowGuestbook: 'carry',
   allowGuestSave: 'carry',
   guestbookOnWall: 'carry',
+  guestSignupInvite: 'carry',
   allowGuestSelfDelete: 'carry',
   guestSelfDeleteGraceSeconds: 'carry',
   retentionDays: 'carry',
