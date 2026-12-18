@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { asyncHandler } from '../middleware/asyncHandler'
-import { requireRole } from '../middleware/authz'
+import { requireCapability } from '../middleware/authz'
 import {
   PREPARATION_WRITES_PER_ACCOUNT_PER_MINUTE,
   preparationWriteLimiter,
@@ -21,7 +21,7 @@ import type { HttpUseCases, RouteDeps } from '../useCases'
  * The host's preparation checklist (spec 38, ADR 0022): what the server has seen of an evening
  * being got ready, line by line.
  *
- * **The owner's.** `requireRole('moderator')` resolves the event and the caller's place in it (a
+ * **The owner's.** `requireCapability('moderate')` resolves the event and the caller's place in it (a
  * stranger is the usual `404`); the use case then answers `404 event.notFound` to a moderator too,
  * because a moderator does not prepare the evening. A guest's token never reaches these routes (a
  * session is read), so nobody who opens the wall's URL can tick a line.
@@ -51,7 +51,7 @@ export const preparationRoutes = ({ deps, usecases, presenter }: PreparationRout
   /** `GET /events/:eventSlug/preparation`: the lines, the count, and whether the card is folded. */
   router.get(
     '/events/:eventSlug/preparation',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       eventSlugParams.parse(req.params)
@@ -68,7 +68,7 @@ export const preparationRoutes = ({ deps, usecases, presenter }: PreparationRout
   /** `POST /events/:eventSlug/preparation/ack`: "Garder celle-ci", "Garder ce réglage", the kit printed. */
   router.post(
     '/events/:eventSlug/preparation/ack',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     writeLimiter,
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
@@ -90,7 +90,7 @@ export const preparationRoutes = ({ deps, usecases, presenter }: PreparationRout
   /** `DELETE /events/:eventSlug/preparation/ack/:key`: takes an agreement back ("Pas d'invitation" only). Idempotent. */
   router.delete(
     '/events/:eventSlug/preparation/ack/:key',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     writeLimiter,
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
@@ -109,7 +109,7 @@ export const preparationRoutes = ({ deps, usecases, presenter }: PreparationRout
   /** `PUT /events/:eventSlug/preparation/dismiss`: "Masquer la liste". Idempotent. */
   router.put(
     '/events/:eventSlug/preparation/dismiss',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     writeLimiter,
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
@@ -128,7 +128,7 @@ export const preparationRoutes = ({ deps, usecases, presenter }: PreparationRout
   /** `DELETE /events/:eventSlug/preparation/dismiss`: "Rouvrir la préparation". Idempotent. */
   router.delete(
     '/events/:eventSlug/preparation/dismiss',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     writeLimiter,
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
@@ -151,7 +151,7 @@ export const preparationRoutes = ({ deps, usecases, presenter }: PreparationRout
    */
   router.post(
     '/events/:eventSlug/preparation/test',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     startLimiter,
     writeLimiter,
     asyncHandler(async (req, res) => {
@@ -172,7 +172,7 @@ export const preparationRoutes = ({ deps, usecases, presenter }: PreparationRout
   /** `DELETE /events/:eventSlug/preparation/test`: erases the rehearsal now. `204`, idempotent. */
   router.delete(
     '/events/:eventSlug/preparation/test',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     writeLimiter,
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)

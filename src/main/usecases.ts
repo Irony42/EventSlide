@@ -419,7 +419,7 @@ export const buildUseCases = (adapters: Adapters, policy: UseCasePolicy) => {
     ...clipsUseCases(adapters, policy, hooks),
     ...channelsUseCases(adapters),
     ...wallUseCases(adapters, policy, hooks),
-    ...galleryUseCases(adapters, hooks),
+    ...galleryUseCases(adapters, hooks, policy.publicUrl),
     ...clientsUseCases(adapters, policy, hooks),
     ...serverMonitorUseCases(adapters, policy),
     ...signupUseCases(adapters, policy, hooks),
@@ -434,6 +434,12 @@ export const buildUseCases = (adapters: Adapters, policy: UseCasePolicy) => {
     takedownNotice: hooks.takedownNotice,
     /** The guests' receipts (spec 45): no route reaches it; the shutdown and the tests wait on `idle`. */
     guestMail: hooks.guestMail,
+    /** G2 (spec 45): its requests run after the answer; the shutdown and the tests wait on `idle`. */
+    guestRecover: hooks.guestRecover,
+    /** G8 and G8b (spec 45): tried in the background after the host's act; the shutdown and the tests wait on `idle`. */
+    guestCancel: hooks.guestCancel,
+    /** G7 (spec 45): the album mails leave in the background after the link is made; the shutdown and the tests wait on `idle`. */
+    guestAlbum: hooks.guestAlbum,
     //
     // **The only way a row ever leaves the audit log**, and so deliberately not reachable
     // from any route: `src/main/retentionSweeper.ts` is its one caller. No actor, because

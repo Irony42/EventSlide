@@ -6,6 +6,8 @@ import type { GuestInvite } from './guestInvite'
  *
  * - `upcoming`: the details, before the evening (or while the wall is not open yet);
  * - `joinable`: the evening is on, the page also offers the way into the wall;
+ * - `cancelled` (spec 45): the host cancelled the party; the page says so and serves neither address nor word, and the
+ *   way into the wall is not offered. It wins over `joinable` and `upcoming`, not over `over`;
  * - `over`: the event is closed, the page says so and serves neither address nor word;
  * - `unavailable`: the page does not exist for the public (one neutral answer).
  *
@@ -16,7 +18,7 @@ import type { GuestInvite } from './guestInvite'
  * The event must have been read by id: that is the only read that fills `clientSuspendedAt` and
  * `takenDownAt`, which make a page unavailable.
  */
-export type InviteState = 'upcoming' | 'joinable' | 'over' | 'unavailable'
+export type InviteState = 'upcoming' | 'joinable' | 'over' | 'cancelled' | 'unavailable'
 
 /** The moment an invitation announces, in the zone it is read in. */
 export interface InviteSchedule {
@@ -44,8 +46,9 @@ export const servedInviteOf = (event: Event, invite: GuestInvite): ServedInvite 
   const schedule = scheduleOf(invite)
   if (!invite.enabled || schedule === null) return null
   if (event.status === 'archived' || event.isTakenDown() || event.isClientSuspended()) return null
-  if (event.acceptsGuests()) return { state: 'joinable', schedule }
-  return { state: event.status === 'closed' ? 'over' : 'upcoming', schedule }
+  if (event.status === 'closed') return { state: 'over', schedule }
+  if (invite.cancelledAt !== null) return { state: 'cancelled', schedule }
+  return { state: event.acceptsGuests() ? 'joinable' : 'upcoming', schedule }
 }
 
 export const inviteStateOf = (event: Event, invite: GuestInvite): InviteState =>

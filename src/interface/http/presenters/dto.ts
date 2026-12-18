@@ -535,6 +535,11 @@ export interface WallResponseDto {
   /** Guests may save a photograph from the feed (spec 24); read at the time of the request. */
   readonly guestSaveEnabled: boolean
   /**
+   * The host's `guestSignupInvite`, for the guest feed (the projector reads this payload too and **never** renders
+   * it). A boolean about the host's own preference: the web adds the box's condition (signup on).
+   */
+  readonly signupInvite: boolean
+  /**
    * The host's prompts and how the room is answering them (roadmap §2.1).
    *
    * On this response rather than on a second request, for the same reason the theme is:
@@ -729,6 +734,8 @@ export interface EventSettingsDto {
   readonly allowGuestSave: boolean
   /** Whether published messages appear on the projected wall (spec 01). */
   readonly guestbookOnWall: boolean
+  /** Whether the guest pages invite a guest to open a wall of their own ("Create your wall" line). */
+  readonly guestSignupInvite: boolean
   /**
    * What the host decides about voice messages (spec 25), as stored: off, not sealed and no opening
    * time on an event that predates them. `enabled` only has an effect while `allowGuestbook` is on.
@@ -795,6 +802,8 @@ export interface EventSummaryDto {
   readonly status: EventStatus
   readonly photoCount: number
   readonly pendingCount: number
+  /** The photographs a shared gallery shows: `published` ones only (rejected and hidden are not). */
+  readonly publishedCount: number
   readonly guestCount: number
   readonly usedBytes: number
   readonly createdAt: string
@@ -811,7 +820,7 @@ export interface EventSummaryDto {
   /**
    * What the caller is **in this event**: the one fact the dashboard needs to leave out the
    * lifecycle buttons a moderator's request would be refused (`403`). Whether a role may do a
-   * thing stays the domain's call (`canManageEvent`); the console holds a hand-kept transcription of
+   * thing stays the domain's call (`can(role, capability)`; `owner`, `cohost` or `moderator`); the console holds a hand-kept transcription of
    * that rule (`web/src/lib/eventLifecycle.ts`), which states the domain test's facts.
    */
   readonly role: EventRole
@@ -948,6 +957,8 @@ export interface ModeratorInvitationDto {
   readonly id: string
   readonly email: string
   readonly delivery: 'mail' | 'link'
+  /** What accepting grants. Only an owner writes or withdraws a `cohost` one. */
+  readonly role: 'moderator' | 'cohost'
   readonly createdAt: string
   readonly expiresAt: string
 }
@@ -959,7 +970,7 @@ export interface ModeratorInvitationDto {
  */
 export interface InvitationPreviewDto {
   readonly kind: 'event' | 'client'
-  readonly role: 'moderator' | 'owner' | 'member'
+  readonly role: 'moderator' | 'cohost' | 'owner' | 'member'
   readonly targetName: string
   readonly expiresAt: string
   /**
@@ -978,7 +989,7 @@ export interface InvitationPreviewDto {
 export interface InvitationAcceptedDto {
   readonly status: 'accepted'
   readonly kind: 'event' | 'client'
-  readonly role: 'moderator' | 'owner' | 'member'
+  readonly role: 'moderator' | 'cohost' | 'owner' | 'member'
   readonly targetName: string
   readonly eventSlug: string | null
 }
@@ -1409,9 +1420,11 @@ export type GuestInviteThemeDto = Omit<EventThemeDto, 'groundUrl'>
  * (a path) only when the event has a logo.
  */
 export interface GuestInvitePageDto {
+  /** The host's `guestSignupInvite`; the web adds the box's own condition (signup on). */
+  readonly signupInvite: boolean
   /** Whether and how the guest may answer (spec 30); with `state: 'off'` the page shows no block. */
   readonly rsvp: GuestRsvpPageDto
-  readonly state: 'upcoming' | 'joinable' | 'over'
+  readonly state: 'upcoming' | 'joinable' | 'over' | 'cancelled'
   readonly title: string
   readonly when: {
     readonly startsAt: string
@@ -1437,6 +1450,23 @@ export interface GuestInvitePageDto {
   readonly theme: GuestInviteThemeDto
   readonly logoUrl?: string
   readonly joinUrl?: string
+}
+
+/** Why a cancel or restore writes to nobody (spec 45). */
+export type GuestInviteNoMailReasonDto =
+  'noAddress' | 'mailsOff' | 'inviteOff' | 'noRelay' | 'noStart' | 'begun' | 'noneTold' | 'unknown'
+
+/**
+ * `GET /events/:slug/guest-invite/cancellation` (spec 45): whether the party is cancelled and how many guests the next act
+ * (cancel, or restore) writes to by e-mail. A number: never an address.
+ */
+export interface GuestInviteCancellationDto {
+  readonly cancelled: boolean
+  /** Whether the party can still be cancelled: `false` for a closed event. */
+  readonly cancellable: boolean
+  readonly willMail: number
+  /** Why nobody will be written to when `willMail` is 0 (`null` otherwise): the dialog says it. */
+  readonly reason: GuestInviteNoMailReasonDto | null
 }
 
 /** What every host route of the guest invitation answers. */
@@ -1519,12 +1549,39 @@ export interface ShareLinkDto {
 /** `GET /events/:slug/share-link`: the current link, or `null` when there is none. */
 export interface ShareLinkResponseDto {
   readonly link: ShareLinkDto | null
+  /**
+   * The mail of the link to the guests (spec 45, G7), numbers only: how many guests the next link would be mailed to
+   * (`audience`, 0 when the box would write to nobody) and how the round of the current link stands.
+   */
+  readonly guestMail: { readonly audience: number; readonly round: AlbumMailRoundDto | null }
+}
+
+/**
+ * How the guests' mail of the current link stands: the guests attempted (`planned`; while it is in flight, the guests it
+ * writes to), the mails the relay took, the guests it did not leave for (the day's budget, a ceiling or the relay), and
+ * whether the round is over.
+ */
+export interface AlbumMailRoundDto {
+  readonly planned: number
+  readonly sent: number
+  readonly unsent: number
+  readonly done: boolean
+}
+
+/** `GET /events/:slug/share-link/mail`: the round alone, what a page polls while the mails leave. */
+export interface AlbumMailRoundResponseDto {
+  readonly round: AlbumMailRoundDto | null
 }
 
 /** `POST /events/:slug/share-link`: the new link, and its address — the only time it exists. */
 export interface ShareLinkCreatedDto {
   readonly link: ShareLinkDto
   readonly url: string
+  /**
+   * Present when the host asked to mail the guests: how many the mails are leaving for, and whether the plan failed (the
+   * link exists all the same, and nobody is written to).
+   */
+  readonly guestMail?: { readonly sending: number; readonly degraded: boolean }
 }
 
 /**
@@ -1547,6 +1604,8 @@ export interface GalleryDto {
   readonly archiveUrl: string
   /** Before the reveal the link opens and the grid is empty: the page says when (spec 23). */
   readonly reveal: RevealDto
+  /** The host's `guestSignupInvite`; the web adds the box's own condition (signup on). */
+  readonly signupInvite: boolean
 }
 
 /** One tile of the gallery's grid, with the three signed URLs a viewer needs. */
@@ -2641,6 +2700,8 @@ export interface RsvpDto {
   readonly source: 'open' | 'household' | 'host'
   /** The guest gave an address to be written to (spec 45): an envelope. **Never the address.** */
   readonly hasMail: boolean
+  /** Promoting this reply from the waiting list would e-mail the guest now (spec 45, G3): the page says so on its button. */
+  readonly mailOnPromote: boolean
   readonly details: {
     readonly companions: readonly string[]
     readonly meals: readonly string[]
@@ -2658,6 +2719,11 @@ export interface RsvpDto {
 
 export interface RsvpResponseDto {
   readonly rsvp: RsvpDto
+  /**
+   * Only on the answer to a promotion (`PUT …/rsvps/:id`, `waitlist` to `yes`) of a guest who gave an address (spec 45, G3): `sent`, `held`
+   * (it waits for the day's budget, the box sends it later) or `unsent` (it could not leave). Absent otherwise.
+   */
+  readonly guestMail?: 'sent' | 'held' | 'unsent'
 }
 
 export interface RsvpStatsDto {
@@ -2698,6 +2764,8 @@ export interface RsvpListResponseDto {
   readonly mailCount: number
   /** The invitation's own switch for the mails to guests (on by default). */
   readonly guestMails: boolean
+  /** Mails to guests that could not leave in time (the day's limit): a number, nothing more. */
+  readonly unsentGuestMails: number
 }
 
 /** What the invitation page says about answering (spec 30), as the guest reads it. */
@@ -2923,6 +2991,23 @@ export interface SiteAnnouncementListDto {
 export interface SiteAnnouncementSentDto {
   readonly id: string
   readonly recipients: number
+}
+
+/** What one origin collected over one period. Counters only. */
+export interface SiteSignupOriginFiguresDto {
+  readonly requested: number
+  readonly opened: number
+}
+
+export interface SiteSignupOriginDto {
+  readonly origin: 'gallery' | 'invitation' | 'feed' | 'direct'
+  readonly last30: SiteSignupOriginFiguresDto
+  readonly allTime: SiteSignupOriginFiguresDto
+}
+
+export interface SiteSignupOriginsDto {
+  /** Always the four buckets, in a fixed order, zeros included. */
+  readonly origins: readonly SiteSignupOriginDto[]
 }
 
 export interface SiteSignupPageDto {

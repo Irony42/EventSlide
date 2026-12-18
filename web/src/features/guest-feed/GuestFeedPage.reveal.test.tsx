@@ -12,6 +12,7 @@ import {
   renderWithProviders,
 } from '../../testing/renderWithProviders'
 import { aRevealBlock } from '../../testing/revealFixtures'
+import { FakeEventSource } from '../../testing/fakeEventSource'
 import type { Api } from '../../lib/api/client'
 import type { WallResponse, WallRevealDto } from '../../lib/api/dto'
 
@@ -117,8 +118,12 @@ describe('the feed of a disposable-camera evening', () => {
     beforeEach(() => {
       vi.useFakeTimers({ shouldAdvanceTime: true })
       vi.spyOn(Math, 'random').mockReturnValue(0)
+      // The live feed opens its stream: a stream that is up is what keeps the slow poll quiet.
+      vi.stubGlobal('EventSource', FakeEventSource)
+      FakeEventSource.reset()
     })
     afterEach(() => {
+      vi.unstubAllGlobals()
       vi.restoreAllMocks()
       vi.useRealTimers()
     })
@@ -133,10 +138,13 @@ describe('the feed of a disposable-camera evening', () => {
         },
       )
       renderFeed(api)
+      act(() => FakeEventSource.latest().emitOpen())
       await screen.findByTestId('feed-reveal')
       expect(wall).toHaveBeenCalledTimes(1)
 
-      await act(() => vi.advanceTimersByTimeAsync(29_000))
+      await act(() => vi.advanceTimersByTimeAsync(14_000))
+      act(() => FakeEventSource.latest().emitHeartbeat())
+      await act(() => vi.advanceTimersByTimeAsync(15_000))
       expect(wall).toHaveBeenCalledTimes(1)
       await act(() => vi.advanceTimersByTimeAsync(2_000))
 

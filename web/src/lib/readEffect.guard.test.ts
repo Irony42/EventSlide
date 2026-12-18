@@ -111,6 +111,16 @@ const handRolledReads = (source: string): number =>
  */
 const BESPOKE: ReadonlyMap<string, { readonly count: number; readonly reason: string }> = new Map([
   [
+    'features/admin/albumMail/AlbumMail.tsx',
+    {
+      count: 1,
+      reason:
+        'A poll, not a read on mount: it asks again, a little less often each time, until the ' +
+        'server says the guests mail round is over, and stops when the page goes. useLoader ' +
+        'reads once.',
+    },
+  ],
+  [
     'lib/SessionProvider.tsx',
     {
       count: 1,

@@ -2,6 +2,7 @@ import type { Transport } from '../../http'
 import type {
   GuestAbsentNoteResponseDto,
   GuestInviteAddressDto,
+  GuestInviteCancellationDto,
   GuestInvitePageDto,
   GuestInviteResponse,
   GuestOwnRsvpResponseDto,
@@ -77,6 +78,12 @@ export interface AbsentNoteInput {
   readonly text: string
   /** Who signs it, as the guest edited it (40 characters at most); absent: the first word of the reply's name. */
   readonly signature?: string
+  readonly website?: string
+}
+
+/** "Recevoir mon lien" (spec 45, G2): the address the guest gave, and the honeypot a person leaves empty. */
+export interface GuestRecoverInput {
+  readonly email: string
   readonly website?: string
 }
 
@@ -179,6 +186,28 @@ export const guestInviteApi = (transport: Transport) => ({
    */
   guestMailStop: (stopToken: string, signal?: AbortSignal): Promise<void> =>
     transport.post(`/api/i/mail-stop/${encode(stopToken)}`, {}, signal),
+
+  /**
+   * "Recevoir mon lien" (spec 45, G2): `202` whatever the address, so nothing here says whether it was known; the
+   * mail, if any, leaves after the answer.
+   */
+  guestRecoverRequest: (
+    token: string,
+    input: GuestRecoverInput,
+    signal?: AbortSignal,
+  ): Promise<{ readonly requested: true }> =>
+    transport.post(`/api/i/${encode(token)}/rsvp/recover`, input, signal),
+
+  /**
+   * Opens the recovery link of a mail: `200` with a **new** edit token (the old one stops), or
+   * `404 rsvp.recoverExpired` for a link that is unknown, expired or already opened.
+   */
+  guestRecoverConfirm: (
+    token: string,
+    recoverToken: string,
+    signal?: AbortSignal,
+  ): Promise<{ readonly editToken: string }> =>
+    transport.post(`/api/i/${encode(token)}/rsvp/recover/confirm`, { recoverToken }, signal),
 
   /**
    * What a household's personal link opens (spec 30, lot 3): its name, its places and its reply if it
@@ -323,6 +352,21 @@ export const guestInviteApi = (transport: Transport) => ({
   /** "Coller une liste": one household per line, `Nom ; places`. Says what it left out. */
   importHouseholds: (slug: string, text: string): Promise<HouseholdImportResponseDto> =>
     transport.post(`/api/events/${encode(slug)}/households/import`, { text }),
+
+  /** The dialog's read (spec 45): is the party cancelled, and how many guests will the next act write to. */
+  guestInviteCancellation: (
+    slug: string,
+    signal?: AbortSignal,
+  ): Promise<GuestInviteCancellationDto> =>
+    transport.get(`/api/events/${encode(slug)}/guest-invite/cancellation`, undefined, signal),
+
+  /** "Annuler la fête": the replies close, the guests who left an address are told. */
+  cancelGuestInvite: (slug: string): Promise<void> =>
+    transport.post(`/api/events/${encode(slug)}/guest-invite/cancel`, {}),
+
+  /** "Rétablir": the replies stay closed, the guests who were told of the cancellation are told it is back. */
+  restoreGuestInvite: (slug: string): Promise<void> =>
+    transport.post(`/api/events/${encode(slug)}/guest-invite/restore`, {}),
 
   /** "Changer le lien": the old link stops at once. */
   rotateHousehold: (slug: string, id: string): Promise<HouseholdResponseDto> =>

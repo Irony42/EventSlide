@@ -164,7 +164,7 @@ export const makeUpdateOwnRsvp =
       },
       own.value.household,
     )
-    const changed = own.value.rsvp.withReply(reply, now)
+    const changed = own.value.rsvp.withGuestReply(reply, now)
     const asked = await askContact(deps.guestMail, event.id, email)
     if (!asked.ok) return asked
     // A receipt is due for a first address or a different one, never for the one the reply already holds.

@@ -33,7 +33,14 @@ describe('registerModerator', () => {
   let issue: IssueInvitation
 
   const invite = (overrides: Partial<RegisterModeratorInput> = {}) =>
-    makeRegisterModerator({ events, users, memberships, issueInvitation: issue })({
+    makeRegisterModerator({
+      events,
+      users,
+      memberships,
+      tokens,
+      clock: new FakeClock(AT),
+      issueInvitation: issue,
+    })({
       eventId: asEventId('event-1'),
       actorId: asUserId('owner-1'),
       email: 'lea@example.test',
@@ -52,7 +59,12 @@ describe('registerModerator', () => {
     events = new FakeEventRepository({ memberships })
     mailer = new FakeMailer()
     tokens = new FakeAccountTokenRepository()
-      .withAccounts(asUserId('owner-1'), asUserId('operator-1'), asUserId('mod-1'))
+      .withAccounts(
+        asUserId('owner-1'),
+        asUserId('operator-1'),
+        asUserId('mod-1'),
+        asUserId('cohost-1'),
+      )
       .withEvents(asEventId('event-1'), asEventId('event-2'), asEventId('event-3'))
       .withClients(asClientId('client-1'))
 
@@ -213,6 +225,106 @@ describe('registerModerator', () => {
     expect(tokens.all).toHaveLength(0)
   })
 
+  // ------------------------------------------------------------ the role asked for --
+
+  const COHOST = asUserId('cohost-1')
+
+  const seedCohost = (): void => {
+    memberships.seed({
+      eventId: asEventId('event-1'),
+      userId: COHOST,
+      role: 'cohost',
+      grantedAt: AT,
+    })
+  }
+
+  it('the invitation stores the role it was asked for', async () => {
+    await invite({ role: 'cohost' })
+    await invite({ role: 'moderator', email: 'jo@example.test' })
+
+    expect(tokens.all.map((token) => token.eventRole)).toEqual(['cohost', 'moderator'])
+  })
+
+  it('an owner invites a co-host and the mail says so', async () => {
+    const result = await invite({ role: 'cohost' })
+
+    expect(result.ok).toBe(true)
+    expect(mailer.sent[0]?.text).toContain('co-organiser')
+  })
+
+  it('a co-host invites a moderator', async () => {
+    seedCohost()
+
+    const result = await invite({ actorId: COHOST })
+
+    expect(result.ok).toBe(true)
+    expect(tokens.all[0]).toMatchObject({ eventRole: 'moderator', createdBy: 'cohost-1' })
+  })
+
+  it('a co-host cannot invite a co-host', async () => {
+    seedCohost()
+
+    const result = await invite({ actorId: COHOST, role: 'cohost' })
+
+    expect(!result.ok && [result.error.code, result.error.details]).toEqual([
+      'auth.forbidden',
+      { required: 'owner' },
+    ])
+    expect(tokens.all).toHaveLength(0)
+    expect(mailer.sent).toHaveLength(0)
+  })
+
+  it("a co-host cannot replace the owner's pending co-host invitation with a moderator one", async () => {
+    seedCohost()
+    await invite({ role: 'cohost' })
+
+    const result = await invite({ actorId: COHOST })
+
+    expect(!result.ok && [result.error.code, result.error.details]).toEqual([
+      'auth.forbidden',
+      { required: 'owner' },
+    ])
+    expect(tokens.all).toHaveLength(1)
+    expect(tokens.all[0]).toMatchObject({ eventRole: 'cohost', revokedAt: null })
+    expect(mailer.sent).toHaveLength(1)
+  })
+
+  it('a co-host still replaces a pending moderator invitation, and an owner replaces a co-host one', async () => {
+    seedCohost()
+    await invite({ actorId: COHOST })
+    const again = await invite({ actorId: COHOST })
+    await invite({ role: 'cohost', email: 'jo@example.test' })
+    const upgraded = await invite({ role: 'moderator', email: 'jo@example.test' })
+
+    expect(again.ok && upgraded.ok).toBe(true)
+    expect(tokens.all.filter((token) => token.revokedAt === null)).toHaveLength(2)
+  })
+
+  it("a pending co-host invitation to another address, or to another event, does not stop a co-host's invitation", async () => {
+    seedCohost()
+    await invite({ role: 'cohost', email: 'jo@example.test' })
+
+    const result = await invite({ actorId: COHOST })
+
+    expect(result.ok).toBe(true)
+  })
+
+  it('a moderator cannot invite anyone, whatever role is asked', async () => {
+    memberships.seed({
+      eventId: asEventId('event-1'),
+      userId: asUserId('mod-1'),
+      role: 'moderator',
+      grantedAt: AT,
+    })
+
+    const first = await invite({ actorId: asUserId('mod-1'), role: 'moderator' })
+    const second = await invite({ actorId: asUserId('mod-1'), role: 'cohost' })
+
+    expect(!first.ok && first.error.code).toBe('auth.forbidden')
+    expect(!second.ok && second.error.code).toBe('auth.forbidden')
+    expect(tokens.all).toHaveLength(0)
+  })
+
   it('answers an owner of another event as if this one did not exist', async () => {
     const result = await invite({ eventId: asEventId('event-2') })
 
@@ -241,7 +353,7 @@ describe('registerModerator', () => {
     expect(result.ok).toBe(true)
   })
 
-  it.each<EventRole>(['owner', 'moderator'])(
+  it.each<EventRole>(['owner', 'cohost', 'moderator'])(
     'refuses an address that is already %s of the event',
     async (role) => {
       users.seed(aUser({ id: 'user-9', email: 'lea@example.test' }))

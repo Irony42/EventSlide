@@ -33,6 +33,7 @@ import { stateOfOpened } from '../guestRsvps/publicRsvpAccess'
  * What the answer holds depends on the state, and nothing more is ever put in it:
  * - `upcoming`: the details;
  * - `joinable`: the details and **the join code**, which is not exposed at any other time;
+ * - `cancelled` (spec 45): the same as `over`, with the state saying so (the page stays online, the host's words and address do not);
  * - `over`: the title, the date and the place's name, **no address, no word and no practical
  *   information**: a closed event may be kept for years, and its address has no business staying
  *   readable behind a link.
@@ -110,6 +111,11 @@ export interface GuestInviteView {
   readonly theme: EventThemeProps
   /** Whether the event has a logo; the page then asks for it by token. */
   readonly hasLogo: boolean
+  /**
+   * The host's `guestSignupInvite`: whether the page may carry the "Create your wall" line (the web adds the
+   * box's own condition, signup on). Nothing but a boolean about the host's preference.
+   */
+  readonly signupInvite: boolean
   /** Only while `joinable`. */
   readonly joinCode?: string
 }
@@ -196,8 +202,9 @@ export const makeViewGuestInvite =
       accentHue: event.settings.theme.accentHue,
       theme: event.settings.theme,
       hasLogo: event.settings.logo !== null,
+      signupInvite: event.settings.guestSignupInvite,
     }
-    if (served.state === 'over') return ok(base)
+    if (served.state === 'over' || served.state === 'cancelled') return ok(base)
 
     const held = addressHeldBack({
       addressAfterReply: content.addressAfterReply,

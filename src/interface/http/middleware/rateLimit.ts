@@ -403,6 +403,33 @@ export const saveConcurrencyLimiter = ({
 }: { readonly perGuest?: number; readonly total?: number } = {}): StreamLimiter =>
   streamConnectionLimiter({ perClient: perGuest, total, key: guestKey })
 
+/**
+ * How many guest feed streams (`GET /events/:slug/feed/stream`) one guest holds open. Two covers a
+ * reload whose old socket is still closing; a third is a phone that forgot to close one.
+ */
+export const GUEST_STREAMS_PER_GUEST = 2
+
+/**
+ * How many guest feed streams the box holds open, all events together. A constant and not an
+ * environment variable (ADR 0026): it must be checked against the box's file-descriptor limit and the
+ * reverse proxy's before it moves, and a knob nobody sets would only be a second place to forget.
+ */
+export const GUEST_STREAMS_TOTAL = 1000
+
+/**
+ * The concurrency bound of the guest feed's stream: {@link GUEST_STREAMS_PER_GUEST} per **guest**, not
+ * per address (a room behind one venue Wi-Fi shares one), {@link GUEST_STREAMS_TOTAL} on the box, with
+ * **counters of its own** so that guests cannot fill the places of the wall's stream or of the
+ * moderation console's (`MAX_STREAMS_PER_CLIENT`, `MAX_STREAMS_TOTAL`), nor the reverse. Mount it
+ * **after `requireGuest`**, which is what puts the guest on the request. The refusals are the stream
+ * limiter's own: `429` for the guest, `503` for the box, both with a `Retry-After`.
+ */
+export const guestFeedStreamLimiter = ({
+  perGuest = GUEST_STREAMS_PER_GUEST,
+  total = GUEST_STREAMS_TOTAL,
+}: { readonly perGuest?: number; readonly total?: number } = {}): StreamLimiter =>
+  streamConnectionLimiter({ perClient: perGuest, total, key: guestKey })
+
 // -------------------------------------------------------------- event creation --
 
 /**
@@ -452,7 +479,7 @@ export const eventCreationLimiter = (perHour: number): RateLimitRequestHandler =
  *
  * Keyed by account, for the reason {@link eventCreationLimiter} gives: an office behind one
  * address is the legitimate case, and a colleague's burst must not lock a host out. After
- * `requireRole`, which is what puts the account on the request.
+ * `requireCapability`, which is what puts the account on the request.
  *
  * Thirty an hour by default, `INVITATION_RATE_LIMIT_PER_HOUR`.
  */
@@ -487,7 +514,7 @@ export const siteLookupAddressLimiter = (perMinute: number): RateLimitRequestHan
  * Each one is a decode and a re-encode on the box that may be projecting a live event, and
  * a host choosing their ground tries a few and settles: ten an hour is generous for that and
  * nothing for a script. Keyed by account for `eventCreationLimiter`'s reason, and placed after
- * `requireRole`, which is what puts the account on the request. Ten an hour by default,
+ * `requireCapability`, which is what puts the account on the request. Ten an hour by default,
  * `VENUE_PHOTO_RATE_LIMIT_PER_HOUR`.
  */
 export const venuePhotoLimiter = (perHour: number): RateLimitRequestHandler =>
@@ -499,7 +526,7 @@ export const venuePhotoLimiter = (perHour: number): RateLimitRequestHandler =>
  * How many book requests one **account** may send per hour, whatever the answer. The real ceiling
  * is the event's three a day, counted in the database; this one only stops a script from
  * hammering a route that reads and writes rows. Keyed by account for `eventCreationLimiter`'s
- * reason, and placed after `requireRole`. Twenty an hour by default, `BOOK_REQUEST_RATE_LIMIT_PER_HOUR`.
+ * reason, and placed after `requireCapability`. Twenty an hour by default, `BOOK_REQUEST_RATE_LIMIT_PER_HOUR`.
  */
 export const bookRequestLimiter = (perHour: number): RateLimitRequestHandler =>
   windowLimiter({ windowMs: 60 * 60_000, limit: perHour, code: 'rate.limited', key: accountKey })
@@ -511,7 +538,7 @@ export const bookRequestLimiter = (perHour: number): RateLimitRequestHandler =>
  * answer (spec 22). The real ceilings are the event's three a day, counted in the database, and
  * one preparation at a time on the box; this one only stops a script from hammering a route that
  * reads and writes rows. A constant and not a variable: the feature adds none for it. Keyed by
- * account for `eventCreationLimiter`'s reason, placed after `requireRole`, and **its own
+ * account for `eventCreationLimiter`'s reason, placed after `requireCapability`, and **its own
  * counter**, so a host's archive requests never spend their photo-book allowance.
  */
 export const EXPORT_REQUESTS_PER_ACCOUNT_PER_HOUR = 20
@@ -546,7 +573,7 @@ export const logoLimiter = (perHour: number): RateLimitRequestHandler =>
  * of those writes publishes a signal that makes every projector read again.
  *
  * A constant and not an environment variable (the feature adds none), keyed by account for
- * `eventCreationLimiter`'s reason, and placed after `requireRole`, which puts the account on the
+ * `eventCreationLimiter`'s reason, and placed after `requireCapability`, which puts the account on the
  * request.
  */
 export const ANNOUNCEMENT_WRITES_PER_ACCOUNT_PER_MINUTE = 60
@@ -560,7 +587,7 @@ export const announcementWriteLimiter = (perMinute: number): RateLimitRequestHan
  * publishes a signal that makes every projector read again, which is what this bounds. No existing limiter
  * covers these routes (the announcements' one counts announcements); a counter of its own, so a host who
  * pauses the wall cannot lock themselves out of their announcements. A constant, keyed by account, placed after
- * `requireRole`.
+ * `requireCapability`.
  */
 export const WALL_REMOTE_WRITES_PER_ACCOUNT_PER_MINUTE = 60
 
@@ -576,7 +603,7 @@ export const PREPARATION_WRITES_PER_ACCOUNT_PER_MINUTE = 60
 /**
  * Starting a rehearsal (spec 38): five an hour **per event**, so a host who keeps pressing "Recommencer"
  * cannot make the box mint and erase photographs without end. Keyed by the event in the path, after
- * `requireRole` has resolved it, and counted even when refused: a start is the costly act.
+ * `requireCapability` has resolved it, and counted even when refused: a start is the costly act.
  */
 export const testSessionLimiter = (perHour: number): RateLimitRequestHandler =>
   windowLimiter({ windowMs: 60 * 60_000, limit: perHour, code: 'rate.limited', key: eventKey })
@@ -677,6 +704,17 @@ export const guestInviteLimiter = (perMinute: number): RateLimitRequestHandler =
 export const GUEST_MAIL_STOP_PER_IP_PER_MINUTE = 120
 
 export const guestMailStopLimiter = (perMinute: number): RateLimitRequestHandler =>
+  limiter(perMinute, 'rate.limited', clientKey)
+
+/**
+ * `POST /api/i/:token/rsvp/recover` (spec 45, G2): ten a minute per address, **apart from** the replies' write budget
+ * (which a household busy answering can use up, and which is sized for answers, not for mails). The request always
+ * says "on its way", so a script can ask for nothing more than the address's three mails a day; this bounds how fast
+ * one client can try addresses. A constant, like the stop route's.
+ */
+export const GUEST_RECOVER_PER_IP_PER_MINUTE = 10
+
+export const guestRecoverLimiter = (perMinute: number): RateLimitRequestHandler =>
   limiter(perMinute, 'rate.limited', clientKey)
 
 /**
@@ -860,6 +898,10 @@ export const streamConnectionLimiter = ({
   }
 
   const acquire: RequestHandler = (req, res, next) => {
+    // A phone that hung up during the middlewares in front (an `await` each) has already emitted
+    // its `close`: a slot taken now would never be given back, and two such aborts would lock a
+    // guest out until the process restarts. There is nobody to answer.
+    if (res.destroyed) return
     if (refused(req, res)) return
 
     const key = keyOf(req)
@@ -939,7 +981,7 @@ const HOST_EXPORTS_TOTAL = 4
  * hand the same instance to both routes, or each gets its own allowance and an account may hold
  * two of each.
  *
- * Mount it after `requireRole`, which is what puts the account on the request; before that the key
+ * Mount it after `requireCapability`, which is what puts the account on the request; before that the key
  * would fall back to the address. The slot is released when the response closes, so a request the
  * use case then refuses (`404`, `409 highlight.empty`) gives it back at once.
  */

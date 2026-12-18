@@ -10,7 +10,9 @@ import {
   readStoredEditToken,
   readStoredHouseholdToken,
   storeEditToken,
+  forgetTakenRecoverToken,
   takeEditTokenFromFragment,
+  takeRecoverTokenFromFragment,
   takeHouseholdTokenFromFragment,
 } from '../../lib/rsvp/rsvpDevice'
 import { useApi } from '../../lib/useApi'
@@ -84,6 +86,12 @@ export interface GuestRsvpState {
   readonly failure: string | null
   /** The device's token was refused and dropped: the page may say so once. */
   readonly forgotten: boolean
+  /** The recovery link of a mail opened nothing (spec 45): too old, or already used. */
+  readonly recoverExpired: boolean
+  /** The recovery link could not be opened for want of a network (not a refusal): the link is kept, ask again. */
+  readonly recoverFailed: boolean
+  /** Opens the recovery link again after `recoverFailed`. */
+  readonly retryRecover: () => void
   /** A mail with the link was just asked for (spec 45): the page says where it goes. */
   readonly receipt: boolean
   readonly submit: (input: GuestRsvpInput, website: string) => Promise<boolean>
@@ -115,14 +123,25 @@ const failureOf = (cause: unknown): string => {
 const isNotFound = (cause: unknown): boolean =>
   cause instanceof ApiError && cause.code === 'rsvp.notFound'
 
+/** A recovery link the server refused (`404 rsvp.recoverExpired`): unknown, expired or already opened. */
+const isRefusedLink = (cause: unknown): boolean => cause instanceof ApiError && cause.status === 404
+
 /** The tokens the device holds, decided at the start and again when another link is pasted in. */
 interface Held {
   readonly household: string | null
   readonly edit: string | null
   readonly incomplete: boolean
+  /** A recovery link's token (`#k=`, spec 45): opened once for a new edit token. */
+  readonly recover: string | null
 }
 
-const NOTHING: Held = { household: null, edit: null, incomplete: false }
+const NOTHING: Held = { household: null, edit: null, incomplete: false, recover: null }
+
+/**
+ * The recovery links being opened, by token: the link works once, and React may run an effect twice (StrictMode), so
+ * the second run joins the first call instead of spending the link again.
+ */
+const opening = new Map<string, Promise<{ readonly editToken: string }>>()
 
 export const useGuestRsvp = (
   token: string,
@@ -138,19 +157,36 @@ export const useGuestRsvp = (
   const decide = useCallback((): Held => {
     const fromHouseholdLink = takeHouseholdTokenFromFragment(token)
     const fromReplyLink = takeEditTokenFromFragment(token)
+    const fromRecoverLink = takeRecoverTokenFromFragment(token)
     const incomplete = householdFragmentWasIncomplete(token)
     if (fromHouseholdLink !== null) {
-      return { household: fromHouseholdLink, edit: readStoredEditToken(token), incomplete: false }
+      return {
+        household: fromHouseholdLink,
+        edit: readStoredEditToken(token),
+        incomplete: false,
+        recover: null,
+      }
+    }
+    if (fromRecoverLink !== null) {
+      // A recovery link is a reply's, but the device forgets its household only once the link was opened (a refused
+      // or failed opening must not cost the household link it held). Its old token (if any) is read only then.
+      return {
+        household: null,
+        edit: readStoredEditToken(token),
+        incomplete: false,
+        recover: fromRecoverLink,
+      }
     }
     if (fromReplyLink !== null) {
       // The link in hand is a reply's: the device is not the household's any more.
       forgetHouseholdToken(token)
-      return { household: null, edit: fromReplyLink, incomplete: false }
+      return { household: null, edit: fromReplyLink, incomplete: false, recover: null }
     }
     return {
       household: readStoredHouseholdToken(token),
       edit: readStoredEditToken(token),
       incomplete,
+      recover: null,
     }
   }, [token])
 
@@ -165,8 +201,14 @@ export const useGuestRsvp = (
   })
   const [householdToken, setHouseholdToken] = useState<string | null>(initial.household)
   const [phase, setPhase] = useState<RsvpPhase>(
-    initial.household === null && initial.edit === null ? 'ready' : 'reading',
+    initial.household === null && initial.edit === null && initial.recover === null
+      ? 'ready'
+      : 'reading',
   )
+  const [recoverExpired, setRecoverExpired] = useState(false)
+  const [recoverFailed, setRecoverFailed] = useState(false)
+  // The link's token, kept in memory while its opening failed for want of a network: a retry spends it then.
+  const pendingRecover = useRef<string | null>(null)
   const [own, setOwn] = useState<OwnReply | null>(null)
   const [older, setOlder] = useState<OwnReply | null>(null)
   const [household, setHousehold] = useState<HouseholdView | null>(null)
@@ -181,10 +223,65 @@ export const useGuestRsvp = (
   const busy = useRef(false)
 
   const held = initial.edit
+  const recovering = initial.recover
   const withHouseholdLink = initial.household !== null
 
+  // A recovery link (spec 45, G2): opened once, it gives a new edit token and the old one stops.
   useEffect(() => {
-    if (held === null) return
+    if (recovering === null) return
+    let alive = true
+    const confirm = () => api.guestRecoverConfirm(token, recovering)
+    const call =
+      opening.get(recovering) ??
+      confirm()
+        .then(
+          (opened) => {
+            forgetTakenRecoverToken(token)
+            return opened
+          },
+          (cause: unknown) => {
+            // Spent or refused: nothing left to open. A failed network keeps the token in memory, for a retry.
+            if (isRefusedLink(cause)) forgetTakenRecoverToken(token)
+            throw cause
+          },
+        )
+        .finally(() => {
+          opening.delete(recovering)
+        })
+    opening.set(recovering, call)
+    call.then(
+      ({ editToken }) => {
+        if (!alive) return
+        pendingRecover.current = null
+        // Only now: the link opened, the device is this reply's and no household's any more.
+        forgetHouseholdToken(token)
+        setHouseholdToken(null)
+        storeEditToken(token, editToken)
+        setForgotten(false)
+        setInitial((current) => ({ ...current, edit: editToken, recover: null }))
+      },
+      (cause: unknown) => {
+        if (!alive) return
+        // The device keeps what it held either way. A refusal (404: unknown, expired, already opened) says the link
+        // opens nothing; anything else (a lost network, a 5xx) keeps the link in memory so that a retry can spend it.
+        if (isRefusedLink(cause)) {
+          pendingRecover.current = null
+          setRecoverExpired(true)
+        } else {
+          pendingRecover.current = recovering
+          setRecoverFailed(true)
+        }
+        setInitial((current) => ({ ...current, recover: null }))
+        setPhase('ready')
+      },
+    )
+    return () => {
+      alive = false
+    }
+  }, [api, token, recovering])
+
+  useEffect(() => {
+    if (held === null || recovering !== null) return
     const stop = new AbortController()
     api.guestRsvp(token, held, stop.signal).then(
       ({ rsvp, mail }) => {
@@ -209,7 +306,7 @@ export const useGuestRsvp = (
       },
     )
     return () => stop.abort()
-  }, [api, token, held, withHouseholdLink, attempt])
+  }, [api, token, held, recovering, withHouseholdLink, attempt])
 
   // The household's link: its name and places, and its reply if it gave one.
   useEffect(() => {
@@ -248,7 +345,7 @@ export const useGuestRsvp = (
   useEffect(() => {
     if (!interactive) return
     const onHashChange = () => {
-      if (!/^#[rf]=/.test(window.location.hash)) return
+      if (!/^#[rfk]=/.test(window.location.hash)) return
       const next = decide()
       setInitial(next)
       setHouseholdToken(next.household)
@@ -259,7 +356,12 @@ export const useGuestRsvp = (
       setHouseholdGone(false)
       setHouseholdUnread(false)
       setForgotten(false)
-      setPhase(next.household === null && next.edit === null ? 'ready' : 'reading')
+      setRecoverExpired(false)
+      setPhase(
+        next.household === null && next.edit === null && next.recover === null
+          ? 'ready'
+          : 'reading',
+      )
       setAttempt((count) => count + 1)
     }
     window.addEventListener('hashchange', onHashChange)
@@ -488,6 +590,14 @@ export const useGuestRsvp = (
     [api, token, write, older],
   )
 
+  const retryRecover = useCallback(() => {
+    const kept = pendingRecover.current
+    if (kept === null) return
+    setRecoverFailed(false)
+    setPhase('reading')
+    setInitial((current) => ({ ...current, recover: kept }))
+  }, [])
+
   const clearFailure = useCallback(() => setFailure(null), [])
   const reject = useCallback((code: string) => setFailure(code), [])
 
@@ -506,6 +616,9 @@ export const useGuestRsvp = (
     sending,
     failure,
     forgotten,
+    recoverExpired,
+    recoverFailed,
+    retryRecover,
     receipt,
     submit,
     update,

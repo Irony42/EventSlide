@@ -155,6 +155,20 @@ describe('viewGuestInvite (spec 29)', () => {
     expect(JSON.stringify(seen)).not.toContain('comme vous êtes')
   })
 
+  it('serves a cancelled party like a finished one: date and place, the state saying so, no address, no word, no join code', async () => {
+    publish(WEDDING)
+    await scene.invites.cancel(WEDDING, scene.clock.now())
+
+    const seen = await view()
+
+    expect(seen.ok && seen.value.state).toBe('cancelled')
+    expect(seen.ok && seen.value.venueName).toBe('Salle des fêtes')
+    expect(seen.ok && 'address' in seen.value).toBe(false)
+    expect(seen.ok && 'message' in seen.value).toBe(false)
+    expect(seen.ok && 'joinCode' in seen.value).toBe(false)
+    expect(JSON.stringify(seen)).not.toContain('rue de la Gare')
+  })
+
   it('falls back to the event’s name when the host wrote no title', async () => {
     publish(WEDDING, { title: null })
 

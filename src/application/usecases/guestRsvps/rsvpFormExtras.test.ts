@@ -230,7 +230,7 @@ describe('the form extras (spec 30, lot 2)', () => {
         adults: 2,
       })
 
-      expect(corrected.ok && corrected.value.details).toMatchObject({
+      expect(corrected.ok && corrected.value.rsvp.details).toMatchObject({
         companions: ['Max'],
         meals: ['Végé'],
         answers: expect.arrayContaining([
@@ -328,7 +328,7 @@ describe('the form extras (spec 30, lot 2)', () => {
         answer: 'no',
       })
 
-      expect(declined.ok && declined.value.details.answers).toEqual([
+      expect(declined.ok && declined.value.rsvp.details.answers).toEqual([
         { questionId: q1?.id, label: 'Un chant ?', value: 'Sol' },
       ])
     })

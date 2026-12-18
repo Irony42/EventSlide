@@ -17,7 +17,7 @@ import type { HttpUseCases, RouteDeps } from '../useCases'
  * caller's own memberships. An account in no client is answered `{ "clients": [] }`, which is
  * what a box's operator and a client-less account both get.
  *
- * Like `/api/client`, there is no `requireRole` here, because there is no event.
+ * Like `/api/client`, there is no `requireCapability` here, because there is no event.
  */
 
 export interface MeRouteDeps extends Omit<RouteDeps, 'usecases'> {
