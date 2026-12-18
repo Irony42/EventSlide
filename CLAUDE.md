@@ -557,6 +557,8 @@ Learned the hard way. Do not rediscover them.
     on any tracked pair a case-blind `tsc` would merge. Name a component's test after the component and a
     module's test after the module, and when they share a stem, give the page test a distinct one.
 
+14. **A printed text that is cut is a bug, and the strict fit says so (spec 46).** The designs of spec 46 put every text in a box carrying `data-text data-fit data-fit-floor="2.35" data-fit-strict` (`TEXT_FLOOR_CQW`). `useFitText` shrinks it to that floor and then **stops**: no tolerance, no ellipsis, and `data-clipped="true"` when it still overflows. Without `data-fit-floor` the loop never signals, so `fitAudit` (jsdom) and `tests/e2e/fixtures/textFit.ts` fail a text that lacks it. The card's width is `offsetWidth`, never `getBoundingClientRect().width` (a `rotate(90deg)` swaps it). Drawn glyphs carry `data-ornament` (a text may not half-cross one), a deliberate overlap `data-overlay`. A design in `UNDRAWN_DESIGNS` is typed and priced but **not offered** (`OFFERED_PRINT_DESIGNS`) and wears Essentiel until its PR draws it; `PrintCardNew.module.css` never names `.qr` (`printKit.contract`). Bowlby One has no latin-ext subset upstream: `LATIN_ONLY` in `scripts/webFonts.test.ts`.
+
 ---
 
 ## 10. Definition of done
