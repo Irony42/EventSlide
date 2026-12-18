@@ -1,4 +1,4 @@
-import type { EventDto } from '../../../lib/api/dto'
+import type { EventDto, GuestRsvpPageDto } from '../../../lib/api/dto'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { circleCandidates } from '../../../lib/invite/cardTexts'
 import {
@@ -19,6 +19,8 @@ export interface AppearancePanelProps {
   /** The invitation as it is being written, once it can be shown. */
   readonly invite: InvitationTabProps['invite']
   readonly look: InviteLook
+  /** The replies' settings once loaded: the thumbnail says « Réponse avant… » as the printed card does. */
+  readonly rsvp?: GuestRsvpPageDto
 }
 
 /**
@@ -26,11 +28,11 @@ export interface AppearancePanelProps {
  * (they were in the print tab, and the image borrowed them from there). Each choice is on the
  * preview at once and kept on this device.
  */
-export function AppearancePanel({ event, invite, look }: AppearancePanelProps) {
+export function AppearancePanel({ event, invite, look, rsvp }: AppearancePanelProps) {
   const t = useTranslations()
   const text = t.guestInvite.host
   const { preferences, update, updateSoft, photoUrl, photoKept, choosePhoto } = look
-  const view = inviteCardOf(event, invite, preferences, { showAddress: true })
+  const view = inviteCardOf(event, invite, preferences, { showAddress: true, rsvp })
   const { lang, design, focusX, focusY, eventColour, chosen, hue, texts, invitation } = view
 
   const setCircled = (word: string | null) => {

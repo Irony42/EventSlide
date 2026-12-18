@@ -43,7 +43,7 @@ const without = (
       const short = shortMessageOf(invitation.message, WORD_DEGRADED_MAX)
       if (invitation.message === null || short === invitation.message) return null
       // The full word is on the invitation page: the card says so, as with the 140-character cut.
-      return { ...invitation, message: short, more: invitation.more }
+      return { ...invitation, message: short, more: invitation.more ?? invitation.moreLabel }
     }
   }
 }

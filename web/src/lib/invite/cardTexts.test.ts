@@ -3,6 +3,7 @@ import {
   SHORT_MESSAGE_MAX,
   circleCandidates,
   circledWordOf,
+  wordIndexIn,
   defaultCircledWord,
   graphemeCount,
   readableLink,
@@ -133,5 +134,17 @@ describe('the word circled on a Seyès card', () => {
     expect(circledWordOf(word, undefined)).toBe('verres')
     expect(circledWordOf('Oui !', 'plat')).toBeNull()
     expect(circledWordOf(null, 'plat')).toBeNull()
+  })
+
+  it('finds the circled word as a whole word, never inside another one', () => {
+    expect(wordIndexIn('un plateau, un plat', 'plat')).toBe(15)
+    expect(wordIndexIn('Désormais, des fleurs', 'des')).toBe(11)
+    expect(wordIndexIn('Demonstration', 'mon')).toBe(-1)
+    expect(wordIndexIn('mon plat', 'MON')).toBe(0)
+    expect(wordIndexIn('(plat)', 'plat')).toBe(1)
+    expect(wordIndexIn('c++ en fête', 'c++')).toBe(0)
+    expect(wordIndexIn('plat', '')).toBe(-1)
+    // A word that only occurs inside another is not held by the printed word: fall back.
+    expect(circledWordOf('Désormais, apportez un dessert.', 'des')).toBe('dessert')
   })
 })

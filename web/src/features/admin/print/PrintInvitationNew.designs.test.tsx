@@ -26,6 +26,9 @@ const INVITATION: PrintCardInvitation = {
   eyebrow: 'Invitation',
   day: 'samedi 13 mars 2027',
   dayShort: '13 mars 2027',
+  dayLong: 'samedi 13 mars',
+  dayMonth: '13 mars',
+  moreLabel: 'La suite sur la page.',
   hours: '20 h',
   venue: 'chez Léa',
   address: '4 rue des Lilas, Lyon',
@@ -142,13 +145,21 @@ describe('Cahier Seyès', () => {
     for (const part of [
       'Sujet',
       'Les 40 ans de Léa',
-      'Samedi 13 mars 2027',
+      'Samedi 13 mars, 20 h',
       'chez Léa',
       '4 rue des Lilas',
       'Apportez',
     ]) {
       expect(text).toContain(part)
     }
+  })
+
+  it('sets the date as in the mock-up: the start only and no year, so the highlighter line stays the largest', () => {
+    const { container } = draw({ ...INVITATION, hours: '20 h – 2 h' })
+    const text = textOf(container)
+    expect(text).toContain('Samedi 13 mars, 20 h')
+    expect(text).not.toContain('2 h')
+    expect(text).not.toContain('2027')
   })
 
   it('circles the word the host chose, and one word only', () => {
@@ -177,6 +188,44 @@ describe('Cahier Seyès', () => {
     expect(text).toContain('13 mars')
     expect(text).not.toContain('Réponse avant')
     expect(text).not.toContain('27 février')
+  })
+
+  it.each([
+    ['fr', '11 déc.'],
+    ['en', 'Dec 11'],
+    ['de', '11. Dez.'],
+    ['pt', '11 de dez.'],
+    ['nl', '11 dec.'],
+  ] as const)('stamps the day without its year (%s)', (locale, dayMonth) => {
+    const { container } = draw({ ...INVITATION, reply: null, replyOn: false, dayMonth }, { locale })
+    const stamp = container.querySelector('[data-ornament]:has([data-text])') as HTMLElement
+    expect(stamp.textContent).toContain(dayMonth)
+    expect(stamp.textContent).not.toMatch(/\d{4}|\bde$/)
+  })
+
+  it('keeps the guillemets of French glued to the word by no-break spaces', () => {
+    const { container } = draw()
+    const text = cardOf(container).textContent ?? ''
+    expect(text).toContain('«\u00a0Apportez')
+    expect(text).toContain('verres.\u00a0»')
+    expect(text).not.toMatch(/« | »/)
+  })
+
+  it('says the rest is on the page when the printed word is cut', () => {
+    const { container } = draw({ ...INVITATION, more: 'La suite sur la page.' })
+    expect(textOf(container)).toContain('La suite sur la page.')
+    expect(auditFit(cardOf(container))).toEqual([])
+  })
+
+  it('circles the whole word, not the first place its letters occur', () => {
+    const { container } = draw({
+      ...INVITATION,
+      message: 'Désormais, des fleurs.',
+      circled: 'des',
+    })
+    expect(container.querySelector('svg path[d^="M10 31"]')?.closest('span')?.textContent).toBe(
+      'des',
+    )
   })
 
   it('takes the QR on paper, and writes the link instead on an image', () => {
@@ -242,7 +291,9 @@ describe('Cahier Seyès', () => {
     const households = container.querySelectorAll('[data-household-name]')
     expect(households).toHaveLength(1)
     expect(households[0]?.hasAttribute('data-text')).toBe(true)
-    expect(households[0]?.textContent).toMatch(/Pour\s*:\s*Famille Okafor-Lefèvre/)
+    expect(households[0]?.textContent?.replaceAll('\u00a0', ' ')).toContain(
+      'Pour : Famille Okafor-Lefèvre',
+    )
     expect(auditFit(cardOf(container))).toEqual([])
   })
 

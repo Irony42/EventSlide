@@ -13,7 +13,10 @@ import {
 const INVITATION: PrintCardInvitation = {
   eyebrow: 'Invitation',
   day: 'samedi 11 décembre 2027',
-  dayShort: '11/12/2027',
+  dayShort: '11 déc. 2027',
+  dayLong: 'samedi 11 décembre',
+  dayMonth: '11 déc.',
+  moreLabel: 'La suite sur la page.',
   hours: '19 h – 2 h',
   venue: 'La Guinguette du Port',
   address: '12 quai de la Loire\n44000 Nantes',
@@ -53,8 +56,8 @@ describe('PrintCard, as an invitation', () => {
   it.each(INVITATION_DESIGNS)('%s prints every line the invitation carries', (design) => {
     const { container } = card(design)
 
-    // The day is said long or as numbers depending on the room the design has, never both missing.
-    expect(container.textContent).toMatch(/samedi 11 décembre 2027|11\/12\/2027/)
+    // The day is said long or short (month in letters) depending on the room the design has, never both missing.
+    expect(container.textContent).toMatch(/samedi 11 décembre 2027|11 déc. 2027/)
     for (const line of [
       'Léa',
       '19 h',

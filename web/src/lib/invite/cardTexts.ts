@@ -83,13 +83,24 @@ export const defaultCircledWord = (message: string | null): string | null => {
   return long.at(-1) ?? null
 }
 
+/**
+ * Where `word` stands in `message` as a **whole word** (letters and digits on neither side), or
+ * -1. Case-insensitive without changing any length, so the offset is good for the original text.
+ */
+export const wordIndexIn = (message: string, word: string): number => {
+  if (word === '') return -1
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, (c) => `\\${c}`)
+  const found = new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'iu').exec(message)
+  return found === null ? -1 : found.index
+}
+
 /** The word to circle: the host's own if the printed word still holds it, else the default one. */
 export const circledWordOf = (
   message: string | null,
   chosen: string | undefined,
 ): string | null => {
   if (message === null) return null
-  if (chosen !== undefined && message.toLowerCase().includes(chosen.toLowerCase())) return chosen
+  if (chosen !== undefined && wordIndexIn(message, chosen) >= 0) return chosen
   const word = defaultCircledWord(message)
-  return word !== null && message.toLowerCase().includes(word.toLowerCase()) ? word : null
+  return word !== null && wordIndexIn(message, word) >= 0 ? word : null
 }

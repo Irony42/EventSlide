@@ -4,7 +4,13 @@ import { translationsFor } from '../../../../lib/i18n/translations'
 import { circledWordOf, readableLink, shortMessageOf } from '../../../../lib/invite/cardTexts'
 import { cardMomentsOf } from '../../../../lib/invite/programme'
 import { deadlineLabel } from '../../../../lib/rsvp/rsvpTexts'
-import { shortDayLabel, whenParts, type WhenParts } from '../../../../lib/invite/inviteTexts'
+import {
+  dayMonthLabel,
+  dayMonthShortLabel,
+  shortDayLabel,
+  whenParts,
+  type WhenParts,
+} from '../../../../lib/invite/inviteTexts'
 import type { PrintCardInvitation, PrintCardTexts } from '../../print/PrintCard'
 import { hueOfHex } from '../../print/printKit'
 import {
@@ -136,6 +142,9 @@ export const inviteCardOf = (
       eyebrow: card.eyebrow,
       day: when.day,
       dayShort: shortDayLabel(new Date(invite.startsAt), lang, zone),
+      dayLong: dayMonthLabel(new Date(invite.startsAt), lang, zone),
+      dayMonth: dayMonthShortLabel(new Date(invite.startsAt), lang, zone),
+      moreLabel: card.more,
       hours: when.hours,
       venue: invite.venueName,
       address: options.showAddress ? invite.address : null,

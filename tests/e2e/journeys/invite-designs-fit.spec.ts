@@ -1,16 +1,18 @@
 import { csrfHeaders, expect, test } from '../fixtures/app'
 import { fitViolations } from '../fixtures/textFit'
+import { invitedHost } from '../fixtures/invitation'
 import { fr } from '../../../web/src/lib/i18n/fr'
 
 /**
  * No text of an invitation-only design is ever cut (spec 46 §4.2, §12), measured in a real browser
  * on the host's real invitations page: Cahier Seyès on paper (A6 and A5), as a square and as a
- * story, in three colours and in French, German and English, over a loop of text vectors (the
- * limits, a title of one long word, hyphenated names, a household with and without a hyphen).
+ * story, in the seven languages, over a loop of text vectors (the limits, a title of one long word,
+ * hyphenated names, and letters Playwrite lacks: ß ñ ĳ ã, set in the fallback face, whose baseline
+ * differs). French runs the three colours, the other languages one.
  *
- * A vector is either read without a single violation, or the card says it gave up something
- * (`role="status"`: the « tenue » line, the programme, the word) or that it has no room at all;
- * a text silently cut is the failure. Chromium desktop only (the font metrics are the browser's).
+ * A vector is read without a single violation. The one allowed exception is a vector made to have
+ * no room (`noRoom`: a 40-letter title, a 30-letter place): the card then says so, to the host
+ * (`degradedTooLong`); a text silently cut, on any other vector, is the failure. Chromium desktop only (the font metrics are the browser's).
  */
 
 // Playwright insists on a destructured first argument.
@@ -24,6 +26,8 @@ interface Vector {
   readonly venueName: string
   readonly address: string
   readonly message: string
+  /** Made to have no room: the card may say so instead of fitting. */
+  readonly noRoom?: true
 }
 
 const VECTORS: readonly Vector[] = [
@@ -39,12 +43,15 @@ const VECTORS: readonly Vector[] = [
     address: '12 rue de la Mairie, Saint-Aubin-sur-Mer\n44000 Nantes',
     message:
       'Un grand merci à tous ceux qui viennent de loin pour fêter ça avec nous, apportez un plat à partager et de la bonne humeur pour toute la soirée.',
+    // Every field at its limit at once: the A6 has no room for it, and says so.
+    noRoom: true,
   },
   {
     title: 'T'.repeat(40),
     venueName: 'V'.repeat(30),
     address: 'A'.repeat(40),
     message: 'M'.repeat(60),
+    noRoom: true,
   },
   {
     title: 'Famille Okafor-Lefèvre et Jean-Michel Dupuis',
@@ -53,10 +60,16 @@ const VECTORS: readonly Vector[] = [
     message: 'Les Jean-Michel et Marie-Claire vous attendent.',
   },
   { title: 'Camille & Sacha', venueName: '', address: '', message: '' },
+  {
+    title: 'Straße Ñandú Ĳsselmeer Ação',
+    venueName: 'Café Ñoño à Ĳmuiden',
+    address: 'Große Straße 5\n1976 Ĳmuiden',
+    message: 'Ĳsselmeer, ñandú, ação, Fußball !',
+  },
 ]
 
 const COLOURS = ['#fff3a0', '#e8c200', '#14213d'] as const
-const LANGUAGES = ['fr', 'de', 'en'] as const
+const LANGUAGES = ['fr', 'de', 'en', 'es', 'it', 'nl', 'pt'] as const
 const SURFACES = ['paper-card', 'paper-a5', 'square', 'story'] as const
 
 const host = fr.guestInvite.host
@@ -65,7 +78,7 @@ test('Cahier Seyès: no text is cut, whatever the colour, the language, the word
   app,
   surfaces,
 }) => {
-  test.setTimeout(300_000)
+  test.setTimeout(600_000)
   const { host: page } = surfaces
   const event = await app.seedEvent({ slug: 'fit-seyes', name: 'Léa fête ses 40 ans' })
   const headers = await csrfHeaders(page.request, app)
@@ -92,7 +105,7 @@ test('Cahier Seyès: no text is cut, whatever the colour, the language, the word
         data: {},
       })
 
-      for (const colour of COLOURS) {
+      for (const colour of language === 'fr' ? COLOURS : COLOURS.slice(1, 2)) {
         for (const surface of SURFACES) {
           await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
           await page.evaluate(
@@ -124,9 +137,9 @@ test('Cahier Seyès: no text is cut, whatever the colour, the language, the word
           )
           const violations = await fitViolations(page)
           if (violations.length === 0) continue
-          // A card that has no room says so, to the host: that is the one allowed outcome.
-          const said = await page.getByText(host.degradedTooLong).count()
-          if (said > 0) continue
+          // A vector made to have no room says so, to the host: that is the one allowed outcome.
+          if (vector.noRoom === true && (await page.getByText(host.degradedTooLong).count()) > 0)
+            continue
           for (const violation of violations) {
             failures.push(
               `${language} ${colour} ${surface} "${vector.title.slice(0, 20)}": ${violation.rule} — ${violation.text} — ${violation.detail}`,
@@ -137,4 +150,40 @@ test('Cahier Seyès: no text is cut, whatever the colour, the language, the word
     }
   }
   expect(failures).toEqual([])
+})
+
+test('Cahier Seyès: a household’s name goes on its card after « Pour : », hyphenated or not, and is not cut', async ({
+  app,
+  surfaces,
+}) => {
+  const { host: page } = surfaces
+  const { event } = await invitedHost(page, app, 'seyes-foyers')
+  const headers = await csrfHeaders(page.request, app)
+  const names = ['Famille Okafor-Lefèvre', 'Les Durand', 'Jean-Michel Saint-Aubin']
+  for (const name of names) {
+    const created = await page.request.post(app.url(`/api/events/${event.slug}/households`), {
+      headers,
+      data: { name, places: 2 },
+    })
+    expect(created.status()).toBe(201)
+  }
+  await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
+  await page.evaluate(
+    ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
+    [event.slug, JSON.stringify({ design: 'seyes', showAddress: true })] as const,
+  )
+  await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
+  await page.getByLabel(host.printPerHousehold).check()
+  const sheet = page.locator('[data-household-sheet]').first()
+  await expect(sheet).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  )
+  const lines = (await sheet.locator('[data-household-name]').allTextContents()).map((line) =>
+    line.replaceAll('\u00a0', ' '),
+  )
+  expect(lines).toHaveLength(names.length)
+  for (const name of names) expect(lines).toContain(`Pour : ${name}`)
+  expect(await fitViolations(page)).toEqual([])
 })

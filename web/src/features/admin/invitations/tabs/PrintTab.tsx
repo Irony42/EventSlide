@@ -76,24 +76,32 @@ export function PrintTab({
   )
   const invitation = degraded.invitation
 
-  const cards = households.map((household) => ({
-    id: household.id,
-    name: household.name,
-    url: householdLink(invite.url, household) ?? invite.url,
-    // A card per household shows only the moments it is invited to (`programmeOf`, `invited`).
-    ...(rsvp !== undefined && household.moments !== null && view.invitation.moments.length > 0
-      ? {
-          invitation: withoutBlocks(
-            inviteCardOf(event, invite, preferences, {
-              showAddress: true,
-              rsvp,
-              invited: household.moments,
-            }).invitation,
-            degraded.dropped,
-          ),
-        }
-      : {}),
-  }))
+  // One card per household runs Intl formatting and the programme for each: not on every render
+  // (the degrade hook renders again), and `PrintSheet` gets the same `cards` while nothing changed.
+  const momentCount = view.invitation.moments.length
+  const droppedBlocks = degraded.dropped
+  const cards = useMemo(
+    () =>
+      households.map((household) => ({
+        id: household.id,
+        name: household.name,
+        url: householdLink(invite.url, household) ?? invite.url,
+        // A card per household shows only the moments it is invited to (`programmeOf`, `invited`).
+        ...(rsvp !== undefined && household.moments !== null && momentCount > 0
+          ? {
+              invitation: withoutBlocks(
+                inviteCardOf(event, invite, preferences, {
+                  showAddress: true,
+                  rsvp,
+                  invited: household.moments,
+                }).invitation,
+                droppedBlocks,
+              ),
+            }
+          : {}),
+      })),
+    [households, invite, event, preferences, rsvp, momentCount, droppedBlocks],
+  )
 
   const setShort = (value: string) => {
     const { short: _dropped, ...rest } = preferences

@@ -18,6 +18,25 @@ export interface DegradedInvitation {
 }
 
 /**
+ * A text that sits below the card's face: the ruled lines of a Seyès page flow down, and a last line (the
+ * link of an image) can fall off the bottom without any box of its own being clipped.
+ */
+const leavesItsFace = (root: HTMLElement): boolean => {
+  for (const card of root.querySelectorAll<HTMLElement>('[data-print-card]')) {
+    const face = card.firstElementChild
+    if (face === null) continue
+    const bottom = face.getBoundingClientRect().bottom
+    if (bottom <= 0) continue
+    for (const text of card.querySelectorAll<HTMLElement>('[data-text]')) {
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      if (Array.from(range.getClientRects()).some((rect) => rect.bottom > bottom + 0.5)) return true
+    }
+  }
+  return false
+}
+
+/**
  * Gives up the optional blocks of an invitation card, in order, until nothing on it is reported
  * as cut (spec 46 §4.2.3, §6.0): the « tenue » line, then the programme, then the host's word cut
  * to 64 characters. The measure is the card's own: a strict text that has no room at 7 pt carries
@@ -67,7 +86,8 @@ export const useDegradedInvitation = (
   useLayoutEffect(() => {
     const element = root.current
     if (element === null || settled !== key) return
-    const clipped = element.querySelector('[data-clipped="true"]') !== null
+    const clipped =
+      element.querySelector('[data-clipped="true"]') !== null || leavesItsFace(element)
     if (!clipped) return
     const next = degradeStep(current, { keepProgramme })
     // The measure is the DOM's (an external system): this is the one place it may set state.
