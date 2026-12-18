@@ -72,6 +72,7 @@ const ROUTES: readonly SiteRoute[] = [
   { method: 'get', path: '/api/site/client-defaults', success: 200, write: false },
   { method: 'get', path: '/api/site/clients', success: 200, write: false },
   { method: 'get', path: `/api/site/clients/${ID.clientK}/events`, success: 200, write: false },
+  { method: 'get', path: `/api/site/clients/${ID.clientK}/stats`, success: 200, write: false },
   { method: 'get', path: '/api/site/accounts', success: 200, write: false },
   { method: 'get', path: '/api/site/activation', success: 200, write: false },
   { method: 'get', path: '/api/site/stats', success: 200, write: false },

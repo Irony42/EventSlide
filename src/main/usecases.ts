@@ -38,6 +38,7 @@ import type { GuestTokenService } from '../application/ports/guestTokenService'
 import type { ShareLinkRepository } from '../application/ports/shareLinkRepository'
 import type { ClientRepository } from '../application/ports/clientRepository'
 import type { AuditLog } from '../application/ports/auditLog'
+import type { SiteClientStatsReader } from '../application/ports/siteClientStatsReader'
 import type { SiteStatsReader } from '../application/ports/siteStatsReader'
 import type { ActivationFunnelReader } from '../application/ports/activationFunnelReader'
 import type { BoxFactsReader } from '../application/ports/boxFactsReader'
@@ -194,6 +195,8 @@ export interface Adapters {
   /** What the operator may see of the box: ids, statuses, instants and sizes, no content (§10.4). */
   readonly siteOverview: SiteOverview
   readonly activationFunnel: ActivationFunnelReader
+  /** One client's figures for the operator: counts only (spec 44, track C). */
+  readonly siteClientStats: SiteClientStatsReader
   /** What the operator's server monitor reads (spec 44, track S): probes, counters, history. */
   readonly serverMonitor: ServerMonitorAdapters
   /** The operator's instance statistics, aggregates only (spec 44). */
