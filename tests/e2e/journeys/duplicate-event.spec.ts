@@ -79,7 +79,7 @@ test('a host starts a new evening from a finished one and gets its look, not its
   expect(copy.body['status']).toBe('draft')
   expect(copy.body['joinCode']).not.toBe(source.joinCode)
   expect(copy.body['photoCount']).toBe(0)
-  expect((copy.body['theme'] as { ambiance?: string }).ambiance).toBe('minuit')
+  expect((copy.body['settings'] as { theme: { ambiance: string } }).theme.ambiance).toBe('minuit')
 
   const missions = await api.get(`/api/events/${copySlug}/missions`)
   expect((missions.body['items'] as { prompt: string }[]).map((item) => item.prompt)).toEqual([
