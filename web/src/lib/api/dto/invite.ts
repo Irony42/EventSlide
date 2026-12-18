@@ -108,14 +108,7 @@ export interface GuestInviteCancellationDto {
 
 /** Why a cancel or restore writes to nobody (spec 45). */
 export type GuestInviteNoMailReason =
-  | 'noAddress'
-  | 'mailsOff'
-  | 'inviteOff'
-  | 'noRelay'
-  | 'noStart'
-  | 'begun'
-  | 'noneTold'
-  | 'unknown'
+  'noAddress' | 'mailsOff' | 'inviteOff' | 'noRelay' | 'noStart' | 'begun' | 'noneTold' | 'unknown'
 
 /** What the invitation page says about answering (spec 30), as the guest reads it. */
 export interface GuestRsvpPageDto {
