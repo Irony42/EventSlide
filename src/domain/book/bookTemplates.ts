@@ -245,13 +245,12 @@ export const BOOK_TEMPLATES: Readonly<Record<TemplateId, BookTemplate>> = {
     id: 'contactSheet',
     span: 1,
     slots: contactSlots(),
-    // The plate and the chapter's name, the views and the hours, the footnote, the folio.
+    // The plate and the chapter's name, the views and the hours, the footnote.
     texts: [
       { x: mm(14.7), y: mm(11), w: mm(90), h: mm(9) },
       { x: mm(14.7), y: mm(21), w: mm(90), h: mm(9) },
       { x: mm(110), y: mm(12), w: mm(85.3), h: mm(18) },
       { x: mm(14.7), y: mm(190), w: mm(120), h: mm(6) },
-      { x: mm(150), y: mm(190), w: mm(45.3), h: mm(6) },
     ],
   },
   sticker6: {

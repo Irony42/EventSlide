@@ -5,7 +5,7 @@ import type { BookRenderInput, PageTexts } from '../../../../application/ports/b
 import { pickCoverPhoto } from '../../../../domain/book/bookCover'
 import type { BookMessage, BookPhoto } from '../../../../domain/book/bookInput'
 import type { BookOptionsV2 } from '../../../../domain/book/bookOptionsV2'
-import { composeBook, type PlanPage } from '../../../../domain/book/bookPlan'
+import { bookNumbers, composeBook, type PlanPage } from '../../../../domain/book/bookPlan'
 import { BOOK_STYLE_DEFS, resolveBookColours, type BookStyleDef } from '../../../../domain/book/bookStyles'
 import { BOOK_TEXTS } from '../../../../domain/book/bookTexts'
 import { COUNTS, OPTIONS, guest, makeMessage, makePhoto } from '../../../../domain/book/testing/bookFixtures'
@@ -71,6 +71,7 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
     captions: page.slots.map((_, i) => setup.captions?.(i) ?? null),
     authors: page.slots.map(() => setup.author ?? 'Zoë'),
     missions: page.slots.map((_, i) => setup.missions?.(i) ?? null),
+    times: page.slots.map(() => '21:47'),
     messages: (page.messageIds ?? []).map((id) => ({
       text: setup.messageTexts?.[id] ?? 'Merci',
       author: setup.author ?? 'Zoë',
@@ -82,6 +83,7 @@ export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInpu
   })
   return {
     plan,
+    numbers: bookNumbers(plan, setup.photos),
     printPages: null,
     style: BOOK_STYLE_DEFS[options.style],
     colours: resolveBookColours(options.style, 345),

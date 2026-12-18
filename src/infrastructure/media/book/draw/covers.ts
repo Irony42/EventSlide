@@ -1,12 +1,13 @@
-import { NOIR_TOKENS } from '../../../../domain/book/bookStyles'
+import { COLLECTION_TOKENS, NOIR_TOKENS, PLANCHE_TOKENS } from '../../../../domain/book/bookStyles'
 import { pixelsFor, prepareContain } from '../bookImages'
 import type { PhotoId } from '../../../../domain/shared/ids'
-import { MM, TRIM_PT, body, drawText, origin, type DrawContext, type Rect } from './context'
+import { MM, TRIM_PT, body, drawText, noteOrnament, origin, type DrawContext, type Rect } from './context'
 import { rule, sheetBox } from './furniture'
 import { imageFor, putImage } from './images'
 import { drawPaper } from './paper'
 import { drawCloth, drawCoverMount, giltRule } from './noir'
 import { drawPolaroid } from './photos'
+import { drawSticker } from './collection'
 
 /** The front cover (and the screen book's first page): the cover photograph and the title. */
 export const drawFrontCover = async (ctx: DrawContext): Promise<void> => {
@@ -16,6 +17,14 @@ export const drawFrontCover = async (ctx: DrawContext): Promise<void> => {
   const hasPhoto = id !== null && ctx.bytes.has(id)
   if (input.style.cover === 'cloth') {
     await drawClothCover(ctx, hasPhoto ? id : null)
+    return
+  }
+  if (input.style.cover === 'roll') {
+    await drawRollCover(ctx, hasPhoto ? id : null)
+    return
+  }
+  if (input.style.cover === 'flatColour') {
+    await drawFlatCover(ctx, hasPhoto ? id : null)
     return
   }
   const title = (rect: Rect, color: string, size: number, align: 'left' | 'center' = 'center'): number =>
@@ -106,19 +115,111 @@ const drawClothCover = async (ctx: DrawContext, id: PhotoId | null): Promise<voi
   })
 }
 
+/**
+ * Planche-contact's cover (spec 46, 7.2): the head of a roll of film. Three strips of four frames on black, the cover
+ * photograph in the first, the title in pencil, the date under it.
+ */
+const drawRollCover = async (ctx: DrawContext, id: PhotoId | null): Promise<void> => {
+  const { doc, input, mode } = ctx
+  const size = TRIM_PT + 2 * origin(mode)
+  doc.rect(0, 0, size, size).fill(PLANCHE_TOKENS.film)
+  const mm = (value: number): number => (value / 210) * 100
+  for (let row = 0; row < 3; row += 1) {
+    const strip = sheetBox(ctx, mm(21), mm(22 + row * 38), mm(168), mm(34))
+    doc.save().rect(strip.x, strip.y, strip.w, strip.h).fill(PLANCHE_TOKENS.strip).restore()
+    noteOrnament(ctx, 'strip', strip)
+    for (const y of [strip.y + 0.7 * MM, strip.y + 31.7 * MM]) {
+      for (let x = strip.x + 5 * MM; x < strip.x + strip.w - 5 * MM; x += 4.2 * MM) {
+        doc.save().roundedRect(x + MM, y, 2.2 * MM, 1.6 * MM, 0.4 * MM).fill(PLANCHE_TOKENS.hole).restore()
+      }
+    }
+    for (let column = 0; column < 4; column += 1) {
+      const frame = sheetBox(ctx, mm(26 + column * 40), mm(22 + row * 38 + 5), mm(36), mm(24))
+      if (row === 0 && column === 0 && id !== null) putImage(ctx, await imageFor(ctx, id, frame, 'cover'), frame)
+      else doc.save().rect(frame.x, frame.y, frame.w, frame.h).fill('#2b2b2b').restore()
+    }
+  }
+  drawText(ctx, input.cover.title, sheetBox(ctx, mm(21), mm(142), mm(168), mm(34)), {
+    role: 'title',
+    size: 36,
+    fit: true,
+    minSize: 14,
+    color: input.colours.accentOnFilm,
+    valign: 'middle',
+  })
+  drawText(ctx, input.cover.subtitle, sheetBox(ctx, mm(21), mm(178), mm(168), mm(14)), {
+    role: 'authors',
+    size: body(ctx, 12),
+    fit: true,
+    minSize: body(ctx, 9),
+    color: PLANCHE_TOKENS.hole,
+  })
+}
+
+/**
+ * Collection's cover (spec 46, 7.4): flat, in the event's colour, the title huge, a silver edge down the left, the
+ * count of stickers on a yellow pastille, the cover photograph as sticker n. 1.
+ */
+const drawFlatCover = async (ctx: DrawContext, id: PhotoId | null): Promise<void> => {
+  const { doc, input, mode } = ctx
+  const size = TRIM_PT + 2 * origin(mode)
+  doc.rect(0, 0, size, size).fill(input.colours.accent)
+  doc.save().rect(0, 0, origin(mode) + 7 * MM, size).fill(COLLECTION_TOKENS.silver).restore()
+  doc.save().rect(0, origin(mode) + 186 * MM, size, size).fill(COLLECTION_TOKENS.navy).restore()
+  noteOrnament(ctx, 'band', { x: 0, y: origin(mode) + 186 * MM, w: size, h: size })
+  const mm = (value: number): number => (value / 210) * 100
+  drawText(ctx, input.cover.title.toUpperCase(), sheetBox(ctx, mm(16), mm(16), mm(id === null ? 160 : 120), mm(60)), {
+    role: 'title',
+    size: 60,
+    fit: true,
+    minSize: 20,
+    color: input.colours.accentInk,
+  })
+  if (id !== null) {
+    await drawSticker(ctx, id, sheetBox(ctx, mm(78), mm(84), mm(112), mm(92)), { caption: null, author: null, mission: null, time: null, hearts: 0 }, true)
+  } else {
+    const number = sheetBox(ctx, mm(110), mm(82), mm(80), mm(40))
+    const at: Rect = { x: number.x, y: number.y, w: number.w, h: number.h }
+    doc.save().roundedRect(at.x, at.y, at.w, at.h, at.h / 2).fill(COLLECTION_TOKENS.yellow).restore()
+    noteOrnament(ctx, 'pastille', at)
+    drawText(ctx, String(input.plan.counts.photos), { x: at.x + 6, y: at.y + (at.h - 60) / 2, w: at.w - 12, h: 64 }, {
+      role: 'title',
+      size: 56,
+      color: COLLECTION_TOKENS.navy,
+      align: 'center',
+      noBreak: true,
+      minSize: 20,
+    })
+  }
+  drawText(ctx, input.cover.subtitle, sheetBox(ctx, mm(16), mm(188), mm(178), mm(10)), {
+    role: 'authors',
+    size: body(ctx, 11),
+    fit: true,
+    minSize: body(ctx, 9),
+    color: '#ffffff',
+  })
+}
+
 /** The back cover of the printer version: the title, the date, the mention. */
 export const drawBackCover = async (ctx: DrawContext): Promise<void> => {
   const { input } = ctx
   await drawPaper(ctx)
   const cloth = input.style.cover === 'cloth'
+  const roll = input.style.cover === 'roll'
+  const flat = input.style.cover === 'flatColour'
   if (cloth) await drawCloth(ctx)
+  if (roll || flat) {
+    const size = TRIM_PT + 2 * origin(ctx.mode)
+    ctx.doc.rect(0, 0, size, size).fill(roll ? PLANCHE_TOKENS.film : input.colours.accent)
+  }
+  const ink = roll ? PLANCHE_TOKENS.hole : flat ? input.colours.accentInk : input.colours.ink
   const box = sheetBox(ctx, 15, 36, 70, 14)
   const used = drawText(ctx, input.cover.title, box, {
     role: 'title',
     size: 22,
     fit: true,
     minSize: 12,
-    color: cloth ? NOIR_TOKENS.gilt : input.colours.ink,
+    color: cloth ? NOIR_TOKENS.gilt : roll ? input.colours.accentOnFilm : ink,
     align: 'center',
   })
   if (cloth) giltRule(ctx, box.x + box.w / 2, box.y + used + 8, box.w * 0.2)
@@ -128,7 +229,7 @@ export const drawBackCover = async (ctx: DrawContext): Promise<void> => {
     size: body(ctx, 10),
     fit: true,
     minSize: 9,
-    color: input.colours.ink,
+    color: ink,
     align: 'center',
   })
   if (input.logo !== null) {
@@ -138,7 +239,7 @@ export const drawBackCover = async (ctx: DrawContext): Promise<void> => {
   drawText(ctx, input.texts.createdWith, sheetBox(ctx, 25, 86, 50, 4), {
     role: 'authors',
     size: body(ctx, 8),
-    color: input.colours.ink,
+    color: ink,
     align: 'center',
     opacity: 0.6,
   })

@@ -1,5 +1,6 @@
 import { contentsEntries } from '../../../../domain/book/bookContents'
 import { MM, TRIM_PT, body, drawText, faceFor, loud, type DrawContext, type Rect } from './context'
+import { drawCompletion } from './collection'
 import { rule, sheetBox, textBox } from './furniture'
 import { putImage } from './images'
 import { pixelsFor, prepareContain } from '../bookImages'
@@ -115,6 +116,7 @@ export const drawStats = (ctx: DrawContext): void => {
 
 export const drawThanks = (ctx: DrawContext): void => {
   const { input, texts } = ctx
+  if (input.style.completionPage) return drawCompletion(ctx)
   const heading = textBox(ctx, 'thanks', 0)
   const list = textBox(ctx, 'thanks', 1)
   const named = texts.photographers

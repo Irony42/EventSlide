@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { composeBook, type PlanPage } from '../../domain/book/bookPlan'
+import { bookNumbers, composeBook, type PlanPage } from '../../domain/book/bookPlan'
 import { BOOK_STYLE_DEFS, resolveBookColours } from '../../domain/book/bookStyles'
 import { BOOK_TEXTS } from '../../domain/book/bookTexts'
 import { COUNTS, OPTIONS, makePhoto } from '../../domain/book/testing/bookFixtures'
@@ -11,6 +11,7 @@ const EMPTY: PageTexts = {
   captions: [],
   authors: [],
   missions: [],
+  times: [],
   messages: [],
   photographers: [],
 }
@@ -23,6 +24,7 @@ const inputOf = (
   const plan = composeBook({ photos, messages: [], counts: COUNTS }, OPTIONS)
   return {
     plan,
+    numbers: bookNumbers(plan, photos),
     printPages: over.printPages ?? null,
     style: BOOK_STYLE_DEFS.classique,
     colours: resolveBookColours('classique', 305),

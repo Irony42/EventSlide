@@ -35,6 +35,16 @@ export interface BookTexts {
   readonly mission: (prompt: string) => string
   /** The credit line of a photograph in Album noir: "photo Léa". */
   readonly photoBy: (author: string) => string
+  /** Planche-contact: "Plate 2" and its tally of views. */
+  readonly plate: (n: number) => string
+  readonly views: (shown: number, total: number) => string
+  readonly circledNote: string
+  /** Collection: "Series 2", the numbers of a series and the tally of the last page. */
+  readonly series: (n: number) => string
+  readonly numbersRange: (from: string, to: string) => string
+  readonly collectionComplete: string
+  readonly emptyCase: string
+  readonly stickersIn: (count: number) => string
 }
 
 export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
@@ -75,6 +85,15 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
         : `${n} messages vocaux ne peuvent pas figurer dans un livre`,
     mission: (prompt) => `Mission\u00a0: ${prompt}`,
     photoBy: (author) => `photo ${author}`,
+    plate: (n) => `Planche ${n}`,
+    views: (shown, total) => (shown === total ? `${total} vues` : `${shown} vues / ${total}`),
+    circledNote: 'Les vues cerclées au crayon sont agrandies sur les pages suivantes.',
+    series: (n) => `Série ${n}`,
+    numbersRange: (from, to) => `Numéros ${from} à ${to}`,
+    collectionComplete: 'Collection complète',
+    emptyCase: 'non retenue',
+    stickersIn: (n) =>
+      n === 1 ? `1 vignette collée dans cette série` : `${n} vignettes collées dans cette série`,
   },
   de: {
     createdWith: 'Album erstellt mit EventSlide',
@@ -113,6 +132,16 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
         : `${n} Sprachnachrichten können nicht in einem Buch stehen`,
     mission: (prompt) => `Mission: ${prompt}`,
     photoBy: (author) => `Foto ${author}`,
+    plate: (n) => `Kontaktbogen ${n}`,
+    views: (shown, total) =>
+      shown === total ? `${total} Aufnahmen` : `${shown} Aufnahmen / ${total}`,
+    circledNote:
+      'Die mit Bleistift eingekreisten Aufnahmen sind auf den folgenden Seiten vergrößert.',
+    series: (n) => `Serie ${n}`,
+    numbersRange: (from, to) => `Nummern ${from} bis ${to}`,
+    collectionComplete: 'Sammlung komplett',
+    emptyCase: 'nicht ausgewählt',
+    stickersIn: (n) => (n === 1 ? `1 Sticker in dieser Serie` : `${n} Sticker in dieser Serie`),
   },
   en: {
     createdWith: 'Album created with EventSlide',
@@ -151,6 +180,15 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
         : `${n} voice messages cannot be part of a book`,
     mission: (prompt) => `Mission: ${prompt}`,
     photoBy: (author) => `photo ${author}`,
+    plate: (n) => `Contact sheet ${n}`,
+    views: (shown, total) => (shown === total ? `${total} views` : `${shown} views / ${total}`),
+    circledNote: 'The views circled in pencil are enlarged on the following pages.',
+    series: (n) => `Series ${n}`,
+    numbersRange: (from, to) => `Numbers ${from} to ${to}`,
+    collectionComplete: 'Collection complete',
+    emptyCase: 'not kept',
+    stickersIn: (n) =>
+      n === 1 ? `1 sticker stuck in this series` : `${n} stickers stuck in this series`,
   },
   es: {
     createdWith: 'Álbum creado con EventSlide',
@@ -189,6 +227,15 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
         : `${n} mensajes de voz no pueden figurar en un libro`,
     mission: (prompt) => `Misión: ${prompt}`,
     photoBy: (author) => `foto ${author}`,
+    plate: (n) => `Hoja de contactos ${n}`,
+    views: (shown, total) => (shown === total ? `${total} vistas` : `${shown} vistas / ${total}`),
+    circledNote: 'Las vistas rodeadas a lápiz se amplían en las páginas siguientes.',
+    series: (n) => `Serie ${n}`,
+    numbersRange: (from, to) => `Números ${from} a ${to}`,
+    collectionComplete: 'Colección completa',
+    emptyCase: 'no elegida',
+    stickersIn: (n) =>
+      n === 1 ? `1 cromo pegado en esta serie` : `${n} cromos pegados en esta serie`,
   },
   it: {
     createdWith: 'Album creato con EventSlide',
@@ -227,6 +274,15 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
         : `${n} messaggi vocali non possono far parte di un libro`,
     mission: (prompt) => `Missione: ${prompt}`,
     photoBy: (author) => `foto ${author}`,
+    plate: (n) => `Provino ${n}`,
+    views: (shown, total) => (shown === total ? `${total} scatti` : `${shown} scatti / ${total}`),
+    circledNote: 'Gli scatti cerchiati a matita sono ingranditi nelle pagine seguenti.',
+    series: (n) => `Serie ${n}`,
+    numbersRange: (from, to) => `Numeri ${from} a ${to}`,
+    collectionComplete: 'Collezione completa',
+    emptyCase: 'non scelta',
+    stickersIn: (n) =>
+      n === 1 ? `1 figurina incollata in questa serie` : `${n} figurine incollate in questa serie`,
   },
   nl: {
     createdWith: 'Album gemaakt met EventSlide',
@@ -265,6 +321,15 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
         : `${n} spraakberichten kunnen niet in een boek staan`,
     mission: (prompt) => `Opdracht: ${prompt}`,
     photoBy: (author) => `foto ${author}`,
+    plate: (n) => `Contactblad ${n}`,
+    views: (shown, total) => (shown === total ? `${total} opnamen` : `${shown} opnamen / ${total}`),
+    circledNote: "De met potlood omcirkelde opnamen staan vergroot op de volgende pagina's.",
+    series: (n) => `Serie ${n}`,
+    numbersRange: (from, to) => `Nummers ${from} tot ${to}`,
+    collectionComplete: 'Collectie compleet',
+    emptyCase: 'niet gekozen',
+    stickersIn: (n) =>
+      n === 1 ? `1 sticker geplakt in deze serie` : `${n} stickers geplakt in deze serie`,
   },
   pt: {
     createdWith: 'Álbum criado com EventSlide',
@@ -311,6 +376,14 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
         : `${n} mensagens de voz não podem fazer parte de um livro`,
     mission: (prompt) => `Missão: ${prompt}`,
     photoBy: (author) => `foto ${author}`,
+    plate: (n) => `Folha de contactos ${n}`,
+    views: (shown, total) => (shown === total ? `${total} vistas` : `${shown} vistas / ${total}`),
+    circledNote: 'As vistas circuladas a lápis são ampliadas nas páginas seguintes.',
+    series: (n) => `Série ${n}`,
+    numbersRange: (from, to) => `Números ${from} a ${to}`,
+    collectionComplete: 'Coleção completa',
+    emptyCase: 'não escolhida',
+    stickersIn: (n) => (n === 1 ? `1 cromo colado nesta série` : `${n} cromos colados nesta série`),
   },
 }
 

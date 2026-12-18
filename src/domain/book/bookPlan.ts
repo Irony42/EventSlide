@@ -22,6 +22,8 @@ import {
   type TemplateId,
 } from './bookTemplates'
 
+export type { PlanChapter }
+
 export interface PlanSlot {
   readonly photoId: PhotoId
 }
@@ -614,3 +616,25 @@ export const composeBook = (input: BookInput, options: BookOptionsV2): BookPlan 
     guestbookPage,
   }
 }
+
+/** A cell of a page of stickers: one of the page's photographs (by its index in `slots`) or an empty case. */
+export type StickerCell =
+  | { readonly kind: 'photo'; readonly index: number; readonly number: number }
+  | { readonly kind: 'empty'; readonly number: number }
+
+/**
+ * The cells of a `sticker6` page in number order: its photographs and its empty cases. Cell `c` is the template's slot
+ * `c`. Shared by the PDF drawing and by the host's preview, so both put a sticker in the same place.
+ */
+export const stickerCellsOf = (
+  page: Pick<PlanPage, 'slots' | 'empties'>,
+  photoNumbers: Readonly<Record<string, number>>,
+): readonly StickerCell[] =>
+  [
+    ...page.slots.map((slot, index): StickerCell => ({
+      kind: 'photo',
+      index,
+      number: photoNumbers[slot.photoId] ?? 0,
+    })),
+    ...(page.empties ?? []).map((number): StickerCell => ({ kind: 'empty', number })),
+  ].sort((a, b) => a.number - b.number)

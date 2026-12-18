@@ -9,12 +9,12 @@ import {
 } from '../../../domain/book/bookEstimate'
 import { bookExpiresAt } from '../../../domain/book/bookExpiry'
 import type { BookMessage, BookPhoto } from '../../../domain/book/bookInput'
-import { composeBook, type PlanPage } from '../../../domain/book/bookPlan'
+import { bookNumbers, composeBook, type PlanPage } from '../../../domain/book/bookPlan'
 import { planForPrint } from '../../../domain/book/bookPrint'
 import { BOOK_STYLE_DEFS, resolveBookColours } from '../../../domain/book/bookStyles'
 import { pageCountOf } from '../../../domain/book/bookTemplates'
 import { BOOK_TEXTS, videosNoteFor } from '../../../domain/book/bookTexts'
-import { formatLongDate } from '../../../domain/book/bookTime'
+import { formatClock, formatLongDate, localParts } from '../../../domain/book/bookTime'
 import { pdfSafeText } from '../../../domain/book/pdfSafeText'
 import { purgeDeadline } from '../../../domain/clients/purgeDeadline'
 import type { Event } from '../../../domain/events/event'
@@ -409,6 +409,7 @@ export const makeBuildNextAlbumBook = ({
       return guests.findNamesByIds(eventId, wanted)
     }
 
+    const rowAt = new Map(rows.map((row) => [row.id, row]))
     const pageTexts = async (page: PlanPage): Promise<PageTexts> => {
       if (signal?.aborted === true) throw new DOMException('aborted', 'AbortError')
       const metas = page.slots.map((slot) => rowMeta.get(slot.photoId) as PhotoMeta)
@@ -439,6 +440,10 @@ export const makeBuildNextAlbumBook = ({
           options.showCaptions ? textOrNull(photo?.caption ?? null, Caption.maxLength) : null,
         ),
         authors: metas.map((meta) => nameOf(meta.guestId)),
+        times: page.slots.map((slot) => {
+          const parts = localParts(rowAt.get(slot.photoId)!.createdAt.getTime(), options.timeZone)
+          return formatClock(parts.hour, parts.minute, options.language)
+        }),
         missions: metas.map((meta) =>
           meta.missionId === null ? null : (promptOfMission.get(meta.missionId) ?? null),
         ),
@@ -462,6 +467,7 @@ export const makeBuildNextAlbumBook = ({
     const logo = event.settings.logo
     const render = renderer.render({
       plan,
+      numbers: bookNumbers(plan, rows),
       printPages,
       style: BOOK_STYLE_DEFS[options.style],
       colours: resolveBookColours(options.style, event.settings.theme.accentHue),

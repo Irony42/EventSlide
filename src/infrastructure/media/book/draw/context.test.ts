@@ -17,7 +17,7 @@ const contextOf = (extra: Partial<DrawContext> = {}): DrawContext => {
     faces: facesOf(BOOK_STYLE_DEFS.classique),
     bytes: new Map(),
     prepared: new Map(),
-    texts: { captions: [], authors: [], missions: [], messages: [], photographers: [] },
+    texts: { captions: [], authors: [], missions: [], times: [], messages: [], photographers: [] },
     ...extra,
   }
 }

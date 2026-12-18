@@ -13,6 +13,8 @@ export interface PageTexts {
   readonly authors: readonly (string | null)[]
   /** One per photograph slot: the host's mission prompt, `null` when the photograph answers none. */
   readonly missions: readonly (string | null)[]
+  /** One per photograph slot: the hour it arrived in the book's zone ("21:47"), for the styles that print one. */
+  readonly times: readonly string[]
   /** The messages of a `quote` or `messages` page, in the order of `messageIds`. */
   readonly messages: readonly { readonly text: string; readonly author: string | null }[]
   /** The `thanks` page: who took how many photographs of the book; empty when authors are off. */
@@ -26,6 +28,11 @@ export interface PageTexts {
  */
 export interface BookRenderInput {
   readonly plan: BookPlan
+  /** Spec 46: the two rank tables a page may print, computed with the plan and never stored (`bookNumbers`). */
+  readonly numbers: {
+    readonly photoNumbers: Readonly<Record<string, number>>
+    readonly selectionNumbers: Readonly<Record<string, number>>
+  }
   /** The printer version's pages (`planForPrint`), or `null` for a screen book alone. */
   readonly printPages: readonly PlanPage[] | null
   /**

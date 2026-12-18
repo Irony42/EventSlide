@@ -51,6 +51,7 @@ const EMPTY_TEXTS: PageTexts = {
   captions: [],
   authors: [],
   missions: [],
+  times: [],
   messages: [],
   photographers: [],
 }

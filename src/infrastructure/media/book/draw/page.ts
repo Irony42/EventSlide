@@ -3,6 +3,8 @@ import type { DrawContext } from './context'
 import { drawChapter } from './chapters'
 import { drawMessages, drawQuote } from './guestbook'
 import { drawPaper } from './paper'
+import { drawContactSheet } from './planche'
+import { drawStickerPage } from './collection'
 import { drawFavourites, drawPhoto, drawWideHalf } from './photos'
 import { drawContents, drawEnd, drawStats, drawThanks, drawTitlePage } from './textPages'
 
@@ -37,6 +39,10 @@ export const drawPage = async (
       return drawFavourites(ctx, page)
     case 'blank':
       return
+    case 'contactSheet':
+      return drawContactSheet(ctx, page)
+    case 'sticker6':
+      return drawStickerPage(ctx, page)
     case 'wide': {
       const id = page.slots[0]!.photoId
       await drawWideHalf(ctx, id, options.half ?? 'left', {
@@ -54,6 +60,7 @@ export const drawPage = async (
           caption: texts.captions[i] ?? null,
           author: texts.authors[i] ?? null,
           mission: texts.missions[i] ?? null,
+          time: texts.times[i] ?? null,
           hearts: input.plan.hearts[slot.photoId] ?? 0,
         })
       }
