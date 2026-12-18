@@ -20,6 +20,21 @@ import {
 } from '../../../application/usecases/guestRsvps/ownRsvp'
 import { makeViewHousehold } from '../../../application/usecases/guestRsvps/viewHousehold'
 import { makeViewInviteAddress } from '../../../application/usecases/guestRsvps/viewInviteAddress'
+import { FakeGuestContactRepository } from '../../../application/testing/fakeGuestContactRepository'
+import { FakeGuestMailLedger } from '../../../application/testing/fakeGuestMailLedger'
+import { FakeGuestMailThrottle } from '../../../application/testing/fakeGuestMailThrottle'
+import { FakeMailBudget } from '../../../application/testing/fakeMailBudget'
+import { FakeMailer } from '../../../application/testing/fakeMailer'
+import { FakeClientRepository } from '../../../application/testing/fakeClientRepository'
+import { CapturingLogger } from '../../../application/testing/capturingLogger'
+import {
+  makeGuestMailReceipts,
+  type GuestMailReceipts,
+} from '../../../application/usecases/guestMail/guestReceipts'
+import { createGuestMailGate } from '../../../application/usecases/guestMail/guestMailGate'
+import { makeGuestMailGateReader } from '../../../application/usecases/guestMail/guestMailGateReader'
+import { makeStopGuestMails } from '../../../application/usecases/guestMail/stopGuestMails'
+import { makeViewOwnMail } from '../../../application/usecases/guestRsvps/viewOwnMail'
 import { makeSubmitRsvp } from '../../../application/usecases/guestRsvps/submitRsvp'
 import { DEFAULT_RSVP_FORM } from '../../../domain/guestRsvps/rsvpForm'
 import { aHousehold } from '../../../domain/guestRsvps/testing/householdFixtures'
@@ -68,6 +83,9 @@ interface World {
   readonly invites: FakeGuestInviteRepository
   readonly guests: FakeGuestRepository
   readonly guestbook: FakeGuestbookRepository
+  readonly contacts: FakeGuestContactRepository
+  readonly mailer: FakeMailer
+  readonly receipts: GuestMailReceipts
 }
 
 const buildWorld = async (
@@ -75,8 +93,11 @@ const buildWorld = async (
 ): Promise<World> => {
   const events = new FakeEventRepository()
   const invites = new FakeGuestInviteRepository()
-  const rsvps = new FakeGuestRsvpRepository()
+  const contacts = new FakeGuestContactRepository()
+  const mailLedger = new FakeGuestMailLedger().withContacts(contacts)
+  const rsvps = new FakeGuestRsvpRepository({ contacts, mailLedger })
   const households = new FakeGuestHouseholdRepository()
+  const mailer = new FakeMailer()
   const bus = new RecordingEventBus()
   const guests = new FakeGuestRepository()
   const guestbook = new FakeGuestbookRepository()
@@ -106,8 +127,24 @@ const buildWorld = async (
     })
   }
 
+  const receipts = makeGuestMailReceipts({
+    ledger: mailLedger,
+    contacts,
+    rsvps,
+    throttle: new FakeGuestMailThrottle(),
+    budget: new FakeMailBudget(null, null),
+    mailer,
+    logger: new CapturingLogger(),
+    digest: (text) => secrets.digestOf(text),
+    gate: createGuestMailGate(
+      true,
+      makeGuestMailGateReader({ events, invites, clients: new FakeClientRepository() }),
+    ),
+    secrets,
+    publicUrl: 'https://app.example.test',
+  })
   const access = { events, invites }
-  const own = { ...access, rsvps, households, secrets, bus, clock }
+  const own = { ...access, rsvps, households, secrets, bus, clock, guestMail: receipts }
   const harness = buildServerHarness({
     config: {
       rateLimits: {
@@ -136,6 +173,8 @@ const buildWorld = async (
     usecases: {
       viewGuestInvite: makeViewGuestInvite({ events, invites, rsvps, clock }),
       submitRsvp: makeSubmitRsvp({ ...own, ids }),
+      viewOwnMail: makeViewOwnMail(own),
+      stopGuestMails: makeStopGuestMails({ contacts, bus }),
       getOwnRsvp: makeGetOwnRsvp(own),
       updateOwnRsvp: makeUpdateOwnRsvp(own),
       deleteOwnRsvp: makeDeleteOwnRsvp(own),
@@ -153,7 +192,18 @@ const buildWorld = async (
       }),
     },
   })
-  return { app: harness.app, rsvps, households, bus, invites, guests, guestbook }
+  return {
+    app: harness.app,
+    rsvps,
+    households,
+    bus,
+    invites,
+    guests,
+    guestbook,
+    contacts,
+    mailer,
+    receipts,
+  }
 }
 
 /** A guest's browser: it opens the page (which issues the CSRF cookie) and then writes. */
@@ -276,6 +326,8 @@ describe('POST /api/i/:token/rsvp', () => {
         absentNoteSent: false,
         updatedAt: AT.toISOString(),
       },
+      mail: null,
+      receipt: 'none',
       editToken: 'secret-1',
     })
     expect(response.headers['cache-control']).toBe('no-store')
@@ -1097,5 +1149,155 @@ describe('GET /api/i/:token/address: the address kept for those who come (spec 3
 
     expect(read.status).toBe(404)
     expect(read.body.error.code).toBe('guestInvite.notAvailable')
+  })
+})
+
+describe('the address a guest gives with a reply (spec 45)', () => {
+  let world: World
+  const ADDRESS = 'lea.martin@example.test'
+
+  beforeEach(async () => {
+    world = await buildWorld()
+  })
+
+  it('takes an address on the creation: the masked address and `sending` come back, G1 leaves, nothing else says it', async () => {
+    const { post } = await guest(world)
+
+    const response = await post({ ...ANSWER, email: ADDRESS })
+    await world.receipts.idle()
+
+    expect(response.status).toBe(201)
+    expect(response.body.mail).toEqual({ masked: 'l***@example.test' })
+    expect(response.body.receipt).toBe('sending')
+    expect(JSON.stringify(response.body)).not.toContain(ADDRESS)
+    expect(world.mailer.sent.map((mail) => mail.to)).toEqual([ADDRESS])
+  })
+
+  it('answers the honeypot like a real reply with an address, and writes and sends nothing', async () => {
+    const { post } = await guest(world)
+
+    const response = await post({ ...ANSWER, email: ADDRESS, website: 'http://spam.example' })
+    await world.receipts.idle()
+
+    expect(response.status).toBe(201)
+    expect(response.body.receipt).toBe('sending')
+    expect(response.body.mail).toEqual({ masked: 'l***@example.test' })
+    expect(await world.contacts.countFor(LIVE)).toBe(0)
+    expect(world.mailer.sent).toEqual([])
+  })
+
+  it('refuses an address that is not a text (400 request.invalid) and one that is not an address (400 rsvp.emailInvalid)', async () => {
+    const { post } = await guest(world)
+
+    const notText = await post({ ...ANSWER, email: 42 })
+    const notMail = await post({ ...ANSWER, email: 'lea@localhost' })
+
+    expect(notText.status).toBe(400)
+    expect(notText.body.error.code).toBe('request.invalid')
+    expect(notMail.status).toBe(400)
+    expect(notMail.body.error.code).toBe('rsvp.emailInvalid')
+    expect(await world.rsvps.count(LIVE)).toBe(0)
+  })
+
+  it('reads and changes the address with the reply’s token, masked every time', async () => {
+    const { post, put, get } = await guest(world)
+    const created = await post({ ...ANSWER, email: ADDRESS })
+    const editToken = created.body.editToken as string
+
+    const read = await get(editToken)
+    const changed = await put(editToken, { ...ANSWER, email: 'autre.adresse@example.test' })
+    const erased = await put(editToken, { ...ANSWER, email: null })
+    const after = await get(editToken)
+
+    expect(read.body.mail).toEqual({ masked: 'l***@example.test' })
+    expect(changed.body.mail).toEqual({ masked: 'a***@example.test' })
+    expect(erased.body.mail).toBeNull()
+    expect(after.body.mail).toBeNull()
+    expect(JSON.stringify([read.body, changed.body])).not.toMatch(/lea\.martin|autre\.adresse/)
+  })
+
+  it('refuses a fourth change of address in a day with 429 and the rule’s code', async () => {
+    const { post, put } = await guest(world)
+    const created = await post({ ...ANSWER })
+    const editToken = created.body.editToken as string
+    for (const n of [1, 2, 3]) {
+      expect((await put(editToken, { ...ANSWER, email: `a${n}@example.test` })).status).toBe(200)
+    }
+
+    const fourth = await put(editToken, { ...ANSWER, email: 'a4@example.test' })
+
+    expect(fourth.status).toBe(429)
+    expect(fourth.body.error.code).toBe('rsvp.emailTooManyChanges')
+  })
+})
+
+describe('POST /api/i/mail-stop/:stopToken (spec 45)', () => {
+  let world: World
+  const ADDRESS = 'lea.martin@example.test'
+  const STOP = 'STOP-TOKEN-0001'
+
+  beforeEach(async () => {
+    world = await buildWorld()
+    const { post } = await guest(world)
+    await post({ ...ANSWER, email: ADDRESS })
+    await world.receipts.idle()
+    expect((await world.contacts.findByEmail(LIVE, ADDRESS))[0]?.stopToken).toBeDefined()
+  })
+
+  const stopTokenOfReply = async (): Promise<string> =>
+    (await world.contacts.findByEmail(LIVE, ADDRESS))[0]?.stopToken ?? STOP
+
+  it('erases the address with no cookie, no CSRF token and a JSON body, and answers 204', async () => {
+    const token = await stopTokenOfReply()
+
+    const response = await request(world.app).post(`/api/i/mail-stop/${token}`).send({})
+
+    expect(response.status).toBe(204)
+    expect(response.text).toBe('')
+    expect(await world.contacts.countFor(LIVE)).toBe(0)
+    expect(await world.rsvps.count(LIVE)).toBe(1)
+  })
+
+  it('takes the form a mail client posts (RFC 8058) and carries no cookie back', async () => {
+    const token = await stopTokenOfReply()
+
+    const response = await request(world.app)
+      .post(`/api/i/mail-stop/${token}`)
+      .type('form')
+      .send('List-Unsubscribe=One-Click')
+
+    expect(response.status).toBe(204)
+    expect(response.headers['set-cookie']).toBeUndefined()
+    expect(response.headers['cache-control']).toBe('no-store')
+    expect(response.headers['referrer-policy']).toBe('no-referrer')
+    expect(await world.contacts.countFor(LIVE)).toBe(0)
+  })
+
+  it('answers 204 to every other token, an erased one, a malformed one and a long one, and writes nothing', async () => {
+    const token = await stopTokenOfReply()
+    await request(world.app).post(`/api/i/mail-stop/${token}`)
+
+    const answers = await Promise.all(
+      [token, 'unknown', 'x'.repeat(300), 'a%20b'].map((stop) =>
+        request(world.app).post(`/api/i/mail-stop/${stop}`).send({}),
+      ),
+    )
+
+    expect(answers.map((answer) => answer.status)).toEqual([204, 204, 204, 204])
+  })
+
+  it('refuses a GET: a link a virus scanner follows never erases anything', async () => {
+    const token = await stopTokenOfReply()
+
+    const response = await request(world.app).get(`/api/i/mail-stop/${token}`)
+
+    expect(response.status).not.toBe(204)
+    expect(await world.contacts.countFor(LIVE)).toBe(1)
+  })
+
+  it('keeps the reply’s own routes behind the CSRF gate', async () => {
+    const response = await request(world.app).post(URL).send(ANSWER)
+
+    expect(response.status).toBe(403)
   })
 })

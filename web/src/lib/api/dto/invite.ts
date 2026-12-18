@@ -146,6 +146,11 @@ export interface GuestOwnRsvpDto {
   readonly updatedAt: string
 }
 
+/** The address a guest gave, as they read it back: masked (`a***@domaine.fr`). */
+export interface GuestMailDto {
+  readonly masked: string
+}
+
 /** `201` of `POST /api/i/:token/absent-note`. */
 export interface GuestAbsentNoteResponseDto {
   readonly absentNoteSent: true
@@ -153,11 +158,15 @@ export interface GuestAbsentNoteResponseDto {
 
 export interface GuestOwnRsvpResponseDto {
   readonly rsvp: GuestOwnRsvpDto
+  /** Spec 45: where the mails go, masked; `null` when the guest gave no address. */
+  readonly mail: GuestMailDto | null
 }
 
 /** `201` of the creation: the reply, and the token to keep, shown once. */
 export interface GuestRsvpCreatedDto extends GuestOwnRsvpResponseDto {
   readonly editToken: string
+  /** G1 is on its way, or the call gave no address. */
+  readonly receipt: 'sending' | 'none'
 }
 
 // The host's side of the guests' replies (spec 30).
@@ -226,6 +235,8 @@ export interface RsvpDto {
   readonly diet: string | null
   readonly message: string | null
   readonly source: 'open' | 'household' | 'host'
+  /** The guest gave an address to be written to (spec 45): an envelope. Never the address. */
+  readonly hasMail: boolean
   readonly details: {
     readonly companions: readonly string[]
     readonly meals: readonly string[]
@@ -317,6 +328,10 @@ export interface RsvpListResponseDto {
   readonly unseen: number
   /** The caller ticked the daily summary of the replies for this event (spec 32, R2). */
   readonly rsvpDigest: boolean
+  /** How many replies gave an address (spec 45): a number, never the addresses. */
+  readonly mailCount: number
+  /** The invitation's own switch for the mails to guests (on by default). */
+  readonly guestMails: boolean
 }
 
 /** `GET /push/key`: the box's public VAPID key (spec 30, lot 4), what a browser subscribes with. */

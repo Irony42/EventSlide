@@ -60,6 +60,8 @@ export interface GuestRsvpInput {
   /** Ids of the moments the guest comes to (lot 4). */
   readonly moments?: readonly string[]
   readonly showName?: boolean
+  /** Spec 45: the address to write to (G1); `null` erases it; absent leaves it as it was. */
+  readonly email?: string | null
 }
 
 /** What a browser's `PushSubscription.toJSON()` holds, less its expiry: the address and the two keys. */

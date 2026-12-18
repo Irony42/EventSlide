@@ -10,6 +10,7 @@ import type { ViewedHousehold } from '../../../application/usecases/guestRsvps/v
 import type { RsvpList } from '../../../application/usecases/guestRsvps/listRsvps'
 import type {
   GuestOwnRsvpDto,
+  GuestMailDto,
   GuestOwnRsvpResponseDto,
   GuestRsvpCreatedDto,
   GuestHouseholdResponseDto,
@@ -173,7 +174,7 @@ export const toGuestOwnRsvpResponseDto = (
   mail: string | null = null,
 ): GuestOwnRsvpResponseDto => ({
   rsvp: toGuestOwnRsvpDto(rsvp),
-  mail: mail === null ? null : { masked: mail },
+  mail: mail === null ? null : ({ masked: mail } satisfies GuestMailDto),
 })
 
 /** `201`: the reply, and the token to keep, shown once. */
