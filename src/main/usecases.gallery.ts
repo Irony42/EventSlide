@@ -50,6 +50,7 @@ export const galleryUseCases = (
     events: adapters.events,
     shareLinks: adapters.shareLinks,
     memberships: adapters.memberships,
+    audit: adapters.audit,
     clock: adapters.clock,
   }),
   openGallery: makeOpenGallery({

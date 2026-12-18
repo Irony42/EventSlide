@@ -10,7 +10,7 @@ import type { GuestCancelMails, NoMailReason } from '../guestMail/cancelGuestMai
 import { openGuestInvite, recordGuestInviteAct } from './guestInviteAccess'
 
 /**
- * "Annuler la fête" and "Rétablir" (spec 45, section 5): the owner's two acts on the invitation's state.
+ * "Annuler la fête" and "Rétablir" (spec 45, section 5): the host's two acts (owner or co-host, `manageEvent`) on the invitation's state.
  *
  * - **Cancel** sets `cancelled_at` **and closes the replies** (one statement), then queues G8 to the guests who gave an
  *   address. The page stays online and says the party is cancelled.

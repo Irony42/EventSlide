@@ -18,7 +18,7 @@ export interface InvitationCancelProps {
 /**
  * "Annuler la fête" and "Rétablir" (spec 45), in the link's bar: the host's two acts on the invitation's state.
  *
- * Surface: the host (the owner). **The server decides everything**: whether the party is cancelled, and how many guests the
+ * Surface: the host (the owner and the co-host). **The server decides everything**: whether the party is cancelled, and how many guests the
  * act will write to (`willMail`, a number: never an address). The dialog says what the guests see, that the page stays
  * online, that the replies close, and how many guests will be told by e-mail. Restoring leaves the replies closed.
  */

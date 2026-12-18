@@ -80,7 +80,7 @@ export interface SweepEventNoticesDeps {
   readonly guestbook: Pick<GuestbookRepository, 'countPublished'>
   /** A3 says the album can be sent when the event has no open gallery link. */
   readonly shareLinks: Pick<ShareLinkRepository, 'findCurrent'>
-  readonly memberships: Pick<MembershipRepository, 'ownersToNotify'>
+  readonly memberships: Pick<MembershipRepository, 'hostsToNotify'>
   readonly notices: Pick<EventMailNoticeLedger, 'note' | 'has'>
   readonly budget: Pick<MailBudget, 'take' | 'count'>
   readonly mailer: Mailer
@@ -190,7 +190,7 @@ export const makeSweepEventNotices = (deps: SweepEventNoticesDeps): SweepEventNo
           kind: 'eventClosed',
           key: EVENT_CLOSED_KEY,
           family: 'event',
-          owners: await memberships.ownersToNotify(event.id),
+          owners: await memberships.hostsToNotify(event.id),
           // `closedAt` is there: the event is due only with one.
           fresh: isFresh('eventClosed', event.closedAt as Date, now),
           quiet: false,
@@ -232,7 +232,7 @@ export const makeSweepEventNotices = (deps: SweepEventNoticesDeps): SweepEventNo
           kind: 'windowEnding',
           key,
           family: 'event',
-          owners: await memberships.ownersToNotify(event.id),
+          owners: await memberships.hostsToNotify(event.id),
           fresh: isFresh('windowEnding', windowEnd, now),
           quiet: inQuietHours(now, usableTimeZone(zone, DEFAULT_NOTICE_TIME_ZONE)),
           now,

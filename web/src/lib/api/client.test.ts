@@ -746,6 +746,12 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.revokeModeratorInvitation(SLUG, 'inv-1'),
   },
   {
+    name: 'changeMemberRole',
+    verb: 'patch',
+    path: `/api/events/${SLUG}/moderators/user-2`,
+    invoke: (client) => client.changeMemberRole(SLUG, 'user-2', 'cohost'),
+  },
+  {
     name: 'revokeModerator',
     verb: 'del',
     path: `/api/events/${SLUG}/moderators/user-2`,
@@ -1534,6 +1540,12 @@ const ENDPOINTS: readonly EndpointCase[] = [
     verb: 'get',
     path: '/api/site/signups',
     invoke: (client) => client.siteSignups('pending'),
+  },
+  {
+    name: 'siteSignupOrigins',
+    verb: 'get',
+    path: '/api/site/signups/origins',
+    invoke: (client) => client.siteSignupOrigins(),
   },
   {
     name: 'siteAnnouncements',
@@ -2454,5 +2466,19 @@ describe('the operator’s activation funnel', () => {
     await subject().siteActivation('90d')
 
     expect(only().query).toEqual({ period: '90d' })
+  })
+})
+
+describe('the co-host role on the wire', () => {
+  it('sends the role of a re-roled member and nothing else', async () => {
+    await subject().changeMemberRole(SLUG, 'user-2', 'cohost')
+
+    expect(only()).toMatchObject({ body: { role: 'cohost' } })
+  })
+
+  it('sends the role of an invitation when one is asked for', async () => {
+    await subject().inviteModerator(SLUG, { email: 'a@example.com', locale: 'fr', role: 'cohost' })
+
+    expect(only()).toMatchObject({ body: { email: 'a@example.com', locale: 'fr', role: 'cohost' } })
   })
 })

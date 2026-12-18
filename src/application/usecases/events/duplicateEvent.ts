@@ -35,7 +35,7 @@ import type { CreateEvent } from './createEvent'
  * Authorization order, and why:
  *
  * 1. the source must exist (`404 event.notFound`);
- * 2. the caller must be its owner (`requireEventRole(..., 'duplicate')`: a stranger is a 404, a
+ * 2. the caller must be its owner (`requireEventRole(..., 'duplicateEvent')`: a stranger is a 404, a
  *    moderator a 403), read from the membership **on this call**, never from a token;
  * 3. the source must be reachable (`requireWritable`: taken down is a 404, a suspended client a 403);
  * 4. only then `createEvent`, **for the source's client** (`clientId: source.clientId`): the copy
@@ -104,7 +104,7 @@ export const makeDuplicateEvent =
     const source = await events.findById(input.sourceId)
     if (source === null) return err(DomainError.notFound('event.notFound'))
 
-    const role = await requireEventRole(memberships, source.id, input.actorId, 'duplicate')
+    const role = await requireEventRole(memberships, source.id, input.actorId, 'duplicateEvent')
     if (!role.ok) return role
 
     const writable = requireWritable(source)

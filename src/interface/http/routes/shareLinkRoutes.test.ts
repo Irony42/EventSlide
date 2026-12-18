@@ -9,6 +9,7 @@ import { albumMailDeps, noAlbumMails } from '../../../application/testing/albumM
 import { makeGetShareLink } from '../../../application/usecases/gallery/getShareLink'
 import { makeRevokeShareLink } from '../../../application/usecases/gallery/revokeShareLink'
 import { AT, anEvent, aShareLink, aUser } from '../../../application/testing/builders'
+import { FakeAuditLog } from '../../../application/testing/fakeAuditLog'
 import { FakeEventRepository } from '../../../application/testing/fakeEventRepository'
 import { FakeGallerySigner } from '../../../application/testing/fakeGallerySigner'
 import { FakeMembershipRepository } from '../../../application/testing/fakeMembershipRepository'
@@ -102,6 +103,11 @@ const buildWorld = (
               events,
               shareLinks,
               memberships,
+              audit: new FakeAuditLog().withAccounts(
+                asUserId(OWNER),
+                asUserId(MODERATOR),
+                asUserId(GALA_OWNER),
+              ),
               clock: deps.clock,
             }),
           },

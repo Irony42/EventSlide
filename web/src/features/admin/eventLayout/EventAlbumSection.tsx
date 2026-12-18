@@ -6,7 +6,7 @@ import { useToast } from '../../../design-system/components/useToast'
 import type { GuestInviteCancellationDto } from '../../../lib/api/dto'
 import { formatDateTime } from '../../../lib/format'
 import { ApiError } from '../../../lib/http'
-import { canManageEvent } from '../../../lib/eventLifecycle'
+import { canDeleteEvent } from '../../../lib/eventLifecycle'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { useApi } from '../../../lib/useApi'
 import { useLoader } from '../../../lib/useLoader'
@@ -44,7 +44,7 @@ export function EventAlbumSection() {
   const api = useApi()
   // How many guests a cancellation would tell (spec 45), for the deletion dialog. Only the owner may cancel: the others read
   // nothing. An event with no invitation answers 404, which reads as nobody to warn: that is an answer, not a failure.
-  const owner = canManageEvent(event.role)
+  const owner = canDeleteEvent(event.role)
   const readGuests = useCallback(
     async (signal: AbortSignal): Promise<GuestInviteCancellationDto> => {
       if (!owner) return NOBODY_TO_WARN
@@ -67,7 +67,6 @@ export function EventAlbumSection() {
   const moment = deletionMoment(purgeAt, nowMs, event.purge?.offboarding === true)
   const archive = useAlbumExport(event.slug, moment !== null)
   const gate = deleteGate(moment !== null, archive.data)
-  const isOwner = canManageEvent(event.role)
 
   const confirmPurge = () => {
     const name = event.name
@@ -113,7 +112,7 @@ export function EventAlbumSection() {
         />
       ) : null}
 
-      {isOwner ? (
+      {canDeleteEvent(event.role) ? (
         <Card as="h2" title={t.eventMenu.dangerTitle} className={styles['danger']}>
           <div className={styles['actions']}>
             {gate.kind === 'open' ? (

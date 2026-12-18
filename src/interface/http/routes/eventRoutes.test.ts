@@ -27,7 +27,8 @@ import { makeListEventsForHost } from '../../../application/usecases/events/list
 import { makeListModerators } from '../../../application/usecases/events/listModerators'
 import { makePurgeEvent } from '../../../application/usecases/events/purgeEvent'
 import { makeRenameEvent } from '../../../application/usecases/events/renameEvent'
-import { makeRevokeModerator } from '../../../application/usecases/events/revokeModerator'
+import { makeRemoveMember } from '../../../application/usecases/events/removeMember'
+import { makeChangeMemberRole } from '../../../application/usecases/events/changeMemberRole'
 import {
   makeListModeratorInvitations,
   makeRevokeModeratorInvitation,
@@ -106,6 +107,7 @@ const GALA = asEventId('evt-gala')
 /** UUIDs, because `moderatorParams` and `guestParams` parse them as such. */
 const OWNER = '11111111-1111-4111-8111-111111111111'
 const MODERATOR = '22222222-2222-4222-8222-222222222222'
+const COHOST = '77777777-7777-4777-8777-777777777777'
 const GALA_OWNER = '33333333-3333-4333-8333-333333333333'
 const NEWCOMER = '44444444-4444-4444-8444-444444444444'
 const WEDDING_GUEST = '55555555-5555-4555-8555-555555555555'
@@ -217,11 +219,16 @@ const buildWorld = ({
   const clients = new FakeClientRepository()
   const events = new FakeEventRepository({ memberships, photos, guests, clients })
   const media = new InMemoryMediaStore().forbidEnumeration('the host event routes')
-  const audit = new FakeAuditLog().withAccounts(asUserId(OWNER), asUserId(MODERATOR))
+  const audit = new FakeAuditLog().withAccounts(
+    asUserId(OWNER),
+    asUserId(MODERATOR),
+    asUserId(COHOST),
+  )
   const ids = new SequentialIdGenerator()
   const rsvps = new FakeGuestRsvpRepository()
   // The foreign keys the real table has: an invitation names an author and an event that exist.
   const tokens = new FakeAccountTokenRepository()
+    .withAccounts(asUserId(OWNER), asUserId(COHOST))
     .withAccounts(asUserId(OWNER), asUserId(GALA_OWNER))
     .withEvents(WEDDING, GALA)
   const mailer = new FakeMailer()
@@ -279,6 +286,7 @@ const buildWorld = ({
         listSiteAudit: absent('listSiteAudit'),
         provisionClientOwner: absent('provisionClientOwner'),
         listSignupsForOperator: absent('listSignupsForOperator'),
+        getSignupOrigins: absent('getSignupOrigins'),
         approveSignup: absent('approveSignup'),
         refuseSignup: absent('refuseSignup'),
         sendHostAnnouncement: absent('sendHostAnnouncement'),
@@ -317,6 +325,8 @@ const buildWorld = ({
           events,
           users,
           memberships,
+          tokens,
+          clock: deps.clock,
           issueInvitation: makeIssueInvitation({
             tokens,
             secrets: new FakeSecretTokens(),
@@ -392,10 +402,19 @@ const buildWorld = ({
         removeEventLogo: absent('removeEventLogo'),
         getEventLogoMedia: absent('getEventLogoMedia'),
         listModerators: makeListModerators({ memberships }),
-        revokeModerator: makeRevokeModerator({
+        removeMember: makeRemoveMember({
           events,
           memberships,
           pushSubscriptions: new FakePushSubscriptionRepository(),
+          audit,
+          clock: deps.clock,
+        }),
+        changeMemberRole: makeChangeMemberRole({
+          events,
+          memberships,
+          pushSubscriptions: new FakePushSubscriptionRepository(),
+          audit,
+          clock: deps.clock,
         }),
         listModeratorInvitations: makeListModeratorInvitations({
           memberships,
@@ -573,6 +592,7 @@ const buildWorld = ({
         '/sign-in/moderator',
         signInAs({ userId: MODERATOR, email: 'moderateur@example.test' }),
       )
+      app.post('/sign-in/cohost', signInAs({ userId: COHOST, email: 'coorga@example.test' }))
       app.post('/sign-in/gala-owner', signInAs({ userId: GALA_OWNER, email: 'gala@example.test' }))
       app.post('/sign-in/newcomer', signInAs({ userId: NEWCOMER, email: 'nouvelle@example.test' }))
       app.post(
@@ -608,6 +628,7 @@ const buildWorld = ({
   users.seed(
     aUser({ id: OWNER, email: 'hote@example.test', displayName: 'Camille' }),
     aUser({ id: MODERATOR, email: 'moderateur@example.test' }),
+    aUser({ id: COHOST, email: 'coorga@example.test' }),
     aUser({ id: GALA_OWNER, email: 'gala@example.test' }),
     aUser({ id: NEWCOMER, email: 'nouvelle@example.test' }),
     aUser({ id: CLIENT_MEMBER, email: 'cliente@example.test' }),
@@ -656,6 +677,7 @@ const buildWorld = ({
   memberships.seed(
     { eventId: WEDDING, userId: asUserId(OWNER), role: 'owner', grantedAt: AT },
     { eventId: WEDDING, userId: asUserId(MODERATOR), role: 'moderator', grantedAt: atPlus(1_000) },
+    { eventId: WEDDING, userId: asUserId(COHOST), role: 'cohost', grantedAt: atPlus(2_000) },
     { eventId: GALA, userId: asUserId(GALA_OWNER), role: 'owner', grantedAt: AT },
   )
 
@@ -698,6 +720,7 @@ const buildWorld = ({
 type Who =
   | 'owner'
   | 'moderator'
+  | 'cohost'
   | 'gala-owner'
   | 'newcomer'
   | 'client-member'
@@ -819,6 +842,12 @@ const ROUTES: readonly RouteCase[] = [
     name: 'DELETE /events/:slug/venue-photo',
     requires: 'owner',
     call: (client, slug) => client.delete(`/api/events/${slug}/venue-photo`),
+  },
+  {
+    name: 'PATCH /events/:slug/moderators/:userId',
+    requires: 'owner',
+    call: (client, slug) =>
+      client.patch(`/api/events/${slug}/moderators/${MODERATOR}`).send({ role: 'cohost' }),
   },
   {
     name: 'DELETE /events/:slug/moderators/:userId',
@@ -2055,6 +2084,38 @@ describe('the host event routes', () => {
       expect(response.status).toBe(400)
     })
 
+    it('persists guestSignupInvite alone, which the route forwards field by field (the "Create your wall" line)', async () => {
+      const agent = await signedIn(world, 'owner')
+      const before = await agent.get(`/api/events/${SLUG}`)
+
+      const patched = await agent
+        .patch(`/api/events/${SLUG}/settings`)
+        .send({ guestSignupInvite: false })
+      const read = await agent.get(`/api/events/${SLUG}`)
+
+      expect(before.body.settings.guestSignupInvite).toBe(true)
+      expect(patched.status).toBe(200)
+      expect(patched.body.settings.guestSignupInvite).toBe(false)
+      expect(read.body.settings).toEqual({ ...before.body.settings, guestSignupInvite: false })
+    })
+
+    it('refuses a non-boolean guestSignupInvite, and a moderator’s patch of it (the role gate of allowGuestSave)', async () => {
+      const owner = await signedIn(world, 'owner')
+      const moderator = await signedIn(world, 'moderator')
+
+      const wrong = await owner
+        .patch(`/api/events/${SLUG}/settings`)
+        .send({ guestSignupInvite: 'oui' })
+      const refused = await moderator
+        .patch(`/api/events/${SLUG}/settings`)
+        .send({ guestSignupInvite: false })
+
+      expect(wrong.status).toBe(400)
+      expect(refused.status).toBe(403)
+      const read = await owner.get(`/api/events/${SLUG}`)
+      expect(read.body.settings.guestSignupInvite).toBe(true)
+    })
+
     describe('guestbookVoice (spec 25)', () => {
       const patch = (agent: Agent, guestbookVoice: unknown) =>
         agent.patch(`/api/events/${SLUG}/settings`).send({ guestbookVoice })
@@ -2297,6 +2358,7 @@ describe('the host event routes', () => {
         allowGuestbook: true,
         allowGuestSave: false,
         guestbookOnWall: false,
+        guestSignupInvite: false,
         guestbookVoice: { enabled: true, sealed: true, opensAtMs: 1_900_000_000_000 },
         allowGuestSelfDelete: false,
         guestSelfDeleteGraceSeconds: 60,
@@ -2322,6 +2384,7 @@ describe('the host event routes', () => {
         allowGuestbook: true,
         allowGuestSave: false,
         guestbookOnWall: false,
+        guestSignupInvite: false,
         guestbookVoice: { enabled: true, sealed: true, opensAtMs: 1_900_000_000_000 },
         allowGuestSelfDelete: false,
         guestSelfDeleteGraceSeconds: 60,
@@ -3412,6 +3475,13 @@ describe('the host event routes', () => {
       expect(response.status).toBe(200)
       expect(response.body.items).toEqual([
         {
+          userId: COHOST,
+          email: 'coorga@example.test',
+          displayName: null,
+          role: 'cohost',
+          grantedAt: atPlus(2_000).toISOString(),
+        },
+        {
           userId: MODERATOR,
           email: 'moderateur@example.test',
           displayName: null,
@@ -3465,6 +3535,7 @@ describe('the host event routes', () => {
         'email',
         'expiresAt',
         'id',
+        'role',
       ])
     })
 
@@ -3526,7 +3597,7 @@ describe('the host event routes', () => {
 
       await invite(agent)
 
-      expect(await world.memberships.listForEvent(WEDDING)).toHaveLength(2)
+      expect(await world.memberships.listForEvent(WEDDING)).toHaveLength(3)
       expect(world.tokens.all).toHaveLength(1)
       expect(world.tokens.all[0]).toMatchObject({ eventId: WEDDING, eventRole: 'moderator' })
     })
@@ -3702,6 +3773,123 @@ describe('the host event routes', () => {
 
       expect(response.status).toBe(404)
       expect(response.body.error.code).toBe('membership.notFound')
+    })
+  })
+
+  /**
+   * The co-host (ADR 0028): the host console minus five doors (and duplicating), which stay the owner's. Each
+   * refusal names the lowest role that holds the capability.
+   */
+  describe('a co-host', () => {
+    const OWNER_ONLY: readonly RouteCase['name'][] = [
+      'POST /events/:slug/join-code',
+      'DELETE /events/:slug',
+      'POST /events/:slug/duplicate',
+      'PATCH /events/:slug/moderators/:userId',
+    ]
+
+    it.each(
+      ROUTES.filter((route) => route.requires === 'owner' && !OWNER_ONLY.includes(route.name)),
+    )('is let in where the owner is: $name', async ({ call }) => {
+      const response = await call(await signedIn(world, 'cohost'), SLUG)
+
+      expect([401, 403]).not.toContain(response.status)
+      expect(response.body.error?.code).not.toBe('event.notFound')
+    })
+
+    it.each(ROUTES.filter((route) => OWNER_ONLY.includes(route.name)))(
+      'is refused 403 and told the owner holds it: $name',
+      async ({ call }) => {
+        const response = await call(await signedIn(world, 'cohost'), SLUG)
+
+        expect(response.status).toBe(403)
+        expect(response.body.error.details.required).toBe('owner')
+      },
+    )
+
+    it("cannot change the retention through the settings door, and the refusal is the owner's", async () => {
+      const response = await (
+        await signedIn(world, 'cohost')
+      )
+        .patch(`/api/events/${SLUG}/settings`)
+        .send({ retentionDays: 90 })
+
+      expect(response.status).toBe(403)
+      expect(response.body.error.details.required).toBe('owner')
+    })
+
+    it('cannot archive the event', async () => {
+      const response = await (
+        await signedIn(world, 'cohost')
+      )
+        .post(`/api/events/${SLUG}/status`)
+        .send({ status: 'archived' })
+
+      expect(response.status).toBe(403)
+      expect(response.body.error.details.required).toBe('owner')
+    })
+
+    it('may invite a moderator, and may not invite a co-host', async () => {
+      const agent = await signedIn(world, 'cohost')
+
+      const moderator = await agent
+        .post(`/api/events/${SLUG}/moderators`)
+        .send({ email: 'lea@example.test' })
+      const cohost = await agent
+        .post(`/api/events/${SLUG}/moderators`)
+        .send({ email: 'max@example.test', role: 'cohost' })
+
+      expect(moderator.status).toBe(201)
+      expect(cohost.status).toBe(403)
+      expect(cohost.body.error.details.required).toBe('owner')
+    })
+
+    it('may remove a moderator, and may not remove the owner', async () => {
+      const agent = await signedIn(world, 'cohost')
+
+      const owner = await agent.delete(`/api/events/${SLUG}/moderators/${OWNER}`)
+      const moderator = await agent.delete(`/api/events/${SLUG}/moderators/${MODERATOR}`)
+
+      expect(owner.status).toBe(403)
+      expect(moderator.status).toBe(204)
+    })
+
+    it('is told its role in the event', async () => {
+      const response = await (await signedIn(world, 'cohost')).get(`/api/events/${SLUG}`)
+
+      expect(response.body.role).toBe('cohost')
+    })
+  })
+
+  describe('PATCH /api/events/:slug/moderators/:userId', () => {
+    it('lets the owner make a moderator a co-host and back, answering the role they now hold', async () => {
+      const agent = await signedIn(world, 'owner')
+
+      const up = await agent
+        .patch(`/api/events/${SLUG}/moderators/${MODERATOR}`)
+        .send({ role: 'cohost' })
+      const down = await agent
+        .patch(`/api/events/${SLUG}/moderators/${MODERATOR}`)
+        .send({ role: 'moderator' })
+
+      expect([up.status, down.status]).toEqual([200, 200])
+      expect([up.body, down.body]).toEqual([{ role: 'cohost' }, { role: 'moderator' }])
+      expect(
+        (await world.memberships.listForEvent(WEDDING)).find((m) => m.userId === MODERATOR)?.role,
+      ).toBe('moderator')
+    })
+
+    it('refuses the owner themself with 409 and a role the schema does not know with 400', async () => {
+      const agent = await signedIn(world, 'owner')
+
+      const self = await agent
+        .patch(`/api/events/${SLUG}/moderators/${OWNER}`)
+        .send({ role: 'moderator' })
+      const bad = await agent
+        .patch(`/api/events/${SLUG}/moderators/${MODERATOR}`)
+        .send({ role: 'owner' })
+
+      expect([self.status, bad.status]).toEqual([409, 400])
     })
   })
 })

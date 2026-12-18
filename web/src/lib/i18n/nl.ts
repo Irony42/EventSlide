@@ -1054,6 +1054,10 @@ export const nl: UiText = {
     guestbookOnWall: 'Berichten tonen op het scherm in de zaal',
     guestbookOnWallHint:
       'Uit: goedgekeurde berichten blijven in het gastenboek staan maar verschijnen niet op het scherm.',
+    /** The "Create your wall" line on the guest pages: shown only on a box that takes signups. */
+    guestSignupInvite: 'Je gasten voorstellen hun eigen fotowand te maken',
+    guestSignupInviteHint:
+      'Een discrete regel onderaan het gedeelde album, de uitnodiging en de foto’s van het feest, met een link naar de aanmelding van deze site. Nooit op het scherm in de zaal, nooit terwijl een foto wordt verstuurd. De link vertelt niets over je evenement.',
     allowGuestSelfDelete: 'Gasten mogen hun eigen foto’s verwijderen',
 
     wallLanguage: 'Taal van het scherm in de zaal',
@@ -1471,6 +1475,8 @@ export const nl: UiText = {
       clipsOff: 'geen video’s',
       guestSaveOn: 'foto’s te bewaren',
       guestSaveOff: 'foto’s niet te bewaren',
+      /** Said only when the host turned the "Create your wall" line off, on a box that takes signups. */
+      signupInviteOff: 'zonder uitnodiging voor een eigen fotowand',
       open: 'Open',
       closed: 'Gesloten',
       onWall: 'berichten op het scherm',
@@ -1529,6 +1535,9 @@ export const nl: UiText = {
     moderatorEmail: 'E-mailadres van de moderator',
     moderatorEmailHint:
       'De moderator krijgt een uitnodiging, zeven dagen geldig, om alleen dit evenement te modereren.',
+    moderatorEmailCohost: 'E-mailadres van de medeorganisator',
+    moderatorEmailCohostHint:
+      'De medeorganisator krijgt een uitnodiging, zeven dagen geldig, om dit evenement samen met u te beheren.',
     inviteSubmit: 'Uitnodigen',
     moderatorInviteSent: (email: string) => `Er is een uitnodiging verstuurd naar ${email}.`,
     inviteLinkCreated: (email: string) =>
@@ -1553,6 +1562,24 @@ export const nl: UiText = {
     invitationCancelled: 'De uitnodiging is ingetrokken.',
     roleOwner: 'Organisator',
     roleModerator: 'Moderator',
+    roleCohost: 'Medeorganisator',
+    moderatorsPanelTitle: 'Organisatoren en moderatoren',
+    inviteRole: 'Rol van de uitgenodigde persoon',
+    inviteRoleModerator: 'Moderator',
+    inviteRoleCohost: 'Medeorganisator',
+    inviteRoleModeratorHint: 'Moderator: keurt foto’s goed en bedient het scherm tijdens de avond.',
+    inviteRoleCohostHint:
+      'Medeorganisator: beheert het evenement samen met jou (instellingen, uitnodigingen, antwoorden, album). Die kan het niet verwijderen, de bewaartermijn niet wijzigen en geen andere medeorganisatoren uitnodigen.',
+    makeCohost: 'Medeorganisator maken',
+    makeModerator: 'Moderator maken',
+    makeCohostTitle: (name: string) => `${name} medeorganisator maken?`,
+    makeCohostHint:
+      'Deze persoon kan de instellingen, uitnodigingen en antwoorden wijzigen en moderatoren uitnodigen. Het evenement verwijderen kan niet.',
+    makeModeratorTitle: (name: string) => `${name} moderator maken?`,
+    makeModeratorHint:
+      'Deze persoon kan de instellingen en uitnodigingen niet meer wijzigen. Albumlinks die zij heeft gemaakt, werken niet meer.',
+    memberRoleChanged: 'De rol is gewijzigd.',
+    retentionOwnerOnly: 'De bewaartermijn bepaalt de organisator.',
     lastOwnerHint: 'De laatste organisator kan niet worden verwijderd.',
     purge: 'Evenement verwijderen',
     purgeGuestsNotice: (count: number) =>
@@ -2145,6 +2172,8 @@ export const nl: UiText = {
     secondFactorDisabled: 'Verificatie in twee stappen uitgezet.',
 
     invitationTitle: 'Uitnodiging',
+    invitationToCohost: (name: string) =>
+      `Je bent uitgenodigd als medeorganisator van het evenement “${name}”.`,
     invitationToModerate: (name: string) =>
       `Je bent uitgenodigd om het evenement “${name}” te modereren.`,
     invitationToOwn: (name: string) =>
@@ -2490,6 +2519,7 @@ export const nl: UiText = {
       'Dit evenement is gearchiveerd: beslissingen worden niet meer toegepast.',
     'membership.lastOwner': 'Een evenement moet minstens één organisator houden.',
     'membership.notFound': 'Deze persoon modereert dit evenement niet.',
+    'membership.notChangeable': 'De rol van deze persoon kan hier niet worden gewijzigd.',
     'guest.notFound': 'Deze gast staat niet meer in de lijst. Vernieuw de pagina.',
 
     'event.scheduleOutOfOrder': 'Het einde moet na de opening komen.',
@@ -2880,6 +2910,18 @@ export const nl: UiText = {
       }),
   },
 
+  /**
+   * The "Create your wall" line at the foot of the shared album, the invitation and the feed of the evening's photos:
+   * a guest who liked the evening may open a wall of their own. Never on the wall, the upload page or the join screen.
+   */
+  signupInvite: {
+    /** The shared album and the feed: a wall like this one exists. */
+    line: 'Zo’n fotowand voor jouw feest?',
+    /** The invitation: no wall exists yet. */
+    lineInvitation: 'Een feest op komst? Maak je eigen fotowand.',
+    action: 'Maak de mijne',
+  },
+
   siteSignups: {
     nav: 'Aanmeldingen',
     navPending: (count: number) => `Aanmeldingen (${count})`,
@@ -2900,6 +2942,21 @@ export const nl: UiText = {
     emptyOpened: 'Geen account geopend in de afgelopen 30 dagen.',
     emptyPending: 'Geen verzoek om te beoordelen.',
     emptyProcessed: 'Geen geweigerd verzoek.',
+    /** The operator's card: where the requests come from (anonymous counters). */
+    originsTitle: 'Waar de aanvragen vandaan komen',
+    originsHint:
+      'Anonieme tellers, zonder adres of evenement, langer bewaard dan de 60 dagen van de aanvragen.',
+    originColumn: 'Herkomst',
+    requestsColumn: 'Aanvragen',
+    openedAccountsColumn: 'Geopende accounts',
+    last30Column: 'Laatste 30 dagen',
+    allTimeColumn: 'Sinds het begin',
+    originGallery: 'Gedeeld album',
+    originInvitation: 'Uitnodiging',
+    originFeed: 'Foto’s van het feest',
+    originDirect: 'Rechtstreeks',
+    originsError: 'De tellers konden niet worden gelezen.',
+    originsRetry: 'Opnieuw proberen',
     tableLabel: 'Aanmeldverzoeken',
     emailColumn: 'Adres',
     spaceColumn: 'Ruimte',

@@ -15,6 +15,7 @@ import { MODERATION_DECISIONS } from '../../../domain/moderation/moderationDecis
 import { SERVED_VARIANTS } from '../../../domain/photos/mediaVariant'
 import { PHOTO_STATUSES } from '../../../domain/photos/photoStatus'
 import { REACTION_KINDS } from '../../../domain/reactions/reactionKind'
+import { SIGNUP_ORIGINS } from '../../../domain/signups/signupOrigin'
 import { EmailAddress } from '../../../domain/users/emailAddress'
 import { GUEST_LOCALES } from '../../../domain/stats/statsMetric'
 import { GUIDED_TOURS } from '../../../domain/users/guidedTour'
@@ -519,6 +520,7 @@ export const updateSettingsBody = z.strictObject({
   allowGuestbook: z.boolean().optional(),
   allowGuestSave: z.boolean().optional(),
   guestbookOnWall: z.boolean().optional(),
+  guestSignupInvite: z.boolean().optional(),
   allowGuestSelfDelete: z.boolean().optional(),
   guestSelfDeleteGraceSeconds: z.number().int().min(0).max(86_400).optional(),
   retentionDays: z.number().int().min(1).max(3_650).nullable().optional(),
@@ -1016,6 +1018,17 @@ export const topPhotosQuery = z.strictObject({
 export const moderatorInvitationBody = z.strictObject({
   ...inviteModeratorBody.shape,
   locale: z.enum(CLIENT_LOCALES).default(DEFAULT_CLIENT_LOCALE),
+  /**
+   * What accepting grants. Absent means `moderator`, which is what every client written before the
+   * co-host role meant; `cohost` is the owner's alone (the use case refuses it to anybody else).
+   * `owner` is not a value: an event has the owner it was created with.
+   */
+  role: z.enum(['moderator', 'cohost']).default('moderator'),
+})
+
+/** The owner re-roles a member: between moderator and co-host, and nothing else. */
+export const changeMemberRoleBody = z.strictObject({
+  role: z.enum(['moderator', 'cohost']),
 })
 
 /**
@@ -1032,6 +1045,12 @@ export const signupRequestBody = z.strictObject({
   eventDate: z.string().max(32).optional(),
   locale: z.enum(CLIENT_LOCALES).default(DEFAULT_CLIENT_LOCALE),
   website: z.string().max(400),
+  /**
+   * Which kind of page the visitor came from (`/signup?from=gallery`): one of three constants, **never** an
+   * identifier. An unknown or malformed value is dropped silently rather than answered `400`: a stale or tampered
+   * link must still sign up, and the answer must not depend on it.
+   */
+  from: z.enum(SIGNUP_ORIGINS).optional().catch(undefined),
 })
 
 /**

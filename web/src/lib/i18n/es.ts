@@ -685,6 +685,7 @@ export const es: UiText = {
     'event.notModeratable': 'Este evento está archivado: las decisiones ya no se aplican.',
     'membership.lastOwner': 'Un evento debe conservar al menos un propietario.',
     'membership.notFound': 'Esta persona no modera este evento.',
+    'membership.notChangeable': 'La función de esta persona no se puede cambiar aquí.',
     'guest.notFound': 'Este invitado ya no aparece en la lista. Actualice la página.',
 
     'event.scheduleOutOfOrder': 'El final debe ser posterior a la apertura.',
@@ -1596,6 +1597,10 @@ export const es: UiText = {
     guestbookOnWall: 'Mostrar los mensajes en la pantalla de la sala',
     guestbookOnWallHint:
       'Desmarcado: los mensajes publicados siguen en el libro pero no aparecen en la pantalla.',
+    /** The "Create your wall" line on the guest pages: shown only on a box that takes signups. */
+    guestSignupInvite: 'Proponer a sus invitados que creen su propio muro',
+    guestSignupInviteHint:
+      'Una línea discreta al pie del álbum compartido, de la invitación y de las fotos de la velada, con un enlace al registro de este sitio. Nunca en la pantalla de la sala, nunca mientras se envía una foto. El enlace no dice nada de su evento.',
     allowGuestSelfDelete: 'Permitir que los invitados eliminen sus fotos',
 
     /**
@@ -2026,6 +2031,8 @@ export const es: UiText = {
       clipsOff: 'sin vídeos',
       guestSaveOn: 'fotos descargables',
       guestSaveOff: 'fotos no descargables',
+      /** Said only when the host turned the "Create your wall" line off, on a box that takes signups. */
+      signupInviteOff: 'sin invitación a crear un muro',
       open: 'Abierto',
       closed: 'Cerrado',
       onWall: 'mensajes en pantalla',
@@ -2083,6 +2090,9 @@ export const es: UiText = {
     moderatorEmail: 'Correo del moderador',
     moderatorEmailHint:
       'Recibirá una invitación, válida durante siete días, solo para este evento.',
+    moderatorEmailCohost: 'Correo del coorganizador',
+    moderatorEmailCohostHint:
+      'Recibirá una invitación, válida durante siete días, para gestionar este evento con usted.',
     inviteSubmit: 'Invitar',
     /** An invitation went out by e-mail: nothing to copy. */
     moderatorInviteSent: (email: string) => `Se ha enviado una invitación a ${email}.`,
@@ -2109,6 +2119,24 @@ export const es: UiText = {
     invitationCancelled: 'La invitación se ha cancelado.',
     roleOwner: 'Organizador',
     roleModerator: 'Moderador',
+    roleCohost: 'Coorganizador',
+    moderatorsPanelTitle: 'Organizadores y moderadores',
+    inviteRole: 'Función de la persona invitada',
+    inviteRoleModerator: 'Moderador',
+    inviteRoleCohost: 'Coorganizador',
+    inviteRoleModeratorHint: 'Moderador: aprueba las fotos y maneja la pantalla durante la velada.',
+    inviteRoleCohostHint:
+      'Coorganizador: gestiona el evento con usted (ajustes, invitaciones, respuestas, álbum). No puede eliminarlo, cambiar el plazo de conservación ni invitar a otros coorganizadores.',
+    makeCohost: 'Hacer coorganizador',
+    makeModerator: 'Hacer moderador',
+    makeCohostTitle: (name: string) => `¿Hacer a ${name} coorganizador?`,
+    makeCohostHint:
+      'Podrá modificar los ajustes, las invitaciones y las respuestas, e invitar a moderadores. No podrá eliminar el evento.',
+    makeModeratorTitle: (name: string) => `¿Hacer a ${name} moderador?`,
+    makeModeratorHint:
+      'Ya no podrá modificar los ajustes ni las invitaciones. Los enlaces de álbum que creó dejarán de funcionar.',
+    memberRoleChanged: 'Se ha cambiado la función.',
+    retentionOwnerOnly: 'El plazo de conservación lo decide el organizador.',
     lastOwnerHint: 'No se puede retirar al último organizador.',
     purge: 'Eliminar el evento',
     purgeGuestsNotice: (count: number) =>
@@ -2724,6 +2752,8 @@ export const es: UiText = {
 
     /* ---- Added by G2-10: the invitation page, the reset by e-mail and the account menu. ---- */
     invitationTitle: 'Invitación',
+    invitationToCohost: (name: string) =>
+      `Ha sido invitado(a) como coorganizador del evento «${name}».`,
     invitationToModerate: (name: string) =>
       `Ha recibido una invitación para moderar el evento «${name}».`,
     invitationToOwn: (name: string) =>
@@ -2978,6 +3008,18 @@ export const es: UiText = {
       }),
   },
 
+  /**
+   * The "Create your wall" line at the foot of the shared album, the invitation and the feed of the evening's photos:
+   * a guest who liked the evening may open a wall of their own. Never on the wall, the upload page or the join screen.
+   */
+  signupInvite: {
+    /** The shared album and the feed: a wall like this one exists. */
+    line: '¿Un muro de fotos como este para su fiesta?',
+    /** The invitation: no wall exists yet. */
+    lineInvitation: '¿Una fiesta en perspectiva? Cree su propio muro de fotos.',
+    action: 'Crear el mío',
+  },
+
   siteSignups: {
     nav: 'Inscripciones',
     navPending: (count: number) => `Inscripciones (${count})`,
@@ -2998,6 +3040,21 @@ export const es: UiText = {
     emptyOpened: 'Ninguna cuenta abierta en los últimos 30 días.',
     emptyPending: 'Ninguna solicitud por validar.',
     emptyProcessed: 'Ninguna solicitud rechazada.',
+    /** The operator's card: where the requests come from (anonymous counters). */
+    originsTitle: 'De dónde vienen las solicitudes',
+    originsHint:
+      'Contadores anónimos, sin dirección ni evento, conservados más allá de los 60 días de las solicitudes.',
+    originColumn: 'Origen',
+    requestsColumn: 'Solicitudes',
+    openedAccountsColumn: 'Cuentas abiertas',
+    last30Column: 'Últimos 30 días',
+    allTimeColumn: 'Desde el inicio',
+    originGallery: 'Álbum compartido',
+    originInvitation: 'Invitación',
+    originFeed: 'Fotos de la velada',
+    originDirect: 'Acceso directo',
+    originsError: 'No se pudieron leer los contadores.',
+    originsRetry: 'Reintentar',
     tableLabel: 'Solicitudes de inscripción',
     emailColumn: 'Dirección',
     spaceColumn: 'Espacio',

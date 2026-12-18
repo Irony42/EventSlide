@@ -89,6 +89,7 @@ export const notWiredUseCases = (): HttpUseCases => ({
   listSiteAudit: notWired('listSiteAudit'),
   provisionClientOwner: notWired('provisionClientOwner'),
   listSignupsForOperator: notWired('listSignupsForOperator'),
+  getSignupOrigins: notWired('getSignupOrigins'),
   approveSignup: notWired('approveSignup'),
   refuseSignup: notWired('refuseSignup'),
   sendHostAnnouncement: notWired('sendHostAnnouncement'),
@@ -140,7 +141,8 @@ export const notWiredUseCases = (): HttpUseCases => ({
   removeEventLogo: notWired('removeEventLogo'),
   getEventLogoMedia: notWired('getEventLogoMedia'),
   listModerators: notWired('listModerators'),
-  revokeModerator: notWired('revokeModerator'),
+  removeMember: notWired('removeMember'),
+  changeMemberRole: notWired('changeMemberRole'),
   listModeratorInvitations: notWired('listModeratorInvitations'),
   revokeModeratorInvitation: notWired('revokeModeratorInvitation'),
 

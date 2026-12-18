@@ -111,6 +111,9 @@ A schema change is a numbered migration in `src/infrastructure/db/migrations/`.
   can compute. Where a feature needs a value those rows cannot be given, they keep a default
   or `NULL` and the feature treats that as "not set": photographs uploaded before missions
   existed are filed under no mission, for example.
+- **Migration 056 (co-organiser role) only goes forward too.** It rebuilds `event_memberships` to accept the
+  `cohost` role and adds a column to `account_tokens`; an older image cannot read a database that holds a co-organiser,
+  so going back means restoring the backup taken before the upgrade.
 - **They only go forward.** There is no `down`. Undoing a schema change on a live album is a
   data-loss operation, so the way back is a backup ([Going back](#going-back)).
 
@@ -1511,3 +1514,15 @@ or [without](#without-docker), with `vX.Y.Z` as `v3.26.0`.
   arrived (a new guest only, nothing stored on the guest). These figures **start at zero on the day you upgrade**, so the language of the guests reads
   "not counted yet" until the first arrival, and a period that reaches back before it is short. They go with the event when it is purged.
 - The day and the hour of the charts are those of the box's time zone (`TZ` of the container; UTC when it sets none).
+
+### A "Create your wall" line for guests, and where signups come from
+
+- Migration 055 (`signup_origin`) adds a nullable `origin` column to `signup_requests` and a small `signup_origin_counts` table
+  (a day, an origin, two integers: no address, no id). The counters start at zero on deploy, and are kept after the 60-day
+  erasure of the requests.
+- **Every existing event reads as "on".** The shared album, the invitation page and the guest feed show a short line inviting
+  guests to create their own wall, with no change to a stored row. A host turns it off with the new switch in the event
+  settings ("Create your wall" line).
+- **Only on a box that takes signups.** With `SIGNUP=off` the line is never shown and the switch is hidden.
+- On a box with `SITE_ADMIN=on`, the Signups page of the operator console shows how many requests and opened accounts each
+  page brought, over the last 30 days and over all time.

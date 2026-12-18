@@ -133,6 +133,7 @@ const usecasesFor = (
     listSiteAudit: notWired,
     provisionClientOwner: notWired,
     listSignupsForOperator: notWired,
+    getSignupOrigins: notWired,
     approveSignup: notWired,
     refuseSignup: notWired,
     sendHostAnnouncement: notWired,
@@ -190,7 +191,8 @@ const usecasesFor = (
     removeEventLogo: notWired,
     getEventLogoMedia: notWired,
     listModerators: notWired,
-    revokeModerator: notWired,
+    removeMember: notWired,
+    changeMemberRole: notWired,
     listModeratorInvitations: notWired,
     revokeModeratorInvitation: notWired,
     joinEvent: notWired,
@@ -389,7 +391,7 @@ type World = Harness & Adapters
 /**
  * Two events on one box, so every route can be asked the cross-event question.
  *
- * The wedding's happy path runs as a **moderator**, not as the owner: `requireRole`
+ * The wedding's happy path runs as a **moderator**, not as the owner: `requireCapability`
  * must grant the evening's borrowed laptop exactly this much and no more.
  */
 const world = (): World => {

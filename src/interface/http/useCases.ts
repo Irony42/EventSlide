@@ -41,6 +41,7 @@ import type {
 } from '../../application/usecases/feedback/siteFeedback'
 import type { ListHostAnnouncements } from '../../application/usecases/site/listHostAnnouncements'
 import type { SendHostAnnouncement } from '../../application/usecases/site/sendHostAnnouncement'
+import type { GetSignupOrigins } from '../../application/usecases/signups/getSignupOrigins'
 import type { ListSignupsForOperator } from '../../application/usecases/signups/listSignupsForOperator'
 import type { RefuseSignup } from '../../application/usecases/signups/refuseSignup'
 import type { RenameClient } from '../../application/usecases/clients/renameClient'
@@ -88,7 +89,8 @@ import type { GetVenuePhotoMedia } from '../../application/usecases/venue/getVen
 import type { RemoveVenuePhoto } from '../../application/usecases/venue/removeVenuePhoto'
 import type { SetVenuePhoto } from '../../application/usecases/venue/setVenuePhoto'
 import type { RenameEvent } from '../../application/usecases/events/renameEvent'
-import type { RevokeModerator } from '../../application/usecases/events/revokeModerator'
+import type { RemoveMember } from '../../application/usecases/events/removeMember'
+import type { ChangeMemberRole } from '../../application/usecases/events/changeMemberRole'
 import type {
   ListModeratorInvitations,
   RevokeModeratorInvitation,
@@ -320,6 +322,7 @@ export interface HttpUseCases {
   readonly provisionClientOwner: ProvisionClientOwner
   // ... and the operator side of the self-service signup (spec 31, ADR 0018)
   readonly listSignupsForOperator: ListSignupsForOperator
+  readonly getSignupOrigins: GetSignupOrigins
   readonly approveSignup: ApproveSignup
   readonly refuseSignup: RefuseSignup
   // ... and the operator's announcements to the hosts (spec 32, lot 2, A8)
@@ -378,7 +381,8 @@ export interface HttpUseCases {
   readonly removeEventLogo: RemoveEventLogo
   readonly getEventLogoMedia: GetEventLogoMedia
   readonly listModerators: ListModerators
-  readonly revokeModerator: RevokeModerator
+  readonly removeMember: RemoveMember
+  readonly changeMemberRole: ChangeMemberRole
   readonly listModeratorInvitations: ListModeratorInvitations
   readonly revokeModeratorInvitation: RevokeModeratorInvitation
 

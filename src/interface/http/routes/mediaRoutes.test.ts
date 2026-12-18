@@ -78,7 +78,7 @@ interface WorldOptions {
   readonly archive?: ArchiveWriter
   /**
    * Replaces the real use case. Only for the refusal `exportAlbum` cannot be driven to
-   * from outside: `requireRole` has already resolved the event by the time the handler
+   * from outside: `requireCapability` has already resolved the event by the time the handler
    * runs, so the real one has nothing left to refuse.
    */
   readonly exportAlbum?: ExportAlbum
@@ -682,7 +682,7 @@ describe('GET /events/:eventSlug/album.zip: how many are open at once (SEC-04)',
     start(host)
     await vi.waitFor(() => expect(held.opened).toBe(1))
 
-    // The box is full: only a caller already admitted by requireRole may be told so.
+    // The box is full: only a caller already admitted by requireCapability may be told so.
     expect((await request(world.app).get(PATH)).status).toBe(401)
     expect((await (await signedIn(world, 'outsider')).get(PATH)).status).toBe(404)
     held.releaseAll()

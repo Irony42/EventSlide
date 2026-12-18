@@ -3,18 +3,22 @@ import type {
   Membership,
   MembershipRepository,
   MembershipWithUser,
-  NoticeOwner,
+  NoticeHost,
 } from '../../application/ports/userRepository'
 import { isEventRole, type EventRole } from '../../domain/events/eventRole'
 import { asEventId, asUserId, type EventId, type UserId } from '../../domain/shared/ids'
 import type { Db } from './connection'
+import { rolesHolding } from './eventRoleSql'
 import { fromIsoText, toIsoText } from './rowMapping'
+
+/** Who a notice may be written to: every role that holds `receiveHostNotices`, from the domain table. */
+const HOST_ROLES = rolesHolding('receiveHostNotices')
 
 /**
  * `MembershipRepository` over SQLite.
  *
  * `roleFor` is called on every `/admin` request, and the composite primary key
- * `(event_id, user_id)` is what makes `requireRole('moderator')` mean "moderator **of
+ * `(event_id, user_id)` is what makes `requireCapability('moderate')` mean "moderator **of
  * the event in this URL**". 1.0 kept a single `partyId` on the user row, so lending the
  * moderation screen for one wedding handed over every event on the box.
  */
@@ -31,7 +35,7 @@ interface MembershipWithUserRow extends MembershipRow {
   readonly display_name: string | null
 }
 
-interface NoticeOwnerRow {
+interface NoticeHostRow {
   readonly user_id: string
   readonly email: string
   readonly mail_rsvp: number
@@ -57,7 +61,7 @@ const sumOf = (rows: readonly CountRow[]): number =>
   rows.reduce((total, row) => total + row.count, 0)
 
 /**
- * The column carries `CHECK (role IN ('owner', 'moderator'))`, so an unknown role can
+ * The column carries `CHECK (role IN ('owner', 'cohost', 'moderator'))`, so an unknown role can
  * only come from a hand-edited database. Refusing to hydrate it is the safe direction:
  * guessing would either lock the owner out of their own event or, far worse, promote a
  * moderator.
@@ -86,7 +90,7 @@ export class SqliteMembershipRepository implements MembershipRepository {
   private readonly selectRole: Database.Statement<[string, string], RoleRow>
   private readonly selectMembership: Database.Statement<[string, string], MembershipRow>
   private readonly selectForEvent: Database.Statement<[string], MembershipWithUserRow>
-  private readonly selectOwnersToNotify: Database.Statement<[string], NoticeOwnerRow>
+  private readonly selectHostsToNotify: Database.Statement<string[], NoticeHostRow>
   private readonly selectForUser: Database.Statement<[string], MembershipRow>
   private readonly upsert: Database.Statement<[string, string, string, string]>
   private readonly deleteOne: Database.Statement<[string, string]>
@@ -125,14 +129,14 @@ export class SqliteMembershipRepository implements MembershipRepository {
         ORDER BY m.granted_at DESC, m.user_id`,
     )
 
-    // The owners **with an active account**, which `selectForEvent` deliberately is not: this is who a
+    // The hosts (every role that holds `receiveHostNotices`: owners and co-hosts) **with an active account**, which `selectForEvent` deliberately is not: this is who a
     // mail may be written to (spec 32), read at the moment of sending. `users.email` is unique, so the
     // join gives one row per address.
-    this.selectOwnersToNotify = db.prepare<[string], NoticeOwnerRow>(
+    this.selectHostsToNotify = db.prepare<string[], NoticeHostRow>(
       `SELECT m.user_id, u.email, u.mail_rsvp, u.mail_event, m.rsvp_digest, m.rsvp_digest_at
          FROM event_memberships m
          JOIN users u ON u.id = m.user_id
-        WHERE m.event_id = ? AND m.role = 'owner' AND u.disabled_at IS NULL
+        WHERE m.event_id = ? AND m.role IN ${HOST_ROLES.sql} AND u.disabled_at IS NULL
         ORDER BY m.granted_at, m.user_id`,
     )
 
@@ -181,8 +185,8 @@ export class SqliteMembershipRepository implements MembershipRepository {
     return this.selectForEvent.all(eventId).map(toMembershipWithUser)
   }
 
-  async ownersToNotify(eventId: EventId): Promise<readonly NoticeOwner[]> {
-    return this.selectOwnersToNotify.all(eventId).map((row) => ({
+  async hostsToNotify(eventId: EventId): Promise<readonly NoticeHost[]> {
+    return this.selectHostsToNotify.all(eventId, ...HOST_ROLES.params).map((row) => ({
       userId: asUserId(row.user_id),
       email: row.email,
       mail: { rsvp: row.mail_rsvp === 1, event: row.mail_event === 1 },

@@ -659,6 +659,7 @@ export const en: UiText = {
     'event.notModeratable': 'This event is archived: decisions no longer apply.',
     'membership.lastOwner': 'An event must keep at least one owner.',
     'membership.notFound': 'This person does not moderate this event.',
+    'membership.notChangeable': 'This person’s role cannot be changed here.',
     'guest.notFound': 'This guest is no longer in the list. Refresh the page.',
 
     'event.scheduleOutOfOrder': 'The end must come after the opening.',
@@ -1538,6 +1539,10 @@ export const en: UiText = {
     guestbookOnWall: 'Show messages on the room screen',
     guestbookOnWallHint:
       'Unticked: published messages stay in the guestbook but do not appear on the screen.',
+    /** The "Create your wall" line on the guest pages: shown only on a box that takes signups. */
+    guestSignupInvite: 'Invite your guests to create their own wall',
+    guestSignupInviteHint:
+      'A discreet line at the bottom of the shared album, the invitation and the evening’s photos, with a link to this site’s sign-up. Never on the room’s screen, never while a photo is being sent. The link says nothing about your event.',
     allowGuestSelfDelete: 'Allow guests to delete their photos',
 
     wallLanguage: 'Language of the screen in the room',
@@ -1956,6 +1961,8 @@ export const en: UiText = {
       clipsOff: 'no videos',
       guestSaveOn: 'photos can be saved',
       guestSaveOff: 'photos cannot be saved',
+      /** Said only when the host turned the "Create your wall" line off, on a box that takes signups. */
+      signupInviteOff: 'no invitation to create a wall',
       open: 'Open',
       closed: 'Closed',
       onWall: 'messages on screen',
@@ -2014,6 +2021,9 @@ export const en: UiText = {
     moderatorEmail: 'Moderator’s email address',
     moderatorEmailHint:
       'They will get an invitation, valid for seven days, to moderate this event only.',
+    moderatorEmailCohost: 'Co-organiser’s email address',
+    moderatorEmailCohostHint:
+      'They will get an invitation, valid for seven days, to run this event with you.',
     inviteSubmit: 'Invite',
     /** An invitation went out by e-mail: nothing to copy. */
     moderatorInviteSent: (email: string) => `An invitation was sent to ${email}.`,
@@ -2040,6 +2050,24 @@ export const en: UiText = {
     invitationCancelled: 'The invitation has been cancelled.',
     roleOwner: 'Organiser',
     roleModerator: 'Moderator',
+    roleCohost: 'Co-organiser',
+    moderatorsPanelTitle: 'Organisers and moderators',
+    inviteRole: 'Role of the person invited',
+    inviteRoleModerator: 'Moderator',
+    inviteRoleCohost: 'Co-organiser',
+    inviteRoleModeratorHint: 'Moderator: approves photos and runs the screen during the evening.',
+    inviteRoleCohostHint:
+      'Co-organiser: runs the event with you (settings, invitations, replies, album). They cannot delete it, change how long photos are kept, or invite other co-organisers.',
+    makeCohost: 'Make co-organiser',
+    makeModerator: 'Make moderator',
+    makeCohostTitle: (name: string) => `Make ${name} a co-organiser?`,
+    makeCohostHint:
+      'They will be able to change the settings, the invitations and the replies, and to invite moderators. They will not be able to delete the event.',
+    makeModeratorTitle: (name: string) => `Make ${name} a moderator?`,
+    makeModeratorHint:
+      'They will no longer be able to change the settings or the invitations. The album links they created will stop working.',
+    memberRoleChanged: 'The role has been changed.',
+    retentionOwnerOnly: 'How long photos are kept is for the organiser to decide.',
     lastOwnerHint: 'The last organiser cannot be removed.',
     purge: 'Delete the event',
     purgeGuestsNotice: (count: number) =>
@@ -2649,6 +2677,7 @@ export const en: UiText = {
 
     /* ---- Added by G2-10: the invitation page, the reset by e-mail and the account menu. ---- */
     invitationTitle: 'Invitation',
+    invitationToCohost: (name: string) => `You have been invited as a co-organiser of “${name}”.`,
     invitationToModerate: (name: string) =>
       `You have been invited to moderate the event “${name}”.`,
     invitationToOwn: (name: string) =>
@@ -2898,6 +2927,18 @@ export const en: UiText = {
       }),
   },
 
+  /**
+   * The "Create your wall" line at the foot of the shared album, the invitation and the feed of the evening's photos:
+   * a guest who liked the evening may open a wall of their own. Never on the wall, the upload page or the join screen.
+   */
+  signupInvite: {
+    /** The shared album and the feed: a wall like this one exists. */
+    line: 'A photo wall like this one for your party?',
+    /** The invitation: no wall exists yet. */
+    lineInvitation: 'A party coming up? Start your own photo wall.',
+    action: 'Create mine',
+  },
+
   siteSignups: {
     nav: 'Signups',
     navPending: (count: number) => `Signups (${count})`,
@@ -2918,6 +2959,21 @@ export const en: UiText = {
     emptyOpened: 'No account opened in the last 30 days.',
     emptyPending: 'No request to approve.',
     emptyProcessed: 'No refused request.',
+    /** The operator's card: where the requests come from (anonymous counters). */
+    originsTitle: 'Where requests come from',
+    originsHint:
+      'Anonymous counters, with no address or event, kept beyond the 60 days the requests are kept.',
+    originColumn: 'Origin',
+    requestsColumn: 'Requests',
+    openedAccountsColumn: 'Accounts opened',
+    last30Column: 'Last 30 days',
+    allTimeColumn: 'Since the start',
+    originGallery: 'Shared album',
+    originInvitation: 'Invitation',
+    originFeed: 'Photos of the evening',
+    originDirect: 'Direct',
+    originsError: 'The counters could not be read.',
+    originsRetry: 'Try again',
     tableLabel: 'Signup requests',
     emailColumn: 'Address',
     spaceColumn: 'Space',

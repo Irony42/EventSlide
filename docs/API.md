@@ -721,6 +721,27 @@ retention window), **404** `signup.notFound` (an id nobody holds, or a request n
 never shown an unproven address, so it cannot name one), **400** `request.invalid` (a missing or unknown key, a
 `notify` that is not a boolean, an id that is not one), **403** `auth.stepUpRequired` (before the body is read).
 
+#### `GET /api/site/signups/origins` (the "Create your wall" line)
+
+Where signup requests come from, for the operator's card on the signups page. Same limiter as the other site reads, `Cache-Control: no-store`. **200**:
+
+```json
+{
+  "origins": [
+    {
+      "origin": "gallery",
+      "last30": { "requested": 3, "opened": 2 },
+      "allTime": { "requested": 7, "opened": 5 }
+    }
+  ]
+}
+```
+
+Always the four buckets, in this order, zeros included: `gallery`, `invitation`, `feed`, `direct` (a request that came from none of the three). **Numbers
+only**: no address, no name, no id. `requested` counts a request once, when it is first admitted (a resend does not count); `opened` counts an account once,
+when the request moves to `approved`. `last30` is the 30 UTC days ending today. The counters live in their own table (`signup_origin_counts`, migration 055),
+keyed by day and origin, because the requests are erased after 60 days at most and a client's erasure removes its request: erasing either leaves the counts.
+
 #### `PATCH /api/site/clients/:clientId`
 
 `{ "name": string }`. **204**. **404** `client.notFound`; **400** `request.invalid` (a key the contract does not
@@ -1596,7 +1617,7 @@ structurally incapable of returning a pending photo.
 
 The guest's phone reads it too, for "Les photos de la soirée" (§3, reactions): the same
 photographs the room sees, and `reactionsEnabled` as the host's switch stands now. `guestSaveEnabled` (spec 24) is the value of the
-host's `allowGuestSave` at the time of the read: additive, public, and read again at the feed's next refresh.
+host's `allowGuestSave` at the time of the read: additive, public, and read again at the feed's next refresh. `signupInvite` ("Create your wall") is the host's `guestSignupInvite` in the same way, a boolean that the guest feed reads; the projected wall reads the same payload and **never renders the line**. The gallery payload (`GET /api/gallery/:token`) and the invitation page payload (`GET /api/i/:token`) carry the same boolean.
 
 **The only query parameter is `audience`** (spec 38): `guests` (the default: a phone's feed, which never sees the
 rehearsal's photograph, and for which a draft is a `404`) or `room` (a projector, which asks for it by name and sees the
@@ -3289,7 +3310,7 @@ start, or exactly the refusal the `GET` would give (`429 rate.limited` / `503 se
 operator took down, `409 highlight.empty`) is still the `GET`'s to say. It is check-then-act: a slot can be taken
 between the `204` and the `GET`, which is then refused as before.
 
-Unlike the media route above, this one is behind `requireRole('moderator')` and so
+Unlike the media route above, this one is behind `requireCapability('moderate')` and so
 **does** serve an archived event: `401 auth.required` with no session,
 `404 event.notFound` for a caller with no membership, `403 auth.forbidden` never
 (both roles may export). A failure part-way through the stream destroys the socket
@@ -3828,6 +3849,9 @@ The page that opens the link, `/signup/confirm/<token>`, has the same headers.
 ```
 
 `note` (300 characters at most) and `eventDate` (`YYYY-MM-DD`, from yesterday to two years ahead) are optional.
+`from` is optional too: the kind of page the signup link sat on, one of `gallery`, `invitation`, `feed` (the "Create your wall" line). It is a **closed
+enum**: any other value (an event, a token, a longer string, a non-string) is dropped, never refused, so the answer stays the same for every body. It is
+kept on the request and counted per origin (`GET /api/site/signups/origins`); it names no event and no guest.
 `clientName` is the name of the space (80 characters at most, the same rules as a client's name). `locale`
 (`fr`, `en`, `de`, `es`, `it`; default `fr`) is the language of the mail. `website` is the honeypot: **required**, and
 `""` from a person (nobody sees the field). Unknown keys are refused. The body is read up to **4 KB** (`413` beyond).
@@ -3940,7 +3964,7 @@ caller); **409** `auth.noEnrolmentInProgress` when nothing was begun.
 or `{ "recoveryCode": "K7QM-2XTR-9PHD-4VNB" }` — **exactly one** of the two (a body naming both, or
 neither, is `400 request.invalid`). Finishes the sign-in that `POST /api/auth/login` began. Until it
 does, the caller holds a half-finished sign-in in the session, **with no `userId`**: every gate keys
-on that, so the session is anonymous to `requireUser`, `requireRole` and `requireOperator` alike and
+on that, so the session is anonymous to `requireUser`, `requireCapability` and `requireOperator` alike and
 reaches nothing else. It lives **five minutes**, allows **five wrong codes**, and is void if the
 account's credentials changed (a reset, a password change, a switch-off) after the password was typed.
 The five are counted as the codes are **tried**, not as the answers come back: codes sent at the same
@@ -4010,8 +4034,15 @@ The account budget is what bounds a distributed guesser against six digits.
 
 ## 6. Host and moderator
 
-`:slug` scopes the role check: `requireRole('moderator')` means _moderator of this
-event_, never "is logged in".
+`:slug` scopes the role check: `requireCapability('moderate')` means _a member of this event who
+may moderate_, never "is logged in".
+
+**Roles (ADR 0028).** An event has three: `owner`, `cohost` and `moderator`. In the table below the
+column **Role** names the lowest role a route accepts: `moderator` means any of the three, `owner`
+means **owner or co-host** (the capability `manageEvent`), except for the five owner-only doors listed
+after the table. A refusal is `403 auth.forbidden` with `details.required` naming the lowest role
+that holds the capability: `cohost` for the host console, `owner` for an owner-only door. **`required`
+used to say `owner` for every host route; a client that read it now gets `cohost` there.**
 
 | Method   | Path                                          | Role      | OK  |                                                 |
 | -------- | --------------------------------------------- | --------- | --- | ----------------------------------------------- |
@@ -4036,8 +4067,9 @@ event_, never "is logged in".
 | `GET`    | `/api/events/:slug/guests`                    | moderator | 200 | Guest list + active count                       |
 | `POST`   | `/api/events/:slug/guests/:guestId/revoke`    | moderator | 204 | Remove a disruptive guest; idempotent           |
 | `GET`    | `/api/events/:slug/moderators`                | owner     | 200 | Memberships                                     |
-| `POST`   | `/api/events/:slug/moderators`                | owner     | 201 | Invite **by link**; `{ "email" }`, no password  |
-| `DELETE` | `/api/events/:slug/moderators/:userId`        | owner     | 204 | Revoke; never the last owner                    |
+| `POST`   | `/api/events/:slug/moderators`                | owner     | 201 | Invite **by link**; `{ "email", "role"? }`      |
+| `PATCH`  | `/api/events/:slug/moderators/:userId`        | **owner** | 200 | `{ "role": "cohost" \| "moderator" }`           |
+| `DELETE` | `/api/events/:slug/moderators/:userId`        | owner     | 204 | Remove a member; see the rules below            |
 | `GET`    | `/api/events/:slug/top-photos`                | moderator | 200 | Photo of the night                              |
 | `PUT`    | `/api/events/:slug/photos/:photoId/highlight` | moderator | 204 | Star a published photo (best-of); idempotent    |
 | `DELETE` | `/api/events/:slug/photos/:photoId/highlight` | moderator | 204 | Take the star off; idempotent                   |
@@ -4635,6 +4667,7 @@ domain. `retentionDays: null` clears retention; `retentionDays` absent does not 
 | `allowReactions`              | boolean                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `allowClips`                  | boolean — see below                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `allowTelegram`               | boolean — the host's switch over a Telegram group sending its photographs and films to the event (spec 27); **off** for every event, new or existing. Switching it **on** for a client whose plan does not include messaging channels (`channels_allowed = 0`) is `400 client.channelsNotAllowed`. It does nothing on a box with no bot token                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `guestSignupInvite`           | boolean — the host's switch over the "Create your wall" line on the shared album, the invitation page and the guest feed; **on** for a new event and for every event that predates it (migration 055 changes no row: an absent key reads as on). It has an effect only on a box whose `SIGNUP` is not `off`; the web hides the switch there                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `allowGuestSave`              | boolean — the host's switch over guests saving another guest's photograph from the feed (spec 24); on for a new event, off for an event that predates it; the Conference template sets it off                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `allowGuestbook`              | boolean — the host's switch over written guestbook messages (spec 01); off for an event that predates it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `guestbookOnWall`             | boolean — whether published messages appear on the projected wall (spec 01)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -5077,7 +5110,7 @@ the table — so pair it with a join-code rotation against somebody determined.
 
 ### `GET /api/events/:slug/moderators`
 
-**200** `{ "items": [ … ] }`, owner only.
+**200** `{ "items": [ … ] }`, owner or co-host. `role` is `owner`, `cohost` or `moderator`.
 
 ```json
 {
@@ -5094,12 +5127,12 @@ the table — so pair it with a join-code rotation against somebody determined.
 ```
 
 The address is here because it is how a host recognises the person they invited, and it
-is only ever shown to an owner of that same event. Note what is absent: no password
+is only ever shown to an owner or a co-host of that same event. Note what is absent: no password
 state, no last login, and nothing about the other events that account may run.
 
 ### `GET /api/events/:slug/moderators/invitations`
 
-**200** `{ "items": [ … ] }`, owner only, `Cache-Control: no-store`. The invitations nobody has accepted yet, newest first.
+**200** `{ "items": [ … ] }`, owner or co-host, `Cache-Control: no-store`. The invitations nobody has accepted yet, newest first. Each carries the `role` it grants (`moderator` or `cohost`).
 
 ```json
 {
@@ -5108,6 +5141,7 @@ state, no last login, and nothing about the other events that account may run.
       "id": "…",
       "email": "lea@example.test",
       "delivery": "link",
+      "role": "moderator",
       "createdAt": "…",
       "expiresAt": "…"
     }
@@ -5119,13 +5153,17 @@ state, no last login, and nothing about the other events that account may run.
 
 ### `DELETE /api/events/:slug/moderators/invitations/:id`
 
-**204**, owner only. Withdraws one outstanding invitation of this event. **404** `invitation.notFound` when it is unknown, belongs to another event, or is already accepted, withdrawn or expired.
+**204**, owner or co-host (**a co-host invitation is withdrawn by the owner only**, `403` with `required: "owner"`). Withdraws one outstanding invitation of this event. **404** `invitation.notFound` when it is unknown, belongs to another event, or is already accepted, withdrawn or expired.
 
 ### `POST /api/events/:slug/moderators`
 
 ```json
-{ "email": "lea@example.test", "locale": "fr" }
+{ "email": "lea@example.test", "locale": "fr", "role": "moderator" }
 ```
+
+`role` is `moderator` (the default, which is what every client written before the co-host did) or `cohost`.
+A co-host may invite moderators; **only the owner may invite a co-host** (`403 auth.forbidden`, `required: "owner"`).
+The role is granted when the invitation is accepted, and the inviter must still be allowed to grant **that** role then.
 
 An **invitation by link** (roadmap §10.3). `locale` is optional (`fr`, `en`, `de`, `es`, `it`;
 default `fr`): the language of the host's page, and the language the invitation is written in.
@@ -5180,9 +5218,29 @@ now gets `400 request.invalid`** for either field, and the response has none of 
 unowned has no route back, since inviting is itself an owner's action.
 **Errors** — `409 membership.lastOwner`, `404 membership.notFound`.
 
+Owner or co-host. A co-host may remove a **moderator**; removing an owner or another co-host is the
+owner's alone (`403`, `required: "owner"`). Every removal is audited (`event.memberRemoved`).
+
+### `PATCH /api/events/:slug/moderators/:userId`
+
+```json
+{ "role": "cohost" }
+```
+
+**Owner only** (`manageCohosts`). Makes a member a co-host, or a moderator again; the answer is `{ "role": … }`, the
+role the member now holds. Asking for the role the member already holds changes nothing and writes nothing.
+Demoting a co-host ends the shared-gallery links they made (the link reads its author's standing on every request,
+SECURITY §15) and their push subscriptions for this event. **Errors** — `409 membership.notChangeable` (the owner,
+or yourself), `404 membership.notFound`, `400 request.invalid` (a role that is neither value; `owner` is not one).
+
+The five doors that stay the owner's: **deleting** the event, **archiving** it (`POST …/status` with `archived`),
+**changing the retention** (`retentionDays` in `PATCH …/settings`, when it differs from the stored value),
+**rotating the join code**, and **making or removing co-hosts**. **Duplicating** an event (`POST /api/events/:slug/duplicate`) is
+owner-only too, as a capability of its own (`duplicateEvent`): it makes the caller the owner of a new event.
+
 ### `GET /api/events/:slug/share-link`
 
-The event's shared gallery link (roadmap §4.1). **`owner`**, like the two below:
+The event's shared gallery link (roadmap §4.1). **`owner` or `cohost`**, like the two below:
 publishing the album beyond the room is a decision about the whole event. The console's
 "send the album to your guests" card is a consumer of these routes and adds none: it reads
 this one, then `POST`s with an empty body (the defaults) once the host presses the button. **200**,
@@ -5638,7 +5696,7 @@ Before anything is written, `GET` answers `configured: false`, `enabled: false`,
 
 **An invitation that is switched on cannot lose its start** (`400 guestInvite.needsDate`: switch it off first). `POST …/enable` ("Activer l'invitation") needs a start (`400 guestInvite.needsDate`, also when nothing was ever saved, and nothing is created); on one already on it is `200` with nothing written. `POST …/disable` keeps the text and the token (switching on again gives the **same link**); `404 guestInvite.notFound` before anything was saved. `POST …/rotate` ("Changer le lien") mints a new token: **the old link stops at once**, the switch and the text are untouched, and **the join code is not changed** (nor does changing the join code change this link); `404 guestInvite.notFound` before anything was saved. The three take an empty strict body.
 
-**Cancelling the party (spec 45, PR 7).** `POST /api/events/:slug/guest-invite/cancel` and `…/restore` (owner, CSRF, empty strict body, `204`, `no-store`). Cancel sets the cancelled state **and closes the replies** (a closing the host had already made is kept) and queues the e-mail "the party is cancelled" to every yes, maybe and waitlist reply that gave an address; restore clears the state, **leaves the replies closed** and queues "the party is on after all" to the guests who got the cancellation (and settles the cancellation of those who did not). Cancelling what is cancelled, or restoring what is not, is `204` with no write, no audit line and no mail; `404 guestInvite.notFound` before anything was saved. `GET /api/events/:slug/guest-invite/cancellation` (owner, `no-store`) answers `200 { "cancelled": boolean, "cancellable": boolean, "willMail": number, "reason": string | null }`: the number of guests the next act writes to by e-mail (the cancellation's recipients, or, once cancelled, those who got it); a number, never an address, and `0` when the box would write to nobody, in which case `reason` says why (`noAddress`, `mailsOff`, `inviteOff`, `noRelay`, `noStart`, `begun` for a restoration once the party has started, `noneTold`, `unknown`). `cancellable` is `false` for a closed event, and cancelling one is `409 guestInvite.eventClosed` (restoring is allowed).
+**Cancelling the party (spec 45, PR 7).** `POST /api/events/:slug/guest-invite/cancel` and `…/restore` (owner or co-host, `manageEvent`, CSRF, empty strict body, `204`, `no-store`). Cancel sets the cancelled state **and closes the replies** (a closing the host had already made is kept) and queues the e-mail "the party is cancelled" to every yes, maybe and waitlist reply that gave an address; restore clears the state, **leaves the replies closed** and queues "the party is on after all" to the guests who got the cancellation (and settles the cancellation of those who did not). Cancelling what is cancelled, or restoring what is not, is `204` with no write, no audit line and no mail; `404 guestInvite.notFound` before anything was saved. `GET /api/events/:slug/guest-invite/cancellation` (owner or co-host, `no-store`) answers `200 { "cancelled": boolean, "cancellable": boolean, "willMail": number, "reason": string | null }`: the number of guests the next act writes to by e-mail (the cancellation's recipients, or, once cancelled, those who got it); a number, never an address, and `0` when the box would write to nobody, in which case `reason` says why (`noAddress`, `mailsOff`, `inviteOff`, `noRelay`, `noStart`, `begun` for a restoration once the party has started, `noneTold`, `unknown`). `cancellable` is `false` for a closed event, and cancelling one is `409 guestInvite.eventClosed` (restoring is allowed).
 
 Writes are refused on an archived event (`409 guestInvite.eventArchived`) and for a suspended client (`403 client.suspended`, which also refuses the `GET`); a closed event, and an event whose purge is held, may still be edited. One audit line per act, `event.guestInviteSaved`, `event.guestInviteEnabled`, `event.guestInviteDisabled`, `event.guestInviteRotated`, `event.guestInviteCancelled`, `event.guestInviteRestored`: the event, the account, **never a word of content**; a second tap that changes nothing writes none. **Errors** — `401`, `403 auth.forbidden`, `403 client.suspended`, `404 event.notFound`, `409 guestInvite.eventArchived`, `400 request.invalid` (a key the body does not know).
 
@@ -6385,7 +6443,7 @@ coming back if anything was missed, and polls the wall every 30 s if the stream 
 
 ### `GET /api/events/:slug/moderation/stream`
 
-The same frames, on the same per-event channel, behind `requireRole('moderator')`.
+The same frames, on the same per-event channel, behind `requireCapability('moderate')`.
 
 Authorization matches the resource: the wall stream is public for an event that serves
 its wall — a projector is a machine nobody will sign in to at 22:00 — while this one

@@ -15,13 +15,17 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   spreadsheet. Replies update live, and a badge in the menu counts the ones not seen yet. A guest changes or erases
   their own reply from a private link, with no account; the diet is seen by the host alone, and everything is erased
   within two months of the party.
+- **A co-organiser runs the event with its owner.** The owner invites someone as co-organiser (or promotes a moderator): they
+  change the settings, the invitations, the replies and the album, invite moderators and read every member's e-mail address.
+  They cannot delete the event, archive it, change how long photos are kept, change the join code or make other
+  co-organisers. The owner can take the role back at any time. A moderator still only validates photos and drives the screen.
 - **The next evening starts from the last.** On the dashboard card and on the event page, the owner's **Duplicate** link opens
   the new-event form with that evening chosen (or pick it under "Start from one of your events"). The copy is a new draft with
   its own address and join code and carries the look, the moderation and retention, the missions, the guestbook and voice
   settings, the disposable camera (not its reveal time), the welcome message, the logo, the venue photo, and the invitation's
   practical information and reply questions. It carries no photograph, guest, reply, share link, moderator or Telegram
   connection, and the dates are chosen again.
-- **The box writes to the host, and to a guest only when the guest asked.** On a box with a mail relay, the owners of an event are told by e-mail what
+- **The box writes to the host, and to a guest only when the guest asked.** On a box with a mail relay, the owners and co-organisers of an event are told by e-mail what
   they would otherwise have to come and look at: the security changes of their account, the warning before the replies are
   erased, a reminder before the replies' deadline, the daily summary of the replies (ticked event by event), a notice when every
   place is taken, a finished archive, photo book or film, the end of an event with its figures, the wall about to close and an
@@ -138,6 +142,7 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   books and archives, the accounts that belonged only to it, and the client, after the operator types the client's name; the
   host is told by mail unless the operator unticks it. An event under a purge hold refuses the act.
 - **Anyone can create an account, if the operator allows it.** With `SIGNUP` set, `/signup` takes an address and the name of a space, mails a link that confirms only when its button is pressed, and then either opens the account at once (`open`, the mode chosen for the hosted instance: the person chooses their name and password on that same page and arrives signed in, one mail in all) or waits for the operator's approval in the console (`review`). The answer is the same whether or not the address already has an account, a daily ceiling keeps a flood from costing disk, and the first owner of a new space gets one welcome mail. Off by default: a self-hosted box stays by invitation. See [OPERATING.md](OPERATING.md#self-service-signup).
+- **A guest who liked the evening can open a wall of their own.** On a box that takes signups, the shared album, the invitation page and the guest feed end with one discreet line and a link to `/signup`. The host turns it off with one switch in the settings (on by default, **including for events created before it existed**); the projected wall, the upload page and the join screen never carry it. The operator sees on the signups page how many requests and opened accounts each kind of page brought, over 30 days and since the start (counters only, no personal data).
 - **A Telegram group can send its photos.** An operator who sets a bot token lets a host connect a group to an event: what members post goes through the same moderation as a phone, with a badge "via Telegram" in the console, and `/oublier` erases a sender's contributions. Off unless a token is set; see [TELEGRAM.md](TELEGRAM.md).
 - **It survives the venue.** Uploads retry, the wall keeps playing when the network
   drops, and it runs unattended for an eight-hour evening — true for a box running on

@@ -2,6 +2,7 @@ import {
   isAccountTokenUsable,
   isTokenDigest,
   type AccountToken,
+  type AccountTokenEventRole,
 } from '../../domain/users/accountToken'
 import type { EmailAddress } from '../../domain/users/emailAddress'
 import type { AccountTokenId, ClientId, EventId, UserId } from '../../domain/shared/ids'
@@ -156,6 +157,24 @@ export class FakeAccountTokenRepository implements AccountTokenRepository {
           right.createdAt.getTime() - left.createdAt.getTime() || compareIds(right.id, left.id),
       )
       .slice(0, limit)
+  }
+
+  async outstandingEventRolesFor(
+    email: EmailAddress,
+    eventId: EventId,
+    now: Date,
+  ): Promise<readonly AccountTokenEventRole[]> {
+    return [...this.rows.values()]
+      .filter(
+        (row) =>
+          row.purpose === 'invitation' &&
+          row.eventId === eventId &&
+          row.email.value === email.value &&
+          row.consumedAt === null &&
+          row.revokedAt === null &&
+          row.expiresAt.getTime() > now.getTime(),
+      )
+      .flatMap((row) => (row.eventRole === null ? [] : [row.eventRole]))
   }
 
   async revokeEventInvitation(id: AccountTokenId, eventId: EventId, now: Date): Promise<boolean> {
