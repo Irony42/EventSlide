@@ -275,7 +275,7 @@ const execute = async (
           ),
           mailer: mailerForFollowUp,
           logger: followUpLogger,
-          digest: (text) => sha256SecretTokens.digestOf(text),
+          digest: sha256SecretTokens.digestOf,
           gate: createGuestMailGate(
             config.guestMail.mails === 'on',
             makeGuestMailGateReader({

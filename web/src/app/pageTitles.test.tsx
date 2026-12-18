@@ -139,6 +139,7 @@ const OPERATOR: readonly (readonly [string, Key])[] = [
   ['/admin/site/clients/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'siteClient'],
   ['/admin/site/accounts', 'siteAccounts'],
   ['/admin/site/audit', 'siteAudit'],
+  ['/admin/site/stats', 'siteStats'],
   ['/admin/site/signups', 'siteSignups'],
   ['/admin/site/announcements', 'siteAnnouncements'],
   ['/admin/site/feedback', 'siteFeedback'],
