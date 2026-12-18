@@ -81,6 +81,10 @@ test('the day after, one click makes the link and hands over a message; on the n
     await host.context().grantPermissions(['clipboard-read', 'clipboard-write'])
     await card(host).getByRole('button', { name: fr.albumCard.copyMessage }).click()
     await expect(host.getByText(fr.albumCard.copied)).toBeVisible()
+  } else {
+    // Nothing was copied, so the address is still "unsaved" and leaving the page asks (beforeunload).
+    // Playwright would dismiss that dialog, which cancels the reload: this journey leaves on purpose.
+    host.once('dialog', (dialog) => void dialog.accept())
   }
 
   // Next load: the link exists, the card is gone, and the share panel says until when it opens.

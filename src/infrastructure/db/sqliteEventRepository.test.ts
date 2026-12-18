@@ -475,6 +475,45 @@ describe('SqliteEventRepository', () => {
     })
   })
 
+  describe('publishedCount guards', () => {
+    // A published photo that is a rehearsal photo, or that was taken down after a complaint, is not in the
+    // shared gallery: counting it would offer the album card for an evening whose link opens on nothing.
+    const seedPublished = async (extra: string): Promise<void> => {
+      await repo.save(anEvent({ id: 'evt-guards', ownerId: HOST }))
+      insertGuest(db, 'guest-guards', 'evt-guards')
+      insertPhoto(db, {
+        id: 'photo-real',
+        eventId: 'evt-guards',
+        guestId: 'guest-guards',
+        status: 'published',
+        byteSize: 100,
+      })
+      insertPhoto(db, {
+        id: 'photo-odd',
+        eventId: 'evt-guards',
+        guestId: 'guest-guards',
+        status: 'published',
+        byteSize: 100,
+      })
+      db.prepare(`UPDATE photos SET ${extra} WHERE id = 'photo-odd'`).run()
+    }
+
+    it.each([
+      ['a rehearsal photo', 'is_test = 1'],
+      ['a taken-down photo', `taken_down_at = '${AT.toISOString()}'`],
+    ])('does not count %s as published, and photoCount agrees', async (_label, set) => {
+      await seedPublished(set)
+
+      const [row] = await repo.listForUser(HOST)
+      const counts = await repo.countsOf(asEventId('evt-guards'))
+
+      expect(row?.publishedCount).toBe(1)
+      expect(counts.publishedCount).toBe(1)
+      expect(row?.photoCount).toBe(1)
+      expect(counts.photoCount).toBe(1)
+    })
+  })
+
   it('lists an event the user only moderates, because a moderator needs it too', async () => {
     await repo.save(anEvent({ id: 'evt-1', ownerId: HOST }))
     insertMembership(db, 'evt-1', MOD, 'moderator')

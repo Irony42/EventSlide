@@ -23,6 +23,16 @@ describe('useAlbumCardDismissal', () => {
     expect(nextVisit.result.current.later).toBe(false)
   })
 
+  it('keeps Plus tard per event id: saying later on one evening does not hide another', () => {
+    const first = renderHook(() => useAlbumCardDismissal('evt-1'))
+    act(() => first.result.current.dismissLater())
+
+    const otherEvent = renderHook(() => useAlbumCardDismissal('evt-2'))
+
+    expect(window.sessionStorage.getItem(laterKey('evt-2'))).toBeNull()
+    expect(otherEvent.result.current.later).toBe(false)
+  })
+
   it('keeps Non merci across reloads, per event id', () => {
     const first = renderHook(() => useAlbumCardDismissal('evt-1'))
     act(() => first.result.current.dismissForGood())
