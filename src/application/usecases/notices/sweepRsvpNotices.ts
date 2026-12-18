@@ -83,6 +83,9 @@ import { deliverNotice, type DeliveryResult } from './noticeDelivery'
 /** H1 is held to this many per event: a house that keeps filling and emptying is not a stream of mails. */
 const FREED_MAX_PER_EVENT = 3
 
+/** The key prefix of the marker noted when an H1 mail left (the cap counts those, not every settled notice). */
+const FREED_SENT_PREFIX = 'sent@'
+
 /** H2 looks at the events whose first guest reply came within this long (its own validity). */
 const FIRST_LOOKBACK_DAYS = 2
 
@@ -388,7 +391,7 @@ export const makeSweepRsvpNotices = (deps: SweepRsvpNoticesDeps): SweepRsvpNotic
         if (
           found !== null &&
           !(await notices.has(eventId, 'rsvpFreed', freedKey(found))) &&
-          (await notices.countOf(eventId, 'rsvpFreed')) < FREED_MAX_PER_EVENT
+          (await notices.countOf(eventId, 'rsvpFreed', FREED_SENT_PREFIX)) < FREED_MAX_PER_EVENT
         ) {
           const result = await deliverNotice(deps, {
             eventId,
@@ -409,6 +412,10 @@ export const makeSweepRsvpNotices = (deps: SweepRsvpNoticesDeps): SweepRsvpNotic
                 found,
               }),
           })
+          // The cap counts mails that left: a marker row, so a notice with nobody to write to, or stale, uses no place.
+          if (result.sent > 0) {
+            await notices.note(eventId, 'rsvpFreed', `${FREED_SENT_PREFIX}${freedKey(found)}`, now)
+          }
           tally(eventId, 'rsvpFreed', result)
         }
 

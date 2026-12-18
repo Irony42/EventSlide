@@ -39,12 +39,13 @@ export class SqliteEventMailNoticeLedger implements EventMailNoticeLedger {
     return row !== undefined
   }
 
-  async countOf(eventId: EventId, kind: NoticeKind): Promise<number> {
+  async countOf(eventId: EventId, kind: NoticeKind, keyPrefix: string): Promise<number> {
     const row = this.db
-      .prepare<[string, string], { readonly total: number }>(
-        `SELECT COUNT(*) AS total FROM event_mail_notices WHERE event_id = ? AND kind = ?`,
+      .prepare<[string, string, string, string], { readonly total: number }>(
+        `SELECT COUNT(*) AS total FROM event_mail_notices
+          WHERE event_id = ? AND kind = ? AND substr(key, 1, length(?)) = ?`,
       )
-      .get(eventId, kind)
+      .get(eventId, kind, keyPrefix, keyPrefix)
     return row?.total ?? 0
   }
 }

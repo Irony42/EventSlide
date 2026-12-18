@@ -213,7 +213,7 @@ describe('H1, a place was freed', () => {
 
   it('writes at most three a event: a fourth state is not mailed', async () => {
     const world = await build({ replies: FREED })
-    for (const key of ['freed@4/9', 'freed@3/9', 'freed@1/9']) {
+    for (const key of ['sent@freed@4/9', 'sent@freed@3/9', 'sent@freed@1/9']) {
       await world.ledger.note(WEDDING, 'rsvpFreed', key, AT)
     }
 
@@ -226,10 +226,29 @@ describe('H1, a place was freed', () => {
 
   it('writes the third and not the fourth', async () => {
     const world = await build({ replies: FREED })
-    await world.ledger.note(WEDDING, 'rsvpFreed', 'freed@4/9', AT)
-    await world.ledger.note(WEDDING, 'rsvpFreed', 'freed@3/9', AT)
+    await world.ledger.note(WEDDING, 'rsvpFreed', 'sent@freed@4/9', AT)
+    await world.ledger.note(WEDDING, 'rsvpFreed', 'sent@freed@3/9', AT)
 
     expect(kinds(await world.sweep())).toContain('rsvpFreed')
+    expect(world.ledger.notedAt(WEDDING, 'rsvpFreed', 'sent@freed@2/2')).toBeDefined()
+  })
+
+  it('counts only the mails that left: states settled without one use no place', async () => {
+    const world = await build({ replies: FREED })
+    for (const key of ['freed@4/9', 'freed@3/9', 'freed@1/9']) {
+      await world.ledger.note(WEDDING, 'rsvpFreed', key, AT)
+    }
+
+    expect(kinds(await world.sweep())).toContain('rsvpFreed')
+    expect(freed(world)).toHaveLength(2)
+  })
+
+  it('notes no sent marker when the relay refused every mail', async () => {
+    const world = await build({ replies: FREED })
+    world.mailer.failNextWith('rejected').failNextWith('rejected')
+    await world.sweep()
+
+    expect(world.ledger.notedAt(WEDDING, 'rsvpFreed', 'sent@freed@2/2')).toBeUndefined()
   })
 
   it('does not write to an owner who switched the replies family off', async () => {
