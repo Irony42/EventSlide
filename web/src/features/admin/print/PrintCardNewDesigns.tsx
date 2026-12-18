@@ -19,7 +19,7 @@ import styles from './PrintCardNew.module.css'
  */
 
 /** What every text box of these designs carries. */
-const TEXT = {
+export const TEXT = {
   'data-text': '',
   'data-fit': '',
   'data-fit-floor': String(TEXT_FLOOR_CQW),
@@ -27,7 +27,7 @@ const TEXT = {
 } as const
 
 /** The language of the card tells whether French spacing applies; a compound name never breaks. */
-function useSetText(): (text: string) => ReactNode {
+export function useSetText(): (text: string) => ReactNode {
   const { locale } = useLocale()
   return (text) => setText(text, locale, styles['nb'])
 }

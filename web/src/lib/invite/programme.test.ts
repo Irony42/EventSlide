@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { programmeOf } from './programme'
+import { CARD_MOMENTS_MAX, cardMomentsOf, programmeOf } from './programme'
 
 /** Saturday 12 December 2026, 15:00 in Paris: late enough in UTC that a careless day would slip. */
 const WHEN = { startsAt: '2026-12-12T14:00:00.000Z', endsAt: null, timeZone: 'Europe/Paris' }
@@ -66,5 +66,32 @@ describe('programmeOf, the day said once', () => {
       null,
       'dimanche 13 décembre',
     ])
+  })
+})
+
+describe('cardMomentsOf', () => {
+  it('is programmeOf’s: empty for the names alone, and a household’s own moments only', () => {
+    expect(cardMomentsOf([{ id: 'aaaaaaaa', label: 'Dîner' }], WHEN, 'fr', null)).toEqual([])
+    expect(cardMomentsOf([CEREMONY, DINNER], WHEN, 'fr', ['bbbbbbbb'])).toEqual([
+      { when: '19 h 30', label: 'Dîner' },
+    ])
+  })
+
+  it('says the hour on one day, and the weekday once the programme spans days', () => {
+    expect(cardMomentsOf([CEREMONY, DINNER], WHEN, 'fr', null)).toEqual([
+      { when: '15 h', label: 'Cérémonie' },
+      { when: '19 h 30', label: 'Dîner' },
+    ])
+    const days = cardMomentsOf([CEREMONY, BRUNCH], WHEN, 'fr', null)
+    expect(days.map((moment) => moment.when)).toEqual(['Sam.', 'Dim.'])
+  })
+
+  it('keeps four lines at most', () => {
+    const many = ['a', 'b', 'c', 'd', 'e', 'f'].map((id, index) => ({
+      id: id.repeat(8),
+      label: `M${id}`,
+      time: `${8 + index}:00`,
+    }))
+    expect(cardMomentsOf(many, WHEN, 'fr', null)).toHaveLength(CARD_MOMENTS_MAX)
   })
 })

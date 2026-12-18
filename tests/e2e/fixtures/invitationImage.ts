@@ -113,6 +113,7 @@ export const DESIGN_NAMES = [
   'Billet',
   'Carte d’embarquement',
   'Guirlande',
+  'Cahier Seyès',
 ] as const
 
 /** The mean colour of a square block of an image, as [r, g, b]. */
@@ -255,4 +256,6 @@ export const DISTANCE_LIMITS: Readonly<
   Billet: { chromium: 4.5, webkit: 5 },
   'Carte d’embarquement': { chromium: 5, webkit: 6.5 },
   Guirlande: { chromium: 4.5, webkit: 5 },
+  // Spec 46 P7: the ruling is thin lines on a big surface, which a different rendering moves: limits to be measured on webkit-mobile.
+  'Cahier Seyès': { chromium: 5, webkit: 6 },
 }

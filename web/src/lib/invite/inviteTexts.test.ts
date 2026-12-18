@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   dayLabel,
   dayMonthLabel,
+  dayMonthShortLabel,
   shortDayLabel,
   hourLabel,
   icsOf,
@@ -367,6 +368,22 @@ describe('shortDayLabel', () => {
       expect(label, lang).toMatch(/\p{L}/u)
       expect(label, lang).toContain('2027')
     }
+  })
+})
+
+describe('dayMonthShortLabel', () => {
+  it('is the day and the month in letters with no year, in every language (the stamp of a Seyès card)', () => {
+    const at = new Date('2027-12-11T12:00:00Z')
+
+    expect(dayMonthShortLabel(at, 'fr', 'UTC')).toBe('11 déc.')
+    for (const lang of ['fr', 'en', 'de', 'es', 'it', 'nl', 'pt'] as const) {
+      const label = dayMonthShortLabel(at, lang, 'UTC')
+      expect(label, lang).not.toContain('2027')
+      expect(label, lang).not.toMatch(/\d{4}/)
+      expect(label, lang).toMatch(/\p{L}/u)
+    }
+    // Portuguese puts « de » after the year too in the long form: the stamp must not end on it.
+    expect(dayMonthShortLabel(at, 'pt', 'UTC')).not.toMatch(/\bde$/)
   })
 })
 

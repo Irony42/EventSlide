@@ -54,3 +54,53 @@ export const readableLink = (url: string): string => {
     return url
   }
 }
+
+/** The words of a short word the host can circle on a Seyès card: three letters or more, each once. */
+export const circleCandidates = (message: string | null): readonly string[] => {
+  if (message === null) return []
+  const seen = new Set<string>()
+  const words: string[] = []
+  for (const raw of message.split(/\s+/)) {
+    const word = raw.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+    if (graphemeCount(word) < 3 || seen.has(word.toLowerCase())) continue
+    seen.add(word.toLowerCase())
+    words.push(word)
+  }
+  return words.slice(0, 12)
+}
+
+/**
+ * The word circled when the host chose none: the last word of four letters or more of the first
+ * sentence (« Venez avec un dessert. » circles « dessert »), or `null` when no word is long enough.
+ */
+export const defaultCircledWord = (message: string | null): string | null => {
+  if (message === null) return null
+  const sentence = message.split(/(?<=[.!?…])\s+/u)[0] ?? message
+  const long = sentence
+    .split(/\s+/)
+    .map((raw) => raw.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''))
+    .filter((word) => graphemeCount(word) >= 4)
+  return long.at(-1) ?? null
+}
+
+/**
+ * Where `word` stands in `message` as a **whole word** (letters and digits on neither side), or
+ * -1. Case-insensitive without changing any length, so the offset is good for the original text.
+ */
+export const wordIndexIn = (message: string, word: string): number => {
+  if (word === '') return -1
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, (c) => `\\${c}`)
+  const found = new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'iu').exec(message)
+  return found === null ? -1 : found.index
+}
+
+/** The word to circle: the host's own if the printed word still holds it, else the default one. */
+export const circledWordOf = (
+  message: string | null,
+  chosen: string | undefined,
+): string | null => {
+  if (message === null) return null
+  if (chosen !== undefined && wordIndexIn(message, chosen) >= 0) return chosen
+  const word = defaultCircledWord(message)
+  return word !== null && wordIndexIn(message, word) >= 0 ? word : null
+}

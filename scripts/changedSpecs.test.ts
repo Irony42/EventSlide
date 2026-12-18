@@ -12,6 +12,7 @@ const JOURNEY = 'tests/e2e/journeys/guest-upload.spec.ts'
 const SECURITY = 'tests/e2e/security/tenant-isolation.spec.ts'
 const OFFLINE = 'tests/e2e/offline/upload-queue.spec.ts'
 const PERF = 'tests/e2e/perf/frame-budget.spec.ts'
+const HEAVY = 'tests/e2e/journeys/invite-designs-fit.spec.ts'
 const VISUAL = 'tests/e2e/visual/wall.spec.ts'
 
 describe('selectSpecs', () => {
@@ -57,6 +58,13 @@ describe('selectSpecs', () => {
     ).toEqual([JOURNEY, SECURITY])
   })
 
+  it('keeps a matrix spec out of the five-times list and offers it on its own, to run once', () => {
+    expect(selectSpecs([HEAVY, JOURNEY], 'chromium-desktop')).toEqual([JOURNEY])
+    expect(selectSpecs([HEAVY, JOURNEY], 'chromium-desktop', true)).toEqual([HEAVY])
+    expect(selectSpecs([HEAVY, JOURNEY], 'webkit-mobile', true)).toEqual([HEAVY])
+    expect(selectSpecs([JOURNEY], 'chromium-desktop', true)).toEqual([])
+  })
+
   it('selects nothing when nothing relevant changed', () => {
     expect(selectSpecs([], 'chromium-desktop')).toEqual([])
     expect(selectSpecs(['README.md'], 'webkit-mobile')).toEqual([])
@@ -69,6 +77,12 @@ describe('run', () => {
       code: 0,
       lines: [JOURNEY],
     })
+  })
+
+  it('prints the heavy specs only with --heavy', () => {
+    const stdin = `${HEAVY}\n${JOURNEY}\n`
+    expect(run(['--project', 'chromium-desktop', '--heavy'], stdin).lines).toEqual([HEAVY])
+    expect(run(['--project', 'chromium-desktop'], stdin).lines).toEqual([JOURNEY])
   })
 
   it('prints nothing, and succeeds, when there is no changed spec', () => {

@@ -124,3 +124,34 @@ describe('invite preferences', () => {
     expect(readInvitePreferences('fete').showAddress).toBeUndefined()
   })
 })
+
+describe('invite preferences of spec 46', () => {
+  const store = (value: unknown) => window.localStorage.setItem(KEY, JSON.stringify(value))
+
+  it('keeps Cahier Seyès, which is drawn, and drops a design a later PR draws', () => {
+    store({ design: 'seyes' })
+    expect(readInvitePreferences('fete').design).toBe('seyes')
+    for (const design of ['roneo', 'carnet', 'bocal', 'cuvee', 'inconnu']) {
+      store({ design })
+      expect(readInvitePreferences('fete').design).toBeUndefined()
+    }
+  })
+
+  it('keeps a circled word of one piece, and the two options of the card', () => {
+    store({ circled: 'plat', programme: true, dress: false })
+    expect(readInvitePreferences('fete')).toEqual({
+      circled: 'plat',
+      programme: true,
+      dress: false,
+    })
+  })
+
+  it('refuses a circled word with a space, empty, or longer than 40 characters', () => {
+    for (const circled of ['deux mots', '', 'x'.repeat(41), 7]) {
+      store({ circled })
+      expect(readInvitePreferences('fete').circled).toBeUndefined()
+    }
+    store({ circled: 'x'.repeat(40) })
+    expect(readInvitePreferences('fete').circled).toBe('x'.repeat(40))
+  })
+})
