@@ -2909,6 +2909,8 @@ export const pt: UiText = {
       temp: {
         title: 'Arquivos temporários',
         hint: (total: string) => `de ${total} (contados na memória do contêiner)`,
+        shared: 'Mesmo disco',
+        sharedHint: 'das fotos, sem número próprio',
       },
       errors: {
         title: 'Erros do servidor',

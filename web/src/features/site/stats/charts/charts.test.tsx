@@ -84,12 +84,48 @@ describe('LineChart', () => {
     )
   })
 
+  it('says its lowest, highest and last values in its label, for a reader who cannot see the curve', () => {
+    render(<LineChart {...props} />)
+    const name = screen.getByRole('img', { name: /^Mémoire sur 24 h/ }).getAttribute('aria-label')
+    expect(name).toMatch(/minimum 10 Mo, maximum 30 Mo, dernière valeur 20 Mo$/)
+  })
+
   it('labels the axis at its first, middle and last points, and draws gridlines with their values', () => {
     const { container } = render(<LineChart {...props} max={40} ticks={[0, 20, 40]} />)
     const texts = [...container.querySelectorAll('text')].map((node) => node.textContent)
     expect(texts).toEqual(
       expect.arrayContaining(['0 Mo', '20 Mo', '40 Mo', 't1000', 't2000', 't3000']),
     )
+  })
+
+  it('keeps its axis labels apart: a 15-minute span of three points has no middle label to collide with the last', () => {
+    const minute = 60_000
+    const quarter = [0, 14, 15].map((m) => ({ x: m * minute, y: m }))
+    const { container } = render(
+      <LineChart
+        {...props}
+        points={quarter}
+        formatX={(x) => `ven. 01:${String(30 + x / minute).padStart(2, '0')}`}
+      />,
+    )
+    const labels = [...container.querySelectorAll('text')]
+      .map((node) => node.textContent ?? '')
+      .filter((text) => text.startsWith('ven.'))
+    // Left to right, each label starts after the previous one ends.
+    const boxes = [...container.querySelectorAll('text')]
+      .filter((node) => (node.textContent ?? '').startsWith('ven.'))
+      .map((node) => {
+        const at = Number(node.getAttribute('x'))
+        const width = (node.textContent ?? '').length * 7
+        const anchor = node.getAttribute('text-anchor')
+        const from = anchor === 'end' ? at - width : anchor === 'middle' ? at - width / 2 : at
+        return [from, from + width] as const
+      })
+    expect(labels).toContain('ven. 01:30')
+    expect(labels).toContain('ven. 01:45')
+    for (let i = 1; i < boxes.length; i++) {
+      expect(boxes[i]![0]).toBeGreaterThan(boxes[i - 1]![1])
+    }
   })
 
   it('has no axis in its compact form, but keeps the tooltips', () => {

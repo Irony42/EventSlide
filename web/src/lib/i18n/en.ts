@@ -2989,6 +2989,8 @@ export const en: UiText = {
       temp: {
         title: 'Temporary files',
         hint: (total: string) => `of ${total} (counted in the container’s memory)`,
+        shared: 'Same disk',
+        sharedHint: 'as the photos, no figure of its own',
       },
       errors: {
         title: 'Server errors',

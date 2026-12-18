@@ -110,6 +110,25 @@ describe('the Server card', () => {
     expect(screen.queryByRole('meter', { name: text.server.disk.title })).toBeNull()
   })
 
+  it('gives the temporary files a figure only when they have a tmpfs of their own', async () => {
+    const server = aSiteServer()
+    const { unmount } = openConsole(
+      '/admin/site/stats',
+      consoleApi({ siteServer: vi.fn(async () => server) }),
+    )
+    await screen.findByText(text.server.temp.title)
+    expect(screen.getByText(text.server.temp.hint('256 Mo'.replace(' ', '\u00a0')))).toBeVisible()
+    expect(screen.queryByText(text.server.temp.shared)).toBeNull()
+    unmount()
+
+    openConsole(
+      '/admin/site/stats',
+      consoleApi({ siteServer: vi.fn(async () => ({ ...server, temp: null })) }),
+    )
+    await screen.findByText(text.server.temp.shared)
+    expect(screen.getByText(text.server.temp.sharedHint)).toBeVisible()
+  })
+
   it('shows the process memory with no ceiling when there is no container, and no meter for it', async () => {
     const server = aSiteServer()
     openConsole(
@@ -198,6 +217,42 @@ describe('reading the server again', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(text.server.refreshFailed)
     expect(screen.getByText(text.server.health.ok)).toBeVisible()
+  })
+
+  it('asks nothing more once the page is closed', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const siteServer = vi.fn(async () => aSiteServer())
+    const added = vi.spyOn(document, 'addEventListener')
+    const removed = vi.spyOn(document, 'removeEventListener')
+    const { unmount } = openConsole('/admin/site/stats', consoleApi({ siteServer }))
+    await screen.findByText(text.server.health.ok)
+    const calls = siteServer.mock.calls.length
+
+    unmount()
+    // Nothing is left behind: no timer, and every listener put on the document is taken off.
+    expect(vi.getTimerCount()).toBe(0)
+    const listeners = (spy: typeof added) =>
+      spy.mock.calls.filter(([type]) => type === 'visibilitychange').length
+    expect(listeners(removed)).toBe(listeners(added))
+    await wait(30_000)
+    setVisibility('visible')
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+
+    expect(siteServer).toHaveBeenCalledTimes(calls)
+    added.mockRestore()
+    removed.mockRestore()
+  })
+
+  it('does not repaint the seconds while the tab is hidden', async () => {
+    await open()
+    await wait(3000)
+    expect(screen.getByText(/Serveur relu il y a [34]\s?s/)).toBeVisible()
+
+    setVisibility('hidden')
+    await wait(20_000)
+    expect(screen.getByText(/Serveur relu il y a [34]\s?s/)).toBeVisible()
   })
 
   it('counts the seconds since the last reading', async () => {

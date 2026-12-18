@@ -3107,6 +3107,8 @@ export const de: UiText = {
       temp: {
         title: 'Temporäre Dateien',
         hint: (total: string) => `von ${total} (im Speicher des Containers mitgezählt)`,
+        shared: 'Gleiche Platte',
+        sharedHint: 'wie die Fotos, keine eigene Zahl',
       },
       errors: {
         title: 'Serverfehler',

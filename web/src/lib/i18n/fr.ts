@@ -3749,6 +3749,8 @@ export const fr = {
       temp: {
         title: 'Fichiers temporaires',
         hint: (total: string) => `sur ${total} (compté dans la mémoire du conteneur)`,
+        shared: 'Même disque',
+        sharedHint: 'que les photos, pas de chiffre à part',
       },
       errors: {
         title: 'Erreurs serveur',
