@@ -61,7 +61,7 @@ export interface NotifyJobDoneDeps {
   readonly events: Pick<EventRepository, 'findById'>
   readonly clients: Pick<ClientRepository, 'findById'>
   readonly memberships: Pick<MembershipRepository, 'ownersToNotify'>
-  readonly notices: EventMailNoticeLedger
+  readonly notices: Pick<EventMailNoticeLedger, 'note' | 'has'>
   readonly budget: Pick<MailBudget, 'take' | 'count'>
   readonly mailer: Mailer
   readonly clock: Clock

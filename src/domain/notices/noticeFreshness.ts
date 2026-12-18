@@ -16,6 +16,8 @@ import type { NoticeKind } from './noticeKind'
  * | `rsvpDeadline` | the instant replies stop                      | that instant                |
  * | `rsvpStopped`  | the instant replies stopped (the deadline)    | 24 hours after it           |
  * | `rsvpFull`     | the instant the house filled (latest `yes`)   | 24 hours after it           |
+ * | `rsvpFreed`   | (the caller judges: true while the condition holds) | not read     |
+ * | `rsvpFirst`   | the earliest guest reply                      | 48 hours after it           |
  * | `eventClosed`  | the instant the event closed                  | 48 hours after it           |
  * | `windowEnding` | the end of the live window                    | that instant                |
  * | `jobDone`      | the instant the job finished                  | 24 hours after it           |
@@ -26,6 +28,8 @@ const VALID_FOR_MS: Readonly<Record<NoticeKind, number>> = {
   rsvpDeadline: 0,
   rsvpStopped: MS_PER_DAY,
   rsvpFull: MS_PER_DAY,
+  rsvpFreed: 0,
+  rsvpFirst: 2 * MS_PER_DAY,
   eventClosed: 2 * MS_PER_DAY,
   windowEnding: 0,
   jobDone: MS_PER_DAY,

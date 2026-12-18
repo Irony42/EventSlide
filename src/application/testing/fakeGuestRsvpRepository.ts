@@ -180,12 +180,29 @@ export class FakeGuestRsvpRepository implements GuestRsvpRepository {
     ) {
       throw new Error('UNIQUE constraint failed: guest_rsvps.event_id, guest_rsvps.household_id')
     }
-    // Everything a host may change: the content, and the household. Identity stays.
-    this.rows.set(
-      key(rsvp.eventId, rsvp.id),
-      stored.withContentOf(rsvp).withHousehold(rsvp.householdId),
-    )
+    // Everything a host may change: the content, and the household. Identity stays, and so does the guest's own
+    // timestamp (`guest_updated_at`: only a guest's write moves it, as the SQLite statement does not name it).
+    const kept = stored.guestUpdatedAt
+    const changed = stored.withContentOf(rsvp).withHousehold(rsvp.householdId)
+    this.rows.set(key(rsvp.eventId, rsvp.id), changed.withGuestUpdatedAt(kept))
     return true
+  }
+
+  async consumeRecoverAndRotate(
+    eventId: EventId,
+    tokenHash: string,
+    now: Date,
+    editTokenHash: string,
+  ): Promise<GuestRsvpId | null> {
+    const contacts = this.links.contacts
+    if (contacts === undefined) throw new Error('no contact store linked')
+    const id = contacts.linkOf(eventId, tokenHash, now)
+    if (id === null) return null
+    const stored = this.rows.get(key(eventId, id))
+    if (stored === undefined) return null
+    contacts.dropLink(tokenHash)
+    this.rows.set(key(eventId, id), stored.withEditTokenHash(editTokenHash))
+    return id
   }
 
   async setHousehold(
@@ -280,6 +297,15 @@ export class FakeGuestRsvpRepository implements GuestRsvpRepository {
     for (const row of this.rows.values()) {
       const dates = this.dates.get(row.eventId) ?? { closedAt: null, startsAt: null }
       if (isRsvpExpired(dates, horizon)) events.add(row.eventId)
+    }
+    return [...events].sort()
+  }
+
+  async eventsWithGuestRepliesSince(since: Date): Promise<readonly EventId[]> {
+    const events = new Set<EventId>()
+    for (const row of this.rows.values()) {
+      if (row.source !== 'host' && row.createdAt.getTime() >= since.getTime())
+        events.add(row.eventId)
     }
     return [...events].sort()
   }

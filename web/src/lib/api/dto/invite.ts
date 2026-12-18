@@ -241,6 +241,8 @@ export interface RsvpDto {
   readonly source: 'open' | 'household' | 'host'
   /** The guest gave an address to be written to (spec 45): an envelope. Never the address. */
   readonly hasMail: boolean
+  /** Promoting this reply from the waiting list would e-mail the guest now (spec 45, G3). */
+  readonly mailOnPromote: boolean
   readonly details: {
     readonly companions: readonly string[]
     readonly meals: readonly string[]
@@ -258,6 +260,8 @@ export interface RsvpDto {
 
 export interface RsvpResponseDto {
   readonly rsvp: RsvpDto
+  /** Only after a promotion of a guest who gave an address (spec 45, G3): the mail left, waits for the day's limit, or could not leave. */
+  readonly guestMail?: 'sent' | 'held' | 'unsent'
 }
 
 /** The figures of the replies: one function on the server, so the table, the tiles and the export agree. */
@@ -336,6 +340,8 @@ export interface RsvpListResponseDto {
   readonly mailCount?: number
   /** The invitation's own switch for the mails to guests (on by default). */
   readonly guestMails?: boolean
+  /** Mails to guests that could not leave in time (the day's limit): a number, nothing more. */
+  readonly unsentGuestMails?: number
 }
 
 /** `GET /push/key`: the box's public VAPID key (spec 30, lot 4), what a browser subscribes with. */

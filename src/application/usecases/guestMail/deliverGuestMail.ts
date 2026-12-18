@@ -43,12 +43,13 @@ import type { Mailer } from '../../ports/mailer'
  * 7. **claimed before sent**: `claim` answers `true` to one call only, so a sweep that lost the race, or a guest who
  *    stopped since the read, gets nothing (`lost`). The row is `skipped` until the relay accepts the mail, and then
  *    `sent` (`confirmSent`): a refusal leaves it `skipped`, so only mails that left are ever counted;
- * 8. the mail is built from the facts the caller gives and handed to the relay. A refusal is counted and logged **by
+ * 8. the caller's `beforeSend` runs, then the mail is built from the facts the caller gives and handed to the relay
+ *    (a refusal or a throw runs `afterNotSent`). A refusal is counted and logged **by
  *    code**, never the address, the token or a link.
  *
  * Steps 5 and 6 spend a place that a lost race (7) or a refusal (8) does not give back: an over-count of one, accepted,
  * which only ever holds mail back a little sooner. A refusal at step 5 or 6 gives back what the steps before it took. It **never throws**: whatever a store or the mailer throws becomes
- * `failed`, logged by code only.
+ * `failed` (after the claim: the row is settled) or `unclaimed` (before it: the row still waits), logged by code only.
  */
 
 export type GuestDeliveryOutcome =
@@ -61,6 +62,7 @@ export type GuestDeliveryOutcome =
   | 'throttled'
   | 'budget'
   | 'lost'
+  | 'unclaimed'
   | 'sent'
   | 'refused'
   | 'failed'
@@ -98,6 +100,18 @@ export interface GuestMailInput {
   readonly budget?: 'take' | 'held'
   /** The mail's own condition on the reply as it is **now** (for example "still in the way"), beyond its answer. */
   readonly recheck?: (rsvp: GuestRsvp) => boolean
+  /**
+   * Runs once the mail is claimed, **just before the relay is asked** (G2 arms its recovery links here, so a link that is
+   * mailed is always armed). If it throws, or the relay refuses or throws, `afterNotSent` runs.
+   */
+  readonly beforeSend?: () => Promise<void>
+  /** Undoes `beforeSend` when the mail did not leave: the relay refused it, or something threw. */
+  readonly afterNotSent?: () => Promise<void>
+  /**
+   * A queued mail found no longer worth sending is **counted for the host** (`unsentGuestMails`) when it was still wanted
+   * (the gate open, an address still there): settled and counted in one transaction (`settleStale`).
+   */
+  readonly countIfStale?: boolean
   /** Builds the mail from the address and the reply read now: the caller's facts, nothing else. */
   readonly build: (to: EmailAddress, contact: GuestContact, rsvp: GuestRsvp) => OutgoingMail
 }
@@ -108,11 +122,30 @@ const ADDRESS_CEILINGS: Partial<Record<GuestMailKind, number>> = {
   recover: RECOVERS_PER_ADDRESS_PER_DAY,
 }
 
+/**
+ * Settles, as skipped, a mail that is no longer worth sending. With `wanted`, a mail whose event may still be written to
+ * (the gate) and whose reply still has an address is **counted** among those that could not leave in time, in the same
+ * transaction as its settling: a mail switched off, stopped or erased never counts.
+ */
+export const settleStale = async (
+  deps: Pick<GuestMailDeps, 'ledger' | 'gate' | 'contacts'>,
+  mail: Pick<GuestMailInput, 'eventId' | 'rsvpId' | 'kind' | 'key' | 'now'>,
+  wanted: boolean,
+): Promise<void> => {
+  const { eventId, rsvpId, kind, key, now } = mail
+  const counted =
+    wanted &&
+    (await deps.gate(eventId, kind)) &&
+    (await deps.contacts.findByRsvp(eventId, rsvpId)) !== null
+  await deps.ledger.settleSkipped([{ eventId, rsvpId, kind, key, counted }], now)
+}
+
 export const deliverGuestMail = async (
   deps: GuestMailDeps,
   input: GuestMailInput,
 ): Promise<GuestDeliveryOutcome> => {
   const { eventId, rsvpId, kind, key, now } = input
+  let claimed = false
   try {
     if (!deps.mailer.canDeliver) return 'noRelay'
     const settle = (): Promise<boolean> =>
@@ -123,7 +156,8 @@ export const deliverGuestMail = async (
       return 'closed'
     }
     if (!input.fresh) {
-      await settle()
+      if (input.countIfStale === true) await settleStale(deps, input, true)
+      else await settle()
       return 'stale'
     }
     if (input.quiet) return 'quiet'
@@ -177,12 +211,21 @@ export const deliverGuestMail = async (
     // Claimed first, whatever follows (and whoever else is sweeping), and only while the address is still there.
     // The row says `skipped` until the relay has accepted the mail.
     if (!(await deps.ledger.claim(rsvpId, eventId, kind, key, now))) return 'lost'
+    claimed = true
 
-    const result = await deps.mailer.send(input.build(to.value, contact, rsvp))
+    let result: Awaited<ReturnType<Mailer['send']>>
+    try {
+      await input.beforeSend?.()
+      result = await deps.mailer.send(input.build(to.value, contact, rsvp))
+    } catch (error) {
+      await input.afterNotSent?.()
+      throw error
+    }
     if (result.ok) {
       await deps.ledger.confirmSent(rsvpId, kind, key)
       return 'sent'
     }
+    await input.afterNotSent?.()
     deps.logger.warn('a guest mail was not sent', { eventId, kind, code: result.error.code })
     return 'refused'
   } catch (error) {
@@ -192,6 +235,7 @@ export const deliverGuestMail = async (
       kind,
       error: error instanceof Error ? error.name : 'unknown',
     })
-    return 'failed'
+    // Before the claim the row still waits (the sweep tries again); after it, the row is settled.
+    return claimed ? 'failed' : 'unclaimed'
   }
 }

@@ -3,11 +3,17 @@ import {
   restoreContent,
   type GuestInviteContent,
 } from '../../domain/guestInvites/guestInviteContent'
+import {
+  parseTrackedDetails,
+  type ChangeTracking,
+  type TrackedDetails,
+} from '../../domain/guestMail/trackedDetails'
 import { GuestInviteToken } from '../../domain/guestInvites/guestInviteToken'
 import { restoreRsvpForm } from '../../domain/guestRsvps/rsvpForm'
 import type { RsvpSettings } from '../../domain/guestRsvps/rsvpSettings'
 import { asEventId, type EventId } from '../../domain/shared/ids'
 import type {
+  ChangeState,
   GuestInviteRepository,
   GuestMailSettings,
 } from '../../application/ports/guestInviteRepository'
@@ -85,6 +91,16 @@ const contentParams = (content: GuestInviteContent) => ({
   address_after_reply: toSqliteBoolean(content.addressAfterReply),
 })
 
+/** The baseline column back as details: damaged JSON is "no baseline yet", never an error and never a false change. */
+const parseMailedDetails = (raw: string | null): TrackedDetails | null => {
+  if (raw === null) return null
+  try {
+    return parseTrackedDetails(JSON.parse(raw))
+  } catch {
+    return null
+  }
+}
+
 export class SqliteGuestInviteRepository implements GuestInviteRepository {
   constructor(private readonly db: Db) {}
 
@@ -121,18 +137,42 @@ export class SqliteGuestInviteRepository implements GuestInviteRepository {
   }
 
   /** Content and `updated_at` only: the statement does not name `token` or `enabled`. */
-  async saveContent(invite: GuestInvite): Promise<void> {
+  async saveContent(
+    invite: GuestInvite,
+    track?: (state: ChangeState) => ChangeTracking,
+  ): Promise<void> {
     const { eventId, content, updatedAt } = invite.toProps()
     this.db
-      .prepare(
-        `UPDATE guest_invites
-            SET title = @title, starts_at = @starts_at, ends_at = @ends_at, time_zone = @time_zone,
-                venue_name = @venue_name, address = @address, message = @message,
-                language = @language, practical_info = @practical_info,
-                address_after_reply = @address_after_reply, updated_at = @updated_at
-          WHERE event_id = @event_id`,
-      )
-      .run({ event_id: eventId, ...contentParams(content), updated_at: toIsoText(updatedAt) })
+      .transaction(() => {
+        const result = this.db
+          .prepare(
+            `UPDATE guest_invites
+                SET title = @title, starts_at = @starts_at, ends_at = @ends_at, time_zone = @time_zone,
+                    venue_name = @venue_name, address = @address, message = @message,
+                    language = @language, practical_info = @practical_info,
+                    address_after_reply = @address_after_reply, updated_at = @updated_at
+              WHERE event_id = @event_id`,
+          )
+          .run({ event_id: eventId, ...contentParams(content), updated_at: toIsoText(updatedAt) })
+        if (track === undefined || result.changes === 0) return
+        const state = this.readChangeState(eventId)
+        if (state === null) return
+        const tracking = track(state)
+        this.db
+          .prepare<[string, string | null, number, string]>(
+            `UPDATE guest_invites
+                SET mailed_details = ?, details_changed_at = ?,
+                    unsent_guest_mails = CASE WHEN ? = 1 THEN 0 ELSE unsent_guest_mails END
+              WHERE event_id = ?`,
+          )
+          .run(
+            JSON.stringify(tracking.mailed),
+            tracking.changedAt === null ? null : toIsoText(tracking.changedAt),
+            tracking.resetUnsent === true ? 1 : 0,
+            eventId,
+          )
+      })
+      .immediate()
   }
 
   async setEnabled(eventId: EventId, enabled: boolean, at: Date): Promise<void> {
@@ -188,7 +228,7 @@ export class SqliteGuestInviteRepository implements GuestInviteRepository {
         `SELECT event_id FROM guest_invites
           WHERE rsvp_enabled = 1 AND rsvp_closed_at IS NULL
             AND rsvp_deadline IS NOT NULL AND rsvp_deadline BETWEEN ? AND ?
-          ORDER BY event_id`,
+          ORDER BY rsvp_deadline, event_id`,
       )
       .all(fromDay, toDay)
       .map((row) => asEventId(row.event_id))
@@ -209,13 +249,116 @@ export class SqliteGuestInviteRepository implements GuestInviteRepository {
 
   async findMailSettings(eventId: EventId): Promise<GuestMailSettings | null> {
     const row = this.db
-      .prepare<[string], { readonly guest_mails: number; readonly cancelled_at: string | null }>(
-        `SELECT guest_mails, cancelled_at FROM guest_invites WHERE event_id = ?`,
+      .prepare<
+        [string],
+        {
+          readonly guest_mails: number
+          readonly cancelled_at: string | null
+          readonly unsent_guest_mails: number
+        }
+      >(
+        `SELECT guest_mails, cancelled_at, unsent_guest_mails FROM guest_invites WHERE event_id = ?`,
       )
       .get(eventId)
     return row === undefined
       ? null
-      : { guestMails: row.guest_mails === 1, cancelled: row.cancelled_at !== null }
+      : {
+          guestMails: row.guest_mails === 1,
+          cancelled: row.cancelled_at !== null,
+          unsentGuestMails: row.unsent_guest_mails,
+        }
+  }
+
+  async findChangeState(eventId: EventId): Promise<ChangeState | null> {
+    return this.readChangeState(eventId)
+  }
+
+  private readChangeState(eventId: EventId): ChangeState | null {
+    const row = this.db
+      .prepare<
+        [string],
+        {
+          readonly mailed_details: string | null
+          readonly details_changed_at: string | null
+          readonly change_mails_sent: number
+          readonly last_change_mail_at: string | null
+          readonly change_round_at: string | null
+        }
+      >(
+        `SELECT mailed_details, details_changed_at, change_mails_sent, last_change_mail_at, change_round_at
+           FROM guest_invites WHERE event_id = ?`,
+      )
+      .get(eventId)
+    if (row === undefined) return null
+    return {
+      mailedDetails: parseMailedDetails(row.mailed_details),
+      detailsChangedAt: fromNullableIsoText(row.details_changed_at),
+      changeMailsSent: row.change_mails_sent,
+      lastChangeMailAt: fromNullableIsoText(row.last_change_mail_at),
+      changeRoundAt: fromNullableIsoText(row.change_round_at),
+    }
+  }
+
+  async setChangeTracking(eventId: EventId, tracking: ChangeTracking): Promise<void> {
+    this.db
+      .prepare<[string, string | null, string]>(
+        `UPDATE guest_invites SET mailed_details = ?, details_changed_at = ? WHERE event_id = ?`,
+      )
+      .run(
+        JSON.stringify(tracking.mailed),
+        tracking.changedAt === null ? null : toIsoText(tracking.changedAt),
+        eventId,
+      )
+  }
+
+  async markChangeRound(eventId: EventId, roundAt: Date, at: Date): Promise<boolean> {
+    return (
+      this.db
+        .prepare<[string, string, string]>(
+          `UPDATE guest_invites
+              SET change_round_at = ?, change_mails_sent = change_mails_sent + 1, last_change_mail_at = ?
+            WHERE event_id = ? AND change_round_at IS NULL`,
+        )
+        .run(toIsoText(roundAt), toIsoText(at), eventId).changes === 1
+    )
+  }
+
+  async completeChange(
+    eventId: EventId,
+    expectedChangedAt: Date,
+    mailed: TrackedDetails,
+    unsent: number,
+  ): Promise<boolean> {
+    return (
+      this.db
+        .prepare<[string, number, string, string]>(
+          `UPDATE guest_invites
+              SET mailed_details = ?, details_changed_at = NULL, change_round_at = NULL,
+                  unsent_guest_mails = unsent_guest_mails + ?
+            WHERE event_id = ? AND details_changed_at = ?`,
+        )
+        .run(JSON.stringify(mailed), Math.max(unsent, 0), eventId, toIsoText(expectedChangedAt))
+        .changes === 1
+    )
+  }
+
+  async eventsWithPendingChange(): Promise<readonly EventId[]> {
+    return this.db
+      .prepare<[], { readonly event_id: string }>(
+        `SELECT event_id FROM guest_invites WHERE details_changed_at IS NOT NULL
+          ORDER BY details_changed_at, event_id`,
+      )
+      .all()
+      .map((row) => asEventId(row.event_id))
+  }
+
+  async addUnsentGuestMails(eventId: EventId, n: number): Promise<void> {
+    if (n < 1) return
+    this.db
+      .prepare<[number, string]>(
+        `UPDATE guest_invites SET unsent_guest_mails = unsent_guest_mails + ? WHERE event_id = ?`,
+      )
+      .run(n, eventId)
   }
 
   async setGuestMails(eventId: EventId, on: boolean): Promise<void> {

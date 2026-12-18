@@ -35,6 +35,8 @@ export interface GuestMailStoresSubject {
   readonly throttle: GuestMailThrottle
   /** What the foreign keys know in SQLite and a fake has to be told: a reply exists. */
   readonly onReply: (eventId: EventId, rsvpId: GuestRsvpId) => void
+  /** The invitation's count of mails that could not leave (`unsentGuestMails`), which `settleSkipped` writes. */
+  readonly unsent: (eventId: EventId) => Promise<number>
   /** Erases the event as the database does, with everything that hangs on it. Only SQLite can. */
   readonly deleteEvent?: (eventId: EventId) => Promise<void>
   readonly dispose?: () => Promise<void>
@@ -304,72 +306,149 @@ export const guestMailStoresContract = (
       })
     })
 
-    describe('the recovery link', () => {
+    describe('the recovery links', () => {
       const EXPIRES = new Date('2027-05-01T11:00:00.000Z')
+      const arm = (id: string, hash: string, expires: Date = EXPIRES, now: Date = T0) =>
+        subject.contacts.armRecover(WEDDING, rid(id), hash, expires, now)
+      /** Opens a link: consumed and the reply's edit token replaced by one derived from the digest. */
+      const open = (hash: string, now: Date = T0, eventId: EventId = WEDDING) =>
+        subject.rsvps.consumeRecoverAndRotate(eventId, hash, now, `NEW-${hash}`)
 
-      it('arms a link and opens it once, in its event, before it expires', async () => {
+      it('arms a link and opens it once, in its event, before it expires, replacing the reply token', async () => {
         await give('r-1', 'a@example.test', 'S-1')
 
-        expect(await subject.contacts.startRecover(WEDDING, rid('r-1'), 'HASH-1', EXPIRES)).toBe(
-          true,
-        )
+        expect(await arm('r-1', 'HASH-1')).toBe(true)
 
-        expect(await subject.contacts.consumeRecover(GALA, 'HASH-1', T0)).toBeNull()
-        expect(await subject.contacts.consumeRecover(WEDDING, 'HASH-1', T0)).toBe('r-1')
-        expect(await subject.contacts.consumeRecover(WEDDING, 'HASH-1', T0)).toBeNull()
+        expect(await open('HASH-1', T0, GALA)).toBeNull()
+        expect(await open('HASH-1')).toBe('r-1')
+        expect((await subject.rsvps.findByEditTokenHash(WEDDING, 'NEW-HASH-1'))?.id).toBe('r-1')
+        expect(await open('HASH-1')).toBeNull()
       })
 
-      it('refuses a link at its expiry and after, and a digest nobody armed', async () => {
+      it("changes nothing but the token: not the reply's updatedAt", async () => {
         await give('r-1', 'a@example.test', 'S-1')
-        await subject.contacts.startRecover(WEDDING, rid('r-1'), 'HASH-1', EXPIRES)
+        await arm('r-1', 'HASH-1')
 
-        expect(await subject.contacts.consumeRecover(WEDDING, 'HASH-1', EXPIRES)).toBeNull()
-        expect(
-          await subject.contacts.consumeRecover(
-            WEDDING,
-            'HASH-1',
-            new Date('2027-05-02T00:00:00.000Z'),
-          ),
-        ).toBeNull()
-        expect(await subject.contacts.consumeRecover(WEDDING, 'OTHER', T0)).toBeNull()
+        await open('HASH-1')
+
+        const found = await subject.rsvps.findByEditTokenHash(WEDDING, 'NEW-HASH-1')
+        expect(found?.updatedAt).toEqual(T0)
       })
 
-      it('replaces a link not used yet with the new one', async () => {
+      it('refuses a link at its expiry and after, and a digest nobody armed, and consumes nothing', async () => {
         await give('r-1', 'a@example.test', 'S-1')
-        await subject.contacts.startRecover(WEDDING, rid('r-1'), 'HASH-1', EXPIRES)
-        await subject.contacts.startRecover(WEDDING, rid('r-1'), 'HASH-2', EXPIRES)
+        await arm('r-1', 'HASH-1')
 
-        expect(await subject.contacts.consumeRecover(WEDDING, 'HASH-1', T0)).toBeNull()
-        expect(await subject.contacts.consumeRecover(WEDDING, 'HASH-2', T0)).toBe('r-1')
+        expect(await open('HASH-1', EXPIRES)).toBeNull()
+        expect(await open('HASH-1', new Date('2027-05-02T00:00:00.000Z'))).toBeNull()
+        expect(await open('OTHER')).toBeNull()
+        expect(await open('HASH-1')).toBe('r-1')
+      })
+
+      it('keeps an earlier link valid when another is armed: a new request never kills one', async () => {
+        await give('r-1', 'a@example.test', 'S-1')
+        await arm('r-1', 'HASH-1')
+        await arm('r-1', 'HASH-2')
+
+        expect(await open('HASH-1')).toBe('r-1')
+        expect(await open('HASH-2')).toBe('r-1')
+      })
+
+      it('holds at most three live links per reply: the oldest is dropped, other replies are not touched', async () => {
+        await give('r-1', 'a@example.test', 'S-1')
+        await give('r-2', 'b@example.test', 'S-2')
+        await arm('r-2', 'OTHER-REPLY')
+        for (const hash of ['H-1', 'H-2', 'H-3', 'H-4']) await arm('r-1', hash)
+
+        expect(await open('H-1')).toBeNull()
+        expect(await open('H-2')).toBe('r-1')
+        expect(await open('H-3')).toBe('r-1')
+        expect(await open('H-4')).toBe('r-1')
+        expect(await open('OTHER-REPLY')).toBe('r-2')
+      })
+
+      it('drops the expired links of a reply when arming another, and counts only live ones against the three', async () => {
+        await give('r-1', 'a@example.test', 'S-1')
+        const soon = new Date('2027-05-01T10:30:00.000Z')
+        await arm('r-1', 'OLD-1', soon)
+        await arm('r-1', 'OLD-2', soon)
+        await arm('r-1', 'LIVE-1')
+        const later = new Date('2027-05-01T10:45:00.000Z')
+
+        await arm('r-1', 'LIVE-2', EXPIRES, later)
+        await arm('r-1', 'LIVE-3', EXPIRES, later)
+
+        expect(await open('LIVE-1', later)).toBe('r-1')
+        expect(await open('LIVE-2', later)).toBe('r-1')
+        expect(await open('LIVE-3', later)).toBe('r-1')
+      })
+
+      it('takes back one link and leaves the others', async () => {
+        await give('r-1', 'a@example.test', 'S-1')
+        await arm('r-1', 'HASH-1')
+        await arm('r-1', 'HASH-2')
+
+        await subject.contacts.disarmRecover(GALA, 'HASH-2')
+        await subject.contacts.disarmRecover(WEDDING, 'HASH-2')
+
+        expect(await open('HASH-2')).toBeNull()
+        expect(await open('HASH-1')).toBe('r-1')
       })
 
       it("arms nothing for a reply that has no address, or another event's", async () => {
         await admit('r-1')
         await give('r-2', 'a@example.test', 'S-2')
 
-        expect(await subject.contacts.startRecover(WEDDING, rid('r-1'), 'H', EXPIRES)).toBe(false)
-        expect(await subject.contacts.startRecover(GALA, rid('r-2'), 'H', EXPIRES)).toBe(false)
-        expect(await subject.contacts.startRecover(WEDDING, rid('nobody'), 'H', EXPIRES)).toBe(
-          false,
-        )
+        expect(await arm('r-1', 'H')).toBe(false)
+        expect(await subject.contacts.armRecover(GALA, rid('r-2'), 'H', EXPIRES, T0)).toBe(false)
+        expect(await arm('nobody', 'H')).toBe(false)
       })
 
-      it('disarms a link armed for an address that was changed since', async () => {
+      it('lets only one of two concurrent openings win, and rotates the token once', async () => {
         await give('r-1', 'a@example.test', 'S-1')
-        await subject.contacts.startRecover(WEDDING, rid('r-1'), 'HASH-1', EXPIRES)
+        await arm('r-1', 'HASH-1')
 
+        const results = await Promise.all([
+          subject.rsvps.consumeRecoverAndRotate(WEDDING, 'HASH-1', T0, 'TOKEN-A'),
+          subject.rsvps.consumeRecoverAndRotate(WEDDING, 'HASH-1', T0, 'TOKEN-B'),
+        ])
+
+        expect(results.filter((id) => id !== null)).toHaveLength(1)
+        const winner = results[0] !== null ? 'TOKEN-A' : 'TOKEN-B'
+        const loser = winner === 'TOKEN-A' ? 'TOKEN-B' : 'TOKEN-A'
+        expect((await subject.rsvps.findByEditTokenHash(WEDDING, winner))?.id).toBe('r-1')
+        expect(await subject.rsvps.findByEditTokenHash(WEDDING, loser)).toBeNull()
+      })
+
+      it('disarms every link of a reply whose address was changed, erased or stopped', async () => {
+        await give('r-1', 'a@example.test', 'S-1')
+        await arm('r-1', 'CHANGED')
         await give('r-1', 'b@example.test', 'S-2')
+        expect(await open('CHANGED')).toBeNull()
 
-        expect(await subject.contacts.consumeRecover(WEDDING, 'HASH-1', T0)).toBeNull()
+        await arm('r-1', 'ERASED')
+        await admit('r-1', { remove: true })
+        await give('r-1', 'c@example.test', 'S-3')
+        expect(await open('ERASED')).toBeNull()
+
+        await arm('r-1', 'STOPPED')
+        await subject.contacts.removeByStopToken('S-3')
+        await give('r-1', 'd@example.test', 'S-4')
+        expect(await open('STOPPED')).toBeNull()
+
+        await arm('r-1', 'REMOVED')
+        await subject.contacts.remove(WEDDING, rid('r-1'))
+        await give('r-1', 'e@example.test', 'S-5')
+        expect(await open('REMOVED')).toBeNull()
       })
 
       it('goes with its reply: a link of an erased reply opens nothing', async () => {
         await give('r-1', 'a@example.test', 'S-1')
-        await subject.contacts.startRecover(WEDDING, rid('r-1'), 'HASH-1', EXPIRES)
+        await arm('r-1', 'HASH-1')
 
         await subject.rsvps.delete(WEDDING, rid('r-1'))
 
-        expect(await subject.contacts.consumeRecover(WEDDING, 'HASH-1', T0)).toBeNull()
+        expect(await open('HASH-1')).toBeNull()
       })
     })
 
@@ -480,6 +559,67 @@ export const guestMailStoresContract = (
         expect(await subject.ledger.pending(T0, 0)).toEqual([])
       })
 
+      it('skips the first rows of the queue with an offset', async () => {
+        await admit('r-1')
+        for (const [i, key] of ['a', 'b', 'c'].entries()) {
+          await subject.ledger.enqueue(
+            rid('r-1'),
+            WEDDING,
+            'promoted',
+            key,
+            new Date(Date.UTC(2027, 4, 2 + i)),
+          )
+        }
+
+        expect((await subject.ledger.pending(T0, 2, 1)).map((m) => m.key)).toEqual(['b', 'c'])
+        expect((await subject.ledger.pending(T0, 5, 2)).map((m) => m.key)).toEqual(['c'])
+        expect(await subject.ledger.pending(T0, 5, 3)).toEqual([])
+      })
+
+      it('settles the other queued rounds of a kind by key prefix, and says whether one was sent', async () => {
+        await admit('r-1')
+        await admit('r-2')
+        const queue = (id: string, kind: 'promoted' | 'cancelled', key: string) =>
+          subject.ledger.enqueue(rid(id), WEDDING, kind, key, DUE)
+        await queue('r-1', 'promoted', 'promoted@1')
+        await queue('r-1', 'promoted', 'promoted@2')
+        await queue('r-1', 'promoted', 'other')
+        await queue('r-1', 'cancelled', 'promoted@x')
+        await queue('r-2', 'promoted', 'promoted@3')
+
+        expect(await subject.ledger.hasSentWithPrefix(rid('r-1'), 'promoted', 'promoted@')).toBe(
+          false,
+        )
+        expect(
+          await subject.ledger.settleQueued(rid('r-1'), 'promoted', 'promoted@', 'promoted@2', AT),
+        ).toBe(1)
+        expect(
+          (await subject.ledger.pending(T0, 10))
+            .map((m) => `${m.rsvpId}/${m.kind}/${m.key}`)
+            .sort(),
+        ).toEqual([
+          'r-1/cancelled/promoted@x',
+          'r-1/promoted/other',
+          'r-1/promoted/promoted@2',
+          'r-2/promoted/promoted@3',
+        ])
+        // Settled, a row is not enqueued again, and a sent round is seen by its prefix.
+        expect(
+          await subject.ledger.enqueue(rid('r-1'), WEDDING, 'promoted', 'promoted@1', DUE),
+        ).toBe(false)
+        await subject.ledger.note(rid('r-1'), WEDDING, 'promoted', 'promoted@2', AT, 'sent')
+        expect(await subject.ledger.hasSentWithPrefix(rid('r-1'), 'promoted', 'promoted@')).toBe(
+          true,
+        )
+        expect(await subject.ledger.hasSentWithPrefix(rid('r-2'), 'promoted', 'promoted@')).toBe(
+          false,
+        )
+        expect(await subject.ledger.hasSentWithPrefix(rid('r-1'), 'cancelled', 'promoted@')).toBe(
+          false,
+        )
+        expect(await subject.ledger.hasSentWithPrefix(rid('r-1'), 'promoted', 'other')).toBe(false)
+      })
+
       it('lists a mail whose deadline is this very instant, and settles unsent those whose deadline went by', async () => {
         await admit('r-1')
         await subject.ledger.enqueue(rid('r-1'), WEDDING, 'promoted', 'edge', T0)
@@ -492,8 +632,15 @@ export const guestMailStoresContract = (
         )
 
         expect((await subject.ledger.pending(T0, 10)).map((m) => m.key)).toEqual(['edge'])
-        expect(await subject.ledger.closeExpired(T0)).toBe(1)
-        expect(await subject.ledger.closeExpired(T0)).toBe(0)
+        const [edge] = await subject.ledger.expired(T0, 10)
+        expect(edge).toEqual({
+          rsvpId: rid('r-1'),
+          eventId: WEDDING,
+          kind: 'cancelled',
+          key: 'old',
+        })
+        expect(await subject.ledger.settleSkipped([{ ...edge!, counted: false }], T0)).toBe(1)
+        expect(await subject.ledger.expired(T0, 10)).toEqual([])
         expect(await subject.ledger.hasSent(rid('r-1'), 'cancelled', 'old')).toBe(false)
         expect(await subject.ledger.note(rid('r-1'), WEDDING, 'cancelled', 'old', AT, 'sent')).toBe(
           false,
@@ -531,6 +678,142 @@ export const guestMailStoresContract = (
         expect(await subject.ledger.note(rid('r-2'), WEDDING, 'eve', 'e', AT, 'skipped')).toBe(true)
       })
 
+      it('lists the expired queued mails, the oldest first and bounded, with their event', async () => {
+        await admit('r-1')
+        await admit('r-2')
+        await admit('r-3', undefined, T0, 'evt-gala')
+        await subject.ledger.enqueue(
+          rid('r-1'),
+          WEDDING,
+          'promoted',
+          'a',
+          new Date('2027-04-30T00:00:00.000Z'),
+        )
+        await subject.ledger.enqueue(
+          rid('r-2'),
+          WEDDING,
+          'promoted',
+          'b',
+          new Date('2027-04-29T00:00:00.000Z'),
+        )
+        await subject.ledger.enqueue(
+          rid('r-3'),
+          GALA,
+          'promoted',
+          'c',
+          new Date('2027-06-01T00:00:00.000Z'),
+        )
+
+        expect((await subject.ledger.expired(T0, 10)).map((m) => [m.eventId, m.key])).toEqual([
+          [WEDDING, 'b'],
+          [WEDDING, 'a'],
+        ])
+        expect(await subject.ledger.expired(T0, 1)).toHaveLength(1)
+      })
+
+      it('settles mails as skipped and counts, in the same step, only those that were wanted and newly settled', async () => {
+        await admit('r-1')
+        await admit('r-2')
+        await admit('r-3', undefined, T0, 'evt-gala')
+        await subject.ledger.enqueue(
+          rid('r-1'),
+          WEDDING,
+          'promoted',
+          'a',
+          new Date('2027-04-30T00:00:00.000Z'),
+        )
+        await subject.ledger.note(rid('r-2'), WEDDING, 'maybeNudge', 'nudge', T0, 'sent')
+
+        const settled = await subject.ledger.settleSkipped(
+          [
+            { rsvpId: rid('r-1'), eventId: WEDDING, kind: 'promoted', key: 'a', counted: true },
+            // Never noted before: noted settled. Counted for the other event.
+            {
+              rsvpId: rid('r-1'),
+              eventId: WEDDING,
+              kind: 'maybeNudge',
+              key: 'nudge',
+              counted: false,
+            },
+            { rsvpId: rid('r-3'), eventId: GALA, kind: 'maybeNudge', key: 'nudge', counted: true },
+            // Already sent: left alone, not counted.
+            {
+              rsvpId: rid('r-2'),
+              eventId: WEDDING,
+              kind: 'maybeNudge',
+              key: 'nudge',
+              counted: true,
+            },
+          ],
+          T0,
+        )
+
+        expect(settled).toBe(3)
+        expect(await subject.unsent(WEDDING)).toBe(1)
+        expect(await subject.unsent(GALA)).toBe(1)
+        expect(await subject.ledger.hasSent(rid('r-2'), 'maybeNudge', 'nudge')).toBe(true)
+        expect(await subject.ledger.hasSent(rid('r-1'), 'promoted', 'a')).toBe(false)
+        expect(await subject.ledger.isSettled(rid('r-1'), 'promoted', 'a')).toBe(true)
+        expect(await subject.ledger.isSettled(rid('r-1'), 'maybeNudge', 'nudge')).toBe(true)
+        // A second time: nothing new, nothing counted again.
+        expect(
+          await subject.ledger.settleSkipped(
+            [{ rsvpId: rid('r-1'), eventId: WEDDING, kind: 'promoted', key: 'a', counted: true }],
+            T0,
+          ),
+        ).toBe(0)
+        expect(await subject.unsent(WEDDING)).toBe(1)
+        // A reply that does not exist is refused: nothing noted, nothing counted.
+        expect(
+          await subject.ledger.settleSkipped(
+            [
+              {
+                rsvpId: rid('ghost'),
+                eventId: WEDDING,
+                kind: 'maybeNudge',
+                key: 'nudge',
+                counted: true,
+              },
+            ],
+            T0,
+          ),
+        ).toBe(0)
+        expect(await subject.unsent(WEDDING)).toBe(1)
+      })
+
+      it('refuses a kind it does not know, before writing anything', async () => {
+        await admit('r-1')
+
+        await expect(
+          subject.ledger.settleSkipped(
+            [
+              {
+                rsvpId: rid('r-1'),
+                eventId: WEDDING,
+                kind: 'nope' as never,
+                key: 'k',
+                counted: true,
+              },
+            ],
+            T0,
+          ),
+        ).rejects.toThrow(/unknown guest mail kind/)
+        expect(await subject.unsent(WEDDING)).toBe(0)
+      })
+
+      it('says a mail is settled once it was sent, refused or skipped, and not while it is queued or unknown', async () => {
+        await admit('r-1')
+        await subject.ledger.enqueue(rid('r-1'), WEDDING, 'promoted', 'queued', NEXT_DAY)
+        await subject.ledger.note(rid('r-1'), WEDDING, 'changed', 'skipped', T0, 'skipped')
+        await subject.ledger.note(rid('r-1'), WEDDING, 'changed', 'sent', T0, 'sent')
+
+        expect(await subject.ledger.isSettled(rid('r-1'), 'promoted', 'queued')).toBe(false)
+        expect(await subject.ledger.isSettled(rid('r-1'), 'changed', 'skipped')).toBe(true)
+        expect(await subject.ledger.isSettled(rid('r-1'), 'changed', 'sent')).toBe(true)
+        expect(await subject.ledger.isSettled(rid('r-1'), 'changed', 'never')).toBe(false)
+        expect(await subject.ledger.isSettled(rid('r-1'), 'maybeNudge', 'sent')).toBe(false)
+      })
+
       it('settles an expired queued mail as skipped, never as sent', async () => {
         await admit('r-1')
         await subject.ledger.enqueue(
@@ -541,7 +824,11 @@ export const guestMailStoresContract = (
           new Date('2027-04-30T00:00:00.000Z'),
         )
 
-        await subject.ledger.closeExpired(T0)
+        const mails = await subject.ledger.expired(T0, 10)
+        await subject.ledger.settleSkipped(
+          mails.map((mail) => ({ ...mail, counted: false })),
+          T0,
+        )
 
         expect(await subject.ledger.hasSent(rid('r-1'), 'cancelled', 'old')).toBe(false)
       })

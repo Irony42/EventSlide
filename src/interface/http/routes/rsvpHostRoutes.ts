@@ -11,6 +11,7 @@ import {
   toRsvpFormResponseDto,
   toRsvpListResponseDto,
   toRsvpResponseDto,
+  toRsvpUpdatedDto,
 } from '../presenters/rsvpPresenters'
 import { sendJson, sendResult, sendResultNoContent } from '../presenters/send'
 import {
@@ -447,7 +448,7 @@ export const rsvpHostRoutes = ({
         ...body,
       })
 
-      sendResult(res, result, (response, rsvp) => sendJson(response, toRsvpResponseDto(rsvp)))
+      sendResult(res, result, (response, updated) => sendJson(response, toRsvpUpdatedDto(updated)))
     }),
   )
 

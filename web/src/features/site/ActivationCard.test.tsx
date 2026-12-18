@@ -45,14 +45,18 @@ describe('the console’s activation card', () => {
     ).toHaveTextContent(/1.*25/)
   })
 
-  it('asks for the last thirty days first and reads again for the period the operator picks', async () => {
+  it('asks for the last thirty days first and reads again for the period the operator picks on the page', async () => {
     const siteActivation = vi.fn<Api['siteActivation']>(async (p) => funnel(p))
-    openConsole('/admin/site/stats', consoleApi({ siteActivation }))
+    const api = consoleApi({ siteActivation })
+    openConsole('/admin/site/stats', api)
     await card()
+    // The page has one choice of period for every part: the card has no chips of its own.
+    expect(screen.getAllByRole('radio', { name: fr.siteStats.instance.period.all })).toHaveLength(1)
 
-    await userEvent.click(screen.getByRole('radio', { name: fr.site.activation.periodAll }))
+    await userEvent.click(screen.getByRole('radio', { name: fr.siteStats.instance.period.all }))
 
     expect(siteActivation.mock.calls.map(([period]) => period)).toEqual(['30d', 'all'])
+    expect(vi.mocked(api.siteStats).mock.calls.map(([period]) => period)).toEqual(['30d', 'all'])
   })
 
   it('shows no share when nothing was created, rather than a division by zero', async () => {

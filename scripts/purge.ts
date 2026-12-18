@@ -82,6 +82,12 @@ import { SqliteHostFeedbackRepository } from '../src/infrastructure/db/sqliteHos
 import { makeSweepEventNotices } from '../src/application/usecases/notices/sweepEventNotices'
 import { makeSweepRsvpDigests } from '../src/application/usecases/notices/sweepRsvpDigests'
 import { SqliteMailPreferenceRepository } from '../src/infrastructure/db/sqliteMailPreferenceRepository'
+import { makeSweepGuestMails } from '../src/application/usecases/guestMail/sweepGuestMails'
+import { createGuestMailGate } from '../src/application/usecases/guestMail/guestMailGate'
+import { makeGuestMailGateReader } from '../src/application/usecases/guestMail/guestMailGateReader'
+import { sha256SecretTokens } from '../src/infrastructure/crypto/sha256SecretTokens'
+import { SqliteGuestContactRepository } from '../src/infrastructure/db/sqliteGuestContactRepository'
+import { SqliteGuestMailLedger } from '../src/infrastructure/db/sqliteGuestMailLedger'
 import { makeSweepRsvpNotices } from '../src/application/usecases/notices/sweepRsvpNotices'
 import { SqliteEventMailNoticeLedger } from '../src/infrastructure/db/sqliteEventMailNoticeLedger'
 import { SqliteGuestInviteRepository } from '../src/infrastructure/db/sqliteGuestInviteRepository'
@@ -254,6 +260,34 @@ const execute = async (
           }),
           clock: systemClock,
           logger: followUpLogger,
+        }),
+        // The guests' mail queue (spec 45, G3): the timer's own use case, replayed before the replies are erased. Without
+        // `SMTP_URL` it sends and notes nothing; `GUEST_MAILS=off` closes the gate, so a queued mail is settled unsent.
+        sweepGuestMails: makeSweepGuestMails({
+          ledger: new SqliteGuestMailLedger(db),
+          contacts: new SqliteGuestContactRepository(db),
+          rsvps: new SqliteGuestRsvpRepository(db),
+          throttle: new SqliteGuestMailThrottle(db),
+          budget: new SqliteMailBudget(
+            db,
+            config.hostMail.followUpMaxPerDay,
+            config.guestMail.maxPerDay,
+          ),
+          mailer: mailerForFollowUp,
+          logger: followUpLogger,
+          digest: sha256SecretTokens.digestOf,
+          gate: createGuestMailGate(
+            config.guestMail.mails === 'on',
+            makeGuestMailGateReader({
+              events,
+              invites: new SqliteGuestInviteRepository(db),
+              clients: new SqliteClientRepository(db),
+            }),
+          ),
+          publicUrl: config.publicUrl,
+          events,
+          invites: new SqliteGuestInviteRepository(db),
+          clock: systemClock,
         }),
         // The warning before the guests' replies are erased (spec 32, R1): the timer's own use case, run before the
         // erasure (`purgeExpiredRsvps`) as it is there. Without `SMTP_URL` it sends and notes nothing.

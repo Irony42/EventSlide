@@ -434,6 +434,8 @@ export const buildUseCases = (adapters: Adapters, policy: UseCasePolicy) => {
     takedownNotice: hooks.takedownNotice,
     /** The guests' receipts (spec 45): no route reaches it; the shutdown and the tests wait on `idle`. */
     guestMail: hooks.guestMail,
+    /** G2 (spec 45): its requests run after the answer; the shutdown and the tests wait on `idle`. */
+    guestRecover: hooks.guestRecover,
     //
     // **The only way a row ever leaves the audit log**, and so deliberately not reachable
     // from any route: `src/main/retentionSweeper.ts` is its one caller. No actor, because

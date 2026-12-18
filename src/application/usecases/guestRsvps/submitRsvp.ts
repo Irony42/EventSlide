@@ -144,7 +144,7 @@ export const makeSubmitRsvp =
     const rsvp =
       existing === null
         ? build(householdReply(judged.value, kept))
-        : existing.withReply(
+        : existing.withGuestReply(
             householdReply(
               {
                 ...judged.value,

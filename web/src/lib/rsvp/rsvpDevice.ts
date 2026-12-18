@@ -56,7 +56,7 @@ const FRAGMENT_TOKEN = /^[A-Za-z0-9_-]{8,128}$/
 let taken: { readonly invite: string; readonly token: string } | null = null
 
 /** Removes a `#r=` or `#f=` fragment (`prefix`) from the address bar, whatever it holds, and says what it held. */
-const stripFragment = (prefix: '#r=' | '#f=' | '#s='): string | null => {
+const stripFragment = (prefix: '#r=' | '#f=' | '#s=' | '#k='): string | null => {
   const hash = window.location.hash
   if (!hash.startsWith(prefix)) return null
   window.history.replaceState(
@@ -88,6 +88,7 @@ export const takeEditTokenFromFragment = (inviteToken: string): string | null =>
 export const discardEditTokenFragment = (): void => {
   stripFragment('#r=')
   stripFragment('#f=')
+  stripFragment('#k=')
 }
 
 const HOUSEHOLD_KEY = (inviteToken: string): string => `eventslide.rsvp.household.${inviteToken}`
@@ -172,6 +173,26 @@ export const takeStopTokenFromFragment = (inviteToken: string): string | null =>
   if (!FRAGMENT_TOKEN.test(raw)) return null
   takenStop = { invite: inviteToken, token: raw }
   return raw
+}
+
+let takenRecover: { readonly invite: string; readonly token: string } | null = null
+
+/**
+ * The recovery token a mail's link carries in its fragment (`#k=<token>`, spec 45, G2), taken **and removed** from the
+ * address bar. Not kept on the device (the link opens once, and what it opens is kept instead). Asked twice for the
+ * same invitation, the same answer (StrictMode runs an initializer twice); `null` when the fragment holds no token.
+ */
+export const takeRecoverTokenFromFragment = (inviteToken: string): string | null => {
+  const raw = stripFragment('#k=')
+  if (raw === null) return takenRecover?.invite === inviteToken ? takenRecover.token : null
+  if (!FRAGMENT_TOKEN.test(raw)) return null
+  takenRecover = { invite: inviteToken, token: raw }
+  return raw
+}
+
+/** The recovery link was opened (or refused): a later look at this invitation finds nothing to open again. */
+export const forgetTakenRecoverToken = (inviteToken: string): void => {
+  if (takenRecover?.invite === inviteToken) takenRecover = null
 }
 
 /**

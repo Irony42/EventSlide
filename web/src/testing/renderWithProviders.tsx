@@ -25,6 +25,7 @@ import type {
   WallRemoteResponseDto,
 } from '../lib/api/dto'
 import { aSiteServer } from './aSiteServer'
+import { aSiteStats } from './aSiteStats'
 import type { Locale } from '../lib/i18n/locale'
 import type {
   About,
@@ -253,6 +254,7 @@ export const anRsvp = (overrides: Partial<RsvpDto> = {}): RsvpDto => ({
   message: null,
   source: 'open',
   hasMail: false,
+  mailOnPromote: false,
   details: { companions: [], meals: [], answers: [], moments: [], showName: false },
   createdAt: '2026-11-20T10:00:00.000Z',
   updatedAt: '2026-11-20T10:00:00.000Z',
@@ -1156,6 +1158,7 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   })),
   siteDiagnostic: vi.fn(async () => ({ checks: [] })),
   siteServer: vi.fn(async () => aSiteServer()),
+  siteStats: vi.fn(async () => aSiteStats()),
   siteAudit: vi.fn(async () => ({ items: [], next: null })),
   siteClientDefaults: vi.fn(async () => aSiteClientDefaults()),
   siteLookupEvents: vi.fn(async () => ({ items: [] })),
@@ -1322,6 +1325,8 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   gallery: vi.fn(async () => aGallery()),
   guestInvitePage: vi.fn(async (): Promise<GuestInvitePageDto> => aGuestInvitePage()),
   guestMailStop: vi.fn(async (): Promise<void> => undefined),
+  guestRecoverRequest: vi.fn(async () => ({ requested: true as const })),
+  guestRecoverConfirm: vi.fn(async () => ({ editToken: 'recovered-token-123' })),
   guestRsvpCreate: vi.fn(async (): Promise<GuestRsvpCreatedDto> => ({
     rsvp: aGuestOwnRsvp(),
     editToken: 'token-1',

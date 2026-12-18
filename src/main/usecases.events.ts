@@ -46,6 +46,7 @@ import { makeEnableGuestInvite } from '../application/usecases/guestInvites/enab
 import { makeDisableGuestInvite } from '../application/usecases/guestInvites/disableGuestInvite'
 import { makeRotateGuestInviteToken } from '../application/usecases/guestInvites/rotateGuestInviteToken'
 import { makeViewOwnMail } from '../application/usecases/guestRsvps/viewOwnMail'
+import type { GuestRecover } from '../application/usecases/guestMail/guestRecover'
 import { makeStopGuestMails } from '../application/usecases/guestMail/stopGuestMails'
 import { makeSubmitRsvp } from '../application/usecases/guestRsvps/submitRsvp'
 import {
@@ -142,7 +143,14 @@ const createEventOf = (adapters: Adapters, policy: UseCasePolicy) =>
 export const eventsUseCases = (
   adapters: Adapters,
   policy: UseCasePolicy,
-  { invalidateBook, invalidateExport, eraseWallRemote, guestMail }: SharedHooks,
+  {
+    invalidateBook,
+    invalidateExport,
+    eraseWallRemote,
+    guestMail,
+    guestRecover,
+    guestPromotion,
+  }: SharedHooks,
 ) => ({
   // events
   createEvent: createEventOf(adapters, policy),
@@ -298,6 +306,9 @@ export const eventsUseCases = (
     secrets: adapters.secretTokens,
     guestMail,
   }),
+  requestRecoverLink: (input: Parameters<GuestRecover['request']>[0]) =>
+    guestRecover.request(input),
+  confirmRecover: (input: Parameters<GuestRecover['confirm']>[0]) => guestRecover.confirm(input),
   stopGuestMails: makeStopGuestMails({ contacts: adapters.guestContacts, bus: adapters.bus }),
   getOwnRsvp: makeGetOwnRsvp(
     ownRsvpDeps(adapters, { invalidateBook, invalidateExport, guestMail }),
@@ -410,6 +421,7 @@ export const eventsUseCases = (
     households: adapters.guestHouseholds,
     preferences: adapters.mailPreferences,
     contacts: adapters.guestContacts,
+    promotion: guestPromotion,
     clock: adapters.clock,
   }),
   setRsvpDigest: makeSetRsvpDigest({
@@ -437,6 +449,7 @@ export const eventsUseCases = (
     audit: adapters.audit,
     bus: adapters.bus,
     clock: adapters.clock,
+    promotion: guestPromotion,
   }),
   hostDeleteRsvp: makeHostDeleteRsvp({
     events: adapters.events,

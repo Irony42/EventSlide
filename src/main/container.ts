@@ -845,6 +845,7 @@ export const createContainer = async (
           purgeExpiredRsvps: usecases.purgeExpiredRsvps,
           sweepSignups: usecases.sweepSignups,
           pruneMailBudget: usecases.pruneMailBudget,
+          sweepGuestMails: usecases.sweepGuestMails,
           sweepRsvpNotices: usecases.sweepRsvpNotices,
           sweepRsvpDigests: usecases.sweepRsvpDigests,
           sweepEventNotices: usecases.sweepEventNotices,
@@ -1346,7 +1347,9 @@ export const createContainer = async (
     readiness,
     streamHub,
     photoQueueDepth,
-    mailIdle: () => usecases.guestMail.idle(),
+    mailIdle: async () => {
+      await Promise.all([usecases.guestMail.idle(), usecases.guestRecover.idle()])
+    },
     dispose: async () => {
       // First: a sweep that started after the database was closed would log a failure
       // for every expired event and delete none of them. An already-running one is
