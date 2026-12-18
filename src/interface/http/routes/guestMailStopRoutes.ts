@@ -35,7 +35,7 @@ export const guestMailStopRoutes = ({ usecases, limiter }: GuestMailStopRouteDep
     '/i/mail-stop/:stopToken',
     limiter,
     // One form field at most, small: the body is never read. Both kinds, 1 KB each; a body that cannot be read
-    // (malformed JSON, too large) falls to the handler below, which answers `204` as for any other token.
+    // (malformed JSON, too large) falls to the last handler, which answers `204` as for any other token.
     express.urlencoded({ extended: false, limit: '1kb' }),
     express.json({ limit: '1kb' }),
     asyncHandler(async (req, res) => {
@@ -43,13 +43,18 @@ export const guestMailStopRoutes = ({ usecases, limiter }: GuestMailStopRouteDep
       await usecases.stopGuestMails({ stopToken: params.success ? params.data.stopToken : null })
       res.status(204).end()
     }),
-  )
-
-  // A refused body is no reason to say anything: same answer as every token.
-  router.use(
-    '/i/mail-stop/:stopToken',
-    (_error: unknown, _req: Request, res: Response, _next: NextFunction) => {
-      res.status(204).end()
+    // A body the parsers refuse (an `http-errors` 4xx) is no reason to say anything: the same answer as every token.
+    // Anything else (a store that failed) is a real error and goes on to the error handler.
+    (error: unknown, _req: Request, res: Response, next: NextFunction) => {
+      const status =
+        typeof error === 'object' && error !== null && 'status' in error
+          ? (error as { status: unknown }).status
+          : null
+      if (typeof status === 'number' && status >= 400 && status < 500) {
+        res.status(204).end()
+        return
+      }
+      next(error)
     },
   )
 
