@@ -93,6 +93,17 @@ export interface GuestMailLedger {
   /** Whether the relay accepted a mail of this reply and kind whose key starts with `keyPrefix`. */
   hasSentWithPrefix(rsvpId: GuestRsvpId, kind: GuestMailKind, keyPrefix: string): Promise<boolean>
 
-  /** Settles, as `skipped`, the queued mails whose deadline passed before `now`: they are not looked at again. How many. */
-  closeExpired(now: Date): Promise<number>
+  /**
+   * Whether the mail was **settled one way or the other** (sent, refused, skipped): a round of a grouped mail does not
+   * ask the budget again for a guest it has already dealt with. A queued row is not settled.
+   */
+  isSettled(rsvpId: GuestRsvpId, kind: GuestMailKind, key: string): Promise<boolean>
+
+  /**
+   * Settles, as `skipped`, the queued mails whose deadline passed before `now`: they are not looked at again. How many
+   * per event, only the events that had some (the host is told how many mails could not leave).
+   */
+  closeExpired(
+    now: Date,
+  ): Promise<readonly { readonly eventId: EventId; readonly closed: number }[]>
 }

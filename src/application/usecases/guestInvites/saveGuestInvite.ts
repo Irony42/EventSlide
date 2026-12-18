@@ -1,6 +1,7 @@
 import type { Event } from '../../../domain/events/event'
 import { GuestInvite } from '../../../domain/guestInvites/guestInvite'
 import type { GuestInviteContentPatch } from '../../../domain/guestInvites/guestInviteContent'
+import { trackDetailsChange, trackedDetails } from '../../../domain/guestMail/trackedDetails'
 import type { DomainError } from '../../../domain/shared/errors'
 import type { EventId, UserId } from '../../../domain/shared/ids'
 import { ok, type Result } from '../../../domain/shared/result'
@@ -25,6 +26,10 @@ import type { HostGuestInvite } from './getGuestInvite'
  * valid: a refused save leaves no line. A save that changes nothing writes and audits nothing.
  * What is written is the **content only** (`saveContent`): an invitation read a moment ago cannot put
  * back an older switch or token over what somebody changed since.
+ *
+ * **Spec 45 (G4)**: a save that moves the day or hour of the start, the venue's name or the postal address leaves a trace for
+ * the sweep: the details last mailed (the content this save replaces, the first time) and the moment of this change.
+ * Putting the details back where they were clears the trace, so nothing is mailed for a correction reverted in time.
  */
 
 export interface SaveGuestInviteInput extends GuestInviteContentPatch {
@@ -83,7 +88,10 @@ export const makeSaveGuestInvite =
       )
       if (!recorded.ok) return recorded
       if (held === null) await invites.create(saved.value)
-      else await invites.saveContent(saved.value)
+      else {
+        await invites.saveContent(saved.value)
+        await trackDetailsOfGuestMails(invites, held, saved.value, now)
+      }
     }
 
     if (guestMails !== undefined) {
@@ -92,6 +100,27 @@ export const makeSaveGuestInvite =
     }
     return ok({ event, invite: saved.value })
   }
+
+/** Writes the change tracking after a save of the content (spec 45, G4): nothing is mailed from here, the sweep reads it. */
+const trackDetailsOfGuestMails = async (
+  invites: Pick<GuestInviteRepository, 'findChangeState' | 'setChangeTracking'>,
+  before: GuestInvite,
+  after: GuestInvite,
+  now: Date,
+): Promise<void> => {
+  const state = await invites.findChangeState(after.eventId)
+  if (state === null) return
+  await invites.setChangeTracking(
+    after.eventId,
+    trackDetailsChange({
+      mailed: state.mailedDetails,
+      before: trackedDetails(before.content),
+      after: trackedDetails(after.content),
+      changedAt: state.detailsChangedAt,
+      now,
+    }),
+  )
+}
 
 /**
  * Turns the mails to guests on or off (spec 45): audited once per real change, never with an address.

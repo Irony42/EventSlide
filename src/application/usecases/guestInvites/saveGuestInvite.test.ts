@@ -182,3 +182,90 @@ describe('saveGuestInvite (spec 29)', () => {
     expect(!saved.ok && saved.error.code).toBe('event.notFound')
   })
 })
+
+describe('saveGuestInvite and the change tracking of G4 (spec 45)', () => {
+  let scene: GuestInviteScene
+  const HOUR = 3_600_000
+
+  beforeEach(async () => {
+    scene = await guestInviteScene()
+    await scene.save({
+      eventId: WEDDING,
+      actorId: OWNER,
+      title: 'Fête',
+      venueName: 'Salle',
+      address: '1 rue du Four',
+      ...PARTY,
+    })
+  })
+
+  const edit = (patch: Record<string, unknown>) =>
+    scene.save({ eventId: WEDDING, actorId: OWNER, ...patch })
+  const state = async () => await scene.invites.findChangeState(WEDDING)
+
+  it('seeds the baseline from the content it replaces, and dates the change, on the first edit', async () => {
+    scene.clock.advance(HOUR)
+    await edit({ venueName: 'Moulin' })
+
+    expect(await state()).toMatchObject({
+      mailedDetails: {
+        startsLocal: '2026-12-13T19:00',
+        venueName: 'Salle',
+        address: '1 rue du Four',
+      },
+      detailsChangedAt: scene.clock.now(),
+    })
+  })
+
+  it('writes the baseline and no change for an edit that moves no tracked detail', async () => {
+    await edit({ message: 'Venez' })
+
+    expect(await state()).toMatchObject({
+      mailedDetails: { startsLocal: '2026-12-13T19:00', venueName: 'Salle' },
+      detailsChangedAt: null,
+    })
+  })
+
+  it('dates every change: the mail waits after the last one', async () => {
+    scene.clock.advance(HOUR)
+    await edit({ venueName: 'Moulin' })
+    scene.clock.advance(HOUR)
+    await edit({ startsAt: '2026-12-13T19:00:00Z' })
+
+    expect((await state())?.detailsChangedAt).toEqual(scene.clock.now())
+  })
+
+  it('keeps the date of the change when a later edit touches only the programme', async () => {
+    scene.clock.advance(HOUR)
+    await edit({ venueName: 'Moulin' })
+    const changedAt = scene.clock.now()
+    scene.clock.advance(HOUR)
+    await edit({ message: 'Venez' })
+
+    expect((await state())?.detailsChangedAt).toEqual(changedAt)
+  })
+
+  it('clears the change when the details are put back before anything was mailed', async () => {
+    scene.clock.advance(HOUR)
+    await edit({ venueName: 'Moulin' })
+    scene.clock.advance(HOUR)
+    await edit({ venueName: 'Salle' })
+
+    expect((await state())?.detailsChangedAt).toBeNull()
+  })
+
+  it('does not take a zone change that shows the same hour for a change, and takes one that does not', async () => {
+    await edit({ timeZone: 'Europe/Berlin' })
+    expect((await state())?.detailsChangedAt).toBeNull()
+
+    await edit({ timeZone: 'Europe/London' })
+    expect((await state())?.detailsChangedAt).not.toBeNull()
+  })
+
+  it('writes no tracking for a save that changes nothing, nor for the first save', async () => {
+    expect(await state()).toMatchObject({ mailedDetails: null, detailsChangedAt: null })
+    await edit({ title: 'Fête' })
+
+    expect(await state()).toMatchObject({ mailedDetails: null, detailsChangedAt: null })
+  })
+})

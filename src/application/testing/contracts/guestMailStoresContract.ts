@@ -630,8 +630,8 @@ export const guestMailStoresContract = (
         )
 
         expect((await subject.ledger.pending(T0, 10)).map((m) => m.key)).toEqual(['edge'])
-        expect(await subject.ledger.closeExpired(T0)).toBe(1)
-        expect(await subject.ledger.closeExpired(T0)).toBe(0)
+        expect(await subject.ledger.closeExpired(T0)).toEqual([{ eventId: WEDDING, closed: 1 }])
+        expect(await subject.ledger.closeExpired(T0)).toEqual([])
         expect(await subject.ledger.hasSent(rid('r-1'), 'cancelled', 'old')).toBe(false)
         expect(await subject.ledger.note(rid('r-1'), WEDDING, 'cancelled', 'old', AT, 'sent')).toBe(
           false,
@@ -667,6 +667,37 @@ export const guestMailStoresContract = (
         expect(await subject.ledger.claim(rid('r-1'), GALA, 'eve', 'g', AT)).toBe(false)
         // Nothing was written for the one that stopped: it can still be settled, without a mail.
         expect(await subject.ledger.note(rid('r-2'), WEDDING, 'eve', 'e', AT, 'skipped')).toBe(true)
+      })
+
+      it('counts the expired queued mails per event, and only the events that had some', async () => {
+        await admit('r-1')
+        await admit('r-2')
+        await admit('r-3', undefined, T0, 'evt-gala')
+        const past = new Date('2027-04-30T00:00:00.000Z')
+        await subject.ledger.enqueue(rid('r-1'), WEDDING, 'promoted', 'a', past)
+        await subject.ledger.enqueue(rid('r-2'), WEDDING, 'promoted', 'b', past)
+        await subject.ledger.enqueue(
+          rid('r-3'),
+          GALA,
+          'promoted',
+          'c',
+          new Date('2027-06-01T00:00:00.000Z'),
+        )
+
+        expect(await subject.ledger.closeExpired(T0)).toEqual([{ eventId: WEDDING, closed: 2 }])
+      })
+
+      it('says a mail is settled once it was sent, refused or skipped, and not while it is queued or unknown', async () => {
+        await admit('r-1')
+        await subject.ledger.enqueue(rid('r-1'), WEDDING, 'promoted', 'queued', NEXT_DAY)
+        await subject.ledger.note(rid('r-1'), WEDDING, 'changed', 'skipped', T0, 'skipped')
+        await subject.ledger.note(rid('r-1'), WEDDING, 'changed', 'sent', T0, 'sent')
+
+        expect(await subject.ledger.isSettled(rid('r-1'), 'promoted', 'queued')).toBe(false)
+        expect(await subject.ledger.isSettled(rid('r-1'), 'changed', 'skipped')).toBe(true)
+        expect(await subject.ledger.isSettled(rid('r-1'), 'changed', 'sent')).toBe(true)
+        expect(await subject.ledger.isSettled(rid('r-1'), 'changed', 'never')).toBe(false)
+        expect(await subject.ledger.isSettled(rid('r-1'), 'maybeNudge', 'sent')).toBe(false)
       })
 
       it('settles an expired queued mail as skipped, never as sent', async () => {

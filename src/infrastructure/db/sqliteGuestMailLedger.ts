@@ -99,6 +99,16 @@ export class SqliteGuestMailLedger implements GuestMailLedger {
     return result.changes === 1
   }
 
+  async isSettled(rsvpId: GuestRsvpId, kind: GuestMailKind, key: string): Promise<boolean> {
+    const row = this.db
+      .prepare(
+        `SELECT 1 AS found FROM guest_mail_notices
+          WHERE rsvp_id = ? AND kind = ? AND key = ? AND sent_at IS NOT NULL`,
+      )
+      .get(rsvpId, kind, key)
+    return row !== undefined
+  }
+
   async hasSent(rsvpId: GuestRsvpId, kind: GuestMailKind, key: string): Promise<boolean> {
     const row = this.db
       .prepare(
@@ -173,12 +183,21 @@ export class SqliteGuestMailLedger implements GuestMailLedger {
     return row !== undefined
   }
 
-  async closeExpired(now: Date): Promise<number> {
-    return this.db
-      .prepare(
+  async closeExpired(
+    now: Date,
+  ): Promise<readonly { readonly eventId: EventId; readonly closed: number }[]> {
+    const rows = this.db
+      .prepare<[string, string], { readonly event_id: string }>(
         `UPDATE guest_mail_notices SET sent_at = ?, outcome = 'skipped'
-          WHERE sent_at IS NULL AND due_until IS NOT NULL AND due_until < ?`,
+          WHERE sent_at IS NULL AND due_until IS NOT NULL AND due_until < ?
+          RETURNING event_id`,
       )
-      .run(toIsoText(now), toIsoText(now)).changes
+      .all(toIsoText(now), toIsoText(now))
+    const counts = new Map<EventId, number>()
+    for (const row of rows) {
+      const eventId = asEventId(row.event_id)
+      counts.set(eventId, (counts.get(eventId) ?? 0) + 1)
+    }
+    return [...counts].map(([eventId, closed]) => ({ eventId, closed }))
   }
 }

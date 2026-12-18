@@ -44,6 +44,8 @@ export const noticeUseCases = (
   /** G3's queue (spec 45): the mails noted "to send" in a request and replayed here (no route: the retention sweep calls it). */
   sweepGuestMails: makeSweepGuestMails({
     ...buildGuestMailDeps(adapters, policy),
+    rsvps: adapters.guestRsvps,
+    contacts: adapters.guestContacts,
     events: adapters.events,
     invites: adapters.guestInvites,
     clock: adapters.clock,

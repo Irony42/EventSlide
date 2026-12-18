@@ -254,7 +254,7 @@ describe('G4, the change', () => {
     const mail = changed({ venueChanged: true, addressChanged: true }, { venueName: 'Le Moulin' })
 
     expect(mail.text).toContain(`Nouveau lieu${NBSP}: Le Moulin.`)
-    expect(mail.text).toContain('L’adresse a changé, elle est sur la page.')
+    expect(mail.text).toContain('L’adresse a changé, ouvrez votre invitation pour la voir.')
     expect(mail.text).not.toContain('Tilleuls')
   })
 
@@ -264,6 +264,19 @@ describe('G4, the change', () => {
     expect(mail.text).toContain('Le lieu a changé, il est sur la page.')
     expect(mail.text).not.toContain('exemple.fr')
   })
+
+  it.each(CLIENT_LOCALES)(
+    'in %s, the address line points to the invitation and gives no address',
+    (locale) => {
+      const mail = changed({ addressChanged: true }, { language: locale })
+
+      expect(mail.text).toContain(PAGE)
+      expect(mail.text).not.toContain('Tilleuls')
+      expect(mail.text.toLowerCase()).not.toMatch(
+        /on the page|sur la page|auf der seite|en la página|sulla pagina|op de pagina|na página/,
+      )
+    },
+  )
 
   it('says nothing about the party when only the address changed', () => {
     const mail = changed({ addressChanged: true })

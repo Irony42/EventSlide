@@ -137,6 +137,10 @@ export class FakeGuestMailLedger implements GuestMailLedger {
     return true
   }
 
+  async isSettled(rsvpId: GuestRsvpId, kind: GuestMailKind, key: string): Promise<boolean> {
+    return this.rows.get(rowKey(rsvpId, kind, key))?.sentAt != null
+  }
+
   async hasSent(rsvpId: GuestRsvpId, kind: GuestMailKind, key: string): Promise<boolean> {
     return this.rows.get(rowKey(rsvpId, kind, key))?.outcome === 'sent'
   }
@@ -196,14 +200,16 @@ export class FakeGuestMailLedger implements GuestMailLedger {
     )
   }
 
-  async closeExpired(now: Date): Promise<number> {
-    let closed = 0
+  async closeExpired(
+    now: Date,
+  ): Promise<readonly { readonly eventId: EventId; readonly closed: number }[]> {
+    const counts = new Map<EventId, number>()
     for (const [id, row] of this.rows) {
       if (row.sentAt === null && row.dueUntil !== null && row.dueUntil < now) {
         this.rows.set(id, { ...row, sentAt: now, outcome: 'skipped' })
-        closed += 1
+        counts.set(row.eventId, (counts.get(row.eventId) ?? 0) + 1)
       }
     }
-    return closed
+    return [...counts].map(([eventId, closed]) => ({ eventId, closed }))
   }
 }
