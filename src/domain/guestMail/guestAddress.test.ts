@@ -11,6 +11,11 @@ describe('parseGuestAddress', () => {
     expect(parsed('  Lea.Martin@Example.FR ')).toBe('lea.martin@example.fr')
   })
 
+  it('accepts a punycode top-level domain and a subdomain', () => {
+    expect(parsed('lea@mail.example.xn--p1ai')).toBe('lea@mail.example.xn--p1ai')
+    expect(parsed('lea@example.co')).toBe('lea@example.co')
+  })
+
   it('keeps an apostrophe in the local part, which is a real address', () => {
     expect(parsed("o'brien@example.org")).toBe("o'brien@example.org")
   })
@@ -26,6 +31,15 @@ describe('parseGuestAddress', () => {
     ['lea@exam\u0085ple.fr', 'a C1 control'],
     ['lea', 'no domain'],
     ['@example.fr', 'no local part'],
+    ['lea@localhost', 'a host with no dot'],
+    ['lea@intranet', 'a single label'],
+    ['lea@[127.0.0.1]', 'an address literal'],
+    ['lea@exam[ple.fr', 'a bracket'],
+    ['lea@example.f', 'a one-letter top-level domain'],
+    ['lea@example.123', 'a numeric top-level domain'],
+    ['lea@.example.fr', 'an empty label'],
+    ['lea@example..fr', 'two dots'],
+    ['lea@example.fr.', 'a trailing dot'],
     ['', 'nothing'],
     ['   ', 'blanks'],
   ])('refuses %j: %s', (raw) => {

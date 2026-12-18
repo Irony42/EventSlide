@@ -12,6 +12,24 @@ const CONTROL_CHARACTER = /\p{Cc}/u
  * mailer applies), 254 characters at most, no control character, lower-cased. Anything else is `rsvp.emailInvalid`, the
  * one code the form shows. Surrounding spaces are dropped; a line break anywhere is refused, not folded.
  */
+/** A last label of letters (two at least), or a punycode one (`xn--…`). */
+const TOP_LEVEL_LABEL = /^(?:\p{L}{2,}|xn--[a-z0-9-]+)$/u
+
+/**
+ * Whether the part after the `@` can be a name on the Internet: at least two non-empty labels, the last one a real
+ * top-level domain, and no bracketed literal (`lea@[127.0.0.1]`). That refuses `lea@localhost` and `lea@intranet`:
+ * the relay would take them and write inside its own network.
+ */
+const hasPublicDomain = (address: string): boolean => {
+  const domain = address.slice(address.lastIndexOf('@') + 1)
+  if (domain.includes('[')) return false
+  const labels = domain.split('.')
+  const last = labels[labels.length - 1] ?? ''
+  return (
+    labels.length >= 2 && labels.every((label) => label.length > 0) && TOP_LEVEL_LABEL.test(last)
+  )
+}
+
 export const parseGuestAddress = (raw: unknown): Result<string, DomainError> => {
   if (typeof raw !== 'string' || CONTROL_CHARACTER.test(raw)) {
     return err(DomainError.invalid('rsvp.emailInvalid'))
@@ -20,7 +38,9 @@ export const parseGuestAddress = (raw: unknown): Result<string, DomainError> => 
   if (address.length === 0 || address.length > GUEST_ADDRESS_MAX_CHARS) {
     return err(DomainError.invalid('rsvp.emailInvalid'))
   }
-  return isSingleMailbox(address) ? ok(address) : err(DomainError.invalid('rsvp.emailInvalid'))
+  return isSingleMailbox(address) && hasPublicDomain(address)
+    ? ok(address)
+    : err(DomainError.invalid('rsvp.emailInvalid'))
 }
 
 /**

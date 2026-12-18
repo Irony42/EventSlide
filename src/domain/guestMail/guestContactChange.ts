@@ -53,7 +53,8 @@ export const decideContactChange = (
   if (change === undefined) return { kind: 'keep' }
   if ('remove' in change) return { kind: 'remove' }
   if (held !== null && held.email === change.email) return { kind: 'keep' }
-  const changesToday = counter !== null && counter.addressChangesDay === day ? counter.addressChanges : 0
+  const changesToday =
+    counter !== null && counter.addressChangesDay === day ? counter.addressChanges : 0
   if (changesToday >= ADDRESS_CHANGES_PER_REPLY_PER_DAY) return { kind: 'refused' }
   return {
     kind: 'write',
