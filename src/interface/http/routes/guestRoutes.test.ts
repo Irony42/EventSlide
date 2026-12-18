@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Express } from 'express'
 import request from '../testing/request'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { guestRoutes } from './guestRoutes'
 import { GUEST_COOKIE, requireRole } from '../middleware/authz'
 import { sendNoContent } from '../presenters/send'
@@ -189,6 +189,12 @@ interface Subject {
   readonly tempDir: string
   /** Paths the stand-in moderator handler answered, so a deferral is observable. */
   readonly hostHandlerReached: readonly string[]
+  /** What the route asked to count (spec 44): the refusals it answered with. */
+  readonly engagements: readonly {
+    readonly eventId: string
+    readonly metric: string
+    readonly delta: number
+  }[]
   /** A valid token for the wedding, which is the event in every path below. */
   readonly token: string
   /** A valid token naming the gala: the cross-event attack. */
@@ -228,6 +234,7 @@ const buildSubject = (options: SubjectOptions = {}): Subject => {
   const ids = new SequentialIdGenerator()
   const budget = options.budget ?? { windowMs: 60_000, maxPerWindow: 30 }
   const hostHandlerReached: string[] = []
+  const engagements: { eventId: string; metric: string; delta: number }[] = []
 
   const harness = buildHarness({
     ...(options.config === undefined ? {} : { config: options.config }),
@@ -242,6 +249,9 @@ const buildSubject = (options: SubjectOptions = {}): Subject => {
             : { maxUploadBytesPerRequest: options.maxUploadBytesPerRequest }),
           usecases: {
             uploadPhotos: upload.run,
+            recordEngagement: async (entry) => {
+              engagements.push(entry)
+            },
             listGuestPhotos: makeListGuestPhotos({
               events: deps.events,
               photos,
@@ -391,6 +401,7 @@ const buildSubject = (options: SubjectOptions = {}): Subject => {
     upload,
     tempDir,
     hostHandlerReached,
+    engagements,
     token: harness.issueGuestToken(WEDDING, GUEST),
     galaToken: harness.issueGuestToken(GALA, GUEST),
   }
@@ -463,6 +474,9 @@ describe('POST /api/events/:eventSlug/photos', () => {
     expect(response.status).toBe(429)
     expect(response.body.error.code).toBe('upload.busy')
     expect(response.headers['retry-after']).toBe('2')
+    await vi.waitFor(() =>
+      expect(subject.engagements).toEqual([{ eventId: WEDDING, metric: 'uploadBusy', delta: 1 }]),
+    )
   })
 
   it('takes no upload slot for a request without a valid guest token, whatever the cap', async () => {
@@ -644,6 +658,23 @@ describe('POST /api/events/:eventSlug/photos', () => {
 
     expect(response.status).toBe(413)
     expect(response.body.error.code).toBe('upload.tooLarge')
+    await vi.waitFor(() =>
+      expect(subject.engagements).toEqual([
+        { eventId: WEDDING, metric: 'uploadTooLarge', delta: 1 },
+      ]),
+    )
+  })
+
+  it('counts nothing for a refusal that is not the box being busy or the file being too large', async () => {
+    const subject = buildSubject()
+
+    const response = await request(subject.app)
+      .post(`${BASE}/photos`)
+      .set('Cookie', cookie(subject.token))
+
+    expect(response.status).toBe(400)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(subject.engagements).toEqual([])
   })
 
   it('answers 413 for a batch whose files are each inside the per-file limit but together are not', async () => {
