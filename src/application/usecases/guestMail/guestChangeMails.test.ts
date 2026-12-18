@@ -286,7 +286,37 @@ describe('G4, the invitation changed (spec 45)', () => {
     expect(await state()).toMatchObject({ detailsChangedAt: null, changeMailsSent: 0 })
   })
 
-  it('does not write to a reply changed since the change, nor to one given after it', async () => {
+  it('does not write to a reply its guest changed since the change, nor to one given after it', async () => {
+    await reply('Lea', 'yes')
+    await reply('Hugo', 'maybe')
+    const own = await scene.submit({
+      token,
+      name: 'Paul',
+      answer: 'yes',
+      adults: 1,
+      email: ADDRESS('paul'),
+    })
+    if (!own.ok) throw new Error('no reply made')
+    morning()
+    await edit({ venueName: 'Le Moulin' })
+    scene.clock.advance(HOUR)
+    const changed = await scene.updateOwn({
+      token,
+      editToken: own.value.editToken ?? '',
+      name: 'Paul',
+      answer: 'yes',
+      adults: 2,
+    })
+    if (!changed.ok) throw new Error('not changed')
+    await reply('Zoe', 'yes')
+    scene.clock.advance(HOUR)
+
+    await scene.sweepGuestMails()
+
+    expect(toldTo().sort()).toEqual([ADDRESS('hugo'), ADDRESS('lea')])
+  })
+
+  it('still tells a guest whose reply the host edited after the change (the host edit is not the guest replying)', async () => {
     const lea = await reply('Lea', 'yes')
     await reply('Hugo', 'maybe')
     morning()
@@ -300,12 +330,11 @@ describe('G4, the invitation changed (spec 45)', () => {
       answer: 'yes',
       adults: 2,
     })
-    await reply('Paul', 'yes')
     scene.clock.advance(HOUR)
 
     await scene.sweepGuestMails()
 
-    expect(toldTo()).toEqual([ADDRESS('hugo')])
+    expect(toldTo().sort()).toEqual([ADDRESS('hugo'), ADDRESS('lea')])
   })
 
   it('writes to nobody a reply the host typed, and to nobody when no one gave an address', async () => {

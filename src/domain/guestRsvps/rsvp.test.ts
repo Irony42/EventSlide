@@ -250,6 +250,31 @@ describe('GuestRsvp', () => {
       updatedAt: later,
     })
     expect(first.name).toBe('Léa Martin')
+    expect(second.guestUpdatedAt).toBeNull()
+  })
+
+  it('stamps the guest-side instant when a guest writes, and only then (spec 45, G4)', () => {
+    const later = new Date('2026-11-23T10:00:00Z')
+    const input = {
+      id: asGuestRsvpId('r'),
+      eventId: asEventId('event-1'),
+      householdId: null,
+      editTokenHash: null,
+      reply,
+      now: RSVP_AT,
+    }
+    const byGuest = GuestRsvp.create({ ...input, source: 'open' })
+    const byHost = GuestRsvp.create({ ...input, source: 'host' })
+
+    expect(byGuest.guestUpdatedAt).toBe(RSVP_AT)
+    expect(byHost.guestUpdatedAt).toBeNull()
+    expect(byHost.guestWordAt).toBe(RSVP_AT)
+    expect(byGuest.withReply(reply, later).guestUpdatedAt).toBe(RSVP_AT)
+    expect(byGuest.withGuestReply(reply, later).toProps()).toMatchObject({
+      guestUpdatedAt: later,
+      updatedAt: later,
+    })
+    expect(byHost.withGuestReply(reply, later).guestWordAt).toBe(later)
   })
 })
 
