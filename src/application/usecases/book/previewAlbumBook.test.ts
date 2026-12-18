@@ -20,6 +20,7 @@ import { FakeEventRepository } from '../../testing/fakeEventRepository'
 import { FakeGuestRepository } from '../../testing/fakeGuestRepository'
 import { FakeGuestbookRepository } from '../../testing/fakeGuestbookRepository'
 import { FakeMissionRepository } from '../../testing/fakeMissionRepository'
+import { DEFAULT_EVENT_THEME } from '../../../domain/events/eventTheme'
 import { FakePhotoRepository } from '../../testing/fakePhotoRepository'
 import { FakeReactionRepository } from '../../testing/fakeReactionRepository'
 import {
@@ -538,7 +539,7 @@ describe('where things sit on the page', () => {
         id: 'event-2',
         slug: 'jaune',
         joinCode: 'H7K2QN',
-        settings: { theme: { accentHue: 200 } },
+        settings: { theme: { ...DEFAULT_EVENT_THEME, accentHue: 200 } },
       }),
     )
     for (let i = 0; i < 3; i += 1)
