@@ -7,13 +7,13 @@
  * uploader's raw EXIF. Note what is absent from every DTO below.
  */
 
-import type { SiteStats } from '../../../domain/site/instanceStats'
 import type { AnnouncementKind } from '../../../domain/announcements/announcementRules'
 import type { AnnouncementState } from '../../../domain/announcements/announcementSchedule'
 import type { ClipJobStatus } from '../../../domain/clips/clipJobStatus'
 import type { EventLanguage } from '../../../domain/events/eventLanguage'
 import type { ActivationPeriod } from '../../../domain/site/activationFunnel'
 import type { DiagnosticCheckId, DiagnosticState } from '../../../domain/site/diagnostic'
+import type { ServerHealthState } from '../../../domain/site/serverHealth'
 import type { EventStatus } from '../../../domain/events/eventStatus'
 import type {
   ThemeAmbiance,
@@ -1990,11 +1990,140 @@ export type Wire<T> = T extends Date
       ? { readonly [K in keyof T]: Wire<T[K]> }
       : T
 
+/** The seven languages the app is written in, as the statistics count them. */
+export type StatsLocale = 'fr' | 'en' | 'de' | 'es' | 'it' | 'nl' | 'pt'
+export type StatsLocaleCounts = Readonly<Record<StatsLocale, number>>
+export type StatsChangeDirection = 'up' | 'down' | 'same'
+export type StatsSignupStatus =
+  'unconfirmed' | 'pending' | 'approving' | 'approved' | 'refused' | 'expired'
+
+/** How a figure moved against the period of the same length before. `percent` is `null` from zero. */
+export interface StatsChangeDto {
+  readonly previous: number
+  readonly percent: number | null
+  readonly direction: StatsChangeDirection
+}
+
+export interface StatsSizeBucketDto {
+  readonly bucket: string
+  readonly events: number
+}
+
 /**
  * `GET /api/site/stats`: the operator's statistics of the instance over a period (spec 44, section 4). Counts,
- * sizes and instants only, in the closed vocabulary of `SITE_STATS_SHAPE`: no label, no id, no name.
+ * sizes and instants only, in the closed vocabulary of `SITE_STATS_SHAPE`: no label, no id, no name. Written
+ * out, and no comment inside the bodies, so that `dtoContract.test.ts` compares it with the web's; the presenter
+ * checks it against the domain's `SiteStats`.
  */
-export type SiteStatsDto = Wire<SiteStats>
+export interface SiteStatsDto {
+  readonly period: ActivationPeriod
+  readonly since: string | null
+  readonly asOf: string
+  readonly finishedMinPhotos: number
+  readonly activity: {
+    readonly photos: number
+    readonly clips: number
+    readonly clipSeconds: number
+    readonly guestsArrived: number
+    readonly guestsChannel: number
+    readonly senders: number
+    readonly reactions: number
+    readonly eventsHeld: number
+    readonly medianPhotosPerEvent: number | null
+    readonly bytesReceived: number
+    readonly averagePhotoBytes: number | null
+    readonly averageClipBytes: number | null
+    readonly highlighted: number
+    readonly changes: {
+      readonly photos: StatsChangeDto
+      readonly clips: StatsChangeDto
+      readonly guestsArrived: StatsChangeDto
+      readonly senders: StatsChangeDto
+      readonly reactions: StatsChangeDto
+      readonly eventsHeld: StatsChangeDto
+      readonly bytesReceived: StatsChangeDto
+    } | null
+  }
+  readonly daily: readonly {
+    readonly day: string
+    readonly photos: number
+    readonly clips: number
+  }[]
+  /** 168 cells; `weekday` 0 is Monday, `hour` is the local hour, `average100` is the average times 100. */
+  readonly heatmap: readonly {
+    readonly weekday: number
+    readonly hour: number
+    readonly average100: number
+  }[]
+  readonly load: {
+    readonly peakPerMinute: number
+    readonly peakAt: string | null
+    readonly busy: number
+    readonly tooLarge: number
+    readonly quotaReached: number
+  }
+  readonly origin: { readonly app: number; readonly channel: number; readonly host: number }
+  readonly fate: {
+    readonly published: number
+    readonly pending: number
+    readonly rejected: number
+    readonly hidden: number
+    readonly takenDown: number
+  }
+  readonly moderation: { readonly manual: number; readonly auto: number }
+  readonly sizes: {
+    readonly photos: readonly StatsSizeBucketDto[]
+    readonly guests: readonly StatsSizeBucketDto[]
+    readonly smallEvenings: { readonly events: number; readonly of: number }
+  }
+  readonly languages: {
+    readonly hosts: StatsLocaleCounts
+    readonly invitations: StatsLocaleCounts
+    readonly guests: StatsLocaleCounts | null
+    readonly signups: StatsLocaleCounts
+  }
+  readonly evenings: {
+    readonly reactionsByKind: Readonly<Record<ReactionKind, number>>
+    readonly withMissions: number
+    readonly withoutMissions: number
+    readonly missionPhotos: number
+    readonly guestbookWords: number
+    readonly guestbookVoices: number
+    readonly eventsWithWords: number
+    readonly invitationsOpen: number
+    readonly rsvpYes: number
+    readonly rsvpNo: number
+    readonly households: number
+    readonly announcements: number
+    readonly remoteEvents: number
+  }
+  readonly albums: {
+    readonly activeShareLinks: number
+    readonly linkOpens: number
+    readonly archiveDownloads: number
+    readonly booksRequested: number
+    readonly booksReady: number
+    readonly reelsReady: number
+    readonly purgeHeld: number
+  }
+  readonly accounts: {
+    readonly clients: number
+    readonly clientsCreated: number
+    readonly clientsSuspended: number
+    readonly accounts: number
+    readonly accountsSeen: number
+    readonly withSecondFactor: number
+    readonly events: number
+    readonly eventsCreated: number
+    readonly eventsLive: number
+    readonly ratings: number
+    readonly averageRating10: number | null
+    readonly feedbackNew: number
+    readonly promisedBytes: number
+    readonly usedBytes: number
+    readonly signups: Readonly<Record<StatsSignupStatus, number>>
+  }
+}
 
 /**
  * One line of the log as the **operator** reads it. Unlike the client's view it names the account
@@ -2864,4 +2993,95 @@ export interface SiteDiagnosticCheckDto {
 
 export interface SiteDiagnosticDto {
   readonly checks: readonly SiteDiagnosticCheckDto[]
+}
+
+/**
+ * `GET /api/site/server` (spec 44, section 3; docs/API.md): the box's room, pulse, load and services.
+ * Counts, instants, flags and closed ids; the only free text is the two version strings of `identity`.
+ * Instants are ISO text. Disks the box could not read, and the figures that have no ceiling, are `null`.
+ */
+export interface SiteServerDto {
+  readonly health: ServerHealthState
+  readonly identity: {
+    readonly appVersion: string
+    readonly nodeVersion: string
+    readonly appStartedAt: string
+    readonly machineUptimeSeconds: number
+    readonly cores: number
+  }
+  readonly disk: {
+    readonly media: { readonly freeBytes: number; readonly totalBytes: number } | null
+    readonly database: {
+      readonly freeBytes: number
+      readonly totalBytes: number
+      readonly sameDiskAsMedia: boolean
+    } | null
+  }
+  readonly memory: {
+    readonly appBytes: number
+    readonly appLimitBytes: number | null
+    readonly heapBytes: number
+    readonly rssBytes: number
+    readonly machineTotalBytes: number
+    readonly machineFreeBytes: number
+  }
+  readonly cpu: {
+    readonly load1x100: number
+    readonly load5x100: number
+    readonly load15x100: number
+  }
+  readonly loop: { readonly p99Ms: number; readonly maxMs: number }
+  readonly database: { readonly fileBytes: number; readonly walBytes: number } | null
+  readonly temp: { readonly usedBytes: number; readonly totalBytes: number } | null
+  readonly http: {
+    readonly serverErrors24h: number
+    readonly lastServerErrorAt: string | null
+    readonly medianMs: number
+    readonly p95Ms: number
+  }
+  readonly signupReserve: { readonly requiredBytes: number; readonly allows: boolean }
+  readonly now: {
+    readonly uploads: {
+      readonly photosInFlight: number
+      readonly photosMax: number
+      readonly clipsInFlight: number
+      readonly clipsMax: number
+    }
+    readonly photoProcessing: {
+      readonly running: number
+      readonly limit: number
+      readonly waiting: number
+    }
+    readonly clips: {
+      readonly converting: number
+      readonly queued: number
+      readonly averageSeconds: number | null
+      readonly failed24h: number
+    }
+    readonly streams: { readonly open: number; readonly wallScreens: number }
+    readonly liveEvents: number
+  }
+  readonly services: {
+    readonly mailsToday: number
+    readonly mailDailyCap: number | null
+    readonly pushSubscriptions: number
+    readonly telegramGroups: number
+    readonly telegramLate: number
+    readonly checks: readonly { readonly id: DiagnosticCheckId; readonly state: DiagnosticState }[]
+  }
+  readonly history: readonly {
+    readonly at: string
+    readonly memoryBytes: number
+    readonly load1x100: number
+    readonly loopP99Ms: number
+  }[]
+  readonly diskTrend: {
+    readonly days: readonly {
+      readonly at: string
+      readonly usedBytes: number
+      readonly freeBytes: number
+    }[]
+    readonly growthBytesPerDay: number
+    readonly daysToFull: number | null
+  }
 }

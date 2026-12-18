@@ -1,0 +1,239 @@
+/* The shared SVG charts of the operator's Statistics page. Colours are tokens, never a literal. */
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.axis text,
+.axisText {
+  fill: var(--text-muted);
+  font-size: var(--text-xs);
+  font-family: var(--font-sans);
+}
+
+.grid {
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+}
+
+.hit {
+  fill: transparent;
+}
+
+.column:hover rect:not(.hit) {
+  filter: brightness(1.18);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.swatch {
+  display: inline-block;
+  width: var(--chart-swatch-size);
+  height: var(--chart-swatch-size);
+  margin-inline-end: var(--space-2);
+  border-radius: var(--chart-cell-radius);
+  vertical-align: -1px;
+}
+
+/* ---- Bar list ---- */
+.bars {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.bar {
+  display: contents;
+}
+
+.barLabel {
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.barTrack {
+  height: var(--chart-bar-height);
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  min-width: var(--chart-bar-min);
+  border-start-end-radius: var(--radius-sm);
+  border-end-end-radius: var(--radius-sm);
+  background: var(--accent);
+}
+
+.hatched .barFill {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--text-muted) 0 var(--chart-hatch-stripe),
+    transparent var(--chart-hatch-stripe) var(--chart-hatch-period)
+  );
+}
+
+.barValue {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.barShare {
+  margin-inline-start: var(--space-2);
+  color: var(--text-muted);
+}
+
+/* ---- Heatmap ---- */
+.heat {
+  display: grid;
+  grid-template-columns: var(--chart-heat-gutter) repeat(var(--heat-columns), minmax(0, 1fr));
+  gap: var(--chart-cell-gap);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.heatCell {
+  aspect-ratio: 1.6;
+  border-radius: var(--chart-cell-radius);
+}
+
+.heatCell:hover {
+  outline: var(--chart-line-width) solid var(--text-primary);
+  outline-offset: calc(var(--chart-line-width) / -2);
+}
+
+.heatColumn {
+  white-space: nowrap;
+  overflow: visible;
+}
+
+.scale {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.scaleStep {
+  display: inline-block;
+  width: var(--chart-step-width);
+  height: var(--chart-swatch-size);
+  border-radius: var(--chart-cell-radius);
+}
+
+/* ---- Meter ---- */
+.meter {
+  height: var(--chart-meter-height);
+  margin-block: var(--space-1);
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--surface-overlay);
+}
+
+.meterFill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+}
+
+.meterWarning {
+  background: var(--warning);
+}
+
+/* ---- Stat tile ---- */
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-overlay);
+}
+
+.tileLabel {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.tileValue {
+  font-size: var(--text-xl);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-tight);
+}
+
+.tileUnit {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.tileHint {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  gap: var(--space-3);
+}
+
+.tilesWide {
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+}
+
+/* ---- Line chart marks ---- */
+.line {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-width: var(--chart-line-width);
+}
+
+.area {
+  opacity: var(--chart-area-opacity);
+}
+
+/* ---- Narrow screens: the small tiles go two to a row, the gauges stay full width ---- */
+.tileValue,
+.tileHint,
+.tileLabel {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 30rem) {
+  .tiles:not(.tilesWide) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .tiles:not(.tilesWide) .tile {
+    padding: var(--space-3);
+  }
+}
+
+.chartNote {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}

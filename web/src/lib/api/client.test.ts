@@ -1347,6 +1347,18 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.siteDiagnostic(),
   },
   {
+    name: 'siteServer',
+    verb: 'get',
+    path: '/api/site/server',
+    invoke: (client) => client.siteServer(),
+  },
+  {
+    name: 'siteStats',
+    verb: 'get',
+    path: '/api/site/stats',
+    invoke: (client) => client.siteStats('all'),
+  },
+  {
     name: 'siteAccounts',
     verb: 'get',
     path: '/api/site/accounts',
@@ -2382,6 +2394,14 @@ describe('the word of a guest who cannot come (spec 30, lot 4)', () => {
     await subject().guestAbsentNote('7QX0M4TZ2KD9WB3H', { household: 'LINK' }, { text: 'Merci' })
 
     expect(only().headers).toEqual({ 'X-Household-Token': 'LINK' })
+  })
+})
+
+describe('the operator’s instance statistics', () => {
+  it('asks for the period the operator chose, and for nothing else', async () => {
+    await subject().siteStats('7d')
+
+    expect(only().query).toEqual({ period: '7d' })
   })
 })
 
