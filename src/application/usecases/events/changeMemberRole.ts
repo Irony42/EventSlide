@@ -71,10 +71,9 @@ export const makeChangeMemberRole =
     const target = await memberships.membershipFor(eventId, userId)
     if (target === null) return err(DomainError.notFound('membership.notFound'))
 
-    if (target.role === 'owner' || actorId === userId) {
-      return err(DomainError.conflict('membership.notChangeable'))
-    }
-    if (target.role === role) return ok({ role })
+    // One authority for who may be re-roled: `canChangeMemberRole`. Only an owner gets here, and an owner's own row
+    // is an owner row, so the owner and the self cases are both refused by it.
+    if (target.role !== 'owner' && target.role === role) return ok({ role })
     if (!canChangeMemberRole(allowed.value, target.role, role)) {
       return err(DomainError.conflict('membership.notChangeable'))
     }
