@@ -9,13 +9,15 @@ import { BOOK_LENGTH_TARGET, BOOK_LENGTHS, BOOK_STYLES, defaultBookStyle } from 
  */
 
 describe('the style an ambiance suggests', () => {
-  it('is one of the three styles, for every ambiance', () => {
+  it('is one of the styles, for every ambiance', () => {
     for (const ambiance of THEME_AMBIANCES)
       expect(BOOK_STYLES).toContain(defaultBookStyle(ambiance))
   })
 
-  it('suggests every style somewhere, and Classique by default', () => {
-    expect(new Set(THEME_AMBIANCES.map(defaultBookStyle))).toEqual(new Set(BOOK_STYLES))
+  it('suggests the five ambiance styles, Planche-contact, La Gazette and Collection being chosen by hand, and Classique by default', () => {
+    expect(new Set(THEME_AMBIANCES.map(defaultBookStyle))).toEqual(
+      new Set(BOOK_STYLES.filter((style) => !['planche', 'gazette', 'collection'].includes(style))),
+    )
     expect(defaultBookStyle('eventslide')).toBe('classique')
   })
 })

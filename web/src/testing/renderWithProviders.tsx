@@ -763,7 +763,12 @@ export const aPreviewPhoto = (
   author: null,
   mission: null,
   missionLabel: null,
+  authorLabel: null,
   hearts: 0,
+  time: '21:47',
+  photoNumber: 1,
+  selectionNumber: 1,
+  byline: 'Photo\u00a0: Léa, 21:47',
   ...overrides,
 })
 
@@ -783,6 +788,10 @@ export const aPreviewPage = (
   boxes,
   messages: [],
   firstMessages: false,
+  circled: [],
+  sheet: null,
+  empties: [],
+  stickerRange: null,
   ...overrides,
 })
 
@@ -792,7 +801,16 @@ export const aPreviewPage = (
  */
 export const aBookPreview = (overrides: Partial<BookPreviewDto> = {}): BookPreviewDto => ({
   style: 'classique',
-  look: { fullBleed: false, polaroid: false, minBodySize: 9 },
+  look: {
+    fullBleed: false,
+    polaroid: false,
+    mount: 'none',
+    cover: 'plain',
+    captionStyle: 'plain',
+    chapterOpener: 'centered',
+    completionPage: false,
+    minBodySize: 9,
+  },
   colours: {
     paper: '#f8f5ef',
     ink: '#2b2622',
@@ -800,6 +818,8 @@ export const aBookPreview = (overrides: Partial<BookPreviewDto> = {}): BookPrevi
     accentText: '#7a5a22',
     accentStrong: '#8f6a2a',
     accentInk: '#ffffff',
+    accentOnGlass: '#444444',
+    accentOnFilm: '#e0891f',
   },
   language: 'fr',
   cover: { title: 'Mariage', subtitle: '14 juin 2026', photo: aPreviewPhoto('p1') },
@@ -851,6 +871,8 @@ export const aBookPreview = (overrides: Partial<BookPreviewDto> = {}): BookPrevi
   photoCount: 3,
   albumPhotos: 42,
   chapters: [],
+  gazette: null,
+  riso: null,
   contents: [],
   stats: { photos: 3, photographers: 1, hearts: 0, messages: 0 },
   texts: {
@@ -863,7 +885,11 @@ export const aBookPreview = (overrides: Partial<BookPreviewDto> = {}): BookPrevi
     favourites: 'Les coups de cœur',
     guestbook: "Le livre d'or",
     createdWith: 'Album créé avec EventSlide',
+    circledNote: 'Les vues cerclées au crayon sont agrandies sur les pages suivantes.',
+    emptyCase: 'non retenue',
+    collectionComplete: 'Collection complète',
   },
+  completion: { kept: 3, total: 3, holes: false },
   thanks: { heading: 'Merci à nos 1 photographes', names: [{ name: 'Léa', photoCount: 3 }] },
   closingNotes: [],
   ...overrides,

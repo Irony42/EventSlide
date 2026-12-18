@@ -36,6 +36,55 @@ describe('bookOptionsSchema', () => {
   })
 })
 
+describe('bookOptionsSchema, the design choices of spec 46', () => {
+  const CHOSEN = {
+    cover: 'masthead',
+    opener: 'hour',
+    endpapers: 'mosaic',
+    guestbook: 'postcards',
+    timeline: true,
+    hourFooter: false,
+    emptyCases: true,
+  } as const
+
+  it('reads a row written before them, and gives it none (an absent choice is the default)', () => {
+    const read = bookOptionsSchema.parse(JSON.parse(JSON.stringify(OPTIONS)))
+
+    expect(read).toEqual(OPTIONS)
+    for (const key of Object.keys(CHOSEN)) expect(read).not.toHaveProperty(key)
+  })
+
+  it('reads every choice back as it was written', () => {
+    const written = { ...OPTIONS, ...CHOSEN }
+
+    expect(bookOptionsSchema.parse(JSON.parse(JSON.stringify(written)))).toEqual(written)
+  })
+
+  it.each([
+    ['an unknown cover', { cover: 'gold' }],
+    ['an unknown opener', { opener: 'hourglass' }],
+    ['an endpapers value that is not one', { endpapers: 'marble' }],
+    ['an unknown guest book object', { guestbook: 'scroll' }],
+    ['a flag that is not a boolean', { timeline: 1 }],
+    ['a flag spelled as a word', { emptyCases: 'yes' }],
+  ])('refuses %s', (_name, extra) => {
+    expect(bookOptionsSchema.safeParse({ ...OPTIONS, ...extra }).success).toBe(false)
+  })
+})
+
+describe('bookPlanSchema, spec 46', () => {
+  it('stores no rank table: a 3.26 plan stays readable by a 3.25 server', () => {
+    const { photos, messages } = generateAlbum(9)
+    const plan = JSON.parse(
+      JSON.stringify(composeBook({ photos, messages, counts: COUNTS }, OPTIONS)),
+    ) as Record<string, unknown>
+
+    expect(Object.keys(plan)).not.toContain('photoNumbers')
+    expect(Object.keys(plan)).not.toContain('selectionNumbers')
+    expect(bookPlanSchema.safeParse({ ...plan, photoNumbers: {} }).success).toBe(false)
+  })
+})
+
 describe('bookPlanSchema', () => {
   it('reads back, whole, the plan composeBook makes (JSON in the middle)', () => {
     for (const seed of [3, 9, 21, 40]) {
