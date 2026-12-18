@@ -21,6 +21,7 @@ const REQUIREMENTS: readonly RoleRequirement[] = [
   'manage',
   'delete',
   'inviteModerators',
+  'duplicate',
 ]
 
 describe('requireEventRole', () => {
@@ -72,7 +73,7 @@ describe('requireEventRole', () => {
     expect(result.ok && result.value).toBe('moderator')
   })
 
-  it.each(['manage', 'delete', 'inviteModerators'] as const)(
+  it.each(['manage', 'delete', 'inviteModerators', 'duplicate'] as const)(
     'tells a moderator that %s is the host’s, which they may know as a member',
     async (requirement) => {
       const result = await ask(MODERATOR, requirement)

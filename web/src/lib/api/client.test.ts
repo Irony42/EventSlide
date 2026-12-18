@@ -386,6 +386,12 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.createEvent({ name: 'Camille & Sacha' }),
   },
   {
+    name: 'duplicateEvent',
+    verb: 'post',
+    path: `/api/events/${SLUG}/duplicate`,
+    invoke: (client) => client.duplicateEvent(SLUG, { name: 'Camille & Sacha (copie)' }),
+  },
+  {
     name: 'getEvent',
     verb: 'get',
     path: `/api/events/${SLUG}`,
