@@ -584,7 +584,12 @@ describe('the text of the story pages', () => {
           withPrint: false,
           input,
           faces: facesOf(input.style),
-          bytes: new Map(),
+          // A section opening of the Gazette carries its lead photograph: the image is real, the words are what is read.
+          bytes: new Map(
+            await Promise.all(
+              page.slots.map(async (slot) => [slot.photoId, await input.photo(slot.photoId)] as const),
+            ),
+          ),
           prepared: new Map(),
           texts: await input.pageTexts(page),
           trace,

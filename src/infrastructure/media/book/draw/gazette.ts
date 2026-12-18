@@ -93,7 +93,7 @@ export const drawWhiteFrame = async (
   const { doc, input } = ctx
   const large = slot.w >= 0.5 * TRIM_PT
   const pad = (large ? G.frameWidth : 1.1) * MM
-  const bylineH = large ? 12 : 9
+  const bylineH = large ? 14 : 10
   const captionH = extras.caption !== null && large ? 30 : 0
   const room = bylineH + 3 + (captionH > 0 ? captionH + 3 : 0)
   const avail: Rect = { x: slot.x + pad, y: slot.y + pad, w: slot.w - 2 * pad, h: Math.max(slot.h - room - 2 * pad, 6 * MM) }

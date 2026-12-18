@@ -96,7 +96,7 @@ export function WhiteFramePhoto({
 }) {
   const large = slot.w >= 50
   const pad = ptPct((large ? 1.6 : 1.1) * 2.835)
-  const bylineH = large ? 12 : 9
+  const bylineH = large ? 14 : 10
   const captionH = photo.caption !== null && large ? 30 : 0
   const room = bylineH + 3 + (captionH > 0 ? captionH + 3 : 0)
   const avail = {
