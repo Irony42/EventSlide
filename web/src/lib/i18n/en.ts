@@ -3857,8 +3857,7 @@ export const en: UiText = {
       circledAuto: 'Automatic',
       /* Spec 46 (Ronéo): the stamp's choice. */
       stampLegend: 'Stamp',
-      stampHint:
-        'The stamp of the Ronéo card. “Free” is a claim: choose it only if entry is free.',
+      stampHint: 'The stamp of the Ronéo card. “Free” is a claim: choose it only if entry is free.',
       degradedDress:
         'So that everything fits at 7 pt or more on this design, the dress-code line is removed.',
       degradedProgramme:

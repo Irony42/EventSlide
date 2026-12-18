@@ -167,6 +167,14 @@ describe('Ronéo', () => {
     expect(container.querySelector('img')).toBeNull()
   })
 
+  it('hides the square’s photograph under a programme, and keeps the story’s', () => {
+    const square = draw({ ...INVITATION, moments: MOMENTS }, { surface: 'square', photoUrl: PHOTO })
+    expect(square.container.querySelector('img')).toBeNull()
+    square.unmount()
+    const story = draw({ ...INVITATION, moments: MOMENTS }, { surface: 'story', photoUrl: PHOTO })
+    expect(story.container.querySelector('img')).not.toBeNull()
+  })
+
   it('prints no link line on paper under a programme: the QR is there', () => {
     const { container } = draw({ ...INVITATION, moments: MOMENTS })
     expect(textOf(container)).not.toContain('Répondre')
