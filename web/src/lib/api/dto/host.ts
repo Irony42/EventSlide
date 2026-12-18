@@ -177,7 +177,7 @@ export type AlbumBookDto =
     }
 /** The three styles of the photo book (spec 26). */
 export type AlbumBookStyle =
-  'classique' | 'magazine' | 'souvenir' | 'noir' | 'planche' | 'gazette' | 'collection'
+  'classique' | 'magazine' | 'souvenir' | 'noir' | 'planche' | 'gazette' | 'collection' | 'riso'
 /** Every photograph, or the best ones, to a length (spec 26). */
 export type AlbumBookSelection =
   { readonly kind: 'all' } | { readonly kind: 'best'; readonly target: 60 | 120 | 200 }
@@ -655,6 +655,17 @@ export interface BookPreviewPageDto {
  * The plan a book of the chosen options would have (spec 26), made by the server with the code that
  * makes the PDF. Transcribed from `BookPreviewDto`. Moderators only: it carries guest words.
  */
+/** What Riso prints and the inks it is printed in (`BookPreviewRiso` of the use case). */
+export interface BookPreviewRisoDto {
+  readonly thanks: string
+  readonly bye: string
+  readonly proof: string
+  /** A light theme colour (yellow, amber): its disc is not overprinted on the blue, its shadow is darker. */
+  readonly light: boolean
+  readonly shadow: string
+  readonly overlap: string
+}
+
 /** What La Gazette prints around the plan's figures (`BookPreviewGazette` of the use case). */
 export interface BookPreviewGazetteDto {
   readonly name: string
@@ -678,7 +689,7 @@ export interface BookPreviewGazetteDto {
 
 export interface BookPreviewDto {
   readonly style:
-    'classique' | 'magazine' | 'souvenir' | 'noir' | 'planche' | 'gazette' | 'collection'
+    'classique' | 'magazine' | 'souvenir' | 'noir' | 'planche' | 'gazette' | 'collection' | 'riso'
   readonly colours: {
     readonly paper: string
     readonly ink: string
@@ -693,10 +704,10 @@ export interface BookPreviewDto {
   readonly look: {
     readonly fullBleed: boolean
     readonly polaroid: boolean
-    readonly mount: 'none' | 'polaroid' | 'corners' | 'frame' | 'whiteFrame' | 'sticker'
-    readonly cover: 'plain' | 'photoFull' | 'cloth' | 'roll' | 'masthead' | 'flatColour'
+    readonly mount: 'none' | 'polaroid' | 'corners' | 'frame' | 'whiteFrame' | 'sticker' | 'duotone'
+    readonly cover: 'plain' | 'photoFull' | 'cloth' | 'roll' | 'masthead' | 'flatColour' | 'duotone'
     readonly captionStyle: 'plain' | 'gel' | 'frameNo' | 'byline' | 'stickerNo'
-    readonly chapterOpener: 'centered' | 'glassine' | 'contact' | 'bandeau' | 'series'
+    readonly chapterOpener: 'centered' | 'glassine' | 'contact' | 'bandeau' | 'series' | 'flat'
     readonly completionPage: boolean
     readonly minBodySize: number
   }
@@ -742,6 +753,7 @@ export interface BookPreviewDto {
     readonly collectionComplete: string
   }
   readonly gazette: BookPreviewGazetteDto | null
+  readonly riso: BookPreviewRisoDto | null
   readonly completion: { readonly kept: number; readonly total: number; readonly holes: boolean }
   readonly thanks: {
     readonly heading: string

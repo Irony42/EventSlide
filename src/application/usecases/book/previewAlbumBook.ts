@@ -1,6 +1,7 @@
 import { checkBookSize } from '../../../domain/book/bookCaps'
 import { chapterSubtitleText, chapterTitleText } from '../../../domain/book/bookChapters'
 import { chapterBrief, editionsLine, standfirst } from '../../../domain/book/bookGazette'
+import { risoInks } from '../../../domain/book/bookRiso'
 import {
   chapterNumeral,
   contentsEntries,
@@ -141,6 +142,16 @@ export interface BookPreviewPage {
   readonly stickerRange: string | null
 }
 
+/** What Riso prints, and the colours its two inks make: the shadow of a title and the overlap (`bookRiso`). */
+export interface BookPreviewRiso {
+  readonly thanks: string
+  readonly bye: string
+  readonly proof: string
+  readonly light: boolean
+  readonly shadow: string
+  readonly overlap: string
+}
+
 /** What La Gazette prints around the plan's figures, in the book's language (`bookGazette`). */
 export interface BookPreviewGazette {
   readonly name: string
@@ -224,6 +235,8 @@ export interface BookPreview {
   }
   /** The words and figures of La Gazette's pages; `null` for every other style. */
   readonly gazette: BookPreviewGazette | null
+  /** Riso's words and inks; `null` for every other style. */
+  readonly riso: BookPreviewRiso | null
   /** The tally of a collection: the stickers stuck, and the numbers the evening had. */
   readonly completion: { readonly kept: number; readonly total: number; readonly holes: boolean }
   readonly thanks: {
@@ -604,6 +617,23 @@ export const makePreviewAlbumBook =
             signoff: texts.gazette.signoff,
           }
         : null,
+      riso:
+        style.mount === 'duotone'
+          ? (() => {
+              const inks = risoInks(
+                resolveBookColours(options.style, event.settings.theme.accentHue).accent,
+                style.paper,
+              )
+              return {
+                thanks: texts.riso.thanks,
+                bye: texts.riso.bye,
+                proof: texts.riso.proof,
+                light: inks.light,
+                shadow: inks.shadow,
+                overlap: inks.overlap,
+              }
+            })()
+          : null,
       completion: {
         kept: plan.selectedCount,
         total:

@@ -1,4 +1,5 @@
 import sharp from 'sharp'
+import { NIGHT_MEAN, RISO_TOKENS, toneLevel } from '../../../domain/book/bookRiso'
 
 /**
  * What the book asks of `sharp`: one photograph at a time, never anything global (`concurrency`,
@@ -157,3 +158,112 @@ export const clothTexture = once(async () => {
     .jpeg({ quality: 85 })
     .toBuffer()
 })
+
+/**
+ * The uncoated paper of Riso: a square of faint fibres from a seeded generator, the same every time, made once and
+ * tiled by the renderer. It is **opaque** and already the paper's colour (no blend, so no transparency in the printer
+ * version): the grain is in the pixels, not laid over them.
+ */
+export const grainTexture = once(async () => {
+  const size = 256
+  const raw = Buffer.alloc(size * size * 3)
+  const paper = [0xef, 0xee, 0xe8] as const
+  let state = 0x6d2b79f5
+  for (let i = 0; i < size * size; i += 1) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+    const grain = (state >>> 24) % 9
+    raw[i * 3] = paper[0] - grain
+    raw[i * 3 + 1] = paper[1] - grain
+    raw[i * 3 + 2] = paper[2] - grain
+  }
+  return sharp(raw, { raw: { width: size, height: size, channels: 3 } })
+    .blur(0.5)
+    .jpeg({ quality: 85 })
+    .toBuffer()
+})
+
+const channelsOf = (hex: string): [number, number, number] => [
+  parseInt(hex.slice(1, 3), 16),
+  parseInt(hex.slice(3, 5), 16),
+  parseInt(hex.slice(5, 7), 16),
+]
+
+/** A disc to be printed over a photograph, in the photograph's own pixels. */
+export interface DiscPixels {
+  readonly cx: number
+  readonly cy: number
+  readonly r: number
+  /** The ink of the disc, multiplied into the photograph where they overlap. */
+  readonly color: string
+}
+
+export interface DuotoneOptions {
+  readonly blue: string
+  readonly paper: string
+  /** Pixels per millimetre of the print, to size the halftone dots. */
+  readonly pixelsPerMm: number
+  /** The disc to pre-merge into the photograph (the printer version); `null` leaves the overlap to the blend mode. */
+  readonly disc: DiscPixels | null
+  readonly quality: number
+}
+
+/** The share of paper let into the lattice between two dots of the halftone (the mock-up's 0.18). */
+const SCREEN_LIGHTEN = 0.18
+/** The dot's radius, in pitches: outside it the paper shows through a little. */
+const DOT_RADIUS_SQUARED = 0.27 * 0.27
+
+/**
+ * A photograph printed in one ink: its grey, brought to 8 to 92 % with a gamma of 0.7 (0.5 when its mean grey says it was
+ * taken at night), becomes the blend from the blue (shadows) to the paper (highlights); a halftone lattice lightens the
+ * space between dots (indicative: 60 lpi is the printer's). With a `disc`, the printer's version multiplies the disc's
+ * ink into the pixels it covers (edges anti-aliased), so the overlap is drawn as the third tone and no blend is needed.
+ */
+export const duotone = async (
+  from: Prepared,
+  options: DuotoneOptions,
+): Promise<Prepared & { readonly night: boolean }> => {
+  const { data, info } = await sharp(from.jpeg).greyscale().raw().toBuffer({ resolveWithObject: true })
+  const { width, height } = info
+  let sum = 0
+  for (let i = 0; i < data.length; i += 1) sum += data[i]!
+  const night = sum / data.length / 255 < NIGHT_MEAN
+  const levels = new Float32Array(256)
+  for (let v = 0; v < 256; v += 1) levels[v] = toneLevel(v / 255, night)
+  const [br, bg, bb] = channelsOf(options.blue)
+  const [pr, pg, pb] = channelsOf(options.paper)
+  const out = Buffer.alloc(width * height * 3)
+  const pitch = Math.max(2, RISO_TOKENS.dotPitchMm * options.pixelsPerMm)
+  const disc = options.disc === null ? null : { ...options.disc, rgb: channelsOf(options.disc.color) }
+  for (let y = 0; y < height; y += 1) {
+    const fy = ((y + 0.5) / pitch) % 1 - 0.5
+    for (let x = 0; x < width; x += 1) {
+      const level = levels[data[y * width + x]!]!
+      let r = br + (pr - br) * level
+      let g = bg + (pg - bg) * level
+      let b = bb + (pb - bb) * level
+      const fx = ((x + 0.5) / pitch) % 1 - 0.5
+      if (fx * fx + fy * fy > DOT_RADIUS_SQUARED) {
+        r += (pr - r) * SCREEN_LIGHTEN
+        g += (pg - g) * SCREEN_LIGHTEN
+        b += (pb - b) * SCREEN_LIGHTEN
+      }
+      if (disc !== null) {
+        const reach = disc.r - Math.hypot(x + 0.5 - disc.cx, y + 0.5 - disc.cy) + 0.5
+        const cover = reach <= 0 ? 0 : reach >= 1 ? 1 : reach
+        if (cover > 0) {
+          r += (r * (disc.rgb[0] / 255) - r) * cover
+          g += (g * (disc.rgb[1] / 255) - g) * cover
+          b += (b * (disc.rgb[2] / 255) - b) * cover
+        }
+      }
+      const at = (y * width + x) * 3
+      out[at] = Math.round(r)
+      out[at + 1] = Math.round(g)
+      out[at + 2] = Math.round(b)
+    }
+  }
+  const { data: jpeg, info: result } = await sharp(out, { raw: { width, height, channels: 3 } })
+    .jpeg({ quality: options.quality })
+    .toBuffer({ resolveWithObject: true })
+  return { jpeg, width: result.width, height: result.height, night }
+}

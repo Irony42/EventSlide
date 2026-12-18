@@ -1,4 +1,5 @@
 import type { BookRenderInput, PageTexts } from '../../../../application/ports/bookRenderer'
+import { mixHex } from '../../../../domain/book/bookRiso'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import type { Prepared } from '../bookImages'
 import { covers, type FaceRole, type Faces } from '../bookFonts'
@@ -69,6 +70,15 @@ export interface TextTrace {
 }
 
 export const origin = (mode: Mode): number => (mode === 'print' ? BLEED_PT : 0)
+
+/**
+ * A colour at an opacity. Riso's printer version has **no transparency** (spec 46, 7.5), so there the colour is mixed into
+ * the paper instead and drawn opaque; everywhere else it is the colour with its alpha, as it always was.
+ */
+export const inkAt = (ctx: DrawContext, color: string, opacity = 1): { color: string; opacity: number } =>
+  opacity < 1 && ctx.mode === 'print' && ctx.input.style.mount === 'duotone'
+    ? { color: mixHex(ctx.input.colours.paper, color, opacity), opacity: 1 }
+    : { color, opacity }
 
 /** A box in percent of the cut page, as points on the sheet. `spanOffset` shifts the right half of a double page. */
 export interface Rect {
@@ -166,8 +176,11 @@ export const drawText = (ctx: DrawContext, text: string, box: Rect, options: Tex
     throw new TextOverflowError(shown, tooWide() ? doc.widthOfString(shown) : height, tooWide() ? box.w : box.h, size)
   }
   const y = options.valign === 'middle' ? box.y + Math.max(0, (box.h - height) / 2) : box.y
+  const ink = inkAt(ctx, options.color, options.opacity ?? 1)
   doc.save()
-  doc.fillColor(options.color).opacity(options.opacity ?? 1)
+  doc.fillColor(ink.color)
+  // The other styles have always written their alpha, even 1 (their reference is byte-pinned); Riso writes none at all.
+  if (ink.opacity < 1 || ctx.input.style.mount !== 'duotone') doc.opacity(ink.opacity)
   doc.text(shown, box.x, y, {
     characterSpacing: spacing,
     width: box.w,

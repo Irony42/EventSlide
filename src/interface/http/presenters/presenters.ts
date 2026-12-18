@@ -35,6 +35,7 @@ import type {
   TestSessionDto,
   BookPreviewDto,
   BookPreviewGazetteDto,
+  BookPreviewRisoDto,
   BookPreviewPageDto,
   BookPreviewPhotoDto,
   AlbumExportDto,
@@ -287,6 +288,7 @@ const toBookPreviewPhotoDto = (slug: string, photo: BookPreviewPhoto): BookPrevi
 export const toBookPreviewDto = (slug: string, preview: BookPreview): BookPreviewDto => ({
   ...preview,
   gazette: preview.gazette satisfies BookPreviewGazetteDto | null,
+  riso: preview.riso satisfies BookPreviewRisoDto | null,
   cover: { ...preview.cover, photo: toBookPreviewPhotoDto(slug, preview.cover.photo) },
   pages: preview.pages.map((page): BookPreviewPageDto => ({
     ...page,

@@ -15,9 +15,10 @@ export const defaultBookStyle = (ambiance: ThemeAmbiance): AlbumBookStyle => {
     case 'flocons':
       return 'noir'
     case 'guinguette':
+    case 'billetdoux':
+      return 'riso'
     case 'bivouac':
     case 'veillee':
-    case 'billetdoux':
       return 'souvenir'
     case 'eventslide':
     case 'champs':
@@ -37,6 +38,7 @@ export const BOOK_STYLES: readonly AlbumBookStyle[] = [
   'planche',
   'gazette',
   'collection',
+  'riso',
 ]
 
 /** The lengths of a selection and the photographs each aims at (`BOOK_SELECTION_TARGETS` on the server). */

@@ -55,6 +55,11 @@ export const BOOK_FACE_FILES: Readonly<
     // The italic of a standfirst (the `dek` of a newspaper).
     caption: 'SourceSerif4-Italic.ttf',
   },
+  riso: {
+    title: 'BricolageGrotesque-ExtraBold.ttf',
+    body: 'BricolageGrotesque-Regular.ttf',
+    authors: 'BricolageGrotesque-ExtraBold.ttf',
+  },
   collection: {
     title: 'BarlowCondensed-ExtraBoldItalic.ttf',
     body: 'Barlow-Regular.ttf',

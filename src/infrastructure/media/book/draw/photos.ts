@@ -11,6 +11,7 @@ import { drawCornerMount } from './noir'
 import { drawSticker } from './collection'
 import { drawFrameMount } from './planche'
 import { drawWhiteFrame } from './gazette'
+import { drawDuotonePhoto, drawDuotoneWideHalf } from './riso'
 
 export interface PhotoExtras {
   readonly caption: string | null
@@ -159,6 +160,10 @@ export const drawPhoto = async (
     await drawSticker(ctx, id, rect, extras, slot.role === 'hero' && rect.w >= 0.5 * TRIM_PT)
     return
   }
+  if (style.mount === 'duotone' && template !== 'wide') {
+    await drawDuotonePhoto(ctx, id, rect, template, slot.role === 'hero', contain, extras)
+    return
+  }
   if (style.mount === 'polaroid' && template !== 'wide') {
     await drawPolaroid(ctx, id, rect, extras)
     return
@@ -285,6 +290,7 @@ export const drawWideHalf = async (
   half: 'left' | 'right',
   extras: PhotoExtras,
 ): Promise<void> => {
+  if (ctx.input.style.mount === 'duotone') return drawDuotoneWideHalf(ctx, id, half, extras)
   const { doc, mode } = ctx
   const whole: Rect = {
     x: origin(mode),
