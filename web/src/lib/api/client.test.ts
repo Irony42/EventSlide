@@ -937,6 +937,12 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.guestInvitePage('7QX0M4TZ2KD9WB3H'),
   },
   {
+    name: 'guestMailStop',
+    verb: 'post',
+    path: '/api/i/mail-stop/7QX0M4TZ2KD9WB3H',
+    invoke: (client) => client.guestMailStop('7QX0M4TZ2KD9WB3H'),
+  },
+  {
     name: 'rsvpForm',
     verb: 'get',
     path: `/api/events/${SLUG}/rsvp-form`,

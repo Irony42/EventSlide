@@ -4375,7 +4375,34 @@ guestbook, challenge, announcements, souvenir counts), with the same suspension 
 unknown event, so drafts cannot be enumerated). It exposes the event's name and look, never its join code or link, and no
 photograph but the rehearsal's and no guest's name.
 
-## 32. Duplicating an event
+## 32. The mail to the guests (spec 45, ADR 0030)
+
+A guest may give an e-mail address with a reply (`GUEST_MAILS=on`, off by default). This is a new piece of personal data and a new unauthenticated write.
+
+### The address is the guest's, never the host's
+
+- **Stored once, beside the reply** (`guest_rsvp_contacts`, migration 052, `ON DELETE CASCADE` from the reply), erased with the reply, by the guest's own change or stop, by the retention sweep and by the erasure of the client.
+  No other table holds it. The ledger of the mails sent (`guest_mail_notices`) and the counters (`guest_mail_throttle`) key on a **digest** of the address (`addressKey`), never the address.
+- **No reader gives it back.** The host's list says `hasMail` and a count; a guest's own reply says it masked (`a***@domaine.fr`); a mail goes to the address read at send time.
+  **The masked form is visible to every holder of the reply's link**: the reply's own token, and, for a household, the household's link, which several people may hold (a family, a shared phone). It shows the first character of the local part and the domain, nothing more; a one-character local part shows `*@domaine.fr`, so the first character is never the whole of it. A household's link is a shared secret and the mask is its reader's hint, not a secret from them.
+  The reply's DTOs, the CSV exports, the audit log and every log line are tested not to contain it (`guestMail*` tests, the log canary in `guestRsvpPublicRoutes.test.ts`).
+- **An address is a thing a stranger can type**, so the mail is a service to the guest and not a way to write to someone: one receipt per address per day, ten mails per address
+  per day, a ceiling per event and per box (`GUEST_MAIL_MAX_PER_DAY`), three changes of address per reply per day, and the honeypot is answered like a real reply while writing and sending nothing.
+
+### `POST /api/i/mail-stop/:stopToken`: an unauthenticated route out of the CSRF gate, on purpose
+
+A mail client posts the one-click unsubscribe by itself, with no cookie and no CSRF token (RFC 8058), so the route is mounted **ahead of** the global `requireCsrfToken` (`server.ts`;
+the CSRF coverage test lists it among its few exceptions). What bounds it: the credential is the stop token (minted by the box, stored in clear in the row it erases, 128 bits at least);
+it can **only erase one address**, so a forged call harms nobody; it answers `204` for every token so it is no oracle; it has its own IP limiter and a 1 KB form parser of its own;
+a `GET` of the path does nothing, and the link a guest opens from the mail is a page that asks before it posts.
+
+### Tokens stay out of logs
+
+The stop token travels in the path of the unauthenticated route (a mail client has nothing else to send), so the access log and the error handler name the route, not the path:
+`/api/i/mail-stop/:token` (`loggablePath`, pinned in `errorHandler.test.ts`), like the gallery and invitation tokens. In the page link it travels in the fragment (`#s=`), which no server sees, and
+is removed from the address bar on arrival. A reply's link keeps its own `#r=` fragment. No mail body, subject or address is logged: a failed send logs the error's name only.
+
+## 33. Duplicating an event
 
 `POST /api/events/:slug/duplicate` reads one event's settings, files and rows and writes them into another, so it is held to these rules, each with a test
 (`duplicateEvent.test.ts`, `duplicateEvent.container.test.ts`, `eventRoutes.test.ts`).

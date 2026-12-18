@@ -5,9 +5,11 @@ import { narrowMoments } from '../../../domain/guestRsvps/rsvpFormMoments'
 import type { RsvpSettings } from '../../../domain/guestRsvps/rsvpSettings'
 import type { RsvpStats } from '../../../domain/guestRsvps/rsvpStats'
 import type { DomainError } from '../../../domain/shared/errors'
-import type { EventId, UserId } from '../../../domain/shared/ids'
+import type { EventId, GuestRsvpId, UserId } from '../../../domain/shared/ids'
 import { ok, type Result } from '../../../domain/shared/result'
 import type { Clock } from '../../ports/clock'
+import type { GuestContactRepository } from '../../ports/guestContactRepository'
+import type { GuestInviteRepository } from '../../ports/guestInviteRepository'
 import type { GuestHouseholdRepository } from '../../ports/guestHouseholdRepository'
 import type { GuestRsvpRepository } from '../../ports/guestRsvpRepository'
 import type { MailPreferenceRepository } from '../../ports/mailPreferenceRepository'
@@ -33,12 +35,23 @@ export interface RsvpList extends RsvpSituation {
   readonly unseen: number
   /** The caller ticked the daily summary of the replies for this event (spec 32, R2). */
   readonly rsvpDigest: boolean
+  /** The replies that gave an address (spec 45): who has an envelope. Never the address. */
+  readonly withMail: ReadonlySet<GuestRsvpId>
+  /** How many replies of the event gave an address, the replies the list holds or not. */
+  readonly mailCount: number
+  /** The invitation's own switch for the mails to guests (on by default). */
+  readonly guestMails: boolean
 }
 
 export interface ListRsvpsDeps extends RsvpAccessDeps {
   readonly rsvps: Pick<GuestRsvpRepository, 'listByEvent' | 'unseenCount'>
   readonly households: Pick<GuestHouseholdRepository, 'listByEvent'>
   readonly preferences: Pick<MailPreferenceRepository, 'digestFor'>
+  readonly invites: Pick<
+    GuestInviteRepository,
+    'findByEvent' | 'findRsvpSettings' | 'findMailSettings'
+  >
+  readonly contacts: Pick<GuestContactRepository, 'withContact' | 'countFor'>
   readonly clock: Clock
 }
 
@@ -67,5 +80,11 @@ export const makeListRsvps =
       stats,
       unseen: await deps.rsvps.unseenCount(eventId, actorId),
       rsvpDigest: (await deps.preferences.digestFor(eventId, actorId)).on,
+      withMail: await deps.contacts.withContact(
+        eventId,
+        shown.map((rsvp) => rsvp.id),
+      ),
+      mailCount: await deps.contacts.countFor(eventId),
+      guestMails: (await deps.invites.findMailSettings(eventId))?.guestMails ?? true,
     })
   }

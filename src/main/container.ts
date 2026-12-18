@@ -260,6 +260,8 @@ export interface Container {
   readonly streamHub: StreamHub
   /** How many photograph requests wait for their turn at the processing gate now (read only). */
   readonly photoQueueDepth: () => number
+  /** Resolves once the guests' receipts in flight are settled (spec 45): the shutdown waits on it, briefly. */
+  readonly mailIdle: () => Promise<void>
   dispose(): Promise<void>
 }
 
@@ -753,6 +755,7 @@ export const createContainer = async (
         : { publicKey: config.push.publicKey, allowedHosts: config.push.allowedHosts },
     operatorResetLinks: config.operatorResetLinks,
     hostMailNotices: config.hostMail.notices === 'on',
+    guestMails: config.guestMail.mails === 'on',
     hostFeedback: config.hostFeedback,
     defaultEventQuotaBytes: config.uploads.defaultEventQuotaBytes,
     maxEventQuotaBytes: config.uploads.maxEventQuotaBytes,
@@ -1343,6 +1346,7 @@ export const createContainer = async (
     readiness,
     streamHub,
     photoQueueDepth,
+    mailIdle: () => usecases.guestMail.idle(),
     dispose: async () => {
       // First: a sweep that started after the database was closed would log a failure
       // for every expired event and delete none of them. An already-running one is

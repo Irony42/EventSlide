@@ -1,3 +1,4 @@
+import { asGuestRsvpId } from '../../../domain/shared/ids'
 import { describe, expect, it } from 'vitest'
 import type { RsvpFormView } from '../../../application/usecases/guestRsvps/getRsvpForm'
 import type { RsvpList } from '../../../application/usecases/guestRsvps/listRsvps'
@@ -132,12 +133,19 @@ describe('toRsvpListResponseDto', () => {
       stats: statsOf(rsvps),
       unseen: 2,
       rsvpDigest: true,
+      withMail: new Set([asGuestRsvpId('r-2')]),
+      mailCount: 1,
+      guestMails: true,
     }
 
     const dto = toRsvpListResponseDto(list)
 
     expect(dto.unseen).toBe(2)
     expect(dto.rsvpDigest).toBe(true)
+    // An envelope, a number and the switch: never an address.
+    expect(dto.rsvps.map((rsvp) => rsvp.hasMail)).toEqual([false, true])
+    expect(dto.mailCount).toBe(1)
+    expect(dto.guestMails).toBe(true)
     expect(dto.rsvps.map((rsvp) => rsvp.name)).toEqual(['Léa', 'Tom'])
     expect(dto.stats).toEqual(statsOf(rsvps))
     // A maybe's diet is not told to the caterer: the panel, the file and the list agree.

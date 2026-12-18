@@ -158,6 +158,10 @@ const PUBLIC_ROUTES: Readonly<Record<string, string>> = {
   'delete /api/i/:token/rsvp':
     'a guest deletes their own reply, behind the same two tokens: an operator holding neither ' +
     'is a stranger to it',
+  'post /api/i/mail-stop/:stopToken':
+    'a guest erases their own address (spec 45): the stop token in the mail **is** the credential, and ' +
+    'all it can do is erase that one address; the answer is `204` for every token, so an operator holding ' +
+    'none is a stranger to it and learns nothing',
   'post /api/i/:token/absent-note':
     'the word of a guest who answered no (spec 30, lot 4): the invitation’s token **and** the reply’s own token, in a header, ' +
     'bound to the event, the same neutral refusals as the reply itself; an operator holding neither is a stranger to it',
@@ -612,6 +616,7 @@ const PARAMETERS: Readonly<Record<string, string>> = {
   clipJobId: A_PHOTO,
   missionId: A_PHOTO,
   announcementId: A_PHOTO,
+  stopToken: A_PHOTO,
   bindingId: A_PHOTO,
   entryId: A_PHOTO,
   signupId: A_PHOTO,

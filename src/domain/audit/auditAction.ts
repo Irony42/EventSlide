@@ -171,6 +171,8 @@ export const AUDIT_ACTIONS = {
   'event.guestInviteEnabled': { subject: 'event', details: {} },
   /** The owner switched the link off (`disableGuestInvite`). The text and the token are kept. */
   'event.guestInviteDisabled': { subject: 'event', details: {} },
+  /** The owner switched the mails to the guests on or off for the invitation (`saveGuestInvite`, spec 45). Never an address. */
+  'event.guestMailsSwitched': { subject: 'event', details: {} },
   /** The owner changed the link (`rotateGuestInviteToken`): the old one and its printed QR are dead. */
   'event.guestInviteRotated': { subject: 'event', details: {} },
   /**

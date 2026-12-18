@@ -8,6 +8,8 @@ import {
   type RsvpInput,
 } from '../../../domain/guestRsvps/rsvp'
 import { rsvpAdmissionFor, type RsvpRefusal } from '../../../domain/guestRsvps/rsvpLimits'
+import type { Event } from '../../../domain/events/event'
+import type { GuestRsvpId } from '../../../domain/shared/ids'
 import { DomainError } from '../../../domain/shared/errors'
 import { err, ok, type Result } from '../../../domain/shared/result'
 import type { Clock } from '../../ports/clock'
@@ -24,6 +26,7 @@ import {
   type PublicRsvpDeps,
 } from './publicRsvpAccess'
 import { announceRsvpsChanged } from './rsvpAccess'
+import { askContact, type ContactAsk, type GuestMailReceipts } from '../guestMail/guestReceipts'
 
 /**
  * A guest answers on the invitation's page (spec 30): the first public write nobody is signed in
@@ -55,6 +58,8 @@ export interface SubmitRsvpInput extends RawRsvpInput {
   readonly token: unknown
   /** The hidden field of the form: a person leaves it empty. */
   readonly website?: unknown
+  /** The address the guest gives to be written to (spec 45): absent or `null` gives none. */
+  readonly email?: unknown
   /** The household's link, from the `X-Household-Token` header (lot 3). */
   readonly householdToken?: unknown
 }
@@ -66,6 +71,10 @@ export interface SubmittedRsvp {
   readonly editToken: string | null
   /** `false` when the household's existing reply was changed. */
   readonly created: boolean
+  /** G1 is on its way (`sending`: also said to the honeypot, which sends nothing) or the call gave no address. */
+  readonly receipt: 'sending' | 'none'
+  /** The address the reply holds, masked, for the page to say where the mail goes. */
+  readonly mail: string | null
 }
 
 export interface SubmitRsvpDeps extends PublicRsvpDeps {
@@ -75,6 +84,20 @@ export interface SubmitRsvpDeps extends PublicRsvpDeps {
   readonly ids: IdGenerator
   readonly bus: EventBus
   readonly clock: Clock
+  /** Spec 45: the door of an address and of G1. Absent, the box takes no address. */
+  readonly guestMail?: GuestMailReceipts
+}
+
+/** The address the page says the mail goes to: the one in the call, or the one the reply already holds. */
+const mailOf = async (
+  receipts: GuestMailReceipts | undefined,
+  event: Event,
+  rsvpId: GuestRsvpId,
+  asked: ContactAsk,
+): Promise<string | null> => {
+  if (asked.kind === 'address') return asked.masked
+  if (asked.change !== undefined || receipts === undefined) return null
+  return receipts.maskedOf(event, rsvpId)
 }
 
 const refused = (refusal: RsvpRefusal): DomainError =>
@@ -84,7 +107,7 @@ export type SubmitRsvp = (input: SubmitRsvpInput) => Promise<Result<SubmittedRsv
 
 export const makeSubmitRsvp =
   (deps: SubmitRsvpDeps): SubmitRsvp =>
-  async ({ token, website, householdToken, ...raw }) => {
+  async ({ token, website, householdToken, email, ...raw }) => {
     const opened = await openPublicRsvp(deps, token)
     if (!opened.ok) return opened
     const { event, settings } = opened.value
@@ -137,6 +160,11 @@ export const makeSubmitRsvp =
             now,
           )
 
+    // An address the box would not write to is refused in the honeypot's order too: a script is told nothing by it.
+    const asked = await askContact(deps.guestMail, event.id, email)
+    if (!asked.ok) return asked
+    const receipt = asked.value.kind === 'address' ? 'sending' : 'none'
+
     if (typeof website === 'string' && website.length > 0) {
       // Judged **read-only**, by the very function `admit` decides with: counts, no write.
       const decision = rsvpAdmissionFor({
@@ -157,15 +185,26 @@ export const makeSubmitRsvp =
         rsvp: decision === 'waitlist' ? rsvp.withAnswer('waitlist') : rsvp,
         editToken,
         created: existing === null,
+        receipt,
+        // What a real reply says, read-only: a household's held address included, so the trap is no tell.
+        mail: await mailOf(deps.guestMail, event, rsvp.id, asked.value),
       })
     }
 
-    const admission = await deps.rsvps.admit(rsvp, { capacity: settings.form.capacity })
+    // A receipt is due for a first address or a different one, never for the one the reply already holds.
+    const alreadyHeld =
+      asked.value.kind === 'address' &&
+      existing !== null &&
+      (await asked.value.receipts.holds(event, existing.id, asked.value.change.email))
+    const admission = await deps.rsvps.admit(rsvp, {
+      capacity: settings.form.capacity,
+      ...(asked.value.change === undefined ? {} : { contact: asked.value.change }),
+    })
     // `gone` is only answered to a change that asked for it (`changeOnly`): never here, so it shares
     // the refusal rather than a branch nothing can reach.
     if (admission.kind === 'refused') return err(refused(admission.refusal))
     if (admission.kind === 'gone') return err(refused('tooMany'))
-    // Only answered to a call that carries an address, which this one does not yet (spec 45, PR 2).
+    // The address would change a fourth time today: nothing was written.
     if (admission.kind === 'addressRefused') {
       return err(
         DomainError.rateLimited('rsvp.emailTooManyChanges', {
@@ -174,6 +213,27 @@ export const makeSubmitRsvp =
       )
     }
     announceRsvpsChanged(deps.bus, event.id)
+    if (asked.value.kind === 'address' && !alreadyHeld) {
+      // Not awaited: the reply is written, and the mail goes on its own (it never throws).
+      void asked.value.receipts.send({
+        event,
+        invite: opened.value.invite,
+        rsvpId: admission.rsvp.id,
+        inviteToken: opened.value.invite.token.value,
+        secret:
+          kept === null
+            ? { kind: 'reply', token: editToken as string }
+            : { kind: 'household', token: kept.token.value },
+        now,
+      })
+    }
+    const mail = await mailOf(deps.guestMail, event, admission.rsvp.id, asked.value)
     // What was stored: a yes the places could not hold is a waiting-list entry.
-    return ok({ rsvp: admission.rsvp, editToken, created: admission.kind === 'added' })
+    return ok({
+      rsvp: admission.rsvp,
+      editToken,
+      created: admission.kind === 'added',
+      receipt,
+      mail,
+    })
   }

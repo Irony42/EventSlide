@@ -47,11 +47,13 @@ export const parseGuestAddress = (raw: unknown): Result<string, DomainError> => 
 /**
  * `a***@domaine.fr`: what the guest's own page shows of the address they gave, and nothing that identifies the
  * mailbox to someone who reads over their shoulder. The first character of the local part, three stars, the domain.
+ * A **one-character** local part is not shown at all (`*@domaine.fr`): the first character would be the whole of it.
  */
 export const maskAddress = (address: string): string => {
   const at = address.lastIndexOf('@')
-  const first = [...address.slice(0, at)][0] ?? ''
-  return `${first}***${address.slice(at)}`
+  const local = [...address.slice(0, at)]
+  if (local.length === 1) return `*${address.slice(at)}`
+  return `${local[0] ?? ''}***${address.slice(at)}`
 }
 
 /**

@@ -3228,6 +3228,10 @@ export const fr = {
     'rsvp.closed': 'Les réponses sont closes.',
     'rsvp.off': 'L’organisateur ne demande pas de réponse pour l’instant.',
     'rsvp.tooMany': 'Cette invitation a atteint son nombre maximal de réponses.',
+    'rsvp.emailInvalid': 'Cette adresse e-mail n’est pas valide.',
+    'rsvp.emailOff': 'Cette invitation n’envoie pas d’e-mails pour l’instant.',
+    'rsvp.emailTooManyChanges':
+      'Vous avez changé d’adresse trop souvent aujourd’hui. Réessayez demain.',
     'rsvp.inviteRequired': 'Enregistrez d’abord l’invitation.',
     'rsvp.nameEmpty': 'Indiquez votre prénom et nom.',
     'rsvp.nameInvalid': 'Ce nom n’est pas valide.',
@@ -4562,6 +4566,16 @@ export const fr = {
     wordLabel: 'Mot de confirmation',
   },
   /* Added by spec 29 (guest invitations): the page a guest opens from an invitation. */
+  /** The page a mail's "stop" link opens (spec 45). */
+  guestMailStop: {
+    title: 'Ne plus recevoir d’e-mails',
+    sub: 'Plus aucun e-mail ne partira vers votre adresse pour cette fête. Votre réponse reste enregistrée.',
+    button: 'Ne plus recevoir d’e-mails',
+    done: 'C’est fait. Vous ne recevrez plus de mail pour cette fête.',
+    failed: 'Cela n’a pas pu être fait. Réessayez dans un instant.',
+    missing: 'Ce lien est incomplet. Ouvrez-le depuis l’e-mail que vous avez reçu.',
+  },
+
   guestInvite: {
     page: {
       eyebrow: 'Invitation',
@@ -4873,6 +4887,14 @@ export const fr = {
       notice:
         'Votre réponse n’est vue que par l’organisateur. Elle est effacée au plus tard deux mois après la fête. Vous pouvez la modifier ou la supprimer avec votre lien.',
       showNameLabel: 'Montrer mon prénom aux autres invités',
+      mailLabel: 'Recevoir mon lien et les nouvelles de la fête par e-mail',
+      mailAddressLabel: 'Votre adresse e-mail',
+      mailHint:
+        'Un e-mail avec votre lien part tout de suite. L’organisateur ne voit jamais votre adresse, et chaque e-mail permet de ne plus rien recevoir en un clic.',
+      mailHeld: (masked: string) => `Les e-mails de cette fête partent à ${masked}.`,
+      mailChangeLabel: 'Une autre adresse',
+      mailStopLabel: 'Ne plus recevoir d’e-mails pour cette fête',
+      mailSent: (masked: string) => `Un e-mail avec votre lien part à ${masked}.`,
       noticeNames:
         'Votre réponse est vue par l’organisateur. Seul votre prénom peut être montré à toute personne qui a le lien de l’invitation, si vous cochez la case. Elle est effacée au plus tard deux mois après la fête. Vous pouvez la modifier ou la supprimer avec votre lien.',
       noticeCount:
@@ -5254,6 +5276,14 @@ export const fr = {
       notifyLive: 'Tableau en direct',
       notifyLiveHint: 'Ouvert, il se met à jour seul à chaque réponse.',
       notifyNoEmail: 'L’instance n’envoie aucun e-mail aux invités.',
+      mailToggleLabel: 'Proposer aux invités de recevoir des e-mails',
+      mailToggleHint:
+        'Une case apparaît sur le formulaire de réponse. Vous ne voyez jamais les adresses\u00a0: seulement combien d’invités en ont donné une.',
+      mailCountNone: 'Aucun invité n’a demandé à recevoir les nouvelles par e-mail.',
+      mailCountOne: '1 invité recevra les nouvelles par e-mail.',
+      mailCount: (count: number) => `${count} invités recevront les nouvelles par e-mail.`,
+      mailIcon: 'Recevra les e-mails',
+      mailFailed: 'Le choix n’a pas pu être enregistré. Réessayez dans un instant.',
       catererTitle: 'Traiteur',
       catererHint:
         'Ce qu’il faut lui dire\u00a0: ceux qui viennent, sans les «\u00a0peut-être\u00a0».',
@@ -5713,6 +5743,7 @@ export const fr = {
     wall: 'Écran de la soirée',
     gallery: 'Album partagé',
     guestInvite: 'Invitation',
+    guestMailStop: 'Ne plus recevoir d’e-mails',
     guestInviteHost: 'Invitations',
     rsvps: 'Réponses',
     rsvpGuests: 'Liste d’invités',

@@ -251,6 +251,7 @@ export const anRsvp = (overrides: Partial<RsvpDto> = {}): RsvpDto => ({
   diet: null,
   message: null,
   source: 'open',
+  hasMail: false,
   details: { companions: [], meals: [], answers: [], moments: [], showName: false },
   createdAt: '2026-11-20T10:00:00.000Z',
   updatedAt: '2026-11-20T10:00:00.000Z',
@@ -302,6 +303,7 @@ export const aGuestRsvpPage = (overrides: Partial<GuestRsvpPageDto> = {}): Guest
     limited: false,
   },
   absentNoteAvailable: false,
+  mailOffered: false,
   ...overrides,
 })
 
@@ -1317,6 +1319,7 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   revokeShareLink: vi.fn(async () => undefined),
   gallery: vi.fn(async () => aGallery()),
   guestInvitePage: vi.fn(async (): Promise<GuestInvitePageDto> => aGuestInvitePage()),
+  guestMailStop: vi.fn(async (): Promise<void> => undefined),
   guestRsvpCreate: vi.fn(async (): Promise<GuestRsvpCreatedDto> => ({
     rsvp: aGuestOwnRsvp(),
     editToken: 'token-1',
