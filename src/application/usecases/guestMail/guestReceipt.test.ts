@@ -276,6 +276,13 @@ describe('an address given with a reply, and its receipt (spec 45)', () => {
       expect(scene.mailer.sent).toHaveLength(5)
     })
 
+    it('refuses a bad address on a change, and the reply stays as it was', async () => {
+      const refused = await update({ email: 'nope', name: 'Autre nom' })
+
+      expect(code(refused)).toBe('rsvp.emailInvalid')
+      expect((await scene.rsvps.listByEvent(WEDDING))[0]?.name).toBe('Léa Martin')
+    })
+
     it('sends nothing for a reply that is gone', async () => {
       await scene.deleteOwn({ token, editToken })
 
@@ -446,6 +453,37 @@ describe('an address given with a reply, and its receipt (spec 45)', () => {
       expect(JSON.stringify(scene.logger.lines)).not.toContain('lea@example.test')
       expect(scene.logger.lines.at(-1)?.message).toBe('a guest receipt failed')
       expect(scene.logger.lines.at(-1)?.context).toEqual({ error: 'Error' })
+    })
+
+    it('names an error that is not an Error as unknown', async () => {
+      const throwing = new FakeGuestContactRepository()
+      throwing.findByRsvp = async () => {
+        throw 'plain string'
+      }
+      const receipts = makeGuestMailReceipts({
+        ledger: scene.mailLedger,
+        contacts: throwing,
+        rsvps: scene.rsvps,
+        throttle: scene.mailThrottle,
+        budget: scene.mailBudget,
+        mailer: scene.mailer,
+        logger: scene.logger,
+        digest: (text) => text,
+        gate: scene.gate,
+        secrets: scene.secrets,
+        publicUrl: 'https://app.example.test',
+      })
+
+      await receipts.send({
+        event: (await scene.events.findById(WEDDING))!,
+        invite: (await scene.invites.findByEvent(WEDDING))!,
+        rsvpId: asGuestRsvpId('r-1'),
+        inviteToken: 'T',
+        secret: { kind: 'reply', token: 'S' },
+        now: new Date('2026-12-01T10:00:00Z'),
+      })
+
+      expect(scene.logger.lines.at(-1)?.context).toEqual({ error: 'unknown' })
     })
 
     it('does nothing for a reply whose address is gone or an invitation with no start', async () => {
