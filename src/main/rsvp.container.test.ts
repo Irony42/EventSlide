@@ -557,6 +557,8 @@ describe('cancelling the party, through the real container (spec 45)', () => {
     expect((await agent.get(`${BASE}/guest-invite/cancellation`)).body).toEqual({
       cancelled: false,
       willMail: 0,
+      // The test box has no relay.
+      reason: 'noRelay',
     })
     await agent.post(`${BASE}/guest-invite/cancel`).set(CSRF_HEADER, csrf()).send({}).expect(204)
 

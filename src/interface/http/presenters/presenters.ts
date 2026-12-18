@@ -1434,7 +1434,11 @@ export const toGuestInvitePageDto = (view: GuestInviteView, token: string): Gues
 
 export const toGuestInviteCancellationDto = (
   view: GuestInviteCancellationPreview,
-): GuestInviteCancellationDto => ({ cancelled: view.cancelled, willMail: view.willMail })
+): GuestInviteCancellationDto => ({
+  cancelled: view.cancelled,
+  willMail: view.willMail,
+  reason: view.reason,
+})
 
 export const toGuestInviteResponseDto = (
   view: HostGuestInvite,

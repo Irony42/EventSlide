@@ -83,7 +83,7 @@ const buildWorld = (): World => {
         audit,
         clock: deps.clock,
         mails: {
-          willMail: async () => 7,
+          willMail: async () => ({ count: 7, reason: null }),
           announce: async () => 7,
           lift: async () => 5,
         },
@@ -518,10 +518,10 @@ describe('POST /api/events/:eventSlug/guest-invite/{cancel,restore} and GET …/
     const cancelled = await agent.post(`${BASE}/cancel`).send({})
     const after = await agent.get(`${BASE}/cancellation`)
 
-    expect(before.body).toEqual({ cancelled: false, willMail: 7 })
+    expect(before.body).toEqual({ cancelled: false, willMail: 7, reason: null })
     expect(cancelled.status).toBe(204)
     expect(cancelled.text).toBe('')
-    expect(after.body).toEqual({ cancelled: true, willMail: 7 })
+    expect(after.body).toEqual({ cancelled: true, willMail: 7, reason: null })
   })
 
   it('cancels, restores, and keeps the replies closed on restoring', async () => {

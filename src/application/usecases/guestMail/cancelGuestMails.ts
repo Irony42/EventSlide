@@ -36,12 +36,27 @@ export interface CancelMailsDeps extends GroupedMailDeps {
   readonly publicUrl: string
 }
 
+/**
+ * Why a host's act will write to nobody (the confirmation dialog says it, so the host is not promised a mail that will not
+ * leave): no guest left an address, the guests' mails are off for this event, the invitation is switched off, the box has
+ * no relay, the invitation has no start, the party has begun (nothing is said about a party that is already on), nobody was
+ * told of the cancellation, or the count could not be made.
+ */
+export type NoMailReason =
+  'noAddress' | 'mailsOff' | 'inviteOff' | 'noRelay' | 'noStart' | 'begun' | 'noneTold' | 'unknown'
+
+/** How many guests an act will write to, and **why not** when that is nobody. `reason` is `null` when `count` is above zero. */
+export interface MailForecast {
+  readonly count: number
+  readonly reason: NoMailReason | null
+}
+
 export interface GuestCancelMails {
   /**
    * How many guests the host's next act would write to: the recipients with an address when the party is not cancelled
-   * (G8), those who got the cancellation when it is (G8b). The confirmation dialog says it.
+   * (G8), those who got the cancellation when it is (G8b), and, when that is nobody, the reason. The dialog says it.
    */
-  willMail(event: Event, invite: GuestInvite, now: Date): Promise<number>
+  willMail(event: Event, invite: GuestInvite, now: Date): Promise<MailForecast>
 
   /** Queues G8 for the cancellation made at `at` and tries them in the background. How many were queued. */
   announce(input: {
@@ -96,23 +111,28 @@ export const makeGuestCancelMails = (deps: CancelMailsDeps): GuestCancelMails =>
 
   return {
     async willMail(event, invite, now) {
+      const nobody = (reason: NoMailReason): MailForecast => ({ count: 0, reason })
       try {
-        const startsAt = await writableStart(event, invite, 'cancelled')
-        if (startsAt === null) return 0
+        if (!deps.mailer.canDeliver) return nobody('noRelay')
+        if (!invite.enabled) return nobody('inviteOff')
+        const { startsAt } = invite.content
+        if (startsAt === null) return nobody('noStart')
+        if (!(await deps.gate(event.id, 'cancelled'))) return nobody('mailsOff')
         const cancelledAt = invite.cancelledAt
         if (cancelledAt === null) {
-          return (await groupRecipients(deps, event.id, 'cancelled')).length
+          const count = (await groupRecipients(deps, event.id, 'cancelled')).length
+          return count === 0 ? nobody('noAddress') : { count, reason: null }
         }
         // A party that has begun gets no "it is back" (`lift` writes none): the dialog must not promise it.
-        if (now >= startsAt) return 0
+        if (now >= startsAt) return nobody('begun')
         const key = cancelledKey(cancelledAt)
         let told = 0
         for (const { rsvp } of await groupRecipients(deps, event.id, 'restored')) {
           if (await deps.ledger.hasSent(rsvp.id, 'cancelled', key)) told += 1
         }
-        return told
+        return told === 0 ? nobody('noneTold') : { count: told, reason: null }
       } catch {
-        return 0
+        return nobody('unknown')
       }
     },
 

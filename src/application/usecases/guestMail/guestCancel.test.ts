@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { GuestInvite } from '../../../domain/guestInvites/guestInvite'
 import { asGuestRsvpId } from '../../../domain/shared/ids'
 import { asEventId } from '../../../domain/shared/ids'
 import { AT, aGuestInvite, anEvent } from '../../testing/builders'
@@ -559,8 +560,8 @@ describe('G8 and G8b, cancelling and restoring the party (spec 45)', () => {
       await cancel()
       const after = await scene.previewCancel({ eventId: WEDDING, actorId: OWNER })
 
-      expect(before.ok && before.value).toEqual({ cancelled: false, willMail: 2 })
-      expect(after.ok && after.value).toEqual({ cancelled: true, willMail: 2 })
+      expect(before.ok && before.value).toEqual({ cancelled: false, willMail: 2, reason: null })
+      expect(after.ok && after.value).toEqual({ cancelled: true, willMail: 2, reason: null })
     })
 
     it('counts only those who got the cancellation once it is cancelled', async () => {
@@ -570,7 +571,7 @@ describe('G8 and G8b, cancelling and restoring the party (spec 45)', () => {
 
       const held = await scene.previewCancel({ eventId: WEDDING, actorId: OWNER })
 
-      expect(held.ok && held.value).toEqual({ cancelled: true, willMail: 0 })
+      expect(held.ok && held.value).toEqual({ cancelled: true, willMail: 0, reason: 'noneTold' })
     })
 
     it('counts nobody for the restoration once the party has begun: no G8b is written then', async () => {
@@ -582,8 +583,59 @@ describe('G8 and G8b, cancelling and restoring the party (spec 45)', () => {
 
       const begun = await scene.previewCancel({ eventId: WEDDING, actorId: OWNER })
 
-      expect(before.ok && before.value).toEqual({ cancelled: true, willMail: 1 })
-      expect(begun.ok && begun.value).toEqual({ cancelled: true, willMail: 0 })
+      expect(before.ok && before.value).toEqual({ cancelled: true, willMail: 1, reason: null })
+      expect(begun.ok && begun.value).toEqual({ cancelled: true, willMail: 0, reason: 'begun' })
+    })
+
+    const reasonOf = async () => {
+      const done = await scene.previewCancel({ eventId: WEDDING, actorId: OWNER })
+      return done.ok ? { willMail: done.value.willMail, reason: done.value.reason } : null
+    }
+
+    it('says why nobody will be written to when no reply gave an address, cancelling or restoring', async () => {
+      await reply('Léa', 'yes', null)
+
+      expect(await reasonOf()).toEqual({ willMail: 0, reason: 'noAddress' })
+      await cancel()
+      expect(await reasonOf()).toEqual({ willMail: 0, reason: 'noneTold' })
+    })
+
+    it('says the guests’ mails are off for this event', async () => {
+      await reply('Léa', 'yes')
+      await scene.invites.setGuestMails(WEDDING, false)
+
+      expect(await reasonOf()).toEqual({ willMail: 0, reason: 'mailsOff' })
+    })
+
+    it('says the invitation is switched off, and cancelling stays allowed', async () => {
+      await reply('Léa', 'yes')
+      await scene.invites.setEnabled(WEDDING, false, scene.clock.now())
+
+      expect(await reasonOf()).toEqual({ willMail: 0, reason: 'inviteOff' })
+      const done = await scene.cancel({ eventId: WEDDING, actorId: OWNER })
+      expect(done.ok && done.value.mailed).toBe(0)
+      expect((await scene.invites.findByEvent(WEDDING))?.cancelledAt).not.toBeNull()
+    })
+
+    it('says the box has no relay', async () => {
+      await reply('Léa', 'yes')
+      Object.defineProperty(scene.mailer, 'canDeliver', { value: false })
+
+      expect(await reasonOf()).toEqual({ willMail: 0, reason: 'noRelay' })
+    })
+
+    it('says the invitation has no start', async () => {
+      await reply('Léa', 'yes')
+      const held = await scene.invites.findByEvent(WEDDING)
+      if (held === null) throw new Error('no invitation')
+      await scene.invites.saveContent(
+        GuestInvite.restore({
+          ...held.toProps(),
+          content: { ...held.content, startsAt: null },
+        }),
+      )
+
+      expect(await reasonOf()).toEqual({ willMail: 0, reason: 'noStart' })
     })
 
     it('counts nobody when the box would write to nobody, and fails soft on a broken store', async () => {
@@ -600,7 +652,7 @@ describe('G8 and G8b, cancelling and restoring the party (spec 45)', () => {
       }
       const broken = await scene.previewCancel({ eventId: WEDDING, actorId: OWNER })
       scene.rsvps.listByEvent = failing
-      expect(broken.ok && broken.value.willMail).toBe(0)
+      expect(broken.ok && broken.value).toMatchObject({ willMail: 0, reason: 'unknown' })
     })
 
     it('answers 404 guestInvite.notFound before anything is saved', async () => {

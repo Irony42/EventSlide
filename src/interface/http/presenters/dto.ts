@@ -1439,6 +1439,10 @@ export interface GuestInvitePageDto {
   readonly joinUrl?: string
 }
 
+/** Why a cancel or restore writes to nobody (spec 45). */
+export type GuestInviteNoMailReasonDto =
+  'noAddress' | 'mailsOff' | 'inviteOff' | 'noRelay' | 'noStart' | 'begun' | 'noneTold' | 'unknown'
+
 /**
  * `GET /events/:slug/guest-invite/cancellation` (spec 45): whether the party is cancelled and how many guests the next act
  * (cancel, or restore) writes to by e-mail. A number: never an address.
@@ -1446,6 +1450,8 @@ export interface GuestInvitePageDto {
 export interface GuestInviteCancellationDto {
   readonly cancelled: boolean
   readonly willMail: number
+  /** Why nobody will be written to when `willMail` is 0 (`null` otherwise): the dialog says it. */
+  readonly reason: GuestInviteNoMailReasonDto | null
 }
 
 /** What every host route of the guest invitation answers. */

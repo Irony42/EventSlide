@@ -6,7 +6,7 @@ import type { Clock } from '../../ports/clock'
 import type { EventRepository } from '../../ports/eventRepository'
 import type { GuestInviteRepository } from '../../ports/guestInviteRepository'
 import type { MembershipRepository } from '../../ports/userRepository'
-import type { GuestCancelMails } from '../guestMail/cancelGuestMails'
+import type { GuestCancelMails, NoMailReason } from '../guestMail/cancelGuestMails'
 import { openGuestInvite, recordGuestInviteAct } from './guestInviteAccess'
 
 /**
@@ -113,6 +113,8 @@ export const makeRestoreGuestInvite =
 export interface GuestInviteCancellationPreview {
   readonly cancelled: boolean
   readonly willMail: number
+  /** Why nobody will be written to, when `willMail` is 0. */
+  readonly reason: NoMailReason | null
 }
 
 export type PreviewGuestInviteCancellation = (
@@ -132,8 +134,10 @@ export const makePreviewGuestInviteCancellation =
     if (!opened.ok) return opened
     const invite = await invites.findByEvent(eventId)
     if (invite === null) return err(DomainError.notFound('guestInvite.notFound'))
+    const forecast = await mails.willMail(opened.value, invite, clock.now())
     return ok({
       cancelled: invite.cancelledAt !== null,
-      willMail: await mails.willMail(opened.value, invite, clock.now()),
+      willMail: forecast.count,
+      reason: forecast.reason,
     })
   }

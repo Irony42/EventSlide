@@ -102,7 +102,20 @@ export interface GuestInviteResponse {
 export interface GuestInviteCancellationDto {
   readonly cancelled: boolean
   readonly willMail: number
+  /** Why nobody will be written to when `willMail` is 0; absent from an older server. */
+  readonly reason?: GuestInviteNoMailReason | null
 }
+
+/** Why a cancel or restore writes to nobody (spec 45). */
+export type GuestInviteNoMailReason =
+  | 'noAddress'
+  | 'mailsOff'
+  | 'inviteOff'
+  | 'noRelay'
+  | 'noStart'
+  | 'begun'
+  | 'noneTold'
+  | 'unknown'
 
 /** What the invitation page says about answering (spec 30), as the guest reads it. */
 export interface GuestRsvpPageDto {
