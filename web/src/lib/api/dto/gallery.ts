@@ -33,6 +33,8 @@ export interface GalleryDto {
   readonly archiveUrl: string
   /** Before the reveal the link opens with an empty grid (spec 23). Absent from an older server. */
   readonly reveal?: RevealDto
+  /** The host's `guestSignupInvite`; the page adds the box's own condition (signup on) before it shows the line. */
+  readonly signupInvite: boolean
 }
 /** One tile. Three signed URLs, each good for an hour. */
 export interface GalleryPhotoDto {

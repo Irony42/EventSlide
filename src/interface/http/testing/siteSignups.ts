@@ -17,6 +17,8 @@ export interface SeededSignup {
   readonly locale?: 'fr' | 'en' | 'de' | 'es' | 'it' | 'nl' | 'pt'
   /** When the form was sent; the confirmation follows a minute later. Default: the harness clock. */
   readonly at?: Date
+  /** Where the visitor came from (the "Create your wall" line); none by default. */
+  readonly origin?: 'gallery' | 'invitation' | 'feed'
   /** Leave it `unconfirmed`: an unproven address, which an operator must never reach. */
   readonly unconfirmed?: boolean
 }
@@ -39,6 +41,7 @@ export const seedSignup = async (site: SiteHarness, input: SeededSignup = {}): P
       ...(input.note === undefined ? {} : { note: input.note }),
       ...(input.eventDate === undefined ? {} : { eventDate: input.eventDate }),
       locale: input.locale ?? 'fr',
+      ...(input.origin === undefined ? {} : { origin: input.origin }),
     },
     sent,
   )

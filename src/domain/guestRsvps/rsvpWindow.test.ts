@@ -166,6 +166,15 @@ describe('rsvpClosesAt', () => {
   })
 })
 
+describe('a cancelled party (spec 45)', () => {
+  it('asks no reply, whatever the window said: the state is off', () => {
+    const cancelled = GuestInvite.restore({ ...inviteWith().toProps(), cancelledAt: NOW })
+
+    expect(rsvpStateOf(on(), cancelled, eventIn('draft'), NOW, { yesPeople: 0 })).toBe('off')
+    expect(rsvpStateOf(on(), cancelled, eventIn('live'), NOW, { yesPeople: 0 })).toBe('off')
+  })
+})
+
 describe('what a guest may do', () => {
   it('writes only while open or full', () => {
     expect(guestMayWrite('open')).toBe(true)
@@ -178,6 +187,7 @@ describe('what a guest may do', () => {
     expect(guestMayReachOwn('upcoming')).toBe(true)
     expect(guestMayReachOwn('joinable')).toBe(true)
     expect(guestMayReachOwn('over')).toBe(true)
+    expect(guestMayReachOwn('cancelled')).toBe(true)
     expect(guestMayReachOwn('unavailable')).toBe(false)
   })
 })

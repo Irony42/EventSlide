@@ -9,7 +9,11 @@ import {
 } from '../../domain/notices/mailPreferences'
 import type { EventId, UserId } from '../../domain/shared/ids'
 import type { Db } from './connection'
+import { rolesHolding } from './eventRoleSql'
 import { fromIsoText, toIsoText } from './rowMapping'
+
+/** Who the replies summary may go to: every role that holds `receiveHostNotices`, from the domain table. */
+const HOST_ROLES = rolesHolding('receiveHostNotices')
 
 /**
  * The mail switches of `users` (`mail_rsvp`, `mail_event`) and the digest state of `event_memberships`
@@ -73,9 +77,15 @@ export class SqliteMailPreferenceRepository implements MailPreferenceRepository 
       .prepare(
         `UPDATE event_memberships SET rsvp_digest_at = ?
           WHERE event_id = ? AND user_id = ? AND rsvp_digest_at IS ?
-            AND rsvp_digest = 1 AND role = 'owner'`,
+            AND rsvp_digest = 1 AND role IN ${HOST_ROLES.sql}`,
       )
-      .run(toIsoText(at), eventId, userId, expected === null ? null : toIsoText(expected))
+      .run(
+        toIsoText(at),
+        eventId,
+        userId,
+        expected === null ? null : toIsoText(expected),
+        ...HOST_ROLES.params,
+      )
     return result.changes === 1
   }
 }

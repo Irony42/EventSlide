@@ -145,6 +145,7 @@ import { SqliteServerFacts } from '../infrastructure/db/sqliteServerFacts'
 import { SqliteSiteMetricsDaily } from '../infrastructure/db/sqliteSiteMetricsDaily'
 import { createInMemoryHttpMetrics } from '../infrastructure/system/inMemoryHttpMetrics'
 import { createLiveLoadRegistry } from '../infrastructure/system/liveLoadRegistry'
+import { serverProbeFor } from '../infrastructure/system/pinnedLoadServerProbe'
 import { createSystemServerProbe } from '../infrastructure/system/systemServerProbe'
 import { createReservationReaper, type ReservationReaper } from './reservationReaper'
 import { makeWarnAuditRetentionDefault } from '../application/usecases/audit/warnAuditRetentionDefault'
@@ -605,10 +606,14 @@ export const createContainer = async (
 
   // The operator's server monitor (spec 44): in-memory counters and the probe of the box, read by one
   // use case. The upload limiters are built by `buildServer`, which binds their gauges below.
-  const serverProbe = createSystemServerProbe({
+  const systemProbe = createSystemServerProbe({
     mediaRoot,
     databasePath: resolve(config.storage.databasePath),
   })
+  // Under `E2E_HOOKS` the load, the loop delay and the memory ceiling are the CI runner's, not the
+  // application's: they are pinned at rest so the operator journey reads the health of the server it
+  // drives (`pinnedLoadServerProbe.ts`). The disks stay real.
+  const serverProbe = serverProbeFor(config.e2eHooks, systemProbe)
   const serverMonitor: ServerMonitorAdapters = {
     probe: serverProbe,
     http: createInMemoryHttpMetrics(options.clock ?? systemClock),
@@ -845,6 +850,7 @@ export const createContainer = async (
           purgeExpiredRsvps: usecases.purgeExpiredRsvps,
           sweepSignups: usecases.sweepSignups,
           pruneMailBudget: usecases.pruneMailBudget,
+          sweepGuestMails: usecases.sweepGuestMails,
           sweepRsvpNotices: usecases.sweepRsvpNotices,
           sweepRsvpDigests: usecases.sweepRsvpDigests,
           sweepEventNotices: usecases.sweepEventNotices,
@@ -1346,7 +1352,13 @@ export const createContainer = async (
     readiness,
     streamHub,
     photoQueueDepth,
-    mailIdle: () => usecases.guestMail.idle(),
+    mailIdle: async () => {
+      await Promise.all([
+        usecases.guestMail.idle(),
+        usecases.guestRecover.idle(),
+        usecases.guestCancel.idle(),
+      ])
+    },
     dispose: async () => {
       // First: a sweep that started after the database was closed would log a failure
       // for every expired event and delete none of them. An already-running one is

@@ -386,6 +386,12 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.createEvent({ name: 'Camille & Sacha' }),
   },
   {
+    name: 'duplicateEvent',
+    verb: 'post',
+    path: `/api/events/${SLUG}/duplicate`,
+    invoke: (client) => client.duplicateEvent(SLUG, { name: 'Camille & Sacha (copie)' }),
+  },
+  {
     name: 'getEvent',
     verb: 'get',
     path: `/api/events/${SLUG}`,
@@ -740,6 +746,12 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.revokeModeratorInvitation(SLUG, 'inv-1'),
   },
   {
+    name: 'changeMemberRole',
+    verb: 'patch',
+    path: `/api/events/${SLUG}/moderators/user-2`,
+    invoke: (client) => client.changeMemberRole(SLUG, 'user-2', 'cohost'),
+  },
+  {
     name: 'revokeModerator',
     verb: 'del',
     path: `/api/events/${SLUG}/moderators/user-2`,
@@ -935,6 +947,19 @@ const ENDPOINTS: readonly EndpointCase[] = [
     verb: 'post',
     path: '/api/i/mail-stop/7QX0M4TZ2KD9WB3H',
     invoke: (client) => client.guestMailStop('7QX0M4TZ2KD9WB3H'),
+  },
+  {
+    name: 'guestRecoverRequest',
+    verb: 'post',
+    path: '/api/i/7QX0M4TZ2KD9WB3H/rsvp/recover',
+    invoke: (client) =>
+      client.guestRecoverRequest('7QX0M4TZ2KD9WB3H', { email: 'lea@example.test' }),
+  },
+  {
+    name: 'guestRecoverConfirm',
+    verb: 'post',
+    path: '/api/i/7QX0M4TZ2KD9WB3H/rsvp/recover/confirm',
+    invoke: (client) => client.guestRecoverConfirm('7QX0M4TZ2KD9WB3H', 'ABCDEFGH12345678'),
   },
   {
     name: 'rsvpForm',
@@ -1286,6 +1311,24 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.disableGuestInvite(SLUG),
   },
   {
+    name: 'guestInviteCancellation',
+    verb: 'get',
+    path: `/api/events/${SLUG}/guest-invite/cancellation`,
+    invoke: (client) => client.guestInviteCancellation(SLUG),
+  },
+  {
+    name: 'cancelGuestInvite',
+    verb: 'post',
+    path: `/api/events/${SLUG}/guest-invite/cancel`,
+    invoke: (client) => client.cancelGuestInvite(SLUG),
+  },
+  {
+    name: 'restoreGuestInvite',
+    verb: 'post',
+    path: `/api/events/${SLUG}/guest-invite/restore`,
+    invoke: (client) => client.restoreGuestInvite(SLUG),
+  },
+  {
     name: 'rotateGuestInviteToken',
     verb: 'post',
     path: `/api/events/${SLUG}/guest-invite/rotate`,
@@ -1338,6 +1381,12 @@ const ENDPOINTS: readonly EndpointCase[] = [
     verb: 'get',
     path: '/api/site/server',
     invoke: (client) => client.siteServer(),
+  },
+  {
+    name: 'siteStats',
+    verb: 'get',
+    path: '/api/site/stats',
+    invoke: (client) => client.siteStats('all'),
   },
   {
     name: 'siteAccounts',
@@ -1487,6 +1536,12 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.siteSignups('pending'),
   },
   {
+    name: 'siteSignupOrigins',
+    verb: 'get',
+    path: '/api/site/signups/origins',
+    invoke: (client) => client.siteSignupOrigins(),
+  },
+  {
     name: 'siteAnnouncements',
     verb: 'get',
     path: '/api/site/announcements',
@@ -1574,6 +1629,7 @@ describe('every endpoint addresses the documented method and path', () => {
       'albumExportUrl',
       'albumUrl',
       'bestOfUrl',
+      'guestFeedStreamUrl',
       'guestbookVoiceUrl',
       'moderationStreamUrl',
       'reelUrl',
@@ -2264,6 +2320,11 @@ describe('links the app builds rather than requests', () => {
     expect(subject().moderationStreamUrl(SLUG)).not.toBe(subject().streamUrl(SLUG))
   })
 
+  it('points the guests’ feed at its own channel, not at the wall’s', () => {
+    expect(subject().guestFeedStreamUrl(SLUG)).toBe(`/api/events/${SLUG}/feed/stream`)
+    expect(subject().guestFeedStreamUrl(SLUG)).not.toBe(subject().streamUrl(SLUG))
+  })
+
   it('reads a voice message from its own route, scoped by event and escaped', () => {
     expect(subject().guestbookVoiceUrl(SLUG, 'entry-1')).toBe(
       `/api/events/${SLUG}/guestbook/entry-1/voice`,
@@ -2284,6 +2345,7 @@ describe('links the app builds rather than requests', () => {
     'rsvpExportUrl',
     'streamUrl',
     'moderationStreamUrl',
+    'guestFeedStreamUrl',
   ] as const)('escapes a slug in %s too', (method) => {
     expect(subject()[method]('gala/autre')).toContain('gala%2Fautre')
   })
@@ -2378,10 +2440,32 @@ describe('the word of a guest who cannot come (spec 30, lot 4)', () => {
   })
 })
 
+describe('the operator’s instance statistics', () => {
+  it('asks for the period the operator chose, and for nothing else', async () => {
+    await subject().siteStats('7d')
+
+    expect(only().query).toEqual({ period: '7d' })
+  })
+})
+
 describe('the operator’s activation funnel', () => {
   it('asks for the period the operator chose, and for nothing else', async () => {
     await subject().siteActivation('90d')
 
     expect(only().query).toEqual({ period: '90d' })
+  })
+})
+
+describe('the co-host role on the wire', () => {
+  it('sends the role of a re-roled member and nothing else', async () => {
+    await subject().changeMemberRole(SLUG, 'user-2', 'cohost')
+
+    expect(only()).toMatchObject({ body: { role: 'cohost' } })
+  })
+
+  it('sends the role of an invitation when one is asked for', async () => {
+    await subject().inviteModerator(SLUG, { email: 'a@example.com', locale: 'fr', role: 'cohost' })
+
+    expect(only()).toMatchObject({ body: { email: 'a@example.com', locale: 'fr', role: 'cohost' } })
   })
 })

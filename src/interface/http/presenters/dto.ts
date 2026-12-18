@@ -7,7 +7,6 @@
  * uploader's raw EXIF. Note what is absent from every DTO below.
  */
 
-import type { SiteStats } from '../../../domain/site/instanceStats'
 import type { AnnouncementKind } from '../../../domain/announcements/announcementRules'
 import type { AnnouncementState } from '../../../domain/announcements/announcementSchedule'
 import type { ClipJobStatus } from '../../../domain/clips/clipJobStatus'
@@ -536,6 +535,11 @@ export interface WallResponseDto {
   /** Guests may save a photograph from the feed (spec 24); read at the time of the request. */
   readonly guestSaveEnabled: boolean
   /**
+   * The host's `guestSignupInvite`, for the guest feed (the projector reads this payload too and **never** renders
+   * it). A boolean about the host's own preference: the web adds the box's condition (signup on).
+   */
+  readonly signupInvite: boolean
+  /**
    * The host's prompts and how the room is answering them (roadmap §2.1).
    *
    * On this response rather than on a second request, for the same reason the theme is:
@@ -730,6 +734,8 @@ export interface EventSettingsDto {
   readonly allowGuestSave: boolean
   /** Whether published messages appear on the projected wall (spec 01). */
   readonly guestbookOnWall: boolean
+  /** Whether the guest pages invite a guest to open a wall of their own ("Create your wall" line). */
+  readonly guestSignupInvite: boolean
   /**
    * What the host decides about voice messages (spec 25), as stored: off, not sealed and no opening
    * time on an event that predates them. `enabled` only has an effect while `allowGuestbook` is on.
@@ -796,6 +802,8 @@ export interface EventSummaryDto {
   readonly status: EventStatus
   readonly photoCount: number
   readonly pendingCount: number
+  /** The photographs a shared gallery shows: `published` ones only (rejected and hidden are not). */
+  readonly publishedCount: number
   readonly guestCount: number
   readonly usedBytes: number
   readonly createdAt: string
@@ -812,7 +820,7 @@ export interface EventSummaryDto {
   /**
    * What the caller is **in this event**: the one fact the dashboard needs to leave out the
    * lifecycle buttons a moderator's request would be refused (`403`). Whether a role may do a
-   * thing stays the domain's call (`canManageEvent`); the console holds a hand-kept transcription of
+   * thing stays the domain's call (`can(role, capability)`; `owner`, `cohost` or `moderator`); the console holds a hand-kept transcription of
    * that rule (`web/src/lib/eventLifecycle.ts`), which states the domain test's facts.
    */
   readonly role: EventRole
@@ -949,6 +957,8 @@ export interface ModeratorInvitationDto {
   readonly id: string
   readonly email: string
   readonly delivery: 'mail' | 'link'
+  /** What accepting grants. Only an owner writes or withdraws a `cohost` one. */
+  readonly role: 'moderator' | 'cohost'
   readonly createdAt: string
   readonly expiresAt: string
 }
@@ -960,7 +970,7 @@ export interface ModeratorInvitationDto {
  */
 export interface InvitationPreviewDto {
   readonly kind: 'event' | 'client'
-  readonly role: 'moderator' | 'owner' | 'member'
+  readonly role: 'moderator' | 'cohost' | 'owner' | 'member'
   readonly targetName: string
   readonly expiresAt: string
   /**
@@ -979,7 +989,7 @@ export interface InvitationPreviewDto {
 export interface InvitationAcceptedDto {
   readonly status: 'accepted'
   readonly kind: 'event' | 'client'
-  readonly role: 'moderator' | 'owner' | 'member'
+  readonly role: 'moderator' | 'cohost' | 'owner' | 'member'
   readonly targetName: string
   readonly eventSlug: string | null
 }
@@ -1410,9 +1420,11 @@ export type GuestInviteThemeDto = Omit<EventThemeDto, 'groundUrl'>
  * (a path) only when the event has a logo.
  */
 export interface GuestInvitePageDto {
+  /** The host's `guestSignupInvite`; the web adds the box's own condition (signup on). */
+  readonly signupInvite: boolean
   /** Whether and how the guest may answer (spec 30); with `state: 'off'` the page shows no block. */
   readonly rsvp: GuestRsvpPageDto
-  readonly state: 'upcoming' | 'joinable' | 'over'
+  readonly state: 'upcoming' | 'joinable' | 'over' | 'cancelled'
   readonly title: string
   readonly when: {
     readonly startsAt: string
@@ -1438,6 +1450,23 @@ export interface GuestInvitePageDto {
   readonly theme: GuestInviteThemeDto
   readonly logoUrl?: string
   readonly joinUrl?: string
+}
+
+/** Why a cancel or restore writes to nobody (spec 45). */
+export type GuestInviteNoMailReasonDto =
+  'noAddress' | 'mailsOff' | 'inviteOff' | 'noRelay' | 'noStart' | 'begun' | 'noneTold' | 'unknown'
+
+/**
+ * `GET /events/:slug/guest-invite/cancellation` (spec 45): whether the party is cancelled and how many guests the next act
+ * (cancel, or restore) writes to by e-mail. A number: never an address.
+ */
+export interface GuestInviteCancellationDto {
+  readonly cancelled: boolean
+  /** Whether the party can still be cancelled: `false` for a closed event. */
+  readonly cancellable: boolean
+  readonly willMail: number
+  /** Why nobody will be written to when `willMail` is 0 (`null` otherwise): the dialog says it. */
+  readonly reason: GuestInviteNoMailReasonDto | null
 }
 
 /** What every host route of the guest invitation answers. */
@@ -1548,6 +1577,8 @@ export interface GalleryDto {
   readonly archiveUrl: string
   /** Before the reveal the link opens and the grid is empty: the page says when (spec 23). */
   readonly reveal: RevealDto
+  /** The host's `guestSignupInvite`; the web adds the box's own condition (signup on). */
+  readonly signupInvite: boolean
 }
 
 /** One tile of the gallery's grid, with the three signed URLs a viewer needs. */
@@ -1991,11 +2022,140 @@ export type Wire<T> = T extends Date
       ? { readonly [K in keyof T]: Wire<T[K]> }
       : T
 
+/** The seven languages the app is written in, as the statistics count them. */
+export type StatsLocale = 'fr' | 'en' | 'de' | 'es' | 'it' | 'nl' | 'pt'
+export type StatsLocaleCounts = Readonly<Record<StatsLocale, number>>
+export type StatsChangeDirection = 'up' | 'down' | 'same'
+export type StatsSignupStatus =
+  'unconfirmed' | 'pending' | 'approving' | 'approved' | 'refused' | 'expired'
+
+/** How a figure moved against the period of the same length before. `percent` is `null` from zero. */
+export interface StatsChangeDto {
+  readonly previous: number
+  readonly percent: number | null
+  readonly direction: StatsChangeDirection
+}
+
+export interface StatsSizeBucketDto {
+  readonly bucket: string
+  readonly events: number
+}
+
 /**
  * `GET /api/site/stats`: the operator's statistics of the instance over a period (spec 44, section 4). Counts,
- * sizes and instants only, in the closed vocabulary of `SITE_STATS_SHAPE`: no label, no id, no name.
+ * sizes and instants only, in the closed vocabulary of `SITE_STATS_SHAPE`: no label, no id, no name. Written
+ * out, and no comment inside the bodies, so that `dtoContract.test.ts` compares it with the web's; the presenter
+ * checks it against the domain's `SiteStats`.
  */
-export type SiteStatsDto = Wire<SiteStats>
+export interface SiteStatsDto {
+  readonly period: ActivationPeriod
+  readonly since: string | null
+  readonly asOf: string
+  readonly finishedMinPhotos: number
+  readonly activity: {
+    readonly photos: number
+    readonly clips: number
+    readonly clipSeconds: number
+    readonly guestsArrived: number
+    readonly guestsChannel: number
+    readonly senders: number
+    readonly reactions: number
+    readonly eventsHeld: number
+    readonly medianPhotosPerEvent: number | null
+    readonly bytesReceived: number
+    readonly averagePhotoBytes: number | null
+    readonly averageClipBytes: number | null
+    readonly highlighted: number
+    readonly changes: {
+      readonly photos: StatsChangeDto
+      readonly clips: StatsChangeDto
+      readonly guestsArrived: StatsChangeDto
+      readonly senders: StatsChangeDto
+      readonly reactions: StatsChangeDto
+      readonly eventsHeld: StatsChangeDto
+      readonly bytesReceived: StatsChangeDto
+    } | null
+  }
+  readonly daily: readonly {
+    readonly day: string
+    readonly photos: number
+    readonly clips: number
+  }[]
+  /** 168 cells; `weekday` 0 is Monday, `hour` is the local hour, `average100` is the average times 100. */
+  readonly heatmap: readonly {
+    readonly weekday: number
+    readonly hour: number
+    readonly average100: number
+  }[]
+  readonly load: {
+    readonly peakPerMinute: number
+    readonly peakAt: string | null
+    readonly busy: number
+    readonly tooLarge: number
+    readonly quotaReached: number
+  }
+  readonly origin: { readonly app: number; readonly channel: number; readonly host: number }
+  readonly fate: {
+    readonly published: number
+    readonly pending: number
+    readonly rejected: number
+    readonly hidden: number
+    readonly takenDown: number
+  }
+  readonly moderation: { readonly manual: number; readonly auto: number }
+  readonly sizes: {
+    readonly photos: readonly StatsSizeBucketDto[]
+    readonly guests: readonly StatsSizeBucketDto[]
+    readonly smallEvenings: { readonly events: number; readonly of: number }
+  }
+  readonly languages: {
+    readonly hosts: StatsLocaleCounts
+    readonly invitations: StatsLocaleCounts
+    readonly guests: StatsLocaleCounts | null
+    readonly signups: StatsLocaleCounts
+  }
+  readonly evenings: {
+    readonly reactionsByKind: Readonly<Record<ReactionKind, number>>
+    readonly withMissions: number
+    readonly withoutMissions: number
+    readonly missionPhotos: number
+    readonly guestbookWords: number
+    readonly guestbookVoices: number
+    readonly eventsWithWords: number
+    readonly invitationsOpen: number
+    readonly rsvpYes: number
+    readonly rsvpNo: number
+    readonly households: number
+    readonly announcements: number
+    readonly remoteEvents: number
+  }
+  readonly albums: {
+    readonly activeShareLinks: number
+    readonly linkOpens: number
+    readonly archiveDownloads: number
+    readonly booksRequested: number
+    readonly booksReady: number
+    readonly reelsReady: number
+    readonly purgeHeld: number
+  }
+  readonly accounts: {
+    readonly clients: number
+    readonly clientsCreated: number
+    readonly clientsSuspended: number
+    readonly accounts: number
+    readonly accountsSeen: number
+    readonly withSecondFactor: number
+    readonly events: number
+    readonly eventsCreated: number
+    readonly eventsLive: number
+    readonly ratings: number
+    readonly averageRating10: number | null
+    readonly feedbackNew: number
+    readonly promisedBytes: number
+    readonly usedBytes: number
+    readonly signups: Readonly<Record<StatsSignupStatus, number>>
+  }
+}
 
 /**
  * One line of the log as the **operator** reads it. Unlike the client's view it names the account
@@ -2419,6 +2579,8 @@ export interface RsvpDto {
   readonly source: 'open' | 'household' | 'host'
   /** The guest gave an address to be written to (spec 45): an envelope. **Never the address.** */
   readonly hasMail: boolean
+  /** Promoting this reply from the waiting list would e-mail the guest now (spec 45, G3): the page says so on its button. */
+  readonly mailOnPromote: boolean
   readonly details: {
     readonly companions: readonly string[]
     readonly meals: readonly string[]
@@ -2436,6 +2598,11 @@ export interface RsvpDto {
 
 export interface RsvpResponseDto {
   readonly rsvp: RsvpDto
+  /**
+   * Only on the answer to a promotion (`PUT …/rsvps/:id`, `waitlist` to `yes`) of a guest who gave an address (spec 45, G3): `sent`, `held`
+   * (it waits for the day's budget, the box sends it later) or `unsent` (it could not leave). Absent otherwise.
+   */
+  readonly guestMail?: 'sent' | 'held' | 'unsent'
 }
 
 export interface RsvpStatsDto {
@@ -2476,6 +2643,8 @@ export interface RsvpListResponseDto {
   readonly mailCount: number
   /** The invitation's own switch for the mails to guests (on by default). */
   readonly guestMails: boolean
+  /** Mails to guests that could not leave in time (the day's limit): a number, nothing more. */
+  readonly unsentGuestMails: number
 }
 
 /** What the invitation page says about answering (spec 30), as the guest reads it. */
@@ -2701,6 +2870,23 @@ export interface SiteAnnouncementListDto {
 export interface SiteAnnouncementSentDto {
   readonly id: string
   readonly recipients: number
+}
+
+/** What one origin collected over one period. Counters only. */
+export interface SiteSignupOriginFiguresDto {
+  readonly requested: number
+  readonly opened: number
+}
+
+export interface SiteSignupOriginDto {
+  readonly origin: 'gallery' | 'invitation' | 'feed' | 'direct'
+  readonly last30: SiteSignupOriginFiguresDto
+  readonly allTime: SiteSignupOriginFiguresDto
+}
+
+export interface SiteSignupOriginsDto {
+  /** Always the four buckets, in a fixed order, zeros included. */
+  readonly origins: readonly SiteSignupOriginDto[]
 }
 
 export interface SiteSignupPageDto {

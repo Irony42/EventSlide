@@ -362,7 +362,7 @@ describe('moments (spec 30, lot 4)', () => {
         moments: [brunch, dinner],
       })
 
-      expect(corrected.ok && corrected.value.details.moments).toEqual([dinner])
+      expect(corrected.ok && corrected.value.rsvp.details.moments).toEqual([dinner])
     })
 
     it('needs a moment too', async () => {

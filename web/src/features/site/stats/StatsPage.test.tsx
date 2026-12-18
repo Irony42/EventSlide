@@ -51,13 +51,6 @@ describe('the Statistics page', () => {
     expect(await screen.findByRole('heading', { name: fr.site.diagnostic.title })).toBeVisible()
     expect(screen.getByRole('heading', { name: fr.site.activation.title })).toBeVisible()
   })
-
-  it('says, in the parts that are not filled yet, that they arrive later', async () => {
-    openConsole('/admin/site/stats', consoleApi())
-
-    await screen.findByRole('heading', { name: text.server.title })
-    expect(screen.getAllByText(text.placeholder)).toHaveLength(5)
-  })
 })
 
 describe('the Server card', () => {

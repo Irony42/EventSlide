@@ -36,9 +36,11 @@ export type GuestInviteThemeDto = Omit<EventThemeDto, 'groundUrl'>
  * event has a logo.
  */
 export interface GuestInvitePageDto {
+  /** The host's `guestSignupInvite`; the page adds the box's own condition (signup on) before it shows the line. */
+  readonly signupInvite: boolean
   /** Whether and how the guest may answer (spec 30); with `state: 'off'` the page shows no block. */
   readonly rsvp: GuestRsvpPageDto
-  readonly state: 'upcoming' | 'joinable' | 'over'
+  readonly state: 'upcoming' | 'joinable' | 'over' | 'cancelled'
   readonly title: string
   readonly when: {
     readonly startsAt: string
@@ -94,6 +96,23 @@ export interface GuestInviteDto {
 export interface GuestInviteResponse {
   readonly guestInvite: GuestInviteDto
 }
+
+/**
+ * What the cancel and restore dialog says (spec 45): whether the party is cancelled and how many guests the next act writes
+ * to by e-mail (the cancellation's recipients, or, once cancelled, those who were told of it). A number, never an address.
+ */
+export interface GuestInviteCancellationDto {
+  readonly cancelled: boolean
+  /** `false` for a closed event: the action is not offered. Absent from an older server. */
+  readonly cancellable?: boolean
+  readonly willMail: number
+  /** Why nobody will be written to when `willMail` is 0; absent from an older server. */
+  readonly reason?: GuestInviteNoMailReason | null
+}
+
+/** Why a cancel or restore writes to nobody (spec 45). */
+export type GuestInviteNoMailReason =
+  'noAddress' | 'mailsOff' | 'inviteOff' | 'noRelay' | 'noStart' | 'begun' | 'noneTold' | 'unknown'
 
 /** What the invitation page says about answering (spec 30), as the guest reads it. */
 export interface GuestRsvpPageDto {
@@ -241,6 +260,8 @@ export interface RsvpDto {
   readonly source: 'open' | 'household' | 'host'
   /** The guest gave an address to be written to (spec 45): an envelope. Never the address. */
   readonly hasMail: boolean
+  /** Promoting this reply from the waiting list would e-mail the guest now (spec 45, G3). */
+  readonly mailOnPromote: boolean
   readonly details: {
     readonly companions: readonly string[]
     readonly meals: readonly string[]
@@ -258,6 +279,8 @@ export interface RsvpDto {
 
 export interface RsvpResponseDto {
   readonly rsvp: RsvpDto
+  /** Only after a promotion of a guest who gave an address (spec 45, G3): the mail left, waits for the day's limit, or could not leave. */
+  readonly guestMail?: 'sent' | 'held' | 'unsent'
 }
 
 /** The figures of the replies: one function on the server, so the table, the tiles and the export agree. */
@@ -336,6 +359,8 @@ export interface RsvpListResponseDto {
   readonly mailCount?: number
   /** The invitation's own switch for the mails to guests (on by default). */
   readonly guestMails?: boolean
+  /** Mails to guests that could not leave in time (the day's limit): a number, nothing more. */
+  readonly unsentGuestMails?: number
 }
 
 /** `GET /push/key`: the box's public VAPID key (spec 30, lot 4), what a browser subscribes with. */

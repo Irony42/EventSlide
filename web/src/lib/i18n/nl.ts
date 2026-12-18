@@ -718,6 +718,20 @@ export const nl: UiText = {
     saveHelpSheet: 'Kies in het venster dat opent “Bewaar afbeelding” om hem in Foto’s te zetten.',
     saveHelpFiles:
       'De foto staat in de app Bestanden, in de map Downloads. Om hem in Foto’s te krijgen open je het feest in Safari: tik in je berichtenapp op Deel en dan op “Open in Safari”.',
+    /* The live feed (ADR 0026): the pill that counts what arrived while the guest was scrolled, and the placeholder of a removed photo. */
+    newPhotos: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} nieuwe foto`,
+        other: `${t.number(count)} nieuwe foto’s`,
+      }),
+    /** The accessible name of that pill. */
+    newPhotosShow: (count: number) =>
+      t.count(count, {
+        one: 'De nieuwe foto tonen',
+        other: `De ${t.number(count)} nieuwe foto’s tonen`,
+      }),
+    retired: 'Foto verwijderd',
+    retiredHint: 'Deze foto is van het feest verwijderd.',
   },
 
   wall: {
@@ -1040,6 +1054,10 @@ export const nl: UiText = {
     guestbookOnWall: 'Berichten tonen op het scherm in de zaal',
     guestbookOnWallHint:
       'Uit: goedgekeurde berichten blijven in het gastenboek staan maar verschijnen niet op het scherm.',
+    /** The "Create your wall" line on the guest pages: shown only on a box that takes signups. */
+    guestSignupInvite: 'Je gasten voorstellen hun eigen fotowand te maken',
+    guestSignupInviteHint:
+      'Een discrete regel onderaan het gedeelde album, de uitnodiging en de foto’s van het feest, met een link naar de aanmelding van deze site. Nooit op het scherm in de zaal, nooit terwijl een foto wordt verstuurd. De link vertelt niets over je evenement.',
     allowGuestSelfDelete: 'Gasten mogen hun eigen foto’s verwijderen',
 
     wallLanguage: 'Taal van het scherm in de zaal',
@@ -1305,6 +1323,21 @@ export const nl: UiText = {
     eventLoading: 'Evenement laden…',
     eventsEmpty: 'Nog geen evenementen.',
     create: 'Evenement aanmaken',
+    duplicate: {
+      link: 'Dupliceren',
+      fromLabel: 'Begin vanuit een van je evenementen',
+      fromScratch: 'Helemaal opnieuw beginnen',
+      heading: (eventName: string) => `Beginnen vanuit “${eventName}”`,
+      copyName: (eventName: string) => `${eventName} (kopie)`,
+      intro: 'Neemt de instellingen van het evenement over, niet wat de gasten erop hebben gezet.',
+      carried:
+        'Wat wordt overgenomen: het uiterlijk, de moderatie, de opdrachten, het gastenboek en de spraakberichten, de wegwerpcamera (zonder het moment van onthulling), het welkomstbericht, het logo, de foto van de locatie, de praktische info van de uitnodiging en de vragen van het antwoordformulier.',
+      notCarried:
+        'Wat niet wordt overgenomen: de foto’s, de gasten, hun antwoorden, de deellinks, de moderatoren en de Telegram-koppelingen. De data kies je opnieuw, en het adres en de feestcode zijn nieuw.',
+      submit: 'Aanmaken op basis van dit evenement',
+      none: 'Je hebt nog geen evenement om van te beginnen.',
+      unknownSource: 'Dit evenement bestaat niet of is niet van jou.',
+    },
     slugHint: 'Optioneel. Laat leeg om het uit de naam af te leiden.',
     slugPreviewLabel: 'Link van het feest',
     slugPreviewEmpty: 'Voer een naam in om de link te zien.',
@@ -1460,6 +1493,8 @@ export const nl: UiText = {
       clipsOff: 'geen video’s',
       guestSaveOn: 'foto’s te bewaren',
       guestSaveOff: 'foto’s niet te bewaren',
+      /** Said only when the host turned the "Create your wall" line off, on a box that takes signups. */
+      signupInviteOff: 'zonder uitnodiging voor een eigen fotowand',
       open: 'Open',
       closed: 'Gesloten',
       onWall: 'berichten op het scherm',
@@ -1518,6 +1553,9 @@ export const nl: UiText = {
     moderatorEmail: 'E-mailadres van de moderator',
     moderatorEmailHint:
       'De moderator krijgt een uitnodiging, zeven dagen geldig, om alleen dit evenement te modereren.',
+    moderatorEmailCohost: 'E-mailadres van de medeorganisator',
+    moderatorEmailCohostHint:
+      'De medeorganisator krijgt een uitnodiging, zeven dagen geldig, om dit evenement samen met u te beheren.',
     inviteSubmit: 'Uitnodigen',
     moderatorInviteSent: (email: string) => `Er is een uitnodiging verstuurd naar ${email}.`,
     inviteLinkCreated: (email: string) =>
@@ -1542,8 +1580,31 @@ export const nl: UiText = {
     invitationCancelled: 'De uitnodiging is ingetrokken.',
     roleOwner: 'Organisator',
     roleModerator: 'Moderator',
+    roleCohost: 'Medeorganisator',
+    moderatorsPanelTitle: 'Organisatoren en moderatoren',
+    inviteRole: 'Rol van de uitgenodigde persoon',
+    inviteRoleModerator: 'Moderator',
+    inviteRoleCohost: 'Medeorganisator',
+    inviteRoleModeratorHint: 'Moderator: keurt foto’s goed en bedient het scherm tijdens de avond.',
+    inviteRoleCohostHint:
+      'Medeorganisator: beheert het evenement samen met jou (instellingen, uitnodigingen, antwoorden, album). Die kan het niet verwijderen, de bewaartermijn niet wijzigen en geen andere medeorganisatoren uitnodigen.',
+    makeCohost: 'Medeorganisator maken',
+    makeModerator: 'Moderator maken',
+    makeCohostTitle: (name: string) => `${name} medeorganisator maken?`,
+    makeCohostHint:
+      'Deze persoon kan de instellingen, uitnodigingen en antwoorden wijzigen en moderatoren uitnodigen. Het evenement verwijderen kan niet.',
+    makeModeratorTitle: (name: string) => `${name} moderator maken?`,
+    makeModeratorHint:
+      'Deze persoon kan de instellingen en uitnodigingen niet meer wijzigen. Albumlinks die zij heeft gemaakt, werken niet meer.',
+    memberRoleChanged: 'De rol is gewijzigd.',
+    retentionOwnerOnly: 'De bewaartermijn bepaalt de organisator.',
     lastOwnerHint: 'De laatste organisator kan niet worden verwijderd.',
     purge: 'Evenement verwijderen',
+    purgeGuestsNotice: (count: number) =>
+      count === 1
+        ? '1 gast liet een adres achter. Om die gast in te lichten, last u het feest eerst af: het evenement verwijderen wist het adres meteen, zonder e-mail.'
+        : `${count} gasten lieten een adres achter. Om hen in te lichten, last u het feest eerst af: het evenement verwijderen wist hun adressen meteen, zonder e-mail.`,
+    purgeGuestsAction: 'Eerst het feest afgelasten',
     purgeTitle: 'Dit evenement definitief verwijderen?',
     purgeWarning:
       'Alle foto’s, gasten en het album worden verwijderd. Dit kan niet ongedaan worden gemaakt.',
@@ -2129,6 +2190,8 @@ export const nl: UiText = {
     secondFactorDisabled: 'Verificatie in twee stappen uitgezet.',
 
     invitationTitle: 'Uitnodiging',
+    invitationToCohost: (name: string) =>
+      `Je bent uitgenodigd als medeorganisator van het evenement “${name}”.`,
     invitationToModerate: (name: string) =>
       `Je bent uitgenodigd om het evenement “${name}” te modereren.`,
     invitationToOwn: (name: string) =>
@@ -2315,6 +2378,8 @@ export const nl: UiText = {
     'event.creationRateLimited':
       'Je hebt de laatste tijd te veel evenementen gemaakt. Probeer het later opnieuw.',
     'event.quotaAboveCeiling': 'Deze quota ligt boven de limiet die deze server toestaat.',
+    'event.duplicateFailed':
+      'De kopie kon niet worden voltooid. Er is niets aangemaakt, je kunt het opnieuw proberen.',
     'event.creationNotAllowed': 'Met je account kun je op deze server geen evenement maken.',
     'client.notFound': 'Dit klantaccount is niet gevonden.',
     'client.ownerRequired': 'Alleen een eigenaar van het account kan deze pagina bekijken.',
@@ -2472,6 +2537,7 @@ export const nl: UiText = {
       'Dit evenement is gearchiveerd: beslissingen worden niet meer toegepast.',
     'membership.lastOwner': 'Een evenement moet minstens één organisator houden.',
     'membership.notFound': 'Deze persoon modereert dit evenement niet.',
+    'membership.notChangeable': 'De rol van deze persoon kan hier niet worden gewijzigd.',
     'guest.notFound': 'Deze gast staat niet meer in de lijst. Vernieuw de pagina.',
 
     'event.scheduleOutOfOrder': 'Het einde moet na de opening komen.',
@@ -2577,6 +2643,8 @@ export const nl: UiText = {
     'guestInvite.needsDate': 'Voeg de begindatum toe voordat je de uitnodiging activeert.',
     'guestInvite.eventArchived':
       'Het evenement is gearchiveerd: de uitnodiging kan niet meer veranderen.',
+    'guestInvite.eventClosed':
+      'Het evenement is afgelopen: het feest kan niet meer worden afgelast.',
     'rsvp.notFound': 'Dit antwoord bestaat niet meer.',
     'rsvp.closed': 'Antwoorden is niet meer mogelijk.',
     'rsvp.off': 'De organisator vraagt op dit moment niet om antwoorden.',
@@ -2858,6 +2926,18 @@ export const nl: UiText = {
       }),
   },
 
+  /**
+   * The "Create your wall" line at the foot of the shared album, the invitation and the feed of the evening's photos:
+   * a guest who liked the evening may open a wall of their own. Never on the wall, the upload page or the join screen.
+   */
+  signupInvite: {
+    /** The shared album and the feed: a wall like this one exists. */
+    line: 'Zo’n fotowand voor jouw feest?',
+    /** The invitation: no wall exists yet. */
+    lineInvitation: 'Een feest op komst? Maak je eigen fotowand.',
+    action: 'Maak de mijne',
+  },
+
   siteSignups: {
     nav: 'Aanmeldingen',
     navPending: (count: number) => `Aanmeldingen (${count})`,
@@ -2878,6 +2958,21 @@ export const nl: UiText = {
     emptyOpened: 'Geen account geopend in de afgelopen 30 dagen.',
     emptyPending: 'Geen verzoek om te beoordelen.',
     emptyProcessed: 'Geen geweigerd verzoek.',
+    /** The operator's card: where the requests come from (anonymous counters). */
+    originsTitle: 'Waar de aanvragen vandaan komen',
+    originsHint:
+      'Anonieme tellers, zonder adres of evenement, langer bewaard dan de 60 dagen van de aanvragen.',
+    originColumn: 'Herkomst',
+    requestsColumn: 'Aanvragen',
+    openedAccountsColumn: 'Geopende accounts',
+    last30Column: 'Laatste 30 dagen',
+    allTimeColumn: 'Sinds het begin',
+    originGallery: 'Gedeeld album',
+    originInvitation: 'Uitnodiging',
+    originFeed: 'Foto’s van het feest',
+    originDirect: 'Rechtstreeks',
+    originsError: 'De tellers konden niet worden gelezen.',
+    originsRetry: 'Opnieuw proberen',
     tableLabel: 'Aanmeldverzoeken',
     emailColumn: 'Adres',
     spaceColumn: 'Ruimte',
@@ -2930,7 +3025,6 @@ export const nl: UiText = {
       accounts: 'Klanten en accounts',
       journey: 'Traject',
     },
-    placeholder: 'Dit onderdeel komt met de volgende update van de statistieken.',
     server: {
       title: 'De server',
       intro: 'Wat de doos van zichzelf ziet, live. Geen pad, geen adres: alleen groottes en duren.',
@@ -3060,6 +3154,204 @@ export const nl: UiText = {
       resetNote:
         'De curven houden 24 u in het geheugen, één meting per minuut: ze beginnen opnieuw bij nul als de app herstart.',
     },
+    instance: {
+      periodNamed: (label: string) => `Periode: ${label}.`,
+      barTip: (label: string, value: string, share: string | null) =>
+        `${label}: ${value}${share === null ? '' : ` (${share})`}`,
+      periodLegend: 'Periode',
+      period: { '7d': '7 dagen', '30d': '30 dagen', '90d': '90 dagen', all: 'Sinds het begin' },
+      scope:
+        'Cijfers voor de hele instantie: je eigen evenementen en de proeffoto’s zijn uitgesloten.',
+      range: (from: string, to: string) => `Van ${from} tot ${to}.`,
+      rangeAll: (to: string) => `Sinds het begin, tot ${to}.`,
+      loadFailed: 'De statistieken konden niet worden geladen.',
+      notCounted: 'Nog niet geteld',
+      noData: 'Niets om te tonen in deze periode.',
+      changeUp: (percent: string) => `+${percent} ten opzichte van de vorige periode`,
+      changeDown: (percent: string) => `-${percent} ten opzichte van de vorige periode`,
+      changeSame: 'stabiel ten opzichte van de vorige periode',
+      changeNew: 'niets in de vorige periode',
+      activity: {
+        title: 'Activiteit',
+        intro: 'Wat de instantie heeft ontvangen.',
+        photos: 'Ontvangen foto’s',
+        clips: 'Clips',
+        clipsHint: (hours: number, minutes: number) => `${hours} u ${minutes} min video`,
+        guests: 'Gekomen gasten',
+        guestsHint: (channel: string) => `waarvan ${channel} via Telegram`,
+        senders: 'Gasten die versturen',
+        sendersHint: (arrived: number, perSender: string | null) =>
+          `${t.count(arrived, { one: `${t.number(arrived)} gast aangekomen`, other: `${t.number(arrived)} gasten aangekomen` })} in de periode${perSender === null ? '' : ` · ${perSender} foto’s per persoon`}`,
+        reactions: 'Reacties',
+        reactionsHint: (perPhoto: string) => `${perPhoto} per foto`,
+        events: 'Gehouden avonden',
+        eventsHint: (minPhotos: number, median: string | null) =>
+          median === null
+            ? `minstens ${minPhotos} gastenfoto’s`
+            : `minstens ${minPhotos} foto’s · mediaan ${median}`,
+        data: 'Ontvangen gegevens',
+        dataHint: (photo: string | null, clip: string | null) =>
+          [photo === null ? null : `${photo} per foto`, clip === null ? null : `${clip} per clip`]
+            .filter((part) => part !== null)
+            .join(' · '),
+        highlighted: 'Uitgelichte foto’s',
+        highlightedHint: 'door de gastheren, op de muur',
+      },
+      daily: {
+        title: 'Wat er binnenkomt, dag na dag',
+        intro: 'Elke dag ontvangen foto’s en clips. Ga over een balk voor de details.',
+        photos: 'Foto’s',
+        clips: 'Clips',
+        label: (days: number, photos: string, clips: string, busiest: string | null) =>
+          `Per dag ontvangen foto’s en clips, over ${days} dagen: ${photos} foto’s en ${clips} clips${busiest === null ? '' : `. Drukste dag: ${busiest}`}.`,
+      },
+      heat: {
+        title: 'Wanneer de foto’s binnenkomen',
+        intro: 'Gemiddelde per uur en per dag van de week, in de tijdzone van de instantie.',
+        label: 'Ontvangen foto’s en clips, per dag van de week en uur',
+        summary: (weekday: string, hour: number, average: string, perWeek: string) =>
+          `Piek: ${weekday}, ${hour} uur, gemiddeld ${average} per uur; gemiddeld ${perWeek} per week.`,
+        summaryNone: 'Geen uploads in de periode.',
+        less: 'minder',
+        more: 'meer',
+        tip: (weekday: string, hour: number, average: string) =>
+          `${weekday}, ${hour} uur: gemiddeld ${average} per uur`,
+      },
+      load: {
+        title: 'Belasting door uploads',
+        intro: 'Om te weten of de uploadgrenzen standhouden.',
+        peak: 'Uploadpiek',
+        peakUnit: '/min',
+        peakNone: 'geen uploads',
+        busy: 'Weigeringen “bezet”',
+        busyHint: 'de instantie zat op haar uploadmaximum',
+        tooLarge: 'Te grote uploads',
+        tooLargeHint: 'geweigerd boven de toegestane grootte',
+        quota: 'Bereikte quota',
+        quotaHint: 'bestanden geweigerd door gebrek aan ruimte',
+      },
+      origin: {
+        title: 'Waar de foto’s vandaan komen',
+        intro: 'Het kanaal waarlangs elke upload binnenkwam.',
+        app: 'App (browser)',
+        channel: 'Telegram',
+        host: 'Gastheer, vanuit de eigen ruimte',
+      },
+      fate: {
+        title: 'Wat er van de foto’s wordt',
+        published: 'Gepubliceerd',
+        pending: 'In afwachting',
+        rejected: 'Geweigerd door de gastheer',
+        hidden: 'Verborgen door de gastheer',
+        takenDown: 'Verwijderd door de operator',
+        moderation: (manual: string, auto: string) =>
+          `Moderatie van de in de periode aangemaakte avonden: ${manual} keuren elke foto goed, ${auto} publiceren meteen.`,
+      },
+      sizes: {
+        title: 'Grootte van de avonden',
+        intro: 'Avonden met gastenfoto’s, volgens het aantal ontvangen foto’s.',
+        byGuests: 'En volgens het aantal gasten',
+        range: (from: string, to: string) => `${from} tot ${to}`,
+        atLeast: (from: string) => `${from} en meer`,
+        small: (share: string) => `${share} van de avonden blijft onder 10 GB.`,
+      },
+      languages: {
+        title: 'Talen',
+        intro: 'Drie manieren van tellen: wie organiseert, wat gasten krijgen, wat gasten lezen.',
+        hosts: {
+          title: 'Gastheren',
+          hint: 'Taal van de e-mails, per in de periode aangemaakte klant.',
+        },
+        invitations: {
+          title: 'Uitnodigingen',
+          hint: 'Taal van de uitnodiging, per evenement dat er een heeft.',
+        },
+        guests: {
+          title: 'Gasten',
+          hint: 'Taal van de pagina bij aankomst, per gekomen gast.',
+          notCounted:
+            'Gearceerd: nog niet geteld. De teller start met deze versie; de eerste cijfers komen met de volgende avonden.',
+        },
+        callout: (guestShare: string, language: string, hosts: number, total: number) =>
+          `Samen te lezen: ${guestShare} van de gasten leest ${language}, terwijl ${hosts} van de ${total} klanten het schrijft.`,
+      },
+      evenings: {
+        title: 'Wat gasten doen',
+        intro: 'In de periode, alle avonden samen.',
+        reactions: 'Reacties',
+        missions: 'Missies',
+        withMissions: 'Avonden met missies',
+        withoutMissions: 'Avonden zonder',
+        missionsHint: (photos: number) =>
+          t.count(photos, {
+            one: `${t.number(photos)} missiefoto.`,
+            other: `${t.number(photos)} missiefoto’s.`,
+          }),
+        guestbook: 'Gastenboek',
+        words: 'Geschreven berichten',
+        voices: 'Spraakberichten',
+        guestbookHint: (events: number) =>
+          t.count(events, {
+            one: `${t.number(events)} avond kreeg minstens één bericht.`,
+            other: `${t.number(events)} avonden kregen minstens één bericht.`,
+          }),
+        invitations: 'Open uitnodigingen',
+        invitationsHint: 'evenementen aangemaakt met een uitnodigingspagina',
+        replies: 'Antwoorden',
+        repliesHint: (yes: string, no: string, households: number) =>
+          `${yes} ja · ${no} nee · ${t.count(households, { one: `${t.number(households)} huishouden`, other: `${t.number(households)} huishoudens` })}`,
+        announcements: 'Mededelingen op de muur',
+        announcementsHint: 'verstuurd door de gastheren',
+        remote: 'Afstandsbediening',
+        remoteHint: 'avonden bediend vanaf een telefoon',
+      },
+      albums: {
+        title: 'Na de avond',
+        intro: 'Wat er van de albums wordt.',
+        shared: 'Gedeelde albums',
+        sharedHint: (opens: string) =>
+          `deellink actief aan het eind van de periode · ${opens} keer geopend`,
+        archives: 'Gedownloade archieven',
+        archivesHint: 'downloads in de periode',
+        books: 'Fotoboeken',
+        booksHint: (ready: string) => `aangevraagd · ${ready} klaar`,
+        reels: 'Herinneringsfilms',
+        reelsHint: 'gemaakt',
+        purgeHeld: 'Vastgehouden opruimingen',
+        purgeHeldHint: 'evenementen die de operator bewaart, op dit moment',
+      },
+      accounts: {
+        title: 'Klanten en accounts',
+        intro: 'Wie de instantie gebruikt.',
+        clients: 'Klanten',
+        clientsHint: (created: string, suspended: string) =>
+          `${created} aangemaakt in de periode · ${suspended} geschorst`,
+        accounts: 'Accounts',
+        accountsHint: (seen: string) => `${seen} aangemeld in de periode`,
+        events: 'Evenementen',
+        eventsHint: (created: string, live: string) =>
+          `${created} aangemaakt in de periode · ${live} live`,
+        rating: 'Beoordelingen van gastheren',
+        ratingOutOf: '/ 5',
+        ratingNone: 'geen beoordeling',
+        ratingHint: (count: number, fresh: string) =>
+          `${t.count(count, { one: `${t.number(count)} beoordeling`, other: `${t.number(count)} beoordelingen` })} · ${fresh} te lezen`,
+        secondFactor: 'Verificatie in 2 stappen',
+        secondFactorHint: 'accounts die haar hebben ingeschakeld',
+        storage: 'Toegewezen opslag',
+        storageHint: (used: string) => `beloofd aan klanten · ${used} gebruikt`,
+        signups: 'Aanmeldverzoeken',
+        signupStatus: {
+          approved: 'Goedgekeurd',
+          pending: 'In afwachting',
+          refused: 'Geweigerd',
+          expired: 'Verlopen',
+          unconfirmed: 'Nooit bevestigd',
+          approving: 'In goedkeuring',
+        },
+        signupLanguages: 'Per taal van het verzoek',
+      },
+    },
   },
   site: {
     /** The operator's activation card: where the signups stop (counts only, GET /api/site/activation). */
@@ -3068,6 +3360,7 @@ export const nl: UiText = {
       intro:
         'Waar mensen die zich aanmelden afhaken. Cijfers uit de database, zonder analysetool en zonder cookie.',
       periodLegend: 'Periode',
+      period7d: 'Laatste 7 dagen',
       period30d: 'Laatste 30 dagen',
       period90d: 'Laatste 90 dagen',
       periodAll: 'Altijd',
@@ -3938,6 +4231,7 @@ export const nl: UiText = {
         'Kom op de avond zelf terug naar deze pagina om je foto’s te delen op de fotowand van het feest.',
       notOpen: 'De fotowand is nog niet open.',
       over: 'Dit feest is afgelopen. Bedankt voor je komst.',
+      cancelled: 'Het feest is afgelast. De antwoorden zijn gesloten.',
       gone: 'Deze uitnodiging is niet meer beschikbaar',
       goneSub:
         'De link is misschien gewijzigd door de organisator. Vraag de organisator om de nieuwe.',
@@ -4003,6 +4297,34 @@ export const nl: UiText = {
         'De oude link en de al afgedrukte QR-codes werken niet meer. Denk eraan opnieuw af te drukken en de nieuwe link opnieuw te versturen. De feestcode verandert niet.',
       rotateConfirm: 'Link wijzigen',
       rotated: 'Nieuwe link. De oude werkt niet meer.',
+      cancelParty: 'Feest afgelasten',
+      cancelTitle: 'Het feest afgelasten?',
+      cancelBody:
+        'Gasten die de link openen zien “Het feest is afgelast”. De pagina blijft online, de antwoorden worden gesloten en iedereen kan het eigen antwoord nog lezen of wissen.',
+      cancelMailNone: 'Niemand krijgt een e-mail: geen enkele gast liet een adres achter.',
+      cancelMailOne: '1 gast krijgt een e-mail.',
+      cancelMail: (count: number) => `${count} gasten krijgen een e-mail.`,
+      cancelConfirm: 'Feest afgelasten',
+      cancelDone: 'Feest afgelast. De antwoorden zijn gesloten.',
+      cancelledStatus: 'Het feest is afgelast. De antwoorden zijn gesloten.',
+      restoreParty: 'Herstellen',
+      restoreTitle: 'Het feest herstellen?',
+      restoreBody:
+        'De uitnodigingspagina is weer die van een feest dat doorgaat. De antwoorden blijven gesloten: heropen ze op de pagina Antwoorden als u dat wilt.',
+      restoreMailNone: 'Niemand krijgt een e-mail.',
+      restoreMailOne: '1 gast die over de afgelasting is ingelicht, krijgt een e-mail.',
+      restoreMail: (count: number) =>
+        `${count} gasten die over de afgelasting zijn ingelicht, krijgen een e-mail.`,
+      cancelMailInviteOff:
+        'De uitnodiging is uitgeschakeld: de pagina antwoordt “niet gevonden” en niemand krijgt een e-mail. De afgelasting verschijnt zodra u haar weer activeert.',
+      restoreMailInviteOff: 'De uitnodiging is uitgeschakeld: niemand krijgt een e-mail.',
+      mailsOff: 'E-mails aan gasten staan uit voor dit evenement: niemand krijgt een e-mail.',
+      mailNoRelay: 'Deze installatie kan geen e-mails versturen: niemand krijgt een e-mail.',
+      mailNoStart: 'De uitnodiging heeft geen datum: niemand krijgt een e-mail.',
+      restoreMailBegun: 'Het feest is al begonnen: niemand wordt ingelicht dat het doorgaat.',
+      mailUnknown: 'We konden niet nagaan hoeveel gasten een e-mail krijgen.',
+      restoreConfirm: 'Feest herstellen',
+      restoreDone: 'Feest hersteld.',
       disable: 'Uitschakelen',
       disabled:
         'Uitnodiging uitgeschakeld. De pagina antwoordt “niet gevonden”; als je haar weer activeert, krijg je dezelfde link terug.',
@@ -4229,6 +4551,17 @@ export const nl: UiText = {
       mailHeld: (masked: string) => `De e-mails over dit feest gaan naar ${masked}.`,
       mailChangeLabel: 'Een ander adres',
       mailStopLabel: 'Geen e-mails meer ontvangen over dit feest',
+      recoverAsk: 'Al geantwoord? Mijn link ontvangen',
+      recoverLabel: 'Het e-mailadres dat je bij je antwoord hebt opgegeven',
+      recoverSend: 'Stuur me mijn link',
+      recoverDone: 'Als dit adres bij een antwoord is opgegeven, is er een e-mail onderweg.',
+      recoverBusy: 'Op dit moment te veel aanvragen. Probeer het later opnieuw.',
+      recoverFailed: 'De aanvraag kon niet worden verstuurd. Probeer het opnieuw.',
+      recoverExpired: 'Deze link is niet meer geldig. Vraag een nieuwe aan.',
+      recoverOpenFailed:
+        'De link kon niet worden geopend: de verbinding is mislukt. Probeer het opnieuw.',
+      recoverRetry: 'Opnieuw proberen',
+      recoverEmpty: 'Vul het adres in dat u bij uw antwoord hebt opgegeven.',
       mailSent: (masked: string) => `Er is een e-mail met je link onderweg naar ${masked}.`,
       noticeNames:
         'Je antwoord is zichtbaar voor de organisator. Alleen je voornaam kan worden getoond aan iedereen met de link van de uitnodiging, als je het vakje aanvinkt. Het wordt uiterlijk twee maanden na het feest gewist. Je kunt het wijzigen of verwijderen met je link.',
@@ -4613,6 +4946,9 @@ export const nl: UiText = {
       mailCountNone: 'Geen enkele gast wil nieuws per e-mail ontvangen.',
       mailCountOne: '1 gast ontvangt nieuws per e-mail.',
       mailCount: (count: number) => `${count} gasten ontvangen nieuws per e-mail.`,
+      mailUnsentOne: '1 e-mail aan een gast kon niet op tijd worden verstuurd.',
+      mailUnsent: (count: number) =>
+        `${count} e-mails aan gasten konden niet op tijd worden verstuurd.`,
       mailIcon: 'Ontvangt e-mails',
       mailFailed: 'De keuze kon niet worden opgeslagen. Probeer het zo opnieuw.',
       catererTitle: 'Catering',
@@ -4648,6 +4984,12 @@ export const nl: UiText = {
       promoteOver: (capacity: number) =>
         `Dit doorschuiven overschrijdt de capaciteit van ${capacity}.`,
       promoteAnyway: 'Toch laten doorschuiven',
+      promoteMail: 'Bevestigen en per e-mail waarschuwen',
+      promoteMailAnyway: 'Toch bevestigen en per e-mail waarschuwen',
+      promoteMailHeld:
+        'De e-mail aan de gast gaat weg zodra de verzendlimiet van de dag het toelaat.',
+      promoteMailUnsent:
+        'De e-mail aan de gast kon niet worden verzonden. Het antwoord is wel bevestigd.',
       overCapacity: (capacity: number) => `boven de capaciteit van ${capacity}`,
       waitlistOrderHint: 'Van oud naar nieuw: schuif in die volgorde door.',
       tileNoReply: 'Geen antwoord',
@@ -5304,6 +5646,29 @@ export const nl: UiText = {
     accountDeleteBody:
       'Hij wordt gewist. Als hij op de website stond, wordt hij de komende dagen met de hand verwijderd.',
     accountDeleted: 'Uw mening is verwijderd.',
+  },
+  /** The "send the album to your guests" card on the home page of a finished event. */
+  albumCard: {
+    title: 'Stuur het album naar uw gasten',
+    body: 'De avond is voorbij en de foto’s staan klaar. Eén link is genoeg om uw gasten ze te laten terugvinden en downloaden, zonder account en zonder app.',
+    lifetimeHint: 'De link blijft 30 dagen open. Iedereen die hem ontvangt, ziet het album.',
+    create: 'Link maken',
+    creating: 'Link wordt gemaakt…',
+    created:
+      'Hier is de link, met een bericht dat klaarstaat om te versturen. Kopieer het nu: de link wordt niet opnieuw getoond.',
+    messageLabel: 'Uw bericht',
+    message: (eventName: string, url: string, until: string) =>
+      `Bedankt dat u van ‘${eventName}’ zo’n mooie avond hebt gemaakt.\nAlle foto’s staan hier: ${url}\nDe link blijft open tot ${until}.`,
+    copyMessage: 'Bericht kopiëren',
+    copied: 'Bericht gekopieerd.',
+    copyFailed:
+      'Uw browser wilde niet kopiëren. Het bericht is geselecteerd: kopieer het met de hand.',
+    share: 'Delen',
+    later: 'Later',
+    never: 'Nee, bedankt',
+    leaveWarning:
+      'De link is niet gekopieerd en wordt niet opnieuw getoond. Deze pagina toch verlaten?',
+    options: 'Een duur of een wachtwoord kiezen',
   },
   siteFeedback: {
     title: 'Meningen van organisatoren',
