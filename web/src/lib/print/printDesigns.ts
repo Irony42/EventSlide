@@ -1,5 +1,5 @@
 /**
- * The looks a printed card can wear (spec 28): fifteen designs over one set of host texts.
+ * The looks a printed card can wear (spec 28, spec 46): twenty designs over one set of host texts.
  *
  * Pure and DOM-free. A design is a drawing in `cqw` on an A6 portrait card; A6, A5 and A4 share
  * the ratio 1 : √2, so the same drawing grows with the paper and only the QR's size in millimetres
@@ -24,6 +24,12 @@ export const PRINT_DESIGNS = [
   'seventies',
   'nuit',
   'guirlande',
+  // Spec 46: the five designs of the 2026 lot, in the order of their mock-up.
+  'quine',
+  'carreau',
+  'conserve',
+  'fanzine',
+  'grille',
 ] as const
 
 export type PrintDesign = (typeof PRINT_DESIGNS)[number]
@@ -85,6 +91,11 @@ const SPECS: Readonly<Record<PrintDesign, DesignSpec>> = {
   seventies: { qrShare: 0.4, ink: 'medium' },
   nuit: { qrShare: 0.42, ink: 'high' },
   guirlande: { qrShare: 0.41, ink: 'low' },
+  quine: { qrShare: 0.44, ink: 'medium' },
+  carreau: { qrShare: 0.441, ink: 'medium' },
+  conserve: { qrShare: 0.42, ink: 'high' },
+  fanzine: { qrShare: 0.452, ink: 'low' },
+  grille: { qrShare: 0.4, ink: 'low' },
 }
 
 export const qrShareOf = (design: PrintDesign): number => SPECS[design].qrShare
@@ -142,3 +153,33 @@ export const PRINT_TEXT_LIMITS = {
 } as const
 
 export type PrintTextField = keyof typeof PRINT_TEXT_LIMITS
+
+/**
+ * Designs of spec 46 that are typed, priced and named but whose layout the next PR draws (P2): they
+ * are not offered, and a card handed one still prints the Essentiel layout rather than nothing.
+ * P2 empties this list.
+ */
+export type UndrawnDesign = 'carreau' | 'conserve' | 'fanzine'
+export const UNDRAWN_DESIGNS: readonly UndrawnDesign[] = ['carreau', 'conserve', 'fanzine']
+
+export const isUndrawnDesign = (design: PrintDesign): design is UndrawnDesign =>
+  (UNDRAWN_DESIGNS as readonly string[]).includes(design)
+
+/** The designs the workshop offers, in order. */
+export const OFFERED_PRINT_DESIGNS: readonly PrintDesign[] = PRINT_DESIGNS.filter(
+  (design) => !isUndrawnDesign(design),
+)
+
+/** Grille's disc: a flat colour (blended into the figure) or its outline only (spec 46 §4.6). */
+export const GRILLE_DISCS = ['fill', 'outline'] as const
+export type GrilleDisc = (typeof GRILLE_DISCS)[number]
+export const DEFAULT_GRILLE_DISC: GrilleDisc = 'fill'
+export const isGrilleDisc = (value: unknown): value is GrilleDisc =>
+  typeof value === 'string' && (GRILLE_DISCS as readonly string[]).includes(value)
+
+/**
+ * The legibility floor of every text of a design of spec 46, in `cqw` of the card: 7 pt on an A6
+ * card (2.35 x 1.05 mm x 2.83 pt/mm). A text shrinks to it and no further, and then it is reported
+ * (`data-clipped`), never cut.
+ */
+export const TEXT_FLOOR_CQW = 2.35
