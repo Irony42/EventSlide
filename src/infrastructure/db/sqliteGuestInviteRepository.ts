@@ -316,6 +316,17 @@ export class SqliteGuestInviteRepository implements GuestInviteRepository {
       .map((row) => asEventId(row.event_id))
   }
 
+  async eventsStartingBetween(after: Date, until: Date): Promise<readonly EventId[]> {
+    return this.db
+      .prepare<[string, string], { readonly event_id: string }>(
+        `SELECT event_id FROM guest_invites
+          WHERE starts_at IS NOT NULL AND starts_at > ? AND starts_at <= ?
+          ORDER BY event_id`,
+      )
+      .all(after.toISOString(), until.toISOString())
+      .map((row) => asEventId(row.event_id))
+  }
+
   async addUnsentGuestMails(eventId: EventId, n: number): Promise<void> {
     if (n < 1) return
     this.db

@@ -349,6 +349,44 @@ export const guestInviteRepositoryContract = (
           expect(await repo.eventsWithPendingChange()).toEqual([])
         })
 
+        it('names the events whose invitation starts in a range of instants, the lower end excluded and the upper included (G5 candidates)', async () => {
+          const at = (iso: string): Date => new Date(iso)
+          await repo.create(
+            aGuestInvite({
+              eventId: 'evt-wedding',
+              startsAt: '2026-12-13T18:00:00.000Z',
+              timeZone: 'Europe/Paris',
+            }),
+          )
+          // An invitation with no start is never a candidate.
+          await repo.create(aGuestInvite({ eventId: 'evt-gala', tokenByte: 2 }))
+
+          expect(
+            await repo.eventsStartingBetween(
+              at('2026-12-01T00:00:00.000Z'),
+              at('2026-12-31T00:00:00.000Z'),
+            ),
+          ).toEqual([WEDDING])
+          expect(
+            await repo.eventsStartingBetween(
+              at('2026-12-13T17:59:59.999Z'),
+              at('2026-12-13T18:00:00.000Z'),
+            ),
+          ).toEqual([WEDDING])
+          expect(
+            await repo.eventsStartingBetween(
+              at('2026-12-13T18:00:00.000Z'),
+              at('2026-12-31T00:00:00.000Z'),
+            ),
+          ).toEqual([])
+          expect(
+            await repo.eventsStartingBetween(
+              at('2026-12-01T00:00:00.000Z'),
+              at('2026-12-13T17:59:59.999Z'),
+            ),
+          ).toEqual([])
+        })
+
         it('starts with no baseline, no change and nothing mailed', async () => {
           await repo.create(aGuestInvite({ eventId: 'evt-wedding' }))
 

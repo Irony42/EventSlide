@@ -121,6 +121,12 @@ export interface GuestInviteRepository {
   /** The events with a change not yet mailed or settled: the candidates of the sweep's G4. One bounded read. */
   eventsWithPendingChange(): Promise<readonly EventId[]>
 
+  /**
+   * The events whose invitation starts after `after` and not after `until`: the candidates of the sweep's G5 (the eve), which
+   * judges the day and the hour itself. An invitation with no start is left out. One bounded read.
+   */
+  eventsStartingBetween(after: Date, until: Date): Promise<readonly EventId[]>
+
   /** Adds `n` to the mails that could not leave in time (`unsentGuestMails`). No row is a no-op. */
   addUnsentGuestMails(eventId: EventId, n: number): Promise<void>
 
