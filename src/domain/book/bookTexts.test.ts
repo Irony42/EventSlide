@@ -49,6 +49,8 @@ describe('story texts', () => {
       expect(t.thanksAnonymous(12)).toContain('12')
       expect(t.thanksTo(12)).not.toBe(t.thanksAnonymous(12))
       expect(t.timeRange('A', 'B')).toMatch(/A.*B/)
+      expect(t.timeAt('A')).toContain('A')
+      expect(t.timeAt('A')).not.toBe(t.timeRange('A', 'A'))
       expect(t.withDay('X', 'y')).toMatch(/X.*y/)
       expect(t.continued('T')).toContain('T')
       expect(t.mission('boire')).toContain('boire')

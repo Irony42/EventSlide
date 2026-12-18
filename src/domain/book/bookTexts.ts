@@ -20,6 +20,8 @@ export interface BookTexts {
   readonly withDay: (weekday: string, inlineMoment: string) => string
   readonly continued: (title: string) => string
   readonly timeRange: (from: string, to: string) => string
+  /** One time, when a chapter starts and ends on the same minute (a lone photograph): "à 19 h 30". */
+  readonly timeAt: (time: string) => string
   readonly photoCount: (count: number) => string
   readonly contents: string
   readonly statsTitle: string
@@ -70,6 +72,7 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
     withDay: (weekday, inlineMoment) => `${weekday}, ${inlineMoment}`,
     continued: (title) => `${title}, suite`,
     timeRange: (from, to) => `de ${from} à ${to}`,
+    timeAt: (t) => `à ${t}`,
     photoCount: (n) => (n === 1 ? '1 photo' : `${n} photos`),
     contents: 'Sommaire',
     statsTitle: 'La soirée en chiffres',
@@ -117,6 +120,7 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
     withDay: (weekday, inlineMoment) => `${weekday}, ${inlineMoment}`,
     continued: (title) => `${title}, Fortsetzung`,
     timeRange: (from, to) => `von ${from} bis ${to} Uhr`,
+    timeAt: (t) => `um ${t} Uhr`,
     photoCount: (n) => (n === 1 ? '1 Foto' : `${n} Fotos`),
     contents: 'Inhalt',
     statsTitle: 'Der Abend in Zahlen',
@@ -165,6 +169,7 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
     withDay: (weekday, inlineMoment) => `${weekday} ${inlineMoment}`,
     continued: (title) => `${title}, continued`,
     timeRange: (from, to) => `from ${from} to ${to}`,
+    timeAt: (t) => `at ${t}`,
     photoCount: (n) => (n === 1 ? '1 photo' : `${n} photos`),
     contents: 'Contents',
     statsTitle: 'The evening in numbers',
@@ -212,6 +217,7 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
     withDay: (weekday, inlineMoment) => `${weekday}, ${inlineMoment}`,
     continued: (title) => `${title}, continuación`,
     timeRange: (from, to) => `de ${from} a ${to}`,
+    timeAt: (t) => (t.startsWith('1:') ? `a la ${t}` : `a las ${t}`),
     photoCount: (n) => (n === 1 ? '1 foto' : `${n} fotos`),
     contents: 'Índice',
     statsTitle: 'La fiesta en cifras',
@@ -259,6 +265,7 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
     withDay: (weekday, inlineMoment) => `${weekday}, ${inlineMoment}`,
     continued: (title) => `${title}, continua`,
     timeRange: (from, to) => `dalle ${from} alle ${to}`,
+    timeAt: (t) => (t.startsWith('1:') ? `all’${t}` : `alle ${t}`),
     photoCount: (n) => (n === 1 ? '1 foto' : `${n} foto`),
     contents: 'Indice',
     statsTitle: 'La serata in numeri',
@@ -306,6 +313,7 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
     withDay: (weekday, inlineMoment) => `${weekday}, ${inlineMoment}`,
     continued: (title) => `${title}, vervolg`,
     timeRange: (from, to) => `van ${from} tot ${to}`,
+    timeAt: (t) => `om ${t}`,
     photoCount: (n) => (n === 1 ? '1 foto' : `${n} foto’s`),
     contents: 'Inhoud',
     statsTitle: 'Het feest in cijfers',
@@ -361,6 +369,7 @@ const BASE_TEXTS: Readonly<Record<EventLanguage, BaseTexts>> = {
     withDay: (weekday, inlineMoment) => `${weekday}, ${inlineMoment}`,
     continued: (title) => `${title}, continuação`,
     timeRange: (from, to) => `das ${from} às ${to}`,
+    timeAt: (t) => (t.startsWith('1h') ? `à ${t}` : `às ${t}`),
     photoCount: (n) => (n === 1 ? '1 foto' : `${n} fotos`),
     contents: 'Sumário',
     statsTitle: 'A festa em números',

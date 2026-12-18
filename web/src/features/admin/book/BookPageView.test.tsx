@@ -621,6 +621,47 @@ describe('BookPageView, La Gazette (spec 46, B4)', () => {
     expect(screen.getByText('Le gâteau')).toBeVisible()
   })
 
+  it('sizes the note of a section band to fit its half of the band, for the longest dateline of any language', () => {
+    // The browser cannot shrink a text to fit as the PDF does: the size is an estimate, and an estimate that is
+    // too narrow cut "1 photo" off a band in a browser that fell back on a wider face (the e2e of 18/12).
+    const datelines = [
+      'from 10:14 AM to 10:14 PM · 100 photos',
+      'von 22:14 bis 23:59 Uhr · 100 Fotos',
+      'de 22 h 14 à 23 h 59 · 100 photos',
+      'das 22h14 às 23h59 · 100 fotos',
+      'dalle 22:14 alle 23:59 · 100 foto',
+      'van 22:14 tot 23:59 · 100 foto’s',
+      'de 22:14 a 23:59 · 100 fotos',
+    ]
+    const num = (el: Element, name: string): number =>
+      Number.parseFloat((el as HTMLElement).style.getPropertyValue(name))
+    for (const subtitle of datelines) {
+      const planned = aPreviewPage(
+        'chapter',
+        [aPreviewPhoto('p1')],
+        [],
+        [{ x: 7, y: 30, w: 86, h: 38, contain: true, hero: true }],
+        { chapter: 0 },
+      )
+      const { container, unmount } = draw(
+        aBookPreview({
+          style: 'gazette',
+          look: gazetteLook,
+          gazette: GAZETTE,
+          chapters: [{ ...chapter, subtitle }],
+          pages: [planned],
+        }),
+        { kind: 'page', page: planned, index: 0, half: null, number: 1 },
+      )
+      const band = container.querySelector('[data-band]')!
+      const note = [...band.children].find((el) => el.textContent === subtitle)!
+      const widthPt = ((num(band, '--w') * num(note, '--share')) / 100 / 100) * 595.28 - 17
+      expect(num(note, '--fs')).toBeGreaterThanOrEqual(7)
+      expect(subtitle.length * num(note, '--fs') * 0.68).toBeLessThanOrEqual(widthPt)
+      unmount()
+    }
+  })
+
   it('sets the guest book as the readers’ letters, each message followed by its author on one line', () => {
     const planned = aPreviewPage('messages', [], [], [], {
       messages: [

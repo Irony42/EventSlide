@@ -33,17 +33,27 @@ const mm = (x: number, y: number, w: number, h: number): Box => ({
 const urlOf = (quality: 'thumb' | 'display', photo: BookPreviewPhotoDto): string =>
   quality === 'thumb' ? photo.thumbUrl : photo.displayUrl
 
+/**
+ * The width of a bold glyph as a share of its size, the widest the faces a browser may fall back on draw (a wide system
+ * sans for digits and capitals, as on a machine without the web faces). An estimate too narrow clips the last word of a
+ * band note, one too wide only shrinks it a half point.
+ */
+const GLYPH_EM = 0.68
+
 /** The size a one-line text keeps, shrunk until it fits the width (a browser cannot, as the PDF does, so the loop runs on an estimate). */
 const lineSize = (text: string, widthPct: number, size: number, min: number): number => {
   const widthPt = (widthPct / 100) * TRIM_PT
   let current = size
-  while (text.length * current * 0.56 > widthPt && current > min) current -= 0.5
+  while (text.length * current * GLYPH_EM > widthPt && current > min) current -= 0.5
   return current
 }
 
 const DoubleRule = ({ box }: { readonly box: Box }) => (
   <i className={styles['gzDouble']} style={boxVars(box)} />
 )
+
+/** The share of a band the section name keeps when a note sits on its right: the note is the longer text (hours, a count). */
+const BAND_LEFT_SHARE = 0.55
 
 /** A section band: the event's colour, the name of the section on the left and a note on the right. */
 function Band({
@@ -55,7 +65,7 @@ function Band({
   readonly left: string
   readonly right: string | null
 }) {
-  const share = right === null ? 1 : 0.62
+  const share = right === null ? 1 : BAND_LEFT_SHARE
   return (
     <div className={styles['gzBand']} style={boxVars(box)} data-band="">
       <span
