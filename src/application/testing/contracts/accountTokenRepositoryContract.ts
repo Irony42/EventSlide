@@ -80,6 +80,25 @@ export const accountTokenRepositoryContract = (
       expect(found).toEqual(token)
     })
 
+    it('a co-host invitation round-trips, and is listed as the role it grants', async () => {
+      const token = anAccountToken({
+        id: 'tok-cohost',
+        purpose: 'invitation',
+        email: 'nouveau@example.test',
+        userId: null,
+        eventId: 'event-1',
+        eventRole: 'cohost',
+        delivery: 'link',
+        createdBy: 'user-1',
+      })
+      await repo.save(token)
+
+      expect(await repo.findUsable(token.tokenDigest, 'invitation', atPlus(1_000))).toEqual(token)
+      expect((await repo.findById(token.id))?.eventRole).toBe('cohost')
+      const listed = await repo.listOutstandingForEvent(asEventId('event-1'), atPlus(1_000), 10)
+      expect(listed.map((entry) => entry.eventRole)).toEqual(['cohost'])
+    })
+
     it('stores an invitation to a client with its role, and finds it again intact', async () => {
       const token = anAccountToken({
         id: 'tok-client',
@@ -507,6 +526,51 @@ export const accountTokenRepositoryContract = (
         expect(
           await repo.findUsable(forEvent('tok-1').tokenDigest, 'invitation', atPlus(30)),
         ).toBeNull()
+      })
+
+      describe('outstandingEventRolesFor', () => {
+        const rolesOf = async (address: string, eventId = 'event-1', now = atPlus(1_000)) => {
+          const email = EmailAddress.create(address)
+          if (!email.ok) throw new Error('bad address in the test')
+          return repo.outstandingEventRolesFor(email.value, asEventId(eventId), now)
+        }
+
+        it('says which roles the live invitations of that address to that event grant', async () => {
+          await repo.save(forEvent('tok-a', { eventRole: 'cohost' }))
+          await repo.save(forEvent('tok-b', { eventRole: 'moderator' }))
+
+          expect((await rolesOf('modo@example.test')).slice().sort()).toEqual([
+            'cohost',
+            'moderator',
+          ])
+        })
+
+        it('leaves out other addresses, other events, and what nobody can use any more', async () => {
+          await repo.save(forEvent('tok-other-address', { email: 'autre@example.test' }))
+          await repo.save(forEvent('tok-other-event', { eventId: 'event-2' }))
+          await repo.save(forEvent('tok-spent', { eventRole: 'cohost' }))
+          await repo.save(forEvent('tok-revoked', { eventRole: 'cohost' }))
+          await repo.save(forEvent('tok-expired', { eventRole: 'cohost', expiresAt: atPlus(500) }))
+          await repo.consume(asAccountTokenId('tok-spent'), atPlus(10))
+          await revoke('tok-revoked', 'event-1')
+
+          expect(await rolesOf('modo@example.test')).toEqual([])
+          expect(await rolesOf('autre@example.test')).toEqual(['moderator'])
+          expect(await rolesOf('modo@example.test', 'event-2')).toEqual(['moderator'])
+        })
+
+        it('ignores a client invitation to the same address', async () => {
+          await repo.save(
+            forEvent('tok-client', {
+              eventId: null,
+              eventRole: null,
+              clientId: 'client-1',
+              clientRole: 'owner',
+            }),
+          )
+
+          expect(await rolesOf('modo@example.test')).toEqual([])
+        })
       })
 
       it.each([0, -1, 1.5])('rejects a limit of %s', async (limit) => {

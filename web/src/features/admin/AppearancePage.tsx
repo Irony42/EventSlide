@@ -10,7 +10,7 @@ import { Button } from '../../design-system/components/Button'
 import { Dialog } from '../../design-system/components/Dialog'
 import { MomentSetting } from '../../design-system/components/MomentSetting'
 import { Notice } from '../../design-system/components/Notice'
-import { isMutable } from '../../lib/eventLifecycle'
+import { canManageEvent, isMutable } from '../../lib/eventLifecycle'
 import { messageForError } from '../../lib/i18n/translations'
 import { useTranslations } from '../../lib/i18n/useTranslations'
 import { useSettingsAutosave } from '../../lib/useSettingsAutosave'
@@ -98,7 +98,7 @@ function AppearanceSections({ event, error, replace }: AppearanceSectionsProps) 
   // the event is archived, or the viewer is a moderator, for whom the server refuses every
   // settings route.
   const archived = !isMutable(event.status)
-  const ownerOnly = event.role !== 'owner'
+  const ownerOnly = !canManageEvent(event.role)
   const readOnly = archived || ownerOnly
 
   // Every control is disabled while the page is read-only, so nothing calls this then.

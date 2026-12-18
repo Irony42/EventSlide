@@ -41,6 +41,7 @@ import type {
 } from '../../application/usecases/feedback/siteFeedback'
 import type { ListHostAnnouncements } from '../../application/usecases/site/listHostAnnouncements'
 import type { SendHostAnnouncement } from '../../application/usecases/site/sendHostAnnouncement'
+import type { GetSignupOrigins } from '../../application/usecases/signups/getSignupOrigins'
 import type { ListSignupsForOperator } from '../../application/usecases/signups/listSignupsForOperator'
 import type { RefuseSignup } from '../../application/usecases/signups/refuseSignup'
 import type { RenameClient } from '../../application/usecases/clients/renameClient'
@@ -67,6 +68,7 @@ import type { GetDiagnostic } from '../../application/usecases/site/getDiagnosti
 import type { GetServerStatus } from '../../application/usecases/site/getServerStatus'
 import type { ListSiteAccounts } from '../../application/usecases/site/listSiteAccounts'
 import type { ListSiteAudit } from '../../application/usecases/site/listSiteAudit'
+import type { GetSiteClientStats } from '../../application/usecases/site/getSiteClientStats'
 import type { ListSiteClientEvents } from '../../application/usecases/site/listSiteClientEvents'
 import type { ListSiteClients } from '../../application/usecases/site/listSiteClients'
 import type { GetClientLimits } from '../../application/usecases/clients/getClientLimits'
@@ -76,6 +78,7 @@ import type { GetEventView } from '../../application/usecases/events/getEventVie
 
 import type { ChangeEventStatus } from '../../application/usecases/events/changeEventStatus'
 import type { CreateEvent } from '../../application/usecases/events/createEvent'
+import type { DuplicateEvent } from '../../application/usecases/events/duplicateEvent'
 import type { GetEventBySlug } from '../../application/usecases/events/getEventBySlug'
 import type { ListEventsForHost } from '../../application/usecases/events/listEventsForHost'
 import type { ListModerators } from '../../application/usecases/events/listModerators'
@@ -86,7 +89,8 @@ import type { GetVenuePhotoMedia } from '../../application/usecases/venue/getVen
 import type { RemoveVenuePhoto } from '../../application/usecases/venue/removeVenuePhoto'
 import type { SetVenuePhoto } from '../../application/usecases/venue/setVenuePhoto'
 import type { RenameEvent } from '../../application/usecases/events/renameEvent'
-import type { RevokeModerator } from '../../application/usecases/events/revokeModerator'
+import type { RemoveMember } from '../../application/usecases/events/removeMember'
+import type { ChangeMemberRole } from '../../application/usecases/events/changeMemberRole'
 import type {
   ListModeratorInvitations,
   RevokeModeratorInvitation,
@@ -165,10 +169,18 @@ import type { GetGuestInviteLogoMedia } from '../../application/usecases/guestIn
 import type { GetGuestInvite } from '../../application/usecases/guestInvites/getGuestInvite'
 import type { SaveGuestInvite } from '../../application/usecases/guestInvites/saveGuestInvite'
 import type { EnableGuestInvite } from '../../application/usecases/guestInvites/enableGuestInvite'
+import type {
+  CancelGuestInvite,
+  PreviewGuestInviteCancellation,
+  RestoreGuestInvite,
+} from '../../application/usecases/guestInvites/cancelGuestInvite'
 import type { DisableGuestInvite } from '../../application/usecases/guestInvites/disableGuestInvite'
 import type { RotateGuestInviteToken } from '../../application/usecases/guestInvites/rotateGuestInviteToken'
 import type { GetRsvpForm } from '../../application/usecases/guestRsvps/getRsvpForm'
 import type { SaveRsvpForm } from '../../application/usecases/guestRsvps/saveRsvpForm'
+import type { ViewOwnMail } from '../../application/usecases/guestRsvps/viewOwnMail'
+import type { GuestRecover } from '../../application/usecases/guestMail/guestRecover'
+import type { StopGuestMails } from '../../application/usecases/guestMail/stopGuestMails'
 import type { SubmitRsvp } from '../../application/usecases/guestRsvps/submitRsvp'
 import type {
   DeleteOwnRsvp,
@@ -232,6 +244,7 @@ import type { UpdateMission } from '../../application/usecases/missions/updateMi
 import type { CreateShareLink } from '../../application/usecases/gallery/createShareLink'
 import type { DownloadGalleryArchive } from '../../application/usecases/gallery/downloadGalleryArchive'
 import type { GetGalleryMedia } from '../../application/usecases/gallery/getGalleryMedia'
+import type { GetGuestAlbumMails } from '../../application/usecases/gallery/getGuestAlbumMails'
 import type { GetShareLink } from '../../application/usecases/gallery/getShareLink'
 import type { ListGalleryPhotos } from '../../application/usecases/gallery/listGalleryPhotos'
 import type { OpenGallery } from '../../application/usecases/gallery/openGallery'
@@ -293,6 +306,7 @@ export interface HttpUseCases {
   // the box, content-free (`SiteOverview`) ...
   readonly listSiteClients: ListSiteClients
   readonly listSiteClientEvents: ListSiteClientEvents
+  readonly getSiteClientStats: GetSiteClientStats
   readonly listSiteAccounts: ListSiteAccounts
   readonly getActivationFunnel: GetActivationFunnel
   /** The instance statistics (spec 44). */
@@ -308,6 +322,7 @@ export interface HttpUseCases {
   readonly provisionClientOwner: ProvisionClientOwner
   // ... and the operator side of the self-service signup (spec 31, ADR 0018)
   readonly listSignupsForOperator: ListSignupsForOperator
+  readonly getSignupOrigins: GetSignupOrigins
   readonly approveSignup: ApproveSignup
   readonly refuseSignup: RefuseSignup
   // ... and the operator's announcements to the hosts (spec 32, lot 2, A8)
@@ -346,6 +361,7 @@ export interface HttpUseCases {
 
   // events
   readonly createEvent: CreateEvent
+  readonly duplicateEvent: DuplicateEvent
   readonly getEventBySlug: GetEventBySlug
   readonly getEventView: GetEventView
   readonly listEventsForHost: ListEventsForHost
@@ -365,7 +381,8 @@ export interface HttpUseCases {
   readonly removeEventLogo: RemoveEventLogo
   readonly getEventLogoMedia: GetEventLogoMedia
   readonly listModerators: ListModerators
-  readonly revokeModerator: RevokeModerator
+  readonly removeMember: RemoveMember
+  readonly changeMemberRole: ChangeMemberRole
   readonly listModeratorInvitations: ListModeratorInvitations
   readonly revokeModeratorInvitation: RevokeModeratorInvitation
 
@@ -452,9 +469,16 @@ export interface HttpUseCases {
   readonly saveGuestInvite: SaveGuestInvite
   readonly enableGuestInvite: EnableGuestInvite
   readonly disableGuestInvite: DisableGuestInvite
+  readonly cancelGuestInvite: CancelGuestInvite
+  readonly restoreGuestInvite: RestoreGuestInvite
+  readonly previewGuestInviteCancellation: PreviewGuestInviteCancellation
   readonly rotateGuestInviteToken: RotateGuestInviteToken
   readonly submitRsvp: SubmitRsvp
   readonly getOwnRsvp: GetOwnRsvp
+  readonly viewOwnMail: ViewOwnMail
+  readonly stopGuestMails: StopGuestMails
+  readonly requestRecoverLink: GuestRecover['request']
+  readonly confirmRecover: GuestRecover['confirm']
   readonly updateOwnRsvp: UpdateOwnRsvp
   readonly deleteOwnRsvp: DeleteOwnRsvp
   readonly getRsvpForm: GetRsvpForm
@@ -518,6 +542,7 @@ export interface HttpUseCases {
   // the shared gallery (roadmap §4.1): the host's three, then the link holder's five
   readonly createShareLink: CreateShareLink
   readonly getShareLink: GetShareLink
+  readonly getGuestAlbumMails: GetGuestAlbumMails
   readonly revokeShareLink: RevokeShareLink
   readonly openGallery: OpenGallery
   readonly unlockGallery: UnlockGallery

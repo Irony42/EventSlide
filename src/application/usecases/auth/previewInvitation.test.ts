@@ -51,6 +51,14 @@ describe('previewInvitation', () => {
       })
     })
 
+    it('says a co-host invitation is to co-host', async () => {
+      const { token } = await world.invite({ eventRole: 'cohost' })
+
+      const result = await preview({ token })
+
+      expect(result.ok && result.value).toMatchObject({ kind: 'event', role: 'cohost' })
+    })
+
     it.each([
       ['owner', 'client-owner'],
       ['member', 'client-member'],
@@ -531,5 +539,71 @@ describe('previewInvitation', () => {
       expect(!result.ok && result.error.code).toBe('invitation.notFound')
       expect(JSON.stringify(result)).not.toContain(TERMS.version)
     })
+  })
+})
+
+describe('previewInvitation: the inviter must still be able to grant THIS role', () => {
+  const COHOST = 'user-cohost'
+  let world: InvitationWorld
+  let preview: PreviewInvitation
+
+  beforeEach(() => {
+    world = makeInvitationWorld()
+    world.tokens.withAccounts(asUserId(COHOST))
+    world.users.seed(aUser({ id: COHOST, email: 'cohost@example.test' }))
+    preview = makePreviewInvitation({
+      tokens: world.tokens,
+      secrets: world.secrets,
+      events: world.events,
+      clients: world.clients,
+      memberships: world.memberships,
+      users: world.users,
+      clock: world.clock,
+    })
+  })
+
+  const seat = (userId: string, role: 'owner' | 'cohost' | 'moderator') =>
+    world.memberships.grant({
+      eventId: asEventId(EVENT_ID),
+      userId: asUserId(userId),
+      role,
+      grantedAt: AT,
+    })
+
+  it('a co-host invitation is refused at acceptance when its inviter was demoted to co-host in the meantime', async () => {
+    const { token } = await world.invite({ eventRole: 'cohost' })
+    await seat(HOST_ID, 'cohost')
+
+    const result = await preview({ token })
+
+    expect(!result.ok && result.error.code).toBe('invitation.notFound')
+  })
+
+  it('a co-host invitation is refused at acceptance when its inviter was removed in the meantime', async () => {
+    const { token } = await world.invite({ eventRole: 'cohost' })
+    await world.memberships.revoke(asEventId(EVENT_ID), asUserId(HOST_ID))
+
+    const result = await preview({ token })
+
+    expect(!result.ok && result.error.code).toBe('invitation.notFound')
+  })
+
+  it('a moderator invitation issued by a co-host survives while the co-host stays', async () => {
+    await seat(COHOST, 'cohost')
+    const { token } = await world.invite({ createdBy: COHOST })
+
+    const result = await preview({ token })
+
+    expect(result.ok && result.value.role).toBe('moderator')
+  })
+
+  it('a moderator invitation issued by a co-host dies when that co-host is demoted to moderator', async () => {
+    await seat(COHOST, 'cohost')
+    const { token } = await world.invite({ createdBy: COHOST })
+    await seat(COHOST, 'moderator')
+
+    const result = await preview({ token })
+
+    expect(!result.ok && result.error.code).toBe('invitation.notFound')
   })
 })

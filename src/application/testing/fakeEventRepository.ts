@@ -240,7 +240,9 @@ export class FakeEventRepository implements EventRepository {
   async countsOf(id: EventId): Promise<EventCounts> {
     // Like the table: an event the repository does not hold has no rows to count, whatever the
     // photo and guest fakes were seeded with.
-    if (!this.rows.has(id)) return { photoCount: 0, pendingCount: 0, guestCount: 0, usedBytes: 0 }
+    if (!this.rows.has(id)) {
+      return { photoCount: 0, pendingCount: 0, publishedCount: 0, guestCount: 0, usedBytes: 0 }
+    }
     const counts = await this.links.photos?.countsByStatus(id)
     const guests = await this.links.guests?.list(id)
     return {
@@ -249,6 +251,7 @@ export class FakeEventRepository implements EventRepository {
           ? 0
           : counts.pending + counts.published + counts.rejected + counts.hidden,
       pendingCount: counts?.pending ?? 0,
+      publishedCount: counts?.published ?? 0,
       guestCount: guests?.length ?? 0,
       usedBytes: (await this.links.photos?.totalBytes(id)) ?? 0,
     }

@@ -208,7 +208,13 @@ describe('the rehearsal, through the real composition root', () => {
 
     const listed = await usecases.listEventsForHost({ userId: s.ownerId })
     const mine = listed.ok ? listed.value.find((row) => row.id === s.eventId) : undefined
-    expect(mine).toMatchObject({ photoCount: 0, pendingCount: 0, guestCount: 0, usedBytes: 0 })
+    expect(mine).toMatchObject({
+      photoCount: 0,
+      pendingCount: 0,
+      publishedCount: 0,
+      guestCount: 0,
+      usedBytes: 0,
+    })
 
     const stats = await usecases.getEventStats({ eventId: s.eventId, actorId: s.ownerId })
     expect(stats.ok && stats.value.derived.byStatus).toEqual({

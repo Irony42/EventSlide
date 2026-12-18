@@ -88,6 +88,31 @@ describe('Mission.edit', () => {
   })
 })
 
+describe('Mission.copyTo', () => {
+  const original = Mission.create(
+    { eventId: asEventId('mariage'), prompt: promptOf('la première danse'), scope: 'event' },
+    asMissionId('m1'),
+    AT,
+  )
+
+  it('keeps prompt, scope and creation order under a new id and event', () => {
+    const copy = original.copyTo(asEventId('anniversaire'), asMissionId('m2'))
+
+    expect(copy.eventId).toBe(asEventId('anniversaire'))
+    expect(copy.id).toBe(asMissionId('m2'))
+    expect(copy.prompt.value).toBe('la première danse')
+    expect(copy.scope).toBe('event')
+    expect(copy.createdAt).toEqual(AT)
+  })
+
+  it('leaves the original where it was', () => {
+    original.copyTo(asEventId('anniversaire'), asMissionId('m2'))
+
+    expect(original.eventId).toBe(asEventId('mariage'))
+    expect(original.id).toBe(asMissionId('m1'))
+  })
+})
+
 describe('Mission.equals', () => {
   it('is identity by id, not by prompt', () => {
     const mission = aMission()

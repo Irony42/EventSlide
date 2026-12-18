@@ -7,8 +7,6 @@ import { EmptyState } from '../../design-system/components/EmptyState'
 import { formatBytes, formatDateTime } from '../../lib/format'
 import { useLocale, useTranslations } from '../../lib/i18n/useTranslations'
 import { LoadFailure, Pending } from '../../design-system/components/Async'
-import { ActivationCard } from './components/ActivationCard'
-import { DiagnosticCard } from './components/DiagnosticCard'
 import { InvitationOutcome } from './components/InvitationOutcome'
 import { NewClientForm, type ClientOpened } from './components/NewClientForm'
 import { usePagedList } from '../../lib/usePagedList'
@@ -100,12 +98,6 @@ export function ClientsPage() {
           {t.site.more}
         </Button>
       ) : null}
-
-      {/* What the page is for comes first: the clients and "Nouveau client". The figures and the
-          box checks are read now and then, so they follow the list. */}
-      <ActivationCard />
-
-      <DiagnosticCard />
     </div>
   )
 }

@@ -15,7 +15,7 @@ import type { MediaViewer } from './getPhotoMedia'
  *
  * Identity, not permission: `getPhotoMedia` owns the policy of which viewer may read which
  * variant of which status, and this only says who turned up. It is the third answer to "who is
- * this" beside `authenticateGuest` (a guest route, which refuses) and `requireRole` (a host route,
+ * this" beside `authenticateGuest` (a guest route, which refuses) and `requireCapability` (a host route,
  * which refuses), and it is a different question because the media route has a public caller: a
  * projector holding the wall URL is legitimate and must not be turned away before the policy has
  * been applied. So where those two refuse, this **fails open to the public**, which is the least

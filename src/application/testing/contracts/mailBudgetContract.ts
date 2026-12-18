@@ -7,7 +7,10 @@ import type { MailBudget } from '../../ports/mailBudget'
  */
 export const mailBudgetContract = (
   name: string,
-  makeSubject: (maxPerDay: number | null) => Promise<{
+  makeSubject: (
+    maxPerDay: number | null,
+    guestMaxPerDay?: number | null,
+  ) => Promise<{
     budget: MailBudget
     dispose?: () => Promise<void>
   }>,
@@ -16,8 +19,9 @@ export const mailBudgetContract = (
     const withBudget = async (
       maxPerDay: number | null,
       body: (budget: MailBudget) => Promise<void>,
+      guestMaxPerDay: number | null = null,
     ): Promise<void> => {
-      const { budget, dispose } = await makeSubject(maxPerDay)
+      const { budget, dispose } = await makeSubject(maxPerDay, guestMaxPerDay)
       try {
         await body(budget)
       } finally {
@@ -113,5 +117,123 @@ export const mailBudgetContract = (
         expect(await budget.used('2026-12-07')).toBe(3)
         expect(await budget.deleteBefore('2026-12-07')).toBe(0)
       }))
+
+    describe("the guests' ceiling (spec 45)", () => {
+      it("holds a mail to a guest under the guests' own ceiling, lower than the day's", () =>
+        withBudget(
+          10,
+          async (budget) => {
+            expect(await budget.take(DAY, 2, { guest: true })).toBe(true)
+            expect(await budget.take(DAY, 1, { guest: true })).toBe(false)
+            expect(await budget.usedByGuests(DAY)).toBe(2)
+            expect(await budget.used(DAY)).toBe(2)
+          },
+          2,
+        ))
+
+      it("leaves the hosts' mails their place when the guests' ceiling is reached", () =>
+        withBudget(
+          10,
+          async (budget) => {
+            await budget.take(DAY, 2, { guest: true })
+
+            expect(await budget.take(DAY, 8)).toBe(true)
+            expect(await budget.used(DAY)).toBe(10)
+            expect(await budget.usedByGuests(DAY)).toBe(2)
+          },
+          2,
+        ))
+
+      it("refuses a mail to a guest when the day is full though the guests' ceiling is not, and moves nothing", () =>
+        withBudget(
+          4,
+          async (budget) => {
+            await budget.take(DAY, 3)
+
+            expect(await budget.take(DAY, 2, { guest: true })).toBe(false)
+            expect(await budget.usedByGuests(DAY)).toBe(0)
+            expect(await budget.used(DAY)).toBe(3)
+          },
+          3,
+        ))
+
+      it('counts what is not for a guest in the day only', () =>
+        withBudget(
+          10,
+          async (budget) => {
+            await budget.take(DAY, 3)
+            await budget.take(DAY, 1, { guest: false })
+            await budget.count(DAY, 2)
+
+            expect(await budget.usedByGuests(DAY)).toBe(0)
+            expect(await budget.used(DAY)).toBe(6)
+          },
+          1,
+        ))
+
+      it("is not held by the guests' ceiling for a mail that is not for a guest", () =>
+        withBudget(
+          10,
+          async (budget) => {
+            expect(await budget.take(DAY, 5)).toBe(true)
+          },
+          1,
+        ))
+
+      it("takes all of them or none, and refuses a first request larger than the guests' ceiling", () =>
+        withBudget(
+          10,
+          async (budget) => {
+            expect(await budget.take(DAY, 4, { guest: true })).toBe(false)
+            expect(await budget.usedByGuests(DAY)).toBe(0)
+            expect(await budget.used(DAY)).toBe(0)
+            expect(await budget.take(DAY, 2, { guest: true })).toBe(true)
+            expect(await budget.take(DAY, 2, { guest: true })).toBe(false)
+            expect(await budget.usedByGuests(DAY)).toBe(2)
+          },
+          3,
+        ))
+
+      it('gives the last guest place to one of two callers who race for it', () =>
+        withBudget(
+          10,
+          async (budget) => {
+            const results = await Promise.all([
+              budget.take(DAY, 1, { guest: true }),
+              budget.take(DAY, 1, { guest: true }),
+            ])
+
+            expect(results.filter(Boolean)).toHaveLength(1)
+          },
+          1,
+        ))
+
+      it("has no guests' ceiling when none is set, and counts them all the same", () =>
+        withBudget(null, async (budget) => {
+          expect(await budget.take(DAY, 50, { guest: true })).toBe(true)
+          expect(await budget.usedByGuests(DAY)).toBe(50)
+        }))
+
+      it("counts per day, and erases the guests' count with its day", () =>
+        withBudget(
+          null,
+          async (budget) => {
+            await budget.take('2026-12-01', 1, { guest: true })
+            await budget.take(DAY, 1, { guest: true })
+
+            expect(await budget.take(NEXT, 1, { guest: true })).toBe(true)
+            await budget.deleteBefore(DAY)
+
+            expect(await budget.usedByGuests('2026-12-01')).toBe(0)
+            expect(await budget.usedByGuests(DAY)).toBe(1)
+          },
+          1,
+        ))
+
+      it('refuses to take no mail for a guest', () =>
+        withBudget(null, async (budget) => {
+          expect(await budget.take(DAY, 0, { guest: true })).toBe(false)
+        }))
+    })
   })
 }

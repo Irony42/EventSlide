@@ -12,6 +12,8 @@ import {
   guestRsvpBody,
   guestRsvpCreateBody,
   absentNoteBody,
+  guestRecoverBody,
+  guestRecoverConfirmBody,
 } from '../schemas/requestSchemas'
 import type { GuestAbsentNoteResponseDto, GuestInviteAddressDto } from '../presenters/dto'
 import type { HttpUseCases, RouteDeps } from '../useCases'
@@ -49,14 +51,19 @@ export interface GuestRsvpPublicRouteDeps extends Omit<RouteDeps, 'usecases'> {
     HttpUseCases,
     | 'submitRsvp'
     | 'getOwnRsvp'
+    | 'viewOwnMail'
     | 'updateOwnRsvp'
     | 'deleteOwnRsvp'
     | 'viewHousehold'
     | 'postAbsentNote'
     | 'viewInviteAddress'
+    | 'requestRecoverLink'
+    | 'confirmRecover'
   >
   /** One instance for the three writes: built once by `server.ts`. */
   readonly rsvpWriteLimiters: readonly RequestHandler[]
+  /** The recovery request's own budget per address (10 a minute), on top of the write limiters. */
+  readonly recoverLimiter: RequestHandler
   /** The page's own read limiter, **shared** with `guestInvitePublicRoutes`: one budget for a guesser. */
   readonly inviteReadLimiter: RequestHandler
 }
@@ -80,10 +87,21 @@ const householdTokenOf = (req: Request): string | undefined => req.get(HOUSEHOLD
 export const guestRsvpPublicRoutes = ({
   usecases,
   rsvpWriteLimiters,
+  recoverLimiter,
   inviteReadLimiter: read,
 }: GuestRsvpPublicRouteDeps): Router => {
   const router = Router()
   const notAvailable = (): DomainError => DomainError.notFound('guestInvite.notAvailable')
+
+  /** The address the reply holds, masked (spec 45), asked with the same two keys the call carried. */
+  const mailOf = async (req: Request, token: string): Promise<string | null> => {
+    const viewed = await usecases.viewOwnMail({
+      token,
+      editToken: editTokenOf(req),
+      householdToken: householdTokenOf(req),
+    })
+    return viewed.ok ? viewed.value : null
+  }
 
   router.post(
     '/i/:token/rsvp',
@@ -104,10 +122,51 @@ export const guestRsvpPublicRoutes = ({
         sendJson(
           response,
           created.editToken === null
-            ? toGuestOwnRsvpResponseDto(created.rsvp)
-            : toGuestRsvpCreatedDto({ rsvp: created.rsvp, editToken: created.editToken }),
+            ? { ...toGuestOwnRsvpResponseDto(created.rsvp, created.mail), receipt: created.receipt }
+            : toGuestRsvpCreatedDto({
+                rsvp: created.rsvp,
+                editToken: created.editToken,
+                mail: created.mail,
+                receipt: created.receipt,
+              }),
           created.created ? 201 : 200,
         ),
+      )
+    }),
+  )
+
+  /**
+   * G2 (spec 45): "Recevoir mon lien". `202 { requested: true }` **always**, for an address the event knows, one it does
+   * not, and a honeypot: the lookup and the mail run after the answer. Only the invitation's own refusal differs.
+   */
+  router.post(
+    '/i/:token/rsvp/recover',
+    recoverLimiter,
+    ...rsvpWriteLimiters,
+    asyncHandler(async (req, res) => {
+      const token = tokenOf(req)
+      if (token === null) return sendError(res, notAvailable())
+      const body = guestRecoverBody.parse(req.body)
+
+      const result = await usecases.requestRecoverLink({ token, ...body })
+
+      sendResult(res, result, (response) => sendJson(response, { requested: true }, 202))
+    }),
+  )
+
+  /** Opens a recovery link: `200 { editToken }` (a new one, the old one stops) or `404 rsvp.recoverExpired`. */
+  router.post(
+    '/i/:token/rsvp/recover/confirm',
+    ...rsvpWriteLimiters,
+    asyncHandler(async (req, res) => {
+      const token = tokenOf(req)
+      if (token === null) return sendError(res, notAvailable())
+      const body = guestRecoverConfirmBody.parse(req.body)
+
+      const result = await usecases.confirmRecover({ token, recoverToken: body.recoverToken })
+
+      sendResult(res, result, (response, value) =>
+        sendJson(response, { editToken: value.editToken }),
       )
     }),
   )
@@ -122,8 +181,9 @@ export const guestRsvpPublicRoutes = ({
 
       const result = await usecases.viewHousehold({ token, householdToken: householdTokenOf(req) })
 
+      const mail = result.ok && result.value.rsvp !== null ? await mailOf(req, token) : null
       sendResult(res, result, (response, viewed) =>
-        sendJson(response, toGuestHouseholdResponseDto(viewed)),
+        sendJson(response, toGuestHouseholdResponseDto(viewed, mail)),
       )
     }),
   )
@@ -164,8 +224,9 @@ export const guestRsvpPublicRoutes = ({
         householdToken: householdTokenOf(req),
       })
 
+      const mail = result.ok ? await mailOf(req, token) : null
       sendResult(res, result, (response, rsvp) =>
-        sendJson(response, toGuestOwnRsvpResponseDto(rsvp)),
+        sendJson(response, toGuestOwnRsvpResponseDto(rsvp, mail)),
       )
     }),
   )
@@ -185,8 +246,9 @@ export const guestRsvpPublicRoutes = ({
         ...body,
       })
 
+      const mail = result.ok ? await mailOf(req, token) : null
       sendResult(res, result, (response, rsvp) =>
-        sendJson(response, toGuestOwnRsvpResponseDto(rsvp)),
+        sendJson(response, toGuestOwnRsvpResponseDto(rsvp, mail)),
       )
     }),
   )

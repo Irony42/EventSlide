@@ -4,7 +4,9 @@ import { ContentHash } from '../../../domain/photos/contentHash'
 import { DEFAULT_EVENT_THEME } from '../../../domain/events/eventTheme'
 import { JoinCode } from '../../../domain/shared/joinCode'
 import { DEFAULT_RSVP_SETTINGS } from '../../../domain/guestRsvps/rsvpSettings'
+import { FakeGuestRsvpRepository } from '../../testing/fakeGuestRsvpRepository'
 import { aGuestInvite, anEvent } from '../../testing/builders'
+import { makeViewGuestInvite } from './viewGuestInvite'
 import {
   CLOSED,
   DRAFT,
@@ -67,6 +69,54 @@ describe('viewGuestInvite (spec 29)', () => {
     expect(seen.ok && 'joinCode' in seen.value).toBe(false)
   })
 
+  it('tells the page whether the invitation offers mails to guests: on by default, off when the host switched it off', async () => {
+    publish(WEDDING)
+
+    const before = await view()
+    await scene.invites.setGuestMails(WEDDING, false)
+    const after = await view()
+
+    expect(before.ok && before.value.rsvp.mailOffered).toBe(true)
+    expect(after.ok && after.value.rsvp.mailOffered).toBe(false)
+  })
+
+  describe('mailOffered follows the send gate', () => {
+    const open = {
+      invitationSwitchOn: true,
+      invitationCancelled: false,
+      eventTakenDown: false,
+      clientSuspended: false,
+      clientClosing: false,
+    }
+    const offered = async (facts: typeof open | null): Promise<boolean | undefined> => {
+      publish(WEDDING)
+      const run = makeViewGuestInvite({
+        events: scene.events,
+        invites: scene.invites,
+        rsvps: new FakeGuestRsvpRepository(),
+        clock: scene.clock,
+        gateReader: async () => facts,
+      })
+      const seen = await run({ token: tokenOfSeven })
+      return seen.ok ? seen.value.rsvp.mailOffered : undefined
+    }
+
+    it('is on when every fact of the gate is open', async () => {
+      expect(await offered(open)).toBe(true)
+    })
+
+    it.each([
+      ['the invitation switch is off', { ...open, invitationSwitchOn: false }],
+      ['the invitation is cancelled', { ...open, invitationCancelled: true }],
+      ['the event is taken down', { ...open, eventTakenDown: true }],
+      ['the client is suspended', { ...open, clientSuspended: true }],
+      ['the client is closing', { ...open, clientClosing: true }],
+      ['the gate reads nothing', null],
+    ])('is off when %s', async (_label, facts) => {
+      expect(await offered(facts)).toBe(false)
+    })
+  })
+
   it('hands the current join code over only while the evening is on', async () => {
     publish(WEDDING)
 
@@ -103,6 +153,20 @@ describe('viewGuestInvite (spec 29)', () => {
     expect(seen.ok && 'joinCode' in seen.value).toBe(false)
     expect(JSON.stringify(seen)).not.toContain('rue de la Gare')
     expect(JSON.stringify(seen)).not.toContain('comme vous êtes')
+  })
+
+  it('serves a cancelled party like a finished one: date and place, the state saying so, no address, no word, no join code', async () => {
+    publish(WEDDING)
+    await scene.invites.cancel(WEDDING, scene.clock.now())
+
+    const seen = await view()
+
+    expect(seen.ok && seen.value.state).toBe('cancelled')
+    expect(seen.ok && seen.value.venueName).toBe('Salle des fêtes')
+    expect(seen.ok && 'address' in seen.value).toBe(false)
+    expect(seen.ok && 'message' in seen.value).toBe(false)
+    expect(seen.ok && 'joinCode' in seen.value).toBe(false)
+    expect(JSON.stringify(seen)).not.toContain('rue de la Gare')
   })
 
   it('falls back to the event’s name when the host wrote no title', async () => {

@@ -74,7 +74,8 @@ export class SqliteInvitationAcceptance implements InvitationAcceptance {
 
   constructor(private readonly db: Db) {
     this.selectInvitation = db.prepare<[string, string], InvitationRow>(
-      `SELECT purpose, email, event_id, event_role, client_id, client_role
+      `SELECT purpose, email, event_id, COALESCE(granted_event_role, event_role) AS event_role,
+              client_id, client_role
          FROM account_tokens WHERE id = ? AND ${ACCOUNT_TOKEN_USABLE_SQL}`,
     )
     this.selectAddressOf = db.prepare<[string], { readonly email: string }>(

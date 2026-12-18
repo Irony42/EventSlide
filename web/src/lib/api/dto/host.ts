@@ -253,6 +253,8 @@ export interface EventSettingsDto {
   /** Guests may save another guest's photograph from the feed (spec 24). */
   readonly allowGuestSave: boolean
   readonly guestbookOnWall: boolean
+  /** The "Create your wall" line on the guest pages; it shows only on a box that takes signups. */
+  readonly guestSignupInvite: boolean
   /**
    * What the host decides about voice messages (spec 25): off, not sealed, no opening time on an
    * event that predates them. `enabled` only has an effect while `allowGuestbook` is on;
@@ -312,6 +314,8 @@ export interface EventSummaryDto {
   readonly status: EventStatus
   readonly photoCount: number
   readonly pendingCount: number
+  /** The photographs a shared gallery shows: `published` ones only. */
+  readonly publishedCount: number
   readonly guestCount: number
   readonly usedBytes: number
   readonly createdAt: string
@@ -326,7 +330,7 @@ export interface EventSummaryDto {
   readonly theme: EventThemeDto
   /**
    * What the caller is in this event. The dashboard reads it to leave out the lifecycle buttons
-   * a moderator's request would be refused; `eventLifecycle.canManageEvent` is a hand-kept
+   * a moderator's request would be refused; `eventLifecycle.canManageEvent` and its siblings are a hand-kept
    * transcription of the domain's rule.
    */
   readonly role: EventRole
@@ -519,6 +523,8 @@ export interface ModeratorInvitationDto {
   readonly email: string
   /** `'mail'`: sent to the address. `'link'`: handed to the host to pass on. */
   readonly delivery: 'mail' | 'link'
+  /** What accepting grants. */
+  readonly role: 'moderator' | 'cohost'
   readonly createdAt: string
   readonly expiresAt: string
 }

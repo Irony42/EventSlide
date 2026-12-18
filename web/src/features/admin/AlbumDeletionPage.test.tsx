@@ -679,6 +679,63 @@ describe('the early deletion without a complete archive that was sent', () => {
     })
   })
 
+  it('warns that deleting erases the guests addresses, and leads to the cancellation first (spec 45)', async () => {
+    renderPage(
+      apiWith(closedEvent(atInDays(90)), null, {
+        guestInviteCancellation: vi.fn(async () => ({ cancelled: false, willMail: 4 })),
+      }),
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.admin.purge }))
+
+    expect(await screen.findByText(new RegExp(fr.admin.purgeGuestsNotice(4)))).toBeVisible()
+    expect(screen.getByRole('link', { name: fr.admin.purgeGuestsAction })).toBeVisible()
+  })
+
+  it('says nothing of guests when the party is already cancelled or nobody left an address', async () => {
+    renderPage(
+      apiWith(closedEvent(atInDays(90)), null, {
+        guestInviteCancellation: vi.fn(async () => ({ cancelled: true, willMail: 4 })),
+      }),
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.admin.purge }))
+
+    expect(screen.queryByRole('link', { name: fr.admin.purgeGuestsAction })).toBeNull()
+  })
+
+  it.each([
+    ['an event with no invitation yet (404)', new ApiError(404, 'guestInvite.notFound')],
+    ['a read that fails', new ApiError(500, 'server.error')],
+  ])('warns of no guests, and deletes as before, on %s', async (_what, failure) => {
+    const read = vi.fn(async () => {
+      throw failure
+    })
+    renderPage(apiWith(closedEvent(atInDays(90)), null, { guestInviteCancellation: read }))
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.admin.purge }))
+
+    expect(read).toHaveBeenCalled()
+    expect(screen.getByLabelText(fr.admin.purgeConfirmLabel)).toBeVisible()
+    expect(screen.queryByRole('link', { name: fr.admin.purgeGuestsAction })).toBeNull()
+  })
+
+  it('does not lead a closed event to a cancellation the server would refuse', async () => {
+    renderPage(
+      apiWith(closedEvent(atInDays(90)), null, {
+        guestInviteCancellation: vi.fn(async () => ({
+          cancelled: false,
+          cancellable: false,
+          willMail: 4,
+        })),
+      }),
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: fr.admin.purge }))
+
+    expect(screen.queryByRole('link', { name: fr.admin.purgeGuestsAction })).toBeNull()
+  })
+
   it('leaves the plain deletion alone when no band is on the page: the address, as before', async () => {
     renderPage(apiWith(closedEvent(atInDays(90)), null))
 

@@ -58,6 +58,8 @@ import {
   siteAdmin,
   hostMailNotices,
   mailFollowUpMaxPerDay,
+  guestMails,
+  guestMailMaxPerDay,
   signupMode,
   signupNotifyEmail,
   hostFeedback,
@@ -691,6 +693,10 @@ const buildSchema = ({ secretsRequiredInProduction }: SchemaOptions) =>
       HOST_MAIL_NOTICES: hostMailNotices,
       /** See {@link mailFollowUpMaxPerDay}. `off` (no ceiling) unless the box says otherwise. */
       MAIL_FOLLOWUP_MAX_PER_DAY: mailFollowUpMaxPerDay,
+      /** See {@link guestMails}. `off` unless the box says otherwise (spec 45). */
+      GUEST_MAILS: guestMails,
+      /** See {@link guestMailMaxPerDay}. `off` (no ceiling of its own) unless the box says otherwise. */
+      GUEST_MAIL_MAX_PER_DAY: guestMailMaxPerDay,
 
       /** See {@link sourceCodeUrl}. Absent means the tag of the running version upstream. */
       SOURCE_CODE_URL: sourceCodeUrl,
@@ -797,6 +803,21 @@ const buildSchema = ({ secretsRequiredInProduction }: SchemaOptions) =>
       REQUIRE_OPERATOR_2FA: requireOperator2fa,
     })
     .superRefine((raw, ctx) => {
+      // The guests' own ceiling is the lower one: a mail to a guest also counts in the day's, so a guests' ceiling at or
+      // above it could never bind, and the guests could use up the day's mails the hosts need.
+      if (
+        typeof raw.GUEST_MAIL_MAX_PER_DAY === 'number' &&
+        typeof raw.MAIL_FOLLOWUP_MAX_PER_DAY === 'number' &&
+        raw.GUEST_MAIL_MAX_PER_DAY >= raw.MAIL_FOLLOWUP_MAX_PER_DAY
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['GUEST_MAIL_MAX_PER_DAY'],
+          message:
+            "GUEST_MAIL_MAX_PER_DAY must be lower than MAIL_FOLLOWUP_MAX_PER_DAY: a mail to a guest counts in both, so the guests' ceiling would never bind and the hosts' mails could be starved",
+        })
+      }
+
       if (
         raw.MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT !== undefined &&
         raw.MAX_CONCURRENT_UPLOAD_REQUESTS_PER_EVENT > raw.MAX_CONCURRENT_UPLOAD_REQUESTS

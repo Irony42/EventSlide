@@ -46,14 +46,14 @@ const wiringFailure = (context: RequestContext, missing: string): DomainError =>
   return DomainError.unexpected('server.unexpected')
 }
 
-/** The signed-in account `requireUser` or `requireRole` established. */
+/** The signed-in account `requireUser` or `requireCapability` established. */
 export const userOf = ({ context }: ScopeSource): UserPrincipal => {
   const { user } = context
   if (user === undefined) throw wiringFailure(context, 'user')
   return user
 }
 
-/** What `requireRole` resolved: the caller, the event in the path, and their role in it. */
+/** What `requireCapability` resolved: the caller, the event in the path, and their role in it. */
 export interface HostScope {
   readonly user: UserPrincipal
   readonly event: Event
@@ -79,7 +79,7 @@ export const guestScopeOf = ({ context }: ScopeSource): GuestScope => {
   return { event, guest: guest.guest }
 }
 
-/** What a moderation route needs of `requireRole`: the event, and the host acting on it. */
+/** What a moderation route needs of `requireCapability`: the event, and the host acting on it. */
 export interface ModeratorScope {
   readonly eventId: EventId
   /**
@@ -96,7 +96,7 @@ export const moderatorScopeOf = (source: ScopeSource): ModeratorScope => {
   return { eventId: event.id, slug: event.slug.value, actor: { kind: 'host', userId: user.userId } }
 }
 
-/** The event `resolvePublicEvent` (or any `requireRole`) left behind. */
+/** The event `resolvePublicEvent` (or any `requireCapability`) left behind. */
 export const publicEventOf = ({ context }: ScopeSource): Event => {
   const { event } = context
   if (event === undefined) throw wiringFailure(context, 'event')

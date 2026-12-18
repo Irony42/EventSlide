@@ -31,6 +31,7 @@ import {
 import { SqliteHostFeedbackRepository } from '../../../infrastructure/db/sqliteHostFeedbackRepository'
 import { makeListHostAnnouncements } from '../../../application/usecases/site/listHostAnnouncements'
 import { makeSendHostAnnouncement } from '../../../application/usecases/site/sendHostAnnouncement'
+import { makeGetSignupOrigins } from '../../../application/usecases/signups/getSignupOrigins'
 import { makeListSignupsForOperator } from '../../../application/usecases/signups/listSignupsForOperator'
 import { makeRefuseSignup } from '../../../application/usecases/signups/refuseSignup'
 import { makeRenameClient } from '../../../application/usecases/clients/renameClient'
@@ -73,6 +74,7 @@ import { staticBoxFacts } from '../../../infrastructure/diagnostic/staticBoxFact
 import type { BoxFacts } from '../../../domain/site/diagnostic'
 import { makeListSiteAccounts } from '../../../application/usecases/site/listSiteAccounts'
 import { makeListSiteAudit } from '../../../application/usecases/site/listSiteAudit'
+import { makeGetSiteClientStats } from '../../../application/usecases/site/getSiteClientStats'
 import { makeListSiteClientEvents } from '../../../application/usecases/site/listSiteClientEvents'
 import { makeListSiteClients } from '../../../application/usecases/site/listSiteClients'
 import type { Logger } from '../../../application/ports/logger'
@@ -102,6 +104,7 @@ import { SqlitePhotoRepository } from '../../../infrastructure/db/sqlitePhotoRep
 import { SqliteSecondFactorRepository } from '../../../infrastructure/db/sqliteSecondFactorRepository'
 import { SqliteSignupRepository } from '../../../infrastructure/db/sqliteSignupRepository'
 import { SqliteActivationFunnel } from '../../../infrastructure/db/sqliteActivationFunnel'
+import { SqliteSiteClientStats } from '../../../infrastructure/db/sqliteSiteClientStats'
 import { SqliteSiteOverview } from '../../../infrastructure/db/sqliteSiteOverview'
 import { SqliteUserRepository } from '../../../infrastructure/db/sqliteUserRepository'
 import {
@@ -330,6 +333,7 @@ export const buildSiteHarness = (options: SiteHarnessOptions = {}): SiteHarness 
 
       listSiteClients: makeListSiteClients({ overview }),
       listSiteClientEvents: makeListSiteClientEvents({ overview }),
+      getSiteClientStats: makeGetSiteClientStats({ stats: new SqliteSiteClientStats(db) }),
       listSiteAccounts: makeListSiteAccounts({ overview }),
       listSiteAudit: makeListSiteAudit({ audit }),
       getDiagnostic: makeGetDiagnostic({ facts: staticBoxFacts(HARNESS_BOX_FACTS) }),
@@ -362,6 +366,7 @@ export const buildSiteHarness = (options: SiteHarnessOptions = {}): SiteHarness 
 
       provisionClientOwner,
       listSignupsForOperator: makeListSignupsForOperator({ signups, users, clock }),
+      getSignupOrigins: makeGetSignupOrigins({ signups, clock }),
       approveSignup: makeApproveSignup({ signups, provisionClientOwner, audit, clock, logger }),
       sendHostAnnouncement: makeSendHostAnnouncement({
         announcements: hostAnnouncements,
