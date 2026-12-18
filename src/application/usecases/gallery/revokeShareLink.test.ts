@@ -55,6 +55,16 @@ describe('revokeShareLink', () => {
     ])
   })
 
+  it('takes nothing back when its audit line cannot be built', async () => {
+    world.seedLink()
+    const broken = makeRevokeShareLink({ ...world, clock: { now: () => new Date(Number.NaN) } })
+
+    const result = await broken({ eventId: WEDDING, actorId: OWNER })
+
+    expect(result.ok).toBe(false)
+    expect(await world.shareLinks.findCurrent(WEDDING)).not.toBeNull()
+  })
+
   it('takes the link back only after its audit line is written', async () => {
     world.seedLink()
     const failing = { record: () => Promise.reject(new Error('disk full')) }
