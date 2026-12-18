@@ -4197,7 +4197,8 @@ export const de: UiText = {
       recoverAsk: 'Schon geantwortet? Meinen Link erhalten',
       recoverLabel: 'Die E-Mail-Adresse, die Sie mit Ihrer Antwort angegeben haben',
       recoverSend: 'Link zusenden',
-      recoverDone: 'Wenn diese Adresse mit einer Antwort angegeben wurde, ist eine E-Mail unterwegs.',
+      recoverDone:
+        'Wenn diese Adresse mit einer Antwort angegeben wurde, ist eine E-Mail unterwegs.',
       recoverBusy: 'Im Moment zu viele Anfragen. Versuchen Sie es später noch einmal.',
       recoverFailed: 'Die Anfrage konnte nicht gesendet werden. Versuchen Sie es noch einmal.',
       recoverExpired: 'Dieser Link ist nicht mehr gültig. Fordern Sie einen neuen an.',

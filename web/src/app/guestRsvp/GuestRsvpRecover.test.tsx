@@ -1,3 +1,4 @@
+import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -159,6 +160,22 @@ describe('a recovery link (#k=)', () => {
     await screen.findByRole('button', { name: t.delete })
     expect(guestRsvp).toHaveBeenCalledWith(TOKEN, 'held-token-123', expect.anything())
     expect(readStoredEditToken(TOKEN)).toBe('held-token-123')
+  })
+
+  it('spends the link once even when the page runs its effects twice (StrictMode)', async () => {
+    window.history.replaceState(null, '', `/i/${TOKEN}#k=ABCDEFGH12345678`)
+    const guestRecoverConfirm = vi.fn(async () => ({ editToken: 'brand-new-token-1' }))
+    renderWithProviders(
+      <StrictMode>
+        <GuestRsvpBlock rsvp={aGuestRsvpPage({ mailOffered: true })} token={TOKEN} locale="fr" />
+      </StrictMode>,
+      { api: fakeApi({ about: vi.fn(async () => BOX_MAILS), guestRecoverConfirm }) },
+    )
+
+    await screen.findByRole('button', { name: t.delete })
+
+    expect(guestRecoverConfirm).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText(t.recoverExpired)).not.toBeInTheDocument()
   })
 
   it('opens a link pasted into a tab that is already open', async () => {
