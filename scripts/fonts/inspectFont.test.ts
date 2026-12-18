@@ -1,6 +1,13 @@
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { inspectFont, reservedFontName, runCli } from './inspectFont'
+import {
+  describeFont,
+  inspectFont,
+  reservedFontName,
+  runCli,
+  verdictOf,
+  type FontReport,
+} from './inspectFont'
 
 const ROOT = join(__dirname, '..', '..')
 const server = (name: string): string => join(ROOT, 'src/infrastructure/media/fonts', name)
@@ -42,9 +49,53 @@ describe('reservedFontName', () => {
     ['Copyright 2011 The Foo Project Authors (x), with Reserved Font Name "Foo".', 'Foo'],
     ['Copyright (c) 2010, Acme (a@b.c), with Reserved Font Names ‘Bar’ and ‘Baz’.', 'Bar'],
     ['Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces)', null],
-    [null, null],
+    [undefined, null],
   ])('reads %j as %j', (line, expected) => {
     expect(reservedFontName(line)).toBe(expected)
+  })
+})
+
+describe('verdictOf', () => {
+  it.each([
+    [false, null, 'static'],
+    [false, 'Archivo', 'static'],
+    [true, null, 'instance'],
+    [true, 'Archivo', 'instance-and-rename'],
+  ] as const)('variable %j with reserved name %j is %s', (variable, reserved, verdict) => {
+    expect(verdictOf(variable, reserved)).toBe(verdict)
+  })
+})
+
+describe('describeFont', () => {
+  const base: FontReport = {
+    file: 'x.ttf',
+    family: 'X',
+    style: 'Bold',
+    variable: false,
+    axes: {},
+    copyright: undefined,
+    license: undefined,
+    reservedFontName: null,
+    missing: [],
+    verdict: 'static',
+  }
+
+  it('says only what is the case: a clean static face is one short line', () => {
+    expect(describeFont(base)).toBe('x.ttf: X Bold, static')
+  })
+
+  it('shouts the axes, the reserved name and the missing glyphs', () => {
+    const line = describeFont({
+      ...base,
+      verdict: 'instance-and-rename',
+      axes: { wght: { min: 100, default: 400, max: 900 } },
+      reservedFontName: 'Archivo',
+      missing: ['ĳ', 'ß'],
+    })
+
+    expect(line).toBe(
+      'x.ttf: X Bold, instance-and-rename, wght 100-900, RESERVED NAME "Archivo", MISSING ĳß',
+    )
   })
 })
 
@@ -52,13 +103,22 @@ describe('runCli', () => {
   it('prints one line a file, and exits 0 when every face has the seven languages', () => {
     const lines: string[] = []
 
-    const code = runCli([server('Inter-Regular.ttf'), server('Caveat-Bold.ttf')], (line) =>
-      lines.push(line),
+    const code = runCli(
+      [server('Inter-Regular.ttf'), web('BricolageGrotesque-latin.woff2')],
+      (line) => lines.push(line),
+      'abc',
     )
 
     expect(code).toBe(0)
     expect(lines).toHaveLength(2)
-    expect(lines[1]).toContain('Caveat')
+    expect(lines[1]).toContain('instance')
+  })
+
+  it('exits 1 when a face lacks a glyph of the text', () => {
+    const lines: string[] = []
+
+    expect(runCli([server('Inter-Regular.ttf')], (line) => lines.push(line), 'a漢')).toBe(1)
+    expect(lines[0]).toContain('MISSING 漢')
   })
 
   it('exits 1 with a usage line when given nothing, and for a file it cannot read', () => {

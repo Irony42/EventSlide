@@ -5,8 +5,8 @@ interface ReadFont {
   readonly familyName: string
   readonly subfamilyName: string
   readonly copyright?: string
-  readonly name?: { readonly records?: Record<string, { en?: string } | undefined> }
-  readonly variationAxes?: Record<string, AxisRange>
+  readonly name: { readonly records: Record<string, { en?: string } | undefined> }
+  readonly variationAxes: Record<string, AxisRange>
   hasGlyphForCodePoint(code: number): boolean
 }
 
@@ -37,62 +37,78 @@ export interface AxisRange {
   readonly max: number
 }
 
+export type FontVerdict = 'static' | 'instance' | 'instance-and-rename'
+
 export interface FontReport {
   readonly file: string
   readonly family: string
   readonly style: string
   readonly variable: boolean
   readonly axes: Readonly<Record<string, AxisRange>>
-  readonly copyright: string | null
-  readonly license: string | null
+  readonly copyright: string | undefined
+  readonly license: string | undefined
   /** The name a copyright line reserves (`with Reserved Font Name "X"`), or `null`. */
   readonly reservedFontName: string | null
-  /** Characters of `SEVEN_LANGUAGES` the face lacks. */
+  /** Characters of the text the face lacks. */
   readonly missing: readonly string[]
-  readonly verdict: 'static' | 'instance' | 'instance-and-rename'
+  readonly verdict: FontVerdict
 }
 
 /** The Reserved Font Name a copyright statement declares, if it declares one. */
-export const reservedFontName = (copyright: string | null): string | null => {
-  if (copyright === null) return null
-  const match = /reserved font names?\s+[“"'‘]([^”"'’]+)[”"'’]/i.exec(copyright)
-  return match?.[1]?.trim() ?? null
+export const reservedFontName = (copyright: string | undefined): string | null => {
+  const match = /reserved font names?\s+[“"'‘]([^”"'’]+)[”"'’]/i.exec(copyright ?? '')
+  return match === null ? null : (match[1] as string).trim()
+}
+
+/** What to do with a face: nothing, an instance per weight, or an instance under another name. */
+export const verdictOf = (variable: boolean, reserved: string | null): FontVerdict => {
+  if (!variable) return 'static'
+  return reserved === null ? 'instance' : 'instance-and-rename'
 }
 
 export const inspectFont = (file: string, text: string = SEVEN_LANGUAGES): FontReport => {
-  const opened = openSync(file) as unknown as ReadFont & { fonts?: unknown }
-  // A collection holds several fonts: the book never uses one.
-  if (opened.fonts !== undefined) throw new Error(`${file} is a font collection`)
-  const font: ReadFont = opened
+  const font = openSync(file) as unknown as ReadFont
   const axes: Record<string, AxisRange> = {}
-  const declared =
-    (font as unknown as { variationAxes?: Record<string, AxisRange> }).variationAxes ?? {}
-  for (const [tag, axis] of Object.entries(declared)) {
+  for (const [tag, axis] of Object.entries(font.variationAxes)) {
     axes[tag] = { min: axis.min, default: axis.default, max: axis.max }
   }
   const variable = Object.keys(axes).length > 0
-  const copyright = font.copyright ?? null
-  const records = font.name?.records
-  const license = records?.['license']?.en ?? null
-  const reserved = reservedFontName(copyright)
-  const missing = [...new Set(text)].filter(
-    (c) => c !== ' ' && !font.hasGlyphForCodePoint(c.codePointAt(0) as number),
-  )
+  const reserved = reservedFontName(font.copyright)
   return {
     file,
     family: font.familyName,
     style: font.subfamilyName,
     variable,
     axes,
-    copyright,
-    license,
+    copyright: font.copyright,
+    license: font.name.records['license']?.en,
     reservedFontName: reserved,
-    missing,
-    verdict: !variable ? 'static' : reserved === null ? 'instance' : 'instance-and-rename',
+    missing: [...new Set(text)].filter(
+      (c) => c !== ' ' && !font.hasGlyphForCodePoint(c.codePointAt(0) as number),
+    ),
+    verdict: verdictOf(variable, reserved),
   }
 }
 
-export const runCli = (files: readonly string[], log: (line: string) => void): number => {
+/** One line for a person: what the face is, and what is wrong with it. */
+export const describeFont = (r: FontReport): string => {
+  const axes = Object.entries(r.axes)
+    .map(([tag, a]) => `${tag} ${a.min}-${a.max}`)
+    .join(', ')
+  const flags = [
+    r.verdict,
+    ...(axes === '' ? [] : [axes]),
+    ...(r.reservedFontName === null ? [] : [`RESERVED NAME "${r.reservedFontName}"`]),
+    ...(r.missing.length === 0 ? [] : [`MISSING ${r.missing.join('')}`]),
+  ]
+  return `${r.file}: ${r.family} ${r.style}, ${flags.join(', ')}`
+}
+
+export const runCli = (
+  files: readonly string[],
+  log: (line: string) => void,
+  text: string = SEVEN_LANGUAGES,
+): number => {
   if (files.length === 0) {
     log('usage: inspectFont <font file>...')
     return 1
@@ -100,18 +116,11 @@ export const runCli = (files: readonly string[], log: (line: string) => void): n
   let code = 0
   for (const file of files) {
     try {
-      const r = inspectFont(file)
-      const axes = Object.entries(r.axes)
-        .map(([tag, a]) => `${tag} ${a.min}-${a.max}`)
-        .join(', ')
-      log(
-        `${r.file}: ${r.family} ${r.style}, ${r.verdict}${axes === '' ? '' : ` (${axes})`}` +
-          `${r.reservedFontName === null ? '' : `, RESERVED NAME "${r.reservedFontName}"`}` +
-          `${r.missing.length === 0 ? '' : `, MISSING ${r.missing.join('')}`}`,
-      )
-      if (r.missing.length > 0) code = 1
+      const report = inspectFont(file, text)
+      log(describeFont(report))
+      code = Math.max(code, Math.min(1, report.missing.length))
     } catch (cause) {
-      log(`${file}: ${cause instanceof Error ? cause.message : String(cause)}`)
+      log(`${file}: ${(cause as Error).message}`)
       code = 1
     }
   }
