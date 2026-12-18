@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { waitFor } from '@testing-library/react'
-import { PrintCard, type PrintCardInvitation } from './PrintCard'
+import { PrintCard, designAndInvitation, type PrintCardInvitation } from './PrintCard'
 import { renderWithProviders } from '../../../testing/renderWithProviders'
 import {
   INVITATION_DESIGNS,
@@ -301,5 +301,26 @@ describe('PrintCard, for a household (spec 30, lot 3)', () => {
     const { container } = card('essentiel')
 
     expect(container.querySelector('[data-household-name]')).toBeNull()
+  })
+})
+
+describe('designAndInvitation', () => {
+  it('keeps a table design and its invitation as they are', () => {
+    expect(designAndInvitation('carreau', undefined)).toEqual({
+      design: 'carreau',
+      invitation: undefined,
+    })
+    expect(designAndInvitation('quine', INVITATION)).toEqual({
+      design: 'quine',
+      invitation: INVITATION,
+    })
+  })
+
+  it('pairs an invitation-only design with its invitation, and draws Essentiel without one', () => {
+    expect(designAndInvitation('seyes', INVITATION)).toEqual({
+      design: 'seyes',
+      invitation: INVITATION,
+    })
+    expect(designAndInvitation('roneo', undefined)).toEqual({ design: 'essentiel' })
   })
 })

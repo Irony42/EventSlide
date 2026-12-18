@@ -7,6 +7,8 @@
  * `null`; the cell `[3][0]` is the free one and holds `0`.
  */
 
+import { rngOf } from './seeded'
+
 export const QUINE_ROWS = 7
 export const QUINE_COLUMNS = 6
 
@@ -18,34 +20,6 @@ export type QuineGrid = readonly (readonly QuineCell[])[]
 export const QUINE_QR_AREA = { column: 1, row: 2, size: 3 } as const
 /** The free cell, on the left edge, beside the QR's square. */
 export const QUINE_FREE = { row: 3, column: 0 } as const
-
-/** The seed's hash: xmur3, turning a string into a stream of 32-bit numbers. */
-const xmur = (text: string): (() => number) => {
-  let h = 1779033703 ^ text.length
-  for (let i = 0; i < text.length; i++) {
-    h = Math.imul(h ^ text.charCodeAt(i), 3432918353)
-    h = (h << 13) | (h >>> 19)
-  }
-  return () => {
-    h = Math.imul(h ^ (h >>> 16), 2246822507)
-    h = Math.imul(h ^ (h >>> 13), 3266489909)
-    return (h ^= h >>> 16) >>> 0
-  }
-}
-
-/** mulberry32: a small generator, one float in [0, 1) per call. */
-const mulberry32 = (seed: number): (() => number) => {
-  let a = seed
-  return () => {
-    a |= 0
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-const rngOf = (seed: string): (() => number) => mulberry32(xmur(seed)())
 
 const inQrArea = (row: number, column: number): boolean =>
   column >= QUINE_QR_AREA.column &&

@@ -128,6 +128,19 @@ describe('web font faces', () => {
     expect(has('Inter Print', '400 600')).toBe(true)
   })
 
+  it('declares the faces of Carreau, Conserve and Fanzine (spec 46, P2)', () => {
+    const has = (family: string, weight: string): boolean =>
+      faces.some((f) => f.family === family && f.style === 'normal' && f.weight === weight)
+    expect(has('Gloock', '400')).toBe(true)
+    expect(has('Alfa Slab One', '400')).toBe(true)
+    expect(has('Archivo Black', '400')).toBe(true)
+    expect(has('Courier Prime', '400')).toBe(true)
+    expect(has('Courier Prime', '700')).toBe(true)
+    // Conserve and Fanzine also read faces P0 and the ambiances brought.
+    expect(has('Caveat', '400 700')).toBe(true)
+    expect(faces.some((f) => f.family === 'Playfair Display' && f.style === 'italic')).toBe(true)
+  })
+
   it('declares the faces of the Ronéo invitation (spec 46, P8)', () => {
     const has = (family: string, weight: string): boolean =>
       faces.some((f) => f.family === family && f.style === 'normal' && f.weight === weight)

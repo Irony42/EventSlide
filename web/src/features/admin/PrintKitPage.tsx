@@ -17,12 +17,14 @@ import { useRevalidateWhenVisible } from './hooks/useRevalidateWhenVisible'
 import { isEventLogoUrl } from '../../lib/brand'
 import { PrintSheet } from './print/PrintSheet'
 import {
+  CarreauControls,
   ColourPicker,
   DesignPicker,
   DiscControl,
   InkControls,
   PhotoControls,
   TextControls,
+  TinControl,
 } from './print/PrintCardControls'
 import { PrintRail } from './print/PrintRail'
 import { FormatSegment, LanguageSelect, ViewToggle } from './print/PrintToolbarControls'
@@ -35,6 +37,7 @@ import {
   type PrintView,
 } from './print/printWorkshop'
 import {
+  DEFAULT_CONSERVE_VARIANT,
   DEFAULT_GRILLE_DISC,
   DEFAULT_PRINT_DESIGN,
   inkLoadOf,
@@ -43,6 +46,7 @@ import {
   type PrintDesign,
   type PrintTextField,
 } from '../../lib/print/printDesigns'
+import { DEFAULT_CARREAU_BORDER, DEFAULT_CARREAU_MOTIF } from '../../lib/print/tiles'
 import { readPrintPhoto, writePrintPhoto } from './print/printPhoto'
 import { useImageReady } from './print/useImageReady'
 import { useMediaQuery } from './print/useMediaQuery'
@@ -130,7 +134,22 @@ function EventPrintKit({ slug }: { readonly slug: string }) {
     }
     // The effect runs after the commit that drew the reloaded sheet, so the dialog sees it.
     // Some in-app browsers ship no `print()`.
-    if (typeof window.print === 'function') window.print()
+    // A halftone still being computed (Fanzine) would print as an empty frame: wait for it, briefly.
+    const print = () => {
+      if (typeof window.print === 'function') window.print()
+    }
+    const startedAt = Date.now()
+    const tick = () => {
+      if (
+        document.querySelector('[data-halftone-pending]') !== null &&
+        Date.now() - startedAt < 3000
+      ) {
+        window.setTimeout(tick, 50)
+      } else {
+        print()
+      }
+    }
+    tick()
   }, [loading, error, logoState, event, api, slug])
 
   // The full-screen preview is a phone's: it leaves on Escape, and when the window grows past a phone.
@@ -233,11 +252,14 @@ function EventPrintKit({ slug }: { readonly slug: string }) {
     table: blankToNull(typed.table),
   }
   const disc = preferences.disc ?? DEFAULT_GRILLE_DISC
+  const motif = preferences.motif ?? DEFAULT_CARREAU_MOTIF
+  const border = preferences.border ?? DEFAULT_CARREAU_BORDER
+  const variant = preferences.variant ?? DEFAULT_CONSERVE_VARIANT
   const steps = preferences.steps ?? true
   const focusX = preferences.focusX ?? 50
   const focusY = preferences.focusY ?? 50
   const longLink = totalModules !== null && isQrTooSmall(format, qrShareOf(design), totalModules)
-  const heavyInk = inkLoadOf(design) === 'high'
+  const heavyInk = inkLoadOf(design, { border, variant }) === 'high'
   const landscape = format === 'a5' && view === 'sheet'
 
   const sheet = (single: boolean, onQrModules?: (modules: number | null) => void) => (
@@ -253,6 +275,9 @@ function EventPrintKit({ slug }: { readonly slug: string }) {
       logoUrl={wantsLogo && logoState === 'ready' ? availableLogo : null}
       design={design}
       disc={disc}
+      motif={motif}
+      border={border}
+      variant={variant}
       texts={texts}
       steps={steps}
       photoUrl={photoUrl}
@@ -303,6 +328,17 @@ function EventPrintKit({ slug }: { readonly slug: string }) {
         />
         {design === 'grille' ? (
           <DiscControl disc={disc} onDisc={(chosen) => update({ disc: chosen })} />
+        ) : null}
+        {design === 'carreau' ? (
+          <CarreauControls
+            motif={motif}
+            border={border}
+            onMotif={(chosen) => update({ motif: chosen })}
+            onBorder={(chosen) => update({ border: chosen })}
+          />
+        ) : null}
+        {design === 'conserve' ? (
+          <TinControl variant={variant} onVariant={(chosen) => update({ variant: chosen })} />
         ) : null}
         {heavyInkNotice}
       </>

@@ -171,7 +171,30 @@ export const invitationQrShareOf = (design: InvitationDesign): number =>
   isInvitationOnlyDesign(design)
     ? INVITATION_ONLY_SPECS[design].qrShare
     : (INVITATION_QR_SHARE[design] ?? SPECS[design].qrShare)
-export const inkLoadOf = (design: PrintDesign): InkLoad => SPECS[design].ink
+/** Conserve's two looks: solid (the red band, the oval filled), or lines only (spec 46 §4.6). */
+export const CONSERVE_VARIANTS = ['full', 'lines'] as const
+export type ConserveVariant = (typeof CONSERVE_VARIANTS)[number]
+export const DEFAULT_CONSERVE_VARIANT: ConserveVariant = 'full'
+export const isConserveVariant = (value: unknown): value is ConserveVariant =>
+  typeof value === 'string' && (CONSERVE_VARIANTS as readonly string[]).includes(value)
+
+/** The choices that change how much ink a card lays down (spec 46 §4.6). */
+export interface InkChoices {
+  /** Carreau's border: the thin one is lighter. */
+  readonly border?: 'full' | 'thin' | undefined
+  /** Conserve's look: lines only is lighter. */
+  readonly variant?: ConserveVariant | undefined
+}
+
+/**
+ * How much ink a design lays down, for the choices the host made: Carreau with its thin border is
+ * `low` (otherwise `medium`), Conserve in lines only is `medium` (otherwise `high`).
+ */
+export const inkLoadOf = (design: PrintDesign, choices: InkChoices = {}): InkLoad => {
+  if (design === 'carreau' && choices.border === 'thin') return 'low'
+  if (design === 'conserve' && choices.variant === 'lines') return 'medium'
+  return SPECS[design].ink
+}
 
 /**
  * The ink an invitation lays down (spec 46 §4.3, §4.6): Bocal in eco mode is `low` (the gingham is a 25 % screen), Cuvée
@@ -225,22 +248,6 @@ export const PRINT_TEXT_LIMITS = {
 } as const
 
 export type PrintTextField = keyof typeof PRINT_TEXT_LIMITS
-
-/**
- * Designs of spec 46 that are typed, priced and named but whose layout the next PR draws (P2): they
- * are not offered, and a card handed one still prints the Essentiel layout rather than nothing.
- * P2 empties this list.
- */
-export type UndrawnDesign = 'carreau' | 'conserve' | 'fanzine'
-export const UNDRAWN_DESIGNS: readonly UndrawnDesign[] = ['carreau', 'conserve', 'fanzine']
-
-export const isUndrawnDesign = (design: PrintDesign): design is UndrawnDesign =>
-  (UNDRAWN_DESIGNS as readonly string[]).includes(design)
-
-/** The designs the workshop offers, in order. */
-export const OFFERED_PRINT_DESIGNS: readonly PrintDesign[] = PRINT_DESIGNS.filter(
-  (design) => !isUndrawnDesign(design),
-)
 
 /** Grille's disc: a flat colour (blended into the figure) or its outline only (spec 46 §4.6). */
 export const GRILLE_DISCS = ['fill', 'outline'] as const

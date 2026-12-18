@@ -62,17 +62,25 @@ describe('the print preferences kept on this device', () => {
     expect(readPrintPreferences('noces')).toEqual({ design: 'grille' })
   })
 
-  it('reads a drawn design of spec 46 and drops one it does not know or that is not drawn yet', () => {
-    for (const design of ['quine', 'grille']) {
+  it('reads each design of spec 46 and drops one it does not know', () => {
+    for (const design of ['quine', 'carreau', 'conserve', 'fanzine', 'grille']) {
       window.localStorage.setItem(KEY, JSON.stringify({ design }))
       expect(readPrintPreferences('noces')).toEqual({ design })
     }
-    for (const design of ['carreau', 'conserve', 'fanzine']) {
-      window.localStorage.setItem(KEY, JSON.stringify({ design }))
-      expect(readPrintPreferences('noces')).toEqual({})
-    }
     window.localStorage.setItem(KEY, JSON.stringify({ design: 'seyes' }))
     expect(readPrintPreferences('noces')).toEqual({})
+  })
+
+  it('remembers Carreau’s pattern and border and Conserve’s look, each value by value', () => {
+    const kept = { design: 'carreau', motif: 'croix', border: 'thin', variant: 'lines' } as const
+    writePrintPreferences('noces', kept)
+    expect(readPrintPreferences('noces')).toEqual(kept)
+
+    window.localStorage.setItem(
+      KEY,
+      JSON.stringify({ design: 'carreau', motif: 'rayures', border: 'wide', variant: 'dots' }),
+    )
+    expect(readPrintPreferences('noces')).toEqual({ design: 'carreau' })
   })
 
   it('does not throw when the storage refuses to read or write', () => {
@@ -86,5 +94,21 @@ describe('the print preferences kept on this device', () => {
     expect(() => writePrintPreferences('noces', { panel: 'print' })).not.toThrow()
     blocked.mockRestore()
     refused.mockRestore()
+  })
+})
+
+describe('the print preferences, format, language and ink', () => {
+  it('reads back the format, the language and the ink, and drops values it does not know', () => {
+    window.localStorage.setItem(KEY, JSON.stringify({ format: 'a5', language: 'de', ink: 'event' }))
+    expect(readPrintPreferences('noces')).toEqual({ format: 'a5', language: 'de', ink: 'event' })
+    window.localStorage.setItem(KEY, JSON.stringify({ format: 'a3', language: 'xx', ink: 'red' }))
+    expect(readPrintPreferences('noces')).toEqual({})
+  })
+
+  it('reads a stored value that is not an object as nothing', () => {
+    window.localStorage.setItem(KEY, 'null')
+    expect(readPrintPreferences('noces')).toEqual({})
+    window.localStorage.setItem(KEY, '3')
+    expect(readPrintPreferences('noces')).toEqual({})
   })
 })

@@ -7,20 +7,26 @@ import {
   invitationQrShareOf,
   isInvitationDesign,
   isInvitationOnlyDesign,
-  isUndrawnDesign,
   isUndrawnInvitationDesign,
   monogramOf,
   qrShareOf,
+  DEFAULT_CONSERVE_VARIANT,
   DEFAULT_GRILLE_DISC,
+  type ConserveVariant,
   type GrilleDisc,
   type InvitationOnlyDesign,
   type PrintDesign,
-  type UndrawnDesign,
   type UndrawnInvitationDesign,
 } from '../../../lib/print/printDesigns'
 import { InvitationLayout } from './PrintCardInvitations'
+import {
+  DEFAULT_CARREAU_BORDER,
+  DEFAULT_CARREAU_MOTIF,
+  type CarreauBorder,
+  type CarreauMotif,
+} from '../../../lib/print/tiles'
 import { INVITATION_LAYOUTS } from './PrintInvitationNewDesigns'
-import { Grille, Quine } from './PrintCardNewDesigns'
+import { Carreau, Conserve, Fanzine, Grille, Quine } from './PrintCardNewDesigns'
 import { GarlandBanner, Photo } from './PrintCardParts'
 import { ZIGZAG } from './printCardShapes'
 import styles from './PrintCard.module.css'
@@ -60,6 +66,11 @@ interface PrintCardBase {
   readonly forHousehold?: string | undefined
   /** Grille's disc (spec 46): flat, or its outline only. */
   readonly disc?: GrilleDisc | undefined
+  /** Carreau's tile pattern and the width of its border (spec 46). */
+  readonly motif?: CarreauMotif | undefined
+  readonly border?: CarreauBorder | undefined
+  /** Conserve's look: solid, or lines only (spec 46). */
+  readonly variant?: ConserveVariant | undefined
 }
 
 /**
@@ -77,12 +88,18 @@ export type PrintCardProps = PrintCardBase &
     | { readonly design: InvitationOnlyDesign; readonly invitation: PrintCardInvitation }
   )
 
-export interface DesignProps extends Omit<PrintCardBase, 'qr' | 'texts' | 'forHousehold' | 'disc'> {
+export interface DesignProps extends Omit<
+  PrintCardBase,
+  'qr' | 'texts' | 'forHousehold' | 'disc' | 'motif' | 'border' | 'variant'
+> {
   readonly invitation?: PrintCardInvitation | undefined
   readonly surface: PrintSurface
   /** The household this card is for, for the designs that place its name themselves (spec 46). */
   readonly household: string | undefined
   readonly disc: GrilleDisc
+  readonly motif: CarreauMotif
+  readonly border: CarreauBorder
+  readonly variant: ConserveVariant
   readonly texts: PrintCardTexts & { readonly tagline: string }
   readonly qr: ReactNode
   readonly monogram: string
@@ -104,6 +121,9 @@ export function PrintCard({
   texts,
   forHousehold,
   disc = DEFAULT_GRILLE_DISC,
+  motif = DEFAULT_CARREAU_MOTIF,
+  border = DEFAULT_CARREAU_BORDER,
+  variant = DEFAULT_CONSERVE_VARIANT,
   surface = 'paper',
   ...rest
 }: PrintCardProps) {
@@ -114,13 +134,13 @@ export function PrintCard({
   // An invitation has its own disposition per design; a design with none wears the Essentiel one
   // **and its stylesheet**: the card is then an Essentiel one all the way down.
   const invitation = rest.invitation !== undefined
-  // A design that is not drawn yet (P2 for cards, P8 to P10 for invitations) wears the Essentiel
-  // layout, stylesheet and QR share.
-  const shown: DrawnDesign | DrawnInvitationOnly = isInvitationOnlyDesign(design)
+  // A design that is not drawn yet (invitation-only P8 to P10) wears the Essentiel layout,
+  // stylesheet and QR share.
+  const shown: PrintDesign | DrawnInvitationOnly = isInvitationOnlyDesign(design)
     ? isUndrawnInvitationDesign(design)
       ? 'essentiel'
       : design
-    : (invitation && !isInvitationDesign(design)) || isUndrawnDesign(design)
+    : invitation && !isInvitationDesign(design)
       ? 'essentiel'
       : design
   const style = {
@@ -142,6 +162,9 @@ export function PrintCard({
     monogram: monogramOf(texts.title),
     household: forHousehold,
     disc,
+    motif,
+    border,
+    variant,
   }
   const body = isInvitationOnlyDesign(shown) ? (
     <InvitationOnlyLayout design={shown} {...props} />
@@ -198,7 +221,7 @@ function InvitationOnlyLayout({
   return <Layout {...props} />
 }
 
-function TableLayout({ design, ...props }: DesignProps & { readonly design: DrawnDesign }) {
+function TableLayout({ design, ...props }: DesignProps & { readonly design: PrintDesign }) {
   const Design = DESIGNS[design]
   return <Design {...props} />
 }
@@ -862,13 +885,16 @@ function Guirlande({
   )
 }
 
-/** A design that is not drawn yet is drawn as Essentiel (spec 46, P2 removes the difference). */
-type DrawnDesign = Exclude<PrintDesign, UndrawnDesign>
-
 /** The designs that put the household's name where their own drawing wants it (spec 46 §4.5). */
-const PLACES_ITS_HOUSEHOLD: ReadonlySet<string> = new Set(['quine', 'grille'])
+const PLACES_ITS_HOUSEHOLD: ReadonlySet<string> = new Set([
+  'quine',
+  'carreau',
+  'conserve',
+  'fanzine',
+  'grille',
+])
 
-const DESIGNS: Readonly<Record<DrawnDesign, (props: DesignProps) => ReactNode>> = {
+const DESIGNS: Readonly<Record<PrintDesign, (props: DesignProps) => ReactNode>> = {
   essentiel: Essentiel,
   classique: Classique,
   ticket: Ticket,
@@ -885,5 +911,8 @@ const DESIGNS: Readonly<Record<DrawnDesign, (props: DesignProps) => ReactNode>> 
   nuit: Nuit,
   guirlande: Guirlande,
   quine: Quine,
+  carreau: Carreau,
+  conserve: Conserve,
+  fanzine: Fanzine,
   grille: Grille,
 }

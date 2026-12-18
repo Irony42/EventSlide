@@ -20,7 +20,8 @@ import {
   type PrintFormat,
   type PrintInk,
 } from './printKit'
-import type { GrilleDisc } from '../../../lib/print/printDesigns'
+import type { ConserveVariant, GrilleDisc } from '../../../lib/print/printDesigns'
+import type { CarreauBorder, CarreauMotif } from '../../../lib/print/tiles'
 import { useFitText } from './useFitText'
 import { useIsPrinting } from './useIsPrinting'
 import styles from './PrintSheet.module.css'
@@ -59,6 +60,10 @@ export interface PrintSheetProps {
   readonly design: CardDesign
   /** Grille's disc (spec 46). */
   readonly disc?: GrilleDisc | undefined
+  /** Carreau's pattern and border, Conserve's look (spec 46). */
+  readonly motif?: CarreauMotif | undefined
+  readonly border?: CarreauBorder | undefined
+  readonly variant?: ConserveVariant | undefined
   /** The host's words with the defaults already filled in (spec 28). */
   readonly texts: PrintCardTexts
   readonly steps: boolean
@@ -97,6 +102,9 @@ export function PrintSheet({
   logoUrl = null,
   design,
   disc,
+  motif,
+  border,
+  variant,
   texts,
   steps,
   photoUrl,
@@ -119,7 +127,7 @@ export function PrintSheet({
 
   useFitText(
     root,
-    `${format}|${single}|${design}|${disc ?? ''}|${locale}|${JSON.stringify(texts)}|${steps}|${photoUrl === null}|${JSON.stringify(invitation ?? null)}|${JSON.stringify(households ?? null)}|${printing}`,
+    `${format}|${single}|${design}|${disc ?? ''}|${motif ?? ''}|${border ?? ''}|${variant ?? ''}|${locale}|${JSON.stringify(texts)}|${steps}|${photoUrl === null}|${JSON.stringify(invitation ?? null)}|${JSON.stringify(households ?? null)}|${printing}`,
   )
 
   // A card for each household: the sheets are laid one after the other, one page each on paper.
@@ -147,6 +155,9 @@ export function PrintSheet({
                   <PrintCard
                     {...designAndInvitation(design, card.invitation ?? invitation)}
                     disc={disc}
+                    motif={motif}
+                    border={border}
+                    variant={variant}
                     texts={texts}
                     steps={steps}
                     photoUrl={photoUrl}
@@ -190,6 +201,9 @@ export function PrintSheet({
               <PrintCard
                 {...designAndInvitation(design, invitation)}
                 disc={disc}
+                motif={motif}
+                border={border}
+                variant={variant}
                 texts={texts}
                 steps={steps}
                 photoUrl={photoUrl}

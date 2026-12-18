@@ -1435,6 +1435,16 @@ export const pt: UiText = {
     printKitDisc: 'Disco da grade',
     printDiscFill: 'Disco cheio',
     printDiscOutline: 'Só o contorno',
+    printKitMotif: 'Motivo do azulejo',
+    printMotifDaisy: 'Margarida',
+    printMotifLozenge: 'Losango',
+    printMotifCross: 'Cruz',
+    printKitBorder: 'Borda do azulejo',
+    printBorderFull: 'Borda cheia',
+    printBorderThin: 'Borda fina',
+    printKitTin: 'Estilo da lata',
+    printTinSolid: 'Cheia',
+    printTinLines: 'Só linhas',
     printWorkshopLabel: 'Configurações do cartão',
     printPanelTexts: 'Textos',
     printPanelColours: 'Cores',
@@ -3829,6 +3839,16 @@ export const pt: UiText = {
     /* Spec 46: the fixed words of the designs, one block per design. */
     designs: {
       quine: { sticker: 'BINGO\n!', free: 'Livre' },
+      conserve: {
+        vintage: 'Safra',
+        limited: 'Edição\nlimitada',
+        contest: 'Fora de\nconcurso',
+        grandPrize: 'Prêmio',
+        tableNo: (n: string) => `mesa ${n}`,
+        evening: 'da noite',
+        ingredients: 'Ingredientes:',
+        net: 'Peso líquido: 1 festa',
+      },
     },
   },
   challenge: {
