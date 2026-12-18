@@ -1482,7 +1482,7 @@ or [without](#without-docker), with `vX.Y.Z` as `v3.26.0`.
 
 ### A "Create your wall" line for guests, and where signups come from
 
-- Migration 053 (`signup_origin`) adds a nullable `origin` column to `signup_requests` and a small `signup_origin_counts` table
+- Migration 052 (`signup_origin`) adds a nullable `origin` column to `signup_requests` and a small `signup_origin_counts` table
   (a day, an origin, two integers: no address, no id). The counters start at zero on deploy, and are kept after the 60-day
   erasure of the requests.
 - **Every existing event reads as "on".** The shared album, the invitation page and the guest feed show a short line inviting
