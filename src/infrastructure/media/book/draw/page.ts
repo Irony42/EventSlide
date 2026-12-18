@@ -1,0 +1,61 @@
+import type { PlanPage } from '../../../../domain/book/bookPlan'
+import type { DrawContext } from './context'
+import { drawChapter } from './chapters'
+import { drawMessages, drawQuote } from './guestbook'
+import { drawPaper } from './paper'
+import { drawFavourites, drawPhoto, drawWideHalf } from './photos'
+import { drawContents, drawEnd, drawStats, drawThanks, drawTitlePage } from './textPages'
+
+// ------------------------------------------------------------- one page --
+
+/** Draws one page of the plan, or of its printer version, on the page `ctx.doc` just opened. */
+export const drawPage = async (
+  ctx: DrawContext,
+  page: PlanPage,
+  options: { readonly firstMessages: boolean; readonly half?: 'left' | 'right' },
+): Promise<void> => {
+  const { texts, input } = ctx
+  await drawPaper(ctx)
+  switch (page.template) {
+    case 'title':
+      return drawTitlePage(ctx)
+    case 'contents':
+      return drawContents(ctx)
+    case 'stats':
+      return drawStats(ctx)
+    case 'chapter':
+      return drawChapter(ctx, page, false)
+    case 'quote':
+      return drawQuote(ctx)
+    case 'messages':
+      return drawMessages(ctx, options.firstMessages)
+    case 'thanks':
+      return drawThanks(ctx)
+    case 'end':
+      return drawEnd(ctx)
+    case 'favourites':
+      return drawFavourites(ctx, page)
+    case 'blank':
+      return
+    case 'wide': {
+      const id = page.slots[0]!.photoId
+      await drawWideHalf(ctx, id, options.half ?? 'left', {
+        caption: texts.captions[0] ?? null,
+        author: texts.authors[0] ?? null,
+        mission: texts.missions[0] ?? null,
+        hearts: input.plan.hearts[id] ?? 0,
+      })
+      if (options.half !== 'right') drawChapter(ctx, page, true)
+      return
+    }
+    default:
+      for (const [i, slot] of page.slots.entries()) {
+        await drawPhoto(ctx, slot.photoId, page.template, i, {
+          caption: texts.captions[i] ?? null,
+          author: texts.authors[i] ?? null,
+          mission: texts.missions[i] ?? null,
+          hearts: input.plan.hearts[slot.photoId] ?? 0,
+        })
+      }
+  }
+}

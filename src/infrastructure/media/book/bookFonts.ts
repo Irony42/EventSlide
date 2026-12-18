@@ -12,12 +12,12 @@ import type { BookStyleDef } from '../../../domain/book/bookStyles'
  * fallback: a name is never half in one font. The coverage is read once per file with `fontkit`.
  */
 
-const FONT_DIRECTORY = join(__dirname, '..', 'fonts')
+export const FONT_DIRECTORY = join(__dirname, '..', 'fonts')
 
 export type FaceRole = 'title' | 'body' | 'authors'
 
 /** The file of each face of a style, by role. */
-const FILES: Readonly<Record<string, Readonly<Record<FaceRole, string>>>> = {
+export const BOOK_FACE_FILES: Readonly<Record<string, Readonly<Record<FaceRole, string>>>> = {
   classique: {
     title: 'CormorantGaramond-SemiBold.ttf',
     body: 'CormorantGaramond-Italic.ttf',
@@ -53,7 +53,7 @@ export const facesOf = (style: BookStyleDef): Faces => {
   const noto = NOTO[style.fallbackFont]
   const regular = join(FONT_DIRECTORY, noto.regular)
   const bold = join(FONT_DIRECTORY, noto.bold)
-  const files = FILES[style.id] as Readonly<Record<FaceRole, string>>
+  const files = BOOK_FACE_FILES[style.id] as Readonly<Record<FaceRole, string>>
   const pick = (role: FaceRole): { path: string; designed: boolean } => {
     const own = join(FONT_DIRECTORY, files[role])
     if (existsSync(own)) return { path: own, designed: true }

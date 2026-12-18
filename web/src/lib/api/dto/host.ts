@@ -136,6 +136,16 @@ export type AlbumBookDto =
         readonly includeGuestbook: boolean
         readonly printVersion: boolean
         readonly timeZone: string
+        /** Spec 46: the design choices, present only once the host made one. */
+        readonly cover?:
+          'auto' | 'plain' | 'photoFull' | 'cloth' | 'masthead' | 'typeBig' | 'cahier' | 'roll'
+        readonly opener?: 'auto' | 'hour' | 'contact' | 'bandeau' | 'glassine' | 'tab' | 'flat'
+        readonly endpapers?: 'none' | 'colour' | 'mosaic' | 'pattern'
+        readonly guestbook?:
+          'auto' | 'postcards' | 'letters' | 'columns' | 'cards' | 'pencil' | 'back'
+        readonly timeline?: boolean
+        readonly hourFooter?: boolean
+        readonly emptyCases?: boolean
       }
       readonly requestedAt: string
       readonly doneAt: string | null

@@ -263,6 +263,35 @@ const messagePages = (messages: readonly BookMessage[]): GuestbookEntryId[][] =>
   return pages
 }
 
+/** The rank, from 1, of each photograph in arrival order (ties broken by id: a total order). */
+export const numbersOf = (photos: readonly BookPhoto[]): Record<string, number> => {
+  const numbers: Record<string, number> = {}
+  ;[...photos].sort(byArrival).forEach((photo, index) => {
+    numbers[photo.id] = index + 1
+  })
+  return numbers
+}
+
+/**
+ * Spec 46: the two rank tables a page may print, computed when drawing, never stored (a stored table would
+ * grow the plan JSON by the album size and make a 3.26 plan unreadable by a 3.25 server).
+ * `photoNumbers` ranks every photograph of `photos` (all the published ones) in arrival order, from 1: a
+ * photograph the selection left out keeps its number, so a page shows a hole where the selection skipped.
+ * `selectionNumbers` ranks the photographs the plan placed on a page, from 1 with no hole, in the same order.
+ */
+export const bookNumbers = (
+  plan: Pick<BookPlan, 'pages'>,
+  photos: readonly BookPhoto[],
+): { photoNumbers: Record<string, number>; selectionNumbers: Record<string, number> } => {
+  const placed = new Set<string>(
+    plan.pages.flatMap((page) => page.slots.map((slot) => slot.photoId as string)),
+  )
+  return {
+    photoNumbers: numbersOf(photos),
+    selectionNumbers: numbersOf(photos.filter((photo) => placed.has(photo.id))),
+  }
+}
+
 /**
  * **The** function of spec 26: the pages of a book from frozen numbers.
  *

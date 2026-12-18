@@ -1484,6 +1484,19 @@ or [without](#without-docker), with `vX.Y.Z` as `v3.26.0`.
 - **Nothing to set.** Memory against its ceiling needs cgroup v2 in a container; without it the card shows the process's
   memory and no ceiling. The diagnostic and the activation funnel moved from the Clients page to the Statistics page.
 
+### Photo book: new styles, design choices and fonts (spec 46)
+
+- **Nothing to set, no migration.** The options and the plan of a book live in the JSON of `album_books`; 3.26 adds optional
+  design choices to the options (`cover`, `opener`, `endpapers`, `guestbook`, `timeline`, `hourFooter`, `emptyCases`). The plan
+  gains no field (the photograph ranks are computed when the PDF is drawn). A book stored by an earlier version reads as it did.
+- **Going back: a book that carries a 3.26 option, style or template cannot be read by an older server.** The stored JSON is read through strict
+  schemas, so a 3.25 server refuses a row with a design choice, a new style or a new page template, and the
+  book (and the page that lists it) fails to load. **Do not roll back to 3.25 while a book uses a 3.26 style, template or design
+  choice**: restore the backup taken before the upgrade, or delete those books first (a host can delete a book from the book page; a book is
+  rebuilt on request). The browser side needs nothing: the list of styles only grows, so a page left open on the old list is fine;
+  a new page talking to an old server gets `400` on a style it does not know, and the server is upgraded first.
+- **The image grows** with the fonts the new styles embed in the PDFs (the exact size is in the release notes).
+
 ### Mails to the guests (spec 45, ADR 0030): off until you turn them on
 
 - **`GUEST_MAILS`** (`off` by default, or `on`) and **`GUEST_MAIL_MAX_PER_DAY`** (`off` by default, meaning no ceiling of its

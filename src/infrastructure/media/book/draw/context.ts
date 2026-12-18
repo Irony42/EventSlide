@@ -1,0 +1,189 @@
+import type { BookRenderInput, PageTexts } from '../../../../application/ports/bookRenderer'
+import type { PhotoId } from '../../../../domain/shared/ids'
+import type { Prepared } from '../bookImages'
+import { covers, type FaceRole, type Faces } from '../bookFonts'
+
+export const MM = 72 / 25.4
+export const TRIM_PT = 210 * MM
+export const BLEED_PT = 3 * MM
+
+/** Fixed sizes: the 500-character message and the 280-character quote fit their boxes at these. */
+/** The line under a message (the first name) takes this much of its box. */
+export const AUTHOR_LINE = 16
+export const MESSAGE_FONT_SIZE = 9
+export const QUOTE_FONT_SIZE = 15
+
+export type Mode = 'screen' | 'print'
+
+export interface DrawContext {
+  readonly doc: PDFKit.PDFDocument
+  readonly mode: Mode
+  /** Whether a printer version is made too: a prepared photograph is then kept at printer size. */
+  readonly withPrint: boolean
+  readonly input: BookRenderInput
+  readonly faces: Faces
+  /** Photograph bytes of the page being drawn, and what was prepared from them. */
+  readonly bytes: ReadonlyMap<PhotoId, Uint8Array>
+  readonly prepared: Map<string, Prepared>
+  readonly texts: PageTexts
+  /** Test seam: every text drawn is recorded here, with the box it really took. */
+  readonly trace?: TextTrace[]
+  /** Test seam: every shape a text must not cross (a frame, a badge, a bar) is recorded here. */
+  readonly ornaments?: OrnamentTrace[]
+  /**
+   * Strict mode (the tests turn it on, a book never does): a text that does not fit its box at its
+   * final size throws instead of being ellipsized, so a clipped text is a failure, not a surprise.
+   */
+  readonly strict?: boolean
+}
+
+/** A shape drawn on a page, in points. A text drawn `on` it sits wholly inside; any other must stay wholly outside. */
+export interface OrnamentTrace extends Rect {
+  readonly kind: string
+}
+
+/**
+ * Records the shape of an ornament for the tests; draws nothing. **Every ornament a style adds (frame,
+ * corner, tape, glassine, band, badge) must call it**: the bench that keeps texts off ornaments only knows
+ * the ones noted here, and passes vacuously for the others.
+ */
+export const noteOrnament = (ctx: DrawContext, kind: string, rect: Rect): void => {
+  ctx.ornaments?.push({ kind, x: rect.x, y: rect.y, w: rect.w, h: rect.h })
+}
+
+/** The rectangle a text took on a page, in points. */
+export interface TextTrace {
+  readonly text: string
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  /** The height the text measured at its final size. */
+  readonly h: number
+  readonly size: number
+  /** The height of the box it was given. */
+  readonly boxH: number
+  /** The size it was finally drawn at, after the fit (what `size` already says; this is the name the specs use). */
+  readonly fitted: number
+  /** Did it overflow its box, so that the renderer drew an ellipsis (or, strict, would have thrown)? */
+  readonly ellipsized: boolean
+}
+
+export const origin = (mode: Mode): number => (mode === 'print' ? BLEED_PT : 0)
+
+/** A box in percent of the cut page, as points on the sheet. `spanOffset` shifts the right half of a double page. */
+export interface Rect {
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly h: number
+}
+
+export const toRect = (
+  mode: Mode,
+  box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number },
+  span = 1,
+): Rect => ({
+  x: origin(mode) + (box.x / 100) * TRIM_PT * span,
+  y: origin(mode) + (box.y / 100) * TRIM_PT,
+  w: (box.w / 100) * TRIM_PT * span,
+  h: (box.h / 100) * TRIM_PT,
+})
+
+// ------------------------------------------------------------------- text --
+
+/** The face a text is drawn in: the style's own if it has every glyph, the family's fallback if not. */
+export const faceFor = (ctx: DrawContext, role: FaceRole, text: string): string => {
+  const { faces } = ctx
+  if (faces.designed[role] && covers(faces.paths[role], text)) return faces.paths[role]
+  if (!faces.designed[role]) return faces.paths[role]
+  return role === 'title' ? faces.fallback.bold : faces.fallback.regular
+}
+
+export interface TextOptions {
+  readonly role: FaceRole
+  readonly size: number
+  readonly color: string
+  readonly align?: 'left' | 'center' | 'right'
+  /** Shrink to fit the box height (down to `minSize`). */
+  readonly fit?: boolean
+  readonly minSize?: number
+  readonly valign?: 'top' | 'middle'
+  readonly lineGap?: number
+  readonly opacity?: number
+  /** A kicker: upper case, letter-spaced (Magazine). */
+  readonly kicker?: boolean
+  /**
+   * Never break the line (a proper name, a compound like Saint-Aubin): the text is one line whose
+   * width is measured: it shrinks toward `minSize` until it fits the width, and strict mode refuses what
+   * still does not. Nothing is injected in the text.
+   */
+  readonly noBreak?: boolean
+}
+
+/** A text that does not fit the box it was given, in strict mode. */
+export class TextOverflowError extends Error {
+  constructor(text: string, needed: number, box: number, size: number) {
+    super(`text does not fit its box at ${size} pt (needs ${needed.toFixed(1)}, box ${box.toFixed(1)}): "${text.slice(0, 60)}"`)
+    this.name = 'TextOverflowError'
+  }
+}
+
+const EPSILON = 0.01
+
+/** Draws text in a box; answers the height it took. */
+export const drawText = (ctx: DrawContext, text: string, box: Rect, options: TextOptions): number => {
+  if (text === '') return 0
+  const { doc } = ctx
+  const shown = options.kicker === true ? text.toUpperCase() : text
+  const spacing = options.kicker === true ? 1.4 : 0
+  doc.font(faceFor(ctx, options.role, shown))
+  let size = options.size
+  const lineGap = options.lineGap ?? 0
+  const noBreak = options.noBreak === true
+  const measure = (): number => {
+    doc.fontSize(size)
+    if (noBreak) {
+      // One line, whatever its width: an over-wide name is what strict mode reports, below.
+      return doc.currentLineHeight(true) + lineGap
+    }
+    return doc.heightOfString(shown, { width: box.w, lineGap, characterSpacing: spacing })
+  }
+  const tooWide = (): boolean => {
+    if (!noBreak) return false
+    doc.fontSize(size)
+    return doc.widthOfString(shown, { characterSpacing: spacing }) > box.w + EPSILON
+  }
+  let height = measure()
+  if (options.fit === true || noBreak) {
+    const floor = options.minSize ?? 6
+    while ((height > box.h + EPSILON || tooWide()) && size > floor) {
+      size -= 0.5
+      height = measure()
+    }
+  }
+  const ellipsized = height > box.h + EPSILON || tooWide()
+  if (ellipsized && ctx.strict === true) {
+    throw new TextOverflowError(shown, tooWide() ? doc.widthOfString(shown) : height, tooWide() ? box.w : box.h, size)
+  }
+  const y = options.valign === 'middle' ? box.y + Math.max(0, (box.h - height) / 2) : box.y
+  doc.save()
+  doc.fillColor(options.color).opacity(options.opacity ?? 1)
+  doc.text(shown, box.x, y, {
+    characterSpacing: spacing,
+    width: box.w,
+    height: box.h,
+    align: options.align ?? 'left',
+    lineGap,
+    ...(noBreak ? { lineBreak: false } : {}),
+    ellipsis: ctx.strict !== true,
+  })
+  doc.restore()
+  ctx.trace?.push({ text, x: box.x, y, w: box.w, h: height, size, boxH: box.h, fitted: size, ellipsized })
+  return height
+}
+
+/** A size for story text: what the page asks, but never under the style's own minimum. */
+export const body = (ctx: DrawContext, size: number): number => Math.max(size, ctx.input.style.minBodySize)
+
+/** Magazine speaks louder: bigger numbers and titles, uppercase kickers. */
+export const loud = (ctx: DrawContext): boolean => ctx.input.style.loud
