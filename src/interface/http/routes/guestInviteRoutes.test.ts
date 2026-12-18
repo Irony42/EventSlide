@@ -41,6 +41,7 @@ const CLOSED = asEventId('evt-closed')
 const OWNER = '11111111-1111-4111-8111-111111111111'
 const MODERATOR = '22222222-2222-4222-8222-222222222222'
 const GALA_OWNER = '33333333-3333-4333-8333-333333333333'
+const COHOST = '44444444-4444-4444-8444-444444444444'
 
 const SLUG = 'camille-et-sacha'
 const BASE = `/api/events/${SLUG}/guest-invite`
@@ -62,6 +63,7 @@ const buildWorld = (): World => {
     asUserId(OWNER),
     asUserId(MODERATOR),
     asUserId(GALA_OWNER),
+    asUserId(COHOST),
   )
   const ids = new SequentialIdGenerator()
 
@@ -74,6 +76,7 @@ const buildWorld = (): World => {
         '/sign-in/moderator',
         signInAs({ userId: MODERATOR, email: 'moderateur@example.test' }),
       )
+      app.post('/sign-in/cohost', signInAs({ userId: COHOST, email: 'coorga@example.test' }))
       app.post('/sign-in/gala-owner', signInAs({ userId: GALA_OWNER, email: 'gala@example.test' }))
 
       // The mails themselves are the application tests': here the route, its guard and what the dialog is told.
@@ -178,6 +181,7 @@ const buildWorld = (): World => {
   memberships.seed(
     { eventId: WEDDING, userId: asUserId(OWNER), role: 'owner', grantedAt: AT },
     { eventId: WEDDING, userId: asUserId(MODERATOR), role: 'moderator', grantedAt: AT },
+    { eventId: WEDDING, userId: asUserId(COHOST), role: 'cohost', grantedAt: AT },
     { eventId: GALA, userId: asUserId(GALA_OWNER), role: 'owner', grantedAt: AT },
     { eventId: ARCHIVED, userId: asUserId(OWNER), role: 'owner', grantedAt: AT },
     { eventId: CLOSED, userId: asUserId(OWNER), role: 'owner', grantedAt: AT },
@@ -186,7 +190,7 @@ const buildWorld = (): World => {
   return { app: harness.app, invites, audit }
 }
 
-type Who = 'owner' | 'moderator' | 'gala-owner'
+type Who = 'owner' | 'moderator' | 'cohost' | 'gala-owner'
 
 const signedIn = async (world: World, who: Who): Promise<Agent> => {
   const agent = request.agent(world.app)
@@ -593,6 +597,27 @@ describe('POST /api/events/:eventSlug/guest-invite/{cancel,restore} and GET …/
       expect((await request(world.app)[verb](`${BASE}/${act}`).send({})).status).toBe(401)
     },
   )
+
+  it('a co-host reads the dialog, cancels and restores like the owner, and the audit names them', async () => {
+    await (await saved()).get(BASE)
+    const cohost = await signedIn(world, 'cohost')
+
+    const dialog = await cohost.get(`${BASE}/cancellation`)
+    const cancelled = await cohost.post(`${BASE}/cancel`).send({})
+    const restored = await cohost.post(`${BASE}/restore`).send({})
+
+    expect([dialog.status, cancelled.status, restored.status]).toEqual([200, 204, 204])
+    const acts = world.audit
+      .all()
+      .filter(
+        (entry) => entry.action.startsWith('event.guestInvite') && entry.actor.kind === 'member',
+      )
+      .filter((entry) => entry.actor.kind === 'member' && entry.actor.userId === COHOST)
+    expect(acts.map((entry) => entry.action)).toEqual([
+      'event.guestInviteCancelled',
+      'event.guestInviteRestored',
+    ])
+  })
 
   it.each(['cancel', 'restore'])('%s: a body with a key is a 400', async (act) => {
     const response = await (await saved()).post(`${BASE}/${act}`).send({ token: 'x' })

@@ -128,7 +128,7 @@ export const guestInviteRoutes = ({ deps, usecases, presenter }: GuestInviteRout
   /** What the cancel (or restore) dialog says: whether the party is cancelled and how many guests the act writes to. */
   router.get(
     '/events/:eventSlug/guest-invite/cancellation',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       const result = await usecases.previewGuestInviteCancellation({
@@ -144,7 +144,7 @@ export const guestInviteRoutes = ({ deps, usecases, presenter }: GuestInviteRout
   /** "Annuler la fête" (spec 45): the replies close, the guests with an address are told. */
   router.post(
     '/events/:eventSlug/guest-invite/cancel',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       guestInviteActBody.parse(req.body)
@@ -159,7 +159,7 @@ export const guestInviteRoutes = ({ deps, usecases, presenter }: GuestInviteRout
   /** "Rétablir" (spec 45): the replies stay closed, the guests who were told of the cancellation are told it is back. */
   router.post(
     '/events/:eventSlug/guest-invite/restore',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       guestInviteActBody.parse(req.body)
