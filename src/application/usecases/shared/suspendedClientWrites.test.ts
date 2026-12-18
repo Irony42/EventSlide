@@ -319,7 +319,14 @@ const CASES: readonly Case[] = [
     name: 'registerModerator',
     member: 'owner',
     ask: ({ events, memberships }, actorId) =>
-      makeRegisterModerator({ events, memberships, users: gone(), issueInvitation: gone() })({
+      makeRegisterModerator({
+        events,
+        memberships,
+        users: gone(),
+        tokens: gone(),
+        clock: gone(),
+        issueInvitation: gone(),
+      })({
         eventId: EVENT,
         actorId,
         email: 'lea@example.test',
@@ -486,7 +493,14 @@ const INVALID_INPUTS: readonly Pick<Case, 'name' | 'ask'>[] = [
   {
     name: 'registerModerator',
     ask: ({ events, memberships }, actorId) =>
-      makeRegisterModerator({ events, memberships, users: gone(), issueInvitation: gone() })({
+      makeRegisterModerator({
+        events,
+        memberships,
+        users: gone(),
+        tokens: gone(),
+        clock: gone(),
+        issueInvitation: gone(),
+      })({
         eventId: EVENT,
         actorId,
         email: 'lea',

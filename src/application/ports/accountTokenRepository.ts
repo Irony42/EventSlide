@@ -1,5 +1,6 @@
 import type {
   AccountToken,
+  AccountTokenEventRole,
   AccountTokenPurpose,
   InvitationTarget,
 } from '../../domain/users/accountToken'
