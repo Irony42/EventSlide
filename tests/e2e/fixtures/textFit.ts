@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 
 /**
  * The measuring half of "no text is ever cut" (spec 46 §4.2, §12): it reads the real layout of
- * every printed card in a page and lists what breaks the four rules. Run in the browser, so it is
+ * every printed card in a page and lists what breaks the five rules. Run in the browser, so it is
  * one `evaluate` for any number of cards, whatever the matrix around it.
  *
  *  1. **No clipped text.** For each `[data-text]`: `scrollWidth <= clientWidth + 0.5` and
@@ -13,13 +13,14 @@ import type { Page } from '@playwright/test'
  *     entirely inside it: a line half in an oval, a tile or a band is a violation. The
  *     `[data-overlay]` ornaments are the deliberate overlaps (the figure of Grille), named in the
  *     design with their reason.
- *  3. **No break at a hyphen.** The two letters either side of a hyphen between letters are on the
+ *  3. **No break at a hyphen** (a name; an address `[data-address]` may). The two letters either side of a hyphen between letters are on the
  *     same line.
  *  4. **Nothing under the floor.** The computed font size of every `[data-text]` is at least
  *     2.35 cqw of the card's width.
+ *  5. **No two texts overlap.** The lines of two `[data-text]` boxes of a card never share a pixel.
  */
 export interface FitViolation {
-  readonly rule: 'clipped' | 'ornament' | 'hyphen' | 'floor' | 'attribute'
+  readonly rule: 'clipped' | 'ornament' | 'hyphen' | 'floor' | 'attribute' | 'overlap'
   readonly design: string
   readonly text: string
   readonly detail: string
@@ -57,6 +58,28 @@ function measure(floorCqw: number): FitViolation[] {
 
   for (const card of document.querySelectorAll<HTMLElement>('[data-print-card]')) {
     const design = card.dataset['printCard'] ?? ''
+    // 5. Two texts of the card: their lines never overlap (a household line drifting into the fallback).
+    // A line's rectangle is the font's content area, taller than its glyphs: compare the middle 70 %.
+    const ink = (rect: DOMRect): DOMRect => {
+      const m = Math.min(rect.width, rect.height) * 0.15
+      return new DOMRect(rect.x + m, rect.y + m, rect.width - 2 * m, rect.height - 2 * m)
+    }
+    const texts = [...card.querySelectorAll<HTMLElement>('[data-text]')]
+    const linesOf = texts.map((text) => lineRects(text))
+    texts.forEach((first, i) => {
+      texts.slice(i + 1).forEach((second, k) => {
+        if (first.contains(second) || second.contains(first)) return
+        const others = linesOf[i + 1 + k] ?? []
+        if ((linesOf[i] ?? []).some((a) => others.some((b) => overlap(ink(a), ink(b))))) {
+          found.push({
+            rule: 'overlap',
+            design,
+            text: short(first.textContent),
+            detail: `overlaps "${short(second.textContent)}"`,
+          })
+        }
+      })
+    })
     const face = card.firstElementChild as HTMLElement | null
     const faceRect = face?.getBoundingClientRect()
     const cardWidth = card.offsetWidth
@@ -105,7 +128,9 @@ function measure(floorCqw: number): FitViolation[] {
       // 3. Hyphens (a vertical text runs its lines side by side: they differ by x, not by y).
       const vertical = getComputedStyle(text).writingMode.startsWith('vertical')
       const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT)
-      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      // An address (the typed fallback) may break at a hyphen: only names are held to rule 3.
+      const names = !text.hasAttribute('data-address')
+      for (let node = names ? walker.nextNode() : null; node !== null; node = walker.nextNode()) {
         const value = node.textContent ?? ''
         for (let i = 1; i < value.length - 1; i++) {
           if (

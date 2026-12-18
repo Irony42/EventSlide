@@ -139,3 +139,52 @@ for (const design of DESIGNS) {
     expect(failures).toEqual([])
   })
 }
+
+// A self-hosted instance with a long address: the typed fallback (code and address) is the one text a
+// phone without a QR reader relies on, so it wraps on two lines and is never cut, with the table at its limit.
+const LONG_HOST = 'evenements.association-des-amis-du-vieux-moulin.fr'
+
+for (const design of DESIGNS) {
+  test(`${design}: the typed fallback of a long address is never cut`, async ({
+    app,
+    surfaces,
+  }) => {
+    test.setTimeout(120_000)
+    const { host } = surfaces
+    const event = await app.seedEvent({ slug: `fit-long-${design}`, name: 'Camille & Sacha' })
+    const failures: string[] = []
+    await host.route(`**/api/events/${event.slug}`, async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback()
+      const response = await route.fetch()
+      const body = (await response.json()) as { joinUrl: string }
+      const joinUrl = new URL(body.joinUrl)
+      joinUrl.host = LONG_HOST
+      joinUrl.protocol = 'https:'
+      return route.fulfill({ response, json: { ...body, joinUrl: joinUrl.toString() } })
+    })
+    for (const language of LANGUAGES) {
+      await host.goto(app.url(`/admin/events/${event.slug}/print`))
+      await host.evaluate(
+        ([slug, prefs]) => window.localStorage.setItem(`eventslide.print.${slug}`, prefs),
+        [
+          event.slug,
+          JSON.stringify({ design, colour: '#e8c200', language, panel: 'texts', steps: true }),
+        ] as const,
+      )
+      await host.reload()
+      await expect(host.getByLabel(text.printKitTitleField, { exact: true })).toBeVisible()
+      await host.evaluate(() => document.fonts.ready)
+      await fill(host, text.printKitTable, 'Table des amis 12')
+      await host.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+      )
+      await expect(host.locator(`[data-print-card="${design}"]`).first()).toContainText(LONG_HOST)
+      for (const violation of await fitViolations(host)) {
+        failures.push(
+          `${design} ${language}: ${violation.rule} — ${violation.text} — ${violation.detail}`,
+        )
+      }
+    }
+    expect(failures).toEqual([])
+  })
+}

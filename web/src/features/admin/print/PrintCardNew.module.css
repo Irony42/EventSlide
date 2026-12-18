@@ -57,28 +57,30 @@ article[data-print-card='quine'] {
   position: absolute;
   inset-inline: 0;
   inset-block-start: 0;
-  block-size: 14cqw;
+  block-size: 12.8cqw;
   background: var(--pd-color);
-  color: var(--pd-paper);
+  color: var(--pd-on-color);
 }
 
 .qTitle {
   inset-inline-start: 2.6cqw;
   inset-block-start: 1cqw;
   inline-size: 68cqw;
-  block-size: 12cqw;
+  block-size: 10.8cqw;
   font: 400 5.6cqw/1.02 var(--pd-font-bowlby);
 }
 
 .qSticker {
   position: absolute;
   inset-inline-end: 2.4cqw;
-  inset-block-start: 1.4cqw;
+  inset-block-start: 0.8cqw;
   inline-size: 11.2cqw;
   block-size: 11.2cqw;
   border-radius: 50%;
   background: var(--pd-quine-yellow);
   color: var(--pd-quine-ink);
+  /* A ring in the ink, so the yellow sticker never melts into a yellow band. */
+  outline: 0.4cqw solid var(--pd-quine-ink);
   transform: rotate(9deg);
 }
 
@@ -95,7 +97,7 @@ article[data-print-card='quine'] {
 .qGrid {
   position: absolute;
   inset-inline-start: 1.2cqw;
-  inset-block-start: 15.6cqw;
+  inset-block-start: 14.4cqw;
   inline-size: 88cqw;
   block-size: 102.7cqw;
   display: grid;
@@ -173,7 +175,7 @@ article[data-print-card='quine'] {
 /* The free cell, in the event's colour, says "Free" and the table. */
 .qFree {
   background: var(--pd-color);
-  color: var(--pd-paper);
+  color: var(--pd-on-color);
   padding: 0.3cqw;
   text-align: center;
 }
@@ -207,7 +209,7 @@ article[data-print-card='quine'] {
 .qZone {
   position: absolute;
   inset-inline-start: 15.87cqw;
-  inset-block-start: 44.94cqw;
+  inset-block-start: 43.74cqw;
   inline-size: 44.01cqw;
   block-size: 44.01cqw;
   z-index: 2;
@@ -219,7 +221,7 @@ article[data-print-card='quine'] {
 .qStrike {
   position: absolute;
   inset-inline-start: 1.8cqw;
-  inset-block-start: 103.6cqw;
+  inset-block-start: 102.4cqw;
   inline-size: 86.8cqw;
   block-size: 14.67cqw;
   z-index: 1;
@@ -234,9 +236,9 @@ article[data-print-card='quine'] {
 .qFoot {
   position: absolute;
   inset-inline-start: 1.2cqw;
-  inset-block-start: 118.3cqw;
+  inset-block-start: 117.1cqw;
   inline-size: 88cqw;
-  block-size: 6.7cqw;
+  block-size: 6cqw;
   border-block-start: 0.5cqw solid var(--pd-quine-ink);
   color: var(--pd-quine-ink);
 }
@@ -245,7 +247,7 @@ article[data-print-card='quine'] {
   inset-inline-start: 0;
   inset-block-start: 0.3cqw;
   inline-size: 54cqw;
-  block-size: 6.2cqw;
+  block-size: 5.5cqw;
   font: 700 3.3cqw/1.12 var(--pd-font-bricolage);
 }
 
@@ -253,25 +255,26 @@ article[data-print-card='quine'] {
   inset-inline-end: 0;
   inset-block-start: 0.3cqw;
   inline-size: 32cqw;
-  block-size: 6.2cqw;
+  block-size: 5.5cqw;
   text-align: end;
   font: 500 2.8cqw/1.12 var(--pd-font-bricolage);
 }
 
 .qHousehold {
   inset-inline-start: 1.2cqw;
-  inset-block-start: 125.2cqw;
+  inset-block-start: 123.2cqw;
   inline-size: 88cqw;
-  block-size: 3cqw;
+  block-size: 2.6cqw;
   font: 700 2.6cqw/1.1 var(--pd-font-bricolage);
   color: var(--pd-quine-ink);
 }
 
 .qFallback {
-  inset-block-start: 128.3cqw;
-  block-size: 3cqw;
+  /* Two lines: a long self-hosted address wraps instead of leaving the paper. */
+  inset-block-start: 125.8cqw;
+  block-size: 5.6cqw;
   inline-size: 88cqw;
-  font: 500 2.6cqw/1.1 var(--pd-font-bricolage);
+  font: 500 2.5cqw/1.08 var(--pd-font-bricolage);
   color: var(--pd-ink-soft);
 }
 
@@ -360,13 +363,17 @@ article[data-print-card='quine'] {
   /* Physical sides and sizes: in a vertical writing mode the logical ones turn with the text. */
   left: 0.4cqw;
   top: 4cqw;
-  width: 3.6cqw;
+  width: 6.6cqw;
   height: 124cqw;
   display: block;
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   font: 600 2.7cqw/1.15 var(--pd-font-inter);
   color: var(--pd-grille-ink);
+}
+
+.gTable {
+  font-weight: 700;
 }
 
 .gVertical > span {

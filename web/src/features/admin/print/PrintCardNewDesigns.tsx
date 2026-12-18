@@ -43,6 +43,8 @@ function Text({
   readonly children: ReactNode
   readonly as?: 'div' | 'p'
   readonly 'data-household-name'?: true
+  /** An address: it may break at a hyphen (a compound name never does). */
+  readonly 'data-address'?: true
 }) {
   return (
     <Tag className={cx(styles['box'], className)} {...TEXT} {...rest}>
@@ -51,7 +53,11 @@ function Text({
   )
 }
 
-/** The line a card prints for a phone that cannot read the QR (code and address). */
+/**
+ * The line a card prints for a phone that cannot read the QR (code and address). It is not run
+ * through `setText`: French spacing comes from the translation's own no-break space, and an address
+ * may break at its hyphens, which is what a long one needs. The box holds two lines.
+ */
 function NewFallback({
   joinCode,
   address,
@@ -59,7 +65,7 @@ function NewFallback({
 }: Pick<DesignProps, 'joinCode' | 'address'> & { readonly className: string | undefined }) {
   const t = useTranslations()
   return (
-    <Text as="p" className={cx(styles['fallback'], className)}>
+    <Text as="p" className={cx(styles['fallback'], className)} data-address>
       {address === null ? joinCode : t.printKit.fallback(joinCode, address)}
     </Text>
   )
@@ -256,9 +262,7 @@ export function Grille({ texts, qr, joinCode, address, household, disc }: Design
   // "Saturday 14 June, village hall" and "14 June 2026 · Domaine des Tilleuls": the day first, the rest below.
   const [first = '', ...others] = date === null ? [] : date.split(/\s*·\s*|,\s+/).filter(Boolean)
   const rest = others.join(', ')
-  const vertical =
-    (texts.table === null ? '' : `${texts.table}   `) +
-    (address === null ? joinCode : t.printKit.fallback(joinCode, address))
+  const typed = address === null ? joinCode : t.printKit.fallback(joinCode, address)
   return (
     <div className={styles['face']}>
       <svg className={styles['gSvg']} viewBox="0 0 90.4 131.8" aria-hidden="true">
@@ -287,8 +291,14 @@ export function Grille({ texts, qr, joinCode, address, household, disc }: Design
       <div className={styles['gQr']}>{qr}</div>
       <Household name={household} className={styles['gHousehold']} />
       <Text className={styles['gTagline']}>{set(texts.tagline)}</Text>
-      <Text as="p" className={styles['gVertical']}>
-        {set(vertical)}
+      <Text as="p" className={styles['gVertical']} data-address>
+        {texts.table === null ? null : (
+          <>
+            <span className={styles['gTable']}>{set(texts.table)}</span>
+            {' \u00b7 '}
+          </>
+        )}
+        {typed}
       </Text>
     </div>
   )

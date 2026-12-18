@@ -84,3 +84,62 @@ describe('--pd-tone', () => {
     expect(ratioOf(channels, WHITE)).toBeLessThan(MIN_INK_CONTRAST)
   })
 })
+
+/**
+ * `--pd-on-color`: the ink on the event colour itself (the Quine band and free cell). It is white
+ * or a near black by the colour's lightness. Held, over every hue, over the lightness scale at the
+ * chroma of a vivid pick, and over the swatches of the workshop plus the e2e's colours, to the
+ * 4.5 : 1 of text on the named colours, and 4 : 1 on the whole sweep (a lightness switch cannot do better
+ * for every chroma at the crossover: the band's title is large, where WCAG asks 3 : 1).
+ */
+describe('--pd-on-color', () => {
+  const rule =
+    /--pd-on-color:\s*oklch\(from var\(--pd-color\) clamp\(([\d.]+), \(([\d.]+) - l\) \* 1000, 1\) 0 0\);/.exec(
+      TOKENS,
+    )
+  const inkL = Number(rule?.[1])
+  const switchL = Number(rule?.[2])
+  const inkOn = (l: number): Srgb => {
+    const ink = Math.min(1, Math.max(inkL, (switchL - l) * 1000))
+    return srgb({ l: ink, c: 0, h: 0, alpha: 1 })
+  }
+
+  it('is declared as dark ink over light and white over dark', () => {
+    expect(rule).not.toBeNull()
+    expect(inkL).toBeLessThanOrEqual(0.15)
+  })
+
+  it('reaches 4 : 1 for every hue, chroma and lightness of the scale', () => {
+    for (const h of HUES) {
+      for (let l = 0.05; l <= 0.99; l += 0.01) {
+        for (const c of [0, 0.05, 0.12]) {
+          const ground = srgb({ l, c, h, alpha: 1 })
+          expect(
+            ratioOf(inkOn(l), ground),
+            `l ${l.toFixed(2)} c ${c} hue ${h}`,
+          ).toBeGreaterThanOrEqual(4)
+        }
+      }
+    }
+  })
+
+  it.each(['#fff3a0', '#e8c200', '#14213d', '#e8b53a', '#ffffff', '#000000'])(
+    'reads on the colour %s',
+    (colour) => {
+      const channels = hex(colour)
+      // The lightness the browser derives from the hex: Oklab of the same sRGB.
+      const l = oklabLightness(channels)
+      expect(ratioOf(inkOn(l), channels)).toBeGreaterThanOrEqual(4.5)
+    },
+  )
+})
+
+/** Oklab lightness of an sRGB colour (CSS Color 4 matrices). */
+const oklabLightness = ([r, g, b]: Srgb): number => {
+  const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+  const [lr, lg, lb] = [lin(r), lin(g), lin(b)] as const
+  const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb)
+  const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb)
+  const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb)
+  return 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s
+}

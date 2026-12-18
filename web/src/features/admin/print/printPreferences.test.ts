@@ -62,10 +62,14 @@ describe('the print preferences kept on this device', () => {
     expect(readPrintPreferences('noces')).toEqual({ design: 'grille' })
   })
 
-  it('reads a design of spec 46 and drops a design it does not know', () => {
-    for (const design of ['quine', 'carreau', 'conserve', 'fanzine', 'grille']) {
+  it('reads a drawn design of spec 46 and drops one it does not know or that is not drawn yet', () => {
+    for (const design of ['quine', 'grille']) {
       window.localStorage.setItem(KEY, JSON.stringify({ design }))
       expect(readPrintPreferences('noces')).toEqual({ design })
+    }
+    for (const design of ['carreau', 'conserve', 'fanzine']) {
+      window.localStorage.setItem(KEY, JSON.stringify({ design }))
+      expect(readPrintPreferences('noces')).toEqual({})
     }
     window.localStorage.setItem(KEY, JSON.stringify({ design: 'seyes' }))
     expect(readPrintPreferences('noces')).toEqual({})

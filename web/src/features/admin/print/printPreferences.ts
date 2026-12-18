@@ -4,6 +4,7 @@ import { isPrintPanel, type PrintPanel } from './printWorkshop'
 import {
   PRINT_TEXT_LIMITS,
   isGrilleDisc,
+  isUndrawnDesign,
   isPrintDesign,
   type GrilleDisc,
   type PrintDesign,
@@ -93,7 +94,8 @@ export const readPrintPreferences = (slug: string): PrintPreferences => {
       ...(isLocale(language) ? { language } : {}),
       ...(isInk(ink) ? { ink } : {}),
       ...(typeof logo === 'boolean' ? { logo } : {}),
-      ...(isPrintDesign(design) ? { design } : {}),
+      // A design not drawn yet (spec 46, until P2) is dropped: nothing offers it, so no radio would show selected.
+      ...(isPrintDesign(design) && !isUndrawnDesign(design) ? { design } : {}),
       ...(keptTexts === undefined ? {} : { texts: keptTexts }),
       ...(typeof steps === 'boolean' ? { steps } : {}),
       ...(isHexColour(colour) ? { colour: colour.toLowerCase() } : {}),
