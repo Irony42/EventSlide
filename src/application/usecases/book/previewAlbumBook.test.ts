@@ -516,4 +516,42 @@ describe('where things sit on the page', () => {
     const photo = book.pages.flatMap((p) => p.photos)[0]!
     expect(photo.missionLabel).toBe('Mission : Les mariés')
   })
+
+  it('carries what Riso prints and the inks it prints in, and nothing in the other styles', async () => {
+    seedMany(6)
+    const riso = await preview({ style: 'riso' })
+    expect(riso.look).toMatchObject({ mount: 'duotone', cover: 'duotone', chapterOpener: 'flat' })
+    expect(riso.riso).toMatchObject({
+      thanks: 'Merci',
+      light: false,
+      overlap: expect.stringMatching(/^#[0-9a-f]{6}$/),
+      shadow: expect.stringMatching(/^#[0-9a-f]{6}$/),
+    })
+    expect((await preview({ style: 'classique' })).riso).toBeNull()
+    expect((await preview({ style: 'riso', language: 'en' })).riso!.thanks).toBe('Thank you')
+  })
+
+  it('tells a light colour from a dark one, so the disc is not overprinted on the blue', async () => {
+    seedMany(6)
+    world.events.seed(
+      anEvent({
+        id: 'event-2',
+        slug: 'jaune',
+        joinCode: 'H7K2QN',
+        settings: { theme: { accentHue: 200 } },
+      }),
+    )
+    for (let i = 0; i < 3; i += 1)
+      world.photos.seed(
+        aPhoto({
+          id: `y-${i}`,
+          eventId: 'event-2',
+          status: 'published',
+          createdAt: atPlus(i * 1000),
+        }),
+      )
+    const light = await world.preview({ ...INPUT, eventId: OTHER, style: 'riso' })
+    expect(light.ok && light.value.riso!.light).toBe(true)
+    expect((await preview({ style: 'riso' })).riso!.light).toBe(false)
+  })
 })

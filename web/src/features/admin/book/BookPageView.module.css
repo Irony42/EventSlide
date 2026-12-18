@@ -1032,6 +1032,9 @@ p.authors {
   border: calc(0.3 * 2.835 * var(--pt)) solid var(--bk-blue);
   border-radius: 50%;
   box-sizing: border-box;
+  background:
+    linear-gradient(var(--bk-blue), var(--bk-blue)) center / 100% 1px no-repeat,
+    linear-gradient(var(--bk-blue), var(--bk-blue)) center / 1px 100% no-repeat;
 }
 
 .rsBlue {
