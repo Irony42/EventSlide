@@ -10,7 +10,7 @@ import { TextInput } from '../../../design-system/components/TextInput'
 import { useToast } from '../../../design-system/components/useToast'
 import type { EventDto, ShareLinkCreated } from '../../../lib/api/dto'
 import { copyToClipboard } from '../../../lib/clipboard'
-import { formatDateTime } from '../../../lib/format'
+import { formatDay } from '../../../lib/format'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { sectionHref } from '../eventLayout/eventSections'
 import { useCreateShareLink } from '../hooks/useEventActions'
@@ -77,8 +77,7 @@ function AlbumOffer({ event, dismissal }: AlbumOfferProps) {
         setFailure(result.message)
         return
       }
-      const until =
-        formatDateTime(result.value.link.expiresAt, locale) ?? result.value.link.expiresAt
+      const until = formatDay(result.value.link.expiresAt, locale) ?? result.value.link.expiresAt
       setMessage(t.albumCard.message(event.name, result.value.url, until))
       setLeft(false)
       setCopyFailed(false)

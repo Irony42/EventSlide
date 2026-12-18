@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Api } from '../../../lib/api/client'
 import type { EventDto } from '../../../lib/api/dto'
-import { formatDateTime } from '../../../lib/format'
+import { formatDay } from '../../../lib/format'
 import { ApiError } from '../../../lib/http'
 import { en } from '../../../lib/i18n/en'
 import { fr } from '../../../lib/i18n/fr'
@@ -60,7 +60,7 @@ describe('AlbumCard', () => {
   })
 
   it('shows the message in the host’s language with the event name, the address and the expiry', async () => {
-    const link = aShareLink({ expiresAt: '2026-07-20T21:04:11.031Z' })
+    const link = aShareLink({ expiresAt: '2026-07-20T10:04:11.031Z' })
     const api = fakeApi({ createShareLink: vi.fn(async () => ({ link, url: URL_SHOWN })) })
     render(api)
 
@@ -68,15 +68,13 @@ describe('AlbumCard', () => {
 
     const message = await screen.findByLabelText<HTMLTextAreaElement>(fr.albumCard.messageLabel)
     expect(message.value).toBe(
-      fr.albumCard.message(
-        'Camille & Sacha',
-        URL_SHOWN,
-        formatDateTime(link.expiresAt, 'fr') ?? '',
-      ),
+      fr.albumCard.message('Camille & Sacha', URL_SHOWN, formatDay(link.expiresAt, 'fr') ?? ''),
     )
     expect(message.value).toContain('Camille & Sacha')
     expect(message.value).toContain(URL_SHOWN)
-    expect(message.value).toContain(formatDateTime(link.expiresAt, 'fr'))
+    expect(message.value).toContain(formatDay(link.expiresAt, 'fr'))
+    expect(message.value).toContain('jusqu’au 20 juillet 2026.')
+    expect(message.value).not.toMatch(/\d{2}:\d{2}/)
     expect(screen.getByLabelText(fr.admin.shareLinkUrl)).toHaveValue(URL_SHOWN)
   })
 
