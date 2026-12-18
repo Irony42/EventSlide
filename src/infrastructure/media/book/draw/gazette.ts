@@ -5,7 +5,7 @@ import type { PlanPage } from '../../../../domain/book/bookPlan'
 import { GAZETTE_TOKENS } from '../../../../domain/book/bookStyles'
 import type { PhotoId } from '../../../../domain/shared/ids'
 import { drawColumns } from './columns'
-import { MM, TRIM_PT, body, drawText, noteOrnament, type DrawContext, type Rect } from './context'
+import { MM, TRIM_PT, body, drawText, faceFor, noteOrnament, type DrawContext, type Rect } from './context'
 import { imageBox, imageFor } from './images'
 import { sheetBox } from './furniture'
 import type { PhotoExtras } from './photos'
@@ -140,30 +140,41 @@ const coverExtras = (ctx: DrawContext): PhotoExtras => ({
   time: ctx.input.cover.photoTime ?? null,
 })
 
-/** The grid of sections at the foot of the front page: each one's name and its hours and count, four to a row. */
+/** The largest size, from `size` down to `min`, at which the text is one line in `width` points. */
+const sizeFitting = (ctx: DrawContext, text: string, role: 'authors' | 'body', width: number, size: number, min: number): number => {
+  const { doc } = ctx
+  doc.font(faceFor(ctx, role, text))
+  let at = size
+  doc.fontSize(at)
+  while (at > min && doc.widthOfString(text) > width) {
+    at -= 0.25
+    doc.fontSize(at)
+  }
+  return at
+}
+
+/** The grid of sections at the foot of the front page: each one's name and its hours and count, four to a row, one size for all. */
 const drawSectionGrid = (ctx: DrawContext, box: Rect): void => {
   const { input } = ctx
   const gap = 5 * MM
   const columns = 4
   const cell = (box.w - gap * (columns - 1)) / columns
   const rowH = 11 * MM
-  input.plan.chapters.slice(0, 8).forEach((chapter, i) => {
+  // A book has eight sections at most (MAX_CHAPTERS), the grid's two rows: every one is listed.
+  const cells = input.plan.chapters.map((chapter) => ({
+    title: `${chapterNumeral(chapter.index)} · ${chapterTitleText(chapter.title, input.language)}`,
+    subtitle: chapterSubtitleText(chapter, input.timeZone, input.language),
+  }))
+  let size = 9
+  for (const c of cells) {
+    size = Math.min(size, sizeFitting(ctx, c.title, 'authors', cell, 9, 6.5))
+    size = Math.min(size, sizeFitting(ctx, c.subtitle, 'body', cell, 9, 6.5))
+  }
+  cells.forEach((c, i) => {
     const x = box.x + (i % columns) * (cell + gap)
     const y = box.y + Math.floor(i / columns) * rowH
-    drawText(ctx, `${chapterNumeral(chapter.index)} · ${chapterTitleText(chapter.title, input.language)}`, { x, y, w: cell, h: 12 }, {
-      role: 'authors',
-      size: 9,
-      color: input.colours.ink,
-      noBreak: true,
-      minSize: 6.5,
-    })
-    drawText(ctx, chapterSubtitleText(chapter, input.timeZone, input.language), { x, y: y + 12, w: cell, h: 12 }, {
-      role: 'body',
-      size: 9,
-      color: input.colours.ink,
-      noBreak: true,
-      minSize: 6.5,
-    })
+    drawText(ctx, c.title, { x, y, w: cell, h: 12 }, { role: 'authors', size, color: input.colours.ink, noBreak: true, minSize: size })
+    drawText(ctx, c.subtitle, { x, y: y + 12, w: cell, h: 12 }, { role: 'body', size, color: input.colours.ink, noBreak: true, minSize: size })
   })
 }
 
@@ -220,21 +231,24 @@ export const drawMastheadCover = async (ctx: DrawContext, id: PhotoId | null): P
   sectionBand(ctx, at(ctx, 15, 59, 44, 6), words.front, null)
   const lead = id !== null && ctx.bytes.has(id)
   if (lead) {
-    drawText(ctx, input.cover.title, at(ctx, 15, 67, 180, 31), {
+    // The standfirst follows the headline closely and the photograph takes all the height they leave.
+    const headlineH = drawText(ctx, input.cover.title, at(ctx, 15, 67, 180, 31), {
       role: 'title',
       size: 34,
       fit: true,
       minSize: 16,
       color: input.colours.ink,
     })
-    drawText(ctx, standfirst(plan, input.language), at(ctx, 15, 99, 180, 13), {
+    const standY = 67 + headlineH / MM + 2
+    const standH = drawText(ctx, standfirst(plan, input.language), at(ctx, 15, standY, 180, 13), {
       role: 'caption',
       size: 12.5,
       fit: true,
       minSize: 8,
       color: input.colours.ink,
     })
-    await drawWhiteFrame(ctx, id, at(ctx, 15, 113, 180, 64), coverExtras(ctx))
+    const photoY = standY + standH / MM + 3
+    await drawWhiteFrame(ctx, id, at(ctx, 15, photoY, 180, 177 - photoY), coverExtras(ctx))
     hairline(ctx, at(ctx, 15, 178, 180, 0.3))
     drawSectionGrid(ctx, at(ctx, 15, 181, 180, 19))
   } else {
@@ -287,7 +301,8 @@ export const drawMastheadBack = (ctx: DrawContext): void => {
   rows.forEach((row, i) => {
     const y = list.y + i * step
     const numberW = 26
-    drawText(ctx, row.label, { x: list.x, y, w: list.w - numberW - 24, h: step }, {
+    const labelW = list.w - numberW - 24
+    drawText(ctx, row.label, { x: list.x, y, w: labelW, h: step }, {
       role: 'body',
       size,
       color: input.colours.ink,
@@ -302,8 +317,15 @@ export const drawMastheadBack = (ctx: DrawContext): void => {
       minSize: 6.5,
       align: 'right',
     })
-    doc.save().moveTo(list.x + list.w * 0.46, y + step * 0.72).lineTo(list.x + list.w - numberW - 4, y + step * 0.72)
-      .dash(0.5, { space: 2.2 }).lineWidth(0.6).strokeColor(input.colours.ink).stroke().restore()
+    // The leader starts after the label, as drawn (it may have shrunk), never under it.
+    const drawn = sizeFitting(ctx, row.label, 'body', labelW, size, 6.5)
+    doc.font(faceFor(ctx, 'body', row.label)).fontSize(drawn)
+    const start = list.x + Math.min(doc.widthOfString(row.label), labelW) + 6
+    const end = list.x + list.w - numberW - 4
+    if (end - start > 12) {
+      doc.save().moveTo(start, y + step * 0.72).lineTo(end, y + step * 0.72)
+        .dash(0.5, { space: 2.2 }).lineWidth(0.6).strokeColor(input.colours.ink).stroke().restore()
+    }
   })
   closingRule(ctx, at(ctx, 15, 128, 180, 1.2))
   drawText(ctx, words.classifieds, at(ctx, 15, 133, 180, 7), {
@@ -433,13 +455,36 @@ export const drawOurs = (ctx: DrawContext): void => {
     minSize: 14,
     color: input.colours.ink,
   })
-  drawText(ctx, named.map((p) => `${p.name} (${p.photoCount})`).join('  ·  '), at(ctx, 12.6, 64, 184.8, 84), {
-    role: 'body',
-    size: body(ctx, 12),
-    fit: true,
-    minSize: body(ctx, 7),
-    color: input.colours.ink,
-    lineGap: 3,
+  // One photographer per line, in columns filled top to bottom. Each line is drawn whole (never wrapped), so a name
+  // and its count are never split, nor a compound name at its hyphen; the size is the one every line fits.
+  const items = named.map((p) => `${p.name} (${p.photoCount})`)
+  const list = at(ctx, 12.6, 64, 184.8, 84)
+  const gutter = G.gutter * MM
+  const max = body(ctx, 12)
+  const min = body(ctx, 7)
+  const gap = 3
+  const rowsAt = (size: number): number => Math.floor((list.h + gap) / (size * 1.25 + gap))
+  // Three columns; four, then five, for a very long guest list.
+  let columns: number
+  let cell = 0
+  let size = max
+  for (columns = 3; columns <= 5; columns += 1) {
+    cell = (list.w - gutter * (columns - 1)) / columns
+    size = max
+    for (const item of items) size = Math.min(size, sizeFitting(ctx, item, 'body', cell, max, min))
+    while (size > min && Math.ceil(items.length / columns) > rowsAt(size)) size -= 0.5
+    if (Math.ceil(items.length / columns) <= rowsAt(size)) break
+  }
+  const rows = Math.max(1, Math.ceil(items.length / columns))
+  items.forEach((item, i) => {
+    const column = Math.floor(i / rows)
+    drawText(ctx, item, { x: list.x + column * (cell + gutter), y: list.y + (i % rows) * (size * 1.25 + gap), w: cell, h: size * 1.25 + 2 }, {
+      role: 'body',
+      size,
+      color: input.colours.ink,
+      noBreak: true,
+      minSize: size,
+    })
   })
   closingRule(ctx, at(ctx, 12.6, 156, 184.8, 1.2))
   drawColumns(ctx, [words.made, words.circulation], at(ctx, 12.6, 162, 184.8, 30), {

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { contentsEntries } from '../../../../domain/book/bookContents'
 import { chapterBrief } from '../../../../domain/book/bookGazette'
 import { BOOK_TEXTS } from '../../../../domain/book/bookTexts'
+import { makePhoto } from '../../../../domain/book/testing/bookFixtures'
 import { album, drawAll, drawOne, makeMessage, renderInputOf } from '../testing/renderFixtures'
-import { MM, TextOverflowError, type DrawContext } from './context'
+import { MM, TextOverflowError, faceFor, type DrawContext } from './context'
+import { drawMastheadBack, drawMastheadCover, drawOurs } from './gazette'
 import { columnsNeeded, drawColumns } from './columns'
 
 /** La Gazette (spec 46, B4): what the renderer draws for the style, read from the traces and from the lines pdfkit emitted. */
@@ -199,5 +202,77 @@ describe('La Gazette, page by page', () => {
 
     expect(credits.length).toBeGreaterThan(0)
     expect(credits.every((t) => t.text === 'Photo : Zoë, 21:47')).toBe(true)
+  })
+
+  it('lists the photographers one to a line of a column: a name never leaves its count, nor breaks at a hyphen or a space', async () => {
+    const names = ['Mamie Jo', 'Jean-Michel Okafor-Lefèvre', 'Noor', 'Anne-Sophie de la Tour', 'Zoë']
+    const input = await renderInputOf({
+      photos: album(40),
+      options: { style: 'gazette', includeGuestbook: true },
+      photographerName: (i) => names[i % names.length]!,
+    })
+    const page = input.plan.pages.find((p) => p.template === 'thanks')!
+    let lines: Fragment[] = []
+    await drawOne(
+      input,
+      'ours',
+      async (ctx) => {
+        lines = watching(ctx)
+        drawOurs(ctx)
+      },
+      { strict: true, page },
+    )
+    const items = lines.filter((line) => /\(\d+\)$/.test(line.text))
+
+    expect(items.length).toBeGreaterThanOrEqual(input.plan.photographers.length)
+    for (const name of names) {
+      const named = lines.filter((line) => line.text.includes(name.split(' ')[0]!.split('-')[0]!))
+      expect(named.every((line) => line.text.startsWith(name) && /\(\d+\)$/.test(line.text))).toBe(true)
+    }
+  })
+
+  it.each(['fr', 'de', 'nl'] as const)('%s: the dotted leader of the contents starts after the label, never under it', async (language) => {
+    const photos = Array.from({ length: 6 }, (_, c) =>
+      Array.from({ length: 6 }, (_, i) => makePhoto({ minute: c * 200 + i, width: 1600, height: 1200 })),
+    )
+    const input = await renderInputOf({ photos: photos.flat(), options: { style: 'gazette', language, includeGuestbook: true } })
+    const labels = contentsEntries(input.plan, input.language).map((row) => row.label)
+    const starts: number[] = []
+    const rightEdges: number[] = []
+    await drawOne(
+      input,
+      'back',
+      async (ctx) => {
+        const doc = ctx.doc as unknown as { moveTo: (x: number, y: number) => unknown; dash: (...a: unknown[]) => unknown }
+        let from = 0
+        const moveTo = doc.moveTo.bind(doc)
+        const dash = doc.dash.bind(doc)
+        doc.moveTo = (x, y) => ((from = x), moveTo(x, y))
+        doc.dash = (...a) => (starts.push(from), dash(...a))
+        drawMastheadBack(ctx)
+        for (const label of labels) {
+          const t = ctx.trace!.find((entry) => entry.text === label)!
+          ctx.doc.font(faceFor(ctx, 'body', label)).fontSize(t.size)
+          rightEdges.push(t.x + ctx.doc.widthOfString(label))
+        }
+      },
+      { strict: true },
+    )
+
+    expect(starts).toHaveLength(labels.length)
+    starts.forEach((start, i) => expect(start).toBeGreaterThan(rightEdges[i]!))
+  })
+
+  it('sets the section grid in one size, the longest title deciding it', async () => {
+    const photos = Array.from({ length: 8 }, (_, c) =>
+      Array.from({ length: 6 }, (_, i) => makePhoto({ minute: c * 200 + i, width: 1600, height: 1200 })),
+    )
+    const input = await renderInputOf({ photos: photos.flat(), options: { style: 'gazette', includeGuestbook: false } })
+    const front = await drawOne(input, 'front', async (ctx) => drawMastheadCover(ctx, input.cover.photoId), { strict: true })
+    const cells = front.trace.filter((t) => t.boxH === 12 && t.y > 400)
+
+    expect(input.plan.chapters).toHaveLength(8)
+    expect(cells.length).toBeGreaterThanOrEqual(16)
+    expect(new Set(cells.map((t) => t.size)).size).toBe(1)
   })
 })

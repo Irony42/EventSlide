@@ -69,16 +69,16 @@ export const editionsLine = (
   )
 }
 
-/** The standfirst of the front page: the evening in four counts, in the words the stats page already uses. */
+/**
+ * The standfirst of the front page: the evening in counts. The photographs and the photographers are counted in the
+ * singular and the plural of the language; hearts and words in the guest book (whose labels are plural) are told only when
+ * there are several, so a small evening never reads "1 photos" or "0 hearts". The apostrophe is the typographic one.
+ */
 export const standfirst = (plan: BookPlan, language: EventLanguage): string => {
   const texts = BOOK_TEXTS[language]
   const n = (value: number): string => value.toLocaleString(language)
-  return (
-    [
-      `${n(plan.counts.photos)} ${texts.statPhotos}`,
-      `${n(plan.counts.photographers)} ${texts.statPhotographers}`,
-      `${n(plan.counts.hearts)} ${texts.statHearts}`,
-      `${n(plan.includedMessages)} ${texts.statMessages}`,
-    ].join(', ') + '.'
-  )
+  const items = [texts.photoCount(plan.counts.photos), texts.gazette.guests(plan.counts.photographers)]
+  if (plan.counts.hearts > 1) items.push(`${n(plan.counts.hearts)} ${texts.statHearts}`)
+  if (plan.includedMessages > 1) items.push(`${n(plan.includedMessages)} ${texts.statMessages}`)
+  return items.join(', ').replace(/'/g, '\u2019') + '.'
 }

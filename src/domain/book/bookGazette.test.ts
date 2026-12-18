@@ -118,13 +118,33 @@ describe('editionsLine and standfirst', () => {
     expect(editionsLine({ ...plan, chapters: [] }, 'Europe/Paris', 'en')).toBeNull()
   })
 
-  it('lists the four counts of the evening in the words of the stats page', () => {
+  it('lists the counts of the evening: the photographs and the photographers in the language\'s number, hearts and words when several', () => {
     const plan = gazette(twoSections())
     const t = BOOK_TEXTS.en
 
-    expect(standfirst(plan, 'en')).toBe(
-      `16 ${t.statPhotos}, 7 ${t.statPhotographers}, 12 ${t.statHearts}, 0 ${t.statMessages}.`,
+    expect(standfirst({ ...plan, includedMessages: 6 }, 'en')).toBe(
+      `16 photos, 7 guests, 12 ${t.statHearts}, 6 ${t.statMessages}.`,
     )
+  })
+
+  it.each(EVENT_LANGUAGES)('%s: a small evening reads in the singular and drops what is zero or one', (language) => {
+    const plan = gazette(twoSections())
+    const small = {
+      ...plan,
+      counts: { ...plan.counts, photos: 1, photographers: 1, hearts: 0 },
+      includedMessages: 0,
+    }
+    const one = standfirst(small, language)
+
+    expect(one).toBe(`${BOOK_TEXTS[language].photoCount(1)}, ${GAZETTE_TEXTS[language].guests(1)}.`)
+    expect(one).not.toMatch(/\b[01] \p{L}+s\b/u)
+    expect(standfirst({ ...small, counts: { ...small.counts, hearts: 1 }, includedMessages: 1 }, language)).toBe(one)
+  })
+
+  it('tells the French apostrophe typographically', () => {
+    const plan = { ...gazette(twoSections()), includedMessages: 6 }
+
+    expect(standfirst(plan, 'fr')).not.toContain("'")
   })
 })
 
