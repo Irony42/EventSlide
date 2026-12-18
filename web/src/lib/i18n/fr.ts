@@ -32,7 +32,7 @@
 import { formattersFor } from './formatters'
 import type { CuratedAccent } from '../../design-system/eventTheme'
 import type { BookLength } from '../bookStyle'
-import type { PrintDesign } from '../print/printDesigns'
+import type { InvitationOnlyDesign, PrintDesign } from '../print/printDesigns'
 import type { PrintSwatch } from '../print/printColours'
 import type {
   AlbumBookStyle,
@@ -1873,7 +1873,12 @@ export const fr = {
       conserve: 'Conserve',
       fanzine: 'Fanzine',
       grille: 'Grille',
-    } satisfies Record<PrintDesign, string>,
+      seyes: 'Cahier Seyès',
+      roneo: 'Ronéo',
+      carnet: 'Carnet de bal',
+      bocal: 'Bocal',
+      cuvee: 'Cuvée',
+    } satisfies Record<PrintDesign | InvitationOnlyDesign, string>,
     printSwatchNames: {
       coral: 'Corail',
       raspberry: 'Framboise',
@@ -4622,6 +4627,19 @@ export const fr = {
       shortLabel: 'Mot sur la carte',
       shortCount: (count: number, max: number) => `${count} / ${max}`,
       shortAuto: 'auto',
+      /* Spec 46: the circled word of the Cahier Seyès card, and what a card gives up to keep every text at 7 pt. */
+      circledLegend: 'Mot entouré',
+      circledHint:
+        'Le mot que le stylo rouge entoure sur la carte Cahier Seyès\u00a0: un mot du petit mot.',
+      circledAuto: 'Automatique',
+      degradedDress:
+        'Pour que tout tienne en 7 pt au moins sur ce dessin, la ligne «\u00a0tenue\u00a0» est retirée.',
+      degradedProgramme:
+        'Pour que tout tienne en 7 pt au moins sur ce dessin, le programme est retiré.',
+      degradedWord:
+        'Pour que tout tienne en 7 pt au moins sur ce dessin, le petit mot est raccourci.',
+      degradedTooLong:
+        'Ce dessin n’a pas la place\u00a0: raccourcissez le titre, le lieu ou l’adresse.',
       shortHint: 'Le mot complet est sur la page de l’invitation.',
       shortReset: 'Revenir au mot automatique',
       printA5Help:
@@ -4786,6 +4804,15 @@ export const fr = {
       startLabel: 'Début',
       endLabel: 'Fin',
       storyTop: 'Vous êtes invité·e',
+      /* Spec 46 (Cahier Seyès): the words of the invitation cards. */
+      subject: 'Sujet\u00a0:',
+      replyBefore: 'Réponse avant',
+      noted: 'À noter',
+      programme: 'Au programme\u00a0:',
+      forHousehold: 'Pour\u00a0:',
+      dress: 'Tenue\u00a0: ',
+      replyLink: 'Répondre\u00a0: ',
+      detailsLink: 'Détails\u00a0: ',
       infos: 'Infos et mur photo',
       shareIntro: (title: string) => `${title}\u00a0: vous êtes invité·e.`,
       mailHello: 'Bonjour,',

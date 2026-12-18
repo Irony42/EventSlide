@@ -20,6 +20,13 @@ const INVITATION: PrintCardInvitation = {
   message: 'Apéro à 19 h.',
   more: 'La suite est sur la page.',
   link: 'photos.example.test/i/ABC',
+  year: '2027',
+  moments: [],
+  dress: null,
+  circled: null,
+  reply: null,
+  replyOn: false,
+  short: false,
 }
 
 const card = (

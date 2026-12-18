@@ -1895,6 +1895,11 @@ export const it: UiText = {
       conserve: 'Scatoletta',
       fanzine: 'Fanzine',
       grille: 'Griglia',
+      seyes: 'Quaderno a quadretti',
+      roneo: 'Ciclostile',
+      carnet: 'Carnet da ballo',
+      bocal: 'Barattolo',
+      cuvee: 'Etichetta di vendemmia',
     },
     printSwatchNames: {
       coral: 'Corallo',
@@ -3902,6 +3907,19 @@ export const it: UiText = {
       shortLabel: 'Messaggio sulla cartolina',
       shortCount: (count: number, max: number) => `${count} / ${max}`,
       shortAuto: 'auto',
+      /* Spec 46: the circled word of the Cahier Seyès card, and what a card gives up to keep every text at 7 pt. */
+      circledLegend: 'Parola cerchiata',
+      circledHint:
+        'La parola che la penna rossa cerchia sul biglietto a quaderno: una parola del messaggio breve.',
+      circledAuto: 'Automatica',
+      degradedDress:
+        'Perché tutto stia a 7 pt almeno in questo disegno, la riga dell’abbigliamento viene tolta.',
+      degradedProgramme:
+        'Perché tutto stia a 7 pt almeno in questo disegno, il programma viene tolto.',
+      degradedWord:
+        'Perché tutto stia a 7 pt almeno in questo disegno, il messaggio viene accorciato.',
+      degradedTooLong:
+        'Questo disegno non ha spazio: accorciate il titolo, il luogo o l’indirizzo.',
       shortHint: 'Il messaggio completo è nella pagina dell’invito.',
       shortReset: 'Torna al testo automatico',
       printA5Help: 'Per l’A5, stampa da Chrome, Edge o Firefox: Safari non sa ruotare il foglio.',
@@ -4058,6 +4076,15 @@ export const it: UiText = {
       startLabel: 'Inizio',
       endLabel: 'Fine',
       storyTop: 'Sei invitato/a',
+      /* Spec 46 (Cahier Seyès): the words of the invitation cards. */
+      subject: 'Oggetto:',
+      replyBefore: 'Rispondere entro il',
+      noted: 'Da segnare',
+      programme: 'Programma:',
+      forHousehold: 'Per:',
+      dress: 'Abbigliamento: ',
+      replyLink: 'Rispondere: ',
+      detailsLink: 'Dettagli: ',
       infos: 'Info e muro foto',
       shareIntro: (title: string) => `${title}: sei invitato/a.`,
       mailHello: 'Ciao,',

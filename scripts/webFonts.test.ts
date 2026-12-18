@@ -37,7 +37,8 @@ const faces: Face[] = [...TOKENS.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) 
   }
 })
 
-const LATIN_ONLY = new Set(['Bowlby One'])
+// Google ships one file for these (no latin-ext split): it carries the French, German, Spanish... letters.
+const LATIN_ONLY = new Set(['Bowlby One', 'Playwrite FR Moderne'])
 
 const slug = (family: string): string => family.replace(/\s+/g, '')
 /** The family a licence and the NOTICE name: a print alias (`Inter Print`) is the same typeface. */
@@ -107,6 +108,13 @@ describe('web font faces', () => {
     expect(has('Bricolage Print', 'normal', '400')).toBe(true)
     expect(has('Bricolage Grotesque', 'normal', '800')).toBe(true)
     expect(has('Playfair Display', 'normal', '900')).toBe(true)
+  })
+
+  it('declares Playwrite FR Moderne, the pen of Seyès (spec 46, P7), with all the letters of the seven languages', () => {
+    expect(faces.some((f) => f.family === 'Playwrite FR Moderne' && f.weight === '400')).toBe(true)
+    const body = blocks.find((b) => b.includes("'Playwrite FR Moderne'")) ?? ''
+    // ß ñ ã õ ĳ and the typographic quotes live in latin-ext or the general punctuation range.
+    for (const range of ['U+0100-02BA', 'U+2000-206F']) expect(body).toContain(range)
   })
 
   it('declares the faces of Quine and Grille (spec 46, P1)', () => {

@@ -4,7 +4,13 @@ import { LocaleOverride } from '../../../lib/i18n/LocaleProvider'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { joinHost } from '../../../lib/joinHost'
 import { cardNameOf } from '../../../lib/rsvp/households'
-import { PrintCard, type PrintCardInvitation, type PrintCardTexts } from './PrintCard'
+import {
+  PrintCard,
+  designAndInvitation,
+  type CardDesign,
+  type PrintCardInvitation,
+  type PrintCardTexts,
+} from './PrintCard'
 import {
   PRINT_FORMAT_SPECS,
   LOGO_MAX_SHARE,
@@ -14,7 +20,7 @@ import {
   type PrintFormat,
   type PrintInk,
 } from './printKit'
-import type { GrilleDisc, PrintDesign } from '../../../lib/print/printDesigns'
+import type { GrilleDisc } from '../../../lib/print/printDesigns'
 import { useFitText } from './useFitText'
 import { useIsPrinting } from './useIsPrinting'
 import styles from './PrintSheet.module.css'
@@ -29,6 +35,8 @@ export interface PrintHouseholdCard {
   readonly id: string
   readonly name: string
   readonly url: string
+  /** This household's own card text: its own moments (a card per household shows only those). */
+  readonly invitation?: PrintCardInvitation | undefined
 }
 
 export interface PrintSheetProps {
@@ -48,7 +56,7 @@ export interface PrintSheetProps {
   readonly colour: string
   /** The event's logo, drawn at the centre of the QR (level H); `null` for the plain code. */
   readonly logoUrl?: string | null
-  readonly design: PrintDesign
+  readonly design: CardDesign
   /** Grille's disc (spec 46). */
   readonly disc?: GrilleDisc | undefined
   /** The host's words with the defaults already filled in (spec 28). */
@@ -137,14 +145,13 @@ export function PrintSheet({
               {cards.map((card) => (
                 <div key={card.id} className={styles['cell']}>
                   <PrintCard
-                    design={design}
+                    {...designAndInvitation(design, card.invitation ?? invitation)}
                     disc={disc}
                     texts={texts}
                     steps={steps}
                     photoUrl={photoUrl}
                     focusX={focusX}
                     focusY={focusY}
-                    invitation={invitation}
                     forHousehold={cardNameOf(card.name)}
                     joinCode={joinCode}
                     address={joinHost(joinUrl)}
@@ -181,14 +188,13 @@ export function PrintSheet({
           {Array.from({ length: single ? 1 : PRINT_FORMAT_SPECS[format].perSheet }, (_, index) => (
             <div key={index} className={styles['cell']}>
               <PrintCard
-                design={design}
+                {...designAndInvitation(design, invitation)}
                 disc={disc}
                 texts={texts}
                 steps={steps}
                 photoUrl={photoUrl}
                 focusX={focusX}
                 focusY={focusY}
-                invitation={invitation}
                 joinCode={joinCode}
                 address={joinHost(joinUrl)}
                 qr={<SheetQr eventName={eventName} joinUrl={joinUrl} logoUrl={logoUrl} />}

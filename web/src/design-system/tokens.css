@@ -2419,6 +2419,21 @@
 }
 
 /* The print faces of Inter and Bricolage carry their own family names ('Inter Print', 'Bricolage Print'): the app's font stack names 'Inter' and the themed headings use 'Bricolage Grotesque' at 800, and a face declared under either name would change the whole app's text. */
+/* spec46 P7: Playwrite FR Moderne (400), the pen of the Cahier Seyès invitation. Google ships one file for the
+   whole face (latin and latin-ext in 27 kB), so it is declared once, over both ranges (LATIN_ONE_FILE in webFonts.test.ts). */
+@font-face {
+  font-family: 'Playwrite FR Moderne';
+  src: url('./fonts/PlaywriteFRModerne-normal-400-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0100-02BA, U+02BB-02BC, U+02BD-02C5, U+02C6, U+02C7-02CC, U+02CE-02D7, U+02DA,
+    U+02DC, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2000-206F,
+    U+20A0-20AB, U+20AC, U+20AD-20C4, U+2113, U+2122, U+2191, U+2193, U+2212, U+2215, U+2C60-2C7F,
+    U+A720-A7FF, U+FEFF, U+FFFD;
+}
+
 /* spec46 P1: the inks and faces of Quine and Grille (hexadecimal of the mock-up: a printer's ink is not converted),
    and `--pd-tone`, the event's hue at the fixed lightness and chroma of `--print-ink-accent` (30 % / 0.1, which `printKit` measures): the dark shade the one-colour
    mode and the contrast property test (`contrast.property.test.ts`) are drawn from. Never a mix with black, which a pale
@@ -2440,6 +2455,20 @@
   --pd-font-bricolage: 'Bricolage Print', var(--font-sans);
   --pd-font-inter-tight: 'Inter Tight', var(--font-sans);
   --pd-font-inter: 'Inter Print', var(--font-sans);
+}
+
+/* spec46 P7: Cahier Seyès (an invitation). The paper, the ruling, the blue-black ink and the highlighter are the
+   mock-up's own hexadecimal; the host's colour is the margin, the stamp and the pen (`--pd-tone` where it is ink). */
+[data-print-card='seyes'] {
+  --pd-seyes-paper: #fcfcf8;
+  --pd-seyes-rule: #b3c4e8;
+  --pd-seyes-ink: #1b2b63;
+  --pd-seyes-highlight: #ffe45c;
+  --pd-seyes-tape: #d9d3a8;
+  --pd-seyes-tape-edge: #b8b27f;
+  --pd-seyes-hole: #e9e9ef;
+  --pd-seyes-ring: #8c93a8;
+  --pd-font-playwrite: 'Playwrite FR Moderne', 'Caveat', 'Segoe Print', cursive;
 }
 
 /* The QR in the event's colour, darkened: the toggle the kit has always had. */

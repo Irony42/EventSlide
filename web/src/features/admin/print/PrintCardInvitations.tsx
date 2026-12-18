@@ -1,11 +1,7 @@
 import type { ReactNode } from 'react'
 import { cx } from '../../../design-system/classNames'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
-import {
-  isInvitationDesign,
-  type InvitationDesign,
-  type PrintDesign,
-} from '../../../lib/print/printDesigns'
+import { INVITATION_DESIGNS, type TableInvitationDesign } from '../../../lib/print/printDesigns'
 import type { DesignProps, PrintCardInvitation } from './PrintCard'
 import { GarlandBanner, Photo } from './PrintCardParts'
 import { ZIGZAG } from './printCardShapes'
@@ -380,7 +376,7 @@ export function GuirlandeInvitation(props: DesignProps) {
 }
 
 /** The invitation dispositions: one per design that has one (`INVITATION_DESIGNS` in `printDesigns`). */
-const LAYOUTS: Readonly<Record<InvitationDesign, (props: DesignProps) => ReactNode>> = {
+const LAYOUTS: Readonly<Record<TableInvitationDesign, (props: DesignProps) => ReactNode>> = {
   essentiel: EssentielInvitation,
   ticket: TicketInvitation,
   souvenir: SouvenirInvitation,
@@ -389,14 +385,14 @@ const LAYOUTS: Readonly<Record<InvitationDesign, (props: DesignProps) => ReactNo
   guirlande: GuirlandeInvitation,
 }
 
+const isTableInvitation = (design: string): design is TableInvitationDesign =>
+  (INVITATION_DESIGNS as readonly string[]).includes(design)
+
 /**
  * The invitation layout of a design; one it has none for is drawn with the Essentiel one, so a card
  * is never empty. `PrintCard` then wears Essentiel's stylesheet too.
  */
-export function InvitationLayout({
-  design,
-  ...props
-}: DesignProps & { readonly design: PrintDesign }) {
-  const Layout = isInvitationDesign(design) ? LAYOUTS[design] : EssentielInvitation
+export function InvitationLayout({ design, ...props }: DesignProps & { readonly design: string }) {
+  const Layout = isTableInvitation(design) ? LAYOUTS[design] : EssentielInvitation
   return <Layout {...props} />
 }

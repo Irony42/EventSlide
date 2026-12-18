@@ -1,0 +1,35 @@
+import type { CardMoment } from '../invite/programme'
+
+/**
+ * What an invitation card says (spec 29), already in the language of the invitation: the date and
+ * the hours in the zone of the party, the place and the address (**printed**: paper goes to guests
+ * the host chose, unlike a story), the short word, a line saying the rest is on the page, and the
+ * short readable link under the QR. The host's words are printed as written.
+ */
+export interface PrintCardInvitation {
+  readonly eyebrow: string
+  readonly day: string
+  readonly hours: string
+  readonly venue: string | null
+  readonly address: string | null
+  readonly message: string | null
+  /** Set when the full word is longer than the one printed. */
+  readonly more: string | null
+  readonly link: string
+  /** The day as numbers (`11/12/2027`), for the designs with a narrow column. */
+  readonly dayShort: string
+  /** The year of the party in the invitation's zone (Cuvée's vintage), or `null`. */
+  readonly year: string | null
+  /** The programme: 0 to 4 moments from the replies' form (`programmeOf`); empty unless the host asked for it. */
+  readonly moments: readonly CardMoment[]
+  /** The « tenue » line (40 characters at most, cut at a word), or `null`. */
+  readonly dress: string | null
+  /** The word circled by hand on a Seyès card, or `null`. */
+  readonly circled: string | null
+  /** The replies' deadline as a reader says it (« 14 décembre »), only while replies are not off. */
+  readonly reply: string | null
+  /** Replies are on: the image says « Répondre : <link> », else « Détails : <link> ». */
+  readonly replyOn: boolean
+  /** « Réservez la date »: title, date and a word only (`false` in the first wave). */
+  readonly short: boolean
+}

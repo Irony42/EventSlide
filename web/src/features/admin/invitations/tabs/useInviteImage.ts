@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import type { EventDto } from '../../../../lib/api/dto'
+import type { EventDto, GuestRsvpPageDto } from '../../../../lib/api/dto'
 import { blurPhoto, renderCardPng, type RenderPng } from './imageRender'
 import { inviteCardOf, type InviteCardView } from './inviteCard'
 import type { InvitePreferences, InviteShot } from './invitePreferences'
@@ -28,6 +28,8 @@ export interface InviteImageOptions {
   /** The name of the file the picture becomes. */
   readonly fileName: string
   readonly renderPng?: RenderPng | undefined
+  /** What the replies' settings say, for the stamp and the reply line (absent while they load). */
+  readonly rsvp?: GuestRsvpPageDto | undefined
 }
 
 export interface InviteImage {
@@ -60,9 +62,11 @@ export const useInviteImage = ({
   photoUrl,
   fileName,
   renderPng = renderCardPng,
+  rsvp,
 }: InviteImageOptions): InviteImage => {
   const view = inviteCardOf(event, invite, preferences, {
     showAddress: preferences.showAddress ?? false,
+    rsvp,
   })
 
   // The ground: the photograph, blurred; the card's colour until it is, and without one.

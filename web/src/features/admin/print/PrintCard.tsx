@@ -1,3 +1,4 @@
+import type { PrintCardInvitation } from '../../../lib/print/cardInvitation'
 import type { CSSProperties, ReactNode } from 'react'
 import { cx } from '../../../design-system/classNames'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
@@ -5,15 +6,20 @@ import {
   datePartOf,
   invitationQrShareOf,
   isInvitationDesign,
-  monogramOf,
+  isInvitationOnlyDesign,
   isUndrawnDesign,
+  isUndrawnInvitationDesign,
+  monogramOf,
   qrShareOf,
   DEFAULT_GRILLE_DISC,
   type GrilleDisc,
+  type InvitationOnlyDesign,
   type PrintDesign,
   type UndrawnDesign,
+  type UndrawnInvitationDesign,
 } from '../../../lib/print/printDesigns'
 import { InvitationLayout } from './PrintCardInvitations'
+import { INVITATION_LAYOUTS } from './PrintInvitationNewDesigns'
 import { Grille, Quine } from './PrintCardNewDesigns'
 import { GarlandBanner, Photo } from './PrintCardParts'
 import { ZIGZAG } from './printCardShapes'
@@ -29,28 +35,14 @@ export interface PrintCardTexts {
   readonly table: string | null
 }
 
-/**
- * What an invitation card says (spec 29), already in the language of the invitation: the date and
- * the hours in the zone of the party, the place and the address (**printed**: paper goes to guests
- * the host chose, unlike a story), the short word, a line saying the rest is on the page, and the
- * short readable link under the QR. The host's words are printed as written.
- */
-export interface PrintCardInvitation {
-  readonly eyebrow: string
-  readonly day: string
-  readonly hours: string
-  readonly venue: string | null
-  readonly address: string | null
-  readonly message: string | null
-  /** Set when the full word is longer than the one printed. */
-  readonly more: string | null
-  readonly link: string
-  /** The day as numbers (`11/12/2027`), for the designs with a narrow column. */
-  readonly dayShort: string
-}
+export type { PrintCardInvitation } from '../../../lib/print/cardInvitation'
 
-export interface PrintCardProps {
-  readonly design: PrintDesign
+/** Where a card is drawn: on paper (A6 ratio), or as a square or story image of its own proportions. */
+export type PrintSurface = 'paper' | 'square' | 'story'
+
+interface PrintCardBase {
+  /** `square` and `story` drop the A6 ratio: the card is the image (spec 46 §6.0). */
+  readonly surface?: PrintSurface | undefined
   readonly texts: PrintCardTexts
   readonly steps: boolean
   /** A `data:` URL from `printPhoto`, or `null` for the design's own stand-in. */
@@ -61,8 +53,6 @@ export interface PrintCardProps {
   readonly qr: ReactNode
   readonly joinCode: string
   readonly address: string | null
-  /** An invitation card, not a table card: the design lays out its invitation disposition. */
-  readonly invitation?: PrintCardInvitation | undefined
   /**
    * The household this card is for (spec 30, lot 3): its name, printed in the card's white edge, **the
    * same for every design** (a design that has no eyebrow would otherwise lose it).
@@ -72,10 +62,24 @@ export interface PrintCardProps {
   readonly disc?: GrilleDisc | undefined
 }
 
-export interface DesignProps extends Omit<
-  PrintCardProps,
-  'design' | 'qr' | 'texts' | 'forHousehold' | 'disc'
-> {
+/**
+ * A table design, with an invitation layout when it is handed an `invitation`; or one of the five
+ * designs that exist **only as invitations**, which cannot be drawn without it: a design of spec 46
+ * can reach neither `DESIGNS` nor `qrShareOf` (a type error, not only a runtime one).
+ */
+export type PrintCardProps = PrintCardBase &
+  (
+    | {
+        readonly design: PrintDesign
+        /** An invitation card, not a table card: the design lays out its invitation disposition. */
+        readonly invitation?: PrintCardInvitation | undefined
+      }
+    | { readonly design: InvitationOnlyDesign; readonly invitation: PrintCardInvitation }
+  )
+
+export interface DesignProps extends Omit<PrintCardBase, 'qr' | 'texts' | 'forHousehold' | 'disc'> {
+  readonly invitation?: PrintCardInvitation | undefined
+  readonly surface: PrintSurface
   /** The household this card is for, for the designs that place its name themselves (spec 46). */
   readonly household: string | undefined
   readonly disc: GrilleDisc
@@ -100,25 +104,37 @@ export function PrintCard({
   texts,
   forHousehold,
   disc = DEFAULT_GRILLE_DISC,
+  surface = 'paper',
   ...rest
 }: PrintCardProps) {
   const t = useTranslations()
+  if (isInvitationOnlyDesign(design) && rest.invitation === undefined) {
+    throw new Error(`the design ${design} exists only as an invitation: it needs its invitation`)
+  }
   // An invitation has its own disposition per design; a design with none wears the Essentiel one
   // **and its stylesheet**: the card is then an Essentiel one all the way down.
   const invitation = rest.invitation !== undefined
-  // A design of spec 46 that is not drawn yet (P2) wears the Essentiel layout, stylesheet and QR share.
-  const shown: DrawnDesign =
-    (invitation && !isInvitationDesign(design)) || isUndrawnDesign(design) ? 'essentiel' : design
-  const Design = DESIGNS[shown]
+  // A design that is not drawn yet (P2 for cards, P8 to P10 for invitations) wears the Essentiel
+  // layout, stylesheet and QR share.
+  const shown: DrawnDesign | DrawnInvitationOnly = isInvitationOnlyDesign(design)
+    ? isUndrawnInvitationDesign(design)
+      ? 'essentiel'
+      : design
+    : (invitation && !isInvitationDesign(design)) || isUndrawnDesign(design)
+      ? 'essentiel'
+      : design
   const style = {
     '--qr-share': String(
-      invitation && isInvitationDesign(shown) ? invitationQrShareOf(shown) : qrShareOf(shown),
+      isInvitationOnlyDesign(shown) || (invitation && isInvitationDesign(shown))
+        ? invitationQrShareOf(shown)
+        : qrShareOf(shown),
     ),
     '--fx': `${focusX}%`,
     '--fy': `${focusY}%`,
   } as CSSProperties
   const props = {
     ...rest,
+    surface,
     focusX,
     focusY,
     texts: { ...texts, tagline: texts.tagline ?? t.printKit.title },
@@ -127,16 +143,64 @@ export function PrintCard({
     household: forHousehold,
     disc,
   }
+  const body = isInvitationOnlyDesign(shown) ? (
+    <InvitationOnlyLayout design={shown} {...props} />
+  ) : invitation ? (
+    <InvitationLayout design={shown} {...props} />
+  ) : (
+    <TableLayout design={shown} {...props} />
+  )
   return (
-    <article className={cx(styles['card'], styles[shown])} data-print-card={shown} style={style}>
-      {invitation ? <InvitationLayout design={design} {...props} /> : <Design {...props} />}
-      {forHousehold === undefined || PLACES_ITS_HOUSEHOLD.has(shown) ? null : (
+    <article
+      className={cx(styles['card'], styles[shown])}
+      data-print-card={shown}
+      data-surface={surface}
+      style={style}
+    >
+      {body}
+      {forHousehold === undefined ||
+      PLACES_ITS_HOUSEHOLD.has(shown) ||
+      isInvitationOnlyDesign(shown) ? null : (
         <p className={styles['forHousehold']} data-household-name>
           {forHousehold}
         </p>
       )}
     </article>
   )
+}
+
+/** What a picker or a sheet holds: a table design or one of the five that exist only as invitations. */
+export type CardDesign = PrintDesign | InvitationOnlyDesign
+
+/**
+ * The `design` and `invitation` props of a card from a design that is not narrowed yet. A design
+ * that exists only as an invitation but has none to wear is drawn as Essentiel, the table card it
+ * is never (`PrintCard` itself throws on that pair: it is a programming error, this is a screen).
+ */
+export const designAndInvitation = (
+  design: CardDesign,
+  invitation: PrintCardInvitation | undefined,
+):
+  | { readonly design: PrintDesign; readonly invitation?: PrintCardInvitation | undefined }
+  | { readonly design: InvitationOnlyDesign; readonly invitation: PrintCardInvitation } => {
+  if (!isInvitationOnlyDesign(design)) return { design, invitation }
+  return invitation === undefined ? { design: 'essentiel' } : { design, invitation }
+}
+
+/** The invitation-only designs that are drawn: the layout table holds exactly these. */
+type DrawnInvitationOnly = Exclude<InvitationOnlyDesign, UndrawnInvitationDesign>
+
+function InvitationOnlyLayout({
+  design,
+  ...props
+}: DesignProps & { readonly design: DrawnInvitationOnly }) {
+  const Layout = INVITATION_LAYOUTS[design]
+  return <Layout {...props} />
+}
+
+function TableLayout({ design, ...props }: DesignProps & { readonly design: DrawnDesign }) {
+  const Design = DESIGNS[design]
+  return <Design {...props} />
 }
 
 function Fallback({ joinCode, address }: Pick<DesignProps, 'joinCode' | 'address'>) {
@@ -802,7 +866,7 @@ function Guirlande({
 type DrawnDesign = Exclude<PrintDesign, UndrawnDesign>
 
 /** The designs that put the household's name where their own drawing wants it (spec 46 §4.5). */
-const PLACES_ITS_HOUSEHOLD: ReadonlySet<DrawnDesign> = new Set(['quine', 'grille'])
+const PLACES_ITS_HOUSEHOLD: ReadonlySet<string> = new Set(['quine', 'grille'])
 
 const DESIGNS: Readonly<Record<DrawnDesign, (props: DesignProps) => ReactNode>> = {
   essentiel: Essentiel,

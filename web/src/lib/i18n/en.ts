@@ -1847,6 +1847,11 @@ export const en: UiText = {
       conserve: 'Tin',
       fanzine: 'Fanzine',
       grille: 'Grid',
+      seyes: 'School exercise book',
+      roneo: 'Mimeo',
+      carnet: 'Dance card',
+      bocal: 'Jar',
+      cuvee: 'Vintage label',
     },
     printSwatchNames: {
       coral: 'Coral',
@@ -3845,6 +3850,18 @@ export const en: UiText = {
       shortLabel: 'Message on the card',
       shortCount: (count: number, max: number) => `${count} / ${max}`,
       shortAuto: 'auto',
+      /* Spec 46: the circled word of the Cahier Seyès card, and what a card gives up to keep every text at 7 pt. */
+      circledLegend: 'Circled word',
+      circledHint:
+        'The word the red pen circles on the exercise-book card: one word of the short note.',
+      circledAuto: 'Automatic',
+      degradedDress:
+        'So that everything fits at 7 pt or more on this design, the dress-code line is removed.',
+      degradedProgramme:
+        'So that everything fits at 7 pt or more on this design, the programme is removed.',
+      degradedWord:
+        'So that everything fits at 7 pt or more on this design, the short note is shortened.',
+      degradedTooLong: 'This design has no room: shorten the title, the place or the address.',
       shortHint: 'The full message is on the invitation page.',
       shortReset: 'Back to the automatic word',
       printA5Help: 'For A5, print from Chrome, Edge or Firefox: Safari cannot turn the sheet.',
@@ -4001,6 +4018,15 @@ export const en: UiText = {
       startLabel: 'Start',
       endLabel: 'End',
       storyTop: 'You’re invited',
+      /* Spec 46 (Cahier Seyès): the words of the invitation cards. */
+      subject: 'Subject:',
+      replyBefore: 'Reply by',
+      noted: 'Note the date',
+      programme: 'Programme:',
+      forHousehold: 'For:',
+      dress: 'Dress code: ',
+      replyLink: 'Reply: ',
+      detailsLink: 'Details: ',
       infos: 'Details and photo wall',
       shareIntro: (title: string) => `${title}: you’re invited.`,
       mailHello: 'Hello,',

@@ -1,7 +1,9 @@
-import type { EventDto } from '../../../../lib/api/dto'
+import type { EventDto, GuestRsvpPageDto } from '../../../../lib/api/dto'
 import { parseLocale, type Locale } from '../../../../lib/i18n/locale'
 import { translationsFor } from '../../../../lib/i18n/translations'
-import { readableLink, shortMessageOf } from '../../../../lib/invite/cardTexts'
+import { circledWordOf, readableLink, shortMessageOf } from '../../../../lib/invite/cardTexts'
+import { cardMomentsOf } from '../../../../lib/invite/programme'
+import { deadlineLabel } from '../../../../lib/rsvp/rsvpTexts'
 import { shortDayLabel, whenParts, type WhenParts } from '../../../../lib/invite/inviteTexts'
 import type { PrintCardInvitation, PrintCardTexts } from '../../print/PrintCard'
 import { hueOfHex } from '../../print/printKit'
@@ -45,11 +47,28 @@ export interface InviteCardView {
   readonly invitation: PrintCardInvitation
 }
 
+/** The « tenue » line holds 40 characters: longer, it is cut at a word with an ellipsis. */
+export const DRESS_MAX = 40
+
+/** The year of the party in the invitation's zone (Cuvée's vintage). */
+const yearOf = (startsAt: string, lang: Locale, zone: string): string | null => {
+  const year = new Intl.DateTimeFormat(lang, { timeZone: zone, year: 'numeric' }).format(
+    new Date(startsAt),
+  )
+  return /^\d{4}$/.test(year) ? year : null
+}
+
 export const inviteCardOf = (
   event: EventDto,
   invite: InvitationTabProps['invite'],
   preferences: InvitePreferences,
-  options: { readonly showAddress: boolean },
+  options: {
+    readonly showAddress: boolean
+    /** What the replies' settings say (absent while they load): the stamp and the reply line read them. */
+    readonly rsvp?: GuestRsvpPageDto | undefined
+    /** A household's own moments (ids), for a card per household; `null`/absent shows them all. */
+    readonly invited?: readonly string[] | null | undefined
+  },
 ): InviteCardView => {
   const lang = parseLocale(invite.language) ?? 'fr'
   const card = translationsFor(lang).guestInvite.card
@@ -69,12 +88,33 @@ export const inviteCardOf = (
   const shown = isAuto ? (auto ?? '') : (preferences.short ?? '')
   const printed = shortMessageOf(shown)
   const full = shortMessageOf(invite.message, Number.MAX_SAFE_INTEGER)
+  const design = preferences.design ?? DEFAULT_INVITE_DESIGN
+  const { rsvp } = options
+  // The replies' own state decides what the card promises: a deadline the guest can no longer honour,
+  // or a reply link while replies are off, is never printed (spec 46 §6.0).
+  const replyOn = rsvp !== undefined && rsvp.state !== 'off'
+  const reply = replyOn && rsvp.deadline !== null ? deadlineLabel(rsvp.deadline, lang) : null
+  // The programme is an option of the card (the host's choice), the content of Carnet de bal.
+  const moments =
+    rsvp !== undefined && (preferences.programme === true || design === 'carnet')
+      ? cardMomentsOf(
+          rsvp.form.moments,
+          { startsAt: invite.startsAt, endsAt: invite.endsAt, timeZone: zone },
+          lang,
+          options.invited ?? null,
+        )
+      : []
+  const dressBlock = invite.practicalInfo.find((block) => block.kind === 'dress')
+  const dress =
+    preferences.dress === true && dressBlock !== undefined
+      ? shortMessageOf(dressBlock.text, DRESS_MAX)
+      : null
 
   return {
     lang,
     zone,
     when,
-    design: preferences.design ?? DEFAULT_INVITE_DESIGN,
+    design,
     format: preferences.format ?? DEFAULT_INVITE_FORMAT,
     focusX: preferences.focusX ?? 50,
     focusY: preferences.focusY ?? 50,
@@ -102,6 +142,13 @@ export const inviteCardOf = (
       message: printed,
       more: full !== null && full !== printed ? card.more : null,
       link: card.link(readableLink(invite.url)),
+      year: yearOf(invite.startsAt, lang, zone),
+      moments,
+      dress,
+      circled: circledWordOf(printed, preferences.circled),
+      reply,
+      replyOn,
+      short: false,
     },
   }
 }

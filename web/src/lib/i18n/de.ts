@@ -1938,6 +1938,11 @@ export const de: UiText = {
       conserve: 'Konserve',
       fanzine: 'Fanzine',
       grille: 'Raster',
+      seyes: 'Schulheft',
+      roneo: 'Matrizendruck',
+      carnet: 'Tanzkarte',
+      bocal: 'Einmachglas',
+      cuvee: 'Weinetikett',
     },
     printSwatchNames: {
       coral: 'Koralle',
@@ -3975,6 +3980,18 @@ export const de: UiText = {
       shortLabel: 'Nachricht auf der Karte',
       shortCount: (count: number, max: number) => `${count} / ${max}`,
       shortAuto: 'automatisch',
+      /* Spec 46: the circled word of the Cahier Seyès card, and what a card gives up to keep every text at 7 pt. */
+      circledLegend: 'Eingekreistes Wort',
+      circledHint:
+        'Das Wort, das der rote Stift auf der Schulheft-Karte einkreist: eines der Wörter der Kurznachricht.',
+      circledAuto: 'Automatisch',
+      degradedDress:
+        'Damit alles mit mindestens 7 pt auf dieses Design passt, entfällt die Zeile „Kleidung“.',
+      degradedProgramme:
+        'Damit alles mit mindestens 7 pt auf dieses Design passt, entfällt das Programm.',
+      degradedWord:
+        'Damit alles mit mindestens 7 pt auf dieses Design passt, wird die Kurznachricht gekürzt.',
+      degradedTooLong: 'Dieses Design hat keinen Platz: Kürzen Sie Titel, Ort oder Adresse.',
       shortHint: 'Die ganze Nachricht steht auf der Einladungsseite.',
       shortReset: 'Zurück zum automatischen Text',
       printA5Help:
@@ -4135,6 +4152,15 @@ export const de: UiText = {
       startLabel: 'Beginn',
       endLabel: 'Ende',
       storyTop: 'Sie sind eingeladen',
+      /* Spec 46 (Cahier Seyès): the words of the invitation cards. */
+      subject: 'Betreff:',
+      replyBefore: 'Antwort bis',
+      noted: 'Vormerken',
+      programme: 'Programm:',
+      forHousehold: 'Für:',
+      dress: 'Kleidung: ',
+      replyLink: 'Antworten: ',
+      detailsLink: 'Infos: ',
       infos: 'Infos und Fotowand',
       shareIntro: (title: string) => `${title}: Sie sind eingeladen.`,
       mailHello: 'Hallo,',
