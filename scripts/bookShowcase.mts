@@ -21,7 +21,7 @@ import type { BookChunk } from '../src/application/ports/bookFileStore'
 import { pickCoverPhoto } from '../src/domain/book/bookCover'
 import type { BookMessage, BookPhoto } from '../src/domain/book/bookInput'
 import { BOOK_STYLES, type BookOptionsV2 } from '../src/domain/book/bookOptionsV2'
-import { composeBook, type PlanPage } from '../src/domain/book/bookPlan'
+import { bookNumbers, composeBook, type PlanPage } from '../src/domain/book/bookPlan'
 import { planForPrint } from '../src/domain/book/bookPrint'
 import { BOOK_STYLE_DEFS, resolveBookColours } from '../src/domain/book/bookStyles'
 import { BOOK_TEXTS } from '../src/domain/book/bookTexts'
@@ -41,6 +41,9 @@ const flag = (name: string): string | undefined => {
 }
 const OUT = flag('--out') ?? join(process.cwd(), 'book-showcase')
 const IMAGES = flag('--images') ?? 'C:/src/eventslide-suivi/maquettes/livre-photo-2026-11-19/img'
+/** `--styles riso,noir` draws only those styles (all of them by default). */
+const ONLY = flag('--styles')?.split(',')
+const STYLES = BOOK_STYLES.filter((style) => ONLY === undefined || ONLY.includes(style))
 const COUNT = Number(flag('--photos') ?? 74)
 const PAGES = (flag('--pages') ?? '1,2,3,4,5,6,8,10,14,18,24,30,36,40').split(',').map(Number)
 
@@ -115,7 +118,7 @@ const main = async (): Promise<void> => {
     messages.map((message, i) => [message.id, MESSAGES[i] as string]),
   )
 
-  for (const style of BOOK_STYLES) {
+  for (const style of STYLES) {
     const options: BookOptionsV2 = {
       title: 'Camille & Sacha',
       subtitle: '',
@@ -157,6 +160,7 @@ const main = async (): Promise<void> => {
         nameOf(photos[photoIndex.get(slot.photoId) as number]?.guestId ?? null),
       ),
       missions: page.slots.map(() => null),
+      times: page.slots.map(() => '21:47'),
       messages: (page.messageIds ?? []).map((id) => ({
         text: messageText.get(id) as string,
         author: nameOf(messages.find((m) => m.id === id)?.guestId ?? null),
@@ -171,6 +175,7 @@ const main = async (): Promise<void> => {
     })
     const input: BookRenderInput = {
       plan,
+      numbers: bookNumbers(plan, photos),
       printPages: print.kind === 'ready' ? print.pages : null,
       style: BOOK_STYLE_DEFS[style],
       colours: resolveBookColours(style, 345),
@@ -229,7 +234,7 @@ const main = async (): Promise<void> => {
   } catch {
     browser = await chromium.launch({ headless: true })
   }
-  for (const style of BOOK_STYLES) {
+  for (const style of STYLES) {
     for (const n of PAGES) {
       const url = `file:///${join(OUT, `${style}.pdf`).replaceAll('\\', '/')}#page=${n}&zoom=page-fit&toolbar=0&navpanes=0&view=Fit`
       // A page of its own each time: the viewer ignores a changed #page on the document it holds.

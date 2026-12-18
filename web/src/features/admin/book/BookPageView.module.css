@@ -45,6 +45,20 @@
   );
 }
 
+/* Album noir: black paper, light ink, the faces of the mock-up (Libre Caslon and La Belle Aurore, shipped in tokens.css). */
+.noir {
+  --bk-title: var(--bk-font-caslon-display);
+  --bk-title-weight: 400;
+  --bk-body: var(--bk-font-caslon);
+  --bk-authors: var(--bk-font-caslon);
+  --bk-body-style: normal;
+}
+
+.noir .authors {
+  font-weight: 400;
+  font-style: italic;
+}
+
 .in {
   --pt: calc(100cqw / 595.28);
   position: absolute;
@@ -58,7 +72,11 @@
 .rule,
 .credit,
 .chapter,
-.contents {
+.contents,
+.mount,
+.glassFrame,
+.giltRule,
+.glassRule {
   position: absolute;
   inset-inline-start: calc(var(--x) * 1%);
   inset-block-start: calc(var(--y) * 1%);
@@ -310,6 +328,8 @@ p.authors {
 }
 
 .stat {
+  /* Lining figures: an old-style 1 reads as an I and a 0 as an O ("I photos"). */
+  font-variant-numeric: lining-nums;
   align-items: center;
   gap: calc(6 * var(--pt));
   text-align: center;
@@ -400,4 +420,702 @@ p.authors {
 
 .thanksList {
   line-height: 1.5;
+}
+
+/* ------------------------------------------------------------ Album noir -- */
+
+.mount {
+  box-sizing: border-box;
+  border: calc(1.13 * var(--pt)) solid var(--bk-noir-edge);
+  background: var(--bk-noir-behind);
+  rotate: var(--rot);
+}
+
+.mountPhoto {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* A photograph corner: a right-angled triangle, its right angle in the corner it holds. */
+.corner {
+  position: absolute;
+  inline-size: calc(var(--cs) * var(--pt));
+  block-size: calc(var(--cs) * var(--pt));
+  background: var(--bk-noir-corner);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.corner-a {
+  inset-inline-start: calc(-2.83 * var(--pt));
+  inset-block-start: calc(-2.83 * var(--pt));
+}
+
+.corner-b {
+  inset-inline-end: calc(-2.83 * var(--pt));
+  inset-block-start: calc(-2.83 * var(--pt));
+  rotate: 90deg;
+}
+
+.corner-d {
+  inset-inline-end: calc(-2.83 * var(--pt));
+  inset-block-end: calc(-2.83 * var(--pt));
+  rotate: 180deg;
+}
+
+.corner-e {
+  inset-inline-start: calc(-2.83 * var(--pt));
+  inset-block-end: calc(-2.83 * var(--pt));
+  rotate: 270deg;
+}
+
+.caption {
+  font-family: var(--bk-font-belle);
+  line-height: 1.2;
+  font-size: calc(var(--fs) * var(--pt));
+}
+
+.soft {
+  color: var(--bk-noir-soft);
+}
+
+.italic {
+  font-style: italic;
+}
+
+.gilt {
+  color: var(--bk-noir-gilt);
+}
+
+.giltRule {
+  block-size: 0;
+  border-block-start: calc(1 * var(--pt)) solid var(--bk-noir-gilt);
+}
+
+.giltLine {
+  border-block-start-color: var(--bk-noir-gilt);
+}
+
+/* The cloth: the weave of the mock-up, threads across and down, over the black. */
+.cloth {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      var(--bk-noir-weft) 0 calc(0.7 * var(--pt)),
+      transparent 0 calc(3 * var(--pt))
+    ),
+    repeating-linear-gradient(
+      90deg,
+      var(--bk-noir-warp) 0 calc(0.7 * var(--pt)),
+      transparent 0 calc(3 * var(--pt))
+    ),
+    var(--bk-noir-cloth);
+}
+
+/* Tracing paper: a pale sheet, a thin frame, black ink, the accent rule darkened to read on it. */
+.glass {
+  position: absolute;
+  inset: 0;
+  background: var(--bk-noir-glass);
+}
+
+.glassFrame {
+  box-sizing: border-box;
+  border: calc(0.7 * var(--pt)) solid var(--bk-noir-glass-ink);
+}
+
+.glassRule {
+  block-size: 0;
+  border-block-start: calc(2.5 * var(--pt)) solid var(--bk-accent-on-glass);
+}
+
+.glassInk {
+  color: var(--bk-noir-glass-ink);
+}
+
+.glassSoft {
+  color: var(--bk-noir-glass-soft);
+}
+
+/* --------------------------------------------------- Planche-contact -- */
+
+.planche {
+  --bk-title: var(--bk-font-archivo);
+  --bk-title-weight: 700;
+  --bk-body: var(--bk-font-archivo);
+  --bk-authors: var(--bk-font-archivo);
+  --bk-body-style: normal;
+}
+
+.planche .soft {
+  color: var(--bk-planche-soft);
+}
+
+.right {
+  text-align: end;
+}
+
+.pre {
+  white-space: pre-line;
+}
+
+.strip,
+.frame,
+.frameFull,
+.emptyFrame,
+.emptyCase,
+.sticker,
+.track,
+.trackFill {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+  block-size: calc(var(--h) * 1%);
+}
+
+.strip {
+  background: var(--bk-film);
+}
+
+.frame,
+.frameFull {
+  object-fit: cover;
+  box-sizing: border-box;
+}
+
+.frameFull {
+  object-fit: contain;
+  border: calc(0.5 * var(--pt)) solid var(--bk-ink);
+}
+
+.emptyFrame {
+  background: color-mix(in oklch, var(--bk-film-hole) 12%, var(--bk-film));
+}
+
+.amber {
+  color: var(--bk-amber);
+  text-align: center;
+  display: block;
+}
+
+.chip {
+  background: var(--bk-film);
+  color: var(--bk-amber);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pencil {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+  block-size: calc(var(--h) * 1%);
+  box-sizing: border-box;
+  border: calc(1.4 * var(--pt)) solid var(--bk-pencil);
+  border-radius: 50%;
+  rotate: var(--rot);
+  pointer-events: none;
+}
+
+.film {
+  position: absolute;
+  inset: 0;
+  background: var(--bk-film);
+}
+
+.onFilm {
+  color: var(--bk-accent-on-film);
+}
+
+.holeInk {
+  color: var(--bk-film-hole);
+}
+
+/* ------------------------------------------------------- Collection -- */
+
+.collection {
+  --bk-title: var(--bk-font-barlow-condensed);
+  --bk-title-weight: 800;
+  --bk-body: var(--bk-font-barlow);
+  --bk-authors: var(--bk-font-barlow);
+  --bk-body-style: normal;
+}
+
+.collection .title {
+  font-style: italic;
+  text-transform: uppercase;
+}
+
+.sticker {
+  box-sizing: border-box;
+  background: var(--bk-sticker);
+  rotate: var(--rot);
+  box-shadow: 0 calc(0.4 * var(--pt)) calc(1.2 * var(--pt))
+    color-mix(in oklch, var(--bk-navy) 25%, transparent);
+}
+
+.silver {
+  outline: calc(1 * var(--pt)) solid var(--bk-silver);
+}
+
+.stickerPhoto {
+  position: absolute;
+  inset-inline-start: calc(var(--px) * 1%);
+  inset-block-start: calc(var(--py) * 1%);
+  inline-size: calc(var(--pw) * 1%);
+  block-size: calc(var(--ph) * 1%);
+  object-fit: contain;
+}
+
+.stickerLabel {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(2 * var(--pt));
+  text-align: center;
+  font-size: calc(var(--fs) * var(--pt));
+  color: var(--bk-navy);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.pastille {
+  position: absolute;
+  inset-inline-start: calc(-2 * var(--pt));
+  inset-block-start: calc(0.5 * var(--pt));
+  inline-size: calc(var(--pw-mm) * 2.835 * var(--pt));
+  block-size: calc(var(--ph-mm) * 2.835 * var(--pt));
+  border-radius: 999px;
+  background: var(--bk-yellow);
+  color: var(--bk-navy);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(var(--fs) * var(--pt));
+  line-height: 1;
+}
+
+.emptyCase {
+  background: var(--bk-empty);
+  color: var(--bk-navy);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(3 * var(--pt));
+  font-size: calc(var(--fs, 8) * var(--pt));
+  opacity: 0.85;
+}
+
+.emptyCase .title,
+.emptyCase .body {
+  font-size: calc(var(--fs) * var(--pt));
+}
+
+.flatColour {
+  position: absolute;
+  inset: 0;
+  background: var(--bk-accent);
+}
+
+.silverEdge {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: calc(3 * var(--pt));
+  background: var(--bk-silver);
+}
+
+.navyBand {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+  block-size: calc(var(--h) * 1%);
+  background: var(--bk-navy);
+}
+
+.band {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: calc(var(--h) * 1%);
+  background: var(--bk-accent);
+}
+
+.onAccent {
+  color: var(--bk-accent-ink, var(--bk-paper));
+}
+
+.white {
+  color: var(--bk-sticker);
+}
+
+.yellow {
+  color: var(--bk-yellow);
+}
+
+.track {
+  background: var(--bk-empty);
+}
+
+.trackFill {
+  background: var(--bk-navy);
+}
+
+.navyText {
+  color: var(--bk-navy);
+}
+
+/* ---------------------------------------------------------- La Gazette -- */
+
+.gazette {
+  --bk-title: var(--bk-font-playfair);
+  --bk-title-weight: 900;
+  --bk-body: var(--bk-font-source-serif);
+  --bk-authors: var(--bk-font-franklin);
+  --bk-body-style: normal;
+}
+
+.gazette .authors {
+  font-weight: 700;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.gzLeft {
+  text-align: start;
+}
+
+/* The heavy-over-light rule of a masthead and of a section band: 0.9 mm, a gap, 0.3 mm. */
+.gzDouble,
+.gzHair,
+.gzClose {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+  block-size: calc(var(--h) * 1%);
+  box-sizing: border-box;
+}
+
+.gzDouble {
+  border-block-start: calc(0.9 * 2.835 * var(--pt)) solid var(--bk-ink);
+  border-block-end: calc(0.3 * 2.835 * var(--pt)) solid var(--bk-ink);
+}
+
+.gzHair {
+  border-block-start: calc(0.3 * 2.835 * var(--pt)) solid var(--bk-ink);
+}
+
+.gzClose {
+  border-block: calc(0.3 * 2.835 * var(--pt)) solid var(--bk-ink);
+}
+
+/* The event's colour, with the ink the palette gives it. */
+.gzBand {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+  block-size: calc(var(--h) * 1%);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: calc(3 * 2.835 * var(--pt));
+  background: var(--bk-accent);
+  color: var(--bk-accent-ink);
+  font-family: var(--bk-authors);
+  font-weight: 700;
+}
+
+.gzBandText {
+  font-size: calc(var(--fs) * var(--pt));
+  white-space: nowrap;
+  overflow: hidden;
+  min-inline-size: 0;
+  line-height: 1.2;
+}
+
+.gzEar {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+  block-size: calc(var(--h) * 1%);
+  box-sizing: border-box;
+  border: calc(0.3 * 2.835 * var(--pt)) solid var(--bk-ink);
+  padding: calc(2.2 * 2.835 * var(--pt)) calc(2 * 2.835 * var(--pt));
+  display: flex;
+  flex-direction: column;
+  gap: calc(3.4 * 2.835 * var(--pt));
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: calc(9 * var(--pt));
+  line-height: 1.2;
+}
+
+.gzFrame {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+  block-size: calc(var(--h) * 1%);
+  box-sizing: border-box;
+  padding: calc(var(--pad) * 1cqw);
+  background: var(--bk-gazette-frame);
+  border: calc(0.3 * 2.835 * var(--pt)) solid var(--bk-ink);
+}
+
+.gzFrame img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: fill;
+}
+
+.gzDek {
+  font-family: var(--bk-body);
+  font-style: italic;
+  font-size: calc(var(--fs) * var(--pt));
+}
+
+.gzGrid {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+  block-size: calc(var(--h) * 1%);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: calc(11 * 2.835 * var(--pt));
+  column-gap: calc(5 * 2.835 * var(--pt));
+  overflow: hidden;
+}
+
+.gzGrid li {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  font-size: calc(9 * var(--pt));
+  line-height: 1.3;
+}
+
+.gzGrid span {
+  font-size: calc(9 * var(--pt));
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.gzAds {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 1%);
+  inset-block-start: calc(var(--y) * 1%);
+  inline-size: calc(var(--w) * 1%);
+  block-size: calc(var(--h) * 1%);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  column-gap: calc(4 * 2.835 * var(--pt));
+}
+
+.gzAd {
+  margin: 0;
+  box-sizing: border-box;
+  padding: calc(2.4 * 2.835 * var(--pt));
+  background: var(--bk-gazette-frame);
+  border: calc(0.3 * 2.835 * var(--pt)) solid var(--bk-ink);
+  font-size: calc(var(--fs) * var(--pt));
+  line-height: 1.2;
+  overflow: hidden;
+}
+
+/* pdfkit's columns, as CSS columns: a gutter of 4 mm with a rule down it. */
+.gzColumns {
+  column-gap: calc(4 * 2.835 * var(--pt));
+  column-rule: calc(0.25 * 2.835 * var(--pt)) solid var(--bk-ink);
+  column-fill: balance;
+  font-size: calc(var(--fs) * var(--pt));
+  line-height: 1.25;
+  overflow: visible;
+}
+
+.gzTwo {
+  column-count: 2;
+}
+
+.gzThree {
+  column-count: 3;
+}
+
+.gzColumns p {
+  margin: 0 0 calc(4 * var(--pt));
+  break-inside: avoid;
+}
+
+.gzLetter {
+  break-inside: avoid;
+  margin-block-end: calc(5 * var(--pt));
+}
+
+.gzLetter p {
+  margin-block-end: calc(3 * var(--pt));
+}
+
+.gzName {
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ Riso -- */
+
+/* spec46 B5. The faces are the mock-up's; the preview falls back to the system sans until they are shipped. */
+.riso {
+  --bk-title: var(--bk-font-bricolage);
+  --bk-title-weight: 800;
+  --bk-body: var(--bk-font-bricolage);
+  --bk-authors: var(--bk-font-bricolage);
+  --bk-body-style: normal;
+}
+
+.riso .authors {
+  font-weight: 800;
+}
+
+.rsFilters {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+}
+
+.rsTone,
+.rsDisc,
+.rsReg,
+.rsBlue,
+.rsFlat,
+.rsStrip {
+  position: absolute;
+  inset-inline-start: calc(var(--x, 0) * 1%);
+  inset-block-start: calc(var(--y, 0) * 1%);
+  inline-size: calc(var(--w, 100) * 1%);
+  block-size: calc(var(--h, 100) * 1%);
+}
+
+.rsTone {
+  display: block;
+  object-fit: cover;
+  filter: url('#rs-tone');
+}
+
+.rsDisc {
+  border-radius: 50%;
+  background: var(--bk-accent);
+  mix-blend-mode: multiply;
+}
+
+/* A light colour is not overprinted on the blue: it covers it at 92 %. */
+.rsDiscLight {
+  mix-blend-mode: normal;
+  opacity: 0.92;
+}
+
+.rsReg {
+  border: calc(0.3 * 2.835 * var(--pt)) solid var(--bk-blue);
+  border-radius: 50%;
+  box-sizing: border-box;
+  background:
+    linear-gradient(var(--bk-blue), var(--bk-blue)) center / 100% 1px no-repeat,
+    linear-gradient(var(--bk-blue), var(--bk-blue)) center / 1px 100% no-repeat;
+}
+
+.rsBlue {
+  inset: 0;
+  inline-size: auto;
+  block-size: auto;
+  background: var(--bk-blue);
+}
+
+.rsFlat {
+  inset: 0;
+  inline-size: auto;
+  block-size: auto;
+  background: var(--bk-accent);
+}
+
+.onPaper {
+  color: var(--bk-paper);
+}
+
+.rsTitle {
+  position: absolute;
+  font-family: var(--bk-title);
+  font-weight: 800;
+  font-size: calc(var(--fs) * var(--pt));
+  line-height: 1.25;
+  overflow: visible;
+}
+
+.rsTitle > span {
+  display: block;
+  overflow-wrap: normal;
+}
+
+.rsFirst {
+  position: relative;
+  color: var(--bk-blue);
+}
+
+.rsSecond {
+  position: absolute;
+  inset-inline-start: calc(var(--off) * 2.835 * var(--pt));
+  inset-block-start: calc(var(--off) * 2.835 * var(--pt));
+  inline-size: 100%;
+  color: var(--bk-accent);
+  mix-blend-mode: multiply;
+}
+
+/* Knocked out of the flat colour: the paper's tone, the second print the blue. */
+.rsKnock .rsFirst {
+  color: var(--bk-paper);
+}
+
+.rsKnock .rsSecond {
+  color: var(--bk-blue);
+  mix-blend-mode: normal;
+}
+
+.rsOutline {
+  font-family: var(--bk-title);
+  font-weight: 800;
+  font-size: calc(var(--fs) * var(--pt));
+  line-height: 1.2;
+  color: transparent;
+  -webkit-text-stroke: calc(0.6 * 2.835 * var(--pt)) var(--bk-blue);
+  overflow: visible;
+}
+
+.rsStrip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.rsSwatchBlue {
+  background: var(--bk-blue);
+}
+
+.rsSwatchAccent {
+  background: var(--bk-accent);
+}
+
+.rsSwatchBoth {
+  background: var(--bk-overlap);
 }

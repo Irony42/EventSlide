@@ -1831,13 +1831,33 @@ export const nl: UiText = {
       classique: 'Klassiek',
       magazine: 'Magazine',
       souvenir: 'Souvenir',
+      noir: 'Zwart album',
+      planche: 'Contactblad',
+      collection: 'Collectie',
+      gazette: 'De Gazet',
+      riso: 'Riso',
     },
     bookStyleHints: {
       classique: 'Sober, ivoorkleurig papier',
       magazine: 'Grote foto’s, grote titels',
       souvenir: 'Polaroids en handgeschreven woorden',
+      noir: 'Zwarte pagina’s, foto’s in fotohoekjes',
+      planche: 'Contactbladen, met potlood omcirkeld',
+      collection: 'Genummerde stickers om te plakken',
+      gazette: 'Een krant van de avond, in kolommen',
+      riso: 'Twee inkten, foto’s in één tint',
     },
     bookStyleFromWall: 'Gekozen op basis van de sfeer van je wand.',
+    bookNoirInkNote:
+      'Veel inkt: volledig zwarte pagina’s, vraag de drukker om dieptezwart. De kaft is van zwart linnen.',
+    bookPlancheInkNote:
+      'Gemiddelde tot veel inkt: licht barietpapier, volle zwarte filmstroken. De kaft is een filmrol.',
+    bookCollectionInkNote:
+      'Gemiddelde inkt: lichtblauw papier, een kaft in de effen kleur van de avond.',
+    bookGazetteInkNote:
+      'Gemiddelde inkt: licht krantenpapier, banden in de kleur van de avond. De kaft is een voorpagina.',
+    bookRisoInkNote:
+      'Gemiddelde tot zware inkt (vlakken): maar twee inkten, het blauw en de kleur van de avond. Is die kleur licht, dan wordt de schijf niet meer over het blauw heen gedrukt. Voor de drukker wordt een versie zonder transparantie gemaakt.',
     bookTitle: 'Titel',
     bookSubtitle: 'Ondertitel',
     bookSubtitleHint: 'Leeg: de datum van het feest.',
@@ -5374,7 +5394,7 @@ export const nl: UiText = {
     previewLabel: 'Voorbeeld van het boek',
     previewNote: 'Voorbeeld: de definitieve opmaak gebeurt bij het maken.',
     summary: (pages: number, photos: number, style: string) =>
-      `${t.number(pages)} pagina’s · ${t.number(photos)} foto’s · stijl ${style}`,
+      `${t.count(pages, { one: `${t.number(pages)} pagina’s`, other: `${t.number(pages)} pagina’s` })} · ${t.count(photos, { one: `${t.number(photos)} foto`, other: `${t.number(photos)} foto’s` })} · stijl ${style}`,
     refreshing: 'Voorbeeld wordt bijgewerkt…',
     failed: 'Het voorbeeld kon niet worden geladen.',
     retry: 'Opnieuw proberen',

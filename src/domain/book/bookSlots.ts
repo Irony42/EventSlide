@@ -1,20 +1,21 @@
 import type { BookStyleDef } from './bookStyles'
-import { BOOK_TEMPLATES, type TemplateId, type TemplateSlot } from './bookTemplates'
+import { BANDEAU_SLOT, BOOK_TEMPLATES, type TemplateId, type TemplateSlot } from './bookTemplates'
 
 /**
- * The slot a template gives a photograph in a style: `full` is a `single` in Classique and inset in
- * Souvenir, and the grids of a style that bleeds (Magazine) have hairline gutters, each cell growing
+ * The slot a template gives a photograph in a style: `full` is a `single` (`fullTemplate: 'single'`, Classique) or inset
+ * (`'inset'`, Souvenir), and the grids of a style that bleeds (Magazine) have hairline gutters, each cell growing
  * by 0.7 % on every side. In percent of the cut page (a double page for `wide`).
  *
  * Shared by the PDF drawing and by the host's preview, so a photograph sits where the book puts it.
  */
 export const slotForStyle = (
-  style: Pick<BookStyleDef, 'id' | 'fullBleed'>,
+  style: Pick<BookStyleDef, 'fullTemplate' | 'fullBleed'>,
   template: TemplateId,
   index: number,
 ): TemplateSlot => {
-  if (template === 'full' && style.id === 'classique') return BOOK_TEMPLATES.single.slots[0]!
-  if (template === 'full' && style.id === 'souvenir') {
+  if (template === 'chapter') return BANDEAU_SLOT
+  if (template === 'full' && style.fullTemplate === 'single') return BOOK_TEMPLATES.single.slots[0]!
+  if (template === 'full' && style.fullTemplate === 'inset') {
     return { x: 8, y: 8, w: 84, h: 84, role: 'hero' }
   }
   const slot = BOOK_TEMPLATES[template].slots[index]!
@@ -26,7 +27,13 @@ export const slotForStyle = (
 
 /** Is the photograph of this slot contained whole (never cropped) rather than filling it? */
 export const isContained = (
-  style: Pick<BookStyleDef, 'id'>,
+  style: Pick<BookStyleDef, 'fullTemplate' | 'mount'>,
   template: TemplateId,
   slot: TemplateSlot,
-): boolean => slot.contain === true || (template === 'full' && style.id === 'classique')
+): boolean =>
+  slot.contain === true ||
+  (template === 'full' && style.fullTemplate === 'single') ||
+  // A frame, a white frame and a sticker hold the print whole (spec 46): they never crop it.
+  style.mount === 'frame' ||
+  style.mount === 'whiteFrame' ||
+  style.mount === 'sticker'

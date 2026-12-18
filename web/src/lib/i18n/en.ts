@@ -2325,13 +2325,33 @@ export const en: UiText = {
       classique: 'Classic',
       magazine: 'Magazine',
       souvenir: 'Souvenir',
+      noir: 'Black album',
+      planche: 'Contact sheet',
+      collection: 'Collection',
+      gazette: 'The Gazette',
+      riso: 'Riso',
     },
     bookStyleHints: {
       classique: 'Understated, ivory paper',
       magazine: 'Big photos, big headlines',
       souvenir: 'Polaroids and handwritten words',
+      noir: 'Black pages, photos held by corners',
+      planche: 'Contact sheets, circled in pencil',
+      collection: 'Numbered stickers to stick in',
+      gazette: 'A newspaper of the evening, in columns',
+      riso: 'Two inks, photos in one tint',
     },
     bookStyleFromWall: 'Chosen from the ambiance of your wall.',
+    bookNoirInkNote:
+      'Heavy ink: solid black pages, ask your printer for rich black. The cover is black cloth.',
+    bookPlancheInkNote:
+      'Medium to heavy ink: light baryta paper, solid black film strips. The cover is a roll of film.',
+    bookCollectionInkNote:
+      'Medium ink: pale blue paper, a cover in the flat colour of the evening.',
+    bookGazetteInkNote:
+      'Medium ink: pale newsprint, bands in the colour of the evening. The cover is a front page.',
+    bookRisoInkNote:
+      'Medium to heavy ink (solid areas): two inks only, the blue and the colour of the evening. If that colour is light, the disc is no longer overprinted on the blue. A version without transparency is made for the printer.',
     bookTitle: 'Title',
     bookSubtitle: 'Subtitle',
     bookSubtitleHint: 'Left empty: the date of the evening.',
@@ -5395,7 +5415,7 @@ export const en: UiText = {
     previewLabel: 'Book preview',
     previewNote: 'Preview: the final layout is made when the book is created.',
     summary: (pages: number, photos: number, style: string) =>
-      `${t.number(pages)} pages · ${t.number(photos)} photos · ${style} style`,
+      `${t.count(pages, { one: `${t.number(pages)} page`, other: `${t.number(pages)} pages` })} · ${t.count(photos, { one: `${t.number(photos)} photo`, other: `${t.number(photos)} photos` })} · ${style} style`,
     refreshing: 'Updating the preview…',
     failed: 'The preview could not be loaded.',
     retry: 'Try again',
