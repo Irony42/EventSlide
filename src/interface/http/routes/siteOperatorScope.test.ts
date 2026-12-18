@@ -322,6 +322,9 @@ const OPERATOR_ROUTES: Readonly<Record<string, string>> = {
   'get /api/site/diagnostic':
     'a closed id and a closed state for each optional capability, from booleans the box keeps ' +
     'about itself: no host, address, key or token, and no event is read',
+  'get /api/site/server':
+    'the box’s own figures (disks, memory, load, gates, services) as counts and closed words, from the ' +
+    'system probe and in-memory counters: no path, host or address, and no event is read',
   'get /api/site/audit':
     'the audit log, whose entries are numbers, switches, instants and one bounded reason, ' +
     'and which holds no photograph, caption, name or token by construction',
