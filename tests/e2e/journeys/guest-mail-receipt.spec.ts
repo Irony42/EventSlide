@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import { request as playwrightRequest, type Page } from '@playwright/test'
 import { csrfHeaders, expect, test } from '../fixtures/app'
 import { invitedHost } from '../fixtures/invitation'
 import { startTestApp } from '../fixtures/startTestApp'
@@ -124,18 +124,42 @@ test('a guest asks for the mails with a reply, opens the link of the first one e
     expect(listed).not.toContain(ADDRESS)
     expect(listed).toContain('"hasMail":true')
 
-    // ---- the stop link asks first, then removes the envelope ----------------------------------
+    // ---- the stop link asks first: opening it erases nothing ----------------------------------
     await laptop.goto(stopLink)
     await expect(laptop.getByRole('heading', { name: stop.title })).toBeVisible()
     expect(laptop.url()).not.toContain('s=')
     expect(sink.messages).toHaveLength(1)
-    await laptop.getByRole('button', { name: stop.button }).click()
-    await expect(laptop.getByText(stop.done)).toBeVisible()
+    await hostPage.reload()
+    await expect(hostPage.getByRole('img', { name: host.mailIcon })).toBeVisible()
+
+    // ---- the mail client's one click (RFC 8058): a form post from a machine that holds no cookie ----
+    const oneClick = /<(https:\/\/photos\.example\.org\/api\/i\/mail-stop\/[\w-]+)>/.exec(
+      parsed.listUnsubscribe ?? '',
+    )?.[1]
+    if (oneClick === undefined) throw new Error('no one-click URL in the mail')
+    const mailClient = await playwrightRequest.newContext()
+    try {
+      const target = oneClick.replace(PUBLIC, app.baseUrl.replace(/\/$/, ''))
+      const first = await mailClient.post(target, { form: { 'List-Unsubscribe': 'One-Click' } })
+      expect(first.status()).toBe(204)
+      expect(await mailClient.storageState()).toEqual({ cookies: [], origins: [] })
+      // A second identical submit is the same 204, and no mail goes out for a stop.
+      const second = await mailClient.post(target, { form: { 'List-Unsubscribe': 'One-Click' } })
+      expect(second.status()).toBe(204)
+    } finally {
+      await mailClient.dispose()
+    }
+    expect(sink.messages).toHaveLength(1)
 
     await hostPage.reload()
     await expect(hostPage.getByRole('table')).toBeVisible()
     await expect(hostPage.getByRole('img', { name: host.mailIcon })).toHaveCount(0)
     await expect(hostPage.getByText(host.mailCountNone)).toBeVisible()
+    // The page's button, pressed after the one click, still says it is done (the route answers 204 for every token).
+    await laptop.goto(stopLink)
+    await laptop.getByRole('button', { name: stop.button }).click()
+    await expect(laptop.getByText(stop.done)).toBeVisible()
+    expect(sink.messages).toHaveLength(1)
     await laptop.goto(replyLink)
     await expect(laptop.getByRole('heading', { name: text.doneYes('Léa') })).toBeVisible()
     await expect(laptop.getByText(text.mailHeld('l***@example.test'))).toHaveCount(0)
