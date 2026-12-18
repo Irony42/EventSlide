@@ -254,6 +254,7 @@ export const anRsvp = (overrides: Partial<RsvpDto> = {}): RsvpDto => ({
   message: null,
   source: 'open',
   hasMail: false,
+  mailOnPromote: false,
   details: { companions: [], meals: [], answers: [], moments: [], showName: false },
   createdAt: '2026-11-20T10:00:00.000Z',
   updatedAt: '2026-11-20T10:00:00.000Z',

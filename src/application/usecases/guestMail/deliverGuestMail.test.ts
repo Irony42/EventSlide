@@ -571,6 +571,16 @@ describe('deliverGuestMail', () => {
       expect(JSON.stringify(failing.logger.lines)).not.toContain('secret-link')
     })
 
+    it('answers "unclaimed" when a store fails before the claim: the row still waits', async () => {
+      const w = world()
+      await w.reply('r-1')
+      w.throttle.take = async () => {
+        throw new TypeError('database is locked')
+      }
+
+      expect(await w.deliver()).toBe('unclaimed')
+    })
+
     it('names a thrown thing that is not an Error "unknown"', async () => {
       const throwing: Mailer = {
         canDeliver: true,

@@ -141,7 +141,7 @@ export class FakeGuestMailLedger implements GuestMailLedger {
     return this.rows.get(rowKey(rsvpId, kind, key))?.outcome === 'sent'
   }
 
-  async pending(now: Date, limit: number): Promise<readonly PendingGuestMail[]> {
+  async pending(now: Date, limit: number, offset = 0): Promise<readonly PendingGuestMail[]> {
     return [...this.rows.values()]
       .filter((row) => row.sentAt === null && row.dueUntil !== null && row.dueUntil >= now)
       .sort(
@@ -149,7 +149,7 @@ export class FakeGuestMailLedger implements GuestMailLedger {
           (a.dueUntil as Date).getTime() - (b.dueUntil as Date).getTime() ||
           (rowKey(a.rsvpId, a.kind, a.key) < rowKey(b.rsvpId, b.kind, b.key) ? -1 : 1),
       )
-      .slice(0, Math.max(0, limit))
+      .slice(Math.max(0, offset), Math.max(0, offset) + Math.max(0, limit))
       .map((row) => ({
         rsvpId: row.rsvpId,
         eventId: row.eventId,
@@ -157,6 +157,43 @@ export class FakeGuestMailLedger implements GuestMailLedger {
         key: row.key,
         dueUntil: row.dueUntil as Date,
       }))
+  }
+
+  async settleQueued(
+    rsvpId: GuestRsvpId,
+    kind: GuestMailKind,
+    keyPrefix: string,
+    exceptKey: string,
+    at: Date,
+  ): Promise<number> {
+    let settled = 0
+    for (const [id, row] of this.rows) {
+      if (
+        row.rsvpId === rsvpId &&
+        row.kind === kind &&
+        row.sentAt === null &&
+        row.key.startsWith(keyPrefix) &&
+        row.key !== exceptKey
+      ) {
+        this.rows.set(id, { ...row, sentAt: at, outcome: 'skipped' })
+        settled += 1
+      }
+    }
+    return settled
+  }
+
+  async hasSentWithPrefix(
+    rsvpId: GuestRsvpId,
+    kind: GuestMailKind,
+    keyPrefix: string,
+  ): Promise<boolean> {
+    return [...this.rows.values()].some(
+      (row) =>
+        row.rsvpId === rsvpId &&
+        row.kind === kind &&
+        row.outcome === 'sent' &&
+        row.key.startsWith(keyPrefix),
+    )
   }
 
   async closeExpired(now: Date): Promise<number> {

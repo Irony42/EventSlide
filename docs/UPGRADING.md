@@ -1486,6 +1486,7 @@ or [without](#without-docker), with `vX.Y.Z` as `v3.26.0`.
 - **`GUEST_MAILS`** (`off` by default, or `on`) and **`GUEST_MAIL_MAX_PER_DAY`** (`off` by default, meaning no ceiling of its
   own, or a whole number of mails to guests per UTC day, 1 to 100000) are read and checked at boot; a malformed value
   refuses the boot and a blank one counts as absent. **A box that sets neither changes nothing**: no field, no route, no mail.
+- **Promotion from the waiting list writes to the guest (PR 4), and two host notices.** Nothing to set: the queue is replayed by the retention sweep (`RETENTION_SWEEP_INTERVAL_MINUTES`) and by `npm run purge`, before the replies' erasure. Two notices join the replies' family (**Security and e-mails**, "replies"; `HOST_MAIL_NOTICES=off` stops them): a place was freed while a waiting reply fits (at most three per event) and the first reply of a guest (to the owners who did not tick the daily summary). No migration.
 - **Migration 053** adds `guest_recover_links` (up to three recovery links per reply, indexed on the reply and the event; it goes with the reply and the event). The two `recover_*` columns of `guest_rsvp_contacts` (052) stay and are unused. **Migration 052** adds the tables that hold, per reply, an optional e-mail address a guest may give (`guest_rsvp_contacts`),
   the ledger of the mails written to guests (`guest_mail_notices`) and the counters that bound them
   (`guest_mail_throttle`), and the columns where an invitation keeps its switch, the details last mailed and its

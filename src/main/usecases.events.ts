@@ -122,7 +122,14 @@ const eraseTestSessionOf = (adapters: Adapters) =>
 export const eventsUseCases = (
   adapters: Adapters,
   policy: UseCasePolicy,
-  { invalidateBook, invalidateExport, eraseWallRemote, guestMail, guestRecover }: SharedHooks,
+  {
+    invalidateBook,
+    invalidateExport,
+    eraseWallRemote,
+    guestMail,
+    guestRecover,
+    guestPromotion,
+  }: SharedHooks,
 ) => ({
   // events
   createEvent: makeCreateEvent({
@@ -394,6 +401,7 @@ export const eventsUseCases = (
     households: adapters.guestHouseholds,
     preferences: adapters.mailPreferences,
     contacts: adapters.guestContacts,
+    promotion: guestPromotion,
     clock: adapters.clock,
   }),
   setRsvpDigest: makeSetRsvpDigest({
@@ -421,6 +429,7 @@ export const eventsUseCases = (
     audit: adapters.audit,
     bus: adapters.bus,
     clock: adapters.clock,
+    promotion: guestPromotion,
   }),
   hostDeleteRsvp: makeHostDeleteRsvp({
     events: adapters.events,

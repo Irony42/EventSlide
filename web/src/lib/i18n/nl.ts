@@ -4825,6 +4825,12 @@ export const nl: UiText = {
       promoteOver: (capacity: number) =>
         `Dit doorschuiven overschrijdt de capaciteit van ${capacity}.`,
       promoteAnyway: 'Toch laten doorschuiven',
+      promoteMail: 'Bevestigen en per e-mail waarschuwen',
+      promoteMailAnyway: 'Toch bevestigen en per e-mail waarschuwen',
+      promoteMailHeld:
+        'De e-mail aan de gast gaat weg zodra de verzendlimiet van de dag het toelaat.',
+      promoteMailUnsent:
+        'De e-mail aan de gast kon niet worden verzonden. Het antwoord is wel bevestigd.',
       overCapacity: (capacity: number) => `boven de capaciteit van ${capacity}`,
       waitlistOrderHint: 'Van oud naar nieuw: schuif in die volgorde door.',
       tileNoReply: 'Geen antwoord',

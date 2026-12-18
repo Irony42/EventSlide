@@ -5657,6 +5657,11 @@ export const fr = {
         'Sur la liste d’attente\u00a0: cette réponse ne compte pas dans les places.',
       promoteOver: (capacity: number) => `Cette promotion dépasse la capacité de ${capacity}.`,
       promoteAnyway: 'Promouvoir quand même',
+      promoteMail: 'Confirmer et prévenir par e-mail',
+      promoteMailAnyway: 'Confirmer quand même et prévenir par e-mail',
+      promoteMailHeld:
+        'Le mail à l’invité partira dès que la limite d’envois du jour le permettra.',
+      promoteMailUnsent: 'Le mail à l’invité n’a pas pu partir. La réponse est bien confirmée.',
       overCapacity: (capacity: number) => `au-delà de la capacité de ${capacity}`,
       waitlistOrderHint: 'Du plus ancien au plus récent\u00a0: promouvez dans cet ordre.',
       tileNoReply: 'Sans réponse',

@@ -32,6 +32,13 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   that invitation. **A guest who lost the link** opens "Vous avez déjà répondu ? Recevoir mon lien" on the invitation page, types the
   address and is told, whatever the address, that an e-mail leaves if it was given with a reply; the mail holds one link per reply
   on that address (five at most) that works an hour and once, and opening it gives that device a new link to the reply (the old one stops).
+  **A guest taken off the waiting list is told** (spec 45, PR 4): when the host promotes a reply that gave an address, the button says
+  "Confirmer et prévenir par e-mail" and the guest gets one e-mail ("Une place s'est libérée : vous êtes attendu", the day, the hour,
+  the venue's name and the link to the page). It is queued in the host's request and tried at once; what the day's budget refuses
+  is replayed by the retention sweep (and `npm run purge`) for 72 hours and never after the start, in the invitation's waking
+  hours, and the Réponses page says when it is waiting or could not leave. **The host is told too**, in the replies' mail family:
+  "une place s'est libérée" (figures only: free places, replies waiting, how many fit; at most three mails **sent** per event, and only while
+  one waiting reply fits: it fires whenever "a waiting reply now fits", a place freed by a guest or by the host's own action alike) and "première réponse" (once, to the owners who did not tick the daily summary, saying that it exists).
   The address is erased with the reply, and on request. See [SECURITY.md](SECURITY.md#32-the-mail-to-the-guests-spec-45-adr-0030).
 - **By default, nothing reaches the screen without you.** In the **Moderation** setting,
   "Approve every photo" is the default: every upload waits in a moderation queue until you

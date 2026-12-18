@@ -202,4 +202,10 @@ export interface GuestRsvpRepository {
    * for those.
    */
   eventsWithRepliesExpiringBefore(horizon: Date): Promise<readonly EventId[]>
+
+  /**
+   * The events with at least one reply **a guest gave** (`source` is not `host`) created at or after `since`: the candidates of
+   * H2, the first reply (spec 45). One bounded read.
+   */
+  eventsWithGuestRepliesSince(since: Date): Promise<readonly EventId[]>
 }

@@ -38,6 +38,12 @@ export class FakeEventMailNoticeLedger implements EventMailNoticeLedger {
   async has(eventId: EventId, kind: NoticeKind, key: string): Promise<boolean> {
     return this.rows.has(rowKey(eventId, kind, key))
   }
+
+  async countOf(eventId: EventId, kind: NoticeKind, keyPrefix: string): Promise<number> {
+    return this.noted.filter(
+      (row) => row.eventId === eventId && row.kind === kind && row.key.startsWith(keyPrefix),
+    ).length
+  }
 }
 
 const rowKey = (eventId: EventId, kind: NoticeKind, key: string): string =>

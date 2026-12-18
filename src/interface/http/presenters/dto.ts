@@ -2547,6 +2547,8 @@ export interface RsvpDto {
   readonly source: 'open' | 'household' | 'host'
   /** The guest gave an address to be written to (spec 45): an envelope. **Never the address.** */
   readonly hasMail: boolean
+  /** Promoting this reply from the waiting list would e-mail the guest now (spec 45, G3): the page says so on its button. */
+  readonly mailOnPromote: boolean
   readonly details: {
     readonly companions: readonly string[]
     readonly meals: readonly string[]
@@ -2564,6 +2566,11 @@ export interface RsvpDto {
 
 export interface RsvpResponseDto {
   readonly rsvp: RsvpDto
+  /**
+   * Only on the answer to a promotion (`PUT …/rsvps/:id`, `waitlist` to `yes`) of a guest who gave an address (spec 45, G3): `sent`, `held`
+   * (it waits for the day's budget, the box sends it later) or `unsent` (it could not leave). Absent otherwise.
+   */
+  readonly guestMail?: 'sent' | 'held' | 'unsent'
 }
 
 export interface RsvpStatsDto {

@@ -75,8 +75,23 @@ export interface GuestMailLedger {
   /** Whether the relay **accepted** the mail. A queued, skipped, refused or merely claimed one has not been sent. */
   hasSent(rsvpId: GuestRsvpId, kind: GuestMailKind, key: string): Promise<boolean>
 
-  /** The queued mails still worth sending at `now`, the nearest deadline first, at most `limit`. */
-  pending(now: Date, limit: number): Promise<readonly PendingGuestMail[]>
+  /** The queued mails still worth sending at `now`, the nearest deadline first, `limit` of them after the first `offset`. */
+  pending(now: Date, limit: number, offset?: number): Promise<readonly PendingGuestMail[]>
+
+  /**
+   * Settles, as `skipped`, the queued mails of this reply and kind whose key starts with `keyPrefix`, except `exceptKey`
+   * (an earlier round of the same thing). How many.
+   */
+  settleQueued(
+    rsvpId: GuestRsvpId,
+    kind: GuestMailKind,
+    keyPrefix: string,
+    exceptKey: string,
+    at: Date,
+  ): Promise<number>
+
+  /** Whether the relay accepted a mail of this reply and kind whose key starts with `keyPrefix`. */
+  hasSentWithPrefix(rsvpId: GuestRsvpId, kind: GuestMailKind, keyPrefix: string): Promise<boolean>
 
   /** Settles, as `skipped`, the queued mails whose deadline passed before `now`: they are not looked at again. How many. */
   closeExpired(now: Date): Promise<number>

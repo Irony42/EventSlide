@@ -486,6 +486,17 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
       .map((row) => asEventId(row.event_id))
   }
 
+  async eventsWithGuestRepliesSince(since: Date): Promise<readonly EventId[]> {
+    return this.db
+      .prepare<[string], { readonly event_id: string }>(
+        `SELECT DISTINCT event_id FROM guest_rsvps
+          WHERE source <> 'host' AND created_at >= ?
+          ORDER BY event_id`,
+      )
+      .all(toIsoText(since))
+      .map((row) => asEventId(row.event_id))
+  }
+
   async digestCandidates(): Promise<readonly DigestCandidate[]> {
     return this.db
       .prepare<

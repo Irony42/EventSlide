@@ -134,6 +134,7 @@ describe('toRsvpListResponseDto', () => {
       unseen: 2,
       rsvpDigest: true,
       withMail: new Set([asGuestRsvpId('r-2')]),
+      mailOnPromote: new Set([asGuestRsvpId('r-2')]),
       mailCount: 1,
       guestMails: true,
     }

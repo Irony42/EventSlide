@@ -557,6 +557,67 @@ export const guestMailStoresContract = (
         expect(await subject.ledger.pending(T0, 0)).toEqual([])
       })
 
+      it('skips the first rows of the queue with an offset', async () => {
+        await admit('r-1')
+        for (const [i, key] of ['a', 'b', 'c'].entries()) {
+          await subject.ledger.enqueue(
+            rid('r-1'),
+            WEDDING,
+            'promoted',
+            key,
+            new Date(Date.UTC(2027, 4, 2 + i)),
+          )
+        }
+
+        expect((await subject.ledger.pending(T0, 2, 1)).map((m) => m.key)).toEqual(['b', 'c'])
+        expect((await subject.ledger.pending(T0, 5, 2)).map((m) => m.key)).toEqual(['c'])
+        expect(await subject.ledger.pending(T0, 5, 3)).toEqual([])
+      })
+
+      it('settles the other queued rounds of a kind by key prefix, and says whether one was sent', async () => {
+        await admit('r-1')
+        await admit('r-2')
+        const queue = (id: string, kind: 'promoted' | 'cancelled', key: string) =>
+          subject.ledger.enqueue(rid(id), WEDDING, kind, key, DUE)
+        await queue('r-1', 'promoted', 'promoted@1')
+        await queue('r-1', 'promoted', 'promoted@2')
+        await queue('r-1', 'promoted', 'other')
+        await queue('r-1', 'cancelled', 'promoted@x')
+        await queue('r-2', 'promoted', 'promoted@3')
+
+        expect(await subject.ledger.hasSentWithPrefix(rid('r-1'), 'promoted', 'promoted@')).toBe(
+          false,
+        )
+        expect(
+          await subject.ledger.settleQueued(rid('r-1'), 'promoted', 'promoted@', 'promoted@2', AT),
+        ).toBe(1)
+        expect(
+          (await subject.ledger.pending(T0, 10))
+            .map((m) => `${m.rsvpId}/${m.kind}/${m.key}`)
+            .sort(),
+        ).toEqual([
+          'r-1/cancelled/promoted@x',
+          'r-1/promoted/other',
+          'r-1/promoted/promoted@2',
+          'r-2/promoted/promoted@3',
+        ])
+        // Settled, a row is not enqueued again, and a sent round is seen by its prefix.
+        expect(
+          await subject.ledger.enqueue(rid('r-1'), WEDDING, 'promoted', 'promoted@1', DUE),
+        ).toBe(false)
+        await subject.ledger.note(rid('r-1'), WEDDING, 'promoted', 'promoted@2', AT, 'sent')
+        expect(await subject.ledger.hasSentWithPrefix(rid('r-1'), 'promoted', 'promoted@')).toBe(
+          true,
+        )
+        expect(await subject.ledger.hasSentWithPrefix(rid('r-2'), 'promoted', 'promoted@')).toBe(
+          false,
+        )
+        expect(await subject.ledger.hasSentWithPrefix(rid('r-1'), 'cancelled', 'promoted@')).toBe(
+          false,
+        )
+        expect(await subject.ledger.hasSentWithPrefix(rid('r-1'), 'promoted', 'other')).toBe(false)
+      })
+
       it('lists a mail whose deadline is this very instant, and settles unsent those whose deadline went by', async () => {
         await admit('r-1')
         await subject.ledger.enqueue(rid('r-1'), WEDDING, 'promoted', 'edge', T0)
