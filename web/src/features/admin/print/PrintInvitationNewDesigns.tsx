@@ -7,6 +7,7 @@ import type { DesignProps, PrintCardInvitation, PrintSurface } from './PrintCard
 import { TEXT, useSetText } from './PrintCardNewDesigns'
 import { wordIndexIn } from '../../../lib/invite/cardTexts'
 import { Photo } from './PrintCardParts'
+import { Roneo } from './PrintInvitationRoneo'
 import styles from './PrintInvitationNew.module.css'
 
 /**
@@ -396,9 +397,10 @@ function Binding() {
   )
 }
 
-/** The invitation-only designs that are drawn. Each PR of the lot adds its own (P8: Ronéo, ...). */
+/** The invitation-only designs that are drawn. Each PR of the lot adds its own (P7: Seyès, P8: Ronéo, ...). */
 export const INVITATION_LAYOUTS: Readonly<
   Record<Exclude<InvitationOnlyDesign, UndrawnInvitationDesign>, (props: DesignProps) => ReactNode>
 > = {
   seyes: Seyes,
+  roneo: Roneo,
 }

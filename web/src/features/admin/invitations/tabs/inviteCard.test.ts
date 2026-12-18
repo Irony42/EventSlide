@@ -105,6 +105,11 @@ describe('inviteCardOf, for the invitation designs of spec 46', () => {
     expect(view({ circled: 'gâteau' }).invitation.circled).toBe('verres')
   })
 
+  it('stamps « Venez nombreux » unless the host chose « Gratuit » himself', () => {
+    expect(view().invitation.stamp).toBe('venez')
+    expect(view({ stamp: 'gratuit' }).invitation.stamp).toBe('gratuit')
+  })
+
   it('never prints the address the host kept private', () => {
     const hidden = inviteCardOf(event, invite, {}, { showAddress: false, rsvp: rsvp() })
     expect(hidden.invitation.address).toBeNull()

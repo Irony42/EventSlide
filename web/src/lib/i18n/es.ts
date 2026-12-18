@@ -4481,6 +4481,10 @@ export const es: UiText = {
       circledHint:
         'La palabra que el bolígrafo rodea en la tarjeta del cuaderno: una palabra del mensaje corto.',
       circledAuto: 'Automática',
+      /* Spec 46 (Ronéo): the stamp's choice. */
+      stampLegend: 'Sello',
+      stampHint:
+        'El sello de la tarjeta Ciclostil. «Gratis» es una afirmación: elígelo solo si la entrada lo es.',
       degradedDress:
         'Para que todo quepa en 7 pt como mínimo en este diseño, se quita la línea de vestimenta.',
       degradedProgramme:
@@ -4650,6 +4654,8 @@ export const es: UiText = {
       subject: 'Asunto:',
       replyBefore: 'Respuesta antes del',
       noted: 'Apunta la fecha',
+      stampVenez: 'Venid muchos',
+      stampFree: 'Gratis',
       programme: 'Programa:',
       forHousehold: 'Para: ',
       dress: 'Vestimenta: ',

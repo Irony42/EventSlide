@@ -20,6 +20,7 @@ import { withoutBlocks } from '../../../../lib/print/degradeInvitation'
 import { DegradeNotice } from './DegradeNotice'
 import { PreviewBox } from './PreviewBox'
 import { useDegradedInvitation } from './useDegradedInvitation'
+import { duotonePending, whenDuotoneReady } from '../../../../lib/print/duotoneReady'
 import type { OutputProps } from './tabProps'
 import styles from './PrintTab.module.css'
 
@@ -218,16 +219,22 @@ export function PrintTab({
    * answer, then the browser's dialog opens; a list that cannot be read is said, and nothing is printed:
    * a card missing for a household is worse than no print.
    */
+  /** The dialog, once a Ronéo photograph in the sheet is made; at once when none is pending. */
+  const printNow = async (): Promise<void> => {
+    if (duotonePending()) await whenDuotoneReady()
+    window.print()
+  }
+
   const print = async (): Promise<void> => {
     if (!perHousehold) {
-      window.print()
+      await printNow()
       return
     }
     try {
       const fresh = await api.households(event.slug)
       flushSync(() => listed.replace(fresh))
       setStale(false)
-      window.print()
+      await printNow()
     } catch {
       setStale(true)
     }

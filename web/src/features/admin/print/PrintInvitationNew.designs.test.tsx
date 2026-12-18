@@ -27,6 +27,7 @@ const INVITATION: PrintCardInvitation = {
   day: 'samedi 13 mars 2027',
   dayShort: '13 mars 2027',
   dayLong: 'samedi 13 mars',
+  stamp: 'venez',
   dayMonth: '13 mars',
   moreLabel: 'La suite sur la page.',
   hours: '20 h',
@@ -81,10 +82,10 @@ const textOf = (container: HTMLElement): string =>
   (cardOf(container).textContent ?? '').replaceAll('\u00a0', ' ')
 
 describe('the invitation-only designs', () => {
-  it('are five, and only Cahier Seyès is drawn so far', () => {
+  it('are five, and Cahier Seyès and Ronéo are drawn so far', () => {
     expect(INVITATION_ONLY_DESIGNS).toEqual(['seyes', 'roneo', 'carnet', 'bocal', 'cuvee'])
-    expect(Object.keys(INVITATION_LAYOUTS)).toEqual(['seyes'])
-    expect([...UNDRAWN_INVITATION_DESIGNS, 'seyes'].sort()).toEqual(
+    expect(Object.keys(INVITATION_LAYOUTS)).toEqual(['seyes', 'roneo'])
+    expect([...UNDRAWN_INVITATION_DESIGNS, 'seyes', 'roneo'].sort()).toEqual(
       [...INVITATION_ONLY_DESIGNS].sort(),
     )
   })
@@ -124,7 +125,7 @@ describe('the invitation-only designs', () => {
   })
 
   it('draws an invitation design whose layout comes later as Essentiel, never as nothing', () => {
-    const { container } = draw(INVITATION, { design: 'roneo' })
+    const { container } = draw(INVITATION, { design: 'carnet' })
     expect(cardOf(container).getAttribute('data-print-card')).toBe('essentiel')
   })
 })

@@ -1,5 +1,6 @@
 import type { EventDto, GuestRsvpPageDto } from '../../../lib/api/dto'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
+import { INVITE_STAMPS } from './tabs/invitePreferences'
 import { circleCandidates } from '../../../lib/invite/cardTexts'
 import {
   OFFERED_INVITATION_DESIGNS,
@@ -31,6 +32,7 @@ export interface AppearancePanelProps {
 export function AppearancePanel({ event, invite, look, rsvp }: AppearancePanelProps) {
   const t = useTranslations()
   const text = t.guestInvite.host
+  const card = t.guestInvite.card
   const { preferences, update, updateSoft, photoUrl, photoKept, choosePhoto } = look
   const view = inviteCardOf(event, invite, preferences, { showAddress: true, rsvp })
   const { lang, design, focusX, focusY, eventColour, chosen, hue, texts, invitation } = view
@@ -92,6 +94,29 @@ export function AppearancePanel({ event, invite, look, rsvp }: AppearancePanelPr
                   onChange={() => setCircled(word)}
                 />
                 {word}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
+
+      {design === 'roneo' ? (
+        <fieldset className={styles['group']}>
+          <legend className={styles['legend']}>{text.stampLegend}</legend>
+          <p className={styles['help']}>{text.stampHint}</p>
+          <div className={styles['words']}>
+            {INVITE_STAMPS.map((stamp) => (
+              <label key={stamp} className={styles['word']}>
+                <input
+                  type="radio"
+                  name="invite-stamp"
+                  checked={(preferences.stamp ?? 'venez') === stamp}
+                  onChange={() => {
+                    const { stamp: _dropped, ...rest } = preferences
+                    update(stamp === 'venez' ? rest : { ...rest, stamp })
+                  }}
+                />
+                {stamp === 'venez' ? card.stampVenez : card.stampFree}
               </label>
             ))}
           </div>

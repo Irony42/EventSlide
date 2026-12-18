@@ -5173,6 +5173,10 @@ export const fr = {
       circledHint:
         'Le mot que le stylo entoure sur la carte Cahier Seyès\u00a0: un mot du petit mot.',
       circledAuto: 'Automatique',
+      /* Spec 46 (Ronéo): the stamp's choice. */
+      stampLegend: 'Tampon',
+      stampHint:
+        'Le tampon de la carte Ronéo. « Gratuit » est une affirmation : choisissez-le seulement si l’entrée l’est.',
       degradedDress:
         'Pour que tout tienne en 7 pt au moins sur ce dessin, la ligne «\u00a0tenue\u00a0» est retirée.',
       degradedProgramme:
@@ -5349,6 +5353,8 @@ export const fr = {
       subject: 'Sujet\u00a0:',
       replyBefore: 'Réponse avant',
       noted: 'À noter',
+      stampVenez: 'Venez nombreux',
+      stampFree: 'Gratuit',
       programme: 'Au programme\u00a0:',
       forHousehold: 'Pour\u00a0: ',
       dress: 'Tenue\u00a0: ',

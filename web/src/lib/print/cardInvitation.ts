@@ -32,6 +32,8 @@ export interface PrintCardInvitation {
   readonly dress: string | null
   /** The word circled by hand on a Seyès card, or `null`. */
   readonly circled: string | null
+  /** The stamp of a Ronéo card: « Venez nombreux » (the default) or « Gratuit », which only the host may claim. */
+  readonly stamp: 'venez' | 'gratuit'
   /** The replies' deadline as a reader says it (« 14 décembre »), only while replies are not off. */
   readonly reply: string | null
   /** Replies are on: the image says « Répondre : <link> », else « Détails : <link> ». */

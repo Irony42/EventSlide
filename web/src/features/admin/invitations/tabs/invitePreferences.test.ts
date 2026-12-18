@@ -128,12 +128,25 @@ describe('invite preferences', () => {
 describe('invite preferences of spec 46', () => {
   const store = (value: unknown) => window.localStorage.setItem(KEY, JSON.stringify(value))
 
-  it('keeps Cahier Seyès, which is drawn, and drops a design a later PR draws', () => {
-    store({ design: 'seyes' })
-    expect(readInvitePreferences('fete').design).toBe('seyes')
-    for (const design of ['roneo', 'carnet', 'bocal', 'cuvee', 'inconnu']) {
+  it('keeps Cahier Seyès and Ronéo, which are drawn, and drops a design a later PR draws', () => {
+    for (const design of ['seyes', 'roneo']) {
+      store({ design })
+      expect(readInvitePreferences('fete').design).toBe(design)
+    }
+    for (const design of ['carnet', 'bocal', 'cuvee', 'inconnu']) {
       store({ design })
       expect(readInvitePreferences('fete').design).toBeUndefined()
+    }
+  })
+
+  it('keeps the stamp of Ronéo when it is one of the two, and drops any other', () => {
+    for (const stamp of ['venez', 'gratuit']) {
+      store({ stamp })
+      expect(readInvitePreferences('fete').stamp).toBe(stamp)
+    }
+    for (const stamp of ['offert', 3, null]) {
+      store({ stamp })
+      expect(readInvitePreferences('fete').stamp).toBeUndefined()
     }
   })
 

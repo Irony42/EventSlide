@@ -4358,6 +4358,10 @@ export const nl: UiText = {
       circledHint:
         'Het woord dat de pen omcirkelt op de schriftkaart: een woord uit het korte berichtje.',
       circledAuto: 'Automatisch',
+      /* Spec 46 (Ronéo): the stamp's choice. */
+      stampLegend: 'Stempel',
+      stampHint:
+        'De stempel van de Stencil-kaart. “Gratis” is een bewering: kies hem alleen als de toegang gratis is.',
       degradedDress: 'Zodat alles minstens 7 pt past op dit ontwerp, vervalt de kledinglijn.',
       degradedProgramme: 'Zodat alles minstens 7 pt past op dit ontwerp, vervalt het programma.',
       degradedWord: 'Zodat alles minstens 7 pt past op dit ontwerp, wordt het berichtje ingekort.',
@@ -4525,6 +4529,8 @@ export const nl: UiText = {
       subject: 'Onderwerp:',
       replyBefore: 'Antwoord vóór',
       noted: 'Noteer de datum',
+      stampVenez: 'Kom allemaal',
+      stampFree: 'Gratis',
       programme: 'Programma:',
       forHousehold: 'Voor: ',
       dress: 'Kleding: ',
