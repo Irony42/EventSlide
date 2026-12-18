@@ -536,8 +536,41 @@ describe('GET /api/site/activation', () => {
   })
 
   it('refuses a period it does not know, and a key it does not read', async () => {
-    expect((await operatorGets('/api/site/activation?period=7d')).response.status).toBe(400)
+    expect((await operatorGets('/api/site/activation?period=1y')).response.status).toBe(400)
     expect((await operatorGets('/api/site/activation?period=all&x=1')).response.status).toBe(400)
+  })
+})
+
+describe('GET /api/site/stats', () => {
+  it('answers the figures of the period, instants as ISO text, and never caches them', async () => {
+    const { response } = await operatorGets('/api/site/stats?period=7d')
+
+    expect(response.status).toBe(200)
+    expect(response.headers['cache-control']).toBe('no-store')
+    expect(response.body).toMatchObject({
+      period: '7d',
+      finishedMinPhotos: 10,
+      activity: { photos: 0, clips: 0, medianPhotosPerEvent: null },
+    })
+    expect(response.body.activity.changes).not.toBeNull()
+    expect(response.body.heatmap).toHaveLength(168)
+    expect(response.body.languages.guests).toBeNull()
+    expect(response.body.accounts.accounts).toBeGreaterThan(0)
+    expect(new Date(response.body.asOf).toISOString()).toBe(response.body.asOf)
+  })
+
+  it('has no change against a previous period for all time, and reads thirty days when none is named', async () => {
+    const all = await operatorGets('/api/site/stats?period=all')
+    const named = await operatorGets('/api/site/stats')
+
+    expect(all.response.body.activity.changes).toBeNull()
+    expect(all.response.body.since).toBeNull()
+    expect(named.response.body.period).toBe('30d')
+  })
+
+  it('refuses a period it does not know, and a key it does not read', async () => {
+    expect((await operatorGets('/api/site/stats?period=1y')).response.status).toBe(400)
+    expect((await operatorGets('/api/site/stats?period=all&x=1')).response.status).toBe(400)
   })
 })
 
