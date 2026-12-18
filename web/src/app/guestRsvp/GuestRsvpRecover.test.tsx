@@ -8,7 +8,9 @@ import {
   forgetEditToken,
   forgetTakenRecoverToken,
   readStoredEditToken,
+  readStoredHouseholdToken,
   storeEditToken,
+  storeHouseholdToken,
 } from '../../lib/rsvp/rsvpDevice'
 import type { Api } from '../../lib/api/client'
 import {
@@ -192,5 +194,84 @@ describe('a recovery link (#k=)', () => {
 
     await screen.findByRole('button', { name: t.delete })
     expect(guestRecoverConfirm).toHaveBeenCalledWith(TOKEN, 'ZYXWVUTS87654321')
+  })
+})
+
+describe('a recovery link that fails or succeeds (spec 45)', () => {
+  const link = () => window.history.replaceState(null, '', `/i/${TOKEN}#k=ABCDEFGH12345678`)
+
+  it('says the connection failed, not that the link expired, and a retry spends the same link', async () => {
+    const user = userEvent.setup()
+    link()
+    const guestRecoverConfirm = vi
+      .fn<Api['guestRecoverConfirm']>()
+      .mockRejectedValueOnce(new ApiError(0, 'network'))
+      .mockResolvedValueOnce({ editToken: 'brand-new-token-1' })
+    const guestRsvp = vi.fn(async () => ({ rsvp: aGuestOwnRsvp(), mail: null }))
+    render({ guestRecoverConfirm, guestRsvp })
+
+    expect(await screen.findByText(t.recoverOpenFailed)).toBeInTheDocument()
+    expect(screen.queryByText(t.recoverExpired)).not.toBeInTheDocument()
+    expect(window.location.hash).toBe('')
+
+    await user.click(screen.getByRole('button', { name: t.recoverRetry }))
+
+    await screen.findByRole('button', { name: t.delete })
+    expect(guestRecoverConfirm).toHaveBeenCalledTimes(2)
+    expect(guestRecoverConfirm).toHaveBeenLastCalledWith(TOKEN, 'ABCDEFGH12345678')
+    expect(readStoredEditToken(TOKEN)).toBe('brand-new-token-1')
+    expect(screen.queryByText(t.recoverOpenFailed)).not.toBeInTheDocument()
+  })
+
+  it('treats a server error as a failure to retry, and only a 404 as a dead link', async () => {
+    link()
+    render({ guestRecoverConfirm: vi.fn(async () => Promise.reject(new ApiError(503, 'server'))) })
+
+    expect(await screen.findByText(t.recoverOpenFailed)).toBeInTheDocument()
+    expect(screen.queryByText(t.recoverExpired)).not.toBeInTheDocument()
+  })
+
+  it('also offers the retry on a closed invitation', async () => {
+    link()
+    render(
+      { guestRecoverConfirm: vi.fn(async () => Promise.reject(new ApiError(0, 'network'))) },
+      aGuestRsvpPage({ state: 'closed', mailOffered: true }),
+    )
+
+    expect(await screen.findByText(t.recoverOpenFailed)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: t.recoverRetry })).toBeInTheDocument()
+  })
+
+  it('keeps the household link of the device until the recovery link opened', async () => {
+    storeHouseholdToken(TOKEN, 'HOUSEHOLD-LINK-1')
+    link()
+    render({ guestRecoverConfirm: vi.fn(async () => Promise.reject(new ApiError(0, 'network'))) })
+    await screen.findByText(t.recoverOpenFailed)
+    expect(readStoredHouseholdToken(TOKEN)).toBe('HOUSEHOLD-LINK-1')
+  })
+
+  it('keeps the household link when the link is refused', async () => {
+    storeHouseholdToken(TOKEN, 'HOUSEHOLD-LINK-1')
+    link()
+    render({
+      guestRecoverConfirm: vi.fn(async () =>
+        Promise.reject(new ApiError(404, 'rsvp.recoverExpired')),
+      ),
+    })
+    await screen.findByText(t.recoverExpired)
+    expect(readStoredHouseholdToken(TOKEN)).toBe('HOUSEHOLD-LINK-1')
+  })
+
+  it('forgets the household link once the recovery link opened', async () => {
+    storeHouseholdToken(TOKEN, 'HOUSEHOLD-LINK-1')
+    link()
+    render({
+      guestRecoverConfirm: vi.fn(async () => ({ editToken: 'brand-new-token-1' })),
+      guestRsvp: vi.fn(async () => ({ rsvp: aGuestOwnRsvp(), mail: null })),
+    })
+
+    await screen.findByRole('button', { name: t.delete })
+
+    expect(readStoredHouseholdToken(TOKEN)).toBeNull()
   })
 })

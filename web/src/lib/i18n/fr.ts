@@ -4851,6 +4851,8 @@ export const fr = {
       recoverBusy: 'Trop de demandes pour le moment. Réessayez plus tard.',
       recoverFailed: 'La demande n’a pas pu partir. Réessayez.',
       recoverExpired: 'Ce lien n’est plus valable. Demandez-en un nouveau.',
+      recoverOpenFailed: 'Le lien n’a pas pu être ouvert : la connexion a échoué. Réessayez.',
+      recoverRetry: 'Réessayer',
       mailSent: (masked: string) => `Un e-mail avec votre lien part à ${masked}.`,
       noticeNames:
         'Votre réponse est vue par l’organisateur. Seul votre prénom peut être montré à toute personne qui a le lien de l’invitation, si vous cochez la case. Elle est effacée au plus tard deux mois après la fête. Vous pouvez la modifier ou la supprimer avec votre lien.',

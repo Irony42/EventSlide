@@ -88,6 +88,10 @@ export interface GuestRsvpState {
   readonly forgotten: boolean
   /** The recovery link of a mail opened nothing (spec 45): too old, or already used. */
   readonly recoverExpired: boolean
+  /** The recovery link could not be opened for want of a network (not a refusal): the link is kept, ask again. */
+  readonly recoverFailed: boolean
+  /** Opens the recovery link again after `recoverFailed`. */
+  readonly retryRecover: () => void
   /** A mail with the link was just asked for (spec 45): the page says where it goes. */
   readonly receipt: boolean
   readonly submit: (input: GuestRsvpInput, website: string) => Promise<boolean>
@@ -118,6 +122,9 @@ const failureOf = (cause: unknown): string => {
 
 const isNotFound = (cause: unknown): boolean =>
   cause instanceof ApiError && cause.code === 'rsvp.notFound'
+
+/** A recovery link the server refused (`404 rsvp.recoverExpired`): unknown, expired or already opened. */
+const isRefusedLink = (cause: unknown): boolean => cause instanceof ApiError && cause.status === 404
 
 /** The tokens the device holds, decided at the start and again when another link is pasted in. */
 interface Held {
@@ -161,9 +168,8 @@ export const useGuestRsvp = (
       }
     }
     if (fromRecoverLink !== null) {
-      // A recovery link is a reply's: the device is not the household's any more. Its old token (if any) is read
-      // only once the link was opened, which replaces it.
-      forgetHouseholdToken(token)
+      // A recovery link is a reply's, but the device forgets its household only once the link was opened (a refused
+      // or failed opening must not cost the household link it held). Its old token (if any) is read only then.
       return {
         household: null,
         edit: readStoredEditToken(token),
@@ -200,6 +206,9 @@ export const useGuestRsvp = (
       : 'reading',
   )
   const [recoverExpired, setRecoverExpired] = useState(false)
+  const [recoverFailed, setRecoverFailed] = useState(false)
+  // The link's token, kept in memory while its opening failed for want of a network: a retry spends it then.
+  const pendingRecover = useRef<string | null>(null)
   const [own, setOwn] = useState<OwnReply | null>(null)
   const [older, setOlder] = useState<OwnReply | null>(null)
   const [household, setHousehold] = useState<HouseholdView | null>(null)
@@ -223,23 +232,45 @@ export const useGuestRsvp = (
     let alive = true
     const call =
       opening.get(recovering) ??
-      api.guestRecoverConfirm(token, recovering).finally(() => {
-        forgetTakenRecoverToken(token)
-        opening.delete(recovering)
-      })
+      api
+        .guestRecoverConfirm(token, recovering)
+        .then(
+          (opened) => {
+            forgetTakenRecoverToken(token)
+            return opened
+          },
+          (cause: unknown) => {
+            // Spent or refused: nothing left to open. A failed network keeps the token in memory, for a retry.
+            if (isRefusedLink(cause)) forgetTakenRecoverToken(token)
+            throw cause
+          },
+        )
+        .finally(() => {
+          opening.delete(recovering)
+        })
     opening.set(recovering, call)
     call.then(
       ({ editToken }) => {
         if (!alive) return
+        pendingRecover.current = null
+        // Only now: the link opened, the device is this reply's and no household's any more.
+        forgetHouseholdToken(token)
+        setHouseholdToken(null)
         storeEditToken(token, editToken)
         setForgotten(false)
         setInitial((current) => ({ ...current, edit: editToken, recover: null }))
       },
-      () => {
+      (cause: unknown) => {
         if (!alive) return
-        // Unknown, expired, already opened (or a lost network): the device keeps what it held, and the page says
-        // the link opens nothing.
-        setRecoverExpired(true)
+        // The device keeps what it held either way. A refusal (404: unknown, expired, already opened) says the link
+        // opens nothing; anything else (a lost network, a 5xx) keeps the link in memory so that a retry can spend it.
+        if (isRefusedLink(cause)) {
+          pendingRecover.current = null
+          setRecoverExpired(true)
+        } else {
+          pendingRecover.current = recovering
+          setRecoverFailed(true)
+        }
         setInitial((current) => ({ ...current, recover: null }))
         setPhase('ready')
       },
@@ -559,6 +590,14 @@ export const useGuestRsvp = (
     [api, token, write, older],
   )
 
+  const retryRecover = useCallback(() => {
+    const kept = pendingRecover.current
+    if (kept === null) return
+    setRecoverFailed(false)
+    setPhase('reading')
+    setInitial((current) => ({ ...current, recover: kept }))
+  }, [])
+
   const clearFailure = useCallback(() => setFailure(null), [])
   const reject = useCallback((code: string) => setFailure(code), [])
 
@@ -578,6 +617,8 @@ export const useGuestRsvp = (
     failure,
     forgotten,
     recoverExpired,
+    recoverFailed,
+    retryRecover,
     receipt,
     submit,
     update,

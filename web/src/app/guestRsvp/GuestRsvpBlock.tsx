@@ -267,6 +267,19 @@ export function GuestRsvpBlock({
     : state.householdIncomplete
       ? t.householdIncomplete
       : null
+  const recoverNotice = state.recoverExpired ? (
+    <p className={styles['deleted']} role="alert">
+      {t.recoverExpired}
+    </p>
+  ) : state.recoverFailed ? (
+    <div className={styles['deleted']} role="alert">
+      <p>{t.recoverOpenFailed}</p>
+      <Button type="button" onClick={state.retryRecover}>
+        {t.recoverRetry}
+      </Button>
+    </div>
+  ) : null
+
   const deadNotice =
     deadText === null || deleted ? null : (
       <p className={styles['deleted']} role="status">
@@ -924,7 +937,7 @@ export function GuestRsvpBlock({
           <h2>{t.closedTitle}</h2>
           <p>{t.closedSub}</p>
         </div>
-        {state.recoverExpired ? <p role="alert">{t.recoverExpired}</p> : null}
+        {recoverNotice}
         {recover}
       </section>
     )
@@ -934,11 +947,7 @@ export function GuestRsvpBlock({
     <section className={styles['block']}>
       {deleted ? <p className={styles['deleted']}>{t.deleted}</p> : null}
       {state.forgotten && !deleted ? <p className={styles['deleted']}>{t.forgotten}</p> : null}
-      {state.recoverExpired && !deleted ? (
-        <p className={styles['deleted']} role="alert">
-          {t.recoverExpired}
-        </p>
-      ) : null}
+      {deleted ? null : recoverNotice}
       {deadNotice}
       {greeting}
       <h2>{t.title}</h2>

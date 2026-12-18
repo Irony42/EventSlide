@@ -3949,6 +3949,8 @@ export const pt: UiText = {
       recoverBusy: 'Muitas solicitações no momento. Tente novamente mais tarde.',
       recoverFailed: 'Não foi possível enviar o pedido. Tente novamente.',
       recoverExpired: 'Este link não é mais válido. Peça um novo.',
+      recoverOpenFailed: 'Não foi possível abrir o link: a conexão falhou. Tente novamente.',
+      recoverRetry: 'Tentar novamente',
       mailSent: (masked: string) => `Um e-mail com o seu link está a caminho de ${masked}.`,
       noticeNames:
         'Sua resposta é vista pelo anfitrião. Apenas o seu primeiro nome pode ser mostrado a qualquer pessoa que tenha o link do convite, se você marcar a caixa. Ela é apagada, no máximo, dois meses depois da festa. Você pode alterá-la ou excluí-la com o seu link.',

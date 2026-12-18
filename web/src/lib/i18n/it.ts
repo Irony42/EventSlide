@@ -4122,6 +4122,8 @@ export const it: UiText = {
       recoverBusy: 'Troppe richieste al momento. Riprova più tardi.',
       recoverFailed: 'Non è stato possibile inviare la richiesta. Riprova.',
       recoverExpired: 'Questo link non è più valido. Chiedine uno nuovo.',
+      recoverOpenFailed: 'Non è stato possibile aprire il link: connessione non riuscita. Riprova.',
+      recoverRetry: 'Riprova',
       mailSent: (masked: string) => `Un’e-mail con il tuo link sta arrivando a ${masked}.`,
       noticeNames:
         'La tua risposta la vede chi organizza. Solo il tuo nome (la prima parola del tuo nome) può essere mostrato a chiunque abbia il link dell’invito, se spunti la casella. Viene cancellata al più tardi due mesi dopo la festa. Puoi modificarla o eliminarla con il tuo link.',
