@@ -84,7 +84,8 @@ describe('rhythmWindow', () => {
   it('takes the first of two equal peaks', () => {
     const rhythm = rhythmWindow([slot(0, 5), slot(300, 5)])
 
-    expect(rhythm.counts[0]).toBe(5)
+    expect(rhythm.start).toEqual(new Date(0))
+    expect(rhythm.counts).toEqual([5])
   })
 })
 

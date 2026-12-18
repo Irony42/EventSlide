@@ -1464,3 +1464,18 @@ is kept), and adds no setting. Take the steps of [Upgrading with Docker](#upgrad
   instead of two, and "Wedding" has a fine double frame instead of its corner ornaments.
   Guests download each ambiance's decor only when their event uses it.
 - **Nothing to set.** There is no switch to turn the decor off: a weak projecting machine sheds it by itself.
+
+## Upgrading to 3.26 (not released yet)
+
+3.26.0 is a minor release: it breaks nothing the policy above promises to keep, so there is no `BREAKING` section. It
+applies **one migration**, 051 (`site_metrics_daily`: one row a day with the media disk's used and free bytes, and an index
+on `clip_jobs` for the server monitor), and adds no setting. Take the steps of [Upgrading with Docker](#upgrading-with-docker),
+or [without](#without-docker), with `vX.Y.Z` as `v3.26.0`.
+
+### A Statistics page and a server monitor for the operator
+
+- On a box with `SITE_ADMIN=on`, the operator console has a **Statistics** page. Its first card, **Server**, shows the room on the
+  disks, the memory, the load, what is busy and what the services did, refreshed every ten seconds, with two 24-hour curves.
+  The curves are kept in memory and start again at every restart; the only history kept is the disk's, one reading a day.
+- **Nothing to set.** Memory against its ceiling needs cgroup v2 in a container; without it the card shows the process's
+  memory and no ceiling. The diagnostic and the activation funnel moved from the Clients page to the Statistics page.

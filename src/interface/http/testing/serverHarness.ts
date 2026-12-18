@@ -11,6 +11,7 @@ import { buildTestWorld, type TestWorld } from './middlewareHarness'
 import type { HttpConfig, HttpDeps } from '../types'
 import { createStreamHub, type StreamHub } from '../routes/streamRoutes'
 import type { HttpUseCases } from '../useCases'
+import type { HttpMetrics } from '../../../application/ports/httpMetrics'
 import type { Logger } from '../../../application/ports/logger'
 
 /**
@@ -82,6 +83,7 @@ export const notWiredUseCases = (): HttpUseCases => ({
   listSiteAccounts: notWired('listSiteAccounts'),
   getActivationFunnel: notWired('getActivationFunnel'),
   getDiagnostic: notWired('getDiagnostic'),
+  getServerStatus: notWired('getServerStatus'),
   listSiteAudit: notWired('listSiteAudit'),
   provisionClientOwner: notWired('provisionClientOwner'),
   listSignupsForOperator: notWired('listSignupsForOperator'),
@@ -306,6 +308,8 @@ export interface ServerHarnessOptions {
   readonly mailer?: HttpDeps['mailer']
   /** Where a built web app lives. Omitted means "API only", as in most tests. */
   readonly clientDir?: string
+  /** The operator's server monitor counters (spec 44), to see what the real server feeds them. */
+  readonly httpMetrics?: HttpMetrics
   /**
    * The session store `buildServer` is handed. Defaults to a real `MemoryStore`.
    *
@@ -359,6 +363,7 @@ export const buildServerHarness = ({
   usecases = {},
   mailer,
   clientDir,
+  httpMetrics,
   sessionStore = new session.MemoryStore(),
   logger,
   users,
@@ -424,6 +429,7 @@ export const buildServerHarness = ({
       },
     },
     ...(clientDir === undefined ? {} : { clientDir }),
+    ...(httpMetrics === undefined ? {} : { httpMetrics }),
   })
 
   return { ...world, app, health, deps }

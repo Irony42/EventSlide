@@ -117,7 +117,7 @@ import { buildServer } from '../interface/http/server'
 import { createStreamHub, type StreamHub } from '../interface/http/routes/streamRoutes'
 import type { HttpConfig, HttpDeps } from '../interface/http/types'
 import type { PresenterContext } from '../interface/http/presenters/presenters'
-import { buildUseCases, type Adapters, type UseCases } from './usecases'
+import { buildUseCases, type Adapters, type ServerMonitorAdapters, type UseCases } from './usecases'
 import { createClipWorker, type ClipWorker } from './clipWorker'
 import { createAlbumBookWorker, type AlbumBookWorker } from './albumBookWorker'
 import { createAlbumExportWorker, type AlbumExportWorker } from './exportWorker'
@@ -135,6 +135,13 @@ import {
   type MediaSweeper,
 } from './mediaSweeper'
 import { createDbOptimizer, type DbOptimizer } from './dbOptimizer'
+import { createServerSampler, type ServerSampler } from './serverSampler'
+import { createHistoryBuffer } from '../domain/site/serverHistory'
+import { SqliteServerFacts } from '../infrastructure/db/sqliteServerFacts'
+import { SqliteSiteMetricsDaily } from '../infrastructure/db/sqliteSiteMetricsDaily'
+import { createInMemoryHttpMetrics } from '../infrastructure/system/inMemoryHttpMetrics'
+import { createLiveLoadRegistry } from '../infrastructure/system/liveLoadRegistry'
+import { createSystemServerProbe } from '../infrastructure/system/systemServerProbe'
 import { createReservationReaper, type ReservationReaper } from './reservationReaper'
 import { makeWarnAuditRetentionDefault } from '../application/usecases/audit/warnAuditRetentionDefault'
 import { createHttpPushSender } from '../infrastructure/push/httpPushSender'
@@ -232,6 +239,8 @@ export interface Container {
    * `null` and with no switch: it is a no-op unless the data changed, and costs milliseconds.
    */
   readonly dbOptimizer: DbOptimizer
+  /** The operator's server monitor: one sample a minute into the 24-hour ring, and the day's disk reading (spec 44). */
+  readonly serverSampler: ServerSampler
   /**
    * The one way `/api/ready` learns a shutdown is under way (docs/ARCHITECTURE.md
    * "Graceful shutdown"). `main/index.ts` calls `markShuttingDown()` as the very first
@@ -582,6 +591,35 @@ export const createContainer = async (
   const decorateGate =
     options.decorate?.photoProcessingGate ?? ((real: PhotoProcessingGate) => real)
 
+  // One gate for the whole process, so the HTTP route and the Telegram drain, which reach
+  // `uploadPhotos` through the same bag, never add up to more than the setting says.
+  const photoProcessingGate = decorateGate(
+    createFifoPhotoProcessingGate({ limit: config.uploads.maxConcurrentPhotoProcessing }),
+  )
+
+  // The operator's server monitor (spec 44): in-memory counters and the probe of the box, read by one
+  // use case. The upload limiters are built by `buildServer`, which binds their gauges below.
+  const serverProbe = createSystemServerProbe({
+    mediaRoot,
+    databasePath: resolve(config.storage.databasePath),
+  })
+  const serverMonitor: ServerMonitorAdapters = {
+    probe: serverProbe,
+    http: createInMemoryHttpMetrics(options.clock ?? systemClock),
+    load: { read: () => liveLoad.reader.read() },
+    facts: new SqliteServerFacts(db),
+    history: createHistoryBuffer(),
+    daily: new SqliteSiteMetricsDaily(db),
+  }
+  const liveLoad = createLiveLoadRegistry({
+    photoProcessing: {
+      inUse: () => photoProcessingGate.inUse(),
+      waiting: () => photoProcessingGate.waiting(),
+      limit: config.uploads.maxConcurrentPhotoProcessing,
+    },
+    streams: () => streamHub.inUse(),
+  })
+
   const adapters: Adapters = {
     clock: options.clock ?? systemClock,
     /**
@@ -632,11 +670,7 @@ export const createContainer = async (
     imageProcessor: decorateImageProcessor(
       createSharpImageProcessor({ maxPixels: config.uploads.maxPixels }),
     ),
-    // One gate for the whole process, so the HTTP route and the Telegram drain, which reach
-    // `uploadPhotos` through the same bag, never add up to more than the setting says.
-    photoProcessingGate: decorateGate(
-      createFifoPhotoProcessingGate({ limit: config.uploads.maxConcurrentPhotoProcessing }),
-    ),
+    photoProcessingGate,
     videoTranscoder,
     audioTranscoder,
     contentHasher: sha256ContentHasher,
@@ -649,6 +683,7 @@ export const createContainer = async (
     siteOverview: new SqliteSiteOverview(db),
     activationFunnel: new SqliteActivationFunnel(db),
     siteClientStats: new SqliteSiteClientStats(db),
+    serverMonitor,
     boxFacts: staticBoxFacts({
       ffmpeg: capability.available,
       voiceEnabled: config.voice.enabled,
@@ -738,6 +773,7 @@ export const createContainer = async (
     operatorContactEmail: config.operator.contactEmail,
     termsOfUse: config.termsOfUse,
     mfaIssuer: config.operator.name ?? 'EventSlide',
+    serverMonitor: { appVersion: version, mailDailyCap: config.hostMail.followUpMaxPerDay },
     signup: {
       mode: config.signup.mode,
       maxPerDay: config.signup.maxPerDay,
@@ -889,6 +925,13 @@ export const createContainer = async (
   /** The planner's statistics, once a day: see `dbOptimizer.ts`. */
   const dbOptimizer = createDbOptimizer({
     optimize: () => optimizeDatabase(db, logger),
+    logger,
+    clock: adapters.clock,
+  })
+
+  /** One sample of the box a minute, for the operator's server monitor: see `serverSampler.ts`. */
+  const serverSampler = createServerSampler({
+    sample: () => usecases.recordServerSample(),
     logger,
     clock: adapters.clock,
   })
@@ -1209,6 +1252,8 @@ export const createContainer = async (
   const app = buildServer({
     deps: httpDeps,
     streamHub,
+    httpMetrics: serverMonitor.http,
+    onUploadGauges: (gauges) => liveLoad.bindUploads(gauges),
     usecases,
     sessionStore,
     presenter,
@@ -1273,6 +1318,7 @@ export const createContainer = async (
     mediaReconciliation,
     reservationReaper,
     dbOptimizer,
+    serverSampler,
     schedule,
     testSessions,
     clipWorker,
@@ -1292,6 +1338,8 @@ export const createContainer = async (
       mediaReconciliation?.stop()
       reservationReaper.stop()
       dbOptimizer.stop()
+      serverSampler.stop()
+      serverProbe.stop()
       schedule?.stop()
       testSessions.stop()
       clipWorker.stop()

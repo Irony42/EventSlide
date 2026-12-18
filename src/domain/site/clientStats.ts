@@ -100,9 +100,9 @@ export const rhythmWindow = (
     const slot = Math.floor(quarter.start.getTime() / RHYTHM_SLOT_MS)
     bySlot.set(slot, (bySlot.get(slot) ?? 0) + quarter.count)
   }
-  const slots = [...bySlot.keys()].sort((a, b) => a - b)
-  const first = slots[0] ?? 0
-  const last = slots[slots.length - 1] ?? first
+  const ascending = [...bySlot].sort(([a], [b]) => a - b)
+  const first = Math.min(...bySlot.keys())
+  const last = Math.max(...bySlot.keys())
   const span = last - first + 1
 
   let from = first
@@ -110,8 +110,7 @@ export const rhythmWindow = (
   if (span > maxPoints) {
     let peak = first
     let peakCount = -1
-    for (const slot of slots) {
-      const count = bySlot.get(slot) ?? 0
+    for (const [slot, count] of ascending) {
       if (count > peakCount) {
         peak = slot
         peakCount = count
