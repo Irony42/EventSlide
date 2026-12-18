@@ -24,9 +24,10 @@ const hasPublicDomain = (address: string): boolean => {
   const domain = address.slice(address.lastIndexOf('@') + 1)
   if (domain.includes('[')) return false
   const labels = domain.split('.')
-  const last = labels[labels.length - 1] ?? ''
   return (
-    labels.length >= 2 && labels.every((label) => label.length > 0) && TOP_LEVEL_LABEL.test(last)
+    labels.length >= 2 &&
+    labels.every((label) => label.length > 0) &&
+    TOP_LEVEL_LABEL.test(domain.slice(domain.lastIndexOf('.') + 1))
   )
 }
 

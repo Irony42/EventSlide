@@ -40,6 +40,8 @@ describe('guestMailSafeLine', () => {
     'Photos sur exemple｡fr',
     'Photos sur ｅｘｅｍｐｌｅ.ｆｒ',
     'Chez lea＠exemple.fr',
+    'Chez lea＠hote',
+    'ｈｔｔｐｓ：／／hote',
     'ｈｔｔｐｓ：／／x.test',
   ])('is null when %s holds a web address or a domain', (text) => {
     expect(guestMailSafeLine(text)).toBeNull()
