@@ -1514,8 +1514,8 @@ is `ghcr.io/irony42/eventslide:3.26.0`.
 
 - **`GUEST_MAILS`** (`off` by default, or `on`) and **`GUEST_MAIL_MAX_PER_DAY`** (`off` by default, meaning no ceiling
   of its own, or a whole number of mails to guests per UTC day, 1 to 100000) are read and checked at boot; a malformed
-  value refuses the boot and a blank one counts as absent. **A box that sets neither changes nothing**: no field, no
-  route, no mail, and the migrations' tables stay empty.
+  value refuses the boot and a blank one counts as absent. **A box that sets neither sends no mail to guests**: no field, no
+  route, no guest mail, and the migrations' tables stay empty.
 - **Before you turn it on:** an address per reply is **a new personal datum**, kept in clear and erased with the reply,
   never shown to the host. Say so in your privacy policy first. It needs a working relay (`SMTP_URL`, `MAIL_FROM`);
   without one nothing is offered. **`GUEST_MAIL_MAX_PER_DAY` is the guests' own daily ceiling**: set it **lower** than
@@ -1535,8 +1535,8 @@ is `ghcr.io/irony42/eventslide:3.26.0`.
 - **Two host notices join the replies' family** ("Security and e-mails", "replies"; `HOST_MAIL_NOTICES=off` stops them):
   a place was freed while a waiting reply fits (at most three per event) and the first reply of a guest (to the owners
   who did not tick the daily summary). The mails that wait for a better hour are replayed by the retention sweep
-  (`RETENTION_SWEEP_INTERVAL_MINUTES`) and by `npm run purge`, before the replies' erasure. Nothing is written unless
-  `GUEST_MAILS` is on.
+  (`RETENTION_SWEEP_INTERVAL_MINUTES`) and by `npm run purge`, before the replies' erasure. **These two notices go to the owners on every box with a mail relay, with no need for
+  `GUEST_MAILS`**: set `HOST_MAIL_NOTICES=off` to stop them. Nothing is written to a guest unless `GUEST_MAILS` is on.
 - **A host can cancel the party** from the invitation ("Cancel the party", and "Reinstate" to undo it): two owner
   routes and a read for the dialog, a `cancelled` state of the public page, and two mails to the guests who gave an
   address. The share panel's album link can also be mailed to those guests. No setting, and no migration beyond 052.
@@ -1571,7 +1571,7 @@ is `ghcr.io/irony42/eventslide:3.26.0`.
 - **Ten new card designs** (five print cards, five invitations, with a duotone photograph and a choice of stamp) need
   nothing: they appear in the print workshop's list.
 
-### A "Create your wall" line for guests, and where signups come from
+### A line inviting guests to create their own wall, and where signups come from
 
 - Migration 055 (`signup_origin`) adds a nullable `origin` column to `signup_requests` and a small
   `signup_origin_counts` table (a day, an origin, two integers: no address, no id). The counters start at zero on

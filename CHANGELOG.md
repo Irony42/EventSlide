@@ -67,8 +67,9 @@ before you go.
   mail, and another if the host reinstates the party.
 - **The album arrives by mail if the host asks** (#810). When the host makes the gallery link and ticks the option,
   the guests who gave an address and answered yes or maybe get it by e-mail, once each.
-- **A discreet "Create your wall" line** (#789). At the foot of the shared album, of the invitation and of the feed, a
-  guest is invited to create their own wall. It shows only on a box that takes signups, never on the wall, the upload
+- **A discreet line inviting guests to create their own wall** (#789). At the foot of the shared album, of the
+  invitation and of the feed, a short line ("A photo wall like this one for your party?" or "A party coming up? Start
+  your own photo wall.") and a "Create mine" button invite a guest to open a wall of their own. It shows only on a box that takes signups, never on the wall, the upload
   page or the join screen, and a host can turn it off.
 
 ### Hosts and moderators
@@ -99,7 +100,7 @@ before you go.
   family under "Security and e-mails", and `HOST_MAIL_NOTICES=off` stops them.
 - **A host decides whether the guests' mails are offered, and sees how many left** (#794, #810). The invitation has a
   switch, a count of the mails sent and not sent, and an envelope; never an address.
-- **Turn the "Create your wall" line off** (#789). A new switch in the event settings, "Invite your guests to create
+- **Turn the wall-creation line off** (#789). A new switch in the event settings, "Invite your guests to create
   their own wall", on for every event; it is hidden on a box that takes no signups.
 - **The deletion notice no longer hides after "End the event"** (#812). After an evening was closed, the band that
   says when the guests' data will be erased could stay hidden for up to a minute, because the page kept a reading of
@@ -147,7 +148,7 @@ before you go.
   erasure of the requests. Migration 055.
 - **E-mails to the guests, off unless you turn them on** (#785, #794, #796, #798, #801, #803, #804, #810). Two new
   settings: `GUEST_MAILS` (`off` by default, or `on`) and `GUEST_MAIL_MAX_PER_DAY` (`off` by default, or a number from
-  1 to 100000 of mails to guests per UTC day). A box that sets neither changes nothing. The address a guest gives is a
+  1 to 100000 of mails to guests per UTC day). A box that sets neither sends no mail to guests. The address a guest gives is a
   new personal datum, kept in clear and erased with the reply: say so in your privacy policy before you turn it on,
   and the box needs a working relay (`SMTP_URL`, `MAIL_FROM`). A mail to a guest counts in `MAIL_FOLLOWUP_MAX_PER_DAY`
   too, so set `GUEST_MAIL_MAX_PER_DAY` lower: a boot with both set and the guests' ceiling at or above the hosts' is
@@ -180,13 +181,16 @@ before you go.
 
 ### Behaviour changes to check before upgrading
 
+- **Two new notices go to the owners by default** (#798). On a box with a mail relay, owners now get "a place was
+  freed" and "the first reply of a guest" mails, with no `GUEST_MAILS` needed. `HOST_MAIL_NOTICES=off` stops them.
+- **A new Co-organiser role exists** (#788). Nothing changes until an owner invites one.
 - **Six migrations, 051 to 056, are applied at start-up** (#779, #781, #785, #789, #788). They only go forward: going
   back to 3.25 after a co-organiser exists, or while a photo book uses a new style, template or design choice, means
   restoring the backup taken before the upgrade. Back up first.
-- **Two settings, off unless set** (#785). `GUEST_MAILS` and `GUEST_MAIL_MAX_PER_DAY` change nothing on a box that
-  sets neither. `.env.example` documents both; a guests' ceiling at or above `MAIL_FOLLOWUP_MAX_PER_DAY` refuses the
+- **Two settings, off unless set** (#785). `GUEST_MAILS` and `GUEST_MAIL_MAX_PER_DAY` send no mail to guests on a box
+  that sets neither. `.env.example` documents both; a guests' ceiling at or above `MAIL_FOLLOWUP_MAX_PER_DAY` refuses the
   boot.
-- **The "Create your wall" line is on for every event on a box that takes signups** (#789). A host turns it off per
+- **The line inviting guests to create their own wall is on for every event on a box that takes signups** (#789). A host turns it off per
   event; with `SIGNUP=off` it never shows.
 - **The photo book form opens on another style for five ambiances** (#797, #807). "Black album" for "Midnight",
   "Spellbound" and "Snowflakes", "Riso" for "Guinguette" and "Love letter". A book already made keeps its style.
