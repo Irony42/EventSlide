@@ -41,6 +41,9 @@ const flag = (name: string): string | undefined => {
 }
 const OUT = flag('--out') ?? join(process.cwd(), 'book-showcase')
 const IMAGES = flag('--images') ?? 'C:/src/eventslide-suivi/maquettes/livre-photo-2026-11-19/img'
+/** `--styles riso,noir` draws only those styles (all of them by default). */
+const ONLY = flag('--styles')?.split(',')
+const STYLES = BOOK_STYLES.filter((style) => ONLY === undefined || ONLY.includes(style))
 const COUNT = Number(flag('--photos') ?? 74)
 const PAGES = (flag('--pages') ?? '1,2,3,4,5,6,8,10,14,18,24,30,36,40').split(',').map(Number)
 
@@ -115,7 +118,7 @@ const main = async (): Promise<void> => {
     messages.map((message, i) => [message.id, MESSAGES[i] as string]),
   )
 
-  for (const style of BOOK_STYLES) {
+  for (const style of STYLES) {
     const options: BookOptionsV2 = {
       title: 'Camille & Sacha',
       subtitle: '',
@@ -231,7 +234,7 @@ const main = async (): Promise<void> => {
   } catch {
     browser = await chromium.launch({ headless: true })
   }
-  for (const style of BOOK_STYLES) {
+  for (const style of STYLES) {
     for (const n of PAGES) {
       const url = `file:///${join(OUT, `${style}.pdf`).replaceAll('\\', '/')}#page=${n}&zoom=page-fit&toolbar=0&navpanes=0&view=Fit`
       // A page of its own each time: the viewer ignores a changed #page on the document it holds.

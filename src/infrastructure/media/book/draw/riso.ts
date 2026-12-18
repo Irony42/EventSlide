@@ -128,7 +128,7 @@ export const drawFootMark = (ctx: DrawContext): void => {
 // ------------------------------------------------------ doubled titles (type) --
 
 const fonts = new Map<string, Font>()
-const fontAt = (path: string): Font => {
+export const fontAt = (path: string): Font => {
   let font = fonts.get(path)
   if (font === undefined) {
     font = openSync(path)
@@ -244,7 +244,11 @@ export const drawDoubledTitle = (ctx: DrawContext, text: string, box: Rect, opti
   return height
 }
 
-/** A giant outlined figure (the number of a chapter, the rank of a photograph): the blue as a line, nothing inside. */
+/**
+ * A giant outlined figure (the number of a chapter, the rank of a photograph): the blue as a line, nothing inside, centred
+ * vertically in its box. It is placed by hand and given no width: a text with a width goes through pdfkit's line wrapper,
+ * which starts a new page for a line taller than what is left (the figure is 430 pt).
+ */
 export const drawOutline = (
   ctx: DrawContext,
   text: string,
@@ -257,11 +261,17 @@ export const drawOutline = (
   const font = fontAt(path)
   let at = size
   while (widthOf(font, text, at) > box.w && at > 40) at -= 5
+  const width = widthOf(font, text, at)
+  const x = align === 'left' ? box.x : align === 'center' ? box.x + (box.w - width) / 2 : box.x + box.w - width
+  const top = box.y + (box.h - DIGIT_HEIGHT * at) / 2 - (font.ascent / font.unitsPerEm - DIGIT_HEIGHT) * at
   doc.save()
   doc.font(path).fontSize(at).lineWidth(0.5 * MM).strokeColor(RISO_TOKENS.blue)
-  doc.text(text, box.x, box.y, { width: box.w, align, lineBreak: false, fill: false, stroke: true })
+  doc.text(text, x, top, { lineBreak: false, fill: false, stroke: true })
   doc.restore()
 }
+
+/** The height of a figure, in em (the digits of the faces are about as tall as a capital). */
+const DIGIT_HEIGHT = 0.7
 
 // --------------------------------------------------------------- photographs --
 
