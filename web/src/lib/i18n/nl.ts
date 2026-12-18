@@ -2907,7 +2907,6 @@ export const nl: UiText = {
       accounts: 'Klanten en accounts',
       journey: 'Traject',
     },
-    placeholder: 'Dit onderdeel komt met de volgende update van de statistieken.',
     server: {
       title: 'De server',
       intro: 'Wat de doos van zichzelf ziet, live. Geen pad, geen adres: alleen groottes en duren.',
@@ -3046,7 +3045,7 @@ export const nl: UiText = {
       notCounted: 'Nog niet geteld',
       noData: 'Niets om te tonen in deze periode.',
       changeUp: (percent: string) => `+${percent} ten opzichte van de vorige periode`,
-      changeDown: (percent: string) => `−${percent} ten opzichte van de vorige periode`,
+      changeDown: (percent: string) => `-${percent} ten opzichte van de vorige periode`,
       changeSame: 'stabiel ten opzichte van de vorige periode',
       changeNew: 'niets in de vorige periode',
       activity: {
@@ -3110,7 +3109,7 @@ export const nl: UiText = {
         intro: 'Het kanaal waarlangs elke upload binnenkwam.',
         app: 'App (browser)',
         channel: 'Telegram',
-        host: 'Gastheer, via de console',
+        host: 'Gastheer, vanuit de eigen ruimte',
       },
       fate: {
         title: 'Wat er van de foto’s wordt',

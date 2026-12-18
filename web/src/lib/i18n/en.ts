@@ -2926,7 +2926,6 @@ export const en: UiText = {
       accounts: 'Clients and accounts',
       journey: 'Journey',
     },
-    placeholder: 'This part arrives with the next statistics update.',
     server: {
       title: 'The server',
       intro: 'What the box sees of itself, live. No path, no address: only sizes and durations.',
@@ -3064,7 +3063,7 @@ export const en: UiText = {
       notCounted: 'Not counted yet',
       noData: 'Nothing to show for this period.',
       changeUp: (percent: string) => `+${percent} on the period before`,
-      changeDown: (percent: string) => `−${percent} on the period before`,
+      changeDown: (percent: string) => `-${percent} on the period before`,
       changeSame: 'steady on the period before',
       changeNew: 'nothing in the period before',
       activity: {
@@ -3105,8 +3104,8 @@ export const en: UiText = {
         title: 'When the photos arrive',
         intro: 'Average per hour and per day of the week, in the instance’s time zone.',
         label: 'Photos and clips received, by day of the week and hour',
-        less: 'less',
-        more: 'more',
+        less: 'quieter',
+        more: 'busier',
         tip: (weekday: string, hour: number, average: string) =>
           `${weekday}, ${hour}:00: ${average} per hour on average`,
       },
@@ -3128,7 +3127,7 @@ export const en: UiText = {
         intro: 'The channel each upload arrived through.',
         app: 'App (browser)',
         channel: 'Telegram',
-        host: 'Host, from the console',
+        host: 'Host, from their own space',
       },
       fate: {
         title: 'What becomes of the photos',

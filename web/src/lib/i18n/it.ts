@@ -2978,7 +2978,6 @@ export const it: UiText = {
       accounts: 'Clienti e account',
       journey: 'Percorso',
     },
-    placeholder: 'Questa parte arriva con il prossimo aggiornamento delle statistiche.',
     server: {
       title: 'Il server',
       intro:
@@ -3117,7 +3116,7 @@ export const it: UiText = {
       notCounted: 'Non ancora conteggiato',
       noData: 'Niente da mostrare in questo periodo.',
       changeUp: (percent: string) => `+${percent} rispetto al periodo precedente`,
-      changeDown: (percent: string) => `−${percent} rispetto al periodo precedente`,
+      changeDown: (percent: string) => `-${percent} rispetto al periodo precedente`,
       changeSame: 'stabile rispetto al periodo precedente',
       changeNew: 'niente nel periodo precedente',
       activity: {
@@ -3181,7 +3180,7 @@ export const it: UiText = {
         intro: 'Il canale da cui è arrivato ogni invio.',
         app: 'App (browser)',
         channel: 'Telegram',
-        host: 'Organizzatore, dalla console',
+        host: 'Organizzatore, dal suo spazio',
       },
       fate: {
         title: 'Che fine fanno le foto',

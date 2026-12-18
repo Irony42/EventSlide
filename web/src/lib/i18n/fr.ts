@@ -3684,7 +3684,6 @@ export const fr = {
       accounts: 'Clients et comptes',
       journey: 'Parcours',
     },
-    placeholder: 'Cette partie arrive avec la prochaine mise à jour des statistiques.',
     server: {
       title: 'Le serveur',
       intro:
@@ -3825,7 +3824,7 @@ export const fr = {
       notCounted: 'Pas encore compté',
       noData: 'Rien à afficher sur cette période.',
       changeUp: (percent: string) => `+${percent} sur la période d’avant`,
-      changeDown: (percent: string) => `−${percent} sur la période d’avant`,
+      changeDown: (percent: string) => `-${percent} sur la période d’avant`,
       changeSame: 'stable sur la période d’avant',
       changeNew: 'rien sur la période d’avant',
       activity: {
@@ -3890,7 +3889,7 @@ export const fr = {
         intro: 'Canal d’arrivée de chaque envoi.',
         app: 'Appli (navigateur)',
         channel: 'Telegram',
-        host: 'Hôte, depuis la console',
+        host: 'Hôte, depuis son espace',
       },
       fate: {
         title: 'Ce que deviennent les photos',

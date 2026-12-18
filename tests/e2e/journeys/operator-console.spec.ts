@@ -181,6 +181,17 @@ test.describe('the operator’s console', () => {
     const curveName = fr.siteStats.server.memory.curveLabel.split(',')[0] ?? ''
     await expect(page.getByRole('img', { name: new RegExp(`^${curveName}`) }).first()).toBeVisible()
     await expect(page.getByRole('meter', { name: fr.siteStats.server.disk.title })).toBeVisible()
+    // The instance's own figures (T2): the Activité part reads `/api/site/stats`, draws the heatmap, and
+    // the operator's choice of period reads it again. Counts only: nothing here names an event.
+    const activity = fr.siteStats.instance
+    await expect(page.getByRole('heading', { name: activity.activity.title })).toBeVisible()
+    await expect(page.getByText(activity.activity.photos, { exact: true })).toBeVisible()
+    await expect(page.getByRole('img', { name: activity.heat.label })).toBeVisible()
+    const periodRead = page.waitForResponse((response) =>
+      response.url().includes('/api/site/stats?period=7d'),
+    )
+    await page.getByRole('radio', { name: activity.period['7d'] }).check({ force: true })
+    expect((await periodRead).status()).toBe(200)
     await noContentOnScreen(page)
     await page.getByRole('link', { name: fr.site.navClients, exact: true }).click()
     await expect(page.getByRole('heading', { level: 1, name: fr.site.clientsTitle })).toBeVisible()

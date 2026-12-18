@@ -33,7 +33,7 @@ describe('the Activité part', () => {
     expect(within(photos).getByText('19' + NBSP + '240')).toBeVisible()
     expect(within(photos).getByText(`+18${NBSP}% sur la période d’avant`)).toBeVisible()
     const guests = screen.getByText(text.activity.guests).closest('div')!
-    expect(within(guests).getByText(/−5\s?% sur la période d’avant/)).toBeVisible()
+    expect(within(guests).getByText(/-5\s?% sur la période d’avant/)).toBeVisible()
     expect(within(guests).getByText(/dont 214 par Telegram/)).toBeVisible()
     const events = screen.getByText(text.activity.events).closest('div')!
     expect(within(events).getByText(text.changeNew)).toBeVisible()
