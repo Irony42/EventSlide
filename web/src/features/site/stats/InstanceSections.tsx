@@ -30,7 +30,6 @@ import {
   bucketBounds,
   busiestDay,
   calloutLanguage,
-  cappedRatio,
   capitalized,
   changeView,
   clipDuration,
@@ -197,8 +196,7 @@ function Activity({ stats }: { readonly stats: SiteStatsDto }) {
   const { activity: a, changes } = { activity: stats.activity, changes: stats.activity.changes }
   const duration = clipDuration(a.clipSeconds)
   // Senders and arrivals are counted over the same period but not the same people (a guest who came
-  // before sends during it), so the share is held at 100 %.
-  const senderShare = cappedRatio(a.senders, a.guestsArrived)
+  // before sends during it): two counts side by side, never a share of one in the other.
   const perSender = roundedRatio(a.photos, a.senders, 1)
   const perPhoto = roundedRatio(a.reactions, a.photos, 1)
   const to = formatDay(stats.asOf, formats.locale) ?? stats.asOf
@@ -233,11 +231,11 @@ function Activity({ stats }: { readonly stats: SiteStatsDto }) {
         />
         <StatTile
           label={text.activity.senders}
-          value={senderShare === null ? '–' : formats.percent(senderShare)}
+          value={formats.number(a.senders)}
           hint={hintOf(
             changeText(changes?.senders, formats, text),
             text.activity.sendersHint(
-              a.senders,
+              a.guestsArrived,
               perSender === null ? null : formats.decimal(perSender),
             ),
           )}

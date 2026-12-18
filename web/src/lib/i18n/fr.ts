@@ -3840,8 +3840,8 @@ export const fr = {
         guests: 'Invités venus',
         guestsHint: (channel: string) => `dont ${channel} par Telegram`,
         senders: 'Invités qui envoient',
-        sendersHint: (count: number, perSender: string | null) =>
-          `${t.count(count, { one: `${t.number(count)} envoyeur`, other: `${t.number(count)} envoyeurs` })}${perSender === null ? '' : ` · ${perSender} photos chacun`}`,
+        sendersHint: (arrived: number, perSender: string | null) =>
+          `${t.count(arrived, { one: `${t.number(arrived)} invité arrivé`, other: `${t.number(arrived)} invités arrivés` })} sur la période${perSender === null ? '' : ` · ${perSender} photos chacun`}`,
         reactions: 'Réactions',
         reactionsHint: (perPhoto: string) => `${perPhoto} par photo`,
         events: 'Soirées tenues',

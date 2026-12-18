@@ -3131,8 +3131,8 @@ export const it: UiText = {
         guests: 'Ospiti arrivati',
         guestsHint: (channel: string) => `${channel} tramite Telegram`,
         senders: 'Ospiti che inviano',
-        sendersHint: (count: number, perSender: string | null) =>
-          `${t.count(count, { one: `${t.number(count)} mittente`, other: `${t.number(count)} mittenti` })}${perSender === null ? '' : ` · ${perSender} foto ciascuno`}`,
+        sendersHint: (arrived: number, perSender: string | null) =>
+          `${t.count(arrived, { one: `${t.number(arrived)} ospite arrivato`, other: `${t.number(arrived)} ospiti arrivati` })} nel periodo${perSender === null ? '' : ` · ${perSender} foto ciascuno`}`,
         reactions: 'Reazioni',
         reactionsHint: (perPhoto: string) => `${perPhoto} per foto`,
         events: 'Serate tenute',

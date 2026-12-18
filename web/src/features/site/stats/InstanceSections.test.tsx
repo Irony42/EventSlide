@@ -42,13 +42,14 @@ describe('the Activité part', () => {
     expect(within(events).getByText(text.changeNew)).toBeVisible()
   })
 
-  it('holds the share of guests who send at 100 %, when senders outnumber arrivals', async () => {
+  it('shows senders and arrivals as two counts, never as a share of one in the other', async () => {
     const base = aSiteStats()
-    const stats = { ...base, activity: { ...base.activity, senders: 5_000, guestsArrived: 2_930 } }
+    const stats = { ...base, activity: { ...base.activity, senders: 5_000, guestsArrived: 1 } }
     await open(consoleApi({ siteStats: vi.fn(async () => stats) }))
 
     const senders = screen.getByText(text.activity.senders).closest('div')!
-    expect(within(senders).getByText(`100${NBSP}%`)).toBeVisible()
+    expect(within(senders).getByText(`5${NBSP}000`)).toBeVisible()
+    expect(within(senders).getByText(/1 invité arrivé sur la période/)).toBeVisible()
   })
 
   it('says in the heatmap’s name when and how much the photos arrive', async () => {

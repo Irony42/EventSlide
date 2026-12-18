@@ -126,12 +126,6 @@ export const bucketBounds = (
   return { from: Number(match[1]), to: match[3] === '+' ? null : Number(match[2]) }
 }
 
-/** `part / whole` held to 0 to 1: two populations counted over a period need not be nested, a share must not pass 100 %. */
-export const cappedRatio = (part: number, whole: number): number | null => {
-  const value = ratio(part, whole)
-  return value === null ? null : Math.min(1, value)
-}
-
 /** The busiest weekday and hour of the grid, and the media of a whole week on average; `null` when empty. */
 export const heatSummary = (
   grid: readonly (readonly number[])[],

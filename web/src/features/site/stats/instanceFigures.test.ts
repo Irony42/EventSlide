@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { aSiteStats } from '../../../testing/aSiteStats'
 import {
   bucketBounds,
-  cappedRatio,
   heatSummary,
   busiestDay,
   calloutLanguage,
@@ -205,14 +204,6 @@ describe('capitalized', () => {
   it('puts the first letter in capitals and leaves an empty text alone', () => {
     expect(capitalized('français', 'fr')).toBe('Français')
     expect(capitalized('', 'fr')).toBe('')
-  })
-})
-
-describe('cappedRatio', () => {
-  it('is a share held at 100 %, for two populations that need not be nested', () => {
-    expect(cappedRatio(1, 4)).toBe(0.25)
-    expect(cappedRatio(9, 4)).toBe(1)
-    expect(cappedRatio(1, 0)).toBeNull()
   })
 })
 
