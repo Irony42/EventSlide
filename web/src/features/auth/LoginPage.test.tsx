@@ -361,6 +361,7 @@ const summary = (slug: string): EventSummaryDto => ({
   status: 'live',
   photoCount: 0,
   pendingCount: 0,
+  publishedCount: 0,
   guestCount: 0,
   usedBytes: 0,
   createdAt: '2026-06-20T21:04:11.031Z',

@@ -82,6 +82,7 @@ describe('the scope', () => {
       [
         'about',
         'admin',
+        'albumCard',
         'announcement',
         'app',
         'auth',
@@ -112,6 +113,7 @@ describe('the scope', () => {
         'rsvp',
         'shell',
         'signup',
+        'signupInvite',
         'site',
         'siteAnnouncements',
         'siteFeedback',

@@ -35,6 +35,7 @@ export type {
   AnnouncementPatchInput,
   ChallengeInput,
   CreateEventInput,
+  DuplicateEventInput,
   EventScheduleInput,
   EventSettingsPatch,
   MissionInput,

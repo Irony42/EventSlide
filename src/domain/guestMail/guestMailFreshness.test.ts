@@ -25,13 +25,11 @@ describe('guestMailFreshUntil', () => {
     expect(guestMailFreshUntil('promoted', TRIGGER, soon)).toEqual(soon)
   })
 
-  it('keeps a change and the nudge until their bound, the start and the deadline', () => {
+  it('keeps a change, the eve and the nudge until their bound, the start and the deadline', () => {
     expect(guestMailFreshUntil('changed', TRIGGER, START)).toEqual(START)
     expect(guestMailFreshUntil('maybeNudge', TRIGGER, START)).toEqual(START)
-  })
-
-  it('stops the evening before two hours before the start', () => {
-    expect(guestMailFreshUntil('eve', TRIGGER, START)).toEqual(at('2026-12-20T16:00:00.000Z'))
+    // The eve's own window (10:00 to 21:00 the day before) ends hours before the start: this bound is a backstop.
+    expect(guestMailFreshUntil('eve', TRIGGER, START)).toEqual(START)
   })
 
   it('keeps a cancellation a week, and a reinstatement a week or until the start', () => {

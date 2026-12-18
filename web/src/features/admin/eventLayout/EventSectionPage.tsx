@@ -51,7 +51,7 @@ export type PanelSection = Extract<
 const PANELS: Readonly<Record<PanelSection, (context: EventPageContext) => ReactNode>> = {
   access: ({ event, replace }) => <EventAccessCard event={event} onChanged={replace} />,
   missions: ({ event }) => <MissionsPanel slug={event.slug} />,
-  moderators: ({ event }) => <ModeratorsPanel slug={event.slug} />,
+  moderators: ({ event }) => <ModeratorsPanel slug={event.slug} role={event.role} />,
   announcements: ({ event }) => (
     <AnnouncementsPanel
       slug={event.slug}

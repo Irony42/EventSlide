@@ -546,6 +546,8 @@ export const de: UiText = {
       'Sie haben zuletzt zu viele Veranstaltungen erstellt. Versuchen Sie es später erneut.',
     'event.quotaAboveCeiling':
       'Dieses Kontingent überschreitet das von diesem Server erlaubte Limit.',
+    'event.duplicateFailed':
+      'Die Kopie konnte nicht abgeschlossen werden. Es wurde nichts angelegt, Sie können es erneut versuchen.',
     'event.creationNotAllowed':
       'Mit Ihrem Konto können auf diesem Server keine Veranstaltungen erstellt werden.',
     'client.notFound': 'Dieses Kundenkonto wurde nicht gefunden.',
@@ -712,6 +714,7 @@ export const de: UiText = {
     'event.notModeratable': 'Diese Veranstaltung ist archiviert: Entscheidungen gelten nicht mehr.',
     'membership.lastOwner': 'Eine Veranstaltung muss mindestens einen Eigentümer behalten.',
     'membership.notFound': 'Diese Person moderiert diese Veranstaltung nicht.',
+    'membership.notChangeable': 'Die Rolle dieser Person lässt sich hier nicht ändern.',
     'guest.notFound': 'Dieser Gast steht nicht mehr in der Liste. Aktualisieren Sie die Seite.',
 
     'event.scheduleOutOfOrder': 'Das Ende muss nach der Öffnung liegen.',
@@ -796,6 +799,8 @@ export const de: UiText = {
     'gallery.tooManyAttempts': 'Zu viele Versuche. Versuchen Sie es in einer Viertelstunde erneut.',
     'gallery.cursorInvalid': 'Die Liste der Fotos hat sich geändert. Laden Sie die Seite neu.',
     'shareLink.lifetimeInvalid': 'Wählen Sie eine Dauer zwischen 1 und 90 Tagen.',
+    'shareLink.mailing':
+      'Die E-Mails des vorherigen Links werden noch gesendet. Versuchen Sie es gleich noch einmal.',
 
     'upload.busy': 'Es laufen gerade viele Uploads. Versuchen Sie es gleich noch einmal.',
     'upload.timedOut': 'Der Upload hat zu lange gedauert. Versuchen Sie es noch einmal.',
@@ -827,6 +832,8 @@ export const de: UiText = {
     'guestInvite.needsDate': 'Fügen Sie das Startdatum hinzu, bevor Sie die Einladung aktivieren.',
     'guestInvite.eventArchived':
       'Die Veranstaltung ist archiviert: Die Einladung kann sich nicht mehr ändern.',
+    'guestInvite.eventClosed':
+      'Die Veranstaltung ist beendet: Die Feier kann nicht mehr abgesagt werden.',
     'rsvp.notFound': 'Diese Antwort gibt es nicht mehr.',
     'rsvp.closed': 'Die Antworten sind geschlossen.',
     'rsvp.off': 'Die Gastgeber bitten derzeit nicht um Antworten.',
@@ -1272,6 +1279,20 @@ export const de: UiText = {
     saveHelpSheet: 'Wählen Sie im geöffneten Menü „Bild sichern“, um es in Fotos abzulegen.',
     saveHelpFiles:
       'Das Foto liegt in der App „Dateien“, im Ordner „Downloads“. Damit es in Fotos landet, öffnen Sie die Feier in Safari: Tippen Sie in der Messenger-App auf Teilen und dann auf „In Safari öffnen“.',
+    /* The live feed (ADR 0026): the pill that counts what arrived while the guest was scrolled, and the placeholder of a removed photo. */
+    newPhotos: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} neues Foto`,
+        other: `${t.number(count)} neue Fotos`,
+      }),
+    /** The accessible name of that pill. */
+    newPhotosShow: (count: number) =>
+      t.count(count, {
+        one: 'Das neue Foto anzeigen',
+        other: `Die ${t.number(count)} neuen Fotos anzeigen`,
+      }),
+    retired: 'Foto entfernt',
+    retiredHint: 'Dieses Foto wurde aus der Feier entfernt.',
   },
 
   wall: {
@@ -1604,6 +1625,10 @@ export const de: UiText = {
     guestbookOnWall: 'Nachrichten auf dem Bildschirm im Saal zeigen',
     guestbookOnWallHint:
       'Ohne Haken: veröffentlichte Nachrichten bleiben im Gästebuch, erscheinen aber nicht auf dem Bildschirm.',
+    /** The "Create your wall" line on the guest pages: shown only on a box that takes signups. */
+    guestSignupInvite: 'Ihre Gäste einladen, eine eigene Fotowand zu erstellen',
+    guestSignupInviteHint:
+      'Eine dezente Zeile am Ende des geteilten Albums, der Einladung und der Fotos des Abends, mit einem Link zur Registrierung dieser Seite. Nie auf dem Bildschirm im Saal, nie während ein Foto gesendet wird. Der Link verrät nichts über Ihre Veranstaltung.',
     allowGuestSelfDelete: 'Gästen erlauben, ihre Fotos zu löschen',
 
     wallLanguage: 'Sprache der Leinwand im Saal',
@@ -1877,6 +1902,22 @@ export const de: UiText = {
     eventLoading: 'Die Veranstaltung wird geladen…',
     eventsEmpty: 'Noch keine Veranstaltungen.',
     create: 'Veranstaltung anlegen',
+    duplicate: {
+      link: 'Duplizieren',
+      fromLabel: 'Von einer Ihrer Veranstaltungen ausgehen',
+      fromScratch: 'Von null beginnen',
+      heading: (eventName: string) => `Ausgehend von „${eventName}“`,
+      copyName: (eventName: string) => `${eventName} (Kopie)`,
+      intro:
+        'Übernimmt die Einstellungen der Veranstaltung, nicht das, was die Gäste dort hinterlassen haben.',
+      carried:
+        'Was übernommen wird: das Erscheinungsbild, die Moderation, die Missionen, das Gästebuch und die Sprachnachrichten, die Einwegkamera (ohne den Zeitpunkt der Enthüllung), die Willkommensnachricht, das Logo, das Foto des Ortes, die praktischen Infos der Einladung und die Fragen der Zusage.',
+      notCarried:
+        'Was nicht übernommen wird: die Fotos, die Gäste, ihre Antworten, die Freigabelinks, die Moderatoren und die Telegram-Verbindungen. Die Daten wählen Sie neu aus, und die Adresse und der Code der Feier sind neu.',
+      submit: 'Aus dieser Veranstaltung erstellen',
+      none: 'Sie haben noch keine Veranstaltung, von der Sie ausgehen können.',
+      unknownSource: 'Diese Veranstaltung existiert nicht oder gehört Ihnen nicht.',
+    },
     slugHint: 'Optional. Leer lassen, dann wird es aus dem Namen abgeleitet.',
     slugPreviewLabel: 'Link der Veranstaltung',
     slugPreviewEmpty: 'Geben Sie einen Namen ein, um den Link zu sehen.',
@@ -2017,6 +2058,8 @@ export const de: UiText = {
       clipsOff: 'keine Videos',
       guestSaveOn: 'Fotos speicherbar',
       guestSaveOff: 'Fotos nicht speicherbar',
+      /** Said only when the host turned the "Create your wall" line off, on a box that takes signups. */
+      signupInviteOff: 'ohne Einladung zur eigenen Fotowand',
       open: 'Offen',
       closed: 'Geschlossen',
       onWall: 'Nachrichten auf dem Bildschirm',
@@ -2074,6 +2117,9 @@ export const de: UiText = {
     moderatorEmail: 'E-Mail-Adresse des Moderators',
     moderatorEmailHint:
       'Die Person erhält eine Einladung, sieben Tage gültig, nur für diese Veranstaltung.',
+    moderatorEmailCohost: 'E-Mail-Adresse des Mitveranstalters',
+    moderatorEmailCohostHint:
+      'Die Person erhält eine Einladung, sieben Tage gültig, um diese Veranstaltung mit Ihnen zu verwalten.',
     inviteSubmit: 'Einladen',
     /** An invitation went out by e-mail: nothing to copy. */
     moderatorInviteSent: (email: string) => `Eine Einladung wurde an ${email} gesendet.`,
@@ -2102,8 +2148,32 @@ export const de: UiText = {
     invitationCancelled: 'Die Einladung wurde zurückgezogen.',
     roleOwner: 'Veranstalter',
     roleModerator: 'Moderator',
+    roleCohost: 'Mitveranstalter',
+    moderatorsPanelTitle: 'Veranstalter und Moderatoren',
+    inviteRole: 'Rolle der eingeladenen Person',
+    inviteRoleModerator: 'Moderator',
+    inviteRoleCohost: 'Mitveranstalter',
+    inviteRoleModeratorHint:
+      'Moderator: gibt Fotos frei und steuert die Leinwand während des Abends.',
+    inviteRoleCohostHint:
+      'Mitveranstalter: führt die Veranstaltung gemeinsam mit Ihnen (Einstellungen, Einladungen, Antworten, Album). Er kann sie weder löschen noch die Aufbewahrungsdauer ändern noch weitere Mitveranstalter einladen.',
+    makeCohost: 'Zum Mitveranstalter machen',
+    makeModerator: 'Zum Moderator machen',
+    makeCohostTitle: (name: string) => `${name} zum Mitveranstalter machen?`,
+    makeCohostHint:
+      'Die Person kann Einstellungen, Einladungen und Antworten ändern und Moderatoren einladen. Die Veranstaltung löschen kann sie nicht.',
+    makeModeratorTitle: (name: string) => `${name} zum Moderator machen?`,
+    makeModeratorHint:
+      'Die Person kann Einstellungen und Einladungen nicht mehr ändern. Von ihr erstellte Albumlinks funktionieren nicht mehr.',
+    memberRoleChanged: 'Die Rolle wurde geändert.',
+    retentionOwnerOnly: 'Die Aufbewahrungsdauer legt der Veranstalter fest.',
     lastOwnerHint: 'Der letzte Veranstalter kann nicht entfernt werden.',
     purge: 'Veranstaltung löschen',
+    purgeGuestsNotice: (count: number) =>
+      count === 1
+        ? '1 Gast hat eine Adresse angegeben. Um ihn zu informieren, sagen Sie zuerst die Feier ab: Das Löschen der Veranstaltung entfernt seine Adresse sofort, ohne E-Mail.'
+        : `${count} Gäste haben eine Adresse angegeben. Um sie zu informieren, sagen Sie zuerst die Feier ab: Das Löschen der Veranstaltung entfernt ihre Adressen sofort, ohne E-Mail.`,
+    purgeGuestsAction: 'Zuerst die Feier absagen',
     purgeTitle: 'Diese Veranstaltung endgültig löschen?',
     purgeWarning:
       'Alle Fotos, alle Gäste und das Album werden gelöscht. Das lässt sich nicht rückgängig machen.',
@@ -2736,6 +2806,8 @@ export const de: UiText = {
 
     /* ---- Added by G2-10: the invitation page, the reset by e-mail and the account menu. ---- */
     invitationTitle: 'Einladung',
+    invitationToCohost: (name: string) =>
+      `Sie wurden als Mitveranstalter der Veranstaltung „${name}“ eingeladen.`,
     invitationToModerate: (name: string) =>
       `Sie wurden eingeladen, die Veranstaltung „${name}“ zu moderieren.`,
     invitationToOwn: (name: string) =>
@@ -2990,6 +3062,18 @@ export const de: UiText = {
       }),
   },
 
+  /**
+   * The "Create your wall" line at the foot of the shared album, the invitation and the feed of the evening's photos:
+   * a guest who liked the evening may open a wall of their own. Never on the wall, the upload page or the join screen.
+   */
+  signupInvite: {
+    /** The shared album and the feed: a wall like this one exists. */
+    line: 'Eine Fotowand wie diese für Ihre Feier?',
+    /** The invitation: no wall exists yet. */
+    lineInvitation: 'Eine Feier in Sicht? Starten Sie Ihre eigene Fotowand.',
+    action: 'Meine erstellen',
+  },
+
   siteSignups: {
     nav: 'Anmeldungen',
     navPending: (count: number) => `Anmeldungen (${count})`,
@@ -3010,6 +3094,21 @@ export const de: UiText = {
     emptyOpened: 'In den letzten 30 Tagen wurde kein Konto eröffnet.',
     emptyPending: 'Keine Anfrage freizugeben.',
     emptyProcessed: 'Keine abgelehnte Anfrage.',
+    /** The operator's card: where the requests come from (anonymous counters). */
+    originsTitle: 'Woher die Anfragen kommen',
+    originsHint:
+      'Anonyme Zähler, ohne Adresse und ohne Veranstaltung, über die 60 Tage der Anfragen hinaus aufbewahrt.',
+    originColumn: 'Herkunft',
+    requestsColumn: 'Anfragen',
+    openedAccountsColumn: 'Eröffnete Konten',
+    last30Column: 'Letzte 30 Tage',
+    allTimeColumn: 'Seit Beginn',
+    originGallery: 'Geteiltes Album',
+    originInvitation: 'Einladung',
+    originFeed: 'Fotos des Abends',
+    originDirect: 'Direkter Zugang',
+    originsError: 'Die Zähler konnten nicht gelesen werden.',
+    originsRetry: 'Erneut versuchen',
     tableLabel: 'Anmeldeanfragen',
     emailColumn: 'Adresse',
     spaceColumn: 'Bereich',
@@ -4291,6 +4390,7 @@ export const de: UiText = {
         'Kommen Sie am Abend auf diese Seite zurück, um Ihre Fotos auf der Fotowand der Feier zu teilen.',
       notOpen: 'Die Fotowand ist noch nicht geöffnet.',
       over: 'Diese Feier ist zu Ende. Danke fürs Kommen.',
+      cancelled: 'Die Feier ist abgesagt. Die Antworten sind geschlossen.',
       gone: 'Diese Einladung ist nicht mehr verfügbar',
       goneSub: 'Der Link wurde vielleicht vom Veranstalter geändert. Fragen Sie nach dem neuen.',
       report: 'Diese Einladung melden',
@@ -4355,6 +4455,39 @@ export const de: UiText = {
         'Der alte Link und bereits gedruckte QR-Codes funktionieren nicht mehr. Denken Sie daran, neu zu drucken und den neuen Link zu senden. Der Code der Feier ändert sich nicht.',
       rotateConfirm: 'Link ändern',
       rotated: 'Neuer Link. Der alte funktioniert nicht mehr.',
+      cancelParty: 'Feier absagen',
+      cancelTitle: 'Die Feier absagen?',
+      cancelBody:
+        'Gäste, die den Link öffnen, sehen „Die Feier ist abgesagt“. Die Seite bleibt online, die Antworten werden geschlossen, und jede Person kann die eigene Antwort weiterhin lesen oder löschen.',
+      cancelMailNone:
+        'Niemand wird per E-Mail benachrichtigt: Kein Gast hat eine Adresse angegeben.',
+      cancelMailOne: '1 Gast wird per E-Mail benachrichtigt.',
+      cancelMail: (count: number) => `${count} Gäste werden per E-Mail benachrichtigt.`,
+      cancelConfirm: 'Feier absagen',
+      cancelDone: 'Feier abgesagt. Die Antworten sind geschlossen.',
+      cancelledStatus: 'Die Feier ist abgesagt. Die Antworten sind geschlossen.',
+      restoreParty: 'Wieder ansetzen',
+      restoreTitle: 'Die Feier wieder ansetzen?',
+      restoreBody:
+        'Die Einladungsseite ist wieder die einer Feier, die stattfindet. Die Antworten bleiben geschlossen: Öffnen Sie sie bei Bedarf auf der Seite „Antworten“ wieder.',
+      restoreMailNone: 'Niemand wird per E-Mail benachrichtigt.',
+      restoreMailOne: '1 Gast, der über die Absage informiert wurde, erhält eine E-Mail.',
+      restoreMail: (count: number) =>
+        `${count} Gäste, die über die Absage informiert wurden, erhalten eine E-Mail.`,
+      cancelMailInviteOff:
+        'Die Einladung ist deaktiviert: Ihre Seite antwortet „nicht verfügbar“, und niemand wird per E-Mail benachrichtigt. Die Absage erscheint, sobald Sie sie wieder aktivieren.',
+      restoreMailInviteOff:
+        'Die Einladung ist deaktiviert: Niemand wird per E-Mail benachrichtigt.',
+      mailsOff:
+        'E-Mails an Gäste sind für diese Veranstaltung ausgeschaltet: Niemand wird per E-Mail benachrichtigt.',
+      mailNoRelay:
+        'Diese Installation kann keine E-Mails versenden: Niemand wird per E-Mail benachrichtigt.',
+      mailNoStart: 'Die Einladung hat kein Datum: Niemand wird per E-Mail benachrichtigt.',
+      restoreMailBegun:
+        'Die Feier hat bereits begonnen: Niemand wird benachrichtigt, dass sie wieder stattfindet.',
+      mailUnknown: 'Wir konnten nicht prüfen, wie viele Gäste per E-Mail benachrichtigt werden.',
+      restoreConfirm: 'Feier wieder ansetzen',
+      restoreDone: 'Feier wieder angesetzt.',
       disable: 'Deaktivieren',
       disabled:
         'Einladung deaktiviert. Die Seite antwortet „nicht verfügbar“; beim erneuten Aktivieren gilt derselbe Link.',
@@ -4592,6 +4725,18 @@ export const de: UiText = {
       mailHeld: (masked: string) => `Die E-Mails zu diesem Fest gehen an ${masked}.`,
       mailChangeLabel: 'Eine andere Adresse',
       mailStopLabel: 'Keine E-Mails mehr zu diesem Fest erhalten',
+      recoverAsk: 'Schon geantwortet? Meinen Link erhalten',
+      recoverLabel: 'Die E-Mail-Adresse, die Sie mit Ihrer Antwort angegeben haben',
+      recoverSend: 'Link zusenden',
+      recoverDone:
+        'Wenn diese Adresse mit einer Antwort angegeben wurde, ist eine E-Mail unterwegs.',
+      recoverBusy: 'Im Moment zu viele Anfragen. Versuchen Sie es später noch einmal.',
+      recoverFailed: 'Die Anfrage konnte nicht gesendet werden. Versuchen Sie es noch einmal.',
+      recoverExpired: 'Dieser Link ist nicht mehr gültig. Fordern Sie einen neuen an.',
+      recoverOpenFailed:
+        'Der Link konnte nicht geöffnet werden: die Verbindung ist fehlgeschlagen. Versuchen Sie es erneut.',
+      recoverRetry: 'Erneut versuchen',
+      recoverEmpty: 'Geben Sie die Adresse ein, die Sie mit Ihrer Antwort angegeben haben.',
       mailSent: (masked: string) => `Eine E-Mail mit Ihrem Link ist unterwegs an ${masked}.`,
       noticeNames:
         'Ihre Antwort sehen die Gastgeber. Nur Ihr Vorname kann jeder Person gezeigt werden, die den Einladungslink hat, wenn Sie das Kästchen ankreuzen. Sie wird spätestens zwei Monate nach der Feier gelöscht. Mit Ihrem Link können Sie sie ändern oder löschen.',
@@ -4977,6 +5122,9 @@ export const de: UiText = {
       mailCountNone: 'Kein Gast möchte Neuigkeiten per E-Mail erhalten.',
       mailCountOne: '1 Gast erhält Neuigkeiten per E-Mail.',
       mailCount: (count: number) => `${count} Gäste erhalten Neuigkeiten per E-Mail.`,
+      mailUnsentOne: '1 E-Mail an einen Gast konnte nicht rechtzeitig gesendet werden.',
+      mailUnsent: (count: number) =>
+        `${count} E-Mails an Gäste konnten nicht rechtzeitig gesendet werden.`,
       mailIcon: 'Erhält E-Mails',
       mailFailed:
         'Die Auswahl konnte nicht gespeichert werden. Versuchen Sie es gleich noch einmal.',
@@ -5012,6 +5160,12 @@ export const de: UiText = {
       promoteOver: (capacity: number) =>
         `Diese Beförderung übersteigt die Kapazität von ${capacity}.`,
       promoteAnyway: 'Trotzdem befördern',
+      promoteMail: 'Bestätigen und per E-Mail benachrichtigen',
+      promoteMailAnyway: 'Trotzdem bestätigen und per E-Mail benachrichtigen',
+      promoteMailHeld:
+        'Die E-Mail an den Gast geht raus, sobald das Tageslimit für den Versand es erlaubt.',
+      promoteMailUnsent:
+        'Die E-Mail an den Gast konnte nicht gesendet werden. Die Antwort ist trotzdem bestätigt.',
       overCapacity: (capacity: number) => `über der Kapazität von ${capacity}`,
       waitlistOrderHint: 'Älteste zuerst: In dieser Reihenfolge befördern.',
       tileNoReply: 'Ohne Antwort',
@@ -5685,6 +5839,47 @@ export const de: UiText = {
     accountDeleteBody:
       'Sie wird gelöscht. Wenn sie auf der Website veröffentlicht war, wird sie in den nächsten Tagen von Hand entfernt.',
     accountDeleted: 'Ihre Meinung wurde gelöscht.',
+  },
+  /** The "send the album to your guests" card on the home page of a finished event. */
+  albumCard: {
+    title: 'Schicken Sie das Album Ihren Gästen',
+    body: 'Der Abend ist vorbei, die Fotos sind bereit. Ein Link genügt, damit Ihre Gäste sie wiederfinden und herunterladen können, ohne Konto und ohne App.',
+    lifetimeHint: 'Der Link bleibt 30 Tage geöffnet. Jeder, der ihn erhält, sieht das Album.',
+    create: 'Link erstellen',
+    creating: 'Link wird erstellt …',
+    created:
+      'Hier ist der Link, dazu eine Nachricht zum Verschicken. Kopieren Sie sie jetzt: Der Link wird nicht mehr angezeigt.',
+    messageLabel: 'Ihre Nachricht',
+    message: (eventName: string, url: string, until: string) =>
+      `Danke, dass Sie „${eventName}“ zu einem so schönen Abend gemacht haben!\nAlle Fotos finden Sie hier: ${url}\nDer Link bleibt bis zum ${until} geöffnet.`,
+    copyMessage: 'Nachricht kopieren',
+    copied: 'Nachricht kopiert.',
+    copyFailed:
+      'Ihr Browser wollte nicht kopieren. Die Nachricht ist markiert: Kopieren Sie sie von Hand.',
+    share: 'Teilen',
+    later: 'Später',
+    never: 'Nein danke',
+    leaveWarning:
+      'Der Link wurde nicht kopiert und wird nicht mehr angezeigt. Diese Seite trotzdem verlassen?',
+    options: 'Dauer oder Passwort wählen',
+    mailTick: (count: number) =>
+      t.count(count, {
+        one: 'Den Link auch per E-Mail an den Gast senden, der ihn angefordert hat',
+        other: `Den Link auch per E-Mail an die ${t.number(count)} Gäste senden, die ihn angefordert haben`,
+      }),
+    mailHint:
+      'Nur Gäste, die für dieses Fest ihre Adresse angegeben haben, erhalten die Nachricht. Sie sehen diese Adressen nie.',
+    mailSending: (count: number) =>
+      t.count(count, {
+        one: 'Der Link wird an 1 Gast gesendet…',
+        other: `Der Link wird an ${t.number(count)} Gäste gesendet…`,
+      }),
+    mailDone: (count: number) =>
+      t.count(count, { one: 'An 1 Gast gesendet', other: `An ${t.number(count)} Gäste gesendet` }),
+    mailPartial: (sent: number, unsent: number) =>
+      `${t.count(sent, { one: '1 gesendet', other: `${t.number(sent)} gesendet` })}, ${t.count(unsent, { one: '1 konnte nicht gesendet werden', other: `${t.number(unsent)} konnten nicht gesendet werden` })} (Tageslimit für den Versand oder Ablehnung durch den Mailserver). Ein neuer Link mit gesetztem Häkchen geht an alle Gäste.`,
+    mailDegraded:
+      'Der Link ist erstellt. Der Versand an die Gäste konnte nicht vorbereitet werden: Senden Sie ihnen den Link selbst.',
   },
   siteFeedback: {
     title: 'Meinungen der Gastgeber',

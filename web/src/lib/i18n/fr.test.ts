@@ -330,6 +330,7 @@ const DOCUMENTED_CODES: readonly string[] = [
   'gallery.tooManyAttempts',
   'gallery.cursorInvalid',
   'shareLink.lifetimeInvalid',
+  'shareLink.mailing',
 ]
 
 describe('messageForCode', () => {

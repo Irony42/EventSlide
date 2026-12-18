@@ -45,7 +45,7 @@ export const rsvpStateOf = (
 ): RsvpState => {
   if (!settings.enabled) return 'off'
   const served = servedInviteOf(event, invite)
-  if (served === null || served.state === 'over') return 'off'
+  if (served === null || served.state === 'over' || served.state === 'cancelled') return 'off'
   if (settings.closedAt !== null) return 'closed'
   if (now.getTime() >= rsvpClosesAt(settings, served.schedule).getTime()) return 'closed'
   const { capacity } = settings.form

@@ -61,6 +61,7 @@ import type {
   GuestMissionDto,
   JoinResponse,
   MissionDto,
+  ModeratorDto,
   ModerationDecision,
   ModerationPhotoDto,
   PhotoStatus,
@@ -171,6 +172,7 @@ export const aGallery = (overrides: Partial<GalleryDto> = {}): GalleryDto => ({
   photoCount: 2,
   expiresAt: '2026-07-20T21:00:00.000Z',
   archiveUrl: '/api/gallery-media/link-1/album.zip?e=1&s=signature',
+  signupInvite: true,
   ...overrides,
 })
 
@@ -186,6 +188,7 @@ export const anEventSummary = (overrides: Partial<EventSummaryDto> = {}): EventS
   status: 'live',
   photoCount: 42,
   pendingCount: 0,
+  publishedCount: 42,
   guestCount: 18,
   usedBytes: 2_400_000,
   createdAt: CREATED_AT,
@@ -198,6 +201,7 @@ export const anEventSummary = (overrides: Partial<EventSummaryDto> = {}): EventS
 export const aGuestInvitePage = (
   overrides: Partial<GuestInvitePageDto> = {},
 ): GuestInvitePageDto => ({
+  signupInvite: true,
   state: 'upcoming',
   title: 'Léa fête ses 40 ans',
   when: {
@@ -254,6 +258,7 @@ export const anRsvp = (overrides: Partial<RsvpDto> = {}): RsvpDto => ({
   message: null,
   source: 'open',
   hasMail: false,
+  mailOnPromote: false,
   details: { companions: [], meals: [], answers: [], moments: [], showName: false },
   createdAt: '2026-11-20T10:00:00.000Z',
   updatedAt: '2026-11-20T10:00:00.000Z',
@@ -574,6 +579,7 @@ export const aWallResponse = (overrides: Partial<WallResponse> = {}): WallRespon
   momentEnabled: true,
   reactionsEnabled: true,
   guestSaveEnabled: true,
+  signupInvite: true,
   // The product's own look, which spreads no attribute at all — so a wall built from this
   // renders the DOM it rendered before theming existed, and every negative assertion about
   // that DOM still means what it says. It is here rather than omitted because `theme` is
@@ -678,6 +684,7 @@ export const eventSettings = (
     allowGuestbook: true,
     allowGuestSave: true,
     guestbookOnWall: true,
+    guestSignupInvite: true,
     guestbookVoice: { enabled: false, sealed: false, opensAtMs: null },
     allowGuestSelfDelete: true,
     guestSelfDeleteGraceSeconds: 300,
@@ -725,6 +732,7 @@ export const anEventDto = (overrides: Partial<EventDto> = {}): EventDto => ({
   status: 'live',
   photoCount: 0,
   pendingCount: 0,
+  publishedCount: 0,
   guestCount: 0,
   usedBytes: 0,
   createdAt: CREATED_AT,
@@ -1222,6 +1230,13 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
     expiresAt: '2026-06-20T22:00:00.000Z',
   })),
   siteSignups: vi.fn(async () => ({ items: [], pendingCount: 0, next: null })),
+  siteSignupOrigins: vi.fn(async () => ({
+    origins: (['gallery', 'invitation', 'feed', 'direct'] as const).map((origin) => ({
+      origin,
+      last30: { requested: 0, opened: 0 },
+      allTime: { requested: 0, opened: 0 },
+    })),
+  })),
   siteAnnouncements: vi.fn(async () => ({ recipients: 3, items: [] })),
   siteSendAnnouncement: vi.fn(async () => ({ id: 'a-1', recipients: 3 })),
   siteApproveSignup: vi.fn(async () => ({
@@ -1232,6 +1247,7 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
 
   listEvents: vi.fn(async () => ({ items: [] })),
   createEvent: vi.fn(async () => anEventDto()),
+  duplicateEvent: vi.fn(async () => anEventDto()),
   getEvent: vi.fn(async () => anEventDto()),
   updateSettings: vi.fn(async () => anEventDto()),
   putVenuePhoto: vi.fn(async () => anEventDto()),
@@ -1296,6 +1312,15 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
     expiresAt: '2026-06-27T21:00:00.000Z',
   })),
   revokeModerator: vi.fn(async () => undefined),
+  changeMemberRole: vi.fn(
+    async (_slug: string, userId: string, role: 'moderator' | 'cohost'): Promise<ModeratorDto> => ({
+      userId,
+      email: 'membre@example.com',
+      displayName: null,
+      role,
+      grantedAt: '2026-06-20T10:00:00.000Z',
+    }),
+  ),
   listModeratorInvitations: vi.fn(async () => ({ items: [] })),
   revokeModeratorInvitation: vi.fn(async () => undefined),
 
@@ -1340,6 +1365,7 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
 
   // No link by default: the panel's first state is the one a host meets first.
   shareLink: vi.fn(async () => ({ link: null })),
+  albumMailRound: vi.fn(async () => ({ round: null })),
   createShareLink: vi.fn(async () => ({
     link: aShareLink(),
     url: 'https://photos.example.test/g/le-jeton-du-lien',
@@ -1348,6 +1374,8 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   gallery: vi.fn(async () => aGallery()),
   guestInvitePage: vi.fn(async (): Promise<GuestInvitePageDto> => aGuestInvitePage()),
   guestMailStop: vi.fn(async (): Promise<void> => undefined),
+  guestRecoverRequest: vi.fn(async () => ({ requested: true as const })),
+  guestRecoverConfirm: vi.fn(async () => ({ editToken: 'recovered-token-123' })),
   guestRsvpCreate: vi.fn(async (): Promise<GuestRsvpCreatedDto> => ({
     rsvp: aGuestOwnRsvp(),
     editToken: 'token-1',
@@ -1447,6 +1475,9 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   saveGuestInvite: vi.fn(async () => ({ guestInvite: aGuestInviteHost() })),
   enableGuestInvite: vi.fn(async () => ({ guestInvite: aGuestInviteHost({ enabled: true }) })),
   disableGuestInvite: vi.fn(async () => ({ guestInvite: aGuestInviteHost() })),
+  guestInviteCancellation: vi.fn(async () => ({ cancelled: false, willMail: 0 })),
+  cancelGuestInvite: vi.fn(async () => undefined),
+  restoreGuestInvite: vi.fn(async () => undefined),
   rotateGuestInviteToken: vi.fn(async () => ({ guestInvite: aGuestInviteHost() })),
   unlockGallery: vi.fn(async () => undefined),
   galleryPhotos: vi.fn(async () => ({
@@ -1463,6 +1494,7 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
   albumBookCoverUrl: vi.fn((slug: string) => `/api/events/${slug}/book-cover.pdf`),
   streamUrl: vi.fn((slug: string) => `/api/events/${slug}/stream`),
   moderationStreamUrl: vi.fn((slug: string) => `/api/events/${slug}/moderation/stream`),
+  guestFeedStreamUrl: vi.fn((slug: string) => `/api/events/${slug}/feed/stream`),
 
   ...overrides,
 })

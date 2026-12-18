@@ -13,6 +13,7 @@ import { Async } from '../../design-system/components/Async'
 import { SelectField } from '../../design-system/components/SelectField'
 import { useShareLink } from './hooks/useEventData'
 import { useCreateShareLink, useRevokeShareLink } from './hooks/useEventActions'
+import { AlbumMailDegraded, AlbumMailStatus, AlbumMailTick } from './albumMail/AlbumMail'
 import { useLeaveWarning } from './hooks/useLeaveWarning'
 import styles from './ShareLinkPanel.module.css'
 import type { ShareLinkCreated } from '../../lib/api/dto'
@@ -62,6 +63,8 @@ export function ShareLinkPanel({ slug, titleRef }: ShareLinkPanelProps) {
 
   const [lifetime, setLifetime] = useState<number>(DEFAULT_LIFETIME)
   const [password, setPassword] = useState('')
+  /** Also mail the link to the guests who asked (spec 45, G7). */
+  const [mailGuests, setMailGuests] = useState(false)
   const [createFailure, setCreateFailure] = useState<string | null>(null)
   const [created, setCreated] = useState<ShareLinkCreated | null>(null)
   /** The address left this page: the copy button worked, or the host copied it by hand. */
@@ -71,6 +74,14 @@ export function ShareLinkPanel({ slug, titleRef }: ShareLinkPanelProps) {
   const [confirming, setConfirming] = useState(false)
 
   const link = shareLink.data?.link ?? null
+  const audience = shareLink.data?.guestMail?.audience ?? 0
+  /** The last round of the current link, said while it is in flight and when it left guests unsent (after a reload too). */
+  const lastRound = shareLink.data?.guestMail?.round ?? null
+  const showLastRound =
+    created === null &&
+    link !== null &&
+    lastRound !== null &&
+    (!lastRound.done || lastRound.unsent > 0)
 
   useLeaveWarning(created !== null && !copied, t.admin.shareLinkLeaveWarning)
 
@@ -79,17 +90,24 @@ export function ShareLinkPanel({ slug, titleRef }: ShareLinkPanelProps) {
     setCreateFailure(null)
     // Not trimmed: a passphrase's spaces are part of it, and the one the host passes on
     // must be the one that was stored.
-    void create.run('create', slug, { expiresInDays: lifetime, password }).then((result) => {
-      if (!result.ok) {
-        setCreateFailure(result.message)
-        return
-      }
-      setCreated(result.value)
-      setCopied(false)
-      setCopyFailed(false)
-      setPassword('')
-      reload()
-    })
+    void create
+      .run('create', slug, {
+        expiresInDays: lifetime,
+        password,
+        ...(mailGuests ? { mailGuests: true } : {}),
+      })
+      .then((result) => {
+        if (!result.ok) {
+          setCreateFailure(result.message)
+          return
+        }
+        setCreated(result.value)
+        setMailGuests(false)
+        setCopied(false)
+        setCopyFailed(false)
+        setPassword('')
+        reload()
+      })
   }
 
   const copy = () => {
@@ -148,9 +166,27 @@ export function ShareLinkPanel({ slug, titleRef }: ShareLinkPanelProps) {
         )}
       </Async>
 
+      {showLastRound && lastRound !== null ? (
+        <AlbumMailStatus
+          key={link?.id}
+          slug={slug}
+          sending={lastRound.planned}
+          initial={lastRound}
+        />
+      ) : null}
+
       {created === null ? null : (
         <div className={styles['created']}>
           <p>{t.admin.shareLinkCreated}</p>
+          {created.guestMail?.degraded === true ? <AlbumMailDegraded /> : null}
+          {created.guestMail === undefined || created.guestMail.sending <= 0 ? null : (
+            <AlbumMailStatus
+              key={created.link.id}
+              slug={slug}
+              sending={created.guestMail.sending}
+              initial={null}
+            />
+          )}
           <Field label={t.admin.shareLinkUrl}>
             {(control) => (
               <TextInput
@@ -202,6 +238,7 @@ export function ShareLinkPanel({ slug, titleRef }: ShareLinkPanelProps) {
             />
           )}
         </Field>
+        <AlbumMailTick audience={audience} checked={mailGuests} onChange={setMailGuests} />
         {link === null ? null : <p className={styles['hint']}>{t.admin.shareLinkReplaceHint}</p>}
         <div className={styles['actions']}>
           <Button

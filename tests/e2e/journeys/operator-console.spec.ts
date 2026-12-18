@@ -174,9 +174,9 @@ test.describe('the operator’s console', () => {
 
     await page.getByRole('link', { name: fr.siteStats.nav }).click()
     await expect(page.getByRole('heading', { level: 1, name: fr.siteStats.title })).toBeVisible()
-    // The verdict follows the runner's load (reactivity, CPU), so any of the three is a read server.
-    const { ok, watch, alert } = fr.siteStats.server.health
-    await expect(page.getByText(new RegExp(`^(?:${ok}|${watch}|${alert})$`)).first()).toBeVisible()
+    // The server under test pins the machine's load, loop delay and memory ceiling (`E2E_HOOKS`,
+    // `pinnedLoadServerProbe.ts`), so a busy runner does not speak for it: a healthy box says so.
+    await expect(page.getByText(fr.siteStats.server.health.ok, { exact: true })).toBeVisible()
     // The two 24-hour charts are drawn (an `<svg role="img">`, not an `<img>`), and the disk is read.
     // The label is matched up to its first comma: the accessible name is whitespace-normalised, so a
     // no-break space inside the label would never match, and the chart appends its figures.

@@ -42,7 +42,7 @@ export const openGuestInvite = async (
   const event = await events.findById(eventId)
   if (event === null) return err(DomainError.notFound('event.notFound'))
 
-  const allowed = await requireEventRole(memberships, eventId, actorId, 'manage')
+  const allowed = await requireEventRole(memberships, eventId, actorId, 'manageEvent')
   if (!allowed.ok) return allowed
 
   const reachable = mode === 'write' ? requireWritable(event) : requireReadable(event)
@@ -74,6 +74,8 @@ export const recordGuestInviteAct = async (
     | 'event.guestInviteDisabled'
     | 'event.guestInviteRotated'
     | 'event.guestMailsSwitched'
+    | 'event.guestInviteCancelled'
+    | 'event.guestInviteRestored'
   >,
   at: Date,
 ): Promise<Result<void, DomainError>> => {

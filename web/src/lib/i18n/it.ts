@@ -540,6 +540,8 @@ export const it: UiText = {
     'event.customSlugNotAllowed': 'Questa istanza non consente di scegliere il proprio indirizzo.',
     'event.creationRateLimited': 'Hai creato troppi eventi di recente. Riprova più tardi.',
     'event.quotaAboveCeiling': 'Questa quota supera il limite consentito da questo server.',
+    'event.duplicateFailed':
+      'La copia non ha potuto essere completata. Non è stato creato nulla, può riprovare.',
     'event.creationNotAllowed': 'Il tuo account non può creare eventi su questo server.',
     'client.notFound': 'Questo account cliente non è stato trovato.',
     'client.ownerRequired': 'Solo un proprietario dell’account può consultarlo.',
@@ -695,6 +697,7 @@ export const it: UiText = {
     'event.notModeratable': 'Questo evento è archiviato: le decisioni non si applicano più.',
     'membership.lastOwner': 'Un evento deve mantenere almeno un proprietario.',
     'membership.notFound': 'Questa persona non modera questo evento.',
+    'membership.notChangeable': 'Il ruolo di questa persona non può essere modificato qui.',
     'guest.notFound': 'Questo invitato non è più nell’elenco. Aggiorni la pagina.',
 
     'event.scheduleOutOfOrder': 'La fine deve venire dopo l’apertura.',
@@ -771,6 +774,8 @@ export const it: UiText = {
     'gallery.tooManyAttempts': 'Troppi tentativi. Riprovi tra un quarto d’ora.',
     'gallery.cursorInvalid': 'L’elenco delle foto è cambiato. Ricarichi la pagina.',
     'shareLink.lifetimeInvalid': 'Scelga una durata tra 1 e 90 giorni.',
+    'shareLink.mailing':
+      'Le e-mail del link precedente sono ancora in corso di invio. Riprovi tra un momento.',
 
     'upload.busy': 'Sono in corso molti invii. Riprovi tra un momento.',
     'upload.timedOut': 'L’invio ha richiesto troppo tempo. Riprovi.',
@@ -801,6 +806,7 @@ export const it: UiText = {
     'guestInvite.languageInvalid': 'Questa lingua non è disponibile.',
     'guestInvite.needsDate': 'Aggiunga la data di inizio prima di attivare l’invito.',
     'guestInvite.eventArchived': 'L’evento è archiviato: l’invito non può più cambiare.',
+    'guestInvite.eventClosed': 'L’evento è terminato: la festa non può più essere annullata.',
     'rsvp.notFound': 'Questa risposta non esiste più.',
     'rsvp.closed': 'Le risposte sono chiuse.',
     'rsvp.off': 'Chi organizza per ora non chiede risposte.',
@@ -1238,6 +1244,20 @@ export const it: UiText = {
     saveHelpSheet: 'Nel foglio che si apre, scelga «Salva immagine» per metterla in Foto.',
     saveHelpFiles:
       'La foto è nell’app File, nella cartella Download. Perché finisca in Foto, apra la serata in Safari: nell’app di messaggistica, tocchi Condividi e poi «Apri in Safari».',
+    /* The live feed (ADR 0026): the pill that counts what arrived while the guest was scrolled, and the placeholder of a removed photo. */
+    newPhotos: (count: number) =>
+      t.count(count, {
+        one: `${t.number(count)} nuova foto`,
+        other: `${t.number(count)} nuove foto`,
+      }),
+    /** The accessible name of that pill. */
+    newPhotosShow: (count: number) =>
+      t.count(count, {
+        one: 'Mostra la nuova foto',
+        other: `Mostra le ${t.number(count)} nuove foto`,
+      }),
+    retired: 'Foto rimossa',
+    retiredHint: 'Questa foto è stata rimossa dalla serata.',
   },
 
   wall: {
@@ -1564,6 +1584,10 @@ export const it: UiText = {
     guestbookOnWall: 'Mostra i messaggi sullo schermo della sala',
     guestbookOnWallHint:
       'Se deselezionata: i messaggi pubblicati restano nel libro ma non compaiono sullo schermo.',
+    /** The "Create your wall" line on the guest pages: shown only on a box that takes signups. */
+    guestSignupInvite: 'Proponga ai suoi invitati di creare il proprio muro',
+    guestSignupInviteHint:
+      'Una riga discreta in fondo all’album condiviso, all’invito e alle foto della serata, con un link all’iscrizione di questo sito. Mai sullo schermo della sala, mai durante l’invio di una foto. Il link non dice nulla del suo evento.',
     allowGuestSelfDelete: 'Consenti agli invitati di eliminare le proprie foto',
     wallLanguage: 'Lingua dello schermo in sala',
     wallLanguageHint:
@@ -1832,6 +1856,21 @@ export const it: UiText = {
     eventLoading: 'Caricamento dell’evento…',
     eventsEmpty: 'Nessun evento al momento.',
     create: 'Crea l’evento',
+    duplicate: {
+      link: 'Duplica',
+      fromLabel: 'Partire da uno dei suoi eventi',
+      fromScratch: 'Partire da zero',
+      heading: (eventName: string) => `Partire dall’evento «${eventName}»`,
+      copyName: (eventName: string) => `${eventName} (copia)`,
+      intro: 'Riprende le impostazioni dell’evento, non ciò che gli invitati vi hanno caricato.',
+      carried:
+        'Cosa viene ripreso: l’aspetto, la moderazione, le missioni, il libro degli ospiti e i messaggi vocali, la fotocamera usa e getta (senza l’ora della rivelazione), il messaggio di benvenuto, il logo, la foto del luogo, le informazioni pratiche dell’invito e le domande della risposta.',
+      notCarried:
+        'Cosa non viene ripreso: le foto, gli invitati, le loro risposte, i link di condivisione, i moderatori e i collegamenti Telegram. Le date vanno scelte di nuovo, e l’indirizzo e il codice della serata sono nuovi.',
+      submit: 'Crea a partire da questo evento',
+      none: 'Non ha ancora un evento da cui ripartire.',
+      unknownSource: 'Questo evento non esiste o non è suo.',
+    },
     slugHint: 'Facoltativo. Lo lasci vuoto per ricavarlo dal nome.',
     slugPreviewLabel: 'Link dell’evento',
     slugPreviewEmpty: 'Inserisca un nome per vedere il link.',
@@ -1970,6 +2009,8 @@ export const it: UiText = {
       clipsOff: 'niente video',
       guestSaveOn: 'foto salvabili',
       guestSaveOff: 'foto non salvabili',
+      /** Said only when the host turned the "Create your wall" line off, on a box that takes signups. */
+      signupInviteOff: 'senza invito a creare un muro',
       open: 'Aperto',
       closed: 'Chiuso',
       onWall: 'messaggi sullo schermo',
@@ -2026,6 +2067,9 @@ export const it: UiText = {
     moderatorsEmpty: 'È l’unica persona a moderare questo evento.',
     moderatorEmail: 'Indirizzo e-mail del moderatore',
     moderatorEmailHint: 'Riceverà un invito, valido sette giorni, solo per questo evento.',
+    moderatorEmailCohost: 'Indirizzo e-mail del co-organizzatore',
+    moderatorEmailCohostHint:
+      'Riceverà un invito, valido sette giorni, per gestire questo evento con te.',
     inviteSubmit: 'Invita',
     /** An invitation went out by e-mail: nothing to copy. */
     moderatorInviteSent: (email: string) => `Un invito è stato inviato a ${email}.`,
@@ -2052,8 +2096,31 @@ export const it: UiText = {
     invitationCancelled: 'L’invito è stato annullato.',
     roleOwner: 'Organizzatore',
     roleModerator: 'Moderatore',
+    roleCohost: 'Co-organizzatore',
+    moderatorsPanelTitle: 'Organizzatori e moderatori',
+    inviteRole: 'Ruolo della persona invitata',
+    inviteRoleModerator: 'Moderatore',
+    inviteRoleCohost: 'Co-organizzatore',
+    inviteRoleModeratorHint: 'Moderatore: approva le foto e gestisce lo schermo durante la serata.',
+    inviteRoleCohostHint:
+      'Co-organizzatore: gestisce l’evento con lei (impostazioni, inviti, risposte, album). Non può eliminarlo, cambiare la durata di conservazione né invitare altri co-organizzatori.',
+    makeCohost: 'Rendi co-organizzatore',
+    makeModerator: 'Rendi moderatore',
+    makeCohostTitle: (name: string) => `Rendere ${name} co-organizzatore?`,
+    makeCohostHint:
+      'Potrà modificare le impostazioni, gli inviti e le risposte, e invitare dei moderatori. Non potrà eliminare l’evento.',
+    makeModeratorTitle: (name: string) => `Rendere ${name} moderatore?`,
+    makeModeratorHint:
+      'Non potrà più modificare le impostazioni né gli inviti. I link all’album che ha creato smetteranno di funzionare.',
+    memberRoleChanged: 'Il ruolo è stato modificato.',
+    retentionOwnerOnly: 'La durata di conservazione è decisa dall’organizzatore.',
     lastOwnerHint: 'L’ultimo organizzatore non può essere rimosso.',
     purge: 'Elimina l’evento',
+    purgeGuestsNotice: (count: number) =>
+      count === 1
+        ? '1 invitato ha lasciato un indirizzo. Per avvisarlo, annulla prima la festa: eliminare l’evento cancella subito il suo indirizzo, senza e-mail.'
+        : `${count} invitati hanno lasciato un indirizzo. Per avvisarli, annulla prima la festa: eliminare l’evento cancella subito i loro indirizzi, senza e-mail.`,
+    purgeGuestsAction: 'Prima annulla la festa',
     purgeTitle: 'Eliminare definitivamente questo evento?',
     purgeWarning:
       'Tutte le foto, gli invitati e l’album saranno eliminati. L’operazione è definitiva.',
@@ -2678,6 +2745,8 @@ export const it: UiText = {
 
     /* ---- Added by G2-10: the invitation page, the reset by e-mail and the account menu. ---- */
     invitationTitle: 'Invito',
+    invitationToCohost: (name: string) =>
+      `È stato invitato(a) come co-organizzatore dell’evento «${name}».`,
     invitationToModerate: (name: string) => `Ha ricevuto un invito a moderare l’evento «${name}».`,
     invitationToOwn: (name: string) =>
       `Ha ricevuto un invito a creare e gestire gli eventi di «${name}».`,
@@ -2926,6 +2995,18 @@ export const it: UiText = {
       }),
   },
 
+  /**
+   * The "Create your wall" line at the foot of the shared album, the invitation and the feed of the evening's photos:
+   * a guest who liked the evening may open a wall of their own. Never on the wall, the upload page or the join screen.
+   */
+  signupInvite: {
+    /** The shared album and the feed: a wall like this one exists. */
+    line: 'Un muro fotografico come questo per la sua festa?',
+    /** The invitation: no wall exists yet. */
+    lineInvitation: 'Una festa in vista? Crei il suo muro fotografico.',
+    action: 'Crei il mio',
+  },
+
   siteSignups: {
     nav: 'Iscrizioni',
     navPending: (count: number) => `Iscrizioni (${count})`,
@@ -2946,6 +3027,21 @@ export const it: UiText = {
     emptyOpened: 'Nessun account aperto negli ultimi 30 giorni.',
     emptyPending: 'Nessuna richiesta da approvare.',
     emptyProcessed: 'Nessuna richiesta rifiutata.',
+    /** The operator's card: where the requests come from (anonymous counters). */
+    originsTitle: 'Da dove arrivano le richieste',
+    originsHint:
+      'Contatori anonimi, senza indirizzo né evento, conservati oltre i 60 giorni delle richieste.',
+    originColumn: 'Origine',
+    requestsColumn: 'Richieste',
+    openedAccountsColumn: 'Account aperti',
+    last30Column: 'Ultimi 30 giorni',
+    allTimeColumn: 'Dall’inizio',
+    originGallery: 'Album condiviso',
+    originInvitation: 'Invito',
+    originFeed: 'Foto della serata',
+    originDirect: 'Accesso diretto',
+    originsError: 'Impossibile leggere i contatori.',
+    originsRetry: 'Riprova',
     tableLabel: 'Richieste di iscrizione',
     emailColumn: 'Indirizzo',
     spaceColumn: 'Spazio',
@@ -4214,6 +4310,7 @@ export const it: UiText = {
         'La sera della festa, torni su questa pagina per condividere le sue foto sul muro della festa.',
       notOpen: 'Il muro fotografico non è ancora aperto.',
       over: 'Questa festa è finita. Grazie di essere venuto.',
+      cancelled: 'La festa è annullata. Le risposte sono chiuse.',
       gone: 'Questo invito non è più disponibile',
       goneSub: 'L’organizzatore potrebbe aver cambiato il link. Gliene chieda uno nuovo.',
       report: 'Segnala questo invito',
@@ -4277,6 +4374,35 @@ export const it: UiText = {
         'Il vecchio link e i codici QR già stampati smetteranno di funzionare. Si ricordi di ristampare e di inviare il nuovo link. Il codice della festa non cambia.',
       rotateConfirm: 'Cambia il link',
       rotated: 'Nuovo link. Il vecchio non funziona più.',
+      cancelParty: 'Annulla la festa',
+      cancelTitle: 'Annullare la festa?',
+      cancelBody:
+        'Gli invitati che aprono il link vedono «La festa è annullata». La pagina resta online, le risposte si chiudono e ognuno può ancora leggere o cancellare la propria risposta.',
+      cancelMailNone: 'Nessuno sarà avvisato per e-mail: nessun invitato ha lasciato un indirizzo.',
+      cancelMailOne: '1 invitato sarà avvisato per e-mail.',
+      cancelMail: (count: number) => `${count} invitati saranno avvisati per e-mail.`,
+      cancelConfirm: 'Annulla la festa',
+      cancelDone: 'Festa annullata. Le risposte sono chiuse.',
+      cancelledStatus: 'La festa è annullata. Le risposte sono chiuse.',
+      restoreParty: 'Ripristina',
+      restoreTitle: 'Ripristinare la festa?',
+      restoreBody:
+        'La pagina dell’invito torna a essere quella di una festa che si fa. Le risposte restano chiuse: riaprile dalla pagina Risposte se vuoi.',
+      restoreMailNone: 'Nessuno sarà avvisato per e-mail.',
+      restoreMailOne: '1 invitato avvisato dell’annullamento riceverà un’e-mail.',
+      restoreMail: (count: number) =>
+        `${count} invitati avvisati dell’annullamento riceveranno un’e-mail.`,
+      cancelMailInviteOff:
+        'L’invito è disattivato: la sua pagina risponde «non disponibile» e nessuno sarà avvisato per e-mail. L’annullamento comparirà quando lo riattiverai.',
+      restoreMailInviteOff: 'L’invito è disattivato: nessuno sarà avvisato per e-mail.',
+      mailsOff:
+        'Le e-mail agli invitati sono disattivate per questo evento: nessuno sarà avvisato per e-mail.',
+      mailNoRelay: 'Questa installazione non può inviare e-mail: nessuno sarà avvisato per e-mail.',
+      mailNoStart: 'L’invito non ha una data: nessuno sarà avvisato per e-mail.',
+      restoreMailBegun: 'La festa è già iniziata: nessuno sarà avvisato che si fa.',
+      mailUnknown: 'Non è stato possibile verificare quanti invitati saranno avvisati per e-mail.',
+      restoreConfirm: 'Ripristina la festa',
+      restoreDone: 'Festa ripristinata.',
       disable: 'Disattiva',
       disabled:
         'Invito disattivato. La pagina risponde «non disponibile»; riattivandolo torna lo stesso link.',
@@ -4510,6 +4636,16 @@ export const it: UiText = {
       mailHeld: (masked: string) => `Le e-mail di questa festa vanno a ${masked}.`,
       mailChangeLabel: 'Un altro indirizzo',
       mailStopLabel: 'Non ricevere più e-mail per questa festa',
+      recoverAsk: 'Hai già risposto? Ricevi il tuo link',
+      recoverLabel: 'L’indirizzo e-mail che hai dato con la tua risposta',
+      recoverSend: 'Inviami il link',
+      recoverDone: 'Se questo indirizzo è stato dato con una risposta, parte un’e-mail.',
+      recoverBusy: 'Troppe richieste al momento. Riprova più tardi.',
+      recoverFailed: 'Non è stato possibile inviare la richiesta. Riprova.',
+      recoverExpired: 'Questo link non è più valido. Chiedine uno nuovo.',
+      recoverOpenFailed: 'Non è stato possibile aprire il link: connessione non riuscita. Riprova.',
+      recoverRetry: 'Riprova',
+      recoverEmpty: 'Inserisci l’indirizzo dato con la tua risposta.',
       mailSent: (masked: string) => `Un’e-mail con il tuo link sta arrivando a ${masked}.`,
       noticeNames:
         'La tua risposta la vede chi organizza. Solo il tuo nome (la prima parola del tuo nome) può essere mostrato a chiunque abbia il link dell’invito, se spunti la casella. Viene cancellata al più tardi due mesi dopo la festa. Puoi modificarla o eliminarla con il tuo link.',
@@ -4886,6 +5022,8 @@ export const it: UiText = {
       mailCountNone: 'Nessun invitato ha chiesto di ricevere le novità per e-mail.',
       mailCountOne: '1 invitato riceverà le novità per e-mail.',
       mailCount: (count: number) => `${count} invitati riceveranno le novità per e-mail.`,
+      mailUnsentOne: '1 e-mail a un invitato non è potuta partire in tempo.',
+      mailUnsent: (count: number) => `${count} e-mail a invitati non sono potute partire in tempo.`,
       mailIcon: 'Riceverà e-mail',
       mailFailed: 'La scelta non è stata salvata. Riprova tra un momento.',
       catererTitle: 'Catering',
@@ -4919,6 +5057,12 @@ export const it: UiText = {
       detailWaitlistHint: 'Nella lista d’attesa: questa risposta non conta nei posti.',
       promoteOver: (capacity: number) => `Questa promozione supera la capacità di ${capacity}.`,
       promoteAnyway: 'Promuovi comunque',
+      promoteMail: 'Conferma e avvisa per e-mail',
+      promoteMailAnyway: 'Conferma comunque e avvisa per e-mail',
+      promoteMailHeld:
+        'L’e-mail all’invitato partirà appena il limite di invii del giorno lo permetterà.',
+      promoteMailUnsent:
+        'Non è stato possibile inviare l’e-mail all’invitato. La risposta è comunque confermata.',
       overCapacity: (capacity: number) => `oltre la capacità di ${capacity}`,
       waitlistOrderHint: 'Dalla più vecchia alla più recente: promuovi in quest’ordine.',
       tileNoReply: 'Senza risposta',
@@ -5583,6 +5727,49 @@ export const it: UiText = {
     accountDeleteBody:
       'Sarà cancellata. Se era pubblicata sul sito, verrà tolta a mano nei prossimi giorni.',
     accountDeleted: 'La sua opinione è stata eliminata.',
+  },
+  /** The "send the album to your guests" card on the home page of a finished event. */
+  albumCard: {
+    title: 'Invii l’album ai suoi ospiti',
+    body: 'La serata è finita e le foto sono pronte. Basta un link perché i suoi ospiti le ritrovino e le scarichino, senza account e senza app.',
+    lifetimeHint: 'Il link resta aperto 30 giorni. Chiunque lo riceva può vedere l’album.',
+    create: 'Crea il link',
+    creating: 'Creazione del link…',
+    created:
+      'Ecco il link, con un messaggio pronto da inviare. Lo copi adesso: il link non verrà più mostrato.',
+    messageLabel: 'Il suo messaggio',
+    message: (eventName: string, url: string, until: string) =>
+      `Grazie per aver reso «${eventName}» una serata così bella.\nTutte le foto sono qui: ${url}\nIl link resta aperto fino al ${until}.`,
+    copyMessage: 'Copia il messaggio',
+    copied: 'Messaggio copiato.',
+    copyFailed: 'Il suo browser non ha voluto copiare. Il messaggio è selezionato: lo copi a mano.',
+    share: 'Condividi',
+    later: 'Più tardi',
+    never: 'No, grazie',
+    leaveWarning:
+      'Il link non è stato copiato e non verrà più mostrato. Lasciare comunque questa pagina?',
+    options: 'Scegliere una durata o una password',
+    mailTick: (count: number) =>
+      t.count(count, {
+        one: 'Invia anche il link per e-mail all’invitato che lo ha richiesto',
+        other: `Invia anche il link per e-mail ai ${t.number(count)} invitati che lo hanno richiesto`,
+      }),
+    mailHint:
+      'Solo gli invitati che hanno lasciato il loro indirizzo per questa festa ricevono il messaggio. Non vedrete mai questi indirizzi.',
+    mailSending: (count: number) =>
+      t.count(count, {
+        one: 'Invio del link a 1 invitato…',
+        other: `Invio del link a ${t.number(count)} invitati…`,
+      }),
+    mailDone: (count: number) =>
+      t.count(count, {
+        one: 'Inviato a 1 invitato',
+        other: `Inviato a ${t.number(count)} invitati`,
+      }),
+    mailPartial: (sent: number, unsent: number) =>
+      `${t.count(sent, { one: '1 inviato', other: `${t.number(sent)} inviati` })}, ${t.count(unsent, { one: '1 non ha potuto partire', other: `${t.number(unsent)} non hanno potuto partire` })} (limite giornaliero di invii o rifiuto del server di posta). Un nuovo link, con la casella spuntata, sarà inviato a tutti gli invitati.`,
+    mailDegraded:
+      'Il link è stato creato. Non è stato possibile preparare l’invio agli invitati: inviate loro il link voi stessi.',
   },
   siteFeedback: {
     title: 'Opinioni degli organizzatori',

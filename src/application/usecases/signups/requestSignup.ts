@@ -27,6 +27,11 @@ export interface RequestSignupInput {
   readonly locale: ClientLocale
   /** The honeypot: a person never sees this field, so anything in it is a script. */
   readonly website: string
+  /**
+   * What the link the visitor followed carried (`/signup?from=gallery`). Untrusted: the domain keeps it only
+   * if it is one of the closed origins and stores none otherwise, so a stale or tampered link still signs up.
+   */
+  readonly origin?: unknown
 }
 
 export interface RequestSignupDeps {
@@ -150,6 +155,7 @@ export const makeRequestSignup = ({
         note: input.note,
         eventDate: input.eventDate,
         locale: input.locale,
+        origin: input.origin,
       },
       now,
     )
