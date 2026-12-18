@@ -4627,6 +4627,16 @@ export const fr = {
       restoreMailOne: '1 invité prévenu de l’annulation recevra un e-mail.',
       restoreMail: (count: number) =>
         `${count} invités prévenus de l’annulation recevront un e-mail.`,
+      cancelMailInviteOff:
+        'L’invitation est désactivée : la page répond « introuvable » et personne ne sera prévenu par e-mail. L’annulation s’affichera si vous la réactivez.',
+      restoreMailInviteOff: 'L’invitation est désactivée : personne ne sera prévenu par e-mail.',
+      mailsOff:
+        'L’envoi d’e-mails aux invités est coupé pour cette soirée : personne ne sera prévenu par e-mail.',
+      mailNoRelay:
+        'Cette installation ne peut pas envoyer d’e-mails : personne ne sera prévenu par e-mail.',
+      mailNoStart: 'L’invitation n’a pas de date : personne ne sera prévenu par e-mail.',
+      restoreMailBegun: 'La fête a déjà commencé : personne ne sera prévenu du rétablissement.',
+      mailUnknown: 'Impossible de vérifier combien d’invités seront prévenus par e-mail.',
       restoreConfirm: 'Rétablir la fête',
       restoreDone: 'Fête rétablie.',
       disable: 'Désactiver',

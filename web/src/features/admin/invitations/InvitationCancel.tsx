@@ -3,6 +3,7 @@ import { Button } from '../../../design-system/components/Button'
 import { ConfirmDialog } from '../../../design-system/components/ConfirmDialog'
 import { Notice } from '../../../design-system/components/Notice'
 import { useToast } from '../../../design-system/components/useToast'
+import type { GuestInviteNoMailReason } from '../../../lib/api/dto'
 import { messageForError } from '../../../lib/i18n/translations'
 import { useTranslations } from '../../../lib/i18n/useTranslations'
 import { useApi } from '../../../lib/useApi'
@@ -39,7 +40,28 @@ export function InvitationCancel({ slug, disabled }: InvitationCancelProps) {
   const info = state.data
   if (info === null) return null
 
-  const mailLine = (count: number): string => {
+  /** What the dialog says about the e-mails: how many guests will be told, or **why nobody will be**. */
+  const mailLine = (count: number, reason: GuestInviteNoMailReason | null | undefined): string => {
+    if (count === 0 && reason !== null && reason !== undefined) {
+      switch (reason) {
+        case 'noAddress':
+          return text.cancelMailNone
+        case 'noneTold':
+          return text.restoreMailNone
+        case 'mailsOff':
+          return text.mailsOff
+        case 'inviteOff':
+          return info.cancelled ? text.restoreMailInviteOff : text.cancelMailInviteOff
+        case 'noRelay':
+          return text.mailNoRelay
+        case 'noStart':
+          return text.mailNoStart
+        case 'begun':
+          return text.restoreMailBegun
+        case 'unknown':
+          return text.mailUnknown
+      }
+    }
     if (info.cancelled) {
       return count === 0
         ? text.restoreMailNone
@@ -92,7 +114,7 @@ export function InvitationCancel({ slug, disabled }: InvitationCancelProps) {
       <ConfirmDialog
         open={asking}
         title={info.cancelled ? text.restoreTitle : text.cancelTitle}
-        description={`${info.cancelled ? text.restoreBody : text.cancelBody} ${mailLine(info.willMail)}`}
+        description={`${info.cancelled ? text.restoreBody : text.cancelBody} ${mailLine(info.willMail, info.reason)}`}
         confirmLabel={info.cancelled ? text.restoreConfirm : text.cancelConfirm}
         confirmVariant={info.cancelled ? 'primary' : 'danger'}
         busy={busy}

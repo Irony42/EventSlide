@@ -3982,6 +3982,18 @@ export const de: UiText = {
       restoreMailOne: '1 Gast, der über die Absage informiert wurde, erhält eine E-Mail.',
       restoreMail: (count: number) =>
         `${count} Gäste, die über die Absage informiert wurden, erhalten eine E-Mail.`,
+      cancelMailInviteOff:
+        'Die Einladung ist deaktiviert: Ihre Seite antwortet „nicht verfügbar“, und niemand wird per E-Mail benachrichtigt. Die Absage erscheint, sobald Sie sie wieder aktivieren.',
+      restoreMailInviteOff:
+        'Die Einladung ist deaktiviert: Niemand wird per E-Mail benachrichtigt.',
+      mailsOff:
+        'E-Mails an Gäste sind für diese Veranstaltung ausgeschaltet: Niemand wird per E-Mail benachrichtigt.',
+      mailNoRelay:
+        'Diese Installation kann keine E-Mails versenden: Niemand wird per E-Mail benachrichtigt.',
+      mailNoStart: 'Die Einladung hat kein Datum: Niemand wird per E-Mail benachrichtigt.',
+      restoreMailBegun:
+        'Die Feier hat bereits begonnen: Niemand wird benachrichtigt, dass sie wieder stattfindet.',
+      mailUnknown: 'Wir konnten nicht prüfen, wie viele Gäste per E-Mail benachrichtigt werden.',
       restoreConfirm: 'Feier wieder ansetzen',
       restoreDone: 'Feier wieder angesetzt.',
       disable: 'Deaktivieren',

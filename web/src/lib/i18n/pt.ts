@@ -3741,6 +3741,15 @@ export const pt: UiText = {
       restoreMailOne: '1 convidado avisado do cancelamento receberá um e-mail.',
       restoreMail: (count: number) =>
         `${count} convidados avisados do cancelamento receberão um e-mail.`,
+      cancelMailInviteOff:
+        'O convite está desativado: a página responde “não encontrada” e ninguém será avisado por e-mail. O cancelamento aparecerá quando você o reativar.',
+      restoreMailInviteOff: 'O convite está desativado: ninguém será avisado por e-mail.',
+      mailsOff:
+        'Os e-mails aos convidados estão desativados para este evento: ninguém será avisado por e-mail.',
+      mailNoRelay: 'Esta instalação não pode enviar e-mails: ninguém será avisado por e-mail.',
+      mailNoStart: 'O convite não tem data: ninguém será avisado por e-mail.',
+      restoreMailBegun: 'A festa já começou: ninguém será avisado de que ela acontece.',
+      mailUnknown: 'Não foi possível verificar quantos convidados serão avisados por e-mail.',
       restoreConfirm: 'Restabelecer a festa',
       restoreDone: 'Festa restabelecida.',
       disable: 'Desativar',

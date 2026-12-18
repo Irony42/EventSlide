@@ -3850,6 +3850,14 @@ export const en: UiText = {
       restoreMailOne: '1 guest who was told of the cancellation will get an e-mail.',
       restoreMail: (count: number) =>
         `${count} guests who were told of the cancellation will get an e-mail.`,
+      cancelMailInviteOff:
+        'The invitation is switched off: its page answers “not available” and nobody will be told by e-mail. The cancellation shows once you switch it on again.',
+      restoreMailInviteOff: 'The invitation is switched off: nobody will be told by e-mail.',
+      mailsOff: 'E-mails to guests are off for this event: nobody will be told by e-mail.',
+      mailNoRelay: 'This installation cannot send e-mails: nobody will be told by e-mail.',
+      mailNoStart: 'The invitation has no date: nobody will be told by e-mail.',
+      restoreMailBegun: 'The party has already begun: nobody will be told it is back on.',
+      mailUnknown: 'We could not check how many guests will be told by e-mail.',
       restoreConfirm: 'Reinstate the party',
       restoreDone: 'Party reinstated.',
       disable: 'Switch off',

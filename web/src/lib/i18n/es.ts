@@ -3935,6 +3935,15 @@ export const es: UiText = {
       restoreMailOne: '1 invitado avisado de la cancelación recibirá un correo.',
       restoreMail: (count: number) =>
         `${count} invitados avisados de la cancelación recibirán un correo.`,
+      cancelMailInviteOff:
+        'La invitación está desactivada: su página responde «no disponible» y nadie recibirá un correo. La cancelación se mostrará cuando la reactive.',
+      restoreMailInviteOff: 'La invitación está desactivada: nadie recibirá un correo.',
+      mailsOff:
+        'Los correos a los invitados están desactivados para este evento: nadie recibirá un correo.',
+      mailNoRelay: 'Esta instalación no puede enviar correos: nadie recibirá un correo.',
+      mailNoStart: 'La invitación no tiene fecha: nadie recibirá un correo.',
+      restoreMailBegun: 'La fiesta ya ha empezado: nadie será avisado de que se celebra.',
+      mailUnknown: 'No se pudo comprobar cuántos invitados recibirán un correo.',
       restoreConfirm: 'Restablecer la fiesta',
       restoreDone: 'Fiesta restablecida.',
       disable: 'Desactivar',

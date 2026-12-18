@@ -3815,6 +3815,14 @@ export const nl: UiText = {
       restoreMailOne: '1 gast die over de afgelasting is ingelicht, krijgt een e-mail.',
       restoreMail: (count: number) =>
         `${count} gasten die over de afgelasting zijn ingelicht, krijgen een e-mail.`,
+      cancelMailInviteOff:
+        'De uitnodiging is uitgeschakeld: de pagina antwoordt “niet gevonden” en niemand krijgt een e-mail. De afgelasting verschijnt zodra u haar weer activeert.',
+      restoreMailInviteOff: 'De uitnodiging is uitgeschakeld: niemand krijgt een e-mail.',
+      mailsOff: 'E-mails aan gasten staan uit voor dit evenement: niemand krijgt een e-mail.',
+      mailNoRelay: 'Deze installatie kan geen e-mails versturen: niemand krijgt een e-mail.',
+      mailNoStart: 'De uitnodiging heeft geen datum: niemand krijgt een e-mail.',
+      restoreMailBegun: 'Het feest is al begonnen: niemand wordt ingelicht dat het doorgaat.',
+      mailUnknown: 'We konden niet nagaan hoeveel gasten een e-mail krijgen.',
       restoreConfirm: 'Feest herstellen',
       restoreDone: 'Feest hersteld.',
       disable: 'Uitschakelen',

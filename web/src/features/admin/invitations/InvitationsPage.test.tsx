@@ -1331,6 +1331,49 @@ describe('cancelling the party (spec 45)', () => {
     expect(await dialogOf(text.cancelTitle)).toHaveTextContent(line)
   })
 
+  it.each([
+    ['noAddress', text.cancelMailNone],
+    ['mailsOff', text.mailsOff],
+    ['inviteOff', text.cancelMailInviteOff],
+    ['noRelay', text.mailNoRelay],
+    ['noStart', text.mailNoStart],
+    ['unknown', text.mailUnknown],
+  ] as const)('cancelling, a count of zero with the reason %s says it', async (reason, line) => {
+    render(
+      answering(ON, {
+        guestInviteCancellation: vi.fn(async () => ({
+          cancelled: false,
+          willMail: 0,
+          reason,
+        })),
+      }),
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: text.cancelParty }))
+
+    const dialog = await dialogOf(text.cancelTitle)
+    expect(dialog).toHaveTextContent(line)
+    // Cancelling stays allowed, whatever the reason.
+    expect(within(dialog).getByRole('button', { name: text.cancelConfirm })).toBeEnabled()
+  })
+
+  it.each([
+    ['noneTold', text.restoreMailNone],
+    ['mailsOff', text.mailsOff],
+    ['inviteOff', text.restoreMailInviteOff],
+    ['begun', text.restoreMailBegun],
+  ] as const)('restoring, a count of zero with the reason %s says it', async (reason, line) => {
+    render(
+      answering(ON, {
+        guestInviteCancellation: vi.fn(async () => ({ cancelled: true, willMail: 0, reason })),
+      }),
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: text.restoreParty }))
+
+    expect(await dialogOf(text.restoreTitle)).toHaveTextContent(line)
+  })
+
   it('changes nothing when the host backs out', async () => {
     const cancel = vi.fn()
     render(answering(ON, { cancelGuestInvite: cancel }))
