@@ -357,6 +357,15 @@ that renders guest-supplied content. The short version:
   ambiances downloads that one family and no other (Billet doux, of 11/12, draws Cormorant Garamond the same way). Their tokens
   (`--pd-font-*`) and the cards' colours (`--pd-*`) sit in `tokens.css` on `[data-print-card]`, not
   `:root`: they are drawn from the card's own colour, set inline on the sheet.
+  **Spec 46 (December 2026) takes the count to about twenty-five more families** for fifteen new card, invitation and
+  photo-book designs (amendment of 18/12 to ADR 0010). Same rules: OFL only, self-hosted, latin and latin-ext woff2 in
+  `web/src/design-system/fonts/`, one `@font-face` per face, licence in `web/public/licenses/`, a face downloaded only
+  when something on screen draws it. The families both tracks use are added once, in P0: Libre Franklin (variable
+  400-700), Barlow Condensed (500, 600, 700, and the 800 italic), Bricolage Grotesque 400 and Playfair Display 900
+  (single instances beside the ones already there). No `--pd-font-*` token is declared for them yet: `tokensUsed.guard`
+  refuses a token nothing reads, so the first design that draws a family adds its token in its own `spec46 <PR>` block.
+  The photo book's PDF needs `.ttf` too (`src/infrastructure/media/fonts/`, `bookFonts.ts`, instantiated statically from
+  variable files, Reserved Font Names read first). Every other family belongs to the PR of its design.
 
 ---
 
