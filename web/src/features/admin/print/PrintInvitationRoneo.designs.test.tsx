@@ -255,3 +255,101 @@ describe('Ronéo', () => {
     expect(box.querySelector('img')?.className).toContain('plain')
   })
 })
+
+describe('Ronéo, the cards that leave something out', () => {
+  const SAVE_THE_DATE = { ...INVITATION, short: true, year: '2027' }
+
+  it('prints the date alone, without the hour, when the host gave none', () => {
+    const { container } = draw({ ...INVITATION, hours: '' })
+    expect(textOf(container)).toContain('Samedi 13 mars')
+    expect(textOf(container)).not.toContain('Samedi 13 mars,')
+  })
+
+  it('prints the venue alone when the card has no address', () => {
+    const { container } = draw({ ...INVITATION, address: null })
+    expect(textOf(container)).toContain('chez Léa')
+    expect(textOf(container)).not.toContain('Lilas')
+  })
+
+  it('prints the address on one line when the host wrote it on several', () => {
+    const { container } = draw({ ...INVITATION, address: '4 rue des Lilas\n69003 Lyon' })
+    expect(textOf(container)).toContain('chez Léa, 4 rue des Lilas, 69003 Lyon')
+  })
+
+  it('prints no place line when the card has neither venue nor address', () => {
+    const { container } = draw({ ...INVITATION, venue: '', address: null })
+    expect(textOf(container)).not.toContain('chez Léa')
+    expect(textOf(container)).toContain('Samedi 13 mars, 20 h')
+  })
+
+  it('prints no word from the host when the card has none', () => {
+    const { container } = draw({ ...INVITATION, message: null })
+    expect(textOf(container)).not.toContain('Apportez un plat')
+    expect(textOf(container)).toContain('Répondre')
+  })
+
+  it('goes on with the rest of the word on the same line', () => {
+    const { container } = draw({ ...INVITATION, more: 'Garez-vous derrière.' })
+    expect(textOf(container)).toContain(
+      'Apportez un plat, on fournit les verres. Garez-vous derrière.',
+    )
+  })
+
+  it('writes the year after the date of a save-the-date, and « La suite sur la page » under it', () => {
+    const { container } = draw(SAVE_THE_DATE)
+    expect(textOf(container)).toContain('Samedi 13 mars 2027')
+    expect(textOf(container)).toContain('La suite sur la page.')
+  })
+
+  it('writes the bare date of a save-the-date that has no year', () => {
+    const { container } = draw({ ...SAVE_THE_DATE, year: null })
+    expect(textOf(container)).toMatch(/Samedi 13 mars(?! 2027)/)
+  })
+
+  it('puts the date of a story without a photograph in its own band, with the year on a save-the-date', () => {
+    const plain = draw(INVITATION, { surface: 'story' })
+    expect(textOf(plain.container)).toContain('Samedi 13 mars')
+    plain.unmount()
+    const save = draw(SAVE_THE_DATE, { surface: 'story' })
+    expect(textOf(save.container)).toContain('Samedi 13 mars 2027')
+  })
+
+  it('leaves the date out of the story band when a save-the-date has no year', () => {
+    const { container } = draw({ ...SAVE_THE_DATE, year: null }, { surface: 'story' })
+    expect(textOf(container)).not.toContain('2027')
+  })
+
+  it('narrows the title of a square that carries a photograph, so the stamp can sit beside it', () => {
+    const plain = draw(INVITATION, { surface: 'square' })
+    const plainTitle = plain.container.querySelector('[class*="titleSquare"]')?.className ?? ''
+    plain.unmount()
+    const withPhoto = draw(INVITATION, { surface: 'square', photoUrl: PHOTO })
+    const photoTitle = withPhoto.container.querySelector('[class*="titleSquare"]')?.className ?? ''
+    expect(plainTitle).not.toContain('Narrow')
+    expect(photoTitle).toContain('Narrow')
+  })
+
+  it('sets the household above a card with a programme, on paper', () => {
+    const { container } = draw(
+      { ...INVITATION, moments: MOMENTS },
+      { forHousehold: 'Famille Okafor' },
+    )
+    expect(container.querySelector('[data-household-name]')).not.toBeNull()
+    expect(textOf(container)).toContain('Au programme')
+  })
+
+  it('lists a moment without an hour as its label alone', () => {
+    const { container } = draw({ ...INVITATION, moments: [{ when: '', label: 'Le gâteau' }] })
+    expect(textOf(container)).toContain('Le gâteau')
+    expect(container.querySelectorAll('b')).toHaveLength(0)
+  })
+
+  it('keeps the programme under the story’s photograph and its word after the programme', () => {
+    const { container } = draw(
+      { ...INVITATION, moments: MOMENTS },
+      { surface: 'story', photoUrl: PHOTO },
+    )
+    const text = textOf(container)
+    expect(text.indexOf('Premiers verres')).toBeLessThan(text.indexOf('Apportez un plat'))
+  })
+})

@@ -182,3 +182,79 @@ describe('Carnet de bal', () => {
     ).not.toBeNull()
   })
 })
+
+describe('Carnet de bal, the cards that leave something out', () => {
+  it('writes the title and the date alone on the cover of a story, short or not', () => {
+    const save = draw({ ...INVITATION, short: true, year: '2027' }, { surface: 'story' })
+    expect(textOf(save.container)).toContain('Samedi 2 octobre 2027')
+    expect(textOf(save.container)).not.toContain('L’atelier')
+  })
+
+  it('writes the bare date of a short card that has no year', () => {
+    const { container } = draw({ ...INVITATION, short: true, year: null })
+    expect(textOf(container)).not.toContain('2027')
+    expect(textOf(container)).toContain('Samedi 2 octobre')
+  })
+
+  it('writes the date without an hour when the host gave none', () => {
+    const { container } = draw({ ...INVITATION, hours: '', moments: MOMENTS })
+    expect(textOf(container)).toContain('Samedi 2 octobre')
+    expect(textOf(container)).not.toMatch(/octobre,/)
+  })
+
+  it('leaves the place out of the programme head when the card has none', () => {
+    const { container } = draw(
+      { ...INVITATION, venue: '', address: null, moments: MOMENTS },
+      { surface: 'story' },
+    )
+    expect(container.querySelectorAll('[data-moment]')).toHaveLength(MOMENTS.length)
+    expect(textOf(container)).not.toContain('L’atelier')
+  })
+
+  it('draws a moment without an hour as its label alone', () => {
+    const { container } = draw({ ...INVITATION, moments: [{ when: '', label: 'Le gâteau' }] })
+    expect(container.querySelector('[data-moment] b')?.textContent).toBe('')
+    expect(textOf(container)).toContain('Le gâteau')
+  })
+
+  it('prints no venue and no address in the fallback line when the card has neither', () => {
+    const { container } = draw({ ...INVITATION, venue: null, address: null, moments: [] })
+    expect(container.querySelector('[class*="venue"]')).toBeNull()
+    expect(container.querySelector('[class*="where"]')).toBeNull()
+  })
+
+  it('leaves the hour out of the fallback line when the host gave none', () => {
+    const { container } = draw({ ...INVITATION, hours: '', moments: [] })
+    expect(container.querySelector('[class*="hours"]')).toBeNull()
+  })
+
+  it('keeps the venue and the address of the fallback line off the cover of a story', () => {
+    const { container } = draw({ ...INVITATION, moments: [] }, { surface: 'story' })
+    expect(container.querySelector('[class*="venue"]')).toBeNull()
+    expect(container.querySelector('[class*="where"]')).toBeNull()
+  })
+
+  it('writes the household in place of the line to fill, and the dance line otherwise', () => {
+    const plain = draw({ ...INVITATION, moments: MOMENTS })
+    expect(textOf(plain.container)).toContain('Votre danse')
+    plain.unmount()
+    const house = draw({ ...INVITATION, moments: MOMENTS }, { forHousehold: 'Famille Okafor' })
+    expect(textOf(house.container)).toContain('Famille Okafor')
+    expect(textOf(house.container)).not.toContain('Votre danse')
+  })
+
+  it('draws the word without the guillemets when the host wrote only a dress line', () => {
+    const { container } = draw({ ...INVITATION, message: null, dress: 'robe longue' })
+    expect(textOf(container)).toContain('robe longue')
+  })
+
+  it('goes on with the rest of the word after the quote', () => {
+    const { container } = draw({ ...INVITATION, more: 'Garez-vous derrière.' })
+    expect(textOf(container)).toContain('Garez-vous derrière.')
+  })
+
+  it('draws no word at all when the host wrote neither a word nor a dress line', () => {
+    const { container } = draw({ ...INVITATION, message: null, dress: null })
+    expect(container.querySelector('[class*="word"]')).toBeNull()
+  })
+})
