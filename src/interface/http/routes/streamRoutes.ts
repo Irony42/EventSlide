@@ -6,7 +6,12 @@ import { canReceiveSignal, type SignalAudience } from '../../../domain/shared/si
 import type { DomainError } from '../../../domain/shared/errors'
 import { err, ok, type Result } from '../../../domain/shared/result'
 import type { EventId, UserId } from '../../../domain/shared/ids'
-import { requireCapability, requireGuest, resolvePublicEvent, rehearsalIsOpen } from '../middleware/authz'
+import {
+  requireCapability,
+  requireGuest,
+  resolvePublicEvent,
+  rehearsalIsOpen,
+} from '../middleware/authz'
 import { guestScopeOf, publicEventOf } from '../middleware/scope'
 import {
   STREAM_RETRY_AFTER_SECONDS,

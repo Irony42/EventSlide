@@ -25,6 +25,7 @@ const swept = mountedRoutes(buildServerHarness().app)
 
 /** Guest, device-cookie and public routes: they never meet a host's role, so they carry no capability. */
 const NOT_A_HOST_ROUTE: readonly string[] = [
+  'GET /api/events/:eventSlug/feed/stream',
   'GET /api/events/:eventSlug/wall',
   'POST /api/events/:eventSlug/photos',
   'GET /api/events/:eventSlug/photos/mine',
@@ -55,6 +56,7 @@ const NOT_A_HOST_ROUTE: readonly string[] = [
 const SPECIAL: Readonly<Record<string, EventCapability>> = {
   'POST /api/events/:eventSlug/join-code': 'rotateJoinCode',
   'DELETE /api/events/:eventSlug': 'deleteEvent',
+  'POST /api/events/:eventSlug/duplicate': 'duplicateEvent',
   'GET /api/events/:eventSlug/moderators': 'inviteModerators',
   'POST /api/events/:eventSlug/moderators': 'inviteModerators',
   'GET /api/events/:eventSlug/moderators/invitations': 'inviteModerators',
@@ -222,6 +224,7 @@ describe('the event roles, swept over every mounted route', () => {
       [
         'POST /api/events/:eventSlug/join-code',
         'DELETE /api/events/:eventSlug',
+        'POST /api/events/:eventSlug/duplicate',
         'PATCH /api/events/:eventSlug/moderators/:userId',
       ].sort(),
     )

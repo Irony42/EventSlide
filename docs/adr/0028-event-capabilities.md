@@ -21,7 +21,7 @@ use cases, which side of the new rung it sits on, with nothing to say afterwards
 
 ## Decision
 
-**What a role may do is one table in the domain** (`src/domain/events/eventRole.ts`): nine capabilities, each held by a
+**What a role may do is one table in the domain** (`src/domain/events/eventRole.ts`): ten capabilities, each held by a
 set of roles. A route asks for a capability (`requireCapability('manageEvent', deps)`), a use case asks
 `requireEventRole(memberships, eventId, actorId, 'manageEvent')`, and neither names a role. Adding a role, or moving a
 capability, is a change to one table and its test.

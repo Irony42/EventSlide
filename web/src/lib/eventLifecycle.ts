@@ -189,7 +189,6 @@ export const canManageCohosts = (role: EventRole): boolean => role === 'owner'
 export const canRotateJoinCode = (role: EventRole): boolean => role === 'owner'
 export const canDeleteEvent = (role: EventRole): boolean => role === 'owner'
 
-
 /**
  * Mirrors the `duplicateEvent` capability (`src/domain/events/eventRole.ts`): starting a new event from this
  * one makes the caller the owner of a brand-new event, so it is the owner's alone and a grant of

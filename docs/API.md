@@ -5234,11 +5234,12 @@ or yourself), `404 membership.notFound`, `400 request.invalid` (a role that is n
 
 The five doors that stay the owner's: **deleting** the event, **archiving** it (`POST …/status` with `archived`),
 **changing the retention** (`retentionDays` in `PATCH …/settings`, when it differs from the stored value),
-**rotating the join code**, and **making or removing co-hosts**.
+**rotating the join code**, and **making or removing co-hosts**. **Duplicating** an event (`POST /api/events/:slug/duplicate`) is
+owner-only too, as a capability of its own (`duplicateEvent`): it makes the caller the owner of a new event.
 
 ### `GET /api/events/:slug/share-link`
 
-The event's shared gallery link (roadmap §4.1). **`owner`**, like the two below:
+The event's shared gallery link (roadmap §4.1). **`owner` or `cohost`**, like the two below:
 publishing the album beyond the room is a decision about the whole event. The console's
 "send the album to your guests" card is a consumer of these routes and adds none: it reads
 this one, then `POST`s with an empty body (the defaults) once the host presses the button. **200**,

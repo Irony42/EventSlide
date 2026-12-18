@@ -52,6 +52,7 @@ interface LifecycleModule {
   readonly canManageCohosts: (role: EventRole) => boolean
   readonly canRotateJoinCode: (role: EventRole) => boolean
   readonly canDeleteEvent: (role: EventRole) => boolean
+  readonly canDuplicateEvent: (role: EventRole) => boolean
   readonly lifecycleActions: (
     from: EventStatus,
     text: unknown,
@@ -111,6 +112,7 @@ describe('the event lifecycle the console draws its buttons from', () => {
     expect(lifecycle.canManageCohosts(role)).toBe(can(role, 'manageCohosts'))
     expect(lifecycle.canRotateJoinCode(role)).toBe(can(role, 'rotateJoinCode'))
     expect(lifecycle.canDeleteEvent(role)).toBe(can(role, 'deleteEvent'))
+    expect(lifecycle.canDuplicateEvent(role)).toBe(can(role, 'duplicateEvent'))
   })
 
   it.each(EVENT_STATUSES)('offers from %s only moves the domain allows', (from) => {

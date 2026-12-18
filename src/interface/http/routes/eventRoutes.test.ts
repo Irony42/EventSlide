@@ -3773,13 +3773,14 @@ describe('the host event routes', () => {
   })
 
   /**
-   * The co-host (ADR 0028): the host console minus five doors, which stay the owner's. Each
+   * The co-host (ADR 0028): the host console minus five doors (and duplicating), which stay the owner's. Each
    * refusal names the lowest role that holds the capability.
    */
   describe('a co-host', () => {
     const OWNER_ONLY: readonly RouteCase['name'][] = [
       'POST /events/:slug/join-code',
       'DELETE /events/:slug',
+      'POST /events/:slug/duplicate',
       'PATCH /events/:slug/moderators/:userId',
     ]
 

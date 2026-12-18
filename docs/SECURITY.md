@@ -3088,7 +3088,7 @@ hands out the originals, so it was built as a public surface from the first line
 code is `src/application/usecases/gallery/` (the rule is `galleryAccess.ts`),
 `src/interface/http/routes/galleryRoutes.ts` and `shareLinkRoutes.ts`, and the signer is
 `src/infrastructure/crypto/hmacGallerySigner.ts`. The console's day-after card ("send the album to your guests")
-uses the same two owner-only endpoints with the same server rules and adds no route, no stored data and no surface: it keeps the
+uses the same two share-link endpoints (owner and co-host, `manageEvent`) with the same server rules and adds no route, no stored data and no surface: it keeps the
 address and the message in component state only and writes nothing but a `1` flag per event id to the browser's storage.
 
 | Control                                              | How                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Held by                                                                                                                                                                                               |
