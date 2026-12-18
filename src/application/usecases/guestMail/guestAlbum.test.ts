@@ -97,6 +97,22 @@ describe('G7, the gallery link mailed to the guests (spec 45)', () => {
     expect(mail?.text).toContain(`https://app.example.test/i/${token}/stop#s=`)
   })
 
+  it('writes the closing day in the invitation’s zone, not in UTC', async () => {
+    const held = await scene.invites.findByEvent(WEDDING)
+    if (held === null) throw new Error('no invitation')
+    await scene.invites.saveContent(
+      GuestInvite.restore({
+        ...held.toProps(),
+        content: { ...held.content, timeZone: 'Asia/Tokyo' },
+      }),
+    )
+    await reply('Léa')
+
+    await mailGuests({ expiresAt: new Date('2027-01-17T22:30:00.000Z') })
+
+    expect(albumMails()[0]?.text).toContain('18 janvier 2027')
+  })
+
   it('tells a guest that a password protects the link, without giving it', async () => {
     await reply('Léa')
 

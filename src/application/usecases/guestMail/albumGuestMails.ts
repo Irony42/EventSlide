@@ -1,6 +1,6 @@
 import type { Event } from '../../../domain/events/event'
 import type { GuestInvite } from '../../../domain/guestInvites/guestInvite'
-import { guestMail, guestMailBase, guestMailDay } from '../../../domain/mail/guestMails'
+import { guestMail, guestMailBase, guestMailDayIn } from '../../../domain/mail/guestMails'
 import type { EventId, GuestRsvpId, ShareLinkId } from '../../../domain/shared/ids'
 import type { GuestInviteRepository } from '../../ports/guestInviteRepository'
 import { albumKey, albumUnsentKey } from './albumKeys'
@@ -183,8 +183,10 @@ export const makeGuestAlbumMails = (deps: AlbumMailsDeps): GuestAlbumMails => {
         }
         slot.planned = recipients.length
         const { at } = round
-        const endsOn = guestMailDay(
-          round.expiresAt.toISOString().slice(0, 10),
+        // The closing day where the party is, not in UTC.
+        const endsOn = guestMailDayIn(
+          round.expiresAt,
+          invite.content.timeZone,
           invite.content.language,
         )
         const run = async (): Promise<void> => {
