@@ -69,10 +69,15 @@ describe('resolveBookColours', () => {
 })
 
 describe('styles as data', () => {
-  it('allow full bleed only in Magazine and polaroids only in Souvenir', () => {
-    expect(BOOK_STYLES.filter((s) => BOOK_STYLE_DEFS[s].fullBleed)).toEqual(['magazine'])
-    expect(BOOK_STYLES.filter((s) => BOOK_STYLE_DEFS[s].polaroid)).toEqual(['souvenir'])
-    expect(BOOK_STYLES.filter((s) => BOOK_STYLE_DEFS[s].wide)).toEqual(['magazine', 'souvenir'])
+  it('allow full bleed only in Magazine and Riso, and polaroids only in Souvenir', () => {
+    expect(BOOK_STYLES.filter((s) => BOOK_STYLE_DEFS[s].fullBleed)).toEqual(['magazine', 'riso'])
+    expect(BOOK_STYLES.filter((s) => BOOK_STYLE_DEFS[s].mount === 'polaroid')).toEqual(['souvenir'])
+    expect(BOOK_STYLES.filter((s) => BOOK_STYLE_DEFS[s].wide)).toEqual([
+      'magazine',
+      'souvenir',
+      'planche',
+      'riso',
+    ])
   })
 })
 
@@ -136,12 +141,17 @@ describe('contrast of the text accent', () => {
 })
 
 describe('the minimum size of story text', () => {
-  it('is 9 pt, and 11 pt for the handwriting of Souvenir, whose x-height is small', () => {
+  it('is 9 pt, 11 pt for the handwriting of Souvenir, whose x-height is small, and 10.5 pt for the light ink of Album noir (its Caslon is wide: 11 pt overflows a 500-character message)', () => {
     expect(Object.fromEntries(BOOK_STYLES.map((s) => [s, BOOK_STYLE_DEFS[s].minBodySize]))).toEqual(
       {
         classique: 9,
         magazine: 9,
         souvenir: 11,
+        noir: 10.5,
+        planche: 9,
+        gazette: 9,
+        collection: 9,
+        riso: 9,
       },
     )
   })

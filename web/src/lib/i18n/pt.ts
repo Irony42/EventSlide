@@ -1814,13 +1814,32 @@ export const pt: UiText = {
       classique: 'Clássico',
       magazine: 'Revista',
       souvenir: 'Lembrança',
+      noir: 'Álbum preto',
+      planche: 'Folha de contactos',
+      collection: 'Coleção',
+      gazette: 'A Gazeta',
+      riso: 'Riso',
     },
     bookStyleHints: {
       classique: 'Sóbrio, papel marfim',
       magazine: 'Fotos grandes, títulos grandes',
       souvenir: 'Polaroids e recados à mão',
+      noir: 'Páginas pretas, fotos presas por cantoneiras',
+      planche: 'Folhas de contactos, circuladas a lápis',
+      collection: 'Cromos numerados para colar',
+      gazette: 'Um jornal da festa, em colunas',
+      riso: 'Duas tintas, fotos num só tom',
     },
     bookStyleFromWall: 'Escolhido de acordo com o ambiente do seu telão.',
+    bookNoirInkNote:
+      'Tinta forte: páginas pretas inteiras, peça à gráfica o preto intenso. A capa é em tecido preto.',
+    bookPlancheInkNote:
+      'Tinta média a forte: papel baritado claro, tiras de filme pretas inteiras. A capa é um rolo de filme.',
+    bookCollectionInkNote: 'Tinta média: fundo azul pálido, capa na cor lisa da festa.',
+    bookGazetteInkNote:
+      'Tinta média: papel de jornal claro, faixas na cor da festa. A capa é uma primeira página.',
+    bookRisoInkNote:
+      'Tinta média a forte (planos): só duas tintas, o azul e a cor da festa. Se essa cor for clara, o disco já não é impresso em sobreposição ao azul. É preparada uma versão sem transparência para a gráfica.',
     bookTitle: 'Título',
     bookSubtitle: 'Subtítulo',
     bookSubtitleHint: 'Em branco: a data da festa.',
@@ -5321,7 +5340,7 @@ export const pt: UiText = {
     previewLabel: 'Pré-visualização do fotolivro',
     previewNote: 'Pré-visualização: o layout final é feito na criação.',
     summary: (pages: number, photos: number, style: string) =>
-      `${t.number(pages)} páginas · ${t.number(photos)} fotos · estilo ${style}`,
+      `${t.count(pages, { one: `${t.number(pages)} página`, other: `${t.number(pages)} páginas` })} · ${t.count(photos, { one: `${t.number(photos)} foto`, other: `${t.number(photos)} fotos` })} · estilo ${style}`,
     refreshing: 'Atualizando a pré-visualização…',
     failed: 'Não foi possível carregar a pré-visualização.',
     retry: 'Tentar novamente',
