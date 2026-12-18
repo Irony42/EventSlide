@@ -774,6 +774,8 @@ export const it: UiText = {
     'gallery.tooManyAttempts': 'Troppi tentativi. Riprovi tra un quarto d’ora.',
     'gallery.cursorInvalid': 'L’elenco delle foto è cambiato. Ricarichi la pagina.',
     'shareLink.lifetimeInvalid': 'Scelga una durata tra 1 e 90 giorni.',
+    'shareLink.mailing':
+      'Le e-mail del link precedente sono ancora in corso di invio. Riprovi tra un momento.',
 
     'upload.busy': 'Sono in corso molti invii. Riprovi tra un momento.',
     'upload.timedOut': 'L’invio ha richiesto troppo tempo. Riprovi.',
@@ -5763,6 +5765,27 @@ export const it: UiText = {
     leaveWarning:
       'Il link non è stato copiato e non verrà più mostrato. Lasciare comunque questa pagina?',
     options: 'Scegliere una durata o una password',
+    mailTick: (count: number) =>
+      t.count(count, {
+        one: 'Invia anche il link per e-mail all’invitato che lo ha richiesto',
+        other: `Invia anche il link per e-mail ai ${t.number(count)} invitati che lo hanno richiesto`,
+      }),
+    mailHint:
+      'Solo gli invitati che hanno lasciato il loro indirizzo per questa festa ricevono il messaggio. Non vedrete mai questi indirizzi.',
+    mailSending: (count: number) =>
+      t.count(count, {
+        one: 'Invio del link a 1 invitato…',
+        other: `Invio del link a ${t.number(count)} invitati…`,
+      }),
+    mailDone: (count: number) =>
+      t.count(count, {
+        one: 'Inviato a 1 invitato',
+        other: `Inviato a ${t.number(count)} invitati`,
+      }),
+    mailPartial: (sent: number, unsent: number) =>
+      `${t.count(sent, { one: '1 inviato', other: `${t.number(sent)} inviati` })}, ${t.count(unsent, { one: '1 non ha potuto partire', other: `${t.number(unsent)} non hanno potuto partire` })} (limite giornaliero di invii o rifiuto del server di posta). Un nuovo link, con la casella spuntata, sarà inviato a tutti gli invitati.`,
+    mailDegraded:
+      'Il link è stato creato. Non è stato possibile preparare l’invio agli invitati: inviate loro il link voi stessi.',
   },
   siteFeedback: {
     title: 'Opinioni degli organizzatori',

@@ -1340,6 +1340,7 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
 
   // No link by default: the panel's first state is the one a host meets first.
   shareLink: vi.fn(async () => ({ link: null })),
+  albumMailRound: vi.fn(async () => ({ round: null })),
   createShareLink: vi.fn(async () => ({
     link: aShareLink(),
     url: 'https://photos.example.test/g/le-jeton-du-lien',

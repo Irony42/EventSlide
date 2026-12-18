@@ -1114,6 +1114,8 @@ export const acceptInvitationBody = z.union([
 export const shareLinkBody = z.strictObject({
   expiresInDays: z.number().int().optional(),
   password: z.string().max(200).nullable().optional(),
+  /** Also mail the link to the guests who gave an address (spec 45, G7). */
+  mailGuests: z.boolean().optional(),
 })
 
 /**

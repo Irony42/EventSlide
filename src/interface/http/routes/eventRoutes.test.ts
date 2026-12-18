@@ -549,6 +549,7 @@ const buildWorld = ({
 
         createShareLink: absent('createShareLink'),
         getShareLink: absent('getShareLink'),
+        getGuestAlbumMails: absent('getGuestAlbumMails'),
         revokeShareLink: absent('revokeShareLink'),
         openGallery: absent('openGallery'),
         unlockGallery: absent('unlockGallery'),

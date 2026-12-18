@@ -9,6 +9,7 @@ import {
   guestMail,
   guestMailBase,
   guestMailDay,
+  guestMailDayIn,
   guestMailWhen,
   receiptDetails,
   type GuestMailFacts,
@@ -406,6 +407,16 @@ describe('the headers', () => {
 })
 
 describe('the dates', () => {
+  it('writes the day an instant falls on in the invitation’s zone, and in Paris when it has none', () => {
+    const late = new Date('2027-01-17T22:30:00.000Z')
+
+    expect(guestMailDayIn(late, 'Europe/Paris', 'fr')).toBe('17 janvier 2027')
+    expect(guestMailDayIn(late, 'Asia/Tokyo', 'fr')).toBe('18 janvier 2027')
+    expect(guestMailDayIn(late, 'America/New_York', 'en')).toBe('January 17, 2027')
+    expect(guestMailDayIn(late, null, 'fr')).toBe('17 janvier 2027')
+    expect(guestMailDayIn(new Date('2027-06-01T22:30:00.000Z'), null, 'fr')).toBe('2 juin 2027')
+  })
+
   it('writes the first of the month as 1er in French and the hour on the 24-hour clock', () => {
     expect(guestMailDay('2027-06-01', 'fr')).toBe('1er juin 2027')
     expect(guestMailWhen(new Date('2027-06-01T22:00:00.000Z'), 'Europe/Paris', 'fr')).toEqual({

@@ -244,6 +244,7 @@ import type { UpdateMission } from '../../application/usecases/missions/updateMi
 import type { CreateShareLink } from '../../application/usecases/gallery/createShareLink'
 import type { DownloadGalleryArchive } from '../../application/usecases/gallery/downloadGalleryArchive'
 import type { GetGalleryMedia } from '../../application/usecases/gallery/getGalleryMedia'
+import type { GetGuestAlbumMails } from '../../application/usecases/gallery/getGuestAlbumMails'
 import type { GetShareLink } from '../../application/usecases/gallery/getShareLink'
 import type { ListGalleryPhotos } from '../../application/usecases/gallery/listGalleryPhotos'
 import type { OpenGallery } from '../../application/usecases/gallery/openGallery'
@@ -541,6 +542,7 @@ export interface HttpUseCases {
   // the shared gallery (roadmap §4.1): the host's three, then the link holder's five
   readonly createShareLink: CreateShareLink
   readonly getShareLink: GetShareLink
+  readonly getGuestAlbumMails: GetGuestAlbumMails
   readonly revokeShareLink: RevokeShareLink
   readonly openGallery: OpenGallery
   readonly unlockGallery: UnlockGallery

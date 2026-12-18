@@ -2568,6 +2568,8 @@ export const pt: UiText = {
     'gallery.tooManyAttempts': 'Tentativas demais. Tente novamente em quinze minutos.',
     'gallery.cursorInvalid': 'A lista de fotos mudou. Recarregue a página.',
     'shareLink.lifetimeInvalid': 'Escolha uma duração entre 1 e 90 dias.',
+    'shareLink.mailing':
+      'Os e-mails do link anterior ainda estão sendo enviados. Tente novamente em instantes.',
     'upload.busy': 'Muitos envios em andamento. Tente novamente em instantes.',
     'upload.timedOut': 'O envio demorou demais. Tente novamente.',
     'storage.boxFull': 'Não há mais espaço suficiente para salvar este arquivo. Avise o anfitrião.',
@@ -5568,6 +5570,27 @@ export const pt: UiText = {
     leaveWarning:
       'O link não foi copiado e não será mostrado de novo. Sair desta página mesmo assim?',
     options: 'Escolher uma duração ou uma senha',
+    mailTick: (count: number) =>
+      t.count(count, {
+        one: 'Enviar também o link por e-mail ao convidado que o pediu',
+        other: `Enviar também o link por e-mail aos ${t.number(count)} convidados que o pediram`,
+      }),
+    mailHint:
+      'Só recebem a mensagem os convidados que deram o endereço para esta festa. Você nunca vê esses endereços.',
+    mailSending: (count: number) =>
+      t.count(count, {
+        one: 'Enviando o link a 1 convidado…',
+        other: `Enviando o link a ${t.number(count)} convidados…`,
+      }),
+    mailDone: (count: number) =>
+      t.count(count, {
+        one: 'Enviado a 1 convidado',
+        other: `Enviado a ${t.number(count)} convidados`,
+      }),
+    mailPartial: (sent: number, unsent: number) =>
+      `${t.count(sent, { one: '1 enviado', other: `${t.number(sent)} enviados` })}, ${t.count(unsent, { one: '1 não pôde ser enviado', other: `${t.number(unsent)} não puderam ser enviados` })} (limite diário de envios ou recusa do servidor de e-mail). Um novo link, com a caixa marcada, será enviado a todos os convidados.`,
+    mailDegraded:
+      'O link foi criado. Não foi possível preparar o envio aos convidados: envie o link a eles você mesmo.',
   },
   siteFeedback: {
     title: 'Opiniões dos anfitriões',
