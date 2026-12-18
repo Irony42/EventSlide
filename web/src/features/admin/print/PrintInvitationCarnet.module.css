@@ -1,0 +1,586 @@
+/*
+ * Carnet de bal (spec 46 §6.3), the dance card with a cord. The geometry is the mock-up's
+ * (`invitations.html`, l. 860-997), in `cqw`: the card's own width on paper, the image's on a square or
+ * a story. Colours and the face are tokens (`[data-print-card='carnet']` in `tokens.css`); the host's
+ * colour is the cord (`--pd-color`) and nothing else. The QR is built and sized by `PrintCard`
+ * (`--qr-share`); nothing here names it, a design only places it.
+ *
+ * Where the mock-up's square overran its sheet (the text started 12cqw too far right), the sheet is
+ * 82cqw wide and the text sits inside it; the square and the story print the readable link, the paper
+ * the QR.
+ */
+
+article[data-print-card='carnet'] {
+  background: var(--pd-paper);
+  color: var(--pd-carnet-ink);
+}
+
+article[data-print-card='carnet'][data-surface='square'],
+article[data-print-card='carnet'][data-surface='story'] {
+  background: var(--pd-carnet-green);
+}
+
+.page {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--pd-paper);
+  color: var(--pd-carnet-ink);
+  font-family: var(--pd-font-old-standard);
+  font-weight: 400;
+}
+
+.page[data-surface='square'],
+.page[data-surface='story'] {
+  background: var(--pd-carnet-green);
+}
+
+.layer,
+.layerTop,
+.layerBottom {
+  position: absolute;
+  inset: 0;
+}
+
+.layer {
+  transform: rotate(-1.4deg);
+  transform-origin: 50% 50%;
+}
+
+.layerTop {
+  transform: rotate(-1.2deg);
+  transform-origin: 50% 20%;
+}
+
+.layerBottom {
+  transform: rotate(1deg);
+  transform-origin: 50% 60%;
+}
+
+/* The sheet and the band: drawing, text sits inside them or clear of them. */
+.sheet,
+.band {
+  position: absolute;
+  z-index: 1;
+}
+
+.sheet {
+  background: var(--pd-paper);
+}
+
+.band {
+  background: var(--pd-carnet-green);
+}
+
+.hole {
+  position: absolute;
+  z-index: 4;
+  inline-size: 3.8cqw;
+  block-size: 3.8cqw;
+  border-radius: 50%;
+  background: var(--pd-paper);
+  border: 0.35cqw solid var(--pd-carnet-graphite);
+}
+
+/* Every text: a box that only shrinks, set in cqw by the composition. */
+.title,
+.when,
+.heading,
+.rows,
+.last,
+.big,
+.word,
+.link {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+  z-index: 3;
+  font-size: var(--size);
+}
+
+.title {
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.04;
+  padding-block: 0.08em;
+  text-wrap: balance;
+}
+
+.when {
+  line-height: 1.22;
+}
+
+.when b,
+.big b {
+  display: block;
+  font-weight: 700;
+}
+
+.heading {
+  font-style: italic;
+  white-space: nowrap;
+  border-block-end: 0.078em solid var(--pd-carnet-ochre);
+  padding-block-end: 0.25em;
+  line-height: 1.28;
+}
+
+.rows {
+  line-height: 1.28;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  min-block-size: var(--row, 1.375em);
+}
+
+.hour {
+  flex: none;
+  min-inline-size: 2.375em;
+  font-weight: 700;
+}
+
+.leader {
+  flex: 1;
+  min-inline-size: 0.75em;
+  margin-inline: 0.3em;
+  border-block-end: 0.1125em dotted var(--pd-carnet-ink);
+  transform: translateY(-0.1375em);
+}
+
+.moment {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  text-align: end;
+}
+
+.last {
+  line-height: 1.28;
+  font-style: italic;
+}
+
+.dance {
+  display: flex;
+  align-items: baseline;
+}
+
+.fill {
+  flex: 1;
+  margin-inline-start: 0.3em;
+  border-block-end: 0.075em solid var(--pd-carnet-graphite);
+}
+
+.forHousehold {
+  border-block-end: 0.075em solid var(--pd-carnet-graphite);
+}
+
+.big {
+  line-height: 1.12;
+}
+
+.big span {
+  display: block;
+}
+
+.hours {
+  font-size: 0.62em;
+  font-style: italic;
+}
+
+.venue {
+  font-size: 0.52em;
+  margin-block-start: 0.5em;
+}
+
+.where {
+  font-size: 0.46em;
+  color: var(--pd-carnet-graphite);
+}
+
+.soon {
+  font-size: 0.55em;
+  font-style: italic;
+  margin-block-start: 0.5em;
+}
+
+.word {
+  font-style: italic;
+  line-height: 1.28;
+  text-wrap: balance;
+}
+
+.dress {
+  display: block;
+  margin-block-start: 0.2em;
+  font-style: normal;
+  font-size: 0.88em;
+  color: var(--pd-carnet-graphite);
+}
+
+.link {
+  font-style: italic;
+  color: var(--pd-carnet-graphite);
+  overflow-wrap: anywhere;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.photo {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  border: 0.8cqw solid var(--pd-paper);
+  background: var(--pd-paper);
+  outline: 0.25cqw solid color-mix(in srgb, var(--pd-carnet-ink) 20%, transparent);
+  transform: rotate(2deg);
+}
+
+.photo img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: var(--fx) var(--fy);
+}
+
+/* The cord: the host's colour, with light stitches along it and a tassel at its end. */
+.cord {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.cordLine,
+.tassel {
+  fill: none;
+  stroke: var(--pd-color);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cordLine {
+  stroke-width: 0.6;
+}
+
+.tassel {
+  stroke-width: 0.55;
+}
+
+.cordStitch {
+  fill: none;
+  stroke: var(--pd-paper);
+  stroke-width: 0.25;
+  stroke-dasharray: 0.8 1.1;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+
+.ball {
+  fill: var(--pd-color);
+}
+
+.pencil {
+  position: absolute;
+  z-index: 3;
+  overflow: visible;
+  transform: rotate(-2.5deg);
+}
+
+.pencilPaper {
+  inset-inline-start: 18.5cqw;
+  inset-block-start: 127.5cqw;
+  inline-size: 33cqw;
+}
+
+.pencilEraser {
+  fill: var(--pd-carnet-eraser);
+}
+
+.pencilBand {
+  fill: var(--pd-carnet-ochre);
+}
+
+.pencilBody {
+  fill: var(--pd-carnet-graphite);
+}
+
+.pencilWood {
+  fill: var(--pd-carnet-lead);
+}
+
+.pencilLead {
+  fill: var(--pd-carnet-graphite);
+}
+
+.pencilShine {
+  fill: none;
+  stroke: var(--pd-paper);
+  stroke-width: 0.35;
+  opacity: 0.5;
+}
+
+.qrSpot {
+  position: absolute;
+  inset-inline-end: 5.2cqw;
+  inset-block-end: 5.3cqw;
+  z-index: 5;
+}
+
+/* ------------------------------------------------------------------ paper (100 x 141.4) */
+
+.page[data-surface='paper'] .band {
+  inset: 4.8cqw auto auto 4.8cqw;
+  inline-size: 90.4cqw;
+  block-size: 36cqw;
+}
+
+.page[data-surface='paper'] .hole {
+  inset: 9.6cqw auto auto 9.4cqw;
+}
+
+.page[data-surface='paper'] :is(.title, .when, .heading, .rows, .last, .big, .word) {
+  inset-inline-start: 20cqw;
+  inline-size: 73cqw;
+}
+
+.page[data-surface='paper'] .title {
+  inset-block-start: 9cqw;
+  block-size: 28cqw;
+}
+
+.page[data-surface='paper'][data-programme] .title {
+  block-size: 18cqw;
+}
+
+.page[data-surface='paper'][data-photo] :is(.title, .when) {
+  inline-size: 46cqw;
+}
+
+.page[data-surface='paper'] .when {
+  inset-block-start: 28.2cqw;
+  block-size: 11cqw;
+}
+
+.page[data-surface='paper'] .heading {
+  inset-block-start: 46cqw;
+}
+
+.page[data-surface='paper'] .rows {
+  inset-block-start: 54.2cqw;
+  block-size: 23.6cqw;
+}
+
+.page[data-surface='paper'] .last {
+  inset-block-start: 78.4cqw;
+  block-size: 5.5cqw;
+}
+
+.page[data-surface='paper'][data-household] .last {
+  block-size: 8cqw;
+}
+
+.page[data-surface='paper'] .big {
+  inset-block-start: 47cqw;
+  block-size: 38cqw;
+}
+
+.page[data-surface='paper']:not([data-programme])[data-household] .big {
+  block-size: 33cqw;
+}
+
+.page[data-surface='paper']:not([data-programme]) .last {
+  inset-block-start: 81cqw;
+}
+
+.page[data-surface='paper'] .word {
+  inset-block-start: 93cqw;
+  inline-size: 34cqw;
+  block-size: 28cqw;
+}
+
+.page[data-surface='paper'] .photo {
+  inset: 8cqw auto auto 69cqw;
+  inline-size: 22cqw;
+  block-size: 25cqw;
+}
+
+/* ------------------------------------------------------------------ square (100 x 100) */
+
+.page[data-surface='square'] .sheet {
+  inset: 5cqw auto auto 9cqw;
+  inline-size: 82cqw;
+  block-size: 91cqw;
+}
+
+.page[data-surface='square'] .band {
+  inset: 5cqw auto auto 9cqw;
+  inline-size: 82cqw;
+  block-size: 27cqw;
+}
+
+.page[data-surface='square'][data-programme] .band {
+  block-size: 33cqw;
+}
+
+.page[data-surface='square'] .hole {
+  inset: 9.4cqw auto auto 13.2cqw;
+}
+
+.page[data-surface='square'] :is(.title, .when, .heading, .rows, .last, .big, .word, .link) {
+  inset-inline-start: 21cqw;
+  inline-size: 66cqw;
+}
+
+.page[data-surface='square'][data-photo] :is(.title, .when) {
+  inline-size: 46cqw;
+}
+
+.page[data-surface='square'] .title {
+  inset-block-start: 9.2cqw;
+  block-size: 13.5cqw;
+}
+
+.page[data-surface='square'][data-programme] .title {
+  block-size: 16.5cqw;
+}
+
+.page[data-surface='square'] .when {
+  inset-block-start: 26.9cqw;
+  block-size: 9.5cqw;
+}
+
+.page[data-surface='square'] .heading {
+  inset-block-start: 42cqw;
+}
+
+.page[data-surface='square'] .rows {
+  --row: 1.3em;
+  inset-block-start: 49.8cqw;
+  block-size: 21.4cqw;
+}
+
+.page[data-surface='square'] .last {
+  inset-block-start: 72.4cqw;
+  block-size: 5.4cqw;
+}
+
+.page[data-surface='square'][data-household] .last {
+  block-size: 8cqw;
+}
+
+.page[data-surface='square'] .big {
+  inset-block-start: 37cqw;
+  block-size: 34cqw;
+}
+
+.page[data-surface='square']:not([data-programme]) .last {
+  inset-block-start: 72cqw;
+}
+
+.page[data-surface='square'] .word {
+  inset-block-start: 82cqw;
+  block-size: 8cqw;
+}
+
+.page[data-surface='square'] .link {
+  inset-block-start: 90.5cqw;
+  block-size: 4cqw;
+}
+
+.page[data-surface='square'] .photo {
+  inset: 9cqw auto auto 70cqw;
+  inline-size: 17cqw;
+  block-size: 20cqw;
+}
+
+/* ------------------------------------------------------------------ story (100 x 177.8) */
+
+.page[data-surface='story'] .sheetTop {
+  inset: 8cqw auto auto 10cqw;
+  inline-size: 80cqw;
+  block-size: 52cqw;
+}
+
+.page[data-surface='story'] .sheetBottom {
+  inset: 68cqw auto auto 10cqw;
+  inline-size: 80cqw;
+  block-size: 102cqw;
+}
+
+.page[data-surface='story'] .hole {
+  inset: 12.4cqw auto auto 14.2cqw;
+}
+
+.page[data-surface='story'] :is(.title, .when, .heading, .rows, .last, .big, .word, .link) {
+  inset-inline-start: 22cqw;
+  inline-size: 64cqw;
+}
+
+.page[data-surface='story'][data-photo] .title {
+  inline-size: 42cqw;
+}
+
+.page[data-surface='story'] .title {
+  inset-block-start: 13cqw;
+  block-size: 27cqw;
+}
+
+.page[data-surface='story'] .when {
+  inset-block-start: 42cqw;
+  block-size: 15cqw;
+}
+
+.page[data-surface='story'] .photo {
+  inset: 14cqw auto auto 68cqw;
+  inline-size: 18cqw;
+  block-size: 22cqw;
+}
+
+.page[data-surface='story'] .heading {
+  inset-block-start: 76cqw;
+}
+
+.page[data-surface='story'] .rows {
+  --row: 1.5em;
+  inset-block-start: 87cqw;
+  block-size: 32cqw;
+}
+
+.page[data-surface='story'] .last {
+  inset-block-start: 120cqw;
+  block-size: 7.5cqw;
+}
+
+.page[data-surface='story'][data-household] .last {
+  block-size: 11cqw;
+}
+
+.page[data-surface='story'] .big {
+  inset-block-start: 80cqw;
+  block-size: 34cqw;
+}
+
+.page[data-surface='story']:not([data-programme]) .last {
+  inset-block-start: 116cqw;
+}
+
+.page[data-surface='story'] .word {
+  inset-block-start: 130cqw;
+  block-size: 25cqw;
+}
+
+.page[data-surface='story'][data-programme] .word {
+  inset-block-start: 142cqw;
+  block-size: 14cqw;
+}
+
+.page[data-surface='story'] .link {
+  inset-block-start: 158cqw;
+  block-size: 6cqw;
+}

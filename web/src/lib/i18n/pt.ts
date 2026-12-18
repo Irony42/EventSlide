@@ -3922,6 +3922,9 @@ export const pt: UiText = {
       stampFree: 'Grátis',
       programme: 'Programa:',
       forHousehold: 'Para: ',
+      /* Spec 46 (Carnet de bal): the programme's title and the last line of the dance card. */
+      eveningProgramme: 'O programa da noite',
+      dance: 'A sua dança:',
       dress: 'Traje: ',
       replyLink: 'Responder: ',
       detailsLink: 'Detalhes: ',

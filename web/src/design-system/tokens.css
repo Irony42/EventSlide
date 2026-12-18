@@ -2602,6 +2602,18 @@
   --pd-font-typewriter: 'Courier Prime', 'Courier New', monospace;
 }
 
+/* spec46 P9: Carnet de bal (an invitation), a dance card with a cord. The colours are the mock-up's own hexadecimal (a printer's
+   ink is not converted); the host's colour is the cord alone, `--pd-color`, so no text depends on it. */
+[data-print-card='carnet'] {
+  --pd-carnet-green: #cfe5dc;
+  --pd-carnet-ink: #1e3550;
+  --pd-carnet-ochre: #b08a33;
+  --pd-carnet-graphite: #5f6368;
+  --pd-carnet-lead: #e4d2a8;
+  --pd-carnet-eraser: #d8452e;
+  --pd-font-old-standard: 'Old Standard TT', 'Times New Roman', serif;
+}
+
 /* The QR in the event's colour, darkened: the toggle the kit has always had. */
 [data-ink='event'] [data-print-card] {
   --pd-qr-ink: var(--pd-tone);

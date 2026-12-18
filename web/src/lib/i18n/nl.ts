@@ -3995,6 +3995,9 @@ export const nl: UiText = {
       stampFree: 'Gratis',
       programme: 'Programma:',
       forHousehold: 'Voor: ',
+      /* Spec 46 (Carnet de bal): the programme's title and the last line of the dance card. */
+      eveningProgramme: 'Het programma van de avond',
+      dance: 'Uw dans:',
       dress: 'Kleding: ',
       replyLink: 'Reageren: ',
       detailsLink: 'Details: ',

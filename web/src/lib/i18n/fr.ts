@@ -4816,6 +4816,9 @@ export const fr = {
       stampFree: 'Gratuit',
       programme: 'Au programme\u00a0:',
       forHousehold: 'Pour\u00a0: ',
+      /* Spec 46 (Carnet de bal): the programme's title and the last line of the dance card. */
+      eveningProgramme: 'Au programme de la soirée',
+      dance: 'Votre danse\u00a0:',
       dress: 'Tenue\u00a0: ',
       replyLink: 'Répondre\u00a0: ',
       detailsLink: 'Détails\u00a0: ',
