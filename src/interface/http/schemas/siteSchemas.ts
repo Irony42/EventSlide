@@ -105,6 +105,9 @@ export const siteClientEventsQuery = pageQuery
 /** `GET /api/site/activation`: the period the funnel is counted over. Absent is the last thirty days. */
 export const siteActivationQuery = z.strictObject({ period: z.enum(ACTIVATION_PERIODS).optional() })
 
+/** `GET /api/site/server`: no parameter, and sending one is a 400 (spec 44). */
+export const siteServerQuery = z.strictObject({})
+
 /**
  * `GET /api/site/audit`. `clientId` narrows the log to one client; absent, it is the whole box,
  * which is the operator's view and not a client's. `before` is the `next` of the previous page.

@@ -411,6 +411,37 @@ when it is missing, what it breaks and what to set:
 It shows states only, never a host, address, key or token, and it probes nothing per view. Mail and Telegram are only
 checked as "set", not as "accepted by the other side".
 
+## Statistics and server
+
+### The server monitor
+
+The operator console's **Statistics** page opens with a **Server** card that answers "is the box fine?" without a shell:
+one word (**Tout va bien**, **À surveiller**, **Alerte**), the room left on the disks, the memory, the load, how busy
+the upload gates and the video converter are, the services, and two curves of the last 24 hours. It asks again every ten
+seconds while the tab is visible (a **Pause** button stops it). It is read-only, behind `SITE_ADMIN=on` and the operator's
+second factor like the rest of `/api/site`, and shows no path, host name or address.
+
+What is measured, and what is not:
+
+- **Disks**: the folder of the photographs and the one of the database, free and total, and whether they share a disk. The
+  _free_ figure is what the application may use (`statfs` `bavail`), the figure the upload guard reads.
+- **Memory**: in a container, the cgroup's (`memory.current` minus the reclaimable page cache of `memory.stat`, against `memory.max`), the figure
+  `docker stats` shows, which includes the temporary files in tmpfs. This needs **cgroup v2** (Docker 20.10 and later on a recent distribution).
+  Without it (cgroup v1, macOS, Windows, running from a checkout) the card shows the process's resident memory and no ceiling.
+- **Responses**: a median and a 95th percentile of the last 24 hours, and the 5xx count, from a counter in memory.
+  Uploads, the live streams, the long downloads (media, archives, books), the health probes and the client's static files
+  are left out, as they last as long as a connection and are not the server's own work.
+- **Services**: mails sent today against `MAIL_FOLLOWUP_MAX_PER_DAY`, the push subscriptions, the Telegram groups and late
+  Telegram media, and the diagnostic's pills.
+- **Not measured**: the backups, the reverse proxy, its certificates and the container restarts. The application does not
+  see them; the host's monitoring (`monitoring/checks.sh` of the infrastructure repository, if you run the hosted setup) does,
+  and the card says so.
+
+**The curves live in memory and start again at zero after every restart**; the card says so under them. The one thing kept
+is the disk trend: one reading of the photographs' disk a day in the `site_metrics_daily` table (migration 051), kept 400
+days, from which the card draws 30 days, the growth per day and "full in about N days" once there are seven days of readings.
+No setting is added: the thresholds of the verdict are fixed (`src/domain/site/serverHealth.ts`).
+
 ## Backups
 
 Take one before the event and one the morning after. The server stays up while you do,

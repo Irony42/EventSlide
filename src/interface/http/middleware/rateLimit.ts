@@ -986,14 +986,20 @@ export interface UploadConcurrencyLimits {
   readonly perEvent: number
 }
 
+/**
+ * The limiter, and a plain read of how many slots it holds right now (`inUse`), for the operator's
+ * server monitor (spec 44). The read takes no slot and changes nothing.
+ */
+export type UploadConcurrencyLimiter = RequestHandler & { readonly inUse: () => number }
+
 export const uploadConcurrencyLimiter = ({
   max,
   perEvent,
-}: UploadConcurrencyLimits): RequestHandler => {
+}: UploadConcurrencyLimits): UploadConcurrencyLimiter => {
   let inFlight = 0
   const heldByEvent = new Map<string, number>()
 
-  return (req, res, next) => {
+  const handler: RequestHandler = (req, res, next) => {
     const eventId = req.context.event?.id
     if (eventId === undefined) {
       // Not reachable behind `requireGuest`, which sets it; failing closed is what keeps a
@@ -1037,6 +1043,8 @@ export const uploadConcurrencyLimiter = ({
     res.on('close', release)
     next()
   }
+
+  return Object.assign(handler, { inUse: () => inFlight })
 }
 
 /**
