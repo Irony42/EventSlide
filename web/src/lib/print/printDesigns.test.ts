@@ -4,6 +4,7 @@ import {
   PRINT_DESIGNS,
   datePartOf,
   inkLoadOf,
+  invitationInkLoadOf,
   isGrilleDisc,
   isPrintDesign,
   monogramOf,
@@ -82,5 +83,25 @@ describe('the date part of a "date · place" line', () => {
   it('keeps what comes before the first separator', () => {
     expect(datePartOf('14 juin 2026 · Domaine des Tilleuls')).toBe('14 juin 2026')
     expect(datePartOf('Samedi soir')).toBe('Samedi soir')
+  })
+})
+
+describe('the ink of the invitation designs that have a variant', () => {
+  it('prints Bocal’s eco mode as a light card, and its full colour as a medium one', () => {
+    expect(invitationInkLoadOf('bocal', { eco: true })).toBe('low')
+    expect(invitationInkLoadOf('bocal', { eco: false })).toBe('medium')
+    expect(invitationInkLoadOf('bocal')).toBe('medium')
+  })
+
+  it('prints Cuvée’s full collar as a heavy card, and its hairline as a medium one', () => {
+    expect(invitationInkLoadOf('cuvee', { collar: 'full' })).toBe('high')
+    expect(invitationInkLoadOf('cuvee', { collar: 'line' })).toBe('medium')
+  })
+
+  it('ignores a variant of another design', () => {
+    expect(invitationInkLoadOf('seyes', { eco: true, collar: 'full' })).toBe(
+      invitationInkLoadOf('seyes'),
+    )
+    expect(invitationInkLoadOf('cuvee', { eco: true })).toBe('medium')
   })
 })

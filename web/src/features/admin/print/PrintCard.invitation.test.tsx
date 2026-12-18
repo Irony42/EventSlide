@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { waitFor } from '@testing-library/react'
-import { PrintCard, type PrintCardInvitation } from './PrintCard'
+import { PrintCard, designAndInvitation, type PrintCardInvitation } from './PrintCard'
 import { renderWithProviders } from '../../../testing/renderWithProviders'
 import {
   INVITATION_DESIGNS,
@@ -13,13 +13,26 @@ import {
 const INVITATION: PrintCardInvitation = {
   eyebrow: 'Invitation',
   day: 'samedi 11 décembre 2027',
-  dayShort: '11/12/2027',
+  dayShort: '11 déc. 2027',
+  dayLong: 'samedi 11 décembre',
+  stamp: 'venez',
+  eco: false,
+  collar: 'line',
+  dayMonth: '11 déc.',
+  moreLabel: 'La suite sur la page.',
   hours: '19 h – 2 h',
   venue: 'La Guinguette du Port',
   address: '12 quai de la Loire\n44000 Nantes',
   message: 'Apéro à 19 h.',
   more: 'La suite est sur la page.',
   link: 'photos.example.test/i/ABC',
+  year: '2027',
+  moments: [],
+  dress: null,
+  circled: null,
+  reply: null,
+  replyOn: false,
+  short: false,
 }
 
 const card = (
@@ -46,8 +59,8 @@ describe('PrintCard, as an invitation', () => {
   it.each(INVITATION_DESIGNS)('%s prints every line the invitation carries', (design) => {
     const { container } = card(design)
 
-    // The day is said long or as numbers depending on the room the design has, never both missing.
-    expect(container.textContent).toMatch(/samedi 11 décembre 2027|11\/12\/2027/)
+    // The day is said long or short (month in letters) depending on the room the design has, never both missing.
+    expect(container.textContent).toMatch(/samedi 11 décembre 2027|11 déc. 2027/)
     for (const line of [
       'Léa',
       '19 h',
@@ -288,5 +301,26 @@ describe('PrintCard, for a household (spec 30, lot 3)', () => {
     const { container } = card('essentiel')
 
     expect(container.querySelector('[data-household-name]')).toBeNull()
+  })
+})
+
+describe('designAndInvitation', () => {
+  it('keeps a table design and its invitation as they are', () => {
+    expect(designAndInvitation('carreau', undefined)).toEqual({
+      design: 'carreau',
+      invitation: undefined,
+    })
+    expect(designAndInvitation('quine', INVITATION)).toEqual({
+      design: 'quine',
+      invitation: INVITATION,
+    })
+  })
+
+  it('pairs an invitation-only design with its invitation, and draws Essentiel without one', () => {
+    expect(designAndInvitation('seyes', INVITATION)).toEqual({
+      design: 'seyes',
+      invitation: INVITATION,
+    })
+    expect(designAndInvitation('roneo', undefined)).toEqual({ design: 'essentiel' })
   })
 })

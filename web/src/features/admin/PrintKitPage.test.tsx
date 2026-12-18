@@ -20,6 +20,7 @@ import {
 import type { Api } from '../../lib/api/client'
 import type { EventDto } from '../../lib/api/dto'
 import { flushPromises } from '../../testing/flushPromises'
+import { PRINT_DESIGNS } from '../../lib/print/printDesigns'
 
 const JOIN_URL = 'https://app.eventslide.fr/join/H7K2QM'
 
@@ -381,9 +382,14 @@ describe('PrintKitPage', () => {
       await screen.findByRole('heading', { name: fr.admin.printKitTitle })
       const paper = () => [...document.querySelectorAll('[data-format]')].at(-1) as HTMLElement
 
-      for (const name of Object.values(fr.admin.printDesignNames)) {
-        expect(screen.getByRole('radio', { name })).toBeInTheDocument()
+      expect(PRINT_DESIGNS).toHaveLength(20)
+      for (const design of PRINT_DESIGNS) {
+        expect(
+          screen.getByRole('radio', { name: fr.admin.printDesignNames[design] }),
+        ).toBeInTheDocument()
       }
+      // The invitation-only designs are never offered on a table card.
+      expect(screen.queryByRole('radio', { name: fr.admin.printDesignNames.seyes })).toBeNull()
       expect(screen.queryByRole('radio', { name: fr.admin.printDiscOutline })).toBeNull()
       expect(screen.queryByRole('radio', { name: fr.admin.printMotifCross })).toBeNull()
       expect(screen.queryByRole('radio', { name: fr.admin.printTinLines })).toBeNull()

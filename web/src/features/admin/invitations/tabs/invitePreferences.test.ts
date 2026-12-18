@@ -124,3 +124,61 @@ describe('invite preferences', () => {
     expect(readInvitePreferences('fete').showAddress).toBeUndefined()
   })
 })
+
+describe('invite preferences of spec 46', () => {
+  const store = (value: unknown) => window.localStorage.setItem(KEY, JSON.stringify(value))
+
+  it('keeps the five designs of spec 46, which are all drawn, and drops an unknown one', () => {
+    for (const design of ['seyes', 'roneo', 'carnet', 'bocal', 'cuvee']) {
+      store({ design })
+      expect(readInvitePreferences('fete').design).toBe(design)
+    }
+    for (const design of ['inconnu']) {
+      store({ design })
+      expect(readInvitePreferences('fete').design).toBeUndefined()
+    }
+  })
+
+  it('keeps the stamp of Ronéo when it is one of the two, and drops any other', () => {
+    for (const stamp of ['venez', 'gratuit']) {
+      store({ stamp })
+      expect(readInvitePreferences('fete').stamp).toBe(stamp)
+    }
+    for (const stamp of ['offert', 3, null]) {
+      store({ stamp })
+      expect(readInvitePreferences('fete').stamp).toBeUndefined()
+    }
+  })
+
+  it('keeps Bocal’s eco mode and Cuvée’s full collar, the two choices that are not the default, and drops anything else', () => {
+    store({ eco: true, collar: 'full' })
+    expect(readInvitePreferences('fete')).toMatchObject({ eco: true, collar: 'full' })
+    for (const value of [
+      { eco: false, collar: 'line' },
+      { eco: 'oui', collar: 'plein' },
+      { eco: 1 },
+    ]) {
+      store(value)
+      expect(readInvitePreferences('fete')).not.toHaveProperty('eco')
+      expect(readInvitePreferences('fete')).not.toHaveProperty('collar')
+    }
+  })
+
+  it('keeps a circled word of one piece, and the two options of the card', () => {
+    store({ circled: 'plat', programme: true, dress: false })
+    expect(readInvitePreferences('fete')).toEqual({
+      circled: 'plat',
+      programme: true,
+      dress: false,
+    })
+  })
+
+  it('refuses a circled word with a space, empty, or longer than 40 characters', () => {
+    for (const circled of ['deux mots', '', 'x'.repeat(41), 7]) {
+      store({ circled })
+      expect(readInvitePreferences('fete').circled).toBeUndefined()
+    }
+    store({ circled: 'x'.repeat(40) })
+    expect(readInvitePreferences('fete').circled).toBe('x'.repeat(40))
+  })
+})

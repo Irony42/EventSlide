@@ -1937,6 +1937,11 @@ export const it: UiText = {
       conserve: 'Scatoletta',
       fanzine: 'Fanzine',
       grille: 'Griglia',
+      seyes: 'Quaderno a quadretti',
+      roneo: 'Ciclostile',
+      carnet: 'Carnet da ballo',
+      bocal: 'Barattolo',
+      cuvee: 'Etichetta di vendemmia',
     },
     printSwatchNames: {
       coral: 'Corallo',
@@ -4460,6 +4465,33 @@ export const it: UiText = {
       shortLabel: 'Messaggio sulla cartolina',
       shortCount: (count: number, max: number) => `${count} / ${max}`,
       shortAuto: 'auto',
+      /* Spec 46: the circled word of the Cahier Seyès card, and what a card gives up to keep every text at 7 pt. */
+      circledLegend: 'Parola cerchiata',
+      circledHint:
+        'La parola che la penna cerchia sul biglietto a quaderno: una parola del messaggio breve.',
+      circledAuto: 'Automatica',
+      /* Spec 46 (Ronéo): the stamp's choice. */
+      stampLegend: 'Timbro',
+      stampHint:
+        'Il timbro della carta Ciclostile. «Gratis» è un’affermazione: sceglilo solo se l’ingresso lo è.',
+      /* Spec 46 (Bocal and Cuvée): the eco mode and the collar. */
+      ecoLegend: 'Modalità eco',
+      ecoLabel: 'Stampare il vichy a retino al 25\u00a0%',
+      ecoHint:
+        'Il coperchio vichy resta leggibile e il consumo di inchiostro scende di un gradino.',
+      collarLegend: 'Collarino',
+      collarLine: 'Filetto',
+      collarFull: 'Pieno',
+      collarHint:
+        'Il collarino della carta Etichetta di vendemmia: un semplice filetto, o una campitura piena di colore (inchiostro alto).',
+      degradedDress:
+        'Perché tutto stia a 7 pt almeno in questo disegno, la riga dell’abbigliamento viene tolta.',
+      degradedProgramme:
+        'Perché tutto stia a 7 pt almeno in questo disegno, il programma viene tolto.',
+      degradedWord:
+        'Perché tutto stia a 7 pt almeno in questo disegno, il messaggio viene accorciato.',
+      degradedTooLong:
+        'Questo disegno non ha spazio: accorciate il titolo, il luogo o l’indirizzo.',
       shortHint: 'Il messaggio completo è nella pagina dell’invito.',
       shortReset: 'Torna al testo automatico',
       printA5Help: 'Per l’A5, stampa da Chrome, Edge o Firefox: Safari non sa ruotare il foglio.',
@@ -4616,6 +4648,41 @@ export const it: UiText = {
       startLabel: 'Inizio',
       endLabel: 'Fine',
       storyTop: 'Sei invitato/a',
+      /* Spec 46 (Cahier Seyès): the words of the invitation cards. */
+      subject: 'Oggetto:',
+      replyBefore: 'Rispondere entro il',
+      noted: 'Da segnare',
+      stampVenez: 'Venite numerosi',
+      stampFree: 'Gratis',
+      programme: 'Programma:',
+      forHousehold: 'Per: ',
+      /* Spec 46 (Carnet de bal): the programme's title and the last line of the dance card. */
+      eveningProgramme: 'Il programma della serata',
+      dance: 'Il vostro ballo:',
+      /* Spec 46 (Bocal and Cuvée): the jar's and the bottle's mentions. */
+      jarOccasions:
+        'Inaugurazione, Compleanno, Festa, Serata, Riunione, Pranzo, Cena, Brunch, Barbecue',
+      jarDefault: 'Festa in casa',
+      jarMadeOn: 'Messo in festa il',
+      jarEatAt: 'Da consumare senza moderazione da',
+      jarEatSoon: 'Da consumare senza moderazione presto',
+      jarAddressSoon: 'l’indirizzo segue',
+      jarContains: 'Contiene: amici',
+      jarContainsMore: 'Contiene: amici e buonumore',
+      jarComposition: 'Composizione:',
+      jarDress: 'Abbigliamento consigliato:',
+      jarAdvice: 'Consiglio del barattolo:',
+      jarOpen: 'Da aprire senza aspettare:',
+      cuveeCollar: 'Festeggiato in tenuta',
+      cuveeVintage: 'Annata',
+      cuveeAppellation: 'Denominazione Serata Controllata',
+      cuveeContent: 'Tenore di bei momenti: 100\u00a0%',
+      cuveeClean: 'Senza conservanti. Contiene risate.',
+      cuveeTasting: 'Note di degustazione:',
+      cuveeLater: 'Luogo e ora seguono.',
+      dress: 'Abbigliamento: ',
+      replyLink: 'Rispondere: ',
+      detailsLink: 'Dettagli: ',
       infos: 'Info e muro foto',
       shareIntro: (title: string) => `${title}: sei invitato/a.`,
       mailHello: 'Ciao,',

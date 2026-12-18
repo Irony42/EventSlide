@@ -1389,6 +1389,11 @@ export const pt: UiText = {
       conserve: 'Conserva',
       fanzine: 'Fanzine',
       grille: 'Grade',
+      seyes: 'Caderno quadriculado',
+      roneo: 'Mimeógrafo',
+      carnet: 'Cartão de baile',
+      bocal: 'Pote',
+      cuvee: 'Rótulo de safra',
     },
     printSwatchNames: {
       coral: 'Coral',
@@ -4293,6 +4298,30 @@ export const pt: UiText = {
       shortLabel: 'Mensagem no cartão',
       shortCount: (count: number, max: number) => `${count} / ${max}`,
       shortAuto: 'auto',
+      /* Spec 46: the circled word of the Cahier Seyès card, and what a card gives up to keep every text at 7 pt. */
+      circledLegend: 'Palavra circulada',
+      circledHint:
+        'A palavra que a caneta circula no cartão do caderno: uma palavra do recado curto.',
+      circledAuto: 'Automática',
+      /* Spec 46 (Ronéo): the stamp's choice. */
+      stampLegend: 'Carimbo',
+      stampHint:
+        'O carimbo do cartão Mimeógrafo. «Grátis» é uma afirmação: escolha-o só se a entrada for grátis.',
+      /* Spec 46 (Bocal and Cuvée): the eco mode and the collar. */
+      ecoLegend: 'Modo económico',
+      ecoLabel: 'Imprimir o vichy em trama a 25\u00a0%',
+      ecoHint: 'A tampa de vichy continua legível e o consumo de tinta desce um nível.',
+      collarLegend: 'Gargantilha',
+      collarLine: 'Filete',
+      collarFull: 'Cheia',
+      collarHint:
+        'A gargantilha do cartão Rótulo de safra: um simples filete, ou uma mancha plana de cor (tinta alta).',
+      degradedDress:
+        'Para que tudo caiba em 7 pt no mínimo neste desenho, a linha de traje é retirada.',
+      degradedProgramme:
+        'Para que tudo caiba em 7 pt no mínimo neste desenho, o programa é retirado.',
+      degradedWord: 'Para que tudo caiba em 7 pt no mínimo neste desenho, o recado é encurtado.',
+      degradedTooLong: 'Este desenho não tem espaço: encurte o título, o local ou o endereço.',
       shortHint: 'A mensagem completa está na página do convite.',
       shortReset: 'Voltar à mensagem automática',
       printA5Help:
@@ -4451,6 +4480,41 @@ export const pt: UiText = {
       startLabel: 'Início',
       endLabel: 'Término',
       storyTop: 'Convite para você',
+      /* Spec 46 (Cahier Seyès): the words of the invitation cards. */
+      subject: 'Assunto:',
+      replyBefore: 'Resposta até',
+      noted: 'Anote a data',
+      stampVenez: 'Venham todos',
+      stampFree: 'Grátis',
+      programme: 'Programa:',
+      forHousehold: 'Para: ',
+      /* Spec 46 (Carnet de bal): the programme's title and the last line of the dance card. */
+      eveningProgramme: 'O programa da noite',
+      dance: 'A sua dança:',
+      /* Spec 46 (Bocal and Cuvée): the jar's and the bottle's mentions. */
+      jarOccasions:
+        'Inauguração, Aniversário, Festa, Serão, Reunião, Almoço, Jantar, Brunch, Churrasco, Convívio',
+      jarDefault: 'Festa em casa',
+      jarMadeOn: 'Posto em festa a',
+      jarEatAt: 'A consumir sem moderação em',
+      jarEatSoon: 'A consumir sem moderação em breve',
+      jarAddressSoon: 'a morada segue',
+      jarContains: 'Contém: amigos',
+      jarContainsMore: 'Contém: amigos e boa disposição',
+      jarComposition: 'Composição:',
+      jarDress: 'Traje recomendado:',
+      jarAdvice: 'Conselho do frasco:',
+      jarOpen: 'Abrir sem esperar:',
+      cuveeCollar: 'Festejado na quinta',
+      cuveeVintage: 'Colheita',
+      cuveeAppellation: 'D. O. Festa Controlada',
+      cuveeContent: 'Teor de bons momentos: 100\u00a0%',
+      cuveeClean: 'Sem conservantes. Contém gargalhadas.',
+      cuveeTasting: 'Notas de prova:',
+      cuveeLater: 'O local e a hora seguem.',
+      dress: 'Traje: ',
+      replyLink: 'Responder: ',
+      detailsLink: 'Detalhes: ',
       infos: 'Informações e telão de fotos',
       shareIntro: (title: string) => `${title}: o convite é para você.`,
       mailHello: 'Olá,',

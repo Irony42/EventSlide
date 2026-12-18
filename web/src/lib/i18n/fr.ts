@@ -32,7 +32,7 @@
 import { formattersFor } from './formatters'
 import type { CuratedAccent } from '../../design-system/eventTheme'
 import type { BookLength } from '../bookStyle'
-import type { PrintDesign } from '../print/printDesigns'
+import type { InvitationOnlyDesign, PrintDesign } from '../print/printDesigns'
 import type { PrintSwatch } from '../print/printColours'
 import type {
   AlbumBookStyle,
@@ -1906,7 +1906,12 @@ export const fr = {
       conserve: 'Conserve',
       fanzine: 'Fanzine',
       grille: 'Grille',
-    } satisfies Record<PrintDesign, string>,
+      seyes: 'Cahier Seyès',
+      roneo: 'Ronéo',
+      carnet: 'Carnet de bal',
+      bocal: 'Bocal',
+      cuvee: 'Cuvée',
+    } satisfies Record<PrintDesign | InvitationOnlyDesign, string>,
     printSwatchNames: {
       coral: 'Corail',
       raspberry: 'Framboise',
@@ -5183,6 +5188,32 @@ export const fr = {
       shortLabel: 'Mot sur la carte',
       shortCount: (count: number, max: number) => `${count} / ${max}`,
       shortAuto: 'auto',
+      /* Spec 46: the circled word of the Cahier Seyès card, and what a card gives up to keep every text at 7 pt. */
+      circledLegend: 'Mot entouré',
+      circledHint:
+        'Le mot que le stylo entoure sur la carte Cahier Seyès\u00a0: un mot du petit mot.',
+      circledAuto: 'Automatique',
+      /* Spec 46 (Ronéo): the stamp's choice. */
+      stampLegend: 'Tampon',
+      stampHint:
+        'Le tampon de la carte Ronéo. « Gratuit » est une affirmation : choisissez-le seulement si l’entrée l’est.',
+      /* Spec 46 (Bocal and Cuvée): the eco mode and the collar. */
+      ecoLegend: 'Mode éco',
+      ecoLabel: 'Imprimer le vichy en trame à 25\u00a0%',
+      ecoHint: 'Le chapeau de vichy reste lisible et l’encre baisse d’un cran.',
+      collarLegend: 'Collerette',
+      collarLine: 'Filet',
+      collarFull: 'Pleine',
+      collarHint:
+        'La collerette de la carte Cuvée\u00a0: un simple filet, ou un aplat de couleur (encre élevée).',
+      degradedDress:
+        'Pour que tout tienne en 7 pt au moins sur ce dessin, la ligne «\u00a0tenue\u00a0» est retirée.',
+      degradedProgramme:
+        'Pour que tout tienne en 7 pt au moins sur ce dessin, le programme est retiré.',
+      degradedWord:
+        'Pour que tout tienne en 7 pt au moins sur ce dessin, le petit mot est raccourci.',
+      degradedTooLong:
+        'Ce dessin n’a pas la place\u00a0: raccourcissez le titre, le lieu ou l’adresse.',
       shortHint: 'Le mot complet est sur la page de l’invitation.',
       shortReset: 'Revenir au mot automatique',
       printA5Help:
@@ -5347,6 +5378,41 @@ export const fr = {
       startLabel: 'Début',
       endLabel: 'Fin',
       storyTop: 'Vous êtes invité·e',
+      /* Spec 46 (Cahier Seyès): the words of the invitation cards. */
+      subject: 'Sujet\u00a0:',
+      replyBefore: 'Réponse avant',
+      noted: 'À noter',
+      stampVenez: 'Venez nombreux',
+      stampFree: 'Gratuit',
+      programme: 'Au programme\u00a0:',
+      forHousehold: 'Pour\u00a0: ',
+      /* Spec 46 (Carnet de bal): the programme's title and the last line of the dance card. */
+      eveningProgramme: 'Au programme de la soirée',
+      dance: 'Votre danse\u00a0:',
+      /* Spec 46 (Bocal and Cuvée): the jar's and the bottle's mentions. */
+      jarOccasions:
+        'Crémaillère, Anniversaire, Fête, Soirée, Réunion, Pot, Repas, Brunch, Barbecue, Cuvée',
+      jarDefault: 'Fête maison',
+      jarMadeOn: 'Mis en fête le',
+      jarEatAt: 'À consommer sans modération chez',
+      jarEatSoon: 'À consommer sans modération bientôt',
+      jarAddressSoon: 'l’adresse suit',
+      jarContains: 'Contient\u00a0: des amis',
+      jarContainsMore: 'Contient\u00a0: des amis et de la bonne humeur',
+      jarComposition: 'Composition\u00a0:',
+      jarDress: 'Tenue conseillée\u00a0:',
+      jarAdvice: 'Conseil du pot\u00a0:',
+      jarOpen: 'À ouvrir sans attendre\u00a0:',
+      cuveeCollar: 'Mis en fête à la propriété',
+      cuveeVintage: 'Millésime',
+      cuveeAppellation: 'Appellation Soirée Contrôlée',
+      cuveeContent: 'Teneur en bons moments\u00a0: 100\u00a0%',
+      cuveeClean: 'Sans conservateur. Contient des fous rires.',
+      cuveeTasting: 'Notes de dégustation\u00a0:',
+      cuveeLater: 'Le lieu et l’heure suivent.',
+      dress: 'Tenue\u00a0: ',
+      replyLink: 'Répondre\u00a0: ',
+      detailsLink: 'Détails\u00a0: ',
       infos: 'Infos et mur photo',
       shareIntro: (title: string) => `${title}\u00a0: vous êtes invité·e.`,
       mailHello: 'Bonjour,',

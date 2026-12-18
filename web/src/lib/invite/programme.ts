@@ -81,3 +81,42 @@ export const programmeOf = (
     directions: moment.place === undefined ? null : itineraryHref(moment.place, null),
   }))
 }
+
+/** A moment as a card prints it: when (the hour, or the weekday when the programme spans days) and what. */
+export interface CardMoment {
+  readonly when: string
+  readonly label: string
+}
+
+/** The most moments a card prints. */
+export const CARD_MOMENTS_MAX = 4
+
+/** "sam.": the weekday of a moment, short, for a programme that spans several days. */
+const weekdayShort = (firstDay: number, offset: number, lang: Locale): string =>
+  new Intl.DateTimeFormat(lang, { timeZone: 'UTC', weekday: 'short' }).format(
+    new Date(firstDay + offset * DAY_MS + DAY_MS / 2),
+  )
+
+/**
+ * The programme as a card prints it, **from** {@link programmeOf} (which decides the empty list, the
+ * days and a household's own moments): four lines at most, each with its hour, or its weekday when
+ * the programme spans days (« Sam. : Brunch »).
+ */
+export const cardMomentsOf = (
+  moments: readonly RsvpMomentDto[],
+  when: InviteWhen,
+  lang: Locale,
+  invited: readonly string[] | null,
+): readonly CardMoment[] => {
+  const lines = programmeOf(moments, when, lang, invited)
+  if (lines.length === 0) return []
+  const severalDays = lines.some((line) => line.day !== null)
+  const firstDay = firstDayOf(when)
+  const byId = new Map(moments.map((moment) => [moment.id, moment]))
+  return lines.slice(0, CARD_MOMENTS_MAX).map((line) => {
+    const moment = byId.get(line.id)
+    const day = severalDays ? weekdayShort(firstDay, moment?.day ?? 0, lang) : null
+    const capital = day === null ? null : day.charAt(0).toUpperCase() + day.slice(1)
+    return { when: capital ?? line.time ?? '', label: line.label }
+  })
+}

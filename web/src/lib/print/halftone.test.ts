@@ -97,3 +97,16 @@ describe('halftone', () => {
     expect(coverCrop(tall, 2, 0, 5).y).toBe(350)
   })
 })
+
+describe('halftone, defensive reads', () => {
+  it('reads a pixel buffer with holes as black rather than failing', () => {
+    // eslint-disable-next-line no-sparse-arrays
+    const holes = [, , , 255] as unknown as number[]
+    expect(luminanceOf(holes)).toEqual([0])
+  })
+
+  it('draws nothing from a grid shorter than its frame', () => {
+    expect(halftoneDiscs([0.5, 0.5], 4, 4)).toEqual([])
+    expect(halftoneDiscs([], 2, 2)).toEqual([])
+  })
+})

@@ -96,3 +96,19 @@ describe('the print preferences kept on this device', () => {
     refused.mockRestore()
   })
 })
+
+describe('the print preferences, format, language and ink', () => {
+  it('reads back the format, the language and the ink, and drops values it does not know', () => {
+    window.localStorage.setItem(KEY, JSON.stringify({ format: 'a5', language: 'de', ink: 'event' }))
+    expect(readPrintPreferences('noces')).toEqual({ format: 'a5', language: 'de', ink: 'event' })
+    window.localStorage.setItem(KEY, JSON.stringify({ format: 'a3', language: 'xx', ink: 'red' }))
+    expect(readPrintPreferences('noces')).toEqual({})
+  })
+
+  it('reads a stored value that is not an object as nothing', () => {
+    window.localStorage.setItem(KEY, 'null')
+    expect(readPrintPreferences('noces')).toEqual({})
+    window.localStorage.setItem(KEY, '3')
+    expect(readPrintPreferences('noces')).toEqual({})
+  })
+})

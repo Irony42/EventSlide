@@ -62,3 +62,34 @@ describe('useHalftone', () => {
     expect(result.current?.discs).toEqual([])
   })
 })
+
+describe('useHalftone, edge cases', () => {
+  it('leaves the frame empty when the canvas has no 2d context', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => null) as never)
+    const { result } = renderHook(() => useHalftone('data:image/png;base64,AAA4', 1, 50, 50))
+    await waitFor(() => expect(result.current).not.toBeNull())
+    expect(result.current?.discs).toEqual([])
+  })
+
+  it('ignores a picture that finished loading after the card was gone', async () => {
+    const url = 'data:image/png;base64,AAA5'
+    const { unmount } = renderHook(() => useHalftone(url, 1, 50, 50))
+    unmount()
+    await Promise.resolve()
+    const again = renderHook(() => useHalftone(url, 1, 50, 50))
+    expect(again.result.current).toBeNull()
+    await waitFor(() => expect(again.result.current).not.toBeNull())
+  })
+
+  it('forgets the oldest picture once it holds twelve', async () => {
+    for (let i = 0; i < 14; i++) {
+      const { result } = renderHook(() => useHalftone(`data:image/png;base64,EVICT${i}`, 1, 50, 50))
+      await waitFor(() => expect(result.current).not.toBeNull())
+    }
+    const before = loads
+    const oldest = renderHook(() => useHalftone('data:image/png;base64,EVICT0', 1, 50, 50))
+    expect(oldest.result.current).toBeNull()
+    await waitFor(() => expect(oldest.result.current).not.toBeNull())
+    expect(loads).toBe(before + 1)
+  })
+})

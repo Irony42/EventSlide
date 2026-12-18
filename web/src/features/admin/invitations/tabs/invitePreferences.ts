@@ -1,5 +1,9 @@
 import { isHexColour } from '../../print/printKit'
-import { isInvitationDesign, type InvitationDesign } from '../../../../lib/print/printDesigns'
+import {
+  isInvitationDesign,
+  isUndrawnInvitationDesign,
+  type InvitationDesign,
+} from '../../../../lib/print/printDesigns'
 import { SHORT_MESSAGE_MAX, graphemeCount } from '../../../../lib/invite/cardTexts'
 
 /**
@@ -16,6 +20,13 @@ import { SHORT_MESSAGE_MAX, graphemeCount } from '../../../../lib/invite/cardTex
  */
 
 export type InviteFormat = 'card' | 'a5'
+
+export const INVITE_STAMPS = ['venez', 'gratuit'] as const
+export type InviteStamp = (typeof INVITE_STAMPS)[number]
+export const INVITE_COLLARS = ['line', 'full'] as const
+export type InviteCollar = (typeof INVITE_COLLARS)[number]
+const isStamp = (value: unknown): value is InviteStamp =>
+  INVITE_STAMPS.some((stamp) => stamp === value)
 
 /** The shape of the image to share: a square for groups and messages, a story. */
 export type InviteShot = 'square' | 'story'
@@ -40,7 +51,22 @@ export interface InvitePreferences {
   /** Where the photograph is framed, in percent of its width and height. */
   readonly focusX?: number
   readonly focusY?: number
+  /** Cahier Seyès: the word circled by hand (a word of the short word); absent is the automatic one. */
+  readonly circled?: string
+  /** Ronéo: the stamp's text (« Gratuit » is the host's own claim, never the default). */
+  readonly stamp?: InviteStamp
+  /** Bocal: print the gingham as a 25 % screen (saves ink); absent is full colour. */
+  readonly eco?: boolean
+  /** Cuvée: the collar is a flat band of green; absent is the hairline rule. */
+  readonly collar?: InviteCollar
+  /** Print the programme from the replies' moments (the host's choice; Carnet de bal always does). */
+  readonly programme?: boolean
+  /** Print the « tenue » line from the practical block, when the host wrote one. */
+  readonly dress?: boolean
 }
+
+/** The longest word the host can circle: a word of the short word, never a sentence. */
+const CIRCLED_MAX = 40
 
 const keyFor = (slug: string): string => `eventslide.invite.${slug}`
 
@@ -56,12 +82,37 @@ export const readInvitePreferences = (slug: string): InvitePreferences => {
     if (raw === null) return {}
     const parsed: unknown = JSON.parse(raw)
     if (typeof parsed !== 'object' || parsed === null) return {}
-    const { design, colour, format, short, focusX, focusY, shot, showAddress } = parsed as Record<
-      string,
-      unknown
-    >
+    const {
+      design,
+      colour,
+      format,
+      short,
+      focusX,
+      focusY,
+      shot,
+      showAddress,
+      circled,
+      programme,
+      dress,
+      stamp,
+      eco,
+      collar,
+    } = parsed as Record<string, unknown>
     return {
-      ...(isInvitationDesign(design) ? { design } : {}),
+      // A design whose layout a later PR draws is not offered: a stored one falls back to the default.
+      ...(isInvitationDesign(design) && !isUndrawnInvitationDesign(design) ? { design } : {}),
+      ...(typeof circled === 'string' &&
+      circled !== '' &&
+      circled.length <= CIRCLED_MAX &&
+      !/\s/.test(circled)
+        ? { circled }
+        : {}),
+      ...(isStamp(stamp) ? { stamp } : {}),
+      // Only the choice that is not the default is kept: `true` and `full`.
+      ...(eco === true ? { eco } : {}),
+      ...(collar === 'full' ? { collar } : {}),
+      ...(typeof programme === 'boolean' ? { programme } : {}),
+      ...(typeof dress === 'boolean' ? { dress } : {}),
       ...(isHexColour(colour) ? { colour: colour.toLowerCase() } : {}),
       ...(isFormat(format) ? { format } : {}),
       ...(typeof short === 'string' && graphemeCount(short) <= SHORT_MESSAGE_MAX ? { short } : {}),

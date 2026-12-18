@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest'
 import TOKENS from '../../../design-system/tokens.css?raw'
 import CARD_CSS from './PrintCard.module.css?raw'
 import NEW_CSS from './PrintCardNew.module.css?raw'
-import { PRINT_DESIGNS, qrShareOf } from '../../../lib/print/printDesigns'
+import INVITATION_NEW_CSS from './PrintInvitationNew.module.css?raw'
+import {
+  INVITATION_ONLY_DESIGNS,
+  PRINT_DESIGNS,
+  invitationQrShareOf,
+  qrShareOf,
+} from '../../../lib/print/printDesigns'
 import {
   INK_CHROMA,
   INK_LIGHTNESS,
@@ -61,6 +67,20 @@ describe('printKit against tokens.css', () => {
     const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
     const naming = rules.filter(([, selector]) => /\.qr(?![\w-])/.test(selector ?? ''))
     expect(naming.map(([, selector]) => selector?.trim())).toEqual([])
+  })
+
+  it('never sizes, never styles the QR from the stylesheet of the invitation designs of spec 46 either', () => {
+    const css = INVITATION_NEW_CSS.replace(/\/\*[\s\S]*?\*\//g, '')
+    const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+    const naming = rules.filter(([, selector]) => /\.qr(?![\w-])/.test(selector ?? ''))
+    expect(naming.map(([, selector]) => selector?.trim())).toEqual([])
+    expect(INVITATION_NEW_CSS.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/--pd-paper\s*:/)
+  })
+
+  it('gives every invitation-only design a QR of 40 mm or more on the A6 card', () => {
+    for (const design of INVITATION_ONLY_DESIGNS) {
+      expect(invitationQrShareOf(design)).toBeGreaterThanOrEqual(0.39)
+    }
   })
 
   it('leaves --pd-paper alone in the designs of spec 46, so the QR keeps its true white square', () => {

@@ -44,6 +44,7 @@ export function EmailTab({
   invite,
   preferences,
   photoUrl,
+  rsvp,
   renderPng,
   children,
 }: EmailTabProps) {
@@ -57,6 +58,7 @@ export function EmailTab({
     photoUrl,
     fileName: `${text.fileName}.png`,
     renderPng,
+    rsvp,
   })
   const { view } = picture
 

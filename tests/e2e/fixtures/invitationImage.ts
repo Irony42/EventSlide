@@ -113,6 +113,11 @@ export const DESIGN_NAMES = [
   'Billet',
   'Carte d’embarquement',
   'Guirlande',
+  'Cahier Seyès',
+  'Ronéo',
+  'Carnet de bal',
+  'Bocal',
+  'Cuvée',
 ] as const
 
 /** The mean colour of a square block of an image, as [r, g, b]. */
@@ -255,4 +260,13 @@ export const DISTANCE_LIMITS: Readonly<
   Billet: { chromium: 4.5, webkit: 5 },
   'Carte d’embarquement': { chromium: 5, webkit: 6.5 },
   Guirlande: { chromium: 4.5, webkit: 5 },
+  // Spec 46 P7: the ruling is thin lines on a big surface, which a different rendering moves: limits to be measured on webkit-mobile.
+  'Cahier Seyès': { chromium: 5, webkit: 6 },
+  // Spec 46 P8: pinned sheets rotated, a stamp outline and a canvas duotone: provisional limits, to be measured on CI.
+  Ronéo: { chromium: 6, webkit: 7 },
+  // Spec 46 P9: an SVG cord stretched (preserveAspectRatio none), tilted sheets: provisional limits, to be measured on CI.
+  'Carnet de bal': { chromium: 6, webkit: 7 },
+  // Spec 46 P10: chromium measured on 18/12 (Bocal 4.1, Cuvée 2.5 on both shapes) with some margin; webkit still provisional (not run locally).
+  Bocal: { chromium: 5, webkit: 7 },
+  Cuvée: { chromium: 3.5, webkit: 7 },
 }

@@ -1983,6 +1983,11 @@ export const de: UiText = {
       conserve: 'Konserve',
       fanzine: 'Fanzine',
       grille: 'Raster',
+      seyes: 'Schulheft',
+      roneo: 'Matrizendruck',
+      carnet: 'Tanzkarte',
+      bocal: 'Einmachglas',
+      cuvee: 'Weinetikett',
     },
     printSwatchNames: {
       coral: 'Koralle',
@@ -4545,6 +4550,31 @@ export const de: UiText = {
       shortLabel: 'Nachricht auf der Karte',
       shortCount: (count: number, max: number) => `${count} / ${max}`,
       shortAuto: 'automatisch',
+      /* Spec 46: the circled word of the Cahier Seyès card, and what a card gives up to keep every text at 7 pt. */
+      circledLegend: 'Eingekreistes Wort',
+      circledHint:
+        'Das Wort, das der Stift auf der Schulheft-Karte einkreist: eines der Wörter der Kurznachricht.',
+      circledAuto: 'Automatisch',
+      /* Spec 46 (Ronéo): the stamp's choice. */
+      stampLegend: 'Stempel',
+      stampHint:
+        'Der Stempel der Matrizendruck-Karte. „Gratis“ ist eine Aussage: Wählen Sie ihn nur, wenn der Eintritt frei ist.',
+      /* Spec 46 (Bocal and Cuvée): the eco mode and the collar. */
+      ecoLegend: 'Sparmodus',
+      ecoLabel: 'Das Vichy als 25\u00a0%-Raster drucken',
+      ecoHint: 'Der Vichy-Deckel bleibt gut lesbar, der Tintenverbrauch sinkt eine Stufe.',
+      collarLegend: 'Banderole',
+      collarLine: 'Linie',
+      collarFull: 'Voll',
+      collarHint:
+        'Die Banderole der Weinetikett-Karte: eine feine Linie oder eine flächige Farbe (hoher Tintenverbrauch).',
+      degradedDress:
+        'Damit alles mit mindestens 7 pt auf dieses Design passt, entfällt die Zeile „Kleidung“.',
+      degradedProgramme:
+        'Damit alles mit mindestens 7 pt auf dieses Design passt, entfällt das Programm.',
+      degradedWord:
+        'Damit alles mit mindestens 7 pt auf dieses Design passt, wird die Kurznachricht gekürzt.',
+      degradedTooLong: 'Dieses Design hat keinen Platz: Kürzen Sie Titel, Ort oder Adresse.',
       shortHint: 'Die ganze Nachricht steht auf der Einladungsseite.',
       shortReset: 'Zurück zum automatischen Text',
       printA5Help:
@@ -4705,6 +4735,41 @@ export const de: UiText = {
       startLabel: 'Beginn',
       endLabel: 'Ende',
       storyTop: 'Sie sind eingeladen',
+      /* Spec 46 (Cahier Seyès): the words of the invitation cards. */
+      subject: 'Betreff:',
+      replyBefore: 'Antwort bis',
+      noted: 'Vormerken',
+      stampVenez: 'Kommt zahlreich',
+      stampFree: 'Gratis',
+      programme: 'Programm:',
+      forHousehold: 'Für: ',
+      /* Spec 46 (Carnet de bal): the programme's title and the last line of the dance card. */
+      eveningProgramme: 'Das Programm des Abends',
+      dance: 'Ihr Tanz:',
+      /* Spec 46 (Bocal and Cuvée): the jar's and the bottle's mentions. */
+      jarOccasions:
+        'Einweihungsfeier, Einweihung, Geburtstag, Feier, Fest, Party, Abend, Treffen, Essen, Brunch, Grillfest',
+      jarDefault: 'Hausfest',
+      jarMadeOn: 'Gefeiert am',
+      jarEatAt: 'Zu genießen ohne Maß bei',
+      jarEatSoon: 'Bald zu genießen ohne Maß',
+      jarAddressSoon: 'Adresse folgt',
+      jarContains: 'Enthält: Freunde',
+      jarContainsMore: 'Enthält: Freunde und gute Laune',
+      jarComposition: 'Zutaten:',
+      jarDress: 'Empfohlene Kleidung:',
+      jarAdvice: 'Rat vom Einmachglas:',
+      jarOpen: 'Sofort zu öffnen:',
+      cuveeCollar: 'Auf dem Gut gefeiert',
+      cuveeVintage: 'Jahrgang',
+      cuveeAppellation: 'Appellation Feier Kontrolliert',
+      cuveeContent: 'Gehalt an guten Momenten: 100\u00a0%',
+      cuveeClean: 'Ohne Konservierungsstoffe. Enthält Lachanfälle.',
+      cuveeTasting: 'Verkostungsnotizen:',
+      cuveeLater: 'Ort und Uhrzeit folgen.',
+      dress: 'Kleidung: ',
+      replyLink: 'Antworten: ',
+      detailsLink: 'Infos: ',
       infos: 'Infos und Fotowand',
       shareIntro: (title: string) => `${title}: Sie sind eingeladen.`,
       mailHello: 'Hallo,',

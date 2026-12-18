@@ -41,6 +41,7 @@ import {
   DEFAULT_GRILLE_DISC,
   DEFAULT_PRINT_DESIGN,
   inkLoadOf,
+  isPrintDesign,
   qrShareOf,
   type PrintDesign,
   type PrintTextField,
@@ -312,7 +313,9 @@ function EventPrintKit({ slug }: { readonly slug: string }) {
       <>
         <DesignPicker
           design={design}
-          onDesign={(chosen) => update({ design: chosen })}
+          onDesign={(chosen) => {
+            if (isPrintDesign(chosen)) update({ design: chosen })
+          }}
           previewTexts={texts}
           steps={steps}
           photoUrl={photoUrl}

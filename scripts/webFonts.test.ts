@@ -37,7 +37,8 @@ const faces: Face[] = [...TOKENS.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) 
   }
 })
 
-const LATIN_ONLY = new Set(['Bowlby One'])
+// Google ships one file for these (no latin-ext split): it carries the French, German, Spanish... letters.
+const LATIN_ONLY = new Set(['Bowlby One', 'Playwrite FR Moderne', 'Stardos Stencil'])
 
 const slug = (family: string): string => family.replace(/\s+/g, '')
 /** The family a licence and the NOTICE name: a print alias (`Inter Print`) is the same typeface. */
@@ -109,6 +110,13 @@ describe('web font faces', () => {
     expect(has('Playfair Display', 'normal', '900')).toBe(true)
   })
 
+  it('declares Playwrite FR Moderne, the pen of Seyès (spec 46, P7), with all the letters of the seven languages', () => {
+    expect(faces.some((f) => f.family === 'Playwrite FR Moderne' && f.weight === '400')).toBe(true)
+    const body = blocks.find((b) => b.includes("'Playwrite FR Moderne'")) ?? ''
+    // ß ñ ã õ ĳ and the typographic quotes live in latin-ext or the general punctuation range.
+    for (const range of ['U+0100-02BA', 'U+2000-206F']) expect(body).toContain(range)
+  })
+
   it('declares the faces of Quine and Grille (spec 46, P1)', () => {
     const has = (family: string, weight: string): boolean =>
       faces.some((f) => f.family === family && f.style === 'normal' && f.weight === weight)
@@ -131,5 +139,29 @@ describe('web font faces', () => {
     // Conserve and Fanzine also read faces P0 and the ambiances brought.
     expect(has('Caveat', '400 700')).toBe(true)
     expect(faces.some((f) => f.family === 'Playfair Display' && f.style === 'italic')).toBe(true)
+  })
+
+  it('declares the faces of the Ronéo invitation (spec 46, P8)', () => {
+    const has = (family: string, weight: string): boolean =>
+      faces.some((f) => f.family === family && f.style === 'normal' && f.weight === weight)
+    expect(has('Stardos Stencil', '700')).toBe(true)
+    expect(has('Courier Prime', '400')).toBe(true)
+    expect(has('Courier Prime', '700')).toBe(true)
+  })
+
+  it('declares the faces of the Bocal and Cuvée invitations (spec 46, P10)', () => {
+    const has = (family: string, style: string, weight: string): boolean =>
+      faces.some((f) => f.family === family && f.style === style && f.weight === weight)
+    expect(has('Shantell Sans', 'normal', '600 700')).toBe(true)
+    expect(has('Bodoni Moda', 'normal', '700')).toBe(true)
+    expect(has('Bodoni Moda', 'italic', '500')).toBe(true)
+  })
+
+  it('declares the faces of the Carnet de bal invitation (spec 46, P9)', () => {
+    const has = (style: string, weight: string): boolean =>
+      faces.some((f) => f.family === 'Old Standard TT' && f.style === style && f.weight === weight)
+    expect(has('normal', '400')).toBe(true)
+    expect(has('normal', '700')).toBe(true)
+    expect(has('italic', '400')).toBe(true)
   })
 })

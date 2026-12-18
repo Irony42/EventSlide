@@ -1,0 +1,31 @@
+import { Notice } from '../../../../design-system/components/Notice'
+import { useTranslations } from '../../../../lib/i18n/useTranslations'
+import type { DroppedBlock } from '../../../../lib/print/degradeInvitation'
+
+/**
+ * Says what the card gave up so that every text stays at 7 pt or more (spec 46 §4.2.3), or that
+ * even then it has no room. Nothing is said while the card holds all that the host asked for.
+ */
+export function DegradeNotice({
+  dropped,
+  stuck,
+}: {
+  readonly dropped: readonly DroppedBlock[]
+  readonly stuck: boolean
+}) {
+  const text = useTranslations().guestInvite.host
+  const sentence: Readonly<Record<DroppedBlock, string>> = {
+    dress: text.degradedDress,
+    programme: text.degradedProgramme,
+    word: text.degradedWord,
+  }
+  if (dropped.length === 0 && !stuck) return null
+  return (
+    <Notice tone="neutral" role="status" variant="boxed">
+      {dropped.map((block) => (
+        <span key={block}>{sentence[block]} </span>
+      ))}
+      {stuck ? text.degradedTooLong : null}
+    </Notice>
+  )
+}

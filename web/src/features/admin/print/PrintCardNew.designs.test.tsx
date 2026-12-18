@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { PrintCard, type PrintCardTexts } from './PrintCard'
 import { renderWithProviders } from '../../../testing/renderWithProviders'
 import { auditFit } from '../../../testing/fitAudit'
@@ -196,6 +196,51 @@ describe('Quine', () => {
       'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
     const { container } = draw('quine', { photoUrl: photo })
     expect(container.querySelector('img')).toBeNull()
+  })
+})
+
+describe('Grille, once the face is in', () => {
+  const stub = (width: number, ready: Promise<unknown>) => {
+    const proto = SVGElement.prototype as unknown as { getBBox?: () => { width: number } }
+    const had = Object.getOwnPropertyDescriptor(proto, 'getBBox')
+    proto.getBBox = () => ({ width })
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } })
+    return () => {
+      if (had === undefined) delete proto.getBBox
+      else Object.defineProperty(proto, 'getBBox', had)
+      Reflect.deleteProperty(document, 'fonts')
+    }
+  }
+
+  it('moves the figure by its measured width, again when the face arrives', async () => {
+    const restore = stub(120, Promise.resolve())
+    try {
+      const { container } = draw('grille', { texts: { ...EMPTY, title: 'Les 10 ans' } })
+      await act(async () => {
+        await Promise.resolve()
+      })
+      const x = container.querySelector('text')?.getAttribute('x')
+      expect(Number(x)).not.toBe(20)
+    } finally {
+      restore()
+    }
+  })
+
+  it('does not move the figure when the face arrives after the card is gone, or measures nothing', async () => {
+    let arrive: () => void = () => undefined
+    const restore = stub(0, new Promise<void>((resolve) => (arrive = resolve)))
+    try {
+      const gone = draw('grille')
+      gone.unmount()
+      const empty = draw('grille')
+      await act(async () => {
+        arrive()
+        await Promise.resolve()
+      })
+      expect(empty.container.querySelector('text')?.getAttribute('x')).toBe('20.00')
+    } finally {
+      restore()
+    }
   })
 })
 
@@ -404,6 +449,38 @@ describe('Fanzine', () => {
     expect(container.querySelector('[class*="fMono"]')).toBeNull()
     expect(container.querySelector('img')).toBeNull()
     expect(cardOf(container).innerHTML).not.toContain('data:image')
+  })
+
+  it('says the picture is pending, then carries its natural size once the dots are drawn', async () => {
+    vi.stubGlobal(
+      'Image',
+      class {
+        naturalWidth = 640
+        naturalHeight = 480
+        onload: (() => void) | null = null
+        set src(_: string) {
+          queueMicrotask(() => this.onload?.())
+        }
+      },
+    )
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => ({
+      drawImage: () => undefined,
+      getImageData: (_x: number, _y: number, w: number, h: number) => ({
+        data: new Uint8ClampedArray(w * h * 4).map((_, i) => (i % 4 === 3 ? 255 : (i * 7) % 256)),
+      }),
+    })) as never)
+    try {
+      const { container } = draw('fanzine', { photoUrl: 'data:image/png;base64,FANZINE-HALFTONE' })
+      expect(container.querySelector('[data-halftone-pending]')).not.toBeNull()
+      await waitFor(() => expect(container.querySelector('[data-print-photo]')).not.toBeNull())
+      expect(
+        container.querySelector('[data-natural-width]')?.getAttribute('data-natural-width'),
+      ).toBe('640')
+      expect(container.querySelector('[class*="fDots"]')?.getAttribute('d')).not.toBe('')
+    } finally {
+      vi.unstubAllGlobals()
+      vi.restoreAllMocks()
+    }
   })
 
   it('types the date, highlighted, then the rest of it, the table, the tagline and the code', () => {

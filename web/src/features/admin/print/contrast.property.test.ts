@@ -48,9 +48,48 @@ const token = (name: string): string => {
 const PAPERS: readonly (readonly [string, Srgb])[] = [
   ['white (the QR square, Grille)', WHITE],
   ['Quine ivory', hex(token('--pd-quine-paper'))],
+  ['Cahier Seyès paper', hex(token('--pd-seyes-paper'))],
+  ['Ronéo paper', hex(token('--pd-roneo-paper'))],
+  ['Ronéo tinted ground', hex(token('--pd-roneo-tint'))],
 ]
 
 const HUES = Array.from({ length: 72 }, (_, index) => index * 5)
+
+describe('Cahier Seyès', () => {
+  it('writes in an ink that reads 7 : 1 on the paper and on the highlighter', () => {
+    const ink = hex(token('--pd-seyes-ink'))
+    expect(ratioOf(ink, hex(token('--pd-seyes-paper')))).toBeGreaterThanOrEqual(7)
+    expect(ratioOf(ink, hex(token('--pd-seyes-highlight')))).toBeGreaterThanOrEqual(7)
+  })
+})
+
+describe('Ronéo', () => {
+  it('stamps in a red that reads 4.5 : 1 on its paper, and 3 : 1 (large bold text) on the tinted ground', () => {
+    const stamp = hex(token('--pd-roneo-stamp'))
+    expect(ratioOf(stamp, hex(token('--pd-roneo-paper')))).toBeGreaterThanOrEqual(4.5)
+    expect(ratioOf(stamp, hex(token('--pd-roneo-tint')))).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe('Carnet de bal', () => {
+  it('prints in an ink that reads 7 : 1 on white and on the green band, and the graphite 4.5 : 1 on white', () => {
+    const ink = hex(token('--pd-carnet-ink'))
+    expect(ratioOf(ink, WHITE)).toBeGreaterThanOrEqual(7)
+    expect(ratioOf(ink, hex(token('--pd-carnet-green')))).toBeGreaterThanOrEqual(7)
+    expect(ratioOf(hex(token('--pd-carnet-graphite')), WHITE)).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('Bocal and Cuvée', () => {
+  it('prints Bocal’s ink 7 : 1 on white, and its twine only as a line', () => {
+    expect(ratioOf(hex(token('--pd-bocal-ink')), WHITE)).toBeGreaterThanOrEqual(7)
+  })
+
+  it('prints Cuvée’s wax 7 : 1 and its grey 4.5 : 1 on white', () => {
+    expect(ratioOf(hex(token('--pd-cuvee-wax')), WHITE)).toBeGreaterThanOrEqual(7)
+    expect(ratioOf(hex(token('--pd-cuvee-grey')), WHITE)).toBeGreaterThanOrEqual(4.5)
+  })
+})
 
 describe('--pd-tone', () => {
   it('is the event hue at a fixed lightness, not a mix', () => {

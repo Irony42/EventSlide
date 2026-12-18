@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Button } from '../../../../design-system/components/Button'
 import { Field } from '../../../../design-system/components/Field'
@@ -10,13 +10,17 @@ import { useApi } from '../../../../lib/useApi'
 import { useLoader } from '../../../../lib/useLoader'
 import { useRevalidateWhenVisible } from '../../hooks/useRevalidateWhenVisible'
 import { SHORT_MESSAGE_MAX, graphemeCount, graphemesOf } from '../../../../lib/invite/cardTexts'
-import { inkLoadOf, invitationQrShareOf } from '../../../../lib/print/printDesigns'
+import { invitationInkLoadOf, invitationQrShareOf } from '../../../../lib/print/printDesigns'
 import { PrintSheet } from '../../print/PrintSheet'
 import { PRINT_FORMAT_SPECS, isQrTooSmall } from '../../print/printKit'
 import { usePrintPageRule } from '../../print/usePrintPageRule'
 import { INVITE_FORMATS } from './invitePreferences'
 import { inviteCardOf } from './inviteCard'
+import { withoutBlocks } from '../../../../lib/print/degradeInvitation'
+import { DegradeNotice } from './DegradeNotice'
 import { PreviewBox } from './PreviewBox'
+import { useDegradedInvitation } from './useDegradedInvitation'
+import { duotonePending, whenDuotoneReady } from '../../../../lib/print/duotoneReady'
 import type { OutputProps } from './tabProps'
 import styles from './PrintTab.module.css'
 
@@ -35,6 +39,7 @@ export function PrintTab({
   preferences,
   onPreferences,
   photoUrl,
+  rsvp,
   cardOnly = false,
   children,
 }: OutputProps) {
@@ -56,20 +61,48 @@ export function PrintTab({
   // The list is the host's, and changes while this tab is open (a household added in another one): it is
   // read again when the tab comes back, and **right before printing**, so no card is missed or stale.
   useRevalidateWhenVisible(listed.reload)
+  const view = inviteCardOf(event, invite, preferences, { showAddress: true, rsvp })
+  const { lang, format, design, focusX, focusY, eventColour, chosen, hue, auto, isAuto, shown } =
+    view
+  const { texts } = view
+
+  // The card gives up its optional blocks, in order, before any text is cut or shrunk under 7 pt
+  // (spec 46 §4.2.3): what it gave up is said to the host, and shared by every card of the sheet.
+  const sheetRef = useRef<HTMLDivElement>(null)
+  const degraded = useDegradedInvitation(
+    sheetRef,
+    view.invitation,
+    `${format}|${design}|${cardOnly}|${photoUrl === null}|${perHousehold}`,
+    { keepProgramme: design === 'carnet' },
+  )
+  const invitation = degraded.invitation
+
+  // One card per household runs Intl formatting and the programme for each: not on every render
+  // (the degrade hook renders again), and `PrintSheet` gets the same `cards` while nothing changed.
+  const momentCount = view.invitation.moments.length
+  const droppedBlocks = degraded.dropped
   const cards = useMemo(
     () =>
       households.map((household) => ({
         id: household.id,
         name: household.name,
         url: householdLink(invite.url, household) ?? invite.url,
+        // A card per household shows only the moments it is invited to (`programmeOf`, `invited`).
+        ...(rsvp !== undefined && household.moments !== null && momentCount > 0
+          ? {
+              invitation: withoutBlocks(
+                inviteCardOf(event, invite, preferences, {
+                  showAddress: true,
+                  rsvp,
+                  invited: household.moments,
+                }).invitation,
+                droppedBlocks,
+              ),
+            }
+          : {}),
       })),
-    [households, invite.url],
+    [households, invite, event, preferences, rsvp, momentCount, droppedBlocks],
   )
-
-  const view = inviteCardOf(event, invite, preferences, { showAddress: true })
-  const { lang, format, design, focusX, focusY, eventColour, chosen, hue, auto, isAuto, shown } =
-    view
-  const { texts, invitation } = view
 
   const setShort = (value: string) => {
     const { short: _dropped, ...rest } = preferences
@@ -85,7 +118,8 @@ export function PrintTab({
 
   const options = (
     <div className={styles['controls']}>
-      {inkLoadOf(design) === 'high' ? (
+      <DegradeNotice dropped={degraded.dropped} stuck={degraded.stuck} />
+      {invitationInkLoadOf(design, view.invitation) === 'high' ? (
         <Notice tone="neutral" role="status" variant="boxed">
           {t.admin.printKitInkHeavy}
         </Notice>
@@ -185,16 +219,22 @@ export function PrintTab({
    * answer, then the browser's dialog opens; a list that cannot be read is said, and nothing is printed:
    * a card missing for a household is worse than no print.
    */
+  /** The dialog, once a Ronéo photograph in the sheet is made; at once when none is pending. */
+  const printNow = async (): Promise<void> => {
+    if (duotonePending()) await whenDuotoneReady()
+    window.print()
+  }
+
   const print = async (): Promise<void> => {
     if (!perHousehold) {
-      window.print()
+      await printNow()
       return
     }
     try {
       const fresh = await api.households(event.slug)
       flushSync(() => listed.replace(fresh))
       setStale(false)
-      window.print()
+      await printNow()
     } catch {
       setStale(true)
     }
@@ -214,7 +254,11 @@ export function PrintTab({
   )
 
   const preview = (
-    <div className={styles['sheet']} {...(cardOnly ? {} : { 'data-invite-sheet': '' })}>
+    <div
+      ref={sheetRef}
+      className={styles['sheet']}
+      {...(cardOnly ? {} : { 'data-invite-sheet': '' })}
+    >
       <PreviewBox
         ratio={
           cardOnly
