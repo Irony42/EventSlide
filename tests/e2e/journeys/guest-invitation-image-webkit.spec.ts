@@ -161,22 +161,26 @@ test('on a phone engine too, the card’s own typeface is in the picture, not a 
   await imageDependsOnItsFonts(host, withFonts, open, imageTab)
 })
 
-test('on a phone engine too, every design is drawn in the picture as it is in the preview, square and story', async ({
-  app,
-  surfaces,
-}) => {
-  const { host } = surfaces
-  const { event } = await invitedHost(host, app, 'image-fidelite-telephone')
-  await installPhone(host, false)
-  await host.goto(app.url(`/admin/events/${event.slug}/invitations`))
-  await chooseDesign(host, 'Billet')
-  await host
-    .getByTestId('print-photo-input')
-    .setInputFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: await orangePhoto() })
-  await expect(host.locator('[data-format] [data-print-card] img').first()).toBeVisible()
+/**
+ * One test per (shape, design): each draws one design in one shape and compares it with the preview.
+ * A single test looped over every design twice and ran into its default 60 s timeout under load.
+ */
+for (const shape of [fr.guestInvite.image.formatSquare, fr.guestInvite.image.formatStory]) {
+  for (const name of DESIGN_NAMES) {
+    test(`on a phone engine too, every design is drawn in the picture as it is in the preview: ${name}, ${shape}`, async ({
+      app,
+      surfaces,
+    }) => {
+      const { host } = surfaces
+      const { event } = await invitedHost(host, app, 'image-fidelite-telephone')
+      await installPhone(host, false)
+      await host.goto(app.url(`/admin/events/${event.slug}/invitations`))
+      await chooseDesign(host, 'Billet')
+      await host
+        .getByTestId('print-photo-input')
+        .setInputFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: await orangePhoto() })
+      await expect(host.locator('[data-format] [data-print-card] img').first()).toBeVisible()
 
-  for (const shape of [fr.guestInvite.image.formatSquare, fr.guestInvite.image.formatStory]) {
-    for (const name of DESIGN_NAMES) {
       await backToCard(host)
       // The thumbnail is what a thumb taps (the radio itself is a hidden input under the pinned preview).
       await host.getByRole('radio', { name }).locator('xpath=..').click()
@@ -200,6 +204,6 @@ test('on a phone engine too, every design is drawn in the picture as it is in th
         expect(report.photoFromOrange, label + ' photograph').toBeLessThan(40)
         expect(report.blackShare, label + ' black in the banner').toBeLessThan(0.005)
       }
-    }
+    })
   }
-})
+}

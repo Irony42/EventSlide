@@ -138,7 +138,7 @@ for (const design of DESIGNS) {
         ? COLOURS
         : COLOURS.slice(1, 2)) {
         for (const surface of SURFACES) {
-          test(`${design}, ${language} ${set?.name ?? ''} ${colour} ${surface}: no text is cut, whatever the words`, async ({
+          test(`${[design + ',', language, set?.name, colour, surface].filter(Boolean).join(' ')}: no text is cut, whatever the words`, async ({
             app,
             surfaces,
           }) => {
