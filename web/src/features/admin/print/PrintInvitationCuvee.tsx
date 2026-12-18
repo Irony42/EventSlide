@@ -247,12 +247,12 @@ export function Cuvee({
           {/* The story prints the link once, under the label (`reply`). */}
           {short || story ? null : (
             <div
-              className={styles['linkLine']}
+              className={cx(styles['linkLine'], styles['once'])}
               {...TEXT}
               data-address
               style={{ '--size': '3.4cqw' } as CSSProperties}
             >
-              <Link value={link} />
+              {link}
             </div>
           )}
         </div>

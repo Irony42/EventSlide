@@ -243,6 +243,11 @@ article[data-print-card='cuvee'] {
   white-space: nowrap;
 }
 
+/* On the square the label has one line for the link: it shrinks to fit, it never wraps. */
+.once {
+  white-space: nowrap;
+}
+
 .qrSpot {
   z-index: 4;
   inline-size: auto;
