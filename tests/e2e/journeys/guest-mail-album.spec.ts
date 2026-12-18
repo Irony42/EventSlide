@@ -90,12 +90,17 @@ test('the link made with the box ticked reaches the guest who asked, and the pan
     expect(body).not.toContain('lea.martin')
     expect(mail?.raw ?? '').toContain('List-Unsubscribe')
 
-    // ---- the panel says it was sent ------------------------------------------------------------------
+    // ---- the panel says it was sent, as the server counted it ------------------------------------------------------------------
     await expect(admin.getByTestId('album-mail-status')).toHaveText('Envoyé à 1 invité')
 
-    // ---- a second link does not write again to the guest who has one ---------------------------------
+    // ---- a new link reaches the guest again, whatever the old one was ----------------------------------
     await admin.reload()
-    await expect(admin.getByRole('checkbox', { name: /e-mail/ })).toHaveCount(0)
+    await admin.getByRole('checkbox', { name: fr.albumCard.mailTick(1) }).check()
+    await admin.getByRole('button', { name: fr.admin.shareLinkReplace }).click()
+    const second = await admin.getByLabel(fr.admin.shareLinkUrl).inputValue()
+    await expect.poll(() => sink.messages.length).toBe(3)
+    expect(parseMessage(sink.messages[2]?.raw ?? '').text ?? '').toContain(second)
+    await expect(admin.getByTestId('album-mail-status')).toHaveText('Envoyé à 1 invité')
   } finally {
     await hostContext.close()
     await app.dispose()
