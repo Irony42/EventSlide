@@ -116,6 +116,7 @@ describe('the scope', () => {
         'siteAnnouncements',
         'siteFeedback',
         'siteSignups',
+        'siteStats',
         'titles',
         'ui',
         'upload',
