@@ -219,6 +219,7 @@ export const toHouseholdImportResponseDto = (
 /** What a household reads of itself: its name, its places and its own reply. No token, no id. */
 export const toGuestHouseholdResponseDto = (
   viewed: ViewedHousehold,
+  mail: string | null = null,
 ): GuestHouseholdResponseDto => ({
   household: {
     name: viewed.household.name,
@@ -226,6 +227,7 @@ export const toGuestHouseholdResponseDto = (
     moments: viewed.moments.map(toMomentDto),
     ...(viewed.rsvp === null ? {} : { rsvp: toGuestOwnRsvpDto(viewed.rsvp) }),
   },
+  mail: mail === null ? null : ({ masked: mail } satisfies GuestMailDto),
 })
 
 /** What the invitation page says about answering: the form the guest must see, and the proof if the host chose one. */
@@ -233,6 +235,7 @@ export const toGuestRsvpPageDto = (view: GuestRsvpPageView): GuestRsvpPageDto =>
   state: view.state,
   deadline: view.deadline,
   absentNoteAvailable: view.absentNoteAvailable,
+  mailOffered: view.mailOffered,
   form: {
     ...view.form,
     meals: { enabled: view.form.meals.enabled, options: [...view.form.meals.options] },

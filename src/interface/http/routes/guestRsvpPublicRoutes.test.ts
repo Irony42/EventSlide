@@ -262,6 +262,7 @@ describe('GET /api/i/:token: the rsvp block', () => {
         limited: false,
       },
       absentNoteAvailable: true,
+      mailOffered: true,
     })
   })
 
@@ -667,7 +668,10 @@ describe('a household’s own link: GET /api/i/:token/household and the reply ro
     const after = await household.view()
 
     expect(before.status).toBe(200)
-    expect(before.body).toEqual({ household: { name: 'Famille Martin', places: 4, moments: [] } })
+    expect(before.body).toEqual({
+      household: { name: 'Famille Martin', places: 4, moments: [] },
+      mail: null,
+    })
     expect(after.body.household.rsvp).toMatchObject({ name: 'Famille Martin', answer: 'yes' })
     expect(before.headers['cache-control']).toBe('no-store')
     expect(before.headers['referrer-policy']).toBe('no-referrer')

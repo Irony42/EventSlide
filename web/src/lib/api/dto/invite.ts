@@ -121,6 +121,8 @@ export interface GuestRsvpPageDto {
   readonly proof?: { readonly count: number; readonly names: readonly string[] }
   /** A guest who answered "no" may leave a word in the guestbook (lot 4): allowed, and the guestbook takes entries now. */
   readonly absentNoteAvailable: boolean
+  /** The invitation's switch for the mails to guests (spec 45); the page also needs `features.guestMail`. */
+  readonly mailOffered: boolean
 }
 
 /** A guest's own reply, as they read it back. No id, no source: nothing they could not know. */
@@ -159,14 +161,14 @@ export interface GuestAbsentNoteResponseDto {
 export interface GuestOwnRsvpResponseDto {
   readonly rsvp: GuestOwnRsvpDto
   /** Spec 45: where the mails go, masked; `null` when the guest gave no address. */
-  readonly mail: GuestMailDto | null
+  readonly mail?: GuestMailDto | null
 }
 
 /** `201` of the creation: the reply, and the token to keep, shown once. */
 export interface GuestRsvpCreatedDto extends GuestOwnRsvpResponseDto {
   readonly editToken: string
   /** G1 is on its way, or the call gave no address. */
-  readonly receipt: 'sending' | 'none'
+  readonly receipt?: 'sending' | 'none'
 }
 
 // The host's side of the guests' replies (spec 30).
@@ -221,6 +223,8 @@ export interface GuestHouseholdResponseDto {
     /** Its reply, when it gave one. */
     readonly rsvp?: GuestOwnRsvpDto
   }
+  /** Spec 45: where the household's mails go, masked; `null` when it gave no address. */
+  readonly mail?: GuestMailDto | null
 }
 
 /** One reply as the host reads it. The guest's edit token is never part of it. */
@@ -329,9 +333,9 @@ export interface RsvpListResponseDto {
   /** The caller ticked the daily summary of the replies for this event (spec 32, R2). */
   readonly rsvpDigest: boolean
   /** How many replies gave an address (spec 45): a number, never the addresses. */
-  readonly mailCount: number
+  readonly mailCount?: number
   /** The invitation's own switch for the mails to guests (on by default). */
-  readonly guestMails: boolean
+  readonly guestMails?: boolean
 }
 
 /** `GET /push/key`: the box's public VAPID key (spec 30, lot 4), what a browser subscribes with. */

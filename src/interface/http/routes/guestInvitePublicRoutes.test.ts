@@ -162,6 +162,7 @@ describe('GET /api/i/:token', () => {
           limited: false,
         },
         absentNoteAvailable: true,
+        mailOffered: true,
       },
       state: 'joinable',
       title: 'Léa fête ses 40 ans',

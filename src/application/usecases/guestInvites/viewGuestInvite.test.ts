@@ -67,6 +67,17 @@ describe('viewGuestInvite (spec 29)', () => {
     expect(seen.ok && 'joinCode' in seen.value).toBe(false)
   })
 
+  it('tells the page whether the invitation offers mails to guests: on by default, off when the host switched it off', async () => {
+    publish(WEDDING)
+
+    const before = await view()
+    await scene.invites.setGuestMails(WEDDING, false)
+    const after = await view()
+
+    expect(before.ok && before.value.rsvp.mailOffered).toBe(true)
+    expect(after.ok && after.value.rsvp.mailOffered).toBe(false)
+  })
+
   it('hands the current join code over only while the evening is on', async () => {
     publish(WEDDING)
 

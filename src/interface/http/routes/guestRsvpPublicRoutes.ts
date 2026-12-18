@@ -138,8 +138,9 @@ export const guestRsvpPublicRoutes = ({
 
       const result = await usecases.viewHousehold({ token, householdToken: householdTokenOf(req) })
 
+      const mail = result.ok && result.value.rsvp !== null ? await mailOf(req, token) : null
       sendResult(res, result, (response, viewed) =>
-        sendJson(response, toGuestHouseholdResponseDto(viewed)),
+        sendJson(response, toGuestHouseholdResponseDto(viewed, mail)),
       )
     }),
   )

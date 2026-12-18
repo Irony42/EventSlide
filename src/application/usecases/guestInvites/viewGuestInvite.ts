@@ -71,6 +71,11 @@ export interface GuestRsvpPageView {
    * only with this **and** the guest's own "no".
    */
   readonly absentNoteAvailable: boolean
+  /**
+   * The invitation's own switch for the mails to guests (spec 45). The box's own `GUEST_MAILS` is read by the
+   * page from `/api/about`; the field shows only with both.
+   */
+  readonly mailOffered: boolean
 }
 
 export interface GuestInviteView {
@@ -135,6 +140,7 @@ export const makeViewGuestInvite =
 
     const settings = (await invites.findRsvpSettings(event.id)) ?? DEFAULT_RSVP_SETTINGS
     const { form } = settings
+    const mail = await invites.findMailSettings(event.id)
     const state = await stateOfOpened({ event, invite, served, settings }, rsvps, clock.now())
     // The proof reads the replies only when the host asked for it, and never once nothing is asked.
     const proof =
@@ -169,6 +175,7 @@ export const makeViewGuestInvite =
         form.absentNote &&
         event.settings.allowGuestbook &&
         acceptsGuestbookEntries(event, clock.now()),
+      mailOffered: mail?.guestMails ?? true,
     }
 
     const { content } = invite

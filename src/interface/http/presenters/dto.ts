@@ -2445,6 +2445,8 @@ export interface GuestRsvpPageDto {
   }
   /** A guest who answered "no" may leave a word in the guestbook (lot 4): allowed, and the guestbook takes entries now. */
   readonly absentNoteAvailable: boolean
+  /** The invitation's switch for the mails to guests (spec 45); the page also needs `features.guestMail`. */
+  readonly mailOffered: boolean
   /** Only when the host chose to show who comes: the people coming, and the first names allowed. */
   readonly proof?: { readonly count: number; readonly names: readonly string[] }
 }
@@ -2546,6 +2548,8 @@ export interface GuestHouseholdResponseDto {
     /** Its reply, when it gave one. */
     readonly rsvp?: GuestOwnRsvpDto
   }
+  /** Spec 45: where the household's mails go, masked; `null` when it gave no address. */
+  readonly mail: GuestMailDto | null
 }
 
 /**
