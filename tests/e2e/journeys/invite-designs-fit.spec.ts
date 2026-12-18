@@ -143,8 +143,12 @@ for (const design of DESIGNS) {
             surfaces,
           }) => {
             const { host: page } = surfaces
+            // One slug per test: a shared one made seedEvent retry past every earlier test's event
+            // (`fit-cuvee-2`, `-3` ...), one POST each, until the worker's server answered 429.
             const event = await app.seedEvent({
-              slug: `fit-${design}`,
+              slug: ['fit', design, language, set?.name, colour.slice(1), surface]
+                .filter(Boolean)
+                .join('-'),
               name: 'Léa fête ses 40 ans',
             })
             const headers = await csrfHeaders(page.request, app)
