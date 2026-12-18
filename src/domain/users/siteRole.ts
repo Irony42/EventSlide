@@ -29,7 +29,7 @@
  * shapes and sizes, not photographs" and support access is its own item (§10.6), which
  * ships time-boxed, announced in the client's own interface, and written to a log the
  * client can read. So a site role grants nothing inside an event: an operator who is not
- * a member of an event is refused by `requireRole` exactly as a stranger is, and is a
+ * a member of an event is refused by `requireCapability` exactly as a stranger is, and is a
  * member of the public to `mediaRoutes`. That is not an omission a later route may
  * quietly fill — it has named tests at ring 4 (`authz.test.ts`,
  * `siteOperatorScope.test.ts`) and ring 6 (`tests/e2e/security/tenant-isolation.spec.ts`).

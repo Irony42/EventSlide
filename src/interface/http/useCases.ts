@@ -89,7 +89,8 @@ import type { GetVenuePhotoMedia } from '../../application/usecases/venue/getVen
 import type { RemoveVenuePhoto } from '../../application/usecases/venue/removeVenuePhoto'
 import type { SetVenuePhoto } from '../../application/usecases/venue/setVenuePhoto'
 import type { RenameEvent } from '../../application/usecases/events/renameEvent'
-import type { RevokeModerator } from '../../application/usecases/events/revokeModerator'
+import type { RemoveMember } from '../../application/usecases/events/removeMember'
+import type { ChangeMemberRole } from '../../application/usecases/events/changeMemberRole'
 import type {
   ListModeratorInvitations,
   RevokeModeratorInvitation,
@@ -374,7 +375,8 @@ export interface HttpUseCases {
   readonly removeEventLogo: RemoveEventLogo
   readonly getEventLogoMedia: GetEventLogoMedia
   readonly listModerators: ListModerators
-  readonly revokeModerator: RevokeModerator
+  readonly removeMember: RemoveMember
+  readonly changeMemberRole: ChangeMemberRole
   readonly listModeratorInvitations: ListModeratorInvitations
   readonly revokeModeratorInvitation: RevokeModeratorInvitation
 

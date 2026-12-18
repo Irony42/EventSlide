@@ -38,7 +38,7 @@ const NOT_PUBLIC_READERS: Readonly<Record<string, string>> = {
   'book/buildNextAlbumBook.ts':
     'the photo book is built for the host from a request only a moderator makes, and served through the event to its owner',
   'book/previewAlbumBook.ts':
-    'the host’s live preview of the book, behind requireRole("moderator"): it plans the pages the PDF would have and is never reachable by a guest or the wall',
+    'the host’s live preview of the book, behind requireCapability("moderator"): it plans the pages the PDF would have and is never reachable by a guest or the wall',
   'book/getAlbumBook.ts':
     'the host’s form: it counts the published photographs for a moderator of the event, and shows nobody a photograph',
   'site/setGuestbookTakedown.ts':
@@ -48,7 +48,7 @@ const NOT_PUBLIC_READERS: Readonly<Record<string, string>> = {
   'clips/transcodeNextClip.ts': 'a writer: it publishes a transcoded clip under auto moderation',
   'photos/uploadPhotos.ts': 'a writer: it publishes an arriving photograph under auto moderation',
   'shared/albumArchive.ts':
-    'the album archive of spec 22, written for the host (the ZIP stream, the box\x27s file): every caller is behind requireRole("moderator") or the export worker',
+    'the album archive of spec 22, written for the host (the ZIP stream, the box\x27s file): every caller is behind requireCapability("moderator") or the export worker',
   'photos/deletePhoto.ts': 'a writer: a deletion retires the archive, it shows nobody anything',
   'moderation/moderatePhoto.ts': 'a writer: leaving the album retires the archive (spec 22)',
   'moderation/moderatePhotosBulk.ts': 'a writer: leaving the album retires the archive (spec 22)',
@@ -61,8 +61,8 @@ const NOT_PUBLIC_READERS: Readonly<Record<string, string>> = {
     'a writer of a voice message, which is never on a screen: finishing one retires the archive (spec 25)',
   'guestbook/listGuestbookQueue.ts':
     'the host’s queue of guestbook messages, which are not photographs',
-  'highlights/exportHighlights.ts': 'the host’s best-of ZIP, behind requireRole("moderator")',
-  'highlights/requestReel.ts': 'the host’s own reel request, behind requireRole("moderator")',
+  'highlights/exportHighlights.ts': 'the host’s best-of ZIP, behind requireCapability("moderator")',
+  'highlights/requestReel.ts': 'the host’s own reel request, behind requireCapability("moderator")',
 }
 
 /** The public readers, which have to ask the gate. The list is the spec's, confirmed by the code. */

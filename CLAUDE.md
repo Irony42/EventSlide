@@ -315,7 +315,7 @@ that renders guest-supplied content. The short version:
   from a source checkout load with `--env-file`.
 - An account also carries a **site role** (`none` / `operator`, roadmap §10.1) saying
   whether it operates the box. It is not a rung above `owner`: it grants nothing inside
-  any event, `requireRole` never reads it, and a route that would let an operator see a
+  any event, `requireCapability` never reads it, and a route that would let an operator see a
   client's photographs is a different item (§10.6) with a time-box and an audit trail.
   There are named tests at rings 4 and 6; do not "fix" them by widening a check.
 - Public write endpoints are rate-limited per IP **and** per event, with a byte quota.
@@ -324,7 +324,7 @@ that renders guest-supplied content. The short version:
   and event scoping apply to every byte.
 - **The shared gallery link (roadmap §4.1) is the one surface that hands originals to the
   public**, and it is a capability, not a principal: a token stored only as its SHA-256,
-  granting while its creator is still an owner (read per request), showing `published`
+  granting while its creator is still an owner or co-host (read per request), showing `published`
   and nothing else. Its media goes out only by signed one-hour URLs that carry the link's
   **id**, never its token, and re-read the link on every request so revocation is
   immediate; every dead link is the same `404 gallery.notAvailable`. `galleryAccess.ts`

@@ -4,7 +4,7 @@ import { Button } from '../../../design-system/components/Button'
 import { Card } from '../../../design-system/components/Card'
 import { useToast } from '../../../design-system/components/useToast'
 import { formatDateTime } from '../../../lib/format'
-import { canManageEvent } from '../../../lib/eventLifecycle'
+import { canDeleteEvent } from '../../../lib/eventLifecycle'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
 import { useServerNow } from '../../../lib/useServerNow'
 import { AlbumDeletionBand } from '../AlbumDeletionBand'
@@ -41,7 +41,6 @@ export function EventAlbumSection() {
   const moment = deletionMoment(purgeAt, nowMs, event.purge?.offboarding === true)
   const archive = useAlbumExport(event.slug, moment !== null)
   const gate = deleteGate(moment !== null, archive.data)
-  const isOwner = canManageEvent(event.role)
 
   const confirmPurge = () => {
     const name = event.name
@@ -87,7 +86,7 @@ export function EventAlbumSection() {
         />
       ) : null}
 
-      {isOwner ? (
+      {canDeleteEvent(event.role) ? (
         <Card as="h2" title={t.eventMenu.dangerTitle} className={styles['danger']}>
           <div className={styles['actions']}>
             {gate.kind === 'open' ? (

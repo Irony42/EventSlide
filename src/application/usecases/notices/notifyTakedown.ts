@@ -62,7 +62,7 @@ export interface NotifyTakedownDeps {
   readonly events: Pick<EventRepository, 'findById'>
   readonly clients: Pick<ClientRepository, 'findById' | 'memberIds' | 'memberRole'>
   readonly users: Pick<UserRepository, 'findById'>
-  readonly memberships: Pick<MembershipRepository, 'ownersToNotify'>
+  readonly memberships: Pick<MembershipRepository, 'hostsToNotify'>
   readonly budget: Pick<MailBudget, 'count'>
   readonly mailer: Mailer
   readonly clock: Clock
@@ -89,7 +89,7 @@ export const makeNotifyTakedown = (deps: NotifyTakedownDeps): NotifyTakedown => 
       const event = await events.findById(act.eventId)
       if (event === null) return null
       const client = event.clientId === null ? null : await clients.findById(event.clientId)
-      const owners = await memberships.ownersToNotify(act.eventId)
+      const owners = await memberships.hostsToNotify(act.eventId)
       return {
         name: event.name.value,
         locale: client?.locale ?? event.settings.wallLanguage,

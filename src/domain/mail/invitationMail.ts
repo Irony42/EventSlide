@@ -1,6 +1,7 @@
 import type { ClientLocale } from '../clients/clientLocale'
 import type { ClientRole } from '../clients/clientRole'
 import type { EmailAddress } from '../users/emailAddress'
+import type { AccountTokenEventRole } from '../users/accountToken'
 import type { OutgoingMail } from './outgoingMail'
 import { toSingleLine } from '../shared/plainText'
 
@@ -34,7 +35,7 @@ import { toSingleLine } from '../shared/plainText'
 
 /** What the link opens, as the mail needs to say it: a client's space carries the role. */
 export type InvitationMailTarget =
-  | { readonly kind: 'event'; readonly name: string }
+  | { readonly kind: 'event'; readonly name: string; readonly role: AccountTokenEventRole }
   | { readonly kind: 'client'; readonly name: string; readonly role: ClientRole }
 
 export interface InvitationMailInput {
@@ -47,10 +48,14 @@ export interface InvitationMailInput {
   readonly lifetimeDays: number
 }
 
-type Offer = 'moderateEvent' | 'manageClient' | 'joinClient'
+type Offer = 'moderateEvent' | 'coHostEvent' | 'manageClient' | 'joinClient'
 
 interface Template {
-  readonly subjects: { readonly event: string; readonly client: string }
+  readonly subjects: {
+    readonly event: string
+    readonly coHostEvent: string
+    readonly client: string
+  }
   readonly greeting: string
   /** What is offered; `name` is already flattened, or `null` when it is not printed ({@link printableName}). */
   readonly offer: Readonly<Record<Offer, (name: string | null) => string>>
@@ -62,6 +67,7 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
   fr: {
     subjects: {
       event: 'Invitation à modérer un événement sur EventSlide',
+      coHostEvent: 'Invitation à co-organiser un événement sur EventSlide',
       client: 'Invitation à rejoindre EventSlide',
     },
     greeting: 'Bonjour,',
@@ -70,6 +76,10 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
         name === null
           ? 'Vous êtes invité(e) à modérer un événement sur EventSlide.'
           : `Vous êtes invité(e) à modérer l'événement «\u00a0${name}\u00a0» sur EventSlide.`,
+      coHostEvent: (name) =>
+        name === null
+          ? 'Vous êtes invité(e) à co-organiser un événement sur EventSlide\u00a0: réglages, invitations, photos et album.'
+          : `Vous êtes invité(e) à co-organiser «\u00a0${name}\u00a0» sur EventSlide\u00a0: réglages, invitations, photos et album.`,
       manageClient: (name) =>
         name === null
           ? 'Vous êtes invité(e) à gérer un espace EventSlide.'
@@ -87,6 +97,7 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
   en: {
     subjects: {
       event: 'You are invited to moderate an event on EventSlide',
+      coHostEvent: 'You are invited to co-host an event on EventSlide',
       client: 'You are invited to EventSlide',
     },
     greeting: 'Hello,',
@@ -95,6 +106,10 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
         name === null
           ? 'You have been invited to moderate an event on EventSlide.'
           : `You have been invited to moderate the event "${name}" on EventSlide.`,
+      coHostEvent: (name) =>
+        name === null
+          ? 'You have been invited to co-host an event on EventSlide: settings, invitations, photos and album.'
+          : `You have been invited to co-host the event "${name}" on EventSlide: settings, invitations, photos and album.`,
       manageClient: (name) =>
         name === null
           ? 'You have been invited to manage an EventSlide space.'
@@ -112,6 +127,7 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
   de: {
     subjects: {
       event: 'Einladung zur Moderation einer Veranstaltung auf EventSlide',
+      coHostEvent: 'Einladung zur Mitorganisation einer Veranstaltung auf EventSlide',
       client: 'Einladung zu EventSlide',
     },
     greeting: 'Guten Tag,',
@@ -120,6 +136,10 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
         name === null
           ? 'Sie wurden eingeladen, eine Veranstaltung auf EventSlide zu moderieren.'
           : `Sie wurden eingeladen, die Veranstaltung „${name}“ auf EventSlide zu moderieren.`,
+      coHostEvent: (name) =>
+        name === null
+          ? 'Sie wurden eingeladen, eine Veranstaltung auf EventSlide mitzuorganisieren: Einstellungen, Einladungen, Fotos und Album.'
+          : `Sie wurden eingeladen, die Veranstaltung „${name}“ auf EventSlide mitzuorganisieren: Einstellungen, Einladungen, Fotos und Album.`,
       manageClient: (name) =>
         name === null
           ? 'Sie wurden eingeladen, einen EventSlide-Bereich zu verwalten.'
@@ -137,6 +157,7 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
   es: {
     subjects: {
       event: 'Invitación para moderar un evento en EventSlide',
+      coHostEvent: 'Invitación a coorganizar un evento en EventSlide',
       client: 'Invitación a EventSlide',
     },
     greeting: 'Hola,',
@@ -145,6 +166,10 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
         name === null
           ? 'Le han invitado a moderar un evento en EventSlide.'
           : `Le han invitado a moderar el evento «${name}» en EventSlide.`,
+      coHostEvent: (name) =>
+        name === null
+          ? 'Le han invitado a coorganizar un evento en EventSlide: ajustes, invitaciones, fotos y álbum.'
+          : `Le han invitado a coorganizar el evento «${name}» en EventSlide: ajustes, invitaciones, fotos y álbum.`,
       manageClient: (name) =>
         name === null
           ? 'Le han invitado a gestionar un espacio de EventSlide.'
@@ -162,6 +187,7 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
   it: {
     subjects: {
       event: 'Invito a moderare un evento su EventSlide',
+      coHostEvent: 'Invito a co-organizzare un evento su EventSlide',
       client: 'Invito a EventSlide',
     },
     greeting: 'Buongiorno,',
@@ -170,6 +196,10 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
         name === null
           ? 'È stato invitato a moderare un evento su EventSlide.'
           : `È stato invitato a moderare l'evento «${name}» su EventSlide.`,
+      coHostEvent: (name) =>
+        name === null
+          ? 'È stato invitato a co-organizzare un evento su EventSlide: impostazioni, inviti, foto e album.'
+          : `È stato invitato a co-organizzare l'evento «${name}» su EventSlide: impostazioni, inviti, foto e album.`,
       manageClient: (name) =>
         name === null
           ? 'È stato invitato a gestire uno spazio EventSlide.'
@@ -187,6 +217,7 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
   nl: {
     subjects: {
       event: 'Uitnodiging om een evenement op EventSlide te modereren',
+      coHostEvent: 'Uitnodiging om een evenement op EventSlide mee te organiseren',
       client: 'Uitnodiging voor EventSlide',
     },
     greeting: 'Hallo,',
@@ -195,6 +226,10 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
         name === null
           ? 'Je bent uitgenodigd om een evenement op EventSlide te modereren.'
           : `Je bent uitgenodigd om het evenement “${name}” op EventSlide te modereren.`,
+      coHostEvent: (name) =>
+        name === null
+          ? 'Je bent uitgenodigd om een evenement op EventSlide mee te organiseren: instellingen, uitnodigingen, foto’s en album.'
+          : `Je bent uitgenodigd om het evenement “${name}” op EventSlide mee te organiseren: instellingen, uitnodigingen, foto’s en album.`,
       manageClient: (name) =>
         name === null
           ? 'Je bent uitgenodigd om een EventSlide-omgeving te beheren.'
@@ -212,6 +247,7 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
   pt: {
     subjects: {
       event: 'Convite para moderar um evento no EventSlide',
+      coHostEvent: 'Convite para coorganizar um evento no EventSlide',
       client: 'Convite para o EventSlide',
     },
     greeting: 'Olá,',
@@ -220,6 +256,10 @@ const TEMPLATES: Readonly<Record<ClientLocale, Template>> = {
         name === null
           ? 'Você recebeu um convite para moderar um evento no EventSlide.'
           : `Você recebeu um convite para moderar o evento “${name}” no EventSlide.`,
+      coHostEvent: (name) =>
+        name === null
+          ? 'Você recebeu um convite para coorganizar um evento no EventSlide: configurações, convites, fotos e álbum.'
+          : `Você recebeu um convite para coorganizar o evento “${name}” no EventSlide: configurações, convites, fotos e álbum.`,
       manageClient: (name) =>
         name === null
           ? 'Você recebeu um convite para gerenciar um espaço do EventSlide.'
@@ -273,7 +313,7 @@ export const printableName = (raw: string): string | null => {
 }
 
 const offerFor = (target: InvitationMailTarget): Offer => {
-  if (target.kind === 'event') return 'moderateEvent'
+  if (target.kind === 'event') return target.role === 'cohost' ? 'coHostEvent' : 'moderateEvent'
   return target.role === 'owner' ? 'manageClient' : 'joinClient'
 }
 
@@ -292,7 +332,10 @@ export const invitationMail = ({
 
   return {
     to,
-    subject: template.subjects[target.kind],
+    subject:
+      target.kind === 'event' && target.role === 'cohost'
+        ? template.subjects.coHostEvent
+        : template.subjects[target.kind],
     text: `${before}\n\n${link}\n\n${after}\n`,
   }
 }

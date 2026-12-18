@@ -6,7 +6,12 @@ import { canReceiveSignal, type SignalAudience } from '../../../domain/shared/si
 import type { DomainError } from '../../../domain/shared/errors'
 import { err, ok, type Result } from '../../../domain/shared/result'
 import type { EventId, UserId } from '../../../domain/shared/ids'
-import { requireGuest, requireRole, resolvePublicEvent, rehearsalIsOpen } from '../middleware/authz'
+import {
+  requireCapability,
+  requireGuest,
+  resolvePublicEvent,
+  rehearsalIsOpen,
+} from '../middleware/authz'
 import { guestScopeOf, publicEventOf } from '../middleware/scope'
 import {
   STREAM_RETRY_AFTER_SECONDS,
@@ -454,7 +459,7 @@ const RETRY_AFTER_SECONDS = String(STREAM_RETRY_AFTER_SECONDS)
  * difference is the authorization decision mounted ahead of it — writing it twice is how
  * the two would drift.
  *
- * An absent event is unreachable behind `resolvePublicEvent` or `requireRole`: a route that
+ * An absent event is unreachable behind `resolvePublicEvent` or `requireCapability`: a route that
  * ever loses its authorization decision gets the one wiring answer of `middleware/scope.ts`
  * (an opaque 500), like every other route. Exported so the guard can be exercised without
  * a route in front of it.
@@ -558,7 +563,7 @@ export const streamRoutes = (
   router.get(
     '/events/:eventSlug/moderation/stream',
     connections,
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     streamHandler(deps, hub, 'moderation'),
   )
 

@@ -14,6 +14,7 @@ const WEDDING = asEventId('evt-wedding')
 const GALA = asEventId('evt-gala')
 const OWNER = asUserId('user-host')
 const MODERATOR = asUserId('user-mod')
+const COHOST = asUserId('user-cohost')
 const STRANGER = asUserId('user-stranger')
 
 const HASH = aPhoto().contentHash
@@ -45,6 +46,7 @@ describe('purgeEvent', () => {
       role: 'moderator',
       grantedAt: AT,
     })
+    await memberships.grant({ eventId: WEDDING, userId: COHOST, role: 'cohost', grantedAt: AT })
     await memberships.grant({ eventId: GALA, userId: STRANGER, role: 'owner', grantedAt: AT })
   })
 
@@ -204,6 +206,17 @@ describe('purgeEvent', () => {
     const result = await purgeEvent({ eventId: WEDDING, actorId: MODERATOR })
 
     expect(!result.ok && result.error.kind).toBe('forbidden')
+  })
+
+  it('a co-host cannot delete the event: the album and the row are still there', async () => {
+    const result = await purgeEvent({ eventId: WEDDING, actorId: COHOST })
+
+    expect(!result.ok && [result.error.kind, result.error.details]).toEqual([
+      'forbidden',
+      { required: 'owner' },
+    ])
+    expect(await bytesLeft()).toEqual([1, 1])
+    expect(await events.findById(WEDDING)).not.toBeNull()
   })
 
   it('deletes no media when a moderator tries', async () => {

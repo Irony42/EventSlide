@@ -1,5 +1,10 @@
 import type { Request, RequestHandler } from 'express'
-import { canModerate, canManageEvent, type EventRole } from '../../../domain/events/eventRole'
+import {
+  can,
+  canModerate,
+  minimumRoleFor,
+  type EventCapability,
+} from '../../../domain/events/eventRole'
 import { STEP_UP_LIFETIME_MS, isStampFresh } from '../../../domain/users/secondFactor'
 import { canOperateSite } from '../../../domain/users/siteRole'
 import { DomainError } from '../../../domain/shared/errors'
@@ -13,7 +18,7 @@ import type { GuestPrincipal, HttpDeps, SessionPayload, UserPrincipal } from '..
 /**
  * Authorization, resolved against **the event in the URL**.
  *
- * `requireRole('moderator')` means "a moderator of this event", never "is logged in".
+ * `requireCapability('moderate')` means "a member of this event who may moderate", never "is logged in".
  * That distinction is the whole point: 1.0 had one `isAuthenticated` check plus a
  * `partyId` column on the user row, so every authenticated user was implicitly
  * authorized for their one party, and cross-event access was prevented only by the
@@ -25,7 +30,7 @@ import type { GuestPrincipal, HttpDeps, SessionPayload, UserPrincipal } from '..
  *
  * There is now a second question this file answers — `requireOperator`, "does this
  * account run the box" (docs/ROADMAP.md §10.1) — and the two are answered from different
- * tables and never consulted together. `requireRole` does not read a site role, by
+ * tables and never consulted together. `requireCapability` does not read a site role, by
  * construction rather than by omission: an operator who is not a member of an event is
  * refused exactly as a stranger is, and an operator who is a moderator of one is refused
  * an owner's route exactly as any moderator is. That is the whole point of the item. An
@@ -33,7 +38,7 @@ import type { GuestPrincipal, HttpDeps, SessionPayload, UserPrincipal } from '..
  * who could not help at all, so looking at a client's evening is a separate, announced,
  * time-boxed and logged capability (§10.6) that does not exist yet.
  *
- * `authz.test.ts` holds both halves, including a call-log assertion that a `requireRole`
+ * `authz.test.ts` holds both halves, including a call-log assertion that a `requireCapability`
  * request never so much as asks what the caller's site role is.
  */
 
@@ -343,7 +348,7 @@ const isExemptFromPasswordGate = (req: Request): boolean =>
  *    `resolvePublicEvent` decides.
  * 2. **An inactive account is untouched too**, and deliberately so: refusing it here
  *    with `auth.passwordChangeRequired` would be a second, inconsistent answer to the
- *    question `requireUser`, `requireRole` and `requireOperator` already answer for a
+ *    question `requireUser`, `requireCapability` and `requireOperator` already answer for a
  *    disabled or deleted account — 401 or 404, never this code. Letting it through to
  *    them is what keeps "the account may not act at all" one answer instead of two.
  * 3. **The flag itself is read from storage on every request** (`resolveAuthState`,
@@ -374,8 +379,11 @@ export const requirePasswordCurrent = (deps: HttpDeps): RequestHandler =>
     next()
   })
 
+/** A route guard that says which capability it asks: the sweep reads it off the mounted route. */
+export type CapabilityHandler = RequestHandler & { readonly capability: EventCapability }
+
 /**
- * Resolves `:eventSlug` and the caller's role in it, then checks the requirement.
+ * Resolves `:eventSlug` and the caller's role in it, then checks the capability.
  *
  * Ordering matters. A caller with no session gets 401 before the event is looked up, so
  * an unauthenticated request cannot be used to discover which slugs exist. A caller
@@ -394,8 +402,11 @@ export const requirePasswordCurrent = (deps: HttpDeps): RequestHandler =>
  * question for themselves, `registerModerator` among them, and a rule written in this
  * middleware would have been a rule those sixteen did not have.
  */
-export const requireRole = (required: EventRole, deps: HttpDeps): RequestHandler =>
-  asyncHandler(async (req, res, next) => {
+export const requireCapability = (
+  capability: EventCapability,
+  deps: HttpDeps,
+): CapabilityHandler => {
+  const handler = asyncHandler(async (req, res, next) => {
     const user = req.context.user
     if (!user) {
       sendError(res, DomainError.unauthenticated('auth.required'))
@@ -426,11 +437,14 @@ export const requireRole = (required: EventRole, deps: HttpDeps): RequestHandler
       return
     }
 
-    const permitted = required === 'owner' ? canManageEvent(role) : canModerate(role)
-    if (!permitted) {
-      // The caller is genuinely in scope for this event but lacks the role, so 403 is
-      // honest here and reveals nothing they did not already know.
-      sendError(res, DomainError.forbidden('auth.forbidden', { required }))
+    if (!can(role, capability)) {
+      // The caller is genuinely in scope for this event but lacks the capability, so 403 is
+      // honest here and reveals nothing they did not already know. `required` names the lowest role
+      // that holds it (`cohost` for `manageEvent`, `owner` for the owner-only ones).
+      sendError(
+        res,
+        DomainError.forbidden('auth.forbidden', { required: minimumRoleFor(capability) }),
+      )
       return
     }
 
@@ -445,11 +459,15 @@ export const requireRole = (required: EventRole, deps: HttpDeps): RequestHandler
     req.context.role = role
     next()
   })
+  // Declared on the handler, so a test can read what every mounted route asks (`eventRoleMatrix`): a
+  // route with no tag is a route nobody decided about.
+  return Object.assign(handler, { capability })
+}
 
 /**
  * The box, not an event: "does this account operate this instance?"
  *
- * The site-level twin of `requireRole`, and deliberately not a rung above it. It grants
+ * The site-level twin of `requireCapability`, and deliberately not a rung above it. It grants
  * an operator's own surface — the console, clients, invitations, ceilings, as those items
  * land — and **nothing inside anybody's event**. No handler behind this middleware may
  * read a photograph or moderate a queue; that is §10.6's job, with the time-box, the
@@ -537,7 +555,7 @@ export const requireSecondFactor =
  * (G2-13 / P3-15): `POST /api/auth/step-up` stamps the session with the password and a fresh
  * code, and this lets a request through for five minutes after.
  *
- * Declared per route, like `requireRole`, and not on a router: which actions are sensitive is
+ * Declared per route, like `requireCapability`, and not on a router: which actions are sensitive is
  * a decision about each one (offboarding a client, suspending it, changing a ceiling, removing
  * a second factor), and the operator routes that follow put it where it belongs. It reads the
  * stamp and nothing else, so it is the same answer on every route that carries it.
@@ -648,11 +666,11 @@ export const guestTokenOf = (req: Request): string | undefined => {
  * `403 photo.deleteForbidden`, and one holding another event's cookie `404 event.notFound`. The
  * media route makes the same choice ("the broader identity wins"). A caller with no such role is
  * dispatched on the cookie as before: with one, the guest router answers (a guest at somebody
- * else's event must not be sent into `requireRole` and told 404); with none, this hands on, and
- * `requireRole` answers a caller with neither credential `401 auth.required`.
+ * else's event must not be sent into `requireCapability` and told 404); with none, this hands on, and
+ * `requireCapability` answers a caller with neither credential `401 auth.required`.
  *
  * `next('router')` leaves the router rather than skipping a handler, the only way the next
- * `/api` router gets a chance to match. The role is read the way `requireRole` reads it, from
+ * `/api` router gets a chance to match. The role is read the way `requireCapability` reads it, from
  * `deps.memberships.roleFor`, and only for a request that carries a session.
  */
 export const deferToHostSurface = (
