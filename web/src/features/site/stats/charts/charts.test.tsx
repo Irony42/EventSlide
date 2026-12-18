@@ -84,6 +84,12 @@ describe('LineChart', () => {
     )
   })
 
+  it('says its lowest, highest and last values in its label, for a reader who cannot see the curve', () => {
+    render(<LineChart {...props} />)
+    const name = screen.getByRole('img', { name: /^Mémoire sur 24 h/ }).getAttribute('aria-label')
+    expect(name).toMatch(/minimum 10 Mo, maximum 30 Mo, dernière valeur 20 Mo$/)
+  })
+
   it('labels the axis at its first, middle and last points, and draws gridlines with their values', () => {
     const { container } = render(<LineChart {...props} max={40} ticks={[0, 20, 40]} />)
     const texts = [...container.querySelectorAll('text')].map((node) => node.textContent)
