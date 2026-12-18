@@ -230,10 +230,10 @@ export const useGuestRsvp = (
   useEffect(() => {
     if (recovering === null) return
     let alive = true
+    const confirm = () => api.guestRecoverConfirm(token, recovering)
     const call =
       opening.get(recovering) ??
-      api
-        .guestRecoverConfirm(token, recovering)
+      confirm()
         .then(
           (opened) => {
             forgetTakenRecoverToken(token)
