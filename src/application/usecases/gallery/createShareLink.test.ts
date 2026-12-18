@@ -186,13 +186,20 @@ describe('createShareLink', () => {
     const planning = (count: number) => {
       const planned: { event: string; round: AlbumMailRound }[] = []
       const started: number[] = []
+      const linksWhenStarted: number[] = []
       const albumMails = {
         plan: async (event: { id: string }, round: AlbumMailRound) => {
           planned.push({ event: event.id, round })
-          return { count, start: () => void started.push(count) }
+          return {
+            count,
+            start: () => {
+              started.push(count)
+              linksWhenStarted.push(world.shareLinks.all().length)
+            },
+          }
         },
       }
-      return { planned, started, albumMails }
+      return { planned, started, linksWhenStarted, albumMails }
     }
     const createWith = (
       albumMails: Pick<GuestAlbumMails, 'plan'>,
@@ -225,6 +232,14 @@ describe('createShareLink', () => {
         },
       ])
       expect(started).toEqual([3])
+    })
+
+    it('starts the mails only once the link exists, so a link that was not made is never mailed', async () => {
+      const { linksWhenStarted, albumMails } = planning(1)
+
+      await createWith(albumMails, { mailGuests: true })
+
+      expect(linksWhenStarted).toEqual([1])
     })
 
     it('writes one audit line with the number and nothing else, before the mails start', async () => {

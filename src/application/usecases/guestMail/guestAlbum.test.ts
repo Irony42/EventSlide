@@ -1,3 +1,4 @@
+import { GuestInvite } from '../../../domain/guestInvites/guestInvite'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { FakeMailBudget } from '../../testing/fakeMailBudget'
 import { OWNER, WEDDING, rsvpScene, type RsvpScene } from '../../testing/rsvpScene'
@@ -328,6 +329,30 @@ describe('G7, the gallery link mailed to the guests (spec 45)', () => {
     })
   })
 
+  describe('an invitation without a start, and one that does not exist', () => {
+    it('writes the mail all the same: it does not say when the party is', async () => {
+      await reply('Léa')
+      const held = await scene.invites.findByEvent(WEDDING)
+      if (held === null) throw new Error('no invitation')
+      await scene.invites.saveContent(
+        GuestInvite.restore({ ...held.toProps(), content: { ...held.content, startsAt: null } }),
+      )
+
+      expect(await mailGuests()).toBe(1)
+      expect(albumMails()).toHaveLength(1)
+    })
+
+    it('has nobody to forecast for an event with no invitation', async () => {
+      const bare = await rsvpScene({ invited: false })
+
+      expect(await bare.albumMails.forecast((await bare.events.findById(WEDDING))!, null)).toEqual({
+        audience: 0,
+        sent: 0,
+        unsent: 0,
+      })
+    })
+  })
+
   describe('a store that fails', () => {
     it('answers nobody to a plan, and zeros to a forecast', async () => {
       await reply('Léa')
@@ -343,6 +368,19 @@ describe('G7, the gallery link mailed to the guests (spec 45)', () => {
         sent: 0,
         unsent: 0,
       })
+    })
+
+    it('logs a round that throws something that is not an Error as unknown', async () => {
+      await reply('Léa')
+      scene.mailLedger.isSettled = async () => {
+        throw 'down'
+      }
+      const planned = await scene.albumMails.plan(await eventOf(), round())
+
+      planned.start()
+      await scene.albumMails.idle()
+
+      expect(scene.logger.lines.at(-1)?.context).toMatchObject({ error: 'unknown' })
     })
 
     it('logs a round that fails by name only, and never throws', async () => {
