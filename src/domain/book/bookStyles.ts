@@ -145,7 +145,8 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     captionStyle: 'gel',
     chapterOpener: 'glassine',
     completionPage: false,
-    minBodySize: 11,
+    // Light ink on black wants 11 pt, but Libre Caslon Text is wide: at 11 pt a 500-character message overflows its box (drawBook.styles.test).
+    minBodySize: 10.5,
   },
   planche: {
     id: 'planche',

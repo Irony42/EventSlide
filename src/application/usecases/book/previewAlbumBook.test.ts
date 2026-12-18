@@ -468,7 +468,7 @@ describe('where things sit on the page', () => {
       captionStyle: 'gel',
       chapterOpener: 'glassine',
       completionPage: false,
-      minBodySize: 11,
+      minBodySize: 10.5,
     })
     expect(noir.colours.paper).toBe('#16151a')
     expect(noir.colours.accentOnGlass).toMatch(/^#[0-9a-f]{6}$/)

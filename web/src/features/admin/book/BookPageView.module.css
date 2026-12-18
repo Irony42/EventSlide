@@ -45,7 +45,7 @@
   );
 }
 
-/* Album noir: black paper, light ink, the faces of the mock-up (stand-ins until the app ships them). */
+/* Album noir: black paper, light ink, the faces of the mock-up (Libre Caslon and La Belle Aurore, shipped in tokens.css). */
 .noir {
   --bk-title: var(--bk-font-caslon-display);
   --bk-title-weight: 400;
