@@ -259,3 +259,20 @@ describe('the contact strips', () => {
     )
   })
 })
+
+describe('the budget of empty cases', () => {
+  it('stops at the number of kept photographs, however many the selection left out', () => {
+    const photos: BookPhoto[] = []
+    for (let seed = 1; photos.length < 700; seed += 1) photos.push(...generateAlbum(seed).photos)
+    const unique = photos.map((photo, i) => ({ ...photo, id: `u-${i}` as BookPhoto['id'] }))
+    const plan = composeBook(inputOf(unique), {
+      ...OPTIONS,
+      style: 'collection',
+      selection: { kind: 'best', target: 60 },
+      emptyCases: true,
+    })
+    const empties = plan.pages.flatMap((page) => page.empties ?? [])
+    expect(unique.length - plan.selectedCount).toBeGreaterThan(plan.selectedCount)
+    expect(empties.length).toBe(plan.selectedCount)
+  })
+})
