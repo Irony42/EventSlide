@@ -234,9 +234,9 @@ export const drawMastheadCover = async (ctx: DrawContext, id: PhotoId | null): P
       minSize: 8,
       color: input.colours.ink,
     })
-    await drawWhiteFrame(ctx, id, at(ctx, 15, 114, 180, 56), coverExtras(ctx))
-    hairline(ctx, at(ctx, 15, 173, 180, 0.3))
-    drawSectionGrid(ctx, at(ctx, 15, 176, 180, 23))
+    await drawWhiteFrame(ctx, id, at(ctx, 15, 113, 180, 64), coverExtras(ctx))
+    hairline(ctx, at(ctx, 15, 178, 180, 0.3))
+    drawSectionGrid(ctx, at(ctx, 15, 181, 180, 19))
   } else {
     drawText(ctx, input.cover.title, at(ctx, 15, 68, 180, 62), {
       role: 'title',
