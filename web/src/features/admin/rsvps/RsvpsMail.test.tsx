@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Link } from 'react-router-dom'
 import { ApiError } from '../../../lib/http'
 import { fr } from '../../../lib/i18n/fr'
 import type { Api } from '../../../lib/api/client'
@@ -126,10 +127,18 @@ describe('promoting a guest who gave an address (spec 45, G3)', () => {
   const waitingList = (): RsvpListResponseDto =>
     list({
       rsvps: [
-        anRsvp({ id: 'r-lea', name: 'Léa Martin', answer: 'waitlist', hasMail: true }),
+        anRsvp({
+          id: 'r-lea',
+          name: 'Léa Martin',
+          answer: 'waitlist',
+          hasMail: true,
+          mailOnPromote: true,
+        }),
         anRsvp({ id: 'r-tom', name: 'Tom Durand', answer: 'waitlist', hasMail: false }),
+        // An address, but the box would not write to it now (no relay, the invitation's switch, the gate): no promise.
+        anRsvp({ id: 'r-ana', name: 'Ana Lopez', answer: 'waitlist', hasMail: true }),
       ],
-      stats: anRsvpStats({ waitlist: { responses: 2, people: 4 } }),
+      stats: anRsvpStats({ waitlist: { responses: 3, people: 6 } }),
     })
   const open = async (name: string) => {
     const user = userEvent.setup()
@@ -149,6 +158,61 @@ describe('promoting a guest who gave an address (spec 45, G3)', () => {
     const second = await open('Tom Durand')
     expect(within(second.detail).getByRole('button', { name: text.promote })).toBeInTheDocument()
     expect(within(second.detail).queryByRole('button', { name: text.promoteMail })).toBeNull()
+  })
+
+  it('promises a mail only when the server says one would leave, whatever the envelope', async () => {
+    render(waitingList())
+
+    const { detail } = await open('Ana Lopez')
+
+    expect(within(detail).getByRole('button', { name: text.promote })).toBeInTheDocument()
+    expect(within(detail).queryByRole('button', { name: text.promoteMail })).toBeNull()
+  })
+
+  it('forgets the notice of a promotion when the host does anything else, a deletion here', async () => {
+    const user = userEvent.setup()
+    const updateRsvp = vi.fn(async (_slug: string, _id: string, _input: RsvpReplyInput) => ({
+      rsvp: anRsvp({ id: 'r-lea', answer: 'yes' }),
+      guestMail: 'held' as const,
+    }))
+    const deleteRsvp = vi.fn(async () => undefined)
+    render(waitingList(), true, { updateRsvp, deleteRsvp })
+    const first = await open('Léa Martin')
+    await first.user.click(within(first.detail).getByRole('button', { name: text.promoteMail }))
+    expect(await screen.findByRole('status')).toHaveTextContent(text.promoteMailHeld)
+
+    await user.click(await screen.findByRole('button', { name: 'Tom Durand' }))
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: text.remove }),
+    )
+    await user.click(
+      within(await screen.findByRole('dialog', { name: text.deleteTitle('Tom Durand') })).getByRole(
+        'button',
+        { name: text.deleteYes },
+      ),
+    )
+
+    await waitFor(() => expect(deleteRsvp).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
+  })
+
+  it('forgets the notice of a promotion when the host closes the replies', async () => {
+    const updateRsvp = vi.fn(async (_slug: string, _id: string, _input: RsvpReplyInput) => ({
+      rsvp: anRsvp({ id: 'r-lea', answer: 'yes' }),
+      guestMail: 'held' as const,
+    }))
+    const closeRsvps = vi.fn(async () => ({
+      rsvpForm: aRsvpSettings({ enabled: true, state: 'closed' }),
+    }))
+    render(waitingList(), true, { updateRsvp, closeRsvps })
+    const first = await open('Léa Martin')
+    await first.user.click(within(first.detail).getByRole('button', { name: text.promoteMail }))
+    expect(await screen.findByRole('status')).toHaveTextContent(text.promoteMailHeld)
+
+    await first.user.click(await screen.findByRole('button', { name: fr.rsvp.host.closeAction }))
+
+    await waitFor(() => expect(closeRsvps).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(screen.queryByText(text.promoteMailHeld)).toBeNull())
   })
 
   it('says the mail waits for the day limit when the server held it', async () => {
@@ -202,5 +266,30 @@ describe('promoting a guest who gave an address (spec 45, G3)', () => {
     expect(
       within(tabs).getByRole('button', { name: new RegExp(`^${text.tabWaitlist}`) }),
     ).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('opens the waiting list again when a later visit comes with ?tab=waitlist', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <>
+        <Link to="?tab=waitlist">again</Link>
+        <RsvpsPage />
+      </>,
+      {
+        api: fakeApi({ rsvps: vi.fn(async () => waitingList()), about: boxMails(true) }),
+        route: '/admin/events/camille-et-sacha/rsvps?tab=waitlist',
+        path: '/admin/events/:slug/rsvps',
+      },
+    )
+    const tabs = await screen.findByRole('group', { name: text.tabsLabel })
+    const waitlist = () =>
+      within(tabs).getByRole('button', { name: new RegExp(`^${text.tabWaitlist}`) })
+    await waitFor(() => expect(waitlist()).toHaveAttribute('aria-pressed', 'true'))
+
+    await user.click(within(tabs).getByRole('button', { name: new RegExp(`^${text.tabAll}`) }))
+    expect(waitlist()).toHaveAttribute('aria-pressed', 'false')
+    await user.click(screen.getByRole('link', { name: 'again' }))
+
+    await waitFor(() => expect(waitlist()).toHaveAttribute('aria-pressed', 'true'))
   })
 })

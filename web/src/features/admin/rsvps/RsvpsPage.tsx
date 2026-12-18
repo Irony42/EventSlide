@@ -175,8 +175,10 @@ function Replies({
   const form = settings.form
 
   const [search, setSearch] = useSearchParams()
-  // H1's e-mail leads here with `?tab=waitlist` (spec 45): the waiting list opens first, once.
-  const [tab, setTab] = useState<RsvpTab>(search.get('tab') === 'waitlist' ? 'waitlist' : 'all')
+  // H1's e-mail leads here with `?tab=waitlist` (spec 45): the waiting list opens, and the parameter is dropped once read, so a
+  // later visit through the same link (the page already open) opens it again.
+  const wantedTab = search.get('tab')
+  const [tab, setTab] = useState<RsvpTab>(wantedTab === 'waitlist' ? 'waitlist' : 'all')
   const [query, setQuery] = useState('')
   const [showAll, setShowAll] = useState(false)
   const [dialog, setDialog] = useState<Dialogs>({ kind: 'none' })
@@ -187,9 +189,15 @@ function Replies({
     setOpened(wanted)
     setDialog({ kind: 'detail', id: wanted })
   }
+  // The parameter is read when it arrives (during the render, as `wanted` is) and then dropped.
+  const [readTab, setReadTab] = useState<string | null>(wantedTab)
+  if (wantedTab !== readTab) {
+    setReadTab(wantedTab)
+    if (wantedTab === 'waitlist') setTab('waitlist')
+  }
   useEffect(() => {
-    if (wanted !== null) setSearch({}, { replace: true })
-  }, [wanted, setSearch])
+    if (wanted !== null || wantedTab !== null) setSearch({}, { replace: true })
+  }, [wanted, wantedTab, setSearch])
   const [problem, setProblem] = useState<string | null>(null)
   /** What became of the e-mail of the last promotion, when it did not leave at once. */
   const [promotionMail, setPromotionMail] = useState<'held' | 'unsent' | null>(null)
@@ -241,6 +249,7 @@ function Replies({
   const act = async (run: () => Promise<unknown>) => {
     setActing(true)
     setProblem(null)
+    setPromotionMail(null)
     try {
       await run()
     } catch (cause) {
@@ -260,6 +269,7 @@ function Replies({
   const remove = async (reply: RsvpDto) => {
     setActing(true)
     setDialogProblem(null)
+    setPromotionMail(null)
     try {
       await api.deleteRsvp(slug, reply.id)
       setDialog({ kind: 'none' })
@@ -278,6 +288,7 @@ function Replies({
     }
   }
   const save = async (input: RsvpReplyInput, reply: RsvpDto | null) => {
+    setPromotionMail(null)
     try {
       if (reply === null) await api.addRsvp(slug, input)
       else await api.updateRsvp(slug, reply.id, input)
@@ -368,6 +379,7 @@ function Replies({
   /** Files a reply under a household of the list, or detaches it: the list and the replies read again. */
   const fileUnder = async (reply: RsvpDto, householdId: string | null) => {
     setDialogProblem(null)
+    setPromotionMail(null)
     try {
       await api.fileRsvpUnderHousehold(slug, reply.id, householdId)
       state.reload()
@@ -412,7 +424,13 @@ function Replies({
       {error === null ? null : (
         <Notice tone="warning" variant="boxed" role="status">
           {error}
-          <Button size="sm" onClick={state.reload}>
+          <Button
+            size="sm"
+            onClick={() => {
+              setPromotionMail(null)
+              state.reload()
+            }}
+          >
             {text.retry}
           </Button>
         </Notice>

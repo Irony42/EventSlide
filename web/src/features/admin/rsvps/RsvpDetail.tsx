@@ -103,8 +103,8 @@ export function RsvpDetail({
                   }
                 }}
               >
-                {/* A guest who gave an address is written to (spec 45, G3): the button says it before the host clicks. */}
-                {reply.hasMail
+                {/* The server says a mail would leave (spec 45, G3: an address, a relay, the gate): the button says it before the host clicks. */}
+                {reply.mailOnPromote
                   ? confirming === reply.id
                     ? text.promoteMailAnyway
                     : text.promoteMail

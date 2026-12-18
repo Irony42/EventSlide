@@ -241,6 +241,8 @@ export interface RsvpDto {
   readonly source: 'open' | 'household' | 'host'
   /** The guest gave an address to be written to (spec 45): an envelope. Never the address. */
   readonly hasMail: boolean
+  /** Promoting this reply from the waiting list would e-mail the guest now (spec 45, G3). */
+  readonly mailOnPromote: boolean
   readonly details: {
     readonly companions: readonly string[]
     readonly meals: readonly string[]
