@@ -217,6 +217,17 @@ describe('a note left by a guest who cannot come (spec 30, lot 4)', () => {
       expect(code(await write())).toBe('rsvp.absentNoteUnavailable')
     })
 
+    it('is rsvp.off while the invitation is cancelled, and writes nothing, then works again once it is restored', async () => {
+      await scene.cancel({ eventId: WEDDING, actorId: OWNER })
+
+      expect(code(await write())).toBe('rsvp.off')
+      expect(await entries()).toEqual([])
+      expect(await scene.guests.list(WEDDING)).toEqual([])
+
+      await scene.restore({ eventId: WEDDING, actorId: OWNER })
+      expect((await write()).ok).toBe(true)
+    })
+
     it('judges the text by the guestbook’s rules before anything is made', async () => {
       expect(code(await write({ text: '   ' }))).toBe('guestbook.empty')
       expect(code(await write({ text: 'x'.repeat(600) }))).toBe('guestbook.tooLong')

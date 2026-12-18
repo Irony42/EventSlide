@@ -1148,6 +1148,16 @@ describe('POST /api/i/:token/absent-note: the word of a guest who cannot come (l
     expect((await note({ text: 'Merci' })).body.error.code).toBe('rsvp.absentNoteUnavailable')
   })
 
+  it('is 409 rsvp.off while the invitation is cancelled, and writes nothing', async () => {
+    const { note } = await answeredNo()
+    await world.invites.cancel(LIVE, new Date())
+
+    const refused = await note({ text: 'Merci' })
+
+    expect([refused.status, refused.body.error.code]).toEqual([409, 'rsvp.off'])
+    expect(await world.guestbook.listByStatuses(LIVE, ['published', 'pending'], 10)).toEqual([])
+  })
+
   it('judges the text by the guestbook’s rules, and allows one word per reply', async () => {
     const { note } = await answeredNo()
 
