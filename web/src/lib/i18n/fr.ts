@@ -2037,7 +2037,7 @@ export const fr = {
     purgeGuestsNotice: (count: number) =>
       count === 1
         ? '1 invité a laissé une adresse. Pour le prévenir, annulez la fête d’abord : supprimer l’évènement efface son adresse tout de suite, sans e-mail.'
-        : `${count} invités ont laissé une adresse. Pour les prévenir, annulez la fête d’abord : supprimer l’évènement efface leurs adresses tout de suite, sans e-mail.`,
+        : `${count} invités ont laissé une adresse. Pour les prévenir, annulez la fête d’abord\u00a0: supprimer l’évènement efface leurs adresses tout de suite, sans e-mail.`,
     purgeGuestsAction: 'Annuler la fête d’abord',
     purgeTitle: 'Supprimer définitivement cet évènement ?',
     purgeWarning:
