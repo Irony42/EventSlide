@@ -40,6 +40,9 @@ const faces: Face[] = [...TOKENS.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) 
 const LATIN_ONLY = new Set(['Bowlby One'])
 
 const slug = (family: string): string => family.replace(/\s+/g, '')
+/** The family a licence and the NOTICE name: a print alias (`Inter Print`) is the same typeface. */
+const base = (family: string): string =>
+  family === 'Bricolage Print' ? 'Bricolage Grotesque' : family.replace(/ Print$/, '')
 
 describe('web font faces', () => {
   it('declares faces', () => {
@@ -81,15 +84,16 @@ describe('web font faces', () => {
 
   it('keeps the licence of every family beside the faces', () => {
     for (const family of new Set(faces.map((f) => f.family))) {
-      expect(existsSync(join(ROOT, `web/public/licenses/OFL-${slug(family)}.txt`)), family).toBe(
-        true,
-      )
+      expect(
+        existsSync(join(ROOT, `web/public/licenses/OFL-${slug(base(family))}.txt`)),
+        family,
+      ).toBe(true)
     }
   })
 
   it('lists every web family in NOTICE', () => {
     for (const family of new Set(faces.map((f) => f.family))) {
-      expect(NOTICE, family).toContain(family)
+      expect(NOTICE, family).toContain(base(family))
     }
   })
 
@@ -100,7 +104,7 @@ describe('web font faces', () => {
     for (const weight of ['500', '600', '700'])
       expect(has('Barlow Condensed', 'normal', weight)).toBe(true)
     expect(has('Barlow Condensed', 'italic', '800')).toBe(true)
-    expect(has('Bricolage Grotesque', 'normal', '400')).toBe(true)
+    expect(has('Bricolage Print', 'normal', '400')).toBe(true)
     expect(has('Bricolage Grotesque', 'normal', '800')).toBe(true)
     expect(has('Playfair Display', 'normal', '900')).toBe(true)
   })
@@ -110,9 +114,9 @@ describe('web font faces', () => {
       faces.some((f) => f.family === family && f.style === 'normal' && f.weight === weight)
     expect(has('Bowlby One', '400')).toBe(true)
     expect(has('Rubik', '700')).toBe(true)
-    expect(has('Bricolage Grotesque', '500')).toBe(true)
-    expect(has('Bricolage Grotesque', '700')).toBe(true)
+    expect(has('Bricolage Print', '500')).toBe(true)
+    expect(has('Bricolage Print', '700')).toBe(true)
     expect(has('Inter Tight', '700 800')).toBe(true)
-    expect(has('Inter', '400 600')).toBe(true)
+    expect(has('Inter Print', '400 600')).toBe(true)
   })
 })
