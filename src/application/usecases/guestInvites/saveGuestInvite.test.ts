@@ -262,6 +262,14 @@ describe('saveGuestInvite and the change tracking of G4 (spec 45)', () => {
     expect((await state())?.detailsChangedAt).not.toBeNull()
   })
 
+  it('writes no tracking when the invitation has no tracking row any more', async () => {
+    scene.invites.findChangeState = async () => null
+
+    const saved = await edit({ venueName: 'Moulin' })
+
+    expect(saved.ok).toBe(true)
+  })
+
   it('writes no tracking for a save that changes nothing, nor for the first save', async () => {
     expect(await state()).toMatchObject({ mailedDetails: null, detailsChangedAt: null })
     await edit({ title: 'Fête' })
