@@ -1,0 +1,501 @@
+/*
+ * Ronéo (spec 46 §6.2), the leaflet run off on a duplicator. The geometry is the mock-up's
+ * (`invitations.html`, l. 536-651), in `cqw`: the card's own width on paper, the image's on a square
+ * or a story. One ink, the host's `--pd-tone`; the stamp is the one red thing. Colours and faces
+ * are tokens (`[data-print-card='roneo']` in `tokens.css`). The QR is built and sized by
+ * `PrintCard` (`--qr-share`); nothing here names it, a design only places it.
+ */
+
+article[data-print-card='roneo'] {
+  background: var(--pd-roneo-paper);
+  color: var(--pd-tone);
+}
+
+.page {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--pd-roneo-paper);
+  color: var(--pd-tone);
+  font-family: var(--pd-font-typewriter);
+}
+
+.page[data-tint] {
+  background: var(--pd-roneo-tint);
+}
+
+/* Every text: a box that only shrinks, in the ink, set in cqw by the design. */
+.title,
+.body,
+.programme,
+.household,
+.storyDate,
+.stampText {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+  font-size: var(--size);
+  z-index: 2;
+}
+
+.title {
+  font-family: var(--pd-font-stencil);
+  font-weight: 700;
+  text-transform: uppercase;
+  line-height: 1.02;
+  padding-block-start: 0.22em;
+  text-wrap: balance;
+}
+
+.titlePaper {
+  inset-inline: 8cqw 14cqw;
+  inset-block-start: 14cqw;
+  block-size: 30cqw;
+}
+
+.titleSquare {
+  inset-inline: 6cqw 13cqw;
+  inset-block-start: 4cqw;
+  block-size: 22cqw;
+}
+
+.titleSquareNarrow {
+  inset-inline-end: 37cqw;
+}
+
+.titleStory {
+  inset-inline: 6cqw 12cqw;
+  inset-block-start: 9cqw;
+  block-size: 34cqw;
+}
+
+.rule {
+  position: absolute;
+  z-index: 2;
+  block-size: 2.2cqw;
+  overflow: visible;
+}
+
+.rule path {
+  fill: none;
+  stroke: var(--pd-tone);
+  stroke-width: 0.55cqw;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.rulePaper {
+  inset-inline: 7cqw;
+  inset-block-start: 46cqw;
+  inline-size: 86cqw;
+}
+
+.rulePaperP {
+  inset-inline-start: 7cqw;
+  inset-block-start: 43.5cqw;
+  inline-size: 86cqw;
+}
+
+.ruleSquare {
+  inset-inline-start: 5cqw;
+  inset-block-start: 27.5cqw;
+  inline-size: 76cqw;
+}
+
+.ruleStory {
+  inset-inline-start: 5cqw;
+  inset-block-start: 46cqw;
+  inline-size: 74cqw;
+}
+
+/* The typed body: paragraphs, a little askew. */
+.body {
+  font-weight: 400;
+  line-height: 1.4;
+  padding-inline-end: 0.8cqw;
+  padding-block: 0.5cqw;
+}
+
+.bodyPaper {
+  inset-inline-start: 8cqw;
+  inline-size: 84cqw;
+  inset-block-start: 50.5cqw;
+  block-size: var(--h);
+}
+
+.bodyPaperP {
+  inset-inline-start: 8cqw;
+  inline-size: 84cqw;
+  inset-block-start: 49.5cqw;
+  block-size: var(--h);
+}
+
+.bodySquare {
+  inset-inline-start: 6cqw;
+  inline-size: 58cqw;
+  inset-block-start: 31cqw;
+  block-size: 46cqw;
+}
+
+.bodySquarePhoto {
+  inset-inline-start: 6cqw;
+  inline-size: 74cqw;
+  inset-block-start: 51cqw;
+  block-size: 37cqw;
+}
+
+.bodySquareHead {
+  inset-inline-start: 6cqw;
+  inline-size: 58cqw;
+  inset-block-start: 31cqw;
+  block-size: 14cqw;
+}
+
+.bodySquareTail {
+  inset-inline-start: 6cqw;
+  inline-size: 56cqw;
+  inset-block-start: 75cqw;
+  block-size: 14cqw;
+}
+
+.bodyStory {
+  inset-inline-start: 6cqw;
+  inline-size: 70cqw;
+  inset-block-start: 8cqw;
+  block-size: 64cqw;
+}
+
+.bodyStoryHead {
+  block-size: 20cqw;
+}
+
+.bodyStoryTail {
+  inset-block-start: 61cqw;
+  block-size: 14cqw;
+}
+
+.storyDate {
+  inset-inline-start: 7cqw;
+  inset-block-start: 52cqw;
+  inline-size: 70cqw;
+  block-size: 11cqw;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.typed {
+  margin: 0 0 0.36em;
+  transform: translateX(var(--dx)) rotate(var(--rot));
+  transform-origin: left center;
+}
+
+.bold {
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+.linkLine {
+  margin-block-start: 0.4em;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+
+.message {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.6cqw;
+}
+
+.message .typed {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.message .hand {
+  inline-size: 10cqw;
+  block-size: 4.9cqw;
+  flex: none;
+  margin-block-start: 0.1cqw;
+}
+
+.hand {
+  overflow: visible;
+}
+
+.hand path {
+  fill: var(--pd-roneo-paper);
+  stroke: var(--pd-tone);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.handPaper {
+  position: absolute;
+  inset-inline-start: 34cqw;
+  inset-block-start: 122.5cqw;
+  inline-size: 17cqw;
+  z-index: 3;
+}
+
+.clip {
+  position: absolute;
+  z-index: 3;
+  overflow: visible;
+}
+
+.clip path {
+  fill: none;
+  stroke: var(--pd-tone);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.clipPaper {
+  inset-inline-start: 86cqw;
+  inset-block-start: 2.2cqw;
+  inline-size: 7cqw;
+  block-size: 16cqw;
+  transform: rotate(6deg);
+}
+
+.clipSquare {
+  inset-inline-start: 76cqw;
+  inset-block-start: -2cqw;
+  inline-size: 7cqw;
+  block-size: 16cqw;
+  transform: rotate(6deg);
+}
+
+.clipStory {
+  inset-inline-start: 72cqw;
+  inset-block-start: -2cqw;
+  inline-size: 7cqw;
+  block-size: 16cqw;
+  transform: rotate(6deg);
+}
+
+/* The programme: a box of its own. */
+.programme {
+  line-height: 1.3;
+}
+
+.programmeHead {
+  font-weight: 700;
+  margin-block-end: 0.3em;
+}
+
+.moment {
+  display: flex;
+  gap: 0.42em;
+  margin-block-end: 0.27em;
+}
+
+.moment b {
+  flex: none;
+  min-inline-size: 2.7em;
+  font-weight: 700;
+}
+
+.moment span {
+  min-inline-size: 0;
+}
+
+.programmePaper {
+  inset-inline-start: 8cqw;
+  inset-block-start: 97cqw;
+  inline-size: 42cqw;
+  block-size: 30cqw;
+}
+
+.programmeSquare {
+  inset-inline-start: 6cqw;
+  inset-block-start: 46cqw;
+  inline-size: 72cqw;
+  block-size: 27cqw;
+}
+
+.programmeStory {
+  inset-inline-start: 6cqw;
+  inset-block-start: 29cqw;
+  inline-size: 70cqw;
+  block-size: 30cqw;
+}
+
+/* « Pour : foyer », typed above the stamp. */
+.household {
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.householdPaper {
+  inset-inline-start: 8cqw;
+  inset-block-start: 88cqw;
+  inline-size: 84cqw;
+  block-size: 4.6cqw;
+}
+
+/* The photograph, in the ink and its wash. */
+.photo {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  border: 0.45cqw solid var(--pd-tone);
+  background: color-mix(in srgb, var(--pd-tone) 40%, var(--pd-roneo-paper));
+  overflow: hidden;
+}
+
+.photo img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* While the duotone is made, or with no canvas: the photograph in grey on the wash. */
+.plain {
+  filter: grayscale(1) contrast(1.6);
+  mix-blend-mode: multiply;
+}
+
+.photoPaper {
+  inset-inline-start: 8cqw;
+  inset-block-start: 97cqw;
+  inline-size: 42cqw;
+  block-size: 30cqw;
+}
+
+.photoSquare {
+  inset-inline-start: 6cqw;
+  inset-block-start: 31cqw;
+  inline-size: 74cqw;
+  block-size: 17cqw;
+}
+
+.photoStory {
+  inset-inline-start: 7cqw;
+  inset-block-start: 51cqw;
+  inline-size: 70cqw;
+  block-size: 20cqw;
+}
+
+/* The stamp: the one red thing on the leaflet. Its text is a box of its own, in the frame. */
+.stamp {
+  position: absolute;
+  z-index: 4;
+  box-sizing: border-box;
+  color: var(--pd-roneo-stamp);
+  border: 0.6cqw solid var(--pd-roneo-stamp);
+  outline: 0.22cqw solid var(--pd-roneo-stamp);
+  outline-offset: 0.5cqw;
+  border-radius: 0.5cqw;
+  padding: 0.9cqw 1.6cqw;
+}
+
+.stampText {
+  position: static;
+  z-index: auto;
+  font-family: var(--pd-font-typewriter);
+  font-weight: 700;
+  text-transform: uppercase;
+  text-align: center;
+  line-height: 1.2;
+  white-space: nowrap;
+  block-size: 1.25em;
+}
+
+.stampWrap {
+  white-space: normal;
+  block-size: 2.5em;
+}
+
+.stampPaperLow {
+  inset-inline-start: 9cqw;
+  inset-block-start: 130.6cqw;
+  inline-size: 40cqw;
+  transform: rotate(-3deg);
+}
+
+.stampPaperMid {
+  inset-inline-start: 11cqw;
+  inset-block-start: 106cqw;
+  inline-size: 42cqw;
+  transform: rotate(-8deg);
+}
+
+.stampPaperMid .stampText {
+  font-size: 5.4cqw;
+}
+
+.stampSquareTop {
+  inset-inline-start: 50cqw;
+  inset-block-start: 6cqw;
+  inline-size: 33cqw;
+  transform: rotate(-7deg);
+}
+
+.stampSquareLow {
+  inset-inline-end: 3cqw;
+  inset-block-end: 6cqw;
+  inline-size: 42cqw;
+  transform: rotate(-8deg);
+}
+
+.stampStory,
+.stampStoryPhoto {
+  inset-inline-end: 4cqw;
+  inline-size: 42cqw;
+  transform: rotate(-8deg);
+}
+
+.stampStory {
+  inset-block-start: 70cqw;
+}
+
+.stampStoryPhoto {
+  inset-block-start: 72.5cqw;
+}
+
+/* The pinned sheets of an image. */
+.sheetSquare,
+.sheetStoryTop,
+.sheetStoryBottom {
+  position: absolute;
+  background: var(--pd-roneo-paper);
+  box-shadow: 1cqw 1cqw 0 color-mix(in srgb, var(--pd-tone) 20%, transparent);
+  z-index: 1;
+}
+
+.sheetSquare {
+  inset-inline-start: 7cqw;
+  inset-block-start: 5cqw;
+  inline-size: 86cqw;
+  block-size: 91cqw;
+  transform: rotate(-1.3deg);
+}
+
+.sheetStoryTop {
+  inset-inline-start: 8cqw;
+  inset-block-start: 5cqw;
+  inline-size: 84cqw;
+  block-size: 82cqw;
+  transform: rotate(-1.5deg);
+}
+
+.sheetStoryBottom {
+  inset-inline-start: 9cqw;
+  inset-block-start: 92cqw;
+  inline-size: 82cqw;
+  block-size: 78cqw;
+  transform: rotate(1.1deg);
+}
+
+.qrSpot {
+  position: absolute;
+  inset-inline-end: 5.2cqw;
+  inset-block-end: 5.3cqw;
+  z-index: 5;
+}

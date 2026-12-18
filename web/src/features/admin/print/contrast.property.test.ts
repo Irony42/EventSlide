@@ -49,6 +49,8 @@ const PAPERS: readonly (readonly [string, Srgb])[] = [
   ['white (the QR square, Grille)', WHITE],
   ['Quine ivory', hex(token('--pd-quine-paper'))],
   ['Cahier Seyès paper', hex(token('--pd-seyes-paper'))],
+  ['Ronéo paper', hex(token('--pd-roneo-paper'))],
+  ['Ronéo tinted ground', hex(token('--pd-roneo-tint'))],
 ]
 
 const HUES = Array.from({ length: 72 }, (_, index) => index * 5)
@@ -58,6 +60,14 @@ describe('Cahier Seyès', () => {
     const ink = hex(token('--pd-seyes-ink'))
     expect(ratioOf(ink, hex(token('--pd-seyes-paper')))).toBeGreaterThanOrEqual(7)
     expect(ratioOf(ink, hex(token('--pd-seyes-highlight')))).toBeGreaterThanOrEqual(7)
+  })
+})
+
+describe('Ronéo', () => {
+  it('stamps in a red that reads 4.5 : 1 on its paper, and 3 : 1 (large bold text) on the tinted ground', () => {
+    const stamp = hex(token('--pd-roneo-stamp'))
+    expect(ratioOf(stamp, hex(token('--pd-roneo-paper')))).toBeGreaterThanOrEqual(4.5)
+    expect(ratioOf(stamp, hex(token('--pd-roneo-tint')))).toBeGreaterThanOrEqual(3)
   })
 })
 

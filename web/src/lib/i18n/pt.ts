@@ -3746,6 +3746,10 @@ export const pt: UiText = {
       circledHint:
         'A palavra que a caneta circula no cartão do caderno: uma palavra do recado curto.',
       circledAuto: 'Automática',
+      /* Spec 46 (Ronéo): the stamp's choice. */
+      stampLegend: 'Carimbo',
+      stampHint:
+        'O carimbo do cartão Ronéo. «Grátis» é uma afirmação: escolha-o só se a entrada for grátis.',
       degradedDress:
         'Para que tudo caiba em 7 pt no mínimo neste desenho, a linha de traje é retirada.',
       degradedProgramme:
@@ -3914,6 +3918,8 @@ export const pt: UiText = {
       subject: 'Assunto:',
       replyBefore: 'Resposta até',
       noted: 'Anote a data',
+      stampVenez: 'Venham todos',
+      stampFree: 'Grátis',
       programme: 'Programa:',
       forHousehold: 'Para: ',
       dress: 'Traje: ',

@@ -21,6 +21,11 @@ import { SHORT_MESSAGE_MAX, graphemeCount } from '../../../../lib/invite/cardTex
 
 export type InviteFormat = 'card' | 'a5'
 
+export const INVITE_STAMPS = ['venez', 'gratuit'] as const
+export type InviteStamp = (typeof INVITE_STAMPS)[number]
+const isStamp = (value: unknown): value is InviteStamp =>
+  INVITE_STAMPS.some((stamp) => stamp === value)
+
 /** The shape of the image to share: a square for groups and messages, a story. */
 export type InviteShot = 'square' | 'story'
 
@@ -46,6 +51,8 @@ export interface InvitePreferences {
   readonly focusY?: number
   /** Cahier Seyès: the word circled by hand (a word of the short word); absent is the automatic one. */
   readonly circled?: string
+  /** Ronéo: the stamp's text (« Gratuit » is the host's own claim, never the default). */
+  readonly stamp?: InviteStamp
   /** Print the programme from the replies' moments (the host's choice; Carnet de bal always does). */
   readonly programme?: boolean
   /** Print the « tenue » line from the practical block, when the host wrote one. */
@@ -81,6 +88,7 @@ export const readInvitePreferences = (slug: string): InvitePreferences => {
       circled,
       programme,
       dress,
+      stamp,
     } = parsed as Record<string, unknown>
     return {
       // A design whose layout a later PR draws is not offered: a stored one falls back to the default.
@@ -91,6 +99,7 @@ export const readInvitePreferences = (slug: string): InvitePreferences => {
       !/\s/.test(circled)
         ? { circled }
         : {}),
+      ...(isStamp(stamp) ? { stamp } : {}),
       ...(typeof programme === 'boolean' ? { programme } : {}),
       ...(typeof dress === 'boolean' ? { dress } : {}),
       ...(isHexColour(colour) ? { colour: colour.toLowerCase() } : {}),

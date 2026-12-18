@@ -3985,6 +3985,10 @@ export const de: UiText = {
       circledHint:
         'Das Wort, das der Stift auf der Schulheft-Karte einkreist: eines der Wörter der Kurznachricht.',
       circledAuto: 'Automatisch',
+      /* Spec 46 (Ronéo): the stamp's choice. */
+      stampLegend: 'Stempel',
+      stampHint:
+        'Der Stempel der Roneo-Karte. „Gratis“ ist eine Aussage: Wählen Sie ihn nur, wenn der Eintritt frei ist.',
       degradedDress:
         'Damit alles mit mindestens 7 pt auf dieses Design passt, entfällt die Zeile „Kleidung“.',
       degradedProgramme:
@@ -4156,6 +4160,8 @@ export const de: UiText = {
       subject: 'Betreff:',
       replyBefore: 'Antwort bis',
       noted: 'Vormerken',
+      stampVenez: 'Kommt zahlreich',
+      stampFree: 'Gratis',
       programme: 'Programm:',
       forHousehold: 'Für: ',
       dress: 'Kleidung: ',

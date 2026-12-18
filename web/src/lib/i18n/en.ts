@@ -3855,6 +3855,10 @@ export const en: UiText = {
       circledHint:
         'The word the pen circles on the exercise-book card: one word of the short note.',
       circledAuto: 'Automatic',
+      /* Spec 46 (Ronéo): the stamp's choice. */
+      stampLegend: 'Stamp',
+      stampHint:
+        'The stamp of the Ronéo card. “Free” is a claim: choose it only if entry is free.',
       degradedDress:
         'So that everything fits at 7 pt or more on this design, the dress-code line is removed.',
       degradedProgramme:
@@ -4022,6 +4026,8 @@ export const en: UiText = {
       subject: 'Subject:',
       replyBefore: 'Reply by',
       noted: 'Note the date',
+      stampVenez: 'Come one, come all',
+      stampFree: 'Free',
       programme: 'Programme:',
       forHousehold: 'For: ',
       dress: 'Dress code: ',

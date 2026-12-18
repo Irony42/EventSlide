@@ -74,116 +74,120 @@ const SURFACES = ['paper-card', 'paper-a5', 'square', 'story'] as const
 
 const host = fr.guestInvite.host
 
-test('Cahier Seyès: no text is cut, whatever the colour, the language, the words and the surface', async ({
-  app,
-  surfaces,
-}) => {
-  test.setTimeout(600_000)
-  const { host: page } = surfaces
-  const event = await app.seedEvent({ slug: 'fit-seyes', name: 'Léa fête ses 40 ans' })
-  const headers = await csrfHeaders(page.request, app)
-  const failures: string[] = []
+for (const design of ['seyes', 'roneo'] as const) {
+  test(`${design}: no text is cut, whatever the colour, the language, the words and the surface`, async ({
+    app,
+    surfaces,
+  }) => {
+    test.setTimeout(600_000)
+    const { host: page } = surfaces
+    const event = await app.seedEvent({ slug: `fit-${design}`, name: 'Léa fête ses 40 ans' })
+    const headers = await csrfHeaders(page.request, app)
+    const failures: string[] = []
 
-  for (const language of LANGUAGES) {
-    for (const vector of VECTORS) {
-      const saved = await page.request.put(app.url(`/api/events/${event.slug}/guest-invite`), {
-        headers,
-        data: {
-          title: vector.title,
-          startsAt: '2027-12-11T18:00:00Z',
-          endsAt: '2027-12-12T01:00:00Z',
-          timeZone: 'Europe/Paris',
-          venueName: vector.venueName === '' ? null : vector.venueName,
-          address: vector.address === '' ? null : vector.address,
-          message: vector.message === '' ? null : vector.message,
-          language,
-        },
-      })
-      expect(saved.status()).toBe(200)
-      await page.request.post(app.url(`/api/events/${event.slug}/guest-invite/enable`), {
-        headers,
-        data: {},
-      })
+    for (const language of LANGUAGES) {
+      for (const vector of VECTORS) {
+        const saved = await page.request.put(app.url(`/api/events/${event.slug}/guest-invite`), {
+          headers,
+          data: {
+            title: vector.title,
+            startsAt: '2027-12-11T18:00:00Z',
+            endsAt: '2027-12-12T01:00:00Z',
+            timeZone: 'Europe/Paris',
+            venueName: vector.venueName === '' ? null : vector.venueName,
+            address: vector.address === '' ? null : vector.address,
+            message: vector.message === '' ? null : vector.message,
+            language,
+          },
+        })
+        expect(saved.status()).toBe(200)
+        await page.request.post(app.url(`/api/events/${event.slug}/guest-invite/enable`), {
+          headers,
+          data: {},
+        })
 
-      for (const colour of language === 'fr' ? COLOURS : COLOURS.slice(1, 2)) {
-        for (const surface of SURFACES) {
-          await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
-          await page.evaluate(
-            ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
-            [
-              event.slug,
-              JSON.stringify({
-                design: 'seyes',
-                colour,
-                showAddress: true,
-                shot: surface === 'story' ? 'story' : 'square',
-                ...(surface === 'paper-a5' ? { format: 'a5' } : {}),
-              }),
-            ] as const,
-          )
-          await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
-          await expect(page.getByRole('region', { name: host.sharePanelTitle })).toBeVisible()
-          if (surface === 'square' || surface === 'story') {
-            await page.getByRole('tab', { name: host.tabImage }).click()
-          }
-          await expect(page.locator('[data-print-card="seyes"]').first()).toBeVisible()
-          await page.evaluate(() => document.fonts.ready)
-          // The fit, then what the card gives up, each take a frame or two.
-          await page.evaluate(
-            () =>
-              new Promise((done) =>
-                setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), 300),
-              ),
-          )
-          const violations = await fitViolations(page)
-          if (violations.length === 0) continue
-          // A vector made to have no room says so, to the host: that is the one allowed outcome.
-          if (vector.noRoom === true && (await page.getByText(host.degradedTooLong).count()) > 0)
-            continue
-          for (const violation of violations) {
-            failures.push(
-              `${language} ${colour} ${surface} "${vector.title.slice(0, 20)}": ${violation.rule} — ${violation.text} — ${violation.detail}`,
+        for (const colour of language === 'fr' ? COLOURS : COLOURS.slice(1, 2)) {
+          for (const surface of SURFACES) {
+            await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
+            await page.evaluate(
+              ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
+              [
+                event.slug,
+                JSON.stringify({
+                  design,
+                  colour,
+                  showAddress: true,
+                  shot: surface === 'story' ? 'story' : 'square',
+                  ...(surface === 'paper-a5' ? { format: 'a5' } : {}),
+                }),
+              ] as const,
             )
+            await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
+            await expect(page.getByRole('region', { name: host.sharePanelTitle })).toBeVisible()
+            if (surface === 'square' || surface === 'story') {
+              await page.getByRole('tab', { name: host.tabImage }).click()
+            }
+            await expect(page.locator(`[data-print-card="${design}"]`).first()).toBeVisible()
+            await page.evaluate(() => document.fonts.ready)
+            // The fit, then what the card gives up, each take a frame or two.
+            await page.evaluate(
+              () =>
+                new Promise((done) =>
+                  setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), 300),
+                ),
+            )
+            const violations = await fitViolations(page)
+            if (violations.length === 0) continue
+            // A vector made to have no room says so, to the host: that is the one allowed outcome.
+            if (vector.noRoom === true && (await page.getByText(host.degradedTooLong).count()) > 0)
+              continue
+            for (const violation of violations) {
+              failures.push(
+                `${language} ${colour} ${surface} "${vector.title.slice(0, 20)}": ${violation.rule} — ${violation.text} — ${violation.detail}`,
+              )
+            }
           }
         }
       }
     }
-  }
-  expect(failures).toEqual([])
-})
+    expect(failures).toEqual([])
+  })
+}
 
-test('Cahier Seyès: a household’s name goes on its card after « Pour : », hyphenated or not, and is not cut', async ({
-  app,
-  surfaces,
-}) => {
-  const { host: page } = surfaces
-  const { event } = await invitedHost(page, app, 'seyes-foyers')
-  const headers = await csrfHeaders(page.request, app)
-  const names = ['Famille Okafor-Lefèvre', 'Les Durand', 'Jean-Michel Saint-Aubin']
-  for (const name of names) {
-    const created = await page.request.post(app.url(`/api/events/${event.slug}/households`), {
-      headers,
-      data: { name, places: 2 },
-    })
-    expect(created.status()).toBe(201)
-  }
-  await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
-  await page.evaluate(
-    ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
-    [event.slug, JSON.stringify({ design: 'seyes', showAddress: true })] as const,
-  )
-  await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
-  await page.getByLabel(host.printPerHousehold).check()
-  const sheet = page.locator('[data-household-sheet]').first()
-  await expect(sheet).toBeVisible()
-  await page.evaluate(() => document.fonts.ready)
-  await page.evaluate(
-    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-  )
-  const lines = (await sheet.locator('[data-household-name]').allTextContents()).map((line) =>
-    line.replaceAll('\u00a0', ' '),
-  )
-  expect(lines).toHaveLength(names.length)
-  for (const name of names) expect(lines).toContain(`Pour : ${name}`)
-  expect(await fitViolations(page)).toEqual([])
-})
+for (const design of ['seyes', 'roneo'] as const) {
+  test(`${design}: a household’s name goes on its card after « Pour : », hyphenated or not, and is not cut`, async ({
+    app,
+    surfaces,
+  }) => {
+    const { host: page } = surfaces
+    const { event } = await invitedHost(page, app, `${design}-foyers`)
+    const headers = await csrfHeaders(page.request, app)
+    const names = ['Famille Okafor-Lefèvre', 'Les Durand', 'Jean-Michel Saint-Aubin']
+    for (const name of names) {
+      const created = await page.request.post(app.url(`/api/events/${event.slug}/households`), {
+        headers,
+        data: { name, places: 2 },
+      })
+      expect(created.status()).toBe(201)
+    }
+    await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
+    await page.evaluate(
+      ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
+      [event.slug, JSON.stringify({ design, showAddress: true })] as const,
+    )
+    await page.goto(app.url(`/admin/events/${event.slug}/invitations?panel=partage`))
+    await page.getByLabel(host.printPerHousehold).check()
+    const sheet = page.locator('[data-household-sheet]').first()
+    await expect(sheet).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    )
+    const lines = (await sheet.locator('[data-household-name]').allTextContents()).map((line) =>
+      line.replaceAll('\u00a0', ' '),
+    )
+    expect(lines).toHaveLength(names.length)
+    for (const name of names) expect(lines).toContain(`Pour : ${name}`)
+    expect(await fitViolations(page)).toEqual([])
+  })
+}
