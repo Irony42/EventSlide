@@ -15,6 +15,7 @@ const WEDDING = asEventId('evt-wedding')
 const GALA = asEventId('evt-gala')
 const OWNER = asUserId('user-host')
 const MODERATOR = asUserId('user-mod')
+const COHOST = asUserId('user-cohost')
 const STRANGER = asUserId('user-stranger')
 
 describe('updateEventSettings', () => {
@@ -50,7 +51,79 @@ describe('updateEventSettings', () => {
       role: 'moderator',
       grantedAt: AT,
     })
+    await memberships.grant({
+      eventId: WEDDING,
+      userId: COHOST,
+      role: 'cohost',
+      grantedAt: AT,
+    })
     await memberships.grant({ eventId: GALA, userId: STRANGER, role: 'owner', grantedAt: AT })
+  })
+
+  describe("a co-host (retention is the owner's alone)", () => {
+    const save = (patch: Parameters<UpdateEventSettings>[0]['patch']) =>
+      updateEventSettings({ eventId: WEDDING, actorId: COHOST, patch })
+    const stored = async () => (await events.findById(WEDDING))?.settings.retentionDays
+
+    it('a co-host saves the appearance', async () => {
+      const result = await save({ moderation: 'auto', allowCaptions: false })
+
+      expect(result.ok && result.value.settings.moderation).toBe('auto')
+      expect(result.ok && result.value.settings.allowCaptions).toBe(false)
+    })
+
+    it('a co-host cannot change retention', async () => {
+      const result = await save({ retentionDays: 90 })
+
+      expect(!result.ok && [result.error.kind, result.error.code, result.error.details]).toEqual([
+        'forbidden',
+        'auth.forbidden',
+        { required: 'owner' },
+      ])
+      expect(await stored()).toBeNull()
+    })
+
+    it('a co-host cannot clear a retention the owner set either', async () => {
+      await updateEventSettings({ eventId: WEDDING, actorId: OWNER, patch: { retentionDays: 90 } })
+
+      const result = await save({ retentionDays: null })
+
+      expect(!result.ok && result.error.code).toBe('auth.forbidden')
+      expect(await stored()).toBe(90)
+    })
+
+    it('a co-host resubmitting the unchanged retention passes, whatever the stored value is', async () => {
+      const unset = await save({ retentionDays: null, moderation: 'auto' })
+      await updateEventSettings({ eventId: WEDDING, actorId: OWNER, patch: { retentionDays: 90 } })
+      const set = await save({ retentionDays: 90, allowCaptions: false })
+
+      expect(unset.ok).toBe(true)
+      expect(set.ok).toBe(true)
+      expect(await stored()).toBe(90)
+    })
+
+    it('the owner still changes it', async () => {
+      const result = await updateEventSettings({
+        eventId: WEDDING,
+        actorId: OWNER,
+        patch: { retentionDays: 45 },
+      })
+
+      expect(result.ok && result.value.settings.retentionDays).toBe(45)
+    })
+
+    it('a moderator is refused every save, retention or not', async () => {
+      const result = await updateEventSettings({
+        eventId: WEDDING,
+        actorId: MODERATOR,
+        patch: { moderation: 'auto' },
+      })
+
+      expect(!result.ok && [result.error.code, result.error.details]).toEqual([
+        'auth.forbidden',
+        { required: 'cohost' },
+      ])
+    })
   })
 
   it('applies the setting the host changed', async () => {

@@ -12,7 +12,7 @@ import { requireWritable } from '../shared/eventRole'
  *
  * Starring is a moderation decision, so the guard is exactly `moderatePhoto`'s: a suspended
  * client or a taken-down event is refused first, then an archived event (a record nobody
- * moderates). Who may ask is the route's `requireRole('moderator')`.
+ * moderates). Who may ask is the route's `requireCapability('moderate')`.
  *
  * Idempotent both ways. Only a published photograph takes a star: the repository decides that
  * in the write itself, so a moderation landing between the read and the write cannot leave a

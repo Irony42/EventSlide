@@ -450,6 +450,22 @@ describe('buildServer: the CSRF gate in front of the routers', () => {
     expect(response.body.error.code).toBe('request.csrfMissing')
   })
 
+  it('lets a mail client post the one-click stop with no cookie and no CSRF token (spec 45), and gates the reply routes beside it', async () => {
+    // RFC 8058: the mail client posts it by itself, so it is mounted ahead of the CSRF gate. It can only erase
+    // the address its token belongs to, and answers 204 for every token. The routes around it keep the gate.
+    const subject = buildServerHarness({ usecases: { stopGuestMails: async () => ok(undefined) } })
+
+    const stopped = await request(subject.app)
+      .post('/api/i/mail-stop/any-token')
+      .type('form')
+      .send('List-Unsubscribe=One-Click')
+    const reply = await request(subject.app).post('/api/i/1111111111111111/rsvp').send({})
+
+    expect(stopped.status).toBe(204)
+    expect(reply.status).toBe(403)
+    expect(reply.body.error.code).toBe('request.csrfMissing')
+  })
+
   it('leaves the preview of an invitation public, since reading it changes nothing', async () => {
     const response = await request(buildServerHarness().app).get('/api/invitations/any-token')
 

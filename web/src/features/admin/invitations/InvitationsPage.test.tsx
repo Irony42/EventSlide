@@ -1290,3 +1290,210 @@ describe('InvitationsPage', () => {
     expect(await activateButton()).toBeVisible()
   })
 })
+
+describe('cancelling the party (spec 45)', () => {
+  const dialogOf = (title: string) => screen.findByRole('dialog', { name: title })
+
+  it('asks first, says what the guests see and how many will be told, then cancels', async () => {
+    const cancel = vi.fn(async () => undefined)
+    const read = vi
+      .fn()
+      .mockResolvedValueOnce({ cancelled: false, willMail: 12 })
+      .mockResolvedValueOnce({ cancelled: false, willMail: 12 })
+      .mockResolvedValue({ cancelled: true, willMail: 12 })
+    render(answering(ON, { guestInviteCancellation: read, cancelGuestInvite: cancel }))
+
+    await userEvent.click(await screen.findByRole('button', { name: text.cancelParty }))
+    const dialog = await dialogOf(text.cancelTitle)
+    expect(dialog).toHaveTextContent(text.cancelBody)
+    expect(dialog).toHaveTextContent(text.cancelMail(12))
+    expect(cancel).not.toHaveBeenCalled()
+
+    await userEvent.click(within(dialog).getByRole('button', { name: text.cancelConfirm }))
+
+    expect(cancel).toHaveBeenCalledWith('camille-et-sacha')
+    expect(await screen.findByText(text.cancelledStatus)).toBeVisible()
+    expect(screen.getByRole('button', { name: text.restoreParty })).toBeVisible()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it.each([
+    [0, text.cancelMailNone],
+    [1, text.cancelMailOne],
+  ])('says %s guest(s) will be told', async (count, line) => {
+    render(
+      answering(ON, {
+        guestInviteCancellation: vi.fn(async () => ({ cancelled: false, willMail: count })),
+      }),
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: text.cancelParty }))
+
+    expect(await dialogOf(text.cancelTitle)).toHaveTextContent(line)
+  })
+
+  it.each([
+    ['noAddress', text.cancelMailNone],
+    ['mailsOff', text.mailsOff],
+    ['inviteOff', text.cancelMailInviteOff],
+    ['noRelay', text.mailNoRelay],
+    ['noStart', text.mailNoStart],
+    ['unknown', text.mailUnknown],
+  ] as const)('cancelling, a count of zero with the reason %s says it', async (reason, line) => {
+    render(
+      answering(ON, {
+        guestInviteCancellation: vi.fn(async () => ({
+          cancelled: false,
+          willMail: 0,
+          reason,
+        })),
+      }),
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: text.cancelParty }))
+
+    const dialog = await dialogOf(text.cancelTitle)
+    expect(dialog).toHaveTextContent(line)
+    // Cancelling stays allowed, whatever the reason.
+    expect(within(dialog).getByRole('button', { name: text.cancelConfirm })).toBeEnabled()
+  })
+
+  it.each([
+    ['noneTold', text.restoreMailNone],
+    ['mailsOff', text.mailsOff],
+    ['inviteOff', text.restoreMailInviteOff],
+    ['begun', text.restoreMailBegun],
+  ] as const)('restoring, a count of zero with the reason %s says it', async (reason, line) => {
+    render(
+      answering(ON, {
+        guestInviteCancellation: vi.fn(async () => ({ cancelled: true, willMail: 0, reason })),
+      }),
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: text.restoreParty }))
+
+    expect(await dialogOf(text.restoreTitle)).toHaveTextContent(line)
+  })
+
+  it('changes nothing when the host backs out', async () => {
+    const cancel = vi.fn()
+    render(answering(ON, { cancelGuestInvite: cancel }))
+
+    await userEvent.click(await screen.findByRole('button', { name: text.cancelParty }))
+    await userEvent.click(
+      within(await dialogOf(text.cancelTitle)).getByRole('button', { name: fr.app.cancel }),
+    )
+
+    expect(cancel).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('reads the count again when the dialog opens: the mails of a cancellation leave after the page loaded', async () => {
+    const read = vi
+      .fn()
+      .mockResolvedValueOnce({ cancelled: true, willMail: 0, reason: 'noneTold' })
+      .mockResolvedValue({ cancelled: true, willMail: 1 })
+    render(answering(ON, { guestInviteCancellation: read }))
+
+    await userEvent.click(await screen.findByRole('button', { name: text.restoreParty }))
+
+    expect(await dialogOf(text.restoreTitle)).toHaveTextContent(text.restoreMailOne)
+    expect(read).toHaveBeenCalledTimes(2)
+  })
+
+  it('restores: says the replies stay closed and how many who were told will hear it is back', async () => {
+    const restore = vi.fn(async () => undefined)
+    const read = vi
+      .fn()
+      .mockResolvedValueOnce({ cancelled: true, willMail: 3 })
+      .mockResolvedValueOnce({ cancelled: true, willMail: 3 })
+      .mockResolvedValue({ cancelled: false, willMail: 3 })
+    render(answering(ON, { guestInviteCancellation: read, restoreGuestInvite: restore }))
+
+    expect(await screen.findByText(text.cancelledStatus)).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: text.restoreParty }))
+    const dialog = await dialogOf(text.restoreTitle)
+    expect(dialog).toHaveTextContent(text.restoreBody)
+    expect(dialog).toHaveTextContent(text.restoreMail(3))
+
+    await userEvent.click(within(dialog).getByRole('button', { name: text.restoreConfirm }))
+
+    expect(restore).toHaveBeenCalledWith('camille-et-sacha')
+    await waitFor(() => expect(screen.queryByText(text.cancelledStatus)).toBeNull())
+    expect(screen.getByRole('button', { name: text.cancelParty })).toBeVisible()
+  })
+
+  it.each([
+    [0, text.restoreMailNone],
+    [1, text.restoreMailOne],
+  ])('restoring says %s guest(s) will hear it', async (count, line) => {
+    render(
+      answering(ON, {
+        guestInviteCancellation: vi.fn(async () => ({ cancelled: true, willMail: count })),
+      }),
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: text.restoreParty }))
+
+    expect(await dialogOf(text.restoreTitle)).toHaveTextContent(line)
+  })
+
+  it('says why when the server refuses', async () => {
+    render(
+      answering(ON, {
+        cancelGuestInvite: vi.fn(async () => {
+          throw new ApiError(409, 'guestInvite.eventArchived')
+        }),
+      }),
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: text.cancelParty }))
+    await userEvent.click(
+      within(await dialogOf(text.cancelTitle)).getByRole('button', { name: text.cancelConfirm }),
+    )
+
+    expect(await screen.findByRole('alert')).toBeVisible()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('does not offer to cancel a closed event, but still offers to take back a cancellation', async () => {
+    const closed = render(
+      answering(ON, {
+        guestInviteCancellation: vi.fn(async () => ({
+          cancelled: false,
+          cancellable: false,
+          willMail: 0,
+          reason: null,
+        })),
+      }),
+    )
+    await screen.findByRole('region', { name: text.statusBarLabel })
+    expect(screen.queryByRole('button', { name: text.cancelParty })).toBeNull()
+    closed.unmount()
+
+    render(
+      answering(ON, {
+        guestInviteCancellation: vi.fn(async () => ({
+          cancelled: true,
+          cancellable: false,
+          willMail: 0,
+          reason: null,
+        })),
+      }),
+    )
+    expect(await screen.findByRole('button', { name: text.restoreParty })).toBeVisible()
+  })
+
+  it('offers nothing before the invitation is saved, and nothing the server cannot place', async () => {
+    render(
+      answering(aGuestInviteHost(), {
+        guestInviteCancellation: vi.fn(async () => {
+          throw new ApiError(404, 'guestInvite.notFound')
+        }),
+      }),
+    )
+
+    await screen.findByRole('region', { name: text.statusBarLabel })
+    expect(screen.queryByRole('button', { name: text.cancelParty })).toBeNull()
+  })
+})

@@ -33,7 +33,9 @@ export const makeViewInviteAddress =
     const opened = await openPublicRsvp(deps, token)
     if (!opened.ok) return opened
     const { event, invite, served } = opened.value
-    if (served.state === 'over') return err(DomainError.notFound('guestInvite.notAvailable'))
+    if (served.state === 'over' || served.state === 'cancelled') {
+      return err(DomainError.notFound('guestInvite.notAvailable'))
+    }
 
     const own = await findOwnReply(deps, event, key)
     if (!own.ok) return own

@@ -94,7 +94,7 @@ describe('FakeMembershipRepository user identity', () => {
   })
 })
 
-describe('FakeMembershipRepository.ownersToNotify', () => {
+describe('FakeMembershipRepository.hostsToNotify', () => {
   it('reads the linked preferences and digest state of each owner, and the account address', async () => {
     const users = new FakeUserRepository().seed(aUser({ id: HOST, email: 'hote@example.test' }))
     const preferences = new FakeMailPreferenceRepository()
@@ -110,7 +110,7 @@ describe('FakeMembershipRepository.ownersToNotify', () => {
       grantedAt: AT,
     })
 
-    expect(await repo.ownersToNotify(WEDDING)).toEqual([
+    expect(await repo.hostsToNotify(WEDDING)).toEqual([
       {
         userId: HOST,
         email: 'hote@example.test',
@@ -129,7 +129,7 @@ describe('FakeMembershipRepository.ownersToNotify', () => {
       grantedAt: AT,
     })
 
-    expect(await repo.ownersToNotify(WEDDING)).toEqual([
+    expect(await repo.hostsToNotify(WEDDING)).toEqual([
       {
         userId: HOST,
         email: 'user-host@unlinked.invalid',

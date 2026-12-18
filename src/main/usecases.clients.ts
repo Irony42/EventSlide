@@ -33,9 +33,11 @@ import { makeGetActivationFunnel } from '../application/usecases/site/getActivat
 import { makeGetDiagnostic } from '../application/usecases/site/getDiagnostic'
 import { makeListSiteAccounts } from '../application/usecases/site/listSiteAccounts'
 import { makeListSiteAudit } from '../application/usecases/site/listSiteAudit'
+import { makeGetSiteClientStats } from '../application/usecases/site/getSiteClientStats'
 import { makeListSiteClientEvents } from '../application/usecases/site/listSiteClientEvents'
 import { makeListSiteClients } from '../application/usecases/site/listSiteClients'
 import { makeApproveSignup } from '../application/usecases/signups/approveSignup'
+import { makeGetSignupOrigins } from '../application/usecases/signups/getSignupOrigins'
 import { makeListSignupsForOperator } from '../application/usecases/signups/listSignupsForOperator'
 import { makeRefuseSignup } from '../application/usecases/signups/refuseSignup'
 import { UPSTREAM_REPOSITORY } from '../infrastructure/config/linkFields'
@@ -145,6 +147,8 @@ export const clientsUseCases = (
       users: adapters.users,
       clock: adapters.clock,
     }),
+    // Where the signups come from: anonymous counters, numbers only (the "Create your wall" line).
+    getSignupOrigins: makeGetSignupOrigins({ signups: adapters.signups, clock: adapters.clock }),
     approveSignup: makeApproveSignup({
       signups: adapters.signups,
       provisionClientOwner,
@@ -164,6 +168,7 @@ export const clientsUseCases = (
     // The operator's reads (G2-14): the read model and the log, and nothing else.
     listSiteClients: makeListSiteClients({ overview: adapters.siteOverview }),
     listSiteClientEvents: makeListSiteClientEvents({ overview: adapters.siteOverview }),
+    getSiteClientStats: makeGetSiteClientStats({ stats: adapters.siteClientStats }),
     listSiteAccounts: makeListSiteAccounts({ overview: adapters.siteOverview }),
     listSiteAudit: makeListSiteAudit({ audit: adapters.audit }),
     getDiagnostic: makeGetDiagnostic({ facts: adapters.boxFacts }),

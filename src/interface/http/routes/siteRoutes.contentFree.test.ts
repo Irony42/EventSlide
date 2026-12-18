@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { AUDIT_ACTIONS } from '../../../domain/audit/auditAction'
 import { AUDIT_ACTOR_KINDS } from '../../../domain/audit/auditActor'
 import { AUDIT_SUBJECT_TYPES } from '../../../domain/audit/auditSubjectType'
+import { SIGNUP_ORIGIN_BUCKETS } from '../../../domain/signups/signupOrigin'
 import { SIGNUP_STATUSES } from '../../../domain/signups/signupRequest'
+import { CLIENT_LOCALES } from '../../../domain/clients/clientLocale'
 import { CLIENT_ROLES } from '../../../domain/clients/clientRole'
 import { EVENT_STATUSES } from '../../../domain/events/eventStatus'
 import { SITE_ROLES } from '../../../domain/users/siteRole'
@@ -112,6 +114,23 @@ const plant = async (site: SiteHarness): Promise<void> => {
       byteSize: 4_096,
     }),
   )
+  // An invitation, a reaction and a language counter on the planted event: the new route reads all three.
+  site.db
+    .prepare(
+      `INSERT INTO guest_invites (event_id, token, title, message, language, updated_at)
+       VALUES (?, ?, ?, ?, 'fr', ?)`,
+    )
+    .run(ID.eventK, 'invite-token-plant', PLANT.caption, PLANT.prompt, AT.toISOString())
+  site.db
+    .prepare(
+      `INSERT INTO reactions (id, event_id, photo_id, guest_id, kind, created_at) VALUES (?, ?, ?, ?, 'love', ?)`,
+    )
+    .run('reaction-plant', ID.eventK, PLANT.photoId, PLANT.guestId, AT.toISOString())
+  site.db
+    .prepare(
+      `INSERT INTO event_stats_counters (event_id, metric, day, value) VALUES (?, 'guestLocale:fr', '2026-12-17', 3)`,
+    )
+    .run(ID.eventK)
   await site.world.addAccount(
     aUser({
       id: '77777777-7777-4777-8777-777777777777',
@@ -173,6 +192,11 @@ const CALLS: readonly Call[] = [
     name: 'get /api/site/clients/:clientId/events',
     method: 'get',
     path: `/api/site/clients/${ID.clientK}/events`,
+  },
+  {
+    name: 'get /api/site/clients/:clientId/stats',
+    method: 'get',
+    path: `/api/site/clients/${ID.clientK}/stats`,
   },
   { name: 'get /api/site/accounts', method: 'get', path: '/api/site/accounts?limit=200' },
   { name: 'get /api/site/activation', method: 'get', path: '/api/site/activation?period=all' },
@@ -311,6 +335,7 @@ const CALLS: readonly Call[] = [
   },
   { name: 'get /api/site/signups', method: 'get', path: '/api/site/signups?limit=1' },
   { name: 'get /api/site/signups', method: 'get', path: '/api/site/signups' },
+  { name: 'get /api/site/signups/origins', method: 'get', path: '/api/site/signups/origins' },
   {
     name: 'post /api/site/signups/:signupId/approve',
     method: 'post',
@@ -360,6 +385,11 @@ const REFUSED: readonly Call[] = [
     name: 'get /api/site/clients/:clientId/events',
     method: 'get',
     path: '/api/site/clients/99999999-9999-4999-8999-999999999999/events',
+  },
+  {
+    name: 'get /api/site/clients/:clientId/stats',
+    method: 'get',
+    path: '/api/site/clients/99999999-9999-4999-8999-999999999999/stats',
   },
   { name: 'get /api/site/accounts', method: 'get', path: '/api/site/accounts?after=oui' },
   { name: 'get /api/site/audit', method: 'get', path: '/api/site/audit?actor=operateur' },
@@ -508,6 +538,8 @@ const CLOSED_SET = new Set<string>([
   ...AUDIT_ACTOR_KINDS,
   ...AUDIT_SUBJECT_TYPES,
   ...SIGNUP_STATUSES,
+  // The buckets of the origin counters: three constant strings and `direct`.
+  ...SIGNUP_ORIGIN_BUCKETS,
   ...Object.keys(AUDIT_ACTIONS),
   'mail',
   'link',
@@ -516,6 +548,8 @@ const CLOSED_SET = new Set<string>([
   ...DIAGNOSTIC_CHECKS,
   ...SERVER_HEALTH_STATES,
   ...DIAGNOSTIC_STATES,
+  // The language of an invitation: one of the seven (spec 44, track C).
+  ...CLIENT_LOCALES,
   // The histogram buckets and the direction of a change (spec 44): closed words.
   ...PHOTO_SIZE_BUCKETS,
   ...GUEST_SIZE_BUCKETS,
@@ -526,6 +560,13 @@ const CLOSED_SET = new Set<string>([
 
 /** What every key of every answer may be called. */
 const KEYS = new Set([
+  // The origin counters: numbers per bucket, nothing that identifies a request.
+  'origins',
+  'origin',
+  'last30',
+  'allTime',
+  'requested',
+  'opened',
   // The server monitor's answer (spec 44, section 3): counts, instants, flags and closed words.
   'health',
   'identity',
@@ -706,6 +747,29 @@ const KEYS = new Set([
   'checks',
   'state',
   'shared',
+  // One client's figures (spec 44, track C): counts, one closed language code, a rhythm of counts.
+  'totals',
+  'photos',
+  'hostPhotos',
+  'hostClips',
+  'clips',
+  'clipDurationMs',
+  'guests',
+  'telegramGuests',
+  'senders',
+  'reactions',
+  'guestLocales',
+  'fr',
+  'en',
+  'de',
+  'es',
+  'it',
+  'nl',
+  'pt',
+  'peakPerMinute',
+  'invitationLanguage',
+  'rhythmStart',
+  'rhythm',
   // How far an announcement has gone, and how many accounts it is owed to in all: numbers.
   'owed',
   // The instance statistics (spec 44): counts, sizes, instants, the seven languages, the five reactions and the

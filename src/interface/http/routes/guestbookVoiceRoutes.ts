@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { DomainError } from '../../../domain/shared/errors'
 import { asGuestbookEntryId } from '../../../domain/shared/ids'
 import type { StagedUploadStore } from '../../../application/ports/stagedUploadStore'
-import { requireGuest, requireRole } from '../middleware/authz'
+import { requireGuest, requireCapability } from '../middleware/authz'
 import { createDiskSpaceGuard } from '../middleware/diskSpaceGuard'
 import {
   GUESTBOOK_WRITES_PER_GUEST_PER_MINUTE,
@@ -189,7 +189,7 @@ export const guestbookVoiceRoutes = ({
    */
   router.get(
     '/events/:eventSlug/guestbook/:entryId/voice',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     withModerator(async ({ eventId, slug, actor }, req, res) => {
       const params = guestbookEntryParams.parse(req.params)
 
@@ -224,7 +224,7 @@ export const guestbookVoiceRoutes = ({
    */
   router.post(
     '/events/:eventSlug/guestbook/voice/open',
-    requireRole('owner', deps),
+    requireCapability('manageEvent', deps),
     withModerator(async ({ eventId, actor }, _req, res) => {
       const result = await usecases.openGuestbookVoice({ eventId, actor })
 
@@ -240,7 +240,7 @@ export const guestbookVoiceRoutes = ({
    */
   router.post(
     '/events/:eventSlug/guestbook/voice/keep-pending',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     withModerator(async ({ eventId, actor }, _req, res) => {
       const result = await usecases.keepPendingGuestbookVoices({ eventId, actor })
 

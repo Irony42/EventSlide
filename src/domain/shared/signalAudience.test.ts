@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MODERATION_ONLY_SIGNALS, canReceiveSignal } from './signalAudience'
+import { GUEST_FEED_SIGNALS, MODERATION_ONLY_SIGNALS, canReceiveSignal } from './signalAudience'
 
 describe('signal audience', () => {
   it('keeps the photo book signal off the public channel', () => {
@@ -59,5 +59,45 @@ describe('signal audience', () => {
       expect(canReceiveSignal(type, 'public')).toBe(true)
       expect(canReceiveSignal(type, 'moderation')).toBe(true)
     }
+  })
+  describe('the guest feed (the phones of the room)', () => {
+    it('a guest hears only the closed allow-list', () => {
+      for (const type of [
+        'photo.moderated',
+        'photo.deleted',
+        'photo.captionChanged',
+        'guest.erased',
+        'event.statusChanged',
+        'event.settingsChanged',
+      ]) {
+        expect(canReceiveSignal(type, 'guest')).toBe(true)
+      }
+      for (const type of [
+        'photo.uploaded',
+        'reaction.added',
+        'challenge.changed',
+        'guest.joined',
+        'reel.queued',
+        'book.changed',
+        'mission.changed',
+        'something.nobodyListedYet',
+      ]) {
+        expect(canReceiveSignal(type, 'guest')).toBe(false)
+      }
+    })
+    it('a new bus type is invisible to guests until listed, whereas the public default lets it through', () => {
+      expect(canReceiveSignal('brand.newFact', 'guest')).toBe(false)
+      expect(canReceiveSignal('brand.newFact', 'public')).toBe(true)
+    })
+    it('lists exactly the guest signals', () => {
+      expect([...GUEST_FEED_SIGNALS]).toEqual([
+        'photo.moderated',
+        'photo.deleted',
+        'photo.captionChanged',
+        'guest.erased',
+        'event.statusChanged',
+        'event.settingsChanged',
+      ])
+    })
   })
 })

@@ -5,6 +5,7 @@ import {
   type RsvpSource,
 } from '../../domain/guestRsvps/rsvp'
 import { rsvpCutoffs } from '../../domain/guestRsvps/rsvpExpiry'
+import { decideContactChange } from '../../domain/guestMail/guestContactChange'
 import { rsvpAdmissionFor } from '../../domain/guestRsvps/rsvpLimits'
 import {
   asEventId,
@@ -21,6 +22,7 @@ import type {
   GuestRsvpRepository,
 } from '../../application/ports/guestRsvpRepository'
 import type { Db } from './connection'
+import { rolesHolding } from './eventRoleSql'
 import { fromIsoText, fromNullableIsoText, toIsoText } from './rowMapping'
 
 /**
@@ -32,7 +34,7 @@ import { fromIsoText, fromNullableIsoText, toIsoText } from './rowMapping'
 
 /** What a reply reads back. The insert names its own list: `absent_note_guest_id` is never written by an admission. */
 const COLUMNS = `id, event_id, household_id, edit_token_hash, name, answer, adults, kids, details,
-                 diet, message, source, created_at, updated_at`
+                 diet, message, source, created_at, updated_at, guest_updated_at`
 const READ_COLUMNS = `${COLUMNS}, absent_note_guest_id`
 
 interface RsvpRow {
@@ -50,6 +52,7 @@ interface RsvpRow {
   readonly source: string
   readonly created_at: string
   readonly updated_at: string
+  readonly guest_updated_at: string | null
   readonly absent_note_guest_id: string | null
 }
 
@@ -74,6 +77,7 @@ const toRsvp = (row: RsvpRow): GuestRsvp =>
     source: row.source as RsvpSource,
     createdAt: fromIsoText(row.created_at),
     updatedAt: fromIsoText(row.updated_at),
+    guestUpdatedAt: fromNullableIsoText(row.guest_updated_at),
     absentNoteGuestId: row.absent_note_guest_id,
   })
 
@@ -86,6 +90,14 @@ const contentParams = (rsvp: GuestRsvp) => ({
   diet: rsvp.diet,
   message: rsvp.message,
   updated_at: toIsoText(rsvp.updatedAt),
+})
+
+/** Who the replies summary may go to: every role that holds `receiveHostNotices`, from the domain table. */
+const HOST_ROLES = rolesHolding('receiveHostNotices')
+
+/** What only a guest's write sets: a host's `update` never names it. */
+const guestParams = (rsvp: GuestRsvp) => ({
+  guest_updated_at: rsvp.guestUpdatedAt === null ? null : toIsoText(rsvp.guestUpdatedAt),
 })
 
 export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
@@ -187,13 +199,39 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
     const insert = this.db.prepare(
       `INSERT INTO guest_rsvps (${COLUMNS})
             VALUES (@id, @event_id, @household_id, @edit_token_hash, @name, @answer, @adults, @kids,
-                    @details, @diet, @message, @source, @created_at, @updated_at)`,
+                    @details, @diet, @message, @source, @created_at, @updated_at,
+                    @guest_updated_at)`,
     )
     const change = this.db.prepare(
       `UPDATE guest_rsvps
           SET name = @name, answer = @answer, adults = @adults, kids = @kids, details = @details,
-              diet = @diet, message = @message, updated_at = @updated_at
+              diet = @diet, message = @message, updated_at = @updated_at,
+              guest_updated_at = @guest_updated_at
         WHERE event_id = @event_id AND id = @id`,
+    )
+
+    const heldContact = this.db.prepare<
+      [string],
+      { readonly email: string; readonly stop_token: string }
+    >(`SELECT email, stop_token FROM guest_rsvp_contacts WHERE rsvp_id = ?`)
+    const heldCounter = this.db.prepare<
+      [string],
+      { readonly day: string; readonly changes: number }
+    >(`SELECT day, changes FROM guest_address_changes WHERE rsvp_id = ?`)
+    const writeContact = this.db.prepare(
+      `INSERT INTO guest_rsvp_contacts (rsvp_id, event_id, email, stop_token, created_at)
+            VALUES (@rsvp_id, @event_id, @email, @stop_token, @created_at)
+       ON CONFLICT (rsvp_id) DO UPDATE SET email = excluded.email,
+              stop_token = excluded.stop_token`,
+    )
+    const writeCounter = this.db.prepare(
+      `INSERT INTO guest_address_changes (rsvp_id, day, changes) VALUES (@rsvp_id, @day, @changes)
+       ON CONFLICT (rsvp_id) DO UPDATE SET day = excluded.day, changes = excluded.changes`,
+    )
+    // A link armed for the old address must not open the reply of the new one (or of none).
+    const dropLinks = this.db.prepare<[string]>(`DELETE FROM guest_recover_links WHERE rsvp_id = ?`)
+    const dropContact = this.db.prepare<[string]>(
+      `DELETE FROM guest_rsvp_contacts WHERE rsvp_id = ?`,
     )
 
     // One write transaction, taken up front (`immediate`): the counts below are the last
@@ -224,8 +262,61 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
         // A yes the places cannot hold is stored as a waiting-list entry: it takes no place.
         const stored = decision === 'waitlist' ? rsvp.withAnswer('waitlist') : rsvp
 
+        // The address (spec 45), judged **after** the ceilings and before any write: a refused or gone admission
+        // writes none, and an address refused writes nothing, not even the reply. Same transaction, same rule as the
+        // fake (`decideContactChange`).
+        const contactId = existing?.id ?? rsvp.id
+        const contactDay = toIsoText(rsvp.updatedAt).slice(0, 10)
+        const contact = decideContactChange(
+          (() => {
+            const row = heldContact.get(contactId)
+            return row === undefined
+              ? null
+              : {
+                  email: row.email,
+                  stopToken: row.stop_token,
+                }
+          })(),
+          (() => {
+            const row = heldCounter.get(contactId)
+            return row === undefined
+              ? null
+              : { addressChanges: row.changes, addressChangesDay: row.day }
+          })(),
+          limits.contact,
+          contactDay,
+        )
+        if (contact.kind === 'refused') return { kind: 'addressRefused' }
+        const applyContact = (): void => {
+          if (contact.kind === 'remove') {
+            dropLinks.run(contactId)
+            dropContact.run(contactId)
+          }
+          if (contact.kind === 'write') {
+            dropLinks.run(contactId)
+            writeContact.run({
+              rsvp_id: contactId,
+              event_id: rsvp.eventId,
+              email: contact.email,
+              stop_token: contact.stopToken,
+              created_at: toIsoText(rsvp.updatedAt),
+            })
+            writeCounter.run({
+              rsvp_id: contactId,
+              day: contact.addressChangesDay,
+              changes: contact.addressChanges,
+            })
+          }
+        }
+
         if (existing !== undefined) {
-          change.run({ event_id: existing.eventId, id: existing.id, ...contentParams(stored) })
+          change.run({
+            event_id: existing.eventId,
+            id: existing.id,
+            ...contentParams(stored),
+            ...guestParams(stored),
+          })
+          applyContact()
           return { kind: 'updated', rsvp: existing.withContentOf(stored) }
         }
         insert.run({
@@ -236,7 +327,9 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
           source: rsvp.source,
           created_at: toIsoText(rsvp.createdAt),
           ...contentParams(stored),
+          ...guestParams(stored),
         })
+        applyContact()
         return { kind: 'added', rsvp: stored }
       })
       .immediate()
@@ -259,6 +352,31 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
         ...contentParams(rsvp),
       })
     return result.changes > 0
+  }
+
+  async consumeRecoverAndRotate(
+    eventId: EventId,
+    tokenHash: string,
+    now: Date,
+    editTokenHash: string,
+  ): Promise<GuestRsvpId | null> {
+    // One write transaction: the link is consumed and the token replaced together, or neither.
+    return this.db.transaction((): GuestRsvpId | null => {
+      const link = this.db
+        .prepare<[string, string, string], { readonly rsvp_id: string }>(
+          `DELETE FROM guest_recover_links
+            WHERE event_id = ? AND token_hash = ? AND expires_at > ? RETURNING rsvp_id`,
+        )
+        .get(eventId, tokenHash, toIsoText(now))
+      if (link === undefined) return null
+      // The link's foreign key is the reply: a link that exists has its reply (a gone reply took its links with it).
+      this.db
+        .prepare<[string, string, string]>(
+          `UPDATE guest_rsvps SET edit_token_hash = ? WHERE event_id = ? AND id = ?`,
+        )
+        .run(editTokenHash, eventId, link.rsvp_id)
+      return asGuestRsvpId(link.rsvp_id)
+    })()
   }
 
   async setHousehold(
@@ -387,10 +505,21 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
       .map((row) => asEventId(row.event_id))
   }
 
+  async eventsWithGuestRepliesSince(since: Date): Promise<readonly EventId[]> {
+    return this.db
+      .prepare<[string], { readonly event_id: string }>(
+        `SELECT DISTINCT event_id FROM guest_rsvps
+          WHERE source <> 'host' AND created_at >= ?
+          ORDER BY event_id`,
+      )
+      .all(toIsoText(since))
+      .map((row) => asEventId(row.event_id))
+  }
+
   async digestCandidates(): Promise<readonly DigestCandidate[]> {
     return this.db
       .prepare<
-        [],
+        string[],
         {
           readonly event_id: string
           readonly user_id: string
@@ -402,12 +531,12 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
         `SELECT m.event_id, m.user_id, m.rsvp_seen_at, m.rsvp_digest_at, MAX(r.updated_at) AS last_change
            FROM event_memberships m
            JOIN guest_rsvps r ON r.event_id = m.event_id
-          WHERE m.rsvp_digest = 1 AND m.role = 'owner'
+          WHERE m.rsvp_digest = 1 AND m.role IN ${HOST_ROLES.sql}
           GROUP BY m.event_id, m.user_id
          HAVING MAX(r.updated_at) > MAX(COALESCE(m.rsvp_seen_at, ''), COALESCE(m.rsvp_digest_at, ''))
           ORDER BY m.event_id, m.user_id`,
       )
-      .all()
+      .all(...HOST_ROLES.params)
       .map((row) => ({
         eventId: asEventId(row.event_id),
         userId: asUserId(row.user_id),
