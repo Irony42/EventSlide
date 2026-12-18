@@ -39,6 +39,8 @@ const PLAN: BookPlan = {
   includedMessages: 1,
   extraMessages: 0,
   hearts: { p1: 3 },
+  photoNumbers: {},
+  selectionNumbers: {},
   photographers: [{ guestId: asGuestId('g1'), photoCount: 3 }],
   favouritesPage: null,
   guestbookPage: 7,

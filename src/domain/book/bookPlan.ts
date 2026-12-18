@@ -58,6 +58,15 @@ export interface BookPlan {
   readonly extraMessages: number
   /** Hearts of the retained photographs, frozen; photographs with none are absent. */
   readonly hearts: Readonly<Record<string, number>>
+  /**
+   * The rank of every photograph of `BookInput.photos` (all the published ones) in the order they
+   * arrived, from 1 and with no gap on that set: a photograph the selection left out keeps its number,
+   * so a page that shows the numbers of its photographs shows a hole where the selection skipped.
+   * Frozen at the first pass; a plan stored before spec 46 has none (`{}`).
+   */
+  readonly photoNumbers: Readonly<Record<string, number>>
+  /** The rank of each **retained** photograph among the retained ones, from 1: the same order, with no hole. */
+  readonly selectionNumbers: Readonly<Record<string, number>>
   /** The photographers of the retained photographs, most photographs first. */
   readonly photographers: readonly PlanPhotographer[]
   /** Page numbers of the two sections the contents page lists, or `null`. */
@@ -263,6 +272,15 @@ const messagePages = (messages: readonly BookMessage[]): GuestbookEntryId[][] =>
   return pages
 }
 
+/** The rank, from 1, of each photograph in arrival order (ties broken by id: a total order). */
+export const numbersOf = (photos: readonly BookPhoto[]): Record<string, number> => {
+  const numbers: Record<string, number> = {}
+  ;[...photos].sort(byArrival).forEach((photo, index) => {
+    numbers[photo.id] = index + 1
+  })
+  return numbers
+}
+
 /**
  * **The** function of spec 26: the pages of a book from frozen numbers.
  *
@@ -413,6 +431,8 @@ export const composeBook = (input: BookInput, options: BookOptionsV2): BookPlan 
       ? Math.max(0, input.counts.messages - messages.length)
       : 0,
     hearts,
+    photoNumbers: numbersOf(input.photos),
+    selectionNumbers: numbersOf(selected),
     photographers,
     favouritesPage,
     guestbookPage,

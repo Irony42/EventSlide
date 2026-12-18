@@ -102,6 +102,8 @@ const PLAN: BookPlan = {
   includedMessages: 0,
   extraMessages: 0,
   hearts: {},
+  photoNumbers: {},
+  selectionNumbers: {},
   photographers: [],
   favouritesPage: null,
   guestbookPage: null,
