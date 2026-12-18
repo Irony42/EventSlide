@@ -9,7 +9,13 @@ import {
   rsvpStoppedMail,
   rsvpUnansweredPageUrl,
 } from '../../../domain/mail/rsvpFamilyMails'
+import {
+  rsvpFirstMail,
+  rsvpFreedMail,
+  rsvpWaitlistPageUrl,
+} from '../../../domain/mail/rsvpGuestFlowMails'
 import { rsvpErasureMail, rsvpErasurePageUrl } from '../../../domain/mail/rsvpNoticeMails'
+import { freedKey, slotsFreed } from '../../../domain/guestMail/slotsFreed'
 import { isFresh } from '../../../domain/notices/noticeFreshness'
 import type { NoticeKind } from '../../../domain/notices/noticeKind'
 import { DEFAULT_NOTICE_TIME_ZONE, inQuietHours } from '../../../domain/notices/quietHours'
@@ -40,7 +46,7 @@ import type { Logger } from '../../ports/logger'
 import type { MailBudget } from '../../ports/mailBudget'
 import type { Mailer } from '../../ports/mailer'
 import type { MembershipRepository } from '../../ports/userRepository'
-import { clientToWriteAbout } from './noticeAudience'
+import { clientToWriteAbout, hostsToNotify } from './noticeAudience'
 import { deliverNotice, type DeliveryResult } from './noticeDelivery'
 
 /**
@@ -50,9 +56,13 @@ import { deliverNotice, type DeliveryResult } from './noticeDelivery'
  *   (no family, like the warning before a purge);
  * - **R3**, three days before the deadline, while households of the guest list have not answered;
  * - **R4**, the summary once the **deadline** stopped the replies (not a closing by hand, not the party's start);
- * - **R5**, every place is taken (**one per capacity value**: the key is `full@<capacity>`).
+ * - **R5**, every place is taken (**one per capacity value**: the key is `full@<capacity>`);
+ * - **H1** (spec 45), a place was freed while a waiting reply **fits** in the free places (`slotsFreed`), key
+ *   `freed@<free>/<waiting>`, **at most three per event**, from the R5 candidates;
+ * - **H2** (spec 45), the first reply a guest gave, key `first`, worth sending 48 hours, **only to the owners who did not tick the
+ *   daily summary** (R2): it tells them the summary exists.
  *
- * R3 to R5 are of the `rsvp` family: an owner who switched it off is not written to, and `HOST_MAIL_NOTICES=off`
+ * R3 to R5, H1 and H2 are of the `rsvp` family: an owner who switched it off is not written to, and `HOST_MAIL_NOTICES=off`
  * (`hostMailNotices` false) stops them, candidates and all, while R1 goes on. Every one follows `deliverNotice`'s
  * order (stale, quiet hours, recipients, budget, noted before sent). Without a relay **nothing is sent and nothing is
  * noted**, so no notice is skipped the day one is configured.
@@ -69,6 +79,12 @@ import { deliverNotice, type DeliveryResult } from './noticeDelivery'
  *
  * Run **before** `purgeExpiredRsvps` in the same pass. It never throws: an event that cannot be examined is `failed`.
  */
+
+/** H1 is held to this many per event: a house that keeps filling and emptying is not a stream of mails. */
+const FREED_MAX_PER_EVENT = 3
+
+/** H2 looks at the events whose first guest reply came within this long (its own validity). */
+const FIRST_LOOKBACK_DAYS = 2
 
 /** How far ahead replies are looked for: the furthest level. */
 const HORIZON_DAYS = 7
@@ -108,11 +124,11 @@ export interface SweepRsvpNoticesDeps {
   >
   readonly rsvps: Pick<
     GuestRsvpRepository,
-    'count' | 'listByEvent' | 'eventsWithRepliesExpiringBefore'
+    'count' | 'listByEvent' | 'eventsWithRepliesExpiringBefore' | 'eventsWithGuestRepliesSince'
   >
   readonly households: Pick<GuestHouseholdRepository, 'listByEvent'>
   readonly memberships: Pick<MembershipRepository, 'ownersToNotify'>
-  readonly notices: EventMailNoticeLedger
+  readonly notices: Pick<EventMailNoticeLedger, 'note' | 'has' | 'countOf'>
   readonly budget: Pick<MailBudget, 'take' | 'count'>
   readonly mailer: Mailer
   readonly clock: Clock
@@ -178,6 +194,8 @@ export const makeSweepRsvpNotices = (deps: SweepRsvpNoticesDeps): SweepRsvpNotic
     }
 
     let candidates: readonly EventId[]
+    /** The events with a guest reply in the last 48 hours: the only ones H2 looks at. */
+    let firstCandidates: ReadonlySet<EventId> = new Set()
     try {
       const horizon = addDays(now, HORIZON_DAYS)
       const byRetention = await rsvps.eventsWithRepliesExpiringBefore(horizon)
@@ -198,7 +216,13 @@ export const makeSweepRsvpNotices = (deps: SweepRsvpNoticesDeps): SweepRsvpNotic
         ? await invites.eventsWithRsvpDeadlineBetween(fromDay, toDay)
         : []
       const byCapacity = hostMailNotices ? await invites.eventsWithRsvpCapacity(now) : []
-      candidates = [...new Set([...byRetention, ...byPurge, ...byDeadline, ...byCapacity])]
+      const byFirst = hostMailNotices
+        ? await rsvps.eventsWithGuestRepliesSince(addDays(now, -FIRST_LOOKBACK_DAYS))
+        : []
+      firstCandidates = new Set(byFirst)
+      candidates = [
+        ...new Set([...byRetention, ...byPurge, ...byDeadline, ...byCapacity, ...byFirst]),
+      ]
     } catch (error) {
       logger.error('replies notices could not list the events', {
         error: error instanceof Error ? error.message : String(error),
@@ -219,7 +243,7 @@ export const makeSweepRsvpNotices = (deps: SweepRsvpNoticesDeps): SweepRsvpNotic
         const locale = client?.locale ?? event.settings.wallLanguage
         const eventName = event.name.value
         const slug = event.slug.value
-        const owners = async () => memberships.ownersToNotify(eventId)
+        const owners = async () => hostsToNotify(memberships, eventId)
 
         // ---- R1: the warning before the replies are erased ------------------------------------------------
         const erasure = rsvpErasureDate(
@@ -349,6 +373,74 @@ export const makeSweepRsvpNotices = (deps: SweepRsvpNoticesDeps): SweepRsvpNotic
               }),
           })
           tally(eventId, 'rsvpFull', result)
+        }
+
+        // ---- H1: a place was freed while a waiting reply fits in it -----------------------------------------
+        const found = guestMayWrite(state)
+          ? slotsFreed(
+              stats,
+              replyList
+                .filter((reply) => reply.answer === 'waitlist')
+                .map((reply) => ({ people: reply.people })),
+              settings.form,
+            )
+          : null
+        if (
+          found !== null &&
+          !(await notices.has(eventId, 'rsvpFreed', freedKey(found))) &&
+          (await notices.countOf(eventId, 'rsvpFreed')) < FREED_MAX_PER_EVENT
+        ) {
+          const result = await deliverNotice(deps, {
+            eventId,
+            kind: 'rsvpFreed',
+            key: freedKey(found),
+            family: 'rsvp',
+            owners: await owners(),
+            // Worth sending while the condition holds, and it was just read.
+            fresh: true,
+            quiet,
+            now,
+            build: (to) =>
+              rsvpFreedMail({
+                to,
+                locale,
+                eventName,
+                pageUrl: rsvpWaitlistPageUrl(publicUrl, slug),
+                found,
+              }),
+          })
+          tally(eventId, 'rsvpFreed', result)
+        }
+
+        // ---- H2: the first reply of a guest ---------------------------------------------------------------
+        const guestReplies = replyList.filter((reply) => reply.source !== 'host')
+        if (
+          firstCandidates.has(eventId) &&
+          guestReplies.length > 0 &&
+          !(await notices.has(eventId, 'rsvpFirst', 'first'))
+        ) {
+          const firstAt = new Date(
+            Math.min(...guestReplies.map((reply) => reply.createdAt.getTime())),
+          )
+          const result = await deliverNotice(deps, {
+            eventId,
+            kind: 'rsvpFirst',
+            key: 'first',
+            family: 'rsvp',
+            // Whoever ticked the daily summary already has the news: only the others learn that it exists.
+            owners: (await owners()).filter((owner) => !owner.rsvpDigest),
+            fresh: isFresh('rsvpFirst', firstAt, now),
+            quiet,
+            now,
+            build: (to) =>
+              rsvpFirstMail({
+                to,
+                locale,
+                eventName,
+                pageUrl: rsvpErasurePageUrl(publicUrl, slug),
+              }),
+          })
+          tally(eventId, 'rsvpFirst', result)
         }
       } catch {
         failed.push(eventId)

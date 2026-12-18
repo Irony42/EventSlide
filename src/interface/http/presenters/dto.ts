@@ -2396,6 +2396,11 @@ export interface RsvpDto {
 
 export interface RsvpResponseDto {
   readonly rsvp: RsvpDto
+  /**
+   * Only on the answer to a promotion (`PUT …/rsvps/:id`, `waitlist` to `yes`) of a guest who gave an address (spec 45, G3): `sent`, `held`
+   * (it waits for the day's budget, the box sends it later) or `unsent` (it could not leave). Absent otherwise.
+   */
+  readonly guestMail?: 'sent' | 'held' | 'unsent'
 }
 
 export interface RsvpStatsDto {

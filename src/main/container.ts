@@ -843,6 +843,7 @@ export const createContainer = async (
           purgeExpiredRsvps: usecases.purgeExpiredRsvps,
           sweepSignups: usecases.sweepSignups,
           pruneMailBudget: usecases.pruneMailBudget,
+          sweepGuestMails: usecases.sweepGuestMails,
           sweepRsvpNotices: usecases.sweepRsvpNotices,
           sweepRsvpDigests: usecases.sweepRsvpDigests,
           sweepEventNotices: usecases.sweepEventNotices,

@@ -302,8 +302,8 @@ describe('limited places (spec 30, lot 4)', () => {
       const kept = await correct('waitlist')
       const promoted = await correct('yes')
 
-      expect(kept.ok && kept.value.answer).toBe('waitlist')
-      expect(promoted.ok && promoted.value.answer).toBe('yes')
+      expect(kept.ok && kept.value.rsvp.answer).toBe('waitlist')
+      expect(promoted.ok && promoted.value.rsvp.answer).toBe('yes')
       expect(await scene.rsvps.yesPeople(WEDDING)).toBe(3)
     })
 

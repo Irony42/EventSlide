@@ -301,6 +301,14 @@ export class FakeGuestRsvpRepository implements GuestRsvpRepository {
     return [...events].sort()
   }
 
+  async eventsWithGuestRepliesSince(since: Date): Promise<readonly EventId[]> {
+    const events = new Set<EventId>()
+    for (const row of this.rows.values()) {
+      if (row.source !== 'host' && row.createdAt.getTime() >= since.getTime()) events.add(row.eventId)
+    }
+    return [...events].sort()
+  }
+
   async digestCandidates(): Promise<readonly DigestCandidate[]> {
     const found: DigestCandidate[] = []
     for (const [memberKey, seenAt] of this.members) {

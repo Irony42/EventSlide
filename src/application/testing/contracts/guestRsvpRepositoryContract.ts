@@ -947,6 +947,16 @@ export const guestRsvpRepositoryContract = (
         expect(await repo.deleteExpired(day(CLOSED, 30))).toBe(1)
       })
 
+      it('names the events with a reply a guest gave since an instant, and not one the host typed (H2 candidates)', async () => {
+        const since = new Date('2026-12-13T10:00:00.000Z')
+        await add({ id: 'rsvp-old', createdAt: new Date('2026-12-13T09:59:59.000Z') })
+        await add({ id: 'rsvp-host', eventId: 'evt-gala', source: 'host', createdAt: since })
+        expect(await repo.eventsWithGuestRepliesSince(since)).toEqual([])
+
+        await add({ id: 'rsvp-new', eventId: 'evt-gala', createdAt: since })
+        expect(await repo.eventsWithGuestRepliesSince(since)).toEqual([GALA])
+      })
+
       it('names the events with a reply whose retention ends at or before the horizon, and no other (R1 candidates)', async () => {
         await add({ id: 'rsvp-1' })
         await add({ id: 'rsvp-gala', eventId: 'evt-gala' })

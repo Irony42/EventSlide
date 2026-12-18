@@ -5,6 +5,8 @@ import { makeExportRsvps } from '../usecases/guestRsvps/exportRsvps'
 import { makeGetRsvpForm } from '../usecases/guestRsvps/getRsvpForm'
 import { makeHostAddRsvp } from '../usecases/guestRsvps/hostAddRsvp'
 import { makeHostDeleteRsvp } from '../usecases/guestRsvps/hostDeleteRsvp'
+import { makePromoteGuestMail } from '../usecases/guestMail/promoteGuestMail'
+import { makeSweepGuestMails } from '../usecases/guestMail/sweepGuestMails'
 import { makeHostUpdateRsvp } from '../usecases/guestRsvps/hostUpdateRsvp'
 import { makeListRsvps } from '../usecases/guestRsvps/listRsvps'
 import { makeSetRsvpDigest } from '../usecases/guestRsvps/setRsvpDigest'
@@ -131,6 +133,8 @@ export interface RsvpScene extends GuestInviteScene {
   readonly guestMail: GuestMailReceipts
   /** G2 (spec 45): the recovery of a lost link. */
   readonly recover: GuestRecover
+  /** G3 (spec 45): the queue the retention sweep replays. */
+  readonly sweepGuestMails: ReturnType<typeof makeSweepGuestMails>
   readonly gate: ReturnType<typeof createGuestMailGate>
   readonly viewOwnMail: ReturnType<typeof makeViewOwnMail>
   readonly stopMails: ReturnType<typeof makeStopGuestMails>
@@ -188,6 +192,8 @@ export const rsvpScene = async (
     publicUrl: 'https://app.example.test',
   }
   const guestMail = makeGuestMailReceipts(mailDeps)
+  const promotion = makePromoteGuestMail(mailDeps)
+  const sweepGuestMails = makeSweepGuestMails({ ...mailDeps, events, invites, clock })
   const recover = makeGuestRecover({ ...mailDeps, events, invites, households, clock })
   const retired: string[] = []
   const invalidateBook = async (eventId: string, reason: string): Promise<void> =>
@@ -220,7 +226,15 @@ export const rsvpScene = async (
     preferences,
     setDigest: makeSetRsvpDigest({ ...access, preferences }),
     hostAdd: makeHostAddRsvp({ ...access, rsvps, audit, bus, ids, clock }),
-    hostUpdate: makeHostUpdateRsvp({ ...access, rsvps, households, audit, bus, clock }),
+    hostUpdate: makeHostUpdateRsvp({
+      ...access,
+      rsvps,
+      households,
+      audit,
+      bus,
+      clock,
+      promotion,
+    }),
     hostDelete: makeHostDeleteRsvp({ ...access, rsvps, audit, bus, clock, ...hooks }),
     exportCsv: makeExportRsvps({ ...access, rsvps, households, audit, clock }),
     markSeen: makeMarkRsvpsSeen({ ...access, rsvps, clock }),
@@ -260,6 +274,7 @@ export const rsvpScene = async (
     mailThrottle,
     guestMail,
     recover,
+    sweepGuestMails,
     gate,
     submit: makeSubmitRsvp({
       ...publicAccess,

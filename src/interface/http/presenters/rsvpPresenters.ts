@@ -1,3 +1,4 @@
+import type { HostUpdatedRsvp } from '../../../application/usecases/guestRsvps/hostUpdateRsvp'
 import type { GuestRsvp } from '../../../domain/guestRsvps/rsvp'
 import type { RsvpSettings } from '../../../domain/guestRsvps/rsvpSettings'
 import type { RsvpStats } from '../../../domain/guestRsvps/rsvpStats'
@@ -115,6 +116,15 @@ export const toRsvpDto = (rsvp: GuestRsvp, hasMail = false): RsvpDto => ({
 })
 
 export const toRsvpResponseDto = (rsvp: GuestRsvp): RsvpResponseDto => ({ rsvp: toRsvpDto(rsvp) })
+
+/**
+ * The answer to the host's correction (`PUT …/rsvps/:id`): the reply, and, when the correction was a promotion that tried to write
+ * to the guest (spec 45, G3), what became of the mail. `guestMail` is absent for any other correction.
+ */
+export const toRsvpUpdatedDto = (updated: HostUpdatedRsvp): RsvpResponseDto => ({
+  rsvp: toRsvpDto(updated.rsvp),
+  ...(updated.guestMail === 'none' ? {} : { guestMail: updated.guestMail }),
+})
 
 export const toRsvpFormResponseDto = (view: RsvpFormView): RsvpFormResponseDto => ({
   rsvpForm: toSettingsDto(view),

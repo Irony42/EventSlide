@@ -8,6 +8,7 @@
  *
  * - `rsvpErasure`: the replies will be erased (R1, no family: like the purge notice, it is not switchable);
  * - `rsvpDeadline`, `rsvpStopped`, `rsvpFull`: the replies' calendar (R3, R4, R5, family `rsvp`);
+ * - `rsvpFreed`, `rsvpFirst`: a place was freed while replies wait (H1, spec 45, at most 3 per event) and the first guest reply (H2), family `rsvp`;
  * - `eventClosed`, `windowEnding`, `jobDone`: the life of the event (A3, A5, A2, family `event`);
  * - `feedbackAsk`: the one mail that asks a host for their opinion after a finished evening (spec 43, family `event`;
  *   its key is `ask:<account>`).
@@ -21,6 +22,8 @@ export const NOTICE_KINDS = [
   'rsvpDeadline',
   'rsvpStopped',
   'rsvpFull',
+  'rsvpFreed',
+  'rsvpFirst',
   'eventClosed',
   'windowEnding',
   'jobDone',
@@ -46,6 +49,8 @@ const FAMILY_OF: Readonly<Record<NoticeKind, MailFamily | null>> = {
   rsvpDeadline: 'rsvp',
   rsvpStopped: 'rsvp',
   rsvpFull: 'rsvp',
+  rsvpFreed: 'rsvp',
+  rsvpFirst: 'rsvp',
   eventClosed: 'event',
   windowEnding: 'event',
   jobDone: 'event',

@@ -66,6 +66,17 @@ export const eventMailNoticeLedgerContract = (
       expect(await ledger.note(EVENT, 'rsvpFull', 'full@150', AT)).toBe(true)
     })
 
+    it('counts the notices of one kind of one event, whatever their key', async () => {
+      await ledger.note(EVENT, 'rsvpFreed', 'freed@2/3', AT)
+      await ledger.note(EVENT, 'rsvpFreed', 'freed@1/2', AT)
+      await ledger.note(EVENT, 'rsvpFull', 'full@120', AT)
+      await ledger.note(OTHER, 'rsvpFreed', 'freed@2/3', AT)
+
+      expect(await ledger.countOf(EVENT, 'rsvpFreed')).toBe(2)
+      expect(await ledger.countOf(EVENT, 'rsvpFirst')).toBe(0)
+      expect(await ledger.countOf(OTHER, 'rsvpFreed')).toBe(1)
+    })
+
     it('answers for one event only', async () => {
       await ledger.note(EVENT, 'windowEnding', '2026-12-13T10:00:00.000Z', AT)
 

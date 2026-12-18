@@ -26,4 +26,7 @@ export interface EventMailNoticeLedger {
 
   /** Whether the notice was already noted. */
   has(eventId: EventId, kind: NoticeKind, key: string): Promise<boolean>
+
+  /** How many notices of this kind the event has been noted for, whatever their key (H1 is held to three per event). */
+  countOf(eventId: EventId, kind: NoticeKind): Promise<number>
 }
