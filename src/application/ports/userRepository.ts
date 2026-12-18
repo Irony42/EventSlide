@@ -162,10 +162,10 @@ export interface MembershipWithUser extends Membership {
 }
 
 /**
- * An owner the box may write to about an event (spec 32): the address, what the account chose to
- * receive, and this owner's digest state for the event.
+ * A host (an owner or a co-host) the box may write to about an event (spec 32): the address, what the
+ * account chose to receive, and this host's digest state for the event.
  */
-export interface NoticeOwner {
+export interface NoticeHost {
   readonly userId: UserId
   /** The account's address, as stored (normalised). */
   readonly email: string
@@ -180,7 +180,7 @@ export interface NoticeOwner {
  * Roles are per event, never global.
  *
  * This is the port the authorization middleware calls on every `/admin` request, and
- * the reason `requireRole('moderator')` means "moderator **of the event in this URL**"
+ * the reason `requireCapability('moderate')` means "moderator **of the event in this URL**"
  * rather than "is logged in". 1.0 had a single `partyId` column on the user row, so a
  * user belonged to exactly one party and there was no notion of a role at all.
  */
@@ -197,10 +197,10 @@ export interface MembershipRepository {
    * never expires while it is being used.
    *
    * Putting it here rather than in the middleware is what makes it hold everywhere. Every
-   * authorization decision in this product — `requireRole`, `mediaRoutes`' own viewer
+   * authorization decision in this product — `requireCapability`, `mediaRoutes`' own viewer
    * resolution, and the sixteen use cases that check an actor for themselves, including
    * `registerModerator`, which is how a disabled owner used to mint a fresh **enabled**
-   * account — asks this one question. A check in `requireRole` alone would have left the
+   * account — asks this one question. A check in `requireCapability` alone would have left the
    * use cases answering a different one.
    *
    * The membership row itself is untouched, and the rest of this port still reports it:
@@ -223,7 +223,7 @@ export interface MembershipRepository {
    * `registerModerator` uses it to refuse re-inviting somebody who is already a member —
    * with `roleFor` a **disabled co-owner** would have looked like a stranger and been
    * silently re-granted as a moderator, losing the role that re-enabling them was
-   * supposed to give back. `revokeModerator` uses it to find the row it is about to
+   * supposed to give back. `removeMember` uses it to find the row it is about to
    * delete, so an owner can still tidy a switched-off account out of their event instead
    * of being told the membership does not exist.
    */
@@ -232,8 +232,9 @@ export interface MembershipRepository {
   listForEvent(eventId: EventId): Promise<readonly MembershipWithUser[]>
 
   /**
-   * The owners of the event a notice may be written to, **read at the moment of sending** (spec 32,
-   * section 3): the members whose role is `owner` **and whose account is active**, with the address and
+   * The hosts of the event a notice may be written to, **read at the moment of sending** (spec 32,
+   * section 3): the members whose role holds `receiveHostNotices` (owners and co-hosts, from the domain
+   * table) **and whose account is active**, with the address and
    * the preferences the mail decision needs, one entry per address.
    *
    * It is not `listForEvent` filtered, and the difference is the point: that list shows a disabled
@@ -241,7 +242,7 @@ export interface MembershipRepository {
    * predates this, writes to it; a follow-up mail to an account an operator switched off is a mail to
    * somebody who may not act. A moderator is never listed. The warning before a purge is not changed.
    */
-  ownersToNotify(eventId: EventId): Promise<readonly NoticeOwner[]>
+  hostsToNotify(eventId: EventId): Promise<readonly NoticeHost[]>
 
   listForUser(userId: UserId): Promise<readonly Membership[]>
 

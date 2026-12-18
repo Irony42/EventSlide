@@ -1,6 +1,7 @@
 import { makeCreateShareLink } from '../application/usecases/gallery/createShareLink'
 import { makeDownloadGalleryArchive } from '../application/usecases/gallery/downloadGalleryArchive'
 import { makeGetGalleryMedia } from '../application/usecases/gallery/getGalleryMedia'
+import { makeGetGuestAlbumMails } from '../application/usecases/gallery/getGuestAlbumMails'
 import { makeGetShareLink } from '../application/usecases/gallery/getShareLink'
 import { makeListGalleryPhotos } from '../application/usecases/gallery/listGalleryPhotos'
 import { makeOpenGallery } from '../application/usecases/gallery/openGallery'
@@ -10,7 +11,11 @@ import type { Adapters } from './usecases'
 import { galleryAccess, type SharedHooks } from './usecases.shared'
 
 /** The gallery slice of the use-case bag: composition only, built by `buildUseCases`. */
-export const galleryUseCases = (adapters: Adapters, { engagement }: SharedHooks) => ({
+export const galleryUseCases = (
+  adapters: Adapters,
+  { engagement, guestAlbum }: SharedHooks,
+  publicUrl: string,
+) => ({
   // shared gallery
   //
   // Every one of the link holder's five goes through `galleryAccess.ts`, which is why
@@ -25,6 +30,15 @@ export const galleryUseCases = (adapters: Adapters, { engagement }: SharedHooks)
     signer: adapters.gallerySigner,
     ids: adapters.ids,
     clock: adapters.clock,
+    audit: adapters.audit,
+    albumMails: guestAlbum,
+    publicUrl,
+  }),
+  getGuestAlbumMails: makeGetGuestAlbumMails({
+    events: adapters.events,
+    shareLinks: adapters.shareLinks,
+    memberships: adapters.memberships,
+    albumMails: guestAlbum,
   }),
   getShareLink: makeGetShareLink({
     events: adapters.events,
@@ -36,6 +50,7 @@ export const galleryUseCases = (adapters: Adapters, { engagement }: SharedHooks)
     events: adapters.events,
     shareLinks: adapters.shareLinks,
     memberships: adapters.memberships,
+    audit: adapters.audit,
     clock: adapters.clock,
   }),
   openGallery: makeOpenGallery({

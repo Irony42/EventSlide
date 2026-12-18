@@ -309,6 +309,7 @@ describe('sweepRsvpNotices', () => {
         count: async () => 1,
         listByEvent: async () => [],
         eventsWithRepliesExpiringBefore: async () => [],
+        eventsWithGuestRepliesSince: async () => [],
       },
       memberships: world.memberships,
       notices: world.ledger,
@@ -423,8 +424,9 @@ describe('sweepRsvpNotices', () => {
           count: async () => count,
           listByEvent: async () => [],
           eventsWithRepliesExpiringBefore: async () => [WEDDING],
+          eventsWithGuestRepliesSince: async () => [],
         },
-        memberships: { ownersToNotify: async () => [] },
+        memberships: { hostsToNotify: async () => [] },
         notices: world.ledger,
         budget: world.budget,
         mailer: world.mailer,
@@ -585,6 +587,7 @@ describe('sweepRsvpNotices', () => {
     const taken: EventMailNoticeLedger = {
       note: async () => false,
       has: async () => false,
+      countOf: async () => 0,
     }
     const world = build({ ledger: taken })
     await world.arrange(closedGoingIn(7))
@@ -660,7 +663,7 @@ describe('sweepRsvpNotices', () => {
       households: world.households,
       rsvps: world.rsvps,
       memberships: {
-        ownersToNotify: async () => [
+        hostsToNotify: async () => [
           {
             userId: HOST,
             email: 'not an address',
@@ -697,7 +700,7 @@ describe('sweepRsvpNotices', () => {
       invites: world.invites,
       households: world.households,
       rsvps: world.rsvps,
-      memberships: { ownersToNotify: async () => [] },
+      memberships: { hostsToNotify: async () => [] },
       notices: world.ledger,
       budget: world.budget,
       mailer: world.mailer,
@@ -724,7 +727,7 @@ describe('sweepRsvpNotices', () => {
       invites: world.invites,
       households: world.households,
       rsvps: world.rsvps,
-      memberships: { ownersToNotify: async () => [] },
+      memberships: { hostsToNotify: async () => [] },
       notices: world.ledger,
       budget: world.budget,
       mailer: world.mailer,
@@ -755,8 +758,9 @@ describe('sweepRsvpNotices', () => {
         count: async () => 0,
         listByEvent: async () => [],
         eventsWithRepliesExpiringBefore: async () => [WEDDING],
+        eventsWithGuestRepliesSince: async () => [],
       },
-      memberships: { ownersToNotify: async () => [] },
+      memberships: { hostsToNotify: async () => [] },
       notices: world.ledger,
       budget: world.budget,
       mailer: world.mailer,
@@ -777,8 +781,9 @@ describe('sweepRsvpNotices', () => {
         count: async () => 1,
         listByEvent: async () => [],
         eventsWithRepliesExpiringBefore: async () => [WEDDING],
+        eventsWithGuestRepliesSince: async () => [],
       },
-      memberships: { ownersToNotify: async () => [] },
+      memberships: { hostsToNotify: async () => [] },
       notices: world.ledger,
       budget: world.budget,
       mailer: world.mailer,

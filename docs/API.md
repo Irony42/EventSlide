@@ -263,6 +263,7 @@ once before a session of writes. The reads ask for none. A state-changing reques
 | ----------------------------------------------------- | ----------------------------------------------------------------- | :-----: | -------------------------------------------------------- |
 | `GET /api/site/clients`                               | every client with its ceilings and what it uses                   |    —    | —                                                        |
 | `GET /api/site/clients/:clientId/events`              | one client's events as shapes and sizes                           |    —    | —                                                        |
+| `GET /api/site/clients/:clientId/stats`               | one client's figures: totals and one entry per event              |    —    | —                                                        |
 | `GET /api/site/accounts`                              | every account, by address                                         |    —    | —                                                        |
 | `GET /api/site/activation`                            | the activation funnel: counts over a period                       |    —    | —                                                        |
 | `GET /api/site/stats`                                 | the instance statistics: counts, sizes and instants over a period |    —    | —                                                        |
@@ -378,6 +379,27 @@ the name it asked for.
 `?after=<eventId>&limit=<1..200>`. **200** `{ "items": [ { "id", "status", "createdAt", "startsAt",
 "openedAt", "closedAt", "quotaBytes", "usedBytes", "photoCount" } ], "next" }`. **404 `client.notFound`** for
 a client that does not exist, which is **not** a client with no event (an empty page).
+
+#### `GET /api/site/clients/:clientId/stats`
+
+Spec 44. `?after=<eventId>&limit=<1..200>`, the same keyset as `/events`: `events` answers for exactly the page `/events`
+returns for the same query (so the two are laid side by side by `eventId`), `totals` for every event of the client.
+**200**, `Cache-Control: no-store`:
+
+```
+{ "totals": { "photos", "hostPhotos", "clips", "hostClips", "clipDurationMs", "guests", "telegramGuests", "senders", "reactions",
+              "guestLocales": { "fr", "en", "de", "es", "it", "nl", "pt" } | null },
+  "events": [ { "eventId", "clips", "guests", "senders", "reactions", "peakPerMinute",
+                "invitationLanguage": "fr" | … | null, "rhythmStart": <instant> | null, "rhythm": [ <count> ] } ] }
+```
+
+Counts only, and the rehearsal's photographs and what the operator took down are in none. `photos` and `clips` are
+separate (`photoCount` of `/events` counts both); `hostPhotos` are the photographs the host sent; `guests` came by the
+link or a channel (an RSVP's guest does not count), `telegramGuests` of them through Telegram; `senders` are guests who came (the same population as `guests`) with
+a send. `peakPerMinute` is the most sends in one minute. `rhythm` is the sends per 15-minute UTC slot from
+`rhythmStart`, empty slots as `0`, at most 96 values (a longer evening is cut around its busiest slot). `guestLocales` is
+`null` while no `guestLocale:<code>` counter exists for the client. **404 `client.notFound`**; **400** for a bad id, cursor,
+limit or key. Operator only, behind the second factor like the rest of `/api/site`.
 
 #### `GET /api/site/accounts`
 
@@ -561,8 +583,7 @@ Where each figure comes from: the disks are `statfs` (`bavail`, what the applica
 `sameDiskAsMedia` compares the two folders' device ids); `memory.appBytes` and `appLimitBytes` are cgroup v2
 `memory.current` minus the `inactive_file` line of `memory.stat` (the reclaimable page cache, as `docker stats` shows it) and `memory.max` when the process runs in a container (`max` means no ceiling and is `null`), the resident set and
 `null` otherwise; `cpu` is `os.loadavg()` times 100; `loop` is `monitorEventLoopDelay()` over the last minute, in ms;
-`database` is the size of the SQLite file and of its `-wal`; `temp` is `statfs` of the temporary folder (a tmpfs in the
-container); `http` is a counter in memory over the last 24 hours that **leaves out the three upload routes, the event
+`database` is the size of the SQLite file and of its `-wal`; `temp` is `statfs` of the temporary folder when it is a tmpfs mount of its own (read from `/proc/mounts`; `null` otherwise, the folder then being on a disk the other figures already count); `http` is a counter in memory over the last 24 hours that **leaves out the three upload routes, the event
 streams, the long downloads (photograph and video reads, archives, books, the reel, voice messages), the health probes and
 the client's static files** (they last as long as a connection, or are not the server's own work); `now` reads the existing gates without taking a permit
 (`photosInFlight`/`clipsInFlight` the two upload limiters, `photoProcessing` the photograph gate, `streams` the SSE hub, `clips`
@@ -699,6 +720,27 @@ the refusal. **204**, and it stays 204 if the audit line cannot be written or th
 retention window), **404** `signup.notFound` (an id nobody holds, or a request nobody confirmed: an operator is
 never shown an unproven address, so it cannot name one), **400** `request.invalid` (a missing or unknown key, a
 `notify` that is not a boolean, an id that is not one), **403** `auth.stepUpRequired` (before the body is read).
+
+#### `GET /api/site/signups/origins` (the "Create your wall" line)
+
+Where signup requests come from, for the operator's card on the signups page. Same limiter as the other site reads, `Cache-Control: no-store`. **200**:
+
+```json
+{
+  "origins": [
+    {
+      "origin": "gallery",
+      "last30": { "requested": 3, "opened": 2 },
+      "allTime": { "requested": 7, "opened": 5 }
+    }
+  ]
+}
+```
+
+Always the four buckets, in this order, zeros included: `gallery`, `invitation`, `feed`, `direct` (a request that came from none of the three). **Numbers
+only**: no address, no name, no id. `requested` counts a request once, when it is first admitted (a resend does not count); `opened` counts an account once,
+when the request moves to `approved`. `last30` is the 30 UTC days ending today. The counters live in their own table (`signup_origin_counts`, migration 055),
+keyed by day and origin, because the requests are erased after 60 days at most and a client's erasure removes its request: erasing either leaves the counts.
 
 #### `PATCH /api/site/clients/:clientId`
 
@@ -1025,39 +1067,41 @@ use-case refusals (`invitation.tooManyForAddress`, `reset.tooManyForAddress`,
 `reaction.rateLimited`), because a client that cannot read response headers can read the body; the
 other limiters' bodies carry the header only.
 
-| Endpoint                                                                                                                   | Default       | Bucket                              | Code                                |
-| -------------------------------------------------------------------------------------------------------------------------- | ------------- | ----------------------------------- | ----------------------------------- |
-| `POST /api/join`                                                                                                           | 200           | client IP                           | `rate.limited`                      |
-| `GET /api/join/:code`                                                                                                      | 200           | client IP, same as join             | `rate.limited`                      |
-| `POST /api/auth/login` †                                                                                                   | 10            | client IP                           | `rate.limited`                      |
-| `POST /api/auth/password-reset/request` †                                                                                  | 10            | client IP, own bucket               | `rate.limited`                      |
-| `POST /api/auth/password-reset/confirm`                                                                                    | 10            | client IP, own bucket               | `rate.limited`                      |
-| `POST /api/signup`                                                                                                         | 10 / hour     | client IP                           | `rate.limited`                      |
-| `GET /api/signup/confirm/:token`, `POST …`                                                                                 | 10            | client IP, own bucket each          | `rate.limited`                      |
-| `GET /api/invitations/:token`, `POST …/accept`                                                                             | 10            | client IP, own bucket each          | `rate.limited`                      |
-| `POST /api/auth/login/2fa`, `step-up`, `2fa/enroll`, `2fa/confirm`                                                         | 10            | client IP, own bucket each          | `rate.limited`                      |
-| `POST /api/auth/password`, `POST /api/auth/account/delete`                                                                 | 10            | client IP, own bucket each          | `rate.limited`                      |
-| the same four, and those two ◊                                                                                             | 10 / 15 min   | **account**, failures only          | `auth.tooManySecondFactorAttempts`  |
-| `POST /api/events` (create)                                                                                                | 20 / **hour** | account                             | `event.creationRateLimited`         |
-| `POST /api/events/:slug/moderators` (invite)                                                                               | 30 / **hour** | account                             | `rate.limited`                      |
-| `GET /api/i/:token`, `GET …/logo`, `GET …/rsvp`, `GET …/household`, `GET …/address` (spec 29, 30, 33)                      | 200           | client IP, one bucket for all       | `rate.limited`                      |
-| `POST`, `PUT`, `DELETE /api/i/:token/rsvp` and `POST /api/i/:token/absent-note` (guest replies and a household's, spec 30) | 30            | client IP, one bucket for the three | `rate.limited`                      |
-| the same three, from every address together                                                                                | 300           | **invitation**, fixed               | `rate.limited`                      |
-| `PUT`, `DELETE …/wall-remote/…` (spec 40)                                                                                  | 60            | account, fixed                      | `rate.limited`                      |
-| `POST`, `PATCH`, `DELETE …/announcements…` (spec 21, the cut of spec 40 included) ♯                                        | 60            | account, fixed                      | `rate.limited`                      |
-| `POST /api/events/:slug/photos`, `…/clips` (flood ceiling) §                                                               | 300           | client IP **and** event             | `rate.limited`                      |
-| the same two, photos and clips together §                                                                                  | 12            | **guest** and event                 | `rate.limited`                      |
-| `POST /api/events/:slug/photos/:id/reactions` (flood ceiling) §                                                            | 600           | client IP **and** event             | `reaction.rateLimited`              |
-| the same reaction §                                                                                                        | 30            | **guest** and event                 | `reaction.rateLimited`              |
-| the five other guest writes ‡                                                                                              | 300           | client IP **and** event             | `rate.limited`                      |
-| `POST …/guestbook` and `DELETE …/guestbook/:id` ¶                                                                          | 6             | **guest** and event, fixed          | `rate.limited`                      |
-| `POST …/guestbook/voice` (the upload bucket of §, then ¶)                                                                  | 300, 12, 6    | IP + event, **guest**, **guest**    | `rate.limited`                      |
-| `GET …/photos/:id/save` (flood ceiling) ☆                                                                                  | 600, fixed    | client IP **and** event             | `rate.limited`                      |
-| the same save ☆                                                                                                            | 40, fixed     | **guest** and event                 | `rate.limited`                      |
-| the same save, open at once ☆                                                                                              | 2 / 64        | **guest** / the box                 | `rate.limited` / `service.notReady` |
-| `GET /api/gallery/:token`, `…/photos`, unlock                                                                              | 120           | client IP                           | `rate.limited`                      |
-| `GET /api/gallery-media/…`                                                                                                 | 3000          | client IP                           | `rate.limited`                      |
-| `POST /api/gallery/:token/unlock`                                                                                          | 10 / 50       | IP / link, per 15 min               | `gallery.tooManyAttempts`           |
+| Endpoint                                                                                                                                                                             | Default       | Bucket                              | Code                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- | ----------------------------------- | ----------------------------------- |
+| `POST /api/join`                                                                                                                                                                     | 200           | client IP                           | `rate.limited`                      |
+| `GET /api/join/:code`                                                                                                                                                                | 200           | client IP, same as join             | `rate.limited`                      |
+| `POST /api/auth/login` †                                                                                                                                                             | 10            | client IP                           | `rate.limited`                      |
+| `POST /api/auth/password-reset/request` †                                                                                                                                            | 10            | client IP, own bucket               | `rate.limited`                      |
+| `POST /api/auth/password-reset/confirm`                                                                                                                                              | 10            | client IP, own bucket               | `rate.limited`                      |
+| `POST /api/signup`                                                                                                                                                                   | 10 / hour     | client IP                           | `rate.limited`                      |
+| `GET /api/signup/confirm/:token`, `POST …`                                                                                                                                           | 10            | client IP, own bucket each          | `rate.limited`                      |
+| `GET /api/invitations/:token`, `POST …/accept`                                                                                                                                       | 10            | client IP, own bucket each          | `rate.limited`                      |
+| `POST /api/auth/login/2fa`, `step-up`, `2fa/enroll`, `2fa/confirm`                                                                                                                   | 10            | client IP, own bucket each          | `rate.limited`                      |
+| `POST /api/auth/password`, `POST /api/auth/account/delete`                                                                                                                           | 10            | client IP, own bucket each          | `rate.limited`                      |
+| the same four, and those two ◊                                                                                                                                                       | 10 / 15 min   | **account**, failures only          | `auth.tooManySecondFactorAttempts`  |
+| `POST /api/events` (create) and `POST /api/events/:slug/duplicate`, **one bucket**                                                                                                   | 20 / **hour** | account                             | `event.creationRateLimited`         |
+| `POST /api/events/:slug/moderators` (invite)                                                                                                                                         | 30 / **hour** | account                             | `rate.limited`                      |
+| `GET /api/i/:token`, `GET …/logo`, `GET …/rsvp`, `GET …/household`, `GET …/address` (spec 29, 30, 33)                                                                                | 200           | client IP, one bucket for all       | `rate.limited`                      |
+| `POST …/rsvp/recover` (spec 45, on top of the next row's budgets)                                                                                                                    | 10            | client IP, its own bucket           | `rate.limited`                      |
+| `POST /api/i/mail-stop/:stopToken` (spec 45)                                                                                                                                         | 120           | client IP, its own bucket           | `rate.limited`                      |
+| `POST`, `PUT`, `DELETE /api/i/:token/rsvp`, `POST …/rsvp/recover`, `POST …/rsvp/recover/confirm` and `POST /api/i/:token/absent-note` (guest replies and a household's, spec 30, 45) | 30            | client IP, one bucket for the three | `rate.limited`                      |
+| the same three, from every address together                                                                                                                                          | 300           | **invitation**, fixed               | `rate.limited`                      |
+| `PUT`, `DELETE …/wall-remote/…` (spec 40)                                                                                                                                            | 60            | account, fixed                      | `rate.limited`                      |
+| `POST`, `PATCH`, `DELETE …/announcements…` (spec 21, the cut of spec 40 included) ♯                                                                                                  | 60            | account, fixed                      | `rate.limited`                      |
+| `POST /api/events/:slug/photos`, `…/clips` (flood ceiling) §                                                                                                                         | 300           | client IP **and** event             | `rate.limited`                      |
+| the same two, photos and clips together §                                                                                                                                            | 12            | **guest** and event                 | `rate.limited`                      |
+| `POST /api/events/:slug/photos/:id/reactions` (flood ceiling) §                                                                                                                      | 600           | client IP **and** event             | `reaction.rateLimited`              |
+| the same reaction §                                                                                                                                                                  | 30            | **guest** and event                 | `reaction.rateLimited`              |
+| the five other guest writes ‡                                                                                                                                                        | 300           | client IP **and** event             | `rate.limited`                      |
+| `POST …/guestbook` and `DELETE …/guestbook/:id` ¶                                                                                                                                    | 6             | **guest** and event, fixed          | `rate.limited`                      |
+| `POST …/guestbook/voice` (the upload bucket of §, then ¶)                                                                                                                            | 300, 12, 6    | IP + event, **guest**, **guest**    | `rate.limited`                      |
+| `GET …/photos/:id/save` (flood ceiling) ☆                                                                                                                                            | 600, fixed    | client IP **and** event             | `rate.limited`                      |
+| the same save ☆                                                                                                                                                                      | 40, fixed     | **guest** and event                 | `rate.limited`                      |
+| the same save, open at once ☆                                                                                                                                                        | 2 / 64        | **guest** / the box                 | `rate.limited` / `service.notReady` |
+| `GET /api/gallery/:token`, `…/photos`, unlock                                                                                                                                        | 120           | client IP                           | `rate.limited`                      |
+| `GET /api/gallery-media/…`                                                                                                                                                           | 3000          | client IP                           | `rate.limited`                      |
+| `POST /api/gallery/:token/unlock`                                                                                                                                                    | 10 / 50       | IP / link, per 15 min               | `gallery.tooManyAttempts`           |
 
 ◊ One budget for all six doors (a guess at one is spent at the others). On `POST /api/auth/password` a failure is **only** `401 auth.invalidCredentials`, the wrong current password: a `400` (a new password the policy refuses, `password.unchanged`, a malformed body) spends nothing, so a person who is learning the policy, an invited moderator who must choose a password included, cannot lock themselves out. The other five doors count every answer of 400 or more.
 
@@ -1135,9 +1179,10 @@ machine is busy for a minute. See §3.
 Uploads are additionally bounded per event by a byte quota, which closes uploads rather
 than filling the disk.
 
-The two SSE routes are bounded differently, by **how many connections are open at once**
+The SSE routes are bounded differently, by **how many connections are open at once**
 rather than how many are made per minute, because a stream holds its socket for the whole
-evening. The numbers and the codes are in §7.
+evening. The numbers and the codes are in §7 (the guests' feed stream has its own counters:
+2 per guest, 1 000 on the box, 600 per event).
 
 **Uploads carry two more guards, neither a per-minute rate** (G3-06 / P4-10). A
 process-wide semaphore, `MAX_CONCURRENT_UPLOAD_REQUESTS` (default 4), bounds how many
@@ -1275,6 +1320,7 @@ when the session store is unusable.
     "forgotPassword": false,
     "signup": "off",
     "hostMail": false,
+    "guestMail": false,
     "customSlugs": true,
     "slugSuffix": "none"
   }
@@ -1322,6 +1368,7 @@ for example (the other fields are as above):
 | `features.siteAdmin` | `true` when `SITE_ADMIN=on`, that is, when the operator's namespace `/api/site` is mounted (see above). Derived from the same setting as the mount, so it cannot disagree with it.                                                                                                                                                                                                                                                                                                                             |
 
 | `features.signup` | `SIGNUP` (spec 31): `off` (the default), `review` or `open`. The sign-in page offers "Create an account" unless it is `off`; while it is `off` the three signup routes answer `404 feature.unavailable`. Always present; a client that cannot read it treats it as `off`. |
+| `features.guestMail` | `true` when the box writes to the guests who gave an address (spec 45, ADR 0030): its mailer can deliver (`SMTP_URL` and `MAIL_FROM`) **and** `GUEST_MAILS` is `on` (default `off`). The invitation's page offers its optional address field only then. Always present; a client that cannot read it treats it as `false`. |
 | `features.hostMail` | `true` when the box writes the follow-up mails to its hosts (spec 32): its mailer can deliver (`SMTP_URL` and `MAIL_FROM`) **and** `HOST_MAIL_NOTICES` is not `off`. The account's "E-mails" switches are offered only then. Always present; a client that cannot read it treats it as `false`. |
 | `features.forgotPassword` | `true` when the box can mail (`SMTP_URL` is set), that is, when `POST /api/auth/password-reset/request` is not `404 feature.unavailable`. Derived from the mailer's own `canDeliver`, so it cannot disagree with the route. A client that cannot read it treats it as `false`. |
 | `features.customSlugs` | `ALLOW_CUSTOM_SLUGS` (P4-09 / D-14): `true` when a host may type the event's address. While it is `false`, a create that sends a `slug` is refused with `400 event.customSlugNotAllowed`, and the creation form does not offer the field. Always present; a client that cannot read it treats it as `false` and sends no slug. |
@@ -1570,7 +1617,7 @@ structurally incapable of returning a pending photo.
 
 The guest's phone reads it too, for "Les photos de la soirée" (§3, reactions): the same
 photographs the room sees, and `reactionsEnabled` as the host's switch stands now. `guestSaveEnabled` (spec 24) is the value of the
-host's `allowGuestSave` at the time of the read: additive, public, and read again at the feed's next refresh.
+host's `allowGuestSave` at the time of the read: additive, public, and read again at the feed's next refresh. `signupInvite` ("Create your wall") is the host's `guestSignupInvite` in the same way, a boolean that the guest feed reads; the projected wall reads the same payload and **never renders the line**. The gallery payload (`GET /api/gallery/:token`) and the invitation page payload (`GET /api/i/:token`) carry the same boolean.
 
 **The only query parameter is `audience`** (spec 38): `guests` (the default: a phone's feed, which never sees the
 rehearsal's photograph, and for which a draft is a `404`) or `room` (a projector, which asks for it by name and sees the
@@ -2075,7 +2122,8 @@ one venue's Wi-Fi open the invitation together when the party starts); the page 
 ```
 
 - `state` is the **server's** and the page never recomputes it: `upcoming` (the event is still a draft),
-  `joinable` (the event is live), `over` (the event is closed). It follows the event's **status**, never the hour of the
+  `joinable` (the event is live), `over` (the event is closed), `cancelled` (the host cancelled the party, spec 45: it wins over
+  `upcoming` and `joinable` but not over `over`; `rsvp.state` is `off`, `address`, `message`, `practicalInfo` and `joinUrl` are absent, a guest can still read and erase their own reply). It follows the event's **status**, never the hour of the
   party: a party whose hour has passed but that its host has not opened stays `upcoming`.
 - `title` is the invitation's, or the event's name when the host wrote none. `when` is read in `timeZone`, the place's.
   `venueName` is `null` when there is none.
@@ -2121,6 +2169,39 @@ for a reply that is **"yes" or "maybe"**, whether or not the host still keeps th
 address for anyone), `404 rsvp.notFound` (no key, or one that opens nothing in this event), `403
 guestInvite.addressForReplies` (a "no", or a reply on the waiting list: the guest knows their own answer, nothing more is
 told). The page's headers and its read limiter.
+
+### The address a guest gives with a reply, and the stop route (spec 45, PR 2)
+
+Nothing here exists unless the box says `features.guestMail: true` (`GUEST_MAILS=on` and a mailer that can deliver) **and** the invitation's own
+switch is on (`PUT …/guest-invite { guestMails }`, on by default).
+
+- **`email`** is an optional field of the strict bodies of `POST` and `PUT /api/i/:token/rsvp`: a text (`400 request.invalid` for anything else, 320 characters
+  at most), or `null` to erase the address. Absent on a `PUT` leaves the address as it is. A bad address is `400 rsvp.emailInvalid`; an address sent while
+  the box or the invitation does not send mail is `409 rsvp.emailOff`; a fourth different address on one reply in a UTC day is
+  `429 rsvp.emailTooManyChanges` (with `retryAfterSeconds`). The address is stored with the reply, never returned: nothing below carries it.
+- **`POST`** answers `201 { "rsvp", "editToken", "mail", "receipt" }`: `mail` is `{ "masked" } | null`, `receipt` is `"sending"` when the first mail (the link to the
+  reply) is on its way (it leaves after the answer, never awaited) and `"none"` otherwise. **The honeypot** answers `receipt: "sending"` and a masked `mail` like a real
+  reply and writes and sends nothing.
+- **`GET` and `PUT …/rsvp`** answer `200 { "rsvp", "mail" }` (`mail` as above); **`GET …/household`** answers `200 { "household", "mail" }` (`mail` is `null` while the household has no reply).
+- **The page**: `GET /api/i/:token` carries `rsvp.mailOffered`, the invitation's switch; the page shows the field only with `mailOffered` and `features.guestMail`.
+- **`POST /api/i/mail-stop/:stopToken`** erases the address the token belongs to. **No session, no cookie and no CSRF token** (a mail client posts it by itself, RFC 8058:
+  it is mounted ahead of the CSRF gate), the form body `List-Unsubscribe=One-Click` or a JSON body of up to 1 KB, the replies' write limiter per client address. It answers
+  `204` **for every token, known or not, malformed or already used**: it is an erasure and says nothing about what existed. A `GET` of the same path erases nothing (a scanner
+  that follows links changes nothing): the link of the mail opens the page `/i/:token/stop#s=<stop token>`, which asks first. The token is masked in the access log
+  (`/api/i/mail-stop/:token`). It announces the content-free `rsvp.changed` signal when something was erased.
+
+### Getting the link back by e-mail (spec 45, PR 3): `POST /api/i/:token/rsvp/recover` and `…/recover/confirm`
+
+Both are under the replies' write limiters and the CSRF gate, behind the invitation's door (the one neutral `404 guestInvite.notAvailable`), with a strict body.
+
+- **`POST …/rsvp/recover`** `{ "email", "website"? }` answers **`202 { "requested": true }` always**: for an address the event knows, one it does not, one that is not an address, a honeypot
+  (`website` filled) and a box that sends no mail. The lookup and the mail run after the answer, so neither the status, the body nor the time says whether the address is known. When it is,
+  **one mail** goes to it with a link per reply that holds the address (five at most, oldest first): `/i/<invite>#k=<token>` for a reply, valid **one hour, once**, and the household's own
+  link (`#f=`) for a household's reply. Three recovery mails per address and UTC day across the box (and the ten of any kind); a refused one arms nothing (or takes back its own links), and a new request never kills a link still valid (three live links per reply, the oldest dropped).
+  The reply's own token is **not touched** by a request: whoever asks, the holder keeps their access until a link is opened.
+- **`POST …/rsvp/recover/confirm`** `{ "recoverToken" }` answers `200 { "editToken" }`: a **new** edit token (shown once; only its digest is stored) and **the old one stops at once**. `404 rsvp.recoverExpired`
+  for a token that is unknown, expired, already opened, malformed or another event's. Not bound to the window: reading and erasing one's own reply never end with it.
+- The page reads `#k=` like `#r=`: opens the link, keeps the new token, removes the fragment from the address bar. The token is stored hashed and is never in a DTO, a log line or the query string.
 
 ### The guests' replies, the guest's side (spec 30): `POST`, `GET`, `PUT`, `DELETE /api/i/:token/rsvp`
 
@@ -2376,9 +2457,10 @@ missing key. When `kind` is `"clip"`, **`thumbUrl` points at the poster frame**,
 what lets a client that has never heard of video render a still rather than a broken
 image; `videoUrl` is the mp4, and it is the URL that answers `Range` requests (§4).
 
-**Re-reading while a photo waits.** There is no stream for a guest: the public event stream is capped
-per IP, and a room behind one address would take the projector's own feed away. The upload screen
-instead re-reads this list about every nine seconds, give or take two so that a room of phones does
+**Re-reading while a photo waits.** The upload screen has no stream: the public event stream is capped
+per IP, and a room behind one address would take the projector's own feed away. (The feed of the
+evening has its own, per guest: `GET /api/events/:slug/feed/stream`, §7.) The upload screen
+re-reads this list about every nine seconds, give or take two so that a room of phones does
 not ask in step (every thirty after five minutes without a new waiting photo; a photo that starts
 waiting brings the nine seconds back), **only while at least one photo is `pending` and the tab is
 visible**, once more each time the tab comes back to the front, and not at all otherwise. A poll
@@ -2991,17 +3073,17 @@ author included**. **Nothing is kept**: no table, no file, no cache, no real-tim
 
 **Errors**
 
-| Status | Code                                    | When                                                                                                                                                                                         |
-| ------ | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 400    | `request.invalid`                       | an identifier that is not one (checked first, whatever the event's state)                                                                                                                    |
-| 401    | `auth.required`, `guestToken.malformed` | no cookie, or a token that does not verify (one older than 36 hours included)                                                                                                                |
-| 403    | `guest.revoked`                         | the host removed this guest: the host's lever against someone who abuses the feature                                                                                                         |
-| 403    | `save.disabled`                         | the host switched `allowGuestSave` off. **The one refusal that says what it is**: a feed that was open when the host switched it off has no live channel, and learns it from this answer     |
-| 404    | `event.notFound`                        | another event's token, an unknown, draft or archived event, one the operator took down, a suspended client                                                                                   |
-| 404    | `photo.notFound`                        | unknown; another event's; not `published`; **held back by the reveal gate**; a clip; taken down by the operator. **All the same answer**: the route is no oracle for which identifiers exist |
-| 404    | `photo.mediaMissing`                    | the row points at a file that is gone (a corruption the operator should see in the log)                                                                                                      |
-| 429    | `rate.limited`                          | a bound of §1 ☆, with `Retry-After`                                                                                                                                                          |
-| 503    | `service.notReady`                      | the box is serving its ceiling of saves, with `Retry-After: 30`                                                                                                                              |
+| Status | Code                                    | When                                                                                                                                                                                                                |
+| ------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | `request.invalid`                       | an identifier that is not one (checked first, whatever the event's state)                                                                                                                                           |
+| 401    | `auth.required`, `guestToken.malformed` | no cookie, or a token that does not verify (one older than 36 hours included)                                                                                                                                       |
+| 403    | `guest.revoked`                         | the host removed this guest: the host's lever against someone who abuses the feature                                                                                                                                |
+| 403    | `save.disabled`                         | the host switched `allowGuestSave` off. **The one refusal that says what it is**: a feed whose stream is down when the host switches it off (a live one has already dropped its buttons) learns it from this answer |
+| 404    | `event.notFound`                        | another event's token, an unknown, draft or archived event, one the operator took down, a suspended client                                                                                                          |
+| 404    | `photo.notFound`                        | unknown; another event's; not `published`; **held back by the reveal gate**; a clip; taken down by the operator. **All the same answer**: the route is no oracle for which identifiers exist                        |
+| 404    | `photo.mediaMissing`                    | the row points at a file that is gone (a corruption the operator should see in the log)                                                                                                                             |
+| 429    | `rate.limited`                          | a bound of §1 ☆, with `Retry-After`                                                                                                                                                                                 |
+| 503    | `service.notReady`                      | the box is serving its ceiling of saves, with `Retry-After: 30`                                                                                                                                                     |
 
 **The switch is not an access control.** `display` is already served to the public by §4, so
 `allowGuestSave` governs what the product offers and promises to guests (a button, a sentence in the
@@ -3228,7 +3310,7 @@ start, or exactly the refusal the `GET` would give (`429 rate.limited` / `503 se
 operator took down, `409 highlight.empty`) is still the `GET`'s to say. It is check-then-act: a slot can be taken
 between the `204` and the `GET`, which is then refused as before.
 
-Unlike the media route above, this one is behind `requireRole('moderator')` and so
+Unlike the media route above, this one is behind `requireCapability('moderate')` and so
 **does** serve an archived event: `401 auth.required` with no session,
 `404 event.notFound` for a caller with no membership, `403 auth.forbidden` never
 (both roles may export). A failure part-way through the stream destroys the socket
@@ -3767,6 +3849,9 @@ The page that opens the link, `/signup/confirm/<token>`, has the same headers.
 ```
 
 `note` (300 characters at most) and `eventDate` (`YYYY-MM-DD`, from yesterday to two years ahead) are optional.
+`from` is optional too: the kind of page the signup link sat on, one of `gallery`, `invitation`, `feed` (the "Create your wall" line). It is a **closed
+enum**: any other value (an event, a token, a longer string, a non-string) is dropped, never refused, so the answer stays the same for every body. It is
+kept on the request and counted per origin (`GET /api/site/signups/origins`); it names no event and no guest.
 `clientName` is the name of the space (80 characters at most, the same rules as a client's name). `locale`
 (`fr`, `en`, `de`, `es`, `it`; default `fr`) is the language of the mail. `website` is the honeypot: **required**, and
 `""` from a person (nobody sees the field). Unknown keys are refused. The body is read up to **4 KB** (`413` beyond).
@@ -3879,7 +3964,7 @@ caller); **409** `auth.noEnrolmentInProgress` when nothing was begun.
 or `{ "recoveryCode": "K7QM-2XTR-9PHD-4VNB" }` — **exactly one** of the two (a body naming both, or
 neither, is `400 request.invalid`). Finishes the sign-in that `POST /api/auth/login` began. Until it
 does, the caller holds a half-finished sign-in in the session, **with no `userId`**: every gate keys
-on that, so the session is anonymous to `requireUser`, `requireRole` and `requireOperator` alike and
+on that, so the session is anonymous to `requireUser`, `requireCapability` and `requireOperator` alike and
 reaches nothing else. It lives **five minutes**, allows **five wrong codes**, and is void if the
 account's credentials changed (a reset, a password change, a switch-off) after the password was typed.
 The five are counted as the codes are **tried**, not as the answers come back: codes sent at the same
@@ -3949,8 +4034,15 @@ The account budget is what bounds a distributed guesser against six digits.
 
 ## 6. Host and moderator
 
-`:slug` scopes the role check: `requireRole('moderator')` means _moderator of this
-event_, never "is logged in".
+`:slug` scopes the role check: `requireCapability('moderate')` means _a member of this event who
+may moderate_, never "is logged in".
+
+**Roles (ADR 0028).** An event has three: `owner`, `cohost` and `moderator`. In the table below the
+column **Role** names the lowest role a route accepts: `moderator` means any of the three, `owner`
+means **owner or co-host** (the capability `manageEvent`), except for the five owner-only doors listed
+after the table. A refusal is `403 auth.forbidden` with `details.required` naming the lowest role
+that holds the capability: `cohost` for the host console, `owner` for an owner-only door. **`required`
+used to say `owner` for every host route; a client that read it now gets `cohost` there.**
 
 | Method   | Path                                          | Role      | OK  |                                                 |
 | -------- | --------------------------------------------- | --------- | --- | ----------------------------------------------- |
@@ -3975,8 +4067,9 @@ event_, never "is logged in".
 | `GET`    | `/api/events/:slug/guests`                    | moderator | 200 | Guest list + active count                       |
 | `POST`   | `/api/events/:slug/guests/:guestId/revoke`    | moderator | 204 | Remove a disruptive guest; idempotent           |
 | `GET`    | `/api/events/:slug/moderators`                | owner     | 200 | Memberships                                     |
-| `POST`   | `/api/events/:slug/moderators`                | owner     | 201 | Invite **by link**; `{ "email" }`, no password  |
-| `DELETE` | `/api/events/:slug/moderators/:userId`        | owner     | 204 | Revoke; never the last owner                    |
+| `POST`   | `/api/events/:slug/moderators`                | owner     | 201 | Invite **by link**; `{ "email", "role"? }`      |
+| `PATCH`  | `/api/events/:slug/moderators/:userId`        | **owner** | 200 | `{ "role": "cohost" \| "moderator" }`           |
+| `DELETE` | `/api/events/:slug/moderators/:userId`        | owner     | 204 | Remove a member; see the rules below            |
 | `GET`    | `/api/events/:slug/top-photos`                | moderator | 200 | Photo of the night                              |
 | `PUT`    | `/api/events/:slug/photos/:photoId/highlight` | moderator | 204 | Star a published photo (best-of); idempotent    |
 | `DELETE` | `/api/events/:slug/photos/:photoId/highlight` | moderator | 204 | Take the star off; idempotent                   |
@@ -4056,6 +4149,7 @@ like a broken page on a host's first login.
       "status": "live",
       "photoCount": 312,
       "pendingCount": 12,
+      "publishedCount": 300,
       "guestCount": 74,
       "usedBytes": 1840293012,
       "createdAt": "2026-06-20T17:00:00.000Z",
@@ -4288,6 +4382,40 @@ uses when a host selects `auto` there.
 There is no `layout` in this table although the roadmap entry names one: no event stores a
 wall layout at all, here or anywhere (§8).
 
+### `POST /api/events/:slug/duplicate` — start a new event from one of your own
+
+**`owner`** of the source. The new event is an ordinary draft, made as `POST /api/events` makes one (its own slug, its own
+join code, the caller as owner, the same client, ceilings, per-hour limit and `EVENT_CREATION` policy), but its settings start
+from the source's instead of a template's.
+
+```json
+{
+  "name": "Noces de Jade, la suite",
+  "slug": "noces-2",
+  "startsAt": "2027-06-12T00:00:00.000Z"
+}
+```
+
+Only `name` is required; `slug` and `startsAt` mean what they mean on create. Anything else is **400 `request.invalid`**
+(the body is strict: no `template`, `ambiance`, `clientId` or language, the copy takes the source's). **201** answers the new event as
+create does, with `role: "owner"`.
+
+**What is carried**: the look (theme, custom ambiance included), moderation and retention, the wall's layout and rules, the
+missions, the guestbook and voice messages, the disposable camera (without its reveal instant), the welcome message, the
+logo and the venue photo (the bytes are copied under the new event), the invitation's practical information and its RSVP
+questions (switched off, with a new token).
+
+**What is not**: photographs, guests, replies, share links and tokens, moderators, the Telegram connection (`allowTelegram`
+starts off), and every instant (`reveal.at`, `guestbookVoice.opensAtMs`, `wall.mixedAnchorMs`, the dates).
+
+**Errors** — `404 event.notFound` for an unknown event **and** for one the caller has no role on (the same answer, so the
+route is no oracle), `403 forbidden` for a moderator, `404` for a taken-down event and `403 client.suspended` for a suspended
+client (as any write), `409 client.ceilingReached`, `409 event.slugUnavailable`, `400 event.customSlugNotAllowed`,
+`400 eventName.*` / `slug.*`, `429 event.creationRateLimited` (the create bucket), and `500 event.duplicateFailed` when
+the copy of a file or of a row failed: whatever was made is then removed (the event row and its media directory) and nothing
+is left, but the attempt has spent one creation of the hour. The removal is best effort: if it fails too (it is
+logged), a half-copied draft stays in the host's list and can be deleted like any event.
+
 ### `GET /api/events/:slug` — the event
 
 The shape every route in the table that answers `200` returns.
@@ -4300,6 +4428,7 @@ The shape every route in the table that answers `200` returns.
   "status": "live",
   "photoCount": 312,
   "pendingCount": 12,
+  "publishedCount": 300,
   "guestCount": 74,
   "usedBytes": 1840293012,
   "createdAt": "2026-06-20T17:00:00.000Z",
@@ -4356,6 +4485,9 @@ and counts down against `serverNowMs`, never the laptop's. `readyCount` is the p
 read **only** while the evening is held (mode on, not yet revealed) and `null` otherwise; the photographs waiting for a
 decision are `pendingCount`, which stay hidden after the reveal. Every answer that carries an event carries it, so
 `POST .../reveal` and `PATCH .../settings` hand the console the new state.
+
+`publishedCount` is the photographs a shared gallery shows (status `published`, not taken down, no rehearsal photo): `photoCount`
+also counts the pending, rejected and hidden ones. The console's "send the album" card reads it.
 
 `startsAt` and `scheduledOpenAt` are **not** the same field and neither is derived from
 the other. `startsAt` is the printed start of the party, set when the event is created,
@@ -4535,6 +4667,7 @@ domain. `retentionDays: null` clears retention; `retentionDays` absent does not 
 | `allowReactions`              | boolean                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `allowClips`                  | boolean — see below                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `allowTelegram`               | boolean — the host's switch over a Telegram group sending its photographs and films to the event (spec 27); **off** for every event, new or existing. Switching it **on** for a client whose plan does not include messaging channels (`channels_allowed = 0`) is `400 client.channelsNotAllowed`. It does nothing on a box with no bot token                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `guestSignupInvite`           | boolean — the host's switch over the "Create your wall" line on the shared album, the invitation page and the guest feed; **on** for a new event and for every event that predates it (migration 055 changes no row: an absent key reads as on). It has an effect only on a box whose `SIGNUP` is not `off`; the web hides the switch there                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `allowGuestSave`              | boolean — the host's switch over guests saving another guest's photograph from the feed (spec 24); on for a new event, off for an event that predates it; the Conference template sets it off                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `allowGuestbook`              | boolean — the host's switch over written guestbook messages (spec 01); off for an event that predates it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `guestbookOnWall`             | boolean — whether published messages appear on the projected wall (spec 01)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -4977,7 +5110,7 @@ the table — so pair it with a join-code rotation against somebody determined.
 
 ### `GET /api/events/:slug/moderators`
 
-**200** `{ "items": [ … ] }`, owner only.
+**200** `{ "items": [ … ] }`, owner or co-host. `role` is `owner`, `cohost` or `moderator`.
 
 ```json
 {
@@ -4994,12 +5127,12 @@ the table — so pair it with a join-code rotation against somebody determined.
 ```
 
 The address is here because it is how a host recognises the person they invited, and it
-is only ever shown to an owner of that same event. Note what is absent: no password
+is only ever shown to an owner or a co-host of that same event. Note what is absent: no password
 state, no last login, and nothing about the other events that account may run.
 
 ### `GET /api/events/:slug/moderators/invitations`
 
-**200** `{ "items": [ … ] }`, owner only, `Cache-Control: no-store`. The invitations nobody has accepted yet, newest first.
+**200** `{ "items": [ … ] }`, owner or co-host, `Cache-Control: no-store`. The invitations nobody has accepted yet, newest first. Each carries the `role` it grants (`moderator` or `cohost`).
 
 ```json
 {
@@ -5008,6 +5141,7 @@ state, no last login, and nothing about the other events that account may run.
       "id": "…",
       "email": "lea@example.test",
       "delivery": "link",
+      "role": "moderator",
       "createdAt": "…",
       "expiresAt": "…"
     }
@@ -5019,13 +5153,17 @@ state, no last login, and nothing about the other events that account may run.
 
 ### `DELETE /api/events/:slug/moderators/invitations/:id`
 
-**204**, owner only. Withdraws one outstanding invitation of this event. **404** `invitation.notFound` when it is unknown, belongs to another event, or is already accepted, withdrawn or expired.
+**204**, owner or co-host (**a co-host invitation is withdrawn by the owner only**, `403` with `required: "owner"`). Withdraws one outstanding invitation of this event. **404** `invitation.notFound` when it is unknown, belongs to another event, or is already accepted, withdrawn or expired.
 
 ### `POST /api/events/:slug/moderators`
 
 ```json
-{ "email": "lea@example.test", "locale": "fr" }
+{ "email": "lea@example.test", "locale": "fr", "role": "moderator" }
 ```
+
+`role` is `moderator` (the default, which is what every client written before the co-host did) or `cohost`.
+A co-host may invite moderators; **only the owner may invite a co-host** (`403 auth.forbidden`, `required: "owner"`).
+The role is granted when the invitation is accepted, and the inviter must still be allowed to grant **that** role then.
 
 An **invitation by link** (roadmap §10.3). `locale` is optional (`fr`, `en`, `de`, `es`, `it`;
 default `fr`): the language of the host's page, and the language the invitation is written in.
@@ -5080,10 +5218,32 @@ now gets `400 request.invalid`** for either field, and the response has none of 
 unowned has no route back, since inviting is itself an owner's action.
 **Errors** — `409 membership.lastOwner`, `404 membership.notFound`.
 
+Owner or co-host. A co-host may remove a **moderator**; removing an owner or another co-host is the
+owner's alone (`403`, `required: "owner"`). Every removal is audited (`event.memberRemoved`).
+
+### `PATCH /api/events/:slug/moderators/:userId`
+
+```json
+{ "role": "cohost" }
+```
+
+**Owner only** (`manageCohosts`). Makes a member a co-host, or a moderator again; the answer is `{ "role": … }`, the
+role the member now holds. Asking for the role the member already holds changes nothing and writes nothing.
+Demoting a co-host ends the shared-gallery links they made (the link reads its author's standing on every request,
+SECURITY §15) and their push subscriptions for this event. **Errors** — `409 membership.notChangeable` (the owner,
+or yourself), `404 membership.notFound`, `400 request.invalid` (a role that is neither value; `owner` is not one).
+
+The five doors that stay the owner's: **deleting** the event, **archiving** it (`POST …/status` with `archived`),
+**changing the retention** (`retentionDays` in `PATCH …/settings`, when it differs from the stored value),
+**rotating the join code**, and **making or removing co-hosts**. **Duplicating** an event (`POST /api/events/:slug/duplicate`) is
+owner-only too, as a capability of its own (`duplicateEvent`): it makes the caller the owner of a new event.
+
 ### `GET /api/events/:slug/share-link`
 
-The event's shared gallery link (roadmap §4.1). **`owner`**, like the two below:
-publishing the album beyond the room is a decision about the whole event. **200**,
+The event's shared gallery link (roadmap §4.1). **`owner` or `cohost`**, like the two below:
+publishing the album beyond the room is a decision about the whole event. The console's
+"send the album to your guests" card is a consumer of these routes and adds none: it reads
+this one, then `POST`s with an empty body (the defaults) once the host presses the button. **200**,
 `Cache-Control: no-store`:
 
 ```json
@@ -5094,9 +5254,25 @@ publishing the album beyond the room is a decision about the whole event. **200*
     "expiresAt": "2026-07-21T10:00:00.000Z",
     "hasPassword": true,
     "available": true
+  },
+  "guestMail": {
+    "audience": 42,
+    "round": { "planned": 42, "sent": 40, "unsent": 2, "done": true }
   }
 }
 ```
+
+`guestMail` (spec 45, G7) is **numbers only**: `audience` is how many guests a link made now would be e-mailed to (the replies that
+say yes or maybe and gave an address, one per address; **0** whenever the box would write to nobody: no relay, `GUEST_MAILS` off,
+the invitation's switch off or the invitation cancelled). `round` is the **current link's** round, read from the ledger by the link's
+id: `planned` the guests attempted (while it is in flight, the guests it writes to), `sent` the mails the relay took, `unsent` the guests
+the day's budget, a ceiling or the relay kept the mail from, and `done` `false` while a round of the event is in flight (one at a time:
+see the 409 below). `round` is `null` when the link has had none. It never carries an address or the link. The guest mail is read only
+once the link was read (a refused `GET` reads nothing more); when it cannot be read the link is still served with
+`{ "audience": 0, "round": null }`.
+
+**`GET /api/events/:slug/share-link/mail`** — **`owner`**, same guard, `Cache-Control: no-store`. `{ "round": {...} | null }`: the round alone,
+without working the audience out; what the console polls (with a delay that grows) until `done` is `true`.
 
 `link` is `null` when the event has none. An expired link is still reported until it is
 replaced, with `available: false`; so is one made by a co-owner whose account has since
@@ -5106,7 +5282,7 @@ below.
 
 ### `POST /api/events/:slug/share-link`
 
-**`owner`**. `{ "expiresInDays"?: 1–90, "password"?: string | null }`, **`.strict()`**.
+**`owner`**. `{ "expiresInDays"?: 1–90, "password"?: string | null, "mailGuests"?: boolean }`, **`.strict()`**.
 Absent lifetime is 30 days; absent, `null` or empty password is none. Any event status,
 archived included — the album is usually sent after the event is over.
 
@@ -5114,6 +5290,21 @@ archived included — the album is usually sent after the event is over.
 "<PUBLIC_URL>/g/<token>" }`. Making a link **revokes the current one in the same
 transaction**, so a link that has gone further than meant is dealt with by making a new
 one.
+
+**`mailGuests: true`** (spec 45, G7) also e-mails the link to the guests who gave an address, **in this request**: the plain link
+exists only here, so the mails are written from it and it is kept nowhere. The answer then carries `"guestMail": { "sending": n, "degraded": false }`, the
+number of guests the mails are leaving for (they leave in the background, by batches of ten against the guests' daily budget; **one mail
+per address**); the console follows `GET …/share-link/mail` until `done`. The rows are keyed by the link's **id**, so **a new link reaches every
+guest again**, including those who were sent the previous one. **What the budget, a ceiling or the relay refuses is not retried** (there is
+nothing to retry from): it is counted as `unsent` for that link, and the host reaches those guests with a new link. `degraded: true` means the
+mails could not be set up (logged by code, never the link): the link exists all the same, nobody is written to and the console says so
+neutrally. Absent or `false` writes nobody and adds no `guestMail` to the answer. One audit line, `event.albumMailed` with the number
+`planned` (the guests the round was set up for, written **before** the mails start and only when at least one guest is written to; audit
+before act on purpose, so an act the log cannot take changes nothing: it is what was planned, the round's real numbers are the
+`GET`'s); never an address, never the link.
+
+**One round at a time per event**: making a link (ticked or not) while the mails of the previous one are still leaving is
+`409 shareLink.mailing`, so the numbers of one link never mix with another's.
 
 **Errors** — `400 shareLink.lifetimeInvalid` outside 1–90 days; the account policy's
 `400 password.*` codes (twelve characters, not the event's name); `400 request.invalid`
@@ -5500,11 +5691,14 @@ Before anything is written, `GET` answers `configured: false`, `enabled: false`,
 - `timeZone`: `UTC` or an `Area/Location` IANA identifier the platform knows, stored in its canonical spelling (`europe/paris` is kept as `Europe/Paris`); an offset (`+02:00`) or an abbreviation (`EST`, `GMT`) is `guestInvite.badTimeZone`; **required with a start** (`guestInvite.timeZoneRequired`). It is the zone the hour is read in, whoever opens the page.
 - `language`: one of `fr`, `de`, `en`, `es`, `it`, `nl`, `pt` (`guestInvite.languageInvalid`); the first save without one takes the event's wall language. It sets the fixed labels of the page, card, image and e-mail, never the host's text.
 - `practicalInfo` (spec 33): the whole list, 0 to 6 blocks `{ kind, title?, text, url? }` in the host's order (`[]` clears it; the body takes at most 20 entries before the domain judges them). A kind appears once, except `other`; `other` needs a `title` (one line, 1 to 40 characters, `guestInvite.practicalTitleInvalid`) and the other kinds take none; `text` is 1 to 300 characters on at most 4 lines (`guestInvite.practicalTextInvalid`); `url` is empty, `null`, or an `https://` address of at most 300 characters with a host name ending in a letters-only top-level domain, no IP address and no credentials (`guestInvite.practicalUrlInvalid`). Anything else (more than six, a kind twice, an unknown kind or key) is `guestInvite.practicalInfoInvalid` (`details.max` 6).
+- `guestMails` (spec 45): a boolean, the switch for the mails to guests on this invitation (on by default). A body that holds only `guestMails` changes nothing else, writes no invitation text and is audited once per real change (`event.guestMailsSwitched`).
 - `addressAfterReply` (spec 33): a boolean (`guestInvite.addressAfterReplyInvalid`), off by default. It keeps the address off the public page while a guest may still answer; the e-mail, the printed card and the share text are the host's to send and are not changed by it.
 
 **An invitation that is switched on cannot lose its start** (`400 guestInvite.needsDate`: switch it off first). `POST …/enable` ("Activer l'invitation") needs a start (`400 guestInvite.needsDate`, also when nothing was ever saved, and nothing is created); on one already on it is `200` with nothing written. `POST …/disable` keeps the text and the token (switching on again gives the **same link**); `404 guestInvite.notFound` before anything was saved. `POST …/rotate` ("Changer le lien") mints a new token: **the old link stops at once**, the switch and the text are untouched, and **the join code is not changed** (nor does changing the join code change this link); `404 guestInvite.notFound` before anything was saved. The three take an empty strict body.
 
-Writes are refused on an archived event (`409 guestInvite.eventArchived`) and for a suspended client (`403 client.suspended`, which also refuses the `GET`); a closed event, and an event whose purge is held, may still be edited. One audit line per act, `event.guestInviteSaved`, `event.guestInviteEnabled`, `event.guestInviteDisabled`, `event.guestInviteRotated`: the event, the account, **never a word of content**; a second tap that changes nothing writes none. **Errors** — `401`, `403 auth.forbidden`, `403 client.suspended`, `404 event.notFound`, `409 guestInvite.eventArchived`, `400 request.invalid` (a key the body does not know).
+**Cancelling the party (spec 45, PR 7).** `POST /api/events/:slug/guest-invite/cancel` and `…/restore` (owner or co-host, `manageEvent`, CSRF, empty strict body, `204`, `no-store`). Cancel sets the cancelled state **and closes the replies** (a closing the host had already made is kept) and queues the e-mail "the party is cancelled" to every yes, maybe and waitlist reply that gave an address; restore clears the state, **leaves the replies closed** and queues "the party is on after all" to the guests who got the cancellation (and settles the cancellation of those who did not). Cancelling what is cancelled, or restoring what is not, is `204` with no write, no audit line and no mail; `404 guestInvite.notFound` before anything was saved. `GET /api/events/:slug/guest-invite/cancellation` (owner or co-host, `no-store`) answers `200 { "cancelled": boolean, "cancellable": boolean, "willMail": number, "reason": string | null }`: the number of guests the next act writes to by e-mail (the cancellation's recipients, or, once cancelled, those who got it); a number, never an address, and `0` when the box would write to nobody, in which case `reason` says why (`noAddress`, `mailsOff`, `inviteOff`, `noRelay`, `noStart`, `begun` for a restoration once the party has started, `noneTold`, `unknown`). `cancellable` is `false` for a closed event, and cancelling one is `409 guestInvite.eventClosed` (restoring is allowed).
+
+Writes are refused on an archived event (`409 guestInvite.eventArchived`) and for a suspended client (`403 client.suspended`, which also refuses the `GET`); a closed event, and an event whose purge is held, may still be edited. One audit line per act, `event.guestInviteSaved`, `event.guestInviteEnabled`, `event.guestInviteDisabled`, `event.guestInviteRotated`, `event.guestInviteCancelled`, `event.guestInviteRestored`: the event, the account, **never a word of content**; a second tap that changes nothing writes none. **Errors** — `401`, `403 auth.forbidden`, `403 client.suspended`, `404 event.notFound`, `409 guestInvite.eventArchived`, `400 request.invalid` (a key the body does not know).
 
 ### The guests' replies, host side (spec 30): `GET`, `PUT /api/events/:slug/rsvp-form`, `POST …/rsvp-form/close`, `…/reopen`, `GET`, `POST /api/events/:slug/rsvps`, `PUT`, `DELETE …/rsvps/:rsvpId`, `POST …/rsvps/seen`, `GET …/rsvps/export`
 
@@ -5543,7 +5737,7 @@ Writes are refused on an archived event (`409 guestInvite.eventArchived`) and fo
 
 `PUT …/rsvp-form` takes `{ enabled?, deadline?, form?: { maybe?, partySize?: { enabled?, max? }, kidsSeparate?, diet?, companionNames?, meals?: { enabled?, options? }, questions?, visibility?, moments?, capacity?, absentNote? } }`. The top level is strict (`400 request.invalid` for a stray key); **`form` is judged whole by the domain**: it accepts **only those eleven keys** (`absentNote`, lot 4, is the switch of the word of those who cannot come); `visibility` is `"off"` (the default), `"count"` or `"names"`, anything else `400 rsvp.visibilityInvalid`, and anything else (a key it does not know, a value that is not an object, `null`) is `400 rsvp.formInvalid`. **An absent field is left as it was; `null` clears the deadline.** The manual closing has its own door and a save never touches it. A save that changes nothing writes, audits and announces nothing. `400`: `rsvp.enabledInvalid`, `rsvp.deadlineInvalid` (not a calendar day), `rsvp.deadlineNeedsDate` (the invitation has no start), `rsvp.deadlineAfterStart`, `rsvp.formInvalid`, `rsvp.partyMaxInvalid` (1 to 10, with `min` and `max` in `details`), `rsvp.mealsInvalid` (a menu that is on holds 2 to 6 labels of 1 to 40 characters, all different without regard to case; off, it may keep a draft of 0 to 6; `min`, `max` in `details`), `rsvp.questionsInvalid` (see below), `rsvp.momentsInvalid` (see below). **`questions`** is the whole list, 0 to 3 `{ id?, label, kind: "text" | "choice", options? }`: `label` 1 to 80 characters; a `choice` holds 2 to 6 distinct options of 1 to 40 characters, a `text` none; **a question with an `id` is one of the current ones** (an unknown or repeated `id` is refused) and keeps its answers whatever its label becomes; one without gets a new stable `id` (8 lower-case hex characters) from the box. Leaving a question out removes it, but **removing a question or a menu never erases an answer already given**: it stays on the reply, with the label it was given under, and in the spreadsheet. `POST …/rsvp-form/close` ("Fermer les réponses") keeps the **first** closing instant; `POST …/rsvp-form/reopen` clears it; both take an empty strict body and answer the settings, and doing what is already done writes nothing. **A write needs the invitation**: `409 rsvp.inviteRequired` while the event has none.
 
-**The replies.** `GET …/rsvps` (`no-store`) answers `200 { "rsvpForm", "rsvps": [ … ], "stats", "unseen", "rsvpDigest" }`: every reply, the figures (one function for the table, the badge and the export: `yes`, `maybe`, `no`, `waitlist` with their responses and people, the diets of those who come or may come, the menus), and `unseen`, how many were written or changed since **this account** last looked. A read marks nothing as seen. A reply is:
+**The replies.** `GET …/rsvps` (`no-store`) answers `200 { "rsvpForm", "rsvps": [ … ], "stats", "unseen", "rsvpDigest", "mailCount", "guestMails", "unsentGuestMails" }`: every reply, the figures (one function for the table, the badge and the export: `yes`, `maybe`, `no`, `waitlist` with their responses and people, the diets of those who come or may come, the menus), and `unseen`, how many were written or changed since **this account** last looked. A read marks nothing as seen. A reply is:
 
 ```json
 {
@@ -5575,9 +5769,9 @@ Writes are refused on an archived event (`409 guestInvite.eventArchived`) and fo
 
 **The lot 2 fields of a reply** are judged against the form of the moment and ignored (not judged) when the form does not ask for them. `companions` and `meals` are **by position** (the guest is person 1, the first companion person 2): a blank entry in the middle stays blank so a name and a menu keep their person, trailing blanks are dropped, and at most the party's size minus one companions and the party's size menus remain. `companions`: first names of 0 to 40 characters (`rsvp.companionsInvalid`, `rsvp.companionTooLong`, `rsvp.companionsTooMany`). `meals` (a `yes` only, when the menus are on): each one of the current menus or blank (`rsvp.mealsInvalid`, `rsvp.mealsTooMany`); **a menu the host has since changed is `400 rsvp.mealNotOffered`**, whose sentence says the choices changed, and the guest's page then reads the form again and keeps what was typed. `answers` (`{ questionId, value }[]`; `value` 0 to 120 characters, or one of the options of a `choice`, else `400 rsvp.answerNotAnOption`, handled like a changed menu): an answer to a question the form does not ask is **ignored** (the guest's page may be older than the host's change), a question answered twice is `rsvp.answersInvalid`; one entry is stored per question asked, with its label of the day (`rsvp.answerTooLong`). A `no` keeps no companion, menu or answer to a question asked today. **A change keeps what the form no longer asks**: companions and menus when switched off, and the answers to removed questions, **through a `no` as well** (yes, no, yes loses none); at most 12 answers are kept, the oldest removed questions' going first. The public page's `rsvp.form.meals.options` is empty while the menus are off. **Who comes**: `rsvp.form.visibility` tells the page what the host shows, **to anyone who has the invitation link** (a count can reveal one person's reply at a small party, and the host's hint says so). `showName` (a boolean, the box "Montrer mon prénom aux autres invités", beside which the page shows the first word of the typed name it would publish) is **the guest's own choice**: read only while `visibility` is `names` and only for a `yes` (a non-boolean is then `400 rsvp.showNameInvalid`); in every other case it is ignored and stored `false`, so **a guest's change while `visibility` is not `names` stores no tick**. **A household's reply named as the household** (its name equal to the household's, without case or extra spaces: "Famille Martin" on the Martins' link, as the page fills it in) **is stored with `false` whatever was sent** (`submitRsvp`, and `updateOwnRsvp` by the link or by the reply's own token when it is filed under the household), and **loses its tick when the host files it under that household or renames the household to its name** (`attachRsvpToHousehold`, `saveHousehold`; `updatedAt` unchanged; migration 040 withdrew the ticks 3.18.0 stored): its first word is nobody's first name. On the household's link the page does not offer the box for it. **When the host saves `visibility` away from `names`, every tick of the event is withdrawn in the same write** (`GuestRsvpRepository.clearShownNames`, one `UPDATE`, no `updatedAt` change): guests tick again when `names` comes back. The host can never tick it for a guest: `POST` and `PUT …/rsvps` refuse the key (`400 request.invalid`, it is not in the body), a host's correction keeps the guest's tick only while `visibility` is `names` and the name is unchanged, and turning a yes into a no takes it back. `rsvp.proof` (`{ count, names }`) is present only when `visibility` is not `off` and replies are asked: `count` is the people in the `yes` replies, `names` the **first word** of the name of at most three `yes` guests who ticked the box, oldest first, and only when `visibility` is `names`. Never a `no`, a `maybe`, a waiting-list entry, a word or a diet; it is read from two figures (a sum and a bounded list), never from the replies.
 
-`POST …/rsvps` ("Ajouter une réponse", `201 { "rsvp" }`) and `PUT …/rsvps/:rsvpId` (the whole reply is sent again, `200 { "rsvp" }`, the id, source and creation instant stay) take `{ name, answer, adults?, kids?, diet?, message?, companions?, meals?, answers? }` and are judged by the **same form a guest's reply is**. **A reply typed by the host is not held to the places** (the host decides); only a ceiling of 1 000 replies per event applies (`409 rsvp.tooMany`). `400`: `rsvp.nameInvalid`, `rsvp.nameEmpty`, `rsvp.nameTooLong`, `rsvp.countInvalid` and the other `rsvp.*` codes of the form (the reply's own answers, bounds and lengths). `PUT` **keeps what the form no longer asks**: a host who switched off "allergies", "how many" or the separate children question after guests answered does not wipe what they gave by correcting a name (the stored diet, adults and children stay). A reply **on the waiting list** stays there when `answer: "waitlist"` is sent back unchanged (only a reply already there may be sent so); `yes` is the promotion, and a host cannot move any other reply onto the list. `DELETE …/rsvps/:rsvpId` answers `204`, needs **no invitation** (replies outlive one that was switched off) and **is allowed on an archived event**, so names stay removable: it is the one write that is. `404 rsvp.notFound` for a reply that is not this event's or is already gone. `:rsvpId` is a UUID (`400 request.invalid` otherwise).
+`POST …/rsvps` ("Ajouter une réponse", `201 { "rsvp" }`) and `PUT …/rsvps/:rsvpId` (the whole reply is sent again, `200 { "rsvp", "guestMail"? }`, the id, source and creation instant stay; **spec 45:** `guestMail` is present only when the correction promoted a reply from `waitlist` to `yes` and the guest had given an address: `"sent"` (the e-mail left), `"held"` (it waits for the day's sending limit and the retention sweep sends it, 72 hours at most and never after the start) `"held"` is also the answer when the relay did not answer within about five seconds (the delivery goes on and settles the row) or a store failed before the mail was claimed (the row stays queued); or `"unsent"` (the relay refused it, or it could not be queued: it is not retried); a reply with no address, a box with no relay or an invitation that does not mail says nothing) take `{ name, answer, adults?, kids?, diet?, message?, companions?, meals?, answers? }` and are judged by the **same form a guest's reply is**. **A reply typed by the host is not held to the places** (the host decides); only a ceiling of 1 000 replies per event applies (`409 rsvp.tooMany`). `400`: `rsvp.nameInvalid`, `rsvp.nameEmpty`, `rsvp.nameTooLong`, `rsvp.countInvalid` and the other `rsvp.*` codes of the form (the reply's own answers, bounds and lengths). `PUT` **keeps what the form no longer asks**: a host who switched off "allergies", "how many" or the separate children question after guests answered does not wipe what they gave by correcting a name (the stored diet, adults and children stay). A reply **on the waiting list** stays there when `answer: "waitlist"` is sent back unchanged (only a reply already there may be sent so); `yes` is the promotion, and a host cannot move any other reply onto the list. `DELETE …/rsvps/:rsvpId` answers `204`, needs **no invitation** (replies outlive one that was switched off) and **is allowed on an archived event**, so names stay removable: it is the one write that is. `404 rsvp.notFound` for a reply that is not this event's or is already gone. `:rsvpId` is a UUID (`400 request.invalid` otherwise).
 
-`rsvpDigest` says whether **this account** ticked the daily summary by e-mail for this event (spec 32, R2). `PUT /api/events/:slug/rsvp-digest` (`{ "on": boolean }`, strict, `204`, `no-store`) ticks or unticks it: **the owner's own** row only (a moderator is `403 auth.forbidden`, a stranger `404 event.notFound`), nothing audited or announced; it needs the account's "replies" e-mail switch on (`GET /api/me/mail-preferences`) to have any effect. `POST …/rsvps/seen` (empty strict body, `204`) says the host looked: the badge counts from now on. It is kept per member on the server, so it follows them from one device to another.
+**Spec 45:** every reply of the list carries `hasMail` (a boolean: the guest gave an address; **never the address**, and the single-reply answers of `POST`/`PUT …/rsvps` say `false`: the list is the source) and `mailOnPromote` (a boolean, the same kind of fact: promoting this reply from the waiting list would e-mail the guest **now**, that is the reply has an address **and** the box has a relay, `GUEST_MAILS` is on, the invitation's switch is on and not cancelled, the event and its client are open and the party has a start date; the page promises "Confirmer et prévenir par e-mail" only then), `mailCount` is how many replies hold an address, `guestMails` is the invitation's switch for the mails to guests and `unsentGuestMails` how many mails to guests could not leave in time (the day's limit, a gap, the quiet hours; a number, nothing more, `0` once the party has begun). `rsvpDigest` says whether **this account** ticked the daily summary by e-mail for this event (spec 32, R2). `PUT /api/events/:slug/rsvp-digest` (`{ "on": boolean }`, strict, `204`, `no-store`) ticks or unticks it: **the owner's own** row only (a moderator is `403 auth.forbidden`, a stranger `404 event.notFound`), nothing audited or announced; it needs the account's "replies" e-mail switch on (`GET /api/me/mail-preferences`) to have any effect. `POST …/rsvps/seen` (empty strict body, `204`) says the host looked: the badge counts from now on. It is kept per member on the server, so it follows them from one device to another.
 
 `GET …/rsvps/export?view=all|caterer` (default `all`) sends the replies as a spreadsheet: `Content-Type: text/csv; charset=utf-8` with a byte-order mark, `Content-Disposition: attachment; filename="<slug>-reponses.csv"` (`<slug>-traiteur.csv` for `caterer`, the people who come and no word), `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`. The headers are in the invitation's language. `all` is one line per reply: name, answer, adults, children, **companions, menus**, diet, **one column per question of the form** (then one for each removed question that still holds answers, headed by the label of the most recently updated reply that answered it; a question removed and added again is a new question, with its own column), message, origin, change instant; `caterer` is **only the replies of those who come** (`yes`: never a `maybe`, a `no`, a waiting-list entry, a companion or a word): name, adults, children, menus, diet, where a reply's menus are written each once with how many when more than one (`Poisson ×2, Végé`, blank entries counted for nobody), then **a last line `Total`** adding up the adults, the children and the menus of those lines. The diet is health data: the file is the owner's, audited like the other (`event.rsvpsExported`, never its content). It goes through the concurrency bound the ZIP exports share (two at a time per account, `429 rate.limited` beyond, and four on the box, `503 service.notReady` beyond), and a `HEAD` is answered without a slot or an export. Any other query key is `400 request.invalid`.
 
@@ -6206,9 +6400,50 @@ A slot is returned the moment the connection closes, so a client that reloads ge
 straight back. The client key is the one every other limiter uses, IPv6 collapsed to its
 /56 subnet.
 
+### `GET /api/events/:slug/feed/stream`
+
+The guests' feed channel (ADR 0026): what keeps "Les photos de la soirée" live on a phone. **Not** the wall's
+stream, which is capped per address (a room behind one Wi-Fi has one) and would take the projector's
+places.
+
+```
+id: 41
+event: change
+data: {"type":"feed.changed"}
+```
+
+- **Authentication:** the guest cookie (`requireGuest`): `401 auth.required` without one, `403 guest.revoked` for a
+  revoked guest (the manual "Actualiser" stays), `404 event.notFound` for an event that does not serve its
+  wall, and for a cookie of another event the same refusal as everywhere (tenant isolation).
+- **One frame, `feed.changed`, carrying nothing else**: no photo id, no count, no author, none of the
+  moderation vocabulary. The phone reads `GET /api/events/:slug/wall`, the only source of data. The heartbeat
+  (`event: ping`, every 15 s, no `id:`) is the wall's own.
+- **A closed allow-list of facts** (`GUEST_FEED_SIGNALS`): `photo.moderated`, `photo.deleted`,
+  `photo.captionChanged`, `guest.erased`, `event.statusChanged`, `event.settingsChanged`. A type that is not
+  listed is not heard, so a fact added to the bus tomorrow stays silent for the room. `photo.uploaded` is not
+  listed: a guest never learns that something waits in moderation. `reaction.added` is not either.
+- **Coalesced:** facts are gathered over 250 ms into **one** frame (twelve photos approved at once give one),
+  under the bus sequence of the last of them. `Last-Event-ID` replays, once and under the newest id, the frames
+  that went out (a ring of 64).
+- **The reveal gate, on the signal** (ADR 0013, point 7): the state of the evening is read at **every flush** (never
+  cached). While it is held, the photo facts (`photo.*`, `guest.erased`) are **dropped**: no frame, nothing in
+  the ring, so the stream tells nothing the wall would hide, and nothing to count or to time.
+  `event.settingsChanged` and `event.statusChanged` carry nothing about photos and still go (the hour moved,
+  the evening closed). After the hour nothing announces it: the phone's own reveal timer reads again.
+- **One bus subscription per event**, however many phones; one beat for the event. The beat asks again whether the
+  event is still served: archived or suspended, every connection is told `retry: 60000` and ended. A revoked
+  guest's stream that is already open is not cut (the wall is public, nothing is lost).
+- **Limits** (counted apart from the wall's and the console's): 2 open streams per **guest** (the third is
+  `429 rate.limited`, `Retry-After: 30`), 1 000 on the box and 600 per event (`503 service.notReady`,
+  `Retry-After: 30`). A refusal is written before any header of the stream.
+- `drain()` ends these streams at shutdown, with the `retry: 2000` of the others.
+
+The phone opens it only while the page is visible (and for 60 s after it is hidden), reads the wall once on
+coming back if anything was missed, and polls the wall every 30 s if the stream stays down for 20 s.
+
 ### `GET /api/events/:slug/moderation/stream`
 
-The same frames, on the same per-event channel, behind `requireRole('moderator')`.
+The same frames, on the same per-event channel, behind `requireCapability('moderate')`.
 
 Authorization matches the resource: the wall stream is public for an event that serves
 its wall — a projector is a machine nobody will sign in to at 22:00 — while this one

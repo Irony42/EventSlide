@@ -4,6 +4,8 @@
 
 Accepted (2026-11-27).
 
+> **Amended by [ADR 0030](0030-guest-mails.md):** guests who gave an address are written to (nine mails), with two links and a `List-Unsubscribe`; "no guest is ever written to" and the rejected "mail to guests with a receipt" no longer hold when `GUEST_MAILS=on`.
+
 ## Date
 
 2026-11-27

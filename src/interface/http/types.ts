@@ -48,7 +48,7 @@ export interface GuestPrincipal {
 /**
  * Everything the authorization middleware resolved, attached to the request.
  *
- * `event` and `role` are populated by `requireRole`/`requireGuest` after they have
+ * `event` and `role` are populated by `requireCapability`/`requireGuest` after they have
  * looked the event up — so a handler never repeats the lookup, and never has to
  * remember to scope a query by an id it read from the path itself.
  *
@@ -169,6 +169,11 @@ export interface HttpConfig {
    * account's "E-mails" switches mean anything on this box.
    */
   readonly hostMailNotices: boolean
+  /**
+   * `GUEST_MAILS=on` (spec 45, ADR 0030). With a mailer that delivers it is `features.guestMail` in `/api/about`: whether
+   * the box takes an address with a reply and writes to the guests who gave one. No route reads it yet (PR 1).
+   */
+  readonly guestMails: boolean
   /** `HOST_FEEDBACK=on` (spec 43, ADR 0025): off, every route of the hosts' feedback but `GET /api/me/feedback` answers `404 feature.unavailable`. */
   readonly hostFeedback: boolean
   /**

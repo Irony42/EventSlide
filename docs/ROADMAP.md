@@ -365,6 +365,10 @@ A link the host sends afterwards: the published album, optionally password-prote
 with an expiry, where guests download full-resolution originals — including the ones they
 took themselves.
 
+The day-after card on the event page ("Envoyez l'album à vos invités") is the nudge for it. Its "finished"
+is the status (closed or archived) with a published photograph, and it is lighter on purpose than spec 43's
+(`finishedAt`: ten guest photographs and four quiet hours, which the event answer cannot give without a new read).
+
 Risk: it is the product's first genuinely public read surface, so it needs signed
 short-lived media URLs rather than the per-request authorization the app uses internally,
 plus its own rate limiting and a `noindex` policy. Worth doing carefully; the "can you

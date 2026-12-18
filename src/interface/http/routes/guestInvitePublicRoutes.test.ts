@@ -2,6 +2,8 @@ import request from '../testing/request'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { makeGetGuestInviteLogoMedia } from '../../../application/usecases/guestInvites/getGuestInviteLogoMedia'
 import { makeViewGuestInvite } from '../../../application/usecases/guestInvites/viewGuestInvite'
+import { makeGuestMailGateReader } from '../../../application/usecases/guestMail/guestMailGateReader'
+import { FakeClientRepository } from '../../../application/testing/fakeClientRepository'
 import { AT, aGuestInvite, anEvent } from '../../../application/testing/builders'
 import { FakeEventRepository } from '../../../application/testing/fakeEventRepository'
 import { FakeClock } from '../../../application/testing/fakeClock'
@@ -120,6 +122,11 @@ const buildWorld = async (perMinute = 200): Promise<World> => {
         invites,
         rsvps: new FakeGuestRsvpRepository(),
         clock: new FakeClock(AT),
+        gateReader: makeGuestMailGateReader({
+          events,
+          invites,
+          clients: new FakeClientRepository(),
+        }),
       }),
       getGuestInviteLogoMedia: makeGetGuestInviteLogoMedia({ events, invites, media }),
     },
@@ -162,6 +169,7 @@ describe('GET /api/i/:token', () => {
           limited: false,
         },
         absentNoteAvailable: true,
+        mailOffered: true,
       },
       state: 'joinable',
       title: 'Léa fête ses 40 ans',
@@ -176,6 +184,7 @@ describe('GET /api/i/:token', () => {
       practicalInfo: [],
       language: 'de',
       accentHue: 305,
+      signupInvite: true,
       theme: { accentHue: 305, fonts: 'sans', frame: 'soft', ambiance: 'eventslide' },
       joinUrl: '/join/H7K2QM',
     })
@@ -242,6 +251,28 @@ describe('GET /api/i/:token', () => {
       expect(response.text).not.toContain('venuePhoto')
       expect(response.text).not.toContain('groundUrl')
     })
+  })
+
+  it('answers signupInvite from the host’s setting, and nothing that names a signup link', async () => {
+    const on = await request(world.app).get(`/api/i/${LIVE_TOKEN}`)
+    world.events.seed(
+      anEvent({
+        id: LIVE,
+        slug: 'vive',
+        joinCode: 'H7K2QM',
+        status: 'live',
+        settings: { guestSignupInvite: false },
+      }),
+    )
+    const off = await request(world.app).get(`/api/i/${LIVE_TOKEN}`)
+    const over = await request(world.app).get(`/api/i/${CLOSED_TOKEN}`)
+
+    expect([on.body.signupInvite, off.body.signupInvite, over.body.signupInvite]).toEqual([
+      true,
+      false,
+      true,
+    ])
+    expect(JSON.stringify(on.body)).not.toMatch(/\/signup/)
   })
 
   it('has no join url before the party is open: the code does not leave early', async () => {
