@@ -648,7 +648,7 @@ describe('G4, the invitation changed (spec 45)', () => {
     })
 
     it('serves the event whose change is the oldest first when the budget is short, not the lowest id', async () => {
-      // The gala sorts after the wedding by id, and its change is the older one.
+      // The wedding sorts after the gala by id, and its change is the older one.
       await scene.save({
         eventId: GALA,
         actorId: STRANGER,
@@ -673,16 +673,16 @@ describe('G4, the invitation changed (spec 45)', () => {
       await scene.guestMail.idle()
       await reply('Lea', 'yes')
       morning()
-      await scene.save({ eventId: GALA, actorId: STRANGER, venueName: 'Le Moulin' })
-      scene.clock.advance(HOUR)
       await edit({ venueName: 'Le Moulin' })
+      scene.clock.advance(HOUR)
+      await scene.save({ eventId: GALA, actorId: STRANGER, venueName: 'Le Moulin' })
       scene.clock.advance(2 * HOUR)
       limit(1)
 
       await scene.sweepGuestMails()
 
-      expect(toldTo()).toEqual([ADDRESS('gala')])
-      expect((await state())?.detailsChangedAt).not.toBeNull()
+      expect(toldTo()).toEqual([ADDRESS('lea')])
+      expect((await scene.invites.findChangeState(GALA))?.detailsChangedAt).not.toBeNull()
     })
 
     it('tells the host how many mails could not leave until the party has begun, and nothing after it', async () => {
