@@ -1,3 +1,5 @@
+import { isAbortError } from '../../../lib/http'
+
 /**
  * Hand the host's message to the system share sheet, where the browser has one.
  *
@@ -16,7 +18,7 @@ export const shareText = async (text: string): Promise<ShareOutcome> => {
     return 'shared'
   } catch (cause) {
     // `AbortError`: the host closed the sheet. Nothing went wrong and nothing is said.
-    if (cause instanceof DOMException && cause.name === 'AbortError') return 'dismissed'
+    if (isAbortError(cause)) return 'dismissed'
     return 'failed'
   }
 }
