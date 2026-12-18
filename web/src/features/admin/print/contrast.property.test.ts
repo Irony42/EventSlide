@@ -71,6 +71,15 @@ describe('Ronéo', () => {
   })
 })
 
+describe('Carnet de bal', () => {
+  it('prints in an ink that reads 7 : 1 on white and on the green band, and the graphite 4.5 : 1 on white', () => {
+    const ink = hex(token('--pd-carnet-ink'))
+    expect(ratioOf(ink, WHITE)).toBeGreaterThanOrEqual(7)
+    expect(ratioOf(ink, hex(token('--pd-carnet-green')))).toBeGreaterThanOrEqual(7)
+    expect(ratioOf(hex(token('--pd-carnet-graphite')), WHITE)).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
 describe('--pd-tone', () => {
   it('is the event hue at a fixed lightness, not a mix', () => {
     const { l, c } = toneDefinition()

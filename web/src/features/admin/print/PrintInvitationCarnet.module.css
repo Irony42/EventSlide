@@ -265,18 +265,18 @@ article[data-print-card='carnet'][data-surface='story'] {
 }
 
 .cordLine {
-  stroke-width: 0.6;
+  stroke-width: 1.3;
 }
 
 .tassel {
-  stroke-width: 0.55;
+  stroke-width: 0.9;
 }
 
 .cordStitch {
   fill: none;
   stroke: var(--pd-paper);
-  stroke-width: 0.25;
-  stroke-dasharray: 0.8 1.1;
+  stroke-width: 0.5;
+  stroke-dasharray: 1.2 1.8;
   stroke-linecap: round;
   opacity: 0.55;
 }
@@ -448,6 +448,11 @@ article[data-print-card='carnet'][data-surface='story'] {
 
 .page[data-surface='square'][data-programme] .title {
   block-size: 16.5cqw;
+}
+
+/* No programme: the date is in the large line below, so the title takes the band. */
+.page[data-surface='square']:not([data-programme]) .title {
+  block-size: 20cqw;
 }
 
 .page[data-surface='square'] .when {

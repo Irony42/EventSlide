@@ -128,12 +128,12 @@ describe('invite preferences', () => {
 describe('invite preferences of spec 46', () => {
   const store = (value: unknown) => window.localStorage.setItem(KEY, JSON.stringify(value))
 
-  it('keeps Cahier Seyès and Ronéo, which are drawn, and drops a design a later PR draws', () => {
-    for (const design of ['seyes', 'roneo']) {
+  it('keeps Cahier Seyès, Ronéo and Carnet de bal, which are drawn, and drops a design a later PR draws', () => {
+    for (const design of ['seyes', 'roneo', 'carnet']) {
       store({ design })
       expect(readInvitePreferences('fete').design).toBe(design)
     }
-    for (const design of ['carnet', 'bocal', 'cuvee', 'inconnu']) {
+    for (const design of ['bocal', 'cuvee', 'inconnu']) {
       store({ design })
       expect(readInvitePreferences('fete').design).toBeUndefined()
     }

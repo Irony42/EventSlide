@@ -148,7 +148,7 @@ const CORD: Readonly<
   >
 > = {
   paper: {
-    d: 'M16.5 3.4C9 3 7 10 11.3 11.5S12.5 20 10.4 28S8.6 46 9.8 56S9.5 62 9.5 66',
+    d: 'M16.5 4.2C9 3.8 7 10 11.3 11.5S12.5 20 10.4 28S8.6 46 9.8 56S9.5 62 9.5 66',
     height: 141.4,
     tassel: [9.5, 67],
   },
@@ -182,15 +182,17 @@ export function Carnet({
   const paper = surface === 'paper'
   const story = surface === 'story'
   const place = placeOf(invitation)
+  // As in the mock-up, the date line gives the start (« 18 h 30 »); the end is on the page of the invitation.
+  const start = invitation.hours.split(' – ')[0] ?? ''
   const date =
     capital(invitation.dayLong) +
     (short
       ? invitation.year === null
         ? ''
         : ` ${invitation.year}`
-      : invitation.hours === ''
+      : start === ''
         ? ''
-        : `, ${invitation.hours}`)
+        : `, ${start}`)
   const withHousehold = household !== undefined
   const photo = photoUrl !== null
 
@@ -201,11 +203,11 @@ export function Carnet({
     </Box>
   )
   const dateBlock =
-    short && !paper ? (
+    short && story ? (
       <Box className={styles['when']} size={story ? 4.8 : 4.3}>
         <b>{set(date)}</b>
       </Box>
-    ) : programme || !paper ? (
+    ) : programme || story ? (
       <Box className={styles['when']} size={story ? 4.8 : 4.3} data-address>
         <b>{set(date)}</b>
         {short || place === '' ? null : <span>{set(place)}</span>}
