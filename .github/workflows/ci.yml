@@ -469,10 +469,20 @@ jobs:
           # The base is the pull request's own (a stacked pull request diffs against its parent).
           git diff --name-only --diff-filter=ACMR "origin/$BASE_REF...$HEAD_SHA" -- tests/e2e > changed.txt
           node scripts/changedSpecs.ts --project "$PROJECT" < changed.txt > specs.txt
+          # The matrix specs are too large to run five times in the step: they run once, below.
+          node scripts/changedSpecs.ts --project "$PROJECT" --heavy < changed.txt > heavy.txt
           if [ -s specs.txt ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "repeat=true" >> "$GITHUB_OUTPUT"
             echo "Repeating on $PROJECT:"
             cat specs.txt
+          fi
+          if [ -s heavy.txt ]; then
+            echo "once=true" >> "$GITHUB_OUTPUT"
+            echo "Once (too large to repeat) on $PROJECT:"
+            cat heavy.txt
+          fi
+          if [ -s specs.txt ] || [ -s heavy.txt ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "No changed spec for $PROJECT, nothing to repeat."
@@ -484,11 +494,25 @@ jobs:
         run: npm ci || npm ci
 
       - name: Build
+        id: build
         if: steps.select.outputs.run == 'true'
         run: npm run build
 
+      - name: Run the matrix specs once
+        # It goes first so that the report of the repeated specs, written last, is the one the flake
+        # rate reads. A spec that is a matrix of its own (invite-designs-fit: about 120 tests of 16 s) takes
+        # longer five times over than the job allows; once, with no retry, it still fails on a flake.
+        if: steps.select.outputs.once == 'true' && steps.build.outcome == 'success' && !cancelled()
+        timeout-minutes: 30
+        env:
+          PROJECT: ${{ matrix.project }}
+          WORKERS: ${{ matrix.workers }}
+        run: |
+          mapfile -t specs < heavy.txt
+          npm run test:e2e -- --project="$PROJECT" --workers="$WORKERS" --retries=0 --pass-with-no-tests "${specs[@]}"
+
       - name: Run the changed specs five times each
-        if: steps.select.outputs.run == 'true'
+        if: steps.select.outputs.repeat == 'true' && steps.build.outcome == 'success' && !cancelled()
         timeout-minutes: 30
         # `--retries=0`: one failure in five is the finding, a retry would hide it.
         # `--pass-with-no-tests`: every test of a changed spec may be quarantined.

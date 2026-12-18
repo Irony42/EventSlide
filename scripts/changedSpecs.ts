@@ -10,15 +10,23 @@
  * to no other project, the frame-rate specs to `perf` (repeated beside other browsers, or five
  * times over, a frame rate means nothing), and the `@visual` specs are compared by the visual
  * job against the merge base, not repeated.
+ *
+ * A spec that is a matrix of its own (hundreds of tests of several seconds each) cannot be run five
+ * times inside the job's time box: it is listed in `HEAVY_SPECS` and runs once, with the same
+ * `--retries=0`. `--heavy` prints those, and without it they are left out.
  */
 import { readFileSync } from 'node:fs'
 
+/** Specs too large to repeat five times in the job's step timeout: run once, still without retries. */
+export const HEAVY_SPECS: readonly string[] = ['tests/e2e/journeys/invite-designs-fit.spec.ts']
+
 const SPEC = /^tests\/e2e\/(?:.+\/)?[^/]+\.spec\.ts$/
 
-export function selectSpecs(changed: readonly string[], project: string): string[] {
+export function selectSpecs(changed: readonly string[], project: string, heavy = false): string[] {
   const specs = changed.map((file) => file.replaceAll('\\', '/')).filter((file) => SPEC.test(file))
   const wanted = specs.filter((file) => {
     if (file.startsWith('tests/e2e/perf/') || file.startsWith('tests/e2e/visual/')) return false
+    if (HEAVY_SPECS.includes(file) !== heavy) return false
     const offline = file.startsWith('tests/e2e/offline/')
     return project === 'chromium-offline' ? offline : !offline
   })
@@ -38,10 +46,15 @@ export function run(
   if (project === undefined) {
     return {
       code: 2,
-      lines: ['Usage: node scripts/changedSpecs.ts --project <name>  (file names on stdin)'],
+      lines: [
+        'Usage: node scripts/changedSpecs.ts --project <name> [--heavy]  (file names on stdin)',
+      ],
     }
   }
-  return { code: 0, lines: selectSpecs(stdin.split(/\r?\n/).filter(Boolean), project) }
+  return {
+    code: 0,
+    lines: selectSpecs(stdin.split(/\r?\n/).filter(Boolean), project, argv.includes('--heavy')),
+  }
 }
 
 /** Run as a program, and not when a test imports `run`. */
