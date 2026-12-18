@@ -1,0 +1,158 @@
+import PDFDocument from 'pdfkit'
+import sharp from 'sharp'
+import type { BookRenderInput, PageTexts } from '../../../../application/ports/bookRenderer'
+import { pickCoverPhoto } from '../../../../domain/book/bookCover'
+import type { BookMessage, BookPhoto } from '../../../../domain/book/bookInput'
+import type { BookOptionsV2 } from '../../../../domain/book/bookOptionsV2'
+import { composeBook, type PlanPage } from '../../../../domain/book/bookPlan'
+import { BOOK_STYLE_DEFS, resolveBookColours } from '../../../../domain/book/bookStyles'
+import { BOOK_TEXTS } from '../../../../domain/book/bookTexts'
+import { COUNTS, OPTIONS, guest, makeMessage, makePhoto } from '../../../../domain/book/testing/bookFixtures'
+import { facesOf } from '../bookFonts'
+import { TRIM_PT, drawBackCover, drawFrontCover, drawPage, type DrawContext, type TextTrace } from '../drawBook'
+
+/** A real JPEG of a flat colour: the renderer decodes, crops and embeds it like a guest's photograph. */
+export const jpeg = async (width: number, height: number, shade = 120): Promise<Uint8Array> =>
+  sharp({ create: { width, height, channels: 3, background: { r: shade, g: 80, b: 60 } } })
+    .jpeg()
+    .toBuffer()
+
+/** Landscape, portrait and square photographs a minute apart, each by its own guest. */
+export const album = (count: number, reactions: (i: number) => number = () => 0): BookPhoto[] =>
+  Array.from({ length: count }, (_, i) => {
+    const shape = [
+      [1600, 1200],
+      [1200, 1600],
+      [1200, 1200],
+    ][i % 3] as [number, number]
+    return makePhoto({
+      minute: i < 14 ? i : 300 + i,
+      width: shape[0],
+      height: shape[1],
+      guestId: guest(i % 5),
+      reactions: reactions(i),
+    })
+  })
+
+export interface FixtureSetup {
+  readonly photos: BookPhoto[]
+  readonly messages?: BookMessage[]
+  readonly options?: Partial<BookOptionsV2>
+  readonly captions?: (i: number) => string | null
+  readonly missions?: (i: number) => string | null
+  readonly messageTexts?: Record<string, string>
+  readonly title?: string
+  readonly subtitle?: string
+}
+
+/** The input of a book the way the use case builds it, with real JPEGs. */
+export const renderInputOf = async (setup: FixtureSetup): Promise<BookRenderInput> => {
+  const options: BookOptionsV2 = { ...OPTIONS, ...setup.options }
+  const messages = setup.messages ?? []
+  const plan = composeBook(
+    { photos: setup.photos, messages, counts: { ...COUNTS, messages: messages.length } },
+    options,
+  )
+  const bytes = new Map<string, Uint8Array>()
+  for (const photo of setup.photos) bytes.set(photo.id, await jpeg(photo.width / 4, photo.height / 4))
+  const texts = BOOK_TEXTS[options.language]
+  const pageTexts = async (page: PlanPage): Promise<PageTexts> => ({
+    captions: page.slots.map((_, i) => setup.captions?.(i) ?? null),
+    authors: page.slots.map(() => 'Zoë'),
+    missions: page.slots.map((_, i) => setup.missions?.(i) ?? null),
+    messages: (page.messageIds ?? []).map((id) => ({
+      text: setup.messageTexts?.[id] ?? 'Merci',
+      author: 'Zoë',
+    })),
+    photographers:
+      page.template === 'thanks'
+        ? plan.photographers.map((p, i) => ({ name: `Invité ${i + 1}`, photoCount: p.photoCount }))
+        : [],
+  })
+  return {
+    plan,
+    printPages: null,
+    style: BOOK_STYLE_DEFS[options.style],
+    colours: resolveBookColours(options.style, 345),
+    language: options.language,
+    timeZone: options.timeZone,
+    texts,
+    cover: {
+      title: setup.title ?? 'Mariage de Léa',
+      subtitle: setup.subtitle ?? '14 juin 2026',
+      photoId: pickCoverPhoto(plan),
+    },
+    logo: null,
+    photo: async (id) => bytes.get(id) as Uint8Array,
+    pageTexts,
+    closing: { videosNote: texts.videosNotIncluded(2), voicesNote: null, extraMessagesNote: null },
+  }
+}
+
+export interface DrawnPage {
+  readonly name: string
+  readonly trace: TextTrace[]
+  /** The bytes of the PDF the page was drawn into (uncompressed). */
+  readonly pdf: Buffer
+}
+
+/** Draws one page of the plan (or a cover) on a document of its own, tracing every text. */
+export const drawOne = async (
+  input: BookRenderInput,
+  name: string,
+  draw: (ctx: DrawContext) => Promise<void>,
+  options: { readonly strict?: boolean; readonly page?: PlanPage } = {},
+): Promise<DrawnPage> => {
+  const doc = new PDFDocument({ size: [TRIM_PT, TRIM_PT], margin: 0, autoFirstPage: true, compress: false })
+  const chunks: Buffer[] = []
+  doc.on('data', (chunk: Buffer) => chunks.push(chunk))
+  const done = new Promise<void>((resolve) => doc.on('end', () => resolve()))
+  const bytes = new Map<string, Uint8Array>()
+  const wanted = [...(options.page?.slots.map((s) => s.photoId) ?? []), ...(input.cover.photoId ? [input.cover.photoId] : [])]
+  for (const id of wanted) bytes.set(id, await input.photo(id))
+  const trace: TextTrace[] = []
+  await draw({
+    doc,
+    mode: 'screen',
+    withPrint: false,
+    input,
+    faces: facesOf(input.style),
+    bytes,
+    prepared: new Map(),
+    texts: options.page !== undefined ? await input.pageTexts(options.page) : await input.pageTexts({ template: 'blank', slots: [] } as unknown as PlanPage),
+    trace,
+    ...(options.strict === true ? { strict: true } : {}),
+  } as DrawContext)
+  doc.end()
+  await done
+  return { name, trace, pdf: Buffer.concat(chunks) }
+}
+
+/** Every page of the plan, and the covers, drawn one by one. */
+export const drawAll = async (
+  input: BookRenderInput,
+  options: { readonly strict?: boolean } = {},
+): Promise<DrawnPage[]> => {
+  const out: DrawnPage[] = [
+    await drawOne(input, 'front', (ctx) => drawFrontCover(ctx), options),
+    await drawOne(input, 'back', (ctx) => drawBackCover(ctx), options),
+  ]
+  let first = true
+  for (const [i, page] of input.plan.pages.entries()) {
+    const halves = page.template === 'wide' ? (['left', 'right'] as const) : ([undefined] as const)
+    for (const half of halves) {
+      out.push(
+        await drawOne(
+          input,
+          `${i}:${page.template}${half ?? ''}`,
+          (ctx) => drawPage(ctx, page, { firstMessages: first, ...(half !== undefined ? { half } : {}) }),
+          { ...options, page },
+        ),
+      )
+    }
+    if (page.template === 'messages') first = false
+  }
+  return out
+}
+
+export { makeMessage }
