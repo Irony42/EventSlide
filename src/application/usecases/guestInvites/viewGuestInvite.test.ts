@@ -4,7 +4,9 @@ import { ContentHash } from '../../../domain/photos/contentHash'
 import { DEFAULT_EVENT_THEME } from '../../../domain/events/eventTheme'
 import { JoinCode } from '../../../domain/shared/joinCode'
 import { DEFAULT_RSVP_SETTINGS } from '../../../domain/guestRsvps/rsvpSettings'
+import { FakeGuestRsvpRepository } from '../../testing/fakeGuestRsvpRepository'
 import { aGuestInvite, anEvent } from '../../testing/builders'
+import { makeViewGuestInvite } from './viewGuestInvite'
 import {
   CLOSED,
   DRAFT,
@@ -76,6 +78,23 @@ describe('viewGuestInvite (spec 29)', () => {
 
     expect(before.ok && before.value.rsvp.mailOffered).toBe(true)
     expect(after.ok && after.value.rsvp.mailOffered).toBe(false)
+  })
+
+  it('offers the mails when the invitation has no settings row to say otherwise', async () => {
+    publish(WEDDING)
+    const silent = Object.assign(Object.create(scene.invites) as typeof scene.invites, {
+      findMailSettings: async () => null,
+    })
+    const run = makeViewGuestInvite({
+      events: scene.events,
+      invites: silent,
+      rsvps: new FakeGuestRsvpRepository(),
+      clock: scene.clock,
+    })
+
+    const seen = await run({ token: tokenOfSeven })
+
+    expect(seen.ok && seen.value.rsvp.mailOffered).toBe(true)
   })
 
   it('hands the current join code over only while the evening is on', async () => {
