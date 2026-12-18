@@ -32,7 +32,7 @@ const card = async () => {
 
 describe('the console’s diagnostic card', () => {
   it('names each check with its state', async () => {
-    openConsole('/admin/site', consoleApi({ siteDiagnostic: vi.fn(async () => answer) }))
+    openConsole('/admin/site/stats', consoleApi({ siteDiagnostic: vi.fn(async () => answer) }))
 
     const inside = await card()
 
@@ -45,7 +45,7 @@ describe('the console’s diagnostic card', () => {
   })
 
   it('says what a missing capability breaks, and says nothing more for an ok one or one switched off', async () => {
-    openConsole('/admin/site', consoleApi({ siteDiagnostic: vi.fn(async () => answer) }))
+    openConsole('/admin/site/stats', consoleApi({ siteDiagnostic: vi.fn(async () => answer) }))
 
     const inside = await card()
 
@@ -60,7 +60,7 @@ describe('the console’s diagnostic card', () => {
       .fn<Api['siteDiagnostic']>()
       .mockRejectedValueOnce(new ApiError(500, 'server.unexpected'))
       .mockResolvedValue(answer)
-    openConsole('/admin/site', consoleApi({ siteDiagnostic }))
+    openConsole('/admin/site/stats', consoleApi({ siteDiagnostic }))
 
     await userEvent.click(await screen.findByRole('button', { name: fr.app.retry }))
 
