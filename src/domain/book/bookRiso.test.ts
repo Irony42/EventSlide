@@ -87,21 +87,21 @@ describe('doubled titles', () => {
 })
 
 describe('toneLevel', () => {
-  it('keeps every grey between 8 and 92 percent: no solid shadow, no bare highlight', () => {
+  it('keeps every grey between 0 and 92 percent: a solid blue shadow, no bare highlight', () => {
     for (const night of [false, true]) {
-      expect(toneLevel(0, night)).toBeCloseTo(0.08, 10)
+      expect(toneLevel(0, night)).toBeCloseTo(0, 10)
       expect(toneLevel(1, night)).toBeCloseTo(0.92, 10)
       for (let g = 0; g <= 1; g += 0.01) {
-        expect(toneLevel(g, night)).toBeGreaterThanOrEqual(0.08 - 1e-12)
+        expect(toneLevel(g, night)).toBeGreaterThanOrEqual(0 - 1e-12)
         expect(toneLevel(g, night)).toBeLessThanOrEqual(0.92 + 1e-12)
       }
     }
-    expect(toneLevel(-1, false)).toBeCloseTo(0.08, 10)
+    expect(toneLevel(-1, false)).toBeCloseTo(0, 10)
     expect(toneLevel(2, false)).toBeCloseTo(0.92, 10)
   })
 
-  it('raises the shadows with a gamma of 0.7, and more for a night photograph', () => {
-    expect(toneLevel(0.5, false)).toBeCloseTo(0.08 + 0.84 * 0.5 ** 0.7, 10)
+  it('follows the mock-up gamma of 0.95, and lifts more for a night photograph (0.65)', () => {
+    expect(toneLevel(0.5, false)).toBeCloseTo(0.92 * 0.5 ** 0.95, 10)
     expect(toneLevel(0.25, true)).toBeGreaterThan(toneLevel(0.25, false))
     let last = -1
     for (let g = 0; g <= 1; g += 0.05) {

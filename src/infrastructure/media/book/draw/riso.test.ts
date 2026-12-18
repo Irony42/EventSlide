@@ -9,7 +9,7 @@ import { createPdfBookRenderer } from '../../pdfBookRenderer'
 import { duotone, grainTexture } from '../bookImages'
 import { album, drawOne, renderInputOf } from '../testing/renderFixtures'
 import { drawBackCover } from '../drawBook'
-import { fontAt, wrapAtSpaces } from './riso'
+import { fontAt, NUMERAL_HIDDEN, numeralBelow, wrapAtSpaces } from './riso'
 import { faceFor, type DrawContext } from './context'
 import { facesOf } from '../bookFonts'
 import { BOOK_STYLE_DEFS } from '../../../../domain/book/bookStyles'
@@ -130,20 +130,20 @@ describe('duotone', () => {
   // ppm 10 -> a 14 px pitch: the pixel (7, 7) is the middle of a dot, where no paper is let in
   const options = { blue, paper, pixelsPerMm: 10, disc: null, quality: 100 } as const
 
-  it('maps white near the paper and black near the blue, never to either', async () => {
+  it('maps white near the paper (never bare) and black to the solid blue', async () => {
     const white = await duotone(await flat(255), options)
     const black = await duotone(await flat(0), options)
     const [wr, wg, wb] = await pixel(white.jpeg, 7, 7)
     const [br, bg, bb] = await pixel(black.jpeg, 7, 7)
     const [pr, pg, pb] = channels(paper)
     const [ur, ug, ub] = channels(blue)
-    // 92 percent of the way to the paper, 8 percent
+    // 92 percent of the way to the paper; black is the blue itself, as in the mock-up
     expect(Math.abs(wr! - (ur! + (pr! - ur!) * 0.92))).toBeLessThan(4)
     expect(Math.abs(wg! - (ug! + (pg! - ug!) * 0.92))).toBeLessThan(4)
     expect(Math.abs(wb! - (ub! + (pb! - ub!) * 0.92))).toBeLessThan(4)
-    expect(Math.abs(br! - (ur! + (pr! - ur!) * 0.08))).toBeLessThan(4)
-    expect(Math.abs(bg! - (ug! + (pg! - ug!) * 0.08))).toBeLessThan(4)
-    expect(Math.abs(bb! - (ub! + (pb! - ub!) * 0.08))).toBeLessThan(4)
+    expect(Math.abs(br! - (ur! + (pr! - ur!) * 0))).toBeLessThan(4)
+    expect(Math.abs(bg! - (ug! + (pg! - ug!) * 0))).toBeLessThan(4)
+    expect(Math.abs(bb! - (ub! + (pb! - ub!) * 0))).toBeLessThan(4)
     expect([wr, wg, wb]).not.toEqual([pr, pg, pb])
   })
 
@@ -152,13 +152,13 @@ describe('duotone', () => {
     const bright = await duotone(await flat(200), options)
     expect(dark.night).toBe(true)
     expect(bright.night).toBe(false)
-    // a grey of 50 at the day curve (gamma 0.7) is level 0.08 + 0.84 * (50/255) ^ 0.7; at the night's (0.5) it is lighter
+    // a grey of 50 at the day curve (gamma 0.95) is level 0.92 * (50/255) ^ 0.95; at the night's (0.65) it is lighter
     const [r] = await pixel(dark.jpeg, 7, 7)
     const [br] = channels(blue)
     const [pr] = channels(paper)
     const level = (r! - br!) / (pr! - br!)
-    expect(level).toBeCloseTo(0.08 + 0.84 * (50 / 255) ** 0.5, 1)
-    expect(level).toBeGreaterThan(0.08 + 0.84 * (50 / 255) ** 0.7 + 0.04)
+    expect(level).toBeCloseTo(0.92 * (50 / 255) ** 0.65, 1)
+    expect(level).toBeGreaterThan(0.92 * (50 / 255) ** 0.95 + 0.04)
   })
 
   it('lets a little paper into the lattice between two dots, as a halftone screen does', async () => {
@@ -195,5 +195,21 @@ describe('the paper grain', () => {
     expect(r!).toBeLessThan(0xef)
     expect(g!).toBeGreaterThan(0xee - 12)
     expect(b!).toBeGreaterThan(0xe8 - 12)
+  })
+})
+
+describe('numeralBelow, the rank behind a lone photograph', () => {
+  it('hides no more of the figure than the share allowed, and ends above the limit', () => {
+    for (const bottom of [300, 380, 420]) {
+      const at = numeralBelow(bottom, 510)
+      if (at === null) continue
+      expect(at.top + at.height).toBeLessThanOrEqual(510 + 1e-9)
+      expect((bottom - at.top) / at.height, 'share of the figure under the photograph').toBeLessThanOrEqual(NUMERAL_HIDDEN + 1e-9)
+    }
+  })
+
+  it('draws the figure full size when there is room and gives it up when there is none', () => {
+    expect(numeralBelow(100, 510)?.size).toBe(250)
+    expect(numeralBelow(480, 510)).toBeNull()
   })
 })

@@ -42,9 +42,9 @@ export function RisoFilters() {
           values="0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0 0 0 1 0"
         />
         <feComponentTransfer>
-          <feFuncR type="gamma" amplitude="0.84" exponent="0.7" offset="0.08" />
-          <feFuncG type="gamma" amplitude="0.84" exponent="0.7" offset="0.08" />
-          <feFuncB type="gamma" amplitude="0.84" exponent="0.7" offset="0.08" />
+          <feFuncR type="gamma" amplitude="0.92" exponent="0.95" offset="0" />
+          <feFuncG type="gamma" amplitude="0.92" exponent="0.95" offset="0" />
+          <feFuncB type="gamma" amplitude="0.92" exponent="0.95" offset="0" />
         </feComponentTransfer>
         <feColorMatrix
           type="matrix"

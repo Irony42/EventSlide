@@ -118,3 +118,20 @@ describe.each(BOOK_STYLES)('%s, strict, at the limits of the texts', (style) => 
     }
   })
 })
+
+describe('riso, the figures behind the pages', () => {
+  it('keeps the chapter figure wholly above its title, with a margin', async () => {
+    const pages = await drawAll(await SETUP('riso'), { strict: true })
+    const openers = pages.filter((p) => p.ornaments.some((o) => o.kind === 'flat'))
+
+    expect(openers.length, 'a chapter opener is expected in the bench book').toBeGreaterThan(0)
+    for (const page of openers) {
+      const figure = page.ornaments.find((o) => o.kind === 'numeral')
+      expect(figure, `${page.name}: the opener notes its figure`).toBeDefined()
+      const title = page.trace.find((t) => t.size >= 30)
+      expect(title, `${page.name}: the opener has a big title`).toBeDefined()
+      // 5 mm of air between the foot of the figure and the top of the title
+      expect(figure!.y + figure!.h + 5 * (72 / 25.4), `${page.name}: the figure runs into the title`).toBeLessThanOrEqual(title!.y)
+    }
+  })
+})

@@ -255,7 +255,7 @@ export const drawOutline = (
   box: Rect,
   size: number,
   align: 'left' | 'center' | 'right',
-): void => {
+): Rect => {
   const { doc } = ctx
   const path = faceFor(ctx, 'title', text)
   const font = fontAt(path)
@@ -268,6 +268,29 @@ export const drawOutline = (
   doc.font(path).fontSize(at).lineWidth(0.5 * MM).strokeColor(RISO_TOKENS.blue)
   doc.text(text, x, top, { lineBreak: false, fill: false, stroke: true })
   doc.restore()
+  // Where the figure really is: a text must not cross it (the bench reads it as an ornament).
+  const drawn: Rect = { x, y: box.y + (box.h - DIGIT_HEIGHT * at) / 2, w: width, h: DIGIT_HEIGHT * at }
+  noteOrnament(ctx, 'numeral', drawn)
+  return drawn
+}
+
+/** How much of its height the rank behind a photograph may be hidden by that photograph. */
+export const NUMERAL_HIDDEN = 0.15
+
+/**
+ * The rank behind a lone photograph: it starts a little under the photograph's lower edge (no more than `NUMERAL_HIDDEN` of
+ * its height is behind it, so it reads) and is brought down in size to end above `limit`. `null` when no figure of a readable
+ * size fits there.
+ */
+export const numeralBelow = (
+  photoBottom: number,
+  limit: number,
+  full = 250,
+): { readonly size: number; readonly top: number; readonly height: number } | null => {
+  const size = Math.min(full, (limit - photoBottom) / ((1 - NUMERAL_HIDDEN) * DIGIT_HEIGHT))
+  if (size < 70) return null
+  const height = DIGIT_HEIGHT * size
+  return { size, top: photoBottom - NUMERAL_HIDDEN * height, height }
 }
 
 /** The height of a figure, in em (the digits of the faces are about as tall as a capital). */
@@ -355,13 +378,17 @@ export const drawDuotonePhoto = async (
   // A lone photograph has the page to itself: the outlined rank behind it, a disc past its corner. Two or more share it with each other's labels.
   const big = hero && template === 'single'
   const rank = input.numbers.photoNumbers[id]
-  if (big && rank !== undefined) {
-    drawOutline(ctx, String(rank), mmBox(ctx, 60, 98, 140, 100), 250, 'right')
-  }
   const placed = imageBox(await imageFor(ctx, id, area, contain ? 'contain' : 'cover'), area)
+  let figure: Rect | null = null
+  if (big && rank !== undefined) {
+    const at = numeralBelow(placed.y + placed.h, origin(ctx.mode) + 180 * MM)
+    if (at !== null) figure = drawOutline(ctx, String(rank), { ...mmBox(ctx, 60, 0, 140, 0), y: at.top, h: at.height }, at.size, 'right')
+  }
   const disc = big ? discOf(placed) : null
   await putDuotone(ctx, id, area, contain ? 'contain' : 'cover', disc)
-  const room = disc === null ? placed.w : placed.w - 0.6 * (2 * disc.r)
+  const wide = disc === null ? placed.w : placed.w - 0.6 * (2 * disc.r)
+  // A label stays off the figure under the photograph.
+  const room = figure === null ? wide : Math.max(20 * MM, Math.min(wide, figure.x - placed.x - 3 * MM))
   let y = placed.y + placed.h + 4
   if (caption > 0 && extras.caption !== null) {
     drawText(ctx, extras.caption, { x: placed.x, y, w: room, h: caption - 4 }, {
@@ -522,7 +549,8 @@ export const drawFlatOpener = (ctx: DrawContext, chapter: PlanChapter): void => 
   const sheet = sheetOf(ctx)
   doc.rect(0, 0, sheet, sheet).fill(inks.accent)
   noteOrnament(ctx, 'flat', { x: 0, y: 0, w: sheet, h: sheet })
-  drawOutline(ctx, String(chapter.index + 1), mmBox(ctx, -6, 12, 230, 160), 430, 'center')
+  // The figure stays above the title: its box ends at 124 mm, the title's starts at 134.
+  drawOutline(ctx, String(chapter.index + 1), mmBox(ctx, -6, 2, 230, 122), 430, 'center')
   drawDoubledTitle(ctx, chapterTitleText(chapter.title, input.language), mmBox(ctx, 14, 134, 182, 44), {
     big: 56,
     small: 38,

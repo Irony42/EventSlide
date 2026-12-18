@@ -101,11 +101,12 @@ export const doubledTitleOffsetMm = (title: string): number =>
   [...title].length > LONG_TITLE ? RISO_TOKENS.longOffsetMm : RISO_TOKENS.offsetMm
 
 /**
- * The level a grey (0 to 1) is printed at: raised so no shadow is a solid and no highlight is paper (8 to 92 %), with a
- * gamma of 0.7, or 0.5 for a night photograph whose shadows would otherwise all be ink.
+ * The level a grey (0 to 1) is printed at, as the mock-up's tone filter has it: a shadow is the solid blue and a highlight
+ * stops at 92 % of the paper (so no highlight is bare paper), with a gamma of 0.95, or 0.65 for a night photograph whose
+ * shadows would otherwise all be ink. (The first reading, 8 to 92 % with a gamma of 0.7, printed washed-out photographs.)
  */
 export const toneLevel = (grey: number, night: boolean): number =>
-  0.08 + 0.84 * Math.pow(Math.min(1, Math.max(0, grey)), night ? 0.5 : 0.7)
+  0.92 * Math.pow(Math.min(1, Math.max(0, grey)), night ? 0.65 : 0.95)
 
 /** A photograph whose mean grey (0 to 1) is under this is a night photograph. */
 export const NIGHT_MEAN = 0.35

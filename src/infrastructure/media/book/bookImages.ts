@@ -213,7 +213,7 @@ const SCREEN_LIGHTEN = 0.18
 const DOT_RADIUS_SQUARED = 0.27 * 0.27
 
 /**
- * A photograph printed in one ink: its grey, brought to 8 to 92 % with a gamma of 0.7 (0.5 when its mean grey says it was
+ * A photograph printed in one ink: its grey, brought to 0 to 92 % with a gamma of 0.95 (0.65 when its mean grey says it was
  * taken at night), becomes the blend from the blue (shadows) to the paper (highlights); a halftone lattice lightens the
  * space between dots (indicative: 60 lpi is the printer's). With a `disc`, the printer's version multiplies the disc's
  * ink into the pixels it covers (edges anti-aliased), so the overlap is drawn as the third tone and no blend is needed.
