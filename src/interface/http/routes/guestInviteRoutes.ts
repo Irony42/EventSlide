@@ -75,6 +75,7 @@ export const guestInviteRoutes = ({ deps, usecases, presenter }: GuestInviteRout
         ...(body.addressAfterReply === undefined
           ? {}
           : { addressAfterReply: body.addressAfterReply }),
+        ...(body.guestMails === undefined ? {} : { guestMails: body.guestMails }),
       })
 
       sendResult(res, result, (response, view) =>

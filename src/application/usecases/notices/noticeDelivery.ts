@@ -30,7 +30,7 @@ import type { NoticeOwner } from '../../ports/userRepository'
 export type DeliveryOutcome = 'stale' | 'quiet' | 'nobody' | 'budget' | 'lost' | 'served'
 
 export interface DeliveryDeps {
-  readonly notices: EventMailNoticeLedger
+  readonly notices: Pick<EventMailNoticeLedger, 'note' | 'has'>
   readonly budget: Pick<MailBudget, 'take' | 'count'>
   readonly mailer: Mailer
   readonly logger: Logger

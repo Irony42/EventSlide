@@ -149,4 +149,36 @@ describe('guest invitation use cases pass a broken collaborator’s refusal back
     expect(kept?.enabled).toBe(true)
     expect(kept?.token.value).toBe('9999999999999999')
   })
+
+  it('saveGuestInvite: a switch of the mails the audit log refuses changes nothing', async () => {
+    const seeded = await guestInviteScene()
+    await withUnauditableEvent(seeded)
+    seeded.invites.seed(aGuestInvite({ eventId: UNAUDITABLE, tokenByte: 9, ...PARTY }))
+
+    const outcome = await seeded.save({ eventId: UNAUDITABLE, actorId: OWNER, guestMails: false })
+
+    expect(outcome.ok).toBe(false)
+    expect((await seeded.invites.findMailSettings(UNAUDITABLE))?.guestMails).toBe(true)
+  })
+
+  it('saveGuestInvite: a switch asked of a row that has no settings is left alone', async () => {
+    const scene = await guestInviteScene()
+    await scene.save({ eventId: WEDDING, actorId: OWNER, ...PARTY })
+    const vanishing = Object.assign(Object.create(scene.invites) as typeof scene.invites, {
+      findMailSettings: async () => null,
+    })
+    const run = makeSaveGuestInvite({
+      events: scene.events,
+      memberships: scene.memberships,
+      invites: vanishing,
+      audit: scene.audit,
+      ids: new SequentialIdGenerator(),
+      clock: scene.clock,
+    })
+
+    const outcome = await run({ eventId: WEDDING, actorId: OWNER, guestMails: false })
+
+    expect(outcome.ok).toBe(true)
+    expect((await scene.invites.findMailSettings(WEDDING))?.guestMails).toBe(true)
+  })
 })

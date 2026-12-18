@@ -78,7 +78,7 @@ export interface SweepEventNoticesDeps {
   readonly photos: Pick<PhotoRepository, 'countsByStatus' | 'countPublishedPhotos'>
   readonly guestbook: Pick<GuestbookRepository, 'countPublished'>
   readonly memberships: Pick<MembershipRepository, 'ownersToNotify'>
-  readonly notices: EventMailNoticeLedger
+  readonly notices: Pick<EventMailNoticeLedger, 'note' | 'has'>
   readonly budget: Pick<MailBudget, 'take' | 'count'>
   readonly mailer: Mailer
   readonly clock: Clock

@@ -1,6 +1,8 @@
 import type { Client } from '../../../domain/clients/client'
 import type { Event } from '../../../domain/events/event'
+import type { EventId } from '../../../domain/shared/ids'
 import type { ClientRepository } from '../../ports/clientRepository'
+import type { MembershipRepository, NoticeOwner } from '../../ports/userRepository'
 
 /**
  * **May the box write about this event?** (spec 32: one answer for every notice of the event family.)
@@ -20,3 +22,12 @@ export const clientToWriteAbout = async (
   const client = event.clientId === null ? null : await clients.findById(event.clientId)
   return client?.isSuspended() === true || client?.isOffboarding() === true ? undefined : client
 }
+
+/**
+ * **Who a host notice of the replies is written to** (spec 45, H1 and H2): the event's owners, read now. One small door over
+ * `ownersToNotify`, so that the day the co-host role lands (`hostsToNotify`), the change is one line here and not one per notice.
+ */
+export const hostsToNotify = (
+  memberships: Pick<MembershipRepository, 'ownersToNotify'>,
+  eventId: EventId,
+): Promise<readonly NoticeOwner[]> => memberships.ownersToNotify(eventId)

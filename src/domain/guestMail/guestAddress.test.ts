@@ -74,6 +74,12 @@ describe('maskAddress', () => {
     expect(maskAddress('a@b@example.fr')).toBe('a***@example.fr')
   })
 
+  it('does not show a one-character local part: it would be the whole of it', () => {
+    expect(maskAddress('a@example.fr')).toBe('*@example.fr')
+    expect(maskAddress('😀@example.fr')).toBe('*@example.fr')
+    expect(maskAddress('ab@example.fr')).toBe('a***@example.fr')
+  })
+
   it('has no first character to show when the local part is empty', () => {
     expect(maskAddress('@example.fr')).toBe('***@example.fr')
   })

@@ -225,6 +225,7 @@ export const NO_RSVP_PAGE: GuestRsvpPageDto = {
     limited: false,
   },
   absentNoteAvailable: false,
+  mailOffered: false,
 }
 
 /**

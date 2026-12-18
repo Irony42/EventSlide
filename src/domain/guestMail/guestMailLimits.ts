@@ -41,6 +41,9 @@ export const FREED_NOTICES_PER_EVENT = 3
 /** A recovery mail names at most this many replies. */
 export const RECOVER_LINKS_MAX = 5
 
+/** A reply holds at most this many live recovery links; arming another drops the oldest. */
+export const RECOVER_LINKS_PER_REPLY_MAX = 3
+
 /** The longest line of the host's own words a guest mail repeats. */
 export const SAFE_LINE_MAX_CHARS = 80
 

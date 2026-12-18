@@ -60,7 +60,7 @@ const oldSpellingsIn = (source: string): readonly Spelling[] => {
 }
 
 /**
- * The two places that still join with a space, and are not class names.
+ * The places that still join with a space, and are not class names.
  *
  * `aria-describedby` is a space-separated list of element ids, built from a hint's id and
  * an error's id. The idiom is the same and the thing joined is not a class, so `cx` would
@@ -70,6 +70,8 @@ const oldSpellingsIn = (source: string): readonly Spelling[] => {
 const ID_LISTS: ReadonlyMap<string, number> = new Map([
   ['design-system/components/Field.tsx', 1],
   ['features/auth/components/TermsAgreement.tsx', 1],
+  // The address field's `aria-describedby` (spec 45): the hint's id and the error region's.
+  ['app/guestRsvp/GuestRsvpBlock.tsx', 1],
 ])
 
 describe('the old spellings of "join class names" are not accepted', () => {

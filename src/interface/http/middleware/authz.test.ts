@@ -1230,6 +1230,9 @@ describe('requirePasswordCurrent: mustChangePassword enforced server-side (P3-03
     'get /api/about':
       'the AGPL source offer is public and mounted beside liveness, ahead of the session — ' +
       'a flagged account on the change-password screen is still owed the link in its footer',
+    'post /api/i/mail-stop/:stopToken':
+      'a guest erases their own address from a mail (spec 45): mounted ahead of the session and of ' +
+      'the CSRF gate, because a mail client posts it with no cookie; it reads no account',
   }
 
   const FLAGGED = '66666666-6666-4666-8666-666666666666'

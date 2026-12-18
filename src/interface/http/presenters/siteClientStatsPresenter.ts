@@ -1,5 +1,5 @@
 import type { SiteClientStats } from '../../../domain/site/clientStats'
-import type { SiteClientStatsDto } from './dto'
+import type { SiteClientStatsDto, SiteEventStatsDto } from './dto'
 
 export const toSiteClientStatsDto = (stats: SiteClientStats): SiteClientStatsDto => ({
   totals: {
@@ -14,7 +14,7 @@ export const toSiteClientStatsDto = (stats: SiteClientStats): SiteClientStatsDto
     reactions: stats.totals.reactions,
     guestLocales: stats.totals.guestLocales === null ? null : { ...stats.totals.guestLocales },
   },
-  events: stats.events.map((row) => ({
+  events: stats.events.map((row): SiteEventStatsDto => ({
     eventId: row.eventId,
     clips: row.clips,
     guests: row.guests,

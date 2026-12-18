@@ -181,6 +181,8 @@ export interface AboutFeatures {
    * when this is `true`. Read as `false` for a server that does not say.
    */
   readonly hostMail: boolean
+  /** The box sends mail to guests (spec 45): `MAIL_FROM`, an SMTP host and `GUEST_MAILS=on`. Read as `false` for a server that does not say. */
+  readonly guestMail?: boolean
   /**
    * `ALLOW_CUSTOM_SLUGS`: a host may type the event's address. When `false` the server refuses a create
    * that sends one (`400 event.customSlugNotAllowed`), so the creation form does not offer the field.

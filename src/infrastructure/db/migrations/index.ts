@@ -51,7 +51,9 @@ import { migration049 } from './049_host_feedback'
 import { migration050 } from './050_wall_moment'
 import { migration051 } from './051_site_metrics_daily'
 import { migration052 } from './052_guest_mails'
-import { migration053 } from './053_signup_origin'
+import { migration053 } from './053_guest_recover_links'
+import { migration054 } from './054_guest_mails_unsent'
+import { migration055 } from './055_signup_origin'
 
 /**
  * The ordering contract, written out rather than globbed.
@@ -114,4 +116,6 @@ export const migrations: readonly Migration[] = [
   migration051,
   migration052,
   migration053,
+  migration054,
+  migration055,
 ]
