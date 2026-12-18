@@ -45,7 +45,7 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   make one mail; a change put back before it leaves sends nothing), in the invitation's waking hours. It gives the new day and hour and the
   new venue name (a name that holds a web address is replaced by "le lieu a changé"), and for the address only that it changed: **never a
   postal address in a mail**. A reply a guest changed after the change is not written to (it already saw it). At most one such mail a day
-  and three per party; a fourth change only moves the page. A change not mailed by the start is dropped. A guest who said *maybe* gets one
+  and three per party; a fourth change only moves the page. A change not mailed by the start is dropped. A guest who said _maybe_ gets one
   e-mail three days before the reply deadline ("Pouvez-vous confirmer avant le ... ?"), once per reply, while the replies are open. Both go
   out in batches of ten through the retention sweep and `npm run purge`, behind the same gate as every guest mail. When the day's limit
   kept mails from leaving until they stopped being worth sending, the Réponses page says how many (a number only).
