@@ -641,8 +641,9 @@ describe('POST /api/i/:token/rsvp/recover and /confirm (spec 45, G2)', () => {
     expect([again.status, again.body.error.code]).toEqual([404, 'rsvp.recoverExpired'])
   })
 
-  it('is refused 403 without the CSRF header, a stray key is 400, and a dead invitation is the neutral 404', async () => {
+  it('is refused 403 without the CSRF header, a stray key is 400, and a dead or overlong invitation token is the neutral 404', async () => {
     const { agent, post } = await guest(world)
+    const tooLong = 'x'.repeat(65)
 
     const noCsrf = await agent.post(RECOVER).send({ email: ADDRESS })
     const noCsrfConfirm = await agent.post(CONFIRM).send({ recoverToken: 'x' })
@@ -652,6 +653,14 @@ describe('POST /api/i/:token/rsvp/recover and /confirm (spec 45, G2)', () => {
       { recoverToken: 'x' },
       `/api/i/9999999999999999/rsvp/recover/confirm`,
     )
+    const overlong = await post({ email: ADDRESS }, `/api/i/${tooLong}/rsvp/recover`)
+    const overlongConfirm = await post(
+      { recoverToken: 'x' },
+      `/api/i/${tooLong}/rsvp/recover/confirm`,
+    )
+
+    expect([overlong.status, overlong.body]).toEqual([404, dead.body])
+    expect([overlongConfirm.status, overlongConfirm.body]).toEqual([404, deadConfirm.body])
 
     expect(noCsrf.status).toBe(403)
     expect(noCsrfConfirm.status).toBe(403)
