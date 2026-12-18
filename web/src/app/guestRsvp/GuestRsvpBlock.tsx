@@ -209,8 +209,9 @@ export function GuestRsvpBlock({
     )
   }, [householdMoments, onHouseholdMoments])
   const failureCode = state.failure
+  // Adjusted while rendering, like the household's name below: the refusal is remembered once it is read.
+  if (failureCode === 'rsvp.emailOff' && !mailRefused) setMailRefused(true)
   useEffect(() => {
-    if (failureCode === 'rsvp.emailOff') setMailRefused(true)
     if (failureCode === 'rsvp.emailInvalid') mailEmailRef.current?.focus()
   }, [failureCode])
   // The server ignores a moment the form (or the household) no longer has, so "none chosen" after
