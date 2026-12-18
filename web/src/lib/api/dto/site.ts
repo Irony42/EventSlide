@@ -156,12 +156,9 @@ export interface SiteEventStatsDto {
   readonly guests: number
   readonly senders: number
   readonly reactions: number
-  /** The most sends in one minute. */
   readonly peakPerMinute: number
   readonly invitationLanguage: keyof SiteLocaleCountsDto | null
-  /** The start (UTC) of the first slot of `rhythm`. */
   readonly rhythmStart: string | null
-  /** Sends per 15-minute slot from `rhythmStart`, at most 96. */
   readonly rhythm: readonly number[]
 }
 
@@ -171,14 +168,12 @@ export interface SiteClientStatsDto {
     readonly photos: number
     readonly hostPhotos: number
     readonly clips: number
-    /** Of those, the host's own. */
     readonly hostClips: number
     readonly clipDurationMs: number
     readonly guests: number
     readonly telegramGuests: number
     readonly senders: number
     readonly reactions: number
-    /** `null` while no guest language is counted (the counter is newer than the oldest evenings). */
     readonly guestLocales: SiteLocaleCountsDto | null
   }
   readonly events: readonly SiteEventStatsDto[]
