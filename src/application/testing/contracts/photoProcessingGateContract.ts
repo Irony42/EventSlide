@@ -95,6 +95,23 @@ export const photoProcessingGateContract = (
       })
     })
 
+    it('says how many permits are held, never more than the limit, and none once the work ends', async () => {
+      const gate = makeGate(2)
+      const h = harness(gate)
+
+      expect(gate.inUse()).toBe(0)
+      const [a, b, c] = [h.submit(), h.submit(), h.submit()] as [Held, Held, Held]
+      await settle()
+      expect(gate.inUse()).toBe(2)
+      a.finish('resolve')
+      await settle()
+      expect(gate.inUse()).toBe(2)
+      b.finish('resolve')
+      c.finish('reject')
+      await settle()
+      expect(gate.inUse()).toBe(0)
+    })
+
     it('gives the caller what the work returned', async () => {
       const gate = makeGate(2)
 

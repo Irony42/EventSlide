@@ -648,7 +648,7 @@ not the route: the retention inside `PATCH …/settings`, and the `archived` tar
 A co-host may remove themself and moderators, never an owner or another co-host; may invite moderators, never
 a co-host. `src/main/eventRoleMatrix.container.test.ts` reads the capability off
 every mounted route and fails on a host route that declares none. The SQL that reads who gets a notice
-(`rolesHolding`) binds its role list from the same table. Migration 051 adds the `cohost` value; an invitation
+(`rolesHolding`) binds its role list from the same table. Migration 052 adds the `cohost` value; an invitation
 row keeps its role in `granted_event_role`, read through `COALESCE` so a row this code cannot read fails closed to
 `moderator`. A client's own roles (`owner` / `member` of a client) are a different table and unchanged.
 

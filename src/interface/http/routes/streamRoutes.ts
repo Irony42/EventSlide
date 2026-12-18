@@ -424,6 +424,11 @@ export interface StreamHub extends WallScreens {
   openStream(options: StreamOptions): Result<Unsubscribe, DomainError>
   /** Ends every open connection of this hub, for a graceful shutdown. */
   drain(): void
+  /**
+   * A plain read for the operator's server monitor (spec 44): how many streams are open now, whatever
+   * their channel, and how many of them are public wall screens. Takes nothing and changes nothing.
+   */
+  inUse(): { readonly open: number; readonly wallScreens: number }
 }
 
 export const createStreamHub = (): StreamHub => {
@@ -436,6 +441,10 @@ export const createStreamHub = (): StreamHub => {
     openStream: (options) => openStreamIn(state, options),
     drain: () => drainIn(state),
     count: (eventId) => state.wallScreens.get(eventId) ?? 0,
+    inUse: () => ({
+      open: state.openConnections.size,
+      wallScreens: [...state.wallScreens.values()].reduce((sum, count) => sum + count, 0),
+    }),
   }
 }
 

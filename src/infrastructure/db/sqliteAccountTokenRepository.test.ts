@@ -98,8 +98,8 @@ describe('SqliteAccountTokenRepository', () => {
     })
   })
 
-  describe('the co-host role of an invitation (migration 051)', () => {
-    it('an invitation written before 051 reads as moderator', async () => {
+  describe('the co-host role of an invitation (migration 052)', () => {
+    it('an invitation written before 052 reads as moderator', async () => {
       // As an older build wrote it: the old column only, `granted_event_role` never set.
       const token = anAccountToken({
         id: 'tok-old',

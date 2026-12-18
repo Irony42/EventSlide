@@ -1189,6 +1189,26 @@ describe('uploadConcurrencyLimiter', () => {
     expect(statuses).toEqual([204, 409, 500, 204, 500, 409])
   })
 
+  it('says how many slots are held, without taking one', () => {
+    const limiter = uploadConcurrencyLimiter({ max: 2, perEvent: 2 })
+    expect(limiter.inUse()).toBe(0)
+
+    const first = new FakeUploadResponse()
+    const second = new FakeUploadResponse()
+    callLimiter(limiter, first)
+    callLimiter(limiter, second)
+    expect(limiter.inUse()).toBe(2)
+    expect(limiter.inUse()).toBe(2)
+
+    first.emit('close')
+    expect(limiter.inUse()).toBe(1)
+    const refused = new FakeUploadResponse()
+    callLimiter(limiter, new FakeUploadResponse())
+    callLimiter(limiter, refused)
+    expect(refused.statusCode).toBe(429)
+    expect(limiter.inUse()).toBe(2)
+  })
+
   it('never double-releases a slot when the same response fires close twice', () => {
     // One instance, one slot: everything below shares it, the same way one middleware
     // instance is shared by every request to a mounted route.

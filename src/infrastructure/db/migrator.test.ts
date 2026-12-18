@@ -318,6 +318,7 @@ describe('the real schema', () => {
       'sessions',
       'share_links',
       'signup_requests',
+      'site_metrics_daily',
       'sqlite_sequence',
       'user_recovery_codes',
       'user_totp',
@@ -672,6 +673,19 @@ describe('migration 003, short video clips', () => {
           LIMIT 1`,
       ),
     ).toContain('idx_clip_jobs_due')
+
+    // The operator's server monitor (spec 44, migration 051): the clips that ended in the last day.
+    expect(
+      planOf(
+        `SELECT COUNT(*) FROM clip_jobs
+          WHERE status IN ('done', 'failed') AND updated_at >= '2026-06-20T21:00:00.000Z'`,
+      ),
+    ).toContain('idx_clip_jobs_ended')
+
+    // Spec 44's instance statistics read photos by instant across every event.
+    expect(
+      planOf(`SELECT COUNT(*) FROM photos WHERE created_at >= '2026-06-20T21:00:00.000Z'`),
+    ).toContain('idx_photos_created_at')
 
     // Backpressure, on a guest's upload.
     expect(
@@ -2828,7 +2842,7 @@ describe('migration 012, the client an invitation is for', () => {
     const db = freshDb()
     migrate(db, migrations)
 
-    // 051 appended `granted_event_role` after them (the co-host role).
+    // 052 appended `granted_event_role` after them (the co-host role).
     expect(columnNames(db, 'account_tokens').slice(-3)).toEqual([
       'client_id',
       'client_role',
@@ -5342,7 +5356,7 @@ describe('migration 048: Dutch and Brazilian Portuguese (seven languages)', () =
   })
 })
 
-describe('migration 051: the co-host role', () => {
+describe('migration 052: the co-host role', () => {
   const AT = '2026-12-17T12:00:00.000Z'
   const LATER = '2027-01-01T00:00:00.000Z'
 
@@ -5385,7 +5399,7 @@ describe('migration 051: the co-host role', () => {
     return db
   }
 
-  it('051 keeps every membership row and its replies columns', () => {
+  it('052 keeps every membership row and its replies columns', () => {
     const db = seededAt50()
     const before = db.prepare('SELECT * FROM event_memberships ORDER BY user_id').all()
 
@@ -5400,7 +5414,7 @@ describe('migration 051: the co-host role', () => {
     closeDatabase(db)
   })
 
-  it('051 keeps the columns in the same order, the primary key and the user index', () => {
+  it('052 keeps the columns in the same order, the primary key and the user index', () => {
     const db = seededAt50()
     const columns = (): unknown[] =>
       (
@@ -5426,7 +5440,7 @@ describe('migration 051: the co-host role', () => {
     closeDatabase(db)
   })
 
-  it('051 accepts cohost and still refuses an unknown role', () => {
+  it('052 accepts cohost and still refuses an unknown role', () => {
     const db = seededAt50()
     migrate(db, migrations)
 
@@ -5441,7 +5455,7 @@ describe('migration 051: the co-host role', () => {
     closeDatabase(db)
   })
 
-  it('051 keeps the cascade of a deleted event and of a deleted account', () => {
+  it('052 keeps the cascade of a deleted event and of a deleted account', () => {
     const db = seededAt50()
     migrate(db, migrations)
 
@@ -5452,7 +5466,7 @@ describe('migration 051: the co-host role', () => {
     closeDatabase(db)
   })
 
-  it('051 leaves signup_requests.invitation_token_id intact', () => {
+  it('052 leaves signup_requests.invitation_token_id intact', () => {
     const db = seededAt50()
 
     migrate(db, migrations)
@@ -5464,7 +5478,7 @@ describe('migration 051: the co-host role', () => {
     closeDatabase(db)
   })
 
-  it('051 backfills granted_event_role from event_role, and leaves other tokens null', () => {
+  it('052 backfills granted_event_role from event_role, and leaves other tokens null', () => {
     const db = seededAt50()
 
     migrate(db, migrations)
@@ -5478,7 +5492,7 @@ describe('migration 051: the co-host role', () => {
     closeDatabase(db)
   })
 
-  it('051 accepts cohost in granted_event_role, refuses an unknown one, and event_role keeps its old list', () => {
+  it('052 accepts cohost in granted_event_role, refuses an unknown one, and event_role keeps its old list', () => {
     const db = seededAt50()
     migrate(db, migrations)
 

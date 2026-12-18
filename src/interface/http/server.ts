@@ -4,6 +4,8 @@ import session from 'express-session'
 import type { Store } from 'express-session'
 import { isContentHashedAsset } from './clientCache'
 import { accessLog } from './middleware/accessLog'
+import { recordHttpMetrics } from './middleware/httpMetrics'
+import type { HttpMetrics } from '../../application/ports/httpMetrics'
 import { errorHandler, requestContext } from './middleware/errorHandler'
 import { issueCsrfToken, requireCsrfToken } from './middleware/csrf'
 import { attachUser, enforceSessionAge, requirePasswordCurrent } from './middleware/authz'
@@ -88,6 +90,19 @@ export interface ServerOptions {
    * can drain, and `server.close()` would hang until the shutdown backstop.
    */
   readonly streamHub: StreamHub
+  /**
+   * The operator's server monitor (spec 44): where each finished request's status and duration go.
+   * Optional so a test can mount a server without it; production passes it.
+   */
+  readonly httpMetrics?: HttpMetrics
+  /**
+   * Receives the gauges of the two upload limiters this server builds (the photographs' and the
+   * clips'), once, so the monitor can read how many slots are held. A plain read of each limiter.
+   */
+  readonly onUploadGauges?: (gauges: {
+    readonly photos: { readonly inUse: () => number; readonly max: number }
+    readonly clips: { readonly inUse: () => number; readonly max: number }
+  }) => void
 }
 
 export const buildServer = ({
@@ -99,6 +114,8 @@ export const buildServer = ({
   presenter,
   clientDir,
   streamHub,
+  httpMetrics,
+  onUploadGauges,
 }: ServerOptions): Express => {
   const app = express()
   const { config } = deps
@@ -126,6 +143,10 @@ export const buildServer = ({
   // (docs/ARCHITECTURE.md §4.2), so it logs every request this process answers, probes
   // included, and so `req.context.requestId` already exists when it reads it.
   app.use(accessLog(config.accessLog))
+
+  // The status and duration of each finished request, for the operator's server monitor (spec 44).
+  // Counters in memory only: no path, address or header is read.
+  if (httpMetrics !== undefined) app.use(recordHttpMetrics(httpMetrics))
 
   // **Nothing under `/api` is stored by a browser or a proxy unless its route says so** (HTTP-M-15).
   // The sentence "every principal-scoped read in this API says so explicitly" was false for five host
@@ -387,6 +408,17 @@ export const buildServer = ({
   const clipUploadConcurrencyLimiter = uploadConcurrencyLimiter({
     max: config.uploads.maxConcurrentClipRequests,
     perEvent: config.uploads.maxConcurrentClipRequestsPerEvent,
+  })
+
+  onUploadGauges?.({
+    photos: {
+      inUse: sharedUploadConcurrencyLimiter.inUse,
+      max: config.uploads.maxConcurrentRequests,
+    },
+    clips: {
+      inUse: clipUploadConcurrencyLimiter.inUse,
+      max: config.uploads.maxConcurrentClipRequests,
+    },
   })
 
   app.use(

@@ -47,7 +47,7 @@ the inviter must still be allowed to grant **that** role.
 written by hand. A route with no guard that is not a guest or public route fails the test, which is the answer to "how will
 the next route remember to decide".
 
-**The data.** Migration 051 rebuilds `event_memberships` to widen the role `CHECK` (nothing references it). It does **not**
+**The data.** Migration 052 rebuilds `event_memberships` to widen the role `CHECK` (nothing references it). It does **not**
 rebuild `account_tokens` (`signup_requests` references it, and rebuilding would cascade): it adds `granted_event_role` and the
 code reads `COALESCE(granted_event_role, event_role)`, so a row this code cannot interpret fails closed to `moderator`. The
 roles that SQL needs (who gets a notice) are bound placeholders produced from the same table (`eventRoleSql.ts`), never built
@@ -68,7 +68,7 @@ A client's own roles (`owner` / `member` of a client) are another table and are 
 
 - A co-host can revoke the owner's shared-gallery link: the album is a shared decision. A link made by a co-host stops opening when they are demoted or removed, because the link reads its author's standing on every request.
 - A co-host who wants to delete their account must first leave the event (the deletion check counts memberships of any role).
-- Going back to an image older than migration 051 is not possible once a co-host exists; the way back is the backup (`docs/UPGRADING.md`).
+- Going back to an image older than migration 052 is not possible once a co-host exists; the way back is the backup (`docs/UPGRADING.md`).
 
 ### Neutral
 

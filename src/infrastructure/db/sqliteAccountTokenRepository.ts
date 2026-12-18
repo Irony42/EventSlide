@@ -43,7 +43,7 @@ import {
 
 /**
  * What a read selects. `event_role` is the role the invitation **grants**, read as
- * `COALESCE(granted_event_role, event_role)` (migration 051): a co-host invitation stores `moderator` in
+ * `COALESCE(granted_event_role, event_role)` (migration 052): a co-host invitation stores `moderator` in
  * the old column (whose `CHECK` could not be widened) and `cohost` in the new one, so a reader that
  * forgot the new column would grant a moderator, never a co-host.
  */

@@ -56,5 +56,6 @@ export const createFifoPhotoProcessingGate = ({
       }
     },
     waiting: () => queue.length,
+    inUse: () => running,
   }
 }

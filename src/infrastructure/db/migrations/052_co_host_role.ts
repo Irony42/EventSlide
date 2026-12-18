@@ -25,13 +25,13 @@ import type { Migration } from '../migrator'
  * migration is forward-only, like every one: an older build refuses a database that has it applied.
  * Kept in one file so renumbering it after another migration lands is a two-line change.
  */
-export const migration051: Migration = {
-  id: 51,
+export const migration052: Migration = {
+  id: 52,
   name: 'co_host_role',
   sql: `
       DROP INDEX IF EXISTS idx_memberships_user;
 
-      ALTER TABLE event_memberships RENAME TO event_memberships_before_051;
+      ALTER TABLE event_memberships RENAME TO event_memberships_before_052;
 
       CREATE TABLE event_memberships (
         event_id       TEXT NOT NULL REFERENCES events (id) ON DELETE CASCADE,
@@ -47,9 +47,9 @@ export const migration051: Migration = {
       INSERT INTO event_memberships (event_id, user_id, role, granted_at, rsvp_seen_at,
                                      rsvp_digest, rsvp_digest_at)
         SELECT event_id, user_id, role, granted_at, rsvp_seen_at, rsvp_digest, rsvp_digest_at
-          FROM event_memberships_before_051;
+          FROM event_memberships_before_052;
 
-      DROP TABLE event_memberships_before_051;
+      DROP TABLE event_memberships_before_052;
 
       -- The dashboard lists a user's events; the PK covers the authorization lookup.
       CREATE INDEX idx_memberships_user ON event_memberships (user_id, event_id);
