@@ -4,6 +4,7 @@ import { render, screen, within } from '@testing-library/react'
 import type { BookPreviewDto } from '../../../lib/api/dto'
 import { aBookPreview, aPreviewPage, aPreviewPhoto } from '../../../testing/renderWithProviders'
 import { BookPageView } from './BookPageView'
+import { BAND_LEFT_SHARE, GLYPH_EM } from './BookGazette'
 import type { Sheet } from './bookSpreads'
 
 const page = (preview: BookPreviewDto, template: string): Sheet => {
@@ -619,6 +620,58 @@ describe('BookPageView, La Gazette (spec 46, B4)', () => {
     expect(container.querySelectorAll('[data-ornament="frame"] img')).toHaveLength(1)
     for (const line of chapter.brief) expect(screen.getByText(line)).toBeVisible()
     expect(screen.getByText('Le gâteau')).toBeVisible()
+  })
+
+  it('sizes the note of a section band to fit its half of the band, for the longest dateline of any language', () => {
+    // The browser cannot shrink a text to fit as the PDF does: the size is an estimate, and an estimate that is
+    // too narrow cut "1 photo" off a band in a browser that fell back on a wider face (the e2e of 18/12).
+    const datelines = [
+      'from 10:14 AM to 10:14 PM · 100 photos',
+      'von 22:14 bis 23:59 Uhr · 100 Fotos',
+      'de 22 h 14 à 23 h 59 · 100 photos',
+      'das 22h14 às 23h59 · 100 fotos',
+      'dalle 22:14 alle 23:59 · 100 foto',
+      'van 22:14 tot 23:59 · 100 foto’s',
+      'de 22:14 a 23:59 · 100 fotos',
+    ]
+    const num = (el: Element, name: string): number =>
+      Number.parseFloat((el as HTMLElement).style.getPropertyValue(name))
+    for (const subtitle of datelines) {
+      const planned = aPreviewPage(
+        'chapter',
+        [aPreviewPhoto('p1')],
+        [],
+        [{ x: 7, y: 30, w: 86, h: 38, contain: true, hero: true }],
+        { chapter: 0 },
+      )
+      const { container, unmount } = draw(
+        aBookPreview({
+          style: 'gazette',
+          look: gazetteLook,
+          gazette: GAZETTE,
+          chapters: [{ ...chapter, subtitle }],
+          pages: [planned],
+        }),
+        { kind: 'page', page: planned, index: 0, half: null, number: 1 },
+      )
+      const band = container.querySelector('[data-band]')!
+      const note = [...band.children].find((el) => el.textContent === subtitle)!
+      const name = band.children[0]!
+      const bandPt = (num(band, '--w') / 100) * 595.28
+      const widthPt = (num(note, '--share') / 100) * bandPt - 17
+      // The note keeps the half the band gives it (a literal: a band that gives it less would clip it), and the
+      // two estimated texts together fit the band with their padding.
+      expect(BAND_LEFT_SHARE).toBe(0.55)
+      expect(num(note, '--share')).toBeCloseTo(45, 5)
+      expect(num(note, '--fs')).toBeGreaterThanOrEqual(7)
+      expect(subtitle.length * num(note, '--fs') * GLYPH_EM).toBeLessThanOrEqual(widthPt)
+      const total =
+        (name.textContent ?? '').length * num(name, '--fs') * GLYPH_EM +
+        subtitle.length * num(note, '--fs') * GLYPH_EM +
+        2 * 17
+      expect(total).toBeLessThanOrEqual(bandPt)
+      unmount()
+    }
   })
 
   it('sets the guest book as the readers’ letters, each message followed by its author on one line', () => {

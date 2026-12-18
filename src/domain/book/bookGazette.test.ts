@@ -105,6 +105,26 @@ describe('chapterBrief', () => {
     expect(first.at(-1)).toBe(GAZETTE_TEXTS.en.briefOrder)
   })
 
+  it('says the time once when the section starts and ends on the same minute, in the seven languages', () => {
+    const plan = gazette(twoSections())
+    const lone = {
+      ...plan,
+      chapters: [{ ...plan.chapters[0]!, endMs: plan.chapters[0]!.startMs, photoCount: 1 }],
+    }
+    for (const language of ['fr', 'de', 'en', 'es', 'it', 'nl', 'pt'] as const) {
+      const clocks = chapterBrief(lone, 0, 'Europe/Paris', language)[0]!.match(
+        /\d{1,2}(?::|\s?h\s?)\d{2}/g,
+      )!
+      expect(clocks).toHaveLength(1)
+      const edition = editionsLine(lone, 'Europe/Paris', language)!.match(
+        /\d{1,2}(?::|\s?h\s?)\d{2}/g,
+      )!
+      expect(edition).toHaveLength(1)
+    }
+    expect(chapterBrief(lone, 0, 'Europe/Paris', 'en')[0]).toMatch(/^At \d/)
+    expect(chapterBrief(lone, 0, 'Europe/Paris', 'fr')[0]).toMatch(/^À \d/)
+  })
+
   it('is empty for a section the plan does not have', () => {
     expect(chapterBrief(gazette(twoSections()), 9, 'Europe/Paris', 'fr')).toEqual([])
   })
@@ -183,10 +203,10 @@ describe('the words of La Gazette', () => {
       expect(t.ads).toHaveLength(3)
       expect(t.guests(1)).not.toBe(t.guests(5))
       expect(t.guests(5)).toContain('5')
-      expect(t.editions(1, 'A', 'B')).not.toBe(t.editions(3, 'A', 'B'))
-      expect(t.editions(3, 'A', 'B')).toMatch(/3.*A.*B/)
-      expect(t.briefArrived(1, 'A', 'B')).not.toBe(t.briefArrived(4, 'A', 'B'))
-      expect(t.briefArrived(4, 'A', 'B')).toMatch(/4/)
+      expect(t.editions(1, 'A')).not.toBe(t.editions(3, 'A'))
+      expect(t.editions(3, 'A')).toMatch(/3.*A/)
+      expect(t.briefArrived(1, 'A')).not.toBe(t.briefArrived(4, 'A'))
+      expect(t.briefArrived(4, 'A')).toMatch(/4/)
       expect(t.briefLoved(1)).not.toBe(t.briefLoved(7))
       expect(t.briefLoved(7)).toContain('7')
       expect(t.byline('Léa', '21:47')).toMatch(/Léa.*21:47/)

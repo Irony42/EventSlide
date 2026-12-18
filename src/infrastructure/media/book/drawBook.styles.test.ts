@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { chapterSubtitleText } from '../../../domain/book/bookChapters'
+import { EVENT_LANGUAGES } from '../../../domain/events/eventLanguage'
 import { BOOK_STYLES, type BookStyle } from '../../../domain/book/bookOptionsV2'
 import { BOOK_STYLE_DEFS } from '../../../domain/book/bookStyles'
 import { makeMessage } from '../../../domain/book/testing/bookFixtures'
-import { TRIM_PT, type OrnamentTrace } from './draw/context'
-import { album, drawAll, facesShipped, renderInputOf, type DrawnPage } from './testing/renderFixtures'
+import { MM, TRIM_PT, type OrnamentTrace } from './draw/context'
+import { sectionBand } from './draw/gazette'
+import { album, drawAll, drawOne, facesShipped, renderInputOf, type DrawnPage } from './testing/renderFixtures'
 
 /**
  * The bench of spec 46 (section 12): every page of a book of every style, drawn **strict**, with the
@@ -179,6 +182,27 @@ describe('riso, the figures behind the pages', () => {
       expect(title, `${page.name}: the opener has a big title`).toBeDefined()
       // 5 mm of air between the foot of the figure and the top of the title
       expect(figure!.y + figure!.h + 5 * (72 / 25.4), `${page.name}: the figure runs into the title`).toBeLessThanOrEqual(title!.y)
+    }
+  })
+})
+
+describe('gazette, the section band note in every language', () => {
+  it('draws the longest dateline of each language whole, strict, in the right part of the band', async () => {
+    // Two-digit hours, both times, a hundred photographs: the longest note a section band carries.
+    const longest = { startMs: Date.UTC(2026, 5, 13, 22, 14), endMs: Date.UTC(2026, 5, 13, 23, 59), photoCount: 100 }
+    for (const language of EVENT_LANGUAGES) {
+      const input = await renderInputOf({ photos: album(4), options: { style: 'gazette', includeGuestbook: false, language } })
+      const dateline = chapterSubtitleText(longest, 'UTC', language)
+      const page = await drawOne(
+        input,
+        `band:${language}`,
+        async (ctx) => sectionBand(ctx, { x: 12.6 * MM, y: 12.6 * MM, w: 184.8 * MM, h: 9 * MM }, 'La Gazette · XII', dateline),
+        { strict: true },
+      )
+      const drawn = page.trace.find((t) => t.text === dateline)
+      expect(drawn, `${language}: "${dateline}"`).toBeDefined()
+      expect(drawn!.ellipsized, language).toBe(false)
+      expect(drawn!.fitted, language).toBeGreaterThanOrEqual(7)
     }
   })
 })

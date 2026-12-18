@@ -50,6 +50,8 @@ export const sectionBand = (ctx: DrawContext, box: Rect, left: string, right: st
   doc.save().rect(box.x, box.y, box.w, box.h).fill(input.colours.accent).restore()
   noteOrnament(ctx, 'band', box)
   const inset = 3 * MM
+  // The PDF measures the real fonts and shrinks each text to fit, so its split may differ from the preview's, which
+  // estimates widths (BAND_LEFT_SHARE in BookGazette.tsx) and keeps more of the band for the note.
   const shareLeft = right === null ? 1 : 0.62
   drawText(ctx, left, { x: box.x + inset, y: box.y, w: box.w * shareLeft - inset - (right === null ? inset : 0), h: box.h }, {
     role: 'authors',
