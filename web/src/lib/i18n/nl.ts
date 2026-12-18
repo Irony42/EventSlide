@@ -2564,6 +2564,8 @@ export const nl: UiText = {
     'guestInvite.needsDate': 'Voeg de begindatum toe voordat je de uitnodiging activeert.',
     'guestInvite.eventArchived':
       'Het evenement is gearchiveerd: de uitnodiging kan niet meer veranderen.',
+    'guestInvite.eventClosed':
+      'Het evenement is afgelopen: het feest kan niet meer worden afgelast.',
     'rsvp.notFound': 'Dit antwoord bestaat niet meer.',
     'rsvp.closed': 'Antwoorden is niet meer mogelijk.',
     'rsvp.off': 'De organisator vraagt op dit moment niet om antwoorden.',

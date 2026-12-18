@@ -17,6 +17,8 @@ import { openGuestInvite, recordGuestInviteAct } from './guestInviteAccess'
  * - **Restore** clears `cancelled_at` (the replies stay closed: the host reopens them if they want) and queues G8b to the
  *   guests who got G8; the G8 that never left is settled instead.
  *
+ * Cancelling a **closed** event (the party is over) is `409 guestInvite.eventClosed`; restoring one is allowed.
+ *
  * Each is audited once, **before** the change, without content or address (`event.guestInviteCancelled`,
  * `event.guestInviteRestored`). Cancelling what is cancelled, or restoring what is not, is `ok` with no write, no audit
  * line and no mail. No invitation yet is `404 guestInvite.notFound`. Both answer how many mails were queued.
@@ -63,6 +65,8 @@ export const makeCancelGuestInvite =
     const invite = await invites.findByEvent(eventId)
     if (invite === null) return err(DomainError.notFound('guestInvite.notFound'))
     if (invite.cancelledAt !== null) return ok({ mailed: 0 })
+    // The party is over: there is nothing left to cancel, and a mail saying so would only confuse the guests.
+    if (event.status === 'closed') return err(DomainError.conflict('guestInvite.eventClosed'))
 
     const now = clock.now()
     const recorded = await recordGuestInviteAct(
@@ -112,6 +116,8 @@ export const makeRestoreGuestInvite =
 /** What the confirmation dialog says before the host acts: whether the party is cancelled, and how many guests the act writes to. */
 export interface GuestInviteCancellationPreview {
   readonly cancelled: boolean
+  /** Whether the party can still be cancelled: a closed event (the party is over) cannot. */
+  readonly cancellable: boolean
   readonly willMail: number
   /** Why nobody will be written to, when `willMail` is 0. */
   readonly reason: NoMailReason | null
@@ -137,6 +143,7 @@ export const makePreviewGuestInviteCancellation =
     const forecast = await mails.willMail(opened.value, invite, clock.now())
     return ok({
       cancelled: invite.cancelledAt !== null,
+      cancellable: opened.value.status !== 'closed',
       willMail: forecast.count,
       reason: forecast.reason,
     })

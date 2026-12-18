@@ -3212,6 +3212,7 @@ export const fr = {
     'guestInvite.needsDate': 'Ajoutez la date de début avant d’activer l’invitation.',
     'guestInvite.eventArchived':
       'L’évènement est archivé\u00a0: l’invitation ne peut plus changer.',
+    'guestInvite.eventClosed': 'L’évènement est terminé : la fête ne peut plus être annulée.',
     'rsvp.notFound': 'Cette réponse n’existe plus.',
     'rsvp.closed': 'Les réponses sont closes.',
     'rsvp.off': 'L’organisateur ne demande pas de réponse pour l’instant.',

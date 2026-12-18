@@ -758,6 +758,7 @@ export const en: UiText = {
     'guestInvite.languageInvalid': 'This language is not offered.',
     'guestInvite.needsDate': 'Add the start date before switching the invitation on.',
     'guestInvite.eventArchived': 'The event is archived: the invitation can no longer change.',
+    'guestInvite.eventClosed': 'The event is over: the party can no longer be cancelled.',
     'rsvp.notFound': 'This reply no longer exists.',
     'rsvp.closed': 'Replies are closed.',
     'rsvp.off': 'The host is not asking for replies right now.',

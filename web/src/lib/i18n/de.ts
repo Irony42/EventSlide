@@ -827,6 +827,8 @@ export const de: UiText = {
     'guestInvite.needsDate': 'Fügen Sie das Startdatum hinzu, bevor Sie die Einladung aktivieren.',
     'guestInvite.eventArchived':
       'Die Veranstaltung ist archiviert: Die Einladung kann sich nicht mehr ändern.',
+    'guestInvite.eventClosed':
+      'Die Veranstaltung ist beendet: Die Feier kann nicht mehr abgesagt werden.',
     'rsvp.notFound': 'Diese Antwort gibt es nicht mehr.',
     'rsvp.closed': 'Die Antworten sind geschlossen.',
     'rsvp.off': 'Die Gastgeber bitten derzeit nicht um Antworten.',

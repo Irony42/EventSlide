@@ -1441,6 +1441,34 @@ describe('cancelling the party (spec 45)', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('does not offer to cancel a closed event, but still offers to take back a cancellation', async () => {
+    const closed = render(
+      answering(ON, {
+        guestInviteCancellation: vi.fn(async () => ({
+          cancelled: false,
+          cancellable: false,
+          willMail: 0,
+          reason: null,
+        })),
+      }),
+    )
+    await screen.findByRole('region', { name: text.statusBarLabel })
+    expect(screen.queryByRole('button', { name: text.cancelParty })).toBeNull()
+    closed.unmount()
+
+    render(
+      answering(ON, {
+        guestInviteCancellation: vi.fn(async () => ({
+          cancelled: true,
+          cancellable: false,
+          willMail: 0,
+          reason: null,
+        })),
+      }),
+    )
+    expect(await screen.findByRole('button', { name: text.restoreParty })).toBeVisible()
+  })
+
   it('offers nothing before the invitation is saved, and nothing the server cannot place', async () => {
     render(
       answering(aGuestInviteHost(), {

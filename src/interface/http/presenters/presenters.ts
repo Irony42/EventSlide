@@ -1436,6 +1436,7 @@ export const toGuestInviteCancellationDto = (
   view: GuestInviteCancellationPreview,
 ): GuestInviteCancellationDto => ({
   cancelled: view.cancelled,
+  cancellable: view.cancellable,
   willMail: view.willMail,
   reason: view.reason,
 })

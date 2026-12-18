@@ -5,6 +5,7 @@ import { asEventId } from '../../../domain/shared/ids'
 import { AT, aGuestInvite, anEvent } from '../../testing/builders'
 import {
   ARCHIVED,
+  CLOSED,
   MODERATOR,
   OWNER,
   PARTY,
@@ -560,8 +561,18 @@ describe('G8 and G8b, cancelling and restoring the party (spec 45)', () => {
       await cancel()
       const after = await scene.previewCancel({ eventId: WEDDING, actorId: OWNER })
 
-      expect(before.ok && before.value).toEqual({ cancelled: false, willMail: 2, reason: null })
-      expect(after.ok && after.value).toEqual({ cancelled: true, willMail: 2, reason: null })
+      expect(before.ok && before.value).toEqual({
+        cancelled: false,
+        cancellable: true,
+        willMail: 2,
+        reason: null,
+      })
+      expect(after.ok && after.value).toEqual({
+        cancelled: true,
+        cancellable: true,
+        willMail: 2,
+        reason: null,
+      })
     })
 
     it('counts only those who got the cancellation once it is cancelled', async () => {
@@ -571,7 +582,12 @@ describe('G8 and G8b, cancelling and restoring the party (spec 45)', () => {
 
       const held = await scene.previewCancel({ eventId: WEDDING, actorId: OWNER })
 
-      expect(held.ok && held.value).toEqual({ cancelled: true, willMail: 0, reason: 'noneTold' })
+      expect(held.ok && held.value).toEqual({
+        cancelled: true,
+        cancellable: true,
+        willMail: 0,
+        reason: 'noneTold',
+      })
     })
 
     it('counts nobody for the restoration once the party has begun: no G8b is written then', async () => {
@@ -583,8 +599,18 @@ describe('G8 and G8b, cancelling and restoring the party (spec 45)', () => {
 
       const begun = await scene.previewCancel({ eventId: WEDDING, actorId: OWNER })
 
-      expect(before.ok && before.value).toEqual({ cancelled: true, willMail: 1, reason: null })
-      expect(begun.ok && begun.value).toEqual({ cancelled: true, willMail: 0, reason: 'begun' })
+      expect(before.ok && before.value).toEqual({
+        cancelled: true,
+        cancellable: true,
+        willMail: 1,
+        reason: null,
+      })
+      expect(begun.ok && begun.value).toEqual({
+        cancelled: true,
+        cancellable: true,
+        willMail: 0,
+        reason: 'begun',
+      })
     })
 
     const reasonOf = async () => {
@@ -684,6 +710,34 @@ describe('G8 and G8b, cancelling and restoring the party (spec 45)', () => {
 
       expect(!cancelled.ok && cancelled.error.code).toBe('guestInvite.eventArchived')
       expect(!restored.ok && restored.error.code).toBe('guestInvite.eventArchived')
+    })
+
+    const inviteClosedEvent = async () => {
+      const saved = await scene.save({ eventId: CLOSED, actorId: OWNER, title: 'Fête', ...PARTY })
+      if (!saved.ok) throw new Error('no invitation')
+    }
+
+    it('refuses to cancel a closed event, writes nothing, and says so to the dialog', async () => {
+      await inviteClosedEvent()
+      const refused = await scene.cancel({ eventId: CLOSED, actorId: OWNER })
+      const dialog = await scene.previewCancel({ eventId: CLOSED, actorId: OWNER })
+      const live = await scene.previewCancel({ eventId: WEDDING, actorId: OWNER })
+
+      expect(!refused.ok && refused.error.code).toBe('guestInvite.eventClosed')
+      expect((await scene.invites.findByEvent(CLOSED))?.cancelledAt).toBeNull()
+      expect(scene.audit.all().filter((l) => l.action === 'event.guestInviteCancelled')).toEqual([])
+      expect(dialog.ok && dialog.value.cancellable).toBe(false)
+      expect(live.ok && live.value.cancellable).toBe(true)
+    })
+
+    it('still lets the host take back a cancellation on a closed event', async () => {
+      await inviteClosedEvent()
+      await scene.invites.cancel(CLOSED, scene.clock.now())
+
+      const restored = await scene.restore({ eventId: CLOSED, actorId: OWNER })
+
+      expect(restored.ok).toBe(true)
+      expect((await scene.invites.findByEvent(CLOSED))?.cancelledAt).toBeNull()
     })
 
     it('answers 404 guestInvite.notFound to a cancel or a restore before anything is saved', async () => {

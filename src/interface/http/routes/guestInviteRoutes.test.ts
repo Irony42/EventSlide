@@ -36,6 +36,7 @@ import { guestInviteRoutes } from './guestInviteRoutes'
 const WEDDING = asEventId('evt-wedding')
 const GALA = asEventId('evt-gala')
 const ARCHIVED = asEventId('evt-archived')
+const CLOSED = asEventId('evt-closed')
 
 const OWNER = '11111111-1111-4111-8111-111111111111'
 const MODERATOR = '22222222-2222-4222-8222-222222222222'
@@ -166,12 +167,20 @@ const buildWorld = (): World => {
       joinCode: 'D6P7RS',
       status: 'archived',
     }),
+    anEvent({
+      id: CLOSED,
+      ownerId: OWNER,
+      slug: 'termine',
+      joinCode: 'C5M8QR',
+      status: 'closed',
+    }),
   )
   memberships.seed(
     { eventId: WEDDING, userId: asUserId(OWNER), role: 'owner', grantedAt: AT },
     { eventId: WEDDING, userId: asUserId(MODERATOR), role: 'moderator', grantedAt: AT },
     { eventId: GALA, userId: asUserId(GALA_OWNER), role: 'owner', grantedAt: AT },
     { eventId: ARCHIVED, userId: asUserId(OWNER), role: 'owner', grantedAt: AT },
+    { eventId: CLOSED, userId: asUserId(OWNER), role: 'owner', grantedAt: AT },
   )
 
   return { app: harness.app, invites, audit }
@@ -518,10 +527,10 @@ describe('POST /api/events/:eventSlug/guest-invite/{cancel,restore} and GET …/
     const cancelled = await agent.post(`${BASE}/cancel`).send({})
     const after = await agent.get(`${BASE}/cancellation`)
 
-    expect(before.body).toEqual({ cancelled: false, willMail: 7, reason: null })
+    expect(before.body).toEqual({ cancelled: false, cancellable: true, willMail: 7, reason: null })
     expect(cancelled.status).toBe(204)
     expect(cancelled.text).toBe('')
-    expect(after.body).toEqual({ cancelled: true, willMail: 7, reason: null })
+    expect(after.body).toEqual({ cancelled: true, cancellable: true, willMail: 7, reason: null })
   })
 
   it('cancels, restores, and keeps the replies closed on restoring', async () => {
@@ -539,6 +548,18 @@ describe('POST /api/events/:eventSlug/guest-invite/{cancel,restore} and GET …/
     expect(world.audit.all().map((entry) => entry.action)).toEqual(
       expect.arrayContaining(['event.guestInviteCancelled', 'event.guestInviteRestored']),
     )
+  })
+
+  it('cancelling a closed event is 409 guestInvite.eventClosed, and the dialog says it cannot', async () => {
+    const agent = await signedIn(world, 'owner')
+    const closed = `/api/events/termine/guest-invite`
+    await agent.put(closed).send(PARTY)
+
+    const refused = await agent.post(`${closed}/cancel`).send({})
+    const dialog = await agent.get(`${closed}/cancellation`)
+
+    expect([refused.status, refused.body.error.code]).toEqual([409, 'guestInvite.eventClosed'])
+    expect(dialog.body).toMatchObject({ cancelled: false, cancellable: false })
   })
 
   it.each(['cancel', 'restore'])(

@@ -101,6 +101,8 @@ export interface GuestInviteResponse {
  */
 export interface GuestInviteCancellationDto {
   readonly cancelled: boolean
+  /** `false` for a closed event: the action is not offered. Absent from an older server. */
+  readonly cancellable?: boolean
   readonly willMail: number
   /** Why nobody will be written to when `willMail` is 0; absent from an older server. */
   readonly reason?: GuestInviteNoMailReason | null

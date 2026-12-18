@@ -39,6 +39,9 @@ export function InvitationCancel({ slug, disabled }: InvitationCancelProps) {
   // Nothing to offer until the server has said where the party stands (and nothing if it cannot).
   const info = state.data
   if (info === null) return null
+  // A closed event (the party is over) has nothing left to cancel: the server refuses it, so the action is not offered.
+  // A cancellation made earlier can still be taken back.
+  if (!info.cancelled && info.cancellable === false) return null
 
   /** What the dialog says about the e-mails: how many guests will be told, or **why nobody will be**. */
   const mailLine = (count: number, reason: GuestInviteNoMailReason | null | undefined): string => {

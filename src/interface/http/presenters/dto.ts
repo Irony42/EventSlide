@@ -1449,6 +1449,8 @@ export type GuestInviteNoMailReasonDto =
  */
 export interface GuestInviteCancellationDto {
   readonly cancelled: boolean
+  /** Whether the party can still be cancelled: `false` for a closed event. */
+  readonly cancellable: boolean
   readonly willMail: number
   /** Why nobody will be written to when `willMail` is 0 (`null` otherwise): the dialog says it. */
   readonly reason: GuestInviteNoMailReasonDto | null
