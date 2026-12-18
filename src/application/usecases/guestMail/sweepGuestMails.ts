@@ -7,6 +7,7 @@ import type { EventRepository } from '../../ports/eventRepository'
 import type { GuestInviteRepository } from '../../ports/guestInviteRepository'
 import type { ExpiredGuestMail, UnsentGuestMail } from '../../ports/guestMailLedger'
 import { deliverQueuedMail } from './queuedGuestMail'
+import { EVE_CANDIDATES_AHEAD_MS, sweepEveGuestMail } from './sweepEveGuestMails'
 import {
   sweepChangedGuestMail,
   type PartTally,
@@ -24,7 +25,9 @@ import { sweepMaybeGuestMail, type SweepMaybeDeps } from './sweepMaybeGuestMails
  * 2. **G4**, the invitation changed (`sweepChangedGuestMail`);
  * 3. **G6**, the nudge to the `maybe` replies (`sweepMaybeGuestMail`).
  *
- * (G5, the eve, comes last when it exists.) Everything leaves **from 08:00 to 21:00** in the invitation's zone, and a part
+ * 4. **G5**, the eve of the party (`sweepEveGuestMail`), **last** in the day's budget.
+ *
+ * Everything leaves **from 08:00 to 21:00** in the invitation's zone, and a part
  * that meets the day's budget spent stops the next ones. Run **before** `purgeExpiredRsvps` in the same pass.
  *
  * Without a relay **nothing is sent and nothing is noted**. A mail the day's budget or a ceiling refuses stays queued, or
@@ -64,7 +67,10 @@ export interface SweepGuestMailsDeps extends SweepMaybeDeps {
   readonly invites: SweepMaybeDeps['invites'] &
     Pick<
       GuestInviteRepository,
-      'findByEvent' | 'eventsWithPendingChange' | 'eventsWithRsvpDeadlineBetween'
+      | 'findByEvent'
+      | 'eventsWithPendingChange'
+      | 'eventsWithRsvpDeadlineBetween'
+      | 'eventsStartingBetween'
     >
   readonly clock: Clock
 }
@@ -177,10 +183,10 @@ export const makeSweepGuestMails = (deps: SweepGuestMailsDeps): SweepGuestMails 
       failed += 1
     }
 
-    // 2. G4 and 3. G6: one event at a time, so an event that cannot be read costs the others nothing.
+    // 2. G4, 3. G6 and 4. G5: one event at a time, so an event that cannot be read costs the others nothing.
     const grouped = async (
       eventIds: () => Promise<readonly EventId[]>,
-      part: typeof sweepChangedGuestMail | typeof sweepMaybeGuestMail,
+      part: typeof sweepChangedGuestMail | typeof sweepMaybeGuestMail | typeof sweepEveGuestMail,
     ): Promise<void> => {
       try {
         for (const eventId of await eventIds()) {
@@ -203,6 +209,11 @@ export const makeSweepGuestMails = (deps: SweepGuestMailsDeps): SweepGuestMails 
           localDayOf(addDays(now, NUDGE_AHEAD_DAYS), 'UTC'),
         ),
       sweepMaybeGuestMail,
+    )
+    await grouped(
+      () =>
+        deps.invites.eventsStartingBetween(now, new Date(now.getTime() + EVE_CANDIDATES_AHEAD_MS)),
+      sweepEveGuestMail,
     )
 
     return { ...tally, failed }

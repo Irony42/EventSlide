@@ -52,6 +52,20 @@ The long version of the [README](../README.md#what-it-does): every feature, by w
   out in batches of ten through the retention sweep and `npm run purge`, behind the same gate as every guest mail. When the day's limit, a gap or the quiet hours
   kept a wanted mail from leaving in time, the Réponses page says how many until the party begins (a number only; it starts over when the
   day or the hour changes).
+  **The eve of the party** (spec 45, PR 6): the guests who answered yes and gave an address get one e-mail "C'est demain" (or "C'est demain
+  soir", for a party that starts at 17:00 or later, or in the small hours) the day before, between 10:00 and 21:00 where the party is; a
+  party that starts before 06:00 counts for the evening before. It gives the title, the hour, the venue's name (left out when it holds a web
+  address) and the link to the invitation, where the address, the programme and the link to join the wall are: **no postal address, no
+  word of the host, nothing a guest typed**. Once per reply (a start moved by an hour owes no second mail), only while the party is on
+  (not cancelled, taken down, nor for a suspended or closing client), **never when a change mail left in the last 24 hours** (the new
+  hour has just been told, a change round only partly sent included), **waiting while a change of the same event is still to be told**
+  (the change mail comes first, then the eve reads the new details), and last in the day's budget (the soonest party first). A reply
+  moved to no, maybe or the waiting list since is not written to. At 21:00 the window closes: only the guests the day's limit held back
+  **inside the window** (their mail was tried and refused) are counted in the Réponses page's number; a guest nobody tried to write to
+  (mails switched on late, a box whose sweep was off, a reply given after the last pass, a change in the way) is settled without a
+  count. A party at 00:30 is announced as "C'est demain soir" with the hour after midnight ("samedi 00:30" for the Friday's evening).
+  **A date moved from A to B and back to A does not send a second eve mail** (one mail per reply and reference day: the key does not
+  change when the date comes back).
   The address is erased with the reply, and on request. See [SECURITY.md](SECURITY.md#32-the-mail-to-the-guests-spec-45-adr-0030).
 - **By default, nothing reaches the screen without you.** In the **Moderation** setting,
   "Approve every photo" is the default: every upload waits in a moderation queue until you
