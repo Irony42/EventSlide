@@ -4292,7 +4292,9 @@ describe('mail to the guests (GUEST_MAILS and GUEST_MAIL_MAX_PER_DAY, spec 45)',
       refusalIssues({ ...DEV, GUEST_MAIL_MAX_PER_DAY: guest, MAIL_FOLLOWUP_MAX_PER_DAY: host })
 
     expect(issues('100', '100')).toEqual([
-      expect.stringMatching(/^GUEST_MAIL_MAX_PER_DAY: .*must be lower than MAIL_FOLLOWUP_MAX_PER_DAY/),
+      expect.stringMatching(
+        /^GUEST_MAIL_MAX_PER_DAY: .*must be lower than MAIL_FOLLOWUP_MAX_PER_DAY/,
+      ),
     ])
     expect(issues('101', '100')).toHaveLength(1)
     expect(
