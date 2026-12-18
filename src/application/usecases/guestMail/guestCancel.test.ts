@@ -420,6 +420,29 @@ describe('G8 and G8b, cancelling and restoring the party (spec 45)', () => {
       expect((await scene.invites.findMailSettings(WEDDING))?.unsentGuestMails).toBe(0)
     })
 
+    it('settles only the G8 of the round it lifts, not a row of another key', async () => {
+      const leaId = asGuestRsvpId(await reply('Léa', 'yes'))
+      scene.mailBudget.take = async () => false
+      await cancel()
+      const other = 'cancelled@2026-01-01T00:00:00.000Z'
+      await scene.mailLedger.enqueue(
+        leaId,
+        WEDDING,
+        'cancelled',
+        other,
+        new Date(AT.getTime() + 30 * DAY),
+      )
+
+      await restore()
+
+      expect(
+        await scene.mailLedger.isSettled(leaId, 'cancelled', cancelledKey(scene.clock.now())),
+      ).toBe(true)
+      expect(await scene.mailLedger.isSettled(leaId, 'cancelled', other)).toBe(false)
+      const round = (await scene.mailLedger.pending(scene.clock.now(), 10)).map((row) => row.key)
+      expect(round).toEqual([other])
+    })
+
     it('says the party is on, with the page link and nothing of the host', async () => {
       await reply('Léa', 'yes')
       await cancel()

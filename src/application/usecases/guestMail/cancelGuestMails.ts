@@ -27,7 +27,6 @@ import { deliverQueuedMail } from './queuedGuestMail'
 
 export { cancelledKey, restoredKey }
 
-const CANCELLED_PREFIX = 'cancelled@'
 const RESTORED_PREFIX = 'restored@'
 /** No key starts with the empty string's exception: this settles every queued mail of the prefix. */
 const NO_EXCEPTION = ''
@@ -137,10 +136,10 @@ export const makeGuestCancelMails = (deps: CancelMailsDeps): GuestCancelMails =>
     async lift({ event, invite: before, cancelledAt, at }) {
       const invite = GuestInvite.restore({ ...before.toProps(), cancelledAt: null })
       const wasKey = cancelledKey(cancelledAt)
-      // The G8 still waiting must not leave now that the party is back, **whether or not** a G8b can be written (the
+      // **This round's** G8 still waiting (the key is its own prefix: no other round's row starts with it) must not leave now that the party is back, **whether or not** a G8b can be written (the
       // gate, the switch or the relay may be closed this minute and open again before the sweep comes).
       for (const rsvp of await deps.rsvps.listByEvent(event.id)) {
-        await deps.ledger.settleQueued(rsvp.id, 'cancelled', CANCELLED_PREFIX, NO_EXCEPTION, at)
+        await deps.ledger.settleQueued(rsvp.id, 'cancelled', wasKey, NO_EXCEPTION, at)
       }
       const startsAt = await writableStart(event, invite, 'restored')
       if (startsAt === null) return 0
