@@ -18,9 +18,11 @@ import type { Page } from '@playwright/test'
  *  4. **Nothing under the floor.** The computed font size of every `[data-text]` is at least
  *     2.35 cqw of the card's width.
  *  5. **No two texts overlap.** The lines of two `[data-text]` boxes of a card never share a pixel.
+ *  6. **A circle holds its word.** The pen's loop of a `[data-circled]` word encloses every line of
+ *     the word (its path's box contains the word's text), so it is never a stroke through half of it.
  */
 export interface FitViolation {
-  readonly rule: 'clipped' | 'ornament' | 'hyphen' | 'floor' | 'attribute' | 'overlap'
+  readonly rule: 'clipped' | 'ornament' | 'hyphen' | 'floor' | 'attribute' | 'overlap' | 'circle'
   readonly design: string
   readonly text: string
   readonly detail: string
@@ -59,18 +61,26 @@ function measure(floorCqw: number): FitViolation[] {
   for (const card of document.querySelectorAll<HTMLElement>('[data-print-card]')) {
     const design = card.dataset['printCard'] ?? ''
     // 5. Two texts of the card: their lines never overlap (a household line drifting into the fallback).
-    // A line's rectangle is the font's content area, taller than its glyphs: compare the middle 70 %.
-    const ink = (rect: DOMRect): DOMRect => {
+    // A line's rectangle is the font's content area, taller than its glyphs: compare the middle 70 %, and
+    // never more than 0.9 em, since a script face (Playwrite) has a content area of over two em whose ink
+    // is no taller than the others'.
+    const ink = (rect: DOMRect, size: number): DOMRect => {
       const m = Math.min(rect.width, rect.height) * 0.15
-      return new DOMRect(rect.x + m, rect.y + m, rect.width - 2 * m, rect.height - 2 * m)
+      const tall = Math.max(m, (rect.height - 0.9 * size) / 2)
+      return new DOMRect(rect.x + m, rect.y + tall, rect.width - 2 * m, rect.height - 2 * tall)
     }
+    const sizeOf = (element: Element): number => parseFloat(getComputedStyle(element).fontSize)
     const texts = [...card.querySelectorAll<HTMLElement>('[data-text]')]
     const linesOf = texts.map((text) => lineRects(text))
     texts.forEach((first, i) => {
       texts.slice(i + 1).forEach((second, k) => {
         if (first.contains(second) || second.contains(first)) return
         const others = linesOf[i + 1 + k] ?? []
-        if ((linesOf[i] ?? []).some((a) => others.some((b) => overlap(ink(a), ink(b))))) {
+        if (
+          (linesOf[i] ?? []).some((a) =>
+            others.some((b) => overlap(ink(a, sizeOf(first)), ink(b, sizeOf(second)))),
+          )
+        ) {
           found.push({
             rule: 'overlap',
             design,
@@ -80,6 +90,22 @@ function measure(floorCqw: number): FitViolation[] {
         }
       })
     })
+    // 6. The loop round a word holds the whole word.
+    for (const circled of card.querySelectorAll<HTMLElement>('[data-circled]')) {
+      const path = circled.querySelector('path')?.getBoundingClientRect()
+      const words = lineRects(circled)
+      if (path === undefined || words.length === 0) continue
+      const left = Math.min(...words.map((r) => r.left))
+      const right = Math.max(...words.map((r) => r.right))
+      if (path.left > left + eps || path.right < right - eps) {
+        found.push({
+          rule: 'circle',
+          design,
+          text: short(circled.textContent),
+          detail: `the loop (${path.left.toFixed(1)}..${path.right.toFixed(1)}) does not hold the word (${left.toFixed(1)}..${right.toFixed(1)})`,
+        })
+      }
+    }
     const face = card.firstElementChild as HTMLElement | null
     const faceRect = face?.getBoundingClientRect()
     const cardWidth = card.offsetWidth

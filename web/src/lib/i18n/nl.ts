@@ -3818,7 +3818,7 @@ export const nl: UiText = {
       /* Spec 46: the circled word of the Cahier Seyès card, and what a card gives up to keep every text at 7 pt. */
       circledLegend: 'Omcirkeld woord',
       circledHint:
-        'Het woord dat de rode pen omcirkelt op de schriftkaart: een woord uit het korte berichtje.',
+        'Het woord dat de pen omcirkelt op de schriftkaart: een woord uit het korte berichtje.',
       circledAuto: 'Automatisch',
       degradedDress: 'Zodat alles minstens 7 pt past op dit ontwerp, vervalt de kledinglijn.',
       degradedProgramme: 'Zodat alles minstens 7 pt past op dit ontwerp, vervalt het programma.',
@@ -3988,7 +3988,7 @@ export const nl: UiText = {
       replyBefore: 'Antwoord vóór',
       noted: 'Noteer de datum',
       programme: 'Programma:',
-      forHousehold: 'Voor:',
+      forHousehold: 'Voor: ',
       dress: 'Kleding: ',
       replyLink: 'Reageren: ',
       detailsLink: 'Details: ',

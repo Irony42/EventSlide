@@ -5,6 +5,7 @@ import type { UndrawnInvitationDesign } from '../../../lib/print/printDesigns'
 import type { InvitationOnlyDesign } from '../../../lib/print/printDesigns'
 import type { DesignProps, PrintCardInvitation, PrintSurface } from './PrintCard'
 import { TEXT, useSetText } from './PrintCardNewDesigns'
+import { wordIndexIn } from '../../../lib/invite/cardTexts'
 import { Photo } from './PrintCardParts'
 import styles from './PrintInvitationNew.module.css'
 
@@ -86,7 +87,7 @@ const CIRCLE =
   'M10 31 C 6 12, 38 3, 62 5 C 92 8, 100 25, 86 39 C 70 50, 26 50, 12 40 C 4 33, 7 21, 22 14 C 27 11, 31 10, 36 9'
 
 const QUOTES: Readonly<Record<string, readonly [string, string]>> = {
-  fr: ['« ', ' »'],
+  fr: ['«\u00a0', '\u00a0»'],
   es: ['«', '»'],
   it: ['«', '»'],
   pt: ['«', '»'],
@@ -109,7 +110,7 @@ function Quote({
 }) {
   const set = useSetText()
   const [open, close] = QUOTES[lang] ?? QUOTES['fr']!
-  const at = circled === null ? -1 : message.toLowerCase().indexOf(circled.toLowerCase())
+  const at = circled === null ? -1 : wordIndexIn(message, circled)
   const head = at < 0 ? message : message.slice(0, at)
   const word = at < 0 || circled === null ? '' : message.slice(at, at + circled.length)
   const tail = at < 0 || circled === null ? '' : message.slice(at + circled.length)
@@ -134,7 +135,7 @@ function Quote({
       </>
     )
   const ring = (
-    <span className={styles['circled']}>
+    <span className={styles['circled']} data-circled="">
       {set(word)}
       <svg viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true">
         <path d={CIRCLE} />
@@ -174,9 +175,8 @@ function Stamp({
 }) {
   const t = useTranslations().guestInvite.card
   const set = useSetText()
-  const dayMonth = invitation.dayShort.replace(/[,\s]*\d{4}\.?$/u, '')
   const [first, second] =
-    invitation.reply === null ? [t.noted, dayMonth] : [t.replyBefore, invitation.reply]
+    invitation.reply === null ? [t.noted, invitation.dayMonth] : [t.replyBefore, invitation.reply]
   return (
     <div className={cx(styles['stamp'], className)} data-ornament="">
       <div className={styles['stampLine']} {...TEXT}>
@@ -257,11 +257,15 @@ export function Seyes({
     1 +
     (hasVenue ? 1 : 0) +
     addressLines +
+    1 +
     (household === undefined ? 0 : 1) +
     (invitation.dress === null ? 0 : 1) +
     (paper ? 0 : 2)
   const lines = wordLines(surface, used, hasProgramme)
-  const date = capital(invitation.day) + (invitation.hours === '' ? '' : `, ${invitation.hours}`)
+  // As in the mock-up: the weekday, the day, the month and the start (« Samedi 13 mars, 20 h »). The year and
+  // the end time made the line the narrowest of the page once shrunk to fit; the page of the invitation has them.
+  const start = invitation.hours.split(' – ')[0] ?? ''
+  const date = capital(invitation.dayLong) + (start === '' ? '' : `, ${start}`)
   const flow = { '--y0': `${TOP[surface]}cqw` } as CSSProperties
   const link = bareLink(invitation)
   const photo = paper && photoUrl !== null && !hasProgramme
@@ -280,7 +284,7 @@ export function Seyes({
         >
           {set(texts.title)}
         </Row>
-        <Row className={styles['date']} size={4.9}>
+        <Row className={styles['date']} lines={2} size={4.9}>
           <span className={styles['highlight']}>{set(date)}</span>
         </Row>
         {hasVenue ? (
@@ -303,6 +307,7 @@ export function Seyes({
         {invitation.message === null ? null : (
           <Row className={styles['word']} lines={lines} size={4}>
             <Quote message={invitation.message} circled={invitation.circled} lang={locale} />
+            {invitation.more === null ? null : <> {set(invitation.more)}</>}
           </Row>
         )}
         {invitation.dress === null ? null : (

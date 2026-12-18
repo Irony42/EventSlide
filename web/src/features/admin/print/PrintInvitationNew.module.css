@@ -99,6 +99,8 @@ article[data-surface='story'] {
 
 .link {
   font-family: var(--pd-font-mono);
+  /* A link breaks wherever the line ends, label and all: broken only after the label it took a third line the card has not got. */
+  word-break: break-all;
   overflow-wrap: anywhere;
   white-space: normal;
   line-height: calc(var(--p) * 0.9);
@@ -120,21 +122,17 @@ article[data-surface='story'] {
   white-space: nowrap;
 }
 
-/* The date on the highlighter: a flat yellow, no blending (it must survive the image capture). */
+/*
+ * The date on the highlighter: a flat yellow, no blending (it must survive the image capture). A
+ * background, not a drawn box: it follows the date onto a second line, and adds nothing to the
+ * scrollable overflow the fit measures (an absolutely placed box did, and shrank the line).
+ */
 .highlight {
-  position: relative;
-  isolation: isolate;
-  white-space: nowrap;
-}
-
-.highlight::before {
-  content: '';
-  position: absolute;
-  inset: 0.12em -0.35em -0.08em -0.5em;
-  z-index: -1;
-  background: var(--pd-seyes-highlight);
-  transform: rotate(-0.7deg);
-  border-radius: 0.2em 0.55em 0.25em 0.45em;
+  padding-inline: 0.4em;
+  margin-inline: -0.4em;
+  background: linear-gradient(transparent 30%, var(--pd-seyes-highlight) 30% 84%, transparent 84%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 /* The word the host's pen goes round. */
@@ -151,6 +149,8 @@ article[data-surface='story'] {
   inset-block-start: -18%;
   inline-size: 128%;
   block-size: 136%;
+  max-inline-size: none;
+  max-block-size: none;
   overflow: visible;
   pointer-events: none;
 }
@@ -192,13 +192,21 @@ article[data-surface='story'] {
 .sideLink {
   position: absolute;
   inset-inline-start: 18.5cqw;
-  inline-size: 33.5cqw;
+  /* The most the column holds before the QR (it starts at 54 cqw): the link, label included, is about 47
+     characters of mono at the 7 pt floor, which is two lines of 24. */
+  inline-size: 35cqw;
+  padding-inline-end: 0;
   inset-block-start: calc(13.33cqw + var(--p) * 14);
   z-index: 2;
 }
 
 .replyLine {
   margin-block-start: var(--p);
+}
+
+/* The square has eleven ruled lines in all: the date takes two, so the link follows the word at once. */
+.page[data-surface='square'] .replyLine {
+  margin-block-start: 0;
 }
 
 .photo {
@@ -234,8 +242,10 @@ article[data-surface='story'] {
 }
 
 .tapeQrA {
-  inset-inline-start: 50.2cqw;
-  inset-block-start: 93.5cqw;
+  /* The QR's top-left corner (5 cqw from the right, 5.3 from the bottom of the A6): follows `--qr-share`.
+     Taped a little inside the corner (1 cqw, 1.4 cqw) so the last line of text above never meets it. */
+  inset-inline-start: calc(92.2cqw - var(--qr-share) * 100cqw);
+  inset-block-start: calc(135.9cqw - var(--qr-share) * 100cqw);
   transform: rotate(-38deg);
 }
 

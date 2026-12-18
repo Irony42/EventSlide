@@ -4630,7 +4630,7 @@ export const fr = {
       /* Spec 46: the circled word of the Cahier Seyès card, and what a card gives up to keep every text at 7 pt. */
       circledLegend: 'Mot entouré',
       circledHint:
-        'Le mot que le stylo rouge entoure sur la carte Cahier Seyès\u00a0: un mot du petit mot.',
+        'Le mot que le stylo entoure sur la carte Cahier Seyès\u00a0: un mot du petit mot.',
       circledAuto: 'Automatique',
       degradedDress:
         'Pour que tout tienne en 7 pt au moins sur ce dessin, la ligne «\u00a0tenue\u00a0» est retirée.',
@@ -4809,7 +4809,7 @@ export const fr = {
       replyBefore: 'Réponse avant',
       noted: 'À noter',
       programme: 'Au programme\u00a0:',
-      forHousehold: 'Pour\u00a0:',
+      forHousehold: 'Pour\u00a0: ',
       dress: 'Tenue\u00a0: ',
       replyLink: 'Répondre\u00a0: ',
       detailsLink: 'Détails\u00a0: ',

@@ -3744,7 +3744,7 @@ export const pt: UiText = {
       /* Spec 46: the circled word of the Cahier Seyès card, and what a card gives up to keep every text at 7 pt. */
       circledLegend: 'Palavra circulada',
       circledHint:
-        'A palavra que a caneta vermelha circula no cartão do caderno: uma palavra do recado curto.',
+        'A palavra que a caneta circula no cartão do caderno: uma palavra do recado curto.',
       circledAuto: 'Automática',
       degradedDress:
         'Para que tudo caiba em 7 pt no mínimo neste desenho, a linha de traje é retirada.',
@@ -3915,7 +3915,7 @@ export const pt: UiText = {
       replyBefore: 'Resposta até',
       noted: 'Anote a data',
       programme: 'Programa:',
-      forHousehold: 'Para:',
+      forHousehold: 'Para: ',
       dress: 'Traje: ',
       replyLink: 'Responder: ',
       detailsLink: 'Detalhes: ',

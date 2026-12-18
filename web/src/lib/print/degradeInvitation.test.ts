@@ -16,6 +16,9 @@ const FULL: PrintCardInvitation = {
   eyebrow: 'Invitation',
   day: 'samedi 13 mars 2027',
   dayShort: '13 mars 2027',
+  dayLong: 'samedi 13 mars',
+  dayMonth: '13 mars',
+  moreLabel: 'La suite sur la page.',
   hours: '20 h',
   venue: 'chez Léa',
   address: null,
@@ -76,6 +79,21 @@ describe('degradeInvitation', () => {
   it('gives up every block when nothing fits, and returns that card', () => {
     const result = degradeInvitation(FULL, () => false)
     expect(result.dropped).toEqual(['dress', 'programme', 'word'])
+  })
+
+  it('says the rest of the word is on the page when the cut shortens it', () => {
+    const word = 'Apportez un plat à partager, et surtout beaucoup de bonne humeur pour la soirée !'
+    const card = { ...FULL, message: word, dress: null, moments: [] }
+    expect(word.length).toBeGreaterThan(64)
+    expect(word.length).toBeLessThan(140)
+    expect(card.more).toBeNull()
+    const cut = degradeStep({ invitation: card, dropped: [] })
+    expect(cut?.dropped).toEqual(['word'])
+    expect(cut?.invitation.message?.endsWith('…')).toBe(true)
+    expect(cut?.invitation.more).toBe('La suite sur la page.')
+    // A card that already said so keeps its own line.
+    const said = degradeStep({ invitation: { ...card, more: 'Voir la suite.' }, dropped: [] })
+    expect(said?.invitation.more).toBe('Voir la suite.')
   })
 
   it('applies the blocks one card gave up to another (a household’s own card)', () => {

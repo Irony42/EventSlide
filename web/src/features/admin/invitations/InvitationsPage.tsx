@@ -406,7 +406,12 @@ function Workspace({
           {shown === null ? (
             <p className={styles['note']}>{text.lookLocked}</p>
           ) : (
-            <AppearancePanel event={event} invite={shown} look={look} />
+            <AppearancePanel
+              event={event}
+              invite={shown}
+              look={look}
+              {...(rsvp.settings === null ? {} : { rsvp: previewPage(rsvp.settings) })}
+            />
           )}
         </section>
       </div>

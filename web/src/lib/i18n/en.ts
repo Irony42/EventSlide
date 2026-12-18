@@ -3853,7 +3853,7 @@ export const en: UiText = {
       /* Spec 46: the circled word of the Cahier Seyès card, and what a card gives up to keep every text at 7 pt. */
       circledLegend: 'Circled word',
       circledHint:
-        'The word the red pen circles on the exercise-book card: one word of the short note.',
+        'The word the pen circles on the exercise-book card: one word of the short note.',
       circledAuto: 'Automatic',
       degradedDress:
         'So that everything fits at 7 pt or more on this design, the dress-code line is removed.',
@@ -4023,7 +4023,7 @@ export const en: UiText = {
       replyBefore: 'Reply by',
       noted: 'Note the date',
       programme: 'Programme:',
-      forHousehold: 'For:',
+      forHousehold: 'For: ',
       dress: 'Dress code: ',
       replyLink: 'Reply: ',
       detailsLink: 'Details: ',

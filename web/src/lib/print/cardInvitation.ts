@@ -16,8 +16,14 @@ export interface PrintCardInvitation {
   /** Set when the full word is longer than the one printed. */
   readonly more: string | null
   readonly link: string
-  /** The day as numbers (`11/12/2027`), for the designs with a narrow column. */
+  /** The day with its month in letters and its year (`11 déc. 2027`), for the designs with a narrow column. */
   readonly dayShort: string
+  /** The weekday, the day and the month (`samedi 11 décembre`), no year: the date line of a Seyès card, as in the mock-up. */
+  readonly dayLong: string
+  /** The day and the month in letters, with no year (`11 déc.`): the stamp of a Seyès card. */
+  readonly dayMonth: string
+  /** The line saying the rest of the word is on the page, put on the card when a cut shortens it. */
+  readonly moreLabel: string
   /** The year of the party in the invitation's zone (Cuvée's vintage), or `null`. */
   readonly year: string | null
   /** The programme: 0 to 4 moments from the replies' form (`programmeOf`); empty unless the host asked for it. */

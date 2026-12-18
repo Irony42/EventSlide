@@ -83,6 +83,13 @@ export const shortDayLabel = (at: Date, lang: Locale, timeZone: string): string 
     lang,
   )
 
+/** "11 déc.": the day and the month in letters, never a year (the stamp of a Seyès card). */
+export const dayMonthShortLabel = (at: Date, lang: Locale, timeZone: string): string =>
+  withFrenchFirst(
+    new Intl.DateTimeFormat(lang, { timeZone, day: 'numeric', month: 'short' }).format(at),
+    lang,
+  )
+
 /** "samedi 12 décembre": the day without its year, for the top of a story. */
 export const dayMonthLabel = (at: Date, lang: Locale, timeZone: string): string =>
   withFrenchFirst(

@@ -3983,7 +3983,7 @@ export const de: UiText = {
       /* Spec 46: the circled word of the Cahier Seyès card, and what a card gives up to keep every text at 7 pt. */
       circledLegend: 'Eingekreistes Wort',
       circledHint:
-        'Das Wort, das der rote Stift auf der Schulheft-Karte einkreist: eines der Wörter der Kurznachricht.',
+        'Das Wort, das der Stift auf der Schulheft-Karte einkreist: eines der Wörter der Kurznachricht.',
       circledAuto: 'Automatisch',
       degradedDress:
         'Damit alles mit mindestens 7 pt auf dieses Design passt, entfällt die Zeile „Kleidung“.',
@@ -4157,7 +4157,7 @@ export const de: UiText = {
       replyBefore: 'Antwort bis',
       noted: 'Vormerken',
       programme: 'Programm:',
-      forHousehold: 'Für:',
+      forHousehold: 'Für: ',
       dress: 'Kleidung: ',
       replyLink: 'Antworten: ',
       detailsLink: 'Infos: ',
