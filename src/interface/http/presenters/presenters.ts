@@ -34,6 +34,7 @@ import type {
   PreparationItemDto,
   TestSessionDto,
   BookPreviewDto,
+  BookPreviewGazetteDto,
   BookPreviewPageDto,
   BookPreviewPhotoDto,
   AlbumExportDto,
@@ -285,6 +286,7 @@ const toBookPreviewPhotoDto = (slug: string, photo: BookPreviewPhoto): BookPrevi
 /** The book preview as the moderator's page reads it: ids become the URLs the API already serves. */
 export const toBookPreviewDto = (slug: string, preview: BookPreview): BookPreviewDto => ({
   ...preview,
+  gazette: preview.gazette satisfies BookPreviewGazetteDto | null,
   cover: { ...preview.cover, photo: toBookPreviewPhotoDto(slug, preview.cover.photo) },
   pages: preview.pages.map((page): BookPreviewPageDto => ({
     ...page,
