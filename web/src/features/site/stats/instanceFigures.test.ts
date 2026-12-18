@@ -145,6 +145,17 @@ describe('dailyColumns', () => {
     expect(columns[0]?.axisLabel).toBe('01')
   })
 
+  it('puts a shorter date under the columns than in their tooltip', () => {
+    const columns = dailyColumns(
+      daily.slice(0, 2),
+      (iso) => `long ${iso.slice(8, 10)}`,
+      (iso) => `short ${iso.slice(8, 10)}`,
+    )
+
+    expect(columns.map((column) => column.label)).toEqual(['long 01', 'long 02'])
+    expect(columns.map((column) => column.axisLabel)).toEqual(['short 01', 'short 02'])
+  })
+
   it('labels every column of a short series', () => {
     const columns = dailyColumns(daily.slice(0, 3), (iso) => iso.slice(8, 10))
 

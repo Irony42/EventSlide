@@ -9,7 +9,7 @@ import type {
   StatsLocale,
   StatsLocaleCounts,
 } from '../../../lib/api/dto'
-import { formatBytes, formatDay, formatDateTime } from '../../../lib/format'
+import { formatBytes, formatDay, formatDayMonth, formatDateTime } from '../../../lib/format'
 import type { Locale } from '../../../lib/i18n/locale'
 import type { UiText } from '../../../lib/i18n/translations'
 import { useLocale, useTranslations } from '../../../lib/i18n/useTranslations'
@@ -308,7 +308,7 @@ function ActivityCharts({ stats }: { readonly stats: SiteStatsDto }) {
     <div className={styles['stack']}>
       <Card as="h3" title={text.daily.title} subtitle={text.daily.intro}>
         <StackedColumns
-          columns={dailyColumns(stats.daily, dayName)}
+          columns={dailyColumns(stats.daily, dayName, (iso) => formatDayMonth(iso, locale) ?? iso)}
           series={[
             { key: 'photos', label: text.daily.photos, color: 'chart-1' },
             { key: 'clips', label: text.daily.clips, color: 'chart-2' },

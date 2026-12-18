@@ -95,13 +95,14 @@ export const hourLabels = (): string[] =>
 export const dailyColumns = (
   daily: SiteStatsDto['daily'],
   formatDay: (iso: string) => string,
+  formatAxis: (iso: string) => string = formatDay,
 ): Column[] => {
   const every = Math.max(1, Math.ceil(daily.length / 6))
   return daily.map((entry, index) => ({
     key: entry.day,
     label: formatDay(entry.day),
     values: [entry.photos, entry.clips],
-    ...(index % every === 0 ? { axisLabel: formatDay(entry.day) } : {}),
+    ...(index % every === 0 ? { axisLabel: formatAxis(entry.day) } : {}),
   }))
 }
 
