@@ -5741,7 +5741,7 @@ describe('migration 054: the mails that could not leave in time (spec 45)', () =
        VALUES ('e', 'u', 'e', 'e', 'JOINCODE', 'draft', '{}', 1, '2026-12-18T12:00:00.000Z')`,
     ).run()
     db.prepare(
-      `INSERT INTO guest_invites (event_id, token, enabled, updated_at) VALUES ('e', 'tok', 0, '2026-12-18T12:00:00.000Z')`,
+      `INSERT INTO guest_invites (event_id, token, enabled, language, updated_at) VALUES ('e', 'tok', 0, 'fr', '2026-12-18T12:00:00.000Z')`,
     ).run()
 
     migrate(db, migrations)
