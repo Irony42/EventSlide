@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { isContained, slotForStyle } from './bookSlots'
 import { BOOK_STYLE_DEFS } from './bookStyles'
-import { BOOK_TEMPLATES } from './bookTemplates'
+import { BANDEAU_SLOT, BOOK_TEMPLATES } from './bookTemplates'
 
 const { classique, magazine, souvenir } = BOOK_STYLE_DEFS
 
 describe('slotForStyle', () => {
+  it('gives a chapter opener the banner slot, whatever the style', () => {
+    for (const style of [classique, magazine, souvenir]) {
+      expect(slotForStyle(style, 'chapter', 0)).toBe(BANDEAU_SLOT)
+    }
+  })
+
   it('gives a full page the single slot in Classique and an inset one in Souvenir', () => {
     expect(slotForStyle(classique, 'full', 0)).toEqual(BOOK_TEMPLATES.single.slots[0])
     expect(slotForStyle(souvenir, 'full', 0)).toEqual({ x: 8, y: 8, w: 84, h: 84, role: 'hero' })

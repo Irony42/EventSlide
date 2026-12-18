@@ -5,7 +5,7 @@ import { BOOK_TEXTS } from '../../../../domain/book/bookTexts'
 import { makePhoto } from '../../../../domain/book/testing/bookFixtures'
 import { album, drawAll, drawOne, makeMessage, renderInputOf } from '../testing/renderFixtures'
 import { MM, TextOverflowError, faceFor, type DrawContext } from './context'
-import { drawMastheadBack, drawMastheadCover, drawOurs } from './gazette'
+import { drawLetters, drawMastheadBack, drawMastheadCover, drawOurs } from './gazette'
 import { columnsNeeded, drawColumns } from './columns'
 
 /** La Gazette (spec 46, B4): what the renderer draws for the style, read from the traces and from the lines pdfkit emitted. */
@@ -123,6 +123,90 @@ describe('drawColumns', () => {
 
     expect(lines.filter((line) => line.text.includes('Okafor'))).toHaveLength(1)
     expect(lines.find((line) => line.text.includes('Okafor'))!.text).toContain('Jean-Michel')
+  })
+})
+
+describe('a signature never starts a column', () => {
+  const SIGNATURE = '— Mamie Jo'
+  const COLUMN_WIDTH = (BOX.w - 4 * MM) / 2
+
+  /** A message of exactly `lines` lines in a column, and the advance between two of its lines, read from pdfkit. */
+  const messageOf = async (lines: number): Promise<{ message: string; advance: number }> => {
+    for (let sentences = 1; sentences < 40; sentences += 1) {
+      const message = SENTENCE.repeat(sentences).trim()
+      const probe = await columnsOf([message], { x: 0, y: 0, w: COLUMN_WIDTH, h: 2000 }, { columns: 1 })
+      const drawn = probe.lines.filter((line) => line.text.trim() !== '').sort((a, b) => a.y - b.y)
+      if (drawn.length === lines) return { message, advance: (drawn.at(-1)!.y - drawn[0]!.y) / (lines - 1) }
+    }
+    throw new Error(`no message of ${lines} lines`)
+  }
+
+  /** The text of the line at the top of each column, and the lines of the column the signature is in. */
+  const topsAndSignatureColumn = (lines: readonly { text: string; x: number; y: number }[]) => {
+    const columns = [...new Set(lines.map((line) => Math.round(line.x)))].sort((a, b) => a - b)
+    const tops = columns.map((x) => lines.filter((line) => Math.round(line.x) === x).sort((a, b) => a.y - b.y)[0]!.text)
+    const sign = lines.find((line) => line.text.startsWith('—'))!
+    const inColumn = lines.filter((line) => Math.round(line.x) === Math.round(sign.x)).sort((a, b) => a.y - b.y)
+    return { tops, previous: inColumn[inColumn.findIndex((line) => line === sign) - 1] }
+  }
+
+  it('moves the last line of a message that ends exactly at the foot of a column to the next column, with its signature', async () => {
+    const { message, advance } = await messageOf(6)
+    const filler = 'Fin.'
+    const paragraphs = [message, SIGNATURE, filler, filler, filler, filler, filler]
+    const box = { ...BOX, h: 6 * advance }
+    const { lines } = await columnsOf(paragraphs, box, { paragraphGap: 0, keepWhole: (p) => p === SIGNATURE, keepWithPrevious: (p) => p === SIGNATURE })
+
+    const { tops, previous } = topsAndSignatureColumn(lines)
+    expect(tops.some((top) => top.startsWith('—'))).toBe(false)
+    expect(previous).toBeDefined()
+    // the signature is under a line of its own message, never alone at the top of a column
+    expect(message.endsWith(previous!.text.trim().split(' ').at(-1)!)).toBe(true)
+    // and nothing was lost or drawn twice
+    const drawn = lines.map((line) => line.text.trim()).join(' ')
+    expect(drawn.split(SIGNATURE).length - 1).toBe(1)
+    for (const word of message.split(' ')) expect(drawn).toContain(word)
+  })
+
+  it('without the rule the same text puts the signature at the top of the second column', async () => {
+    const { message, advance } = await messageOf(6)
+    const filler = 'Fin.'
+    const paragraphs = [message, SIGNATURE, filler, filler, filler, filler, filler]
+    const { lines } = await columnsOf(paragraphs, { ...BOX, h: 6 * advance }, { paragraphGap: 0, keepWhole: (p) => p === SIGNATURE })
+
+    expect(topsAndSignatureColumn(lines).tops.some((top) => top.startsWith('—'))).toBe(true)
+  })
+
+  it('moves a whole one-line message with its signature', async () => {
+    const { advance } = await messageOf(2)
+    const paragraphs = ['Bravo !', 'Merci', 'Une ligne.', SIGNATURE, 'Fin.']
+    const { lines } = await columnsOf(paragraphs, { ...BOX, h: 3 * advance }, { paragraphGap: 0, keepWithPrevious: (p) => p === SIGNATURE })
+
+    expect(topsAndSignatureColumn(lines).tops.some((top) => top.startsWith('—'))).toBe(false)
+  })
+
+  it('draws La Gazette letters so that no signature starts a column, however long the first message is', async () => {
+    let checked = 0
+    for (let first = 235; first <= 365; first += 13) {
+      const input = await renderInputOf({
+        photos: album(4, () => 0),
+        messages: Array.from({ length: 10 }, (_, i) => makeMessage({ n: i + 1, length: i === 0 ? first : 220 })),
+        options: { style: 'gazette', includeGuestbook: true },
+        author: 'Léa',
+      })
+      let lines: Fragment[] = []
+      await drawOne(input, 'letters', async (ctx) => {
+        lines = watching(ctx)
+        drawLetters(ctx, true)
+      }, { page: input.plan.pages.find((p) => p.template === 'messages')! })
+      const drawn = lines.filter((line) => line.text.trim() !== '' && line.y > 30)
+      for (const x of new Set(drawn.map((line) => Math.round(line.x)))) {
+        const top = drawn.filter((line) => Math.round(line.x) === x).sort((p, q) => p.y - q.y)[0]!
+        expect(top.text.startsWith('—'), `first message of ${first}: ${top.text}`).toBe(false)
+        checked += 1
+      }
+    }
+    expect(checked).toBeGreaterThan(20)
   })
 })
 

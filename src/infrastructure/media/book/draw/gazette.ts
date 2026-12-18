@@ -437,6 +437,7 @@ export const drawLetters = (ctx: DrawContext, first: boolean): void => {
     lineGap: 1.5,
     paragraphGap: 5,
     keepWhole: (paragraph) => names.has(paragraph),
+    keepWithPrevious: (paragraph) => names.has(paragraph),
   })
 }
 

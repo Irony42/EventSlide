@@ -352,7 +352,7 @@ function PlanPage({
       )
     }
     case 'messages':
-      if (preview.gazette !== null) return <Letters preview={preview} page={page} />
+      if (preview.gazette !== null) return <Letters gazette={preview.gazette} page={page} />
       return (
         <>
           {page.firstMessages ? (
@@ -387,7 +387,7 @@ function PlanPage({
       return <StickerPage preview={preview} page={page} quality={context.quality} />
     case 'thanks': {
       if (preview.look.completionPage) return <Completion preview={preview} />
-      if (preview.gazette !== null) return <Ours preview={preview} />
+      if (preview.gazette !== null) return <Ours gazette={preview.gazette} preview={preview} />
       const list = page.boxes[1]!
       const joined = preview.thanks.names.map((p) => `${p.name} (${p.photoCount})`).join('  ·  ')
       return (
@@ -410,7 +410,7 @@ function PlanPage({
     case 'end':
       return (
         <>
-          {preview.gazette === null ? null : <Signoff preview={preview} />}
+          {preview.gazette === null ? null : <Signoff gazette={preview.gazette} />}
           <p
             className={cx(styles['text'], styles['body'], styles['center'], styles['notes'])}
             style={at(page.boxes[0]!, body(11))}

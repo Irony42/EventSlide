@@ -371,7 +371,7 @@ that renders guest-supplied content. The short version:
   Playfair Display 900 (PR #790), and the book preview draws them once that is in. Barlow and Barlow Condensed have the
   `ĳ` but no capital `Ĳ`: such a text goes whole to Noto Sans.
   **Three more draw the Gazette book style (spec 46)**: Source Serif 4 (one variable-range woff2 per subset for the
-  upright, `font-weight: 400 600`, and one for the italic 400), about 120 kB of woff2 for the host's book preview
+  upright, `font-weight: 400 600`, and one for the italic 400), about 130 kB of woff2 for the host's book preview
   only. The PDF reads static `.ttf` in `src/infrastructure/media/fonts/`: Playfair Display Black (the masthead and
   headlines), Source Serif 4 Regular and Italic (body, bylines, captions; the wght 400 / opsz 20 default instances of
   google/fonts' variable fonts) and Libre Franklin Bold (the authors line), all cut with `fonttools varLib.instancer`.
