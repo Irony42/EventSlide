@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { aHousehold } from '../../../domain/guestRsvps/testing/householdFixtures'
 import { RECOVERS_PER_ADDRESS_PER_DAY } from '../../../domain/guestMail/guestMailLimits'
+import { asGuestRsvpId } from '../../../domain/shared/ids'
 import { rsvpScene, WEDDING, OWNER, type RsvpScene } from '../../testing/rsvpScene'
 
 /**
@@ -213,16 +214,138 @@ describe('G2, the recovery of a lost link (spec 45)', () => {
     expect((await scene.recover.confirm({ token, recoverToken: last })).ok).toBe(true)
   })
 
-  it('arms the newest link only: the earlier one of the same reply is replaced', async () => {
+  it('keeps the earlier link valid when another request is mailed: both open', async () => {
     await reply()
     await ask()
     await ask()
     const [first, second] = recoveries().map((mail) => keysOf(mail.text)[0])
 
-    expect(code(await scene.recover.confirm({ token, recoverToken: first }))).toBe(
+    expect((await scene.recover.confirm({ token, recoverToken: first })).ok).toBe(true)
+    expect((await scene.recover.confirm({ token, recoverToken: second })).ok).toBe(true)
+  })
+
+  /** Records the order of the arming and of the relay's send, and every digest armed. */
+  const watch = () => {
+    const events: string[] = []
+    const armedDigests: string[] = []
+    const arm = scene.contacts.armRecover.bind(scene.contacts)
+    scene.contacts.armRecover = async (eventId, rsvpId, digest, expiresAt, now) => {
+      events.push('arm')
+      armedDigests.push(digest)
+      return arm(eventId, rsvpId, digest, expiresAt, now)
+    }
+    const send = scene.mailer.send.bind(scene.mailer)
+    scene.mailer.send = async (mail) => {
+      events.push('send')
+      return send(mail)
+    }
+    return { events, armedDigests }
+  }
+  const opens = async (digest: string): Promise<boolean> =>
+    (await scene.rsvps.consumeRecoverAndRotate(WEDDING, digest, scene.clock.now(), 'x')) !== null
+
+  it('arms the link before the relay is asked, so a mailed link is always armed', async () => {
+    await reply()
+    const seen = watch()
+
+    await ask()
+
+    expect(seen.events).toEqual(['arm', 'send'])
+    expect(recoveries()).toHaveLength(1)
+  })
+
+  it('takes back its own link when the relay refuses the mail, and leaves the earlier link alone', async () => {
+    await reply()
+    await ask()
+    const [mailed] = recoveries().map((mail) => keysOf(mail.text)[0])
+    const seen = watch()
+    scene.mailer.failNextWith('rejected')
+
+    await ask()
+
+    expect(recoveries()).toHaveLength(1)
+    expect(seen.armedDigests).toHaveLength(1)
+    expect(await opens(seen.armedDigests[0] ?? '')).toBe(false)
+    expect((await scene.recover.confirm({ token, recoverToken: mailed })).ok).toBe(true)
+  })
+
+  it('takes back its link when the relay throws', async () => {
+    await reply()
+    const seen = watch()
+    scene.mailer.send = async () => {
+      throw new Error('relay down')
+    }
+
+    await ask()
+
+    expect(seen.armedDigests).toHaveLength(1)
+    expect(await opens(seen.armedDigests[0] ?? '')).toBe(false)
+  })
+
+  it('takes back the links it armed when arming itself fails', async () => {
+    await reply()
+    const seen = watch()
+    const arm = scene.contacts.armRecover.bind(scene.contacts)
+    scene.contacts.armRecover = async (...args) => {
+      await arm(...args)
+      throw new Error('disk')
+    }
+
+    await ask()
+
+    expect(recoveries()).toHaveLength(0)
+    expect(seen.armedDigests).toHaveLength(1)
+    expect(await opens(seen.armedDigests[0] ?? '')).toBe(false)
+  })
+
+  it('arms nothing when the counters refuse the request', async () => {
+    await reply()
+    for (let i = 0; i < RECOVERS_PER_ADDRESS_PER_DAY; i += 1) await ask()
+    const seen = watch()
+
+    await ask()
+
+    expect(seen.events).toEqual([])
+  })
+
+  it('opens at most once when two taps arrive together', async () => {
+    await reply()
+    await ask()
+    const [key] = keysOf(recoveries()[0]?.text ?? '')
+
+    const both = await Promise.all([
+      scene.recover.confirm({ token, recoverToken: key }),
+      scene.recover.confirm({ token, recoverToken: key }),
+    ])
+
+    expect(both.filter((result) => result.ok)).toHaveLength(1)
+  })
+
+  it('consumes nothing when the reply is gone', async () => {
+    // A link in the contact store whose reply the reply store does not hold: the transaction of the adapter cannot
+    // happen (the foreign key forbids it); the fake says the same, and the link stays.
+    const ghost = asGuestRsvpId('ghost')
+    scene.contacts.write(
+      WEDDING,
+      ghost,
+      { email: ADDRESS, stopToken: 'STOP-GHOST' },
+      '2027-05-01',
+      scene.clock.now(),
+    )
+    await scene.contacts.armRecover(
+      WEDDING,
+      ghost,
+      scene.secrets.digestOf('ghost-key'),
+      new Date(scene.clock.now().getTime() + HOUR),
+      scene.clock.now(),
+    )
+
+    expect(code(await scene.recover.confirm({ token, recoverToken: 'ghost-key' }))).toBe(
       'rsvp.recoverExpired',
     )
-    expect((await scene.recover.confirm({ token, recoverToken: second })).ok).toBe(true)
+    expect(
+      scene.contacts.linkOf(WEDDING, scene.secrets.digestOf('ghost-key'), scene.clock.now()),
+    ).toBe(ghost)
   })
 
   it('refuses what is not a link of this event: unknown, empty, oversized, not text, another invitation', async () => {
@@ -298,7 +421,7 @@ describe('G2, the recovery of a lost link (spec 45)', () => {
     await reply()
     await ask()
     const [key] = keysOf(recoveries()[0]?.text ?? '')
-    scene.rsvps.replaceEditToken = async () => false
+    scene.rsvps.consumeRecoverAndRotate = async () => null
 
     expect(code(await scene.recover.confirm({ token, recoverToken: key }))).toBe(
       'rsvp.recoverExpired',

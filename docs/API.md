@@ -2152,7 +2152,7 @@ Both are under the replies' write limiters and the CSRF gate, behind the invitat
 - **`POST …/rsvp/recover`** `{ "email", "website"? }` answers **`202 { "requested": true }` always**: for an address the event knows, one it does not, one that is not an address, a honeypot
   (`website` filled) and a box that sends no mail. The lookup and the mail run after the answer, so neither the status, the body nor the time says whether the address is known. When it is,
   **one mail** goes to it with a link per reply that holds the address (five at most, oldest first): `/i/<invite>#k=<token>` for a reply, valid **one hour, once**, and the household's own
-  link (`#f=`) for a household's reply. Three recovery mails per address and UTC day across the box (and the ten of any kind); a refused one arms nothing, so it cannot kill a link already mailed.
+  link (`#f=`) for a household's reply. Three recovery mails per address and UTC day across the box (and the ten of any kind); a refused one arms nothing (or takes back its own links), and a new request never kills a link still valid (three live links per reply, the oldest dropped).
   The reply's own token is **not touched** by a request: whoever asks, the holder keeps their access until a link is opened.
 - **`POST …/rsvp/recover/confirm`** `{ "recoverToken" }` answers `200 { "editToken" }`: a **new** edit token (shown once; only its digest is stored) and **the old one stops at once**. `404 rsvp.recoverExpired`
   for a token that is unknown, expired, already opened, malformed or another event's. Not bound to the window: reading and erasing one's own reply never end with it.

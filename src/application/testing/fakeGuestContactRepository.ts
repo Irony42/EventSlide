@@ -4,6 +4,7 @@ import {
   type ContactChange,
   type HeldContact,
 } from '../../domain/guestMail/guestContactChange'
+import { RECOVER_LINKS_PER_REPLY_MAX } from '../../domain/guestMail/guestMailLimits'
 import type { EventId, GuestRsvpId } from '../../domain/shared/ids'
 import type { GuestContact, GuestContactRepository } from '../ports/guestContactRepository'
 
@@ -11,8 +12,12 @@ interface Row extends HeldContact {
   readonly rsvpId: GuestRsvpId
   readonly eventId: EventId
   readonly createdAt: Date
-  readonly recoverHash: string | null
-  readonly recoverExpiresAt: Date | null
+}
+
+interface Link {
+  readonly rsvpId: GuestRsvpId
+  readonly eventId: EventId
+  readonly expiresAt: Date
 }
 
 const toContact = (row: Row): GuestContact => ({
@@ -31,8 +36,27 @@ const toContact = (row: Row): GuestContact => ({
  */
 export class FakeGuestContactRepository implements GuestContactRepository {
   private readonly rows = new Map<GuestRsvpId, Row>()
+  /** The recovery links, by digest, oldest first (insertion order); at most three per reply. */
+  private readonly links = new Map<string, Link>()
   /** The day's count of address changes: kept apart from the row, which erasing the address deletes. */
   private readonly counters = new Map<GuestRsvpId, AddressCounter>()
+
+  private dropLinksOf(rsvpId: GuestRsvpId): void {
+    for (const [hash, link] of this.links) if (link.rsvpId === rsvpId) this.links.delete(hash)
+  }
+
+  /** The reply whose live link this digest is, **in this event**, without consuming it (the fake rsvp store's half). */
+  linkOf(eventId: EventId, tokenHash: string, now: Date): GuestRsvpId | null {
+    const link = this.links.get(tokenHash)
+    return link !== undefined && link.eventId === eventId && link.expiresAt > now
+      ? link.rsvpId
+      : null
+  }
+
+  /** Consumes a link. */
+  dropLink(tokenHash: string): void {
+    this.links.delete(tokenHash)
+  }
 
   /** Whether the change would be refused (a fourth address in a day), writing nothing. */
   judge(rsvpId: GuestRsvpId, change: ContactChange | undefined, day: string): 'ok' | 'refused' {
@@ -57,11 +81,16 @@ export class FakeGuestContactRepository implements GuestContactRepository {
     const held = this.rows.get(rsvpId) ?? null
     const decision = decideContactChange(held, this.counters.get(rsvpId) ?? null, change, day)
     if (decision.kind === 'refused') return 'refused'
-    if (decision.kind === 'remove') this.rows.delete(rsvpId)
+    if (decision.kind === 'remove') {
+      this.dropLinksOf(rsvpId)
+      this.rows.delete(rsvpId)
+    }
     if (decision.kind === 'write') {
       if ([...this.rows.values()].some((row) => row.stopToken === decision.stopToken)) {
         throw new Error('UNIQUE constraint failed: guest_rsvp_contacts.stop_token')
       }
+      // A link armed for the old address must not open the reply of the new one.
+      this.dropLinksOf(rsvpId)
       this.counters.set(rsvpId, {
         addressChanges: decision.addressChanges,
         addressChangesDay: decision.addressChangesDay,
@@ -72,9 +101,6 @@ export class FakeGuestContactRepository implements GuestContactRepository {
         email: decision.email,
         stopToken: decision.stopToken,
         createdAt: held?.createdAt ?? at,
-        // A link armed for the old address must not open the reply of the new one.
-        recoverHash: null,
-        recoverExpiresAt: null,
       })
     }
     return 'written'
@@ -87,6 +113,7 @@ export class FakeGuestContactRepository implements GuestContactRepository {
 
   /** `ON DELETE CASCADE` from the reply. */
   cascade(rsvpId: GuestRsvpId): void {
+    this.dropLinksOf(rsvpId)
     this.rows.delete(rsvpId)
     this.counters.delete(rsvpId)
   }
@@ -136,6 +163,7 @@ export class FakeGuestContactRepository implements GuestContactRepository {
   async remove(eventId: EventId, rsvpId: GuestRsvpId): Promise<boolean> {
     const row = this.rows.get(rsvpId)
     if (row === undefined || row.eventId !== eventId) return false
+    this.dropLinksOf(rsvpId)
     return this.rows.delete(rsvpId)
   }
 
@@ -144,37 +172,38 @@ export class FakeGuestContactRepository implements GuestContactRepository {
   ): Promise<{ readonly eventId: EventId; readonly rsvpId: GuestRsvpId } | null> {
     const row = [...this.rows.values()].find((candidate) => candidate.stopToken === token)
     if (row === undefined) return null
+    this.dropLinksOf(row.rsvpId)
     this.rows.delete(row.rsvpId)
     return { eventId: row.eventId, rsvpId: row.rsvpId }
   }
 
-  async startRecover(
+  async armRecover(
     eventId: EventId,
     rsvpId: GuestRsvpId,
     tokenHash: string,
     expiresAt: Date,
+    now: Date,
   ): Promise<boolean> {
     const row = this.rows.get(rsvpId)
     if (row === undefined || row.eventId !== eventId) return false
-    if ([...this.rows.values()].some((other) => other !== row && other.recoverHash === tokenHash)) {
-      throw new Error('UNIQUE constraint failed: guest_rsvp_contacts.recover_token_hash')
+    if (this.links.has(tokenHash)) {
+      throw new Error('UNIQUE constraint failed: guest_recover_links.token_hash')
     }
-    this.rows.set(rsvpId, { ...row, recoverHash: tokenHash, recoverExpiresAt: expiresAt })
+    for (const [hash, link] of this.links) {
+      if (link.rsvpId === rsvpId && link.expiresAt <= now) this.links.delete(hash)
+    }
+    const mine = [...this.links].filter(([, link]) => link.rsvpId === rsvpId)
+    for (const [hash] of mine.slice(
+      0,
+      Math.max(0, mine.length - (RECOVER_LINKS_PER_REPLY_MAX - 1)),
+    )) {
+      this.links.delete(hash)
+    }
+    this.links.set(tokenHash, { rsvpId, eventId, expiresAt })
     return true
   }
 
-  async consumeRecover(
-    eventId: EventId,
-    tokenHash: string,
-    now: Date,
-  ): Promise<GuestRsvpId | null> {
-    const row = [...this.rows.values()].find(
-      (candidate) => candidate.eventId === eventId && candidate.recoverHash === tokenHash,
-    )
-    if (row === undefined || row.recoverExpiresAt === null || row.recoverExpiresAt <= now) {
-      return null
-    }
-    this.rows.set(row.rsvpId, { ...row, recoverHash: null, recoverExpiresAt: null })
-    return row.rsvpId
+  async disarmRecover(eventId: EventId, tokenHash: string): Promise<void> {
+    if (this.links.get(tokenHash)?.eventId === eventId) this.links.delete(tokenHash)
   }
 }

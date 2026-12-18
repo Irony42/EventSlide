@@ -28,16 +28,17 @@ import { deliverGuestMail, type GuestMailDeps } from './deliverGuestMail'
  * - **One mail** lists up to five links, one per reply that holds the address, oldest first. A reply of a household gets
  *   the household's own link (the household's devices share one key, there is nothing to renew); any other reply gets a
  *   **recovery link** (`#k=`) that works **one hour, once**.
- * - A recovery link is armed **after** the relay accepted the mail: a request that the counters, the budget or the relay
- *   refused leaves the guest's earlier link alone, so a stranger who spends the address's three mails of the day cannot
- *   also kill the link the guest still holds. And **nothing changes for the guest until a link is opened**: the reply's
- *   own token keeps working until then.
+ * - A recovery link is armed **right before the relay is asked** (`beforeSend`, so a mailed link is always armed) and
+ *   taken back if the relay refuses; a request that the counters or the budget refused arms nothing. Links **add up**
+ *   (three per reply, the oldest dropped): a new request never kills a link still valid, so a stranger who spends the
+ *   address's three mails of the day cannot kill the link the guest holds. **Nothing changes for the guest until a link
+ *   is opened**: the reply's own token keeps working until then.
  * - It goes through `deliverGuestMail` as `recover`: the gate, 3 a day for the address (and the 10 of any kind), 200 for
  *   the event, the guests' budget, the claim. Each request is its own mail (`recover@<nonce>`), carried by the first
  *   reply's ledger row.
  *
  * **{@link GuestRecover.confirm}** opens a link: `404 rsvp.recoverExpired` for a link that is unknown, expired, already
- * opened or another event's, else a **new edit token** for the reply, given once. The old one stops that instant.
+ * opened or another event's, else a **new edit token** (the link consumed and the token rotated in one transaction) for the reply, given once. The old one stops that instant.
  * Reading and erasing one's own reply never end with the window, so neither does this.
  *
  * Nothing is logged with an address, a link or a token.
@@ -46,11 +47,11 @@ import { deliverGuestMail, type GuestMailDeps } from './deliverGuestMail'
 export interface GuestRecoverDeps extends GuestMailDeps {
   readonly events: EventRepository
   readonly invites: Pick<GuestInviteRepository, 'findByToken' | 'findRsvpSettings'>
-  readonly rsvps: Pick<GuestRsvpRepository, 'findById' | 'replaceEditToken'>
+  readonly rsvps: Pick<GuestRsvpRepository, 'findById' | 'consumeRecoverAndRotate'>
   readonly households: Pick<GuestHouseholdRepository, 'findById'>
   readonly contacts: Pick<
     GuestContactRepository,
-    'findByRsvp' | 'findByEmail' | 'startRecover' | 'consumeRecover'
+    'findByRsvp' | 'findByEmail' | 'armRecover' | 'disarmRecover'
   >
   readonly secrets: SecretTokens
   readonly clock: Clock
@@ -116,7 +117,7 @@ export const makeGuestRecover = (deps: GuestRecoverDeps): GuestRecover => {
         }
       }
 
-      const outcome = await deliverGuestMail(deps, {
+      await deliverGuestMail(deps, {
         eventId: event.id,
         rsvpId: carrier.id,
         kind: 'recover',
@@ -125,6 +126,17 @@ export const makeGuestRecover = (deps: GuestRecoverDeps): GuestRecover => {
         fresh: true,
         quiet: false,
         now,
+        // Armed right before the relay is asked, so a mailed link is always armed; a refused mail takes back only its
+        // own links, and the ones mailed earlier stay (arming adds, up to three per reply).
+        beforeSend: async () => {
+          const expiresAt = new Date(now.getTime() + RECOVER_TOKEN_TTL_MS)
+          for (const { rsvpId, digest } of armed) {
+            await deps.contacts.armRecover(event.id, rsvpId, digest, expiresAt, now)
+          }
+        },
+        afterNotSent: async () => {
+          for (const { digest } of armed) await deps.contacts.disarmRecover(event.id, digest)
+        },
         build: (to, contact) =>
           guestMail(to, {
             ...guestMailBase({
@@ -137,11 +149,6 @@ export const makeGuestRecover = (deps: GuestRecoverDeps): GuestRecover => {
             links,
           }),
       })
-      if (outcome !== 'sent') return
-      const expiresAt = new Date(now.getTime() + RECOVER_TOKEN_TTL_MS)
-      for (const { rsvpId, digest } of armed) {
-        await deps.contacts.startRecover(event.id, rsvpId, digest, expiresAt)
-      }
     } catch (error) {
       // By name only: the message of a store may carry an address or a link.
       deps.logger.error('a recovery mail failed', {
@@ -178,16 +185,16 @@ export const makeGuestRecover = (deps: GuestRecoverDeps): GuestRecover => {
         return err(expired())
       }
       const { event } = opened.value
-      const rsvpId = await deps.contacts.consumeRecover(
+      const minted = deps.secrets.mint()
+      // One transaction: the link is consumed and the token rotated together, or neither (a reply that is gone consumes
+      // nothing).
+      const rsvpId = await deps.rsvps.consumeRecoverAndRotate(
         event.id,
         deps.secrets.digestOf(recoverToken),
         deps.clock.now(),
+        minted.digest,
       )
       if (rsvpId === null) return err(expired())
-      const minted = deps.secrets.mint()
-      if (!(await deps.rsvps.replaceEditToken(event.id, rsvpId, minted.digest))) {
-        return err(expired())
-      }
       return ok({ editToken: minted.token })
     },
 

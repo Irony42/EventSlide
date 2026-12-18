@@ -54,21 +54,19 @@ export interface GuestContactRepository {
   ): Promise<{ readonly eventId: EventId; readonly rsvpId: GuestRsvpId } | null>
 
   /**
-   * Arms the recovery link of a reply (G2): the digest of the token mailed and when it stops working. **Replaces** a
-   * link not used yet, and leaves the reply's own token untouched (a third party asking for a link must not lock
-   * the guest out). `false` when the reply has no address.
+   * Arms a recovery link for a reply (G2): the digest of the token about to be mailed and when it stops working. **Adds**
+   * to the links the reply holds (a new request never kills a link still valid): expired ones are dropped, and at most
+   * `RECOVER_LINKS_PER_REPLY_MAX` (3) stay, the oldest going first. The reply's own token is untouched. `false` (nothing
+   * armed) when the reply has no address, or is not the event's.
    */
-  startRecover(
+  armRecover(
     eventId: EventId,
     rsvpId: GuestRsvpId,
     tokenHash: string,
     expiresAt: Date,
+    now: Date,
   ): Promise<boolean>
 
-  /**
-   * Opens a recovery link: the reply whose armed digest this is, **in this event**, if it has not expired. **Single
-   * use**: the link is disarmed in the same statement, so two taps cannot both succeed. `null` for a digest that is
-   * unknown, expired, already used or another event's.
-   */
-  consumeRecover(eventId: EventId, tokenHash: string, now: Date): Promise<GuestRsvpId | null>
+  /** Takes a link back (the relay refused the mail it was armed for): only that one, the earlier links stay. */
+  disarmRecover(eventId: EventId, tokenHash: string): Promise<void>
 }

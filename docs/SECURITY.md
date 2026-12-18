@@ -4399,9 +4399,10 @@ a `GET` of the path does nothing, and the link a guest opens from the mail is a 
 ### G2, "Recevoir mon lien": no oracle, and nobody is locked out by a stranger
 
 `POST /api/i/:token/rsvp/recover` answers `202` with the same body for every address, and the lookup, the counters and the send run in a completion nobody awaits, so the answer reveals neither
-whether an address is on file nor, by its timing, anything about it. The recovery token is 256 random bits, stored only as its SHA-256, valid an hour, opened once (the same statement disarms it,
-so two taps cannot both win), and bound to the event. **Asking never changes what the guest holds**: the reply's token is replaced only when a link is opened, and a link is armed only after the relay
-accepted the mail, so a stranger who spends the address's three daily recovery mails cannot kill a link already sent. What a stranger can do (accepted, spec 45 § 7) is use up those three mails for
+whether an address is on file nor, by its timing, anything about it. The recovery token is 256 random bits, stored only as its SHA-256, valid an hour, opened once (one transaction consumes the link **and** replaces the reply's token,
+so two taps cannot both win and a reply that is gone consumes nothing), and bound to the event. **Asking never changes what the guest holds**: the reply's token is replaced only when a link is opened. Links live in
+`guest_recover_links` (migration 053), up to three per reply, the oldest dropped: each is armed just before the relay is asked (so a mailed link is always armed) and taken back, alone, if the relay refuses, so a
+second request never kills a link still valid and a stranger who spends the address's three daily recovery mails cannot kill a link already sent. A changed, erased or stopped address and an erased reply take their links. What a stranger can do (accepted, spec 45 § 7) is use up those three mails for
 an address for a day; the guest can still ask the host. The honeypot sends nothing. A household's reply gets the household's own link: the secret its holders already share.
 
 ### Tokens stay out of logs

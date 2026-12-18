@@ -641,34 +641,6 @@ export const guestRsvpRepositoryContract = (
       })
     })
 
-    describe('replaceEditToken (spec 45, G2)', () => {
-      it('swaps the digest: the old one finds nothing, the new one finds the reply, nothing else moves', async () => {
-        await add({ id: 'rsvp-1', editTokenHash: 'a'.repeat(64), updatedAt: T0 })
-
-        expect(await repo.replaceEditToken(WEDDING, asGuestRsvpId('rsvp-1'), 'c'.repeat(64))).toBe(
-          true,
-        )
-
-        expect(await repo.findByEditTokenHash(WEDDING, 'a'.repeat(64))).toBeNull()
-        const found = await repo.findByEditTokenHash(WEDDING, 'c'.repeat(64))
-        expect(found?.id).toBe('rsvp-1')
-        expect(found?.updatedAt).toEqual(T0)
-        expect(found?.name).toBe('Léa Martin')
-      })
-
-      it('says false, and writes nothing, for a reply that is gone or from another event', async () => {
-        await add({ id: 'rsvp-1', editTokenHash: 'a'.repeat(64) })
-
-        expect(await repo.replaceEditToken(GALA, asGuestRsvpId('rsvp-1'), 'c'.repeat(64))).toBe(
-          false,
-        )
-        expect(await repo.replaceEditToken(WEDDING, asGuestRsvpId('nope'), 'c'.repeat(64))).toBe(
-          false,
-        )
-        expect((await repo.findByEditTokenHash(WEDDING, 'a'.repeat(64)))?.id).toBe('rsvp-1')
-      })
-    })
-
     describe('the narrow reads of the hot paths', () => {
       it('counts the replies of an event, and only its own', async () => {
         await add({ id: 'rsvp-1' })

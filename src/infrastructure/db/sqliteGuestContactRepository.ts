@@ -2,6 +2,7 @@ import type {
   GuestContact,
   GuestContactRepository,
 } from '../../application/ports/guestContactRepository'
+import { RECOVER_LINKS_PER_REPLY_MAX } from '../../domain/guestMail/guestMailLimits'
 import { asEventId, asGuestRsvpId, type EventId, type GuestRsvpId } from '../../domain/shared/ids'
 import type { Db } from './connection'
 import { fromIsoText, toIsoText } from './rowMapping'
@@ -11,8 +12,8 @@ import { fromIsoText, toIsoText } from './rowMapping'
  * transaction that decides the reply; this adapter reads it, erases it and runs the recovery link.
  *
  * Every statement is bound to the event but the stop link's (the token alone is the credential). The row goes with
- * its reply (`ON DELETE CASCADE`). `consumeRecover` is one `UPDATE … RETURNING`, so two taps on the link cannot both
- * succeed. Instants are ISO text of fixed width, compared as text.
+ * its reply (`ON DELETE CASCADE`). The recovery links live in `guest_recover_links` (migration 053), up to three per reply;
+ * an address erased, stopped or changed takes them with it (opening one is `SqliteGuestRsvpRepository.consumeRecoverAndRotate`). Instants are ISO text of fixed width, compared as text.
  */
 
 interface ContactRow {
@@ -92,56 +93,80 @@ export class SqliteGuestContactRepository implements GuestContactRepository {
   }
 
   async remove(eventId: EventId, rsvpId: GuestRsvpId): Promise<boolean> {
-    return (
-      this.db
-        .prepare<[string, string]>(
-          `DELETE FROM guest_rsvp_contacts WHERE event_id = ? AND rsvp_id = ?`,
-        )
-        .run(eventId, rsvpId).changes > 0
-    )
+    return this.db.transaction((): boolean => {
+      this.db.prepare<[string]>(`DELETE FROM guest_recover_links WHERE rsvp_id = ?`).run(rsvpId)
+      return (
+        this.db
+          .prepare<[string, string]>(
+            `DELETE FROM guest_rsvp_contacts WHERE event_id = ? AND rsvp_id = ?`,
+          )
+          .run(eventId, rsvpId).changes > 0
+      )
+    })()
   }
 
   async removeByStopToken(
     token: string,
   ): Promise<{ readonly eventId: EventId; readonly rsvpId: GuestRsvpId } | null> {
-    const row = this.db
-      .prepare<[string], { readonly event_id: string; readonly rsvp_id: string }>(
-        `DELETE FROM guest_rsvp_contacts WHERE stop_token = ? RETURNING event_id, rsvp_id`,
-      )
-      .get(token)
+    const row = this.db.transaction(() => {
+      const erased = this.db
+        .prepare<[string], { readonly event_id: string; readonly rsvp_id: string }>(
+          `DELETE FROM guest_rsvp_contacts WHERE stop_token = ? RETURNING event_id, rsvp_id`,
+        )
+        .get(token)
+      if (erased !== undefined) {
+        this.db
+          .prepare<[string]>(`DELETE FROM guest_recover_links WHERE rsvp_id = ?`)
+          .run(erased.rsvp_id)
+      }
+      return erased
+    })()
     return row === undefined
       ? null
       : { eventId: asEventId(row.event_id), rsvpId: asGuestRsvpId(row.rsvp_id) }
   }
 
-  async startRecover(
+  async armRecover(
     eventId: EventId,
     rsvpId: GuestRsvpId,
     tokenHash: string,
     expiresAt: Date,
+    now: Date,
   ): Promise<boolean> {
-    return (
+    return this.db.transaction((): boolean => {
+      const held = this.db
+        .prepare<[string, string], { readonly one: number }>(
+          `SELECT 1 AS one FROM guest_rsvp_contacts WHERE event_id = ? AND rsvp_id = ?`,
+        )
+        .get(eventId, rsvpId)
+      if (held === undefined) return false
+      this.db
+        .prepare<[string, string]>(
+          `DELETE FROM guest_recover_links WHERE rsvp_id = ? AND expires_at <= ?`,
+        )
+        .run(rsvpId, toIsoText(now))
+      // Room for the new one: keep the newest (max - 1), by insertion order.
+      this.db
+        .prepare<[string, string, number]>(
+          `DELETE FROM guest_recover_links
+            WHERE rsvp_id = ? AND rowid NOT IN (
+              SELECT rowid FROM guest_recover_links WHERE rsvp_id = ? ORDER BY rowid DESC LIMIT ?)`,
+        )
+        .run(rsvpId, rsvpId, RECOVER_LINKS_PER_REPLY_MAX - 1)
       this.db
         .prepare<[string, string, string, string]>(
-          `UPDATE guest_rsvp_contacts SET recover_token_hash = ?, recover_expires_at = ?
-            WHERE event_id = ? AND rsvp_id = ?`,
+          `INSERT INTO guest_recover_links (token_hash, rsvp_id, event_id, expires_at) VALUES (?, ?, ?, ?)`,
         )
-        .run(tokenHash, toIsoText(expiresAt), eventId, rsvpId).changes > 0
-    )
+        .run(tokenHash, rsvpId, eventId, toIsoText(expiresAt))
+      return true
+    })()
   }
 
-  async consumeRecover(
-    eventId: EventId,
-    tokenHash: string,
-    now: Date,
-  ): Promise<GuestRsvpId | null> {
-    const row = this.db
-      .prepare<[string, string, string], { readonly rsvp_id: string }>(
-        `UPDATE guest_rsvp_contacts SET recover_token_hash = NULL, recover_expires_at = NULL
-          WHERE event_id = ? AND recover_token_hash = ? AND recover_expires_at > ?
-          RETURNING rsvp_id`,
+  async disarmRecover(eventId: EventId, tokenHash: string): Promise<void> {
+    this.db
+      .prepare<[string, string]>(
+        `DELETE FROM guest_recover_links WHERE event_id = ? AND token_hash = ?`,
       )
-      .get(eventId, tokenHash, toIsoText(now))
-    return row === undefined ? null : asGuestRsvpId(row.rsvp_id)
+      .run(eventId, tokenHash)
   }
 }

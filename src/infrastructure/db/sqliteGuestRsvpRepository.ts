@@ -209,13 +209,14 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
       `INSERT INTO guest_rsvp_contacts (rsvp_id, event_id, email, stop_token, created_at)
             VALUES (@rsvp_id, @event_id, @email, @stop_token, @created_at)
        ON CONFLICT (rsvp_id) DO UPDATE SET email = excluded.email,
-              stop_token = excluded.stop_token,
-              recover_token_hash = NULL, recover_expires_at = NULL`,
+              stop_token = excluded.stop_token`,
     )
     const writeCounter = this.db.prepare(
       `INSERT INTO guest_address_changes (rsvp_id, day, changes) VALUES (@rsvp_id, @day, @changes)
        ON CONFLICT (rsvp_id) DO UPDATE SET day = excluded.day, changes = excluded.changes`,
     )
+    // A link armed for the old address must not open the reply of the new one (or of none).
+    const dropLinks = this.db.prepare<[string]>(`DELETE FROM guest_recover_links WHERE rsvp_id = ?`)
     const dropContact = this.db.prepare<[string]>(
       `DELETE FROM guest_rsvp_contacts WHERE rsvp_id = ?`,
     )
@@ -274,8 +275,12 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
         )
         if (contact.kind === 'refused') return { kind: 'addressRefused' }
         const applyContact = (): void => {
-          if (contact.kind === 'remove') dropContact.run(contactId)
+          if (contact.kind === 'remove') {
+            dropLinks.run(contactId)
+            dropContact.run(contactId)
+          }
           if (contact.kind === 'write') {
+            dropLinks.run(contactId)
             writeContact.run({
               rsvp_id: contactId,
               event_id: rsvp.eventId,
@@ -330,18 +335,29 @@ export class SqliteGuestRsvpRepository implements GuestRsvpRepository {
     return result.changes > 0
   }
 
-  async replaceEditToken(
+  async consumeRecoverAndRotate(
     eventId: EventId,
-    id: GuestRsvpId,
+    tokenHash: string,
+    now: Date,
     editTokenHash: string,
-  ): Promise<boolean> {
-    return (
+  ): Promise<GuestRsvpId | null> {
+    // One write transaction: the link is consumed and the token replaced together, or neither.
+    return this.db.transaction((): GuestRsvpId | null => {
+      const link = this.db
+        .prepare<[string, string, string], { readonly rsvp_id: string }>(
+          `DELETE FROM guest_recover_links
+            WHERE event_id = ? AND token_hash = ? AND expires_at > ? RETURNING rsvp_id`,
+        )
+        .get(eventId, tokenHash, toIsoText(now))
+      if (link === undefined) return null
+      // The link's foreign key is the reply: a link that exists has its reply (a gone reply took its links with it).
       this.db
         .prepare<[string, string, string]>(
           `UPDATE guest_rsvps SET edit_token_hash = ? WHERE event_id = ? AND id = ?`,
         )
-        .run(editTokenHash, eventId, id).changes > 0
-    )
+        .run(editTokenHash, eventId, link.rsvp_id)
+      return asGuestRsvpId(link.rsvp_id)
+    })()
   }
 
   async setHousehold(

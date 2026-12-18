@@ -10,6 +10,7 @@ import {
   GUEST_MAILS_PER_EVENT_PER_DAY,
   RECEIPTS_PER_ADDRESS_PER_DAY,
   RECOVER_LINKS_MAX,
+  RECOVER_LINKS_PER_REPLY_MAX,
   RECOVER_TOKEN_TTL_MS,
   RECOVERS_PER_ADDRESS_PER_DAY,
   secondsUntilNextUtcDay,
@@ -44,6 +45,7 @@ describe('the ceilings of spec 45, section 4', () => {
     expect(CHANGE_MAILS_PER_EVENT).toBe(3)
     expect(FREED_NOTICES_PER_EVENT).toBe(3)
     expect(RECOVER_LINKS_MAX).toBe(5)
+    expect(RECOVER_LINKS_PER_REPLY_MAX).toBe(3)
     expect(SAFE_LINE_MAX_CHARS).toBe(80)
   })
 

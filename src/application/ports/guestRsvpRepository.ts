@@ -121,11 +121,18 @@ export interface GuestRsvpRepository {
   update(rsvp: GuestRsvp): Promise<boolean>
 
   /**
-   * Gives a reply a new edit token (spec 45, G2: a recovery link was opened): **the old token stops working**. Nothing
-   * else changes, not `updatedAt` (a guest's own link is not a change of the reply). `false` for a reply that is gone or
-   * another event's, nothing written.
+   * Opens a recovery link (spec 45, G2) **in one write transaction**: the link whose digest this is, **in this event**, if
+   * it has not expired, is consumed (single use) **and** its reply's edit token is replaced by `editTokenHash` (the old
+   * token stops working). Answers the reply, or `null` for a link that is unknown, expired, already used or another
+   * event's, or whose reply is gone: **then nothing is consumed and nothing written**. Two concurrent calls with the
+   * same link: one wins. Nothing else changes, not `updatedAt`.
    */
-  replaceEditToken(eventId: EventId, id: GuestRsvpId, editTokenHash: string): Promise<boolean>
+  consumeRecoverAndRotate(
+    eventId: EventId,
+    tokenHash: string,
+    now: Date,
+    editTokenHash: string,
+  ): Promise<GuestRsvpId | null>
 
   /**
    * Attaches a reply to a household, or detaches it with `null`, **in one write transaction** that

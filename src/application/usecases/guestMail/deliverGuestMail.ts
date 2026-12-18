@@ -43,7 +43,8 @@ import type { Mailer } from '../../ports/mailer'
  * 7. **claimed before sent**: `claim` answers `true` to one call only, so a sweep that lost the race, or a guest who
  *    stopped since the read, gets nothing (`lost`). The row is `skipped` until the relay accepts the mail, and then
  *    `sent` (`confirmSent`): a refusal leaves it `skipped`, so only mails that left are ever counted;
- * 8. the mail is built from the facts the caller gives and handed to the relay. A refusal is counted and logged **by
+ * 8. the caller's `beforeSend` runs, then the mail is built from the facts the caller gives and handed to the relay
+ *    (a refusal or a throw runs `afterNotSent`). A refusal is counted and logged **by
  *    code**, never the address, the token or a link.
  *
  * Steps 5 and 6 spend a place that a lost race (7) or a refusal (8) does not give back: an over-count of one, accepted,
@@ -98,6 +99,13 @@ export interface GuestMailInput {
   readonly budget?: 'take' | 'held'
   /** The mail's own condition on the reply as it is **now** (for example "still in the way"), beyond its answer. */
   readonly recheck?: (rsvp: GuestRsvp) => boolean
+  /**
+   * Runs once the mail is claimed, **just before the relay is asked** (G2 arms its recovery links here, so a link that is
+   * mailed is always armed). If it throws, or the relay refuses or throws, `afterNotSent` runs.
+   */
+  readonly beforeSend?: () => Promise<void>
+  /** Undoes `beforeSend` when the mail did not leave: the relay refused it, or something threw. */
+  readonly afterNotSent?: () => Promise<void>
   /** Builds the mail from the address and the reply read now: the caller's facts, nothing else. */
   readonly build: (to: EmailAddress, contact: GuestContact, rsvp: GuestRsvp) => OutgoingMail
 }
@@ -178,11 +186,19 @@ export const deliverGuestMail = async (
     // The row says `skipped` until the relay has accepted the mail.
     if (!(await deps.ledger.claim(rsvpId, eventId, kind, key, now))) return 'lost'
 
-    const result = await deps.mailer.send(input.build(to.value, contact, rsvp))
+    let result: Awaited<ReturnType<Mailer['send']>>
+    try {
+      await input.beforeSend?.()
+      result = await deps.mailer.send(input.build(to.value, contact, rsvp))
+    } catch (error) {
+      await input.afterNotSent?.()
+      throw error
+    }
     if (result.ok) {
       await deps.ledger.confirmSent(rsvpId, kind, key)
       return 'sent'
     }
+    await input.afterNotSent?.()
     deps.logger.warn('a guest mail was not sent', { eventId, kind, code: result.error.code })
     return 'refused'
   } catch (error) {
