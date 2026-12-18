@@ -203,6 +203,20 @@ export class SqliteGuestMailLedger implements GuestMailLedger {
     return { sent: row?.sent ?? 0, skipped: row?.skipped ?? 0 }
   }
 
+  async settledRsvps(
+    eventId: EventId,
+    kind: GuestMailKind,
+    key: string,
+  ): Promise<ReadonlySet<GuestRsvpId>> {
+    const rows = this.db
+      .prepare<[string, string, string], { readonly rsvp_id: string }>(
+        `SELECT rsvp_id FROM guest_mail_notices
+          WHERE event_id = ? AND kind = ? AND key = ? AND sent_at IS NOT NULL`,
+      )
+      .all(eventId, kind, key)
+    return new Set(rows.map((row) => row.rsvp_id as GuestRsvpId))
+  }
+
   async expired(now: Date, limit: number): Promise<readonly ExpiredGuestMail[]> {
     return this.db
       .prepare<

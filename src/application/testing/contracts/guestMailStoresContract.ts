@@ -643,6 +643,22 @@ export const guestMailStoresContract = (
         })
       })
 
+      it('lists, in one read, the replies a kind and exact key was settled for, and not the queued ones', async () => {
+        await admit('r-1')
+        await admit('r-2')
+        await admit('r-3')
+        await subject.ledger.note(rid('r-1'), WEDDING, 'album', 'album@d', AT, 'sent')
+        await subject.ledger.note(rid('r-2'), WEDDING, 'album', 'album@d', AT, 'skipped')
+        await subject.ledger.enqueue(rid('r-3'), WEDDING, 'album', 'album@d', DUE)
+        await subject.ledger.note(rid('r-3'), WEDDING, 'album', 'album@other', AT, 'sent')
+
+        expect(
+          [...(await subject.ledger.settledRsvps(WEDDING, 'album', 'album@d'))].sort(),
+        ).toEqual([rid('r-1'), rid('r-2')])
+        expect((await subject.ledger.settledRsvps(WEDDING, 'album', 'none')).size).toBe(0)
+        expect((await subject.ledger.settledRsvps(WEDDING, 'eve', 'album@d')).size).toBe(0)
+      })
+
       it('lists a mail whose deadline is this very instant, and settles unsent those whose deadline went by', async () => {
         await admit('r-1')
         await subject.ledger.enqueue(rid('r-1'), WEDDING, 'promoted', 'edge', T0)

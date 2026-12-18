@@ -119,6 +119,16 @@ export interface GuestMailLedger {
     key: string,
   ): Promise<{ readonly sent: number; readonly skipped: number }>
 
+  /**
+   * The replies of this event the mail of this kind and exact key was **settled** for (sent, refused or skipped; a queued
+   * row is not settled): one read for a whole round, in place of one `isSettled` per reply.
+   */
+  settledRsvps(
+    eventId: EventId,
+    kind: GuestMailKind,
+    key: string,
+  ): Promise<ReadonlySet<GuestRsvpId>>
+
   /** The queued mails whose deadline passed before `now` and that nothing settled yet, at most `limit`, the oldest first. */
   expired(now: Date, limit: number): Promise<readonly ExpiredGuestMail[]>
 

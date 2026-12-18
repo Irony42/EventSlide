@@ -228,6 +228,20 @@ export class FakeGuestMailLedger implements GuestMailLedger {
     return { sent, skipped }
   }
 
+  async settledRsvps(
+    eventId: EventId,
+    kind: GuestMailKind,
+    key: string,
+  ): Promise<ReadonlySet<GuestRsvpId>> {
+    const found = new Set<GuestRsvpId>()
+    for (const row of this.rows.values()) {
+      if (row.eventId === eventId && row.kind === kind && row.key === key && row.sentAt !== null) {
+        found.add(row.rsvpId)
+      }
+    }
+    return found
+  }
+
   async expired(now: Date, limit: number): Promise<readonly ExpiredGuestMail[]> {
     return [...this.rows.values()]
       .filter((row) => row.sentAt === null && row.dueUntil !== null && row.dueUntil < now)
