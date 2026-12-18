@@ -5,16 +5,20 @@ import type { GuestRsvpPageDto } from '../../../../lib/api/dto'
 import { DRESS_MAX, inviteCardOf } from './inviteCard'
 
 const event = anEventDto({ slug: 'lea', name: 'Léa' })
-const invite = aGuestInviteHost({
-  enabled: true,
-  title: 'Léa fête ses 40 ans',
+const invite = {
+  ...aGuestInviteHost({
+    enabled: true,
+    title: 'Léa fête ses 40 ans',
+    startsAt: '2027-03-13T19:00:00.000Z',
+    endsAt: null,
+    timeZone: 'Europe/Paris',
+    message: 'Apportez un plat, on fournit les verres.',
+    language: 'fr',
+    practicalInfo: [{ kind: 'dress', title: null, text: 'chemise à fleurs', url: null }],
+  }),
+  url: 'https://photos.example.test/i/ABC',
   startsAt: '2027-03-13T19:00:00.000Z',
-  endsAt: null,
-  timeZone: 'Europe/Paris',
-  message: 'Apportez un plat, on fournit les verres.',
-  language: 'fr',
-  practicalInfo: [{ kind: 'dress', title: null, text: 'chemise à fleurs', url: null }],
-})
+}
 
 const rsvp = (patch: Partial<GuestRsvpPageDto> = {}, moments = NO_RSVP_PAGE.form.moments) => ({
   ...NO_RSVP_PAGE,
@@ -83,12 +87,12 @@ describe('inviteCardOf, for the invitation designs of spec 46', () => {
   it('prints the « tenue » line only when the host chose it, cut at 40 characters', () => {
     expect(view().invitation.dress).toBeNull()
     expect(view({ dress: true }).invitation.dress).toBe('chemise à fleurs')
-    const long = aGuestInviteHost({
+    const long = {
       ...invite,
       practicalInfo: [
-        { kind: 'dress', title: null, text: 'costume de pirate '.repeat(6), url: null },
+        { kind: 'dress' as const, title: null, text: 'costume de pirate '.repeat(6), url: null },
       ],
-    })
+    }
     const dress = inviteCardOf(event, long, { dress: true }, { showAddress: true, rsvp: rsvp() })
       .invitation.dress
     expect(dress).not.toBeNull()
