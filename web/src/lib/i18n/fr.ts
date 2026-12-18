@@ -3673,6 +3673,7 @@ export const fr = {
     nav: 'Statistiques',
     title: 'Statistiques',
     subnavLabel: 'Parties de la page',
+    firstMeasures: 'Premières mesures, la courbe se dessine dans quelques minutes.',
     chartSummary: (label: string, min: string, max: string, last: string) =>
       `${label}\u00a0: minimum ${min}, maximum ${max}, dernière valeur ${last}`,
     sections: {

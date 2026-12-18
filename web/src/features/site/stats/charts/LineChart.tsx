@@ -39,6 +39,8 @@ const RIGHT = 4
 /** The width of one character of an axis label, in the chart's own units (12 px text), and the room kept between two labels. */
 const CHAR_WIDTH = 7
 const LABEL_GAP = 12
+/** The dot that stands for a curve of a single point. */
+const DOT_RADIUS = 3
 
 /**
  * A filled line over time, drawn in SVG with no library (spec 44). One series, one axis: two measures
@@ -84,7 +86,11 @@ export function LineChart({
   const stroke = colorOf(color)
   const step = points.length > 1 ? (WIDTH - left - RIGHT) / (points.length - 1) : WIDTH - left
 
-  const axisLabels = compact || first === undefined || last === undefined ? [] : [first, last]
+  // The same instant at both ends (one point, or all of them within the same minute) is one label, not two
+  // drawn on top of each other.
+  const sameEnds = first !== undefined && last !== undefined && formatX(first.x) === formatX(last.x)
+  const axisLabels =
+    compact || first === undefined || last === undefined ? [] : sameEnds ? [first] : [first, last]
   // The middle label is the point nearest to the middle of the span, and only when it has room: a short
   // span of a few points would otherwise print the middle and the end labels on top of each other.
   const middle =
@@ -96,68 +102,80 @@ export function LineChart({
             : nearest,
         )
   const widthOf = (point: LinePoint): number => formatX(point.x).length * CHAR_WIDTH
-  if (middle !== undefined && first !== undefined && last !== undefined) {
+  if (!sameEnds && middle !== undefined && first !== undefined && last !== undefined) {
     const room =
       x(middle.x) - widthOf(middle) / 2 - (x(first.x) + widthOf(first)) >= LABEL_GAP &&
       x(last.x) - widthOf(last) - (x(middle.x) + widthOf(middle) / 2) >= LABEL_GAP
     if (room) axisLabels.splice(1, 0, middle)
   }
 
+  const fewPoints = points.length < 2
+
   return (
-    <svg
-      className={styles['chart']}
-      viewBox={`0 0 ${WIDTH} ${height}`}
-      role="img"
-      aria-label={summary}
-    >
-      <g className={styles['axis']}>
-        {gridlines.map((tick) => (
-          <g key={tick}>
-            <line
-              className={styles['grid']}
-              x1={left}
-              x2={WIDTH - RIGHT}
-              y1={y(tick)}
-              y2={y(tick)}
-            />
-            <text x={left - 6} y={y(tick) + 4} textAnchor="end">
-              {formatY(tick)}
+    <>
+      <svg
+        className={styles['chart']}
+        viewBox={`0 0 ${WIDTH} ${height}`}
+        role="img"
+        aria-label={summary}
+      >
+        <g className={styles['axis']}>
+          {gridlines.map((tick) => (
+            <g key={tick}>
+              <line
+                className={styles['grid']}
+                x1={left}
+                x2={WIDTH - RIGHT}
+                y1={y(tick)}
+                y2={y(tick)}
+              />
+              <text x={left - 6} y={y(tick) + 4} textAnchor="end">
+                {formatY(tick)}
+              </text>
+            </g>
+          ))}
+          {axisLabels.map((point, index) => (
+            <text
+              key={point.x}
+              x={x(point.x)}
+              y={height - 4}
+              textAnchor={
+                index === 0 ? 'start' : index === axisLabels.length - 1 ? 'end' : 'middle'
+              }
+            >
+              {formatX(point.x)}
             </text>
-          </g>
-        ))}
-        {axisLabels.map((point, index) => (
-          <text
+          ))}
+        </g>
+        {first === undefined || last === undefined ? null : (
+          <>
+            <polygon
+              points={`${x(first.x)},${height - bottom} ${line} ${x(last.x)},${height - bottom}`}
+              fill={stroke}
+              className={styles['area']}
+            />
+            <polyline points={line} className={styles['line']} stroke={stroke} />
+          </>
+        )}
+        {fewPoints && first !== undefined ? (
+          <circle cx={x(first.x)} cy={y(first.y)} r={DOT_RADIUS} fill={stroke} />
+        ) : null}
+        {points.map((point) => (
+          <rect
             key={point.x}
-            x={x(point.x)}
-            y={height - 4}
-            textAnchor={index === 0 ? 'start' : index === axisLabels.length - 1 ? 'end' : 'middle'}
+            className={styles['hit']}
+            x={x(point.x) - step / 2}
+            y={TOP}
+            width={step}
+            height={height - TOP - bottom}
           >
-            {formatX(point.x)}
-          </text>
+            <title>{`${formatX(point.x)}\n${formatY(point.y)}`}</title>
+          </rect>
         ))}
-      </g>
-      {first === undefined || last === undefined ? null : (
-        <>
-          <polygon
-            points={`${x(first.x)},${height - bottom} ${line} ${x(last.x)},${height - bottom}`}
-            fill={stroke}
-            className={styles['area']}
-          />
-          <polyline points={line} className={styles['line']} stroke={stroke} />
-        </>
-      )}
-      {points.map((point) => (
-        <rect
-          key={point.x}
-          className={styles['hit']}
-          x={x(point.x) - step / 2}
-          y={TOP}
-          width={step}
-          height={height - TOP - bottom}
-        >
-          <title>{`${formatX(point.x)}\n${formatY(point.y)}`}</title>
-        </rect>
-      ))}
-    </svg>
+      </svg>
+      {fewPoints && !compact ? (
+        <p className={styles['chartNote']}>{t.siteStats.firstMeasures}</p>
+      ) : null}
+    </>
   )
 }

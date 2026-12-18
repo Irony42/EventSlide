@@ -2967,6 +2967,7 @@ export const it: UiText = {
     nav: 'Statistiche',
     title: 'Statistiche',
     subnavLabel: 'Parti della pagina',
+    firstMeasures: 'Prime misure, la curva si disegnerà tra qualche minuto.',
     chartSummary: (label: string, min: string, max: string, last: string) =>
       `${label}: minimo ${min}, massimo ${max}, ultimo valore ${last}`,
     sections: {
