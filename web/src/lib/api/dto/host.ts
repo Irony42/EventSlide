@@ -243,6 +243,8 @@ export interface EventSettingsDto {
   /** Guests may save another guest's photograph from the feed (spec 24). */
   readonly allowGuestSave: boolean
   readonly guestbookOnWall: boolean
+  /** The "Create your wall" line on the guest pages; it shows only on a box that takes signups. */
+  readonly guestSignupInvite: boolean
   /**
    * What the host decides about voice messages (spec 25): off, not sealed, no opening time on an
    * event that predates them. `enabled` only has an effect while `allowGuestbook` is on;

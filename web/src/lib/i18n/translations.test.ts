@@ -113,6 +113,7 @@ describe('the scope', () => {
         'rsvp',
         'shell',
         'signup',
+        'signupInvite',
         'site',
         'siteAnnouncements',
         'siteFeedback',

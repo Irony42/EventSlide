@@ -171,6 +171,7 @@ export const aGallery = (overrides: Partial<GalleryDto> = {}): GalleryDto => ({
   photoCount: 2,
   expiresAt: '2026-07-20T21:00:00.000Z',
   archiveUrl: '/api/gallery-media/link-1/album.zip?e=1&s=signature',
+  signupInvite: true,
   ...overrides,
 })
 
@@ -199,6 +200,7 @@ export const anEventSummary = (overrides: Partial<EventSummaryDto> = {}): EventS
 export const aGuestInvitePage = (
   overrides: Partial<GuestInvitePageDto> = {},
 ): GuestInvitePageDto => ({
+  signupInvite: true,
   state: 'upcoming',
   title: 'Léa fête ses 40 ans',
   when: {
@@ -576,6 +578,7 @@ export const aWallResponse = (overrides: Partial<WallResponse> = {}): WallRespon
   momentEnabled: true,
   reactionsEnabled: true,
   guestSaveEnabled: true,
+  signupInvite: true,
   // The product's own look, which spreads no attribute at all — so a wall built from this
   // renders the DOM it rendered before theming existed, and every negative assertion about
   // that DOM still means what it says. It is here rather than omitted because `theme` is
@@ -680,6 +683,7 @@ export const eventSettings = (
     allowGuestbook: true,
     allowGuestSave: true,
     guestbookOnWall: true,
+    guestSignupInvite: true,
     guestbookVoice: { enabled: false, sealed: false, opensAtMs: null },
     allowGuestSelfDelete: true,
     guestSelfDeleteGraceSeconds: 300,
@@ -1200,6 +1204,13 @@ export const fakeApi = (overrides: Partial<Api> = {}): Api => ({
     expiresAt: '2026-06-20T22:00:00.000Z',
   })),
   siteSignups: vi.fn(async () => ({ items: [], pendingCount: 0, next: null })),
+  siteSignupOrigins: vi.fn(async () => ({
+    origins: (['gallery', 'invitation', 'feed', 'direct'] as const).map((origin) => ({
+      origin,
+      last30: { requested: 0, opened: 0 },
+      allTime: { requested: 0, opened: 0 },
+    })),
+  })),
   siteAnnouncements: vi.fn(async () => ({ recipients: 3, items: [] })),
   siteSendAnnouncement: vi.fn(async () => ({ id: 'a-1', recipients: 3 })),
   siteApproveSignup: vi.fn(async () => ({

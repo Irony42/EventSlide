@@ -322,6 +322,7 @@ describe('the real schema', () => {
       'schema_migrations',
       'sessions',
       'share_links',
+      'signup_origin_counts',
       'signup_requests',
       'site_metrics_daily',
       'sqlite_sequence',
@@ -5795,6 +5796,84 @@ describe('migration 054: the mails that could not leave in time (spec 45)', () =
     expect(() => db.prepare(`UPDATE guest_invites SET unsent_guest_mails = -1`).run()).toThrow(
       /CHECK/,
     )
+    closeDatabase(db)
+  })
+})
+
+describe('migration 055: where a signup came from (the "Create your wall" line)', () => {
+  const AT = '2026-12-17T10:00:00.000Z'
+
+  const insertRequest = (db: Db, id: string, origin: string | null): void => {
+    db.prepare(
+      `INSERT INTO signup_requests (id, email, client_name, locale, status, created_at, origin)
+       VALUES (?, ?, 'Un espace', 'fr', 'unconfirmed', ?, ?)`,
+    ).run(id, `${id}@example.test`, AT, origin)
+  }
+
+  const count = (db: Db, origin: string, requested = 1, opened = 0, day = '2026-12-17'): void => {
+    db.prepare(
+      `INSERT INTO signup_origin_counts (day, origin, requested, opened) VALUES (?, ?, ?, ?)`,
+    ).run(day, origin, requested, opened)
+  }
+
+  it('accepts a null origin and the three origins, and refuses any other', () => {
+    const db = freshDb()
+    migrate(db, migrations)
+
+    for (const origin of [null, 'gallery', 'invitation', 'feed']) {
+      expect(() => insertRequest(db, `ok-${origin}`, origin)).not.toThrow()
+    }
+    for (const origin of ['direct', 'Gallery', 'wall', '', 'evt-1']) {
+      expect(() => insertRequest(db, `bad-${origin}`, origin), origin).toThrow(
+        /CHECK constraint failed/,
+      )
+    }
+    closeDatabase(db)
+  })
+
+  it('reads origin null on the requests that existed', () => {
+    const db = freshDb()
+    migrate(
+      db,
+      migrations.filter((migration) => migration.id < 55),
+    )
+    db.prepare(
+      `INSERT INTO signup_requests (id, email, client_name, locale, status, created_at)
+       VALUES ('old', 'old@example.test', 'Un espace', 'fr', 'unconfirmed', ?)`,
+    ).run(AT)
+
+    migrate(db, migrations)
+
+    expect(db.prepare('SELECT id, origin FROM signup_requests').all()).toEqual([
+      { id: 'old', origin: null },
+    ])
+    closeDatabase(db)
+  })
+
+  it('refuses a counter for an unknown origin, a malformed day and a negative count', () => {
+    const db = freshDb()
+    migrate(db, migrations)
+
+    for (const origin of ['gallery', 'invitation', 'feed', 'direct']) {
+      expect(() => count(db, origin)).not.toThrow()
+    }
+    expect(() => count(db, 'wall', 1, 0, '2026-12-18')).toThrow(/CHECK constraint failed/)
+    expect(() => count(db, 'feed', 1, 0, '17/12/2026')).toThrow(/CHECK constraint failed/)
+    expect(() => count(db, 'feed', -1, 0, '2026-12-19')).toThrow(/CHECK constraint failed/)
+    expect(() => count(db, 'feed', 0, -1, '2026-12-19')).toThrow(/CHECK constraint failed/)
+    closeDatabase(db)
+  })
+
+  it('holds one row per day and origin, and nothing that identifies anyone', () => {
+    const db = freshDb()
+    migrate(db, migrations)
+    count(db, 'feed')
+
+    expect(() => count(db, 'feed')).toThrow(/UNIQUE|PRIMARY KEY/)
+    const columns = (
+      db.prepare('PRAGMA table_info(signup_origin_counts)').all() as { name: string }[]
+    ).map((c) => c.name)
+    expect(columns).toEqual(['day', 'origin', 'requested', 'opened'])
     closeDatabase(db)
   })
 })
