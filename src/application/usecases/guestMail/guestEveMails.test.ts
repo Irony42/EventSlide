@@ -338,13 +338,27 @@ describe('G5, the eve of the party (spec 45)', () => {
       expect(await unsent()).toBe(0)
     })
 
-    it('is served after G4 and G6: a spent budget leaves nothing for it', async () => {
+    it('is served last: once the day’s budget ran out for the maybe, the eve is not even tried', async () => {
+      await scene.saveForm({
+        eventId: WEDDING,
+        actorId: OWNER,
+        enabled: true,
+        deadline: '2026-12-13',
+      })
       await reply('Lea', 'yes')
+      await reply('Hugo', 'maybe')
+      await reply('Paul', 'maybe')
+      limit(1)
       scene.clock.set(EVE)
-      scene.mailBudget.take = async () => false
-      // The day's budget is spent before G5's turn: the sweep stops at its first refusal.
+
       const report = await scene.sweepGuestMails()
-      expect(report).toMatchObject({ sent: 0, skippedBudget: 1 })
+
+      // The nudges went first and used the day's only place; the second nudge was refused (1 held) and nobody asked for more.
+      expect(
+        scene.mailer.sent.filter((mail) => mail.subject.startsWith('Pouvez-vous')),
+      ).toHaveLength(1)
+      expect(report).toMatchObject({ sent: 1, skippedBudget: 1 })
+      expect(eveMails()).toEqual([])
     })
 
     it('counts, once, the guests the day’s limit kept from being written to when the window closes', async () => {
