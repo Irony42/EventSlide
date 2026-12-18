@@ -33,6 +33,8 @@ export interface BookTexts {
   readonly extraMessages: (count: number) => string
   readonly voicesNotIncluded: (count: number) => string
   readonly mission: (prompt: string) => string
+  /** The credit line of a photograph in Album noir: "photo Léa". */
+  readonly photoBy: (author: string) => string
 }
 
 export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
@@ -72,6 +74,7 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
         ? 'Un message vocal ne peut pas figurer dans un livre'
         : `${n} messages vocaux ne peuvent pas figurer dans un livre`,
     mission: (prompt) => `Mission\u00a0: ${prompt}`,
+    photoBy: (author) => `photo ${author}`,
   },
   de: {
     createdWith: 'Album erstellt mit EventSlide',
@@ -109,6 +112,7 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
         ? 'Eine Sprachnachricht kann nicht in einem Buch stehen'
         : `${n} Sprachnachrichten können nicht in einem Buch stehen`,
     mission: (prompt) => `Mission: ${prompt}`,
+    photoBy: (author) => `Foto ${author}`,
   },
   en: {
     createdWith: 'Album created with EventSlide',
@@ -146,6 +150,7 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
         ? 'A voice message cannot be part of a book'
         : `${n} voice messages cannot be part of a book`,
     mission: (prompt) => `Mission: ${prompt}`,
+    photoBy: (author) => `photo ${author}`,
   },
   es: {
     createdWith: 'Álbum creado con EventSlide',
@@ -183,6 +188,7 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
         ? 'Un mensaje de voz no puede figurar en un libro'
         : `${n} mensajes de voz no pueden figurar en un libro`,
     mission: (prompt) => `Misión: ${prompt}`,
+    photoBy: (author) => `foto ${author}`,
   },
   it: {
     createdWith: 'Album creato con EventSlide',
@@ -220,6 +226,7 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
         ? 'Un messaggio vocale non può far parte di un libro'
         : `${n} messaggi vocali non possono far parte di un libro`,
     mission: (prompt) => `Missione: ${prompt}`,
+    photoBy: (author) => `foto ${author}`,
   },
   nl: {
     createdWith: 'Album gemaakt met EventSlide',
@@ -257,6 +264,7 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
         ? 'Een spraakbericht kan niet in een boek staan'
         : `${n} spraakberichten kunnen niet in een boek staan`,
     mission: (prompt) => `Opdracht: ${prompt}`,
+    photoBy: (author) => `foto ${author}`,
   },
   pt: {
     createdWith: 'Álbum criado com EventSlide',
@@ -302,6 +310,7 @@ export const BOOK_TEXTS: Readonly<Record<EventLanguage, BookTexts>> = {
         ? 'Uma mensagem de voz não pode fazer parte de um livro'
         : `${n} mensagens de voz não podem fazer parte de um livro`,
     mission: (prompt) => `Missão: ${prompt}`,
+    photoBy: (author) => `foto ${author}`,
   },
 }
 

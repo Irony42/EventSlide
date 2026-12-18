@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { BOOK_STYLES } from './bookOptionsV2'
 import { slotForStyle, isContained } from './bookSlots'
-import { BOOK_STYLE_DEFS } from './bookStyles'
+import { contrastOfHex, MIN_TEXT_CONTRAST } from './bookColours'
+import { BOOK_STYLE_DEFS, NOIR_TOKENS, resolveBookColours } from './bookStyles'
 import { BOOK_TEMPLATES } from './bookTemplates'
 
 /**
@@ -47,12 +48,58 @@ describe('the first three styles, as the fields the renderer reads', () => {
         fullTemplate: 'inset',
       },
     ],
+    [
+      'noir',
+      {
+        loud: false,
+        heartsBadge: false,
+        missionOverlay: false,
+        mount: 'corners',
+        paperKind: 'darkMatte',
+        cover: 'cloth',
+        fullTemplate: 'single',
+        captionStyle: 'gel',
+        chapterOpener: 'glassine',
+        paper: '#16151a',
+        ink: '#f2efe6',
+        photoMarginPct: 11,
+        fullBleed: false,
+        wide: false,
+        minBodySize: 11,
+      },
+    ],
   ] as const)('%s', (style, fields) => {
     expect(BOOK_STYLE_DEFS[style]).toMatchObject(fields)
   })
 
   it('has a definition under its own id for every style', () => {
     for (const style of BOOK_STYLES) expect(BOOK_STYLE_DEFS[style].id).toBe(style)
+  })
+})
+
+describe('Album noir', () => {
+  it('keeps the three first styles on plain captions and centred chapters', () => {
+    for (const style of ['classique', 'magazine', 'souvenir'] as const) {
+      expect(BOOK_STYLE_DEFS[style].captionStyle).toBe('plain')
+      expect(BOOK_STYLE_DEFS[style].chapterOpener).toBe('centered')
+    }
+  })
+
+  it('reads the theme accent on the tracing paper at 4.5:1, for every hue of the wheel', () => {
+    for (let hue = 0; hue < 360; hue += 5) {
+      const { accentOnGlass } = resolveBookColours('noir', hue)
+      expect(contrastOfHex(accentOnGlass, NOIR_TOKENS.glass), String(hue)).toBeGreaterThanOrEqual(
+        MIN_TEXT_CONTRAST,
+      )
+    }
+  })
+
+  it('has light ink on its black paper: every caption is at least 7:1', () => {
+    const { paper, ink } = BOOK_STYLE_DEFS.noir
+    expect(contrastOfHex(ink, paper)).toBeGreaterThanOrEqual(7)
+    expect(contrastOfHex(NOIR_TOKENS.soft, paper)).toBeGreaterThanOrEqual(7)
+    expect(contrastOfHex(NOIR_TOKENS.glassInk, NOIR_TOKENS.glass)).toBeGreaterThanOrEqual(7)
+    expect(contrastOfHex(NOIR_TOKENS.glassSoft, NOIR_TOKENS.glass)).toBeGreaterThanOrEqual(7)
   })
 })
 

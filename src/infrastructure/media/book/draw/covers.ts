@@ -1,8 +1,11 @@
+import { NOIR_TOKENS } from '../../../../domain/book/bookStyles'
 import { pixelsFor, prepareContain } from '../bookImages'
+import type { PhotoId } from '../../../../domain/shared/ids'
 import { MM, TRIM_PT, body, drawText, origin, type DrawContext, type Rect } from './context'
 import { rule, sheetBox } from './furniture'
 import { imageFor, putImage } from './images'
 import { drawPaper } from './paper'
+import { drawCloth, drawCoverMount, giltRule } from './noir'
 import { drawPolaroid } from './photos'
 
 /** The front cover (and the screen book's first page): the cover photograph and the title. */
@@ -11,6 +14,10 @@ export const drawFrontCover = async (ctx: DrawContext): Promise<void> => {
   await drawPaper(ctx)
   const id = input.cover.photoId
   const hasPhoto = id !== null && ctx.bytes.has(id)
+  if (input.style.cover === 'cloth') {
+    await drawClothCover(ctx, hasPhoto ? id : null)
+    return
+  }
   const title = (rect: Rect, color: string, size: number, align: 'left' | 'center' = 'center'): number =>
     drawText(ctx, input.cover.title, rect, { role: 'title', size, fit: true, minSize: 14, color, align })
 
@@ -66,23 +73,61 @@ export const drawFrontCover = async (ctx: DrawContext): Promise<void> => {
   })
 }
 
+/**
+ * Album noir's cover (spec 46, 7.1): black cloth, the cover photograph small on its four corners (or the
+ * empty corners without one), the title in flat gilt, the date or the host's line beneath.
+ */
+const drawClothCover = async (ctx: DrawContext, id: PhotoId | null): Promise<void> => {
+  const { input } = ctx
+  await drawCloth(ctx)
+  const mm = (value: number): number => (value / 210) * 100
+  const photoFrame = id === null ? sheetBox(ctx, mm(38), mm(46), mm(134), mm(100)) : sheetBox(ctx, mm(60), mm(40), mm(90), mm(60))
+  await drawCoverMount(ctx, id, photoFrame, id === null ? 12 * MM : 7.5 * MM)
+  const titleBox = id === null ? sheetBox(ctx, mm(52), mm(56), mm(106), mm(80)) : sheetBox(ctx, mm(20), mm(104), mm(170), mm(36))
+  drawText(ctx, input.cover.title, titleBox, {
+    role: 'title',
+    size: 34,
+    fit: true,
+    minSize: 14,
+    color: NOIR_TOKENS.gilt,
+    align: 'center',
+    valign: 'middle',
+  })
+  const lineY = id === null ? 160 : 146
+  const centre = sheetBox(ctx, 50, mm(lineY), 0, 0)
+  giltRule(ctx, centre.x, centre.y, 40 * MM)
+  drawText(ctx, input.cover.subtitle, sheetBox(ctx, mm(20), mm(lineY + 7), mm(170), mm(20)), {
+    role: 'authors',
+    size: 12,
+    minSize: 9,
+    fit: true,
+    color: input.colours.ink,
+    align: 'center',
+  })
+}
+
 /** The back cover of the printer version: the title, the date, the mention. */
 export const drawBackCover = async (ctx: DrawContext): Promise<void> => {
   const { input } = ctx
   await drawPaper(ctx)
+  const cloth = input.style.cover === 'cloth'
+  if (cloth) await drawCloth(ctx)
   const box = sheetBox(ctx, 15, 36, 70, 14)
   const used = drawText(ctx, input.cover.title, box, {
     role: 'title',
     size: 22,
     fit: true,
     minSize: 12,
-    color: input.colours.ink,
+    color: cloth ? NOIR_TOKENS.gilt : input.colours.ink,
     align: 'center',
   })
-  rule(ctx, box.x + box.w / 2, box.y + used + 8, box.w * 0.2)
-  drawText(ctx, input.cover.subtitle, { ...box, y: box.y + used + 18, h: 20 }, {
+  if (cloth) giltRule(ctx, box.x + box.w / 2, box.y + used + 8, box.w * 0.2)
+  else rule(ctx, box.x + box.w / 2, box.y + used + 8, box.w * 0.2)
+  drawText(ctx, input.cover.subtitle, { ...box, y: box.y + used + 18, h: 46 }, {
     role: 'body',
     size: body(ctx, 10),
+    fit: true,
+    minSize: 9,
     color: input.colours.ink,
     align: 'center',
   })

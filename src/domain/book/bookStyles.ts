@@ -37,6 +37,10 @@ export interface BookStyleDef {
   readonly heartsBadge: boolean
   /** The host's mission as an upper-case kicker under a photograph that has no caption. */
   readonly missionOverlay: boolean
+  /** How a caption is written: `plain` in the body face, `gel` in the handwriting face of a gel pen on black paper. */
+  readonly captionStyle: BookCaptionStyle
+  /** How a chapter opens: `centered` on the page, `glassine` on a sheet of tracing paper laid in the album. */
+  readonly chapterOpener: BookChapterOpener
   /**
    * The smallest size, in points at 21 cm, of the text of a story page (stats labels, dates, subtitles,
    * contents entries, thanks, closing notes). A handwriting face reads smaller at the same size: Caveat
@@ -45,10 +49,12 @@ export interface BookStyleDef {
   readonly minBodySize: number
 }
 
-export type BookMount = 'none' | 'polaroid'
-export type BookPaperKind = 'plain' | 'kraft'
+export type BookMount = 'none' | 'polaroid' | 'corners'
+export type BookPaperKind = 'plain' | 'kraft' | 'darkMatte'
+export type BookCaptionStyle = 'plain' | 'gel'
+export type BookChapterOpener = 'centered' | 'glassine'
 export type BookFullTemplate = 'page' | 'single' | 'inset'
-export type BookCover = 'plain' | 'photoFull'
+export type BookCover = 'plain' | 'photoFull' | 'cloth'
 
 export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
   classique: {
@@ -68,6 +74,8 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     loud: false,
     heartsBadge: false,
     missionOverlay: false,
+    captionStyle: 'plain',
+    chapterOpener: 'centered',
     minBodySize: 9,
   },
   magazine: {
@@ -87,6 +95,8 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     loud: true,
     heartsBadge: true,
     missionOverlay: true,
+    captionStyle: 'plain',
+    chapterOpener: 'centered',
     minBodySize: 9,
   },
   souvenir: {
@@ -106,9 +116,49 @@ export const BOOK_STYLE_DEFS: Readonly<Record<BookStyle, BookStyleDef>> = {
     loud: false,
     heartsBadge: false,
     missionOverlay: false,
+    captionStyle: 'plain',
+    chapterOpener: 'centered',
+    minBodySize: 11,
+  },
+  noir: {
+    id: 'noir',
+    paper: '#16151a',
+    ink: '#f2efe6',
+    titleFont: 'Libre Caslon Display',
+    bodyFont: 'Libre Caslon Text',
+    fallbackFont: 'Noto Serif',
+    photoMarginPct: 11,
+    fullBleed: false,
+    wide: false,
+    mount: 'corners',
+    paperKind: 'darkMatte',
+    fullTemplate: 'single',
+    cover: 'cloth',
+    loud: false,
+    heartsBadge: false,
+    missionOverlay: false,
+    captionStyle: 'gel',
+    chapterOpener: 'glassine',
     minBodySize: 11,
   },
 }
+
+/**
+ * The fixed tokens of Album noir that are not the paper and the ink (spec 46, 7.1): the photograph
+ * corners, the gilt of the cover (flat, never foil), the quieter ink of the credit lines, and the
+ * tracing paper laid between the chapters with the ink it is read in.
+ */
+export const NOIR_TOKENS = {
+  corner: '#d8cfba',
+  gilt: '#b99a5b',
+  soft: '#c9c5b8',
+  cloth: '#16151a',
+  glass: '#dcd9d0',
+  glassInk: '#16151a',
+  glassSoft: '#3d3b38',
+  /** The white hairline round a photograph on its corners, in millimetres. */
+  mountLine: 0.4,
+} as const
 
 export interface BookColours {
   readonly paper: string
@@ -119,6 +169,8 @@ export interface BookColours {
   readonly accentText: string
   readonly accentStrong: string
   readonly accentInk: string
+  /** The accent as text on the tracing paper of Album noir (darkened to 4.5:1); read only by styles that open on it. */
+  readonly accentOnGlass: string
 }
 
 /** The style's colours with the theme's accent as the browser would compute it, in sRGB hex. */
@@ -132,6 +184,7 @@ export const resolveBookColours = (style: BookStyle, accentHue: number): BookCol
     accentText: legibleAccent(accentHue, def.paper, palette.accent.c),
     accentStrong: oklchToHex(palette.strong),
     accentInk: oklchToHex(palette.ink),
+    accentOnGlass: legibleAccent(accentHue, NOIR_TOKENS.glass, palette.accent.c),
   }
 }
 

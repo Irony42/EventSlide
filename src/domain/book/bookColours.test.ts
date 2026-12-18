@@ -136,12 +136,13 @@ describe('contrast of the text accent', () => {
 })
 
 describe('the minimum size of story text', () => {
-  it('is 9 pt, and 11 pt for the handwriting of Souvenir, whose x-height is small', () => {
+  it('is 9 pt, and 11 pt for the handwriting of Souvenir, whose x-height is small, and for the light ink of Album noir', () => {
     expect(Object.fromEntries(BOOK_STYLES.map((s) => [s, BOOK_STYLE_DEFS[s].minBodySize]))).toEqual(
       {
         classique: 9,
         magazine: 9,
         souvenir: 11,
+        noir: 11,
       },
     )
   })

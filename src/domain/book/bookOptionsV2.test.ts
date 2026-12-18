@@ -16,26 +16,26 @@ describe('defaultBookStyle', () => {
   it('suggests the style that looks like the wall', () => {
     expect(Object.fromEntries(THEME_AMBIANCES.map((a) => [a, defaultBookStyle(a)]))).toEqual({
       noces: 'classique',
-      flocons: 'classique',
+      flocons: 'noir',
       champagne: 'classique',
       champs: 'classique',
       eventslide: 'classique',
       custom: 'classique',
       riviera: 'magazine',
       cabaret: 'magazine',
-      minuit: 'magazine',
+      minuit: 'noir',
       guinguette: 'souvenir',
       bivouac: 'souvenir',
       veillee: 'souvenir',
       billetdoux: 'souvenir',
-      sortilege: 'souvenir',
+      sortilege: 'noir',
     })
   })
 })
 
 describe('closed lists', () => {
-  it('name three styles and three lengths', () => {
-    expect([...BOOK_STYLES]).toEqual(['classique', 'magazine', 'souvenir'])
+  it('name four styles and three lengths', () => {
+    expect([...BOOK_STYLES]).toEqual(['classique', 'magazine', 'souvenir', 'noir'])
     expect([...BOOK_SELECTION_TARGETS]).toEqual([60, 120, 200])
   })
 })

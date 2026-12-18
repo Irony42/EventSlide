@@ -7,7 +7,7 @@ import { DEFAULT_BOOK_TIME_ZONE } from './bookTime'
  * The look of a book (spec 26, 4.7). A closed list: adding "Nuit" later is one member here and
  * one entry in `bookStyles.ts`.
  */
-export const BOOK_STYLES = ['classique', 'magazine', 'souvenir'] as const
+export const BOOK_STYLES = ['classique', 'magazine', 'souvenir', 'noir'] as const
 export type BookStyle = (typeof BOOK_STYLES)[number]
 
 /** The three lengths of a selection, in photographs (the host reads "environ 60 photos"). */
@@ -116,18 +116,19 @@ export const defaultBookStyle = (ambiance: ThemeAmbiance): BookStyle => {
   switch (ambiance) {
     case 'riviera':
     case 'cabaret':
-    case 'minuit':
       return 'magazine'
+    case 'minuit':
+    case 'sortilege':
+    case 'flocons':
+      return 'noir'
     case 'guinguette':
     case 'bivouac':
     case 'veillee':
     case 'billetdoux':
-    case 'sortilege':
       return 'souvenir'
     case 'eventslide':
     case 'champs':
     case 'noces':
-    case 'flocons':
     case 'champagne':
     case 'custom':
       return 'classique'

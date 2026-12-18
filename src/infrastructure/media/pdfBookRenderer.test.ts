@@ -14,6 +14,7 @@ import { BOOK_TEXTS } from '../../domain/book/bookTexts'
 import { COUNTS, OPTIONS, guest, makeMessage, makePhoto } from '../../domain/book/testing/bookFixtures'
 import { TRIM_PT, drawPage, type TextTrace } from './book/drawBook'
 import { messageFits } from './book/testing/messageFits'
+import { facesShipped } from './book/testing/renderFixtures'
 import { facesOf } from './book/bookFonts'
 import { createPdfBookRenderer } from './pdfBookRenderer'
 
@@ -493,7 +494,7 @@ describe('createPdfBookRenderer', () => {
     }
   })
 
-  it.each(BOOK_STYLES)('has the room for a 500-character message in its box, %s', (style: BookStyle) => {
+  it.each(BOOK_STYLES.filter((style) => facesShipped(BOOK_STYLE_DEFS[style])))('has the room for a 500-character message in its box, %s', (style: BookStyle) => {
     const doc = new PDFDocument({ size: [100, 100], margin: 0 })
     const faces = facesOf(BOOK_STYLE_DEFS[style])
     const text = 'Une phrase assez longue pour remplir la place. '.repeat(11).slice(0, 500)

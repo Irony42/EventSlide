@@ -14,10 +14,14 @@ import type { BookStyleDef } from '../../../domain/book/bookStyles'
 
 export const FONT_DIRECTORY = join(__dirname, '..', 'fonts')
 
-export type FaceRole = 'title' | 'body' | 'authors'
+export type FaceRole = 'title' | 'body' | 'authors' | 'caption'
 
-/** The file of each face of a style, by role. */
-export const BOOK_FACE_FILES: Readonly<Record<string, Readonly<Record<FaceRole, string>>>> = {
+/**
+ * The file of each face of a style, by role. `caption` is the handwriting of a style that writes its captions by hand; a style without one captions in its body face.
+ */
+export const BOOK_FACE_FILES: Readonly<
+  Record<string, Readonly<Record<Exclude<FaceRole, 'caption'>, string>> & { readonly caption?: string }>
+> = {
   classique: {
     title: 'CormorantGaramond-SemiBold.ttf',
     body: 'CormorantGaramond-Italic.ttf',
@@ -32,6 +36,12 @@ export const BOOK_FACE_FILES: Readonly<Record<string, Readonly<Record<FaceRole, 
     title: 'Caveat-Bold.ttf',
     body: 'Caveat-Regular.ttf',
     authors: 'Caveat-Bold.ttf',
+  },
+  noir: {
+    title: 'LibreCaslonDisplay-Regular.ttf',
+    body: 'LibreCaslonText-Regular.ttf',
+    authors: 'LibreCaslonText-Italic.ttf',
+    caption: 'LaBelleAurore-Regular.ttf',
   },
 }
 
@@ -53,18 +63,24 @@ export const facesOf = (style: BookStyleDef): Faces => {
   const noto = NOTO[style.fallbackFont]
   const regular = join(FONT_DIRECTORY, noto.regular)
   const bold = join(FONT_DIRECTORY, noto.bold)
-  const files = BOOK_FACE_FILES[style.id] as Readonly<Record<FaceRole, string>>
+  const files = BOOK_FACE_FILES[style.id] as Readonly<Record<FaceRole, string | undefined>>
   const pick = (role: FaceRole): { path: string; designed: boolean } => {
-    const own = join(FONT_DIRECTORY, files[role])
+    const own = join(FONT_DIRECTORY, files[role] ?? files.body!)
     if (existsSync(own)) return { path: own, designed: true }
     return { path: role === 'title' ? bold : regular, designed: false }
   }
   const title = pick('title')
   const body = pick('body')
   const authors = pick('authors')
+  const caption = pick('caption')
   return {
-    paths: { title: title.path, body: body.path, authors: authors.path },
-    designed: { title: title.designed, body: body.designed, authors: authors.designed },
+    paths: { title: title.path, body: body.path, authors: authors.path, caption: caption.path },
+    designed: {
+      title: title.designed,
+      body: body.designed,
+      authors: authors.designed,
+      caption: caption.designed,
+    },
     fallback: { regular, bold },
   }
 }
