@@ -316,6 +316,8 @@ const REDUCED_MOTION_ANSWERS: Readonly<Record<string, string>> = {
   'features/admin/eventLayout/RailLabel.module.css': 'no-preference',
   // The heart just chosen beats once (spec 43): only for whoever wants motion.
   'features/admin/feedback/FeedbackHearts.module.css': 'no-preference',
+  // A photograph that came in live slides in for 0.6 s (ADR 0026): only for whoever wants motion.
+  'features/guest-feed/GuestFeedPage.module.css': 'no-preference',
   'features/guest-upload/components/MyPhotos.module.css': 'no-preference',
   'features/guest-upload/components/UploadQueue.module.css': 'no-preference',
   'features/moderation/components/ModerationGrid.module.css': 'no-preference',
