@@ -82,10 +82,10 @@ const textOf = (container: HTMLElement): string =>
   (cardOf(container).textContent ?? '').replaceAll('\u00a0', ' ')
 
 describe('the invitation-only designs', () => {
-  it('are five, and Cahier Seyès and Ronéo are drawn so far', () => {
+  it('are five, and Cahier Seyès, Ronéo and Carnet de bal are drawn so far', () => {
     expect(INVITATION_ONLY_DESIGNS).toEqual(['seyes', 'roneo', 'carnet', 'bocal', 'cuvee'])
-    expect(Object.keys(INVITATION_LAYOUTS)).toEqual(['seyes', 'roneo'])
-    expect([...UNDRAWN_INVITATION_DESIGNS, 'seyes', 'roneo'].sort()).toEqual(
+    expect(Object.keys(INVITATION_LAYOUTS)).toEqual(['seyes', 'roneo', 'carnet'])
+    expect([...UNDRAWN_INVITATION_DESIGNS, 'seyes', 'roneo', 'carnet'].sort()).toEqual(
       [...INVITATION_ONLY_DESIGNS].sort(),
     )
   })
@@ -125,7 +125,7 @@ describe('the invitation-only designs', () => {
   })
 
   it('draws an invitation design whose layout comes later as Essentiel, never as nothing', () => {
-    const { container } = draw(INVITATION, { design: 'carnet' })
+    const { container } = draw(INVITATION, { design: 'bocal' })
     expect(cardOf(container).getAttribute('data-print-card')).toBe('essentiel')
   })
 })

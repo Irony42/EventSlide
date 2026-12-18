@@ -135,4 +135,12 @@ describe('web font faces', () => {
     expect(has('Courier Prime', '400')).toBe(true)
     expect(has('Courier Prime', '700')).toBe(true)
   })
+
+  it('declares the faces of the Carnet de bal invitation (spec 46, P9)', () => {
+    const has = (style: string, weight: string): boolean =>
+      faces.some((f) => f.family === 'Old Standard TT' && f.style === style && f.weight === weight)
+    expect(has('normal', '400')).toBe(true)
+    expect(has('normal', '700')).toBe(true)
+    expect(has('italic', '400')).toBe(true)
+  })
 })

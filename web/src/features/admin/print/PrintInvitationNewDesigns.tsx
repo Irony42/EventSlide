@@ -6,7 +6,9 @@ import type { InvitationOnlyDesign } from '../../../lib/print/printDesigns'
 import type { DesignProps, PrintCardInvitation, PrintSurface } from './PrintCard'
 import { TEXT, useSetText } from './PrintCardNewDesigns'
 import { wordIndexIn } from '../../../lib/invite/cardTexts'
+import { quotesOf } from '../../../lib/print/quotes'
 import { Photo } from './PrintCardParts'
+import { Carnet } from './PrintInvitationCarnet'
 import { Roneo } from './PrintInvitationRoneo'
 import styles from './PrintInvitationNew.module.css'
 
@@ -87,16 +89,6 @@ function Ruling({ surface }: { readonly surface: PrintSurface }) {
 const CIRCLE =
   'M10 31 C 6 12, 38 3, 62 5 C 92 8, 100 25, 86 39 C 70 50, 26 50, 12 40 C 4 33, 7 21, 22 14 C 27 11, 31 10, 36 9'
 
-const QUOTES: Readonly<Record<string, readonly [string, string]>> = {
-  fr: ['«\u00a0', '\u00a0»'],
-  es: ['«', '»'],
-  it: ['«', '»'],
-  pt: ['«', '»'],
-  en: ['“', '”'],
-  de: ['„', '“'],
-  nl: ['„', '”'],
-}
-
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
 
 /** « the word » with one of its words circled, and the last word glued to the closing mark. */
@@ -110,7 +102,7 @@ function Quote({
   readonly lang: string
 }) {
   const set = useSetText()
-  const [open, close] = QUOTES[lang] ?? QUOTES['fr']!
+  const [open, close] = quotesOf(lang)
   const at = circled === null ? -1 : wordIndexIn(message, circled)
   const head = at < 0 ? message : message.slice(0, at)
   const word = at < 0 || circled === null ? '' : message.slice(at, at + circled.length)
@@ -397,10 +389,11 @@ function Binding() {
   )
 }
 
-/** The invitation-only designs that are drawn. Each PR of the lot adds its own (P7: Seyès, P8: Ronéo, ...). */
+/** The invitation-only designs that are drawn. Each PR of the lot adds its own (P7: Seyès, P8: Ronéo, P9: Carnet de bal, ...). */
 export const INVITATION_LAYOUTS: Readonly<
   Record<Exclude<InvitationOnlyDesign, UndrawnInvitationDesign>, (props: DesignProps) => ReactNode>
 > = {
   seyes: Seyes,
   roneo: Roneo,
+  carnet: Carnet,
 }

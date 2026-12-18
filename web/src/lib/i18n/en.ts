@@ -4564,6 +4564,9 @@ export const en: UiText = {
       stampFree: 'Free',
       programme: 'Programme:',
       forHousehold: 'For: ',
+      /* Spec 46 (Carnet de bal): the programme's title and the last line of the dance card. */
+      eveningProgramme: 'The programme for the evening',
+      dance: 'Your dance:',
       dress: 'Dress code: ',
       replyLink: 'Reply: ',
       detailsLink: 'Details: ',

@@ -79,12 +79,8 @@ export const isInvitationDesign = (value: unknown): value is InvitationDesign =>
  * but **not offered**, and a card handed one still draws the Essentiel layout. Each PR empties its
  * part of this list.
  */
-export type UndrawnInvitationDesign = 'carnet' | 'bocal' | 'cuvee'
-export const UNDRAWN_INVITATION_DESIGNS: readonly UndrawnInvitationDesign[] = [
-  'carnet',
-  'bocal',
-  'cuvee',
-]
+export type UndrawnInvitationDesign = 'bocal' | 'cuvee'
+export const UNDRAWN_INVITATION_DESIGNS: readonly UndrawnInvitationDesign[] = ['bocal', 'cuvee']
 
 export const isUndrawnInvitationDesign = (
   design: InvitationDesign,

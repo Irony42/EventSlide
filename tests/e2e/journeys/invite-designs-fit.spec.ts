@@ -69,99 +69,160 @@ const VECTORS: readonly Vector[] = [
   },
 ]
 
+/**
+ * The programme of a Carnet de bal comes from the replies' form (spec 46 §6.3): four moments, four
+ * moments at their limit (40 letters, compound names), several days, and none (the fallback line).
+ */
+interface MomentSet {
+  readonly name: string
+  readonly moments: readonly { label: string; time?: string; day?: number }[]
+}
+const long = (text: string): string => text.slice(0, 40)
+const MOMENT_SETS: readonly MomentSet[] = [
+  {
+    name: 'four',
+    moments: [
+      { label: 'Premiers verres', time: '20:00' },
+      { label: 'Le dîner', time: '21:00' },
+      { label: 'Le gâteau', time: '22:30' },
+      { label: 'On danse', time: '23:00' },
+    ],
+  },
+  {
+    name: 'long',
+    moments: [
+      { label: long('Apéro chez Jean-Michel et Marie-Claire de Saint-Aubin'), time: '19:30' },
+      { label: long('Buffet de la Saint-Aubin-sur-Mer partagé'), time: '21:00' },
+      { label: long('Gâteau-surprise de Marie-Claire et Jean-Pierre'), time: '22:30' },
+      { label: long('Bal des Tilleuls et du Parc, sans fin'), time: '23:45' },
+    ],
+  },
+  {
+    name: 'days',
+    moments: [
+      { label: 'Arrivée, pizzas', day: 0, time: '19:00' },
+      { label: 'La grande fête', day: 1, time: '20:00' },
+      { label: 'Brunch, retour', day: 2, time: '11:00' },
+    ],
+  },
+  { name: 'none', moments: [] },
+]
+
 const COLOURS = ['#fff3a0', '#e8c200', '#14213d'] as const
 const LANGUAGES = ['fr', 'de', 'en', 'es', 'it', 'nl', 'pt'] as const
 const SURFACES = ['paper-card', 'paper-a5', 'square', 'story'] as const
 
 const host = fr.guestInvite.host
 
-const DESIGNS = ['seyes', 'roneo'] as const
+const DESIGNS = ['seyes', 'roneo', 'carnet'] as const
 
 /**
- * One test per (design, language, colour, surface): the same matrix as one long loop, split so that each test
- * loads six pages (one per vector) instead of two hundred, stays far under the timeout on a loaded
- * runner and lets the shards balance. The colour and the surface are set once, in the browser's
- * storage; each vector is then saved and the page reloaded.
+ * One test per (design, language, programme, colour, surface): the same matrix as one long loop,
+ * split so that each test loads six pages (one per vector) instead of hundreds, stays far under the
+ * timeout on a loaded runner and lets the shards balance. The colour and the surface are set once,
+ * in the browser's storage; each vector is then saved and the page reloaded. Only the Carnet de bal
+ * has a programme (the moments of the replies' form); the other designs run one test per cell.
  */
 for (const design of DESIGNS) {
   for (const language of LANGUAGES) {
-    for (const colour of language === 'fr' ? COLOURS : COLOURS.slice(1, 2)) {
-      for (const surface of SURFACES) {
-        test(`${design}, ${language} ${colour} ${surface}: no text is cut, whatever the words`, async ({
-          app,
-          surfaces,
-        }) => {
-          const { host: page } = surfaces
-          const event = await app.seedEvent({ slug: `fit-${design}`, name: 'Léa fête ses 40 ans' })
-          const headers = await csrfHeaders(page.request, app)
-          const url = app.url(`/admin/events/${event.slug}/invitations?panel=partage`)
-          const failures: string[] = []
-
-          await page.goto(url)
-          await page.evaluate(
-            ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
-            [
-              event.slug,
-              JSON.stringify({
-                design,
-                colour,
-                showAddress: true,
-                shot: surface === 'story' ? 'story' : 'square',
-                ...(surface === 'paper-a5' ? { format: 'a5' } : {}),
-              }),
-            ] as const,
-          )
-
-          for (const vector of VECTORS) {
-            const saved = await page.request.put(
-              app.url(`/api/events/${event.slug}/guest-invite`),
-              {
-                headers,
-                data: {
-                  title: vector.title,
-                  startsAt: '2027-12-11T18:00:00Z',
-                  endsAt: '2027-12-12T01:00:00Z',
-                  timeZone: 'Europe/Paris',
-                  venueName: vector.venueName === '' ? null : vector.venueName,
-                  address: vector.address === '' ? null : vector.address,
-                  message: vector.message === '' ? null : vector.message,
-                  language,
-                },
-              },
-            )
-            expect(saved.status()).toBe(200)
-            await page.request.post(app.url(`/api/events/${event.slug}/guest-invite/enable`), {
-              headers,
-              data: {},
+    for (const set of design === 'carnet'
+      ? language === 'fr'
+        ? MOMENT_SETS
+        : MOMENT_SETS.slice(0, 1)
+      : [null]) {
+      for (const colour of language === 'fr' && (set === null || set.name === 'four')
+        ? COLOURS
+        : COLOURS.slice(1, 2)) {
+        for (const surface of SURFACES) {
+          test(`${[design + ',', language, set?.name, colour, surface].filter(Boolean).join(' ')}: no text is cut, whatever the words`, async ({
+            app,
+            surfaces,
+          }) => {
+            const { host: page } = surfaces
+            const event = await app.seedEvent({
+              slug: `fit-${design}`,
+              name: 'Léa fête ses 40 ans',
             })
+            const headers = await csrfHeaders(page.request, app)
+            const url = app.url(`/admin/events/${event.slug}/invitations?panel=partage`)
+            const failures: string[] = []
 
             await page.goto(url)
-            await expect(page.getByRole('region', { name: host.sharePanelTitle })).toBeVisible()
-            if (surface === 'square' || surface === 'story') {
-              await page.getByRole('tab', { name: host.tabImage }).click()
-            }
-            await expect(page.locator(`[data-print-card="${design}"]`).first()).toBeVisible()
-            await page.evaluate(() => document.fonts.ready)
-            // The fit, then what the card gives up, each take a frame or two.
             await page.evaluate(
-              () =>
-                new Promise((done) =>
-                  setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), 300),
-                ),
+              ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
+              [
+                event.slug,
+                JSON.stringify({
+                  design,
+                  colour,
+                  showAddress: true,
+                  shot: surface === 'story' ? 'story' : 'square',
+                  ...(surface === 'paper-a5' ? { format: 'a5' } : {}),
+                }),
+              ] as const,
             )
-            const violations = await fitViolations(page)
-            if (violations.length === 0) continue
-            // A vector made to have no room says so, to the host: that is the one allowed outcome.
-            if (vector.noRoom === true && (await page.getByText(host.degradedTooLong).count()) > 0)
-              continue
-            for (const violation of violations) {
-              failures.push(
-                `"${vector.title.slice(0, 20)}": ${violation.rule} — ${violation.text} — ${violation.detail}`,
+
+            for (const vector of VECTORS) {
+              const saved = await page.request.put(
+                app.url(`/api/events/${event.slug}/guest-invite`),
+                {
+                  headers,
+                  data: {
+                    title: vector.title,
+                    startsAt: '2027-12-11T18:00:00Z',
+                    endsAt: '2027-12-12T01:00:00Z',
+                    timeZone: 'Europe/Paris',
+                    venueName: vector.venueName === '' ? null : vector.venueName,
+                    address: vector.address === '' ? null : vector.address,
+                    message: vector.message === '' ? null : vector.message,
+                    language,
+                  },
+                },
               )
+              expect(saved.status()).toBe(200)
+              await page.request.post(app.url(`/api/events/${event.slug}/guest-invite/enable`), {
+                headers,
+                data: {},
+              })
+              if (set !== null) {
+                const form = await page.request.put(
+                  app.url(`/api/events/${event.slug}/rsvp-form`),
+                  { headers, data: { enabled: true, form: { moments: set.moments, diet: false } } },
+                )
+                expect(form.status()).toBe(200)
+              }
+
+              await page.goto(url)
+              await expect(page.getByRole('region', { name: host.sharePanelTitle })).toBeVisible()
+              if (surface === 'square' || surface === 'story') {
+                await page.getByRole('tab', { name: host.tabImage }).click()
+              }
+              await expect(page.locator(`[data-print-card="${design}"]`).first()).toBeVisible()
+              await page.evaluate(() => document.fonts.ready)
+              // The fit, then what the card gives up, each take a frame or two.
+              await page.evaluate(
+                () =>
+                  new Promise((done) =>
+                    setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), 300),
+                  ),
+              )
+              const violations = await fitViolations(page)
+              if (violations.length === 0) continue
+              // A vector made to have no room says so, to the host: that is the one allowed outcome.
+              if (
+                vector.noRoom === true &&
+                (await page.getByText(host.degradedTooLong).count()) > 0
+              )
+                continue
+              for (const violation of violations) {
+                failures.push(
+                  `"${vector.title.slice(0, 20)}": ${violation.rule} — ${violation.text} — ${violation.detail}`,
+                )
+              }
             }
-          }
-          expect(failures).toEqual([])
-        })
+            expect(failures).toEqual([])
+          })
+        }
       }
     }
   }
@@ -175,6 +236,13 @@ for (const design of DESIGNS) {
     const { host: page } = surfaces
     const { event } = await invitedHost(page, app, `${design}-foyers`)
     const headers = await csrfHeaders(page.request, app)
+    if (design === 'carnet') {
+      const form = await page.request.put(app.url(`/api/events/${event.slug}/rsvp-form`), {
+        headers,
+        data: { enabled: true, form: { moments: MOMENT_SETS[0]?.moments, diet: false } },
+      })
+      expect(form.status()).toBe(200)
+    }
     const names = ['Famille Okafor-Lefèvre', 'Les Durand', 'Jean-Michel Saint-Aubin']
     for (const name of names) {
       const created = await page.request.post(app.url(`/api/events/${event.slug}/households`), {
@@ -206,67 +274,81 @@ for (const design of DESIGNS) {
 }
 
 // Most printers cannot print within 3 to 4 mm of the trim: nothing of a Ronéo sheet comes closer than 3 mm.
-for (const withPhoto of [false, true]) {
-  for (const format of ['card', 'a5'] as const) {
-    test(`roneo: on paper (${format}${withPhoto ? ', with a photo' : ''}) no text or ornament is within 3 mm of the trim`, async ({
-      app,
-      surfaces,
-    }) => {
-      const { host: page } = surfaces
-      const { event } = await invitedHost(page, app, `roneo-marge-${format}-${withPhoto}`)
-      await page.goto(app.url(`/admin/events/${event.slug}/invitations`))
-      await page.evaluate(
-        ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
-        [
-          event.slug,
-          JSON.stringify({
-            design: 'roneo',
-            showAddress: true,
-            ...(format === 'a5' ? { format: 'a5' } : {}),
-          }),
-        ] as const,
-      )
-      await page.goto(app.url(`/admin/events/${event.slug}/invitations`))
-      if (withPhoto) {
-        await page
-          .getByTestId('print-photo-input')
-          .setInputFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: await orangePhoto() })
-      }
-      const card = page.locator('[data-print-card="roneo"]').first()
-      await expect(card).toBeVisible()
-      await page.evaluate(() => document.fonts.ready)
-      await page.evaluate(
-        () => new Promise((done) => setTimeout(() => requestAnimationFrame(done), 400)),
-      )
-      const tight = await card.evaluate((article) => {
-        const frame = article.getBoundingClientRect()
-        const mm = frame.width / 105
-        const found: string[] = []
-        for (const element of article.querySelectorAll<HTMLElement | SVGElement>(
-          '[data-text], [data-ornament], svg',
-        )) {
-          if (element.closest('[data-text]') !== element && element.hasAttribute('data-text'))
-            continue
-          const box = element.getBoundingClientRect()
-          if (box.width === 0 || box.height === 0) continue
-          // The stamp's double frame has an outline 0.75 mm outside its box.
-          const grow = String(element.getAttribute('class')).includes('stamp') ? 0.75 * mm : 0
-          const gaps = {
-            top: box.top - grow - frame.top,
-            left: box.left - grow - frame.left,
-            bottom: frame.bottom - (box.bottom + grow),
-            right: frame.right - (box.right + grow),
-          }
-          for (const [side, gap] of Object.entries(gaps)) {
-            if (gap < 3 * mm)
-              found.push(
-                `${element.tagName} ${String(element.getAttribute('class'))} ${side} ${(gap / mm).toFixed(1)} mm`,
-              )
-          }
+for (const design of ['roneo', 'carnet'] as const)
+  for (const withPhoto of [false, true]) {
+    for (const format of ['card', 'a5'] as const) {
+      test(`${design}: on paper (${format}${withPhoto ? ', with a photo' : ''}) no text or ornament is within 3 mm of the trim`, async ({
+        app,
+        surfaces,
+      }) => {
+        const { host: page } = surfaces
+        const { event } = await invitedHost(page, app, `${design}-marge-${format}-${withPhoto}`)
+        await page.goto(app.url(`/admin/events/${event.slug}/invitations`))
+        await page.evaluate(
+          ([slug, prefs]) => window.localStorage.setItem(`eventslide.invite.${slug}`, prefs),
+          [
+            event.slug,
+            JSON.stringify({
+              design,
+              showAddress: true,
+              ...(format === 'a5' ? { format: 'a5' } : {}),
+            }),
+          ] as const,
+        )
+        await page.goto(app.url(`/admin/events/${event.slug}/invitations`))
+        if (withPhoto) {
+          await page.getByTestId('print-photo-input').setInputFiles({
+            name: 'photo.jpg',
+            mimeType: 'image/jpeg',
+            buffer: await orangePhoto(),
+          })
         }
-        return found
+        const card = page.locator(`[data-print-card="${design}"]`).first()
+        await expect(card).toBeVisible()
+        await page.evaluate(() => document.fonts.ready)
+        await page.evaluate(
+          () => new Promise((done) => setTimeout(() => requestAnimationFrame(done), 400)),
+        )
+        const tight = await card.evaluate((article) => {
+          const frame = article.getBoundingClientRect()
+          const mm = frame.width / 105
+          const found: string[] = []
+          for (const element of article.querySelectorAll<HTMLElement | SVGElement>(
+            '[data-text], [data-ornament], svg, [class*="cord"] path, [class*="cord"] circle',
+          )) {
+            // The cord's svg spans the card: its strokes are what is measured, not its box.
+            if (
+              element.tagName.toLowerCase() === 'svg' &&
+              String(element.getAttribute('class')).includes('cord')
+            )
+              continue
+            if (element.closest('[data-text]') !== element && element.hasAttribute('data-text'))
+              continue
+            const box = element.getBoundingClientRect()
+            if (box.width === 0 || box.height === 0) continue
+            // The stamp's double frame has an outline 0.75 mm outside its box.
+            const named = String(element.getAttribute('class'))
+            const grow = named.includes('stamp')
+              ? 0.75 * mm
+              : element.closest('[class*="cord"]')
+                ? 0.4 * mm
+                : 0
+            const gaps = {
+              top: box.top - grow - frame.top,
+              left: box.left - grow - frame.left,
+              bottom: frame.bottom - (box.bottom + grow),
+              right: frame.right - (box.right + grow),
+            }
+            for (const [side, gap] of Object.entries(gaps)) {
+              if (gap < 3 * mm)
+                found.push(
+                  `${element.tagName} ${String(element.getAttribute('class'))} ${side} ${(gap / mm).toFixed(1)} mm`,
+                )
+            }
+          }
+          return found
+        })
+        expect(tight).toEqual([])
       })
-      expect(tight).toEqual([])
-    })
+    }
   }
-}

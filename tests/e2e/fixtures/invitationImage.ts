@@ -115,6 +115,7 @@ export const DESIGN_NAMES = [
   'Guirlande',
   'Cahier Seyès',
   'Ronéo',
+  'Carnet de bal',
 ] as const
 
 /** The mean colour of a square block of an image, as [r, g, b]. */
@@ -261,4 +262,6 @@ export const DISTANCE_LIMITS: Readonly<
   'Cahier Seyès': { chromium: 5, webkit: 6 },
   // Spec 46 P8: pinned sheets rotated, a stamp outline and a canvas duotone: provisional limits, to be measured on CI.
   Ronéo: { chromium: 6, webkit: 7 },
+  // Spec 46 P9: an SVG cord stretched (preserveAspectRatio none), tilted sheets: provisional limits, to be measured on CI.
+  'Carnet de bal': { chromium: 6, webkit: 7 },
 }
