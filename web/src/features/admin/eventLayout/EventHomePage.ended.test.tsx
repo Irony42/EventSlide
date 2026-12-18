@@ -25,8 +25,15 @@ describe('EventHomePage once the evening is over', () => {
         anEventDto({ status: 'closed', photoCount: 3, publishedCount: 3 }),
       ),
       myFeedback: vi.fn(async () => ({
-        enabled: true as const,
-        ask: { eventSlug: 'camille-et-sacha', eventName: 'Camille & Sacha', photoCount: 3 },
+        enabled: true,
+        site: 'eventslide.fr',
+        ask: {
+          eventSlug: 'camille-et-sacha',
+          eventName: 'Camille & Sacha',
+          photoCount: 3,
+          startsAt: null,
+        },
+        feedback: null,
       })),
     })
     renderWithProviders(<EventRoutes />, { api, route: '/admin/events/camille-et-sacha' })
