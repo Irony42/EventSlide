@@ -81,7 +81,7 @@ export interface SweepEventNoticesDeps {
   /** A3 says the album can be sent when the event has no open gallery link. */
   readonly shareLinks: Pick<ShareLinkRepository, 'findCurrent'>
   readonly memberships: Pick<MembershipRepository, 'ownersToNotify'>
-  readonly notices: EventMailNoticeLedger
+  readonly notices: Pick<EventMailNoticeLedger, 'note' | 'has'>
   readonly budget: Pick<MailBudget, 'take' | 'count'>
   readonly mailer: Mailer
   readonly clock: Clock

@@ -4376,3 +4376,41 @@ A draft's wall is served in **preparation mode** (its stream and its media too):
 guestbook, challenge, announcements, souvenir counts), with the same suspension and take-down answers as any wall, **and only while a rehearsal is open** (else the same 404 as an
 unknown event, so drafts cannot be enumerated). It exposes the event's name and look, never its join code or link, and no
 photograph but the rehearsal's and no guest's name.
+
+## 32. The mail to the guests (spec 45, ADR 0030)
+
+A guest may give an e-mail address with a reply (`GUEST_MAILS=on`, off by default). This is a new piece of personal data and a new unauthenticated write.
+
+### The address is the guest's, never the host's
+
+- **Stored once, beside the reply** (`guest_rsvp_contacts`, migration 052, `ON DELETE CASCADE` from the reply), erased with the reply, by the guest's own change or stop, by the retention sweep and by the erasure of the client.
+  No other table holds it. The ledger of the mails sent (`guest_mail_notices`) and the counters (`guest_mail_throttle`) key on a **digest** of the address (`addressKey`), never the address.
+- **No reader gives it back.** The host's list says `hasMail` and a count; a guest's own reply says it masked (`a***@domaine.fr`); a mail goes to the address read at send time.
+  **The masked form is visible to every holder of the reply's link**: the reply's own token, and, for a household, the household's link, which several people may hold (a family, a shared phone). It shows the first character of the local part and the domain, nothing more; a one-character local part shows `*@domaine.fr`, so the first character is never the whole of it. A household's link is a shared secret and the mask is its reader's hint, not a secret from them.
+  The reply's DTOs, the CSV exports, the audit log and every log line are tested not to contain it (`guestMail*` tests, the log canary in `guestRsvpPublicRoutes.test.ts`).
+- **An address is a thing a stranger can type**, so the mail is a service to the guest and not a way to write to someone: one receipt per address per day, ten mails per address
+  per day, a ceiling per event and per box (`GUEST_MAIL_MAX_PER_DAY`), three changes of address per reply per day, and the honeypot is answered like a real reply while writing and sending nothing.
+
+### `POST /api/i/mail-stop/:stopToken`: an unauthenticated route out of the CSRF gate, on purpose
+
+A mail client posts the one-click unsubscribe by itself, with no cookie and no CSRF token (RFC 8058), so the route is mounted **ahead of** the global `requireCsrfToken` (`server.ts`;
+the CSRF coverage test lists it among its few exceptions). What bounds it: the credential is the stop token (minted by the box, stored in clear in the row it erases, 128 bits at least);
+it can **only erase one address**, so a forged call harms nobody; it answers `204` for every token so it is no oracle; it has its own IP limiter and a 1 KB form parser of its own;
+a `GET` of the path does nothing, and the link a guest opens from the mail is a page that asks before it posts.
+
+### G2, "Recevoir mon lien": no oracle, and nobody is locked out by a stranger
+
+`POST /api/i/:token/rsvp/recover` answers `202` with the same body for every address, and the lookup, the counters and the send run in a completion nobody awaits, so the answer reveals neither
+whether an address is on file nor, by its timing, anything about it. The recovery token is 256 random bits, stored only as its SHA-256, valid an hour, opened once (one transaction consumes the link **and** replaces the reply's token,
+so two taps cannot both win and a reply that is gone consumes nothing), and bound to the event. **Asking never changes what the guest holds**: the reply's token is replaced only when a link is opened. Links live in
+`guest_recover_links` (migration 053), up to three per reply, the oldest dropped: each is armed just before the relay is asked (so a mailed link is always armed) and taken back, alone, if the relay refuses, so a
+second request never kills a link still valid and a stranger who spends the address's three daily recovery mails cannot kill a link already sent. A changed, erased or stopped address and an erased reply take their links. What a stranger can do (accepted, spec 45 § 7) is use up those three mails for
+an address for a day; the guest can still ask the host. **Accepted risk:** anyone who knows an address can spend its three recovery mails of the day, and the page tells that person "on its way" while nothing leaves
+(the counters refuse silently, as they must, or the answer would tell whether an address is on file); the guest whose mails were spent sees "on its way" too and waits for a mail that does not come until the next UTC day. The request has its own per-address
+limiter (`GUEST_RECOVER_PER_IP_PER_MINUTE`, 10 a minute, apart from the replies' write budget), which bounds how fast one client can try addresses, not how many mails a known address can lose. The honeypot sends nothing. A household's reply gets the household's own link: the secret its holders already share.
+
+### Tokens stay out of logs
+
+The stop token travels in the path of the unauthenticated route (a mail client has nothing else to send), so the access log and the error handler name the route, not the path:
+`/api/i/mail-stop/:token` (`loggablePath`, pinned in `errorHandler.test.ts`), like the gallery and invitation tokens. In the page link it travels in the fragment (`#s=`), which no server sees, and
+is removed from the address bar on arrival. A reply's link keeps its own `#r=` fragment. No mail body, subject or address is logged: a failed send logs the error's name only.

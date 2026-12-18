@@ -2563,6 +2563,10 @@ export const nl: UiText = {
     'rsvp.closed': 'Antwoorden is niet meer mogelijk.',
     'rsvp.off': 'De organisator vraagt op dit moment niet om antwoorden.',
     'rsvp.tooMany': 'Deze uitnodiging heeft het maximale aantal antwoorden bereikt.',
+    'rsvp.emailInvalid': 'Dit e-mailadres is niet geldig.',
+    'rsvp.emailOff': 'Deze uitnodiging verstuurt op dit moment geen e-mails.',
+    'rsvp.emailTooManyChanges':
+      'Je hebt vandaag te vaak van adres gewisseld. Probeer het morgen opnieuw.',
     'rsvp.inviteRequired': 'Sla eerst de uitnodiging op.',
     'rsvp.nameEmpty': 'Vul je voor- en achternaam in.',
     'rsvp.nameInvalid': 'Deze naam is niet geldig.',
@@ -2892,6 +2896,350 @@ export const nl: UiText = {
     },
   },
 
+  siteStats: {
+    nav: 'Statistieken',
+    title: 'Statistieken',
+    subnavLabel: 'Onderdelen van de pagina',
+    firstMeasures: 'Eerste metingen, de curve verschijnt over enkele minuten.',
+    chartSummary: (label: string, min: string, max: string, last: string) =>
+      `${label}: minimum ${min}, maximum ${max}, laatste waarde ${last}`,
+    sections: {
+      server: 'Server',
+      activity: 'Activiteit',
+      languages: 'Talen',
+      evenings: 'Evenementen',
+      albums: 'Albums',
+      accounts: 'Klanten en accounts',
+      journey: 'Traject',
+    },
+    server: {
+      title: 'De server',
+      intro: 'Wat de doos van zichzelf ziet, live. Geen pad, geen adres: alleen groottes en duren.',
+      health: { ok: 'Alles in orde', watch: 'In de gaten houden', alert: 'Alarm' },
+      refreshed: (seconds: number) => `Server ${seconds}\u00a0s geleden gelezen · elke 10\u00a0s`,
+      pause: 'Pauze',
+      resume: 'Hervatten',
+      paused: 'Gepauzeerd: de cijfers worden niet meer bijgewerkt.',
+      refreshFailed: 'Verversen mislukt: de getoonde cijfers zijn niet actueel.',
+      version: 'Versie',
+      node: 'Node',
+      started: 'App gestart',
+      startedAgo: (since: string) => `${since} geleden`,
+      machineUp: 'Machine aan',
+      machineUpSince: (since: string) => `sinds ${since}`,
+      cores: 'Kernen',
+      daysHours: (days: number, hours: number) => `${days}\u00a0d ${hours}\u00a0u`,
+      hoursMinutes: (hours: number, minutes: number) => `${hours}\u00a0u ${minutes}\u00a0min`,
+      minutes: (minutes: number) => `${minutes}\u00a0min`,
+      unreadable: 'Onleesbaar',
+      disk: {
+        title: 'Fotoschijf',
+        free: 'vrij',
+        used: (used: string, total: string) => `${used} gebruikt van ${total}`,
+        growth: (perDay: string) => `+${perDay}/dag`,
+        full: (days: number) => `vol over ongeveer ${days}\u00a0dagen`,
+        noTrend: 'Een trend verschijnt na 7 dagen metingen.',
+        trendLabel: 'Gebruikte ruimte over 30 dagen',
+      },
+      memory: {
+        title: 'Geheugen van de app',
+        container: 'in container',
+        process: 'proces',
+        of: (limit: string) => `van ${limit}`,
+        noLimit: 'zonder plafond',
+        detail: (heap: string) => `JS-heap ${heap}`,
+        curveLabel: 'Geheugen van de app, laatste 24 uur',
+      },
+      cpu: {
+        title: 'Processor',
+        unit: (cores: number) => `belasting op ${cores}\u00a0kernen`,
+        averages: (five: string, fifteen: string) => `5\u00a0min ${five} · 15\u00a0min ${fifteen}`,
+        curveLabel: 'Processorbelasting, laatste 24 uur',
+      },
+      machine: {
+        title: 'Geheugen van de machine',
+        free: (total: string) => `vrij van ${total}`,
+        hint: 'de app, de webserver, het systeem en de schijfcache',
+      },
+      loop: {
+        title: 'Reactiesnelheid',
+        hint: (max: string) => `vertraging van de Node-lus (p99) · piek 24\u00a0u ${max}`,
+        curveLabel: 'Vertraging van de Node-lus, laatste 24 uur',
+      },
+      database: {
+        title: 'SQLite-database',
+        hint: (wal: string) => `WAL-journaal ${wal}`,
+        sameDisk: 'zelfde schijf als de foto’s',
+        otherDisk: 'aparte schijf',
+      },
+      temp: {
+        title: 'Tijdelijke bestanden',
+        hint: (total: string) => `van ${total} (meegeteld in het geheugen van de container)`,
+        shared: 'Zelfde schijf',
+        sharedHint: 'als de foto’s, geen eigen cijfer',
+      },
+      errors: {
+        title: 'Serverfouten',
+        hint: (last: string | null) =>
+          last === null
+            ? '5xx-antwoorden in 24 u · geen'
+            : `5xx-antwoorden in 24\u00a0u · laatste ${last}`,
+      },
+      response: {
+        title: 'Reactietijd',
+        hint: (p95: string) => `mediaan · p95 ${p95} (uploads uitgezonderd)`,
+      },
+      reserve: {
+        title: 'Reserve voor aanmeldingen',
+        allows: (required: string, free: string) => `${required} gevraagd, ${free} vrij`,
+        blocks: (required: string, free: string) =>
+          `${required} gevraagd, ${free} vrij: aanmeldingen worden vastgehouden`,
+      },
+      nowTitle: 'Op dit moment',
+      uploads: {
+        title: 'Lopende uploads',
+        places: (max: number) => `/ ${max} plaatsen`,
+        hint: (clips: number, clipPlaces: number) => `clips: ${clips} / ${clipPlaces}`,
+      },
+      processing: {
+        title: 'Foto’s in verwerking',
+        hint: (waiting: number) => `verkleinen en miniaturen · wachtend: ${waiting}`,
+      },
+      clips: {
+        title: 'Clips in conversie',
+        idle: 'wachtrij leeg',
+        hint: (queued: number, average: string | null, failed: number) =>
+          `wachtend: ${queued}${average === null ? '' : ` · gemiddeld ${average}`} · mislukt 24\u00a0u: ${failed}`,
+      },
+      walls: { title: 'Open muren', hint: 'live verbonden schermen' },
+      phones: { title: 'Verbonden telefoons', hint: 'geopende gastenpagina’s' },
+      live: { title: 'Evenementen live', hint: 'open voor uploads' },
+      servicesTitle: 'Diensten',
+      mails: {
+        title: 'Mails vandaag',
+        cap: (cap: number) => `/ ${cap}`,
+        hint: 'daglimiet van de instantie',
+      },
+      push: { title: 'Pushmeldingen', hint: 'geabonneerde telefoons' },
+      telegram: {
+        title: 'Telegram',
+        hint: (late: number) => `gekoppelde groepen · vertraagde verzendingen: ${late}`,
+      },
+      backups: {
+        title: 'Back-ups',
+        value: 'bewaakt door de host',
+        hint: 'niet leesbaar vanuit de app: de Telegram-melding van de host regelt dat',
+      },
+      memoryChart: {
+        title: 'Geheugen van de app, 24 u',
+        hint: 'Eén meting per kwartier, het plafond van de container bovenaan.',
+      },
+      loadChart: {
+        title: 'Processorbelasting, 24 u',
+        hint: 'Belasting over 1 minuut; 4 = vier volle kernen.',
+      },
+      resetNote:
+        'De curven houden 24 u in het geheugen, één meting per minuut: ze beginnen opnieuw bij nul als de app herstart.',
+    },
+    instance: {
+      periodNamed: (label: string) => `Periode: ${label}.`,
+      barTip: (label: string, value: string, share: string | null) =>
+        `${label}: ${value}${share === null ? '' : ` (${share})`}`,
+      periodLegend: 'Periode',
+      period: { '7d': '7 dagen', '30d': '30 dagen', '90d': '90 dagen', all: 'Sinds het begin' },
+      scope:
+        'Cijfers voor de hele instantie: je eigen evenementen en de proeffoto’s zijn uitgesloten.',
+      range: (from: string, to: string) => `Van ${from} tot ${to}.`,
+      rangeAll: (to: string) => `Sinds het begin, tot ${to}.`,
+      loadFailed: 'De statistieken konden niet worden geladen.',
+      notCounted: 'Nog niet geteld',
+      noData: 'Niets om te tonen in deze periode.',
+      changeUp: (percent: string) => `+${percent} ten opzichte van de vorige periode`,
+      changeDown: (percent: string) => `-${percent} ten opzichte van de vorige periode`,
+      changeSame: 'stabiel ten opzichte van de vorige periode',
+      changeNew: 'niets in de vorige periode',
+      activity: {
+        title: 'Activiteit',
+        intro: 'Wat de instantie heeft ontvangen.',
+        photos: 'Ontvangen foto’s',
+        clips: 'Clips',
+        clipsHint: (hours: number, minutes: number) => `${hours} u ${minutes} min video`,
+        guests: 'Gekomen gasten',
+        guestsHint: (channel: string) => `waarvan ${channel} via Telegram`,
+        senders: 'Gasten die versturen',
+        sendersHint: (arrived: number, perSender: string | null) =>
+          `${t.count(arrived, { one: `${t.number(arrived)} gast aangekomen`, other: `${t.number(arrived)} gasten aangekomen` })} in de periode${perSender === null ? '' : ` · ${perSender} foto’s per persoon`}`,
+        reactions: 'Reacties',
+        reactionsHint: (perPhoto: string) => `${perPhoto} per foto`,
+        events: 'Gehouden avonden',
+        eventsHint: (minPhotos: number, median: string | null) =>
+          median === null
+            ? `minstens ${minPhotos} gastenfoto’s`
+            : `minstens ${minPhotos} foto’s · mediaan ${median}`,
+        data: 'Ontvangen gegevens',
+        dataHint: (photo: string | null, clip: string | null) =>
+          [photo === null ? null : `${photo} per foto`, clip === null ? null : `${clip} per clip`]
+            .filter((part) => part !== null)
+            .join(' · '),
+        highlighted: 'Uitgelichte foto’s',
+        highlightedHint: 'door de gastheren, op de muur',
+      },
+      daily: {
+        title: 'Wat er binnenkomt, dag na dag',
+        intro: 'Elke dag ontvangen foto’s en clips. Ga over een balk voor de details.',
+        photos: 'Foto’s',
+        clips: 'Clips',
+        label: (days: number, photos: string, clips: string, busiest: string | null) =>
+          `Per dag ontvangen foto’s en clips, over ${days} dagen: ${photos} foto’s en ${clips} clips${busiest === null ? '' : `. Drukste dag: ${busiest}`}.`,
+      },
+      heat: {
+        title: 'Wanneer de foto’s binnenkomen',
+        intro: 'Gemiddelde per uur en per dag van de week, in de tijdzone van de instantie.',
+        label: 'Ontvangen foto’s en clips, per dag van de week en uur',
+        summary: (weekday: string, hour: number, average: string, perWeek: string) =>
+          `Piek: ${weekday}, ${hour} uur, gemiddeld ${average} per uur; gemiddeld ${perWeek} per week.`,
+        summaryNone: 'Geen uploads in de periode.',
+        less: 'minder',
+        more: 'meer',
+        tip: (weekday: string, hour: number, average: string) =>
+          `${weekday}, ${hour} uur: gemiddeld ${average} per uur`,
+      },
+      load: {
+        title: 'Belasting door uploads',
+        intro: 'Om te weten of de uploadgrenzen standhouden.',
+        peak: 'Uploadpiek',
+        peakUnit: '/min',
+        peakNone: 'geen uploads',
+        busy: 'Weigeringen “bezet”',
+        busyHint: 'de instantie zat op haar uploadmaximum',
+        tooLarge: 'Te grote uploads',
+        tooLargeHint: 'geweigerd boven de toegestane grootte',
+        quota: 'Bereikte quota',
+        quotaHint: 'bestanden geweigerd door gebrek aan ruimte',
+      },
+      origin: {
+        title: 'Waar de foto’s vandaan komen',
+        intro: 'Het kanaal waarlangs elke upload binnenkwam.',
+        app: 'App (browser)',
+        channel: 'Telegram',
+        host: 'Gastheer, vanuit de eigen ruimte',
+      },
+      fate: {
+        title: 'Wat er van de foto’s wordt',
+        published: 'Gepubliceerd',
+        pending: 'In afwachting',
+        rejected: 'Geweigerd door de gastheer',
+        hidden: 'Verborgen door de gastheer',
+        takenDown: 'Verwijderd door de operator',
+        moderation: (manual: string, auto: string) =>
+          `Moderatie van de in de periode aangemaakte avonden: ${manual} keuren elke foto goed, ${auto} publiceren meteen.`,
+      },
+      sizes: {
+        title: 'Grootte van de avonden',
+        intro: 'Avonden met gastenfoto’s, volgens het aantal ontvangen foto’s.',
+        byGuests: 'En volgens het aantal gasten',
+        range: (from: string, to: string) => `${from} tot ${to}`,
+        atLeast: (from: string) => `${from} en meer`,
+        small: (share: string) => `${share} van de avonden blijft onder 10 GB.`,
+      },
+      languages: {
+        title: 'Talen',
+        intro: 'Drie manieren van tellen: wie organiseert, wat gasten krijgen, wat gasten lezen.',
+        hosts: {
+          title: 'Gastheren',
+          hint: 'Taal van de e-mails, per in de periode aangemaakte klant.',
+        },
+        invitations: {
+          title: 'Uitnodigingen',
+          hint: 'Taal van de uitnodiging, per evenement dat er een heeft.',
+        },
+        guests: {
+          title: 'Gasten',
+          hint: 'Taal van de pagina bij aankomst, per gekomen gast.',
+          notCounted:
+            'Gearceerd: nog niet geteld. De teller start met deze versie; de eerste cijfers komen met de volgende avonden.',
+        },
+        callout: (guestShare: string, language: string, hosts: number, total: number) =>
+          `Samen te lezen: ${guestShare} van de gasten leest ${language}, terwijl ${hosts} van de ${total} klanten het schrijft.`,
+      },
+      evenings: {
+        title: 'Wat gasten doen',
+        intro: 'In de periode, alle avonden samen.',
+        reactions: 'Reacties',
+        missions: 'Missies',
+        withMissions: 'Avonden met missies',
+        withoutMissions: 'Avonden zonder',
+        missionsHint: (photos: number) =>
+          t.count(photos, {
+            one: `${t.number(photos)} missiefoto.`,
+            other: `${t.number(photos)} missiefoto’s.`,
+          }),
+        guestbook: 'Gastenboek',
+        words: 'Geschreven berichten',
+        voices: 'Spraakberichten',
+        guestbookHint: (events: number) =>
+          t.count(events, {
+            one: `${t.number(events)} avond kreeg minstens één bericht.`,
+            other: `${t.number(events)} avonden kregen minstens één bericht.`,
+          }),
+        invitations: 'Open uitnodigingen',
+        invitationsHint: 'evenementen aangemaakt met een uitnodigingspagina',
+        replies: 'Antwoorden',
+        repliesHint: (yes: string, no: string, households: number) =>
+          `${yes} ja · ${no} nee · ${t.count(households, { one: `${t.number(households)} huishouden`, other: `${t.number(households)} huishoudens` })}`,
+        announcements: 'Mededelingen op de muur',
+        announcementsHint: 'verstuurd door de gastheren',
+        remote: 'Afstandsbediening',
+        remoteHint: 'avonden bediend vanaf een telefoon',
+      },
+      albums: {
+        title: 'Na de avond',
+        intro: 'Wat er van de albums wordt.',
+        shared: 'Gedeelde albums',
+        sharedHint: (opens: string) =>
+          `deellink actief aan het eind van de periode · ${opens} keer geopend`,
+        archives: 'Gedownloade archieven',
+        archivesHint: 'downloads in de periode',
+        books: 'Fotoboeken',
+        booksHint: (ready: string) => `aangevraagd · ${ready} klaar`,
+        reels: 'Herinneringsfilms',
+        reelsHint: 'gemaakt',
+        purgeHeld: 'Vastgehouden opruimingen',
+        purgeHeldHint: 'evenementen die de operator bewaart, op dit moment',
+      },
+      accounts: {
+        title: 'Klanten en accounts',
+        intro: 'Wie de instantie gebruikt.',
+        clients: 'Klanten',
+        clientsHint: (created: string, suspended: string) =>
+          `${created} aangemaakt in de periode · ${suspended} geschorst`,
+        accounts: 'Accounts',
+        accountsHint: (seen: string) => `${seen} aangemeld in de periode`,
+        events: 'Evenementen',
+        eventsHint: (created: string, live: string) =>
+          `${created} aangemaakt in de periode · ${live} live`,
+        rating: 'Beoordelingen van gastheren',
+        ratingOutOf: '/ 5',
+        ratingNone: 'geen beoordeling',
+        ratingHint: (count: number, fresh: string) =>
+          `${t.count(count, { one: `${t.number(count)} beoordeling`, other: `${t.number(count)} beoordelingen` })} · ${fresh} te lezen`,
+        secondFactor: 'Verificatie in 2 stappen',
+        secondFactorHint: 'accounts die haar hebben ingeschakeld',
+        storage: 'Toegewezen opslag',
+        storageHint: (used: string) => `beloofd aan klanten · ${used} gebruikt`,
+        signups: 'Aanmeldverzoeken',
+        signupStatus: {
+          approved: 'Goedgekeurd',
+          pending: 'In afwachting',
+          refused: 'Geweigerd',
+          expired: 'Verlopen',
+          unconfirmed: 'Nooit bevestigd',
+          approving: 'In goedkeuring',
+        },
+        signupLanguages: 'Per taal van het verzoek',
+      },
+    },
+  },
   site: {
     /** The operator's activation card: where the signups stop (counts only, GET /api/site/activation). */
     activation: {
@@ -2899,6 +3247,7 @@ export const nl: UiText = {
       intro:
         'Waar mensen die zich aanmelden afhaken. Cijfers uit de database, zonder analysetool en zonder cookie.',
       periodLegend: 'Periode',
+      period7d: 'Laatste 7 dagen',
       period30d: 'Laatste 30 dagen',
       period90d: 'Laatste 90 dagen',
       periodAll: 'Altijd',
@@ -3095,6 +3444,39 @@ export const nl: UiText = {
     usedColumn: 'Gebruikte ruimte',
     startsColumn: 'Geplande start',
     eventLabel: (short: string) => `Evenement ${short}`,
+    /** The client page's figures (spec 44, track C): the card of totals and the events table's added columns. */
+    clientStats: {
+      title: 'De cijfers van deze klant',
+      intro: 'Al zijn evenementen, sinds de opening. Tellingen, nooit inhoud.',
+      photos: 'Ontvangen foto’s',
+      photosOfHost: (n: number) => `waarvan ${t.number(n)} van de gastheer`,
+      clips: 'Clips',
+      clipMinutes: (n: number) => `${t.number(n)} min video`,
+      clipSeconds: (n: number) => `${t.number(n)} s video`,
+      guests: 'Gekomen gasten',
+      guestsOfTelegram: (n: number) => `waarvan ${t.number(n)} via Telegram`,
+      senders: 'Gasten die insturen',
+      sendsEach: (a: string) => `${a} inzendingen per gast`,
+      reactions: 'Reacties',
+      reactionsPerPhoto: (a: string) => `${a} per foto`,
+      languages: 'Talen van de gasten',
+      notCounted: 'nog niet geteld',
+      none: '–',
+      clipsColumn: 'Clips',
+      guestsColumn: 'Gasten',
+      sendersColumn: 'Insturers',
+      reactionsColumn: 'Reacties',
+      peakColumn: 'Piek',
+      peakValue: (n: number) => `${t.number(n)}/min`,
+      invitationColumn: 'Uitnodiging',
+      invitationNone: 'geen',
+      rhythmColumn: 'Ritme',
+      rhythmPeak: (count: number) =>
+        t.count(count, {
+          one: `Piek van ${t.number(count)} foto in een kwartier`,
+          other: `Piek van ${t.number(count)} foto’s in een kwartier`,
+        }),
+    },
     eventStatuses: {
       draft: 'Concept',
       live: 'Bezig',
@@ -3698,6 +4080,16 @@ export const nl: UiText = {
     confirmWord: 'WISSEN',
     wordLabel: 'Bevestigingswoord',
   },
+  /** The page a mail's "stop" link opens (spec 45). */
+  guestMailStop: {
+    title: 'Geen e-mails meer ontvangen',
+    sub: 'Er wordt voor dit feest geen e-mail meer naar je adres gestuurd. Je antwoord blijft bewaard.',
+    button: 'Geen e-mails meer ontvangen',
+    done: 'Klaar. Je ontvangt geen e-mails meer over dit feest.',
+    failed: 'Dat is niet gelukt. Probeer het zo opnieuw.',
+    missing: 'Deze link is onvolledig. Open hem vanuit de e-mail die je hebt ontvangen.',
+  },
+
   guestInvite: {
     page: {
       eyebrow: 'Uitnodiging',
@@ -3996,6 +4388,25 @@ export const nl: UiText = {
       notice:
         'Je antwoord is alleen zichtbaar voor de organisator. Het wordt uiterlijk twee maanden na het feest gewist. Je kunt het wijzigen of verwijderen met je link.',
       showNameLabel: 'Mijn voornaam tonen aan de andere gasten',
+      mailLabel: 'Mijn link en het nieuws over het feest per e-mail ontvangen',
+      mailAddressLabel: 'Je e-mailadres',
+      mailHint:
+        'Je krijgt meteen een e-mail met je link. De organisator ziet je adres nooit, en met elke e-mail kun je met één klik stoppen.',
+      mailHeld: (masked: string) => `De e-mails over dit feest gaan naar ${masked}.`,
+      mailChangeLabel: 'Een ander adres',
+      mailStopLabel: 'Geen e-mails meer ontvangen over dit feest',
+      recoverAsk: 'Al geantwoord? Mijn link ontvangen',
+      recoverLabel: 'Het e-mailadres dat je bij je antwoord hebt opgegeven',
+      recoverSend: 'Stuur me mijn link',
+      recoverDone: 'Als dit adres bij een antwoord is opgegeven, is er een e-mail onderweg.',
+      recoverBusy: 'Op dit moment te veel aanvragen. Probeer het later opnieuw.',
+      recoverFailed: 'De aanvraag kon niet worden verstuurd. Probeer het opnieuw.',
+      recoverExpired: 'Deze link is niet meer geldig. Vraag een nieuwe aan.',
+      recoverOpenFailed:
+        'De link kon niet worden geopend: de verbinding is mislukt. Probeer het opnieuw.',
+      recoverRetry: 'Opnieuw proberen',
+      recoverEmpty: 'Vul het adres in dat u bij uw antwoord hebt opgegeven.',
+      mailSent: (masked: string) => `Er is een e-mail met je link onderweg naar ${masked}.`,
       noticeNames:
         'Je antwoord is zichtbaar voor de organisator. Alleen je voornaam kan worden getoond aan iedereen met de link van de uitnodiging, als je het vakje aanvinkt. Het wordt uiterlijk twee maanden na het feest gewist. Je kunt het wijzigen of verwijderen met je link.',
       noticeCount:
@@ -4373,6 +4784,17 @@ export const nl: UiText = {
       notifyLive: 'Live overzicht',
       notifyLiveHint: 'Als het open staat, werkt het zichzelf bij bij elk antwoord.',
       notifyNoEmail: 'De instantie verstuurt geen e-mails naar de gasten.',
+      mailToggleLabel: 'Gasten e-mails laten ontvangen',
+      mailToggleHint:
+        'Er verschijnt een vakje in het antwoordformulier. Je ziet de adressen nooit, alleen hoeveel gasten er een hebben opgegeven.',
+      mailCountNone: 'Geen enkele gast wil nieuws per e-mail ontvangen.',
+      mailCountOne: '1 gast ontvangt nieuws per e-mail.',
+      mailCount: (count: number) => `${count} gasten ontvangen nieuws per e-mail.`,
+      mailUnsentOne: '1 e-mail aan een gast kon niet op tijd worden verstuurd.',
+      mailUnsent: (count: number) =>
+        `${count} e-mails aan gasten konden niet op tijd worden verstuurd.`,
+      mailIcon: 'Ontvangt e-mails',
+      mailFailed: 'De keuze kon niet worden opgeslagen. Probeer het zo opnieuw.',
       catererTitle: 'Catering',
       catererHint: 'Wat je hem moet vertellen: wie komt, zonder de “misschien”-antwoorden.',
       catererAdults: 'Volwassenen',
@@ -4406,6 +4828,12 @@ export const nl: UiText = {
       promoteOver: (capacity: number) =>
         `Dit doorschuiven overschrijdt de capaciteit van ${capacity}.`,
       promoteAnyway: 'Toch laten doorschuiven',
+      promoteMail: 'Bevestigen en per e-mail waarschuwen',
+      promoteMailAnyway: 'Toch bevestigen en per e-mail waarschuwen',
+      promoteMailHeld:
+        'De e-mail aan de gast gaat weg zodra de verzendlimiet van de dag het toelaat.',
+      promoteMailUnsent:
+        'De e-mail aan de gast kon niet worden verzonden. Het antwoord is wel bevestigd.',
       overCapacity: (capacity: number) => `boven de capaciteit van ${capacity}`,
       waitlistOrderHint: 'Van oud naar nieuw: schuif in die volgorde door.',
       tileNoReply: 'Geen antwoord',
@@ -4826,6 +5254,7 @@ export const nl: UiText = {
     wall: 'Scherm van het feest',
     gallery: 'Gedeeld album',
     guestInvite: 'Uitnodiging',
+    guestMailStop: 'Geen e-mails meer ontvangen',
     guestInviteHost: 'Uitnodigingen',
     rsvps: 'Antwoorden',
     rsvpGuests: 'Gastenlijst',
@@ -4868,6 +5297,7 @@ export const nl: UiText = {
     siteClient: 'Klant',
     siteAccounts: 'Accounts van de instantie',
     siteAudit: 'Logboek van de instantie',
+    siteStats: 'Statistieken van de instantie',
     siteTakedown: 'Verwijdering van inhoud',
     siteSignups: 'Aanmeldingen',
     siteAnnouncements: 'Mededelingen aan organisatoren',

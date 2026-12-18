@@ -5,10 +5,11 @@ import {
 import { makePruneHostAnnouncements } from '../application/usecases/notices/pruneHostAnnouncements'
 import { makeSweepEventNotices } from '../application/usecases/notices/sweepEventNotices'
 import { makeSweepRsvpDigests } from '../application/usecases/notices/sweepRsvpDigests'
+import { makeSweepGuestMails } from '../application/usecases/guestMail/sweepGuestMails'
 import { makeSweepRsvpNotices } from '../application/usecases/notices/sweepRsvpNotices'
 import { makePruneMailBudget } from '../application/usecases/notices/pruneMailBudget'
 import type { Adapters, UseCasePolicy } from './usecases'
-import type { SharedHooks } from './usecases.shared'
+import { buildGuestMailDeps, type SharedHooks } from './usecases.shared'
 
 /**
  * The host-mail slice of the use-case bag (spec 32, ADR 0019): composition only, built by `buildUseCases`.
@@ -39,6 +40,15 @@ export const noticeUseCases = (
     capNoticeDays: policy.retention.capNoticeDays,
     publicUrl: policy.publicUrl,
     hostMailNotices: policy.hostMailNotices,
+  }),
+  /** G3's queue (spec 45): the mails noted "to send" in a request and replayed here (no route: the retention sweep calls it). */
+  sweepGuestMails: makeSweepGuestMails({
+    ...buildGuestMailDeps(adapters, policy),
+    rsvps: adapters.guestRsvps,
+    contacts: adapters.guestContacts,
+    events: adapters.events,
+    invites: adapters.guestInvites,
+    clock: adapters.clock,
   }),
   /** R2, the daily summary of the replies (no route: the retention sweep calls it). */
   sweepRsvpDigests: makeSweepRsvpDigests({
@@ -94,5 +104,9 @@ export const noticeUseCases = (
     audit: adapters.audit,
     clock: adapters.clock,
   }),
-  pruneMailBudget: makePruneMailBudget({ budget: adapters.mailBudget, clock: adapters.clock }),
+  pruneMailBudget: makePruneMailBudget({
+    budget: adapters.mailBudget,
+    throttle: adapters.guestMailThrottle,
+    clock: adapters.clock,
+  }),
 })

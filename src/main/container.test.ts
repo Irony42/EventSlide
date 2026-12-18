@@ -637,6 +637,7 @@ describe('createContainer: the source offer reaches /api/about', () => {
       siteAdmin: flag,
       forgotPassword: false,
       hostMail: false,
+      guestMail: false,
       signup: 'off',
       customSlugs: true,
       slugSuffix: 'none',
@@ -1583,6 +1584,17 @@ describe('createContainer: a forgotten password', () => {
 
     const switchedOff = await bootWithRelay({ HOST_MAIL_NOTICES: 'off' })
     expect((await request(switchedOff.app).get('/api/about')).body.features.hostMail).toBe(false)
+  })
+
+  it('states guestMail=true only with a relay and GUEST_MAILS=on, off by default (spec 45)', async () => {
+    const byDefault = await bootWithRelay()
+    expect((await request(byDefault.app).get('/api/about')).body.features.guestMail).toBe(false)
+
+    const on = await bootWithRelay({ GUEST_MAILS: 'on' })
+    expect((await request(on.app).get('/api/about')).body.features.guestMail).toBe(true)
+
+    const noRelay = await boot({ GUEST_MAILS: 'on' } as never)
+    expect((await request(noRelay.app).get('/api/about')).body.features.guestMail).toBe(false)
   })
 
   it('answers 404 feature.unavailable, and issues nothing, on a box with no relay', async () => {

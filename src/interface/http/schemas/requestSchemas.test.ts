@@ -108,6 +108,12 @@ describe('photoVariantParams', () => {
 })
 
 describe('joinBody', () => {
+  it('reads the language of the phone, and drops one it does not know instead of refusing the join', () => {
+    expect(joinBody.parse({ joinCode: 'H7K2QM', locale: 'pt' }).locale).toBe('pt')
+    expect(joinBody.parse({ joinCode: 'H7K2QM', locale: 'klingon' }).locale).toBeUndefined()
+    expect(joinBody.parse({ joinCode: 'H7K2QM' }).locale).toBeUndefined()
+  })
+
   it('accepts a code and a name', () => {
     expect(joinBody.safeParse({ joinCode: 'H7K2QM', displayName: 'Léa' }).success).toBe(true)
   })

@@ -251,6 +251,10 @@ export interface ParsedMessage {
   readonly html: string | null
   /** The `Reply-To:` header, decoded, or `null` when there is none. */
   readonly replyTo: string | null
+  /** The `List-Unsubscribe:` header as sent (the URL in angle brackets), or `null`. */
+  readonly listUnsubscribe: string | null
+  /** The `List-Unsubscribe-Post:` header as sent, or `null`. */
+  readonly listUnsubscribePost: string | null
 }
 
 /** `=XX` escapes to bytes, `_` to a space when `q` says so, then the bytes read as UTF-8. */
@@ -342,5 +346,7 @@ export const parseMessage = (raw: string): ParsedMessage => {
     text: parts.find((part) => part.type === 'text/plain')?.text ?? null,
     html: parts.find((part) => part.type === 'text/html')?.text ?? null,
     replyTo: headers.has('reply-to') ? decodeEncodedWords(headers.get('reply-to') ?? '') : null,
+    listUnsubscribe: headers.get('list-unsubscribe') ?? null,
+    listUnsubscribePost: headers.get('list-unsubscribe-post') ?? null,
   }
 }

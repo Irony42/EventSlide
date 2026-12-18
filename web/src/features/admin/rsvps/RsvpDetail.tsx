@@ -103,7 +103,14 @@ export function RsvpDetail({
                   }
                 }}
               >
-                {confirming === reply.id ? text.promoteAnyway : text.promote}
+                {/* The server says a mail would leave (spec 45, G3: an address, a relay, the gate): the button says it before the host clicks. */}
+                {reply.mailOnPromote
+                  ? confirming === reply.id
+                    ? text.promoteMailAnyway
+                    : text.promoteMail
+                  : confirming === reply.id
+                    ? text.promoteAnyway
+                    : text.promote}
               </Button>
             ) : null}
             <Button variant="primary" disabled={locked} onClick={() => onEdit(reply)}>

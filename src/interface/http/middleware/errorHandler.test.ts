@@ -242,6 +242,14 @@ describe('the path a request is logged under', () => {
     ['that page in capitals, which Express routes the same', `/I/${TOKEN}`, '/I/:token'],
     ['the data of a guest invitation', `/api/i/${TOKEN}`, '/api/i/:token'],
     ['the logo of a guest invitation', `/api/i/${TOKEN}/logo`, '/api/i/:token/logo'],
+    // A guest's stop token (spec 45) is the second segment after a fixed word: it must not be read as the first.
+    ['a guest stop link', `/api/i/mail-stop/${TOKEN}`, '/api/i/mail-stop/:token'],
+    ['a guest stop link in capitals', `/API/I/Mail-Stop/${TOKEN}`, '/API/I/Mail-Stop/:token'],
+    [
+      'a guest stop link with a doubled slash',
+      `/api//i//mail-stop/${TOKEN}`,
+      '/api/i/mail-stop/:token',
+    ],
     ['that page in another case', `/Invite/${TOKEN}`, '/Invite/:token'],
     ['the preview of an invitation', `/api/invitations/${TOKEN}`, '/api/invitations/:token'],
     [

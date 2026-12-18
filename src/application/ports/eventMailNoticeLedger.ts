@@ -26,4 +26,11 @@ export interface EventMailNoticeLedger {
 
   /** Whether the notice was already noted. */
   has(eventId: EventId, kind: NoticeKind, key: string): Promise<boolean>
+
+  /**
+   * How many notices of this kind the event has been noted for whose key starts with `keyPrefix` (`''` for all of them).
+   * H1 is held to three **sent** mails per event: the caller notes a `sent@<key>` marker once the relay took one and counts
+   * those, so a notice settled without a mail (nobody to write to, stale) never uses a place.
+   */
+  countOf(eventId: EventId, kind: NoticeKind, keyPrefix: string): Promise<number>
 }

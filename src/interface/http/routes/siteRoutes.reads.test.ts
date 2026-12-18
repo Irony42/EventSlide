@@ -230,6 +230,65 @@ describe('GET /api/site/clients/:clientId/events', () => {
   })
 })
 
+describe('GET /api/site/clients/:clientId/stats', () => {
+  it('answers counts for the client and one entry per event of its page, in the declared shape', async () => {
+    const { response } = await operatorGets(`/api/site/clients/${ID.clientK}/stats`)
+
+    expect(response.status).toBe(200)
+    expect(response.headers['cache-control']).toBe('no-store')
+    expect(response.body.totals).toEqual({
+      photos: 0,
+      hostPhotos: 0,
+      clips: 0,
+      hostClips: 0,
+      clipDurationMs: 0,
+      guests: 0,
+      telegramGuests: 0,
+      senders: 0,
+      reactions: 0,
+      guestLocales: null,
+    })
+    expect(response.body.events).toEqual([
+      {
+        eventId: ID.eventK,
+        clips: 0,
+        guests: 0,
+        senders: 0,
+        reactions: 0,
+        peakPerMinute: 0,
+        invitationLanguage: null,
+        rhythmStart: null,
+        rhythm: [],
+      },
+    ])
+  })
+
+  it('names the same events as /events for the same cursor, and none of another client', async () => {
+    const { site, response } = await operatorGets(`/api/site/clients/${ID.clientK}/stats`)
+    const caller = await site.signInAsOperator()
+    const foreign = await caller.agent.get(
+      `/api/site/clients/${ID.clientK}/stats?after=${ID.eventL}`,
+    )
+
+    expect(response.body.events.map((row: { eventId: string }) => row.eventId)).toEqual([ID.eventK])
+    expect(foreign.status).toBe(200)
+    expect(foreign.body.events).toEqual([])
+  })
+
+  it('answers 404 client.notFound for an unknown client and 400 for a bad id or key', async () => {
+    const { site, response } = await operatorGets(
+      '/api/site/clients/99999999-9999-4999-8999-999999999999/stats',
+    )
+    const caller = await site.signInAsOperator()
+    const badId = await caller.agent.get('/api/site/clients/not-an-id/stats')
+    const badKey = await caller.agent.get(`/api/site/clients/${ID.clientK}/stats?status=live`)
+
+    expect(response.status).toBe(404)
+    expect(response.body.error.code).toBe('client.notFound')
+    expect([badId.status, badKey.status]).toEqual([400, 400])
+  })
+})
+
 describe('GET /api/site/accounts', () => {
   it('lists every account by address, with the clients it belongs to, and says which one operates the box', async () => {
     const { response } = await operatorGets('/api/site/accounts')
@@ -477,8 +536,41 @@ describe('GET /api/site/activation', () => {
   })
 
   it('refuses a period it does not know, and a key it does not read', async () => {
-    expect((await operatorGets('/api/site/activation?period=7d')).response.status).toBe(400)
+    expect((await operatorGets('/api/site/activation?period=1y')).response.status).toBe(400)
     expect((await operatorGets('/api/site/activation?period=all&x=1')).response.status).toBe(400)
+  })
+})
+
+describe('GET /api/site/stats', () => {
+  it('answers the figures of the period, instants as ISO text, and never caches them', async () => {
+    const { response } = await operatorGets('/api/site/stats?period=7d')
+
+    expect(response.status).toBe(200)
+    expect(response.headers['cache-control']).toBe('no-store')
+    expect(response.body).toMatchObject({
+      period: '7d',
+      finishedMinPhotos: 10,
+      activity: { photos: 0, clips: 0, medianPhotosPerEvent: null },
+    })
+    expect(response.body.activity.changes).not.toBeNull()
+    expect(response.body.heatmap).toHaveLength(168)
+    expect(response.body.languages.guests).toBeNull()
+    expect(response.body.accounts.accounts).toBeGreaterThan(0)
+    expect(new Date(response.body.asOf).toISOString()).toBe(response.body.asOf)
+  })
+
+  it('has no change against a previous period for all time, and reads thirty days when none is named', async () => {
+    const all = await operatorGets('/api/site/stats?period=all')
+    const named = await operatorGets('/api/site/stats')
+
+    expect(all.response.body.activity.changes).toBeNull()
+    expect(all.response.body.since).toBeNull()
+    expect(named.response.body.period).toBe('30d')
+  })
+
+  it('refuses a period it does not know, and a key it does not read', async () => {
+    expect((await operatorGets('/api/site/stats?period=1y')).response.status).toBe(400)
+    expect((await operatorGets('/api/site/stats?period=all&x=1')).response.status).toBe(400)
   })
 })
 

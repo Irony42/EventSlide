@@ -434,6 +434,13 @@ export interface GuestRsvpProps {
   readonly source: RsvpSource
   readonly createdAt: Date
   readonly updatedAt: Date
+  /**
+   * The last time **the guest** wrote this reply (created it, changed it by their link, or answered for their household);
+   * never moved by a host's edit, a promotion or a household filing (spec 45, G4: "replied after the change"). `null`
+   * for a reply typed by the host and for one nobody changed since: read it through {@link GuestRsvp.guestWordAt}.
+   * Absent means `null`.
+   */
+  readonly guestUpdatedAt?: Date | null
   /** The `guests` row made for this reply's note to the guestbook (lot 4); `null` until one is left. Absent means `null`. */
   readonly absentNoteGuestId?: string | null
 }
@@ -467,6 +474,7 @@ export class GuestRsvp {
       source: input.source,
       createdAt: input.now,
       updatedAt: input.now,
+      guestUpdatedAt: input.source === 'host' ? null : input.now,
     })
   }
 
@@ -517,6 +525,13 @@ export class GuestRsvp {
   get updatedAt(): Date {
     return this.props.updatedAt
   }
+  get guestUpdatedAt(): Date | null {
+    return this.props.guestUpdatedAt ?? null
+  }
+  /** When the guest last had a word in this reply: their own write, or the creation for a reply they never changed. */
+  get guestWordAt(): Date {
+    return this.props.guestUpdatedAt ?? this.props.createdAt
+  }
   /** The author of this reply's note to the guestbook, once one was left: one note per reply. */
   get absentNoteGuestId(): string | null {
     return this.props.absentNoteGuestId ?? null
@@ -528,8 +543,12 @@ export class GuestRsvp {
   }
 
   toProps(): GuestRsvpProps {
-    // `absentNoteGuestId` is always said (`null` for none), so two stores compare equal.
-    return { ...this.props, absentNoteGuestId: this.absentNoteGuestId }
+    // `absentNoteGuestId` and `guestUpdatedAt` are always said (`null` for none), so two stores compare equal.
+    return {
+      ...this.props,
+      absentNoteGuestId: this.absentNoteGuestId,
+      guestUpdatedAt: this.guestUpdatedAt,
+    }
   }
 
   /**
@@ -537,7 +556,8 @@ export class GuestRsvp {
    * change. Id, token digest, source, household and creation instant stay as they are.
    */
   withContentOf(other: GuestRsvp): GuestRsvp {
-    const { name, answer, adults, kids, details, diet, message, updatedAt } = other.props
+    const { name, answer, adults, kids, details, diet, message, updatedAt, guestUpdatedAt } =
+      other.props
     return new GuestRsvp({
       ...this.props,
       name,
@@ -548,7 +568,13 @@ export class GuestRsvp {
       diet,
       message,
       updatedAt,
+      guestUpdatedAt: guestUpdatedAt ?? null,
     })
+  }
+
+  /** This reply with the guest's own timestamp set aside as it was (a store keeping it across a host's write). */
+  withGuestUpdatedAt(at: Date | null): GuestRsvp {
+    return new GuestRsvp({ ...this.props, guestUpdatedAt: at })
   }
 
   /** This reply with another answer and the rest as it is: a `yes` the places could not hold becomes a waiting-list entry. */
@@ -571,9 +597,22 @@ export class GuestRsvp {
     return new GuestRsvp({ ...this.props, absentNoteGuestId: guestId })
   }
 
+  /** This reply under a new edit token (spec 45, G2: the old link stops). Nothing else moves, not `updatedAt`. */
+  withEditTokenHash(editTokenHash: string): GuestRsvp {
+    return new GuestRsvp({ ...this.props, editTokenHash })
+  }
+
   /** This reply attached to a household, or detached with `null` (lot 3). */
   withHousehold(householdId: string | null): GuestRsvp {
     return new GuestRsvp({ ...this.props, householdId })
+  }
+
+  /**
+   * The same reply with its content replaced **by its guest** (their link, or their household's): `withReply` and the
+   * guest's own timestamp, which G4 reads. A host's edit uses `withReply` alone.
+   */
+  withGuestReply(reply: RsvpReply, now: Date): GuestRsvp {
+    return new GuestRsvp({ ...this.withReply(reply, now).props, guestUpdatedAt: now })
   }
 
   /**

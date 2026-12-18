@@ -19,6 +19,9 @@ import {
 } from '../../testing/rsvpScene'
 import { asEventId } from '../../../domain/shared/ids'
 
+/** A box that does not mail: the promotion writes to nobody. */
+const NO_PROMOTION = { announce: async () => 'none' as const, canAnnounce: async () => false }
+
 /**
  * The replies the host reads and writes (spec 30): the list with its figures, the replies the host
  * types, corrects and deletes, the spreadsheet, the badge, and the erasure by the sweeper.
@@ -161,7 +164,7 @@ describe('the replies of an event, on the host’s side (spec 30)', () => {
         answer: 'no',
       })
 
-      expect(updated.ok && updated.value.toProps()).toMatchObject({
+      expect(updated.ok && updated.value.rsvp.toProps()).toMatchObject({
         id: 'r-1',
         editTokenHash: 'digest',
         source: 'open',
@@ -238,7 +241,7 @@ describe('the replies of an event, on the host’s side (spec 30)', () => {
         answer: 'yes',
       })
 
-      expect(updated.ok && updated.value.toProps()).toMatchObject({
+      expect(updated.ok && updated.value.rsvp.toProps()).toMatchObject({
         adults: 3,
         kids: 2,
         diet: 'noix',
@@ -267,8 +270,8 @@ describe('the replies of an event, on the host’s side (spec 30)', () => {
         diet: null,
       })
 
-      expect(kept.ok && kept.value.kids).toBe(2)
-      expect(asked.ok && asked.value.diet).toBeNull()
+      expect(kept.ok && kept.value.rsvp.kids).toBe(2)
+      expect(asked.ok && asked.value.rsvp.diet).toBeNull()
     })
 
     it('takes a "no" for what it is: nothing is kept from a reply that brought people', async () => {
@@ -283,7 +286,7 @@ describe('the replies of an event, on the host’s side (spec 30)', () => {
         answer: 'no',
       })
 
-      expect(declined.ok && declined.value.toProps()).toMatchObject({
+      expect(declined.ok && declined.value.rsvp.toProps()).toMatchObject({
         adults: 0,
         kids: 0,
         diet: null,
@@ -310,8 +313,8 @@ describe('the replies of an event, on the host’s side (spec 30)', () => {
         adults: 2,
       })
 
-      expect(kept.ok && kept.value.answer).toBe('waitlist')
-      expect(promoted.ok && promoted.value.answer).toBe('yes')
+      expect(kept.ok && kept.value.rsvp.answer).toBe('waitlist')
+      expect(promoted.ok && promoted.value.rsvp.answer).toBe('yes')
     })
 
     it('does not let a host move a reply onto the waiting list', async () => {
@@ -685,7 +688,7 @@ describe('the replies use cases pass a refusal of the audit log back, before the
       answer: 'yes',
       adults: 1,
     })
-    const updated = await makeHostUpdateRsvp(deps)({
+    const updated = await makeHostUpdateRsvp({ ...deps, promotion: NO_PROMOTION })({
       eventId: UNAUDITABLE,
       actorId: OWNER,
       rsvpId: asGuestRsvpId('r-1'),
