@@ -16,7 +16,7 @@ import { sectionHref } from '../eventLayout/eventSections'
 import { useCreateShareLink } from '../hooks/useEventActions'
 import { useShareLink } from '../hooks/useEventData'
 import { useLeaveWarning } from '../hooks/useLeaveWarning'
-import { AlbumMailStatus, AlbumMailTick } from '../albumMail/AlbumMail'
+import { AlbumMailDegraded, AlbumMailStatus, AlbumMailTick } from '../albumMail/AlbumMail'
 import { isAlbumCardCandidate, shouldOfferAlbumCard } from './albumCardRule'
 import styles from './AlbumCard.module.css'
 import { canShareText, shareText } from './shareMessage'
@@ -155,12 +155,13 @@ function AlbumOffer({ event, dismissal }: AlbumOfferProps) {
           ) : (
             <div className={styles['created']}>
               <p className={styles['text']}>{t.albumCard.created}</p>
+              {created.guestMail?.degraded === true ? <AlbumMailDegraded /> : null}
               {created.guestMail === undefined || created.guestMail.sending <= 0 ? null : (
                 <AlbumMailStatus
+                  key={created.link.id}
+                  slug={event.slug}
                   sending={created.guestMail.sending}
-                  sent={shareLink.data?.guestMail?.sent ?? 0}
-                  unsent={shareLink.data?.guestMail?.unsent ?? 0}
-                  reload={shareLink.reload}
+                  initial={null}
                 />
               )}
               <Field label={t.admin.shareLinkUrl}>

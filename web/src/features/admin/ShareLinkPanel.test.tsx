@@ -46,7 +46,7 @@ describe('ShareLinkPanel', () => {
 
   describe('the mail to the guests (spec 45, G7)', () => {
     const audienceOf = (audience: number): Partial<Api> => ({
-      shareLink: vi.fn(async () => ({ link: null, guestMail: { audience, sent: 0, unsent: 0 } })),
+      shareLink: vi.fn(async () => ({ link: null, guestMail: { audience, round: null } })),
     })
 
     it('offers the choice with the number of guests and mails them when it is ticked', async () => {
@@ -55,7 +55,7 @@ describe('ShareLinkPanel', () => {
         createShareLink: vi.fn(async () => ({
           link: aShareLink(),
           url: 'https://photos.example.test/g/x',
-          guestMail: { sending: 7 },
+          guestMail: { sending: 7, degraded: false },
         })),
       })
       render(api)
@@ -74,6 +74,62 @@ describe('ShareLinkPanel', () => {
         'Envoi du lien à 7 invités…',
       )
       expect(screen.getByRole('checkbox', { name: fr.albumCard.mailTick(7) })).not.toBeChecked()
+    })
+
+    it('shows the last round when guests did not get the link, after a reload too, and nothing when all left', async () => {
+      const round = { planned: 3, sent: 2, unsent: 1, done: true }
+      const withRound = (done: typeof round) =>
+        fakeApi({
+          shareLink: vi.fn(async () => ({
+            link: aShareLink(),
+            guestMail: { audience: 0, round: done },
+          })),
+        })
+      const partial = render(withRound(round))
+      expect(await screen.findByTestId('album-mail-status')).toHaveTextContent(
+        fr.albumCard.mailPartial(2, 1),
+      )
+      partial.unmount()
+
+      render(withRound({ ...round, unsent: 0, sent: 3 }))
+      await screen.findByText(fr.admin.shareLinkUnprotected)
+      expect(screen.queryByTestId('album-mail-status')).toBeNull()
+    })
+
+    it('keeps following a round that is still in flight when the page is opened', async () => {
+      const api = fakeApi({
+        shareLink: vi.fn(async () => ({
+          link: aShareLink(),
+          guestMail: { audience: 0, round: { planned: 4, sent: 1, unsent: 0, done: false } },
+        })),
+        albumMailRound: vi.fn(async () => ({
+          round: { planned: 4, sent: 4, unsent: 0, done: true },
+        })),
+      })
+      render(api)
+
+      expect(await screen.findByTestId('album-mail-status')).toHaveTextContent(
+        'Envoi du lien à 4 invités…',
+      )
+      expect(
+        await screen.findByText('Envoyé à 4 invités', undefined, { timeout: 4000 }),
+      ).toBeVisible()
+    })
+
+    it('says neutrally that the mails could not be set up, once the link is made', async () => {
+      const api = fakeApi({
+        ...audienceOf(2),
+        createShareLink: vi.fn(async () => ({
+          link: aShareLink(),
+          url: 'https://photos.example.test/g/x',
+          guestMail: { sending: 0, degraded: true },
+        })),
+      })
+      render(api)
+      await userEvent.click(await screen.findByRole('checkbox', { name: fr.albumCard.mailTick(2) }))
+      await userEvent.click(screen.getByRole('button', { name: fr.admin.shareLinkCreate }))
+
+      expect(await screen.findByTestId('album-mail-degraded')).toBeVisible()
     })
 
     it('sends no mail when the choice is left alone, and offers none without an address', async () => {

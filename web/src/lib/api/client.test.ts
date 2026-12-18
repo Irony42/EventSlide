@@ -913,6 +913,12 @@ const ENDPOINTS: readonly EndpointCase[] = [
     invoke: (client) => client.shareLink(SLUG),
   },
   {
+    name: 'albumMailRound',
+    verb: 'get',
+    path: `/api/events/${SLUG}/share-link/mail`,
+    invoke: (client) => client.albumMailRound(SLUG),
+  },
+  {
     name: 'createShareLink',
     verb: 'post',
     path: `/api/events/${SLUG}/share-link`,

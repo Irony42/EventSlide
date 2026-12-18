@@ -13,7 +13,7 @@ import { Async } from '../../design-system/components/Async'
 import { SelectField } from '../../design-system/components/SelectField'
 import { useShareLink } from './hooks/useEventData'
 import { useCreateShareLink, useRevokeShareLink } from './hooks/useEventActions'
-import { AlbumMailStatus, AlbumMailTick } from './albumMail/AlbumMail'
+import { AlbumMailDegraded, AlbumMailStatus, AlbumMailTick } from './albumMail/AlbumMail'
 import { useLeaveWarning } from './hooks/useLeaveWarning'
 import styles from './ShareLinkPanel.module.css'
 import type { ShareLinkCreated } from '../../lib/api/dto'
@@ -75,6 +75,13 @@ export function ShareLinkPanel({ slug, titleRef }: ShareLinkPanelProps) {
 
   const link = shareLink.data?.link ?? null
   const audience = shareLink.data?.guestMail?.audience ?? 0
+  /** The last round of the current link, said while it is in flight and when it left guests unsent (after a reload too). */
+  const lastRound = shareLink.data?.guestMail?.round ?? null
+  const showLastRound =
+    created === null &&
+    link !== null &&
+    lastRound !== null &&
+    (!lastRound.done || lastRound.unsent > 0)
 
   useLeaveWarning(created !== null && !copied, t.admin.shareLinkLeaveWarning)
 
@@ -159,15 +166,25 @@ export function ShareLinkPanel({ slug, titleRef }: ShareLinkPanelProps) {
         )}
       </Async>
 
+      {showLastRound && lastRound !== null ? (
+        <AlbumMailStatus
+          key={link?.id}
+          slug={slug}
+          sending={lastRound.planned}
+          initial={lastRound}
+        />
+      ) : null}
+
       {created === null ? null : (
         <div className={styles['created']}>
           <p>{t.admin.shareLinkCreated}</p>
+          {created.guestMail?.degraded === true ? <AlbumMailDegraded /> : null}
           {created.guestMail === undefined || created.guestMail.sending <= 0 ? null : (
             <AlbumMailStatus
+              key={created.link.id}
+              slug={slug}
               sending={created.guestMail.sending}
-              sent={shareLink.data?.guestMail?.sent ?? 0}
-              unsent={shareLink.data?.guestMail?.unsent ?? 0}
-              reload={reload}
+              initial={null}
             />
           )}
           <Field label={t.admin.shareLinkUrl}>
