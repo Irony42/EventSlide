@@ -758,6 +758,7 @@ describe('buildServer: which client a rate limit is counting', () => {
           clips: { maxBytes: 80_000_000, maxSeconds: 15, supported: true, uploadTempDir: staging },
         },
         usecases: {
+          recordEngagement: async () => {},
           uploadPhotos: async (input) => {
             stagedWhenCalled = await readdir(staging)
             for (const file of input.files) await file.read?.()
@@ -809,6 +810,7 @@ describe('buildServer: which client a rate limit is counting', () => {
           },
         },
         usecases: {
+          recordEngagement: async () => {},
           uploadPhotos: () =>
             new Promise((resolve) => {
               releases.push(() =>

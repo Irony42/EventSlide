@@ -107,6 +107,8 @@ export const siteActivationQuery = z.strictObject({ period: z.enum(ACTIVATION_PE
 
 /** `GET /api/site/server`: no parameter, and sending one is a 400 (spec 44). */
 export const siteServerQuery = z.strictObject({})
+/** `GET /api/site/stats`: the period the figures are taken over (spec 44). Absent is the last thirty days. */
+export const siteStatsQuery = z.strictObject({ period: z.enum(ACTIVATION_PERIODS).optional() })
 
 /**
  * `GET /api/site/audit`. `clientId` narrows the log to one client; absent, it is the whole box,

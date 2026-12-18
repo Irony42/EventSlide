@@ -681,6 +681,8 @@ const probe = (keys: Iterable<string>): Record<string, unknown> =>
  * file would otherwise report it as covered by saying nothing about it.
  */
 const NO_CLIENT_CALLER: Readonly<Record<string, string>> = {
+  // `GET /api/site/stats` (spec 44): the Statistics page that reads it is the next pull request of the spec (T2).
+  siteStatsQuery: 'the operator’s Statistics page is the next pull request of spec 44',
   // `GET /api/site/server` (spec 44, track S): no parameter. The console's Server card, the next pull
   // request of the same spec, is its caller, and its entry leaves this list the day `web/src` calls it.
   siteServerQuery: 'the Server card of the Statistics page is the next pull request of spec 44',
