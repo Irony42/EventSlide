@@ -48,9 +48,18 @@ const token = (name: string): string => {
 const PAPERS: readonly (readonly [string, Srgb])[] = [
   ['white (the QR square, Grille)', WHITE],
   ['Quine ivory', hex(token('--pd-quine-paper'))],
+  ['Cahier Seyès paper', hex(token('--pd-seyes-paper'))],
 ]
 
 const HUES = Array.from({ length: 72 }, (_, index) => index * 5)
+
+describe('Cahier Seyès', () => {
+  it('writes in an ink that reads 7 : 1 on the paper and on the highlighter', () => {
+    const ink = hex(token('--pd-seyes-ink'))
+    expect(ratioOf(ink, hex(token('--pd-seyes-paper')))).toBeGreaterThanOrEqual(7)
+    expect(ratioOf(ink, hex(token('--pd-seyes-highlight')))).toBeGreaterThanOrEqual(7)
+  })
+})
 
 describe('--pd-tone', () => {
   it('is the event hue at a fixed lightness, not a mix', () => {
