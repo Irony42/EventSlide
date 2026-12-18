@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { AbsentNote } from './AbsentNote'
 import { Button } from '../../design-system/components/Button'
 import { Icon, type IconName } from '../../design-system/components/Icon'
@@ -151,7 +151,15 @@ export function GuestRsvpBlock({
   const [deleted, setDeleted] = useState(false)
   // The address (spec 45): offered when the box sends mail to guests and the invitation allows it. Kept out of
   // the draft: it is not part of what a reply says, and it is never shown back, only masked.
-  const mailOffered = useAbout().features.guestMail === true && rsvp.mailOffered && interactive
+  const boxMails = useAbout().features.guestMail === true && rsvp.mailOffered && interactive
+  // The server said the mails are off for this invitation since the page was read (`409 rsvp.emailOff`): the field
+  // goes, the draft stays, and the guest sends the reply again without an address.
+  const [mailRefused, setMailRefused] = useState(false)
+  // A new or changed address may be typed; letting the held one go is offered whatever the box says now.
+  const mailOffered = boxMails && !mailRefused
+  const mailEmailRef = useRef<HTMLInputElement>(null)
+  const mailHintId = useId()
+  const mailErrorId = useId()
   const [wantsMail, setWantsMail] = useState(false)
   const [mailAddress, setMailAddress] = useState('')
   const [stopMail, setStopMail] = useState(false)
@@ -201,6 +209,10 @@ export function GuestRsvpBlock({
     )
   }, [householdMoments, onHouseholdMoments])
   const failureCode = state.failure
+  useEffect(() => {
+    if (failureCode === 'rsvp.emailOff') setMailRefused(true)
+    if (failureCode === 'rsvp.emailInvalid') mailEmailRef.current?.focus()
+  }, [failureCode])
   // The server ignores a moment the form (or the household) no longer has, so "none chosen" after
   // something was ticked means the page is stale; the plain "forgot to tick" case is not.
   const momentsStale = failureCode === 'rsvp.momentsRequired' && draft.moments.length > 0
@@ -294,15 +306,15 @@ export function GuestRsvpBlock({
     const typed = mailAddress.trim()
     // The address rides with the reply: a new one, a different one, or `null` to let it go. Nothing typed
     // and nothing ticked leaves what the reply holds as it is.
-    const mailPart: Pick<GuestRsvpInput, 'email'> = !mailOffered
+    const mailPart: Pick<GuestRsvpInput, 'email'> = !interactive
       ? {}
       : heldMail !== null
         ? stopMail
           ? { email: null }
-          : typed === ''
+          : typed === '' || !mailOffered
             ? {}
             : { email: typed }
-        : wantsMail
+        : wantsMail && mailOffered
           ? { email: typed }
           : {}
     const input: GuestRsvpInput = { ...inputOf({ ...draft, answer }, form), ...mailPart }
@@ -423,24 +435,43 @@ export function GuestRsvpBlock({
     form.moments.length > 0 &&
     momentLabels(own.reply.moments, form).length === 0
   const heldMail = editing && own !== null ? own.mail : null
+  /** Said once, by the field itself: the general notice below the form leaves it out. */
+  const emailInvalid = failureCode === 'rsvp.emailInvalid' && mailOffered
+  const addressInput = (hint: boolean) => (
+    <input
+      ref={mailEmailRef}
+      type="email"
+      name="email"
+      autoComplete="email"
+      maxLength={320}
+      value={mailAddress}
+      aria-invalid={emailInvalid ? true : undefined}
+      aria-describedby={[hint ? mailHintId : null, mailErrorId]
+        .filter((id) => id !== null)
+        .join(' ')}
+      onChange={(event) => setMailAddress(event.target.value)}
+    />
+  )
+  // Rendered empty first, so that a screen reader that watches it hears the message when it comes.
+  const emailError = (
+    <span id={mailErrorId} role="alert" className={styles['shownLine']}>
+      {emailInvalid ? failureText(failureCode) : null}
+    </span>
+  )
   const mailFields =
     heldMail !== null ? (
       <div className={styles['shown']}>
         <p>{t.mailHeld(heldMail)}</p>
-        {stopMail ? null : (
-          <label className={styles['field']}>
-            <span>
-              {t.mailChangeLabel} <small>{t.optional}</small>
-            </span>
-            <input
-              type="email"
-              name="email"
-              autoComplete="email"
-              maxLength={320}
-              value={mailAddress}
-              onChange={(event) => setMailAddress(event.target.value)}
-            />
-          </label>
+        {stopMail || !mailOffered ? null : (
+          <>
+            <label className={styles['field']}>
+              <span>
+                {t.mailChangeLabel} <small>{t.optional}</small>
+              </span>
+              {addressInput(false)}
+            </label>
+            {emailError}
+          </>
         )}
         <label className={styles['check']}>
           <input
@@ -467,16 +498,12 @@ export function GuestRsvpBlock({
           <>
             <label className={styles['field']}>
               <span>{t.mailAddressLabel}</span>
-              <input
-                type="email"
-                name="email"
-                autoComplete="email"
-                maxLength={320}
-                value={mailAddress}
-                onChange={(event) => setMailAddress(event.target.value)}
-              />
+              {addressInput(true)}
             </label>
-            <small className={styles['shownLine']}>{t.mailHint}</small>
+            {emailError}
+            <small id={mailHintId} className={styles['shownLine']}>
+              {t.mailHint}
+            </small>
           </>
         ) : null}
       </div>
@@ -686,7 +713,7 @@ export function GuestRsvpBlock({
             onChange={(event) => set({ message: event.target.value })}
           />
         </label>
-        {mailOffered ? mailFields : null}
+        {interactive && (mailOffered || heldMail !== null) ? mailFields : null}
         {/* The honeypot: a person never sees it, a script fills every field it finds. */}
         {editing ? null : (
           <label className={styles['trap']} aria-hidden="true">
@@ -701,7 +728,7 @@ export function GuestRsvpBlock({
             />
           </label>
         )}
-        {failure === null ? null : (
+        {failure === null || emailInvalid ? null : (
           <Notice tone="danger" variant="boxed" role="alert" id={momentsErrorId}>
             {failure}
           </Notice>
