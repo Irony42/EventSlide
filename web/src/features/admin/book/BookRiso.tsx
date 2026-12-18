@@ -32,6 +32,14 @@ const urlOf = (quality: 'thumb' | 'display', photo: BookPreviewPhotoDto): string
 /** The title's size past which the offset shrinks, as the PDF does (`LONG_TITLE`, 28 characters). */
 const LONG_TITLE = 28
 
+/**
+ * The last step of the tone filter: a level (0 to 0.92, the same in the three channels) becomes the blend from the blue
+ * (shadows, level 0) to the paper (highlights), as `duotone` in `src/infrastructure/media/book/bookImages.ts` prints it:
+ * each channel is `blue + (paper - blue) * level`, with the paper `#efeee8` and the blue `#2f4bb8` of `RISO_TOKENS`.
+ * (Until 3.26.1 it was `paper - (paper - blue) * level`, a negative: dark glasses came out paper-white.)
+ */
+export const RISO_TONE_MATRIX = '0.753 0 0 0 0.184  0 0.639 0 0 0.294  0 0 0.188 0 0.722  0 0 0 1 0'
+
 /** The matrix and curve that turn a photograph into the blue tint of the PDF, once for the whole page. */
 export function RisoFilters() {
   return (
@@ -46,10 +54,7 @@ export function RisoFilters() {
           <feFuncG type="gamma" amplitude="0.92" exponent="0.95" offset="0" />
           <feFuncB type="gamma" amplitude="0.92" exponent="0.95" offset="0" />
         </feComponentTransfer>
-        <feColorMatrix
-          type="matrix"
-          values="-0.753 0 0 0 0.937  0 -0.639 0 0 0.933  0 0 -0.188 0 0.909  0 0 0 1 0"
-        />
+        <feColorMatrix type="matrix" values={RISO_TONE_MATRIX} />
       </filter>
     </svg>
   )
