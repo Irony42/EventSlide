@@ -511,7 +511,7 @@ describe('G8 and G8b, cancelling and restoring the party (spec 45)', () => {
       const id = await reply('Léa', 'yes')
       const at = scene.clock.now()
       await scene.mailLedger.enqueue(
-        id,
+        asGuestRsvpId(id),
         WEDDING,
         'cancelled',
         cancelledKey(at),
