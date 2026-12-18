@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { asAnnouncementId } from '../../../domain/shared/ids'
 import { asyncHandler } from '../middleware/asyncHandler'
-import { requireRole } from '../middleware/authz'
+import { requireCapability } from '../middleware/authz'
 import {
   ANNOUNCEMENT_WRITES_PER_ACCOUNT_PER_MINUTE,
   announcementWriteLimiter,
@@ -22,7 +22,7 @@ import type { HttpUseCases, RouteDeps } from '../useCases'
  * middle of the screen after an optional countdown, or a discreet text over the photographs.
  *
  * **A moderator's, not the owner's**, like the challenge: the person at the evening with a phone
- * is usually the moderator. A guest's token never reaches these routes (`requireRole` reads a
+ * is usually the moderator. A guest's token never reaches these routes (`requireCapability` reads a
  * session), so nobody who opens the wall's URL can write one.
  *
  * Five writes, so the CSRF gate and the no-store default apply as to every host route, plus an
@@ -54,7 +54,7 @@ export const announcementRoutes = ({ deps, usecases }: AnnouncementRouteDeps): R
   /** `GET /events/:eventSlug/announcements`: every announcement, with its state at the server clock. */
   router.get(
     '/events/:eventSlug/announcements',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
       eventSlugParams.parse(req.params)
@@ -73,7 +73,7 @@ export const announcementRoutes = ({ deps, usecases }: AnnouncementRouteDeps): R
   /** Schedules one, or launches it when no `at` is sent. */
   router.post(
     '/events/:eventSlug/announcements',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     writeLimiter,
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
@@ -97,7 +97,7 @@ export const announcementRoutes = ({ deps, usecases }: AnnouncementRouteDeps): R
 
   router.patch(
     '/events/:eventSlug/announcements/:announcementId',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     writeLimiter,
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
@@ -124,7 +124,7 @@ export const announcementRoutes = ({ deps, usecases }: AnnouncementRouteDeps): R
   /** "Lancer maintenant" and "Relancer": no body, the announcement starts at the server clock. */
   router.post(
     '/events/:eventSlug/announcements/:announcementId/launch',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     writeLimiter,
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
@@ -148,7 +148,7 @@ export const announcementRoutes = ({ deps, usecases }: AnnouncementRouteDeps): R
    */
   router.post(
     '/events/:eventSlug/announcements/:announcementId/end',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     writeLimiter,
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)
@@ -168,7 +168,7 @@ export const announcementRoutes = ({ deps, usecases }: AnnouncementRouteDeps): R
 
   router.delete(
     '/events/:eventSlug/announcements/:announcementId',
-    requireRole('moderator', deps),
+    requireCapability('moderate', deps),
     writeLimiter,
     asyncHandler(async (req, res) => {
       const scope = hostScopeOf(req)

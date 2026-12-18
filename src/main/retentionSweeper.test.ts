@@ -95,6 +95,8 @@ const noAnnouncements = {
 }
 const nothingPruned2 = { deliveries: 0, announcements: 0 }
 
+const noGuestMails = { noticed: 0, sent: 0, unsent: 0, skippedBudget: 0, stale: 0, failed: 0 }
+
 const noDigests = { claimed: 0, sent: 0, unsent: 0, skippedBudget: 0, failed: [] }
 
 const nothingSignups = { expired: 0, released: 0, erased: 0 }
@@ -111,6 +113,7 @@ const build = (overrides: Partial<RetentionSweeperDeps> = {}) => {
     purgeExpiredRsvps: async () => ({ deleted: 0 }),
     sweepSignups: async () => nothingSignups,
     pruneMailBudget: async () => ({ erased: 0 }),
+    sweepGuestMails: async () => noGuestMails,
     sweepRsvpNotices: async () => nobodyToldAboutReplies,
     sweepRsvpDigests: async () => noDigests,
     sweepEventNotices: async () => noEventNotices,
@@ -771,6 +774,10 @@ describe('makeRetentionFollowUp: the steps after a purge, shared with `npm run p
         order.push('mailCounts')
         return { erased: 0 }
       },
+      sweepGuestMails: async () => {
+        order.push('guestMails')
+        return noGuestMails
+      },
       sweepRsvpNotices: async () => {
         order.push('rsvpNotices')
         return nobodyToldAboutReplies
@@ -814,6 +821,7 @@ describe('makeRetentionFollowUp: the steps after a purge, shared with `npm run p
 
     expect(order).toEqual([
       'rsvpNotices',
+      'guestMails',
       'rsvps',
       'signups',
       'mailCounts',
@@ -835,6 +843,7 @@ describe('makeRetentionFollowUp: the steps after a purge, shared with `npm run p
       purgeExpiredRsvps: async () => ({ deleted: 0 }),
       sweepSignups: async () => nothingSignups,
       pruneMailBudget: async () => ({ erased: 0 }),
+      sweepGuestMails: async () => noGuestMails,
       sweepRsvpNotices: async () => nobodyToldAboutReplies,
       sweepRsvpDigests: async () => noDigests,
       sweepEventNotices: async () => noEventNotices,
@@ -946,6 +955,77 @@ describe('the warning before the replies are erased rides the follow-up (spec 32
         error: thrown instanceof Error ? thrown.message : thrown,
       })
     }
+  })
+})
+
+describe("the guests' mail queue rides the follow-up (spec 45, G3)", () => {
+  it('replays the queue before the replies are erased, so a queued mail still has its reply', async () => {
+    const order: string[] = []
+    const { sweeper } = build({
+      sweepGuestMails: async () => {
+        order.push('queue')
+        return noGuestMails
+      },
+      purgeExpiredRsvps: async () => {
+        order.push('erase')
+        return { deleted: 0 }
+      },
+    })
+
+    await sweeper.runOnce()
+
+    expect(order).toEqual(['queue', 'erase'])
+  })
+
+  it('says what it replayed, by counts, and what it could not examine', async () => {
+    const { sweeper, lines } = build({
+      sweepGuestMails: async () => ({
+        noticed: 2,
+        sent: 1,
+        unsent: 1,
+        skippedBudget: 3,
+        stale: 1,
+        failed: 2,
+      }),
+    })
+
+    await sweeper.runOnce()
+
+    expect(
+      lines.find((entry) => entry.message === "retention sweep replayed the guests' mails")
+        ?.context,
+    ).toEqual({ noticed: 2, sent: 1, unsent: 1, skippedBudget: 3, stale: 1 })
+    expect(
+      lines.find((entry) => entry.message === 'guest mails could not all be examined')?.context,
+    ).toEqual({ failed: 2 })
+  })
+
+  it('stays silent when the queue was empty', async () => {
+    const { sweeper, lines } = build()
+    await sweeper.runOnce()
+    expect(lines.map((entry) => entry.message)).not.toContain(
+      "retention sweep replayed the guests' mails",
+    )
+  })
+
+  it('never stops the erasure when it throws, and logs the error name only', async () => {
+    let erased = false
+    const { sweeper, lines } = build({
+      sweepGuestMails: async () => {
+        throw new TypeError('secret hote@example.test')
+      },
+      purgeExpiredRsvps: async () => {
+        erased = true
+        return { deleted: 0 }
+      },
+    })
+
+    await sweeper.runOnce()
+
+    expect(erased).toBe(true)
+    expect(lines.find((entry) => entry.message === 'guest mails failed')?.context).toEqual({
+      error: 'TypeError',
+    })
   })
 })
 

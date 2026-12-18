@@ -1,3 +1,4 @@
+import { isEventRole } from '../events/eventRole'
 import { isTermsVersion } from '../legal/termsOfUse'
 import { DomainError } from '../shared/errors'
 import { err, ok, type Result } from '../shared/result'
@@ -63,6 +64,10 @@ export interface AuditDetails {
  *   use case reads it from the box's configuration (`LEGAL_TERMS_VERSION`), which only the
  *   operator can set, at boot. A kind that admitted "any short string" would be the `id`
  *   kind this vocabulary refuses; this one is a name for a document, and is checked as one.
+ * - `eventRole`: one of the three event roles (`isEventRole`). **A closed set of three words**, so it is a
+ *   name for a role and cannot carry a person's text; it records who was made what
+ *   (`event.memberRoleChanged`, `event.memberRemoved`) without naming the person, who is the entry's actor
+ *   or already gone.
  * - `nullable` and `object`: composition, so a snapshot can say "this ceiling was unset".
  */
 export type DetailKind =
@@ -71,6 +76,7 @@ export type DetailKind =
   | { readonly type: 'instant' }
   | { readonly type: 'reason' }
   | { readonly type: 'termsVersion' }
+  | { readonly type: 'eventRole' }
   | { readonly type: 'nullable'; readonly of: DetailKind }
   | { readonly type: 'object'; readonly fields: DetailFields }
 
@@ -84,6 +90,7 @@ export const detail = {
   instant: { type: 'instant' } satisfies DetailKind,
   reason: { type: 'reason' } satisfies DetailKind,
   termsVersion: { type: 'termsVersion' } satisfies DetailKind,
+  eventRole: { type: 'eventRole' } satisfies DetailKind,
   nullable: (of: DetailKind): DetailKind => ({ type: 'nullable', of }),
   object: (fields: DetailFields): DetailKind => ({ type: 'object', fields }),
 }
@@ -139,6 +146,8 @@ const check = (kind: DetailKind, value: unknown, path: string): Checked => {
         : fail(path, 'wrongType')
     case 'termsVersion':
       return isTermsVersion(value) ? pass(value) : fail(path, 'wrongType')
+    case 'eventRole':
+      return isEventRole(value) ? pass(value) : fail(path, 'wrongType')
     case 'nullable':
       return value === null ? pass(null) : check(kind.of, value, path)
     case 'object':

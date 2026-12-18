@@ -191,12 +191,12 @@ describe('the console’s address', () => {
 })
 
 describe('the console’s sections', () => {
-  it('links the six sections, and marks the one that is open', async () => {
+  it('links the seven sections, and marks the one that is open', async () => {
     openConsole('/admin/site/accounts', consoleApi())
 
     const nav = await screen.findByRole('navigation', { name: fr.site.navLabel })
 
-    expect(nav.querySelectorAll('a')).toHaveLength(6)
+    expect(nav.querySelectorAll('a')).toHaveLength(7)
     expect(screen.getByRole('link', { name: fr.siteAnnouncements.nav })).toHaveAttribute(
       'href',
       '/admin/site/announcements',
@@ -207,6 +207,10 @@ describe('the console’s sections', () => {
     )
     expect(screen.getByRole('link', { name: fr.site.navClients })).not.toHaveAttribute(
       'aria-current',
+    )
+    expect(screen.getByRole('link', { name: fr.siteStats.nav })).toHaveAttribute(
+      'href',
+      '/admin/site/stats',
     )
     expect(screen.getByRole('link', { name: fr.site.takedownNav })).toHaveAttribute(
       'href',
@@ -412,12 +416,12 @@ describe('the console leads out to the other homes (H9)', () => {
     expect(within(nav).queryByRole('link', { name: fr.clientSpace.spaceLink })).toBeNull()
   })
 
-  it('keeps the exits out of the list of sections, which stays six', async () => {
+  it('keeps the exits out of the list of sections, which stays seven', async () => {
     openConsole('/admin/site', consoleApi())
 
     const sections = await screen.findByRole('navigation', { name: fr.site.navLabel })
 
-    expect(sections.querySelectorAll('a')).toHaveLength(6)
+    expect(sections.querySelectorAll('a')).toHaveLength(7)
   })
 })
 

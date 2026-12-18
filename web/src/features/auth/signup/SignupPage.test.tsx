@@ -72,6 +72,58 @@ describe('SignupPage', () => {
     expect(await screen.findByText(plain(fr.signup.sent))).toBeVisible()
   })
 
+  describe('the origin of the link (the "Create your wall" line)', () => {
+    it('sends from when the address carries a valid one', async () => {
+      for (const from of ['gallery', 'invitation', 'feed']) {
+        const api = fakeApi()
+        const view = renderSignup(api, `/signup?from=${from}`)
+        await fill()
+        await submit()
+
+        await waitFor(() =>
+          expect(api.requestSignup).toHaveBeenCalledWith(expect.objectContaining({ from })),
+        )
+        view.unmount()
+      }
+    })
+
+    it('sends nothing for an unknown from, and still signs up', async () => {
+      for (const route of [
+        '/signup?from=wall',
+        '/signup?from=gallery%26x%3D1',
+        '/signup?from=Gallery',
+        '/signup?from=',
+        '/signup',
+      ]) {
+        const api = fakeApi()
+        const view = renderSignup(api, route)
+        await fill()
+        await submit()
+
+        await waitFor(() => expect(api.requestSignup).toHaveBeenCalled())
+        expect(api.requestSignup).toHaveBeenCalledWith(
+          expect.not.objectContaining({ from: expect.anything() }),
+        )
+        view.unmount()
+      }
+    })
+
+    it('does not write the origin to localStorage, sessionStorage or a cookie', async () => {
+      const api = fakeApi()
+      renderSignup(api, '/signup?from=gallery')
+      await fill()
+      await submit()
+      await waitFor(() => expect(api.requestSignup).toHaveBeenCalled())
+
+      const stores = [
+        JSON.stringify({ ...localStorage }),
+        JSON.stringify({ ...sessionStorage }),
+        document.cookie,
+      ]
+      for (const store of stores) expect(store).not.toContain('gallery')
+    })
+  })
+
   it('sends the occasion and the date when they are given', async () => {
     const api = fakeApi()
     renderSignup(api)

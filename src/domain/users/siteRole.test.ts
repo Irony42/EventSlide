@@ -27,7 +27,7 @@ describe('isSiteRole', () => {
 describe('a site role is not an event role', () => {
   // The rule this whole item rests on, asserted rather than assumed. The two vocabularies
   // are checked in different places against different tables, and the day one value
-  // appears in both lists is the day `requireRole('owner')` can be satisfied by something
+  // appears in both lists is the day `requireCapability('manageEvent')` can be satisfied by something
   // that was never granted on the event.
   it.each(EVENT_ROLES)(
     'refuses the event role %s, which names authority inside an event',

@@ -38,6 +38,8 @@ export const CLIENT_ID = 'client-1'
 export interface InvitationOptions {
   /** What it admits to. Default: moderating `event-1`. */
   readonly to?: 'event' | 'client-owner' | 'client-member'
+  /** For an event invitation, the role it grants. Default `moderator`. */
+  readonly eventRole?: 'moderator' | 'cohost'
   readonly email?: string
   readonly delivery?: 'mail' | 'link'
   /** Who wrote it. `null` for a system provisioning; default the host. */
@@ -97,7 +99,7 @@ export const makeInvitationWorld = () => {
         email: options.email ?? NEWCOMER,
         userId: null,
         ...(to === 'event'
-          ? { eventId: EVENT_ID, eventRole: 'moderator' as const }
+          ? { eventId: EVENT_ID, eventRole: options.eventRole ?? ('moderator' as const) }
           : { clientId: CLIENT_ID, clientRole: to === 'client-owner' ? 'owner' : 'member' }),
         delivery: options.delivery ?? 'mail',
         createdBy: options.createdBy === undefined ? HOST_ID : options.createdBy,

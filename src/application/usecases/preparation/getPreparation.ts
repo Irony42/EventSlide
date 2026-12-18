@@ -1,3 +1,4 @@
+import { can } from '../../../domain/events/eventRole'
 import { preparationView, type PreparationView } from '../../../domain/preparation/preparationItems'
 import type { DomainError } from '../../../domain/shared/errors'
 import type { EventId, UserId } from '../../../domain/shared/ids'
@@ -86,7 +87,10 @@ export const makeGetPreparation =
         printOpenedAt: record.printOpenedAt,
         wallSeenAt: record.wallSeenAt,
         testWallServedAt: record.testWallServedAt,
-        hasOtherModerator: members.some((member) => member.role === 'moderator'),
+        // Somebody else who can moderate: a moderator, or a co-host (the owner reading is not 'someone else').
+        hasOtherModerator: members.some(
+          (member) => can(member.role, 'moderate') && member.userId !== actorId,
+        ),
         dismissedAt: record.dismissedAt,
         invitationEnabled: invite?.enabled ?? false,
         invitationsDeclinedAt: record.invitationsDeclinedAt,

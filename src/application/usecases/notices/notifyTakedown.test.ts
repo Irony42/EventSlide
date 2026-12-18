@@ -360,7 +360,7 @@ describe('notifyTakedown (A4)', () => {
     const hook = makeNotifyTakedown({
       ...world.deps,
       memberships: {
-        ownersToNotify: async () => [
+        hostsToNotify: async () => [
           {
             userId: HOST,
             email: 'not an address',

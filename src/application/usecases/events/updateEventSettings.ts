@@ -1,6 +1,7 @@
 import type { Event } from '../../../domain/events/event'
 import type { EventSettingsPatch } from '../../../domain/events/eventSettings'
 import { revealChangeViolation } from '../../../domain/events/eventRevealSettings'
+import { can, minimumRoleFor, type EventRole } from '../../../domain/events/eventRole'
 import { voiceSettingsViolation } from '../../../domain/events/eventGuestbookVoiceSettings'
 import { mergeWallSettings } from '../../../domain/events/eventWallSettings'
 import { DomainError } from '../../../domain/shared/errors'
@@ -70,9 +71,23 @@ const judge = (
   event: Event,
   patch: EventSettingsPatch,
   nowMs: number,
+  actorRole: EventRole,
 ): Result<Event, DomainError> => {
   const settings = event.settings.with(withMixedAnchor(event, patch, nowMs))
   if (!settings.ok) return settings
+
+  // How long the album is kept is the owner's alone (`setRetention`), yet it travels in the same patch as
+  // the appearance a co-host may change. So the rule is on the **change**, not on the key: the settings
+  // form sends the whole object back, and a co-host's every save carries the stored value, which passes.
+  // Judged on the merged result, so an absent key, `null` and a number all mean what they will mean once stored.
+  if (
+    settings.value.retentionDays !== event.settings.retentionDays &&
+    !can(actorRole, 'setRetention')
+  ) {
+    return err(
+      DomainError.forbidden('auth.forbidden', { required: minimumRoleFor('setRetention') }),
+    )
+  }
 
   // The reveal hour is judged here and not in the settings: it needs the clock (spec 23 rules 3
   // and 4), and only when it changes, so the same form sent back whole passes.
@@ -142,7 +157,7 @@ export const makeUpdateEventSettings =
     const event = await events.findById(eventId)
     if (event === null) return err(DomainError.notFound('event.notFound'))
 
-    const allowed = await requireEventRole(memberships, eventId, actorId, 'manage')
+    const allowed = await requireEventRole(memberships, eventId, actorId, 'manageEvent')
     if (!allowed.ok) return allowed
 
     const writable = requireWritable(event)
@@ -151,7 +166,7 @@ export const makeUpdateEventSettings =
     // Judged on the entity read at the top, so the answers to a bad request come before the
     // awaits below, in the order they always did.
     const nowMs = clock.now().getTime()
-    const judged = judge(event, patch, nowMs)
+    const judged = judge(event, patch, nowMs, allowed.value)
     if (!judged.ok) return judged
 
     // The client's ceilings (roadmap §10.5 / G2-05): the rule, and why it asks only of what this
@@ -166,7 +181,7 @@ export const makeUpdateEventSettings =
     // fresh entity instead (the ceilings were judged on what this save changes, which is the same).
     const current = await events.findById(eventId)
     if (current === null) return err(DomainError.notFound('event.notFound'))
-    const updated = judge(current, patch, nowMs)
+    const updated = judge(current, patch, nowMs, allowed.value)
     if (!updated.ok) return updated
 
     await events.save(updated.value)

@@ -423,6 +423,14 @@ describe('SqliteEventRepository', () => {
         status: 'pending',
         byteSize: 1_000,
       })
+      // Counted in photoCount, never in publishedCount: a rejected photo is not in the shared gallery.
+      insertPhoto(db, {
+        id: 'photo-mine-3',
+        eventId: 'evt-mine',
+        guestId: 'guest-mine',
+        status: 'rejected',
+        byteSize: 500,
+      })
 
       insertGuest(db, 'guest-other-1', 'evt-other')
       insertGuest(db, 'guest-other-2', 'evt-other')
@@ -436,10 +444,11 @@ describe('SqliteEventRepository', () => {
     })
 
     const counts: readonly { field: keyof EventSummary; expected: number }[] = [
-      { field: 'photoCount', expected: 2 },
+      { field: 'photoCount', expected: 3 },
       { field: 'pendingCount', expected: 1 },
+      { field: 'publishedCount', expected: 1 },
       { field: 'guestCount', expected: 1 },
-      { field: 'usedBytes', expected: 3_000 },
+      { field: 'usedBytes', expected: 3_500 },
     ]
 
     it.each(counts)('reports $field for that event alone', async ({ field, expected }) => {
@@ -459,9 +468,49 @@ describe('SqliteEventRepository', () => {
       expect(await repo.countsOf(asEventId('evt-other'))).toEqual({
         photoCount: 1,
         pendingCount: 1,
+        publishedCount: 0,
         guestCount: 2,
         usedBytes: 9_000,
       })
+    })
+  })
+
+  describe('publishedCount guards', () => {
+    // A published photo that is a rehearsal photo, or that was taken down after a complaint, is not in the
+    // shared gallery: counting it would offer the album card for an evening whose link opens on nothing.
+    const seedPublished = async (extra: string): Promise<void> => {
+      await repo.save(anEvent({ id: 'evt-guards', ownerId: HOST }))
+      insertGuest(db, 'guest-guards', 'evt-guards')
+      insertPhoto(db, {
+        id: 'photo-real',
+        eventId: 'evt-guards',
+        guestId: 'guest-guards',
+        status: 'published',
+        byteSize: 100,
+      })
+      insertPhoto(db, {
+        id: 'photo-odd',
+        eventId: 'evt-guards',
+        guestId: 'guest-guards',
+        status: 'published',
+        byteSize: 100,
+      })
+      db.prepare(`UPDATE photos SET ${extra} WHERE id = 'photo-odd'`).run()
+    }
+
+    it.each([
+      ['a rehearsal photo', 'is_test = 1'],
+      ['a taken-down photo', `taken_down_at = '${AT.toISOString()}'`],
+    ])('does not count %s as published, and photoCount agrees', async (_label, set) => {
+      await seedPublished(set)
+
+      const [row] = await repo.listForUser(HOST)
+      const counts = await repo.countsOf(asEventId('evt-guards'))
+
+      expect(row?.publishedCount).toBe(1)
+      expect(counts.publishedCount).toBe(1)
+      expect(row?.photoCount).toBe(1)
+      expect(counts.photoCount).toBe(1)
     })
   })
 
@@ -788,6 +837,21 @@ describe('SqliteEventRepository', () => {
 
       expect(settings?.allowGuestbook).toBe(true)
       expect(settings?.guestbookOnWall).toBe(false)
+    })
+
+    it('reads an event written before the signup line as inviting its guests, and keeps a host who turned it off', async () => {
+      await repo.save(anEvent({ id: 'evt-1' }))
+      db.prepare(`UPDATE events SET settings = ? WHERE id = ?`).run(
+        json({ guestSignupInvite: undefined }),
+        'evt-1',
+      )
+      expect((await repo.findById(asEventId('evt-1')))?.settings.guestSignupInvite).toBe(true)
+
+      db.prepare(`UPDATE events SET settings = ? WHERE id = ?`).run(
+        json({ guestSignupInvite: false }),
+        'evt-1',
+      )
+      expect((await repo.findById(asEventId('evt-1')))?.settings.guestSignupInvite).toBe(false)
     })
 
     it('reads an event written before guests could save a photograph as closed to saving (spec 24)', async () => {

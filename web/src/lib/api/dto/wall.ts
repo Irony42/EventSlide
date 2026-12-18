@@ -153,6 +153,11 @@ export interface WallResponse {
   /** Guests may save a photograph from the feed (spec 24); read at the time of the request. */
   readonly guestSaveEnabled: boolean
   /**
+   * The host's `guestSignupInvite`, for the guest feed. The projected wall reads this payload too and never
+   * renders it: nothing on the screen of the room links to a signup.
+   */
+  readonly signupInvite: boolean
+  /**
    * What the room is meant to look like.
    *
    * On this response rather than behind a second request, so the wall never paints a

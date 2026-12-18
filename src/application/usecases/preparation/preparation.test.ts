@@ -110,6 +110,15 @@ describe('getPreparation', () => {
     ])
   })
 
+  it('lets a co-host in, since preparing the evening is a host’s work', async () => {
+    const { get, memberships } = await scene()
+    memberships.seed({ eventId: WEDDING, userId: MODERATOR, role: 'cohost', grantedAt: AT })
+
+    const result = await get({ eventId: WEDDING, actorId: MODERATOR })
+
+    expect(result.ok).toBe(true)
+  })
+
   it('answers a moderator and a stranger as an event that is not there', async () => {
     const { get, memberships } = await scene()
     memberships.seed({ eventId: WEDDING, userId: MODERATOR, role: 'moderator', grantedAt: AT })

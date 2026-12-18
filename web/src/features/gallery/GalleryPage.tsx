@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { CreateWallLine } from '../../app/CreateWallLine'
 import { Badge } from '../../design-system/components/Badge'
 import { Button } from '../../design-system/components/Button'
 import { Icon } from '../../design-system/components/Icon'
@@ -299,6 +300,9 @@ export function GalleryPage() {
           </a>
         </div>
       )}
+
+      {/* After the grid, outside the viewer: the line is not photo content, and a lightbox is no place for it. */}
+      <CreateWallLine from="gallery" enabled={gallery.signupInvite} text={t.signupInvite.line} />
 
       <GalleryViewer
         photo={viewing}

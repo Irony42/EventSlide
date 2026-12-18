@@ -94,7 +94,7 @@ describe('revokeGuest', () => {
   /**
    * A caller with no part in this event gets the answer an unknown event gets. 403
    * would confirm the event exists and make this an enumeration oracle for other
-   * people's weddings — the same reason `requireRole` answers 404.
+   * people's weddings — the same reason `requireCapability` answers 404.
    */
   it('refuses a host of another event, and says nothing about this one', async () => {
     const result = await revokeLea(GALA_HOST)

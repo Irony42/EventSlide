@@ -33,6 +33,12 @@ export interface Route {
   readonly method: string
   readonly path: string
   /**
+   * The event capability the route's guard asks (`requireCapability` tags its handler), or `null`
+   * when no handler of the route carries one. A host route with `null` is a route nobody decided
+   * about, which `eventRoleMatrix.container.test.ts` turns into a failure.
+   */
+  readonly capability: string | null
+  /**
    * Where the router that carries this route is mounted **on the app** — the outermost one,
    * however deeply the route is nested inside it. That is the router a request enters
    * first, and therefore the one whose gate it meets.
@@ -241,6 +247,17 @@ const isSubApp = (layer: Record<string, unknown>): boolean => {
   )
 }
 
+/** The capability a route's guard declares, read off the handlers of its own stack. */
+const capabilityOf = (route: Record<string, unknown>): string | null => {
+  const stack = route['stack']
+  if (!Array.isArray(stack)) return null
+  for (const layer of stack as unknown[]) {
+    const tag = propertiesOf(propertiesOf(layer)?.['handle'])?.['capability']
+    if (typeof tag === 'string') return tag
+  }
+  return null
+}
+
 /**
  * The routes the assembled app actually serves, each with the router mount it sits on.
  *
@@ -280,9 +297,10 @@ export const mountedRoutes = (app: Express): readonly Route[] => {
         }
         const methods = propertiesOf(route['methods'])
         if (methods === null) continue
+        const capability = capabilityOf(route)
         for (const [method, enabled] of Object.entries(methods)) {
           if (enabled === true) {
-            found.push({ method, path: `${prefix}${path}`, mount: mount ?? prefix })
+            found.push({ method, path: `${prefix}${path}`, mount: mount ?? prefix, capability })
           }
         }
         continue
