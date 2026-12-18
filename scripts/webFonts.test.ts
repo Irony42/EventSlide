@@ -37,6 +37,8 @@ const faces: Face[] = [...TOKENS.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) 
   }
 })
 
+const LATIN_ONLY = new Set(['Bowlby One'])
+
 const slug = (family: string): string => family.replace(/\s+/g, '')
 
 describe('web font faces', () => {
@@ -64,6 +66,9 @@ describe('web font faces', () => {
 
   it('ships latin and latin-ext for every face', () => {
     for (const face of faces) {
+      // Google publishes no latin-ext subset of Bowlby One: the French, German, Spanish, Italian and
+      // Portuguese letters are all in its latin subset, and a rarer letter falls back to the next face.
+      if (LATIN_ONLY.has(face.family)) continue
       const twin = face.file.endsWith('-latin-ext.woff2')
         ? face.file.replace('-latin-ext.woff2', '-latin.woff2')
         : face.file.replace('-latin.woff2', '-latin-ext.woff2')
@@ -98,5 +103,16 @@ describe('web font faces', () => {
     expect(has('Bricolage Grotesque', 'normal', '400')).toBe(true)
     expect(has('Bricolage Grotesque', 'normal', '800')).toBe(true)
     expect(has('Playfair Display', 'normal', '900')).toBe(true)
+  })
+
+  it('declares the faces of Quine and Grille (spec 46, P1)', () => {
+    const has = (family: string, weight: string): boolean =>
+      faces.some((f) => f.family === family && f.style === 'normal' && f.weight === weight)
+    expect(has('Bowlby One', '400')).toBe(true)
+    expect(has('Rubik', '700')).toBe(true)
+    expect(has('Bricolage Grotesque', '500')).toBe(true)
+    expect(has('Bricolage Grotesque', '700')).toBe(true)
+    expect(has('Inter Tight', '700 800')).toBe(true)
+    expect(has('Inter', '400 600')).toBe(true)
   })
 })
