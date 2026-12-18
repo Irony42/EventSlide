@@ -1,0 +1,369 @@
+/*
+ * The designs of spec 46 (cards of the 2026 lot): Quine and Grille so far. Each is a drawing on an
+ * A6 portrait in `cqw`, the card's own width, like the fifteen of `PrintCard.module.css`; the
+ * geometry is the mock-up's (`cartes.html`), widened where the 7 pt floor needs room. Every
+ * colour is a token of `tokens.css` (`[data-print-card]`).
+ *
+ * The QR is built by `PrintCard` and sized by its `.qr` rule (`--qr-share`) and by nothing here:
+ * `printKit.contract.test.ts` fails on any rule of this file that names `.qr`. A design only
+ * places it, through a wrapper.
+ *
+ * Every text is a box of a fixed size (`data-text`, `data-fit`, `data-fit-floor`,
+ * `data-fit-strict`): `useFitText` shrinks it to the floor of 2.35cqw, and then reports it
+ * (`data-clipped`) instead of cutting it. The box centres its text with `safe center`, so that an
+ * overflow goes down, where `scrollHeight` sees it.
+ */
+
+article[data-print-card='quine'] {
+  background: var(--pd-quine-paper);
+}
+
+.face {
+  position: absolute;
+  inset: 4.8cqw;
+  overflow: hidden;
+}
+
+/* A box a text lives in: the size is the design's, the text only shrinks inside it. */
+.box {
+  position: absolute;
+  display: flex;
+  align-items: safe center;
+  overflow-wrap: anywhere;
+}
+
+.box > span {
+  display: block;
+  inline-size: 100%;
+}
+
+.nb {
+  white-space: nowrap;
+}
+
+/* The small line every card prints for a phone that cannot read the QR. */
+.fallback {
+  position: absolute;
+  inset-inline: 1.2cqw;
+  color: var(--pd-ink-soft);
+  font-size: 2.6cqw;
+  line-height: 1.15;
+  max-block-size: none;
+}
+
+/* ============================================================== Quine: the association's bingo card */
+
+.qBand {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: 18cqw;
+  background: var(--pd-color);
+  color: var(--pd-paper);
+}
+
+.qTitle {
+  inset-inline-start: 2.6cqw;
+  inset-block-start: 1.6cqw;
+  inline-size: 66cqw;
+  block-size: 14.8cqw;
+  font: 400 6.6cqw/1.02 var(--pd-font-bowlby);
+}
+
+.qSticker {
+  position: absolute;
+  inset-inline-end: 2.4cqw;
+  inset-block-start: 1.8cqw;
+  inline-size: 14.4cqw;
+  block-size: 14.4cqw;
+  border-radius: 50%;
+  background: var(--pd-quine-yellow);
+  color: var(--pd-quine-ink);
+  transform: rotate(9deg);
+}
+
+.qStickerText {
+  inset-inline-start: 1.2cqw;
+  inset-block-start: 3.7cqw;
+  inline-size: 12cqw;
+  block-size: 7cqw;
+  justify-content: center;
+  text-align: center;
+  font: 400 3.1cqw/1.05 var(--pd-font-bowlby);
+}
+
+.qGrid {
+  position: absolute;
+  inset-inline-start: 1.2cqw;
+  inset-block-start: 19.6cqw;
+  inline-size: 88cqw;
+  block-size: 102.7cqw;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: repeat(7, 1fr);
+  border-block-start: 0.4cqw solid var(--pd-quine-ink);
+  border-inline-start: 0.4cqw solid var(--pd-quine-ink);
+}
+
+.qCell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-inline-end: 0.4cqw solid var(--pd-quine-ink);
+  border-block-end: 0.4cqw solid var(--pd-quine-ink);
+  background: color-mix(in srgb, var(--tint, transparent) 12%, var(--pd-quine-paper));
+  color: var(--pd-quine-ink);
+  font: 700 6.4cqw/1 var(--pd-font-rubik);
+  font-variant-numeric: tabular-nums;
+}
+
+.qCell[data-column='0'],
+.qCell[data-column='3'] {
+  --tint: var(--pd-quine-green);
+}
+
+.qCell[data-column='1'],
+.qCell[data-column='4'] {
+  --tint: var(--pd-quine-pink);
+}
+
+.qCell[data-column='2'],
+.qCell[data-column='5'] {
+  --tint: var(--pd-quine-yellow);
+}
+
+.qCell > i {
+  position: relative;
+  z-index: 1;
+  font-style: normal;
+}
+
+/* A token over a number: round, in the colour of its place in the card, the number kept legible. */
+.qToken {
+  position: absolute;
+  inset: 1.7cqw;
+  border-radius: 50%;
+  background: var(--token);
+}
+
+.qTokenGreen {
+  --token: var(--pd-quine-green);
+}
+
+.qTokenPink {
+  --token: var(--pd-quine-pink);
+}
+
+.qTokenYellow {
+  --token: var(--pd-quine-yellow);
+}
+
+.qCell[data-on='green'] > i {
+  color: var(--pd-paper);
+}
+
+.qCell[data-on='pink'] > i,
+.qCell[data-on='yellow'] > i {
+  text-shadow:
+    0 0 0.5cqw var(--pd-paper),
+    0 0 0.5cqw var(--pd-paper),
+    0 0 0.9cqw var(--pd-paper);
+}
+
+/* The free cell, in the event's colour, says "Free" and the table. */
+.qFree {
+  background: var(--pd-color);
+  color: var(--pd-paper);
+  padding: 0.5cqw;
+  text-align: center;
+}
+
+.qFreeWord {
+  position: relative;
+  inset: auto;
+  inline-size: 12.4cqw;
+  block-size: 4.6cqw;
+  justify-content: center;
+  font: 400 3.4cqw/1 var(--pd-font-bowlby);
+}
+
+.qFreeTable {
+  position: relative;
+  inset: auto;
+  inline-size: 12.4cqw;
+  block-size: 6.4cqw;
+  justify-content: center;
+  font: 700 2.8cqw/1.1 var(--pd-font-bricolage);
+}
+
+.qFreeStack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The QR's square: the 3 x 3 cells it stands on, white, framed like the grid. */
+.qZone {
+  position: absolute;
+  inset-inline-start: 15.87cqw;
+  inset-block-start: 48.94cqw;
+  inline-size: 44.01cqw;
+  block-size: 44.01cqw;
+  z-index: 2;
+  background: var(--pd-paper);
+  outline: 0.4cqw solid var(--pd-quine-ink);
+  line-height: 0;
+}
+
+.qStrike {
+  position: absolute;
+  inset-inline-start: 1.8cqw;
+  inset-block-start: 107.6cqw;
+  inline-size: 86.8cqw;
+  block-size: 14.67cqw;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.qStrike path {
+  stroke: var(--pd-quine-pink);
+  opacity: 0.6;
+}
+
+.qFoot {
+  position: absolute;
+  inset-inline-start: 1.2cqw;
+  inset-block-start: 123.4cqw;
+  inline-size: 88cqw;
+  block-size: 8.4cqw;
+  border-block-start: 0.5cqw solid var(--pd-quine-ink);
+  color: var(--pd-quine-ink);
+}
+
+.qTag {
+  inset-inline-start: 0;
+  inset-block-start: 1cqw;
+  inline-size: 54cqw;
+  block-size: 6.4cqw;
+  font: 700 3.3cqw/1.12 var(--pd-font-bricolage);
+}
+
+.qDate {
+  inset-inline-end: 0;
+  inset-block-start: 1cqw;
+  inline-size: 32cqw;
+  block-size: 6.4cqw;
+  text-align: end;
+  font: 500 2.8cqw/1.12 var(--pd-font-bricolage);
+}
+
+.qHousehold {
+  inset-inline-start: 1.2cqw;
+  inset-block-start: 131.9cqw;
+  inline-size: 88cqw;
+  block-size: 3.2cqw;
+  font: 700 2.6cqw/1.1 var(--pd-font-bricolage);
+  color: var(--pd-quine-ink);
+}
+
+.qFallback {
+  inset-block-start: 135.2cqw;
+  block-size: 3.2cqw;
+  inline-size: 88cqw;
+  font: 500 2.6cqw/1.1 var(--pd-font-bricolage);
+  color: var(--pd-ink-soft);
+}
+
+/* ============================================================== Grille: the Swiss poster */
+
+.gSvg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+}
+
+.gDigit {
+  font-family: var(--pd-font-inter-tight);
+  font-weight: 800;
+  fill: var(--pd-grille-ink);
+  letter-spacing: -0.04em;
+}
+
+.gDisc {
+  fill: var(--pd-color);
+  mix-blend-mode: multiply;
+}
+
+.gDiscLine {
+  fill: none;
+  stroke: var(--pd-color);
+  stroke-width: 1.5;
+  mix-blend-mode: normal;
+}
+
+.gTitle {
+  inset-inline-start: 9cqw;
+  inset-block-start: 1.6cqw;
+  inline-size: 78cqw;
+  block-size: 15cqw;
+  align-items: safe flex-start;
+  font: 700 7cqw/1.08 var(--pd-font-inter-tight);
+  letter-spacing: -0.015em;
+  color: var(--pd-grille-ink);
+}
+
+.gDate {
+  inset-inline-start: 9cqw;
+  inset-block-start: 17.4cqw;
+  inline-size: 78cqw;
+  block-size: 8.6cqw;
+  align-items: safe flex-start;
+  font: 400 3.4cqw/1.28 var(--pd-font-inter);
+  color: var(--pd-grille-grey);
+}
+
+.gQr {
+  position: absolute;
+  inset-inline-start: 9cqw;
+  inset-block-end: 0;
+  z-index: 2;
+  line-height: 0;
+}
+
+.gHousehold {
+  inset-inline-start: 52.5cqw;
+  inset-block-start: 98.6cqw;
+  inline-size: 37.9cqw;
+  block-size: 6.2cqw;
+  align-items: safe flex-end;
+  font: 600 2.6cqw/1.15 var(--pd-font-inter);
+  color: var(--pd-grille-ink);
+  z-index: 2;
+}
+
+.gTagline {
+  inset-inline-start: 52.5cqw;
+  inset-block-start: 105.4cqw;
+  inline-size: 37.9cqw;
+  block-size: 26.4cqw;
+  align-items: safe flex-end;
+  font: 600 3.6cqw/1.25 var(--pd-font-inter);
+  color: var(--pd-grille-ink);
+  z-index: 2;
+}
+
+/* The fallback runs up the left edge, read from the bottom: it is the text the code can be typed from. */
+.gVertical {
+  inset-inline-start: 0.4cqw;
+  inset-block-start: 4cqw;
+  inline-size: 3.6cqw;
+  block-size: 124cqw;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font: 600 2.7cqw/1.15 var(--pd-font-inter);
+  color: var(--pd-grille-ink);
+  align-items: stretch;
+}

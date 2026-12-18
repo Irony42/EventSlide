@@ -1384,6 +1384,11 @@ export const pt: UiText = {
       seventies: 'Anos 70',
       nuit: 'Noite',
       guirlande: 'Guirlanda',
+      quine: 'Bingo',
+      carreau: 'Azulejo',
+      conserve: 'Conserva',
+      fanzine: 'Fanzine',
+      grille: 'Grade',
     },
     printSwatchNames: {
       coral: 'Coral',
@@ -1422,6 +1427,9 @@ export const pt: UiText = {
     printKitColourEvent: 'Cor da festa',
     printKitColourCustom: 'Outra cor',
     printKitInkHeavy: 'Fundo chapado: este modelo gasta muita tinta.',
+    printKitDisc: 'Disco da grade',
+    printDiscFill: 'Disco cheio',
+    printDiscOutline: 'Só o contorno',
     printWorkshopLabel: 'Configurações do cartão',
     printPanelTexts: 'Textos',
     printPanelColours: 'Cores',
@@ -3794,6 +3802,10 @@ export const pt: UiText = {
     boom: 'Escaneie!',
     meanwhileTable: (table: string) => `Enquanto isso, na mesa ${table}…`,
     meanwhile: 'Enquanto isso, no telão…',
+    /* Spec 46: the fixed words of the designs, one block per design. */
+    designs: {
+      quine: { sticker: 'BINGO\n!', free: 'Livre' },
+    },
   },
   challenge: {
     title: 'Desafio de fotos',

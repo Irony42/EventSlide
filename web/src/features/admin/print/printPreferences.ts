@@ -3,7 +3,9 @@ import { PRINT_FORMATS, PRINT_INKS, isHexColour, type PrintFormat, type PrintInk
 import { isPrintPanel, type PrintPanel } from './printWorkshop'
 import {
   PRINT_TEXT_LIMITS,
+  isGrilleDisc,
   isPrintDesign,
+  type GrilleDisc,
   type PrintDesign,
   type PrintTextField,
 } from '../../../lib/print/printDesigns'
@@ -34,6 +36,8 @@ export interface PrintPreferences {
   /** Where the photograph is anchored when it is cropped, in percent of each side. */
   readonly focusX?: number
   readonly focusY?: number
+  /** Grille's disc (spec 46): flat or outline; absent is flat. */
+  readonly disc?: GrilleDisc
   /** The rail entry that was open, so the page opens where the host left it. */
   readonly panel?: PrintPanel
 }
@@ -69,8 +73,20 @@ export const readPrintPreferences = (slug: string): PrintPreferences => {
     if (raw === null) return {}
     const parsed: unknown = JSON.parse(raw)
     if (typeof parsed !== 'object' || parsed === null) return {}
-    const { format, language, ink, logo, design, texts, steps, colour, focusX, focusY, panel } =
-      parsed as Record<string, unknown>
+    const {
+      format,
+      language,
+      ink,
+      logo,
+      design,
+      texts,
+      steps,
+      colour,
+      focusX,
+      focusY,
+      panel,
+      disc,
+    } = parsed as Record<string, unknown>
     const keptTexts = textsOf(texts)
     return {
       ...(isFormat(format) ? { format } : {}),
@@ -83,6 +99,7 @@ export const readPrintPreferences = (slug: string): PrintPreferences => {
       ...(isHexColour(colour) ? { colour: colour.toLowerCase() } : {}),
       ...(isPercent(focusX) ? { focusX } : {}),
       ...(isPercent(focusY) ? { focusY } : {}),
+      ...(isGrilleDisc(disc) ? { disc } : {}),
       ...(isPrintPanel(panel) ? { panel } : {}),
     }
   } catch {
