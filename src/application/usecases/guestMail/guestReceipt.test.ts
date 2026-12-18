@@ -226,6 +226,16 @@ describe('an address given with a reply, and its receipt (spec 45)', () => {
       expect(await mails()).toHaveLength(1)
     })
 
+    it('pins the G1 key to the address: A, then B, then A again the same day sends no second G1 for A', async () => {
+      await update({ email: ADDRESS })
+      await update({ email: 'autre@example.test' })
+      await update({ email: ADDRESS })
+
+      const sent = await mails()
+
+      expect(sent.map((mail) => mail.to)).toEqual([ADDRESS, 'autre@example.test'])
+    })
+
     it('gives a changed address its own G1 and its own stop token, and the old link stops nothing', async () => {
       await update({ email: ADDRESS })
       const first = await held()

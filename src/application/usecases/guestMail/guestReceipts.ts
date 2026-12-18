@@ -86,6 +86,8 @@ export const makeGuestMailReceipts = (deps: GuestMailReceiptDeps): GuestMailRece
         eventId: event.id,
         rsvpId,
         kind: 'receipt',
+        // One G1 per reply **and per address**: a changed address is a new G1, and going back to an address that already
+        // had its G1 (A, then B, then A the same day) sends none again. Intended (guestReceipt.test.ts pins it).
         key: `receipt@${addressKey(contact.email, deps.digest)}`,
         fresh: true,
         quiet: false,
