@@ -1025,6 +1025,7 @@ describe('the host event routes', () => {
           status: 'draft',
           photoCount: 2,
           pendingCount: 1,
+          publishedCount: 1,
           guestCount: 3,
           usedBytes: 3_000_000,
           createdAt: AT.toISOString(),
@@ -1196,6 +1197,7 @@ describe('the host event routes', () => {
         // A brand-new event: no photos, no guests, nothing used.
         photoCount: 0,
         pendingCount: 0,
+        publishedCount: 0,
         guestCount: 0,
         usedBytes: 0,
       })
@@ -1694,6 +1696,7 @@ describe('the host event routes', () => {
         quotaBytes: 5_000_000_000,
         photoCount: 2,
         pendingCount: 1,
+        publishedCount: 1,
         guestCount: 3,
         usedBytes: 3_000_000,
         settings: {

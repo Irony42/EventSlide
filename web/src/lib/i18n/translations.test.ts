@@ -82,6 +82,7 @@ describe('the scope', () => {
       [
         'about',
         'admin',
+        'albumCard',
         'announcement',
         'app',
         'auth',

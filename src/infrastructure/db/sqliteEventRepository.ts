@@ -124,6 +124,7 @@ interface SummaryRow {
   readonly theme: string | null
   readonly photo_count: number
   readonly pending_count: number
+  readonly published_count: number
   readonly guest_count: number
   readonly used_bytes: number
 }
@@ -131,6 +132,7 @@ interface SummaryRow {
 interface CountsRow {
   readonly photo_count: number
   readonly pending_count: number
+  readonly published_count: number
   readonly guest_count: number
   readonly used_bytes: number
 }
@@ -562,11 +564,18 @@ const toEvent = (row: EventRow): Event =>
 const toCounts = (row: CountsRow): EventCounts => ({
   photoCount: row.photo_count,
   pendingCount: row.pending_count,
+  publishedCount: row.published_count,
   guestCount: row.guest_count,
   usedBytes: row.used_bytes,
 })
 
-const NO_COUNTS: EventCounts = { photoCount: 0, pendingCount: 0, guestCount: 0, usedBytes: 0 }
+const NO_COUNTS: EventCounts = {
+  photoCount: 0,
+  pendingCount: 0,
+  publishedCount: 0,
+  guestCount: 0,
+  usedBytes: 0,
+}
 
 /**
  * The look a dashboard card wears. Cosmetic, so a theme that cannot be read is the product's own
@@ -608,6 +617,9 @@ const COUNT_COLUMNS = `(SELECT COUNT(*) FROM photos p
               (SELECT COUNT(*) FROM photos p
                 WHERE p.event_id = e.id AND p.status = 'pending'
                   AND p.taken_down_at IS NULL AND p.is_test = 0)                         AS pending_count,
+              (SELECT COUNT(*) FROM photos p
+                WHERE p.event_id = e.id AND p.status = 'published'
+                  AND p.taken_down_at IS NULL AND p.is_test = 0)                         AS published_count,
               (SELECT COUNT(*) FROM guests g
                 WHERE g.event_id = e.id AND g.via_rsvp = 0 AND g.is_test = 0)            AS guest_count,
               ${eventHoldingBytesSum('e.id')}                           AS used_bytes`

@@ -69,6 +69,7 @@ describe('getEventView', () => {
     expect(view.counts).toEqual({
       photoCount: 2,
       pendingCount: 1,
+      publishedCount: 1,
       guestCount: 1,
       usedBytes: 3_000,
     })
@@ -82,6 +83,7 @@ describe('getEventView', () => {
     expect(view.counts).toEqual({
       photoCount: 3,
       pendingCount: 1,
+      publishedCount: 2,
       guestCount: 2,
       usedBytes: 150_000,
     })
