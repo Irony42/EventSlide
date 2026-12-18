@@ -1,7 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { trackedDetails } from '../../../domain/guestMail/trackedDetails'
 import { asEventId, asGuestRsvpId } from '../../../domain/shared/ids'
-import { OWNER, PARTY, WEDDING, rsvpScene, type RsvpScene } from '../../testing/rsvpScene'
+import {
+  GALA,
+  OWNER,
+  PARTY,
+  STRANGER,
+  WEDDING,
+  rsvpScene,
+  type RsvpScene,
+} from '../../testing/rsvpScene'
 
 /**
  * G4, "L'invitation a changé", and the sweep that sends it (spec 45, PR 5): the day, the hour, the venue's name or the
@@ -400,6 +408,44 @@ describe('G4, the invitation changed (spec 45)', () => {
     expect(await scene.sweepGuestMails()).toMatchObject({ sent: 1 })
   })
 
+  describe('a round that waits when the party begins', () => {
+    it('is closed and counted when the daily gap is what kept it waiting', async () => {
+      await reply('Lea', 'yes')
+      morning()
+      await edit({ venueName: 'Le Moulin' })
+      scene.clock.advance(2 * HOUR)
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 1 })
+      scene.clock.advance(HOUR)
+      await edit({ venueName: 'La Ferme' })
+      scene.clock.advance(2 * HOUR)
+      // The day's gap: the second round waits.
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0, stale: 0 })
+      expect((await state())?.detailsChangedAt).not.toBeNull()
+
+      scene.clock.set(new Date('2026-12-13T18:30:00.000Z'))
+      const report = await scene.sweepGuestMails()
+
+      expect(report).toMatchObject({ sent: 0, stale: 1 })
+      expect(await state()).toMatchObject({ detailsChangedAt: null, changeMailsSent: 1 })
+      expect(await unsent()).toBe(1)
+      expect(await scene.sweepGuestMails()).toMatchObject({ stale: 0 })
+      expect(await unsent()).toBe(1)
+    })
+
+    it('is closed when the two hours were what kept it waiting, and the guests it did not tell are counted', async () => {
+      await reply('Lea', 'yes')
+      await reply('Hugo', 'maybe')
+      scene.clock.set(new Date('2026-12-13T17:00:00.000Z'))
+      await edit({ venueName: 'Le Moulin' })
+      scene.clock.set(new Date('2026-12-13T18:30:00.000Z'))
+
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0, stale: 1 })
+
+      expect(await state()).toMatchObject({ detailsChangedAt: null })
+      expect(await unsent()).toBe(2)
+    })
+  })
+
   describe('what stops it', () => {
     beforeEach(async () => {
       await reply('Lea', 'yes')
@@ -562,6 +608,98 @@ describe('G4, the invitation changed (spec 45)', () => {
       expect(await unsent()).toBe(7)
     })
 
+    it('counts a round once as soon as one mail left, and a save after a partial round continues it: nobody is told twice', async () => {
+      await twelve()
+      limit(5)
+      await scene.sweepGuestMails()
+      expect(await state()).toMatchObject({ changeMailsSent: 1 })
+      expect((await state())?.lastChangeMailAt).not.toBeNull()
+      expect((await state())?.changeRoundAt).not.toBeNull()
+      expect((await state())?.detailsChangedAt).not.toBeNull()
+      const told = new Set(toldTo())
+
+      scene.clock.advance(DAY)
+      await edit({ venueName: 'La Ferme' })
+      scene.clock.advance(2 * HOUR)
+      // The round goes on: neither the day's gap nor the cap of three stand in its way, nor a second count.
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 5 })
+      expect(await state()).toMatchObject({ changeMailsSent: 1 })
+      for (const address of toldTo().slice(5)) expect(told.has(address)).toBe(false)
+      scene.clock.advance(DAY)
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 2 })
+
+      expect(changeMails()).toHaveLength(12)
+      expect(new Set(toldTo()).size).toBe(12)
+      expect(await state()).toMatchObject({
+        detailsChangedAt: null,
+        changeMailsSent: 1,
+        changeRoundAt: null,
+      })
+      expect(changeMails().at(-1)?.text).toContain('La Ferme')
+    })
+
+    it('does not let a partial round be followed by a second one the same day', async () => {
+      await twelve()
+      limit(5)
+      await scene.sweepGuestMails()
+      // The partial round stands for the day's change mail: it was counted when the first guest was told.
+      expect((await state())?.lastChangeMailAt).toEqual(scene.clock.now())
+      expect(await state()).toMatchObject({ changeMailsSent: 1 })
+    })
+
+    it('serves the event whose change is the oldest first when the budget is short, not the lowest id', async () => {
+      // The gala sorts after the wedding by id, and its change is the older one.
+      await scene.save({
+        eventId: GALA,
+        actorId: STRANGER,
+        title: 'Gala',
+        venueName: 'Salle',
+        ...PARTY,
+      })
+      await scene.enable({ eventId: GALA, actorId: STRANGER })
+      await scene.saveForm({ eventId: GALA, actorId: STRANGER, enabled: true })
+      await scene.invites.setChangeTracking(GALA, {
+        mailed: trackedDetails((await scene.invites.findByEvent(GALA))!.content),
+        changedAt: null,
+      })
+      const sent = await scene.submit({
+        token: (await scene.invites.findByEvent(GALA))!.token.value,
+        name: 'Gala guest',
+        answer: 'yes',
+        adults: 1,
+        email: ADDRESS('gala'),
+      })
+      expect(sent.ok ? 'ok' : sent.error.code).toBe('ok')
+      await scene.guestMail.idle()
+      await reply('Lea', 'yes')
+      morning()
+      await scene.save({ eventId: GALA, actorId: STRANGER, venueName: 'Le Moulin' })
+      scene.clock.advance(HOUR)
+      await edit({ venueName: 'Le Moulin' })
+      scene.clock.advance(2 * HOUR)
+      limit(1)
+
+      await scene.sweepGuestMails()
+
+      expect(toldTo()).toEqual([ADDRESS('gala')])
+      expect((await state())?.detailsChangedAt).not.toBeNull()
+    })
+
+    it('tells the host how many mails could not leave until the party has begun, and nothing after it', async () => {
+      await scene.invites.addUnsentGuestMails(WEDDING, 2)
+      const said = async () => {
+        const listed = await scene.list({ eventId: WEDDING, actorId: OWNER })
+        return listed.ok ? listed.value.unsentGuestMails : -1
+      }
+
+      expect(await said()).toBe(2)
+      scene.clock.set(new Date('2026-12-13T17:59:59.000Z'))
+      expect(await said()).toBe(2)
+      scene.clock.set(new Date('2026-12-13T18:00:00.000Z'))
+      expect(await said()).toBe(0)
+      expect(await unsent()).toBe(2)
+    })
+
     it('stops the other parts of the sweep when the budget is spent', async () => {
       await twelve()
       limit(0)
@@ -667,8 +805,21 @@ describe('G4, the invitation changed (spec 45)', () => {
 
       await scene.sweepGuestMails()
 
-      expect(await state()).toMatchObject({ changeMailsSent: 0 })
+      // The mail left for both guests and was counted once, whatever was saved meanwhile.
+      expect(await state()).toMatchObject({ changeMailsSent: 1 })
       expect((await state())?.detailsChangedAt).not.toBeNull()
+      expect(changeMails()).toHaveLength(2)
+      scene.invites.completeChange = complete
+
+      // The newer change continues the round: the guests already told are settled, nobody is written to twice.
+      scene.clock.advance(2 * HOUR)
+      expect(await scene.sweepGuestMails()).toMatchObject({ sent: 0 })
+      expect(changeMails()).toHaveLength(2)
+      expect(await state()).toMatchObject({
+        detailsChangedAt: null,
+        changeMailsSent: 1,
+        changeRoundAt: null,
+      })
     })
 
     it('counts a sweep that cannot read its events as failed, and goes on', async () => {

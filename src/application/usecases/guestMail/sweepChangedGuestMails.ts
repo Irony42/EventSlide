@@ -19,7 +19,12 @@ import {
 import { rsvpStateOf } from '../../../domain/guestRsvps/rsvpWindow'
 import type { EventId } from '../../../domain/shared/ids'
 import type { GuestInviteRepository } from '../../ports/guestInviteRepository'
-import { groupRecipients, sendGroup, type GroupedMailDeps } from './groupedGuestMail'
+import {
+  groupRecipients,
+  sendGroup,
+  type GroupedMailDeps,
+  type GroupRecipient,
+} from './groupedGuestMail'
 import { guestMailLinks } from './guestReceipts'
 import type { QueuedMailDeps } from './queuedGuestMail'
 
@@ -47,7 +52,7 @@ export interface SweepChangedDeps extends QueuedMailDeps {
   readonly contacts: GroupedMailDeps['contacts']
   readonly invites: Pick<
     GuestInviteRepository,
-    'findChangeState' | 'completeChange' | 'addUnsentGuestMails' | 'findRsvpSettings'
+    'findChangeState' | 'completeChange' | 'markChangeRound' | 'findRsvpSettings'
   >
 }
 
@@ -81,40 +86,32 @@ export const sweepChangedGuestMail = async (
   const changedAt = state?.detailsChangedAt ?? null
   if (state === null || changedAt === null) return
 
-  const decision = changeMailDue(changedAt, state.changeMailsSent, state.lastChangeMailAt, now)
-  if (decision === 'none' || decision === 'wait') return
-
   const current = trackedDetails(invite.content)
   const fields = changedFields(state.mailedDetails, current)
-  // Put back to what was mailed (or never mailed), or past the cap: the state moves on, the page alone says it.
-  if (fields === null || decision === 'advance') {
-    await deps.invites.completeChange(eventId, changedAt, current, false, now)
+  // Put back to what was mailed (or never mailed): nothing to say, the state moves on.
+  if (fields === null) {
+    await deps.invites.completeChange(eventId, changedAt, current, 0)
+    return
+  }
+  // A round whose first mail left is continued, not restarted: its guests are told once, it is counted once.
+  const decision = changeMailDue(
+    changedAt,
+    state.changeMailsSent,
+    state.lastChangeMailAt,
+    now,
+    state.changeRoundAt !== null,
+  )
+  // Past the cap of three: the state moves on, the page alone says it.
+  if (decision === 'advance') {
+    await deps.invites.completeChange(eventId, changedAt, current, 0)
     return
   }
 
   const { startsAt } = invite.content
-  const key = changeMailKey(changedAt)
+  const roundAt = state.changeRoundAt ?? changedAt
+  const key = changeMailKey(roundAt)
   const kept = (rsvp: { updatedAt: Date }): boolean => rsvp.updatedAt <= changedAt
   const open = servedInviteOf(event, invite) !== null && (await deps.gate(eventId, 'changed'))
-
-  if (startsAt === null || !isFreshGuestMail('changed', changedAt, now, startsAt)) {
-    // Too late to be news. Those the day's limit kept from being told are counted, once, and the round is over.
-    if (open) {
-      const missed = await groupRecipients(deps, eventId, 'changed', kept)
-      let unsent = 0
-      for (const { rsvp } of missed) {
-        if (!(await deps.ledger.isSettled(rsvp.id, 'changed', key))) unsent += 1
-      }
-      await deps.invites.addUnsentGuestMails(eventId, unsent)
-    }
-    if (await deps.invites.completeChange(eventId, changedAt, current, false, now)) {
-      tally.stale += 1
-    }
-    return
-  }
-
-  const zone = usableTimeZone(invite.content.timeZone, DEFAULT_NOTICE_TIME_ZONE)
-  if (!open || flow.budgetOut || inQuietHours(now, zone)) return
 
   // The address is kept back from those who cannot read it on the page (spec 33): a waiting-list reply when the host asked
   // to keep the address for those who come. A reply with nothing to be told, once that line is gone, is not written to.
@@ -131,14 +128,34 @@ export const sweepChangedGuestMail = async (
   const movedWhen = fields.includes('startsAt') || fields.includes('startsLocal')
   const hasNews = (rsvp: GuestRsvp): boolean =>
     movedWhen || fields.includes('venueName') || (fields.includes('address') && seesAddress(rsvp))
-  const recipients = (await groupRecipients(deps, eventId, 'changed', kept)).filter(({ rsvp }) =>
-    hasNews(rsvp),
-  )
+  const recipientsNow = async (): Promise<readonly GroupRecipient[]> =>
+    (await groupRecipients(deps, eventId, 'changed', kept)).filter(({ rsvp }) => hasNews(rsvp))
+
+  // Checked before the wait: a change that is still waiting for its two hours, or for the day's gap, when the party
+  // begins is over, not pending for ever.
+  if (startsAt === null || !isFreshGuestMail('changed', changedAt, now, startsAt)) {
+    // Too late to be news. Those who were not told are counted with the round, once, and the round is over.
+    let unsent = 0
+    if (open) {
+      for (const { rsvp } of await recipientsNow()) {
+        if (!(await deps.ledger.isSettled(rsvp.id, 'changed', key))) unsent += 1
+      }
+    }
+    if (await deps.invites.completeChange(eventId, changedAt, current, unsent)) {
+      tally.stale += 1
+    }
+    return
+  }
+
+  if (decision === 'none' || decision === 'wait') return
+  const zone = usableTimeZone(invite.content.timeZone, DEFAULT_NOTICE_TIME_ZONE)
+  if (!open || flow.budgetOut || inQuietHours(now, zone)) return
+
   const result = await sendGroup(deps, {
     eventId,
     kind: 'changed',
     key,
-    recipients,
+    recipients: await recipientsNow(),
     now,
     recheck: (rsvp) => kept(rsvp) && hasNews(rsvp),
     build: (to, contact, rsvp) => {
@@ -168,8 +185,13 @@ export const sweepChangedGuestMail = async (
   tally.noticed += result.sent + result.refused
   tally.skippedBudget += result.held
   if (result.budgetOut) flow.budgetOut = true
+  // The first mail of a round counts as the round's change mail (the day's gap, the cap of three), even when some guests
+  // are still held back: a new save while the round is half sent continues it instead of beginning another.
+  if (result.anySent && state.changeRoundAt === null) {
+    await deps.invites.markChangeRound(eventId, roundAt, now)
+  }
   // Everyone is dealt with: the round is over. What was held waits for the next pass, while the change is fresh.
   if (result.held === 0) {
-    await deps.invites.completeChange(eventId, changedAt, current, result.anySent, now)
+    await deps.invites.completeChange(eventId, changedAt, current, 0)
   }
 }
