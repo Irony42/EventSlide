@@ -24,7 +24,8 @@ In an entry:
 
 Everything merged to `main` after the tag `v3.25.2`: pull requests #773, #775, #777, #778, #779, #780, #781, #782,
 #783, #785, #786, #787, #788, #789, #790, #791, #792, #793, #794, #795, #796, #797, #798, #799, #800, #801, #802,
-#803, #804, #805, #806, #807, #808, #809, #810, #811, #812, #813 and #815. This is a minor release with four themes:
+#803, #804, #805, #806, #807, #808, #809, #810, #811, #812, #813, #815 and #816.
+This is a minor release with four themes:
 statistics and a live server monitor for the operator of a box; e-mails to the guests around the invitation, off
 unless you turn them on; a co-organiser role, a way to start an event from an earlier one, a live feed for the guests
 and a card to send the album; and, from the photo book to the print workshop, five new book styles and ten new card
@@ -166,10 +167,11 @@ before you go.
   Display and the other faces of the new designs ship as woff2 in the web build and as TrueType in the image, with
   their SIL Open Font Licence files; nothing is fetched at run time.
 - **Role checks are a table of capabilities** (#788), tagged on every route and swept by a test (ADR 0028).
-- **Tests that were flaky or red are fixed** (#802, #808, #815). The operator console journey no longer depends on the
+- **Tests that were flaky or red are fixed** (#802, #808, #815, #816). The operator console journey no longer depends on the
   load of the CI runner: the server probe is pinned at rest when the end-to-end hooks are on (and refused in
   production) (#802, #808). The web coverage floor of 92 % is held again after the spec 46 designs, with new tests for
-  the duotone, the book plates and the book settings (#815).
+  the duotone, the book plates and the book settings (#815). Each invitation fit test creates its event in one request, so the
+  end-to-end server no longer answers 429 to the last ones of a shard (#816).
 
 ### Dependencies and security
 
