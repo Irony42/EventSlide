@@ -681,6 +681,9 @@ const probe = (keys: Iterable<string>): Record<string, unknown> =>
  * file would otherwise report it as covered by saying nothing about it.
  */
 const NO_CLIENT_CALLER: Readonly<Record<string, string>> = {
+  // `GET /api/site/server` (spec 44, track S): no parameter. The console's Server card, the next pull
+  // request of the same spec, is its caller, and its entry leaves this list the day `web/src` calls it.
+  siteServerQuery: 'the Server card of the Statistics page is the next pull request of spec 44',
   // `GET /api/join/:code?testToken=` (spec 38): the rehearsal's link, opened by the join page of a later
   // pull request of the same spec. Held at ring 4 in `publicRoutes.test.ts` and, end to end, in `rehearsal.container.test.ts`.
   joinCodeQuery: 'the join page that sends the rehearsal’s key is a later pull request of spec 38',

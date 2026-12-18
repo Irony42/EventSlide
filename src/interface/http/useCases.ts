@@ -62,6 +62,7 @@ import type { SetGuestbookTakedown } from '../../application/usecases/site/setGu
 import type { SetPhotoTakedown } from '../../application/usecases/site/setPhotoTakedown'
 import type { GetActivationFunnel } from '../../application/usecases/site/getActivationFunnel'
 import type { GetDiagnostic } from '../../application/usecases/site/getDiagnostic'
+import type { GetServerStatus } from '../../application/usecases/site/getServerStatus'
 import type { ListSiteAccounts } from '../../application/usecases/site/listSiteAccounts'
 import type { ListSiteAudit } from '../../application/usecases/site/listSiteAudit'
 import type { ListSiteClientEvents } from '../../application/usecases/site/listSiteClientEvents'
@@ -294,6 +295,8 @@ export interface HttpUseCases {
   readonly listSiteAccounts: ListSiteAccounts
   readonly getActivationFunnel: GetActivationFunnel
   readonly getDiagnostic: GetDiagnostic
+  /** The server monitor: the box's room, pulse, load and services (spec 44). */
+  readonly getServerStatus: GetServerStatus
   readonly listSiteAudit: ListSiteAudit
   // ... and what it does to a client and its owner, each audited and each reading the caller's site
   // role again for itself where the operator guard (R1, R2) is concerned

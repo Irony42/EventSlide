@@ -272,6 +272,7 @@ const buildWorld = ({
         listSiteAccounts: absent('listSiteAccounts'),
         getActivationFunnel: absent('getActivationFunnel'),
         getDiagnostic: absent('getDiagnostic'),
+        getServerStatus: absent('getServerStatus'),
         listSiteAudit: absent('listSiteAudit'),
         provisionClientOwner: absent('provisionClientOwner'),
         listSignupsForOperator: absent('listSignupsForOperator'),

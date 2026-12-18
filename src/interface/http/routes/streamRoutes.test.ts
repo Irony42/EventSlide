@@ -856,6 +856,18 @@ describe('openStream', () => {
       expect(hub.count(asEventId(WEDDING))).toBe(0)
     })
 
+    it('reads, for the operator, every open stream and the wall screens among them', () => {
+      expect(hub.inUse()).toEqual({ open: 0, wallScreens: 0 })
+      const wall = openOn(WEDDING)
+      openOn(GALA)
+      const console = openOn(WEDDING, 'moderation')
+
+      expect(hub.inUse()).toEqual({ open: 3, wallScreens: 2 })
+      console.end()
+      wall.end()
+      expect(hub.inUse()).toEqual({ open: 1, wallScreens: 1 })
+    })
+
     it('does not count a moderation console, which is not a screen', () => {
       const wall = openOn(WEDDING)
       openOn(WEDDING, 'moderation')
