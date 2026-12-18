@@ -4284,6 +4284,10 @@ a client**. The rules below are what holds it; each has a named test.
 - **The operator is told at most once an hour** (`SIGNUP_NOTIFY_EMAIL`; one mail carries every count held, both kinds, with a link to the console and no address or name; the notices run after the response, and the retention sweep flushes what the hour held back; the counts live in memory, so a restart drops what was held), and a pending request
   nobody decided on is erased after 30 days.
 
+### G8 and G8b, cancelling the party
+
+The cancellation is the host's act (owner, CSRF, audited without content or address) and its mail has **no free text**: the subject and the body are fixed per language, with the day the party falls on, the link to the page and the stop link, so a malicious host cannot make the relay carry words to a stranger's mailbox through it. It reaches only the replies that gave an address and are yes, maybe or waitlist, re-read just before each send; it passes the same gate as every guest mail (a taken-down event, a suspended or closing client and a switched-off invitation write nothing), the per-address and per-box ceilings and the guests' daily budget, and is queued so a refusal is a delay. A cancelled party sends nothing else, and a pending back is settled when the party is cancelled again, so a guest is never told the party is on while it is cancelled. The cancelled page serves no address and no word of the host (the same as a finished party), and cancelling closes the replies; reading and erasing one's own reply stay possible. Deleting the event erases the addresses at once without any mail: the deletion dialog says so and leads to the cancellation first.
+
 ### Tokens stay out of logs and caches
 
 - `/signup/confirm/` and `/api/signup/confirm/` are in `TOKEN_IN_PATH` (the access log writes `:token`), `/signup/confirm/*splat` is in `TOKEN_PAGES` (`no-store`,
